@@ -159,7 +159,7 @@ life:curve a owl:DatatypeProperty ;
 
 life:inverted a owl:DatatypeProperty ;
     life:defaultsTo false ;
-    rdfs:domain life:Factor ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Factor life:ExpressionDefinition ) ] ;
     rdfs:range xsd:boolean ;
     rdfs:comment "When true it counts the other way round: full where it would have been nothing, and nothing where it would have been full." .
 

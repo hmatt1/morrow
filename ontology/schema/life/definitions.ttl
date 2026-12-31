@@ -71,7 +71,7 @@ life:plasticityAfterClosing a owl:DatatypeProperty ;
 # =============================================================================
 
 life:StateDefinition a owl:Class ;
-    rdfs:subClassOf life:Quantity , life:Changeable ;
+    rdfs:subClassOf life:Quantity , life:Changeable , life:Showable ;
     life:idPrefix "State" ;
     life:forTheLiving "Its startingLevel. Things and places get what their kind startsWith." ;
     rdfs:comment "A condition of a creature, a thing or a place that rises and falls. Every creature has every state that describes creatures and is for its phase. A thing or place has only those its kind startsWith." .
@@ -106,7 +106,7 @@ life:halfLifeHours a owl:DatatypeProperty ;
     rdfs:comment "The hours it takes to go half the way to its resting level when nothing pushes. A channel goes toward what the part's sprout says instead, and only as far as its window's plasticity lets it." .
 
 life:TraitDefinition a owl:Class ;
-    rdfs:subClassOf life:Quantity , life:Changeable ;
+    rdfs:subClassOf life:Quantity , life:Changeable , life:Showable ;
     life:idPrefix "Trait" ;
     life:forTheLiving "Its startingLevel. If its window has closed, the level its genes alone would have grown over that window." ;
     rdfs:comment "Something about a creature's body or character that develops." .
@@ -182,7 +182,7 @@ life:reinforcesBecause a owl:DatatypeProperty ;
 # =============================================================================
 
 life:WarningSignDefinition a owl:Class ;
-    rdfs:subClassOf life:Definition ;
+    rdfs:subClassOf life:Showable ;
     life:idPrefix "WarningSign" ;
     life:forTheLiving "Nothing of its own. What it changes for them comes with the definitions that use it." ;
     rdfs:comment "Something a player can see when a creature is unwell." .

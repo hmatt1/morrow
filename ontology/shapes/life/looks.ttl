@@ -1,0 +1,35 @@
+@prefix life: <https://github.com/hmatt1/morrow/ontology#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# The shapes of what is in ontology/schema/life/looks.ttl. How shapes are written is in shapes/core/core.ttl.
+
+life:ExpressionShape a sh:NodeShape ;
+    sh:targetClass life:ExpressionDefinition ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:SummaryField , life:KeptForField , life:WhereField , life:InvertedField ;
+    sh:property [ sh:path life:shows ; sh:class life:Showable ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:gesture ; sh:datatype life:Gesture ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:region ; sh:class life:RegionDefinition ; sh:maxCount 1 ] .
+
+life:OnePlaceToShowRule a sh:NodeShape ;
+    sh:targetClass life:ExpressionDefinition ;
+    sh:message "An expression moves a region of the core or the parts that pass where, and not both. With neither it moves all of the creature." ;
+    sh:or ( [ sh:property [ sh:path life:region ; sh:maxCount 0 ] ] [ sh:property [ sh:path life:where ; sh:maxCount 0 ] ] ) .
+
+life:ShowsWhatCanBeSeenRule a sh:NodeShape ;
+    sh:targetClass life:ExpressionDefinition ;
+    life:enforces life:Game1 ;
+    sh:message "An expression shows a visible state of a creature, a warning sign or a Character trait. What isn't visible has nothing to show, and what a body has become is seen on it anyway." ;
+    sh:or (
+        [ sh:property [ sh:path ( life:shows life:visible ) ; sh:hasValue true ] ; sh:property [ sh:path ( life:shows life:describes ) ; sh:hasValue "Creature"^^life:Described ] ]
+        [ sh:property [ sh:path ( life:shows life:aspect ) ; sh:hasValue "Character"^^life:Aspect ] ]
+        [ sh:property [ sh:path life:shows ; sh:class life:WarningSignDefinition ] ]
+    ) .
+
+life:OnlyTraitsShowLowRule a sh:NodeShape ;
+    sh:targetClass life:ExpressionDefinition ;
+    sh:message "Only a Character trait shows at its low end too, so only its expression can be inverted. Anything else would show while it isn't there." ;
+    sh:or ( [ sh:not [ sh:property [ sh:path life:inverted ; sh:hasValue true ] ] ] [ sh:property [ sh:path life:shows ; sh:class life:TraitDefinition ] ] ) .

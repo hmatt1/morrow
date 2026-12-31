@@ -1,0 +1,16 @@
+{
+  "@context": "../context.jsonld",
+  "@graph": [
+    {
+      "@id": "life:Allocation_Skin", "@type": "AllocationDefinition",
+      "summary": "A body only has so much skin to grow. What is stretched into thin sheets can't also carry thick down.",
+      "uses": [{ "channel": "life:Channel_Flatness", "takes": 0.125 }, { "channel": "life:Channel_Down", "takes": 0.4 }],
+      "rulesOut": "life:Circumstance_AllSailAndAllDown"
+    },
+    {
+      "@id": "life:Circumstance_AllSailAndAllDown", "@type": "CircumstanceDefinition",
+      "summary": "It offers the air a great deal of surface, and is under thick down as well.",
+      "onlyWhen": [{ "quantity": "life:Reading_GlideSurface", "atLeast": 0.75 }, { "quantity": "life:Reading_Insulation", "atLeast": 1 }]
+    }
+  ]
+}

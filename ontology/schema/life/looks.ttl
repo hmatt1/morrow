@@ -1,0 +1,29 @@
+@prefix life: <https://github.com/hmatt1/morrow/ontology#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+# How it shows what a creature feels, on whatever body it has.
+#
+# Three kinds of looks stay apart. What its body has become is in its traits and its parts, and stays. What it is doing is in its activity.
+# How it is right now is what is here. All of it is worked out when a creature is drawn and never saved, and nothing in the simulation
+# can read it. Another creature notices the state that is visible, and never the gesture.
+
+life:Showable a owl:Class ;
+    rdfs:subClassOf life:Definition ;
+    rdfs:comment "Something about a creature that can be seen on its body for as long as it is so." .
+
+life:ExpressionDefinition a owl:Class ;
+    rdfs:subClassOf life:Definition ;
+    life:idPrefix "Expression" ;
+    life:forTheLiving "It shows on them too, from then on." ;
+    rdfs:comment "One way in which something shows: a gesture of the whole creature, of one region of its core, or of some of its parts. It is as strong as what it shows. That of a warning sign is at full from when the illness sets in until it clears. Whatever must be seen has one that needs no part, because any part can be missing in some body." .
+
+life:shows a owl:ObjectProperty ;
+    rdfs:domain life:ExpressionDefinition ;
+    rdfs:range life:Showable ;
+    rdfs:comment "What can be seen by it: a visible state of a creature, a warning sign, or a Character trait. It shows a trait that is high or, when inverted, one that is low." .
+
+life:gesture a owl:DatatypeProperty ;
+    rdfs:domain life:ExpressionDefinition ;
+    rdfs:range life:Gesture ;
+    rdfs:comment "What moves, or changes, and how. With neither a region nor where, all of the creature does, with every part it has." .

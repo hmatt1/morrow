@@ -148,6 +148,14 @@ life:PartClaimShape a sh:NodeShape ;
     sh:property life:PartSideField ;
     sh:property [ sh:path life:partIs ; sh:datatype life:PartFact ; sh:minCount 1 ; sh:maxCount 1 ] .
 
+life:ShownShape a sh:NodeShape ;
+    sh:targetClass life:Shown ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:BodyOfField ;
+    sh:property life:AtSecondField ;
+    sh:property [ sh:path life:showing ; sh:class life:Showable ; sh:minCount 1 ; sh:maxCount 1 ] .
+
 life:CarriesShape a sh:NodeShape ;
     sh:targetClass life:Carries ;
     sh:closed true ;

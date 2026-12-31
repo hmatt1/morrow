@@ -284,6 +284,16 @@ life:inCircumstance a owl:ObjectProperty ;
     rdfs:range life:CircumstanceDefinition ;
     rdfs:comment "The circumstance." .
 
+life:Shown a owl:Class ;
+    rdfs:subClassOf life:SimpleClaim ;
+    life:recognizedBy life:showing ;
+    rdfs:comment "That something can be seen on a creature: it is so, and at least one expression of it moves something this very body has." .
+
+life:showing a owl:ObjectProperty ;
+    rdfs:domain life:Shown ;
+    rdfs:range life:Showable ;
+    rdfs:comment "What can be seen." .
+
 life:Carries a owl:Class ;
     rdfs:subClassOf life:SimpleClaim ;
     life:recognizedBy life:carries ;
@@ -305,9 +315,9 @@ life:partIs a owl:DatatypeProperty ;
     rdfs:comment "What is so of it." .
 
 life:bodyOf a owl:ObjectProperty ;
-    rdfs:domain [ a owl:Class ; owl:unionOf ( life:PartClaim life:MeasureObservation ) ] ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:PartClaim life:MeasureObservation life:Shown ) ] ;
     rdfs:range life:Creature ;
-    rdfs:comment "Whose body it is a part of." .
+    rdfs:comment "Whose body it is seen on, or is a part of." .
 
 life:OneOfSeveral a owl:Class ;
     rdfs:subClassOf life:Claim ;
@@ -349,7 +359,7 @@ life:Observation a owl:Class ;
     rdfs:comment "One thing looked at, at one moment, only to compare it with another." .
 
 life:atSecond a owl:DatatypeProperty ;
-    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Observation life:LivesIn life:PlaceKept life:InCircumstance life:PartClaim ) ] ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Observation life:LivesIn life:PlaceKept life:InCircumstance life:PartClaim life:Shown ) ] ;
     rdfs:range xsd:integer ;
     life:unit life:Seconds ; life:moreMeans "it is looked at later" ;
     rdfs:comment "When it is looked at. What an input of that same second does to a level hasn't begun to count yet." .

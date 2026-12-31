@@ -15,9 +15,11 @@ Decided by the owner. Change these only with the owner.
 
 1. **Extremely complex underneath, very easy on top.** The player sees a creature, never its numbers.
    - A shape: What the player sees and is told has at least ten characters, and no numbers or percent signs. (`PlayerHintField`, `PlayerSeesField`, `PlayerSeesHighField`, `PlayerSeesLowField`)
+   - A shape: An expression shows a visible state of a creature, a warning sign or a Character trait. What isn't visible has nothing to show, and what a body has become is seen on it anyway. (`ShowsWhatCanBeSeenRule`)
    - A shape: A visible state needs playerSees, and one that isn't visible has nothing to show. (`StateShowsRule`)
    - A shape: A Body trait needs playerSees alone. A Character trait needs playerSeesLow and playerSeesHigh, because neither end is the good one. (`TraitShowsRule`)
    - A shape: A warning sign needs playerSees, or it warns nobody. (`WarningShowsRule`)
+   - A check: Every visible state, every warning sign and both ends of every Character trait show on any body there can be, also on one that nobody has seen yet: by a gesture of the whole creature, or of a region of its core that nothing can grow on. (`check_everything_shows` in `structure.py`)
 2. **It is dynamic.** Lives differ because of what happened in them. No outcome is picked from a list of personalities.
    - Only a person can judge this.
 3. **Nature and nurture both matter, and work on each other.**
@@ -87,7 +89,7 @@ The ontology is the foundation of the whole game, so it must stay flexible: numb
 
 1. **The build checks what is possible, never what is balanced.** A cure must be able to help. *Why:* How well it helps is for simulated lives to show.
    - Only a person can judge this.
-2. **No check or story depends on a tuned number or an exact formula.** A story asks whether the pet prefers its own blanket to an identical one, never by how much.
+2. **No check or story depends on a tuned number or an exact formula.** A story asks whether the pet prefers its own blanket to an identical one, never by how much. Only a claim that something can never happen may rest on a limit, when that limit is there to make it so. *Why:* Tuning must stay free. That no founder can have the wing is so because of how much a family can gain in a generation, so whoever changes that on purpose changes the claim with it.
    - A shape: A story's result compares, orders, or says that something happens or never does. It can't say how much, so the only numbers it can hold are moments, in Seconds. (`ResultsNeverMeasureRule`)
    - A shape: A story holds whatever the seed, so it can't choose one. Say inSomeWorld of what is left to chance. (`StoryHasNoSeedRule`)
 3. **Every check has a test that breaks the ontology and expects to be told what is wrong.**

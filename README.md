@@ -18,9 +18,9 @@ checks them. There is no simulation yet, no drawing and no app. What is here sho
 
 | | |
 | --- | --- |
-| Built | Needs, moods, illness and fair death. Learning, memory of individuals, choosing. Things, places, weather and seasons. Permanent identities, genes that build bodies part by part, abilities that come from the body. Friends' pets, eggs from friendship, families and homes. Connected places, and how it all maps to an entity component system |
-| Being reviewed again | Agreements between two phones, family trees and saved bodies. A first review found them unsafe, and they have been reworked |
-| Next | Trade-offs in growth, how feelings show on any body, populations |
+| Built | Needs, moods, illness and fair death. Learning, memory of individuals, choosing. Things, places, weather and seasons. Permanent identities, genes that build bodies part by part, abilities that come from the body. Friends' pets, eggs from friendship, families and homes. Connected places. Trade-offs in growth, and how feelings show on any body. How it all maps to an entity component system |
+| Being fixed | What two reviews found: places where it is less flexible than it should be, and how two phones agree on an egg |
+| Next | Populations |
 
 The numbers are first guesses. The creatures, objects and stories are samples to try the vocabulary with, not the game's content.
 

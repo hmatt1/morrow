@@ -147,6 +147,57 @@ def test_what_is_shown_never_depends_on_an_order_and_never_cuts_a_pair() -> None
             assert all((o.block, o.address) in {part[:2] for part in first} for o in buds if o.depth < bud.depth)
 
 
+# ---- What competes ----
+
+
+def grow(measures: dict[str, float], wanted: dict[str, float], takes: dict[str, float]) -> dict[str, float]:
+    """One step as the page has it. What falls does so in full. What rises shares what was left as the step began, all by one factor."""
+    rises = {part: max(0.0, wanted[part] - measures[part]) for part in measures}
+    left = 1 - sum(takes[part.split("/")[1]] * level for part, level in measures.items())
+    asked = sum(takes[part.split("/")[1]] * rise for part, rise in rises.items())
+    part_of_it = 1.0 if asked <= left else max(0.0, left) / asked
+    return {part: min(level, wanted[part]) + rises[part] * part_of_it for part, level in measures.items()}
+
+
+def lives(seed: int, parts: int, order: int = 0) -> Iterator[dict[str, float]]:
+    """A life with any care at all, step by step. Whatever is settled on the way stays as it is, like what a window has closed on."""
+    o, chance = real(), random.Random(seed)
+    takes = {use["channel"]: use["takes"] for use in o.entry("Allocation_Skin")["uses"]}
+    names = [f"{part}/{channel}" for part in range(parts) for channel in takes]
+    toward = {name: chance.random() ** 0.3 for name in names}
+    settles = {name: chance.randint(5, 80) for name in names}
+    measures = dict.fromkeys(random.Random(order).sample(names, len(names)), 0.0)
+    measures = grow(measures, {name: 0.1 for name in measures}, takes)
+    for step in range(80):
+        wanted = {name: level + 0.2 * (toward[name] - level) for name, level in measures.items()}
+        measures = grow(measures, {name: measures[name] if step >= settles[name] else wanted[name] for name in measures}, takes)
+        yield measures
+
+
+def test_no_life_takes_more_than_there_is_and_no_order_decides_who_gets_it() -> None:
+    o = real()
+    takes = {use["channel"]: use["takes"] for use in o.entry("Allocation_Skin")["uses"]}
+    fullest = 0.0
+    for seed in range(60):
+        for one, other in zip(lives(seed, 1 + seed % 30), lives(seed, 1 + seed % 30, order=seed + 1)):
+            taken = sum(takes[name.split("/")[1]] * level for name, level in one.items())
+            assert taken <= 1 + 1e-9 and all(abs(other[name] - level) < 1e-9 for name, level in one.items())
+            sheets = sum(level for name, level in one.items() if name.endswith("Flatness"))
+            downy = sum(level >= 0.4 for name, level in one.items() if name.endswith("Down"))
+            assert not (sheets >= 3 and downy >= 4), "what the build says nobody can have"
+            fullest = max(fullest, taken)
+    assert fullest > 0.999
+
+
+def test_what_is_settled_is_spent_for_good() -> None:
+    """Early sheets are never given back, so there is less down for the rest of its life, however cold it gets."""
+    takes = {"Flatness": 0.125, "Down": 0.4}
+    early = {**{f"{part}/Flatness": 1.0 for part in range(6)}, "ear/Down": 0.0}
+    for _ in range(500):
+        early = grow(early, {**early, "ear/Down": 1.0}, takes)
+    assert abs(early["ear/Down"] - 0.25 / 0.4) < 1e-9 and all(early[f"{part}/Flatness"] == 1.0 for part in range(6))
+
+
 # ---- What a body goes on growing toward (B7) ----
 
 

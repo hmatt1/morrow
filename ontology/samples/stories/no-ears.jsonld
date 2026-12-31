@@ -1,0 +1,168 @@
+{
+  "@context": "../../context.jsonld",
+  "@graph": [
+    {
+      "@id": "life:Story_NoEars", "@type": "Story",
+      "tells": "In Moth's family the ears got lost. It has been out in the snow for too long and is dangerously cold. It has no ears to hang and no tail to tuck in, and still its player can see that it is ill.",
+      "must": [{ "bodyOf": "life:Moth", "showing": "life:WarningSign_Shivering", "atSecond": 12960120 }]
+    },
+    { "@id": "life:ThisWorld", "@type": "World", "lastBoundary": 12960000, "createdAt": 1751587200 },
+    { "@id": "life:Cottage", "@type": "Home", "homeKind": "life:HomeKind_Cottage", "key": "alder/1/2" },
+    { "@id": "life:Garden", "@type": "Place", "placeKind": "life:PlaceKind_Garden", "home": "life:Cottage" },
+    {
+      "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
+      "whereabouts": { "inPlace": "life:Garden" }, "key": "alder/1/5"
+    },
+    { "@id": "life:Bramble", "@type": "Outsider", "key": "birch/1/5", "geneticOrigin": "birch/1/5", "descent": { "foundedIn": "birch" } },
+    {
+      "@id": "life:Moth", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 8380800, "hatchedSecond": 8640000,
+      "whereabouts": { "inPlace": "life:Garden" }, "key": "alder/1/2/c0+birch/1/2/77/child/1", "geneticOrigin": "alder/1/2/c0+birch/1/2/77/origin/1",
+      "descent": { "firstParent": "life:Pip", "secondParent": "life:Bramble" }, "stateLevels": { "life:State_Warmth": 0.05 },
+      "firstSet": {
+        "blocks": [
+          {
+            "block": "life:Block_Back",
+            "sprouts": [
+              {
+                "address": "bud", "onRegion": "life:Region_Back", "along": 0.6, "around": 0.05, "leaning": 0.5, "turned": 0.1, "mirrored": true,
+                "inheritedLevels": [
+                  { "quality": "life:Channel_Length", "level": 1 },
+                  { "quality": "life:Channel_Flatness", "level": 1 },
+                  { "quality": "life:Channel_Down", "level": 0 },
+                  { "quality": "life:Direction_Stretch", "level": 0.5 },
+                  { "quality": "life:Direction_Spread", "level": 0.5 }
+                ]
+              },
+              {
+                "address": "alder/1/2/c0+birch/1/2/77/origin/1/First/Mutation_SproutExtend/bud", "along": 1, "around": 0.05, "leaning": 0.5,
+                "turned": 0.1, "onSprout": "bud", "copiedFrom": "bud",
+                "inheritedLevels": [
+                  { "quality": "life:Channel_Length", "level": 1 },
+                  { "quality": "life:Channel_Flatness", "level": 1 },
+                  { "quality": "life:Channel_Down", "level": 0 },
+                  { "quality": "life:Direction_Stretch", "level": 0.5 },
+                  { "quality": "life:Direction_Spread", "level": 0.5 }
+                ]
+              }
+            ]
+          },
+          { "block": "life:Block_Crown", "alleles": [{ "address": "ear-growth", "gene": "life:Gene_EarGrowth", "level": 0.5 }] }
+        ]
+      },
+      "secondSet": {
+        "blocks": [
+          {
+            "block": "life:Block_Back",
+            "sprouts": [
+              {
+                "address": "bud", "onRegion": "life:Region_Back", "along": 0.6, "around": 0.05, "leaning": 0.5, "turned": 0.1, "mirrored": true,
+                "inheritedLevels": [
+                  { "quality": "life:Channel_Length", "level": 1 },
+                  { "quality": "life:Channel_Flatness", "level": 1 },
+                  { "quality": "life:Channel_Down", "level": 0 },
+                  { "quality": "life:Direction_Stretch", "level": 0.5 },
+                  { "quality": "life:Direction_Spread", "level": 0.5 }
+                ]
+              },
+              {
+                "address": "alder/1/2/c0+birch/1/2/77/origin/1/Second/Mutation_SproutExtend/bud", "along": 1, "around": 0.05, "leaning": 0.5,
+                "turned": 0.1, "onSprout": "bud", "copiedFrom": "bud",
+                "inheritedLevels": [
+                  { "quality": "life:Channel_Length", "level": 1 },
+                  { "quality": "life:Channel_Flatness", "level": 1 },
+                  { "quality": "life:Channel_Down", "level": 0 },
+                  { "quality": "life:Direction_Stretch", "level": 0.5 },
+                  { "quality": "life:Direction_Spread", "level": 0.5 }
+                ]
+              }
+            ]
+          },
+          { "block": "life:Block_Crown", "alleles": [{ "address": "ear-growth", "gene": "life:Gene_EarGrowth", "level": 0.5 }] }
+        ]
+      },
+      "scaffolds": [{ "block": "life:Block_Back", "grownFrom": "First" }],
+      "bodyParts": [
+        {
+          "block": "life:Block_Back", "address": "bud", "onSide": "Original", "onRegion": "life:Region_Back", "along": 0.6, "around": 0.05,
+          "leaning": 0.5, "turned": 0.1,
+          "measures": [
+            { "channel": "life:Channel_Length", "level": 0.8 },
+            { "channel": "life:Channel_Flatness", "level": 1 },
+            { "channel": "life:Channel_Down", "level": 0 }
+          ]
+        },
+        {
+          "block": "life:Block_Back", "address": "bud", "onSide": "Mirrored", "onRegion": "life:Region_Back", "along": 0.6, "around": 0.05,
+          "leaning": 0.5, "turned": 0.1,
+          "measures": [
+            { "channel": "life:Channel_Length", "level": 0.8 },
+            { "channel": "life:Channel_Flatness", "level": 1 },
+            { "channel": "life:Channel_Down", "level": 0 }
+          ]
+        },
+        {
+          "block": "life:Block_Back", "address": "alder/1/2/c0+birch/1/2/77/origin/1/First/Mutation_SproutExtend/bud", "onSide": "Original",
+          "onSprout": "bud", "along": 1, "around": 0.05, "leaning": 0.5, "turned": 0.1,
+          "measures": [
+            { "channel": "life:Channel_Length", "level": 0.8 },
+            { "channel": "life:Channel_Flatness", "level": 1 },
+            { "channel": "life:Channel_Down", "level": 0 }
+          ]
+        },
+        {
+          "block": "life:Block_Back", "address": "alder/1/2/c0+birch/1/2/77/origin/1/First/Mutation_SproutExtend/bud", "onSide": "Mirrored",
+          "onSprout": "bud", "along": 1, "around": 0.05, "leaning": 0.5, "turned": 0.1,
+          "measures": [
+            { "channel": "life:Channel_Length", "level": 0.8 },
+            { "channel": "life:Channel_Flatness", "level": 1 },
+            { "channel": "life:Channel_Down", "level": 0 }
+          ]
+        }
+      ],
+      "committedDirections": [
+        { "block": "life:Block_Back", "address": "bud", "onSide": "Original", "direction": "life:Direction_Spread" },
+        { "block": "life:Block_Back", "address": "bud", "onSide": "Mirrored", "direction": "life:Direction_Spread" },
+        {
+          "block": "life:Block_Back", "address": "alder/1/2/c0+birch/1/2/77/origin/1/First/Mutation_SproutExtend/bud", "onSide": "Original",
+          "direction": "life:Direction_Spread"
+        },
+        {
+          "block": "life:Block_Back", "address": "alder/1/2/c0+birch/1/2/77/origin/1/First/Mutation_SproutExtend/bud", "onSide": "Mirrored",
+          "direction": "life:Direction_Spread"
+        }
+      ],
+      "committedMeasures": [
+        { "block": "life:Block_Back", "address": "bud", "onSide": "Original", "channel": "life:Channel_Length", "level": 0.8, "suppressed": false },
+        { "block": "life:Block_Back", "address": "bud", "onSide": "Original", "channel": "life:Channel_Flatness", "level": 1, "suppressed": false },
+        { "block": "life:Block_Back", "address": "bud", "onSide": "Original", "channel": "life:Channel_Down", "level": 0, "suppressed": true },
+        { "block": "life:Block_Back", "address": "bud", "onSide": "Mirrored", "channel": "life:Channel_Length", "level": 0.8, "suppressed": false },
+        { "block": "life:Block_Back", "address": "bud", "onSide": "Mirrored", "channel": "life:Channel_Flatness", "level": 1, "suppressed": false },
+        { "block": "life:Block_Back", "address": "bud", "onSide": "Mirrored", "channel": "life:Channel_Down", "level": 0, "suppressed": true },
+        {
+          "block": "life:Block_Back", "address": "alder/1/2/c0+birch/1/2/77/origin/1/First/Mutation_SproutExtend/bud", "onSide": "Original",
+          "channel": "life:Channel_Length", "level": 0.8, "suppressed": false
+        },
+        {
+          "block": "life:Block_Back", "address": "alder/1/2/c0+birch/1/2/77/origin/1/First/Mutation_SproutExtend/bud", "onSide": "Original",
+          "channel": "life:Channel_Flatness", "level": 1, "suppressed": false
+        },
+        {
+          "block": "life:Block_Back", "address": "alder/1/2/c0+birch/1/2/77/origin/1/First/Mutation_SproutExtend/bud", "onSide": "Original",
+          "channel": "life:Channel_Down", "level": 0, "suppressed": true
+        },
+        {
+          "block": "life:Block_Back", "address": "alder/1/2/c0+birch/1/2/77/origin/1/First/Mutation_SproutExtend/bud", "onSide": "Mirrored",
+          "channel": "life:Channel_Length", "level": 0.8, "suppressed": false
+        },
+        {
+          "block": "life:Block_Back", "address": "alder/1/2/c0+birch/1/2/77/origin/1/First/Mutation_SproutExtend/bud", "onSide": "Mirrored",
+          "channel": "life:Channel_Flatness", "level": 1, "suppressed": false
+        },
+        {
+          "block": "life:Block_Back", "address": "alder/1/2/c0+birch/1/2/77/origin/1/First/Mutation_SproutExtend/bud", "onSide": "Mirrored",
+          "channel": "life:Channel_Down", "level": 0, "suppressed": true
+        }
+      ]
+    }
+  ]
+}

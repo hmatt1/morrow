@@ -402,6 +402,15 @@ def branched(change: Callable[[dict], object]) -> Callable[[Copy], object]:
     return telling("grandchild", lambda told: change(told["ChildOfFern"]["firstSet"]["blocks"][0]))
 
 
+def shown(whose: str, what: str, second: int) -> dict:
+    return {"bodyOf": f"life:{whose}", "showing": f"life:{what}", "atSecond": second}
+
+
+def another_gene(told: dict[str, dict], who: str, gene: str) -> None:
+    allele = {"address": "somewhere/new", "gene": f"life:Gene_{gene}", "level": 0.5}
+    told[who]["firstSet"]["blocks"][0]["alleles"] = [allele]
+
+
 BRANCH = "fen/1/2/07+ivy/1/2/19/origin/1/First/Mutation_SproutExtend/bud"
 
 
@@ -500,6 +509,22 @@ LIVES = {
         ),
         "ChildOfFern.firstSet.blocks[0] has two occurrences at bud",
     ),
+    "an address that holds another gene in one set": Case(
+        # One of the two sets of one parent, and nothing else.
+        lambda c: c.edit(
+            "samples/directions/hard-limit/stories/last-place.jsonld", '"gene": "life:Gene_Nocturnal"', '"gene": "life:Gene_SweetTooth"'
+        ),
+        "is Gene_SweetTooth, but in Species_Morrow.foundsWith[2].foundsAlleles[0] the same address holds Gene_Nocturnal",
+        direction="hard-limit",
+    ),
+    "an address no founder has that is two things in one genome": Case(
+        telling("wing", lambda told: told["GreatGrandchild"]["secondSet"]["blocks"][0]["sprouts"][3].update(address="fern-line/extend/1")),
+        "GreatGrandchild.secondSet.blocks[0].sprouts[3] is a sprout on vetch-line/extend/2, but in GreatGrandchild.firstSet.blocks[0]",
+    ),
+    "an address that is two things in two homes": Case(
+        telling("twins", lambda told: [another_gene(told, *who) for who in (("GardenTwin", "Nocturnal"), ("RoomTwin", "SweetTooth"))]),
+        "blocks[0].alleles[0] the same address holds Gene_Nocturnal. The same address means the same inherited thing",
+    ),
     "a branch that lost its stem": Case(
         branched(lambda block: block["sprouts"].pop(0)), "is attached to bud, but there is no such sprout in the same block"
     ),
@@ -581,6 +606,22 @@ LIVES = {
     "two that join and went different ways": Case(
         body(lambda b: b["committedDirections"][0].update(direction="life:Direction_Stretch")),
         "joins two that haven't both gone the same way",
+    ),
+    "more than there is to grow with": Case(
+        telling("first-winter", lambda told: [one["measures"][2].update(level=1) for one in told["Linnet"]["bodyParts"][4:]]),
+        "Linnet.bodyParts take 1.43 times what Allocation_Skin has to share, and no body can grow to that",
+    ),
+    "all there is of both in one body": Case(
+        telling("siblings", lambda told: told["Story"]["must"].append(told["Story"]["mustNever"].pop())),
+        "must[1] can never be so: no body has room for that much Reading_GlideSurface and Reading_Insulation, by what Allocation_Skin",
+    ),
+    "a chill that shows on an egg": Case(
+        telling("two-eggs", lambda told: told["Story"]["must"].append(shown("CoolEgg", "WarningSign_Shivering", 8640060))),
+        "must[2] can never be so: CoolEgg can't have WarningSign_Shivering",
+    ),
+    "hunger that shows by itself": Case(
+        telling("touch", lambda told: told["Story"]["must"].append(shown("Pip", "State_Energy", 172900))),
+        "must[2] can never be so: nothing shows State_Energy on Pip",
     ),
     "two that join before that is settled": Case(
         body(lambda b: b.update(committedMeasures=b["committedMeasures"][1:])),
@@ -701,6 +742,7 @@ def test_every_story_the_rules_were_made_for_is_told() -> None:
     assert problems == []
     names = {"Blanket", "Watching", "Apple", "LastApple", "Grandchild", "Touch", "TimeAway"}
     names |= {"Friend", "Stranger", "OneSided", "LostConnection", "RestoredPhone", "Twins", "TwoEggs", "Wing", "Stove", "Door"}
+    names |= {"Siblings", "SecondPair", "FirstWinter", "SameFear", "NoEars"}
     assert {f"Story_{name}" for name in names} == {story.name for story in told}
 
 

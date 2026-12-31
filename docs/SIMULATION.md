@@ -27,16 +27,24 @@ The rules must be able to produce these, without content that names them:
 15. **The wing.** Four generations for one joined surface. No founder, child or grandchild has room for it.
 16. **Stove.** Two are cold, one of them near a stove. It gets warm and calm without touching it, and thinks well of that stove.
 17. **Door.** In January a shut door keeps the cold out of one room, and an open one lets it into the other.
-18. **Last place** (hard limit). A pairing and a move want it. One gets it, and the egg that was promised comes all the same.
-19. **Full house** (hard limit). Nobody gets into it, not even asleep in a box that is carried there in another.
-20. **Crowded home** (crowding). Two fatal wounds at once, and one player saves both. The other home is untouched.
+18. **Siblings.** Fed just as much, one grows sheets for the air and the other thick down. Neither ever has all there could be of both.
+19. **Second pair.** Sheets that were copied grow from what there was for the first pair, so each of them stays rounder.
+20. **First winter.** What a pet's back became as a baby leaves less for the down on its ears, for the rest of its life.
+21. **Same fear.** It shows on a pet with two ears, and on one with four sheets on its back and no ears.
+22. **No ears.** A pet without any is dangerously cold, and its player can see that.
+23. **Last place** (hard limit). A pairing and a move want it. One gets it, and the egg that was promised comes all the same.
+24. **Full house** (hard limit). Nobody gets into it, not even asleep in a box that is carried there in another.
+25. **Crowded home** (crowding). Two fatal wounds at once, and one player saves both. The other home is untouched.
 
 A story can be told in several worlds, each with its own clock. Each says who is in it, what gets there, what is lost on the way and when its
 rules change. The last three are told with a direction (section 11) laid over the samples.
 
 What a story says of its past must have been possible: how many sprouts its families can have gained, how old parents were, and
-how long eggs took. That some generation can never be something is held to what the limits prove, so retuning those can ask for
-another story.
+how long eggs took. It also starts with no more grown than there is room for.
+
+That something can never happen may rest on a limit that is there to make it so (rule Checks 2): that some generation has no room for
+a wing, or that no body has all of two things that compete. The build holds such a claim to what the limits prove. Whoever changes one
+of these on purpose is told so, and changes the claim with it.
 
 ## 1. Kinds of thing
 
@@ -296,9 +304,9 @@ A genome is two sets, one from each parent. A set has blocks, at most one varian
 alleles (a gene and a level) and sprouts (where a part is attached, how it is turned, and levels by channel and direction).
 
 - **Addresses.** An occurrence's full address is its block and its address there. The same one means the same inherited thing, in any
-  world and any species. It never depends on who carries it or on a place in a list. A founder's are written in its species. A new one is
-  geneticOrigin / which set / mutation / address of its source, so what came about separately never shares one. Addresses are compared
-  whole.
+  world and any species: the same gene, or a sprout on the same thing and on as many sides. It never depends on who carries it or on a
+  place in a list. A founder's are written in its species. A new one is geneticOrigin / which set / mutation / address of its source, so
+  what came about separately never shares one. Addresses are compared whole.
 - **Showing.** Two alleles at one address give their mean (Blended), the higher (HigherWins) or the lower (LowerWins). An unmatched one
   is paired with itself (Alone) or with 0 (AgainstNothing). Over all addresses of a gene: the sum, at most 1 (Added), or the highest
   (Highest).
@@ -337,6 +345,32 @@ A body is the species' core with parts on it. No mutation touches the core. A ge
   not, but a part in the middle can be a neighbor of both. Once both neighbors have committed at least `joinsAt` and went the same way,
   they join. All that are linked by joins are one surface. What is attached to what doesn't change.
 - `CommittedBody` holds what can't change any more, by part: measures, the way it went, joins. Bodies lock part by part.
+
+### What competes
+
+How much would grow comes from genes, food and age, as above. How much can is another matter: an `AllocationDefinition` is one opportunity
+that several channels share, in all parts of a body together. A full measure in one part takes `takes` of it, and a smaller one as much
+less. All of it is 1, always. No care, gene or mutation makes it more, and a copied part shares the very same.
+
+- **What is taken** is worked out from the body: the sum over all parts of `takes` x measure. So nothing is saved for it, and nothing can be
+  given back that is still there: what a window closed on, a direction suppressed or a join holds goes on taking its share for life. Only a
+  measure that falls leaves room, from the next step on.
+- **Sharing out.** In each step every measure's change is worked out first as if it were alone. What falls does so in full. What rises shares
+  what was left as the step began: when all rises of an allocation together would take more than that, each is multiplied by the same
+  factor, so that they just fit. A channel in several allocations gets the smallest of their factors. All of it is read from one snapshot,
+  so no order of parts, channels or allocations ever decides anything.
+- What parts start with is shared out in the same way as the body begins, from nothing. So no body has ever taken more than 1.
+- A pet that grew before an allocation was there keeps all it has, also when that takes more than 1. Then nothing is left, and its competing
+  channels don't rise until something falls.
+- Two uses that hold each other back are the trade-off itself, and no loop that feeds itself: together they never get past 1.
+
+**The trade-off** is what the allocation `rulesOut`: a circumstance of which each test can pass, and never all. That is proven from `takes`
+alone. No measure is above 1, so a reading that multiplies a channel comes to no more than there is of that channel in all parts together,
+and one that counts parts with at least so much of it needs that much in each. So each reading that is asked for needs a least amount of
+each channel. One measure can serve several readings, so of each channel only the largest need counts. If that takes more than 1 in all,
+no body can be like that, whatever its parts. This goes for every rule that asks for such readings together, not only for the trade-off.
+- A ratio proves nothing by itself: for its size, a small body has a lot of surface with little skin. Rule out the reading it is made of.
+- Taking out the allocation and its circumstance ends the trade-off. Besides the stories that claim it, nothing else has to change.
 
 ### Readings
 
@@ -625,7 +659,26 @@ Whatever a genome can name says in `knownSince` which version first had it, so t
 A `Portrait` keeps how a creature looked when a stage began, when it hatched and when it died: measures, joins, visible states and its age. That
 can't be worked out later. An age means the same in every world, so a portrait can be shown to a friend.
 
-## 15. Components
+## 15. How it shows
+
+Whoever draws a creature reads three kinds of looks, and they stay apart:
+- **What its body has become:** its traits, and the measures, directions and joins of its parts. That is saved, and stays.
+- **What it is doing:** its activity.
+- **How it is right now:** its `ExpressionDefinition`s, worked out as it is drawn and never saved. Each `shows` one thing, by one `gesture` of all of the creature, of one `region` of its
+  core, or of the parts that pass `where`.
+
+How strong a gesture is: a state's level. For a warning sign 1, from when an illness that has it sets in until that clears. A Character trait
+shows the end it is nearer to, x being its level: max(0, 2x - 1), or max(0, 1 - 2x) when `inverted`. When several expressions give one thing the
+same gesture, the strongest counts. What a gesture looks like is for whoever draws it, in any style.
+
+- **On any body.** A visible state, a warning sign and each end of a Character trait have an expression that needs no part: of all of the
+  creature, or of a region where nothing can grow and hide it. The build asks that for the core of every species. So it also shows on bodies
+  that nobody has seen yet. Expressions of parts come on top, for whoever has them. Of an egg only the whole is seen.
+- **It changes nothing.** No definition, component or system can name an expression. Another creature notices the visible state itself
+  (section 9), whatever body that is on, and learns nothing from the gesture.
+- A guest is drawn by the same expressions, from the visible states its home showed (`LastSeen`).
+
+## 16. Components
 
 | Component | ownedBy | Holds | Written by |
 | --- | --- | --- | --- |
@@ -679,7 +732,7 @@ can't be worked out later. An age means the same in every world, so a portrait c
 
 A write-once component with several writers (Gone, Hatching, Portraits, ThingKind) is allowed only when the schema says why (`writersBecause`).
 
-## 16. What the build checks
+## 17. What the build checks
 
 - Input: exact JSON types, finite numbers, no nulls, empty lists or nested contexts, ids compared after expansion.
 - Structure: every class and field explained; shape agrees with schema; units; roles only where they exist; every component has a
@@ -699,8 +752,8 @@ A write-once component with several writers (Gone, Hatching, Portraits, ThingKin
 - Saved bodies: parts attached without circles and in pairs, as the variant they grow from says; what is settled agrees with what has grown;
   only neighbors that went the same way have joined.
 - What can come close to certain but never be so, such as an expectation, isn't taken to reach it.
-- Inheritance: addresses unique in a block and the same thing in every species; sprouts attached to something, without circles; founders
-  within their limits and on regions that take parts; one window for all directions.
+- Inheritance: addresses unique in a block, and the same thing in every species and in every genome of a story; sprouts attached to
+  something, without circles; founders within their limits and on regions that take parts; one window for all directions.
 - Life: Character never locks, and something can push it each way after its window; nature and nurture for body traits, channels and
   directions; eggs can hatch with only what reaches an egg; no unreachable action, circumstance, reading or signal; every relief
   directly pushes, or through states only, a state its illness tests, the right way; reinforcing loops, counting `scaledBy` and curve
@@ -708,11 +761,16 @@ A write-once component with several writers (Gone, Hatching, Portraits, ThingKin
 - What is `beyondFounders`: no part gives more than 1, a founder has the sprouts of its species, and each generation adds at most
   additionsPerPassing to a block. So the most a body can come to is known for every generation, whatever its levels and its care. Only
   what is out of reach is proven by that. ATLAS.md says which generation is the first with room.
+- What competes: each side of a trade-off can be had by itself and never all of it, by what the uses take alone; something else reads what
+  is traded; no rule asks for more than there is room for.
+- How it shows: everything that must be seen has an expression that needs no part, on every core, and in an egg if an egg can have it; and
+  none shows what isn't visible.
 - It says "possible", never "balanced". Balance is for simulating many lives later.
 - `ontology/samples/stories/*.jsonld`: each story as starting facts, timed inputs, expected and forbidden results at checkpoints,
   validated against the runtime classes. They become the simulation's acceptance tests.
 
-## 17. Left out for now, and addable without changing the above
+## 18. Left out for now, and addable without changing the above
 
 Nutrition detail, sleep stages, pathogen strains, weather beyond happenings, pathfinding, diary episodes,
-practiced skill, species-specific traits, affordance-level generalizing.
+practiced skill, species-specific traits, affordance-level generalizing, sharing out among some parts of a body only, showing what a creature
+expects of whom it looks at.

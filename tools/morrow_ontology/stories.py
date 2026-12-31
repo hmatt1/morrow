@@ -22,8 +22,8 @@ from rdflib import RDF, Graph, URIRef
 from rdflib.term import Node
 
 from .agreeing import When, dealings, family_problems, pairings_in, place_of, prospects, said_anywhere, told_twice, when
-from .causality import CREATURES, Reach, Scene, fewest_generations, is_a, reach
-from .inheritance import body_problems, gained_per_passing, repeated, rooms
+from .causality import CHANGED_ON_PURPOSE, CREATURES, Reach, Scene, fewest_generations, is_a, reach
+from .inheritance import NEARLY, body_problems, gained_per_passing, means, other_meanings, repeated, rooms
 from .kinship import (
     APART,
     RELATED,
@@ -402,8 +402,24 @@ def check_start(o: Ontology, story: Story) -> Iterator[str]:
         yield from family_problems(o, story, world)
         yield from passage_problems(story, world)
         yield from visit_problems(o, story, world)
+    yield from other_meanings(genomes(story), dict(meant_by_founders(o)))
     yield from told_twice(((pairing["pairingKey"], pairing) for pairing in said_anywhere(story)), "the one pairing")
     yield from told_twice(shared_anywhere(story), "the one event")
+
+
+def meant_by_founders(o: Ontology) -> Iterator[tuple[tuple[str, str], tuple[str, str]]]:
+    """What founders have at each address, by block and address, and where that is written."""
+    for species in o.all("SpeciesDefinition"):
+        for block in species["foundsWith"]:
+            yield from (
+                ((block["block"], one["address"]), (means(one), one.label)) for one in block["foundsAlleles"] + block["foundsSprouts"]
+            )
+
+
+def genomes(story: Story) -> Iterator[Entry]:
+    """Every block that is written anywhere in a story: of whoever is in it, agreed on, offered, or lost on the way."""
+    started = [component for i in story.cast.values() for component in i.components.values()]
+    yield from (part for entry in [story.entry, *started] for part in entry.walk() if part.cls.name == "Block")
 
 
 def incomplete(i: Individual, component: Component) -> Iterator[str]:
@@ -749,8 +765,8 @@ def unseen(o: Ontology, part: Entry) -> Iterator[str]:
 
 
 def impossible_lives(o: Ontology, story: Story, i: Individual) -> Iterator[str]:
-    """What nobody could have come to by the time the story begins: more sprouts than its family can have gained, a parent that was too
-    young, or an egg that hatched too soon. Its own limits and stages say so, whatever its luck."""
+    """What nobody could have come to by the time the story begins: more sprouts than its family can have gained, more grown than there is
+    room for, a parent that was too young, or an egg that hatched too soon. Limits and stages say so, whatever its luck."""
     can, back = reach(o), generation(known_in(story, i.world), i.key)
     room = rooms(o)
     for block in (block for name in ("firstSet", "secondSet") if (inherited := i.has(name)) for block in inherited["blocks"]):
@@ -760,6 +776,11 @@ def impossible_lives(o: Ontology, story: Story, i: Individual) -> Iterator[str]:
             )
             if (held := len(block["sprouts"])) > most:
                 yield f"{block.label} has {held} sprouts, but {back:g} generations after the founders none can have over {most:g}"
+    for allocation in o.all("AllocationDefinition"):
+        takes = {use["channel"]: use["takes"] for use in allocation["uses"]}
+        measures = [measure for part in i.has("bodyParts") or () for measure in part["measures"]]
+        if (taken := sum(takes.get(one["channel"], 0.0) * one["level"] for one in measures)) > 1 + NEARLY:
+            yield f"{i.name}.bodyParts take {taken:.3g} times what {allocation.name} has to share, and no body can grow to that"
     began, hatched, descent = i.has("beganSecond"), i.has("hatchedSecond"), i.has("descent")
     if began is None or descent is None or descent.cls.name != "Parents":
         return
@@ -1083,12 +1104,12 @@ def circumstance_problems(o: Ontology, story: Story, claim: Entry, must: bool) -
     who, circumstance = story.cast[claim["individual"]], o.entry(claim["inCircumstance"])
     back = generation(known_in(story, who.world), who.key)
     if not must:
-        # That nobody of a generation ever can is a claim about the limits, so the limits have to bear it out.
+        # That nobody of a generation ever can is a claim about the limits, so the limits have to bear it out (rule Checks 2).
         first = fewest_generations(o, circumstance["onlyWhen"]) if circumstance["beyondFounders"] else None
         if first is not None and back >= first:
             yield (
                 f"{claim.label} isn't proven: from {first} generations after the founders on there is room for {circumstance.name}, "
-                f"and {who.name} is {back:g} after them"
+                f"and {who.name} is {back:g} after them. {CHANGED_ON_PURPOSE}"
             )
         return
     # Which generation is the first with room for it depends on numbers that are tuned. That no founder has does not.
@@ -1127,6 +1148,23 @@ def part_problems(o: Ontology, story: Story, claim: Entry, must: bool = True) ->
         yield f"{claim.label} can never be so: {' '.join(place)} of {who.name} has no neighbor that it could join with"
 
 
+def shown_problems(o: Ontology, story: Story, claim: Entry, must: bool) -> Iterator[str]:
+    """Whether somebody could have what is to be seen, and a body to see it on. That it then shows on any body is checked for good."""
+    who, what, can = story.cast[claim["bodyOf"]], o.entry(claim["showing"]), reach(o)
+    if not must:
+        return
+    if what.cls.name == "WarningSignDefinition":
+        having = [
+            scene.kind("Self") for ill in o.all("IllnessDefinition") if what.name in ill["warningSign"] for scene in can.done[ill.name]
+        ]
+    else:
+        having = [kind for kind, name in can.levels if name == what.name]
+    if not set(having) & set(who.sorts(o, claim["atSecond"])):
+        yield f"{claim.label} can never be so: {who.name} can't have {what.name}"
+    elif not any(e["shows"] == what.name for e in o.all("ExpressionDefinition")) or o.entry(who.kind)["core"] is None:
+        yield f"{claim.label} can never be so: nothing shows {what.name} on {who.name}"
+
+
 # What to look at in each claim about somebody.
 ABOUT_SOMEBODY = {
     "Recognition": recognition_problems,
@@ -1138,6 +1176,7 @@ ABOUT_SOMEBODY = {
     "Dies": dies_problems,
     "InCircumstance": circumstance_problems,
     "Carries": carries_problems,
+    "Shown": shown_problems,
     "PartClaim": part_problems,
 }
 

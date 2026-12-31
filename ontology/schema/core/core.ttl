@@ -112,6 +112,10 @@ life:Primitive a rdfs:Datatype ;
     owl:oneOf ( "Length" "Width" "Flatness" "Joining" "Cover" "Hue" ) ;
     rdfs:comment "What a growth channel measures, for whoever draws a part or reckons with it. Length: how far it reaches. Width: how broad it is. Flatness: from round at 0 to a thin sheet at 1. Joining: how readily it becomes one surface with a neighbor. Cover: how thickly it is covered with hair or down. Hue: where its color is, from the coldest at 0 to the warmest at 1." .
 
+life:Gesture a rdfs:Datatype ;
+    owl:oneOf ( "Droop" "Raise" "Flatten" "Curl" "Tremble" "Sway" "Quicken" "Fade" ) ;
+    rdfs:comment "What a creature's body does to show something, for whoever draws it. How that looks is theirs to say. Droop: it hangs lower. Raise: it is held higher. Flatten: it lies close against what it is on. Curl: it draws in on itself. Tremble: it shakes, fast and a little. Sway: it swings from side to side. Quicken: whatever moves in it by itself, such as its breath, goes faster. Fade: its color grows pale." .
+
 life:Gathering a rdfs:Datatype ;
     owl:oneOf ( "Sum" "Largest" "Count" ) ;
     rdfs:comment "How what the parts of a body give becomes one amount. Parts that have joined are one. Sum: all of it together. Largest: only the one that gives most. Count: how many there are." .

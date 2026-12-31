@@ -466,6 +466,9 @@
     "geneExpression": {
       "@type": "life:GeneExpression"
     },
+    "gesture": {
+      "@type": "life:Gesture"
+    },
     "goesTo": {
       "@type": "life:Destination"
     },
@@ -1016,6 +1019,9 @@
     "retryAfterSeconds": {
       "@type": "xsd:integer"
     },
+    "rulesOut": {
+      "@type": "@id"
+    },
     "rulesVersion": {
       "@type": "xsd:integer"
     },
@@ -1097,6 +1103,12 @@
     "shortestSeconds": {
       "@type": "xsd:integer"
     },
+    "showing": {
+      "@type": "@id"
+    },
+    "shows": {
+      "@type": "@id"
+    },
     "showsPortraits": {
       "@type": "@id"
     },
@@ -1166,6 +1178,9 @@
     "systemStatus": {
       "@type": "life:SystemStatus"
     },
+    "takes": {
+      "@type": "xsd:double"
+    },
     "takesParts": {
       "@type": "xsd:boolean"
     },
@@ -1224,6 +1239,9 @@
       "@type": "life:Unmatched"
     },
     "updates": {
+      "@type": "@id"
+    },
+    "uses": {
       "@type": "@id"
     },
     "usesChance": {

@@ -9,12 +9,15 @@ not.
 from __future__ import annotations
 
 import math
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import dataclass
 from typing import Any, Protocol
 
 from .model import Entry, Ontology
 from .structure import at
+
+# Sums of shares are never quite exact.
+NEARLY = 1e-9
 
 # How sprouts are written, in a species and in a saved genome.
 SPROUTS = {"FoundingBlock": ("foundsAlleles", "foundsSprouts", "foundsLevels"), "Block": ("alleles", "sprouts", "inheritedLevels")}
@@ -72,6 +75,27 @@ def is_twice(sprout: Entry, others: dict[str, Entry]) -> bool:
     return True
 
 
+def means(occurrence: Entry) -> str:
+    """What is inherited at an address, in everyone who carries it. A mutation only changes how much of it there is, and how a sprout sits
+    where it is. What a sprout says something about isn't asked, because founders of a later version can bring one more channel."""
+    if gene := occurrence.get("gene"):
+        return gene
+    return f"a sprout on {occurrence['onRegion'] or occurrence['onSprout']}{', on both sides' if occurrence['mirrored'] else ''}"
+
+
+def other_meanings(blocks: Iterable[Entry], known: dict[tuple[str, str], tuple[str, str]]) -> Iterator[str]:
+    """Where a block has something else at an address than was `known` to be there, by block and address. What is new is added to that."""
+    for block in blocks:
+        alleles, sprouts, _ = SPROUTS[block.cls.name]
+        for occurrence in block[alleles] + block[sprouts]:
+            was, first = known.setdefault((block["block"], occurrence["address"]), (means(occurrence), occurrence.label))
+            if means(occurrence) != was:
+                yield (
+                    f"{occurrence.label} is {means(occurrence)}, but in {first} the same address holds {was}. The same address means the "
+                    "same inherited thing"
+                )
+
+
 # ---- Founders ----
 
 
@@ -89,15 +113,7 @@ def check_founders(o: Ontology) -> list[str]:
         problems += [f"{at(o, problem)}" for problem in unreadable]
         if not unreadable:
             problems += [f"{at(o, species.name)} {problem}" for problem in misfits(o, species)]
-        for block in blocks:
-            for occurrence in block["foundsAlleles"] + block["foundsSprouts"]:
-                place, says = (block["block"], occurrence["address"]), (occurrence.get("gene") or "a sprout", species.name)
-                known, first = meant.setdefault(place, says)
-                if known != says[0]:
-                    problems.append(
-                        f"{at(o, occurrence.label)} is {says[0]}, but in {first} the same address holds {known}. The same address means "
-                        "the same inherited thing"
-                    )
+        problems += [at(o, problem) for problem in other_meanings(blocks, meant)]
     return problems
 
 
@@ -243,8 +259,47 @@ def most_parts(o: Ontology, generation: float, joined: bool, only: frozenset[str
     return min(parts, max(limit["mostParts"] for limit in limits))
 
 
-def most(o: Ontology, reading: Entry, generation: float = math.inf) -> float:
-    """The most a reading can come to so many generations after the founders, by the limits alone. No measure is ever above 1."""
+def least_measures(reading: Entry, amount: float) -> dict[str, float]:
+    """The least there must be of each channel, over all the parts of a body together, for a reading to come to some raw amount.
+
+    No measure is above 1. So what is multiplied in a part is never more than any one of its factors, and a sum of such products is never
+    more than there is of each channel in them.
+    """
+    measure = reading["reckonedFrom"]
+    if measure.cls.name != "BodyMeasure":
+        return {}
+    if measure["gathers"] == "Count":
+        amount = math.ceil(amount - NEARLY)
+    needs: dict[str, float] = {}
+    for test in (test for test in measure["where"] if test.get("channel")):
+        needs[test["channel"]] = max(needs.get(test["channel"], 0.0), test["atLeast"] or 0.0)
+    return {channel: amount * each for channel, each in {**needs, **dict.fromkeys(measure["multiplies"], 1.0)}.items()}
+
+
+def share_needed(o: Ontology, allocation: Entry, amounts: Mapping[str, float]) -> float:
+    """The least of an allocation that a body has taken in which all of these readings come to these raw amounts: more than 1 can't be. One
+    measure can serve several of them, so of each channel only the largest need counts."""
+    needs = [least_measures(o.entry(name), amount) for name, amount in amounts.items()]
+    return sum(use["takes"] * max((need.get(use["channel"], 0.0) for need in needs), default=0.0) for use in allocation["uses"])
+
+
+def crowded_out(o: Ontology, amounts: Mapping[str, float]) -> str | None:
+    """Why no body can have all of these readings at these raw amounts, or None when what competes leaves room for them."""
+    full = next((a for a in o.all("AllocationDefinition") if share_needed(o, a, amounts) > 1 + NEARLY), None)
+    return f"no body has room for that much {' and '.join(sorted(amounts))}, by what {full.name} shares out" if full else None
+
+
+def most(o: Ontology, reading: Entry, generation: float = math.inf, fullest: float = 1.0) -> float:
+    """The most a reading can come to so many generations after the founders, by the limits alone: of how many parts there can be, none of
+    which gives more than `fullest`, and of what those share."""
+    shares = [share_needed(o, allocation, {reading.name: 1.0}) for allocation in o.all("AllocationDefinition")]
+    by_share = min((1 / share for share in shares if share > 0), default=math.inf)
+    if reading["reckonedFrom"].get("gathers") == "Count" and by_share < math.inf:
+        by_share = math.floor(by_share + NEARLY)
+    return min(most_by_parts(o, reading, generation) * fullest, by_share)
+
+
+def most_by_parts(o: Ontology, reading: Entry, generation: float) -> float:
     amount = reading["reckonedFrom"]
     if amount.cls.name != "BodyMeasure":
         return math.inf

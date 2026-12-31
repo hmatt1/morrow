@@ -6,9 +6,9 @@ from collections.abc import Callable
 
 import pytest
 from conftest import Case, Copy
-from morrow_ontology.causality import creditor, fewest_generations, reach, report
+from morrow_ontology.causality import Scene, creditor, fewest_generations, reach, report
 from morrow_ontology.cli import ROOT
-from morrow_ontology.inheritance import most
+from morrow_ontology.inheritance import most, share_needed
 from morrow_ontology.model import load
 
 AIRY, DOWNY = ({"quantity": f"life:Reading_{name}", "atLeast": 0.25} for name in ("Lift", "Insulation"))
@@ -352,7 +352,83 @@ CREDIT = {
     ),
 }
 
-BROKEN: dict[str, Case] = {**HAPPENS, **DEVELOPS, **LOOPS, **ILLNESS, **UNUSED, **BODIES, **EGGS, **CREDIT}
+SAIL, DOWN = level("Reading_GlideSurface", atLeast=0.75), level("Reading_Insulation", atLeast=1)
+BOTH = "Circumstance_AllSailAndAllDown"
+
+
+def takes(flatness: float, down: float) -> Callable[[Copy], object]:
+    uses = [{"channel": "life:Channel_Flatness", "takes": flatness}, {"channel": "life:Channel_Down", "takes": down}]
+    return lambda c: c.set("Allocation_Skin", uses=uses)
+
+
+TRADEOFFS = {
+    "a trade-off with room for everything": Case(
+        takes(0.1, 0.1),
+        "Allocation_Skin rules out Circumstance_AllSailAndAllDown, but all of that together needs only 0.46 of it, so there is room for "
+        "everything at once. A claim that something can never happen may rest on a limit that is there to make it so.",
+    ),
+    "a trade-off with a side nobody can have": Case(
+        takes(0.125, 0.7),
+        "but Circumstance_AllSailAndAllDown.onlyWhen[1] can't even pass by itself: nothing can raise Reading_Insulation to 1",
+    ),
+    "a trade-off that never gets to what is read": Case(
+        # A small body needs little surface for a lot of lift. So however little there is to share, that stands in nobody's way.
+        lambda c: c.set(BOTH, onlyWhen=[level("Reading_Lift", atLeast=0.75), DOWN]),
+        "but Reading_Lift needs nothing of it, so there is room for everything at once",
+    ),
+    "a trade-off with a way around it": Case(
+        lambda c: c.set(BOTH, onlyWhen=[{"anyOf": [SAIL, level("Trait_BodySize", atLeast=0.5)]}, DOWN]),
+        "so there is room for everything at once",
+    ),
+    "a trade-off between a thing and itself": Case(lambda c: c.set(BOTH, onlyWhen=[DOWN]), "needs only 0.64 of it"),
+    "a trade-off between what nothing reads": Case(
+        lambda c: (
+            c.add(
+                "Reading_Fluff",
+                "ReadingDefinition",
+                reckonedFrom={"gathers": "Sum", "multiplies": "life:Channel_Down"},
+                fullAt=2,
+            ),
+            c.set(BOTH, onlyWhen=[SAIL, level("Reading_Fluff", atLeast=1)]),
+        ),
+        "Reading_Fluff does nothing: it influences nothing, and no rule reads it",
+        "check_nothing_is_unused",
+    ),
+    "a channel that shares twice": Case(
+        lambda c: c.set(
+            "Allocation_Skin", uses=[{"channel": "life:Channel_Down", "takes": 0.4}, {"channel": "life:Channel_Down", "takes": 0.3}]
+        ),
+        "Allocation_Skin.uses gives Channel_Down twice",
+    ),
+    "an action that needs all there could be of both": Case(
+        lambda c: c.set("Action_Glide", onlyWhen=[SAIL, DOWN]),
+        "Action_Glide can never be done: no body has room for that much Reading_GlideSurface and Reading_Insulation, by what",
+    ),
+    "a trade-off that was taken out by halves": Case(
+        lambda c: c.remove("Allocation_Skin"), "Circumstance_AllSailAndAllDown does nothing", "check_nothing_is_unused"
+    ),
+    "a gesture of what no body has": Case(
+        lambda c: c.set("Expression_UpsetEars", where=[BELLY]),
+        "Expression_UpsetEars can never be seen: nothing ever grows from Region_Belly",
+    ),
+    "a gesture of a region no core has": Case(
+        lambda c: (
+            c.add("Region_Tail", "RegionDefinition"),
+            c.add("Expression_Wag", "ExpressionDefinition", shows="life:State_Delight", gesture="Sway", region="life:Region_Tail"),
+        ),
+        "Expression_Wag can never be seen: no core has Region_Tail",
+    ),
+    "a warning that shows and warns of nothing": Case(
+        lambda c: (
+            c.add("WarningSign_Itchy", "WarningSignDefinition", playerSees="It scratches itself.", playerHint="It itches. Give it a bath."),
+            c.add("Expression_Itchy", "ExpressionDefinition", shows="life:WarningSign_Itchy", gesture="Tremble"),
+        ),
+        "WarningSign_Itchy does nothing",
+        "check_nothing_is_unused",
+    ),
+}
+
+BROKEN: dict[str, Case] = {**HAPPENS, **DEVELOPS, **LOOPS, **ILLNESS, **UNUSED, **BODIES, **EGGS, **CREDIT, **TRADEOFFS}
 
 
 @pytest.mark.parametrize("case", BROKEN.values(), ids=BROKEN.keys())
@@ -382,10 +458,7 @@ def replaced(key: str, old: object, new: object) -> Callable[[Copy], object]:
 
 
 def thresholds(node: dict) -> None:
-    """Every test asks for a little less at the bottom and a little more at the top. Only the wing is left as it is: a story says which
-    generations can't have it, and that is held to what the limits prove."""
-    if node.get("@id") == "life:Circumstance_BroadWinged":
-        return
+    """Every test asks for a little less at the bottom and a little more at the top."""
     for value in node.values():
         for part in value if isinstance(value, list) else [value]:
             if isinstance(part, dict):
@@ -396,22 +469,35 @@ def thresholds(node: dict) -> None:
         node["below"] = node["below"] * 1.2
 
 
+def without_claims(last: int) -> Callable[[Copy], object]:
+    """Takes back the last of what the story of the wing says some generation can never have. Those claims rest on limits, so whoever
+    changes one of these on purpose changes the claims with it (rule Checks 2)."""
+    return lambda c: c.retell("wing", lambda told: told["Story"].update(mustNever=told["Story"]["mustNever"][:-last]))
+
+
+def without_tradeoff(c: Copy) -> None:
+    """Takes the one trade-off out on purpose: its file, and the two stories that say what it rules out."""
+    for file in ("tradeoffs", "stories/siblings", "stories/second-pair"):
+        (c.root / f"ontology/samples/{file}.jsonld").unlink()
+
+
+# Limits that something is claimed to be impossible by, and what is no longer proven then.
+LIMITS = {
+    "other thresholds": (lambda c: c.retune(thresholds), lambda c: (without_claims(1)(c), without_tradeoff(c))),
+    "families that gain more at once": (limits(additionsPerPassing=2), without_claims(1)),
+}
+
 RETUNED = {
     "pushes a thousand times weaker": scaled("strength", 0.001),
     "pushes a hundred times stronger": scaled("strength", 100),
     "states that recover ten times slower": scaled("halfLifeHours", 10),
     "steep responses": replaced("responseCurve", "Linear", "Steep"),
     "linear responses": replaced("responseCurve", "Saturating", "Linear"),
-    "other thresholds": lambda c: c.retune(thresholds),
     "newborns that start hungry": lambda c: c.set("State_Energy", startingLevel=0.1),
     "founders that are all alike": scaled("founderSpread", 0),
     "founders that carry little": scaled("founderMean", 0.3),
     "families that change four times as fast": scaled("mutationChance", 4),
     "mutations that hardly change anything": scaled("mutationSize", 0.01),
-    "families that gain more at once": lambda c: (
-        limits(additionsPerPassing=2)(c),
-        c.retell("wing", lambda told: told["Story"]["mustNever"].pop()),  # a grandchild has room for the wing then
-    ),
     "bodies with more room": limits(mostParts=60, mostOccurrences=40, deepestBranching=9),
     "air that carries less": scaled("fullAt", 1.5),
     "leanings that hardly count": scaled("leaningCounts", 0.01),
@@ -469,13 +555,16 @@ HONEST = {
         fadesHalfLifeDays=10,
         kindShare=0.5,
     ),
-    "a kind of life without a mind": lambda c: c.add(
-        # It has a genome and a body, and grows. It has no temper, wants nothing and goes nowhere.
-        "Species_Moss",
-        "SpeciesDefinition",
-        core="life:Core_Morrow",
-        bodyLimits={"mostParts": 40, "deepestBranching": 8, "mostOccurrences": 40, "additionsPerPassing": 1},
-        foundsWith=[{"block": "life:Block_Back", "foundsSprouts": [{**_bud(), "mirrored": True}]}],
+    "a kind of life without a mind": lambda c: (
+        c.add(
+            # It has a genome and a body, and grows. It has no temper, wants nothing and goes nowhere.
+            "Species_Moss",
+            "SpeciesDefinition",
+            core="life:Core_Morrow",
+            bodyLimits={"mostParts": 40, "deepestBranching": 8, "mostOccurrences": 40, "additionsPerPassing": 3},
+            foundsWith=[{"block": "life:Block_Back", "foundsSprouts": [{**_bud(), "address": "tuft"}]}],
+        )
+        or without_claims(2)(c)
     ),
     "eggs that hatch at once": lambda c: (
         c.set("Species_Morrow", hatchesWhen=None),
@@ -561,6 +650,16 @@ def test_the_build_accepts(life: Copy, change: Callable[[Copy], object]) -> None
     assert life.problems() == []
 
 
+@pytest.mark.parametrize(("change", "take_back"), LIMITS.values(), ids=LIMITS.keys())
+def test_a_changed_limit_asks_only_for_the_claims_that_rest_on_it(life: Copy, change: Callable, take_back: Callable) -> None:
+    """Rule Checks 2. The build says that this is allowed, and once those claims are taken back nothing else is wrong."""
+    change(life)
+    found = life.problems()
+    assert found and all("can never happen may rest on a limit" in p and p.endswith("(rule: Checks 2)") for p in found), found
+    take_back(life)
+    assert life.problems() == []
+
+
 # ---- What the limits of a body prove ----
 
 
@@ -604,6 +703,48 @@ def test_gliding_is_worked_out_and_not_named() -> None:
     surface = o.entry(lift["portion"])["reckonedFrom"]
     assert "Reading_Lift" in {test.get("quantity") for test in o.entry("Action_Glide")["onlyWhen"]}
     assert surface["where"] == () and lift["over"] == "Trait_BodySize"
+
+
+# ---- What a trade-off rules out ----
+
+ALL_OF_BOTH = {"Reading_GlideSurface": 3.0, "Reading_Insulation": 4.0}
+
+# All that good care, luck and descent could do about it.
+GENEROUS = {
+    "all the food and air there is": scaled("strength", 1000),
+    "growth that never slows": scaled("halfLifeHours", 0.001),
+    "families that change all the time": scaled("mutationChance", 5),
+    "any number of parts": limits(mostParts=1000, mostOccurrences=1000, deepestBranching=1000),
+    "founders full of everything": lambda c: c.retune(lambda node: [_fill(block) for block in node.get("foundsWith", [])]),
+    "a childhood that lasts": scaled("closesAtDay", 9),
+}
+
+
+@pytest.mark.parametrize("change", GENEROUS.values(), ids=GENEROUS.keys())
+def test_nothing_that_helps_growth_lifts_a_trade_off(life: Copy, change: Callable[[Copy], object]) -> None:
+    before, _ = load(ROOT), change(life)
+    after = load(life.root)
+    assert life.problems() == []
+    shares = [share_needed(o, o.entry("Allocation_Skin"), ALL_OF_BOTH) for o in (before, after)]
+    assert shares[0] == shares[1] > 1
+    creature = Scene({"Self": ("Self", "Creature")})
+    tests = after.entry(BOTH)["onlyWhen"]
+    assert "Allocation_Skin" in reach(after).obstacle(tests, creature)
+    assert [reach(after).obstacle((test,), creature) for test in tests] == [None, None]
+
+
+def test_a_trade_off_is_one_file_to_take_out(life: Copy) -> None:
+    """Without it nothing else has to change, and one body can have all of both."""
+    tests = load(ROOT).entry(BOTH)["onlyWhen"]
+    without_tradeoff(life)
+    assert life.problems() == []
+    o = load(life.root)
+    assert o.all("AllocationDefinition") == [] and reach(o).obstacle(tests, Scene({"Self": ("Self", "Creature")})) is None
+
+
+def test_what_nothing_shares_never_competes() -> None:
+    o = load(ROOT)
+    assert share_needed(o, o.entry("Allocation_Skin"), {"Reading_Counterweight": 99.0, "Reading_Clutter": 99.0}) == 0
 
 
 # ---- Whom a creature thanks ----

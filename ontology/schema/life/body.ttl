@@ -65,7 +65,7 @@ life:CoreRegion a owl:Class ;
     rdfs:comment "Where one region is on a core, and which way it faces." .
 
 life:region a owl:ObjectProperty ;
-    rdfs:domain life:CoreRegion ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:CoreRegion life:ExpressionDefinition ) ] ;
     rdfs:range life:RegionDefinition ;
     rdfs:comment "Which region it is." .
 
@@ -152,6 +152,36 @@ life:leaningCounts a owl:DatatypeProperty ;
     rdfs:comment "The evidence a part begins with when its sprout leans this way as strongly as it can." .
 
 # =============================================================================
+# What competes
+# =============================================================================
+
+life:AllocationDefinition a owl:Class ;
+    rdfs:subClassOf life:Definition ;
+    life:idPrefix "Allocation" ;
+    life:forTheLiving "They keep all they have grown, also where that is more than there is room for now. What still grows in them can only take what is left, from then on." ;
+    rdfs:comment "One opportunity to grow that several channels share, over all the parts of a body together, so that more of one leaves less for the others. Genes, food and age decide how much would grow. This decides how much can, and nothing makes it larger: neither good care nor another part, which shares the very same. What a part has takes its share for as long as it has it, so what is settled for life, joined or not, is spent for good. Channels that no allocation names never compete. A world with no allocation has no trade-offs." .
+
+life:uses a owl:ObjectProperty ;
+    rdfs:domain life:AllocationDefinition ;
+    rdfs:range life:GrowthUse ;
+    rdfs:comment "What shares it, each channel once." .
+
+life:GrowthUse a owl:Class ;
+    rdfs:subClassOf life:Part ;
+    rdfs:comment "One channel that shares an allocation." .
+
+life:takes a owl:DatatypeProperty ;
+    rdfs:domain life:GrowthUse ;
+    rdfs:range xsd:double ;
+    life:unit life:Level ; life:moreMeans "it leaves less for everything else" ;
+    rdfs:comment "The share of the whole that one part takes whose measure is full. Less of the measure takes as much less." .
+
+life:rulesOut a owl:ObjectProperty ;
+    rdfs:domain life:AllocationDefinition ;
+    rdfs:range life:CircumstanceDefinition ;
+    rdfs:comment "The trade-off itself: circumstances that no creature can ever be in, whatever it inherited and however it was cared for. Each test of one can pass by itself, and all of them together never do. The build proves that from what the uses take alone." .
+
+# =============================================================================
 # Tests on one part
 # =============================================================================
 
@@ -185,9 +215,9 @@ life:growsFrom a owl:ObjectProperty ;
     rdfs:comment "The region it must have begun on." .
 
 life:where a owl:ObjectProperty ;
-    rdfs:domain [ a owl:Class ; owl:unionOf ( life:InfluenceDefinition life:BodyMeasure ) ] ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:InfluenceDefinition life:BodyMeasure life:ExpressionDefinition ) ] ;
     rdfs:range life:PartTest ;
-    rdfs:comment "Only the parts that pass every one of these. Without any, all of them. Only an influence on a channel or a direction can have it." .
+    rdfs:comment "Only the parts that pass every one of these. Without any, an influence and a reading take all of them. Only an influence on a channel or a direction can have it." .
 
 # =============================================================================
 # A saved body
@@ -226,9 +256,9 @@ life:Measure a owl:Class ;
     rdfs:comment "How much of one channel a part has." .
 
 life:channel a owl:ObjectProperty ;
-    rdfs:domain [ a owl:Class ; owl:unionOf ( life:MeasureTest life:Measure life:CommittedMeasure ) ] ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:MeasureTest life:GrowthUse life:Measure life:CommittedMeasure ) ] ;
     rdfs:range life:GrowthChannelDefinition ;
-    rdfs:comment "The channel it is a measure of." .
+    rdfs:comment "The channel it is about." .
 
 life:evidence a owl:ObjectProperty ;
     rdfs:domain life:BodyPart ;

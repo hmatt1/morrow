@@ -21,6 +21,8 @@ together, read [How the game is built](#how-the-game-is-built).
 | Channel | One measure of a part that grows over weeks | How long that part is |
 | Direction | A way for a part to go, decided once and for good | Spreading out into a sheet |
 | Reading | Something worked out from a body, an age, a place, a home or other quantities, and never saved | How well the air carries it |
+| Allocation | An opportunity to grow that several channels share, so that more of one is less of the others | Skin for sheets or for down |
+| Expression | How something it feels shows on its body | Curling up when it is upset |
 | Influence | One of these pushing another up or down | Being held lowers stress |
 | Dimension | A way in which something can turn out good or bad, which a creature learns to expect | Whether something calms it |
 | Home | One household: the places that belong together, and whoever lives in them | A cottage with a garden |
@@ -502,12 +504,17 @@ What the rules must be able to bring about, though nothing in them names it. The
 | [apple](ontology/samples/stories/apple.jsonld) | Pip is fed a rotten apple and is sick for hours. The next day it refuses a fresh one. After many days without any food it eats an apple all the same, is fine, and thinks a little better of apples, though not yet as well as before it was ever sick. |
 | [blanket](ontology/samples/stories/blanket.jsonld) | For its first four weeks Pip needs medicine. Every evening the vet makes it swallow something nasty, and then its owner wraps it in the same blanket until it is calm again. Months later, grown up, it meets the vet and the medicine once more. It wants to take that very blanket to its owner, more than another just like it. |
 | [door](ontology/samples/stories/door.jsonld) | It is January, and the doors from two rooms to the garden have been left open. In one room is Pip, in the other Moss. Somebody shuts the door in Moss's room and stays there. An hour later Pip, with its door still open, is colder than Moss. |
+| [first winter](ontology/samples/stories/first-winter.jsonld) | As a baby Linnet was always leaping, and what was on its back spread out into thin sheets for good. Its sibling Wren climbed instead. Now it is December, and both are out in the garden with ears that are just alike. Down goes on growing all their lives, and the cold brings it on in both. But Linnet has little left to grow it with, so Wren's ears come to be the thicker ones. |
 | [friend](ontology/samples/stories/friend.jsonld) | Bramble, from another world, comes to visit, and the two romp about. A month later somebody comes who has another name, and has grown and changed. It is Bramble, and Pip knows it and is glad. |
 | [grandchild](ontology/samples/stories/grandchild.jsonld) | As Fern had a child the bud on its back branched, by itself, and as Sedge did so too. Each child carries that from one side only, and doesn't show it. The two live in different homes, become friends and have young. One of these gets a branch from both sides, and grows more on its back than either of its parents. |
 | [last apple](ontology/samples/stories/last-apple.jsonld) | Pip and Moss both go for the last apple at the same moment. One gets it and the other doesn't, and it is the same one however often that moment is lived again. |
 | [lost connection](ontology/samples/stories/lost-connection.jsonld) | Pip and Bramble are to have young, and both homes have said yes. At that moment the phones lose each other: Bramble's has Pip's yes, and Pip's never gets Bramble's. Bramble's egg comes at once. Three weeks later, with a newer version of the game on Pip's phone, they meet again and the yes gets through, even twice. Pip's egg comes then, the very one that was agreed on, and only once. |
+| [no ears](ontology/samples/stories/no-ears.jsonld) | In Moth's family the ears got lost. It has been out in the snow for too long and is dangerously cold. It has no ears to hang and no tail to tuck in, and still its player can see that it is ill. |
 | [one sided](ontology/samples/stories/one-sided.jsonld) | Pip plays with Thistle, and then with Bramble, on two phones held together. Pip and Thistle are both delighted, and each comes to like the other. Bramble expects well of everyone, and has seen how much fun others have with Pip. But it is so tired that the very same kind of play teaches it nothing about Pip itself. So Pip's home offers an egg, and Bramble's doesn't. There is none in either home, and neither player is told why. |
 | [restored phone](ontology/samples/stories/restored-phone.jsonld) | Pip and Bramble met, both homes said yes, and Bramble's egg came. Then Pip's phone fell into a lake. On a new one Pip's world goes on from a save that is older than all that: it has never heard of Bramble. When the two meet again Bramble's home says its yes once more. The egg that was agreed on comes to Pip after all, the very same, and only once. |
+| [same fear](ontology/samples/stories/same-fear.jsonld) | Pip has two ears and two bumps on its back. Moth has no ears at all, and four broad sheets that nobody has seen the like of. Both are given something nasty to swallow. Both are frightened, and it can be seen on either of them. |
+| [second pair](ontology/samples/stories/second-pair.jsonld) | Sorrel has a pair of sheets on its back. As its sibling Tansy was conceived the instruction for them was copied on both sides, so Tansy has two pairs. That isn't twice as much for nothing. The second pair grows from what there was for the first, so in some life each of Tansy's sheets stays rounder than Sorrel's. And it doesn't get Tansy round what nobody can have. |
+| [siblings](ontology/samples/stories/siblings.jsonld) | Linnet and Wren have the same parents and carry the same for what grows on their backs. Both are fed just as much. Linnet grows up in a room with something to leap from, and Wren out in the garden in winter. In some life Linnet comes to have more for the air to carry, and Wren more thick down. But neither ever has all there could be of both. |
 | [stove](ontology/samples/stories/stove.jsonld) | It is January, and Pip and Moss have both been out for too long. They are cold and upset, each in a room of their own with the door shut. In Pip's room there is a stove. Nobody holds Pip or puts anything around it, and it never gets into or onto the stove. Being near is enough: soon it is warmer and calmer than Moss. From then on it expects something good of that stove, more than of another just like it. |
 | [stranger](ontology/samples/stories/stranger.jsonld) | Pip has a friend, Bramble. A week later somebody visits who looks just like Bramble and even has the same name, but isn't. Pip expects well of them, and goes up to them. They don't care to play, and however much the players would like an egg, there is none. |
 | [time away](ontology/samples/stories/time-away.jsonld) | Pip is fed, held and given a ball over two days. Whether the app stays open, or is closed in the middle of a meal, a minute later and overnight, Pip lives exactly the same life. |
@@ -743,7 +750,7 @@ Nothing here is saved or named in a genome. It is worked out from what has grown
 | **broadest surface** | The largest single surface on its back. Parts that have joined are one. | the largest length times flatness, of parts on its back | 4 |
 | **clutter** | How many things are lying about where it is. | how many things are in its place | 20 |
 | **counterweight** | How much there is on its back to keep its balance with. | all length, of parts on its back and gone toward stretch | 1.5 |
-| **glide surface** | How much surface its body offers to the air, whichever parts that comes from. | all length times width times flatness | 1.5 |
+| **glide surface** | How much surface its body offers to the air, whichever parts that comes from. | all length times width times flatness | 4 |
 | **insulation** | How much of it is under thick down. | how many parts, of parts down at least 0.4 | 4 |
 | **lift** | How well the air carries it: its surface for its size. | glide surface for its body size | 2 |
 
@@ -752,6 +759,37 @@ What only descendants can come to. The limits on how much a family can gain in o
 | Circumstance | What it is | First generation with room for it |
 | --- | --- | --- |
 | **broad winged** | One surface on its back is so large that no single part could be, nor all those a founder has. | 3 after the founders |
+
+### What competes
+
+Genes, food and age decide how much would grow. Where something here is shared, not all of it can: whatever takes some leaves less for the rest, in all parts of a body together, and another part shares the very same.
+
+| What is shared | What it is | What takes how much of it | What nobody can ever have all at once |
+| --- | --- | --- | --- |
+| **skin** | A body only has so much skin to grow. What is stretched into thin sheets can't also carry thick down. | flatness, 0.125 for each full part; down, 0.4 for each full part | glide surface at least 0.75 and insulation at least 1 |
+
+## How it shows
+
+What a creature feels moves its body, whatever body that is. Each of these shows on one without any parts too, by at least one of its gestures. That is worked out as the creature is drawn, and changes nothing about it.
+
+| What shows | What the player sees | What moves | How |
+| --- | --- | --- | --- |
+| **cowering** | It breathes fast. | its belly | quicken |
+| **curiosity** | It holds its head high. | its face | raise |
+| **delight** | It wiggles from nose to tail. | all of it | sway |
+| **injury** | Its legs tremble under it. | its feet | tremble |
+| **limping** | It drags a leg. | its feet | droop |
+| **listless** | All of it hangs. | all of it | droop |
+| **little curiosity** | It keeps its feet tucked in. | its feet | curl |
+| **little trustfulness** | It keeps its belly close to the ground. | its belly | droop |
+| **nausea** | It goes pale around the nose. | its face | fade |
+| **queasy** | It lies curled around its belly. | its belly | curl |
+| **shivering** | It shivers all over. | all of it | tremble |
+| **sneezing** | Its nose twitches and twitches. | its face | tremble |
+| **stress** | It makes itself small. | all of it | curl |
+| **stress** | Whatever it has on its head goes flat. | its parts on its crown | flatten |
+| **tiredness** | Its eyelids sink. | its face | droop |
+| **trustfulness** | It lies with its belly up. | its belly | raise |
 
 ## Where signals come from
 
@@ -919,6 +957,14 @@ Something about a thing that lets it be used in some way. Written `Affordance_..
 | `Rollable` | It rolls when pushed. |
 | `Soft` | It can be wrapped around something, or curled up in. |
 
+### AllocationDefinition
+
+One opportunity to grow that several channels share, over all the parts of a body together, so that more of one leaves less for the others. Genes, food and age decide how much would grow. This decides how much can, and nothing makes it larger: neither good care nor another part, which shares the very same. What a part has takes its share for as long as it has it, so what is settled for life, joined or not, is spent for good. Channels that no allocation names never compete. A world with no allocation has no trade-offs. Written `Allocation_...`.
+
+| Name | What it is | rulesOut | uses |
+| --- | --- | --- | --- |
+| `Skin` | A body only has so much skin to grow. What is stretched into thin sheets can't also carry thick down. | AllSailAndAllDown | channel Flatness, takes 0.125; channel Down, takes 0.4 |
+
 ### BlockDefinition
 
 One stretch of a genome that is always passed on whole. Its name is part of the address of everything in it, in every world, so it never means another stretch. Written `Block_...`.
@@ -937,6 +983,7 @@ A situation with a name, for tests that belong together or are used more than on
 
 | Name | What it is | onlyWhen | beyondFounders |
 | --- | --- | --- | --- |
+| `AllSailAndAllDown` | It offers the air a great deal of surface, and is under thick down as well. | glide surface at least 0.75; insulation at least 1 |  |
 | `BroadWinged` | One surface on its back is so large that no single part could be, nor all those a founder has. | broadest surface at least 0.78 | yes |
 | `SuspectsFood` | It expects this food to make it sick, and isn't starving. | expecting safe of the Thing below -0.25; energy at least 0.15 |  |
 
@@ -988,6 +1035,29 @@ Something a creature needs or wants, as strongly as its scaledBy let it. It seek
 | `Hunger` | It wants food, much more so as its reserves run out. | Nourishing | less with energy |
 | `Play` | It wants fun, as far as it is curious and not tired. | Fun | more with curiosity; less with tiredness |
 
+### ExpressionDefinition
+
+One way in which something shows: a gesture of the whole creature, of one region of its core, or of some of its parts. It is as strong as what it shows. That of a warning sign is at full from when the illness sets in until it clears. Whatever must be seen has one that needs no part, because any part can be missing in some body. Written `Expression_...`.
+
+| Name | What it is | gesture | shows | inverted | region | where |
+| --- | --- | --- | --- | --- | --- | --- |
+| `Bold` | It holds its head high. | Raise | Curiosity |  | Face |  |
+| `Careful` | It keeps its feet tucked in. | Curl | Curiosity | yes | Feet |  |
+| `Cowering` | It breathes fast. | Quicken | Cowering |  | Belly |  |
+| `Delighted` | It wiggles from nose to tail. | Sway | Delight |  |  |  |
+| `Hurt` | Its legs tremble under it. | Tremble | Injury |  | Feet |  |
+| `Limping` | It drags a leg. | Droop | Limping |  | Feet |  |
+| `Listless` | All of it hangs. | Droop | Listless |  |  |  |
+| `Queasy` | It lies curled around its belly. | Curl | Queasy |  | Belly |  |
+| `Reserved` | It keeps its belly close to the ground. | Droop | Trustfulness | yes | Belly |  |
+| `Shivering` | It shivers all over. | Tremble | Shivering |  |  |  |
+| `Sick` | It goes pale around the nose. | Fade | Nausea |  | Face |  |
+| `Sneezing` | Its nose twitches and twitches. | Tremble | Sneezing |  | Face |  |
+| `Tired` | Its eyelids sink. | Droop | Tiredness |  | Face |  |
+| `Trusting` | It lies with its belly up. | Raise | Trustfulness |  | Belly |  |
+| `Upset` | It makes itself small. | Curl | Stress |  |  |  |
+| `UpsetEars` | Whatever it has on its head goes flat. | Flatten | Stress |  |  | on its crown |
+
 ### GeneDefinition
 
 An inherited factor. A creature can have it at one address, at several or at none. Not having it is different from having it at level 0: whoever has none is neither pushed by it nor held back. Written `Gene_...`.
@@ -1013,7 +1083,7 @@ One measure of a part. A part has those its sprout names, and each grows toward 
 
 | Name | What it is | developsDuring | halfLifeHours | primitive | startingLevel | joinsAt |
 | --- | --- | --- | --- | --- | --- | --- |
-| `Down` | How thick the down on a part is. It thickens in the cold for as long as it lives, on a part that went that way. | Lifelong | 480 | Cover | 0.1 |  |
+| `Down` | How thick the down on a part is. It thickens in the cold for as long as it lives, on a part that went that way. | Lifelong | 480 | Cover | 0 |  |
 | `Flatness` | How flat a part is, from round to a thin sheet. | PartGrowth | 240 | Flatness | 0.1 |  |
 | `Hue` | The color of a part. A warm egg gives warmer colors. | InTheEgg | 24 | Hue | 0.5 |  |
 | `Joining` | How much skin there is between a part and its neighbors. With enough on both they become one. | PartGrowth | 240 | Joining | 0 | 0.5 |
@@ -1196,7 +1266,7 @@ Something that follows from a body, an age, a place, a home or other quantities,
 | `BroadestSurface` | The largest single surface on its back. Parts that have joined are one. | 4 | gathers Largest, multiplies Length; Flatness, where on its back |
 | `Clutter` | How many things are lying about where it is. | 20 | includes Things, within Place |
 | `Counterweight` | How much there is on its back to keep its balance with. | 1.5 | gathers Sum, multiplies Length, where on its back; gone toward stretch |
-| `GlideSurface` | How much surface its body offers to the air, whichever parts that comes from. | 1.5 | gathers Sum, multiplies Length; Width; Flatness |
+| `GlideSurface` | How much surface its body offers to the air, whichever parts that comes from. | 4 | gathers Sum, multiplies Length; Width; Flatness |
 | `Insulation` | How much of it is under thick down. | 4 | gathers Count, where down at least 0.4 |
 | `Lift` | How well the air carries it: its surface for its size. | 2 | portion GlideSurface, over BodySize, whenNone 0 |
 

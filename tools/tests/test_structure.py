@@ -433,7 +433,7 @@ RULES = {
     ),
     "a rule that doesn't know what holds it": Case(
         lambda c: c.edit("rules.ttl", 'life:enforcedBy "Shape" , "Check" .', 'life:enforcedBy "Check" .'),
-        "holds rule Game 4 as a Shape, but the rule doesn't say so",
+        "holds rule Game 1 as a Shape, but the rule doesn't say so",
     ),
     "a rule held by wishes": Case(
         lambda c: c.edit("rules.ttl", '"Review"', '"Hope"'), "rule Game 2 is enforcedBy Hope, which is not one of"
@@ -789,6 +789,70 @@ def _only_stretch(c: Copy) -> None:
     c.remove("Direction_Spread", "Direction_Cover", "Influence_AirTimeOnSpread", "Influence_ColdAirOnCover")
 
 
+FACE, CROWN = "life:Region_Face", "life:Region_Crown"
+
+
+def faceless(c: Copy) -> None:
+    """Another kind of creature, of which nobody has thought yet how it shows anything: it has no face."""
+    place = {"along": 0.5, "around": 0, "leaning": 0, "turned": 0}
+    c.add("Core_Slug", "CoreDefinition", coreRegions=[{"region": "life:Region_Belly", **place, "takesParts": False}])
+    c.add("Species_Slug", "SpeciesDefinition", core="life:Core_Slug")
+
+
+LOOKS = {
+    "a mood nobody can see": Case(
+        lambda c: c.remove("Expression_Tired"),
+        "State_Tiredness could be there and not show on Species_Morrow: give it an expression of the whole creature, or of a region",
+        "check_everything_shows",
+    ),
+    "a fright only ears show": Case(
+        lambda c: c.remove("Expression_Upset"), "State_Stress could be there and not show on Species_Morrow", "check_everything_shows"
+    ),
+    "a look that a part can cover": Case(
+        lambda c: c.set("Expression_Tired", region=CROWN), "State_Tiredness could be there and not show on Species_Morrow"
+    ),
+    "an illness nobody can see": Case(
+        lambda c: c.remove("Expression_Shivering"), "WarningSign_Shivering could be there and not show on Species_Morrow"
+    ),
+    "a character that shows at one end only": Case(
+        lambda c: c.remove("Expression_Careful"), "Trait_Curiosity at its low end could be there and not show on Species_Morrow"
+    ),
+    "a new kind of creature without a face": Case(faceless, "State_Tiredness could be there and not show on Species_Slug"),
+    "a mood in an egg": Case(
+        lambda c: c.set("State_Tiredness", during="Both"),
+        "State_Tiredness could be there and not show on an egg of Species_Morrow: give it an expression of the whole creature",
+    ),
+    "a look that will come some day": Case(
+        lambda c: c.set("Expression_Tired", keptFor="A face that can move."), "State_Tiredness could be there and not show"
+    ),
+    "showing what isn't visible": Case(
+        lambda c: c.set("Expression_Tired", shows="life:State_Energy"),
+        "Expression_Tired: An expression shows a visible state of a creature, a warning sign or a Character trait",
+        "ShowsWhatCanBeSeenRule",
+    ),
+    "showing what a body has become": Case(
+        lambda c: c.set("Expression_Tired", shows="life:Trait_BodySize"), "Expression_Tired: An expression shows a visible state"
+    ),
+    "showing how sweet an apple is": Case(
+        lambda c: (
+            c.set("State_Sweetness", visible=True, playerSees="Its skin shines in the light."),
+            c.set("Expression_Tired", shows="life:State_Sweetness"),
+        ),
+        "Expression_Tired: An expression shows a visible state of a creature",
+    ),
+    "a mood that shows while it isn't there": Case(
+        lambda c: c.set("Expression_Tired", inverted=True), "Expression_Tired: Only a Character trait shows at its low end too"
+    ),
+    "a gesture in two places": Case(
+        lambda c: c.set("Expression_Tired", where=[{"growsFrom": CROWN}]), "Expression_Tired: An expression moves a region of the core or"
+    ),
+    "a gesture nobody could draw": Case(lambda c: c.set("Expression_Tired", gesture="Sparkle"), "must be one of Droop, Raise"),
+    "a use that takes nothing": Case(
+        lambda c: c.set("Allocation_Skin", uses=[{"channel": "life:Channel_Down", "takes": 0}]), "Allocation_Skin.uses[0].takes"
+    ),
+    "a trade-off that rules nothing out": Case(lambda c: c.set("Allocation_Skin", rulesOut=None), "Allocation_Skin.rulesOut"),
+}
+
 SCALED = {"quantity": "life:State_Energy", "of": "Doer"}
 CONTRACTS = {
     "two systems writing what is permanent": Case(
@@ -933,7 +997,19 @@ def _second_world_rules() -> str:
     return json.dumps({**rules, "@id": "life:WorldRules_Other"}) + ",\n"
 
 
-BROKEN: dict[str, Case] = {**INPUT, **SCHEMA, **SHAPES, **COMPONENTS, **STORED, **SEPARATION, **RULES, **DATA, **BODIES, **CONTRACTS}
+BROKEN: dict[str, Case] = {
+    **INPUT,
+    **SCHEMA,
+    **SHAPES,
+    **COMPONENTS,
+    **STORED,
+    **SEPARATION,
+    **RULES,
+    **DATA,
+    **BODIES,
+    **LOOKS,
+    **CONTRACTS,
+}
 
 
 @pytest.mark.parametrize("case", BROKEN.values(), ids=BROKEN.keys())
@@ -984,6 +1060,29 @@ def test_a_definition_class_can_have_no_instances(life: Copy) -> None:
     )
     assert life.problems() == []
     assert load(life.root).all("MoodDefinition") == []
+
+
+# ---- How it shows ----
+
+
+def test_nothing_in_the_simulation_can_read_how_it_shows() -> None:
+    """No field of anything can name an expression, and no system or component has to do with one. So it can change nothing."""
+    o = load(ROOT)
+    looks = o.descendants(LIFE.ExpressionDefinition)
+    named = [f"{c.name}.{f.name}" for c in o.classes.values() for f in c.fields.values() if o.descendants(LIFE[f.range]) & looks]
+    assert named == []
+
+
+def test_a_creature_with_a_core_nobody_has_seen_shows_it_all(life: Copy) -> None:
+    """It takes no more than an expression of the whole creature, for whatever it lacks the region for."""
+    faceless(life)
+    whole = {"State_Tiredness": "Droop", "State_Nausea": "Fade", "State_Injury": "Tremble"}
+    whole |= {"WarningSign_Sneezing": "Tremble", "WarningSign_Limping": "Droop"}
+    for name, gesture in whole.items():
+        life.add(f"Expression_{name.replace('_', '')}", "ExpressionDefinition", shows=f"life:{name}", gesture=gesture)
+    for name, gesture, low in (("Bold2", "Raise", False), ("Careful2", "Curl", True)):
+        life.add(f"Expression_{name}", "ExpressionDefinition", shows="life:Trait_Curiosity", gesture=gesture, inverted=low)
+    assert life.problems() == []
 
 
 # ---- What the loader gives ----

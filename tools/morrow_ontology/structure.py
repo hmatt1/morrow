@@ -6,6 +6,7 @@ causes and effects is in causality.py.
 
 from __future__ import annotations
 
+import itertools
 import re
 from collections.abc import Iterator
 from dataclasses import dataclass
@@ -665,6 +666,44 @@ def check_homes(o: Ontology) -> list[str]:
             problems += [
                 f"{at(o, label)} counts Eggs and not Reserved, so a place promised to a child could go to another" for label in forgetful
             ]
+    return problems
+
+
+def must_show(o: Ontology) -> Iterator[tuple[Entry, bool, bool]]:
+    """Everything the player has to be able to see on a creature: whether it is the low end of it, and whether an egg can have it too."""
+    for state in o.all("StateDefinition"):
+        if state["visible"] and state["describes"] == "Creature":
+            yield state, False, state["during"] != "Hatched"
+    for sign in (sign for sign in o.all("WarningSignDefinition") if not sign["keptFor"]):
+        phases = {illness["during"] for illness in o.all("IllnessDefinition") if sign.name in illness["warningSign"]}
+        yield sign, False, bool(phases - {"Hatched"})
+    for trait in o.all("TraitDefinition"):
+        if trait["aspect"] == "Character":
+            yield from ((trait, low, False) for low in (False, True))
+
+
+def needs_no_part(expression: Entry, core: Entry, egg: bool) -> bool:
+    """Whether an expression can be seen on every body with this core: it moves all of the creature, or a region that no part can grow on
+    and hide. Of an egg only the whole is seen."""
+    if expression["where"] or expression["region"] is None:
+        return not expression["where"]
+    return not egg and any(place["region"] == expression["region"] and not place["takesParts"] for place in core["coreRegions"])
+
+
+@enforces("Game 1")
+def check_everything_shows(o: Ontology) -> list[str]:
+    """Every visible state, every warning sign and both ends of every Character trait show on any body there can be, also on one that
+    nobody has seen yet: by a gesture of the whole creature, or of a region of its core that nothing can grow on."""
+    problems = []
+    bodies = [(species.name, o.entry(species["core"])) for species in o.all("SpeciesDefinition") if species["core"]]
+    for shown, low, in_egg in must_show(o):
+        ways = [e for e in o.all("ExpressionDefinition") if (e["shows"], e["inverted"], e["keptFor"]) == (shown.name, low, None)]
+        for (species, core), egg in itertools.product(bodies, (False, True) if in_egg else (False,)):
+            if not any(needs_no_part(way, core, egg) for way in ways):
+                what = f"{at(o, shown.name)}{' at its low end' if low else ''}"
+                where = f"an egg of {species}" if egg else species
+                region = "" if egg else ", or of a region of its core that takes no parts"
+                problems.append(f"{what} could be there and not show on {where}: give it an expression of the whole creature{region}")
     return problems
 
 

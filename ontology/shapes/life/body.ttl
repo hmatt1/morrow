@@ -86,6 +86,21 @@ life:DirectionLocksRule a sh:NodeShape ;
     sh:message "A part goes one way for life, so the window of a direction must be Irreversible." ;
     sh:or ( [ sh:property [ sh:path ( life:developsDuring life:afterClosing ) ; sh:hasValue "Irreversible"^^life:AfterClosing ] ] ) .
 
+life:AllocationShape a sh:NodeShape ;
+    sh:targetClass life:AllocationDefinition ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:SummaryField , life:KeptForField ;
+    sh:property [ sh:path life:uses ; sh:class life:GrowthUse ; sh:minCount 1 ] ;
+    sh:property [ sh:path life:rulesOut ; sh:class life:CircumstanceDefinition ; sh:minCount 1 ] .
+
+life:GrowthUseShape a sh:NodeShape ;
+    sh:targetClass life:GrowthUse ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:ChannelField ;
+    sh:property [ sh:path life:takes ; sh:datatype xsd:double ; sh:minExclusive 0.0 ; sh:minCount 1 ; sh:maxCount 1 ] .
+
 # =============================================================================
 # Tests on one part
 # =============================================================================

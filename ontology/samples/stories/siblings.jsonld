@@ -1,0 +1,192 @@
+{
+  "@context": "../../context.jsonld",
+  "@graph": [
+    {
+      "@id": "life:Story_Siblings", "@type": "Story",
+      "tells": "Linnet and Wren have the same parents and carry the same for what grows on their backs. Both are fed just as much. Linnet grows up in a room with something to leap from, and Wren out in the garden in winter. In some life Linnet comes to have more for the air to carry, and Wren more thick down. But neither ever has all there could be of both.",
+      "repeats": [
+        {
+          "input": {
+            "inputId": "feed-linnet", "second": 8640060, "sequence": 1,
+            "payload": { "action": "life:Action_SpoonFeed", "participants": { "doer": "life:Owner", "other": "life:Linnet" } }
+          },
+          "everySeconds": 28800, "times": 180
+        },
+        {
+          "input": {
+            "inputId": "feed-wren", "second": 8640060, "sequence": 2,
+            "payload": { "action": "life:Action_SpoonFeed", "participants": { "doer": "life:Owner", "other": "life:Wren" } }
+          },
+          "everySeconds": 28800, "times": 180
+        }
+      ],
+      "must": [
+        {
+          "inSomeWorld": [
+            {
+              "more": { "levelOf": "life:Reading_GlideSurface", "whose": "life:Linnet", "atSecond": 13824000 },
+              "less": { "levelOf": "life:Reading_GlideSurface", "whose": "life:Wren", "atSecond": 13824000 }
+            },
+            {
+              "more": { "levelOf": "life:Reading_Insulation", "whose": "life:Wren", "atSecond": 13824000 },
+              "less": { "levelOf": "life:Reading_Insulation", "whose": "life:Linnet", "atSecond": 13824000 }
+            }
+          ]
+        }
+      ],
+      "mustNever": [
+        { "individual": "life:Linnet", "inCircumstance": "life:Circumstance_AllSailAndAllDown", "atSecond": 13824000 },
+        { "individual": "life:Wren", "inCircumstance": "life:Circumstance_AllSailAndAllDown", "atSecond": 13824000 }
+      ]
+    },
+    { "@id": "life:ThisWorld", "@type": "World", "lastBoundary": 8640000, "createdAt": 1758585600 },
+    { "@id": "life:Cottage", "@type": "Home", "homeKind": "life:HomeKind_Cottage", "key": "alder/1/2" },
+    { "@id": "life:Room", "@type": "Place", "placeKind": "life:PlaceKind_Room", "home": "life:Cottage" },
+    { "@id": "life:Garden", "@type": "Place", "placeKind": "life:PlaceKind_Garden", "home": "life:Cottage" },
+    { "@id": "life:Box", "@type": "Thing", "thingKind": "life:ThingKind_CardboardBox", "whereabouts": { "inPlace": "life:Room" } },
+    { "@id": "life:Owner", "@type": "Caretaker", "whereabouts": { "inPlace": "life:Room" } },
+    {
+      "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
+      "whereabouts": { "inPlace": "life:Room" }, "key": "alder/1/5"
+    },
+    { "@id": "life:Bramble", "@type": "Outsider", "key": "birch/1/5", "geneticOrigin": "birch/1/5", "descent": { "foundedIn": "birch" } },
+    {
+      "@id": "life:Linnet", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 8380800, "hatchedSecond": 8640000,
+      "whereabouts": { "inPlace": "life:Room" }, "key": "alder/1/2/c0+birch/1/2/77/child/1", "geneticOrigin": "alder/1/2/c0+birch/1/2/77/origin/1",
+      "descent": { "firstParent": "life:Pip", "secondParent": "life:Bramble" },
+      "firstSet": {
+        "blocks": [
+          {
+            "block": "life:Block_Back",
+            "sprouts": [
+              {
+                "address": "bud", "onRegion": "life:Region_Back", "along": 0.6, "around": 0.05, "leaning": 0.5, "turned": 0.1, "mirrored": true,
+                "inheritedLevels": [
+                  { "quality": "life:Channel_Length", "level": 1 },
+                  { "quality": "life:Channel_Width", "level": 1 },
+                  { "quality": "life:Channel_Flatness", "level": 1 },
+                  { "quality": "life:Channel_Down", "level": 1 },
+                  { "quality": "life:Direction_Spread", "level": 0.5 },
+                  { "quality": "life:Direction_Cover", "level": 0.5 }
+                ]
+              },
+              {
+                "address": "alder/1/2/c0+birch/1/2/77/origin/1/First/Mutation_SproutExtend/bud", "along": 1, "around": 0.05, "leaning": 0.5,
+                "turned": 0.1, "onSprout": "bud", "copiedFrom": "bud",
+                "inheritedLevels": [
+                  { "quality": "life:Channel_Length", "level": 1 },
+                  { "quality": "life:Channel_Width", "level": 1 },
+                  { "quality": "life:Channel_Flatness", "level": 1 },
+                  { "quality": "life:Channel_Down", "level": 1 },
+                  { "quality": "life:Direction_Spread", "level": 0.5 },
+                  { "quality": "life:Direction_Cover", "level": 0.5 }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "secondSet": {
+        "blocks": [
+          {
+            "block": "life:Block_Back",
+            "sprouts": [
+              {
+                "address": "bud", "onRegion": "life:Region_Back", "along": 0.6, "around": 0.05, "leaning": 0.5, "turned": 0.1, "mirrored": true,
+                "inheritedLevels": [
+                  { "quality": "life:Channel_Length", "level": 1 },
+                  { "quality": "life:Channel_Width", "level": 1 },
+                  { "quality": "life:Channel_Flatness", "level": 1 },
+                  { "quality": "life:Channel_Down", "level": 1 },
+                  { "quality": "life:Direction_Spread", "level": 0.5 },
+                  { "quality": "life:Direction_Cover", "level": 0.5 }
+                ]
+              },
+              {
+                "address": "alder/1/2/c0+birch/1/2/77/origin/1/Second/Mutation_SproutExtend/bud", "along": 1, "around": 0.05, "leaning": 0.5,
+                "turned": 0.1, "onSprout": "bud", "copiedFrom": "bud",
+                "inheritedLevels": [
+                  { "quality": "life:Channel_Length", "level": 1 },
+                  { "quality": "life:Channel_Width", "level": 1 },
+                  { "quality": "life:Channel_Flatness", "level": 1 },
+                  { "quality": "life:Channel_Down", "level": 1 },
+                  { "quality": "life:Direction_Spread", "level": 0.5 },
+                  { "quality": "life:Direction_Cover", "level": 0.5 }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "@id": "life:Wren", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 8380800, "hatchedSecond": 8640000,
+      "whereabouts": { "inPlace": "life:Garden" }, "key": "alder/1/2/c3+birch/1/2/80/child/1", "geneticOrigin": "alder/1/2/c3+birch/1/2/80/origin/1",
+      "descent": { "firstParent": "life:Pip", "secondParent": "life:Bramble" },
+      "firstSet": {
+        "blocks": [
+          {
+            "block": "life:Block_Back",
+            "sprouts": [
+              {
+                "address": "bud", "onRegion": "life:Region_Back", "along": 0.6, "around": 0.05, "leaning": 0.5, "turned": 0.1, "mirrored": true,
+                "inheritedLevels": [
+                  { "quality": "life:Channel_Length", "level": 1 },
+                  { "quality": "life:Channel_Width", "level": 1 },
+                  { "quality": "life:Channel_Flatness", "level": 1 },
+                  { "quality": "life:Channel_Down", "level": 1 },
+                  { "quality": "life:Direction_Spread", "level": 0.5 },
+                  { "quality": "life:Direction_Cover", "level": 0.5 }
+                ]
+              },
+              {
+                "address": "alder/1/2/c3+birch/1/2/80/origin/1/First/Mutation_SproutExtend/bud", "along": 1, "around": 0.05, "leaning": 0.5,
+                "turned": 0.1, "onSprout": "bud", "copiedFrom": "bud",
+                "inheritedLevels": [
+                  { "quality": "life:Channel_Length", "level": 1 },
+                  { "quality": "life:Channel_Width", "level": 1 },
+                  { "quality": "life:Channel_Flatness", "level": 1 },
+                  { "quality": "life:Channel_Down", "level": 1 },
+                  { "quality": "life:Direction_Spread", "level": 0.5 },
+                  { "quality": "life:Direction_Cover", "level": 0.5 }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "secondSet": {
+        "blocks": [
+          {
+            "block": "life:Block_Back",
+            "sprouts": [
+              {
+                "address": "bud", "onRegion": "life:Region_Back", "along": 0.6, "around": 0.05, "leaning": 0.5, "turned": 0.1, "mirrored": true,
+                "inheritedLevels": [
+                  { "quality": "life:Channel_Length", "level": 1 },
+                  { "quality": "life:Channel_Width", "level": 1 },
+                  { "quality": "life:Channel_Flatness", "level": 1 },
+                  { "quality": "life:Channel_Down", "level": 1 },
+                  { "quality": "life:Direction_Spread", "level": 0.5 },
+                  { "quality": "life:Direction_Cover", "level": 0.5 }
+                ]
+              },
+              {
+                "address": "alder/1/2/c3+birch/1/2/80/origin/1/Second/Mutation_SproutExtend/bud", "along": 1, "around": 0.05, "leaning": 0.5,
+                "turned": 0.1, "onSprout": "bud", "copiedFrom": "bud",
+                "inheritedLevels": [
+                  { "quality": "life:Channel_Length", "level": 1 },
+                  { "quality": "life:Channel_Width", "level": 1 },
+                  { "quality": "life:Channel_Flatness", "level": 1 },
+                  { "quality": "life:Channel_Down", "level": 1 },
+                  { "quality": "life:Direction_Spread", "level": 0.5 },
+                  { "quality": "life:Direction_Cover", "level": 0.5 }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

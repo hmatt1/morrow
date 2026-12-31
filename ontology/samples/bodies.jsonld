@@ -125,7 +125,7 @@
     {
       "@id": "life:Channel_Down", "@type": "GrowthChannelDefinition",
       "summary": "How thick the down on a part is. It thickens in the cold for as long as it lives, on a part that went that way.",
-      "primitive": "Cover", "developsDuring": "life:Window_Lifelong", "startingLevel": 0.1, "halfLifeHours": 480
+      "primitive": "Cover", "developsDuring": "life:Window_Lifelong", "startingLevel": 0, "halfLifeHours": 480
     },
     {
       "@id": "life:Channel_Hue", "@type": "GrowthChannelDefinition",
@@ -171,7 +171,7 @@
     {
       "@id": "life:Reading_GlideSurface", "@type": "ReadingDefinition",
       "summary": "How much surface its body offers to the air, whichever parts that comes from.",
-      "reckonedFrom": { "gathers": "Sum", "multiplies": ["life:Channel_Length", "life:Channel_Width", "life:Channel_Flatness"] }, "fullAt": 1.5
+      "reckonedFrom": { "gathers": "Sum", "multiplies": ["life:Channel_Length", "life:Channel_Width", "life:Channel_Flatness"] }, "fullAt": 4
     },
     {
       "@id": "life:Reading_Lift", "@type": "ReadingDefinition",

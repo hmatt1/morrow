@@ -33,6 +33,8 @@ together, read [How the game is built](#how-the-game-is-built).
 | Channel | One measure of a part that grows over weeks | How long that part is |
 | Direction | A way for a part to go, decided once and for good | Spreading out into a sheet |
 | Reading | Something worked out from a body, an age, a place, a home or other quantities, and never saved | How well the air carries it |
+| Allocation | An opportunity to grow that several channels share, so that more of one is less of the others | Skin for sheets or for down |
+| Expression | How something it feels shows on its body | Curling up when it is upset |
 | Influence | One of these pushing another up or down | Being held lowers stress |
 | Dimension | A way in which something can turn out good or bad, which a creature learns to expect | Whether something calms it |
 | Home | One household: the places that belong together, and whoever lives in them | A cottage with a garden |
@@ -285,6 +287,24 @@ def out_of_reach_table(o: Ontology) -> str:
         first = fewest_generations(o, c["onlyWhen"])
         rows.append([f"**{plain(c.name)}**", c["summary"], "nobody" if first is None else f"{first} after the founders"])
     return table(["Circumstance", "What it is", "First generation with room for it"], rows)
+
+
+def tradeoff_table(o: Ontology) -> str:
+    rows = []
+    for allocation in o.all("AllocationDefinition"):
+        uses = "; ".join(f"{plain(use['channel'])}, {use['takes']:g} for each full part" for use in allocation["uses"])
+        never = "; ".join(listed(map(test_in_words, o.entry(name)["onlyWhen"])) for name in allocation["rulesOut"])
+        rows.append([f"**{plain(allocation.name)}**", allocation["summary"], uses, never])
+    return table(["What is shared", "What it is", "What takes how much of it", "What nobody can ever have all at once"], rows)
+
+
+def look_table(o: Ontology) -> str:
+    rows = []
+    for e in o.all("ExpressionDefinition"):
+        parts = f"its parts {listed(map(test_in_words, e['where']))}" if e["where"] else ""
+        moves = parts or (f"its {plain(e['region'])}" if e["region"] else "all of it")
+        rows.append([f"**{'little ' if e['inverted'] else ''}{plain(e['shows'])}**", e["summary"], moves, e["gesture"].lower()])
+    return table(["What shows", "What the player sees", "What moves", "How"], sorted(rows))
 
 
 # ---- What gives off signals, and what creatures do ----
@@ -739,6 +759,14 @@ def generate(o: Ontology) -> str:
         "What only descendants can come to. The limits on how much a family can gain in one generation prove that nobody has room for it "
         "before then, however they are cared for.",
         out_of_reach_table(o),
+        "### What competes",
+        "Genes, food and age decide how much would grow. Where something here is shared, not all of it can: whatever takes some leaves "
+        "less for the rest, in all parts of a body together, and another part shares the very same.",
+        tradeoff_table(o),
+        "## How it shows",
+        "What a creature feels moves its body, whatever body that is. Each of these shows on one without any parts too, by at least one "
+        "of its gestures. That is worked out as the creature is drawn, and changes nothing about it.",
+        look_table(o),
         "## Where signals come from",
         "In an action the Doer is whoever does it, the Other is whom it is done to or with, the Thing is what it is done with, and a "
         "Tool is a second thing that is used for it, such as a brush.",

@@ -19,7 +19,7 @@ from dataclasses import dataclass, field, replace
 
 import networkx
 
-from .inheritance import founding, inherited, most, root
+from .inheritance import NEARLY, crowded_out, founding, inherited, most, repeated, root, share_needed
 from .model import LIFE, Check, Entry, Ontology, enforces
 from .structure import at, behind, owner_of, parts_in, reached
 
@@ -29,6 +29,12 @@ LONGEST_LOOP = 8
 FOREVER = (0.0, math.inf)
 NEVER = (0.0, 0.0)
 WAY = {1: "up", -1: "down"}
+
+# What is said of a claim that a limit doesn't prove, or doesn't prove any more.
+CHANGED_ON_PURPOSE = (
+    "A claim that something can never happen may rest on a limit that is there to make it so. If that limit was changed on purpose, change "
+    "the claim with it (rule: Checks 2)"
+)
 
 # The kinds a creature counts as here, by what `during` and `otherIs` say. A Guest is somebody else's pet: its own world works out what
 # reaches it, and all that can be read of it here is what shows.
@@ -203,7 +209,7 @@ class Reach:
         if self.where_never(reckoned["where"], kind):
             return 0.0
         measures = [self.levels.get((kind, channel), (0.0, 0.0))[1] for channel in reckoned["multiplies"]]
-        return most(self.o, reading) * math.prod(measures) if all(measures) else 0.0
+        return most(self.o, reading, fullest=math.prod(measures)) if all(measures) else 0.0
 
     def least(self, kind: str, name: str) -> float:
         """The least it can come to. A home is only asked with somebody on the way in, so if all of those count there is one."""
@@ -278,6 +284,10 @@ class Reach:
                 return f"nothing can raise {c.name} to {low:g}{', which it only ever comes near' if low == 1 > can[1] > 0.99 else ''}"
             if can[0] >= high:
                 return f"nothing can bring {c.name} below {high:g}"
+        for individual in {individual for _, individual, _ in ranges}:
+            asked = {name: low for (kind, who, name), (low, _) in ranges.items() if (kind, who) == ("quantity", individual)}
+            if reason := crowded_out(self.o, raw_amounts(self.o, asked)):
+                return reason
         return self._untimely(conditions, scene)
 
     def range_in(self, scene: Scene, role: str, quantity: str) -> tuple[float, float] | None:
@@ -522,6 +532,11 @@ class Reach:
                     self.expected.add((dimension.name, side, f"firsthand {scene.kind(role)}"))
 
 
+def raw_amounts(o: Ontology, levels: dict[str, float]) -> dict[str, float]:
+    """What the readings among these quantities come to at least, before they are made levels. What scales a level never makes it larger."""
+    return {name: low * o.entry(name)["fullAt"] for name, low in levels.items() if low > 0 and is_a(o, name, "Reading")}
+
+
 def creditor(scene: Scene, credited: str) -> str | None:
     """The role that gets the credit from Self, or None when nobody has it. Self never does, in whatever role."""
     me = scene.who["Self"][0]
@@ -606,7 +621,7 @@ def check_everything_can_happen(o: Ontology) -> list[str]:
         everywhere += [e.scene for e in can.exposures]
         everywhere += [scene.of(role) for scenes in can.done.values() for scene in scenes for role in scene.who]
         reason = common_obstacle(can, circumstance["onlyWhen"], everywhere)
-        if reason and not circumstance["keptFor"]:
+        if reason and not circumstance["keptFor"] and circumstance.name not in ruled_out(o):
             problems.append(f"{at(o, circumstance.name)} can never be so: {reason}")
     for influence in o.all("InfluenceDefinition"):
         cause = influence["cause"]
@@ -615,6 +630,11 @@ def check_everything_can_happen(o: Ontology) -> list[str]:
         scenes = can.scenes_for(influence)
         reason = can.hindrance(influence, scenes[0]) if scenes else f"nothing that has {influence['effect']} ever has {cause}"
         problems.append(f"{at(o, influence.name)} can never push anything: {reason}")
+    regions = {place["region"] for core in o.all("CoreDefinition") for place in core["coreRegions"]}
+    for expression in (e for e in o.all("ExpressionDefinition") if not e["keptFor"]):
+        nowhere = expression["region"] and expression["region"] not in regions and f"no core has {expression['region']}"
+        if reason := nowhere or can.where_never(expression["where"], "Creature"):
+            problems.append(f"{at(o, expression.name)} can never be seen: {reason}")
     learned = {dimension for dimension, _, _ in can.expected}
     for dimension in o.all("DimensionDefinition"):
         if dimension.name not in learned and not dimension["keptFor"]:
@@ -1072,10 +1092,42 @@ def fewest_generations(o: Ontology, tests: Iterable[Entry]) -> int | None:
 def check_beyond_founders(o: Ontology) -> list[str]:
     """What is said to be beyond founders is proven to be, by the limits of their bodies alone."""
     return [
-        f"{at(o, c.name)} is meant to be beyondFounders, but nothing in the limits of a founder's body keeps one from it"
+        f"{at(o, c.name)} is meant to be beyondFounders, but nothing in the limits of a founder's body keeps one from it. "
+        f"{CHANGED_ON_PURPOSE}"
         for c in o.all("CircumstanceDefinition")
         if c["beyondFounders"] and fewest_generations(o, c["onlyWhen"]) == 0
     ]
+
+
+# ---- What nobody can have all at once ----
+
+
+def ruled_out(o: Ontology) -> set[str]:
+    """The circumstances that some trade-off is there to rule out."""
+    return {name for allocation in o.all("AllocationDefinition") for name in allocation["rulesOut"]}
+
+
+def check_tradeoffs(o: Ontology) -> list[str]:
+    """What a trade-off rules out can never be, by nothing but what its uses take: no care, gene, mutation or part more is asked about. And
+    each side of it can be had by itself, or there would be nothing to choose between."""
+    can, problems = reach(o), []
+    creatures = [Scene({"Self": ("Self", kind)}) for kind in CREATURES]
+    for allocation in o.all("AllocationDefinition"):
+        for channel in repeated(use["channel"] for use in allocation["uses"]):
+            problems.append(f"{at(o, allocation.name)}.uses gives {channel} twice")
+        for circumstance in map(o.entry, allocation["rulesOut"]):
+            where = f"{at(o, allocation.name)} rules out {circumstance.name}, but"
+            for test in circumstance["onlyWhen"]:
+                if reason := common_obstacle(can, (test,), creatures):
+                    problems.append(f"{where} {test.label} can't even pass by itself: {reason}. {CHANGED_ON_PURPOSE}")
+            for conditions in ways(o, circumstance["onlyWhen"]):
+                asked = raw_amounts(o, {c.name: c.low for c in conditions if c.kind == "quantity" and c.so})
+                if (share := share_needed(o, allocation, asked)) <= 1 + NEARLY:
+                    free = [name for name in sorted(asked) if not share_needed(o, allocation, {name: asked[name]})]
+                    why = f"{free[0]} needs nothing of it" if free else f"all of that together needs only {share:.2g} of it"
+                    problems.append(f"{where} {why}, so there is room for everything at once. {CHANGED_ON_PURPOSE}")
+                    break
+    return problems
 
 
 # ---- What nothing uses ----
@@ -1083,14 +1135,20 @@ def check_beyond_founders(o: Ontology) -> list[str]:
 # What a definition gives or changes isn't what it uses: a gene that something sets but nothing reads still does nothing.
 GIVEN = {("Emission", "signal"), ("CycleDefinition", "signal"), ("InfluenceDefinition", "effect"), ("StartingState", "state")}
 GIVEN |= {("ThingKindDefinition", "offersAffordance"), ("FoundingAllele", "gene"), ("MutationDefinition", "onlyTo")}
+# A trade-off between readings that nothing else reads would mean nothing.
+GIVEN |= {("AllocationDefinition", "rulesOut")}
+# A warning sign that shows, but that no illness has, warns of nothing.
+GIVEN |= {("ExpressionDefinition", "shows")}
 
 # These do something by being there: they act, happen, can be done or met, or show. A dimension always counts, because whatever is
 # expected to be bad in any way is avoided.
 COUNT_BY_THEMSELVES = {
     "ActionDefinition",
+    "AllocationDefinition",
     "CycleDefinition",
     "DimensionDefinition",
     "DirectionDefinition",
+    "ExpressionDefinition",
     "GrowthChannelDefinition",
     "HappeningDefinition",
     "HomeKindDefinition",
@@ -1147,7 +1205,7 @@ def check_nothing_is_unused(o: Ontology) -> list[str]:
     return [
         f"{at(o, d.name)} does nothing: {does.get(d.cls.name, 'nothing uses it')}. Use it, remove it, or say in keptFor what will"
         for d in o.all("Definition")
-        if d.name not in in_use and not d["keptFor"]
+        if d.name not in in_use and not d["keptFor"] and d.name not in ruled_out(o)
     ]
 
 
@@ -1162,6 +1220,7 @@ CHECKS: list[Check] = [
     check_visits_do_no_harm,
     check_eggs_can_hatch,
     check_beyond_founders,
+    check_tradeoffs,
     check_nothing_is_unused,
 ]
 

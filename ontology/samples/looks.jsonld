@@ -1,0 +1,21 @@
+{
+  "@context": "../context.jsonld",
+  "@graph": [
+    { "@id": "life:Expression_Tired", "@type": "ExpressionDefinition", "summary": "Its eyelids sink.", "shows": "life:State_Tiredness", "gesture": "Droop", "region": "life:Region_Face" },
+    { "@id": "life:Expression_Upset", "@type": "ExpressionDefinition", "summary": "It makes itself small.", "shows": "life:State_Stress", "gesture": "Curl" },
+    { "@id": "life:Expression_UpsetEars", "@type": "ExpressionDefinition", "summary": "Whatever it has on its head goes flat.", "shows": "life:State_Stress", "gesture": "Flatten", "where": [{ "growsFrom": "life:Region_Crown" }] },
+    { "@id": "life:Expression_Delighted", "@type": "ExpressionDefinition", "summary": "It wiggles from nose to tail.", "shows": "life:State_Delight", "gesture": "Sway" },
+    { "@id": "life:Expression_Sick", "@type": "ExpressionDefinition", "summary": "It goes pale around the nose.", "shows": "life:State_Nausea", "gesture": "Fade", "region": "life:Region_Face" },
+    { "@id": "life:Expression_Hurt", "@type": "ExpressionDefinition", "summary": "Its legs tremble under it.", "shows": "life:State_Injury", "gesture": "Tremble", "region": "life:Region_Feet" },
+    { "@id": "life:Expression_Listless", "@type": "ExpressionDefinition", "summary": "All of it hangs.", "shows": "life:WarningSign_Listless", "gesture": "Droop" },
+    { "@id": "life:Expression_Shivering", "@type": "ExpressionDefinition", "summary": "It shivers all over.", "shows": "life:WarningSign_Shivering", "gesture": "Tremble" },
+    { "@id": "life:Expression_Cowering", "@type": "ExpressionDefinition", "summary": "It breathes fast.", "shows": "life:WarningSign_Cowering", "gesture": "Quicken", "region": "life:Region_Belly" },
+    { "@id": "life:Expression_Queasy", "@type": "ExpressionDefinition", "summary": "It lies curled around its belly.", "shows": "life:WarningSign_Queasy", "gesture": "Curl", "region": "life:Region_Belly" },
+    { "@id": "life:Expression_Sneezing", "@type": "ExpressionDefinition", "summary": "Its nose twitches and twitches.", "shows": "life:WarningSign_Sneezing", "gesture": "Tremble", "region": "life:Region_Face" },
+    { "@id": "life:Expression_Limping", "@type": "ExpressionDefinition", "summary": "It drags a leg.", "shows": "life:WarningSign_Limping", "gesture": "Droop", "region": "life:Region_Feet" },
+    { "@id": "life:Expression_Bold", "@type": "ExpressionDefinition", "summary": "It holds its head high.", "shows": "life:Trait_Curiosity", "gesture": "Raise", "region": "life:Region_Face" },
+    { "@id": "life:Expression_Careful", "@type": "ExpressionDefinition", "summary": "It keeps its feet tucked in.", "shows": "life:Trait_Curiosity", "inverted": true, "gesture": "Curl", "region": "life:Region_Feet" },
+    { "@id": "life:Expression_Trusting", "@type": "ExpressionDefinition", "summary": "It lies with its belly up.", "shows": "life:Trait_Trustfulness", "gesture": "Raise", "region": "life:Region_Belly" },
+    { "@id": "life:Expression_Reserved", "@type": "ExpressionDefinition", "summary": "It keeps its belly close to the ground.", "shows": "life:Trait_Trustfulness", "inverted": true, "gesture": "Droop", "region": "life:Region_Belly" }
+  ]
+}

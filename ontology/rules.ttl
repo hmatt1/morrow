@@ -19,7 +19,7 @@ life:Game a life:RuleGroup ;
 life:Game1 a life:Rule ;
     life:group life:Game ; life:number 1 ;
     life:statement "Extremely complex underneath, very easy on top. The player sees a creature, never its numbers." ;
-    life:enforcedBy "Shape" .
+    life:enforcedBy "Shape" , "Check" .
 
 life:Game2 a life:Rule ;
     life:group life:Game ; life:number 2 ;
@@ -162,7 +162,8 @@ life:Checks1 a life:Rule ;
 
 life:Checks2 a life:Rule ;
     life:group life:Checks ; life:number 2 ;
-    life:statement "No check or story depends on a tuned number or an exact formula. A story asks whether the pet prefers its own blanket to an identical one, never by how much." ;
+    life:statement "No check or story depends on a tuned number or an exact formula. A story asks whether the pet prefers its own blanket to an identical one, never by how much. Only a claim that something can never happen may rest on a limit, when that limit is there to make it so." ;
+    life:why "Tuning must stay free. That no founder can have the wing is so because of how much a family can gain in a generation, so whoever changes that on purpose changes the claim with it." ;
     life:enforcedBy "Shape" .
 
 life:Checks3 a life:Rule ;
