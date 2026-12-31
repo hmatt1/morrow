@@ -482,7 +482,7 @@ def a_plate_down_the_middle(grown: dict) -> None:
 
 LIVES = {
     "an egg with a cold": Case(
-        egg(ailments={"serial": 7, "ailmentKey": "a", "illness": "life:Illness_Cold", "onsetSecond": 5}),
+        egg(ailments={"serial": 7, "illness": "life:Illness_Cold", "onsetSecond": 5}),
         "CoolEgg: A pet's egg never falls ill and never dies",
         "OnlyHatchedFallIllRule",
     ),
@@ -670,14 +670,14 @@ LIVES = {
     ),
     "a pet that fell ill before it was an egg": Case(
         # Finding 16. Its days are counted from when it began.
-        egg(isPet=False, ailments={"serial": 7, "ailmentKey": "a", "illness": "life:Illness_Cold", "onsetSecond": 5}),
+        egg(isPet=False, ailments={"serial": 7, "illness": "life:Illness_Cold", "onsetSecond": 5}),
         "CoolEgg.ailments[0].onsetSecond is 5, but CoolEgg only began at 8640000",
     ),
     "a warning that was seen too early": Case(
         telling(
             "touch",
             lambda told: told["Pip"].update(
-                ailments={"serial": 7, "ailmentKey": "a", "illness": "life:Illness_Cold", "onsetSecond": 50, "playerSawSecond": 40}
+                ailments={"serial": 7, "illness": "life:Illness_Cold", "onsetSecond": 50, "playerSawSecond": 40}
             ),
         ),
         "Pip.ailments[0] was seen at 40, but it only set in at 50",

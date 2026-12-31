@@ -7,6 +7,7 @@ causes and effects is in causality.py.
 from __future__ import annotations
 
 import functools
+import hashlib
 import itertools
 import re
 from collections.abc import Hashable, Iterator
@@ -397,8 +398,8 @@ def check_what_worlds_tell_each_other(o: Ontology) -> list[str]:
 
 @enforces("Living pets 4", by="Schema")
 def check_nothing_is_rewritten(o: Ontology) -> list[str]:
-    """What a pet inherited, has become and was part of can be set once and never changed, and wherever content from another version of the
-    game can come in there is a field that keeps it whole."""
+    """What a pet inherited, has become and was part of can be set once and never changed. What another version of the game wrote is kept
+    whole: of everybody and everything there is a component for it, and what travels between worlds carries it along."""
     problems = []
     for name in FOR_GOOD:
         if not isinstance(c := o.classes.get(name), Component) or not c.write_once:
@@ -406,6 +407,25 @@ def check_nothing_is_rewritten(o: Ontology) -> list[str]:
     for name in ("GeneSet", "Block", "Appearance"):
         if name not in o.classes or "unknowns" not in o.classes[name].fields:
             problems.append(f"{name} must have unknowns, or what this version doesn't know would be lost")
+    owners = c.owned_by if isinstance(c := o.classes.get("Unfamiliar"), Component) else ()
+    missing = [name for name in o.entities if name not in owners]
+    return problems + [f"Unfamiliar must be ownedBy {name}, or what this version doesn't know of one would be lost" for name in missing]
+
+
+def print_of(core: Entry) -> str:
+    """What the regions of a core are, in short. The same print is the same shape."""
+    return hashlib.sha256(repr(sorted(map(plain, core["coreRegions"]), key=repr)).encode()).hexdigest()[:16]
+
+
+@enforces("Living pets 4")
+def check_released_cores(o: Ontology) -> list[str]:
+    """A core that was released never changes or goes, because the bodies and portraits of living pets are drawn on it."""
+    problems = []
+    for name, was in sorted(o.released.items()):
+        if name not in o.entries:
+            problems.append(f"{name} was released, so it must stay: bodies and portraits are drawn on it")
+        elif (now := print_of(o.entry(name))) != was:
+            problems.append(f"{at(o, name)} was released with other regions ({was}, now {now}): another shape is another core")
     return problems
 
 
@@ -695,6 +715,17 @@ def check_only_pethood_protects(o: Ontology) -> list[str]:
     return problems
 
 
+def check_head_counts_are_whole(o: Ontology) -> list[str]:
+    """Whatever can count who is in a home counts those too whom no creature stands for. So a limit holds however closely they are followed,
+    and nobody has to know which module they come from."""
+    problems = []
+    for s in o.systems():
+        known = {name for key in ("reads", "writes", "readsAtStart", "sees") for name in s[key]}
+        if "Reservations" in known and "Crowd" in o.classes and "Crowd" not in known:
+            problems.append(f"{at(o, s.name)} can count who is in a home, but doesn't know of its Crowd, so a whole herd wouldn't count")
+    return problems
+
+
 def phase_problems(o: Ontology, s: Entry) -> Iterator[str]:
     """What a system leaves open or gets wrong about whom it runs for."""
     for name in s["runsFor"]:
@@ -772,8 +803,12 @@ def lacks(o: Ontology, species: Entry, name: str) -> bool:
     quantity = o.entry(name)
     if quantity.cls.name == "TraitDefinition":
         return quantity["aspect"] == "Character" and species["temper"] is None
+    if quantity.cls.name != "StateDefinition":
+        return False
     starts = {start["state"] for start in species["startsWith"]}
-    return quantity.cls.name == "StateDefinition" and bool(starts) and name not in starts
+    # Whoever names one that is only there for those who do says nothing about the others by it.
+    chooses = any(name in o.entries and not o.entry(name)["onlyIfNamed"] for name in starts)
+    return name not in starts and (chooses or quantity["onlyIfNamed"])
 
 
 def never_has(o: Ontology, species: Entry, shown: Entry) -> bool:
@@ -928,7 +963,8 @@ def scopes(o: Ontology, d: Entry) -> dict[str, Scope]:
     if kind == "DriveDefinition":
         return {"scaledBy": Scope(alone, True, why)}
     if kind == "DimensionDefinition":
-        return dict.fromkeys(("scaledBy", "watchingScaledBy", "delay"), Scope(alone, True, why))
+        watching = Scope(alone | {"Doer", "Other"}, True, "whoever watches sees only the two who do something")
+        return {**dict.fromkeys(("scaledBy", "delay"), Scope(alone, True, why)), "watchingScaledBy": watching}
     if kind == "PairingDefinition":
         return dict.fromkeys(("liking", "alsoWhen"), Scope(alone | {"Other"}, True, "a pairing is between Self and Other alone"))
     if kind == "HomePolicyDefinition":
@@ -1004,10 +1040,13 @@ def check_participants(o: Ontology) -> list[str]:
         needs += [(hope.label, set(hope["from"])) for hope in action["hopes"]]
         needs += [(move.label, MOVE_NEEDS[move["what"]]) for move in parts_in(action, "moves")]
         needs += [(f"{action.name}.leavesOpen", {"Place"})] if action["leavesOpen"] is not None else []
+        needs += [(f"{making.label}.usesUp", set(making["usesUp"])) for making in action["makes"]]
         for label, roles in needs:
             problems += [f"{at(o, label)} needs a {role}, but {action.name} involves none" for role in sorted(roles - involved)]
     for making in (making for happening in o.all("HappeningDefinition") for making in happening["makes"] if making["goesTo"] != "Place"):
         problems.append(f"{at(o, making.label)} goes to a {making['goesTo']}, but a happening has none: what it makes goes to a Place")
+    for making in (making for happening in o.all("HappeningDefinition") for making in happening["makes"] if making["usesUp"]):
+        problems.append(f"{at(o, making.label)} uses up a {making['usesUp'][0]}, but a happening has none")
     return problems
 
 

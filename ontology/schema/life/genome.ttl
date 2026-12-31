@@ -283,10 +283,14 @@ life:InheritedLevel a owl:Class ;
 
 life:Unknown a owl:Class ;
     rdfs:subClassOf life:Record ;
-    rdfs:comment "Something made under other rules, that names what this version of the game lacks. It is kept exactly as it came and handed on so. It is never read, changed or guessed at, and never counts as absent. A version that does know the name reads the content as if it were written in its place." .
+    rdfs:comment "Something made under other rules, that names what this version of the game lacks. It is kept exactly as it came and handed on so. It is never read, changed or guessed at, and never counts as absent. A version that does know the name reads the content as if it were written in its place. What travels between worlds keeps it inside itself, and everything else in Unfamiliar." .
 
 life:unknowns a owl:ObjectProperty ;
-    rdfs:domain [ a owl:Class ; owl:unionOf ( life:GeneSet life:Block life:Appearance ) ] ;
+    life:storedAs "Whole" ;
+    life:storedBecause "Nothing reads it until a version knows the name, and then all of it goes back to where it was." ;
+    life:identifiedBy ( life:unknownIn life:unknownName life:content ) ;
+    life:untilEnded true ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:GeneSet life:Block life:Appearance life:Unfamiliar ) ] ;
     rdfs:range life:Unknown ;
     rdfs:comment "What is in it that this version doesn't know, or in a pairing what the rules it was agreed under don't. A block with any is inherited whole and never mutated." .
 
@@ -299,3 +303,14 @@ life:content a owl:DatatypeProperty ;
     rdfs:domain life:Unknown ;
     rdfs:range xsd:string ;
     rdfs:comment "All of it, letter for letter as it came." .
+
+life:unknownIn a owl:DatatypeProperty ;
+    rdfs:domain life:Unknown ;
+    rdfs:range xsd:string ;
+    rdfs:comment "Where it goes back to: the component and the field it was in. Missing when it is kept in the very record it belongs to." .
+
+life:Unfamiliar a owl:Class ;
+    rdfs:subClassOf life:Component ;
+    life:ownedBy life:World , life:Home , life:Place , life:Thing , life:Caretaker , life:Creature , life:Outsider ;
+    life:alsoWrittenBy "Whatever reads a save: what names something this version lacks goes here whole, and back to its place once a version knows it." ;
+    rdfs:comment "Whatever was saved of somebody or something in words that this version of the game lacks: a level of a trait it has never heard of, or a memory of an action it doesn't have. It is the same for every component there is, so nothing is ever lost because an older version opened a save. Whoever or whatever is of a kind it lacks waits, and no system runs for it until then." .

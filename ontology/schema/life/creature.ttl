@@ -11,20 +11,15 @@
 
 life:Ailment a owl:Class ;
     rdfs:subClassOf life:Record , life:Source ;
-    rdfs:comment "One time a creature has an illness. The same illness coming back is another." .
-
-life:ailmentKey a owl:DatatypeProperty ;
-    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Ailment life:Onset ) ] ;
-    rdfs:range xsd:string ;
-    rdfs:comment "Which ailment it is, in every copy of its world: made of its patient's key, the world's branch then and its serial. So a warning that was seen never counts for the ailment of somebody else, nor for one that another copy gave the same serial." .
+    rdfs:comment "One time a creature has an illness. The same illness coming back is another. Who has it, what it is and when it set in say which one it is, wherever it is spoken of." .
 
 life:illness a owl:ObjectProperty ;
-    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Ailment life:Onset ) ] ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Ailment life:Onset life:WarningSeen ) ] ;
     rdfs:range life:IllnessDefinition ;
     rdfs:comment "What it is ill with." .
 
 life:onsetSecond a owl:DatatypeProperty ;
-    rdfs:domain life:Ailment ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Ailment life:Onset life:WarningSeen ) ] ;
     rdfs:range xsd:integer ;
     life:unit life:Seconds ; life:moreMeans "it set in later" ;
     rdfs:comment "When it set in." .
@@ -43,19 +38,13 @@ life:endedSecond a owl:DatatypeProperty ;
 
 life:DeathRecord a owl:Class ;
     rdfs:subClassOf life:Record ;
-    rdfs:comment "One death." .
+    rdfs:comment "One death. Whatever else it was ill with then is still among its ailments, because nobody takes those from the dead." .
 
 life:diedOf a owl:DatatypeProperty ;
     rdfs:domain life:DeathRecord ;
     rdfs:range xsd:integer ;
     life:unit life:Count ; life:moreMeans "nothing: it only says which" ;
-    rdfs:comment "The serial of the ailment that killed it. A pet's death always has one. Missing when it was no ailment." .
-
-life:othersActive a owl:DatatypeProperty ;
-    rdfs:domain life:DeathRecord ;
-    rdfs:range xsd:integer ;
-    life:unit life:Count ; life:moreMeans "nothing: it only says which" ;
-    rdfs:comment "The serials of the other ailments it had then." .
+    rdfs:comment "The serial of the ailment that killed it. A pet's death always has one, and with that ailment anybody can see for good that its warning was seen and how long there was to help. Missing when it was no ailment." .
 
 # =============================================================================
 # The creature
@@ -97,7 +86,7 @@ life:Hatching a owl:Class ;
     rdfs:subClassOf life:Component ;
     life:ownedBy life:Creature ;
     life:writeOnce true ;
-    life:writersBecause "A founder has hatched as it begins, in Starting, and every other creature hatches in Hatching." ;
+    life:writersBecause "Whoever has nothing to wait for has hatched as it begins, in Starting, and every other creature hatches in Hatching." ;
     rdfs:comment "When a creature came out of its egg." .
 
 life:hatchedSecond a owl:DatatypeProperty ;
@@ -105,7 +94,7 @@ life:hatchedSecond a owl:DatatypeProperty ;
     rdfs:domain life:Hatching ;
     rdfs:range xsd:integer ;
     life:unit life:Seconds ; life:moreMeans "it was an egg for longer" ;
-    rdfs:comment "When it hatched. Missing while it is an egg. A founder's is when it began." .
+    rdfs:comment "When it hatched. Missing while it is an egg. A founder's is when it began, and so is that of anybody whose species waits for nothing." .
 
 # =============================================================================
 # Levels
@@ -160,11 +149,11 @@ life:Ailments a owl:Class ;
 
 life:ailments a owl:ObjectProperty ;
     life:storedAs "OwnEntity" ;
-    life:identifiedBy ( life:serial ) ;
+    life:identifiedBy ( life:illness life:onsetSecond ) ;
     life:untilEnded true ;
     rdfs:domain life:Ailments ;
     rdfs:range life:Ailment ;
-    rdfs:comment "Each ailment it has. Sickening removes an ended one the next time it runs." .
+    rdfs:comment "Each ailment it has. Sickening removes an ended one the next time it runs, and never runs for the dead: they keep theirs." .
 
 life:Death a owl:Class ;
     rdfs:subClassOf life:Component ;

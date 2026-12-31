@@ -22,7 +22,7 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
-from rdflib import RDF, Graph, URIRef
+from rdflib import RDF, SH, Graph, URIRef
 from rdflib.term import Node
 
 from .agreeing import When, dealings, family_problems, pairings_in, place_of, prospects, said_anywhere, told_twice, when
@@ -66,6 +66,7 @@ from .population import ABOUT_GROUPS, asking_problems, check_no_pet_was_skipped,
 from .structure import SECONDS_IN_A_DAY, lacks, reached, shape_problems
 
 STORIES = f"{SAMPLES}/stories"
+SECONDS_IN_AN_HOUR = 60 * 60
 ROLES = {"Doer": "doer", "Other": "other", "Thing": "thing", "Tool": "tool", "Place": "place"}
 
 # What an input brings into the world, by its class: what sort of entity, and the field with its kind. A visitor's kind is in its looks, and
@@ -98,6 +99,8 @@ PAST = {
     "seenSecond",
     "refusesBefore",
     "changedSecond",
+    "livedUntilSecond",
+    "firstYoungSecond",
     "unfollowedSecond",
     "toldSecond",
 }
@@ -425,6 +428,7 @@ def check_start(o: Ontology, story: Story) -> Iterator[str]:
     for world in story.worlds.values():
         yield from family_problems(o, story, world)
         yield from passage_problems(story, world)
+        yield from left_nowhere(story, world)
         yield from visit_problems(o, story, world)
         yield from start_problems(o, story, world)
     yield from other_meanings(genomes(story), dict(meant_by_founders(o)))
@@ -515,9 +519,43 @@ def mistakes(o: Ontology, can: Reach, story: Story, i: Individual) -> Iterator[s
             yield from strangers(story, i.world, part)
             yield from unseen(o, part)
     yield from odd_lives(story, i)
+    yield from unsettled(o, i)
+    if i.sort == "Egg" and i.kind in o.entries and not o.entry(i.kind)["hatchesWhen"]:
+        yield Outdated(f"{i.name} is an egg, but by today's {i.kind}.hatchesWhen there is nothing to wait for, so it would have hatched")
     if "Genome" in i.components:
         yield from set_problems(o, i.components["Genome"])
     yield from body_problems(o, i)
+
+
+def unsettled(o: Ontology, i: Individual) -> Iterator[str]:
+    """Where a level is settled for good and the one that is worked with says something else. Then two who read the same body would see two.
+    What is settled in a body part by part is looked at with that body."""
+    fields = {f.name: f for component in o.components() for f in component.fields.values()}
+    for f in (f for f in fields.values() if f.locked_by and f.keyed_by):
+        for name, level in (i.has(f.locked_by) or {}).items():
+            if (now := (i.has(f.name) or {}).get(name)) != level:
+                says = f"says nothing of it in {f.name}" if now is None else f"has {now:g} in {f.name}"
+                yield f"{i.name}.{f.locked_by} settles {name} at {level:g} for good, but it {says}"
+
+
+def left_nowhere(story: Story, world: World) -> Iterator[str]:
+    """Whoever and whatever isn't in any place, however deep it is inside or held by something: in a circle, or in what is gone."""
+    here = {i.name: i for i in story.cast.values() if i.world == world.name and i.since == -math.inf}
+    for i in here.values():
+        if i.has("goneSecond") is not None:
+            left = next((name for name in ("whereabouts", "stateLevels") if i.has(name)), None)
+            yield from [f"{i.name} is gone, so it has no {left} any more"] if left else []
+            continue
+        where, passed = i.has("whereabouts"), [i.name]
+        while where is not None and (into := where.get("insideThing") or where.get("heldBy")) in here:
+            if into in passed:
+                yield f"{i.name} is in no place: {listed(passed)} are in one another, in a circle"
+                break
+            passed.append(into)
+            if here[into].has("goneSecond") is not None:
+                yield f"{i.name} is in {into}, but that is gone, and whoever is in something gets out before it goes"
+                break
+            where = here[into].has("whereabouts")
 
 
 def strangers(story: Story, world: str, part: Entry) -> Iterator[str]:
@@ -704,6 +742,37 @@ def check_pets_never_pair_with_kin(o: Ontology, story: Story) -> Iterator[str]:
             yield f"{couple.where} is about {listed(couple.keys)} as parents, {kin if related == RELATED else unsure}"
 
 
+@enforces("Game 5")
+def check_pets_die_fairly(o: Ontology, story: Story) -> Iterator[str]:
+    """In every story, whichever pet has died did so of one of its own ailments that can kill, whose warning its player had seen, and only
+    after the time there always is to help."""
+    least = float(o.shapes.value(LIFE.RescueHoursField, SH.minInclusive))
+    for i in (i for i in story.cast.values() if i.is_pet and i.has("death")):
+        death = i.has("death")
+        ailment = next((one for one in i.has("ailments") or () if one["serial"] == death["diedOf"]), None)
+        if ailment is None:
+            yield f"{i.name} died of ailment {death['diedOf']}, but it has none of that serial"
+            continue
+        illness, saw = o.entry(ailment["illness"]), ailment["playerSawSecond"]
+        where = f"{i.name} died of {illness.name}"
+        if ailment["endedSecond"] is not None:
+            yield f"{where}, but that was over at {ailment['endedSecond']}"
+        elif saw is None:
+            yield f"{where}, but its player never saw the warning"
+        elif death["second"] < saw + least * SECONDS_IN_AN_HOUR:
+            had = (death["second"] - saw) / SECONDS_IN_AN_HOUR
+            yield f"{where} {had:g} hours after its player saw the warning, and there are always {least:g}"
+        elif illness["fatalAfterHours"] is None:
+            yield Outdated(f"{where}, but by today's {illness.name} that never kills")
+        elif death["second"] < (first := can_kill_from(illness, ailment["onsetSecond"], saw)):
+            yield Outdated(f"{where} at {death['second']}, but by today's {illness.name} it couldn't before {first:.0f}")
+
+
+def can_kill_from(illness: Entry, onset: int, saw: int) -> float:
+    """The first second at which an ailment can kill a pet."""
+    return max(onset + illness["fatalAfterHours"] * SECONDS_IN_AN_HOUR, saw + illness["rescueHours"] * SECONDS_IN_AN_HOUR)
+
+
 # ---- What is asked of it ----
 
 
@@ -726,8 +795,9 @@ def check_inputs(o: Ontology, story: Story) -> Iterator[str]:
 def sendable(o: Ontology, story: Story, world: World) -> Iterator[str]:
     sent: dict[str, Entry] = {}
     moments: set[tuple[int, int]] = set()
-    ailing = {ailment["ailmentKey"] for i in story.those_in(world.name, "Creature") for ailment in i.has("ailments") or ()}
-    ailing |= {onset["ailmentKey"] for onset in story.entry["onsets"] if story.cast[onset["ails"]].world == world.name}
+    ailing = {(i.key, a["illness"], a["onsetSecond"]) for i in story.those_in(world.name, "Creature") for a in i.has("ailments") or ()}
+    onsets = [(story.cast[onset["ails"]], onset) for onset in story.entry["onsets"]]
+    ailing |= {(who.key, onset["illness"], onset["onsetSecond"]) for who, onset in onsets if who.world == world.name}
     joined = {passage[key] for passage in passages_in(story, world) for key in ("onePlace", "otherPlace")}
     for given in world.written():
         payload = given["payload"]
@@ -748,8 +818,12 @@ def sendable(o: Ontology, story: Story, world: World) -> Iterator[str]:
             place = payload["participants"]["place"]
             if o.entry(payload["action"])["leavesOpen"] is not None and place is not None and place not in joined:
                 yield f"{payload.label} is about a passage to {place}, but none leads there"
-        if payload.cls.name == "WarningSeen" and payload["seenAilment"] not in ailing:
-            yield f"{payload.label} names ailment {payload['seenAilment']}, but nobody in {world.name} has one of that key, or gets it"
+        if payload.cls.name == "WarningSeen":
+            who, illness, since = payload["seenOn"], payload["illness"], payload["onsetSecond"]
+            if (who, illness, since) not in ailing:
+                yield f"{payload.label} says {who} has had {illness} since {since}, but nobody in {world.name} has, or gets it then"
+            elif given["second"] < since:
+                yield f"{payload.label} is sent at {given['second']}, but a warning of what only sets in at {since} counts for nothing"
     for given, second in world.sent():
         if (second, given["sequence"]) in moments:
             yield f"{given.label} has the same second and sequence as another input, so nothing says which comes first"
@@ -950,12 +1024,12 @@ def by_side(event: Entry, our_side: str, our_pet: str, guest: str | None) -> dic
 
 def odd_onsets(o: Ontology, story: Story) -> Iterator[str]:
     """What is wrong with the ailments a story says will set in."""
-    keys = [ailment["ailmentKey"] for i in story.cast.values() for ailment in i.has("ailments") or ()]
+    for who, illness in repeated((onset["ails"], onset["illness"]) for onset in story.entry["onsets"]):
+        yield f"{story.name}.onsets says twice when {who} first gets {illness}"
     for onset in story.entry["onsets"]:
         who, illness = story.cast[onset["ails"]], onset["illness"]
-        if onset["ailmentKey"] in keys:
-            yield f"{onset.label} is called {onset['ailmentKey']}, but that is another ailment already"
-        keys.append(onset["ailmentKey"])
+        if onset["onsetSecond"] <= story.begins(who.name):
+            yield f"{onset.label} sets in at {onset['onsetSecond']}, but only what comes after the story begins has an onset"
         if not any(scene.kind("Self") in who.sorts(o) for scene in reach(o).done[illness]):
             yield f"{onset.label} says {who.name} gets {illness}, but it never can"
         if illness in {ailment["illness"] for ailment in who.has("ailments") or () if ailment["endedSecond"] is None}:
@@ -1457,7 +1531,7 @@ def looked_at(o: Ontology) -> tuple[list[str], list[str]]:
         return known
     stories, problems = read_all(o)
     reported: list[str] = []
-    kept = [check_pets_pair_with_friends, check_pets_never_pair_with_kin, check_no_pet_was_skipped]
+    kept = [check_pets_pair_with_friends, check_pets_never_pair_with_kin, check_pets_die_fairly, check_no_pet_was_skipped]
     for checks in ([check_start], [check_inputs, check_claims, check_nothing_is_assumed, *kept]):
         if problems:
             break

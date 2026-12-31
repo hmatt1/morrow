@@ -131,13 +131,17 @@ def test_a_game_without_groups_is_the_same_game(life: Copy) -> None:
 
 @needs_groups
 def test_nobody_reads_of_groups_outside_their_own_chapter(life: Copy) -> None:
-    """The atlas of a game without groups is this one without that chapter and the two directions."""
-    page = generate(real())["ATLAS.md"]
-    chapter = page[page.index("## When there are groups") : page.index("## Every definition")]
+    """The pages of a game without groups are these without that chapter and the two directions."""
+    pages, bare = generate(real()), generate(without_groups(life))
+    whole = pages["docs/REFERENCE.md"]
+    alone = whole[: whole.index("\n\n## Groups\n")].replace("\n6. [Groups](#groups): the same for herds and thickets", "")
+    assert alone == bare["docs/REFERENCE.md"].rstrip("\n")
+    page = pages["ATLAS.md"]
+    chapter = page[page.index("## When there are groups") : page.index("## How to add something")]
     rest = [
         line for line in page.replace(chapter, "").splitlines() if not line.startswith(tuple(f"| **{plain_name(n)}**" for n in WITH_GROUPS))
     ]
-    assert rest == generate(without_groups(life))["ATLAS.md"].splitlines()
+    assert rest == bare["ATLAS.md"].splitlines()
 
 
 def plain_name(direction: str) -> str:
@@ -162,7 +166,7 @@ def test_nothing_outside_the_module_names_anything_in_it() -> None:
 
 GENE_SHARES = """life:geneShares a owl:DatatypeProperty ;
     life:keyedBy life:GeneDefinition ;
-    rdfs:domain life:SinceLastChange ;
+    rdfs:domain life:LivedUntil ;
     rdfs:range xsd:double ;
     life:unit life:Level ; life:moreMeans "the gene is more common" ;
     rdfs:comment "Added by a test." ."""
@@ -174,7 +178,7 @@ HUNTS = {"eats": "life:Species_Morrow", "wantsPerDay": 0.2}
 
 LIVED = {
     "a way of life without numbers for groups": Case(
-        lambda c: _without(c, "PopulationRules_Valley"),
+        lambda c: _without(c, "PopulationRules_Standard"),
         "exactly one PopulationRulesDefinition where there is a way of life, not 0",
         direction=VALLEY,
     ),
@@ -183,7 +187,7 @@ LIVED = {
     ),
     "a gene pool in the save": Case(
         lambda c: c.append("schema/population/population.ttl", GENE_SHARES),
-        "SinceLastChange.geneShares would save something inherited of a group as a whole: it is in the genomes",
+        "LivedUntil.geneShares would save something inherited of a group as a whole: it is in the genomes",
         "check_no_pool_is_saved",
     ),
     "the same food twice": Case(
@@ -235,13 +239,13 @@ LIVED = {
     ),
     "a death that no writer spares": Case(
         lambda c: c.set("System_Turning", sparesPets=None),
-        "System_Turning writes Death without knowing of any Ailments, so it must say that it sparesPets (rule: Game 5)",
+        "System_Turning writes Death, so it must run for a Creature that has hatched, and never be handed an egg (rule: Game 10)",
     ),
     "a pet that can be eaten unawares": Case(
         lambda c: c.edit(
-            "data/population/systems.jsonld", '"life:PartOfGroup", "life:Pethood", "life:Death"', '"life:PartOfGroup", "life:Death"'
+            "data/population/systems.jsonld", '"life:Unfollowed", "life:Pethood", "life:PetName"', '"life:Unfollowed", "life:PetName"'
         ),
-        "System_Sharing spares pets, but doesn't read Pethood, so it can't know who is one (rule: Game 5)",
+        "System_Turning spares pets, but doesn't read Pethood, so it can't know who is one (rule: Game 5)",
     ),
     "somebody followed who is nobody": Case(
         lambda c: c.edit("data/population/systems.jsonld", '"life:Identity", "life:Lineage",', '"life:Lineage",'),
@@ -398,7 +402,7 @@ CLAIMED = {
     ),
     "mixing that neither wants": Case(
         lambda c: [alter(AGES, "WayOfLife_OpenGround", mixChancePerDay=None)(c)],
-        "living side by side isn't mixing, and one of them has a mixChancePerDay of 0",
+        "living side by side isn't mixing, and no way both live in has a mixChancePerDay above 0",
         direction=AGES,
     ),
     "a herd that is torn apart though it goes together": Case(
@@ -593,16 +597,20 @@ def test_a_number_of_groups_can_be_scaled_by_ten(life: Copy, direction: str, num
 
 
 REPORTED = {
-    "berries that are shared out later": (10, "last-berries.jsonld", "PopulationRules_Valley.changesEveryDays nothing has been shared out"),
+    "berries that are shared out later": (
+        10,
+        "last-berries.jsonld",
+        "PopulationRules_Standard.changesEveryDays nothing has been shared out",
+    ),
     "a herd that changes within the hour": (
         0.01,
         "back-to-the-herd.jsonld",
-        "PopulationRules_Valley.changesEveryDays Herd can have changed",
+        "PopulationRules_Standard.changesEveryDays Herd can have changed",
     ),
     "a last one that may die within the hour": (
         0.01,
         "last-one.jsonld",
-        "PopulationRules_Valley.changesEveryDays lives of Herd can end by",
+        "PopulationRules_Standard.changesEveryDays lives of Herd can end by",
     ),
 }
 
@@ -610,7 +618,7 @@ REPORTED = {
 @needs_groups
 @pytest.mark.parametrize(("days", "file", "expected"), REPORTED.values(), ids=REPORTED.keys())
 def test_a_story_that_rests_on_when_groups_change_is_reported(life: Copy, days: float, file: str, expected: str) -> None:
-    alter(VALLEY, "PopulationRules_Valley", changesEveryDays=days)(life)
+    alter(VALLEY, "PopulationRules_Standard", changesEveryDays=days)(life)
     found = life.outdated(VALLEY)
     assert any(file in line and expected in line for line in found), found
 
@@ -660,7 +668,7 @@ def test_what_being_a_pet_governs() -> None:
     ends = [s for s in o.systems() if "Death" in s["writes"]]
     assert "System_Dying" in {s.name for s in ends}
     for s in ends:
-        assert "Pethood" in s["reads"] and ("Ailments" in s["reads"]) != s["sparesPets"], s.name
+        assert "Pethood" in s["reads"] and ("Ailments" in s["reads"] or s["sparesPets"]), s.name
     assert o.entry("System_Dying")["sparesPets"] is False
     if THERE:
         spared = {s.name for s in o.systems() if s["sparesPets"]}

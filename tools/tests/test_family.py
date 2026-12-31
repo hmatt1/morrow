@@ -271,10 +271,15 @@ HELD = {
     "a genome that drops what it doesn't know": Case(
         lambda c: c.edit(
             "schema",
-            "( life:GeneSet life:Block life:Appearance ) ] ;\n    rdfs:range life:Unknown",
-            "( life:GeneSet life:Appearance ) ] ;\n    rdfs:range life:Unknown",
+            "( life:GeneSet life:Block life:Appearance life:Unfamiliar ) ]",
+            "( life:GeneSet life:Appearance life:Unfamiliar ) ]",
         ),
         "Block must have unknowns, or what this version doesn't know would be lost",
+    ),
+    "a thing that drops what it doesn't know": Case(
+        lambda c: c.edit("schema/life", "life:Place , life:Thing , life:Caretaker ,", "life:Place , life:Caretaker ,"),
+        "Unfamiliar must be ownedBy Thing, or what this version doesn't know of one would be lost (rule: Living pets 4)",
+        "check_nothing_is_rewritten",
     ),
 }
 
@@ -452,11 +457,15 @@ def looked_like(**levels: float) -> dict:
 
 
 def onset(**changed: object) -> dict:
-    return {"ailmentKey": "the-cold", "ails": "life:Pip", "illness": "life:Illness_Cold", **changed}
+    return {"ails": "life:Pip", "illness": "life:Illness_Cold", "onsetSecond": 190000, **changed}
 
 
-def ailment(key: str, serial: int, illness: str = "Cold", **changed: object) -> dict:
-    return {"serial": serial, "ailmentKey": key, "illness": f"life:Illness_{illness}", "onsetSecond": 5, **changed}
+def ailment(serial: int, illness: str = "Cold", **changed: object) -> dict:
+    return {"serial": serial, "illness": f"life:Illness_{illness}", "onsetSecond": 5, **changed}
+
+
+def saw(who: str, illness: str, since: int) -> dict:
+    return {"seenOn": who, "illness": f"life:Illness_{illness}", "onsetSecond": since}
 
 
 def related_by_birth(pairing: dict) -> None:
@@ -540,7 +549,8 @@ def told_once_more(told: dict[str, dict]) -> None:
 def wounded_on_the_way(told: dict[str, dict]) -> None:
     """Pip catches a cold during the story, and its player sees that."""
     told["Story"]["onsets"] = [onset()]
-    told["Story"]["inputs"].append({"inputId": "seen", "second": 200000, "sequence": 1, "payload": {"seenAilment": "the-cold"}})
+    key = told["Pip"].setdefault("key", "alder/1/5")
+    told["Story"]["inputs"].append({"inputId": "seen", "second": 200000, "sequence": 1, "payload": saw(key, "Cold", 190000)})
 
 
 def founded_anew(c: Copy) -> None:
@@ -970,24 +980,50 @@ VISITS = {
         "is about no visit, but Pairing_Friends is for those who meet in a Visit",
     ),
     "seeing a warning nobody has": Case(
-        told_as("touch", lambda told: told["Story"]["inputs"][1].update(payload={"seenAilment": "alder/1/5/1/9"})),
-        "names ailment alder/1/5/1/9, but nobody in ThisWorld has one of that key, or gets it",
+        told_as("touch", lambda told: told["Story"]["inputs"][1].update(payload=saw("alder/1/5", "Cold", 9))),
+        "says alder/1/5 has had Illness_Cold since 9, but nobody in ThisWorld has, or gets it then",
+    ),
+    "a warning from a forecast that came out otherwise": Case(
+        # Astra S6. It was starvation that was foretold for that second, and hypothermia that set in, with the same serial.
+        told_as(
+            "touch",
+            lambda told: (
+                told["Pip"].update(key="alder/1/5", ailments=[ailment(7, "Hypothermia", onsetSecond=50)]),
+                told["Story"]["inputs"][1].update(payload=saw("alder/1/5", "Starvation", 50)),
+            ),
+        ),
+        "says alder/1/5 has had Illness_Starvation since 50, but nobody in ThisWorld has",
+    ),
+    "a warning that is seen before anything is wrong": Case(
+        told_as("touch", lambda told: (wounded_on_the_way(told), told["Story"]["inputs"][-1].update(second=185000))),
+        "is sent at 185000, but a warning of what only sets in at 190000 counts for nothing",
+    ),
+    "two ailments nobody could tell apart": Case(
+        told_as("touch", lambda told: told["Pip"].update(ailments=[ailment(7), ailment(8)])),
+        "Pip.ailments has two records with the same illness and onsetSecond",
+    ),
+    "an ailment that sets in too early": Case(
+        told_as("touch", lambda told: told["Story"].update(onsets=[onset(onsetSecond=5)])), "but only what comes after the story begins"
+    ),
+    "a first time that comes twice": Case(
+        told_as("touch", lambda told: told["Story"].update(onsets=[onset(), onset(onsetSecond=195000)])),
+        "says twice when Pip first gets Illness_Cold",
     ),
     "seeing the warning of another history": Case(
-        # S4. The serial is the same, but another copy of the world gave it, to somebody else.
+        # Somebody else was ill then, with the same.
         lambda c: c.edit(
             "samples/directions/crowding/stories/crowded-home.jsonld",
-            '{ "seenAilment": "alder/1/5/1/71" }',
-            '{ "seenAilment": "alder/1/6/2/71" }',
+            '"seenOn": "alder/1/5"',
+            '"seenOn": "alder/1/7"',
         ),
-        "names ailment alder/1/6/2/71, but nobody in ThisWorld has one of that key",
+        "says alder/1/7 has had Illness_Wounds since 8636400, but nobody in ThisWorld has",
         direction="crowding",
     ),
     "an ailment that never sets in": Case(
         told_as("touch", lambda told: told["Story"].update(onsets=[onset(illness="life:Illness_Nope")])), "Story_Touch.onsets[0].illness"
     ),
     "an ailment it has already": Case(
-        told_as("touch", lambda told: (told["Pip"].update(ailments=[ailment("a", 7)]), told["Story"].update(onsets=[onset()]))),
+        told_as("touch", lambda told: (told["Pip"].update(ailments=[ailment(7)]), told["Story"].update(onsets=[onset()]))),
         "says Pip gets Illness_Cold, but it has that as the story begins",
     ),
     "a partner that is a blanket": Case(
@@ -1257,9 +1293,7 @@ HONEST = {
     "a policy that changes meanwhile": told_as("lost-connection", another_policy),
     "a gene one phone doesn't know": told_as("lost-connection", a_gene_from_the_future),
     "a gene that came with newer rules": lambda c: c.set("Gene_SweetTooth", knownSince=2),
-    "a wild egg that dies": told_as(
-        "two-eggs", lambda told: told["CoolEgg"].update(isPet=False, ailments=ailment("a", 7, onsetSecond=BEGINS))
-    ),
+    "a wild egg that dies": told_as("two-eggs", lambda told: told["CoolEgg"].update(isPet=False, ailments=ailment(7, onsetSecond=BEGINS))),
     "a wild child of two that live here": told_as("two-eggs", lambda told: [both_here(told), told["WarmEgg"].update(isPet=False)]),
     "a copy of one's own pet, met on a visit": told_as(
         "friend",
@@ -1517,7 +1551,7 @@ def test_without_game_9_kin_can_pair(life: Copy) -> None:
 
 def test_without_game_10_an_egg_can_fall_ill_and_die(life: Copy) -> None:
     """An egg freezes to death: an illness that can kill it, that its player sees, and an emergency that would have helped."""
-    ill = {"ailments": ailment("alder/1/2/55+cedar/1/2/60/child/1/1/7", 7, "Hypothermia", onsetSecond=BEGINS, playerSawSecond=BEGINS)}
+    ill = {"ailments": ailment(7, "Hypothermia", onsetSecond=BEGINS, playerSawSecond=BEGINS)}
     life.retell(
         "two-eggs",
         lambda told: (

@@ -166,7 +166,18 @@ life:MakingShape a sh:NodeShape ;
     sh:property [ sh:path life:madeKind ; sh:class life:ThingKindDefinition ; sh:minCount 1 ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:goesTo ; sh:datatype life:Destination ; sh:minCount 1 ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:at ; sh:datatype life:Moment ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:usesUp ; sh:datatype life:RoleBesidesDoer ] ;
     sh:property [ sh:path life:howMany ; sh:datatype xsd:integer ; sh:minInclusive 1 ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:UsedUpRule a sh:NodeShape ;
+    sh:targetClass life:Making ;
+    sh:message "Something is made of a Thing or a Tool, and once it is finished: what usesUp anything is at Completion." ;
+    sh:or (
+        [ sh:property [ sh:path life:usesUp ; sh:maxCount 0 ] ]
+        [ sh:property [ sh:path life:at ; sh:hasValue "Completion"^^life:Moment ] ;
+          sh:not [ sh:property [ sh:path life:usesUp ; sh:hasValue "Other"^^life:RoleBesidesDoer ] ] ;
+          sh:not [ sh:property [ sh:path life:usesUp ; sh:hasValue "Place"^^life:RoleBesidesDoer ] ] ]
+    ) .
 
 life:PullShape a sh:NodeShape ;
     sh:targetClass life:Pull ;
@@ -221,6 +232,7 @@ life:PushEffectShape a sh:NodeShape ;
     sh:closed true ;
     sh:ignoredProperties ( rdf:type ) ;
     sh:property life:StateField , life:DimensionsUsedField ;
+    sh:property [ sh:path life:feltBy ; sh:class life:Creature ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:influence ; sh:class life:InfluenceDefinition ; sh:minCount 1 ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:source ; sh:class life:Source ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:amount ; sh:datatype xsd:double ; sh:minCount 1 ; sh:maxCount 1 ] .
@@ -258,6 +270,14 @@ life:ExperienceShape a sh:NodeShape ;
     sh:property life:LastedSecondsField ;
     sh:property [ sh:path life:event ; sh:class life:Event ; sh:minCount 1 ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:did ; sh:class life:PushEffect ] .
+
+life:FeltByRule a sh:NodeShape ;
+    sh:targetClass life:Experience ;
+    sh:message "What was watched happened to somebody else, so each effect in it says in feltBy to whom. What was lived is the creature's own, and says nothing." ;
+    sh:xone (
+        [ sh:property [ sh:path life:how ; sh:hasValue "Lived"^^life:HowLearned ] ; sh:property [ sh:path ( life:did life:feltBy ) ; sh:maxCount 0 ] ]
+        [ sh:property [ sh:path life:how ; sh:hasValue "Watched"^^life:HowLearned ] ; sh:property [ sh:path life:did ; sh:node [ sh:property [ sh:path life:feltBy ; sh:minCount 1 ] ] ] ]
+    ) .
 
 life:TraceShape a sh:NodeShape ;
     sh:targetClass life:Trace ;

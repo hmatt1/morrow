@@ -5,8 +5,8 @@
       "@id": "life:Story_CrowdedHome", "@type": "Story",
       "tells": "Six live in one room, and get on each other's nerves. There have been quarrels, and Pip and Fern have both been badly hurt. Their player sees the one and then the other, and dresses the wounds of both at once. Neither dies, and nobody goes for them while they are so ill. In the other cottage Sorrel has a room to itself, and none of this touches it.",
       "inputs": [
-        { "inputId": "sees-pip", "second": 8640060, "sequence": 1, "payload": { "seenAilment": "alder/1/5/1/71" } },
-        { "inputId": "sees-fern", "second": 8640060, "sequence": 2, "payload": { "seenAilment": "alder/1/6/1/72" } },
+        { "inputId": "sees-pip", "second": 8640060, "sequence": 1, "payload": { "seenOn": "alder/1/5", "illness": "life:Illness_Wounds", "onsetSecond": 8636400 } },
+        { "inputId": "sees-fern", "second": 8640060, "sequence": 2, "payload": { "seenOn": "alder/1/6", "illness": "life:Illness_Wounds", "onsetSecond": 8636400 } },
         {
           "inputId": "dresses-pip", "second": 8640061, "sequence": 1,
           "payload": { "action": "life:Action_DressWounds", "participants": { "doer": "life:Owner", "other": "life:Pip" } }
@@ -58,12 +58,12 @@
     {
       "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
       "whereabouts": { "inPlace": "life:Room" }, "stateLevels": { "life:State_Injury": 0.8 },
-      "ailments": [{ "serial": 71, "ailmentKey": "alder/1/5/1/71", "illness": "life:Illness_Wounds", "onsetSecond": 8636400 }], "key": "alder/1/5"
+      "ailments": [{ "serial": 71, "illness": "life:Illness_Wounds", "onsetSecond": 8636400 }], "key": "alder/1/5"
     },
     {
       "@id": "life:Fern", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
       "whereabouts": { "inPlace": "life:Room" }, "stateLevels": { "life:State_Injury": 0.8 },
-      "ailments": [{ "serial": 72, "ailmentKey": "alder/1/6/1/72", "illness": "life:Illness_Wounds", "onsetSecond": 8636400 }], "key": "alder/1/6"
+      "ailments": [{ "serial": 72, "illness": "life:Illness_Wounds", "onsetSecond": 8636400 }], "key": "alder/1/6"
     },
     {
       "@id": "life:Moss", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,

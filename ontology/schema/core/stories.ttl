@@ -129,7 +129,7 @@ life:onsets a owl:ObjectProperty ;
 
 life:Onset a owl:Class ;
     rdfs:subClassOf life:StoryRecord ;
-    rdfs:comment "A key for an ailment that sets in during the story: the first of that illness that somebody gets after it begins. The world makes up its own, and nobody can know that beforehand." .
+    rdfs:comment "An ailment that sets in during the story: the first of that illness that somebody gets after it begins. Nobody can know beforehand when that is, so its onsetSecond stands for the real one wherever an input of the story gives it." .
 
 life:ails a owl:ObjectProperty ;
     rdfs:domain life:Onset ;

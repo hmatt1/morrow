@@ -1,0 +1,2 @@
+# Cores that were released, one to a line, each with a print of its regions, such as Core_Morrow 1f0c... Bodies and portraits are drawn on them
+# for good, so none ever changes: another shape is another core. The build says what to write here.

@@ -74,7 +74,7 @@ life:StateDefinition a owl:Class ;
     rdfs:subClassOf life:Quantity , life:Changeable , life:Showable ;
     life:idPrefix "State" ;
     life:forTheLiving "Its startingLevel. Things and places get what their kind startsWith." ;
-    rdfs:comment "A condition of a creature, a thing or a place that rises and falls. Every creature has every state that describes creatures and is for its phase, unless its species startsWith only some. A thing or place has only those its kind startsWith." .
+    rdfs:comment "A condition of a creature, a thing or a place that rises and falls. Every creature has every state that describes creatures and is for its phase, unless its species startsWith only some or the state is onlyIfNamed. A thing or place has only those its kind startsWith." .
 
 life:describes a owl:DatatypeProperty ;
     rdfs:domain life:StateDefinition ;
@@ -86,6 +86,12 @@ life:visible a owl:DatatypeProperty ;
     rdfs:domain life:StateDefinition ;
     rdfs:range xsd:boolean ;
     rdfs:comment "Whether it shows from outside. The player can see it then, and another creature can see it change and learn from that by watching." .
+
+life:onlyIfNamed a owl:DatatypeProperty ;
+    life:defaultsTo false ;
+    rdfs:domain life:StateDefinition ;
+    rdfs:range xsd:boolean ;
+    rdfs:comment "Of a state that describes a Creature: whether only a species that names it in startsWith has it, such as how wet the skin of a swimmer is. Otherwise every species has it that doesn't say anything else." .
 
 life:startingLevel a owl:DatatypeProperty ;
     rdfs:domain [ a owl:Class ; owl:unionOf ( life:StateDefinition life:TraitDefinition life:GrowthChannelDefinition ) ] ;

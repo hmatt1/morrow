@@ -101,7 +101,7 @@ HAPPENS = {
         "Influence_TrustedTouchOnStress can never push anything: Influence_TrustedTouchOnStress.scaledBy[0] is always 0",
     ),
     "a lesson nobody can learn": Case(
-        lambda c: c.set("Dimension_Nourishing", credits="Place"),
+        lambda c: c.set("Dimension_Nourishing", credits="Tool"),
         "Dimension_Nourishing can never be learned: no signal with anyone it credits",
     ),
 }

@@ -100,7 +100,7 @@ life:firsthand a owl:DatatypeProperty ;
     life:defaultsTo false ;
     rdfs:domain [ a owl:Class ; owl:unionOf ( life:ExpectationTest life:ExpectationFactor life:ExpectationObservation ) ] ;
     rdfs:range xsd:boolean ;
-    rdfs:comment "Whether only what Self has lived through with that very individual as its partner counts: nothing it expects of its kind, nothing it has watched, and nothing in which the individual was no partner." .
+    rdfs:comment "Whether only what Self has lived through with that very individual as its partner counts: nothing it expects of its kind, nothing it has watched, and nothing in which the individual was no partner. Only the Doer or the Other can be one." .
 
 life:circumstance a owl:ObjectProperty ;
     rdfs:domain life:CircumstanceTest ;

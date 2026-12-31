@@ -34,7 +34,7 @@ life:Pethood a owl:Class ;
     rdfs:subClassOf life:Component ;
     life:ownedBy life:Creature ;
     life:writeOnce true ;
-    rdfs:comment "Whether somebody is a pet. What protects a pet in this game comes from this alone, and from nothing else about it: it begins as a founder or from an egg agreed on with a friend, never falls ill or dies as an egg, dies only of an ailment its player was warned of and had time to help with, and has young only with a friend's pet that is no close relative. Nothing that spares pets ever takes its life, moves it or makes it one of many. Whoever isn't one has none of that, however closely they are followed." .
+    rdfs:comment "Whether somebody is a pet. What protects a pet in this game comes from this alone, and from nothing else about it: it begins as a founder or from an egg agreed on with a friend, never falls ill or dies as an egg, dies only of an ailment its player was warned of and had time to help with, and has young only with a friend's pet that is no close relative. Nothing that spares pets ever takes its life, moves it, also not along with something else, or makes it one of many. Whoever isn't one has none of that, however closely they are followed." .
 
 life:isPet a owl:DatatypeProperty ;
     life:defaultsTo true ;
@@ -152,6 +152,11 @@ life:seenLevels a owl:ObjectProperty ;
     rdfs:domain [ a owl:Class ; owl:unionOf ( life:Appearance life:VisitEvent ) ] ;
     rdfs:range life:SeenLevel ;
     rdfs:comment "How it was doing and what it had become, as far as that showed: visible states and traits, and nothing else. With an event of a visit it is how the guest looked to this phone, which the two needn't agree on. LastSeen has it from then on." .
+
+life:signsSeen a owl:ObjectProperty ;
+    rdfs:domain life:Appearance ;
+    rdfs:range life:WarningSignDefinition ;
+    rdfs:comment "The warning signs that showed on it." .
 
 life:SeenLevel a owl:Class ;
     rdfs:subClassOf life:Record ;

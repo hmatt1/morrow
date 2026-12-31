@@ -3,8 +3,8 @@
 Morrow is a virtual pet for iPhone: a deep simulation of a life under a very simple game. For now this repository is **only the
 ontology**. Don't write Swift, a simulation or an app until the owner asks.
 
-Read `docs/RULES.md` before changing anything: it binds every change, and the rules of the game change only with the owner. Look things up
-in `ATLAS.md` before searching.
+Read `docs/RULES.md` before changing anything: it binds every change, and the rules of the game change only with the owner. `ATLAS.md` says
+how it hangs together and how to add something. Look names up in `docs/REFERENCE.md` before searching.
 
 ## Where things are
 
@@ -17,7 +17,7 @@ in `ATLAS.md` before searching.
 | Change how something is worked out | `docs/SIMULATION.md`. No formula goes in the schema |
 | Change the build | `tools/morrow_ontology`: `model.py` reads, `structure.py` checks form, `inheritance.py` genomes, bodies and what competes in them, `kinship.py` who is related, `agreeing.py` what two homes agreed on, `population.py` groups, `causality.py` what can ever happen |
 
-- Never edit `ATLAS.md`, `docs/RULES.md` or `ontology/context.jsonld`. They are written by `uv run morrow-ontology build`.
+- Never edit `ATLAS.md`, `docs/REFERENCE.md`, `docs/RULES.md` or `ontology/context.jsonld`. They are written by `uv run morrow-ontology build`.
 - The simulation will be an entity component system. Whatever is saved says how it is held (`storedAs`), and every system what it reads and writes.
 - `population` is a module: nothing outside its folders may name it, and everything builds without it. What protects a pet comes from its `Pethood` alone.
 - Systems are numbered in tens, so that a module's can go between.
@@ -26,6 +26,7 @@ in `ATLAS.md` before searching.
   `direction.json` can also leave samples out, skip stories and lift Game rules.
 - Every number has a unit and says what more of it means. Numbers and algorithms change often, so no check or story may depend on one.
 - Every shape and check that holds a rule has a test that breaks it, and a graph check also has honest content it must accept.
+- Once something is released, its core goes into `ontology/released.txt` and never changes, and a name that goes away into `ontology/retired.txt`.
 - Nothing is released, so change the vocabulary freely and delete what is replaced. No compatibility code.
 - A `[REPORT]` line, or a definition that needs `keptFor`, is something unfinished. Don't leave one behind without a reason.
 

@@ -3,7 +3,7 @@
   "@graph": [
     {
       "@id": "life:Story_DividedValley", "@type": "Story",
-      "tells": "Snow closed the pass years ago, and what was one herd has been two since. Then somebody clears it. From that day on the one can come over to the other. In some world they live side by side, and in some they become one. That is told in the chronicles of both. While the pass was closed neither could happen.",
+      "tells": "Snow closed the pass years ago, and what was one herd has been two since. Then somebody clears it. From that day on the one can come over to the other. In some world they live side by side, and that is told in the chronicles of both. In some they become one: the smaller goes over into the larger, and its own chronicle ends with that. While the pass was closed neither could happen.",
       "inputs": [
         {
           "inputId": "clears-the-pass", "second": 8726400, "sequence": 1,
@@ -12,7 +12,7 @@
       ],
       "must": [
         { "inSomeWorld": [{ "chronicleOf": "life:Upper", "tellsOf": "Met", "withGroup": "life:Lower", "bySecond": 95040000 }] },
-        { "inSomeWorld": [{ "chronicleOf": "life:Upper", "tellsOf": "Merged", "withGroup": "life:Lower", "bySecond": 95040000 }] }
+        { "inSomeWorld": [{ "chronicleOf": "life:Lower", "tellsOf": "Merged", "withGroup": "life:Upper", "bySecond": 95040000 }] }
       ],
       "mustNever": [{ "chronicleOf": "life:Upper", "tellsOf": "Met", "withGroup": "life:Lower", "bySecond": 8726400 }]
     },

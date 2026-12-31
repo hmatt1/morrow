@@ -1209,7 +1209,7 @@ def test_other_json_is_read_by_the_same_rules() -> None:
 def test_records_are_held_to_their_shapes() -> None:
     o = load(ROOT)
     reader = Reader(o, "story.jsonld")
-    cold = '{ "ailments": { "serial": 7, "ailmentKey": "alder/1/5/1/7", "illness": "life:Illness_Cold" } }'
+    cold = '{ "ailments": { "serial": 7, "illness": "life:Illness_Cold" } }'
     reader.read_object(o.classes["Ailments"], parse_json(cold), LIFE.Story_Pet, "Ailments")
     reader.read_object(o.classes["Hatching"], parse_json('{ "hatchedSecond": 0 }'), LIFE.Story_Pet, "Hatching")
     assert reader.problems == []

@@ -34,6 +34,10 @@ PARTS = {
 }
 
 
+# The turns after which a group is no more.
+ENDS = ("Merged", "DiedOut")
+
+
 # ---- What can be written ----
 
 
@@ -123,6 +127,12 @@ def start_problems(o: Ontology, story: Story, world: World) -> Iterator[str]:
             yield f"{i.name} stands for no life, and a cohort of which none is left is gone"
         if i.has("unfollowedSecond") is not None and i.has("partOf") is None:
             yield f"{i.name} is unfollowed, but whoever is part of no group is always followed"
+        if i.has("unfollowedSecond") is not None:
+            held = [j.name for j in story.cast.values() if j.has("whereabouts") and j.has("whereabouts").get("heldBy") == i.name]
+            inside = i.has("whereabouts") and i.has("whereabouts").cls.name != "InPlace"
+            if held or inside:
+                what = f"holds {held[0]}" if held else "is inside or held by something"
+                yield f"{i.name} {what}, but whoever isn't followed any more has put everything down and is only in a place"
         if i.entity in ("Population", "Stock") and i.has("whereabouts") and i.has("whereabouts").cls.name != "InPlace":
             yield f"{i.name} must be in a place: nobody holds a {i.entity}, and it is inside nothing"
         if is_mindless(o, i) and (known := next((name for name in ("impressions", "traces", "currentActivity") if i.has(name)), None)):
@@ -137,11 +147,15 @@ def start_problems(o: Ontology, story: Story, world: World) -> Iterator[str]:
 def chronicle_problems(story: Story, group: Individual) -> Iterator[str]:
     turns = group.has("chronicle") or ()
     yield from (f"{turn.label} is about {group.name} and itself" for turn in turns if turn["withGroup"] == group.name)
-    ended = next((turn for turn in turns if turn["tellsOf"] in ("Merged", "DiedOut")), None)
+    ended = next((turn for turn in turns if turn["tellsOf"] in ENDS), None)
     if ended and (left := lives_of(story, group.name)):
         yield f"{ended.label} says that {group.name} is no more, but {left[0].name} is still part of it"
     if ended and any(turn["toldSecond"] > ended["toldSecond"] for turn in turns):
         yield f"{ended.label} says that {group.name} is no more, but its chronicle goes on after that"
+    for turn in (turn for turn in turns if turn["tellsOf"] == "Merged" and turn["withGroup"] in story.cast):
+        other = story.cast[turn["withGroup"]]
+        if any(one["tellsOf"] in ENDS and one["toldSecond"] <= turn["toldSecond"] for one in other.has("chronicle") or ()):
+            yield f"{turn.label} says that {group.name} went over into {other.name}, but that was no more by then: one of them goes on"
 
 
 def is_mindless(o: Ontology, i: Individual) -> bool:
@@ -177,44 +191,126 @@ def what_following_brings(story: Story, payload: Entry) -> dict[str, object]:
 
 def asking_problems(o: Ontology, story: Story, world: World) -> Iterator[str]:
     """What is asked of groups that can't be done, whatever comes of them."""
-    followed: dict[str, int] = {}
-    for given in world.in_order():
-        payload, second = given["payload"], given["second"]
+    for given, second in world.sent():
+        payload = given["payload"]
         if payload.get("settles") and second != 0:
             yield f"{payload.label} settles a group at {second}, but founders begin only in a world's first second"
         if payload.get("skipsTo") is not None and payload["skipsTo"] <= second:
             yield f"{payload.label} skips to {payload['skipsTo']}, but that is no later than {second}, when it is asked"
-        if (who := story.cast.get(payload.get("followsOne") or "")) is None:
+    yield from known_lives(o, story, world).problems
+
+
+# When something is asked: the second, and its place among all that is asked in that.
+type Moment = tuple[float, int]
+
+
+@dataclass(frozen=True)
+class Release:
+    """That somebody was let go: why it stays who it is, if something makes sure of that, and who may have come to remember it."""
+
+    at: Moment
+    why: str | None
+    witness: str | None
+
+
+@dataclass
+class KnownLives:
+    """Who is followed in a world, from when to when, as far as its story says so for certain. What comes of a group is left to chance once
+    groups have changed, so nothing is said to be impossible after that which only a number of lives stands against."""
+
+    spans: dict[str, list[list[Moment]]]  # each stretch in which somebody was followed. An open one has no end
+    releases: dict[str, list[Release]]
+    problems: list[str]
+
+    def is_followed(self, name: str) -> bool:
+        return any(len(span) == 1 for span in self.spans.get(name, ()))
+
+
+def known_lives(o: Ontology, story: Story, world: World) -> KnownLives:
+    """Goes through all that is asked of a world, in the order in which it takes effect. What is sent twice under one id is asked once."""
+    creatures = {i.name: i for i in story.those_in(world.name, "Creature")}
+    began = {name: [[(-math.inf, 0)]] for name, i in creatures.items() if i.since == -math.inf and i.has("unfollowedSecond") is None}
+    lives = KnownLives(began, {}, [])
+    brought = {arrival["broughtBy"]: arrival["newcomer"] for arrival in story.entry["arrivals"]}
+    came_from: dict[str, str] = {}
+    out: dict[str, int] = {}
+    seen: set[str] = set()
+    asked = sorted(((second, given["sequence"], given) for given, second in world.sent()), key=lambda one: one[:2])
+    for second, sequence, given in asked:
+        payload, at = given["payload"], (second, sequence)
+        if given["inputId"] in seen and given in world.told["inputs"]:
             continue
-        followed[who.name] = followed.get(who.name, 0) + 1
-        if who.entity == "Cohort" and followed[who.name] > (who.has("lives") or 0):
-            yield f"{payload.label} follows a life of {who.name}, but that stands for {who.has('lives')}, and all are followed already"
-        elif who.entity == "Creature" and not was_let_go(story, who, second):
-            yield f"{payload.label} follows {who.name}, but nobody ever let go of it"
+        seen.add(given["inputId"])
+        if (who := story.cast.get(payload.get("followsOne") or "")) is not None:
+            if who.entity == "Cohort":
+                out[who.name] = out.get(who.name, 0) + 1
+                if out[who.name] > (who.has("lives") or 0) and second < next_change(o, story, story.cast[who.has("partOf")]):
+                    stands = f"that stands for {who.has('lives')}, and all are followed already"
+                    lives.problems.append(f"{payload.label} follows a life of {who.name}, but {stands}")
+                if (name := brought.get(given["inputId"])) is not None and name not in came_from:
+                    came_from[name] = who.name
+                    lives.spans[name] = [[at]]
+            elif who.entity == "Creature":
+                if (why := cant_be_followed(lives, who)) is not None:
+                    lives.problems.append(f"{payload.label} follows {who.name}, but {why}")
+                else:
+                    lives.spans.setdefault(who.name, []).append([at])
+        let_go = [creatures[name] for name in (payload.get("letsGo"),) if name in creatures]
+        if payload.get("skipsTo") is not None and not any(i.is_pet and i.has("death") is None for i in creatures.values()):
+            let_go = list(creatures.values())
+        for i in (i for i in let_go if not i.is_pet and lives.is_followed(i.name)):
+            why = why_somebody(story, i, at)
+            lives.releases.setdefault(i.name, []).append(Release(at, why, None if why else witness_of(o, story, lives, i)))
+            next(span for span in lives.spans[i.name] if len(span) == 1).append(at)
+            if why is None and i.name in came_from:
+                out[came_from[i.name]] -= 1
+    return lives
 
 
-def was_let_go(story: Story, who: Individual, by: float) -> bool:
-    """Whether somebody is asked to be let go before some second, or begins so. For a pet that does nothing."""
-    if who.is_pet:
-        return False
-    asked = (given for given in story.worlds[who.world].written() if given["payload"].get("letsGo") == who.name)
-    return who.has("unfollowedSecond") is not None or any(given["second"] < by for given in asked)
+def cant_be_followed(lives: KnownLives, who: Individual) -> str | None:
+    """Why nobody can begin to follow a creature, or None when they can: it was let go, and is still somebody."""
+    released = lives.releases.get(who.name, [])
+    if lives.is_followed(who.name):
+        return "it is followed already" if released else "nobody ever let go of it"
+    if released and released[-1].why is None and released[-1].witness is None:
+        return "it was let go and is nobody any more"
+    return None
 
 
-def why_somebody(story: Story, who: Individual) -> str | None:
-    """Why somebody stays who it is when it is let go: it is a pet, has a name, or somebody knows it or descends from it."""
+def why_somebody(story: Story, who: Individual, by: Moment) -> str | None:
+    """What makes sure by some moment that somebody stays who it is when it is let go: it is a pet, has a name or had young, or somebody
+    knows it or descends from it."""
     if who.is_pet:
         return "it is a pet"
-    inputs = [given["payload"] for given in story.worlds[who.world].written()]
-    if who.has("petName") or any(payload.get("names") == who.name for payload in inputs):
+    named = [
+        (given["second"], given["sequence"]) for given in story.worlds[who.world].written() if given["payload"].get("names") == who.name
+    ]
+    if who.has("petName") or any(at < by for at in named):
         return "it has a name"
-    for other in (i for i in story.cast.values() if i.world == who.world and i.name != who.name):
-        named = [impression["cue"] for impression in other.has("impressions") or ()]
-        if who.name in named:
+    if who.has("firstYoungSecond") is not None:
+        return "it has had young"
+    for other in (i for i in story.cast.values() if i.world == who.world and i.name != who.name and i.since <= by[0]):
+        kept = [other.components[name] for name in ("Impressions", "Traces", "Experiences") if name in other.components]
+        if any(names_somebody(part, who.name) for component in kept for part in component.walk()):
             return f"{other.name} remembers it"
         descent = other.has("descent")
         if descent and who.name in (descent.get("firstParent"), descent.get("secondParent")):
             return f"{other.name} descends from it"
+    return None
+
+
+def names_somebody(part: Entry, name: str) -> bool:
+    values = [part[f.name] for f in part.cls.fields.values() if f.kind == "reference"]
+    return any(name == value or (isinstance(value, tuple) and name in value) for value in values)
+
+
+def witness_of(o: Ontology, story: Story, lives: KnownLives, who: Individual) -> str | None:
+    """Somebody with a mind who was there one by one while this one was, and so may have come to remember it."""
+    since = next(span[0] for span in lives.spans[who.name] if len(span) == 1)
+    for name, spans in sorted(lives.spans.items()):
+        i = story.cast[name]
+        if name != who.name and not is_mindless(o, i) and i.has("death") is None and any(len(s) == 1 or s[1] > since for s in spans):
+            return name
     return None
 
 
@@ -325,13 +421,28 @@ def ways_lived(o: Ontology, story: Story, group: Individual) -> list[Entry]:
 
 
 def next_change(o: Ontology, story: Story, group: Individual) -> float:
-    """The first boundary after the story begins at which groups change, so that somebody can be born or die."""
+    """The first second after the story begins at which groups change, so that somebody can be born or die: the next that is due, or
+    one that a skip crosses time with."""
+    rules = o.all("PopulationRulesDefinition")[0]
+    every, crosses = (rules[name] * SECONDS_IN_A_DAY for name in ("changesEveryDays", "skipsEveryDays"))
+    due = [round((math.floor(max(story.begins(group.name), 0) / every) + 1) * every)]
+    skips = [(second, given["payload"]["skipsTo"]) for given, second in story.worlds[group.world].sent() if given["payload"].get("skipsTo")]
+    return min(due + [min(second + crosses, to) for second, to in skips])
+
+
+def is_shared_out_at(o: Ontology, second: int) -> bool:
+    """Whether it is just then, or within the step that begins with it, that groups change by the calendar."""
     every = o.all("PopulationRulesDefinition")[0]["changesEveryDays"] * SECONDS_IN_A_DAY
-    return (math.floor(max(story.begins(group.name), 0) / every) + 1) * every
+    last = round(math.floor((second + 0.5) / every) * every)
+    return second > 0 and 0 <= second - last < o.all("WorldRulesDefinition")[0]["longestStepSeconds"]
 
 
 def changes_every(o: Ontology) -> str:
     return f"{o.all('PopulationRulesDefinition')[0].name}.changesEveryDays"
+
+
+def skips(story: Story, group: Individual) -> bool:
+    return any(given["payload"].get("skipsTo") for given in story.worlds[group.world].written())
 
 
 def asks_what_was_got(o: Ontology, circumstance: Entry) -> bool:
@@ -362,6 +473,9 @@ def some_problems(o: Ontology, story: Story, claim: Entry, must: bool) -> Iterat
     early, changes = claim["atSecond"] < next_change(o, story, group), changes_every(o)
     if must and early and asks_what_was_got(o, circumstance):
         yield Outdated(f"{claim.label} can't be so: by today's {changes} nothing has been shared out by {claim['atSecond']}")
+    elif must and asks_what_was_got(o, circumstance) and not skips(story, group) and not is_shared_out_at(o, claim["atSecond"]):
+        only = "only while food is shared out has anybody got some of it"
+        yield Outdated(f"{claim.label} can't be so: {only}, and by today's {changes} that isn't at {claim['atSecond']}")
     if group.since > -math.inf:
         return  # founders, of whom nothing is told
     near = within_reach(story, group)
@@ -400,9 +514,9 @@ def chronicled_problems(o: Ontology, story: Story, claim: Entry, must: bool) -> 
     if turn in ("Met", "Merged") and other and other not in within_reach(story, group):
         yield f"{claim.label} can never be so: no way leads from {group.name} to {other}"
     elif turn == "Merged":
-        both = [lived, *([ways_lived(o, story, story.cast[other])] if other else [])]
-        if any(not any(way["mixChancePerDay"] > 0 for way in ways) for ways in both):
-            yield f"{claim.label} can never be so: living side by side isn't mixing, and one of them has a mixChancePerDay of 0"
+        theirs = {way.name for way in ways_lived(o, story, story.cast[other])} if other else {way.name for way in lived}
+        if not any(way["mixChancePerDay"] > 0 for way in lived if way.name in theirs):
+            yield f"{claim.label} can never be so: living side by side isn't mixing, and no way both live in has a mixChancePerDay above 0"
     elif turn in ("Parted", "Moved") and (turn == "Moved") not in roaming:
         how = "all of it goes together" if turn == "Moved" else "some of it goes by itself"
         yield f"{claim.label} can never be so: in no way that {group.name} lives {how}"
@@ -417,14 +531,19 @@ def is_eaten(o: Ontology, story: Story, group: Individual) -> bool:
 
 
 def itself_problems(o: Ontology, story: Story, claim: Entry, must: bool) -> Iterator[str]:
-    who, why = story.cast[claim["stillItself"]], why_somebody(story, story.cast[claim["stillItself"]])
-    gone = was_let_go(story, who, claim["atSecond"])
-    if must and gone and not why:
+    who = story.cast[claim["stillItself"]]
+    releases = [one for one in known_lives(o, story, story.worlds[who.world]).releases.get(who.name, ()) if one.at[0] < claim["atSecond"]]
+    # Once it is nobody it stays so, and as long as it is somebody each time counts anew.
+    last = next((one for one in releases if one.why is None), releases[-1] if releases else None)
+    why = "it is a pet" if who.is_pet else last.why if last else None
+    if must and last and not why and not last.witness:
         yield f"{claim.label} can never be so: {who.name} was let go, and nobody named it, remembers it or descends from it"
     elif not must and why:
         yield f"{claim.label} can't be so: {who.name} stays who it is, because {why}"
-    elif not must and not gone:
+    elif not must and last is None:
         yield f"{claim.label} can't be so: nobody lets go of {who.name} by then"
+    elif not must and last.witness:
+        yield f"{claim.label} isn't certain: {last.witness} is there one by one while {who.name} is, and may have come to remember it"
 
 
 # What to look at in each claim about a group.

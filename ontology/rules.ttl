@@ -204,4 +204,4 @@ life:LivingPets3 a life:Rule ;
 life:LivingPets4 a life:Rule ;
     life:group life:LivingPets ; life:number 4 ;
     life:statement "What a pet carries and has become is never rewritten. What this version of the game doesn't know is kept and passed on." ;
-    life:enforcedBy "Schema" .
+    life:enforcedBy "Schema" , "Check" .

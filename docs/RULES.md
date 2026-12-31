@@ -39,6 +39,7 @@ Decided by the owner. Change these only with the owner.
    - A check: Whatever can take a creature's life knows whether that is a pet. It goes by the ailments its player was warned of, or it spares every pet. So a pet is protected by being one, and nobody is by being followed. (`check_only_pethood_protects` in `structure.py`)
    - A check: For everything that can kill there is something the player can do about it that can help, and that the ill creature accepts. (`check_player_can_save` in `causality.py`)
    - A check: No world of any story has skipped ahead in which a pet lives: whatever befell it meanwhile would have come without a warning. (`check_no_pet_was_skipped` in `population.py`)
+   - A check: In every story, whichever pet has died did so of one of its own ailments that can kill, whose warning its player had seen, and only after the time there always is to help. (`check_pets_die_fairly` in `stories.py`)
 6. **The player can grow a family.** A pet stays when its young hatch, and they live together.
    - Only a person can judge this.
 7. **Free and open source.** Nothing is sold. *Why:* So nothing is held back or slowed down to sell it.
@@ -115,4 +116,5 @@ These bind from the first release on.
 3. **New content says what a pet already alive gets.** It never locks a body trait at its starting level because its window had closed before it existed.
    - A shape: A class with instances must say in forTheLiving what a creature that already lives gets when a new one is added. (`LivingRule`)
 4. **What a pet carries and has become is never rewritten.** What this version of the game doesn't know is kept and passed on.
-   - The schema: What a pet inherited, has become and was part of can be set once and never changed, and wherever content from another version of the game can come in there is a field that keeps it whole. (`check_nothing_is_rewritten` in `structure.py`)
+   - The schema: What a pet inherited, has become and was part of can be set once and never changed. What another version of the game wrote is kept whole: of everybody and everything there is a component for it, and what travels between worlds carries it along. (`check_nothing_is_rewritten` in `structure.py`)
+   - A check: A core that was released never changes or goes, because the bodies and portraits of living pets are drawn on it. (`check_released_cores` in `structure.py`)

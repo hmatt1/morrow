@@ -20,9 +20,10 @@ life:SpeciesDefinition a owl:Class ;
     rdfs:comment "A kind of creature: the core its body is built on, what its founders carry, and how far its bodies can go. It never decides who can have young together." .
 
 life:core a owl:ObjectProperty ;
-    rdfs:domain life:SpeciesDefinition ;
+    life:optional true ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:SpeciesDefinition life:Scaffolds life:Appearance ) ] ;
     rdfs:range life:CoreDefinition ;
-    rdfs:comment "What its bodies are built on. Without one it has no parts." .
+    rdfs:comment "What a species' bodies are built on, or what one body was. Each body and each portrait names its own, so it goes on being drawn on that when its species has another. Without one there are no parts." .
 
 life:foundsWith a owl:ObjectProperty ;
     rdfs:domain life:SpeciesDefinition ;
@@ -37,7 +38,7 @@ life:bodyLimits a owl:ObjectProperty ;
 life:hatchesWhen a owl:ObjectProperty ;
     rdfs:domain life:SpeciesDefinition ;
     rdfs:range life:Test ;
-    rdfs:comment "Its eggs hatch once every one of these passes. Without any they do so at once." .
+    rdfs:comment "Its eggs hatch once every one of these passes. Without any it has no eggs: whoever begins has hatched as they begin." .
 
 life:travelScaledBy a owl:ObjectProperty ;
     rdfs:domain life:SpeciesDefinition ;
@@ -52,8 +53,8 @@ life:temper a owl:ObjectProperty ;
 life:CoreDefinition a owl:Class ;
     rdfs:subClassOf life:Definition ;
     life:idPrefix "Core" ;
-    life:forTheLiving "Nothing of its own. What it changes for them comes with the species that use it." ;
-    rdfs:comment "What every body of a species has, whatever it inherited. It is no part of a genome, so no mutation can take any of it away or cover it. What belongs in it is the species' choice, not what makes something a body. Its frame has the front at its far end and the back on its upper side." .
+    life:forTheLiving "Nothing. A body stays on the core it began on." ;
+    rdfs:comment "What every body of a species has, whatever it inherited. It is no part of a genome, so no mutation can take any of it away or cover it. What belongs in it is the species' choice, not what makes something a body. Its frame has the front at its far end and the back on its upper side. One that was released never changes, because bodies and portraits are drawn on it for good: another shape is another core." .
 
 life:coreRegions a owl:ObjectProperty ;
     rdfs:domain life:CoreDefinition ;
@@ -284,7 +285,7 @@ life:Scaffolds a owl:Class ;
     rdfs:subClassOf life:Component ;
     life:ownedBy life:Creature ;
     life:writeOnce true ;
-    rdfs:comment "Which of its two inherited variants of each block its body grows from. That was decided once, as the body began, and isn't worked out again by later rules. What its parts go on growing toward is read there." .
+    rdfs:comment "What its body is built on, and which of its two inherited variants of each block it grows from. That was decided once, as the body began, and isn't worked out again by later rules. What its parts go on growing toward is read there." .
 
 life:scaffolds a owl:ObjectProperty ;
     life:storedAs "Whole" ;

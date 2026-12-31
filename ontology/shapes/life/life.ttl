@@ -56,7 +56,8 @@ life:StateShape a sh:NodeShape ;
     sh:ignoredProperties ( rdf:type ) ;
     sh:property life:SummaryField , life:KeptForField , life:DuringField , life:PlayerSeesField , life:StartingLevelField , life:RestingLevelField , life:HalfLifeHoursField ;
     sh:property [ sh:path life:describes ; sh:datatype life:Described ; sh:minCount 1 ; sh:maxCount 1 ] ;
-    sh:property [ sh:path life:visible ; sh:datatype xsd:boolean ; sh:maxCount 1 ] .
+    sh:property [ sh:path life:visible ; sh:datatype xsd:boolean ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:onlyIfNamed ; sh:datatype xsd:boolean ; sh:maxCount 1 ] .
 
 life:TraitShape a sh:NodeShape ;
     sh:targetClass life:TraitDefinition ;
@@ -77,6 +78,11 @@ life:StatePhaseRule a sh:NodeShape ;
     sh:targetClass life:StateDefinition ;
     sh:message "Only a Creature hatches, so only a state that describes one can have during." ;
     sh:or ( [ sh:property [ sh:path life:describes ; sh:hasValue "Creature"^^life:Described ] ] [ sh:property [ sh:path life:during ; sh:maxCount 0 ] ] ) .
+
+life:StateNamedRule a sh:NodeShape ;
+    sh:targetClass life:StateDefinition ;
+    sh:message "A thing or a place only ever has the states its kind names, so only a state that describes a Creature can be onlyIfNamed." ;
+    sh:or ( [ sh:property [ sh:path life:describes ; sh:hasValue "Creature"^^life:Described ] ] [ sh:property [ sh:path life:onlyIfNamed ; sh:maxCount 0 ] ] ) .
 
 life:TraitShowsRule a sh:NodeShape ;
     sh:targetClass life:TraitDefinition ;
@@ -188,9 +194,7 @@ life:AilmentShape a sh:NodeShape ;
     sh:closed true ;
     sh:ignoredProperties ( rdf:type ) ;
     sh:property life:SerialField ;
-    sh:property life:AilmentKeyField ;
-    sh:property life:IllnessField ;
-    sh:property [ sh:path life:onsetSecond ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property life:IllnessField , life:OnsetSecondField ;
     sh:property [ sh:path life:playerSawSecond ; sh:datatype xsd:integer ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:endedSecond ; sh:datatype xsd:integer ; sh:maxCount 1 ] .
 
@@ -199,5 +203,4 @@ life:DeathRecordShape a sh:NodeShape ;
     sh:closed true ;
     sh:ignoredProperties ( rdf:type ) ;
     sh:property life:SecondField ;
-    sh:property [ sh:path life:diedOf ; sh:datatype xsd:integer ; sh:maxCount 1 ] ;
-    sh:property [ sh:path life:othersActive ; sh:datatype xsd:integer ] .
+    sh:property [ sh:path life:diedOf ; sh:datatype xsd:integer ; sh:maxCount 1 ] .

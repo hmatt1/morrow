@@ -99,7 +99,7 @@ life:OnsetShape a sh:NodeShape ;
     sh:targetClass life:Onset ;
     sh:closed true ;
     sh:ignoredProperties ( rdf:type ) ;
-    sh:property life:AilmentKeyField , life:IllnessField ;
+    sh:property life:IllnessField , life:OnsetSecondField ;
     sh:property [ sh:path life:ails ; sh:class life:Creature ; sh:minCount 1 ; sh:maxCount 1 ] .
 
 # =============================================================================

@@ -87,13 +87,14 @@ life:OffspringField sh:path life:offspring ; sh:datatype life:OffspringKind ; sh
 life:DeepestBranchingField sh:path life:deepestBranching ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 .
 life:MostOccurrencesField sh:path life:mostOccurrences ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 .
 life:AdditionsPerPassingField sh:path life:additionsPerPassing ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 .
-life:AilmentKeyField sh:path life:ailmentKey ; sh:datatype xsd:string ; sh:minLength 1 ; sh:minCount 1 ; sh:maxCount 1 .
+life:OnsetSecondField sh:path life:onsetSecond ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 .
 life:IllnessField sh:path life:illness ; sh:class life:IllnessDefinition ; sh:minCount 1 ; sh:maxCount 1 .
 life:InVisitField sh:path life:inVisit ; sh:datatype xsd:string ; sh:minLength 1 ; sh:maxCount 1 .
 life:PairedByField sh:path life:pairedBy ; sh:class life:PairingDefinition ; sh:minCount 1 ; sh:maxCount 1 .
 life:OurPetField sh:path life:ourPet ; sh:class life:Creature ; sh:minCount 1 ; sh:maxCount 1 .
 life:CommonRulesField sh:path life:commonRules ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 .
 life:LooksField sh:path life:looks ; sh:class life:Appearance ; sh:minCount 1 ; sh:maxCount 1 .
+life:CoreField sh:path life:core ; sh:class life:CoreDefinition ; sh:maxCount 1 .
 life:SpeciesField sh:path life:species ; sh:class life:SpeciesDefinition ; sh:minCount 1 ; sh:maxCount 1 .
 life:FirstSetField sh:path life:firstSet ; sh:class life:GeneSet ; sh:minCount 1 ; sh:maxCount 1 .
 life:SecondSetField sh:path life:secondSet ; sh:class life:GeneSet ; sh:minCount 1 ; sh:maxCount 1 .
@@ -298,6 +299,15 @@ life:ExpectationTestShape a sh:NodeShape ;
     sh:property life:ExpectsField , life:AboutField , life:FirsthandField ;
     sh:property [ sh:path life:atLeast ; sh:datatype xsd:double ; sh:lessThan life:below ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:below ; sh:datatype xsd:double ; sh:maxCount 1 ] .
+
+life:FirsthandRule a sh:NodeShape ;
+    sh:targetClass life:ExpectationTest , life:ExpectationFactor ;
+    sh:message "Only the Doer or the Other can have been somebody's partner, so firsthand is about one of these and never about a Thing, a Tool or a Place." ;
+    sh:or (
+        [ sh:not [ sh:property [ sh:path life:firsthand ; sh:hasValue true ] ] ]
+        [ sh:property [ sh:path life:about ; sh:hasValue "Doer"^^life:Role ] ]
+        [ sh:property [ sh:path life:about ; sh:hasValue "Other"^^life:Role ] ]
+    ) .
 
 life:ThresholdRule a sh:NodeShape ;
     sh:targetClass life:QuantityTest , life:ExpectationTest , life:MeasureTest ;
@@ -556,7 +566,8 @@ life:WarningSeenShape a sh:NodeShape ;
     sh:targetClass life:WarningSeen ;
     sh:closed true ;
     sh:ignoredProperties ( rdf:type ) ;
-    sh:property [ sh:path life:seenAilment ; sh:datatype xsd:string ; sh:minLength 1 ; sh:minCount 1 ; sh:maxCount 1 ] .
+    sh:property life:IllnessField , life:OnsetSecondField ;
+    sh:property [ sh:path life:seenOn ; sh:datatype xsd:string ; sh:minLength 1 ; sh:minCount 1 ; sh:maxCount 1 ] .
 
 life:ConfirmAbsenceShape a sh:NodeShape ;
     sh:targetClass life:ConfirmAbsence ;

@@ -1,8 +1,9 @@
-"""Ten things somebody new to Morrow might want to add, each laid over a copy as data and nothing else.
+"""Things somebody new to Morrow might want to add, each laid over a copy as data and nothing else.
 
-They come from a review that tried them out. What it couldn't say then, or only by a detour, is said here directly: a pet that keeps a
-hoard, a game in a pond, leaves that pile up, a loud guest, one long tail that isn't four short ones, and a cure that takes two things at
-once.
+They come from two reviews that tried them out. What those couldn't say then, or only by a detour, is said here directly. From the first: a
+pet that keeps a hoard, a game in a pond, leaves that pile up, a loud guest, one long tail that isn't four short ones, and a cure that takes
+two things at once. From the second: a toy that is made of two things and uses them up, feeling at home in a place because of what was done
+there, learning more by watching the old, wild ones among the samples themselves, and a kind of creature with a state that no other has.
 """
 
 from __future__ import annotations
@@ -12,11 +13,12 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 import pytest
-from conftest import Case, Copy, real
+from conftest import WITH_GROUPS, Case, Copy, real
 from morrow_ontology.causality import fewest_generations, reach, withheld
 from morrow_ontology.inheritance import most
-from morrow_ontology.model import Ontology, load
+from morrow_ontology.model import MODULES, Ontology, directions, load
 from morrow_ontology.stories import outdated
+from morrow_ontology.structure import lacks
 
 HOUR, MINUTE, A_DAY = ({"strengthPer": f"life:Timescale_{name}"} for name in ("Hour", "Minute", "Day"))
 
@@ -413,6 +415,164 @@ TAIL = [
 ]
 
 
+HANDMADE = [
+    one("Affordance_StickLike", "It is long and thin and can be held in the mouth."),
+    one("Affordance_Tieable", "It can be wound around something and tied."),
+    one("ThingKind_Twig", "A dry twig.", offersAffordance="life:Affordance_StickLike"),
+    one("ThingKind_Ribbon", "A bit of ribbon.", offersAffordance="life:Affordance_Tieable"),
+    one("ThingKind_Rattle", "A twig with a ribbon around it.", offersAffordance="life:Affordance_Rollable"),
+    one(
+        "Action_MakeRattle",
+        "It winds a ribbon around a twig. Then there is a toy, and no twig and no ribbon any more.",
+        **by("Creature", "Thing", "Tool", needsAffordance="life:Affordance_StickLike", toolNeedsAffordance="life:Affordance_Tieable"),
+        **lasts(120, 600),
+        makes=[{"madeKind": "life:ThingKind_Rattle", "goesTo": "Doer", "at": "Completion", "howMany": 1, "usesUp": ["Thing", "Tool"]}],
+        emits=[gives("Signal_Novelty", "Doer", 0.6)],
+        appeal=drawn(0.2, CURIOUS),
+        hopes=fun("Thing", "Tool"),
+    ),
+]
+
+AT_HOME = [
+    one("Signal_Surroundings", "All that a place looks, sounds and smells like."),
+    one(
+        "Dimension_Homeliness",
+        "Whether it is calm in this very place. Another room of the same kind says nothing about it.",
+        learnsFrom="life:State_Stress",
+        goodWhen="Falls",
+        credits="Place",
+        evidenceForHalf=0.6,
+        fadesHalfLifeDays=60,
+        kindShare=0,
+    ),
+    push(
+        "StrangePlaceOnStress",
+        "Signal_Surroundings",
+        "State_Stress",
+        0.05,
+        HOUR,
+        scaledBy=[{"expects": "life:Dimension_Homeliness", "about": "Place", "side": "Good", "inverted": True}],
+    ),
+]
+
+JEALOUS = [
+    push(
+        "YoungerOneCuddledOnStress",
+        "Signal_AffectionSeen",
+        "State_Stress",
+        0.03,
+        MINUTE,
+        scaledBy=[
+            {"expects": "life:Dimension_Comforting", "about": "Doer", "side": "Good"},
+            {"expects": "life:Dimension_Fun", "about": "Other", "side": "Good", "inverted": True},
+            of("Reading_Age"),
+            of("Reading_Age", "Other", inverted=True),
+        ],
+    ),
+]
+
+TEACHER = [
+    one(
+        "Action_ShowAround",
+        "An old one shows a younger one something it has come to like.",
+        **by("Creature", "Other", "Thing", otherIs="Hatched"),
+        **lasts(60, 600),
+        onlyWhen=[{"duringStage": "life:LifeStage_Elder"}, {"expects": "life:Dimension_Fun", "about": "Thing", "atLeast": 0.2}],
+        emits=[gives("Signal_Novelty", "Other"), gives("Signal_Company", "Other", 0.5), gives("Signal_Company", "Doer", 0.5)],
+        appeal=drawn(0.4, of("State_Company", inverted=True)),
+    ),
+]
+
+WILD_BIRDS = [
+    one(
+        "PopulationRules_Standard",
+        "The numbers of all groups. A direction with groups of its own says others under this very name.",
+        changesEveryDays=1,
+        skipsEveryDays=30,
+        petWantsPerDay=1,
+        likenessesKept=3,
+    ),
+    one("ThingKind_Rowanberries", "A bunch of orange berries.", offersAffordance="life:Affordance_Edible"),
+    one("Species_Rowan", "A small tree that is there to be lived on.", startsWith=[{"state": "life:State_Warmth", "level": 0.5}]),
+    one(
+        "WayOfLife_Fruiting",
+        "It bears berries, few enough to run out.",
+        bears=[{"bearsKind": "life:ThingKind_Rowanberries", "bearsPerDay": 2}],
+    ),
+    one(
+        "WayOfLife_Flocking",
+        "It comes for the berries and goes on where there are none.",
+        feedsOn=[{"eats": "life:ThingKind_Rowanberries", "wantsPerDay": 1}],
+        roams={"roamsPerDay": 0.2, "roamsTogether": True},
+    ),
+]
+
+MERLING = [
+    one(
+        "Core_Merling",
+        "A smooth body with a face, a belly and two flanks, and nothing to stand on.",
+        coreRegions=[
+            {"region": f"life:Region_{name}", "along": along, "around": 0, "leaning": 0, "turned": 0, "takesParts": parts}
+            for name, along, parts in (("Face", 1, False), ("Belly", 0.5, False), ("Flank", 0.4, True))
+        ],
+    ),
+    # On a back they would leave a family of mixed descent more room for the wing, and its story would say so.
+    one("Region_Flank", "The side of its body."),
+    one("Block_Fins", "What grows on a swimmer's flanks.", scaffoldExpression="Fuller"),
+    one(
+        "Species_Merling",
+        "It lives in the sea and has no legs. It feels all that anybody does, and dries out besides.",
+        core="life:Core_Merling",
+        temper="life:Temper_Morrow",
+        bodyLimits={"mostParts": 24, "deepestBranching": 4, "mostOccurrences": 12, "additionsPerPassing": 1},
+        startsWith=[{"state": "life:State_WetSkin", "level": 1}],
+        foundsWith=[
+            {
+                "block": "life:Block_Fins",
+                "foundsSprouts": [
+                    {
+                        **{"address": "fin", "onRegion": "life:Region_Flank", "along": 0.5, "around": 0, "leaning": 0.5, "turned": 0},
+                        "foundsLevels": [{"quality": "life:Channel_Length", "founderMean": 0.5, "founderSpread": 0.3}],
+                    }
+                ],
+            }
+        ],
+    ),
+    one(
+        "State_WetSkin",
+        "How wet its skin is.",
+        describes="Creature",
+        onlyIfNamed=True,
+        startingLevel=1,
+        restingLevel=0,
+        halfLifeHours=6,
+        visible=True,
+        playerSees="Its skin gleams, and goes dull when it has been out of the water for long.",
+    ),
+    one("Expression_WetSkin", "It gleams all over.", shows="life:State_WetSkin", gesture="Raise"),
+    one("Signal_Seawater", "Salt water all around it."),
+    one(
+        "PlaceKind_Tidepool",
+        "A pool the tide has left.",
+        startsWith=[{"state": "life:State_Openness", "level": 1}],
+        emits=[gives("Signal_Seawater", "Inside")],
+    ),
+    push("SeawaterOnWetSkin", "Signal_Seawater", "State_WetSkin", 0.5, MINUTE),
+    {**push("WetSkinOnStress", "State_WetSkin", "State_Stress", -0.05, HOUR), "responseCurve": "Centered"},
+    # Whoever has no legs shows in another way what others show by them.
+    one("Expression_HurtAllOver", "It trembles.", shows="life:State_Injury", gesture="Tremble"),
+    one("Expression_LimpingAllOver", "It hangs to one side.", shows="life:WarningSign_Limping", gesture="Droop"),
+    one(
+        "Expression_CarefulFace",
+        "It keeps its head down.",
+        shows="life:Trait_Curiosity",
+        inverted=True,
+        gesture="Droop",
+        region="life:Region_Face",
+    ),
+]
+
+
 # ---- What they change of what is there: lists that get one more entry ----
 
 
@@ -506,6 +666,40 @@ ADDITIONS = {
     ),
 }
 
+ADDITIONS |= {
+    "a toy it makes of two things": Addition(
+        HANDMADE,
+        lambda o: o.entry("Action_MakeRattle")["makes"][0]["usesUp"] == ("Thing", "Tool") and bool(reach(o).done["Action_MakeRattle"]),
+    ),
+    "feeling at home, and strange elsewhere": Addition(
+        # Whatever calms it in a place speaks for that place: a cuddle as much as a stove.
+        AT_HOME,
+        lambda o: (
+            ("Dimension_Homeliness", "Good", "Place") in reach(o).expected and reaches(o, "Signal_GentleTouch", Place="PlaceKind_Room")
+        ),
+        tuple(more(f"PlaceKind_{name}", emits=[gives("Signal_Surroundings", "Inside")]) for name in ("Room", "Garden")),
+    ),
+    "an older one that is jealous, and comes round": Addition(JEALOUS, lambda o: "Influence_YoungerOneCuddledOnStress" in reach(o).acting),
+    "an old one that slows down and teaches": Addition(
+        TEACHER,
+        lambda o: bool(reach(o).done["Action_ShowAround"]) and o.entry("Dimension_Fun")["watchingScaledBy"][-1]["of"] == "Doer",
+        (
+            more("Dimension_Fun", watchingScaledBy=[of("Reading_Age", "Doer", curve="Saturating")]),
+            lambda life: life.set("LifeStage_Elder", keptFor=None),
+        ),
+    ),
+    "a legless kind that lives in water": Addition(
+        MERLING,
+        lambda o: (
+            [lacks(o, o.entry(f"Species_{name}"), "State_WetSkin") for name in ("Merling", "Morrow")] == [False, True]
+            and not lacks(o, o.entry("Species_Merling"), "State_Stress")
+        ),
+        (more("HomeKind_Cottage", opensWith=["life:PlaceKind_Tidepool"]),),
+    ),
+}
+if all((real().root / "ontology/schema" / name).is_dir() for name in MODULES):
+    ADDITIONS["wild birds that share a rowan with the pets"] = Addition(WILD_BIRDS, lambda o: len(o.all("PopulationRulesDefinition")) == 1)
+
 
 @pytest.mark.parametrize("addition", ADDITIONS.values(), ids=ADDITIONS.keys())
 def test_it_can_be_added_as_data(life: Copy, addition: Addition) -> None:
@@ -515,10 +709,15 @@ def test_it_can_be_added_as_data(life: Copy, addition: Addition) -> None:
     assert addition.shows(load(life.root))
 
 
-def test_all_ten_together(life: Copy) -> None:
+def test_all_of_them_together_in_every_direction(life: Copy) -> None:
+    """Whoever adds something to the samples needs to know of none of them."""
     changes = tuple(change for addition in ADDITIONS.values() for change in addition.changes)
     Addition([node for addition in ADDITIONS.values() for node in addition.adds], lambda o: True, changes).lay(life)
     assert set(life.outdated()) <= set(outdated(real()))
+    there = directions(life.root)
+    assert {"calm", *(WITH_GROUPS if "PopulationRulesDefinition" in real().classes else ())} <= set(there)
+    for name in there:
+        assert life.problems(name) == [], name
 
 
 # ---- What the new words must not let through ----

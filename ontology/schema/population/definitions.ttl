@@ -25,13 +25,13 @@ life:changesEveryDays a owl:DatatypeProperty ;
     rdfs:domain life:PopulationRulesDefinition ;
     rdfs:range xsd:double ;
     life:unit life:Days ; life:moreMeans "groups are followed less closely, at less cost" ;
-    rdfs:comment "How far apart the boundaries are at which groups change, counted from when the world was created. All of them change at the same ones, so that what they share is shared out once. Nothing about a creature that is followed waits for these." .
+    rdfs:comment "How far apart the boundaries are at which groups change, counted from when the world was created. All of them change at the same ones, so that what they share is shared out once. One that isn't a whole number of seconds away counts as the nearest that is, and no two fall on one. Nothing about a creature that is followed waits for these." .
 
 life:skipsEveryDays a owl:DatatypeProperty ;
     rdfs:domain life:PopulationRulesDefinition ;
     rdfs:range xsd:double ;
     life:unit life:Days ; life:moreMeans "a long time is crossed more coarsely, at less cost" ;
-    rdfs:comment "The same while the world skips ahead: how much time one change of the groups crosses then." .
+    rdfs:comment "The same while the world skips ahead: how much time one change of the groups crosses then, counted from where the skip begins. What is left at its end is one more, so every day is accounted for." .
 
 life:petWantsPerDay a owl:DatatypeProperty ;
     rdfs:domain life:PopulationRulesDefinition ;
@@ -92,7 +92,7 @@ life:mixChancePerDay a owl:DatatypeProperty ;
     rdfs:domain life:WayOfLifeDefinition ;
     rdfs:range xsd:double ;
     life:unit life:Probability ; life:moreMeans "groups that meet become one sooner" ;
-    rdfs:comment "The chance in a day that a group becomes one with another that lives in the same place. The less ready of the two decides. At 0 they never do: living side by side isn't mixing." .
+    rdfs:comment "The chance in a day that a group becomes one with another that lives this way in the same place. At 0 they never do: living side by side isn't mixing. Two that live in different ways are two groups for as long as they do." .
 
 # =============================================================================
 # The parts of a way of life
@@ -100,7 +100,7 @@ life:mixChancePerDay a owl:DatatypeProperty ;
 
 life:Feeding a owl:Class ;
     rdfs:subClassOf life:Part ;
-    rdfs:comment "One food, and how a body gets at it. What there is of a food is a whole number, and is shared out once among all who want it." .
+    rdfs:comment "One food, and how a body gets at it. What there is of a food is a whole number, and is shared out once among all who want it. Whoever wants part of one goes for it as often as that part says, by a draw." .
 
 life:eats a owl:ObjectProperty ;
     rdfs:domain life:Feeding ;
@@ -116,7 +116,7 @@ life:wantsPerDay a owl:DatatypeProperty ;
 life:reachScaledBy a owl:ObjectProperty ;
     rdfs:domain life:Feeding ;
     rdfs:range life:Factor ;
-    rdfs:comment "What makes it harder to get at: what this life can get is multiplied by all of these. Self is the one that eats. Other is the life that would be eaten, and Thing a thing of the stock, so who is caught depends on both bodies." .
+    rdfs:comment "What makes it harder to get at: the chance to get each one it goes for is all of these multiplied. Self is the one that eats. Other is the life that would be eaten, and Thing a thing of the stock, so who is caught depends on both bodies." .
 
 life:Peril a owl:Class ;
     rdfs:subClassOf life:Part ;
@@ -126,7 +126,7 @@ life:perilPerDay a owl:DatatypeProperty ;
     rdfs:domain life:Peril ;
     rdfs:range xsd:double ;
     life:unit life:Probability ; life:moreMeans "more of them die of it" ;
-    rdfs:comment "The chance in a day that one life ends by it, when nothing makes that smaller." .
+    rdfs:comment "The chance in a day that one life ends by it, when nothing makes that smaller. All its perils together are one draw for each life." .
 
 life:perilWhen a owl:ObjectProperty ;
     rdfs:domain life:Peril ;
@@ -186,7 +186,7 @@ life:roamsTogether a owl:DatatypeProperty ;
     life:defaultsTo false ;
     rdfs:domain life:Roaming ;
     rdfs:range xsd:boolean ;
-    rdfs:comment "Whether all of the group goes at once, or none of it. Whoever is followed out of it goes by itself, or stays." .
+    rdfs:comment "Whether all of the group goes at once, or none of it. Either way whoever is followed goes by itself, or stays." .
 
 life:roamsPerDay a owl:DatatypeProperty ;
     rdfs:domain life:Roaming ;
@@ -216,7 +216,7 @@ life:countsLives a owl:DatatypeProperty ;
 life:ShareGot a owl:Class ;
     rdfs:subClassOf life:Reckoning ;
     life:recognizedBy life:gotOf ;
-    rdfs:comment "How much the reader got when food was last shared out, for each one that it wanted: nothing at 0, and all of it at 1. Whoever wanted none of it has no such reading. A group reads that of all its lives together." .
+    rdfs:comment "How much the reader got for each one that it wanted: nothing at 0, and all of it at 1. Only while food is shared out has anybody such a reading, and nobody who wanted none. So what depends on it does all it does in that change. A group reads that of all its lives together." .
 
 life:gotOf a owl:ObjectProperty ;
     rdfs:domain life:ShareGot ;

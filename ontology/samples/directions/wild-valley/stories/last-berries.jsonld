@@ -7,9 +7,9 @@
       "must": [
         {
           "exactlyOneOf": [
-            { "someOf": "life:OneHerd", "areIn": "life:Circumstance_GotBerries", "atSecond": 8726460 },
-            { "someOf": "life:OtherHerd", "areIn": "life:Circumstance_GotBerries", "atSecond": 8726460 },
-            { "individual": "life:Pip", "inCircumstance": "life:Circumstance_GotBerries", "atSecond": 8726460 }
+            { "someOf": "life:OneHerd", "areIn": "life:Circumstance_GotBerries", "atSecond": 8726400 },
+            { "someOf": "life:OtherHerd", "areIn": "life:Circumstance_GotBerries", "atSecond": 8726400 },
+            { "individual": "life:Pip", "inCircumstance": "life:Circumstance_GotBerries", "atSecond": 8726400 }
           ]
         }
       ]

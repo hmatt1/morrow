@@ -152,7 +152,7 @@ life:goodWhen a owl:DatatypeProperty ;
 life:credits a owl:DatatypeProperty ;
     rdfs:domain life:DimensionDefinition ;
     rdfs:range life:Credited ;
-    rdfs:comment "Whom and what the evidence goes to. It is shared out among those that took part, and also given to their kinds. A creature never credits itself: a cuddle speaks for whoever held it, and never for being the one that was held." .
+    rdfs:comment "Whom and what the evidence goes to. It is shared out among those that took part, the place it was done in too, and also given to their kinds. A creature never credits itself: a cuddle speaks for whoever held it, and never for being the one that was held." .
 
 life:evidenceForHalf a owl:DatatypeProperty ;
     rdfs:domain life:DimensionDefinition ;
@@ -194,7 +194,7 @@ life:watchingShare a owl:DatatypeProperty ;
 life:watchingScaledBy a owl:ObjectProperty ;
     rdfs:domain life:DimensionDefinition ;
     rdfs:range life:Factor ;
-    rdfs:comment "What makes watchingShare smaller for this creature: it is multiplied by all of these. Without any it is the same for all." .
+    rdfs:comment "What makes watchingShare smaller: it is multiplied by all of these. Self is the one that watches, and Doer and Other are whom it sees, so it can learn more from somebody old or from somebody it likes. Without any it is the same for all." .
 
 life:delay a owl:ObjectProperty ;
     rdfs:domain life:DimensionDefinition ;
@@ -282,6 +282,11 @@ life:howMany a owl:DatatypeProperty ;
     rdfs:range xsd:integer ;
     life:unit life:Count ; life:moreMeans "there are more each time" ;
     rdfs:comment "How many it makes each time." .
+
+life:usesUp a owl:DatatypeProperty ;
+    rdfs:domain life:Making ;
+    rdfs:range life:RoleBesidesDoer ;
+    rdfs:comment "The Thing, the Tool or both, when what is made is made of them: they are Gone as it is there. If the action is broken off before that nothing is used up, and nothing made." .
 
 life:Pull a owl:Class ;
     rdfs:subClassOf life:Part ;

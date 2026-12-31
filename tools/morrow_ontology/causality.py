@@ -169,6 +169,7 @@ class Reach:
         self.places = [kind.name for kind in self.o.all("PlaceKindDefinition")]
         self.homes = [kind.name for kind in self.o.all("HomeKindDefinition")]
         self.passages = self.o.all("PassageKindDefinition")
+        self.place_matters = asks_of_places(self.o)
         self._start()
         size = None
         while size != (size := (sum(high - low for low, high in self.levels.values()), len(self.exposures), len(self.expected))):
@@ -349,13 +350,16 @@ class Reach:
 
     def vanishes(self, factor: Entry, scene: Scene) -> bool:
         """Whether a factor is always 0, so that what it makes smaller is never there."""
-        if dimension := factor.get("expects"):
-            low, high = self._expectations(dimension, scene, factor["about"], factor["firsthand"]) or (0.0, 0.0)
-            return not factor["inverted"] and (high <= 0 if factor["side"] == "Good" else low >= 0)
+        if factor.get("expects"):
+            return not factor["inverted"] and not self.is_ever_expected(factor, scene)
         if factor.get("howWellOr") is not None:
             return False
         low, high = self.range_in(scene, factor["of"], factor["quantity"]) or (0.0, 0.0)
         return low >= 1 if factor["inverted"] else high <= 0
+
+    def is_ever_expected(self, factor: Entry, scene: Scene) -> bool:
+        low, high = self._expectations(factor["expects"], scene, factor["about"], factor["firsthand"]) or (0.0, 0.0)
+        return high > 0 if factor["side"] == "Good" else low < 0
 
     def hindrance(self, part: Entry, scene: Scene) -> str | None:
         """Why an influence or an emission can never do anything in this scene, or None when it can."""
@@ -407,8 +411,9 @@ class Reach:
 
     def _start(self) -> None:
         self.carried = {allele["gene"] for s in self.o.all("SpeciesDefinition") for b in s["foundsWith"] for allele in b["foundsAlleles"]}
+        named = {start["state"] for species in self.o.all("SpeciesDefinition") for start in species["startsWith"]}
         for quantity in self.o.all("StateDefinition") + self.o.all("TraitDefinition"):
-            if quantity.get("describes") in (None, "Creature"):
+            if quantity.get("describes") in (None, "Creature") and (quantity.name in named or not quantity.get("onlyIfNamed")):
                 for kind in PHASES[quantity.get("during") or "Both"]:
                     self._begin(kind, quantity, quantity["startingLevel"])
         for start in (start for species in self.o.all("SpeciesDefinition") for start in species["startsWith"]):
@@ -477,11 +482,12 @@ class Reach:
         parts = reached(self.o, tuple(part for name in scopes(self.o, action) for part in parts_in(action, name)))
         return any("Place" in (part.get("of"), part.get("about")) for part in parts)
 
-    def taking_part(self, d: Entry, scene: Scene) -> Scene:
-        """The scene as an exposure remembers it. The place somebody only happens to be in has no part in what they do."""
-        if d.cls.name != "ActionDefinition" or "Place" in d["involves"] or "Place" not in scene.who:
-            return scene
-        return Scene({role: who for role, who in scene.who.items() if role != "Place"})
+    def somewhere(self, d: Entry, scene: Scene) -> list[Scene]:
+        """The scene as an exposure remembers it. What is done is done in some place, and whoever feels it can come to think well of that.
+        As long as nothing asks, it makes no difference which."""
+        if d.cls.name != "ActionDefinition" or "Place" in scene.who or not self.place_matters:
+            return [scene]
+        return [replace(scene, who={**scene.who, "Place": ("Place", place)}) for place in self.places] or [scene]
 
     def _emit(self) -> None:
         found = []
@@ -499,7 +505,7 @@ class Reach:
             for emission, scene in itertools.product(d["emits"], scenes):
                 if emission["level"] > 0 and self.hindrance(emission, scene) is None:
                     uses = expectations_in(self.o, (*emission["onlyWhen"], *emission["scaledBy"]))
-                    receivers = self._receivers(emission["to"], self.taking_part(d, scene))
+                    receivers = [receiver for one in self.somewhere(d, scene) for receiver in self._receivers(emission["to"], one)]
                     found += [Exposure(emission["signal"], d.name, emission["to"], receiver, uses) for receiver in receivers]
         self.exposures = found
         self.received = {(e.scene.kind("Self"), e.signal) for e in found}
@@ -571,6 +577,14 @@ class Reach:
                 self.expected.add((dimension.name, side, self.sort(scene.kind(role))))
                 if role == creditor(scene, "Partner"):
                     self.expected.add((dimension.name, side, f"firsthand {scene.kind(role)}"))
+
+
+def asks_of_places(o: Ontology) -> bool:
+    """Whether anything that a signal does depends on the place it was felt in, or teaches something about that."""
+    if any("Place" in dimension["credits"] for dimension in o.all("DimensionDefinition")):
+        return True
+    felt = [part for i in o.all("InfluenceDefinition") for part in reached(o, (*i["onlyWhen"], *i["scaledBy"]))]
+    return any("Place" in (part.get("of"), part.get("about")) for part in felt)
 
 
 def raw_amounts(o: Ontology, levels: dict[str, float]) -> dict[str, float]:
@@ -683,6 +697,9 @@ def check_everything_can_happen(o: Ontology) -> list[str]:
                 f"{at(o, dimension.name)} can never be learned: no signal with anyone it credits pushes {dimension['learnsFrom']} "
                 "without already depending on what is expected"
             )
+    problems += [
+        f"{at(o, label)} {problem}" for d in o.all("Definition") if not d.get("keptFor") for label, problem in never_expected(can, d)
+    ]
     problems += [f"{at(o, p.name)} can never come about: {reason}" for p in o.all("PairingDefinition") for reason in never_pairs(can, p)]
     for policy in o.all("HomePolicyDefinition"):
         homes = [home for home in can.homes if o.entry(home)["policy"] == policy.name] or can.homes
@@ -690,6 +707,33 @@ def check_everything_can_happen(o: Ontology) -> list[str]:
         if policy["admitWhen"] and homes and reason:
             problems.append(f"{at(o, policy.name)} never lets anyone in: {reason}")
     return problems
+
+
+def never_expected(can: Reach, d: Entry) -> Iterator[tuple[str, str]]:
+    """The factors of a definition that go by what is expected of somebody or something, though nothing ever teaches a creature that. Such a
+    factor is always nothing or, inverted, always full, and in neither case does it do what it says."""
+    for name in scopes(can.o, d):
+        factors = [part for part in reached(can.o, parts_in(d, name)) if part.cls.name == "ExpectationFactor"]
+        for factor in factors:
+            scenes = looked_at_in(can, d, name)
+            if scenes and not any(can.is_ever_expected(factor, scene) for scene in scenes):
+                what = f"{factor['side'].lower()} {factor['expects']} of a {factor['about']}{' firsthand' if factor['firsthand'] else ''}"
+                yield (
+                    factor.label,
+                    f"goes by {what}, but nothing ever teaches a creature that, so it is always {'full' if factor['inverted'] else 'none'}",
+                )
+
+
+def looked_at_in(can: Reach, d: Entry, name: str) -> list[Scene]:
+    """Everyone who could be involved when some field of a definition is read."""
+    if d.cls.name == "InfluenceDefinition":
+        return can.scenes_for(d)
+    if name == "watchingScaledBy":
+        whom = ("Creature", "Caretaker", "Guest")
+        return [Scene({"Self": ("Self", "Creature"), "Doer": ("Doer", one), "Other": ("Other", two)}) for one in whom for two in whom]
+    if is_a(can.o, d.name, "Action") or d.get("emits") is not None:
+        return can.scenes_of(d)
+    return [Scene({"Self": ("Self", "Creature")})]
 
 
 def never_given(can: Reach, signal: str) -> str:

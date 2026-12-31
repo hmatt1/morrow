@@ -2,7 +2,7 @@
   "@context": "../../../context.jsonld",
   "@graph": [
     {
-      "@id": "life:PopulationRules_Ages", "@type": "PopulationRulesDefinition",
+      "@id": "life:PopulationRules_Standard", "@type": "PopulationRulesDefinition",
       "summary": "Groups change once a week, and once a year while the world skips ahead. No pet lives here.",
       "changesEveryDays": 7, "skipsEveryDays": 365, "petWantsPerDay": 0, "likenessesKept": 5
     },

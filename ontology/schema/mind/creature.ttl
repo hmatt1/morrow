@@ -61,6 +61,11 @@ life:amount a owl:DatatypeProperty ;
     life:unit life:Strength ; life:moreMeans "the state was pushed up further, and below 0 down" ;
     rdfs:comment "How far it really moved the state, up or down, after the level was kept in range." .
 
+life:feltBy a owl:ObjectProperty ;
+    rdfs:domain life:PushEffect ;
+    rdfs:range life:Creature ;
+    rdfs:comment "Whose state it was, in an experience that was only watched: two who romp don't feel the same. Missing when it is that of whoever has this record." .
+
 # =============================================================================
 # What is learned, as records
 # =============================================================================
@@ -105,7 +110,7 @@ life:badLasting a owl:DatatypeProperty ;
 
 life:Trace a owl:Class ;
     rdfs:subClassOf life:Record ;
-    rdfs:comment "One cause whose outcome may still come, such as a meal." .
+    rdfs:comment "One cause whose outcome may still come, such as a meal. There is only one of what has somebody or something to credit: broth from a spoon leaves none, and takes no blame from an apple." .
 
 life:cues a owl:ObjectProperty ;
     rdfs:domain life:Trace ;
@@ -154,7 +159,7 @@ life:Experience a owl:Class ;
 life:did a owl:ObjectProperty ;
     rdfs:domain life:Experience ;
     rdfs:range life:PushEffect ;
-    rdfs:comment "What each push did to each state, over all of it. Pushes that went opposite ways are both here, so nothing is lost in a sum. When it was watched, they are those of whoever it happened to." .
+    rdfs:comment "What each push did to each state, over all of it. Pushes that went opposite ways are both here, so nothing is lost in a sum. When it was watched, they are those of everybody it happened to, and each says in feltBy whose it was." .
 
 # =============================================================================
 # What it is doing

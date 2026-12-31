@@ -93,7 +93,7 @@ life:ShareGotShape a sh:NodeShape ;
 # =============================================================================
 
 life:PetsAreNoneOfManyRule a sh:NodeShape ;
-    sh:targetSubjectsOf life:partOf , life:unfollowedSecond ;
+    sh:targetSubjectsOf life:partOf , life:unfollowedSecond , life:firstYoungSecond ;
     life:enforces life:Game5 ;
     sh:message "The lives of a group die by chance and without a warning, so a pet is never one of them: whoever is part of a group has isPet false." ;
     sh:or ( [ sh:class life:Cohort ] [ sh:property [ sh:path life:isPet ; sh:hasValue false ] ] ) .

@@ -76,7 +76,7 @@ life:MoveThing a owl:Class ;
 life:RemoveThing a owl:Class ;
     rdfs:subClassOf life:Request ;
     life:recognizedBy life:removesThing ;
-    rdfs:comment "The player takes a thing away for good." .
+    rdfs:comment "The player takes a thing away for good. Whoever and whatever is in it stays behind in the place it was in." .
 
 life:AddPlace a owl:Class ;
     rdfs:subClassOf life:Request ;
@@ -125,8 +125,8 @@ life:ClockOffset a owl:Class ;
 
 life:WarningSeen a owl:Class ;
     rdfs:subClassOf life:Request ;
-    life:recognizedBy life:seenAilment ;
-    rdfs:comment "The player has seen an ailment's warning. Only the first time counts, and only for that ailment: one that this copy of the world doesn't know is nobody's here." .
+    life:recognizedBy life:seenOn ;
+    rdfs:comment "The player has seen an ailment's warning. It says who is ill, with what and since when, as that warning did. Only the first time counts, and only for the ailment of which all three are so. So one from a forecast that didn't come true, or from another copy of the world, counts for nothing." .
 
 life:ConfirmAbsence a owl:Class ;
     rdfs:subClassOf life:Request ;
@@ -203,10 +203,10 @@ life:founds a owl:ObjectProperty ;
     rdfs:range life:SpeciesDefinition ;
     rdfs:comment "The species it is of." .
 
-life:seenAilment a owl:DatatypeProperty ;
+life:seenOn a owl:DatatypeProperty ;
     rdfs:domain life:WarningSeen ;
     rdfs:range xsd:string ;
-    rdfs:comment "The ailmentKey of the one ailment whose own warning was seen. A list of who is ill, or the warning of another ailment or creature, counts for none." .
+    rdfs:comment "The key of the one whose own warning was seen. A list of who is ill, or the warning of somebody else, counts for nobody." .
 
 life:awayUntil a owl:DatatypeProperty ;
     rdfs:domain life:ConfirmAbsence ;

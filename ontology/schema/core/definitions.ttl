@@ -79,12 +79,12 @@ life:offersAffordance a owl:ObjectProperty ;
 life:startsWith a owl:ObjectProperty ;
     rdfs:domain [ a owl:Class ; owl:unionOf ( life:ThingKindDefinition life:PlaceKindDefinition life:SpeciesDefinition ) ] ;
     rdfs:range life:StartingState ;
-    rdfs:comment "The states a new one has. It never has any others. Only a species can leave this out and still have some: its creatures then have every state that describes a Creature." .
+    rdfs:comment "The states a new one has. It never has any others. Only a species can leave this out and still have some: its creatures then have every state that describes a Creature, but for those that are onlyIfNamed. Naming one of these changes nothing about the others." .
 
 life:goneWhen a owl:ObjectProperty ;
     rdfs:domain life:ThingKindDefinition ;
     rdfs:range life:Test ;
-    rdfs:comment "It is Gone once every one of these passes. Without any it never is by itself. A Gone thing keeps its id and kind for good but loses its levels and whereabouts: it can't be found, used or moved, only remembered." .
+    rdfs:comment "It is Gone once every one of these passes. Without any it never is by itself. A Gone thing keeps its id and kind for good but loses its levels and whereabouts, once what used it up is over and whoever is in it has got out: it can't be found, used or moved, only remembered." .
 
 life:letsThroughScaledBy a owl:ObjectProperty ;
     rdfs:domain life:ThingKindDefinition ;

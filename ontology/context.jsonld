@@ -259,6 +259,12 @@
     "credits": {
       "@type": "life:Credited"
     },
+    "crowdEggs": {
+      "@type": "xsd:integer"
+    },
+    "crowdHatched": {
+      "@type": "xsd:integer"
+    },
     "cue": {
       "@type": "@id"
     },
@@ -442,6 +448,9 @@
     "feedsOn": {
       "@type": "@id"
     },
+    "feltBy": {
+      "@type": "@id"
+    },
     "feltSeconds": {
       "@type": "xsd:double"
     },
@@ -462,6 +471,9 @@
     },
     "firstSide": {
       "@type": "@id"
+    },
+    "firstYoungSecond": {
+      "@type": "xsd:integer"
     },
     "firsthand": {
       "@type": "xsd:boolean"
@@ -758,6 +770,9 @@
     "lineages": {
       "@type": "@id"
     },
+    "livedUntilSecond": {
+      "@type": "xsd:integer"
+    },
     "lives": {
       "@type": "xsd:integer"
     },
@@ -914,6 +929,9 @@
     "onePlace": {
       "@type": "@id"
     },
+    "onlyIfNamed": {
+      "@type": "xsd:boolean"
+    },
     "onlyTo": {
       "@type": "@id"
     },
@@ -946,9 +964,6 @@
     },
     "otherPlace": {
       "@type": "@id"
-    },
-    "othersActive": {
-      "@type": "xsd:integer"
     },
     "ourPet": {
       "@type": "@id"
@@ -1265,6 +1280,9 @@
     "signal": {
       "@type": "@id"
     },
+    "signsSeen": {
+      "@type": "@id"
+    },
     "skippedSeconds": {
       "@type": "xsd:integer"
     },
@@ -1417,6 +1435,9 @@
     },
     "usesChance": {
       "@type": "xsd:boolean"
+    },
+    "usesUp": {
+      "@type": "life:RoleBesidesDoer"
     },
     "visible": {
       "@type": "xsd:boolean"

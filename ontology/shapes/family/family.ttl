@@ -23,6 +23,8 @@ life:AppearanceShape a sh:NodeShape ;
     sh:closed true ;
     sh:ignoredProperties ( rdf:type ) ;
     sh:property life:SeenLevelsField , life:CommittedDirectionsField , life:CommittedJoinsField , life:UnknownsField ;
+    sh:property life:CoreField ;
+    sh:property [ sh:path life:signsSeen ; sh:class life:WarningSignDefinition ] ;
     sh:property [ sh:path life:partsSeen ; sh:class life:BodyPart ] ;
     sh:property [ sh:path life:nameShown ; sh:datatype xsd:string ; sh:minLength 1 ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:species ; sh:class life:SpeciesDefinition ; sh:maxCount 1 ] .

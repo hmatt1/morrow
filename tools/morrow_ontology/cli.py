@@ -9,7 +9,7 @@ from pathlib import Path
 
 from rdflib import Graph
 
-from . import atlas, causality, inheritance, population, rules_page, stories, structure
+from . import atlas, causality, inheritance, population, reference, rules_page, stories, structure
 from .model import Check, Ontology, OntologyError, data_context, directions, load
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -49,6 +49,7 @@ STAGES: list[tuple[str, list[Check]]] = [
             structure.check_only_pethood_protects,
             structure.check_illnesses_reach_whom_they_are_for,
             structure.check_help_counts_until_it_has_worked,
+            structure.check_head_counts_are_whole,
             structure.check_writers,
             structure.check_circles,
             structure.check_roles,
@@ -63,6 +64,7 @@ STAGES: list[tuple[str, list[Check]]] = [
             inheritance.check_founders,
             inheritance.check_mutations,
             inheritance.check_directions,
+            structure.check_released_cores,
             population.check_rules_for_groups,
             population.check_feeding,
         ],
@@ -98,7 +100,8 @@ def find_problems(o: Ontology, samples: bool = True) -> list[str]:
 def generate(o: Ontology) -> dict[str, str]:
     """Every generated file, by its path from the root."""
     context = json.dumps({"@context": data_context(o.schema)}, indent=2) + "\n"
-    return {"ontology/context.jsonld": context, "ATLAS.md": atlas.generate(o), "docs/RULES.md": rules_page.generate(o)}
+    pages = {"ATLAS.md": atlas.generate(o), "docs/REFERENCE.md": reference.generate(o), "docs/RULES.md": rules_page.generate(o)}
+    return {"ontology/context.jsonld": context, **pages}
 
 
 def main() -> int:

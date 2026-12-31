@@ -128,7 +128,7 @@ life:PlasticityCurve a rdfs:Datatype ;
 
 life:Role a rdfs:Datatype ;
     owl:oneOf ( "Doer" "Other" "Thing" "Tool" "Place" ) ;
-    rdfs:comment "What someone or something is in an action, a happening or an exposure. Doer: the agent who does it. Other: the agent it is done to or with. Thing: the thing it is done with or to. Tool: a second thing that is used for it, such as a brush. Place: the place that takes part. For the tests and factors of an action that involves none, it is the place its Doer is in." .
+    rdfs:comment "What someone or something is in an action, a happening or an exposure. Doer: the agent who does it. Other: the agent it is done to or with. Thing: the thing it is done with or to. Tool: a second thing that is used for it, such as a brush. Place: the place that takes part or, of an action that involves none, the one its Doer is in." .
 
 life:RoleOrSelf a rdfs:Datatype ;
     owl:oneOf ( "Self" "Doer" "Other" "Thing" "Tool" "Place" ) ;
@@ -226,7 +226,7 @@ life:LifePhase a rdfs:Datatype ;
 
 life:Outcome a rdfs:Datatype ;
     owl:oneOf ( "Completed" "Interrupted" "Declined" "Failed" ) ;
-    rdfs:comment "How an action ended. Completed: its time was up, it used up its thing, or it had lasted long enough when its doer stopped or its endsWhen passed. Interrupted: any earlier or outside end. Declined: its Other didn't want it, so it never started. Failed: it couldn't start. A happening is always Completed." .
+    rdfs:comment "How an action ended. Completed: its time was up, it used up its thing, or it had lasted long enough when its doer stopped or its endsWhen passed. Interrupted: any earlier or outside end, also when somebody in it is no longer what it is for, such as an egg that has hatched. Declined: its Other didn't want it, so it never started. Failed: it couldn't start. A happening is always Completed." .
 
 life:Aspect a rdfs:Datatype ;
     owl:oneOf ( "Body" "Character" ) ;
@@ -456,7 +456,7 @@ life:sparesPets a owl:DatatypeProperty ;
     life:defaultsTo false ;
     rdfs:domain life:System ;
     rdfs:range xsd:boolean ;
-    rdfs:comment "Whether nothing it takes away is ever a pet's. It can give a pet something, but never ends its life, moves it, or makes it one of many. Whatever can do that to a creature and doesn't go by its ailments spares pets." .
+    rdfs:comment "Whether nothing it takes away is ever a pet's. It can give a pet something, but never ends its life, moves it, by itself or with whatever it is inside or held by, or makes it one of many. Whatever can do that to a creature and doesn't go by its ailments spares pets." .
 
 life:keptFor a owl:DatatypeProperty ;
     rdfs:domain life:Definition ;

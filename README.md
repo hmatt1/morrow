@@ -25,10 +25,11 @@ The numbers are first guesses. The creatures, objects and stories are samples to
 
 ## Read this first
 
-- **[ATLAS.md](ATLAS.md)**: everything there is, in plain words: how the game is built, and what influences what
+- **[ATLAS.md](ATLAS.md)**: how it all hangs together, in plain words: how the game is built, what influences what, and how to add something
 - **[docs/RULES.md](docs/RULES.md)**: what must always hold, and what enforces it
 - [docs/SIMULATION.md](docs/SIMULATION.md): the current method for working out a life. It may change freely
-- [docs/MECHANICS.md](docs/MECHANICS.md): 108 mechanics from related games, and how far an earlier version could describe them
+- [docs/REFERENCE.md](docs/REFERENCE.md): every definition, field and record, to look things up in
+- [docs/MECHANICS.md](docs/MECHANICS.md): 108 mechanics from related games, and how far this can describe them
 
 ## How it works
 
@@ -41,7 +42,7 @@ ontology/samples    sample creatures, things and stories. The build passes witho
                     directions/ has eight ways the game could go, which differ only in data
         |
         v  uv run morrow-ontology build
-ATLAS.md, docs/RULES.md, ontology/context.jsonld
+ATLAS.md, docs/REFERENCE.md, docs/RULES.md, ontology/context.jsonld
 ```
 
 The build refuses an ontology that breaks a rule and says which one. For example:

@@ -22,7 +22,7 @@ life:serial a owl:DatatypeProperty ;
 
 life:Participants a owl:Class ;
     rdfs:subClassOf life:Record ;
-    rdfs:comment "Who and what is involved, each in its one role. An action has its own. A happening has its place, a thing itself and its place, a place itself, and an illness the ill creature as its Doer. Somebody from elsewhere is among them only in what a visit agreed on and in what comes of that, or in what a creature would like to do in one, which is then asked of the other phone and never settled here." .
+    rdfs:comment "Who and what is involved, each in its one role. An action has its own, and what it gives off also remembers the place it was done in. A happening has its place, a thing itself and its place, a place itself, and an illness the ill creature as its Doer. Somebody from elsewhere is among them only in what a visit agreed on and in what comes of that, or in what a creature would like to do in one, which is then asked of the other phone and never settled here." .
 
 life:doer a owl:ObjectProperty ;
     rdfs:domain life:Participants ;
@@ -459,15 +459,15 @@ life:whereabouts a owl:ObjectProperty ;
     life:optional true ;
     rdfs:domain life:Whereabouts ;
     rdfs:range life:Location ;
-    rdfs:comment "In a place, inside a thing, or held by an agent, with no loops. What is inside or held is also in the place that holds it all. Only a Gone thing is nowhere." .
+    rdfs:comment "In a place, inside a thing, or held by an agent, with no loops. What is inside or held is also in the place that holds it all. Only a Gone thing is nowhere. Before anybody or anything goes, whoever and whatever is in it or held by it gets out into that place, so nobody is ever left nowhere." .
 
 life:Gone a owl:Class ;
     rdfs:subClassOf life:Component ;
     life:ownedBy life:Thing ;
     life:writeOnce true ;
     life:setsAside true ;
-    life:writersBecause "A thing is used up or worn out in Wearing, and taken away by the player in Receiving. Whichever comes first is final." ;
-    rdfs:comment "That a thing no longer exists." .
+    life:writersBecause "A thing is worn out or eaten up in Wearing, used up by what is made of it in Resolving, and taken away by the player in Receiving. Whichever comes first is final." ;
+    rdfs:comment "That a thing no longer exists. It is only marked at first. Resolving then ends what it was used for, with its levels as they were, lets out whoever is in it, and takes its levels and whereabouts last." .
 
 life:goneSecond a owl:DatatypeProperty ;
     life:optional true ;
@@ -492,3 +492,27 @@ life:exposures a owl:ObjectProperty ;
     rdfs:domain life:Exposures ;
     rdfs:range life:Exposure ;
     rdfs:comment "Its exposures. Whoever has them is their receiver." .
+
+# =============================================================================
+# Who is there and isn't followed
+# =============================================================================
+
+life:Crowd a owl:Class ;
+    rdfs:subClassOf life:Component ;
+    life:ownedBy life:Place ;
+    life:alsoWrittenBy "A module that has lives in a world without a creature for each of them. Without one there are none." ;
+    rdfs:comment "How many live in a place whom no creature stands for. Every head count adds them to the creatures that are there, so a crowd is a crowd however closely it is followed." .
+
+life:crowdHatched a owl:DatatypeProperty ;
+    life:defaultsTo 0 ;
+    rdfs:domain life:Crowd ;
+    rdfs:range xsd:integer ;
+    life:unit life:Count ; life:moreMeans "it is more crowded" ;
+    rdfs:comment "How many of them have hatched." .
+
+life:crowdEggs a owl:DatatypeProperty ;
+    life:defaultsTo 0 ;
+    rdfs:domain life:Crowd ;
+    rdfs:range xsd:integer ;
+    life:unit life:Count ; life:moreMeans "there are more eggs about" ;
+    rdfs:comment "How many of them are eggs." .

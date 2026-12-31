@@ -31,8 +31,8 @@ group that says canBeLifted can be taken out of rules.ttl: then `o.is_lifted("Ga
 
 Directions: ontology/samples/directions has a folder for each way the game could go. `load(root, direction="hard-limit")` lays one over
 the samples: what it declares takes the place of a sample with the same name. Its direction.json, if it has one, says which samples it
-`removes`, which stories it `skips` and which rules it `lifts`, for that direction alone, and can sum itself up in `summary`. It is
-data and nothing else.
+`removes`, which stories it `skips` and which rules it `lifts`, for that direction alone, and can sum itself up in `summary`. What only a
+removed sample needs goes with it. It is data and nothing else.
 
 Modules: a folder of ontology/schema that nothing outside it names can be left out, with what belongs to it in the other folders.
 Population is one. What it says of a class of another folder, such as that its own entities have a component too, it says in its own
@@ -47,7 +47,7 @@ import json
 import math
 import re
 from collections.abc import Callable, Iterable, Iterator
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
@@ -152,7 +152,8 @@ class Outdated(str):
 
 
 def with_rule(problem: str, rule: str) -> str:
-    return f"{problem} (rule: {rule})"
+    """The same problem with the rule it breaks. What is only Outdated stays so."""
+    return type(problem)(f"{problem} (rule: {rule})")
 
 
 def enforces(rule: str, by: str = "Check") -> Callable[[Enforced], Callable[..., list[str]]]:
@@ -329,6 +330,7 @@ class Ontology:
     rule_groups: dict[str, RuleGroup] = field(default_factory=dict)
     rule_facts: Graph = field(default_factory=Graph)
     retired: tuple[str, ...] = ()
+    released: dict[str, str] = field(default_factory=dict)  # each core that was released, with a print of its regions
     direction: str | None = None  # which of samples/directions is laid over the samples
     without: LeftOut = field(default_factory=LeftOut)  # what that direction leaves out
     written: str = ""  # a fingerprint of all its files but the stories: the same one is the same ontology
@@ -791,7 +793,8 @@ def read_rules(o: Ontology, facts: Graph) -> None:
     o.rules = dict(sorted(o.rules.items(), key=lambda item: (o.rule_groups[item[1].group].number if item[1].group else 0, item[1].number)))
 
 
-def read_retired(path: Path) -> tuple[str, ...]:
+def read_names(path: Path) -> tuple[str, ...]:
+    """The lines of a list of names, such as those that were retired."""
     lines = path.read_text(encoding="utf-8").splitlines() if path.is_file() else []
     return tuple(line.strip() for line in lines if line.strip() and not line.startswith("#"))
 
@@ -837,6 +840,34 @@ def read_manifest(o: Ontology, path: Path) -> LeftOut:
     return LeftOut(**names)
 
 
+def with_what_only_they_need(o: Ontology, removed: frozenset[str]) -> frozenset[str]:
+    """Samples to leave out, with every other one that is nothing without them: what is about one of them, such as how a warning sign shows,
+    what only they give off, and what nothing but them uses."""
+    from .causality import COUNT_BY_THEMSELVES, uses  # it is built on this module, and only what leaves something out has need of it
+
+    samples = [d for d in o.all("Definition") if o.is_sample(d.name)]
+    users: dict[str, set[str]] = {}
+    for d in o.all("Definition"):
+        for name in uses(o, d):
+            users.setdefault(name, set()).add(d.name)
+    givers: dict[str, set[str]] = {}
+    for d in [*o.all("Emitter"), *o.all("CycleDefinition")]:
+        for name in {part["signal"] for part in d.walk() if part.cls.name in ("Emission", "CycleDefinition")}:
+            givers.setdefault(name, set()).add(d.name)
+
+    def needs(d: Entry) -> bool:
+        about = {d[f.name] for f in d.cls.fields.values() if f.kind == "reference" and f.required and not f.many}
+        if about & gone or (d.name in givers and givers[d.name] <= gone):
+            return True
+        does = d.cls.name in COUNT_BY_THEMSELVES or d["keptFor"] or d.get("visible")
+        return not does and d.name in users and users[d.name] <= gone
+
+    gone, size = set(removed), 0
+    while size != (size := len(gone)):
+        gone |= {d.name for d in samples if needs(d)}
+    return frozenset(gone)
+
+
 def named_in(path: Path) -> set[str]:
     """The name of every entry of a file, without looking at anything else in it."""
     return set(re.findall(r'"@id":\s*"life:(\w+)"', path.read_text(encoding="utf-8")))
@@ -850,7 +881,8 @@ def load(root: Path, samples: bool = True, direction: str | None = None) -> Onto
         declared = re.findall(r"^life:([A-Z]\w*) a owl:Class", path.read_text(encoding="utf-8"), re.MULTILINE)
         o.folders |= dict.fromkeys(declared, path.parent.name)
     read_rules(o, read_turtle(folder, "rules.ttl"))
-    o.retired = read_retired(folder / "retired.txt")
+    o.retired = read_names(folder / "retired.txt")
+    o.released = dict(line.split(maxsplit=1) for line in read_names(folder / "released.txt") if " " in line)
     paths = data_files(folder, samples, direction)
     if not paths:
         raise OntologyError(f"no data files in {folder / 'data'}")
@@ -858,7 +890,10 @@ def load(root: Path, samples: bool = True, direction: str | None = None) -> Onto
     over = folder / SAMPLES / DIRECTIONS / (direction or "")
     if direction:
         o.without = read_manifest(o, over / MANIFEST)
-    print_of = hashlib.sha256(repr((o.retired, *map(sorted, (o.without.removes, o.without.skips, o.without.lifts)))).encode())
+        if o.without.removes:
+            o.without = replace(o.without, removes=with_what_only_they_need(load(root), o.without.removes))
+    left_out = map(sorted, (o.without.removes, o.without.skips, o.without.lifts))
+    print_of = hashlib.sha256(repr((o.retired, o.released, *left_out)).encode())
     for path in [*turtle, *paths]:
         print_of.update(repr((path.relative_to(folder).as_posix(), path.read_bytes())).encode())
     o.written = print_of.hexdigest()
