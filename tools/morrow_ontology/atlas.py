@@ -105,7 +105,7 @@ def bare(name: str) -> str:
 
 def plain(name: str) -> str:
     """The same as words: ear length."""
-    return re.sub(r"(?<=[a-z])(?=[A-Z])", " ", bare(name)).lower()
+    return re.sub(r"(?<=[a-z])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])", " ", bare(name)).lower()
 
 
 def listed(items: Iterable[str], last: str = "and") -> str:

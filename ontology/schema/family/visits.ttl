@@ -119,6 +119,11 @@ life:theirBranch a owl:DatatypeProperty ;
     rdfs:range xsd:string ;
     rdfs:comment "Which copy of its world the guest came from." .
 
+life:ourRun a owl:DatatypeProperty ;
+    rdfs:domain life:Meet ;
+    rdfs:range xsd:string ;
+    rdfs:comment "Which run of this world's app the visit is with, as the phones met. A Meet for another run does nothing. So no visit ever begins again after the app has ended, whichever save it goes on from." .
+
 life:commonRules a owl:DatatypeProperty ;
     rdfs:domain [ a owl:Class ; owl:unionOf ( life:Visit life:Meet ) ] ;
     rdfs:range xsd:integer ;
@@ -168,10 +173,10 @@ life:doneBy a owl:DatatypeProperty ;
     rdfs:comment "Which of the two pets was its Doer. The other one was its Other. Each world turns that into its own ids by its ourSide." .
 
 life:secondsIn a owl:DatatypeProperty ;
-    rdfs:domain life:SharedEvent ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:SharedEvent life:Offer ) ] ;
     rdfs:range xsd:integer ;
     life:unit life:Seconds ; life:moreMeans "it began later in the visit" ;
-    rdfs:comment "When it began, counted from the beginning of the visit. The two worlds have no other clock in common." .
+    rdfs:comment "When it began or was made, counted from the beginning of the visit. The two worlds have no other clock in common. Of two offers of one home the later one counts, whichever arrives last." .
 
 life:lastedSeconds a owl:DatatypeProperty ;
     rdfs:domain [ a owl:Class ; owl:unionOf ( life:SharedEvent life:Experience ) ] ;
@@ -238,7 +243,7 @@ life:Unfamiliar life:ownedBy life:ThingAbroad .
 life:Meet a owl:Class ;
     rdfs:subClassOf life:Message ;
     life:recognizedBy life:introduces ;
-    rdfs:comment "A visit begins. Whoever has no Outsider here with their key yet gets one, and so do ancestors nobody here has heard of. Somebody met before is the same one, whatever they are called or look like now. The same visit again does nothing. This home then sends every approval again that it ever gave the guest's home." .
+    rdfs:comment "A visit begins. Whoever has no Outsider here with their key yet gets one, and so do ancestors nobody here has heard of. Somebody met before is the same one, whatever they are called or look like now. The same visit again does nothing, and neither does one with another run of the app. This home then sends every approval again that it ever gave the guest's home." .
 
 life:introduces a owl:ObjectProperty ;
     rdfs:domain life:Meet ;
@@ -268,7 +273,7 @@ life:ourThing a owl:ObjectProperty ;
 life:VisitEnds a owl:Class ;
     rdfs:subClassOf life:Message ;
     life:recognizedBy life:endsVisit ;
-    rdfs:comment "A visit is over: the players parted, or the phones lost each other. That is no different, because nothing is owed for what wasn't agreed on. Offers in it that nothing came of end with it. A world that goes on from a save first ends whatever visit was under way then." .
+    rdfs:comment "A visit is over: the players parted, or the phones lost each other. That is no different: at worst one pet remembers a last event of which the other's world never heard. Offers in it that nothing came of end with it. A world that goes on from a save first ends whatever visit was under way then." .
 
 life:endsVisit a owl:DatatypeProperty ;
     rdfs:domain life:VisitEnds ;

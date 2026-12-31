@@ -93,7 +93,7 @@
           "eventsPlayed": 1
         }
       ],
-      "settled": [{ "offerKey": "alder/1/2/55", "became": "Final", "second": 8553600 }]
+      "settled": [{ "offerKey": "alder/1/2/55", "became": "Final", "second": 8553600, "seal": "sealed by the other" }]
     },
     {
       "@id": "life:Cottage", "@type": "Home", "homeKind": "life:HomeKind_Cottage", "key": "alder/1/2",

@@ -11,7 +11,7 @@
             {
               "inputId": "visit", "second": 17280060, "sequence": 1,
               "payload": {
-                "visitKey": "alder-b4+birch-2d", "ourPet": "life:Pip", "ourSide": "First", "theirWorldKey": "birch", "theirBranch": "1",
+                "visitKey": "alder-b4+birch-2d", "ourPet": "life:Pip", "ourSide": "First", "theirWorldKey": "birch", "theirBranch": "1", "ourRun": "run-1",
                 "theirHomeKey": "birch/1/2", "commonRules": 1, "happensIn": "life:PipsRoom",
                 "introduces": {
                   "key": "birch/1/5", "looks": { "nameShown": "Bramble", "species": "life:Species_Morrow" },
@@ -63,7 +63,7 @@
             {
               "inputId": "visit", "second": 25920060, "sequence": 1,
               "payload": {
-                "visitKey": "alder-b4+birch-2d", "ourPet": "life:Bramble", "ourSide": "Second", "theirWorldKey": "alder", "theirBranch": "1",
+                "visitKey": "alder-b4+birch-2d", "ourPet": "life:Bramble", "ourSide": "Second", "theirWorldKey": "alder", "theirBranch": "1", "ourRun": "run-1",
                 "theirHomeKey": "alder/1/2", "commonRules": 1, "happensIn": "life:BramblesRoom",
                 "introduces": {
                   "key": "alder/1/5", "looks": { "nameShown": "Pip", "species": "life:Species_Morrow" },

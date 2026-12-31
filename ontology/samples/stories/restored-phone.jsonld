@@ -3,7 +3,7 @@
   "@graph": [
     {
       "@id": "life:Story_RestoredPhone", "@type": "Story",
-      "tells": "Pip and Bramble met, both homes said yes, and Bramble's egg came. Then Pip's phone fell into a lake. On a new one Pip's world goes on from a save that is older than all that: it has never heard of Bramble. When the two meet again Bramble's home says once more that both had agreed. The egg that was agreed on comes to Pip after all, the very same, and only once.",
+      "tells": "Pip and Bramble met, both homes said yes, and Bramble's egg came. Then Pip's phone fell into a lake. On a new one Pip's world goes on from a save that is older than all that: it has never heard of Bramble. When the two meet again Bramble's home gives back the seal of Pip's own yes, and by that the world knows that it had agreed. The egg that was agreed on comes to Pip after all, the very same, and only once.",
       "worlds": [
         {
           "world": "life:PipsWorld", "holds": ["life:PipsCottage", "life:PipsRoom", "life:Pip"],
@@ -11,7 +11,7 @@
             {
               "inputId": "bramble-again", "second": 8640060, "sequence": 1,
               "payload": {
-                "visitKey": "alder-5e+birch-a9", "ourPet": "life:Pip", "ourSide": "First", "theirWorldKey": "birch", "theirBranch": "1",
+                "visitKey": "alder-5e+birch-a9", "ourPet": "life:Pip", "ourSide": "First", "theirWorldKey": "birch", "theirBranch": "1", "ourRun": "run-2",
                 "theirHomeKey": "birch/1/2", "commonRules": 1, "happensIn": "life:PipsRoom",
                 "introduces": {
                   "key": "birch/1/5", "looks": { "nameShown": "Bramble", "species": "life:Species_Morrow" },
@@ -84,7 +84,7 @@
                     }
                   ]
                 },
-                "bothAgreed": true
+                "seal": "sealed by birch", "returnsSeal": "sealed by alder"
               }
             },
             {
@@ -152,7 +152,7 @@
                     }
                   ]
                 },
-                "bothAgreed": true
+                "seal": "sealed by birch", "returnsSeal": "sealed by alder"
               }
             },
             {
@@ -173,7 +173,7 @@
         { "childKey": "alder/1/2/c0+birch/1/2/77/child/1", "claimedBy": "life:PipsCottage", "bySecond": 8640180 }
       ]
     },
-    { "@id": "life:PipsWorld", "@type": "World", "lastBoundary": 8640000, "worldKey": "alder", "branch": "2" },
+    { "@id": "life:PipsWorld", "@type": "World", "lastBoundary": 8640000, "worldKey": "alder", "branch": "2", "run": "run-2" },
     { "@id": "life:PipsCottage", "@type": "Home", "homeKind": "life:HomeKind_Cottage", "key": "alder/1/2" },
     { "@id": "life:PipsRoom", "@type": "Place", "placeKind": "life:PlaceKind_Room", "home": "life:PipsCottage" },
     {
@@ -230,7 +230,7 @@
           ]
         }
       ],
-      "settled": [{ "offerKey": "birch/1/2/77", "became": "Final", "second": 8640002 }]
+      "settled": [{ "offerKey": "birch/1/2/77", "became": "Final", "second": 8640002, "seal": "sealed by the other" }]
     },
     {
       "@id": "life:BramblesCottage", "@type": "Home", "homeKind": "life:HomeKind_Cottage", "key": "birch/1/2",

@@ -958,6 +958,8 @@ def follows_a_visit(o: Ontology, story: Story, world: World) -> Iterator[str]:
             continue
         told, before = payload["introduces"], met.get(payload["visitKey"])
         now = Met(payload["ourPet"], told["key"], payload["ourSide"], payload, given["second"], set(), set(), {})
+        if (run := next((i.has("run") for i in story.those_in(world.name, "World")), None)) not in (None, payload["ourRun"]):
+            yield f"{where} is with {payload['ourRun']} of {world.name}'s app, but this is {run}, so nothing comes of it here"
         if told["key"] not in {lineage["key"] for lineage in told["lineages"]}:
             yield f"{where} introduces {told['key']}, but its lineages leave out where that comes from"
         if before is None:
