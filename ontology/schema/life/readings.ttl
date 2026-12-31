@@ -52,7 +52,7 @@ life:gathers a owl:DatatypeProperty ;
 life:HeadCount a owl:Class ;
     rdfs:subClassOf life:Reckoning ;
     life:recognizedBy life:includes ;
-    rdfs:comment "How many there are around the reader, itself among them. Nobody and nothing counts twice, whether held, inside something or neither." .
+    rdfs:comment "How many there are around the reader, itself among them. Nobody and nothing counts twice, whether held, inside something or neither. Whoever isn't inside anything has no such reading of the inside of a Thing." .
 
 life:includes a owl:DatatypeProperty ;
     rdfs:domain life:HeadCount ;

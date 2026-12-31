@@ -72,7 +72,7 @@
       "summary": "It has been hurt so badly that it won't heal without help.",
       "setsInWhen": [{ "quantity": "life:State_Injury", "atLeast": 0.6 }],
       "clearsWhen": [{ "quantity": "life:State_Injury", "below": 0.2 }],
-      "warningSign": "life:WarningSign_Limping", "relievedBy": "life:Action_DressWounds", "sparedFrom": "life:Action_Quarrel",
+      "warningSign": "life:WarningSign_Limping", "relievedBy": "life:Action_DressWounds",
       "fatalAfterHours": 48, "rescueHours": 48
     },
 

@@ -107,7 +107,7 @@
       "whereabouts": { "inPlace": "life:Room" }, "key": "alder/1/5",
       "impressions": [
         {
-          "cue": "life:Bramble", "dimension": "life:Dimension_Fun", "how": "Lived", "asPartner": true, "goodFading": 6, "goodLasting": 0,
+          "cue": "life:Bramble", "dimension": "life:Dimension_Fun", "how": "Lived", "asPartner": true, "goodFading": 1.8, "goodLasting": 0,
           "badFading": 0, "badLasting": 0, "lastSecond": 8640000
         }
       ]

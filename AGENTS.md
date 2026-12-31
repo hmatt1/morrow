@@ -20,7 +20,8 @@ in `ATLAS.md` before searching.
 - Never edit `ATLAS.md`, `docs/RULES.md` or `ontology/context.jsonld`. They are written by `uv run morrow-ontology build`.
 - The simulation will be an entity component system. Whatever is saved says how it is held (`storedAs`), and every system what it reads and writes.
 - What only this game forbids is a Game rule, never something the vocabulary can't say. Taking such a rule out of `rules.ttl` lifts it, and nothing else has to change.
-- `ontology/samples/directions` holds ways the game could go. Each is laid over the samples and may differ from them only in data.
+- `ontology/samples/directions` holds ways the game could go. Each is laid over the samples and may differ from them only in data. Its
+  `direction.json` can also leave samples out, skip stories and lift Game rules.
 - Every number has a unit and says what more of it means. Numbers and algorithms change often, so no check or story may depend on one.
 - Every shape and check that holds a rule has a test that breaks it, and a graph check also has honest content it must accept.
 - Nothing is released, so change the vocabulary freely and delete what is replaced. No compatibility code.

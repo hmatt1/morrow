@@ -240,11 +240,11 @@
       "whereabouts": { "inPlace": "life:BramblesRoom" }, "key": "birch/1/5", "stateLevels": { "life:State_Tiredness": 1 },
       "impressions": [
         {
-          "cue": "life:PipAbroad", "dimension": "life:Dimension_Fun", "how": "Watched", "asPartner": false, "goodFading": 20, "goodLasting": 0,
+          "cue": "life:PipAbroad", "dimension": "life:Dimension_Fun", "how": "Watched", "asPartner": false, "goodFading": 6, "goodLasting": 0,
           "badFading": 0, "badLasting": 0, "lastSecond": 25920000
         },
         {
-          "cue": "life:Species_Morrow", "dimension": "life:Dimension_Fun", "how": "Watched", "asPartner": false, "goodFading": 20, "goodLasting": 0,
+          "cue": "life:Species_Morrow", "dimension": "life:Dimension_Fun", "how": "Watched", "asPartner": false, "goodFading": 6, "goodLasting": 0,
           "badFading": 0, "badLasting": 0, "lastSecond": 25920000
         }
       ]

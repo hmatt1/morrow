@@ -218,16 +218,11 @@ life:relievedBy a owl:ObjectProperty ;
     rdfs:range life:ActionDefinition ;
     rdfs:comment "What helps. The creature can't die of this while one of these is under way for it, nor afterwards for as long as an after-effect of that still reaches it. Only once the last has ended is that looked at again." .
 
-life:sparedFrom a owl:ObjectProperty ;
-    rdfs:domain life:IllnessDefinition ;
-    rdfs:range life:ActionDefinition ;
-    rdfs:comment "What nobody can do to a creature that has it, once the player has seen its warning. One of these that is under way then is broken off. It never leaves an illness that can kill without an emergency that helps, whatever else the creature has." .
-
 life:fatalAfterHours a owl:DatatypeProperty ;
     rdfs:domain life:IllnessDefinition ;
     rdfs:range xsd:double ;
     life:unit life:Hours ; life:moreMeans "it takes longer to kill" ;
-    rdfs:comment "The hours an ailment must have lasted before it can kill. It can't kill before rescueHours have passed since the player first saw it either, and never if the player didn't. If several can kill, the one that could first does, then the one with the lowest serial. An illness without this never kills." .
+    rdfs:comment "The hours an ailment must have lasted before it can kill. Once the player has seen the warning of one that can, nobody can do to its patient what would push it the wrong way, unless that is an emergency or relieves it. No illness has to name what that is. It can't kill before rescueHours have passed since the player first saw it either, and never if the player didn't. If several can kill, the one that could first does, then the one with the lowest serial. An illness without this never kills." .
 
 life:rescueHours a owl:DatatypeProperty ;
     rdfs:domain life:IllnessDefinition ;

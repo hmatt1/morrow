@@ -7,6 +7,10 @@ worlds has all that for each of them. Every world has its own clock, so a moment
 Nothing lives a story yet, because there is no simulation. What is checked here is that it is well formed, that nothing it claims is
 impossible, and that it doesn't start with what it is meant to show. Whether it comes true is for the simulation to show: the
 stories will be its acceptance tests.
+
+A story holds moments and genomes, and whether those could have come about rests on numbers that are tuned: how old an adult is, how much a
+family gains in a generation. When one of these no longer bears a story out, that is Outdated and not a problem. The build says which story
+and which number, and goes on.
 """
 
 from __future__ import annotations
@@ -22,8 +26,8 @@ from rdflib import RDF, Graph, URIRef
 from rdflib.term import Node
 
 from .agreeing import When, dealings, family_problems, pairings_in, place_of, prospects, said_anywhere, told_twice, when
-from .causality import CHANGED_ON_PURPOSE, CREATURES, Reach, Scene, fewest_generations, is_a, reach
-from .inheritance import NEARLY, body_problems, gained_per_passing, means, other_meanings, repeated, rooms
+from .causality import CREATURES, Reach, Scene, fewest_generations, is_a, reach
+from .inheritance import NEARLY, SPROUTS, body_problems, depth, gained_per_passing, means, other_meanings, repeated, rooms
 from .kinship import (
     APART,
     RELATED,
@@ -48,15 +52,17 @@ from .model import (
     Entry,
     JsonObject,
     Ontology,
+    Outdated,
     Reader,
     enforces,
     expand,
     name_of,
+    named_in,
     parse_json,
     shown,
     with_rule,
 )
-from .structure import SECONDS_IN_A_DAY, shape_problems
+from .structure import SECONDS_IN_A_DAY, reached, shape_problems
 
 STORIES = f"{SAMPLES}/stories"
 ROLES = {"Doer": "doer", "Other": "other", "Thing": "thing", "Tool": "tool", "Place": "place"}
@@ -87,6 +93,7 @@ PAST = {
     "endedSecond",
     "claimedSecond",
     "seenSecond",
+    "refusesBefore",
 }
 
 
@@ -126,6 +133,12 @@ class Individual:
         old = max(0.0, by - self.has("beganSecond")) / SECONDS_IN_A_DAY
         ready = reach(o).obstacle(o.entry(self.kind)["hatchesWhen"], Scene({"Self": ("Self", "Egg")}, ages=(0.0, old))) is None
         return CREATURES if ready else ("Egg",)
+
+    def not_hatched_by(self, o: Ontology, second: float) -> str | None:
+        """Which numbers keep it an egg up to some second, though it can hatch later. None when they don't."""
+        if self.sorts(o, second) == self.sorts(o):
+            return None
+        return f"by today's {stages_in(o, o.entry(self.kind)['hatchesWhen'])} {self.name} can't have hatched by {second:.0f}"
 
     def has(self, name: str) -> object:
         """One field of what it starts with, or None."""
@@ -340,12 +353,12 @@ def as_written(o: Ontology, path: Path) -> Written:
     written = path.read_bytes()
     named = {name.decode() for name in re.findall(rb"life:(\w+)", written)}
     classes = frozenset((name, o.entries[name].cls.name if name in o.entries else None) for name in named)
-    return o.schema, o.shapes, frozenset(o.rules), classes, path.relative_to(o.root).as_posix(), written
+    return o.schema, o.shapes, o.holding(), classes, path.relative_to(o.root).as_posix(), written
 
 
 def read_all(o: Ontology) -> tuple[list[Story], list[str]]:
     """Every story, held to the shapes together: those of the samples, and those of the direction laid over them."""
-    paths = sorted((o.root / "ontology" / STORIES).glob("*.jsonld"))
+    paths = [path for path in sorted((o.root / "ontology" / STORIES).glob("*.jsonld")) if not named_in(path) & o.without.skips]
     if o.direction:
         paths += sorted((o.root / "ontology" / SAMPLES / DIRECTIONS / o.direction / "stories").glob("*.jsonld"))
     if not paths:
@@ -403,6 +416,7 @@ def check_start(o: Ontology, story: Story) -> Iterator[str]:
         yield from passage_problems(story, world)
         yield from visit_problems(o, story, world)
     yield from other_meanings(genomes(story), dict(meant_by_founders(o)))
+    yield from other_qualities(o, story)
     yield from told_twice(((pairing["pairingKey"], pairing) for pairing in said_anywhere(story)), "the one pairing")
     yield from told_twice(shared_anywhere(story), "the one event")
 
@@ -414,6 +428,31 @@ def meant_by_founders(o: Ontology) -> Iterator[tuple[tuple[str, str], tuple[str,
             yield from (
                 ((block["block"], one["address"]), (means(one), one.label)) for one in block["foundsAlleles"] + block["foundsSprouts"]
             )
+
+
+def other_qualities(o: Ontology, story: Story) -> Iterator[str]:
+    """Where a sprout speaks of a channel or direction that what it comes from doesn't. No mutation adds or takes away one of these, so
+    whatever a founder's sprout has there is all that any descendant's can. What a story leaves out of a sprout is only untold."""
+    founders: dict[tuple[str, str], set[str]] = {}
+    for species in o.all("SpeciesDefinition"):
+        for block in species["foundsWith"]:
+            for sprout in block["foundsSprouts"]:
+                founders.setdefault((block["block"], sprout["address"]), set()).update(qualities(sprout))
+    for block in genomes(story):
+        there = {sprout["address"]: sprout for sprout in block["sprouts"]}
+        for sprout in there.values():
+            has, known = qualities(sprout), founders.get((block["block"], sprout["address"]))
+            if (source := there.get(sprout["copiedFrom"] or "")) and qualities(source) != has:
+                yield f"{sprout.label} speaks of other things than {source['address']}, from which it was made, but nothing changes that"
+            elif known is not None and has - known:
+                # Founders may have had it when the story was written, so this is no mistake of the story's.
+                more = listed(sorted(has - known))
+                yield Outdated(f"{sprout.label} speaks of {more}, but in today's {block['block']} no founder's {sprout['address']} does")
+
+
+def qualities(sprout: Entry) -> set[str]:
+    levels = next(names[2] for names in SPROUTS.values() if names[2] in sprout.cls.fields)
+    return {level["quality"] for level in sprout[levels]}
 
 
 def genomes(story: Story) -> Iterator[Entry]:
@@ -462,8 +501,7 @@ def mistakes(o: Ontology, can: Reach, story: Story, i: Individual) -> Iterator[s
             yield from unseen(o, part)
     yield from odd_lives(story, i)
     if "Genome" in i.components:
-        terms = [pairing["terms"] for pairing in pairings_in(story, story.worlds[i.world])]
-        yield from set_problems(o, i.components["Genome"], most_occurrences(o, terms))
+        yield from set_problems(o, i.components["Genome"])
     yield from body_problems(o, i)
 
 
@@ -478,8 +516,14 @@ def strangers(story: Story, world: str, part: Entry) -> Iterator[str]:
 
 def odd_lives(story: Story, i: Individual) -> Iterator[str]:
     """What is wrong with who somebody is and where they come from."""
-    if i.has("hatchedSecond") is not None and (i.has("beganSecond") or 0) > i.has("hatchedSecond"):
+    began = i.has("beganSecond") or 0
+    if i.has("hatchedSecond") is not None and began > i.has("hatchedSecond"):
         yield f"{i.name} hatched before it began"
+    for part in (part for component in i.components.values() if i.entity == "Creature" for part in component.walk()):
+        early = [name for name in part.cls.fields if name in PAST and part[name] is not None and part[name] < began]
+        yield from (f"{part.label}.{name} is {part[name]}, but {i.name} only began at {began}" for name in early if name != "hatchedSecond")
+        if part.cls.name == "Ailment" and part["playerSawSecond"] is not None and part["playerSawSecond"] < part["onsetSecond"]:
+            yield f"{part.label} was seen at {part['playerSawSecond']}, but it only set in at {part['onsetSecond']}"
     for key in ("key", "geneticOrigin"):
         if i.has(key) == "":
             yield f"{i.name}.{key} says nothing"
@@ -566,6 +610,7 @@ class Couple:
     keys: tuple[str, str]
     by: float  # until when what is known of them counts
     past: bool = False  # whether all there is of it is a child
+    visits: frozenset[str] = frozenset()  # those in which their players wished for it, as far as the story tells
 
 
 def couples(story: Story) -> Iterator[Couple]:
@@ -584,7 +629,9 @@ def couples(story: Story) -> Iterator[Couple]:
                 if made.cls.name == "PairingMade" and story.cast[made["individual"]].world == world.name:
                     one, other = story.cast[made["individual"]], story.cast[made["pairedWith"]]
                     if frozenset((one.key, other.key)) not in paired:
-                        yield Couple(made.label, world.name, (one.key, other.key), made["bySecond"])
+                        wishes = [given["payload"] for given in world.written() if given["payload"].cls.name == "Consent"]
+                        visits = {w["inVisit"] for w in wishes if {w["pairsUp"], w["pairsWith"]} == {one.name, other.name} and w["inVisit"]}
+                        yield Couple(made.label, world.name, (one.key, other.key), made["bySecond"], visits=frozenset(visits))
 
 
 @enforces("Game 8")
@@ -594,22 +641,26 @@ def check_pets_pair_with_friends(o: Ontology, story: Story) -> Iterator[str]:
     for world in story.worlds.values():
         here = {i.key: i.name for i in story.those_in(world.name, "Creature")}
         own = next((i.has("worldKey") for i in story.those_in(world.name, "World")), None)
-        from_here = {key for key, theirs in worlds_met(story, world) if own and theirs == own}
-        pairs = [(couple.where, couple.keys) for couple in couples(story) if couple.world == world.name]
+        met = list(worlds_met(story, world))
+        # Each with the visits it came of. Of a child whose pairing isn't told, that can be any in which the other parent came.
+        pairs = [(couple.where, couple.keys, couple.visits) for couple in couples(story) if couple.world == world.name]
         for pairing in pairings_in(story, world):
             sides = sides_of(pairing)
-            pairs.append((pairing.label, tuple(side["parentKey"] for side in sides)))
+            pairs.append((pairing.label, tuple(side["parentKey"] for side in sides), frozenset({pairing["inVisit"] or ""})))
             if pairing["inVisit"] is None:
                 yield f"{pairing.label} doesn't say in which visit the two met"
             if sides[0]["worldKey"] == sides[1]["worldKey"]:
                 yield f"{pairing.label} is between two of one world, {sides[0]['worldKey']}, but an egg comes only from a friend's"
-        for where, keys in pairs:
+        for where, keys, visits in pairs:
             living = [here[key] for key in keys if key in here]
             if len(living) != 1:
                 who = f"{listed(living)} both live here" if living else "neither lives here"
                 yield f"{where} is about two parents of whom {who}, but an egg comes only from a pet of this world and a friend's"
-            for key in sorted(from_here & set(keys)):
-                yield f"{where} is about {key}, who came on a visit from another copy of this very world, and not from a friend's"
+            for key in (key for key in keys if visits or key not in here):
+                # Another copy of this world can come by later, and says nothing about an egg of another visit.
+                came_from = {theirs for visit, guest, theirs in met if guest == key and (visit in visits or not visits)}
+                if own and came_from == {own}:
+                    yield f"{where} is about {key}, who came on a visit from another copy of this very world, and not from a friend's"
         born = [i for i in story.those_in(world.name, "Creature") if i.is_pet and i.has("geneticOrigin")]
         for origin in repeated(i.has("geneticOrigin") for i in born):
             twins = listed(i.name for i in born if i.has("geneticOrigin") == origin)
@@ -758,36 +809,44 @@ def about_a_child(story: Story, world: World) -> Iterator[str]:
 
 def unseen(o: Ontology, part: Entry) -> Iterator[str]:
     """What is said to have been seen of somebody, though it never shows."""
-    if part.cls.name == "SeenState" and part["state"] in o.entries:
-        state = o.entry(part["state"])
-        if not state["visible"] or state["describes"] != "Creature":
-            yield f"{part.label} shows {state.name}, but that never shows in anybody: only what is visible can be told of a guest"
+    if part.cls.name == "SeenLevel" and part["quantity"] in o.entries and not is_a(o, part["quantity"], "Trait"):
+        seen = o.entry(part["quantity"])
+        if not seen.get("visible") or seen["describes"] != "Creature":
+            yield f"{part.label} shows {seen.name}, but that never shows in anybody: only a trait or a visible state can be told of a guest"
 
 
 def impossible_lives(o: Ontology, story: Story, i: Individual) -> Iterator[str]:
     """What nobody could have come to by the time the story begins: more sprouts than its family can have gained, more grown than there is
-    room for, a parent that was too young, or an egg that hatched too soon. Limits and stages say so, whatever its luck."""
+    room for, a parent that was too young, or an egg that hatched too soon. Limits and stages say so, whatever its luck. Except for what no
+    number could make right that is Outdated: they may have been others when the story was written, or when such a pet grew."""
     can, back = reach(o), generation(known_in(story, i.world), i.key)
-    room = rooms(o)
+    room, terms = rooms(o), [p["terms"] for p in pairings_in(story, story.worlds[i.world])]
+    limits = listed(species.name for species in o.all("SpeciesDefinition") if species["bodyLimits"])
+    deepest = max((one["deepestBranching"] for one in [*limits_of(o), *terms]), default=math.inf)
     for block in (block for name in ("firstSet", "secondSet") if (inherited := i.has(name)) for block in inherited["blocks"]):
-        if block["sprouts"] and block["block"] in room and back < math.inf:
-            most = room[block["block"]].sprouts + back * gained_per_passing(
-                o, [p["terms"] for p in pairings_in(story, story.worlds[i.world])]
-            )
-            if (held := len(block["sprouts"])) > most:
-                yield f"{block.label} has {held} sprouts, but {back:g} generations after the founders none can have over {most:g}"
+        sprouts = {sprout["address"]: sprout for sprout in block["sprouts"]}
+        if sprouts and block["block"] in room and back < math.inf:
+            most = room[block["block"]].sprouts + (back * gained_per_passing(o, terms) if back else 0)
+            if len(sprouts) > most:
+                says = f"{block.label} has {len(sprouts)} sprouts, but {back:g} generations after the founders none can have over {most:g}"
+                yield Outdated(f"{says}, by today's additionsPerPassing of {limits}") if back else says
+        if (deep := max((depth(sprout, sprouts) or 0 for sprout in sprouts.values()), default=0)) > deepest:
+            yield Outdated(f"{block.label} has a sprout that is {deep} deep, but today's deepestBranching of {limits} is {deepest}")
+        if (held := len(block["alleles"]) + len(sprouts)) > (full := most_occurrences(o, terms)):
+            yield Outdated(f"{block.label} has {held} occurrences, but today's mostOccurrences of {limits} is {full}")
     for allocation in o.all("AllocationDefinition"):
         takes = {use["channel"]: use["takes"] for use in allocation["uses"]}
         measures = [measure for part in i.has("bodyParts") or () for measure in part["measures"]]
         if (taken := sum(takes.get(one["channel"], 0.0) * one["level"] for one in measures)) > 1 + NEARLY:
-            yield f"{i.name}.bodyParts take {taken:.3g} times what {allocation.name} has to share, and no body can grow to that"
+            yield Outdated(f"{i.name}.bodyParts take {taken:.3g} times what there is, by what today's {allocation.name}.uses take")
     began, hatched, descent = i.has("beganSecond"), i.has("hatchedSecond"), i.has("descent")
     if began is None or descent is None or descent.cls.name != "Parents":
         return
     if hatched is not None and i.kind in o.entries:
         ages = (0.0, (hatched - began) / SECONDS_IN_A_DAY)
-        if reason := can.obstacle(o.entry(i.kind)["hatchesWhen"], Scene({"Self": ("Self", "Egg")}, ages=ages)):
-            yield f"{i.name} hatched {ages[1]:g} days after it began, but by then it can't have: {reason}"
+        waits = o.entry(i.kind)["hatchesWhen"]
+        if can.obstacle(waits, Scene({"Self": ("Self", "Egg")}, ages=ages)):
+            yield Outdated(f"{i.name} hatched {ages[1]:g} days after it began, but by today's {stages_in(o, waits)} it can't have by then")
     for parent in (story.cast[descent[key]] for key in ("firstParent", "secondParent")):
         if parent.entity != "Creature" or not i.is_pet:
             continue
@@ -797,18 +856,28 @@ def impossible_lives(o: Ontology, story: Story, i: Individual) -> Iterator[str]:
             continue
         who = {"Self": ("Self", "Creature"), "Other": ("Other", "Guest")}
         age = Scene(who, ages=(0.0, (began - born) / SECONDS_IN_A_DAY))
-        reasons = [can.obstacle(way["alsoWhen"], age) for way in o.all("PairingDefinition")]
-        if reasons and all(reasons):
+        asked = [way["alsoWhen"] for way in o.all("PairingDefinition")]
+        if asked and all(can.obstacle(tests, age) for tests in asked):
             old = f"{age.ages[1]:g} days after its parent {parent.name} hatched"
-            yield f"{i.name} began {old}, but by then that can't have paired: {reasons[0]}"
+            yield Outdated(f"{i.name} began {old}, but by today's {stages_in(o, asked[0])} that can't have paired by then")
 
 
-def worlds_met(story: Story, world: World) -> Iterator[tuple[str, str]]:
-    """The key of everyone who came on a visit, with that of the world they came from."""
+def limits_of(o: Ontology) -> list[Entry]:
+    return [species["bodyLimits"] for species in o.all("SpeciesDefinition") if species["bodyLimits"]]
+
+
+def stages_in(o: Ontology, tests: tuple[Entry, ...]) -> str:
+    """The numbers that say when tests can first pass, by name."""
+    stages = {part["duringStage"] for part in reached(o, tests) if part.get("duringStage")}
+    return listed(f"{stage}.startsAtDay" for stage in sorted(stages)) if stages else "numbers"
+
+
+def worlds_met(story: Story, world: World) -> Iterator[tuple[str, str, str]]:
+    """Every visit by its key, with the key of who came and that of the world they came from."""
     for i in story.those_in(world.name, "World"):
-        yield from ((story.cast[visit["guest"]].key, visit["theirWorldKey"]) for visit in i.has("visits") or ())
+        yield from ((visit["visitKey"], story.cast[visit["guest"]].key, visit["theirWorldKey"]) for visit in i.has("visits") or ())
     met = [given["payload"] for given in world.written() if given["payload"].cls.name == "Meet"]
-    yield from ((meet["introduces"]["key"], meet["theirWorldKey"]) for meet in met)
+    yield from ((meet["visitKey"], meet["introduces"]["key"], meet["theirWorldKey"]) for meet in met)
 
 
 def shared_anywhere(story: Story) -> Iterator[tuple[object, Entry]]:
@@ -983,8 +1052,15 @@ def misfits(
     individuals = {role: story.cast[name] for role, name in named.items()}
     absent = [i.name for i in individuals.values() if i.since > last or i.until < first]
     yield from (f"{where} speaks of {name}, who isn't there at {last}" for name in absent)
-    fits = [scene for scene in can.done[event] if all(scene.kind(role) in i.sorts(o, last) for role, i in individuals.items())]
-    if not fits and set(named) <= roles:
+
+    def fits(by: float) -> bool:
+        kinds = {role: i.sorts(o, by) for role, i in individuals.items()}
+        return any(all(scene.kind(role) in kinds[role] for role in kinds) for scene in can.done[event])
+
+    if set(named) <= roles and not fits(last) and fits(math.inf):
+        late = next(reason for i in individuals.values() if (reason := i.not_hatched_by(o, last)))
+        yield Outdated(f"{where} speaks of {event}, but {late}")
+    elif set(named) <= roles and not fits(last):
         who = ", ".join(f"{role} {i.name} ({i.sort})" for role, i in individuals.items())
         yield f"{where} speaks of {event} with {who or 'anyone'}, but that can never be done"
 
@@ -1024,8 +1100,12 @@ def related_problems(o: Ontology, story: Story, claim: Entry, must: bool) -> Ite
         yield f"{claim.label} is about {one.name} and {other.name}, but no world knows both under these names"
     elif within is None:
         yield f"{claim.label} asks whether two are close relatives, but {claim['pairedBy']} doesn't"
-    elif (relation(known_in(story, one.world), one.key, other.key, within) == RELATED) != must:
-        yield f"{claim.label} can't be so: by where they come from, {one.name} and {other.name} are{"n't" if must else ''} close relatives"
+    elif (relation(known := known_in(story, one.world), one.key, other.key, within) == RELATED) != must:
+        says = f"by where they come from, {one.name} and {other.name} are{"n't" if must else ''} close relatives"
+        # Whether that is so however many generations count: parents, children, brothers and sisters are, and strangers never.
+        always = relation(known, one.key, other.key, len(known) if must else 1) == RELATED
+        plain = f"{claim.label} can't be so: {says}"
+        yield plain if always != must else Outdated(f"{plain}, by today's {claim['pairedBy']}.notWithin of {within}")
 
 
 def paired_problems(o: Ontology, story: Story, claim: Entry, must: bool) -> Iterator[str]:
@@ -1097,27 +1177,35 @@ def lives_problems(o: Ontology, story: Story, claim: Entry, must: bool) -> Itera
 def dies_problems(o: Ontology, story: Story, claim: Entry, must: bool) -> Iterator[str]:
     who = story.cast[claim["dies"]]
     if must and who.is_pet and who.sorts(o, claim["bySecond"]) == ("Egg",) and not o.is_lifted("Game 10"):
-        yield f"{claim.label} can never be so: {who.name} is an egg until then, and an egg never dies"
+        late, dead = who.not_hatched_by(o, claim["bySecond"]), "and an egg never dies"
+        yield Outdated(f"{claim.label} can't be so: {late}, {dead}") if late else f"{claim.label} can't be so: {who.name} is an egg, {dead}"
 
 
 def circumstance_problems(o: Ontology, story: Story, claim: Entry, must: bool) -> Iterator[str]:
     who, circumstance = story.cast[claim["individual"]], o.entry(claim["inCircumstance"])
     back = generation(known_in(story, who.world), who.key)
-    if not must:
-        # That nobody of a generation ever can is a claim about the limits, so the limits have to bear it out (rule Checks 2).
-        first = fewest_generations(o, circumstance["onlyWhen"]) if circumstance["beyondFounders"] else None
-        if first is not None and back >= first:
-            yield (
-                f"{claim.label} isn't proven: from {first} generations after the founders on there is room for {circumstance.name}, "
-                f"and {who.name} is {back:g} after them. {CHANGED_ON_PURPOSE}"
-            )
-        return
     # Which generation is the first with room for it depends on numbers that are tuned. That no founder has does not.
-    if circumstance["beyondFounders"] and back == 0:
+    first = fewest_generations(o, circumstance["onlyWhen"]) if circumstance["beyondFounders"] else None
+    if must and circumstance["beyondFounders"] and back == 0:
         yield f"{claim.label} can never be so: {circumstance.name} is beyondFounders, and {who.name} is one"
-    reasons = [reach(o).obstacle(circumstance["onlyWhen"], Scene({"Self": ("Self", sort)})) for sort in who.sorts(o, claim["atSecond"])]
-    if all(reasons):
-        yield f"{claim.label} can never be so: {reasons[0]}"
+    elif first is not None and (back < first) == must:
+        readings = {part["quantity"] for part in reached(o, circumstance["onlyWhen"]) if is_a(o, part.get("quantity") or "", "Reading")}
+        limits = [f"{species.name}.bodyLimits" for species in o.all("SpeciesDefinition") if species["bodyLimits"]]
+        rests = listed([f"{circumstance.name}.onlyWhen", *(f"{name}.fullAt" for name in sorted(readings)), *limits])
+        room = (
+            f"there is room for {circumstance.name} from {first} generations after the founders on, and {who.name} is {back:g} after them"
+        )
+        yield Outdated(f"{claim.label} {'can never be so' if must else "isn't proven"}: by today's {rests} {room}")
+    if not must:
+        return
+    in_time, ever = (
+        [reach(o).obstacle(circumstance["onlyWhen"], Scene({"Self": ("Self", sort)})) for sort in who.sorts(o, by)]
+        for by in (claim["atSecond"], math.inf)
+    )
+    if all(ever):
+        yield f"{claim.label} can never be so: {ever[0]}"
+    elif all(in_time):
+        yield Outdated(f"{claim.label} can't be so: {who.not_hatched_by(o, claim['atSecond'])}")
 
 
 def carries_problems(o: Ontology, story: Story, claim: Entry, must: bool) -> Iterator[str]:
@@ -1159,8 +1247,10 @@ def shown_problems(o: Ontology, story: Story, claim: Entry, must: bool) -> Itera
         ]
     else:
         having = [kind for kind, name in can.levels if name == what.name]
-    if not set(having) & set(who.sorts(o, claim["atSecond"])):
+    if not set(having) & set(who.sorts(o)):
         yield f"{claim.label} can never be so: {who.name} can't have {what.name}"
+    elif not set(having) & set(who.sorts(o, claim["atSecond"])):
+        yield Outdated(f"{claim.label} can't be so: {who.not_hatched_by(o, claim['atSecond'])}, and an egg can't have {what.name}")
     elif not any(e["shows"] == what.name for e in o.all("ExpressionDefinition")) or o.entry(who.kind)["core"] is None:
         yield f"{claim.label} can never be so: nothing shows {what.name} on {who.name}"
 
@@ -1235,8 +1325,10 @@ def observation_problems(o: Ontology, story: Story, observation: Entry) -> Itera
         quantity, owner = observation["levelOf"], story.cast[observation["whose"]]
         if is_a(o, quantity, "Signal"):
             yield f"{observation.label} reads {quantity}, but a signal is only there while something gives it off: read what it does"
-        elif all(reach(o).range(sort, quantity) is None for sort in owner.sorts(o, second)):
+        elif all(reach(o).range(sort, quantity) is None for sort in owner.sorts(o)):
             yield f"{observation.label} reads {quantity}, which {owner.name} doesn't have"
+        elif all(reach(o).range(sort, quantity) is None for sort in owner.sorts(o, second)):
+            yield Outdated(f"{observation.label} reads {quantity}, but {owner.not_hatched_by(o, second)}")
     elif observation.cls.name == "MeasureObservation":
         yield from part_problems(o, story, observation)
     elif observation.cls.name == "InclinationObservation":
@@ -1324,11 +1416,28 @@ def with_kinds(story: Story, names: set[str]) -> set[str]:
 
 
 def check(o: Ontology) -> list[str]:
-    """What is wrong with the stories. Each stage relies on the one before it, so the first to find something is the last."""
+    """What is wrong with the stories."""
+    return looked_at(o)[0]
+
+
+def outdated(o: Ontology) -> list[str]:
+    """What the stories say that today's numbers don't bear out, for the build to report: which story, and which number."""
+    return looked_at(o)[1]
+
+
+def looked_at(o: Ontology) -> tuple[list[str], list[str]]:
+    """What is wrong with the stories, and what is only outdated. Each stage relies on the one before it, so the first to find something
+    wrong is the last. Worked out once for each ontology that is loaded."""
+    if (known := o.__dict__.get("_stories")) is not None:
+        return known
     stories, problems = read_all(o)
+    reported: list[str] = []
     kept = [check_pets_pair_with_friends, check_pets_never_pair_with_kin]
     for checks in ([check_start], [check_inputs, check_claims, check_nothing_is_assumed, *kept]):
         if problems:
             break
-        problems += [f"{s.file}: {problem}" for s in stories for one in checks for problem in one(o, s)]
-    return list(dict.fromkeys(problems))
+        for s, one in ((s, one) for s in stories for one in checks):
+            for problem in one(o, s):
+                (reported if isinstance(problem, Outdated) else problems).append(f"{s.file}: {problem}")
+    found = o.__dict__["_stories"] = list(dict.fromkeys(problems)), list(dict.fromkeys(reported))
+    return found

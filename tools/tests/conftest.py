@@ -6,13 +6,14 @@ import functools
 import json
 import re
 import shutil
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
 from morrow_ontology.cli import ROOT, find_problems
 from morrow_ontology.model import Ontology, data_files, load
+from morrow_ontology.stories import outdated
 
 
 @functools.cache
@@ -69,6 +70,13 @@ class Copy:
         assert found, f"{where} no longer has {old!r}"
         found.write_text(found.read_text(encoding="utf-8").replace(old, new, 1), encoding="utf-8")
 
+    def renumber(self, where: str, name: str, new: str) -> None:
+        """Writes something else for the first number of that name in a file, whatever it is tuned to. `new` can have the old one as {}."""
+        path = self.root / "ontology" / where
+        text, found = re.subn(rf'("{name}": )(-?[\d.]+)', lambda m: m[1] + new.format(m[2]), path.read_text(encoding="utf-8"), count=1)
+        assert found, f"{where} has no number called {name}"
+        path.write_text(text, encoding="utf-8")
+
     def append(self, file: str, text: str) -> None:
         path = self.root / "ontology" / file
         path.write_text(path.read_text(encoding="utf-8") + "\n" + text, encoding="utf-8")
@@ -97,6 +105,17 @@ class Copy:
                 change(node)
             path.write_text(json.dumps(document), encoding="utf-8")
 
+    def pin(self) -> None:
+        """Sets the numbers that decide who has room for the wing and who is old enough for young to what they were when the stories were
+        written. What a test says of these must not depend on what they are tuned to by now."""
+        limits = {"mostParts": 24, "deepestBranching": 4, "mostOccurrences": 12, "additionsPerPassing": 1}
+        self.set("Species_Morrow", bodyLimits=limits)
+        self.set("Reading_BroadestSurface", fullAt=4)
+        self.set("Circumstance_BroadWinged", onlyWhen=[{"quantity": "life:Reading_BroadestSurface", "atLeast": 0.78}])
+        days = {"FreshEgg": (0, 2), "RipeEgg": (2, None), "Newborn": (0, 1), "Infant": (1, 7), "Juvenile": (7, 28), "Adolescent": (28, 90)}
+        for name, (starts, ends) in {**days, "Adult": (90, 900), "Elder": (900, None)}.items():
+            self.set(f"LifeStage_{name}", startsAtDay=starts, **({"endsAtDay": ends} if ends else {}))
+
     def lift(self, rule: str) -> None:
         """Takes a rule out of rules.ttl, and changes nothing else."""
         path = self.root / "ontology/rules.ttl"
@@ -106,6 +125,37 @@ class Copy:
 
     def problems(self, direction: str | None = None) -> list[str]:
         return find_problems(load(self.root, direction=direction))
+
+    def outdated(self, direction: str | None = None) -> list[str]:
+        """What the build only reports about the stories, when nothing is wrong."""
+        o = load(self.root, direction=direction)
+        assert find_problems(o) == []
+        return outdated(o)
+
+
+def scale_numbers(life: Copy, names: Iterable[str], by: float) -> None:
+    """Multiplies every number of these names in the definitions. It stays within its unit, just short of an end it would go past, and a
+    whole number that isn't 0 stays at least 1."""
+    fields = {f.name: f for c in real().classes.values() for f in c.fields.values() if f.name in names}
+
+    def scaled(name: str, number: float) -> float:
+        f, more = fields[name], number * by
+        if f.range == "integer":
+            return max(1, round(more)) if number else 0
+        lowest, highest = f.unit.lowest, f.unit.highest
+        if highest is not None and more >= highest:
+            return 0.999 * highest
+        return 0.999 * lowest if lowest is not None and more <= lowest < 0 else more
+
+    def scale(node: dict) -> None:
+        for key, value in node.items():
+            if key in fields and isinstance(value, (int, float)):
+                node[key] = scaled(key, value)
+            for part in value if isinstance(value, list) else [value]:
+                if isinstance(part, dict):
+                    scale(part)
+
+    life.retune(scale)
 
 
 @dataclass(frozen=True)

@@ -147,13 +147,14 @@ life:BodyMeasureShape a sh:NodeShape ;
 
 life:GatheringRule a sh:NodeShape ;
     sh:targetClass life:BodyMeasure ;
-    sh:message "A Count only counts parts, so it multiplies nothing. A Sum and a Largest need at least one channel to multiply." ;
+    sh:message "A Count only counts parts, so it multiplies nothing. Every other way of gathering needs at least one channel to multiply." ;
     sh:xone ( [ sh:and ( [ sh:property [ sh:path life:gathers ; sh:hasValue "Count"^^life:Gathering ] ] [ sh:property [ sh:path life:multiplies ; sh:maxCount 0 ] ] ) ] [ sh:and ( [ sh:not [ sh:property [ sh:path life:gathers ; sh:hasValue "Count"^^life:Gathering ] ] ] [ sh:property [ sh:path life:multiplies ; sh:minCount 1 ] ] ) ] ) .
 
 life:HeadCountShape a sh:NodeShape ;
     sh:targetClass life:HeadCount ;
     sh:closed true ;
     sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:NeedsAffordanceField ;
     sh:property [ sh:path life:includes ; sh:datatype life:Counted ; sh:minCount 1 ] ;
     sh:property [ sh:path life:within ; sh:datatype life:Surroundings ; sh:minCount 1 ; sh:maxCount 1 ] .
 
@@ -164,6 +165,11 @@ life:HeadCountPlaceRule a sh:NodeShape ;
         [ sh:property [ sh:path life:within ; sh:hasValue "Home"^^life:Surroundings ] ]
         [ sh:not [ sh:property [ sh:path life:includes ; sh:hasValue "Reserved"^^life:Counted ] ] ; sh:not [ sh:property [ sh:path life:includes ; sh:hasValue "Places"^^life:Counted ] ] ]
     ) .
+
+life:HeadCountThingsRule a sh:NodeShape ;
+    sh:targetClass life:HeadCount ;
+    sh:message "Only things afford anything here, so a head count that needsAffordance includes Things." ;
+    sh:or ( [ sh:property [ sh:path life:needsAffordance ; sh:maxCount 0 ] ] [ sh:property [ sh:path life:includes ; sh:hasValue "Things"^^life:Counted ] ] ) .
 
 life:AgeShape a sh:NodeShape ;
     sh:targetClass life:Age ;

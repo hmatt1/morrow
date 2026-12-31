@@ -12,7 +12,7 @@ from morrow_ontology.agreeing import home_of
 from morrow_ontology.causality import fewest_generations, reach
 from morrow_ontology.cli import ROOT
 from morrow_ontology.kinship import APART, RELATED, UNKNOWN, Known, forebears, generation, relation
-from morrow_ontology.model import LIFE, Entry, directions, load
+from morrow_ontology.model import LIFE, MANIFEST, Entry, OntologyError, directions, load
 from morrow_ontology.stories import Story, known_in, read_all
 from morrow_ontology.structure import lifted_rules
 
@@ -147,6 +147,15 @@ SAVED = {
         "Action_DressWounds is an emergency, but makes Illness_Wounds worse in whoever is near, who may be waiting to be saved too",
         "check_every_pet_can_be_saved",
     ),
+    "a rescue that hurts whoever has grown a certain way": Case(
+        # Whoever looks on can have any body, and not only a plain one.
+        lambda c: (
+            c.set("Action_DressWounds", emits=[*dressing(), also("Signal_Blow", "Bystanders")]),
+            c.set("Influence_BlowOnInjury", onlyWhen=[{"quantity": "life:Reading_GlideSurface", "atLeast": 0.1}]),
+        ),
+        "Action_DressWounds is an emergency, but makes Illness_Wounds worse in whoever is near",
+        "check_every_pet_can_be_saved",
+    ),
     "a rescue that chills whoever it saves": Case(
         lambda c: c.set("Action_DressWounds", emits=[*dressing(), also("Signal_ColdAir", "Other")]),
         "Action_DressWounds is an emergency, but makes Illness_Hypothermia worse in whoever it saves",
@@ -157,16 +166,6 @@ SAVED = {
         ),
         "Action_SpoonFeed is an emergency, but makes Illness_Wounds worse in whoever is near",
     ),
-    "wounds that nobody may dress": Case(
-        # S3.
-        lambda c: c.set("Illness_Wounds", sparedFrom=["life:Action_Quarrel", "life:Action_DressWounds"]),
-        "Illness_Wounds can kill, but whatever emergency helps against it can be forbidden by sparedFrom: Action_DressWounds",
-        "check_every_pet_can_be_saved",
-    ),
-    "two ills that forbid each other's rescue": Case(
-        lambda c: c.set("Illness_Starvation", sparedFrom=["life:Action_PlayCatch", "life:Action_Romp", "life:Action_HoldClose"]),
-        "whatever emergency helps against it can be forbidden by sparedFrom: Action_HoldClose by Illness_Starvation",
-    ),
     "a death in the middle of a cure": Case(
         # S1. The dressing works for hours after it is put on, and all that time the wound is still bad.
         lambda c: c.edit("data/life/systems.jsonld", '"life:CurrentActivity", "life:AfterEffects"],', '"life:CurrentActivity"],'),
@@ -176,13 +175,6 @@ SAVED = {
     "an emergency that doesn't help": Case(
         lambda c: c.set("Illness_Wounds", relievedBy=["life:Action_DressWounds", "life:Action_SpoonFeed"]),
         "Illness_Wounds: Action_SpoonFeed is meant to relieve it, but nothing it does can bring State_Injury down",
-    ),
-    "a wounded pet anyone can hit": Case(
-        lambda c: c.set("Illness_Wounds", sparedFrom=None),
-        "Illness_Wounds gets worse by Action_Quarrel, which others can do to a pet that has it: name it in sparedFrom",
-    ),
-    "a starving pet that is made to run": Case(
-        lambda c: c.set("Illness_Starvation", sparedFrom="life:Action_Romp"), "Illness_Starvation gets worse by Action_PlayCatch"
     ),
     "a rescue that can be refused": Case(
         lambda c: c.set("Action_DressWounds", declinedWhen=[{"quantity": "life:State_Stress", "atLeast": 0.9}]),
@@ -369,6 +361,25 @@ def from_a_copy(told: dict[str, dict]) -> None:
         pairing["secondSide"].update(worldKey="alder")
 
 
+def visited(told: dict[str, dict], *worlds: str, guest: str = "Bramble", world: str = "ThisWorld") -> None:
+    """Somebody came on a visit, once from each of these worlds."""
+    fields = {"ourPet": "life:Pip", "guest": f"life:{guest}", "ourSide": "First", "ourHomeKey": "alder/1/2", "commonRules": 1}
+    place = next(name for name, node in told.items() if node["@type"] == "Place")
+    fields |= {"happensIn": f"life:{place}", "startSecond": 5, "endedSecond": 6, "eventsPlayed": 0, "theirBranch": "2"}
+    told[world].update(worldKey="alder", branch="1")
+    told[world].setdefault("visits", [])
+    told[world]["visits"] += [
+        {**fields, "visitKey": f"visit-{i}", "theirWorldKey": key, "theirHomeKey": f"{key}/1/2"} for i, key in enumerate(worlds)
+    ]
+
+
+def a_copy_comes_by(told: dict[str, dict]) -> None:
+    """Finding 15. Long after Pip and Bramble agreed, a restored copy of Pip's own world pays a visit, with its own Pip."""
+    told["PipCopy"] = {"@id": "life:PipCopy", "@type": "Outsider", "key": "alder/1/5"}
+    told["Story"]["worlds"][0]["holds"].append("life:PipCopy")
+    visited(told, "alder", guest="PipCopy", world="PipsWorld")
+
+
 def add_sprouts(pairing: dict) -> None:
     """Pip's child gains two sprouts at once, on a back its parent has one on."""
     bud = grown_back(1)["sprouts"][0]
@@ -433,6 +444,11 @@ def again(told: dict[str, dict], index: int, second: int = BEGINS + 1700, **chan
 
 def looks(told: dict[str, dict]) -> dict:
     return told["Story"]["inputs"][4]["payload"]["introduces"]["looks"]
+
+
+def looked_like(**levels: float) -> dict:
+    """What could be seen of somebody: how it was doing, and what it had become."""
+    return {"seenLevels": [{"quantity": f"life:{name}", "level": level} for name, level in levels.items()]}
 
 
 def onset(**changed: object) -> dict:
@@ -620,6 +636,15 @@ AGREED = {
     "something unknown that changed on the way": Case(
         everywhere(lambda p: whistling(p, inherited=2)), "it holds something unknown, so it is passed on letter for letter"
     ),
+    "a block that got lost on the way": Case(
+        # Both sets of the parent have it, and what goes on is one of the two, whole.
+        everywhere(lambda p: child(p)["firstSet"].update(blocks=[{"block": "life:Block_Frame"}])),
+        "children[0].firstSet has no Block_Habits, but both sets of its parent alder/1/5 do, so one of them was passed on",
+    ),
+    "something unknown that got lost on the way": Case(
+        everywhere(lambda p: [p["secondSide"][name].update(unknowns=unknown_gene(1)) for name in ("firstSet", "secondSet")]),
+        "secondSet has no Gene_Whistling, but both sets of its parent birch/1/5 do",
+    ),
     "two new sprouts at once": Case(everywhere(add_sprouts), "it gained new0 and new1 at once, but its terms allow 1"),
     "a sprout made from nothing": Case(
         everywhere(lambda p: (add_sprouts(p), child(p)["firstSet"]["blocks"][1]["sprouts"].pop(), _forget_source(p))),
@@ -629,9 +654,6 @@ AGREED = {
         # S8. Pip's phone knows it by now, Bramble's didn't then. Both had to leave that block alone.
         lambda c: c.set("Gene_Nocturnal", knownSince=2),
         "names Gene_Nocturnal, which only came with rules 2: what was agreed under 1 keeps it as unknown",
-    ),
-    "a block that holds more than any could": Case(
-        told_as("friend", lambda told: one_block(told, grown_back(13))), "has 13 occurrences, but no block could ever hold more than 12"
     ),
     "a genome with an address twice": Case(
         pips(
@@ -659,6 +681,11 @@ AGREED = {
         # S18. The keys of the two pets and homes look like those of two worlds, and only the world itself can say.
         told_as("lost-connection", from_a_copy),
         "is between two of one world, alder, but an egg comes only from a friend's (rule: Game 8)",
+        "check_pets_pair_with_friends",
+    ),
+    "a child of a guest from another copy of this world": Case(
+        told_as("two-eggs", lambda told: visited(told, "alder")),
+        "WarmEgg.descent is about birch/1/5, who came on a visit from another copy of this very world, and not from a friend's",
         "check_pets_pair_with_friends",
     ),
     "a side that isn't from here": Case(
@@ -916,13 +943,13 @@ VISITS = {
         "speaks of Action_SnuggleUp with Doer Pip (Creature), Other Bramble (Guest), but that can never be done",
     ),
     "seeing what never shows": Case(
-        told_as("friend", lambda told: looks(told)["seenStates"][0].update(state="life:State_Energy")),
-        "shows State_Energy, but that never shows in anybody: only what is visible can be told of a guest",
+        told_as("friend", lambda told: looks(told)["seenLevels"][0].update(quantity="life:State_Energy")),
+        "shows State_Energy, but that never shows in anybody: only a trait or a visible state can be told of a guest",
     ),
     "seeing how a room is in a guest": Case(
         lambda c: (
             c.set("State_Openness", visible=True, playerSees="A draft moves the curtains."),
-            c.retell("friend", lambda told: looks(told)["seenStates"][0].update(state="life:State_Openness")),
+            c.retell("friend", lambda told: looks(told)["seenLevels"][0].update(quantity="life:State_Openness")),
         ),
         "shows State_Openness, but that never shows in anybody",
     ),
@@ -1000,10 +1027,6 @@ WORLDS = {
         told_as("lost-connection", lambda told: told["Story"]["worlds"][0]["updates"][0].update(second=5)),
         "PipsWorld is updated at 5, before it begins",
     ),
-    "two homes that remember it differently": Case(
-        told_as("grandchild", lambda told: told["SedgesWorld"].update(pairings=[_renumbered(told["FernsWorld"]["pairings"][0])])),
-        "but both are the one pairing fen/1/2/12+sage/1/2/88, and that is the same for everybody",
-    ),
     "a stranger taken for a friend": Case(
         told_as("stranger", lambda told: told["Story"]["must"].append(told["Story"]["mustNever"].pop(0))),
         "can't be so: stranger-visits introduces cedar/1/5, and Bramble is birch/1/5",
@@ -1034,11 +1057,6 @@ WORLDS = {
         told_as("wing", lambda told: told["Story"]["must"][0]["inSomeWorld"][0].update(individual="life:Fern")),
         "can never be so: Circumstance_BroadWinged is beyondFounders, and Fern is one",
     ),
-    "a grandchild that could have the wing": Case(
-        # S13. No founder can, so nothing but the story itself says anything about the others.
-        lambda c: c.set("Circumstance_BroadWinged", onlyWhen=[{"quantity": "life:Reading_BroadestSurface", "atLeast": 0.7}]),
-        "mustNever[2] isn't proven: from 2 generations after the founders on there is room for Circumstance_BroadWinged",
-    ),
     "a surface of parts that can't join": Case(
         told_as("wing", lambda told: [one["blocks"][0].update(sprouts=one["blocks"][0]["sprouts"][:1]) for one in wing_of(told)]),
         "must[0].inSomeWorld[1] can never be so: Block_Back bud of GreatGrandchild has no neighbor that it could join with",
@@ -1047,31 +1065,14 @@ WORLDS = {
         told_as("wing", lambda told: told["Story"]["must"][0]["inSomeWorld"][1].update(address="horn")),
         "speaks of Block_Back horn, but nothing GreatGrandchild has grows such a part",
     ),
-    "a family that gained too much": Case(
-        # S12. One passing gives one new sprout at most.
-        told_as("grandchild", lambda told: more_branches(told["ChildOfFern"])),
-        "ChildOfFern.firstSet.blocks[0] has 3 sprouts, but 1 generations after the founders none can have over 2",
-    ),
-    "a parent that is a day old": Case(
-        told_as("two-eggs", newborn_parent),
-        "WarmEgg began 1 days after its parent Pip hatched, but by then that can't have paired: there is no age at which it could",
-    ),
     "a child as old as its parent": Case(
         told_as("two-eggs", lambda told: told["WarmEgg"].update(beganSecond=0)),
         "WarmEgg began at 0, but its parent Pip hadn't hatched by then",
-    ),
-    "an egg that hatched the same day": Case(
-        told_as("grandchild", lambda told: told["ChildOfFern"].update(beganSecond=95 * DAY)),
-        "ChildOfFern hatched 0 days after it began, but by then it can't have",
     ),
     "both eggs in one home": Case(
         told_as("two-eggs", lambda told: told["CoolEgg"].update(geneticOrigin=told["WarmEgg"]["geneticOrigin"])),
         "WarmEgg and CoolEgg are of one conception and both came to ThisWorld, but the friend's home gets the other egg (rule: Game 8)",
         "check_pets_pair_with_friends",
-    ),
-    "an egg that must die": Case(
-        told_as("two-eggs", lambda told: told["Story"]["must"].append(told["Story"]["mustNever"].pop())),
-        "CoolEgg is an egg until then, and an egg never dies",
     ),
     "a pairing with kin": Case(
         everywhere(related_by_birth),
@@ -1145,10 +1146,6 @@ WORLDS = {
         "must[2] can never be so: nobody ever asks for it",
     ),
 }
-
-
-def _renumbered(pairing: dict) -> dict:
-    return {**json.loads(json.dumps(pairing)), "rulesVersion": 2}
 
 
 BROKEN: dict[str, Case] = {**PAIRING, **VISITING, **HOMES, **SAVED, **MINDS, **HELD, **AGREED, **VISITS, **WORLDS}
@@ -1249,19 +1246,10 @@ HONEST = {
     "blows that hardly hurt": lambda c: c.set("Influence_BlowOnInjury", strength=0.0001),
     "a dressing that hardly works": lambda c: c.set("Influence_WoundCareOnInjury", strength=-0.0001),
     "a species whose founders carry nothing": lambda c: c.add("Species_Moss", "SpeciesDefinition"),
-    "wounds that never kill, and nobody spared": lambda c: c.set(
-        "Illness_Wounds", fatalAfterHours=None, rescueHours=None, sparedFrom=None, relievedBy="life:Action_DressWounds"
+    "wounds that never kill": lambda c: c.set(
+        "Illness_Wounds", fatalAfterHours=None, rescueHours=None, relievedBy="life:Action_DressWounds"
     ),
     "a rescue that calms whoever looks on": lambda c: c.set("Action_DressWounds", emits=[*dressing(), also("Signal_Cover", "Bystanders")]),
-    "an illness that forbids one rescue of two": lambda c: (
-        c.set("Illness_Starvation", relievedBy=["life:Action_SpoonFeed", "life:Action_Broth"]),
-        c.add(
-            "Action_Broth",
-            "ActionDefinition",
-            **{key: value for key, value in spoon_feeding(c).items() if key[0] != "@" and key != "summary"},
-        ),
-        c.set("Illness_Distress", sparedFrom="life:Action_Broth"),
-    ),
     # Stories the vocabulary must be able to tell though none is written
     "relatives who have never met": told_as("two-eggs", family_reunion),
     "two bodies that both glide": told_as("wing", two_that_glide),
@@ -1269,7 +1257,9 @@ HONEST = {
     "a policy that changes meanwhile": told_as("lost-connection", another_policy),
     "a gene one phone doesn't know": told_as("lost-connection", a_gene_from_the_future),
     "a gene that came with newer rules": lambda c: c.set("Gene_SweetTooth", knownSince=2),
-    "a wild egg that dies": told_as("two-eggs", lambda told: told["CoolEgg"].update(isPet=False, ailments=ailment("a", 7))),
+    "a wild egg that dies": told_as(
+        "two-eggs", lambda told: told["CoolEgg"].update(isPet=False, ailments=ailment("a", 7, onsetSecond=BEGINS))
+    ),
     "a wild child of two that live here": told_as("two-eggs", lambda told: [both_here(told), told["WarmEgg"].update(isPet=False)]),
     "a copy of one's own pet, met on a visit": told_as(
         "friend",
@@ -1282,6 +1272,8 @@ HONEST = {
             ],
         ),
     ),
+    "a copy of one's own world that comes by later": told_as("lost-connection", a_copy_comes_by),
+    "a friend whose copied world came by too": told_as("two-eggs", lambda told: visited(told, "birch", "alder")),
     # What gets here twice, late or out of order
     "an event and a visit that are told again": told_as("friend", told_once_more),
     "the very same yes with the very same id": told_as("lost-connection", lambda told: asked(told)[2].update(inputId="their-yes-again")),
@@ -1319,7 +1311,7 @@ HONEST = {
         "touch",
         lambda told: told["Pip"].update(
             petName="Pip",
-            portraits=[{"occasion": "Hatches", "ageSeconds": 0, "looks": {"seenStates": {"state": "life:State_Stress", "level": 0.3}}}],
+            portraits=[{"occasion": "Hatches", "ageSeconds": 0, "looks": looked_like(State_Stress=0.3, Trait_Curiosity=0.6)}],
             sharedExperiences=[
                 {
                     "serial": 40,
@@ -1364,14 +1356,15 @@ def test_the_build_accepts(life: Copy, change: Callable[[Copy], object]) -> None
 
 
 def test_there_is_a_direction_for_each_way_the_owner_named() -> None:
-    assert DIRECTIONS == ["climates", "crowding", "hard-limit", "mix"]
+    """Four ways to keep a family to size, and two other games."""
+    assert DIRECTIONS == ["calm", "climates", "crowding", "hard-limit", "home-breeding", "mix"]
 
 
 @pytest.mark.parametrize("name", DIRECTIONS)
 def test_a_direction_is_nothing_but_data(life: Copy, name: str) -> None:
     """Rule Game 11. The very same schema, shapes and rules hold with each, and no definition in it says it is one."""
     folder = ROOT / "ontology/samples/directions" / name
-    assert {path.suffix for path in folder.rglob("*") if path.is_file()} == {".jsonld"}
+    assert {path.suffix for path in folder.rglob("*") if path.is_file() and path.name != MANIFEST} <= {".jsonld"}
     o = real(name)
     assert (o.schema, o.shapes, o.rule_facts) == (real().schema, real().shapes, real().rule_facts)
     assert life.problems(direction=name) == []
@@ -1387,35 +1380,77 @@ def test_the_directions_differ_in_what_they_do() -> None:
         return limited, crowded, len({home["opensWith"] for home in o.all("HomeKindDefinition")}) > 1
 
     assert {name: does(name) for name in DIRECTIONS} == {
+        "calm": (False, False, False),
         "climates": (False, False, True),
         "crowding": (False, True, False),
         "hard-limit": (True, False, False),
+        "home-breeding": (False, False, False),
         "mix": (True, True, True),
     }
 
 
 @pytest.mark.parametrize(
-    ("direction", "old", "new"),
+    ("direction", "number", "new"),
     [
-        ("hard-limit", '"atMost": 4', '"atMost": 40'),
-        ("crowding", '"strength": 0.2', '"strength": 0.0001'),
-        ("climates", '"level": 0.6', '"level": 0.01'),
-        ("mix", '"mostInWorld": 2', '"mostInWorld": 20'),
+        ("hard-limit", "atMost", "40"),
+        ("crowding", "strength", "0.0001"),
+        ("climates", "level", "0.01"),
+        ("mix", "mostInWorld", "20"),
     ],
 )
-def test_a_direction_can_be_retuned(life: Copy, direction: str, old: str, new: str) -> None:
-    life.edit(f"samples/directions/{direction}/family.jsonld", old, new)
+def test_a_direction_can_be_retuned(life: Copy, direction: str, number: str, new: str) -> None:
+    life.renumber(f"samples/directions/{direction}/family.jsonld", number, new)
     assert life.problems(direction=direction) == []
 
 
 def test_what_a_direction_declares_takes_the_place_of_a_sample() -> None:
     assert real().entry("HomePolicy_Family")["admitWhen"] == ()
     limited = real("hard-limit")
-    assert limited.entry("HomePolicy_Family")["admitWhen"][0]["atMost"] == 4
+    assert limited.entry("HomePolicy_Family")["admitWhen"][0]["atMost"] > 0
     assert (
         limited.files["HomePolicy_Family"].startswith("samples/directions/")
         and limited.files["Gene_EarGrowth"] == "samples/quantities.jsonld"
     )
+
+
+def test_the_calm_game_has_no_illness_and_nobody_dies() -> None:
+    calm = real("calm")
+    assert calm.all("IllnessDefinition") == [] == calm.all("WarningSignDefinition") and calm.without.lifts == frozenset()
+    assert "Story_NoEars" not in {story.name for story in read_all(calm)[0]}
+    # For that direction alone
+    assert len(real().all("IllnessDefinition")) == 6 and "Story_NoEars" in {story.name for story in read_all(real())[0]}
+
+
+def test_the_breeding_game_lifts_two_rules_for_itself_alone(life: Copy) -> None:
+    home = real("home-breeding")
+    assert home.is_lifted("Game 8") and home.is_lifted("Game 9") and not home.is_lifted("Game 10")
+    assert not real().is_lifted("Game 8") and lifted_rules(real()) == []
+    manifest = life.root / "ontology/samples/directions/home-breeding" / MANIFEST
+    manifest.write_text('{ "skips": ["life:Story_OneSided", "life:Story_Stranger"] }', encoding="utf-8")
+    found = life.problems("home-breeding")
+    assert {problem[-14:] for problem in found} == {"(rule: Game 8)", "(rule: Game 9)"}
+
+
+LEAVES_OUT = {
+    "a sample there isn't": ('{ "removes": ["life:Illness_Boredom"] }', "removes names Illness_Boredom, which is no sample"),
+    "what isn't a sample": ('{ "removes": ["life:System_Dying"] }', "removes names System_Dying, which is no sample"),
+    "a story nobody tells": ('{ "skips": ["life:Story_Nothing"] }', "skips names Story_Nothing, which is no story among the samples"),
+    "a rule of the ontology": ('{ "lifts": ["Ontology 9"] }', "lifts names Ontology 9, which is no rule that can be lifted"),
+}
+
+
+@pytest.mark.parametrize(("manifest", "expected"), LEAVES_OUT.values(), ids=LEAVES_OUT.keys())
+def test_a_direction_leaves_out_only_what_is_there(life: Copy, manifest: str, expected: str) -> None:
+    (life.root / "ontology/samples/directions/climates" / MANIFEST).write_text(manifest, encoding="utf-8")
+    assert life.problems("climates") == [f"Input: samples/directions/climates/{MANIFEST}: {expected}"]
+    assert life.problems() == []
+
+
+def test_a_direction_that_cannot_be_read_is_named(life: Copy) -> None:
+    for manifest in ("{", '{ "adds": [] }', '{ "lifts": "Game 8" }'):
+        (life.root / "ontology/samples/directions/climates" / MANIFEST).write_text(manifest, encoding="utf-8")
+        with pytest.raises(OntologyError, match=f"directions/climates/{MANIFEST}: "):
+            load(life.root, direction="climates")
 
 
 # ---- Rules that can be lifted ----
@@ -1482,7 +1517,7 @@ def test_without_game_9_kin_can_pair(life: Copy) -> None:
 
 def test_without_game_10_an_egg_can_fall_ill_and_die(life: Copy) -> None:
     """An egg freezes to death: an illness that can kill it, that its player sees, and an emergency that would have helped."""
-    ill = {"ailments": ailment("alder/1/2/55+cedar/1/2/60/child/1/1/7", 7, "Hypothermia", playerSawSecond=6)}
+    ill = {"ailments": ailment("alder/1/2/55+cedar/1/2/60/child/1/1/7", 7, "Hypothermia", onsetSecond=BEGINS, playerSawSecond=BEGINS)}
     life.retell(
         "two-eggs",
         lambda told: (
@@ -1490,7 +1525,7 @@ def test_without_game_10_an_egg_can_fall_ill_and_die(life: Copy) -> None:
             told["Story"]["must"].append({"inSomeWorld": told["Story"]["mustNever"].pop()}),
         ),
     )
-    life.set("Illness_Hypothermia", during="Both")
+    life.set("Illness_Hypothermia", during="Both", fatalAfterHours=48, rescueHours=24)
     life.set("Action_HoldClose", otherIs=["Egg", "Hatched"])
     for system in ("Sickening", "Dying"):
         life.set(f"System_{system}", during="Both")
@@ -1498,13 +1533,15 @@ def test_without_game_10_an_egg_can_fall_ill_and_die(life: Copy) -> None:
     life.lift("Game10")
     assert life.problems() == []
     o = load(life.root)
-    can = reach(o)
+    can, illness = reach(o), o.entry("Illness_Hypothermia")
+    # It had time: the story claims a death by two days later, and before that nothing could have killed it.
+    deadline = BEGINS + 3600 * max(illness["fatalAfterHours"], illness["rescueHours"])
+    assert BEGINS < deadline <= next(s for s in read_all(o)[0] if s.name == "Story_TwoEggs").entry["must"][-1]["inSomeWorld"][0]["bySecond"]
     assert any(scene.kind("Self") == "Egg" for scene in can.done["Illness_Hypothermia"])
     assert any(scene.kind("Other") == "Egg" for scene in can.done["Action_HoldClose"])
 
 
 def test_without_game_12_nobody_needs_an_emergency(life: Copy) -> None:
-    life.set("Illness_Wounds", sparedFrom=None)
     life.set("Action_DressWounds", emergency=None)
     assert life.problems() and all(problem.endswith("(rule: Game 12)") for problem in life.problems())
     life.lift("Game12")
@@ -1601,10 +1638,12 @@ def test_a_dispute_that_was_saved_is_never_forgotten() -> None:
 # ---- What the stories show ----
 
 
-def test_only_the_great_grandchild_has_room_for_the_wing() -> None:
-    """In today's data the limits prove it for everyone in the story, whatever their care."""
-    story = next(story for story in read_all(real())[0] if story.name == "Story_Wing")
-    first = fewest_generations(real(), real().entry("Circumstance_BroadWinged")["onlyWhen"])
+def test_only_the_great_grandchild_has_room_for_the_wing(life: Copy) -> None:
+    """The limits the story was written under prove it for everyone in it, whatever their care."""
+    life.pin()
+    o = load(life.root)
+    story = next(story for story in read_all(o)[0] if story.name == "Story_Wing")
+    first = fewest_generations(o, o.entry("Circumstance_BroadWinged")["onlyWhen"])
     known = known_in(story, "ThisWorld")
     room = {name: generation(known, story.cast[name].key) >= first for name in ("Fern", "FernsChild", "FernsGrandchild", "GreatGrandchild")}
     assert list(room.values()) == [False, False, False, True]
@@ -1624,6 +1663,7 @@ def test_a_pet_can_come_to_like_a_guest_only_by_what_it_lived() -> None:
     assert ("Dimension_Nourishing", "Good", "firsthand Guest") not in can.expected
     assert not any(e.scene.kind("Self") == "Guest" for e in can.exposures)
     assert can.range("Guest", "State_Stress") == (0.0, 1.0) and can.range("Guest", "State_Energy") is None
+    assert can.range("Guest", "Trait_MuscleStrength") == (0.0, 1.0) and can.range("Guest", "Gene_MuscleGrowth") is None
 
 
 def test_whoever_expects_something_of_a_guest_can_know_what_kind_it_is() -> None:

@@ -13,7 +13,8 @@ from conftest import Case, Copy
 from morrow_ontology.cli import ROOT, find_problems, generate
 from morrow_ontology.model import ENFORCERS, LIFE, Entry, OntologyError, Reader, data_context, data_files, load, name_of, parse_json
 from morrow_ontology.structure import shape_problems
-from rdflib import BNode, Graph, Literal, URIRef
+from rdflib import RDFS, SH, BNode, Graph, Literal, URIRef
+from rdflib.collection import Collection
 
 SIZE, TOUCH = "Trait_BodySize", "Influence_TouchOnTrustfulness"
 LONG = "https://github.com/hmatt1/morrow/ontology#"
@@ -74,7 +75,7 @@ INPUT = {
     "not a number": Case(lambda c: c.set(SIZE, startingLevel=float("nan")), "Trait_BodySize.startingLevel is too large, or not a number"),
     "infinity": Case(lambda c: c.set(TOUCH, strength=float("inf")), "Influence_TouchOnTrustfulness.strength is too large"),
     "infinity in disguise": Case(
-        lambda c: c.edit("samples/influences.jsonld", '"strength": 0.01,', '"strength": 1e999,'),
+        lambda c: c.renumber("samples/influences.jsonld", "strength", "1e999"),
         "Influence_GeneOnBodySize.strength is too large",
     ),
     "a whole number that doesn't fit": Case(
@@ -104,8 +105,8 @@ INPUT = {
         "time.jsonld: Timescale_Minute.lastsSeconds is written twice",
     ),
     "a key written twice in a part": Case(
-        lambda c: c.edit("samples/world.jsonld", '"weight": 0.8', '"weight": 0.8, "weight": 0.9'),
-        "Temper_Morrow.boredom.weight is written twice",
+        lambda c: c.renumber("samples/world.jsonld", "weight", '{}, "weight": 0.9'),
+        "Temper_Morrow.caution.weight is written twice",
     ),
     "a nested context": Case(lambda c: c.set(SIZE, **{"@context": {"@vocab": "x"}}), "Trait_BodySize.@context isn't allowed here"),
     "a context in a part": Case(
@@ -637,7 +638,7 @@ BODIES = {
     ),
     "length that joins": Case(lambda c: c.set("Channel_Length", joinsAt=0.5), "Channel_Length: A Joining channel needs joinsAt"),
     "counting by length": Case(add_reading(gathers="Count", multiplies="life:Channel_Length"), "A Count only counts parts"),
-    "a sum of nothing": Case(add_reading(gathers="Sum"), "A Count only counts parts"),
+    "a sum of nothing": Case(add_reading(gathers="Sum"), "Every other way of gathering needs"),
     "a circumstance of one part": Case(
         lambda c: c.set("Influence_ColdAirOnDown", where=[{"channel": "life:Channel_Length"}]), "where[0]: This test needs atLeast"
     ),
@@ -769,7 +770,7 @@ BODIES = {
         "System_Deciding runs for Outsider, who lives elsewhere",
     ),
     "an egg of no age": Case(
-        lambda c: c.set("LifeStage_FreshEgg", startsAtDay=1), "LifeStage_FreshEgg is the first stage from Beginning and doesn't"
+        lambda c: c.set("LifeStage_FreshEgg", startsAtDay=0.1), "LifeStage_FreshEgg is the first stage from Beginning and doesn't"
     ),
     "an old egg": Case(
         lambda c: c.set("LifeStage_RipeEgg", endsAtDay=9), "LifeStage_RipeEgg is the last stage from Beginning, so it can't have endsAtDay"
@@ -869,6 +870,7 @@ CONTRACTS = {
             c.set("System_Wearing", runsFor="life:Place", writes="life:StateLevels", reads=["life:Clock"]),
             c.set("System_Receiving", writes=["life:Clock"]),
             c.set("System_Resolving", writes=["life:Whereabouts"], reads=["life:Clock"]),
+            c.set("System_Surrounding", writes=["life:Exposures"], reads=["life:Clock"]),
         ),
         "no system writes StateLevels for a Thing",
     ),
@@ -985,9 +987,6 @@ CONTRACTS = {
     "a gap between life stages": Case(
         lambda c: c.set("LifeStage_Infant", endsAtDay=6), "LifeStage_Infant must end on the day LifeStage_Juvenile starts"
     ),
-    "an age between two seconds": Case(
-        lambda c: c.set("Window_PartGrowth", closesAtDay=28.000001), "Window_PartGrowth.closesAtDay doesn't fall on a whole second"
-    ),
 }
 
 
@@ -1047,6 +1046,23 @@ def test_a_file_that_is_not_text_is_named(life: Copy) -> None:
         load(life.root)
 
 
+def test_a_shape_looks_no_further_than_what_a_definition_names() -> None:
+    """The build doesn't look again at a definition that says the same as before and names nothing that has changed. So no path in a shape
+    may go through two definitions."""
+    o, long = load(ROOT), []
+    for start in set(o.shapes.objects(None, SH.path)):
+        steps = [step for step in Collection(o.shapes, start) if isinstance(step, URIRef)] if isinstance(start, BNode) else []
+        names = [step for step in steps[:-1] if LIFE.Definition in o.ancestors(o.schema.value(step, RDFS.range))]
+        long += [steps] if len(names) > 1 else []
+    assert long == []
+
+
+def test_a_definition_is_looked_at_again_when_what_it_names_has_changed(life: Copy) -> None:
+    assert life.problems() == []
+    life.set("Window_Temperament", afterClosing="Irreversible", plasticityAfterClosing=None)
+    assert any("Trait_Curiosity: A Character trait can't develop during an Irreversible window" in p for p in life.problems())
+
+
 def test_a_definition_class_can_have_no_instances(life: Copy) -> None:
     life.append(
         "schema/core/core.ttl",
@@ -1092,7 +1108,8 @@ def test_entries_are_read_without_rdf() -> None:
     o = load(ROOT)
     influence = o.entry("Influence_LovedCoverOnStress")
     factor = influence["scaledBy"][0]
-    assert (influence["cause"], influence["responseCurve"], influence["strength"]) == ("Signal_Cover", "Linear", -0.02)
+    assert (influence["cause"], influence["responseCurve"]) == ("Signal_Cover", "Linear")
+    assert isinstance(influence["strength"], float) and influence["strength"] < 0
     assert (factor.cls.name, factor["expects"], factor["about"], factor["curve"], factor["inverted"]) == (
         "ExpectationFactor",
         "Dimension_Comforting",

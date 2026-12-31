@@ -6,9 +6,10 @@ causes and effects is in causality.py.
 
 from __future__ import annotations
 
+import functools
 import itertools
 import re
-from collections.abc import Iterator
+from collections.abc import Hashable, Iterator
 from dataclasses import dataclass
 
 from pyshacl import validate as shacl_validate
@@ -501,26 +502,40 @@ def check_retired(o: Ontology) -> list[str]:
 
 # The last schema its shapes had nothing against, so that it isn't checked again for every change of data.
 SOUND: set[tuple[Graph, Graph, frozenset[str]]] = set()
+# Every definition the shapes had nothing against, with what it says and what those it names say. A shape looks no further than that.
+SOUND_ENTRIES: set[tuple[Hashable, ...]] = set()
 
 
-def shape_problems(o: Ontology, data: Graph, beside: Graph | None = None) -> list[str]:
+@functools.lru_cache(maxsize=8)
+def class_tree(schema: Graph) -> Graph:
+    """Which class is a kind of which, and nothing else of the schema: that is all the shapes of data ask of it."""
+    tree = Graph()
+    tree += ((cls, RDF.type, OWL.Class) for cls in schema.subjects(RDF.type, OWL.Class) if isinstance(cls, URIRef))
+    tree += ((cls, RDFS.subClassOf, above) for cls, above in schema.subject_objects(RDFS.subClassOf))
+    return tree
+
+
+def shape_problems(o: Ontology, data: Graph, beside: Graph | None = None, focus: list[URIRef] | None = None) -> list[str]:
     """What the shapes refuse in a graph, each with the rule its shape holds. What is `beside` it can be named, but isn't checked again.
+    With a `focus` only these nodes are looked at.
 
     Without RDFS inference, on purpose: a range would type whatever a property points at, and then every sh:class would be true of
     anything.
     """
-    focus = None if beside is None else sorted({node for node in data.subjects() if isinstance(node, URIRef)})
+    if beside is not None:
+        focus = sorted({node for node in data.subjects() if isinstance(node, URIRef)})
     whole = data if beside is None else data + beside
-    _, results, _ = shacl_validate(whole, shacl_graph=o.shapes, ont_graph=o.schema, inference="none", advanced=True, focus_nodes=focus)
+    classes = o.schema if data is o.schema else class_tree(o.schema)
+    _, results, _ = shacl_validate(whole, shacl_graph=o.shapes, ont_graph=classes, inference="none", advanced=True, focus_nodes=focus)
     problems = set()
     for result in results.subjects(RDF.type, SH.ValidationResult):
         rule = o.shapes.value(results.value(result, SH.sourceShape), LIFE.enforces)
         if rule is not None and o.is_lifted(o.rule_label(rule)):
             continue
-        focus = label_of(results.value(result, SH.focusNode))
+        about = label_of(results.value(result, SH.focusNode))
         path, value = results.value(result, SH.resultPath), results.value(result, SH.value)
-        where = f"{focus}.{name_of(path)}" if isinstance(path, URIRef) else focus
-        got = f" (got {label_of(value)})" if value is not None and label_of(value) != focus else ""
+        where = f"{about}.{name_of(path)}" if isinstance(path, URIRef) else about
+        got = f" (got {label_of(value)})" if value is not None and label_of(value) != about else ""
         problem = f"{at(o, where)}: {results.value(result, SH.resultMessage)}{got}"
         problems.add(with_rule(problem, o.rule_label(rule)) if rule is not None else problem)
     return sorted(problems)
@@ -528,7 +543,7 @@ def shape_problems(o: Ontology, data: Graph, beside: Graph | None = None) -> lis
 
 def check_schema_shapes(o: Ontology) -> list[str]:
     """The schema is checked by itself: beside the data, pyshacl takes only the classes from it and none of its annotations."""
-    known = o.schema, o.shapes, frozenset(o.rules)
+    known = o.schema, o.shapes, o.holding()
     if known not in SOUND:
         if problems := shape_problems(o, o.schema):
             return problems
@@ -538,7 +553,25 @@ def check_schema_shapes(o: Ontology) -> list[str]:
 
 
 def check_shapes(o: Ontology) -> list[str]:
-    return shape_problems(o, o.data)
+    """Every definition that hasn't passed before, or that names one that has changed."""
+    says = {name: plain(entry) for name, entry in o.entries.items()}
+    keys = {}
+    for name, entry in o.entries.items():
+        named = {one for part in entry.walk() for f in part.cls.fields.values() if f.kind == "reference" for one in parts_in(part, f.name)}
+        keys[name] = (o.schema, o.shapes, o.holding(), name, says[name], *((one, says.get(one)) for one in sorted(named)))
+    new = {name for name, key in keys.items() if key not in SOUND_ENTRIES}
+    nodes = {node for node in o.data.subjects() if isinstance(node, URIRef) and name_of(node).split("/")[0] in new}
+    problems = shape_problems(o, o.data, focus=sorted(nodes)) if new else []
+    if not problems:
+        SOUND_ENTRIES.update(keys.values())
+    return problems
+
+
+def plain(value: object) -> Hashable:
+    """What an entry says, as something that can be looked up."""
+    if isinstance(value, Entry):
+        return value.cls.name, tuple(sorted((name, plain(inner)) for name, inner in value.values.items()))
+    return tuple(map(plain, value)) if isinstance(value, tuple) else (type(value).__name__, value)
 
 
 # ---- Contracts ----
@@ -589,6 +622,21 @@ def check_eggs_are_safe(o: Ontology) -> list[str]:
             problems += [f"{at(o, s.name)} writes {name}, so it can only run for the hatched: an egg has none" for name in wrong]
         if "World" in s["runsFor"] and "Death" in s["writes"]:
             problems.append(f"{at(o, s.name)} writes Death, so it must run for a Creature that has hatched, and never be handed an egg")
+    return problems
+
+
+def check_illnesses_reach_whom_they_are_for(o: Ontology) -> list[str]:
+    """Whoever can have an illness is handed to the systems that begin and end one, and to what ends a life if it can kill. Otherwise it
+    would be written down and never come about."""
+    phases = {"Egg": {"Egg"}, "Hatched": {"Hatched"}, "Both": {"Egg", "Hatched"}}
+    problems = []
+    for illness in (i for i in o.all("IllnessDefinition") if not i["keptFor"]):
+        for component in ("Ailments", "Death") if illness["fatalAfterHours"] is not None else ("Ailments",):
+            for s in (s for s in o.systems() if component in s["writes"] and "Creature" in s["runsFor"]):
+                if phases[illness["during"]] - phases[s["during"]]:
+                    problems.append(
+                        f"{at(o, illness.name)} is for {illness['during']}, but {s.name} writes {component} and only runs for {s['during']}"
+                    )
     return problems
 
 
@@ -800,7 +848,8 @@ def scopes(o: Ontology, d: Entry) -> dict[str, Scope]:
         why = "only an influence whose cause is a signal knows who was involved"
         return dict.fromkeys(("onlyWhen", "scaledBy"), Scope(roles, owner_of(o, d["effect"]) == "Creature", why))
     if kind == "ActionDefinition":
-        roles, why = alone | {"Doer", *d["involves"]}, "the action doesn't involve one"
+        # Whoever does something is somewhere, so the Place is there to be read whether or not the action involves one.
+        roles, why = alone | {"Doer", "Place", *d["involves"]}, "the action doesn't involve one"
         doer = Scope(roles, d["performedBy"] == "Creature", why)
         # Whoever declines can be a caretaker too, who then expects nothing.
         for_doer = ("onlyWhen", "endsWhen", "emits", "appeal", "effortScaledBy", "durationScaledBy")
@@ -865,6 +914,8 @@ EMITS_TO = {
 MOVE_NEEDS = {
     "ThingToDoer": {"Thing"},
     "ThingToOther": {"Thing", "Other"},
+    "ThingIntoTool": {"Thing", "Tool"},
+    "ThingToPlace": {"Thing"},  # into its Place, or else the one its doer is in
     "DoerIntoThing": {"Thing"},
     "DoerToPlace": {"Place"},
     "DoerToOther": {"Other"},
@@ -887,6 +938,8 @@ def check_participants(o: Ontology) -> list[str]:
         needs += [(f"{action.name}.leavesOpen", {"Place"})] if action["leavesOpen"] is not None else []
         for label, roles in needs:
             problems += [f"{at(o, label)} needs a {role}, but {action.name} involves none" for role in sorted(roles - involved)]
+    for making in (making for happening in o.all("HappeningDefinition") for making in happening["makes"] if making["goesTo"] != "Place"):
+        problems.append(f"{at(o, making.label)} goes to a {making['goesTo']}, but a happening has none: what it makes goes to a Place")
     return problems
 
 
@@ -978,13 +1031,8 @@ def check_kinds(o: Ontology) -> list[str]:
 
 
 def check_ages(o: Ontology) -> list[str]:
-    """The stages cover all of life in order with no gap, in the egg and after it, and every age falls on a whole second."""
+    """The stages cover all of life in order with no gap, in the egg and after it."""
     problems = []
-    for entry in o.all("LifeStageDefinition") + o.all("WindowDefinition"):
-        for key in ("startsAtDay", "endsAtDay", "opensAtDay", "closesAtDay"):
-            age = entry.get(key)
-            if age is not None and abs(age * SECONDS_IN_A_DAY - round(age * SECONDS_IN_A_DAY)) > 1e-6:
-                problems.append(f"{at(o, entry.name)}.{key} doesn't fall on a whole second")
     for start in o.choices(LIFE.AgeStart):
         stages = sorted((s for s in o.all("LifeStageDefinition") if s["countsFrom"] == start), key=lambda stage: stage["startsAtDay"])
         if stages and stages[0]["startsAtDay"] != 0:

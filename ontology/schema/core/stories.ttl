@@ -22,7 +22,7 @@ life:StoryRecord a owl:Class ;
 
 life:Story a owl:Class ;
     rdfs:subClassOf life:StoryRecord ;
-    rdfs:comment "Something the rules must be able to bring about: how a world starts, what is asked of it, and what comes of that. It begins at the World's lastBoundary, and every moment is one of the world it is about. What it starts with never assumes what it is meant to show. Whatever it leaves out doesn't matter to it: a level is what a new one has, whoever isn't said to descend from anyone is a founder with a key of its own, everyone is a pet, what it inherited is drawn as for a founder, nothing has been learned, and what develops has done so as its genome alone would have it." .
+    rdfs:comment "Something the rules must be able to bring about: how a world starts, what is asked of it, and what comes of that. It begins at the World's lastBoundary, and every moment is one of the world it is about. What it starts with never assumes what it is meant to show. Whatever it leaves out doesn't matter to it: a level is what a new one has, whoever isn't said to descend from anyone is a founder with a key of its own, everyone is a pet, what it inherited is drawn as for a founder, and so is whatever a genome in it leaves out of a set, a block or a sprout, nothing has been learned, and what develops has done so as its genome alone would have it." .
 
 life:tells a owl:DatatypeProperty ;
     rdfs:domain life:Story ;

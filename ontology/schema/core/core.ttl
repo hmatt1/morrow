@@ -58,7 +58,7 @@ life:Seconds a life:Unit ; life:lowest 0.0 ;
 life:Hours a life:Unit ; life:lowest 0.0 ;
     rdfs:comment "Simulated hours." .
 life:Days a life:Unit ; life:lowest 0.0 ;
-    rdfs:comment "Simulated days. An age is counted from Beginning or from Hatching, and falls on a whole second." .
+    rdfs:comment "Simulated days. An age is counted from Beginning or from Hatching. One that isn't a whole number of seconds counts as the nearest that is." .
 life:Count a life:Unit ; life:lowest 0.0 ;
     rdfs:comment "A whole number of something, or a number that only tells things apart." .
 life:Amount a life:Unit ; life:lowest 0.0 ;
@@ -106,7 +106,7 @@ life:Material a rdfs:Datatype ;
 
 life:MutationKind a rdfs:Datatype ;
     owl:oneOf ( "Shift" "Copy" "Lose" "Move" "Extend" ) ;
-    rdfs:comment "What can happen to an occurrence as it is passed on. Shift: a level in it changes a little. Copy: there is another like it beside it, at a new address. Lose: it is left out, unless something is attached to it. Move: a sprout sits or leans a little differently on the same parent. Extend: another sprout like it, at a new address, grows from its far end. What it began as keeps its address." .
+    rdfs:comment "What can happen to an occurrence as it is passed on. Shift: a level in it changes a little. Copy: there is another like it beside it, at a new address. Lose: it is left out, unless something was attached to it before anything was lost. Move: a sprout sits or leans a little differently on the same parent. Extend: another sprout like it, at a new address, grows from its far end. What it began as keeps its address." .
 
 life:Primitive a rdfs:Datatype ;
     owl:oneOf ( "Length" "Width" "Flatness" "Joining" "Cover" "Hue" ) ;
@@ -117,8 +117,8 @@ life:Gesture a rdfs:Datatype ;
     rdfs:comment "What a creature's body does to show something, for whoever draws it. How that looks is theirs to say. Droop: it hangs lower. Raise: it is held higher. Flatten: it lies close against what it is on. Curl: it draws in on itself. Tremble: it shakes, fast and a little. Sway: it swings from side to side. Quicken: whatever moves in it by itself, such as its breath, goes faster. Fade: its color grows pale." .
 
 life:Gathering a rdfs:Datatype ;
-    owl:oneOf ( "Sum" "Largest" "Count" ) ;
-    rdfs:comment "How what the parts of a body give becomes one amount. Parts that have joined are one. Sum: all of it together. Largest: only the one that gives most. Count: how many there are." .
+    owl:oneOf ( "Sum" "Largest" "Longest" "Count" ) ;
+    rdfs:comment "How what the parts of a body give becomes one amount. Parts that have joined are one. Sum: all of it together. Largest: only the one that gives most. Longest: what parts that are attached one to the next give together, from the core outward, along the line that gives most. Each of them counts there by itself, joined or not. Count: how many there are." .
 
 life:PlasticityCurve a rdfs:Datatype ;
     owl:oneOf ( "Constant" "Falling" "Peaked" ) ;
@@ -128,7 +128,7 @@ life:PlasticityCurve a rdfs:Datatype ;
 
 life:Role a rdfs:Datatype ;
     owl:oneOf ( "Doer" "Other" "Thing" "Tool" "Place" ) ;
-    rdfs:comment "What someone or something is in an action, a happening or an exposure. Doer: the agent who does it. Other: the agent it is done to or with. Thing: the thing it is done with or to. Tool: a second thing that is used for it, such as a brush. Place: the place that takes part." .
+    rdfs:comment "What someone or something is in an action, a happening or an exposure. Doer: the agent who does it. Other: the agent it is done to or with. Thing: the thing it is done with or to. Tool: a second thing that is used for it, such as a brush. Place: the place that takes part. For the tests and factors of an action that involves none, it is the place its Doer is in." .
 
 life:RoleOrSelf a rdfs:Datatype ;
     owl:oneOf ( "Self" "Doer" "Other" "Thing" "Tool" "Place" ) ;
@@ -163,8 +163,8 @@ life:Reach a rdfs:Datatype ;
     rdfs:comment "How far a happening goes. Place: it begins in each place separately and stays there. World: it begins once and is everywhere." .
 
 life:Movement a rdfs:Datatype ;
-    owl:oneOf ( "ThingToDoer" "ThingToOther" "DoerIntoThing" "DoerToPlace" "DoerToOther" ) ;
-    rdfs:comment "What goes where, by role." .
+    owl:oneOf ( "ThingToDoer" "ThingToOther" "ThingIntoTool" "ThingToPlace" "DoerIntoThing" "DoerToPlace" "DoerToOther" ) ;
+    rdfs:comment "What goes where, by role. ThingIntoTool: the thing goes inside the tool, such as a pebble into a box. ThingToPlace: the thing is put down in the place." .
 
 life:Destination a rdfs:Datatype ;
     owl:oneOf ( "Doer" "Place" ) ;
@@ -175,8 +175,8 @@ life:Counted a rdfs:Datatype ;
     rdfs:comment "Who and what a head count includes. Hatched: living creatures that have hatched. Eggs: creatures that haven't. Reserved: places kept free for children that haven't come yet, which only a home has. Guests: whoever is there from another world in a visit. Things: things that aren't Gone. Places: places." .
 
 life:Surroundings a rdfs:Datatype ;
-    owl:oneOf ( "Place" "Home" ) ;
-    rdfs:comment "How far around a reader is looked. Place: the place it is in, or that it is. Home: every place of the home it is in, or that it is." .
+    owl:oneOf ( "Thing" "Place" "Home" ) ;
+    rdfs:comment "How far around a reader is looked. Thing: the inside of the thing that it is, or else of the one it is in. Place: the place it is in, or that it is. Home: every place of the home it is in, or that it is." .
 
 life:BodySide a rdfs:Datatype ;
     owl:oneOf ( "Middle" "Original" "Mirrored" ) ;

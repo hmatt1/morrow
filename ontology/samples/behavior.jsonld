@@ -4,32 +4,32 @@
     {
       "@id": "life:Dimension_Comforting", "@type": "DimensionDefinition",
       "summary": "Whether something calms it.",
-      "learnsFrom": "life:State_Stress", "goodWhen": "Falls", "fullOutcome": 0.3, "credits": ["Partner", "Thing", "Tool", "Action"],
-      "evidenceForHalf": 2, "fadesHalfLifeDays": 30, "kindShare": 0.3, "lastingShare": 0.3, "imprintsDuring": "life:Window_EarlyBond",
+      "learnsFrom": "life:State_Stress", "goodWhen": "Falls", "credits": ["Partner", "Thing", "Tool", "Action"],
+      "evidenceForHalf": 0.6, "fadesHalfLifeDays": 30, "kindShare": 0.3, "lastingShare": 0.3, "imprintsDuring": "life:Window_EarlyBond",
       "watchingShare": 0.3,
       "scaledBy": [{ "quantity": "life:Gene_QuickLearning", "curve": "Saturating" }]
     },
     {
       "@id": "life:Dimension_Nourishing", "@type": "DimensionDefinition",
       "summary": "Whether something fills it.",
-      "learnsFrom": "life:State_Energy", "goodWhen": "Rises", "fullOutcome": 0.3, "credits": ["Thing", "Action"], "evidenceForHalf": 1,
+      "learnsFrom": "life:State_Energy", "goodWhen": "Rises", "credits": ["Thing", "Action"], "evidenceForHalf": 0.3,
       "fadesHalfLifeDays": 60, "kindShare": 0.9
     },
     {
       "@id": "life:Dimension_Safe", "@type": "DimensionDefinition",
       "summary": "Whether something it swallowed makes it sick in the next hours.",
-      "learnsFrom": "life:State_Nausea", "goodWhen": "Falls", "fullOutcome": 0.3, "credits": "Thing", "evidenceForHalf": 1,
+      "learnsFrom": "life:State_Nausea", "goodWhen": "Falls", "credits": "Thing", "evidenceForHalf": 0.3,
       "fadesHalfLifeDays": 20, "kindShare": 0.8,
       "delay": {
-        "signal": "life:Signal_Nourishment", "hours": 8, "creditHalfLifeHours": 2, "uneventful": 0.3,
+        "signal": "life:Signal_Nourishment", "hours": 8, "creditHalfLifeHours": 2, "uneventful": 0.09,
         "scaledBy": [{ "quantity": "life:Reading_Age", "curve": "Steep", "inverted": true }]
       }
     },
     {
       "@id": "life:Dimension_Fun", "@type": "DimensionDefinition",
       "summary": "Whether something delights it.",
-      "learnsFrom": "life:State_Delight", "goodWhen": "Rises", "fullOutcome": 0.3, "credits": ["Partner", "Thing", "Action"],
-      "evidenceForHalf": 1.5, "fadesHalfLifeDays": 20, "kindShare": 0.7, "watchingShare": 0.2,
+      "learnsFrom": "life:State_Delight", "goodWhen": "Rises", "credits": ["Partner", "Thing", "Action"],
+      "evidenceForHalf": 0.45, "fadesHalfLifeDays": 20, "kindShare": 0.7, "watchingShare": 0.2,
       "scaledBy": [{ "quantity": "life:State_Tiredness", "inverted": true }], "watchingScaledBy": [{ "quantity": "life:Trait_Curiosity" }]
     },
 

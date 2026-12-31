@@ -45,6 +45,7 @@ STAGES: list[tuple[str, list[Check]]] = [
         [
             structure.check_systems,
             structure.check_eggs_are_safe,
+            structure.check_illnesses_reach_whom_they_are_for,
             structure.check_help_counts_until_it_has_worked,
             structure.check_writers,
             structure.check_circles,
@@ -114,8 +115,12 @@ def main() -> int:
         print("\n".join(f"  - {problem}" for problem in problems), file=sys.stderr)
         return 1
     print(f"[PASS] {len(o.entries)} definitions and systems hold together, and {len(bare.entries)} without the samples.")
-    print(f"[PASS] So they do with each direction: {', '.join(ways)}.")
-    for line in [*structure.open_rules(o), *structure.lifted_rules(o), *causality.report(o)]:
+    lifted = {name: f" (without {' and '.join(sorted(way.without.lifts))})" if way.without.lifts else "" for name, way in ways.items()}
+    print(f"[PASS] So they do with each direction: {', '.join(name + lifted[name] for name in ways)}.")
+    outdated = stories.outdated(o)
+    for name, way in ways.items():
+        outdated += [f"with the direction {name}: {line}" for line in stories.outdated(way) if line not in outdated]
+    for line in [*structure.open_rules(o), *structure.lifted_rules(o), *causality.report(o), *outdated]:
         print(f"[REPORT] {line}")
 
     files = generate(o)

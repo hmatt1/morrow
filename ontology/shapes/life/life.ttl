@@ -148,7 +148,6 @@ life:IllnessShape a sh:NodeShape ;
     sh:closed true ;
     sh:ignoredProperties ( rdf:type ) ;
     sh:property life:SummaryField , life:KeptForField , life:DuringField , life:EmitsField , life:WarningSignField , life:RelievedByField , life:RescueHoursField ;
-    sh:property [ sh:path life:sparedFrom ; sh:class life:ActionDefinition ] ;
     sh:property [ sh:path life:setsInWhen ; sh:class life:Test ; sh:minCount 1 ] ;
     sh:property [ sh:path life:clearsWhen ; sh:class life:Test ; sh:minCount 1 ] ;
     sh:property [ sh:path life:fatalAfterHours ; sh:datatype xsd:double ; sh:maxCount 1 ] .

@@ -19,11 +19,11 @@
     },
     {
       "@id": "life:System_Surrounding", "@type": "System",
-      "summary": "Starts and ends happenings, then works out every exposure for the coming step.",
+      "summary": "Starts and ends happenings with what they make, then works out every exposure for the coming step.",
       "systemStatus": "Planned", "phase": "Boundary", "order": 6, "runsFor": "life:World",
       "sourcePath": "Sources/LifeSimulation/Surrounding.swift",
-      "reads": ["life:Origin", "life:Clock", "life:CreatureKind", "life:ThingKind", "life:PlaceKind", "life:Beginning", "life:Hatching", "life:Genome", "life:StateLevels", "life:TraitLevels", "life:Body", "life:CommittedBody", "life:Impressions", "life:Whereabouts", "life:Gone", "life:Death", "life:CurrentActivity", "life:AfterEffects", "life:Ailments", "life:Emergencies", "life:Visits", "life:PartOfHome", "life:Reservations", "life:LastSeen", "life:Passages"],
-      "writes": ["life:HappeningsUnderWay", "life:Occurrences", "life:Exposures"], "usesChance": true
+      "reads": ["life:Origin", "life:Clock", "life:CreatureKind", "life:PlaceKind", "life:Beginning", "life:Hatching", "life:Genome", "life:TraitLevels", "life:Body", "life:CommittedBody", "life:Impressions", "life:Gone", "life:Death", "life:CurrentActivity", "life:AfterEffects", "life:Ailments", "life:Emergencies", "life:Visits", "life:PartOfHome", "life:Reservations", "life:LastSeen", "life:Passages"],
+      "writes": ["life:HappeningsUnderWay", "life:Occurrences", "life:Exposures", "life:ThingKind", "life:StateLevels", "life:Whereabouts"], "usesChance": true
     },
     {
       "@id": "life:System_Wearing", "@type": "System",

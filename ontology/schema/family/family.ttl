@@ -148,14 +148,14 @@ life:partsSeen a owl:ObjectProperty ;
     rdfs:range life:BodyPart ;
     rdfs:comment "The parts of its body as they were then. They are a copy: whoever it shows goes on growing without them." .
 
-life:seenStates a owl:ObjectProperty ;
+life:seenLevels a owl:ObjectProperty ;
     rdfs:domain [ a owl:Class ; owl:unionOf ( life:Appearance life:VisitEvent ) ] ;
-    rdfs:range life:SeenState ;
-    rdfs:comment "How it was doing, as far as that showed: visible states and no others. With an event of a visit it is how the guest looked to this phone, which the two needn't agree on. LastSeen has it from then on." .
+    rdfs:range life:SeenLevel ;
+    rdfs:comment "How it was doing and what it had become, as far as that showed: visible states and traits, and nothing else. With an event of a visit it is how the guest looked to this phone, which the two needn't agree on. LastSeen has it from then on." .
 
-life:SeenState a owl:Class ;
+life:SeenLevel a owl:Class ;
     rdfs:subClassOf life:Record ;
-    rdfs:comment "One visible state of somebody, and its level then." .
+    rdfs:comment "One visible state or one trait of somebody, and its level then." .
 
 life:Portraits a owl:Class ;
     rdfs:subClassOf life:Component ;

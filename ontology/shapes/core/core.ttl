@@ -97,7 +97,10 @@ life:LooksField sh:path life:looks ; sh:class life:Appearance ; sh:minCount 1 ; 
 life:SpeciesField sh:path life:species ; sh:class life:SpeciesDefinition ; sh:minCount 1 ; sh:maxCount 1 .
 life:FirstSetField sh:path life:firstSet ; sh:class life:GeneSet ; sh:minCount 1 ; sh:maxCount 1 .
 life:SecondSetField sh:path life:secondSet ; sh:class life:GeneSet ; sh:minCount 1 ; sh:maxCount 1 .
-life:SeenStatesField sh:path life:seenStates ; sh:class life:SeenState .
+life:SeenLevelsField sh:path life:seenLevels ; sh:class life:SeenLevel .
+life:MakesField sh:path life:makes ; sh:class life:Making .
+life:OffersAffordanceField sh:path life:offersAffordance ; sh:class life:AffordanceDefinition .
+life:NeedsAffordanceField sh:path life:needsAffordance ; sh:class life:AffordanceDefinition .
 life:LastedSecondsField sh:path life:lastedSeconds ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 .
 life:HowField sh:path life:how ; sh:datatype life:HowLearned ; sh:minCount 1 ; sh:maxCount 1 .
 life:PartnerField sh:path life:partner ; sh:class life:Someone ; sh:maxCount 1 .
@@ -202,8 +205,7 @@ life:ThingKindShape a sh:NodeShape ;
     sh:targetClass life:ThingKindDefinition ;
     sh:closed true ;
     sh:ignoredProperties ( rdf:type ) ;
-    sh:property life:SummaryField , life:KeptForField , life:StartsWithField , life:EmitsField ;
-    sh:property [ sh:path life:offersAffordance ; sh:class life:AffordanceDefinition ] ;
+    sh:property life:SummaryField , life:KeptForField , life:StartsWithField , life:EmitsField , life:OffersAffordanceField ;
     sh:property [ sh:path life:letsThroughScaledBy ; sh:class life:Factor ] ;
     sh:property [ sh:path life:goneWhen ; sh:class life:Test ] .
 
@@ -211,7 +213,7 @@ life:PlaceKindShape a sh:NodeShape ;
     sh:targetClass life:PlaceKindDefinition ;
     sh:closed true ;
     sh:ignoredProperties ( rdf:type ) ;
-    sh:property life:SummaryField , life:KeptForField , life:StartsWithField , life:EmitsField .
+    sh:property life:SummaryField , life:KeptForField , life:StartsWithField , life:EmitsField , life:OffersAffordanceField .
 
 life:PassageKindShape a sh:NodeShape ;
     sh:targetClass life:PassageKindDefinition ;
@@ -243,7 +245,7 @@ life:WorldRulesShape a sh:NodeShape ;
     sh:property life:SummaryField , life:KeptForField , life:TravelSecondsField ;
     sh:property [ sh:path life:longestStepSeconds ; sh:datatype xsd:integer ; sh:minInclusive 1 ; sh:minCount 1 ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:intentSettlesAfterSeconds ; sh:datatype xsd:integer ; sh:minInclusive 1 ; sh:minCount 1 ; sh:maxCount 1 ] ;
-    sh:property [ sh:path life:happeningChanceEverySeconds ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:happeningChanceEverySeconds ; sh:datatype xsd:integer ; sh:minInclusive 1 ; sh:minCount 1 ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:retryAfterSeconds ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:longestTrustedAbsence ; sh:datatype xsd:double ; sh:minCount 1 ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:occurrencesKeptHours ; sh:datatype xsd:double ; sh:minCount 1 ; sh:maxCount 1 ] ;
@@ -270,7 +272,7 @@ life:HappeningShape a sh:NodeShape ;
     sh:targetClass life:HappeningDefinition ;
     sh:closed true ;
     sh:ignoredProperties ( rdf:type ) ;
-    sh:property life:SummaryField , life:KeptForField , life:OnlyWhenField , life:ShortestSecondsField , life:LongestSecondsField , life:EmitsField ;
+    sh:property life:SummaryField , life:KeptForField , life:OnlyWhenField , life:ShortestSecondsField , life:LongestSecondsField , life:EmitsField , life:MakesField ;
     sh:property [ sh:path life:chancePerHour ; sh:datatype xsd:double ; sh:minCount 1 ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:reaches ; sh:datatype life:Reach ; sh:minCount 1 ; sh:maxCount 1 ] .
 

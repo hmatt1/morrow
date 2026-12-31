@@ -44,7 +44,7 @@
               "key": "birch/1/5",
               "looks": {
                 "nameShown": "Sir Bramble the Bold", "species": "life:Species_Morrow",
-                "seenStates": [{ "state": "life:State_Tiredness", "level": 0.7 }]
+                "seenLevels": [{ "quantity": "life:State_Tiredness", "level": 0.7 }]
               },
               "lineages": [{ "key": "birch/1/5", "geneticOrigin": "birch/1/5", "foundedIn": "birch" }]
             }

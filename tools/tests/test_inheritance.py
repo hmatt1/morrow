@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import itertools
 import random
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 
 from conftest import real
@@ -68,6 +68,42 @@ def test_shifts_that_meet_are_added_up_before_the_level_is_kept_in_range() -> No
             level = in_range(level + shift)
         one_by_one.add(round(level, 9))
     assert together == {0.95} and len(one_by_one) > 1
+
+
+# ---- No order decides what is lost ----
+
+
+def lose(on: dict[str, str | None], drawn: set[str], order: Iterable[str] | None = None) -> set[str]:
+    """What is left of a block once the losses that were drawn have happened. `on` says what each sprout is attached to. As the page has it,
+    all are looked at together. With an `order` they are taken out one by one, as two readers of the page before could each have done in
+    their own way."""
+    left = dict(on)
+    for sprout in order or ():
+        if sprout in drawn and sprout not in left.values():
+            del left[sprout]
+    if order is None:
+        left = {sprout: under for sprout, under in on.items() if sprout not in drawn or sprout in on.values()}
+    return set(left)
+
+
+def test_losses_are_looked_at_together() -> None:
+    """Finding 9. A bud with a tip on it, and both are to be lost. Which one is looked at first used to decide whether anything is left."""
+    tree = {"bud": None, "tip": "bud"}
+    one_by_one = {frozenset(lose(tree, set(tree), order)) for order in itertools.permutations(tree)}
+    assert one_by_one == {frozenset(), frozenset({"bud"})}
+    assert lose(tree, set(tree)) == {"bud"}
+
+
+def test_no_order_of_a_list_decides_what_is_lost() -> None:
+    chance = random.Random(9)
+    for _ in range(50):
+        names = [f"s{i}" for i in range(8)]
+        tree = {name: chance.choice([None, *names[:i]]) for i, name in enumerate(names)}
+        drawn = {name for name in names if chance.random() < 0.6}
+        shuffled = [dict(chance.sample(list(tree.items()), len(tree))) for _ in range(5)]
+        left = lose(tree, drawn)
+        assert all(lose(other, drawn) == left for other in shuffled)
+        assert all(tree[name] is None or tree[name] in left for name in left), "nothing is left hanging in the air"
 
 
 # ---- Two phones with different rules leave the same alone (S8) ----

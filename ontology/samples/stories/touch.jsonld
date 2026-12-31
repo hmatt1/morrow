@@ -37,7 +37,7 @@
       "whereabouts": { "inPlace": "life:Room" },
       "stateLevels": { "life:State_Stress": 0.4 },
       "impressions": {
-        "cue": "life:Owner", "dimension": "life:Dimension_Comforting", "how": "Lived", "asPartner": true, "goodFading": 5, "goodLasting": 0, "badFading": 0, "badLasting": 0,
+        "cue": "life:Owner", "dimension": "life:Dimension_Comforting", "how": "Lived", "asPartner": true, "goodFading": 1.5, "goodLasting": 0, "badFading": 0, "badLasting": 0,
         "lastSecond": 172800
       }
     },
@@ -46,7 +46,7 @@
       "whereabouts": { "inPlace": "life:Room" },
       "stateLevels": { "life:State_Stress": 0.4 },
       "impressions": {
-        "cue": "life:Owner", "dimension": "life:Dimension_Comforting", "how": "Lived", "asPartner": true, "goodFading": 0, "goodLasting": 0, "badFading": 1.5, "badLasting": 0,
+        "cue": "life:Owner", "dimension": "life:Dimension_Comforting", "how": "Lived", "asPartner": true, "goodFading": 0, "goodLasting": 0, "badFading": 0.45, "badLasting": 0,
         "lastSecond": 172800
       }
     }

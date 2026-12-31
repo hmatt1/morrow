@@ -194,7 +194,7 @@ life:second a owl:DatatypeProperty ;
     rdfs:domain [ a owl:Class ; owl:unionOf ( life:Occurrence life:Input life:DeathRecord life:RulesUpdate life:Settlement ) ] ;
     rdfs:range xsd:integer ;
     life:unit life:Seconds ; life:moreMeans "it is more recent" ;
-    rdfs:comment "When: it ended, an input is to take effect, a creature died, an offer was settled, or a world got newer rules. An input for a second already lived takes effect at the earliest one that isn't, unless that second is longer ago than the world's inputsKeptHours: then it is refused, because nobody could tell whether it was applied already." .
+    rdfs:comment "When: it ended, an input is to take effect, a creature died, an offer was settled, or a world got newer rules. An input for a second already lived takes effect at the earliest one that isn't, unless that second is before the world's refusesBefore: then it is refused, because nobody could tell whether it was applied already." .
 
 life:outcome a owl:DatatypeProperty ;
     rdfs:domain [ a owl:Class ; owl:unionOf ( life:Occurrence life:SharedEvent ) ] ;
@@ -357,7 +357,14 @@ life:pendingInputs a owl:ObjectProperty ;
     life:untilEnded true ;
     rdfs:domain life:PendingInputs ;
     rdfs:range life:Input ;
-    rdfs:comment "Every input that is waiting, and those applied lately. An input whose id is already here does nothing. A message that needs something that hasn't got here yet, such as its visit, waits too. Receiving removes one after the world's inputsKeptHours, applied or not, and refuses any that is older than that when it comes." .
+    rdfs:comment "Every input that is waiting, and those applied lately. An input whose id is already here does nothing. A message that needs something that hasn't got here yet, such as its visit, waits too. Receiving removes one after the world's inputsKeptHours, applied or not, and refuses any that is from before refusesBefore when it comes." .
+
+life:refusesBefore a owl:DatatypeProperty ;
+    life:optional true ;
+    rdfs:domain life:PendingInputs ;
+    rdfs:range xsd:integer ;
+    life:unit life:Seconds ; life:moreMeans "more of what comes late is refused" ;
+    rdfs:comment "The second up to which applied inputs may have been forgotten. Receiving moves it forward whenever it forgets, and it never goes back, however long newer rules have inputs kept. Missing until then." .
 
 life:Passages a owl:Class ;
     rdfs:subClassOf life:Component ;
@@ -419,7 +426,7 @@ life:ThingKind a owl:Class ;
     rdfs:subClassOf life:Component ;
     life:ownedBy life:Thing ;
     life:writeOnce true ;
-    life:writersBecause "The player brings a thing in Receiving, and an action makes one in Resolving. Each says it once, as the thing begins." ;
+    life:writersBecause "The player brings a thing in Receiving, an action makes one in Resolving, and a happening in Surrounding. Each says it once, as the thing begins." ;
     rdfs:comment "What kind of thing it is, even once it is Gone." .
 
 life:thingKind a owl:ObjectProperty ;

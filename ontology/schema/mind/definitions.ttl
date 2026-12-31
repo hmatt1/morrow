@@ -31,14 +31,19 @@ life:otherIs a owl:DatatypeProperty ;
     rdfs:comment "Whom it can be done to or with, when it involves an Other. An egg, or a guest from another world, only takes part in what names it here. What names Guest is for the two alone: it takes no thing or place, and moves and makes nothing." .
 
 life:needsAffordance a owl:ObjectProperty ;
-    rdfs:domain life:ActionDefinition ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:ActionDefinition life:HeadCount ) ] ;
     rdfs:range life:AffordanceDefinition ;
-    rdfs:comment "What its Thing must afford, all at once." .
+    rdfs:comment "What its Thing must afford, all at once, or each of the Things that a head count includes. Without any, any thing will do." .
 
 life:toolNeedsAffordance a owl:ObjectProperty ;
     rdfs:domain life:ActionDefinition ;
     rdfs:range life:AffordanceDefinition ;
     rdfs:comment "What its Tool must afford, all at once." .
+
+life:placeNeedsAffordance a owl:ObjectProperty ;
+    rdfs:domain life:ActionDefinition ;
+    rdfs:range life:AffordanceDefinition ;
+    rdfs:comment "What its Place must afford, all at once: the one it involves, or else the one its Doer is in." .
 
 life:endsWhen a owl:ObjectProperty ;
     rdfs:domain life:ActionDefinition ;
@@ -80,9 +85,9 @@ life:leavesOpen a owl:DatatypeProperty ;
     rdfs:comment "How open the passage between the place its Doer is in and its Place is once this is Completed. 0 shuts it. Its Doer needn't go to that Place, and it has Failed when no passage leads there. Without this it leaves every passage as it is." .
 
 life:makes a owl:ObjectProperty ;
-    rdfs:domain life:ActionDefinition ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:ActionDefinition life:HappeningDefinition ) ] ;
     rdfs:range life:Making ;
-    rdfs:comment "What it brings into the world. That is only ever a thing, never a creature or an egg." .
+    rdfs:comment "What it brings into the world. That is only ever a thing, never a creature or an egg. A happening leaves it in its place, or in every place when it reaches the World." .
 
 life:staysInside a owl:DatatypeProperty ;
     life:defaultsTo false ;
@@ -144,12 +149,6 @@ life:goodWhen a owl:DatatypeProperty ;
     rdfs:range life:RiseOrFall ;
     rdfs:comment "Whether it is good when the state Rises or when it Falls. The other way is bad." .
 
-life:fullOutcome a owl:DatatypeProperty ;
-    rdfs:domain life:DimensionDefinition ;
-    rdfs:range xsd:double ;
-    life:unit life:Level ; life:moreMeans "a creature learns more slowly" ;
-    rdfs:comment "The change of the state that counts as one whole piece of evidence." .
-
 life:credits a owl:DatatypeProperty ;
     rdfs:domain life:DimensionDefinition ;
     rdfs:range life:Credited ;
@@ -159,7 +158,7 @@ life:evidenceForHalf a owl:DatatypeProperty ;
     rdfs:domain life:DimensionDefinition ;
     rdfs:range xsd:double ;
     life:unit life:Evidence ; life:moreMeans "a creature is slower to make up its mind" ;
-    rdfs:comment "The evidence at which a creature is half sure." .
+    rdfs:comment "The evidence at which a creature is half sure. A push is as much evidence as it moved the state, so this says how fast somebody learns." .
 
 life:fadesHalfLifeDays a owl:DatatypeProperty ;
     rdfs:domain life:DimensionDefinition ;
@@ -252,7 +251,7 @@ life:boredomHalfLifeHours a owl:DatatypeProperty ;
 
 life:Move a owl:Class ;
     rdfs:subClassOf life:Part ;
-    rdfs:comment "What an action moves, and when. Given to a creature a thing is held, and given to a caretaker it is put in the caretaker's place." .
+    rdfs:comment "What an action moves, and when. Given to a creature a thing is held, and given to a caretaker it is put in the caretaker's place. What is put into something, or down in a place, is held no longer." .
 
 life:what a owl:DatatypeProperty ;
     rdfs:domain life:Move ;
@@ -266,7 +265,7 @@ life:at a owl:DatatypeProperty ;
 
 life:Making a owl:Class ;
     rdfs:subClassOf life:Part ;
-    rdfs:comment "New things that an action makes, and when." .
+    rdfs:comment "New things that an action or a happening makes, and when." .
 
 life:madeKind a owl:ObjectProperty ;
     rdfs:domain life:Making ;

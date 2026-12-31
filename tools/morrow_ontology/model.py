@@ -30,7 +30,8 @@ ends its messages with the rule. A shape says it with life:enforces. `awaits` is
 group that says canBeLifted can be taken out of rules.ttl: then `o.is_lifted("Game 9")`, and what held it lets everything pass.
 
 Directions: ontology/samples/directions has a folder for each way the game could go. `load(root, direction="hard-limit")` lays one over
-the samples: what it declares takes the place of a sample with the same name. It is data and nothing else.
+the samples: what it declares takes the place of a sample with the same name. Its direction.json, if it has one, says which samples it
+`removes`, which stories it `skips` and which rules it `lifts`, for that direction alone. It is data and nothing else.
 """
 
 from __future__ import annotations
@@ -59,6 +60,8 @@ CONTEXT = "context.jsonld"
 SAMPLES = "samples"
 # The folder in that with a folder for each direction the game could go.
 DIRECTIONS = "directions"
+# What a direction leaves out, in its folder.
+MANIFEST = "direction.json"
 
 # The roots whose classes have fields.
 ROOTS = ("Definition", "Part", "Record", "Component", "System")
@@ -133,6 +136,11 @@ ENFORCERS: list[Enforcer] = []
 type Check = Callable[[Ontology], list[str]]
 # A check of the whole ontology, or of one story in it. Either gives what is wrong.
 type Enforced = Callable[..., Iterable[str]]
+
+
+class Outdated(str):
+    """Something a story says that today's numbers don't bear out, with the numbers it rests on. Tuning is free, so the build reports it
+    and goes on."""
 
 
 def with_rule(problem: str, rule: str) -> str:
@@ -287,6 +295,15 @@ class Entry:
 VOCABULARIES: dict[tuple[Graph, Graph], tuple[dict[str, Unit], dict[str, Class], dict[str, EntityClass]]] = {}
 
 
+@dataclass(frozen=True)
+class LeftOut:
+    """What a direction leaves out, for itself alone."""
+
+    removes: frozenset[str] = frozenset()  # samples
+    skips: frozenset[str] = frozenset()  # stories
+    lifts: frozenset[str] = frozenset()  # rules, such as "Game 8"
+
+
 @dataclass
 class Ontology:
     root: Path
@@ -303,6 +320,7 @@ class Ontology:
     rule_facts: Graph = field(default_factory=Graph)
     retired: tuple[str, ...] = ()
     direction: str | None = None  # which of samples/directions is laid over the samples
+    without: LeftOut = field(default_factory=LeftOut)  # what that direction leaves out
     written: str = ""  # a fingerprint of all its files but the stories: the same one is the same ontology
     load_problems: list[str] = field(default_factory=list)
 
@@ -363,9 +381,13 @@ class Ontology:
         return f"{group.label} {name.removeprefix(name_of(group.uri))}" if group else name
 
     def is_lifted(self, label: str) -> bool:
-        """Whether a rule was taken out of rules.ttl, from a group whose rules can be."""
+        """Whether a rule doesn't hold: it was taken out of rules.ttl, or the direction lifts it, from a group whose rules can be."""
         group = self.rule_groups.get(label.rsplit(" ", 1)[0])
-        return label not in self.rules and group is not None and group.can_be_lifted
+        return label not in self.holding() and group is not None and group.can_be_lifted
+
+    def holding(self) -> frozenset[str]:
+        """The rules that hold here."""
+        return frozenset(self.rules) - self.without.lifts
 
     # ---- Reading the schema ----
 
@@ -546,7 +568,7 @@ class Reader:
         self.context = "../" * file.count("/") + CONTEXT
         self.graph = Graph() if graph is None else graph
         self.problems: list[str] = []
-        self.replaced: frozenset[str] = frozenset()  # what a direction has its own of, so that the one in this file isn't read
+        self.left_out: frozenset[str] = frozenset()  # what a direction removes or has its own of, so that the one in this file isn't read
 
     def note(self, where: str, problem: str) -> None:
         self.problems.append(f"{self.file}: {where} {problem}")
@@ -561,12 +583,12 @@ class Reader:
         if not in_form or document["@context"] != self.context or not isinstance(document["@graph"], list) or not document["@graph"]:
             raise OntologyError(f'{self.file}: must hold only "@context": "{self.context}" and "@graph" with a list of entries')
         nodes = [(f"@graph[{index}]", node) for index, node in enumerate(document["@graph"])]
-        read = [self.read_definition(node, where) for where, node in nodes if not self.is_replaced(node)]
+        read = [self.read_definition(node, where) for where, node in nodes if not self.is_left_out(node)]
         return [entry for entry in read if entry is not None]
 
-    def is_replaced(self, node: object) -> bool:
+    def is_left_out(self, node: object) -> bool:
         uri = expand(node.get("@id")) if isinstance(node, JsonObject) else None
-        return uri is not None and name_of(uri) in self.replaced
+        return uri is not None and name_of(uri) in self.left_out
 
     def read_definition(self, node: object, where: str) -> Entry | None:
         if not isinstance(node, JsonObject):
@@ -766,6 +788,35 @@ def directions(root: Path) -> list[str]:
     return sorted(path.name for path in (root / "ontology" / SAMPLES / DIRECTIONS).glob("*") if path.is_dir())
 
 
+def read_manifest(o: Ontology, path: Path) -> LeftOut:
+    """What a direction leaves out. Whatever it names must be there, or it would leave nothing out and nobody would know."""
+    if not path.is_file():
+        return LeftOut()
+    where = path.relative_to(o.root / "ontology").as_posix()
+    try:
+        written = parse_json(path.read_text(encoding="utf-8"))
+    except (ValueError, RecursionError) as error:
+        raise OntologyError(f"{where}: this isn't valid JSON: {error}") from error
+    in_form = isinstance(written, JsonObject) and not written.repeated and set(written) <= {"removes", "skips", "lifts"}
+    if not in_form or not all(isinstance(names, list) and all(isinstance(name, str) for name in names) for names in written.values()):
+        raise OntologyError(f"{where}: must hold only removes, skips and lifts, each a list of names")
+    names = {key: frozenset(name.removeprefix("life:") for name in written.get(key, ())) for key in ("removes", "skips", "lifts")}
+    samples, folder = o.root / "ontology" / SAMPLES, o.root / "ontology"
+    there = {
+        "removes": {name for file in data_files(folder, True) if file.parent == samples for name in named_in(file)},
+        "skips": {name for file in (samples / "stories").glob("*.jsonld") for name in named_in(file) if name.startswith("Story_")},
+        "lifts": {label for label, rule in o.rules.items() if o.rule_groups[rule.group].can_be_lifted},
+    }
+    says = {"removes": "is no sample", "skips": "is no story among the samples", "lifts": "is no rule that can be lifted"}
+    o.load_problems += [f"{where}: {key} names {name}, which {says[key]}" for key in names for name in sorted(names[key] - there[key])]
+    return LeftOut(**names)
+
+
+def named_in(path: Path) -> set[str]:
+    """The name of every entry of a file, without looking at anything else in it."""
+    return set(re.findall(r'"@id":\s*"life:(\w+)"', path.read_text(encoding="utf-8")))
+
+
 def load(root: Path, samples: bool = True, direction: str | None = None) -> Ontology:
     """Loads everything under root/ontology, or everything but the samples, or the samples with a direction laid over them."""
     folder = root / "ontology"
@@ -776,15 +827,18 @@ def load(root: Path, samples: bool = True, direction: str | None = None) -> Onto
     if not paths:
         raise OntologyError(f"no data files in {folder / 'data'}")
     turtle = [*sorted(folder.glob("schema/**/*.ttl")), *sorted(folder.glob("shapes/**/*.ttl")), folder / "rules.ttl"]
-    print_of = hashlib.sha256(repr(o.retired).encode())
+    over = folder / SAMPLES / DIRECTIONS / (direction or "")
+    if direction:
+        o.without = read_manifest(o, over / MANIFEST)
+    print_of = hashlib.sha256(repr((o.retired, *map(sorted, (o.without.removes, o.without.skips, o.without.lifts)))).encode())
     for path in [*turtle, *paths]:
         print_of.update(repr((path.relative_to(folder).as_posix(), path.read_bytes())).encode())
     o.written = print_of.hexdigest()
     for path in paths:
         reader = Reader(o, path.relative_to(folder).as_posix(), o.data)
         if direction and path.parent == folder / SAMPLES:
-            over = f"{SAMPLES}/{DIRECTIONS}/{direction}/"
-            reader.replaced = frozenset(name for name, file in o.files.items() if file.startswith(over))
+            own = over.relative_to(folder).as_posix() + "/"
+            reader.left_out = o.without.removes | {name for name, file in o.files.items() if file.startswith(own)}
         for entry in reader.read_definitions(path.read_bytes()):
             if entry.name in o.entries:
                 reader.note(entry.name, f"is declared twice, here and in {o.files[entry.name]}")

@@ -63,7 +63,7 @@ life:AffordanceDefinition a owl:Class ;
     rdfs:subClassOf life:Definition ;
     life:idPrefix "Affordance" ;
     life:forTheLiving "Nothing of its own. What it changes for them comes with the definitions that use it." ;
-    rdfs:comment "Something about a thing that lets it be used in some way." .
+    rdfs:comment "Something about a thing or a place that lets it be used in some way." .
 
 life:ThingKindDefinition a owl:Class ;
     rdfs:subClassOf life:Definition , life:Cue , life:Emitter ;
@@ -72,9 +72,9 @@ life:ThingKindDefinition a owl:Class ;
     rdfs:comment "A kind of thing, described by what it affords and never by which behaviors use it." .
 
 life:offersAffordance a owl:ObjectProperty ;
-    rdfs:domain life:ThingKindDefinition ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:ThingKindDefinition life:PlaceKindDefinition ) ] ;
     rdfs:range life:AffordanceDefinition ;
-    rdfs:comment "What it affords. A thing that only gives something off, such as a lamp, needs none." .
+    rdfs:comment "What it affords: a ball rolls, and in a pond one can swim. What only gives something off, such as a lamp, needs none." .
 
 life:startsWith a owl:ObjectProperty ;
     rdfs:domain [ a owl:Class ; owl:unionOf ( life:ThingKindDefinition life:PlaceKindDefinition ) ] ;
@@ -214,7 +214,7 @@ life:inputsKeptHours a owl:DatatypeProperty ;
     rdfs:domain life:WorldRulesDefinition ;
     rdfs:range xsd:double ;
     life:unit life:Hours ; life:moreMeans "a late repeat of an input is still recognized" ;
-    rdfs:comment "How long an applied input is remembered, so that the same one arriving again does nothing. One that is to take effect longer ago than that is refused, because it could have been applied and forgotten." .
+    rdfs:comment "How long an applied input is remembered, so that the same one arriving again does nothing. One that is to take effect longer ago than that is refused, because it could have been applied and forgotten. Making this longer never brings back what is forgotten already: refusesBefore says how far that goes." .
 
 life:impressionsKept a owl:DatatypeProperty ;
     rdfs:domain life:WorldRulesDefinition ;
@@ -261,6 +261,6 @@ life:StartingState a owl:Class ;
     rdfs:comment "A state that things or places of a kind have, and its level in a new one." .
 
 life:state a owl:ObjectProperty ;
-    rdfs:domain [ a owl:Class ; owl:unionOf ( life:StartingState life:PushEffect life:SeenState ) ] ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:StartingState life:PushEffect ) ] ;
     rdfs:range life:StateDefinition ;
     rdfs:comment "The state it is about." .

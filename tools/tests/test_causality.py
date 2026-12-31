@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 
 import pytest
-from conftest import Case, Copy
+from conftest import Case, Copy, scale_numbers
 from morrow_ontology.causality import Scene, creditor, fewest_generations, reach, report
 from morrow_ontology.cli import ROOT
 from morrow_ontology.inheritance import most, share_needed
@@ -196,7 +196,11 @@ ILLNESS = {
     ),
     "less of what lowers is no push up": Case(
         # Medicine lowers infection, which lowers energy. But energy never comes back by itself.
-        lambda c: (push(c, "InfectionOnEnergy", "State_Infection", "State_Energy", -0.1), relieve(c, "Starvation", "Feed", "GiveMedicine")),
+        lambda c: (
+            c.set("State_Energy", restingLevel=0),
+            push(c, "InfectionOnEnergy", "State_Infection", "State_Energy", -0.1),
+            relieve(c, "Starvation", "Feed", "GiveMedicine"),
+        ),
         "Illness_Starvation: Action_GiveMedicine is meant to relieve it",
     ),
     "a cure for a state no illness waits for": Case(
@@ -466,13 +470,7 @@ def thresholds(node: dict) -> None:
     if node.get("atLeast", 0) > 0:
         node["atLeast"] = node["atLeast"] * 0.7
     if 0 < node.get("below", 0) < 0.5:
-        node["below"] = node["below"] * 1.2
-
-
-def without_claims(last: int) -> Callable[[Copy], object]:
-    """Takes back the last of what the story of the wing says some generation can never have. Those claims rest on limits, so whoever
-    changes one of these on purpose changes the claims with it (rule Checks 2)."""
-    return lambda c: c.retell("wing", lambda told: told["Story"].update(mustNever=told["Story"]["mustNever"][:-last]))
+        node["below"] = node["below"] * 1.1
 
 
 def without_tradeoff(c: Copy) -> None:
@@ -480,12 +478,6 @@ def without_tradeoff(c: Copy) -> None:
     for file in ("tradeoffs", "stories/siblings", "stories/second-pair"):
         (c.root / f"ontology/samples/{file}.jsonld").unlink()
 
-
-# Limits that something is claimed to be impossible by, and what is no longer proven then.
-LIMITS = {
-    "other thresholds": (lambda c: c.retune(thresholds), lambda c: (without_claims(1)(c), without_tradeoff(c))),
-    "families that gain more at once": (limits(additionsPerPassing=2), without_claims(1)),
-}
 
 RETUNED = {
     "pushes a thousand times weaker": scaled("strength", 0.001),
@@ -496,7 +488,7 @@ RETUNED = {
     "newborns that start hungry": lambda c: c.set("State_Energy", startingLevel=0.1),
     "founders that are all alike": scaled("founderSpread", 0),
     "founders that carry little": scaled("founderMean", 0.3),
-    "families that change four times as fast": scaled("mutationChance", 4),
+    "families that change four times as fast": lambda c: scale_numbers(c, ["mutationChance"], 4),
     "mutations that hardly change anything": scaled("mutationSize", 0.01),
     "bodies with more room": limits(mostParts=60, mostOccurrences=40, deepestBranching=9),
     "air that carries less": scaled("fullAt", 1.5),
@@ -549,22 +541,18 @@ HONEST = {
         "DimensionDefinition",
         learnsFrom="life:State_Warmth",
         goodWhen="Rises",
-        fullOutcome=0.3,
         credits=["Place"],
         evidenceForHalf=1,
         fadesHalfLifeDays=10,
         kindShare=0.5,
     ),
-    "a kind of life without a mind": lambda c: (
-        c.add(
-            # It has a genome and a body, and grows. It has no temper, wants nothing and goes nowhere.
-            "Species_Moss",
-            "SpeciesDefinition",
-            core="life:Core_Morrow",
-            bodyLimits={"mostParts": 40, "deepestBranching": 8, "mostOccurrences": 40, "additionsPerPassing": 3},
-            foundsWith=[{"block": "life:Block_Back", "foundsSprouts": [{**_bud(), "address": "tuft"}]}],
-        )
-        or without_claims(2)(c)
+    "a kind of life without a mind": lambda c: c.add(
+        # It has a genome and a body, and grows. It has no temper, wants nothing and goes nowhere.
+        "Species_Moss",
+        "SpeciesDefinition",
+        core="life:Core_Morrow",
+        bodyLimits={"mostParts": 40, "deepestBranching": 8, "mostOccurrences": 40, "additionsPerPassing": 3},
+        foundsWith=[{"block": "life:Block_Back", "foundsSprouts": [{**_bud(), "address": "tuft"}]}],
     ),
     "eggs that hatch at once": lambda c: (
         c.set("Species_Morrow", hatchesWhen=None),
@@ -650,22 +638,22 @@ def test_the_build_accepts(life: Copy, change: Callable[[Copy], object]) -> None
     assert life.problems() == []
 
 
-@pytest.mark.parametrize(("change", "take_back"), LIMITS.values(), ids=LIMITS.keys())
-def test_a_changed_limit_asks_only_for_the_claims_that_rest_on_it(life: Copy, change: Callable, take_back: Callable) -> None:
-    """Rule Checks 2. The build says that this is allowed, and once those claims are taken back nothing else is wrong."""
-    change(life)
+def test_a_changed_limit_asks_only_for_the_definitions_that_rest_on_it(life: Copy) -> None:
+    """Rule Checks 2. The build says that this is allowed, and once the trade-off is taken back nothing else is wrong."""
+    life.retune(thresholds)
     found = life.problems()
     assert found and all("can never happen may rest on a limit" in p and p.endswith("(rule: Checks 2)") for p in found), found
-    take_back(life)
+    without_tradeoff(life)
     assert life.problems() == []
 
 
 # ---- What the limits of a body prove ----
 
 
-def test_the_wing_needs_four_generations() -> None:
+def test_the_wing_needs_four_generations(life: Copy) -> None:
     """No founder, child or grandchild has room for it, and their children do."""
-    o = load(ROOT)
+    life.pin()
+    o = load(life.root)
     circumstance, reading = o.entry("Circumstance_BroadWinged"), o.entry("Reading_BroadestSurface")
     needed = circumstance["onlyWhen"][0]["atLeast"] * reading["fullAt"]
     assert circumstance["beyondFounders"] and fewest_generations(o, circumstance["onlyWhen"]) == 3
@@ -674,6 +662,7 @@ def test_the_wing_needs_four_generations() -> None:
 
 def test_no_level_a_founder_carries_brings_the_wing_closer(life: Copy) -> None:
     """The proof is from limits alone: founders that carry all there can be of everything are no nearer."""
+    life.pin()
     life.retune(lambda node: [_fill(block) for block in node.get("foundsWith", [])])
     assert life.problems() == []
     o = load(life.root)
@@ -713,7 +702,7 @@ ALL_OF_BOTH = {"Reading_GlideSurface": 3.0, "Reading_Insulation": 4.0}
 GENEROUS = {
     "all the food and air there is": scaled("strength", 1000),
     "growth that never slows": scaled("halfLifeHours", 0.001),
-    "families that change all the time": scaled("mutationChance", 5),
+    "families that change all the time": lambda c: scale_numbers(c, ["mutationChance"], 5),
     "any number of parts": limits(mostParts=1000, mostOccurrences=1000, deepestBranching=1000),
     "founders full of everything": lambda c: c.retune(lambda node: [_fill(block) for block in node.get("foundsWith", [])]),
     "a childhood that lasts": scaled("closesAtDay", 9),

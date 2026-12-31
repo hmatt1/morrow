@@ -26,7 +26,7 @@
       "setsInWhen": [{ "quantity": "life:State_Energy", "below": 0.15 }],
       "clearsWhen": [{ "quantity": "life:State_Energy", "atLeast": 0.25 }],
       "warningSign": "life:WarningSign_Listless", "relievedBy": ["life:Action_SpoonFeed", "life:Action_Feed", "life:Action_Eat"],
-      "sparedFrom": ["life:Action_PlayCatch", "life:Action_Romp"], "fatalAfterHours": 72, "rescueHours": 48
+      "fatalAfterHours": 72, "rescueHours": 48
     },
     {
       "@id": "life:Illness_Hypothermia", "@type": "IllnessDefinition",

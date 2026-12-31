@@ -1,0 +1,10 @@
+{
+  "removes": [
+    "life:Illness_Starvation", "life:Illness_Hypothermia", "life:Illness_Distress", "life:Illness_UpsetStomach", "life:Illness_Cold",
+    "life:Illness_Wounds", "life:WarningSign_Listless", "life:WarningSign_Shivering", "life:WarningSign_Cowering", "life:WarningSign_Queasy",
+    "life:WarningSign_Sneezing", "life:WarningSign_Limping", "life:Expression_Listless", "life:Expression_Shivering",
+    "life:Expression_Cowering", "life:Expression_Queasy", "life:Expression_Sneezing", "life:Expression_Limping", "life:Signal_Germs",
+    "life:Influence_GermsOnInfection"
+  ],
+  "skips": ["life:Story_NoEars"]
+}

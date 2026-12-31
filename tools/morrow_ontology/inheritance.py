@@ -13,7 +13,7 @@ from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import dataclass
 from typing import Any, Protocol
 
-from .model import Entry, Ontology
+from .model import Entry, Ontology, Outdated
 from .structure import at
 
 # Sums of shares are never quite exact.
@@ -48,31 +48,31 @@ def block_problems(o: Ontology, block: Entry) -> Iterator[str]:
             yield f"{sprout.label} is attached to itself, in a circle"
 
 
-def depth(sprout: Entry, others: dict[str, Entry]) -> int | None:
-    """How many parts there are from the core up to a sprout's, or None when it never gets to the core."""
-    seen: set[str] = set()
-    while sprout["onRegion"] is None:
-        if sprout["address"] in seen or sprout["onSprout"] not in others:
-            return None
+def line_of(sprout: Entry, others: Mapping[str, Entry]) -> list[Entry]:
+    """A sprout, what it is on, what that is on and so on, down to the core. In a block that can't be read it ends where nothing follows, or
+    where a circle closes."""
+    line, seen = [], set()
+    while sprout is not None and sprout["address"] not in seen:
+        line.append(sprout)
         seen.add(sprout["address"])
-        sprout = others[sprout["onSprout"]]
-    return len(seen) + 1
+        sprout = others.get(sprout["onSprout"]) if sprout["onRegion"] is None else None
+    return line
 
 
-def root(sprout: Entry, others: dict[str, Entry]) -> Entry:
+def depth(sprout: Entry, others: Mapping[str, Entry]) -> int | None:
+    """How many parts there are from the core up to a sprout's, or None when it never gets to the core."""
+    line = line_of(sprout, others)
+    return len(line) if line[-1]["onRegion"] is not None else None
+
+
+def root(sprout: Entry, others: Mapping[str, Entry]) -> Entry:
     """The sprout on the core that one leads back to. The block must be readable."""
-    while sprout["onRegion"] is None:
-        sprout = others[sprout["onSprout"]]
-    return sprout
+    return line_of(sprout, others)[-1]
 
 
-def is_twice(sprout: Entry, others: dict[str, Entry]) -> bool:
+def is_twice(sprout: Entry, others: Mapping[str, Entry]) -> bool:
     """Whether its part is there on both sides, because it is mirrored or something it is on is."""
-    while not sprout["mirrored"]:
-        if sprout["onRegion"] is not None:
-            return False
-        sprout = others[sprout["onSprout"]]
-    return True
+    return any(one["mirrored"] for one in line_of(sprout, others))
 
 
 def means(occurrence: Entry) -> str:
@@ -207,6 +207,7 @@ class Room:
 
     regions: frozenset[str]  # where its sprouts begin. A mutation never takes one to another region
     sprouts: int  # the most a founder has
+    deepest: int  # the most parts one on another that a founder has
     twice: bool  # whether any of its parts can be there on both sides
     sided: bool  # whether all of them are, so that none is in the middle where both sides could join
 
@@ -218,9 +219,14 @@ def rooms(o: Ontology) -> dict[str, Room]:
             others = {sprout["address"]: sprout for sprout in block["foundsSprouts"]}
             twice = [is_twice(sprout, others) for sprout in others.values()]
             regions = frozenset(root(sprout, others)["onRegion"] for sprout in others.values())
-            before = found.get(block["block"], Room(frozenset(), 0, False, True))
+            deepest = max(depth(sprout, others) or 0 for sprout in others.values())
+            before = found.get(block["block"], Room(frozenset(), 0, 0, False, True))
             found[block["block"]] = Room(
-                before.regions | regions, max(before.sprouts, len(others)), before.twice or any(twice), before.sided and all(twice)
+                before.regions | regions,
+                max(before.sprouts, len(others)),
+                max(before.deepest, deepest),
+                before.twice or any(twice),
+                before.sided and all(twice),
             )
     return found
 
@@ -253,10 +259,25 @@ def most_parts(o: Ontology, generation: float, joined: bool, only: frozenset[str
         # Only neighbors join, and neighbors begin on the same region. Two sides only meet in a part that is in the middle.
         regions = {region for room in there.values() for region in room.regions if only is None or region in only}
         by_region = [[room for room in there.values() if region in room.regions] for region in regions]
-        parts = max((sum(count(room, all(r.sided for r in here)) for room in here) for here in by_region), default=0)
-    else:
-        parts = sum(count(room, False) for room in there.values())
+        # Whatever is on one side only is there a second time on the other, and that takes as much of what a body can show.
+        most = max(limit["mostParts"] for limit in limits)
+        each = [(here, all(room.sided for room in here)) for here in by_region]
+        return max((min(sum(count(room, sided) for room in here), most // 2 if sided else most) for here, sided in each), default=0)
+    parts = sum(count(room, False) for room in there.values())
     return min(parts, max(limit["mostParts"] for limit in limits))
+
+
+def longest_line(o: Ontology, generation: float, only: frozenset[str] | None = None) -> float:
+    """The most parts one on another that anyone can have so many generations after the founders. Only an Extend puts one on another, and
+    what is attached to a sprout is always in its own block."""
+    limits = [species["bodyLimits"] for species in o.all("SpeciesDefinition") if species["bodyLimits"]]
+    if not limits:
+        return 0
+    deepens = any(happens(mutation, "Extend", "Sprouts") for mutation in o.all("MutationDefinition"))
+    gained = generation * gained_per_passing(o) if deepens and gained_per_passing(o) else 0
+    there = [room.deepest for room in rooms(o).values() if only is None or room.regions & only]
+    longest = max(there, default=0) + gained if there else 0
+    return min(longest, max(limit["deepestBranching"] for limit in limits), max(limit["mostParts"] for limit in limits))
 
 
 def least_measures(reading: Entry, amount: float) -> dict[str, float]:
@@ -307,6 +328,8 @@ def most_by_parts(o: Ontology, reading: Entry, generation: float) -> float:
     if len(set(regions)) > 1:
         return 0
     only = regions[0] if regions else None
+    if amount["gathers"] == "Longest":
+        return longest_line(o, generation, only)
     if amount["gathers"] != "Largest":
         return most_parts(o, generation, joined=False, only=only)
     joins = any(channel["primitive"] == "Joining" for channel in o.all("GrowthChannelDefinition"))
@@ -361,7 +384,7 @@ def body_problems(o: Ontology, i: Holder) -> Iterator[str]:
             if missing or len(set(named)) < len(named):
                 continue
             if name == "committedJoins":
-                yield from (f"{record.label} {problem}" for problem in join_problems(o, i, parts, *named))
+                yield from (type(problem)(f"{record.label} {problem}") for problem in join_problems(o, i, parts, *named))
             elif name == "committedMeasures":
                 has = next((one["level"] for one in parts[named[0]]["measures"] if one["channel"] == record["channel"]), None)
                 if has != record["level"]:
@@ -411,10 +434,20 @@ def join_problems(o: Ontology, i: Holder, parts: dict[PartKey, Entry], one: Part
     ways = {tuple(record[key] for key in PART): record["direction"] for record in i.has("committedDirections") or ()}
     if ways.get(one) is None or ways.get(one) != ways.get(other):
         yield "joins two that haven't both gone the same way"
-    joining = {channel.name for channel in o.all("GrowthChannelDefinition") if channel["primitive"] == "Joining"}
-    settled = {tuple(record[key] for key in PART) for record in i.has("committedMeasures") or () if record["channel"] in joining}
-    if not {one, other} <= settled:
+    joining = {channel.name: channel["joinsAt"] for channel in o.all("GrowthChannelDefinition") if channel["primitive"] == "Joining"}
+    settled = {tuple(record[key] for key in PART): record for record in i.has("committedMeasures") or () if record["channel"] in joining}
+    if not {one, other} <= set(settled):
         yield "joins two, but how readily each joins isn't settled for both"
+        return
+    least = min((settled[one], settled[other]), key=lambda record: record["level"])
+    if least["level"] <= 0:
+        yield f"joins two, but {' '.join(one if least is settled[one] else other)} has nothing to join with"
+    elif least["level"] < joining[least["channel"]]:
+        # It may have joined under other rules, and what has joined stays so.
+        yield Outdated(
+            f"joins two, of which one settled at {least['level']:g}, but by today's {least['channel']}.joinsAt they join from "
+            f"{joining[least['channel']]:g} on"
+        )
 
 
 def neighbors(parts: dict[PartKey, Entry], one: PartKey, other: PartKey) -> bool:

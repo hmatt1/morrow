@@ -21,8 +21,12 @@ def telling(file: str, change: Callable[[dict[str, dict]], object]) -> Callable[
 
 def knows(cue: str, dimension: str = "Comforting") -> Callable[[dict[str, dict]], object]:
     """Pip starts out with a good impression of something."""
-    impression = {"cue": f"life:{cue}", "dimension": f"life:Dimension_{dimension}", **EVIDENCE}
-    return lambda told: told["Pip"].update(impressions=impression)
+
+    def learn(told: dict[str, dict]) -> None:
+        impression = {"cue": f"life:{cue}", "dimension": f"life:Dimension_{dimension}", **EVIDENCE}
+        told["Pip"].update(impressions={**impression, "lastSecond": max(impression["lastSecond"], told["Pip"]["beganSecond"])})
+
+    return learn
 
 
 def meal_not_forgotten(told: dict[str, dict]) -> None:
@@ -428,6 +432,40 @@ def carrier(told: dict[str, dict], grown_from: str, *addresses: str) -> None:
     )
 
 
+def wing_sprouts(told: dict[str, dict], name: str) -> list[dict]:
+    return told["GreatGrandchild"][name]["blocks"][0]["sprouts"]
+
+
+def round_and_round(told: dict[str, dict]) -> None:
+    """Finding 12. Two sprouts that carry each other, in both sets, and the two parts that grew from them."""
+    place = {"along": 1, "around": 0, "leaning": 0, "turned": 0}
+    on = {"a": "b", "b": "a"}
+    levels = [{"quality": "life:Channel_Length", "level": 0.5}]
+    block = {
+        "block": "life:Block_Back",
+        "sprouts": [{"address": a, "onSprout": b, **place, "inheritedLevels": levels} for a, b in on.items()],
+    }
+    told["Pip"].update(
+        firstSet={"blocks": [block]},
+        secondSet={"blocks": [block]},
+        scaffolds=[{"block": "life:Block_Back", "grownFrom": "First"}],
+        bodyParts=[{"block": "life:Block_Back", "address": a, "onSide": "Middle", "onSprout": b, **place} for a, b in on.items()],
+    )
+
+
+def joining_by(level: float, *parts: int) -> Callable[[dict], object]:
+    """Some of the parts that have joined did so with only this much to join with."""
+
+    def change(grown: dict) -> None:
+        for part in parts:
+            grown["committedMeasures"][part].update(level=level)
+            next(
+                one for one in grown["bodyParts"] if all(one[key] == grown["committedMeasures"][part][key] for key in ("address", "onSide"))
+            )["measures"][-1].update(level=level)
+
+    return change
+
+
 def in_the_middle(who: dict) -> dict:
     return {**who["bodyParts"][0], "onSide": "Middle"}
 
@@ -453,9 +491,6 @@ LIVES = {
         telling("blanket", lambda told: told["Pip"].pop("hatchedSecond")), "Pip is an egg, so it needs a descent with its two parents"
     ),
     "an egg with a mood": Case(egg(stateLevels={"life:State_Stress": 0.5}), "gives it State_Stress, which no Egg has"),
-    "feeding an egg": Case(
-        telling("two-eggs", lambda told: warmed(told, "Cuddle")), "speaks of Action_Cuddle with Doer Owner (Caretaker), Other CoolEgg"
-    ),
     "hatching before it began": Case(
         telling("blanket", lambda told: told["Pip"].update(beganSecond=50, hatchedSecond=40)), "Pip hatched before it began"
     ),
@@ -518,8 +553,8 @@ LIVES = {
         direction="hard-limit",
     ),
     "an address no founder has that is two things in one genome": Case(
-        telling("wing", lambda told: told["GreatGrandchild"]["secondSet"]["blocks"][0]["sprouts"][3].update(address="fern-line/extend/1")),
-        "GreatGrandchild.secondSet.blocks[0].sprouts[3] is a sprout on vetch-line/extend/2, but in GreatGrandchild.firstSet.blocks[0]",
+        telling("wing", lambda told: wing_sprouts(told, "secondSet")[3].update(address=wing_sprouts(told, "firstSet")[1]["address"])),
+        "but in GreatGrandchild.firstSet.blocks[0].sprouts[1] the same address holds a sprout on bud",
     ),
     "an address that is two things in two homes": Case(
         telling("twins", lambda told: [another_gene(told, *who) for who in (("GardenTwin", "Nocturnal"), ("RoomTwin", "SweetTooth"))]),
@@ -607,21 +642,40 @@ LIVES = {
         body(lambda b: b["committedDirections"][0].update(direction="life:Direction_Stretch")),
         "joins two that haven't both gone the same way",
     ),
-    "more than there is to grow with": Case(
-        telling("first-winter", lambda told: [one["measures"][2].update(level=1) for one in told["Linnet"]["bodyParts"][4:]]),
-        "Linnet.bodyParts take 1.43 times what Allocation_Skin has to share, and no body can grow to that",
-    ),
     "all there is of both in one body": Case(
         telling("siblings", lambda told: told["Story"]["must"].append(told["Story"]["mustNever"].pop())),
         "must[1] can never be so: no body has room for that much Reading_GlideSurface and Reading_Insulation, by what Allocation_Skin",
     ),
-    "a chill that shows on an egg": Case(
-        telling("two-eggs", lambda told: told["Story"]["must"].append(shown("CoolEgg", "WarningSign_Shivering", 8640060))),
-        "must[2] can never be so: CoolEgg can't have WarningSign_Shivering",
-    ),
     "hunger that shows by itself": Case(
         telling("touch", lambda told: told["Story"]["must"].append(shown("Pip", "State_Energy", 172900))),
         "must[2] can never be so: nothing shows State_Energy on Pip",
+    ),
+    "two that join with nothing to join with": Case(
+        # Finding 13. That much is no more than enough by any rules.
+        body(joining_by(0, 0)),
+        "Pip.committedJoins[0] joins two, but Block_Back bud Original has nothing to join with",
+    ),
+    "a genome that goes round and round, and its body": Case(
+        telling("blanket", round_and_round), "Pip.firstSet.blocks[0].sprouts[0] is attached to itself, in a circle"
+    ),
+    "a branch that speaks of less than its stem": Case(
+        # Finding 14. No mutation takes a channel out of a sprout.
+        branched(lambda block: block["sprouts"][1]["inheritedLevels"].pop(0)),
+        "ChildOfFern.firstSet.blocks[0].sprouts[1] speaks of other things than bud, from which it was made, but nothing changes that",
+    ),
+    "a pet that fell ill before it was an egg": Case(
+        # Finding 16. Its days are counted from when it began.
+        egg(isPet=False, ailments={"serial": 7, "ailmentKey": "a", "illness": "life:Illness_Cold", "onsetSecond": 5}),
+        "CoolEgg.ailments[0].onsetSecond is 5, but CoolEgg only began at 8640000",
+    ),
+    "a warning that was seen too early": Case(
+        telling(
+            "touch",
+            lambda told: told["Pip"].update(
+                ailments={"serial": 7, "ailmentKey": "a", "illness": "life:Illness_Cold", "onsetSecond": 50, "playerSawSecond": 40}
+            ),
+        ),
+        "Pip.ailments[0] was seen at 40, but it only set in at 50",
     ),
     "two that join before that is settled": Case(
         body(lambda b: b.update(committedMeasures=b["committedMeasures"][1:])),

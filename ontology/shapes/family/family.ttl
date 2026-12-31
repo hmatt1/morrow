@@ -22,16 +22,16 @@ life:AppearanceShape a sh:NodeShape ;
     sh:targetClass life:Appearance ;
     sh:closed true ;
     sh:ignoredProperties ( rdf:type ) ;
-    sh:property life:SeenStatesField , life:CommittedDirectionsField , life:CommittedJoinsField , life:UnknownsField ;
+    sh:property life:SeenLevelsField , life:CommittedDirectionsField , life:CommittedJoinsField , life:UnknownsField ;
     sh:property [ sh:path life:partsSeen ; sh:class life:BodyPart ] ;
     sh:property [ sh:path life:nameShown ; sh:datatype xsd:string ; sh:minLength 1 ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:species ; sh:class life:SpeciesDefinition ; sh:maxCount 1 ] .
 
-life:SeenStateShape a sh:NodeShape ;
-    sh:targetClass life:SeenState ;
+life:SeenLevelShape a sh:NodeShape ;
+    sh:targetClass life:SeenLevel ;
     sh:closed true ;
     sh:ignoredProperties ( rdf:type ) ;
-    sh:property life:StateField , life:LevelField .
+    sh:property life:QuantityField , life:LevelField .
 
 # =============================================================================
 # Who is who
@@ -146,7 +146,7 @@ life:VisitEventShape a sh:NodeShape ;
     sh:closed true ;
     sh:ignoredProperties ( rdf:type ) ;
     sh:property life:VisitKeyField ;
-    sh:property life:SeenStatesField ;
+    sh:property life:SeenLevelsField ;
     sh:property [ sh:path life:shares ; sh:class life:SharedEvent ; sh:minCount 1 ; sh:maxCount 1 ] .
 
 life:SharedEventShape a sh:NodeShape ;

@@ -13,12 +13,12 @@ life:ActionShape a sh:NodeShape ;
     sh:targetClass life:ActionDefinition ;
     sh:closed true ;
     sh:ignoredProperties ( rdf:type ) ;
-    sh:property life:SummaryField , life:KeptForField , life:DuringField , life:ShortestSecondsField , life:LongestSecondsField , life:OnlyWhenField , life:EmitsField ;
+    sh:property life:SummaryField , life:KeptForField , life:DuringField , life:ShortestSecondsField , life:LongestSecondsField , life:OnlyWhenField , life:EmitsField , life:MakesField , life:NeedsAffordanceField ;
     sh:property [ sh:path life:performedBy ; sh:datatype life:Performer ; sh:minCount 1 ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:involves ; sh:datatype life:RoleBesidesDoer ] ;
     sh:property [ sh:path life:otherIs ; sh:datatype life:OtherKind ] ;
-    sh:property [ sh:path life:needsAffordance ; sh:class life:AffordanceDefinition ] ;
     sh:property [ sh:path life:toolNeedsAffordance ; sh:class life:AffordanceDefinition ] ;
+    sh:property [ sh:path life:placeNeedsAffordance ; sh:class life:AffordanceDefinition ] ;
     sh:property [ sh:path life:endsWhen ; sh:class life:Test ] ;
     sh:property [ sh:path life:exclusive ; sh:datatype xsd:boolean ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:occupiesOther ; sh:datatype xsd:boolean ; sh:maxCount 1 ] ;
@@ -26,7 +26,6 @@ life:ActionShape a sh:NodeShape ;
     sh:property [ sh:path life:declinedWhen ; sh:class life:Test ] ;
     sh:property [ sh:path life:moves ; sh:class life:Move ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:leavesOpen ; sh:datatype xsd:double ; sh:maxCount 1 ] ;
-    sh:property [ sh:path life:makes ; sh:class life:Making ] ;
     sh:property [ sh:path life:staysInside ; sh:datatype xsd:boolean ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:effort ; sh:datatype xsd:double ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:effortScaledBy ; sh:class life:Factor ] ;
@@ -75,7 +74,7 @@ life:OtherKindRule a sh:NodeShape ;
 life:EmergencyRule a sh:NodeShape ;
     sh:targetClass life:ActionDefinition ;
     life:enforces life:Game12 ;
-    sh:message "Nothing may stand in the way of an emergency: a Caretaker does it to a creature that has Hatched, with no thing or place that could be in use or lacking, and it has no onlyWhen, needsAffordance or declinedWhen." ;
+    sh:message "Nothing may stand in the way of an emergency: a Caretaker does it to a creature that has Hatched, with no thing or place that could be in use or lacking, and it has no onlyWhen, needsAffordance, placeNeedsAffordance or declinedWhen." ;
     sh:or (
         [ sh:not [ sh:property [ sh:path life:emergency ; sh:hasValue true ] ] ]
         [ sh:property [ sh:path life:performedBy ; sh:hasValue "Caretaker"^^life:Performer ] ;
@@ -83,6 +82,7 @@ life:EmergencyRule a sh:NodeShape ;
           sh:property [ sh:path life:involves ; sh:hasValue "Other"^^life:RoleBesidesDoer ; sh:maxCount 1 ] ;
           sh:property [ sh:path life:onlyWhen ; sh:maxCount 0 ] ;
           sh:property [ sh:path life:needsAffordance ; sh:maxCount 0 ] ;
+          sh:property [ sh:path life:placeNeedsAffordance ; sh:maxCount 0 ] ;
           sh:property [ sh:path life:declinedWhen ; sh:maxCount 0 ] ]
     ) .
 
@@ -108,7 +108,6 @@ life:DimensionShape a sh:NodeShape ;
     sh:property [ sh:path life:watchingScaledBy ; sh:class life:Factor ] ;
     sh:property [ sh:path life:learnsFrom ; sh:class life:StateDefinition ; sh:minCount 1 ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:goodWhen ; sh:datatype life:RiseOrFall ; sh:minCount 1 ; sh:maxCount 1 ] ;
-    sh:property [ sh:path life:fullOutcome ; sh:datatype xsd:double ; sh:minExclusive 0.0 ; sh:minCount 1 ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:credits ; sh:datatype life:Credited ; sh:minCount 1 ] ;
     sh:property [ sh:path life:evidenceForHalf ; sh:datatype xsd:double ; sh:minExclusive 0.0 ; sh:minCount 1 ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:fadesHalfLifeDays ; sh:datatype xsd:double ; sh:minExclusive 0.0 ; sh:minCount 1 ; sh:maxCount 1 ] ;

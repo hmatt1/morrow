@@ -451,9 +451,6 @@
     "fullAt": {
       "@type": "xsd:double"
     },
-    "fullOutcome": {
-      "@type": "xsd:double"
-    },
     "gathered": {
       "@type": "xsd:double"
     },
@@ -929,6 +926,9 @@
     "placeKind": {
       "@type": "@id"
     },
+    "placeNeedsAffordance": {
+      "@type": "@id"
+    },
     "plasticityAfterClosing": {
       "@type": "xsd:double"
     },
@@ -985,6 +985,9 @@
     },
     "recognized": {
       "@type": "@id"
+    },
+    "refusesBefore": {
+      "@type": "xsd:integer"
     },
     "region": {
       "@type": "@id"
@@ -1064,11 +1067,11 @@
     "seenIn": {
       "@type": "@id"
     },
+    "seenLevels": {
+      "@type": "@id"
+    },
     "seenSecond": {
       "@type": "xsd:integer"
-    },
-    "seenStates": {
-      "@type": "@id"
     },
     "seenThing": {
       "@type": "@id"
@@ -1125,9 +1128,6 @@
       "@type": "@id"
     },
     "source": {
-      "@type": "@id"
-    },
-    "sparedFrom": {
       "@type": "@id"
     },
     "species": {

@@ -7,7 +7,7 @@
 # class has one field that only it has (recognizedBy).
 #
 # Roles, the same everywhere: Doer (an Agent), Other (an Agent), Thing, Tool (another Thing) and Place. Self is the entity a rule is about: in an
-# influence, a drive or a temper the entity itself; in an action the Doer, but in its declinedWhen the Other; in a kind of
+# influence, a drive or a temper the entity itself; in an action the Doer, but in its declinedWhen the Other, and Place is where the Doer is unless the action involves one; in a kind of
 # thing or place, that thing or place; in an illness the ill creature; in a happening its place.
 
 # =============================================================================
@@ -53,9 +53,9 @@ life:NoneOfTest a owl:Class ;
     rdfs:comment "Passes when none of its tests does." .
 
 life:quantity a owl:ObjectProperty ;
-    rdfs:domain [ a owl:Class ; owl:unionOf ( life:QuantityTest life:QuantityFactor ) ] ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:QuantityTest life:QuantityFactor life:SeenLevel ) ] ;
     rdfs:range life:Quantity ;
-    rdfs:comment "What is read. A gene is read as it shows, a signal as its highest current exposure, and a reading as its level." .
+    rdfs:comment "What is read, or was seen. A gene is read as it shows, a signal as its highest current exposure, and a reading as its level." .
 
 life:of a owl:DatatypeProperty ;
     life:defaultsTo "Self" ;
@@ -202,7 +202,7 @@ life:signal a owl:ObjectProperty ;
     rdfs:comment "The signal it is about: the one given, or in a delay the one whose traces take the credit." .
 
 life:level a owl:DatatypeProperty ;
-    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Emission life:StartingState life:Exposure life:AfterEffect life:Allele life:InheritedLevel life:Measure life:CommittedMeasure life:SeenState ) ] ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Emission life:StartingState life:Exposure life:AfterEffect life:Allele life:InheritedLevel life:Measure life:CommittedMeasure life:SeenLevel ) ] ;
     rdfs:range xsd:double ;
     life:unit life:Level ; life:moreMeans "a stronger signal, or a higher level" ;
     rdfs:comment "How much of it there is. An emission's scaledBy make it smaller before anyone receives it." .

@@ -1,0 +1,45 @@
+{
+  "@context": "../../../../context.jsonld",
+  "@graph": [
+    {
+      "@id": "life:Story_HomeEgg", "@type": "Story",
+      "tells": "Pip and its own grown child Sprout live in one cottage. Their player says yes for each of them, and an egg comes of that. No friend had to come by, and nobody asks whether the two are related.",
+      "inputs": [
+        {
+          "inputId": "yes-for-pip", "second": 17280060, "sequence": 1,
+          "payload": { "pairsUp": "life:Pip", "pairsWith": "life:Sprout", "pairedBy": "life:Pairing_Friends", "offerKey": "alder/1/2/b" }
+        },
+        {
+          "inputId": "yes-for-sprout", "second": 17280060, "sequence": 2,
+          "payload": { "pairsUp": "life:Sprout", "pairsWith": "life:Pip", "pairedBy": "life:Pairing_Friends", "offerKey": "alder/1/2/a" }
+        },
+        {
+          "inputId": "the-egg", "second": 17280120, "sequence": 1,
+          "payload": { "claimsChild": "alder/1/2/a+alder/1/2/b/child/1", "location": { "inPlace": "life:Room" } }
+        }
+      ],
+      "arrivals": [{ "newcomer": "life:Egg", "broughtBy": "the-egg" }],
+      "must": [
+        { "individual": "life:Pip", "pairedWith": "life:Sprout", "bySecond": 17280060 },
+        { "childKey": "alder/1/2/a+alder/1/2/b/child/1", "claimedBy": "life:Cottage", "bySecond": 17280120 }
+      ]
+    },
+    { "@id": "life:ThisWorld", "@type": "World", "lastBoundary": 17280000 },
+    { "@id": "life:Cottage", "@type": "Home", "homeKind": "life:HomeKind_Cottage", "key": "alder/1/2" },
+    { "@id": "life:Room", "@type": "Place", "placeKind": "life:PlaceKind_Room", "home": "life:Cottage" },
+    {
+      "@id": "life:Pip", "@type": "Creature",
+      "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0, "whereabouts": { "inPlace": "life:Room" }, "key": "alder/1/5"
+    },
+    {
+      "@id": "life:Moss", "@type": "Creature",
+      "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0, "whereabouts": { "inPlace": "life:Room" }, "key": "alder/1/6"
+    },
+    {
+      "@id": "life:Sprout", "@type": "Creature",
+      "species": "life:Species_Morrow", "beganSecond": 8640000, "hatchedSecond": 8899200, "whereabouts": { "inPlace": "life:Room" },
+      "key": "alder/1/2/c+alder/1/2/d/child/1", "geneticOrigin": "alder/1/2/c+alder/1/2/d/origin/1",
+      "descent": { "firstParent": "life:Pip", "secondParent": "life:Moss" }
+    }
+  ]
+}

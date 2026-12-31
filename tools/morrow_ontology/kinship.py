@@ -162,6 +162,9 @@ def too_new(o: Ontology, holder: Entry, rules: int) -> Iterator[str]:
 def strayed(inherited: Entry, side: Entry, terms: Entry) -> Iterator[str]:
     """What a child's set holds that can't have come from this parent, by whatever can happen as a block is passed on."""
     carried = [side[name] for name in ("firstSet", "secondSet")]
+    # One of the two is passed on whole, and nothing that can happen to it takes the block itself away.
+    for name in sorted(blocks_of(carried[0]) & blocks_of(carried[1]) - blocks_of(inherited)):
+        yield f"{inherited.label} has no {name}, but both sets of its parent {side['parentKey']} do, so one of them was passed on"
     for block in inherited["blocks"]:
         variants = [variant for one in carried for variant in one["blocks"] if variant["block"] == block["block"]]
         if not variants:
@@ -174,6 +177,11 @@ def strayed(inherited: Entry, side: Entry, terms: Entry) -> Iterator[str]:
     for unknown in inherited["unknowns"]:
         if said(unknown) not in kept:
             yield f"{unknown.label} isn't as {side['parentKey']} carries it, but what nobody here knows is passed on letter for letter"
+
+
+def blocks_of(inherited: Entry) -> set[str]:
+    """The names of all blocks in a set, those included that nobody here knows."""
+    return {block["block"] for block in inherited["blocks"]} | {unknown["unknownName"] for unknown in inherited["unknowns"]}
 
 
 def differences(block: Entry, before: Entry, terms: Entry) -> Iterator[str]:

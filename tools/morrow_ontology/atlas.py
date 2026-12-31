@@ -6,8 +6,8 @@ import json
 import re
 from collections.abc import Iterable
 
-from .causality import fewest_generations, goes_both_ways, is_a, sign
-from .model import DIRECTIONS, SAMPLES, Class, Component, Entry, Field, Ontology, directions
+from .causality import fewest_generations, goes_both_ways, is_a, sign, withheld
+from .model import DIRECTIONS, MANIFEST, SAMPLES, Class, Component, Entry, Field, Ontology, directions
 from .stories import read_all
 
 INTRODUCTION = """# Atlas
@@ -270,9 +270,11 @@ def reading_table(o: Ontology) -> str:
         if reckoned.cls.name == "BodyMeasure":
             each = " times ".join(map(plain, reckoned["multiplies"]))
             where = f", of parts {listed(map(test_in_words, reckoned['where']))}" if reckoned["where"] else ""
-            says = {"Sum": f"all {each}", "Largest": f"the largest {each}", "Count": "how many parts"}[reckoned["gathers"]] + where
+            says = {"Sum": f"all {each}", "Largest": f"the largest {each}", "Count": "how many parts"}
+            says = (says | {"Longest": f"the longest line of {each}"})[reckoned["gathers"]] + where
         elif reckoned.cls.name == "HeadCount":
-            says = f"how many {listed(map(str.lower, reckoned['includes']))} are in its {plain(reckoned['within'])}"
+            only = f" that are {listed(map(plain, reckoned['needsAffordance']))}" if reckoned["needsAffordance"] else ""
+            says = f"how many {listed(map(str.lower, reckoned['includes']))}{only} are in its {plain(reckoned['within'])}"
         elif reckoned.cls.name == "Age":
             says = f"its age in days, from {reckoned['ageSince']}"
         else:
@@ -340,7 +342,10 @@ def action_table(o: Ontology, performer: str) -> str:
             "Other": f" ({listed(map(str.lower, action['otherIs']), 'or')})",
             "Place": "" if action["leavesOpen"] is None else f" ({'opens' if action['leavesOpen'] else 'shuts'} the way there)",
         }
+        where = f" that is {listed(map(plain, action['placeNeedsAffordance']))}" if action["placeNeedsAffordance"] else ""
+        says["Place"] += where
         involved = ", ".join(f"{role}{says[role]}" for role in action["involves"])
+        involved += f" in a Place{where}" if where and "Place" not in action["involves"] else ""
         row = [f"**{plain(action.name)}**", action["summary"], involved, listed(map(test_in_words, action["onlyWhen"]))]
         if performer == "Creature":
             row.append("; ".join(listed(map(factor_in_words, pull["scaledBy"])) or "always" for pull in action["appeal"]))
@@ -376,7 +381,7 @@ def illness_table(o: Ontology) -> str:
         signs = " ".join(o.entry(name)["playerSees"] for name in illness["warningSign"])
         sets_in, clears = (listed(map(test_in_words, illness[key])) for key in ("setsInWhen", "clearsWhen"))
         helps = ", ".join(plain(name) + (" (an emergency)" if o.entry(name)["emergency"] else "") for name in illness["relievedBy"])
-        spared = ", ".join(map(plain, illness["sparedFrom"]))
+        spared = ", ".join(map(plain, withheld(o, illness)))
         rows.append([f"**{plain(illness.name)}**", signs, sets_in, clears, helps, spared, kills])
     return table(
         ["Illness", "What the player sees", "Sets in at", "Clears at", "What helps", "What nobody may do to it then", "Can kill"], rows
@@ -425,8 +430,11 @@ def direction_table(o: Ontology) -> str:
             for node in json.loads(path.read_text(encoding="utf-8"))["@graph"]
         ]
         says = "; ".join(f"`{node['@id'].removeprefix('life:')}`: {node['summary']}" for node in declared)
-        rows.append([f"**{name.replace('-', ' ')}**", says, " ".join(node["tells"] for node in told if node["@type"] == "Story")])
-    return table(["Direction", "What it declares, in place of a sample of the same name", "A story of it"], rows)
+        manifest = folder / MANIFEST
+        leaves = json.loads(manifest.read_text(encoding="utf-8")) if manifest.is_file() else {}
+        without = "; ".join(f"{key} {', '.join(name.removeprefix('life:') for name in names)}" for key, names in leaves.items())
+        rows.append([f"**{name.replace('-', ' ')}**", says, without, " ".join(node["tells"] for node in told if node["@type"] == "Story")])
+    return table(["Direction", "What it declares, in place of a sample of the same name", "What it leaves out", "A story of it"], rows)
 
 
 # ---- How the game is built ----
@@ -785,8 +793,9 @@ def generate(o: Ontology) -> str:
         pairing_table(o),
         "Where a family lives, and who can come to live there.",
         home_table(o),
-        "How a family is kept to size is a choice in data. Each of these is a folder in `ontology/samples/directions` that is laid over "
-        "the samples, and the same vocabulary and rules hold with every one of them.",
+        "How a family is kept to size is a choice in data, and so is what sort of game this is. Each of these is a folder in "
+        "`ontology/samples/directions` that is laid over the samples. The same vocabulary holds with every one of them, and the same rules "
+        "but for those that one lifts for itself.",
         direction_table(o),
         *definitions(o),
     ]

@@ -1,0 +1,10 @@
+{
+  "@context": "../../../context.jsonld",
+  "@graph": [
+    {
+      "@id": "life:Pairing_Friends", "@type": "PairingDefinition",
+      "summary": "Any two grown pets of one home, whenever their player says so. There is one egg, and it stays.",
+      "meetIn": "Home", "offspring": "Siblings", "alsoWhen": [{ "duringStage": "life:LifeStage_Adult" }]
+    }
+  ]
+}

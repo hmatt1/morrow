@@ -1,0 +1,4 @@
+{
+  "skips": ["life:Story_OneSided", "life:Story_Stranger"],
+  "lifts": ["Game 8", "Game 9"]
+}
