@@ -142,7 +142,7 @@ life:MeetShape a sh:NodeShape ;
     sh:property life:TheirWorldKeyField , life:TheirBranchField , life:TheirHomeKeyField ;
     sh:property life:CommonRulesField ;
     sh:property [ sh:path life:happensIn ; sh:class life:Place ; sh:minCount 1 ; sh:maxCount 1 ] ;
-    sh:property [ sh:path life:ourBranch ; sh:datatype xsd:string ; sh:minLength 1 ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:ourRun ; sh:datatype xsd:string ; sh:minLength 1 ; sh:minCount 1 ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:introduces ; sh:class life:Introduction ; sh:minCount 1 ; sh:maxCount 1 ] .
 
 life:VisitEventShape a sh:NodeShape ;
@@ -299,6 +299,7 @@ life:OfferShape a sh:NodeShape ;
     sh:property life:PairedByField ;
     sh:property life:InVisitField ;
     sh:property life:RulesVersionField ;
+    sh:property [ sh:path life:secondsIn ; sh:datatype xsd:integer ; sh:minInclusive 0 ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:brings ; sh:class life:Contribution ; sh:minCount 1 ; sh:maxCount 1 ] .
 
 life:SettlementShape a sh:NodeShape ;

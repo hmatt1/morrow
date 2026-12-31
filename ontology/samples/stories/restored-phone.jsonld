@@ -11,7 +11,7 @@
             {
               "inputId": "bramble-again", "second": 8640060, "sequence": 1,
               "payload": {
-                "visitKey": "alder-5e+birch-a9", "ourPet": "life:Pip", "ourSide": "First", "theirWorldKey": "birch", "theirBranch": "1", "ourBranch": "2",
+                "visitKey": "alder-5e+birch-a9", "ourPet": "life:Pip", "ourSide": "First", "theirWorldKey": "birch", "theirBranch": "1", "ourRun": "run-2",
                 "theirHomeKey": "birch/1/2", "commonRules": 1, "happensIn": "life:PipsRoom",
                 "introduces": {
                   "key": "birch/1/5", "looks": { "nameShown": "Bramble", "species": "life:Species_Morrow" },
@@ -173,7 +173,7 @@
         { "childKey": "alder/1/2/c0+birch/1/2/77/child/1", "claimedBy": "life:PipsCottage", "bySecond": 8640180 }
       ]
     },
-    { "@id": "life:PipsWorld", "@type": "World", "lastBoundary": 8640000, "worldKey": "alder", "branch": "2" },
+    { "@id": "life:PipsWorld", "@type": "World", "lastBoundary": 8640000, "worldKey": "alder", "branch": "2", "run": "run-2" },
     { "@id": "life:PipsCottage", "@type": "Home", "homeKind": "life:HomeKind_Cottage", "key": "alder/1/2" },
     { "@id": "life:PipsRoom", "@type": "Place", "placeKind": "life:PlaceKind_Room", "home": "life:PipsCottage" },
     {

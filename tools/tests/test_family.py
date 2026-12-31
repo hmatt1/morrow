@@ -523,7 +523,7 @@ def learned_later(told: dict[str, dict]) -> None:
         key: visit[key]
         for key in ("visitKey", "ourPet", "ourSide", "theirWorldKey", "theirBranch", "theirHomeKey", "commonRules", "happensIn")
     }
-    meet["ourBranch"] = "1"
+    meet["ourRun"] = "run-1"
     lineages = [
         {"key": "cedar/1/5", "geneticOrigin": "cedar/1/5", "foundedIn": "cedar"},
         {"key": "birch/1/5", "geneticOrigin": "o", "firstParentKey": "alder/1/5", "secondParentKey": "reed/1/5"},
@@ -849,8 +849,8 @@ AGREED = {
     ),
     "a visit of the phone that broke": Case(
         # Third review. This world goes on from an older save, and a visit of before begins once more.
-        told_as("restored-phone", lambda told: asked(told)[0]["payload"].update(ourBranch="1")),
-        "is with copy 1 of PipsWorld, but this is copy 2, so nothing comes of it here",
+        told_as("restored-phone", lambda told: asked(told)[0]["payload"].update(ourRun="run-1")),
+        "is with run-1 of PipsWorld's app, but this is run-2, so nothing comes of it here",
     ),
     "both agreed, and nothing to show for it": Case(
         told_as("restored-phone", lambda told: told["BramblesWorld"]["settled"][0].pop("seal")),

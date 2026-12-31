@@ -160,7 +160,7 @@ life:offers a owl:ObjectProperty ;
     life:untilEnded true ;
     rdfs:domain life:Offers ;
     rdfs:range life:Offer ;
-    rdfs:comment "This world's own, and those of others that wait for this player to say yes. Once one of each is here the pairing is worked out and approved, and both go. Of several of one home the last counts. What is left of them ends with the visit, and is never approved later." .
+    rdfs:comment "This world's own, and those of others that wait for this player to say yes. Once one of each is here the pairing is worked out and approved, and both go. Of several of one home the one that was made last counts. What is left of them ends with the visit, and is never approved later." .
 
 life:Offer a owl:Class ;
     rdfs:subClassOf life:Record ;

@@ -37,6 +37,7 @@ class Offered:
     way: str
     since: When
     until: When = NEVER
+    made: int = 0  # how long after the visit began, as its home says. Of two that wait the later one counts
 
     def is_open(self, at: When) -> bool:
         return self.since <= at < self.until
@@ -126,7 +127,9 @@ def dealings(story: Story, world: World) -> Dealings:
 
 def _hear(here: Dealings, offer: Entry, since: When) -> None:
     side = offer["brings"]
-    told = Offered(offer["offerKey"], side["parentKey"], side["homeKey"], offer["inVisit"], offer["pairedBy"], since)
+    told = Offered(
+        offer["offerKey"], side["parentKey"], side["homeKey"], offer["inVisit"], offer["pairedBy"], since, made=offer.get("secondsIn") or 0
+    )
     (here.ours if told.home in here.homes else here.theirs).setdefault(told.key, told)
 
 
@@ -153,14 +156,16 @@ def prospects(story: Story, world: World) -> Iterator[Prospect]:
 def taken_by(here: Dealings, ours: Offered) -> tuple[When, str]:
     """The one offer of theirs that this one meets while it is open, and when. Approved or not, it is over with that, so no other can have
     it. Of those that wait already the last counts, and after that the first that comes, by itself or in their yes."""
-    came = [(one.since, one.key) for one in here.theirs.values() if one.visit == ours.visit and one.until > max(one.since, ours.since)]
+    came = [
+        (one.since, one.made, one.key) for one in here.theirs.values() if one.visit == ours.visit and one.until > max(one.since, ours.since)
+    ]
     for at, pairing, _ in here.told:
         sides = sides_of(pairing)
         if at > ours.since and ours.key in [side["offerKey"] for side in sides]:
-            came += [(at, side["offerKey"]) for side in sides if side["offerKey"] != ours.key]
+            came += [(at, 0, side["offerKey"]) for side in sides if side["offerKey"] != ours.key]
     if waiting := [one for one in came if one[0] <= ours.since]:
-        return ours.since, max(waiting)[1]
-    at, key = min(came, default=(NEVER, ""))
+        return ours.since, max(waiting, key=lambda one: (one[1], one[0]))[2]
+    at, _, key = min(came, default=(NEVER, 0, ""))
     return (at, key) if at < ours.until else (NEVER, "")
 
 

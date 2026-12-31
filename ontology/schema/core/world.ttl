@@ -314,13 +314,18 @@ life:rulesVersion a owl:DatatypeProperty ;
 life:Branch a owl:Class ;
     rdfs:subClassOf life:Component ;
     life:ownedBy life:World ;
-    life:alsoWrittenBy "The app, when it creates the world, and again whenever it goes on from a restored copy." ;
-    rdfs:comment "Which copy of a world this is." .
+    life:alsoWrittenBy "The app, when it creates the world, again whenever it goes on from a restored copy, and its run each time it starts." ;
+    rdfs:comment "Which copy of a world this is, and which run of its app." .
 
 life:branch a owl:DatatypeProperty ;
     rdfs:domain life:Branch ;
     rdfs:range xsd:string ;
     rdfs:comment "Drawn anew from true chance each time a save is restored. It is part of every key given from then on, so that two copies that live on separately never give the same one. Keys that were given before stay as they are. Nothing else ever asks whether a world was restored." .
+
+life:run a owl:DatatypeProperty ;
+    rdfs:domain life:Branch ;
+    rdfs:range xsd:string ;
+    rdfs:comment "Drawn anew from true chance each time the app starts and the world goes on from a save, whichever that is. A visit belongs to one run and is over with it. No key and no chance ever comes from it, so how often the app was started changes nothing else." .
 
 life:Clock a owl:Class ;
     rdfs:subClassOf life:Component ;

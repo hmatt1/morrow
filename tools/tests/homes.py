@@ -11,6 +11,7 @@ What is only written down for the test stands apart in each: a home never looks 
 
 from __future__ import annotations
 
+import itertools
 import os
 import random
 import sys
@@ -24,6 +25,8 @@ from morrow_ontology.kinship import APART, RELATED, Known, learn, relation
 WITHIN = 2  # how many generations back count. Any number will do, and so will those below
 KEPT_HOURS = (24, 72, 168)  # how long an applied input is remembered, by the version of the rules
 NAMES = ("A", "B", "C")
+
+RUNS = itertools.count(1)  # each time an app starts it draws a number that no run ever had, by true chance
 
 type Lineages = tuple[tuple[str, Known], ...]
 
@@ -41,6 +44,7 @@ class Offer:
     parent: str
     genome: str
     lineages: Lineages
+    made: int = 0  # how long after its visit began
 
 
 @dataclass(frozen=True)
@@ -92,6 +96,7 @@ class Message:
     returns: Seal | None = None  # of an approval: the one the other home once gave with its own, if that has got there
     begins: Visit | None = None  # of a Meet
     branch: str = ""  # of a Meet: the one copy of the home that this visit is with
+    run: int = 0  # of a Meet: the one run of its app that this visit is with
     lineages: Lineages = ()
 
 
@@ -104,6 +109,14 @@ class Request:
     hour: int
     about: str
     offer: str = ""
+    number: int = 0  # which comes later of two
+
+
+def brought_apart(one: Offer, other: Offer, knows: dict[str, Known] | None = None) -> bool:
+    known = dict(knows or {})
+    for key, told in (*one.lineages, *other.lineages):
+        learn(known, key, told)
+    return relation(known, one.parent, other.parent, WITHIN) == APART
 
 
 # ---- A home ----
@@ -132,6 +145,7 @@ class Home:
     refuses_before: int = 0
     kept_hours: int = 72
     hour: int = 0
+    run: int = field(default_factory=lambda: next(RUNS))
     # Only for the test: what really happened in the life of this copy, whatever it has kept of that
     made: set[str] = field(default_factory=set)  # offers
     approved: set[str] = field(default_factory=set)  # pairings it said yes to itself
@@ -198,11 +212,8 @@ class Home:
         return tuple(sorted(found.items()))
 
     def are_apart(self, one: Offer, other: Offer) -> bool:
-        """By what both sides brought, and by all that this home has learned up to now."""
-        known = dict(self.knows)
-        for key, told in (*one.lineages, *other.lineages):
-            learn(known, key, told)
-        return relation(known, one.parent, other.parent, WITHIN) == APART
+        """By what both sides brought, which has to show it to anybody for good, and also by all that this home has learned up to now."""
+        return brought_apart(one, other) and brought_apart(one, other, self.knows)
 
     def work_out(self, one: Offer, other: Offer) -> Pairing:
         """What comes of two offers, and of nothing else."""
@@ -217,6 +228,10 @@ class Home:
     def is_what_we_would_write(self, told: Pairing) -> bool:
         """Letter for letter, of a pairing with our open offer in it."""
         return told.of(self.name) == self.offers[told.of(self.name).key] and told == self.work_out(*told.sides)
+
+    def holds_together(self, told: Pairing) -> bool:
+        """Otherwise it was damaged, and who knows what it said."""
+        return told == self.work_out(*told.sides)
 
     def is_ours(self, seal: Seal | None, told: Pairing) -> bool:
         """Whether this home has sealed that very pairing, in whatever copy of it."""
@@ -279,8 +294,8 @@ class Home:
             yield from self.hear(message)
 
     def is_with_us(self, meet: Message) -> bool:
-        """A visit is between two copies. One that goes on from an older save has no part in those of the copy before it."""
-        return meet.branch == self.branch
+        """A visit is between two apps that run. One that has started again since, from whatever save, has no part in it any more."""
+        return meet.run == self.run
 
     def says_again(self, friend: str) -> Iterator[Message]:
         """Every yes it ever gave that home, whatever became of it here."""
@@ -295,8 +310,8 @@ class Home:
             yield from self.refuse(theirs)
         elif (ours := self.ours(theirs.visit)) and self.look_at(ours, theirs):
             yield self.our_yes(self.work_out(ours, theirs))
-        else:
-            if before := self.theirs(theirs.visit):
+        elif (before := self.theirs(theirs.visit)) is None or before.made <= theirs.made:
+            if before:
                 del self.offers[before.key]
             self.offers[theirs.key] = theirs
 
@@ -315,7 +330,7 @@ class Home:
         elif self.is_ours(returns, told):
             self.pairings[told.key] = told
             self.make_final(told, seal)
-        else:
+        elif self.holds_together(told):
             yield from self.refuse(theirs)
 
     def on_Refusal(self, ours: str) -> Iterator[Message]:
@@ -346,10 +361,11 @@ class Home:
         visit = self.visits.get(request.about)
         if visit is None or not visit.under_way or self.state(request.about) != "Open":
             return
-        if not self.has_room():
+        if not self.has_room() or visit.pet not in self.pets:
             return
         theirs = self.theirs(request.about)
-        ours = Offer(request.offer, self.name, request.about, visit.pet, self.pets[visit.pet], self.lineages_of(visit.pet))
+        brings = (visit.pet, self.pets[visit.pet], self.lineages_of(visit.pet))
+        ours = Offer(request.offer, self.name, request.about, *brings, made=request.number)
         self.offers[ours.key] = ours
         self.made.add(ours.key)
         self.places.add(ours.key)
@@ -388,7 +404,8 @@ class Home:
         self.waiting = [(since, message) for since, message in self.waiting if since >= self.refuses_before]
 
     def go_on(self) -> None:
-        """From its last save, after the app died: whatever visit was under way is over."""
+        """From its last save, after the app died or on another phone, whether or not anybody notices that. Every visit is over."""
+        self.run = next(RUNS)
         for visit in [key for key, visit in self.visits.items() if visit.under_way]:
             self.on_VisitEnds(visit)
 
@@ -517,6 +534,7 @@ class Story:
             must(ours.key in home.made, "a home said yes to what its player never did")
             must(home.are_apart(*pairing.sides), "relatives have paired")
             must(self.lies or relation(self.truth, ours.parent, theirs.parent, WITHIN) != RELATED, "relatives have paired")
+            must(brought_apart(*pairing.sides), "nobody can see from what was agreed that they weren't related")
         self.dropped |= {offer for offer in home.given_up - before.given_up if not self.approved_with(home, offer)}
         spent = [home.pairings[key].of(name).key for key in home.approved & set(home.pairings)]
         must(len(spent) == len(set(spent)), "one yes went into two pairings")
@@ -557,7 +575,7 @@ class Story:
         for home, ours, friend, theirs in ((one, pet, other, guest), (other, guest, one, pet)):
             lineages = tuple((key, self.as_told(key, told)) for key, told in friend.lineages_of(theirs))
             begins = Visit(ours, theirs, friend.name)
-            self.on_the_way.append(Message("Meet", home.name, visit, begins=begins, branch=home.branch, lineages=lineages))
+            self.on_the_way.append(Message("Meet", home.name, visit, begins=begins, branch=home.branch, run=home.run, lineages=lineages))
         self.sent += self.on_the_way[-2:]
         return visit
 
@@ -596,11 +614,17 @@ class Story:
         if told := [message for message in self.on_the_way if message.kind == "ApprovalArrives"]:
             message = self.chance.choice(told)
             pairing, home = message.about, message.to
+            if not self.anyone().holds_together(pairing):
+                return  # Damaged once. Twice could make something whole of it again, and that is no accident.
             if (what := self.chance.random()) < 0.3:
                 # It says that both had agreed, and has nothing to show for it.
                 self.on_the_way[self.on_the_way.index(message)] = replace(message, returns=Seal("nobody", pairing))
                 return
-            if what < 0.6:
+            if what < 0.45:
+                # Another offer of ours is named than the one it is about.
+                sides = tuple(replace(side, key=self.fresh(home)) if side.home == home else side for side in pairing.sides)
+                changed = replace(pairing, sides=sides)
+            elif what < 0.7:
                 sides = [replace(side, genome="other genes") if side.home == home else side for side in pairing.sides]
                 changed = Home.work_out(self.anyone(), *sides)
             else:
@@ -609,7 +633,7 @@ class Story:
             self.on_the_way[self.on_the_way.index(message)] = replace(message, about=changed)
 
     def ask(self, home: Home, kind: str, about: str, offer: str = "") -> Home:
-        request = Request(kind, self.fresh("r"), self.hour, about, offer)
+        request = Request(kind, self.fresh("r"), self.hour, about, offer, self.count)
         self.asked.append((home.name, request))
         return self.happen(home, lambda one: one.ask(request))
 
