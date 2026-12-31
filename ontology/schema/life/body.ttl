@@ -47,7 +47,7 @@ life:travelScaledBy a owl:ObjectProperty ;
 life:temper a owl:ObjectProperty ;
     rdfs:domain life:SpeciesDefinition ;
     rdfs:range life:TemperDefinition ;
-    rdfs:comment "How creatures of this kind choose. A kind that doesn't choose this way, or not at all, has none." .
+    rdfs:comment "How creatures of this kind choose. A kind without a mind, such as a plant, has none. It never does anything by itself, expects nothing, learns nothing and has no Character traits. All else is as in any creature." .
 
 life:CoreDefinition a owl:Class ;
     rdfs:subClassOf life:Definition ;

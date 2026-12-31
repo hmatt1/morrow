@@ -31,7 +31,12 @@ group that says canBeLifted can be taken out of rules.ttl: then `o.is_lifted("Ga
 
 Directions: ontology/samples/directions has a folder for each way the game could go. `load(root, direction="hard-limit")` lays one over
 the samples: what it declares takes the place of a sample with the same name. Its direction.json, if it has one, says which samples it
-`removes`, which stories it `skips` and which rules it `lifts`, for that direction alone. It is data and nothing else.
+`removes`, which stories it `skips` and which rules it `lifts`, for that direction alone, and can sum itself up in `summary`. It is
+data and nothing else.
+
+Modules: a folder of ontology/schema that nothing outside it names can be left out, with what belongs to it in the other folders.
+Population is one. What it says of a class of another folder, such as that its own entities have a component too, it says in its own
+files. `o.folder_of("Cohort")` is the folder a class or a system is in.
 """
 
 from __future__ import annotations
@@ -62,6 +67,9 @@ SAMPLES = "samples"
 DIRECTIONS = "directions"
 # What a direction leaves out, in its folder.
 MANIFEST = "direction.json"
+
+# The folders of ontology/schema that can be left out, because nothing outside them names anything in them.
+MODULES = ("population",)
 
 # The roots whose classes have fields.
 ROOTS = ("Definition", "Part", "Record", "Component", "System")
@@ -241,8 +249,9 @@ class Class:
 class Component(Class):
     owned_by: tuple[str, ...]
     write_once: bool
-    writers_because: str | None
+    writers_because: str | None  # every reason there is, one after another
     also_written_by: str | None
+    sets_aside: bool = False  # whether what runs for its owner one at a time skips whoever has a value in it
 
 
 @dataclass(frozen=True)
@@ -315,6 +324,7 @@ class Ontology:
     entities: dict[str, EntityClass] = field(default_factory=dict)
     entries: dict[str, Entry] = field(default_factory=dict)
     files: dict[str, str] = field(default_factory=dict)  # the file each entry is in, from ontology/
+    folders: dict[str, str] = field(default_factory=dict)  # the folder of ontology/schema each class is declared in
     rules: dict[str, Rule] = field(default_factory=dict)
     rule_groups: dict[str, RuleGroup] = field(default_factory=dict)
     rule_facts: Graph = field(default_factory=Graph)
@@ -368,6 +378,14 @@ class Ontology:
 
     def is_sample(self, name: str) -> bool:
         return self.files.get(name, "").startswith(f"{SAMPLES}/")
+
+    def folder_of(self, name: str) -> str:
+        """The folder of ontology/schema a class is declared in, or that of ontology/data a system is in."""
+        return self.folders.get(name) or self.files.get(name, "//").split("/")[1]
+
+    def in_module(self, name: str) -> bool:
+        """Whether a class or a system is in a folder that can be left out."""
+        return self.folder_of(name) in MODULES
 
     def systems(self) -> list[Entry]:
         return sorted(self.all("System"), key=lambda s: s["order"])
@@ -469,8 +487,9 @@ class Ontology:
             *shared,
             owned_by=tuple(sorted(name_of(owner) for owner in self.schema.objects(uri, LIFE.ownedBy))),
             write_once=self.is_marked(uri, LIFE.writeOnce),
-            writers_because=self._said(uri, LIFE.writersBecause),
+            writers_because=" ".join(sorted(map(str, self.schema.objects(uri, LIFE.writersBecause)))) or None,
             also_written_by=self._said(uri, LIFE.alsoWrittenBy),
+            sets_aside=self.is_marked(uri, LIFE.setsAside),
         )
 
     def _field(self, prop: URIRef, root: str, prop_shape: Node | None) -> Field:
@@ -797,9 +816,15 @@ def read_manifest(o: Ontology, path: Path) -> LeftOut:
         written = parse_json(path.read_text(encoding="utf-8"))
     except (ValueError, RecursionError) as error:
         raise OntologyError(f"{where}: this isn't valid JSON: {error}") from error
-    in_form = isinstance(written, JsonObject) and not written.repeated and set(written) <= {"removes", "skips", "lifts"}
-    if not in_form or not all(isinstance(names, list) and all(isinstance(name, str) for name in names) for names in written.values()):
-        raise OntologyError(f"{where}: must hold only removes, skips and lifts, each a list of names")
+    keys = {"summary", "removes", "skips", "lifts"}
+    in_form = isinstance(written, JsonObject) and not written.repeated and set(written) <= keys
+    lists = [names for key, names in written.items() if key != "summary"] if in_form else []
+    if (
+        not in_form
+        or not isinstance(written.get("summary", ""), str)
+        or not all(isinstance(names, list) and all(isinstance(name, str) for name in names) for names in lists)
+    ):
+        raise OntologyError(f"{where}: must hold only a summary, and removes, skips and lifts, each a list of names")
     names = {key: frozenset(name.removeprefix("life:") for name in written.get(key, ())) for key in ("removes", "skips", "lifts")}
     samples, folder = o.root / "ontology" / SAMPLES, o.root / "ontology"
     there = {
@@ -821,6 +846,9 @@ def load(root: Path, samples: bool = True, direction: str | None = None) -> Onto
     """Loads everything under root/ontology, or everything but the samples, or the samples with a direction laid over them."""
     folder = root / "ontology"
     o = Ontology(root, read_turtle(folder / "schema"), read_turtle(folder / "shapes"), direction=direction)
+    for path in sorted((folder / "schema").glob("*/*.ttl")):
+        declared = re.findall(r"^life:([A-Z]\w*) a owl:Class", path.read_text(encoding="utf-8"), re.MULTILINE)
+        o.folders |= dict.fromkeys(declared, path.parent.name)
     read_rules(o, read_turtle(folder, "rules.ttl"))
     o.retired = read_retired(folder / "retired.txt")
     paths = data_files(folder, samples, direction)

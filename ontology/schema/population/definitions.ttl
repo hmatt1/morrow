@@ -1,0 +1,224 @@
+@prefix life: <https://github.com/hmatt1/morrow/ontology#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# How those live who live as part of a group: many lives that are counted, and not followed one by one.
+#
+# This folder is a module. Nothing outside it names anything in it, and a game without groups can leave it out. There is no second biology in
+# it: genes, blocks, mutations, bodies, windows, influences, trade-offs, readings, places and passages are those of any creature. What is
+# here is only what one life alone doesn't have: how many there are, what they share out, and what chance does to a number.
+#
+# In every test and factor here Self is one life of the group, with its own genome and body. Nothing is ever asked of an average.
+
+# =============================================================================
+# The numbers of all groups
+# =============================================================================
+
+life:PopulationRulesDefinition a owl:Class ;
+    rdfs:subClassOf life:Definition ;
+    life:idPrefix "PopulationRules" ;
+    life:forTheLiving "The new numbers, from the next change of the groups on." ;
+    rdfs:comment "The numbers that belong to all groups of a world together. There is exactly one wherever there is a way of life, and none is needed where there isn't." .
+
+life:changesEveryDays a owl:DatatypeProperty ;
+    rdfs:domain life:PopulationRulesDefinition ;
+    rdfs:range xsd:double ;
+    life:unit life:Days ; life:moreMeans "groups are followed less closely, at less cost" ;
+    rdfs:comment "How far apart the boundaries are at which groups change, counted from when the world was created. All of them change at the same ones, so that what they share is shared out once. Nothing about a creature that is followed waits for these." .
+
+life:skipsEveryDays a owl:DatatypeProperty ;
+    rdfs:domain life:PopulationRulesDefinition ;
+    rdfs:range xsd:double ;
+    life:unit life:Days ; life:moreMeans "a long time is crossed more coarsely, at less cost" ;
+    rdfs:comment "The same while the world skips ahead: how much time one change of the groups crosses then." .
+
+life:petWantsPerDay a owl:DatatypeProperty ;
+    rdfs:domain life:PopulationRulesDefinition ;
+    rdfs:range xsd:double ;
+    life:unit life:Amount ; life:moreMeans "more is laid out for a pet, and less is left for the groups" ;
+    rdfs:comment "How many things of a stock each pet counts as wanting in a day where it lives. What it gets of them lies there as things from then on, and it eats them or not like any other." .
+
+life:likenessesKept a owl:DatatypeProperty ;
+    rdfs:domain life:PopulationRulesDefinition ;
+    rdfs:range xsd:integer ;
+    life:unit life:Count ; life:moreMeans "more can be seen later of those who are gone" ;
+    rdfs:comment "Of how many of its bodies a group leaves a likeness, whenever its chronicle tells of a turn that needs some. Those that stand for the most lives come first, and none is a mean of several." .
+
+# =============================================================================
+# How a group lives
+# =============================================================================
+
+life:Food a owl:Class ;
+    rdfs:subClassOf life:Reference ;
+    rdfs:comment "Whatever a group can live on: a kind of thing, of which there are stocks, or a kind of creature, of which it takes whole lives." .
+
+life:ThingKindDefinition rdfs:subClassOf life:Food .
+life:SpeciesDefinition rdfs:subClassOf life:Food .
+
+life:WayOfLifeDefinition a owl:Class ;
+    rdfs:subClassOf life:Definition , life:Emitter ;
+    life:idPrefix "WayOfLife" ;
+    life:forTheLiving "Nothing until a group lives this way." ;
+    rdfs:comment "How a group behaves: what it goes for, what it risks, how it has young and how far it roams. It never says what that makes of its bodies. What it emits reaches everybody who lives this way, counted or followed, as their own doing would, so whatever they use grows as it does in any creature." .
+
+life:feedsOn a owl:ObjectProperty ;
+    rdfs:domain life:WayOfLifeDefinition ;
+    rdfs:range life:Feeding ;
+    rdfs:comment "What they go for, each food once." .
+
+life:perils a owl:ObjectProperty ;
+    rdfs:domain life:WayOfLifeDefinition ;
+    rdfs:range life:Peril ;
+    rdfs:comment "What they can die of besides being eaten. A pet is never in any of these." .
+
+life:breeds a owl:ObjectProperty ;
+    rdfs:domain life:WayOfLifeDefinition ;
+    rdfs:range life:Breeding ;
+    rdfs:comment "How they have young. Without it they have none." .
+
+life:bears a owl:ObjectProperty ;
+    rdfs:domain life:WayOfLifeDefinition ;
+    rdfs:range life:Bearing ;
+    rdfs:comment "What they leave for others without dying of it, such as fruit." .
+
+life:roams a owl:ObjectProperty ;
+    rdfs:domain life:WayOfLifeDefinition ;
+    rdfs:range life:Roaming ;
+    rdfs:comment "How readily they go elsewhere. Without it they stay where they are." .
+
+life:mixChancePerDay a owl:DatatypeProperty ;
+    life:defaultsTo 0.0 ;
+    rdfs:domain life:WayOfLifeDefinition ;
+    rdfs:range xsd:double ;
+    life:unit life:Probability ; life:moreMeans "groups that meet become one sooner" ;
+    rdfs:comment "The chance in a day that a group becomes one with another that lives in the same place. The less ready of the two decides. At 0 they never do: living side by side isn't mixing." .
+
+# =============================================================================
+# The parts of a way of life
+# =============================================================================
+
+life:Feeding a owl:Class ;
+    rdfs:subClassOf life:Part ;
+    rdfs:comment "One food, and how a body gets at it. What there is of a food is a whole number, and is shared out once among all who want it." .
+
+life:eats a owl:ObjectProperty ;
+    rdfs:domain life:Feeding ;
+    rdfs:range life:Food ;
+    rdfs:comment "The food. Of a kind of creature only lives that are part of a group are ever taken, and never a pet." .
+
+life:wantsPerDay a owl:DatatypeProperty ;
+    rdfs:domain life:Feeding ;
+    rdfs:range xsd:double ;
+    life:unit life:Amount ; life:moreMeans "each of them needs more, so there is enough for fewer" ;
+    rdfs:comment "How much of it one life wants in a day, in things or in whole lives." .
+
+life:reachScaledBy a owl:ObjectProperty ;
+    rdfs:domain life:Feeding ;
+    rdfs:range life:Factor ;
+    rdfs:comment "What makes it harder to get at: what this life can get is multiplied by all of these. Self is the one that eats. Other is the life that would be eaten, and Thing a thing of the stock, so who is caught depends on both bodies." .
+
+life:Peril a owl:Class ;
+    rdfs:subClassOf life:Part ;
+    rdfs:comment "Something that ends lives by chance, more surely some than others. It gives no warning." .
+
+life:perilPerDay a owl:DatatypeProperty ;
+    rdfs:domain life:Peril ;
+    rdfs:range xsd:double ;
+    life:unit life:Probability ; life:moreMeans "more of them die of it" ;
+    rdfs:comment "The chance in a day that one life ends by it, when nothing makes that smaller." .
+
+life:perilWhen a owl:ObjectProperty ;
+    rdfs:domain life:Peril ;
+    rdfs:range life:Test ;
+    rdfs:comment "Only lives for which every one of these passes are in it. Without any, all are." .
+
+life:perilScaledBy a owl:ObjectProperty ;
+    rdfs:domain life:Peril ;
+    rdfs:range life:Factor ;
+    rdfs:comment "What makes it smaller for a life: the chance is multiplied by all of these. This is where a body, or how it is doing, decides who is likelier to live." .
+
+life:Breeding a owl:Class ;
+    rdfs:subClassOf life:Part ;
+    rdfs:comment "How two of them have young. Each young one gets its genome from two actual lives of the group, by the same passing on and the same mutations as any child." .
+
+life:breedsWhen a owl:ObjectProperty ;
+    rdfs:domain life:Breeding ;
+    rdfs:range life:Test ;
+    rdfs:comment "Only lives for which every one of these passes have young." .
+
+life:youngPerDay a owl:DatatypeProperty ;
+    rdfs:domain life:Breeding ;
+    rdfs:range xsd:double ;
+    life:unit life:Amount ; life:moreMeans "there are more young" ;
+    rdfs:comment "How many young one life that can has in a day, when nothing makes that smaller. Each of them has a second parent, drawn from the others that can." .
+
+life:youngScaledBy a owl:ObjectProperty ;
+    rdfs:domain life:Breeding ;
+    rdfs:range life:Factor ;
+    rdfs:comment "What makes that smaller for a life: it is multiplied by all of these." .
+
+life:Bearing a owl:Class ;
+    rdfs:subClassOf life:Part ;
+    rdfs:comment "Things that living this way brings forth. They go to the stock of their kind in the same place, and one begins if there is none." .
+
+life:bearsKind a owl:ObjectProperty ;
+    rdfs:domain life:Bearing ;
+    rdfs:range life:ThingKindDefinition ;
+    rdfs:comment "The kind of thing." .
+
+life:bearsPerDay a owl:DatatypeProperty ;
+    rdfs:domain life:Bearing ;
+    rdfs:range xsd:double ;
+    life:unit life:Amount ; life:moreMeans "there is more for others to live on" ;
+    rdfs:comment "How many of them one life brings forth in a day, when nothing makes that smaller." .
+
+life:bearsScaledBy a owl:ObjectProperty ;
+    rdfs:domain life:Bearing ;
+    rdfs:range life:Factor ;
+    rdfs:comment "What makes that smaller for a life: it is multiplied by all of these." .
+
+life:Roaming a owl:Class ;
+    rdfs:subClassOf life:Part ;
+    rdfs:comment "Going to a place that a passage joins to theirs, as far as that is open. Either single lives go, and are a group of their own from then on, or all of the group does. Whoever lives there already is met, and only mixes with them by the chance both ways of life give that." .
+
+life:roamsTogether a owl:DatatypeProperty ;
+    life:defaultsTo false ;
+    rdfs:domain life:Roaming ;
+    rdfs:range xsd:boolean ;
+    rdfs:comment "Whether all of the group goes at once, or none of it. Whoever is followed out of it goes by itself, or stays." .
+
+life:roamsPerDay a owl:DatatypeProperty ;
+    rdfs:domain life:Roaming ;
+    rdfs:range xsd:double ;
+    life:unit life:Probability ; life:moreMeans "they spread sooner" ;
+    rdfs:comment "The chance in a day that one life goes, when nothing makes that smaller and the way is wide open. A group that goes together goes when one life drawn from it does." .
+
+life:roamsScaledBy a owl:ObjectProperty ;
+    rdfs:domain life:Roaming ;
+    rdfs:range life:Factor ;
+    rdfs:comment "What makes that smaller for a life: the chance is multiplied by all of these." .
+
+# =============================================================================
+# What a life can read of its group
+# =============================================================================
+
+life:GroupSize a owl:Class ;
+    rdfs:subClassOf life:Reckoning ;
+    life:recognizedBy life:countsLives ;
+    rdfs:comment "How many lives there are in the reader's group, itself among them, counted or followed, each once. A group reads it of itself. Whoever is part of none has no such reading." .
+
+life:countsLives a owl:DatatypeProperty ;
+    rdfs:domain life:GroupSize ;
+    rdfs:range life:LifePhase ;
+    rdfs:comment "Which of them count." .
+
+life:ShareGot a owl:Class ;
+    rdfs:subClassOf life:Reckoning ;
+    life:recognizedBy life:gotOf ;
+    rdfs:comment "How much the reader got when food was last shared out, for each one that it wanted: nothing at 0, and all of it at 1. Whoever wanted none of it has no such reading. A group reads that of all its lives together." .
+
+life:gotOf a owl:ObjectProperty ;
+    rdfs:domain life:ShareGot ;
+    rdfs:range life:Food ;
+    rdfs:comment "Which foods, taken together." .

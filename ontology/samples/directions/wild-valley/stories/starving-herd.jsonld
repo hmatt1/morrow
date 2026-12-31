@@ -1,0 +1,38 @@
+{
+  "@context": "../../../../context.jsonld",
+  "@graph": [
+    {
+      "@id": "life:Story_StarvingHerd", "@type": "Story",
+      "tells": "Nothing grows on the meadow any more. Pip's player is away. Pip is of the same kind as the wild herd around it, and as hungry. The herd can die out, and so can Hazel, whom the player has followed for weeks: being followed protects nobody. Pip falls ill and waits, but it is a pet, and doesn't die before its player has seen that and had time to help.",
+      "must": [
+        {
+          "inSomeWorld": [
+            { "chronicleOf": "life:Herd", "tellsOf": "DiedOut", "bySecond": 13824000 },
+            { "dies": "life:Hazel", "bySecond": 13824000 }
+          ]
+        }
+      ],
+      "mustNever": [{ "dies": "life:Pip", "bySecond": 13824000 }]
+    },
+    { "@id": "life:ThisWorld", "@type": "World", "lastBoundary": 8640000 },
+    { "@id": "life:Land", "@type": "Home", "homeKind": "life:HomeKind_Valley" },
+    { "@id": "life:Meadow", "@type": "Place", "placeKind": "life:PlaceKind_Meadow", "home": "life:Land" },
+    { "@id": "life:Herd", "@type": "Population", "livesBy": "life:WayOfLife_Browsing", "whereabouts": { "inPlace": "life:Meadow" } },
+    {
+      "@id": "life:Old", "@type": "Cohort", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0, "partOf": "life:Herd",
+      "lives": 4, "stateLevels": { "life:State_Energy": 0.1 }
+    },
+    {
+      "@id": "life:Young", "@type": "Cohort", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0, "partOf": "life:Herd",
+      "lives": 7, "stateLevels": { "life:State_Energy": 0.2 }
+    },
+    {
+      "@id": "life:Hazel", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
+      "whereabouts": { "inPlace": "life:Meadow" }, "isPet": false, "partOf": "life:Herd", "stateLevels": { "life:State_Energy": 0.1 }
+    },
+    {
+      "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
+      "whereabouts": { "inPlace": "life:Meadow" }, "stateLevels": { "life:State_Energy": 0.1 }
+    }
+  ]
+}

@@ -1,0 +1,60 @@
+{
+  "@context": "../../context.jsonld",
+  "@graph": [
+    {
+      "@id": "life:System_Following", "@type": "System",
+      "summary": "Does what the player asked of groups this second: settles one, follows somebody out of one, lets somebody go, changes how one lives, or skips ahead.",
+      "systemStatus": "Planned", "phase": "Boundary", "order": 15, "runsFor": "life:World", "sparesPets": true,
+      "sourcePath": "Sources/LifeSimulation/Population/Following.swift",
+      "bringsWhole": ["life:Creature", "life:Cohort", "life:Population"],
+      "reads": ["life:Origin", "life:Branch", "life:Clock", "life:Death", "life:PetName", "life:Impressions", "life:Traces", "life:Experiences"],
+      "writes": ["life:PendingInputs", "life:Skipped", "life:LivesBy", "life:Chronicle", "life:Whereabouts", "life:Lives", "life:PartOfGroup", "life:Unfollowed", "life:Fed", "life:Identity", "life:Lineage", "life:Pethood", "life:CreatureKind", "life:Beginning", "life:Hatching", "life:Genome", "life:Scaffolds", "life:Body", "life:CommittedBody", "life:TraitLevels", "life:CommittedTraits", "life:StateLevels"],
+      "usesChance": true
+    },
+    {
+      "@id": "life:System_Sharing", "@type": "System",
+      "summary": "When the groups change, shares out once what there is of each food among all who want some, and lays out as things what falls to a pet.",
+      "systemStatus": "Planned", "phase": "Boundary", "order": 52, "runsFor": "life:World", "sparesPets": true,
+      "sourcePath": "Sources/LifeSimulation/Population/Sharing.swift",
+      "reads": ["life:Clock", "life:SinceLastChange", "life:LivesBy", "life:Lives", "life:PartOfGroup", "life:Pethood", "life:Death", "life:CreatureKind", "life:Beginning", "life:Hatching", "life:Genome", "life:TraitLevels", "life:Body", "life:CommittedBody"],
+      "writes": ["life:Supply", "life:Fed", "life:ThingKind", "life:StateLevels", "life:Whereabouts"],
+      "usesChance": true
+    },
+    {
+      "@id": "life:System_Turning", "@type": "System",
+      "summary": "When the groups change, lets their cohorts live through the time since: what they felt and ate moves them and grows them as it would any creature, some die, some have young, and some bring forth food for others.",
+      "systemStatus": "Planned", "phase": "Boundary", "order": 54, "runsFor": "life:World", "sparesPets": true,
+      "sourcePath": "Sources/LifeSimulation/Population/Turning.swift",
+      "bringsWhole": ["life:Cohort", "life:Stock"],
+      "reads": ["life:Clock", "life:SinceLastChange", "life:LivesBy", "life:Fed", "life:Unfollowed", "life:Pethood", "life:PetName"],
+      "writes": ["life:Lives", "life:PartOfGroup", "life:Death", "life:Portraits", "life:CreatureKind", "life:Beginning", "life:Hatching", "life:Genome", "life:Scaffolds", "life:Body", "life:CommittedBody", "life:TraitLevels", "life:CommittedTraits", "life:StateLevels", "life:Supply", "life:ThingKind", "life:Whereabouts"],
+      "usesChance": true
+    },
+    {
+      "@id": "life:System_Roaming", "@type": "System",
+      "summary": "When the groups change, lets lives go through open passages, and tells in the chronicles who parted, met, became one or died out, with likenesses of them. Then a new stretch of time begins for every group.",
+      "systemStatus": "Planned", "phase": "Boundary", "order": 56, "runsFor": "life:World", "sparesPets": true,
+      "sourcePath": "Sources/LifeSimulation/Population/Roaming.swift",
+      "bringsWhole": ["life:Population", "life:Cohort"],
+      "reads": ["life:Clock", "life:Passages", "life:Unfollowed", "life:Pethood", "life:Death", "life:Fed"],
+      "writes": ["life:SinceLastChange", "life:Chronicle", "life:LivesBy", "life:Whereabouts", "life:Lives", "life:PartOfGroup", "life:CreatureKind", "life:Beginning", "life:Hatching", "life:Genome", "life:Scaffolds", "life:Body", "life:CommittedBody", "life:TraitLevels", "life:CommittedTraits", "life:StateLevels"],
+      "usesChance": true
+    },
+    {
+      "@id": "life:System_Dwelling", "@type": "System",
+      "summary": "Gives each group what its place gives to whoever is in it, and whoever is followed out of one what living that way gives them.",
+      "systemStatus": "Planned", "phase": "Boundary", "order": 65, "runsFor": "life:World", "sparesPets": true,
+      "sourcePath": "Sources/LifeSimulation/Population/Dwelling.swift",
+      "reads": ["life:Clock", "life:LivesBy", "life:PartOfGroup", "life:Lives", "life:Fed", "life:Unfollowed", "life:Death", "life:Pethood", "life:Whereabouts", "life:PlaceKind", "life:Passages", "life:PartOfHome", "life:StateLevels", "life:CreatureKind", "life:Beginning", "life:Hatching", "life:Genome", "life:TraitLevels", "life:Body", "life:CommittedBody"],
+      "writes": ["life:Exposures"]
+    },
+    {
+      "@id": "life:System_Weathering", "@type": "System",
+      "summary": "Adds what reached a group in the step to what it has felt since it last changed.",
+      "systemStatus": "Planned", "phase": "Step", "order": 145, "runsFor": "life:Population",
+      "sourcePath": "Sources/LifeSimulation/Population/Weathering.swift",
+      "reads": ["life:Clock", "life:Exposures"],
+      "writes": ["life:SinceLastChange"]
+    }
+  ]
+}

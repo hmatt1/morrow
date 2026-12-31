@@ -173,6 +173,12 @@ life:IllnessSparesEggsRule a sh:NodeShape ;
     sh:message "An egg never falls ill, so an illness is only for the Hatched." ;
     sh:or ( [ sh:property [ sh:path life:during ; sh:maxCount 0 ] ] [ sh:property [ sh:path life:during ; sh:hasValue "Hatched"^^life:LifePhase ] ] ) .
 
+life:PetsDieOfAilmentsRule a sh:NodeShape ;
+    sh:targetSubjectsOf life:death ;
+    life:enforces life:Game5 ;
+    sh:message "A pet dies only of an ailment its player was warned of, so its death says in diedOf which." ;
+    sh:or ( [ sh:property [ sh:path ( life:death life:diedOf ) ; sh:minCount 1 ] ] [ sh:property [ sh:path life:isPet ; sh:hasValue false ] ] ) .
+
 # =============================================================================
 # Records
 # =============================================================================
@@ -193,5 +199,5 @@ life:DeathRecordShape a sh:NodeShape ;
     sh:closed true ;
     sh:ignoredProperties ( rdf:type ) ;
     sh:property life:SecondField ;
-    sh:property [ sh:path life:diedOf ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:diedOf ; sh:datatype xsd:integer ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:othersActive ; sh:datatype xsd:integer ] .

@@ -1,0 +1,36 @@
+{
+  "@context": "../../../../context.jsonld",
+  "@graph": [
+    {
+      "@id": "life:Story_LastBerries", "@type": "Story",
+      "tells": "There is one handful of berries left on the meadow. Two wild ones want it, each on its own, and so does Pip, who is a pet. All there is is shared out once, whoever asks, so one of the three gets it and the others don't.",
+      "must": [
+        {
+          "exactlyOneOf": [
+            { "someOf": "life:OneHerd", "areIn": "life:Circumstance_GotBerries", "atSecond": 8726460 },
+            { "someOf": "life:OtherHerd", "areIn": "life:Circumstance_GotBerries", "atSecond": 8726460 },
+            { "individual": "life:Pip", "inCircumstance": "life:Circumstance_GotBerries", "atSecond": 8726460 }
+          ]
+        }
+      ]
+    },
+    { "@id": "life:ThisWorld", "@type": "World", "lastBoundary": 8640000 },
+    { "@id": "life:Land", "@type": "Home", "homeKind": "life:HomeKind_Valley" },
+    { "@id": "life:Meadow", "@type": "Place", "placeKind": "life:PlaceKind_Meadow", "home": "life:Land" },
+    { "@id": "life:LastOnes", "@type": "Stock", "thingKind": "life:ThingKind_Berries", "whereabouts": { "inPlace": "life:Meadow" }, "left": 1 },
+    { "@id": "life:OneHerd", "@type": "Population", "livesBy": "life:WayOfLife_Browsing", "whereabouts": { "inPlace": "life:Meadow" } },
+    {
+      "@id": "life:OneLeft", "@type": "Cohort", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0, "partOf": "life:OneHerd",
+      "lives": 1
+    },
+    { "@id": "life:OtherHerd", "@type": "Population", "livesBy": "life:WayOfLife_Browsing", "whereabouts": { "inPlace": "life:Meadow" } },
+    {
+      "@id": "life:AnotherLeft", "@type": "Cohort", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
+      "partOf": "life:OtherHerd", "lives": 1
+    },
+    {
+      "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
+      "whereabouts": { "inPlace": "life:Meadow" }
+    }
+  ]
+}

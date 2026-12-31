@@ -1,0 +1,212 @@
+@prefix life: <https://github.com/hmatt1/morrow/ontology#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# The shapes of what is in ontology/schema/population. How shapes are written is in shapes/core/core.ttl.
+
+# =============================================================================
+# Definitions
+# =============================================================================
+
+life:PopulationRulesShape a sh:NodeShape ;
+    sh:targetClass life:PopulationRulesDefinition ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:SummaryField , life:KeptForField ;
+    sh:property [ sh:path life:changesEveryDays ; sh:datatype xsd:double ; sh:minExclusive 0.0 ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:skipsEveryDays ; sh:datatype xsd:double ; sh:minExclusive 0.0 ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:petWantsPerDay ; sh:datatype xsd:double ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:likenessesKept ; sh:datatype xsd:integer ; sh:minInclusive 1 ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:WayOfLifeShape a sh:NodeShape ;
+    sh:targetClass life:WayOfLifeDefinition ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:SummaryField , life:KeptForField , life:EmitsField ;
+    sh:property [ sh:path life:feedsOn ; sh:class life:Feeding ] ;
+    sh:property [ sh:path life:perils ; sh:class life:Peril ] ;
+    sh:property [ sh:path life:breeds ; sh:class life:Breeding ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:bears ; sh:class life:Bearing ] ;
+    sh:property [ sh:path life:roams ; sh:class life:Roaming ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:mixChancePerDay ; sh:datatype xsd:double ; sh:maxCount 1 ] .
+
+life:NoAfterEffectRule a sh:NodeShape ;
+    sh:targetClass life:WayOfLifeDefinition ;
+    sh:message "A way of life is never Completed, so what it emits can't have afterSeconds." ;
+    sh:or ( [ sh:property [ sh:path ( life:emits life:afterSeconds ) ; sh:maxCount 0 ] ] ) .
+
+life:FeedingShape a sh:NodeShape ;
+    sh:targetClass life:Feeding ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property [ sh:path life:eats ; sh:class life:Food ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:wantsPerDay ; sh:datatype xsd:double ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:reachScaledBy ; sh:class life:Factor ] .
+
+life:PerilShape a sh:NodeShape ;
+    sh:targetClass life:Peril ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property [ sh:path life:perilPerDay ; sh:datatype xsd:double ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:perilWhen ; sh:class life:Test ] ;
+    sh:property [ sh:path life:perilScaledBy ; sh:class life:Factor ] .
+
+life:BreedingShape a sh:NodeShape ;
+    sh:targetClass life:Breeding ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property [ sh:path life:youngPerDay ; sh:datatype xsd:double ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:breedsWhen ; sh:class life:Test ] ;
+    sh:property [ sh:path life:youngScaledBy ; sh:class life:Factor ] .
+
+life:BearingShape a sh:NodeShape ;
+    sh:targetClass life:Bearing ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property [ sh:path life:bearsKind ; sh:class life:ThingKindDefinition ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:bearsPerDay ; sh:datatype xsd:double ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:bearsScaledBy ; sh:class life:Factor ] .
+
+life:RoamingShape a sh:NodeShape ;
+    sh:targetClass life:Roaming ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property [ sh:path life:roamsPerDay ; sh:datatype xsd:double ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:roamsTogether ; sh:datatype xsd:boolean ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:roamsScaledBy ; sh:class life:Factor ] .
+
+life:GroupSizeShape a sh:NodeShape ;
+    sh:targetClass life:GroupSize ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property [ sh:path life:countsLives ; sh:datatype life:LifePhase ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:ShareGotShape a sh:NodeShape ;
+    sh:targetClass life:ShareGot ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property [ sh:path life:gotOf ; sh:class life:Food ; sh:minCount 1 ] .
+
+# =============================================================================
+# Being part of a group
+# =============================================================================
+
+life:PetsAreNoneOfManyRule a sh:NodeShape ;
+    sh:targetSubjectsOf life:partOf , life:unfollowedSecond ;
+    life:enforces life:Game5 ;
+    sh:message "The lives of a group die by chance and without a warning, so a pet is never one of them: whoever is part of a group has isPet false." ;
+    sh:or ( [ sh:class life:Cohort ] [ sh:property [ sh:path life:isPet ; sh:hasValue false ] ] ) .
+
+# =============================================================================
+# Records
+# =============================================================================
+
+life:HelpingShape a sh:NodeShape ;
+    sh:targetClass life:Helping ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property [ sh:path life:helpingOf ; sh:class life:Food ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:wanted ; sh:datatype xsd:double ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:got ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:GroupTurnShape a sh:NodeShape ;
+    sh:targetClass life:GroupTurn ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property [ sh:path life:toldSecond ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:tellsOf ; sh:datatype life:GroupTurnKind ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:withGroup ; sh:class life:Population ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:toldPlace ; sh:class life:Place ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:livesThen ; sh:datatype xsd:integer ; sh:minInclusive 1 ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:likenesses ; sh:class life:Likeness ] .
+
+life:TurnBetweenTwoRule a sh:NodeShape ;
+    sh:targetClass life:GroupTurn ;
+    sh:message "A group that Parted, Met or Merged did so with another, and says in withGroup with which. One that Moved or DiedOut did so by itself." ;
+    sh:or (
+        [ sh:property [ sh:path life:tellsOf ; sh:hasValue "Began"^^life:GroupTurnKind ] ]
+        [ sh:property [ sh:path life:withGroup ; sh:maxCount 0 ] ; sh:or ( [ sh:property [ sh:path life:tellsOf ; sh:hasValue "Moved"^^life:GroupTurnKind ] ] [ sh:property [ sh:path life:tellsOf ; sh:hasValue "DiedOut"^^life:GroupTurnKind ] ] ) ]
+        [ sh:property [ sh:path life:withGroup ; sh:minCount 1 ] ; sh:not [ sh:property [ sh:path life:tellsOf ; sh:hasValue "Moved"^^life:GroupTurnKind ] ] ; sh:not [ sh:property [ sh:path life:tellsOf ; sh:hasValue "DiedOut"^^life:GroupTurnKind ] ] ]
+    ) .
+
+life:TheDeadCanBeFoundRule a sh:NodeShape ;
+    sh:targetClass life:GroupTurn ;
+    sh:message "Of a group that Merged or DiedOut there is nothing to see any more, so its chronicle keeps at least one of its likenesses." ;
+    sh:or (
+        [ sh:property [ sh:path life:likenesses ; sh:minCount 1 ] ]
+        [ sh:not [ sh:property [ sh:path life:tellsOf ; sh:hasValue "DiedOut"^^life:GroupTurnKind ] ] ; sh:not [ sh:property [ sh:path life:tellsOf ; sh:hasValue "Merged"^^life:GroupTurnKind ] ] ]
+    ) .
+
+life:LikenessShape a sh:NodeShape ;
+    sh:targetClass life:Likeness ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property [ sh:path life:likenessShows ; sh:class life:Appearance ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:stoodFor ; sh:datatype xsd:integer ; sh:minInclusive 1 ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+# =============================================================================
+# Requests
+# =============================================================================
+
+life:SettleShape a sh:NodeShape ;
+    sh:targetClass life:Settle ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property [ sh:path life:settles ; sh:class life:SpeciesDefinition ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:settlers ; sh:datatype xsd:integer ; sh:minInclusive 1 ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:settlesIn ; sh:class life:Place ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:settlesBy ; sh:class life:WayOfLifeDefinition ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:FollowShape a sh:NodeShape ;
+    sh:targetClass life:Follow ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property [ sh:path life:followsOne ; sh:class life:OneOfAGroup ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:LetGoShape a sh:NodeShape ;
+    sh:targetClass life:LetGo ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property [ sh:path life:letsGo ; sh:class life:Creature ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:ChooseWayShape a sh:NodeShape ;
+    sh:targetClass life:ChooseWay ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property [ sh:path life:newWay ; sh:class life:WayOfLifeDefinition ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:wayFor ; sh:class life:Population ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:SkipShape a sh:NodeShape ;
+    sh:targetClass life:Skip ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property [ sh:path life:skipsTo ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+# =============================================================================
+# Claims
+# =============================================================================
+
+life:ChronicledShape a sh:NodeShape ;
+    sh:targetClass life:Chronicled ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:BySecondField ;
+    sh:property [ sh:path life:chronicleOf ; sh:class life:Population ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:tellsOf ; sh:datatype life:GroupTurnKind ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:withGroup ; sh:class life:Population ; sh:maxCount 1 ] .
+
+life:SomeOfThemShape a sh:NodeShape ;
+    sh:targetClass life:SomeOfThem ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:AtSecondField ;
+    sh:property [ sh:path life:someOf ; sh:class life:Population ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:areIn ; sh:class life:CircumstanceDefinition ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:StillItselfShape a sh:NodeShape ;
+    sh:targetClass life:StillItself ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:AtSecondField ;
+    sh:property [ sh:path life:stillItself ; sh:class life:Creature ; sh:minCount 1 ; sh:maxCount 1 ] .

@@ -70,6 +70,9 @@
     "approves": {
       "@type": "@id"
     },
+    "areIn": {
+      "@type": "@id"
+    },
     "around": {
       "@type": "xsd:double"
     },
@@ -109,6 +112,18 @@
     "badOutcome": {
       "@type": "xsd:boolean"
     },
+    "bears": {
+      "@type": "@id"
+    },
+    "bearsKind": {
+      "@type": "@id"
+    },
+    "bearsPerDay": {
+      "@type": "xsd:double"
+    },
+    "bearsScaledBy": {
+      "@type": "@id"
+    },
     "became": {
       "@type": "life:OfferOutcome"
     },
@@ -145,7 +160,16 @@
     "boredomStep": {
       "@type": "xsd:double"
     },
+    "breeds": {
+      "@type": "@id"
+    },
+    "breedsWhen": {
+      "@type": "@id"
+    },
     "brings": {
+      "@type": "@id"
+    },
+    "bringsWhole": {
       "@type": "@id"
     },
     "bySecond": {
@@ -160,6 +184,12 @@
     "chancePerHour": {
       "@type": "xsd:double"
     },
+    "changedSecond": {
+      "@type": "xsd:integer"
+    },
+    "changesEveryDays": {
+      "@type": "xsd:double"
+    },
     "channel": {
       "@type": "@id"
     },
@@ -167,6 +197,12 @@
       "@type": "@id"
     },
     "children": {
+      "@type": "@id"
+    },
+    "chronicle": {
+      "@type": "@id"
+    },
+    "chronicleOf": {
       "@type": "@id"
     },
     "circumstance": {
@@ -210,6 +246,9 @@
     },
     "countsFrom": {
       "@type": "life:AgeStart"
+    },
+    "countsLives": {
+      "@type": "life:LifePhase"
     },
     "createdAt": {
       "@type": "xsd:integer"
@@ -307,6 +346,9 @@
     "duringStage": {
       "@type": "@id"
     },
+    "eats": {
+      "@type": "@id"
+    },
     "effect": {
       "@type": "@id"
     },
@@ -397,6 +439,12 @@
     "favors": {
       "@type": "@id"
     },
+    "feedsOn": {
+      "@type": "@id"
+    },
+    "feltSeconds": {
+      "@type": "xsd:double"
+    },
     "firstExperiences": {
       "@type": "@id"
     },
@@ -419,6 +467,9 @@
       "@type": "xsd:boolean"
     },
     "follows": {
+      "@type": "@id"
+    },
+    "followsOne": {
       "@type": "@id"
     },
     "founderMean": {
@@ -484,6 +535,12 @@
     "goodWhen": {
       "@type": "life:RiseOrFall"
     },
+    "got": {
+      "@type": "xsd:integer"
+    },
+    "gotOf": {
+      "@type": "@id"
+    },
     "grownFrom": {
       "@type": "life:WhichOfTwo"
     },
@@ -515,6 +572,12 @@
       "@type": "@id"
     },
     "heldBy": {
+      "@type": "@id"
+    },
+    "helpingOf": {
+      "@type": "@id"
+    },
+    "helpings": {
       "@type": "@id"
     },
     "holds": {
@@ -661,7 +724,13 @@
     "leavesOpen": {
       "@type": "xsd:double"
     },
+    "left": {
+      "@type": "xsd:integer"
+    },
     "less": {
+      "@type": "@id"
+    },
+    "letsGo": {
       "@type": "@id"
     },
     "letsThroughScaledBy": {
@@ -674,14 +743,32 @@
       "@type": "@id"
     },
     "life": "https://github.com/hmatt1/morrow/ontology#",
+    "likenessShows": {
+      "@type": "@id"
+    },
+    "likenesses": {
+      "@type": "@id"
+    },
+    "likenessesKept": {
+      "@type": "xsd:integer"
+    },
     "liking": {
       "@type": "@id"
     },
     "lineages": {
       "@type": "@id"
     },
+    "lives": {
+      "@type": "xsd:integer"
+    },
+    "livesBy": {
+      "@type": "@id"
+    },
     "livesIn": {
       "@type": "@id"
+    },
+    "livesThen": {
+      "@type": "xsd:integer"
     },
     "localOffset": {
       "@type": "xsd:integer"
@@ -724,6 +811,9 @@
     },
     "mirrored": {
       "@type": "xsd:boolean"
+    },
+    "mixChancePerDay": {
+      "@type": "xsd:double"
     },
     "more": {
       "@type": "@id"
@@ -768,6 +858,9 @@
       "@type": "@id"
     },
     "newPolicy": {
+      "@type": "@id"
+    },
+    "newWay": {
       "@type": "@id"
     },
     "newcomer": {
@@ -887,6 +980,9 @@
     "partIs": {
       "@type": "life:PartFact"
     },
+    "partOf": {
+      "@type": "@id"
+    },
     "participants": {
       "@type": "@id"
     },
@@ -914,8 +1010,23 @@
     "performedBy": {
       "@type": "life:Performer"
     },
+    "perilPerDay": {
+      "@type": "xsd:double"
+    },
+    "perilScaledBy": {
+      "@type": "@id"
+    },
+    "perilWhen": {
+      "@type": "@id"
+    },
+    "perils": {
+      "@type": "@id"
+    },
     "period": {
       "@type": "life:Period"
+    },
+    "petWantsPerDay": {
+      "@type": "xsd:double"
     },
     "phase": {
       "@type": "life:Phase"
@@ -966,6 +1077,9 @@
       "@type": "@id"
     },
     "quantity": {
+      "@type": "@id"
+    },
+    "reachScaledBy": {
       "@type": "@id"
     },
     "reaches": {
@@ -1021,6 +1135,18 @@
     },
     "retryAfterSeconds": {
       "@type": "xsd:integer"
+    },
+    "roams": {
+      "@type": "@id"
+    },
+    "roamsPerDay": {
+      "@type": "xsd:double"
+    },
+    "roamsScaledBy": {
+      "@type": "@id"
+    },
+    "roamsTogether": {
+      "@type": "xsd:boolean"
     },
     "rulesOut": {
       "@type": "@id"
@@ -1094,6 +1220,18 @@
     "settled": {
       "@type": "@id"
     },
+    "settlers": {
+      "@type": "xsd:integer"
+    },
+    "settles": {
+      "@type": "@id"
+    },
+    "settlesBy": {
+      "@type": "@id"
+    },
+    "settlesIn": {
+      "@type": "@id"
+    },
     "sharedExperiences": {
       "@type": "@id"
     },
@@ -1127,8 +1265,23 @@
     "signal": {
       "@type": "@id"
     },
+    "skippedSeconds": {
+      "@type": "xsd:integer"
+    },
+    "skipsEveryDays": {
+      "@type": "xsd:double"
+    },
+    "skipsTo": {
+      "@type": "xsd:integer"
+    },
+    "someOf": {
+      "@type": "@id"
+    },
     "source": {
       "@type": "@id"
+    },
+    "sparesPets": {
+      "@type": "xsd:boolean"
     },
     "species": {
       "@type": "@id"
@@ -1163,6 +1316,12 @@
     "staysInside": {
       "@type": "xsd:boolean"
     },
+    "stillItself": {
+      "@type": "@id"
+    },
+    "stoodFor": {
+      "@type": "xsd:integer"
+    },
     "stops": {
       "@type": "@id"
     },
@@ -1187,6 +1346,9 @@
     "takesPlace": {
       "@type": "@id"
     },
+    "tellsOf": {
+      "@type": "life:GroupTurnKind"
+    },
     "temper": {
       "@type": "@id"
     },
@@ -1207,6 +1369,12 @@
     },
     "toHome": {
       "@type": "@id"
+    },
+    "toldPlace": {
+      "@type": "@id"
+    },
+    "toldSecond": {
+      "@type": "xsd:integer"
     },
     "tool": {
       "@type": "@id"
@@ -1232,6 +1400,9 @@
     "uneventful": {
       "@type": "xsd:double"
     },
+    "unfollowedSecond": {
+      "@type": "xsd:integer"
+    },
     "unknowns": {
       "@type": "@id"
     },
@@ -1253,6 +1424,12 @@
     "visits": {
       "@type": "@id"
     },
+    "wanted": {
+      "@type": "xsd:double"
+    },
+    "wantsPerDay": {
+      "@type": "xsd:double"
+    },
     "warningSign": {
       "@type": "@id"
     },
@@ -1261,6 +1438,9 @@
     },
     "watchingShare": {
       "@type": "xsd:double"
+    },
+    "wayFor": {
+      "@type": "@id"
     },
     "wearinessLevels": {
       "@type": "xsd:double"
@@ -1289,6 +1469,9 @@
     "whose": {
       "@type": "@id"
     },
+    "withGroup": {
+      "@type": "@id"
+    },
     "within": {
       "@type": "life:Surroundings"
     },
@@ -1301,6 +1484,12 @@
     "writes": {
       "@type": "@id"
     },
-    "xsd": "http://www.w3.org/2001/XMLSchema#"
+    "xsd": "http://www.w3.org/2001/XMLSchema#",
+    "youngPerDay": {
+      "@type": "xsd:double"
+    },
+    "youngScaledBy": {
+      "@type": "@id"
+    }
   }
 }

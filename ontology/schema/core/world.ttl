@@ -465,6 +465,7 @@ life:Gone a owl:Class ;
     rdfs:subClassOf life:Component ;
     life:ownedBy life:Thing ;
     life:writeOnce true ;
+    life:setsAside true ;
     life:writersBecause "A thing is used up or worn out in Wearing, and taken away by the player in Receiving. Whichever comes first is final." ;
     rdfs:comment "That a thing no longer exists." .
 

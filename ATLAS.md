@@ -142,9 +142,9 @@ The components of each entity. First comes what is settled as it begins, such as
 | `Beginning` | When a creature's life here began. Whether it is a founder or somebody's child is in its Lineage. | beganSecond (Seconds) | written once, for good |
 | `CreatureKind` | What kind of creature it is. | species (SpeciesDefinition) | written once, for good |
 | `Identity` | Who somebody is, or which home this is, in every world and for good. Its serial is only for use inside one save. | key (text) | written once, for good |
-| `Lineage` | Where somebody comes from. Of a creature that lives here all of it is known. Of someone elsewhere a part can be missing, and be filled in once it is learned. What was learned first stays, also when it is disputed later. | descent (Descent), disputed (yes or no), geneticOrigin (text) | written once, for good |
+| `Lineage` | Where somebody comes from. Of a pet that lives here all of it is known. Of anybody else a part can be missing, and be filled in once it is learned. What was learned first stays, also when it is disputed later. | descent (Descent), disputed (yes or no), geneticOrigin (text) | written once, for good |
 | `PetName` | What its player calls a creature. It says nothing about who that is. | petName (text) | changes |
-| `Pethood` | Whether somebody is a pet. What protects a pet in this game comes from this alone: how it can begin, that it is safe as an egg, that it can be saved, and with whom it can have young. | isPet (yes or no) | written once, for good |
+| `Pethood` | Whether somebody is a pet. What protects a pet in this game comes from this alone, and from nothing else about it: it begins as a founder or from an egg agreed on with a friend, never falls ill or dies as an egg, dies only of an ailment its player was warned of and had time to help with, and has young only with a friend's pet that is no close relative. Nothing that spares pets ever takes its life, moves it or makes it one of many. Whoever isn't one has none of that, however closely they are followed. | isPet (yes or no) | written once, for good |
 | `Genome` | Everything a creature inherited, shown or not. It is what the creature can pass on, and never changes. | firstSet (GeneSet), secondSet (GeneSet) | written once, for good |
 | `Scaffolds` | Which of its two inherited variants of each block its body grows from. That was decided once, as the body began, and isn't worked out again by later rules. What its parts go on growing toward is read there. | scaffolds (Scaffold) | written once, for good |
 | `CurrentActivity` | What an agent is doing. | currentActivity (Activity) | changes |
@@ -183,7 +183,7 @@ The components of each entity. First comes what is settled as it begins, such as
 | --- | --- | --- | --- |
 | `Identity` | Who somebody is, or which home this is, in every world and for good. Its serial is only for use inside one save. | key (text) | written once, for good |
 | `LastSeen` | What somebody from elsewhere was like when last met. | lastSeen (Appearance), seenSecond (Seconds) | changes |
-| `Lineage` | Where somebody comes from. Of a creature that lives here all of it is known. Of someone elsewhere a part can be missing, and be filled in once it is learned. What was learned first stays, also when it is disputed later. | descent (Descent), disputed (yes or no), geneticOrigin (text) | written once, for good |
+| `Lineage` | Where somebody comes from. Of a pet that lives here all of it is known. Of anybody else a part can be missing, and be filled in once it is learned. What was learned first stays, also when it is disputed later. | descent (Descent), disputed (yes or no), geneticOrigin (text) | written once, for good |
 | `Portraits` | How somebody looked at the turns of its life. That can't be worked out later from a grown body. | portraits (Portrait) | written once, for good |
 
 #### Place
@@ -294,13 +294,13 @@ All at once. It settles who does what, and what reaches whom until the next boun
 
 | Order | System | What it does | Runs for | Changes |
 | --- | --- | --- | --- | --- |
-| 1 | `Receiving` | Applies this second's inputs in order: what the player asks, and what other phones tell. | the world, once | `Clock`, `PendingInputs`, `Identity`, `Lineage`, `LastSeen`, `CreatureKind`, `ThingKind`, `PlaceKind`, `Beginning`, `StateLevels`, `Whereabouts`, `Gone`, `CurrentIntent`, `Ailments`, `Pethood`, `PetName`, `Portraits`, `HomeKind`, `HomePolicy`, `PartOfHome`, `Reservations`, `Deliveries`, `Visits`, `Offers`, `Pairings`, `Settled`, `Emergencies`, `Passages` |
-| 2 | `Starting` | Gives whoever has just begun its starting levels and its body, and whoever lives already what newer rules add. A founder's genome is drawn, and a child's comes from its pairing. | every creature, eggs too | `Genome`, `Hatching`, `StateLevels`, `TraitLevels`, `Scaffolds`, `Body` |
-| 3 | `Resolving` | Ends what is over, settles what everyone wants to do, and moves and makes things. | the world, once | `ThingKind`, `StateLevels`, `Whereabouts`, `CurrentIntent`, `CurrentActivity`, `AfterEffects`, `Occurrences`, `Sightings`, `Emergencies`, `Visits`, `Passages` |
-| 4 | `Dying` | Ends the life of a creature that an ailment can kill by now, unless something that helps against it is under way or still at work, and keeps a last portrait. | every creature that has hatched | `Death`, `Portraits` |
-| 5 | `Portraying` | Keeps a portrait of a creature when a stage of its life begins and when it hatches. | every creature, eggs too | `Portraits` |
-| 6 | `Surrounding` | Starts and ends happenings with what they make, then works out every exposure for the coming step. | the world, once | `HappeningsUnderWay`, `Occurrences`, `Exposures`, `ThingKind`, `StateLevels`, `Whereabouts` |
-| 7 | `Deciding` | Chooses what a creature wants to do next. | every creature, eggs too | `CurrentIntent` |
+| 10 | `Receiving` | Applies this second's inputs in order: what the player asks, and what other phones tell. | the world, once | `Clock`, `PendingInputs`, `Identity`, `Lineage`, `LastSeen`, `CreatureKind`, `ThingKind`, `PlaceKind`, `Beginning`, `StateLevels`, `Whereabouts`, `Gone`, `CurrentIntent`, `Ailments`, `Pethood`, `PetName`, `Portraits`, `HomeKind`, `HomePolicy`, `PartOfHome`, `Reservations`, `Deliveries`, `Visits`, `Offers`, `Pairings`, `Settled`, `Emergencies`, `Passages` |
+| 20 | `Starting` | Gives whoever has just begun its starting levels and its body, and whoever lives already what newer rules add. A founder's genome is drawn, and a child's comes from its pairing. | every creature, eggs too | `Genome`, `Hatching`, `StateLevels`, `TraitLevels`, `Scaffolds`, `Body` |
+| 30 | `Resolving` | Ends what is over, settles what everyone wants to do, and moves and makes things. | the world, once | `ThingKind`, `StateLevels`, `Whereabouts`, `CurrentIntent`, `CurrentActivity`, `AfterEffects`, `Occurrences`, `Sightings`, `Emergencies`, `Visits`, `Passages` |
+| 40 | `Dying` | Ends the life of a creature that an ailment can kill by now, unless something that helps against it is under way or still at work, and keeps a last portrait. A pet's player must have seen the warning in time. | every creature that has hatched | `Death`, `Portraits` |
+| 50 | `Portraying` | Keeps a portrait of a creature when a stage of its life begins and when it hatches. | every creature, eggs too | `Portraits` |
+| 60 | `Surrounding` | Starts and ends happenings with what they make, then works out every exposure for the coming step. | the world, once | `HappeningsUnderWay`, `Occurrences`, `Exposures`, `ThingKind`, `StateLevels`, `Whereabouts` |
+| 70 | `Deciding` | Chooses what a creature wants to do next. | every creature, eggs too | `CurrentIntent` |
 
 #### Across the step after it
 
@@ -308,13 +308,13 @@ Once the next boundary is reached. It works out what all that did to everyone me
 
 | Order | System | What it does | Runs for | Changes |
 | --- | --- | --- | --- | --- |
-| 8 | `Physiology` | Moves a creature's states, and notes what each push did. | every creature, eggs too | `StateLevels`, `PushEffects` |
-| 9 | `Wearing` | Moves the states of things and places, and marks a thing that is used up as Gone. | every thing and place | `StateLevels`, `Gone` |
-| 10 | `Development` | Grows a creature's traits and the parts of its body, and gathers evidence for the ways those could go. | every creature, eggs too | `TraitLevels`, `Body` |
-| 11 | `Committing` | Makes permanent what its Irreversible windows close on: traits, and in each part its measures, the way it went and what it joined. | every creature, eggs too | `CommittedTraits`, `CommittedBody` |
-| 12 | `Hatching` | Lets an egg hatch once it is ready, and gives it the states that only the hatched have. | every egg | `Hatching`, `StateLevels` |
-| 13 | `Sickening` | Begins and ends the ailments of a creature that has hatched. | every creature that has hatched | `Ailments` |
-| 14 | `Learning` | Turns what the step did to a creature, and to those it noticed, into impressions, and keeps what it went through. | every creature, eggs too | `Impressions`, `Traces`, `Sightings`, `Weariness`, `Experiences` |
+| 80 | `Physiology` | Moves a creature's states, and notes what each push did. | every creature, eggs too | `StateLevels`, `PushEffects` |
+| 90 | `Wearing` | Moves the states of things and places, and marks a thing that is used up as Gone. | every thing and place | `StateLevels`, `Gone` |
+| 100 | `Development` | Grows a creature's traits and the parts of its body, and gathers evidence for the ways those could go. | every creature, eggs too | `TraitLevels`, `Body` |
+| 110 | `Committing` | Makes permanent what its Irreversible windows close on: traits, and in each part its measures, the way it went and what it joined. | every creature, eggs too | `CommittedTraits`, `CommittedBody` |
+| 120 | `Hatching` | Lets an egg hatch once it is ready, and gives it the states that only the hatched have. | every egg | `Hatching`, `StateLevels` |
+| 130 | `Sickening` | Begins and ends the ailments of a creature that has hatched. | every creature that has hatched | `Ailments` |
+| 140 | `Learning` | Turns what the step did to a creature, and to those it noticed, into impressions, and keeps what it went through. | every creature, eggs too | `Impressions`, `Traces`, `Sightings`, `Weariness`, `Experiences` |
 
 ### One touch, from the hand to the memory
 
@@ -348,7 +348,7 @@ From here on it is for looking things up. Whatever a system changes it can read 
 | `Receiving` | everyone's `Origin`, `Branch`, `Death`, `CurrentActivity`, `Hatching`, `Genome`, `TraitLevels`, `Body`, `CommittedBody`, `Impressions`, `Exposures`, `Occurrences` |  |  |
 | `Starting` | `Clock`, `CreatureKind`, `Lineage`, `Beginning`, `Identity`, `Pairings` |  |  |
 | `Resolving` | everyone's `Clock`, `CreatureKind`, `PlaceKind`, `Beginning`, `Hatching`, `Genome`, `TraitLevels`, `Body`, `CommittedBody`, `Impressions`, `Exposures`, `Gone`, `Death`, `Ailments`, `PartOfHome`, `Reservations`, `LastSeen` |  |  |
-| `Dying` | `Clock`, `Ailments`, `CreatureKind`, `PetName`, `Beginning`, `Hatching`, `StateLevels`, `TraitLevels`, `Body`, `CommittedBody`, `CurrentActivity`, `AfterEffects` |  | `CurrentActivity`, `Emergencies` |
+| `Dying` | `Clock`, `Ailments`, `Pethood`, `CreatureKind`, `PetName`, `Beginning`, `Hatching`, `StateLevels`, `TraitLevels`, `Body`, `CommittedBody`, `CurrentActivity`, `AfterEffects` |  | `CurrentActivity`, `Emergencies` |
 | `Portraying` | `Clock`, `CreatureKind`, `PetName`, `Beginning`, `Hatching`, `StateLevels`, `TraitLevels`, `Body`, `CommittedBody` |  |  |
 | `Surrounding` | everyone's `Origin`, `Clock`, `CreatureKind`, `PlaceKind`, `Beginning`, `Hatching`, `Genome`, `TraitLevels`, `Body`, `CommittedBody`, `Impressions`, `Gone`, `Death`, `CurrentActivity`, `AfterEffects`, `Ailments`, `Emergencies`, `Visits`, `PartOfHome`, `Reservations`, `LastSeen`, `Passages` |  |  |
 | `Deciding` | `Clock`, `CreatureKind`, `Beginning`, `Hatching`, `Genome`, `StateLevels`, `TraitLevels`, `Body`, `CommittedBody`, `Impressions`, `Exposures`, `Whereabouts`, `CurrentActivity`, `Occurrences`, `HappeningsUnderWay`, `Sightings`, `Weariness`, `Visits`, `Passages` |  | `CreatureKind`, `ThingKind`, `PlaceKind`, `Genome`, `StateLevels`, `TraitLevels`, `Body`, `CommittedBody`, `Beginning`, `Hatching`, `Whereabouts`, `Gone`, `Death`, `CurrentActivity`, `PartOfHome`, `Reservations`, `Emergencies`, `LastSeen` |
@@ -382,7 +382,7 @@ The same from the other side. What nobody else reads is there for the player to 
 | `PartOfHome` | Place | Receiving | Resolving, Surrounding, Deciding, Physiology, Wearing, Development, Hatching, Sickening, Learning |
 | `PendingInputs` | World | Receiving; The app and its widgets, which add inputs. |  |
 | `PetName` | Creature | Receiving | Dying, Portraying |
-| `Pethood` | Creature | Receiving |  |
+| `Pethood` | Creature | Receiving | Dying |
 | `PlaceKind` | Place | Receiving | Resolving, Surrounding, Deciding, Physiology, Wearing, Development, Learning |
 | `Reservations` | Home | Receiving | Resolving, Surrounding, Deciding, Physiology, Wearing, Development, Hatching, Sickening, Learning |
 | `Settled` | World | Receiving |  |
@@ -901,12 +901,131 @@ How a family is kept to size is a choice in data, and so is what sort of game th
 
 | Direction | What it declares, in place of a sample of the same name | What it leaves out | A story of it |
 | --- | --- | --- | --- |
+| **behavior first**: There is no pet. A player settles a kind of creature and decides nothing but how it lives. What becomes of its bodies is up to scarcity and chance, over as many years as they care to skip. A simulation would have to add the same as for the wild valley, and to cross years at once without losing what makes one family differ from another. Whether that ever comes to anything worth looking at, such as a kind that takes to the air, only running it can show. So does how many different genomes a world can hold. | `PopulationRules_Ages`: Groups change once a week, and once a year while the world skips ahead. No pet lives here.; `HomeKind_Range`: A high slope and a deep vale with a pass between them.; `PlaceKind_Slope`: Bare rock, high up. It is cold there all year.; `PlaceKind_Vale`: Tall trees in a deep vale, with fruit at the top.; `PassageKind_Pass`: A pass that is under snow until somebody clears it.; `ThingKind_Fig`: A fig, high up in a tree.; `Species_FigTree`: A tree that is there to be lived on. Nothing about it is inherited, so it never becomes anything else.; `Species_Highlander`: A kind from high up that keeps warm and gets by on little. Its young with others carry that on.; `Block_Upland`: What it takes to live high up. Both halves of it travel together.; `Gene_Hardiness`: How little the cold gets to it. It must come from both parents to show.; `Gene_Thrift`: How slowly it uses up what it ate. It must come from both parents to show.; `Influence_HardinessOnWarmth`: A hardy body stays warm by itself.; `Influence_ThriftOnEnergy`: A thrifty body gets by on less.; `WayOfLife_Standing`: It stands and bears figs, few enough to be fought over.; `WayOfLife_Treetops`: It lives up in the trees and leaps from one to the next. Whoever the air carries gets the figs, and whoever it doesn't falls.; `WayOfLife_OpenGround`: It stays on the ground in all weather and picks up what falls. The herd moves as one. Whoever is under thick down gets through the winter.; `Reading_FigsGot`: How many of the figs it wanted it got.; `Circumstance_GreatSails`: It offers the air a great deal of surface.; `Circumstance_ThickDown`: It is under thick down.; `Circumstance_Thrifty`: It gets by on little.; `Circumstance_HardyAndThrifty`: The cold hardly gets to it, and it gets by on little. |  | Snow closed the pass years ago, and what was one herd has been two since. Then somebody clears it. From that day on the one can come over to the other. In some world they live side by side, and in some they become one. That is told in the chronicles of both. While the pass was closed neither could happen. Nobody in either herd gets by on little. But four of the first carry half of what it takes, and nothing shows that. Two of them can have a young one that is thrifty. In the other herd nobody carries it, so there it never comes about. Two herds descend from the same highlanders, each in a valley of its own. In both, half of all that is inherited has the gene for thrift, and half has the one for a hardy body. But in the east the two are together in one piece, and in the west they are always apart. What is in one piece is passed on in one piece. So in the east some of the young can come to have both from both parents, and in the west none ever does. A player settles forty of a kind in a vale and tells them to live in the treetops. Thirty years later they tell them to stay on the ground, and skip another ten. In some world there are both kinds of bodies in the herd by then: some with great sails, whom the trees have favored, and some under thick down, who get through the winter. Nobody is good at both, and nobody is the mean of them. The player never chose a body. |
 | **calm** |  | removes Illness_Starvation, Illness_Hypothermia, Illness_Distress, Illness_UpsetStomach, Illness_Cold, Illness_Wounds, WarningSign_Listless, WarningSign_Shivering, WarningSign_Cowering, WarningSign_Queasy, WarningSign_Sneezing, WarningSign_Limping, Expression_Listless, Expression_Shivering, Expression_Cowering, Expression_Queasy, Expression_Sneezing, Expression_Limping, Signal_Germs, Influence_GermsOnInfection; skips Story_NoEars |  |
 | **climates** | `HomeKind_Burrow`: A warm hole in the ground, where hardly any weather gets in.; `HomeKind_Cabin`: A hut high up in the snow. Whoever grows up there grows thick down.; `PlaceKind_Den`: A dim room under the ground.; `PlaceKind_Snowfield`: Snow that never melts. It is cold there all year. |  |  |
 | **crowding** | `HomeKind_Cottage`: A small house with a garden. There can be two of them.; `Influence_CrowdingOnStress`: A crowd at home wears on it. A few more hardly count, and many do.; `Reading_Crowding`: How many pets there are at home for each place in it. Another room, or a pet that moves out, makes it less.; `Reading_PetsAtHome`: How many pets are about at home. Eggs crowd nobody.; `Reading_PlacesAtHome`: How many places a home has. |  | Six live in one room, and get on each other's nerves. There have been quarrels, and Pip and Fern have both been badly hurt. Their player sees the one and then the other, and dresses the wounds of both at once. Neither dies, and nobody goes for them while they are so ill. In the other cottage Sorrel has a room to itself, and none of this touches it. |
 | **hard limit** | `HomeKind_Cottage`: A small house with a garden. There can be two of them.; `HomePolicy_Family`: Four live here at most, and an egg that is promised a place counts.; `Reading_Household`: How many live in a home, with every egg and every place that is promised to one. |  | Four can live in the cottage at most, and four do. In the other cottage Fern sleeps in a box, and that stands in a larger one. The player can't bring Fern over, not by hand, not in its box and not in the box around that. An empty box goes wherever they like. Four can live in the cottage at most. Pip and Moss do, and a place is promised to an egg that Moss and a friend have agreed on. So one is left. In the same moment Pip's player says yes to an egg with Bramble, and moves Fern over from the other cottage. One of the two gets the place. The egg that was promised comes all the same. |
 | **home breeding** | `Pairing_Friends`: Any two grown pets of one home, whenever their player says so. There is one egg, and it stays. | skips Story_OneSided, Story_Stranger; lifts Game 8, Game 9 | Pip and its own grown child Sprout live in one cottage. Their player says yes for each of them, and an egg comes of that. No friend had to come by, and nobody asks whether the two are related. |
 | **mix** | `HomeKind_Cottage`: A small house with a garden. There can be two of them.; `HomePolicy_Family`: Eight live here at most. Long before that they get on each other's nerves.; `Reading_Household`: How many live in a home, with every egg and every place that is promised to one.; `Influence_CrowdingOnStress`: A crowd at home wears on it. A few more hardly count, and many do.; `Reading_Crowding`: How many pets there are at home for each place in it. Another room, or a pet that moves out, makes it less.; `Reading_PetsAtHome`: How many pets are about at home. Eggs crowd nobody.; `Reading_PlacesAtHome`: How many places a home has.; `HomeKind_Burrow`: A warm hole in the ground, where hardly any weather gets in.; `HomeKind_Cabin`: A hut high up in the snow. Whoever grows up there grows thick down.; `PlaceKind_Den`: A dim room under the ground.; `PlaceKind_Snowfield`: Snow that never melts. It is cold there all year. |  |  |
+| **wild valley**: A pet lives in a valley among wild ones: briars, a herd that lives on them, and prowlers that live on the herd. Anybody of these can be followed for a while and let go again. The pet is a pet as ever. A simulation would have to add how a group lives through a day: what it feels and eats, who is caught, who dies and who has young, all by whole lives and by the readings of their bodies. It would have to find numbers with which all three last, which nothing here can promise, and somebody would have to draw a herd. | `PopulationRules_Valley`: Groups change once a day, and once a month while the world skips ahead.; `HomeKind_Valley`: A meadow and a wood, where a pet can live among wild ones.; `PlaceKind_Meadow`: An open slope in the sun, where the winter gets in as it likes.; `PlaceKind_Wood`: Old trees that keep off the wind, and most of the light.; `PassageKind_Path`: A trodden path that is always open.; `ThingKind_Berries`: A handful of dark berries.; `Species_Briar`: A thorny bush. It grows and has young like anybody else, and wants nothing.; `Core_Briar`: A root with a stem on it.; `Region_Stem`: Where a bush puts out its shoots.; `Block_Stem`: What grows on a stem, and what that makes of the light.; `Gene_Leafing`: How well it lives on light.; `Influence_DaylightOnEnergy`: Light feeds whoever has leaves for it, and nobody else.; `Species_Prowler`: A lean hunter with a pointed face. It is built on the same small body as those it hunts.; `WayOfLife_Rooted`: It stands in the light and bears berries. Where there is little light it withers.; `WayOfLife_Browsing`: It goes about in a herd and lives on berries, and on whole briars where there are none. The larger the herd, the sooner it moves on.; `WayOfLife_Prowling`: It hunts alone, by strength. Whoever the air carries gets away.; `Reading_Foliage`: How much leaf a bush holds up to the light.; `Reading_HerdSize`: How many there are in its herd.; `Reading_Browsed`: How much of the berries and briars it wanted it got.; `Reading_GotBerries`: How many of the berries it wanted it got.; `Reading_Hunted`: How well it hunted.; `Circumstance_GotBerries`: It got some berries. |  | The player follows two out of a herd of twelve and calls one of them Hazel. An hour later both are let go. The other one is nobody again, one of many like it. Hazel has a name, so it stays who it is and can be found. Through all of this the herd is twelve. The player follows a young briar through a month. It has genes, a body and shoots that grow by the same rules as Pip's ears. But it has no mind. It never goes anywhere, and nobody will ever see it want something. There is one handful of berries left on the meadow. Two wild ones want it, each on its own, and so does Pip, who is a pet. All there is is shared out once, whoever asks, so one of the three gets it and the others don't. One wild one is left of its herd, and the player follows it. Nobody is counted in the herd any more. But Hazel is still part of it, so the herd is as large as it was and hasn't died out. Nothing grows on the meadow any more. Pip's player is away. Pip is of the same kind as the wild herd around it, and as hungry. The herd can die out, and so can Hazel, whom the player has followed for weeks: being followed protects nobody. Pip falls ill and waits, but it is a pet, and doesn't die before its player has seen that and had time to help. |
+
+## When there are groups
+
+None of this is needed for a pet, and nothing above speaks of it. It is a module: a game without groups leaves out the folders called `population`, and all else stays as it is. With it there can be whole herds and thickets beside a pet, or a game without any pet. How they change is in section 18 of [docs/SIMULATION.md](docs/SIMULATION.md).
+
+A herd isn't saved as so many average animals. It is saved as **cohorts**: this many lives have just this genome, are this old and have grown just so. A cohort has the same components as a creature for all of that, so it has a body like one, and the same rules read it. It only adds a number. To **follow** somebody takes one life out of that number and makes it a creature. To let it go puts it back, unless it has come to be somebody: whoever has a name, is remembered or has descendants stays who they are.
+
+Being followed protects nobody. Being a pet does, and a pet is never part of a group.
+
+### What the entities are, in a game with groups
+
+| Entity | What it is | Its kind is a |
+| --- | --- | --- |
+| `Cohort` | Lives of one group that nobody could tell apart: the same genome, begun and hatched at the same moments, grown to the same body. When they come to differ it becomes several, and when none is left it is gone. It is nobody: it has no key, no name and no mind, and nobody can remember it. | `SpeciesDefinition` |
+| `Population` | A group: those who live in one place in one way and have young with one another. Its lives are its cohorts and whoever is part of it one by one. When none is left it has died out, and stays in the world as what its chronicle tells. It is no kind of creature, and nothing is said of its lives in general. | none |
+| `Stock` | Things of one kind in one place that nobody has told apart yet, such as the berries on a slope. It is to things what a cohort is to creatures, but it doesn't live. One that is laid out for somebody is an ordinary thing from then on, and no longer in here. | `ThingKindDefinition` |
+
+#### Cohort
+
+| Component | What it says | Holds | Kept |
+| --- | --- | --- | --- |
+| `Beginning` | When a creature's life here began. Whether it is a founder or somebody's child is in its Lineage. | beganSecond (Seconds) | written once, for good |
+| `CreatureKind` | What kind of creature it is. | species (SpeciesDefinition) | written once, for good |
+| `Genome` | Everything a creature inherited, shown or not. It is what the creature can pass on, and never changes. | firstSet (GeneSet), secondSet (GeneSet) | written once, for good |
+| `Scaffolds` | Which of its two inherited variants of each block its body grows from. That was decided once, as the body began, and isn't worked out again by later rules. What its parts go on growing toward is read there. | scaffolds (Scaffold) | written once, for good |
+| `Body` | The parts a creature has and how far they have grown. Which parts there are is settled as it begins. The saved body is the truth: it is never grown again from the genome, whatever the rules have become. | bodyParts (BodyPart) | for good |
+| `TraitLevels` | How far each trait has developed. | traitLevels (Level for each TraitDefinition) | changes |
+| `CommittedBody` | Everything about a body that is settled for the rest of its life. It only ever gains records. | committedDirections (CommittedDirection), committedJoins (CommittedJoin), committedMeasures (CommittedMeasure) | written once, for good |
+| `CommittedTraits` | Every trait whose Irreversible window has closed. | committedTraitLevels (Level for each TraitDefinition) | written once, for good |
+| `Hatching` | When a creature came out of its egg. | hatchedSecond (Seconds) | written once, for good |
+| `StateLevels` | What condition it is in. | stateLevels (Level for each StateDefinition) | changes |
+| `Fed` | What somebody got when food was last shared out. | helpings (Helping) | until it is over |
+| `Lives` | How many lives a cohort stands for. | lives (Count) | changes |
+| `PartOfGroup` | Which group somebody is part of. A pet is part of none. | partOf (Population) | changes |
+
+#### Population
+
+| Component | What it says | Holds | Kept |
+| --- | --- | --- | --- |
+| `Exposures` | Every signal that reaches it during a step. | exposures (Exposure) | for one step: an event |
+| `Whereabouts` | Where it is. | whereabouts (Location) | changes |
+| `Chronicle` | What became of a group, for as long as there is the world. This is where the dead can be found again. | chronicle (GroupTurn) | written once, for good |
+| `LivesBy` | How a group lives now. | livesBy (WayOfLifeDefinition) | changes |
+| `SinceLastChange` | What a group has been through since it last changed. So nothing that happens where it lives is lost, however rarely it changes. | changedSecond (Seconds), feltSeconds (Seconds for each SignalDefinition) | changes |
+
+#### Stock
+
+| Component | What it says | Holds | Kept |
+| --- | --- | --- | --- |
+| `ThingKind` | What kind of thing it is, even once it is Gone. | thingKind (ThingKindDefinition) | written once, for good |
+| `Whereabouts` | Where it is. | whereabouts (Location) | changes |
+| `Supply` | How much there is of a stock. | left (Count) | changes |
+
+#### What others have besides
+
+| Component | Of a | What it says | Kept |
+| --- | --- | --- | --- |
+| `Skipped` | World | How far a world has skipped ahead of the device's clock. | changes |
+| `Unfollowed` | Creature | That a creature lives on as one life of its group and is no longer followed second by second. It is still itself, with its key, its name and all that is known of it, and can be followed again. Until then it changes only when its group does, and shares its luck. | changes |
+| `Fed` | Creature | What somebody got when food was last shared out. | until it is over |
+| `PartOfGroup` | Creature | Which group somebody is part of. A pet is part of none. | changes |
+
+### How it is kept
+
+| Kept whole | Of a | In | Why, where it isn't plain |
+| --- | --- | --- | --- |
+| `Helping` | Cohort or Creature | `Fed` | They are all replaced at once, whenever food is shared out again. |
+| `GroupTurn` | Population | `Chronicle` | It only ever gains records, and is read as one history. |
+
+### What happens to groups, in which order
+
+These run between the others, by their numbers. Sharing, Turning and Roaming do something only when the groups change. The last column says which can take nothing from a pet.
+
+| Order | System | What it does | Runs for | Changes | Spares pets |
+| --- | --- | --- | --- | --- | --- |
+| 15 | `Following` | Does what the player asked of groups this second: settles one, follows somebody out of one, lets somebody go, changes how one lives, or skips ahead. | the world, once | `PendingInputs`, `Skipped`, `LivesBy`, `Chronicle`, `Whereabouts`, `Lives`, `PartOfGroup`, `Unfollowed`, `Fed`, `Identity`, `Lineage`, `Pethood`, `CreatureKind`, `Beginning`, `Hatching`, `Genome`, `Scaffolds`, `Body`, `CommittedBody`, `TraitLevels`, `CommittedTraits`, `StateLevels` | yes |
+| 52 | `Sharing` | When the groups change, shares out once what there is of each food among all who want some, and lays out as things what falls to a pet. | the world, once | `Supply`, `Fed`, `ThingKind`, `StateLevels`, `Whereabouts` | yes |
+| 54 | `Turning` | When the groups change, lets their cohorts live through the time since: what they felt and ate moves them and grows them as it would any creature, some die, some have young, and some bring forth food for others. | the world, once | `Lives`, `PartOfGroup`, `Death`, `Portraits`, `CreatureKind`, `Beginning`, `Hatching`, `Genome`, `Scaffolds`, `Body`, `CommittedBody`, `TraitLevels`, `CommittedTraits`, `StateLevels`, `Supply`, `ThingKind`, `Whereabouts` | yes |
+| 56 | `Roaming` | When the groups change, lets lives go through open passages, and tells in the chronicles who parted, met, became one or died out, with likenesses of them. Then a new stretch of time begins for every group. | the world, once | `SinceLastChange`, `Chronicle`, `LivesBy`, `Whereabouts`, `Lives`, `PartOfGroup`, `CreatureKind`, `Beginning`, `Hatching`, `Genome`, `Scaffolds`, `Body`, `CommittedBody`, `TraitLevels`, `CommittedTraits`, `StateLevels` | yes |
+| 65 | `Dwelling` | Gives each group what its place gives to whoever is in it, and whoever is followed out of one what living that way gives them. | the world, once | `Exposures` | yes |
+| 145 | `Weathering` | Adds what reached a group in the step to what it has felt since it last changed. | every population | `SinceLastChange` |  |
+
+| System | Reads of its own, or of the world | Reads as it was when the step began | Reads of others |
+| --- | --- | --- | --- |
+| `Following` | everyone's `Origin`, `Branch`, `Clock`, `Death`, `PetName`, `Impressions`, `Traces`, `Experiences` |  |  |
+| `Sharing` | everyone's `Clock`, `SinceLastChange`, `LivesBy`, `Lives`, `PartOfGroup`, `Pethood`, `Death`, `CreatureKind`, `Beginning`, `Hatching`, `Genome`, `TraitLevels`, `Body`, `CommittedBody` |  |  |
+| `Turning` | everyone's `Clock`, `SinceLastChange`, `LivesBy`, `Fed`, `Unfollowed`, `Pethood`, `PetName` |  |  |
+| `Roaming` | everyone's `Clock`, `Passages`, `Unfollowed`, `Pethood`, `Death`, `Fed` |  |  |
+| `Dwelling` | everyone's `Clock`, `LivesBy`, `PartOfGroup`, `Lives`, `Fed`, `Unfollowed`, `Death`, `Pethood`, `Whereabouts`, `PlaceKind`, `Passages`, `PartOfHome`, `StateLevels`, `CreatureKind`, `Beginning`, `Hatching`, `Genome`, `TraitLevels`, `Body`, `CommittedBody` |  |  |
+| `Weathering` | `Clock`, `Exposures` |  |  |
+
+### Who changes what of a group
+
+| Component | Of | Changed by | Also read by |
+| --- | --- | --- | --- |
+| `Skipped` | World | Following |  |
+| `Unfollowed` | Creature | Following | Turning, Roaming, Dwelling |
+| `Fed` | Cohort, Creature | Following, Sharing | Turning, Roaming, Dwelling |
+| `Supply` | Stock | Sharing, Turning |  |
+| `Chronicle` | Population | Following, Roaming |  |
+| `Lives` | Cohort | Following, Turning, Roaming | Sharing, Dwelling |
+| `LivesBy` | Population | Following, Roaming | Sharing, Turning, Dwelling |
+| `PartOfGroup` | Cohort, Creature | Following, Turning, Roaming | Sharing, Dwelling |
+| `SinceLastChange` | Population | Roaming, Weathering | Sharing, Turning |
+
+### What is in each record of a group
+
+| Record | What it says | Holds |
+| --- | --- | --- |
+| `ChooseWay` | A group lives in another way from now on. | newWay (WayOfLifeDefinition), wayFor (Population) |
+| `Follow` | Somebody of a group is followed one by one from now on. It takes one life that is there out of the number of its cohort, with its own genome, age and body. Nobody is born, nothing is drawn and no gene is new. Who its parents are isn't known, and stays unknown. It gets a key, as anyone who is somebody has, and is no pet. A creature that was let go before goes on as itself. | followsOne (OneOfAGroup) |
+| `GroupTurn` | One turn in the history of a group. | likenesses (Likeness), livesThen (Count), tellsOf (GroupTurnKind), toldPlace (Place), toldSecond (Seconds), withGroup (Population) |
+| `Helping` | How much of one food somebody wanted, and how much they got. A cohort's is that of all its lives together. | got (Count), helpingOf (Food), wanted (Amount) |
+| `LetGo` | Somebody who came out of a group isn't followed any more. If it has no name, nobody remembers it and nobody descends from it, it becomes one more life of a cohort like it, or a cohort of its own, and is nobody again. Otherwise it stays who it is and is Unfollowed. It does nothing for a pet, for the dead and for whoever is part of no group. | letsGo (Creature) |
+| `Likeness` | One body that lives of a group really had, for drawing it when nobody has it any more. | likenessShows (Appearance), stoodFor (Count) |
+| `Settle` | A group begins, of founders who have hatched already. As for any founder that is only possible in the world's first second, and what each inherits is drawn. | settlers (Count), settles (SpeciesDefinition), settlesBy (WayOfLifeDefinition), settlesIn (Place) |
+| `Skip` | The world goes on to a later moment at once, and its groups cross the time between in larger changes. Whoever was followed lives through it as one of its group. A pet never does, so it does nothing in a world where a pet lives. There time passes as it does for the pet. | skipsTo (Seconds) |
 
 ## Every definition
 
@@ -1327,7 +1446,7 @@ A kind of creature: the core its body is built on, what its founders carry, and 
 
 ### StateDefinition
 
-A condition of a creature, a thing or a place that rises and falls. Every creature has every state that describes creatures and is for its phase. A thing or place has only those its kind startsWith. Written `State_...`.
+A condition of a creature, a thing or a place that rises and falls. Every creature has every state that describes creatures and is for its phase, unless its species startsWith only some. A thing or place has only those its kind startsWith. Written `State_...`.
 
 | Name | What it is | describes | startingLevel | during | halfLifeHours | playerSees | restingLevel | visible |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |

@@ -34,7 +34,7 @@ life:Pethood a owl:Class ;
     rdfs:subClassOf life:Component ;
     life:ownedBy life:Creature ;
     life:writeOnce true ;
-    rdfs:comment "Whether somebody is a pet. What protects a pet in this game comes from this alone: how it can begin, that it is safe as an egg, that it can be saved, and with whom it can have young." .
+    rdfs:comment "Whether somebody is a pet. What protects a pet in this game comes from this alone, and from nothing else about it: it begins as a founder or from an egg agreed on with a friend, never falls ill or dies as an egg, dies only of an ailment its player was warned of and had time to help with, and has young only with a friend's pet that is no close relative. Nothing that spares pets ever takes its life, moves it or makes it one of many. Whoever isn't one has none of that, however closely they are followed." .
 
 life:isPet a owl:DatatypeProperty ;
     life:defaultsTo true ;
@@ -61,7 +61,7 @@ life:Lineage a owl:Class ;
     rdfs:subClassOf life:Component ;
     life:ownedBy life:Creature , life:Outsider ;
     life:writeOnce true ;
-    rdfs:comment "Where somebody comes from. Of a creature that lives here all of it is known. Of someone elsewhere a part can be missing, and be filled in once it is learned. What was learned first stays, also when it is disputed later." .
+    rdfs:comment "Where somebody comes from. Of a pet that lives here all of it is known. Of anybody else a part can be missing, and be filled in once it is learned. What was learned first stays, also when it is disputed later." .
 
 life:geneticOrigin a owl:DatatypeProperty ;
     life:optional true ;

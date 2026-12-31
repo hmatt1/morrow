@@ -1,0 +1,34 @@
+{
+  "@context": "../../../../context.jsonld",
+  "@graph": [
+    {
+      "@id": "life:Story_Briar", "@type": "Story",
+      "tells": "The player follows a young briar through a month. It has genes, a body and shoots that grow by the same rules as Pip's ears. But it has no mind. It never goes anywhere, and nobody will ever see it want something.",
+      "inputs": [{ "inputId": "follows-a-briar", "second": 8640060, "sequence": 1, "payload": { "followsOne": "life:Seedlings" } }],
+      "arrivals": [{ "newcomer": "life:OneBriar", "broughtBy": "follows-a-briar" }],
+      "must": [
+        {
+          "inSomeWorld": [
+            {
+              "more": {
+                "measureOf": "life:Channel_Length", "bodyOf": "life:OneBriar", "block": "life:Block_Stem", "address": "shoot", "atSecond": 11232000
+              },
+              "less": {
+                "measureOf": "life:Channel_Length", "bodyOf": "life:OneBriar", "block": "life:Block_Stem", "address": "shoot", "atSecond": 8640120
+              }
+            }
+          ]
+        }
+      ],
+      "mustNever": [{ "takesPlace": "life:Action_Wander", "fromSecond": 8640061, "bySecond": 11232000, "involving": { "doer": "life:OneBriar" } }]
+    },
+    { "@id": "life:ThisWorld", "@type": "World", "lastBoundary": 8640000 },
+    { "@id": "life:Land", "@type": "Home", "homeKind": "life:HomeKind_Valley" },
+    { "@id": "life:Meadow", "@type": "Place", "placeKind": "life:PlaceKind_Meadow", "home": "life:Land" },
+    { "@id": "life:Thicket", "@type": "Population", "livesBy": "life:WayOfLife_Rooted", "whereabouts": { "inPlace": "life:Meadow" } },
+    {
+      "@id": "life:Seedlings", "@type": "Cohort", "species": "life:Species_Briar", "beganSecond": 8640000, "hatchedSecond": 8640000,
+      "partOf": "life:Thicket", "lives": 30
+    }
+  ]
+}

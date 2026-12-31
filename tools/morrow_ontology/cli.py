@@ -9,7 +9,7 @@ from pathlib import Path
 
 from rdflib import Graph
 
-from . import atlas, causality, inheritance, rules_page, stories, structure
+from . import atlas, causality, inheritance, population, rules_page, stories, structure
 from .model import Check, Ontology, OntologyError, data_context, directions, load
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -34,6 +34,7 @@ VOCABULARY: list[Check] = [
     structure.check_outsiders,
     structure.check_rules,
     structure.check_schema_shapes,
+    population.check_no_pool_is_saved,
 ]
 # Each stage relies on the ones before it, so the first to find a problem is the last to run.
 STAGES: list[tuple[str, list[Check]]] = [
@@ -45,6 +46,7 @@ STAGES: list[tuple[str, list[Check]]] = [
         [
             structure.check_systems,
             structure.check_eggs_are_safe,
+            structure.check_only_pethood_protects,
             structure.check_illnesses_reach_whom_they_are_for,
             structure.check_help_counts_until_it_has_worked,
             structure.check_writers,
@@ -61,9 +63,11 @@ STAGES: list[tuple[str, list[Check]]] = [
             inheritance.check_founders,
             inheritance.check_mutations,
             inheritance.check_directions,
+            population.check_rules_for_groups,
+            population.check_feeding,
         ],
     ),
-    ("Rules of life", causality.CHECKS),
+    ("Rules of life", [*causality.CHECKS, population.check_ways_can_be_lived]),
 ]
 # The stories are told with the samples, so there are none to check without them.
 STORIES: tuple[str, list[Check]] = ("Stories", [stories.check])

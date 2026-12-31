@@ -277,6 +277,10 @@ def reading_table(o: Ontology) -> str:
             says = f"how many {listed(map(str.lower, reckoned['includes']))}{only} are in its {plain(reckoned['within'])}"
         elif reckoned.cls.name == "Age":
             says = f"its age in days, from {reckoned['ageSince']}"
+        elif reckoned.cls.name == "GroupSize":
+            says = "how many lives there are in its group"
+        elif reckoned.cls.name == "ShareGot":
+            says = f"how much it got of the {listed(map(plain, reckoned['gotOf']))} it wanted"
         else:
             says = f"{plain(reckoned['portion'])} for its {plain(reckoned['over'])}"
         rows.append([f"**{plain(reading.name)}**", reading["summary"], says, f"{reading['fullAt']:g}"])
@@ -419,7 +423,7 @@ def home_table(o: Ontology) -> str:
 
 
 def direction_table(o: Ontology) -> str:
-    """What each direction lays over the samples, and the story told of it."""
+    """What each direction is, what it lays over the samples, and the story told of it."""
     rows = []
     for name in directions(o.root):
         folder = o.root / "ontology" / SAMPLES / DIRECTIONS / name
@@ -432,8 +436,11 @@ def direction_table(o: Ontology) -> str:
         says = "; ".join(f"`{node['@id'].removeprefix('life:')}`: {node['summary']}" for node in declared)
         manifest = folder / MANIFEST
         leaves = json.loads(manifest.read_text(encoding="utf-8")) if manifest.is_file() else {}
-        without = "; ".join(f"{key} {', '.join(name.removeprefix('life:') for name in names)}" for key, names in leaves.items())
-        rows.append([f"**{name.replace('-', ' ')}**", says, without, " ".join(node["tells"] for node in told if node["@type"] == "Story")])
+        left_out = {key: [name.removeprefix("life:") for name in names] for key, names in leaves.items() if key != "summary"}
+        without = "; ".join(f"{key} {', '.join(names)}" for key, names in left_out.items())
+        tells = " ".join(node["tells"] for node in told if node["@type"] == "Story")
+        what = f"**{name.replace('-', ' ')}**{': ' + leaves['summary'] if 'summary' in leaves else ''}"
+        rows.append([what, says, without, tells])
     return table(["Direction", "What it declares, in place of a sample of the same name", "What it leaves out", "A story of it"], rows)
 
 
@@ -570,30 +577,42 @@ def code(names: Iterable[str]) -> str:
 
 def last_written(o: Ontology, c: Component) -> tuple[int, str]:
     """Where a component is told of: by the last system that changes it, so what is settled early comes first."""
-    return max((s["order"] for s in o.systems() if c.name in s["writes"]), default=0), c.name
+    return max((s["order"] for s in systems(o, of_groups(o, c.name)) if c.name in s["writes"]), default=0), c.name
 
 
-def in_order(o: Ontology) -> list[Component]:
-    return sorted(o.components(), key=lambda c: last_written(o, c))
+def of_groups(o: Ontology, name: str) -> bool:
+    """Whether a class or a system is there for groups alone. All that is has a chapter of its own, so that no other speaks of it."""
+    return o.folder_of(name) == "population"
 
 
-def entity_table(o: Ontology) -> str:
-    rows = [[f"`{e.name}`", e.comment, f"`{e.kind}`" if e.kind else "none"] for e in o.entities.values()]
+def in_order(o: Ontology, groups: bool = False) -> list[Component]:
+    return sorted((c for c in o.components() if of_groups(o, c.name) == groups), key=lambda c: last_written(o, c))
+
+
+def systems(o: Ontology, groups: bool = False) -> list[Entry]:
+    return [s for s in o.systems() if of_groups(o, s.name) == groups]
+
+
+def entity_table(o: Ontology, groups: bool = False) -> str:
+    there = [e for e in o.entities.values() if of_groups(o, e.name) == groups]
+    rows = [[f"`{e.name}`", e.comment, f"`{e.kind}`" if e.kind else "none"] for e in there]
     return table(["Entity", "What it is", "Its kind is a"], rows)
 
 
 def components_of(o: Ontology, entity: str) -> str:
-    owned = [c for c in in_order(o) if entity in c.owned_by]
+    """All that one has, but for what only being part of a group brings with it."""
+    owned = [c for c in in_order(o) + (in_order(o, True) if of_groups(o, entity) else []) if entity in c.owned_by]
     rows = [[f"`{c.name}`", c.comment, ", ".join(map(holds, c.fields.values())), kept(c)] for c in owned]
     return table(["Component", "What it says", "Holds", "Kept"], rows)
 
 
-def stored_table(o: Ontology, how: str) -> str:
+def stored_table(o: Ontology, how: str, groups: bool = False) -> str:
     rows = []
-    for c in in_order(o):
+    for c in in_order(o, groups):
         several = sum(f.stored_as is not None for f in c.fields.values()) > 1
         for f in (f for f in c.fields.values() if f.stored_as == how):
-            row = [f"`{f.range}`", listed(c.owned_by, "or"), f"`{c.name}.{f.name}`" if several else f"`{c.name}`"]
+            owners = [name for name in c.owned_by if groups or not of_groups(o, name)]
+            row = [f"`{f.range}`", listed(owners, "or"), f"`{c.name}.{f.name}`" if several else f"`{c.name}`"]
             row += [", ".join(f.identified_by), stays(c, f)] if how == "OwnEntity" else []
             rows.append([*row, f.stored_because or ""])
     columns = {"OwnEntity": ["An entity for each", "Belongs to a", "Listed in", "Told apart by", "Stays"]}
@@ -616,7 +635,7 @@ def systems_in_order(o: Ontology) -> list[str]:
     parts = []
     for phase, says in phases.items():
         rows = [
-            [str(s["order"]), f"`{bare(s.name)}`", s["summary"], whom_for(s), code(s["writes"])] for s in o.systems() if s["phase"] == phase
+            [str(s["order"]), f"`{bare(s.name)}`", s["summary"], whom_for(s), code(s["writes"])] for s in systems(o) if s["phase"] == phase
         ]
         parts += [says, table(["Order", "System", "What it does", "Runs for", "Changes"], rows)]
     return parts
@@ -625,32 +644,34 @@ def systems_in_order(o: Ontology) -> list[str]:
 def order_picture(o: Ontology) -> str:
     lines = ["```mermaid", "flowchart LR"]
     for phase, title in (("Boundary", "At a boundary"), ("Step", "Across the step after it")):
-        names = [bare(s.name) for s in o.systems() if s["phase"] == phase]
+        names = [bare(s.name) for s in systems(o) if s["phase"] == phase]
         lines += [f'  subgraph {phase}["{title}"]', f"    {' --> '.join(names)}", "  end"]
     return "\n".join([*lines, "  Boundary --> Step", "  Step -- the next boundary --> Boundary", "```"])
 
 
-def reading_by_system(o: Ontology) -> str:
+def reading_by_system(o: Ontology, groups: bool = False) -> str:
     rows = []
-    for s in o.systems():
+    for s in systems(o, groups):
         own = "everyone's " if "World" in s["runsFor"] else ""
         rows.append([f"`{bare(s.name)}`", own + code(s["reads"]), code(s["readsAtStart"]), code(s["sees"])])
     return table(["System", "Reads of its own, or of the world", "Reads as it was when the step began", "Reads of others"], rows)
 
 
-def who_uses_what(o: Ontology) -> str:
+def who_uses_what(o: Ontology, groups: bool = False) -> str:
     rows = []
-    for c in in_order(o):
-        writers = [bare(s.name) for s in o.systems() if c.name in s["writes"]]
-        readers = [bare(s.name) for s in o.systems() if any(c.name in s[key] for key in ("reads", "readsAtStart", "sees"))]
+    there = o.systems() if groups else systems(o)
+    for c in in_order(o, groups):
+        writers = [bare(s.name) for s in there if c.name in s["writes"]]
+        readers = [bare(s.name) for s in there if any(c.name in s[key] for key in ("reads", "readsAtStart", "sees"))]
         changed_by = "; ".join(filter(None, [", ".join(writers), c.also_written_by]))
-        rows.append([f"`{c.name}`", ", ".join(c.owned_by), changed_by, ", ".join(name for name in readers if name not in writers)])
+        owners = [name for name in c.owned_by if groups or not of_groups(o, name)]
+        rows.append([f"`{c.name}`", ", ".join(owners), changed_by, ", ".join(name for name in readers if name not in writers)])
     return table(["Component", "Of", "Changed by", "Also read by"], rows)
 
 
-def record_table(o: Ontology) -> str:
+def record_table(o: Ontology, groups: bool = False) -> str:
     only_stories = {c.name for c in o.kinds_of("StoryRecord")}
-    records = [c for c in o.of_root("Record") if c.name not in only_stories]
+    records = [c for c in o.of_root("Record") if c.name not in only_stories and of_groups(o, c.name) == groups]
     return table(
         ["Record", "What it says", "Holds"], [[f"`{r.name}`", r.comment, ", ".join(map(holds, r.fields.values()))] for r in records]
     )
@@ -667,7 +688,7 @@ def how_it_is_built(o: Ontology) -> list[str]:
     seconds = o.all("WorldRulesDefinition")[0]["longestStepSeconds"]
     written = [s for s in o.systems() if s["systemStatus"] == "Active"]
     status = f"Written so far: {listed(bare(s.name) for s in written)}." if written else "None of them is written yet."
-    events = code(c.name for c in o.components() if any(f.bound and f.bound.how == "replacedEachStep" for f in c.fields.values()))
+    events = code(c.name for c in in_order(o) if any(f.bound and f.bound.how == "replacedEachStep" for f in c.fields.values()))
     return [
         BUILT,
         "### What the entities are",
@@ -677,7 +698,7 @@ def how_it_is_built(o: Ontology) -> list[str]:
         "### What each of them has",
         "The components of each entity. First comes what is settled as it begins, such as who it is, and then what the systems go on "
         "changing, in the order in which these run. All that is saved about somebody is here. A level is a number from 0 to 1.",
-        *(part for name in o.entities for part in (f"#### {name}", components_of(o, name))),
+        *(part for name in o.entities if not of_groups(o, name) for part in (f"#### {name}", components_of(o, name))),
         "### What becomes an entity of its own",
         "Many components hold a list, such as what a pet expects of everyone it knows. Each entry of such a list is an entity of its own, "
         "with a link to whom it belongs to. So one can come, change or go while the others stay as they are, and others can refer to it.",
@@ -713,6 +734,46 @@ def how_it_is_built(o: Ontology) -> list[str]:
         who_uses_what(o),
         "### What is in each record",
         record_table(o),
+    ]
+
+
+def groups_are_built(o: Ontology) -> list[str]:
+    """The chapter about groups, or nothing in a game that can't have any."""
+    if not (own := in_order(o, True)):
+        return []
+    entities = [name for name in o.entities if of_groups(o, name)]
+    joined = [c for c in own if not set(c.owned_by) <= set(entities)]
+    added = [[f"`{c.name}`", ", ".join(name for name in c.owned_by if name not in entities), c.comment, kept(c)] for c in joined]
+    rows = [
+        [str(s["order"]), f"`{bare(s.name)}`", s["summary"], whom_for(s), code(s["writes"]), "yes" if s["sparesPets"] else ""]
+        for s in systems(o, True)
+    ]
+    return [
+        "## When there are groups",
+        "None of this is needed for a pet, and nothing above speaks of it. It is a module: a game without groups leaves out the folders "
+        "called `population`, and all else stays as it is. With it there can be whole herds and thickets beside a pet, or a game without "
+        "any pet. How they change is in section 18 of [docs/SIMULATION.md](docs/SIMULATION.md).",
+        "A herd isn't saved as so many average animals. It is saved as **cohorts**: this many lives have just this genome, are this old "
+        "and have grown just so. A cohort has the same components as a creature for all of that, so it has a body like one, and the same "
+        "rules read it. It only adds a number. To **follow** somebody takes one life out of that number and makes it a creature. To let it "
+        "go puts it back, unless it has come to be somebody: whoever has a name, is remembered or has descendants stays who they are.",
+        "Being followed protects nobody. Being a pet does, and a pet is never part of a group.",
+        "### What the entities are, in a game with groups",
+        entity_table(o, True),
+        *(part for name in entities for part in (f"#### {name}", components_of(o, name))),
+        "#### What others have besides",
+        table(["Component", "Of a", "What it says", "Kept"], added),
+        "### How it is kept",
+        stored_table(o, "Whole", True),
+        "### What happens to groups, in which order",
+        "These run between the others, by their numbers. Sharing, Turning and Roaming do something only when the groups change. The "
+        "last column says which can take nothing from a pet.",
+        table(["Order", "System", "What it does", "Runs for", "Changes", "Spares pets"], rows),
+        reading_by_system(o, True),
+        "### Who changes what of a group",
+        who_uses_what(o, True),
+        "### What is in each record of a group",
+        record_table(o, True),
     ]
 
 
@@ -797,6 +858,7 @@ def generate(o: Ontology) -> str:
         "`ontology/samples/directions` that is laid over the samples. The same vocabulary holds with every one of them, and the same rules "
         "but for those that one lifts for itself.",
         direction_table(o),
+        *groups_are_built(o),
         *definitions(o),
     ]
     return "\n\n".join(parts) + "\n"

@@ -1,0 +1,164 @@
+{
+  "@context": "../../../context.jsonld",
+  "@graph": [
+    {
+      "@id": "life:PopulationRules_Valley", "@type": "PopulationRulesDefinition",
+      "summary": "Groups change once a day, and once a month while the world skips ahead.",
+      "changesEveryDays": 1, "skipsEveryDays": 30, "petWantsPerDay": 2, "likenessesKept": 3
+    },
+    {
+      "@id": "life:HomeKind_Valley", "@type": "HomeKindDefinition",
+      "summary": "A meadow and a wood, where a pet can live among wild ones.",
+      "opensWith": ["life:PlaceKind_Meadow", "life:PlaceKind_Wood"], "policy": "life:HomePolicy_Family", "mostInWorld": 1
+    },
+    {
+      "@id": "life:PlaceKind_Meadow", "@type": "PlaceKindDefinition",
+      "summary": "An open slope in the sun, where the winter gets in as it likes.",
+      "startsWith": [{ "state": "life:State_Openness", "level": 1 }],
+      "emits": [
+        { "signal": "life:Signal_Daylight", "level": 1, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_Daylight" }] },
+        { "signal": "life:Signal_ColdAir", "level": 0.8, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_Winter" }, { "quantity": "life:State_Openness" }] }
+      ]
+    },
+    {
+      "@id": "life:PlaceKind_Wood", "@type": "PlaceKindDefinition",
+      "summary": "Old trees that keep off the wind, and most of the light.",
+      "startsWith": [{ "state": "life:State_Openness", "level": 0.4 }],
+      "emits": [
+        { "signal": "life:Signal_Daylight", "level": 0.4, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_Daylight" }] },
+        { "signal": "life:Signal_ColdAir", "level": 0.8, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_Winter" }, { "quantity": "life:State_Openness" }] }
+      ]
+    },
+    { "@id": "life:PassageKind_Path", "@type": "PassageKindDefinition", "summary": "A trodden path that is always open.", "startsOpen": 1, "travelSeconds": 60 },
+    {
+      "@id": "life:ThingKind_Berries", "@type": "ThingKindDefinition",
+      "summary": "A handful of dark berries.",
+      "offersAffordance": "life:Affordance_Edible",
+      "startsWith": [{ "state": "life:State_Intact", "level": 1 }, { "state": "life:State_Sweetness", "level": 0.6 }],
+      "goneWhen": [{ "quantity": "life:State_Intact", "below": 0.05 }]
+    },
+
+    {
+      "@id": "life:Species_Briar", "@type": "SpeciesDefinition",
+      "summary": "A thorny bush. It grows and has young like anybody else, and wants nothing.",
+      "core": "life:Core_Briar",
+      "bodyLimits": { "mostParts": 24, "deepestBranching": 6, "mostOccurrences": 12, "additionsPerPassing": 1 },
+      "startsWith": [{ "state": "life:State_Energy", "level": 0.5 }, { "state": "life:State_Warmth", "level": 0.6 }],
+      "foundsWith": [
+        {
+          "block": "life:Block_Stem",
+          "foundsAlleles": [{ "address": "leafing", "gene": "life:Gene_Leafing", "founderMean": 0.6, "founderSpread": 0.3 }],
+          "foundsSprouts": [
+            {
+              "address": "shoot", "onRegion": "life:Region_Stem", "along": 0.8, "around": 0, "leaning": 0.2, "turned": 0,
+              "foundsLevels": [
+                { "quality": "life:Channel_Length", "founderMean": 0.6, "founderSpread": 0.3 },
+                { "quality": "life:Channel_Width", "founderMean": 0.5, "founderSpread": 0.3 },
+                { "quality": "life:Channel_Flatness", "founderMean": 0.7, "founderSpread": 0.2 },
+                { "quality": "life:Direction_Stretch", "founderMean": 0.5, "founderSpread": 0.3 },
+                { "quality": "life:Direction_Spread", "founderMean": 0.5, "founderSpread": 0.3 }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "@id": "life:Core_Briar", "@type": "CoreDefinition",
+      "summary": "A root with a stem on it.",
+      "coreRegions": [{ "region": "life:Region_Stem", "along": 1, "around": 0, "leaning": 0, "turned": 0 }]
+    },
+    { "@id": "life:Region_Stem", "@type": "RegionDefinition", "summary": "Where a bush puts out its shoots." },
+    { "@id": "life:Block_Stem", "@type": "BlockDefinition", "summary": "What grows on a stem, and what that makes of the light.", "scaffoldExpression": "Fuller" },
+    { "@id": "life:Gene_Leafing", "@type": "GeneDefinition", "summary": "How well it lives on light.", "geneExpression": "Blended", "unmatched": "Alone", "combining": "Added" },
+    {
+      "@id": "life:Influence_DaylightOnEnergy", "@type": "InfluenceDefinition",
+      "summary": "Light feeds whoever has leaves for it, and nobody else.",
+      "cause": "life:Signal_Daylight", "effect": "life:State_Energy", "strength": 0.06, "strengthPer": "life:Timescale_Hour",
+      "responseCurve": "Linear", "scaledBy": [{ "quantity": "life:Gene_Leafing" }]
+    },
+
+    {
+      "@id": "life:Species_Prowler", "@type": "SpeciesDefinition",
+      "summary": "A lean hunter with a pointed face. It is built on the same small body as those it hunts.",
+      "core": "life:Core_Morrow", "temper": "life:Temper_Morrow",
+      "bodyLimits": { "mostParts": 24, "deepestBranching": 4, "mostOccurrences": 12, "additionsPerPassing": 1 },
+      "foundsWith": [
+        {
+          "block": "life:Block_Frame",
+          "foundsAlleles": [
+            { "address": "body-growth", "gene": "life:Gene_BodyGrowth", "founderMean": 0.8, "founderSpread": 0.2 },
+            { "address": "muscle-growth", "gene": "life:Gene_MuscleGrowth", "founderMean": 0.8, "founderSpread": 0.2 },
+            { "address": "coat-growth", "gene": "life:Gene_CoatGrowth", "founderMean": 0.5, "founderSpread": 0.4 }
+          ]
+        }
+      ]
+    },
+
+    {
+      "@id": "life:WayOfLife_Rooted", "@type": "WayOfLifeDefinition",
+      "summary": "It stands in the light and bears berries. Where there is little light it withers.",
+      "perils": [{ "perilPerDay": 0.02, "perilScaledBy": [{ "quantity": "life:State_Energy", "inverted": true }] }],
+      "breeds": { "youngPerDay": 0.02, "youngScaledBy": [{ "quantity": "life:State_Energy" }] },
+      "bears": [{ "bearsKind": "life:ThingKind_Berries", "bearsPerDay": 1, "bearsScaledBy": [{ "quantity": "life:Reading_Foliage" }] }]
+    },
+    {
+      "@id": "life:WayOfLife_Browsing", "@type": "WayOfLifeDefinition",
+      "summary": "It goes about in a herd and lives on berries, and on whole briars where there are none. The larger the herd, the sooner it moves on.",
+      "emits": [
+        { "signal": "life:Signal_Nourishment", "level": 0.02, "to": "Doer", "scaledBy": [{ "quantity": "life:Reading_Browsed" }] },
+        { "signal": "life:Signal_Exertion", "level": 0.1, "to": "Doer" }
+      ],
+      "feedsOn": [
+        { "eats": "life:ThingKind_Berries", "wantsPerDay": 2 },
+        { "eats": "life:Species_Briar", "wantsPerDay": 0.05, "reachScaledBy": [{ "quantity": "life:Trait_MuscleStrength" }] }
+      ],
+      "perils": [
+        {
+          "perilPerDay": 0.2, "perilScaledBy": [{ "quantity": "life:State_Energy", "inverted": true, "curve": "Saturating" }],
+          "perilWhen": [{ "noneOf": [{ "circumstance": "life:Circumstance_GotBerries" }] }]
+        },
+        { "perilPerDay": 0.05, "perilWhen": [{ "duringStage": "life:LifeStage_Elder" }] }
+      ],
+      "breeds": { "youngPerDay": 0.03, "breedsWhen": [{ "duringStage": "life:LifeStage_Adult" }], "youngScaledBy": [{ "quantity": "life:State_Energy" }] },
+      "roams": { "roamsPerDay": 0.1, "roamsTogether": true, "roamsScaledBy": [{ "quantity": "life:Reading_HerdSize" }] },
+      "mixChancePerDay": 0.1
+    },
+    {
+      "@id": "life:WayOfLife_Prowling", "@type": "WayOfLifeDefinition",
+      "summary": "It hunts alone, by strength. Whoever the air carries gets away.",
+      "emits": [
+        { "signal": "life:Signal_Nourishment", "level": 0.02, "to": "Doer", "scaledBy": [{ "quantity": "life:Reading_Hunted" }] },
+        { "signal": "life:Signal_Exertion", "level": 0.3, "to": "Doer" }
+      ],
+      "feedsOn": [
+        {
+          "eats": "life:Species_Morrow", "wantsPerDay": 0.2,
+          "reachScaledBy": [{ "quantity": "life:Trait_MuscleStrength" }, { "quantity": "life:Reading_Lift", "of": "Other", "inverted": true }]
+        }
+      ],
+      "perils": [{ "perilPerDay": 0.1, "perilScaledBy": [{ "quantity": "life:State_Energy", "inverted": true, "curve": "Saturating" }] }],
+      "breeds": { "youngPerDay": 0.01, "breedsWhen": [{ "duringStage": "life:LifeStage_Adult" }], "youngScaledBy": [{ "quantity": "life:State_Energy" }] },
+      "roams": { "roamsPerDay": 0.02 },
+      "mixChancePerDay": 0.5
+    },
+
+    {
+      "@id": "life:Reading_Foliage", "@type": "ReadingDefinition",
+      "summary": "How much leaf a bush holds up to the light.",
+      "reckonedFrom": {
+        "gathers": "Sum", "multiplies": ["life:Channel_Length", "life:Channel_Width", "life:Channel_Flatness"], "where": [{ "growsFrom": "life:Region_Stem" }]
+      },
+      "fullAt": 0.5
+    },
+    { "@id": "life:Reading_HerdSize", "@type": "ReadingDefinition", "summary": "How many there are in its herd.", "reckonedFrom": { "countsLives": "Both" }, "fullAt": 40 },
+    {
+      "@id": "life:Reading_Browsed", "@type": "ReadingDefinition",
+      "summary": "How much of the berries and briars it wanted it got.",
+      "reckonedFrom": { "gotOf": ["life:ThingKind_Berries", "life:Species_Briar"] }, "fullAt": 1
+    },
+    { "@id": "life:Reading_GotBerries", "@type": "ReadingDefinition", "summary": "How many of the berries it wanted it got.", "reckonedFrom": { "gotOf": "life:ThingKind_Berries" }, "fullAt": 1 },
+    { "@id": "life:Reading_Hunted", "@type": "ReadingDefinition", "summary": "How well it hunted.", "reckonedFrom": { "gotOf": "life:Species_Morrow" }, "fullAt": 1 },
+    { "@id": "life:Circumstance_GotBerries", "@type": "CircumstanceDefinition", "summary": "It got some berries.", "onlyWhen": [{ "quantity": "life:Reading_GotBerries", "atLeast": 0.01 }] }
+  ]
+}

@@ -4,7 +4,7 @@
     {
       "@id": "life:System_Portraying", "@type": "System",
       "summary": "Keeps a portrait of a creature when a stage of its life begins and when it hatches.",
-      "systemStatus": "Planned", "phase": "Boundary", "order": 5, "runsFor": "life:Creature", "during": "Both",
+      "systemStatus": "Planned", "phase": "Boundary", "order": 50, "runsFor": "life:Creature", "during": "Both",
       "sourcePath": "Sources/LifeSimulation/Portraying.swift",
       "reads": ["life:Clock", "life:CreatureKind", "life:PetName", "life:Beginning", "life:Hatching", "life:StateLevels", "life:TraitLevels", "life:Body", "life:CommittedBody"],
       "writes": ["life:Portraits"]

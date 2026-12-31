@@ -18,8 +18,7 @@ checks them. There is no simulation yet, no drawing and no app. What is here sho
 
 | | |
 | --- | --- |
-| Built | Needs, moods, illness and fair death. Learning, memory of individuals, choosing. Things, places, weather and seasons. Permanent identities, genes that build bodies part by part, abilities that come from the body. Friends' pets, eggs from friendship, families and homes. Connected places. Trade-offs in growth, and how feelings show on any body. How it all maps to an entity component system |
-| Next | Populations |
+| Built | Needs, moods, illness and fair death. Learning, memory of individuals, choosing. Things, places, weather and seasons. Permanent identities, genes that build bodies part by part, abilities that come from the body. Friends' pets, eggs from friendship, families and homes. Connected places. Trade-offs in growth, and how feelings show on any body. How it all maps to an entity component system.<br>As a module that can be left out: populations of animals and plants that live, feed and evolve as groups |
 | Not settled | How two phones agree on an egg. It isn't safe to rely on yet |
 
 The numbers are first guesses. The creatures, objects and stories are samples to try the vocabulary with, not the game's content.
@@ -39,7 +38,7 @@ ontology/shapes     what makes an entry valid                                   
 ontology/rules.ttl  the rules of the game and of the ontology, and what holds each
 ontology/data       what every world needs
 ontology/samples    sample creatures, things and stories. The build passes without them.
-                    directions/ has six ways the game could go, which differ only in data
+                    directions/ has eight ways the game could go, which differ only in data
         |
         v  uv run morrow-ontology build
 ATLAS.md, docs/RULES.md, ontology/context.jsonld
@@ -60,7 +59,7 @@ You need [uv](https://docs.astral.sh/uv/).
 ```
 uv run morrow-ontology build    check everything, then write the generated files
 uv run morrow-ontology check    check everything, and that the generated files are up to date
-uv run pytest                   break copies of the ontology and expect to be told what is wrong (about a minute)
+uv run pytest                   break copies of the ontology and expect to be told what is wrong (two or three minutes)
 ```
 
 [AGENTS.md](AGENTS.md) has the conventions, for people and coding agents alike.

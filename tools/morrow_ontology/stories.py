@@ -26,7 +26,7 @@ from rdflib import RDF, Graph, URIRef
 from rdflib.term import Node
 
 from .agreeing import When, dealings, family_problems, pairings_in, place_of, prospects, said_anywhere, told_twice, when
-from .causality import CREATURES, Reach, Scene, fewest_generations, is_a, reach
+from .causality import CREATURES, GROUP, Reach, Scene, fewest_generations, is_a, reach
 from .inheritance import NEARLY, SPROUTS, body_problems, depth, gained_per_passing, means, other_meanings, repeated, rooms
 from .kinship import (
     APART,
@@ -62,7 +62,8 @@ from .model import (
     shown,
     with_rule,
 )
-from .structure import SECONDS_IN_A_DAY, reached, shape_problems
+from .population import ABOUT_GROUPS, asking_problems, check_no_pet_was_skipped, size_problems, start_problems, what_following_brings
+from .structure import SECONDS_IN_A_DAY, lacks, reached, shape_problems
 
 STORIES = f"{SAMPLES}/stories"
 ROLES = {"Doer": "doer", "Other": "other", "Thing": "thing", "Tool": "tool", "Place": "place"}
@@ -77,6 +78,8 @@ BRINGS = {
     "Found": ("Creature", "founds"),
     "Meet": ("Outsider", None),
     "ClaimEgg": ("Creature", None),
+    "Settle": ("Population", None),
+    "Follow": ("Creature", None),
 }
 
 # Moments in records that can't be later than the start of the story, because they have already been.
@@ -94,6 +97,9 @@ PAST = {
     "claimedSecond",
     "seenSecond",
     "refusesBefore",
+    "changedSecond",
+    "unfollowedSecond",
+    "toldSecond",
 }
 
 
@@ -121,10 +127,11 @@ class Individual:
 
     @property
     def sort(self) -> str | None:
-        """What it counts as in what can happen, as it begins here: an egg, a creature, a guest, a caretaker or its own kind."""
-        if self.entity == "Creature":
+        """What it counts as in what can happen, as it begins here: an egg, a creature, a guest, a caretaker or its own kind. The lives of
+        a cohort count as creatures."""
+        if self.entity in ("Creature", "Cohort"):
             return "Creature" if self.has("hatchedSecond") is not None else "Egg"
-        return {"Caretaker": "Caretaker", "Outsider": "Guest"}.get(self.entity, self.kind)
+        return {"Caretaker": "Caretaker", "Outsider": "Guest", "Population": GROUP}.get(self.entity, self.kind)
 
     def sorts(self, o: Ontology, by: float = math.inf) -> tuple[str | None, ...]:
         """Everything it can count as up to some second. An egg can hatch on the way, but not before its species lets it."""
@@ -311,6 +318,10 @@ def what_it_brings(story: Story, world: World, payload: Entry) -> dict[str, Any]
         return {"hatchedSecond": 0}
     if payload.cls.name == "AddPlace":
         return {"home": payload["toHome"]}
+    if payload.cls.name == "Settle":
+        return {"livesBy": payload["settlesBy"], "settles": payload["settles"], "settlesIn": payload["settlesIn"]}
+    if payload.cls.name == "Follow":
+        return what_following_brings(story, payload)
     if payload.cls.name == "Meet" and (told := payload["introduces"]):
         return {"key": told["key"], "species": told["looks"]["species"] if told["looks"] else None}
     if payload.cls.name == "ClaimEgg":
@@ -415,6 +426,7 @@ def check_start(o: Ontology, story: Story) -> Iterator[str]:
         yield from family_problems(o, story, world)
         yield from passage_problems(story, world)
         yield from visit_problems(o, story, world)
+        yield from start_problems(o, story, world)
     yield from other_meanings(genomes(story), dict(meant_by_founders(o)))
     yield from other_qualities(o, story)
     yield from told_twice(((pairing["pairingKey"], pairing) for pairing in said_anywhere(story)), "the one pairing")
@@ -487,6 +499,9 @@ def mistakes(o: Ontology, can: Reach, story: Story, i: Individual) -> Iterator[s
             if f.keyed_by in ("StateDefinition", "TraitDefinition"):
                 missing = [quantity for quantity in value if i.sort and (i.sort, quantity) not in can.levels]
                 yield from (f"{i.name}.{f.name} gives it {quantity}, which no {i.sort} has" for quantity in missing)
+                if o.is_kind_of(i.kind or "", "SpeciesDefinition"):
+                    without = [quantity for quantity in value if lacks(o, o.entry(i.kind), quantity)]
+                    yield from (f"{i.name}.{f.name} gives it {quantity}, which no {i.kind} has" for quantity in without)
             if f.keyed_by and f.kind == "reference":
                 wrong = [name for name in value.values() if not o.is_kind_of(name, f.range)]
                 yield from (f"{i.name}.{f.name} names {name}, which is not a {f.range}" for name in wrong)
@@ -532,9 +547,11 @@ def odd_lives(story: Story, i: Individual) -> Iterator[str]:
     twins = [j.name for j in same if i.has("key") and j.has("key") == i.has("key")]
     yield from (f"{i.name} has the key of {name}, but a key belongs to one individual" for name in twins)
     descent = i.has("descent")
-    if i.entity == "Creature" and "Lineage" in i.components and (descent is None or not i.has("geneticOrigin")):
+    # Of whoever came out of a group nobody needs to know from whom it descends.
+    ours = i.entity == "Creature" and (i.is_pet or i.has("partOf") is None)
+    if ours and "Lineage" in i.components and (descent is None or not i.has("geneticOrigin")):
         yield f"{i.name} lives here, so all of its lineage is known: it needs both descent and geneticOrigin"
-    if i.entity == "Creature" and i.sort == "Egg" and (descent is None or descent.cls.name != "Parents"):
+    if ours and i.sort == "Egg" and (descent is None or descent.cls.name != "Parents"):
         yield f"{i.name} is an egg, so it needs a descent with its two parents: founders have hatched as they begin"
     if i.name in ancestors(story, i):
         yield f"{i.name} descends from itself"
@@ -584,6 +601,8 @@ def known_in(story: Story, world: str, by: float = math.inf) -> dict[str, Known]
         if descent and descent.cls.name == "Parents":
             named = [descent[key] for key in ("firstParent", "secondParent")]
             learn(known, i.key, Known(origin, tuple(story.cast[name].key for name in named if name in story.cast), disputed))
+        elif i.has("partOf") is not None:
+            learn(known, i.key, Known(origin, None, disputed))  # out of a group, where nobody told who had whom
         elif descent or (i.entity == "Creature" and i.since == -math.inf) or i.has("hatchedSecond") == 0:
             learn(known, i.key, Known(origin or i.key, (), disputed))
         else:
@@ -696,6 +715,7 @@ def check_inputs(o: Ontology, story: Story) -> Iterator[str]:
         yield from follows_a_visit(o, story, world)
         yield from about_a_child(story, world)
         yield from about_an_offer(story, world)
+        yield from asking_problems(o, story, world)
         for lost in world.told.get("loses") or ():
             if lost["payload"].cls not in o.kinds_of("Message"):
                 yield f"{lost.label} got lost on the way, but only what another phone sends can"
@@ -1079,6 +1099,7 @@ def check_claims(o: Ontology, story: Story) -> Iterator[str]:
         for simple in claim.walk():
             if simple.cls.name == "Comparison":
                 yield from comparison_problems(o, story, simple)
+                yield from size_problems(o, story, simple, says == "must")
             elif simple.cls.name == "Incident":
                 yield from incident_problems(o, story, simple, settled=says == "must" and kind != "OneOfSeveral")
             elif simple.cls.name in ABOUT_SOMEBODY:
@@ -1268,6 +1289,7 @@ ABOUT_SOMEBODY = {
     "Carries": carries_problems,
     "Shown": shown_problems,
     "PartClaim": part_problems,
+    **ABOUT_GROUPS,
 }
 
 
@@ -1367,6 +1389,9 @@ def incident_problems(o: Ontology, story: Story, claim: Entry, settled: bool) ->
     if not settled or outcome in ("Failed", "Declined"):
         return
     doers = [people["doer"]] if people and people["doer"] else list(story.cast)
+    if action and people and (doer := story.cast.get(people["doer"] or "")) and doer.entity == "Creature":
+        if o.entry(doer.kind)["temper"] is None:
+            yield f"{claim.label} can never be so: {doer.kind} has no temper, so {doer.name} never chooses to do anything"
     for i in (story.cast[name] for name in doers if name in story.cast):
         for name in ("currentIntent", "currentActivity"):
             if (started := i.has(name)) and started["action"] == event:
@@ -1432,7 +1457,7 @@ def looked_at(o: Ontology) -> tuple[list[str], list[str]]:
         return known
     stories, problems = read_all(o)
     reported: list[str] = []
-    kept = [check_pets_pair_with_friends, check_pets_never_pair_with_kin]
+    kept = [check_pets_pair_with_friends, check_pets_never_pair_with_kin, check_no_pet_was_skipped]
     for checks in ([check_start], [check_inputs, check_claims, check_nothing_is_assumed, *kept]):
         if problems:
             break

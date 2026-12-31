@@ -7,7 +7,7 @@ from collections.abc import Callable
 from dataclasses import replace
 
 import pytest
-from conftest import Case, Copy, real
+from conftest import WITH_GROUPS, Case, Copy, real
 from morrow_ontology.agreeing import home_of
 from morrow_ontology.causality import fewest_generations, reach
 from morrow_ontology.cli import ROOT
@@ -16,7 +16,7 @@ from morrow_ontology.model import LIFE, MANIFEST, Entry, OntologyError, directio
 from morrow_ontology.stories import Story, known_in, read_all
 from morrow_ontology.structure import lifted_rules
 
-DIRECTIONS = directions(ROOT)
+DIRECTIONS = [name for name in directions(ROOT) if name not in WITH_GROUPS]
 DAY = 86400
 BEGINS = 100 * DAY  # when most stories of friends begin
 OURS, THEIRS = "alder/1/2/c0", "birch/1/2/77"  # what Pip's home and Bramble's offer
@@ -1356,7 +1356,7 @@ def test_the_build_accepts(life: Copy, change: Callable[[Copy], object]) -> None
 
 
 def test_there_is_a_direction_for_each_way_the_owner_named() -> None:
-    """Four ways to keep a family to size, and two other games."""
+    """Four ways to keep a family to size, and two other games. Those with whole groups are in test_population.py."""
     assert DIRECTIONS == ["calm", "climates", "crowding", "hard-limit", "home-breeding", "mix"]
 
 
@@ -1447,7 +1447,7 @@ def test_a_direction_leaves_out_only_what_is_there(life: Copy, manifest: str, ex
 
 
 def test_a_direction_that_cannot_be_read_is_named(life: Copy) -> None:
-    for manifest in ("{", '{ "adds": [] }', '{ "lifts": "Game 8" }'):
+    for manifest in ("{", '{ "adds": [] }', '{ "lifts": "Game 8" }', '{ "summary": ["No illness."] }'):
         (life.root / "ontology/samples/directions/climates" / MANIFEST).write_text(manifest, encoding="utf-8")
         with pytest.raises(OntologyError, match=f"directions/climates/{MANIFEST}: "):
             load(life.root, direction="climates")

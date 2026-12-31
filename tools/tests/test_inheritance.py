@@ -242,6 +242,6 @@ def test_a_body_saves_which_variant_it_grows_from() -> None:
     o = real()
     scaffolds = o.classes["Scaffolds"]
     assert scaffolds.write_once and scaffolds.fields["scaffolds"].identified_by == ("block",)
-    writers = [s.name for s in o.systems() if "Scaffolds" in s["writes"]]
+    writers = [s.name for s in o.systems() if "Scaffolds" in s["writes"] and not o.in_module(s.name)]
     assert writers == ["System_Starting"] and "Scaffolds" in o.entry("System_Development")["reads"]
     assert not o.entry("System_Development")["usesChance"]

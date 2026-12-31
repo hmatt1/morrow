@@ -43,6 +43,9 @@ CHANGED_ON_PURPOSE = (
 PHASES = {"Egg": ("Egg",), "Hatched": ("Creature",), "Both": ("Creature", "Egg")}
 SORTS = {"Egg": "Egg", "Hatched": "Creature", "Caretaker": "Caretaker", "Guest": "Guest"}
 CREATURES = PHASES["Both"]
+# A group as a whole. All that can be read of one is what its lives come to together.
+GROUP = "Group"
+OF_A_GROUP = ("GroupSize", "ShareGot")
 
 
 def is_a(o: Ontology, name: str, cls: str) -> bool:
@@ -199,6 +202,9 @@ class Reach:
         """The most a reading can come to for one of a kind before it is made a level, or None when it says nothing about that kind."""
         reading, owner = self.o.entry(name), owner_of(self.o, name)
         reckoned = reading["reckonedFrom"]
+        if reckoned.cls.name in OF_A_GROUP or kind == GROUP:
+            most_there_is = {"GroupSize": math.inf, "ShareGot": 1.0}.get(reckoned.cls.name)
+            return most_there_is if kind in (*CREATURES, GROUP) else None
         if kind == "Guest" or (owner is not None and self.owner(kind) != owner):
             return None
         if reckoned.cls.name == "HeadCount":
@@ -405,6 +411,10 @@ class Reach:
             if quantity.get("describes") in (None, "Creature"):
                 for kind in PHASES[quantity.get("during") or "Both"]:
                     self._begin(kind, quantity, quantity["startingLevel"])
+        for start in (start for species in self.o.all("SpeciesDefinition") for start in species["startsWith"]):
+            for kind in PHASES[self.o.entry(start["state"])["during"]]:
+                low, high = self.levels[kind, start["state"]]
+                self.levels[kind, start["state"]] = (min(low, start["level"]), max(high, start["level"]))
         grown = inherited(self.o)
         for channel in (c for c in self.o.all("GrowthChannelDefinition") if c.name in grown):
             low, high = grown[channel.name]
@@ -438,7 +448,8 @@ class Reach:
             return [Scene({**place, "Thing": ("Thing", d.name), "Self": ("Thing", d.name)}) for place in places]
         if d.cls.name == "PlaceKindDefinition":
             return [Scene({"Place": ("Place", d.name), "Self": ("Place", d.name)})]
-        return [Scene({"Doer": ("Doer", kind), "Self": ("Doer", kind)}) for kind in PHASES[d["during"]]]
+        # An illness, or a way of life, which is for all who have hatched.
+        return [Scene({"Doer": ("Doer", kind), "Self": ("Doer", kind)}) for kind in PHASES[d.get("during") or "Hatched"]]
 
     def _action_scenes(self, action: Entry) -> list[Scene]:
         can_be = {"Other": [SORTS[kind] for kind in action["otherIs"]]}
@@ -1279,9 +1290,11 @@ COUNT_BY_THEMSELVES = {
     "PairingDefinition",
     "PassageKindDefinition",
     "PlaceKindDefinition",
+    "PopulationRulesDefinition",
     "SpeciesDefinition",
     "ThingKindDefinition",
     "TraitDefinition",
+    "WayOfLifeDefinition",
     "WorldRulesDefinition",
 }
 

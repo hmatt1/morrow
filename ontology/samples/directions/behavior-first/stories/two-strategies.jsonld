@@ -1,0 +1,38 @@
+{
+  "@context": "../../../../context.jsonld",
+  "@graph": [
+    {
+      "@id": "life:Story_TwoStrategies", "@type": "Story",
+      "tells": "A player settles forty of a kind in a vale and tells them to live in the treetops. Thirty years later they tell them to stay on the ground, and skip another ten. In some world there are both kinds of bodies in the herd by then: some with great sails, whom the trees have favored, and some under thick down, who get through the winter. Nobody is good at both, and nobody is the mean of them. The player never chose a body.",
+      "inputs": [
+        {
+          "inputId": "plants-figs", "second": 0, "sequence": 1,
+          "payload": { "settles": "life:Species_FigTree", "settlers": 60, "settlesIn": "life:Vale", "settlesBy": "life:WayOfLife_Standing" }
+        },
+        {
+          "inputId": "settles", "second": 0, "sequence": 2,
+          "payload": { "settles": "life:Species_Morrow", "settlers": 40, "settlesIn": "life:Vale", "settlesBy": "life:WayOfLife_Treetops" }
+        },
+        { "inputId": "thirty-years", "second": 3600, "sequence": 1, "payload": { "skipsTo": 946080000 } },
+        {
+          "inputId": "down-to-the-ground", "second": 946080060, "sequence": 1,
+          "payload": { "wayFor": "life:Herd", "newWay": "life:WayOfLife_OpenGround" }
+        },
+        { "inputId": "ten-years", "second": 946080120, "sequence": 1, "payload": { "skipsTo": 1261440000 } }
+      ],
+      "arrivals": [{ "newcomer": "life:Herd", "broughtBy": "settles" }],
+      "must": [
+        {
+          "inSomeWorld": [
+            { "someOf": "life:Herd", "areIn": "life:Circumstance_GreatSails", "atSecond": 1261440060 },
+            { "someOf": "life:Herd", "areIn": "life:Circumstance_ThickDown", "atSecond": 1261440060 }
+          ]
+        }
+      ],
+      "mustNever": [{ "someOf": "life:Herd", "areIn": "life:Circumstance_AllSailAndAllDown", "atSecond": 1261440060 }]
+    },
+    { "@id": "life:ThisWorld", "@type": "World" },
+    { "@id": "life:Land", "@type": "Home", "homeKind": "life:HomeKind_Range" },
+    { "@id": "life:Vale", "@type": "Place", "placeKind": "life:PlaceKind_Vale", "home": "life:Land" }
+  ]
+}

@@ -74,7 +74,7 @@ life:StateDefinition a owl:Class ;
     rdfs:subClassOf life:Quantity , life:Changeable , life:Showable ;
     life:idPrefix "State" ;
     life:forTheLiving "Its startingLevel. Things and places get what their kind startsWith." ;
-    rdfs:comment "A condition of a creature, a thing or a place that rises and falls. Every creature has every state that describes creatures and is for its phase. A thing or place has only those its kind startsWith." .
+    rdfs:comment "A condition of a creature, a thing or a place that rises and falls. Every creature has every state that describes creatures and is for its phase, unless its species startsWith only some. A thing or place has only those its kind startsWith." .
 
 life:describes a owl:DatatypeProperty ;
     rdfs:domain life:StateDefinition ;
@@ -222,10 +222,10 @@ life:fatalAfterHours a owl:DatatypeProperty ;
     rdfs:domain life:IllnessDefinition ;
     rdfs:range xsd:double ;
     life:unit life:Hours ; life:moreMeans "it takes longer to kill" ;
-    rdfs:comment "The hours an ailment must have lasted before it can kill. Once the player has seen the warning of one that can, nobody can do to its patient what would push it the wrong way, unless that is an emergency or relieves it. No illness has to name what that is. It can't kill before rescueHours have passed since the player first saw it either, and never if the player didn't. If several can kill, the one that could first does, then the one with the lowest serial. An illness without this never kills." .
+    rdfs:comment "The hours an ailment must have lasted before it can kill. Once the player has seen the warning of one that can, nobody can do to its patient what would push it the wrong way, unless that is an emergency or relieves it. No illness has to name what that is. It can't kill a pet before rescueHours have passed since the player first saw it either, and never if the player didn't. If several can kill, the one that could first does, then the one with the lowest serial. An illness without this never kills." .
 
 life:rescueHours a owl:DatatypeProperty ;
     rdfs:domain life:IllnessDefinition ;
     rdfs:range xsd:double ;
     life:unit life:Hours ; life:moreMeans "the player has longer to help" ;
-    rdfs:comment "The hours a player always has to act after first seeing the warning. Always together with fatalAfterHours." .
+    rdfs:comment "The hours a pet's player always has to act after first seeing the warning. Always together with fatalAfterHours." .

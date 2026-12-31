@@ -6,7 +6,7 @@ import re
 
 from rdflib import SH
 
-from . import causality, inheritance, stories, structure
+from . import causality, inheritance, population, stories, structure
 from .model import ENFORCERS, LIFE, Ontology, Rule
 
 INTRODUCTION = """# Rules
@@ -21,6 +21,7 @@ name the rule. Where only a person can tell, it says so. A rule of the game can 
 for one direction of `ontology/samples/directions` alone in its `direction.json`. What held it then lets everything pass, and nothing else
 has to change."""
 
+MODULES = (structure, inheritance, causality, stories, population)
 HOLDERS = {"Schema": "The schema", "Shape": "A shape", "Check": "A check"}
 
 # What the tests make sure of, for each rule they hold.
@@ -40,7 +41,7 @@ def by_check(o: Ontology, rule: Rule, level: str) -> list[str]:
     lines = []
     for e in ENFORCERS:
         if (e.rule, e.by) == (rule.label, level):
-            check = next(getattr(module, e.name) for module in (structure, inheritance, causality, stories) if hasattr(module, e.name))
+            check = next(getattr(module, e.name) for module in MODULES if hasattr(module, e.name))
             means = paragraph((check.__doc__ or "").split("\n\n")[0])
             lines.append(f"{means} (`{e.name}` in `{check.__module__.rsplit('.', 1)[-1]}.py`)")
     return lines

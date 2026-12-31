@@ -38,7 +38,7 @@ The rules must be able to produce these, without content that names them:
 26. **Home egg** (home-breeding). A pet and its own grown child have an egg at home. No friend had to come by.
 
 A story can be told in several worlds, each with its own clock. Each says who is in it, what gets there, what is lost on the way and when its
-rules change. The last four are told with a direction (section 11) laid over the samples.
+rules change. The last four are told with a direction (section 11) laid over the samples. Those of whole groups are in section 18.
 
 What a story leaves out is untold, and drawn as for a founder: a block, a gene, or one channel of a sprout. What it does tell must be
 able to descend from founders: a sprout speaks of nothing that its founder's doesn't, and of the same as what it was made from.
@@ -79,7 +79,19 @@ each other or agree on names everyone by key.
 - An Outsider is one record for each key. No system runs for it, and nothing done here can name it. It takes part only in what a visit agreed
   on (section 12). What isn't known of its lineage is missing, and can be filled in once. A founder is known to have no parents, which is
   something else. That two histories told it differently is saved too (`disputed`), and never ends.
-- `Pethood` says that a creature is a pet, for good. The game's protections come from that and not from being followed one by one.
+- `Pethood` says that a creature is a pet, for good. The game's protections come from that alone. Nothing ever asks whether somebody is
+  followed one by one:
+
+  | | A pet | Anybody else who lives here |
+  | --- | --- | --- |
+  | Begins | As a founder, or from an egg agreed on with a friend | Out of a group (section 18) |
+  | As an egg | Never falls ill, never dies | Isn't handed to Sickening or Dying either, but shares its group's luck |
+  | Dies | Only of an ailment, and only after its player saw the warning and had time (section 13) | Of an ailment without anybody having seen it, or as any life of its group can |
+  | Has young | Only with a friend's pet that is no close relative (section 12). `Consent` does nothing for anybody else | With others of its group |
+  | Let go, moved with a group, or skipped over | Never | Can be |
+
+  Dying reads it, and so does every system that `sparesPets`. The build refuses one that could take a life and doesn't. In a world without
+  groups everybody is a pet.
 - `PetName` is what the player calls it. It says nothing about who it is.
 
 **How this is built.** As an entity component system: entities are ids, components are what is saved about them, and systems are what
@@ -89,6 +101,7 @@ changes them, besides what the app or the stepper does (`alsoWrittenBy`). ATLAS.
   component, so that it can come, change, be found and go without the others: an impression, an ailment, an activity, a part of a body.
   What is `Whole` stays in the component in one piece, because it is only read or passed on together, or is one at most that nothing refers
   to: a genome, a committed body, whereabouts. What is in a record is kept with it.
+- What runs for a class one at a time skips whoever has a component that `setsAside`: the dead, and what is Gone.
 - The `World` is there once, so its components are singletons. What is `replacedEachStep` is an event: exposures and what each push did.
 - No engine or language is chosen by this.
 
@@ -164,8 +177,8 @@ that passes), `during` (Egg, Hatched or Both; Hatched when left out), `strength`
 - An influence stays inside one entity: cause and effect are both Self's. Only emissions cross between entities.
 - Roles other than Self are allowed only when the cause is a Signal, because only an exposure knows who was involved.
 
-**States** have `describes`: Creature, Thing or Place. A creature has every Creature state whose `during` is its phase. A thing or place
-has only those its kind lists in `startsWith` (state, level). `startingLevel` is the default. `restingLevel` with `halfLifeHours` are
+**States** have `describes`: Creature, Thing or Place. A creature has every Creature state whose `during` is its phase, unless its species
+lists some in `startsWith`: then it has those. A thing or place has only those its kind lists there (state, level). `startingLevel` is the default. `restingLevel` with `halfLifeHours` are
 optional together; without them a state stays where it is put. Lifelong traits may have them too, so muscle can waste. Rule of thumb: if
 it returns to rest by itself in hours or days, it is a state.
 
@@ -519,6 +532,7 @@ one but never add past 1. Bad expectations are not multiplied by the drive, so h
 keyed by the candidate (-ln(-ln u)), which makes it a weighted choice, not always the best. These four are parts of a `TemperDefinition`
 named by the species, each a `weight` and `scaledBy` factors, so traits set them. Weariness of an action goes from w to w + (1 - w) x
 `boredomStep` each time it ends, and halves every `boredomHalfLifeHours`. An unlearned action still happens, from appeal and curiosity.
+A species without a temper has no mind: it never chooses, expects or learns, and has no Character traits.
 An action already under way is only reconsidered when something noticed begins or `endsWhen` passes.
 
 Checked with a throwaway script: comforted ten early nights in blanket 1, at day 97 and frightened, a pet picks "bring
@@ -650,8 +664,8 @@ that comes back is a new ailment.
   warning from before a restore counts for nobody else. The player had the warning on screen in the app, or
   acted on it from a widget or notification. A notification merely sent doesn't count, because iOS can't tell us it was seen.
   Only the first counts.
-- An ailment can kill from max(onset + fatalAfterHours, playerSaw + rescueHours). Without `playerSaw` it never can: the
-  creature stays critically ill, and goes on aging and living in the world.
+- An ailment can kill a pet from max(onset + fatalAfterHours, playerSaw + rescueHours). Without `playerSaw` it never can: the
+  creature stays critically ill, and goes on aging and living in the world. Whoever is no pet it can kill from onset + fatalAfterHours.
 - At a boundary, recovery and any help that starts there come before death. The creature can't die of an ailment from the start of an
   activity that relieves it until the last after-effect of that has ended: a dressing works for hours after it was put on. Dying reads
   both. Only then is it looked at again.
@@ -665,7 +679,7 @@ that comes back is a new ailment.
   body they have, at once or by what it leaves behind. So with ten pets in danger each has its own warning and its own time, and all ten can
   be helped in the same second, in one room.
 - If several can kill, the earliest deadline wins, then the lowest id. `Death` is one write-once record: second, ailment, others
-  then active.
+  then active. Only somebody who is no pet can have one without an ailment.
 - Dying writes only that and the portrait. What the creature was doing, or what was being done to it, is ended by Resolving at the next
   boundary, as Interrupted at the second of its death, so there is an occurrence of it like of any other.
 
@@ -726,7 +740,7 @@ same gesture, the strongest counts. What a gesture looks like is for whoever dra
 | Reservations | Home | list by offerKey, untilEnded | Receiving |
 | Deliveries | Home | list by child, keptForGood: second, creature; write-once | Receiving |
 | Identity | Creature, Outsider, Home | key; write-once | Receiving |
-| Pethood | Creature | whether it is a pet; write-once | Receiving |
+| Pethood | Creature | whether it is a pet; write-once. What that governs is in section 1 | Receiving |
 | PetName | Creature | optional name | Receiving |
 | Lineage | Creature, Outsider | genetic origin; founder, two parents, or missing when unknown; whether it is disputed; write-once | Receiving |
 | LastSeen | Outsider | optional record: name, species, body, visible states and traits when last met; and when that was | Receiving |
@@ -757,6 +771,7 @@ same gesture, the strongest counts. What a gesture looks like is for whoever dra
 | Death | Creature | optional record; write-once | Dying |
 
 A write-once component with several writers (Gone, Hatching, Portraits, ThingKind) is allowed only when the schema says why (`writersBecause`).
+In the data the systems are numbered by tens in `order`, so that a module can put its own between them.
 
 ## 17. What the build checks
 
@@ -770,6 +785,7 @@ A write-once component with several writers (Gone, Hatching, Portraits, ThingKin
 - Homes and friends: a policy asks only what a home has, lets somebody in, and counts what is promised; what is for a guest involves the two alone and
   brings on nothing that kills, unless that comes sooner or later just by living, wherever its state rests: a visit may tire; a pairing can
   come about; nothing that worlds tell each other holds an id.
+- Pets: whatever can take a creature's life knows who is a pet, and a pet's death names its ailment.
 - Rescue: every fatal illness has an emergency that helps without what it interrupts; no emergency makes any worse in anyone, whatever body they
   have; whatever ends lives knows of all help that is under way or still at work.
 - Illness: nobody can be in what it sets in at and what it clears at both, and whoever can have one is handed to the systems that give it.
@@ -799,8 +815,166 @@ A write-once component with several writers (Gone, Hatching, Portraits, ThingKin
 - `ontology/samples/stories/*.jsonld`: each story as starting facts, timed inputs, expected and forbidden results at checkpoints,
   validated against the runtime classes. They become the simulation's acceptance tests.
 
-## 18. Left out for now, and addable without changing the above
+## 18. Groups
+
+Many lives that are counted and not followed one by one: a herd, a thicket. This is a module, in the folders called `population`. A game
+without groups leaves those out with the directions that use them, and nothing else in this document changes. Everything a group shares with
+a creature is worked out as in the sections above: what is inherited, how a body grows, what is read from it, what pushes what.
+
+### What is saved
+
+- **A `Cohort`** is so many lives with one genome, one beginning, one hatching and one outcome of growing up. It has the components a
+  creature has for these, and `Lives` says how many it stands for. Its stage follows from its age, as anybody's does. Its body is that of
+  each of its lives, so every body in the world is one that somebody has. Nothing is ever worked out for the mean of a group: a herd of
+  climbers and gliders isn't a herd of animals that are fair at both.
+- **A `Population`** is a group: where it lives, how (`LivesBy`), what it has felt since it last changed, and its `Chronicle`. Its lives are
+  its cohorts and whoever is part of it one by one (`PartOfGroup`).
+- **A `Stock`** is so many things of one kind in one place.
+- **Everybody is counted once:** in the `lives` of one cohort, or as a creature. A head count (section 7) takes both, so following somebody
+  changes no number anywhere. A home's policy isn't asked about somebody who steps out of a group, because they lived there already. But a
+  home that lets in only so many counts a herd in it like anybody, so groups belong in one that doesn't.
+- **A gene pool** is worked out when somebody asks, and never saved. How common an allele is: the sum over all lives of how many of their
+  two sets have it, divided by twice the lives. Two groups can agree in every one of these numbers and still have different young, because a
+  block is passed on whole. That is why genomes are what is saved.
+- Blocks never change, so a save can hold one that many genomes share once. That is for whoever writes saves, and changes nothing here.
+
+### When groups change
+
+Groups have boundaries of their own on the one timeline: every whole multiple of `changesEveryDays` since the world was created. All of them
+change at the same ones. Everybody who is followed, pets first of all, lives on second by second and notices nothing of that.
+
+In between, `Dwelling` gives a group at every boundary what its place gives to whoever is in it, and `Weathering` adds level x seconds of
+each signal to `feltSeconds`. So a hard week counts whether or not anybody looked, and when the app was open changes nothing.
+
+At such a boundary, with d days since the last one, each of these finishes for all groups before the next begins, and reads all it needs
+before it stores anything:
+
+**1. Sharing.** Everything there is of a food is one whole number S: what is `left` of a stock, or how many lives of that species are part
+of a group there. It is shared out once, among all who want some in that place:
+- A cohort wants lives x `wantsPerDay` x d x `reachScaledBy`. Of living food that is the mean of the last over the lives there are, each
+  with its own body. Somebody followed out of a group wants as one life of it does, and a pet `petWantsPerDay` x d of every stock.
+- If all of that together is no more than S, each gets what it wants. Otherwise each gets the same share of it. Whole parts are given first,
+  and what is left goes one by one to the largest remainders, equals by a draw. So no order of cohorts, groups or pets ever decides, and
+  never more is given than there is.
+- Which lives are eaten is drawn, each as likely as it is easy to get at for whoever eats. Pets don't count toward S and are never eaten.
+- What falls to a pet is taken from the stock and lies there as things. It can eat them, and it can fall ill of hunger like anybody. But it
+  is a pet: see section 13.
+- `Fed` keeps what each wanted and got.
+
+**2. Turning.**
+- *Living through it.* Each cohort's states, traits and parts move as in sections 6 and 7, in one step as long as the time since: each
+  signal at the mean level it was felt at, and what the way of life emits, scaled by what the cohort got. Of a window that part counts which
+  it was open for, and what closed is committed. Where lives of one cohort come out differently, which only chance can bring about, they are
+  two cohorts from then on. Whoever is followed has lived through that time already. A cohort that hasn't hatched does at the first such
+  boundary at which its species' `hatchesWhen` passes.
+- *Dying.* First whoever was eaten. Then each life has a draw for each `Peril` whose `perilWhen` passes: 1 - (1 - `perilPerDay` x
+  `perilScaledBy`)^d. That is all that selection is: some bodies, by the readings they have, are likelier to be there afterwards. A cohort
+  has no ailments: what hunger and cold do to it is in its perils. Whoever is followed can have both.
+- *Having young.* Each life for which `breedsWhen` passes has `youngPerDay` x `youngScaledBy` x d of them, a fraction being a draw. The
+  second parent is drawn from the others for which it passes, each life as likely as the next. Nobody has young alone. Each young one is
+  passed on, mutated and begun as in section 7. Its genetic origin is worldKey / branch / group / second / number, so new addresses are as
+  unique as anywhere.
+- *Bearing.* `bearsPerDay` x `bearsScaledBy` x d new things for each life go to the stock.
+
+**3. Roaming.** Each life goes with 1 - (1 - `roamsPerDay` x `roamsScaledBy` x openness)^d, to a place drawn from those that passages lead
+to. Whoever goes from one place to another together is a new group, with the same way of life. If it `roamsTogether`, one life is drawn and
+all go if that one does. Then, with every two groups in one place that weren't before, both have Met. Two in one place become one with 1 -
+(1 - m)^d, m the lower of their two `mixChancePerDay`: the smaller one's lives join the other, equals by the lower id. A group of which
+nobody is left has DiedOut. Each of these turns is told once in the chronicle of every group it is about.
+
+- **Likenesses.** With Began, Parted, Merged and DiedOut the chronicle keeps how `likenessesKept` of its cohorts looked, those of the most
+  lives first, then the lowest id. For a group that died out they are taken from how the change found it.
+- **What is gone doesn't come back.** A variant that nobody carries any more can't return but by a mutation like the first, and that has
+  another address. A group that died out stays as its chronicle, and none is ever given its id.
+- **Chance** is a pure function, as in section 6. Each draw says for which group, cohort, life, peril or young one it is.
+
+### Following somebody, and letting go
+
+- **`Follow`** takes one life out of a cohort. Its species, genome, moments, body, levels and what it got to eat go to a new creature, and
+  the cohort has one less. It gets an id and a key of its own, and `isPet` false. Its lineage is missing. Nothing is drawn, nobody is born,
+  and nothing is made up for the past. It knows nobody yet.
+- It is still part of its group. It gets what the way of life emits from `Dwelling`, has its share, can be eaten, is in every peril and has
+  young, like any other life. When it dies so, its `Death` has no ailment. Being followed protects nobody.
+- **`LetGo`** first looks whether it is somebody: whether it has a `petName`, whether any impression, trace or experience of anybody names
+  it, and whether anybody descends from it. If not, it goes to a cohort of its group with the same genome, moments and committed body and
+  traits, and takes on the levels of that, or is a cohort of its own. The creature is gone then, and so is what it had learned.
+- If it is somebody, it becomes `Unfollowed`. Nothing that runs for one creature at a time runs for it any more, and Turning treats it as a
+  cohort of one. It keeps its key, its name and its memories, and `Follow` brings it back as itself.
+- For a pet neither ever does anything.
+
+### Skipping ahead
+
+`Skip` goes on to a later second at once. In a world where a pet lives it does nothing. Otherwise whoever is followed is let go as above,
+and the groups change every `skipsEveryDays` until then, with what the cycles and places gave meanwhile. No happening is drawn for that
+time. `skippedSeconds` grows by it, and is added to the device's time from then on. Because a skip is an input, a replay skips the same. It
+is coarser than living through that time, and doesn't come to the same.
+
+### Without a mind
+
+A species with no `temper`, such as a plant, never decides, expects or learns. Deciding and Learning do nothing for one, and it has no
+Character traits. With `startsWith` it has only the states that mean something for it. Its genome, its body and its illnesses are like
+anybody's.
+
+### Which system does what
+
+They run between the others, by their `order`. All but Weathering spare pets (`sparesPets`).
+
+| After | System | runsFor | Does |
+| --- | --- | --- | --- |
+| Receiving | Following | World | Settle, Follow, LetGo, ChooseWay and Skip, after everything else that was asked in that second |
+| Portraying | Sharing | World | 1, when groups change |
+| Sharing | Turning | World | 2, when groups change |
+| Turning | Roaming | World | 3, when groups change, and begins a new stretch for each |
+| Surrounding | Dwelling | World | What reaches each group, and what living in one gives to whoever is followed |
+| Learning | Weathering | Population | Adds up what was felt in the step |
+
+| Component | ownedBy | Holds | Written by |
+| --- | --- | --- | --- |
+| Lives | Cohort | how many | Following, Turning, Roaming |
+| PartOfGroup | Cohort, Creature | its group, if any | Following, Turning, Roaming |
+| Fed | Cohort, Creature | list by food: wanted, got | Sharing, Following |
+| Unfollowed | Creature | since when, if it is | Following |
+| LivesBy | Population | its way of life | Following, Roaming |
+| SinceLastChange | Population | when it last changed; table of what it felt since | Weathering, Roaming |
+| Chronicle | Population | list, keptForGood: when, what, with whom, where, how many, likenesses; write-once | Following, Roaming |
+| Supply | Stock | how many are left | Sharing, Turning |
+| Skipped | World | seconds | Following |
+
+Besides these a cohort has CreatureKind, Beginning, Hatching, Genome, Scaffolds, Body, CommittedBody, TraitLevels, CommittedTraits and
+StateLevels, a group has Whereabouts and Exposures, and a stock has ThingKind and Whereabouts. A system that brings an entity into the world
+with all of that says so in `bringsWhole`. What is written once is written then, and that isn't a second time.
+
+### Stories of groups
+
+Told with `wild-valley`:
+1. **Last berries.** Three want the last, one of them a pet. One gets it.
+2. **Starving herd.** A herd can die out, and so can one of it that is followed. The pet beside them can't, before its player has seen that
+   it is ill.
+3. **Last one.** The last of a herd is followed. The herd hasn't died out.
+4. **Back to the herd.** Two are let go. One has a name and stays who it is, the other is nobody again.
+5. **Briar.** It grows and never wants anything.
+
+Told with `behavior-first`:
+
+6. **Same genes.** In two herds every gene is as common, and only in one can some of the young have both.
+7. **Hidden carriers.** Nobody shows it, and some of the young do.
+8. **Two strategies.** Some with sails and some with down in one herd, and nobody with both. The player only ever said how they live.
+9. **Divided valley.** A pass opens. The two can meet without mixing, and can become one.
+
+### What the build checks
+
+- A group saves nothing about genes as a whole. A pet is part of none, and no world with a pet has skipped.
+- Whatever can end a life reads `Pethood`, and goes by ailments or spares pets. What brings somebody in whole brings all it can't be
+  without.
+- Every feeding, peril, breeding, bearing and roaming can come about in some life. Numbers for all groups are there once.
+- In a story: no life is followed twice, nobody is let go who wasn't followed, and a group that is no more has no lives. That some of a
+  group can come to show certain genes, or never will, is proven from the genomes its lives have, and those of every group that could get
+  there.
+- It never says that a group lasts, or that anything comes of selection.
+
+## 19. Left out for now, and addable without changing the above
 
 Nutrition detail, sleep stages, pathogen strains, weather beyond happenings, pathfinding, diary episodes,
 practiced skill, species-specific traits, affordance-level generalizing, sharing out among some parts of a body only, showing what a creature
-expects of whom it looks at.
+expects of whom it looks at. Of groups: sexes and who chooses whom, what a herd is to a pet that sees it, illnesses that spread through
+one, a reading of how common a gene is or how far two groups have drifted apart, and taming somebody wild.

@@ -4,7 +4,7 @@
     {
       "@id": "life:System_Deciding", "@type": "System",
       "summary": "Chooses what a creature wants to do next.",
-      "systemStatus": "Planned", "phase": "Boundary", "order": 7, "runsFor": "life:Creature", "during": "Both",
+      "systemStatus": "Planned", "phase": "Boundary", "order": 70, "runsFor": "life:Creature", "during": "Both",
       "sourcePath": "Sources/LifeSimulation/Deciding.swift",
       "reads": ["life:Clock", "life:CreatureKind", "life:Beginning", "life:Hatching", "life:Genome", "life:StateLevels", "life:TraitLevels", "life:Body", "life:CommittedBody", "life:Impressions", "life:Exposures", "life:Whereabouts", "life:CurrentActivity", "life:Occurrences", "life:HappeningsUnderWay", "life:Sightings", "life:Weariness", "life:Visits", "life:Passages"],
       "sees": ["life:CreatureKind", "life:ThingKind", "life:PlaceKind", "life:Genome", "life:StateLevels", "life:TraitLevels", "life:Body", "life:CommittedBody", "life:Beginning", "life:Hatching", "life:Whereabouts", "life:Gone", "life:Death", "life:CurrentActivity", "life:PartOfHome", "life:Reservations", "life:Emergencies", "life:LastSeen"],
@@ -13,7 +13,7 @@
     {
       "@id": "life:System_Learning", "@type": "System",
       "summary": "Turns what the step did to a creature, and to those it noticed, into impressions, and keeps what it went through.",
-      "systemStatus": "Planned", "phase": "Step", "order": 14, "runsFor": "life:Creature", "during": "Both", "sourcePath": "Sources/LifeSimulation/Learning.swift",
+      "systemStatus": "Planned", "phase": "Step", "order": 140, "runsFor": "life:Creature", "during": "Both", "sourcePath": "Sources/LifeSimulation/Learning.swift",
       "reads": ["life:Clock", "life:Beginning", "life:StateLevels", "life:Exposures", "life:PushEffects", "life:Whereabouts", "life:CurrentActivity", "life:Occurrences", "life:CreatureKind", "life:Genome", "life:HappeningsUnderWay", "life:Visits"],
       "readsAtStart": ["life:StateLevels", "life:TraitLevels", "life:Body", "life:CommittedBody", "life:Hatching"],
       "sees": ["life:CreatureKind", "life:ThingKind", "life:PlaceKind", "life:LastSeen", "life:StateLevels", "life:Exposures", "life:PushEffects", "life:Hatching", "life:Whereabouts", "life:Gone", "life:Death", "life:PartOfHome", "life:Reservations"],

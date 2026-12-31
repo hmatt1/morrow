@@ -22,6 +22,10 @@ def real(direction: str | None = None) -> Ontology:
     return load(ROOT, direction=direction)
 
 
+# The directions that have groups in them, in a repository that has the module for that.
+WITH_GROUPS = ("behavior-first", "wild-valley")
+
+
 class Copy:
     """A copy of the ontology to break."""
 

@@ -1,0 +1,41 @@
+{
+  "@context": "../../../../context.jsonld",
+  "@graph": [
+    {
+      "@id": "life:Story_SameGenes", "@type": "Story",
+      "tells": "Two herds descend from the same highlanders, each in a valley of its own. In both, half of all that is inherited has the gene for thrift, and half has the one for a hardy body. But in the east the two are together in one piece, and in the west they are always apart. What is in one piece is passed on in one piece. So in the east some of the young can come to have both from both parents, and in the west none ever does.",
+      "must": [{ "inSomeWorld": [{ "someOf": "life:East", "areIn": "life:Circumstance_HardyAndThrifty", "atSecond": 95040000 }] }],
+      "mustNever": [{ "someOf": "life:West", "areIn": "life:Circumstance_HardyAndThrifty", "atSecond": 95040000 }]
+    },
+    { "@id": "life:ThisWorld", "@type": "World", "lastBoundary": 8640000 },
+    { "@id": "life:Land", "@type": "Home", "homeKind": "life:HomeKind_Range" },
+    { "@id": "life:EastVale", "@type": "Place", "placeKind": "life:PlaceKind_Vale", "home": "life:Land" },
+    { "@id": "life:WestVale", "@type": "Place", "placeKind": "life:PlaceKind_Vale", "home": "life:Land" },
+    { "@id": "life:East", "@type": "Population", "livesBy": "life:WayOfLife_Treetops", "whereabouts": { "inPlace": "life:EastVale" } },
+    {
+      "@id": "life:EastLives", "@type": "Cohort", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0, "partOf": "life:East",
+      "lives": 10,
+      "firstSet": {
+        "blocks": [
+          {
+            "block": "life:Block_Upland",
+            "alleles": [
+              { "address": "hardiness", "gene": "life:Gene_Hardiness", "level": 1 },
+              { "address": "thrift", "gene": "life:Gene_Thrift", "level": 1 }
+            ]
+          }
+        ]
+      },
+      "secondSet": {}
+    },
+    { "@id": "life:West", "@type": "Population", "livesBy": "life:WayOfLife_Treetops", "whereabouts": { "inPlace": "life:WestVale" } },
+    {
+      "@id": "life:WestLives", "@type": "Cohort", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0, "partOf": "life:West",
+      "lives": 10,
+      "firstSet": {
+        "blocks": [{ "block": "life:Block_Upland", "alleles": [{ "address": "hardiness", "gene": "life:Gene_Hardiness", "level": 1 }] }]
+      },
+      "secondSet": { "blocks": [{ "block": "life:Block_Upland", "alleles": [{ "address": "thrift", "gene": "life:Gene_Thrift", "level": 1 }] }] }
+    }
+  ]
+}

@@ -12,13 +12,15 @@ in `ATLAS.md` before searching.
 | :--- | :--- |
 | Add a gene, thing, action, illness or story to try something out | `ontology/samples`. The build says what else it needs |
 | Add what every world needs | `ontology/data`. Rare: nothing outside `ontology/samples` may name a sample |
-| Add a kind of thing, or a field | `ontology/schema/<core, life, mind or family>` and its closed shape in `ontology/shapes` |
+| Add a kind of thing, or a field | `ontology/schema/<core, life, mind, family or population>` and its closed shape in `ontology/shapes` |
 | Add or change a rule | `ontology/rules.ttl`, and what holds it: the schema if it can, else a shape with `life:enforces`, else a check with `@enforces` |
 | Change how something is worked out | `docs/SIMULATION.md`. No formula goes in the schema |
-| Change the build | `tools/morrow_ontology`: `model.py` reads, `structure.py` checks form, `inheritance.py` genomes, bodies and what competes in them, `kinship.py` who is related, `agreeing.py` what two homes agreed on, `causality.py` what can ever happen |
+| Change the build | `tools/morrow_ontology`: `model.py` reads, `structure.py` checks form, `inheritance.py` genomes, bodies and what competes in them, `kinship.py` who is related, `agreeing.py` what two homes agreed on, `population.py` groups, `causality.py` what can ever happen |
 
 - Never edit `ATLAS.md`, `docs/RULES.md` or `ontology/context.jsonld`. They are written by `uv run morrow-ontology build`.
 - The simulation will be an entity component system. Whatever is saved says how it is held (`storedAs`), and every system what it reads and writes.
+- `population` is a module: nothing outside its folders may name it, and everything builds without it. What protects a pet comes from its `Pethood` alone.
+- Systems are numbered in tens, so that a module's can go between.
 - What only this game forbids is a Game rule, never something the vocabulary can't say. Taking such a rule out of `rules.ttl` lifts it, and nothing else has to change.
 - `ontology/samples/directions` holds ways the game could go. Each is laid over the samples and may differ from them only in data. Its
   `direction.json` can also leave samples out, skip stories and lift Game rules.

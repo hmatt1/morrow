@@ -330,10 +330,13 @@ life:writeOnce a owl:AnnotationProperty ;
     rdfs:comment "On a component: true when each value can be set once and never changed or removed. In a list each record can be added once. Such a list is keptForGood." .
 
 life:writersBecause a owl:AnnotationProperty ;
-    rdfs:comment "On a write-once component: why more than one system may write it." .
+    rdfs:comment "On a write-once component: why more than one system may write it. One that bringsWhole its owner needs no reason. There can be several." .
 
 life:alsoWrittenBy a owl:AnnotationProperty ;
     rdfs:comment "On a component: who writes it besides the systems." .
+
+life:setsAside a owl:AnnotationProperty ;
+    rdfs:comment "On a component with one optional value: true when every system that runs for its owner one at a time skips whoever has that value, such as the dead. A system that runs for the World still reaches them." .
 
 # ---- On properties ----
 
@@ -416,7 +419,7 @@ life:phase a owl:DatatypeProperty ;
 life:runsFor a owl:ObjectProperty ;
     rdfs:domain life:System ;
     rdfs:range owl:Class ;
-    rdfs:comment "The entity classes it runs for, one entity at a time in the order of their ids. A system that runs for the World runs once and may write whatever it declares. Any other writes only the entity it is running for. The dead and what is Gone are skipped, and during says which creatures are." .
+    rdfs:comment "The entity classes it runs for, one entity at a time in the order of their ids. A system that runs for the World runs once and may write whatever it declares. Any other writes only the entity it is running for. Whoever has a component that setsAside is skipped, such as the dead and what is Gone, and during says which other creatures are." .
 
 life:reads a owl:ObjectProperty ;
     rdfs:domain life:System ;
@@ -443,6 +446,17 @@ life:usesChance a owl:DatatypeProperty ;
     rdfs:domain life:System ;
     rdfs:range xsd:boolean ;
     rdfs:comment "Whether it is handed chance. A draw depends only on the world's seed, the system, the second, the entity, the purpose and the ids of whatever is being drawn for, never on a position in a list, so unrelated draws can't shift one another." .
+
+life:bringsWhole a owl:ObjectProperty ;
+    rdfs:domain life:System ;
+    rdfs:range owl:Class ;
+    rdfs:comment "An entity class of which it brings new ones into the world that are no beginners, with all that is so of them already. What is written once it writes then, for the new one alone, and never again." .
+
+life:sparesPets a owl:DatatypeProperty ;
+    life:defaultsTo false ;
+    rdfs:domain life:System ;
+    rdfs:range xsd:boolean ;
+    rdfs:comment "Whether nothing it takes away is ever a pet's. It can give a pet something, but never ends its life, moves it, or makes it one of many. Whatever can do that to a creature and doesn't go by its ailments spares pets." .
 
 life:keptFor a owl:DatatypeProperty ;
     rdfs:domain life:Definition ;

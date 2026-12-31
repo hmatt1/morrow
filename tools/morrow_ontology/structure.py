@@ -52,6 +52,8 @@ def vocabulary(o: Ontology) -> list[URIRef]:
 def check_vocabulary(o: Ontology) -> list[str]:
     """Everything in the schema is explained and declared, and every property says what it is on and what it holds."""
     problems = [f"{name_of(term)} has no rdfs:comment" for term in vocabulary(o) if not o.comment(term)]
+    twice = [term for term in vocabulary(o) if len(set(o.schema.objects(term, RDFS.comment))) > 1]
+    problems += [f"{name_of(term)} is explained twice, so one name would mean two things" for term in twice]
     declared = set(vocabulary(o))
     for graph, folder in ((o.schema, "schema"), (o.shapes, "shapes"), (o.rule_facts, "rules.ttl")):
         used = {p for p in graph.predicates() if str(p).startswith(str(LIFE))}
@@ -249,6 +251,8 @@ def check_components(o: Ontology) -> list[str]:
         if not c.owned_by:
             problems.append(f"component {c.name} says no entity in ownedBy")
         problems += [f"component {c.name} is ownedBy {owner}, which is not an entity" for owner in c.owned_by if owner not in o.entities]
+        if c.sets_aside and [f.optional for f in c.fields.values()] != [True]:
+            problems.append(f"component {c.name} setsAside whoever has its value, so it needs one property, and that must be optional")
         for f in c.fields.values():
             problems += [f"{c.name}.{f.name} {problem}" for problem in component_field_problems(o, c, f, concrete)]
             if f.locked_by is None:
@@ -597,6 +601,7 @@ def check_systems(o: Ontology) -> list[str]:
         for name in sorted(set(s["reads"]) & set(s["writes"])):
             problems.append(f"{where} lists {name} as read and written; writing it includes reading it")
         problems += [f"{where} {problem}" for problem in reach_problems(s, components)]
+        problems += [f"{where} {problem}" for problem in bringing_problems(o, s)]
         for name in s["readsAtStart"]:
             if s["phase"] != "Step" or name not in moved:
                 problems.append(f"{where} readsAtStart {name}, but no system before it in the step moves that")
@@ -608,15 +613,32 @@ def check_systems(o: Ontology) -> list[str]:
     return problems
 
 
+def bringing_problems(o: Ontology, s: Entry) -> Iterator[str]:
+    """What a system leaves out of those it brings into the world whole: all that one of them can't be there without."""
+    for name in s["bringsWhole"]:
+        if name not in o.entities:
+            yield f"bringsWhole {name}, which is not an entity"
+        if "World" not in s["runsFor"]:
+            yield f"bringsWhole a {name}, so it must run for the World: any other system writes only what it is running for"
+        for c in (c for c in o.components() if name in c.owned_by and c.name not in s["writes"]):
+            if any(is_needed(f) for f in c.fields.values()):
+                yield f"bringsWhole a {name}, but doesn't write its {c.name}, without which there can't be one"
+
+
+def is_needed(f: Field) -> bool:
+    """Whether whoever has a component can't be without this value of it. Everybody and everything but what is Gone is somewhere."""
+    return f.name == "whereabouts" or not (f.optional or f.bound or f.keyed_by or f.default is not None)
+
+
 # What a pet's egg never has. Whether it could is the game's choice, and nothing in the vocabulary.
 ONLY_HATCHED = ("Ailments", "Death")
 
 
 @enforces("Game 10")
 def check_eggs_are_safe(o: Ontology) -> list[str]:
-    """No system that could make a creature ill or end its life is ever handed an egg."""
+    """No system that could make a creature ill or end its life is ever handed an egg, unless it spares every pet."""
     problems = []
-    for s in o.systems():
+    for s in (s for s in o.systems() if not s["sparesPets"]):
         if "Creature" in s["runsFor"] and s["during"] != "Hatched":
             wrong = [name for name in ONLY_HATCHED if name in s["writes"]]
             problems += [f"{at(o, s.name)} writes {name}, so it can only run for the hatched: an egg has none" for name in wrong]
@@ -646,15 +668,30 @@ SAVING = ("Ailments", "CurrentActivity", "Emergencies", "AfterEffects")
 
 @enforces("Game 12")
 def check_help_counts_until_it_has_worked(o: Ontology) -> list[str]:
-    """Whatever ends lives knows of every help that is under way, and of what a help that is over still does. So nobody dies of what they
-    were just treated for."""
+    """Whatever can end a pet's life knows of every help that is under way, and of what a help that is over still does. So no pet dies of
+    what it was just treated for."""
     problems = []
-    for s in (s for s in o.systems() if "Death" in s["writes"]):
+    for s in (s for s in o.systems() if "Death" in s["writes"] and not s["sparesPets"]):
         known = {name for key in ("reads", "writes", "sees") for name in s[key]}
         missing = [name for name in SAVING if name in o.classes and name not in known]
         problems += [
             f"{at(o, s.name)} writes Death, but doesn't know of {name}, so somebody could die while being saved" for name in missing
         ]
+    return problems
+
+
+@enforces("Game 5")
+def check_only_pethood_protects(o: Ontology) -> list[str]:
+    """Whatever can take a creature's life knows whether that is a pet. It goes by the ailments its player was warned of, or it spares every
+    pet. So a pet is protected by being one, and nobody is by being followed."""
+    problems = []
+    for s in o.systems():
+        known = {*s["reads"], *s["writes"]}
+        if ("Death" in s["writes"] or s["sparesPets"]) and "Pethood" in o.classes and "Pethood" not in known:
+            what = "spares pets" if s["sparesPets"] else "writes Death"
+            problems.append(f"{at(o, s.name)} {what}, but doesn't read Pethood, so it can't know who is one")
+        if "Death" in s["writes"] and "Ailments" not in known and not s["sparesPets"]:
+            problems.append(f"{at(o, s.name)} writes Death without knowing of any Ailments, so it must say that it sparesPets")
     return problems
 
 
@@ -730,6 +767,24 @@ def must_show(o: Ontology) -> Iterator[tuple[Entry, bool, bool]]:
             yield from ((trait, low, False) for low in (False, True))
 
 
+def lacks(o: Ontology, species: Entry, name: str) -> bool:
+    """Whether no creature of a species has a state or a trait: a state that its startsWith leaves out, or character without a mind."""
+    quantity = o.entry(name)
+    if quantity.cls.name == "TraitDefinition":
+        return quantity["aspect"] == "Character" and species["temper"] is None
+    starts = {start["state"] for start in species["startsWith"]}
+    return quantity.cls.name == "StateDefinition" and bool(starts) and name not in starts
+
+
+def never_has(o: Ontology, species: Entry, shown: Entry) -> bool:
+    """Whether something to be seen is never so of a species. Of a warning sign that is when each illness with it asks for what it lacks."""
+    if shown.cls.name != "WarningSignDefinition":
+        return lacks(o, species, shown.name)
+    ills = [ill for ill in o.all("IllnessDefinition") if shown.name in ill["warningSign"]]
+    asked = [[part["quantity"] for part in ill["setsInWhen"] if part.get("quantity")] for ill in ills]
+    return bool(ills) and all(any(lacks(o, species, name) for name in names) for names in asked)
+
+
 def needs_no_part(expression: Entry, core: Entry, egg: bool) -> bool:
     """Whether an expression can be seen on every body with this core: it moves all of the creature, or a region that no part can grow on
     and hide. Of an egg only the whole is seen."""
@@ -747,7 +802,7 @@ def check_everything_shows(o: Ontology) -> list[str]:
     for shown, low, in_egg in must_show(o):
         ways = [e for e in o.all("ExpressionDefinition") if (e["shows"], e["inverted"], e["keptFor"]) == (shown.name, low, None)]
         for (species, core), egg in itertools.product(bodies, (False, True) if in_egg else (False,)):
-            if not any(needs_no_part(way, core, egg) for way in ways):
+            if not never_has(o, o.entry(species), shown) and not any(needs_no_part(way, core, egg) for way in ways):
                 what = f"{at(o, shown.name)}{' at its low end' if low else ''}"
                 where = f"an egg of {species}" if egg else species
                 region = "" if egg else ", or of a region of its core that takes no parts"
@@ -776,13 +831,18 @@ def reach_problems(s: Entry, components: dict[str, Component]) -> Iterator[str]:
 
 @enforces("Ontology 10")
 def check_writers(o: Ontology) -> list[str]:
-    """Every component is written by something that runs for each of its owners, and one that is writeOnce by only one thing."""
+    """Every component is written by something that runs for each of its owners, and one that is writeOnce by only one thing. What a
+    module adds never stands in for what there must be without it."""
     problems = []
     for c in o.components():
         systems = [s for s in o.systems() if c.name in s["writes"]]
-        writers = [s.name for s in systems] + (["what alsoWrittenBy names"] if c.also_written_by else [])
+        # Whoever comes into the world whole brings what was written once about them, and that is no second writing.
+        writers = [s.name for s in systems if not set(c.owned_by) & set(s["bringsWhole"])]
+        writers += ["what alsoWrittenBy names"] if c.also_written_by else []
         for owner in c.owned_by:
-            if not c.also_written_by and not any({owner, "World"} & set(s["runsFor"]) for s in systems):
+            extra = o.in_module(c.name) or o.in_module(owner)
+            counting = [s for s in systems if extra or not o.in_module(s.name)]
+            if not c.also_written_by and not any({owner, "World"} & set(s["runsFor"]) for s in counting):
                 problems.append(f"no system writes {c.name} for a {owner}")
         if c.write_once and len(writers) > 1 and not c.writers_because:
             problems.append(f"{c.name} is writeOnce, so only one may write it, not {', '.join(writers)}, unless writersBecause says why")
@@ -801,6 +861,7 @@ class Scope:
     roles: frozenset[str]
     minded: bool  # whether Self is a creature: nothing else expects anything or has a stage of life
     why: str
+    ages: bool = False  # whether Self has a stage of life though nothing is asked of its mind, as one life of a group
 
 
 def reached(o: Ontology, parts: tuple[Entry, ...], seen: frozenset[str] = frozenset()) -> Iterator[Entry]:
@@ -876,6 +937,12 @@ def scopes(o: Ontology, d: Entry) -> dict[str, Scope]:
         return dict.fromkeys(("hatchesWhen", "travelScaledBy"), Scope(alone, True, why))
     if kind in ("ReadingDefinition", "MutationDefinition"):
         return {"scaledBy": Scope(alone, False, why)}
+    if kind == "WayOfLifeDefinition":
+        one = Scope(alone, False, "a way of life is about one life by itself", ages=True)
+        eating = Scope(
+            alone | {"Other", "Thing"}, False, "only who eats, what is eaten and a thing of a stock take part in feeding", ages=True
+        )
+        return {**dict.fromkeys(("emits", "perils", "breeds", "bears", "roams"), one), "feedsOn": eating}
     if kind == "TemperDefinition":
         return dict.fromkeys(("caution", "curiosity", "boredom", "noise"), Scope(alone, True, why))
     return {}
@@ -896,7 +963,7 @@ def check_roles(o: Ontology) -> list[str]:
                 role = part.get("of") or part.get("about")
                 if role and role not in scope.roles:
                     problems.append(f"{where} speaks of a {role}, but {scope.why}")
-                asks_a_mind = next((key for key in ("expects", "duringStage") if part.get(key)), None)
+                asks_a_mind = next((key for key in (("expects",) if scope.ages else ("expects", "duringStage")) if part.get(key)), None)
                 if asks_a_mind and not scope.minded:
                     problems.append(f"{where} asks what only a creature has ({asks_a_mind}), but Self isn't one there")
                 if part.cls.name == "HowWellFactor" and (d.cls.name, name) != ("ActionDefinition", "emits"):
@@ -910,6 +977,7 @@ EMITS_TO = {
     "ThingKindDefinition": {"Inside", "Holder", "Around"},
     "PlaceKindDefinition": {"Inside", "Next"},
     "IllnessDefinition": {"Bystanders"},
+    "WayOfLifeDefinition": {"Doer"},
 }
 MOVE_NEEDS = {
     "ThingToDoer": {"Thing"},
@@ -1022,7 +1090,7 @@ def check_circles(o: Ontology) -> list[str]:
 def check_kinds(o: Ontology) -> list[str]:
     """A kind gives each state one starting level, and the world has one set of rules."""
     problems = []
-    for kind in o.all("ThingKindDefinition") + o.all("PlaceKindDefinition"):
+    for kind in o.all("ThingKindDefinition") + o.all("PlaceKindDefinition") + o.all("SpeciesDefinition"):
         states = [start["state"] for start in kind["startsWith"]]
         problems += [f"{at(o, kind.name)}.startsWith gives {state} twice" for state in sorted({s for s in states if states.count(s) > 1})]
     if len(o.all("WorldRulesDefinition")) != 1:

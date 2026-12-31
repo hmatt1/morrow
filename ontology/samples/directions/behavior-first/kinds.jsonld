@@ -1,0 +1,146 @@
+{
+  "@context": "../../../context.jsonld",
+  "@graph": [
+    {
+      "@id": "life:PopulationRules_Ages", "@type": "PopulationRulesDefinition",
+      "summary": "Groups change once a week, and once a year while the world skips ahead. No pet lives here.",
+      "changesEveryDays": 7, "skipsEveryDays": 365, "petWantsPerDay": 0, "likenessesKept": 5
+    },
+    {
+      "@id": "life:HomeKind_Range", "@type": "HomeKindDefinition",
+      "summary": "A high slope and a deep vale with a pass between them.",
+      "opensWith": ["life:PlaceKind_Slope", "life:PlaceKind_Vale"], "policy": "life:HomePolicy_Family", "mostInWorld": 1
+    },
+    {
+      "@id": "life:PlaceKind_Slope", "@type": "PlaceKindDefinition",
+      "summary": "Bare rock, high up. It is cold there all year.",
+      "startsWith": [{ "state": "life:State_Openness", "level": 1 }],
+      "emits": [
+        { "signal": "life:Signal_Daylight", "level": 1, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_Daylight" }] },
+        { "signal": "life:Signal_ColdAir", "level": 0.5, "to": "Inside", "scaledBy": [{ "quantity": "life:State_Openness" }] }
+      ]
+    },
+    {
+      "@id": "life:PlaceKind_Vale", "@type": "PlaceKindDefinition",
+      "summary": "Tall trees in a deep vale, with fruit at the top.",
+      "startsWith": [{ "state": "life:State_Openness", "level": 0.5 }],
+      "emits": [
+        { "signal": "life:Signal_Daylight", "level": 0.7, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_Daylight" }] },
+        { "signal": "life:Signal_ColdAir", "level": 0.8, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_Winter" }, { "quantity": "life:State_Openness" }] }
+      ]
+    },
+    { "@id": "life:PassageKind_Pass", "@type": "PassageKindDefinition", "summary": "A pass that is under snow until somebody clears it.", "startsOpen": 0, "travelSeconds": 3600 },
+    {
+      "@id": "life:ThingKind_Fig", "@type": "ThingKindDefinition",
+      "summary": "A fig, high up in a tree.",
+      "offersAffordance": "life:Affordance_Edible",
+      "startsWith": [{ "state": "life:State_Intact", "level": 1 }, { "state": "life:State_Sweetness", "level": 0.8 }],
+      "goneWhen": [{ "quantity": "life:State_Intact", "below": 0.05 }]
+    },
+    {
+      "@id": "life:Species_FigTree", "@type": "SpeciesDefinition",
+      "summary": "A tree that is there to be lived on. Nothing about it is inherited, so it never becomes anything else.",
+      "startsWith": [{ "state": "life:State_Warmth", "level": 0.6 }]
+    },
+    {
+      "@id": "life:Species_Highlander", "@type": "SpeciesDefinition",
+      "summary": "A kind from high up that keeps warm and gets by on little. Its young with others carry that on.",
+      "core": "life:Core_Morrow", "temper": "life:Temper_Morrow",
+      "bodyLimits": { "mostParts": 24, "deepestBranching": 4, "mostOccurrences": 12, "additionsPerPassing": 1 },
+      "foundsWith": [
+        {
+          "block": "life:Block_Upland",
+          "foundsAlleles": [
+            { "address": "hardiness", "gene": "life:Gene_Hardiness", "founderMean": 0.8, "founderSpread": 0.2 },
+            { "address": "thrift", "gene": "life:Gene_Thrift", "founderMean": 0.8, "founderSpread": 0.2 }
+          ]
+        }
+      ]
+    },
+    { "@id": "life:Block_Upland", "@type": "BlockDefinition", "summary": "What it takes to live high up. Both halves of it travel together." },
+    {
+      "@id": "life:Gene_Hardiness", "@type": "GeneDefinition",
+      "summary": "How little the cold gets to it. It must come from both parents to show.",
+      "geneExpression": "LowerWins", "unmatched": "AgainstNothing", "combining": "Highest"
+    },
+    {
+      "@id": "life:Gene_Thrift", "@type": "GeneDefinition",
+      "summary": "How slowly it uses up what it ate. It must come from both parents to show.",
+      "geneExpression": "LowerWins", "unmatched": "AgainstNothing", "combining": "Highest"
+    },
+    {
+      "@id": "life:Influence_HardinessOnWarmth", "@type": "InfluenceDefinition",
+      "summary": "A hardy body stays warm by itself.",
+      "cause": "life:Gene_Hardiness", "effect": "life:State_Warmth", "strength": 0.2, "strengthPer": "life:Timescale_Hour", "responseCurve": "Linear"
+    },
+    {
+      "@id": "life:Influence_ThriftOnEnergy", "@type": "InfluenceDefinition",
+      "summary": "A thrifty body gets by on less.",
+      "cause": "life:Gene_Thrift", "effect": "life:State_Energy", "strength": 0.005, "strengthPer": "life:Timescale_Hour", "responseCurve": "Linear"
+    },
+
+    {
+      "@id": "life:WayOfLife_Standing", "@type": "WayOfLifeDefinition",
+      "summary": "It stands and bears figs, few enough to be fought over.",
+      "bears": [{ "bearsKind": "life:ThingKind_Fig", "bearsPerDay": 0.5 }]
+    },
+    {
+      "@id": "life:WayOfLife_Treetops", "@type": "WayOfLifeDefinition",
+      "summary": "It lives up in the trees and leaps from one to the next. Whoever the air carries gets the figs, and whoever it doesn't falls.",
+      "emits": [
+        { "signal": "life:Signal_AirTime", "level": 0.3, "to": "Doer" },
+        { "signal": "life:Signal_Exertion", "level": 0.2, "to": "Doer" },
+        { "signal": "life:Signal_Nourishment", "level": 0.02, "to": "Doer", "scaledBy": [{ "quantity": "life:Reading_FigsGot" }] }
+      ],
+      "feedsOn": [{ "eats": "life:ThingKind_Fig", "wantsPerDay": 1, "reachScaledBy": [{ "quantity": "life:Reading_Lift", "curve": "Saturating" }] }],
+      "perils": [
+        { "perilPerDay": 0.01, "perilWhen": [{ "noneOf": [{ "circumstance": "life:Circumstance_GreatSails" }] }] },
+        {
+          "perilPerDay": 0.1, "perilWhen": [{ "noneOf": [{ "circumstance": "life:Circumstance_Thrifty" }] }],
+          "perilScaledBy": [{ "quantity": "life:State_Energy", "inverted": true, "curve": "Steep" }]
+        },
+        { "perilPerDay": 0.02, "perilWhen": [{ "duringStage": "life:LifeStage_Elder" }] }
+      ],
+      "breeds": { "youngPerDay": 0.01, "breedsWhen": [{ "duringStage": "life:LifeStage_Adult" }], "youngScaledBy": [{ "quantity": "life:State_Energy" }] },
+      "roams": { "roamsPerDay": 0.002 },
+      "mixChancePerDay": 0.05
+    },
+    {
+      "@id": "life:WayOfLife_OpenGround", "@type": "WayOfLifeDefinition",
+      "summary": "It stays on the ground in all weather and picks up what falls. The herd moves as one. Whoever is under thick down gets through the winter.",
+      "emits": [
+        { "signal": "life:Signal_ColdAir", "level": 0.4, "to": "Doer" },
+        { "signal": "life:Signal_Nourishment", "level": 0.02, "to": "Doer", "scaledBy": [{ "quantity": "life:Reading_FigsGot" }] }
+      ],
+      "feedsOn": [{ "eats": "life:ThingKind_Fig", "wantsPerDay": 0.5, "reachScaledBy": [{ "quantity": "life:Trait_BodySize", "curve": "Saturating" }] }],
+      "perils": [
+        {
+          "perilPerDay": 0.05,
+          "perilWhen": [{ "noneOf": [{ "circumstance": "life:Circumstance_ThickDown" }, { "circumstance": "life:Circumstance_HardyAndThrifty" }] }],
+          "perilScaledBy": [{ "quantity": "life:State_Warmth", "inverted": true, "curve": "Steep" }]
+        },
+        { "perilPerDay": 0.1, "perilScaledBy": [{ "quantity": "life:State_Energy", "inverted": true, "curve": "Steep" }] },
+        { "perilPerDay": 0.02, "perilWhen": [{ "duringStage": "life:LifeStage_Elder" }] }
+      ],
+      "breeds": { "youngPerDay": 0.01, "breedsWhen": [{ "duringStage": "life:LifeStage_Adult" }], "youngScaledBy": [{ "quantity": "life:State_Energy" }] },
+      "roams": { "roamsPerDay": 0.02, "roamsTogether": true },
+      "mixChancePerDay": 0.01
+    },
+
+    { "@id": "life:Reading_FigsGot", "@type": "ReadingDefinition", "summary": "How many of the figs it wanted it got.", "reckonedFrom": { "gotOf": "life:ThingKind_Fig" }, "fullAt": 1 },
+    {
+      "@id": "life:Circumstance_GreatSails", "@type": "CircumstanceDefinition",
+      "summary": "It offers the air a great deal of surface.", "onlyWhen": [{ "quantity": "life:Reading_GlideSurface", "atLeast": 0.75 }]
+    },
+    { "@id": "life:Circumstance_ThickDown", "@type": "CircumstanceDefinition", "summary": "It is under thick down.", "onlyWhen": [{ "quantity": "life:Reading_Insulation", "atLeast": 1 }] },
+    {
+      "@id": "life:Circumstance_Thrifty", "@type": "CircumstanceDefinition",
+      "summary": "It gets by on little.", "onlyWhen": [{ "quantity": "life:Gene_Thrift", "atLeast": 0.3 }]
+    },
+    {
+      "@id": "life:Circumstance_HardyAndThrifty", "@type": "CircumstanceDefinition",
+      "summary": "The cold hardly gets to it, and it gets by on little.",
+      "onlyWhen": [{ "quantity": "life:Gene_Hardiness", "atLeast": 0.3 }, { "quantity": "life:Gene_Thrift", "atLeast": 0.3 }]
+    }
+  ]
+}

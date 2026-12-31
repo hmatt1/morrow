@@ -156,7 +156,9 @@ life:SystemShape a sh:NodeShape ;
     sh:property [ sh:path life:writes ; sh:class owl:Class ; sh:minCount 1 ] ;
     sh:property [ sh:path life:readsAtStart ; sh:class owl:Class ] ;
     sh:property [ sh:path life:sees ; sh:class owl:Class ] ;
-    sh:property [ sh:path life:usesChance ; sh:datatype xsd:boolean ; sh:maxCount 1 ] .
+    sh:property [ sh:path life:usesChance ; sh:datatype xsd:boolean ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:bringsWhole ; sh:class owl:Class ] ;
+    sh:property [ sh:path life:sparesPets ; sh:datatype xsd:boolean ; sh:maxCount 1 ] .
 
 # =============================================================================
 # Time

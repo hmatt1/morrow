@@ -159,6 +159,11 @@ INPUT = {
 }
 
 SCHEMA = {
+    "one name for two things": Case(
+        # The group a rule is in is called that already.
+        lambda c: c.append("schema/mind/creature.ttl", field("group", "Trace", "life:Creature")),
+        "group is explained twice, so one name would mean two things",
+    ),
     "a class without a comment": Case(
         lambda c: c.append("schema/core/core.ttl", "life:Mood a owl:Class ; rdfs:subClassOf life:Part ."), "Mood has no rdfs:comment"
     ),
@@ -896,12 +901,43 @@ CONTRACTS = {
         lambda c: c.set("System_Physiology", readsAtStart="life:StateLevels"), "no system before it in the step moves that"
     ),
     "a boundary in the middle of a step": Case(
-        lambda c: c.set("System_Deciding", order=20), "System_Deciding runs at a Boundary, so its order"
+        lambda c: c.set("System_Deciding", order=101), "System_Deciding runs at a Boundary, so its order"
     ),
-    "two systems at once": Case(lambda c: c.set("System_Dying", order=3), "have the same order, 3"),
+    "two systems at once": Case(lambda c: c.set("System_Dying", order=30), "have the same order, 30"),
     "two systems in one file": Case(
         lambda c: c.set("System_Dying", sourcePath="Sources/LifeSimulation/Resolving.swift"),
         "have the same sourcePath, Sources/LifeSimulation/Resolving.swift",
+    ),
+    "a life that ends without asking whose it is": Case(
+        lambda c: c.edit("data/life/systems.jsonld", '"life:Ailments", "life:Pethood",', '"life:Ailments",'),
+        "System_Dying writes Death, but doesn't read Pethood, so it can't know who is one (rule: Game 5)",
+        "check_only_pethood_protects",
+    ),
+    "sparing pets without knowing any": Case(
+        lambda c: c.set("System_Resolving", sparesPets=True), "System_Resolving spares pets, but doesn't read Pethood"
+    ),
+    "bringing a component into the world": Case(
+        lambda c: c.set("System_Resolving", bringsWhole="life:Genome"), "System_Resolving bringsWhole Genome, which is not an entity"
+    ),
+    "bringing somebody who isn't all there": Case(
+        lambda c: c.set("System_Resolving", bringsWhole="life:Creature"),
+        "System_Resolving bringsWhole a Creature, but doesn't write its Beginning, without which there can't be one",
+    ),
+    "bringing somebody while running for another": Case(
+        lambda c: c.set("System_Learning", bringsWhole="life:Creature"),
+        "System_Learning bringsWhole a Creature, so it must run for the World",
+    ),
+    "setting aside whoever has anything": Case(
+        lambda c: c.edit("schema/life", "life:TraitLevels a owl:Class ;", "life:TraitLevels a owl:Class ;\n    life:setsAside true ;"),
+        "component TraitLevels setsAside whoever has its value, so it needs one property, and that must be optional",
+    ),
+    "a creature with the state of a thing": Case(
+        lambda c: c.set("Species_Morrow", startsWith=[{"state": "life:State_Rot", "level": 0}]),
+        "Species_Morrow: A species can only start with states that describe a Creature",
+    ),
+    "a creature that starts hungry and full": Case(
+        lambda c: c.set("Species_Morrow", startsWith=[{"state": "life:State_Energy", "level": level} for level in (0, 1)]),
+        "Species_Morrow.startsWith gives State_Energy twice",
     ),
     "a role in a drive": Case(
         lambda c: c.set("Drive_Comfort", scaledBy=[SCALED]), "Drive_Comfort.scaledBy[0] speaks of a Doer, but a Drive has none"
@@ -1104,6 +1140,15 @@ def test_a_creature_with_a_core_nobody_has_seen_shows_it_all(life: Copy) -> None
 # ---- What the loader gives ----
 
 
+def test_a_kind_without_a_mind_or_moods_needs_no_face_for_them(life: Copy) -> None:
+    """What a species never has it needn't show: a slug that is only ever warm or hungry."""
+    faceless(life)
+    assert life.problems() != []
+    starts = [{"state": f"life:State_{name}", "level": 0.5} for name in ("Energy", "Warmth")]
+    life.set("Species_Slug", startsWith=starts)
+    assert life.problems() == []
+
+
 def test_entries_are_read_without_rdf() -> None:
     o = load(ROOT)
     influence = o.entry("Influence_LovedCoverOnStress")
@@ -1121,7 +1166,7 @@ def test_entries_are_read_without_rdf() -> None:
     assert factor.label == "Influence_LovedCoverOnStress.scaledBy[0]"
     with pytest.raises(KeyError):
         influence["strenght"]
-    assert [s.name for s in o.systems()][:2] == ["System_Receiving", "System_Starting"]
+    assert [s.name for s in o.systems() if not o.in_module(s.name)][:2] == ["System_Receiving", "System_Starting"]
     assert {e.cls.name for e in o.all("Changeable")} == {
         "StateDefinition",
         "TraitDefinition",

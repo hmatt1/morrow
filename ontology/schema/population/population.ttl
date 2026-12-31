@@ -1,0 +1,264 @@
+@prefix life: <https://github.com/hmatt1/morrow/ontology#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# What is saved about groups, and how somebody steps out of one and back.
+#
+# One biology, at two distances. A Creature is one life followed closely. A Cohort is several lives that share one genome, the moments they
+# began and hatched, and all that growing up made of them. It has the very components a creature has for that, and says besides how many
+# lives it stands for. So whatever reads a body, a trait or a gene reads a cohort's in the same way, and every body here is one that
+# somebody really has.
+#
+# What is saved is how many live with which genome. How common a gene is follows from that, and is never saved: two groups in which every gene
+# is as common can still have quite different young, because what shares a block travels together.
+
+# =============================================================================
+# Entities
+# =============================================================================
+
+life:Population a owl:Class ;
+    rdfs:subClassOf life:Entity , life:Receiver , life:Source ;
+    rdfs:comment "A group: those who live in one place in one way and have young with one another. Its lives are its cohorts and whoever is part of it one by one. When none is left it has died out, and stays in the world as what its chronicle tells. It is no kind of creature, and nothing is said of its lives in general." .
+
+life:OneOfAGroup a owl:Class ;
+    rdfs:subClassOf life:Reference ;
+    rdfs:comment "Whoever can be followed out of a group: one life of a cohort, or a creature that was let go and is still somebody." .
+
+life:Cohort a owl:Class ;
+    rdfs:subClassOf life:Entity , life:OneOfAGroup ;
+    life:kindDefinedBy life:SpeciesDefinition ;
+    rdfs:comment "Lives of one group that nobody could tell apart: the same genome, begun and hatched at the same moments, grown to the same body. When they come to differ it becomes several, and when none is left it is gone. It is nobody: it has no key, no name and no mind, and nobody can remember it." .
+
+life:Creature rdfs:subClassOf life:OneOfAGroup .
+
+life:Stock a owl:Class ;
+    rdfs:subClassOf life:Entity ;
+    life:kindDefinedBy life:ThingKindDefinition ;
+    rdfs:comment "Things of one kind in one place that nobody has told apart yet, such as the berries on a slope. It is to things what a cohort is to creatures, but it doesn't live. One that is laid out for somebody is an ordinary thing from then on, and no longer in here." .
+
+# =============================================================================
+# What they share with creatures, things and places
+# =============================================================================
+
+life:CreatureKind life:ownedBy life:Cohort .
+life:Beginning life:ownedBy life:Cohort .
+life:Hatching life:ownedBy life:Cohort .
+life:Genome life:ownedBy life:Cohort .
+life:StateLevels life:ownedBy life:Cohort .
+life:TraitLevels life:ownedBy life:Cohort .
+life:CommittedTraits life:ownedBy life:Cohort .
+life:Scaffolds life:ownedBy life:Cohort .
+life:Body life:ownedBy life:Cohort .
+life:CommittedBody life:ownedBy life:Cohort .
+
+life:Whereabouts life:ownedBy life:Population , life:Stock .
+life:Exposures life:ownedBy life:Population .
+life:ThingKind life:ownedBy life:Stock .
+
+life:ThingKind life:writersBecause "What is laid out for a pet from a stock becomes a thing in Sharing, and says its kind once, as any thing does." .
+life:Death life:writersBecause "A pet dies of an ailment, in Dying. Whoever is part of a group can also die as any of its lives can, in Turning, and that never touches a pet." .
+
+# =============================================================================
+# Being one of many
+# =============================================================================
+
+life:Lives a owl:Class ;
+    rdfs:subClassOf life:Component ;
+    life:ownedBy life:Cohort ;
+    rdfs:comment "How many lives a cohort stands for." .
+
+life:lives a owl:DatatypeProperty ;
+    rdfs:domain life:Lives ;
+    rdfs:range xsd:integer ;
+    life:unit life:Count ; life:moreMeans "more lives are like this one" ;
+    rdfs:comment "How many. It only ever changes by whole lives: by births, deaths, and lives that go, come, are followed or are let go. Whoever is followed isn't in it, so everybody is counted once." .
+
+life:PartOfGroup a owl:Class ;
+    rdfs:subClassOf life:Component ;
+    life:ownedBy life:Cohort , life:Creature ;
+    rdfs:comment "Which group somebody is part of. A pet is part of none." .
+
+life:partOf a owl:ObjectProperty ;
+    life:optional true ;
+    rdfs:domain life:PartOfGroup ;
+    rdfs:range life:Population ;
+    rdfs:comment "The group. Whoever is followed stays part of it, so a group whose last life is followed hasn't died out. A cohort always has one, and a creature that never came out of a group has none." .
+
+life:Unfollowed a owl:Class ;
+    rdfs:subClassOf life:Component ;
+    life:ownedBy life:Creature ;
+    life:setsAside true ;
+    rdfs:comment "That a creature lives on as one life of its group and is no longer followed second by second. It is still itself, with its key, its name and all that is known of it, and can be followed again. Until then it changes only when its group does, and shares its luck." .
+
+life:unfollowedSecond a owl:DatatypeProperty ;
+    life:optional true ;
+    rdfs:domain life:Unfollowed ;
+    rdfs:range xsd:integer ;
+    life:unit life:Seconds ; life:moreMeans "it was let go more recently" ;
+    rdfs:comment "Since when. Missing while it is followed." .
+
+life:Fed a owl:Class ;
+    rdfs:subClassOf life:Component ;
+    life:ownedBy life:Cohort , life:Creature ;
+    rdfs:comment "What somebody got when food was last shared out." .
+
+life:helpings a owl:ObjectProperty ;
+    life:storedAs "Whole" ;
+    life:storedBecause "They are all replaced at once, whenever food is shared out again." ;
+    life:identifiedBy ( life:helpingOf ) ;
+    life:untilEnded true ;
+    rdfs:domain life:Fed ;
+    rdfs:range life:Helping ;
+    rdfs:comment "One for each food it wanted." .
+
+life:Helping a owl:Class ;
+    rdfs:subClassOf life:Record ;
+    rdfs:comment "How much of one food somebody wanted, and how much they got. A cohort's is that of all its lives together." .
+
+life:helpingOf a owl:ObjectProperty ;
+    rdfs:domain life:Helping ;
+    rdfs:range life:Food ;
+    rdfs:comment "The food." .
+
+life:wanted a owl:DatatypeProperty ;
+    rdfs:domain life:Helping ;
+    rdfs:range xsd:double ;
+    life:unit life:Amount ; life:moreMeans "it went for more" ;
+    rdfs:comment "How much of it they wanted, before anything was shared out." .
+
+life:got a owl:DatatypeProperty ;
+    rdfs:domain life:Helping ;
+    rdfs:range xsd:integer ;
+    life:unit life:Count ; life:moreMeans "it had more to live on" ;
+    rdfs:comment "How many they got, in whole things or whole lives. That many are gone from where they came from." .
+
+life:Supply a owl:Class ;
+    rdfs:subClassOf life:Component ;
+    life:ownedBy life:Stock ;
+    rdfs:comment "How much there is of a stock." .
+
+life:left a owl:DatatypeProperty ;
+    rdfs:domain life:Supply ;
+    rdfs:range xsd:integer ;
+    life:unit life:Count ; life:moreMeans "there is more for everybody" ;
+    rdfs:comment "How many things are left. All who want some are served from this one number." .
+
+# =============================================================================
+# A group
+# =============================================================================
+
+life:LivesBy a owl:Class ;
+    rdfs:subClassOf life:Component ;
+    life:ownedBy life:Population ;
+    rdfs:comment "How a group lives now." .
+
+life:livesBy a owl:ObjectProperty ;
+    rdfs:domain life:LivesBy ;
+    rdfs:range life:WayOfLifeDefinition ;
+    rdfs:comment "Its way of life. Another one changes what its lives do from then on, and nothing that has become of them." .
+
+life:SinceLastChange a owl:Class ;
+    rdfs:subClassOf life:Component ;
+    life:ownedBy life:Population ;
+    rdfs:comment "What a group has been through since it last changed. So nothing that happens where it lives is lost, however rarely it changes." .
+
+life:changedSecond a owl:DatatypeProperty ;
+    life:optional true ;
+    rdfs:domain life:SinceLastChange ;
+    rdfs:range xsd:integer ;
+    life:unit life:Seconds ; life:moreMeans "less has to be made up for" ;
+    rdfs:comment "The boundary at which it last changed. Missing until the first." .
+
+life:feltSeconds a owl:DatatypeProperty ;
+    life:keyedBy life:SignalDefinition ;
+    rdfs:domain life:SinceLastChange ;
+    rdfs:range xsd:double ;
+    life:unit life:Seconds ; life:moreMeans "there was more of the signal since" ;
+    rdfs:comment "How much of each signal has reached the group since then, as seconds of it at full level." .
+
+life:Chronicle a owl:Class ;
+    rdfs:subClassOf life:Component ;
+    life:ownedBy life:Population ;
+    life:writeOnce true ;
+    rdfs:comment "What became of a group, for as long as there is the world. This is where the dead can be found again." .
+
+life:chronicle a owl:ObjectProperty ;
+    life:storedAs "Whole" ;
+    life:storedBecause "It only ever gains records, and is read as one history." ;
+    life:identifiedBy ( life:toldSecond life:tellsOf life:withGroup ) ;
+    life:keptForGood true ;
+    rdfs:domain life:Chronicle ;
+    rdfs:range life:GroupTurn ;
+    rdfs:comment "Each turn of it. Births and deaths aren't among them, so there are never many." .
+
+life:GroupTurnKind a rdfs:Datatype ;
+    owl:oneOf ( "Began" "Parted" "Moved" "Met" "Merged" "DiedOut" ) ;
+    rdfs:comment "What can become of a group. Began: it was there from then on, out of withGroup if it names one. Parted: some of it went and became withGroup. Moved: all of it lives in toldPlace from then on. Met: it and withGroup live in one place from then on. That isn't mixing. Merged: all of its lives are part of withGroup from then on. DiedOut: none of its lives is left, neither counted nor followed. After those last two nothing more is told of it." .
+
+life:GroupTurn a owl:Class ;
+    rdfs:subClassOf life:Record ;
+    rdfs:comment "One turn in the history of a group." .
+
+life:toldSecond a owl:DatatypeProperty ;
+    rdfs:domain life:GroupTurn ;
+    rdfs:range xsd:integer ;
+    life:unit life:Seconds ; life:moreMeans "it was later" ;
+    rdfs:comment "When." .
+
+life:tellsOf a owl:DatatypeProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:GroupTurn life:Chronicled ) ] ;
+    rdfs:range life:GroupTurnKind ;
+    rdfs:comment "What became of it." .
+
+life:withGroup a owl:ObjectProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:GroupTurn life:Chronicled ) ] ;
+    rdfs:range life:Population ;
+    rdfs:comment "The other group it was about. Missing when there was none." .
+
+life:toldPlace a owl:ObjectProperty ;
+    rdfs:domain life:GroupTurn ;
+    rdfs:range life:Place ;
+    rdfs:comment "Where it lived from then on, or at last." .
+
+life:livesThen a owl:DatatypeProperty ;
+    rdfs:domain life:GroupTurn ;
+    rdfs:range xsd:integer ;
+    life:unit life:Count ; life:moreMeans "more lives took this turn" ;
+    rdfs:comment "How many lives took that turn. Of one that died out, how many there were at its last change before." .
+
+life:likenesses a owl:ObjectProperty ;
+    rdfs:domain life:GroupTurn ;
+    rdfs:range life:Likeness ;
+    rdfs:comment "How some of them looked, when they began, parted, merged or died out. Of a group that died out it is how they looked at its last change before. That can't be worked out later." .
+
+life:Likeness a owl:Class ;
+    rdfs:subClassOf life:Record ;
+    rdfs:comment "One body that lives of a group really had, for drawing it when nobody has it any more." .
+
+life:likenessShows a owl:ObjectProperty ;
+    rdfs:domain life:Likeness ;
+    rdfs:range life:Appearance ;
+    rdfs:comment "How they looked." .
+
+life:stoodFor a owl:DatatypeProperty ;
+    rdfs:domain life:Likeness ;
+    rdfs:range xsd:integer ;
+    life:unit life:Count ; life:moreMeans "more of them looked like this" ;
+    rdfs:comment "How many lives looked like this then." .
+
+# =============================================================================
+# Time that was skipped
+# =============================================================================
+
+life:Skipped a owl:Class ;
+    rdfs:subClassOf life:Component ;
+    life:ownedBy life:World ;
+    rdfs:comment "How far a world has skipped ahead of the device's clock." .
+
+life:skippedSeconds a owl:DatatypeProperty ;
+    life:optional true ;
+    rdfs:domain life:Skipped ;
+    rdfs:range xsd:integer ;
+    life:unit life:Seconds ; life:moreMeans "the world is further ahead" ;
+    rdfs:comment "What to add to the time that has passed on the device to get the world's own. Missing in a world that never skipped, so in every one with a pet." .

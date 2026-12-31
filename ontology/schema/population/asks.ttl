@@ -1,0 +1,122 @@
+@prefix life: <https://github.com/hmatt1/morrow/ontology#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# What a player can ask of groups, and what a story can say of them. A player says how a group behaves, whom they would like to follow, and that
+# time may pass. Nothing here can name a gene, a part of a body, or who is to live.
+
+# =============================================================================
+# Requests
+# =============================================================================
+
+life:Settle a owl:Class ;
+    rdfs:subClassOf life:Request ;
+    life:recognizedBy life:settles ;
+    rdfs:comment "A group begins, of founders who have hatched already. As for any founder that is only possible in the world's first second, and what each inherits is drawn." .
+
+life:settles a owl:ObjectProperty ;
+    rdfs:domain life:Settle ;
+    rdfs:range life:SpeciesDefinition ;
+    rdfs:comment "The species they are of." .
+
+life:settlers a owl:DatatypeProperty ;
+    rdfs:domain life:Settle ;
+    rdfs:range xsd:integer ;
+    life:unit life:Count ; life:moreMeans "the group begins larger, and with more that can be inherited" ;
+    rdfs:comment "How many there are." .
+
+life:settlesIn a owl:ObjectProperty ;
+    rdfs:domain life:Settle ;
+    rdfs:range life:Place ;
+    rdfs:comment "Where they live." .
+
+life:settlesBy a owl:ObjectProperty ;
+    rdfs:domain life:Settle ;
+    rdfs:range life:WayOfLifeDefinition ;
+    rdfs:comment "How they live at first." .
+
+life:Follow a owl:Class ;
+    rdfs:subClassOf life:Request ;
+    life:recognizedBy life:followsOne ;
+    rdfs:comment "Somebody of a group is followed one by one from now on. It takes one life that is there out of the number of its cohort, with its own genome, age and body. Nobody is born, nothing is drawn and no gene is new. Who its parents are isn't known, and stays unknown. It gets a key, as anyone who is somebody has, and is no pet. A creature that was let go before goes on as itself." .
+
+life:followsOne a owl:ObjectProperty ;
+    rdfs:domain life:Follow ;
+    rdfs:range life:OneOfAGroup ;
+    rdfs:comment "One life of which cohort, or who." .
+
+life:LetGo a owl:Class ;
+    rdfs:subClassOf life:Request ;
+    life:recognizedBy life:letsGo ;
+    rdfs:comment "Somebody who came out of a group isn't followed any more. If it has no name, nobody remembers it and nobody descends from it, it becomes one more life of a cohort like it, or a cohort of its own, and is nobody again. Otherwise it stays who it is and is Unfollowed. It does nothing for a pet, for the dead and for whoever is part of no group." .
+
+life:letsGo a owl:ObjectProperty ;
+    rdfs:domain life:LetGo ;
+    rdfs:range life:Creature ;
+    rdfs:comment "Who." .
+
+life:ChooseWay a owl:Class ;
+    rdfs:subClassOf life:Request ;
+    life:recognizedBy life:newWay ;
+    rdfs:comment "A group lives in another way from now on." .
+
+life:newWay a owl:ObjectProperty ;
+    rdfs:domain life:ChooseWay ;
+    rdfs:range life:WayOfLifeDefinition ;
+    rdfs:comment "Which." .
+
+life:wayFor a owl:ObjectProperty ;
+    rdfs:domain life:ChooseWay ;
+    rdfs:range life:Population ;
+    rdfs:comment "Which group." .
+
+life:Skip a owl:Class ;
+    rdfs:subClassOf life:Request ;
+    life:recognizedBy life:skipsTo ;
+    rdfs:comment "The world goes on to a later moment at once, and its groups cross the time between in larger changes. Whoever was followed lives through it as one of its group. A pet never does, so it does nothing in a world where a pet lives. There time passes as it does for the pet." .
+
+life:skipsTo a owl:DatatypeProperty ;
+    rdfs:domain life:Skip ;
+    rdfs:range xsd:integer ;
+    life:unit life:Seconds ; life:moreMeans "more time is crossed" ;
+    rdfs:comment "The second the world goes on from." .
+
+# =============================================================================
+# What a story says of groups
+# =============================================================================
+
+life:Chronicled a owl:Class ;
+    rdfs:subClassOf life:SimpleClaim , life:UpToAMoment ;
+    life:recognizedBy life:chronicleOf ;
+    rdfs:comment "That the chronicle of a group tells of some turn by then, among those that come during the story." .
+
+life:chronicleOf a owl:ObjectProperty ;
+    rdfs:domain life:Chronicled ;
+    rdfs:range life:Population ;
+    rdfs:comment "The group." .
+
+life:SomeOfThem a owl:Class ;
+    rdfs:subClassOf life:SimpleClaim , life:AtAMoment ;
+    life:recognizedBy life:someOf ;
+    rdfs:comment "That at least one life of a group is in a circumstance with a name, counted or followed." .
+
+life:someOf a owl:ObjectProperty ;
+    rdfs:domain life:SomeOfThem ;
+    rdfs:range life:Population ;
+    rdfs:comment "The group." .
+
+life:areIn a owl:ObjectProperty ;
+    rdfs:domain life:SomeOfThem ;
+    rdfs:range life:CircumstanceDefinition ;
+    rdfs:comment "The circumstance." .
+
+life:StillItself a owl:Class ;
+    rdfs:subClassOf life:SimpleClaim , life:AtAMoment ;
+    life:recognizedBy life:stillItself ;
+    rdfs:comment "That somebody is still somebody: there under its own key, whether it is followed or not." .
+
+life:stillItself a owl:ObjectProperty ;
+    rdfs:domain life:StillItself ;
+    rdfs:range life:Creature ;
+    rdfs:comment "Who." .

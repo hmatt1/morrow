@@ -49,7 +49,7 @@ life:diedOf a owl:DatatypeProperty ;
     rdfs:domain life:DeathRecord ;
     rdfs:range xsd:integer ;
     life:unit life:Count ; life:moreMeans "nothing: it only says which" ;
-    rdfs:comment "The serial of the ailment that killed it." .
+    rdfs:comment "The serial of the ailment that killed it. A pet's death always has one. Missing when it was no ailment." .
 
 life:othersActive a owl:DatatypeProperty ;
     rdfs:domain life:DeathRecord ;
@@ -170,6 +170,7 @@ life:Death a owl:Class ;
     rdfs:subClassOf life:Component ;
     life:ownedBy life:Creature ;
     life:writeOnce true ;
+    life:setsAside true ;
     rdfs:comment "How a creature's life ended." .
 
 life:death a owl:ObjectProperty ;

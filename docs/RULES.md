@@ -31,10 +31,14 @@ Decided by the owner. Change these only with the owner.
    - A check: What happens to a creature can push its character either way at every age after its window has closed. (`check_character_can_change` in `causality.py`)
 5. **Pets can die if they aren't cared for, but only after a warning reached the player and they had time to act.** A warning counts once the player saw it in the app, or acted on it from a widget or notification. A notification merely sent doesn't count. *Why:* iOS can't tell us that a notification was seen.
    - A shape: fatalAfterHours and rescueHours only mean something together: give both or neither. (`FatalRule`)
+   - A shape: The lives of a group die by chance and without a warning, so a pet is never one of them: whoever is part of a group has isPet false. (`PetsAreNoneOfManyRule`)
+   - A shape: A pet dies only of an ailment its player was warned of, so its death says in diedOf which. (`PetsDieOfAilmentsRule`)
    - A shape: An illness needs at least one action that relieves it. (`RelievedByField`)
    - A shape: A player always has at least 24 hours to act after seeing a warning. (`RescueHoursField`)
    - A shape: An illness needs at least one warning sign the player can see. (`WarningSignField`)
+   - A check: Whatever can take a creature's life knows whether that is a pet. It goes by the ailments its player was warned of, or it spares every pet. So a pet is protected by being one, and nobody is by being followed. (`check_only_pethood_protects` in `structure.py`)
    - A check: For everything that can kill there is something the player can do about it that can help, and that the ill creature accepts. (`check_player_can_save` in `causality.py`)
+   - A check: No world of any story has skipped ahead in which a pet lives: whatever befell it meanwhile would have come without a warning. (`check_no_pet_was_skipped` in `population.py`)
 6. **The player can grow a family.** A pet stays when its young hatch, and they live together.
    - Only a person can judge this.
 7. **Free and open source.** Nothing is sold. *Why:* So nothing is held back or slowed down to sell it.
@@ -48,12 +52,12 @@ Decided by the owner. Change these only with the owner.
 10. **A pet never dies as an egg, and never falls ill as one.**
    - A shape: An egg never falls ill, so an illness is only for the Hatched. (`IllnessSparesEggsRule`)
    - A shape: A pet's egg never falls ill and never dies, so only a pet that has hatched can have ailments or a death. (`OnlyHatchedFallIllRule`)
-   - A check: No system that could make a creature ill or end its life is ever handed an egg. (`check_eggs_are_safe` in `structure.py`)
+   - A check: No system that could make a creature ill or end its life is ever handed an egg, unless it spares every pet. (`check_eggs_are_safe` in `structure.py`)
 11. **How a family of pets is kept to size is a choice in data: a hard limit, a crowd that breeds conflict, several homes in different climates, or any mix of these.**
    - The tests: they fail when a way to keep a family to size in `ontology/samples/directions` needs anything but data.
 12. **Every pet in danger can be saved, whatever happens to the others.**
    - A shape: Nothing may stand in the way of an emergency: a Caretaker does it to a creature that has Hatched, with no thing or place that could be in use or lacking, and it has no onlyWhen, needsAffordance, placeNeedsAffordance or declinedWhen. (`EmergencyRule`)
-   - A check: Whatever ends lives knows of every help that is under way, and of what a help that is over still does. So nobody dies of what they were just treated for. (`check_help_counts_until_it_has_worked` in `structure.py`)
+   - A check: Whatever can end a pet's life knows of every help that is under way, and of what a help that is over still does. So no pet dies of what it was just treated for. (`check_help_counts_until_it_has_worked` in `structure.py`)
    - A check: Whatever can kill has an emergency that can help against it by itself, so that any number of pets can be saved at once. And no emergency makes anything worse that can kill, in whoever it reaches and whatever body they have. (`check_every_pet_can_be_saved` in `causality.py`)
 13. **The player never designs a pet.** They shape it through care, play and friendship.
    - The schema: No input a player can give has a field that could name a gene, a sprout, a channel, a direction, a part of a body or a level of one. A founder is asked for by its species alone, and a child comes from what two homes agreed on. (`check_player_never_designs` in `structure.py`)
@@ -70,6 +74,7 @@ The ontology is the foundation of the whole game, so it must stay flexible: numb
    - The schema: Each list of choices is written once, in the schema, and something uses it. (`check_choices` in `structure.py`)
 4. **Save what happened, not what a formula made of it.** A pet keeps how much good and bad came from its blanket, not a comfort score. *Why:* So a better formula can reread the same history.
    - The schema: What is saved is what happened. An expectation is made of evidence by a formula, so nothing can save one. (`check_saved` in `structure.py`)
+   - The schema: What is saved of a group is how many live with which genome. How common a gene is among them follows from that, so a group has no field for it: it would forget which genes are inherited together. (`check_no_pool_is_saved` in `population.py`)
 5. **Content never names an outcome.** Nothing says blankets are comforting or that a pet is shy. Things say what they afford, actions say what they can meet, and the rest is learned.
    - The schema: No definition has a field that could hold an individual, something learned, or what a creature expects from the start. (`check_nothing_is_foretold` in `structure.py`)
    - A person has to judge the rest.
@@ -84,7 +89,7 @@ The ontology is the foundation of the whole game, so it must stay flexible: numb
 10. **The ontology says how the game is built.** For everything it describes it says how that is held and changed in an entity component system: what is an entity, which components it has, and which systems read and write them, in which order. *Why:* So that reading it shows how the game works, before any of it is written.
    - The schema: Whatever holds records says whether each of them is an entity of its own or kept whole with what holds it. One that is an entity of its own has an owner and something that tells it apart, and is never inside another record. (`check_storage` in `structure.py`)
    - A check: Each system says what it touches, in a way its place in the order and what it runs for allow. (`check_systems` in `structure.py`)
-   - A check: Every component is written by something that runs for each of its owners, and one that is writeOnce by only one thing. (`check_writers` in `structure.py`)
+   - A check: Every component is written by something that runs for each of its owners, and one that is writeOnce by only one thing. What a module adds never stands in for what there must be without it. (`check_writers` in `structure.py`)
 
 ## Checks and stories
 

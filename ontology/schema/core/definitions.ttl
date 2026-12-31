@@ -77,9 +77,9 @@ life:offersAffordance a owl:ObjectProperty ;
     rdfs:comment "What it affords: a ball rolls, and in a pond one can swim. What only gives something off, such as a lamp, needs none." .
 
 life:startsWith a owl:ObjectProperty ;
-    rdfs:domain [ a owl:Class ; owl:unionOf ( life:ThingKindDefinition life:PlaceKindDefinition ) ] ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:ThingKindDefinition life:PlaceKindDefinition life:SpeciesDefinition ) ] ;
     rdfs:range life:StartingState ;
-    rdfs:comment "The states a new one has. It never has any others." .
+    rdfs:comment "The states a new one has. It never has any others. Only a species can leave this out and still have some: its creatures then have every state that describes a Creature." .
 
 life:goneWhen a owl:ObjectProperty ;
     rdfs:domain life:ThingKindDefinition ;
@@ -258,7 +258,7 @@ life:longestTrustedAbsence a owl:DatatypeProperty ;
 
 life:StartingState a owl:Class ;
     rdfs:subClassOf life:Part ;
-    rdfs:comment "A state that things or places of a kind have, and its level in a new one." .
+    rdfs:comment "A state that things, places or creatures of a kind have, and its level in a new one." .
 
 life:state a owl:ObjectProperty ;
     rdfs:domain [ a owl:Class ; owl:unionOf ( life:StartingState life:PushEffect ) ] ;

@@ -61,19 +61,21 @@ def test_the_atlas_lists_everything() -> None:
 
 def test_the_atlas_says_how_everything_is_stored() -> None:
     o = load(ROOT)
-    built = "\n".join(atlas.how_it_is_built(o))
+    built = "\n".join([*atlas.how_it_is_built(o), *atlas.groups_are_built(o)])
     for c in o.components():
         for f in (f for f in c.fields.values() if f.kind == "nested"):
-            rows = atlas.stored_table(o, f.stored_as).splitlines()
+            rows = atlas.stored_table(o, f.stored_as, o.in_module(c.name)).splitlines()
             assert any(row.startswith(f"| `{f.range}` |") and f"`{c.name}" in row and row in built for row in rows), f"{c.name}.{f.name}"
     for entity in o.entities:
         described = built.split(f"\n#### {entity}\n")[1].split("\n#")[0]
-        owned = {c.name for c in o.components() if entity in c.owned_by}
+        # What a module adds to somebody is told of in its own chapter.
+        owned = {c.name for c in o.components() if entity in c.owned_by and (o.in_module(entity) or not o.in_module(c.name))}
         assert set(re.findall(r"^\| `(\w+)` \|", described, re.MULTILINE)) == owned, entity
 
 
 def test_a_touch_goes_through_every_system_in_order_and_does_only_what_that_may() -> None:
-    systems = load(ROOT).systems()
+    o = load(ROOT)
+    systems = [s for s in o.systems() if not o.in_module(s.name)]
     assert [name for name, *_ in atlas.TOUCH] == [atlas.bare(s.name) for s in systems]
     for s, (name, _, reads, writes) in zip(systems, atlas.TOUCH):
         assert set(writes) <= set(s["writes"]), name

@@ -13,7 +13,7 @@ life:SpeciesShape a sh:NodeShape ;
     sh:targetClass life:SpeciesDefinition ;
     sh:closed true ;
     sh:ignoredProperties ( rdf:type ) ;
-    sh:property life:SummaryField , life:KeptForField , life:KnownSinceField ;
+    sh:property life:SummaryField , life:KeptForField , life:KnownSinceField , life:StartsWithField ;
     sh:property [ sh:path life:core ; sh:class life:CoreDefinition ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:foundsWith ; sh:class life:FoundingBlock ] ;
     sh:property [ sh:path life:bodyLimits ; sh:class life:BodyLimits ; sh:maxCount 1 ] ;
@@ -25,6 +25,14 @@ life:FounderLimitsRule a sh:NodeShape ;
     sh:targetClass life:SpeciesDefinition ;
     sh:message "A species whose founders carry anything needs bodyLimits, or nothing would keep a family's genomes and bodies in bounds." ;
     sh:or ( [ sh:property [ sh:path life:foundsWith ; sh:maxCount 0 ] ] [ sh:property [ sh:path life:bodyLimits ; sh:minCount 1 ] ] ) .
+
+life:SpeciesStatesRule a sh:NodeShape ;
+    sh:targetClass life:SpeciesDefinition ;
+    sh:message "A species can only start with states that describe a Creature." ;
+    sh:not [ sh:or (
+        [ sh:property [ sh:path ( life:startsWith life:state life:describes ) ; sh:hasValue "Thing"^^life:Described ] ]
+        [ sh:property [ sh:path ( life:startsWith life:state life:describes ) ; sh:hasValue "Place"^^life:Described ] ]
+    ) ] .
 
 life:CoreShape a sh:NodeShape ;
     sh:targetClass life:CoreDefinition ;

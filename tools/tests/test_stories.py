@@ -487,6 +487,11 @@ LIVES = {
         "OnlyHatchedFallIllRule",
     ),
     "an egg that died": Case(egg(death={"second": 5, "diedOf": 7}), "CoolEgg: A pet's egg never falls ill and never dies"),
+    "a pet that died of nothing": Case(
+        telling("blanket", lambda told: told["Pip"].update(death={"second": 5})),
+        "Pip: A pet dies only of an ailment its player was warned of, so its death says in diedOf which. (rule: Game 5)",
+        "PetsDieOfAilmentsRule",
+    ),
     "an egg of nobody": Case(
         telling("blanket", lambda told: told["Pip"].pop("hatchedSecond")), "Pip is an egg, so it needs a descent with its two parents"
     ),
