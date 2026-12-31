@@ -310,7 +310,7 @@ def asked(told: dict[str, dict], world: int = 0) -> list[dict]:
 
 def twice(told: dict[str, dict]) -> None:
     """Pip's home has its egg already, and is still to have it."""
-    told["PipsWorld"]["settled"] = [{"offerKey": OURS, "became": "Final", "second": 5}]
+    told["PipsWorld"]["settled"] = [{"offerKey": OURS, "became": "Final", "second": 5, "seal": "s"}]
     told["PipsCottage"]["deliveries"] = [{"childKey": f"{BOTH}/child/1", "claimedSecond": 5, "child": "life:Pip"}]
 
 
@@ -523,6 +523,7 @@ def learned_later(told: dict[str, dict]) -> None:
         key: visit[key]
         for key in ("visitKey", "ourPet", "ourSide", "theirWorldKey", "theirBranch", "theirHomeKey", "commonRules", "happensIn")
     }
+    meet["ourBranch"] = "1"
     lineages = [
         {"key": "cedar/1/5", "geneticOrigin": "cedar/1/5", "foundedIn": "cedar"},
         {"key": "birch/1/5", "geneticOrigin": "o", "firstParentKey": "alder/1/5", "secondParentKey": "reed/1/5"},
@@ -534,7 +535,7 @@ def learned_later(told: dict[str, dict]) -> None:
 def children_before(told: dict[str, dict]) -> None:
     """The two agreed once already, on an earlier visit, and Pip's home hasn't claimed that egg yet."""
     told["PipsWorld"]["pairings"].insert(0, other_try(told, "alder/1/2/a0", "birch/1/2/b0", "earlier"))
-    told["PipsWorld"]["settled"] = [{"offerKey": "alder/1/2/a0", "became": "Final", "second": 5}]
+    told["PipsWorld"]["settled"] = [{"offerKey": "alder/1/2/a0", "became": "Final", "second": 5, "seal": "s"}]
     told["PipsCottage"]["reservations"].append({"offerKey": "alder/1/2/a0"})
 
 
@@ -542,7 +543,7 @@ def an_old_yes(told: dict[str, dict]) -> None:
     """A yes to an earlier try in the same visit arrives too, long after that was given up."""
     told["PipsWorld"]["settled"] = [{"offerKey": "alder/1/2/a0", "became": "Withdrawn", "second": 5}]
     old = other_try(told, "alder/1/2/a0", "birch/1/2/b0")
-    asked(told).append({"inputId": "old-yes", "second": 10454399, "sequence": 1, "payload": {"approves": old}})
+    asked(told).append({"inputId": "old-yes", "second": 10454399, "sequence": 1, "payload": {"approves": old, "seal": "s"}})
 
 
 def told_once_more(told: dict[str, dict]) -> None:
@@ -796,13 +797,13 @@ AGREED = {
             "lost-connection",
             lambda told: (
                 told["PipsWorld"]["pairings"].append(other_try(told, "alder/1/2/c1", "birch/1/2/78")),
-                told["PipsWorld"].update(settled=[{"offerKey": key, "became": "Final", "second": 5} for key in (OURS, "alder/1/2/c1")]),
+                told["PipsWorld"].update(settled=[{"offerKey": "alder/1/2/c1", "became": "Refused", "second": 5}]),
             ),
         ),
-        "PipsWorld has two final pairings of alder-c0+birch-77, but a visit leads to one at most",
+        "PipsWorld has two pairings of alder-c0+birch-77, but a visit leads to one at most",
     ),
     "an offer that is final in no pairing": Case(
-        told_as("friend", lambda told: told["ThisWorld"].update(settled=[{"offerKey": "x", "became": "Final", "second": 5}])),
+        told_as("friend", lambda told: told["ThisWorld"].update(settled=[{"offerKey": "x", "became": "Final", "second": 5, "seal": "s"}])),
         "ThisWorld.settled says x is Final, but it is in no pairing that was approved here",
     ),
     "an egg that is claimed after it was given up": Case(
@@ -838,8 +839,29 @@ AGREED = {
     ),
     "a yes that proves nothing to who has forgotten": Case(
         # Findings 1 and 2. A phone that goes on from an older save can't know whether it ever agreed to that.
-        told_as("restored-phone", lambda told: [yes["payload"].pop("bothAgreed") for yes in asked(told)[1:3]]),
+        told_as("restored-phone", lambda told: [yes["payload"].pop("returnsSeal") for yes in asked(told)[1:3]]),
         "must[0] can never be so: no yes of both homes to one and the same pairing",
+    ),
+    "a yes to an offer that is in another pairing already": Case(
+        # Third review. Bramble's home took one offer back and made another. The first had met Pip's before that.
+        told_as("lost-connection", lambda told: (only_offered(told, ends=False), met_another(told))),
+        "must[1] can never be so: no yes of both homes to one and the same pairing",
+    ),
+    "a visit of the phone that broke": Case(
+        # Third review. This world goes on from an older save, and a visit of before begins once more.
+        told_as("restored-phone", lambda told: asked(told)[0]["payload"].update(ourBranch="1")),
+        "is with copy 1 of PipsWorld, but this is copy 2, so nothing comes of it here",
+    ),
+    "both agreed, and nothing to show for it": Case(
+        told_as("restored-phone", lambda told: told["BramblesWorld"]["settled"][0].pop("seal")),
+        "is Final. Only what is Final has the other home's seal, and it always does",
+    ),
+    "a seal of what was refused": Case(
+        told_as("lost-connection", lambda told: (settle(told, "Refused"), told["PipsWorld"]["settled"][0].update(seal="s"))),
+        "is Refused. Only what is Final has the other home's seal",
+    ),
+    "a yes without a seal": Case(
+        told_as("lost-connection", lambda told: asked(told)[1]["payload"].pop("seal")), "payload.seal: Less than 1 values"
     ),
     "an offer that comes back with something else in it": Case(
         # Finding 4. The pairing holds together by itself, and has the key of an offer this home made. But that said something else.
@@ -848,7 +870,7 @@ AGREED = {
     ),
     "a parent that carries something else": Case(
         told_as("restored-phone", lambda told: told["Pip"].update(firstSet=grown_up_otherwise(told))),
-        "firstSide.firstSet isn't what Pip carries, so PipsWorld would take no such yes for its own",
+        "firstSide.firstSet isn't what Pip carries, so PipsWorld never offered that",
     ),
     "an offer that outlives its visit": Case(
         told_as(
@@ -887,7 +909,9 @@ AGREED = {
 
 def settle(told: dict[str, dict], *became: str) -> None:
     """What has become of the offer of Pip's home before the story. Its place is gone."""
-    told["PipsWorld"]["settled"] = [{"offerKey": OURS, "became": one, "second": 5} for one in became]
+    told["PipsWorld"]["settled"] = [
+        {"offerKey": OURS, "became": one, "second": 5, **({"seal": "s"} if one == "Final" else {})} for one in became
+    ]
     told["PipsCottage"].pop("reservations", None)
 
 
@@ -903,6 +927,18 @@ def only_offered(told: dict[str, dict], ends: bool = True) -> None:
         del asked(told)[0]
 
 
+def met_another(told: dict[str, dict]) -> None:
+    """An offer of theirs that they have taken back since gets to Pip's home first."""
+    first = json.loads(json.dumps(offered(told_before(told))))
+    first["offerKey"] = first["brings"]["offerKey"] = "birch/1/2/76"
+    asked(told).insert(0, {"inputId": "first-offer", "second": BEGINS + 10, "sequence": 1, "payload": {"offer": first}})
+
+
+def told_before(told: dict[str, dict]) -> dict[str, dict]:
+    """What only_offered took out of Pip's world is still in the friend's."""
+    return {**told, "PipsWorld": told["BramblesWorld"]}
+
+
 def offered_otherwise(told: dict[str, dict]) -> None:
     told["PipsWorld"]["offers"][0]["brings"]["firstSet"]["blocks"][0]["alleles"][0]["level"] = 0.3
 
@@ -913,10 +949,10 @@ def grown_up_otherwise(told: dict[str, dict]) -> dict:
 
 
 def yes_from_both(told: dict[str, dict]) -> None:
-    """The friend's home says that it has the yes of Pip's too."""
+    """The friend's home gives back the seal of Pip's."""
     for given in asked(told):
         if "approves" in given["payload"]:
-            given["payload"]["bothAgreed"] = True
+            given["payload"]["returnsSeal"] = "sealed by alder"
 
 
 def offered(told: dict[str, dict], side: str = "secondSide") -> dict:
@@ -1631,7 +1667,7 @@ HONEST = {
         "restored-phone",
         lambda told: told["BramblesWorld"]["settled"].append({"offerKey": THEIRS, "became": "Refused", "second": 5}),
     ),
-    "a yes to an offer that ended, from who knows that both agreed": told_as(
+    "a yes to an offer that ended, with our own seal": told_as(
         # It was approved after all, by a phone that broke afterwards.
         "lost-connection",
         lambda told: (only_offered(told), yes_from_both(told)),
@@ -1644,14 +1680,14 @@ HONEST = {
     ),
     "giving up what is final already": told_as("lost-connection", lambda told: gives_up(told, 10454410)),
     "a no about an offer that this phone has forgotten": told_as("restored-phone", lambda told: gives_up(told, BEGINS + 70, "refuses")),
-    "an egg of a second try, and then of the first after all": told_as(
+    "an egg of a second try, and then of one that was refused before": told_as(
         # Another phone of the friend's had said no to the first.
         "lost-connection",
         lambda told: (
-            told["PipsWorld"]["pairings"].insert(0, other_try(told, "alder/1/2/a0", "birch/1/2/b0")),
+            told["PipsWorld"]["pairings"].insert(0, other_try(told, "alder/1/2/a0", "birch/1/2/b0", "earlier")),
             told["PipsWorld"].update(
                 settled=[
-                    {"offerKey": key, "became": became, "second": 5}
+                    {"offerKey": key, "became": became, "second": 5, **({"seal": "s"} if became == "Final" else {})}
                     for key, became in (("alder/1/2/a0", "Refused"), ("alder/1/2/a0", "Final"), (OURS, "Final"))
                 ]
             ),

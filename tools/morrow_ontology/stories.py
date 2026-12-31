@@ -852,6 +852,8 @@ def follows_a_visit(o: Ontology, story: Story, world: World) -> Iterator[str]:
             continue
         told, before = payload["introduces"], met.get(payload["visitKey"])
         now = Met(payload["ourPet"], told["key"], payload["ourSide"], payload, given["second"], set(), set(), {})
+        if (branch := next((i.has("branch") for i in story.those_in(world.name, "World")), None)) not in (None, payload["ourBranch"]):
+            yield f"{where} is with copy {payload['ourBranch']} of {world.name}, but this is copy {branch}, so nothing comes of it here"
         if told["key"] not in {lineage["key"] for lineage in told["lineages"]}:
             yield f"{where} introduces {told['key']}, but its lineages leave out where that comes from"
         if before is None:

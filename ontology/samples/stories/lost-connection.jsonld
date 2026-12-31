@@ -11,7 +11,7 @@
             {
               "inputId": "their-yes", "second": 8640002, "sequence": 1,
               "payload": {
-                "approves": {
+                "seal": "sealed by birch", "approves": {
                   "pairingKey": "alder/1/2/c0+birch/1/2/77", "pairedBy": "life:Pairing_Friends", "inVisit": "alder-c0+birch-77", "rulesVersion": 1,
                   "terms": { "offspring": "Siblings", "notWithin": 3, "deepestBranching": 4, "mostOccurrences": 12, "additionsPerPassing": 1 },
                   "firstSide": {
@@ -82,7 +82,7 @@
             {
               "inputId": "their-yes-again", "second": 10454400, "sequence": 1,
               "payload": {
-                "approves": {
+                "seal": "sealed by birch", "approves": {
                   "pairingKey": "alder/1/2/c0+birch/1/2/77", "pairedBy": "life:Pairing_Friends", "inVisit": "alder-c0+birch-77", "rulesVersion": 1,
                   "terms": { "offspring": "Siblings", "notWithin": 3, "deepestBranching": 4, "mostOccurrences": 12, "additionsPerPassing": 1 },
                   "firstSide": {
@@ -149,7 +149,7 @@
             {
               "inputId": "their-yes-once-more", "second": 10454401, "sequence": 1,
               "payload": {
-                "approves": {
+                "seal": "sealed by birch", "approves": {
                   "pairingKey": "alder/1/2/c0+birch/1/2/77", "pairedBy": "life:Pairing_Friends", "inVisit": "alder-c0+birch-77", "rulesVersion": 1,
                   "terms": { "offspring": "Siblings", "notWithin": 3, "deepestBranching": 4, "mostOccurrences": 12, "additionsPerPassing": 1 },
                   "firstSide": {
@@ -229,7 +229,7 @@
             {
               "inputId": "their-yes-to-bramble", "second": 8640002, "sequence": 1,
               "payload": {
-                "approves": {
+                "seal": "sealed by alder", "approves": {
                   "pairingKey": "alder/1/2/c0+birch/1/2/77", "pairedBy": "life:Pairing_Friends", "inVisit": "alder-c0+birch-77", "rulesVersion": 1,
                   "terms": { "offspring": "Siblings", "notWithin": 3, "deepestBranching": 4, "mostOccurrences": 12, "additionsPerPassing": 1 },
                   "firstSide": {

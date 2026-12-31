@@ -119,6 +119,11 @@ life:theirBranch a owl:DatatypeProperty ;
     rdfs:range xsd:string ;
     rdfs:comment "Which copy of its world the guest came from." .
 
+life:ourBranch a owl:DatatypeProperty ;
+    rdfs:domain life:Meet ;
+    rdfs:range xsd:string ;
+    rdfs:comment "Which copy of this world the visit is with: its branch as the phones met. A Meet for another copy does nothing. So a world that goes on from an older save never begins a visit again that a later one was in." .
+
 life:commonRules a owl:DatatypeProperty ;
     rdfs:domain [ a owl:Class ; owl:unionOf ( life:Visit life:Meet ) ] ;
     rdfs:range xsd:integer ;
@@ -233,7 +238,7 @@ life:Unfamiliar life:ownedBy life:ThingAbroad .
 life:Meet a owl:Class ;
     rdfs:subClassOf life:Message ;
     life:recognizedBy life:introduces ;
-    rdfs:comment "A visit begins. Whoever has no Outsider here with their key yet gets one, and so do ancestors nobody here has heard of. Somebody met before is the same one, whatever they are called or look like now. The same visit again does nothing. This home then sends every approval again that it ever gave the guest's home." .
+    rdfs:comment "A visit begins. Whoever has no Outsider here with their key yet gets one, and so do ancestors nobody here has heard of. Somebody met before is the same one, whatever they are called or look like now. The same visit again does nothing, and neither does one with another copy of this world. This home then sends every approval again that it ever gave the guest's home." .
 
 life:introduces a owl:ObjectProperty ;
     rdfs:domain life:Meet ;
@@ -263,7 +268,7 @@ life:ourThing a owl:ObjectProperty ;
 life:VisitEnds a owl:Class ;
     rdfs:subClassOf life:Message ;
     life:recognizedBy life:endsVisit ;
-    rdfs:comment "A visit is over: the players parted, or the phones lost each other. That is no different, because nothing is owed for what wasn't agreed on. Offers in it that nothing came of end with it. A world that goes on from a save first ends whatever visit was under way then." .
+    rdfs:comment "A visit is over: the players parted, or the phones lost each other. That is no different: at worst one pet remembers a last event of which the other's world never heard. Offers in it that nothing came of end with it. A world that goes on from a save first ends whatever visit was under way then." .
 
 life:endsVisit a owl:DatatypeProperty ;
     rdfs:domain life:VisitEnds ;

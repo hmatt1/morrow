@@ -68,6 +68,14 @@ class Pairing:
 
 
 @dataclass(frozen=True)
+class Seal:
+    """What only `home` can make, and only it can check: that a copy of it once approved this very pairing."""
+
+    home: str
+    pairing: Pairing
+
+
+@dataclass(frozen=True)
 class Visit:
     pet: str
     guest: str
@@ -78,10 +86,12 @@ class Visit:
 @dataclass(frozen=True)
 class Message:
     kind: str  # Meet, OfferArrives, ApprovalArrives or Refusal
-    to: str  # a home, or for Meet the one copy of it that the visit is with
+    to: str
     about: object
-    final: bool = False  # of an approval: whether the home that sends it has the other's yes too
+    seal: Seal | None = None  # of an approval: that of the home that sends it
+    returns: Seal | None = None  # of an approval: the one the other home once gave with its own, if that has got there
     begins: Visit | None = None  # of a Meet
+    branch: str = ""  # of a Meet: the one copy of the home that this visit is with
     lineages: Lineages = ()
 
 
@@ -111,6 +121,7 @@ class Home:
     offers: dict[str, Offer] = field(default_factory=dict)  # ours, and theirs that wait for our player
     pairings: dict[str, Pairing] = field(default_factory=dict)  # for good
     settled: set[tuple[str, str]] = field(default_factory=set)  # an offer of ours and what became of it, for good
+    seals: dict[str, Seal | None] = field(default_factory=dict)  # by pairing that is final here: the other home's, to give back to it
     places: set[str] = field(default_factory=set)  # by our offer
     delivered: set[str] = field(default_factory=set)  # by child, for good
     eggs: list[Child] = field(default_factory=list)  # every creature that began here from one
@@ -126,7 +137,7 @@ class Home:
     approved: set[str] = field(default_factory=set)  # pairings it said yes to itself
     given_up: set[str] = field(default_factory=set)  # its own offers
 
-    KEEPS = ("visits", "offers", "pairings", "places", "delivered", "eggs", "residents", "things", "waiting", "applied", "settled")
+    KEEPS = ("visits", "offers", "pairings", "places", "delivered", "eggs", "residents", "things", "waiting", "applied", "settled", "seals")
     KEEPS += ("pets", "knows", "made", "approved", "given_up")
     sends_before_saving = False
 
@@ -159,7 +170,7 @@ class Home:
         ours = [pairing.of(self.name).key for pairing in self.pairings.values() if pairing.visit == visit]
         if any(self.became(offer, "Final") for offer in ours):
             return "Final"
-        return "Approved" if any(self.is_waiting(offer) for offer in ours) else "Open"
+        return "Approved" if ours else "Open"
 
     def is_sure(self, ours: str) -> bool:
         """Whether a child is to come of an offer of this home, or has come."""
@@ -204,17 +215,17 @@ class Home:
         return Pairing(key, first.visit, (first, second), tuple(children))
 
     def is_what_we_would_write(self, told: Pairing) -> bool:
-        """Letter for letter. Of an offer that is forgotten here, at least our own pet has to be as we know it."""
-        if told.key in self.pairings:
-            return told == self.pairings[told.key]
-        ours = told.of(self.name)
-        same = ours == self.offers[ours.key] if ours.key in self.offers else self.pets.get(ours.parent) == ours.genome
-        return same and told == self.work_out(*told.sides)
+        """Letter for letter, of a pairing with our open offer in it."""
+        return told.of(self.name) == self.offers[told.of(self.name).key] and told == self.work_out(*told.sides)
+
+    def is_ours(self, seal: Seal | None, told: Pairing) -> bool:
+        """Whether this home has sealed that very pairing, in whatever copy of it."""
+        return seal == Seal(self.name, told)
 
     # ---- What the table does ----
 
     def refuse(self, theirs: Offer) -> Iterator[Message]:
-        """It only tells the other home that it needn't keep a place for that. Nothing ever rests on it."""
+        """It only tells the other home that it needn't keep a place for what can't ever come to anything here. Nothing rests on it."""
         self.offers.pop(theirs.key, None)
         yield Message("Refusal", theirs.home, theirs.key)
 
@@ -238,11 +249,12 @@ class Home:
         return False
 
     def our_yes(self, pairing: Pairing) -> Message:
-        final = self.became(pairing.of(self.name).key, "Final")
-        return Message("ApprovalArrives", pairing.besides(self.name).home, pairing, final=final)
+        to = pairing.besides(self.name).home
+        return Message("ApprovalArrives", to, pairing, seal=Seal(self.name, pairing), returns=self.seals.get(pairing.key))
 
-    def make_final(self, pairing: Pairing) -> None:
+    def make_final(self, pairing: Pairing, seal: Seal | None) -> None:
         self.settled.add((pairing.of(self.name).key, "Final"))
+        self.seals.setdefault(pairing.key, seal)
 
     # ---- What comes ----
 
@@ -250,12 +262,12 @@ class Home:
         if message.kind == "Meet":
             yield from self.on_Meet(message)
         elif message.kind == "ApprovalArrives":
-            yield from self.on_ApprovalArrives(message.about, message.final)
+            yield from self.on_ApprovalArrives(message.about, message.seal, message.returns)
         else:
             yield from getattr(self, f"on_{message.kind}")(message.about)
 
     def on_Meet(self, meet: Message) -> Iterator[Message]:
-        if meet.about in self.visits:
+        if meet.about in self.visits or not self.is_with_us(meet):
             return
         self.visits[meet.about] = meet.begins
         for key, told in meet.lineages:
@@ -265,6 +277,10 @@ class Home:
         self.waiting = [(since, message) for since, message in self.waiting if message.about.visit != meet.about]
         for message in early:
             yield from self.hear(message)
+
+    def is_with_us(self, meet: Message) -> bool:
+        """A visit is between two copies. One that goes on from an older save has no part in those of the copy before it."""
+        return meet.branch == self.branch
 
     def says_again(self, friend: str) -> Iterator[Message]:
         """Every yes it ever gave that home, whatever became of it here."""
@@ -277,25 +293,28 @@ class Home:
             pass
         elif self.state(theirs.visit) in ("Approved", "Final"):
             yield from self.refuse(theirs)
-        elif ours := self.ours(theirs.visit):
-            yield from [self.our_yes(self.work_out(ours, theirs))] if self.look_at(ours, theirs) else self.refuse(theirs)
+        elif (ours := self.ours(theirs.visit)) and self.look_at(ours, theirs):
+            yield self.our_yes(self.work_out(ours, theirs))
         else:
             if before := self.theirs(theirs.visit):
                 del self.offers[before.key]
             self.offers[theirs.key] = theirs
 
-    def on_ApprovalArrives(self, told: Pairing, final: bool) -> Iterator[Message]:
+    def on_ApprovalArrives(self, told: Pairing, seal: Seal | None, returns: Seal | None) -> Iterator[Message]:
         ours, theirs = told.of(self.name), told.besides(self.name)
-        if not self.is_what_we_would_write(told):
-            return
         if told.key in self.pairings:
-            self.make_final(told)
-        elif ours.key in self.offers and self.look_at(ours, theirs):
-            self.make_final(told)
-            yield self.our_yes(told)
-        elif final:
+            if told == self.pairings[told.key]:
+                self.make_final(told, seal)
+        elif ours.key in self.offers:
+            if self.is_what_we_would_write(told):
+                if self.look_at(ours, theirs):
+                    self.make_final(told, seal)
+                    yield self.our_yes(told)
+                else:
+                    yield from self.refuse(theirs)
+        elif self.is_ours(returns, told):
             self.pairings[told.key] = told
-            self.make_final(told)
+            self.make_final(told, seal)
         else:
             yield from self.refuse(theirs)
 
@@ -327,18 +346,17 @@ class Home:
         visit = self.visits.get(request.about)
         if visit is None or not visit.under_way or self.state(request.about) != "Open":
             return
-        theirs = self.theirs(request.about)
         if not self.has_room():
-            yield from self.refuse(theirs) if theirs else ()
             return
+        theirs = self.theirs(request.about)
         ours = Offer(request.offer, self.name, request.about, visit.pet, self.pets[visit.pet], self.lineages_of(visit.pet))
         self.offers[ours.key] = ours
         self.made.add(ours.key)
         self.places.add(ours.key)
         if theirs is None:
             yield Message("OfferArrives", visit.friend, ours)
-        else:
-            yield from [self.our_yes(self.work_out(ours, theirs))] if self.look_at(ours, theirs) else self.refuse(theirs)
+        elif self.look_at(ours, theirs):
+            yield self.our_yes(self.work_out(ours, theirs))
 
     def ask_Withdraw(self, request: Request) -> Iterator[Message]:
         if request.about in self.offers or (self.is_waiting(request.about) and not self.became(request.about, "Withdrawn")):
@@ -412,7 +430,7 @@ class Story:
         self.saves = {name: [homes[0].copy()] for name, homes in self.living.items()}
         self.on_the_way: list[Message] = []
         self.asked: list[tuple[str, Request]] = []
-        self.has_split = False  # whether two copies of one home ever lived at once
+        self.sent: list[Message] = []  # all there ever were
         self.is_calm = False  # whether nothing goes wrong any more
         # What was really said and saved, by whichever copy
         self.told: dict[str, Child] = {}
@@ -480,6 +498,7 @@ class Story:
         homes[next(i for i, one in enumerate(homes) if one is home)] = saved
         if dies == "" or (dies != "after" and home.sends_before_saving):
             self.on_the_way += sent
+            self.sent += sent
             for no in (message for message in sent if message.kind == "Refusal"):
                 self.noes.setdefault(no.about, []).append(after.approved)
         self.look_at(home, saved)
@@ -514,13 +533,15 @@ class Story:
                 must(self.told.setdefault(one.key, one) == one, "a child is told two ways")
             must(ours not in self.dropped, "a home said yes to what its player had taken back")
             if home.became(ours, "Final"):
+                # Only a phone that has forgotten says no to what its home had agreed to.
+                must(self.came["phones restored"] > 0 or not home.became(ours, "Refused"), "an old no took the place of an egg that comes")
                 must(self.yes.get(pairing.key) == {side.home for side in pairing.sides}, "a yes counts that nobody gave")
-                finals[pairing.visit] += ours not in home.given_up
+                finals[pairing.visit] += 1
             must(not (ours in home.given_up and child in home.eggs), "a child came that was given up")
             if child not in home.eggs and ours not in home.given_up and (home.became(ours, "Final") or home.is_waiting(ours)):
                 kept.add(ours)
         must(home.places <= kept, "a place is kept for nothing")
-        must(self.has_split or max(finals.values(), default=0) <= 1, "one visit brought a home two eggs")
+        must(max(finals.values(), default=0) <= 1, "one visit brought a home two eggs")
 
     def approved_with(self, home: Home, offer: str) -> bool:
         return any(offer in key.split("+") for key in home.approved)
@@ -535,7 +556,9 @@ class Story:
         visit = self.fresh("v")
         for home, ours, friend, theirs in ((one, pet, other, guest), (other, guest, one, pet)):
             lineages = tuple((key, self.as_told(key, told)) for key, told in friend.lineages_of(theirs))
-            self.on_the_way.append(Message("Meet", home.branch, visit, begins=Visit(ours, theirs, friend.name), lineages=lineages))
+            begins = Visit(ours, theirs, friend.name)
+            self.on_the_way.append(Message("Meet", home.name, visit, begins=begins, branch=home.branch, lineages=lineages))
+        self.sent += self.on_the_way[-2:]
         return visit
 
     def as_told(self, key: str, known: Known) -> Known:
@@ -550,8 +573,19 @@ class Story:
             message = self.on_the_way[self.chance.randrange(len(self.on_the_way))]
             if self.chance.random() >= repeat:
                 self.on_the_way.remove(message)
-            if homes := [home for home in self.homes() if message.to in (home.name, home.branch)]:
+            if homes := [home for home in self.living[message.to] if message.branch in (home.branch, "")]:
                 self.happen(self.chance.choice(homes), lambda home: home.hear(message))
+
+    def hear_again(self) -> None:
+        """Whatever there ever was gets somewhere once more, to any copy of that home."""
+        if self.sent:
+            message = self.chance.choice(self.sent)
+            for one in [
+                message,
+                *(later for later in self.sent if message.kind == "Meet" and getattr(later.about, "visit", "") == message.about),
+            ]:
+                if one.to == message.to and self.living[one.to]:
+                    self.happen(self.chance.choice(self.living[one.to]), lambda home, one=one: home.hear(one))
 
     def lose(self) -> None:
         if self.on_the_way:
@@ -562,7 +596,11 @@ class Story:
         if told := [message for message in self.on_the_way if message.kind == "ApprovalArrives"]:
             message = self.chance.choice(told)
             pairing, home = message.about, message.to
-            if self.chance.random() < 0.5:
+            if (what := self.chance.random()) < 0.3:
+                # It says that both had agreed, and has nothing to show for it.
+                self.on_the_way[self.on_the_way.index(message)] = replace(message, returns=Seal("nobody", pairing))
+                return
+            if what < 0.6:
                 sides = [replace(side, genome="other genes") if side.home == home else side for side in pairing.sides]
                 changed = Home.work_out(self.anyone(), *sides)
             else:
@@ -635,6 +673,15 @@ class Story:
         elif home.has_room():
             home.lodgers = home.most - len(home.residents) - len(home.places)
 
+    def grow_up(self) -> None:
+        """Another pet lives there from now on, of whom no older save knows."""
+        home, name = self.anyone(), self.fresh(self.chance.choice("oq"))
+        parents = tuple(self.chance.sample(sorted(self.truth), 2)) if self.chance.random() < 0.2 else ()
+        self.truth[name] = Known(f"of {name}", parents)
+        home.pets[name] = f"genes of {name}"
+        for key, known in self.known_to([name]).items():
+            learn(home.knows, key, known)
+
     def save(self) -> None:
         home = self.anyone()
         self.saves[home.name].append(home.copy())
@@ -646,8 +693,6 @@ class Story:
         restored = self.chance.choice(self.saves[name]).restored(self.fresh(name), self.hour)
         if len(homes) > 1 or self.chance.random() < 0.7:
             homes.pop(self.chance.randrange(len(homes)))
-        else:
-            self.has_split = True
         homes.append(restored)
         self.came["phones restored"] += 1
 
@@ -664,7 +709,7 @@ class Story:
         pass_time: 2,
         update: 2,
     }
-    LIKELY |= {move: 2, save: 2, restore: 1, add_thing: 2, change_on_the_way: 1}
+    LIKELY |= {move: 2, save: 2, restore: 1, add_thing: 2, change_on_the_way: 1, grow_up: 1, hear_again: 2}
 
     def live(self, events: int = 60) -> None:
         for event in self.chance.choices(list(self.LIKELY), weights=list(self.LIKELY.values()), k=events):
@@ -701,8 +746,7 @@ class Story:
         """Everything on its way gets to these two copies, in any order."""
         while self.on_the_way:
             message = self.on_the_way.pop(self.chance.randrange(len(self.on_the_way)))
-            branch = branches.get(message.to, message.to)
-            home = next(home for home in self.homes() if home.branch == branch)
+            home = next(home for home in self.homes() if home.branch == (message.branch or branches[message.to]))
             self.happen(home, lambda after, message=message: after.hear(message))
 
     def check(self) -> None:
@@ -774,12 +818,15 @@ class Story:
         if not full and one.are_apart(*brings) and other.are_apart(*brings):
             must(one.state(visit) == other.state(visit) == "Final", "two said yes with nothing in the way, and no egg came of it")
             self.came["said yes once more"] += 1
-        elif not full or not at_once:
-            must(one.state(visit) == other.state(visit) == "Open", "a player waits for an answer that never comes")
+        else:
+            # The friend has no room yet, or one of them can't tell whether they are related. An offer can go on waiting, but no longer than
+            # the visit.
+            for home in (one, other):
+                must(not self.happen(home, lambda after: after.on_VisitEnds(visit)).places, "a player waits for an answer that never comes")
 
     def says_yes(self, home: Home, visit: str) -> None:
         """Their own phone knows of the visit by then, whatever else is still on its way."""
-        for meet in [message for message in self.on_the_way if message.to == home.branch]:
+        for meet in [message for message in self.on_the_way if message.branch == home.branch]:
             self.on_the_way.remove(meet)
             self.happen(self.now(home), lambda after, meet=meet: after.hear(meet))
         self.ask(self.now(home), "Consent", visit, offer=self.fresh(home.name))

@@ -12,7 +12,7 @@ from collections.abc import Iterator
 from dataclasses import replace
 
 import pytest
-from homes import WITHIN, Home, Message, Offer, Pairing, Request, Story, Visit, Wrong, play
+from homes import WITHIN, Home, Message, Offer, Pairing, Request, Seal, Story, Visit, Wrong, play
 from morrow_ontology.cli import ROOT
 from morrow_ontology.kinship import APART, Known, relation
 
@@ -67,9 +67,9 @@ class TakesBackItsYes(Home):
 class DropsAnEarlyYes(Home):
     """A yes counts only for a home that has said its own already."""
 
-    def on_ApprovalArrives(self, told: Pairing, final: bool) -> Iterator[Message]:
+    def on_ApprovalArrives(self, told: Pairing, seal: Seal | None, returns: Seal | None) -> Iterator[Message]:
         if told.of(self.name).key not in self.offers:
-            yield from super().on_ApprovalArrives(told, final)
+            yield from super().on_ApprovalArrives(told, seal, returns)
 
 
 class NeverSaysItAgain(Home):
@@ -87,7 +87,7 @@ class SaysOnlyWhatItWantsAgain(Home):
 class NeverSaysAgainWhatWasRefused(Home):
     def says_again(self, friend: str) -> Iterator[Message]:
         for yes in super().says_again(friend):
-            if yes.final or not self.became(yes.about.of(self.name).key, "Refused"):
+            if yes.returns or not self.became(yes.about.of(self.name).key, "Refused"):
                 yield yes
 
 
@@ -122,6 +122,14 @@ class PairsOneYesTwice(Home):
 class PairsTwiceInOneVisit(Home):
     def state(self, visit: str) -> str:
         return "Offered" if self.ours(visit) else "Open"
+
+
+class TriesAgainAfterANo(Home):
+    """Once what it had approved in a visit was refused, it makes another offer in that."""
+
+    def state(self, visit: str) -> str:
+        ours = [pairing.of(self.name).key for pairing in self.pairings.values() if pairing.visit == visit]
+        return "Open" if ours and all(self.became(offer, "Refused") for offer in ours) and not self.ours(visit) else super().state(visit)
 
 
 class TriesAgainAfterGivingUp(Home):
@@ -173,36 +181,81 @@ class LooksOnlyAtTheOffers(Home):
 class TakesTheirYesForItsOwn(Home):
     """A yes to something nobody here knows of counts as if both had said it."""
 
-    def on_ApprovalArrives(self, told: Pairing, final: bool) -> Iterator[Message]:
-        is_known = told.key in self.pairings or told.of(self.name).key in self.offers
-        yield from super().on_ApprovalArrives(told, final or not is_known)
+    def is_ours(self, seal: Seal | None, told: Pairing) -> bool:
+        return True
+
+
+class TakesTheirWordForIt(Home):
+    """Whoever says that both had agreed needn't show it."""
+
+    def is_ours(self, seal: Seal | None, told: Pairing) -> bool:
+        return seal is not None
+
+
+class HasToKnowThePet(Home):
+    """An egg of a pet that this save has never heard of is nothing to it, whatever it once sealed."""
+
+    def on_ApprovalArrives(self, told: Pairing, seal: Seal | None, returns: Seal | None) -> Iterator[Message]:
+        if told.of(self.name).parent in self.pets:
+            yield from super().on_ApprovalArrives(told, seal, returns)
+
+
+class JoinsTheVisitsOfAnotherCopy(Home):
+    """A phone that goes on from an older save hears once more how a visit of before began, and takes part in it."""
+
+    def is_with_us(self, meet: Message) -> bool:
+        return meet.begins.pet in self.pets
+
+
+class RefusesWhileItHasNoRoom(Home):
+    """Its player says yes to the friend's offer and there is no room. It says no at once, and can have room a moment later."""
+
+    def ask_Consent(self, request: Request) -> Iterator[Message]:
+        if not self.has_room() and (theirs := self.theirs(request.about)):
+            yield from self.refuse(theirs)
+        yield from super().ask_Consent(request)
+
+
+class RefusesWhatItCannotTellYet(Home):
+    """It doesn't know that the two aren't related, says no at once, and can learn it a moment later."""
+
+    def look_at(self, ours: Offer, theirs: Offer) -> bool:
+        fits = super().look_at(ours, theirs)
+        self.no = None if fits else theirs
+        return fits
+
+    def on_OfferArrives(self, theirs: Offer) -> Iterator[Message]:
+        self.no = None
+        yield from super().on_OfferArrives(theirs)
+        if self.no:
+            yield from self.refuse(theirs)
 
 
 class TakesAYesAfterTheVisit(Home):
     """An offer that ended with its visit can still be approved."""
 
-    def on_ApprovalArrives(self, told: Pairing, final: bool) -> Iterator[Message]:
+    def on_ApprovalArrives(self, told: Pairing, seal: Seal | None, returns: Seal | None) -> Iterator[Message]:
         ours = told.of(self.name)
         if told.key not in self.pairings and self.became(ours.key, "Ended") and self.are_apart(*told.sides):
             self.approve(told)
-            self.make_final(told)
+            self.make_final(told, seal)
             yield self.our_yes(told)
         else:
-            yield from super().on_ApprovalArrives(told, final)
+            yield from super().on_ApprovalArrives(told, seal, returns)
 
 
 class BelievesNoProof(Home):
     """What it has forgotten it never takes, though the other home has both yeses."""
 
-    def on_ApprovalArrives(self, told: Pairing, final: bool) -> Iterator[Message]:
-        yield from super().on_ApprovalArrives(told, final and told.key in self.pairings)
+    def is_ours(self, seal: Seal | None, told: Pairing) -> bool:
+        return False
 
 
 class TakesThePlaceBack(Home):
     """A place that was given back is there again once both have agreed, without asking."""
 
-    def make_final(self, pairing: Pairing) -> None:
-        super().make_final(pairing)
+    def make_final(self, pairing: Pairing, seal: Seal | None) -> None:
+        super().make_final(pairing, seal)
         ours = pairing.of(self.name).key
         if self.is_sure(ours) and pairing.child(self.name).key not in self.delivered:
             self.places.add(ours)
@@ -234,23 +287,16 @@ class KnowsAnOfferByItsKeyAlone(Home):
 class SavesWhatItIsTold(Home):
     """It doesn't work the pairing out by itself."""
 
-    def on_ApprovalArrives(self, told: Pairing, final: bool) -> Iterator[Message]:
-        yield from super().on_ApprovalArrives(self.work_out(*told.sides), final)
+    def on_ApprovalArrives(self, told: Pairing, seal: Seal | None, returns: Seal | None) -> Iterator[Message]:
+        yield from super().on_ApprovalArrives(self.work_out(*told.sides), seal, returns)
         self.pairings |= {told.key: told} if told.key in self.pairings else {}
 
 
 class FreesNobody(Home):
     """A yes that comes to nothing isn't answered."""
 
-    def on_ApprovalArrives(self, told: Pairing, final: bool) -> Iterator[Message]:
-        yield from (answer for answer in super().on_ApprovalArrives(told, final) if answer.kind != "Refusal")
-
-
-class SaysNothingWhenItWont(Home):
-    """Its player says yes to the friend's offer, but it has no room, and doesn't say so."""
-
-    def ask_Consent(self, request: Request) -> Iterator[Message]:
-        yield from (answer for answer in super().ask_Consent(request) if answer.kind != "Refusal")
+    def on_ApprovalArrives(self, told: Pairing, seal: Seal | None, returns: Seal | None) -> Iterator[Message]:
+        yield from (answer for answer in super().on_ApprovalArrives(told, seal, returns) if answer.kind != "Refusal")
 
 
 class LosesWhatComesEarly(Home):
@@ -294,28 +340,32 @@ FOR_NOTHING = "a place is kept for nothing"
 NOT_REFUSED = "a place was given back though nobody turned that egg down"
 CROWDED = "more are let in than there is room for"
 TOLD_TWICE = "a child is told two ways"
+NOBODY_SAID = "a yes counts that nobody gave"
+TWO_EGGS = "one visit brought a home two eggs"
 
 # The rule that is left out, what comes of that, and from which story on to look for it. Some need several rare things to come together, and
-# wherever one is found by now the search goes on until it is.
+# wherever one is found by now the search goes on until it is. What is rarer still has a story of its own below.
 FLAWED = [
     (RefusesWithoutSayingWhat, NOT_REFUSED, 0),
-    (NamesPairingsByVisit, TOLD_TWICE, 80),
-    (ForgetsWhatItGaveUp, "a child came that was given up", 1250),
-    (TakesBackItsYes, NOT_REFUSED, 400),
+    (NamesPairingsByVisit, TOLD_TWICE, 150),
+    (ForgetsWhatItGaveUp, "a child came that was given up", 0),
+    (TakesBackItsYes, NOT_REFUSED, 100),
     (DropsAnEarlyYes, "two said yes with nothing in the way, and no egg came of it", 0),
     (NeverSaysItAgain, UNKNOWN, 0),
-    (SaysOnlyWhatItWantsAgain, UNKNOWN, 200),
+    (SaysOnlyWhatItWantsAgain, UNKNOWN, 100),
     (TakesOldRequests, "one request was done twice", 0),
     (BringsBackOldRequests, "one request was done twice", 150),
     (RefusesWhatItAgreedTo, NOT_REFUSED, 0),
     (PairsOneYesTwice, "one yes went into two pairings", 0),
-    (PairsTwiceInOneVisit, "one visit brought a home two eggs", 0),
+    (PairsTwiceInOneVisit, TWO_EGGS, 0),
     (KeepsAPlaceAfterTheVisit, FOR_NOTHING, 0),
     (KeepsAPlaceThatWasRefused, FOR_NOTHING, 0),
-    (GivesUpWhatIsSure, "an egg that was sure to come lost its place", 250),
+    (GivesUpWhatIsSure, "an egg that was sure to come lost its place", 150),
     (PairsWithKin, "relatives have paired", 0),
     (LooksOnlyAtTheOffers, "relatives have paired", 0),
-    (TakesTheirYesForItsOwn, "a yes counts that nobody gave", 0),
+    (TakesTheirYesForItsOwn, NOBODY_SAID, 0),
+    (TakesTheirWordForIt, NOBODY_SAID, 300),
+    (HasToKnowThePet, UNKNOWN, 600),
     (BelievesNoProof, UNKNOWN, 0),
     (TakesThePlaceBack, CROWDED, 300),
     (LetsAnyEggIn, CROWDED, 300),
@@ -323,10 +373,9 @@ FLAWED = [
     (KnowsAnOfferByItsKeyAlone, TOLD_TWICE, 450),
     (SavesWhatItIsTold, TOLD_TWICE, 0),
     (FreesNobody, FOR_NOTHING, 0),
-    (SaysNothingWhenItWont, "a player waits for an answer that never comes", 0),
     (LosesWhatComesEarly, "a player never hears that the friend said yes", 0),
     (GoesOnVisiting, UNASKED, 600),
-    (SaysItBeforeItIsSaved, "a yes counts that nobody gave", 200),
+    (SaysItBeforeItIsSaved, NOBODY_SAID, 200),
     (SavesTheDeliveryFirst, "an egg that was sure to come lost its place", 450),
     (SavesTheEggFirst, "one egg came twice", 450),
 ]
@@ -366,7 +415,7 @@ class Scene(Story):
     def tell(self, branch: str, kind: str, about: str = "") -> None:
         """One copy hears whatever of this kind is on its way to it, or only what is about one offer or pairing."""
         home = self.at(branch)
-        for message in [one for one in self.on_the_way if one.kind == kind and one.to in (home.name, home.branch)]:
+        for message in [one for one in self.on_the_way if one.kind == kind and one.to == home.name and one.branch in (branch, "")]:
             if about in (getattr(message.about, "key", message.about), ""):
                 self.on_the_way.remove(message)
                 self.happen(self.at(branch), lambda home, message=message: home.hear(message))
@@ -376,9 +425,8 @@ class Scene(Story):
 
     def goes_on(self, name: str, save: Home, branch: str, beside: bool = False) -> None:
         """A phone goes on from this save, in the place of the last one or beside it."""
-        if beside:
-            self.has_split = True
-        else:
+        self.came["phones restored"] += 1
+        if not beside:
             self.living[name].pop()
         self.living[name].append(save.restored(branch, self.hour))
 
@@ -420,7 +468,7 @@ def test_a_restored_phone_comes_to_what_was_agreed_on_and_not_to_what_was_given_
     scene.says("A", "Withdraw", "a1")
     scene.tell("A", "ApprovalArrives")
     scene.tell("B", "Refusal")
-    scene.agree(visit, "a2", "b2")
+    scene.agree(scene.visits("A", "B"), "a2", "b2")
     scene.says("B", "ClaimEgg", child_of(scene, "B", "b2+a2"))
     scene.goes_on("A", save, "A'")
     scene.visits("A'", "B")
@@ -469,7 +517,7 @@ def test_an_egg_whose_place_is_gone_waits_for_room() -> None:
     scene.visits("A'", "B")
     scene.tell("A'", "ApprovalArrives")
     scene.tell("B", "Refusal")
-    assert scene.at("B").state(visit) == "Open" and not scene.at("B").places
+    assert ("b1", "Refused") in scene.at("B").settled and not scene.at("B").places
     scene.at("B").lodgers = 4
     scene.visits("A", "B")
     scene.tell("B", "ApprovalArrives")
@@ -498,9 +546,12 @@ def test_an_offer_stands_for_what_it_said_letter_for_letter() -> None:
         before = scene.at("A").copy()
         after = scene.happen(scene.at("A"), lambda home, changed=changed: home.hear(replace(yes, about=changed)))
         assert after == before and len(scene.on_the_way) == 1
-    # Nor does one that has forgotten its own offer take another pet for its own, whoever says that both agreed.
+    # One that has forgotten its own offer goes by its own seal, and that is of the pairing it wrote and of no other.
+    seal = Seal("A", yes.about)
     scene.goes_on("A", Home("A", "", {"p2": "genes of p2"}, scene.truth.copy(), 4), "A'")
-    assert list(scene.at("A'").on_ApprovalArrives(other_genes, True)) == [] and not scene.at("A'").pairings
+    for changed in (other_genes, other_ancestry, other_child):
+        assert [no.kind for no in scene.at("A'").on_ApprovalArrives(changed, None, seal)] == ["Refusal"] and not scene.at("A'").pairings
+    assert list(scene.at("A'").on_ApprovalArrives(yes.about, None, seal)) == [] and yes.about.key in scene.at("A'").pairings
 
 
 def test_what_a_home_learns_counts_until_it_says_yes_and_never_after() -> None:
@@ -511,7 +562,7 @@ def test_what_a_home_learns_counts_until_it_says_yes_and_never_after() -> None:
         scene.says("A", "Consent", visit, "a1")
         scene.tell("B", "OfferArrives")
         scene.says("B", "Consent", visit, "b1")
-        gossip = Message("Meet", "A", "w", begins=Visit("p2", "q", "C"), lineages=(("p1", Known("another", ("x", "y"))),))
+        gossip = Message("Meet", "A", "w", begins=Visit("p2", "q", "C"), branch="A", lineages=(("p1", Known("another", ("x", "y"))),))
         if late:
             scene.tell("A", "ApprovalArrives")
         scene.happen(scene.at("A"), lambda home, gossip=gossip: home.hear(gossip))
@@ -561,6 +612,205 @@ def test_every_yes_is_said_again_also_one_that_was_refused() -> None:
     play_it(Home)
     with pytest.raises(Wrong, match=UNKNOWN):
         play_it(NeverSaysAgainWhatWasRefused)
+
+
+def born_later(cls: type[Home] = Home) -> tuple[Scene, Home]:
+    """A's save is from before it had q, whom B's pet meets now."""
+    scene = Scene(cls)
+    save = scene.at("A").copy()
+    scene.at("A").pets = {"q": "genes of q"}
+    scene.at("A").knows["q"] = scene.truth["q"] = Known("q", ())
+    return scene, save
+
+
+def test_an_egg_comes_back_also_when_its_parent_is_forgotten() -> None:
+    """Third review, 1. The save has never heard of the pet whose egg it is."""
+
+    def play_it(cls: type[Home]) -> None:
+        scene, save = born_later(cls)
+        scene.agree(scene.visits("A", "B"))
+        scene.goes_on("A", save, "A'")
+        scene.visits("A'", "B")
+        scene.tell("A'", "ApprovalArrives")
+        scene.check()
+        (egg,) = scene.at("A'").eggs
+        assert egg.inherits[1:] == ("genes of p1", "genes of q")
+
+    play_it(Home)
+    with pytest.raises(Wrong, match=UNKNOWN):
+        play_it(HasToKnowThePet)
+
+
+def test_a_yes_to_a_forgotten_pet_is_answered() -> None:
+    """The same, but only B had agreed. It has to hear that nothing comes of it."""
+
+    def play_it(cls: type[Home]) -> None:
+        scene, save = born_later(cls)
+        visit = scene.visits("A", "B")
+        scene.says("A", "Consent", visit, "a1")
+        scene.tell("B", "OfferArrives")
+        scene.says("B", "Consent", visit, "b1")
+        scene.goes_on("A", save, "A'")
+        scene.check()
+
+    play_it(Home)
+    with pytest.raises(Wrong, match=FOR_NOTHING):
+        play_it(HasToKnowThePet)
+
+
+def test_nobody_can_say_yes_for_somebody_else() -> None:
+    """Third review, 2. A takes its yes back, and what arrives says that A had agreed all the same."""
+
+    def play_it(cls: type[Home]) -> None:
+        scene = Scene(cls)
+        visit = scene.visits("A", "B")
+        scene.says("A", "Consent", visit, "a1")
+        scene.tell("B", "OfferArrives")
+        scene.says("B", "Consent", visit, "b1")
+        scene.says("A", "Withdraw", "a1")
+        (yes,) = scene.on_the_way
+        scene.on_the_way = [replace(yes, returns=yes.seal)]
+        scene.tell("A", "ApprovalArrives")
+        assert not scene.at("A").pairings
+        scene.check()
+
+    play_it(Home)
+    with pytest.raises(Wrong):
+        play_it(TakesTheirWordForIt)
+
+
+def test_no_old_no_can_take_the_place_of_an_egg_that_comes() -> None:
+    """Third review, 3. A has no room as its player says yes, and then it has. Had it said no at first, that could arrive last."""
+
+    def play_it(cls: type[Home]) -> None:
+        scene = Scene(cls)
+        visit = scene.visits("A", "B")
+        scene.says("B", "Consent", visit, "b1")
+        scene.tell("A", "OfferArrives")
+        scene.at("A").lodgers = 4
+        scene.says("A", "Consent", visit, "a0")
+        no, scene.on_the_way = scene.on_the_way, []
+        scene.at("A").lodgers = 0
+        scene.says("A", "Consent", visit, "a1")
+        scene.tell("B", "OfferArrives")
+        scene.tell("A", "ApprovalArrives")
+        yes, scene.on_the_way = scene.on_the_way, no
+        scene.tell("B", "Refusal")
+        scene.on_the_way = yes
+        for branch in "BA":
+            scene.tell(branch, "ApprovalArrives")
+        assert scene.at("A").state(visit) == scene.at("B").state(visit) == "Final" and "b1" in scene.at("B").places
+
+    play_it(Home)
+    with pytest.raises(Wrong, match="an old no took the place"):
+        play_it(RefusesWhileItHasNoRoom)
+
+
+def test_who_cannot_tell_yet_whether_two_are_kin_says_nothing() -> None:
+    """The same with somebody of whom A has only half heard, until a third home tells the rest."""
+
+    def play_it(cls: type[Home]) -> None:
+        scene = Scene(cls)
+        for home in scene.homes():
+            home.knows["p1"] = scene.truth["p1"] = Known("p1", ("x", "y"))
+        visit = scene.visits("A", "B")
+        scene.says("B", "Consent", visit, "b1")
+        scene.says("A", "Consent", visit, "a1")
+        scene.tell("A", "OfferArrives")
+        assert ("a1", "Ended") in scene.at("A").settled
+        no, scene.on_the_way = [one for one in scene.on_the_way if one.kind == "Refusal"], []
+        told = tuple((key, Known(key, ())) for key in "xy")
+        for name in "AB":
+            rest = Message("Meet", name, "w", begins=Visit(next(iter(scene.at(name).pets)), "q", "C"), branch=name, lineages=told)
+            scene.happen(scene.at(name), lambda home, rest=rest: home.hear(rest))
+        scene.says("A", "Consent", visit, "a2")
+        scene.tell("B", "OfferArrives")
+        scene.tell("A", "ApprovalArrives")
+        yes, scene.on_the_way = scene.on_the_way, no
+        scene.tell("B", "Refusal")
+        scene.on_the_way = yes
+        for branch in "BA":
+            scene.tell(branch, "ApprovalArrives")
+        assert scene.at("A").state(visit) == scene.at("B").state(visit) == "Final" and "b1" in scene.at("B").places
+
+    play_it(Home)
+    with pytest.raises(Wrong, match="an old no took the place"):
+        play_it(RefusesWhatItCannotTellYet)
+
+
+def test_an_older_save_has_no_part_in_the_visits_after_it() -> None:
+    """Third review, 4. All that a visit began with gets to it once more, and the yes that was taken back in that visit."""
+
+    def play_it(cls: type[Home]) -> None:
+        scene = Scene(cls)
+        save = scene.at("A").copy()
+        visit = scene.begin(scene.at("A"), scene.at("B"), "p2", "p1")
+        meet = next(one for one in scene.on_the_way if one.branch == "A")
+        scene.tell("A", "Meet")
+        scene.tell("B", "Meet")
+        scene.says("A", "Consent", visit, "a1")
+        (_, consent) = scene.asked[-1]
+        scene.tell("B", "OfferArrives")
+        scene.says("B", "Consent", visit, "b1")
+        scene.says("A", "Withdraw", "a1")
+        scene.goes_on("A", save, "A'")
+        scene.happen(scene.at("A'"), lambda home: home.hear(meet))
+        scene.happen(scene.at("A'"), lambda home: home.ask(consent))
+        scene.tell("A'", "ApprovalArrives")
+        assert not scene.at("A'").pairings
+
+    play_it(Home)
+    with pytest.raises(Wrong, match=UNASKED):
+        play_it(JoinsTheVisitsOfAnotherCopy)
+
+
+def test_one_visit_brings_one_egg_also_when_other_copies_say_no() -> None:
+    """Third review, 5. Both have agreed, and neither has heard so. The older copy of each says no to the other, and they try again."""
+
+    def play_it(cls: type[Home]) -> None:
+        scene = Scene(cls)
+        saves = {name: scene.at(name).copy() for name in "AB"}
+        visit = scene.visits("A", "B")
+        scene.says("A", "Consent", visit, "a1")
+        scene.says("B", "Consent", visit, "b1")
+        scene.tell("A", "OfferArrives")
+        scene.tell("B", "OfferArrives")
+        late, scene.on_the_way = scene.on_the_way, []
+        for name in "AB":
+            scene.goes_on(name, saves[name], f"{name}'", beside=True)
+        for one, other in (("A", "B'"), ("B", "A'")):
+            scene.visits(one, other)
+            scene.tell(other, "ApprovalArrives")
+            scene.tell(one, "Refusal")
+        scene.agree(visit, "a2", "b2")
+        scene.on_the_way = late
+        scene.tell("A", "ApprovalArrives")
+        scene.tell("B", "ApprovalArrives")
+        assert [len(scene.at(name).pairings) for name in "AB"] == [1, 1]
+        scene.check()
+
+    play_it(Home)
+    with pytest.raises(Wrong, match=TWO_EGGS):
+        play_it(TriesAgainAfterANo)
+
+
+def test_what_no_phone_remembers_any_more_is_lost_and_they_can_try_again() -> None:
+    """Third review, section 3. Both had seen that the other agreed, and both phones break. A's save is from before the visit, and B's from
+    before it heard A. There is no egg from that, nobody waits for it, and another try works."""
+    scene = Scene()
+    saves = {"A": scene.at("A").copy()}
+    visit = scene.visits("A", "B")
+    scene.says("A", "Consent", visit, "a1")
+    scene.tell("B", "OfferArrives")
+    scene.says("B", "Consent", visit, "b1")
+    saves["B"] = scene.at("B").copy()
+    scene.tell("A", "ApprovalArrives")
+    scene.tell("B", "ApprovalArrives")
+    assert scene.at("A").state(visit) == scene.at("B").state(visit) == "Final"
+    for name, save in saves.items():
+        scene.goes_on(name, save, f"{name}'")
+    scene.check()
+    assert scene.came["agreed on, and then no phone was left that knew"] == scene.came["said yes once more"] == 1
 
 
 def test_who_gives_up_what_was_approved_tries_again_on_another_visit() -> None:
@@ -631,20 +881,21 @@ def pairing(home: Home, ours: str, theirs: Offer) -> Pairing:
     return home.work_out(Offer(ours, "A", theirs.visit, "p2", "genes of p2", home.lineages_of("p2")), theirs)
 
 
-def a_home(state: str, refused: bool = False) -> Home:
-    """A about visit v: what it has said itself is a1, and B's part of it b1. `refused`: an earlier try, a0 and b0, was approved and then
-    refused."""
+def sealed(home: Home, ours: str) -> tuple[Pairing, Seal, Seal]:
+    """A pairing that only B remembers, with both seals."""
+    made = pairing(home, ours, offer("b9", visit="u"))
+    return made, Seal("B", made), Seal("A", made)
+
+
+def a_home(state: str) -> Home:
+    """A about visit v: what it has said itself is a1, and B's part of it b1."""
     home = Home("A", "A", {"p2": "genes of p2"}, {"p2": Known("p2", ())}, 4, visits={"v": Visit("p2", "p1", "B")})
-    if refused:
-        list(home.ask(Request("Consent", "i0", 0, "v", "a0")))
-        list(home.on_OfferArrives(offer("b0")))
-        list(home.on_Refusal("a0"))
     if state != "Open":
         list(home.ask(Request("Consent", "i1", 0, "v", "a1")))
     if state in ("Approved", "Final"):
         list(home.on_OfferArrives(offer("b1")))
     if state == "Final":
-        list(home.on_ApprovalArrives(home.pairings["b1+a1"], False))
+        list(home.on_ApprovalArrives(home.pairings["b1+a1"], Seal("B", home.pairings["b1+a1"]), None))
     assert home.state("v") == state
     return home
 
@@ -667,59 +918,44 @@ def claims(home: Home, full: bool = False) -> list[Message]:
 
 
 # What each row of the page does to a home, and in which states that can be at all. What comes before it, a line sets up first.
-EVERYWHERE, OPEN, OFFERED, FINAL = STATES, ["Open"], ["Offered"], ["Final"]
+EVERYWHERE, OPEN, OFFERED, FINAL, SINCE_OFFERED, SINCE_APPROVED = STATES, ["Open"], ["Offered"], ["Final"], STATES[1:], STATES[2:]
 ROWS = {
-    "`Consent`: the player says yes": (EVERYWHERE, False, lambda h: says_yes(h)),
-    "- and their offer is here": (OPEN, False, lambda h: says_yes(h, theirs=True)),
-    "- and their offer is here, but the two may be kin": (OPEN, False, lambda h: says_yes(h, theirs=True, kin=True)),
-    "- and their offer is here, but our pet won't, or there is no room": (OPEN, False, lambda h: says_yes(h, theirs=True, full=True)),
-    "`OfferArrives`: another offer of theirs": (EVERYWHERE, False, lambda h: list(h.on_OfferArrives(offer("b2")))),
-    "- but the two may be kin": (EVERYWHERE, False, lambda h: list(h.on_OfferArrives(offer("b2", kin=True)))),
-    "- that is in something we approved": (
-        EVERYWHERE,
-        True,
-        lambda h: [answer for one in ("b0", "b1") if h.is_spent(offer(one)) for answer in h.on_OfferArrives(offer(one))],
-    ),
+    "`Consent`: the player says yes": (EVERYWHERE, lambda h: says_yes(h)),
+    "- and their offer is here": (OPEN, lambda h: says_yes(h, theirs=True)),
+    "- and their offer is here, but the two may be kin": (OPEN, lambda h: says_yes(h, theirs=True, kin=True)),
+    "- but our pet won't, or there is no room": (OPEN, lambda h: says_yes(h, full=True)),
+    "`OfferArrives`: another offer of theirs": (EVERYWHERE, lambda h: list(h.on_OfferArrives(offer("b2")))),
+    "- but the two may be kin": (EVERYWHERE, lambda h: list(h.on_OfferArrives(offer("b2", kin=True)))),
+    "- that is in something we approved": (SINCE_APPROVED, lambda h: list(h.on_OfferArrives(offer("b1")))),
     "`ApprovalArrives`: their yes to what we approved": (
-        EVERYWHERE,
-        True,
-        lambda h: list(h.on_ApprovalArrives(h.pairings["b1+a1" if "b1+a1" in h.pairings else "b0+a0"], False)),
+        SINCE_APPROVED,
+        lambda h: list(h.on_ApprovalArrives(h.pairings["b1+a1"], None, None)),
     ),
-    "- to our open offer": (OFFERED, False, lambda h: list(h.on_ApprovalArrives(pairing(h, "a1", offer("b1")), False))),
+    "- to our open offer": (OFFERED, lambda h: list(h.on_ApprovalArrives(pairing(h, "a1", offer("b1")), Seal("B", None), None))),
     "- to our open offer, but the two may be kin": (
         OFFERED,
-        False,
-        lambda h: list(h.on_ApprovalArrives(pairing(h, "a1", offer("b1", kin=True)), False)),
+        lambda h: list(h.on_ApprovalArrives(pairing(h, "a1", offer("b1", kin=True)), Seal("B", None), None)),
     ),
-    "- to anything else": (EVERYWHERE, False, lambda h: list(h.on_ApprovalArrives(pairing(h, "a9", offer("b9", visit="u")), False))),
-    "- to anything else, and they say that both agreed": (
-        EVERYWHERE,
-        False,
-        lambda h: list(h.on_ApprovalArrives(pairing(h, "a9", offer("b9", visit="u")), True)),
+    "- to either of these, but not letter for letter": (
+        SINCE_OFFERED,
+        lambda h: list(h.on_ApprovalArrives(replace(pairing(h, "a1", offer("b1")), children=()), None, None)),
     ),
-    "- that isn't what we would write, letter for letter": (
-        EVERYWHERE,
-        False,
-        lambda h: [
-            answer
-            for ours in ("a1", "a9")
-            for final in (False, True)
-            for answer in h.on_ApprovalArrives(replace(pairing(h, ours, offer("b1")), children=()), final)
-        ],
-    ),
-    "`Refusal`: their no to our offer": (EVERYWHERE, False, lambda h: list(h.on_Refusal("a1"))),
-    "`Withdraw`: the player gives it up": (EVERYWHERE, False, lambda h: asks(h, "Withdraw", "a1")),
-    "`VisitEnds`": (EVERYWHERE, False, lambda h: list(h.on_VisitEnds("v") or ())),
-    "`ClaimEgg`: the player asks for the egg": (EVERYWHERE, False, lambda h: claims(h)),
-    "- and its place was given back": (FINAL, False, lambda h: claims(h)),
-    "- and its place was given back, and there is no room": (FINAL, False, lambda h: claims(h, full=True)),
-    "- but the player had given it up": (FINAL, False, lambda h: claims(h)),
-    "`Meet`: another visit of that home begins": (
-        EVERYWHERE,
-        True,
-        lambda h: list(h.on_Meet(Message("Meet", "A", "w", begins=Visit("p2", "p1", "B")))),
-    ),
+    "- to anything else, and it brings our own seal back": (EVERYWHERE, lambda h: list(h.on_ApprovalArrives(*sealed(h, "a9")))),
+    "- to anything else": (EVERYWHERE, lambda h: list(h.on_ApprovalArrives(sealed(h, "a9")[0], None, sealed(h, "a8")[2]))),
+    "`Refusal`: their no to our offer": (EVERYWHERE, lambda h: list(h.on_Refusal("a1"))),
+    "`Withdraw`: the player gives it up": (EVERYWHERE, lambda h: asks(h, "Withdraw", "a1")),
+    "`VisitEnds`": (EVERYWHERE, lambda h: list(h.on_VisitEnds("v") or ())),
+    "`ClaimEgg`: the player asks for the egg": (EVERYWHERE, lambda h: claims(h)),
+    "- and its place was given back": (FINAL, lambda h: claims(h)),
+    "- and its place was given back, and there is no room": (FINAL, lambda h: claims(h, full=True)),
+    "- but the player had given it up": (FINAL, lambda h: claims(h)),
+    "`Meet`: another visit of that home begins": (EVERYWHERE, lambda h: list(h.on_Meet(meet("A")))),
+    "- with another copy of our world": (EVERYWHERE, lambda h: list(h.on_Meet(meet("A'")))),
 }
+
+
+def meet(branch: str) -> Message:
+    return Message("Meet", "A", "w", begins=Visit("p2", "p1", "B"), branch=branch)
 
 
 # What a home had noted about its offer before, besides that both agreed. Then its place is gone.
@@ -739,7 +975,7 @@ def told(before: Home, after: Home, sent: list[Message]) -> str:
     waited, waits = before.theirs("v"), after.theirs("v")
     said += ["theirs waits"] if waits and waits != waited else ["theirs goes"] if waited and not waits and not sent else []
     names = {"OfferArrives": "sends our offer", "ApprovalArrives": "sends our yes", "Refusal": "refuses theirs"}
-    said += [names[one.kind] + (", and that both agreed" if one.final else "") for one in sent]
+    said += [names[one.kind] + (", with their seal" if one.returns else "") for one in sent]
     return "; ".join(said) or "nothing"
 
 
@@ -748,12 +984,12 @@ def test_every_cell_of_the_table_is_what_the_model_does() -> None:
     assert head[1:] == STATES
     assert [row[0] for row in rows] == list(ROWS)
     for name, *cells in rows:
-        possible, earlier, happens = ROWS[name]
+        possible, happens = ROWS[name]
         for state, cell in zip(STATES, cells):
             if state not in possible:
                 assert cell == "-", (name, state)
                 continue
-            home = a_home(state, refused=earlier and state in ("Open", "Offered"))
+            home = a_home(state)
             if name == "`VisitEnds`" and state == "Open":
                 list(home.on_OfferArrives(offer("b1")))
             if name in NOTED:
@@ -763,7 +999,7 @@ def test_every_cell_of_the_table_is_what_the_model_does() -> None:
             assert told(before, home, sent) == cell, (name, state)
             # Nothing else has changed: not what was approved before, and not what is settled already.
             assert before.settled <= home.settled and before.pairings.items() <= home.pairings.items()
-            if cell == "nothing" and not name.startswith(("`VisitEnds", "`Meet")):
+            if cell == "nothing" and not name.startswith(("`VisitEnds", "`Meet`")):
                 same = {"applied": home.applied, "settled": home.settled, "lodgers": home.lodgers}
                 assert replace(before, **same) == home, (name, state)
 

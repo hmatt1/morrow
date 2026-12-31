@@ -142,6 +142,7 @@ life:MeetShape a sh:NodeShape ;
     sh:property life:TheirWorldKeyField , life:TheirBranchField , life:TheirHomeKeyField ;
     sh:property life:CommonRulesField ;
     sh:property [ sh:path life:happensIn ; sh:class life:Place ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:ourBranch ; sh:datatype xsd:string ; sh:minLength 1 ; sh:minCount 1 ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:introduces ; sh:class life:Introduction ; sh:minCount 1 ; sh:maxCount 1 ] .
 
 life:VisitEventShape a sh:NodeShape ;
@@ -306,6 +307,7 @@ life:SettlementShape a sh:NodeShape ;
     sh:ignoredProperties ( rdf:type ) ;
     sh:property life:OfferKeyField ;
     sh:property life:SecondField ;
+    sh:property [ sh:path life:seal ; sh:datatype xsd:string ; sh:minLength 1 ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:became ; sh:datatype life:OfferOutcome ; sh:minCount 1 ; sh:maxCount 1 ] .
 
 life:ConsentShape a sh:NodeShape ;
@@ -334,7 +336,8 @@ life:ApprovalArrivesShape a sh:NodeShape ;
     sh:targetClass life:ApprovalArrives ;
     sh:closed true ;
     sh:ignoredProperties ( rdf:type ) ;
-    sh:property [ sh:path life:bothAgreed ; sh:datatype xsd:boolean ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:seal ; sh:datatype xsd:string ; sh:minLength 1 ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:returnsSeal ; sh:datatype xsd:string ; sh:minLength 1 ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:approves ; sh:class life:Pairing ; sh:minCount 1 ; sh:maxCount 1 ] .
 
 life:RefusalShape a sh:NodeShape ;

@@ -300,6 +300,11 @@ life:worldKey a owl:DatatypeProperty ;
     rdfs:range xsd:string ;
     rdfs:comment "Which world this is, drawn once from true chance and never from the seed, so that no two worlds share one. Every copy of a save has the same." .
 
+life:secret a owl:DatatypeProperty ;
+    rdfs:domain life:Origin ;
+    rdfs:range xsd:string ;
+    rdfs:comment "Drawn once from true chance, and never told to another phone or shown to anybody. Every copy of a save has the same. With it a world seals what it says yes to, so that it knows its own yes again when it has forgotten it, and nobody else can say one for it." .
+
 life:rulesVersion a owl:DatatypeProperty ;
     rdfs:domain [ a owl:Class ; owl:unionOf ( life:Origin life:Unknown life:Pairing life:Offer life:RulesUpdate ) ] ;
     rdfs:range xsd:integer ;

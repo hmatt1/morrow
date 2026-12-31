@@ -160,9 +160,6 @@
     "boredomStep": {
       "@type": "xsd:double"
     },
-    "bothAgreed": {
-      "@type": "xsd:boolean"
-    },
     "breeds": {
       "@type": "@id"
     },
