@@ -23,7 +23,7 @@ life:performedBy a owl:DatatypeProperty ;
 life:involves a owl:DatatypeProperty ;
     rdfs:domain life:ActionDefinition ;
     rdfs:range life:RoleBesidesDoer ;
-    rdfs:comment "The roles it takes besides its Doer. To start, all of them must be there: in the same place, alive and not Gone. To reach a thing it remembers elsewhere a doer first goes there. If the thing isn't there the action has Failed, and the doer forgets that sighting." .
+    rdfs:comment "The roles it takes besides its Doer. To start, all of them must be there: in the same place, alive and not Gone. To reach a thing it remembers elsewhere a doer first goes there. If the thing isn't there the action has Failed, and the doer forgets that sighting. The Tool must be at hand where it is done, and is never the Thing itself." .
 
 life:otherIs a owl:DatatypeProperty ;
     rdfs:domain life:ActionDefinition ;
@@ -35,6 +35,11 @@ life:needsAffordance a owl:ObjectProperty ;
     rdfs:range life:AffordanceDefinition ;
     rdfs:comment "What its Thing must afford, all at once." .
 
+life:toolNeedsAffordance a owl:ObjectProperty ;
+    rdfs:domain life:ActionDefinition ;
+    rdfs:range life:AffordanceDefinition ;
+    rdfs:comment "What its Tool must afford, all at once." .
+
 life:endsWhen a owl:ObjectProperty ;
     rdfs:domain life:ActionDefinition ;
     rdfs:range life:Test ;
@@ -44,7 +49,7 @@ life:exclusive a owl:DatatypeProperty ;
     life:defaultsTo true ;
     rdfs:domain life:ActionDefinition ;
     rdfs:range xsd:boolean ;
-    rdfs:comment "Whether its Thing can be used by only one at a time. Of several who want it at once, whoever already uses it goes first and the rest are ordered by a draw. All but the first have Failed." .
+    rdfs:comment "Whether its Thing and its Tool can be used by only one at a time. Of several who want one at once, whoever already uses it goes first and the rest are ordered by a draw. All but the first have Failed." .
 
 life:occupiesOther a owl:DatatypeProperty ;
     life:defaultsTo false ;
@@ -67,6 +72,12 @@ life:moves a owl:ObjectProperty ;
     rdfs:domain life:ActionDefinition ;
     rdfs:range life:Move ;
     rdfs:comment "What it moves." .
+
+life:leavesOpen a owl:DatatypeProperty ;
+    rdfs:domain life:ActionDefinition ;
+    rdfs:range xsd:double ;
+    life:unit life:Level ; life:moreMeans "it opens a passage further" ;
+    rdfs:comment "How open the passage between the place its Doer is in and its Place is once this is Completed. 0 shuts it. Its Doer needn't go to that Place, and it has Failed when no passage leads there. Without this it leaves every passage as it is." .
 
 life:makes a owl:ObjectProperty ;
     rdfs:domain life:ActionDefinition ;

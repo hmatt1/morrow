@@ -4,7 +4,7 @@
     {
       "@id": "life:Dimension_Comforting", "@type": "DimensionDefinition",
       "summary": "Whether something calms it.",
-      "learnsFrom": "life:State_Stress", "goodWhen": "Falls", "fullOutcome": 0.3, "credits": ["Partner", "Thing", "Action"],
+      "learnsFrom": "life:State_Stress", "goodWhen": "Falls", "fullOutcome": 0.3, "credits": ["Partner", "Thing", "Tool", "Action"],
       "evidenceForHalf": 2, "fadesHalfLifeDays": 30, "kindShare": 0.3, "lastingShare": 0.3, "imprintsDuring": "life:Window_EarlyBond",
       "watchingShare": 0.3,
       "scaledBy": [{ "quantity": "life:Gene_QuickLearning", "curve": "Saturating" }]
@@ -108,6 +108,27 @@
         { "signal": "life:Signal_BitterTaste", "level": 1, "to": "Other" },
         { "signal": "life:Signal_Medicine", "level": 1, "to": "Other", "afterSeconds": 14400 }
       ]
+    },
+    {
+      "@id": "life:Action_BrushCoat", "@type": "ActionDefinition",
+      "summary": "The caretaker brushes its coat. A brush that has calmed it can come to mean as much as the hand that holds it.",
+      "performedBy": "Caretaker", "involves": ["Other", "Tool"], "otherIs": "Hatched", "toolNeedsAffordance": "life:Affordance_Bristly", "shortestSeconds": 30,
+      "longestSeconds": 900, "occupiesOther": true,
+      "declinedWhen": [{ "expects": "life:Dimension_Comforting", "about": "Doer", "below": -0.6 }],
+      "emits": [
+        { "signal": "life:Signal_GentleTouch", "level": 0.7, "to": "Other" },
+        { "signal": "life:Signal_Company", "level": 0.6, "to": "Other" }
+      ]
+    },
+    {
+      "@id": "life:Action_OpenDoor", "@type": "ActionDefinition",
+      "summary": "The caretaker opens the way to another place.",
+      "performedBy": "Caretaker", "involves": "Place", "shortestSeconds": 1, "longestSeconds": 2, "leavesOpen": 1
+    },
+    {
+      "@id": "life:Action_ShutDoor", "@type": "ActionDefinition",
+      "summary": "The caretaker shuts the way to another place.",
+      "performedBy": "Caretaker", "involves": "Place", "shortestSeconds": 1, "longestSeconds": 2, "leavesOpen": 0
     },
     {
       "@id": "life:Action_WarmEgg", "@type": "ActionDefinition",

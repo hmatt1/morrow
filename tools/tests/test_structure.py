@@ -337,6 +337,75 @@ COMPONENTS = {
     ),
 }
 
+TRACES = '    life:storedAs "OwnEntity" ;\n    life:identifiedBy ( life:dimension life:source life:signal ) ;\n'
+WHERE = 'life:whereabouts a owl:ObjectProperty ;\n    life:storedAs "Whole" ;\n'
+STORED = {
+    "a list that doesn't say how it is stored": Case(
+        lambda c: c.edit("schema/mind", TRACES, TRACES.split("\n", 1)[1]),
+        "Traces.traces holds records, so it must say in storedAs whether each is one of OwnEntity, Whole (rule: Ontology 10)",
+        "check_storage",
+    ),
+    "a record that doesn't say how it is stored": Case(
+        lambda c: c.edit("schema/core", WHERE, WHERE.split("\n", 1)[0] + "\n"), "Whereabouts.whereabouts holds records, so it must say"
+    ),
+    "a way of storing there isn't": Case(
+        lambda c: c.edit("schema/mind", TRACES, TRACES.replace("OwnEntity", "Somewhere")), "Traces.traces holds records, so it must say"
+    ),
+    "an entity of its own that is like any other": Case(
+        lambda c: c.edit("schema/mind", TRACES, TRACES.split("\n", 1)[0] + "\n"),
+        "Traces.traces is an OwnEntity, so it must say in identifiedBy what tells it apart",
+    ),
+    "a single one that is like any other": Case(
+        lambda c: c.edit("schema/mind", "    life:identifiedBy ( life:serial ) ;\n    life:optional true ;", "    life:optional true ;"),
+        "CurrentActivity.currentActivity is an OwnEntity, so it must say in identifiedBy",
+    ),
+    "an entity of its own that is nobody's": Case(
+        lambda c: c.edit(
+            "schema/mind",
+            "life:Traces a owl:Class ;\n    rdfs:subClassOf life:Component ;\n    life:ownedBy life:Creature ;",
+            "life:Traces a owl:Class ;\n    rdfs:subClassOf life:Component ;",
+        ),
+        "Traces.traces is an OwnEntity, so its component must say in ownedBy whose it is",
+    ),
+    "an entity in a picture of somebody": Case(
+        # A copy of a body's parts would be entities inside what is kept in one piece.
+        lambda c: c.edit(
+            "schema/life/body.ttl",
+            "    rdfs:domain life:Body ;\n    rdfs:range life:BodyPart ;",
+            "    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Body life:Appearance ) ] ;\n    rdfs:range life:BodyPart ;",
+        ),
+        "LastSeen.lastSeen.bodyParts is an OwnEntity, but it is inside a record, and that is kept in one piece",
+    ),
+    "a piece of a record that wants to be more": Case(
+        lambda c: c.edit(
+            "schema/life/body.ttl",
+            "life:measures a owl:ObjectProperty ;",
+            'life:measures a owl:ObjectProperty ;\n    life:storedAs "Whole" ;',
+        ),
+        "measures says storedAs, but no component has it",
+    ),
+    "a level that is stored like a record": Case(
+        lambda c: c.edit(
+            "schema/life",
+            "life:stateLevels a owl:DatatypeProperty ;",
+            'life:stateLevels a owl:DatatypeProperty ;\n    life:storedAs "Whole" ;',
+        ),
+        "StateLevels.stateLevels says storedAs, but holds no records",
+    ),
+    "a list kept whole for no reason": Case(
+        lambda c: c.edit("schema/mind", TRACES, TRACES.replace("OwnEntity", "Whole")),
+        "Traces.traces must say in storedBecause why a list is kept Whole",
+    ),
+    "an activity of its own for no reason": Case(
+        lambda c: c.edit("schema/family", 'life:storedBecause "It is an activity like any other, and is referred to like one." ;', ""),
+        "Visits.playing must say in storedBecause why a single record is an OwnEntity",
+    ),
+    "a reason for what is plain": Case(
+        lambda c: c.edit("schema/mind", TRACES, TRACES + '    life:storedBecause "Because." ;\n'),
+        "Traces.traces says storedBecause, but nobody",
+    ),
+}
+
 SEPARATION = {
     "a sample something else needs": Case(
         lambda c: c.append("schema/core/core.ttl", "life:Definition rdfs:seeAlso life:Gene_EarGrowth ."),
@@ -730,7 +799,7 @@ CONTRACTS = {
         lambda c: c.edit("schema", "life:Genome a owl:Class ;", 'life:Genome a owl:Class ;\n    life:writersBecause "No reason." ;'),
         "Genome says writersBecause, but isn't",
     ),
-    "state nobody writes": Case(lambda c: c.remove("System_Dying"), "no system writes Death for a Creature"),
+    "state nobody writes": Case(lambda c: c.remove("System_Dying"), "no system writes Death for a Creature", "check_writers"),
     "things nobody wears out": Case(
         lambda c: (
             c.set("System_Wearing", runsFor="life:Place", writes="life:StateLevels", reads=["life:Clock"]),
@@ -740,7 +809,7 @@ CONTRACTS = {
         "no system writes StateLevels for a Thing",
     ),
     "a component that doesn't exist": Case(
-        lambda c: c.set("System_Dying", reads="life:Creature"), "names Creature, which is not a component"
+        lambda c: c.set("System_Dying", reads="life:Creature"), "names Creature, which is not a component", "check_systems"
     ),
     "a system for a component": Case(lambda c: c.set("System_Dying", runsFor="life:Genome"), "runs for Genome, which is not an entity"),
     "writing what it reads": Case(lambda c: c.set("System_Dying", reads=["life:Clock", "life:Death"]), "lists Death as read and written"),
@@ -864,7 +933,7 @@ def _second_world_rules() -> str:
     return json.dumps({**rules, "@id": "life:WorldRules_Other"}) + ",\n"
 
 
-BROKEN: dict[str, Case] = {**INPUT, **SCHEMA, **SHAPES, **COMPONENTS, **SEPARATION, **RULES, **DATA, **BODIES, **CONTRACTS}
+BROKEN: dict[str, Case] = {**INPUT, **SCHEMA, **SHAPES, **COMPONENTS, **STORED, **SEPARATION, **RULES, **DATA, **BODIES, **CONTRACTS}
 
 
 @pytest.mark.parametrize("case", BROKEN.values(), ids=BROKEN.keys())

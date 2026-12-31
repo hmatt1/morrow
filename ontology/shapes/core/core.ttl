@@ -58,6 +58,9 @@ life:StartSecondField sh:path life:startSecond ; sh:datatype xsd:integer ; sh:mi
 life:EndSecondField sh:path life:endSecond ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 .
 life:LastSecondField sh:path life:lastSecond ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 .
 life:SecondField sh:path life:second ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 .
+life:OnePlaceField sh:path life:onePlace ; sh:class life:Place ; sh:minCount 1 ; sh:maxCount 1 .
+life:OtherPlaceField sh:path life:otherPlace ; sh:class life:Place ; sh:minCount 1 ; sh:maxCount 1 .
+life:TravelSecondsField sh:path life:travelSeconds ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 .
 life:HappensInField sh:path life:happensIn ; sh:class life:Place ; sh:maxCount 1 .
 life:DimensionField sh:path life:dimension ; sh:class life:DimensionDefinition ; sh:minCount 1 ; sh:maxCount 1 .
 life:DimensionsUsedField sh:path life:dimensionsUsed ; sh:class life:DimensionDefinition .
@@ -106,7 +109,6 @@ life:UnknownsField sh:path life:unknowns ; sh:class life:Unknown .
 life:WhereField sh:path life:where ; sh:class life:PartTest .
 life:ChannelField sh:path life:channel ; sh:class life:GrowthChannelDefinition ; sh:minCount 1 ; sh:maxCount 1 .
 life:DirectionField sh:path life:direction ; sh:class life:DirectionDefinition ; sh:minCount 1 ; sh:maxCount 1 .
-life:BodyPartsField sh:path life:bodyParts ; sh:class life:BodyPart .
 life:CommittedDirectionsField sh:path life:committedDirections ; sh:class life:CommittedDirection .
 life:CommittedJoinsField sh:path life:committedJoins ; sh:class life:CommittedJoin .
 
@@ -188,7 +190,8 @@ life:ThingKindShape a sh:NodeShape ;
     sh:closed true ;
     sh:ignoredProperties ( rdf:type ) ;
     sh:property life:SummaryField , life:KeptForField , life:StartsWithField , life:EmitsField ;
-    sh:property [ sh:path life:offersAffordance ; sh:class life:AffordanceDefinition ; sh:minCount 1 ] ;
+    sh:property [ sh:path life:offersAffordance ; sh:class life:AffordanceDefinition ] ;
+    sh:property [ sh:path life:letsThroughScaledBy ; sh:class life:Factor ] ;
     sh:property [ sh:path life:goneWhen ; sh:class life:Test ] .
 
 life:PlaceKindShape a sh:NodeShape ;
@@ -196,6 +199,13 @@ life:PlaceKindShape a sh:NodeShape ;
     sh:closed true ;
     sh:ignoredProperties ( rdf:type ) ;
     sh:property life:SummaryField , life:KeptForField , life:StartsWithField , life:EmitsField .
+
+life:PassageKindShape a sh:NodeShape ;
+    sh:targetClass life:PassageKindDefinition ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:SummaryField , life:KeptForField , life:TravelSecondsField ;
+    sh:property [ sh:path life:startsOpen ; sh:datatype xsd:double ; sh:minCount 1 ; sh:maxCount 1 ] .
 
 life:ThingStatesRule a sh:NodeShape ;
     sh:targetClass life:ThingKindDefinition ;
@@ -217,12 +227,11 @@ life:WorldRulesShape a sh:NodeShape ;
     sh:targetClass life:WorldRulesDefinition ;
     sh:closed true ;
     sh:ignoredProperties ( rdf:type ) ;
-    sh:property life:SummaryField , life:KeptForField ;
+    sh:property life:SummaryField , life:KeptForField , life:TravelSecondsField ;
     sh:property [ sh:path life:longestStepSeconds ; sh:datatype xsd:integer ; sh:minInclusive 1 ; sh:minCount 1 ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:intentSettlesAfterSeconds ; sh:datatype xsd:integer ; sh:minInclusive 1 ; sh:minCount 1 ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:happeningChanceEverySeconds ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:retryAfterSeconds ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ] ;
-    sh:property [ sh:path life:travelSeconds ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:longestTrustedAbsence ; sh:datatype xsd:double ; sh:minCount 1 ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:occurrencesKeptHours ; sh:datatype xsd:double ; sh:minCount 1 ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:inputsKeptHours ; sh:datatype xsd:double ; sh:minCount 1 ; sh:maxCount 1 ] ;
@@ -352,7 +361,18 @@ life:ParticipantsShape a sh:NodeShape ;
     sh:property [ sh:path life:doer ; sh:class life:Someone ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:other ; sh:class life:Someone ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:thing ; sh:class life:Thing ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:tool ; sh:class life:Thing ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:place ; sh:class life:Place ; sh:maxCount 1 ] .
+
+life:AnotherThingRule a sh:NodeShape ;
+    sh:targetClass life:Participants ;
+    sh:message "A tool is another thing than the one it is used on." ;
+    sh:or ( [ sh:property [ sh:path life:tool ; sh:disjoint life:thing ] ] ) .
+
+life:TwoPlacesRule a sh:NodeShape ;
+    sh:targetClass life:Passage , life:AddPassage ;
+    sh:message "A passage joins two places, and not one with itself." ;
+    sh:or ( [ sh:property [ sh:path life:onePlace ; sh:disjoint life:otherPlace ] ] ) .
 
 life:InPlaceShape a sh:NodeShape ;
     sh:targetClass life:InPlace ;
@@ -371,6 +391,14 @@ life:HeldByAgentShape a sh:NodeShape ;
     sh:closed true ;
     sh:ignoredProperties ( rdf:type ) ;
     sh:property [ sh:path life:heldBy ; sh:class life:Agent ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:PassageShape a sh:NodeShape ;
+    sh:targetClass life:Passage ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:OnePlaceField , life:OtherPlaceField ;
+    sh:property [ sh:path life:passageKind ; sh:class life:PassageKindDefinition ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:openness ; sh:datatype xsd:double ; sh:minCount 1 ; sh:maxCount 1 ] .
 
 life:HappeningUnderWayShape a sh:NodeShape ;
     sh:targetClass life:HappeningUnderWay ;
@@ -453,6 +481,13 @@ life:AddPlaceShape a sh:NodeShape ;
     sh:ignoredProperties ( rdf:type ) ;
     sh:property life:ToHomeField ;
     sh:property [ sh:path life:addsPlace ; sh:class life:PlaceKindDefinition ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:AddPassageShape a sh:NodeShape ;
+    sh:targetClass life:AddPassage ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:OnePlaceField , life:OtherPlaceField ;
+    sh:property [ sh:path life:addsPassage ; sh:class life:PassageKindDefinition ; sh:minCount 1 ; sh:maxCount 1 ] .
 
 life:AddCaretakerShape a sh:NodeShape ;
     sh:targetClass life:AddCaretaker ;

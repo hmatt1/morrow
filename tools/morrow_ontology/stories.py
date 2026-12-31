@@ -43,7 +43,7 @@ from .model import (
 from .structure import SECONDS_IN_A_DAY, shape_problems
 
 STORIES = f"{SAMPLES}/stories"
-ROLES = {"Doer": "doer", "Other": "other", "Thing": "thing", "Place": "place"}
+ROLES = {"Doer": "doer", "Other": "other", "Thing": "thing", "Tool": "tool", "Place": "place"}
 
 # What an input brings into the world, by its class: what sort of entity, and the field with its kind. A visitor's kind is in its looks, and
 # a child's in its pairing.
@@ -280,6 +280,8 @@ def what_it_brings(story: Story, world: World, payload: Entry) -> dict[str, Any]
     """What is certain about somebody an input brings: a founder has hatched, a visitor says who it is, and a child is as was agreed."""
     if payload.cls.name == "Found":
         return {"hatchedSecond": 0}
+    if payload.cls.name == "AddPlace":
+        return {"home": payload["toHome"]}
     if payload.cls.name == "Meet" and (told := payload["introduces"]):
         return {"key": told["key"], "species": told["looks"]["species"] if told["looks"] else None}
     if payload.cls.name == "ClaimEgg":
@@ -386,6 +388,7 @@ def check_start(o: Ontology, story: Story) -> Iterator[str]:
     kept: dict[str, tuple] = {}
     for world in story.worlds.values():
         yield from family_problems(o, story, world)
+        yield from passage_problems(story, world)
         for pairing in (p for p, done in pairings_in(story, world) if done):
             if kept.setdefault(pairing["pairingKey"], said(pairing)) != said(pairing):
                 yield f"{pairing.label} differs from what another home keeps of {pairing['pairingKey']}, but both keep the very same"
@@ -420,7 +423,7 @@ def mistakes(o: Ontology, can: Reach, story: Story, i: Individual) -> Iterator[s
             if f.keyed_by and f.kind == "reference":
                 wrong = [name for name in value.values() if not o.is_kind_of(name, f.range)]
                 yield from (f"{i.name}.{f.name} names {name}, which is not a {f.range}" for name in wrong)
-            if f.identified_by:
+            if f.identified_by and f.many:
                 identities = [tuple(record[key] for key in f.identified_by) for record in value]
                 if len(set(identities)) < len(identities):
                     yield f"{i.name}.{f.name} has two records with the same {' and '.join(f.identified_by)}"
@@ -502,6 +505,26 @@ def family_problems(o: Ontology, story: Story, world: World) -> Iterator[str]:
         for reservation in home.has("reservations") or ():
             if reservation["childKey"] in came:
                 yield f"{reservation.label} still keeps a place for {reservation['childKey']}, who has come already"
+
+
+def passages_in(story: Story, world: World) -> Iterator[Entry]:
+    """Every passage a world starts with, and every one that is asked for."""
+    for i in story.those_in(world.name, "World"):
+        yield from i.has("passages") or ()
+    yield from (given["payload"] for given in world.in_order() if given["payload"].cls.name == "AddPassage")
+
+
+def passage_problems(story: Story, world: World) -> Iterator[str]:
+    """What is wrong with how places hang together: a passage joins two places of one home, and no two join the same. Asking for one
+    that is there already does nothing, so that is fine."""
+    joined: set[frozenset[str]] = set()
+    for passage in passages_in(story, world):
+        ends = frozenset(passage[key] for key in ("onePlace", "otherPlace"))
+        if len({story.cast[name].has("home") for name in ends}) > 1:
+            yield f"{passage.label} joins {listed(sorted(ends))}, which aren't in one home"
+        if ends in joined and passage.cls.name == "Passage":
+            yield f"{passage.label} joins {listed(sorted(ends))}, which are joined already"
+        joined.add(ends)
 
 
 def proposal_problems(proposal: Entry) -> Iterator[str]:
@@ -647,6 +670,7 @@ def sendable(o: Ontology, story: Story, world: World) -> Iterator[str]:
     ids: set[str] = set()
     moments: set[tuple[int, int]] = set()
     ailing = {ailment["serial"] for i in story.those_in(world.name, "Creature") for ailment in i.has("ailments") or ()}
+    joined = {passage[key] for passage in passages_in(story, world) for key in ("onePlace", "otherPlace")}
     for given in world.written():
         payload = given["payload"]
         if given["inputId"] in ids:
@@ -662,6 +686,9 @@ def sendable(o: Ontology, story: Story, world: World) -> Iterator[str]:
             yield f"{given.label} founds somebody at {given['second']}, but founders begin only in a world's first second"
         if payload.cls.name == "Act":
             yield from misfits(o, story, payload["action"], payload["participants"], payload.label, (given["second"],) * 2, "Caretaker")
+            place = payload["participants"]["place"]
+            if o.entry(payload["action"])["leavesOpen"] is not None and place is not None and place not in joined:
+                yield f"{payload.label} is about a passage to {place}, but none leads there"
         if payload.cls.name == "WarningSeen" and payload["seenAilment"] not in ailing:
             yield f"{payload.label} names ailment {payload['seenAilment']}, but the story starts with no ailment of that serial"
     for given, second in world.sent():

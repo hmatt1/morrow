@@ -363,6 +363,7 @@ def friend(told: dict[str, dict], **fields: object) -> None:
     """Pip has met somebody from another world, and thinks well of them."""
     seen = {"nameShown": "Bramble", "species": "life:Species_Morrow", **grown_body()}
     del seen["committedMeasures"]
+    seen["partsSeen"] = seen.pop("bodyParts")
     told["Bramble"] = {"@id": "life:Bramble", "@type": "Outsider", "key": "their-world/1", "lastSeen": seen, "seenSecond": 3000, **fields}
     knows("Bramble", "Fun")(told)
 
@@ -593,7 +594,7 @@ def test_every_story_the_rules_were_made_for_is_told() -> None:
     told, problems = read_all(load(ROOT))
     assert problems == []
     names = {"Blanket", "Watching", "Apple", "LastApple", "Grandchild", "Touch", "TimeAway"}
-    names |= {"Friend", "Stranger", "OneSided", "LostConnection", "Twins", "TwoEggs", "Wing"}
+    names |= {"Friend", "Stranger", "OneSided", "LostConnection", "Twins", "TwoEggs", "Wing", "Stove", "Door"}
     assert {f"Story_{name}" for name in names} == {story.name for story in told}
 
 

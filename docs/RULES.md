@@ -77,6 +77,10 @@ The ontology is the foundation of the whole game, so it must stay flexible: numb
    - A check: Every definition is used by something, or says in keptFor what will use it. (`check_nothing_is_unused` in `causality.py`)
 9. **Nothing depends on the samples.** All that is there only to try things out can be thrown away at once.
    - A check: Nothing outside ontology/samples names anything in it, so every sample can be thrown away. (`check_samples_stay_apart` in `structure.py`)
+10. **The ontology says how the game is built.** For everything it describes it says how that is held and changed in an entity component system: what is an entity, which components it has, and which systems read and write them, in which order. *Why:* So that reading it shows how the game works, before any of it is written.
+   - The schema: Whatever holds records says whether each of them is an entity of its own or kept whole with what holds it. One that is an entity of its own has an owner and something that tells it apart, and is never inside another record. (`check_storage` in `structure.py`)
+   - A check: Each system says what it touches, in a way its place in the order and what it runs for allow. (`check_systems` in `structure.py`)
+   - A check: Every component is written by something that runs for each of its owners, and one that is writeOnce by only one thing. (`check_writers` in `structure.py`)
 
 ## Checks and stories
 

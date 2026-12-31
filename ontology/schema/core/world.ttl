@@ -7,7 +7,7 @@
 #
 # A component's property holds one value, a table (keyedBy), one record that can be missing, or a list of records. A list
 # says what tells its records apart (identifiedBy) and how it is bounded: keepsAtMost, keepsHours, replacedEachStep, untilEnded or
-# keptForGood.
+# keptForGood. Whatever holds records says in storedAs whether each is an entity of its own.
 # Records keep what happened and what speaks for something, never what a formula made of it.
 
 # =============================================================================
@@ -38,6 +38,11 @@ life:thing a owl:ObjectProperty ;
     rdfs:domain life:Participants ;
     rdfs:range life:Thing ;
     rdfs:comment "The thing it is done with." .
+
+life:tool a owl:ObjectProperty ;
+    rdfs:domain life:Participants ;
+    rdfs:range life:Thing ;
+    rdfs:comment "The thing that is used for it. Never the same as its thing." .
 
 life:place a owl:ObjectProperty ;
     rdfs:domain life:Participants ;
@@ -121,6 +126,35 @@ life:heldBy a owl:ObjectProperty ;
     rdfs:comment "Whoever holds it." .
 
 # =============================================================================
+# The ways between places
+# =============================================================================
+
+life:Passage a owl:Class ;
+    rdfs:subClassOf life:Record ;
+    rdfs:comment "A way between two places of one home. It is the same from either side, so it doesn't matter which of the two is named first." .
+
+life:onePlace a owl:ObjectProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Passage life:AddPassage ) ] ;
+    rdfs:range life:Place ;
+    rdfs:comment "The place at one end." .
+
+life:otherPlace a owl:ObjectProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Passage life:AddPassage ) ] ;
+    rdfs:range life:Place ;
+    rdfs:comment "The place at the other end." .
+
+life:passageKind a owl:ObjectProperty ;
+    rdfs:domain life:Passage ;
+    rdfs:range life:PassageKindDefinition ;
+    rdfs:comment "Its kind." .
+
+life:openness a owl:DatatypeProperty ;
+    rdfs:domain life:Passage ;
+    rdfs:range xsd:double ;
+    life:unit life:Level ; life:moreMeans "more of what is given Next gets through" ;
+    rdfs:comment "How open it is now. At 0 it is shut: nothing gets through, and nobody goes that way by themselves. It stays as it is until somebody does something that leaves it open or shut." .
+
+# =============================================================================
 # What happens and what is done
 # =============================================================================
 
@@ -186,7 +220,7 @@ life:emitter a owl:ObjectProperty ;
 
 life:World a owl:Class ;
     rdfs:subClassOf life:Entity ;
-    rdfs:comment "Everything there is in one save. There is exactly one." .
+    rdfs:comment "Everything there is in one save. There is exactly one, so each of its components is there once: what an entity component system calls a singleton." .
 
 life:Agent a owl:Class ;
     rdfs:subClassOf life:Entity , life:Someone ;
@@ -310,11 +344,25 @@ life:PendingInputs a owl:Class ;
     rdfs:comment "What has been asked of the world from outside." .
 
 life:pendingInputs a owl:ObjectProperty ;
+    life:storedAs "OwnEntity" ;
     life:identifiedBy ( life:inputId ) ;
     life:untilEnded true ;
     rdfs:domain life:PendingInputs ;
     rdfs:range life:Input ;
     rdfs:comment "Every input that is waiting, and those applied lately. An input whose id is already here does nothing. Receiving removes an applied one after the world's inputsKeptHours." .
+
+life:Passages a owl:Class ;
+    rdfs:subClassOf life:Component ;
+    life:ownedBy life:World ;
+    rdfs:comment "How places hang together. In a home that has none, anybody can go from each place to any other, and nothing gets from one to the next." .
+
+life:passages a owl:ObjectProperty ;
+    life:storedAs "OwnEntity" ;
+    life:identifiedBy ( life:onePlace life:otherPlace ) ;
+    life:keptForGood true ;
+    rdfs:domain life:Passages ;
+    rdfs:range life:Passage ;
+    rdfs:comment "Each passage. There is one at most between two places, whichever is named first, so there are never many." .
 
 life:HappeningsUnderWay a owl:Class ;
     rdfs:subClassOf life:Component ;
@@ -322,6 +370,7 @@ life:HappeningsUnderWay a owl:Class ;
     rdfs:comment "What is happening by itself right now." .
 
 life:happeningsUnderWay a owl:ObjectProperty ;
+    life:storedAs "OwnEntity" ;
     life:identifiedBy ( life:serial ) ;
     life:untilEnded true ;
     rdfs:domain life:HappeningsUnderWay ;
@@ -334,6 +383,7 @@ life:AfterEffects a owl:Class ;
     rdfs:comment "What completed actions still do." .
 
 life:afterEffects a owl:ObjectProperty ;
+    life:storedAs "OwnEntity" ;
     life:identifiedBy ( life:serial ) ;
     life:untilEnded true ;
     rdfs:domain life:AfterEffects ;
@@ -346,6 +396,7 @@ life:Occurrences a owl:Class ;
     rdfs:comment "What has taken place lately." .
 
 life:occurrences a owl:ObjectProperty ;
+    life:storedAs "OwnEntity" ;
     life:identifiedBy ( life:serial ) ;
     life:keepsHours life:occurrencesKeptHours ;
     rdfs:domain life:Occurrences ;
@@ -389,6 +440,7 @@ life:Whereabouts a owl:Class ;
     rdfs:comment "Where it is." .
 
 life:whereabouts a owl:ObjectProperty ;
+    life:storedAs "Whole" ;
     life:optional true ;
     rdfs:domain life:Whereabouts ;
     rdfs:range life:Location ;
@@ -418,6 +470,7 @@ life:Exposures a owl:Class ;
     rdfs:comment "Every signal that reaches it during a step." .
 
 life:exposures a owl:ObjectProperty ;
+    life:storedAs "OwnEntity" ;
     life:identifiedBy ( life:signal life:source ) ;
     life:replacedEachStep true ;
     rdfs:domain life:Exposures ;

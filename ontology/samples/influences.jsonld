@@ -189,6 +189,19 @@
       "responseCurve": "Linear", "during": "Both"
     },
     {
+      "@id": "life:Influence_HeatOnWarmth", "@type": "InfluenceDefinition",
+      "summary": "Something hot nearby warms it.",
+      "cause": "life:Signal_Heat", "effect": "life:State_Warmth", "strength": 0.02, "strengthPer": "life:Timescale_Minute",
+      "responseCurve": "Linear", "during": "Both"
+    },
+    {
+      "@id": "life:Influence_HeatOnStress", "@type": "InfluenceDefinition",
+      "summary": "Getting warm calms it, the more the colder it is.",
+      "cause": "life:Signal_Heat", "effect": "life:State_Stress", "strength": -0.03, "strengthPer": "life:Timescale_Minute",
+      "responseCurve": "Linear",
+      "scaledBy": [{ "quantity": "life:State_Warmth", "inverted": true }]
+    },
+    {
       "@id": "life:Influence_CompanyOnCompany", "@type": "InfluenceDefinition",
       "summary": "Somebody being there for it is what it needs from others.",
       "cause": "life:Signal_Company", "effect": "life:State_Company", "strength": 0.03, "strengthPer": "life:Timescale_Minute",
@@ -226,6 +239,13 @@
       "cause": "life:Signal_Daylight", "effect": "life:State_Tiredness", "strength": 0.03, "strengthPer": "life:Timescale_Hour",
       "responseCurve": "Linear",
       "scaledBy": [{ "quantity": "life:Gene_Nocturnal" }]
+    },
+
+    {
+      "@id": "life:Influence_LamplightOnTiredness", "@type": "InfluenceDefinition",
+      "summary": "A lamp in the evening keeps it up a little longer.",
+      "cause": "life:Signal_Lamplight", "effect": "life:State_Tiredness", "strength": -0.02, "strengthPer": "life:Timescale_Hour",
+      "responseCurve": "Linear"
     },
 
     {

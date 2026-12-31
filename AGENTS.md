@@ -18,6 +18,7 @@ in `ATLAS.md` before searching.
 | Change the build | `tools/morrow_ontology`: `model.py` reads, `structure.py` checks form, `inheritance.py` genomes and bodies, `kinship.py` who is related, `causality.py` what can ever happen |
 
 - Never edit `ATLAS.md`, `docs/RULES.md` or `ontology/context.jsonld`. They are written by `uv run morrow-ontology build`.
+- The simulation will be an entity component system. Whatever is saved says how it is held (`storedAs`), and every system what it reads and writes.
 - What only this game forbids is a Game rule, never something the vocabulary can't say. Taking such a rule out of `rules.ttl` lifts it, and nothing else has to change.
 - `ontology/samples/directions` holds ways the game could go. Each is laid over the samples and may differ from them only in data.
 - Every number has a unit and says what more of it means. Numbers and algorithms change often, so no check or story may depend on one.

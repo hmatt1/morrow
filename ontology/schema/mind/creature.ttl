@@ -166,6 +166,7 @@ life:CurrentIntent a owl:Class ;
     rdfs:comment "What an agent wants to do and hasn't started." .
 
 life:currentIntent a owl:ObjectProperty ;
+    life:storedAs "Whole" ;
     life:optional true ;
     rdfs:domain life:CurrentIntent ;
     rdfs:range life:Intent ;
@@ -177,10 +178,13 @@ life:CurrentActivity a owl:Class ;
     rdfs:comment "What an agent is doing." .
 
 life:currentActivity a owl:ObjectProperty ;
+    life:storedAs "OwnEntity" ;
+    life:storedBecause "Others take part in it, and exposures, occurrences and experiences refer to it by its serial." ;
+    life:identifiedBy ( life:serial ) ;
     life:optional true ;
     rdfs:domain life:CurrentActivity ;
     rdfs:range life:Activity ;
-    rdfs:comment "Its activity, if any. While an exclusive one names a thing, that thing is taken. Nothing else stores that." .
+    rdfs:comment "Its activity, if any. While an exclusive one names a thing, as its thing or its tool, that thing is taken. Nothing else stores that." .
 
 life:Emergencies a owl:Class ;
     rdfs:subClassOf life:Component ;
@@ -188,6 +192,7 @@ life:Emergencies a owl:Class ;
     rdfs:comment "Whom a caretaker is saving. That is apart from what they are doing, so any number can be saved at once." .
 
 life:emergencies a owl:ObjectProperty ;
+    life:storedAs "OwnEntity" ;
     life:identifiedBy ( life:serial ) ;
     life:untilEnded true ;
     rdfs:domain life:Emergencies ;
@@ -204,6 +209,7 @@ life:PushEffects a owl:Class ;
     rdfs:comment "What each push did to its states in the last step, so that it can learn from it." .
 
 life:pushEffects a owl:ObjectProperty ;
+    life:storedAs "OwnEntity" ;
     life:identifiedBy ( life:influence life:source ) ;
     life:replacedEachStep true ;
     rdfs:domain life:PushEffects ;
@@ -220,6 +226,7 @@ life:Impressions a owl:Class ;
     rdfs:comment "What it has learned to expect: its beliefs, tastes, attachments and relationships." .
 
 life:impressions a owl:ObjectProperty ;
+    life:storedAs "OwnEntity" ;
     life:identifiedBy ( life:cue life:dimension life:how life:asPartner ) ;
     life:keepsAtMost life:impressionsKept ;
     life:forgetsLowest ( life:goodFading life:goodLasting life:badFading life:badLasting ) ;
@@ -231,9 +238,10 @@ life:impressions a owl:ObjectProperty ;
 life:Experiences a owl:Class ;
     rdfs:subClassOf life:Component ;
     life:ownedBy life:Creature ;
-    rdfs:comment "What it has been through, kept for one reason or another. One experience can be kept for several." .
+    rdfs:comment "What it has been through, kept for one reason or another. One experience can be kept for several: it is the same one in each of these lists, by its serial, and is gone once none of them has it." .
 
 life:firstExperiences a owl:ObjectProperty ;
+    life:storedAs "OwnEntity" ;
     life:identifiedBy ( life:event ) ;
     life:keepsAtMost life:firstExperiencesKept ;
     life:forgetsLowest ( life:startSecond ) ;
@@ -242,6 +250,7 @@ life:firstExperiences a owl:ObjectProperty ;
     rdfs:comment "Its first of each action and happening." .
 
 life:sharedExperiences a owl:ObjectProperty ;
+    life:storedAs "OwnEntity" ;
     life:identifiedBy ( life:serial ) ;
     life:keepsAtMost life:sharedExperiencesKept ;
     life:forgetsLowest ( life:startSecond ) ;
@@ -250,6 +259,7 @@ life:sharedExperiences a owl:ObjectProperty ;
     rdfs:comment "Those it had with a partner." .
 
 life:lateExperiences a owl:ObjectProperty ;
+    life:storedAs "OwnEntity" ;
     life:identifiedBy ( life:serial ) ;
     life:keepsHours life:experiencesKeptHours ;
     rdfs:domain life:Experiences ;
@@ -262,6 +272,7 @@ life:Traces a owl:Class ;
     rdfs:comment "Causes whose outcome may still come." .
 
 life:traces a owl:ObjectProperty ;
+    life:storedAs "OwnEntity" ;
     life:identifiedBy ( life:dimension life:source life:signal ) ;
     life:untilEnded true ;
     rdfs:domain life:Traces ;
@@ -274,6 +285,7 @@ life:Sightings a owl:Class ;
     rdfs:comment "Where it believes things are. It can be wrong." .
 
 life:sightings a owl:ObjectProperty ;
+    life:storedAs "OwnEntity" ;
     life:identifiedBy ( life:seenThing ) ;
     life:keepsAtMost life:sightingsKept ;
     life:forgetsLowest ( life:lastSecond ) ;

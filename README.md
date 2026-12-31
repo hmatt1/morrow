@@ -18,14 +18,15 @@ checks them. There is no simulation yet, no drawing and no app. What is here sho
 
 | | |
 | --- | --- |
-| Built | Needs, moods, illness and fair death. Learning, memory of individuals, choosing. Things, places, weather and seasons. Permanent identities, genes that build bodies part by part, abilities that come from the body. Friends' pets, eggs from friendship, families and homes |
-| Next | How it all maps to an entity component system, connected places, trade-offs in growth, how feelings show on any body, populations |
+| Built | Needs, moods, illness and fair death. Learning, memory of individuals, choosing. Things, places, weather and seasons. Permanent identities, genes that build bodies part by part, abilities that come from the body. Friends' pets, eggs from friendship, families and homes. Connected places, and how it all maps to an entity component system |
+| Being fixed | A review found that agreements between two phones, family trees and saved bodies aren't safe to rely on yet |
+| Next | Trade-offs in growth, how feelings show on any body, populations |
 
 The numbers are first guesses. The creatures, objects and stories are samples to try the vocabulary with, not the game's content.
 
 ## Read this first
 
-- **[ATLAS.md](ATLAS.md)**: everything there is, in plain words, and what influences what
+- **[ATLAS.md](ATLAS.md)**: everything there is, in plain words: how the game is built, and what influences what
 - **[docs/RULES.md](docs/RULES.md)**: what must always hold, and what enforces it
 - [docs/SIMULATION.md](docs/SIMULATION.md): the current method for working out a life. It may change freely
 - [docs/MECHANICS.md](docs/MECHANICS.md): 108 mechanics from related games, and how far an earlier version could describe them

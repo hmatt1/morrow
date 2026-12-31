@@ -18,12 +18,14 @@ life:ActionShape a sh:NodeShape ;
     sh:property [ sh:path life:involves ; sh:datatype life:RoleBesidesDoer ] ;
     sh:property [ sh:path life:otherIs ; sh:datatype life:OtherKind ] ;
     sh:property [ sh:path life:needsAffordance ; sh:class life:AffordanceDefinition ] ;
+    sh:property [ sh:path life:toolNeedsAffordance ; sh:class life:AffordanceDefinition ] ;
     sh:property [ sh:path life:endsWhen ; sh:class life:Test ] ;
     sh:property [ sh:path life:exclusive ; sh:datatype xsd:boolean ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:occupiesOther ; sh:datatype xsd:boolean ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:emergency ; sh:datatype xsd:boolean ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:declinedWhen ; sh:class life:Test ] ;
     sh:property [ sh:path life:moves ; sh:class life:Move ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:leavesOpen ; sh:datatype xsd:double ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:makes ; sh:class life:Making ] ;
     sh:property [ sh:path life:staysInside ; sh:datatype xsd:boolean ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:effort ; sh:datatype xsd:double ; sh:maxCount 1 ] ;
@@ -47,6 +49,14 @@ life:ActionThingRule a sh:NodeShape ;
     sh:or (
         [ sh:property [ sh:path life:involves ; sh:hasValue "Thing"^^life:RoleBesidesDoer ] ]
         [ sh:property [ sh:path life:needsAffordance ; sh:maxCount 0 ] ]
+    ) .
+
+life:ActionToolRule a sh:NodeShape ;
+    sh:targetClass life:ActionDefinition ;
+    sh:message "An action that involves a Tool says in toolNeedsAffordance what makes a thing one, and no other action has that." ;
+    sh:xone (
+        [ sh:property [ sh:path life:involves ; sh:hasValue "Tool"^^life:RoleBesidesDoer ] ; sh:property [ sh:path life:toolNeedsAffordance ; sh:minCount 1 ] ]
+        [ sh:not [ sh:property [ sh:path life:involves ; sh:hasValue "Tool"^^life:RoleBesidesDoer ] ] ; sh:property [ sh:path life:toolNeedsAffordance ; sh:maxCount 0 ] ]
     ) .
 
 life:ActionOtherRule a sh:NodeShape ;

@@ -52,7 +52,7 @@ life:admitWhen a owl:ObjectProperty ;
 life:Home a owl:Class ;
     rdfs:subClassOf life:Entity ;
     life:kindDefinedBy life:HomeKindDefinition ;
-    rdfs:comment "One household: the places that belong together, and whoever lives in them. A resident's home is the home of the place it is in, so moving to a place of another home moves both at once. By itself a creature only goes between places of its own home. A guest isn't a resident." .
+    rdfs:comment "One household: the places that belong together, and whoever lives in them. A resident's home is the home of the place it is in, so moving to a place of another home moves both at once. By itself a creature only goes between places of its own home, and by the passages between them if it has any. A guest isn't a resident." .
 
 life:HomeKind a owl:Class ;
     rdfs:subClassOf life:Component ;
@@ -97,6 +97,7 @@ life:Reservations a owl:Class ;
     rdfs:comment "The places a home keeps free for children." .
 
 life:reservations a owl:ObjectProperty ;
+    life:storedAs "OwnEntity" ;
     life:identifiedBy ( life:childKey ) ;
     life:untilEnded true ;
     rdfs:domain life:Reservations ;
@@ -119,6 +120,7 @@ life:Deliveries a owl:Class ;
     rdfs:comment "Which children have come to a home. It only ever gains some, so none can come twice." .
 
 life:deliveries a owl:ObjectProperty ;
+    life:storedAs "OwnEntity" ;
     life:identifiedBy ( life:childKey ) ;
     life:keptForGood true ;
     rdfs:domain life:Deliveries ;

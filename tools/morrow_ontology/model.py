@@ -9,7 +9,8 @@ What there can be, from the schema and shapes:
 - `o.kinds_of("Test")` lists the classes that are some kind of a class, abstract or not: here every test.
 - `Field.kind` says what a value is: "number" (with a `unit`), "text", "flag", "choice" (one of `choices`), "reference" (a
   name) or "nested" (a part or record written inside). `many` makes it a list and `keyed_by` a table.
-- `o.components()`, `o.entities` and `o.units` are what a world is made of. `Component.fields[..].bound` says how a list is kept.
+- `o.components()`, `o.entities` and `o.units` are what a world is made of. `Component.fields[..].bound` says how a list is kept,
+  and `stored_as` whether each of its records is an entity of its own.
 
 What there is, from ontology/data, and from ontology/samples unless it is loaded without them:
 
@@ -211,6 +212,8 @@ class Field:
     locked_by: str | None
     identified_by: tuple[str, ...]
     bound: Bound | None
+    stored_as: str | None  # one of the names in Storage, for whatever holds records
+    stored_because: str | None
 
 
 @dataclass(frozen=True)
@@ -477,6 +480,8 @@ class Ontology:
             locked_by=self._said(prop, LIFE.lockedBy),
             identified_by=tuple(name_of(p) for p in Collection(self.schema, identity)) if identity is not None else (),
             bound=bound,
+            stored_as=self._said(prop, LIFE.storedAs),
+            stored_because=self._said(prop, LIFE.storedBecause),
         )
 
     def _kind(self, prop: URIRef, value_range: Node | None, choices: tuple[str, ...]) -> str:

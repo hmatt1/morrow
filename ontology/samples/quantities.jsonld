@@ -44,6 +44,8 @@
     { "@id": "life:Signal_Daylight", "@type": "SignalDefinition", "summary": "Light from the sky." },
     { "@id": "life:Signal_Winter", "@type": "SignalDefinition", "summary": "The depth of winter outside." },
     { "@id": "life:Signal_ColdAir", "@type": "SignalDefinition", "summary": "Cold air around it." },
+    { "@id": "life:Signal_Heat", "@type": "SignalDefinition", "summary": "Warmth from something hot nearby." },
+    { "@id": "life:Signal_Lamplight", "@type": "SignalDefinition", "summary": "Light that isn't from the sky." },
     { "@id": "life:Signal_Thunderclap", "@type": "SignalDefinition", "summary": "Thunder overhead." },
     { "@id": "life:Signal_Germs", "@type": "SignalDefinition", "summary": "Someone near being contagious." },
     { "@id": "life:Signal_BeingEaten", "@type": "SignalDefinition", "summary": "A thing being bitten off." },
@@ -88,6 +90,7 @@
     { "@id": "life:State_Sweetness", "@type": "StateDefinition", "summary": "How sweet it tastes.", "describes": "Thing", "startingLevel": 0 },
     { "@id": "life:State_Savoriness", "@type": "StateDefinition", "summary": "How savory it tastes.", "describes": "Thing", "startingLevel": 0 },
     { "@id": "life:State_Rot", "@type": "StateDefinition", "summary": "How far it has spoiled. Something fresh is halfway there after two days.", "describes": "Thing", "startingLevel": 0, "restingLevel": 1, "halfLifeHours": 48 },
+    { "@id": "life:State_Gaps", "@type": "StateDefinition", "summary": "How much gets through its walls.", "describes": "Thing", "startingLevel": 0 },
     { "@id": "life:State_Openness", "@type": "StateDefinition", "summary": "How far the weather gets in.", "describes": "Place", "startingLevel": 0.3 },
 
     {

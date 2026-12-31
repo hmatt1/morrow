@@ -199,10 +199,11 @@ life:Body a owl:Class ;
     rdfs:comment "The parts a creature has and how far they have grown. Which parts there are is settled as it begins. The saved body is the truth: it is never grown again from the genome, whatever the rules have become." .
 
 life:bodyParts a owl:ObjectProperty ;
+    life:storedAs "OwnEntity" ;
     life:identifiedBy ( life:block life:address life:onSide ) ;
     life:keptForGood true ;
     life:lockedBy life:committedMeasures ;
-    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Body life:Appearance ) ] ;
+    rdfs:domain life:Body ;
     rdfs:range life:BodyPart ;
     rdfs:comment "Its parts. How many there can be is in the limits of its species." .
 
@@ -256,6 +257,8 @@ life:CommittedBody a owl:Class ;
     rdfs:comment "Everything about a body that is settled for the rest of its life. It only ever gains records." .
 
 life:committedMeasures a owl:ObjectProperty ;
+    life:storedAs "Whole" ;
+    life:storedBecause "It only ever gains records, and is read together with the body it is about." ;
     life:identifiedBy ( life:block life:address life:onSide life:channel ) ;
     life:keptForGood true ;
     rdfs:domain life:CommittedBody ;
@@ -272,6 +275,8 @@ life:suppressed a owl:DatatypeProperty ;
     rdfs:comment "Whether it stopped because the way its part went doesn't favor it, and not because its own window closed." .
 
 life:committedDirections a owl:ObjectProperty ;
+    life:storedAs "Whole" ;
+    life:storedBecause "It only ever gains records, and is read together with the body it is about." ;
     life:identifiedBy ( life:block life:address life:onSide ) ;
     life:keptForGood true ;
     rdfs:domain [ a owl:Class ; owl:unionOf ( life:CommittedBody life:Appearance ) ] ;
@@ -283,6 +288,8 @@ life:CommittedDirection a owl:Class ;
     rdfs:comment "The way one part went, for good." .
 
 life:committedJoins a owl:ObjectProperty ;
+    life:storedAs "Whole" ;
+    life:storedBecause "It only ever gains records, and is read together with the body it is about." ;
     life:identifiedBy ( life:block life:address life:onSide life:joinedBlock life:joinedAddress life:joinedSide ) ;
     life:keptForGood true ;
     rdfs:domain [ a owl:Class ; owl:unionOf ( life:CommittedBody life:Appearance ) ] ;

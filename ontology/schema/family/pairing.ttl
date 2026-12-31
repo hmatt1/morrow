@@ -127,6 +127,7 @@ life:Proposals a owl:Class ;
     rdfs:comment "Pairings that aren't final here yet." .
 
 life:offers a owl:ObjectProperty ;
+    life:storedAs "OwnEntity" ;
     life:identifiedBy ( life:pairingKey life:parentOffered ) ;
     life:untilEnded true ;
     rdfs:domain life:Proposals ;
@@ -148,6 +149,7 @@ life:brings a owl:ObjectProperty ;
     rdfs:comment "What it brings." .
 
 life:proposals a owl:ObjectProperty ;
+    life:storedAs "OwnEntity" ;
     life:identifiedBy ( life:pairingKey life:approvedBy ) ;
     life:untilEnded true ;
     rdfs:domain life:Proposals ;
@@ -175,6 +177,7 @@ life:Pairings a owl:Class ;
     rdfs:comment "Every pairing that is final." .
 
 life:pairings a owl:ObjectProperty ;
+    life:storedAs "OwnEntity" ;
     life:identifiedBy ( life:pairingKey ) ;
     life:keptForGood true ;
     rdfs:domain life:Pairings ;

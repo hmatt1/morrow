@@ -70,6 +70,7 @@ life:geneticOrigin a owl:DatatypeProperty ;
     rdfs:comment "The one conception its genome came from, compared whole like a key. Twins share one, and nobody else does: siblings have one each. It needn't be the key of anyone. Missing when it isn't known here." .
 
 life:descent a owl:ObjectProperty ;
+    life:storedAs "Whole" ;
     life:optional true ;
     rdfs:domain life:Lineage ;
     rdfs:range life:Descent ;
@@ -114,6 +115,7 @@ life:LastSeen a owl:Class ;
     rdfs:comment "What somebody from elsewhere was like when last met." .
 
 life:lastSeen a owl:ObjectProperty ;
+    life:storedAs "Whole" ;
     life:optional true ;
     rdfs:domain life:LastSeen ;
     rdfs:range life:Appearance ;
@@ -135,6 +137,11 @@ life:nameShown a owl:DatatypeProperty ;
     rdfs:range xsd:string ;
     rdfs:comment "What its player called it. It can change, and says nothing about who it is. Missing when it had no name." .
 
+life:partsSeen a owl:ObjectProperty ;
+    rdfs:domain life:Appearance ;
+    rdfs:range life:BodyPart ;
+    rdfs:comment "The parts of its body as they were then. They are a copy: whoever it shows goes on growing without them." .
+
 life:seenStates a owl:ObjectProperty ;
     rdfs:domain [ a owl:Class ; owl:unionOf ( life:Appearance life:VisitEvent ) ] ;
     rdfs:range life:SeenState ;
@@ -152,6 +159,8 @@ life:Portraits a owl:Class ;
     rdfs:comment "How somebody looked at the turns of its life. That can't be worked out later from a grown body." .
 
 life:portraits a owl:ObjectProperty ;
+    life:storedAs "Whole" ;
+    life:storedBecause "A portrait never changes, and is only ever drawn or shown to a friend as it is." ;
     life:identifiedBy ( life:occasion life:stage ) ;
     life:keptForGood true ;
     rdfs:domain life:Portraits ;

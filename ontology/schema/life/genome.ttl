@@ -212,12 +212,14 @@ life:Genome a owl:Class ;
     rdfs:comment "Everything a creature inherited, shown or not. It is what the creature can pass on, and never changes." .
 
 life:firstSet a owl:ObjectProperty ;
+    life:storedAs "Whole" ;
     life:optional true ;
     rdfs:domain [ a owl:Class ; owl:unionOf ( life:Genome life:Contribution life:Offspring ) ] ;
     rdfs:range life:GeneSet ;
     rdfs:comment "The set from its first parent. A founder's is drawn." .
 
 life:secondSet a owl:ObjectProperty ;
+    life:storedAs "Whole" ;
     life:optional true ;
     rdfs:domain [ a owl:Class ; owl:unionOf ( life:Genome life:Contribution life:Offspring ) ] ;
     rdfs:range life:GeneSet ;

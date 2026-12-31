@@ -55,6 +55,7 @@ life:Visits a owl:Class ;
     rdfs:comment "Every time a pet of this world met somebody from another." .
 
 life:visits a owl:ObjectProperty ;
+    life:storedAs "OwnEntity" ;
     life:identifiedBy ( life:visitKey ) ;
     life:keptForGood true ;
     rdfs:domain life:Visits ;
@@ -62,6 +63,9 @@ life:visits a owl:ObjectProperty ;
     rdfs:comment "Each visit. There are only as many as times that two players met." .
 
 life:playing a owl:ObjectProperty ;
+    life:storedAs "OwnEntity" ;
+    life:storedBecause "It is an activity like any other, and is referred to like one." ;
+    life:identifiedBy ( life:serial ) ;
     life:optional true ;
     rdfs:domain life:Visits ;
     rdfs:range life:Activity ;

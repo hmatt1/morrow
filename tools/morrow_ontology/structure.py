@@ -129,7 +129,7 @@ def check_choices(o: Ontology) -> list[str]:
         path = o.shapes.value(shape, SH.path)
         where = f"the shape of {name_of(path)}" if isinstance(path, URIRef) else name_of(shape)
         problems.append(f"{where} writes its own choices with sh:in: declare the list in the schema, and name it with sh:datatype")
-    used = {o.schema.value(prop, RDFS.range) for prop in o.properties()} | {LIFE.Enforcement}
+    used = {o.schema.value(prop, RDFS.range) for prop in o.properties()} | {LIFE.Enforcement, LIFE.Storage}
     for listed in sorted(o.schema.subjects(RDF.type, RDFS.Datatype), key=str):
         names = o.choices(listed)
         if not names or len(set(names)) != len(names):
@@ -276,7 +276,7 @@ def component_field_problems(o: Ontology, c: Component, f: Field, concrete: set[
         yield f"is keyedBy {f.keyed_by}, which is not a definition class with instances"
     if f.keyed_by is not None and (f.bound or f.kind == "nested"):
         yield "is a table, so it holds one plain value for each key"
-    if f.identified_by and not f.bound:
+    if f.identified_by and not f.bound and not f.optional:
         yield "is a list, so it must say how it is bounded"
     if f.kind == "nested" and not f.bound and not f.optional:
         yield "holds one record, which must be optional"
@@ -301,6 +301,44 @@ def component_field_problems(o: Ontology, c: Component, f: Field, concrete: set[
             yield f"neverForgets a {kept}, but it has no limit or nothing that tells its records apart can be one"
     if f.bound.how in ("keepsAtMost", "keepsHours") and f.bound.limit not in o.classes["WorldRulesDefinition"].fields:
         yield f"must give {f.bound.how} the name of a field of WorldRulesDefinition, because numbers live in data"
+
+
+@enforces("Ontology 10", by="Schema")
+def check_storage(o: Ontology) -> list[str]:
+    """Whatever holds records says whether each of them is an entity of its own or kept whole with what holds it. One that is an entity of
+    its own has an owner and something that tells it apart, and is never inside another record."""
+    problems = []
+    ways = o.choices(LIFE.Storage)
+    in_components = {f.name for c in o.components() for f in c.fields.values()}
+    for prop in sorted(o.schema.subjects(LIFE.storedAs), key=str):
+        if name_of(prop) not in in_components:
+            problems.append(f"{name_of(prop)} says storedAs, but no component has it: what is in a record is kept with that record")
+    for c in o.components():
+        for f in c.fields.values():
+            problems += [f"{c.name}.{f.name} {problem}" for problem in storage_problems(c, f, ways)]
+        for path, inner in held_in(o, c):
+            if "." in path and inner.stored_as == "OwnEntity":
+                problems.append(f"{c.name}.{path} is an OwnEntity, but it is inside a record, and that is kept in one piece")
+    return problems
+
+
+def storage_problems(c: Component, f: Field, ways: tuple[str, ...]) -> Iterator[str]:
+    if f.kind != "nested":
+        if f.stored_as:
+            yield "says storedAs, but holds no records"
+        return
+    if f.stored_as not in ways:
+        yield f"holds records, so it must say in storedAs whether each is one of {', '.join(ways)}"
+        return
+    if f.stored_as == "OwnEntity" and not f.identified_by:
+        yield "is an OwnEntity, so it must say in identifiedBy what tells it apart"
+    if f.stored_as == "OwnEntity" and not c.owned_by:
+        yield "is an OwnEntity, so its component must say in ownedBy whose it is"
+    unusual = (f.stored_as == "Whole") == (f.bound is not None)
+    if unusual and not f.stored_because:
+        yield f"must say in storedBecause why {'a list is kept Whole' if f.bound else 'a single record is an OwnEntity'}"
+    if f.stored_because and not unusual:
+        yield "says storedBecause, but nobody would expect it to be stored in another way"
 
 
 # ---- What is held by there being no way to write it ----
@@ -491,6 +529,7 @@ def check_shapes(o: Ontology) -> list[str]:
 # ---- Contracts ----
 
 
+@enforces("Ontology 10")
 def check_systems(o: Ontology) -> list[str]:
     """Each system says what it touches, in a way its place in the order and what it runs for allow."""
     problems = []
@@ -616,6 +655,7 @@ def reach_problems(s: Entry, components: dict[str, Component]) -> Iterator[str]:
                 yield f"reads {name}, which is neither its own nor the World's: it belongs in sees"
 
 
+@enforces("Ontology 10")
 def check_writers(o: Ontology) -> list[str]:
     """Every component is written by something that runs for each of its owners, and one that is writeOnce by only one thing."""
     problems = []
@@ -685,7 +725,7 @@ def scopes(o: Ontology, d: Entry) -> dict[str, Scope]:
     kind = d.cls.name
     if kind == "InfluenceDefinition":
         by_signal = o.is_kind_of(d["cause"], "SignalDefinition")
-        roles = alone | {"Doer", "Other", "Thing", "Place"} if by_signal else alone
+        roles = alone | {"Doer", "Other", "Thing", "Tool", "Place"} if by_signal else alone
         why = "only an influence whose cause is a signal knows who was involved"
         return dict.fromkeys(("onlyWhen", "scaledBy"), Scope(roles, owner_of(o, d["effect"]) == "Creature", why))
     if kind == "ActionDefinition":
@@ -698,7 +738,8 @@ def scopes(o: Ontology, d: Entry) -> dict[str, Scope]:
     if kind == "HappeningDefinition":
         return dict.fromkeys(("onlyWhen", "emits"), Scope(alone | {"Place"}, False, why))
     if kind == "ThingKindDefinition":
-        return {"emits": Scope(alone | {"Thing", "Place"}, False, why), "goneWhen": Scope(alone, False, why)}
+        itself = dict.fromkeys(("goneWhen", "letsThroughScaledBy"), Scope(alone, False, why))
+        return {"emits": Scope(alone | {"Thing", "Place"}, False, why), **itself}
     if kind == "PlaceKindDefinition":
         return {"emits": Scope(alone | {"Place"}, False, why)}
     if kind == "IllnessDefinition":
@@ -744,10 +785,10 @@ def check_roles(o: Ontology) -> list[str]:
 
 
 EMITS_TO = {
-    "ActionDefinition": {"Doer", "Other", "Thing", "Place", "Bystanders"},
+    "ActionDefinition": {"Doer", "Other", "Thing", "Tool", "Place", "Bystanders"},
     "HappeningDefinition": {"Everyone", "Things", "Places"},
-    "ThingKindDefinition": {"Inside", "Holder"},
-    "PlaceKindDefinition": {"Inside"},
+    "ThingKindDefinition": {"Inside", "Holder", "Around"},
+    "PlaceKindDefinition": {"Inside", "Next"},
     "IllnessDefinition": {"Bystanders"},
 }
 MOVE_NEEDS = {
@@ -772,6 +813,7 @@ def check_participants(o: Ontology) -> list[str]:
         needs = [(e.label, {e["to"]} - {"Bystanders"}) for e in action["emits"] if e["to"] in EMITS_TO["ActionDefinition"]]
         needs += [(hope.label, set(hope["from"])) for hope in action["hopes"]]
         needs += [(move.label, MOVE_NEEDS[move["what"]]) for move in parts_in(action, "moves")]
+        needs += [(f"{action.name}.leavesOpen", {"Place"})] if action["leavesOpen"] is not None else []
         for label, roles in needs:
             problems += [f"{at(o, label)} needs a {role}, but {action.name} involves none" for role in sorted(roles - involved)]
     return problems
@@ -799,27 +841,42 @@ def check_influences(o: Ontology) -> list[str]:
 
 
 def check_signal_order(o: Ontology) -> list[str]:
-    """What gives off signals reads only those given before it: cycles first, then happenings, then places. So nothing waits on itself."""
+    """What gives off signals reads only those given before it: cycles first, then happenings, then places. So nothing waits on itself.
+    A signal it reads is never one that places also get later in the same moment, or it would have to wait for that."""
     cycles = {cycle["signal"] for cycle in o.all("CycleDefinition")}
     happenings = {emission["signal"] for happening in o.all("HappeningDefinition") for emission in happening["emits"]}
     readable = {"HappeningDefinition": ("cycles", cycles), "PlaceKindDefinition": ("cycles and happenings", cycles | happenings)}
+    after_places = given_to_places(o, "ThingKindDefinition", "ActionDefinition")
+    later = {"HappeningDefinition": given_to_places(o, "HappeningDefinition") | after_places, "PlaceKindDefinition": after_places}
     problems = []
     for d in o.all("Emitter"):
         says, allowed = readable.get(d.cls.name, ("nothing", set()))
         parts = parts_in(d, "emits") + (d["onlyWhen"] if d.cls.name == "HappeningDefinition" else ())
-        for part in reached(o, parts):
+        for part in reached(o, parts + (d.get("letsThroughScaledBy") or ())):
             quantity = part.get("quantity")
-            if not quantity or quantity in allowed:
+            if not quantity:
                 continue
-            signals = sorted(name for name in behind(o, quantity) - allowed if o.is_kind_of(name, "SignalDefinition"))
-            if signals:
-                quantity = signals[0]
-                problems.append(f"{at(o, part.label)} reads {quantity}, but {d.name} can only read the signals of {says}")
-            elif d.get("reaches") == "World":
+            signals = sorted(name for name in behind(o, quantity) if o.is_kind_of(name, "SignalDefinition"))
+            late = [(name, later[d.cls.name][name]) for name in signals if name in later.get(d.cls.name, {})]
+            if too_early := [name for name in signals if name not in allowed]:
+                problems.append(f"{at(o, part.label)} reads {too_early[0]}, but {d.name} can only read the signals of {says}")
+            elif late:
+                signal, giver = late[0]
+                problems.append(
+                    f"{at(o, part.label)} reads {signal}, but {giver} gives that to places too, and only after {d.name} has read it: "
+                    "let one of them have a signal of its own"
+                )
+            elif d.get("reaches") == "World" and quantity not in allowed:
                 problems.append(
                     f"{at(o, part.label)} reads {quantity}, but {d.name} reaches the World, so it can only read signals of cycles"
                 )
     return problems
+
+
+def given_to_places(o: Ontology, *classes: str) -> dict[str, str]:
+    """The signals that definitions of these classes give to a place itself, each with one that does."""
+    emitters = [d for name in classes for d in o.all(name)]
+    return {e["signal"]: d.name for d in emitters for e in d["emits"] if e["to"] in ("Place", "Places", "Around")}
 
 
 def check_circles(o: Ontology) -> list[str]:

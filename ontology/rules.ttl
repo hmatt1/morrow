@@ -139,6 +139,12 @@ life:Ontology9 a life:Rule ;
     life:statement "Nothing depends on the samples. All that is there only to try things out can be thrown away at once." ;
     life:enforcedBy "Check" .
 
+life:Ontology10 a life:Rule ;
+    life:group life:Ontology ; life:number 10 ;
+    life:statement "The ontology says how the game is built. For everything it describes it says how that is held and changed in an entity component system: what is an entity, which components it has, and which systems read and write them, in which order." ;
+    life:why "So that reading it shows how the game works, before any of it is written." ;
+    life:enforcedBy "Schema" , "Check" .
+
 # =============================================================================
 # Checks and stories
 # =============================================================================

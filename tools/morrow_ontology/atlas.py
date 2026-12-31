@@ -18,7 +18,8 @@ again.
 Morrow is a virtual pet for iPhone. The player sees a creature and looks after it. Underneath is a simulation in which bodies grow,
 moods come and go, and creatures learn from what happens to them. No outcome is written down anywhere: nothing here says that
 blankets are comforting, or that a pet is shy. This page shows what there is, and what can change what. How it is calculated is in
-[docs/SIMULATION.md](docs/SIMULATION.md), and what may never change is in [docs/RULES.md](docs/RULES.md).
+[docs/SIMULATION.md](docs/SIMULATION.md), and what may never change is in [docs/RULES.md](docs/RULES.md). To see how the game itself is put
+together, read [How the game is built](#how-the-game-is-built).
 
 ## The words
 
@@ -35,6 +36,7 @@ blankets are comforting, or that a pet is shy. This page shows what there is, an
 | Influence | One of these pushing another up or down | Being held lowers stress |
 | Dimension | A way in which something can turn out good or bad, which a creature learns to expect | Whether something calms it |
 | Home | One household: the places that belong together, and whoever lives in them | A cottage with a garden |
+| Passage | A way between two places of a home, which can be open or shut | The door to the garden |
 | Visit | A meeting of two pets from different worlds, each on its own phone | A friend's pet comes to play |
 | Pairing | What two homes agreed on so that each gets an egg, the same in both | Bramble's and Pip's |
 | Key | Who somebody is in every world, whatever they are called or look like | |
@@ -290,13 +292,14 @@ def out_of_reach_table(o: Ontology) -> str:
 
 def signal_table(o: Ontology) -> str:
     audience = {"Self": "itself", "Inside": "whoever is inside", "Holder": "whoever holds it", "Bystanders": "whoever is near"}
+    audience |= {"Around": "everything around it", "Next": "whoever is in a place next to it, as far as the way is open"}
     given: dict[str, list[str]] = {}
     for cycle in o.all("CycleDefinition"):
         given.setdefault(cycle["signal"], []).append(f"{plain(cycle.name)}, to every place")
     for d in o.all("Emitter"):
         for emission in d["emits"]:
             to = audience.get(
-                emission["to"], f"the {emission['to']}" if emission["to"] in ("Doer", "Other", "Thing", "Place") else "everyone"
+                emission["to"], f"the {emission['to']}" if emission["to"] in ("Doer", "Other", "Thing", "Tool", "Place") else "everyone"
             )
             given.setdefault(emission["signal"], []).append(f"{plain(d.name)}, to {to}{conditions(emission)}")
     rows = []
@@ -311,9 +314,13 @@ def signal_table(o: Ontology) -> str:
 def action_table(o: Ontology, performer: str) -> str:
     rows = []
     for action in (a for a in o.all("ActionDefinition") if a["performedBy"] == performer):
-        needs = f" that is {listed(map(plain, action['needsAffordance']))}" if action["needsAffordance"] else ""
-        kinds = f" ({listed(map(str.lower, action['otherIs']), 'or')})" if action["otherIs"] else ""
-        involved = ", ".join(f"{role}{ {'Thing': needs, 'Other': kinds}.get(role, '') }" for role in action["involves"])
+        says = {
+            "Thing": f" that is {listed(map(plain, action['needsAffordance']))}" if action["needsAffordance"] else "",
+            "Tool": f" that is {listed(map(plain, action['toolNeedsAffordance']))}",
+            "Other": f" ({listed(map(str.lower, action['otherIs']), 'or')})",
+            "Place": "" if action["leavesOpen"] is None else f" ({'opens' if action['leavesOpen'] else 'shuts'} the way there)",
+        }
+        involved = ", ".join(f"{role}{says[role]}" for role in action["involves"])
         row = [f"**{plain(action.name)}**", action["summary"], involved, listed(map(test_in_words, action["onlyWhen"]))]
         if performer == "Creature":
             row.append("; ".join(listed(map(factor_in_words, pull["scaledBy"])) or "always" for pull in action["appeal"]))
@@ -402,7 +409,116 @@ def direction_table(o: Ontology) -> str:
     return table(["Direction", "What it declares, in place of a sample of the same name", "A story of it"], rows)
 
 
-# ---- The world, and the simulation ----
+# ---- How the game is built ----
+
+BUILT = """## How the game is built
+
+For whoever knows games but not this one. None of it runs yet: this is the plan the simulation will be written from, and the build
+refuses it when it doesn't fit together.
+
+In many games a pet would be one big object that holds all it is and does all it can. Here that is taken apart, in the way called an
+entity component system:
+
+- An **entity** is one individual: this pet, this blanket, this room. By itself it is no more than an id.
+- A **component** is one thing that is so of an entity: where it is, how upset it is, what it has learned. It is only data and does nothing.
+- A **system** is one process, such as learning. It goes through everyone it is for, one after another, reads some components and
+  changes others. The app begins a world, moves its clock on and hands in what the player does. Everything else that ever changes is
+  changed by a system.
+
+Besides these there are the **definitions**: what a blanket is, what being cuddled gives off, what that does to a mood. They are the rule
+book that all systems read. They are the same in every world, never change while the game runs, and are never entities. This blanket is
+an entity, and its component `ThingKind` names the definition Blanket. So a new toy or a new illness is a new entry in the data, and no
+system has to know of it.
+
+### In one picture
+
+```mermaid
+flowchart LR
+  subgraph world["One world: entities and their components, which is all that is saved"]
+    you["You<br/>a Caretaker"]
+    pip["Pip<br/>a Creature"]
+    blanket["This blanket<br/>a Thing"]
+    room["The room<br/>a Place"]
+    impression["What Pip has come to expect of you<br/>an Impression, an entity of its own"]
+  end
+  subgraph book["Definitions: the rule book, the same in every world"]
+    species["What kind of creature Pip is"]
+    kind["What a blanket is"]
+    rules["What gives off what,<br/>and what that pushes"]
+  end
+  subgraph run["Systems: all that ever changes anything"]
+    boundary["At a boundary:<br/>who does what, and what reaches whom"]
+    step["Across the step after it:<br/>what that does to everyone, and what they learn"]
+  end
+  input["An input,<br/>such as a touch"] --> boundary
+  boundary --> step
+  step -- "and again" --> boundary
+  pip -- "Whereabouts" --> room
+  blanket -- "Whereabouts: held by" --> pip
+  impression -- "belongs to" --> pip
+  impression -- "is about" --> you
+  pip -- "CreatureKind" --> species
+  blanket -- "ThingKind" --> kind
+  book -- "is read by" --> run
+  run -- "reads and changes" --> world
+```"""
+
+# One touch, system by system: what each does, what it reads for that and what it changes. A test holds this to the systems' contracts.
+TOUCH: list[tuple[str, str, tuple[str, ...], tuple[str, ...]]] = [
+    ("Receiving", "Takes the input, and makes it what the caretaker wants to do.", ("PendingInputs",), ("CurrentIntent",)),
+    ("Starting", "Looks for anybody who has just begun. Nobody has.", ("Beginning",), ()),
+    (
+        "Resolving",
+        "Looks whether that can be done: the two are in one place, and Pip doesn't fear this person so much that it would decline. What "
+        "Pip was doing is broken off, and the cuddle begins.",
+        ("Whereabouts", "Impressions"),
+        ("CurrentIntent", "CurrentActivity", "Occurrences"),
+    ),
+    ("Dying", "Looks for anybody an illness could kill by now. There is nobody.", ("Ailments",), ()),
+    ("Portraying", "Would keep a portrait if a stage of somebody's life began now. None does.", ("Beginning", "Hatching"), ()),
+    (
+        "Surrounding",
+        "Works out what reaches whom until the next boundary. To Pip the cuddle gives a gentle touch, cover and company, and to Moss the "
+        "sight of it. Each is an exposure, and remembers who did it.",
+        ("CurrentActivity", "Whereabouts"),
+        ("Exposures",),
+    ),
+    (
+        "Deciding",
+        "Pip was interrupted, and Moss noticed something begin. So both think again about what they want to do next, by how they are and "
+        "what they expect of whom.",
+        ("Exposures", "StateLevels", "Impressions"),
+        ("CurrentIntent",),
+    ),
+    (
+        "Physiology",
+        "Lets each exposure push what it pushes. The touch calms Pip, and calms it more because it has known this person to be kind. What "
+        "each single push did is noted.",
+        ("Exposures", "Impressions"),
+        ("StateLevels", "PushEffects"),
+    ),
+    ("Wearing", "Does the same for things and places. An apple in the room rots a little.", ("ThingKind",), ("StateLevels",)),
+    ("Development", "Moves what changes over weeks. Kindness makes Pip a very little more trusting.", ("Exposures",), ("TraitLevels",)),
+    ("Committing", "Would settle for life what a window of Pip's life has closed on. None closes now.", ("Hatching",), ()),
+    ("Hatching", "Looks whether an egg is ready. There is none.", ("StateLevels",), ()),
+    ("Sickening", "Looks whether anybody falls ill or gets well. Nobody does.", ("StateLevels",), ()),
+    (
+        "Learning",
+        "Reads the notes: Pip got calmer, and this person's touch did that. So there is a little more that speaks for them, and for being "
+        "cuddled. The part that came of Pip's trust teaches nothing, or trust would prove itself. Moss saw it, and learns a little of the "
+        "same.",
+        ("PushEffects", "Exposures", "Whereabouts"),
+        ("Impressions", "Experiences"),
+    ),
+]
+
+STAYS = {
+    "keepsAtMost": "while it is among those that matter most",
+    "keepsHours": "for some hours",
+    "replacedEachStep": "for one step: an event",
+    "untilEnded": "until it is over",
+    "keptForGood": "for good",
+}
 
 
 def holds(f: Field) -> str:
@@ -411,33 +527,97 @@ def holds(f: Field) -> str:
     return f"{f.name} ({what}{f' for each {f.keyed_by}' if f.keyed_by else ''})"
 
 
+def stays(c: Component, f: Field) -> str:
+    return STAYS[f.bound.how] if f.bound else "for good" if c.write_once else "until it is over, one at a time"
+
+
 def kept(c: Component) -> str:
-    says = {
-        "keepsAtMost": "a limited number",
-        "keepsHours": "for some hours",
-        "replacedEachStep": "anew each step",
-        "untilEnded": "until over",
-        "keptForGood": "for good",
-    }
-    bounds = [says[f.bound.how] for f in c.fields.values() if f.bound]
-    return "written once" if c.write_once else ", ".join(bounds) or "changes"
+    bounds = list(dict.fromkeys(STAYS[f.bound.how] for f in c.fields.values() if f.bound))
+    return "written once, for good" if c.write_once else "; ".join(bounds) or "changes"
 
 
-def component_table(o: Ontology) -> str:
-    def users(name: str, *keys: str) -> str:
-        return ", ".join(bare(s.name) for s in o.systems() if any(name in s[key] for key in keys))
+def code(names: Iterable[str]) -> str:
+    return ", ".join(f"`{name}`" for name in names)
 
-    rows = []
-    for c in sorted(o.components(), key=lambda c: (c.owned_by, c.name)):
-        writers = "; ".join(filter(None, [users(c.name, "writes"), c.also_written_by]))
-        rows.append([f"`{c.name}`", ", ".join(c.owned_by), c.comment, ", ".join(map(holds, c.fields.values())), kept(c), writers])
-        rows[-1].append(users(c.name, "reads", "readsAtStart", "sees"))
-    return table(["Component", "Of", "What it says", "Holds", "Kept", "Written by", "Read by"], rows)
+
+def last_written(o: Ontology, c: Component) -> tuple[int, str]:
+    """Where a component is told of: by the last system that changes it, so what is settled early comes first."""
+    return max((s["order"] for s in o.systems() if c.name in s["writes"]), default=0), c.name
+
+
+def in_order(o: Ontology) -> list[Component]:
+    return sorted(o.components(), key=lambda c: last_written(o, c))
 
 
 def entity_table(o: Ontology) -> str:
-    rows = [[f"`{e.name}`", e.comment, f"`{e.kind}`" if e.kind else ""] for e in o.entities.values()]
+    rows = [[f"`{e.name}`", e.comment, f"`{e.kind}`" if e.kind else "none"] for e in o.entities.values()]
     return table(["Entity", "What it is", "Its kind is a"], rows)
+
+
+def components_of(o: Ontology, entity: str) -> str:
+    owned = [c for c in in_order(o) if entity in c.owned_by]
+    rows = [[f"`{c.name}`", c.comment, ", ".join(map(holds, c.fields.values())), kept(c)] for c in owned]
+    return table(["Component", "What it says", "Holds", "Kept"], rows)
+
+
+def stored_table(o: Ontology, how: str) -> str:
+    rows = []
+    for c in in_order(o):
+        several = sum(f.stored_as is not None for f in c.fields.values()) > 1
+        for f in (f for f in c.fields.values() if f.stored_as == how):
+            row = [f"`{f.range}`", listed(c.owned_by, "or"), f"`{c.name}.{f.name}`" if several else f"`{c.name}`"]
+            row += [", ".join(f.identified_by), stays(c, f)] if how == "OwnEntity" else []
+            rows.append([*row, f.stored_because or ""])
+    columns = {"OwnEntity": ["An entity for each", "Belongs to a", "Listed in", "Told apart by", "Stays"]}
+    return table([*columns.get(how, ["Kept whole", "Of a", "In"]), "Why, where it isn't plain"], rows)
+
+
+def whom_for(s: Entry) -> str:
+    if "World" in s["runsFor"]:
+        return "the world, once"
+    if "Creature" in s["runsFor"]:
+        return {"Egg": "every egg", "Hatched": "every creature that has hatched", "Both": "every creature, eggs too"}[s["during"]]
+    return f"every {listed(map(str.lower, s['runsFor']))}"
+
+
+def systems_in_order(o: Ontology) -> list[str]:
+    phases = {
+        "Boundary": "#### At a boundary\n\nAll at once. It settles who does what, and what reaches whom until the next boundary.",
+        "Step": "#### Across the step after it\n\nOnce the next boundary is reached. It works out what all that did to everyone meanwhile.",
+    }
+    parts = []
+    for phase, says in phases.items():
+        rows = [
+            [str(s["order"]), f"`{bare(s.name)}`", s["summary"], whom_for(s), code(s["writes"])] for s in o.systems() if s["phase"] == phase
+        ]
+        parts += [says, table(["Order", "System", "What it does", "Runs for", "Changes"], rows)]
+    return parts
+
+
+def order_picture(o: Ontology) -> str:
+    lines = ["```mermaid", "flowchart LR"]
+    for phase, title in (("Boundary", "At a boundary"), ("Step", "Across the step after it")):
+        names = [bare(s.name) for s in o.systems() if s["phase"] == phase]
+        lines += [f'  subgraph {phase}["{title}"]', f"    {' --> '.join(names)}", "  end"]
+    return "\n".join([*lines, "  Boundary --> Step", "  Step -- the next boundary --> Boundary", "```"])
+
+
+def reading_by_system(o: Ontology) -> str:
+    rows = []
+    for s in o.systems():
+        own = "everyone's " if "World" in s["runsFor"] else ""
+        rows.append([f"`{bare(s.name)}`", own + code(s["reads"]), code(s["readsAtStart"]), code(s["sees"])])
+    return table(["System", "Reads of its own, or of the world", "Reads as it was when the step began", "Reads of others"], rows)
+
+
+def who_uses_what(o: Ontology) -> str:
+    rows = []
+    for c in in_order(o):
+        writers = [bare(s.name) for s in o.systems() if c.name in s["writes"]]
+        readers = [bare(s.name) for s in o.systems() if any(c.name in s[key] for key in ("reads", "readsAtStart", "sees"))]
+        changed_by = "; ".join(filter(None, [", ".join(writers), c.also_written_by]))
+        rows.append([f"`{c.name}`", ", ".join(c.owned_by), changed_by, ", ".join(name for name in readers if name not in writers)])
+    return table(["Component", "Of", "Changed by", "Also read by"], rows)
 
 
 def record_table(o: Ontology) -> str:
@@ -448,21 +628,64 @@ def record_table(o: Ontology) -> str:
     )
 
 
-def systems(o: Ontology) -> list[str]:
+def one_touch(o: Ontology) -> str:
+    phase = {bare(s.name): s["phase"] for s in o.systems()}
+    when = {"Boundary": "as it happens", "Step": "by the next boundary"}
+    rows = [[when[phase[name]], f"`{name}`", does, code(reads), code(writes)] for name, does, reads, writes in TOUCH if name in phase]
+    return table(["When", "System", "What it does", "By reading", "And changes"], rows)
+
+
+def how_it_is_built(o: Ontology) -> list[str]:
+    seconds = o.all("WorldRulesDefinition")[0]["longestStepSeconds"]
     written = [s for s in o.systems() if s["systemStatus"] == "Active"]
     status = f"Written so far: {listed(bare(s.name) for s in written)}." if written else "None of them is written yet."
-    phases = {
-        "Boundary": "At a boundary, all at once. A boundary is a moment when something starts, ends or is due.",
-        "Step": "Across the step from one boundary to the next, once its end is reached.",
-    }
-    parts = ["## The simulation", f"These run one after another, each for every entity before the next begins. {status}"]
-    for phase, says in phases.items():
-        rows = []
-        for s in (s for s in o.systems() if s["phase"] == phase):
-            reads = ", ".join(dict.fromkeys([*s["reads"], *s["readsAtStart"], *(f"{name} of others" for name in s["sees"])]))
-            rows.append([str(s["order"]), f"`{bare(s.name)}`", s["summary"], ", ".join(s["runsFor"]), reads, ", ".join(s["writes"])])
-        parts += [f"### {phase}", says, table(["Order", "System", "What it does", "Runs for", "Reads", "Writes"], rows)]
-    return parts
+    events = code(c.name for c in o.components() if any(f.bound and f.bound.how == "replacedEachStep" for f in c.fields.values()))
+    return [
+        BUILT,
+        "### What the entities are",
+        "Everybody and everything there can be in a world is one of these. The world is an entity too, so that what belongs to nobody in "
+        "particular has an owner.",
+        entity_table(o),
+        "### What each of them has",
+        "The components of each entity. First comes what is settled as it begins, such as who it is, and then what the systems go on "
+        "changing, in the order in which these run. All that is saved about somebody is here. A level is a number from 0 to 1.",
+        *(part for name in o.entities for part in (f"#### {name}", components_of(o, name))),
+        "### What becomes an entity of its own",
+        "Many components hold a list, such as what a pet expects of everyone it knows. Each entry of such a list is an entity of its own, "
+        "with a link to whom it belongs to. So one can come, change or go while the others stay as they are, and others can refer to it.",
+        stored_table(o, "OwnEntity"),
+        "The rest stays in its component in one piece. It is only ever read or passed on together, or there is one at most and nothing "
+        "refers to it.",
+        stored_table(o, "Whole"),
+        "Three more words, for whoever knows other games built this way. What the `World` has is there only once: these are its "
+        f"**singletons**. What lasts for one step only is an **event**: {events}. And what is **written once** can never be changed "
+        "again by anything, such as what a pet inherited.",
+        "### What happens, in which order",
+        "A world doesn't run all the time. It goes from one **boundary** to the next. A boundary is a moment at which something starts, "
+        f"ends or is due, and there is one every {counted(seconds, 'second')} at least. The time between two is a **step**. First the "
+        "systems of the boundary run, one after another, and each finishes for everyone before the next begins. Then the step passes, and "
+        f"the systems of the step work out what happened in it. {status}",
+        order_picture(o),
+        *systems_in_order(o),
+        "### One touch, from the hand to the memory",
+        "Pip is a little upset. Moss is in the same room. The player lays a finger on Pip and holds it. The app does no more than write an "
+        "input to `PendingInputs`: at this second, this caretaker cuddles Pip. Then every system has its turn.",
+        one_touch(o),
+        "Step after step this goes on, until the player lets go. `Resolving` ends the cuddle then, and an `Occurrence` says that there was "
+        "one. What stays with Pip is an `Impression`: what speaks for this person, and what against them. Months later, when something "
+        "frightens Pip, `Deciding` reads that and may send it to them. Nowhere does it say that Pip loves anybody.",
+        "### What each system reads",
+        "From here on it is for looking things up. Whatever a system changes it can read too, so that isn't here again. One that runs for "
+        "a creature, a thing or a place changes only the one it is running for. Many read the same long list, because the definitions can "
+        "ask about nearly anything: how strong somebody is, how old, how many are in the room.",
+        reading_by_system(o),
+        "### Who changes what",
+        "The same from the other side. What nobody else reads is there for the player to look at, or for the system that changes it to "
+        "know later what has been already.",
+        who_uses_what(o),
+        "### What is in each record",
+        record_table(o),
+    ]
 
 
 def stories(o: Ontology) -> list[str]:
@@ -504,6 +727,7 @@ def definitions(o: Ontology) -> list[str]:
 def generate(o: Ontology) -> str:
     parts = [
         INTRODUCTION,
+        *how_it_is_built(o),
         *stories(o),
         *influences(o),
         "## What it is born with",
@@ -516,7 +740,8 @@ def generate(o: Ontology) -> str:
         "before then, however they are cared for.",
         out_of_reach_table(o),
         "## Where signals come from",
-        "In an action the Doer is whoever does it, the Other is whom it is done to or with, and the Thing is what it is done with.",
+        "In an action the Doer is whoever does it, the Other is whom it is done to or with, the Thing is what it is done with, and a "
+        "Tool is a second thing that is used for it, such as a brush.",
         signal_table(o),
         "## What the player can do",
         action_table(o, "Caretaker"),
@@ -535,13 +760,6 @@ def generate(o: Ontology) -> str:
         "How a family is kept to size is a choice in data. Each of these is a folder in `ontology/samples/directions` that is laid over "
         "the samples, and the same vocabulary and rules hold with every one of them.",
         direction_table(o),
-        "## What a world holds",
-        entity_table(o),
-        "### Components",
-        component_table(o),
-        "### Records",
-        record_table(o),
-        *systems(o),
         *definitions(o),
     ]
     return "\n\n".join(parts) + "\n"

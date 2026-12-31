@@ -12,7 +12,7 @@
 # =============================================================================
 
 life:Definition a owl:Class ;
-    rdfs:comment "A kind of something, the same in every world and fixed when the game is built. Written in ontology/data." .
+    rdfs:comment "A kind of something, the same in every world and fixed when the game is built. Written in ontology/data. It is never an entity: a component or a record points to it by its name." .
 
 life:Part a owl:Class ;
     rdfs:comment "A piece of a definition, written inline in it. It has no name of its own." .
@@ -21,10 +21,10 @@ life:Entity a owl:Class ;
     rdfs:comment "One individual in one world. Its id comes from the world's counter and is never used again, so it can be remembered after it is gone." .
 
 life:Component a owl:Class ;
-    rdfs:comment "State that belongs to one entity and is saved with it." .
+    rdfs:comment "State that belongs to one entity and is saved with it. It only holds what is so. What changes it is a system." .
 
 life:Record a owl:Class ;
-    rdfs:comment "One fact involving several things, held inside a component." .
+    rdfs:comment "One fact involving several things. A component holds it, as an entity of its own or as a piece of that component: storedAs says which. A record inside another record is kept with that one." .
 
 life:Reference a owl:Class ;
     rdfs:comment "What a field can name when that may be one of several kinds of thing." .
@@ -123,24 +123,24 @@ life:PlasticityCurve a rdfs:Datatype ;
 # ---- Who and what ----
 
 life:Role a rdfs:Datatype ;
-    owl:oneOf ( "Doer" "Other" "Thing" "Place" ) ;
-    rdfs:comment "What someone or something is in an action, a happening or an exposure. Doer: the agent who does it. Other: the agent it is done to or with. Thing: the thing it is done with. Place: the place that takes part." .
+    owl:oneOf ( "Doer" "Other" "Thing" "Tool" "Place" ) ;
+    rdfs:comment "What someone or something is in an action, a happening or an exposure. Doer: the agent who does it. Other: the agent it is done to or with. Thing: the thing it is done with or to. Tool: a second thing that is used for it, such as a brush. Place: the place that takes part." .
 
 life:RoleOrSelf a rdfs:Datatype ;
-    owl:oneOf ( "Self" "Doer" "Other" "Thing" "Place" ) ;
+    owl:oneOf ( "Self" "Doer" "Other" "Thing" "Tool" "Place" ) ;
     rdfs:comment "A Role, or Self: the entity the rule is about." .
 
 life:RoleBesidesDoer a rdfs:Datatype ;
-    owl:oneOf ( "Other" "Thing" "Place" ) ;
+    owl:oneOf ( "Other" "Thing" "Tool" "Place" ) ;
     rdfs:comment "A Role that an action can have besides its Doer." .
 
 life:Credited a rdfs:Datatype ;
-    owl:oneOf ( "Doer" "Other" "Partner" "Thing" "Place" "Action" ) ;
+    owl:oneOf ( "Doer" "Other" "Partner" "Thing" "Tool" "Place" "Action" ) ;
     rdfs:comment "What can get the credit for how something turned out: a Role, Partner or Action. Partner: the other of Doer and Other, as seen by the one who learns, and nobody for someone who was neither. Action: the action or happening itself. Whoever learns is never credited, in whatever role." .
 
 life:Audience a rdfs:Datatype ;
-    owl:oneOf ( "Doer" "Other" "Thing" "Place" "Bystanders" "Everyone" "Things" "Places" "Inside" "Holder" ) ;
-    rdfs:comment "Who receives a signal. Doer, Other, Thing and Place: whoever has that role. Bystanders: everyone in the same place without a role in it. Everyone, Things and Places: the creatures, things or places a happening reaches. Inside: whoever is in it. Holder: whoever holds it." .
+    owl:oneOf ( "Doer" "Other" "Thing" "Tool" "Place" "Bystanders" "Everyone" "Things" "Places" "Inside" "Holder" "Around" "Next" ) ;
+    rdfs:comment "Who receives a signal. Doer, Other, Thing, Tool and Place: whoever has that role. Bystanders: everyone in the same place without a role in it. Everyone, Things and Places: the creatures, things or places a happening reaches. Inside: whoever is in it. Holder: whoever holds it. Around: every creature, egg and thing in the same place but itself, and that place. Next: whoever is in a place that a passage joins to it, as far as that is open. It goes no further than that, and never to the place there itself." .
 
 life:Described a rdfs:Datatype ;
     owl:oneOf ( "Creature" "Thing" "Place" ) ;
@@ -246,6 +246,10 @@ life:SystemStatus a rdfs:Datatype ;
     owl:oneOf ( "Planned" "Active" ) ;
     rdfs:comment "Whether a system is there. Planned: only its declaration is. Active: the simulation runs it." .
 
+life:Storage a rdfs:Datatype ;
+    owl:oneOf ( "OwnEntity" "Whole" ) ;
+    rdfs:comment "How the simulation keeps the records of a component. OwnEntity: each is an entity of its own, linked to the owner of the component, so that it can come, change, be found and go without the others. Whole: they stay in the component in one piece, because they are only ever read or passed on together, or there is one at most and nothing refers to it." .
+
 life:Enforcement a rdfs:Datatype ;
     owl:oneOf ( "Schema" "Shape" "Check" "Test" "Review" ) ;
     rdfs:comment "What holds a rule, strongest first. Schema: the vocabulary has no way to break it, and the build checks that it stays so. Shape: a SHACL shape refuses it. Check: a check in tools/morrow_ontology refuses it. Test: the tests of the build refuse it. Review: only a person can tell." .
@@ -304,6 +308,12 @@ life:ownedBy a owl:AnnotationProperty ;
 life:livesElsewhere a owl:AnnotationProperty ;
     rdfs:comment "On an entity: true when it stands for someone in another world. No system runs for one, and nothing here can act on it." .
 
+life:storedAs a owl:AnnotationProperty ;
+    rdfs:comment "On a component's property that holds records: a Storage. A property that only records have says nothing, because what is in a record is kept with it." .
+
+life:storedBecause a owl:AnnotationProperty ;
+    rdfs:comment "With storedAs: why, where one would expect the other, which is so of a list that is kept Whole and of a single record that is an entity of its own." .
+
 life:writeOnce a owl:AnnotationProperty ;
     rdfs:comment "On a component: true when each value can be set once and never changed or removed. In a list each record can be added once. Such a list is keptForGood." .
 
@@ -334,7 +344,7 @@ life:lockedBy a owl:AnnotationProperty ;
     rdfs:comment "On a component's table or list: the write-once one of the same owner that overrules it. Once something is set there, the value here can no longer differ from it. A lock on a list names each record by the same fields that tell those apart here." .
 
 life:identifiedBy a owl:AnnotationProperty ;
-    rdfs:comment "On a component's list: the fields of its records that no two of them share." .
+    rdfs:comment "On a component's list, or on its single record when that is an entity of its own: the fields that no two of the records share." .
 
 life:keepsAtMost a owl:AnnotationProperty ;
     rdfs:comment "On a component's list: the field of the world's rules that says how many records it holds. When there are more, those that forgetsLowest says matter least go first, and among equals those with the lowest identity." .
@@ -349,7 +359,7 @@ life:keepsHours a owl:AnnotationProperty ;
     rdfs:comment "On a component's list: the field of the world's rules that says how many hours old a record gets before it is removed." .
 
 life:replacedEachStep a owl:AnnotationProperty ;
-    rdfs:comment "On a component's list: true when it is made anew for every step." .
+    rdfs:comment "On a component's list: true when it is made anew for every step. Its records are events: they are there for the systems that run after the one that writes them, and gone when the next step has its own." .
 
 life:untilEnded a owl:AnnotationProperty ;
     rdfs:comment "On a component's list: true when a record stays until the system that writes it removes it." .

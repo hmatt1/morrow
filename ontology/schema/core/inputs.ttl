@@ -83,6 +83,11 @@ life:AddPlace a owl:Class ;
     life:recognizedBy life:addsPlace ;
     rdfs:comment "A home gets one more place." .
 
+life:AddPassage a owl:Class ;
+    rdfs:subClassOf life:Request ;
+    life:recognizedBy life:addsPassage ;
+    rdfs:comment "Two places of one home are joined. It does nothing when they are joined already." .
+
 life:AddCaretaker a owl:Class ;
     rdfs:subClassOf life:Request ;
     life:recognizedBy life:arrivesIn ;
@@ -157,6 +162,11 @@ life:addsPlace a owl:ObjectProperty ;
     rdfs:domain life:AddPlace ;
     rdfs:range life:PlaceKindDefinition ;
     rdfs:comment "The kind of place it is." .
+
+life:addsPassage a owl:ObjectProperty ;
+    rdfs:domain life:AddPassage ;
+    rdfs:range life:PassageKindDefinition ;
+    rdfs:comment "The kind of passage it is." .
 
 life:toHome a owl:ObjectProperty ;
     rdfs:domain [ a owl:Class ; owl:unionOf ( life:AddPlace life:ChangePolicy ) ] ;

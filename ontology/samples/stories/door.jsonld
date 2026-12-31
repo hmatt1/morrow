@@ -1,0 +1,46 @@
+{
+  "@context": "../../context.jsonld",
+  "@graph": [
+    {
+      "@id": "life:Story_Door", "@type": "Story",
+      "tells": "It is January, and the doors from two rooms to the garden have been left open. In one room is Pip, in the other Moss. Somebody shuts the door in Moss's room and stays there. An hour later Pip, with its door still open, is colder than Moss.",
+      "inputs": [
+        {
+          "inputId": "shut-it", "second": 8640010, "sequence": 1,
+          "payload": { "action": "life:Action_ShutDoor", "participants": { "doer": "life:Owner", "place": "life:Garden" } }
+        }
+      ],
+      "must": [
+        {
+          "takesPlace": "life:Action_ShutDoor", "endingAs": "Completed", "fromSecond": 8640010, "bySecond": 8640060,
+          "involving": { "doer": "life:Owner", "place": "life:Garden" }
+        },
+        {
+          "more": { "levelOf": "life:State_Warmth", "whose": "life:Moss", "atSecond": 8643600 },
+          "less": { "levelOf": "life:State_Warmth", "whose": "life:Pip", "atSecond": 8643600 }
+        }
+      ]
+    },
+
+    {
+      "@id": "life:ThisWorld", "@type": "World", "lastBoundary": 8640000, "createdAt": 1758585600,
+      "passages": [
+        { "passageKind": "life:PassageKind_Door", "onePlace": "life:PipsRoom", "otherPlace": "life:Garden", "openness": 1 },
+        { "passageKind": "life:PassageKind_Door", "onePlace": "life:MosssRoom", "otherPlace": "life:Garden", "openness": 1 }
+      ]
+    },
+    { "@id": "life:Cottage", "@type": "Home", "homeKind": "life:HomeKind_Cottage" },
+    { "@id": "life:PipsRoom", "@type": "Place", "placeKind": "life:PlaceKind_Room", "home": "life:Cottage" },
+    { "@id": "life:MosssRoom", "@type": "Place", "placeKind": "life:PlaceKind_Room", "home": "life:Cottage" },
+    { "@id": "life:Garden", "@type": "Place", "placeKind": "life:PlaceKind_Garden", "home": "life:Cottage" },
+    { "@id": "life:Owner", "@type": "Caretaker", "whereabouts": { "inPlace": "life:MosssRoom" } },
+    {
+      "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
+      "whereabouts": { "inPlace": "life:PipsRoom" }
+    },
+    {
+      "@id": "life:Moss", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
+      "whereabouts": { "inPlace": "life:MosssRoom" }
+    }
+  ]
+}

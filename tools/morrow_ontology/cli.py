@@ -29,6 +29,7 @@ VOCABULARY: list[Check] = [
     structure.check_defaults,
     structure.check_recognition,
     structure.check_components,
+    structure.check_storage,
     structure.check_outsiders,
     structure.check_rules,
     structure.check_schema_shapes,

@@ -16,6 +16,7 @@
     { "@id": "life:Affordance_Hollow", "@type": "AffordanceDefinition", "summary": "There is room inside for a small creature." },
     { "@id": "life:Affordance_Climbable", "@type": "AffordanceDefinition", "summary": "It is high, and holds a creature's weight." },
     { "@id": "life:Affordance_Rollable", "@type": "AffordanceDefinition", "summary": "It rolls when pushed." },
+    { "@id": "life:Affordance_Bristly", "@type": "AffordanceDefinition", "summary": "It has bristles that go through a coat." },
 
     {
       "@id": "life:ThingKind_Apple", "@type": "ThingKindDefinition",
@@ -56,11 +57,34 @@
     },
     {
       "@id": "life:ThingKind_CardboardBox", "@type": "ThingKindDefinition",
-      "summary": "A cardboard box.",
+      "summary": "A cardboard box. Some of what is around it gets in through the gaps.",
       "offersAffordance": ["life:Affordance_Hollow", "life:Affordance_Climbable"],
+      "startsWith": [{ "state": "life:State_Gaps", "level": 0.4 }],
+      "letsThroughScaledBy": [{ "quantity": "life:State_Gaps" }],
       "emits": [{ "signal": "life:Signal_Cover", "level": 0.8, "to": "Inside" }]
     },
 
+    {
+      "@id": "life:ThingKind_Brush", "@type": "ThingKindDefinition",
+      "summary": "A soft brush for its coat.",
+      "offersAffordance": "life:Affordance_Bristly"
+    },
+    {
+      "@id": "life:ThingKind_Lamp", "@type": "ThingKindDefinition",
+      "summary": "An oil lamp. It lights whatever is around it.",
+      "emits": [{ "signal": "life:Signal_Lamplight", "level": 0.5, "to": "Around" }]
+    },
+    {
+      "@id": "life:ThingKind_Stove", "@type": "ThingKindDefinition",
+      "summary": "A small iron stove. It warms whatever is around it.",
+      "emits": [{ "signal": "life:Signal_Heat", "level": 0.8, "to": "Around" }]
+    },
+
+    {
+      "@id": "life:PassageKind_Door", "@type": "PassageKindDefinition",
+      "summary": "A wooden door. It is shut until somebody opens it.",
+      "startsOpen": 0, "travelSeconds": 5
+    },
     {
       "@id": "life:PlaceKind_Room", "@type": "PlaceKindDefinition",
       "summary": "A room with a window. Little of the winter gets in.",
@@ -76,7 +100,8 @@
       "startsWith": [{ "state": "life:State_Openness", "level": 1 }],
       "emits": [
         { "signal": "life:Signal_Daylight", "level": 1, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_Daylight" }] },
-        { "signal": "life:Signal_ColdAir", "level": 1, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_Winter" }, { "quantity": "life:State_Openness" }] }
+        { "signal": "life:Signal_ColdAir", "level": 1, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_Winter" }, { "quantity": "life:State_Openness" }] },
+        { "signal": "life:Signal_ColdAir", "level": 0.6, "to": "Next", "scaledBy": [{ "quantity": "life:Signal_Winter" }, { "quantity": "life:State_Openness" }] }
       ]
     },
     {

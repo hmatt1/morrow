@@ -6,7 +6,7 @@
 # The pieces definitions are made of. A part is typed by the field it is in. Where that field takes several classes, each
 # class has one field that only it has (recognizedBy).
 #
-# Roles, the same everywhere: Doer (an Agent), Other (an Agent), Thing and Place. Self is the entity a rule is about: in an
+# Roles, the same everywhere: Doer (an Agent), Other (an Agent), Thing, Tool (another Thing) and Place. Self is the entity a rule is about: in an
 # influence, a drive or a temper the entity itself; in an action the Doer, but in its declinedWhen the Other; in a kind of
 # thing or place, that thing or place; in an illness the ill creature; in a happening its place.
 
@@ -188,7 +188,7 @@ life:Emission a owl:Class ;
 life:to a owl:DatatypeProperty ;
     rdfs:domain life:Emission ;
     rdfs:range life:Audience ;
-    rdfs:comment "Who receives it. An action gives to its Doer, Other, Thing or Place, or to Bystanders; a happening to Everyone, Things or Places; a thing to Inside or its Holder; a place to Inside; an illness to Bystanders." .
+    rdfs:comment "Who receives it. An action gives to its Doer, Other, Thing, Tool or Place, or to Bystanders; a happening to Everyone, Things or Places; a thing to Inside, its Holder or Around; a place to Inside or Next; an illness to Bystanders." .
 
 life:afterSeconds a owl:DatatypeProperty ;
     rdfs:domain life:Emission ;

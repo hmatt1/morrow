@@ -10,6 +10,9 @@
     "additionsPerPassing": {
       "@type": "xsd:integer"
     },
+    "addsPassage": {
+      "@type": "@id"
+    },
     "addsPlace": {
       "@type": "@id"
     },
@@ -634,7 +637,13 @@
     "learnsFrom": {
       "@type": "@id"
     },
+    "leavesOpen": {
+      "@type": "xsd:double"
+    },
     "less": {
+      "@type": "@id"
+    },
+    "letsThroughScaledBy": {
       "@type": "@id"
     },
     "level": {
@@ -788,6 +797,9 @@
     "onSide": {
       "@type": "life:BodySide"
     },
+    "onePlace": {
+      "@type": "@id"
+    },
     "onlyTo": {
       "@type": "@id"
     },
@@ -796,6 +808,9 @@
     },
     "onsetSecond": {
       "@type": "xsd:integer"
+    },
+    "openness": {
+      "@type": "xsd:double"
     },
     "opensAtDay": {
       "@type": "xsd:double"
@@ -811,6 +826,9 @@
     },
     "otherIs": {
       "@type": "life:OtherKind"
+    },
+    "otherPlace": {
+      "@type": "@id"
     },
     "othersActive": {
       "@type": "xsd:integer"
@@ -846,6 +864,15 @@
       "@type": "@id"
     },
     "partner": {
+      "@type": "@id"
+    },
+    "partsSeen": {
+      "@type": "@id"
+    },
+    "passageKind": {
+      "@type": "@id"
+    },
+    "passages": {
       "@type": "@id"
     },
     "payload": {
@@ -1079,6 +1106,9 @@
     "startsAtDay": {
       "@type": "xsd:double"
     },
+    "startsOpen": {
+      "@type": "xsd:double"
+    },
     "startsWith": {
       "@type": "@id"
     },
@@ -1128,6 +1158,12 @@
       "@type": "life:Audience"
     },
     "toHome": {
+      "@type": "@id"
+    },
+    "tool": {
+      "@type": "@id"
+    },
+    "toolNeedsAffordance": {
       "@type": "@id"
     },
     "traces": {

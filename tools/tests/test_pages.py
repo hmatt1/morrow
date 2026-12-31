@@ -59,6 +59,27 @@ def test_the_atlas_lists_everything() -> None:
         assert f"`{atlas.bare(system.name)}` | {system['summary']}" in page, system.name
 
 
+def test_the_atlas_says_how_everything_is_stored() -> None:
+    o = load(ROOT)
+    built = "\n".join(atlas.how_it_is_built(o))
+    for c in o.components():
+        for f in (f for f in c.fields.values() if f.kind == "nested"):
+            rows = atlas.stored_table(o, f.stored_as).splitlines()
+            assert any(row.startswith(f"| `{f.range}` |") and f"`{c.name}" in row and row in built for row in rows), f"{c.name}.{f.name}"
+    for entity in o.entities:
+        described = built.split(f"\n#### {entity}\n")[1].split("\n#")[0]
+        owned = {c.name for c in o.components() if entity in c.owned_by}
+        assert set(re.findall(r"^\| `(\w+)` \|", described, re.MULTILINE)) == owned, entity
+
+
+def test_a_touch_goes_through_every_system_in_order_and_does_only_what_that_may() -> None:
+    systems = load(ROOT).systems()
+    assert [name for name, *_ in atlas.TOUCH] == [atlas.bare(s.name) for s in systems]
+    for s, (name, _, reads, writes) in zip(systems, atlas.TOUCH):
+        assert set(writes) <= set(s["writes"]), name
+        assert set(reads) <= {*s["reads"], *s["writes"], *s["readsAtStart"], *s["sees"]}, name
+
+
 def test_the_atlas_says_what_influences_what() -> None:
     page = atlas.generate(load(ROOT))
     row = next(line for line in page.splitlines() if line.startswith("| **trustfulness**"))

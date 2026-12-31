@@ -157,6 +157,7 @@ class Reach:
         self.things = [kind.name for kind in self.o.all("ThingKindDefinition")]
         self.places = [kind.name for kind in self.o.all("PlaceKindDefinition")]
         self.homes = [kind.name for kind in self.o.all("HomeKindDefinition")]
+        self.passages = self.o.all("PassageKindDefinition")
         self._start()
         size = None
         while size != (size := (sum(high - low for low, high in self.levels.values()), len(self.exposures), len(self.expected))):
@@ -336,10 +337,19 @@ class Reach:
                 return f"it is only for {part['during']}"
             if part["where"] and (reason := self.where_never(part["where"], kind, is_a(self.o, part["effect"], "Direction"))):
                 return reason
+        if part.get("to") == "Next" and (reason := self.never_open()):
+            return reason
         for factor in part["scaledBy"]:
             if self.vanishes(factor, scene):
                 return f"{factor.label} is always 0"
         return self.obstacle(part["onlyWhen"], scene)
+
+    def never_open(self) -> str | None:
+        """Why nothing ever gets from one place to the next, or None when it can."""
+        if not self.passages:
+            return "there is no kind of passage from one place to the next"
+        opens = [kind["startsOpen"] for kind in self.passages] + [a["leavesOpen"] or 0.0 for a in self.o.all("ActionDefinition")]
+        return None if any(opens) else "every passage begins shut, and nothing opens one"
 
     def scenes_for(self, influence: Entry, ages: tuple[float, float] = FOREVER, body: str | None = None) -> list[Scene]:
         """Every scene in which an influence's cause can be there for something that has its effect, while that can still change."""
@@ -407,9 +417,9 @@ class Reach:
         return [Scene({"Doer": ("Doer", kind), "Self": ("Doer", kind)}) for kind in PHASES[d["during"]]]
 
     def _action_scenes(self, action: Entry) -> list[Scene]:
-        needs = set(action["needsAffordance"])
-        fitting = [kind for kind in self.things if needs <= set(self.o.entry(kind)["offersAffordance"])]
-        can_be = {"Other": [SORTS[kind] for kind in action["otherIs"]], "Thing": fitting, "Place": self.places}
+        can_be = {"Other": [SORTS[kind] for kind in action["otherIs"]], "Place": self.places}
+        for role, key in (("Thing", "needsAffordance"), ("Tool", "toolNeedsAffordance")):
+            can_be[role] = [kind for kind in self.things if set(action[key]) <= set(self.o.entry(kind)["offersAffordance"])]
         roles = [role for role in can_be if role in action["involves"]]
         doers = PHASES[action["during"]] if action["performedBy"] == "Creature" else ["Caretaker"]
         scenes = []
@@ -445,12 +455,18 @@ class Reach:
         return Scene({"Place": ("Place", kind), "Self": ("Place", kind)})
 
     def _receivers(self, to: str, scene: Scene) -> list[Scene]:
-        """The scene as each possible receiver sees it. A player can put any creature or thing inside or with anything."""
+        """The scene as each possible receiver sees it. A player can put any creature or thing inside, beside or with anything."""
         if to in scene.who:
             return [scene.of(to)] if scene.kind(to) != "Guest" else []
-        kinds = {"Things": self.things, "Places": self.places, "Inside": [*CREATURES, *self.things], "Holder": ["Creature"]}
-        kinds = kinds.get(to, CREATURES)
-        return [Scene({**scene.who, "Self": ("Self", kind)}) for kind in kinds]
+        movable = [*CREATURES, *self.things]
+        kinds = {
+            "Things": self.things,
+            "Places": self.places,
+            "Holder": ["Creature"],
+            **dict.fromkeys(("Inside", "Around", "Next"), movable),
+        }
+        seen = [Scene({**scene.who, "Self": ("Self", kind)}) for kind in kinds.get(to, CREATURES)]
+        return [*seen, scene.of("Place")] if to == "Around" else seen
 
     def _push(self) -> None:
         for influence in self.o.all("InfluenceDefinition"):
@@ -628,6 +644,9 @@ def never_pairs(can: Reach, pairing: Entry) -> Iterator[str]:
 def never(can: Reach, d: Entry) -> Iterator[tuple[str, str]]:
     """What a definition that gives off signals says and can never do, with the reason."""
     scenes = can.scenes_of(d)
+    if d.get("leavesOpen") is not None and not can.passages:
+        yield d.name, f"can never be done: {can.never_open()}"
+        return
     if d.cls.name == "ActionDefinition" and not can.done[d.name]:
         reason = common_obstacle(can, d["onlyWhen"], scenes) if scenes else "there is nothing to do it with"
         yield d.name, f"can never be done: {reason}"
@@ -836,11 +855,12 @@ def given_to(can: Reach, action: Entry, role: str) -> dict[str, list[Exposure]]:
     carried = {("DoerIntoThing", "Doer"): ("Thing", "Inside"), ("ThingToDoer", "Doer"): ("Thing", "Holder")}
     carried |= {("ThingToOther", "Other"): ("Thing", "Holder"), ("DoerToPlace", "Doer"): ("Place", "Inside")}
     source, audience = carried.get((move, role), (None, None))
+    audiences = {audience, "Around"} if source == "Thing" else {audience}
     kinds = {scene.kind(source) for scene in can.done[action.name]} if source else set()
     found: dict[str, list[Exposure]] = {}
     for e in can.exposures:
         by_action = e.emitter == action.name and e.to == role
-        if e.scene.kind("Self") == "Creature" and (by_action or (e.emitter in kinds and e.to == audience)):
+        if e.scene.kind("Self") == "Creature" and (by_action or (e.emitter in kinds and e.to in audiences)):
             found.setdefault(e.signal, []).append(e)
     return found
 
@@ -1057,6 +1077,7 @@ COUNT_BY_THEMSELVES = {
     "InfluenceDefinition",
     "MutationDefinition",
     "PairingDefinition",
+    "PassageKindDefinition",
     "PlaceKindDefinition",
     "SpeciesDefinition",
     "ThingKindDefinition",
