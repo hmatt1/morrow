@@ -53,8 +53,10 @@ private enum ForgetEverything: LifeSystem {
 
 @Test func committingTwiceSaysSo() {
     var fates = CommittedFates()
-    #expect(fates.commit(committedFates: .glidingFins, for: .backBud))
-    #expect(!fates.commit(committedFates: .balancingTail, for: .backBud))
+    let first = fates.commit(committedFates: .glidingFins, for: .backBud)
+    let second = fates.commit(committedFates: .balancingTail, for: .backBud)
+    #expect(first)
+    #expect(!second)
     #expect(fates.committedFates[.backBud] == .glidingFins)
 }
 
