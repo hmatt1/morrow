@@ -597,7 +597,8 @@ def test_what_a_number_no_longer_bears_out_is_reported(
 
 
 def test_leaving_out_an_illness_leaves_out_what_only_it_needs() -> None:
-    """Its sign and how that shows, the germs only it gives off and what those did. What helps against it is still there to be done."""
+    """Its sign and how that shows, the germs only it gives off and what those did. What helps against it is still there to be done. Old age
+    goes the same way."""
     calm, usual = real("calm"), real()
     assert set(usual.entries) - set(calm.entries) == {
         *(f"Illness_{name}" for name in ("Starvation", "Hypothermia", "Distress", "UpsetStomach", "Cold", "Wounds")),
@@ -607,6 +608,7 @@ def test_leaving_out_an_illness_leaves_out_what_only_it_needs() -> None:
             for sign in ("Listless", "Shivering", "Cowering", "Queasy", "Sneezing")
         ),
         *("WarningSign_Limping", "Expression_Limping", "Signal_Germs", "Influence_GermsOnInfection"),
+        *("OldAge_Morrow", "WarningSign_Fading", "Expression_Fading"),
     }
     assert {"Action_DressWounds", "Action_GiveMedicine", "State_Nausea"} <= set(calm.entries) and outdated(calm) == []
 

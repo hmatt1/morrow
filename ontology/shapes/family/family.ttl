@@ -160,6 +160,7 @@ life:SharedEventShape a sh:NodeShape ;
     sh:property life:HowWellField ;
     sh:property life:LastedSecondsField ;
     sh:property [ sh:path life:played ; sh:class life:ActionDefinition ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:didBetter ; sh:datatype life:WhichOfTwo ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:withThing ; sh:datatype xsd:integer ; sh:minInclusive 1 ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:doneBy ; sh:datatype life:WhichOfTwo ; sh:minCount 1 ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:secondsIn ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ] ;

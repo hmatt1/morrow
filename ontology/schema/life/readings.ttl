@@ -33,7 +33,7 @@ life:Reckoning a owl:Class ;
 life:BodyMeasure a owl:Class ;
     rdfs:subClassOf life:Reckoning ;
     life:recognizedBy life:gathers ;
-    rdfs:comment "An amount from the reader's own body. Every part that passes where gives the product of the channels in multiplies, or nothing when it lacks one. Parts that have joined give theirs together, as one." .
+    rdfs:comment "An amount from the reader's own body. Every part that passes where gives the product of the channels in multiplies, or nothing when it lacks one. Parts that have joined give theirs together, as one. The body itself gives nothing: how it is shaped is there to be seen, and never decides what it can do." .
 
 life:multiplies a owl:ObjectProperty ;
     rdfs:domain life:BodyMeasure ;
@@ -77,6 +77,25 @@ life:ageSince a owl:DatatypeProperty ;
     rdfs:domain life:Age ;
     rdfs:range life:AgeStart ;
     rdfs:comment "Where its days are counted from." .
+
+# =============================================================================
+# From what is between two
+# =============================================================================
+
+life:BetweenTwo a owl:Class ;
+    rdfs:subClassOf life:Reckoning ;
+    life:recognizedBy life:tie ;
+    rdfs:comment "An amount between the reader and one other, in days. A test or a factor says in about toward whom it is meant. Read without that it is the greatest there is toward anybody. Whoever the reader has never done anything with has no such reading toward it." .
+
+life:tie a owl:DatatypeProperty ;
+    rdfs:domain life:BetweenTwo ;
+    rdfs:range life:Tie ;
+    rdfs:comment "What there is between them." .
+
+life:caredFor a owl:ObjectProperty ;
+    rdfs:domain life:BetweenTwo ;
+    rdfs:range life:DimensionDefinition ;
+    rdfs:comment "Makes the level as much smaller as the reader expects less good of the other in this, firsthand. So a stranger is never missed, somebody it hardly cares for is missed a little however long it has been, and somebody dear is missed the most. Without it only the days count. What depends on such a reading depends on that expectation too, and teaches it nothing." .
 
 # =============================================================================
 # From two others

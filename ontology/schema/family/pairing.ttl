@@ -46,10 +46,10 @@ life:alsoWhen a owl:ObjectProperty ;
     rdfs:comment "What else must pass, for each of the two in its own home. It can only make pairing harder, and never stands in for the rest." .
 
 life:notWithin a owl:DatatypeProperty ;
-    rdfs:domain [ a owl:Class ; owl:unionOf ( life:PairingDefinition life:Terms ) ] ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:PairingDefinition life:Terms life:ActionDefinition ) ] ;
     rdfs:range xsd:integer ;
     life:unit life:Count ; life:moreMeans "more distant relatives count as close ones" ;
-    rdfs:comment "The two can't pair when they share anybody, or a genetic origin, within this many generations back. Each of them counts as generation 0 of its own, so parent and child do too. When not all of that ancestry is known they can't either. Founders are known to have no parents. Without it nobody asks." .
+    rdfs:comment "The two can't pair, or become partners by this action, when they share anybody, or a genetic origin, within this many generations back. Each of them counts as generation 0 of its own, so parent and child do too. When not all of that ancestry is known they can't either. Founders are known to have no parents. Without it nobody asks." .
 
 life:offspring a owl:DatatypeProperty ;
     rdfs:domain [ a owl:Class ; owl:unionOf ( life:PairingDefinition life:Terms ) ] ;

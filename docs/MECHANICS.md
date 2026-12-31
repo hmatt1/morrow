@@ -1,7 +1,8 @@
 # Mechanics
 
 How far the ontology can describe 108 mechanics from genetic evolution games. A subagent running Gemini judged each one from the schema, and again
-once genomes, bodies, eggs, homes, trade-offs and groups were built (2026-12-31). None of this has been simulated.
+once genomes, bodies, eggs, homes, trade-offs and groups were built (2026-12-31). The rows that tricks, partners, contests and the color of
+a body change were brought up to date after that. None of this has been simulated.
 
 These are ideas, not plans. The page isn't generated, so it goes out of date as the ontology changes.
 
@@ -17,7 +18,7 @@ These are ideas, not plans. The page isn't generated, so it goes out of date as 
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | 1. Genetics, Genomes, and Inheritance | 5 | 4 | 1 | 3 | 2 | **15** |
 | 2. Morphology, Anatomy, and Physics | 3 | 3 | 0 | 3 | 3 | **12** |
-| 3. Brains, AI, and Behavior | 6 | 7 | 0 | 2 | 0 | **15** |
+| 3. Brains, AI, and Behavior | 7 | 6 | 0 | 2 | 0 | **15** |
 | 4. Metabolism, Physiology, and Survival | 6 | 4 | 0 | 2 | 0 | **12** |
 | 5. Direct Engineering and Lab Tools | 1 | 1 | 3 | 1 | 4 | **10** |
 | 6. Ecology, Ecosystems, and Flora | 3 | 2 | 0 | 2 | 0 | **7** |
@@ -25,7 +26,7 @@ These are ideas, not plans. The page isn't generated, so it goes out of date as 
 | 8. Time Control and Macro Progression | 1 | 0 | 0 | 2 | 3 | **6** |
 | 9. Observation, Data, and Exploration | 0 | 0 | 1 | 0 | 11 | **12** |
 | 10. Active Gameplay Loops and Genres | 1 | 1 | 0 | 0 | 6 | **8** |
-| **Overall** | **27** | **27** | **6** | **18** | **30** | **108** |
+| **Overall** | **28** | **26** | **6** | **18** | **30** | **108** |
 
 ## 1. Genetics, Genomes, and Inheritance (15)
 
@@ -76,11 +77,11 @@ These are ideas, not plans. The page isn't generated, so it goes out of date as 
 | Emergent pack hunting | Partly | `Feeding.reachScaledBy` can ask how large the hunter's group is, so packs can pay. Several who act together on one, each in a role, and carcasses are missing. | Against its rules |
 | Food stockpiling | Supported | `ThingIntoTool` and `ThingToPlace` put things away, and a `HeadCount` of what a box holds says when there is enough. | Medium |
 | Grabbing and throwing | Partly | Things are held, handed over, put down and put into others. Throwing, and moving somebody who died, are missing. | Medium |
-| Direct agent training | Partly | Caretaker praise/scold actions plus a delayed `DimensionDefinition` crediting `Action` can roughly reinforce recent actions (untried), but `Impression` cannot pair a caretaker cue/command with a specific action. | High |
+| Direct agent training | Supported | What a caretaker does can be a sign, and what a pet does within `answeredWithinSeconds` answers it. A dimension that credits the `Answer` learns which sign asks for what, of one person or of anybody. Practice builds up a trait. | High |
 | Digging and denning | Supported | An action `makes` a hollow thing with a state that decays, and it is Gone when that is over. | Medium |
 | Hygiene systems | Supported | Actions can make waste, head counts see how much lies about, and an illness can come of it. Untried. | High |
-| Territory fights | Partly | 1-on-1 aggressive `ActionDefinition`s emitting `Stress` work today (untried), but place ownership, packs, and contest resolution are missing. | Low |
-| Rare social rituals | Supported | Untried: `onlyWhen` can combine a stage, a body, a season and what each expects of the other, and `declinedWhen` asks the other. | High |
+| Territory fights | Partly | A `Contest` settles who does better, and whoever comes in behind can be upset by it. That a place belongs to somebody, and packs, are missing. No contest may bring anybody nearer to what kills. | Low |
+| Rare social rituals | Supported | `onlyWhen` can combine a stage, a body, a season and what each expects of the other, and `declinedWhen` asks the other. `Action_PromiseEachOther` does, and makes the two partners. Holidays and birthdays come by themselves. | High |
 | Seasonal migration | Supported | `WayOfLifeDefinition.roams`, scaled by what a season does to a body, through open passages. Among several ways the choice is chance. | Low |
 | Emergent shelter building | Supported | `Action_BuildNest`, and `Making.usesUp` for what is made of two other things. | Medium |
 
@@ -153,7 +154,7 @@ These are ideas, not plans. The page isn't generated, so it goes out of date as 
 | Multi-stage scaling | Reshape | Requires multiple incompatible simulation scales and civilization/space eras beyond individual `LifeStageDefinition`s. | Low |
 | Micro-to-macro bridges | Reshape | Requires particle automata scaling into 3D survival worlds, replacing the entity and spatial model. | Low |
 | Headless batch runs | Not the ontology's job | CLI runner tool; deterministic `Origin`, `Input`s, and `Story` files already hold everything needed with zero rendering coupling. | High |
-| Sandbox-to-arena competition | Not the ontology's job | A mode outside it. A pet can be shown and drawn elsewhere by key and looks. Contests and an input that reports a result are missing. | Medium |
+| Sandbox-to-arena competition | Not the ontology's job | A mode outside it. Two pets from two worlds can be in one contest on a visit, and both phones keep who did better. More than two worlds at once are missing. | Medium |
 
 ## 9. Observation, Data, and Exploration (12)
 
@@ -178,8 +179,8 @@ These are ideas, not plans. The page isn't generated, so it goes out of date as 
 | --- | --- | --- | --- |
 | Tactical roguelike combat | Not the ontology's job | A game of its own. Bodies and traits are there. Rules for combat and an input that reports how it went aren't. | Low |
 | Counter-evolving dungeon ecologies | Partly | Groups with feeding, perils and passages between places. Combat with a player is missing. | Low |
-| Active mount breeding | Not the ontology's job | A game of its own. Speed and effort follow from a body, and `howWell` brings back how well something was played. | Medium |
-| Cozy color-morph collecting | Supported | `Channel_Hue` is inherited, shifts by mutation and with an egg's warmth. Patterns would need a new `Primitive`. | High |
+| Active mount breeding | Not the ontology's job | A game of its own. Speed and effort follow from a body, and a contest makes a race of it in which `howWell` it was played counts. | Medium |
+| Cozy color-morph collecting | Supported | `Channel_Hue` is inherited by the body itself and by each part of it, shifts by mutation and with an egg's warmth. Patterns would need a new `Primitive`. | High |
 | De-extinction park management | Not the ontology's job | A game of its own. Homes, shut passages and groups are there. Visitors and resurrection aren't. | Low |
 | Remote rover intervention | Not the ontology's job | A way of framing it. Groups live and breed by themselves, and a player can feed, follow and say how they live. | Low |
 | Challenge modes with leaderboards | Not the ontology's job | Scenario/ranking mode; deterministic `Origin` and `Story` definitions already hold what fixed benchmarks need, though no external leaderboard state exists. | Low |

@@ -13,7 +13,7 @@ from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import dataclass
 from typing import Any, Protocol
 
-from .model import Entry, Ontology, Outdated
+from .model import LIFE, Entry, Ontology, Outdated
 from .structure import at
 
 # Sums of shares are never quite exact.
@@ -31,6 +31,11 @@ def repeated(values: Iterable[object]) -> list[object]:
     return sorted({value for value in values if values.count(value) > 1}, key=str)
 
 
+def is_core(sprout: Entry) -> bool:
+    """Whether a sprout or a part is the body itself, the one that is attached to nothing."""
+    return sprout["onRegion"] is None and sprout["onSprout"] is None
+
+
 def block_problems(o: Ontology, block: Entry) -> Iterator[str]:
     """Why one block can't be read, in a founder or in a save. What this version doesn't know is never a reason."""
     alleles, sprouts, levels = SPROUTS[block.cls.name]
@@ -44,8 +49,12 @@ def block_problems(o: Ontology, block: Entry) -> Iterator[str]:
             yield f"{sprout.label} gives {quality} twice"
         if sprout["onSprout"] is not None and sprout["onSprout"] not in found:
             yield f"{sprout.label} is attached to {sprout['onSprout']}, but there is no such sprout in the same block"
+        elif sprout["onSprout"] is not None and is_core(found[sprout["onSprout"]]):
+            yield f"{sprout.label} is attached to {sprout['onSprout']}, but that is the body itself: parts grow on its regions"
         elif depth(sprout, found) is None:
             yield f"{sprout.label} is attached to itself, in a circle"
+        if is_core(sprout) and (ways := [one["quality"] for one in sprout[levels] if o.is_kind_of(one["quality"], "DirectionDefinition")]):
+            yield f"{sprout.label} is the body itself, which goes no way, but it leans to {ways[0]}"
 
 
 def line_of(sprout: Entry, others: Mapping[str, Entry]) -> list[Entry]:
@@ -60,7 +69,9 @@ def line_of(sprout: Entry, others: Mapping[str, Entry]) -> list[Entry]:
 
 
 def depth(sprout: Entry, others: Mapping[str, Entry]) -> int | None:
-    """How many parts there are from the core up to a sprout's, or None when it never gets to the core."""
+    """How many parts there are from the core up to a sprout's, or None when it never gets to the core. The core itself is at none."""
+    if is_core(sprout):
+        return 0
     line = line_of(sprout, others)
     return len(line) if line[-1]["onRegion"] is not None else None
 
@@ -80,6 +91,8 @@ def means(occurrence: Entry) -> str:
     where it is. What a sprout says something about isn't asked, because founders of a later version can bring one more channel."""
     if gene := occurrence.get("gene"):
         return gene
+    if is_core(occurrence):
+        return "the body itself"
     return f"a sprout on {occurrence['onRegion'] or occurrence['onSprout']}{', on both sides' if occurrence['mirrored'] else ''}"
 
 
@@ -111,6 +124,10 @@ def check_founders(o: Ontology) -> list[str]:
         problems += [f"{at(o, species.name)}.foundsWith gives {name} twice" for name in repeated(block["block"] for block in blocks)]
         unreadable = [problem for block in blocks for problem in block_problems(o, block)]
         problems += [f"{at(o, problem)}" for problem in unreadable]
+        itself = [sprout for block in blocks for sprout in block["foundsSprouts"] if is_core(sprout)]
+        problems += [f"{at(o, extra.label)} is the body itself, but {itself[0].label} is already" for extra in itself[1:]]
+        if itself and species["core"] is None:
+            problems.append(f"{at(o, itself[0].label)} is the body itself, but {species.name} has no core for it to shape")
         if not unreadable:
             problems += [f"{at(o, species.name)} {problem}" for problem in misfits(o, species)]
         problems += [at(o, problem) for problem in other_meanings(blocks, meant)]
@@ -128,7 +145,7 @@ def misfits(o: Ontology, species: Entry) -> Iterator[str]:
         others = {sprout["address"]: sprout for sprout in block["foundsSprouts"]}
         if (held := len(block["foundsAlleles"]) + len(others)) > limits["mostOccurrences"]:
             yield f"has {held} occurrences in {block['block']}, but mostOccurrences is {limits['mostOccurrences']}"
-        for sprout in others.values():
+        for sprout in (one for one in others.values() if not is_core(one)):
             parts += 2 if is_twice(sprout, others) else 1
             if depth(sprout, others) > limits["deepestBranching"]:
                 yield f"has {sprout['address']} deeper than deepestBranching allows, which is {limits['deepestBranching']}"
@@ -136,6 +153,17 @@ def misfits(o: Ontology, species: Entry) -> Iterator[str]:
                 yield f"has {sprout['address']} on {sprout['onRegion']}, where its core has no room for a part"
     if parts > limits["mostParts"]:
         yield f"begins with {parts} parts, but mostParts is {limits['mostParts']}"
+
+
+def check_circles_of_color(o: Ontology) -> list[str]:
+    """Nothing reckons with how much there is of a measure that goes round, or shares it out: at the end of a circle is its beginning."""
+    round_ones = {str(name) for name in o.schema.objects(LIFE.Primitive, LIFE.goesRound)}
+    channels = {channel.name for channel in o.all("GrowthChannelDefinition") if channel["primitive"] in round_ones}
+    used = [(r.label, name) for r in o.all("ReadingDefinition") for name in r["reckonedFrom"].get("multiplies") or ()]
+    used += [(use.label, use["channel"]) for a in o.all("AllocationDefinition") for use in a["uses"]]
+    why = "but that is a place on a circle, and there is no more or less of one"
+    problems = [f"{at(o, label)} reckons with {name}, {why}" for label, name in used if name in channels]
+    return problems + [f"Primitive says {name} goesRound, but doesn't have it" for name in round_ones - set(o.choices(LIFE.Primitive))]
 
 
 def check_mutations(o: Ontology) -> list[str]:
@@ -215,8 +243,10 @@ class Room:
 def rooms(o: Ontology) -> dict[str, Room]:
     found: dict[str, Room] = {}
     for species in o.all("SpeciesDefinition"):
-        for block in (b for b in species["foundsWith"] if b["foundsSprouts"]):
-            others = {sprout["address"]: sprout for sprout in block["foundsSprouts"]}
+        for block in species["foundsWith"]:
+            others = {sprout["address"]: sprout for sprout in block["foundsSprouts"] if not is_core(sprout)}
+            if not others:
+                continue
             twice = [is_twice(sprout, others) for sprout in others.values()]
             regions = frozenset(root(sprout, others)["onRegion"] for sprout in others.values())
             deepest = max(depth(sprout, others) or 0 for sprout in others.values())
@@ -355,9 +385,16 @@ def body_problems(o: Ontology, i: Holder) -> Iterator[str]:
     """What is wrong with a body a story gives: parts attached to nothing or in a circle, half of a mirrored pair, what its genome doesn't
     say, and what is settled about its parts in a way that contradicts them."""
     parts = {tuple(part[key] for key in PART): part for part in i.has("bodyParts") or ()}
+    itself = [part for part in parts.values() if is_core(part)]
+    yield from (f"{extra.label} is the body itself, but {itself[0].label} is already" for extra in itself[1:])
+    ways = {tuple(record[key] for key in PART) for record in i.has("committedDirections") or ()}
+    for part in (part for part in itself if part["evidence"] or tuple(part[key] for key in PART) in ways):
+        yield f"{part.label} is the body itself, which goes no way, but something speaks for one"
     grown = {scaffold["block"]: scaffold["grownFrom"] for scaffold in i.has("scaffolds") or ()}
     for (block, address, side), part in parts.items():
-        if part["onSprout"] is not None and above(part, parts) is None:
+        if part["onSprout"] is not None and any(is_core(one) and one["address"] == part["onSprout"] for one in parts.values()):
+            yield f"{part.label} is attached to {part['onSprout']}, but that is the body itself: parts grow on its regions"
+        elif part["onSprout"] is not None and above(part, parts) is None:
             yield f"{part.label} is attached to {part['onSprout']}, but there is no such part on its side or in the middle"
         elif in_circle(part, parts):
             yield f"{part.label} is attached to itself, in a circle"

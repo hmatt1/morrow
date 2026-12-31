@@ -182,8 +182,8 @@ life:IllnessSparesEggsRule a sh:NodeShape ;
 life:PetsDieOfAilmentsRule a sh:NodeShape ;
     sh:targetSubjectsOf life:death ;
     life:enforces life:Game5 ;
-    sh:message "A pet dies only of an ailment its player was warned of, so its death says in diedOf which." ;
-    sh:or ( [ sh:property [ sh:path ( life:death life:diedOf ) ; sh:minCount 1 ] ] [ sh:property [ sh:path life:isPet ; sh:hasValue false ] ] ) .
+    sh:message "A pet dies only of an ailment its player was warned of, or of old age. So its death says in diedOf which ailment it was, or that it was ofOldAge." ;
+    sh:or ( [ sh:property [ sh:path ( life:death life:diedOf ) ; sh:minCount 1 ] ] [ sh:property [ sh:path ( life:death life:ofOldAge ) ; sh:hasValue true ] ] [ sh:property [ sh:path life:isPet ; sh:hasValue false ] ] ) .
 
 # =============================================================================
 # Records
@@ -203,4 +203,31 @@ life:DeathRecordShape a sh:NodeShape ;
     sh:closed true ;
     sh:ignoredProperties ( rdf:type ) ;
     sh:property life:SecondField ;
+    sh:property [ sh:path life:ofOldAge ; sh:datatype xsd:boolean ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:diedOf ; sh:datatype xsd:integer ; sh:maxCount 1 ] .
+
+life:OneCauseRule a sh:NodeShape ;
+    sh:targetClass life:DeathRecord ;
+    sh:message "Whoever dies of an ailment doesn't die of old age: give diedOf or ofOldAge, and not both." ;
+    sh:or ( [ sh:property [ sh:path life:diedOf ; sh:maxCount 0 ] ] [ sh:not [ sh:property [ sh:path life:ofOldAge ; sh:hasValue true ] ] ] ) .
+
+# =============================================================================
+# Old age
+# =============================================================================
+
+life:OldAgeShape a sh:NodeShape ;
+    sh:targetClass life:OldAgeDefinition ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:SummaryField , life:KeptForField , life:WarningSignField , life:GoodbyeDaysField , life:OnlyWhenField ;
+    sh:property [ sh:path life:comesTo ; sh:class life:SpeciesDefinition ; sh:minCount 1 ] ;
+    sh:property [ sh:path life:fullLifeDays ; sh:datatype xsd:double ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:longerBy ; sh:class life:MoreLife ] ;
+    sh:property [ sh:path life:nearDays ; sh:datatype xsd:double ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:MoreLifeShape a sh:NodeShape ;
+    sh:targetClass life:MoreLife ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:ScaledByField ;
+    sh:property [ sh:path life:moreDays ; sh:datatype xsd:double ; sh:minCount 1 ; sh:maxCount 1 ] .

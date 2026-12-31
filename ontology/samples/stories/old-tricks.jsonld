@@ -1,0 +1,73 @@
+{
+  "@context": "../../context.jsonld",
+  "@graph": [
+    {
+      "@id": "life:Story_OldTricks", "@type": "Story",
+      "tells": "Moss is old, and for years it has rolled over head first whenever its owner raised a hand. Every day Pip, who is young, sees it do that and sees it praised. Its sibling Wren is always out in the garden and never does. In some life Pip can do it better than Wren after a month, and is more drawn to do it when their owner raises a hand.",
+      "repeats": [
+        {
+          "input": {
+            "inputId": "owner-raises-a-hand", "second": 82130400, "sequence": 1,
+            "payload": { "action": "life:Action_RaiseHand", "participants": { "doer": "life:Owner", "other": "life:Moss" } }
+          },
+          "everySeconds": 86400, "times": 29
+        },
+        {
+          "input": {
+            "inputId": "owner-is-glad", "second": 82130430, "sequence": 1,
+            "payload": { "action": "life:Action_Praise", "participants": { "doer": "life:Owner", "other": "life:Moss" } }
+          },
+          "everySeconds": 86400, "times": 29
+        }
+      ],
+      "must": [
+        {
+          "inSomeWorld": [
+            {
+              "more": { "levelOf": "life:Trait_Tumbling", "whose": "life:Pip", "atSecond": 84672000 },
+              "less": { "levelOf": "life:Trait_Tumbling", "whose": "life:Wren", "atSecond": 84672000 }
+            },
+            {
+              "more": {
+                "inclinationTo": "life:Action_Tumble", "mindOf": "life:Pip", "involving": { "other": "life:Owner" }, "sign": "life:Action_RaiseHand",
+                "signer": "life:Owner", "atSecond": 84672000
+              },
+              "less": {
+                "inclinationTo": "life:Action_Tumble", "mindOf": "life:Wren", "involving": { "other": "life:Owner" }, "sign": "life:Action_RaiseHand",
+                "signer": "life:Owner", "atSecond": 84672000
+              }
+            }
+          ]
+        }
+      ]
+    },
+    { "@id": "life:ThisWorld", "@type": "World", "lastBoundary": 82080000, "worldKey": "alder", "branch": "1" },
+    { "@id": "life:Cottage", "@type": "Home", "homeKind": "life:HomeKind_Cottage", "key": "alder/1/2" },
+    { "@id": "life:Room", "@type": "Place", "placeKind": "life:PlaceKind_Room", "home": "life:Cottage" },
+    { "@id": "life:Garden", "@type": "Place", "placeKind": "life:PlaceKind_Garden", "home": "life:Cottage" },
+    { "@id": "life:Owner", "@type": "Caretaker", "whereabouts": { "inPlace": "life:Room" } },
+    {
+      "@id": "life:Fern", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
+      "whereabouts": { "inPlace": "life:Garden" }, "key": "alder/1/5"
+    },
+    { "@id": "life:Bramble", "@type": "Outsider", "key": "birch/1/5", "geneticOrigin": "birch/1/5", "descent": { "foundedIn": "birch" } },
+    {
+      "@id": "life:Moss", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
+      "whereabouts": { "inPlace": "life:Room" }, "key": "alder/1/6", "traitLevels": { "life:Trait_Tumbling": 0.9 },
+      "impressions": {
+        "cue": "life:Action_Tumble", "dimension": "life:Dimension_Praised", "how": "Lived", "asPartner": false, "sign": "life:Action_RaiseHand",
+        "signer": "life:Owner", "goodFading": 6, "goodLasting": 0, "badFading": 0, "badLasting": 0, "lastSecond": 82076400
+      }
+    },
+    {
+      "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 81216000, "hatchedSecond": 81475200,
+      "whereabouts": { "inPlace": "life:Room" }, "key": "alder/1/2/room+birch/1/2/77/child/1", "geneticOrigin": "alder/1/2/room+birch/1/2/77/origin/1",
+      "descent": { "firstParent": "life:Fern", "secondParent": "life:Bramble" }
+    },
+    {
+      "@id": "life:Wren", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 81216000, "hatchedSecond": 81475200,
+      "whereabouts": { "inPlace": "life:Garden" }, "key": "alder/1/2/garden+birch/1/2/77/child/1", "geneticOrigin": "alder/1/2/garden+birch/1/2/77/origin/1",
+      "descent": { "firstParent": "life:Fern", "secondParent": "life:Bramble" }
+    }
+  ]
+}

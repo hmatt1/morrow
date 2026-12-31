@@ -49,6 +49,79 @@
       "hopes": [{ "seeks": "life:Dimension_Fun", "from": ["Other", "Thing"] }]
     },
     {
+      "@id": "life:Action_Race", "@type": "ActionDefinition",
+      "summary": "Pets run to the end and back, at home or on a visit. The stronger and fresher does better, and so does one whose player cheers it on at the right moments. But not always.",
+      "performedBy": "Creature", "involves": "Other", "otherIs": ["Hatched", "Guest"], "shortestSeconds": 20, "longestSeconds": 90, "occupiesOther": true, "effort": 0.1,
+      "contest": {
+        "mostRivals": 6, "luck": 0.3,
+        "scaledBy": [
+          { "quantity": "life:Trait_MuscleStrength", "curve": "Saturating" }, { "quantity": "life:State_Tiredness", "inverted": true },
+          { "howWellOr": 0.6, "curve": "Saturating" }
+        ]
+      },
+      "declinedWhen": [{ "expects": "life:Dimension_Comforting", "about": "Doer", "below": -0.4 }],
+      "emits": [
+        { "signal": "life:Signal_Exertion", "level": 0.8, "to": "Doer" },
+        { "signal": "life:Signal_Exertion", "level": 0.8, "to": "Other" },
+        { "signal": "life:Signal_Company", "level": 0.4, "to": "Doer" },
+        { "signal": "life:Signal_Company", "level": 0.4, "to": "Other" },
+        { "signal": "life:Signal_Winning", "level": 1, "to": "Best", "afterSeconds": 120 },
+        { "signal": "life:Signal_BeingBeaten", "level": 1, "to": "Rest", "afterSeconds": 120 }
+      ],
+      "appeal": [{ "weight": 0.2, "scaledBy": [{ "quantity": "life:State_Energy" }, { "quantity": "life:Trait_Curiosity" }] }],
+      "hopes": [{ "seeks": "life:Dimension_Fun", "from": "Other" }]
+    },
+    {
+      "@id": "life:Action_CallRace", "@type": "ActionDefinition",
+      "summary": "The caretaker calls the pets of a home together for a race, and cheers for one of them.",
+      "performedBy": "Caretaker", "involves": "Other", "otherIs": "Hatched", "shortestSeconds": 20, "longestSeconds": 90, "occupiesOther": true,
+      "contest": {
+        "mostRivals": 7, "luck": 0.3,
+        "scaledBy": [
+          { "quantity": "life:Trait_MuscleStrength", "curve": "Saturating" }, { "quantity": "life:State_Tiredness", "inverted": true },
+          { "howWellOr": 0.6, "curve": "Saturating" }
+        ]
+      },
+      "emits": [
+        { "signal": "life:Signal_Exertion", "level": 0.8, "to": "Other" },
+        { "signal": "life:Signal_Company", "level": 0.6, "to": "Other" },
+        { "signal": "life:Signal_Winning", "level": 1, "to": "Best", "afterSeconds": 120 },
+        { "signal": "life:Signal_BeingBeaten", "level": 1, "to": "Rest", "afterSeconds": 120 }
+      ]
+    },
+    {
+      "@id": "life:Action_PromiseEachOther", "@type": "ActionDefinition",
+      "summary": "Two grown pets who are fond of each other lie down side by side and stay so for a while. From then on they are partners, wherever each of them lives.",
+      "performedBy": "Creature", "involves": "Other", "otherIs": ["Hatched", "Guest"], "shortestSeconds": 60, "longestSeconds": 300, "occupiesOther": true,
+      "bond": "Begins", "notWithin": 3,
+      "onlyWhen": [
+        { "expects": "life:Dimension_Fun", "about": "Other", "firsthand": true, "atLeast": 0.4 },
+        { "noneOf": [{ "circumstance": "life:Circumstance_NotGrown" }, { "circumstance": "life:Circumstance_HasPartner" }] }
+      ],
+      "declinedWhen": [
+        {
+          "anyOf": [
+            { "expects": "life:Dimension_Fun", "about": "Doer", "firsthand": true, "below": 0.4 },
+            { "circumstance": "life:Circumstance_NotGrown" }, { "circumstance": "life:Circumstance_HasPartner" }
+          ]
+        }
+      ],
+      "emits": [{ "signal": "life:Signal_Company", "level": 1, "to": "Doer" }, { "signal": "life:Signal_Company", "level": 1, "to": "Other" }],
+      "appeal": [{ "weight": 0.6, "scaledBy": [{ "expects": "life:Dimension_Fun", "about": "Other", "side": "Good", "firsthand": true }] }]
+    },
+    {
+      "@id": "life:Action_PartWays", "@type": "ActionDefinition",
+      "summary": "Two partners who no longer care for each other's company go their own ways. If one of them still does, they stay partners.",
+      "performedBy": "Creature", "involves": "Other", "otherIs": ["Hatched", "Guest"], "shortestSeconds": 20, "longestSeconds": 60,
+      "bond": "Ends",
+      "onlyWhen": [
+        { "quantity": "life:Reading_Partnership", "about": "Other", "atLeast": 0 },
+        { "expects": "life:Dimension_Fun", "about": "Other", "firsthand": true, "below": 0.1 }
+      ],
+      "declinedWhen": [{ "expects": "life:Dimension_Fun", "about": "Doer", "firsthand": true, "atLeast": 0.1 }],
+      "appeal": [{ "weight": 0.3 }]
+    },
+    {
       "@id": "life:Action_Quarrel", "@type": "ActionDefinition",
       "summary": "Badly upset, it snaps at somebody it lives with. The stronger it is, the more that hurts.",
       "performedBy": "Creature", "involves": "Other", "otherIs": "Hatched", "shortestSeconds": 10, "longestSeconds": 60, "occupiesOther": true, "effort": 0.3,

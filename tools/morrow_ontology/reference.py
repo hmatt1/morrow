@@ -8,6 +8,7 @@ from collections.abc import Iterable, Iterator
 
 from .atlas import bare, code, counted, entity_table, influence_graph, listed, of_groups, order_picture, plain, systems, table, whom_for
 from .causality import fewest_generations, goes_both_ways, is_a, sign, withheld
+from .inheritance import is_core
 from .model import DIRECTIONS, LIFE, SAMPLES, Class, Component, Entry, Field, Ontology, data_files, directions
 
 INTRODUCTION = """# Reference
@@ -43,10 +44,14 @@ def whose(role: str) -> str:
     return "" if role == "Self" else f" of the {role}"
 
 
+def toward(part: Entry) -> str:
+    return f" toward the {part['about']}" if part["about"] else ""
+
+
 def test_in_words(test: Entry) -> str:
     kind = test.cls.name
     if kind == "QuantityTest":
-        return f"{plain(test['quantity'])}{whose(test['of'])} {limits(test)}"
+        return f"{plain(test['quantity'])}{whose(test['of'])}{toward(test)} {limits(test)}"
     if kind == "ExpectationTest":
         return f"expecting {plain(test['expects'])}{whose(test['about'])} {limits(test)}{' firsthand' if test['firsthand'] else ''}"
     if kind == "MeasureTest":
@@ -68,7 +73,7 @@ def factor_in_words(factor: Entry) -> str:
     if factor.cls.name == "HowWellFactor":
         return f"{more} the better it is done"
     if factor.cls.name == "QuantityFactor":
-        return f"{more} with {plain(factor['quantity'])}{whose(factor['of'])}"
+        return f"{more} with {plain(factor['quantity'])}{whose(factor['of'])}{toward(factor)}"
     said = f"{more} the {'better' if factor['side'] == 'Good' else 'worse'} it expects {plain(factor['expects'])}{whose(factor['about'])}"
     return said + (" firsthand" if factor["firsthand"] else "")
 
@@ -148,7 +153,10 @@ def founder_table(o: Ontology) -> str:
     for species in o.all("SpeciesDefinition"):
         for block in species["foundsWith"]:
             alleles = ", ".join(plain(allele["gene"]) for allele in block["foundsAlleles"])
-            sprouts = [(s, "on its " + plain(s["onRegion"]) if s["onRegion"] else f"on {s['onSprout']}") for s in block["foundsSprouts"]]
+            sprouts = [
+                (s, "the body itself" if is_core(s) else f"on its {plain(s['onRegion'])}" if s["onRegion"] else f"on {s['onSprout']}")
+                for s in block["foundsSprouts"]
+            ]
             grows = "; ".join(f"{s['address']}, {where}{', on both sides' if s['mirrored'] else ''}" for s, where in sprouts)
             shows = {"Fuller": "the one with more sprouts", "Sparer": "the one with fewer sprouts", None: ""}
             rows.append([plain(species.name), f"**{plain(block['block'])}**", alleles, grows])
@@ -170,6 +178,10 @@ def reading_table(o: Ontology) -> str:
             says = f"how many {listed(map(str.lower, reckoned['includes']))}{only} are in its {plain(reckoned['within'])}"
         elif reckoned.cls.name == "Age":
             says = f"its age in days, from {reckoned['ageSince']}"
+        elif reckoned.cls.name == "BetweenTwo":
+            days = {"Known": "since two first did something together", "Apart": "since two last did something together"}
+            says = f"the days {(days | {'Partners': 'that two have been partners'})[reckoned['tie']]}"
+            says += f", as far as it expects {plain(reckoned['caredFor'])} of the other" if reckoned["caredFor"] else ""
         elif reckoned.cls.name == "GroupSize":
             says = "how many lives there are in its group"
         elif reckoned.cls.name == "ShareGot":
@@ -208,6 +220,7 @@ def look_table(o: Ontology) -> str:
 
 def signal_table(o: Ontology) -> str:
     audience = {"Self": "itself", "Inside": "whoever is inside", "Holder": "whoever holds it", "Bystanders": "whoever is near"}
+    audience |= {"Best": "whoever does best in it", "Rest": "the others in it"}
     audience |= {"Around": "everything around it", "Next": "whoever is in a place next to it, as far as the way is open"}
     given: dict[str, list[str]] = {}
     for cycle in o.all("CycleDefinition"):

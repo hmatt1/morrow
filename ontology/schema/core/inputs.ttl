@@ -126,7 +126,7 @@ life:ClockOffset a owl:Class ;
 life:WarningSeen a owl:Class ;
     rdfs:subClassOf life:Request ;
     life:recognizedBy life:seenOn ;
-    rdfs:comment "The player has seen an ailment's warning. It says who is ill, with what and since when, as that warning did. Only the first time counts, and only for the ailment of which all three are so. So one from a forecast that didn't come true, or from another copy of the world, counts for nothing." .
+    rdfs:comment "The player has seen an ailment's warning, or that a life is nearing its end: then it names no illness. It says who it is about, with what and since when, as that warning did. Only the first time counts, and only for the ailment of which all three are so. So one from a forecast that didn't come true, or from another copy of the world, counts for nothing." .
 
 life:ConfirmAbsence a owl:Class ;
     rdfs:subClassOf life:Request ;

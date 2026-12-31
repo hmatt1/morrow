@@ -5,9 +5,13 @@
 
 # What a body can be made of, how its parts grow, and how a body is saved.
 #
-# A body is a core with parts on it. The core belongs to the species, and no mutation reaches it. Each part grows from one sprout of
-# the genome. Nothing here has a name for what comes of it: whether a part is a wing or a tail is in how it has grown, and what it is
-# good for is worked out by a reading.
+# A body is a core with parts on it. Which regions a core has belongs to the species, and no mutation reaches that. Each part grows from one
+# sprout of the genome. So does the shape of the core itself: it is the first part, the one that is attached to nothing and is never lost.
+# How tall, broad and wound it is, how it holds itself, its down and its color are inherited, grow and settle like those of any part. They
+# are looks and nothing else: no reading counts it, it competes with nothing, and it never decides what a creature can do or have done for it.
+#
+# Nothing here has a name for what comes of it: whether a part is a wing, a tail, an eye or a tooth is in how it has grown, and what it is
+# good for is worked out by a reading. Nor does anything say whether somebody is cute or frightening. That is for whoever looks.
 
 # =============================================================================
 # The core
@@ -54,7 +58,7 @@ life:CoreDefinition a owl:Class ;
     rdfs:subClassOf life:Definition ;
     life:idPrefix "Core" ;
     life:forTheLiving "Nothing. A body stays on the core it began on." ;
-    rdfs:comment "What every body of a species has, whatever it inherited. It is no part of a genome, so no mutation can take any of it away or cover it. What belongs in it is the species' choice, not what makes something a body. Its frame has the front at its far end and the back on its upper side. One that was released never changes, because bodies and portraits are drawn on it for good: another shape is another core." .
+    rdfs:comment "The regions every body of a species has, whatever it inherited, and where they are on it. They are no part of a genome, so no mutation can take any of them away or cover one that takes no parts. What belongs in it is the species' choice, not what makes something a body. Its frame has the front at its far end and the back on its upper side. How that frame itself is shaped, held and colored can be inherited: that is in the sprout that is attached to nothing, and the regions go along with it. One that was released never changes, because bodies and portraits are drawn on it for good: other regions are another core." .
 
 life:coreRegions a owl:ObjectProperty ;
     rdfs:domain life:CoreDefinition ;
@@ -74,7 +78,7 @@ life:takesParts a owl:DatatypeProperty ;
     life:defaultsTo true ;
     rdfs:domain life:CoreRegion ;
     rdfs:range xsd:boolean ;
-    rdfs:comment "Whether parts can grow on it. One where none can, such as a face, stays as it is in every descendant." .
+    rdfs:comment "Whether parts can grow on it. One where none can is there to be seen in every descendant, whatever shape the rest has come to. So what must be read on anybody is shown there or by all of the creature, and never by an eye or a mouth, which can be missing or be many." .
 
 life:RegionDefinition a owl:Class ;
     rdfs:subClassOf life:Definition ;
@@ -90,7 +94,7 @@ life:mostParts a owl:DatatypeProperty ;
     rdfs:domain life:BodyLimits ;
     rdfs:range xsd:integer ;
     life:unit life:Count ; life:moreMeans "bodies can have more parts" ;
-    rdfs:comment "The most parts a body can show, with both of a mirrored one counted. Those two fit in together or not at all." .
+    rdfs:comment "The most parts a body can show, with both of a mirrored one counted. Those two fit in together or not at all. The body itself isn't counted." .
 
 life:deepestBranching a owl:DatatypeProperty ;
     rdfs:domain [ a owl:Class ; owl:unionOf ( life:BodyLimits life:Terms ) ] ;
@@ -139,7 +143,7 @@ life:DirectionDefinition a owl:Class ;
     rdfs:subClassOf life:PartQuality ;
     life:idPrefix "Direction" ;
     life:forTheLiving "The chance for their undecided parts to go this way. A part that has decided keeps the way it went." ;
-    rdfs:comment "A way for a part to go. While its window is open every part gathers evidence for each direction, from 0 up. When it closes the one with the most wins for good, and among equals, all at 0 included, one is drawn. From then on only what that direction favors goes on growing. What it makes of a part depends on the part, so it is named for how a part goes on and never for what comes of it." .
+    rdfs:comment "A way for a part to go. While its window is open every part gathers evidence for each direction, from 0 up. When it closes the one with the most wins for good, and among equals, all at 0 included, one is drawn. From then on only what that direction favors goes on growing. What it makes of a part depends on the part, so it is named for how a part goes on and never for what comes of it. A part whose sprout says nothing of any direction goes none: nothing speaks for one in it, and all its channels go on until their own windows close. The body itself never goes any." .
 
 life:favors a owl:ObjectProperty ;
     rdfs:domain life:DirectionDefinition ;
@@ -160,7 +164,7 @@ life:AllocationDefinition a owl:Class ;
     rdfs:subClassOf life:Definition ;
     life:idPrefix "Allocation" ;
     life:forTheLiving "They keep all they have grown, also where that is more than there is room for now. What still grows in them can only take what is left, from then on." ;
-    rdfs:comment "One opportunity to grow that several channels share, over all the parts of a body together, so that more of one leaves less for the others. Genes, food and age decide how much would grow. This decides how much can, and nothing makes it larger: neither good care nor another part, which shares the very same. What a part has takes its share for as long as it has it, so what is settled for life, joined or not, is spent for good. Channels that no allocation names never compete. A world with no allocation has no trade-offs." .
+    rdfs:comment "One opportunity to grow that several channels share, over all the parts of a body together, so that more of one leaves less for the others. Genes, food and age decide how much would grow. This decides how much can, and nothing makes it larger: neither good care nor another part, which shares the very same. What a part has takes its share for as long as it has it, so what is settled for life, joined or not, is spent for good. The body itself takes nothing of it. Channels that no allocation names never compete. A world with no allocation has no trade-offs." .
 
 life:uses a owl:ObjectProperty ;
     rdfs:domain life:AllocationDefinition ;
@@ -236,11 +240,11 @@ life:bodyParts a owl:ObjectProperty ;
     life:lockedBy life:committedMeasures ;
     rdfs:domain life:Body ;
     rdfs:range life:BodyPart ;
-    rdfs:comment "Its parts. How many there can be is in the limits of its species." .
+    rdfs:comment "Its parts, and the body itself if its genome says anything of that. How many there can be is in the limits of its species." .
 
 life:BodyPart a owl:Class ;
     rdfs:subClassOf life:Record ;
-    rdfs:comment "One part of a body. What it is attached to and how it is turned are as its sprout said when the body began." .
+    rdfs:comment "One part of a body, or the body itself: that is the one attached to nothing, and there is one at most. What it is attached to and how it is turned are as its sprout said when the body began." .
 
 life:onSide a owl:DatatypeProperty ;
     rdfs:domain [ a owl:Class ; owl:unionOf ( life:BodyPart life:CommittedMeasure life:CommittedDirection life:CommittedJoin life:PartClaim life:MeasureObservation ) ] ;

@@ -3,9 +3,9 @@
   "@graph": [
     {
       "@id": "life:Species_Morrow", "@type": "SpeciesDefinition",
-      "summary": "The one kind of creature there is so far. It begins with a pair of ears and a pair of soft bumps on its back.",
+      "summary": "The one kind of creature there is so far. It begins with a pair of ears, a pair of soft bumps on its back, two eyes and a small mouth. None of that is for keeps.",
       "core": "life:Core_Morrow", "temper": "life:Temper_Morrow",
-      "bodyLimits": { "mostParts": 24, "deepestBranching": 4, "mostOccurrences": 12, "additionsPerPassing": 1 },
+      "bodyLimits": { "mostParts": 32, "deepestBranching": 4, "mostOccurrences": 12, "additionsPerPassing": 1 },
       "hatchesWhen": [{ "duringStage": "life:LifeStage_RipeEgg" }, { "quantity": "life:State_Incubation", "atLeast": 0.8 }],
       "travelScaledBy": [{ "quantity": "life:Reading_Lift", "inverted": true }],
       "foundsWith": [
@@ -31,7 +31,9 @@
           "block": "life:Block_Habits",
           "foundsAlleles": [
             { "address": "nocturnal", "gene": "life:Gene_Nocturnal", "founderMean": 0.5, "founderSpread": 0.4 },
-            { "address": "sweet-tooth", "gene": "life:Gene_SweetTooth", "founderMean": 0.5, "founderSpread": 0.4 }
+            { "address": "sweet-tooth", "gene": "life:Gene_SweetTooth", "founderMean": 0.5, "founderSpread": 0.4 },
+            { "address": "nimbleness", "gene": "life:Gene_Nimbleness", "founderMean": 0.5, "founderSpread": 0.4 },
+            { "address": "long-life", "gene": "life:Gene_LongLife", "founderMean": 0.5, "founderSpread": 0.4 }
           ]
         },
         {
@@ -45,7 +47,8 @@
                 { "quality": "life:Channel_Width", "founderMean": 0.3, "founderSpread": 0.2 },
                 { "quality": "life:Channel_Flatness", "founderMean": 0.5, "founderSpread": 0.2 },
                 { "quality": "life:Channel_Down", "founderMean": 0.3, "founderSpread": 0.2 },
-                { "quality": "life:Channel_Hue", "founderMean": 0.5, "founderSpread": 0.4 },
+                { "quality": "life:Channel_Hue", "founderMean": 0.5, "founderSpread": 0.5 },
+                { "quality": "life:Channel_Bend", "founderMean": 0.1, "founderSpread": 0.1 },
                 { "quality": "life:Direction_Stretch", "founderMean": 0.6, "founderSpread": 0.3 },
                 { "quality": "life:Direction_Cover", "founderMean": 0.3, "founderSpread": 0.3 }
               ]
@@ -64,10 +67,68 @@
                 { "quality": "life:Channel_Flatness", "founderMean": 0.3, "founderSpread": 0.3 },
                 { "quality": "life:Channel_Joining", "founderMean": 0.2, "founderSpread": 0.2 },
                 { "quality": "life:Channel_Down", "founderMean": 0.3, "founderSpread": 0.3 },
-                { "quality": "life:Channel_Hue", "founderMean": 0.5, "founderSpread": 0.4 },
+                { "quality": "life:Channel_Hue", "founderMean": 0.5, "founderSpread": 0.5 },
+                { "quality": "life:Channel_Bend", "founderMean": 0.1, "founderSpread": 0.1 },
+                { "quality": "life:Channel_Hardness", "founderMean": 0.1, "founderSpread": 0.1 },
                 { "quality": "life:Direction_Stretch", "founderMean": 0.4, "founderSpread": 0.4 },
                 { "quality": "life:Direction_Spread", "founderMean": 0.4, "founderSpread": 0.4 },
                 { "quality": "life:Direction_Cover", "founderMean": 0.4, "founderSpread": 0.4 }
+              ]
+            }
+          ]
+        },
+        {
+          "block": "life:Block_Core",
+          "foundsSprouts": [
+            {
+              "address": "body", "leaning": 0.3, "turned": 0,
+              "foundsLevels": [
+                { "quality": "life:Channel_Length", "founderMean": 0.4, "founderSpread": 0.3 },
+                { "quality": "life:Channel_Width", "founderMean": 0.5, "founderSpread": 0.3 },
+                { "quality": "life:Channel_Bend", "founderMean": 0.2, "founderSpread": 0.2 },
+                { "quality": "life:Channel_Down", "founderMean": 0.4, "founderSpread": 0.3 },
+                { "quality": "life:Channel_Hue", "founderMean": 0.5, "founderSpread": 0.5 }
+              ]
+            }
+          ]
+        },
+        {
+          "block": "life:Block_Face",
+          "foundsSprouts": [
+            {
+              "address": "eye", "onRegion": "life:Region_Brow", "along": 0.5, "around": 0.12, "leaning": 0.5, "turned": 0.2, "mirrored": true,
+              "foundsLevels": [
+                { "quality": "life:Channel_Length", "founderMean": 0.1, "founderSpread": 0.1 },
+                { "quality": "life:Channel_Width", "founderMean": 0.4, "founderSpread": 0.3 },
+                { "quality": "life:Channel_Seeing", "founderMean": 0.9, "founderSpread": 0.1 },
+                { "quality": "life:Channel_Hue", "founderMean": 0.5, "founderSpread": 0.5 }
+              ]
+            },
+            {
+              "address": "spot", "onRegion": "life:Region_Brow", "along": 0.6, "around": 0, "leaning": 0.5, "turned": 0,
+              "foundsLevels": [
+                { "quality": "life:Channel_Length", "founderMean": 0, "founderSpread": 0.1 },
+                { "quality": "life:Channel_Width", "founderMean": 0.1, "founderSpread": 0.1 },
+                { "quality": "life:Channel_Seeing", "founderMean": 0, "founderSpread": 0.2 },
+                { "quality": "life:Channel_Hue", "founderMean": 0.5, "founderSpread": 0.5 }
+              ]
+            },
+            {
+              "address": "mouth", "onRegion": "life:Region_Muzzle", "along": 0.5, "around": 0, "leaning": 0.5, "turned": 0,
+              "foundsLevels": [
+                { "quality": "life:Channel_Length", "founderMean": 0.1, "founderSpread": 0.1 },
+                { "quality": "life:Channel_Width", "founderMean": 0.3, "founderSpread": 0.3 },
+                { "quality": "life:Channel_Opening", "founderMean": 0.4, "founderSpread": 0.3 },
+                { "quality": "life:Channel_Hue", "founderMean": 0.5, "founderSpread": 0.5 }
+              ]
+            },
+            {
+              "address": "tooth", "onRegion": "life:Region_Muzzle", "along": 0.6, "around": 0.05, "leaning": 0.5, "turned": 0.5, "mirrored": true,
+              "foundsLevels": [
+                { "quality": "life:Channel_Length", "founderMean": 0.1, "founderSpread": 0.1 },
+                { "quality": "life:Channel_Width", "founderMean": 0.1, "founderSpread": 0.1 },
+                { "quality": "life:Channel_Bend", "founderMean": 0.1, "founderSpread": 0.1 },
+                { "quality": "life:Channel_Hardness", "founderMean": 0.8, "founderSpread": 0.2 }
               ]
             }
           ]
@@ -77,16 +138,20 @@
 
     {
       "@id": "life:Core_Morrow", "@type": "CoreDefinition",
-      "summary": "A small round body with a face, a belly to hold and feet to stand on. Those three are for keeps.",
+      "summary": "A body with a face, a belly to hold and feet to stand on. Those three are for keeps, however it is shaped and whatever else grows on it.",
       "coreRegions": [
         { "region": "life:Region_Face", "along": 1, "around": 0, "leaning": 0, "turned": 0, "takesParts": false },
         { "region": "life:Region_Belly", "along": 0.5, "around": 0.5, "leaning": 0.5, "turned": 0.5, "takesParts": false },
         { "region": "life:Region_Feet", "along": 0.4, "around": 0.5, "leaning": 0.5, "turned": 0.5, "takesParts": false },
+        { "region": "life:Region_Brow", "along": 0.95, "around": 0, "leaning": 0.2, "turned": 0 },
+        { "region": "life:Region_Muzzle", "along": 1, "around": 0.5, "leaning": 0.1, "turned": 0.5 },
         { "region": "life:Region_Crown", "along": 0.9, "around": 0, "leaning": 0.4, "turned": 0 },
         { "region": "life:Region_Back", "along": 0.4, "around": 0, "leaning": 0.5, "turned": 0 }
       ]
     },
-    { "@id": "life:Region_Face", "@type": "RegionDefinition", "summary": "Where its eyes and mouth are." },
+    { "@id": "life:Region_Face", "@type": "RegionDefinition", "summary": "The bare front of its head, whatever has grown above and below it. How it feels shows there also on somebody without eyes." },
+    { "@id": "life:Region_Brow", "@type": "RegionDefinition", "summary": "The front of its head above its face, where eyes grow if it has any." },
+    { "@id": "life:Region_Muzzle", "@type": "RegionDefinition", "summary": "The front of its head below its face, where a mouth grows if it has one." },
     { "@id": "life:Region_Belly", "@type": "RegionDefinition", "summary": "The soft underside, where it is held." },
     { "@id": "life:Region_Feet", "@type": "RegionDefinition", "summary": "What it stands on." },
     { "@id": "life:Region_Crown", "@type": "RegionDefinition", "summary": "The top of its head." },
@@ -94,7 +159,17 @@
 
     { "@id": "life:Block_Frame", "@type": "BlockDefinition", "summary": "How its body as a whole tends to grow, and how readily what it passes on changes." },
     { "@id": "life:Block_Nature", "@type": "BlockDefinition", "summary": "What its character tends to." },
-    { "@id": "life:Block_Habits", "@type": "BlockDefinition", "summary": "When it is awake and what it likes to eat." },
+    { "@id": "life:Block_Habits", "@type": "BlockDefinition", "summary": "When it is awake, what it likes to eat, how quickly it picks up a trick and how old it can get." },
+    {
+      "@id": "life:Block_Core", "@type": "BlockDefinition",
+      "summary": "The body itself: how tall, broad and wound it is, how upright it stands, its down and its color. It is that of one parent or the other.",
+      "scaffoldExpression": "Fuller"
+    },
+    {
+      "@id": "life:Block_Face", "@type": "BlockDefinition",
+      "summary": "Its eyes, its mouth and its teeth. Whatever is added shows at once, and what is lost only once it is so from both parents.",
+      "scaffoldExpression": "Fuller"
+    },
     { "@id": "life:Block_Crown", "@type": "BlockDefinition", "summary": "What grows on its head. Whatever is added shows at once.", "scaffoldExpression": "Fuller" },
     {
       "@id": "life:Block_Back", "@type": "BlockDefinition",
@@ -129,14 +204,34 @@
     },
     {
       "@id": "life:Channel_Hue", "@type": "GrowthChannelDefinition",
-      "summary": "The color of a part. A warm egg gives warmer colors.",
+      "summary": "The color of a part, or of the body itself. How warm its egg was kept takes it one way round or the other.",
       "primitive": "Hue", "developsDuring": "life:Window_InTheEgg", "startingLevel": 0.5, "halfLifeHours": 24
+    },
+    {
+      "@id": "life:Channel_Bend", "@type": "GrowthChannelDefinition",
+      "summary": "How far a part curves, and how far the body itself winds.",
+      "primitive": "Bend", "developsDuring": "life:Window_PartGrowth", "startingLevel": 0, "halfLifeHours": 240
+    },
+    {
+      "@id": "life:Channel_Hardness", "@type": "GrowthChannelDefinition",
+      "summary": "How hard a part is, from soft skin to tooth and horn.",
+      "primitive": "Hardness", "developsDuring": "life:Window_PartGrowth", "startingLevel": 0, "halfLifeHours": 240
+    },
+    {
+      "@id": "life:Channel_Opening", "@type": "GrowthChannelDefinition",
+      "summary": "How wide a part opens, as a mouth does.",
+      "primitive": "Opening", "developsDuring": "life:Window_PartGrowth", "startingLevel": 0.1, "halfLifeHours": 240
+    },
+    {
+      "@id": "life:Channel_Seeing", "@type": "GrowthChannelDefinition",
+      "summary": "How much of a part is an eye.",
+      "primitive": "Seeing", "developsDuring": "life:Window_PartGrowth", "startingLevel": 0.3, "halfLifeHours": 240
     },
 
     {
       "@id": "life:Direction_Stretch", "@type": "DirectionDefinition",
-      "summary": "It goes on growing longer.",
-      "developsDuring": "life:Window_Budding", "favors": "life:Channel_Length", "leaningCounts": 1
+      "summary": "It goes on growing longer, and curves and hardens as it does.",
+      "developsDuring": "life:Window_Budding", "favors": ["life:Channel_Length", "life:Channel_Bend", "life:Channel_Hardness"], "leaningCounts": 1
     },
     {
       "@id": "life:Direction_Spread", "@type": "DirectionDefinition",
@@ -203,6 +298,26 @@
       "@id": "life:Reading_Clutter", "@type": "ReadingDefinition",
       "summary": "How many things are lying about where it is.",
       "reckonedFrom": { "includes": "Things", "within": "Place" }, "fullAt": 20
+    },
+    {
+      "@id": "life:Reading_Missing", "@type": "ReadingDefinition",
+      "summary": "How much it misses somebody: the longer they did nothing together, and the more it has come to rely on them.",
+      "reckonedFrom": { "tie": "Apart", "caredFor": "life:Dimension_Comforting" }, "fullAt": 3
+    },
+    {
+      "@id": "life:Reading_Partnership", "@type": "ReadingDefinition",
+      "summary": "For how long it has had a partner.",
+      "reckonedFrom": { "tie": "Partners" }, "fullAt": 30
+    },
+    {
+      "@id": "life:Circumstance_HasPartner", "@type": "CircumstanceDefinition",
+      "summary": "It has a partner, wherever that lives.",
+      "onlyWhen": [{ "quantity": "life:Reading_Partnership", "atLeast": 0 }]
+    },
+    {
+      "@id": "life:Circumstance_NotGrown", "@type": "CircumstanceDefinition",
+      "summary": "It isn't grown up yet.",
+      "onlyWhen": [{ "noneOf": [{ "duringStage": "life:LifeStage_Adult" }, { "duringStage": "life:LifeStage_Elder" }] }]
     },
     { "@id": "life:Reading_Age", "@type": "ReadingDefinition", "summary": "How old it is, from hatching to very old.", "reckonedFrom": { "ageSince": "Hatching" }, "fullAt": 3000 },
     {

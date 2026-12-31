@@ -31,7 +31,7 @@ something yourself, go to [How to add something](#how-to-add-something).
 | Signal | Something that reaches a creature, a thing or a place right now | Being held |
 | State | A condition that rises and falls over hours or days | How upset it is |
 | Trait | Something about its body or character that develops over weeks | How trusting it is |
-| Sprout | An inherited instruction to grow one part of a body | A bump on its back |
+| Sprout | An inherited instruction to grow one part of a body, or the body itself | A bump on its back |
 | Channel | One measure of a part that grows over weeks | How long that part is |
 | Direction | A way for a part to go, decided once and for good | Spreading out into a sheet |
 | Reading | Something worked out from a body, an age, a place, a home or other quantities, and never saved | How well the air carries it |
@@ -39,6 +39,11 @@ something yourself, go to [How to add something](#how-to-add-something).
 | Expression | How something it feels shows on its body | Curling up when it is upset |
 | Influence | One of these pushing another up or down | Being held lowers stress |
 | Dimension | A way in which something can turn out good or bad, which a creature learns to expect | Whether something calms it |
+| Skill | A trait that doing something builds up, and not doing it lets fade | How well it tumbles |
+| Sign | What somebody does to ask for something. What it asks for is learned, and written nowhere | A raised hand |
+| Bond | That two creatures are partners, for as long as both want it | Pip and Moss |
+| Contest | Something done at once in which one does better than the others | A race |
+| Occasion | A day that comes round: a date, or the day something happened to somebody | A birthday |
 | Home | One household: the places that belong together, and whoever lives in them | A cottage with a garden |
 | Passage | A way between two places of a home, which can be open or shut | The door to the garden |
 | Visit | A meeting of two pets from different worlds, each on its own phone | A friend's pet comes to play |
@@ -65,6 +70,22 @@ Nearly everything has a level from 0, none, to 1, all there can be.
 
 Before all that it is an egg, which can be kept warm but not fall ill. What it carries is two sets of inherited material, one from
 each parent, and each time some of it is passed on it can change a little. So a family can come to bodies no founder could have.
+
+## What a life can hold
+
+- **A look of its own.** Its color, its shape and its face are inherited and grow like any part. It can have two eyes, seven or none, and
+  nothing says which of that is cute or scary. Whatever it has come to look like, its whole body shows what it feels.
+- **Tricks.** Whatever it does often it gets better at. It learns from what came of it which sign asks for what, and from whom.
+- **Missing somebody.** The dearer somebody is and the longer the two have done nothing together, the more it looks out for them. It can
+  hold that against them, and that can always be made up for. Closing the app is not leaving.
+- **A partner.** Two who both want it promise themselves to each other, at home or on two phones. It ends when one dies or they grow apart.
+- **Contests.** Who comes in first follows from bodies, skill, mood, how well a player played and some luck. All agree on who did, and
+  nobody is hurt.
+- **Birthdays and holidays.** Each comes on its day and only once, however the clock is set and whether or not the phone was on.
+- **Old age.** A pet that is cared for lives its full life, and a good life is a longer one. The end is seen from afar. It comes gently, and
+  never before its player has seen that it is near and had days with it.
+
+## Where they come from
 
 An egg comes only from a friend. Two phones are held together, and each runs its own pet and decides for it alone. They agree on what
 happened, and each world works out by itself what that was like. When both pets have come to like each other, both homes write down the
@@ -192,7 +213,7 @@ TOUCH: list[tuple[str, str, tuple[str, ...], tuple[str, ...]]] = [
         ("Whereabouts", "Impressions"),
         ("CurrentIntent", "CurrentActivity", "Occurrences"),
     ),
-    ("Dying", "Looks for anybody an illness could kill by now. There is nobody.", ("Ailments",), ()),
+    ("Dying", "Looks for anybody whose life ends now, by an illness or of old age. There is nobody.", ("Ailments", "LastDays"), ()),
     ("Portraying", "Would keep a portrait if a stage of somebody's life began now. None does.", ("Beginning", "Hatching"), ()),
     (
         "Surrounding",
@@ -219,6 +240,7 @@ TOUCH: list[tuple[str, str, tuple[str, ...], tuple[str, ...]]] = [
     ("Development", "Moves what changes over weeks. Kindness makes Pip a very little more trusting.", ("Exposures",), ("TraitLevels",)),
     ("Committing", "Would settle for life what a window of Pip's life has closed on. None closes now.", ("Hatching",), ()),
     ("Hatching", "Looks whether an egg is ready. There is none.", ("StateLevels",), ()),
+    ("Aging", "Looks whether anybody has grown so old that the end is near. Pip is young.", ("Hatching",), ()),
     ("Sickening", "Looks whether anybody falls ill or gets well. Nobody does.", ("StateLevels",), ()),
     (
         "Learning",

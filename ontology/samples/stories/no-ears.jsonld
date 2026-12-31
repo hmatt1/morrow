@@ -3,7 +3,7 @@
   "@graph": [
     {
       "@id": "life:Story_NoEars", "@type": "Story",
-      "tells": "In Moth's family the ears got lost. It has been out in the snow for too long and is dangerously cold. It has no ears to hang and no tail to tuck in, and still its player can see that it is ill.",
+      "tells": "In Moth's family the ears got lost, and the eyes too. It has been out in the snow for too long and is dangerously cold. It has no ears to hang, no tail to tuck in and no eyes to look up with, and still its player can see that it is ill.",
       "must": [{ "bodyOf": "life:Moth", "showing": "life:WarningSign_Shivering", "atSecond": 12960120 }]
     },
     { "@id": "life:ThisWorld", "@type": "World", "lastBoundary": 12960000, "createdAt": 1751587200 },
@@ -46,6 +46,15 @@
               }
             ]
           },
+          {
+            "block": "life:Block_Face",
+            "sprouts": [
+              {
+                "address": "mouth", "onRegion": "life:Region_Muzzle", "along": 0.5, "around": 0, "leaning": 0.5, "turned": 0,
+                "inheritedLevels": [{ "quality": "life:Channel_Width", "level": 0.5 }, { "quality": "life:Channel_Opening", "level": 0.5 }]
+              }
+            ]
+          },
           { "block": "life:Block_Crown", "alleles": [{ "address": "ear-growth", "gene": "life:Gene_EarGrowth", "level": 0.5 }] }
         ]
       },
@@ -77,11 +86,25 @@
               }
             ]
           },
+          {
+            "block": "life:Block_Face",
+            "sprouts": [
+              {
+                "address": "mouth", "onRegion": "life:Region_Muzzle", "along": 0.5, "around": 0, "leaning": 0.5, "turned": 0,
+                "inheritedLevels": [{ "quality": "life:Channel_Width", "level": 0.5 }, { "quality": "life:Channel_Opening", "level": 0.5 }]
+              }
+            ]
+          },
           { "block": "life:Block_Crown", "alleles": [{ "address": "ear-growth", "gene": "life:Gene_EarGrowth", "level": 0.5 }] }
         ]
       },
-      "scaffolds": [{ "block": "life:Block_Back", "grownFrom": "First" }],
+      "scaffolds": [{ "block": "life:Block_Back", "grownFrom": "First" }, { "block": "life:Block_Face", "grownFrom": "First" }],
       "bodyParts": [
+        {
+          "block": "life:Block_Face", "address": "mouth", "onSide": "Middle", "onRegion": "life:Region_Muzzle", "along": 0.5, "around": 0,
+          "leaning": 0.5, "turned": 0,
+          "measures": [{ "channel": "life:Channel_Width", "level": 0.4 }, { "channel": "life:Channel_Opening", "level": 0.4 }]
+        },
         {
           "block": "life:Block_Back", "address": "bud", "onSide": "Original", "onRegion": "life:Region_Back", "along": 0.6, "around": 0.05,
           "leaning": 0.5, "turned": 0.1,

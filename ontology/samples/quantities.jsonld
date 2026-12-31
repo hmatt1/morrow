@@ -21,6 +21,16 @@
       "geneExpression": "LowerWins", "unmatched": "AgainstNothing", "combining": "Added"
     },
     {
+      "@id": "life:Gene_Nimbleness", "@type": "GeneDefinition",
+      "summary": "How quickly its body picks up a new way to move.",
+      "geneExpression": "Blended", "unmatched": "Alone", "combining": "Added"
+    },
+    {
+      "@id": "life:Gene_LongLife", "@type": "GeneDefinition",
+      "summary": "How old its family gets.",
+      "geneExpression": "Blended", "unmatched": "Alone", "combining": "Added"
+    },
+    {
       "@id": "life:Gene_SweetTooth", "@type": "GeneDefinition",
       "summary": "Whether it is sweet or savory food that delights it.",
       "geneExpression": "Blended", "unmatched": "Alone", "combining": "Added"
@@ -49,6 +59,14 @@
     { "@id": "life:Signal_Thunderclap", "@type": "SignalDefinition", "summary": "Thunder overhead." },
     { "@id": "life:Signal_Germs", "@type": "SignalDefinition", "summary": "Someone near being contagious." },
     { "@id": "life:Signal_BeingEaten", "@type": "SignalDefinition", "summary": "A thing being bitten off." },
+    { "@id": "life:Signal_Tumbling", "@type": "SignalDefinition", "summary": "Rolling over head first." },
+    { "@id": "life:Signal_TumblingSeen", "@type": "SignalDefinition", "summary": "Seeing how somebody rolls over head first." },
+    { "@id": "life:Signal_Performing", "@type": "SignalDefinition", "summary": "Showing somebody what it can do." },
+    { "@id": "life:Signal_Winning", "@type": "SignalDefinition", "summary": "Having come in first." },
+    { "@id": "life:Signal_BeingBeaten", "@type": "SignalDefinition", "summary": "Having come in behind somebody." },
+    { "@id": "life:Signal_Festivity", "@type": "SignalDefinition", "summary": "Lights, songs and a good smell in the air." },
+    { "@id": "life:Signal_Remembrance", "@type": "SignalDefinition", "summary": "Being reminded of somebody who is no longer there." },
+    { "@id": "life:Signal_KindWords", "@type": "SignalDefinition", "summary": "Being told in a warm voice how good that was." },
     { "@id": "life:Signal_RoughPlay", "@type": "SignalDefinition", "summary": "A thing being pushed, rolled and chewed." },
 
     { "@id": "life:State_Energy", "@type": "StateDefinition", "summary": "The food reserves it has left. Without food they halve in a day and a half.", "describes": "Creature", "startingLevel": 0.8, "restingLevel": 0, "halfLifeHours": 36 },
@@ -58,13 +76,13 @@
       "@id": "life:State_Tiredness", "@type": "StateDefinition",
       "summary": "How much it needs sleep. It builds up by itself.",
       "describes": "Creature", "startingLevel": 0.3, "restingLevel": 1, "halfLifeHours": 14, "visible": true,
-      "playerSees": "Its eyelids droop, and it yawns more and more."
+      "playerSees": "Its head sinks lower and lower, and it moves more and more slowly."
     },
     {
       "@id": "life:State_Stress", "@type": "StateDefinition",
       "summary": "How upset it is.",
       "describes": "Creature", "startingLevel": 0.3, "restingLevel": 0.1, "halfLifeHours": 3, "visible": true,
-      "playerSees": "Its ears go flat and it makes itself small, until something calms it."
+      "playerSees": "It makes itself small, and whatever it has on its head goes flat, until something calms it."
     },
     {
       "@id": "life:State_Company", "@type": "StateDefinition",
@@ -81,7 +99,19 @@
       "@id": "life:State_Nausea", "@type": "StateDefinition",
       "summary": "How sick it feels.",
       "describes": "Creature", "startingLevel": 0, "restingLevel": 0, "halfLifeHours": 4, "visible": true,
-      "playerSees": "It swallows a lot, and turns its head from food."
+      "playerSees": "Its face goes pale, and it turns away from food."
+    },
+    {
+      "@id": "life:State_Longing", "@type": "StateDefinition",
+      "summary": "How much it misses somebody. Nothing depends on it: it is there to be seen, and gone soon after they are back.",
+      "describes": "Creature", "startingLevel": 0, "restingLevel": 0, "halfLifeHours": 4, "visible": true,
+      "playerSees": "It stretches itself tall and looks out to where somebody last went."
+    },
+    {
+      "@id": "life:State_Sulking", "@type": "StateDefinition",
+      "summary": "How much it sulks. Being held and played with takes that away, also by whoever it sulks at.",
+      "describes": "Creature", "startingLevel": 0, "restingLevel": 0, "halfLifeHours": 24, "visible": true,
+      "playerSees": "It lies flat and looks the other way, but stays where it is."
     },
     { "@id": "life:State_Infection", "@type": "StateDefinition", "summary": "How far a cold has taken hold.", "describes": "Creature", "startingLevel": 0, "restingLevel": 0, "halfLifeHours": 24 },
     { "@id": "life:State_Immunity", "@type": "StateDefinition", "summary": "How well it fights off a cold. It fades over months.", "describes": "Creature", "startingLevel": 0, "restingLevel": 0, "halfLifeHours": 1440 },
@@ -104,6 +134,18 @@
       "summary": "How strong it is. Unused muscle wastes away over months.",
       "aspect": "Body", "developsDuring": "life:Window_Lifelong", "startingLevel": 0.2, "restingLevel": 0.2, "halfLifeHours": 720,
       "playerSees": "It pulls itself up onto things it used to slide off."
+    },
+    {
+      "@id": "life:Trait_Tumbling", "@type": "TraitDefinition",
+      "summary": "How well it rolls over head first. It gets better by doing it and by seeing it done well, and what isn't done for months is lost again.",
+      "aspect": "Body", "developsDuring": "life:Window_Lifelong", "startingLevel": 0.05, "restingLevel": 0.05, "halfLifeHours": 720,
+      "playerSees": "It comes out of its roll on its feet, where it used to land on its side."
+    },
+    {
+      "@id": "life:Trait_Vigor", "@type": "TraitDefinition",
+      "summary": "How well its body has kept. Good food and calm days build it up over a whole life, and it only ever adds to that life.",
+      "aspect": "Body", "developsDuring": "life:Window_Lifelong", "startingLevel": 0.4, "restingLevel": 0.4, "halfLifeHours": 4320,
+      "playerSees": "Its coat shines, and it is still quick on its feet for its age."
     },
     {
       "@id": "life:Trait_CoatThickness", "@type": "TraitDefinition",

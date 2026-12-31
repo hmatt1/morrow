@@ -119,6 +119,7 @@ life:IncidentShape a sh:NodeShape ;
     sh:ignoredProperties ( rdf:type ) ;
     sh:property life:InvolvingField , life:BySecondField ;
     sh:property [ sh:path life:takesPlace ; sh:class life:Event ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:wonBy ; sh:class life:Individual ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:endingAs ; sh:datatype life:Outcome ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:fromSecond ; sh:datatype xsd:integer ; sh:lessThanOrEquals life:bySecond ; sh:minCount 1 ; sh:maxCount 1 ] .
 
@@ -264,5 +265,5 @@ life:InclinationObservationShape a sh:NodeShape ;
     sh:targetClass life:InclinationObservation ;
     sh:closed true ;
     sh:ignoredProperties ( rdf:type ) ;
-    sh:property life:AtSecondField , life:MindOfField , life:InvolvingField ;
+    sh:property life:AtSecondField , life:MindOfField , life:InvolvingField , life:SignField , life:SignerField ;
     sh:property [ sh:path life:inclinationTo ; sh:class life:ActionDefinition ; sh:minCount 1 ; sh:maxCount 1 ] .

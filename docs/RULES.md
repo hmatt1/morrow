@@ -29,17 +29,19 @@ Decided by the owner. Change these only with the owner.
    - A shape: A Character trait can't develop during an Irreversible window, because character never locks. (`CharacterNeverLocksRule`)
    - A shape: A part goes one way for life, so the window of a direction must be Irreversible. (`DirectionLocksRule`)
    - A check: What happens to a creature can push its character either way at every age after its window has closed. (`check_character_can_change` in `causality.py`)
-5. **Pets can die if they aren't cared for, but only after a warning reached the player and they had time to act.** A warning counts once the player saw it in the app, or acted on it from a widget or notification. A notification merely sent doesn't count. *Why:* iOS can't tell us that a notification was seen.
+5. **Pets can die if they aren't cared for, but only after a warning reached the player and they had time to act.** A warning counts once the player saw it in the app, or acted on it from a widget or notification. A notification merely sent doesn't count. A pet that is cared for lives its full life. That ends gently, of old age, and is seen from afar: never before the player has seen that it is near, and had days with their pet since. Nothing but age brings it on, and good care only puts it off. *Why:* iOS can't tell us that a notification was seen. And old age must never be a way around a warning: whatever else could end a pet's life has one of its own.
+   - The schema: Old age has no field that could make a life shorter, and none that could ask for anything but an age to bring its end near. All it can say of somebody's care is that this gives them more days, and how gently the end comes. (`check_only_age_ends_a_full_life` in `structure.py`)
    - A shape: fatalAfterHours and rescueHours only mean something together: give both or neither. (`FatalRule`)
+   - A shape: A player always has at least three days with a pet after seeing that its life is nearing its end. (`GoodbyeDaysField`)
    - A shape: The lives of a group die by chance and without a warning, so a pet is never one of them: whoever is part of a group has isPet false. (`PetsAreNoneOfManyRule`)
-   - A shape: A pet dies only of an ailment its player was warned of, so its death says in diedOf which. (`PetsDieOfAilmentsRule`)
+   - A shape: A pet dies only of an ailment its player was warned of, or of old age. So its death says in diedOf which ailment it was, or that it was ofOldAge. (`PetsDieOfAilmentsRule`)
    - A shape: An illness needs at least one action that relieves it. (`RelievedByField`)
    - A shape: A player always has at least 24 hours to act after seeing a warning. (`RescueHoursField`)
-   - A shape: An illness needs at least one warning sign the player can see. (`WarningSignField`)
+   - A shape: An illness needs at least one warning sign the player can see, and so does old age. (`WarningSignField`)
    - A check: Whatever can take a creature's life knows whether that is a pet. It goes by the ailments its player was warned of, or it spares every pet. So a pet is protected by being one, and nobody is by being followed. (`check_only_pethood_protects` in `structure.py`)
    - A check: For everything that can kill there is something the player can do about it that can help, and that the ill creature accepts. (`check_player_can_save` in `causality.py`)
    - A check: No world of any story has skipped ahead in which a pet lives: whatever befell it meanwhile would have come without a warning. (`check_no_pet_was_skipped` in `population.py`)
-   - A check: In every story, whichever pet has died did so of one of its own ailments that can kill, whose warning its player had seen, and only after the time there always is to help. (`check_pets_die_fairly` in `stories.py`)
+   - A check: In every story, whichever pet has died did so of one of its own ailments that can kill, whose warning its player had seen, and only after the time there always is to help. Or it died of old age, with no such ailment, once its player had seen that its end was near and had the days there always are. (`check_pets_die_fairly` in `stories.py`)
 6. **The player can grow a family.** A pet stays when its young hatch, and they live together.
    - Only a person can judge this.
 7. **Free and open source.** Nothing is sold. *Why:* So nothing is held back or slowed down to sell it.
@@ -47,16 +49,18 @@ Decided by the owner. Change these only with the owner.
 8. **A pet's egg comes only from play with a friend's pet, when both have come to like each other.** There is no other way to get one.
    - A shape: Pets have an egg only with a friend's pet they visited: meetIn is only Visit, play names what they must have done together, and liking asks for something good of the Other, firsthand. (`FriendsOnlyRule`)
    - A check: In every story, whoever has an egg met on a visit: one parent lives here and the other in another world, by what that world says of itself, and what their homes agreed on says in which visit they met. (`check_pets_pair_with_friends` in `stories.py`)
-9. **Pets that are close relatives never have eggs together.**
+9. **Pets that are close relatives never have eggs together, and never become partners.**
+   - A shape: Close relatives never become partners, so whatever begins a bond needs notWithin, and at least 1: parents, children, brothers and sisters. (`NoBondWithKinRule`)
    - A shape: Close relatives never have eggs together, so a way of pairing needs notWithin, and at least 1: parents, children, brothers and sisters. (`NoCloseKinRule`)
    - A check: In no story do two pets have an egg who share an ancestor or a genetic origin too few generations back, or of whom that isn't known. What was agreed on is judged by the terms and the lineages it was agreed on with. (`check_pets_never_pair_with_kin` in `stories.py`)
+   - A check: In no story are two pets partners, or say on a visit that they will be, who share an ancestor or a genetic origin too few generations back, or of whom that isn't known. (`check_partners_are_no_kin` in `stories.py`)
 10. **A pet never dies as an egg, and never falls ill as one.**
    - A shape: An egg never falls ill, so an illness is only for the Hatched. (`IllnessSparesEggsRule`)
    - A shape: A pet's egg never falls ill and never dies, so only a pet that has hatched can have ailments or a death. (`OnlyHatchedFallIllRule`)
    - A check: No system that could make a creature ill or end its life is ever handed an egg, unless it spares every pet. (`check_eggs_are_safe` in `structure.py`)
 11. **How a family of pets is kept to size is a choice in data: a hard limit, a crowd that breeds conflict, several homes in different climates, or any mix of these.**
    - The tests: they fail when a way to keep a family to size in `ontology/samples/directions` needs anything but data.
-12. **Every pet in danger can be saved, whatever happens to the others.**
+12. **Every pet in danger can be saved, whatever happens to the others.** Old age is no danger: nobody has to be saved from it, and nobody could have done anything wrong.
    - A shape: Nothing may stand in the way of an emergency: a Caretaker does it to a creature that has Hatched, with no thing or place that could be in use or lacking, and it has no onlyWhen, needsAffordance, placeNeedsAffordance or declinedWhen. (`EmergencyRule`)
    - A check: Whatever can end a pet's life knows of every help that is under way, and of what a help that is over still does. So no pet dies of what it was just treated for. (`check_help_counts_until_it_has_worked` in `structure.py`)
    - A check: Whatever can kill has an emergency that can help against it by itself, so that any number of pets can be saved at once. And no emergency makes anything worse that can kill, in whoever it reaches and whatever body they have. (`check_every_pet_can_be_saved` in `causality.py`)

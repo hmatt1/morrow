@@ -3,7 +3,7 @@
   "@graph": [
     {
       "@id": "life:Story_TwoEggs", "@type": "Story",
-      "tells": "Two eggs came in the same week of January, one of Pip's and one of Moss's, each with a friend from elsewhere. One is held in somebody's hands for half an hour, again and again. The other lies out in the garden and is never touched. The warm one is ready sooner, and what hatches from it can have warmer colors for that. But the cool one doesn't die of it, and never could.",
+      "tells": "Two eggs came in the same week of January, one of Pip's and one of Moss's, each with a friend from elsewhere. One is held in somebody's hands for half an hour, again and again. The other lies out in the garden and is never touched. The warm one is ready sooner, and what hatches from it can have other colors for that. But the cool one doesn't die of it, and never could.",
       "repeats": [
         {
           "input": {

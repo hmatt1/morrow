@@ -2,7 +2,7 @@
   "summary": "A game without illness, in which nobody dies.",
   "removes": [
     "life:Illness_Starvation", "life:Illness_Hypothermia", "life:Illness_Distress", "life:Illness_UpsetStomach", "life:Illness_Cold",
-    "life:Illness_Wounds"
+    "life:Illness_Wounds", "life:OldAge_Morrow"
   ],
-  "skips": ["life:Story_NoEars"]
+  "skips": ["life:Story_NoEars", "life:Story_LongLife"]
 }

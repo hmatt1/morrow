@@ -38,9 +38,9 @@ life:Game4 a life:Rule ;
 
 life:Game5 a life:Rule ;
     life:group life:Game ; life:number 5 ;
-    life:statement "Pets can die if they aren't cared for, but only after a warning reached the player and they had time to act. A warning counts once the player saw it in the app, or acted on it from a widget or notification. A notification merely sent doesn't count." ;
-    life:why "iOS can't tell us that a notification was seen." ;
-    life:enforcedBy "Shape" , "Check" .
+    life:statement "Pets can die if they aren't cared for, but only after a warning reached the player and they had time to act. A warning counts once the player saw it in the app, or acted on it from a widget or notification. A notification merely sent doesn't count. A pet that is cared for lives its full life. That ends gently, of old age, and is seen from afar: never before the player has seen that it is near, and had days with their pet since. Nothing but age brings it on, and good care only puts it off." ;
+    life:why "iOS can't tell us that a notification was seen. And old age must never be a way around a warning: whatever else could end a pet's life has one of its own." ;
+    life:enforcedBy "Schema" , "Shape" , "Check" .
 
 life:Game6 a life:Rule ;
     life:group life:Game ; life:number 6 ;
@@ -60,7 +60,7 @@ life:Game8 a life:Rule ;
 
 life:Game9 a life:Rule ;
     life:group life:Game ; life:number 9 ;
-    life:statement "Pets that are close relatives never have eggs together." ;
+    life:statement "Pets that are close relatives never have eggs together, and never become partners." ;
     life:enforcedBy "Shape" , "Check" .
 
 life:Game10 a life:Rule ;
@@ -75,7 +75,7 @@ life:Game11 a life:Rule ;
 
 life:Game12 a life:Rule ;
     life:group life:Game ; life:number 12 ;
-    life:statement "Every pet in danger can be saved, whatever happens to the others." ;
+    life:statement "Every pet in danger can be saved, whatever happens to the others. Old age is no danger: nobody has to be saved from it, and nobody could have done anything wrong." ;
     life:enforcedBy "Shape" , "Check" .
 
 life:Game13 a life:Rule ;

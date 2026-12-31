@@ -19,7 +19,7 @@ something yourself, go to [How to add something](#how-to-add-something).
 | Signal | Something that reaches a creature, a thing or a place right now | Being held |
 | State | A condition that rises and falls over hours or days | How upset it is |
 | Trait | Something about its body or character that develops over weeks | How trusting it is |
-| Sprout | An inherited instruction to grow one part of a body | A bump on its back |
+| Sprout | An inherited instruction to grow one part of a body, or the body itself | A bump on its back |
 | Channel | One measure of a part that grows over weeks | How long that part is |
 | Direction | A way for a part to go, decided once and for good | Spreading out into a sheet |
 | Reading | Something worked out from a body, an age, a place, a home or other quantities, and never saved | How well the air carries it |
@@ -27,6 +27,11 @@ something yourself, go to [How to add something](#how-to-add-something).
 | Expression | How something it feels shows on its body | Curling up when it is upset |
 | Influence | One of these pushing another up or down | Being held lowers stress |
 | Dimension | A way in which something can turn out good or bad, which a creature learns to expect | Whether something calms it |
+| Skill | A trait that doing something builds up, and not doing it lets fade | How well it tumbles |
+| Sign | What somebody does to ask for something. What it asks for is learned, and written nowhere | A raised hand |
+| Bond | That two creatures are partners, for as long as both want it | Pip and Moss |
+| Contest | Something done at once in which one does better than the others | A race |
+| Occasion | A day that comes round: a date, or the day something happened to somebody | A birthday |
 | Home | One household: the places that belong together, and whoever lives in them | A cottage with a garden |
 | Passage | A way between two places of a home, which can be open or shut | The door to the garden |
 | Visit | A meeting of two pets from different worlds, each on its own phone | A friend's pet comes to play |
@@ -53,6 +58,22 @@ Nearly everything has a level from 0, none, to 1, all there can be.
 
 Before all that it is an egg, which can be kept warm but not fall ill. What it carries is two sets of inherited material, one from
 each parent, and each time some of it is passed on it can change a little. So a family can come to bodies no founder could have.
+
+## What a life can hold
+
+- **A look of its own.** Its color, its shape and its face are inherited and grow like any part. It can have two eyes, seven or none, and
+  nothing says which of that is cute or scary. Whatever it has come to look like, its whole body shows what it feels.
+- **Tricks.** Whatever it does often it gets better at. It learns from what came of it which sign asks for what, and from whom.
+- **Missing somebody.** The dearer somebody is and the longer the two have done nothing together, the more it looks out for them. It can
+  hold that against them, and that can always be made up for. Closing the app is not leaving.
+- **A partner.** Two who both want it promise themselves to each other, at home or on two phones. It ends when one dies or they grow apart.
+- **Contests.** Who comes in first follows from bodies, skill, mood, how well a player played and some luck. All agree on who did, and
+  nobody is hurt.
+- **Birthdays and holidays.** Each comes on its day and only once, however the clock is set and whether or not the phone was on.
+- **Old age.** A pet that is cared for lives its full life, and a good life is a longer one. The end is seen from afar. It comes gently, and
+  never before its player has seen that it is near and had days with it.
+
+## Where they come from
 
 An egg comes only from a friend. Two phones are held together, and each runs its own pet and decides for it alone. They agree on what
 happened, and each world works out by itself what that was like. When both pets have come to like each other, both homes write down the
@@ -137,7 +158,7 @@ flowchart LR
     Receiving --> Starting --> Resolving --> Dying --> Portraying --> Surrounding --> Deciding
   end
   subgraph Step["Across the step after it"]
-    Physiology --> Wearing --> Development --> Committing --> Hatching --> Sickening --> Learning
+    Physiology --> Wearing --> Development --> Committing --> Hatching --> Aging --> Sickening --> Learning
   end
   Boundary --> Step
   Step -- the next boundary --> Boundary
@@ -148,17 +169,18 @@ flowchart LR
 | 10 | `Receiving` | Applies this second's inputs in order: what the player asks, and what other phones tell. | the world, once |
 | 20 | `Starting` | Gives whoever has just begun its starting levels and its body, and whoever lives already what newer rules add. A founder's genome is drawn, and a child's comes from its pairing. Whoever has nothing to wait for has hatched. | every creature, eggs too |
 | 30 | `Resolving` | Ends what is over, lets out whoever is in something that is gone, settles what everyone wants to do, and moves, makes and uses up things. | the world, once |
-| 40 | `Dying` | Ends the life of a creature that an ailment can kill by now, unless something that helps against it is under way or still at work, and keeps a last portrait. A pet's player must have seen the warning in time. | every creature that has hatched |
+| 40 | `Dying` | Ends the life of a creature that an ailment can kill by now, unless something that helps against it is under way or still at work, and gently that of one that has lived its full life. Keeps a last portrait. A pet's player must have seen the warning in time, or that the end was near. | every creature that has hatched |
 | 50 | `Portraying` | Keeps a portrait of a creature when a stage of its life begins and when it hatches. | every creature, eggs too |
-| 60 | `Surrounding` | Starts and ends happenings with what they make, then works out every exposure for the coming step. | the world, once |
+| 60 | `Surrounding` | Starts and ends happenings with what they make, birthdays and holidays among them, then works out every exposure for the coming step. | the world, once |
 | 70 | `Deciding` | Chooses what a creature wants to do next. | every creature, eggs too |
 | 80 | `Physiology` | Moves a creature's states, and notes what each push did. | every creature, eggs too |
 | 90 | `Wearing` | Moves the states of things and places, and marks a thing that is used up as Gone. | every thing and place |
 | 100 | `Development` | Grows a creature's traits and the parts of its body, and gathers evidence for the ways those could go. | every creature, eggs too |
 | 110 | `Committing` | Makes permanent what its Irreversible windows close on: traits, and in each part its measures, the way it went and what it joined. | every creature, eggs too |
 | 120 | `Hatching` | Lets an egg hatch once it is ready, and gives it the states that only the hatched have. | every egg |
+| 125 | `Aging` | Notes when the end of a creature's life has come near by nothing but its age. | every creature that has hatched |
 | 130 | `Sickening` | Begins and ends the ailments of a creature that has hatched. | every creature that has hatched |
-| 140 | `Learning` | Turns what the step did to a creature, and to those it noticed, into impressions, and keeps what it went through. | every creature, eggs too |
+| 140 | `Learning` | Turns what the step did to a creature, and to those it noticed, into impressions, and keeps what it went through and with whom. | every creature, eggs too |
 
 ### One touch, from the hand to the memory
 
@@ -169,7 +191,7 @@ Pip is a little upset. Moss is in the same room. The player lays a finger on Pip
 | as it happens | `Receiving` | Takes the input, and makes it what the caretaker wants to do. | `PendingInputs` | `CurrentIntent` |
 | as it happens | `Starting` | Looks for anybody who has just begun. Nobody has. | `Beginning` |  |
 | as it happens | `Resolving` | Looks whether that can be done: the two are in one place, and Pip doesn't fear this person so much that it would decline. What Pip was doing is broken off, and the cuddle begins. | `Whereabouts`, `Impressions` | `CurrentIntent`, `CurrentActivity`, `Occurrences` |
-| as it happens | `Dying` | Looks for anybody an illness could kill by now. There is nobody. | `Ailments` |  |
+| as it happens | `Dying` | Looks for anybody whose life ends now, by an illness or of old age. There is nobody. | `Ailments`, `LastDays` |  |
 | as it happens | `Portraying` | Would keep a portrait if a stage of somebody's life began now. None does. | `Beginning`, `Hatching` |  |
 | as it happens | `Surrounding` | Works out what reaches whom until the next boundary. To Pip the cuddle gives a gentle touch, cover and company, and to Moss the sight of it. Each is an exposure, and remembers who did it. | `CurrentActivity`, `Whereabouts` | `Exposures` |
 | as it happens | `Deciding` | Pip was interrupted, and Moss noticed something begin. So both think again about what they want to do next, by how they are and what they expect of whom. | `Exposures`, `StateLevels`, `Impressions` | `CurrentIntent` |
@@ -178,6 +200,7 @@ Pip is a little upset. Moss is in the same room. The player lays a finger on Pip
 | by the next boundary | `Development` | Moves what changes over weeks. Kindness makes Pip a very little more trusting. | `Exposures` | `TraitLevels` |
 | by the next boundary | `Committing` | Would settle for life what a window of Pip's life has closed on. None closes now. | `Hatching` |  |
 | by the next boundary | `Hatching` | Looks whether an egg is ready. There is none. | `StateLevels` |  |
+| by the next boundary | `Aging` | Looks whether anybody has grown so old that the end is near. Pip is young. | `Hatching` |  |
 | by the next boundary | `Sickening` | Looks whether anybody falls ill or gets well. Nobody does. | `StateLevels` |  |
 | by the next boundary | `Learning` | Reads the notes: Pip got calmer, and this person's touch did that. So there is a little more that speaks for them, and for being cuddled. The part that came of Pip's trust teaches nothing, or trust would prove itself. Moss saw it, and learns a little of the same. | `PushEffects`, `Exposures`, `Whereabouts` | `Impressions`, `Experiences` |
 
@@ -190,7 +213,9 @@ One of several such pictures: what pushes how a creature is doing. A solid line 
 ```mermaid
 flowchart LR
   Gene_StressReactivity([stress reactivity])
+  Reading_Missing[(missing)]
   Signal_AffectionSeen[/affection seen/]
+  Signal_BeingBeaten[/being beaten/]
   Signal_BitterTaste[/bitter taste/]
   Signal_Blow[/blow/]
   Signal_ColdAir[/cold air/]
@@ -198,18 +223,22 @@ flowchart LR
   Signal_Cover[/cover/]
   Signal_Daylight[/daylight/]
   Signal_Exertion[/exertion/]
+  Signal_Festivity[/festivity/]
   Signal_GentleTouch[/gentle touch/]
   Signal_Germs[/germs/]
   Signal_Heat[/heat/]
+  Signal_KindWords[/kind words/]
   Signal_Lamplight[/lamplight/]
   Signal_Medicine[/medicine/]
   Signal_Nourishment[/nourishment/]
   Signal_Novelty[/novelty/]
+  Signal_Remembrance[/remembrance/]
   Signal_SavoryTaste[/savory taste/]
   Signal_Slumber[/slumber/]
   Signal_Spoilage[/spoilage/]
   Signal_SweetTaste[/sweet taste/]
   Signal_Thunderclap[/thunderclap/]
+  Signal_Winning[/winning/]
   Signal_WoundCare[/wound care/]
   State_Company((company))
   State_Delight((delight))
@@ -217,20 +246,27 @@ flowchart LR
   State_Immunity((immunity))
   State_Infection((infection))
   State_Injury((injury))
+  State_Longing((longing))
   State_Nausea((nausea))
   State_Stress((stress))
+  State_Sulking((sulking))
   State_Tiredness((tiredness))
   State_Warmth((warmth))
   Trait_Trustfulness[trustfulness]
   Gene_StressReactivity ==> State_Stress
+  Reading_Missing --> State_Longing
   Signal_AffectionSeen --> State_Stress
+  Signal_BeingBeaten --> State_Stress
   Signal_BitterTaste --> State_Stress
   Signal_Blow --> State_Injury
   Signal_Blow --> State_Stress
   Signal_ColdAir --> State_Infection
+  Signal_ColdAir --> State_Stress
   Signal_ColdAir --> State_Warmth
   Signal_ColdAir -.-> State_Warmth
   Signal_Company --> State_Company
+  Signal_Company --> State_Sulking
+  Signal_Company -.-> State_Stress
   Signal_Cover --> State_Warmth
   Signal_Cover -.-> State_Stress
   Signal_Daylight --> State_Tiredness
@@ -238,21 +274,27 @@ flowchart LR
   Signal_Exertion --> State_Delight
   Signal_Exertion --> State_Tiredness
   Signal_Exertion -.-> State_Energy
+  Signal_Festivity --> State_Delight
   Signal_GentleTouch --> State_Stress
   Signal_GentleTouch -.-> State_Stress
+  Signal_GentleTouch -.-> State_Sulking
   Signal_Germs --> State_Infection
   Signal_Heat --> State_Warmth
   Signal_Heat -.-> State_Stress
+  Signal_KindWords --> State_Delight
   Signal_Lamplight -.-> State_Tiredness
   Signal_Medicine -.-> State_Infection
   Signal_Medicine -.-> State_Nausea
   Signal_Nourishment --> State_Energy
   Signal_Novelty --> State_Delight
+  Signal_Novelty -.-> State_Sulking
+  Signal_Remembrance --> State_Longing
   Signal_SavoryTaste --> State_Delight
   Signal_Slumber -.-> State_Tiredness
   Signal_Spoilage --> State_Nausea
   Signal_SweetTaste --> State_Delight
   Signal_Thunderclap --> State_Stress
+  Signal_Winning --> State_Delight
   Signal_WoundCare -.-> State_Injury
   State_Company ==> State_Stress
   State_Energy ==> State_Stress
@@ -269,15 +311,25 @@ What the rules must be able to bring about, though nothing in them names it. The
 | Story | What happens |
 | --- | --- |
 | [apple](ontology/samples/stories/apple.jsonld) | Pip is fed a rotten apple and is sick for hours. The next day it refuses a fresh one. After many days without any food it eats an apple all the same, is fine, and thinks a little better of apples, though not yet as well as before it was ever sick. |
+| [birthday](ontology/samples/stories/birthday.jsonld) | Pip hatched on the first of January. On the first of February its player's phone is switched off, from the evening before until the morning after. Pip has its birthday all the same. The day after that its player flies far to the west, where it is still the first of February. There is no second birthday until March. |
 | [blanket](ontology/samples/stories/blanket.jsonld) | For its first four weeks Pip needs medicine. Every evening the vet makes it swallow something nasty, and then its owner wraps it in the same blanket until it is calm again. Months later, grown up, it meets the vet and the medicine once more. It wants to take that very blanket to its owner, more than another just like it. |
 | [door](ontology/samples/stories/door.jsonld) | It is January, and the doors from two rooms to the garden have been left open. In one room is Pip, in the other Moss. Somebody shuts the door in Moss's room and stays there. An hour later Pip, with its door still open, is colder than Moss. |
+| [faces](ontology/samples/stories/faces.jsonld) | Nix is squat and downy and has seven eyes. Its sibling Moth is long and bare, winds along the ground, and has none at all, only a mouth. Neither has slept for a long time, and that can be seen on both. Then somebody holds Moth, and it is calmer for that, like anybody. |
 | [first winter](ontology/samples/stories/first-winter.jsonld) | As a baby Linnet was always leaping, and what was on its back spread out into thin sheets for good. Its sibling Wren climbed instead. Now it is December, and both are out in the garden with ears that are just alike. Down goes on growing all their lives, and the cold brings it on in both. But Linnet has little left to grow it with, so Wren's ears come to be the thicker ones. |
 | [friend](ontology/samples/stories/friend.jsonld) | Bramble, from another world, comes to visit, and the two romp about. A month later somebody comes who has another name, and has grown and changed. It is Bramble, and Pip knows it and is glad. |
 | [grandchild](ontology/samples/stories/grandchild.jsonld) | As Fern had a child the bud on its back branched, by itself, and as Sedge did so too. Each child carries that from one side only, and doesn't show it. The two live in different homes, become friends and have young. One of these gets a branch from both sides, and grows more on its back than either of its parents. |
 | [last apple](ontology/samples/stories/last-apple.jsonld) | Pip and Moss both go for the last apple at the same moment. One gets it and the other doesn't, and it is the same one however often that moment is lived again. |
+| [left alone](ontology/samples/stories/left-alone.jsonld) | Every evening Pip's owner holds it, and then so does Rowan. Then both are away for nearly a week, and somebody else feeds it. It can be seen that Pip misses them. When they are back it sulks at each of them, and not at whoever fed it. Its owner holds it again every evening from then on, and Rowan only that once. A week later Pip has forgiven its owner, and Rowan less. |
+| [long life](ontology/samples/stories/long-life.jsonld) | Fern is very old. Its colors have grown pale, and its player has seen that and understood. They have at least days together, whatever happens. In some life Fern falls asleep in the months after, and Moss, who was its partner, still looks out for it later on. Far away Rue is just as old, but its player hasn't looked at the game for weeks. Rue goes on living until they do. |
 | [lost connection](ontology/samples/stories/lost-connection.jsonld) | Pip and Bramble are to have young, and both homes have said yes. At that moment the phones lose each other: Bramble's has Pip's yes, and Pip's never gets Bramble's. Bramble's egg comes at once. Three weeks later, with a newer version of the game on Pip's phone, they meet again and the yes gets through, even twice. Pip's egg comes then, the very one that was agreed on, and only once. |
-| [no ears](ontology/samples/stories/no-ears.jsonld) | In Moth's family the ears got lost. It has been out in the snow for too long and is dangerously cold. It has no ears to hang and no tail to tuck in, and still its player can see that it is ill. |
+| [midwinter](ontology/samples/stories/midwinter.jsonld) | Half an hour before midnight on the twentieth of December Pip's player crosses the date line, to where the twenty-second has just begun. For them there is no twenty-first. The feast of the longest night comes for Pip and Moss all the same, and only once. In some life both are the merrier for it. |
+| [no ears](ontology/samples/stories/no-ears.jsonld) | In Moth's family the ears got lost, and the eyes too. It has been out in the snow for too long and is dangerously cold. It has no ears to hang, no tail to tuck in and no eyes to look up with, and still its player can see that it is ill. |
+| [old tricks](ontology/samples/stories/old-tricks.jsonld) | Moss is old, and for years it has rolled over head first whenever its owner raised a hand. Every day Pip, who is young, sees it do that and sees it praised. Its sibling Wren is always out in the garden and never does. In some life Pip can do it better than Wren after a month, and is more drawn to do it when their owner raises a hand. |
 | [one sided](ontology/samples/stories/one-sided.jsonld) | Pip plays with Thistle, and then with Bramble, on two phones held together. Pip and Thistle are both delighted, and each comes to like the other. Bramble expects well of everyone, and has seen how much fun others have with Pip. But it is so tired that the very same kind of play teaches it nothing about Pip itself. So Pip's home offers an egg, and Bramble's doesn't. There is none in either home, and neither player is told why. |
+| [promise](ontology/samples/stories/promise.jsonld) | Bramble comes to visit, and the two romp until both are out of breath. Then they lie down side by side. From then on they are partners, and both homes know it, though each is on its own phone. Pip and its grown child Wren can come to be just as fond of each other in the months after, but they never become that. |
+| [race with afriend](ontology/samples/stories/race-with-a-friend.jsonld) | Bramble comes to visit, and Pip dares it to a race, each on its own phone. Bramble comes in first. Both phones say so, and neither ever says anything else. Bramble comes to think well of racing for that. It is only a race: nobody is hurt. |
+| [race](ontology/samples/stories/race.jsonld) | On a fine morning their owner calls four pets together for a race, and cheers for Moss. Pip is by far the strongest. In some life Pip comes in first, and in some life Moss does all the same. Whoever it is, exactly one of the four is first. |
+| [raised hand](ontology/samples/stories/raised-hand.jsonld) | Every afternoon Pip's owner raises a hand, and is glad when Pip rolls over head first. A stranger raises a hand every afternoon as well, and then does nothing. In some life Pip comes to do its trick when its owner asks for it, and would rather do that than show it to the stranger. |
 | [restored phone](ontology/samples/stories/restored-phone.jsonld) | Pip and Bramble met, both homes said yes, and Bramble's egg came. Then Pip's phone fell into a lake. On a new one Pip's world goes on from a save that is older than all that: it has never heard of Bramble. When the two meet again Bramble's home says once more that both had agreed. The egg that was agreed on comes to Pip after all, the very same, and only once. |
 | [same fear](ontology/samples/stories/same-fear.jsonld) | Pip has two ears and two bumps on its back. Moth has no ears at all, and four broad sheets that nobody has seen the like of. Both are given something nasty to swallow. Both are frightened, and it can be seen on either of them. |
 | [second pair](ontology/samples/stories/second-pair.jsonld) | Sorrel has a pair of sheets on its back. As its sibling Tansy was conceived the instruction for them was copied on both sides, so Tansy has two pairs. That isn't twice as much for nothing. The second pair grows from what there was for the first, so in some life each of Tansy's sheets stays rounder than Sorrel's. And it doesn't get Tansy round what nobody can have. |
@@ -288,8 +340,9 @@ What the rules must be able to bring about, though nothing in them names it. The
 | [time away](ontology/samples/stories/time-away.jsonld) | Pip is fed, held and given a ball over two days. Whether the app stays open, or is closed in the middle of a meal, a minute later and overnight, Pip lives exactly the same life. |
 | [touch](ontology/samples/stories/touch.jsonld) | The same person holds Pip and then Moss, in the same way. Pip has known them to be kind, and is calmer for it. Moss has been hurt by them before, though not so badly that it won't be touched, and is more upset for it. |
 | [twins](ontology/samples/stories/twins.jsonld) | Two eggs from one conception went to two homes, and what hatched carries the same genome. One is kept in the garden all winter, the other in a room. By the end of it the down on the one is thicker than on the other: they grow different bodies. |
-| [two eggs](ontology/samples/stories/two-eggs.jsonld) | Two eggs came in the same week of January, one of Pip's and one of Moss's, each with a friend from elsewhere. One is held in somebody's hands for half an hour, again and again. The other lies out in the garden and is never touched. The warm one is ready sooner, and what hatches from it can have warmer colors for that. But the cool one doesn't die of it, and never could. |
+| [two eggs](ontology/samples/stories/two-eggs.jsonld) | Two eggs came in the same week of January, one of Pip's and one of Moss's, each with a friend from elsewhere. One is held in somebody's hands for half an hour, again and again. The other lies out in the garden and is never touched. The warm one is ready sooner, and what hatches from it can have other colors for that. But the cool one doesn't die of it, and never could. |
 | [watching](ontology/samples/stories/watching.jsonld) | Pip, two days old, is in the room while Moss, who is upset, hides in a box and calms down. Later a stranger upsets Pip, and it is drawn to that box, more than to another just like it that it never saw used. |
+| [well fed](ontology/samples/stories/well-fed.jsonld) | Pip and Moss inherited the very same body, neither broad nor thin. As they grow up Pip is given broth every few hours, and Moss once a day, enough to live on. By the time they are grown Pip is the broader of the two. It is the body itself that is, and no part on it. |
 | [wing](ontology/samples/stories/wing.jsonld) | Fern has two bumps on its back, like every founder. In its family, and in that of a friend, one more part grew on them in every generation. Its great-grandchild carries all of them from both sides, and they join into one great surface. Neither Fern, nor its child, nor its grandchild could ever have had that, whatever care they got. |
 
 ## Where the game could go
@@ -299,7 +352,7 @@ How a family is kept to size is a choice in data, and so is what sort of game th
 | Direction | What it is | What it leaves out |
 | --- | --- | --- |
 | **behavior first** | There is no pet. A player settles a kind of creature and decides nothing but how it lives. What becomes of its bodies is up to scarcity and chance, over as many years as they care to skip. A simulation would have to add the same as for the wild valley, and to cross years at once without losing what makes one family differ from another. Whether that ever comes to anything worth looking at, such as a kind that takes to the air, only running it can show. So does how many different genomes a world can hold. |  |
-| **calm** | A game without illness, in which nobody dies. | removes Illness_Starvation, Illness_Hypothermia, Illness_Distress, Illness_UpsetStomach, Illness_Cold, Illness_Wounds; skips Story_NoEars |
+| **calm** | A game without illness, in which nobody dies. | removes Illness_Starvation, Illness_Hypothermia, Illness_Distress, Illness_UpsetStomach, Illness_Cold, Illness_Wounds, OldAge_Morrow; skips Story_NoEars, Story_LongLife |
 | **climates** | It declares burrow, cabin, den and snowfield. |  |
 | **crowding** | It declares cottage, crowding on stress, crowding, pets at home and places at home. |  |
 | **hard limit** | It declares cottage, family and household. |  |

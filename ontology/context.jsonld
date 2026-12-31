@@ -55,6 +55,9 @@
     "amount": {
       "@type": "xsd:double"
     },
+    "answeredWithinSeconds": {
+      "@type": "xsd:integer"
+    },
     "anyOf": {
       "@type": "@id"
     },
@@ -151,6 +154,12 @@
     "bodyParts": {
       "@type": "@id"
     },
+    "bond": {
+      "@type": "life:BondTurn"
+    },
+    "bonds": {
+      "@type": "@id"
+    },
     "boredom": {
       "@type": "@id"
     },
@@ -186,6 +195,9 @@
     },
     "bySecond": {
       "@type": "xsd:integer"
+    },
+    "caredFor": {
+      "@type": "@id"
     },
     "cause": {
       "@type": "@id"
@@ -235,6 +247,12 @@
     "combining": {
       "@type": "life:Combining"
     },
+    "comesOn": {
+      "@type": "@id"
+    },
+    "comesTo": {
+      "@type": "@id"
+    },
     "committedDirections": {
       "@type": "@id"
     },
@@ -249,6 +267,12 @@
     },
     "commonRules": {
       "@type": "xsd:integer"
+    },
+    "contest": {
+      "@type": "@id"
+    },
+    "contestant": {
+      "@type": "@id"
     },
     "core": {
       "@type": "@id"
@@ -295,6 +319,9 @@
     "curve": {
       "@type": "life:Curve"
     },
+    "dayOf": {
+      "@type": "life:DayOf"
+    },
     "death": {
       "@type": "@id"
     },
@@ -321,6 +348,9 @@
     },
     "did": {
       "@type": "@id"
+    },
+    "didBetter": {
+      "@type": "life:WhichOfTwo"
     },
     "diedOf": {
       "@type": "xsd:integer"
@@ -416,6 +446,9 @@
       "@type": "@id"
     },
     "eventsPlayed": {
+      "@type": "xsd:integer"
+    },
+    "everyMonths": {
       "@type": "xsd:integer"
     },
     "everySeconds": {
@@ -526,6 +559,9 @@
     "fullAt": {
       "@type": "xsd:double"
     },
+    "fullLifeDays": {
+      "@type": "xsd:double"
+    },
     "gathered": {
       "@type": "xsd:double"
     },
@@ -558,6 +594,9 @@
     },
     "goodWhen": {
       "@type": "life:RiseOrFall"
+    },
+    "goodbyeDays": {
+      "@type": "xsd:double"
     },
     "got": {
       "@type": "xsd:integer"
@@ -595,7 +634,19 @@
     "hatchesWhen": {
       "@type": "@id"
     },
+    "held": {
+      "@type": "@id"
+    },
     "heldBy": {
+      "@type": "@id"
+    },
+    "heldFor": {
+      "@type": "@id"
+    },
+    "heldNumber": {
+      "@type": "xsd:integer"
+    },
+    "heldWith": {
       "@type": "@id"
     },
     "helpingOf": {
@@ -803,6 +854,9 @@
     "location": {
       "@type": "@id"
     },
+    "longerBy": {
+      "@type": "@id"
+    },
     "longestSeconds": {
       "@type": "xsd:integer"
     },
@@ -817,6 +871,9 @@
     },
     "loses": {
       "@type": "@id"
+    },
+    "luck": {
+      "@type": "xsd:double"
     },
     "madeKind": {
       "@type": "@id"
@@ -833,6 +890,9 @@
     "meetIn": {
       "@type": "life:Meeting"
     },
+    "metSecond": {
+      "@type": "xsd:integer"
+    },
     "mindOf": {
       "@type": "@id"
     },
@@ -845,6 +905,9 @@
     "more": {
       "@type": "@id"
     },
+    "moreDays": {
+      "@type": "xsd:double"
+    },
     "mostInWorld": {
       "@type": "xsd:integer"
     },
@@ -852,6 +915,9 @@
       "@type": "xsd:integer"
     },
     "mostParts": {
+      "@type": "xsd:integer"
+    },
+    "mostRivals": {
       "@type": "xsd:integer"
     },
     "moves": {
@@ -880,6 +946,15 @@
     },
     "names": {
       "@type": "@id"
+    },
+    "nearDays": {
+      "@type": "xsd:double"
+    },
+    "nearSecond": {
+      "@type": "xsd:integer"
+    },
+    "nearSeenSecond": {
+      "@type": "xsd:integer"
     },
     "needsAffordance": {
       "@type": "@id"
@@ -919,6 +994,9 @@
     },
     "of": {
       "@type": "life:RoleOrSelf"
+    },
+    "ofOldAge": {
+      "@type": "xsd:boolean"
     },
     "offer": {
       "@type": "@id"
@@ -1109,6 +1187,9 @@
     "quantity": {
       "@type": "@id"
     },
+    "rank": {
+      "@type": "xsd:integer"
+    },
     "reachScaledBy": {
       "@type": "@id"
     },
@@ -1139,6 +1220,9 @@
     "relatedTo": {
       "@type": "@id"
     },
+    "relations": {
+      "@type": "@id"
+    },
     "relievedBy": {
       "@type": "@id"
     },
@@ -1162,6 +1246,9 @@
     },
     "retryAfterSeconds": {
       "@type": "xsd:integer"
+    },
+    "rivals": {
+      "@type": "@id"
     },
     "roams": {
       "@type": "@id"
@@ -1289,7 +1376,13 @@
     "sightingsKept": {
       "@type": "xsd:integer"
     },
+    "sign": {
+      "@type": "@id"
+    },
     "signal": {
+      "@type": "@id"
+    },
+    "signer": {
       "@type": "@id"
     },
     "signsSeen": {
@@ -1320,6 +1413,9 @@
       "@type": "@id"
     },
     "stage": {
+      "@type": "@id"
+    },
+    "standings": {
       "@type": "@id"
     },
     "startSecond": {
@@ -1400,6 +1496,9 @@
     "thingsBrought": {
       "@type": "@id"
     },
+    "tie": {
+      "@type": "life:Tie"
+    },
     "times": {
       "@type": "xsd:integer"
     },
@@ -1408,6 +1507,9 @@
     },
     "toHome": {
       "@type": "@id"
+    },
+    "togetherSecond": {
+      "@type": "xsd:integer"
     },
     "toldPlace": {
       "@type": "@id"
@@ -1517,8 +1619,14 @@
     "withThing": {
       "@type": "xsd:integer"
     },
+    "withWhom": {
+      "@type": "@id"
+    },
     "within": {
       "@type": "life:Surroundings"
+    },
+    "wonBy": {
+      "@type": "@id"
     },
     "world": {
       "@type": "@id"

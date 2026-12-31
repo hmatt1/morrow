@@ -139,18 +139,53 @@ life:HappeningDefinition a owl:Class ;
     rdfs:subClassOf life:Definition , life:Cue , life:Emitter , life:Event ;
     life:idPrefix "Happening" ;
     life:forTheLiving "The chance of it from then on." ;
-    rdfs:comment "Something that happens by itself for a while. It gets a chance to begin every happeningChanceEverySeconds, when it isn't under way already." .
+    rdfs:comment "Something that happens by itself for a while. Either it gets a chance to begin every happeningChanceEverySeconds, when it isn't under way already, or it comes on certain days." .
 
 life:chancePerHour a owl:DatatypeProperty ;
     rdfs:domain life:HappeningDefinition ;
     rdfs:range xsd:double ;
     life:unit life:Probability ; life:moreMeans "it happens more often" ;
-    rdfs:comment "The chance that it begins within an hour, however busy the world is." .
+    rdfs:comment "The chance that it begins within an hour, however busy the world is. Either this or comesOn." .
+
+life:comesOn a owl:ObjectProperty ;
+    rdfs:domain life:HappeningDefinition ;
+    rdfs:range life:Occasion ;
+    rdfs:comment "The days it comes on, by local time, instead of by chance. It begins as such a day does and comes exactly once for each, whatever the clock does and whether or not the phone was on. When a day is passed over, by travel or because its onlyWhen didn't pass, it can still come the day after, and then no more. What was before the world, or before the game had it, is never made up for." .
+
+life:Occasion a owl:Class ;
+    rdfs:subClassOf life:Part ;
+    rdfs:comment "Days that come round." .
+
+life:DateOfYear a owl:Class ;
+    rdfs:subClassOf life:Occasion ;
+    life:recognizedBy life:onDate ;
+    rdfs:comment "One day in every year, the same for the whole world, such as a holiday." .
+
+life:onDate a owl:DatatypeProperty ;
+    rdfs:domain life:DateOfYear ;
+    rdfs:range xsd:string ;
+    rdfs:comment "The month and the day, each with two digits and a dash between them. In a year without that day it is the last of the month." .
+
+life:Anniversary a owl:Class ;
+    rdfs:subClassOf life:Occasion ;
+    life:recognizedBy life:dayOf ;
+    rdfs:comment "A day that comes round for one creature because of what happened to it then. That one is the Doer of it, and Self in its tests. For Met and Lost, whoever that was with is the Other, wherever they are. They take no part in it and get no credit for it. It comes only while the creature lives." .
+
+life:dayOf a owl:DatatypeProperty ;
+    rdfs:domain life:Anniversary ;
+    rdfs:range life:DayOf ;
+    rdfs:comment "What happened on that day." .
+
+life:everyMonths a owl:DatatypeProperty ;
+    rdfs:domain life:Anniversary ;
+    rdfs:range xsd:integer ;
+    life:unit life:Count ; life:moreMeans "it comes round less often" ;
+    rdfs:comment "How many months lie from one to the next, always on the same day of the month. In a month without that day it is the last." .
 
 life:reaches a owl:DatatypeProperty ;
     rdfs:domain life:HappeningDefinition ;
     rdfs:range life:Reach ;
-    rdfs:comment "How far it goes. When it reaches the World, its tests and factors can read only the signals of cycles." .
+    rdfs:comment "How far it goes. When it reaches the World, its tests and factors can read only the signals of cycles. An Anniversary reaches the Place its creature is in as it begins." .
 
 life:shortestSeconds a owl:DatatypeProperty ;
     rdfs:domain [ a owl:Class ; owl:unionOf ( life:HappeningDefinition life:ActionDefinition ) ] ;

@@ -191,12 +191,12 @@ life:WarningSignDefinition a owl:Class ;
     rdfs:subClassOf life:Showable ;
     life:idPrefix "WarningSign" ;
     life:forTheLiving "Nothing of its own. What it changes for them comes with the definitions that use it." ;
-    rdfs:comment "Something a player can see when a creature is unwell." .
+    rdfs:comment "Something a player can see when a creature is unwell, or when its life is nearing its end." .
 
 life:playerHint a owl:DatatypeProperty ;
     rdfs:domain life:WarningSignDefinition ;
     rdfs:range xsd:string ;
-    rdfs:comment "What the game tells the player when it becomes urgent: what is wrong and what would help, without a number." .
+    rdfs:comment "What the game tells the player when it becomes urgent: what is wrong and what would help, without a number. Of old age it says that nothing is wrong, and that there are days left." .
 
 life:IllnessDefinition a owl:Class ;
     rdfs:subClassOf life:Definition , life:Emitter ;
@@ -215,9 +215,9 @@ life:clearsWhen a owl:ObjectProperty ;
     rdfs:comment "A creature that has it recovers when every one of these passes." .
 
 life:warningSign a owl:ObjectProperty ;
-    rdfs:domain life:IllnessDefinition ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:IllnessDefinition life:OldAgeDefinition ) ] ;
     rdfs:range life:WarningSignDefinition ;
-    rdfs:comment "How it shows, from the moment it sets in." .
+    rdfs:comment "How it shows, from the moment it sets in or, of old age, from when the end is near." .
 
 life:relievedBy a owl:ObjectProperty ;
     rdfs:domain life:IllnessDefinition ;
@@ -235,3 +235,51 @@ life:rescueHours a owl:DatatypeProperty ;
     rdfs:range xsd:double ;
     life:unit life:Hours ; life:moreMeans "the player has longer to help" ;
     rdfs:comment "The hours a pet's player always has to act after first seeing the warning. Always together with fatalAfterHours." .
+
+# =============================================================================
+# Old age
+# =============================================================================
+
+life:OldAgeDefinition a owl:Class ;
+    rdfs:subClassOf life:Definition ;
+    life:idPrefix "OldAge" ;
+    life:forTheLiving "The length of life it gives, from then on. It ends no pet's before its player has seen that it is near and had their days." ;
+    rdfs:comment "How long lives last that nothing else ends, and how they end then. It is no illness, nobody is to blame for it, and nobody can be saved from it. Nothing but age brings it on: a life can only be made longer than fullLifeDays, and there is no way to say that something makes one shorter. It ends the life of a pet only once its player has seen that the end is near and has had goodbyeDays since, and never while the pet has an ailment that can kill, which has its own warning and its own time, or is with a friend from another world. Whoever has none lives until something else ends its life." .
+
+life:comesTo a owl:ObjectProperty ;
+    rdfs:domain life:OldAgeDefinition ;
+    rdfs:range life:SpeciesDefinition ;
+    rdfs:comment "Whose lives it is about. No species has two." .
+
+life:fullLifeDays a owl:DatatypeProperty ;
+    rdfs:domain life:OldAgeDefinition ;
+    rdfs:range xsd:double ;
+    life:unit life:Days ; life:moreMeans "everybody lives longer" ;
+    rdfs:comment "The age, from Hatching, that old age lets everybody reach, whatever they inherited and however they were cared for." .
+
+life:longerBy a owl:ObjectProperty ;
+    rdfs:domain life:OldAgeDefinition ;
+    rdfs:range life:MoreLife ;
+    rdfs:comment "What gives somebody more days than that. All of these are added up, as they are now, so what does somebody good late in life still counts." .
+
+life:MoreLife a owl:Class ;
+    rdfs:subClassOf life:Part ;
+    rdfs:comment "Something that makes a life longer, as far as its scaledBy let it. None can make one shorter." .
+
+life:moreDays a owl:DatatypeProperty ;
+    rdfs:domain life:MoreLife ;
+    rdfs:range xsd:double ;
+    life:unit life:Days ; life:moreMeans "whoever has all of it lives longer" ;
+    rdfs:comment "The days it gives at full." .
+
+life:nearDays a owl:DatatypeProperty ;
+    rdfs:domain life:OldAgeDefinition ;
+    rdfs:range xsd:double ;
+    life:unit life:Days ; life:moreMeans "it is seen from further off" ;
+    rdfs:comment "How many days before the end of a life its warningSign begins to show. Once it has begun it stays, also when the end moves further away." .
+
+life:goodbyeDays a owl:DatatypeProperty ;
+    rdfs:domain life:OldAgeDefinition ;
+    rdfs:range xsd:double ;
+    life:unit life:Days ; life:moreMeans "there is longer to say goodbye" ;
+    rdfs:comment "The days a pet's player always has with it after first seeing that its end is near, however old it is by then. If they never see it, it lives on." .

@@ -175,7 +175,7 @@ START = {
     ),
     "two impressions of one person": Case(
         telling("touch", lambda told: told["Pip"].update(impressions=[told["Pip"]["impressions"]] * 2)),
-        "Pip.impressions has two records with the same cue and dimension and how and asPartner",
+        "Pip.impressions has two records with the same cue and dimension and how and asPartner and sign and signer",
     ),
 }
 
@@ -489,7 +489,7 @@ LIVES = {
     "an egg that died": Case(egg(death={"second": 5, "diedOf": 7}), "CoolEgg: A pet's egg never falls ill and never dies"),
     "a pet that died of nothing": Case(
         telling("blanket", lambda told: told["Pip"].update(death={"second": 5})),
-        "Pip: A pet dies only of an ailment its player was warned of, so its death says in diedOf which. (rule: Game 5)",
+        "Pip: A pet dies only of an ailment its player was warned of, or of old age. So its death says in diedOf which ailment it was, or",
         "PetsDieOfAilmentsRule",
     ),
     "an egg of nobody": Case(
@@ -801,7 +801,8 @@ def test_every_story_the_rules_were_made_for_is_told() -> None:
     assert problems == []
     names = {"Blanket", "Watching", "Apple", "LastApple", "Grandchild", "Touch", "TimeAway"}
     names |= {"Friend", "Stranger", "OneSided", "LostConnection", "RestoredPhone", "Twins", "TwoEggs", "Wing", "Stove", "Door"}
-    names |= {"Siblings", "SecondPair", "FirstWinter", "SameFear", "NoEars", "SharedBall"}
+    names |= {"Siblings", "SecondPair", "FirstWinter", "SameFear", "NoEars", "SharedBall", "Faces", "WellFed"}
+    names |= {"RaisedHand", "OldTricks", "LeftAlone", "Promise", "Race", "RaceWithAFriend", "Birthday", "Midwinter", "LongLife"}
     assert {f"Story_{name}" for name in names} == {story.name for story in told}
 
 

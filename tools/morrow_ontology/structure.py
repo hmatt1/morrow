@@ -412,6 +412,36 @@ def check_nothing_is_rewritten(o: Ontology) -> list[str]:
     return problems + [f"Unfamiliar must be ownedBy {name}, or what this version doesn't know of one would be lost" for name in missing]
 
 
+@enforces("Game 5", by="Schema")
+def check_only_age_ends_a_full_life(o: Ontology) -> list[str]:
+    """Old age has no field that could make a life shorter, and none that could ask for anything but an age to bring its end near. All it
+    can say of somebody's care is that this gives them more days, and how gently the end comes."""
+    problems, tests = [], o.descendants(LIFE.Test)
+    if "OldAgeDefinition" not in o.classes:
+        return problems
+    for path, f in held_in(o, o.classes["OldAgeDefinition"]):
+        if path.split(".")[0] == "onlyWhen" or "scaledBy" in path.split("."):
+            continue  # what a life waits for as it ends, and how much of the days that are given count
+        if f.unit and (f.unit.lowest is None or f.unit.lowest < 0):
+            problems.append(f"OldAgeDefinition.{path} can be below 0, so something could make a life shorter")
+        if f.kind == "nested" and o.descendants(LIFE[f.range]) & tests:
+            problems.append(f"OldAgeDefinition.{path} holds a {f.range}, so something besides age could bring the end of a life near")
+    return problems
+
+
+def old_age_of(o: Ontology, species: str | None) -> Entry | None:
+    """How lives of a species end that nothing else ends, or None when nobody of it dies of age."""
+    ages = o.all("OldAgeDefinition") if "OldAgeDefinition" in o.classes else []
+    return next((age for age in ages if species in age["comesTo"] and not age["keptFor"]), None)
+
+
+def check_one_old_age(o: Ontology) -> list[str]:
+    """No species has two ways to grow old."""
+    ages = [(name, age.name) for age in o.all("OldAgeDefinition") if not age["keptFor"] for name in age["comesTo"]]
+    twice = sorted({name for name, _ in ages if [one for one, _ in ages].count(name) > 1})
+    return [f"{at(o, name)} grows old in two ways: {' and '.join(age for one, age in ages if one == name)}" for name in twice]
+
+
 def print_of(core: Entry) -> str:
     """What the regions of a core are, in short. The same print is the same shape."""
     return hashlib.sha256(repr(sorted(map(plain, core["coreRegions"]), key=repr)).encode()).hexdigest()[:16]
@@ -651,7 +681,7 @@ def is_needed(f: Field) -> bool:
 
 
 # What a pet's egg never has. Whether it could is the game's choice, and nothing in the vocabulary.
-ONLY_HATCHED = ("Ailments", "Death")
+ONLY_HATCHED = ("Ailments", "LastDays", "Death")
 
 
 @enforces("Game 10")
@@ -712,6 +742,10 @@ def check_only_pethood_protects(o: Ontology) -> list[str]:
             problems.append(f"{at(o, s.name)} {what}, but doesn't read Pethood, so it can't know who is one")
         if "Death" in s["writes"] and "Ailments" not in known and not s["sparesPets"]:
             problems.append(f"{at(o, s.name)} writes Death without knowing of any Ailments, so it must say that it sparesPets")
+        if "Death" in s["writes"] and "LastDays" in o.classes and "LastDays" not in known and not s["sparesPets"]:
+            problems.append(
+                f"{at(o, s.name)} writes Death, but doesn't know of LastDays, so a pet could die of age before its player saw that"
+            )
     return problems
 
 
@@ -820,6 +854,8 @@ def never_has(o: Ontology, species: Entry, shown: Entry) -> bool:
     if shown.cls.name != "WarningSignDefinition":
         return lacks(o, species, shown.name)
     ills = [ill for ill in o.all("IllnessDefinition") if shown.name in ill["warningSign"]]
+    if not ills and any(shown.name in age["warningSign"] for age in o.all("OldAgeDefinition")):
+        return (age := old_age_of(o, species.name)) is None or shown.name not in age["warningSign"]
     asked = [[part["quantity"] for part in ill["setsInWhen"] if part.get("quantity")] for ill in ills]
     return bool(ills) and all(any(lacks(o, species, name) for name in names) for names in asked)
 
@@ -917,7 +953,7 @@ def owner_of(o: Ontology, quantity: str) -> str | None:
     """What has a quantity: a Creature, Thing or Place. None when all of them can, as with a signal or how many are around."""
     entry = o.entry(quantity)
     if entry.cls.name == "ReadingDefinition":
-        if entry["reckonedFrom"].cls.name in ("BodyMeasure", "Age"):
+        if entry["reckonedFrom"].cls.name in ("BodyMeasure", "Age", "BetweenTwo"):
             return "Creature"
         return next((owner for name in sorted(behind(o, quantity) - {quantity}) if (owner := owner_of(o, name))), None)
     return {"StateDefinition": entry.get("describes"), "SignalDefinition": None}.get(entry.cls.name, "Creature")
@@ -953,8 +989,12 @@ def scopes(o: Ontology, d: Entry) -> dict[str, Scope]:
         doer = Scope(roles, d["performedBy"] == "Creature", why)
         # Whoever declines can be a caretaker too, who then expects nothing.
         for_doer = ("onlyWhen", "endsWhen", "emits", "appeal", "effortScaledBy", "durationScaledBy")
-        return {**dict.fromkeys(for_doer, doer), "declinedWhen": Scope(roles, True, why)}
+        judged = Scope(alone, True, "each one in a contest is judged by itself")
+        return {**dict.fromkeys(for_doer, doer), "declinedWhen": Scope(roles, True, why), "contest": judged}
     why = f"a {kind.removesuffix('Definition')} has none"
+    if kind == "HappeningDefinition" and (day := (d["comesOn"] or {}).get("dayOf")):
+        both = alone | {"Doer", "Place"} | ({"Other"} if day != "Hatched" else set())
+        return dict.fromkeys(("onlyWhen", "emits"), Scope(both, True, "nobody else has to do with such a day"))
     if kind == "HappeningDefinition":
         return dict.fromkeys(("onlyWhen", "emits"), Scope(alone | {"Place"}, False, why))
     if kind == "ThingKindDefinition":
@@ -964,6 +1004,8 @@ def scopes(o: Ontology, d: Entry) -> dict[str, Scope]:
         return {"emits": Scope(alone | {"Place"}, False, why)}
     if kind == "IllnessDefinition":
         return {"emits": Scope(alone | {"Doer"}, True, why), **dict.fromkeys(("setsInWhen", "clearsWhen"), Scope(alone, True, why))}
+    if kind == "OldAgeDefinition":
+        return dict.fromkeys(("onlyWhen", "longerBy"), Scope(alone, True, why))
     if kind == "DriveDefinition":
         return {"scaledBy": Scope(alone, True, why)}
     if kind == "DimensionDefinition":
@@ -1000,25 +1042,26 @@ def check_roles(o: Ontology) -> list[str]:
         for name, scope in scopes(o, d).items():
             for part in reached(o, parts_in(d, name)):
                 where = f"{at(o, part.label)}" + ("" if part.label.startswith(d.name) else f", used by {d.name}")
-                role = part.get("of") or part.get("about")
-                if role and role not in scope.roles:
+                for role in (role for role in (part.get("of"), part.get("about")) if role and role not in scope.roles):
                     problems.append(f"{where} speaks of a {role}, but {scope.why}")
                 asks_a_mind = next((key for key in (("expects",) if scope.ages else ("expects", "duringStage")) if part.get(key)), None)
                 if asks_a_mind and not scope.minded:
                     problems.append(f"{where} asks what only a creature has ({asks_a_mind}), but Self isn't one there")
-                if part.cls.name == "HowWellFactor" and (d.cls.name, name) != ("ActionDefinition", "emits"):
-                    problems.append(f"{where} reads how well something was done, but only what an action emits can")
+                if part.cls.name == "HowWellFactor" and (d.cls.name != "ActionDefinition" or name not in ("emits", "contest")):
+                    problems.append(f"{where} reads how well something was done, but only what an action emits can, and a contest")
     return problems
 
 
 EMITS_TO = {
-    "ActionDefinition": {"Doer", "Other", "Thing", "Tool", "Place", "Bystanders"},
+    "ActionDefinition": {"Doer", "Other", "Thing", "Tool", "Place", "Best", "Rest", "Bystanders"},
     "HappeningDefinition": {"Everyone", "Things", "Places"},
     "ThingKindDefinition": {"Inside", "Holder", "Around"},
     "PlaceKindDefinition": {"Inside", "Next"},
     "IllnessDefinition": {"Bystanders"},
     "WayOfLifeDefinition": {"Doer"},
 }
+# Who there is only in a contest, once it is over.
+STANDING = {"Best", "Rest"}
 MOVE_NEEDS = {
     "ThingToDoer": {"Thing"},
     "ThingToOther": {"Thing", "Other"},
@@ -1034,13 +1077,20 @@ def check_participants(o: Ontology) -> list[str]:
     """What gives off a signal, moves something or hopes for something does so only with whoever takes part."""
     problems = []
     for d in o.all("Emitter"):
+        audience = EMITS_TO[d.cls.name] | ({"Doer"} if d.get("comesOn") and d["comesOn"].get("dayOf") else set())
         for emission in d["emits"]:
-            if emission["to"] not in EMITS_TO[d.cls.name]:
-                allowed = ", ".join(sorted(EMITS_TO[d.cls.name]))
+            if emission["to"] not in audience:
+                allowed = ", ".join(sorted(audience))
                 problems.append(f"{at(o, emission.label)} is to {emission['to']}, but a {d.cls.name} can only emit to {allowed}")
     for action in o.all("ActionDefinition"):
         involved = {"Doer", *action["involves"]}
-        needs = [(e.label, {e["to"]} - {"Bystanders"}) for e in action["emits"] if e["to"] in EMITS_TO["ActionDefinition"]]
+        needs = [(e.label, {e["to"]} - {"Bystanders", *STANDING}) for e in action["emits"] if e["to"] in EMITS_TO["ActionDefinition"]]
+        for emission in (e for e in action["emits"] if e["to"] in STANDING):
+            where = f"{at(o, emission.label)} is to the {emission['to']}, but"
+            if action["contest"] is None:
+                problems.append(f"{where} {action.name} is no contest, so nobody does better")
+            elif emission["afterSeconds"] is None:
+                problems.append(f"{where} who that is is only known once it is over: say afterSeconds")
         needs += [(hope.label, set(hope["from"])) for hope in action["hopes"]]
         needs += [(move.label, MOVE_NEEDS[move["what"]]) for move in parts_in(action, "moves")]
         needs += [(f"{action.name}.leavesOpen", {"Place"})] if action["leavesOpen"] is not None else []

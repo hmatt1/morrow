@@ -119,6 +119,22 @@ life:dullsNoticing a owl:DatatypeProperty ;
     life:unit life:Level ; life:moreMeans "less is learned by watching meanwhile" ;
     rdfs:comment "How far doing it keeps the doer from noticing others. Signals still act on its body." .
 
+life:contest a owl:ObjectProperty ;
+    rdfs:domain life:ActionDefinition ;
+    rdfs:range life:Contest ;
+    rdfs:comment "That all who are in it try to do better than one another, and how well one does. In it are its Other, whatever rivals there are and, if that is a creature, its Doer: a caretaker only calls it. Nothing in it can bring anybody nearer to what kills. Without this nobody asks who did better." .
+
+life:bond a owl:DatatypeProperty ;
+    rdfs:domain life:ActionDefinition ;
+    rdfs:range life:BondTurn ;
+    rdfs:comment "What it does to the bond between its Doer and its Other once it is Completed. Both must want it: the Doer by its onlyWhen, and the Other by not declining. On a visit each home answers for its own. A bond also ends when one of the two dies. Without this it changes nothing between them." .
+
+life:answeredWithinSeconds a owl:DatatypeProperty ;
+    rdfs:domain life:ActionDefinition ;
+    rdfs:range xsd:integer ;
+    life:unit life:Seconds ; life:moreMeans "a creature can take longer to answer" ;
+    rdfs:comment "That it can be taken for a sign, and for how long after it began. Whatever a creature that noticed it begins to do by then is its answer. Nothing says what it is a sign for. Each creature finds that out by what came of its answers, and from watching others give theirs. Without this nobody takes it for a sign of anything." .
+
 life:appeal a owl:ObjectProperty ;
     rdfs:domain life:ActionDefinition ;
     rdfs:range life:Pull ;
@@ -170,7 +186,7 @@ life:kindShare a owl:DatatypeProperty ;
     rdfs:domain life:DimensionDefinition ;
     rdfs:range xsd:double ;
     life:unit life:Level ; life:moreMeans "a creature generalizes more" ;
-    rdfs:comment "How far what is expected of a kind counts for one of that kind the creature doesn't know." .
+    rdfs:comment "How far what is expected of a kind counts for one of that kind the creature doesn't know. For an Answer, how far what came of it with anybody counts for somebody whose signs it doesn't know." .
 
 life:lastingShare a owl:DatatypeProperty ;
     life:defaultsTo 0.0 ;
@@ -288,6 +304,22 @@ life:usesUp a owl:DatatypeProperty ;
     rdfs:range life:RoleBesidesDoer ;
     rdfs:comment "The Thing, the Tool or both, when what is made is made of them: they are Gone as it is there. If the action is broken off before that nothing is used up, and nothing made." .
 
+life:Contest a owl:Class ;
+    rdfs:subClassOf life:Part ;
+    rdfs:comment "What decides who does better. Its scaledBy are asked of each one in it by itself, Self being that one: its body, its skill, how it is doing, and how well its player played for it if they did. The rest is chance." .
+
+life:luck a owl:DatatypeProperty ;
+    rdfs:domain life:Contest ;
+    rdfs:range xsd:double ;
+    life:unit life:Level ; life:moreMeans "who does better is more a matter of chance" ;
+    rdfs:comment "How much of it is chance. At 0 the better one always does better." .
+
+life:mostRivals a owl:DatatypeProperty ;
+    rdfs:domain life:Contest ;
+    rdfs:range xsd:integer ;
+    life:unit life:Count ; life:moreMeans "more can be in it at once" ;
+    rdfs:comment "How many can join besides its Doer and its Other. As it starts, creatures in the same place join that wouldn't decline it, and with more of them than this it is drawn who does. On a visit nobody does." .
+
 life:Pull a owl:Class ;
     rdfs:subClassOf life:Part ;
     rdfs:comment "Something that counts in a creature's choice, by its weight and as far as its scaledBy let it." .
@@ -300,7 +332,7 @@ life:weight a owl:DatatypeProperty ;
 
 life:Hope a owl:Class ;
     rdfs:subClassOf life:Part ;
-    rdfs:comment "How an action can meet a need. For a drive that seeks the same dimension, it counts for the action as far as its roles in from and the action itself are expected to be good. Two comforts beat one, but never count for more than the whole need." .
+    rdfs:comment "How an action can meet a need. For a drive that seeks the same dimension, it counts for the action as far as its roles in from, the action itself and, when there has just been a sign, the action as an answer to that are expected to be good. Two comforts beat one, but never count for more than the whole need." .
 
 life:from a owl:DatatypeProperty ;
     rdfs:domain life:Hope ;

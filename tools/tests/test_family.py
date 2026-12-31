@@ -1912,7 +1912,8 @@ def test_the_build_reports_a_lifted_rule_and_what_held_it(life: Copy) -> None:
     assert lifted_rules(real()) == []
     life.lift("Game9")
     assert lifted_rules(load(life.root)) == [
-        "rule Game 9 isn't in rules.ttl, so these let everything pass: check_pets_never_pair_with_kin, NoCloseKinRule"
+        "rule Game 9 isn't in rules.ttl, so these let everything pass: check_pets_never_pair_with_kin, check_partners_are_no_kin, "
+        "NoBondWithKinRule, NoCloseKinRule"
     ]
 
 

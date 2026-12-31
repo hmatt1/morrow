@@ -16,13 +16,13 @@ life:Ailment a owl:Class ;
 life:illness a owl:ObjectProperty ;
     rdfs:domain [ a owl:Class ; owl:unionOf ( life:Ailment life:Onset life:WarningSeen ) ] ;
     rdfs:range life:IllnessDefinition ;
-    rdfs:comment "What it is ill with." .
+    rdfs:comment "What it is ill with. A WarningSeen without one is about the end of a life being near." .
 
 life:onsetSecond a owl:DatatypeProperty ;
     rdfs:domain [ a owl:Class ; owl:unionOf ( life:Ailment life:Onset life:WarningSeen ) ] ;
     rdfs:range xsd:integer ;
     life:unit life:Seconds ; life:moreMeans "it set in later" ;
-    rdfs:comment "When it set in." .
+    rdfs:comment "When it set in, or since when the end of a life was near." .
 
 life:playerSawSecond a owl:DatatypeProperty ;
     rdfs:domain life:Ailment ;
@@ -31,7 +31,7 @@ life:playerSawSecond a owl:DatatypeProperty ;
     rdfs:comment "When the player first had its warning on screen, or acted on it from a widget or notification. A notification that was only sent doesn't count. Missing until then, and it can't kill while it is." .
 
 life:endedSecond a owl:DatatypeProperty ;
-    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Ailment life:Visit ) ] ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Ailment life:Visit life:Bond ) ] ;
     rdfs:range xsd:integer ;
     life:unit life:Seconds ; life:moreMeans "it lasted longer" ;
     rdfs:comment "When it was over. Missing while it lasts." .
@@ -44,7 +44,13 @@ life:diedOf a owl:DatatypeProperty ;
     rdfs:domain life:DeathRecord ;
     rdfs:range xsd:integer ;
     life:unit life:Count ; life:moreMeans "nothing: it only says which" ;
-    rdfs:comment "The serial of the ailment that killed it. A pet's death always has one, and with that ailment anybody can see for good that its warning was seen and how long there was to help. Missing when it was no ailment." .
+    rdfs:comment "The serial of the ailment that killed it. A pet's death has one unless it was ofOldAge, and with that ailment anybody can see for good that its warning was seen and how long there was to help. Missing when it was no ailment." .
+
+life:ofOldAge a owl:DatatypeProperty ;
+    life:defaultsTo false ;
+    rdfs:domain life:DeathRecord ;
+    rdfs:range xsd:boolean ;
+    rdfs:comment "That it had lived its full life, and nothing else ended it. Its LastDays say for good since when that was near, and when its player saw it." .
 
 # =============================================================================
 # The creature
@@ -154,6 +160,25 @@ life:ailments a owl:ObjectProperty ;
     rdfs:domain life:Ailments ;
     rdfs:range life:Ailment ;
     rdfs:comment "Each ailment it has. Sickening removes an ended one the next time it runs, and never runs for the dead: they keep theirs." .
+
+life:LastDays a owl:Class ;
+    rdfs:subClassOf life:Component ;
+    life:ownedBy life:Creature ;
+    rdfs:comment "That a creature's life is nearing its end by nothing but its age. The dead keep theirs." .
+
+life:nearSecond a owl:DatatypeProperty ;
+    life:optional true ;
+    rdfs:domain life:LastDays ;
+    rdfs:range xsd:integer ;
+    life:unit life:Seconds ; life:moreMeans "it was old before that showed" ;
+    rdfs:comment "Since when that shows. Missing until then, and never taken back." .
+
+life:nearSeenSecond a owl:DatatypeProperty ;
+    life:optional true ;
+    rdfs:domain life:LastDays ;
+    rdfs:range xsd:integer ;
+    life:unit life:Seconds ; life:moreMeans "the player has until later to say goodbye" ;
+    rdfs:comment "When the player first saw that, in the app or by acting on it from a widget or notification. Missing until then, and a pet lives on while it is." .
 
 life:Death a owl:Class ;
     rdfs:subClassOf life:Component ;

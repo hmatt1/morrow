@@ -49,8 +49,33 @@ life:place a owl:ObjectProperty ;
     rdfs:range life:Place ;
     rdfs:comment "The place that takes part in it." .
 
+life:rivals a owl:ObjectProperty ;
+    rdfs:domain life:Participants ;
+    rdfs:range life:Someone ;
+    rdfs:comment "Whoever else is in a contest, besides its Doer and its Other. All that the Other is given each of them is given too, and in what reaches one of them that one is the Other." .
+
+life:Standing a owl:Class ;
+    rdfs:subClassOf life:Record ;
+    rdfs:comment "How somebody did in a contest beside the others in it. How well it did by itself isn't kept." .
+
+life:contestant a owl:ObjectProperty ;
+    rdfs:domain life:Standing ;
+    rdfs:range life:Someone ;
+    rdfs:comment "Who it is about." .
+
+life:rank a owl:DatatypeProperty ;
+    rdfs:domain life:Standing ;
+    rdfs:range xsd:integer ;
+    life:unit life:Count ; life:moreMeans "others did better" ;
+    rdfs:comment "Its place among those who were in it. Whoever did best is at 1, and no two share a place." .
+
+life:standings a owl:ObjectProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Occurrence life:Experience ) ] ;
+    rdfs:range life:Standing ;
+    rdfs:comment "Of a contest that was Completed: one for each who was in it. On a visit all in it agree on them." .
+
 life:participants a owl:ObjectProperty ;
-    rdfs:domain [ a owl:Class ; owl:unionOf ( life:AfterEffect life:Occurrence life:Intent life:Activity life:Exposure life:Act life:Experience ) ] ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:HappeningUnderWay life:AfterEffect life:Occurrence life:Intent life:Activity life:Exposure life:Act life:Experience ) ] ;
     rdfs:range life:Participants ;
     rdfs:comment "Who and what is involved." .
 
@@ -60,7 +85,7 @@ life:action a owl:ObjectProperty ;
     rdfs:comment "The action it is about. An intent without one only wants to stop what its agent is doing." .
 
 life:startSecond a owl:DatatypeProperty ;
-    rdfs:domain [ a owl:Class ; owl:unionOf ( life:HappeningUnderWay life:Activity life:Visit life:Experience ) ] ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:HappeningUnderWay life:Activity life:Visit life:Experience life:Bond ) ] ;
     rdfs:range xsd:integer ;
     life:unit life:Seconds ; life:moreMeans "it started later" ;
     rdfs:comment "When it started." .
@@ -163,9 +188,9 @@ life:HappeningUnderWay a owl:Class ;
     rdfs:comment "One happening from its start to its end." .
 
 life:happening a owl:ObjectProperty ;
-    rdfs:domain life:HappeningUnderWay ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:HappeningUnderWay life:HeldOccasion ) ] ;
     rdfs:range life:HappeningDefinition ;
-    rdfs:comment "What is happening." .
+    rdfs:comment "What is happening, or was held." .
 
 life:happensIn a owl:ObjectProperty ;
     rdfs:domain [ a owl:Class ; owl:unionOf ( life:HappeningUnderWay life:Occurrence life:Visit life:Meet life:Experience ) ] ;
@@ -388,6 +413,39 @@ life:happeningsUnderWay a owl:ObjectProperty ;
     rdfs:domain life:HappeningsUnderWay ;
     rdfs:range life:HappeningUnderWay ;
     rdfs:comment "Each happening that hasn't ended." .
+
+life:Calendar a owl:Class ;
+    rdfs:subClassOf life:Component ;
+    life:ownedBy life:World ;
+    rdfs:comment "Which birthdays and holidays there have been, so that none ever comes twice." .
+
+life:held a owl:ObjectProperty ;
+    life:storedAs "OwnEntity" ;
+    life:identifiedBy ( life:happening life:heldFor life:heldWith ) ;
+    life:keptForGood true ;
+    rdfs:domain life:Calendar ;
+    rdfs:range life:HeldOccasion ;
+    rdfs:comment "How far each has come. There is one for each happening that comesOn a date, and for each creature and whoever it remembers one for each that is about somebody." .
+
+life:HeldOccasion a owl:Class ;
+    rdfs:subClassOf life:Record ;
+    rdfs:comment "Up to which time something that comes round has been held or passed over." .
+
+life:heldFor a owl:ObjectProperty ;
+    rdfs:domain life:HeldOccasion ;
+    rdfs:range life:Creature ;
+    rdfs:comment "Whom it is about. Missing when it is for the whole world." .
+
+life:heldWith a owl:ObjectProperty ;
+    rdfs:domain life:HeldOccasion ;
+    rdfs:range life:Someone ;
+    rdfs:comment "Whom that one met or lost on that day. Missing when nobody else has to do with it." .
+
+life:heldNumber a owl:DatatypeProperty ;
+    rdfs:domain life:HeldOccasion ;
+    rdfs:range xsd:integer ;
+    life:unit life:Count ; life:moreMeans "it has come round more often" ;
+    rdfs:comment "Which was the last: the year for one that comes on a date, and otherwise how many times it has come round. It only ever goes up, however the clock is set." .
 
 life:AfterEffects a owl:Class ;
     rdfs:subClassOf life:Component ;

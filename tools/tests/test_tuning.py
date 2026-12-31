@@ -38,15 +38,17 @@ FREE = """
     restingLevel halfLifeHours plasticityAfterClosing strength fatalAfterHours leavesOpen effort dullsNoticing evidenceForHalf
     fadesHalfLifeDays kindShare lastingShare watchingShare boredomStep boredomHalfLifeHours weight howMany hours creditHalfLifeHours
     uneventful deepestBranching additionsPerPassing founderMean founderSpread joinsAt leaningCounts mutationChance mutationSize
-    whenNone notWithin mostInWorld along around leaning turned
+    whenNone notWithin mostInWorld along around leaning turned answeredWithinSeconds
+    luck mostRivals everyMonths fullLifeDays moreDays nearDays
 """.split()
 
-# What can't be scaled one way, and why. The first is a rule of the game. The rest is what the definitions say of themselves: that founders
-# have four parts, that nobody has all of two things that share one skin, and that a wing is beyond founders and still something that a
-# family can come to.
+# What can't be scaled one way, and why. The first two are a rule of the game. The rest is what the definitions say of themselves: that
+# founders have the parts they have, that nobody has all of two things that share one skin, and that a wing is beyond founders and still
+# something that a family can come to.
 HELD: dict[tuple[tuple[str, ...], float], str] = {
     (("rescueHours",), 0.1): "A player always has at least 24 hours to act after seeing a warning. ",
-    (("mostParts",), 0.1): "Species_Morrow begins with 4 parts, but mostParts is",
+    (("goodbyeDays",), 0.1): "A player always has at least three days with a pet after seeing that its life is nearing its end.",
+    (("mostParts",), 0.1): "Species_Morrow begins with 10 parts, but mostParts is",
     (("mostOccurrences",), 0.1): "Species_Morrow has 4 occurrences in Block_Frame, but mostOccurrences is",
     (("takes",), 10): "Circumstance_AllSailAndAllDown.onlyWhen[0] can't even pass by itself",
     (("takes",), 0.1): "so there is room for everything at once",
@@ -252,8 +254,8 @@ BROKEN: dict[str, Case] = {
         "check_nature_and_nurture",
     ),
     "bodies with no room for the wing": Case(
-        # There is only room for the four parts of a founder. Nothing on one side of a back is without its like on the other.
-        limits(mostParts=4),
+        # A family that never gains a sprout has no more on its back than a founder, however many parts there could be.
+        limits(additionsPerPassing=0),
         "Action_Soar can never be done: nothing can raise Reading_BroadestSurface to 0.78",
     ),
     "an illness that clears where it sets in": Case(

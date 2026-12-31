@@ -97,7 +97,7 @@ HAPPENS = {
     ),
     "a comfort that only proves itself": Case(
         # Without a plain push, nothing is ever expected to be comforting in the first place.
-        lambda c: c.remove("Influence_TouchOnStress", "Influence_CoverOnStress"),
+        lambda c: c.remove("Influence_TouchOnStress", "Influence_CoverOnStress", "Influence_PartnerCompanyOnStress"),
         "Influence_TrustedTouchOnStress can never push anything: Influence_TrustedTouchOnStress.scaledBy[0] is always 0",
     ),
     "a lesson nobody can learn": Case(

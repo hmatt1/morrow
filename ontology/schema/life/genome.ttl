@@ -134,7 +134,7 @@ life:quality a owl:ObjectProperty ;
 life:onRegion a owl:ObjectProperty ;
     rdfs:domain [ a owl:Class ; owl:unionOf ( life:FoundingSprout life:Sprout life:BodyPart ) ] ;
     rdfs:range life:RegionDefinition ;
-    rdfs:comment "The region of the core it is attached to. Either this or onSprout. On a core without that region it stays in the genome and doesn't grow." .
+    rdfs:comment "The region of the core it is attached to. Either this or onSprout. On a core without that region it stays in the genome and doesn't grow. With neither it is the body itself: how the core is shaped, holds itself and is colored. A species has one such sprout at most, and it is never mirrored, copied, lost or grown on." .
 
 life:onSprout a owl:DatatypeProperty ;
     rdfs:domain [ a owl:Class ; owl:unionOf ( life:FoundingSprout life:Sprout life:BodyPart ) ] ;
@@ -145,19 +145,19 @@ life:along a owl:DatatypeProperty ;
     rdfs:domain [ a owl:Class ; owl:unionOf ( life:CoreRegion life:FoundingSprout life:Sprout life:BodyPart ) ] ;
     rdfs:range xsd:double ;
     life:unit life:Level ; life:moreMeans "it sits further out" ;
-    rdfs:comment "How far along what it is attached to it sits, from where that begins at 0 to its far end at 1." .
+    rdfs:comment "How far along what it is attached to it sits, from where that begins at 0 to its far end at 1. The body itself sits nowhere, so it has none." .
 
 life:around a owl:DatatypeProperty ;
     rdfs:domain [ a owl:Class ; owl:unionOf ( life:CoreRegion life:FoundingSprout life:Sprout life:BodyPart ) ] ;
     rdfs:range xsd:double ;
     life:unit life:Turn ; life:moreMeans "it sits further round" ;
-    rdfs:comment "How far round what it is attached to it sits, from the upper side at 0." .
+    rdfs:comment "How far round what it is attached to it sits, from the upper side at 0. The body itself has none." .
 
 life:leaning a owl:DatatypeProperty ;
     rdfs:domain [ a owl:Class ; owl:unionOf ( life:CoreRegion life:FoundingSprout life:Sprout life:BodyPart ) ] ;
     rdfs:range xsd:double ;
     life:unit life:Level ; life:moreMeans "it points further away from the way that goes" ;
-    rdfs:comment "How far it leans away from the way that goes which it is attached to: 0 straight on, and 1 all the way back." .
+    rdfs:comment "How far it leans away from the way that goes which it is attached to: 0 straight on, and 1 all the way back. Of the body itself it is how far that leans over from standing upright." .
 
 life:turned a owl:DatatypeProperty ;
     rdfs:domain [ a owl:Class ; owl:unionOf ( life:CoreRegion life:FoundingSprout life:Sprout life:BodyPart ) ] ;
@@ -266,7 +266,7 @@ life:copiedFrom a owl:DatatypeProperty ;
 
 life:Sprout a owl:Class ;
     rdfs:subClassOf life:Record ;
-    rdfs:comment "An instruction to grow one part of a body: where it is attached, how it is turned there, and what it is to grow toward." .
+    rdfs:comment "An instruction to grow one part of a body, or the body itself: where it is attached, how it is turned there, and what it is to grow toward." .
 
 life:inheritedLevels a owl:ObjectProperty ;
     rdfs:domain life:Sprout ;

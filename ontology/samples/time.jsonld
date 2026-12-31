@@ -24,7 +24,7 @@
       "summary": "Most of its life: habits, attachments and tastes of its own.",
       "countsFrom": "Hatching", "startsAtDay": 90, "endsAtDay": 900
     },
-    { "@id": "life:LifeStage_Elder", "@type": "LifeStageDefinition", "summary": "Old age, for as long as it lasts.", "countsFrom": "Hatching", "startsAtDay": 900, "keptFor": "How it is drawn and how it moves at this age." },
+    { "@id": "life:LifeStage_Elder", "@type": "LifeStageDefinition", "summary": "Old age, for as long as it lasts.", "countsFrom": "Hatching", "startsAtDay": 900 },
 
     { "@id": "life:Window_InTheEgg", "@type": "WindowDefinition", "summary": "The first days of all, which most spend in the egg.", "countsFrom": "Beginning", "opensAtDay": 0, "closesAtDay": 3, "plasticityCurve": "Constant", "afterClosing": "Irreversible" },
     { "@id": "life:Window_Budding", "@type": "WindowDefinition", "summary": "When a bud can still go any way.", "countsFrom": "Hatching", "opensAtDay": 1, "closesAtDay": 14, "plasticityCurve": "Constant", "afterClosing": "Irreversible" },
@@ -41,6 +41,36 @@
       "countsFrom": "Hatching", "opensAtDay": 1, "closesAtDay": 60, "plasticityCurve": "Falling", "afterClosing": "Resistant", "plasticityAfterClosing": 0.1
     },
     { "@id": "life:Window_Lifelong", "@type": "WindowDefinition", "summary": "For what never stops adapting.", "countsFrom": "Hatching", "opensAtDay": 0, "plasticityCurve": "Constant", "afterClosing": "Flexible" },
+
+    {
+      "@id": "life:Happening_Midwinter", "@type": "HappeningDefinition",
+      "summary": "The feast of the longest night, everywhere at once.",
+      "comesOn": { "onDate": "12-21" }, "shortestSeconds": 72000, "longestSeconds": 86400, "reaches": "World",
+      "emits": [{ "signal": "life:Signal_Festivity", "level": 1, "to": "Everyone" }]
+    },
+    {
+      "@id": "life:Happening_Birthday", "@type": "HappeningDefinition",
+      "summary": "The day it hatched comes round. A life is short, so that is every month.",
+      "comesOn": { "dayOf": "Hatched", "everyMonths": 1 }, "shortestSeconds": 43200, "longestSeconds": 72000, "reaches": "Place",
+      "emits": [
+        { "signal": "life:Signal_Festivity", "level": 0.6, "to": "Everyone" },
+        { "signal": "life:Signal_Novelty", "level": 0.2, "to": "Doer" }
+      ]
+    },
+    {
+      "@id": "life:Happening_DayTheyMet", "@type": "HappeningDefinition",
+      "summary": "The day it met somebody it has come to have fun with comes round.",
+      "comesOn": { "dayOf": "Met", "everyMonths": 2 }, "shortestSeconds": 14400, "longestSeconds": 28800, "reaches": "Place",
+      "onlyWhen": [{ "expects": "life:Dimension_Fun", "about": "Other", "firsthand": true, "atLeast": 0.4 }],
+      "emits": [{ "signal": "life:Signal_Festivity", "level": 0.4, "to": "Doer" }]
+    },
+    {
+      "@id": "life:Happening_DayOfLoss", "@type": "HappeningDefinition",
+      "summary": "The day somebody it relied on died comes round. Once it hardly remembers them, the day goes by like any other.",
+      "comesOn": { "dayOf": "Lost", "everyMonths": 1 }, "shortestSeconds": 7200, "longestSeconds": 14400, "reaches": "Place",
+      "onlyWhen": [{ "expects": "life:Dimension_Comforting", "about": "Other", "firsthand": true, "atLeast": 0.2 }],
+      "emits": [{ "signal": "life:Signal_Remembrance", "level": 1, "to": "Doer" }]
+    },
 
     { "@id": "life:Cycle_Daylight", "@type": "CycleDefinition", "summary": "Daylight, brightest at noon.", "signal": "life:Signal_Daylight", "period": "Day", "peaksAt": 0.5 },
     { "@id": "life:Cycle_Winter", "@type": "CycleDefinition", "summary": "The cold of winter, deepest in the middle of January.", "signal": "life:Signal_Winter", "period": "Year", "peaksAt": 0.04 }

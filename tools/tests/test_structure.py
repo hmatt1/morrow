@@ -680,7 +680,7 @@ BODIES = {
         lambda c: c.edit("samples/bodies.jsonld", '"region": "life:Region_Belly"', '"region": "life:Region_Face"'),
         "Core_Morrow has Region_Face twice",
     ),
-    "founders with too many parts": Case(limit(mostParts=3), "Species_Morrow begins with 4 parts, but mostParts is 3"),
+    "founders with too many parts": Case(limit(mostParts=3), "Species_Morrow begins with 10 parts, but mostParts is 3"),
     "founders that carry too much": Case(limit(mostOccurrences=3), "has 4 occurrences in Block_Frame, but mostOccurrences is 3"),
     "founders that branch too far": Case(
         lambda c: (branch(c, "tip", "bud"), limit(deepestBranching=1)(c)), "has tip deeper than deepestBranching allows, which is 1"
@@ -754,7 +754,7 @@ BODIES = {
     ),
     "a game nobody plays": Case(
         lambda c: c.set("Action_Hop", appeal=[{"weight": 1, "scaledBy": [{"howWellOr": 0.5}]}]),
-        "Action_Hop.appeal[0].scaledBy[0] reads how well something was done, but only what an action emits can",
+        "Action_Hop.appeal[0].scaledBy[0] reads how well something was done, but only what an action emits can, and a contest",
     ),
     # Whom systems run for
     "a system that forgets eggs": Case(

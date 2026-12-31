@@ -290,7 +290,7 @@ def why_somebody(story: Story, who: Individual, by: Moment) -> str | None:
     if who.has("firstYoungSecond") is not None:
         return "it has had young"
     for other in (i for i in story.cast.values() if i.world == who.world and i.name != who.name and i.since <= by[0]):
-        kept = [other.components[name] for name in ("Impressions", "Traces", "Experiences") if name in other.components]
+        kept = [other.components[name] for name in ("Impressions", "Traces", "Experiences", "Relations") if name in other.components]
         if any(names_somebody(part, who.name) for component in kept for part in component.walk()):
             return f"{other.name} remembers it"
         descent = other.has("descent")

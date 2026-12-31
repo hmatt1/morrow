@@ -11,10 +11,10 @@
     },
     {
       "@id": "life:System_Dying", "@type": "System",
-      "summary": "Ends the life of a creature that an ailment can kill by now, unless something that helps against it is under way or still at work, and keeps a last portrait. A pet's player must have seen the warning in time.",
+      "summary": "Ends the life of a creature that an ailment can kill by now, unless something that helps against it is under way or still at work, and gently that of one that has lived its full life. Keeps a last portrait. A pet's player must have seen the warning in time, or that the end was near.",
       "systemStatus": "Planned", "phase": "Boundary", "order": 40, "runsFor": "life:Creature", "during": "Hatched",
       "sourcePath": "Sources/LifeSimulation/Dying.swift",
-      "reads": ["life:Clock", "life:Ailments", "life:Pethood", "life:CreatureKind", "life:PetName", "life:Beginning", "life:Hatching", "life:StateLevels", "life:TraitLevels", "life:Scaffolds", "life:Body", "life:CommittedBody", "life:CurrentActivity", "life:AfterEffects"],
+      "reads": ["life:Clock", "life:Ailments", "life:Pethood", "life:LastDays", "life:Visits", "life:Genome", "life:Exposures", "life:CreatureKind", "life:PetName", "life:Beginning", "life:Hatching", "life:StateLevels", "life:TraitLevels", "life:Scaffolds", "life:Body", "life:CommittedBody", "life:CurrentActivity", "life:AfterEffects"],
       "sees": ["life:CurrentActivity", "life:Emergencies"],
       "writes": ["life:Death", "life:Portraits"]
     },
@@ -23,7 +23,7 @@
       "summary": "Moves a creature's states, and notes what each push did.",
       "systemStatus": "Planned", "phase": "Step", "order": 80, "runsFor": "life:Creature", "during": "Both",
       "sourcePath": "Sources/LifeSimulation/Physiology.swift",
-      "reads": ["life:Clock", "life:CreatureKind", "life:Beginning", "life:Hatching", "life:Genome", "life:TraitLevels", "life:Body", "life:CommittedBody", "life:Impressions", "life:Exposures", "life:Whereabouts", "life:Visits"],
+      "reads": ["life:Clock", "life:CreatureKind", "life:Beginning", "life:Hatching", "life:Genome", "life:TraitLevels", "life:Body", "life:CommittedBody", "life:Impressions", "life:Exposures", "life:Whereabouts", "life:Visits", "life:Relations"],
       "sees": ["life:CreatureKind", "life:ThingKind", "life:PlaceKind", "life:Genome", "life:StateLevels", "life:TraitLevels", "life:Body", "life:CommittedBody", "life:Beginning", "life:Hatching", "life:Whereabouts", "life:Gone", "life:Death", "life:PartOfHome", "life:Reservations", "life:Crowd", "life:LastSeen"],
       "writes": ["life:StateLevels", "life:PushEffects"]
     },
@@ -32,7 +32,7 @@
       "summary": "Grows a creature's traits and the parts of its body, and gathers evidence for the ways those could go.",
       "systemStatus": "Planned", "phase": "Step", "order": 100, "runsFor": "life:Creature", "during": "Both",
       "sourcePath": "Sources/LifeSimulation/Development.swift",
-      "reads": ["life:Clock", "life:CreatureKind", "life:Beginning", "life:Hatching", "life:Genome", "life:Scaffolds", "life:CommittedTraits", "life:CommittedBody", "life:Impressions", "life:Exposures", "life:Whereabouts", "life:Visits"],
+      "reads": ["life:Clock", "life:CreatureKind", "life:Beginning", "life:Hatching", "life:Genome", "life:Scaffolds", "life:CommittedTraits", "life:CommittedBody", "life:Impressions", "life:Exposures", "life:Whereabouts", "life:Visits", "life:Relations"],
       "readsAtStart": ["life:StateLevels"],
       "sees": ["life:CreatureKind", "life:ThingKind", "life:PlaceKind", "life:Genome", "life:StateLevels", "life:TraitLevels", "life:Body", "life:CommittedBody", "life:Beginning", "life:Hatching", "life:Whereabouts", "life:Gone", "life:Death", "life:PartOfHome", "life:Reservations", "life:Crowd", "life:LastSeen"],
       "writes": ["life:TraitLevels", "life:Body"]
@@ -55,11 +55,19 @@
       "writes": ["life:Hatching", "life:StateLevels"]
     },
     {
+      "@id": "life:System_Aging", "@type": "System",
+      "summary": "Notes when the end of a creature's life has come near by nothing but its age.",
+      "systemStatus": "Planned", "phase": "Step", "order": 125, "runsFor": "life:Creature", "during": "Hatched",
+      "sourcePath": "Sources/LifeSimulation/Aging.swift",
+      "reads": ["life:Clock", "life:CreatureKind", "life:Beginning", "life:Hatching", "life:Genome", "life:StateLevels", "life:TraitLevels", "life:Body", "life:CommittedBody"],
+      "writes": ["life:LastDays"]
+    },
+    {
       "@id": "life:System_Sickening", "@type": "System",
       "summary": "Begins and ends the ailments of a creature that has hatched.",
       "systemStatus": "Planned", "phase": "Step", "order": 130, "runsFor": "life:Creature", "during": "Hatched",
       "sourcePath": "Sources/LifeSimulation/Sickening.swift",
-      "reads": ["life:Clock", "life:CreatureKind", "life:Beginning", "life:Hatching", "life:Genome", "life:StateLevels", "life:TraitLevels", "life:Body", "life:CommittedBody", "life:Exposures", "life:Whereabouts", "life:Visits"],
+      "reads": ["life:Clock", "life:CreatureKind", "life:Beginning", "life:Hatching", "life:Genome", "life:StateLevels", "life:TraitLevels", "life:Body", "life:CommittedBody", "life:Exposures", "life:Whereabouts", "life:Visits", "life:Relations"],
       "sees": ["life:ThingKind", "life:Hatching", "life:Whereabouts", "life:Gone", "life:Death", "life:PartOfHome", "life:Reservations", "life:Crowd"],
       "writes": ["life:Ailments"]
     }

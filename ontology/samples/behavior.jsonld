@@ -32,7 +32,25 @@
       "evidenceForHalf": 0.45, "fadesHalfLifeDays": 20, "kindShare": 0.7, "watchingShare": 0.2,
       "scaledBy": [{ "quantity": "life:State_Tiredness", "inverted": true }], "watchingScaledBy": [{ "quantity": "life:Trait_Curiosity" }]
     },
+    {
+      "@id": "life:Dimension_Constant", "@type": "DimensionDefinition",
+      "summary": "Whether somebody stays around. It is held against one person and forgiven one person, and says nothing about anybody else.",
+      "learnsFrom": "life:State_Sulking", "goodWhen": "Falls", "credits": "Partner", "evidenceForHalf": 0.5, "fadesHalfLifeDays": 15, "kindShare": 0
+    },
+    {
+      "@id": "life:Dimension_Praised", "@type": "DimensionDefinition",
+      "summary": "Whether something it shows is met with delight right afterwards. So it finds out which sign goes with what, and with whom.",
+      "learnsFrom": "life:State_Delight", "goodWhen": "Rises", "credits": ["Partner", "Answer"], "evidenceForHalf": 0.4,
+      "fadesHalfLifeDays": 60, "kindShare": 0.4, "watchingShare": 0.4,
+      "delay": { "signal": "life:Signal_Performing", "hours": 0.05, "creditHalfLifeHours": 0.02, "uneventful": 0 }
+    },
 
+    {
+      "@id": "life:Drive_Praise", "@type": "DriveDefinition",
+      "summary": "It wants to please, as far as it expects well of others and isn't tired.",
+      "scaledBy": [{ "quantity": "life:Trait_Trustfulness" }, { "quantity": "life:State_Tiredness", "inverted": true }],
+      "seeks": "life:Dimension_Praised"
+    },
     {
       "@id": "life:Drive_Hunger", "@type": "DriveDefinition",
       "summary": "It wants food, much more so as its reserves run out.",
@@ -186,6 +204,17 @@
       "hopes": [{ "seeks": "life:Dimension_Comforting", "from": "Other" }]
     },
     {
+      "@id": "life:Action_RunToMeet", "@type": "ActionDefinition",
+      "summary": "It runs up to somebody it has missed, at home or on a visit, and nudges them again and again.",
+      "performedBy": "Creature", "involves": "Other", "otherIs": ["Hatched", "Caretaker", "Guest"], "shortestSeconds": 10, "longestSeconds": 60,
+      "emits": [
+        { "signal": "life:Signal_Novelty", "level": 0.5, "to": "Doer" },
+        { "signal": "life:Signal_Company", "level": 0.6, "to": "Doer" },
+        { "signal": "life:Signal_Company", "level": 0.6, "to": "Other" }
+      ],
+      "appeal": [{ "weight": 2, "scaledBy": [{ "quantity": "life:Reading_Missing", "about": "Other" }] }]
+    },
+    {
       "@id": "life:Action_BringForComfort", "@type": "ActionDefinition",
       "summary": "It takes something soft that has calmed it to somebody who has too.",
       "performedBy": "Creature", "involves": ["Other", "Thing"], "otherIs": ["Hatched", "Caretaker"], "needsAffordance": "life:Affordance_Soft", "shortestSeconds": 20,
@@ -280,6 +309,35 @@
       "moves": { "what": "DoerToPlace", "at": "Start" },
       "emits": [{ "signal": "life:Signal_AirTime", "level": 1, "to": "Doer" }],
       "appeal": [{ "weight": 0.4, "scaledBy": [{ "quantity": "life:Trait_Curiosity" }] }]
+    },
+    {
+      "@id": "life:Action_RaiseHand", "@type": "ActionDefinition",
+      "summary": "The caretaker raises a hand and waits. What that means is for the two of them to find out.",
+      "performedBy": "Caretaker", "involves": "Other", "otherIs": "Hatched", "shortestSeconds": 1, "longestSeconds": 5, "answeredWithinSeconds": 20
+    },
+    {
+      "@id": "life:Action_Praise", "@type": "ActionDefinition",
+      "summary": "The caretaker tells it how good that was.",
+      "performedBy": "Caretaker", "involves": "Other", "otherIs": "Hatched", "shortestSeconds": 2, "longestSeconds": 20,
+      "emits": [
+        { "signal": "life:Signal_KindWords", "level": 1, "to": "Other" },
+        { "signal": "life:Signal_Company", "level": 0.3, "to": "Other" }
+      ]
+    },
+    {
+      "@id": "life:Action_Tumble", "@type": "ActionDefinition",
+      "summary": "It rolls over head first in front of somebody, at home or on a visit. Whoever sees it done well picks some of it up.",
+      "performedBy": "Creature", "involves": "Other", "otherIs": ["Hatched", "Caretaker", "Guest"], "shortestSeconds": 5, "longestSeconds": 20, "effort": 0.1,
+      "emits": [
+        { "signal": "life:Signal_Tumbling", "level": 1, "to": "Doer" },
+        { "signal": "life:Signal_Performing", "level": 1, "to": "Doer" },
+        { "signal": "life:Signal_Exertion", "level": 0.4, "to": "Doer" },
+        { "signal": "life:Signal_TumblingSeen", "level": 1, "to": "Other", "scaledBy": [{ "quantity": "life:Trait_Tumbling", "of": "Doer" }] },
+        { "signal": "life:Signal_TumblingSeen", "level": 1, "to": "Bystanders", "scaledBy": [{ "quantity": "life:Trait_Tumbling", "of": "Doer" }] },
+        { "signal": "life:Signal_Novelty", "level": 0.6, "to": "Other", "scaledBy": [{ "quantity": "life:Trait_Tumbling", "of": "Doer" }] }
+      ],
+      "appeal": [{ "weight": 0.1, "scaledBy": [{ "quantity": "life:Trait_Curiosity" }] }],
+      "hopes": [{ "seeks": "life:Dimension_Praised", "from": "Other" }]
     },
     {
       "@id": "life:Action_BuildNest", "@type": "ActionDefinition",

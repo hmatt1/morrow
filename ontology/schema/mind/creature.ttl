@@ -24,6 +24,16 @@ life:partner a owl:ObjectProperty ;
     rdfs:range life:Someone ;
     rdfs:comment "Who was the creature's partner in it: the other of Doer and Other. Missing when it had none, as whoever only watches does." .
 
+life:sign a owl:ObjectProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Intent life:Activity life:Trace life:Impression life:InclinationObservation ) ] ;
+    rdfs:range life:ActionDefinition ;
+    rdfs:comment "The sign that something is done as an answer to. It is the last one its doer noticed that can still be answered as it decides. Missing when there was none." .
+
+life:signer a owl:ObjectProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Intent life:Activity life:Trace life:Impression life:InclinationObservation ) ] ;
+    rdfs:range life:Someone ;
+    rdfs:comment "Who gave that sign. An impression without one is what is expected of answering it whoever gives it." .
+
 # =============================================================================
 # What it does, as records
 # =============================================================================
@@ -72,7 +82,7 @@ life:feltBy a owl:ObjectProperty ;
 
 life:Impression a owl:Class ;
     rdfs:subClassOf life:Record ;
-    rdfs:comment "What speaks for and against one cue in one dimension, by how it was learned and whether the cue was its partner then. What a creature expects is worked out from all of these together whenever it is asked for, or from those that are firsthand alone." .
+    rdfs:comment "What speaks for and against one cue in one dimension, by how it was learned and whether the cue was its partner then. One with a sign is about its cue as an answer to that, and speaks for nothing else. What a creature expects is worked out from all of these together whenever it is asked for, or from those that are firsthand alone." .
 
 life:cue a owl:ObjectProperty ;
     rdfs:domain life:Impression ;
@@ -147,6 +157,40 @@ life:seenIn a owl:ObjectProperty ;
     rdfs:domain life:Sighting ;
     rdfs:range life:Place ;
     rdfs:comment "The place it was in." .
+
+# =============================================================================
+# Whom it knows, as records
+# =============================================================================
+
+life:Relation a owl:Class ;
+    rdfs:subClassOf life:Record ;
+    rdfs:comment "What there has been between a creature and one other it has done something with. It only says when. What the creature thinks of them is in its impressions, and how much it misses them is worked out from both." .
+
+life:withWhom a owl:ObjectProperty ;
+    rdfs:domain life:Relation ;
+    rdfs:range life:Someone ;
+    rdfs:comment "Who the other is." .
+
+life:metSecond a owl:DatatypeProperty ;
+    rdfs:domain life:Relation ;
+    rdfs:range xsd:integer ;
+    life:unit life:Seconds ; life:moreMeans "they have known each other for less long" ;
+    rdfs:comment "When what they first did together was over." .
+
+life:togetherSecond a owl:DatatypeProperty ;
+    rdfs:domain life:Relation ;
+    rdfs:range xsd:integer ;
+    life:unit life:Seconds ; life:moreMeans "they have been apart for less long" ;
+    rdfs:comment "When what they last did together was over. It is only written then, so while they do something it still says since when they had been apart. Being in one place is nothing done together, and whether the app was open says nothing about it." .
+
+life:bonds a owl:ObjectProperty ;
+    rdfs:domain life:Relation ;
+    rdfs:range life:Bond ;
+    rdfs:comment "Every time they were partners. Only the last can still last." .
+
+life:Bond a owl:Class ;
+    rdfs:subClassOf life:Record ;
+    rdfs:comment "One time that two were partners, from when they both said so until they parted or one of them died. It is remembered after that." .
 
 # =============================================================================
 # What it has been through, as a record
@@ -232,13 +276,26 @@ life:Impressions a owl:Class ;
 
 life:impressions a owl:ObjectProperty ;
     life:storedAs "OwnEntity" ;
-    life:identifiedBy ( life:cue life:dimension life:how life:asPartner ) ;
+    life:identifiedBy ( life:cue life:dimension life:how life:asPartner life:sign life:signer ) ;
     life:keepsAtMost life:impressionsKept ;
     life:forgetsLowest ( life:goodFading life:goodLasting life:badFading life:badLasting ) ;
     life:neverForgets life:Someone ;
     rdfs:domain life:Impressions ;
     rdfs:range life:Impression ;
     rdfs:comment "One for each cue and dimension it has any evidence of, and for each way it came by that. What it knows of anybody is never dropped to make room for things." .
+
+life:Relations a owl:Class ;
+    rdfs:subClassOf life:Component ;
+    life:ownedBy life:Creature ;
+    rdfs:comment "Whom it has ever done something with, here or on a visit." .
+
+life:relations a owl:ObjectProperty ;
+    life:storedAs "OwnEntity" ;
+    life:identifiedBy ( life:withWhom ) ;
+    life:keptForGood true ;
+    rdfs:domain life:Relations ;
+    rdfs:range life:Relation ;
+    rdfs:comment "One for each of them. There are only as many as it has met." .
 
 life:Experiences a owl:Class ;
     rdfs:subClassOf life:Component ;

@@ -1,0 +1,24 @@
+{
+  "@context": "../../context.jsonld",
+  "@graph": [
+    {
+      "@id": "life:Story_Birthday", "@type": "Story",
+      "tells": "Pip hatched on the first of January. On the first of February its player's phone is switched off, from the evening before until the morning after. Pip has its birthday all the same. The day after that its player flies far to the west, where it is still the first of February. There is no second birthday until March.",
+      "inputs": [{ "inputId": "flight", "second": 2768400, "sequence": 1, "payload": { "localOffset": -18000 } }],
+      "must": [
+        { "takesPlace": "life:Happening_Birthday", "endingAs": "Completed", "involving": { "doer": "life:Pip" }, "fromSecond": 2678401, "bySecond": 2764800 },
+        { "sameWhenClosedAt": [2660400, 2794800], "bySecond": 5011200 }
+      ],
+      "mustNever": [
+        { "takesPlace": "life:Happening_Birthday", "endingAs": "Completed", "involving": { "doer": "life:Pip" }, "fromSecond": 2764801, "bySecond": 5011200 }
+      ]
+    },
+    { "@id": "life:ThisWorld", "@type": "World", "lastBoundary": 2160000, "createdAt": 1767225600, "localOffset": 0 },
+    { "@id": "life:Cottage", "@type": "Home", "homeKind": "life:HomeKind_Cottage" },
+    { "@id": "life:Room", "@type": "Place", "placeKind": "life:PlaceKind_Room", "home": "life:Cottage" },
+    {
+      "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
+      "whereabouts": { "inPlace": "life:Room" }
+    }
+  ]
+}

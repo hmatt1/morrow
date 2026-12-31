@@ -4,7 +4,7 @@ A virtual pet for iPhone that really grows up. (Morrow is a working title.)
 
 You raise a small creature. Its genes give it leanings, and what happens to it decides what becomes of them. A bump on its back
 stretches, spreads or thickens in its first weeks, and stays that way for life. It learns whom and what to trust, one person and one
-blanket at a time. It can fall ill, and it can die, but never without giving you time to help.
+blanket at a time. It can fall ill, and it can die, but never without giving you time to help. One that is cared for lives a full life, and you see its end coming long before.
 
 You never design a creature. You shape it through care, play and friendship, and over generations a family can grow into something no
 new game could give you.
@@ -18,9 +18,9 @@ checks them. There is no simulation yet, no drawing and no app. What is here sho
 
 | | |
 | --- | --- |
-| Built | Needs, moods, illness and fair death. Learning, memory of individuals, choosing. Things, places, weather and seasons. Permanent identities, genes that build bodies part by part, abilities that come from the body. Friends' pets, eggs from friendship, families and homes. Connected places. Trade-offs in growth, and how feelings show on any body. How it all maps to an entity component system.<br>As a module that can be left out: populations of animals and plants that live, feed and evolve as groups |
-| Being reviewed | How two phones agree on an egg. Reworked, and played through a million random stories as a model |
-| Next | Tricks, birthdays, missing someone, partners, contests, old age, and bodies and faces of any shape |
+| Built | Needs, moods, illness and fair death. Learning, memory of individuals, choosing. Things, places, weather and seasons. Permanent identities, genes that build bodies part by part, abilities that come from the body. Friends' pets, eggs from friendship, families and homes. Connected places. Trade-offs in growth, bodies and faces of any shape, and how feelings show on them. Tricks and practice, birthdays and holidays, missing someone, partners, friendly contests, and old age. How it all maps to an entity component system.<br>As a module that can be left out: populations of animals and plants that live, feed and evolve as groups |
+| Only a model so far | How two phones agree on an egg. It was played through a million random stories, and never yet on two phones |
+| Next | The game's own numbers: how fast a pet grows up, how long it lives, how hard its life is |
 
 The numbers are first guesses. The creatures, objects and stories are samples to try the vocabulary with, not the game's content.
 

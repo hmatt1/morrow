@@ -106,11 +106,12 @@ life:Material a rdfs:Datatype ;
 
 life:MutationKind a rdfs:Datatype ;
     owl:oneOf ( "Shift" "Copy" "Lose" "Move" "Extend" ) ;
-    rdfs:comment "What can happen to an occurrence as it is passed on. Shift: a level in it changes a little. Copy: there is another like it beside it, at a new address. Lose: it is left out, unless something was attached to it before anything was lost. Move: a sprout sits or leans a little differently on the same parent. Extend: another sprout like it, at a new address, grows from its far end. What it began as keeps its address." .
+    rdfs:comment "What can happen to an occurrence as it is passed on. Shift: a level in it changes a little. Copy: there is another like it beside it, at a new address. Lose: it is left out, unless something was attached to it before anything was lost. Move: a sprout sits or leans a little differently on the same parent. Extend: another sprout like it, at a new address, grows from its far end. What it began as keeps its address. The sprout that is the body itself only ever has a Shift or a Move, because there is always exactly one." .
 
 life:Primitive a rdfs:Datatype ;
-    owl:oneOf ( "Length" "Width" "Flatness" "Joining" "Cover" "Hue" ) ;
-    rdfs:comment "What a growth channel measures, for whoever draws a part or reckons with it. Length: how far it reaches. Width: how broad it is. Flatness: from round at 0 to a thin sheet at 1. Joining: how readily it becomes one surface with a neighbor. Cover: how thickly it is covered with hair or down. Hue: where its color is, from the coldest at 0 to the warmest at 1." .
+    owl:oneOf ( "Length" "Width" "Flatness" "Joining" "Cover" "Hue" "Bend" "Hardness" "Opening" "Seeing" ) ;
+    life:goesRound "Hue" ;
+    rdfs:comment "What a growth channel measures, for whoever draws a part, or the body itself, or reckons with it. Length: how far it reaches. Width: how broad it is. Flatness: from round at 0 to a thin sheet at 1. Joining: how readily it becomes one surface with a neighbor. Cover: how thickly it is covered with hair or down. Hue: where its color is on a circle of them. Which color that is, and which way they run, is for whoever draws it. Bend: how far it curves along its length, from straight at 0 to wound round and round at 1. Hardness: from soft at 0 to as hard as horn at 1. Opening: how far it opens, as a mouth does, and not at all at 0. Seeing: how much of it is an eye, from nothing at 0 to all of it at 1." .
 
 life:Gesture a rdfs:Datatype ;
     owl:oneOf ( "Droop" "Raise" "Flatten" "Curl" "Tremble" "Sway" "Quicken" "Fade" ) ;
@@ -139,12 +140,12 @@ life:RoleBesidesDoer a rdfs:Datatype ;
     rdfs:comment "A Role that an action can have besides its Doer." .
 
 life:Credited a rdfs:Datatype ;
-    owl:oneOf ( "Doer" "Other" "Partner" "Thing" "Tool" "Place" "Action" ) ;
-    rdfs:comment "What can get the credit for how something turned out: a Role, Partner or Action. Partner: the other of Doer and Other, as seen by the one who learns, and nobody for someone who was neither. Action: the action or happening itself. Whoever learns is never credited, in whatever role." .
+    owl:oneOf ( "Doer" "Other" "Partner" "Thing" "Tool" "Place" "Action" "Answer" ) ;
+    rdfs:comment "What can get the credit for how something turned out: a Role, Partner, Action or Answer. Partner: the other of Doer and Other, as seen by the one who learns, and nobody for someone who was neither. Action: the action or happening itself. Answer: what whoever learns did because of a sign, together with that sign and whoever gave it. Whoever learns is never credited, in whatever role." .
 
 life:Audience a rdfs:Datatype ;
-    owl:oneOf ( "Doer" "Other" "Thing" "Tool" "Place" "Bystanders" "Everyone" "Things" "Places" "Inside" "Holder" "Around" "Next" ) ;
-    rdfs:comment "Who receives a signal. Doer, Other, Thing, Tool and Place: whoever has that role. Bystanders: everyone in the same place without a role in it. Everyone, Things and Places: the creatures, things or places a happening reaches. Inside: whoever is in it. Holder: whoever holds it. Around: every creature, egg and thing in the same place but itself, and that place. Next: whoever is in a place that a passage joins to it, as far as that is open. It goes no further than that, and never to the place there itself." .
+    owl:oneOf ( "Doer" "Other" "Thing" "Tool" "Place" "Best" "Rest" "Bystanders" "Everyone" "Things" "Places" "Inside" "Holder" "Around" "Next" ) ;
+    rdfs:comment "Who receives a signal. Doer, Other, Thing, Tool and Place: whoever has that role. Best and Rest: whoever did best in a contest, and everybody else who was in it. That is known only once it is over, so what they receive goes on afterwards. Bystanders: everyone in the same place without a role in it. Everyone, Things and Places: the creatures, things or places a happening reaches. Inside: whoever is in it. Holder: whoever holds it. Around: every creature, egg and thing in the same place but itself, and that place. Next: whoever is in a place that a passage joins to it, as far as that is open. It goes no further than that, and never to the place there itself." .
 
 life:Described a rdfs:Datatype ;
     owl:oneOf ( "Creature" "Thing" "Place" ) ;
@@ -178,9 +179,17 @@ life:Surroundings a rdfs:Datatype ;
     owl:oneOf ( "Thing" "Place" "Home" ) ;
     rdfs:comment "How far around a reader is looked. Thing: the inside of the thing that it is, or else of the one it is in. Place: the place it is in, or that it is. Home: every place of the home it is in, or that it is." .
 
+life:Tie a rdfs:Datatype ;
+    owl:oneOf ( "Known" "Apart" "Partners" ) ;
+    rdfs:comment "What there is between a creature and somebody it has done something with, in days. Known: since they first did something together. Apart: since they last did. While they are doing something it is still counted from the time before that, so a reunion is felt for as long as it lasts. Partners: since they became partners. Whoever is no partner of theirs, or not any more, has no such reading." .
+
+life:BondTurn a rdfs:Datatype ;
+    owl:oneOf ( "Begins" "Ends" ) ;
+    rdfs:comment "What an action does to what is between its Doer and its Other once it is Completed. Begins: from then on they are partners. Ends: they are no longer." .
+
 life:BodySide a rdfs:Datatype ;
     owl:oneOf ( "Middle" "Original" "Mirrored" ) ;
-    rdfs:comment "Which of a sprout's parts one is. Middle: the only one, of a sprout that isn't mirrored and is on nothing that is. Original: where the sprout says, of one that is there twice. Mirrored: its image on the other side of the body's middle. Original and Mirrored are always there together." .
+    rdfs:comment "Which of a sprout's parts one is. Middle: the only one, of a sprout that isn't mirrored and is on nothing that is, as the body itself always is. Original: where the sprout says, of one that is there twice. Mirrored: its image on the other side of the body's middle. Original and Mirrored are always there together." .
 
 life:WhichOfTwo a rdfs:Datatype ;
     owl:oneOf ( "First" "Second" ) ;
@@ -248,6 +257,10 @@ life:Period a rdfs:Datatype ;
     owl:oneOf ( "Day" "Year" ) ;
     rdfs:comment "How often a cycle comes round, by local time. Day: from one midnight to the next. Year: from one start of January to the next." .
 
+life:DayOf a rdfs:Datatype ;
+    owl:oneOf ( "Hatched" "Met" "Lost" ) ;
+    rdfs:comment "What a day is remembered for by a creature. Hatched: it came out of its egg. Met: it first did something together with somebody, and there is one such day for each. Lost: somebody it had done something with died." .
+
 # ---- The simulation and the build ----
 
 life:Phase a rdfs:Datatype ;
@@ -268,6 +281,9 @@ life:Enforcement a rdfs:Datatype ;
 
 life:goBothWays a owl:AnnotationProperty ;
     rdfs:comment "On a list of curves: those that can turn a push around. A factor can't use one, because it only makes things smaller." .
+
+life:goesRound a owl:AnnotationProperty ;
+    rdfs:comment "On the list of primitives: those that measure a place on a circle, where 1 is 0 again. There is no more or less of one. Whatever moves it goes on past the end from the beginning, it goes to where it settles by the shorter way, and what lies between two of them lies on the shorter way from one to the other. So nothing can reckon with how much of one there is, or share it out." .
 
 # =============================================================================
 # Rules. They are in ontology/rules.ttl.

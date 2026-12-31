@@ -6,7 +6,7 @@
       "summary": "Keeps a portrait of a creature when a stage of its life begins and when it hatches.",
       "systemStatus": "Planned", "phase": "Boundary", "order": 50, "runsFor": "life:Creature", "during": "Both",
       "sourcePath": "Sources/LifeSimulation/Portraying.swift",
-      "reads": ["life:Clock", "life:CreatureKind", "life:PetName", "life:Beginning", "life:Hatching", "life:StateLevels", "life:TraitLevels", "life:Scaffolds", "life:Body", "life:CommittedBody", "life:Ailments"],
+      "reads": ["life:Clock", "life:CreatureKind", "life:PetName", "life:Beginning", "life:Hatching", "life:StateLevels", "life:TraitLevels", "life:Scaffolds", "life:Body", "life:CommittedBody", "life:Ailments", "life:LastDays"],
       "writes": ["life:Portraits"]
     }
   ]

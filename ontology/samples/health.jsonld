@@ -19,6 +19,24 @@
       "summary": "A cold running its course.",
       "playerSees": "It sneezes, and its nose runs.", "playerHint": "It has a cold, and others can catch it. Medicine will help."
     },
+    {
+      "@id": "life:WarningSign_Fading", "@type": "WarningSignDefinition",
+      "summary": "A long life that is coming to its end.",
+      "playerSees": "Its colors have grown pale, and it likes to lie still and be near you.",
+      "playerHint": "It has grown very old, and its life is coming to its end. Nothing is wrong, and there is nothing to cure. You still have days together."
+    },
+
+    {
+      "@id": "life:OldAge_Morrow", "@type": "OldAgeDefinition",
+      "summary": "It lives for about three years, longer in some families and with good care. When its time has come it falls asleep at peace.",
+      "comesTo": "life:Species_Morrow", "warningSign": "life:WarningSign_Fading",
+      "fullLifeDays": 1000, "nearDays": 60, "goodbyeDays": 5,
+      "longerBy": [
+        { "moreDays": 120, "scaledBy": [{ "quantity": "life:Gene_LongLife" }] },
+        { "moreDays": 80, "scaledBy": [{ "quantity": "life:Trait_Vigor" }] }
+      ],
+      "onlyWhen": [{ "quantity": "life:Signal_Slumber", "atLeast": 0.5 }, { "quantity": "life:State_Stress", "below": 0.5 }]
+    },
 
     {
       "@id": "life:Illness_Starvation", "@type": "IllnessDefinition",

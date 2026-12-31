@@ -195,6 +195,11 @@ life:endingAs a owl:DatatypeProperty ;
     rdfs:range life:Outcome ;
     rdfs:comment "How it ends. Left out, that doesn't matter." .
 
+life:wonBy a owl:ObjectProperty ;
+    rdfs:domain life:Incident ;
+    rdfs:range life:Individual ;
+    rdfs:comment "Who does best in it, when it is a contest. Left out, that doesn't matter." .
+
 life:fromSecond a owl:DatatypeProperty ;
     rdfs:domain life:Incident ;
     rdfs:range xsd:integer ;
@@ -420,7 +425,7 @@ life:expectedOf a owl:ObjectProperty ;
 life:InclinationObservation a owl:Class ;
     rdfs:subClassOf life:Observation ;
     life:recognizedBy life:inclinationTo ;
-    rdfs:comment "How much a creature would be drawn to do something if it chose at that moment, leaving chance aside. What it can't do draws it least of all." .
+    rdfs:comment "How much a creature would be drawn to do something if it chose at that moment, leaving chance aside. With a sign and its signer, as if that had just been given. What it can't do draws it least of all." .
 
 life:inclinationTo a owl:ObjectProperty ;
     rdfs:domain life:InclinationObservation ;

@@ -683,10 +683,7 @@ ADDITIONS |= {
     "an old one that slows down and teaches": Addition(
         TEACHER,
         lambda o: bool(reach(o).done["Action_ShowAround"]) and o.entry("Dimension_Fun")["watchingScaledBy"][-1]["of"] == "Doer",
-        (
-            more("Dimension_Fun", watchingScaledBy=[of("Reading_Age", "Doer", curve="Saturating")]),
-            lambda life: life.set("LifeStage_Elder", keptFor=None),
-        ),
+        (more("Dimension_Fun", watchingScaledBy=[of("Reading_Age", "Doer", curve="Saturating")]),),
     ),
     "a legless kind that lives in water": Addition(
         MERLING,

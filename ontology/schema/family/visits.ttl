@@ -146,6 +146,11 @@ life:withThing a owl:DatatypeProperty ;
     life:unit life:Count ; life:moreMeans "it was done with something that was brought later" ;
     rdfs:comment "The thingNumber of what it was done with, of whichever of the two. Given when what was played involves a Thing. Each world turns that into what it takes it for." .
 
+life:didBetter a owl:DatatypeProperty ;
+    rdfs:domain life:SharedEvent ;
+    rdfs:range life:WhichOfTwo ;
+    rdfs:comment "Which of the two did better, when what they played is a contest and it was Completed. Each phone works out how well its own pet did, and they agree on nothing but this." .
+
 life:eventNumber a owl:DatatypeProperty ;
     rdfs:domain [ a owl:Class ; owl:unionOf ( life:SharedEvent life:Activity ) ] ;
     rdfs:range xsd:integer ;

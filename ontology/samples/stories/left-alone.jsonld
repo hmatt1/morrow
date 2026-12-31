@@ -1,0 +1,74 @@
+{
+  "@context": "../../context.jsonld",
+  "@graph": [
+    {
+      "@id": "life:Story_LeftAlone", "@type": "Story",
+      "tells": "Every evening Pip's owner holds it, and then so does Rowan. Then both are away for nearly a week, and somebody else feeds it. It can be seen that Pip misses them. When they are back it sulks at each of them, and not at whoever fed it. Its owner holds it again every evening from then on, and Rowan only that once. A week later Pip has forgiven its owner, and Rowan less.",
+      "repeats": [
+        {
+          "input": {
+            "inputId": "owner-holds-pip", "second": 3520800, "sequence": 1,
+            "payload": { "action": "life:Action_Cuddle", "participants": { "doer": "life:Owner", "other": "life:Pip" } }
+          },
+          "everySeconds": 86400, "times": 9
+        },
+        {
+          "input": {
+            "inputId": "rowan-holds-pip", "second": 3524400, "sequence": 1,
+            "payload": { "action": "life:Action_Cuddle", "participants": { "doer": "life:Rowan", "other": "life:Pip" } }
+          },
+          "everySeconds": 86400, "times": 9
+        },
+        {
+          "input": {
+            "inputId": "sitter-feeds-pip", "second": 4356000, "sequence": 1,
+            "payload": { "action": "life:Action_SpoonFeed", "participants": { "doer": "life:Sitter", "other": "life:Pip" } }
+          },
+          "everySeconds": 28800, "times": 18
+        },
+        {
+          "input": {
+            "inputId": "owner-is-back", "second": 4903200, "sequence": 1,
+            "payload": { "action": "life:Action_Cuddle", "participants": { "doer": "life:Owner", "other": "life:Pip" } }
+          },
+          "everySeconds": 86400, "times": 8
+        }
+      ],
+      "inputs": [
+        {
+          "inputId": "rowan-is-back", "second": 4906800, "sequence": 1,
+          "payload": { "action": "life:Action_Cuddle", "participants": { "doer": "life:Rowan", "other": "life:Pip" } }
+        }
+      ],
+      "must": [
+        {
+          "more": { "levelOf": "life:State_Longing", "whose": "life:Pip", "atSecond": 4838400 },
+          "less": { "levelOf": "life:State_Longing", "whose": "life:Pip", "atSecond": 4320000 }
+        },
+        { "bodyOf": "life:Pip", "showing": "life:State_Longing", "atSecond": 4838400 },
+        {
+          "more": { "expectationIn": "life:Dimension_Constant", "mindOf": "life:Pip", "expectedOf": "life:Sitter", "atSecond": 4905000 },
+          "less": { "expectationIn": "life:Dimension_Constant", "mindOf": "life:Pip", "expectedOf": "life:Owner", "atSecond": 4905000 }
+        },
+        {
+          "more": { "expectationIn": "life:Dimension_Constant", "mindOf": "life:Pip", "expectedOf": "life:Owner", "atSecond": 5529600 },
+          "less": { "expectationIn": "life:Dimension_Constant", "mindOf": "life:Pip", "expectedOf": "life:Owner", "atSecond": 4905000 }
+        },
+        {
+          "more": { "expectationIn": "life:Dimension_Constant", "mindOf": "life:Pip", "expectedOf": "life:Owner", "atSecond": 5529600 },
+          "less": { "expectationIn": "life:Dimension_Constant", "mindOf": "life:Pip", "expectedOf": "life:Rowan", "atSecond": 5529600 }
+        }
+      ]
+    },
+    { "@id": "life:ThisWorld", "@type": "World", "lastBoundary": 3456000 },
+    { "@id": "life:Cottage", "@type": "Home", "homeKind": "life:HomeKind_Cottage" },
+    { "@id": "life:Room", "@type": "Place", "placeKind": "life:PlaceKind_Room", "home": "life:Cottage" },
+    { "@id": "life:Owner", "@type": "Caretaker", "whereabouts": { "inPlace": "life:Room" } },
+    { "@id": "life:Rowan", "@type": "Caretaker", "whereabouts": { "inPlace": "life:Room" } },
+    { "@id": "life:Sitter", "@type": "Caretaker", "whereabouts": { "inPlace": "life:Room" } },
+    {
+      "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
+      "whereabouts": { "inPlace": "life:Room" }
+    }
+  ]
+}

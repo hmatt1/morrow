@@ -13,7 +13,7 @@ import math
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 
-from .inheritance import block_problems, depth, repeated
+from .inheritance import block_problems, depth, is_core, repeated
 from .model import Entry, Ontology
 
 RELATED, UNKNOWN, APART = "related", "unknown", "apart"
@@ -106,6 +106,8 @@ def set_problems(o: Ontology, holder: Entry, most: float = math.inf) -> Iterator
             continue
         for block in repeated(block["block"] for block in inherited["blocks"]):
             yield f"{holder.label}.{name} has {block} twice"
+        itself = [sprout for block in inherited["blocks"] for sprout in block["sprouts"] if is_core(sprout)]
+        yield from (f"{extra.label} is the body itself, but {itself[0].label} is already" for extra in itself[1:])
         for block in inherited["blocks"]:
             yield from block_problems(o, block)
             if (held := len(block["alleles"]) + len(block["sprouts"])) > most:
@@ -192,6 +194,8 @@ def differences(block: Entry, before: Entry, terms: Entry) -> Iterator[str]:
         return
     was = {occurrence["address"]: occurrence for occurrence in before["alleles"] + before["sprouts"]}
     sprouts, new = {sprout["address"]: sprout for sprout in block["sprouts"]}, []
+    for lost in (one["address"] for one in before["sprouts"] if is_core(one) and one["address"] not in sprouts):
+        yield f"{lost} is the body itself, and that is never lost"
     for occurrence in block["alleles"] + block["sprouts"]:
         address, old = occurrence["address"], was.get(occurrence["address"])
         source = old or was.get(occurrence["copiedFrom"] or "")
@@ -203,6 +207,8 @@ def differences(block: Entry, before: Entry, terms: Entry) -> Iterator[str]:
             yield f"{address} is attached elsewhere than what it comes from"
         elif old and occurrence.get("mirrored") != old.get("mirrored"):
             yield f"{address} is there on another number of sides than it was"
+        elif old is None and occurrence.cls.name == "Sprout" and is_core(source):
+            yield f"{address} is made from the body itself, and there is only ever one of that"
         elif old is None and occurrence.cls.name == "Sprout":
             new.append(address)
             if (deep := depth(occurrence, sprouts)) is not None and deep > terms["deepestBranching"]:

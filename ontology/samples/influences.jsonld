@@ -63,9 +63,33 @@
     },
     {
       "@id": "life:Influence_WarmthOnHue", "@type": "InfluenceDefinition",
-      "summary": "A warm egg gives warm colors, and a cool one cool colors.",
+      "summary": "A warm egg takes its colors one way round, and a cool one the other.",
       "cause": "life:State_Warmth", "effect": "life:Channel_Hue", "strength": 0.2, "strengthPer": "life:Timescale_Day",
       "responseCurve": "Centered", "during": "Egg"
+    },
+    {
+      "@id": "life:Influence_CoverOnBend", "@type": "InfluenceDefinition",
+      "summary": "Whoever grows up curled in something soft grows curved.",
+      "cause": "life:Signal_Cover", "effect": "life:Channel_Bend", "strength": 0.004, "strengthPer": "life:Timescale_Hour",
+      "responseCurve": "Linear"
+    },
+    {
+      "@id": "life:Influence_ExertionOnHardness", "@type": "InfluenceDefinition",
+      "summary": "What is used hard grows hard.",
+      "cause": "life:Signal_Exertion", "effect": "life:Channel_Hardness", "strength": 0.01, "strengthPer": "life:Timescale_Hour",
+      "responseCurve": "Saturating"
+    },
+    {
+      "@id": "life:Influence_NourishmentOnOpening", "@type": "InfluenceDefinition",
+      "summary": "A mouth that is fed often grows wide.",
+      "cause": "life:Signal_Nourishment", "effect": "life:Channel_Opening", "strength": 0.05, "strengthPer": "life:Timescale_Hour",
+      "responseCurve": "Linear"
+    },
+    {
+      "@id": "life:Influence_DaylightOnSeeing", "@type": "InfluenceDefinition",
+      "summary": "In bright light less of an eye is needed, and in the dim it goes on growing.",
+      "cause": "life:Signal_Daylight", "effect": "life:Channel_Seeing", "strength": -0.002, "strengthPer": "life:Timescale_Hour",
+      "responseCurve": "Linear"
     },
     {
       "@id": "life:Influence_WarmthOnIncubation", "@type": "InfluenceDefinition",
@@ -84,6 +108,48 @@
       "summary": "Muscles grow with use. With an hour of leaping about a day, a creature can climb within a week.",
       "cause": "life:Signal_Exertion", "effect": "life:Trait_MuscleStrength", "strength": 0.03, "strengthPer": "life:Timescale_Hour",
       "responseCurve": "Saturating"
+    },
+    {
+      "@id": "life:Influence_PracticeOnTumbling", "@type": "InfluenceDefinition",
+      "summary": "Doing it makes it better at it, the more so the nimbler, smaller and younger it is.",
+      "cause": "life:Signal_Tumbling", "effect": "life:Trait_Tumbling", "strength": 1.5, "strengthPer": "life:Timescale_Hour",
+      "responseCurve": "Linear",
+      "scaledBy": [
+        { "quantity": "life:Gene_Nimbleness", "curve": "Saturating" }, { "quantity": "life:Trait_BodySize", "curve": "Steep", "inverted": true },
+        { "quantity": "life:Reading_Age", "inverted": true }
+      ]
+    },
+    {
+      "@id": "life:Influence_TumblingSeenOnTumbling", "@type": "InfluenceDefinition",
+      "summary": "Seeing it done well teaches some of it, too.",
+      "cause": "life:Signal_TumblingSeen", "effect": "life:Trait_Tumbling", "strength": 0.4, "strengthPer": "life:Timescale_Hour",
+      "responseCurve": "Linear",
+      "scaledBy": [{ "quantity": "life:Gene_Nimbleness", "curve": "Saturating" }, { "quantity": "life:Reading_Age", "inverted": true }]
+    },
+    {
+      "@id": "life:Influence_GeneOnVigor", "@type": "InfluenceDefinition",
+      "summary": "In some families bodies keep well.",
+      "cause": "life:Gene_LongLife", "effect": "life:Trait_Vigor", "strength": 0.002, "strengthPer": "life:Timescale_Day",
+      "responseCurve": "Centered"
+    },
+    {
+      "@id": "life:Influence_EnergyOnVigor", "@type": "InfluenceDefinition",
+      "summary": "A body that is well fed keeps well.",
+      "cause": "life:State_Energy", "effect": "life:Trait_Vigor", "strength": 0.004, "strengthPer": "life:Timescale_Day",
+      "responseCurve": "Centered"
+    },
+    {
+      "@id": "life:Influence_TouchOnVigor", "@type": "InfluenceDefinition",
+      "summary": "Being held does it good, at any age.",
+      "cause": "life:Signal_GentleTouch", "effect": "life:Trait_Vigor", "strength": 0.01, "strengthPer": "life:Timescale_Hour",
+      "responseCurve": "Saturating"
+    },
+    {
+      "@id": "life:Influence_ColdAirOnOldBones", "@type": "InfluenceDefinition",
+      "summary": "The cold gets into old bones and makes it restless. A warm place makes its last days gentler.",
+      "cause": "life:Signal_ColdAir", "effect": "life:State_Stress", "strength": 0.05, "strengthPer": "life:Timescale_Hour",
+      "responseCurve": "Linear",
+      "onlyWhen": [{ "duringStage": "life:LifeStage_Elder" }]
     },
     {
       "@id": "life:Influence_GeneOnCoatThickness", "@type": "InfluenceDefinition",
@@ -343,6 +409,69 @@
       "@id": "life:Influence_ExertionOnDelight", "@type": "InfluenceDefinition",
       "summary": "Romping about is fun.",
       "cause": "life:Signal_Exertion", "effect": "life:State_Delight", "strength": 0.02, "strengthPer": "life:Timescale_Minute",
+      "responseCurve": "Linear"
+    },
+    {
+      "@id": "life:Influence_MissingOnLonging", "@type": "InfluenceDefinition",
+      "summary": "Whoever has been without somebody dear for days looks out for them. A few hours hardly count.",
+      "cause": "life:Reading_Missing", "effect": "life:State_Longing", "strength": 0.4, "strengthPer": "life:Timescale_Hour",
+      "responseCurve": "Steep"
+    },
+    {
+      "@id": "life:Influence_ReunionOnSulking", "@type": "InfluenceDefinition",
+      "summary": "When somebody it has missed is there for it again, it sulks at first. So it holds that against them, and against nobody else.",
+      "cause": "life:Signal_Company", "effect": "life:State_Sulking", "strength": 0.08, "strengthPer": "life:Timescale_Minute",
+      "responseCurve": "Linear",
+      "scaledBy": [{ "quantity": "life:Reading_Missing", "about": "Doer", "curve": "Steep" }]
+    },
+    {
+      "@id": "life:Influence_TouchOnSulking", "@type": "InfluenceDefinition",
+      "summary": "Being held takes the sulking away, whoever does it.",
+      "cause": "life:Signal_GentleTouch", "effect": "life:State_Sulking", "strength": -0.05, "strengthPer": "life:Timescale_Minute",
+      "responseCurve": "Linear"
+    },
+    {
+      "@id": "life:Influence_NoveltyOnSulking", "@type": "InfluenceDefinition",
+      "summary": "It forgets to sulk while it plays.",
+      "cause": "life:Signal_Novelty", "effect": "life:State_Sulking", "strength": -0.04, "strengthPer": "life:Timescale_Minute",
+      "responseCurve": "Linear"
+    },
+    {
+      "@id": "life:Influence_PartnerCompanyOnStress", "@type": "InfluenceDefinition",
+      "summary": "A partner being there for it calms it, the more so the longer they have been one.",
+      "cause": "life:Signal_Company", "effect": "life:State_Stress", "strength": -0.02, "strengthPer": "life:Timescale_Minute",
+      "responseCurve": "Linear",
+      "scaledBy": [{ "quantity": "life:Reading_Partnership", "about": "Doer", "curve": "Saturating" }]
+    },
+    {
+      "@id": "life:Influence_WinningOnDelight", "@type": "InfluenceDefinition",
+      "summary": "Coming in first delights it.",
+      "cause": "life:Signal_Winning", "effect": "life:State_Delight", "strength": 0.15, "strengthPer": "life:Timescale_Minute",
+      "responseCurve": "Linear"
+    },
+    {
+      "@id": "life:Influence_BeingBeatenOnStress", "@type": "InfluenceDefinition",
+      "summary": "Whoever is easily upset minds coming in behind, for a little while.",
+      "cause": "life:Signal_BeingBeaten", "effect": "life:State_Stress", "strength": 0.02, "strengthPer": "life:Timescale_Minute",
+      "responseCurve": "Linear",
+      "scaledBy": [{ "quantity": "life:Gene_StressReactivity" }]
+    },
+    {
+      "@id": "life:Influence_FestivityOnDelight", "@type": "InfluenceDefinition",
+      "summary": "A feast lifts its spirits, for as long as it lasts.",
+      "cause": "life:Signal_Festivity", "effect": "life:State_Delight", "strength": 0.15, "strengthPer": "life:Timescale_Hour",
+      "responseCurve": "Linear"
+    },
+    {
+      "@id": "life:Influence_RemembranceOnLonging", "@type": "InfluenceDefinition",
+      "summary": "Being reminded of somebody makes it look out for them again.",
+      "cause": "life:Signal_Remembrance", "effect": "life:State_Longing", "strength": 0.2, "strengthPer": "life:Timescale_Hour",
+      "responseCurve": "Linear"
+    },
+    {
+      "@id": "life:Influence_KindWordsOnDelight", "@type": "InfluenceDefinition",
+      "summary": "Being praised delights it.",
+      "cause": "life:Signal_KindWords", "effect": "life:State_Delight", "strength": 0.3, "strengthPer": "life:Timescale_Minute",
       "responseCurve": "Linear"
     },
     {

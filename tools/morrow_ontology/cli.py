@@ -9,7 +9,7 @@ from pathlib import Path
 
 from rdflib import Graph
 
-from . import atlas, causality, inheritance, population, reference, rules_page, stories, structure
+from . import atlas, causality, inheritance, occasions, population, reference, rules_page, stories, structure
 from .model import Check, Ontology, OntologyError, data_context, directions, load
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -25,6 +25,7 @@ VOCABULARY: list[Check] = [
     structure.check_nothing_is_foretold,
     structure.check_player_never_designs,
     structure.check_nothing_is_rewritten,
+    structure.check_only_age_ends_a_full_life,
     structure.check_fields_and_shapes,
     structure.check_defaults,
     structure.check_recognition,
@@ -60,9 +61,12 @@ STAGES: list[tuple[str, list[Check]]] = [
             structure.check_influences,
             structure.check_signal_order,
             structure.check_kinds,
+            structure.check_one_old_age,
+            occasions.check_dates,
             structure.check_ages,
             inheritance.check_founders,
             inheritance.check_mutations,
+            inheritance.check_circles_of_color,
             inheritance.check_directions,
             structure.check_released_cores,
             population.check_rules_for_groups,

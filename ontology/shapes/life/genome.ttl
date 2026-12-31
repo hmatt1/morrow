@@ -58,8 +58,16 @@ life:FoundingLevelShape a sh:NodeShape ;
 
 life:AttachedOnceRule a sh:NodeShape ;
     sh:targetClass life:FoundingSprout , life:Sprout , life:BodyPart ;
-    sh:message "A sprout or part is attached to one thing: give onRegion or onSprout, and not both." ;
-    sh:xone ( [ sh:and ( [ sh:property [ sh:path life:onRegion ; sh:minCount 1 ] ] [ sh:property [ sh:path life:onSprout ; sh:maxCount 0 ] ] ) ] [ sh:and ( [ sh:property [ sh:path life:onRegion ; sh:maxCount 0 ] ] [ sh:property [ sh:path life:onSprout ; sh:minCount 1 ] ] ) ] ) .
+    sh:message "A sprout or part is attached to one thing: give onRegion or onSprout, and not both, and say where on it in along and around. Only the body itself is attached to nothing. It has none of the four, and isn't mirrored." ;
+    sh:xone (
+        [ sh:property [ sh:path life:onRegion ; sh:minCount 1 ] ; sh:property [ sh:path life:onSprout ; sh:maxCount 0 ] ;
+          sh:property [ sh:path life:along ; sh:minCount 1 ] ; sh:property [ sh:path life:around ; sh:minCount 1 ] ]
+        [ sh:property [ sh:path life:onRegion ; sh:maxCount 0 ] ; sh:property [ sh:path life:onSprout ; sh:minCount 1 ] ;
+          sh:property [ sh:path life:along ; sh:minCount 1 ] ; sh:property [ sh:path life:around ; sh:minCount 1 ] ]
+        [ sh:property [ sh:path life:onRegion ; sh:maxCount 0 ] ; sh:property [ sh:path life:onSprout ; sh:maxCount 0 ] ;
+          sh:property [ sh:path life:along ; sh:maxCount 0 ] ; sh:property [ sh:path life:around ; sh:maxCount 0 ] ;
+          sh:not [ sh:property [ sh:path life:mirrored ; sh:hasValue true ] ] ]
+    ) .
 
 # =============================================================================
 # What can happen as it is passed on

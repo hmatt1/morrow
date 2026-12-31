@@ -28,7 +28,9 @@ life:PlayerSeesHighField sh:path life:playerSeesHigh ; sh:datatype xsd:string ; 
 life:PlayerHintField sh:path life:playerHint ; sh:datatype xsd:string ; sh:minLength 10 ; sh:pattern "^[^0-9%]*$" ; life:enforces life:Game1 ;
     sh:message "What the player sees and is told has at least ten characters, and no numbers or percent signs." ; sh:minCount 1 ; sh:maxCount 1 .
 life:WarningSignField sh:path life:warningSign ; sh:class life:WarningSignDefinition ; life:enforces life:Game5 ;
-    sh:message "An illness needs at least one warning sign the player can see." ; sh:minCount 1 .
+    sh:message "An illness needs at least one warning sign the player can see, and so does old age." ; sh:minCount 1 .
+life:GoodbyeDaysField sh:path life:goodbyeDays ; sh:datatype xsd:double ; sh:minInclusive 3.0 ; life:enforces life:Game5 ;
+    sh:message "A player always has at least three days with a pet after seeing that its life is nearing its end." ; sh:minCount 1 ; sh:maxCount 1 .
 life:RelievedByField sh:path life:relievedBy ; sh:class life:ActionDefinition ; life:enforces life:Game5 ;
     sh:message "An illness needs at least one action that relieves it." ; sh:minCount 1 .
 life:RescueHoursField sh:path life:rescueHours ; sh:datatype xsd:double ; sh:minInclusive 24.0 ; life:enforces life:Game5 ;
@@ -68,6 +70,7 @@ life:SourceField sh:path life:source ; sh:class life:Source ; sh:minCount 1 ; sh
 life:LocationField sh:path life:location ; sh:class life:Location ; sh:minCount 1 ; sh:maxCount 1 .
 life:OfField sh:path life:of ; sh:datatype life:RoleOrSelf ; sh:maxCount 1 .
 life:AboutField sh:path life:about ; sh:datatype life:Role ; sh:minCount 1 ; sh:maxCount 1 .
+life:TowardField sh:path life:about ; sh:datatype life:Role ; sh:maxCount 1 .
 life:DuringField sh:path life:during ; sh:datatype life:LifePhase ; sh:maxCount 1 .
 life:HowWellField sh:path life:howWell ; sh:datatype xsd:double ; sh:maxCount 1 .
 life:KeyField sh:path life:key ; sh:datatype xsd:string ; sh:minLength 1 ; sh:minCount 1 ; sh:maxCount 1 .
@@ -112,8 +115,8 @@ life:AddressField sh:path life:address ; sh:datatype xsd:string ; sh:minLength 1
 life:OnSideField sh:path life:onSide ; sh:datatype life:BodySide ; sh:minCount 1 ; sh:maxCount 1 .
 life:OnRegionField sh:path life:onRegion ; sh:class life:RegionDefinition ; sh:maxCount 1 .
 life:OnSproutField sh:path life:onSprout ; sh:datatype xsd:string ; sh:minLength 1 ; sh:maxCount 1 .
-life:AlongField sh:path life:along ; sh:datatype xsd:double ; sh:minCount 1 ; sh:maxCount 1 .
-life:AroundField sh:path life:around ; sh:datatype xsd:double ; sh:minCount 1 ; sh:maxCount 1 .
+life:AlongField sh:path life:along ; sh:datatype xsd:double ; sh:maxCount 1 .
+life:AroundField sh:path life:around ; sh:datatype xsd:double ; sh:maxCount 1 .
 life:LeaningField sh:path life:leaning ; sh:datatype xsd:double ; sh:minCount 1 ; sh:maxCount 1 .
 life:TurnedField sh:path life:turned ; sh:datatype xsd:double ; sh:minCount 1 ; sh:maxCount 1 .
 life:MirroredField sh:path life:mirrored ; sh:datatype xsd:boolean ; sh:maxCount 1 .
@@ -124,6 +127,10 @@ life:QualityField sh:path life:quality ; sh:class life:PartQuality ; sh:minCount
 life:CopiedFromField sh:path life:copiedFrom ; sh:datatype xsd:string ; sh:minLength 1 ; sh:maxCount 1 .
 life:UnknownsField sh:path life:unknowns ; sh:class life:Unknown .
 life:WhereField sh:path life:where ; sh:class life:PartTest .
+life:HappeningField sh:path life:happening ; sh:class life:HappeningDefinition ; sh:minCount 1 ; sh:maxCount 1 .
+life:StandingsField sh:path life:standings ; sh:class life:Standing .
+life:SignField sh:path life:sign ; sh:class life:ActionDefinition ; sh:maxCount 1 .
+life:SignerField sh:path life:signer ; sh:class life:Someone ; sh:maxCount 1 .
 life:ChannelField sh:path life:channel ; sh:class life:GrowthChannelDefinition ; sh:minCount 1 ; sh:maxCount 1 .
 life:DirectionField sh:path life:direction ; sh:class life:DirectionDefinition ; sh:minCount 1 ; sh:maxCount 1 .
 life:CommittedDirectionsField sh:path life:committedDirections ; sh:class life:CommittedDirection .
@@ -276,18 +283,42 @@ life:HappeningShape a sh:NodeShape ;
     sh:closed true ;
     sh:ignoredProperties ( rdf:type ) ;
     sh:property life:SummaryField , life:KeptForField , life:OnlyWhenField , life:ShortestSecondsField , life:LongestSecondsField , life:EmitsField , life:MakesField ;
-    sh:property [ sh:path life:chancePerHour ; sh:datatype xsd:double ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:chancePerHour ; sh:datatype xsd:double ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:comesOn ; sh:class life:Occasion ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:reaches ; sh:datatype life:Reach ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:WhenItHappensRule a sh:NodeShape ;
+    sh:targetClass life:HappeningDefinition ;
+    sh:message "A happening begins by chance or on certain days: give chancePerHour or comesOn, and not both." ;
+    sh:xone ( [ sh:property [ sh:path life:chancePerHour ; sh:minCount 1 ] ] [ sh:property [ sh:path life:comesOn ; sh:minCount 1 ] ] ) .
+
+life:AnniversaryReachRule a sh:NodeShape ;
+    sh:targetClass life:HappeningDefinition ;
+    sh:message "A day that is about somebody comes where that one is, so it reaches a Place." ;
+    sh:or ( [ sh:property [ sh:path ( life:comesOn life:dayOf ) ; sh:maxCount 0 ] ] [ sh:property [ sh:path life:reaches ; sh:hasValue "Place"^^life:Reach ] ] ) .
 
 # =============================================================================
 # Parts
 # =============================================================================
 
+life:DateOfYearShape a sh:NodeShape ;
+    sh:targetClass life:DateOfYear ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property [ sh:path life:onDate ; sh:datatype xsd:string ; sh:pattern "^(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$" ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:AnniversaryShape a sh:NodeShape ;
+    sh:targetClass life:Anniversary ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property [ sh:path life:dayOf ; sh:datatype life:DayOf ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:everyMonths ; sh:datatype xsd:integer ; sh:minInclusive 1 ; sh:minCount 1 ; sh:maxCount 1 ] .
+
 life:QuantityTestShape a sh:NodeShape ;
     sh:targetClass life:QuantityTest ;
     sh:closed true ;
     sh:ignoredProperties ( rdf:type ) ;
-    sh:property life:QuantityField , life:OfField ;
+    sh:property life:QuantityField , life:OfField , life:TowardField ;
     sh:property [ sh:path life:atLeast ; sh:datatype xsd:double ; sh:minInclusive 0.0 ; sh:lessThan life:below ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:below ; sh:datatype xsd:double ; sh:minInclusive 0.0 ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:atMost ; sh:datatype xsd:integer ; sh:maxCount 1 ] .
@@ -307,6 +338,16 @@ life:FirsthandRule a sh:NodeShape ;
         [ sh:not [ sh:property [ sh:path life:firsthand ; sh:hasValue true ] ] ]
         [ sh:property [ sh:path life:about ; sh:hasValue "Doer"^^life:Role ] ]
         [ sh:property [ sh:path life:about ; sh:hasValue "Other"^^life:Role ] ]
+    ) .
+
+life:TowardRule a sh:NodeShape ;
+    sh:targetClass life:QuantityTest , life:QuantityFactor ;
+    sh:message "Only a reading of what is between two is read toward somebody. Then about is the Doer or the Other, and it is always Self's own, so there is no of." ;
+    sh:or (
+        [ sh:property [ sh:path life:about ; sh:maxCount 0 ] ]
+        [ sh:property [ sh:path ( life:quantity life:reckonedFrom life:tie ) ; sh:minCount 1 ] ;
+          sh:property [ sh:path life:of ; sh:maxCount 0 ] ;
+          sh:or ( [ sh:property [ sh:path life:about ; sh:hasValue "Doer"^^life:Role ] ] [ sh:property [ sh:path life:about ; sh:hasValue "Other"^^life:Role ] ] ) ]
     ) .
 
 life:ThresholdRule a sh:NodeShape ;
@@ -347,7 +388,7 @@ life:QuantityFactorShape a sh:NodeShape ;
     sh:targetClass life:QuantityFactor ;
     sh:closed true ;
     sh:ignoredProperties ( rdf:type ) ;
-    sh:property life:QuantityField , life:OfField , life:CurveField , life:InvertedField .
+    sh:property life:QuantityField , life:OfField , life:TowardField , life:CurveField , life:InvertedField .
 
 life:ExpectationFactorShape a sh:NodeShape ;
     sh:targetClass life:ExpectationFactor ;
@@ -388,6 +429,7 @@ life:ParticipantsShape a sh:NodeShape ;
     sh:property [ sh:path life:doer ; sh:class life:Someone ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:other ; sh:class life:Someone ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:thing ; sh:class life:Something ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:rivals ; sh:class life:Someone ] ;
     sh:property [ sh:path life:tool ; sh:class life:Thing ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:place ; sh:class life:Place ; sh:maxCount 1 ] .
 
@@ -395,6 +437,18 @@ life:AnotherThingRule a sh:NodeShape ;
     sh:targetClass life:Participants ;
     sh:message "A tool is another thing than the one it is used on." ;
     sh:or ( [ sh:property [ sh:path life:tool ; sh:disjoint life:thing ] ] ) .
+
+life:RivalsRule a sh:NodeShape ;
+    sh:targetClass life:Participants ;
+    sh:message "Nobody is in a contest twice: a rival is neither its Doer nor its Other." ;
+    sh:or ( [ sh:property [ sh:path life:rivals ; sh:disjoint life:doer ] ; sh:property [ sh:path life:rivals ; sh:disjoint life:other ] ] ) .
+
+life:StandingShape a sh:NodeShape ;
+    sh:targetClass life:Standing ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property [ sh:path life:contestant ; sh:class life:Someone ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:rank ; sh:datatype xsd:integer ; sh:minInclusive 1 ; sh:minCount 1 ; sh:maxCount 1 ] .
 
 life:TwoPlacesRule a sh:NodeShape ;
     sh:targetClass life:Passage , life:AddPassage ;
@@ -432,7 +486,17 @@ life:HappeningUnderWayShape a sh:NodeShape ;
     sh:closed true ;
     sh:ignoredProperties ( rdf:type ) ;
     sh:property life:SerialField , life:HappensInField , life:StartSecondField , life:EndSecondField ;
-    sh:property [ sh:path life:happening ; sh:class life:HappeningDefinition ; sh:minCount 1 ; sh:maxCount 1 ] .
+    sh:property [ sh:path life:participants ; sh:class life:Participants ; sh:maxCount 1 ] ;
+    sh:property life:HappeningField .
+
+life:HeldOccasionShape a sh:NodeShape ;
+    sh:targetClass life:HeldOccasion ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:HappeningField ;
+    sh:property [ sh:path life:heldFor ; sh:class life:Creature ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:heldWith ; sh:class life:Someone ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:heldNumber ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ] .
 
 life:AfterEffectShape a sh:NodeShape ;
     sh:targetClass life:AfterEffect ;
@@ -445,7 +509,7 @@ life:OccurrenceShape a sh:NodeShape ;
     sh:targetClass life:Occurrence ;
     sh:closed true ;
     sh:ignoredProperties ( rdf:type ) ;
-    sh:property life:SerialField , life:ParticipantsField , life:HappensInField , life:SecondField ;
+    sh:property life:SerialField , life:ParticipantsField , life:HappensInField , life:SecondField , life:StandingsField ;
     sh:property [ sh:path life:event ; sh:class life:Event ; sh:minCount 1 ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:outcome ; sh:datatype life:Outcome ; sh:minCount 1 ; sh:maxCount 1 ] .
 
@@ -566,7 +630,8 @@ life:WarningSeenShape a sh:NodeShape ;
     sh:targetClass life:WarningSeen ;
     sh:closed true ;
     sh:ignoredProperties ( rdf:type ) ;
-    sh:property life:IllnessField , life:OnsetSecondField ;
+    sh:property life:OnsetSecondField ;
+    sh:property [ sh:path life:illness ; sh:class life:IllnessDefinition ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:seenOn ; sh:datatype xsd:string ; sh:minLength 1 ; sh:minCount 1 ; sh:maxCount 1 ] .
 
 life:ConfirmAbsenceShape a sh:NodeShape ;

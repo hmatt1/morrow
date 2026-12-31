@@ -44,7 +44,9 @@ life:CoreRegionShape a sh:NodeShape ;
     sh:targetClass life:CoreRegion ;
     sh:closed true ;
     sh:ignoredProperties ( rdf:type ) ;
-    sh:property life:AlongField , life:AroundField , life:LeaningField , life:TurnedField ;
+    sh:property life:LeaningField , life:TurnedField ;
+    sh:property [ sh:path life:along ; sh:datatype xsd:double ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:around ; sh:datatype xsd:double ; sh:minCount 1 ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:region ; sh:class life:RegionDefinition ; sh:minCount 1 ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:takesParts ; sh:datatype xsd:boolean ; sh:maxCount 1 ] .
 
@@ -183,6 +185,13 @@ life:AgeShape a sh:NodeShape ;
     sh:closed true ;
     sh:ignoredProperties ( rdf:type ) ;
     sh:property [ sh:path life:ageSince ; sh:datatype life:AgeStart ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:BetweenTwoShape a sh:NodeShape ;
+    sh:targetClass life:BetweenTwo ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property [ sh:path life:tie ; sh:datatype life:Tie ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:caredFor ; sh:class life:DimensionDefinition ; sh:maxCount 1 ] .
 
 life:RatioShape a sh:NodeShape ;
     sh:targetClass life:Ratio ;
