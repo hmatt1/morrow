@@ -6,13 +6,13 @@
       "tells": "Pip plays with Thistle, and then with Bramble, on two phones held together. Pip and Thistle are both delighted, and each comes to like the other. Bramble expects well of everyone, and has seen how much fun others have with Pip. But it is so tired that the very same kind of play teaches it nothing about Pip itself. So Pip's home offers an egg, and Bramble's doesn't. There is none in either home, and neither player is told why.",
       "worlds": [
         {
-          "world": "life:PipsWorld", "holds": ["life:PipsCottage", "life:PipsRoom", "life:Pip"],
+          "world": "life:PipsWorld", "holds": ["life:PipsWilds", "life:PipsClearing", "life:Pip"],
           "inputs": [
             {
-              "inputId": "thistle-visits", "second": 8640060, "sequence": 1,
+              "inputId": "thistle-visits", "second": 2592060, "sequence": 1,
               "payload": {
                 "visitKey": "alder-91+birch-42", "ourPet": "life:Pip", "ourSide": "First", "theirWorldKey": "birch", "theirBranch": "1", "ourRun": "run-1",
-                "theirHomeKey": "birch/1/2", "commonRules": 1, "happensIn": "life:PipsRoom",
+                "theirHomeKey": "birch/1/2", "commonRules": 1, "happensIn": "life:PipsClearing",
                 "introduces": {
                   "key": "birch/1/6", "looks": { "nameShown": "Thistle", "species": "life:Species_Morrow" },
                   "lineages": [{ "key": "birch/1/6", "geneticOrigin": "birch/1/6", "foundedIn": "birch" }]
@@ -20,7 +20,7 @@
               }
             },
             {
-              "inputId": "thistle-romps-1", "second": 8640120, "sequence": 1,
+              "inputId": "thistle-romps-1", "second": 2592120, "sequence": 1,
               "payload": {
                 "visitKey": "alder-91+birch-42",
                 "shares": {
@@ -29,7 +29,7 @@
               }
             },
             {
-              "inputId": "thistle-romps-2", "second": 8640820, "sequence": 1,
+              "inputId": "thistle-romps-2", "second": 2592820, "sequence": 1,
               "payload": {
                 "visitKey": "alder-91+birch-42",
                 "shares": {
@@ -38,7 +38,7 @@
               }
             },
             {
-              "inputId": "thistle-romps-3", "second": 8641520, "sequence": 1,
+              "inputId": "thistle-romps-3", "second": 2593520, "sequence": 1,
               "payload": {
                 "visitKey": "alder-91+birch-42",
                 "shares": {
@@ -46,12 +46,12 @@
                 }
               }
             },
-            { "inputId": "thistle-leaves", "second": 8643000, "sequence": 1, "payload": { "endsVisit": "alder-91+birch-42" } },
+            { "inputId": "thistle-leaves", "second": 2595000, "sequence": 1, "payload": { "endsVisit": "alder-91+birch-42" } },
             {
-              "inputId": "bramble-visits", "second": 8643600, "sequence": 1,
+              "inputId": "bramble-visits", "second": 2595600, "sequence": 1,
               "payload": {
                 "visitKey": "alder-90+birch-41", "ourPet": "life:Pip", "ourSide": "First", "theirWorldKey": "birch", "theirBranch": "1", "ourRun": "run-1",
-                "theirHomeKey": "birch/1/2", "commonRules": 1, "happensIn": "life:PipsRoom",
+                "theirHomeKey": "birch/1/2", "commonRules": 1, "happensIn": "life:PipsClearing",
                 "introduces": {
                   "key": "birch/1/5", "looks": { "nameShown": "Bramble", "species": "life:Species_Morrow" },
                   "lineages": [{ "key": "birch/1/5", "geneticOrigin": "birch/1/5", "foundedIn": "birch" }]
@@ -59,7 +59,7 @@
               }
             },
             {
-              "inputId": "bramble-romps-1", "second": 8643660, "sequence": 1,
+              "inputId": "bramble-romps-1", "second": 2595660, "sequence": 1,
               "payload": {
                 "visitKey": "alder-90+birch-41",
                 "shares": {
@@ -68,7 +68,7 @@
               }
             },
             {
-              "inputId": "bramble-romps-2", "second": 8644360, "sequence": 1,
+              "inputId": "bramble-romps-2", "second": 2596360, "sequence": 1,
               "payload": {
                 "visitKey": "alder-90+birch-41",
                 "shares": {
@@ -77,7 +77,7 @@
               }
             },
             {
-              "inputId": "bramble-romps-3", "second": 8645060, "sequence": 1,
+              "inputId": "bramble-romps-3", "second": 2597060, "sequence": 1,
               "payload": {
                 "visitKey": "alder-90+birch-41",
                 "shares": {
@@ -86,23 +86,23 @@
               }
             },
             {
-              "inputId": "pips-player-wishes", "second": 8646000, "sequence": 1,
+              "inputId": "pips-player-wishes", "second": 2598000, "sequence": 1,
               "payload": {
                 "pairsUp": "life:Pip", "pairsWith": "life:BrambleAbroad", "pairedBy": "life:Pairing_Friends", "inVisit": "alder-90+birch-41",
                 "offerKey": "alder/1/2/a3"
               }
             },
-            { "inputId": "bramble-leaves", "second": 8647800, "sequence": 1, "payload": { "endsVisit": "alder-90+birch-41" } }
+            { "inputId": "bramble-leaves", "second": 2599800, "sequence": 1, "payload": { "endsVisit": "alder-90+birch-41" } }
           ]
         },
         {
-          "world": "life:BramblesWorld", "holds": ["life:BramblesCottage", "life:BramblesRoom", "life:Bramble", "life:Thistle", "life:PipAbroad"],
+          "world": "life:BramblesWorld", "holds": ["life:BramblesWilds", "life:BramblesClearing", "life:Bramble", "life:Thistle", "life:PipAbroad"],
           "inputs": [
             {
-              "inputId": "pip-visits-thistle", "second": 25920060, "sequence": 1,
+              "inputId": "pip-visits-thistle", "second": 5184060, "sequence": 1,
               "payload": {
                 "visitKey": "alder-91+birch-42", "ourPet": "life:Thistle", "ourSide": "Second", "theirWorldKey": "alder", "theirBranch": "1", "ourRun": "run-1",
-                "theirHomeKey": "alder/1/2", "commonRules": 1, "happensIn": "life:BramblesRoom",
+                "theirHomeKey": "alder/1/2", "commonRules": 1, "happensIn": "life:BramblesClearing",
                 "introduces": {
                   "key": "alder/1/5", "looks": { "nameShown": "Pip", "species": "life:Species_Morrow" },
                   "lineages": [{ "key": "alder/1/5", "geneticOrigin": "alder/1/5", "foundedIn": "alder" }]
@@ -110,7 +110,7 @@
               }
             },
             {
-              "inputId": "thistle-romps-1", "second": 25920120, "sequence": 1,
+              "inputId": "thistle-romps-1", "second": 5184120, "sequence": 1,
               "payload": {
                 "visitKey": "alder-91+birch-42",
                 "shares": {
@@ -119,7 +119,7 @@
               }
             },
             {
-              "inputId": "thistle-romps-2", "second": 25920820, "sequence": 1,
+              "inputId": "thistle-romps-2", "second": 5184820, "sequence": 1,
               "payload": {
                 "visitKey": "alder-91+birch-42",
                 "shares": {
@@ -128,7 +128,7 @@
               }
             },
             {
-              "inputId": "thistle-romps-3", "second": 25921520, "sequence": 1,
+              "inputId": "thistle-romps-3", "second": 5185520, "sequence": 1,
               "payload": {
                 "visitKey": "alder-91+birch-42",
                 "shares": {
@@ -136,12 +136,12 @@
                 }
               }
             },
-            { "inputId": "pip-leaves-thistle", "second": 25923000, "sequence": 1, "payload": { "endsVisit": "alder-91+birch-42" } },
+            { "inputId": "pip-leaves-thistle", "second": 5187000, "sequence": 1, "payload": { "endsVisit": "alder-91+birch-42" } },
             {
-              "inputId": "pip-visits-bramble", "second": 25923600, "sequence": 1,
+              "inputId": "pip-visits-bramble", "second": 5187600, "sequence": 1,
               "payload": {
                 "visitKey": "alder-90+birch-41", "ourPet": "life:Bramble", "ourSide": "Second", "theirWorldKey": "alder", "theirBranch": "1", "ourRun": "run-1",
-                "theirHomeKey": "alder/1/2", "commonRules": 1, "happensIn": "life:BramblesRoom",
+                "theirHomeKey": "alder/1/2", "commonRules": 1, "happensIn": "life:BramblesClearing",
                 "introduces": {
                   "key": "alder/1/5", "looks": { "nameShown": "Pip", "species": "life:Species_Morrow" },
                   "lineages": [{ "key": "alder/1/5", "geneticOrigin": "alder/1/5", "foundedIn": "alder" }]
@@ -149,7 +149,7 @@
               }
             },
             {
-              "inputId": "bramble-romps-1", "second": 25923660, "sequence": 1,
+              "inputId": "bramble-romps-1", "second": 5187660, "sequence": 1,
               "payload": {
                 "visitKey": "alder-90+birch-41",
                 "shares": {
@@ -158,7 +158,7 @@
               }
             },
             {
-              "inputId": "bramble-romps-2", "second": 25924360, "sequence": 1,
+              "inputId": "bramble-romps-2", "second": 5188360, "sequence": 1,
               "payload": {
                 "visitKey": "alder-90+birch-41",
                 "shares": {
@@ -167,7 +167,7 @@
               }
             },
             {
-              "inputId": "bramble-romps-3", "second": 25925060, "sequence": 1,
+              "inputId": "bramble-romps-3", "second": 5189060, "sequence": 1,
               "payload": {
                 "visitKey": "alder-90+birch-41",
                 "shares": {
@@ -176,13 +176,13 @@
               }
             },
             {
-              "inputId": "brambles-player-wishes", "second": 25926000, "sequence": 1,
+              "inputId": "brambles-player-wishes", "second": 5190000, "sequence": 1,
               "payload": {
                 "pairsUp": "life:Bramble", "pairsWith": "life:PipAbroad", "pairedBy": "life:Pairing_Friends", "inVisit": "alder-90+birch-41",
                 "offerKey": "birch/1/2/0e"
               }
             },
-            { "inputId": "pip-leaves-bramble", "second": 25927800, "sequence": 1, "payload": { "endsVisit": "alder-90+birch-41" } }
+            { "inputId": "pip-leaves-bramble", "second": 5191800, "sequence": 1, "payload": { "endsVisit": "alder-90+birch-41" } }
           ]
         }
       ],
@@ -193,65 +193,65 @@
       "must": [
         {
           "more": {
-            "expectationIn": "life:Dimension_Fun", "mindOf": "life:Pip", "expectedOf": "life:ThistleAbroad", "atSecond": 8643000, "firsthand": true
+            "expectationIn": "life:Dimension_Fun", "mindOf": "life:Pip", "expectedOf": "life:ThistleAbroad", "atSecond": 2595000, "firsthand": true
           },
           "less": {
-            "expectationIn": "life:Dimension_Fun", "mindOf": "life:Pip", "expectedOf": "life:ThistleAbroad", "atSecond": 8640060, "firsthand": true
+            "expectationIn": "life:Dimension_Fun", "mindOf": "life:Pip", "expectedOf": "life:ThistleAbroad", "atSecond": 2592060, "firsthand": true
           }
         },
         {
           "more": {
-            "expectationIn": "life:Dimension_Fun", "mindOf": "life:Thistle", "expectedOf": "life:PipAbroad", "atSecond": 25923000, "firsthand": true
+            "expectationIn": "life:Dimension_Fun", "mindOf": "life:Thistle", "expectedOf": "life:PipAbroad", "atSecond": 5187000, "firsthand": true
           },
           "less": {
-            "expectationIn": "life:Dimension_Fun", "mindOf": "life:Thistle", "expectedOf": "life:PipAbroad", "atSecond": 25920060, "firsthand": true
+            "expectationIn": "life:Dimension_Fun", "mindOf": "life:Thistle", "expectedOf": "life:PipAbroad", "atSecond": 5184060, "firsthand": true
           }
         },
         {
           "more": {
-            "expectationIn": "life:Dimension_Fun", "mindOf": "life:Pip", "expectedOf": "life:BrambleAbroad", "atSecond": 8646000, "firsthand": true
+            "expectationIn": "life:Dimension_Fun", "mindOf": "life:Pip", "expectedOf": "life:BrambleAbroad", "atSecond": 2598000, "firsthand": true
           },
           "less": {
-            "expectationIn": "life:Dimension_Fun", "mindOf": "life:Pip", "expectedOf": "life:BrambleAbroad", "atSecond": 8643600, "firsthand": true
+            "expectationIn": "life:Dimension_Fun", "mindOf": "life:Pip", "expectedOf": "life:BrambleAbroad", "atSecond": 2595600, "firsthand": true
           }
         },
         { "recognized": "life:PipAbroad", "broughtBy": "pip-visits-bramble" },
-        { "offerKey": "alder/1/2/a3", "keptBy": "life:PipsCottage", "atSecond": 8646060 }
+        { "offerKey": "alder/1/2/a3", "keptBy": "life:PipsWilds", "atSecond": 2598060 }
       ],
       "mustNever": [
-        { "offerKey": "birch/1/2/0e", "keptBy": "life:BramblesCottage", "atSecond": 25926060 },
-        { "offerKey": "alder/1/2/a3", "keptBy": "life:PipsCottage", "atSecond": 8647860 },
-        { "individual": "life:Pip", "pairedWith": "life:BrambleAbroad", "bySecond": 11232000 },
-        { "individual": "life:Bramble", "pairedWith": "life:PipAbroad", "bySecond": 34560000 }
+        { "offerKey": "birch/1/2/0e", "keptBy": "life:BramblesWilds", "atSecond": 5190060 },
+        { "offerKey": "alder/1/2/a3", "keptBy": "life:PipsWilds", "atSecond": 2599860 },
+        { "individual": "life:Pip", "pairedWith": "life:BrambleAbroad", "bySecond": 5184000 },
+        { "individual": "life:Bramble", "pairedWith": "life:PipAbroad", "bySecond": 7776000 }
       ]
     },
-    { "@id": "life:PipsWorld", "@type": "World", "lastBoundary": 8640000, "worldKey": "alder", "branch": "1" },
-    { "@id": "life:PipsCottage", "@type": "Home", "homeKind": "life:HomeKind_Cottage", "key": "alder/1/2" },
-    { "@id": "life:PipsRoom", "@type": "Place", "placeKind": "life:PlaceKind_Room", "home": "life:PipsCottage" },
+    { "@id": "life:PipsWorld", "@type": "World", "lastBoundary": 2592000, "worldKey": "alder", "branch": "1" },
+    { "@id": "life:PipsWilds", "@type": "Home", "homeKind": "life:HomeKind_Wilds", "key": "alder/1/2" },
+    { "@id": "life:PipsClearing", "@type": "Place", "placeKind": "life:PlaceKind_Clearing", "home": "life:PipsWilds" },
     {
       "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
-      "whereabouts": { "inPlace": "life:PipsRoom" }, "key": "alder/1/5"
+      "whereabouts": { "inPlace": "life:PipsClearing" }, "key": "alder/1/5"
     },
-    { "@id": "life:BramblesWorld", "@type": "World", "lastBoundary": 25920000, "worldKey": "birch", "branch": "1" },
-    { "@id": "life:BramblesCottage", "@type": "Home", "homeKind": "life:HomeKind_Cottage", "key": "birch/1/2" },
-    { "@id": "life:BramblesRoom", "@type": "Place", "placeKind": "life:PlaceKind_Room", "home": "life:BramblesCottage" },
+    { "@id": "life:BramblesWorld", "@type": "World", "lastBoundary": 5184000, "worldKey": "birch", "branch": "1" },
+    { "@id": "life:BramblesWilds", "@type": "Home", "homeKind": "life:HomeKind_Wilds", "key": "birch/1/2" },
+    { "@id": "life:BramblesClearing", "@type": "Place", "placeKind": "life:PlaceKind_Clearing", "home": "life:BramblesWilds" },
     {
       "@id": "life:Bramble", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
-      "whereabouts": { "inPlace": "life:BramblesRoom" }, "key": "birch/1/5", "stateLevels": { "life:State_Tiredness": 1 },
+      "whereabouts": { "inPlace": "life:BramblesClearing" }, "key": "birch/1/5", "stateLevels": { "life:State_Tiredness": 1 },
       "impressions": [
         {
           "cue": "life:PipAbroad", "dimension": "life:Dimension_Fun", "how": "Watched", "asPartner": false, "goodFading": 6, "goodLasting": 0,
-          "badFading": 0, "badLasting": 0, "lastSecond": 25920000
+          "badFading": 0, "badLasting": 0, "lastSecond": 5184000
         },
         {
           "cue": "life:Species_Morrow", "dimension": "life:Dimension_Fun", "how": "Watched", "asPartner": false, "goodFading": 6, "goodLasting": 0,
-          "badFading": 0, "badLasting": 0, "lastSecond": 25920000
+          "badFading": 0, "badLasting": 0, "lastSecond": 5184000
         }
       ]
     },
     {
       "@id": "life:Thistle", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
-      "whereabouts": { "inPlace": "life:BramblesRoom" }, "key": "birch/1/6"
+      "whereabouts": { "inPlace": "life:BramblesClearing" }, "key": "birch/1/6"
     },
     { "@id": "life:PipAbroad", "@type": "Outsider", "key": "alder/1/5", "geneticOrigin": "alder/1/5", "descent": { "foundedIn": "alder" } }
   ]

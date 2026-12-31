@@ -2,14 +2,18 @@
 
 from __future__ import annotations
 
+import math
 from collections.abc import Callable
 
 import pytest
 from conftest import Case, Copy, real
+from living import DAY, HOUR, MINUTE, Room
 from morrow_ontology.causality import CREATURES, creditor, reach
+from morrow_ontology.model import Entry
+from morrow_ontology.stories import read_all
 
 GARDEN = "PlaceKind_Garden"
-JANUARY = 8640000  # when both stories begin
+JANUARY = 2592000  # when both stories begin
 
 
 def told_as(file: str, change: Callable[[dict[str, dict]], object]) -> Callable[[Copy], object]:
@@ -19,6 +23,13 @@ def told_as(file: str, change: Callable[[dict[str, dict]], object]) -> Callable[
 def gives(signal: str, to: str, *scaled_by: str, **fields: object) -> dict:
     factors = {"scaledBy": [{"quantity": f"life:{name}"} for name in scaled_by]} if scaled_by else {}
     return {"signal": f"life:{signal}", "level": 0.5, "to": to, **factors, **fields}
+
+
+def only_doors(life: Copy) -> None:
+    """There are no paths, so homes in the wild have none that they open with."""
+    for home in ("Wilds", "Heights"):
+        life.set(f"HomeKind_{home}", opensPassages=None)
+    life.remove("PassageKind_Path", "PassageKind_Burrow")
 
 
 def passage(one: str, other: str, openness: float = 1) -> dict:
@@ -101,14 +112,14 @@ REACHES = {
         "ThingKind_CardboardBox.letsThroughScaledBy[0] speaks of a Place, but a ThingKind has none",
     ),
     "cold with no way through": Case(
-        lambda c: c.remove("PassageKind_Door", "Action_OpenDoor", "Action_ShutDoor"),
+        lambda c: (only_doors(c), c.remove("PassageKind_Door", "Action_OpenDoor", "Action_ShutDoor")),
         "PlaceKind_Garden.emits[2] is never given off: there is no kind of passage from one place to the next",
     ),
     "a door that is no kind of passage": Case(
-        lambda c: c.remove("PassageKind_Door"), "Action_ShutDoor can never be done: there is no kind of passage"
+        lambda c: (only_doors(c), c.remove("PassageKind_Door")), "Action_ShutDoor can never be done: there is no kind of passage"
     ),
     "doors nobody ever opens": Case(
-        lambda c: c.remove("Action_OpenDoor"),
+        lambda c: (only_doors(c), c.remove("Action_OpenDoor")),
         "PlaceKind_Garden.emits[2] is never given off: every passage begins shut, and nothing opens one",
     ),
     "opening the way to nowhere": Case(
@@ -344,3 +355,115 @@ def test_a_brushed_pet_credits_the_brush_and_who_held_it() -> None:
     assert brushed and {scene.kind("Tool") for scene in brushed} == {"ThingKind_Brush"}
     for scene in brushed:
         assert (creditor(scene, "Tool"), creditor(scene, "Partner")) == ("Tool", "Doer")
+
+
+# ---- The wild home ----
+
+
+def wild_places() -> list[Entry]:
+    return [real().entry(name) for name in real().entry("HomeKind_Wilds")["opensWith"]]
+
+
+def test_the_first_home_is_wild_country_with_all_it_takes() -> None:
+    """A den that shelters, water, something that grows food, and all of it can be got to from anywhere."""
+    o = real()
+    affords = {name for place in wild_places() for name in place["offersAffordance"]}
+    assert {"Affordance_Sheltering", "Affordance_Shallow"} <= affords
+    starts = {start["state"] for place in wild_places() for start in place["startsWith"]}
+    assert {"State_Fruiting", "State_Flowers", "State_Water"} <= starts
+    assert 4 <= len(wild_places()) <= 5 and len(o.entry("HomeKind_Wilds")["opensPassages"]) >= len(wild_places()) - 1
+    wild = [s for s in read_all(o)[0] if any(i.kind == "HomeKind_Wilds" for i in s.cast.values())]
+    indoors = [s for s in read_all(o)[0] if any(i.kind == "HomeKind_Cottage" for i in s.cast.values())]
+    assert len(wild) > 20 and len(indoors) >= 2, "most stories are told there, and some in a cottage"
+
+
+def test_the_den_keeps_the_winter_out() -> None:
+    cold = {}
+    for place in wild_places():
+        room = Room(real(), now=0.0, place=place.name, new_year=14)
+        cold[place.name] = max((felt.level for felt in room.weather() if felt.signal == "Signal_ColdAir"), default=0.0)
+    assert cold["PlaceKind_Den"] < 0.1 < cold["PlaceKind_Thicket"] < cold["PlaceKind_Clearing"]
+
+
+def comes(name: str, place: str, day: float, hour: float) -> bool:
+    """Whether a happening could begin somewhere, by its tests, the time of year and that of day."""
+    o = real()
+    room = Room(o, now=0.0, new_year=day + hour / 24)
+    levels = {start["state"]: start["level"] for start in o.entry(place)["startsWith"]} | room.cycles()
+    return all(
+        test["quantity"] in levels
+        and (test["atLeast"] is None or levels[test["quantity"]] >= test["atLeast"])
+        and (test["below"] is None or levels[test["quantity"]] < test["below"])
+        for test in o.entry(name)["onlyWhen"]
+    )
+
+
+def test_small_life_comes_and_goes_where_it_belongs_and_by_the_season() -> None:
+    """Berries fall in the thicket in late summer, butterflies come to flowers on bright days, and fish to the water all year."""
+    january, may, september = 14, 135, 250
+    where = [place.name for place in wild_places()]
+
+    def found(name: str, day: float, hour: float = 12) -> list[str]:
+        return [place for place in where if comes(name, place, day, hour)]
+
+    assert found("Happening_BerriesFall", september) == ["PlaceKind_Thicket"]
+    assert not found("Happening_BerriesFall", january) and not found("Happening_BerriesFall", may)
+    assert found("Happening_ButterfliesCome", may) == ["PlaceKind_Clearing"]
+    assert not found("Happening_ButterfliesCome", january) and not found("Happening_ButterfliesCome", may, hour=1)
+    assert found("Happening_MinnowsCome", january) == found("Happening_MinnowsCome", may) == ["PlaceKind_StreamBank"]
+
+
+@pytest.mark.parametrize("kind", ["ThingKind_Butterfly", "ThingKind_Minnow"])
+def test_what_is_quick_is_gone_within_hours_and_at_once_when_chased(kind: str) -> None:
+    """So there are never many, and none of it is saved for long. It is a thing that goes, and no creature and no group."""
+    o = real()
+    (gone,) = o.entry(kind)["goneWhen"]
+    state = o.entry(gone["quantity"])
+    alone = (
+        -math.log2((state["restingLevel"] - gone["atLeast"]) / (state["restingLevel"] - state["startingLevel"])) * state["halfLifeHours"]
+    )
+    assert 0.2 < alone < 3
+    push = o.entry("Influence_StartleOnRestlessness")
+    assert gone["atLeast"] / push["strength"] * o.entry(push["strengthPer"])["lastsSeconds"] <= o.entry("Action_ChaseOff")["longestSeconds"]
+    assert not o.in_module(kind) and o.entry("Action_ChaseOff").name in reach(o).done
+
+
+def test_nobody_can_live_on_what_falls_from_the_bushes() -> None:
+    """At the height of the season somebody who isn't fed falls ill a little later, and no more than that."""
+    o, onset = real(), {}
+    happening, kind = o.entry("Happening_BerriesFall"), o.entry("ThingKind_Berries")
+    a_day = 24 * happening["chancePerHour"] * happening["makes"][0]["howMany"]
+    start = next(one["level"] for one in kind["startsWith"] if one["state"] == "State_Intact")
+    bites = (start - 0.05) / abs(o.entry("Influence_BeingEatenOnIntact")["strength"]) * MINUTE
+    for berries in (False, True):
+        room = Room(o)
+        pip = room.add("Pip")
+        pip.levels["State_Energy"] = 0.95
+        while not pip.fell_ill and room.now < 10 * DAY:
+            room.rest(room.now + DAY / a_day)
+            if berries:
+                room.do("Eat", "Pip", bites, thing="berries")
+        onset[berries] = pip.fell_ill[0][1]
+    assert onset[False] < onset[True] < 2 * onset[False]
+
+
+def test_a_pet_that_goes_in_when_it_is_cold_gets_through_the_winter() -> None:
+    """In the clearing in the middle of January, as a baby with a thin coat. What draws it to its den is there from the beginning."""
+    o = real()
+    seeks = o.entry("Action_SeekShelter")
+    room = Room(o, now=7 * HOUR, place="PlaceKind_Clearing", new_year=14)
+    pip, inside = room.add("Pip", 0), 0
+    pip.levels["Trait_CoatThickness"] = 0.0
+    for hour in range(24 * 6):
+        cold = pip.passes(seeks["onlyWhen"])
+        inside += cold
+        room.place = "PlaceKind_Den" if cold else "PlaceKind_Clearing"
+        if hour % 12 == 1:
+            room.do("SpoonFeed", "Owner", 2 * MINUTE, other="Pip")
+        room.rest(room.now + HOUR)
+    assert 10 < inside < 24 * 6 and "Illness_Hypothermia" not in dict(pip.fell_ill)
+    left_out = Room(o, now=7 * HOUR, place="PlaceKind_Clearing", new_year=14)
+    wren = left_out.add("Wren", 0)
+    wren.levels["Trait_CoatThickness"] = 0.0
+    left_out.rest(left_out.now + DAY)
+    assert "Illness_Hypothermia" in dict(wren.fell_ill), "and whoever couldn't get in would be in danger"

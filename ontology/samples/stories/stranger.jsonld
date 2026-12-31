@@ -6,10 +6,10 @@
       "tells": "Pip has a friend, Bramble. A week later somebody visits who looks just like Bramble and even has the same name, but isn't. Pip expects well of them, and goes up to them. They don't care to play, and however much the players would like an egg, there is none.",
       "inputs": [
         {
-          "inputId": "friend-visits", "second": 8640060, "sequence": 1,
+          "inputId": "friend-visits", "second": 2592060, "sequence": 1,
           "payload": {
             "visitKey": "alder-31+birch-08", "ourPet": "life:Pip", "ourSide": "First", "theirWorldKey": "birch", "theirBranch": "1", "ourRun": "run-1",
-            "theirHomeKey": "birch/1/2", "commonRules": 1, "happensIn": "life:Room",
+            "theirHomeKey": "birch/1/2", "commonRules": 1, "happensIn": "life:Clearing",
             "introduces": {
               "key": "birch/1/5", "looks": { "nameShown": "Bramble", "species": "life:Species_Morrow" },
               "lineages": [{ "key": "birch/1/5", "geneticOrigin": "birch/1/5", "foundedIn": "birch" }]
@@ -17,7 +17,7 @@
           }
         },
         {
-          "inputId": "romp-with-friend", "second": 8640120, "sequence": 1,
+          "inputId": "romp-with-friend", "second": 2592120, "sequence": 1,
           "payload": {
             "visitKey": "alder-31+birch-08",
             "shares": {
@@ -25,12 +25,12 @@
             }
           }
         },
-        { "inputId": "friend-leaves", "second": 8641800, "sequence": 1, "payload": { "endsVisit": "alder-31+birch-08" } },
+        { "inputId": "friend-leaves", "second": 2593800, "sequence": 1, "payload": { "endsVisit": "alder-31+birch-08" } },
         {
-          "inputId": "stranger-visits", "second": 9244800, "sequence": 1,
+          "inputId": "stranger-visits", "second": 3196800, "sequence": 1,
           "payload": {
             "visitKey": "alder-f4+cedar-2b", "ourPet": "life:Pip", "ourSide": "First", "theirWorldKey": "cedar", "theirBranch": "1", "ourRun": "run-1",
-            "theirHomeKey": "cedar/1/2", "commonRules": 1, "happensIn": "life:Room",
+            "theirHomeKey": "cedar/1/2", "commonRules": 1, "happensIn": "life:Clearing",
             "introduces": {
               "key": "cedar/1/5", "looks": { "nameShown": "Bramble", "species": "life:Species_Morrow" },
               "lineages": [{ "key": "cedar/1/5", "geneticOrigin": "cedar/1/5", "foundedIn": "cedar" }]
@@ -38,7 +38,7 @@
           }
         },
         {
-          "inputId": "stranger-declines", "second": 9244860, "sequence": 1,
+          "inputId": "stranger-declines", "second": 3196860, "sequence": 1,
           "payload": {
             "visitKey": "alder-f4+cedar-2b",
             "shares": {
@@ -47,7 +47,7 @@
           }
         },
         {
-          "inputId": "wish-for-an-egg", "second": 9244920, "sequence": 1,
+          "inputId": "wish-for-an-egg", "second": 3196920, "sequence": 1,
           "payload": {
             "pairsUp": "life:Pip", "pairsWith": "life:Stranger", "pairedBy": "life:Pairing_Friends", "inVisit": "alder-f4+cedar-2b",
             "offerKey": "alder/1/2/5d"
@@ -57,22 +57,22 @@
       "arrivals": [{ "newcomer": "life:Bramble", "broughtBy": "friend-visits" }, { "newcomer": "life:Stranger", "broughtBy": "stranger-visits" }],
       "must": [
         {
-          "more": { "expectationIn": "life:Dimension_Fun", "mindOf": "life:Pip", "expectedOf": "life:Stranger", "atSecond": 9244800 },
-          "less": { "expectationIn": "life:Dimension_Fun", "mindOf": "life:Pip", "expectedOf": "life:Bramble", "atSecond": 8640060 }
+          "more": { "expectationIn": "life:Dimension_Fun", "mindOf": "life:Pip", "expectedOf": "life:Stranger", "atSecond": 3196800 },
+          "less": { "expectationIn": "life:Dimension_Fun", "mindOf": "life:Pip", "expectedOf": "life:Bramble", "atSecond": 2592060 }
         }
       ],
       "mustNever": [
         { "recognized": "life:Bramble", "broughtBy": "stranger-visits" },
-        { "individual": "life:Pip", "pairedWith": "life:Stranger", "bySecond": 9849600 },
-        { "offerKey": "alder/1/2/5d", "keptBy": "life:Cottage", "atSecond": 9244980 }
+        { "individual": "life:Pip", "pairedWith": "life:Stranger", "bySecond": 3801600 },
+        { "offerKey": "alder/1/2/5d", "keptBy": "life:Wilds", "atSecond": 3196980 }
       ]
     },
-    { "@id": "life:ThisWorld", "@type": "World", "lastBoundary": 8640000, "worldKey": "alder", "branch": "1" },
-    { "@id": "life:Cottage", "@type": "Home", "homeKind": "life:HomeKind_Cottage", "key": "alder/1/2" },
-    { "@id": "life:Room", "@type": "Place", "placeKind": "life:PlaceKind_Room", "home": "life:Cottage" },
+    { "@id": "life:ThisWorld", "@type": "World", "lastBoundary": 2592000, "worldKey": "alder", "branch": "1" },
+    { "@id": "life:Wilds", "@type": "Home", "homeKind": "life:HomeKind_Wilds", "key": "alder/1/2" },
+    { "@id": "life:Clearing", "@type": "Place", "placeKind": "life:PlaceKind_Clearing", "home": "life:Wilds" },
     {
       "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
-      "whereabouts": { "inPlace": "life:Room" }, "key": "alder/1/5"
+      "whereabouts": { "inPlace": "life:Clearing" }, "key": "alder/1/5"
     }
   ]
 }

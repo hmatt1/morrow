@@ -8,6 +8,7 @@ from dataclasses import replace
 
 import pytest
 from conftest import WITH_GROUPS, Case, Copy, real
+from living import Room
 from morrow_ontology.agreeing import home_of
 from morrow_ontology.causality import fewest_generations, reach
 from morrow_ontology.cli import ROOT
@@ -18,7 +19,7 @@ from morrow_ontology.structure import lifted_rules
 
 DIRECTIONS = [name for name in directions(ROOT) if name not in WITH_GROUPS]
 DAY = 86400
-BEGINS = 100 * DAY  # when most stories of friends begin
+BEGINS = 30 * DAY  # when most stories of friends begin
 OURS, THEIRS = "alder/1/2/c0", "birch/1/2/77"  # what Pip's home and Bramble's offer
 
 
@@ -34,7 +35,7 @@ def household(**changed: object) -> dict:
 def policy(*tests: dict, **reckoned: object) -> Callable[[Copy], object]:
     """The family's home asks for this, with a reading of its household."""
     return lambda c: (
-        c.add("Reading_Household", "ReadingDefinition", **household(**reckoned)),
+        c.set("Reading_Household", **household(**reckoned)),
         c.set("HomePolicy_Family", admitWhen=list(tests) or [{"quantity": "life:Reading_Household", "atMost": 4}]),
     )
 
@@ -112,6 +113,16 @@ VISITING = {
     ),
 }
 
+
+def joins(*ends: str) -> Callable[[Copy], object]:
+    """The wild home opens with nothing but paths between these places, two and two."""
+    paths = [
+        {"passageKind": "life:PassageKind_Path", "oneEnd": f"life:PlaceKind_{one}", "otherEnd": f"life:PlaceKind_{other}"}
+        for one, other in zip(ends[::2], ends[1::2])
+    ]
+    return lambda life: life.set("HomeKind_Wilds", opensPassages=paths)
+
+
 HOMES = {
     "a home nobody can enter": Case(
         policy({"quantity": "life:Reading_Household", "atMost": 0}),
@@ -135,6 +146,18 @@ HOMES = {
     "places kept free in one room": Case(
         lambda c: c.set("Reading_Clutter", reckonedFrom={"includes": ["Things", "Reserved"], "within": "Place"}),
         "Reading_Clutter.reckonedFrom: Only a home keeps places free or has several places",
+    ),
+    "a path to a place it hasn't": Case(
+        joins("Clearing", "Snowfield"),
+        "HomeKind_Wilds opens with a passage between PlaceKind_Clearing and PlaceKind_Snowfield, but not with both",
+    ),
+    "a path from a place to itself": Case(joins("Den", "Den"), "but not with both as two of its places"),
+    "two places that are joined twice": Case(
+        joins("Clearing", "Den", "Den", "Clearing"), "HomeKind_Wilds joins PlaceKind_Clearing and PlaceKind_Den twice"
+    ),
+    "a stream that nobody can get to": Case(
+        joins("Clearing", "Den", "Clearing", "Thicket"),
+        "has passages, but none that leads to PlaceKind_StreamBank, so nobody could ever go there",
     ),
     "a home with no places": Case(lambda c: c.set("HomeKind_Cottage", opensWith=None), "HomeKind_Cottage.opensWith"),
 }
@@ -172,7 +195,7 @@ SAVED = {
     ),
     "a death in the middle of a cure": Case(
         # S1. The dressing works for hours after it is put on, and all that time the wound is still bad.
-        lambda c: c.edit("data/life/systems.jsonld", '"life:CurrentActivity", "life:AfterEffects"],', '"life:CurrentActivity"],'),
+        lambda c: c.edit("data/life/systems.jsonld", '"life:CurrentIntent", "life:AfterEffects"],', '"life:CurrentIntent"],'),
         "System_Dying writes Death, but doesn't know of AfterEffects, so somebody could die while being saved (rule: Game 12)",
         "check_help_counts_until_it_has_worked",
     ),
@@ -311,7 +334,7 @@ def asked(told: dict[str, dict], world: int = 0) -> list[dict]:
 def twice(told: dict[str, dict]) -> None:
     """Pip's home has its egg already, and is still to have it."""
     told["PipsWorld"]["settled"] = [{"offerKey": OURS, "became": "Final", "second": 5, "seal": "s"}]
-    told["PipsCottage"]["deliveries"] = [{"childKey": f"{BOTH}/child/1", "claimedSecond": 5, "child": "life:Pip"}]
+    told["PipsWilds"]["deliveries"] = [{"childKey": f"{BOTH}/child/1", "claimedSecond": 5, "child": "life:Pip"}]
 
 
 def everywhere(change: Callable[[dict], object], file: str = "lost-connection") -> Callable[[Copy], object]:
@@ -332,12 +355,12 @@ BOTH = f"{OURS}+{THEIRS}"
 def never_asked(told: dict[str, dict]) -> None:
     """Nothing says that Pip's home ever made an offer, and still a yes to it arrives and the egg is claimed."""
     told["PipsWorld"].pop("pairings")
-    told["PipsCottage"].pop("reservations")
+    told["PipsWilds"].pop("reservations")
     del told["Story"]["must"][1]
 
 
 def early(told: dict[str, dict]) -> None:
-    told["Story"]["must"][3].update(bySecond=8640060)
+    told["Story"]["must"][3].update(bySecond=2592060)
 
 
 def grown_back(sprouts: int) -> dict:
@@ -529,21 +552,21 @@ def learned_later(told: dict[str, dict]) -> None:
         {"key": "birch/1/5", "geneticOrigin": "o", "firstParentKey": "alder/1/5", "secondParentKey": "reed/1/5"},
     ]
     meet["introduces"] = {"key": "cedar/1/5", "looks": {"nameShown": "Moss"}, "lineages": lineages}
-    asked(told).append({"inputId": "gossip", "second": 9000000, "sequence": 1, "payload": meet})
+    asked(told).append({"inputId": "gossip", "second": 2952000, "sequence": 1, "payload": meet})
 
 
 def children_before(told: dict[str, dict]) -> None:
     """The two agreed once already, on an earlier visit, and Pip's home hasn't claimed that egg yet."""
     told["PipsWorld"]["pairings"].insert(0, other_try(told, "alder/1/2/a0", "birch/1/2/b0", "earlier"))
     told["PipsWorld"]["settled"] = [{"offerKey": "alder/1/2/a0", "became": "Final", "second": 5, "seal": "s"}]
-    told["PipsCottage"]["reservations"].append({"offerKey": "alder/1/2/a0"})
+    told["PipsWilds"]["reservations"].append({"offerKey": "alder/1/2/a0"})
 
 
 def an_old_yes(told: dict[str, dict]) -> None:
     """A yes to an earlier try in the same visit arrives too, long after that was given up."""
     told["PipsWorld"]["settled"] = [{"offerKey": "alder/1/2/a0", "became": "Withdrawn", "second": 5}]
     old = other_try(told, "alder/1/2/a0", "birch/1/2/b0")
-    asked(told).append({"inputId": "old-yes", "second": 10454399, "sequence": 1, "payload": {"approves": old, "seal": "s"}})
+    asked(told).append({"inputId": "old-yes", "second": 4406399, "sequence": 1, "payload": {"approves": old, "seal": "s"}})
 
 
 def told_once_more(told: dict[str, dict]) -> None:
@@ -565,7 +588,7 @@ def founded_anew(c: Copy) -> None:
         for name in ("Pip", "Cheese"):
             del told[name]
         told["ThisWorld"].pop("lastBoundary")
-        found = {"founds": "life:Species_Morrow", "location": {"inPlace": "life:Room"}}
+        found = {"founds": "life:Species_Morrow", "location": {"inPlace": "life:Clearing"}}
         told["Story"].update(
             inputs=[{"inputId": "founding", "second": 0, "sequence": 1, "payload": found}],
             arrivals=[{"newcomer": "life:Pip", "broughtBy": "founding"}],
@@ -719,8 +742,8 @@ AGREED = {
         "must[1] can never be so: no yes of both homes to one and the same pairing ever comes together in PipsWorld",
     ),
     "a yes that comes too late": Case(
-        told_as("lost-connection", lambda told: told["Story"]["must"][1].update(bySecond=10454300)),
-        "must[1] can never be so: the two homes only agree on that at 10454400",
+        told_as("lost-connection", lambda told: told["Story"]["must"][1].update(bySecond=4406300)),
+        "must[1] can never be so: the two homes only agree on that at 4406400",
     ),
     "an egg nobody here ever asked for": Case(
         told_as("lost-connection", never_asked), f"claims {BOTH}/child/1, but nothing agreed on gives a home in PipsWorld that child"
@@ -752,8 +775,8 @@ AGREED = {
         direction="hard-limit",
     ),
     "an egg that may still come without a place": Case(
-        told_as("lost-connection", lambda told: told["PipsCottage"].pop("reservations")),
-        f"PipsCottage keeps no place for the child of {OURS}, which may still come",
+        told_as("lost-connection", lambda told: told["PipsWilds"].pop("reservations")),
+        f"PipsWilds keeps no place for the child of {OURS}, which may still come",
     ),
     "a place for a ghost": Case(
         lambda c: c.edit(LAST_PLACE, PROMISED, PROMISED.replace(" }]", ' }, { "offerKey": "ghost" }]')),
@@ -762,22 +785,22 @@ AGREED = {
     ),
     "a place for an offer that was given up": Case(
         told_as("lost-connection", lambda told: told["PipsWorld"].update(settled=[{"offerKey": OURS, "became": "Withdrawn", "second": 5}])),
-        f"PipsCottage.reservations[0] keeps a place for {OURS}, but no child is to come of that any more",
+        f"PipsWilds.reservations[0] keeps a place for {OURS}, but no child is to come of that any more",
     ),
     "an egg that came without a pairing": Case(
         told_as(
             "lost-connection",
-            lambda told: told["PipsCottage"].update(deliveries=[{"childKey": "x", "claimedSecond": 5, "child": "life:Pip"}]),
+            lambda told: told["PipsWilds"].update(deliveries=[{"childKey": "x", "claimedSecond": 5, "child": "life:Pip"}]),
         ),
-        "says x has come, but no final pairing gives PipsCottage that child",
+        "says x has come, but no final pairing gives PipsWilds that child",
     ),
     "an egg that became somebody else": Case(told_as("lost-connection", twice), "became Pip, who has another key"),
     "a place still kept for who has come": Case(
         told_as("lost-connection", twice), f"keeps a place for {OURS}, but no child is to come of that any more"
     ),
     "a child of the other home": Case(
-        # S14. Bramble's egg has hatched in Pip's cottage.
-        told_as("restored-phone", lambda told: told["BramblesCottage"].update(key="birch/1/3")),
+        # S14. Bramble's egg has hatched where Pip lives.
+        told_as("restored-phone", lambda told: told["BramblesWilds"].update(key="birch/1/3")),
         f"BramblesChild lives here, but {BOTH} gives that child to birch/1/2, and none here claimed it",
     ),
     "a child that isn't as was agreed": Case(
@@ -785,7 +808,7 @@ AGREED = {
         f"BramblesChild.firstSet isn't what {BOTH} says of that child",
     ),
     "a pairing of two others": Case(
-        told_as("lost-connection", lambda told: told["PipsCottage"].update(key="alder/1/77")),
+        told_as("lost-connection", lambda told: told["PipsWilds"].update(key="alder/1/77")),
         "is between other homes, so it has no place in PipsWorld",
     ),
     "an offer in two pairings": Case(
@@ -809,19 +832,19 @@ AGREED = {
     "an egg that is claimed after it was given up": Case(
         # Second review, finding 5. The other home says yes later, and that is final. Only this child never comes.
         told_as("lost-connection", lambda told: gives_up(told, BEGINS + 100)),
-        f"must[3] can never be so: PipsCottage gave {BOTH}/child/1 up, and what is given up nobody can claim",
+        f"must[3] can never be so: PipsWilds gave {BOTH}/child/1 up, and what is given up nobody can claim",
     ),
     "an egg that was given up long ago": Case(
-        told_as("lost-connection", lambda told: settle(told, "Withdrawn")), f"PipsCottage gave {BOTH}/child/1 up, and what is given up"
+        told_as("lost-connection", lambda told: settle(told, "Withdrawn")), f"PipsWilds gave {BOTH}/child/1 up, and what is given up"
     ),
     "an egg that came though it was given up": Case(
         told_as("lost-connection", lambda told: (twice(told), settle(told, "Final", "Withdrawn"))),
-        f"says {BOTH}/child/1 has come, but PipsCottage had given that child up",
+        f"says {BOTH}/child/1 has come, but PipsWilds had given that child up",
     ),
     "a place that was given back and is there again": Case(
         told_as(
             "lost-connection",
-            lambda told: (settle(told, "Final", "Refused"), told["PipsCottage"].update(reservations=[{"offerKey": OURS}])),
+            lambda told: (settle(told, "Final", "Refused"), told["PipsWilds"].update(reservations=[{"offerKey": OURS}])),
         ),
         f"keeps a place for {OURS}, but no child is to come of that any more, or its place was given back",
     ),
@@ -900,7 +923,7 @@ AGREED = {
     ),
     "a second yes with the first one's key": Case(
         told_as(
-            "stranger", lambda told: told["Story"]["inputs"].append({**told["Story"]["inputs"][5], "inputId": "again", "second": 9244930})
+            "stranger", lambda told: told["Story"]["inputs"].append({**told["Story"]["inputs"][5], "inputId": "again", "second": 3196930})
         ),
         "makes the offer alder/1/2/5d a second time, but every yes draws a key of its own",
     ),
@@ -912,7 +935,7 @@ def settle(told: dict[str, dict], *became: str) -> None:
     told["PipsWorld"]["settled"] = [
         {"offerKey": OURS, "became": one, "second": 5, **({"seal": "s"} if one == "Final" else {})} for one in became
     ]
-    told["PipsCottage"].pop("reservations", None)
+    told["PipsWilds"].pop("reservations", None)
 
 
 def gives_up(told: dict[str, dict], second: int, how: str = "withdraws") -> None:
@@ -967,14 +990,14 @@ def offers_first(told: dict[str, dict]) -> None:
     del told["Story"]["must"][1:]
     offer = offered(told)
     told["PipsWorld"].pop("pairings")
-    told["PipsCottage"].pop("reservations")
+    told["PipsWilds"].pop("reservations")
     wish = {"pairsUp": "life:Pip", "pairsWith": "life:BrambleAbroad", "pairedBy": "life:Pairing_Friends", "inVisit": offer["inVisit"]}
     payloads = [{**wish, "offerKey": OURS}, {"offer": offer}, {"withdraws": OURS}]
     told["Story"]["worlds"][0]["inputs"] = [
         {"inputId": f"i{i}", "second": BEGINS + 1 + i, "sequence": 1, "payload": payload} for i, payload in enumerate(payloads)
     ]
     del told["Story"]["arrivals"][0], told["Story"]["worlds"][0]["loses"]
-    told["Story"]["must"].append({"offerKey": OURS, "keptBy": "life:PipsCottage", "atSecond": BEGINS + 2})
+    told["Story"]["must"].append({"offerKey": OURS, "keptBy": "life:PipsWilds", "atSecond": BEGINS + 2})
 
 
 VISITS = {
@@ -1134,7 +1157,7 @@ VISITS = {
             '"seenOn": "alder/1/5"',
             '"seenOn": "alder/1/7"',
         ),
-        "says alder/1/7 has had Illness_Wounds since 8636400, but nobody in ThisWorld has",
+        "says alder/1/7 has had Illness_Wounds since 2588400, but nobody in ThisWorld has",
         direction="crowding",
     ),
     "an ailment that never sets in": Case(
@@ -1182,7 +1205,10 @@ def shared_before(told: dict[str, dict]) -> None:
     """The visit is over as the story begins, and the last chase is still to be played. Bramble's world knows the ball from it."""
     fields = {"commonRules": 1, "theirBranch": "1", "startSecond": 5, "endedSecond": 1900, "eventsPlayed": 1}
     for world, (name, pet, guest, room, own, their) in enumerate(
-        (("PipsWorld", "Pip", "B", "PipsRoom", "alder", "birch"), ("BramblesWorld", "Bramble", "P", "BramblesRoom", "birch", "alder"))
+        (
+            ("PipsWorld", "Pip", "B", "PipsClearing", "alder", "birch"),
+            ("BramblesWorld", "Bramble", "P", "BramblesClearing", "birch", "alder"),
+        )
     ):
         inputs = asked(told, world)
         thing = {"bringsAlong": inputs[1]["payload"]["bringsAlong"], "takenFor": ["life:Ball", "life:OldBall"][world]}
@@ -1287,7 +1313,9 @@ SHARED = {
         "What was brought from another world takes part only in what a visit agreed on. Nothing done here can use it",
     ),
     "a friend's ball in the room": Case(
-        told_as("shared-ball", lambda told: (shared_before(told), told["OldBall"].update(whereabouts={"inPlace": "life:BramblesRoom"}))),
+        told_as(
+            "shared-ball", lambda told: (shared_before(told), told["OldBall"].update(whereabouts={"inPlace": "life:BramblesClearing"}))
+        ),
         "OldBall.whereabouts is nothing a ThingAbroad has",
     ),
     "something inside a friend's ball": Case(
@@ -1303,7 +1331,7 @@ SHARED = {
             "shared-ball",
             lambda told: (
                 shared_before(told),
-                told.update(Mine={**told["Ball"], "@id": "life:Mine", "whereabouts": {"inPlace": "life:BramblesRoom"}}),
+                told.update(Mine={**told["Ball"], "@id": "life:Mine", "whereabouts": {"inPlace": "life:BramblesClearing"}}),
                 told["Story"]["worlds"][1]["holds"].append("life:Mine"),
                 told["BramblesWorld"]["visits"][0]["thingsBrought"][0].update(takenFor="life:Mine"),
             ),
@@ -1369,7 +1397,7 @@ WORLDS = {
         told_as(
             "one-sided",
             lambda told: asked(told).insert(
-                -1, {"inputId": "they-say-no", "second": 8646010, "sequence": 1, "payload": {"refuses": "alder/1/2/a3"}}
+                -1, {"inputId": "they-say-no", "second": 2598010, "sequence": 1, "payload": {"refuses": "alder/1/2/a3"}}
             ),
         ),
         "hands in the refusal that Story_OneSided.mustNever[2] is meant to show",
@@ -1423,12 +1451,12 @@ WORLDS = {
         "of whom neither lives here",
     ),
     "a place kept for nobody": Case(
-        told_as("friend", lambda told: told["Story"]["must"].append({"offerKey": "x", "keptBy": "life:Cottage", "atSecond": BEGINS + DAY})),
-        "must[2] can never be so: nobody there says yes to x by then, and Cottage keeps no place for that",
+        told_as("friend", lambda told: told["Story"]["must"].append({"offerKey": "x", "keptBy": "life:Wilds", "atSecond": BEGINS + DAY})),
+        "must[2] can never be so: nobody there says yes to x by then, and Wilds keeps no place for that",
     ),
     "a child for the other home": Case(
         told_as("lost-connection", lambda told: told["Story"]["must"][3].update(childKey=f"{BOTH}/child/2")),
-        f"must[3] can never be so: nothing agreed on gives PipsCottage the child {BOTH}/child/2",
+        f"must[3] can never be so: nothing agreed on gives PipsWilds the child {BOTH}/child/2",
     ),
     "kin by wishing": Case(
         told_as("two-eggs", lambda told: told["Story"]["must"].append(related("Pip", "Bramble"))),
@@ -1445,13 +1473,13 @@ WORLDS = {
     "a guest that moves in": Case(
         told_as(
             "two-eggs",
-            lambda told: told["Story"]["must"].append({"individual": "life:Bramble", "livesIn": "life:Cottage", "atSecond": BEGINS + 9}),
+            lambda told: told["Story"]["must"].append({"individual": "life:Bramble", "livesIn": "life:Wilds", "atSecond": BEGINS + 9}),
         ),
-        "is about Bramble living in Cottage, but only somebody of the same world can",
+        "is about Bramble living in Wilds, but only somebody of the same world can",
     ),
     "living where it has lived all along": Case(
         told_as(
-            "two-eggs", lambda told: told["Story"]["must"].append({"individual": "life:Pip", "livesIn": "life:Cottage", "atSecond": BEGINS})
+            "two-eggs", lambda told: told["Story"]["must"].append({"individual": "life:Pip", "livesIn": "life:Wilds", "atSecond": BEGINS})
         ),
         "only says where Pip is as the story begins, so it shows nothing",
     ),
@@ -1505,25 +1533,25 @@ def two_that_glide(told: dict[str, dict]) -> None:
         "@id": "life:Box",
         "@type": "Thing",
         "thingKind": "life:ThingKind_CardboardBox",
-        "whereabouts": {"inPlace": "life:Garden"},
+        "whereabouts": {"inPlace": "life:Clearing"},
     }
     gliding = [
         {
             "takesPlace": "life:Action_Glide",
             "endingAs": "Completed",
-            "fromSecond": 401 * DAY,
-            "bySecond": 480 * DAY,
+            "fromSecond": 62 * DAY,
+            "bySecond": 81 * DAY,
             "involving": {"doer": f"life:{name}"},
         }
         for name in ("GreatGrandchild", "FernsGrandchild")
     ]
     settled = {"bodyOf": "life:GreatGrandchild", "block": "life:Block_Back", "address": "bud", "onSide": "Original", "partIs": "Committed"}
-    told["Story"]["must"] = [{"inSomeWorld": gliding}, {**settled, "atSecond": 480 * DAY}]
+    told["Story"]["must"] = [{"inSomeWorld": gliding}, {**settled, "atSecond": 81 * DAY}]
 
 
 def another_policy(told: dict[str, dict]) -> None:
     """Story 12: the policy changes in the middle of a pairing, and the egg comes all the same."""
-    change = {"toHome": "life:PipsCottage", "newPolicy": "life:HomePolicy_Family"}
+    change = {"toHome": "life:PipsWilds", "newPolicy": "life:HomePolicy_Family"}
     asked(told).append({"inputId": "strict", "second": BEGINS + DAY, "sequence": 9, "payload": change})
 
 
@@ -1553,6 +1581,7 @@ HONEST = {
             fullAt=9,
         ),
         c.set("HomePolicy_Family", admitWhen=[{"quantity": "life:Reading_HeadsEach", "atMost": 2}]),
+        c.remove("Reading_Household"),
     ),
     "a home for one": policy({"quantity": "life:Reading_Household", "atMost": 1}),
     "a second way to pair, with twins": second_way,
@@ -1652,8 +1681,8 @@ HONEST = {
                     "serial": 90,
                     "action": "life:Action_ChaseTogether",
                     "participants": {"doer": "life:P", "other": "life:Bramble", "thing": "life:OldBall"},
-                    "startSecond": 25919900,
-                    "endSecond": 25920500,
+                    "startSecond": 5183900,
+                    "endSecond": 5184500,
                     "visitKey": "alder-b4+birch-2d",
                     "eventNumber": 1,
                 }
@@ -1678,7 +1707,7 @@ HONEST = {
     "both agreed, and one gave it up": told_as(
         "lost-connection", lambda told: (settle(told, "Final", "Withdrawn"), told["Story"]["must"].pop())
     ),
-    "giving up what is final already": told_as("lost-connection", lambda told: gives_up(told, 10454410)),
+    "giving up what is final already": told_as("lost-connection", lambda told: gives_up(told, 4406410)),
     "a no about an offer that this phone has forgotten": told_as("restored-phone", lambda told: gives_up(told, BEGINS + 70, "refuses")),
     "an egg of a second try, and then of one that was refused before": told_as(
         # Another phone of the friend's had said no to the first.
@@ -1732,8 +1761,8 @@ HONEST = {
             for i, payload in enumerate(
                 [
                     {"establishes": "life:HomeKind_Cottage"},
-                    {"addsPlace": "life:PlaceKind_Garden", "toHome": "life:Cottage"},
-                    {"movesCreature": "life:Pip", "location": {"inPlace": "life:Room"}},
+                    {"addsPlace": "life:PlaceKind_Garden", "toHome": "life:Wilds"},
+                    {"movesCreature": "life:Pip", "location": {"inPlace": "life:Clearing"}},
                     {"names": "life:Pip", "petName": "Pip the Second"},
                 ]
             )
@@ -1753,7 +1782,7 @@ def test_the_build_accepts(life: Copy, change: Callable[[Copy], object]) -> None
 
 def test_there_is_a_direction_for_each_way_the_owner_named() -> None:
     """Four ways to keep a family to size, and two other games. Those with whole groups are in test_population.py."""
-    assert DIRECTIONS == ["calm", "climates", "crowding", "hard-limit", "home-breeding", "mix"]
+    assert DIRECTIONS == ["calm", "climates", "crowding", "hard-limit", "home-breeding", "plain"]
 
 
 @pytest.mark.parametrize("name", DIRECTIONS)
@@ -1767,46 +1796,73 @@ def test_a_direction_is_nothing_but_data(life: Copy, name: str) -> None:
 
 
 def test_the_directions_differ_in_what_they_do() -> None:
-    """A limit, a crowd that wears on them, several homes that aren't alike, and all of it at once."""
+    """A limit, a crowd that wears on them, homes in another climate to spread out to. The game itself has all of it, and others less."""
 
-    def does(name: str) -> tuple[bool, bool, bool]:
+    def does(name: str | None) -> tuple[bool, bool, bool]:
         o = real(name)
         limited = any(home["admitWhen"] for home in o.all("HomePolicyDefinition"))
         crowded = any(i["cause"] == "Reading_Crowding" and i.name in reach(o).acting for i in o.all("InfluenceDefinition"))
-        return limited, crowded, len({home["opensWith"] for home in o.all("HomeKindDefinition")}) > 1
+        return limited, crowded, any("PlaceKind_Snowfield" in home["opensWith"] for home in o.all("HomeKindDefinition"))
 
-    assert {name: does(name) for name in DIRECTIONS} == {
-        "calm": (False, False, False),
+    assert {name: does(name) for name in (None, *DIRECTIONS)} == {
+        None: (True, True, True),
+        "calm": (True, True, True),
         "climates": (False, False, True),
-        "crowding": (False, True, False),
-        "hard-limit": (True, False, False),
-        "home-breeding": (False, False, False),
-        "mix": (True, True, True),
+        "crowding": (False, True, True),
+        "hard-limit": (True, False, True),
+        "home-breeding": (True, True, True),
+        "plain": (False, False, False),
     }
 
 
 @pytest.mark.parametrize(
-    ("direction", "number", "new"),
+    ("direction", "file", "number", "new"),
     [
-        ("hard-limit", "atMost", "40"),
-        ("crowding", "strength", "0.0001"),
-        ("climates", "level", "0.01"),
-        ("mix", "mostInWorld", "20"),
+        ("hard-limit", "directions/hard-limit/family", "atMost", "40"),
+        ("crowding", "family", "fullAt", "0.5"),
+        ("climates", "world", "level", "0.01"),
+        (None, "family", "mostInWorld", "20"),
+        (None, "family", "atMost", "1"),
     ],
 )
-def test_a_direction_can_be_retuned(life: Copy, direction: str, number: str, new: str) -> None:
-    life.renumber(f"samples/directions/{direction}/family.jsonld", number, new)
+def test_a_direction_can_be_retuned(life: Copy, direction: str | None, file: str, number: str, new: str) -> None:
+    life.renumber(f"samples/{file}.jsonld", number, new)
     assert life.problems(direction=direction) == []
 
 
 def test_what_a_direction_declares_takes_the_place_of_a_sample() -> None:
-    assert real().entry("HomePolicy_Family")["admitWhen"] == ()
     limited = real("hard-limit")
-    assert limited.entry("HomePolicy_Family")["admitWhen"][0]["atMost"] > 0
+    most = [o.entry("HomePolicy_Family")["admitWhen"][0]["atMost"] for o in (real(), limited)]
+    assert most[0] > most[1] > 0 and real("plain").entry("HomePolicy_Family")["admitWhen"] == ()
     assert (
         limited.files["HomePolicy_Family"].startswith("samples/directions/")
         and limited.files["Gene_EarGrowth"] == "samples/quantities.jsonld"
     )
+
+
+def rests_at(pets: int, places: int) -> float:
+    """How upset a contented pet ends up being in a home, by nothing but who else lives there."""
+    room = Room(real(), at_home={"Hatched": pets, "Places": places})
+    pip = room.add("Pip")
+    for name in ("State_Energy", "State_Company"):
+        pip.levels[name] = 0.5  # neither hungry nor full, neither lonely nor in company
+    crowd = real().entry("Influence_CrowdingOnStress")
+    room.influences = [crowd]
+    room.rest(room.now + 24 * 3600)
+    return pip.levels["State_Stress"]
+
+
+def test_a_crowd_brings_quarrels_and_spreading_out_ends_them() -> None:
+    """A few more hardly count. Long before the most a home lets in they go for each other, and half of them in another home don't."""
+    o = real()
+    quarrels = o.entry("Action_Quarrel")["onlyWhen"][0]["atLeast"]
+    places, most = len(o.entry("HomeKind_Wilds")["opensWith"]), o.entry("HomePolicy_Family")["admitWhen"][0]["atMost"]
+    upset = [rests_at(pets, places) for pets in range(1, most + 1)]
+    assert upset == sorted(upset) and upset[2] < 0.25, "three get on well"
+    assert upset[most // 2] < quarrels < upset[most - 2], "and before the home is full they quarrel"
+    assert rests_at(most // 2, places) < 0.4, "half of them somewhere else, and there is peace"
+    others = [home for home in o.all("HomeKindDefinition") if home.name != "HomeKind_Wilds"]
+    assert sum(home["mostInWorld"] for home in others) >= 3, "there is room to spread out"
 
 
 def test_the_calm_game_has_no_illness_and_nobody_dies() -> None:
@@ -1871,14 +1927,14 @@ def pair_at_home(told: dict[str, dict]) -> None:
                 "inputId": "egg",
                 "second": BEGINS + 61,
                 "sequence": 1,
-                "payload": {"claimsChild": egg, "location": {"inPlace": "life:Room"}},
+                "payload": {"claimsChild": egg, "location": {"inPlace": "life:Den"}},
             }
         ],
         arrivals=[{"newcomer": "life:HomeEgg", "broughtBy": "egg"}],
     )
     told["Story"]["must"] += [
         {"individual": "life:Pip", "pairedWith": "life:Moss", "bySecond": BEGINS + 60},
-        {"childKey": egg, "claimedBy": "life:Cottage", "bySecond": BEGINS + 61},
+        {"childKey": egg, "claimedBy": "life:Wilds", "bySecond": BEGINS + 61},
     ]
 
 
@@ -1918,7 +1974,7 @@ def test_without_game_10_an_egg_can_fall_ill_and_die(life: Copy) -> None:
         "two-eggs",
         lambda told: (
             told["CoolEgg"].update(ill, stateLevels={"life:State_Warmth": 0.05}),
-            told["Story"]["must"].append({"inSomeWorld": told["Story"]["mustNever"].pop()}),
+            told["Story"]["must"].append({"inSomeWorld": {**told["Story"]["mustNever"].pop(), "bySecond": BEGINS + 2 * DAY}}),
         ),
     )
     life.set("Illness_Hypothermia", during="Both", fatalAfterHours=48, rescueHours=24)

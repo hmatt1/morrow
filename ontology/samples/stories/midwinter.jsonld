@@ -4,34 +4,34 @@
     {
       "@id": "life:Story_Midwinter", "@type": "Story",
       "tells": "Half an hour before midnight on the twentieth of December Pip's player crosses the date line, to where the twenty-second has just begun. For them there is no twenty-first. The feast of the longest night comes for Pip and Moss all the same, and only once. In some life both are the merrier for it.",
-      "inputs": [{ "inputId": "flight", "second": 30623400, "sequence": 1, "payload": { "localOffset": 50400 } }],
+      "inputs": [{ "inputId": "flight", "second": 4703400, "sequence": 1, "payload": { "localOffset": 50400 } }],
       "must": [
-        { "takesPlace": "life:Happening_Midwinter", "endingAs": "Completed", "fromSecond": 30623401, "bySecond": 30931200 },
+        { "takesPlace": "life:Happening_Midwinter", "endingAs": "Completed", "fromSecond": 4703401, "bySecond": 5011200 },
         {
           "inSomeWorld": [
             {
-              "more": { "levelOf": "life:State_Delight", "whose": "life:Pip", "atSecond": 30666600 },
-              "less": { "levelOf": "life:State_Delight", "whose": "life:Pip", "atSecond": 30623400 }
+              "more": { "levelOf": "life:State_Delight", "whose": "life:Pip", "atSecond": 4746600 },
+              "less": { "levelOf": "life:State_Delight", "whose": "life:Pip", "atSecond": 4703400 }
             },
             {
-              "more": { "levelOf": "life:State_Delight", "whose": "life:Moss", "atSecond": 30666600 },
-              "less": { "levelOf": "life:State_Delight", "whose": "life:Moss", "atSecond": 30623400 }
+              "more": { "levelOf": "life:State_Delight", "whose": "life:Moss", "atSecond": 4746600 },
+              "less": { "levelOf": "life:State_Delight", "whose": "life:Moss", "atSecond": 4703400 }
             }
           ]
         }
       ],
-      "mustNever": [{ "takesPlace": "life:Happening_Midwinter", "endingAs": "Completed", "fromSecond": 31017600, "bySecond": 61689600 }]
+      "mustNever": [{ "takesPlace": "life:Happening_Midwinter", "endingAs": "Completed", "fromSecond": 5097600, "bySecond": 12960000 }]
     },
-    { "@id": "life:ThisWorld", "@type": "World", "lastBoundary": 30585600, "createdAt": 1767225600, "localOffset": -39600 },
-    { "@id": "life:Cottage", "@type": "Home", "homeKind": "life:HomeKind_Cottage" },
-    { "@id": "life:Room", "@type": "Place", "placeKind": "life:PlaceKind_Room", "home": "life:Cottage" },
+    { "@id": "life:ThisWorld", "@type": "World", "lastBoundary": 4665600, "createdAt": 1793145600, "localOffset": -39600 },
+    { "@id": "life:Wilds", "@type": "Home", "homeKind": "life:HomeKind_Wilds" },
+    { "@id": "life:Clearing", "@type": "Place", "placeKind": "life:PlaceKind_Clearing", "home": "life:Wilds" },
     {
       "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
-      "whereabouts": { "inPlace": "life:Room" }
+      "whereabouts": { "inPlace": "life:Clearing" }
     },
     {
       "@id": "life:Moss", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
-      "whereabouts": { "inPlace": "life:Room" }
+      "whereabouts": { "inPlace": "life:Clearing" }
     }
   ]
 }

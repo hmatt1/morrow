@@ -3,72 +3,86 @@
   "@graph": [
     {
       "@id": "life:Story_LeftAlone", "@type": "Story",
-      "tells": "Every evening for a month Pip's owner holds it, and then so does Rowan. Then both are away for nearly a week, and somebody else feeds it. It can be seen that Pip misses them. When they are back it sulks at each of them, and not at whoever fed it. Its owner holds it again every evening from then on, and Rowan only that once. A week later Pip has forgiven its owner, and Rowan less.",
+      "tells": "Every evening for two weeks Pip's owner feeds and holds it, and then Rowan holds it too. Then both are away for five days, and somebody else feeds it. It can be seen that Pip misses them. When they are back it sulks at each of them, and not at whoever fed it. Its owner holds it again every evening from then on, and Rowan only that once. A few days later Pip has forgiven its owner, and Rowan less.",
       "repeats": [
+        {
+          "input": {
+            "inputId": "owner-feeds-pip", "second": 1662600, "sequence": 1,
+            "payload": { "action": "life:Action_SpoonFeed", "participants": { "doer": "life:Owner", "other": "life:Pip" } }
+          },
+          "everySeconds": 43200, "times": 28
+        },
+        {
+          "input": {
+            "inputId": "owner-feeds-pip-again", "second": 3268800, "sequence": 1,
+            "payload": { "action": "life:Action_SpoonFeed", "participants": { "doer": "life:Owner", "other": "life:Pip" } }
+          },
+          "everySeconds": 43200, "times": 7
+        },
         {
           "input": {
             "inputId": "owner-holds-pip", "second": 1706400, "sequence": 1,
             "payload": { "action": "life:Action_Cuddle", "participants": { "doer": "life:Owner", "other": "life:Pip" } }
           },
-          "everySeconds": 86400, "times": 30
+          "everySeconds": 86400, "times": 14
         },
         {
           "input": {
             "inputId": "rowan-holds-pip", "second": 1710000, "sequence": 1,
             "payload": { "action": "life:Action_Cuddle", "participants": { "doer": "life:Rowan", "other": "life:Pip" } }
           },
-          "everySeconds": 86400, "times": 30
+          "everySeconds": 86400, "times": 14
         },
         {
           "input": {
-            "inputId": "sitter-feeds-pip", "second": 4356000, "sequence": 1,
+            "inputId": "sitter-feeds-pip", "second": 2880000, "sequence": 1,
             "payload": { "action": "life:Action_SpoonFeed", "participants": { "doer": "life:Sitter", "other": "life:Pip" } }
           },
-          "everySeconds": 28800, "times": 18
+          "everySeconds": 28800, "times": 12
         },
         {
           "input": {
-            "inputId": "owner-is-back", "second": 4903200, "sequence": 1,
+            "inputId": "owner-is-back", "second": 3261600, "sequence": 1,
             "payload": { "action": "life:Action_Cuddle", "participants": { "doer": "life:Owner", "other": "life:Pip" } }
           },
-          "everySeconds": 86400, "times": 8
+          "everySeconds": 86400, "times": 4
         }
       ],
       "inputs": [
         {
-          "inputId": "rowan-is-back", "second": 4906800, "sequence": 1,
+          "inputId": "rowan-is-back", "second": 3265200, "sequence": 1,
           "payload": { "action": "life:Action_Cuddle", "participants": { "doer": "life:Rowan", "other": "life:Pip" } }
         }
       ],
       "must": [
         {
-          "more": { "levelOf": "life:State_Longing", "whose": "life:Pip", "atSecond": 4838400 },
-          "less": { "levelOf": "life:State_Longing", "whose": "life:Pip", "atSecond": 4320000 }
+          "more": { "levelOf": "life:State_Longing", "whose": "life:Pip", "atSecond": 3240000 },
+          "less": { "levelOf": "life:State_Longing", "whose": "life:Pip", "atSecond": 2833200 }
         },
-        { "bodyOf": "life:Pip", "showing": "life:State_Longing", "atSecond": 4838400 },
+        { "bodyOf": "life:Pip", "showing": "life:State_Longing", "atSecond": 3240000 },
         {
-          "more": { "expectationIn": "life:Dimension_Constant", "mindOf": "life:Pip", "expectedOf": "life:Sitter", "atSecond": 4905000 },
-          "less": { "expectationIn": "life:Dimension_Constant", "mindOf": "life:Pip", "expectedOf": "life:Owner", "atSecond": 4905000 }
-        },
-        {
-          "more": { "expectationIn": "life:Dimension_Constant", "mindOf": "life:Pip", "expectedOf": "life:Owner", "atSecond": 5529600 },
-          "less": { "expectationIn": "life:Dimension_Constant", "mindOf": "life:Pip", "expectedOf": "life:Owner", "atSecond": 4905000 }
+          "more": { "expectationIn": "life:Dimension_Constant", "mindOf": "life:Pip", "expectedOf": "life:Sitter", "atSecond": 3263400 },
+          "less": { "expectationIn": "life:Dimension_Constant", "mindOf": "life:Pip", "expectedOf": "life:Owner", "atSecond": 3263400 }
         },
         {
-          "more": { "expectationIn": "life:Dimension_Constant", "mindOf": "life:Pip", "expectedOf": "life:Owner", "atSecond": 5529600 },
-          "less": { "expectationIn": "life:Dimension_Constant", "mindOf": "life:Pip", "expectedOf": "life:Rowan", "atSecond": 5529600 }
+          "more": { "expectationIn": "life:Dimension_Constant", "mindOf": "life:Pip", "expectedOf": "life:Owner", "atSecond": 3564000 },
+          "less": { "expectationIn": "life:Dimension_Constant", "mindOf": "life:Pip", "expectedOf": "life:Owner", "atSecond": 3263400 }
+        },
+        {
+          "more": { "expectationIn": "life:Dimension_Constant", "mindOf": "life:Pip", "expectedOf": "life:Owner", "atSecond": 3564000 },
+          "less": { "expectationIn": "life:Dimension_Constant", "mindOf": "life:Pip", "expectedOf": "life:Rowan", "atSecond": 3564000 }
         }
       ]
     },
     { "@id": "life:ThisWorld", "@type": "World", "lastBoundary": 1641600 },
-    { "@id": "life:Cottage", "@type": "Home", "homeKind": "life:HomeKind_Cottage" },
-    { "@id": "life:Room", "@type": "Place", "placeKind": "life:PlaceKind_Room", "home": "life:Cottage" },
-    { "@id": "life:Owner", "@type": "Caretaker", "whereabouts": { "inPlace": "life:Room" } },
-    { "@id": "life:Rowan", "@type": "Caretaker", "whereabouts": { "inPlace": "life:Room" } },
-    { "@id": "life:Sitter", "@type": "Caretaker", "whereabouts": { "inPlace": "life:Room" } },
+    { "@id": "life:Wilds", "@type": "Home", "homeKind": "life:HomeKind_Wilds" },
+    { "@id": "life:Clearing", "@type": "Place", "placeKind": "life:PlaceKind_Clearing", "home": "life:Wilds" },
+    { "@id": "life:Owner", "@type": "Caretaker", "whereabouts": { "inPlace": "life:Clearing" } },
+    { "@id": "life:Rowan", "@type": "Caretaker", "whereabouts": { "inPlace": "life:Clearing" } },
+    { "@id": "life:Sitter", "@type": "Caretaker", "whereabouts": { "inPlace": "life:Clearing" } },
     {
       "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
-      "whereabouts": { "inPlace": "life:Room" }
+      "whereabouts": { "inPlace": "life:Clearing" }
     }
   ]
 }

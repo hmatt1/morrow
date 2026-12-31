@@ -3,7 +3,7 @@
   "@graph": [
     {
       "@id": "life:Story_Apple", "@type": "Story",
-      "tells": "Pip is fed a rotten apple and is sick for hours. The next day it refuses a fresh one. After many days without any food it eats an apple all the same, is fine, and thinks a little better of apples, though not yet as well as before it was ever sick.",
+      "tells": "Pip is fed a rotten apple and is sick for hours. The next day it refuses a fresh one. After two days without any food it eats an apple all the same, is fine, and thinks a little better of apples, though not yet as well as before it was ever sick.",
       "inputs": [
         {
           "inputId": "rotten-meal", "second": 172860, "sequence": 1,
@@ -11,11 +11,11 @@
         },
         {
           "inputId": "fresh-apple", "second": 259200, "sequence": 1,
-          "payload": { "addsThing": "life:ThingKind_Apple", "location": { "inPlace": "life:Room" } }
+          "payload": { "addsThing": "life:ThingKind_Apple", "location": { "inPlace": "life:Clearing" } }
         },
         {
           "inputId": "cheese", "second": 259200, "sequence": 2,
-          "payload": { "addsThing": "life:ThingKind_Cheese", "location": { "inPlace": "life:Room" } }
+          "payload": { "addsThing": "life:ThingKind_Cheese", "location": { "inPlace": "life:Clearing" } }
         },
         {
           "inputId": "offer-fresh-apple", "second": 259200, "sequence": 3,
@@ -24,11 +24,11 @@
         { "inputId": "apple-taken-away", "second": 259260, "sequence": 1, "payload": { "removesThing": "life:FreshApple" } },
         { "inputId": "cheese-taken-away", "second": 259260, "sequence": 2, "payload": { "removesThing": "life:Cheese" } },
         {
-          "inputId": "late-apple", "second": 1209600, "sequence": 1,
-          "payload": { "addsThing": "life:ThingKind_Apple", "location": { "inPlace": "life:Room" } }
+          "inputId": "late-apple", "second": 432000, "sequence": 1,
+          "payload": { "addsThing": "life:ThingKind_Apple", "location": { "inPlace": "life:Clearing" } }
         },
         {
-          "inputId": "offer-late-apple", "second": 1209600, "sequence": 2,
+          "inputId": "offer-late-apple", "second": 432000, "sequence": 2,
           "payload": { "action": "life:Action_Feed", "participants": { "doer": "life:Owner", "other": "life:Pip", "thing": "life:LateApple" } }
         }
       ],
@@ -51,41 +51,41 @@
           "involving": { "other": "life:Pip", "thing": "life:FreshApple" }
         },
         {
-          "more": { "inclinationTo": "life:Action_Eat", "mindOf": "life:Pip", "atSecond": 1209600, "involving": { "thing": "life:LateApple" } },
+          "more": { "inclinationTo": "life:Action_Eat", "mindOf": "life:Pip", "atSecond": 432000, "involving": { "thing": "life:LateApple" } },
           "less": { "inclinationTo": "life:Action_Eat", "mindOf": "life:Pip", "atSecond": 259200, "involving": { "thing": "life:FreshApple" } }
         },
         {
-          "takesPlace": "life:Action_Feed", "endingAs": "Completed", "fromSecond": 1209600, "bySecond": 1210200,
+          "takesPlace": "life:Action_Feed", "endingAs": "Completed", "fromSecond": 432000, "bySecond": 432600,
           "involving": { "other": "life:Pip", "thing": "life:LateApple" }
         },
         {
-          "more": { "expectationIn": "life:Dimension_Safe", "mindOf": "life:Pip", "expectedOf": "life:ThingKind_Apple", "atSecond": 1382400 },
-          "less": { "expectationIn": "life:Dimension_Safe", "mindOf": "life:Pip", "expectedOf": "life:ThingKind_Apple", "atSecond": 1209600 }
+          "more": { "expectationIn": "life:Dimension_Safe", "mindOf": "life:Pip", "expectedOf": "life:ThingKind_Apple", "atSecond": 604800 },
+          "less": { "expectationIn": "life:Dimension_Safe", "mindOf": "life:Pip", "expectedOf": "life:ThingKind_Apple", "atSecond": 432000 }
         },
         {
           "more": { "expectationIn": "life:Dimension_Safe", "mindOf": "life:Pip", "expectedOf": "life:ThingKind_Apple", "atSecond": 172800 },
-          "less": { "expectationIn": "life:Dimension_Safe", "mindOf": "life:Pip", "expectedOf": "life:ThingKind_Apple", "atSecond": 1382400 }
+          "less": { "expectationIn": "life:Dimension_Safe", "mindOf": "life:Pip", "expectedOf": "life:ThingKind_Apple", "atSecond": 604800 }
         }
       ],
       "mustNever": [
         {
-          "takesPlace": "life:Action_Feed", "endingAs": "Declined", "fromSecond": 1209600, "bySecond": 1210200,
+          "takesPlace": "life:Action_Feed", "endingAs": "Declined", "fromSecond": 432000, "bySecond": 432600,
           "involving": { "other": "life:Pip", "thing": "life:LateApple" }
         }
       ]
     },
 
     { "@id": "life:ThisWorld", "@type": "World", "lastBoundary": 172800 },
-    { "@id": "life:Cottage", "@type": "Home", "homeKind": "life:HomeKind_Cottage" },
-    { "@id": "life:Room", "@type": "Place", "placeKind": "life:PlaceKind_Room", "home": "life:Cottage" },
-    { "@id": "life:Owner", "@type": "Caretaker", "whereabouts": { "inPlace": "life:Room" } },
+    { "@id": "life:Wilds", "@type": "Home", "homeKind": "life:HomeKind_Wilds" },
+    { "@id": "life:Clearing", "@type": "Place", "placeKind": "life:PlaceKind_Clearing", "home": "life:Wilds" },
+    { "@id": "life:Owner", "@type": "Caretaker", "whereabouts": { "inPlace": "life:Clearing" } },
     {
       "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
-      "whereabouts": { "inPlace": "life:Room" },
+      "whereabouts": { "inPlace": "life:Clearing" },
       "stateLevels": { "life:State_Energy": 0.5 }
     },
     {
-      "@id": "life:RottenApple", "@type": "Thing", "thingKind": "life:ThingKind_Apple", "whereabouts": { "inPlace": "life:Room" },
+      "@id": "life:RottenApple", "@type": "Thing", "thingKind": "life:ThingKind_Apple", "whereabouts": { "inPlace": "life:Clearing" },
       "stateLevels": { "life:State_Rot": 1 }
     }
   ]

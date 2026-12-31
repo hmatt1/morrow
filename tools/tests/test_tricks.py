@@ -36,6 +36,20 @@ def took_place(**changed: object) -> Callable[[Copy], object]:
     return lambda life: life.retell("touch", lambda told: told["ThisWorld"].update(occurrences=[said]))
 
 
+def answered(**changed: object) -> Callable[[Copy], object]:
+    """Pip has rolled over because somebody raised a hand. Nobody has said anything to that yet, and the activity is over and forgotten."""
+    answer = {
+        "dimension": "life:Dimension_Praised",
+        "source": "life:Clearing",
+        "action": "life:Action_Tumble",
+        "cues": "life:Action_Tumble",
+    }
+    asked = {"sign": "life:Action_RaiseHand", "signer": "life:Owner"}
+    when = {"dose": 10, "firstSecond": 172700, "lastSecond": 172710, "badOutcome": False}
+    trace = {key: value for key, value in {**answer, **asked, **when, **changed}.items() if value is not None}
+    return lambda life: life.retell("touch", lambda told: told["Pip"].update(traces=[trace]))
+
+
 BROKEN: dict[str, Case] = {
     # Whoever notices a sign was there as it began, so what took place keeps when that was
     "something over that never began": Case(took_place(startSecond=None), "What was Completed or Interrupted had begun, so it says when"),
@@ -78,8 +92,8 @@ BROKEN: dict[str, Case] = {
                 traces=[
                     {
                         "dimension": "life:Dimension_Safe",
-                        "source": "life:Room",
-                        "cues": "life:Room",
+                        "source": "life:Clearing",
+                        "cues": "life:Clearing",
                         "dose": 10,
                         "firstSecond": 100,
                         "lastSecond": 200,
@@ -89,6 +103,10 @@ BROKEN: dict[str, Case] = {
             ),
         ),
         "A trace is of a signal, or of an answer to a sign",
+    ),
+    "an answer that doesn't say what was done": Case(answered(action=None), "and then it says which action that was"),
+    "a meal that says which trick it was": Case(
+        answered(signal="life:Signal_Nourishment", sign=None, signer=None), "it has a signal, or a sign and an action, and never both"
     ),
     "a sign that is over before it began": Case(
         lambda c: c.set("Action_RaiseHand", answeredWithinSeconds=0), "Action_RaiseHand.answeredWithinSeconds"
@@ -107,10 +125,12 @@ BROKEN: dict[str, Case] = {
         lambda c: c.retell("old-tricks", unsigned),
         "What answers a sign is an action, so an impression with a sign has an action as its cue",
     ),
-    "a blanket as an answer": Case(moss(cue="life:Room"), "What answers a sign is an action, so an impression with a sign has an action"),
+    "a blanket as an answer": Case(
+        moss(cue="life:Clearing"), "What answers a sign is an action, so an impression with a sign has an action"
+    ),
     "a trick it knows already": Case(
         lambda c: c.retell(
-            "old-tricks", lambda told: told["Pip"].update(impressions={**told["Moss"]["impressions"], "lastSecond": 950 * 86400 - 60})
+            "old-tricks", lambda told: told["Pip"].update(impressions={**told["Moss"]["impressions"], "lastSecond": 95 * 86400 - 60})
         ),
         "Pip starts with an impression of Action_Tumble",
     ),
@@ -123,6 +143,7 @@ def test_the_build_catches(life: Copy, case: Case) -> None:
 
 
 HONEST = {
+    "a trick that waits to be praised, whatever became of the activity": answered(),
     "what took place before a story": took_place(),
     "what was turned down before a story": took_place(outcome="Declined", startSecond=None),
     "a sign one pet gives another": lambda c: c.add(
@@ -255,7 +276,7 @@ def test_a_young_one_learns_a_trick_by_watching_it_praised() -> None:
     room, pets = a_room("Moss", "Pip")
     elsewhere, others = a_room("Wren")
     pets["Moss"].levels["Trait_Tumbling"] = 0.9
-    for _ in range(29):
+    for _ in range(14):
         asked(room, "Moss")
         for place, asleep in ((room, ("Moss", "Pip")), (elsewhere, ("Wren",))):
             place.rest(place.now + 14 * HOUR)
@@ -265,16 +286,24 @@ def test_a_young_one_learns_a_trick_by_watching_it_praised() -> None:
     assert seen > 0.05 > never == 0
     assert pip.expects_of_answer(PRAISED, "Action_Tumble", (HAND, "Stranger")) > 0, "and what a raised hand asks for, whoever raises it"
     assert pip.levels["Trait_Tumbling"] > wren.levels["Trait_Tumbling"], "it has also got better at it by looking on"
-    assert not pip.relations and room.now > 25 * DAY
+    assert not pip.relations and room.now > 12 * DAY
 
 
 @pytest.mark.parametrize(
-    ("does", "since", "until", "noticed"),
-    [("Sleep", 100, 900, False), ("Sleep", 100, 500, False), ("Sleep", 501, 900, True), ("Romp", 100, 900, True)],
-    ids=["asleep all through", "woken by it", "fell asleep after it", "busy but awake"],
+    ("does", "since", "until", "now_in", "noticed"),
+    [
+        ("Sleep", 100, 900, "Room", False),
+        ("Sleep", 100, 500, "Room", False),
+        ("Sleep", 501, 900, "Room", True),
+        ("Romp", 100, 900, "Room", True),
+        ("Romp", 100, 900, "Garden", False),
+    ],
+    ids=["asleep all through", "woken by it", "fell asleep after it", "busy but awake", "gone elsewhere since"],
 )
-def test_who_was_asleep_as_a_hand_went_up_has_ignored_nobody(does: str, since: int, until: int, noticed: bool) -> None:
-    """Told afterwards, as the page has it, by what an occurrence keeps. The hand goes up at 500 and comes down at 503."""
+def test_who_was_asleep_as_a_hand_went_up_has_ignored_nobody(does: str, since: int, until: int, now_in: str, noticed: bool) -> None:
+    """Told afterwards, as the page has it, by what an occurrence keeps and where the pet is now. The hand goes up at 500 in the room, and
+    comes down at 503. Where anybody else was then nobody has saved, so nothing may ask for it."""
+    assert not {"happensIn", "seenIn"} & set(real().classes["StateLevels"].fields) and "startSecond" in real().classes["Occurrence"].fields
     kept = set(real().classes["Occurrence"].fields)
 
     def occurrence(action: str, began: int, ended: int) -> dict[str, object]:
@@ -283,7 +312,8 @@ def test_who_was_asleep_as_a_hand_went_up_has_ignored_nobody(does: str, since: i
 
     sign, own = occurrence("RaiseHand", 500, 503), occurrence(does, since, until)
     under_way = int(own["startSecond"]) <= int(sign["startSecond"]) <= int(own["second"])
-    assert (not (under_way and real().entry(str(own["event"]))["dullsNoticing"] > 0)) == noticed
+    dulled = under_way and real().entry(str(own["event"]))["dullsNoticing"] > 0
+    assert (now_in == "Room" and not dulled) == noticed
 
 
 def test_nobody_learns_a_trick_in_their_sleep() -> None:
@@ -298,10 +328,59 @@ def test_nobody_learns_a_trick_in_their_sleep() -> None:
     assert awake > 3 * sleeping
 
 
-def test_everything_is_drawn_to_praise_by_the_answer_alone(life: Copy) -> None:
-    """Without a single action that hopes for it, wanting to please is still of use."""
-    life.set("Action_Tumble", hopes=None)
-    assert life.problems() == []
+def test_nobody_does_a_trick_for_praise_without_a_sign() -> None:
+    """No action hopes for it, so wanting to please draws it to nothing but an answer. Nor does it come to expect praise of a person."""
+    o = real()
+    answering = {d.name for d in o.all("DimensionDefinition") if "Answer" in d["credits"]}
+    assert answering == {PRAISED} and [drive.name for drive in o.all("DriveDefinition") if drive["seeks"] in answering]
+    assert not [action.name for action in o.all("ActionDefinition") for hope in action["hopes"] if hope["seeks"] in answering]
+    room, pets = a_room("Pip")
+    for _ in range(12):
+        asked(room, "Pip")
+    about = {(cue, sign) for dimension, cue, _, sign in pets["Pip"].learned if dimension == PRAISED}
+    assert about == {("Action_Tumble", (HAND, "Owner")), ("Action_Tumble", (HAND, None))}
+
+
+def test_a_trick_done_alone_is_learned_like_one_in_front_of_somebody() -> None:
+    learned = []
+    for alone in (False, True):
+        room, pets = a_room("Pip")
+        for _ in range(12):
+            asked(room, "Pip", alone=alone)
+        learned.append(pets["Pip"].expects_of_answer(PRAISED, "Action_Tumble", (HAND, "Owner")))
+    assert learned[0] == pytest.approx(learned[1]) and learned[0] > 0.1
+
+
+def test_what_came_of_an_answer_can_be_told_from_the_save_alone() -> None:
+    """The activity is over and its occurrence is forgotten after some hours, so the trace itself has to say what was done."""
+    traces = real().classes["Traces"].fields["traces"]
+    assert traces.identified_by == ("dimension", "source"), "a signal isn't there in every one, so it can't tell them apart"
+    assert "action" in real().classes["Trace"].fields
+
+
+def test_praise_in_the_very_step_of_a_trick_counts_for_it() -> None:
+    """Learning first notes what was done, and then what came of it."""
+    room, pets = a_room("Pip")
+    room.do("RaiseHand", "Owner", 2, other="Pip")
+    pip = pets["Pip"]
+    room.answer(pip, real().entry("Action_Tumble"), None, (HAND, "Owner"), 1)
+    room.do("Praise", "Owner", 1, other="Pip")
+    assert pip.expects_of_answer(PRAISED, "Action_Tumble", (HAND, "Owner")) > 0
+
+
+def test_whoever_only_comes_in_for_the_praise_learns_nothing_of_the_trick() -> None:
+    learned = {}
+    for comes in ("for all of it", "for the praise", "never"):
+        room, pets = a_room("Moss", "Pip")
+        for _ in range(10):
+            room.elsewhere = set() if comes == "for all of it" else {"Pip"}
+            room.do("RaiseHand", "Owner", 2, other="Moss")
+            room.do("Tumble", "Moss", 10, other="Owner", sign=(HAND, "Owner"))
+            room.elsewhere = {"Pip"} if comes == "never" else set()
+            room.do("Praise", "Owner", 10, other="Moss")
+            room.rest(room.now + 10 * MINUTE)
+        learned[comes] = pets["Pip"].expects_of_answer(PRAISED, "Action_Tumble", (HAND, "Owner"))
+    assert learned["for all of it"] > 0.05 and learned["for the praise"] == learned["never"] == 0
 
 
 # ---- What is expected of an answer, as docs/SIMULATION.md has it ----

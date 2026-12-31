@@ -6,13 +6,13 @@
       "tells": "Bramble comes to visit, and Pip dares it to a race, each on its own phone. Bramble comes in first. Its player ran it as a game and did well, and Pip's player only watched. Both phones hear how well each of the two did, and both come to the same. Bramble comes to think well of racing for that. It is only a race: nobody is hurt.",
       "worlds": [
         {
-          "world": "life:PipsWorld", "holds": ["life:PipsCottage", "life:PipsRoom", "life:Pip"],
+          "world": "life:PipsWorld", "holds": ["life:PipsWilds", "life:PipsClearing", "life:Pip"],
           "inputs": [
             {
-              "inputId": "visit-of-bramble", "second": 8640060, "sequence": 1,
+              "inputId": "visit-of-bramble", "second": 2592060, "sequence": 1,
               "payload": {
                 "visitKey": "alder-b4+birch-2d", "ourPet": "life:Pip", "ourSide": "First", "theirWorldKey": "birch", "theirBranch": "1", "ourRun": "run-1",
-                "theirHomeKey": "birch/1/2", "commonRules": 1, "happensIn": "life:PipsRoom",
+                "theirHomeKey": "birch/1/2", "commonRules": 1, "happensIn": "life:PipsClearing",
                 "introduces": {
                   "key": "birch/1/5", "looks": { "nameShown": "Bramble", "species": "life:Species_Morrow" },
                   "lineages": [{ "key": "birch/1/5", "geneticOrigin": "birch/1/5", "foundedIn": "birch" }]
@@ -20,7 +20,7 @@
               }
             },
             {
-              "inputId": "race-with-bramble", "second": 8640120, "sequence": 1,
+              "inputId": "race-with-bramble", "second": 2592120, "sequence": 1,
               "payload": {
                 "visitKey": "alder-b4+birch-2d",
                 "shares": {
@@ -30,17 +30,17 @@
                 }
               }
             },
-            { "inputId": "goodbye-bramble", "second": 8640600, "sequence": 1, "payload": { "endsVisit": "alder-b4+birch-2d" } }
+            { "inputId": "goodbye-bramble", "second": 2592600, "sequence": 1, "payload": { "endsVisit": "alder-b4+birch-2d" } }
           ]
         },
         {
-          "world": "life:BramblesWorld", "holds": ["life:BramblesCottage", "life:BramblesRoom", "life:Bramble"],
+          "world": "life:BramblesWorld", "holds": ["life:BramblesWilds", "life:BramblesClearing", "life:Bramble"],
           "inputs": [
             {
-              "inputId": "visit-of-pip", "second": 25920060, "sequence": 1,
+              "inputId": "visit-of-pip", "second": 5184060, "sequence": 1,
               "payload": {
                 "visitKey": "alder-b4+birch-2d", "ourPet": "life:Bramble", "ourSide": "Second", "theirWorldKey": "alder", "theirBranch": "1", "ourRun": "run-1",
-                "theirHomeKey": "alder/1/2", "commonRules": 1, "happensIn": "life:BramblesRoom",
+                "theirHomeKey": "alder/1/2", "commonRules": 1, "happensIn": "life:BramblesClearing",
                 "introduces": {
                   "key": "alder/1/5", "looks": { "nameShown": "Pip", "species": "life:Species_Morrow" },
                   "lineages": [{ "key": "alder/1/5", "geneticOrigin": "alder/1/5", "foundedIn": "alder" }]
@@ -48,7 +48,7 @@
               }
             },
             {
-              "inputId": "race-with-pip", "second": 25920120, "sequence": 1,
+              "inputId": "race-with-pip", "second": 5184120, "sequence": 1,
               "payload": {
                 "visitKey": "alder-b4+birch-2d",
                 "shares": {
@@ -58,7 +58,7 @@
                 }
               }
             },
-            { "inputId": "goodbye-pip", "second": 25920600, "sequence": 1, "payload": { "endsVisit": "alder-b4+birch-2d" } }
+            { "inputId": "goodbye-pip", "second": 5184600, "sequence": 1, "payload": { "endsVisit": "alder-b4+birch-2d" } }
           ]
         }
       ],
@@ -69,41 +69,41 @@
       "must": [
         {
           "takesPlace": "life:Action_Race", "endingAs": "Completed", "wonBy": "life:BrambleOnPipsPhone",
-          "involving": { "doer": "life:Pip", "other": "life:BrambleOnPipsPhone" }, "fromSecond": 8640060, "bySecond": 8640600
+          "involving": { "doer": "life:Pip", "other": "life:BrambleOnPipsPhone" }, "fromSecond": 2592060, "bySecond": 2592600
         },
         {
           "takesPlace": "life:Action_Race", "endingAs": "Completed", "wonBy": "life:Bramble",
-          "involving": { "doer": "life:PipOnBramblesPhone", "other": "life:Bramble" }, "fromSecond": 25920060, "bySecond": 25920600
+          "involving": { "doer": "life:PipOnBramblesPhone", "other": "life:Bramble" }, "fromSecond": 5184060, "bySecond": 5184600
         },
         {
-          "more": { "expectationIn": "life:Dimension_Fun", "mindOf": "life:Bramble", "expectedOf": "life:Action_Race", "atSecond": 25920600 },
-          "less": { "expectationIn": "life:Dimension_Fun", "mindOf": "life:Bramble", "expectedOf": "life:Action_Race", "atSecond": 25920060 }
+          "more": { "expectationIn": "life:Dimension_Fun", "mindOf": "life:Bramble", "expectedOf": "life:Action_Race", "atSecond": 5184600 },
+          "less": { "expectationIn": "life:Dimension_Fun", "mindOf": "life:Bramble", "expectedOf": "life:Action_Race", "atSecond": 5184060 }
         }
       ],
       "mustNever": [
         {
           "takesPlace": "life:Action_Race", "endingAs": "Completed", "wonBy": "life:Pip",
-          "involving": { "doer": "life:Pip", "other": "life:BrambleOnPipsPhone" }, "fromSecond": 8640060, "bySecond": 8640600
+          "involving": { "doer": "life:Pip", "other": "life:BrambleOnPipsPhone" }, "fromSecond": 2592060, "bySecond": 2592600
         },
         {
           "takesPlace": "life:Action_Race", "endingAs": "Completed", "wonBy": "life:PipOnBramblesPhone",
-          "involving": { "doer": "life:PipOnBramblesPhone", "other": "life:Bramble" }, "fromSecond": 25920060, "bySecond": 25920600
+          "involving": { "doer": "life:PipOnBramblesPhone", "other": "life:Bramble" }, "fromSecond": 5184060, "bySecond": 5184600
         }
       ]
     },
-    { "@id": "life:PipsWorld", "@type": "World", "lastBoundary": 8640000, "worldKey": "alder", "branch": "1" },
-    { "@id": "life:PipsCottage", "@type": "Home", "homeKind": "life:HomeKind_Cottage", "key": "alder/1/2" },
-    { "@id": "life:PipsRoom", "@type": "Place", "placeKind": "life:PlaceKind_Room", "home": "life:PipsCottage" },
+    { "@id": "life:PipsWorld", "@type": "World", "lastBoundary": 2592000, "worldKey": "alder", "branch": "1" },
+    { "@id": "life:PipsWilds", "@type": "Home", "homeKind": "life:HomeKind_Wilds", "key": "alder/1/2" },
+    { "@id": "life:PipsClearing", "@type": "Place", "placeKind": "life:PlaceKind_Clearing", "home": "life:PipsWilds" },
     {
       "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
-      "whereabouts": { "inPlace": "life:PipsRoom" }, "traitLevels": { "life:Trait_MuscleStrength": 0.5 }, "key": "alder/1/5"
+      "whereabouts": { "inPlace": "life:PipsClearing" }, "traitLevels": { "life:Trait_MuscleStrength": 0.5 }, "key": "alder/1/5"
     },
-    { "@id": "life:BramblesWorld", "@type": "World", "lastBoundary": 25920000, "worldKey": "birch", "branch": "1" },
-    { "@id": "life:BramblesCottage", "@type": "Home", "homeKind": "life:HomeKind_Cottage", "key": "birch/1/2" },
-    { "@id": "life:BramblesRoom", "@type": "Place", "placeKind": "life:PlaceKind_Room", "home": "life:BramblesCottage" },
+    { "@id": "life:BramblesWorld", "@type": "World", "lastBoundary": 5184000, "worldKey": "birch", "branch": "1" },
+    { "@id": "life:BramblesWilds", "@type": "Home", "homeKind": "life:HomeKind_Wilds", "key": "birch/1/2" },
+    { "@id": "life:BramblesClearing", "@type": "Place", "placeKind": "life:PlaceKind_Clearing", "home": "life:BramblesWilds" },
     {
       "@id": "life:Bramble", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
-      "whereabouts": { "inPlace": "life:BramblesRoom" }, "traitLevels": { "life:Trait_MuscleStrength": 0.5 }, "key": "birch/1/5"
+      "whereabouts": { "inPlace": "life:BramblesClearing" }, "traitLevels": { "life:Trait_MuscleStrength": 0.5 }, "key": "birch/1/5"
     }
   ]
 }

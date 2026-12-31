@@ -7,6 +7,7 @@
     { "@id": "life:Expression_TiredEyes", "@type": "ExpressionDefinition", "summary": "Its eyelids sink, on as many eyes as it has.", "shows": "life:State_Tiredness", "gesture": "Droop", "where": [{ "channel": "life:Channel_Seeing", "atLeast": 0.3 }] },
     { "@id": "life:Expression_UpsetTeeth", "@type": "ExpressionDefinition", "summary": "It shows its teeth.", "shows": "life:State_Stress", "gesture": "Raise", "where": [{ "growsFrom": "life:Region_Muzzle" }, { "channel": "life:Channel_Hardness", "atLeast": 0.5 }] },
     { "@id": "life:Expression_DelightedMouth", "@type": "ExpressionDefinition", "summary": "The corners of its mouth go up.", "shows": "life:State_Delight", "gesture": "Raise", "where": [{ "channel": "life:Channel_Opening", "atLeast": 0.2 }] },
+    { "@id": "life:Expression_Hungry", "@type": "ExpressionDefinition", "summary": "Its belly falls in.", "shows": "life:State_Hunger", "gesture": "Flatten", "region": "life:Region_Belly" },
     { "@id": "life:Expression_Delighted", "@type": "ExpressionDefinition", "summary": "It wiggles all over.", "shows": "life:State_Delight", "gesture": "Sway" },
     { "@id": "life:Expression_Sick", "@type": "ExpressionDefinition", "summary": "Its face goes pale.", "shows": "life:State_Nausea", "gesture": "Fade", "region": "life:Region_Face" },
     { "@id": "life:Expression_Hurt", "@type": "ExpressionDefinition", "summary": "Its feet tremble under it.", "shows": "life:State_Injury", "gesture": "Tremble", "region": "life:Region_Feet" },

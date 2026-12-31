@@ -10,38 +10,38 @@
             "inputId": "owner-raises-a-hand", "second": 1778400, "sequence": 1,
             "payload": { "action": "life:Action_RaiseHand", "participants": { "doer": "life:Owner", "other": "life:Pip" } }
           },
-          "everySeconds": 86400, "times": 39
+          "everySeconds": 86400, "times": 20
         },
         {
           "input": {
             "inputId": "owner-is-glad", "second": 1778430, "sequence": 1,
             "payload": { "action": "life:Action_Praise", "participants": { "doer": "life:Owner", "other": "life:Pip" } }
           },
-          "everySeconds": 86400, "times": 39
+          "everySeconds": 86400, "times": 20
         },
         {
           "input": {
             "inputId": "stranger-raises-a-hand", "second": 1782000, "sequence": 1,
             "payload": { "action": "life:Action_RaiseHand", "participants": { "doer": "life:Stranger", "other": "life:Pip" } }
           },
-          "everySeconds": 86400, "times": 39
+          "everySeconds": 86400, "times": 20
         }
       ],
       "must": [
         {
           "inSomeWorld": [
             {
-              "takesPlace": "life:Action_Tumble", "endingAs": "Completed", "involving": { "doer": "life:Pip", "other": "life:Owner" }, "fromSecond": 4320000,
-              "bySecond": 5184000
+              "takesPlace": "life:Action_Tumble", "endingAs": "Completed", "involving": { "doer": "life:Pip", "other": "life:Owner" }, "fromSecond": 3024000,
+              "bySecond": 3456000
             },
             {
               "more": {
                 "inclinationTo": "life:Action_Tumble", "mindOf": "life:Pip", "involving": { "other": "life:Owner" }, "sign": "life:Action_RaiseHand",
-                "signer": "life:Owner", "atSecond": 5184000
+                "signer": "life:Owner", "atSecond": 3456000
               },
               "less": {
                 "inclinationTo": "life:Action_Tumble", "mindOf": "life:Pip", "involving": { "other": "life:Stranger" }, "sign": "life:Action_RaiseHand",
-                "signer": "life:Stranger", "atSecond": 5184000
+                "signer": "life:Stranger", "atSecond": 3456000
               }
             }
           ]
@@ -49,13 +49,13 @@
       ]
     },
     { "@id": "life:ThisWorld", "@type": "World", "lastBoundary": 1728000 },
-    { "@id": "life:Cottage", "@type": "Home", "homeKind": "life:HomeKind_Cottage" },
-    { "@id": "life:Room", "@type": "Place", "placeKind": "life:PlaceKind_Room", "home": "life:Cottage" },
-    { "@id": "life:Owner", "@type": "Caretaker", "whereabouts": { "inPlace": "life:Room" } },
-    { "@id": "life:Stranger", "@type": "Caretaker", "whereabouts": { "inPlace": "life:Room" } },
+    { "@id": "life:Wilds", "@type": "Home", "homeKind": "life:HomeKind_Wilds" },
+    { "@id": "life:Clearing", "@type": "Place", "placeKind": "life:PlaceKind_Clearing", "home": "life:Wilds" },
+    { "@id": "life:Owner", "@type": "Caretaker", "whereabouts": { "inPlace": "life:Clearing" } },
+    { "@id": "life:Stranger", "@type": "Caretaker", "whereabouts": { "inPlace": "life:Clearing" } },
     {
       "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
-      "whereabouts": { "inPlace": "life:Room" }
+      "whereabouts": { "inPlace": "life:Clearing" }
     }
   ]
 }

@@ -4,19 +4,19 @@
     {
       "@id": "life:Story_NoEars", "@type": "Story",
       "tells": "In Moth's family the ears got lost, and the eyes too. It has been out in the snow for too long and is dangerously cold. It has no ears to hang, no tail to tuck in and no eyes to look up with, and still its player can see that it is ill.",
-      "must": [{ "bodyOf": "life:Moth", "showing": "life:WarningSign_Shivering", "atSecond": 12960120 }]
+      "must": [{ "bodyOf": "life:Moth", "showing": "life:WarningSign_Shivering", "atSecond": 3024120 }]
     },
-    { "@id": "life:ThisWorld", "@type": "World", "lastBoundary": 12960000, "createdAt": 1751587200 },
-    { "@id": "life:Cottage", "@type": "Home", "homeKind": "life:HomeKind_Cottage", "key": "alder/1/2" },
-    { "@id": "life:Garden", "@type": "Place", "placeKind": "life:PlaceKind_Garden", "home": "life:Cottage" },
+    { "@id": "life:ThisWorld", "@type": "World", "lastBoundary": 3024000, "createdAt": 1761523200 },
+    { "@id": "life:Wilds", "@type": "Home", "homeKind": "life:HomeKind_Wilds", "key": "alder/1/2" },
+    { "@id": "life:Clearing", "@type": "Place", "placeKind": "life:PlaceKind_Clearing", "home": "life:Wilds" },
     {
       "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
-      "whereabouts": { "inPlace": "life:Garden" }, "key": "alder/1/5"
+      "whereabouts": { "inPlace": "life:Clearing" }, "key": "alder/1/5"
     },
     { "@id": "life:Bramble", "@type": "Outsider", "key": "birch/1/5", "geneticOrigin": "birch/1/5", "descent": { "foundedIn": "birch" } },
     {
-      "@id": "life:Moth", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 8380800, "hatchedSecond": 8640000,
-      "whereabouts": { "inPlace": "life:Garden" }, "key": "alder/1/2/c0+birch/1/2/77/child/1", "geneticOrigin": "alder/1/2/c0+birch/1/2/77/origin/1",
+      "@id": "life:Moth", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 1728000, "hatchedSecond": 1857600,
+      "whereabouts": { "inPlace": "life:Clearing" }, "key": "alder/1/2/c0+birch/1/2/77/child/1", "geneticOrigin": "alder/1/2/c0+birch/1/2/77/origin/1",
       "descent": { "firstParent": "life:Pip", "secondParent": "life:Bramble" }, "stateLevels": { "life:State_Warmth": 0.05 },
       "firstSet": {
         "blocks": [

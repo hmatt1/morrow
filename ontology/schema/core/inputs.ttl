@@ -101,7 +101,7 @@ life:Found a owl:Class ;
 life:EstablishHome a owl:Class ;
     rdfs:subClassOf life:Request ;
     life:recognizedBy life:establishes ;
-    rdfs:comment "A new home opens, with all the places of its kind. It is refused when the world has as many of that kind as it can." .
+    rdfs:comment "A new home opens, with all the places of its kind and the passages between them. It is refused when the world has as many of that kind as it can." .
 
 life:ChangePolicy a owl:Class ;
     rdfs:subClassOf life:Request ;

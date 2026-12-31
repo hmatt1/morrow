@@ -11,7 +11,7 @@ from conftest import Case, Copy, forgets, real
 from morrow_ontology.causality import PARTNERS, reach, withheld
 
 DAY = 86400
-BEGINS = 200 * DAY  # when Bramble comes to visit, in the story of the promise
+BEGINS = 50 * DAY  # when Bramble comes to visit, in the story of the promise
 TOWARD_OTHER = {"quantity": "life:Reading_Missing", "about": "Other"}
 MISSED = {"quantity": "life:Reading_Missing", "about": "Doer"}
 
@@ -23,19 +23,20 @@ def retold(change: Callable[[dict[str, dict]], object], file: str = "promise") -
 def knows(whom: str, *bonds: dict, met: int = 0, together: int = 100, **changed: object) -> dict:
     turns = 2 * len(bonds) - (bool(bonds) and "endedSecond" not in bonds[-1])
     between = {"bonds": list(bonds), "bondTurns": turns} if bonds else {}
-    return {"withWhom": f"life:{whom}", "metSecond": met, "togetherSecond": together, **between, **changed}
+    return {"withWhom": f"life:{whom}", "metSecond": met, "togetherSecond": together, "apartSecond": together, **between, **changed}
 
 
 def related(who: str, *relations: dict, file: str = "promise") -> Callable[[Copy], object]:
     return retold(lambda told: told[who].update(relations=list(relations)), file)
 
 
-def two_at_home(first: tuple[dict, ...], second: tuple[dict, ...], **moss: object) -> Callable[[Copy], object]:
+def two_at_home(first: tuple[dict, ...], second: tuple[dict, ...], turns: int | None = None, **moss: object) -> Callable[[Copy], object]:
     """Pip and Moss live in one room, and each knows something of the other."""
+    counted = {"bondTurns": turns} if turns else {}
 
     def change(told: dict[str, dict]) -> None:
-        told["Pip"].update(relations=[knows("Moss", *first)])
-        told["Moss"].update(relations=[knows("Pip", *second)], **moss)
+        told["Pip"].update(relations=[knows("Moss", *first, **counted)])
+        told["Moss"].update(relations=[knows("Pip", *second, **counted)], **moss)
 
     return retold(change, "touch")
 
@@ -82,7 +83,13 @@ def kin_who_must(told: dict[str, dict]) -> None:
 def promised_before(told: dict[str, dict]) -> None:
     """Pip met a child of its own before the story began, and promised itself to it."""
     promise = {"eventNumber": 1, "played": "life:Action_PromiseEachOther", "doneBy": "First", "outcome": "Completed", "bondTurns": 1}
-    visit = {"visitKey": "alder-01+dell-02", "ourPet": "life:Pip", "ourSide": "First", "guest": "life:Reed", "happensIn": "life:PipsRoom"}
+    visit = {
+        "visitKey": "alder-01+dell-02",
+        "ourPet": "life:Pip",
+        "ourSide": "First",
+        "guest": "life:Reed",
+        "happensIn": "life:PipsClearing",
+    }
     homes = {"ourHomeKey": "alder/1/2", "theirHomeKey": "dell/1/2", "theirWorldKey": "dell", "theirBranch": "1", "commonRules": 1}
     when = {"startSecond": BEGINS - 9000, "endedSecond": BEGINS - 60, "eventsPlayed": 1}
     told["PipsWorld"]["visits"] = [{**visit, **homes, **when, "events": [{**promise, "secondsIn": 60, "lastedSeconds": 100}]}]
@@ -152,7 +159,7 @@ MISSING: dict[str, Case] = {
     ),
     "missing whom it can never care for": Case(
         # Only a thing ever fills it, so nobody is ever expected to.
-        lambda c: c.set("Reading_Missing", reckonedFrom={"tie": "Apart", "caredFor": "life:Dimension_Nourishing", "easesHalfLifeDays": 30}),
+        lambda c: c.set("Reading_Missing", reckonedFrom={"tie": "Apart", "caredFor": "life:Dimension_Nourishing", "easesHalfLifeDays": 10}),
         "Reading_Missing is always 0",
     ),
     "longing for ever": Case(
@@ -160,7 +167,7 @@ MISSING: dict[str, Case] = {
         "Nobody misses anybody for ever, so a tie that is Apart says in easesHalfLifeDays how that eases",
     ),
     "a partnership that eases": Case(
-        lambda c: c.set("Reading_Partnership", reckonedFrom={"tie": "Partners", "easesHalfLifeDays": 30}), "No other tie has it."
+        lambda c: c.set("Reading_Partnership", reckonedFrom={"tie": "Partners", "easesHalfLifeDays": 10}), "No other tie has it."
     ),
     "being with somebody in a mood": Case(
         lambda c: c.set("Drive_Comfort", scaledBy=[{**MISSED, "about": "Partner"}]),
@@ -204,8 +211,8 @@ PARTNERSHIP: dict[str, Case] = {
     "a promise between parent and child": Case(
         retold(
             lambda told: (
-                told["Pip"].update(relations=[knows("Wren", {"startSecond": 150 * DAY}, met=110 * DAY, together=199 * DAY)]),
-                told["Wren"].update(relations=[knows("Pip", {"startSecond": 150 * DAY}, met=110 * DAY, together=199 * DAY)]),
+                told["Pip"].update(relations=[knows("Wren", {"startSecond": 40 * DAY}, met=30 * DAY, together=49 * DAY)]),
+                told["Wren"].update(relations=[knows("Pip", {"startSecond": 40 * DAY}, met=30 * DAY, together=49 * DAY)]),
             )
         ),
         "makes alder/1/5 and alder/1/2/c0+cedar/1/2/60/child/1 partners, but they are close relatives (rule: Game 9)",
@@ -246,7 +253,12 @@ PARTNERSHIP: dict[str, Case] = {
     "a promise that was turned down and counts": Case(
         on_both(outcome="Declined", lastedSeconds=0), "says bondTurns, but it neither begins nor ends a bond"
     ),
-    "news of a bond with nobody here": Case(told_again(bondWith="alder/1/99"), "bond with alder/1/99, but nobody in PipsWorld is"),
+    "news of a bond in no visit": Case(
+        told_again(visitKey="alder-00+birch-00"), "is said in alder-00+birch-00, but no such visit ever begins here"
+    ),
+    "partners without a bond that lasts": Case(
+        related("Pip", knows("Moss", bondTurns=3), file="touch"), "so the two are partners, but there is no bond that lasts"
+    ),
     "news of a bond with a child": Case(
         told_again(bondOf="alder/1/2/c0+cedar/1/2/60/child/1"),
         "makes alder/1/5 and alder/1/2/c0+cedar/1/2/60/child/1 partners, but they are close relatives",
@@ -314,6 +326,11 @@ def eggs_from_partners(c: Copy) -> None:
 
 HONEST = {
     "eggs only between partners": eggs_from_partners,
+    "news of a bond with nobody here": told_again(bondWith="alder/1/99"),
+    "news of a bond with somebody nobody here has heard of": told_again(bondOf="birch/1/77"),
+    "news of a death": told_again(hasDied=True),
+    "partners once, by what another home says": related("Pip", knows("Moss", bondTurns=2), file="touch"),
+    "a bond of which a turn or two was never heard here": two_at_home(({"startSecond": 50},), ({"startSecond": 50},), turns=3),
     "somebody with several partners": lambda c: (c.set("WorldRules_Standard", partnersAtOnce=3), c.retell("touch", two_partners)),
     "a bond that a death ended, and nobody wrote that down": two_at_home(
         ({"startSecond": 50},), ({"startSecond": 50},), isPet=False, death={"second": 5000}
@@ -370,7 +387,7 @@ def test_nobody_is_left_by_closing_the_app() -> None:
     """Nothing that is saved of two, or worked out from it, has a field that could tell whether the app was open."""
     o = real()
     fields = {f.name for name in ("Relation", "Bond", "BetweenTwo") for f in o.classes[name].fields.values()}
-    of_two = {"withWhom", "metSecond", "localDay", "togetherSecond", "bonds", "bondTurns", "startSecond", "endedSecond"}
+    of_two = {"withWhom", "metSecond", "localDay", "togetherSecond", "apartSecond", "bonds", "bondTurns", "startSecond", "endedSecond"}
     assert fields == {*of_two, "tie", "caredFor", "easesHalfLifeDays"}
 
 

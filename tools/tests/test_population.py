@@ -24,7 +24,7 @@ THERE = all((ROOT / "ontology/schema" / name).is_dir() for name in MODULES)
 needs_groups = pytest.mark.skipif(not THERE, reason="this copy has no groups")
 
 DAY = 86400
-BEGINS = 100 * DAY  # when most stories of groups begin
+BEGINS = 30 * DAY  # when most stories of groups begin
 VALLEY, AGES = "wild-valley", "behavior-first"
 DEFINED = {VALLEY: "valley", AGES: "kinds"}
 
@@ -72,11 +72,11 @@ def asks(second: int, **payload: object) -> Callable[[dict[str, dict]], object]:
     return lambda told: told["Story"].setdefault("inputs", []).append(asked)
 
 
-def some(group: str, circumstance: str, second: int = BEGINS + 1000 * DAY) -> dict:
+def some(group: str, circumstance: str, second: int = 400 * DAY) -> dict:
     return {"someOf": f"life:{group}", "areIn": f"life:Circumstance_{circumstance}", "atSecond": second}
 
 
-def tells(group: str, turn: str, other: str | None = None, second: int = BEGINS + 1000 * DAY) -> dict:
+def tells(group: str, turn: str, other: str | None = None, second: int = 400 * DAY) -> dict:
     return {"chronicleOf": f"life:{group}", "tellsOf": turn, "bySecond": second, **({"withGroup": f"life:{other}"} if other else {})}
 
 
@@ -360,9 +360,9 @@ CLAIMED = {
     "following whom nobody let go": hungry(asks(BEGINS + 90, followsOne="life:Hazel"), "follows Hazel, but nobody ever let go of it"),
     "a group out of nowhere": hungry(
         asks(BEGINS + 90, settles="life:Species_Morrow", settlers=3, settlesIn="life:Meadow", settlesBy="life:WayOfLife_Browsing"),
-        "settles a group at 8640090, but founders begin only in a world's first second",
+        "settles a group at 2592090, but founders begin only in a world's first second",
     ),
-    "skipping back": hungry(asks(BEGINS + 90, skipsTo=BEGINS), "but that is no later than 8640090"),
+    "skipping back": hungry(asks(BEGINS + 90, skipsTo=BEGINS), "but that is no later than 2592090"),
     "what never comes together": Case(
         told(AGES, "same-genes", claims("must", {"inSomeWorld": [some("West", "HardyAndThrifty")]})),
         "whoever descends from West, no two sets that are there bring together Gene_Hardiness and Gene_Thrift",
@@ -475,7 +475,7 @@ def remembered(told: dict[str, dict]) -> None:
 
 
 def a_parent(told: dict[str, dict]) -> None:
-    child = {**WILD, "beganSecond": BEGINS - 5 * DAY, "hatchedSecond": BEGINS, "partOf": "life:Herd"}
+    child = {**WILD, "beganSecond": BEGINS - 2 * DAY, "hatchedSecond": BEGINS, "partOf": "life:Herd"}
     also("Kit", "Creature", **child, descent={"firstParent": "life:Hazel", "secondParent": "life:Rue"}, geneticOrigin="alder/1/x/1")(told)
     also("Rue", "Creature", **WILD, partOf="life:Herd", unfollowedSecond=BEGINS - DAY)(told)
     asks(BEGINS + 90, letsGo="life:Hazel")(told)

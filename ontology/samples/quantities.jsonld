@@ -44,7 +44,7 @@
     { "@id": "life:Signal_Medicine", "@type": "SignalDefinition", "summary": "Medicine doing its work." },
     { "@id": "life:Signal_GentleTouch", "@type": "SignalDefinition", "summary": "Being held or stroked kindly." },
     { "@id": "life:Signal_Cover", "@type": "SignalDefinition", "summary": "Being covered, hidden or wrapped up." },
-    { "@id": "life:Signal_Company", "@type": "SignalDefinition", "summary": "Someone being there for it." },
+    { "@id": "life:Signal_Company", "@type": "SignalDefinition", "summary": "Someone being there for it.", "makesUpForHours": 24 },
     { "@id": "life:Signal_AffectionSeen", "@type": "SignalDefinition", "summary": "Seeing someone be tender with somebody else." },
     { "@id": "life:Signal_Novelty", "@type": "SignalDefinition", "summary": "Meeting something it doesn't understand yet." },
     { "@id": "life:Signal_Exertion", "@type": "SignalDefinition", "summary": "Working its muscles." },
@@ -53,6 +53,8 @@
     { "@id": "life:Signal_Slumber", "@type": "SignalDefinition", "summary": "Being asleep." },
     { "@id": "life:Signal_Daylight", "@type": "SignalDefinition", "summary": "Light from the sky." },
     { "@id": "life:Signal_Winter", "@type": "SignalDefinition", "summary": "The depth of winter outside." },
+    { "@id": "life:Signal_Harvest", "@type": "SignalDefinition", "summary": "The time of year when things are ripe." },
+    { "@id": "life:Signal_Startle", "@type": "SignalDefinition", "summary": "Somebody coming too near." },
     { "@id": "life:Signal_ColdAir", "@type": "SignalDefinition", "summary": "Cold air around it." },
     { "@id": "life:Signal_Heat", "@type": "SignalDefinition", "summary": "Warmth from something hot nearby." },
     { "@id": "life:Signal_Lamplight", "@type": "SignalDefinition", "summary": "Light that isn't from the sky." },
@@ -68,9 +70,15 @@
     { "@id": "life:Signal_KindWords", "@type": "SignalDefinition", "summary": "Being told in a warm voice how good that was." },
     { "@id": "life:Signal_RoughPlay", "@type": "SignalDefinition", "summary": "A thing being pushed, rolled and chewed." },
 
-    { "@id": "life:State_Energy", "@type": "StateDefinition", "summary": "The food reserves it has left. Without food they halve in a day and a half.", "describes": "Creature", "startingLevel": 0.8, "restingLevel": 0, "halfLifeHours": 36 },
+    { "@id": "life:State_Energy", "@type": "StateDefinition", "summary": "The food reserves it has left. Without food they halve in eighteen hours.", "describes": "Creature", "startingLevel": 0.8, "restingLevel": 0, "halfLifeHours": 18 },
+    {
+      "@id": "life:State_Hunger", "@type": "StateDefinition",
+      "summary": "How hungry it looks. Nothing depends on it: it is there to be seen a day before hunger makes it ill, and gone soon after it has eaten.",
+      "describes": "Creature", "startingLevel": 0, "restingLevel": 0, "halfLifeHours": 2, "visible": true,
+      "playerSees": "Its belly has fallen in, and it follows whatever you hold in your hand."
+    },
     { "@id": "life:State_Warmth", "@type": "StateDefinition", "summary": "How warm its body is, or the egg it is in.", "describes": "Creature", "during": "Both", "startingLevel": 0.6, "restingLevel": 0.6, "halfLifeHours": 1 },
-    { "@id": "life:State_Incubation", "@type": "StateDefinition", "summary": "How far it is on the way to hatching. Warmth brings it on.", "describes": "Creature", "during": "Egg", "startingLevel": 0 },
+    { "@id": "life:State_Incubation", "@type": "StateDefinition", "summary": "How far it is on the way to hatching. That comes by itself, and warmth brings it on.", "describes": "Creature", "during": "Egg", "startingLevel": 0, "restingLevel": 1, "halfLifeHours": 20 },
     {
       "@id": "life:State_Tiredness", "@type": "StateDefinition",
       "summary": "How much it needs sleep. It builds up by itself.",
@@ -86,7 +94,7 @@
     {
       "@id": "life:State_Company", "@type": "StateDefinition",
       "summary": "How much it has had of others lately. Only somebody being there for it raises this.",
-      "describes": "Creature", "startingLevel": 0.8, "restingLevel": 0, "halfLifeHours": 12
+      "describes": "Creature", "startingLevel": 0.8, "restingLevel": 0, "halfLifeHours": 24
     },
     {
       "@id": "life:State_Delight", "@type": "StateDefinition",
@@ -113,55 +121,59 @@
     },
     {
       "@id": "life:State_Sulking", "@type": "StateDefinition",
-      "summary": "How much it sulks. That is there to be seen, and passes in a day or two. Being held and played with takes it away sooner.",
-      "describes": "Creature", "startingLevel": 0, "restingLevel": 0, "halfLifeHours": 24, "visible": true,
+      "summary": "How much it sulks. That is there to be seen, and passes in a day. Being held and played with takes it away sooner.",
+      "describes": "Creature", "startingLevel": 0, "restingLevel": 0, "halfLifeHours": 16, "visible": true,
       "playerSees": "It lies flat and looks the other way, but stays where it is."
     },
     { "@id": "life:State_Infection", "@type": "StateDefinition", "summary": "How far a cold has taken hold.", "describes": "Creature", "startingLevel": 0, "restingLevel": 0, "halfLifeHours": 24 },
-    { "@id": "life:State_Immunity", "@type": "StateDefinition", "summary": "How well it fights off a cold. It fades over months.", "describes": "Creature", "startingLevel": 0, "restingLevel": 0, "halfLifeHours": 1440 },
+    { "@id": "life:State_Immunity", "@type": "StateDefinition", "summary": "How well it fights off a cold. It fades over weeks.", "describes": "Creature", "startingLevel": 0, "restingLevel": 0, "halfLifeHours": 240 },
 
     { "@id": "life:State_Intact", "@type": "StateDefinition", "summary": "How much is left of it, eaten or worn away.", "describes": "Thing", "startingLevel": 1, "visible": true, "playerSees": "It is whole, or has bites and holes in it." },
     { "@id": "life:State_Sweetness", "@type": "StateDefinition", "summary": "How sweet it tastes.", "describes": "Thing", "startingLevel": 0 },
     { "@id": "life:State_Savoriness", "@type": "StateDefinition", "summary": "How savory it tastes.", "describes": "Thing", "startingLevel": 0 },
     { "@id": "life:State_Rot", "@type": "StateDefinition", "summary": "How far it has spoiled. Something fresh is halfway there after two days.", "describes": "Thing", "startingLevel": 0, "restingLevel": 1, "halfLifeHours": 48 },
     { "@id": "life:State_Gaps", "@type": "StateDefinition", "summary": "How much gets through its walls.", "describes": "Thing", "startingLevel": 0 },
+    { "@id": "life:State_Restlessness", "@type": "StateDefinition", "summary": "How near it is to being off. It leaves within the hour by itself, and at once when somebody gets too near.", "describes": "Thing", "startingLevel": 0, "restingLevel": 1, "halfLifeHours": 0.5 },
+    { "@id": "life:State_Fruiting", "@type": "StateDefinition", "summary": "How much grows there that bears fruit.", "describes": "Place", "startingLevel": 0 },
+    { "@id": "life:State_Flowers", "@type": "StateDefinition", "summary": "How many flowers there are.", "describes": "Place", "startingLevel": 0 },
+    { "@id": "life:State_Water", "@type": "StateDefinition", "summary": "How much water there is.", "describes": "Place", "startingLevel": 0 },
     { "@id": "life:State_Openness", "@type": "StateDefinition", "summary": "How far the weather gets in.", "describes": "Place", "startingLevel": 0.3 },
 
     {
       "@id": "life:Trait_BodySize", "@type": "TraitDefinition",
       "summary": "How large it is, with everything on it. How that is shaped is another matter.",
       "aspect": "Body", "developsDuring": "life:Window_BodyGrowth", "startingLevel": 0.1,
-      "playerSees": "It takes up more of its bed than it used to."
+      "playerSees": "It fills more of the place where it sleeps than it used to."
     },
     {
       "@id": "life:Trait_MuscleStrength", "@type": "TraitDefinition",
-      "summary": "How strong it is. Unused muscle wastes away over months.",
-      "aspect": "Body", "developsDuring": "life:Window_Lifelong", "startingLevel": 0.2, "restingLevel": 0.2, "halfLifeHours": 720,
+      "summary": "How strong it is. Unused muscle wastes away over weeks.",
+      "aspect": "Body", "developsDuring": "life:Window_Lifelong", "startingLevel": 0.2, "restingLevel": 0.2, "halfLifeHours": 120,
       "playerSees": "It pulls itself up onto things it used to slide off."
     },
     {
       "@id": "life:Trait_Tumbling", "@type": "TraitDefinition",
-      "summary": "How well it rolls over head first. It gets better by doing it and by seeing it done well, and what isn't done for months is lost again.",
-      "aspect": "Body", "developsDuring": "life:Window_Lifelong", "startingLevel": 0.05, "restingLevel": 0.05, "halfLifeHours": 720,
+      "summary": "How well it rolls over head first. It gets better by doing it and by seeing it done well, and what isn't done for weeks is lost again.",
+      "aspect": "Body", "developsDuring": "life:Window_Lifelong", "startingLevel": 0.05, "restingLevel": 0.05, "halfLifeHours": 240,
       "playerSees": "It comes out of its roll on its feet, where it used to land on its side."
     },
     {
       "@id": "life:Trait_Vigor", "@type": "TraitDefinition",
       "summary": "How well its body has kept. Good food and calm days build it up over a whole life, and it only ever adds to that life.",
-      "aspect": "Body", "developsDuring": "life:Window_Lifelong", "startingLevel": 0.4, "restingLevel": 0.4, "halfLifeHours": 4320,
+      "aspect": "Body", "developsDuring": "life:Window_Lifelong", "startingLevel": 0.4, "restingLevel": 0.4, "halfLifeHours": 960,
       "playerSees": "Its coat shines, and it is still quick on its feet for its age."
     },
     {
       "@id": "life:Trait_CoatThickness", "@type": "TraitDefinition",
-      "summary": "How thick its coat is, the down on the body itself. It thickens over weeks of cold and thins again afterwards.",
-      "aspect": "Body", "developsDuring": "life:Window_Lifelong", "startingLevel": 0.2, "restingLevel": 0.2, "halfLifeHours": 720,
+      "summary": "How thick its coat is, the down on the body itself. It thickens over days of cold and thins again afterwards.",
+      "aspect": "Body", "developsDuring": "life:Window_Lifelong", "startingLevel": 0.2, "restingLevel": 0.2, "halfLifeHours": 120,
       "playerSees": "It looks rounder and fluffier in winter."
     },
     {
       "@id": "life:Trait_Curiosity", "@type": "TraitDefinition",
       "summary": "How drawn it is to the unfamiliar.",
       "aspect": "Character", "developsDuring": "life:Window_Temperament", "startingLevel": 0.5,
-      "playerSeesLow": "It watches new things from its bed until it is sure of them.",
+      "playerSeesLow": "It watches new things from a way off until it is sure of them.",
       "playerSeesHigh": "It goes up to new things before you have put them down."
     },
     {

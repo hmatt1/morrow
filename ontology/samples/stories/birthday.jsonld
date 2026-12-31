@@ -14,11 +14,11 @@
       ]
     },
     { "@id": "life:ThisWorld", "@type": "World", "lastBoundary": 2160000, "createdAt": 1767225600, "localOffset": 0 },
-    { "@id": "life:Cottage", "@type": "Home", "homeKind": "life:HomeKind_Cottage" },
-    { "@id": "life:Room", "@type": "Place", "placeKind": "life:PlaceKind_Room", "home": "life:Cottage" },
+    { "@id": "life:Wilds", "@type": "Home", "homeKind": "life:HomeKind_Wilds" },
+    { "@id": "life:Clearing", "@type": "Place", "placeKind": "life:PlaceKind_Clearing", "home": "life:Wilds" },
     {
       "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0, "localDay": "2026-01-01",
-      "whereabouts": { "inPlace": "life:Room" }
+      "whereabouts": { "inPlace": "life:Clearing" }
     }
   ]
 }

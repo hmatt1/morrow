@@ -3,34 +3,34 @@
   "@graph": [
     {
       "@id": "life:Story_SecondPair", "@type": "Story",
-      "tells": "Sorrel has a pair of sheets on its back. As its sibling Tansy was conceived the instruction for them was copied on both sides, so Tansy has two pairs. That isn't twice as much for nothing. The second pair grows from what there was for the first, so in some life each of Tansy's sheets stays rounder than Sorrel's. And it doesn't get Tansy round what nobody can have.",
+      "tells": "Sorrel has a pair of sheets on its back. As its sibling Tansy was conceived the instruction for them was copied on both sides, so Tansy has two pairs. That isn't twice as much for nothing. The second pair brings less than it takes, so in some life each of Tansy's sheets stays rounder than Sorrel's. And it doesn't get Tansy round what nobody can have.",
       "must": [
         {
           "inSomeWorld": [
             {
               "more": {
-                "measureOf": "life:Channel_Flatness", "bodyOf": "life:Sorrel", "block": "life:Block_Back", "address": "bud", "atSecond": 13824000
+                "measureOf": "life:Channel_Flatness", "bodyOf": "life:Sorrel", "block": "life:Block_Back", "address": "bud", "atSecond": 3585600
               },
               "less": {
-                "measureOf": "life:Channel_Flatness", "bodyOf": "life:Tansy", "block": "life:Block_Back", "address": "bud", "atSecond": 13824000
+                "measureOf": "life:Channel_Flatness", "bodyOf": "life:Tansy", "block": "life:Block_Back", "address": "bud", "atSecond": 3585600
               }
             }
           ]
         }
       ],
-      "mustNever": [{ "individual": "life:Tansy", "inCircumstance": "life:Circumstance_AllSailAndAllDown", "atSecond": 13824000 }]
+      "mustNever": [{ "individual": "life:Tansy", "inCircumstance": "life:Circumstance_AllSailAndAllDown", "atSecond": 3585600 }]
     },
-    { "@id": "life:ThisWorld", "@type": "World", "lastBoundary": 8640000, "createdAt": 1758585600 },
-    { "@id": "life:Cottage", "@type": "Home", "homeKind": "life:HomeKind_Cottage", "key": "alder/1/2" },
-    { "@id": "life:Room", "@type": "Place", "placeKind": "life:PlaceKind_Room", "home": "life:Cottage" },
+    { "@id": "life:ThisWorld", "@type": "World", "lastBoundary": 1857600, "createdAt": 1765368000 },
+    { "@id": "life:Wilds", "@type": "Home", "homeKind": "life:HomeKind_Wilds", "key": "alder/1/2" },
+    { "@id": "life:Clearing", "@type": "Place", "placeKind": "life:PlaceKind_Clearing", "home": "life:Wilds" },
     {
       "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
-      "whereabouts": { "inPlace": "life:Room" }, "key": "alder/1/5"
+      "whereabouts": { "inPlace": "life:Clearing" }, "key": "alder/1/5"
     },
     { "@id": "life:Bramble", "@type": "Outsider", "key": "birch/1/5", "geneticOrigin": "birch/1/5", "descent": { "foundedIn": "birch" } },
     {
-      "@id": "life:Sorrel", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 8380800, "hatchedSecond": 8640000,
-      "whereabouts": { "inPlace": "life:Room" }, "key": "alder/1/2/c0+birch/1/2/77/child/1", "geneticOrigin": "alder/1/2/c0+birch/1/2/77/origin/1",
+      "@id": "life:Sorrel", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 1728000, "hatchedSecond": 1857600,
+      "whereabouts": { "inPlace": "life:Clearing" }, "key": "alder/1/2/c0+birch/1/2/77/child/1", "geneticOrigin": "alder/1/2/c0+birch/1/2/77/origin/1",
       "descent": { "firstParent": "life:Pip", "secondParent": "life:Bramble" },
       "firstSet": {
         "blocks": [
@@ -102,8 +102,8 @@
       }
     },
     {
-      "@id": "life:Tansy", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 8380800, "hatchedSecond": 8640000,
-      "whereabouts": { "inPlace": "life:Room" }, "key": "alder/1/2/c3+birch/1/2/80/child/1", "geneticOrigin": "alder/1/2/c3+birch/1/2/80/origin/1",
+      "@id": "life:Tansy", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 1728000, "hatchedSecond": 1857600,
+      "whereabouts": { "inPlace": "life:Clearing" }, "key": "alder/1/2/c3+birch/1/2/80/child/1", "geneticOrigin": "alder/1/2/c3+birch/1/2/80/origin/1",
       "descent": { "firstParent": "life:Pip", "secondParent": "life:Bramble" },
       "firstSet": {
         "blocks": [
@@ -121,7 +121,7 @@
                 ]
               },
               {
-                "address": "alder/1/2/c3+birch/1/2/80/origin/1/First/Mutation_SproutCopy/bud", "onRegion": "life:Region_Back", "along": 0.6,
+                "address": "alder/1/2/c3+birch/1/2/80/origin/1/First/Mutation_SproutCopy/bud", "onRegion": "life:Region_Back", "along": 0.66,
                 "around": 0.11, "leaning": 0.5, "turned": 0.1, "mirrored": true, "copiedFrom": "bud",
                 "inheritedLevels": [
                   { "quality": "life:Channel_Length", "level": 1 },
@@ -166,7 +166,7 @@
                 ]
               },
               {
-                "address": "alder/1/2/c3+birch/1/2/80/origin/1/Second/Mutation_SproutCopy/bud", "onRegion": "life:Region_Back", "along": 0.6,
+                "address": "alder/1/2/c3+birch/1/2/80/origin/1/Second/Mutation_SproutCopy/bud", "onRegion": "life:Region_Back", "along": 0.66,
                 "around": 0.11, "leaning": 0.5, "turned": 0.1, "mirrored": true, "copiedFrom": "bud",
                 "inheritedLevels": [
                   { "quality": "life:Channel_Length", "level": 1 },

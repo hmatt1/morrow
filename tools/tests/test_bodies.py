@@ -12,7 +12,7 @@ from morrow_ontology.causality import reach
 from morrow_ontology.inheritance import founding, halfway, is_core, most, rooms, root, shorter_way
 from morrow_ontology.kinship import differences
 from morrow_ontology.model import LIFE, Entry, Reader, load, parse_json
-from morrow_ontology.stories import read_all
+from morrow_ontology.stories import genomes, read_all
 
 
 def core(change: Callable[[dict], object]) -> Callable[[Copy], object]:
@@ -37,6 +37,7 @@ def itself(who: dict) -> dict:
     return next(part for part in who["bodyParts"] if part["address"] == "body")
 
 
+SETS = ("firstSet", "secondSet")
 SETTLED = {"block": "life:Block_Core", "address": "body", "onSide": "Middle"}
 
 
@@ -133,6 +134,10 @@ BROKEN: dict[str, Case] = {
         told(lambda moth: sprouts_of(moth, "Core", "secondSet")[0].update(leaning=0.1)),
         "Moth.bodyParts[0].leaning is 0.9, but halfway between its two sets is 0.5",
     ),
+    "a pet that lies flat though both its sets stand upright": Case(
+        told(lambda moth: ([sprouts_of(moth, "Core", which)[0].update(leaning=0) for which in SETS], itself(moth).update(leaning=1))),
+        "Moth.bodyParts[0].leaning is 1, but halfway between its two sets is 0",
+    ),
     "a body from two sets of which one has none": Case(
         told(lambda moth: moth["secondSet"]["blocks"].pop(0)), "grows from both variants of Block_Core, but only one of its sets has body"
     ),
@@ -157,7 +162,8 @@ BROKEN: dict[str, Case] = {
     ),
     "a gene beside a gene": Case(lambda c: c.set("Mutation_GeneCopy", mutationSize=0.1), "Nothing else has any."),
     "two eyes in one": Case(
-        told(lambda nix: sprouts_of(nix, "Face")[1].update(around=0.12), "Nix"), "sits exactly where eye does, but a copy sits beside"
+        told(lambda nix: sprouts_of(nix, "Face")[1].update(along=0.5, around=0.12), "Nix"),
+        "sits exactly where eye does, but a copy sits beside",
     ),
     # A saved body
     "a pet with two bodies": Case(
@@ -220,6 +226,9 @@ def without(*blocks: str) -> Callable[[Copy], object]:
 
 
 HONEST = {
+    "a pet that is turned all the way round": told(
+        lambda moth: ([sprouts_of(moth, "Core", which)[0].update(turned=0) for which in SETS], itself(moth).update(turned=0.9999999999))
+    ),
     "a kind whose body is as whoever draws it has it": lambda c: (without("Core")(c), fed(None)(c)),
     "founders that lie flat on the ground": core(lambda body: body.update(leaning=1)),
     "founders with one eye": face(lambda sprouts: sprouts.pop(0)),
@@ -346,6 +355,36 @@ def test_a_color_settles_by_the_shorter_way() -> None:
     assert apart(hue, rest) < 0.01 and not any(0.2 < one < 0.9 for one in seen)
 
 
+# ---- A copy sits beside its original ----
+
+
+def beside(along: float, far: float) -> float:
+    """Where a copy sits along what it is on, `far` from its original: as section 7 has it, the other way when it would pass an end."""
+    there = along + far if 0 <= along + far <= 1 else along - far
+    return min(1.0, max(0.0, there))
+
+
+def test_a_copy_never_sits_where_its_original_does_not_even_at_an_end() -> None:
+    chance = random.Random(8)
+    for size in (0.02, 0.08, 0.6, 1.0):
+        for _ in range(200):
+            along, far = chance.choice([0.0, 1.0, chance.random()]), chance.choice([-1, 1]) * chance.uniform(size / 2, size)
+            assert 0 <= beside(along, far) <= 1 and beside(along, far) != along
+    assert beside(0.0, -0.05) == 0.05 and beside(1.0, 0.05) == 0.95, "further out at the root, and further in at the tip"
+
+
+def test_copies_in_stories_sit_beside_their_originals_both_ways() -> None:
+    copies = 0
+    for story in read_all(real())[0]:
+        for block in genomes(story):
+            others = {sprout["address"]: sprout for sprout in block["sprouts"]}
+            for sprout in (one for one in others.values() if "Mutation_SproutCopy/" in one["address"].rsplit("/origin/", 1)[-1]):
+                source = others[sprout["copiedFrom"]]
+                assert sprout["along"] != source["along"] and sprout["around"] != source["around"], sprout.label
+                copies += 1
+    assert copies >= 4
+
+
 # ---- Any number of eyes ----
 
 
@@ -436,7 +475,7 @@ def test_how_large_and_how_downy_it_is_have_one_source_each() -> None:
 MAY_BE_MISSING = "arm beak claw ear eye eyelid fang fin fur horn leg mouth nose paw snout tail tongue tooth teeth trunk whisker wing"
 
 
-@pytest.mark.parametrize("direction", [None, "calm", "mix", "climates"])
+@pytest.mark.parametrize("direction", [None, "calm", "plain", "climates"])
 def test_a_player_never_reads_of_a_part_that_this_body_may_not_have(direction: str | None) -> None:
     o = real(direction)
     told = {

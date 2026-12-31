@@ -3,8 +3,8 @@
   "@graph": [
     {
       "@id": "life:PopulationRules_Standard", "@type": "PopulationRulesDefinition",
-      "summary": "Groups change once a day, and once a month while the world skips ahead.",
-      "changesEveryDays": 1, "skipsEveryDays": 30, "petWantsPerDay": 2, "likenessesKept": 3
+      "summary": "Groups change once a day, and once in ten days while the world skips ahead.",
+      "changesEveryDays": 1, "skipsEveryDays": 10, "petWantsPerDay": 2, "likenessesKept": 3
     },
     {
       "@id": "life:HomeKind_Valley", "@type": "HomeKindDefinition",
@@ -74,7 +74,7 @@
     {
       "@id": "life:Influence_DaylightOnEnergy", "@type": "InfluenceDefinition",
       "summary": "Light feeds whoever has leaves for it, and nobody else.",
-      "cause": "life:Signal_Daylight", "effect": "life:State_Energy", "strength": 0.06, "strengthPer": "life:Timescale_Hour",
+      "cause": "life:Signal_Daylight", "effect": "life:State_Energy", "strength": 0.12, "strengthPer": "life:Timescale_Hour",
       "responseCurve": "Linear", "scaledBy": [{ "quantity": "life:Gene_Leafing" }]
     },
 
@@ -118,9 +118,9 @@
           "perilPerDay": 0.2, "perilScaledBy": [{ "quantity": "life:State_Energy", "inverted": true, "curve": "Saturating" }],
           "perilWhen": [{ "noneOf": [{ "circumstance": "life:Circumstance_GotBerries" }] }]
         },
-        { "perilPerDay": 0.05, "perilWhen": [{ "duringStage": "life:LifeStage_Elder" }] }
+        { "perilPerDay": 0.1, "perilWhen": [{ "duringStage": "life:LifeStage_Elder" }] }
       ],
-      "breeds": { "youngPerDay": 0.03, "breedsWhen": [{ "duringStage": "life:LifeStage_Adult" }], "youngScaledBy": [{ "quantity": "life:State_Energy" }] },
+      "breeds": { "youngPerDay": 0.08, "breedsWhen": [{ "duringStage": "life:LifeStage_Adult" }], "youngScaledBy": [{ "quantity": "life:State_Energy" }] },
       "roams": { "roamsPerDay": 0.1, "roamsTogether": true, "roamsScaledBy": [{ "quantity": "life:Reading_HerdSize" }] },
       "mixChancePerDay": 0.1
     },
@@ -138,7 +138,7 @@
         }
       ],
       "perils": [{ "perilPerDay": 0.1, "perilScaledBy": [{ "quantity": "life:State_Energy", "inverted": true, "curve": "Saturating" }] }],
-      "breeds": { "youngPerDay": 0.01, "breedsWhen": [{ "duringStage": "life:LifeStage_Adult" }], "youngScaledBy": [{ "quantity": "life:State_Energy" }] },
+      "breeds": { "youngPerDay": 0.05, "breedsWhen": [{ "duringStage": "life:LifeStage_Adult" }], "youngScaledBy": [{ "quantity": "life:State_Energy" }] },
       "roams": { "roamsPerDay": 0.02 },
       "mixChancePerDay": 0.5
     },

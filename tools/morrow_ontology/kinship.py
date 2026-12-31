@@ -13,7 +13,7 @@ import math
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 
-from .inheritance import block_problems, depth, is_core, repeated
+from .inheritance import block_problems, depth, is_core, is_twice, repeated
 from .model import Entry, Ontology
 
 RELATED, UNKNOWN, APART = "related", "unknown", "apart"
@@ -156,7 +156,7 @@ def too_new(o: Ontology, holder: Entry, rules: int) -> Iterator[str]:
     """What a genome names that the rules it was agreed under don't have. Both phones must treat that as unknown, or they would come to
     different children."""
     for part in holder.walk():
-        for key in ("species", "block", "gene", "quality", "onRegion"):
+        for key in ("species", "block", "gene", "quality", "onRegion", "copiedFromBlock"):
             if (name := part.get(key)) in o.entries and (since := o.entry(name)["knownSince"]) > rules:
                 yield f"{part.label} names {name}, which only came with rules {since}: what was agreed under {rules} keeps it as unknown"
 
@@ -172,7 +172,7 @@ def strayed(inherited: Entry, side: Entry, terms: Entry) -> Iterator[str]:
         if not variants:
             yield f"{inherited.label} has {block['block']}, which its parent {side['parentKey']} doesn't carry"
             continue
-        reasons = [next(differences(block, variant, terms), None) for variant in variants]
+        reasons = [next(differences(block, variant, terms, carried), None) for variant in variants]
         if all(reasons):
             yield f"{block.label} can't come from either variant that {side['parentKey']} carries: {reasons[0]}"
     kept = {said(unknown) for one in carried for unknown in one["unknowns"]}
@@ -186,24 +186,29 @@ def blocks_of(inherited: Entry) -> set[str]:
     return {block["block"] for block in inherited["blocks"]} | {unknown["unknownName"] for unknown in inherited["unknowns"]}
 
 
-def differences(block: Entry, before: Entry, terms: Entry) -> Iterator[str]:
-    """What no mutation could have made of a block that was handed on. How far a level can shift is a matter of tuning, and isn't asked."""
+def differences(block: Entry, before: Entry, terms: Entry, carried: Iterable[Entry] = ()) -> Iterator[str]:
+    """What no mutation could have made of a block that was handed on, by a parent that carried these two sets. A graft can come from any
+    block of theirs. How far a level can shift is a matter of tuning, and isn't asked."""
     if block["unknowns"] or before["unknowns"]:
         if said(block) != said(before):
             yield "it holds something unknown, so it is passed on letter for letter"
         return
     was = {occurrence["address"]: occurrence for occurrence in before["alleles"] + before["sprouts"]}
     sprouts, new = {sprout["address"]: sprout for sprout in block["sprouts"]}, []
+    there = {sprout["address"]: sprout for sprout in before["sprouts"] if not is_core(sprout)}
+    others = {(one["block"], s["address"]): (s, one) for inherited in carried for one in inherited["blocks"] for s in one["sprouts"]}
     for lost in (one["address"] for one in before["sprouts"] if is_core(one) and one["address"] not in sprouts):
         yield f"{lost} is the body itself, and that is never lost"
     for occurrence in block["alleles"] + block["sprouts"]:
         address, old = occurrence["address"], was.get(occurrence["address"])
-        source = old or was.get(occurrence["copiedFrom"] or "")
+        source, among = old or was.get(occurrence["copiedFrom"] or ""), before
+        if old is None and occurrence.get("copiedFromBlock"):
+            source, among = others.get((occurrence["copiedFromBlock"], occurrence["copiedFrom"]), (None, before))
         if source is None:
             yield f"{address} wasn't there, and is made from nothing that was"
         elif nature(occurrence) != nature(source):
             yield f"{address} is {' and '.join(nature(occurrence))}, but {'was' if old else 'is made from'} {' and '.join(nature(source))}"
-        elif occurrence.cls.name == "Sprout" and occurrence["onSprout"] != source["address"] and place(occurrence) != place(source):
+        elif old and occurrence.cls.name == "Sprout" and place(occurrence) != place(old):
             yield f"{address} is attached elsewhere than what it comes from"
         elif old and occurrence.get("mirrored") != old.get("mirrored"):
             yield f"{address} is there on another number of sides than it was"
@@ -211,6 +216,10 @@ def differences(block: Entry, before: Entry, terms: Entry) -> Iterator[str]:
             yield f"{address} is made from the body itself, and there is only ever one of that"
         elif old is None and occurrence.cls.name == "Sprout":
             new.append(address)
+            if occurrence["onSprout"] not in there and place(occurrence) not in map(place, there.values()):
+                yield f"{address} is attached elsewhere than what it comes from, and neither beside nor on anything that was there"
+            if is_twice(source, {one["address"]: one for one in among["sprouts"]}) and not is_twice(occurrence, sprouts):
+                yield f"{address} is there once, but what it is made from is there on both sides, and stays so"
             if (deep := depth(occurrence, sprouts)) is not None and deep > terms["deepestBranching"]:
                 yield f"{address} is new and {deep} deep, but its terms allow {terms['deepestBranching']}"
     if len(new) > terms["additionsPerPassing"]:

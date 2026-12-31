@@ -22,7 +22,7 @@ life:how a owl:DatatypeProperty ;
 life:partner a owl:ObjectProperty ;
     rdfs:domain [ a owl:Class ; owl:unionOf ( life:Trace life:Experience ) ] ;
     rdfs:range life:Someone ;
-    rdfs:comment "Who was the creature's partner in it: the other of Doer and Other. Missing when it had none, as whoever only watches does." .
+    rdfs:comment "Who the creature was with in it, as the Role Partner says. Missing when that was nobody, as for whoever only watches or does something to a caretaker by itself." .
 
 life:sign a owl:ObjectProperty ;
     rdfs:domain [ a owl:Class ; owl:unionOf ( life:Intent life:Activity life:Trace life:Impression life:InclinationObservation ) ] ;
@@ -164,7 +164,7 @@ life:seenIn a owl:ObjectProperty ;
 
 life:Relation a owl:Class ;
     rdfs:subClassOf life:Record ;
-    rdfs:comment "What there has been between a creature and one other it has done something with. It only says when. With a caretaker that is what the caretaker did: whoever nudges somebody that isn't playing hasn't been with them. What the creature thinks of them is in its impressions, and how much it misses them is worked out from both." .
+    rdfs:comment "What there has been between a creature and one other whose company it has had, or with whom it has begun a bond. It only says when. Company is what it gets from its Partner, so with a caretaker only what that caretaker does counts: whoever nudges somebody that isn't playing hasn't been with them. What the creature thinks of them is in its impressions, and how much it misses them is worked out from both." .
 
 life:withWhom a owl:ObjectProperty ;
     rdfs:domain life:Relation ;
@@ -175,24 +175,30 @@ life:metSecond a owl:DatatypeProperty ;
     rdfs:domain life:Relation ;
     rdfs:range xsd:integer ;
     life:unit life:Seconds ; life:moreMeans "they have known each other for less long" ;
-    rdfs:comment "When what they first did together was over." .
+    rdfs:comment "When it first had their company." .
 
 life:togetherSecond a owl:DatatypeProperty ;
     rdfs:domain life:Relation ;
     rdfs:range xsd:integer ;
     life:unit life:Seconds ; life:moreMeans "they have been apart for less long" ;
-    rdfs:comment "When what they last did together was over: with a caretaker, what that caretaker last did with it. It is only written then, so while they do something it still says since when they had been apart. Being in one place is nothing done together, and whether the app was open says nothing about it." .
+    rdfs:comment "The last moment at which it had their company. Being in one place is no company by itself, and whether the app was open says nothing about it." .
+
+life:apartSecond a owl:DatatypeProperty ;
+    rdfs:domain life:Relation ;
+    rdfs:range xsd:integer ;
+    life:unit life:Seconds ; life:moreMeans "there is less time apart left to make up for" ;
+    rdfs:comment "Since when it has been without them, less what has been made up for. Every minute of their company moves this on, by as much as that signal makesUpForHours, and never past now. So whoever was away for a week isn't back with one touch, and whoever comes every day never has anything to make up for." .
 
 life:bonds a owl:ObjectProperty ;
     rdfs:domain life:Relation ;
     rdfs:range life:Bond ;
-    rdfs:comment "Every time they were partners. Only the last can still last, and it does while bondTurns is odd and both live." .
+    rdfs:comment "Every time they were partners that this world has lived through or taken from another home's word, by its own clock. Only the last can still last, and it does while bondTurns is odd and both live. There can be fewer than bondTurns speaks of: what came and went without this world hearing of it is only in that number." .
 
 life:bondTurns a owl:DatatypeProperty ;
     rdfs:domain [ a owl:Class ; owl:unionOf ( life:Relation life:SharedEvent life:BondTold ) ] ;
     rdfs:range xsd:integer ;
     life:unit life:Count ; life:moreMeans "it is what came later between the two" ;
-    rdfs:comment "How many times two have become partners or ceased to be, together: odd while they are, even while they aren't. Each beginning and each end makes it one more. Of two homes that say something different the one that says more is right, whatever got lost, came late or was forgotten, so nobody has to know in which order anything was said. An event of a visit that begins or ends a bond says what it comes to by that: the next number above what either home had that is odd for a beginning, or even for an end. Missing while two never were partners." .
+    rdfs:comment "How many times two have become partners or ceased to be, together: odd while they are, even while they aren't. Each beginning and each end makes it one more. Of two homes that say something different the one that says more is right, whatever got lost, came late or was forgotten, so nobody has to know in which order anything was said. An event of a visit that begins or ends a bond says what it comes to by that: the next number above what either home had that is odd for a beginning, or even for an end. It can be there without any bonds, and is even then: another home said that the two were partners once, and this world has lived through nothing of that. Missing while two never were partners." .
 
 life:Bond a owl:Class ;
     rdfs:subClassOf life:Record ;
@@ -293,7 +299,7 @@ life:impressions a owl:ObjectProperty ;
 life:Relations a owl:Class ;
     rdfs:subClassOf life:Component ;
     life:ownedBy life:Creature ;
-    rdfs:comment "Whom it has ever done something with, here or on a visit." .
+    rdfs:comment "Whose company it has ever had, here or on a visit." .
 
 life:relations a owl:ObjectProperty ;
     life:storedAs "OwnEntity" ;
@@ -341,11 +347,11 @@ life:Traces a owl:Class ;
 
 life:traces a owl:ObjectProperty ;
     life:storedAs "OwnEntity" ;
-    life:identifiedBy ( life:dimension life:source life:signal ) ;
+    life:identifiedBy ( life:dimension life:source ) ;
     life:untilEnded true ;
     rdfs:domain life:Traces ;
     rdfs:range life:Trace ;
-    rdfs:comment "One for each meal, or whatever else a dimension with a delay looks back on, however many steps it took. A trace's hours running out makes a boundary, and it is removed." .
+    rdfs:comment "One for each meal, or whatever else a dimension with a delay looks back on, however many steps it took. A dimension looks back on one signal or on answers, so what it comes from tells it from every other. A trace's hours running out makes a boundary, and it is removed." .
 
 life:Sightings a owl:Class ;
     rdfs:subClassOf life:Component ;

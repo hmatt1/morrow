@@ -116,8 +116,8 @@ class Copy:
         self.set("Species_Morrow", bodyLimits=limits)
         self.set("Reading_BroadestSurface", fullAt=4)
         self.set("Circumstance_BroadWinged", onlyWhen=[{"quantity": "life:Reading_BroadestSurface", "atLeast": 0.78}])
-        days = {"FreshEgg": (0, 2), "RipeEgg": (2, None), "Newborn": (0, 1), "Infant": (1, 7), "Juvenile": (7, 28), "Adolescent": (28, 90)}
-        for name, (starts, ends) in {**days, "Adult": (90, 900), "Elder": (900, None)}.items():
+        days = {"FreshEgg": (0, 1), "RipeEgg": (1, None), "Newborn": (0, 1), "Infant": (1, 3), "Juvenile": (3, 7), "Adolescent": (7, 14)}
+        for name, (starts, ends) in {**days, "Adult": (14, 100), "Elder": (100, None)}.items():
             self.set(f"LifeStage_{name}", startsAtDay=starts, **({"endsAtDay": ends} if ends else {}))
 
     def lift(self, rule: str) -> None:

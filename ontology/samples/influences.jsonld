@@ -4,19 +4,19 @@
     {
       "@id": "life:Influence_GeneOnBodySize", "@type": "InfluenceDefinition",
       "summary": "Some creatures are born to be large, and some small.",
-      "cause": "life:Gene_BodyGrowth", "effect": "life:Trait_BodySize", "strength": 0.01, "strengthPer": "life:Timescale_Day",
+      "cause": "life:Gene_BodyGrowth", "effect": "life:Trait_BodySize", "strength": 0.07, "strengthPer": "life:Timescale_Day",
       "responseCurve": "Centered"
     },
     {
       "@id": "life:Influence_EnergyOnBodySize", "@type": "InfluenceDefinition",
       "summary": "A well-fed body grows.",
-      "cause": "life:State_Energy", "effect": "life:Trait_BodySize", "strength": 0.012, "strengthPer": "life:Timescale_Day",
+      "cause": "life:State_Energy", "effect": "life:Trait_BodySize", "strength": 0.083, "strengthPer": "life:Timescale_Day",
       "responseCurve": "Linear"
     },
     {
       "@id": "life:Influence_GeneOnEarLength", "@type": "InfluenceDefinition",
       "summary": "Ears follow the family, but only grow on spare food.",
-      "cause": "life:Gene_EarGrowth", "effect": "life:Channel_Length", "strength": 0.04, "strengthPer": "life:Timescale_Day",
+      "cause": "life:Gene_EarGrowth", "effect": "life:Channel_Length", "strength": 0.17, "strengthPer": "life:Timescale_Day",
       "responseCurve": "Linear",
       "where": [{ "growsFrom": "life:Region_Crown" }],
       "onlyWhen": [{ "quantity": "life:State_Energy", "atLeast": 0.6 }]
@@ -24,14 +24,14 @@
     {
       "@id": "life:Influence_EnergyOnLength", "@type": "InfluenceDefinition",
       "summary": "Food to spare makes every part a little longer.",
-      "cause": "life:State_Energy", "effect": "life:Channel_Length", "strength": 0.015, "strengthPer": "life:Timescale_Day",
+      "cause": "life:State_Energy", "effect": "life:Channel_Length", "strength": 0.065, "strengthPer": "life:Timescale_Day",
       "responseCurve": "Linear",
       "onlyWhen": [{ "quantity": "life:State_Energy", "atLeast": 0.6 }]
     },
     {
       "@id": "life:Influence_EnergyOnWidth", "@type": "InfluenceDefinition",
       "summary": "Food to spare makes the body itself a little broader, and no part on it.",
-      "cause": "life:State_Energy", "effect": "life:Channel_Width", "strength": 0.01, "strengthPer": "life:Timescale_Day",
+      "cause": "life:State_Energy", "effect": "life:Channel_Width", "strength": 0.045, "strengthPer": "life:Timescale_Day",
       "responseCurve": "Linear",
       "where": [{ "bodyItself": true }],
       "onlyWhen": [{ "quantity": "life:State_Energy", "atLeast": 0.6 }]
@@ -39,81 +39,105 @@
     {
       "@id": "life:Influence_AirTimeOnFlatness", "@type": "InfluenceDefinition",
       "summary": "Air rushing past flattens what grows on its back.",
-      "cause": "life:Signal_AirTime", "effect": "life:Channel_Flatness", "strength": 0.05, "strengthPer": "life:Timescale_Hour",
+      "cause": "life:Signal_AirTime", "effect": "life:Channel_Flatness", "strength": 0.21, "strengthPer": "life:Timescale_Hour",
       "responseCurve": "Saturating",
       "where": [{ "growsFrom": "life:Region_Back" }]
     },
     {
       "@id": "life:Influence_GeneOnJoining", "@type": "InfluenceDefinition",
       "summary": "In some families skin grows between the parts.",
-      "cause": "life:Gene_Webbing", "effect": "life:Channel_Joining", "strength": 0.05, "strengthPer": "life:Timescale_Day",
+      "cause": "life:Gene_Webbing", "effect": "life:Channel_Joining", "strength": 0.21, "strengthPer": "life:Timescale_Day",
       "responseCurve": "Linear"
     },
     {
       "@id": "life:Influence_AirTimeOnJoining", "@type": "InfluenceDefinition",
       "summary": "A sheet that is stretched in the air grows skin to its neighbors.",
-      "cause": "life:Signal_AirTime", "effect": "life:Channel_Joining", "strength": 0.03, "strengthPer": "life:Timescale_Hour",
+      "cause": "life:Signal_AirTime", "effect": "life:Channel_Joining", "strength": 0.13, "strengthPer": "life:Timescale_Hour",
       "responseCurve": "Saturating",
       "where": [{ "wentToward": "life:Direction_Spread" }]
     },
     {
       "@id": "life:Influence_ColdAirOnDown", "@type": "InfluenceDefinition",
       "summary": "Down thickens in the cold.",
-      "cause": "life:Signal_ColdAir", "effect": "life:Channel_Down", "strength": 0.03, "strengthPer": "life:Timescale_Day",
+      "cause": "life:Signal_ColdAir", "effect": "life:Channel_Down", "strength": 0.12, "strengthPer": "life:Timescale_Day",
       "responseCurve": "Linear"
     },
     {
       "@id": "life:Influence_WarmthOnHue", "@type": "InfluenceDefinition",
       "summary": "A warm egg takes its colors one way round, and a cool one the other.",
-      "cause": "life:State_Warmth", "effect": "life:Channel_Hue", "strength": 0.2, "strengthPer": "life:Timescale_Day",
+      "cause": "life:State_Warmth", "effect": "life:Channel_Hue", "strength": 0.4, "strengthPer": "life:Timescale_Day",
       "responseCurve": "Centered", "during": "Egg"
+    },
+    {
+      "@id": "life:Influence_DaylightOnLightness", "@type": "InfluenceDefinition",
+      "summary": "An egg that lies in bright light pales.",
+      "cause": "life:Signal_Daylight", "effect": "life:Channel_Lightness", "strength": 0.3, "strengthPer": "life:Timescale_Day",
+      "responseCurve": "Linear", "during": "Egg"
+    },
+    {
+      "@id": "life:Influence_ColdAirOnPattern", "@type": "InfluenceDefinition",
+      "summary": "A chill in the egg leaves marks.",
+      "cause": "life:Signal_ColdAir", "effect": "life:Channel_Pattern", "strength": 0.6, "strengthPer": "life:Timescale_Day",
+      "responseCurve": "Linear", "during": "Egg"
+    },
+    {
+      "@id": "life:Influence_DaylightOnGlow", "@type": "InfluenceDefinition",
+      "summary": "In bright light nobody needs to glow, and an egg that lies there loses some of it.",
+      "cause": "life:Signal_Daylight", "effect": "life:Channel_Glow", "strength": -0.2, "strengthPer": "life:Timescale_Day",
+      "responseCurve": "Linear", "during": "Egg"
+    },
+    {
+      "@id": "life:Influence_CoverOnClearness", "@type": "InfluenceDefinition",
+      "summary": "An egg that is wrapped up well has less need of a thick skin.",
+      "cause": "life:Signal_Cover", "effect": "life:Channel_Clearness", "strength": 0.4, "strengthPer": "life:Timescale_Day",
+      "responseCurve": "Linear", "during": "Egg"
     },
     {
       "@id": "life:Influence_CoverOnBend", "@type": "InfluenceDefinition",
       "summary": "Whoever grows up curled in something soft grows curved.",
-      "cause": "life:Signal_Cover", "effect": "life:Channel_Bend", "strength": 0.004, "strengthPer": "life:Timescale_Hour",
+      "cause": "life:Signal_Cover", "effect": "life:Channel_Bend", "strength": 0.017, "strengthPer": "life:Timescale_Hour",
       "responseCurve": "Linear"
     },
     {
       "@id": "life:Influence_ExertionOnHardness", "@type": "InfluenceDefinition",
       "summary": "What is used hard grows hard.",
-      "cause": "life:Signal_Exertion", "effect": "life:Channel_Hardness", "strength": 0.01, "strengthPer": "life:Timescale_Hour",
+      "cause": "life:Signal_Exertion", "effect": "life:Channel_Hardness", "strength": 0.043, "strengthPer": "life:Timescale_Hour",
       "responseCurve": "Saturating"
     },
     {
       "@id": "life:Influence_NourishmentOnOpening", "@type": "InfluenceDefinition",
       "summary": "A mouth that is fed often grows wide.",
-      "cause": "life:Signal_Nourishment", "effect": "life:Channel_Opening", "strength": 0.05, "strengthPer": "life:Timescale_Hour",
+      "cause": "life:Signal_Nourishment", "effect": "life:Channel_Opening", "strength": 1, "strengthPer": "life:Timescale_Hour",
       "responseCurve": "Linear"
     },
     {
       "@id": "life:Influence_DaylightOnSeeing", "@type": "InfluenceDefinition",
       "summary": "In bright light less of an eye is needed, and in the dim it goes on growing.",
-      "cause": "life:Signal_Daylight", "effect": "life:Channel_Seeing", "strength": -0.002, "strengthPer": "life:Timescale_Hour",
+      "cause": "life:Signal_Daylight", "effect": "life:Channel_Seeing", "strength": -0.0086, "strengthPer": "life:Timescale_Hour",
       "responseCurve": "Linear"
     },
     {
       "@id": "life:Influence_WarmthOnIncubation", "@type": "InfluenceDefinition",
       "summary": "The warmer an egg is kept, the sooner it is ready.",
-      "cause": "life:State_Warmth", "effect": "life:State_Incubation", "strength": 0.6, "strengthPer": "life:Timescale_Day",
+      "cause": "life:State_Warmth", "effect": "life:State_Incubation", "strength": 0.4, "strengthPer": "life:Timescale_Day",
       "responseCurve": "Linear", "during": "Egg"
     },
     {
       "@id": "life:Influence_GeneOnMuscleStrength", "@type": "InfluenceDefinition",
       "summary": "Some creatures build muscle easily.",
-      "cause": "life:Gene_MuscleGrowth", "effect": "life:Trait_MuscleStrength", "strength": 0.003, "strengthPer": "life:Timescale_Day",
+      "cause": "life:Gene_MuscleGrowth", "effect": "life:Trait_MuscleStrength", "strength": 0.018, "strengthPer": "life:Timescale_Day",
       "responseCurve": "Centered"
     },
     {
       "@id": "life:Influence_ExertionOnMuscleStrength", "@type": "InfluenceDefinition",
-      "summary": "Muscles grow with use. With an hour of leaping about a day, a creature can climb within a week.",
-      "cause": "life:Signal_Exertion", "effect": "life:Trait_MuscleStrength", "strength": 0.03, "strengthPer": "life:Timescale_Hour",
+      "summary": "Muscles grow with use. With half an hour of leaping about a day, a creature can climb within days.",
+      "cause": "life:Signal_Exertion", "effect": "life:Trait_MuscleStrength", "strength": 0.18, "strengthPer": "life:Timescale_Hour",
       "responseCurve": "Saturating"
     },
     {
       "@id": "life:Influence_PracticeOnTumbling", "@type": "InfluenceDefinition",
       "summary": "Doing it makes it better at it, the more so the nimbler, smaller and younger it is.",
-      "cause": "life:Signal_Tumbling", "effect": "life:Trait_Tumbling", "strength": 1.5, "strengthPer": "life:Timescale_Hour",
+      "cause": "life:Signal_Tumbling", "effect": "life:Trait_Tumbling", "strength": 4.5, "strengthPer": "life:Timescale_Hour",
       "responseCurve": "Linear",
       "scaledBy": [
         { "quantity": "life:Gene_Nimbleness", "curve": "Saturating" }, { "quantity": "life:Trait_BodySize", "curve": "Steep", "inverted": true },
@@ -123,32 +147,32 @@
     {
       "@id": "life:Influence_TumblingSeenOnTumbling", "@type": "InfluenceDefinition",
       "summary": "Seeing it done well teaches some of it, too.",
-      "cause": "life:Signal_TumblingSeen", "effect": "life:Trait_Tumbling", "strength": 0.4, "strengthPer": "life:Timescale_Hour",
+      "cause": "life:Signal_TumblingSeen", "effect": "life:Trait_Tumbling", "strength": 1.2, "strengthPer": "life:Timescale_Hour",
       "responseCurve": "Linear",
       "scaledBy": [{ "quantity": "life:Gene_Nimbleness", "curve": "Saturating" }, { "quantity": "life:Reading_Age", "inverted": true }]
     },
     {
       "@id": "life:Influence_GeneOnVigor", "@type": "InfluenceDefinition",
       "summary": "In some families bodies keep well.",
-      "cause": "life:Gene_LongLife", "effect": "life:Trait_Vigor", "strength": 0.002, "strengthPer": "life:Timescale_Day",
+      "cause": "life:Gene_LongLife", "effect": "life:Trait_Vigor", "strength": 0.004, "strengthPer": "life:Timescale_Day",
       "responseCurve": "Centered"
     },
     {
       "@id": "life:Influence_EnergyOnVigor", "@type": "InfluenceDefinition",
       "summary": "A body that is well fed keeps well.",
-      "cause": "life:State_Energy", "effect": "life:Trait_Vigor", "strength": 0.004, "strengthPer": "life:Timescale_Day",
+      "cause": "life:State_Energy", "effect": "life:Trait_Vigor", "strength": 0.008, "strengthPer": "life:Timescale_Day",
       "responseCurve": "Centered"
     },
     {
       "@id": "life:Influence_TouchOnVigor", "@type": "InfluenceDefinition",
       "summary": "Being held does it good, at any age.",
-      "cause": "life:Signal_GentleTouch", "effect": "life:Trait_Vigor", "strength": 0.01, "strengthPer": "life:Timescale_Hour",
+      "cause": "life:Signal_GentleTouch", "effect": "life:Trait_Vigor", "strength": 0.03, "strengthPer": "life:Timescale_Hour",
       "responseCurve": "Saturating"
     },
     {
       "@id": "life:Influence_PartnerCompanyOnVigor", "@type": "InfluenceDefinition",
       "summary": "Whoever has a partner around keeps well, and so lives a little longer.",
-      "cause": "life:Signal_Company", "effect": "life:Trait_Vigor", "strength": 0.01, "strengthPer": "life:Timescale_Hour",
+      "cause": "life:Signal_Company", "effect": "life:Trait_Vigor", "strength": 0.03, "strengthPer": "life:Timescale_Hour",
       "responseCurve": "Linear",
       "scaledBy": [{ "quantity": "life:Reading_Partnership", "about": "Partner", "curve": "Saturating" }]
     },
@@ -162,79 +186,85 @@
     {
       "@id": "life:Influence_GeneOnCoatThickness", "@type": "InfluenceDefinition",
       "summary": "Thick coats run in families.",
-      "cause": "life:Gene_CoatGrowth", "effect": "life:Trait_CoatThickness", "strength": 0.004, "strengthPer": "life:Timescale_Day",
+      "cause": "life:Gene_CoatGrowth", "effect": "life:Trait_CoatThickness", "strength": 0.024, "strengthPer": "life:Timescale_Day",
       "responseCurve": "Centered"
     },
     {
       "@id": "life:Influence_ColdAirOnCoatThickness", "@type": "InfluenceDefinition",
       "summary": "A coat thickens in the cold.",
-      "cause": "life:Signal_ColdAir", "effect": "life:Trait_CoatThickness", "strength": 0.02, "strengthPer": "life:Timescale_Day",
+      "cause": "life:Signal_ColdAir", "effect": "life:Trait_CoatThickness", "strength": 0.12, "strengthPer": "life:Timescale_Day",
       "responseCurve": "Linear"
     },
 
     {
       "@id": "life:Influence_GeneOnCuriosity", "@type": "InfluenceDefinition",
       "summary": "Some creatures are born inquisitive.",
-      "cause": "life:Gene_NoveltySeeking", "effect": "life:Trait_Curiosity", "strength": 0.012, "strengthPer": "life:Timescale_Day",
+      "cause": "life:Gene_NoveltySeeking", "effect": "life:Trait_Curiosity", "strength": 0.08, "strengthPer": "life:Timescale_Day",
       "responseCurve": "Centered"
     },
     {
       "@id": "life:Influence_NoveltyOnCuriosity", "@type": "InfluenceDefinition",
       "summary": "Meeting new things makes it look for more.",
-      "cause": "life:Signal_Novelty", "effect": "life:Trait_Curiosity", "strength": 0.02, "strengthPer": "life:Timescale_Hour",
+      "cause": "life:Signal_Novelty", "effect": "life:Trait_Curiosity", "strength": 0.13, "strengthPer": "life:Timescale_Hour",
       "responseCurve": "Saturating"
     },
     {
       "@id": "life:Influence_StressOnCuriosity", "@type": "InfluenceDefinition",
       "summary": "An upset creature learns to stay away from new things.",
-      "cause": "life:State_Stress", "effect": "life:Trait_Curiosity", "strength": -0.015, "strengthPer": "life:Timescale_Day",
+      "cause": "life:State_Stress", "effect": "life:Trait_Curiosity", "strength": -0.1, "strengthPer": "life:Timescale_Day",
       "responseCurve": "Linear"
     },
     {
       "@id": "life:Influence_GeneOnTrustfulness", "@type": "InfluenceDefinition",
       "summary": "Some creatures warm to others easily.",
-      "cause": "life:Gene_Sociability", "effect": "life:Trait_Trustfulness", "strength": 0.01, "strengthPer": "life:Timescale_Day",
+      "cause": "life:Gene_Sociability", "effect": "life:Trait_Trustfulness", "strength": 0.06, "strengthPer": "life:Timescale_Day",
       "responseCurve": "Centered"
     },
     {
       "@id": "life:Influence_TouchOnTrustfulness", "@type": "InfluenceDefinition",
       "summary": "Kindness makes it expect kindness.",
-      "cause": "life:Signal_GentleTouch", "effect": "life:Trait_Trustfulness", "strength": 0.03, "strengthPer": "life:Timescale_Hour",
+      "cause": "life:Signal_GentleTouch", "effect": "life:Trait_Trustfulness", "strength": 0.3, "strengthPer": "life:Timescale_Hour",
       "responseCurve": "Saturating"
     },
     {
       "@id": "life:Influence_StressOnTrustfulness", "@type": "InfluenceDefinition",
       "summary": "A creature left upset stops expecting help.",
-      "cause": "life:State_Stress", "effect": "life:Trait_Trustfulness", "strength": -0.02, "strengthPer": "life:Timescale_Day",
+      "cause": "life:State_Stress", "effect": "life:Trait_Trustfulness", "strength": -0.12, "strengthPer": "life:Timescale_Day",
       "responseCurve": "Linear"
     },
 
     {
       "@id": "life:Influence_BalancingOnStretch", "@type": "InfluenceDefinition",
       "summary": "On a young creature that climbs, what is on its back grows long.",
-      "cause": "life:Signal_Balancing", "effect": "life:Direction_Stretch", "strength": 0.05, "strengthPer": "life:Timescale_Hour",
+      "cause": "life:Signal_Balancing", "effect": "life:Direction_Stretch", "strength": 0.25, "strengthPer": "life:Timescale_Hour",
       "responseCurve": "Saturating",
       "where": [{ "growsFrom": "life:Region_Back" }]
     },
     {
       "@id": "life:Influence_AirTimeOnSpread", "@type": "InfluenceDefinition",
       "summary": "On a young creature that is always leaping, what is on its back spreads out.",
-      "cause": "life:Signal_AirTime", "effect": "life:Direction_Spread", "strength": 0.05, "strengthPer": "life:Timescale_Hour",
+      "cause": "life:Signal_AirTime", "effect": "life:Direction_Spread", "strength": 0.25, "strengthPer": "life:Timescale_Hour",
       "responseCurve": "Saturating",
       "where": [{ "growsFrom": "life:Region_Back" }]
     },
     {
       "@id": "life:Influence_ColdAirOnCover", "@type": "InfluenceDefinition",
       "summary": "On a young creature that is often cold, every part turns to keeping it warm.",
-      "cause": "life:Signal_ColdAir", "effect": "life:Direction_Cover", "strength": 0.002, "strengthPer": "life:Timescale_Hour",
+      "cause": "life:Signal_ColdAir", "effect": "life:Direction_Cover", "strength": 0.01, "strengthPer": "life:Timescale_Hour",
       "responseCurve": "Saturating"
     },
 
     {
       "@id": "life:Influence_NourishmentOnEnergy", "@type": "InfluenceDefinition",
-      "summary": "Food fills its reserves.",
-      "cause": "life:Signal_Nourishment", "effect": "life:State_Energy", "strength": 0.15, "strengthPer": "life:Timescale_Minute",
+      "summary": "Food fills its reserves. Two minutes of it are enough for half a day.",
+      "cause": "life:Signal_Nourishment", "effect": "life:State_Energy", "strength": 0.6, "strengthPer": "life:Timescale_Minute",
       "responseCurve": "Linear"
+    },
+    {
+      "@id": "life:Influence_EnergyOnHunger", "@type": "InfluenceDefinition",
+      "summary": "Once less than half of its reserves is left it can be seen that it is hungry.",
+      "cause": "life:State_Energy", "effect": "life:State_Hunger", "strength": -1, "strengthPer": "life:Timescale_Hour",
+      "responseCurve": "Centered"
     },
     {
       "@id": "life:Influence_ExertionOnEnergy", "@type": "InfluenceDefinition",
@@ -245,7 +275,7 @@
     {
       "@id": "life:Influence_ColdAirOnWarmth", "@type": "InfluenceDefinition",
       "summary": "Cold air chills it, less through a thick coat.",
-      "cause": "life:Signal_ColdAir", "effect": "life:State_Warmth", "strength": -0.4, "strengthPer": "life:Timescale_Hour",
+      "cause": "life:Signal_ColdAir", "effect": "life:State_Warmth", "strength": -0.3, "strengthPer": "life:Timescale_Hour",
       "responseCurve": "Linear", "during": "Both",
       "scaledBy": [{ "quantity": "life:Trait_CoatThickness", "inverted": true }]
     },
@@ -278,7 +308,7 @@
     {
       "@id": "life:Influence_CompanyOnCompany", "@type": "InfluenceDefinition",
       "summary": "Somebody being there for it is what it needs from others.",
-      "cause": "life:Signal_Company", "effect": "life:State_Company", "strength": 0.03, "strengthPer": "life:Timescale_Minute",
+      "cause": "life:Signal_Company", "effect": "life:State_Company", "strength": 0.12, "strengthPer": "life:Timescale_Minute",
       "responseCurve": "Linear"
     },
 
@@ -416,7 +446,7 @@
     {
       "@id": "life:Influence_TouchOnDelight", "@type": "InfluenceDefinition",
       "summary": "Being held is nice, also for somebody whom nothing upsets. So a contented creature comes to like whoever holds it.",
-      "cause": "life:Signal_GentleTouch", "effect": "life:State_Delight", "strength": 0.01, "strengthPer": "life:Timescale_Minute",
+      "cause": "life:Signal_GentleTouch", "effect": "life:State_Delight", "strength": 0.03, "strengthPer": "life:Timescale_Minute",
       "responseCurve": "Linear"
     },
     {
@@ -427,33 +457,34 @@
     },
     {
       "@id": "life:Influence_MissingOnLonging", "@type": "InfluenceDefinition",
-      "summary": "Whoever has been without somebody dear for days looks out for them. A few hours hardly count.",
-      "cause": "life:Reading_Missing", "effect": "life:State_Longing", "strength": 0.4, "strengthPer": "life:Timescale_Hour",
+      "summary": "Whoever has been without somebody dear for a day or two looks out for them. A night hardly counts.",
+      "cause": "life:Reading_Missing", "effect": "life:State_Longing", "strength": 0.8, "strengthPer": "life:Timescale_Hour",
       "responseCurve": "Steep"
     },
     {
       "@id": "life:Influence_ReunionOnReassurance", "@type": "InfluenceDefinition",
       "summary": "When somebody it has missed is there for it again, it isn't sure of them at first, whoever of the two came up to whom. So it holds that against them, and against nobody else.",
-      "cause": "life:Signal_Company", "effect": "life:State_Reassurance", "strength": -0.045, "strengthPer": "life:Timescale_Minute",
+      "cause": "life:Signal_Company", "effect": "life:State_Reassurance", "strength": -0.36, "strengthPer": "life:Timescale_Minute",
       "responseCurve": "Linear",
+      "onlyWhen": [{ "quantity": "life:Reading_Missing", "about": "Partner", "atLeast": 0.3 }],
       "scaledBy": [{ "quantity": "life:Reading_Missing", "about": "Partner", "curve": "Steep" }]
     },
     {
       "@id": "life:Influence_TouchOnReassurance", "@type": "InfluenceDefinition",
       "summary": "Being held reassures it, whoever does it.",
-      "cause": "life:Signal_GentleTouch", "effect": "life:State_Reassurance", "strength": 0.003, "strengthPer": "life:Timescale_Minute",
+      "cause": "life:Signal_GentleTouch", "effect": "life:State_Reassurance", "strength": 0.01, "strengthPer": "life:Timescale_Minute",
       "responseCurve": "Linear"
     },
     {
       "@id": "life:Influence_NoveltyOnReassurance", "@type": "InfluenceDefinition",
       "summary": "So does being played with.",
-      "cause": "life:Signal_Novelty", "effect": "life:State_Reassurance", "strength": 0.01, "strengthPer": "life:Timescale_Minute",
+      "cause": "life:Signal_Novelty", "effect": "life:State_Reassurance", "strength": 0.03, "strengthPer": "life:Timescale_Minute",
       "responseCurve": "Linear"
     },
     {
       "@id": "life:Influence_ReassuranceOnSulking", "@type": "InfluenceDefinition",
       "summary": "While it isn't sure of somebody it sulks, and once it is again that passes.",
-      "cause": "life:State_Reassurance", "effect": "life:State_Sulking", "strength": -0.1, "strengthPer": "life:Timescale_Minute",
+      "cause": "life:State_Reassurance", "effect": "life:State_Sulking", "strength": -0.5, "strengthPer": "life:Timescale_Minute",
       "responseCurve": "Centered"
     },
     {
@@ -549,9 +580,15 @@
     },
 
     {
+      "@id": "life:Influence_StartleOnRestlessness", "@type": "InfluenceDefinition",
+      "summary": "Whatever is quick is off when somebody comes too near.",
+      "cause": "life:Signal_Startle", "effect": "life:State_Restlessness", "strength": 1, "strengthPer": "life:Timescale_Minute",
+      "responseCurve": "Linear"
+    },
+    {
       "@id": "life:Influence_BeingEatenOnIntact", "@type": "InfluenceDefinition",
-      "summary": "Food is gone after about four minutes of eating.",
-      "cause": "life:Signal_BeingEaten", "effect": "life:State_Intact", "strength": -0.25, "strengthPer": "life:Timescale_Minute",
+      "summary": "Food is gone after about two minutes of eating.",
+      "cause": "life:Signal_BeingEaten", "effect": "life:State_Intact", "strength": -0.5, "strengthPer": "life:Timescale_Minute",
       "responseCurve": "Linear"
     },
     {

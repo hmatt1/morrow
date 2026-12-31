@@ -4,21 +4,21 @@
     {
       "@id": "life:Story_LastOne", "@type": "Story",
       "tells": "One wild one is left of its herd, and the player follows it. Nobody is counted in the herd any more. But Hazel is still part of it, so the herd is as large as it was and hasn't died out.",
-      "inputs": [{ "inputId": "follows-the-last", "second": 8640060, "sequence": 1, "payload": { "followsOne": "life:LastLife" } }],
-      "arrivals": [{ "newcomer": "life:Hazel", "broughtBy": "follows-the-last" }], "must": [{ "stillItself": "life:Hazel", "atSecond": 8643600 }],
+      "inputs": [{ "inputId": "follows-the-last", "second": 2592060, "sequence": 1, "payload": { "followsOne": "life:LastLife" } }],
+      "arrivals": [{ "newcomer": "life:Hazel", "broughtBy": "follows-the-last" }], "must": [{ "stillItself": "life:Hazel", "atSecond": 2595600 }],
       "mustNever": [
-        { "chronicleOf": "life:Herd", "tellsOf": "DiedOut", "bySecond": 8643600 },
+        { "chronicleOf": "life:Herd", "tellsOf": "DiedOut", "bySecond": 2595600 },
         {
-          "more": { "levelOf": "life:Reading_HerdSize", "whose": "life:Herd", "atSecond": 8640030 },
-          "less": { "levelOf": "life:Reading_HerdSize", "whose": "life:Herd", "atSecond": 8643600 }
+          "more": { "levelOf": "life:Reading_HerdSize", "whose": "life:Herd", "atSecond": 2592030 },
+          "less": { "levelOf": "life:Reading_HerdSize", "whose": "life:Herd", "atSecond": 2595600 }
         },
         {
-          "more": { "levelOf": "life:Reading_HerdSize", "whose": "life:Herd", "atSecond": 8643600 },
-          "less": { "levelOf": "life:Reading_HerdSize", "whose": "life:Herd", "atSecond": 8640030 }
+          "more": { "levelOf": "life:Reading_HerdSize", "whose": "life:Herd", "atSecond": 2595600 },
+          "less": { "levelOf": "life:Reading_HerdSize", "whose": "life:Herd", "atSecond": 2592030 }
         }
       ]
     },
-    { "@id": "life:ThisWorld", "@type": "World", "lastBoundary": 8640000 },
+    { "@id": "life:ThisWorld", "@type": "World", "lastBoundary": 2592000 },
     { "@id": "life:Land", "@type": "Home", "homeKind": "life:HomeKind_Valley" },
     { "@id": "life:Wood", "@type": "Place", "placeKind": "life:PlaceKind_Wood", "home": "life:Land" },
     { "@id": "life:Herd", "@type": "Population", "livesBy": "life:WayOfLife_Browsing", "whereabouts": { "inPlace": "life:Wood" } },

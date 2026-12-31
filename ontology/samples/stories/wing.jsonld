@@ -7,39 +7,39 @@
       "must": [
         {
           "inSomeWorld": [
-            { "individual": "life:GreatGrandchild", "inCircumstance": "life:Circumstance_BroadWinged", "atSecond": 41472000 },
-            { "bodyOf": "life:GreatGrandchild", "block": "life:Block_Back", "address": "bud", "partIs": "Joined", "atSecond": 41472000 }
+            { "individual": "life:GreatGrandchild", "inCircumstance": "life:Circumstance_BroadWinged", "atSecond": 7041600 },
+            { "bodyOf": "life:GreatGrandchild", "block": "life:Block_Back", "address": "bud", "partIs": "Joined", "atSecond": 7041600 }
           ]
         }
       ],
       "mustNever": [
-        { "individual": "life:Fern", "inCircumstance": "life:Circumstance_BroadWinged", "atSecond": 41472000 },
-        { "individual": "life:FernsChild", "inCircumstance": "life:Circumstance_BroadWinged", "atSecond": 41472000 },
-        { "individual": "life:FernsGrandchild", "inCircumstance": "life:Circumstance_BroadWinged", "atSecond": 41472000 }
+        { "individual": "life:Fern", "inCircumstance": "life:Circumstance_BroadWinged", "atSecond": 7041600 },
+        { "individual": "life:FernsChild", "inCircumstance": "life:Circumstance_BroadWinged", "atSecond": 7041600 },
+        { "individual": "life:FernsGrandchild", "inCircumstance": "life:Circumstance_BroadWinged", "atSecond": 7041600 }
       ]
     },
-    { "@id": "life:ThisWorld", "@type": "World", "lastBoundary": 34560000 },
-    { "@id": "life:Cottage", "@type": "Home", "homeKind": "life:HomeKind_Cottage", "key": "alder/1/2" },
-    { "@id": "life:Garden", "@type": "Place", "placeKind": "life:PlaceKind_Garden", "home": "life:Cottage" },
+    { "@id": "life:ThisWorld", "@type": "World", "lastBoundary": 5313600 },
+    { "@id": "life:Wilds", "@type": "Home", "homeKind": "life:HomeKind_Wilds", "key": "alder/1/2" },
+    { "@id": "life:Clearing", "@type": "Place", "placeKind": "life:PlaceKind_Clearing", "home": "life:Wilds" },
     {
       "@id": "life:Fern", "@type": "Creature",
-      "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0, "whereabouts": { "inPlace": "life:Garden" }, "key": "alder/1/5"
+      "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0, "whereabouts": { "inPlace": "life:Clearing" }, "key": "alder/1/5"
     },
     {
       "@id": "life:FernsChild", "@type": "Creature",
-      "species": "life:Species_Morrow", "beganSecond": 8640000, "hatchedSecond": 8899200, "whereabouts": { "inPlace": "life:Garden" },
+      "species": "life:Species_Morrow", "beganSecond": 1728000, "hatchedSecond": 1857600, "whereabouts": { "inPlace": "life:Clearing" },
       "key": "alder/1/2/v1+reed/1/2/10/child/1", "geneticOrigin": "alder/1/2/v1+reed/1/2/10/origin/1",
       "descent": { "firstParent": "life:Fern", "secondParent": "life:Rush" }
     },
     {
       "@id": "life:FernsGrandchild", "@type": "Creature",
-      "species": "life:Species_Morrow", "beganSecond": 17280000, "hatchedSecond": 17539200, "whereabouts": { "inPlace": "life:Garden" },
+      "species": "life:Species_Morrow", "beganSecond": 3456000, "hatchedSecond": 3585600, "whereabouts": { "inPlace": "life:Clearing" },
       "key": "alder/1/2/v2+teal/1/2/20/child/1", "geneticOrigin": "alder/1/2/v2+teal/1/2/20/origin/1",
       "descent": { "firstParent": "life:FernsChild", "secondParent": "life:Teasel" }
     },
     {
       "@id": "life:GreatGrandchild", "@type": "Creature",
-      "species": "life:Species_Morrow", "beganSecond": 34300800, "hatchedSecond": 34560000, "whereabouts": { "inPlace": "life:Garden" },
+      "species": "life:Species_Morrow", "beganSecond": 5184000, "hatchedSecond": 5313600, "whereabouts": { "inPlace": "life:Clearing" },
       "key": "alder/1/2/v3+glen/1/2/30/child/1", "geneticOrigin": "alder/1/2/v3+glen/1/2/30/origin/1",
       "descent": { "firstParent": "life:FernsGrandchild", "secondParent": "life:Vetch" },
       "firstSet": {

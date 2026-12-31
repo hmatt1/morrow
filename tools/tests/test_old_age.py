@@ -8,11 +8,12 @@ from dataclasses import dataclass
 
 import pytest
 from conftest import Case, Copy, forgets, real
-from living import HOUR, MINUTE, Room
+from living import HOUR, MINUTE, Between, Room
+from morrow_ontology.causality import Scene, reach
 from morrow_ontology.structure import old_age_of
 
 DAY = 86400
-NEAR = 985 * DAY
+NEAR = 130 * DAY
 SLEEP = {"quantity": "life:Signal_Slumber", "atLeast": 0.5}
 
 
@@ -36,20 +37,20 @@ def on_a_visit(**ends: int) -> Callable[[Copy], object]:
     """Bramble was with Rue as it died, or had been."""
 
     def change(told: dict[str, dict]) -> None:
-        homes = {"ourHomeKey": told["RuesCottage"]["key"], "theirHomeKey": "cedar/1/2", "theirWorldKey": "cedar", "theirBranch": "1"}
+        homes = {"ourHomeKey": told["RuesWilds"]["key"], "theirHomeKey": "cedar/1/2", "theirWorldKey": "cedar", "theirBranch": "1"}
         visit = {"visitKey": "birch-01+cedar-02", "ourPet": "life:Rue", "ourSide": "First", "guest": "life:Bramble", "commonRules": 1}
-        when = {"happensIn": told["Rue"]["whereabouts"]["inPlace"], "startSecond": 1099 * DAY - 600, "eventsPlayed": 0, **ends}
+        when = {"happensIn": told["Rue"]["whereabouts"]["inPlace"], "startSecond": 149 * DAY - 600, "eventsPlayed": 0, **ends}
         world = told["RuesWorld"]
         world["visits"] = [{**homes, **visit, **when}]
         descent = {"foundedIn": "cedar"}
         told["Bramble"] = {"@id": "life:Bramble", "@type": "Outsider", "key": "cedar/1/5", "geneticOrigin": "cedar/1/5", "descent": descent}
         next(one for one in told["Story"]["worlds"] if one["world"] == world["@id"])["holds"].append("life:Bramble")
 
-    return lambda life: (rue_died(1099 * DAY, nearSeenSecond=1000 * DAY)(life), told(change)(life))
+    return lambda life: (rue_died(149 * DAY, nearSeenSecond=135 * DAY)(life), told(change)(life))
 
 
 def starving(**fields: object) -> dict:
-    return {"serial": 7, "illness": "life:Illness_Starvation", "onsetSecond": 1080 * DAY, **fields}
+    return {"serial": 7, "illness": "life:Illness_Starvation", "onsetSecond": 145 * DAY, **fields}
 
 
 def egg_in(told: dict[str, dict]) -> dict:
@@ -135,6 +136,18 @@ BROKEN: dict[str, Case] = {
         lambda c: c.set("Illness_Cold", warningSign=["life:WarningSign_Sneezing", "life:WarningSign_Fading"]),
         "OldAge_Morrow shows by WarningSign_Fading, and so does Illness_Cold: nobody could tell which it is",
     ),
+    "an egg from somebody who must be old and young at once": Case(
+        lambda c: c.set("Pairing_Friends", alsoWhen=[{"duringStage": "life:LifeStage_Adolescent"}, {"nearItsEnd": True}]),
+        "Pairing_Friends can never come about: there is no age at which it could",
+    ),
+    "a home that is near its end": Case(
+        lambda c: c.set("HomePolicy_Family", admitWhen=[{"nearItsEnd": False}]), "asks what only a creature has (nearItsEnd)"
+    ),
+    "a grown pet that knows nothing of its age": Case(
+        lambda c: c.set("Illness_Cold", setsInWhen=[{"quantity": "life:State_Infection", "atLeast": 0.3}, {"nearItsEnd": True}]),
+        "System_Sickening looks at Illness_Cold.setsInWhen[1], but doesn't know of LastDays",
+        "check_systems_know_enough",
+    ),
     "an end that asks about somebody else": Case(
         age(onlyWhen=[SLEEP, {"expects": "life:Dimension_Comforting", "about": "Other", "atLeast": 0.1}]),
         "OldAge_Morrow.onlyWhen[1] speaks of a Other",
@@ -148,9 +161,26 @@ BROKEN: dict[str, Case] = {
         "System_Dying ends lives, and never in the moment somebody does something with whoever it is, but doesn't know of CurrentIntent",
         "check_systems_know_enough",
     ),
+    "an end that sees what others want and not what it wants itself": Case(
+        lambda c: c.edit(
+            "data/life/systems.jsonld",
+            '"life:CurrentActivity", "life:CurrentIntent", "life:AfterEffects"',
+            '"life:CurrentActivity", "life:AfterEffects"',
+        ),
+        "never in the moment whoever it is does or wants something, or has a friend there, but doesn't know of CurrentIntent",
+        "check_systems_know_enough",
+    ),
+    "an end that waits for music": Case(
+        age(onlyWhen=[SLEEP, {"quantity": "life:Signal_Festivity", "atLeast": 0.1}]),
+        "OldAge_Morrow.onlyWhen[1] waits for Signal_Festivity, but Happening_Birthday.emits[0] gives that too",
+    ),
+    "an end that waits to be held": Case(
+        age(onlyWhen=[{"quantity": "life:Signal_GentleTouch", "atLeast": 0.1}]),
+        "OldAge_Morrow.onlyWhen[0] waits for Signal_GentleTouch, but Action_Cuddle.emits[0] gives that too",
+    ),
     "an end in the middle of a visit": Case(
         forgets("Dying", "Visits"),
-        "System_Dying ends lives, and never in the moment somebody does something with whoever it is, but doesn't know of Visits",
+        "never in the moment whoever it is does or wants something, or has a friend there, but doesn't know of Visits",
         "check_systems_know_enough",
     ),
     "an end beside somebody it can't tell from anybody": Case(
@@ -167,37 +197,37 @@ BROKEN: dict[str, Case] = {
     # Who died of it
     "a death of both": Case(
         rue_died(
-            1099 * DAY,
-            nearSeenSecond=1000 * DAY,
-            ailments=[starving(playerSawSecond=1081 * DAY)],
-            death={"second": 1099 * DAY, "ofOldAge": True, "diedOf": 7},
+            149 * DAY,
+            nearSeenSecond=135 * DAY,
+            ailments=[starving(playerSawSecond=146 * DAY)],
+            death={"second": 149 * DAY, "ofOldAge": True, "diedOf": 7},
         ),
         "Whoever dies of an ailment doesn't die of old age: give diedOf or ofOldAge, and not both",
     ),
     "an old pet found dead by a player who never knew": Case(
-        rue_died(1099 * DAY), "Rue died of old age, but its player never saw that its end was near (rule: Game 5)", "check_pets_die_fairly"
+        rue_died(149 * DAY), "Rue died of old age, but its player never saw that its end was near (rule: Game 5)", "check_pets_die_fairly"
     ),
     "a pet that died of age out of nowhere": Case(
-        rue_died(1099 * DAY, nearSecond=None), "Rue died of old age, but it never showed that its end was near (rule: Game 5)"
+        rue_died(149 * DAY, nearSecond=None), "Rue died of old age, but it never showed that its end was near (rule: Game 5)"
     ),
     "a goodbye of a day": Case(
-        rue_died(1099 * DAY, nearSeenSecond=1098 * DAY),
+        rue_died(149 * DAY, nearSeenSecond=148 * DAY),
         "Rue died of old age 1 days after its player saw that its end was near, and there are always 3 (rule: Game 5)",
     ),
     "hunger that passes for old age": Case(
-        rue_died(1099 * DAY, nearSeenSecond=1000 * DAY, ailments=[starving()]),
+        rue_died(149 * DAY, nearSeenSecond=135 * DAY, ailments=[starving()]),
         "Rue died of old age, but it had Illness_Starvation, which can kill and has a warning and a time of its own (rule: Game 5)",
     ),
     "hunger that ended after it was dead": Case(
-        rue_died(1099 * DAY, nearSeenSecond=1000 * DAY, ailments=[starving(playerSawSecond=1081 * DAY, endedSecond=1099 * DAY + 60)]),
+        rue_died(149 * DAY, nearSeenSecond=135 * DAY, ailments=[starving(playerSawSecond=146 * DAY, endedSecond=149 * DAY + 60)]),
         "Rue died of old age, but it had Illness_Starvation",
     ),
     "an end while its friend was there": Case(
-        on_a_visit(endedSecond=1099 * DAY + 60), "Rue died of old age, but it was with Bramble on birch-01+cedar-02 then"
+        on_a_visit(endedSecond=149 * DAY + 60), "Rue died of old age, but it was with Bramble on birch-01+cedar-02 then"
     ),
     "an end on a visit that isn't over": Case(on_a_visit(), "and nobody does in the middle of a visit"),
     "hunger that was seen, and still passes for old age": Case(
-        rue_died(1099 * DAY, nearSeenSecond=1000 * DAY, ailments=[starving(playerSawSecond=1081 * DAY)]),
+        rue_died(149 * DAY, nearSeenSecond=135 * DAY, ailments=[starving(playerSawSecond=146 * DAY)]),
         "Rue died of old age, but it had Illness_Starvation",
     ),
     "a player who foresaw it": Case(
@@ -206,7 +236,7 @@ BROKEN: dict[str, Case] = {
     "an egg near the end of its life": Case(lambda life: life.retell("two-eggs", lambda t: egg_in(t).update(nearSecond=0)), "nearSecond"),
     # What stories claim
     "seeing an end that isn't near": Case(
-        seen(1000 * DAY + 60, onsetSecond=990 * DAY), "has been near the end of its life since 85536000, but nobody in FernsWorld has"
+        seen(135 * DAY + 60, onsetSecond=131 * DAY), "has been near the end of its life since 11318400, but nobody in FernsWorld has"
     ),
     "a pet that must die unseen": Case(
         told(lambda t: t["Story"]["must"].append({"inSomeWorld": [t["Story"]["mustNever"].pop()]})),
@@ -228,7 +258,7 @@ def without_old_age(life: Copy) -> None:
 
 
 HONEST = {
-    "a pet whose friend had just left": on_a_visit(endedSecond=1099 * DAY - 60),
+    "a pet whose friend had just left": on_a_visit(endedSecond=149 * DAY - 60),
     "a game in which nobody dies of age": without_old_age,
     "an end that waits for nothing": age(onlyWhen=None),
     "an end that waits until its partner is there, or it has none": age(
@@ -242,10 +272,10 @@ HONEST = {
         c.set("Gene_LongLife", keptFor="A game in which families grow old."),
         c.set("Trait_Vigor", keptFor="A game in which care makes lives longer."),
     ),
-    "a pet that died of age, long since understood": rue_died(1099 * DAY, nearSeenSecond=1000 * DAY),
-    "a pet with a cold that died of age": rue_died(1099 * DAY, nearSeenSecond=1000 * DAY, ailments=[starving(illness="life:Illness_Cold")]),
+    "a pet that died of age, long since understood": rue_died(149 * DAY, nearSeenSecond=135 * DAY),
+    "a pet with a cold that died of age": rue_died(149 * DAY, nearSeenSecond=135 * DAY, ailments=[starving(illness="life:Illness_Cold")]),
     "a pet that got over its hunger and died of age": rue_died(
-        1099 * DAY, nearSeenSecond=1000 * DAY, ailments=[starving(playerSawSecond=1081 * DAY, endedSecond=1082 * DAY)]
+        149 * DAY, nearSeenSecond=135 * DAY, ailments=[starving(playerSawSecond=146 * DAY, endedSecond=147 * DAY)]
     ),
 }
 
@@ -256,7 +286,7 @@ def test_the_build_accepts(life: Copy, change: Callable[[Copy], object]) -> None
     assert life.problems() == []
 
 
-@pytest.mark.parametrize("change", [age(fullLifeDays=2000), age(goodbyeDays=400)])
+@pytest.mark.parametrize("change", [age(fullLifeDays=240), age(goodbyeDays=60)])
 def test_how_long_a_life_is_is_tuned_so_a_story_is_only_reported(life: Copy, change: Callable[[Copy], object]) -> None:
     change(life)
     assert any("Fern can't die of age before" in line for line in life.outdated())
@@ -297,7 +327,7 @@ class Old:
         return gone and at_peace and not deadly
 
 
-def lived(chance: random.Random, looks_from: int = 0, days: int = 4000) -> tuple[Old, int | None]:
+def lived(chance: random.Random, looks_from: int = 0, days: int = 500) -> tuple[Old, int | None]:
     pet = Old(chance.random(), chance.random())
     for today in range(days):
         pet.vigor = min(1.0, max(0.0, pet.vigor + chance.uniform(-0.02, 0.02)))
@@ -318,8 +348,8 @@ def test_nobody_dies_of_age_until_their_player_has_looked() -> None:
     chance = random.Random(6)
     goodbye = real().entry("OldAge_Morrow")["goodbyeDays"]
     for _ in range(20):
-        pet, died = lived(chance, looks_from=2500)
-        assert died is not None and died >= 2500 + goodbye
+        pet, died = lived(chance, looks_from=300)
+        assert died is not None and died >= 300 + goodbye
     assert lived(chance, looks_from=9999)[1] is None
 
 
@@ -337,7 +367,7 @@ def test_whoever_has_a_partner_around_lives_longer() -> None:
         pip = room.add("Pip")
         room.add("Moss")
         if partners:
-            pip.relations["Moss"], pip.bonds["Moss"] = (0.0, 0.0), -30.0 * DAY
+            pip.relations["Moss"], pip.bonds["Moss"] = Between(), -30.0 * DAY
         for _ in range(60):
             room.do("SnuggleUp", "Moss", 30 * MINUTE, other="Pip")
             room.rest(room.now + HOUR)
@@ -406,6 +436,22 @@ def test_it_ends_as_it_sleeps_and_nobody_is_there() -> None:
             night.boundary(now, what, dying_knows())
             if night.dead == now:
                 assert not held and what is None and night.felt == "Action_Sleep"
+
+
+def test_eggs_come_once_grown_and_until_the_end_is_near_however_long_a_life_is() -> None:
+    """Somebody who lives for half a year can have young long after another of the same age no longer does."""
+    o, can = real(), reach(real())
+    pairing, rules = o.entry("Pairing_Friends"), o.entry("OldAge_Morrow")
+    grown, first = o.entry("LifeStage_Adult")["startsAtDay"], rules["fullLifeDays"] - rules["nearDays"]
+    last = first + sum(more["moreDays"] for more in rules["longerBy"])
+
+    def possible(age: float, near: bool | None = None) -> bool:
+        asked = pairing["alsoWhen"] if near is None else tuple(t for t in pairing["alsoWhen"] if t.get("nearItsEnd") is None)
+        assert any(test.get("nearItsEnd") is False for test in pairing["alsoWhen"])
+        return can.obstacle(asked, Scene({"Self": ("Self", "Creature"), "Other": ("Other", "Guest")}, ages=(age, age + 0.5))) is None
+
+    assert not possible(grown - 1) and possible(grown) and possible(first + 1) and possible(last - 1) and not possible(last + 1)
+    assert possible(last + 1, near=True), "and it is nothing but the end of its life that stands in the way"
 
 
 def test_the_rules_tell_a_player_so() -> None:

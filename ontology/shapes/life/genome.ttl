@@ -86,11 +86,12 @@ life:MutationShape a sh:NodeShape ;
 
 life:MutationSizeRule a sh:NodeShape ;
     sh:targetClass life:MutationDefinition ;
-    sh:message "A Shift and a Move go some way, and a copied sprout sits some way from its original, so those need mutationSize, that of a Copy above 0. Nothing else has any." ;
+    sh:message "A Shift and a Move go some way, and a copied sprout sits some way from its original, so those need mutationSize, that of a Copy above 0, and so does a Graft. Nothing else has any." ;
     sh:xone (
         [ sh:or ( [ sh:property [ sh:path life:does ; sh:hasValue "Shift"^^life:MutationKind ] ] [ sh:property [ sh:path life:does ; sh:hasValue "Move"^^life:MutationKind ] ] ) ;
           sh:property [ sh:path life:mutationSize ; sh:minCount 1 ] ]
-        [ sh:property [ sh:path life:does ; sh:hasValue "Copy"^^life:MutationKind ] ; sh:property [ sh:path life:appliesTo ; sh:hasValue "Sprouts"^^life:Material ] ;
+        [ sh:or ( [ sh:property [ sh:path life:does ; sh:hasValue "Copy"^^life:MutationKind ] ] [ sh:property [ sh:path life:does ; sh:hasValue "Graft"^^life:MutationKind ] ] ) ;
+          sh:property [ sh:path life:appliesTo ; sh:hasValue "Sprouts"^^life:Material ] ;
           sh:property [ sh:path life:mutationSize ; sh:minCount 1 ; sh:minExclusive 0.0 ] ]
         [ sh:property [ sh:path life:does ; sh:hasValue "Copy"^^life:MutationKind ] ; sh:property [ sh:path life:appliesTo ; sh:hasValue "Alleles"^^life:Material ] ;
           sh:property [ sh:path life:mutationSize ; sh:maxCount 0 ] ]
@@ -100,8 +101,8 @@ life:MutationSizeRule a sh:NodeShape ;
 
 life:MutationMaterialRule a sh:NodeShape ;
     sh:targetClass life:MutationDefinition ;
-    sh:message "Only a sprout is attached anywhere, so only Sprouts can Move or Extend." ;
-    sh:or ( [ sh:property [ sh:path life:appliesTo ; sh:hasValue "Sprouts"^^life:Material ] ] [ sh:not [ sh:property [ sh:path life:does ; sh:hasValue "Move"^^life:MutationKind ] ] ; sh:not [ sh:property [ sh:path life:does ; sh:hasValue "Extend"^^life:MutationKind ] ] ] ) .
+    sh:message "Only a sprout is attached anywhere, so only Sprouts can Move, Extend or be grafted." ;
+    sh:or ( [ sh:property [ sh:path life:appliesTo ; sh:hasValue "Sprouts"^^life:Material ] ] [ sh:not [ sh:property [ sh:path life:does ; sh:hasValue "Move"^^life:MutationKind ] ] ; sh:not [ sh:property [ sh:path life:does ; sh:hasValue "Extend"^^life:MutationKind ] ] ; sh:not [ sh:property [ sh:path life:does ; sh:hasValue "Graft"^^life:MutationKind ] ] ] ) .
 
 life:MutationTargetRule a sh:NodeShape ;
     sh:targetClass life:MutationDefinition ;
@@ -138,7 +139,13 @@ life:SproutShape a sh:NodeShape ;
     sh:closed true ;
     sh:ignoredProperties ( rdf:type ) ;
     sh:property life:AddressField , life:OnRegionField , life:OnSproutField , life:AlongField , life:AroundField , life:LeaningField , life:TurnedField , life:MirroredField , life:CopiedFromField ;
+    sh:property [ sh:path life:copiedFromBlock ; sh:class life:BlockDefinition ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:inheritedLevels ; sh:class life:InheritedLevel ; sh:minCount 1 ] .
+
+life:GraftedFromRule a sh:NodeShape ;
+    sh:targetClass life:Sprout ;
+    sh:message "copiedFromBlock says in which block the address in copiedFrom is, so it needs one." ;
+    sh:or ( [ sh:property [ sh:path life:copiedFromBlock ; sh:maxCount 0 ] ] [ sh:property [ sh:path life:copiedFrom ; sh:minCount 1 ] ] ) .
 
 life:InheritedLevelShape a sh:NodeShape ;
     sh:targetClass life:InheritedLevel ;

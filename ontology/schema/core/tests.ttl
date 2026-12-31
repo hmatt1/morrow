@@ -33,6 +33,11 @@ life:StageTest a owl:Class ;
     life:recognizedBy life:duringStage ;
     rdfs:comment "Passes while Self is in this stage of life." .
 
+life:LastDaysTest a owl:Class ;
+    rdfs:subClassOf life:SimpleTest ;
+    life:recognizedBy life:nearItsEnd ;
+    rdfs:comment "Passes when Self's life is nearing its end by nothing but its age, or when it isn't, whichever is asked for. That depends on what somebody inherited and became, so no stage of life can say it." .
+
 life:ExpectationTest a owl:Class ;
     rdfs:subClassOf life:SimpleTest ;
     life:recognizedBy life:expects ;
@@ -86,6 +91,11 @@ life:duringStage a owl:ObjectProperty ;
     rdfs:domain life:StageTest ;
     rdfs:range life:LifeStageDefinition ;
     rdfs:comment "The stage of life Self must be in." .
+
+life:nearItsEnd a owl:DatatypeProperty ;
+    rdfs:domain life:LastDaysTest ;
+    rdfs:range xsd:boolean ;
+    rdfs:comment "True: only once that shows. False: only as long as it doesn't, as it never does in an egg or in somebody who doesn't grow old." .
 
 life:expects a owl:ObjectProperty ;
     rdfs:domain [ a owl:Class ; owl:unionOf ( life:ExpectationTest life:ExpectationFactor ) ] ;

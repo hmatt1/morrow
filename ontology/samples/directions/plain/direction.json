@@ -1,0 +1,9 @@
+{
+  "summary": "One home in one climate, where everyone in the family is welcome and nobody minds a crowd.",
+  "removes": [
+    "life:Influence_CrowdingOnStress",
+    "life:Reading_Household",
+    "life:HomeKind_Burrow",
+    "life:HomeKind_Heights"
+  ]
+}

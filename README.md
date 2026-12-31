@@ -3,7 +3,7 @@
 A virtual pet for iPhone that really grows up. (Morrow is a working title.)
 
 You raise a small creature. Its genes give it leanings, and what happens to it decides what becomes of them. A bump on its back
-stretches, spreads or thickens in its first weeks, and stays that way for life. It learns whom and what to trust, one person and one
+stretches, spreads or thickens in its first days, and stays that way for life. It learns whom and what to trust, one person and one
 blanket at a time. It can fall ill, and it can die, but never without giving you time to help. One that is cared for lives a full life, and you see its end coming long before.
 
 You never design a creature. You shape it through care, play and friendship, and over generations a family can grow into something no
@@ -20,14 +20,15 @@ checks them. There is no simulation yet, no drawing and no app. What is here sho
 | --- | --- |
 | Built | Needs, moods, illness and fair death. Learning, memory of individuals, choosing. Things, places, weather and seasons. Permanent identities, genes that build bodies part by part, abilities that come from the body. Friends' pets, eggs from friendship, families and homes. Connected places. Trade-offs in growth, bodies and faces of any shape, and how feelings show on them. Tricks and practice, birthdays and holidays, missing someone, partners, friendly contests, and old age. How it all maps to an entity component system.<br>As a module that can be left out: populations of animals and plants that live, feed and evolve as groups |
 | Only a model so far | How two phones agree on an egg, on partners and on who won a race. The first was played through a million random stories, and none of it yet on two phones |
-| Next | The game's own numbers: how fast a pet grows up, how long it lives, how hard its life is |
+| Next | A first simulation of one life, and how the creatures look in 3D |
 
-The numbers are first guesses. The creatures, objects and stories are samples to try the vocabulary with, not the game's content.
+The numbers are those of the game as it is planned, in [docs/NUMBERS.md](docs/NUMBERS.md) by what a player would notice. They have been worked through on paper and in small models, and nobody has played them yet. The creatures, objects and stories are samples.
 
 ## Read this first
 
 - **[ATLAS.md](ATLAS.md)**: how it all hangs together, in plain words: how the game is built, what influences what, and how to add something
 - **[docs/RULES.md](docs/RULES.md)**: what must always hold, and what enforces it
+- [docs/NUMBERS.md](docs/NUMBERS.md): how long a life is, what happens when nobody looks in, and what becomes of a family
 - [docs/SIMULATION.md](docs/SIMULATION.md): the current method for working out a life. It may change freely
 - [docs/REFERENCE.md](docs/REFERENCE.md): every definition, field and record, to look things up in
 - [docs/MECHANICS.md](docs/MECHANICS.md): 108 mechanics from related games, and how far this can describe them
@@ -43,7 +44,7 @@ ontology/samples    sample creatures, things and stories. The build passes witho
                     directions/ has eight ways the game could go, which differ only in data
         |
         v  uv run morrow-ontology build
-ATLAS.md, docs/REFERENCE.md, docs/RULES.md, ontology/context.jsonld
+ATLAS.md, docs/NUMBERS.md, docs/REFERENCE.md, docs/RULES.md, ontology/context.jsonld
 ```
 
 The build refuses an ontology that breaks a rule and says which one. For example:

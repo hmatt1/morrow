@@ -7,14 +7,14 @@
       "must": [
         {
           "inSomeWorld": [
-            { "chronicleOf": "life:Herd", "tellsOf": "DiedOut", "bySecond": 13824000 },
-            { "dies": "life:Hazel", "bySecond": 13824000 }
+            { "chronicleOf": "life:Herd", "tellsOf": "DiedOut", "bySecond": 5184000 },
+            { "dies": "life:Hazel", "bySecond": 5184000 }
           ]
         }
       ],
-      "mustNever": [{ "dies": "life:Pip", "bySecond": 13824000 }]
+      "mustNever": [{ "dies": "life:Pip", "bySecond": 5184000 }]
     },
-    { "@id": "life:ThisWorld", "@type": "World", "lastBoundary": 8640000 },
+    { "@id": "life:ThisWorld", "@type": "World", "lastBoundary": 2592000 },
     { "@id": "life:Land", "@type": "Home", "homeKind": "life:HomeKind_Valley" },
     { "@id": "life:Meadow", "@type": "Place", "placeKind": "life:PlaceKind_Meadow", "home": "life:Land" },
     { "@id": "life:Herd", "@type": "Population", "livesBy": "life:WayOfLife_Browsing", "whereabouts": { "inPlace": "life:Meadow" } },

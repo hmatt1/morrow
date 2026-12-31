@@ -6,7 +6,7 @@ import json
 import re
 
 from conftest import Copy
-from morrow_ontology import atlas, causality, reference, rules_page
+from morrow_ontology import atlas, causality, numbers_page, reference, rules_page
 from morrow_ontology.cli import ROOT, generate
 from morrow_ontology.model import MANIFEST, directions, load
 from morrow_ontology.structure import open_rules
@@ -147,9 +147,30 @@ def test_what_the_atlas_shows_how_to_add_can_be_added_just_so(life: Copy) -> Non
 
 def test_every_row_of_a_table_has_every_cell() -> None:
     """A stray | in a summary would shift the rest of its row."""
-    for page in (atlas.generate(load(ROOT)), reference.generate(load(ROOT))):
+    for page in (atlas.generate(load(ROOT)), reference.generate(load(ROOT)), numbers_page.generate(load(ROOT))):
         columns = None
         for line in page.splitlines():
             cells = len(re.findall(r"(?<!\\)\|", line)) if line.startswith("|") else None
             assert columns is None or cells in (None, columns), line
             columns = cells
+
+
+# ---- docs/NUMBERS.md ----
+
+
+def test_the_numbers_follow_the_samples_and_nothing_else(life: Copy) -> None:
+    """A number that is changed is changed there, and without the samples there is hardly anything to say."""
+    page = numbers_page.generate(load(ROOT))
+    assert "A full life is 120 days, and up to 180 with everything" in page and len(page.splitlines()) < 140
+    life.set("OldAge_Morrow", fullLifeDays=90)
+    life.set("State_Energy", halfLifeHours=9)
+    changed = numbers_page.generate(load(life.root))
+    assert "A full life is 90 days, and up to 150" in changed
+    alone = [int(re.search(r"by itself in (\d+) hours", text)[1]) for text in (page, changed)]
+    assert 40 < alone[0] < 60 and abs(alone[1] - alone[0] / 2) <= 1
+    numbers_page.generate(load(ROOT, samples=False))
+
+
+def test_every_test_the_numbers_page_leans_on_is_there() -> None:
+    named = re.findall(r"`(?:tools/tests/)?(test_\w+\.py)`", numbers_page.TOGETHER)
+    assert len(named) == 3 and all((ROOT / "tools/tests" / name).is_file() for name in named)

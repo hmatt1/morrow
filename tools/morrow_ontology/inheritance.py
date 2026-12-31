@@ -58,7 +58,9 @@ def block_problems(o: Ontology, block: Entry) -> Iterator[str]:
             yield f"{sprout.label} is attached to itself, in a circle"
         if is_core(sprout) and (ways := [one["quality"] for one in sprout[levels] if o.is_kind_of(one["quality"], "DirectionDefinition")]):
             yield f"{sprout.label} is the body itself, which goes no way, but it leans to {ways[0]}"
-        source = found.get(sprout.get("copiedFrom") or "")
+        if sprout.get("copiedFromBlock") == block["block"]:
+            yield f"{sprout.label} says in copiedFromBlock what is only said of another block than its own"
+        source = found.get(sprout.get("copiedFrom") or "") if not sprout.get("copiedFromBlock") else None
         if source is not None and all(sprout[key] == source[key] for key in ("onRegion", "onSprout", "along", "around")):
             yield f"{sprout.label} sits exactly where {source['address']} does, but a copy sits beside what it was made from"
 
@@ -255,6 +257,10 @@ def inherited(o: Ontology) -> dict[str, tuple[float, float]]:
     return found
 
 
+# What makes one sprout more, and what of it can put one on another
+ADDS, DEEPENS = ("Copy", "Extend", "Graft"), ("Extend", "Graft")
+
+
 def happens(mutation: Entry, does: str, to: str) -> bool:
     return (mutation["does"], mutation["appliesTo"]) == (does, to) and mutation["mutationChance"] > 0
 
@@ -287,15 +293,17 @@ def check_directions(o: Ontology) -> list[str]:
 class Room:
     """What the limits leave for one block, over all species that have it, since any two can have young together."""
 
-    regions: frozenset[str]  # where its sprouts begin. A mutation never takes one to another region
+    regions: frozenset[str]  # where its sprouts begin. A new one only ever comes beside or on one of its block, so there are no others
     sprouts: int  # the most a founder has
+    joiners: int  # the most of those that have something to join with, which no mutation gives to one that hasn't
     deepest: int  # the most parts one on another that a founder has
     twice: bool  # whether any of its parts can be there on both sides
-    sided: bool  # whether all of them are, so that none is in the middle where both sides could join
+    sided: bool  # whether all that can join are, so that none is in the middle where both sides could. What is there twice stays so
 
 
 def rooms(o: Ontology) -> dict[str, Room]:
     found: dict[str, Room] = {}
+    joining = {channel.name for channel in o.all("GrowthChannelDefinition") if channel["primitive"] == "Joining"}
     for species in o.all("SpeciesDefinition"):
         for block in species["foundsWith"]:
             others = {sprout["address"]: sprout for sprout in block["foundsSprouts"] if not is_core(sprout)}
@@ -303,14 +311,16 @@ def rooms(o: Ontology) -> dict[str, Room]:
                 continue
             twice = [is_twice(sprout, others) for sprout in others.values()]
             regions = frozenset(root(sprout, others)["onRegion"] for sprout in others.values())
+            joiners = [is_twice(s, others) for s in others.values() if joining & {level["quality"] for level in s["foundsLevels"]}]
             deepest = max(depth(sprout, others) or 0 for sprout in others.values())
-            before = found.get(block["block"], Room(frozenset(), 0, 0, False, True))
+            before = found.get(block["block"], Room(frozenset(), 0, 0, 0, False, True))
             found[block["block"]] = Room(
                 before.regions | regions,
                 max(before.sprouts, len(others)),
+                max(before.joiners, len(joiners)),
                 max(before.deepest, deepest),
                 before.twice or any(twice),
-                before.sided and all(twice),
+                before.sided and all(joiners),
             )
     return found
 
@@ -318,7 +328,7 @@ def rooms(o: Ontology) -> dict[str, Room]:
 def gained_per_passing(o: Ontology, terms: Iterable[Entry] = ()) -> int:
     """The most sprouts a block can gain each time it is passed on: by today's limits, or by those a pairing was agreed under."""
     limits = [species["bodyLimits"] for species in o.all("SpeciesDefinition") if species["bodyLimits"]]
-    can_gain = any(happens(m, does, "Sprouts") for m in o.all("MutationDefinition") for does in ("Copy", "Extend"))
+    can_gain = any(happens(m, does, "Sprouts") for m in o.all("MutationDefinition") for does in ADDS)
     return max((limit["additionsPerPassing"] for limit in [*(limits if can_gain else ()), *terms]), default=0)
 
 
@@ -332,60 +342,113 @@ def most_parts(o: Ontology, generation: float, joined: bool, only: frozenset[str
         return 0
     gained = gained_per_passing(o)
     largest = max(limit["mostOccurrences"] for limit in limits)
+    everywhere = rooms(o)
+    # What is grafted can come from any block, and beside something that is there twice it is so too.
+    grafts = generation > 0 and gained > 0 and any(happens(m, "Graft", "Sprouts") for m in o.all("MutationDefinition"))
+    joiners = [room for room in everywhere.values() if room.joiners]
 
-    def count(room: Room, one_side: bool) -> float:
+    def count(held: int, twice: bool) -> float:
         # With endless generations and nothing gained, 0 times infinity is not a number.
-        sprouts = min(room.sprouts + (generation * gained if gained else 0), largest)
-        return sprouts * (2 if room.twice and not one_side else 1)
+        return min(held + (generation * gained if gained else 0), largest) * (2 if twice else 1)
 
-    there = {name: room for name, room in rooms(o).items() if only is None or room.regions & only}
+    there = {name: room for name, room in everywhere.items() if only is None or room.regions & only}
     if joined:
         # Only neighbors join, and neighbors begin on the same region. Two sides only meet in a part that is in the middle.
         regions = {region for room in there.values() for region in room.regions if only is None or region in only}
         by_region = [[room for room in there.values() if region in room.regions] for region in regions]
         # Whatever is on one side only is there a second time on the other, and that takes as much of what a body can show.
         most = max(limit["mostParts"] for limit in limits)
-        each = [(here, all(room.sided for room in here)) for here in by_region]
-        return max((min(sum(count(room, sided) for room in here), most // 2 if sided else most) for here, sided in each), default=0)
-    parts = sum(count(room, False) for room in there.values())
+        able = [[room for room in here if room.joiners or (grafts and joiners)] for here in by_region]
+        each = [(here, all(room.sided for room in (joiners if grafts else here))) for here in able]
+        return max(
+            (
+                min(sum(count(room.joiners, (room.twice or grafts) and not sided) for room in here), most // 2 if sided else most)
+                for here, sided in each
+            ),
+            default=0,
+        )
+    parts = sum(count(room.sprouts, room.twice or grafts) for room in there.values())
     return min(parts, max(limit["mostParts"] for limit in limits))
 
 
 def longest_line(o: Ontology, generation: float, only: frozenset[str] | None = None) -> float:
-    """The most parts one on another that anyone can have so many generations after the founders. Only an Extend puts one on another, and
-    what is attached to a sprout is always in its own block."""
+    """The most parts one on another that anyone can have so many generations after the founders. Only an Extend and a Graft put one on
+    another, and what is attached to a sprout is always in its own block."""
     limits = [species["bodyLimits"] for species in o.all("SpeciesDefinition") if species["bodyLimits"]]
     if not limits:
         return 0
-    deepens = any(happens(mutation, "Extend", "Sprouts") for mutation in o.all("MutationDefinition"))
+    deepens = any(happens(mutation, does, "Sprouts") for mutation in o.all("MutationDefinition") for does in DEEPENS)
     gained = generation * gained_per_passing(o) if deepens and gained_per_passing(o) else 0
     there = [room.deepest for room in rooms(o).values() if only is None or room.regions & only]
     longest = max(there, default=0) + gained if there else 0
     return min(longest, max(limit["deepestBranching"] for limit in limits), max(limit["mostParts"] for limit in limits))
 
 
-def least_measures(reading: Entry, amount: float) -> dict[str, float]:
-    """The least there must be of each channel, over all the parts of a body together, for a reading to come to some raw amount.
+def least_measures(o: Ontology, reading: Entry, amount: float, among: str | None = None) -> tuple[dict[str, float], bool]:
+    """The least there must be of each channel, over all the parts of a body together, for a reading to come to some raw amount, and whether
+    that is for each of the parts that `among` counts. It is for a reading that says what portion of those is one thing or another.
 
     No measure is above 1. So what is multiplied in a part is never more than any one of its factors, and a sum of such products is never
     more than there is of each channel in them.
     """
-    measure = reading["reckonedFrom"]
-    if measure.cls.name != "BodyMeasure":
-        return {}
-    if measure["gathers"] == "Count":
+    measure, for_each = reading["reckonedFrom"], False
+    if measure.cls.name == "Ratio" and among is not None and measure["over"] == among:
+        measure, for_each = o.entry(measure["portion"]).get("reckonedFrom"), True
+    if measure is None or measure.cls.name != "BodyMeasure":
+        return {}, False
+    if measure["gathers"] == "Count" and not for_each:
         amount = math.ceil(amount - NEARLY)
     needs: dict[str, float] = {}
     for test in (test for test in measure["where"] if test.get("channel")):
         needs[test["channel"]] = max(needs.get(test["channel"], 0.0), test["atLeast"] or 0.0)
-    return {channel: amount * each for channel, each in {**needs, **dict.fromkeys(measure["multiplies"], 1.0)}.items()}
+    return {channel: amount * each for channel, each in {**needs, **dict.fromkeys(measure["multiplies"], 1.0)}.items()}, for_each
+
+
+def room_for(allocation: Entry, parts: float) -> float:
+    """All there is of an allocation in a body with so many of the parts it is shared among: one whole, and some for each further one."""
+    return 1.0 if allocation["sharedAmong"] is None else 1.0 + allocation["furtherShare"] * (max(parts, 1) - 1)
+
+
+def has_skin(o: Ontology, allocation: Entry, channels: set[str]) -> bool:
+    """Whether a part with these channels is one of those an allocation is shared among."""
+    among = allocation["sharedAmong"]
+    return among is not None and all(test.get("channel") in channels for test in o.entry(among)["reckonedFrom"]["where"])
+
+
+def check_shared_among(o: Ontology) -> list[str]:
+    """How much there is to share is settled as a body begins. If it went by anything that grows, growing would make room for growing."""
+    problems = []
+    for allocation in (a for a in o.all("AllocationDefinition") if a["sharedAmong"] is not None):
+        counted = o.entry(allocation["sharedAmong"])["reckonedFrom"]
+        lasting = counted.cls.name == "BodyMeasure" and counted["gathers"] == "Count" and not counted["multiplies"]
+        if not lasting or any(not test.get("channel") or test["atLeast"] or test["below"] is not None for test in counted["where"]):
+            problems.append(
+                f"{at(o, allocation.name)} is sharedAmong {allocation['sharedAmong']}, but that isn't a Count of parts by nothing but "
+                "the channels they have, atLeast 0. How much there is to share may never change while a body grows"
+            )
+    return problems
 
 
 def share_needed(o: Ontology, allocation: Entry, amounts: Mapping[str, float]) -> float:
-    """The least of an allocation that a body has taken in which all of these readings come to these raw amounts: more than 1 can't be. One
-    measure can serve several of them, so of each channel only the largest need counts."""
-    needs = [least_measures(o.entry(name), amount) for name, amount in amounts.items()]
-    return sum(use["takes"] * max((need.get(use["channel"], 0.0) for need in needs), default=0.0) for use in allocation["uses"])
+    """The least portion of all a body has of an allocation that is taken in one where all of these readings come to these raw amounts,
+    however many parts it has: more than 1 can't be. One measure can serve several, so only the largest need of a channel counts."""
+    among = allocation["sharedAmong"]
+    needs = [least_measures(o, o.entry(name), amount, among) for name, amount in amounts.items()]
+    uses = []  # what each use needs in all, whatever the number of parts, and what for each of them
+    for use in allocation["uses"]:
+        fixed, each = (max((n.get(use["channel"], 0.0) for n, one in needs if one is kind), default=0.0) for kind in (False, True))
+        uses.append((use["takes"] * fixed, use["takes"] * each))
+
+    def taken(parts: float) -> float:
+        return sum(max(fixed, each * parts) for fixed, each in uses) / room_for(allocation, parts)
+
+    if among is None:
+        return taken(1)
+    # Between two numbers of parts at which another need becomes the larger one, it only rises or only falls. So it is least at one of
+    # those, with one part, or with more than anybody could count.
+    turns = {fixed / each for fixed, each in uses if each > 0 and fixed > each}
+    endless = [sum(each for _, each in uses) / allocation["furtherShare"]] if allocation["furtherShare"] > 0 else []
+    return min(*endless, *(taken(max(1, near(turn))) for turn in {1.0, *turns} for near in (math.floor, math.ceil)), math.inf)
 
 
 def crowded_out(o: Ontology, amounts: Mapping[str, float]) -> str | None:
@@ -416,9 +479,8 @@ def most_by_parts(o: Ontology, reading: Entry, generation: float) -> float:
         return longest_line(o, generation, only)
     if amount["gathers"] != "Largest":
         return most_parts(o, generation, joined=False, only=only)
-    joins = any(channel["primitive"] == "Joining" for channel in o.all("GrowthChannelDefinition"))
-    parts = most_parts(o, generation, joined=True, only=only)
-    return parts if joins else min(parts, 1)
+    # One part can always be the largest by itself, whether or not it could join any.
+    return max(most_parts(o, generation, joined=True, only=only), min(most_parts(o, generation, joined=False, only=only), 1))
 
 
 # ---- A saved body ----
@@ -516,7 +578,9 @@ def ungrown(o: Ontology, i: Holder, part: Entry, grown_from: str) -> Iterator[st
             yield f"{part.label} grows from both variants of {part['block']}, but only one of its sets has {part['address']}"
         elif len(found) == 2:
             wanted = halfway(o, *found)
-            off = [name for name in ("leaning", "turned") if abs(shorter_way(part[name], wanted[name])) > NEARLY]
+            # Only which side it leans to goes round. Upright and lying flat are the two ends of how far.
+            far = {"leaning": part["leaning"] - wanted["leaning"], "turned": shorter_way(part["turned"], wanted["turned"])}
+            off = [name for name, way in far.items() if abs(way) > NEARLY]
             yield from (f"{part.label}.{name} is {part[name]:g}, but halfway between its two sets is {wanted[name]:g}" for name in off)
         return
     inherited = i.has({"First": "firstSet", "Second": "secondSet"}[grown_from])

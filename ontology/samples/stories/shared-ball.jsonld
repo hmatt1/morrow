@@ -6,13 +6,13 @@
       "tells": "Bramble comes to visit, and Pip's ball is shared. They chase it together twice. Both come to think well of that ball, each in its own world. It is Pip's ball that wears out a little, and once Bramble is home there is none to push about.",
       "worlds": [
         {
-          "world": "life:PipsWorld", "holds": ["life:PipsCottage", "life:PipsRoom", "life:Pip", "life:Ball"],
+          "world": "life:PipsWorld", "holds": ["life:PipsWilds", "life:PipsClearing", "life:Pip", "life:Ball"],
           "inputs": [
             {
-              "inputId": "visit", "second": 8640060, "sequence": 1,
+              "inputId": "visit", "second": 2592060, "sequence": 1,
               "payload": {
                 "visitKey": "alder-b4+birch-2d", "ourPet": "life:Pip", "ourSide": "First", "theirWorldKey": "birch", "theirBranch": "1", "ourRun": "run-1",
-                "theirHomeKey": "birch/1/2", "commonRules": 1, "happensIn": "life:PipsRoom",
+                "theirHomeKey": "birch/1/2", "commonRules": 1, "happensIn": "life:PipsClearing",
                 "introduces": {
                   "key": "birch/1/5", "looks": { "nameShown": "Bramble", "species": "life:Species_Morrow" },
                   "lineages": [{ "key": "birch/1/5", "geneticOrigin": "birch/1/5", "foundedIn": "birch" }]
@@ -20,7 +20,7 @@
               }
             },
             {
-              "inputId": "ball", "second": 8640090, "sequence": 1,
+              "inputId": "ball", "second": 2592090, "sequence": 1,
               "payload": {
                 "visitKey": "alder-b4+birch-2d", "ourThing": "life:Ball",
                 "bringsAlong": {
@@ -30,7 +30,7 @@
               }
             },
             {
-              "inputId": "chase-1", "second": 8640120, "sequence": 1,
+              "inputId": "chase-1", "second": 2592120, "sequence": 1,
               "payload": {
                 "visitKey": "alder-b4+birch-2d",
                 "shares": {
@@ -40,7 +40,7 @@
               }
             },
             {
-              "inputId": "chase-2", "second": 8640820, "sequence": 1,
+              "inputId": "chase-2", "second": 2592820, "sequence": 1,
               "payload": {
                 "visitKey": "alder-b4+birch-2d",
                 "shares": {
@@ -49,17 +49,17 @@
                 }
               }
             },
-            { "inputId": "goodbye", "second": 8641800, "sequence": 1, "payload": { "endsVisit": "alder-b4+birch-2d" } }
+            { "inputId": "goodbye", "second": 2593800, "sequence": 1, "payload": { "endsVisit": "alder-b4+birch-2d" } }
           ]
         },
         {
-          "world": "life:BramblesWorld", "holds": ["life:BramblesCottage", "life:BramblesRoom", "life:Bramble"],
+          "world": "life:BramblesWorld", "holds": ["life:BramblesWilds", "life:BramblesClearing", "life:Bramble"],
           "inputs": [
             {
-              "inputId": "visit", "second": 25920060, "sequence": 1,
+              "inputId": "visit", "second": 5184060, "sequence": 1,
               "payload": {
                 "visitKey": "alder-b4+birch-2d", "ourPet": "life:Bramble", "ourSide": "Second", "theirWorldKey": "alder", "theirBranch": "1", "ourRun": "run-1",
-                "theirHomeKey": "alder/1/2", "commonRules": 1, "happensIn": "life:BramblesRoom",
+                "theirHomeKey": "alder/1/2", "commonRules": 1, "happensIn": "life:BramblesClearing",
                 "introduces": {
                   "key": "alder/1/5", "looks": { "nameShown": "Pip", "species": "life:Species_Morrow" },
                   "lineages": [{ "key": "alder/1/5", "geneticOrigin": "alder/1/5", "foundedIn": "alder" }]
@@ -67,7 +67,7 @@
               }
             },
             {
-              "inputId": "pips-ball", "second": 25920090, "sequence": 1,
+              "inputId": "pips-ball", "second": 5184090, "sequence": 1,
               "payload": {
                 "visitKey": "alder-b4+birch-2d",
                 "bringsAlong": {
@@ -77,7 +77,7 @@
               }
             },
             {
-              "inputId": "chase-1", "second": 25920120, "sequence": 1,
+              "inputId": "chase-1", "second": 5184120, "sequence": 1,
               "payload": {
                 "visitKey": "alder-b4+birch-2d",
                 "shares": {
@@ -87,7 +87,7 @@
               }
             },
             {
-              "inputId": "chase-2", "second": 25920820, "sequence": 1,
+              "inputId": "chase-2", "second": 5184820, "sequence": 1,
               "payload": {
                 "visitKey": "alder-b4+birch-2d",
                 "shares": {
@@ -96,49 +96,49 @@
                 }
               }
             },
-            { "inputId": "goodbye", "second": 25921800, "sequence": 1, "payload": { "endsVisit": "alder-b4+birch-2d" } }
+            { "inputId": "goodbye", "second": 5185800, "sequence": 1, "payload": { "endsVisit": "alder-b4+birch-2d" } }
           ]
         }
       ],
       "arrivals": [{ "newcomer": "life:PipsBall", "broughtBy": "pips-ball" }],
       "must": [
         {
-          "more": { "expectationIn": "life:Dimension_Fun", "mindOf": "life:Pip", "expectedOf": "life:Ball", "atSecond": 8641800 },
-          "less": { "expectationIn": "life:Dimension_Fun", "mindOf": "life:Pip", "expectedOf": "life:Ball", "atSecond": 8640060 }
+          "more": { "expectationIn": "life:Dimension_Fun", "mindOf": "life:Pip", "expectedOf": "life:Ball", "atSecond": 2593800 },
+          "less": { "expectationIn": "life:Dimension_Fun", "mindOf": "life:Pip", "expectedOf": "life:Ball", "atSecond": 2592060 }
         },
         {
-          "more": { "expectationIn": "life:Dimension_Fun", "mindOf": "life:Bramble", "expectedOf": "life:PipsBall", "atSecond": 25921800 },
-          "less": { "expectationIn": "life:Dimension_Fun", "mindOf": "life:Bramble", "expectedOf": "life:PipsBall", "atSecond": 25920090 }
+          "more": { "expectationIn": "life:Dimension_Fun", "mindOf": "life:Bramble", "expectedOf": "life:PipsBall", "atSecond": 5185800 },
+          "less": { "expectationIn": "life:Dimension_Fun", "mindOf": "life:Bramble", "expectedOf": "life:PipsBall", "atSecond": 5184090 }
         },
         {
-          "more": { "levelOf": "life:State_Intact", "whose": "life:Ball", "atSecond": 8640120 },
-          "less": { "levelOf": "life:State_Intact", "whose": "life:Ball", "atSecond": 8641800 }
+          "more": { "levelOf": "life:State_Intact", "whose": "life:Ball", "atSecond": 2592120 },
+          "less": { "levelOf": "life:State_Intact", "whose": "life:Ball", "atSecond": 2593800 }
         }
       ],
       "mustNever": [
         {
-          "takesPlace": "life:Action_Push", "involving": { "doer": "life:Bramble", "thing": "life:PipsBall" }, "fromSecond": 25920060,
-          "bySecond": 28512000
+          "takesPlace": "life:Action_Push", "involving": { "doer": "life:Bramble", "thing": "life:PipsBall" }, "fromSecond": 5184060,
+          "bySecond": 7776000
         }
       ]
     },
-    { "@id": "life:PipsWorld", "@type": "World", "lastBoundary": 8640000, "worldKey": "alder", "branch": "1" },
-    { "@id": "life:PipsCottage", "@type": "Home", "homeKind": "life:HomeKind_Cottage", "key": "alder/1/2" },
-    { "@id": "life:PipsRoom", "@type": "Place", "placeKind": "life:PlaceKind_Room", "home": "life:PipsCottage" },
+    { "@id": "life:PipsWorld", "@type": "World", "lastBoundary": 2592000, "worldKey": "alder", "branch": "1" },
+    { "@id": "life:PipsWilds", "@type": "Home", "homeKind": "life:HomeKind_Wilds", "key": "alder/1/2" },
+    { "@id": "life:PipsClearing", "@type": "Place", "placeKind": "life:PlaceKind_Clearing", "home": "life:PipsWilds" },
     {
       "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
-      "whereabouts": { "inPlace": "life:PipsRoom" }, "key": "alder/1/5"
+      "whereabouts": { "inPlace": "life:PipsClearing" }, "key": "alder/1/5"
     },
     {
       "@id": "life:Ball", "@type": "Thing", "thingKind": "life:ThingKind_Ball", "stateLevels": { "life:State_Intact": 0.8 },
-      "whereabouts": { "inPlace": "life:PipsRoom" }
+      "whereabouts": { "inPlace": "life:PipsClearing" }
     },
-    { "@id": "life:BramblesWorld", "@type": "World", "lastBoundary": 25920000, "worldKey": "birch", "branch": "1" },
-    { "@id": "life:BramblesCottage", "@type": "Home", "homeKind": "life:HomeKind_Cottage", "key": "birch/1/2" },
-    { "@id": "life:BramblesRoom", "@type": "Place", "placeKind": "life:PlaceKind_Room", "home": "life:BramblesCottage" },
+    { "@id": "life:BramblesWorld", "@type": "World", "lastBoundary": 5184000, "worldKey": "birch", "branch": "1" },
+    { "@id": "life:BramblesWilds", "@type": "Home", "homeKind": "life:HomeKind_Wilds", "key": "birch/1/2" },
+    { "@id": "life:BramblesClearing", "@type": "Place", "placeKind": "life:PlaceKind_Clearing", "home": "life:BramblesWilds" },
     {
       "@id": "life:Bramble", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
-      "whereabouts": { "inPlace": "life:BramblesRoom" }, "key": "birch/1/5"
+      "whereabouts": { "inPlace": "life:BramblesClearing" }, "key": "birch/1/5"
     }
   ]
 }

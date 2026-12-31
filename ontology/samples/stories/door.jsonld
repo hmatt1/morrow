@@ -6,24 +6,24 @@
       "tells": "It is January, and the doors from two rooms to the garden have been left open. In one room is Pip, in the other Moss. Somebody shuts the door in Moss's room and stays there. An hour later Pip, with its door still open, is colder than Moss.",
       "inputs": [
         {
-          "inputId": "shut-it", "second": 8640010, "sequence": 1,
+          "inputId": "shut-it", "second": 2592010, "sequence": 1,
           "payload": { "action": "life:Action_ShutDoor", "participants": { "doer": "life:Owner", "place": "life:Garden" } }
         }
       ],
       "must": [
         {
-          "takesPlace": "life:Action_ShutDoor", "endingAs": "Completed", "fromSecond": 8640010, "bySecond": 8640060,
+          "takesPlace": "life:Action_ShutDoor", "endingAs": "Completed", "fromSecond": 2592010, "bySecond": 2592060,
           "involving": { "doer": "life:Owner", "place": "life:Garden" }
         },
         {
-          "more": { "levelOf": "life:State_Warmth", "whose": "life:Moss", "atSecond": 8643600 },
-          "less": { "levelOf": "life:State_Warmth", "whose": "life:Pip", "atSecond": 8643600 }
+          "more": { "levelOf": "life:State_Warmth", "whose": "life:Moss", "atSecond": 2595600 },
+          "less": { "levelOf": "life:State_Warmth", "whose": "life:Pip", "atSecond": 2595600 }
         }
       ]
     },
 
     {
-      "@id": "life:ThisWorld", "@type": "World", "lastBoundary": 8640000, "createdAt": 1758585600,
+      "@id": "life:ThisWorld", "@type": "World", "lastBoundary": 2592000, "createdAt": 1764633600,
       "passages": [
         { "passageKind": "life:PassageKind_Door", "onePlace": "life:PipsRoom", "otherPlace": "life:Garden", "openness": 1 },
         { "passageKind": "life:PassageKind_Door", "onePlace": "life:MosssRoom", "otherPlace": "life:Garden", "openness": 1 }

@@ -3,9 +3,9 @@
   "@graph": [
     {
       "@id": "life:Species_Morrow", "@type": "SpeciesDefinition",
-      "summary": "The one kind of creature there is so far. It begins with a pair of ears, a pair of soft bumps on its back, two eyes and a small mouth. None of that is for keeps.",
+      "summary": "The one kind of creature there is so far. It begins with a pair of ears, a pair of soft bumps on its back, two eyes, a small mouth, and a stub and a crest that are hardly there. None of that is for keeps.",
       "core": "life:Core_Morrow", "temper": "life:Temper_Morrow",
-      "bodyLimits": { "mostParts": 32, "deepestBranching": 4, "mostOccurrences": 12, "additionsPerPassing": 1 },
+      "bodyLimits": { "mostParts": 128, "deepestBranching": 8, "mostOccurrences": 32, "additionsPerPassing": 1 },
       "hatchesWhen": [{ "duringStage": "life:LifeStage_RipeEgg" }, { "quantity": "life:State_Incubation", "atLeast": 0.8 }],
       "travelScaledBy": [{ "quantity": "life:Reading_Lift", "inverted": true }],
       "foundsWith": [
@@ -50,7 +50,23 @@
                 { "quality": "life:Channel_Hue", "founderMean": 0.5, "founderSpread": 0.5 },
                 { "quality": "life:Channel_Bend", "founderMean": 0.1, "founderSpread": 0.1 },
                 { "quality": "life:Direction_Stretch", "founderMean": 0.6, "founderSpread": 0.3 },
-                { "quality": "life:Direction_Cover", "founderMean": 0.3, "founderSpread": 0.3 }
+                { "quality": "life:Direction_Cover", "founderMean": 0.3, "founderSpread": 0.3 },
+                { "quality": "life:Channel_Lightness", "founderMean": 0.5, "founderSpread": 0.4 },
+                { "quality": "life:Channel_Pattern", "founderMean": 0.2, "founderSpread": 0.3 },
+                { "quality": "life:Channel_Glow", "founderMean": 0, "founderSpread": 0.15 },
+                { "quality": "life:Channel_Clearness", "founderMean": 0, "founderSpread": 0.2 }
+              ]
+            },
+            {
+              "address": "crest", "onRegion": "life:Region_Crown", "along": 0.8, "around": 0, "leaning": 0.2, "turned": 0,
+              "foundsLevels": [
+                { "quality": "life:Channel_Length", "founderMean": 0, "founderSpread": 0.15 },
+                { "quality": "life:Channel_Width", "founderMean": 0.1, "founderSpread": 0.1 },
+                { "quality": "life:Channel_Bend", "founderMean": 0.1, "founderSpread": 0.1 },
+                { "quality": "life:Channel_Hardness", "founderMean": 0.5, "founderSpread": 0.4 },
+                { "quality": "life:Channel_Hue", "founderMean": 0.5, "founderSpread": 0.5 },
+                { "quality": "life:Channel_Lightness", "founderMean": 0.5, "founderSpread": 0.4 },
+                { "quality": "life:Channel_Glow", "founderMean": 0, "founderSpread": 0.15 }
               ]
             }
           ]
@@ -72,7 +88,27 @@
                 { "quality": "life:Channel_Hardness", "founderMean": 0.1, "founderSpread": 0.1 },
                 { "quality": "life:Direction_Stretch", "founderMean": 0.4, "founderSpread": 0.4 },
                 { "quality": "life:Direction_Spread", "founderMean": 0.4, "founderSpread": 0.4 },
-                { "quality": "life:Direction_Cover", "founderMean": 0.4, "founderSpread": 0.4 }
+                { "quality": "life:Direction_Cover", "founderMean": 0.4, "founderSpread": 0.4 },
+                { "quality": "life:Channel_Lightness", "founderMean": 0.5, "founderSpread": 0.4 },
+                { "quality": "life:Channel_Pattern", "founderMean": 0.2, "founderSpread": 0.3 },
+                { "quality": "life:Channel_Glow", "founderMean": 0, "founderSpread": 0.15 },
+                { "quality": "life:Channel_Clearness", "founderMean": 0, "founderSpread": 0.2 }
+              ]
+            },
+            {
+              "address": "stub", "onRegion": "life:Region_Back", "along": 0.05, "around": 0, "leaning": 0.6, "turned": 0,
+              "foundsLevels": [
+                { "quality": "life:Channel_Length", "founderMean": 0.05, "founderSpread": 0.15 },
+                { "quality": "life:Channel_Width", "founderMean": 0.2, "founderSpread": 0.1 },
+                { "quality": "life:Channel_Flatness", "founderMean": 0.1, "founderSpread": 0.1 },
+                { "quality": "life:Channel_Down", "founderMean": 0.3, "founderSpread": 0.3 },
+                { "quality": "life:Channel_Hue", "founderMean": 0.5, "founderSpread": 0.5 },
+                { "quality": "life:Channel_Bend", "founderMean": 0.2, "founderSpread": 0.2 },
+                { "quality": "life:Direction_Stretch", "founderMean": 0.5, "founderSpread": 0.4 },
+                { "quality": "life:Direction_Cover", "founderMean": 0.4, "founderSpread": 0.4 },
+                { "quality": "life:Channel_Lightness", "founderMean": 0.5, "founderSpread": 0.4 },
+                { "quality": "life:Channel_Pattern", "founderMean": 0.2, "founderSpread": 0.3 },
+                { "quality": "life:Channel_Glow", "founderMean": 0, "founderSpread": 0.15 }
               ]
             }
           ]
@@ -86,7 +122,9 @@
                 { "quality": "life:Channel_Length", "founderMean": 0.4, "founderSpread": 0.3 },
                 { "quality": "life:Channel_Width", "founderMean": 0.5, "founderSpread": 0.3 },
                 { "quality": "life:Channel_Bend", "founderMean": 0.2, "founderSpread": 0.2 },
-                { "quality": "life:Channel_Hue", "founderMean": 0.5, "founderSpread": 0.5 }
+                { "quality": "life:Channel_Hue", "founderMean": 0.5, "founderSpread": 0.5 },
+                { "quality": "life:Channel_Lightness", "founderMean": 0.5, "founderSpread": 0.4 },
+                { "quality": "life:Channel_Pattern", "founderMean": 0.2, "founderSpread": 0.3 }
               ]
             }
           ]
@@ -100,7 +138,9 @@
                 { "quality": "life:Channel_Length", "founderMean": 0.1, "founderSpread": 0.1 },
                 { "quality": "life:Channel_Width", "founderMean": 0.4, "founderSpread": 0.3 },
                 { "quality": "life:Channel_Seeing", "founderMean": 0.9, "founderSpread": 0.1 },
-                { "quality": "life:Channel_Hue", "founderMean": 0.5, "founderSpread": 0.5 }
+                { "quality": "life:Channel_Hue", "founderMean": 0.5, "founderSpread": 0.5 },
+                { "quality": "life:Channel_Lightness", "founderMean": 0.5, "founderSpread": 0.4 },
+                { "quality": "life:Channel_Glow", "founderMean": 0, "founderSpread": 0.15 }
               ]
             },
             {
@@ -109,7 +149,9 @@
                 { "quality": "life:Channel_Length", "founderMean": 0, "founderSpread": 0.1 },
                 { "quality": "life:Channel_Width", "founderMean": 0.1, "founderSpread": 0.1 },
                 { "quality": "life:Channel_Seeing", "founderMean": 0, "founderSpread": 0.2 },
-                { "quality": "life:Channel_Hue", "founderMean": 0.5, "founderSpread": 0.5 }
+                { "quality": "life:Channel_Hue", "founderMean": 0.5, "founderSpread": 0.5 },
+                { "quality": "life:Channel_Lightness", "founderMean": 0.5, "founderSpread": 0.4 },
+                { "quality": "life:Channel_Glow", "founderMean": 0, "founderSpread": 0.15 }
               ]
             },
             {
@@ -179,52 +221,72 @@
     {
       "@id": "life:Channel_Length", "@type": "GrowthChannelDefinition",
       "summary": "How long a part is, or how tall the body itself is for its breadth.",
-      "primitive": "Length", "developsDuring": "life:Window_PartGrowth", "startingLevel": 0.05, "halfLifeHours": 240
+      "primitive": "Length", "developsDuring": "life:Window_PartGrowth", "startingLevel": 0.05, "halfLifeHours": 56
     },
     {
       "@id": "life:Channel_Width", "@type": "GrowthChannelDefinition",
       "summary": "How broad a part is, or the body itself for its height.",
-      "primitive": "Width", "developsDuring": "life:Window_PartGrowth", "startingLevel": 0.1, "halfLifeHours": 240
+      "primitive": "Width", "developsDuring": "life:Window_PartGrowth", "startingLevel": 0.1, "halfLifeHours": 56
     },
     {
       "@id": "life:Channel_Flatness", "@type": "GrowthChannelDefinition",
       "summary": "How flat a part is, from round to a thin sheet.",
-      "primitive": "Flatness", "developsDuring": "life:Window_PartGrowth", "startingLevel": 0.1, "halfLifeHours": 240
+      "primitive": "Flatness", "developsDuring": "life:Window_PartGrowth", "startingLevel": 0.1, "halfLifeHours": 56
     },
     {
       "@id": "life:Channel_Joining", "@type": "GrowthChannelDefinition",
       "summary": "How much skin there is between a part and its neighbors. With enough on both they become one.",
-      "primitive": "Joining", "joinsAt": 0.5, "developsDuring": "life:Window_PartGrowth", "startingLevel": 0, "halfLifeHours": 240
+      "primitive": "Joining", "joinsAt": 0.5, "developsDuring": "life:Window_PartGrowth", "startingLevel": 0, "halfLifeHours": 56
     },
     {
       "@id": "life:Channel_Down", "@type": "GrowthChannelDefinition",
       "summary": "How thick the down on a part is. That of the body itself is its coat, a trait. It thickens in the cold for as long as it lives, on a part that went that way.",
-      "primitive": "Cover", "developsDuring": "life:Window_Lifelong", "startingLevel": 0, "halfLifeHours": 480
+      "primitive": "Cover", "developsDuring": "life:Window_Lifelong", "startingLevel": 0, "halfLifeHours": 120
     },
     {
       "@id": "life:Channel_Hue", "@type": "GrowthChannelDefinition",
       "summary": "The color of a part, or of the body itself. How warm its egg was kept takes it one way round or the other.",
-      "primitive": "Hue", "developsDuring": "life:Window_InTheEgg", "startingLevel": 0.5, "halfLifeHours": 24
+      "primitive": "Hue", "developsDuring": "life:Window_InTheEgg", "startingLevel": 0.5, "halfLifeHours": 12
+    },
+    {
+      "@id": "life:Channel_Lightness", "@type": "GrowthChannelDefinition",
+      "summary": "How light the color of a part is, or that of the body itself. An egg that lies in bright light pales.",
+      "primitive": "Lightness", "developsDuring": "life:Window_InTheEgg", "startingLevel": 0.5, "halfLifeHours": 12
+    },
+    {
+      "@id": "life:Channel_Pattern", "@type": "GrowthChannelDefinition",
+      "summary": "How far a part is marked with a second color, or the body itself. A chill in the egg leaves marks.",
+      "primitive": "Pattern", "developsDuring": "life:Window_InTheEgg", "startingLevel": 0, "halfLifeHours": 12
+    },
+    {
+      "@id": "life:Channel_Glow", "@type": "GrowthChannelDefinition",
+      "summary": "How much light a part gives by itself. It comes on in the dark, so an egg in bright light loses some of it.",
+      "primitive": "Glow", "developsDuring": "life:Window_InTheEgg", "startingLevel": 0, "halfLifeHours": 12
+    },
+    {
+      "@id": "life:Channel_Clearness", "@type": "GrowthChannelDefinition",
+      "summary": "How far one can see through a part. An egg that is wrapped up well has less need of a thick skin.",
+      "primitive": "Clearness", "developsDuring": "life:Window_InTheEgg", "startingLevel": 0, "halfLifeHours": 12
     },
     {
       "@id": "life:Channel_Bend", "@type": "GrowthChannelDefinition",
       "summary": "How far a part curves, and how far the body itself winds.",
-      "primitive": "Bend", "developsDuring": "life:Window_PartGrowth", "startingLevel": 0, "halfLifeHours": 240
+      "primitive": "Bend", "developsDuring": "life:Window_PartGrowth", "startingLevel": 0, "halfLifeHours": 56
     },
     {
       "@id": "life:Channel_Hardness", "@type": "GrowthChannelDefinition",
       "summary": "How hard a part is, from soft skin to tooth and horn.",
-      "primitive": "Hardness", "developsDuring": "life:Window_PartGrowth", "startingLevel": 0, "halfLifeHours": 240
+      "primitive": "Hardness", "developsDuring": "life:Window_PartGrowth", "startingLevel": 0, "halfLifeHours": 56
     },
     {
       "@id": "life:Channel_Opening", "@type": "GrowthChannelDefinition",
       "summary": "How wide a part opens, as a mouth does.",
-      "primitive": "Opening", "developsDuring": "life:Window_PartGrowth", "startingLevel": 0.1, "halfLifeHours": 240
+      "primitive": "Opening", "developsDuring": "life:Window_PartGrowth", "startingLevel": 0.1, "halfLifeHours": 56
     },
     {
       "@id": "life:Channel_Seeing", "@type": "GrowthChannelDefinition",
       "summary": "How much of a part is an eye.",
-      "primitive": "Seeing", "developsDuring": "life:Window_PartGrowth", "startingLevel": 0.3, "halfLifeHours": 240
+      "primitive": "Seeing", "developsDuring": "life:Window_PartGrowth", "startingLevel": 0.3, "halfLifeHours": 56
     },
 
     {
@@ -249,28 +311,51 @@
       "summary": "A gene gets a little stronger or weaker, more often in families that change readily.",
       "does": "Shift", "appliesTo": "Alleles", "mutationChance": 0.05, "mutationSize": 0.15, "scaledBy": [{ "quantity": "life:Gene_Mutability" }]
     },
+    {
+      "@id": "life:Mutation_GeneLeap", "@type": "MutationDefinition",
+      "summary": "Once in a while a gene comes to do something quite different from before.",
+      "does": "Shift", "appliesTo": "Alleles", "mutationChance": 0.01, "mutationSize": 0.8, "scaledBy": [{ "quantity": "life:Gene_Mutability" }]
+    },
     { "@id": "life:Mutation_GeneCopy", "@type": "MutationDefinition", "summary": "A gene is there once more, so that it can do more than one alone.", "does": "Copy", "appliesTo": "Alleles", "mutationChance": 0.004 },
     { "@id": "life:Mutation_GeneLoss", "@type": "MutationDefinition", "summary": "A gene is left out.", "does": "Lose", "appliesTo": "Alleles", "mutationChance": 0.001 },
-    { "@id": "life:Mutation_SproutShift", "@type": "MutationDefinition", "summary": "A part is to grow a little differently.", "does": "Shift", "appliesTo": "Sprouts", "mutationChance": 0.05, "mutationSize": 0.2 },
+    { "@id": "life:Mutation_SproutShift", "@type": "MutationDefinition", "summary": "A part is to grow a little differently.", "does": "Shift", "appliesTo": "Sprouts", "mutationChance": 0.08, "mutationSize": 0.25 },
+    { "@id": "life:Mutation_SproutLeap", "@type": "MutationDefinition", "summary": "Once in a while a part is to grow quite differently: a stub becomes a tail, or a flat ear a horn.", "does": "Shift", "appliesTo": "Sprouts", "mutationChance": 0.01, "mutationSize": 0.9 },
     {
       "@id": "life:Mutation_HueShift", "@type": "MutationDefinition",
       "summary": "Colors change more readily than anything else.",
       "does": "Shift", "appliesTo": "Sprouts", "onlyTo": "life:Channel_Hue", "mutationChance": 0.2, "mutationSize": 0.3
     },
     { "@id": "life:Mutation_SproutMove", "@type": "MutationDefinition", "summary": "A part sits or points a little differently.", "does": "Move", "appliesTo": "Sprouts", "mutationChance": 0.05, "mutationSize": 0.1 },
-    { "@id": "life:Mutation_SproutCopy", "@type": "MutationDefinition", "summary": "There is another part beside one.", "does": "Copy", "appliesTo": "Sprouts", "mutationChance": 0.02, "mutationSize": 0.08 },
-    { "@id": "life:Mutation_SproutExtend", "@type": "MutationDefinition", "summary": "A part branches, with another at its end.", "does": "Extend", "appliesTo": "Sprouts", "mutationChance": 0.02 },
-    { "@id": "life:Mutation_SproutLoss", "@type": "MutationDefinition", "summary": "A part that nothing grows on is left out.", "does": "Lose", "appliesTo": "Sprouts", "mutationChance": 0.01 },
+    { "@id": "life:Mutation_SproutWander", "@type": "MutationDefinition", "summary": "Once in a while a part turns up well away from where it was, or points another way.", "does": "Move", "appliesTo": "Sprouts", "mutationChance": 0.01, "mutationSize": 0.5 },
+    { "@id": "life:Mutation_SproutCopy", "@type": "MutationDefinition", "summary": "There is another part beside one.", "does": "Copy", "appliesTo": "Sprouts", "mutationChance": 0.05, "mutationSize": 0.08 },
+    { "@id": "life:Mutation_SproutExtend", "@type": "MutationDefinition", "summary": "A part branches, with another at its end.", "does": "Extend", "appliesTo": "Sprouts", "mutationChance": 0.05 },
+    { "@id": "life:Mutation_SproutGraft", "@type": "MutationDefinition", "summary": "A part like one it has turns up somewhere else on its body: an eye on a wing, or an ear on its back.", "does": "Graft", "appliesTo": "Sprouts", "mutationChance": 0.05, "mutationSize": 0.08 },
+    { "@id": "life:Mutation_SproutLoss", "@type": "MutationDefinition", "summary": "A part that nothing grows on is left out.", "does": "Lose", "appliesTo": "Sprouts", "mutationChance": 0.1 },
 
     {
+      "@id": "life:Reading_SkinnedParts", "@type": "ReadingDefinition",
+      "summary": "How many parts it has that could spread into a sheet. That is settled as its body begins.",
+      "reckonedFrom": { "gathers": "Count", "where": [{ "channel": "life:Channel_Flatness", "atLeast": 0 }] }, "fullAt": 40
+    },
+    {
+      "@id": "life:Reading_Sheets", "@type": "ReadingDefinition",
+      "summary": "How much surface all its parts together offer to the air.",
+      "reckonedFrom": { "gathers": "Sum", "multiplies": ["life:Channel_Length", "life:Channel_Width", "life:Channel_Flatness"] }, "fullAt": 40
+    },
+    {
+      "@id": "life:Reading_DownyParts", "@type": "ReadingDefinition",
+      "summary": "How many of its parts are under thick down.",
+      "reckonedFrom": { "gathers": "Count", "where": [{ "channel": "life:Channel_Down", "atLeast": 0.4 }] }, "fullAt": 40
+    },
+    {
       "@id": "life:Reading_GlideSurface", "@type": "ReadingDefinition",
-      "summary": "How much surface its body offers to the air, whichever parts that comes from.",
-      "reckonedFrom": { "gathers": "Sum", "multiplies": ["life:Channel_Length", "life:Channel_Width", "life:Channel_Flatness"] }, "fullAt": 4
+      "summary": "How much of it is surface that it offers to the air, whichever parts that comes from. What it has besides is only weight.",
+      "reckonedFrom": { "portion": "life:Reading_Sheets", "over": "life:Reading_SkinnedParts", "whenNone": 0 }, "fullAt": 1
     },
     {
       "@id": "life:Reading_Lift", "@type": "ReadingDefinition",
       "summary": "How well the air carries it: its surface for its size.",
-      "reckonedFrom": { "portion": "life:Reading_GlideSurface", "over": "life:Trait_BodySize", "whenNone": 0 }, "fullAt": 2
+      "reckonedFrom": { "portion": "life:Reading_GlideSurface", "over": "life:Trait_BodySize", "whenNone": 0 }, "fullAt": 0.5
     },
     {
       "@id": "life:Reading_BroadestSurface", "@type": "ReadingDefinition",
@@ -291,7 +376,7 @@
     {
       "@id": "life:Reading_Insulation", "@type": "ReadingDefinition",
       "summary": "How much of it is under thick down.",
-      "reckonedFrom": { "gathers": "Count", "where": [{ "channel": "life:Channel_Down", "atLeast": 0.4 }] }, "fullAt": 4
+      "reckonedFrom": { "portion": "life:Reading_DownyParts", "over": "life:Reading_SkinnedParts", "whenNone": 0 }, "fullAt": 1
     },
     {
       "@id": "life:Reading_Clutter", "@type": "ReadingDefinition",
@@ -300,20 +385,20 @@
     },
     {
       "@id": "life:Reading_Missing", "@type": "ReadingDefinition",
-      "summary": "How much it misses somebody: the longer they did nothing together, and the more it has come to like being with them. When they don't come back that eases over the months.",
-      "reckonedFrom": { "tie": "Apart", "caredFor": "life:Dimension_Fun", "easesHalfLifeDays": 30 }, "fullAt": 6
+      "summary": "How much it misses somebody: the longer they did nothing together, and the more it has come to like being with them. When they don't come back that eases over the weeks.",
+      "reckonedFrom": { "tie": "Apart", "caredFor": "life:Dimension_Fun", "easesHalfLifeDays": 10 }, "fullAt": 4
     },
     {
       "@id": "life:Reading_Partnership", "@type": "ReadingDefinition",
       "summary": "For how long it has had a partner.",
-      "reckonedFrom": { "tie": "Partners" }, "fullAt": 30
+      "reckonedFrom": { "tie": "Partners" }, "fullAt": 7
     },
     {
       "@id": "life:Circumstance_NotGrown", "@type": "CircumstanceDefinition",
       "summary": "It isn't grown up yet.",
       "onlyWhen": [{ "noneOf": [{ "duringStage": "life:LifeStage_Adult" }, { "duringStage": "life:LifeStage_Elder" }] }]
     },
-    { "@id": "life:Reading_Age", "@type": "ReadingDefinition", "summary": "How old it is, from hatching to very old.", "reckonedFrom": { "ageSince": "Hatching" }, "fullAt": 3000 },
+    { "@id": "life:Reading_Age", "@type": "ReadingDefinition", "summary": "How old it is, from hatching to an age that nobody gets to.", "reckonedFrom": { "ageSince": "Hatching" }, "fullAt": 360 },
     {
       "@id": "life:Circumstance_BroadWinged", "@type": "CircumstanceDefinition",
       "summary": "One surface on its back is so large that no single part could be, nor all those a founder has.",

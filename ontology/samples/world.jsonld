@@ -16,6 +16,9 @@
     { "@id": "life:Affordance_Hollow", "@type": "AffordanceDefinition", "summary": "There is room inside for a small creature." },
     { "@id": "life:Affordance_Climbable", "@type": "AffordanceDefinition", "summary": "It is high, and holds a creature's weight." },
     { "@id": "life:Affordance_Rollable", "@type": "AffordanceDefinition", "summary": "It rolls when pushed." },
+    { "@id": "life:Affordance_Sheltering", "@type": "AffordanceDefinition", "summary": "It is a place to be out of the weather in." },
+    { "@id": "life:Affordance_Shallow", "@type": "AffordanceDefinition", "summary": "There is water in it to splash about in." },
+    { "@id": "life:Affordance_Skittish", "@type": "AffordanceDefinition", "summary": "It is alive and quick, and off as soon as somebody gets too near." },
     { "@id": "life:Affordance_Bristly", "@type": "AffordanceDefinition", "summary": "It has bristles that go through a coat." },
 
     {
@@ -28,6 +31,27 @@
         { "state": "life:State_Rot", "level": 0 }
       ],
       "goneWhen": [{ "quantity": "life:State_Intact", "below": 0.05 }]
+    },
+    {
+      "@id": "life:ThingKind_Berries", "@type": "ThingKindDefinition",
+      "summary": "A few dark berries that have fallen to the ground. They are sweet, and no more than a bite: nobody lives on them.",
+      "offersAffordance": "life:Affordance_Edible",
+      "startsWith": [{ "state": "life:State_Intact", "level": 0.2 }, { "state": "life:State_Sweetness", "level": 0.6 }, { "state": "life:State_Rot", "level": 0 }],
+      "goneWhen": [{ "anyOf": [{ "quantity": "life:State_Intact", "below": 0.05 }, { "quantity": "life:State_Rot", "atLeast": 0.9 }] }]
+    },
+    {
+      "@id": "life:ThingKind_Butterfly", "@type": "ThingKindDefinition",
+      "summary": "A butterfly. It sits down for a while, and then it is gone.",
+      "offersAffordance": "life:Affordance_Skittish",
+      "startsWith": [{ "state": "life:State_Restlessness", "level": 0 }],
+      "goneWhen": [{ "quantity": "life:State_Restlessness", "atLeast": 0.6 }]
+    },
+    {
+      "@id": "life:ThingKind_Minnow", "@type": "ThingKindDefinition",
+      "summary": "A small fish that stands in the shallow water, and darts away.",
+      "offersAffordance": "life:Affordance_Skittish",
+      "startsWith": [{ "state": "life:State_Restlessness", "level": 0 }],
+      "goneWhen": [{ "quantity": "life:State_Restlessness", "atLeast": 0.6 }]
     },
     {
       "@id": "life:ThingKind_Cheese", "@type": "ThingKindDefinition",
@@ -80,6 +104,56 @@
       "emits": [{ "signal": "life:Signal_Heat", "level": 0.8, "to": "Around" }]
     },
 
+    { "@id": "life:PassageKind_Path", "@type": "PassageKindDefinition", "summary": "A trodden path that is always open.", "startsOpen": 1, "travelSeconds": 30 },
+    { "@id": "life:PassageKind_Burrow", "@type": "PassageKindDefinition", "summary": "A narrow way in under the roots. Little gets through but whoever lives there.", "startsOpen": 0.1, "travelSeconds": 10 },
+    {
+      "@id": "life:PlaceKind_Clearing", "@type": "PlaceKindDefinition",
+      "summary": "A clearing with long grass and flowers, open to all weather.",
+      "startsWith": [{ "state": "life:State_Openness", "level": 1 }, { "state": "life:State_Flowers", "level": 1 }],
+      "emits": [
+        { "signal": "life:Signal_Daylight", "level": 1, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_Daylight" }] },
+        { "signal": "life:Signal_ColdAir", "level": 1, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_Winter" }, { "quantity": "life:State_Openness" }] },
+        { "signal": "life:Signal_ColdAir", "level": 0.6, "to": "Next", "scaledBy": [{ "quantity": "life:Signal_Winter" }, { "quantity": "life:State_Openness" }] }
+      ]
+    },
+    {
+      "@id": "life:PlaceKind_StreamBank", "@type": "PlaceKindDefinition",
+      "summary": "The bank of a shallow stream, with smooth stones to lie on in the sun.",
+      "offersAffordance": "life:Affordance_Shallow",
+      "startsWith": [{ "state": "life:State_Openness", "level": 0.9 }, { "state": "life:State_Water", "level": 1 }],
+      "emits": [
+        { "signal": "life:Signal_Daylight", "level": 1, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_Daylight" }] },
+        { "signal": "life:Signal_ColdAir", "level": 1, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_Winter" }, { "quantity": "life:State_Openness" }] }
+      ]
+    },
+    {
+      "@id": "life:PlaceKind_Thicket", "@type": "PlaceKindDefinition",
+      "summary": "Bushes and low trees that keep off the wind. In late summer it is full of berries.",
+      "startsWith": [{ "state": "life:State_Openness", "level": 0.5 }, { "state": "life:State_Fruiting", "level": 1 }],
+      "emits": [
+        { "signal": "life:Signal_Daylight", "level": 0.5, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_Daylight" }] },
+        { "signal": "life:Signal_ColdAir", "level": 1, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_Winter" }, { "quantity": "life:State_Openness" }] }
+      ]
+    },
+    {
+      "@id": "life:PlaceKind_Den", "@type": "PlaceKindDefinition",
+      "summary": "A dry hollow under the roots of an old tree. It is dim in there, and hardly any weather gets in.",
+      "offersAffordance": "life:Affordance_Sheltering",
+      "startsWith": [{ "state": "life:State_Openness", "level": 0.05 }],
+      "emits": [
+        { "signal": "life:Signal_Daylight", "level": 0.1, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_Daylight" }] },
+        { "signal": "life:Signal_ColdAir", "level": 1, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_Winter" }, { "quantity": "life:State_Openness" }] }
+      ]
+    },
+    {
+      "@id": "life:PlaceKind_Snowfield", "@type": "PlaceKindDefinition",
+      "summary": "Snow that never melts. It is cold there all year.",
+      "startsWith": [{ "state": "life:State_Openness", "level": 1 }],
+      "emits": [
+        { "signal": "life:Signal_Daylight", "level": 1, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_Daylight" }] },
+        { "signal": "life:Signal_ColdAir", "level": 0.6, "to": "Inside", "scaledBy": [{ "quantity": "life:State_Openness" }] }
+      ]
+    },
     {
       "@id": "life:PassageKind_Door", "@type": "PassageKindDefinition",
       "summary": "A wooden door. It is shut until somebody opens it.",
@@ -88,6 +162,7 @@
     {
       "@id": "life:PlaceKind_Room", "@type": "PlaceKindDefinition",
       "summary": "A room with a window. Little of the winter gets in.",
+      "offersAffordance": "life:Affordance_Sheltering",
       "startsWith": [{ "state": "life:State_Openness", "level": 0.3 }],
       "emits": [
         { "signal": "life:Signal_Daylight", "level": 0.8, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_Daylight" }] },
@@ -103,6 +178,30 @@
         { "signal": "life:Signal_ColdAir", "level": 1, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_Winter" }, { "quantity": "life:State_Openness" }] },
         { "signal": "life:Signal_ColdAir", "level": 0.6, "to": "Next", "scaledBy": [{ "quantity": "life:Signal_Winter" }, { "quantity": "life:State_Openness" }] }
       ]
+    },
+    {
+      "@id": "life:Happening_BerriesFall", "@type": "HappeningDefinition",
+      "summary": "In late summer and early autumn some ripe berries fall wherever bushes grow, about once a day.",
+      "onlyWhen": [{ "quantity": "life:State_Fruiting", "atLeast": 0.05 }, { "quantity": "life:Signal_Harvest", "atLeast": 0.6 }],
+      "chancePerHour": 0.04, "shortestSeconds": 60, "longestSeconds": 120, "reaches": "Place",
+      "makes": [{ "madeKind": "life:ThingKind_Berries", "goesTo": "Place", "at": "Start", "howMany": 1 }]
+    },
+    {
+      "@id": "life:Happening_ButterfliesCome", "@type": "HappeningDefinition",
+      "summary": "On bright days in the warm half of the year butterflies come to where flowers are.",
+      "onlyWhen": [
+        { "quantity": "life:State_Flowers", "atLeast": 0.05 }, { "quantity": "life:Signal_Winter", "below": 0.4 },
+        { "quantity": "life:Signal_Daylight", "atLeast": 0.6 }
+      ],
+      "chancePerHour": 0.3, "shortestSeconds": 60, "longestSeconds": 300, "reaches": "Place",
+      "makes": [{ "madeKind": "life:ThingKind_Butterfly", "goesTo": "Place", "at": "Start", "howMany": 2 }]
+    },
+    {
+      "@id": "life:Happening_MinnowsCome", "@type": "HappeningDefinition",
+      "summary": "Now and then small fish come into the shallows, all year round.",
+      "onlyWhen": [{ "quantity": "life:State_Water", "atLeast": 0.05 }, { "quantity": "life:Signal_Daylight", "atLeast": 0.3 }],
+      "chancePerHour": 0.2, "shortestSeconds": 60, "longestSeconds": 300, "reaches": "Place",
+      "makes": [{ "madeKind": "life:ThingKind_Minnow", "goesTo": "Place", "at": "Start", "howMany": 3 }]
     },
     {
       "@id": "life:Happening_Thunder", "@type": "HappeningDefinition",

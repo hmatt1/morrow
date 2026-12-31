@@ -3,73 +3,73 @@
   "@graph": [
     {
       "@id": "life:Story_Blanket", "@type": "Story",
-      "tells": "For its first four weeks Pip needs medicine. Every evening the vet makes it swallow something nasty, and then its owner wraps it in the same blanket until it is calm again. Months later, grown up, it meets the vet and the medicine once more. It wants to take that very blanket to its owner, more than another just like it.",
+      "tells": "For its first five days Pip needs medicine. Every evening the vet makes it swallow something nasty, and then its owner wraps it in the same blanket until it is calm again. Weeks later, grown up, it meets the vet and the medicine once more. It wants to take that very blanket to its owner, more than another just like it.",
       "repeats": [
         {
           "input": {
             "inputId": "evening-medicine", "second": 71940, "sequence": 1,
             "payload": { "action": "life:Action_GiveMedicine", "participants": { "doer": "life:Vet", "other": "life:Pip" } }
           },
-          "everySeconds": 86400, "times": 28
+          "everySeconds": 86400, "times": 5
         },
         {
           "input": {
             "inputId": "evening-in-the-blanket", "second": 72000, "sequence": 1,
             "payload": { "action": "life:Action_WrapUp", "participants": { "doer": "life:Owner", "other": "life:Pip", "thing": "life:FirstBlanket" } }
           },
-          "everySeconds": 86400, "times": 28
+          "everySeconds": 86400, "times": 5
         },
         {
           "input": {
-            "inputId": "daily-cheese", "second": 28800, "sequence": 1,
-            "payload": { "addsThing": "life:ThingKind_Cheese", "location": { "inPlace": "life:Room" } }
+            "inputId": "daily-cheese", "second": 32400, "sequence": 1,
+            "payload": { "addsThing": "life:ThingKind_Cheese", "location": { "inPlace": "life:Den" } }
           },
-          "everySeconds": 86400, "times": 120
+          "everySeconds": 43200, "times": 68
         }
       ],
       "inputs": [
         {
-          "inputId": "second-blanket", "second": 10368000, "sequence": 1,
-          "payload": { "addsThing": "life:ThingKind_Blanket", "location": { "inPlace": "life:Room" } }
+          "inputId": "second-blanket", "second": 3024000, "sequence": 1,
+          "payload": { "addsThing": "life:ThingKind_Blanket", "location": { "inPlace": "life:Den" } }
         },
         {
-          "inputId": "medicine-again", "second": 10368060, "sequence": 1,
+          "inputId": "medicine-again", "second": 3024060, "sequence": 1,
           "payload": { "action": "life:Action_GiveMedicine", "participants": { "doer": "life:Vet", "other": "life:Pip" } }
         }
       ],
       "arrivals": [{ "newcomer": "life:SecondBlanket", "broughtBy": "second-blanket" }],
       "must": [
         {
-          "more": { "levelOf": "life:State_Stress", "whose": "life:Pip", "atSecond": 10368120 },
-          "less": { "levelOf": "life:State_Stress", "whose": "life:Pip", "atSecond": 10368060 }
+          "more": { "levelOf": "life:State_Stress", "whose": "life:Pip", "atSecond": 3024120 },
+          "less": { "levelOf": "life:State_Stress", "whose": "life:Pip", "atSecond": 3024060 }
         },
         {
-          "more": { "expectationIn": "life:Dimension_Comforting", "mindOf": "life:Pip", "expectedOf": "life:FirstBlanket", "atSecond": 10368120 },
-          "less": { "expectationIn": "life:Dimension_Comforting", "mindOf": "life:Pip", "expectedOf": "life:SecondBlanket", "atSecond": 10368120 }
+          "more": { "expectationIn": "life:Dimension_Comforting", "mindOf": "life:Pip", "expectedOf": "life:FirstBlanket", "atSecond": 3024120 },
+          "less": { "expectationIn": "life:Dimension_Comforting", "mindOf": "life:Pip", "expectedOf": "life:SecondBlanket", "atSecond": 3024120 }
         },
         {
           "more": {
-            "inclinationTo": "life:Action_BringForComfort", "mindOf": "life:Pip", "atSecond": 10368120,
+            "inclinationTo": "life:Action_BringForComfort", "mindOf": "life:Pip", "atSecond": 3024120,
             "involving": { "other": "life:Owner", "thing": "life:FirstBlanket" }
           },
           "less": {
-            "inclinationTo": "life:Action_BringForComfort", "mindOf": "life:Pip", "atSecond": 10368120,
+            "inclinationTo": "life:Action_BringForComfort", "mindOf": "life:Pip", "atSecond": 3024120,
             "involving": { "other": "life:Owner", "thing": "life:SecondBlanket" }
           }
         },
         {
           "more": {
-            "inclinationTo": "life:Action_BringForComfort", "mindOf": "life:Pip", "atSecond": 10368120,
+            "inclinationTo": "life:Action_BringForComfort", "mindOf": "life:Pip", "atSecond": 3024120,
             "involving": { "other": "life:Owner", "thing": "life:FirstBlanket" }
           },
           "less": {
-            "inclinationTo": "life:Action_BringForComfort", "mindOf": "life:Pip", "atSecond": 10368060,
+            "inclinationTo": "life:Action_BringForComfort", "mindOf": "life:Pip", "atSecond": 3024060,
             "involving": { "other": "life:Owner", "thing": "life:FirstBlanket" }
           }
         },
         {
           "inSomeWorld": {
-            "takesPlace": "life:Action_BringForComfort", "endingAs": "Completed", "fromSecond": 10368120, "bySecond": 10371720,
+            "takesPlace": "life:Action_BringForComfort", "endingAs": "Completed", "fromSecond": 3024120, "bySecond": 3027720,
             "involving": { "doer": "life:Pip", "other": "life:Owner", "thing": "life:FirstBlanket" }
           }
         }
@@ -77,11 +77,11 @@
     },
 
     { "@id": "life:ThisWorld", "@type": "World", "lastBoundary": 3600 },
-    { "@id": "life:Cottage", "@type": "Home", "homeKind": "life:HomeKind_Cottage" },
-    { "@id": "life:Room", "@type": "Place", "placeKind": "life:PlaceKind_Room", "home": "life:Cottage" },
-    { "@id": "life:Owner", "@type": "Caretaker", "whereabouts": { "inPlace": "life:Room" } },
-    { "@id": "life:Vet", "@type": "Caretaker", "whereabouts": { "inPlace": "life:Room" } },
-    { "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0, "whereabouts": { "inPlace": "life:Room" } },
-    { "@id": "life:FirstBlanket", "@type": "Thing", "thingKind": "life:ThingKind_Blanket", "whereabouts": { "inPlace": "life:Room" } }
+    { "@id": "life:Wilds", "@type": "Home", "homeKind": "life:HomeKind_Wilds" },
+    { "@id": "life:Den", "@type": "Place", "placeKind": "life:PlaceKind_Den", "home": "life:Wilds" },
+    { "@id": "life:Owner", "@type": "Caretaker", "whereabouts": { "inPlace": "life:Den" } },
+    { "@id": "life:Vet", "@type": "Caretaker", "whereabouts": { "inPlace": "life:Den" } },
+    { "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0, "whereabouts": { "inPlace": "life:Den" } },
+    { "@id": "life:FirstBlanket", "@type": "Thing", "thingKind": "life:ThingKind_Blanket", "whereabouts": { "inPlace": "life:Den" } }
   ]
 }

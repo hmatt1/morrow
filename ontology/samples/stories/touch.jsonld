@@ -29,12 +29,12 @@
     },
 
     { "@id": "life:ThisWorld", "@type": "World", "lastBoundary": 172800 },
-    { "@id": "life:Cottage", "@type": "Home", "homeKind": "life:HomeKind_Cottage" },
-    { "@id": "life:Room", "@type": "Place", "placeKind": "life:PlaceKind_Room", "home": "life:Cottage" },
-    { "@id": "life:Owner", "@type": "Caretaker", "whereabouts": { "inPlace": "life:Room" } },
+    { "@id": "life:Wilds", "@type": "Home", "homeKind": "life:HomeKind_Wilds" },
+    { "@id": "life:Clearing", "@type": "Place", "placeKind": "life:PlaceKind_Clearing", "home": "life:Wilds" },
+    { "@id": "life:Owner", "@type": "Caretaker", "whereabouts": { "inPlace": "life:Clearing" } },
     {
       "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
-      "whereabouts": { "inPlace": "life:Room" },
+      "whereabouts": { "inPlace": "life:Clearing" },
       "stateLevels": { "life:State_Stress": 0.4 },
       "impressions": {
         "cue": "life:Owner", "dimension": "life:Dimension_Comforting", "how": "Lived", "asPartner": true, "goodFading": 1.5, "goodLasting": 0, "badFading": 0, "badLasting": 0,
@@ -43,7 +43,7 @@
     },
     {
       "@id": "life:Moss", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
-      "whereabouts": { "inPlace": "life:Room" },
+      "whereabouts": { "inPlace": "life:Clearing" },
       "stateLevels": { "life:State_Stress": 0.4 },
       "impressions": {
         "cue": "life:Owner", "dimension": "life:Dimension_Comforting", "how": "Lived", "asPartner": true, "goodFading": 0, "goodLasting": 0, "badFading": 0.45, "badLasting": 0,

@@ -165,7 +165,18 @@ life:AllocationDefinition a owl:Class ;
     rdfs:subClassOf life:Definition ;
     life:idPrefix "Allocation" ;
     life:forTheLiving "They keep all they have grown, also where that is more than there is room for now. What still grows in them can only take what is left, from then on." ;
-    rdfs:comment "One opportunity to grow that several channels share, over all the parts of a body together, so that more of one leaves less for the others. Genes, food and age decide how much would grow. This decides how much can, and nothing makes it larger: neither good care nor another part, which shares the very same. What a part has takes its share for as long as it has it, so what is settled for life, joined or not, is spent for good. The body itself takes nothing of it. Channels that no allocation names never compete. A world with no allocation has no trade-offs." .
+    rdfs:comment "One opportunity to grow that several channels share, over all the parts of a body together, so that more of one leaves less for the others. Genes, food and age decide how much would grow. This decides how much can, and no care makes it larger. Without sharedAmong there is one whole, however many parts a body has. With it every further part brings some of its own, so that what is held back is the share of a body that is one thing or another, and not how many parts it has. What a part has takes its share for as long as it has it, so what is settled for life, joined or not, is spent for good. The body itself takes nothing of it. Channels that no allocation names never compete. A world with no allocation has no trade-offs." .
+
+life:sharedAmong a owl:ObjectProperty ;
+    rdfs:domain life:AllocationDefinition ;
+    rdfs:range life:ReadingDefinition ;
+    rdfs:comment "Counts the parts that bring something to it: the first a whole, and each of the others furtherShare. It has to count the same for as long as a body lives, so it may only ask what channels a part has, by atLeast 0. A reading that says what portion of these very parts is one thing or another is what such an allocation can rule out for bodies of any size." .
+
+life:furtherShare a owl:DatatypeProperty ;
+    rdfs:domain life:AllocationDefinition ;
+    rdfs:range xsd:double ;
+    life:unit life:Level ; life:moreMeans "bodies with many parts have more for each of them" ;
+    rdfs:comment "What each part after the first adds to the whole. Below 1 a part more brings less than the one before had, so it always costs the others something." .
 
 life:uses a owl:ObjectProperty ;
     rdfs:domain life:AllocationDefinition ;
@@ -179,13 +190,13 @@ life:GrowthUse a owl:Class ;
 life:takes a owl:DatatypeProperty ;
     rdfs:domain life:GrowthUse ;
     rdfs:range xsd:double ;
-    life:unit life:Level ; life:moreMeans "it leaves less for everything else" ;
-    rdfs:comment "The share of the whole that one part takes whose measure is full. Less of the measure takes as much less." .
+    life:unit life:Amount ; life:moreMeans "it leaves less for everything else" ;
+    rdfs:comment "What one part takes whose measure is full, where the first part of a body brings 1. Less of the measure takes as much less." .
 
 life:rulesOut a owl:ObjectProperty ;
     rdfs:domain life:AllocationDefinition ;
     rdfs:range life:CircumstanceDefinition ;
-    rdfs:comment "The trade-off itself: circumstances that no creature can ever be in, whatever it inherited and however it was cared for. Each test of one can pass by itself, and all of them together never do. The build proves that from what the uses take alone." .
+    rdfs:comment "The trade-off itself: circumstances that no creature can ever be in, whatever it inherited and however it was cared for. Each test of one can pass by itself, and all of them together never do. The build proves that from what the uses take and what each part brings, for bodies of any number of parts." .
 
 # =============================================================================
 # Tests on one part

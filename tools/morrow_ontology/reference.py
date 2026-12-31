@@ -64,6 +64,8 @@ def test_in_words(test: Entry) -> str:
         return "that are the body itself" if test["bodyItself"] else "that aren't the body itself"
     if kind == "StageTest":
         return f"while {plain(test['duringStage'])}"
+    if kind == "LastDaysTest":
+        return f"while its end is{'' if test['nearItsEnd'] else 'n' + chr(39) + 't'} near"
     if kind == "CircumstanceTest":
         return f"when it {plain(test['circumstance'])}"
     inner = listed(map(test_in_words, test.get("anyOf") or test.get("noneOf")), "or")
@@ -216,6 +218,9 @@ def tradeoff_table(o: Ontology) -> str:
     rows = []
     for allocation in o.all("AllocationDefinition"):
         uses = "; ".join(f"{plain(use['channel'])}, {use['takes']:g} for each full part" for use in allocation["uses"])
+        if allocation["sharedAmong"]:
+            among, more = plain(allocation["sharedAmong"]), allocation["furtherShare"]
+            uses += f". There is 1 for the first of its {among}, and {more:g} for each other"
         never = "; ".join(listed(map(test_in_words, o.entry(name)["onlyWhen"])) for name in allocation["rulesOut"])
         rows.append([f"**{plain(allocation.name)}**", allocation["summary"], uses, never])
     return table(["What is shared", "What it is", "What takes how much of it", "What nobody can ever have all at once"], rows)

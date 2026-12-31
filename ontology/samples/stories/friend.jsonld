@@ -6,10 +6,10 @@
       "tells": "Bramble, from another world, comes to visit, and the two romp about. A month later somebody comes who has another name, and has grown and changed. It is Bramble, and Pip knows it and is glad.",
       "inputs": [
         {
-          "inputId": "first-visit", "second": 8640060, "sequence": 1,
+          "inputId": "first-visit", "second": 2592060, "sequence": 1,
           "payload": {
             "visitKey": "alder-7c+birch-19", "ourPet": "life:Pip", "ourSide": "First", "theirWorldKey": "birch", "theirBranch": "1", "ourRun": "run-1",
-            "theirHomeKey": "birch/1/2", "commonRules": 1, "happensIn": "life:Room",
+            "theirHomeKey": "birch/1/2", "commonRules": 1, "happensIn": "life:Clearing",
             "introduces": {
               "key": "birch/1/5", "looks": { "nameShown": "Bramble", "species": "life:Species_Morrow" },
               "lineages": [{ "key": "birch/1/5", "geneticOrigin": "birch/1/5", "foundedIn": "birch" }]
@@ -17,7 +17,7 @@
           }
         },
         {
-          "inputId": "first-romp", "second": 8640120, "sequence": 1,
+          "inputId": "first-romp", "second": 2592120, "sequence": 1,
           "payload": {
             "visitKey": "alder-7c+birch-19",
             "shares": {
@@ -26,7 +26,7 @@
           }
         },
         {
-          "inputId": "second-romp", "second": 8640900, "sequence": 1,
+          "inputId": "second-romp", "second": 2592900, "sequence": 1,
           "payload": {
             "visitKey": "alder-7c+birch-19",
             "shares": {
@@ -34,12 +34,12 @@
             }
           }
         },
-        { "inputId": "first-goodbye", "second": 8641800, "sequence": 1, "payload": { "endsVisit": "alder-7c+birch-19" } },
+        { "inputId": "first-goodbye", "second": 2593800, "sequence": 1, "payload": { "endsVisit": "alder-7c+birch-19" } },
         {
-          "inputId": "second-visit", "second": 11232000, "sequence": 1,
+          "inputId": "second-visit", "second": 5184000, "sequence": 1,
           "payload": {
             "visitKey": "alder-e2+birch-54", "ourPet": "life:Pip", "ourSide": "First", "theirWorldKey": "birch", "theirBranch": "1", "ourRun": "run-1",
-            "theirHomeKey": "birch/1/90", "commonRules": 1, "happensIn": "life:Room",
+            "theirHomeKey": "birch/1/90", "commonRules": 1, "happensIn": "life:Clearing",
             "introduces": {
               "key": "birch/1/5",
               "looks": {
@@ -55,17 +55,17 @@
       "must": [
         { "recognized": "life:Bramble", "broughtBy": "second-visit" },
         {
-          "more": { "expectationIn": "life:Dimension_Fun", "mindOf": "life:Pip", "expectedOf": "life:Bramble", "atSecond": 11232000 },
-          "less": { "expectationIn": "life:Dimension_Fun", "mindOf": "life:Pip", "expectedOf": "life:Bramble", "atSecond": 8640060 }
+          "more": { "expectationIn": "life:Dimension_Fun", "mindOf": "life:Pip", "expectedOf": "life:Bramble", "atSecond": 5184000 },
+          "less": { "expectationIn": "life:Dimension_Fun", "mindOf": "life:Pip", "expectedOf": "life:Bramble", "atSecond": 2592060 }
         }
       ]
     },
-    { "@id": "life:ThisWorld", "@type": "World", "lastBoundary": 8640000, "worldKey": "alder", "branch": "1" },
-    { "@id": "life:Cottage", "@type": "Home", "homeKind": "life:HomeKind_Cottage", "key": "alder/1/2" },
-    { "@id": "life:Room", "@type": "Place", "placeKind": "life:PlaceKind_Room", "home": "life:Cottage" },
+    { "@id": "life:ThisWorld", "@type": "World", "lastBoundary": 2592000, "worldKey": "alder", "branch": "1" },
+    { "@id": "life:Wilds", "@type": "Home", "homeKind": "life:HomeKind_Wilds", "key": "alder/1/2" },
+    { "@id": "life:Clearing", "@type": "Place", "placeKind": "life:PlaceKind_Clearing", "home": "life:Wilds" },
     {
       "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
-      "whereabouts": { "inPlace": "life:Room" }, "key": "alder/1/5", "petName": "Pip"
+      "whereabouts": { "inPlace": "life:Clearing" }, "key": "alder/1/5", "petName": "Pip"
     }
   ]
 }

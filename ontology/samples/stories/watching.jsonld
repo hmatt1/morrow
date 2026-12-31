@@ -3,15 +3,15 @@
   "@graph": [
     {
       "@id": "life:Story_Watching", "@type": "Story",
-      "tells": "Pip, two days old, is in the room while Moss, who is upset, hides in a box and calms down. Later a stranger upsets Pip, and it is drawn to that box, more than to another just like it that it never saw used.",
+      "tells": "Pip, two days old, is in the den while Moss, who is upset, hides in a box and calms down. Later a stranger upsets Pip, and it is drawn to that box, more than to another just like it that it never saw used.",
       "inputs": [
         {
           "inputId": "stranger-comes", "second": 1044000, "sequence": 1,
-          "payload": { "arrivesIn": "life:Room" }
+          "payload": { "arrivesIn": "life:Den" }
         },
         {
           "inputId": "other-box", "second": 1044000, "sequence": 2,
-          "payload": { "addsThing": "life:ThingKind_CardboardBox", "location": { "inPlace": "life:Room" } }
+          "payload": { "addsThing": "life:ThingKind_CardboardBox", "location": { "inPlace": "life:Den" } }
         },
         {
           "inputId": "nasty-medicine", "second": 1044060, "sequence": 1,
@@ -53,15 +53,15 @@
     },
 
     { "@id": "life:ThisWorld", "@type": "World", "lastBoundary": 1036800 },
-    { "@id": "life:Cottage", "@type": "Home", "homeKind": "life:HomeKind_Cottage" },
-    { "@id": "life:Room", "@type": "Place", "placeKind": "life:PlaceKind_Room", "home": "life:Cottage" },
-    { "@id": "life:Box", "@type": "Thing", "thingKind": "life:ThingKind_CardboardBox", "whereabouts": { "inPlace": "life:Room" } },
+    { "@id": "life:Wilds", "@type": "Home", "homeKind": "life:HomeKind_Wilds" },
+    { "@id": "life:Den", "@type": "Place", "placeKind": "life:PlaceKind_Den", "home": "life:Wilds" },
+    { "@id": "life:Box", "@type": "Thing", "thingKind": "life:ThingKind_CardboardBox", "whereabouts": { "inPlace": "life:Den" } },
     {
       "@id": "life:Moss", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
-      "whereabouts": { "inPlace": "life:Room" },
+      "whereabouts": { "inPlace": "life:Den" },
       "stateLevels": { "life:State_Stress": 0.9 },
       "currentIntent": { "action": "life:Action_Hide", "participants": { "doer": "life:Moss", "thing": "life:Box" }, "settleSecond": 1036801 }
     },
-    { "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 864000, "hatchedSecond": 864000, "whereabouts": { "inPlace": "life:Room" } }
+    { "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 864000, "hatchedSecond": 864000, "whereabouts": { "inPlace": "life:Den" } }
   ]
 }

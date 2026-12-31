@@ -27,7 +27,20 @@ from rdflib.term import Node
 
 from .agreeing import When, dealings, family_problems, pairings_in, place_of, prospects, said_anywhere, told_twice, when
 from .causality import CREATURES, GROUP, Reach, Scene, fewest_generations, is_a, reach
-from .inheritance import NEARLY, SPROUTS, body_problems, depth, gained_per_passing, is_core, means, other_meanings, repeated, rooms
+from .inheritance import (
+    NEARLY,
+    SPROUTS,
+    body_problems,
+    depth,
+    gained_per_passing,
+    has_skin,
+    is_core,
+    means,
+    other_meanings,
+    repeated,
+    room_for,
+    rooms,
+)
 from .kinship import (
     APART,
     RELATED,
@@ -107,6 +120,7 @@ PAST = {
     "toldSecond",
     "metSecond",
     "togetherSecond",
+    "apartSecond",
     "nearSecond",
     "nearSeenSecond",
     "heardSecond",
@@ -472,7 +486,9 @@ def other_qualities(o: Ontology, story: Story) -> Iterator[str]:
         there = {sprout["address"]: sprout for sprout in block["sprouts"]}
         for sprout in there.values():
             has, known = qualities(sprout), founders.get((block["block"], sprout["address"]))
-            if (source := there.get(sprout["copiedFrom"] or "")) and qualities(source) != has:
+            if sprout["copiedFromBlock"]:  # what it was made from is in another block, and founders of that say what it can speak of
+                known = founders.get((sprout["copiedFromBlock"], sprout["copiedFrom"]))
+            elif (source := there.get(sprout["copiedFrom"] or "")) and qualities(source) != has:
                 yield f"{sprout.label} speaks of other things than {source['address']}, from which it was made, but nothing changes that"
             elif known is not None and has - known:
                 # Founders may have had it when the story was written, so this is no mistake of the story's.
@@ -787,18 +803,20 @@ def check_pets_never_pair_with_kin(o: Ontology, story: Story) -> Iterator[str]:
 @enforces("Game 9")
 def check_partners_are_no_kin(o: Ontology, story: Story) -> Iterator[str]:
     """In no story are two pets partners, become so on a visit, are told that they are or are meant to become so, who share an ancestor
-    or a genetic origin too few generations back, or of whom that isn't known."""
+    or a genetic origin too few generations back. Nor of whom that isn't known, unless another home tells of what both agreed on once."""
     asked = [action["notWithin"] for action in o.all("ActionDefinition") if action["notWithin"] is not None]
     if not asked:
         return
     for world in story.worlds.values():
         pairs = [(relation.label, i.key, story.cast[relation["withWhom"]].key, math.inf) for i, relation in partners_in(story, world)]
+        told: list[str] = []  # what another home says there is already: both looked at who is kin as that began
         for i in story.those_in(world.name, "World"):
             for visit in i.has("visits") or ():
                 two = story.cast[visit["ourPet"]].key, story.cast[visit["guest"]].key
                 pairs += [(event.label, *two, math.inf) for event in visit["events"] if begins_a_bond(o, event["played"], event["outcome"])]
         met = {given["payload"]["visitKey"]: given["payload"] for given in world.written() if given["payload"].cls.name == "Meet"}
-        for given in world.written():
+        # What the two agreed on they had agreed on, also when word of it got lost on its way here.
+        for given in (*world.written(), *(world.told.get("loses") or ())):
             payload = given["payload"]
             shared = payload["shares"] if payload.cls.name == "VisitEvent" and payload["visitKey"] in met else None
             if shared and begins_a_bond(o, shared["played"], shared["outcome"]):
@@ -806,13 +824,15 @@ def check_partners_are_no_kin(o: Ontology, story: Story) -> Iterator[str]:
                 pairs.append((payload.label, story.cast[meet["ourPet"]].key, meet["introduces"]["key"], given["second"]))
             elif payload.cls.name == "BondTold" and payload["bondTurns"] % 2:
                 pairs.append((payload.label, payload["bondWith"], payload["bondOf"], given["second"]))
+                told.append(payload.label)
         for claim in (part for says, one in story.claims() if says == "must" for part in one.walk() if part.cls.name == "Incident"):
             people = claim["involving"]
             two = [story.cast[people[key]] for key in ("doer", "other") if people and people[key]]
             if len(two) == 2 and two[0].world == world.name and begins_a_bond(o, claim["takesPlace"], claim["endingAs"]):
                 pairs.append((claim.label, two[0].key, two[1].key, claim["bySecond"]))
         for where, one, other, by in pairs:
-            if (related := relation(known_in(story, world.name, by), one, other, min(asked))) != APART:
+            related = relation(known_in(story, world.name, by), one, other, min(asked))
+            if related == RELATED or (related != APART and where not in told):
                 why = "but they are close relatives" if related == RELATED else "but too little of their ancestry is known to rule out kin"
                 yield f"{where} makes {listed((one, other))} partners, {why}"
 
@@ -842,6 +862,8 @@ def odd_relations(o: Ontology, story: Story, world: World) -> Iterator[str]:
             other = story.cast.get(one["withWhom"])
             if other is i:
                 yield f"{one.label} is between {i.name} and itself"
+            if other is not None and not one["bonds"] and (one["bondTurns"] or 0) % 2:
+                yield f"{one.label}.bondTurns is {one['bondTurns']}, so the two are partners, but there is no bond that lasts"
             if other is None or not one["bonds"]:
                 continue
             if other.entity == "Caretaker":
@@ -1089,8 +1111,8 @@ def follows_a_visit(o: Ontology, story: Story, world: World) -> Iterator[str]:
         elif payload.cls.name == "BondTold":
             if not met:
                 yield f"{where} tells how it is between two, but homes only say that when they meet, and no visit begins here"
-            if payload["bondWith"] not in {i.key for i in story.those_in(world.name, "Creature")}:
-                yield f"{where} tells of a bond with {payload['bondWith']}, but nobody in {world.name} is that"
+            elif visit is None:
+                yield f"{where} is said in {payload['visitKey']}, but no such visit ever begins here"
         elif payload.cls.name == "VisitEnds" and visit is None:
             yield f"{where} ends {payload['endsVisit']}, but there was no such visit"
         elif payload.cls.name == "Consent":
@@ -1167,8 +1189,9 @@ def impossible_lives(o: Ontology, story: Story, i: Individual) -> Iterator[str]:
             yield Outdated(f"{block.label} has {held} occurrences, but today's mostOccurrences of {limits} is {full}")
     for allocation in o.all("AllocationDefinition"):
         takes = {use["channel"]: use["takes"] for use in allocation["uses"]}
-        measures = [measure for part in i.has("bodyParts") or () if not is_core(part) for measure in part["measures"]]
-        if (taken := sum(takes.get(one["channel"], 0.0) * one["level"] for one in measures)) > 1 + NEARLY:
+        grown = [part["measures"] for part in i.has("bodyParts") or () if not is_core(part)]
+        whole = room_for(allocation, sum(has_skin(o, allocation, {one["channel"] for one in measures}) for measures in grown))
+        if (taken := sum(takes.get(one["channel"], 0.0) * one["level"] for measures in grown for one in measures) / whole) > 1 + NEARLY:
             yield Outdated(f"{i.name}.bodyParts take {taken:.3g} times what there is, by what today's {allocation.name}.uses take")
     began, hatched, descent = i.has("beganSecond"), i.has("hatchedSecond"), i.has("descent")
     if began is None or descent is None or descent.cls.name != "Parents":

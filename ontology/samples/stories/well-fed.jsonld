@@ -10,30 +10,30 @@
             "inputId": "broth-for-pip", "second": 93600, "sequence": 1,
             "payload": { "action": "life:Action_SpoonFeed", "participants": { "doer": "life:Owner", "other": "life:Pip" } }
           },
-          "everySeconds": 14400, "times": 234
+          "everySeconds": 14400, "times": 78
         },
         {
           "input": {
             "inputId": "broth-for-moss", "second": 97200, "sequence": 1,
             "payload": { "action": "life:Action_SpoonFeed", "participants": { "doer": "life:Owner", "other": "life:Moss" } }
           },
-          "everySeconds": 86400, "times": 39
+          "everySeconds": 86400, "times": 13
         }
       ],
       "must": [
         {
-          "more": { "measureOf": "life:Channel_Width", "bodyOf": "life:Pip", "block": "life:Block_Core", "address": "body", "atSecond": 3456000 },
-          "less": { "measureOf": "life:Channel_Width", "bodyOf": "life:Moss", "block": "life:Block_Core", "address": "body", "atSecond": 3456000 }
+          "more": { "measureOf": "life:Channel_Width", "bodyOf": "life:Pip", "block": "life:Block_Core", "address": "body", "atSecond": 1209600 },
+          "less": { "measureOf": "life:Channel_Width", "bodyOf": "life:Moss", "block": "life:Block_Core", "address": "body", "atSecond": 1209600 }
         }
       ]
     },
     { "@id": "life:ThisWorld", "@type": "World", "lastBoundary": 86400 },
-    { "@id": "life:Cottage", "@type": "Home", "homeKind": "life:HomeKind_Cottage" },
-    { "@id": "life:Room", "@type": "Place", "placeKind": "life:PlaceKind_Room", "home": "life:Cottage" },
-    { "@id": "life:Owner", "@type": "Caretaker", "whereabouts": { "inPlace": "life:Room" } },
+    { "@id": "life:Wilds", "@type": "Home", "homeKind": "life:HomeKind_Wilds" },
+    { "@id": "life:Clearing", "@type": "Place", "placeKind": "life:PlaceKind_Clearing", "home": "life:Wilds" },
+    { "@id": "life:Owner", "@type": "Caretaker", "whereabouts": { "inPlace": "life:Clearing" } },
     {
       "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
-      "whereabouts": { "inPlace": "life:Room" }, "stateLevels": { "life:State_Energy": 0.5 },
+      "whereabouts": { "inPlace": "life:Clearing" }, "stateLevels": { "life:State_Energy": 0.5 },
       "firstSet": {
         "blocks": [
           {
@@ -63,7 +63,7 @@
     },
     {
       "@id": "life:Moss", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
-      "whereabouts": { "inPlace": "life:Room" }, "stateLevels": { "life:State_Energy": 0.5 },
+      "whereabouts": { "inPlace": "life:Clearing" }, "stateLevels": { "life:State_Energy": 0.5 },
       "firstSet": {
         "blocks": [
           {

@@ -4,13 +4,13 @@
     {
       "@id": "life:Story_HiddenCarriers", "@type": "Story",
       "tells": "Nobody in either herd gets by on little. But four of the first carry half of what it takes, and nothing shows that. Two of them can have a young one that is thrifty. In the other herd nobody carries it, so there it never comes about.",
-      "must": [{ "inSomeWorld": [{ "someOf": "life:Carriers", "areIn": "life:Circumstance_Thrifty", "atSecond": 95040000 }] }],
+      "must": [{ "inSomeWorld": [{ "someOf": "life:Carriers", "areIn": "life:Circumstance_Thrifty", "atSecond": 34560000 }] }],
       "mustNever": [
-        { "someOf": "life:Carriers", "areIn": "life:Circumstance_Thrifty", "atSecond": 8640060 },
-        { "someOf": "life:Others", "areIn": "life:Circumstance_Thrifty", "atSecond": 95040000 }
+        { "someOf": "life:Carriers", "areIn": "life:Circumstance_Thrifty", "atSecond": 2592060 },
+        { "someOf": "life:Others", "areIn": "life:Circumstance_Thrifty", "atSecond": 34560000 }
       ]
     },
-    { "@id": "life:ThisWorld", "@type": "World", "lastBoundary": 8640000 },
+    { "@id": "life:ThisWorld", "@type": "World", "lastBoundary": 2592000 },
     { "@id": "life:Land", "@type": "Home", "homeKind": "life:HomeKind_Range" },
     { "@id": "life:EastVale", "@type": "Place", "placeKind": "life:PlaceKind_Vale", "home": "life:Land" },
     { "@id": "life:WestVale", "@type": "Place", "placeKind": "life:PlaceKind_Vale", "home": "life:Land" },

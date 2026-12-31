@@ -31,6 +31,8 @@ LONGEST_LOOP = 8
 FOREVER = (0.0, math.inf)
 NEVER = (0.0, 0.0)
 WAY = {1: "up", -1: "down"}
+# What is asked of an age and nothing else.
+TIMES = ("duringStage", "nearItsEnd")
 
 # What is said of a claim that a limit doesn't prove, or doesn't prove any more.
 CHANGED_ON_PURPOSE = (
@@ -63,7 +65,7 @@ def is_a(o: Ontology, name: str, cls: str) -> bool:
 class Condition:
     """One thing a test asks: a level, an amount or an expectation in a range, or a stage. `so` is False when it must not be."""
 
-    kind: str  # what is asked: quantity, atMost (of the raw amount), expects, firsthand (the same, from nothing else) or duringStage
+    kind: str  # what is asked: quantity, atMost (of the raw amount), expects, firsthand (the same, from nothing else), or one of TIMES
     name: str
     role: str = "Self"
     low: float = -math.inf
@@ -94,6 +96,8 @@ def ways_of(o: Ontology, test: Entry, so: bool) -> Iterator[tuple[Condition, ...
             yield from (tuple(itertools.chain(*chosen)) for chosen in itertools.product(*each))
     elif test.get("duringStage"):
         yield (Condition("duringStage", test["duringStage"], so=so),)
+    elif test.get("nearItsEnd") is not None:
+        yield (Condition("nearItsEnd", "the end of its life", so=so == test["nearItsEnd"]),)
     else:
         kind = "quantity" if test.get("quantity") else "expects"
         name, role = test[kind], test["of"] if kind == "quantity" else test["about"]
@@ -242,7 +246,7 @@ class Reach:
         if reckoned.cls.name == "Ratio":
             portion = self.amount(kind, reckoned["portion"]) if is_a(self.o, reckoned["portion"], "Reading") else None
             portion = portion if portion is not None else (self.range(kind, reckoned["portion"]) or (0.0, 0.0))[1]
-            return math.inf if portion > 0 else reckoned["whenNone"]
+            return most(self.o, reading) if portion > 0 else reckoned["whenNone"]
         if self.where_never(reckoned["where"], kind) or any(test.get("bodyItself") for test in reckoned["where"]):
             return 0.0  # no part is like that, and no reading gathers the body itself
         measures = [self.levels.get((kind, channel), (0.0, 0.0))[1] for channel in reckoned["multiplies"]]
@@ -314,7 +318,7 @@ class Reach:
     def _contradiction(self, conditions: tuple[Condition, ...], scene: Scene) -> str | None:
         ranges: dict[tuple[str, str, str], tuple[float, float]] = {}
         for c in conditions:
-            if c.kind == "duringStage":
+            if c.kind in TIMES:
                 continue
             individual, kind = scene.who.get(scene.seat(c.role), (c.role, None))
             if c.toward is not None:
@@ -373,12 +377,12 @@ class Reach:
         return tuple(way * nearly if (dimension, side, what) in self.expected else 0.0 for side, way in (("Bad", -1), ("Good", 1)))
 
     def _untimely(self, conditions: tuple[Condition, ...], scene: Scene) -> str | None:
-        """What stops someone from being in these stages, all at one age."""
-        stages = [c for c in conditions if c.kind == "duringStage"]
+        """What stops someone from being in these stages, and near the end of their life or not, all at one age."""
+        stages = [c for c in conditions if c.kind in TIMES]
         for role in dict.fromkeys(["Self", *(c.role for c in stages)]):
             mine, kind = [c for c in stages if c.role == role], scene.kind(role)
             # Everything holds from some age up to another, so if they all hold at all, they do at the moment one of them begins.
-            spans = [(self._span(c.name, kind), c.so) for c in mine]
+            spans = [(self._span(c.name, kind), c.so) if c.kind == "duringStage" else (self._last_days(kind, c.so), True) for c in mine]
             if role in scene.who and scene.who[role][0] == scene.who["Self"][0]:
                 spans.append((scene.ages, True))
             moments = [0.0, *(moment for span, _ in spans for moment in span if moment < math.inf)]
@@ -393,6 +397,15 @@ class Reach:
         if kind != ("Egg" if entry["countsFrom"] == "Beginning" else "Creature"):
             return NEVER
         return entry["startsAtDay"], math.inf if entry["endsAtDay"] is None else entry["endsAtDay"]
+
+    def _last_days(self, kind: str | None, near: bool) -> tuple[float, float]:
+        """The ages at which somebody can be near the end of their life, or can still not be: how long a life is differs."""
+        lives = self.o.all("OldAgeDefinition") if kind == "Creature" else []
+        first = min((age["fullLifeDays"] - age["nearDays"] for age in lives), default=math.inf)
+        last = max(
+            (age["fullLifeDays"] - age["nearDays"] + sum(more["moreDays"] for more in age["longerBy"]) for age in lives), default=math.inf
+        )
+        return (max(0.0, first), math.inf) if near else (0.0, max(0.0, last))
 
     def vanishes(self, factor: Entry, scene: Scene) -> bool:
         """Whether a factor is always 0, so that what it makes smaller is never there."""
@@ -570,14 +583,16 @@ class Reach:
         self._meet()
 
     def _meet(self) -> None:
-        """Whom a creature can ever have done something with, and whose partner it can become."""
-        for action in self.o.all("ActionDefinition"):
+        """Whose company a creature can ever have, and whose partner it can become."""
+        company = {signal.name for signal in self.o.all("SignalDefinition") if signal["makesUpForHours"] is not None}
+        met = [e.scene for e in self.exposures if e.signal in company and e.scene.kind("Self") == "Creature"]
+        self.partners["Known"] |= {scene.kind("Partner") for scene in met} & set(PARTNERS)
+        for action in (action for action in self.o.all("ActionDefinition") if action["bond"] == "Begins"):
             for scene in self.done[action.name]:
                 pair = (scene.kind("Doer"), scene.kind("Other"))
-                for me, other in (pair, pair[::-1]):
-                    if me == "Creature" and other in PARTNERS:
-                        self.partners["Known"].add(other)
-                        self.partners["Bond"] |= {other} if action["bond"] == "Begins" else set()
+                found = {other for me, other in (pair, pair[::-1]) if me == "Creature" and other in PARTNERS}
+                self.partners["Known"] |= found
+                self.partners["Bond"] |= found
 
     def _place(self, kind: str) -> Scene:
         return Scene({"Place": ("Place", kind), "Self": ("Place", kind)})
@@ -681,8 +696,7 @@ def raw_amounts(o: Ontology, levels: dict[str, float]) -> dict[str, float]:
 
 def creditor(scene: Scene, credited: str) -> str | None:
     """The role that gets the credit from Self, or None when nobody has it. Self never does, in whatever role."""
-    me = scene.who["Self"][0]
-    role = WITH.get(me) if credited == "Partner" else credited
+    me, role = scene.who["Self"][0], scene.seat(credited)
     return role if role in scene.who and scene.who[role][0] != me else None
 
 
@@ -1489,7 +1503,7 @@ def ruled_out(o: Ontology) -> set[str]:
 
 
 def check_tradeoffs(o: Ontology) -> list[str]:
-    """What a trade-off rules out can never be, by nothing but what its uses take: no care, gene, mutation or part more is asked about. And
+    """What a trade-off rules out can never be, by nothing but what its uses take and parts bring: no care, gene or mutation counts. And
     each side of it can be had by itself, or there would be nothing to choose between."""
     can, problems = reach(o), []
     creatures = [Scene({"Self": ("Self", kind)}) for kind in CREATURES]

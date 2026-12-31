@@ -1,7 +1,7 @@
 {
   "@context": "../context.jsonld",
   "@graph": [
-    { "@id": "life:WarningSign_Listless", "@type": "WarningSignDefinition", "summary": "Weakness from hunger.", "playerSees": "It lies still and ignores its toys.", "playerHint": "It is too weak to play. It needs food." },
+    { "@id": "life:WarningSign_Listless", "@type": "WarningSignDefinition", "summary": "Weakness from hunger.", "playerSees": "It lies still, and nothing makes it get up.", "playerHint": "It is too weak to play. It needs food." },
     { "@id": "life:WarningSign_Shivering", "@type": "WarningSignDefinition", "summary": "A body growing cold.", "playerSees": "It trembles and pulls itself in small.", "playerHint": "It is very cold. Wrap it in something soft." },
     {
       "@id": "life:WarningSign_Cowering", "@type": "WarningSignDefinition",
@@ -28,12 +28,12 @@
 
     {
       "@id": "life:OldAge_Morrow", "@type": "OldAgeDefinition",
-      "summary": "It lives for about three years, longer in some families and with good care. When its time has come it falls asleep at peace.",
+      "summary": "It lives for about four months, and up to six in some families and with good care. When its time has come it falls asleep at peace.",
       "comesTo": "life:Species_Morrow", "warningSign": "life:WarningSign_Fading",
-      "fullLifeDays": 1000, "nearDays": 60, "goodbyeDays": 5,
+      "fullLifeDays": 120, "nearDays": 10, "goodbyeDays": 3,
       "longerBy": [
-        { "moreDays": 120, "scaledBy": [{ "quantity": "life:Gene_LongLife" }] },
-        { "moreDays": 80, "scaledBy": [{ "quantity": "life:Trait_Vigor" }] }
+        { "moreDays": 25, "scaledBy": [{ "quantity": "life:Gene_LongLife" }] },
+        { "moreDays": 35, "scaledBy": [{ "quantity": "life:Trait_Vigor" }] }
       ],
       "onlyWhen": [{ "quantity": "life:Signal_Slumber", "atLeast": 0.5 }, { "quantity": "life:State_Stress", "below": 0.5 }]
     },
@@ -44,7 +44,7 @@
       "setsInWhen": [{ "quantity": "life:State_Energy", "below": 0.15 }],
       "clearsWhen": [{ "quantity": "life:State_Energy", "atLeast": 0.25 }],
       "warningSign": "life:WarningSign_Listless", "relievedBy": ["life:Action_SpoonFeed", "life:Action_Feed", "life:Action_Eat"],
-      "fatalAfterHours": 72, "rescueHours": 48
+      "fatalAfterHours": 48, "rescueHours": 48
     },
     {
       "@id": "life:Illness_Hypothermia", "@type": "IllnessDefinition",
@@ -52,7 +52,7 @@
       "setsInWhen": [{ "quantity": "life:State_Warmth", "below": 0.2 }],
       "clearsWhen": [{ "quantity": "life:State_Warmth", "atLeast": 0.35 }],
       "warningSign": "life:WarningSign_Shivering", "relievedBy": ["life:Action_HoldClose", "life:Action_WrapUp", "life:Action_Cuddle", "life:Action_Hide"],
-      "fatalAfterHours": 48, "rescueHours": 24
+      "fatalAfterHours": 36, "rescueHours": 24
     },
     {
       "@id": "life:Illness_Distress", "@type": "IllnessDefinition",

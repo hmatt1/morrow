@@ -12,6 +12,7 @@ from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 
 from conftest import real
+from morrow_ontology.inheritance import room_for
 from morrow_ontology.model import Entry
 
 COORDINATES = ("along", "around", "leaning", "turned")
@@ -32,8 +33,11 @@ def draws(set_name: str) -> Iterator[tuple[str, ...]]:
             for occurrence in block["foundsAlleles" if alleles else "foundsSprouts"]:
                 for target in targets(mutation, occurrence):
                     yield *named, occurrence["address"], target, "whether"
-                    if mutation["does"] in ("Copy", "Extend"):
+                    if mutation["does"] in ("Copy", "Extend", "Graft"):
                         yield *named, occurrence["address"], target, "which first"
+                    if mutation["does"] == "Graft":
+                        yield *named, occurrence["address"], target, "by which"
+                        yield *named, occurrence["address"], target, "beside or on"
                     for changed in COORDINATES if mutation["does"] == "Move" else (target,) if mutation["does"] == "Shift" else ():
                         yield *named, occurrence["address"], changed, "how far"
 
@@ -186,12 +190,19 @@ def test_what_is_shown_never_depends_on_an_order_and_never_cuts_a_pair() -> None
 # ---- What competes ----
 
 
+def whole(parts: int) -> float:
+    """All the skin there is for so many parts, by the samples."""
+    return room_for(real().entry("Allocation_Skin"), parts)
+
+
 def grow(measures: dict[str, float], wanted: dict[str, float], takes: dict[str, float]) -> dict[str, float]:
     """One step as the page has it. What falls does so in full. What rises shares what was left as the step began, all by one factor."""
     rises = {part: max(0.0, wanted[part] - measures[part]) for part in measures}
-    left = 1 - sum(takes[part.split("/")[1]] * level for part, level in measures.items())
+    left = whole(len({part.split("/")[0] for part in measures})) - sum(
+        takes[part.split("/")[1]] * level for part, level in measures.items()
+    )
     asked = sum(takes[part.split("/")[1]] * rise for part, rise in rises.items())
-    part_of_it = 1.0 if asked <= left else max(0.0, left) / asked
+    part_of_it = 1.0 if asked <= max(0.0, left) else max(0.0, left) / asked
     return {part: min(level, wanted[part]) + rises[part] * part_of_it for part, level in measures.items()}
 
 
@@ -215,23 +226,55 @@ def test_no_life_takes_more_than_there_is_and_no_order_decides_who_gets_it() -> 
     takes = {use["channel"]: use["takes"] for use in o.entry("Allocation_Skin")["uses"]}
     fullest = 0.0
     for seed in range(60):
-        for one, other in zip(lives(seed, 1 + seed % 30), lives(seed, 1 + seed % 30, order=seed + 1)):
-            taken = sum(takes[name.split("/")[1]] * level for name, level in one.items())
+        parts = 1 + seed % 30
+        for one, other in zip(lives(seed, parts), lives(seed, parts, order=seed + 1)):
+            taken = sum(takes[name.split("/")[1]] * level for name, level in one.items()) / whole(parts)
             assert taken <= 1 + 1e-9 and all(abs(other[name] - level) < 1e-9 for name, level in one.items())
             sheets = sum(level for name, level in one.items() if name.endswith("Flatness"))
             downy = sum(level >= 0.4 for name, level in one.items() if name.endswith("Down"))
-            assert not (sheets >= 3 and downy >= 4), "what the build says nobody can have"
+            assert not (sheets >= 0.75 * parts and downy == parts), "what the build says nobody can have"
             fullest = max(fullest, taken)
     assert fullest > 0.999
 
 
 def test_what_is_settled_is_spent_for_good() -> None:
     """Early sheets are never given back, so there is less down for the rest of its life, however cold it gets."""
-    takes = {"Flatness": 0.125, "Down": 0.4}
-    early = {**{f"{part}/Flatness": 1.0 for part in range(6)}, "ear/Down": 0.0}
+    takes = {"Flatness": 0.5, "Down": 1.6}
+    early = {**{f"{part}/Flatness": 1.0 for part in range(2)}, "0/Down": 0.0, "1/Down": 0.0}
     for _ in range(500):
-        early = grow(early, {**early, "ear/Down": 1.0}, takes)
-    assert abs(early["ear/Down"] - 0.25 / 0.4) < 1e-9 and all(early[f"{part}/Flatness"] == 1.0 for part in range(6))
+        early = grow(early, {**early, "0/Down": 1.0, "1/Down": 1.0}, takes)
+    left = (whole(2) - 2 * 0.5) / 2 / 1.6
+    assert abs(early["0/Down"] - left) < 1e-9 and left < 0.4 and all(early[f"{part}/Flatness"] == 1.0 for part in range(2))
+
+
+def test_in_the_first_winter_whoever_has_sheets_has_less_left_for_down() -> None:
+    """Story_FirstWinter, by the numbers: four sheets on its back leave less for its ears than four round tails do."""
+    takes = {"Flatness": 0.5, "Down": 1.6}
+    assert takes == {bare(use["channel"]): use["takes"] for use in real().entry("Allocation_Skin")["uses"]}
+    downy = {}
+    for name, flat in (("Linnet", 1.0), ("Wren", 0.5)):
+        body = {**{f"back{part}/Flatness": flat for part in range(4)}, **{f"ear{side}/Flatness": 0.5 for side in range(2)}}
+        body |= {f"ear{side}/Down": 0.3 for side in range(2)}
+        for _ in range(200):
+            wanted = {part: level + 0.1 * (0.8 - level) if part.endswith("Down") else level for part, level in body.items()}
+            body = grow(body, wanted, takes)
+        downy[name] = body["ear0/Down"]
+    assert downy["Linnet"] < 0.7 < 0.79 < downy["Wren"]
+
+
+def test_a_second_pair_of_sheets_leaves_each_of_them_rounder() -> None:
+    """Story_SecondPair, by the numbers: another pair brings less than it takes."""
+    takes, flat = {"Flatness": 0.5, "Down": 1.6}, []
+    for pairs in (1, 2):
+        body = {f"{part}/{channel}": 0.1 for part in range(2 * pairs + 2) for channel in takes}
+        for _ in range(200):
+            body = grow(body, {name: level + 0.05 * (1.0 - level) for name, level in body.items()}, takes)
+        flat.append(body["0/Flatness"])
+    assert flat[1] < flat[0]
+
+
+def bare(name: str) -> str:
+    return name.removeprefix("Channel_")
 
 
 # ---- What a body goes on growing toward (B7) ----

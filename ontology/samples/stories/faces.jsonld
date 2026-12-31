@@ -6,38 +6,38 @@
       "tells": "Nix is squat and downy and has seven eyes. Its sibling Moth is long and bare, winds along the ground, and has none at all, only a mouth. Neither has slept for a long time, and that can be seen on both. Then somebody holds Moth, and it is calmer for that, like anybody.",
       "inputs": [
         {
-          "inputId": "hold-moth", "second": 17280060, "sequence": 1,
+          "inputId": "hold-moth", "second": 4924860, "sequence": 1,
           "payload": { "action": "life:Action_Cuddle", "participants": { "doer": "life:Owner", "other": "life:Moth" } }
         },
-        { "inputId": "let-go", "second": 17281860, "sequence": 1, "payload": { "stops": "life:Owner" } }
+        { "inputId": "let-go", "second": 4926660, "sequence": 1, "payload": { "stops": "life:Owner" } }
       ],
       "must": [
-        { "bodyOf": "life:Nix", "showing": "life:State_Tiredness", "atSecond": 17280120 },
-        { "bodyOf": "life:Moth", "showing": "life:State_Tiredness", "atSecond": 17280120 },
+        { "bodyOf": "life:Nix", "showing": "life:State_Tiredness", "atSecond": 4924920 },
+        { "bodyOf": "life:Moth", "showing": "life:State_Tiredness", "atSecond": 4924920 },
         {
-          "more": { "levelOf": "life:State_Stress", "whose": "life:Moth", "atSecond": 17280060 },
-          "less": { "levelOf": "life:State_Stress", "whose": "life:Moth", "atSecond": 17281860 }
+          "more": { "levelOf": "life:State_Stress", "whose": "life:Moth", "atSecond": 4924860 },
+          "less": { "levelOf": "life:State_Stress", "whose": "life:Moth", "atSecond": 4926660 }
         }
       ]
     },
-    { "@id": "life:ThisWorld", "@type": "World", "lastBoundary": 17280000, "worldKey": "alder", "branch": "1" },
-    { "@id": "life:Cottage", "@type": "Home", "homeKind": "life:HomeKind_Cottage", "key": "alder/1/2" },
-    { "@id": "life:Room", "@type": "Place", "placeKind": "life:PlaceKind_Room", "home": "life:Cottage" },
-    { "@id": "life:Owner", "@type": "Caretaker", "whereabouts": { "inPlace": "life:Room" } },
+    { "@id": "life:ThisWorld", "@type": "World", "lastBoundary": 4924800, "worldKey": "alder", "branch": "1" },
+    { "@id": "life:Wilds", "@type": "Home", "homeKind": "life:HomeKind_Wilds", "key": "alder/1/2" },
+    { "@id": "life:Clearing", "@type": "Place", "placeKind": "life:PlaceKind_Clearing", "home": "life:Wilds" },
+    { "@id": "life:Owner", "@type": "Caretaker", "whereabouts": { "inPlace": "life:Clearing" } },
     {
       "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
-      "whereabouts": { "inPlace": "life:Room" }, "key": "alder/1/5"
+      "whereabouts": { "inPlace": "life:Clearing" }, "key": "alder/1/5"
     },
     { "@id": "life:Bramble", "@type": "Outsider", "key": "birch/1/5", "geneticOrigin": "birch/1/5", "descent": { "foundedIn": "birch" } },
     { "@id": "life:Clover", "@type": "Outsider", "key": "cedar/1/7", "geneticOrigin": "cedar/1/7", "descent": { "foundedIn": "cedar" } },
     {
-      "@id": "life:Lark", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 8380800, "hatchedSecond": 8640000,
-      "whereabouts": { "inPlace": "life:Room" }, "key": "alder/1/2/c0+birch/1/2/77/child/1", "geneticOrigin": "alder/1/2/c0+birch/1/2/77/origin/1",
+      "@id": "life:Lark", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 2592000, "hatchedSecond": 2721600,
+      "whereabouts": { "inPlace": "life:Clearing" }, "key": "alder/1/2/c0+birch/1/2/77/child/1", "geneticOrigin": "alder/1/2/c0+birch/1/2/77/origin/1",
       "descent": { "firstParent": "life:Pip", "secondParent": "life:Bramble" }
     },
     {
-      "@id": "life:Nix", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 16502400, "hatchedSecond": 16761600,
-      "whereabouts": { "inPlace": "life:Room" }, "key": "alder/1/2/55+cedar/1/2/60/child/1", "geneticOrigin": "alder/1/2/55+cedar/1/2/60/origin/1",
+      "@id": "life:Nix", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 4320000, "hatchedSecond": 4449600,
+      "whereabouts": { "inPlace": "life:Clearing" }, "key": "alder/1/2/55+cedar/1/2/60/child/1", "geneticOrigin": "alder/1/2/55+cedar/1/2/60/origin/1",
       "descent": { "firstParent": "life:Lark", "secondParent": "life:Clover" }, "stateLevels": { "life:State_Tiredness": 0.9 },
       "traitLevels": { "life:Trait_CoatThickness": 0.8 },
       "firstSet": {
@@ -64,12 +64,12 @@
                 "inheritedLevels": [{ "quality": "life:Channel_Width", "level": 0.7 }, { "quality": "life:Channel_Seeing", "level": 1 }]
               },
               {
-                "address": "alder/1/2/c0+birch/1/2/77/origin/1/First/Mutation_SproutCopy/eye", "onRegion": "life:Region_Brow", "along": 0.5, "around": 0.19,
+                "address": "alder/1/2/c0+birch/1/2/77/origin/1/First/Mutation_SproutCopy/eye", "onRegion": "life:Region_Brow", "along": 0.56, "around": 0.19,
                 "leaning": 0.5, "turned": 0.2, "mirrored": true, "copiedFrom": "eye",
                 "inheritedLevels": [{ "quality": "life:Channel_Width", "level": 0.7 }, { "quality": "life:Channel_Seeing", "level": 1 }]
               },
               {
-                "address": "alder/1/2/55+cedar/1/2/60/origin/1/First/Mutation_SproutCopy/eye", "onRegion": "life:Region_Brow", "along": 0.5, "around": 0.06,
+                "address": "alder/1/2/55+cedar/1/2/60/origin/1/First/Mutation_SproutCopy/eye", "onRegion": "life:Region_Brow", "along": 0.44, "around": 0.06,
                 "leaning": 0.5, "turned": 0.2, "mirrored": true, "copiedFrom": "eye",
                 "inheritedLevels": [{ "quality": "life:Channel_Width", "level": 0.7 }, { "quality": "life:Channel_Seeing", "level": 1 }]
               },
@@ -137,22 +137,22 @@
         },
         {
           "block": "life:Block_Face", "address": "alder/1/2/c0+birch/1/2/77/origin/1/First/Mutation_SproutCopy/eye", "onSide": "Original",
-          "onRegion": "life:Region_Brow", "along": 0.5, "around": 0.19, "leaning": 0.5, "turned": 0.2,
+          "onRegion": "life:Region_Brow", "along": 0.56, "around": 0.19, "leaning": 0.5, "turned": 0.2,
           "measures": [{ "channel": "life:Channel_Width", "level": 0.7 }, { "channel": "life:Channel_Seeing", "level": 1 }]
         },
         {
           "block": "life:Block_Face", "address": "alder/1/2/c0+birch/1/2/77/origin/1/First/Mutation_SproutCopy/eye", "onSide": "Mirrored",
-          "onRegion": "life:Region_Brow", "along": 0.5, "around": 0.19, "leaning": 0.5, "turned": 0.2,
+          "onRegion": "life:Region_Brow", "along": 0.56, "around": 0.19, "leaning": 0.5, "turned": 0.2,
           "measures": [{ "channel": "life:Channel_Width", "level": 0.7 }, { "channel": "life:Channel_Seeing", "level": 1 }]
         },
         {
           "block": "life:Block_Face", "address": "alder/1/2/55+cedar/1/2/60/origin/1/First/Mutation_SproutCopy/eye", "onSide": "Original",
-          "onRegion": "life:Region_Brow", "along": 0.5, "around": 0.06, "leaning": 0.5, "turned": 0.2,
+          "onRegion": "life:Region_Brow", "along": 0.44, "around": 0.06, "leaning": 0.5, "turned": 0.2,
           "measures": [{ "channel": "life:Channel_Width", "level": 0.7 }, { "channel": "life:Channel_Seeing", "level": 1 }]
         },
         {
           "block": "life:Block_Face", "address": "alder/1/2/55+cedar/1/2/60/origin/1/First/Mutation_SproutCopy/eye", "onSide": "Mirrored",
-          "onRegion": "life:Region_Brow", "along": 0.5, "around": 0.06, "leaning": 0.5, "turned": 0.2,
+          "onRegion": "life:Region_Brow", "along": 0.44, "around": 0.06, "leaning": 0.5, "turned": 0.2,
           "measures": [{ "channel": "life:Channel_Width", "level": 0.7 }, { "channel": "life:Channel_Seeing", "level": 1 }]
         },
         {
@@ -166,8 +166,8 @@
       ]
     },
     {
-      "@id": "life:Moth", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 16502400, "hatchedSecond": 16761600,
-      "whereabouts": { "inPlace": "life:Room" }, "key": "alder/1/2/9a+cedar/1/2/e3/child/1", "geneticOrigin": "alder/1/2/9a+cedar/1/2/e3/origin/1",
+      "@id": "life:Moth", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 4320000, "hatchedSecond": 4449600,
+      "whereabouts": { "inPlace": "life:Clearing" }, "key": "alder/1/2/9a+cedar/1/2/e3/child/1", "geneticOrigin": "alder/1/2/9a+cedar/1/2/e3/origin/1",
       "descent": { "firstParent": "life:Lark", "secondParent": "life:Clover" }, "stateLevels": { "life:State_Tiredness": 0.9, "life:State_Stress": 0.6 },
       "traitLevels": { "life:Trait_CoatThickness": 0 },
       "firstSet": {

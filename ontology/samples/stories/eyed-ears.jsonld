@@ -1,0 +1,63 @@
+{
+  "@context": "../../context.jsonld",
+  "@graph": [
+    {
+      "@id": "life:Story_EyedEars", "@type": "Story",
+      "tells": "Nobody in Nettle's family ever had an eye anywhere but in their face. As Nettle was conceived the instruction for one turned up on its ears as well, so each of them has an eye on it. In some life those grow to be eyes as good as any, and see more than the spot on its brow that could have become one.",
+      "must": [
+        {
+          "inSomeWorld": [
+            {
+              "more": {
+                "measureOf": "life:Channel_Seeing", "bodyOf": "life:Nettle", "block": "life:Block_Crown",
+                "address": "alder/1/2/c0+birch/1/2/77/origin/1/First/Mutation_SproutGraft/Block_Face/eye", "atSecond": 3024000
+              },
+              "less": {
+                "measureOf": "life:Channel_Seeing", "bodyOf": "life:Nettle", "block": "life:Block_Face", "address": "spot", "atSecond": 3024000
+              }
+            }
+          ]
+        }
+      ]
+    },
+    { "@id": "life:ThisWorld", "@type": "World", "lastBoundary": 1857600, "createdAt": 1765368000 },
+    { "@id": "life:Wilds", "@type": "Home", "homeKind": "life:HomeKind_Wilds", "key": "alder/1/2" },
+    { "@id": "life:Clearing", "@type": "Place", "placeKind": "life:PlaceKind_Clearing", "home": "life:Wilds" },
+    {
+      "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
+      "whereabouts": { "inPlace": "life:Clearing" }, "key": "alder/1/5"
+    },
+    { "@id": "life:Bramble", "@type": "Outsider", "key": "birch/1/5", "geneticOrigin": "birch/1/5", "descent": { "foundedIn": "birch" } },
+    {
+      "@id": "life:Nettle", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 1728000, "hatchedSecond": 1857600,
+      "whereabouts": { "inPlace": "life:Clearing" }, "key": "alder/1/2/c0+birch/1/2/77/child/1", "geneticOrigin": "alder/1/2/c0+birch/1/2/77/origin/1",
+      "descent": { "firstParent": "life:Pip", "secondParent": "life:Bramble" },
+      "firstSet": {
+        "blocks": [
+          {
+            "block": "life:Block_Crown",
+            "sprouts": [
+              {
+                "address": "ear", "onRegion": "life:Region_Crown", "along": 0.5, "around": 0.15, "leaning": 0.3, "turned": 0.2, "mirrored": true,
+                "inheritedLevels": [
+                  { "quality": "life:Channel_Length", "level": 0.8 },
+                  { "quality": "life:Channel_Width", "level": 0.5 },
+                  { "quality": "life:Direction_Stretch", "level": 1 }
+                ]
+              },
+              {
+                "address": "crest", "onRegion": "life:Region_Crown", "along": 0.8, "around": 0, "leaning": 0.2, "turned": 0,
+                "inheritedLevels": [{ "quality": "life:Channel_Length", "level": 0.1 }]
+              },
+              {
+                "address": "alder/1/2/c0+birch/1/2/77/origin/1/First/Mutation_SproutGraft/Block_Face/eye", "copiedFrom": "eye",
+                "copiedFromBlock": "life:Block_Face", "onSprout": "ear", "along": 0.7, "around": 0.4, "leaning": 0.5, "turned": 0.2,
+                "inheritedLevels": [{ "quality": "life:Channel_Width", "level": 0.5 }, { "quality": "life:Channel_Seeing", "level": 0.9 }]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

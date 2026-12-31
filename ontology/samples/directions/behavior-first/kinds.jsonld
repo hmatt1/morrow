@@ -3,8 +3,8 @@
   "@graph": [
     {
       "@id": "life:PopulationRules_Standard", "@type": "PopulationRulesDefinition",
-      "summary": "Groups change once a week, and once a year while the world skips ahead. No pet lives here.",
-      "changesEveryDays": 7, "skipsEveryDays": 365, "petWantsPerDay": 0, "likenessesKept": 5
+      "summary": "Groups change once a week, and once a month while the world skips ahead. No pet lives here.",
+      "changesEveryDays": 7, "skipsEveryDays": 30, "petWantsPerDay": 0, "likenessesKept": 5
     },
     {
       "@id": "life:HomeKind_Range", "@type": "HomeKindDefinition",
@@ -76,7 +76,7 @@
     {
       "@id": "life:Influence_ThriftOnEnergy", "@type": "InfluenceDefinition",
       "summary": "A thrifty body gets by on less.",
-      "cause": "life:Gene_Thrift", "effect": "life:State_Energy", "strength": 0.005, "strengthPer": "life:Timescale_Hour", "responseCurve": "Linear"
+      "cause": "life:Gene_Thrift", "effect": "life:State_Energy", "strength": 0.01, "strengthPer": "life:Timescale_Hour", "responseCurve": "Linear"
     },
 
     {
@@ -94,14 +94,14 @@
       ],
       "feedsOn": [{ "eats": "life:ThingKind_Fig", "wantsPerDay": 1, "reachScaledBy": [{ "quantity": "life:Reading_Lift", "curve": "Saturating" }] }],
       "perils": [
-        { "perilPerDay": 0.01, "perilWhen": [{ "noneOf": [{ "circumstance": "life:Circumstance_GreatSails" }] }] },
+        { "perilPerDay": 0.03, "perilWhen": [{ "noneOf": [{ "circumstance": "life:Circumstance_GreatSails" }] }] },
         {
           "perilPerDay": 0.1, "perilWhen": [{ "noneOf": [{ "circumstance": "life:Circumstance_Thrifty" }] }],
           "perilScaledBy": [{ "quantity": "life:State_Energy", "inverted": true, "curve": "Steep" }]
         },
-        { "perilPerDay": 0.02, "perilWhen": [{ "duringStage": "life:LifeStage_Elder" }] }
+        { "perilPerDay": 0.1, "perilWhen": [{ "duringStage": "life:LifeStage_Elder" }] }
       ],
-      "breeds": { "youngPerDay": 0.01, "breedsWhen": [{ "duringStage": "life:LifeStage_Adult" }], "youngScaledBy": [{ "quantity": "life:State_Energy" }] },
+      "breeds": { "youngPerDay": 0.06, "breedsWhen": [{ "duringStage": "life:LifeStage_Adult" }], "youngScaledBy": [{ "quantity": "life:State_Energy" }] },
       "roams": { "roamsPerDay": 0.002 },
       "mixChancePerDay": 0.05
     },
@@ -120,9 +120,9 @@
           "perilScaledBy": [{ "quantity": "life:State_Warmth", "inverted": true, "curve": "Steep" }]
         },
         { "perilPerDay": 0.1, "perilScaledBy": [{ "quantity": "life:State_Energy", "inverted": true, "curve": "Steep" }] },
-        { "perilPerDay": 0.02, "perilWhen": [{ "duringStage": "life:LifeStage_Elder" }] }
+        { "perilPerDay": 0.1, "perilWhen": [{ "duringStage": "life:LifeStage_Elder" }] }
       ],
-      "breeds": { "youngPerDay": 0.01, "breedsWhen": [{ "duringStage": "life:LifeStage_Adult" }], "youngScaledBy": [{ "quantity": "life:State_Energy" }] },
+      "breeds": { "youngPerDay": 0.06, "breedsWhen": [{ "duringStage": "life:LifeStage_Adult" }], "youngScaledBy": [{ "quantity": "life:State_Energy" }] },
       "roams": { "roamsPerDay": 0.02, "roamsTogether": true },
       "mixChancePerDay": 0.01
     },

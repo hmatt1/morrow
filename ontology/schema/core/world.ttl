@@ -80,9 +80,9 @@ life:participants a owl:ObjectProperty ;
     rdfs:comment "Who and what is involved." .
 
 life:action a owl:ObjectProperty ;
-    rdfs:domain [ a owl:Class ; owl:unionOf ( life:AfterEffect life:Intent life:Activity life:Act ) ] ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:AfterEffect life:Intent life:Activity life:Act life:Trace ) ] ;
     rdfs:range life:ActionDefinition ;
-    rdfs:comment "The action it is about. An intent without one only wants to stop what its agent is doing." .
+    rdfs:comment "The action it is about. An intent without one only wants to stop what its agent is doing. A trace has it when it is of an answer to a sign: that is what the credit goes to, also once the activity is over and forgotten." .
 
 life:startSecond a owl:DatatypeProperty ;
     rdfs:domain [ a owl:Class ; owl:unionOf ( life:HappeningUnderWay life:Activity life:Occurrence life:Visit life:Experience life:Bond ) ] ;
@@ -175,7 +175,7 @@ life:otherPlace a owl:ObjectProperty ;
     rdfs:comment "The place at the other end." .
 
 life:passageKind a owl:ObjectProperty ;
-    rdfs:domain life:Passage ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Passage life:OpeningPassage ) ] ;
     rdfs:range life:PassageKindDefinition ;
     rdfs:comment "Its kind." .
 
@@ -259,7 +259,7 @@ life:Agent a owl:Class ;
 
 life:Caretaker a owl:Class ;
     rdfs:subClassOf life:Agent , life:Cue ;
-    rdfs:comment "A player, as the creatures know them. Always in the world, wherever the app put them, whether or not the app is open." .
+    rdfs:comment "A player, as the creatures know them: somebody who watches, comes near and comes to be trusted or not. They don't have to live there. Always in the world, wherever the app put them, whether or not the app is open." .
 
 life:Thing a owl:Class ;
     rdfs:subClassOf life:Entity , life:Cue , life:Source , life:Receiver , life:Something ;

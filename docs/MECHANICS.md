@@ -2,7 +2,7 @@
 
 How far the ontology can describe 108 mechanics from genetic evolution games. A subagent running Gemini judged each one from the schema, and again
 once genomes, bodies, eggs, homes, trade-offs and groups were built (2026-12-31). The rows that tricks, partners, contests and the color of
-a body change were brought up to date after that, and once more after two reviews. None of this has been simulated.
+a body change were brought up to date after that, once more after two reviews, and again with the game's own numbers. None of this has been simulated.
 
 These are ideas, not plans. The page isn't generated, so it goes out of date as the ontology changes.
 
@@ -55,8 +55,8 @@ These are ideas, not plans. The page isn't generated, so it goes out of date as 
 | Soft-body particle bonding | Not the ontology's job | Physics engine; the ontology stores no particles, spatial coordinates, or material elasticity. | Low |
 | Articulated joints | Not the ontology's job | Physics and animation. The ontology says which part sits where on what, how it is turned and how far it has grown. | Low |
 | Physics-bound anatomy | Supported | Readings of a body, such as lift for its size, scale `travelScaledBy`, `effortScaledBy` and `durationScaledBy`, and push what upkeep costs. | High |
-| Body segmentation | Supported | Parts grow on parts, by a `Copy` or `Extend` mutation, as far as `BodyLimits` go. `Gathering` "Longest" measures a chain of them. | Medium |
-| Internal organ ratios | Partly | An `AllocationDefinition` makes several channels share one opportunity, over the whole body. Organs without a part of their own, and how far a creature senses, are missing. | Medium |
+| Body segmentation | Supported | Parts grow on parts, by a `Copy`, `Extend` or `Graft` mutation, as far as `BodyLimits` go. A graft puts what grows in one place beside or on what grows in another. `Gathering` "Longest" measures a chain of them. | Medium |
+| Internal organ ratios | Partly | An `AllocationDefinition` makes several channels share one opportunity, over the whole body, with some more of it for each further part. Organs without a part of their own, and how far a creature senses, are missing. | Medium |
 | Cell specialization roles | Reshape | Replaces single-entity `Creature` anatomy with multicellular cell-role entities. | Low |
 | Uniform cell membranes | Reshape | Assumes a cellular body model absent from the ontology (a macroscopic skin-material tradeoff alone would fit an `AllocationDefinition`). | Low |
 | Body cavities | Partly | Growth can depend on what other parts have become (`where`, `onlyWhen`). That one part opens room for another inside it is missing. | Low |
@@ -138,7 +138,7 @@ These are ideas, not plans. The page isn't generated, so it goes out of date as 
 | Atmospheric gas composition | Partly | `Place`s can hold gas/climate states and emit gas signals to `Inside` (untried), but `World` has no shared atmosphere, places don't exchange gases, and creatures cannot passively consume/exhale gases into a `Place`. | Low |
 | Surface albedo | Partly | Per-`Place` albedo and warmth states driven by `Cycle_Daylight` and `InfluenceDefinition.scaledBy` work in `Wearing` (untried), but planetary surfaces, maps, and `World`-level climate states are missing. | Low |
 | Gravity and orbits | Addition | Needs periods other than a day and a year in `CycleDefinition`, and a gravity. | Low |
-| Latitude temperature gradients | Partly | Distinct `PlaceKindDefinition`s can emit different temperatures via `startsWith` states (untried beyond Room/Garden), but `Place`s have no coordinates, latitude, or map. | Low |
+| Latitude temperature gradients | Partly | Distinct `PlaceKindDefinition`s can emit different temperatures via `startsWith` states (a room, a den, a clearing and a snowfield do), but `Place`s have no coordinates, latitude, or map. | Low |
 | Dynamic weather | Supported | Untried for rain/snow: `HappeningDefinition` emitting to `Places`, forwarded by `PlaceKindDefinition` scaled by `State_Openness`, chills exposed creatures and drives coat growth and hiding. | High |
 | Flowing rivers | Reshape | Requires spatial flow/adjacency between `Place`s and environmental forces mutating `Whereabouts` outside agent actions. | Low |
 | Seamless aquatic-to-land transitions | Not the ontology's job | 3D world/movement engine; the ontology tracks discrete `Place`s and `travelSeconds`, not 3D coordinates or ocean depth. | Low |
@@ -180,7 +180,7 @@ These are ideas, not plans. The page isn't generated, so it goes out of date as 
 | Tactical roguelike combat | Not the ontology's job | A game of its own. Bodies and traits are there. Rules for combat and an input that reports how it went aren't. | Low |
 | Counter-evolving dungeon ecologies | Partly | Groups with feeding, perils and passages between places. Combat with a player is missing. | Low |
 | Active mount breeding | Not the ontology's job | A game of its own. Speed and effort follow from a body, and a contest makes a race of it in which `howWell` it was played counts. | Medium |
-| Cozy color-morph collecting | Supported | `Channel_Hue` is inherited by the body itself and by each part of it, shifts by mutation and with an egg's warmth. Patterns would need a new `Primitive`. | High |
+| Cozy color-morph collecting | Supported | `Channel_Hue` is inherited by the body itself and by each part of it, shifts by mutation and with an egg's warmth. So are how light, how marked, how clear and how much aglow a part is. Which pattern it is, stripes or spots, is for whoever draws it. | High |
 | De-extinction park management | Not the ontology's job | A game of its own. Homes, shut passages and groups are there. Visitors and resurrection aren't. | Low |
 | Remote rover intervention | Not the ontology's job | A way of framing it. Groups live and breed by themselves, and a player can feed, follow and say how they live. | Low |
 | Challenge modes with leaderboards | Not the ontology's job | Scenario/ranking mode; deterministic `Origin` and `Story` definitions already hold what fixed benchmarks need, though no external leaderboard state exists. | Low |

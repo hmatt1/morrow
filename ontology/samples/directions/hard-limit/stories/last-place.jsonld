@@ -6,18 +6,18 @@
       "tells": "Four can live in the cottage at most. Pip and Moss do, and a place is promised to an egg that Moss and a friend have agreed on. So one is left. In the same moment Pip's player says yes to an egg with Bramble, and moves Fern over from the other cottage. One of the two gets the place. The egg that was promised comes all the same.",
       "inputs": [
         {
-          "inputId": "yes-to-an-egg", "second": 8640060, "sequence": 1,
+          "inputId": "yes-to-an-egg", "second": 2592060, "sequence": 1,
           "payload": {
             "pairsUp": "life:Pip", "pairsWith": "life:Bramble", "pairedBy": "life:Pairing_Friends", "inVisit": "alder-c0+birch-77",
             "offerKey": "alder/1/2/c0"
           }
         },
         {
-          "inputId": "fern-moves", "second": 8640060, "sequence": 2,
+          "inputId": "fern-moves", "second": 2592060, "sequence": 2,
           "payload": { "movesCreature": "life:Fern", "location": { "inPlace": "life:Room" } }
         },
         {
-          "inputId": "the-promised-egg", "second": 8640120, "sequence": 1,
+          "inputId": "the-promised-egg", "second": 2592120, "sequence": 1,
           "payload": { "claimsChild": "alder/1/2/55+cedar/1/2/60/child/1", "location": { "inPlace": "life:Room" } }
         }
       ],
@@ -25,15 +25,15 @@
       "must": [
         {
           "exactlyOneOf": [
-            { "individual": "life:Fern", "livesIn": "life:Cottage", "atSecond": 8640300 },
-            { "offerKey": "alder/1/2/c0", "keptBy": "life:Cottage", "atSecond": 8640300 }
+            { "individual": "life:Fern", "livesIn": "life:Cottage", "atSecond": 2592300 },
+            { "offerKey": "alder/1/2/c0", "keptBy": "life:Cottage", "atSecond": 2592300 }
           ]
         },
-        { "childKey": "alder/1/2/55+cedar/1/2/60/child/1", "claimedBy": "life:Cottage", "bySecond": 8640120 }
+        { "childKey": "alder/1/2/55+cedar/1/2/60/child/1", "claimedBy": "life:Cottage", "bySecond": 2592120 }
       ]
     },
     {
-      "@id": "life:ThisWorld", "@type": "World", "lastBoundary": 8640000, "worldKey": "alder", "branch": "1",
+      "@id": "life:ThisWorld", "@type": "World", "lastBoundary": 2592000, "worldKey": "alder", "branch": "1",
       "pairings": [
         {
           "pairingKey": "alder/1/2/55+cedar/1/2/60", "pairedBy": "life:Pairing_Friends", "inVisit": "alder-55+cedar-60", "rulesVersion": 1,
@@ -86,14 +86,14 @@
         {
           "visitKey": "alder-c0+birch-77", "ourPet": "life:Pip", "ourSide": "First", "guest": "life:Bramble", "ourHomeKey": "alder/1/2",
           "theirWorldKey": "birch", "theirBranch": "1", "theirHomeKey": "birch/1/2", "commonRules": 1, "happensIn": "life:Room",
-          "startSecond": 8636400,
+          "startSecond": 2588400,
           "events": [
             { "eventNumber": 1, "played": "life:Action_Romp", "doneBy": "First", "outcome": "Completed", "secondsIn": 0, "lastedSeconds": 600 }
           ],
           "eventsPlayed": 1
         }
       ],
-      "settled": [{ "offerKey": "alder/1/2/55", "became": "Final", "second": 8553600, "seal": "sealed by the other" }]
+      "settled": [{ "offerKey": "alder/1/2/55", "became": "Final", "second": 2505600, "seal": "sealed by the other" }]
     },
     {
       "@id": "life:Cottage", "@type": "Home", "homeKind": "life:HomeKind_Cottage", "key": "alder/1/2",
@@ -108,7 +108,7 @@
       "impressions": [
         {
           "cue": "life:Bramble", "dimension": "life:Dimension_Fun", "how": "Lived", "asPartner": true, "goodFading": 1.8, "goodLasting": 0,
-          "badFading": 0, "badLasting": 0, "lastSecond": 8640000
+          "badFading": 0, "badLasting": 0, "lastSecond": 2592000
         }
       ]
     },

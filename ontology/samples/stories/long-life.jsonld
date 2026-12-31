@@ -3,51 +3,55 @@
   "@graph": [
     {
       "@id": "life:Story_LongLife", "@type": "Story",
-      "tells": "Fern is very old. Its colors have grown pale, and its player has seen that and understood. They have at least days together, whatever happens. In some life Fern falls asleep in the months after, and Moss, who was its partner, still looks out for it later on. Far away Rue is just as old, but its player hasn't looked at the game for weeks. Rue goes on living until they do.",
+      "tells": "Fern is very old. Its colors have grown pale, and its player has seen that and understood. They have at least days together, whatever happens. In some life Fern falls asleep for good in the weeks after, and Moss, who was its partner and is still young, looks out for it. A month later, when that has eased, the day comes round and reminds it of Fern. Far away Rue is just as old, but its player hasn't looked at the game for weeks. Rue goes on living until they do.",
       "worlds": [
         {
-          "world": "life:FernsWorld", "holds": ["life:FernsCottage", "life:FernsRoom", "life:Fern", "life:Moss"],
-          "inputs": [{ "inputId": "player-understands", "second": 86400060, "sequence": 1, "payload": { "seenOn": "alder/1/5", "onsetSecond": 85104000 } }]
+          "world": "life:FernsWorld", "holds": ["life:FernsWilds", "life:FernsDen", "life:Fern", "life:Moss"],
+          "inputs": [{ "inputId": "player-understands", "second": 11404860, "sequence": 1, "payload": { "seenOn": "alder/1/5", "onsetSecond": 11232000 } }]
         },
-        { "world": "life:RuesWorld", "holds": ["life:RuesCottage", "life:RuesRoom", "life:Rue"] }
+        { "world": "life:RuesWorld", "holds": ["life:RuesWilds", "life:RuesDen", "life:Rue"] }
       ],
       "must": [
-        { "bodyOf": "life:Fern", "showing": "life:WarningSign_Fading", "atSecond": 86400060 },
+        { "bodyOf": "life:Fern", "showing": "life:WarningSign_Fading", "atSecond": 11404860 },
         {
           "inSomeWorld": [
-            { "dies": "life:Fern", "bySecond": 112320000 },
+            { "dies": "life:Fern", "bySecond": 12960000 },
             {
-              "more": { "levelOf": "life:State_Longing", "whose": "life:Moss", "atSecond": 112320000 },
-              "less": { "levelOf": "life:State_Longing", "whose": "life:Moss", "atSecond": 86400060 }
+              "more": { "levelOf": "life:State_Longing", "whose": "life:Moss", "atSecond": 12960000 },
+              "less": { "levelOf": "life:State_Longing", "whose": "life:Moss", "atSecond": 11404860 }
+            },
+            {
+              "more": { "levelOf": "life:State_Longing", "whose": "life:Moss", "atSecond": 15120000 },
+              "less": { "levelOf": "life:State_Longing", "whose": "life:Moss", "atSecond": 14774400 }
             }
           ]
         }
       ],
-      "mustNever": [{ "dies": "life:Fern", "bySecond": 86572860 }, { "dies": "life:Rue", "bySecond": 100224000 }]
+      "mustNever": [{ "dies": "life:Fern", "bySecond": 11577660 }, { "dies": "life:Rue", "bySecond": 14688000 }]
     },
-    { "@id": "life:FernsWorld", "@type": "World", "lastBoundary": 86400000, "worldKey": "alder", "branch": "1" },
-    { "@id": "life:FernsCottage", "@type": "Home", "homeKind": "life:HomeKind_Cottage", "key": "alder/1/2" },
-    { "@id": "life:FernsRoom", "@type": "Place", "placeKind": "life:PlaceKind_Room", "home": "life:FernsCottage" },
+    { "@id": "life:FernsWorld", "@type": "World", "lastBoundary": 11404800, "worldKey": "alder", "branch": "1" },
+    { "@id": "life:FernsWilds", "@type": "Home", "homeKind": "life:HomeKind_Wilds", "key": "alder/1/2" },
+    { "@id": "life:FernsDen", "@type": "Place", "placeKind": "life:PlaceKind_Den", "home": "life:FernsWilds" },
     {
       "@id": "life:Fern", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
-      "whereabouts": { "inPlace": "life:FernsRoom" }, "key": "alder/1/5", "nearSecond": 85104000,
-      "relations": [{ "withWhom": "life:Moss", "metSecond": 8640000, "togetherSecond": 86392800, "bondTurns": 1, "bonds": [{ "startSecond": 17280000 }] }]
+      "whereabouts": { "inPlace": "life:FernsDen" }, "key": "alder/1/5", "nearSecond": 11232000,
+      "relations": [{ "withWhom": "life:Moss", "metSecond": 5356800, "togetherSecond": 11397600, "apartSecond": 11397600, "bondTurns": 1, "bonds": [{ "startSecond": 6912000 }] }]
     },
     {
-      "@id": "life:Moss", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
-      "whereabouts": { "inPlace": "life:FernsRoom" }, "key": "alder/1/6",
-      "relations": [{ "withWhom": "life:Fern", "metSecond": 8640000, "togetherSecond": 86392800, "bondTurns": 1, "bonds": [{ "startSecond": 17280000 }] }],
+      "@id": "life:Moss", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 5184000, "hatchedSecond": 5184000,
+      "whereabouts": { "inPlace": "life:FernsDen" }, "key": "alder/1/6",
+      "relations": [{ "withWhom": "life:Fern", "metSecond": 5356800, "togetherSecond": 11397600, "apartSecond": 11397600, "bondTurns": 1, "bonds": [{ "startSecond": 6912000 }] }],
       "impressions": {
         "cue": "life:Fern", "dimension": "life:Dimension_Fun", "how": "Lived", "asPartner": true, "goodFading": 9, "goodLasting": 3, "badFading": 0,
-        "badLasting": 0, "lastSecond": 86392800
+        "badLasting": 0, "lastSecond": 11397600
       }
     },
-    { "@id": "life:RuesWorld", "@type": "World", "lastBoundary": 95040000, "worldKey": "birch", "branch": "1" },
-    { "@id": "life:RuesCottage", "@type": "Home", "homeKind": "life:HomeKind_Cottage", "key": "birch/1/2" },
-    { "@id": "life:RuesRoom", "@type": "Place", "placeKind": "life:PlaceKind_Room", "home": "life:RuesCottage" },
+    { "@id": "life:RuesWorld", "@type": "World", "lastBoundary": 12960000, "worldKey": "birch", "branch": "1" },
+    { "@id": "life:RuesWilds", "@type": "Home", "homeKind": "life:HomeKind_Wilds", "key": "birch/1/2" },
+    { "@id": "life:RuesDen", "@type": "Place", "placeKind": "life:PlaceKind_Den", "home": "life:RuesWilds" },
     {
       "@id": "life:Rue", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
-      "whereabouts": { "inPlace": "life:RuesRoom" }, "key": "birch/1/5", "nearSecond": 85104000
+      "whereabouts": { "inPlace": "life:RuesDen" }, "key": "birch/1/5", "nearSecond": 11232000
     }
   ]
 }

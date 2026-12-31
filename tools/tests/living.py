@@ -1,8 +1,9 @@
 """Plays what a few creatures feel, learn and expect over days, by the formulas of docs/SIMULATION.md and with the numbers of the samples.
 
-It is no simulation. There are no bodies, places or choices in it, and whoever plays it says who does what and when. What reaches whom, what
-that pushes, what is learned from it and what is expected then is worked out as the page has it (sections 3, 6, 7, 9 and 10), from the
-definitions alone: no number of theirs is written down here. So whatever is taken out of the ontology is gone from here too.
+It is no simulation. There are no bodies or choices in it, and whoever plays it says who does what and when, and in what kind of place. What
+reaches whom, what that pushes, what is learned from it, what is expected then and who falls ill is worked out as the page has it (sections
+3, 5, 6, 7, 9, 10 and 13), from the definitions alone: no number of theirs is written down here. So whatever is taken out of the ontology is
+gone from here too.
 """
 
 from __future__ import annotations
@@ -49,6 +50,7 @@ class Trace:
     sign: Sign
     dose: float = 0.0
     last: float = 0.0
+    seen_by: frozenset[str] = frozenset()  # who has a Watched experience of it
 
 
 @dataclass(frozen=True)
@@ -68,6 +70,15 @@ class Evidence:
 
 
 @dataclass
+class Between:
+    """What is saved of two: when they met, when it last had the other's company, and since when it has been without them."""
+
+    met: float = 0.0
+    together: float = 0.0
+    apart: float = 0.0
+
+
+@dataclass
 class Pet:
     """One creature that has hatched. Its genes are all in the middle."""
 
@@ -75,13 +86,15 @@ class Pet:
     name: str
     hatched: float
     levels: dict[str, float] = field(default_factory=dict)
-    relations: dict[str, tuple[float, float]] = field(default_factory=dict)  # with whom: when they met, and were last together
+    relations: dict[str, Between] = field(default_factory=dict)  # by whose company it has had
     bonds: dict[str, float] = field(default_factory=dict)
     learned: dict[tuple, Evidence] = field(default_factory=dict)  # by dimension, cue, whether it is firsthand, and sign
     traces: list[Trace] = field(default_factory=list)
     pushes: list[Push] = field(default_factory=list)
     before: dict[str, float] = field(default_factory=dict)
     doing: str | None = None
+    ailments: dict[str, float] = field(default_factory=dict)  # by illness: when it set in
+    fell_ill: list[tuple[str, float]] = field(default_factory=list)  # every one it ever had, and when
 
     def __post_init__(self) -> None:
         o = self.room.o
@@ -114,6 +127,9 @@ class Pet:
         reading, reckoned = o.entry(name), o.entry(name)["reckonedFrom"]
         if reckoned.cls.name == "Age":
             return min(1.0, (self.room.now - self.hatched) / DAY / reading["fullAt"])
+        if reckoned.cls.name in ("HeadCount", "Ratio"):
+            amount = self.room.amount(reading)
+            return None if amount is None else min(1.0, amount / reading["fullAt"])
         if reckoned.cls.name != "BetweenTwo":
             return None
         between = [self.between(reading, who) for who in ([toward] if toward else self.relations)]
@@ -124,8 +140,8 @@ class Pet:
         reckoned = reading["reckonedFrom"]
         if who not in self.relations or (reckoned["tie"] == "Partners" and who not in self.bonds):
             return None
-        met, together = self.relations[who]
-        days = (self.room.now - {"Known": met, "Apart": together, "Partners": self.bonds.get(who, 0.0)}[reckoned["tie"]]) / DAY
+        two = self.relations[who]
+        days = (self.room.now - {"Known": two.met, "Apart": two.apart, "Partners": self.bonds.get(who, 0.0)}[reckoned["tie"]]) / DAY
         level = min(1.0, days / reading["fullAt"])
         if eases := reckoned.get("easesHalfLifeDays"):
             level *= 0.5 ** (max(0.0, days - reading["fullAt"]) / eases)
@@ -164,6 +180,8 @@ class Pet:
         if test.get("duringStage"):
             stage, age = self.room.o.entry(test["duringStage"]), (self.room.now - self.hatched) / DAY
             return stage["countsFrom"] == "Hatching" and stage["startsAtDay"] <= age < (stage["endsAtDay"] or math.inf)
+        if test.get("nearItsEnd") is not None:
+            return not test["nearItsEnd"]  # nobody in here grows that old
         who = self.seat(test["about"], felt) if test["about"] else None
         if test.get("expects"):
             level = self.expects(test["expects"], who, test["firsthand"]) if who else None
@@ -240,12 +258,33 @@ class Pet:
             self.pushes += [Push(i, felt, amount * (kept if (amount > 0) == (now > moved[name]) else 1.0)) for i, felt, amount in did]
         self.levels = moved
 
+    def sicken(self) -> None:
+        """Sickening: what it has clears, or else what could set in does."""
+        for illness in self.room.o.all("IllnessDefinition"):
+            if illness.name in self.ailments:
+                if self.passes(illness["clearsWhen"]):
+                    del self.ailments[illness.name]
+            elif self.passes(illness["setsInWhen"]):
+                self.ailments[illness.name] = self.room.now
+                self.fell_ill.append((illness.name, self.room.now))
+
+    def keep_company(self, felt: list[Felt], seconds: float) -> None:
+        """Time with company in it is time together, and makes up for time apart bit by bit. Nothing else is, however it ends."""
+        had: dict[str, float] = {}
+        for one in felt:
+            made_up, who = self.room.o.entry(one.signal)["makesUpForHours"], self.seat("Partner", one)
+            if made_up and who and one.level > 0:
+                had[who] = max(had.get(who, 0.0), one.level * seconds / MINUTE * made_up * HOUR)
+        for who, made_up in had.items():
+            two = self.relations.setdefault(who, Between(self.room.now, self.room.now, self.room.now))
+            two.together, two.apart = self.room.now, min(self.room.now, two.apart + made_up)
+
     def learn(self) -> None:
         """What the pushes on it, and on those it noticed, speak for."""
         for dimension in self.room.o.all("DimensionDefinition"):
             quick = self.scaled(dimension["scaledBy"])
             self.credit(dimension, self, quick, "Lived")
-            for other in (other for other in self.room.pets.values() if other is not self and self.notices > 0):
+            for other in (other for other in self.room.pets.values() if other is not self and self.room.are_near(self, other)):
                 state, felt = self.room.o.entry(dimension["learnsFrom"]), next((p.felt for p in other.pushes if p.felt), None)
                 if state["visible"] and dimension["watchingShare"] and felt:
                     whom = Pet.scaled(self, dimension["watchingScaledBy"], felt)
@@ -267,12 +306,11 @@ class Pet:
             if dimension["delay"]:
                 self.credit_traces(dimension, whose, push.felt, good, how)
                 continue
-            me = push.felt.role_of(whose.name)
-            named = {"Partner": push.felt.people.get(WITH.get(me or "", "")), "Action": push.felt.action}
+            named = {"Partner": whose.seat("Partner", push.felt), "Action": push.felt.action}
             named |= {role: push.felt.people.get(role) for role in ("Doer", "Other", "Thing", "Tool")}
             cues = {(role, named[role]) for role in dimension["credits"] if named.get(role) not in (None, self.name)}
             for role, cue in cues:
-                firsthand = how == "Lived" and cue == push.felt.people.get(WITH.get(me or "", ""))
+                firsthand = how == "Lived" and cue == named["Partner"]
                 self.add(dimension, cue, good / len(cues), firsthand)
                 if cue in self.room.pets and role != "Action":
                     self.add(dimension, "a creature", good / len(cues), False)
@@ -281,6 +319,8 @@ class Pet:
         """What comes later goes to what was done before. As an answer to a sign that is only what came of it from whom it was done for."""
         delay, giver = dimension["delay"], felt.people.get("Doer")
         traces = [t for t in whose.traces if t.dimension == dimension.name and self.room.now - t.last <= delay["hours"] * HOUR]
+        if how == "Watched":  # praise alone says nothing of a trick it wasn't there for
+            traces = [trace for trace in traces if self.name in trace.seen_by]
         if "Answer" in dimension["credits"]:
             traces = [trace for trace in traces if giver != whose.name and giver in (trace.partner, trace.sign[1])]
         weights = [trace.dose * 0.5 ** ((self.room.now - trace.last) / HOUR / delay["creditHalfLifeHours"]) for trace in traces]
@@ -327,18 +367,57 @@ class Room:
     pets: dict[str, Pet] = field(default_factory=dict)
     given: dict[str, list[Felt]] = field(default_factory=dict)  # what reaches whom while something goes on
     after: list[tuple[str, Felt, float]] = field(default_factory=list)  # whom, what, and until when: what a finished action still does
+    elsewhere: set[str] = field(default_factory=set)  # which pets are in another place just now, where nothing of this reaches them
+    place: str | None = None  # what kind of place it is. Without one there is no weather and no light
+    new_year: float = 0.0  # how many days after the start of a year this began
+    at_home: dict[str, int] = field(default_factory=dict)  # by what a head count of a home includes: how many there are
 
     def __post_init__(self) -> None:
         states = [i for i in self.o.all("InfluenceDefinition") if i["during"] != "Egg" and not i["where"]]
         kinds = ("StateDefinition", "TraitDefinition")
         self.influences = [i for i in states if any(self.o.is_kind_of(i["effect"], kind) for kind in kinds)]
 
-    def add(self, name: str, age_days: float = 100.0) -> Pet:
+    def add(self, name: str, age_days: float = 30.0) -> Pet:
         self.pets[name] = Pet(self, name, self.now - age_days * DAY)
         return self.pets[name]
 
     def reaching(self, pet: Pet) -> list[Felt]:
-        return self.given.get(pet.name, []) + [felt for name, felt, ends in self.after if name == pet.name and ends > self.now]
+        lasting = [felt for name, felt, ends in self.after if name == pet.name and ends > self.now]
+        return self.given.get(pet.name, []) + lasting + self.weather()
+
+    def cycles(self) -> dict[str, float]:
+        """What the time of day and of the year give to every place."""
+        days = self.now / DAY + self.new_year
+        return {
+            c["signal"]: (1 + math.cos(2 * math.pi * (days / (365.25 if c["period"] == "Year" else 1) - c["peaksAt"]))) / 2
+            for c in self.o.all("CycleDefinition")
+        }
+
+    def amount(self, reading: Entry) -> float | None:
+        """What a reading of a home comes to, before it is made a level."""
+        reckoned = reading["reckonedFrom"]
+        if reckoned.cls.name == "Ratio":
+            portion, over = (self.amount(self.o.entry(reckoned[key])) for key in ("portion", "over"))
+            return None if portion is None or over is None else portion / over if over else reckoned["whenNone"]
+        if reckoned.cls.name != "HeadCount" or reckoned["within"] != "Home" or not self.at_home:
+            return None
+        return float(sum(self.at_home.get(counted, 0) for counted in reckoned["includes"]))
+
+    def are_near(self, watcher: Pet, other: Pet) -> bool:
+        """Whether one notices what the other does: in the same place, and not dulled all the way by what it is doing itself."""
+        return watcher.notices > 0 and (watcher.name in self.elsewhere) == (other.name in self.elsewhere)
+
+    def weather(self) -> list[Felt]:
+        """What its place gives whoever is in it, by the time of day and of the year."""
+        if self.place is None:
+            return []
+        kind = self.o.entry(self.place)
+        there = {start["state"]: start["level"] for start in kind["startsWith"]} | self.cycles()
+        return [
+            Felt(e["signal"], e["level"] * math.prod(there[f["quantity"]] for f in e["scaledBy"]), {}, kind.name)
+            for e in kind["emits"]
+            if e["to"] == "Inside"
+        ]
 
     def do(
         self,
@@ -364,7 +443,7 @@ class Room:
 
         def receivers(to: str) -> list[str]:
             if to == "Bystanders":
-                return [name for name in self.pets if name not in inside]
+                return [name for name in self.pets if name not in inside and name not in self.elsewhere]
             if to in ("Best", "Rest"):
                 return [name for name in inside if (name == best) == (to == "Best")]
             return [name for name in ([other, *rivals] if to == "Other" else [people.get(to)]) if name in self.pets]
@@ -388,20 +467,13 @@ class Room:
         for name in inside:
             self.pets[name].doing = None
         self.after += [(name, felt, self.now + after) for name, felt, after in given if after]
-        for name in inside:
-            self.were_together(self.pets[name], doer, other)
 
     def answer(self, pet: Pet, action: Entry, other: str | None, sign: Sign, seconds: float) -> None:
+        partner = pet.seat("Partner", Felt("", 0, {"Doer": pet.name, **({"Other": other} if other else {})}, action.name))
         for dimension in self.o.all("DimensionDefinition"):
             if "Answer" in dimension["credits"] and dimension["delay"] and dimension["delay"]["signal"] is None:
-                pet.traces.append(Trace(dimension.name, action.name, other, sign, seconds, self.now + seconds))
-
-    def were_together(self, pet: Pet, doer: str, other: str | None) -> None:
-        """With a caretaker that is only what the caretaker does."""
-        who = other if pet.name == doer else doer
-        if who is None or (who in self.caretakers and who != doer):
-            return
-        pet.relations[who] = (pet.relations.get(who, (self.now, 0.0))[0], self.now)
+                seen_by = frozenset(one.name for one in self.pets.values() if one is not pet and self.are_near(one, pet))
+                pet.traces.append(Trace(dimension.name, action.name, partner, sign, seconds, self.now + seconds, seen_by))
 
     def rest(self, until: float, asleep: tuple[str, ...] = ()) -> None:
         """Nobody does anything, but some may sleep."""
@@ -418,9 +490,13 @@ class Room:
         end = self.now + seconds
         while self.now < end - 1e-6:
             step = min([longest, end - self.now, *(ends - self.now for _, _, ends in self.after if ends > self.now)])
+            felt = {pet.name: self.reaching(pet) for pet in self.pets.values()}
             for pet in self.pets.values():
                 pet.feel(step)
             self.now += step
             for pet in self.pets.values():
+                pet.keep_company(felt[pet.name], step)
+            for pet in self.pets.values():
+                pet.sicken()
                 pet.learn()
             self.after = [one for one in self.after if one[2] > self.now + 1e-6]

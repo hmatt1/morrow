@@ -6,7 +6,7 @@
       "tells": "On a fine morning their owner calls four pets together for a race, and cheers for Moss. Pip is by far the strongest. In some life Pip comes in first, and in some life Moss does all the same. Whoever it is, exactly one of the four is first.",
       "inputs": [
         {
-          "inputId": "race", "second": 8640060, "sequence": 1,
+          "inputId": "race", "second": 2592060, "sequence": 1,
           "payload": {
             "action": "life:Action_CallRace", "howWell": 0.9,
             "participants": { "doer": "life:Owner", "other": "life:Moss", "rivals": ["life:Pip", "life:Wren", "life:Fern"] }
@@ -16,39 +16,39 @@
       "must": [
         {
           "exactlyOneOf": [
-            { "takesPlace": "life:Action_CallRace", "endingAs": "Completed", "wonBy": "life:Pip", "fromSecond": 8640060, "bySecond": 8640300 },
-            { "takesPlace": "life:Action_CallRace", "endingAs": "Completed", "wonBy": "life:Moss", "fromSecond": 8640060, "bySecond": 8640300 },
-            { "takesPlace": "life:Action_CallRace", "endingAs": "Completed", "wonBy": "life:Wren", "fromSecond": 8640060, "bySecond": 8640300 },
-            { "takesPlace": "life:Action_CallRace", "endingAs": "Completed", "wonBy": "life:Fern", "fromSecond": 8640060, "bySecond": 8640300 }
+            { "takesPlace": "life:Action_CallRace", "endingAs": "Completed", "wonBy": "life:Pip", "fromSecond": 2592060, "bySecond": 2592300 },
+            { "takesPlace": "life:Action_CallRace", "endingAs": "Completed", "wonBy": "life:Moss", "fromSecond": 2592060, "bySecond": 2592300 },
+            { "takesPlace": "life:Action_CallRace", "endingAs": "Completed", "wonBy": "life:Wren", "fromSecond": 2592060, "bySecond": 2592300 },
+            { "takesPlace": "life:Action_CallRace", "endingAs": "Completed", "wonBy": "life:Fern", "fromSecond": 2592060, "bySecond": 2592300 }
           ]
         },
         {
-          "inSomeWorld": [{ "takesPlace": "life:Action_CallRace", "endingAs": "Completed", "wonBy": "life:Pip", "fromSecond": 8640060, "bySecond": 8640300 }]
+          "inSomeWorld": [{ "takesPlace": "life:Action_CallRace", "endingAs": "Completed", "wonBy": "life:Pip", "fromSecond": 2592060, "bySecond": 2592300 }]
         },
         {
-          "inSomeWorld": [{ "takesPlace": "life:Action_CallRace", "endingAs": "Completed", "wonBy": "life:Moss", "fromSecond": 8640060, "bySecond": 8640300 }]
+          "inSomeWorld": [{ "takesPlace": "life:Action_CallRace", "endingAs": "Completed", "wonBy": "life:Moss", "fromSecond": 2592060, "bySecond": 2592300 }]
         }
       ]
     },
-    { "@id": "life:ThisWorld", "@type": "World", "lastBoundary": 8640000 },
-    { "@id": "life:Cottage", "@type": "Home", "homeKind": "life:HomeKind_Cottage" },
-    { "@id": "life:Room", "@type": "Place", "placeKind": "life:PlaceKind_Room", "home": "life:Cottage" },
-    { "@id": "life:Owner", "@type": "Caretaker", "whereabouts": { "inPlace": "life:Room" } },
+    { "@id": "life:ThisWorld", "@type": "World", "lastBoundary": 2592000 },
+    { "@id": "life:Wilds", "@type": "Home", "homeKind": "life:HomeKind_Wilds" },
+    { "@id": "life:Clearing", "@type": "Place", "placeKind": "life:PlaceKind_Clearing", "home": "life:Wilds" },
+    { "@id": "life:Owner", "@type": "Caretaker", "whereabouts": { "inPlace": "life:Clearing" } },
     {
       "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
-      "whereabouts": { "inPlace": "life:Room" }, "traitLevels": { "life:Trait_MuscleStrength": 0.9 }
+      "whereabouts": { "inPlace": "life:Clearing" }, "traitLevels": { "life:Trait_MuscleStrength": 0.9 }
     },
     {
       "@id": "life:Moss", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
-      "whereabouts": { "inPlace": "life:Room" }, "traitLevels": { "life:Trait_MuscleStrength": 0.4 }
+      "whereabouts": { "inPlace": "life:Clearing" }, "traitLevels": { "life:Trait_MuscleStrength": 0.4 }
     },
     {
       "@id": "life:Wren", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
-      "whereabouts": { "inPlace": "life:Room" }, "traitLevels": { "life:Trait_MuscleStrength": 0.4 }
+      "whereabouts": { "inPlace": "life:Clearing" }, "traitLevels": { "life:Trait_MuscleStrength": 0.4 }
     },
     {
       "@id": "life:Fern", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
-      "whereabouts": { "inPlace": "life:Room" }, "traitLevels": { "life:Trait_MuscleStrength": 0.3 }
+      "whereabouts": { "inPlace": "life:Clearing" }, "traitLevels": { "life:Trait_MuscleStrength": 0.3 }
     }
   ]
 }

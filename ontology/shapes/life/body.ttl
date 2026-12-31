@@ -101,7 +101,14 @@ life:AllocationShape a sh:NodeShape ;
     sh:ignoredProperties ( rdf:type ) ;
     sh:property life:SummaryField , life:KeptForField ;
     sh:property [ sh:path life:uses ; sh:class life:GrowthUse ; sh:minCount 1 ] ;
-    sh:property [ sh:path life:rulesOut ; sh:class life:CircumstanceDefinition ; sh:minCount 1 ] .
+    sh:property [ sh:path life:rulesOut ; sh:class life:CircumstanceDefinition ; sh:minCount 1 ] ;
+    sh:property [ sh:path life:sharedAmong ; sh:class life:ReadingDefinition ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:furtherShare ; sh:datatype xsd:double ; sh:minInclusive 0.0 ; sh:maxInclusive 1.0 ; sh:maxCount 1 ] .
+
+life:AllocationRoomRule a sh:NodeShape ;
+    sh:targetClass life:AllocationDefinition ;
+    sh:message "sharedAmong says which parts bring something, and furtherShare how much. One without the other means nothing." ;
+    sh:xone ( [ sh:property [ sh:path life:sharedAmong ; sh:minCount 1 ] ; sh:property [ sh:path life:furtherShare ; sh:minCount 1 ] ] [ sh:property [ sh:path life:sharedAmong ; sh:maxCount 0 ] ; sh:property [ sh:path life:furtherShare ; sh:maxCount 0 ] ] ) .
 
 life:GrowthUseShape a sh:NodeShape ;
     sh:targetClass life:GrowthUse ;

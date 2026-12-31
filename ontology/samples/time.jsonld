@@ -3,42 +3,42 @@
   "@graph": [
     { "@id": "life:Timescale_Minute", "@type": "TimescaleDefinition", "summary": "For what works within a visit: eating, warming up, calming down.", "lastsSeconds": 60 },
     { "@id": "life:Timescale_Hour", "@type": "TimescaleDefinition", "summary": "For what works over a day: mood, tiredness, illness and play.", "lastsSeconds": 3600 },
-    { "@id": "life:Timescale_Day", "@type": "TimescaleDefinition", "summary": "For what works over weeks: growing a body and a character.", "lastsSeconds": 86400 },
+    { "@id": "life:Timescale_Day", "@type": "TimescaleDefinition", "summary": "For what works over days and weeks: growing a body and a character.", "lastsSeconds": 86400 },
 
-    { "@id": "life:LifeStage_FreshEgg", "@type": "LifeStageDefinition", "summary": "An egg that has only just come.", "countsFrom": "Beginning", "startsAtDay": 0, "endsAtDay": 2, "keptFor": "How it is drawn at this age." },
-    { "@id": "life:LifeStage_RipeEgg", "@type": "LifeStageDefinition", "summary": "An egg that can hatch once it has been warm for long enough.", "countsFrom": "Beginning", "startsAtDay": 2 },
+    { "@id": "life:LifeStage_FreshEgg", "@type": "LifeStageDefinition", "summary": "An egg that has only just come.", "countsFrom": "Beginning", "startsAtDay": 0, "endsAtDay": 1, "keptFor": "How it is drawn at this age." },
+    { "@id": "life:LifeStage_RipeEgg", "@type": "LifeStageDefinition", "summary": "An egg that can hatch once it has been warm for long enough.", "countsFrom": "Beginning", "startsAtDay": 1 },
     { "@id": "life:LifeStage_Newborn", "@type": "LifeStageDefinition", "summary": "The first day: it can't feed itself yet.", "countsFrom": "Hatching", "startsAtDay": 0, "endsAtDay": 1 },
-    { "@id": "life:LifeStage_Infant", "@type": "LifeStageDefinition", "summary": "The first week: bonding, first preferences and coordination.", "countsFrom": "Hatching", "startsAtDay": 1, "endsAtDay": 7, "keptFor": "How it is drawn and how it moves at this age." },
+    { "@id": "life:LifeStage_Infant", "@type": "LifeStageDefinition", "summary": "The first days: bonding, first preferences and coordination.", "countsFrom": "Hatching", "startsAtDay": 1, "endsAtDay": 3, "keptFor": "How it is drawn and how it moves at this age." },
     {
       "@id": "life:LifeStage_Juvenile", "@type": "LifeStageDefinition",
-      "summary": "The first month: exploring, learning and a character showing.",
-      "countsFrom": "Hatching", "startsAtDay": 7, "endsAtDay": 28, "keptFor": "How it is drawn and how it moves at this age."
+      "summary": "The first week: exploring, learning and a character showing.",
+      "countsFrom": "Hatching", "startsAtDay": 3, "endsAtDay": 7, "keptFor": "How it is drawn and how it moves at this age."
     },
     {
       "@id": "life:LifeStage_Adolescent", "@type": "LifeStageDefinition",
-      "summary": "Up to three months: independence and the last big changes of body.",
-      "countsFrom": "Hatching", "startsAtDay": 28, "endsAtDay": 90, "keptFor": "How it is drawn and how it moves at this age."
+      "summary": "The second week: independence and the last big changes of body.",
+      "countsFrom": "Hatching", "startsAtDay": 7, "endsAtDay": 14, "keptFor": "How it is drawn and how it moves at this age."
     },
     {
       "@id": "life:LifeStage_Adult", "@type": "LifeStageDefinition",
       "summary": "Most of its life: habits, attachments and tastes of its own.",
-      "countsFrom": "Hatching", "startsAtDay": 90, "endsAtDay": 900
+      "countsFrom": "Hatching", "startsAtDay": 14, "endsAtDay": 100
     },
-    { "@id": "life:LifeStage_Elder", "@type": "LifeStageDefinition", "summary": "Old age, for as long as it lasts.", "countsFrom": "Hatching", "startsAtDay": 900 },
+    { "@id": "life:LifeStage_Elder", "@type": "LifeStageDefinition", "summary": "Old age, for as long as it lasts.", "countsFrom": "Hatching", "startsAtDay": 100 },
 
-    { "@id": "life:Window_InTheEgg", "@type": "WindowDefinition", "summary": "The first days of all, which most spend in the egg.", "countsFrom": "Beginning", "opensAtDay": 0, "closesAtDay": 3, "plasticityCurve": "Constant", "afterClosing": "Irreversible" },
-    { "@id": "life:Window_Budding", "@type": "WindowDefinition", "summary": "When a bud can still go any way.", "countsFrom": "Hatching", "opensAtDay": 1, "closesAtDay": 14, "plasticityCurve": "Constant", "afterClosing": "Irreversible" },
-    { "@id": "life:Window_PartGrowth", "@type": "WindowDefinition", "summary": "When the parts of its body grow, fastest at first.", "countsFrom": "Hatching", "opensAtDay": 1, "closesAtDay": 42, "plasticityCurve": "Falling", "afterClosing": "Irreversible" },
-    { "@id": "life:Window_BodyGrowth", "@type": "WindowDefinition", "summary": "When its body grows, fastest in the middle.", "countsFrom": "Hatching", "opensAtDay": 0, "closesAtDay": 90, "plasticityCurve": "Peaked", "afterClosing": "Irreversible" },
+    { "@id": "life:Window_InTheEgg", "@type": "WindowDefinition", "summary": "The first two days of all, which most spend in the egg.", "countsFrom": "Beginning", "opensAtDay": 0, "closesAtDay": 2, "plasticityCurve": "Constant", "afterClosing": "Irreversible" },
+    { "@id": "life:Window_Budding", "@type": "WindowDefinition", "summary": "The first days, when a bud can still go any way.", "countsFrom": "Hatching", "opensAtDay": 0.5, "closesAtDay": 3, "plasticityCurve": "Constant", "afterClosing": "Irreversible" },
+    { "@id": "life:Window_PartGrowth", "@type": "WindowDefinition", "summary": "When the parts of its body grow, fastest at first.", "countsFrom": "Hatching", "opensAtDay": 0.5, "closesAtDay": 10, "plasticityCurve": "Falling", "afterClosing": "Irreversible" },
+    { "@id": "life:Window_BodyGrowth", "@type": "WindowDefinition", "summary": "When its body grows, fastest in the middle.", "countsFrom": "Hatching", "opensAtDay": 0, "closesAtDay": 13, "plasticityCurve": "Peaked", "afterClosing": "Irreversible" },
     {
       "@id": "life:Window_EarlyBond", "@type": "WindowDefinition",
       "summary": "When it learns whether others can be relied on. What is learned then goes deepest.",
-      "countsFrom": "Hatching", "opensAtDay": 0, "closesAtDay": 28, "plasticityCurve": "Falling", "afterClosing": "Resistant", "plasticityAfterClosing": 0.15
+      "countsFrom": "Hatching", "opensAtDay": 0, "closesAtDay": 5, "plasticityCurve": "Falling", "afterClosing": "Resistant", "plasticityAfterClosing": 0.15
     },
     {
       "@id": "life:Window_Temperament", "@type": "WindowDefinition",
       "summary": "When its character takes shape.",
-      "countsFrom": "Hatching", "opensAtDay": 1, "closesAtDay": 60, "plasticityCurve": "Falling", "afterClosing": "Resistant", "plasticityAfterClosing": 0.1
+      "countsFrom": "Hatching", "opensAtDay": 0.5, "closesAtDay": 10, "plasticityCurve": "Falling", "afterClosing": "Resistant", "plasticityAfterClosing": 0.1
     },
     { "@id": "life:Window_Lifelong", "@type": "WindowDefinition", "summary": "For what never stops adapting.", "countsFrom": "Hatching", "opensAtDay": 0, "plasticityCurve": "Constant", "afterClosing": "Flexible" },
 
@@ -60,7 +60,7 @@
     {
       "@id": "life:Happening_DayTheyMet", "@type": "HappeningDefinition",
       "summary": "The day it met somebody it has come to have fun with comes round.",
-      "comesOn": { "dayOf": "Met", "everyMonths": 2 }, "shortestSeconds": 14400, "longestSeconds": 28800, "reaches": "Place",
+      "comesOn": { "dayOf": "Met", "everyMonths": 1 }, "shortestSeconds": 14400, "longestSeconds": 28800, "reaches": "Place",
       "onlyWhen": [{ "expects": "life:Dimension_Fun", "about": "Other", "firsthand": true, "atLeast": 0.4 }],
       "emits": [{ "signal": "life:Signal_Festivity", "level": 0.4, "to": "Doer" }]
     },
@@ -80,6 +80,7 @@
     },
 
     { "@id": "life:Cycle_Daylight", "@type": "CycleDefinition", "summary": "Daylight, brightest at noon.", "signal": "life:Signal_Daylight", "period": "Day", "peaksAt": 0.5 },
+    { "@id": "life:Cycle_Harvest", "@type": "CycleDefinition", "summary": "The time when things ripen, at its height early in September.", "signal": "life:Signal_Harvest", "period": "Year", "peaksAt": 0.68 },
     { "@id": "life:Cycle_Winter", "@type": "CycleDefinition", "summary": "The cold of winter, deepest in the middle of January.", "signal": "life:Signal_Winter", "period": "Year", "peaksAt": 0.04 }
   ]
 }

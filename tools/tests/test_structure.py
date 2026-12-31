@@ -343,7 +343,7 @@ COMPONENTS = {
     ),
 }
 
-TRACES = '    life:storedAs "OwnEntity" ;\n    life:identifiedBy ( life:dimension life:source life:signal ) ;\n'
+TRACES = '    life:storedAs "OwnEntity" ;\n    life:identifiedBy ( life:dimension life:source ) ;\n'
 WHERE = 'life:whereabouts a owl:ObjectProperty ;\n    life:storedAs "Whole" ;\n'
 STORED = {
     "a list that doesn't say how it is stored": Case(
@@ -630,6 +630,12 @@ BODIES = {
         add_mutation(does="Copy", appliesTo="Alleles", mutationSize=0.1), "Mutation_New: A Shift and a Move go some way"
     ),
     "a gene that moves": Case(add_mutation(does="Move", appliesTo="Alleles", mutationSize=0.1), "Mutation_New: Only a sprout is attached"),
+    "a gene that turns up elsewhere": Case(
+        add_mutation(does="Graft", appliesTo="Alleles", mutationSize=0.1), "Mutation_New: Only a sprout is attached anywhere"
+    ),
+    "a graft that sits in what it is beside": Case(
+        add_mutation(does="Graft", appliesTo="Sprouts", mutationSize=0), "Mutation_New: A Shift and a Move go some way"
+    ),
     "a gene that branches": Case(add_mutation(does="Extend", appliesTo="Alleles"), "Mutation_New: Only a sprout is attached anywhere"),
     "a gene in a sprout": Case(
         add_mutation(does="Shift", appliesTo="Sprouts", mutationSize=0.1, onlyTo="life:Gene_EarGrowth"), "Mutation_New: onlyTo names genes"
@@ -668,11 +674,11 @@ BODIES = {
         back(lambda bud: bud["foundsLevels"].append(bud["foundsLevels"][0])), "foundsSprouts[0] gives Channel_Length twice"
     ),
     "a sprout on one that isn't there": Case(
-        lambda c: branch(c, "tip", "stem"), "foundsSprouts[1] is attached to stem, but there is no such sprout in the same block"
+        lambda c: branch(c, "tip", "stem"), "foundsSprouts[2] is attached to stem, but there is no such sprout in the same block"
     ),
     "a sprout on one of another block": Case(lambda c: branch(c, "tip", "ear"), "is attached to ear, but there is no such sprout"),
     "sprouts that carry each other": Case(
-        lambda c: (branch(c, "tip", "end"), branch(c, "end", "tip")), "foundsSprouts[1] is attached to itself, in a circle"
+        lambda c: (branch(c, "tip", "end"), branch(c, "end", "tip")), "foundsSprouts[2] is attached to itself, in a circle"
     ),
     "a wing on its face": Case(
         back(lambda bud: bud.update(onRegion="life:Region_Face")), "has bud on Region_Face, where its core has no room for a part"
@@ -682,7 +688,7 @@ BODIES = {
         lambda c: c.edit("samples/bodies.jsonld", '"region": "life:Region_Belly"', '"region": "life:Region_Face"'),
         "Core_Morrow has Region_Face twice",
     ),
-    "founders with too many parts": Case(limit(mostParts=3), "Species_Morrow begins with 10 parts, but mostParts is 3"),
+    "founders with too many parts": Case(limit(mostParts=3), "Species_Morrow begins with 12 parts, but mostParts is 3"),
     "founders that carry too much": Case(limit(mostOccurrences=3), "has 4 occurrences in Block_Frame, but mostOccurrences is 3"),
     "founders that branch too far": Case(
         lambda c: (branch(c, "tip", "bud"), limit(deepestBranching=1)(c)), "has tip deeper than deepestBranching allows, which is 1"

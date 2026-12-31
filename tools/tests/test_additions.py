@@ -792,7 +792,7 @@ BROKEN: dict[str, Case] = {
     ),
     "asking a place for what it hasn't": Case(
         lambda c: c.set("Action_Hop", onlyWhen=[of("State_Intact", "Place", atLeast=0.5)]),
-        "Action_Hop can never be done: PlaceKind_Garden has no State_Intact",
+        "Action_Hop can never be done: PlaceKind_Clearing has no State_Intact",
     ),
     "a storm that hands something over": Case(
         lambda c: c.set("Happening_Thunder", makes=[{"madeKind": "life:ThingKind_Nest", "goesTo": "Doer", "at": "Start", "howMany": 1}]),
@@ -853,6 +853,6 @@ def test_one_long_tail_is_not_four_short_ones(life: Copy) -> None:
     grows = load(life.root)
     reading = grows.entry("Reading_TailLength")
     assert [most(grows, reading, generation) for generation in range(5)] == [1, 2, 3, 4, 4]
-    life.remove("Mutation_SproutExtend")
+    life.remove("Mutation_SproutExtend", "Mutation_SproutGraft")
     copies = load(life.root)
     assert [most(copies, copies.entry("Reading_TailLength"), generation) for generation in range(3)] == [1, 1, 1]

@@ -8,8 +8,8 @@
         {
           "world": "life:FernsWorld",
           "holds": [
-            "life:FernsCottage",
-            "life:FernsRoom",
+            "life:FernsWilds",
+            "life:FernsClearing",
             "life:Fern",
             "life:ChildOfFern",
             "life:Grandchild",
@@ -19,34 +19,34 @@
             "life:SedgesFriendAbroad"
           ]
         },
-        { "world": "life:SedgesWorld", "holds": ["life:SedgesCottage", "life:SedgesRoom", "life:Sedge", "life:SedgesFriend", "life:ChildOfSedge"] }
+        { "world": "life:SedgesWorld", "holds": ["life:SedgesWilds", "life:SedgesClearing", "life:Sedge", "life:SedgesFriend", "life:ChildOfSedge"] }
       ],
       "must": [
         {
           "inSomeWorld": [
             {
-              "more": { "levelOf": "life:Reading_GlideSurface", "whose": "life:Grandchild", "atSecond": 21600000 },
-              "less": { "levelOf": "life:Reading_GlideSurface", "whose": "life:ChildOfFern", "atSecond": 21600000 }
+              "more": { "levelOf": "life:Reading_GlideSurface", "whose": "life:Grandchild", "atSecond": 5184000 },
+              "less": { "levelOf": "life:Reading_GlideSurface", "whose": "life:ChildOfFern", "atSecond": 5184000 }
             },
             {
-              "more": { "levelOf": "life:Reading_GlideSurface", "whose": "life:Grandchild", "atSecond": 21600000 },
-              "less": { "levelOf": "life:Reading_GlideSurface", "whose": "life:ChildOfSedge", "atSecond": 21600000 }
+              "more": { "levelOf": "life:Reading_GlideSurface", "whose": "life:Grandchild", "atSecond": 5184000 },
+              "less": { "levelOf": "life:Reading_GlideSurface", "whose": "life:ChildOfSedge", "atSecond": 5184000 }
             }
           ]
         }
       ]
     },
-    { "@id": "life:FernsWorld", "@type": "World", "lastBoundary": 16416000, "worldKey": "fen", "branch": "1" },
-    { "@id": "life:FernsCottage", "@type": "Home", "homeKind": "life:HomeKind_Cottage", "key": "fen/1/2" },
-    { "@id": "life:FernsRoom", "@type": "Place", "placeKind": "life:PlaceKind_Room", "home": "life:FernsCottage" },
+    { "@id": "life:FernsWorld", "@type": "World", "lastBoundary": 3240000, "worldKey": "fen", "branch": "1" },
+    { "@id": "life:FernsWilds", "@type": "Home", "homeKind": "life:HomeKind_Wilds", "key": "fen/1/2" },
+    { "@id": "life:FernsClearing", "@type": "Place", "placeKind": "life:PlaceKind_Clearing", "home": "life:FernsWilds" },
     {
       "@id": "life:Fern", "@type": "Creature",
-      "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0, "whereabouts": { "inPlace": "life:FernsRoom" }, "key": "fen/1/5"
+      "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0, "whereabouts": { "inPlace": "life:FernsClearing" }, "key": "fen/1/5"
     },
     { "@id": "life:FernsFriend", "@type": "Outsider", "key": "ivy/1/5", "geneticOrigin": "ivy/1/5", "descent": { "foundedIn": "ivy" } },
     {
       "@id": "life:ChildOfFern", "@type": "Creature",
-      "species": "life:Species_Morrow", "beganSecond": 7948800, "hatchedSecond": 8208000, "whereabouts": { "inPlace": "life:FernsRoom" },
+      "species": "life:Species_Morrow", "beganSecond": 1555200, "hatchedSecond": 1684800, "whereabouts": { "inPlace": "life:FernsClearing" },
       "key": "fen/1/2/07+ivy/1/2/19/child/1", "geneticOrigin": "fen/1/2/07+ivy/1/2/19/origin/1",
       "descent": { "firstParent": "life:Fern", "secondParent": "life:FernsFriend" },
       "firstSet": {
@@ -98,7 +98,7 @@
     },
     {
       "@id": "life:Grandchild", "@type": "Creature",
-      "species": "life:Species_Morrow", "beganSecond": 16156800, "hatchedSecond": 16416000, "whereabouts": { "inPlace": "life:FernsRoom" },
+      "species": "life:Species_Morrow", "beganSecond": 3110400, "hatchedSecond": 3240000, "whereabouts": { "inPlace": "life:FernsClearing" },
       "key": "fen/1/2/12+sage/1/2/88/child/1", "geneticOrigin": "fen/1/2/12+sage/1/2/88/origin/1",
       "descent": { "firstParent": "life:ChildOfFern", "secondParent": "life:SedgesChildAbroad" },
       "firstSet": {
@@ -165,17 +165,17 @@
       "key": "moor/1/2/5c+sage/1/2/3a/child/2", "geneticOrigin": "moor/1/2/5c+sage/1/2/3a/origin/2",
       "descent": { "firstParent": "life:SedgesFriendAbroad", "secondParent": "life:SedgeAbroad" }
     },
-    { "@id": "life:SedgesWorld", "@type": "World", "lastBoundary": 16416000, "worldKey": "sage", "branch": "1" },
-    { "@id": "life:SedgesCottage", "@type": "Home", "homeKind": "life:HomeKind_Cottage", "key": "sage/1/2" },
-    { "@id": "life:SedgesRoom", "@type": "Place", "placeKind": "life:PlaceKind_Room", "home": "life:SedgesCottage" },
+    { "@id": "life:SedgesWorld", "@type": "World", "lastBoundary": 3240000, "worldKey": "sage", "branch": "1" },
+    { "@id": "life:SedgesWilds", "@type": "Home", "homeKind": "life:HomeKind_Wilds", "key": "sage/1/2" },
+    { "@id": "life:SedgesClearing", "@type": "Place", "placeKind": "life:PlaceKind_Clearing", "home": "life:SedgesWilds" },
     {
       "@id": "life:Sedge", "@type": "Creature",
-      "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0, "whereabouts": { "inPlace": "life:SedgesRoom" }, "key": "sage/1/5"
+      "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0, "whereabouts": { "inPlace": "life:SedgesClearing" }, "key": "sage/1/5"
     },
     { "@id": "life:SedgesFriend", "@type": "Outsider", "key": "moor/1/5", "geneticOrigin": "moor/1/5", "descent": { "foundedIn": "moor" } },
     {
       "@id": "life:ChildOfSedge", "@type": "Creature",
-      "species": "life:Species_Morrow", "beganSecond": 7948800, "hatchedSecond": 8208000, "whereabouts": { "inPlace": "life:SedgesRoom" },
+      "species": "life:Species_Morrow", "beganSecond": 1555200, "hatchedSecond": 1684800, "whereabouts": { "inPlace": "life:SedgesClearing" },
       "key": "moor/1/2/5c+sage/1/2/3a/child/2", "geneticOrigin": "moor/1/2/5c+sage/1/2/3a/origin/2",
       "descent": { "firstParent": "life:SedgesFriend", "secondParent": "life:Sedge" },
       "firstSet": {

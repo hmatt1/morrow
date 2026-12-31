@@ -14,7 +14,7 @@
       "summary": "Ends the life of a creature that an ailment can kill by now, unless something that helps against it is under way or still at work, and gently that of one that has lived its full life. Keeps a last portrait. A pet's player must have seen the warning in time, or that the end was near.",
       "systemStatus": "Planned", "phase": "Boundary", "order": 40, "runsFor": "life:Creature", "during": "Hatched",
       "sourcePath": "Sources/LifeSimulation/Dying.swift",
-      "reads": ["life:Origin", "life:Clock", "life:Ailments", "life:Pethood", "life:LastDays", "life:Visits", "life:Genome", "life:Exposures", "life:Impressions", "life:Relations", "life:Whereabouts", "life:CreatureKind", "life:PetName", "life:Beginning", "life:Hatching", "life:StateLevels", "life:TraitLevels", "life:Scaffolds", "life:Body", "life:CommittedBody", "life:CurrentActivity", "life:AfterEffects"],
+      "reads": ["life:Origin", "life:Clock", "life:Ailments", "life:Pethood", "life:LastDays", "life:Visits", "life:Genome", "life:Exposures", "life:Impressions", "life:Relations", "life:Whereabouts", "life:CreatureKind", "life:PetName", "life:Beginning", "life:Hatching", "life:StateLevels", "life:TraitLevels", "life:Scaffolds", "life:Body", "life:CommittedBody", "life:CurrentActivity", "life:CurrentIntent", "life:AfterEffects"],
       "sees": ["life:CurrentActivity", "life:CurrentIntent", "life:Emergencies", "life:CreatureKind", "life:ThingKind", "life:PlaceKind", "life:Hatching", "life:Whereabouts", "life:Gone", "life:Death", "life:Passing", "life:PartOfHome", "life:Reservations", "life:Crowd", "life:LastSeen"],
       "writes": ["life:Death", "life:Portraits"]
     },

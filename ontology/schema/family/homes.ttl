@@ -23,6 +23,25 @@ life:opensWith a owl:ObjectProperty ;
     rdfs:range life:PlaceKindDefinition ;
     rdfs:comment "The places a new one has, one of each. More can be added." .
 
+life:opensPassages a owl:ObjectProperty ;
+    rdfs:domain life:HomeKindDefinition ;
+    rdfs:range life:OpeningPassage ;
+    rdfs:comment "How the places a new one opens with hang together, each two at most once. Without any there is no passage, and whoever lives there goes from each place to any other. More can be added." .
+
+life:OpeningPassage a owl:Class ;
+    rdfs:subClassOf life:Part ;
+    rdfs:comment "A passage between two of the places a new home opens with. It is made with them, as open as its kind startsOpen." .
+
+life:oneEnd a owl:ObjectProperty ;
+    rdfs:domain life:OpeningPassage ;
+    rdfs:range life:PlaceKindDefinition ;
+    rdfs:comment "The place at one end, by its kind: a home opens with one of each." .
+
+life:otherEnd a owl:ObjectProperty ;
+    rdfs:domain life:OpeningPassage ;
+    rdfs:range life:PlaceKindDefinition ;
+    rdfs:comment "The place at the other end. Which of the two is named first makes no difference." .
+
 life:policy a owl:ObjectProperty ;
     rdfs:domain life:HomeKindDefinition ;
     rdfs:range life:HomePolicyDefinition ;

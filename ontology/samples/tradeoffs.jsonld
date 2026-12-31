@@ -3,13 +3,14 @@
   "@graph": [
     {
       "@id": "life:Allocation_Skin", "@type": "AllocationDefinition",
-      "summary": "A body only has so much skin to grow. What is stretched into thin sheets can't also carry thick down.",
-      "uses": [{ "channel": "life:Channel_Flatness", "takes": 0.125 }, { "channel": "life:Channel_Down", "takes": 0.4 }],
+      "summary": "A body only has so much skin for its parts. What is stretched into thin sheets can't also carry thick down.",
+      "sharedAmong": "life:Reading_SkinnedParts", "furtherShare": 0.7,
+      "uses": [{ "channel": "life:Channel_Flatness", "takes": 0.5 }, { "channel": "life:Channel_Down", "takes": 1.6 }],
       "rulesOut": "life:Circumstance_AllSailAndAllDown"
     },
     {
       "@id": "life:Circumstance_AllSailAndAllDown", "@type": "CircumstanceDefinition",
-      "summary": "It offers the air a great deal of surface, and is under thick down as well.",
+      "summary": "Most of it is surface to the air, and all of it is under thick down as well.",
       "onlyWhen": [{ "quantity": "life:Reading_GlideSurface", "atLeast": 0.75 }, { "quantity": "life:Reading_Insulation", "atLeast": 1 }]
     }
   ]

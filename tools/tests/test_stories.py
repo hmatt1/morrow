@@ -12,7 +12,7 @@ from morrow_ontology.model import load
 from morrow_ontology.stories import read_all
 
 EVIDENCE = {"how": "Lived", "asPartner": False, "goodFading": 3, "goodLasting": 0, "badFading": 0, "badLasting": 0, "lastSecond": 3600}
-FRIGHTENED = 10368120  # when Pip has just been given nasty medicine, in the story of the blanket
+FRIGHTENED = 3024120  # when Pip has just been given nasty medicine, in the story of the blanket
 
 
 def telling(file: str, change: Callable[[dict[str, dict]], object]) -> Callable[[Copy], object]:
@@ -67,7 +67,7 @@ def stress(whose: str, second: int, **other: object) -> dict:
 
 
 def webbing(whose: str) -> dict:
-    return {"levelOf": "life:Gene_Webbing", "whose": f"life:{whose}", "atSecond": 12960000}
+    return {"levelOf": "life:Gene_Webbing", "whose": f"life:{whose}", "atSecond": 3024000}
 
 
 def expected(cue: str, dimension: str = "Comforting", second: int = FRIGHTENED) -> dict:
@@ -108,7 +108,7 @@ FORM = {
         "Gene_EarGrowth is already the name of something",
     ),
     "a place that was born": Case(
-        telling("blanket", lambda told: told["Room"].update(beganSecond=0)), "blanket.jsonld: Room.beganSecond is nothing a Place has"
+        telling("blanket", lambda told: told["Den"].update(beganSecond=0)), "blanket.jsonld: Den.beganSecond is nothing a Place has"
     ),
     "a level that isn't one": Case(
         telling("touch", lambda told: told["Pip"].update(stateLevels={"life:State_Stress": 4})),
@@ -370,7 +370,7 @@ def egg(**fields: object) -> Callable[[Copy], object]:
 
 def warmed(told: dict[str, dict], action: str = "WarmEgg") -> None:
     warming = {"action": f"life:Action_{action}", "participants": {"doer": "life:Owner", "other": "life:CoolEgg"}}
-    told["Story"]["inputs"] = [{"inputId": "warm", "second": 8640060, "sequence": 5, "payload": warming}]
+    told["Story"]["inputs"] = [{"inputId": "warm", "second": 2592060, "sequence": 5, "payload": warming}]
 
 
 def joined_body() -> dict:
@@ -506,11 +506,11 @@ LIVES = {
         telling("two-eggs", lambda told: told["WarmEgg"]["descent"].update(secondParent="life:WarmEgg")), "WarmEgg descends from itself"
     ),
     "a child of nobody known": Case(
-        telling("two-eggs", lambda told: told["WarmEgg"].update(hatchedSecond=8640000) or told["WarmEgg"].pop("descent")),
+        telling("two-eggs", lambda told: told["WarmEgg"].update(hatchedSecond=2592000) or told["WarmEgg"].pop("descent")),
         "WarmEgg lives here, so all of its lineage is known: it needs both descent and geneticOrigin",
     ),
     "a child of a garden": Case(
-        egg(descent={"firstParent": "life:Garden", "secondParent": "life:Bramble"}), "Story_TwoEggs.CoolEgg.descent.firstParent"
+        egg(descent={"firstParent": "life:Clearing", "secondParent": "life:Bramble"}), "Story_TwoEggs.CoolEgg.descent.firstParent"
     ),
     "somebody from elsewhere without a key": Case(
         telling("blanket", lambda told: friend(told) or told["Bramble"].pop("key")),
@@ -526,12 +526,15 @@ LIVES = {
         "inputs[0].payload: Somebody who lives elsewhere takes part only in what a visit agreed on",
     ),
     "putting somebody from elsewhere in the room": Case(
-        telling("blanket", lambda told: friend(told, whereabouts={"inPlace": "life:Room"})), "Bramble.whereabouts is nothing a Outsider has"
+        telling("blanket", lambda told: friend(told, whereabouts={"inPlace": "life:Clearing"})),
+        "Bramble.whereabouts is nothing a Outsider has",
     ),
     "a founder who comes late": Case(
         telling(
             "touch",
-            lambda told: told["Story"]["inputs"][0].update(payload={"founds": "life:Species_Morrow", "location": {"inPlace": "life:Room"}}),
+            lambda told: told["Story"]["inputs"][0].update(
+                payload={"founds": "life:Species_Morrow", "location": {"inPlace": "life:Clearing"}}
+            ),
         ),
         "founds somebody at 172860, but founders begin only in a world's first second",
     ),
@@ -562,7 +565,7 @@ LIVES = {
         "but in GreatGrandchild.firstSet.blocks[0].sprouts[1] the same address holds a sprout on bud",
     ),
     "an address that is two things in two homes": Case(
-        telling("twins", lambda told: [another_gene(told, *who) for who in (("GardenTwin", "Nocturnal"), ("RoomTwin", "SweetTooth"))]),
+        telling("twins", lambda told: [another_gene(told, *who) for who in (("ClearingTwin", "Nocturnal"), ("DenTwin", "SweetTooth"))]),
         "blocks[0].alleles[0] the same address holds Gene_Nocturnal. The same address means the same inherited thing",
     ),
     "a branch that lost its stem": Case(
@@ -671,7 +674,7 @@ LIVES = {
     "a pet that fell ill before it was an egg": Case(
         # Finding 16. Its days are counted from when it began.
         egg(isPet=False, ailments={"serial": 7, "illness": "life:Illness_Cold", "onsetSecond": 5}),
-        "CoolEgg.ailments[0].onsetSecond is 5, but CoolEgg only began at 8640000",
+        "CoolEgg.ailments[0].onsetSecond is 5, but CoolEgg only began at 2592000",
     ),
     "a warning that was seen too early": Case(
         telling(
@@ -762,7 +765,7 @@ HONEST = {
     "comparing before with after": telling("touch", must({"more": stress("Pip", 172800), "less": stress("Pip", 173160)})),
     "remembering a thing that is gone": telling(
         "apple",
-        must({"more": expected("LateApple", "Safe", 1382400), "less": expected("FreshApple", "Safe", 1382400)}),
+        must({"more": expected("LateApple", "Safe", 604800), "less": expected("FreshApple", "Safe", 604800)}),
     ),
     "something with whoever happens to be there": telling("blanket", must({"inSomeWorld": happens("Action_Hop")})),
     "a storm some day": telling("blanket", must({"inSomeWorld": happens("Happening_Thunder")})),
@@ -802,7 +805,7 @@ def test_every_story_the_rules_were_made_for_is_told() -> None:
     names = {"Blanket", "Watching", "Apple", "LastApple", "Grandchild", "Touch", "TimeAway"}
     names |= {"Friend", "Stranger", "OneSided", "LostConnection", "RestoredPhone", "Twins", "TwoEggs", "Wing", "Stove", "Door"}
     names |= {"Siblings", "SecondPair", "FirstWinter", "SameFear", "NoEars", "SharedBall", "Faces", "WellFed"}
-    names |= {"RaisedHand", "OldTricks", "LeftAlone", "Promise", "Race", "RaceWithAFriend", "Birthday", "Midwinter", "LongLife"}
+    names |= {"RaisedHand", "OldTricks", "LeftAlone", "Promise", "Race", "RaceWithAFriend", "Birthday", "Midwinter", "LongLife", "EyedEars"}
     assert {f"Story_{name}" for name in names} == {story.name for story in told}
 
 
@@ -810,9 +813,9 @@ def test_a_story_knows_its_cast_and_when_they_come() -> None:
     told, _ = read_all(load(ROOT))
     story = next(story for story in told if story.name == "Story_Blanket")
     second = story.cast["SecondBlanket"]
-    assert (story.begins("SecondBlanket"), second.entity, second.kind, second.since) == (3600, "Thing", "ThingKind_Blanket", 10368000)
+    assert (story.begins("SecondBlanket"), second.entity, second.kind, second.since) == (3600, "Thing", "ThingKind_Blanket", 3024000)
     evenings = sorted(second for given, second in story.sent() if given["inputId"] == "evening-in-the-blanket")
-    assert evenings[:2] == [72000, 158400] and len(evenings) == 28
+    assert evenings[:2] == [72000, 158400] and len(evenings) == 5
 
 
 def test_no_story_says_what_its_pets_have_learned_of_the_blanket_or_box() -> None:

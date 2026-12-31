@@ -5,36 +5,36 @@
       "@id": "life:Story_BackToTheHerd", "@type": "Story",
       "tells": "The player follows one out of a herd of twelve, calls it Hazel and lets it go. Then they follow another for half an hour, alone, and let that go too. Nobody was with it who could remember it, so it is nobody again, one of many. Hazel has a name, so it stays who it is and can be found. Through all of this the herd is twelve.",
       "inputs": [
-        { "inputId": "follows-one", "second": 8640060, "sequence": 1, "payload": { "followsOne": "life:Many" } },
-        { "inputId": "names-one", "second": 8640120, "sequence": 1, "payload": { "names": "life:Hazel", "petName": "Hazel" } },
-        { "inputId": "lets-hazel-go", "second": 8641740, "sequence": 1, "payload": { "letsGo": "life:Hazel" } },
-        { "inputId": "follows-another", "second": 8641770, "sequence": 1, "payload": { "followsOne": "life:Many" } },
-        { "inputId": "lets-the-other-go", "second": 8643600, "sequence": 1, "payload": { "letsGo": "life:TheOther" } },
-        { "inputId": "follows-hazel-again", "second": 8645400, "sequence": 1, "payload": { "followsOne": "life:Hazel" } }
+        { "inputId": "follows-one", "second": 2592060, "sequence": 1, "payload": { "followsOne": "life:Many" } },
+        { "inputId": "names-one", "second": 2592120, "sequence": 1, "payload": { "names": "life:Hazel", "petName": "Hazel" } },
+        { "inputId": "lets-hazel-go", "second": 2593740, "sequence": 1, "payload": { "letsGo": "life:Hazel" } },
+        { "inputId": "follows-another", "second": 2593770, "sequence": 1, "payload": { "followsOne": "life:Many" } },
+        { "inputId": "lets-the-other-go", "second": 2595600, "sequence": 1, "payload": { "letsGo": "life:TheOther" } },
+        { "inputId": "follows-hazel-again", "second": 2597400, "sequence": 1, "payload": { "followsOne": "life:Hazel" } }
       ],
       "arrivals": [{ "newcomer": "life:Hazel", "broughtBy": "follows-one" }, { "newcomer": "life:TheOther", "broughtBy": "follows-another" }],
-      "must": [{ "stillItself": "life:Hazel", "atSecond": 8647200 }],
+      "must": [{ "stillItself": "life:Hazel", "atSecond": 2599200 }],
       "mustNever": [
-        { "stillItself": "life:TheOther", "atSecond": 8647200 },
+        { "stillItself": "life:TheOther", "atSecond": 2599200 },
         {
-          "more": { "levelOf": "life:Reading_HerdSize", "whose": "life:Herd", "atSecond": 8640030 },
-          "less": { "levelOf": "life:Reading_HerdSize", "whose": "life:Herd", "atSecond": 8641800 }
+          "more": { "levelOf": "life:Reading_HerdSize", "whose": "life:Herd", "atSecond": 2592030 },
+          "less": { "levelOf": "life:Reading_HerdSize", "whose": "life:Herd", "atSecond": 2593800 }
         },
         {
-          "more": { "levelOf": "life:Reading_HerdSize", "whose": "life:Herd", "atSecond": 8641800 },
-          "less": { "levelOf": "life:Reading_HerdSize", "whose": "life:Herd", "atSecond": 8640030 }
+          "more": { "levelOf": "life:Reading_HerdSize", "whose": "life:Herd", "atSecond": 2593800 },
+          "less": { "levelOf": "life:Reading_HerdSize", "whose": "life:Herd", "atSecond": 2592030 }
         },
         {
-          "more": { "levelOf": "life:Reading_HerdSize", "whose": "life:Herd", "atSecond": 8640030 },
-          "less": { "levelOf": "life:Reading_HerdSize", "whose": "life:Herd", "atSecond": 8647200 }
+          "more": { "levelOf": "life:Reading_HerdSize", "whose": "life:Herd", "atSecond": 2592030 },
+          "less": { "levelOf": "life:Reading_HerdSize", "whose": "life:Herd", "atSecond": 2599200 }
         },
         {
-          "more": { "levelOf": "life:Reading_HerdSize", "whose": "life:Herd", "atSecond": 8647200 },
-          "less": { "levelOf": "life:Reading_HerdSize", "whose": "life:Herd", "atSecond": 8640030 }
+          "more": { "levelOf": "life:Reading_HerdSize", "whose": "life:Herd", "atSecond": 2599200 },
+          "less": { "levelOf": "life:Reading_HerdSize", "whose": "life:Herd", "atSecond": 2592030 }
         }
       ]
     },
-    { "@id": "life:ThisWorld", "@type": "World", "lastBoundary": 8640000 },
+    { "@id": "life:ThisWorld", "@type": "World", "lastBoundary": 2592000 },
     { "@id": "life:Land", "@type": "Home", "homeKind": "life:HomeKind_Valley" },
     { "@id": "life:Meadow", "@type": "Place", "placeKind": "life:PlaceKind_Meadow", "home": "life:Land" },
     { "@id": "life:Herd", "@type": "Population", "livesBy": "life:WayOfLife_Browsing", "whereabouts": { "inPlace": "life:Meadow" } },

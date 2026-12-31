@@ -188,6 +188,7 @@ life:SignalShape a sh:NodeShape ;
     sh:targetClass life:SignalDefinition ;
     sh:closed true ;
     sh:ignoredProperties ( rdf:type ) ;
+    sh:property [ sh:path life:makesUpForHours ; sh:datatype xsd:double ; sh:minExclusive 0.0 ; sh:maxCount 1 ] ;
     sh:property life:SummaryField , life:KeptForField .
 
 # =============================================================================
@@ -369,6 +370,12 @@ life:StageTestShape a sh:NodeShape ;
     sh:closed true ;
     sh:ignoredProperties ( rdf:type ) ;
     sh:property [ sh:path life:duringStage ; sh:class life:LifeStageDefinition ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:LastDaysTestShape a sh:NodeShape ;
+    sh:targetClass life:LastDaysTest ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property [ sh:path life:nearItsEnd ; sh:datatype xsd:boolean ; sh:minCount 1 ; sh:maxCount 1 ] .
 
 life:CircumstanceTestShape a sh:NodeShape ;
     sh:targetClass life:CircumstanceTest ;

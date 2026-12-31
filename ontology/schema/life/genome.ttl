@@ -206,7 +206,7 @@ life:mutationSize a owl:DatatypeProperty ;
     rdfs:domain life:MutationDefinition ;
     rdfs:range xsd:double ;
     life:unit life:Level ; life:moreMeans "what changes changes further" ;
-    rdfs:comment "The furthest it can take a level, or each coordinate of a sprout's place, up or down, and how far from its original a copied sprout can sit. When several happen to the same one they are added up first. A Shift and a Move have one, and so has a Copy of Sprouts." .
+    rdfs:comment "The furthest it can take a level, or each coordinate of a sprout's place, up or down, and how far from its original a copied sprout can sit. When several happen to the same one they are added up first. A Shift and a Move have one, and so have a Copy of Sprouts and a Graft, which sits so far from what it is beside." .
 
 # =============================================================================
 # A saved genome
@@ -262,7 +262,12 @@ life:Allele a owl:Class ;
 life:copiedFrom a owl:DatatypeProperty ;
     rdfs:domain [ a owl:Class ; owl:unionOf ( life:Allele life:Sprout ) ] ;
     rdfs:range xsd:string ;
-    rdfs:comment "The address in the same block of what it was first made from. It is only history: that needn't be there any more. Missing for what a founder brought." .
+    rdfs:comment "The address in the same block, or for a graft in copiedFromBlock, of what it was first made from. It is only history: that needn't be there any more. Missing for what a founder brought." .
+
+life:copiedFromBlock a owl:ObjectProperty ;
+    rdfs:domain life:Sprout ;
+    rdfs:range life:BlockDefinition ;
+    rdfs:comment "The block that copiedFrom is an address in, when that isn't the one it is in itself: a graft can come from any block of the same set." .
 
 life:Sprout a owl:Class ;
     rdfs:subClassOf life:Record ;

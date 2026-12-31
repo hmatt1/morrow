@@ -137,7 +137,7 @@ life:seenSecond a owl:DatatypeProperty ;
 life:Passing a owl:Class ;
     rdfs:subClassOf life:Component ;
     life:ownedBy life:Outsider ;
-    rdfs:comment "That somebody from elsewhere has died, as far as this world has heard. Another home only says so of somebody who was a partner here. When they come on a visit after all, from a copy of their world in which they live, it is taken back." .
+    rdfs:comment "That somebody from elsewhere has died, as far as this world has heard. Another home only says so of somebody who was a partner here. When they come on a visit after all, from a copy of their world in which they live, it is taken back, and no word of it from before that visit counts any more." .
 
 life:heardSecond a owl:DatatypeProperty ;
     life:optional true ;

@@ -6,40 +6,40 @@
       "tells": "Pip has two ears and two bumps on its back. Moth has no ears at all, and four broad sheets that nobody has seen the like of. Both are given something nasty to swallow. Both are frightened, and it can be seen on either of them.",
       "inputs": [
         {
-          "inputId": "medicine-for-pip", "second": 12960060, "sequence": 1,
+          "inputId": "medicine-for-pip", "second": 3024060, "sequence": 1,
           "payload": { "action": "life:Action_GiveMedicine", "participants": { "doer": "life:Owner", "other": "life:Pip" } }
         },
         {
-          "inputId": "medicine-for-moth", "second": 12960060, "sequence": 2,
+          "inputId": "medicine-for-moth", "second": 3024060, "sequence": 2,
           "payload": { "action": "life:Action_GiveMedicine", "participants": { "doer": "life:Vet", "other": "life:Moth" } }
         }
       ],
       "must": [
         {
-          "more": { "levelOf": "life:State_Stress", "whose": "life:Pip", "atSecond": 12960120 },
-          "less": { "levelOf": "life:State_Stress", "whose": "life:Pip", "atSecond": 12960060 }
+          "more": { "levelOf": "life:State_Stress", "whose": "life:Pip", "atSecond": 3024120 },
+          "less": { "levelOf": "life:State_Stress", "whose": "life:Pip", "atSecond": 3024060 }
         },
         {
-          "more": { "levelOf": "life:State_Stress", "whose": "life:Moth", "atSecond": 12960120 },
-          "less": { "levelOf": "life:State_Stress", "whose": "life:Moth", "atSecond": 12960060 }
+          "more": { "levelOf": "life:State_Stress", "whose": "life:Moth", "atSecond": 3024120 },
+          "less": { "levelOf": "life:State_Stress", "whose": "life:Moth", "atSecond": 3024060 }
         },
-        { "bodyOf": "life:Pip", "showing": "life:State_Stress", "atSecond": 12960120 },
-        { "bodyOf": "life:Moth", "showing": "life:State_Stress", "atSecond": 12960120 }
+        { "bodyOf": "life:Pip", "showing": "life:State_Stress", "atSecond": 3024120 },
+        { "bodyOf": "life:Moth", "showing": "life:State_Stress", "atSecond": 3024120 }
       ]
     },
-    { "@id": "life:ThisWorld", "@type": "World", "lastBoundary": 12960000, "createdAt": 1751587200 },
-    { "@id": "life:Cottage", "@type": "Home", "homeKind": "life:HomeKind_Cottage", "key": "alder/1/2" },
-    { "@id": "life:Room", "@type": "Place", "placeKind": "life:PlaceKind_Room", "home": "life:Cottage" },
-    { "@id": "life:Owner", "@type": "Caretaker", "whereabouts": { "inPlace": "life:Room" } },
-    { "@id": "life:Vet", "@type": "Caretaker", "whereabouts": { "inPlace": "life:Room" } },
+    { "@id": "life:ThisWorld", "@type": "World", "lastBoundary": 3024000, "createdAt": 1761523200 },
+    { "@id": "life:Wilds", "@type": "Home", "homeKind": "life:HomeKind_Wilds", "key": "alder/1/2" },
+    { "@id": "life:Clearing", "@type": "Place", "placeKind": "life:PlaceKind_Clearing", "home": "life:Wilds" },
+    { "@id": "life:Owner", "@type": "Caretaker", "whereabouts": { "inPlace": "life:Clearing" } },
+    { "@id": "life:Vet", "@type": "Caretaker", "whereabouts": { "inPlace": "life:Clearing" } },
     {
       "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
-      "whereabouts": { "inPlace": "life:Room" }, "key": "alder/1/5"
+      "whereabouts": { "inPlace": "life:Clearing" }, "key": "alder/1/5"
     },
     { "@id": "life:Bramble", "@type": "Outsider", "key": "birch/1/5", "geneticOrigin": "birch/1/5", "descent": { "foundedIn": "birch" } },
     {
-      "@id": "life:Moth", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 8380800, "hatchedSecond": 8640000,
-      "whereabouts": { "inPlace": "life:Room" }, "key": "alder/1/2/c0+birch/1/2/77/child/1", "geneticOrigin": "alder/1/2/c0+birch/1/2/77/origin/1",
+      "@id": "life:Moth", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 1728000, "hatchedSecond": 1857600,
+      "whereabouts": { "inPlace": "life:Clearing" }, "key": "alder/1/2/c0+birch/1/2/77/child/1", "geneticOrigin": "alder/1/2/c0+birch/1/2/77/origin/1",
       "descent": { "firstParent": "life:Pip", "secondParent": "life:Bramble" },
       "firstSet": {
         "blocks": [

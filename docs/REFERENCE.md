@@ -18,13 +18,13 @@ In the tables, "more with" and "less with" say what makes a push larger or small
 
 | What changes | Raised by | Lowered by | Left alone |
 | --- | --- | --- | --- |
-| **body size** | energy; high body growth genes | low body growth genes | stays; open from day 0 to 90, then fixed for life |
-| **coat thickness** | cold air; high coat growth genes | low coat growth genes | drifts to 0.2, half the way in 720 hours |
-| **curiosity** | high novelty seeking genes; novelty | low novelty seeking genes; stress | stays; open from day 1 to 60, then harder to change |
-| **muscle strength** | exertion; high muscle growth genes | low muscle growth genes | drifts to 0.2, half the way in 720 hours |
-| **trustfulness** | high sociability genes; gentle touch | low sociability genes; stress | stays; open from day 0 to 28, then harder to change |
-| **tumbling** | the signal tumbling (more with nimbleness; less with body size; less with age); tumbling seen (more with nimbleness; less with age) |  | drifts to 0.05, half the way in 720 hours |
-| **vigor** | high energy; high long life genes; company (more with partnership toward whoever it is with); gentle touch | low energy; low long life genes | drifts to 0.4, half the way in 4320 hours |
+| **body size** | energy; high body growth genes | low body growth genes | stays; open from day 0 to 13, then fixed for life |
+| **coat thickness** | cold air; high coat growth genes | low coat growth genes | drifts to 0.2, half the way in 120 hours |
+| **curiosity** | high novelty seeking genes; novelty | low novelty seeking genes; stress | stays; open from day 0.5 to 10, then harder to change |
+| **muscle strength** | exertion; high muscle growth genes | low muscle growth genes | drifts to 0.2, half the way in 120 hours |
+| **trustfulness** | high sociability genes; gentle touch | low sociability genes; stress | stays; open from day 0 to 5, then harder to change |
+| **tumbling** | the signal tumbling (more with nimbleness; less with body size; less with age); tumbling seen (more with nimbleness; less with age) |  | drifts to 0.05, half the way in 240 hours |
+| **vigor** | high energy; high long life genes; company (more with partnership toward whoever it is with); gentle touch | low energy; low long life genes | drifts to 0.4, half the way in 960 hours |
 
 ```mermaid
 flowchart LR
@@ -74,30 +74,38 @@ flowchart LR
 
 | What changes | Raised by | Lowered by | Left alone |
 | --- | --- | --- | --- |
-| **bend** | cover |  | goes toward what its sprout says; open from day 1 to 42, then fixed for life |
+| **bend** | cover |  | goes toward what its sprout says; open from day 0.5 to 10, then fixed for life |
+| **clearness** | cover (in the egg) |  | goes toward what its sprout says; open from day 0 to 2 of the egg, then fixed for life |
 | **down** | cold air |  | goes toward what its sprout says; open from day 0 on |
-| **flatness** | air time (only parts on its back) |  | goes toward what its sprout says; open from day 1 to 42, then fixed for life |
-| **hardness** | exertion |  | goes toward what its sprout says; open from day 1 to 42, then fixed for life |
-| **hue** | high warmth (in the egg) | low warmth (in the egg) | goes toward what its sprout says; open from day 0 to 3 of the egg, then fixed for life |
-| **joining** | air time (only parts gone toward spread); webbing genes |  | goes toward what its sprout says; open from day 1 to 42, then fixed for life |
-| **length** | energy (only energy at least 0.6); ear growth genes (only energy at least 0.6; only parts on its crown) |  | goes toward what its sprout says; open from day 1 to 42, then fixed for life |
-| **opening** | nourishment |  | goes toward what its sprout says; open from day 1 to 42, then fixed for life |
-| **seeing** |  | daylight | goes toward what its sprout says; open from day 1 to 42, then fixed for life |
-| **width** | energy (only energy at least 0.6; only parts that are the body itself) |  | goes toward what its sprout says; open from day 1 to 42, then fixed for life |
-| **cover** | cold air |  | stays; open from day 1 to 14, then fixed for life |
-| **spread** | air time (only parts on its back) |  | stays; open from day 1 to 14, then fixed for life |
-| **stretch** | balancing (only parts on its back) |  | stays; open from day 1 to 14, then fixed for life |
+| **flatness** | air time (only parts on its back) |  | goes toward what its sprout says; open from day 0.5 to 10, then fixed for life |
+| **glow** |  | daylight (in the egg) | goes toward what its sprout says; open from day 0 to 2 of the egg, then fixed for life |
+| **hardness** | exertion |  | goes toward what its sprout says; open from day 0.5 to 10, then fixed for life |
+| **hue** | high warmth (in the egg) | low warmth (in the egg) | goes toward what its sprout says; open from day 0 to 2 of the egg, then fixed for life |
+| **joining** | air time (only parts gone toward spread); webbing genes |  | goes toward what its sprout says; open from day 0.5 to 10, then fixed for life |
+| **length** | energy (only energy at least 0.6); ear growth genes (only energy at least 0.6; only parts on its crown) |  | goes toward what its sprout says; open from day 0.5 to 10, then fixed for life |
+| **lightness** | daylight (in the egg) |  | goes toward what its sprout says; open from day 0 to 2 of the egg, then fixed for life |
+| **opening** | nourishment |  | goes toward what its sprout says; open from day 0.5 to 10, then fixed for life |
+| **pattern** | cold air (in the egg) |  | goes toward what its sprout says; open from day 0 to 2 of the egg, then fixed for life |
+| **seeing** |  | daylight | goes toward what its sprout says; open from day 0.5 to 10, then fixed for life |
+| **width** | energy (only energy at least 0.6; only parts that are the body itself) |  | goes toward what its sprout says; open from day 0.5 to 10, then fixed for life |
+| **cover** | cold air |  | stays; open from day 0.5 to 3, then fixed for life |
+| **spread** | air time (only parts on its back) |  | stays; open from day 0.5 to 3, then fixed for life |
+| **stretch** | balancing (only parts on its back) |  | stays; open from day 0.5 to 3, then fixed for life |
 
 ```mermaid
 flowchart LR
   Channel_Bend[[bend]]
+  Channel_Clearness[[clearness]]
   Channel_Down[[down]]
   Channel_Flatness[[flatness]]
+  Channel_Glow[[glow]]
   Channel_Hardness[[hardness]]
   Channel_Hue[[hue]]
   Channel_Joining[[joining]]
   Channel_Length[[length]]
+  Channel_Lightness[[lightness]]
   Channel_Opening[[opening]]
+  Channel_Pattern[[pattern]]
   Channel_Seeing[[seeing]]
   Channel_Width[[width]]
   Direction_Cover{{cover}}
@@ -121,8 +129,12 @@ flowchart LR
   Signal_AirTime --> Direction_Spread
   Signal_Balancing --> Direction_Stretch
   Signal_ColdAir --> Channel_Down
+  Signal_ColdAir --> Channel_Pattern
   Signal_ColdAir --> Direction_Cover
   Signal_Cover --> Channel_Bend
+  Signal_Cover --> Channel_Clearness
+  Signal_Daylight --> Channel_Lightness
+  Signal_Daylight -.-> Channel_Glow
   Signal_Daylight -.-> Channel_Seeing
   Signal_Exertion --> Channel_Hardness
   Signal_Nourishment --> Channel_Opening
@@ -135,24 +147,26 @@ flowchart LR
 
 | What changes | Raised by | Lowered by | Left alone |
 | --- | --- | --- | --- |
-| **company** | the signal company |  | drifts to 0, half the way in 12 hours |
+| **company** | the signal company |  | drifts to 0, half the way in 24 hours |
 | **delight** | exertion; festivity; kind words; novelty; savory taste (less with sweet tooth); sweet taste (more with sweet tooth); gentle touch; winning |  | drifts to 0.2, half the way in 2 hours |
-| **energy** | nourishment | exertion | drifts to 0, half the way in 36 hours |
-| **immunity** | infection |  | drifts to 0, half the way in 1440 hours |
-| **incubation** | warmth (in the egg) |  | stays |
+| **energy** | nourishment | exertion | drifts to 0, half the way in 18 hours |
+| **hunger** | low energy | high energy | drifts to 0, half the way in 2 hours |
+| **immunity** | infection |  | drifts to 0, half the way in 240 hours |
+| **incubation** | warmth (in the egg) |  | drifts to 1, half the way in 20 hours |
 | **infection** | cold air (less with immunity); germs (less with immunity) | medicine | drifts to 0, half the way in 24 hours |
 | **injury** | blow | wound care | drifts to 0, half the way in 48 hours |
 | **longing** | missing; remembrance |  | drifts to 0, half the way in 4 hours |
 | **nausea** | spoilage | medicine | drifts to 0, half the way in 4 hours |
-| **reassurance** | novelty; gentle touch | company (more with missing toward whoever it is with) | drifts to 0.5, half the way in 0.2 hours |
-| **stress** | affection seen (more the better it expects comforting of the Doer); bitter taste; blow; cold air (only while elder); low company; low energy; gentle touch (more the worse it expects comforting of the Doer); high stress reactivity genes; nausea; thunderclap (less with cover) | high company; cover; high energy; low stress reactivity genes; heat (less with warmth); cover (more the better it expects comforting of the Thing); company (more with partnership toward whoever it is with); gentle touch; gentle touch (more the better it expects comforting of the Doer); trustfulness | drifts to 0.1, half the way in 3 hours |
-| **sulking** | being beaten (more with stress reactivity); low reassurance | high reassurance | drifts to 0, half the way in 24 hours |
+| **reassurance** | novelty; gentle touch | company (only missing toward whoever it is with at least 0.3; more with missing toward whoever it is with) | drifts to 0.5, half the way in 0.2 hours |
+| **stress** | affection seen (more the better it expects comforting of the Doer); bitter taste; blow; cold air (only while elder); low company; crowding; low energy; gentle touch (more the worse it expects comforting of the Doer); high stress reactivity genes; nausea; thunderclap (less with cover) | high company; cover; high energy; low stress reactivity genes; heat (less with warmth); cover (more the better it expects comforting of the Thing); company (more with partnership toward whoever it is with); gentle touch; gentle touch (more the better it expects comforting of the Doer); trustfulness | drifts to 0.1, half the way in 3 hours |
+| **sulking** | being beaten (more with stress reactivity); low reassurance | high reassurance | drifts to 0, half the way in 16 hours |
 | **tiredness** | daylight (more with nocturnal); exertion; infection | daylight (less with nocturnal); lamplight; slumber | drifts to 1, half the way in 14 hours |
 | **warmth** | cover (in the egg too); cold air (only insulation at least 0.25); heat (in the egg too) | cold air (in the egg too; less with coat thickness) | drifts to 0.6, half the way in 1 hour |
 
 ```mermaid
 flowchart LR
   Gene_StressReactivity([stress reactivity])
+  Reading_Crowding[(crowding)]
   Reading_Missing[(missing)]
   Signal_AffectionSeen[/affection seen/]
   Signal_BeingBeaten[/being beaten/]
@@ -183,6 +197,7 @@ flowchart LR
   State_Company((company))
   State_Delight((delight))
   State_Energy((energy))
+  State_Hunger((hunger))
   State_Immunity((immunity))
   State_Incubation((incubation))
   State_Infection((infection))
@@ -196,6 +211,7 @@ flowchart LR
   State_Warmth((warmth))
   Trait_Trustfulness[trustfulness]
   Gene_StressReactivity ==> State_Stress
+  Reading_Crowding --> State_Stress
   Reading_Missing --> State_Longing
   Signal_AffectionSeen --> State_Stress
   Signal_BeingBeaten --> State_Sulking
@@ -240,6 +256,7 @@ flowchart LR
   Signal_Winning --> State_Delight
   Signal_WoundCare -.-> State_Injury
   State_Company ==> State_Stress
+  State_Energy ==> State_Hunger
   State_Energy ==> State_Stress
   State_Infection --> State_Immunity
   State_Infection --> State_Tiredness
@@ -253,20 +270,27 @@ flowchart LR
 
 | What changes | Raised by | Lowered by | Left alone |
 | --- | --- | --- | --- |
+| **flowers** |  |  | stays |
+| **fruiting** |  |  | stays |
 | **gaps** |  |  | stays |
 | **intact** |  | being eaten; rough play | stays |
 | **openness** |  |  | stays |
+| **restlessness** | startle |  | drifts to 1, half the way in 0.5 hours |
 | **rot** |  |  | drifts to 1, half the way in 48 hours |
 | **savoriness** |  |  | stays |
 | **sweetness** |  |  | stays |
+| **water** |  |  | stays |
 
 ```mermaid
 flowchart LR
   Signal_BeingEaten[/being eaten/]
   Signal_RoughPlay[/rough play/]
+  Signal_Startle[/startle/]
   State_Intact((intact))
+  State_Restlessness((restlessness))
   Signal_BeingEaten -.-> State_Intact
   Signal_RoughPlay -.-> State_Intact
+  Signal_Startle --> State_Restlessness
 ```
 
 ### What it is born with
@@ -278,8 +302,8 @@ What every founder carries, by the blocks that are passed on whole. How strong e
 | morrow | **frame** | body growth, muscle growth, coat growth, mutability |  |  |
 | morrow | **nature** | novelty seeking, sociability, stress reactivity, quick learning |  |  |
 | morrow | **habits** | nocturnal, sweet tooth, nimbleness, long life |  |  |
-| morrow | **crown** | ear growth | ear, on its crown, on both sides | the one with more sprouts |
-| morrow | **back** | webbing | bud, on its back, on both sides | the one with fewer sprouts |
+| morrow | **crown** | ear growth | ear, on its crown, on both sides; crest, on its crown | the one with more sprouts |
+| morrow | **back** | webbing | bud, on its back, on both sides; stub, on its back | the one with fewer sprouts |
 | morrow | **core** |  | body, the body itself | both, halfway between them |
 | morrow | **face** |  | eye, on its brow, on both sides; spot, on its brow; mouth, on its muzzle; tooth, on its muzzle, on both sides | the one with more sprouts |
 
@@ -289,15 +313,22 @@ Nothing here is saved or named in a genome. It is worked out from what has grown
 
 | Reading | What it is | Worked out from | Full at |
 | --- | --- | --- | --- |
-| **age** | How old it is, from hatching to very old. | its age in days, from Hatching | 3000 |
+| **age** | How old it is, from hatching to an age that nobody gets to. | its age in days, from Hatching | 360 |
 | **broadest surface** | The largest single surface on its back. Parts that have joined are one. | the largest length times flatness, of parts on its back | 4 |
 | **clutter** | How many things are lying about where it is. | how many things are in its place | 20 |
 | **counterweight** | How much there is on its back to keep its balance with. | all length, of parts on its back and gone toward stretch | 1.5 |
-| **glide surface** | How much surface its body offers to the air, whichever parts that comes from. | all length times width times flatness | 4 |
-| **insulation** | How much of it is under thick down. | how many parts, of parts down at least 0.4 | 4 |
-| **lift** | How well the air carries it: its surface for its size. | glide surface for its body size | 2 |
-| **missing** | How much it misses somebody: the longer they did nothing together, and the more it has come to like being with them. When they don't come back that eases over the months. | the days since two last did something together, as far as it expects fun of the other, easing by half every 30 days after that | 6 |
-| **partnership** | For how long it has had a partner. | the days that two have been partners | 30 |
+| **crowding** | How many pets there are at home for each place in it. Another place, or a pet that moves to another home, makes it less. | pets at home for its places at home | 2 |
+| **downy parts** | How many of its parts are under thick down. | how many parts, of parts down at least 0.4 | 40 |
+| **glide surface** | How much of it is surface that it offers to the air, whichever parts that comes from. What it has besides is only weight. | sheets for its skinned parts | 1 |
+| **household** | How many live in a home, with every egg and every place that is promised to one. | how many hatched, eggs and reserved are in its home | 8 |
+| **insulation** | How much of it is under thick down. | downy parts for its skinned parts | 1 |
+| **lift** | How well the air carries it: its surface for its size. | glide surface for its body size | 0.5 |
+| **missing** | How much it misses somebody: the longer they did nothing together, and the more it has come to like being with them. When they don't come back that eases over the weeks. | the days since two last did something together, as far as it expects fun of the other, easing by half every 10 days after that | 4 |
+| **partnership** | For how long it has had a partner. | the days that two have been partners | 7 |
+| **pets at home** | How many pets are about at home. Eggs crowd nobody. | how many hatched are in its home | 12 |
+| **places at home** | How many places a home has. | how many places are in its home | 6 |
+| **sheets** | How much surface all its parts together offer to the air. | all length times width times flatness | 40 |
+| **skinned parts** | How many parts it has that could spread into a sheet. That is settled as its body begins. | how many parts, of parts flatness at least 0 | 40 |
 
 What only descendants can come to. The limits on how much a family can gain in one generation prove that nobody has room for it before then, however they are cared for.
 
@@ -311,7 +342,7 @@ Genes, food and age decide how much would grow. Where something here is shared, 
 
 | What is shared | What it is | What takes how much of it | What nobody can ever have all at once |
 | --- | --- | --- | --- |
-| **skin** | A body only has so much skin to grow. What is stretched into thin sheets can't also carry thick down. | flatness, 0.125 for each full part; down, 0.4 for each full part | glide surface at least 0.75 and insulation at least 1 |
+| **skin** | A body only has so much skin for its parts. What is stretched into thin sheets can't also carry thick down. | flatness, 0.5 for each full part; down, 1.6 for each full part. There is 1 for the first of its skinned parts, and 0.7 for each other | glide surface at least 0.75 and insulation at least 1 |
 
 ### How it shows
 
@@ -324,6 +355,7 @@ What a creature feels moves its body, whatever body that is. Each of these shows
 | **delight** | It wiggles all over. | all of it | sway |
 | **delight** | The corners of its mouth go up. | its parts opening at least 0.2 | raise |
 | **fading** | Its colors have grown pale all over. | all of it | fade |
+| **hunger** | Its belly falls in. | its belly | flatten |
 | **injury** | Its feet tremble under it. | its feet | tremble |
 | **limping** | It drags one foot. | its feet | droop |
 | **limping** | It sways from side to side with every step. | all of it | sway |
@@ -356,52 +388,54 @@ In an action the Doer is whoever does it, the Other is whom it is done to or wit
 | **being eaten** | A thing being bitten off. | eat, to the Thing; feed, to the Thing | intact |
 | **bitter taste** | Something nasty in its mouth. | give medicine, to the Other | stress |
 | **blow** | Being bitten or kicked. | quarrel, to the Other (more with muscle strength of the Doer) | injury, stress |
-| **cold air** | Cold air around it. | garden, to whoever is inside (more with winter; more with openness); garden, to whoever is in a place next to it, as far as the way is open (more with winter; more with openness); room, to whoever is inside (more with winter; more with openness) | coat thickness, cover, down, infection, stress, warmth |
-| **company** | Someone being there for it. | bring for comfort, to the Doer; brush coat, to the Other; call race, to the Other; chase together, to the Doer; chase together, to the Other; cuddle, to the Other; feed, to the Other; play catch, to the Other; praise, to the Other; promise each other, to the Doer; promise each other, to the Other; race, to the Doer; race, to the Other; romp, to the Doer; romp, to the Other; run to meet, to the Other; snuggle up, to the Doer; snuggle up, to the Other; wrap up, to the Other | company, reassurance, stress, vigor |
-| **cover** | Being covered, hidden or wrapped up. | cuddle, to the Other; hide, to the Doer; hold close, to the Other; snuggle up, to the Other; warm egg, to the Other; wrap up, to the Other; blanket, to whoever holds it; cardboard box, to whoever is inside; nest, to whoever is inside | bend, stress, warmth |
-| **daylight** | Light from the sky. | daylight, to every place; garden, to whoever is inside (more with daylight); room, to whoever is inside (more with daylight) | seeing, tiredness, what comes from garden and room |
-| **exertion** | Working its muscles. | build nest, to the Doer; call race, to the Other; chase together, to the Doer; chase together, to the Other; climb, to the Doer; hop, to the Doer; play catch, to the Other; push, to the Doer; race, to the Doer; race, to the Other; romp, to the Doer; romp, to the Other; run to meet, to the Doer; tumble, to the Doer | delight, energy, hardness, muscle strength, tiredness |
+| **cold air** | Cold air around it. | clearing, to whoever is inside (more with winter; more with openness); clearing, to whoever is in a place next to it, as far as the way is open (more with winter; more with openness); den, to whoever is inside (more with winter; more with openness); garden, to whoever is inside (more with winter; more with openness); garden, to whoever is in a place next to it, as far as the way is open (more with winter; more with openness); room, to whoever is inside (more with winter; more with openness); snowfield, to whoever is inside (more with openness); stream bank, to whoever is inside (more with winter; more with openness); thicket, to whoever is inside (more with winter; more with openness) | coat thickness, cover, down, infection, pattern, stress, warmth |
+| **company** | Someone being there for it. | bring for comfort, to the Doer; brush coat, to the Other; call race, to the Other; chase together, to the Doer; chase together, to the Other; cuddle, to the Other; feed, to the Other; play catch, to the Other; praise, to the Other; promise each other, to the Doer; promise each other, to the Other; race, to the Doer; race, to the Other; romp, to the Doer; romp, to the Other; run to meet, to the Other; snuggle up, to the Doer; snuggle up, to the Other; spoon feed, to the Other; wrap up, to the Other | company, reassurance, stress, vigor |
+| **cover** | Being covered, hidden or wrapped up. | cuddle, to the Other; hide, to the Doer; hold close, to the Other; seek shelter, to the Doer; snuggle up, to the Other; warm egg, to the Other; wrap up, to the Other; blanket, to whoever holds it; cardboard box, to whoever is inside; nest, to whoever is inside | bend, clearness, stress, warmth |
+| **daylight** | Light from the sky. | daylight, to every place; clearing, to whoever is inside (more with daylight); den, to whoever is inside (more with daylight); garden, to whoever is inside (more with daylight); room, to whoever is inside (more with daylight); snowfield, to whoever is inside (more with daylight); stream bank, to whoever is inside (more with daylight); thicket, to whoever is inside (more with daylight) | glow, lightness, seeing, tiredness, what comes from butterflies come, minnows come, clearing, den, garden, room, snowfield, stream bank and thicket |
+| **exertion** | Working its muscles. | build nest, to the Doer; call race, to the Other; chase off, to the Doer; chase together, to the Doer; chase together, to the Other; climb, to the Doer; hop, to the Doer; paddle, to the Doer; play catch, to the Other; push, to the Doer; race, to the Doer; race, to the Other; romp, to the Doer; romp, to the Other; run to meet, to the Doer; tumble, to the Doer | delight, energy, hardness, muscle strength, tiredness |
 | **festivity** | Lights, songs and a good smell in the air. | birthday, to everyone; day they met, to the Doer; midwinter, to everyone | delight |
 | **gentle touch** | Being held or stroked kindly. | brush coat, to the Other; cuddle, to the Other | delight, reassurance, stress, trustfulness, vigor |
 | **germs** | Someone near being contagious. | cold, to whoever is near | infection |
+| **harvest** | The time of year when things are ripe. | harvest, to every place | what comes from berries fall |
 | **heat** | Warmth from something hot nearby. | stove, to everything around it | stress, warmth |
 | **kind words** | Being told in a warm voice how good that was. | praise, to the Other | delight |
 | **lamplight** | Light that isn't from the sky. | lamp, to everything around it | tiredness |
 | **medicine** | Medicine doing its work. | give medicine, to the Other | infection, nausea |
 | **nourishment** | Food going down. | eat, to the Doer; feed, to the Other; spoon feed, to the Other | energy, opening |
-| **novelty** | Meeting something it doesn't understand yet. | chase together, to the Doer (more the better it is done); chase together, to the Other (more the better it is done); investigate, to the Doer; play catch, to the Other (more the better it is done); romp, to the Doer (more the better it is done); romp, to the Other (more the better it is done); tumble, to the Other (more with tumbling of the Doer); wander, to the Doer; birthday, to the Doer | curiosity, delight, reassurance |
+| **novelty** | Meeting something it doesn't understand yet. | chase off, to the Doer; chase together, to the Doer (more the better it is done); chase together, to the Other (more the better it is done); investigate, to the Doer; paddle, to the Doer; play catch, to the Other (more the better it is done); romp, to the Doer (more the better it is done); romp, to the Other (more the better it is done); tumble, to the Other (more with tumbling of the Doer); wander, to the Doer; birthday, to the Doer | curiosity, delight, reassurance |
 | **remembrance** | Being reminded of somebody who is no longer there. | day of loss, to the Doer | longing |
 | **rough play** | A thing being pushed, rolled and chewed. | chase together, to the Thing; play catch, to the Thing; push, to the Thing | intact |
 | **savory taste** | Something savory in its mouth. | eat, to the Doer (more with savoriness of the Thing); feed, to the Other (more with savoriness of the Thing) | delight |
 | **slumber** | Being asleep. | sleep, to the Doer | tiredness |
 | **spoilage** | What spoiled food does inside. | eat, to the Doer (more with rot of the Thing); feed, to the Other (more with rot of the Thing) | nausea |
+| **startle** | Somebody coming too near. | chase off, to the Thing | restlessness |
 | **sweet taste** | Something sweet in its mouth. | eat, to the Doer (more with sweetness of the Thing); feed, to the Other (more with sweetness of the Thing) | delight |
 | **thunderclap** | Thunder overhead. | thunder, to everyone | stress |
 | **tumbling** | Rolling over head first. | tumble, to the Doer | tumbling |
 | **tumbling seen** | Seeing how somebody rolls over head first. | tumble, to the Other (more with tumbling of the Doer); tumble, to whoever is near (more with tumbling of the Doer) | tumbling |
 | **winning** | Having come in first. | call race, to whoever does best in it; race, to whoever does best in it | delight |
-| **winter** | The depth of winter outside. | winter, to every place | what comes from thunder, garden and room |
+| **winter** | The depth of winter outside. | winter, to every place | what comes from butterflies come, thunder, clearing, den, garden, room, stream bank and thicket |
 | **wound care** | A clean dressing on a wound. | dress wounds, to the Other | injury |
 
 ### What the player can do
 
 | Action | What it is | With | Only when | Declined when |
 | --- | --- | --- | --- | --- |
-| **brush coat** | The caretaker brushes its coat. A brush that has calmed it can come to mean as much as the hand that holds it. | Other (hatched), Tool that is bristly |  | expecting comforting of the Doer below -0.6 |
-| **call race** | The caretaker calls the pets of a home together for a race, and cheers for one of them. | Other (hatched) |  |  |
-| **cuddle** | The caretaker holds it. Only a creature that badly fears them declines. | Other (hatched) |  | expecting comforting of the Doer below -0.6 |
-| **dress wounds** | The caretaker cleans and dresses its wounds. The dressing works for the next eight hours. | Other (hatched) |  |  |
-| **feed** | The caretaker gives it something to eat. It declines when it is full, or suspects the food. | Other (hatched), Thing that is edible |  | energy at least 0.95 or when it suspects food |
-| **give medicine** | The caretaker gives it medicine. It tastes nasty, and works for the next four hours. | Other (hatched) |  |  |
-| **hold close** | The caretaker warms it against their own body. | Other (hatched) |  |  |
-| **open door** | The caretaker opens the way to another place. | Place (opens the way there) |  |  |
-| **play catch** | The caretaker rolls something to it, and it chases that. The better the throws, the more fun it is. | Other (hatched), Thing that is rollable |  |  |
-| **praise** | The caretaker tells it how good that was. | Other (hatched) |  |  |
-| **raise hand** | The caretaker raises a hand and waits. What that means is for the two of them to find out. | Other (hatched) |  |  |
-| **shut door** | The caretaker shuts the way to another place. | Place (shuts the way there) |  |  |
-| **spoon feed** | The caretaker feeds it broth from a spoon, sip by sip. There is always some. | Other (hatched) |  |  |
-| **warm egg** | The caretaker holds an egg in both hands. | Other (egg) |  |  |
-| **wrap up** | The caretaker wraps it in something soft, and leaves that with it. | Other (hatched), Thing that is soft |  |  |
+| **brush coat** | Somebody brushes its coat. A brush that has calmed it can come to mean as much as the hand that holds it. | Other (hatched), Tool that is bristly |  | expecting comforting of the Doer below -0.6 |
+| **call race** | Somebody calls the pets of a home together for a race, and cheers for one of them. | Other (hatched) |  |  |
+| **cuddle** | Somebody comes near, and it lets them hold it. Only a creature that badly fears them turns away. | Other (hatched) |  | expecting comforting of the Doer below -0.6 |
+| **dress wounds** | Somebody cleans and dresses its wounds. The dressing works for the next eight hours. | Other (hatched) |  |  |
+| **feed** | Somebody holds out something to eat. It turns away when it is full, or suspects the food. | Other (hatched), Thing that is edible |  | energy at least 0.95 or when it suspects food |
+| **give medicine** | Somebody gives it medicine. It tastes nasty, and works for the next four hours. | Other (hatched) |  |  |
+| **hold close** | Somebody warms it against their own body. | Other (hatched) |  |  |
+| **open door** | Somebody opens the way to another place. | Place (opens the way there) |  |  |
+| **play catch** | Somebody rolls something to it, and it chases that. The better the throws, the more fun it is. | Other (hatched), Thing that is rollable |  |  |
+| **praise** | Somebody tells it how good that was. | Other (hatched) |  |  |
+| **raise hand** | Somebody raises a hand and waits. What that means is for the two of them to find out. | Other (hatched) |  |  |
+| **shut door** | Somebody shuts the way to another place. | Place (shuts the way there) |  |  |
+| **spoon feed** | Somebody feeds it broth from a spoon, sip by sip. There is always some. | Other (hatched) |  |  |
+| **warm egg** | Somebody holds an egg in both hands. | Other (egg) |  |  |
+| **wrap up** | Somebody wraps it in something soft, and leaves that with it. | Other (hatched), Thing that is soft |  |  |
 
 ### What a creature can do
 
@@ -409,6 +443,7 @@ In an action the Doer is whoever does it, the Other is whom it is done to or wit
 | --- | --- | --- | --- | --- | --- |
 | **bring for comfort** | It takes something soft that has calmed it to somebody who has too. | Other (hatched or caretaker), Thing that is soft | expecting comforting of the Thing at least 0.05 and expecting comforting of the Other at least 0.05 |  | comforting from Other and Thing |
 | **build nest** | It scrapes together a nest, unless there is too much lying about already. |  | clutter at most 12 in all | more with tiredness |  |
+| **chase off** | It creeps up to something quick and leaps at it. It never gets it. | Thing that is skittish |  | more with curiosity | fun from Thing |
 | **chase together** | Two pets chase something that rolls, at home or on a visit, whoever's it is. Whoever has been hurt by the other won't. | Other (hatched or guest), Thing that is rollable |  |  | fun from Other and Thing |
 | **climb** | It climbs onto something high, once it is strong enough. That is less work with something to balance with. | Thing that is climbable | muscle strength at least 0.3 | more with curiosity | fun from Thing |
 | **eat** | It finds food and eats it. A newborn can't yet. | Thing that is edible | not while newborn | less with energy | nourishing from Thing; fun from Thing |
@@ -416,6 +451,7 @@ In an action the Doer is whoever does it, the Other is whom it is done to or wit
 | **hide** | It gets inside something and curls up tight. | Thing that is hollow |  | more with stress | comforting from Thing |
 | **hop** | It leaps about. |  |  | more with energy and less with tiredness | fun from doing it |
 | **investigate** | It sniffs and prods at something. | Thing |  | more with curiosity | fun from Thing |
+| **paddle** | It splashes about in shallow water. |  in a Place that is shallow |  | more with energy and more with curiosity | fun from doing it |
 | **part ways** | Two partners who no longer care for each other's company go their own ways. If one of them still does, they stay partners. | Other (hatched or guest) | partnership toward the Other at least 0 and expecting fun of the Other below 0.1 firsthand | always |  |
 | **promise each other** | Two grown pets who are fond of each other lie down side by side and stay so for a while. From then on they are partners, wherever each of them lives. | Other (hatched or guest) | expecting fun of the Other at least 0.4 firsthand and not when it not grown | more the better it expects fun of the Other firsthand |  |
 | **push** | It pushes something along and chases it. | Thing that is rollable |  |  | fun from Thing |
@@ -423,10 +459,11 @@ In an action the Doer is whoever does it, the Other is whom it is done to or wit
 | **race** | Pets run to the end and back, at home or on a visit. The stronger and fresher does better, and so does one whose player cheers it on at the right moments. But not always. | Other (hatched or guest) |  | more with energy and more with curiosity | fun from Other |
 | **romp** | Two pets chase each other, at home or on a visit. Whoever has been hurt by the other won't. The better it is played, the more fun it is. | Other (hatched or guest) |  | more with energy and more with curiosity | fun from Other |
 | **run to meet** | It runs up to somebody it has missed, at home or on a visit, and nudges them again and again. By that alone nobody has been with it yet. | Other (hatched, caretaker or guest) |  | more with missing toward the Other |  |
+| **seek shelter** | Cold, very tired or badly upset, it goes to where it is out of the weather and curls up. Nobody has to teach it that. | Place that is sheltering | warmth below 0.45, tiredness at least 0.6 or stress at least 0.6 | less with warmth; more with tiredness |  |
 | **sleep** | It sleeps, for up to eight hours or until it is rested. It notices little meanwhile. |  |  | more with tiredness |  |
 | **snuggle up** | It goes to somebody, or to an egg, and leans against them. | Other (egg, hatched or caretaker) |  | less with company | comforting from Other |
 | **soar** | It rises into the air and flies somewhere else, the sooner the better the air carries it. | Place | when it broad winged | more with curiosity |  |
-| **tumble** | It rolls over head first in front of somebody, at home or on a visit. Whoever sees it done well picks some of it up. | Other (hatched, caretaker or guest) |  | more with curiosity | praised from Other |
+| **tumble** | It rolls over head first in front of somebody, at home or on a visit. Whoever sees it done well picks some of it up. | Other (hatched, caretaker or guest) |  | more with curiosity |  |
 | **wander** | It goes to have a look somewhere else. | Place |  | more with curiosity |  |
 
 ### What a creature wants, and learns to expect
@@ -439,7 +476,7 @@ It learns these about each individual, and a little about its kind. Nothing says
 | **constant** | Whether somebody stays around. It is held against one person and forgiven one person, and says nothing about anybody else. | reassurance rising is good | Partner |  |  |
 | **fun** | Whether something delights it. | delight rising is good | Partner, Thing, Action | it learns less with tiredness; by watching, more with curiosity | play (more with curiosity, less with tiredness) |
 | **nourishing** | Whether something fills it. | energy rising is good | Thing, Action |  | hunger (less with energy) |
-| **praised** | Whether what it does because of a sign is met with kind words, a treat or a game right afterwards, by whom it did it for. So it finds out which sign goes with what, and with whom. Anything it can do can become a trick that way. | delight rising is good | Partner, Answer |  | praise (more with trustfulness, less with tiredness) |
+| **praised** | Whether what it does because of a sign is met with kind words, a treat or a game right afterwards, by whom it did it for. So it finds out which sign goes with what, and with whom. Anything it can do can become a trick that way. | delight rising is good | Answer |  | praise (more with trustfulness, less with tiredness) |
 | **safe** | Whether something it swallowed makes it sick in the next hours. | nausea falling is good | Thing | it looks back less with age |  |
 
 ### What can go wrong
@@ -448,10 +485,10 @@ It learns these about each individual, and a little about its kind. Nothing says
 | --- | --- | --- | --- | --- | --- | --- |
 | **cold** | It sneezes again and again, and each time all of it jumps. | infection at least 0.3 | infection below 0.1 | give medicine |  | never |
 | **distress** | It keeps to a corner and flinches. | stress at least 0.7 | stress below 0.4 | wrap up, hide |  | never |
-| **hypothermia** | It trembles and pulls itself in small. | warmth below 0.2 | warmth at least 0.35 | hold close (an emergency), wrap up, cuddle, hide |  | after 48 hours, and 24 hours after the player saw it |
-| **starvation** | It lies still and ignores its toys. | energy below 0.15 | energy at least 0.25 | spoon feed (an emergency), feed, eat | call race, chase together, play catch, race, romp | after 72 hours, and 48 hours after the player saw it |
+| **hypothermia** | It trembles and pulls itself in small. | warmth below 0.2 | warmth at least 0.35 | hold close (an emergency), wrap up, cuddle, hide |  | after 36 hours, and 24 hours after the player saw it |
+| **starvation** | It lies still, and nothing makes it get up. | energy below 0.15 | energy at least 0.25 | spoon feed (an emergency), feed, eat | call race, chase together, play catch, race, romp | after 48 hours, and 48 hours after the player saw it |
 | **upset stomach** | It lies curled around its belly. | nausea at least 0.4 | nausea below 0.15 | give medicine |  | never |
-| **wounds** | It drags one foot and hides its side. | injury at least 0.6 | injury below 0.2 | dress wounds (an emergency) | quarrel | after 48 hours, and 48 hours after the player saw it |
+| **wounds** | It drags one foot and hides its side. | injury at least 0.6 | injury below 0.2 | dress wounds (an emergency) | quarrel | after 48 hours, and 36 hours after the player saw it |
 
 ### Friends and families
 
@@ -459,13 +496,16 @@ What two pets must have come to before they can have young. Each home answers fo
 
 | Pairing | What it is | They meet in a | Having done | And only when | Never with | The children are |
 | --- | --- | --- | --- | --- | --- | --- |
-| **friends** | Two grown pets who have come to enjoy each other's company, after a romp. Each home gets an egg of its own. | Visit | romp | both expecting fun of the Other at least 0.2 firsthand; both while adult | anybody shared within 3 generations | Siblings |
+| **friends** | Two grown pets who have come to enjoy each other's company, after a romp, as long as neither is near the end of its life. Each home gets an egg of its own. | Visit | romp | both expecting fun of the Other at least 0.2 firsthand; both not when it not grown; both while its end isn't near | anybody shared within 3 generations | Siblings |
 
 Where a family lives, and who can come to live there.
 
 | Home | What it is | Opens with | Lets in | Most in a world |
 | --- | --- | --- | --- | --- |
-| **cottage** | A small house with a garden. | room, garden | everyone | 1 |
+| **burrow** | A warm hole in the ground, where hardly any weather gets in. | den | household at most 8 in all | 1 |
+| **cottage** | A small house with a garden, for whoever would rather have their pets indoors. There can be two of them. | room, garden | household at most 8 in all | 2 |
+| **heights** | A cave high up in the snow. Whoever grows up there grows thick down. | den, snowfield | household at most 8 in all | 1 |
+| **wilds** | A stretch of wild country, and the first home there is: a clearing, the bank of a stream, a thicket and a den, joined by paths. | clearing, stream bank, thicket, den | household at most 8 in all | 1 |
 
 ## Every definition
 
@@ -513,41 +553,44 @@ Something a creature or a caretaker can do. Written `life:Action_...`.
 | Name | What it is | All else, as it is written |
 | --- | --- | --- |
 | `Action_BringForComfort` | It takes something soft that has calmed it to somebody who has too. | `{"performedBy": "Creature", "involves": ["Other", "Thing"], "otherIs": ["Hatched", "Caretaker"], "needsAffordance": "life:Affordance_Soft", "shortestSeconds": 20, "longestSeconds": 60, "onlyWhen": [{"expects": "life:Dimension_Comforting", "about": "Thing", "atLeast": 0.05}, {"expects": "life:Dimension_Comforting", "about": "Other", "atLeast": 0.05}], "moves": {"what": "ThingToOther", "at": "Completion"}, "emits": [{"signal": "life:Signal_Company", "level": 0.5, "to": "Doer"}], "hopes": [{"seeks": "life:Dimension_Comforting", "from": ["Other", "Thing"]}]}` |
-| `Action_BrushCoat` | The caretaker brushes its coat. A brush that has calmed it can come to mean as much as the hand that holds it. | `{"performedBy": "Caretaker", "involves": ["Other", "Tool"], "otherIs": "Hatched", "toolNeedsAffordance": "life:Affordance_Bristly", "shortestSeconds": 30, "longestSeconds": 900, "occupiesOther": true, "declinedWhen": [{"expects": "life:Dimension_Comforting", "about": "Doer", "below": -0.6}], "emits": [{"signal": "life:Signal_GentleTouch", "level": 0.7, "to": "Other"}, {"signal": "life:Signal_Company", "level": 0.6, "to": "Other"}]}` |
+| `Action_BrushCoat` | Somebody brushes its coat. A brush that has calmed it can come to mean as much as the hand that holds it. | `{"performedBy": "Caretaker", "involves": ["Other", "Tool"], "otherIs": "Hatched", "toolNeedsAffordance": "life:Affordance_Bristly", "shortestSeconds": 30, "longestSeconds": 900, "occupiesOther": true, "declinedWhen": [{"expects": "life:Dimension_Comforting", "about": "Doer", "below": -0.6}], "emits": [{"signal": "life:Signal_GentleTouch", "level": 0.7, "to": "Other"}, {"signal": "life:Signal_Company", "level": 0.6, "to": "Other"}]}` |
 | `Action_BuildNest` | It scrapes together a nest, unless there is too much lying about already. | `{"performedBy": "Creature", "shortestSeconds": 600, "longestSeconds": 1800, "effort": 0.4, "onlyWhen": [{"quantity": "life:Reading_Clutter", "atMost": 12}], "makes": [{"madeKind": "life:ThingKind_Nest", "goesTo": "Place", "at": "Completion", "howMany": 1}], "emits": [{"signal": "life:Signal_Exertion", "level": 0.2, "to": "Doer"}], "appeal": [{"weight": 0.2, "scaledBy": [{"quantity": "life:State_Tiredness"}]}]}` |
-| `Action_CallRace` | The caretaker calls the pets of a home together for a race, and cheers for one of them. | `{"performedBy": "Caretaker", "involves": "Other", "otherIs": "Hatched", "shortestSeconds": 20, "longestSeconds": 90, "occupiesOther": true, "contest": {"mostRivals": 7, "luck": 0.3, "scaledBy": [{"quantity": "life:Trait_MuscleStrength", "curve": "Saturating"}, {"quantity": "life:State_Tiredness", "inverted": true}, {"howWellOr": 0.6, "curve": "Saturating"}]}, "emits": [{"signal": "life:Signal_Exertion", "level": 0.8, "to": "Other"}, {"signal": "life:Signal_Company", "level": 0.6, "to": "Other"}, {"signal": "life:Signal_Winning", "level": 1, "to": "Best", "afterSeconds": 120}, {"signal": "life:Signal_BeingBeaten", "level": 1, "to": "Rest", "afterSeconds": 120}]}` |
+| `Action_CallRace` | Somebody calls the pets of a home together for a race, and cheers for one of them. | `{"performedBy": "Caretaker", "involves": "Other", "otherIs": "Hatched", "shortestSeconds": 20, "longestSeconds": 90, "occupiesOther": true, "contest": {"mostRivals": 7, "luck": 0.3, "scaledBy": [{"quantity": "life:Trait_MuscleStrength", "curve": "Saturating"}, {"quantity": "life:State_Tiredness", "inverted": true}, {"howWellOr": 0.6, "curve": "Saturating"}]}, "emits": [{"signal": "life:Signal_Exertion", "level": 0.8, "to": "Other"}, {"signal": "life:Signal_Company", "level": 0.6, "to": "Other"}, {"signal": "life:Signal_Winning", "level": 1, "to": "Best", "afterSeconds": 120}, {"signal": "life:Signal_BeingBeaten", "level": 1, "to": "Rest", "afterSeconds": 120}]}` |
+| `Action_ChaseOff` | It creeps up to something quick and leaps at it. It never gets it. | `{"performedBy": "Creature", "involves": "Thing", "needsAffordance": "life:Affordance_Skittish", "shortestSeconds": 10, "longestSeconds": 60, "effort": 0.1, "emits": [{"signal": "life:Signal_Exertion", "level": 0.6, "to": "Doer"}, {"signal": "life:Signal_Novelty", "level": 0.6, "to": "Doer"}, {"signal": "life:Signal_Startle", "level": 1, "to": "Thing"}], "appeal": [{"weight": 0.3, "scaledBy": [{"quantity": "life:Trait_Curiosity"}]}], "hopes": [{"seeks": "life:Dimension_Fun", "from": "Thing"}]}` |
 | `Action_ChaseTogether` | Two pets chase something that rolls, at home or on a visit, whoever's it is. Whoever has been hurt by the other won't. | `{"performedBy": "Creature", "involves": ["Other", "Thing"], "otherIs": ["Hatched", "Guest"], "needsAffordance": "life:Affordance_Rollable", "shortestSeconds": 60, "longestSeconds": 900, "occupiesOther": true, "effort": 0.1, "declinedWhen": [{"expects": "life:Dimension_Comforting", "about": "Doer", "below": -0.4}], "emits": [{"signal": "life:Signal_Exertion", "level": 0.4, "to": "Doer"}, {"signal": "life:Signal_Exertion", "level": 0.4, "to": "Other"}, {"signal": "life:Signal_Novelty", "level": 1, "to": "Doer", "scaledBy": [{"howWellOr": 0.6}]}, {"signal": "life:Signal_Novelty", "level": 1, "to": "Other", "scaledBy": [{"howWellOr": 0.6}]}, {"signal": "life:Signal_Company", "level": 0.3, "to": "Doer"}, {"signal": "life:Signal_Company", "level": 0.3, "to": "Other"}, {"signal": "life:Signal_RoughPlay", "level": 1, "to": "Thing"}], "hopes": [{"seeks": "life:Dimension_Fun", "from": ["Other", "Thing"]}]}` |
 | `Action_Climb` | It climbs onto something high, once it is strong enough. That is less work with something to balance with. | `{"performedBy": "Creature", "involves": "Thing", "needsAffordance": "life:Affordance_Climbable", "shortestSeconds": 60, "longestSeconds": 900, "effort": 0.1, "effortScaledBy": [{"quantity": "life:Reading_Counterweight", "inverted": true}], "onlyWhen": [{"quantity": "life:Trait_MuscleStrength", "atLeast": 0.3}], "emits": [{"signal": "life:Signal_Exertion", "level": 0.5, "to": "Doer"}, {"signal": "life:Signal_Balancing", "level": 0.6, "to": "Doer"}], "appeal": [{"weight": 0.2, "scaledBy": [{"quantity": "life:Trait_Curiosity"}]}], "hopes": [{"seeks": "life:Dimension_Fun", "from": "Thing"}]}` |
-| `Action_Cuddle` | The caretaker holds it. Only a creature that badly fears them declines. | `{"performedBy": "Caretaker", "involves": "Other", "otherIs": "Hatched", "shortestSeconds": 20, "longestSeconds": 1800, "occupiesOther": true, "declinedWhen": [{"expects": "life:Dimension_Comforting", "about": "Doer", "below": -0.6}], "emits": [{"signal": "life:Signal_GentleTouch", "level": 1, "to": "Other"}, {"signal": "life:Signal_Cover", "level": 0.5, "to": "Other"}, {"signal": "life:Signal_Company", "level": 1, "to": "Other"}, {"signal": "life:Signal_AffectionSeen", "level": 1, "to": "Bystanders"}]}` |
-| `Action_DressWounds` | The caretaker cleans and dresses its wounds. The dressing works for the next eight hours. | `{"performedBy": "Caretaker", "involves": "Other", "otherIs": "Hatched", "emergency": true, "shortestSeconds": 30, "longestSeconds": 120, "occupiesOther": true, "emits": [{"signal": "life:Signal_WoundCare", "level": 1, "to": "Other", "afterSeconds": 28800}]}` |
+| `Action_Cuddle` | Somebody comes near, and it lets them hold it. Only a creature that badly fears them turns away. | `{"performedBy": "Caretaker", "involves": "Other", "otherIs": "Hatched", "shortestSeconds": 20, "longestSeconds": 1800, "occupiesOther": true, "declinedWhen": [{"expects": "life:Dimension_Comforting", "about": "Doer", "below": -0.6}], "emits": [{"signal": "life:Signal_GentleTouch", "level": 1, "to": "Other"}, {"signal": "life:Signal_Cover", "level": 0.5, "to": "Other"}, {"signal": "life:Signal_Company", "level": 1, "to": "Other"}, {"signal": "life:Signal_AffectionSeen", "level": 1, "to": "Bystanders"}]}` |
+| `Action_DressWounds` | Somebody cleans and dresses its wounds. The dressing works for the next eight hours. | `{"performedBy": "Caretaker", "involves": "Other", "otherIs": "Hatched", "emergency": true, "shortestSeconds": 30, "longestSeconds": 120, "occupiesOther": true, "emits": [{"signal": "life:Signal_WoundCare", "level": 1, "to": "Other", "afterSeconds": 28800}]}` |
 | `Action_Eat` | It finds food and eats it. A newborn can't yet. | `{"performedBy": "Creature", "involves": "Thing", "needsAffordance": "life:Affordance_Edible", "shortestSeconds": 60, "longestSeconds": 240, "onlyWhen": [{"noneOf": [{"duringStage": "life:LifeStage_Newborn"}]}], "emits": [{"signal": "life:Signal_Nourishment", "level": 0.5, "to": "Doer"}, {"signal": "life:Signal_SweetTaste", "level": 1, "to": "Doer", "scaledBy": [{"quantity": "life:State_Sweetness", "of": "Thing"}]}, {"signal": "life:Signal_SavoryTaste", "level": 1, "to": "Doer", "scaledBy": [{"quantity": "life:State_Savoriness", "of": "Thing"}]}, {"signal": "life:Signal_Spoilage", "level": 1, "to": "Doer", "afterSeconds": 7200, "scaledBy": [{"quantity": "life:State_Rot", "of": "Thing"}]}, {"signal": "life:Signal_BeingEaten", "level": 1, "to": "Thing"}], "appeal": [{"weight": 3, "scaledBy": [{"quantity": "life:State_Energy", "curve": "Saturating", "inverted": true}]}], "hopes": [{"seeks": "life:Dimension_Nourishing", "from": "Thing"}, {"seeks": "life:Dimension_Fun", "from": "Thing"}]}` |
-| `Action_Feed` | The caretaker gives it something to eat. It declines when it is full, or suspects the food. | `{"performedBy": "Caretaker", "involves": ["Other", "Thing"], "otherIs": "Hatched", "needsAffordance": "life:Affordance_Edible", "shortestSeconds": 60, "longestSeconds": 240, "occupiesOther": true, "declinedWhen": [{"anyOf": [{"quantity": "life:State_Energy", "atLeast": 0.95}, {"circumstance": "life:Circumstance_SuspectsFood"}]}], "emits": [{"signal": "life:Signal_Nourishment", "level": 0.5, "to": "Other"}, {"signal": "life:Signal_SweetTaste", "level": 1, "to": "Other", "scaledBy": [{"quantity": "life:State_Sweetness", "of": "Thing"}]}, {"signal": "life:Signal_SavoryTaste", "level": 1, "to": "Other", "scaledBy": [{"quantity": "life:State_Savoriness", "of": "Thing"}]}, {"signal": "life:Signal_Spoilage", "level": 1, "to": "Other", "afterSeconds": 7200, "scaledBy": [{"quantity": "life:State_Rot", "of": "Thing"}]}, {"signal": "life:Signal_BeingEaten", "level": 1, "to": "Thing"}, {"signal": "life:Signal_Company", "level": 0.2, "to": "Other"}]}` |
-| `Action_GiveMedicine` | The caretaker gives it medicine. It tastes nasty, and works for the next four hours. | `{"performedBy": "Caretaker", "involves": "Other", "otherIs": "Hatched", "shortestSeconds": 20, "longestSeconds": 60, "occupiesOther": true, "emits": [{"signal": "life:Signal_BitterTaste", "level": 1, "to": "Other"}, {"signal": "life:Signal_Medicine", "level": 1, "to": "Other", "afterSeconds": 14400}]}` |
+| `Action_Feed` | Somebody holds out something to eat. It turns away when it is full, or suspects the food. | `{"performedBy": "Caretaker", "involves": ["Other", "Thing"], "otherIs": "Hatched", "needsAffordance": "life:Affordance_Edible", "shortestSeconds": 60, "longestSeconds": 240, "occupiesOther": true, "declinedWhen": [{"anyOf": [{"quantity": "life:State_Energy", "atLeast": 0.95}, {"circumstance": "life:Circumstance_SuspectsFood"}]}], "emits": [{"signal": "life:Signal_Nourishment", "level": 0.5, "to": "Other"}, {"signal": "life:Signal_SweetTaste", "level": 1, "to": "Other", "scaledBy": [{"quantity": "life:State_Sweetness", "of": "Thing"}]}, {"signal": "life:Signal_SavoryTaste", "level": 1, "to": "Other", "scaledBy": [{"quantity": "life:State_Savoriness", "of": "Thing"}]}, {"signal": "life:Signal_Spoilage", "level": 1, "to": "Other", "afterSeconds": 7200, "scaledBy": [{"quantity": "life:State_Rot", "of": "Thing"}]}, {"signal": "life:Signal_BeingEaten", "level": 1, "to": "Thing"}, {"signal": "life:Signal_Company", "level": 0.1, "to": "Other"}]}` |
+| `Action_GiveMedicine` | Somebody gives it medicine. It tastes nasty, and works for the next four hours. | `{"performedBy": "Caretaker", "involves": "Other", "otherIs": "Hatched", "shortestSeconds": 20, "longestSeconds": 60, "occupiesOther": true, "emits": [{"signal": "life:Signal_BitterTaste", "level": 1, "to": "Other"}, {"signal": "life:Signal_Medicine", "level": 1, "to": "Other", "afterSeconds": 14400}]}` |
 | `Action_Glide` | It leaps from something high and sails down, if it is strong and the air carries it. | `{"performedBy": "Creature", "involves": "Thing", "needsAffordance": "life:Affordance_Climbable", "shortestSeconds": 20, "longestSeconds": 60, "effort": 0.1, "onlyWhen": [{"quantity": "life:Trait_MuscleStrength", "atLeast": 0.3}, {"quantity": "life:Reading_Lift", "atLeast": 0.25}], "emits": [{"signal": "life:Signal_AirTime", "level": 1, "to": "Doer"}], "appeal": [{"weight": 0.3, "scaledBy": [{"quantity": "life:Trait_Curiosity"}]}], "hopes": [{"seeks": "life:Dimension_Fun", "from": "Thing"}]}` |
 | `Action_Hide` | It gets inside something and curls up tight. | `{"performedBy": "Creature", "involves": "Thing", "needsAffordance": "life:Affordance_Hollow", "shortestSeconds": 300, "longestSeconds": 3600, "moves": {"what": "DoerIntoThing", "at": "Start"}, "emits": [{"signal": "life:Signal_Cover", "level": 0.2, "to": "Doer"}], "appeal": [{"weight": 0.3, "scaledBy": [{"quantity": "life:State_Stress"}]}], "hopes": [{"seeks": "life:Dimension_Comforting", "from": "Thing"}]}` |
-| `Action_HoldClose` | The caretaker warms it against their own body. | `{"performedBy": "Caretaker", "involves": "Other", "otherIs": "Hatched", "emergency": true, "shortestSeconds": 300, "longestSeconds": 1800, "occupiesOther": true, "emits": [{"signal": "life:Signal_Cover", "level": 0.9, "to": "Other"}]}` |
+| `Action_HoldClose` | Somebody warms it against their own body. | `{"performedBy": "Caretaker", "involves": "Other", "otherIs": "Hatched", "emergency": true, "shortestSeconds": 300, "longestSeconds": 1800, "occupiesOther": true, "emits": [{"signal": "life:Signal_Cover", "level": 0.9, "to": "Other"}]}` |
 | `Action_Hop` | It leaps about. | `{"performedBy": "Creature", "shortestSeconds": 30, "longestSeconds": 600, "effort": 0.1, "emits": [{"signal": "life:Signal_Exertion", "level": 0.6, "to": "Doer"}, {"signal": "life:Signal_AirTime", "level": 0.6, "to": "Doer"}], "appeal": [{"weight": 0.2, "scaledBy": [{"quantity": "life:State_Energy"}, {"quantity": "life:State_Tiredness", "inverted": true}]}], "hopes": [{"seeks": "life:Dimension_Fun"}]}` |
 | `Action_Investigate` | It sniffs and prods at something. | `{"performedBy": "Creature", "involves": "Thing", "shortestSeconds": 20, "longestSeconds": 180, "exclusive": false, "emits": [{"signal": "life:Signal_Novelty", "level": 1, "to": "Doer"}], "appeal": [{"weight": 0.2, "scaledBy": [{"quantity": "life:Trait_Curiosity"}]}], "hopes": [{"seeks": "life:Dimension_Fun", "from": "Thing"}]}` |
-| `Action_OpenDoor` | The caretaker opens the way to another place. | `{"performedBy": "Caretaker", "involves": "Place", "shortestSeconds": 1, "longestSeconds": 2, "leavesOpen": 1}` |
+| `Action_OpenDoor` | Somebody opens the way to another place. | `{"performedBy": "Caretaker", "involves": "Place", "shortestSeconds": 1, "longestSeconds": 2, "leavesOpen": 1}` |
+| `Action_Paddle` | It splashes about in shallow water. | `{"performedBy": "Creature", "placeNeedsAffordance": "life:Affordance_Shallow", "shortestSeconds": 60, "longestSeconds": 600, "effort": 0.1, "emits": [{"signal": "life:Signal_Exertion", "level": 0.4, "to": "Doer"}, {"signal": "life:Signal_Novelty", "level": 0.3, "to": "Doer"}], "appeal": [{"weight": 0.2, "scaledBy": [{"quantity": "life:State_Energy"}, {"quantity": "life:Trait_Curiosity"}]}], "hopes": [{"seeks": "life:Dimension_Fun"}]}` |
 | `Action_PartWays` | Two partners who no longer care for each other's company go their own ways. If one of them still does, they stay partners. | `{"performedBy": "Creature", "involves": "Other", "otherIs": ["Hatched", "Guest"], "shortestSeconds": 20, "longestSeconds": 60, "bond": "Ends", "onlyWhen": [{"quantity": "life:Reading_Partnership", "about": "Other", "atLeast": 0}, {"expects": "life:Dimension_Fun", "about": "Other", "firsthand": true, "below": 0.1}], "declinedWhen": [{"expects": "life:Dimension_Fun", "about": "Doer", "firsthand": true, "atLeast": 0.1}], "appeal": [{"weight": 0.3}]}` |
-| `Action_PlayCatch` | The caretaker rolls something to it, and it chases that. The better the throws, the more fun it is. | `{"performedBy": "Caretaker", "involves": ["Other", "Thing"], "otherIs": "Hatched", "needsAffordance": "life:Affordance_Rollable", "shortestSeconds": 30, "longestSeconds": 900, "occupiesOther": true, "emits": [{"signal": "life:Signal_Exertion", "level": 0.5, "to": "Other"}, {"signal": "life:Signal_Novelty", "level": 1, "to": "Other", "scaledBy": [{"howWellOr": 0.4}]}, {"signal": "life:Signal_Company", "level": 0.5, "to": "Other"}, {"signal": "life:Signal_RoughPlay", "level": 1, "to": "Thing"}]}` |
-| `Action_Praise` | The caretaker tells it how good that was. | `{"performedBy": "Caretaker", "involves": "Other", "otherIs": "Hatched", "shortestSeconds": 2, "longestSeconds": 20, "emits": [{"signal": "life:Signal_KindWords", "level": 1, "to": "Other"}, {"signal": "life:Signal_Company", "level": 0.3, "to": "Other"}]}` |
+| `Action_PlayCatch` | Somebody rolls something to it, and it chases that. The better the throws, the more fun it is. | `{"performedBy": "Caretaker", "involves": ["Other", "Thing"], "otherIs": "Hatched", "needsAffordance": "life:Affordance_Rollable", "shortestSeconds": 30, "longestSeconds": 900, "occupiesOther": true, "emits": [{"signal": "life:Signal_Exertion", "level": 0.5, "to": "Other"}, {"signal": "life:Signal_Novelty", "level": 1, "to": "Other", "scaledBy": [{"howWellOr": 0.4}]}, {"signal": "life:Signal_Company", "level": 0.5, "to": "Other"}, {"signal": "life:Signal_RoughPlay", "level": 1, "to": "Thing"}]}` |
+| `Action_Praise` | Somebody tells it how good that was. | `{"performedBy": "Caretaker", "involves": "Other", "otherIs": "Hatched", "shortestSeconds": 2, "longestSeconds": 20, "emits": [{"signal": "life:Signal_KindWords", "level": 1, "to": "Other"}, {"signal": "life:Signal_Company", "level": 0.3, "to": "Other"}]}` |
 | `Action_PromiseEachOther` | Two grown pets who are fond of each other lie down side by side and stay so for a while. From then on they are partners, wherever each of them lives. | `{"performedBy": "Creature", "involves": "Other", "otherIs": ["Hatched", "Guest"], "shortestSeconds": 60, "longestSeconds": 300, "occupiesOther": true, "bond": "Begins", "notWithin": 3, "onlyWhen": [{"expects": "life:Dimension_Fun", "about": "Other", "firsthand": true, "atLeast": 0.4}, {"noneOf": [{"circumstance": "life:Circumstance_NotGrown"}]}], "declinedWhen": [{"anyOf": [{"expects": "life:Dimension_Fun", "about": "Doer", "firsthand": true, "below": 0.4}, {"circumstance": "life:Circumstance_NotGrown"}]}], "emits": [{"signal": "life:Signal_Company", "level": 1, "to": "Doer"}, {"signal": "life:Signal_Company", "level": 1, "to": "Other"}], "appeal": [{"weight": 0.6, "scaledBy": [{"expects": "life:Dimension_Fun", "about": "Other", "side": "Good", "firsthand": true}]}]}` |
 | `Action_Push` | It pushes something along and chases it. | `{"performedBy": "Creature", "involves": "Thing", "needsAffordance": "life:Affordance_Rollable", "shortestSeconds": 60, "longestSeconds": 900, "effort": 0.1, "emits": [{"signal": "life:Signal_Exertion", "level": 0.4, "to": "Doer"}, {"signal": "life:Signal_RoughPlay", "level": 1, "to": "Thing"}], "hopes": [{"seeks": "life:Dimension_Fun", "from": "Thing"}]}` |
 | `Action_Quarrel` | Badly upset, it snaps at somebody it lives with. The stronger it is, the more that hurts. | `{"performedBy": "Creature", "involves": "Other", "otherIs": "Hatched", "shortestSeconds": 10, "longestSeconds": 60, "occupiesOther": true, "effort": 0.3, "onlyWhen": [{"quantity": "life:State_Stress", "atLeast": 0.6}], "emits": [{"signal": "life:Signal_Blow", "level": 1, "to": "Other", "scaledBy": [{"quantity": "life:Trait_MuscleStrength", "of": "Doer"}]}], "appeal": [{"weight": 1.5, "scaledBy": [{"quantity": "life:State_Stress", "curve": "Steep"}]}]}` |
 | `Action_Race` | Pets run to the end and back, at home or on a visit. The stronger and fresher does better, and so does one whose player cheers it on at the right moments. But not always. | `{"performedBy": "Creature", "involves": "Other", "otherIs": ["Hatched", "Guest"], "shortestSeconds": 20, "longestSeconds": 90, "occupiesOther": true, "effort": 0.1, "contest": {"mostRivals": 6, "luck": 0.3, "scaledBy": [{"quantity": "life:Trait_MuscleStrength", "curve": "Saturating"}, {"quantity": "life:State_Tiredness", "inverted": true}, {"howWellOr": 0.6, "curve": "Saturating"}]}, "declinedWhen": [{"expects": "life:Dimension_Comforting", "about": "Doer", "below": -0.4}], "emits": [{"signal": "life:Signal_Exertion", "level": 0.8, "to": "Doer"}, {"signal": "life:Signal_Exertion", "level": 0.8, "to": "Other"}, {"signal": "life:Signal_Company", "level": 0.4, "to": "Doer"}, {"signal": "life:Signal_Company", "level": 0.4, "to": "Other"}, {"signal": "life:Signal_Winning", "level": 1, "to": "Best", "afterSeconds": 120}, {"signal": "life:Signal_BeingBeaten", "level": 1, "to": "Rest", "afterSeconds": 120}], "appeal": [{"weight": 0.2, "scaledBy": [{"quantity": "life:State_Energy"}, {"quantity": "life:Trait_Curiosity"}]}], "hopes": [{"seeks": "life:Dimension_Fun", "from": "Other"}]}` |
-| `Action_RaiseHand` | The caretaker raises a hand and waits. What that means is for the two of them to find out. | `{"performedBy": "Caretaker", "involves": "Other", "otherIs": "Hatched", "shortestSeconds": 1, "longestSeconds": 5, "answeredWithinSeconds": 20}` |
+| `Action_RaiseHand` | Somebody raises a hand and waits. What that means is for the two of them to find out. | `{"performedBy": "Caretaker", "involves": "Other", "otherIs": "Hatched", "shortestSeconds": 1, "longestSeconds": 5, "answeredWithinSeconds": 20}` |
 | `Action_Romp` | Two pets chase each other, at home or on a visit. Whoever has been hurt by the other won't. The better it is played, the more fun it is. | `{"performedBy": "Creature", "involves": "Other", "otherIs": ["Hatched", "Guest"], "shortestSeconds": 60, "longestSeconds": 900, "occupiesOther": true, "effort": 0.1, "declinedWhen": [{"expects": "life:Dimension_Comforting", "about": "Doer", "below": -0.4}], "emits": [{"signal": "life:Signal_Exertion", "level": 0.4, "to": "Doer"}, {"signal": "life:Signal_Exertion", "level": 0.4, "to": "Other"}, {"signal": "life:Signal_Novelty", "level": 1, "to": "Doer", "scaledBy": [{"howWellOr": 0.6}]}, {"signal": "life:Signal_Novelty", "level": 1, "to": "Other", "scaledBy": [{"howWellOr": 0.6}]}, {"signal": "life:Signal_Company", "level": 0.5, "to": "Doer"}, {"signal": "life:Signal_Company", "level": 0.5, "to": "Other"}], "appeal": [{"weight": 0.3, "scaledBy": [{"quantity": "life:State_Energy"}, {"quantity": "life:Trait_Curiosity"}]}], "hopes": [{"seeks": "life:Dimension_Fun", "from": "Other"}]}` |
 | `Action_RunToMeet` | It runs up to somebody it has missed, at home or on a visit, and nudges them again and again. By that alone nobody has been with it yet. | `{"performedBy": "Creature", "involves": "Other", "otherIs": ["Hatched", "Caretaker", "Guest"], "shortestSeconds": 10, "longestSeconds": 60, "emits": [{"signal": "life:Signal_Exertion", "level": 0.2, "to": "Doer"}, {"signal": "life:Signal_Company", "level": 0.6, "to": "Other"}], "appeal": [{"weight": 2, "scaledBy": [{"quantity": "life:Reading_Missing", "about": "Other"}]}]}` |
-| `Action_ShutDoor` | The caretaker shuts the way to another place. | `{"performedBy": "Caretaker", "involves": "Place", "shortestSeconds": 1, "longestSeconds": 2, "leavesOpen": 0}` |
+| `Action_SeekShelter` | Cold, very tired or badly upset, it goes to where it is out of the weather and curls up. Nobody has to teach it that. | `{"performedBy": "Creature", "involves": "Place", "placeNeedsAffordance": "life:Affordance_Sheltering", "shortestSeconds": 300, "longestSeconds": 1800, "onlyWhen": [{"anyOf": [{"quantity": "life:State_Warmth", "below": 0.45}, {"quantity": "life:State_Tiredness", "atLeast": 0.6}, {"quantity": "life:State_Stress", "atLeast": 0.6}]}], "moves": {"what": "DoerToPlace", "at": "Start"}, "emits": [{"signal": "life:Signal_Cover", "level": 0.2, "to": "Doer"}], "appeal": [{"weight": 5, "scaledBy": [{"quantity": "life:State_Warmth", "curve": "Saturating", "inverted": true}]}, {"weight": 1, "scaledBy": [{"quantity": "life:State_Tiredness", "curve": "Steep"}]}]}` |
+| `Action_ShutDoor` | Somebody shuts the way to another place. | `{"performedBy": "Caretaker", "involves": "Place", "shortestSeconds": 1, "longestSeconds": 2, "leavesOpen": 0}` |
 | `Action_Sleep` | It sleeps, for up to eight hours or until it is rested. It notices little meanwhile. | `{"performedBy": "Creature", "shortestSeconds": 7200, "longestSeconds": 28800, "staysInside": true, "dullsNoticing": 0.9, "endsWhen": [{"quantity": "life:State_Tiredness", "below": 0.1}], "emits": [{"signal": "life:Signal_Slumber", "level": 1, "to": "Doer"}], "appeal": [{"weight": 2, "scaledBy": [{"quantity": "life:State_Tiredness", "curve": "Steep"}]}]}` |
 | `Action_SnuggleUp` | It goes to somebody, or to an egg, and leans against them. | `{"performedBy": "Creature", "involves": "Other", "otherIs": ["Egg", "Hatched", "Caretaker"], "shortestSeconds": 60, "longestSeconds": 1200, "moves": {"what": "DoerToOther", "at": "Start"}, "emits": [{"signal": "life:Signal_Company", "level": 1, "to": "Doer"}, {"signal": "life:Signal_Company", "level": 1, "to": "Other"}, {"signal": "life:Signal_Cover", "level": 0.3, "to": "Other"}], "appeal": [{"weight": 0.4, "scaledBy": [{"quantity": "life:State_Company", "inverted": true}]}], "hopes": [{"seeks": "life:Dimension_Comforting", "from": "Other"}]}` |
 | `Action_Soar` | It rises into the air and flies somewhere else, the sooner the better the air carries it. | `{"performedBy": "Creature", "involves": "Place", "shortestSeconds": 60, "longestSeconds": 600, "effort": 0.1, "durationScaledBy": [{"quantity": "life:Reading_Lift", "curve": "Steep", "inverted": true}], "onlyWhen": [{"circumstance": "life:Circumstance_BroadWinged"}], "moves": {"what": "DoerToPlace", "at": "Start"}, "emits": [{"signal": "life:Signal_AirTime", "level": 1, "to": "Doer"}], "appeal": [{"weight": 0.4, "scaledBy": [{"quantity": "life:Trait_Curiosity"}]}]}` |
-| `Action_SpoonFeed` | The caretaker feeds it broth from a spoon, sip by sip. There is always some. | `{"performedBy": "Caretaker", "involves": "Other", "otherIs": "Hatched", "emergency": true, "shortestSeconds": 60, "longestSeconds": 240, "occupiesOther": true, "emits": [{"signal": "life:Signal_Nourishment", "level": 0.4, "to": "Other"}]}` |
-| `Action_Tumble` | It rolls over head first in front of somebody, at home or on a visit. Whoever sees it done well picks some of it up. | `{"performedBy": "Creature", "involves": "Other", "otherIs": ["Hatched", "Caretaker", "Guest"], "shortestSeconds": 5, "longestSeconds": 20, "effort": 0.1, "emits": [{"signal": "life:Signal_Tumbling", "level": 1, "to": "Doer"}, {"signal": "life:Signal_Exertion", "level": 0.4, "to": "Doer"}, {"signal": "life:Signal_TumblingSeen", "level": 1, "to": "Other", "scaledBy": [{"quantity": "life:Trait_Tumbling", "of": "Doer"}]}, {"signal": "life:Signal_TumblingSeen", "level": 1, "to": "Bystanders", "scaledBy": [{"quantity": "life:Trait_Tumbling", "of": "Doer"}]}, {"signal": "life:Signal_Novelty", "level": 0.6, "to": "Other", "scaledBy": [{"quantity": "life:Trait_Tumbling", "of": "Doer"}]}], "appeal": [{"weight": 0.1, "scaledBy": [{"quantity": "life:Trait_Curiosity"}]}], "hopes": [{"seeks": "life:Dimension_Praised", "from": "Other"}]}` |
+| `Action_SpoonFeed` | Somebody feeds it broth from a spoon, sip by sip. There is always some. | `{"performedBy": "Caretaker", "involves": "Other", "otherIs": "Hatched", "emergency": true, "shortestSeconds": 60, "longestSeconds": 240, "occupiesOther": true, "emits": [{"signal": "life:Signal_Nourishment", "level": 0.4, "to": "Other"}, {"signal": "life:Signal_Company", "level": 0.1, "to": "Other"}]}` |
+| `Action_Tumble` | It rolls over head first in front of somebody, at home or on a visit. Whoever sees it done well picks some of it up. | `{"performedBy": "Creature", "involves": "Other", "otherIs": ["Hatched", "Caretaker", "Guest"], "shortestSeconds": 5, "longestSeconds": 20, "effort": 0.1, "emits": [{"signal": "life:Signal_Tumbling", "level": 1, "to": "Doer"}, {"signal": "life:Signal_Exertion", "level": 0.4, "to": "Doer"}, {"signal": "life:Signal_TumblingSeen", "level": 1, "to": "Other", "scaledBy": [{"quantity": "life:Trait_Tumbling", "of": "Doer"}]}, {"signal": "life:Signal_TumblingSeen", "level": 1, "to": "Bystanders", "scaledBy": [{"quantity": "life:Trait_Tumbling", "of": "Doer"}]}, {"signal": "life:Signal_Novelty", "level": 0.6, "to": "Other", "scaledBy": [{"quantity": "life:Trait_Tumbling", "of": "Doer"}]}], "appeal": [{"weight": 0.1, "scaledBy": [{"quantity": "life:Trait_Curiosity"}]}]}` |
 | `Action_Wander` | It goes to have a look somewhere else. | `{"performedBy": "Creature", "involves": "Place", "shortestSeconds": 60, "longestSeconds": 600, "effort": 0.1, "moves": {"what": "DoerToPlace", "at": "Start"}, "emits": [{"signal": "life:Signal_Novelty", "level": 0.3, "to": "Doer"}], "appeal": [{"weight": 0.2, "scaledBy": [{"quantity": "life:Trait_Curiosity"}]}]}` |
-| `Action_WarmEgg` | The caretaker holds an egg in both hands. | `{"performedBy": "Caretaker", "involves": "Other", "otherIs": "Egg", "shortestSeconds": 20, "longestSeconds": 1800, "emits": [{"signal": "life:Signal_Cover", "level": 1, "to": "Other"}]}` |
-| `Action_WrapUp` | The caretaker wraps it in something soft, and leaves that with it. | `{"performedBy": "Caretaker", "involves": ["Other", "Thing"], "otherIs": "Hatched", "needsAffordance": "life:Affordance_Soft", "shortestSeconds": 60, "longestSeconds": 1800, "occupiesOther": true, "moves": {"what": "ThingToOther", "at": "Completion"}, "emits": [{"signal": "life:Signal_Cover", "level": 0.8, "to": "Other"}, {"signal": "life:Signal_Company", "level": 0.5, "to": "Other"}]}` |
+| `Action_WarmEgg` | Somebody holds an egg in both hands. | `{"performedBy": "Caretaker", "involves": "Other", "otherIs": "Egg", "shortestSeconds": 20, "longestSeconds": 1800, "emits": [{"signal": "life:Signal_Cover", "level": 1, "to": "Other"}]}` |
+| `Action_WrapUp` | Somebody wraps it in something soft, and leaves that with it. | `{"performedBy": "Caretaker", "involves": ["Other", "Thing"], "otherIs": "Hatched", "needsAffordance": "life:Affordance_Soft", "shortestSeconds": 60, "longestSeconds": 1800, "occupiesOther": true, "moves": {"what": "ThingToOther", "at": "Completion"}, "emits": [{"signal": "life:Signal_Cover", "level": 0.8, "to": "Other"}, {"signal": "life:Signal_Company", "level": 0.5, "to": "Other"}]}` |
 
 ### AffordanceDefinition
 
@@ -565,22 +608,27 @@ Something about a thing or a place that lets it be used in some way. Written `li
 | `Affordance_Edible` | It can be eaten. |  |
 | `Affordance_Hollow` | There is room inside for a small creature. |  |
 | `Affordance_Rollable` | It rolls when pushed. |  |
+| `Affordance_Shallow` | There is water in it to splash about in. |  |
+| `Affordance_Sheltering` | It is a place to be out of the weather in. |  |
+| `Affordance_Skittish` | It is alive and quick, and off as soon as somebody gets too near. |  |
 | `Affordance_Soft` | It can be wrapped around something, or curled up in. |  |
 
 ### AllocationDefinition
 
-One opportunity to grow that several channels share, over all the parts of a body together, so that more of one leaves less for the others. Genes, food and age decide how much would grow. This decides how much can, and nothing makes it larger: neither good care nor another part, which shares the very same. What a part has takes its share for as long as it has it, so what is settled for life, joined or not, is spent for good. The body itself takes nothing of it. Channels that no allocation names never compete. A world with no allocation has no trade-offs. Written `life:Allocation_...`.
+One opportunity to grow that several channels share, over all the parts of a body together, so that more of one leaves less for the others. Genes, food and age decide how much would grow. This decides how much can, and no care makes it larger. Without sharedAmong there is one whole, however many parts a body has. With it every further part brings some of its own, so that what is held back is the share of a body that is one thing or another, and not how many parts it has. What a part has takes its share for as long as it has it, so what is settled for life, joined or not, is spent for good. The body itself takes nothing of it. Channels that no allocation names never compete. A world with no allocation has no trade-offs. Written `life:Allocation_...`.
 
 | Field | Holds | Needed | What it means |
 | --- | --- | --- | --- |
-| `rulesOut` | the name of a `CircumstanceDefinition`, one or several | yes | The trade-off itself: circumstances that no creature can ever be in, whatever it inherited and however it was cared for. Each test of one can pass by itself, and all of them together never do. The build proves that from what the uses take alone. |
+| `rulesOut` | the name of a `CircumstanceDefinition`, one or several | yes | The trade-off itself: circumstances that no creature can ever be in, whatever it inherited and however it was cared for. Each test of one can pass by itself, and all of them together never do. The build proves that from what the uses take and what each part brings, for bodies of any number of parts. |
 | `summary` | text | yes | One plain sentence or two saying what this is. It must be true of the numbers beside it. |
 | `uses` | `GrowthUse`, one or several | yes | What shares it, each channel once. |
+| `furtherShare` | number, Level |  | What each part after the first adds to the whole. Below 1 a part more brings less than the one before had, so it always costs the others something. More means: bodies with many parts have more for each of them. |
 | `keptFor` | text |  | Of a definition that nothing uses yet: what will use it. Without this the build refuses an unused one. |
+| `sharedAmong` | the name of a `ReadingDefinition` |  | Counts the parts that bring something to it: the first a whole, and each of the others furtherShare. It has to count the same for as long as a body lives, so it may only ask what channels a part has, by atLeast 0. A reading that says what portion of these very parts is one thing or another is what such an allocation can rule out for bodies of any size. |
 
 | Name | What it is | All else, as it is written |
 | --- | --- | --- |
-| `Allocation_Skin` | A body only has so much skin to grow. What is stretched into thin sheets can't also carry thick down. | `{"uses": [{"channel": "life:Channel_Flatness", "takes": 0.125}, {"channel": "life:Channel_Down", "takes": 0.4}], "rulesOut": "life:Circumstance_AllSailAndAllDown"}` |
+| `Allocation_Skin` | A body only has so much skin for its parts. What is stretched into thin sheets can't also carry thick down. | `{"sharedAmong": "life:Reading_SkinnedParts", "furtherShare": 0.7, "uses": [{"channel": "life:Channel_Flatness", "takes": 0.5}, {"channel": "life:Channel_Down", "takes": 1.6}], "rulesOut": "life:Circumstance_AllSailAndAllDown"}` |
 
 ### BlockDefinition
 
@@ -616,7 +664,7 @@ A situation with a name, for tests that belong together or are used more than on
 
 | Name | What it is | All else, as it is written |
 | --- | --- | --- |
-| `Circumstance_AllSailAndAllDown` | It offers the air a great deal of surface, and is under thick down as well. | `{"onlyWhen": [{"quantity": "life:Reading_GlideSurface", "atLeast": 0.75}, {"quantity": "life:Reading_Insulation", "atLeast": 1}]}` |
+| `Circumstance_AllSailAndAllDown` | Most of it is surface to the air, and all of it is under thick down as well. | `{"onlyWhen": [{"quantity": "life:Reading_GlideSurface", "atLeast": 0.75}, {"quantity": "life:Reading_Insulation", "atLeast": 1}]}` |
 | `Circumstance_BroadWinged` | One surface on its back is so large that no single part could be, nor all those a founder has. | `{"beyondFounders": true, "onlyWhen": [{"quantity": "life:Reading_BroadestSurface", "atLeast": 0.78}]}` |
 | `Circumstance_NotGrown` | It isn't grown up yet. | `{"onlyWhen": [{"noneOf": [{"duringStage": "life:LifeStage_Adult"}, {"duringStage": "life:LifeStage_Elder"}]}]}` |
 | `Circumstance_SuspectsFood` | It expects this food to make it sick, and isn't starving. | `{"onlyWhen": [{"expects": "life:Dimension_Safe", "about": "Thing", "below": -0.25}, {"quantity": "life:State_Energy", "atLeast": 0.15}]}` |
@@ -650,6 +698,7 @@ Something that comes and goes smoothly with local time. It gives every place its
 | Name | What it is | All else, as it is written |
 | --- | --- | --- |
 | `Cycle_Daylight` | Daylight, brightest at noon. | `{"signal": "life:Signal_Daylight", "period": "Day", "peaksAt": 0.5}` |
+| `Cycle_Harvest` | The time when things ripen, at its height early in September. | `{"signal": "life:Signal_Harvest", "period": "Year", "peaksAt": 0.68}` |
 | `Cycle_Winter` | The cold of winter, deepest in the middle of January. | `{"signal": "life:Signal_Winter", "period": "Year", "peaksAt": 0.04}` |
 
 ### DimensionDefinition
@@ -675,12 +724,12 @@ A way in which something can turn out good or bad for a creature, learned from w
 
 | Name | What it is | All else, as it is written |
 | --- | --- | --- |
-| `Dimension_Comforting` | Whether something calms it. | `{"learnsFrom": "life:State_Stress", "goodWhen": "Falls", "credits": ["Partner", "Thing", "Tool", "Action"], "evidenceForHalf": 0.6, "fadesHalfLifeDays": 30, "kindShare": 0.3, "lastingShare": 0.3, "imprintsDuring": "life:Window_EarlyBond", "watchingShare": 0.3, "scaledBy": [{"quantity": "life:Gene_QuickLearning", "curve": "Saturating"}]}` |
-| `Dimension_Constant` | Whether somebody stays around. It is held against one person and forgiven one person, and says nothing about anybody else. | `{"learnsFrom": "life:State_Reassurance", "goodWhen": "Rises", "credits": "Partner", "evidenceForHalf": 0.1, "fadesHalfLifeDays": 7, "kindShare": 0}` |
-| `Dimension_Fun` | Whether something delights it. | `{"learnsFrom": "life:State_Delight", "goodWhen": "Rises", "credits": ["Partner", "Thing", "Action"], "evidenceForHalf": 0.45, "fadesHalfLifeDays": 20, "kindShare": 0.7, "watchingShare": 0.2, "scaledBy": [{"quantity": "life:State_Tiredness", "inverted": true}], "watchingScaledBy": [{"quantity": "life:Trait_Curiosity"}]}` |
-| `Dimension_Nourishing` | Whether something fills it. | `{"learnsFrom": "life:State_Energy", "goodWhen": "Rises", "credits": ["Thing", "Action"], "evidenceForHalf": 0.3, "fadesHalfLifeDays": 60, "kindShare": 0.9}` |
-| `Dimension_Praised` | Whether what it does because of a sign is met with kind words, a treat or a game right afterwards, by whom it did it for. So it finds out which sign goes with what, and with whom. Anything it can do can become a trick that way. | `{"learnsFrom": "life:State_Delight", "goodWhen": "Rises", "credits": ["Partner", "Answer"], "evidenceForHalf": 0.4, "fadesHalfLifeDays": 60, "kindShare": 0.4, "watchingShare": 0.4, "delay": {"hours": 0.05, "creditHalfLifeHours": 0.02, "uneventful": 0}}` |
-| `Dimension_Safe` | Whether something it swallowed makes it sick in the next hours. | `{"learnsFrom": "life:State_Nausea", "goodWhen": "Falls", "credits": "Thing", "evidenceForHalf": 0.3, "fadesHalfLifeDays": 20, "kindShare": 0.8, "delay": {"signal": "life:Signal_Nourishment", "hours": 8, "creditHalfLifeHours": 2, "uneventful": 0.09, "scaledBy": [{"quantity": "life:Reading_Age", "curve": "Steep", "inverted": true}]}}` |
+| `Dimension_Comforting` | Whether something calms it. | `{"learnsFrom": "life:State_Stress", "goodWhen": "Falls", "credits": ["Partner", "Thing", "Tool", "Action"], "evidenceForHalf": 0.3, "fadesHalfLifeDays": 10, "kindShare": 0.3, "lastingShare": 0.5, "imprintsDuring": "life:Window_EarlyBond", "watchingShare": 0.3, "scaledBy": [{"quantity": "life:Gene_QuickLearning", "curve": "Saturating"}]}` |
+| `Dimension_Constant` | Whether somebody stays around. It is held against one person and forgiven one person, and says nothing about anybody else. | `{"learnsFrom": "life:State_Reassurance", "goodWhen": "Rises", "credits": "Partner", "evidenceForHalf": 0.04, "fadesHalfLifeDays": 1, "kindShare": 0}` |
+| `Dimension_Fun` | Whether something delights it. | `{"learnsFrom": "life:State_Delight", "goodWhen": "Rises", "credits": ["Partner", "Thing", "Action"], "evidenceForHalf": 0.3, "fadesHalfLifeDays": 10, "kindShare": 0.7, "watchingShare": 0.2, "scaledBy": [{"quantity": "life:State_Tiredness", "inverted": true}], "watchingScaledBy": [{"quantity": "life:Trait_Curiosity"}]}` |
+| `Dimension_Nourishing` | Whether something fills it. | `{"learnsFrom": "life:State_Energy", "goodWhen": "Rises", "credits": ["Thing", "Action"], "evidenceForHalf": 0.3, "fadesHalfLifeDays": 15, "kindShare": 0.9}` |
+| `Dimension_Praised` | Whether what it does because of a sign is met with kind words, a treat or a game right afterwards, by whom it did it for. So it finds out which sign goes with what, and with whom. Anything it can do can become a trick that way. | `{"learnsFrom": "life:State_Delight", "goodWhen": "Rises", "credits": "Answer", "evidenceForHalf": 0.4, "fadesHalfLifeDays": 15, "kindShare": 0.4, "watchingShare": 0.4, "delay": {"hours": 0.05, "creditHalfLifeHours": 0.02, "uneventful": 0}}` |
+| `Dimension_Safe` | Whether something it swallowed makes it sick in the next hours. | `{"learnsFrom": "life:State_Nausea", "goodWhen": "Falls", "credits": "Thing", "evidenceForHalf": 0.3, "fadesHalfLifeDays": 7, "kindShare": 0.8, "delay": {"signal": "life:Signal_Nourishment", "hours": 8, "creditHalfLifeHours": 2, "uneventful": 0.09, "scaledBy": [{"quantity": "life:Reading_Age", "curve": "Steep", "inverted": true}]}}` |
 
 ### DirectionDefinition
 
@@ -742,6 +791,7 @@ One way in which something shows: a gesture of the whole creature, of one region
 | `Expression_Delighted` | It wiggles all over. | `{"shows": "life:State_Delight", "gesture": "Sway"}` |
 | `Expression_DelightedMouth` | The corners of its mouth go up. | `{"shows": "life:State_Delight", "gesture": "Raise", "where": [{"channel": "life:Channel_Opening", "atLeast": 0.2}]}` |
 | `Expression_Fading` | Its colors have grown pale all over. | `{"shows": "life:WarningSign_Fading", "gesture": "Fade"}` |
+| `Expression_Hungry` | Its belly falls in. | `{"shows": "life:State_Hunger", "gesture": "Flatten", "region": "life:Region_Belly"}` |
 | `Expression_Hurt` | Its feet tremble under it. | `{"shows": "life:State_Injury", "gesture": "Tremble", "region": "life:Region_Feet"}` |
 | `Expression_Limping` | It drags one foot. | `{"shows": "life:WarningSign_Limping", "gesture": "Droop", "region": "life:Region_Feet"}` |
 | `Expression_Listless` | All of it hangs. | `{"shows": "life:WarningSign_Listless", "gesture": "Droop"}` |
@@ -807,16 +857,20 @@ One measure of a part. A part has those its sprout names, and each grows toward 
 
 | Name | What it is | All else, as it is written |
 | --- | --- | --- |
-| `Channel_Bend` | How far a part curves, and how far the body itself winds. | `{"primitive": "Bend", "developsDuring": "life:Window_PartGrowth", "startingLevel": 0, "halfLifeHours": 240}` |
-| `Channel_Down` | How thick the down on a part is. That of the body itself is its coat, a trait. It thickens in the cold for as long as it lives, on a part that went that way. | `{"primitive": "Cover", "developsDuring": "life:Window_Lifelong", "startingLevel": 0, "halfLifeHours": 480}` |
-| `Channel_Flatness` | How flat a part is, from round to a thin sheet. | `{"primitive": "Flatness", "developsDuring": "life:Window_PartGrowth", "startingLevel": 0.1, "halfLifeHours": 240}` |
-| `Channel_Hardness` | How hard a part is, from soft skin to tooth and horn. | `{"primitive": "Hardness", "developsDuring": "life:Window_PartGrowth", "startingLevel": 0, "halfLifeHours": 240}` |
-| `Channel_Hue` | The color of a part, or of the body itself. How warm its egg was kept takes it one way round or the other. | `{"primitive": "Hue", "developsDuring": "life:Window_InTheEgg", "startingLevel": 0.5, "halfLifeHours": 24}` |
-| `Channel_Joining` | How much skin there is between a part and its neighbors. With enough on both they become one. | `{"primitive": "Joining", "joinsAt": 0.5, "developsDuring": "life:Window_PartGrowth", "startingLevel": 0, "halfLifeHours": 240}` |
-| `Channel_Length` | How long a part is, or how tall the body itself is for its breadth. | `{"primitive": "Length", "developsDuring": "life:Window_PartGrowth", "startingLevel": 0.05, "halfLifeHours": 240}` |
-| `Channel_Opening` | How wide a part opens, as a mouth does. | `{"primitive": "Opening", "developsDuring": "life:Window_PartGrowth", "startingLevel": 0.1, "halfLifeHours": 240}` |
-| `Channel_Seeing` | How much of a part is an eye. | `{"primitive": "Seeing", "developsDuring": "life:Window_PartGrowth", "startingLevel": 0.3, "halfLifeHours": 240}` |
-| `Channel_Width` | How broad a part is, or the body itself for its height. | `{"primitive": "Width", "developsDuring": "life:Window_PartGrowth", "startingLevel": 0.1, "halfLifeHours": 240}` |
+| `Channel_Bend` | How far a part curves, and how far the body itself winds. | `{"primitive": "Bend", "developsDuring": "life:Window_PartGrowth", "startingLevel": 0, "halfLifeHours": 56}` |
+| `Channel_Clearness` | How far one can see through a part. An egg that is wrapped up well has less need of a thick skin. | `{"primitive": "Clearness", "developsDuring": "life:Window_InTheEgg", "startingLevel": 0, "halfLifeHours": 12}` |
+| `Channel_Down` | How thick the down on a part is. That of the body itself is its coat, a trait. It thickens in the cold for as long as it lives, on a part that went that way. | `{"primitive": "Cover", "developsDuring": "life:Window_Lifelong", "startingLevel": 0, "halfLifeHours": 120}` |
+| `Channel_Flatness` | How flat a part is, from round to a thin sheet. | `{"primitive": "Flatness", "developsDuring": "life:Window_PartGrowth", "startingLevel": 0.1, "halfLifeHours": 56}` |
+| `Channel_Glow` | How much light a part gives by itself. It comes on in the dark, so an egg in bright light loses some of it. | `{"primitive": "Glow", "developsDuring": "life:Window_InTheEgg", "startingLevel": 0, "halfLifeHours": 12}` |
+| `Channel_Hardness` | How hard a part is, from soft skin to tooth and horn. | `{"primitive": "Hardness", "developsDuring": "life:Window_PartGrowth", "startingLevel": 0, "halfLifeHours": 56}` |
+| `Channel_Hue` | The color of a part, or of the body itself. How warm its egg was kept takes it one way round or the other. | `{"primitive": "Hue", "developsDuring": "life:Window_InTheEgg", "startingLevel": 0.5, "halfLifeHours": 12}` |
+| `Channel_Joining` | How much skin there is between a part and its neighbors. With enough on both they become one. | `{"primitive": "Joining", "joinsAt": 0.5, "developsDuring": "life:Window_PartGrowth", "startingLevel": 0, "halfLifeHours": 56}` |
+| `Channel_Length` | How long a part is, or how tall the body itself is for its breadth. | `{"primitive": "Length", "developsDuring": "life:Window_PartGrowth", "startingLevel": 0.05, "halfLifeHours": 56}` |
+| `Channel_Lightness` | How light the color of a part is, or that of the body itself. An egg that lies in bright light pales. | `{"primitive": "Lightness", "developsDuring": "life:Window_InTheEgg", "startingLevel": 0.5, "halfLifeHours": 12}` |
+| `Channel_Opening` | How wide a part opens, as a mouth does. | `{"primitive": "Opening", "developsDuring": "life:Window_PartGrowth", "startingLevel": 0.1, "halfLifeHours": 56}` |
+| `Channel_Pattern` | How far a part is marked with a second color, or the body itself. A chill in the egg leaves marks. | `{"primitive": "Pattern", "developsDuring": "life:Window_InTheEgg", "startingLevel": 0, "halfLifeHours": 12}` |
+| `Channel_Seeing` | How much of a part is an eye. | `{"primitive": "Seeing", "developsDuring": "life:Window_PartGrowth", "startingLevel": 0.3, "halfLifeHours": 56}` |
+| `Channel_Width` | How broad a part is, or the body itself for its height. | `{"primitive": "Width", "developsDuring": "life:Window_PartGrowth", "startingLevel": 0.1, "halfLifeHours": 56}` |
 
 ### HappeningDefinition
 
@@ -837,10 +891,13 @@ Something that happens by itself for a while. Either it gets a chance to begin e
 
 | Name | What it is | All else, as it is written |
 | --- | --- | --- |
+| `Happening_BerriesFall` | In late summer and early autumn some ripe berries fall wherever bushes grow, about once a day. | `{"onlyWhen": [{"quantity": "life:State_Fruiting", "atLeast": 0.05}, {"quantity": "life:Signal_Harvest", "atLeast": 0.6}], "chancePerHour": 0.04, "shortestSeconds": 60, "longestSeconds": 120, "reaches": "Place", "makes": [{"madeKind": "life:ThingKind_Berries", "goesTo": "Place", "at": "Start", "howMany": 1}]}` |
 | `Happening_Birthday` | The day it hatched comes round. A life is short, so that is every month. | `{"comesOn": {"dayOf": "Hatched", "everyMonths": 1}, "shortestSeconds": 43200, "longestSeconds": 72000, "reaches": "Place", "emits": [{"signal": "life:Signal_Festivity", "level": 0.6, "to": "Everyone"}, {"signal": "life:Signal_Novelty", "level": 0.2, "to": "Doer"}]}` |
+| `Happening_ButterfliesCome` | On bright days in the warm half of the year butterflies come to where flowers are. | `{"onlyWhen": [{"quantity": "life:State_Flowers", "atLeast": 0.05}, {"quantity": "life:Signal_Winter", "below": 0.4}, {"quantity": "life:Signal_Daylight", "atLeast": 0.6}], "chancePerHour": 0.3, "shortestSeconds": 60, "longestSeconds": 300, "reaches": "Place", "makes": [{"madeKind": "life:ThingKind_Butterfly", "goesTo": "Place", "at": "Start", "howMany": 2}]}` |
 | `Happening_DayOfLoss` | The day somebody it relied on or liked to be with died comes round, also long after it has stopped looking out for them. Once it hardly remembers them, the day goes by like any other. | `{"comesOn": {"dayOf": "Lost", "everyMonths": 1}, "shortestSeconds": 7200, "longestSeconds": 14400, "reaches": "Place", "onlyWhen": [{"anyOf": [{"expects": "life:Dimension_Comforting", "about": "Other", "firsthand": true, "atLeast": 0.2}, {"expects": "life:Dimension_Fun", "about": "Other", "firsthand": true, "atLeast": 0.2}]}], "emits": [{"signal": "life:Signal_Remembrance", "level": 1, "to": "Doer"}]}` |
-| `Happening_DayTheyMet` | The day it met somebody it has come to have fun with comes round. | `{"comesOn": {"dayOf": "Met", "everyMonths": 2}, "shortestSeconds": 14400, "longestSeconds": 28800, "reaches": "Place", "onlyWhen": [{"expects": "life:Dimension_Fun", "about": "Other", "firsthand": true, "atLeast": 0.4}], "emits": [{"signal": "life:Signal_Festivity", "level": 0.4, "to": "Doer"}]}` |
+| `Happening_DayTheyMet` | The day it met somebody it has come to have fun with comes round. | `{"comesOn": {"dayOf": "Met", "everyMonths": 1}, "shortestSeconds": 14400, "longestSeconds": 28800, "reaches": "Place", "onlyWhen": [{"expects": "life:Dimension_Fun", "about": "Other", "firsthand": true, "atLeast": 0.4}], "emits": [{"signal": "life:Signal_Festivity", "level": 0.4, "to": "Doer"}]}` |
 | `Happening_Midwinter` | The feast of the longest night, everywhere at once. | `{"comesOn": {"onDate": "12-21"}, "shortestSeconds": 72000, "longestSeconds": 86400, "reaches": "World", "emits": [{"signal": "life:Signal_Festivity", "level": 1, "to": "Everyone"}]}` |
+| `Happening_MinnowsCome` | Now and then small fish come into the shallows, all year round. | `{"onlyWhen": [{"quantity": "life:State_Water", "atLeast": 0.05}, {"quantity": "life:Signal_Daylight", "atLeast": 0.3}], "chancePerHour": 0.2, "shortestSeconds": 60, "longestSeconds": 300, "reaches": "Place", "makes": [{"madeKind": "life:ThingKind_Minnow", "goesTo": "Place", "at": "Start", "howMany": 3}]}` |
 | `Happening_Thunder` | A thunderstorm, for up to twenty minutes. It never comes in deep winter. | `{"onlyWhen": [{"quantity": "life:Signal_Winter", "below": 0.5}], "chancePerHour": 0.01, "shortestSeconds": 120, "longestSeconds": 1200, "reaches": "World", "emits": [{"signal": "life:Signal_Thunderclap", "level": 1, "to": "Everyone"}]}` |
 
 ### HomeKindDefinition
@@ -854,10 +911,14 @@ A kind of home: the places it opens with, and who is let in at first. Written `l
 | `policy` | the name of a `HomePolicyDefinition` | yes | The policy a new one begins with. |
 | `summary` | text | yes | One plain sentence or two saying what this is. It must be true of the numbers beside it. |
 | `keptFor` | text |  | Of a definition that nothing uses yet: what will use it. Without this the build refuses an unused one. |
+| `opensPassages` | `OpeningPassage`, one or several |  | How the places a new one opens with hang together, each two at most once. Without any there is no passage, and whoever lives there goes from each place to any other. More can be added. |
 
 | Name | What it is | All else, as it is written |
 | --- | --- | --- |
-| `HomeKind_Cottage` | A small house with a garden. | `{"opensWith": ["life:PlaceKind_Room", "life:PlaceKind_Garden"], "policy": "life:HomePolicy_Family", "mostInWorld": 1}` |
+| `HomeKind_Burrow` | A warm hole in the ground, where hardly any weather gets in. | `{"opensWith": "life:PlaceKind_Den", "policy": "life:HomePolicy_Family", "mostInWorld": 1}` |
+| `HomeKind_Cottage` | A small house with a garden, for whoever would rather have their pets indoors. There can be two of them. | `{"opensWith": ["life:PlaceKind_Room", "life:PlaceKind_Garden"], "policy": "life:HomePolicy_Family", "mostInWorld": 2}` |
+| `HomeKind_Heights` | A cave high up in the snow. Whoever grows up there grows thick down. | `{"opensWith": ["life:PlaceKind_Den", "life:PlaceKind_Snowfield"], "opensPassages": [{"passageKind": "life:PassageKind_Burrow", "oneEnd": "life:PlaceKind_Den", "otherEnd": "life:PlaceKind_Snowfield"}], "policy": "life:HomePolicy_Family", "mostInWorld": 1}` |
+| `HomeKind_Wilds` | A stretch of wild country, and the first home there is: a clearing, the bank of a stream, a thicket and a den, joined by paths. | `{"opensWith": ["life:PlaceKind_Clearing", "life:PlaceKind_StreamBank", "life:PlaceKind_Thicket", "life:PlaceKind_Den"], "opensPassages": [{"passageKind": "life:PassageKind_Path", "oneEnd": "life:PlaceKind_Clearing", "otherEnd": "life:PlaceKind_StreamBank"}, {"passageKind": "life:PassageKind_Path", "oneEnd": "life:PlaceKind_Clearing", "otherEnd": "life:PlaceKind_Thicket"}, {"passageKind": "life:PassageKind_Path", "oneEnd": "life:PlaceKind_StreamBank", "otherEnd": "life:PlaceKind_Thicket"}, {"passageKind": "life:PassageKind_Burrow", "oneEnd": "life:PlaceKind_Clearing", "otherEnd": "life:PlaceKind_Den"}], "policy": "life:HomePolicy_Family", "mostInWorld": 1}` |
 
 ### HomePolicyDefinition
 
@@ -871,7 +932,7 @@ Who can come to live in a home. Written `life:HomePolicy_...`.
 
 | Name | What it is | All else, as it is written |
 | --- | --- | --- |
-| `HomePolicy_Family` | Everyone in the family is welcome, however many there are. |  |
+| `HomePolicy_Family` | Eight live in one home at most. Long before that they get on each other's nerves. | `{"admitWhen": [{"quantity": "life:Reading_Household", "atMost": 8}]}` |
 
 ### IllnessDefinition
 
@@ -894,10 +955,10 @@ A way of being unwell. When it comes back it is a new ailment. Written `life:Ill
 | --- | --- | --- |
 | `Illness_Cold` | A cold. Whoever is near can catch it, and whoever has had one is immune for a while. | `{"setsInWhen": [{"quantity": "life:State_Infection", "atLeast": 0.3}], "clearsWhen": [{"quantity": "life:State_Infection", "below": 0.1}], "warningSign": "life:WarningSign_Sneezing", "relievedBy": "life:Action_GiveMedicine", "emits": [{"signal": "life:Signal_Germs", "level": 0.5, "to": "Bystanders"}]}` |
 | `Illness_Distress` | It is badly upset. It never dies of it, but it shapes who the creature becomes. | `{"setsInWhen": [{"quantity": "life:State_Stress", "atLeast": 0.7}], "clearsWhen": [{"quantity": "life:State_Stress", "below": 0.4}], "warningSign": "life:WarningSign_Cowering", "relievedBy": ["life:Action_WrapUp", "life:Action_Hide"]}` |
-| `Illness_Hypothermia` | Its body has grown dangerously cold. | `{"setsInWhen": [{"quantity": "life:State_Warmth", "below": 0.2}], "clearsWhen": [{"quantity": "life:State_Warmth", "atLeast": 0.35}], "warningSign": "life:WarningSign_Shivering", "relievedBy": ["life:Action_HoldClose", "life:Action_WrapUp", "life:Action_Cuddle", "life:Action_Hide"], "fatalAfterHours": 48, "rescueHours": 24}` |
-| `Illness_Starvation` | Its reserves have run out. | `{"setsInWhen": [{"quantity": "life:State_Energy", "below": 0.15}], "clearsWhen": [{"quantity": "life:State_Energy", "atLeast": 0.25}], "warningSign": "life:WarningSign_Listless", "relievedBy": ["life:Action_SpoonFeed", "life:Action_Feed", "life:Action_Eat"], "fatalAfterHours": 72, "rescueHours": 48}` |
+| `Illness_Hypothermia` | Its body has grown dangerously cold. | `{"setsInWhen": [{"quantity": "life:State_Warmth", "below": 0.2}], "clearsWhen": [{"quantity": "life:State_Warmth", "atLeast": 0.35}], "warningSign": "life:WarningSign_Shivering", "relievedBy": ["life:Action_HoldClose", "life:Action_WrapUp", "life:Action_Cuddle", "life:Action_Hide"], "fatalAfterHours": 36, "rescueHours": 24}` |
+| `Illness_Starvation` | Its reserves have run out. | `{"setsInWhen": [{"quantity": "life:State_Energy", "below": 0.15}], "clearsWhen": [{"quantity": "life:State_Energy", "atLeast": 0.25}], "warningSign": "life:WarningSign_Listless", "relievedBy": ["life:Action_SpoonFeed", "life:Action_Feed", "life:Action_Eat"], "fatalAfterHours": 48, "rescueHours": 48}` |
 | `Illness_UpsetStomach` | It has eaten something spoiled. It passes by itself. | `{"setsInWhen": [{"quantity": "life:State_Nausea", "atLeast": 0.4}], "clearsWhen": [{"quantity": "life:State_Nausea", "below": 0.15}], "warningSign": "life:WarningSign_Queasy", "relievedBy": "life:Action_GiveMedicine"}` |
-| `Illness_Wounds` | It has been hurt so badly that it won't heal without help. | `{"setsInWhen": [{"quantity": "life:State_Injury", "atLeast": 0.6}], "clearsWhen": [{"quantity": "life:State_Injury", "below": 0.2}], "warningSign": "life:WarningSign_Limping", "relievedBy": "life:Action_DressWounds", "fatalAfterHours": 48, "rescueHours": 48}` |
+| `Illness_Wounds` | It has been hurt so badly that it won't heal without help. | `{"setsInWhen": [{"quantity": "life:State_Injury", "atLeast": 0.6}], "clearsWhen": [{"quantity": "life:State_Injury", "below": 0.2}], "warningSign": "life:WarningSign_Limping", "relievedBy": "life:Action_DressWounds", "fatalAfterHours": 48, "rescueHours": 36}` |
 
 ### InfluenceDefinition
 
@@ -921,51 +982,57 @@ One quantity pushing on another of the same entity, or on its parts. Only emissi
 | Name | What it is | All else, as it is written |
 | --- | --- | --- |
 | `Influence_AffectionSeenOnStress` | It minds seeing someone it is attached to be tender with somebody else. | `{"cause": "life:Signal_AffectionSeen", "effect": "life:State_Stress", "strength": 0.02, "strengthPer": "life:Timescale_Minute", "responseCurve": "Linear", "scaledBy": [{"expects": "life:Dimension_Comforting", "about": "Doer", "side": "Good"}]}` |
-| `Influence_AirTimeOnFlatness` | Air rushing past flattens what grows on its back. | `{"cause": "life:Signal_AirTime", "effect": "life:Channel_Flatness", "strength": 0.05, "strengthPer": "life:Timescale_Hour", "responseCurve": "Saturating", "where": [{"growsFrom": "life:Region_Back"}]}` |
-| `Influence_AirTimeOnJoining` | A sheet that is stretched in the air grows skin to its neighbors. | `{"cause": "life:Signal_AirTime", "effect": "life:Channel_Joining", "strength": 0.03, "strengthPer": "life:Timescale_Hour", "responseCurve": "Saturating", "where": [{"wentToward": "life:Direction_Spread"}]}` |
-| `Influence_AirTimeOnSpread` | On a young creature that is always leaping, what is on its back spreads out. | `{"cause": "life:Signal_AirTime", "effect": "life:Direction_Spread", "strength": 0.05, "strengthPer": "life:Timescale_Hour", "responseCurve": "Saturating", "where": [{"growsFrom": "life:Region_Back"}]}` |
-| `Influence_BalancingOnStretch` | On a young creature that climbs, what is on its back grows long. | `{"cause": "life:Signal_Balancing", "effect": "life:Direction_Stretch", "strength": 0.05, "strengthPer": "life:Timescale_Hour", "responseCurve": "Saturating", "where": [{"growsFrom": "life:Region_Back"}]}` |
+| `Influence_AirTimeOnFlatness` | Air rushing past flattens what grows on its back. | `{"cause": "life:Signal_AirTime", "effect": "life:Channel_Flatness", "strength": 0.21, "strengthPer": "life:Timescale_Hour", "responseCurve": "Saturating", "where": [{"growsFrom": "life:Region_Back"}]}` |
+| `Influence_AirTimeOnJoining` | A sheet that is stretched in the air grows skin to its neighbors. | `{"cause": "life:Signal_AirTime", "effect": "life:Channel_Joining", "strength": 0.13, "strengthPer": "life:Timescale_Hour", "responseCurve": "Saturating", "where": [{"wentToward": "life:Direction_Spread"}]}` |
+| `Influence_AirTimeOnSpread` | On a young creature that is always leaping, what is on its back spreads out. | `{"cause": "life:Signal_AirTime", "effect": "life:Direction_Spread", "strength": 0.25, "strengthPer": "life:Timescale_Hour", "responseCurve": "Saturating", "where": [{"growsFrom": "life:Region_Back"}]}` |
+| `Influence_BalancingOnStretch` | On a young creature that climbs, what is on its back grows long. | `{"cause": "life:Signal_Balancing", "effect": "life:Direction_Stretch", "strength": 0.25, "strengthPer": "life:Timescale_Hour", "responseCurve": "Saturating", "where": [{"growsFrom": "life:Region_Back"}]}` |
 | `Influence_BeingBeatenOnSulking` | Whoever is easily upset sulks a little about coming in behind. That can be seen, and is held against nobody. | `{"cause": "life:Signal_BeingBeaten", "effect": "life:State_Sulking", "strength": 0.1, "strengthPer": "life:Timescale_Minute", "responseCurve": "Linear", "scaledBy": [{"quantity": "life:Gene_StressReactivity"}]}` |
-| `Influence_BeingEatenOnIntact` | Food is gone after about four minutes of eating. | `{"cause": "life:Signal_BeingEaten", "effect": "life:State_Intact", "strength": -0.25, "strengthPer": "life:Timescale_Minute", "responseCurve": "Linear"}` |
+| `Influence_BeingEatenOnIntact` | Food is gone after about two minutes of eating. | `{"cause": "life:Signal_BeingEaten", "effect": "life:State_Intact", "strength": -0.5, "strengthPer": "life:Timescale_Minute", "responseCurve": "Linear"}` |
 | `Influence_BitterTasteOnStress` | It hates being made to swallow something nasty. | `{"cause": "life:Signal_BitterTaste", "effect": "life:State_Stress", "strength": 0.1, "strengthPer": "life:Timescale_Minute", "responseCurve": "Linear"}` |
 | `Influence_BlowOnInjury` | A blow wounds it. | `{"cause": "life:Signal_Blow", "effect": "life:State_Injury", "strength": 0.4, "strengthPer": "life:Timescale_Minute", "responseCurve": "Linear"}` |
 | `Influence_BlowOnStress` | Being hurt upsets it, so it learns whom to stay away from. | `{"cause": "life:Signal_Blow", "effect": "life:State_Stress", "strength": 0.3, "strengthPer": "life:Timescale_Minute", "responseCurve": "Linear"}` |
-| `Influence_ColdAirOnCoatThickness` | A coat thickens in the cold. | `{"cause": "life:Signal_ColdAir", "effect": "life:Trait_CoatThickness", "strength": 0.02, "strengthPer": "life:Timescale_Day", "responseCurve": "Linear"}` |
-| `Influence_ColdAirOnCover` | On a young creature that is often cold, every part turns to keeping it warm. | `{"cause": "life:Signal_ColdAir", "effect": "life:Direction_Cover", "strength": 0.002, "strengthPer": "life:Timescale_Hour", "responseCurve": "Saturating"}` |
-| `Influence_ColdAirOnDown` | Down thickens in the cold. | `{"cause": "life:Signal_ColdAir", "effect": "life:Channel_Down", "strength": 0.03, "strengthPer": "life:Timescale_Day", "responseCurve": "Linear"}` |
+| `Influence_ColdAirOnCoatThickness` | A coat thickens in the cold. | `{"cause": "life:Signal_ColdAir", "effect": "life:Trait_CoatThickness", "strength": 0.12, "strengthPer": "life:Timescale_Day", "responseCurve": "Linear"}` |
+| `Influence_ColdAirOnCover` | On a young creature that is often cold, every part turns to keeping it warm. | `{"cause": "life:Signal_ColdAir", "effect": "life:Direction_Cover", "strength": 0.01, "strengthPer": "life:Timescale_Hour", "responseCurve": "Saturating"}` |
+| `Influence_ColdAirOnDown` | Down thickens in the cold. | `{"cause": "life:Signal_ColdAir", "effect": "life:Channel_Down", "strength": 0.12, "strengthPer": "life:Timescale_Day", "responseCurve": "Linear"}` |
 | `Influence_ColdAirOnInfection` | Long hours in the cold bring one on, less in a creature that is immune. | `{"cause": "life:Signal_ColdAir", "effect": "life:State_Infection", "strength": 0.04, "strengthPer": "life:Timescale_Hour", "responseCurve": "Linear", "scaledBy": [{"quantity": "life:State_Immunity", "inverted": true}]}` |
 | `Influence_ColdAirOnOldBones` | The cold gets into old bones and makes it restless. A warm place makes its last days gentler. | `{"cause": "life:Signal_ColdAir", "effect": "life:State_Stress", "strength": 0.05, "strengthPer": "life:Timescale_Hour", "responseCurve": "Linear", "onlyWhen": [{"duringStage": "life:LifeStage_Elder"}]}` |
-| `Influence_ColdAirOnWarmth` | Cold air chills it, less through a thick coat. | `{"cause": "life:Signal_ColdAir", "effect": "life:State_Warmth", "strength": -0.4, "strengthPer": "life:Timescale_Hour", "responseCurve": "Linear", "during": "Both", "scaledBy": [{"quantity": "life:Trait_CoatThickness", "inverted": true}]}` |
-| `Influence_CompanyOnCompany` | Somebody being there for it is what it needs from others. | `{"cause": "life:Signal_Company", "effect": "life:State_Company", "strength": 0.03, "strengthPer": "life:Timescale_Minute", "responseCurve": "Linear"}` |
+| `Influence_ColdAirOnPattern` | A chill in the egg leaves marks. | `{"cause": "life:Signal_ColdAir", "effect": "life:Channel_Pattern", "strength": 0.6, "strengthPer": "life:Timescale_Day", "responseCurve": "Linear", "during": "Egg"}` |
+| `Influence_ColdAirOnWarmth` | Cold air chills it, less through a thick coat. | `{"cause": "life:Signal_ColdAir", "effect": "life:State_Warmth", "strength": -0.3, "strengthPer": "life:Timescale_Hour", "responseCurve": "Linear", "during": "Both", "scaledBy": [{"quantity": "life:Trait_CoatThickness", "inverted": true}]}` |
+| `Influence_CompanyOnCompany` | Somebody being there for it is what it needs from others. | `{"cause": "life:Signal_Company", "effect": "life:State_Company", "strength": 0.12, "strengthPer": "life:Timescale_Minute", "responseCurve": "Linear"}` |
 | `Influence_CompanyOnStress` | A lonely creature frets, and one with friends settles. | `{"cause": "life:State_Company", "effect": "life:State_Stress", "strength": -0.08, "strengthPer": "life:Timescale_Hour", "responseCurve": "Centered"}` |
-| `Influence_CoverOnBend` | Whoever grows up curled in something soft grows curved. | `{"cause": "life:Signal_Cover", "effect": "life:Channel_Bend", "strength": 0.004, "strengthPer": "life:Timescale_Hour", "responseCurve": "Linear"}` |
+| `Influence_CoverOnBend` | Whoever grows up curled in something soft grows curved. | `{"cause": "life:Signal_Cover", "effect": "life:Channel_Bend", "strength": 0.017, "strengthPer": "life:Timescale_Hour", "responseCurve": "Linear"}` |
+| `Influence_CoverOnClearness` | An egg that is wrapped up well has less need of a thick skin. | `{"cause": "life:Signal_Cover", "effect": "life:Channel_Clearness", "strength": 0.4, "strengthPer": "life:Timescale_Day", "responseCurve": "Linear", "during": "Egg"}` |
 | `Influence_CoverOnStress` | Being covered calms it, more slowly than being held. | `{"cause": "life:Signal_Cover", "effect": "life:State_Stress", "strength": -0.01, "strengthPer": "life:Timescale_Minute", "responseCurve": "Linear"}` |
 | `Influence_CoverOnWarmth` | Being covered warms it. | `{"cause": "life:Signal_Cover", "effect": "life:State_Warmth", "strength": 0.02, "strengthPer": "life:Timescale_Minute", "responseCurve": "Linear", "during": "Both"}` |
-| `Influence_DaylightOnSeeing` | In bright light less of an eye is needed, and in the dim it goes on growing. | `{"cause": "life:Signal_Daylight", "effect": "life:Channel_Seeing", "strength": -0.002, "strengthPer": "life:Timescale_Hour", "responseCurve": "Linear"}` |
+| `Influence_CrowdingOnStress` | A crowd at home wears on it. A few more hardly count, and many do. | `{"cause": "life:Reading_Crowding", "effect": "life:State_Stress", "strength": 0.2, "strengthPer": "life:Timescale_Hour", "responseCurve": "Steep"}` |
+| `Influence_DaylightOnGlow` | In bright light nobody needs to glow, and an egg that lies there loses some of it. | `{"cause": "life:Signal_Daylight", "effect": "life:Channel_Glow", "strength": -0.2, "strengthPer": "life:Timescale_Day", "responseCurve": "Linear", "during": "Egg"}` |
+| `Influence_DaylightOnLightness` | An egg that lies in bright light pales. | `{"cause": "life:Signal_Daylight", "effect": "life:Channel_Lightness", "strength": 0.3, "strengthPer": "life:Timescale_Day", "responseCurve": "Linear", "during": "Egg"}` |
+| `Influence_DaylightOnSeeing` | In bright light less of an eye is needed, and in the dim it goes on growing. | `{"cause": "life:Signal_Daylight", "effect": "life:Channel_Seeing", "strength": -0.0086, "strengthPer": "life:Timescale_Hour", "responseCurve": "Linear"}` |
 | `Influence_DaylightTires` | Daylight makes a creature of the night sleepy. | `{"cause": "life:Signal_Daylight", "effect": "life:State_Tiredness", "strength": 0.03, "strengthPer": "life:Timescale_Hour", "responseCurve": "Linear", "scaledBy": [{"quantity": "life:Gene_Nocturnal"}]}` |
 | `Influence_DaylightWakes` | Daylight keeps a creature of the day awake. | `{"cause": "life:Signal_Daylight", "effect": "life:State_Tiredness", "strength": -0.03, "strengthPer": "life:Timescale_Hour", "responseCurve": "Linear", "scaledBy": [{"quantity": "life:Gene_Nocturnal", "inverted": true}]}` |
 | `Influence_DownOnWarmth` | Thick down keeps out part of the cold. | `{"cause": "life:Signal_ColdAir", "effect": "life:State_Warmth", "strength": 0.15, "strengthPer": "life:Timescale_Hour", "responseCurve": "Linear", "onlyWhen": [{"quantity": "life:Reading_Insulation", "atLeast": 0.25}]}` |
-| `Influence_EnergyOnBodySize` | A well-fed body grows. | `{"cause": "life:State_Energy", "effect": "life:Trait_BodySize", "strength": 0.012, "strengthPer": "life:Timescale_Day", "responseCurve": "Linear"}` |
-| `Influence_EnergyOnLength` | Food to spare makes every part a little longer. | `{"cause": "life:State_Energy", "effect": "life:Channel_Length", "strength": 0.015, "strengthPer": "life:Timescale_Day", "responseCurve": "Linear", "onlyWhen": [{"quantity": "life:State_Energy", "atLeast": 0.6}]}` |
+| `Influence_EnergyOnBodySize` | A well-fed body grows. | `{"cause": "life:State_Energy", "effect": "life:Trait_BodySize", "strength": 0.083, "strengthPer": "life:Timescale_Day", "responseCurve": "Linear"}` |
+| `Influence_EnergyOnHunger` | Once less than half of its reserves is left it can be seen that it is hungry. | `{"cause": "life:State_Energy", "effect": "life:State_Hunger", "strength": -1, "strengthPer": "life:Timescale_Hour", "responseCurve": "Centered"}` |
+| `Influence_EnergyOnLength` | Food to spare makes every part a little longer. | `{"cause": "life:State_Energy", "effect": "life:Channel_Length", "strength": 0.065, "strengthPer": "life:Timescale_Day", "responseCurve": "Linear", "onlyWhen": [{"quantity": "life:State_Energy", "atLeast": 0.6}]}` |
 | `Influence_EnergyOnStress` | A hungry creature frets, and a full one settles. | `{"cause": "life:State_Energy", "effect": "life:State_Stress", "strength": -0.1, "strengthPer": "life:Timescale_Hour", "responseCurve": "Centered"}` |
-| `Influence_EnergyOnVigor` | A body that is well fed keeps well. | `{"cause": "life:State_Energy", "effect": "life:Trait_Vigor", "strength": 0.004, "strengthPer": "life:Timescale_Day", "responseCurve": "Centered"}` |
-| `Influence_EnergyOnWidth` | Food to spare makes the body itself a little broader, and no part on it. | `{"cause": "life:State_Energy", "effect": "life:Channel_Width", "strength": 0.01, "strengthPer": "life:Timescale_Day", "responseCurve": "Linear", "where": [{"bodyItself": true}], "onlyWhen": [{"quantity": "life:State_Energy", "atLeast": 0.6}]}` |
+| `Influence_EnergyOnVigor` | A body that is well fed keeps well. | `{"cause": "life:State_Energy", "effect": "life:Trait_Vigor", "strength": 0.008, "strengthPer": "life:Timescale_Day", "responseCurve": "Centered"}` |
+| `Influence_EnergyOnWidth` | Food to spare makes the body itself a little broader, and no part on it. | `{"cause": "life:State_Energy", "effect": "life:Channel_Width", "strength": 0.045, "strengthPer": "life:Timescale_Day", "responseCurve": "Linear", "where": [{"bodyItself": true}], "onlyWhen": [{"quantity": "life:State_Energy", "atLeast": 0.6}]}` |
 | `Influence_ExertionOnDelight` | Romping about is fun. | `{"cause": "life:Signal_Exertion", "effect": "life:State_Delight", "strength": 0.02, "strengthPer": "life:Timescale_Minute", "responseCurve": "Linear"}` |
 | `Influence_ExertionOnEnergy` | Hard work uses its reserves. | `{"cause": "life:Signal_Exertion", "effect": "life:State_Energy", "strength": -0.05, "strengthPer": "life:Timescale_Hour", "responseCurve": "Linear"}` |
-| `Influence_ExertionOnHardness` | What is used hard grows hard. | `{"cause": "life:Signal_Exertion", "effect": "life:Channel_Hardness", "strength": 0.01, "strengthPer": "life:Timescale_Hour", "responseCurve": "Saturating"}` |
-| `Influence_ExertionOnMuscleStrength` | Muscles grow with use. With an hour of leaping about a day, a creature can climb within a week. | `{"cause": "life:Signal_Exertion", "effect": "life:Trait_MuscleStrength", "strength": 0.03, "strengthPer": "life:Timescale_Hour", "responseCurve": "Saturating"}` |
+| `Influence_ExertionOnHardness` | What is used hard grows hard. | `{"cause": "life:Signal_Exertion", "effect": "life:Channel_Hardness", "strength": 0.043, "strengthPer": "life:Timescale_Hour", "responseCurve": "Saturating"}` |
+| `Influence_ExertionOnMuscleStrength` | Muscles grow with use. With half an hour of leaping about a day, a creature can climb within days. | `{"cause": "life:Signal_Exertion", "effect": "life:Trait_MuscleStrength", "strength": 0.18, "strengthPer": "life:Timescale_Hour", "responseCurve": "Saturating"}` |
 | `Influence_ExertionOnTiredness` | Hard work tires it. | `{"cause": "life:Signal_Exertion", "effect": "life:State_Tiredness", "strength": 0.1, "strengthPer": "life:Timescale_Hour", "responseCurve": "Linear"}` |
 | `Influence_FearedTouchOnStress` | A hand it has learned to fear frightens it. Past a quarter of full fear, that outweighs being held. | `{"cause": "life:Signal_GentleTouch", "effect": "life:State_Stress", "strength": 0.1, "strengthPer": "life:Timescale_Minute", "responseCurve": "Linear", "scaledBy": [{"expects": "life:Dimension_Comforting", "about": "Doer", "side": "Bad"}]}` |
 | `Influence_FestivityOnDelight` | A feast lifts its spirits, for as long as it lasts. | `{"cause": "life:Signal_Festivity", "effect": "life:State_Delight", "strength": 0.15, "strengthPer": "life:Timescale_Hour", "responseCurve": "Linear"}` |
-| `Influence_GeneOnBodySize` | Some creatures are born to be large, and some small. | `{"cause": "life:Gene_BodyGrowth", "effect": "life:Trait_BodySize", "strength": 0.01, "strengthPer": "life:Timescale_Day", "responseCurve": "Centered"}` |
-| `Influence_GeneOnCoatThickness` | Thick coats run in families. | `{"cause": "life:Gene_CoatGrowth", "effect": "life:Trait_CoatThickness", "strength": 0.004, "strengthPer": "life:Timescale_Day", "responseCurve": "Centered"}` |
-| `Influence_GeneOnCuriosity` | Some creatures are born inquisitive. | `{"cause": "life:Gene_NoveltySeeking", "effect": "life:Trait_Curiosity", "strength": 0.012, "strengthPer": "life:Timescale_Day", "responseCurve": "Centered"}` |
-| `Influence_GeneOnEarLength` | Ears follow the family, but only grow on spare food. | `{"cause": "life:Gene_EarGrowth", "effect": "life:Channel_Length", "strength": 0.04, "strengthPer": "life:Timescale_Day", "responseCurve": "Linear", "where": [{"growsFrom": "life:Region_Crown"}], "onlyWhen": [{"quantity": "life:State_Energy", "atLeast": 0.6}]}` |
-| `Influence_GeneOnJoining` | In some families skin grows between the parts. | `{"cause": "life:Gene_Webbing", "effect": "life:Channel_Joining", "strength": 0.05, "strengthPer": "life:Timescale_Day", "responseCurve": "Linear"}` |
-| `Influence_GeneOnMuscleStrength` | Some creatures build muscle easily. | `{"cause": "life:Gene_MuscleGrowth", "effect": "life:Trait_MuscleStrength", "strength": 0.003, "strengthPer": "life:Timescale_Day", "responseCurve": "Centered"}` |
+| `Influence_GeneOnBodySize` | Some creatures are born to be large, and some small. | `{"cause": "life:Gene_BodyGrowth", "effect": "life:Trait_BodySize", "strength": 0.07, "strengthPer": "life:Timescale_Day", "responseCurve": "Centered"}` |
+| `Influence_GeneOnCoatThickness` | Thick coats run in families. | `{"cause": "life:Gene_CoatGrowth", "effect": "life:Trait_CoatThickness", "strength": 0.024, "strengthPer": "life:Timescale_Day", "responseCurve": "Centered"}` |
+| `Influence_GeneOnCuriosity` | Some creatures are born inquisitive. | `{"cause": "life:Gene_NoveltySeeking", "effect": "life:Trait_Curiosity", "strength": 0.08, "strengthPer": "life:Timescale_Day", "responseCurve": "Centered"}` |
+| `Influence_GeneOnEarLength` | Ears follow the family, but only grow on spare food. | `{"cause": "life:Gene_EarGrowth", "effect": "life:Channel_Length", "strength": 0.17, "strengthPer": "life:Timescale_Day", "responseCurve": "Linear", "where": [{"growsFrom": "life:Region_Crown"}], "onlyWhen": [{"quantity": "life:State_Energy", "atLeast": 0.6}]}` |
+| `Influence_GeneOnJoining` | In some families skin grows between the parts. | `{"cause": "life:Gene_Webbing", "effect": "life:Channel_Joining", "strength": 0.21, "strengthPer": "life:Timescale_Day", "responseCurve": "Linear"}` |
+| `Influence_GeneOnMuscleStrength` | Some creatures build muscle easily. | `{"cause": "life:Gene_MuscleGrowth", "effect": "life:Trait_MuscleStrength", "strength": 0.018, "strengthPer": "life:Timescale_Day", "responseCurve": "Centered"}` |
 | `Influence_GeneOnStress` | Some creatures are easily upset. | `{"cause": "life:Gene_StressReactivity", "effect": "life:State_Stress", "strength": 0.02, "strengthPer": "life:Timescale_Hour", "responseCurve": "Centered"}` |
-| `Influence_GeneOnTrustfulness` | Some creatures warm to others easily. | `{"cause": "life:Gene_Sociability", "effect": "life:Trait_Trustfulness", "strength": 0.01, "strengthPer": "life:Timescale_Day", "responseCurve": "Centered"}` |
-| `Influence_GeneOnVigor` | In some families bodies keep well. | `{"cause": "life:Gene_LongLife", "effect": "life:Trait_Vigor", "strength": 0.002, "strengthPer": "life:Timescale_Day", "responseCurve": "Centered"}` |
+| `Influence_GeneOnTrustfulness` | Some creatures warm to others easily. | `{"cause": "life:Gene_Sociability", "effect": "life:Trait_Trustfulness", "strength": 0.06, "strengthPer": "life:Timescale_Day", "responseCurve": "Centered"}` |
+| `Influence_GeneOnVigor` | In some families bodies keep well. | `{"cause": "life:Gene_LongLife", "effect": "life:Trait_Vigor", "strength": 0.004, "strengthPer": "life:Timescale_Day", "responseCurve": "Centered"}` |
 | `Influence_GermsOnInfection` | A cold is caught from someone who has one, less by a creature that is immune. | `{"cause": "life:Signal_Germs", "effect": "life:State_Infection", "strength": 0.2, "strengthPer": "life:Timescale_Hour", "responseCurve": "Linear", "scaledBy": [{"quantity": "life:State_Immunity", "inverted": true}]}` |
 | `Influence_HeatOnStress` | Getting warm calms it, the more the colder it is. | `{"cause": "life:Signal_Heat", "effect": "life:State_Stress", "strength": -0.03, "strengthPer": "life:Timescale_Minute", "responseCurve": "Linear", "scaledBy": [{"quantity": "life:State_Warmth", "inverted": true}]}` |
 | `Influence_HeatOnWarmth` | Something hot nearby warms it. | `{"cause": "life:Signal_Heat", "effect": "life:State_Warmth", "strength": 0.02, "strengthPer": "life:Timescale_Minute", "responseCurve": "Linear", "during": "Both"}` |
@@ -976,37 +1043,38 @@ One quantity pushing on another of the same entity, or on its parts. Only emissi
 | `Influence_LovedCoverOnStress` | Something that has calmed it before calms it more than another just like it. | `{"cause": "life:Signal_Cover", "effect": "life:State_Stress", "strength": -0.02, "strengthPer": "life:Timescale_Minute", "responseCurve": "Linear", "scaledBy": [{"expects": "life:Dimension_Comforting", "about": "Thing", "side": "Good"}]}` |
 | `Influence_MedicineOnInfection` | Medicine shortens a cold. | `{"cause": "life:Signal_Medicine", "effect": "life:State_Infection", "strength": -0.05, "strengthPer": "life:Timescale_Hour", "responseCurve": "Linear"}` |
 | `Influence_MedicineOnNausea` | Medicine settles its stomach. | `{"cause": "life:Signal_Medicine", "effect": "life:State_Nausea", "strength": -0.3, "strengthPer": "life:Timescale_Hour", "responseCurve": "Linear"}` |
-| `Influence_MissingOnLonging` | Whoever has been without somebody dear for days looks out for them. A few hours hardly count. | `{"cause": "life:Reading_Missing", "effect": "life:State_Longing", "strength": 0.4, "strengthPer": "life:Timescale_Hour", "responseCurve": "Steep"}` |
+| `Influence_MissingOnLonging` | Whoever has been without somebody dear for a day or two looks out for them. A night hardly counts. | `{"cause": "life:Reading_Missing", "effect": "life:State_Longing", "strength": 0.8, "strengthPer": "life:Timescale_Hour", "responseCurve": "Steep"}` |
 | `Influence_NauseaOnStress` | Feeling sick upsets it. | `{"cause": "life:State_Nausea", "effect": "life:State_Stress", "strength": 0.06, "strengthPer": "life:Timescale_Hour", "responseCurve": "Linear"}` |
-| `Influence_NourishmentOnEnergy` | Food fills its reserves. | `{"cause": "life:Signal_Nourishment", "effect": "life:State_Energy", "strength": 0.15, "strengthPer": "life:Timescale_Minute", "responseCurve": "Linear"}` |
-| `Influence_NourishmentOnOpening` | A mouth that is fed often grows wide. | `{"cause": "life:Signal_Nourishment", "effect": "life:Channel_Opening", "strength": 0.05, "strengthPer": "life:Timescale_Hour", "responseCurve": "Linear"}` |
-| `Influence_NoveltyOnCuriosity` | Meeting new things makes it look for more. | `{"cause": "life:Signal_Novelty", "effect": "life:Trait_Curiosity", "strength": 0.02, "strengthPer": "life:Timescale_Hour", "responseCurve": "Saturating"}` |
+| `Influence_NourishmentOnEnergy` | Food fills its reserves. Two minutes of it are enough for half a day. | `{"cause": "life:Signal_Nourishment", "effect": "life:State_Energy", "strength": 0.6, "strengthPer": "life:Timescale_Minute", "responseCurve": "Linear"}` |
+| `Influence_NourishmentOnOpening` | A mouth that is fed often grows wide. | `{"cause": "life:Signal_Nourishment", "effect": "life:Channel_Opening", "strength": 1, "strengthPer": "life:Timescale_Hour", "responseCurve": "Linear"}` |
+| `Influence_NoveltyOnCuriosity` | Meeting new things makes it look for more. | `{"cause": "life:Signal_Novelty", "effect": "life:Trait_Curiosity", "strength": 0.13, "strengthPer": "life:Timescale_Hour", "responseCurve": "Saturating"}` |
 | `Influence_NoveltyOnDelight` | New things are fun. | `{"cause": "life:Signal_Novelty", "effect": "life:State_Delight", "strength": 0.02, "strengthPer": "life:Timescale_Minute", "responseCurve": "Linear"}` |
-| `Influence_NoveltyOnReassurance` | So does being played with. | `{"cause": "life:Signal_Novelty", "effect": "life:State_Reassurance", "strength": 0.01, "strengthPer": "life:Timescale_Minute", "responseCurve": "Linear"}` |
+| `Influence_NoveltyOnReassurance` | So does being played with. | `{"cause": "life:Signal_Novelty", "effect": "life:State_Reassurance", "strength": 0.03, "strengthPer": "life:Timescale_Minute", "responseCurve": "Linear"}` |
 | `Influence_PartnerCompanyOnStress` | A partner being there for it calms it, the more so the longer they have been one, whichever of them began. | `{"cause": "life:Signal_Company", "effect": "life:State_Stress", "strength": -0.02, "strengthPer": "life:Timescale_Minute", "responseCurve": "Linear", "scaledBy": [{"quantity": "life:Reading_Partnership", "about": "Partner", "curve": "Saturating"}]}` |
-| `Influence_PartnerCompanyOnVigor` | Whoever has a partner around keeps well, and so lives a little longer. | `{"cause": "life:Signal_Company", "effect": "life:Trait_Vigor", "strength": 0.01, "strengthPer": "life:Timescale_Hour", "responseCurve": "Linear", "scaledBy": [{"quantity": "life:Reading_Partnership", "about": "Partner", "curve": "Saturating"}]}` |
-| `Influence_PracticeOnTumbling` | Doing it makes it better at it, the more so the nimbler, smaller and younger it is. | `{"cause": "life:Signal_Tumbling", "effect": "life:Trait_Tumbling", "strength": 1.5, "strengthPer": "life:Timescale_Hour", "responseCurve": "Linear", "scaledBy": [{"quantity": "life:Gene_Nimbleness", "curve": "Saturating"}, {"quantity": "life:Trait_BodySize", "curve": "Steep", "inverted": true}, {"quantity": "life:Reading_Age", "inverted": true}]}` |
-| `Influence_ReassuranceOnSulking` | While it isn't sure of somebody it sulks, and once it is again that passes. | `{"cause": "life:State_Reassurance", "effect": "life:State_Sulking", "strength": -0.1, "strengthPer": "life:Timescale_Minute", "responseCurve": "Centered"}` |
+| `Influence_PartnerCompanyOnVigor` | Whoever has a partner around keeps well, and so lives a little longer. | `{"cause": "life:Signal_Company", "effect": "life:Trait_Vigor", "strength": 0.03, "strengthPer": "life:Timescale_Hour", "responseCurve": "Linear", "scaledBy": [{"quantity": "life:Reading_Partnership", "about": "Partner", "curve": "Saturating"}]}` |
+| `Influence_PracticeOnTumbling` | Doing it makes it better at it, the more so the nimbler, smaller and younger it is. | `{"cause": "life:Signal_Tumbling", "effect": "life:Trait_Tumbling", "strength": 4.5, "strengthPer": "life:Timescale_Hour", "responseCurve": "Linear", "scaledBy": [{"quantity": "life:Gene_Nimbleness", "curve": "Saturating"}, {"quantity": "life:Trait_BodySize", "curve": "Steep", "inverted": true}, {"quantity": "life:Reading_Age", "inverted": true}]}` |
+| `Influence_ReassuranceOnSulking` | While it isn't sure of somebody it sulks, and once it is again that passes. | `{"cause": "life:State_Reassurance", "effect": "life:State_Sulking", "strength": -0.5, "strengthPer": "life:Timescale_Minute", "responseCurve": "Centered"}` |
 | `Influence_RemembranceOnLonging` | Being reminded of somebody makes it look out for them again. | `{"cause": "life:Signal_Remembrance", "effect": "life:State_Longing", "strength": 0.2, "strengthPer": "life:Timescale_Hour", "responseCurve": "Linear"}` |
-| `Influence_ReunionOnReassurance` | When somebody it has missed is there for it again, it isn't sure of them at first, whoever of the two came up to whom. So it holds that against them, and against nobody else. | `{"cause": "life:Signal_Company", "effect": "life:State_Reassurance", "strength": -0.045, "strengthPer": "life:Timescale_Minute", "responseCurve": "Linear", "scaledBy": [{"quantity": "life:Reading_Missing", "about": "Partner", "curve": "Steep"}]}` |
+| `Influence_ReunionOnReassurance` | When somebody it has missed is there for it again, it isn't sure of them at first, whoever of the two came up to whom. So it holds that against them, and against nobody else. | `{"cause": "life:Signal_Company", "effect": "life:State_Reassurance", "strength": -0.36, "strengthPer": "life:Timescale_Minute", "responseCurve": "Linear", "onlyWhen": [{"quantity": "life:Reading_Missing", "about": "Partner", "atLeast": 0.3}], "scaledBy": [{"quantity": "life:Reading_Missing", "about": "Partner", "curve": "Steep"}]}` |
 | `Influence_RoughPlayOnIntact` | A toy wears out after about two days of play in all. | `{"cause": "life:Signal_RoughPlay", "effect": "life:State_Intact", "strength": -0.02, "strengthPer": "life:Timescale_Hour", "responseCurve": "Linear"}` |
 | `Influence_SavoryTasteOnDelight` | Savory food delights a creature without one. | `{"cause": "life:Signal_SavoryTaste", "effect": "life:State_Delight", "strength": 0.1, "strengthPer": "life:Timescale_Minute", "responseCurve": "Linear", "scaledBy": [{"quantity": "life:Gene_SweetTooth", "inverted": true}]}` |
 | `Influence_SlumberOnTiredness` | Sleep takes its tiredness away, over about six hours when it is very tired. | `{"cause": "life:Signal_Slumber", "effect": "life:State_Tiredness", "strength": -0.15, "strengthPer": "life:Timescale_Hour", "responseCurve": "Linear"}` |
 | `Influence_SpoilageOnNausea` | Spoiled food makes it sick over the next hours. | `{"cause": "life:Signal_Spoilage", "effect": "life:State_Nausea", "strength": 0.4, "strengthPer": "life:Timescale_Hour", "responseCurve": "Linear"}` |
-| `Influence_StressOnCuriosity` | An upset creature learns to stay away from new things. | `{"cause": "life:State_Stress", "effect": "life:Trait_Curiosity", "strength": -0.015, "strengthPer": "life:Timescale_Day", "responseCurve": "Linear"}` |
-| `Influence_StressOnTrustfulness` | A creature left upset stops expecting help. | `{"cause": "life:State_Stress", "effect": "life:Trait_Trustfulness", "strength": -0.02, "strengthPer": "life:Timescale_Day", "responseCurve": "Linear"}` |
+| `Influence_StartleOnRestlessness` | Whatever is quick is off when somebody comes too near. | `{"cause": "life:Signal_Startle", "effect": "life:State_Restlessness", "strength": 1, "strengthPer": "life:Timescale_Minute", "responseCurve": "Linear"}` |
+| `Influence_StressOnCuriosity` | An upset creature learns to stay away from new things. | `{"cause": "life:State_Stress", "effect": "life:Trait_Curiosity", "strength": -0.1, "strengthPer": "life:Timescale_Day", "responseCurve": "Linear"}` |
+| `Influence_StressOnTrustfulness` | A creature left upset stops expecting help. | `{"cause": "life:State_Stress", "effect": "life:Trait_Trustfulness", "strength": -0.12, "strengthPer": "life:Timescale_Day", "responseCurve": "Linear"}` |
 | `Influence_SweetTasteOnDelight` | Sweet food delights a creature with a sweet tooth. | `{"cause": "life:Signal_SweetTaste", "effect": "life:State_Delight", "strength": 0.1, "strengthPer": "life:Timescale_Minute", "responseCurve": "Linear", "scaledBy": [{"quantity": "life:Gene_SweetTooth"}]}` |
 | `Influence_ThunderOnStress` | Thunder frightens it, less when it is covered. | `{"cause": "life:Signal_Thunderclap", "effect": "life:State_Stress", "strength": 0.04, "strengthPer": "life:Timescale_Minute", "responseCurve": "Linear", "scaledBy": [{"quantity": "life:Signal_Cover", "inverted": true}]}` |
-| `Influence_TouchOnDelight` | Being held is nice, also for somebody whom nothing upsets. So a contented creature comes to like whoever holds it. | `{"cause": "life:Signal_GentleTouch", "effect": "life:State_Delight", "strength": 0.01, "strengthPer": "life:Timescale_Minute", "responseCurve": "Linear"}` |
-| `Influence_TouchOnReassurance` | Being held reassures it, whoever does it. | `{"cause": "life:Signal_GentleTouch", "effect": "life:State_Reassurance", "strength": 0.003, "strengthPer": "life:Timescale_Minute", "responseCurve": "Linear"}` |
+| `Influence_TouchOnDelight` | Being held is nice, also for somebody whom nothing upsets. So a contented creature comes to like whoever holds it. | `{"cause": "life:Signal_GentleTouch", "effect": "life:State_Delight", "strength": 0.03, "strengthPer": "life:Timescale_Minute", "responseCurve": "Linear"}` |
+| `Influence_TouchOnReassurance` | Being held reassures it, whoever does it. | `{"cause": "life:Signal_GentleTouch", "effect": "life:State_Reassurance", "strength": 0.01, "strengthPer": "life:Timescale_Minute", "responseCurve": "Linear"}` |
 | `Influence_TouchOnStress` | Being held calms it, whoever does it. | `{"cause": "life:Signal_GentleTouch", "effect": "life:State_Stress", "strength": -0.02, "strengthPer": "life:Timescale_Minute", "responseCurve": "Linear"}` |
-| `Influence_TouchOnTrustfulness` | Kindness makes it expect kindness. | `{"cause": "life:Signal_GentleTouch", "effect": "life:Trait_Trustfulness", "strength": 0.03, "strengthPer": "life:Timescale_Hour", "responseCurve": "Saturating"}` |
-| `Influence_TouchOnVigor` | Being held does it good, at any age. | `{"cause": "life:Signal_GentleTouch", "effect": "life:Trait_Vigor", "strength": 0.01, "strengthPer": "life:Timescale_Hour", "responseCurve": "Saturating"}` |
+| `Influence_TouchOnTrustfulness` | Kindness makes it expect kindness. | `{"cause": "life:Signal_GentleTouch", "effect": "life:Trait_Trustfulness", "strength": 0.3, "strengthPer": "life:Timescale_Hour", "responseCurve": "Saturating"}` |
+| `Influence_TouchOnVigor` | Being held does it good, at any age. | `{"cause": "life:Signal_GentleTouch", "effect": "life:Trait_Vigor", "strength": 0.03, "strengthPer": "life:Timescale_Hour", "responseCurve": "Saturating"}` |
 | `Influence_TrustedTouchOnStress` | Being held by someone who has calmed it before calms it more. | `{"cause": "life:Signal_GentleTouch", "effect": "life:State_Stress", "strength": -0.03, "strengthPer": "life:Timescale_Minute", "responseCurve": "Linear", "scaledBy": [{"expects": "life:Dimension_Comforting", "about": "Doer", "side": "Good"}]}` |
 | `Influence_TrustfulnessOnStress` | A creature that expects well of others is harder to upset. | `{"cause": "life:Trait_Trustfulness", "effect": "life:State_Stress", "strength": -0.03, "strengthPer": "life:Timescale_Hour", "responseCurve": "Saturating", "reinforcesBecause": "Security and distress should each feed themselves, so that the first weeks matter. Stress drifts back to rest and trustfulness gets harder to change, so neither runs away."}` |
-| `Influence_TumblingSeenOnTumbling` | Seeing it done well teaches some of it, too. | `{"cause": "life:Signal_TumblingSeen", "effect": "life:Trait_Tumbling", "strength": 0.4, "strengthPer": "life:Timescale_Hour", "responseCurve": "Linear", "scaledBy": [{"quantity": "life:Gene_Nimbleness", "curve": "Saturating"}, {"quantity": "life:Reading_Age", "inverted": true}]}` |
-| `Influence_WarmthOnHue` | A warm egg takes its colors one way round, and a cool one the other. | `{"cause": "life:State_Warmth", "effect": "life:Channel_Hue", "strength": 0.2, "strengthPer": "life:Timescale_Day", "responseCurve": "Centered", "during": "Egg"}` |
-| `Influence_WarmthOnIncubation` | The warmer an egg is kept, the sooner it is ready. | `{"cause": "life:State_Warmth", "effect": "life:State_Incubation", "strength": 0.6, "strengthPer": "life:Timescale_Day", "responseCurve": "Linear", "during": "Egg"}` |
+| `Influence_TumblingSeenOnTumbling` | Seeing it done well teaches some of it, too. | `{"cause": "life:Signal_TumblingSeen", "effect": "life:Trait_Tumbling", "strength": 1.2, "strengthPer": "life:Timescale_Hour", "responseCurve": "Linear", "scaledBy": [{"quantity": "life:Gene_Nimbleness", "curve": "Saturating"}, {"quantity": "life:Reading_Age", "inverted": true}]}` |
+| `Influence_WarmthOnHue` | A warm egg takes its colors one way round, and a cool one the other. | `{"cause": "life:State_Warmth", "effect": "life:Channel_Hue", "strength": 0.4, "strengthPer": "life:Timescale_Day", "responseCurve": "Centered", "during": "Egg"}` |
+| `Influence_WarmthOnIncubation` | The warmer an egg is kept, the sooner it is ready. | `{"cause": "life:State_Warmth", "effect": "life:State_Incubation", "strength": 0.4, "strengthPer": "life:Timescale_Day", "responseCurve": "Linear", "during": "Egg"}` |
 | `Influence_WinningOnDelight` | Coming in first delights it. | `{"cause": "life:Signal_Winning", "effect": "life:State_Delight", "strength": 0.15, "strengthPer": "life:Timescale_Minute", "responseCurve": "Linear"}` |
 | `Influence_WoundCareOnInjury` | A dressed wound heals within hours. | `{"cause": "life:Signal_WoundCare", "effect": "life:State_Injury", "strength": -0.1, "strengthPer": "life:Timescale_Hour", "responseCurve": "Linear"}` |
 
@@ -1024,14 +1092,14 @@ A stretch of a creature's life. Those that count from Beginning follow one anoth
 
 | Name | What it is | All else, as it is written |
 | --- | --- | --- |
-| `LifeStage_Adolescent` | Up to three months: independence and the last big changes of body. | `{"countsFrom": "Hatching", "startsAtDay": 28, "endsAtDay": 90, "keptFor": "How it is drawn and how it moves at this age."}` |
-| `LifeStage_Adult` | Most of its life: habits, attachments and tastes of its own. | `{"countsFrom": "Hatching", "startsAtDay": 90, "endsAtDay": 900}` |
-| `LifeStage_Elder` | Old age, for as long as it lasts. | `{"countsFrom": "Hatching", "startsAtDay": 900}` |
-| `LifeStage_FreshEgg` | An egg that has only just come. | `{"countsFrom": "Beginning", "startsAtDay": 0, "endsAtDay": 2, "keptFor": "How it is drawn at this age."}` |
-| `LifeStage_Infant` | The first week: bonding, first preferences and coordination. | `{"countsFrom": "Hatching", "startsAtDay": 1, "endsAtDay": 7, "keptFor": "How it is drawn and how it moves at this age."}` |
-| `LifeStage_Juvenile` | The first month: exploring, learning and a character showing. | `{"countsFrom": "Hatching", "startsAtDay": 7, "endsAtDay": 28, "keptFor": "How it is drawn and how it moves at this age."}` |
+| `LifeStage_Adolescent` | The second week: independence and the last big changes of body. | `{"countsFrom": "Hatching", "startsAtDay": 7, "endsAtDay": 14, "keptFor": "How it is drawn and how it moves at this age."}` |
+| `LifeStage_Adult` | Most of its life: habits, attachments and tastes of its own. | `{"countsFrom": "Hatching", "startsAtDay": 14, "endsAtDay": 100}` |
+| `LifeStage_Elder` | Old age, for as long as it lasts. | `{"countsFrom": "Hatching", "startsAtDay": 100}` |
+| `LifeStage_FreshEgg` | An egg that has only just come. | `{"countsFrom": "Beginning", "startsAtDay": 0, "endsAtDay": 1, "keptFor": "How it is drawn at this age."}` |
+| `LifeStage_Infant` | The first days: bonding, first preferences and coordination. | `{"countsFrom": "Hatching", "startsAtDay": 1, "endsAtDay": 3, "keptFor": "How it is drawn and how it moves at this age."}` |
+| `LifeStage_Juvenile` | The first week: exploring, learning and a character showing. | `{"countsFrom": "Hatching", "startsAtDay": 3, "endsAtDay": 7, "keptFor": "How it is drawn and how it moves at this age."}` |
 | `LifeStage_Newborn` | The first day: it can't feed itself yet. | `{"countsFrom": "Hatching", "startsAtDay": 0, "endsAtDay": 1}` |
-| `LifeStage_RipeEgg` | An egg that can hatch once it has been warm for long enough. | `{"countsFrom": "Beginning", "startsAtDay": 2}` |
+| `LifeStage_RipeEgg` | An egg that can hatch once it has been warm for long enough. | `{"countsFrom": "Beginning", "startsAtDay": 1}` |
 
 ### MutationDefinition
 
@@ -1044,21 +1112,25 @@ Something that can happen to inherited material as a parent passes it on. One th
 | `mutationChance` | number, Probability | yes | The chance that it happens to an occurrence each time that is passed on, or for a Shift in a sprout to each of its levels. Each of these is a draw of its own. Its scaledBy make it smaller, and they read the genes of the parent that passes it on. More means: families change faster. |
 | `summary` | text | yes | One plain sentence or two saying what this is. It must be true of the numbers beside it. |
 | `keptFor` | text |  | Of a definition that nothing uses yet: what will use it. Without this the build refuses an unused one. |
-| `mutationSize` | number, Level |  | The furthest it can take a level, or each coordinate of a sprout's place, up or down, and how far from its original a copied sprout can sit. When several happen to the same one they are added up first. A Shift and a Move have one, and so has a Copy of Sprouts. More means: what changes changes further. |
+| `mutationSize` | number, Level |  | The furthest it can take a level, or each coordinate of a sprout's place, up or down, and how far from its original a copied sprout can sit. When several happen to the same one they are added up first. A Shift and a Move have one, and so have a Copy of Sprouts and a Graft, which sits so far from what it is beside. More means: what changes changes further. |
 | `onlyTo` | the name of a `Heritable`, one or several |  | The genes whose alleles, or the channels and directions whose levels in a sprout, it can happen to. Without any, all of them. |
 | `scaledBy` | `Factor`, one or several |  | What makes it smaller: it is multiplied by all of these, so any one at 0 stops it. Without any it is at full. In a dimension that is all new evidence, in a delay how many hours it looks back, and in a contest how well one of those in it does. |
 
 | Name | What it is | All else, as it is written |
 | --- | --- | --- |
 | `Mutation_GeneCopy` | A gene is there once more, so that it can do more than one alone. | `{"does": "Copy", "appliesTo": "Alleles", "mutationChance": 0.004}` |
+| `Mutation_GeneLeap` | Once in a while a gene comes to do something quite different from before. | `{"does": "Shift", "appliesTo": "Alleles", "mutationChance": 0.01, "mutationSize": 0.8, "scaledBy": [{"quantity": "life:Gene_Mutability"}]}` |
 | `Mutation_GeneLoss` | A gene is left out. | `{"does": "Lose", "appliesTo": "Alleles", "mutationChance": 0.001}` |
 | `Mutation_GeneShift` | A gene gets a little stronger or weaker, more often in families that change readily. | `{"does": "Shift", "appliesTo": "Alleles", "mutationChance": 0.05, "mutationSize": 0.15, "scaledBy": [{"quantity": "life:Gene_Mutability"}]}` |
 | `Mutation_HueShift` | Colors change more readily than anything else. | `{"does": "Shift", "appliesTo": "Sprouts", "onlyTo": "life:Channel_Hue", "mutationChance": 0.2, "mutationSize": 0.3}` |
-| `Mutation_SproutCopy` | There is another part beside one. | `{"does": "Copy", "appliesTo": "Sprouts", "mutationChance": 0.02, "mutationSize": 0.08}` |
-| `Mutation_SproutExtend` | A part branches, with another at its end. | `{"does": "Extend", "appliesTo": "Sprouts", "mutationChance": 0.02}` |
-| `Mutation_SproutLoss` | A part that nothing grows on is left out. | `{"does": "Lose", "appliesTo": "Sprouts", "mutationChance": 0.01}` |
+| `Mutation_SproutCopy` | There is another part beside one. | `{"does": "Copy", "appliesTo": "Sprouts", "mutationChance": 0.05, "mutationSize": 0.08}` |
+| `Mutation_SproutExtend` | A part branches, with another at its end. | `{"does": "Extend", "appliesTo": "Sprouts", "mutationChance": 0.05}` |
+| `Mutation_SproutGraft` | A part like one it has turns up somewhere else on its body: an eye on a wing, or an ear on its back. | `{"does": "Graft", "appliesTo": "Sprouts", "mutationChance": 0.05, "mutationSize": 0.08}` |
+| `Mutation_SproutLeap` | Once in a while a part is to grow quite differently: a stub becomes a tail, or a flat ear a horn. | `{"does": "Shift", "appliesTo": "Sprouts", "mutationChance": 0.01, "mutationSize": 0.9}` |
+| `Mutation_SproutLoss` | A part that nothing grows on is left out. | `{"does": "Lose", "appliesTo": "Sprouts", "mutationChance": 0.1}` |
 | `Mutation_SproutMove` | A part sits or points a little differently. | `{"does": "Move", "appliesTo": "Sprouts", "mutationChance": 0.05, "mutationSize": 0.1}` |
-| `Mutation_SproutShift` | A part is to grow a little differently. | `{"does": "Shift", "appliesTo": "Sprouts", "mutationChance": 0.05, "mutationSize": 0.2}` |
+| `Mutation_SproutShift` | A part is to grow a little differently. | `{"does": "Shift", "appliesTo": "Sprouts", "mutationChance": 0.08, "mutationSize": 0.25}` |
+| `Mutation_SproutWander` | Once in a while a part turns up well away from where it was, or points another way. | `{"does": "Move", "appliesTo": "Sprouts", "mutationChance": 0.01, "mutationSize": 0.5}` |
 
 ### OldAgeDefinition
 
@@ -1078,7 +1150,7 @@ How long lives last that nothing else ends, and how they end then. It is no illn
 
 | Name | What it is | All else, as it is written |
 | --- | --- | --- |
-| `OldAge_Morrow` | It lives for about three years, longer in some families and with good care. When its time has come it falls asleep at peace. | `{"comesTo": "life:Species_Morrow", "warningSign": "life:WarningSign_Fading", "fullLifeDays": 1000, "nearDays": 60, "goodbyeDays": 5, "longerBy": [{"moreDays": 120, "scaledBy": [{"quantity": "life:Gene_LongLife"}]}, {"moreDays": 80, "scaledBy": [{"quantity": "life:Trait_Vigor"}]}], "onlyWhen": [{"quantity": "life:Signal_Slumber", "atLeast": 0.5}, {"quantity": "life:State_Stress", "below": 0.5}]}` |
+| `OldAge_Morrow` | It lives for about four months, and up to six in some families and with good care. When its time has come it falls asleep at peace. | `{"comesTo": "life:Species_Morrow", "warningSign": "life:WarningSign_Fading", "fullLifeDays": 120, "nearDays": 10, "goodbyeDays": 3, "longerBy": [{"moreDays": 25, "scaledBy": [{"quantity": "life:Gene_LongLife"}]}, {"moreDays": 35, "scaledBy": [{"quantity": "life:Trait_Vigor"}]}], "onlyWhen": [{"quantity": "life:Signal_Slumber", "atLeast": 0.5}, {"quantity": "life:State_Stress", "below": 0.5}]}` |
 
 ### PairingDefinition
 
@@ -1097,7 +1169,7 @@ A way for two creatures to have young. Everything it asks must hold, and each ho
 
 | Name | What it is | All else, as it is written |
 | --- | --- | --- |
-| `Pairing_Friends` | Two grown pets who have come to enjoy each other's company, after a romp. Each home gets an egg of its own. | `{"meetIn": "Visit", "play": "life:Action_Romp", "notWithin": 3, "offspring": "Siblings", "liking": {"expects": "life:Dimension_Fun", "about": "Other", "firsthand": true, "atLeast": 0.2}, "alsoWhen": [{"duringStage": "life:LifeStage_Adult"}]}` |
+| `Pairing_Friends` | Two grown pets who have come to enjoy each other's company, after a romp, as long as neither is near the end of its life. Each home gets an egg of its own. | `{"meetIn": "Visit", "play": "life:Action_Romp", "notWithin": 3, "offspring": "Siblings", "liking": {"expects": "life:Dimension_Fun", "about": "Other", "firsthand": true, "atLeast": 0.2}, "alsoWhen": [{"noneOf": [{"circumstance": "life:Circumstance_NotGrown"}]}, {"nearItsEnd": false}]}` |
 
 ### PassageKindDefinition
 
@@ -1112,7 +1184,9 @@ A kind of way between two places, such as a door. Written `life:PassageKind_...`
 
 | Name | What it is | All else, as it is written |
 | --- | --- | --- |
+| `PassageKind_Burrow` | A narrow way in under the roots. Little gets through but whoever lives there. | `{"startsOpen": 0.1, "travelSeconds": 10}` |
 | `PassageKind_Door` | A wooden door. It is shut until somebody opens it. | `{"startsOpen": 0, "travelSeconds": 5}` |
+| `PassageKind_Path` | A trodden path that is always open. | `{"startsOpen": 1, "travelSeconds": 30}` |
 
 ### PlaceKindDefinition
 
@@ -1128,8 +1202,13 @@ A kind of place. Written `life:PlaceKind_...`.
 
 | Name | What it is | All else, as it is written |
 | --- | --- | --- |
+| `PlaceKind_Clearing` | A clearing with long grass and flowers, open to all weather. | `{"startsWith": [{"state": "life:State_Openness", "level": 1}, {"state": "life:State_Flowers", "level": 1}], "emits": [{"signal": "life:Signal_Daylight", "level": 1, "to": "Inside", "scaledBy": [{"quantity": "life:Signal_Daylight"}]}, {"signal": "life:Signal_ColdAir", "level": 1, "to": "Inside", "scaledBy": [{"quantity": "life:Signal_Winter"}, {"quantity": "life:State_Openness"}]}, {"signal": "life:Signal_ColdAir", "level": 0.6, "to": "Next", "scaledBy": [{"quantity": "life:Signal_Winter"}, {"quantity": "life:State_Openness"}]}]}` |
+| `PlaceKind_Den` | A dry hollow under the roots of an old tree. It is dim in there, and hardly any weather gets in. | `{"offersAffordance": "life:Affordance_Sheltering", "startsWith": [{"state": "life:State_Openness", "level": 0.05}], "emits": [{"signal": "life:Signal_Daylight", "level": 0.1, "to": "Inside", "scaledBy": [{"quantity": "life:Signal_Daylight"}]}, {"signal": "life:Signal_ColdAir", "level": 1, "to": "Inside", "scaledBy": [{"quantity": "life:Signal_Winter"}, {"quantity": "life:State_Openness"}]}]}` |
 | `PlaceKind_Garden` | A garden, open to all weather. | `{"startsWith": [{"state": "life:State_Openness", "level": 1}], "emits": [{"signal": "life:Signal_Daylight", "level": 1, "to": "Inside", "scaledBy": [{"quantity": "life:Signal_Daylight"}]}, {"signal": "life:Signal_ColdAir", "level": 1, "to": "Inside", "scaledBy": [{"quantity": "life:Signal_Winter"}, {"quantity": "life:State_Openness"}]}, {"signal": "life:Signal_ColdAir", "level": 0.6, "to": "Next", "scaledBy": [{"quantity": "life:Signal_Winter"}, {"quantity": "life:State_Openness"}]}]}` |
-| `PlaceKind_Room` | A room with a window. Little of the winter gets in. | `{"startsWith": [{"state": "life:State_Openness", "level": 0.3}], "emits": [{"signal": "life:Signal_Daylight", "level": 0.8, "to": "Inside", "scaledBy": [{"quantity": "life:Signal_Daylight"}]}, {"signal": "life:Signal_ColdAir", "level": 1, "to": "Inside", "scaledBy": [{"quantity": "life:Signal_Winter"}, {"quantity": "life:State_Openness"}]}]}` |
+| `PlaceKind_Room` | A room with a window. Little of the winter gets in. | `{"offersAffordance": "life:Affordance_Sheltering", "startsWith": [{"state": "life:State_Openness", "level": 0.3}], "emits": [{"signal": "life:Signal_Daylight", "level": 0.8, "to": "Inside", "scaledBy": [{"quantity": "life:Signal_Daylight"}]}, {"signal": "life:Signal_ColdAir", "level": 1, "to": "Inside", "scaledBy": [{"quantity": "life:Signal_Winter"}, {"quantity": "life:State_Openness"}]}]}` |
+| `PlaceKind_Snowfield` | Snow that never melts. It is cold there all year. | `{"startsWith": [{"state": "life:State_Openness", "level": 1}], "emits": [{"signal": "life:Signal_Daylight", "level": 1, "to": "Inside", "scaledBy": [{"quantity": "life:Signal_Daylight"}]}, {"signal": "life:Signal_ColdAir", "level": 0.6, "to": "Inside", "scaledBy": [{"quantity": "life:State_Openness"}]}]}` |
+| `PlaceKind_StreamBank` | The bank of a shallow stream, with smooth stones to lie on in the sun. | `{"offersAffordance": "life:Affordance_Shallow", "startsWith": [{"state": "life:State_Openness", "level": 0.9}, {"state": "life:State_Water", "level": 1}], "emits": [{"signal": "life:Signal_Daylight", "level": 1, "to": "Inside", "scaledBy": [{"quantity": "life:Signal_Daylight"}]}, {"signal": "life:Signal_ColdAir", "level": 1, "to": "Inside", "scaledBy": [{"quantity": "life:Signal_Winter"}, {"quantity": "life:State_Openness"}]}]}` |
+| `PlaceKind_Thicket` | Bushes and low trees that keep off the wind. In late summer it is full of berries. | `{"startsWith": [{"state": "life:State_Openness", "level": 0.5}, {"state": "life:State_Fruiting", "level": 1}], "emits": [{"signal": "life:Signal_Daylight", "level": 0.5, "to": "Inside", "scaledBy": [{"quantity": "life:Signal_Daylight"}]}, {"signal": "life:Signal_ColdAir", "level": 1, "to": "Inside", "scaledBy": [{"quantity": "life:Signal_Winter"}, {"quantity": "life:State_Openness"}]}]}` |
 
 ### ReadingDefinition
 
@@ -1145,15 +1224,22 @@ Something that follows from a body, an age, a place, a home or other quantities,
 
 | Name | What it is | All else, as it is written |
 | --- | --- | --- |
-| `Reading_Age` | How old it is, from hatching to very old. | `{"reckonedFrom": {"ageSince": "Hatching"}, "fullAt": 3000}` |
+| `Reading_Age` | How old it is, from hatching to an age that nobody gets to. | `{"reckonedFrom": {"ageSince": "Hatching"}, "fullAt": 360}` |
 | `Reading_BroadestSurface` | The largest single surface on its back. Parts that have joined are one. | `{"reckonedFrom": {"gathers": "Largest", "multiplies": ["life:Channel_Length", "life:Channel_Flatness"], "where": [{"growsFrom": "life:Region_Back"}]}, "fullAt": 4}` |
 | `Reading_Clutter` | How many things are lying about where it is. | `{"reckonedFrom": {"includes": "Things", "within": "Place"}, "fullAt": 20}` |
 | `Reading_Counterweight` | How much there is on its back to keep its balance with. | `{"reckonedFrom": {"gathers": "Sum", "multiplies": "life:Channel_Length", "where": [{"growsFrom": "life:Region_Back"}, {"wentToward": "life:Direction_Stretch"}]}, "fullAt": 1.5}` |
-| `Reading_GlideSurface` | How much surface its body offers to the air, whichever parts that comes from. | `{"reckonedFrom": {"gathers": "Sum", "multiplies": ["life:Channel_Length", "life:Channel_Width", "life:Channel_Flatness"]}, "fullAt": 4}` |
-| `Reading_Insulation` | How much of it is under thick down. | `{"reckonedFrom": {"gathers": "Count", "where": [{"channel": "life:Channel_Down", "atLeast": 0.4}]}, "fullAt": 4}` |
-| `Reading_Lift` | How well the air carries it: its surface for its size. | `{"reckonedFrom": {"portion": "life:Reading_GlideSurface", "over": "life:Trait_BodySize", "whenNone": 0}, "fullAt": 2}` |
-| `Reading_Missing` | How much it misses somebody: the longer they did nothing together, and the more it has come to like being with them. When they don't come back that eases over the months. | `{"reckonedFrom": {"tie": "Apart", "caredFor": "life:Dimension_Fun", "easesHalfLifeDays": 30}, "fullAt": 6}` |
-| `Reading_Partnership` | For how long it has had a partner. | `{"reckonedFrom": {"tie": "Partners"}, "fullAt": 30}` |
+| `Reading_Crowding` | How many pets there are at home for each place in it. Another place, or a pet that moves to another home, makes it less. | `{"reckonedFrom": {"portion": "life:Reading_PetsAtHome", "over": "life:Reading_PlacesAtHome", "whenNone": 0}, "fullAt": 2}` |
+| `Reading_DownyParts` | How many of its parts are under thick down. | `{"reckonedFrom": {"gathers": "Count", "where": [{"channel": "life:Channel_Down", "atLeast": 0.4}]}, "fullAt": 40}` |
+| `Reading_GlideSurface` | How much of it is surface that it offers to the air, whichever parts that comes from. What it has besides is only weight. | `{"reckonedFrom": {"portion": "life:Reading_Sheets", "over": "life:Reading_SkinnedParts", "whenNone": 0}, "fullAt": 1}` |
+| `Reading_Household` | How many live in a home, with every egg and every place that is promised to one. | `{"reckonedFrom": {"includes": ["Hatched", "Eggs", "Reserved"], "within": "Home"}, "fullAt": 8}` |
+| `Reading_Insulation` | How much of it is under thick down. | `{"reckonedFrom": {"portion": "life:Reading_DownyParts", "over": "life:Reading_SkinnedParts", "whenNone": 0}, "fullAt": 1}` |
+| `Reading_Lift` | How well the air carries it: its surface for its size. | `{"reckonedFrom": {"portion": "life:Reading_GlideSurface", "over": "life:Trait_BodySize", "whenNone": 0}, "fullAt": 0.5}` |
+| `Reading_Missing` | How much it misses somebody: the longer they did nothing together, and the more it has come to like being with them. When they don't come back that eases over the weeks. | `{"reckonedFrom": {"tie": "Apart", "caredFor": "life:Dimension_Fun", "easesHalfLifeDays": 10}, "fullAt": 4}` |
+| `Reading_Partnership` | For how long it has had a partner. | `{"reckonedFrom": {"tie": "Partners"}, "fullAt": 7}` |
+| `Reading_PetsAtHome` | How many pets are about at home. Eggs crowd nobody. | `{"reckonedFrom": {"includes": "Hatched", "within": "Home"}, "fullAt": 12}` |
+| `Reading_PlacesAtHome` | How many places a home has. | `{"reckonedFrom": {"includes": "Places", "within": "Home"}, "fullAt": 6}` |
+| `Reading_Sheets` | How much surface all its parts together offer to the air. | `{"reckonedFrom": {"gathers": "Sum", "multiplies": ["life:Channel_Length", "life:Channel_Width", "life:Channel_Flatness"]}, "fullAt": 40}` |
+| `Reading_SkinnedParts` | How many parts it has that could spread into a sheet. That is settled as its body begins. | `{"reckonedFrom": {"gathers": "Count", "where": [{"channel": "life:Channel_Flatness", "atLeast": 0}]}, "fullAt": 40}` |
 
 ### RegionDefinition
 
@@ -1183,6 +1269,7 @@ Something an entity can be exposed to. An exposure keeps who and what was involv
 | --- | --- | --- | --- |
 | `summary` | text | yes | One plain sentence or two saying what this is. It must be true of the numbers beside it. |
 | `keptFor` | text |  | Of a definition that nothing uses yet: what will use it. Without this the build refuses an unused one. |
+| `makesUpForHours` | number, Hours |  | That this is company: a creature is together with its Partner for as long as it gets this from what the two do, and with nobody by anything else. So being fed, given medicine or beckoned is being together only as far as there is company in it. How many hours of having been apart one minute of it makes up for, at full level, and less at a lower one. Time apart is made up for bit by bit, so nobody who comes back after days has done so with their first touch. Without this it is no company. More means: a short visit makes up for a longer time apart. |
 
 | Name | What it is | All else, as it is written |
 | --- | --- | --- |
@@ -1194,13 +1281,14 @@ Something an entity can be exposed to. An exposure keeps who and what was involv
 | `Signal_BitterTaste` | Something nasty in its mouth. |  |
 | `Signal_Blow` | Being bitten or kicked. |  |
 | `Signal_ColdAir` | Cold air around it. |  |
-| `Signal_Company` | Someone being there for it. |  |
+| `Signal_Company` | Someone being there for it. | `{"makesUpForHours": 24}` |
 | `Signal_Cover` | Being covered, hidden or wrapped up. |  |
 | `Signal_Daylight` | Light from the sky. |  |
 | `Signal_Exertion` | Working its muscles. |  |
 | `Signal_Festivity` | Lights, songs and a good smell in the air. |  |
 | `Signal_GentleTouch` | Being held or stroked kindly. |  |
 | `Signal_Germs` | Someone near being contagious. |  |
+| `Signal_Harvest` | The time of year when things are ripe. |  |
 | `Signal_Heat` | Warmth from something hot nearby. |  |
 | `Signal_KindWords` | Being told in a warm voice how good that was. |  |
 | `Signal_Lamplight` | Light that isn't from the sky. |  |
@@ -1212,6 +1300,7 @@ Something an entity can be exposed to. An exposure keeps who and what was involv
 | `Signal_SavoryTaste` | Something savory in its mouth. |  |
 | `Signal_Slumber` | Being asleep. |  |
 | `Signal_Spoilage` | What spoiled food does inside. |  |
+| `Signal_Startle` | Somebody coming too near. |  |
 | `Signal_SweetTaste` | Something sweet in its mouth. |  |
 | `Signal_Thunderclap` | Thunder overhead. |  |
 | `Signal_Tumbling` | Rolling over head first. |  |
@@ -1239,7 +1328,7 @@ A kind of creature: the core its body is built on, what its founders carry, and 
 
 | Name | What it is | All else, as it is written |
 | --- | --- | --- |
-| `Species_Morrow` | The one kind of creature there is so far. It begins with a pair of ears, a pair of soft bumps on its back, two eyes and a small mouth. None of that is for keeps. | `{"core": "life:Core_Morrow", "temper": "life:Temper_Morrow", "bodyLimits": {"mostParts": 32, "deepestBranching": 4, "mostOccurrences": 12, "additionsPerPassing": 1}, "hatchesWhen": [{"duringStage": "life:LifeStage_RipeEgg"}, {"quantity": "life:State_Incubation", "atLeast": 0.8}], "travelScaledBy": [{"quantity": "life:Reading_Lift", "inverted": true}], "foundsWith": [{"block": "life:Block_Frame", "foundsAlleles": [{"address": "body-growth", "gene": "life:Gene_BodyGrowth", "founderMean": 0.5, "founderSpread": 0.4}, {"address": "muscle-growth", "gene": "life:Gene_MuscleGrowth", "founderMean": 0.5, "founderSpread": 0.4}, {"address": "coat-growth", "gene": "life:Gene_CoatGrowth", "founderMean": 0.5, "founderSpread": 0.4}, {"address": "mutability", "gene": "life:Gene_Mutability", "founderMean": 0.3, "founderSpread": 0.3}]}, {"block": "life:Block_Nature", "foundsAlleles": [{"address": "novelty-seeking", "gene": "life:Gene_NoveltySeeking", "founderMean": 0.5, "founderSpread": 0.4}, {"address": "sociability", "gene": "life:Gene_Sociability", "founderMean": 0.5, "founderSpread": 0.4}, {"address": "stress-reactivity", "gene": "life:Gene_StressReactivity", "founderMean": 0.5, "founderSpread": 0.4}, {"address": "quick-learning", "gene": "life:Gene_QuickLearning", "founderMean": 0.5, "founderSpread": 0.4}]}, {"block": "life:Block_Habits", "foundsAlleles": [{"address": "nocturnal", "gene": "life:Gene_Nocturnal", "founderMean": 0.5, "founderSpread": 0.4}, {"address": "sweet-tooth", "gene": "life:Gene_SweetTooth", "founderMean": 0.5, "founderSpread": 0.4}, {"address": "nimbleness", "gene": "life:Gene_Nimbleness", "founderMean": 0.5, "founderSpread": 0.4}, {"address": "long-life", "gene": "life:Gene_LongLife", "founderMean": 0.5, "founderSpread": 0.4}]}, {"block": "life:Block_Crown", "foundsAlleles": [{"address": "ear-growth", "gene": "life:Gene_EarGrowth", "founderMean": 0.5, "founderSpread": 0.4}], "foundsSprouts": [{"address": "ear", "onRegion": "life:Region_Crown", "along": 0.5, "around": 0.15, "leaning": 0.3, "turned": 0.2, "mirrored": true, "foundsLevels": [{"quality": "life:Channel_Length", "founderMean": 0.4, "founderSpread": 0.3}, {"quality": "life:Channel_Width", "founderMean": 0.3, "founderSpread": 0.2}, {"quality": "life:Channel_Flatness", "founderMean": 0.5, "founderSpread": 0.2}, {"quality": "life:Channel_Down", "founderMean": 0.3, "founderSpread": 0.2}, {"quality": "life:Channel_Hue", "founderMean": 0.5, "founderSpread": 0.5}, {"quality": "life:Channel_Bend", "founderMean": 0.1, "founderSpread": 0.1}, {"quality": "life:Direction_Stretch", "founderMean": 0.6, "founderSpread": 0.3}, {"quality": "life:Direction_Cover", "founderMean": 0.3, "founderSpread": 0.3}]}]}, {"block": "life:Block_Back", "foundsAlleles": [{"address": "webbing", "gene": "life:Gene_Webbing", "founderMean": 0.3, "founderSpread": 0.3}], "foundsSprouts": [{"address": "bud", "onRegion": "life:Region_Back", "along": 0.6, "around": 0.05, "leaning": 0.5, "turned": 0.1, "mirrored": true, "foundsLevels": [{"quality": "life:Channel_Length", "founderMean": 0.4, "founderSpread": 0.3}, {"quality": "life:Channel_Width", "founderMean": 0.3, "founderSpread": 0.3}, {"quality": "life:Channel_Flatness", "founderMean": 0.3, "founderSpread": 0.3}, {"quality": "life:Channel_Joining", "founderMean": 0.2, "founderSpread": 0.2}, {"quality": "life:Channel_Down", "founderMean": 0.3, "founderSpread": 0.3}, {"quality": "life:Channel_Hue", "founderMean": 0.5, "founderSpread": 0.5}, {"quality": "life:Channel_Bend", "founderMean": 0.1, "founderSpread": 0.1}, {"quality": "life:Channel_Hardness", "founderMean": 0.1, "founderSpread": 0.1}, {"quality": "life:Direction_Stretch", "founderMean": 0.4, "founderSpread": 0.4}, {"quality": "life:Direction_Spread", "founderMean": 0.4, "founderSpread": 0.4}, {"quality": "life:Direction_Cover", "founderMean": 0.4, "founderSpread": 0.4}]}]}, {"block": "life:Block_Core", "foundsSprouts": [{"address": "body", "leaning": 0.3, "turned": 0, "foundsLevels": [{"quality": "life:Channel_Length", "founderMean": 0.4, "founderSpread": 0.3}, {"quality": "life:Channel_Width", "founderMean": 0.5, "founderSpread": 0.3}, {"quality": "life:Channel_Bend", "founderMean": 0.2, "founderSpread": 0.2}, {"quality": "life:Channel_Hue", "founderMean": 0.5, "founderSpread": 0.5}]}]}, {"block": "life:Block_Face", "foundsSprouts": [{"address": "eye", "onRegion": "life:Region_Brow", "along": 0.5, "around": 0.12, "leaning": 0.5, "turned": 0.2, "mirrored": true, "foundsLevels": [{"quality": "life:Channel_Length", "founderMean": 0.1, "founderSpread": 0.1}, {"quality": "life:Channel_Width", "founderMean": 0.4, "founderSpread": 0.3}, {"quality": "life:Channel_Seeing", "founderMean": 0.9, "founderSpread": 0.1}, {"quality": "life:Channel_Hue", "founderMean": 0.5, "founderSpread": 0.5}]}, {"address": "spot", "onRegion": "life:Region_Brow", "along": 0.6, "around": 0, "leaning": 0.5, "turned": 0, "foundsLevels": [{"quality": "life:Channel_Length", "founderMean": 0, "founderSpread": 0.1}, {"quality": "life:Channel_Width", "founderMean": 0.1, "founderSpread": 0.1}, {"quality": "life:Channel_Seeing", "founderMean": 0, "founderSpread": 0.2}, {"quality": "life:Channel_Hue", "founderMean": 0.5, "founderSpread": 0.5}]}, {"address": "mouth", "onRegion": "life:Region_Muzzle", "along": 0.5, "around": 0, "leaning": 0.5, "turned": 0, "foundsLevels": [{"quality": "life:Channel_Length", "founderMean": 0.1, "founderSpread": 0.1}, {"quality": "life:Channel_Width", "founderMean": 0.3, "founderSpread": 0.3}, {"quality": "life:Channel_Opening", "founderMean": 0.4, "founderSpread": 0.3}, {"quality": "life:Channel_Hue", "founderMean": 0.5, "founderSpread": 0.5}]}, {"address": "tooth", "onRegion": "life:Region_Muzzle", "along": 0.6, "around": 0.05, "leaning": 0.5, "turned": 0.5, "mirrored": true, "foundsLevels": [{"quality": "life:Channel_Length", "founderMean": 0.1, "founderSpread": 0.1}, {"quality": "life:Channel_Width", "founderMean": 0.1, "founderSpread": 0.1}, {"quality": "life:Channel_Bend", "founderMean": 0.1, "founderSpread": 0.1}, {"quality": "life:Channel_Hardness", "founderMean": 0.8, "founderSpread": 0.2}]}]}]}` |
+| `Species_Morrow` | The one kind of creature there is so far. It begins with a pair of ears, a pair of soft bumps on its back, two eyes, a small mouth, and a stub and a crest that are hardly there. None of that is for keeps. | `{"core": "life:Core_Morrow", "temper": "life:Temper_Morrow", "bodyLimits": {"mostParts": 128, "deepestBranching": 8, "mostOccurrences": 32, "additionsPerPassing": 1}, "hatchesWhen": [{"duringStage": "life:LifeStage_RipeEgg"}, {"quantity": "life:State_Incubation", "atLeast": 0.8}], "travelScaledBy": [{"quantity": "life:Reading_Lift", "inverted": true}], "foundsWith": [{"block": "life:Block_Frame", "foundsAlleles": [{"address": "body-growth", "gene": "life:Gene_BodyGrowth", "founderMean": 0.5, "founderSpread": 0.4}, {"address": "muscle-growth", "gene": "life:Gene_MuscleGrowth", "founderMean": 0.5, "founderSpread": 0.4}, {"address": "coat-growth", "gene": "life:Gene_CoatGrowth", "founderMean": 0.5, "founderSpread": 0.4}, {"address": "mutability", "gene": "life:Gene_Mutability", "founderMean": 0.3, "founderSpread": 0.3}]}, {"block": "life:Block_Nature", "foundsAlleles": [{"address": "novelty-seeking", "gene": "life:Gene_NoveltySeeking", "founderMean": 0.5, "founderSpread": 0.4}, {"address": "sociability", "gene": "life:Gene_Sociability", "founderMean": 0.5, "founderSpread": 0.4}, {"address": "stress-reactivity", "gene": "life:Gene_StressReactivity", "founderMean": 0.5, "founderSpread": 0.4}, {"address": "quick-learning", "gene": "life:Gene_QuickLearning", "founderMean": 0.5, "founderSpread": 0.4}]}, {"block": "life:Block_Habits", "foundsAlleles": [{"address": "nocturnal", "gene": "life:Gene_Nocturnal", "founderMean": 0.5, "founderSpread": 0.4}, {"address": "sweet-tooth", "gene": "life:Gene_SweetTooth", "founderMean": 0.5, "founderSpread": 0.4}, {"address": "nimbleness", "gene": "life:Gene_Nimbleness", "founderMean": 0.5, "founderSpread": 0.4}, {"address": "long-life", "gene": "life:Gene_LongLife", "founderMean": 0.5, "founderSpread": 0.4}]}, {"block": "life:Block_Crown", "foundsAlleles": [{"address": "ear-growth", "gene": "life:Gene_EarGrowth", "founderMean": 0.5, "founderSpread": 0.4}], "foundsSprouts": [{"address": "ear", "onRegion": "life:Region_Crown", "along": 0.5, "around": 0.15, "leaning": 0.3, "turned": 0.2, "mirrored": true, "foundsLevels": [{"quality": "life:Channel_Length", "founderMean": 0.4, "founderSpread": 0.3}, {"quality": "life:Channel_Width", "founderMean": 0.3, "founderSpread": 0.2}, {"quality": "life:Channel_Flatness", "founderMean": 0.5, "founderSpread": 0.2}, {"quality": "life:Channel_Down", "founderMean": 0.3, "founderSpread": 0.2}, {"quality": "life:Channel_Hue", "founderMean": 0.5, "founderSpread": 0.5}, {"quality": "life:Channel_Bend", "founderMean": 0.1, "founderSpread": 0.1}, {"quality": "life:Direction_Stretch", "founderMean": 0.6, "founderSpread": 0.3}, {"quality": "life:Direction_Cover", "founderMean": 0.3, "founderSpread": 0.3}, {"quality": "life:Channel_Lightness", "founderMean": 0.5, "founderSpread": 0.4}, {"quality": "life:Channel_Pattern", "founderMean": 0.2, "founderSpread": 0.3}, {"quality": "life:Channel_Glow", "founderMean": 0, "founderSpread": 0.15}, {"quality": "life:Channel_Clearness", "founderMean": 0, "founderSpread": 0.2}]}, {"address": "crest", "onRegion": "life:Region_Crown", "along": 0.8, "around": 0, "leaning": 0.2, "turned": 0, "foundsLevels": [{"quality": "life:Channel_Length", "founderMean": 0, "founderSpread": 0.15}, {"quality": "life:Channel_Width", "founderMean": 0.1, "founderSpread": 0.1}, {"quality": "life:Channel_Bend", "founderMean": 0.1, "founderSpread": 0.1}, {"quality": "life:Channel_Hardness", "founderMean": 0.5, "founderSpread": 0.4}, {"quality": "life:Channel_Hue", "founderMean": 0.5, "founderSpread": 0.5}, {"quality": "life:Channel_Lightness", "founderMean": 0.5, "founderSpread": 0.4}, {"quality": "life:Channel_Glow", "founderMean": 0, "founderSpread": 0.15}]}]}, {"block": "life:Block_Back", "foundsAlleles": [{"address": "webbing", "gene": "life:Gene_Webbing", "founderMean": 0.3, "founderSpread": 0.3}], "foundsSprouts": [{"address": "bud", "onRegion": "life:Region_Back", "along": 0.6, "around": 0.05, "leaning": 0.5, "turned": 0.1, "mirrored": true, "foundsLevels": [{"quality": "life:Channel_Length", "founderMean": 0.4, "founderSpread": 0.3}, {"quality": "life:Channel_Width", "founderMean": 0.3, "founderSpread": 0.3}, {"quality": "life:Channel_Flatness", "founderMean": 0.3, "founderSpread": 0.3}, {"quality": "life:Channel_Joining", "founderMean": 0.2, "founderSpread": 0.2}, {"quality": "life:Channel_Down", "founderMean": 0.3, "founderSpread": 0.3}, {"quality": "life:Channel_Hue", "founderMean": 0.5, "founderSpread": 0.5}, {"quality": "life:Channel_Bend", "founderMean": 0.1, "founderSpread": 0.1}, {"quality": "life:Channel_Hardness", "founderMean": 0.1, "founderSpread": 0.1}, {"quality": "life:Direction_Stretch", "founderMean": 0.4, "founderSpread": 0.4}, {"quality": "life:Direction_Spread", "founderMean": 0.4, "founderSpread": 0.4}, {"quality": "life:Direction_Cover", "founderMean": 0.4, "founderSpread": 0.4}, {"quality": "life:Channel_Lightness", "founderMean": 0.5, "founderSpread": 0.4}, {"quality": "life:Channel_Pattern", "founderMean": 0.2, "founderSpread": 0.3}, {"quality": "life:Channel_Glow", "founderMean": 0, "founderSpread": 0.15}, {"quality": "life:Channel_Clearness", "founderMean": 0, "founderSpread": 0.2}]}, {"address": "stub", "onRegion": "life:Region_Back", "along": 0.05, "around": 0, "leaning": 0.6, "turned": 0, "foundsLevels": [{"quality": "life:Channel_Length", "founderMean": 0.05, "founderSpread": 0.15}, {"quality": "life:Channel_Width", "founderMean": 0.2, "founderSpread": 0.1}, {"quality": "life:Channel_Flatness", "founderMean": 0.1, "founderSpread": 0.1}, {"quality": "life:Channel_Down", "founderMean": 0.3, "founderSpread": 0.3}, {"quality": "life:Channel_Hue", "founderMean": 0.5, "founderSpread": 0.5}, {"quality": "life:Channel_Bend", "founderMean": 0.2, "founderSpread": 0.2}, {"quality": "life:Direction_Stretch", "founderMean": 0.5, "founderSpread": 0.4}, {"quality": "life:Direction_Cover", "founderMean": 0.4, "founderSpread": 0.4}, {"quality": "life:Channel_Lightness", "founderMean": 0.5, "founderSpread": 0.4}, {"quality": "life:Channel_Pattern", "founderMean": 0.2, "founderSpread": 0.3}, {"quality": "life:Channel_Glow", "founderMean": 0, "founderSpread": 0.15}]}]}, {"block": "life:Block_Core", "foundsSprouts": [{"address": "body", "leaning": 0.3, "turned": 0, "foundsLevels": [{"quality": "life:Channel_Length", "founderMean": 0.4, "founderSpread": 0.3}, {"quality": "life:Channel_Width", "founderMean": 0.5, "founderSpread": 0.3}, {"quality": "life:Channel_Bend", "founderMean": 0.2, "founderSpread": 0.2}, {"quality": "life:Channel_Hue", "founderMean": 0.5, "founderSpread": 0.5}, {"quality": "life:Channel_Lightness", "founderMean": 0.5, "founderSpread": 0.4}, {"quality": "life:Channel_Pattern", "founderMean": 0.2, "founderSpread": 0.3}]}]}, {"block": "life:Block_Face", "foundsSprouts": [{"address": "eye", "onRegion": "life:Region_Brow", "along": 0.5, "around": 0.12, "leaning": 0.5, "turned": 0.2, "mirrored": true, "foundsLevels": [{"quality": "life:Channel_Length", "founderMean": 0.1, "founderSpread": 0.1}, {"quality": "life:Channel_Width", "founderMean": 0.4, "founderSpread": 0.3}, {"quality": "life:Channel_Seeing", "founderMean": 0.9, "founderSpread": 0.1}, {"quality": "life:Channel_Hue", "founderMean": 0.5, "founderSpread": 0.5}, {"quality": "life:Channel_Lightness", "founderMean": 0.5, "founderSpread": 0.4}, {"quality": "life:Channel_Glow", "founderMean": 0, "founderSpread": 0.15}]}, {"address": "spot", "onRegion": "life:Region_Brow", "along": 0.6, "around": 0, "leaning": 0.5, "turned": 0, "foundsLevels": [{"quality": "life:Channel_Length", "founderMean": 0, "founderSpread": 0.1}, {"quality": "life:Channel_Width", "founderMean": 0.1, "founderSpread": 0.1}, {"quality": "life:Channel_Seeing", "founderMean": 0, "founderSpread": 0.2}, {"quality": "life:Channel_Hue", "founderMean": 0.5, "founderSpread": 0.5}, {"quality": "life:Channel_Lightness", "founderMean": 0.5, "founderSpread": 0.4}, {"quality": "life:Channel_Glow", "founderMean": 0, "founderSpread": 0.15}]}, {"address": "mouth", "onRegion": "life:Region_Muzzle", "along": 0.5, "around": 0, "leaning": 0.5, "turned": 0, "foundsLevels": [{"quality": "life:Channel_Length", "founderMean": 0.1, "founderSpread": 0.1}, {"quality": "life:Channel_Width", "founderMean": 0.3, "founderSpread": 0.3}, {"quality": "life:Channel_Opening", "founderMean": 0.4, "founderSpread": 0.3}, {"quality": "life:Channel_Hue", "founderMean": 0.5, "founderSpread": 0.5}]}, {"address": "tooth", "onRegion": "life:Region_Muzzle", "along": 0.6, "around": 0.05, "leaning": 0.5, "turned": 0.5, "mirrored": true, "foundsLevels": [{"quality": "life:Channel_Length", "founderMean": 0.1, "founderSpread": 0.1}, {"quality": "life:Channel_Width", "founderMean": 0.1, "founderSpread": 0.1}, {"quality": "life:Channel_Bend", "founderMean": 0.1, "founderSpread": 0.1}, {"quality": "life:Channel_Hardness", "founderMean": 0.8, "founderSpread": 0.2}]}]}]}` |
 
 ### StateDefinition
 
@@ -1260,12 +1349,15 @@ A condition of a creature, a thing or a place that rises and falls. Every creatu
 
 | Name | What it is | All else, as it is written |
 | --- | --- | --- |
-| `State_Company` | How much it has had of others lately. Only somebody being there for it raises this. | `{"describes": "Creature", "startingLevel": 0.8, "restingLevel": 0, "halfLifeHours": 12}` |
+| `State_Company` | How much it has had of others lately. Only somebody being there for it raises this. | `{"describes": "Creature", "startingLevel": 0.8, "restingLevel": 0, "halfLifeHours": 24}` |
 | `State_Delight` | How much fun it is having. | `{"describes": "Creature", "startingLevel": 0.2, "restingLevel": 0.2, "halfLifeHours": 2, "visible": true, "playerSees": "It wiggles all over."}` |
-| `State_Energy` | The food reserves it has left. Without food they halve in a day and a half. | `{"describes": "Creature", "startingLevel": 0.8, "restingLevel": 0, "halfLifeHours": 36}` |
+| `State_Energy` | The food reserves it has left. Without food they halve in eighteen hours. | `{"describes": "Creature", "startingLevel": 0.8, "restingLevel": 0, "halfLifeHours": 18}` |
+| `State_Flowers` | How many flowers there are. | `{"describes": "Place", "startingLevel": 0}` |
+| `State_Fruiting` | How much grows there that bears fruit. | `{"describes": "Place", "startingLevel": 0}` |
 | `State_Gaps` | How much gets through its walls. | `{"describes": "Thing", "startingLevel": 0}` |
-| `State_Immunity` | How well it fights off a cold. It fades over months. | `{"describes": "Creature", "startingLevel": 0, "restingLevel": 0, "halfLifeHours": 1440}` |
-| `State_Incubation` | How far it is on the way to hatching. Warmth brings it on. | `{"describes": "Creature", "during": "Egg", "startingLevel": 0}` |
+| `State_Hunger` | How hungry it looks. Nothing depends on it: it is there to be seen a day before hunger makes it ill, and gone soon after it has eaten. | `{"describes": "Creature", "startingLevel": 0, "restingLevel": 0, "halfLifeHours": 2, "visible": true, "playerSees": "Its belly has fallen in, and it follows whatever you hold in your hand."}` |
+| `State_Immunity` | How well it fights off a cold. It fades over weeks. | `{"describes": "Creature", "startingLevel": 0, "restingLevel": 0, "halfLifeHours": 240}` |
+| `State_Incubation` | How far it is on the way to hatching. That comes by itself, and warmth brings it on. | `{"describes": "Creature", "during": "Egg", "startingLevel": 0, "restingLevel": 1, "halfLifeHours": 20}` |
 | `State_Infection` | How far a cold has taken hold. | `{"describes": "Creature", "startingLevel": 0, "restingLevel": 0, "halfLifeHours": 24}` |
 | `State_Injury` | How badly it is hurt. It heals by itself over days. | `{"describes": "Creature", "startingLevel": 0, "restingLevel": 0, "halfLifeHours": 48, "visible": true, "playerSees": "It limps, and licks the same spot again and again."}` |
 | `State_Intact` | How much is left of it, eaten or worn away. | `{"describes": "Thing", "startingLevel": 1, "visible": true, "playerSees": "It is whole, or has bites and holes in it."}` |
@@ -1273,13 +1365,15 @@ A condition of a creature, a thing or a place that rises and falls. Every creatu
 | `State_Nausea` | How sick it feels. | `{"describes": "Creature", "startingLevel": 0, "restingLevel": 0, "halfLifeHours": 4, "visible": true, "playerSees": "Its face goes pale, and it turns away from food."}` |
 | `State_Openness` | How far the weather gets in. | `{"describes": "Place", "startingLevel": 0.3}` |
 | `State_Reassurance` | How sure it feels right now that whoever is with it will stay around. It never shows, and rests in the middle within the hour. So each kindness counts, also when there is nothing left to forgive, and each person is judged by what they do themselves. | `{"describes": "Creature", "startingLevel": 0.5, "restingLevel": 0.5, "halfLifeHours": 0.2}` |
+| `State_Restlessness` | How near it is to being off. It leaves within the hour by itself, and at once when somebody gets too near. | `{"describes": "Thing", "startingLevel": 0, "restingLevel": 1, "halfLifeHours": 0.5}` |
 | `State_Rot` | How far it has spoiled. Something fresh is halfway there after two days. | `{"describes": "Thing", "startingLevel": 0, "restingLevel": 1, "halfLifeHours": 48}` |
 | `State_Savoriness` | How savory it tastes. | `{"describes": "Thing", "startingLevel": 0}` |
 | `State_Stress` | How upset it is. | `{"describes": "Creature", "startingLevel": 0.3, "restingLevel": 0.1, "halfLifeHours": 3, "visible": true, "playerSees": "It makes itself small, and whatever it has on its head goes flat, until something calms it."}` |
-| `State_Sulking` | How much it sulks. That is there to be seen, and passes in a day or two. Being held and played with takes it away sooner. | `{"describes": "Creature", "startingLevel": 0, "restingLevel": 0, "halfLifeHours": 24, "visible": true, "playerSees": "It lies flat and looks the other way, but stays where it is."}` |
+| `State_Sulking` | How much it sulks. That is there to be seen, and passes in a day. Being held and played with takes it away sooner. | `{"describes": "Creature", "startingLevel": 0, "restingLevel": 0, "halfLifeHours": 16, "visible": true, "playerSees": "It lies flat and looks the other way, but stays where it is."}` |
 | `State_Sweetness` | How sweet it tastes. | `{"describes": "Thing", "startingLevel": 0}` |
 | `State_Tiredness` | How much it needs sleep. It builds up by itself. | `{"describes": "Creature", "startingLevel": 0.3, "restingLevel": 1, "halfLifeHours": 14, "visible": true, "playerSees": "Its head sinks lower and lower, and it moves more and more slowly."}` |
 | `State_Warmth` | How warm its body is, or the egg it is in. | `{"describes": "Creature", "during": "Both", "startingLevel": 0.6, "restingLevel": 0.6, "halfLifeHours": 1}` |
+| `State_Water` | How much water there is. | `{"describes": "Place", "startingLevel": 0}` |
 
 ### TemperDefinition
 
@@ -1318,11 +1412,14 @@ A kind of thing, described by what it affords and never by which behaviors use i
 | --- | --- | --- |
 | `ThingKind_Apple` | A red apple. It is sweet, and rots. | `{"offersAffordance": ["life:Affordance_Edible", "life:Affordance_Rollable"], "startsWith": [{"state": "life:State_Intact", "level": 1}, {"state": "life:State_Sweetness", "level": 0.9}, {"state": "life:State_Rot", "level": 0}], "goneWhen": [{"quantity": "life:State_Intact", "below": 0.05}]}` |
 | `ThingKind_Ball` | A cloth ball. It wears out. | `{"offersAffordance": "life:Affordance_Rollable", "startsWith": [{"state": "life:State_Intact", "level": 1}], "goneWhen": [{"quantity": "life:State_Intact", "below": 0.05}]}` |
+| `ThingKind_Berries` | A few dark berries that have fallen to the ground. They are sweet, and no more than a bite: nobody lives on them. | `{"offersAffordance": "life:Affordance_Edible", "startsWith": [{"state": "life:State_Intact", "level": 0.2}, {"state": "life:State_Sweetness", "level": 0.6}, {"state": "life:State_Rot", "level": 0}], "goneWhen": [{"anyOf": [{"quantity": "life:State_Intact", "below": 0.05}, {"quantity": "life:State_Rot", "atLeast": 0.9}]}]}` |
 | `ThingKind_Blanket` | A knitted blanket. | `{"offersAffordance": "life:Affordance_Soft", "emits": [{"signal": "life:Signal_Cover", "level": 0.3, "to": "Holder"}]}` |
 | `ThingKind_Brush` | A soft brush for its coat. | `{"offersAffordance": "life:Affordance_Bristly"}` |
+| `ThingKind_Butterfly` | A butterfly. It sits down for a while, and then it is gone. | `{"offersAffordance": "life:Affordance_Skittish", "startsWith": [{"state": "life:State_Restlessness", "level": 0}], "goneWhen": [{"quantity": "life:State_Restlessness", "atLeast": 0.6}]}` |
 | `ThingKind_CardboardBox` | A cardboard box. Some of what is around it gets in through the gaps. | `{"offersAffordance": ["life:Affordance_Hollow", "life:Affordance_Climbable"], "startsWith": [{"state": "life:State_Gaps", "level": 0.4}], "letsThroughScaledBy": [{"quantity": "life:State_Gaps"}], "emits": [{"signal": "life:Signal_Cover", "level": 0.8, "to": "Inside"}]}` |
 | `ThingKind_Cheese` | A piece of hard cheese. It is savory, and keeps. | `{"offersAffordance": "life:Affordance_Edible", "startsWith": [{"state": "life:State_Intact", "level": 1}, {"state": "life:State_Savoriness", "level": 0.9}], "goneWhen": [{"quantity": "life:State_Intact", "below": 0.05}]}` |
 | `ThingKind_Lamp` | An oil lamp. It lights whatever is around it. | `{"emits": [{"signal": "life:Signal_Lamplight", "level": 0.5, "to": "Around"}]}` |
+| `ThingKind_Minnow` | A small fish that stands in the shallow water, and darts away. | `{"offersAffordance": "life:Affordance_Skittish", "startsWith": [{"state": "life:State_Restlessness", "level": 0}], "goneWhen": [{"quantity": "life:State_Restlessness", "atLeast": 0.6}]}` |
 | `ThingKind_Nest` | A nest of leaves and fluff. It keeps an egg warm. | `{"offersAffordance": "life:Affordance_Soft", "emits": [{"signal": "life:Signal_Cover", "level": 0.6, "to": "Inside"}]}` |
 | `ThingKind_Stove` | A small iron stove. It warms whatever is around it. | `{"emits": [{"signal": "life:Signal_Heat", "level": 0.8, "to": "Around"}]}` |
 
@@ -1338,7 +1435,7 @@ A length of time that strengths are given per. It is a unit, not a schedule. Wri
 
 | Name | What it is | All else, as it is written |
 | --- | --- | --- |
-| `Timescale_Day` | For what works over weeks: growing a body and a character. | `{"lastsSeconds": 86400}` |
+| `Timescale_Day` | For what works over days and weeks: growing a body and a character. | `{"lastsSeconds": 86400}` |
 | `Timescale_Hour` | For what works over a day: mood, tiredness, illness and play. | `{"lastsSeconds": 3600}` |
 | `Timescale_Minute` | For what works within a visit: eating, warming up, calming down. | `{"lastsSeconds": 60}` |
 
@@ -1361,13 +1458,13 @@ Something about a creature's body or character that develops. Written `life:Trai
 
 | Name | What it is | All else, as it is written |
 | --- | --- | --- |
-| `Trait_BodySize` | How large it is, with everything on it. How that is shaped is another matter. | `{"aspect": "Body", "developsDuring": "life:Window_BodyGrowth", "startingLevel": 0.1, "playerSees": "It takes up more of its bed than it used to."}` |
-| `Trait_CoatThickness` | How thick its coat is, the down on the body itself. It thickens over weeks of cold and thins again afterwards. | `{"aspect": "Body", "developsDuring": "life:Window_Lifelong", "startingLevel": 0.2, "restingLevel": 0.2, "halfLifeHours": 720, "playerSees": "It looks rounder and fluffier in winter."}` |
-| `Trait_Curiosity` | How drawn it is to the unfamiliar. | `{"aspect": "Character", "developsDuring": "life:Window_Temperament", "startingLevel": 0.5, "playerSeesLow": "It watches new things from its bed until it is sure of them.", "playerSeesHigh": "It goes up to new things before you have put them down."}` |
-| `Trait_MuscleStrength` | How strong it is. Unused muscle wastes away over months. | `{"aspect": "Body", "developsDuring": "life:Window_Lifelong", "startingLevel": 0.2, "restingLevel": 0.2, "halfLifeHours": 720, "playerSees": "It pulls itself up onto things it used to slide off."}` |
+| `Trait_BodySize` | How large it is, with everything on it. How that is shaped is another matter. | `{"aspect": "Body", "developsDuring": "life:Window_BodyGrowth", "startingLevel": 0.1, "playerSees": "It fills more of the place where it sleeps than it used to."}` |
+| `Trait_CoatThickness` | How thick its coat is, the down on the body itself. It thickens over days of cold and thins again afterwards. | `{"aspect": "Body", "developsDuring": "life:Window_Lifelong", "startingLevel": 0.2, "restingLevel": 0.2, "halfLifeHours": 120, "playerSees": "It looks rounder and fluffier in winter."}` |
+| `Trait_Curiosity` | How drawn it is to the unfamiliar. | `{"aspect": "Character", "developsDuring": "life:Window_Temperament", "startingLevel": 0.5, "playerSeesLow": "It watches new things from a way off until it is sure of them.", "playerSeesHigh": "It goes up to new things before you have put them down."}` |
+| `Trait_MuscleStrength` | How strong it is. Unused muscle wastes away over weeks. | `{"aspect": "Body", "developsDuring": "life:Window_Lifelong", "startingLevel": 0.2, "restingLevel": 0.2, "halfLifeHours": 120, "playerSees": "It pulls itself up onto things it used to slide off."}` |
 | `Trait_Trustfulness` | How far it leans toward expecting well of others. | `{"aspect": "Character", "developsDuring": "life:Window_EarlyBond", "startingLevel": 0.4, "playerSeesLow": "It keeps its distance at first, and chooses its friends with care.", "playerSeesHigh": "It comes up to anyone, and falls asleep where it likes."}` |
-| `Trait_Tumbling` | How well it rolls over head first. It gets better by doing it and by seeing it done well, and what isn't done for months is lost again. | `{"aspect": "Body", "developsDuring": "life:Window_Lifelong", "startingLevel": 0.05, "restingLevel": 0.05, "halfLifeHours": 720, "playerSees": "It comes out of its roll on its feet, where it used to land on its side."}` |
-| `Trait_Vigor` | How well its body has kept. Good food and calm days build it up over a whole life, and it only ever adds to that life. | `{"aspect": "Body", "developsDuring": "life:Window_Lifelong", "startingLevel": 0.4, "restingLevel": 0.4, "halfLifeHours": 4320, "playerSees": "Its coat shines, and it is still quick on its feet for its age."}` |
+| `Trait_Tumbling` | How well it rolls over head first. It gets better by doing it and by seeing it done well, and what isn't done for weeks is lost again. | `{"aspect": "Body", "developsDuring": "life:Window_Lifelong", "startingLevel": 0.05, "restingLevel": 0.05, "halfLifeHours": 240, "playerSees": "It comes out of its roll on its feet, where it used to land on its side."}` |
+| `Trait_Vigor` | How well its body has kept. Good food and calm days build it up over a whole life, and it only ever adds to that life. | `{"aspect": "Body", "developsDuring": "life:Window_Lifelong", "startingLevel": 0.4, "restingLevel": 0.4, "halfLifeHours": 960, "playerSees": "Its coat shines, and it is still quick on its feet for its age."}` |
 
 ### WarningSignDefinition
 
@@ -1385,7 +1482,7 @@ Something a player can see when a creature is unwell, or when its life is nearin
 | `WarningSign_Cowering` | Fear that doesn't pass. | `{"playerSees": "It keeps to a corner and flinches.", "playerHint": "It is frightened. Wrap it up, or give it somewhere to hide."}` |
 | `WarningSign_Fading` | A long life that is coming to its end. | `{"playerSees": "Its colors have grown pale, and it likes to lie still and be near you.", "playerHint": "It has grown very old, and its life is coming to its end. Nothing is wrong, and there is nothing to cure. You still have days together."}` |
 | `WarningSign_Limping` | A wound that is getting worse. | `{"playerSees": "It drags one foot and hides its side.", "playerHint": "It is badly hurt. Dress its wounds, and keep it away from whoever did it."}` |
-| `WarningSign_Listless` | Weakness from hunger. | `{"playerSees": "It lies still and ignores its toys.", "playerHint": "It is too weak to play. It needs food."}` |
+| `WarningSign_Listless` | Weakness from hunger. | `{"playerSees": "It lies still, and nothing makes it get up.", "playerHint": "It is too weak to play. It needs food."}` |
 | `WarningSign_Queasy` | A stomach that is upset. | `{"playerSees": "It lies curled around its belly.", "playerHint": "Something it ate has made it sick. Medicine will settle its stomach."}` |
 | `WarningSign_Shivering` | A body growing cold. | `{"playerSees": "It trembles and pulls itself in small.", "playerHint": "It is very cold. Wrap it in something soft."}` |
 | `WarningSign_Sneezing` | A cold running its course. | `{"playerSees": "It sneezes again and again, and each time all of it jumps.", "playerHint": "It has a cold, and others can catch it. Medicine will help."}` |
@@ -1407,13 +1504,13 @@ The part of life in which something can develop, and what becomes of it afterwar
 
 | Name | What it is | All else, as it is written |
 | --- | --- | --- |
-| `Window_BodyGrowth` | When its body grows, fastest in the middle. | `{"countsFrom": "Hatching", "opensAtDay": 0, "closesAtDay": 90, "plasticityCurve": "Peaked", "afterClosing": "Irreversible"}` |
-| `Window_Budding` | When a bud can still go any way. | `{"countsFrom": "Hatching", "opensAtDay": 1, "closesAtDay": 14, "plasticityCurve": "Constant", "afterClosing": "Irreversible"}` |
-| `Window_EarlyBond` | When it learns whether others can be relied on. What is learned then goes deepest. | `{"countsFrom": "Hatching", "opensAtDay": 0, "closesAtDay": 28, "plasticityCurve": "Falling", "afterClosing": "Resistant", "plasticityAfterClosing": 0.15}` |
-| `Window_InTheEgg` | The first days of all, which most spend in the egg. | `{"countsFrom": "Beginning", "opensAtDay": 0, "closesAtDay": 3, "plasticityCurve": "Constant", "afterClosing": "Irreversible"}` |
+| `Window_BodyGrowth` | When its body grows, fastest in the middle. | `{"countsFrom": "Hatching", "opensAtDay": 0, "closesAtDay": 13, "plasticityCurve": "Peaked", "afterClosing": "Irreversible"}` |
+| `Window_Budding` | The first days, when a bud can still go any way. | `{"countsFrom": "Hatching", "opensAtDay": 0.5, "closesAtDay": 3, "plasticityCurve": "Constant", "afterClosing": "Irreversible"}` |
+| `Window_EarlyBond` | When it learns whether others can be relied on. What is learned then goes deepest. | `{"countsFrom": "Hatching", "opensAtDay": 0, "closesAtDay": 5, "plasticityCurve": "Falling", "afterClosing": "Resistant", "plasticityAfterClosing": 0.15}` |
+| `Window_InTheEgg` | The first two days of all, which most spend in the egg. | `{"countsFrom": "Beginning", "opensAtDay": 0, "closesAtDay": 2, "plasticityCurve": "Constant", "afterClosing": "Irreversible"}` |
 | `Window_Lifelong` | For what never stops adapting. | `{"countsFrom": "Hatching", "opensAtDay": 0, "plasticityCurve": "Constant", "afterClosing": "Flexible"}` |
-| `Window_PartGrowth` | When the parts of its body grow, fastest at first. | `{"countsFrom": "Hatching", "opensAtDay": 1, "closesAtDay": 42, "plasticityCurve": "Falling", "afterClosing": "Irreversible"}` |
-| `Window_Temperament` | When its character takes shape. | `{"countsFrom": "Hatching", "opensAtDay": 1, "closesAtDay": 60, "plasticityCurve": "Falling", "afterClosing": "Resistant", "plasticityAfterClosing": 0.1}` |
+| `Window_PartGrowth` | When the parts of its body grow, fastest at first. | `{"countsFrom": "Hatching", "opensAtDay": 0.5, "closesAtDay": 10, "plasticityCurve": "Falling", "afterClosing": "Irreversible"}` |
+| `Window_Temperament` | When its character takes shape. | `{"countsFrom": "Hatching", "opensAtDay": 0.5, "closesAtDay": 10, "plasticityCurve": "Falling", "afterClosing": "Resistant", "plasticityAfterClosing": 0.1}` |
 
 ### WorldRulesDefinition
 
@@ -1441,32 +1538,24 @@ The numbers that belong to the world and not to any kind in it. There is exactly
 
 | Name | What it is | All else, as it is written |
 | --- | --- | --- |
-| `WorldRules_Standard` | The numbers of every world. | `{"longestStepSeconds": 60, "happeningChanceEverySeconds": 60, "intentSettlesAfterSeconds": 1, "retryAfterSeconds": 60, "travelSeconds": 20, "longestTrustedAbsence": 720, "partnersAtOnce": 1, "bondsKeptDays": 60, "occurrencesKeptHours": 48, "inputsKeptHours": 72, "impressionsKept": 500, "sightingsKept": 100, "firstExperiencesKept": 200, "sharedExperiencesKept": 300, "experiencesKeptHours": 72}` |
+| `WorldRules_Standard` | The numbers of every world. | `{"longestStepSeconds": 60, "happeningChanceEverySeconds": 60, "intentSettlesAfterSeconds": 1, "retryAfterSeconds": 60, "travelSeconds": 20, "longestTrustedAbsence": 168, "partnersAtOnce": 1, "bondsKeptDays": 21, "occurrencesKeptHours": 48, "inputsKeptHours": 72, "impressionsKept": 500, "sightingsKept": 100, "firstExperiencesKept": 200, "sharedExperiencesKept": 300, "experiencesKeptHours": 72}` |
 
 ### The direction climates
 
 | Name | What it is | All else, as it is written |
 | --- | --- | --- |
-| `HomeKind_Burrow` | A warm hole in the ground, where hardly any weather gets in. | `{"opensWith": "life:PlaceKind_Den", "policy": "life:HomePolicy_Family", "mostInWorld": 1}` |
-| `HomeKind_Cabin` | A hut high up in the snow. Whoever grows up there grows thick down. | `{"opensWith": ["life:PlaceKind_Room", "life:PlaceKind_Snowfield"], "policy": "life:HomePolicy_Family", "mostInWorld": 1}` |
-| `PlaceKind_Den` | A dim room under the ground. | `{"startsWith": [{"state": "life:State_Openness", "level": 0.05}], "emits": [{"signal": "life:Signal_Daylight", "level": 0.1, "to": "Inside", "scaledBy": [{"quantity": "life:Signal_Daylight"}]}, {"signal": "life:Signal_ColdAir", "level": 1, "to": "Inside", "scaledBy": [{"quantity": "life:Signal_Winter"}, {"quantity": "life:State_Openness"}]}]}` |
-| `PlaceKind_Snowfield` | Snow that never melts. It is cold there all year. | `{"startsWith": [{"state": "life:State_Openness", "level": 1}], "emits": [{"signal": "life:Signal_Daylight", "level": 1, "to": "Inside", "scaledBy": [{"quantity": "life:Signal_Daylight"}]}, {"signal": "life:Signal_ColdAir", "level": 0.6, "to": "Inside", "scaledBy": [{"quantity": "life:State_Openness"}]}]}` |
+| `HomePolicy_Family` | Everyone in the family is welcome, however many there are. |  |
 
 ### The direction crowding
 
 | Name | What it is | All else, as it is written |
 | --- | --- | --- |
-| `HomeKind_Cottage` | A small house with a garden. There can be two of them. | `{"opensWith": ["life:PlaceKind_Room", "life:PlaceKind_Garden"], "policy": "life:HomePolicy_Family", "mostInWorld": 2}` |
-| `Influence_CrowdingOnStress` | A crowd at home wears on it. A few more hardly count, and many do. | `{"cause": "life:Reading_Crowding", "effect": "life:State_Stress", "strength": 0.2, "strengthPer": "life:Timescale_Hour", "responseCurve": "Steep"}` |
-| `Reading_Crowding` | How many pets there are at home for each place in it. Another room, or a pet that moves out, makes it less. | `{"reckonedFrom": {"portion": "life:Reading_PetsAtHome", "over": "life:Reading_PlacesAtHome", "whenNone": 0}, "fullAt": 4}` |
-| `Reading_PetsAtHome` | How many pets are about at home. Eggs crowd nobody. | `{"reckonedFrom": {"includes": "Hatched", "within": "Home"}, "fullAt": 12}` |
-| `Reading_PlacesAtHome` | How many places a home has. | `{"reckonedFrom": {"includes": "Places", "within": "Home"}, "fullAt": 6}` |
+| `HomePolicy_Family` | Everyone in the family is welcome, however many there are. |  |
 
 ### The direction hard-limit
 
 | Name | What it is | All else, as it is written |
 | --- | --- | --- |
-| `HomeKind_Cottage` | A small house with a garden. There can be two of them. | `{"opensWith": ["life:PlaceKind_Room", "life:PlaceKind_Garden"], "policy": "life:HomePolicy_Family", "mostInWorld": 2}` |
 | `HomePolicy_Family` | Four live here at most, and an egg that is promised a place counts. | `{"admitWhen": [{"quantity": "life:Reading_Household", "atMost": 4}]}` |
 | `Reading_Household` | How many live in a home, with every egg and every place that is promised to one. | `{"reckonedFrom": {"includes": ["Hatched", "Eggs", "Reserved"], "within": "Home"}, "fullAt": 4}` |
 
@@ -1474,23 +1563,13 @@ The numbers that belong to the world and not to any kind in it. There is exactly
 
 | Name | What it is | All else, as it is written |
 | --- | --- | --- |
-| `Pairing_Friends` | Any two grown pets of one home, whenever their player says so. There is one egg, and it stays. | `{"meetIn": "Home", "offspring": "Siblings", "alsoWhen": [{"duringStage": "life:LifeStage_Adult"}]}` |
+| `Pairing_Friends` | Any two grown pets of one home, whenever their player says so. There is one egg, and it stays. | `{"meetIn": "Home", "offspring": "Siblings", "alsoWhen": [{"noneOf": [{"circumstance": "life:Circumstance_NotGrown"}]}, {"nearItsEnd": false}]}` |
 
-### The direction mix
+### The direction plain
 
 | Name | What it is | All else, as it is written |
 | --- | --- | --- |
-| `HomeKind_Burrow` | A warm hole in the ground, where hardly any weather gets in. | `{"opensWith": "life:PlaceKind_Den", "policy": "life:HomePolicy_Family", "mostInWorld": 1}` |
-| `HomeKind_Cabin` | A hut high up in the snow. Whoever grows up there grows thick down. | `{"opensWith": ["life:PlaceKind_Room", "life:PlaceKind_Snowfield"], "policy": "life:HomePolicy_Family", "mostInWorld": 1}` |
-| `HomeKind_Cottage` | A small house with a garden. There can be two of them. | `{"opensWith": ["life:PlaceKind_Room", "life:PlaceKind_Garden"], "policy": "life:HomePolicy_Family", "mostInWorld": 2}` |
-| `HomePolicy_Family` | Eight live here at most. Long before that they get on each other's nerves. | `{"admitWhen": [{"quantity": "life:Reading_Household", "atMost": 8}]}` |
-| `Influence_CrowdingOnStress` | A crowd at home wears on it. A few more hardly count, and many do. | `{"cause": "life:Reading_Crowding", "effect": "life:State_Stress", "strength": 0.2, "strengthPer": "life:Timescale_Hour", "responseCurve": "Steep"}` |
-| `PlaceKind_Den` | A dim room under the ground. | `{"startsWith": [{"state": "life:State_Openness", "level": 0.05}], "emits": [{"signal": "life:Signal_Daylight", "level": 0.1, "to": "Inside", "scaledBy": [{"quantity": "life:Signal_Daylight"}]}, {"signal": "life:Signal_ColdAir", "level": 1, "to": "Inside", "scaledBy": [{"quantity": "life:Signal_Winter"}, {"quantity": "life:State_Openness"}]}]}` |
-| `PlaceKind_Snowfield` | Snow that never melts. It is cold there all year. | `{"startsWith": [{"state": "life:State_Openness", "level": 1}], "emits": [{"signal": "life:Signal_Daylight", "level": 1, "to": "Inside", "scaledBy": [{"quantity": "life:Signal_Daylight"}]}, {"signal": "life:Signal_ColdAir", "level": 0.6, "to": "Inside", "scaledBy": [{"quantity": "life:State_Openness"}]}]}` |
-| `Reading_Crowding` | How many pets there are at home for each place in it. Another room, or a pet that moves out, makes it less. | `{"reckonedFrom": {"portion": "life:Reading_PetsAtHome", "over": "life:Reading_PlacesAtHome", "whenNone": 0}, "fullAt": 4}` |
-| `Reading_Household` | How many live in a home, with every egg and every place that is promised to one. | `{"reckonedFrom": {"includes": ["Hatched", "Eggs", "Reserved"], "within": "Home"}, "fullAt": 8}` |
-| `Reading_PetsAtHome` | How many pets are about at home. Eggs crowd nobody. | `{"reckonedFrom": {"includes": "Hatched", "within": "Home"}, "fullAt": 12}` |
-| `Reading_PlacesAtHome` | How many places a home has. | `{"reckonedFrom": {"includes": "Places", "within": "Home"}, "fullAt": 6}` |
+| `HomePolicy_Family` | Everyone in the family is welcome, however many there are. |  |
 
 ## Every part
 
@@ -1504,8 +1583,8 @@ Where a field holds one of these, any of its kinds can be written. The one field
 | `Occasion` | `Anniversary` and `DateOfYear` |
 | `PartTest` | `DirectionTest`, `ItselfTest`, `MeasureTest` and `RegionTest` |
 | `Reckoning` | `Age`, `BetweenTwo`, `BodyMeasure`, `HeadCount` and `Ratio` |
-| `SimpleTest` | `CircumstanceTest`, `ExpectationTest`, `QuantityTest` and `StageTest` |
-| `Test` | `AnyOfTest`, `CircumstanceTest`, `ExpectationTest`, `NoneOfTest`, `QuantityTest` and `StageTest` |
+| `SimpleTest` | `CircumstanceTest`, `ExpectationTest`, `LastDaysTest`, `QuantityTest` and `StageTest` |
+| `Test` | `AnyOfTest`, `CircumstanceTest`, `ExpectationTest`, `LastDaysTest`, `NoneOfTest`, `QuantityTest` and `StageTest` |
 
 ### Age
 
@@ -1714,7 +1793,7 @@ One channel that shares an allocation.
 | Field | Holds | Needed | What it means |
 | --- | --- | --- | --- |
 | `channel` | the name of a `GrowthChannelDefinition` | yes | The channel it is about. |
-| `takes` | number, Level | yes | The share of the whole that one part takes whose measure is full. Less of the measure takes as much less. More means: it leaves less for everything else. |
+| `takes` | number, Amount | yes | What one part takes whose measure is full, where the first part of a body brings 1. Less of the measure takes as much less. More means: it leaves less for everything else. |
 
 ### HeadCount
 
@@ -1752,6 +1831,14 @@ Passes when it is the body itself, or when it is a part on that, whichever is as
 | Field | Holds | Needed | What it means |
 | --- | --- | --- | --- |
 | `bodyItself` | true or false | yes | True: only the body itself, which is attached to nothing. False: only the parts on it. |
+
+### LastDaysTest
+
+Passes when Self's life is nearing its end by nothing but its age, or when it isn't, whichever is asked for. That depends on what somebody inherited and became, so no stage of life can say it. It is recognized by its `nearItsEnd`.
+
+| Field | Holds | Needed | What it means |
+| --- | --- | --- | --- |
+| `nearItsEnd` | true or false | yes | True: only once that shows. False: only as long as it doesn't, as it never does in an egg or in somebody who doesn't grow old. |
 
 ### Making
 
@@ -1800,6 +1887,16 @@ Passes when none of its tests does. It is recognized by its `noneOf`.
 | Field | Holds | Needed | What it means |
 | --- | --- | --- | --- |
 | `noneOf` | `SimpleTest`, one or several | yes | The tests of which none may pass. |
+
+### OpeningPassage
+
+A passage between two of the places a new home opens with. It is made with them, as open as its kind startsOpen.
+
+| Field | Holds | Needed | What it means |
+| --- | --- | --- | --- |
+| `oneEnd` | the name of a `PlaceKindDefinition` | yes | The place at one end, by its kind: a home opens with one of each. |
+| `otherEnd` | the name of a `PlaceKindDefinition` | yes | The place at the other end. Which of the two is named first makes no difference. |
+| `passageKind` | the name of a `PassageKindDefinition` | yes | Its kind. |
 
 ### Pull
 
@@ -1884,7 +1981,7 @@ The names a field can have where it holds a choice. Each list is declared once, 
 | `BondTurn` | Begins, Ends | What an action does to what is between its Doer and its Other once it is Completed. Begins: from then on they are partners. Ends: they are no longer. |
 | `Combining` | Added, Highest | What a gene comes to that is at several addresses. Added: all of them together, never above full, so more of them can go beyond what one could. Highest: the highest alone, so more of them only make it surer. |
 | `Counted` | Hatched, Eggs, Reserved, Guests, Things, Places | Who and what a head count includes. Hatched: living creatures that have hatched. Eggs: creatures that haven't. Reserved: places kept free for children that haven't come yet, which only a home has. Guests: whoever is there from another world in a visit. Things: things that aren't Gone. Places: places. |
-| `Credited` | Doer, Other, Partner, Thing, Tool, Place, Action, Answer | What can get the credit for how something turned out: a Role, Partner, Action or Answer. Partner: the other of Doer and Other, as seen by the one who learns, and nobody for someone who was neither. Action: the action or happening itself. Answer: what whoever learns did because of a sign, together with that sign and whoever gave it. Whoever learns is never credited, in whatever role. |
+| `Credited` | Doer, Other, Partner, Thing, Tool, Place, Action, Answer | What can get the credit for how something turned out: a Role, Partner, Action or Answer. Partner: whoever the one who learns is with, as in a Role: nobody for someone who was neither Doer nor Other, or who did something to a caretaker that wasn't playing. Action: the action or happening itself. Answer: what whoever learns did because of a sign, together with that sign and whoever gave it. Whoever learns is never credited, in whatever role. |
 | `Curve` | Linear, Saturating, Steep, Centered | What becomes of a level before it counts. Linear: twice as much counts twice as much. Saturating: a little already counts, and more of it adds less and less. Steep: a little hardly counts, only a lot of it does. Centered: a low level pushes the other way, and one in the middle doesn't push. All but Centered give nothing at 0, and all are full at 1. |
 | `DayOf` | Hatched, Met, Lost | What a day is remembered for by a creature. Hatched: it came out of its egg. Met: it first did something together with somebody, and there is one such day for each. Lost: somebody it had done something with died, or of somebody elsewhere, was heard to have. |
 | `Described` | Creature, Thing, Place | What can have a state. |
@@ -1898,7 +1995,7 @@ The names a field can have where it holds a choice. Each list is declared once, 
 | `Meeting` | Visit, Home | Where two can come together. Visit: they live in different worlds, and one visits the other. Home: both live in one home. |
 | `Moment` | Start, Completion | When in an action. Start: as it starts. Completion: only once it is Completed. |
 | `Movement` | ThingToDoer, ThingToOther, ThingIntoTool, ThingToPlace, DoerIntoThing, DoerToPlace, DoerToOther | What goes where, by role. ThingIntoTool: the thing goes inside the tool, such as a pebble into a box. ThingToPlace: the thing is put down in the place. |
-| `MutationKind` | Shift, Copy, Lose, Move, Extend | What can happen to an occurrence as it is passed on. Shift: a level in it changes a little. Copy: there is another like it at a new address. A sprout's sits beside it on the same thing, and never exactly where it does. Lose: it is left out, unless something was attached to it before anything was lost. Move: a sprout sits or leans a little differently on the same parent. Extend: another sprout like it, at a new address, grows from its far end. What it began as keeps its address. The sprout that is the body itself only ever has a Shift or a Move, because there is always exactly one. |
+| `MutationKind` | Shift, Copy, Lose, Move, Extend, Graft | What can happen to an occurrence as it is passed on. Shift: a level in it changes a little. Copy: there is another like it at a new address. A sprout's sits beside it on the same thing, and never exactly where it does. Lose: it is left out, unless something was attached to it before anything was lost. Move: a sprout sits or leans a little differently on the same parent. Extend: another sprout like it, at a new address, grows from its far end. What it began as keeps its address. Graft: another sprout like it, at a new address, turns up by some other sprout of the same set, in whatever block that is: beside it or on it. So an eye can come to sit on a wing, or a horn among the teeth. What is there on both sides stays so, and what is there once is there on both sides beside or on something that is. The sprout that is the body itself only ever has a Shift or a Move, because there is always exactly one. |
 | `OfferOutcome` | Final, Refused, Withdrawn, Ended | What became of an offer. Final: both homes approved the pairing it is in. Refused: the home it was made to turned it down. Withdrawn: the player who made it gave it up, so this home's child never comes. Ended: the visit was over, or the two may be kin, before this home approved anything with it. |
 | `OffspringKind` | Siblings, Twins | What children of one pairing are to each other. Siblings: each is a conception of its own, with a genetic origin of its own. Twins: all come from one, with one genetic origin and the same genome. |
 | `OtherKind` | Egg, Hatched, Caretaker, Guest | Whom an action can be done to or with. Egg: a creature that hasn't hatched. Hatched: a creature that has. Caretaker: a caretaker. Guest: somebody from another world, and only in a visit. |
@@ -1909,7 +2006,7 @@ The names a field can have where it holds a choice. Each list is declared once, 
 | `Phase` | Boundary, Step | When a system runs. Boundary: at a boundary, all at once. Step: once the end of a step is reached, to work out what happened across it. |
 | `PlasticityCurve` | Constant, Falling, Peaked | How open to change development is while its window is open. Constant: fully, throughout. Falling: fully at first, then down to what is left after closing. Peaked: up to full in the middle, then back down. |
 | `PortraitOccasion` | StageBegins, Hatches, Dies | What a portrait is taken for. StageBegins: a stage of life begins. Hatches: it comes out of its egg, also when a stage begins with that. Dies: its life has ended. |
-| `Primitive` | Length, Width, Flatness, Joining, Cover, Hue, Bend, Hardness, Opening, Seeing | What a growth channel measures, for whoever draws a part, or the body itself, or reckons with it. Length: how far it reaches. Width: how broad it is. Flatness: from round at 0 to a thin sheet at 1. Joining: how readily it becomes one surface with a neighbor. Cover: how thickly it is covered with hair or down. Hue: where its color is on a circle of them. Which color that is, and which way they run, is for whoever draws it. Bend: how far it curves along its length, from straight at 0 to wound round and round at 1. Hardness: from soft at 0 to as hard as horn at 1. Opening: how far it opens, as a mouth does, and not at all at 0. Seeing: how much of it is an eye, from nothing at 0 to all of it at 1. |
+| `Primitive` | Length, Width, Flatness, Joining, Cover, Hue, Bend, Hardness, Opening, Seeing, Lightness, Pattern, Glow, Clearness | What a growth channel measures, for whoever draws a part, or the body itself, or reckons with it. Length: how far it reaches. Width: how broad it is. Flatness: from round at 0 to a thin sheet at 1. Joining: how readily it becomes one surface with a neighbor. Cover: how thickly it is covered with hair or down. Hue: where its color is on a circle of them. Which color that is, and which way they run, is for whoever draws it. Bend: how far it curves along its length, from straight at 0 to wound round and round at 1. Hardness: from soft at 0 to as hard as horn at 1. Opening: how far it opens, as a mouth does, and not at all at 0. Seeing: how much of it is an eye, from nothing at 0 to all of it at 1. Lightness: how light its color is, from nearly black at 0 to nearly white at 1. Pattern: how far it is marked with a second color, from plain at 0 to all over at 1. Which marks those are is for whoever draws it. Glow: how much light it gives by itself, from none at 0. Clearness: how far one can see through it, from not at all at 0 to clear as glass at 1. |
 | `Reach` | Place, World | How far a happening goes. Place: it begins in each place separately and stays there. World: it begins once and is everywhere. |
 | `RiseOrFall` | Rises, Falls | Which way a state goes. |
 | `Role` | Doer, Other, Partner, Thing, Tool, Place | What someone or something is in an action, a happening or an exposure, as a rule speaks of it. Partner: whoever Self is with in it, which is the other one of Doer and Other, whichever of the two Self is. Nobody is for somebody who is neither. And a caretaker is with a creature only in what that caretaker does: whatever it does to one by itself, it does alone. Doer: the agent who does it. Other: the agent it is done to or with. Thing: the thing it is done with or to. Tool: a second thing that is used for it, such as a brush. Place: the place that takes part or, of an action that involves none, the one its Doer is in. |
@@ -1919,7 +2016,7 @@ The names a field can have where it holds a choice. Each list is declared once, 
 | `Side` | Good, Bad | Which half of an expectation counts. Good: how good it is, nothing if it is bad. Bad: how bad it is, nothing if it is good. |
 | `Surroundings` | Thing, Place, Home | How far around a reader is looked. Thing: the inside of the thing that it is, or else of the one it is in. Place: the place it is in, or that it is. Home: every place of the home it is in, or that it is. |
 | `SystemStatus` | Planned, Active | Whether a system is there. Planned: only its declaration is. Active: the simulation runs it. |
-| `Tie` | Known, Apart, Partners | What there is between a creature and somebody it has done something with, in days. Known: since they first did something together. Apart: since they last did. While they are doing something it is still counted from the time before that, so a reunion is felt for as long as it lasts. Partners: since they became partners. Whoever is no partner of theirs, or not any more, has no such reading, and neither has anybody of whom one of the two is known to have died. |
+| `Tie` | Known, Apart, Partners | What there is between a creature and somebody whose company it has had, in days. Known: since it first had that. Apart: since it has been without them, less what their company has made up for since. So a reunion is felt until enough of that has been made up for, whatever they do first. Partners: since they became partners. Whoever is no partner of theirs, or not any more, has no such reading, and neither has anybody of whom one of the two is known to have died. |
 | `Unmatched` | Alone, AgainstNothing | What an allele gives when there is none at its address in the other set. Alone: its own level, as if there were two of it. AgainstNothing: what it would give beside one at level 0. |
 | `VariantsGrownFrom` | First, Second, Both | Which variant of a block one body grows from. First, Second: the one in its firstSet or its secondSet alone. Both: what lies halfway between the two, which only the body itself ever does. |
 | `WhichOfTwo` | First, Second | Which of two that are in an order everybody agrees on: the two sets of a genome, or the two pets of a visit. |
@@ -1930,7 +2027,7 @@ The components of each entity. First comes what is settled as it begins, such as
 
 ### Caretaker
 
-A player, as the creatures know them. Always in the world, wherever the app put them, whether or not the app is open.
+A player, as the creatures know them: somebody who watches, comes near and comes to be trusted or not. They don't have to live there. Always in the world, wherever the app put them, whether or not the app is open.
 
 | Component | What it says | Holds | Kept |
 | --- | --- | --- | --- |
@@ -1972,7 +2069,7 @@ One living being that lives here, or one that has died. Until it hatches it is a
 | `Ailments` | What it is suffering from. | ailments (Ailment) | until it is over |
 | `Experiences` | What it has been through, kept for one reason or another. One experience can be kept for several: it is the same one in each of these lists, by its serial, and is gone once none of them has it. | firstExperiences (Experience), lateExperiences (Experience), sharedExperiences (Experience) | while it is among those that matter most; for some hours |
 | `Impressions` | What it has learned to expect: its beliefs, tastes, attachments and relationships. | impressions (Impression) | while it is among those that matter most |
-| `Relations` | Whom it has ever done something with, here or on a visit. | relations (Relation) | for good |
+| `Relations` | Whose company it has ever had, here or on a visit. | relations (Relation) | for good |
 | `Sightings` | Where it believes things are. It can be wrong. | sightings (Sighting) | while it is among those that matter most |
 | `Traces` | Causes whose outcome may still come. | traces (Trace) | until it is over |
 | `Weariness` | What it has had enough of for now. | wearinessLevels (Level for each ActionDefinition), wearinessSeconds (Seconds for each ActionDefinition) | changes |
@@ -2000,7 +2097,7 @@ Someone who lives in another world, as this one knows them. There is one for eac
 | `Identity` | Who somebody is, or which home this is, in every world and for good. Its serial is only for use inside one save. | key (text) | written once, for good |
 | `LastSeen` | What somebody from elsewhere was like when last met. | lastSeen (Appearance), seenSecond (Seconds) | changes |
 | `Lineage` | Where somebody comes from. Of a pet that lives here all of it is known. Of anybody else a part can be missing, and be filled in once it is learned. What was learned first stays, also when it is disputed later. | descent (Descent), disputed (yes or no), geneticOrigin (text) | written once, for good |
-| `Passing` | That somebody from elsewhere has died, as far as this world has heard. Another home only says so of somebody who was a partner here. When they come on a visit after all, from a copy of their world in which they live, it is taken back. | heardSecond (Seconds), localDay (text) | changes |
+| `Passing` | That somebody from elsewhere has died, as far as this world has heard. Another home only says so of somebody who was a partner here. When they come on a visit after all, from a copy of their world in which they live, it is taken back, and no word of it from before that visit counts any more. | heardSecond (Seconds), localDay (text) | changes |
 | `Portraits` | How somebody looked at the turns of its life. That can't be worked out later from a grown body. | portraits (Portrait) | written once, for good |
 
 ### Place
@@ -2090,7 +2187,7 @@ Each entry of these lists is one, with a link to whom it belongs to.
 | `Impression` | Creature | `Impressions` | cue, dimension, how, asPartner, sign, signer | while it is among those that matter most |  |
 | `Relation` | Creature | `Relations` | withWhom | for good |  |
 | `Sighting` | Creature | `Sightings` | seenThing | while it is among those that matter most |  |
-| `Trace` | Creature | `Traces` | dimension, source, signal | until it is over |  |
+| `Trace` | Creature | `Traces` | dimension, source | until it is over |  |
 
 ### Kept whole
 
@@ -2128,7 +2225,7 @@ These stay in their component in one piece.
 | `ClockOffset` | Local time has changed, by travel or by daylight saving. | localOffset (Offset) |
 | `ConfirmAbsence` | The player confirms that they really were away for longer than the world's longestTrustedAbsence. | awayUntil (Seconds) |
 | `Consent` | The player would like the two to have young. When all that the way of pairing asks of its own creature holds, the home reserves a place and saves its Offer. Otherwise nothing is told: the other home's offer goes on waiting, and the player can ask again in the same visit. It does nothing while an offer of this home in the same visit is open, or once one has been approved in it, whatever became of that. | inVisit (text), offerKey (text), pairedBy (PairingDefinition), pairsUp (Creature), pairsWith (Individual) |
-| `EstablishHome` | A new home opens, with all the places of its kind. It is refused when the world has as many of that kind as it can. | establishes (HomeKindDefinition) |
+| `EstablishHome` | A new home opens, with all the places of its kind and the passages between them. It is refused when the world has as many of that kind as it can. | establishes (HomeKindDefinition) |
 | `Found` | A founder begins, already hatched. That is only possible in the world's first second: nobody without parents joins a world later. Its home must let it in. | founds (SpeciesDefinition), location (Location) |
 | `MoveCreature` | The player puts a creature somewhere else: apart from one it quarrels with, or in another home, if that lets in whoever comes with it. It ends what the creature was doing, but never an emergency that helps it. | location (Location), movesCreature (Creature) |
 | `MoveThing` | The player puts a thing somewhere else, with whoever and whatever is inside it. When that takes somebody to another home, that has to let them in as if they had come by themselves. Otherwise it stays where it is. | location (Location), movesThing (Thing) |
@@ -2143,7 +2240,7 @@ These stay in their component in one piece.
 | Record | What it says | Holds |
 | --- | --- | --- |
 | `ApprovalArrives` | Another home's yes to one pairing, at once or long after. It holds all that the other's offer would have brought, so it counts whether that got here or not. It counts when this home's offer is still open or it has approved the same itself, and otherwise only when returnsSeal is this home's own seal of that very pairing. If not, the other's offer is refused. The same one again does nothing. | approves (Pairing), returnsSeal (text), seal (text) |
-| `BondTold` | How it is by now between one of the other home's and one of ours who ever were partners, whoever of them is on this visit. Whenever two homes Meet each says it of all such two. It takes the place of nothing that both agreed on: it is for whoever never heard of that, or has forgotten it. It counts when its bondTurns is higher than what is known here, and otherwise it does nothing, so it can come twice, late or in any order. | bondOf (text), bondTurns (Count), bondWith (text), hasDied (yes or no) |
+| `BondTold` | How it is by now between one of the other home's and one of ours who ever were partners, whoever of them is on this visit. Whenever two homes Meet each says it of all such two. It takes the place of nothing that both agreed on: it is for whoever never heard of that, or has forgotten it. It says two things that have nothing to do with each other. What the two are to each other counts when its bondTurns is higher than what is known here, and otherwise not. That one has died counts whatever the number is. So it can come twice, late or in any order. Whoever it names from elsewhere and nobody here has heard of gets an Outsider with that key and nothing else known of it. If it is ours that nobody here knows, as in a world that goes on from a save older than that pet, it does nothing: should that one ever come to live here, it is said again as they next meet. | bondOf (text), bondTurns (Count), bondWith (text), hasDied (yes or no), visitKey (text) |
 | `Meet` | A visit begins. Whoever has no Outsider here with their key yet gets one, and so do ancestors nobody here has heard of. Somebody met before is the same one, whatever they are called or look like now. The same visit again does nothing, and neither does one with another run of the app. This home then sends every approval again that it ever gave the guest's home, and says with BondTold how it is between every two of the two homes who ever were partners. Whoever comes lives, whatever was told of them before. | commonRules (Count), happensIn (Place), introduces (Introduction), ourPet (Creature), ourRun (text), ourSide (WhichOfTwo), theirBranch (text), theirHomeKey (text), theirWorldKey (text), visitKey (text) |
 | `OfferArrives` | Another home's offer gets here. If this home has made its own, it works the pairing out from the two and approves it, unless they may be close relatives or it can't read what the other brings. Then its own offer has ended, and theirs waits like any other. | offer (Offer) |
 | `Refusal` | Another home turns down one offer of this one, because nothing can ever come of it there. It doesn't say why. That frees the place, as long as the offer isn't final, and says nothing about any other offer. Nothing rests on it: when it came from a phone that had forgotten, and the home did approve after all, the child can still be claimed once there is room. | refuses (text) |
@@ -2225,7 +2322,7 @@ These stay in their component in one piece.
 | `Passage` | A way between two places of one home. It is the same from either side, so it doesn't matter which of the two is named first. | onePlace (Place), openness (Level), otherPlace (Place), passageKind (PassageKindDefinition) |
 | `Portrait` | How somebody looked at one turn of its life. | ageSeconds (Seconds), looks (Appearance), occasion (PortraitOccasion), stage (LifeStageDefinition) |
 | `PushEffect` | What one influence did to one state in one step. | amount (Strength), dimensionsUsed (DimensionDefinition), feltBy (Creature), influence (InfluenceDefinition), source (Source), state (StateDefinition) |
-| `Relation` | What there has been between a creature and one other it has done something with. It only says when. With a caretaker that is what the caretaker did: whoever nudges somebody that isn't playing hasn't been with them. What the creature thinks of them is in its impressions, and how much it misses them is worked out from both. | bondTurns (Count), bonds (Bond), localDay (text), metSecond (Seconds), togetherSecond (Seconds), withWhom (Someone) |
+| `Relation` | What there has been between a creature and one other whose company it has had, or with whom it has begun a bond. It only says when. Company is what it gets from its Partner, so with a caretaker only what that caretaker does counts: whoever nudges somebody that isn't playing hasn't been with them. What the creature thinks of them is in its impressions, and how much it misses them is worked out from both. | apartSecond (Seconds), bondTurns (Count), bonds (Bond), localDay (text), metSecond (Seconds), togetherSecond (Seconds), withWhom (Someone) |
 | `Reservation` | One place kept free for the one child that this home gets of one offer. | offerKey (text) |
 | `Scaffold` | What one block of a body grows from. | block (BlockDefinition), grownFrom (VariantsGrownFrom) |
 | `SeenLevel` | One visible state or one trait of somebody or something, and its level then. | level (Level), quantity (Quantity) |
@@ -2233,12 +2330,12 @@ These stay in their component in one piece.
 | `SharedEvent` | One thing the two did together, or one asked and the other didn't want, as both phones agree it was, letter for letter the same on both. It names the two by side and nothing else, because neither world has anything of the other's. A thing takes part only by its number in the visit. | bondTurns (Count), didBetter (WhichOfTwo), doneBy (WhichOfTwo), eventNumber (Count), howTheyDid (SideDid), lastedSeconds (Seconds), outcome (Outcome), played (ActionDefinition), secondsIn (Seconds), withThing (Count) |
 | `SideDid` | How one of the two did in something they played on a visit. Its own home says so, and says nothing else of what is behind it. | didWell (Level), howWell (Level), whichSide (WhichOfTwo) |
 | `Sighting` | Where one thing was last noticed. | lastSecond (Seconds), seenIn (Place), seenThing (Thing) |
-| `Sprout` | An instruction to grow one part of a body, or the body itself: where it is attached, how it is turned there, and what it is to grow toward. | address (text), along (Level), around (Turn), copiedFrom (text), inheritedLevels (InheritedLevel), leaning (Level), mirrored (yes or no), onRegion (RegionDefinition), onSprout (text), turned (Turn) |
+| `Sprout` | An instruction to grow one part of a body, or the body itself: where it is attached, how it is turned there, and what it is to grow toward. | address (text), along (Level), around (Turn), copiedFrom (text), copiedFromBlock (BlockDefinition), inheritedLevels (InheritedLevel), leaning (Level), mirrored (yes or no), onRegion (RegionDefinition), onSprout (text), turned (Turn) |
 | `Standing` | How somebody did in a contest beside the others in it. How well it did by itself isn't kept. | contestant (Someone), rank (Count) |
 | `Terms` | What the rules said that two homes agreed under, as far as it matters to what they agreed on. The rules can change afterwards, and this doesn't. Of two species with different limits it has the wider of each. | additionsPerPassing (Count), deepestBranching (Count), mostOccurrences (Count), notWithin (Count), offspring (OffspringKind) |
 | `ThingInVisit` | Something that was brought to a visit, and what this world takes it for. | bringsAlong (VisitThing), takenFor (Something) |
 | `ToldLineage` | Where one individual comes from, told so that any world can read it: its parents by key, or the world it was founded in. With neither, its own world doesn't know. | disputed (yes or no), firstParentKey (text), foundedIn (text), geneticOrigin (text), key (text), secondParentKey (text) |
-| `Trace` | One cause whose outcome may still come, such as a meal, or something it did because of a sign. There is only one of what has somebody or something to credit: broth from a spoon leaves none, and takes no blame from an apple. | badOutcome (yes or no), cues (Cue), dimension (DimensionDefinition), dose (Seconds), firstSecond (Seconds), lastSecond (Seconds), partner (Someone), sign (ActionDefinition), signal (SignalDefinition), signer (Someone), source (Source) |
+| `Trace` | One cause whose outcome may still come, such as a meal, or something it did because of a sign. There is only one of what has somebody or something to credit: broth from a spoon leaves none, and takes no blame from an apple. | action (ActionDefinition), badOutcome (yes or no), cues (Cue), dimension (DimensionDefinition), dose (Seconds), firstSecond (Seconds), lastSecond (Seconds), partner (Someone), sign (ActionDefinition), signal (SignalDefinition), signer (Someone), source (Source) |
 | `Unknown` | Something made under other rules, that names what this version of the game lacks. It is kept exactly as it came and handed on so. It is never read, changed or guessed at, and never counts as absent. A version that does know the name reads the content as if it were written in its place. What travels between worlds keeps it inside itself, and everything else in Unfamiliar. | content (text), rulesVersion (Count), unknownIn (text), unknownName (text) |
 | `Visit` | One meeting of two pets from different worlds. It changes nothing in the other's world: not its clock, its minds, its bodies or its things. | commonRules (Count), endedSecond (Seconds), events (SharedEvent), eventsPlayed (Count), guest (Outsider), happensIn (Place), ourHomeKey (text), ourPet (Creature), ourSide (WhichOfTwo), startSecond (Seconds), theirBranch (text), theirHomeKey (text), theirWorldKey (text), thingsBrought (ThingInVisit), visitKey (text) |
 | `VisitThing` | Something one of the two shares in a visit, as both phones agree it is, letter for letter the same on both. It names no thing of either world. It isn't given away: its owner still has it, and the other has none. | broughtBySide (WhichOfTwo), broughtKind (ThingKindDefinition), seenLevels (SeenLevel), thingNumber (Count) |
@@ -2282,7 +2379,7 @@ What each reads. Whatever a system changes it can read too, so that isn't here a
 | `Receiving` | everyone's `Origin`, `Crowd`, `Branch`, `Death`, `CurrentActivity`, `Hatching`, `Genome`, `TraitLevels`, `Body`, `CommittedBody`, `Impressions`, `Exposures`, `Occurrences` |  |  |
 | `Starting` | `Origin`, `Clock`, `CreatureKind`, `Lineage`, `Beginning`, `Identity`, `Pairings` |  |  |
 | `Resolving` | everyone's `Clock`, `CreatureKind`, `PlaceKind`, `Beginning`, `Hatching`, `Genome`, `TraitLevels`, `Body`, `CommittedBody`, `Impressions`, `Exposures`, `Death`, `Passing`, `Ailments`, `PartOfHome`, `Reservations`, `Crowd`, `LastSeen`, `Relations`, `Identity`, `Lineage` |  |  |
-| `Dying` | `Origin`, `Clock`, `Ailments`, `Pethood`, `LastDays`, `Visits`, `Genome`, `Exposures`, `Impressions`, `Relations`, `Whereabouts`, `CreatureKind`, `PetName`, `Beginning`, `Hatching`, `StateLevels`, `TraitLevels`, `Scaffolds`, `Body`, `CommittedBody`, `CurrentActivity`, `AfterEffects` |  | `CurrentActivity`, `CurrentIntent`, `Emergencies`, `CreatureKind`, `ThingKind`, `PlaceKind`, `Hatching`, `Whereabouts`, `Gone`, `Death`, `Passing`, `PartOfHome`, `Reservations`, `Crowd`, `LastSeen` |
+| `Dying` | `Origin`, `Clock`, `Ailments`, `Pethood`, `LastDays`, `Visits`, `Genome`, `Exposures`, `Impressions`, `Relations`, `Whereabouts`, `CreatureKind`, `PetName`, `Beginning`, `Hatching`, `StateLevels`, `TraitLevels`, `Scaffolds`, `Body`, `CommittedBody`, `CurrentActivity`, `CurrentIntent`, `AfterEffects` |  | `CurrentActivity`, `CurrentIntent`, `Emergencies`, `CreatureKind`, `ThingKind`, `PlaceKind`, `Hatching`, `Whereabouts`, `Gone`, `Death`, `Passing`, `PartOfHome`, `Reservations`, `Crowd`, `LastSeen` |
 | `Portraying` | `Clock`, `CreatureKind`, `PetName`, `Beginning`, `Hatching`, `StateLevels`, `TraitLevels`, `Scaffolds`, `Body`, `CommittedBody`, `Ailments`, `LastDays` |  |  |
 | `Surrounding` | everyone's `Origin`, `Clock`, `CreatureKind`, `PlaceKind`, `Beginning`, `Hatching`, `Genome`, `TraitLevels`, `Body`, `CommittedBody`, `Impressions`, `Gone`, `Death`, `Passing`, `CurrentActivity`, `AfterEffects`, `Ailments`, `Emergencies`, `Visits`, `PartOfHome`, `Reservations`, `Crowd`, `LastSeen`, `Passages`, `Relations` |  |  |
 | `Deciding` | `Clock`, `CreatureKind`, `Beginning`, `Hatching`, `Genome`, `StateLevels`, `TraitLevels`, `Body`, `CommittedBody`, `Impressions`, `Exposures`, `Whereabouts`, `CurrentActivity`, `Occurrences`, `HappeningsUnderWay`, `Sightings`, `Weariness`, `Visits`, `Passages`, `Relations`, `Identity`, `Lineage` |  | `CreatureKind`, `ThingKind`, `PlaceKind`, `Genome`, `StateLevels`, `TraitLevels`, `Body`, `CommittedBody`, `Beginning`, `Hatching`, `Whereabouts`, `Gone`, `Death`, `Passing`, `Identity`, `Lineage`, `CurrentActivity`, `PartOfHome`, `Reservations`, `Crowd`, `Emergencies`, `LastSeen` |
@@ -2606,18 +2703,18 @@ The same from the other side: who changes what.
 | `Gene_Thrift` | How slowly it uses up what it ate. It must come from both parents to show. | `{"geneExpression": "LowerWins", "unmatched": "AgainstNothing", "combining": "Highest"}` |
 | `HomeKind_Range` | A high slope and a deep vale with a pass between them. | `{"opensWith": ["life:PlaceKind_Slope", "life:PlaceKind_Vale"], "policy": "life:HomePolicy_Family", "mostInWorld": 1}` |
 | `Influence_HardinessOnWarmth` | A hardy body stays warm by itself. | `{"cause": "life:Gene_Hardiness", "effect": "life:State_Warmth", "strength": 0.2, "strengthPer": "life:Timescale_Hour", "responseCurve": "Linear"}` |
-| `Influence_ThriftOnEnergy` | A thrifty body gets by on less. | `{"cause": "life:Gene_Thrift", "effect": "life:State_Energy", "strength": 0.005, "strengthPer": "life:Timescale_Hour", "responseCurve": "Linear"}` |
+| `Influence_ThriftOnEnergy` | A thrifty body gets by on less. | `{"cause": "life:Gene_Thrift", "effect": "life:State_Energy", "strength": 0.01, "strengthPer": "life:Timescale_Hour", "responseCurve": "Linear"}` |
 | `PassageKind_Pass` | A pass that is under snow until somebody clears it. | `{"startsOpen": 0, "travelSeconds": 3600}` |
 | `PlaceKind_Slope` | Bare rock, high up. It is cold there all year. | `{"startsWith": [{"state": "life:State_Openness", "level": 1}], "emits": [{"signal": "life:Signal_Daylight", "level": 1, "to": "Inside", "scaledBy": [{"quantity": "life:Signal_Daylight"}]}, {"signal": "life:Signal_ColdAir", "level": 0.5, "to": "Inside", "scaledBy": [{"quantity": "life:State_Openness"}]}]}` |
 | `PlaceKind_Vale` | Tall trees in a deep vale, with fruit at the top. | `{"startsWith": [{"state": "life:State_Openness", "level": 0.5}], "emits": [{"signal": "life:Signal_Daylight", "level": 0.7, "to": "Inside", "scaledBy": [{"quantity": "life:Signal_Daylight"}]}, {"signal": "life:Signal_ColdAir", "level": 0.8, "to": "Inside", "scaledBy": [{"quantity": "life:Signal_Winter"}, {"quantity": "life:State_Openness"}]}]}` |
-| `PopulationRules_Standard` | Groups change once a week, and once a year while the world skips ahead. No pet lives here. | `{"changesEveryDays": 7, "skipsEveryDays": 365, "petWantsPerDay": 0, "likenessesKept": 5}` |
+| `PopulationRules_Standard` | Groups change once a week, and once a month while the world skips ahead. No pet lives here. | `{"changesEveryDays": 7, "skipsEveryDays": 30, "petWantsPerDay": 0, "likenessesKept": 5}` |
 | `Reading_FigsGot` | How many of the figs it wanted it got. | `{"reckonedFrom": {"gotOf": "life:ThingKind_Fig"}, "fullAt": 1}` |
 | `Species_FigTree` | A tree that is there to be lived on. Nothing about it is inherited, so it never becomes anything else. | `{"startsWith": [{"state": "life:State_Warmth", "level": 0.6}]}` |
 | `Species_Highlander` | A kind from high up that keeps warm and gets by on little. Its young with others carry that on. | `{"core": "life:Core_Morrow", "temper": "life:Temper_Morrow", "bodyLimits": {"mostParts": 24, "deepestBranching": 4, "mostOccurrences": 12, "additionsPerPassing": 1}, "foundsWith": [{"block": "life:Block_Upland", "foundsAlleles": [{"address": "hardiness", "gene": "life:Gene_Hardiness", "founderMean": 0.8, "founderSpread": 0.2}, {"address": "thrift", "gene": "life:Gene_Thrift", "founderMean": 0.8, "founderSpread": 0.2}]}]}` |
 | `ThingKind_Fig` | A fig, high up in a tree. | `{"offersAffordance": "life:Affordance_Edible", "startsWith": [{"state": "life:State_Intact", "level": 1}, {"state": "life:State_Sweetness", "level": 0.8}], "goneWhen": [{"quantity": "life:State_Intact", "below": 0.05}]}` |
-| `WayOfLife_OpenGround` | It stays on the ground in all weather and picks up what falls. The herd moves as one. Whoever is under thick down gets through the winter. | `{"emits": [{"signal": "life:Signal_ColdAir", "level": 0.4, "to": "Doer"}, {"signal": "life:Signal_Nourishment", "level": 0.02, "to": "Doer", "scaledBy": [{"quantity": "life:Reading_FigsGot"}]}], "feedsOn": [{"eats": "life:ThingKind_Fig", "wantsPerDay": 0.5, "reachScaledBy": [{"quantity": "life:Trait_BodySize", "curve": "Saturating"}]}], "perils": [{"perilPerDay": 0.05, "perilWhen": [{"noneOf": [{"circumstance": "life:Circumstance_ThickDown"}, {"circumstance": "life:Circumstance_HardyAndThrifty"}]}], "perilScaledBy": [{"quantity": "life:State_Warmth", "inverted": true, "curve": "Steep"}]}, {"perilPerDay": 0.1, "perilScaledBy": [{"quantity": "life:State_Energy", "inverted": true, "curve": "Steep"}]}, {"perilPerDay": 0.02, "perilWhen": [{"duringStage": "life:LifeStage_Elder"}]}], "breeds": {"youngPerDay": 0.01, "breedsWhen": [{"duringStage": "life:LifeStage_Adult"}], "youngScaledBy": [{"quantity": "life:State_Energy"}]}, "roams": {"roamsPerDay": 0.02, "roamsTogether": true}, "mixChancePerDay": 0.01}` |
+| `WayOfLife_OpenGround` | It stays on the ground in all weather and picks up what falls. The herd moves as one. Whoever is under thick down gets through the winter. | `{"emits": [{"signal": "life:Signal_ColdAir", "level": 0.4, "to": "Doer"}, {"signal": "life:Signal_Nourishment", "level": 0.02, "to": "Doer", "scaledBy": [{"quantity": "life:Reading_FigsGot"}]}], "feedsOn": [{"eats": "life:ThingKind_Fig", "wantsPerDay": 0.5, "reachScaledBy": [{"quantity": "life:Trait_BodySize", "curve": "Saturating"}]}], "perils": [{"perilPerDay": 0.05, "perilWhen": [{"noneOf": [{"circumstance": "life:Circumstance_ThickDown"}, {"circumstance": "life:Circumstance_HardyAndThrifty"}]}], "perilScaledBy": [{"quantity": "life:State_Warmth", "inverted": true, "curve": "Steep"}]}, {"perilPerDay": 0.1, "perilScaledBy": [{"quantity": "life:State_Energy", "inverted": true, "curve": "Steep"}]}, {"perilPerDay": 0.1, "perilWhen": [{"duringStage": "life:LifeStage_Elder"}]}], "breeds": {"youngPerDay": 0.06, "breedsWhen": [{"duringStage": "life:LifeStage_Adult"}], "youngScaledBy": [{"quantity": "life:State_Energy"}]}, "roams": {"roamsPerDay": 0.02, "roamsTogether": true}, "mixChancePerDay": 0.01}` |
 | `WayOfLife_Standing` | It stands and bears figs, few enough to be fought over. | `{"bears": [{"bearsKind": "life:ThingKind_Fig", "bearsPerDay": 0.5}]}` |
-| `WayOfLife_Treetops` | It lives up in the trees and leaps from one to the next. Whoever the air carries gets the figs, and whoever it doesn't falls. | `{"emits": [{"signal": "life:Signal_AirTime", "level": 0.3, "to": "Doer"}, {"signal": "life:Signal_Exertion", "level": 0.2, "to": "Doer"}, {"signal": "life:Signal_Nourishment", "level": 0.02, "to": "Doer", "scaledBy": [{"quantity": "life:Reading_FigsGot"}]}], "feedsOn": [{"eats": "life:ThingKind_Fig", "wantsPerDay": 1, "reachScaledBy": [{"quantity": "life:Reading_Lift", "curve": "Saturating"}]}], "perils": [{"perilPerDay": 0.01, "perilWhen": [{"noneOf": [{"circumstance": "life:Circumstance_GreatSails"}]}]}, {"perilPerDay": 0.1, "perilWhen": [{"noneOf": [{"circumstance": "life:Circumstance_Thrifty"}]}], "perilScaledBy": [{"quantity": "life:State_Energy", "inverted": true, "curve": "Steep"}]}, {"perilPerDay": 0.02, "perilWhen": [{"duringStage": "life:LifeStage_Elder"}]}], "breeds": {"youngPerDay": 0.01, "breedsWhen": [{"duringStage": "life:LifeStage_Adult"}], "youngScaledBy": [{"quantity": "life:State_Energy"}]}, "roams": {"roamsPerDay": 0.002}, "mixChancePerDay": 0.05}` |
+| `WayOfLife_Treetops` | It lives up in the trees and leaps from one to the next. Whoever the air carries gets the figs, and whoever it doesn't falls. | `{"emits": [{"signal": "life:Signal_AirTime", "level": 0.3, "to": "Doer"}, {"signal": "life:Signal_Exertion", "level": 0.2, "to": "Doer"}, {"signal": "life:Signal_Nourishment", "level": 0.02, "to": "Doer", "scaledBy": [{"quantity": "life:Reading_FigsGot"}]}], "feedsOn": [{"eats": "life:ThingKind_Fig", "wantsPerDay": 1, "reachScaledBy": [{"quantity": "life:Reading_Lift", "curve": "Saturating"}]}], "perils": [{"perilPerDay": 0.03, "perilWhen": [{"noneOf": [{"circumstance": "life:Circumstance_GreatSails"}]}]}, {"perilPerDay": 0.1, "perilWhen": [{"noneOf": [{"circumstance": "life:Circumstance_Thrifty"}]}], "perilScaledBy": [{"quantity": "life:State_Energy", "inverted": true, "curve": "Steep"}]}, {"perilPerDay": 0.1, "perilWhen": [{"duringStage": "life:LifeStage_Elder"}]}], "breeds": {"youngPerDay": 0.06, "breedsWhen": [{"duringStage": "life:LifeStage_Adult"}], "youngScaledBy": [{"quantity": "life:State_Energy"}]}, "roams": {"roamsPerDay": 0.002}, "mixChancePerDay": 0.05}` |
 
 ### The direction wild-valley
 
@@ -2628,11 +2725,11 @@ The same from the other side: who changes what.
 | `Core_Briar` | A root with a stem on it. | `{"coreRegions": [{"region": "life:Region_Stem", "along": 1, "around": 0, "leaning": 0, "turned": 0}]}` |
 | `Gene_Leafing` | How well it lives on light. | `{"geneExpression": "Blended", "unmatched": "Alone", "combining": "Added"}` |
 | `HomeKind_Valley` | A meadow and a wood, where a pet can live among wild ones. | `{"opensWith": ["life:PlaceKind_Meadow", "life:PlaceKind_Wood"], "policy": "life:HomePolicy_Family", "mostInWorld": 1}` |
-| `Influence_DaylightOnEnergy` | Light feeds whoever has leaves for it, and nobody else. | `{"cause": "life:Signal_Daylight", "effect": "life:State_Energy", "strength": 0.06, "strengthPer": "life:Timescale_Hour", "responseCurve": "Linear", "scaledBy": [{"quantity": "life:Gene_Leafing"}]}` |
+| `Influence_DaylightOnEnergy` | Light feeds whoever has leaves for it, and nobody else. | `{"cause": "life:Signal_Daylight", "effect": "life:State_Energy", "strength": 0.12, "strengthPer": "life:Timescale_Hour", "responseCurve": "Linear", "scaledBy": [{"quantity": "life:Gene_Leafing"}]}` |
 | `PassageKind_Path` | A trodden path that is always open. | `{"startsOpen": 1, "travelSeconds": 60}` |
 | `PlaceKind_Meadow` | An open slope in the sun, where the winter gets in as it likes. | `{"startsWith": [{"state": "life:State_Openness", "level": 1}], "emits": [{"signal": "life:Signal_Daylight", "level": 1, "to": "Inside", "scaledBy": [{"quantity": "life:Signal_Daylight"}]}, {"signal": "life:Signal_ColdAir", "level": 0.8, "to": "Inside", "scaledBy": [{"quantity": "life:Signal_Winter"}, {"quantity": "life:State_Openness"}]}]}` |
 | `PlaceKind_Wood` | Old trees that keep off the wind, and most of the light. | `{"startsWith": [{"state": "life:State_Openness", "level": 0.4}], "emits": [{"signal": "life:Signal_Daylight", "level": 0.4, "to": "Inside", "scaledBy": [{"quantity": "life:Signal_Daylight"}]}, {"signal": "life:Signal_ColdAir", "level": 0.8, "to": "Inside", "scaledBy": [{"quantity": "life:Signal_Winter"}, {"quantity": "life:State_Openness"}]}]}` |
-| `PopulationRules_Standard` | Groups change once a day, and once a month while the world skips ahead. | `{"changesEveryDays": 1, "skipsEveryDays": 30, "petWantsPerDay": 2, "likenessesKept": 3}` |
+| `PopulationRules_Standard` | Groups change once a day, and once in ten days while the world skips ahead. | `{"changesEveryDays": 1, "skipsEveryDays": 10, "petWantsPerDay": 2, "likenessesKept": 3}` |
 | `Reading_Browsed` | How much of the berries and briars it wanted it got. | `{"reckonedFrom": {"gotOf": ["life:ThingKind_Berries", "life:Species_Briar"]}, "fullAt": 1}` |
 | `Reading_Foliage` | How much leaf a bush holds up to the light. | `{"reckonedFrom": {"gathers": "Sum", "multiplies": ["life:Channel_Length", "life:Channel_Width", "life:Channel_Flatness"], "where": [{"growsFrom": "life:Region_Stem"}]}, "fullAt": 0.5}` |
 | `Reading_GotBerries` | How many of the berries it wanted it got. | `{"reckonedFrom": {"gotOf": "life:ThingKind_Berries"}, "fullAt": 1}` |
@@ -2642,6 +2739,6 @@ The same from the other side: who changes what.
 | `Species_Briar` | A thorny bush. It grows and has young like anybody else, and wants nothing. | `{"core": "life:Core_Briar", "bodyLimits": {"mostParts": 24, "deepestBranching": 6, "mostOccurrences": 12, "additionsPerPassing": 1}, "startsWith": [{"state": "life:State_Energy", "level": 0.5}, {"state": "life:State_Warmth", "level": 0.6}], "foundsWith": [{"block": "life:Block_Stem", "foundsAlleles": [{"address": "leafing", "gene": "life:Gene_Leafing", "founderMean": 0.6, "founderSpread": 0.3}], "foundsSprouts": [{"address": "shoot", "onRegion": "life:Region_Stem", "along": 0.8, "around": 0, "leaning": 0.2, "turned": 0, "foundsLevels": [{"quality": "life:Channel_Length", "founderMean": 0.6, "founderSpread": 0.3}, {"quality": "life:Channel_Width", "founderMean": 0.5, "founderSpread": 0.3}, {"quality": "life:Channel_Flatness", "founderMean": 0.7, "founderSpread": 0.2}, {"quality": "life:Direction_Stretch", "founderMean": 0.5, "founderSpread": 0.3}, {"quality": "life:Direction_Spread", "founderMean": 0.5, "founderSpread": 0.3}]}]}]}` |
 | `Species_Prowler` | A lean hunter with a pointed face. It is built on the same small body as those it hunts. | `{"core": "life:Core_Morrow", "temper": "life:Temper_Morrow", "bodyLimits": {"mostParts": 24, "deepestBranching": 4, "mostOccurrences": 12, "additionsPerPassing": 1}, "foundsWith": [{"block": "life:Block_Frame", "foundsAlleles": [{"address": "body-growth", "gene": "life:Gene_BodyGrowth", "founderMean": 0.8, "founderSpread": 0.2}, {"address": "muscle-growth", "gene": "life:Gene_MuscleGrowth", "founderMean": 0.8, "founderSpread": 0.2}, {"address": "coat-growth", "gene": "life:Gene_CoatGrowth", "founderMean": 0.5, "founderSpread": 0.4}]}]}` |
 | `ThingKind_Berries` | A handful of dark berries. | `{"offersAffordance": "life:Affordance_Edible", "startsWith": [{"state": "life:State_Intact", "level": 1}, {"state": "life:State_Sweetness", "level": 0.6}], "goneWhen": [{"quantity": "life:State_Intact", "below": 0.05}]}` |
-| `WayOfLife_Browsing` | It goes about in a herd and lives on berries, and on whole briars where there are none. The larger the herd, the sooner it moves on. | `{"emits": [{"signal": "life:Signal_Nourishment", "level": 0.02, "to": "Doer", "scaledBy": [{"quantity": "life:Reading_Browsed"}]}, {"signal": "life:Signal_Exertion", "level": 0.1, "to": "Doer"}], "feedsOn": [{"eats": "life:ThingKind_Berries", "wantsPerDay": 2}, {"eats": "life:Species_Briar", "wantsPerDay": 0.05, "reachScaledBy": [{"quantity": "life:Trait_MuscleStrength"}]}], "perils": [{"perilPerDay": 0.2, "perilScaledBy": [{"quantity": "life:State_Energy", "inverted": true, "curve": "Saturating"}], "perilWhen": [{"noneOf": [{"circumstance": "life:Circumstance_GotBerries"}]}]}, {"perilPerDay": 0.05, "perilWhen": [{"duringStage": "life:LifeStage_Elder"}]}], "breeds": {"youngPerDay": 0.03, "breedsWhen": [{"duringStage": "life:LifeStage_Adult"}], "youngScaledBy": [{"quantity": "life:State_Energy"}]}, "roams": {"roamsPerDay": 0.1, "roamsTogether": true, "roamsScaledBy": [{"quantity": "life:Reading_HerdSize"}]}, "mixChancePerDay": 0.1}` |
-| `WayOfLife_Prowling` | It hunts alone, by strength. Whoever the air carries gets away. | `{"emits": [{"signal": "life:Signal_Nourishment", "level": 0.02, "to": "Doer", "scaledBy": [{"quantity": "life:Reading_Hunted"}]}, {"signal": "life:Signal_Exertion", "level": 0.3, "to": "Doer"}], "feedsOn": [{"eats": "life:Species_Morrow", "wantsPerDay": 0.2, "reachScaledBy": [{"quantity": "life:Trait_MuscleStrength"}, {"quantity": "life:Reading_Lift", "of": "Other", "inverted": true}]}], "perils": [{"perilPerDay": 0.1, "perilScaledBy": [{"quantity": "life:State_Energy", "inverted": true, "curve": "Saturating"}]}], "breeds": {"youngPerDay": 0.01, "breedsWhen": [{"duringStage": "life:LifeStage_Adult"}], "youngScaledBy": [{"quantity": "life:State_Energy"}]}, "roams": {"roamsPerDay": 0.02}, "mixChancePerDay": 0.5}` |
+| `WayOfLife_Browsing` | It goes about in a herd and lives on berries, and on whole briars where there are none. The larger the herd, the sooner it moves on. | `{"emits": [{"signal": "life:Signal_Nourishment", "level": 0.02, "to": "Doer", "scaledBy": [{"quantity": "life:Reading_Browsed"}]}, {"signal": "life:Signal_Exertion", "level": 0.1, "to": "Doer"}], "feedsOn": [{"eats": "life:ThingKind_Berries", "wantsPerDay": 2}, {"eats": "life:Species_Briar", "wantsPerDay": 0.05, "reachScaledBy": [{"quantity": "life:Trait_MuscleStrength"}]}], "perils": [{"perilPerDay": 0.2, "perilScaledBy": [{"quantity": "life:State_Energy", "inverted": true, "curve": "Saturating"}], "perilWhen": [{"noneOf": [{"circumstance": "life:Circumstance_GotBerries"}]}]}, {"perilPerDay": 0.1, "perilWhen": [{"duringStage": "life:LifeStage_Elder"}]}], "breeds": {"youngPerDay": 0.08, "breedsWhen": [{"duringStage": "life:LifeStage_Adult"}], "youngScaledBy": [{"quantity": "life:State_Energy"}]}, "roams": {"roamsPerDay": 0.1, "roamsTogether": true, "roamsScaledBy": [{"quantity": "life:Reading_HerdSize"}]}, "mixChancePerDay": 0.1}` |
+| `WayOfLife_Prowling` | It hunts alone, by strength. Whoever the air carries gets away. | `{"emits": [{"signal": "life:Signal_Nourishment", "level": 0.02, "to": "Doer", "scaledBy": [{"quantity": "life:Reading_Hunted"}]}, {"signal": "life:Signal_Exertion", "level": 0.3, "to": "Doer"}], "feedsOn": [{"eats": "life:Species_Morrow", "wantsPerDay": 0.2, "reachScaledBy": [{"quantity": "life:Trait_MuscleStrength"}, {"quantity": "life:Reading_Lift", "of": "Other", "inverted": true}]}], "perils": [{"perilPerDay": 0.1, "perilScaledBy": [{"quantity": "life:State_Energy", "inverted": true, "curve": "Saturating"}]}], "breeds": {"youngPerDay": 0.05, "breedsWhen": [{"duringStage": "life:LifeStage_Adult"}], "youngScaledBy": [{"quantity": "life:State_Energy"}]}, "roams": {"roamsPerDay": 0.02}, "mixChancePerDay": 0.5}` |
 | `WayOfLife_Rooted` | It stands in the light and bears berries. Where there is little light it withers. | `{"perils": [{"perilPerDay": 0.02, "perilScaledBy": [{"quantity": "life:State_Energy", "inverted": true}]}], "breeds": {"youngPerDay": 0.02, "youngScaledBy": [{"quantity": "life:State_Energy"}]}, "bears": [{"bearsKind": "life:ThingKind_Berries", "bearsPerDay": 1, "bearsScaledBy": [{"quantity": "life:Reading_Foliage"}]}]}` |

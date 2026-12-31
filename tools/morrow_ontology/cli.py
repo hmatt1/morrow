@@ -9,7 +9,7 @@ from pathlib import Path
 
 from rdflib import Graph
 
-from . import atlas, causality, inheritance, occasions, population, reference, rules_page, stories, structure
+from . import atlas, causality, inheritance, numbers_page, occasions, population, reference, rules_page, stories, structure
 from .model import Check, Ontology, OntologyError, data_context, directions, load
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -63,10 +63,12 @@ STAGES: list[tuple[str, list[Check]]] = [
             structure.check_signal_order,
             structure.check_kinds,
             structure.check_one_old_age,
+            structure.check_ends_wait_for_what_it_does,
             occasions.check_dates,
             structure.check_ages,
             inheritance.check_founders,
             inheritance.check_mutations,
+            inheritance.check_shared_among,
             inheritance.check_circles_of_color,
             inheritance.check_directions,
             structure.check_released_cores,
@@ -106,6 +108,7 @@ def generate(o: Ontology) -> dict[str, str]:
     """Every generated file, by its path from the root."""
     context = json.dumps({"@context": data_context(o.schema)}, indent=2) + "\n"
     pages = {"ATLAS.md": atlas.generate(o), "docs/REFERENCE.md": reference.generate(o), "docs/RULES.md": rules_page.generate(o)}
+    pages["docs/NUMBERS.md"] = numbers_page.generate(o)
     return {"ontology/context.jsonld": context, **pages}
 
 

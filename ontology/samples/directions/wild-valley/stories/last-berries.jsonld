@@ -7,14 +7,14 @@
       "must": [
         {
           "exactlyOneOf": [
-            { "someOf": "life:OneHerd", "areIn": "life:Circumstance_GotBerries", "atSecond": 8726400 },
-            { "someOf": "life:OtherHerd", "areIn": "life:Circumstance_GotBerries", "atSecond": 8726400 },
-            { "individual": "life:Pip", "inCircumstance": "life:Circumstance_GotBerries", "atSecond": 8726400 }
+            { "someOf": "life:OneHerd", "areIn": "life:Circumstance_GotBerries", "atSecond": 2678400 },
+            { "someOf": "life:OtherHerd", "areIn": "life:Circumstance_GotBerries", "atSecond": 2678400 },
+            { "individual": "life:Pip", "inCircumstance": "life:Circumstance_GotBerries", "atSecond": 2678400 }
           ]
         }
       ]
     },
-    { "@id": "life:ThisWorld", "@type": "World", "lastBoundary": 8640000 },
+    { "@id": "life:ThisWorld", "@type": "World", "lastBoundary": 2592000 },
     { "@id": "life:Land", "@type": "Home", "homeKind": "life:HomeKind_Valley" },
     { "@id": "life:Meadow", "@type": "Place", "placeKind": "life:PlaceKind_Meadow", "home": "life:Land" },
     { "@id": "life:LastOnes", "@type": "Stock", "thingKind": "life:ThingKind_Berries", "whereabouts": { "inPlace": "life:Meadow" }, "left": 1 },

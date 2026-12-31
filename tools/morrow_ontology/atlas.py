@@ -44,15 +44,15 @@ something yourself, go to [How to add something](#how-to-add-something).
 | Bond | That two creatures are partners, for as long as both want it | Pip and Moss |
 | Contest | Something done at once in which one does better than the others | A race |
 | Occasion | A day that comes round: a date, or the day something happened to somebody | A birthday |
-| Home | One household: the places that belong together, and whoever lives in them | A cottage with a garden |
-| Passage | A way between two places of a home, which can be open or shut | The door to the garden |
+| Home | One household: the places that belong together, and whoever lives in them | A stretch of wild country, with a stream and a den |
+| Passage | A way between two places of a home, which can be open or shut | The path to the stream |
 | Visit | A meeting of two pets from different worlds, each on its own phone | A friend's pet comes to play |
 | Pairing | What two homes agreed on so that each gets an egg, the same in both | Bramble's and Pip's |
 | Key | Who somebody is in every world, whatever they are called or look like | |
 | Definition | A kind of something, the same in every world | Blankets |
 | Entity | One individual in one world | This blanket |
 | Component | What is saved about one entity | Where the blanket is |
-| Record | One fact inside a component | That it last saw the blanket in the garden |
+| Record | One fact inside a component | That it last saw the blanket by the stream |
 | System | One part of the simulation, which reads some components and changes others | Learning |
 
 Nearly everything has a level from 0, none, to 1, all there can be.
@@ -158,7 +158,7 @@ refuses it when it doesn't fit together.
 In many games a pet would be one big object that holds all it is and does all it can. Here that is taken apart, in the way called an
 entity component system:
 
-- An **entity** is one individual: this pet, this blanket, this room. By itself it is no more than an id.
+- An **entity** is one individual: this pet, this blanket, this clearing. By itself it is no more than an id.
 - A **component** is one thing that is so of an entity: where it is, how upset it is, what it has learned. It is only data and does nothing.
 - A **system** is one process, such as learning. It goes through everyone it is for, one after another, reads some components and
   changes others. The app begins a world, moves its clock on and hands in what the player does. Everything else that ever changes is
@@ -177,7 +177,7 @@ flowchart LR
     you["You<br/>a Caretaker"]
     pip["Pip<br/>a Creature"]
     blanket["This blanket<br/>a Thing"]
-    room["The room<br/>a Place"]
+    clearing["The clearing<br/>a Place"]
     impression["What Pip has come to expect of you<br/>an Impression, an entity of its own"]
   end
   subgraph book["Definitions: the rule book, the same in every world"]
@@ -192,7 +192,7 @@ flowchart LR
   input["An input,<br/>such as a touch"] --> boundary
   boundary --> step
   step -- "and again" --> boundary
-  pip -- "Whereabouts" --> room
+  pip -- "Whereabouts" --> clearing
   blanket -- "Whereabouts: held by" --> pip
   impression -- "belongs to" --> pip
   impression -- "is about" --> you
@@ -242,7 +242,7 @@ TOUCH: list[tuple[str, str, tuple[str, ...], tuple[str, ...]]] = [
         ("Exposures", "Impressions"),
         ("StateLevels", "PushEffects"),
     ),
-    ("Wearing", "Does the same for things and places. An apple in the room rots a little.", ("ThingKind",), ("StateLevels",)),
+    ("Wearing", "Does the same for things and places. An apple in the grass rots a little.", ("ThingKind",), ("StateLevels",)),
     ("Development", "Moves what changes over weeks. Kindness makes Pip a very little more trusting.", ("Exposures",), ("TraitLevels",)),
     ("Committing", "Would settle for life what a window of Pip's life has closed on. None closes now.", ("Hatching",), ()),
     ("Hatching", "Looks whether an egg is ready. There is none.", ("StateLevels",), ()),
@@ -356,11 +356,11 @@ def how_it_is_built(o: Ontology) -> list[str]:
         order_picture(o),
         systems_in_order(o),
         "### One touch, from the hand to the memory",
-        "Pip is a little upset. Moss is in the same room. The player lays a finger on Pip and holds it. The app does no more than write an "
-        "input to `PendingInputs`: at this second, this caretaker cuddles Pip. Then every system has its turn.",
+        "Pip is a little upset. Moss is in the same clearing. The player lays a finger on Pip and holds it. The app does no more than "
+        "write an input to `PendingInputs`: at this second, this caretaker cuddles Pip. Then every system has its turn.",
         one_touch(o),
         "Step after step this goes on, until the player lets go. `Resolving` ends the cuddle then, and an `Occurrence` says that there was "
-        "one. What stays with Pip is an `Impression`: what speaks for this person, and what against them. Months later, when something "
+        "one. What stays with Pip is an `Impression`: what speaks for this person, and what against them. Weeks later, when something "
         "frightens Pip, `Deciding` reads that and may send it to them. Nowhere does it say that Pip loves anybody.",
     ]
 
@@ -465,7 +465,7 @@ A_STORY = """{
   "@graph": [
     {
       "@id": "life:Story_Drum", "@type": "Story",
-      "tells": "There is a new drum in the room. In some world Pip can't leave it alone.",
+      "tells": "There is a new drum in the clearing. In some world Pip can't leave it alone.",
       "must": [
         {
           "inSomeWorld": [
@@ -478,12 +478,12 @@ A_STORY = """{
       ]
     },
     { "@id": "life:ThisWorld", "@type": "World", "lastBoundary": 3540 },
-    { "@id": "life:Cottage", "@type": "Home", "homeKind": "life:HomeKind_Cottage" },
-    { "@id": "life:Room", "@type": "Place", "placeKind": "life:PlaceKind_Room", "home": "life:Cottage" },
-    { "@id": "life:Drum", "@type": "Thing", "thingKind": "life:ThingKind_Drum", "whereabouts": { "inPlace": "life:Room" } },
+    { "@id": "life:Wilds", "@type": "Home", "homeKind": "life:HomeKind_Wilds" },
+    { "@id": "life:Clearing", "@type": "Place", "placeKind": "life:PlaceKind_Clearing", "home": "life:Wilds" },
+    { "@id": "life:Drum", "@type": "Thing", "thingKind": "life:ThingKind_Drum", "whereabouts": { "inPlace": "life:Clearing" } },
     {
       "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
-      "whereabouts": { "inPlace": "life:Room" }
+      "whereabouts": { "inPlace": "life:Clearing" }
     }
   ]
 }"""

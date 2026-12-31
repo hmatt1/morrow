@@ -1,0 +1,6 @@
+{
+  "summary": "Four live in one home at most, and nobody minds a crowd.",
+  "removes": [
+    "life:Influence_CrowdingOnStress"
+  ]
+}

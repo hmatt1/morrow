@@ -6,29 +6,29 @@
       "tells": "It is January, and Pip and Moss have both been out for too long. They are cold and upset, each in a room of their own with the door shut. In Pip's room there is a stove. Nobody holds Pip or puts anything around it, and it never gets into or onto the stove. Being near is enough: soon it is warmer and calmer than Moss. From then on it expects something good of that stove, more than of another just like it.",
       "inputs": [
         {
-          "inputId": "other-stove", "second": 8641200, "sequence": 1,
+          "inputId": "other-stove", "second": 2593200, "sequence": 1,
           "payload": { "addsThing": "life:ThingKind_Stove", "location": { "inPlace": "life:Hall" } }
         }
       ],
       "arrivals": [{ "newcomer": "life:OtherStove", "broughtBy": "other-stove" }],
       "must": [
         {
-          "more": { "levelOf": "life:State_Warmth", "whose": "life:Pip", "atSecond": 8641200 },
-          "less": { "levelOf": "life:State_Warmth", "whose": "life:Moss", "atSecond": 8641200 }
+          "more": { "levelOf": "life:State_Warmth", "whose": "life:Pip", "atSecond": 2593200 },
+          "less": { "levelOf": "life:State_Warmth", "whose": "life:Moss", "atSecond": 2593200 }
         },
         {
-          "more": { "levelOf": "life:State_Stress", "whose": "life:Moss", "atSecond": 8641200 },
-          "less": { "levelOf": "life:State_Stress", "whose": "life:Pip", "atSecond": 8641200 }
+          "more": { "levelOf": "life:State_Stress", "whose": "life:Moss", "atSecond": 2593200 },
+          "less": { "levelOf": "life:State_Stress", "whose": "life:Pip", "atSecond": 2593200 }
         },
         {
-          "more": { "expectationIn": "life:Dimension_Comforting", "mindOf": "life:Pip", "expectedOf": "life:Stove", "atSecond": 8641200 },
-          "less": { "expectationIn": "life:Dimension_Comforting", "mindOf": "life:Pip", "expectedOf": "life:OtherStove", "atSecond": 8641200 }
+          "more": { "expectationIn": "life:Dimension_Comforting", "mindOf": "life:Pip", "expectedOf": "life:Stove", "atSecond": 2593200 },
+          "less": { "expectationIn": "life:Dimension_Comforting", "mindOf": "life:Pip", "expectedOf": "life:OtherStove", "atSecond": 2593200 }
         }
       ]
     },
 
     {
-      "@id": "life:ThisWorld", "@type": "World", "lastBoundary": 8640000, "createdAt": 1758585600,
+      "@id": "life:ThisWorld", "@type": "World", "lastBoundary": 2592000, "createdAt": 1764633600,
       "passages": [
         { "passageKind": "life:PassageKind_Door", "onePlace": "life:PipsRoom", "otherPlace": "life:Hall", "openness": 0 },
         { "passageKind": "life:PassageKind_Door", "onePlace": "life:MosssRoom", "otherPlace": "life:Hall", "openness": 0 }

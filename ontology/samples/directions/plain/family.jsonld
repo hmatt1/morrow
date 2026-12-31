@@ -1,0 +1,6 @@
+{
+  "@context": "../../../context.jsonld",
+  "@graph": [
+    { "@id": "life:HomePolicy_Family", "@type": "HomePolicyDefinition", "summary": "Everyone in the family is welcome, however many there are." }
+  ]
+}

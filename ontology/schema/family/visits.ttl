@@ -80,7 +80,7 @@ life:Visit a owl:Class ;
     rdfs:comment "One meeting of two pets from different worlds. It changes nothing in the other's world: not its clock, its minds, its bodies or its things." .
 
 life:visitKey a owl:DatatypeProperty ;
-    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Visit life:Meet life:VisitEvent life:ThingBrought life:Activity ) ] ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Visit life:Meet life:VisitEvent life:ThingBrought life:Activity life:BondTold ) ] ;
     rdfs:range xsd:string ;
     rdfs:comment "Which visit it is, the same on both phones. It is made of a part each draws from true chance as the visit begins, the lower first. So no other visit ever has it, whichever copies of the two worlds meet. Of an activity, the visit it is played in, and missing in any other." .
 
@@ -293,7 +293,7 @@ life:ourThing a owl:ObjectProperty ;
 life:BondTold a owl:Class ;
     rdfs:subClassOf life:Message ;
     life:recognizedBy life:bondOf ;
-    rdfs:comment "How it is by now between one of the other home's and one of ours who ever were partners, whoever of them is on this visit. Whenever two homes Meet each says it of all such two. It takes the place of nothing that both agreed on: it is for whoever never heard of that, or has forgotten it. It counts when its bondTurns is higher than what is known here, and otherwise it does nothing, so it can come twice, late or in any order." .
+    rdfs:comment "How it is by now between one of the other home's and one of ours who ever were partners, whoever of them is on this visit. Whenever two homes Meet each says it of all such two. It takes the place of nothing that both agreed on: it is for whoever never heard of that, or has forgotten it. It says two things that have nothing to do with each other. What the two are to each other counts when its bondTurns is higher than what is known here, and otherwise not. That one has died counts whatever the number is. So it can come twice, late or in any order. Whoever it names from elsewhere and nobody here has heard of gets an Outsider with that key and nothing else known of it. If it is ours that nobody here knows, as in a world that goes on from a save older than that pet, it does nothing: should that one ever come to live here, it is said again as they next meet." .
 
 life:bondOf a owl:DatatypeProperty ;
     rdfs:domain life:BondTold ;
@@ -309,7 +309,7 @@ life:hasDied a owl:DatatypeProperty ;
     life:defaultsTo false ;
     rdfs:domain life:BondTold ;
     rdfs:range xsd:boolean ;
-    rdfs:comment "That the one it tells of has died." .
+    rdfs:comment "That the one it tells of has died. This world takes that down once, in Passing, whatever bondTurns is. It does nothing when that one has come here alive on the visit in which this was said, or on any that began later: then somebody has gone on from an older save since, and it is an old word that comes late." .
 
 life:VisitEnds a owl:Class ;
     rdfs:subClassOf life:Message ;

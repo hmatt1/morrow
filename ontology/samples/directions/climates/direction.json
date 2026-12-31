@@ -1,0 +1,7 @@
+{
+  "summary": "Everyone is welcome, and nobody minds a crowd. There are homes in different climates to spread out to.",
+  "removes": [
+    "life:Influence_CrowdingOnStress",
+    "life:Reading_Household"
+  ]
+}

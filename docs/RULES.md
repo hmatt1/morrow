@@ -54,7 +54,7 @@ Decided by the owner. Change these only with the owner.
    - A shape: Close relatives never become partners, so whatever begins a bond needs notWithin, and at least 1: parents, children, brothers and sisters. (`NoBondWithKinRule`)
    - A shape: Close relatives never have eggs together, so a way of pairing needs notWithin, and at least 1: parents, children, brothers and sisters. (`NoCloseKinRule`)
    - A check: In no story do two pets have an egg who share an ancestor or a genetic origin too few generations back, or of whom that isn't known. What was agreed on is judged by the terms and the lineages it was agreed on with. (`check_pets_never_pair_with_kin` in `stories.py`)
-   - A check: In no story are two pets partners, become so on a visit, are told that they are or are meant to become so, who share an ancestor or a genetic origin too few generations back, or of whom that isn't known. (`check_partners_are_no_kin` in `stories.py`)
+   - A check: In no story are two pets partners, become so on a visit, are told that they are or are meant to become so, who share an ancestor or a genetic origin too few generations back. Nor of whom that isn't known, unless another home tells of what both agreed on once. (`check_partners_are_no_kin` in `stories.py`)
 10. **A pet never dies as an egg, and never falls ill as one.**
    - A shape: An egg never falls ill, so an illness is only for the Hatched. (`IllnessSparesEggsRule`)
    - A shape: A pet's egg never falls ill and never dies, so only a pet that has hatched can have ailments or a death. (`OnlyHatchedFallIllRule`)

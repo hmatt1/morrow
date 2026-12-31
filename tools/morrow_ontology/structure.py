@@ -810,9 +810,25 @@ def check_visiting(o: Ontology) -> list[str]:
     return problems
 
 
+def cut_off(home: Entry) -> Iterator[str]:
+    """What is wrong with how the places of a new home hang together: every one can be got to, or none is joined to any."""
+    joined = [(one["oneEnd"], one["otherEnd"]) for one in home["opensPassages"]]
+    for one, other in joined:
+        if one == other or not {one, other} <= set(home["opensWith"]):
+            yield f"opens with a passage between {one} and {other}, but not with both as two of its places"
+    if twice := sorted({pair for pair in map(tuple, map(sorted, joined)) if [tuple(sorted(j)) for j in joined].count(pair) > 1}):
+        yield f"joins {' and '.join(twice[0])} twice"
+    reached_, frontier = set(), set(home["opensWith"][:1])
+    while frontier - reached_:
+        reached_ |= frontier
+        frontier = {end for pair in joined if set(pair) & reached_ for end in pair}
+    if joined and (lonely := sorted(set(home["opensWith"]) - reached_)):
+        yield f"has passages, but none that leads to {lonely[0]}, so nobody could ever go there"
+
+
 def check_homes(o: Ontology) -> list[str]:
     """A policy asks only what a home has, and never forgets whom the home has promised a place."""
-    problems = []
+    problems = [f"{at(o, home.name)} {problem}" for home in o.all("HomeKindDefinition") for problem in cut_off(home)]
     for policy in o.all("HomePolicyDefinition"):
         for part in reached(o, policy["admitWhen"]):
             if not part.get("quantity"):
@@ -827,6 +843,26 @@ def check_homes(o: Ontology) -> list[str]:
             problems += [
                 f"{at(o, label)} counts Eggs and not Reserved, so a place promised to a child could go to another" for label in forgetful
             ]
+    return problems
+
+
+def check_ends_wait_for_what_it_does(o: Ontology) -> list[str]:
+    """What old age waits for of a signal is only what a creature gives itself by what it is doing, such as its sleep. Whatever else could
+    give it one may be over by the moment its life would end, and nobody could tell."""
+    problems = []
+    given = [(d, emission) for d in o.all("Emitter") for emission in d["emits"]]
+    for age in o.all("OldAgeDefinition"):
+        for part in reached(o, age["onlyWhen"]):
+            name = part.get("quantity")
+            if not name or not o.is_kind_of(name, "SignalDefinition"):
+                continue
+            for d, emission in ((d, e) for d, e in given if e["signal"] == name):
+                own = d.cls.name == "ActionDefinition" and d["performedBy"] == "Creature" and emission["to"] == "Doer"
+                if not own or emission["afterSeconds"]:
+                    problems.append(
+                        f"{at(o, part.label)} waits for {name}, but {emission.label} gives that too, and an end can only wait for what the "
+                        "creature gives itself while it does something"
+                    )
     return problems
 
 
@@ -943,8 +979,8 @@ READ_BY = {
     "OldAgeDefinition": {"longerBy": ("LastDays", "Death"), "onlyWhen": ("Death",)},
     "IllnessDefinition": {"setsInWhen": ("Ailments",), "clearsWhen": ("Ailments",)},
 }
-# What nobody dies of age in the middle of: something somebody does or has just asked for, or a visit.
-COMPANY = ("CurrentActivity", "CurrentIntent", "Emergencies", "Visits")
+# What nobody dies of age in the middle of: something it does itself or wants to, or a visit, and what others do with it or have asked for.
+OWN_COMPANY, OTHERS_COMPANY = ("CurrentActivity", "CurrentIntent", "Visits"), ("CurrentActivity", "CurrentIntent", "Emergencies")
 # Whether somebody still lives, here or elsewhere. Without it a bond would outlast a death.
 LIVING = ("Death", "Passing")
 
@@ -972,6 +1008,7 @@ def needed_for(o: Ontology, parts: tuple[Entry, ...]) -> Iterator[tuple[str, str
                 found |= {*reckonings.get(entry["reckonedFrom"].cls.name, ())}
                 found |= {"Impressions"} if entry["reckonedFrom"].get("caredFor") else set()
         found |= {"Clock", "Beginning", "Hatching"} if part.get("duringStage") else set()
+        found |= {"LastDays"} if part.get("nearItsEnd") is not None else set()
         # What is expected of somebody new comes from their kind, and that of a guest is in what its home showed.
         found |= {"Impressions", "CreatureKind", "LastSeen"} if part.get("expects") else set()
         yield from ((part.label, name) for name in sorted(found))
@@ -1009,7 +1046,9 @@ def check_systems_know_enough(o: Ontology) -> list[str]:
         if "Relations" in {*s["reads"], *s["writes"]}:
             must_know(s, LIVING, "goes by what is between two")
         if "Death" in s["writes"] and one_by_one and not s["sparesPets"]:
-            must_know(s, COMPANY, "ends lives, and never in the moment somebody does something with whoever it is")
+            why = "ends lives, and never in the moment"
+            must_know(s, OWN_COMPANY, f"{why} whoever it is does or wants something, or has a friend there", ("reads", "writes"))
+            must_know(s, OTHERS_COMPANY, f"{why} somebody does something with whoever it is", ("sees",))
     return sorted(set(problems))
 
 
@@ -1132,7 +1171,8 @@ def check_roles(o: Ontology) -> list[str]:
                 where = f"{at(o, part.label)}" + ("" if part.label.startswith(d.name) else f", used by {d.name}")
                 for role in (role for role in (part.get("of"), part.get("about")) if role and role not in scope.roles):
                     problems.append(f"{where} speaks of a {role}, but {scope.why}")
-                asks_a_mind = next((key for key in (("expects",) if scope.ages else ("expects", "duringStage")) if part.get(key)), None)
+                minds = ("expects", "nearItsEnd", *(() if scope.ages else ("duringStage",)))
+                asks_a_mind = next((key for key in minds if part.get(key) is not None), None)
                 if asks_a_mind and not scope.minded:
                     problems.append(f"{where} asks what only a creature has ({asks_a_mind}), but Self isn't one there")
                 if part.cls.name == "HowWellFactor" and (d.cls.name != "ActionDefinition" or name not in ("emits", "contest")):

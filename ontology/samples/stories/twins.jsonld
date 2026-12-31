@@ -3,37 +3,37 @@
   "@graph": [
     {
       "@id": "life:Story_Twins", "@type": "Story",
-      "tells": "Two eggs from one conception went to two homes, and what hatched carries the same genome. One is kept in the garden all winter, the other in a room. By the end of it the down on the one is thicker than on the other: they grow different bodies.",
+      "tells": "Two eggs from one conception went to two homes, and what hatched carries the same genome. One is kept in a clearing all winter, the other in a den. By the end of it the down on the one is thicker than on the other: they grow different bodies.",
       "worlds": [
-        { "world": "life:PipsWorld", "holds": ["life:PipsCottage", "life:PipsGarden", "life:Pip", "life:BrambleAbroad", "life:GardenTwin"] },
-        { "world": "life:BramblesWorld", "holds": ["life:BramblesCottage", "life:BramblesRoom", "life:Bramble", "life:PipAbroad", "life:RoomTwin"] }
+        { "world": "life:PipsWorld", "holds": ["life:PipsWilds", "life:PipsClearing", "life:Pip", "life:BrambleAbroad", "life:ClearingTwin"] },
+        { "world": "life:BramblesWorld", "holds": ["life:BramblesWilds", "life:BramblesDen", "life:Bramble", "life:PipAbroad", "life:DenTwin"] }
       ],
       "must": [
         {
           "inSomeWorld": [
             {
               "more": {
-                "measureOf": "life:Channel_Down", "bodyOf": "life:GardenTwin", "block": "life:Block_Crown", "address": "ear", "atSecond": 13824000
+                "measureOf": "life:Channel_Down", "bodyOf": "life:ClearingTwin", "block": "life:Block_Crown", "address": "ear", "atSecond": 7041600
               },
               "less": {
-                "measureOf": "life:Channel_Down", "bodyOf": "life:RoomTwin", "block": "life:Block_Crown", "address": "ear", "atSecond": 13824000
+                "measureOf": "life:Channel_Down", "bodyOf": "life:DenTwin", "block": "life:Block_Crown", "address": "ear", "atSecond": 7041600
               }
             }
           ]
         }
       ]
     },
-    { "@id": "life:PipsWorld", "@type": "World", "lastBoundary": 8640000, "createdAt": 1758585600 },
-    { "@id": "life:PipsCottage", "@type": "Home", "homeKind": "life:HomeKind_Cottage", "key": "alder/1/2" },
-    { "@id": "life:PipsGarden", "@type": "Place", "placeKind": "life:PlaceKind_Garden", "home": "life:PipsCottage" },
+    { "@id": "life:PipsWorld", "@type": "World", "lastBoundary": 1857600, "createdAt": 1765368000 },
+    { "@id": "life:PipsWilds", "@type": "Home", "homeKind": "life:HomeKind_Wilds", "key": "alder/1/2" },
+    { "@id": "life:PipsClearing", "@type": "Place", "placeKind": "life:PlaceKind_Clearing", "home": "life:PipsWilds" },
     {
       "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
-      "whereabouts": { "inPlace": "life:PipsGarden" }, "key": "alder/1/5"
+      "whereabouts": { "inPlace": "life:PipsClearing" }, "key": "alder/1/5"
     },
     { "@id": "life:BrambleAbroad", "@type": "Outsider", "key": "birch/1/5", "geneticOrigin": "birch/1/5", "descent": { "foundedIn": "birch" } },
     {
-      "@id": "life:GardenTwin", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 8380800, "hatchedSecond": 8640000,
-      "whereabouts": { "inPlace": "life:PipsGarden" }, "key": "alder/1/2/c0+birch/1/2/77/child/1",
+      "@id": "life:ClearingTwin", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 1728000, "hatchedSecond": 1857600,
+      "whereabouts": { "inPlace": "life:PipsClearing" }, "key": "alder/1/2/c0+birch/1/2/77/child/1",
       "geneticOrigin": "alder/1/2/c0+birch/1/2/77/origin/1", "descent": { "firstParent": "life:Pip", "secondParent": "life:BrambleAbroad" },
       "firstSet": {
         "blocks": [
@@ -72,17 +72,17 @@
         ]
       }
     },
-    { "@id": "life:BramblesWorld", "@type": "World", "lastBoundary": 8640000, "createdAt": 1758585600 },
-    { "@id": "life:BramblesCottage", "@type": "Home", "homeKind": "life:HomeKind_Cottage", "key": "birch/1/2" },
-    { "@id": "life:BramblesRoom", "@type": "Place", "placeKind": "life:PlaceKind_Room", "home": "life:BramblesCottage" },
+    { "@id": "life:BramblesWorld", "@type": "World", "lastBoundary": 1857600, "createdAt": 1765368000 },
+    { "@id": "life:BramblesWilds", "@type": "Home", "homeKind": "life:HomeKind_Wilds", "key": "birch/1/2" },
+    { "@id": "life:BramblesDen", "@type": "Place", "placeKind": "life:PlaceKind_Den", "home": "life:BramblesWilds" },
     {
       "@id": "life:Bramble", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
-      "whereabouts": { "inPlace": "life:BramblesRoom" }, "key": "birch/1/5"
+      "whereabouts": { "inPlace": "life:BramblesDen" }, "key": "birch/1/5"
     },
     { "@id": "life:PipAbroad", "@type": "Outsider", "key": "alder/1/5", "geneticOrigin": "alder/1/5", "descent": { "foundedIn": "alder" } },
     {
-      "@id": "life:RoomTwin", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 8380800, "hatchedSecond": 8640000,
-      "whereabouts": { "inPlace": "life:BramblesRoom" }, "key": "alder/1/2/c0+birch/1/2/77/child/2",
+      "@id": "life:DenTwin", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 1728000, "hatchedSecond": 1857600,
+      "whereabouts": { "inPlace": "life:BramblesDen" }, "key": "alder/1/2/c0+birch/1/2/77/child/2",
       "geneticOrigin": "alder/1/2/c0+birch/1/2/77/origin/1", "descent": { "firstParent": "life:PipAbroad", "secondParent": "life:Bramble" },
       "firstSet": {
         "blocks": [

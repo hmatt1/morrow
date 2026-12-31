@@ -1,0 +1,6 @@
+{
+  "summary": "Everyone in the family is welcome. It is only the crowd itself that keeps a family small: many in few places get on each other's nerves, and quarrel.",
+  "removes": [
+    "life:Reading_Household"
+  ]
+}

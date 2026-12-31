@@ -6,30 +6,30 @@
       "tells": "Four can live in the cottage at most, and four do. In the other cottage Fern sleeps in a box, and that stands in a larger one. The player can't bring Fern over, not by hand, not in its box and not in the box around that. An empty box goes wherever they like.",
       "inputs": [
         {
-          "inputId": "carries-fern", "second": 8640060, "sequence": 1,
+          "inputId": "carries-fern", "second": 2592060, "sequence": 1,
           "payload": { "movesCreature": "life:Fern", "location": { "inPlace": "life:Room" } }
         },
         {
-          "inputId": "carries-the-box", "second": 8640120, "sequence": 1,
+          "inputId": "carries-the-box", "second": 2592120, "sequence": 1,
           "payload": { "movesThing": "life:Box", "location": { "inPlace": "life:Room" } }
         },
         {
-          "inputId": "carries-the-crate", "second": 8640180, "sequence": 1,
+          "inputId": "carries-the-crate", "second": 2592180, "sequence": 1,
           "payload": { "movesThing": "life:Crate", "location": { "inPlace": "life:Room" } }
         },
         {
-          "inputId": "carries-the-empty-box", "second": 8640240, "sequence": 1,
+          "inputId": "carries-the-empty-box", "second": 2592240, "sequence": 1,
           "payload": { "movesThing": "life:EmptyBox", "location": { "inPlace": "life:Room" } }
         }
       ],
-      "must": [{ "individual": "life:Fern", "livesIn": "life:OtherCottage", "atSecond": 8640300 }],
+      "must": [{ "individual": "life:Fern", "livesIn": "life:OtherCottage", "atSecond": 2592300 }],
       "mustNever": [
-        { "individual": "life:Fern", "livesIn": "life:Cottage", "atSecond": 8640090 },
-        { "individual": "life:Fern", "livesIn": "life:Cottage", "atSecond": 8640150 },
-        { "individual": "life:Fern", "livesIn": "life:Cottage", "atSecond": 8640210 }
+        { "individual": "life:Fern", "livesIn": "life:Cottage", "atSecond": 2592090 },
+        { "individual": "life:Fern", "livesIn": "life:Cottage", "atSecond": 2592150 },
+        { "individual": "life:Fern", "livesIn": "life:Cottage", "atSecond": 2592210 }
       ]
     },
-    { "@id": "life:ThisWorld", "@type": "World", "lastBoundary": 8640000 },
+    { "@id": "life:ThisWorld", "@type": "World", "lastBoundary": 2592000 },
     { "@id": "life:Cottage", "@type": "Home", "homeKind": "life:HomeKind_Cottage", "key": "alder/1/2" },
     { "@id": "life:Room", "@type": "Place", "placeKind": "life:PlaceKind_Room", "home": "life:Cottage" },
     { "@id": "life:OtherCottage", "@type": "Home", "homeKind": "life:HomeKind_Cottage", "key": "alder/1/9" },

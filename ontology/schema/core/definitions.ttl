@@ -39,6 +39,12 @@ life:SignalDefinition a owl:Class ;
     life:forTheLiving "Exposure to it from then on." ;
     rdfs:comment "Something an entity can be exposed to. An exposure keeps who and what was involved, so nothing is added up before the rules that ask who did it have run." .
 
+life:makesUpForHours a owl:DatatypeProperty ;
+    rdfs:domain life:SignalDefinition ;
+    rdfs:range xsd:double ;
+    life:unit life:Hours ; life:moreMeans "a short visit makes up for a longer time apart" ;
+    rdfs:comment "That this is company: a creature is together with its Partner for as long as it gets this from what the two do, and with nobody by anything else. So being fed, given medicine or beckoned is being together only as far as there is company in it. How many hours of having been apart one minute of it makes up for, at full level, and less at a lower one. Time apart is made up for bit by bit, so nobody who comes back after days has done so with their first touch. Without this it is no company." .
+
 # =============================================================================
 # Cause and effect
 # =============================================================================

@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
+import math
+import random
 from collections.abc import Callable
 
 import pytest
 from conftest import Case, Copy, scale_numbers
 from morrow_ontology.causality import Scene, creditor, fewest_generations, reach, report
 from morrow_ontology.cli import ROOT
-from morrow_ontology.inheritance import most, share_needed
+from morrow_ontology.inheritance import most, room_for, share_needed
 from morrow_ontology.model import load
 
 AIRY, DOWNY = ({"quantity": f"life:Reading_{name}", "atLeast": 0.25} for name in ("Lift", "Insulation"))
@@ -324,7 +326,7 @@ EGGS = {
         lambda c: c.set("Species_Morrow", hatchesWhen=[ADULT]), "hatchesWhen can never pass in an egg: there is no age at which it could"
     ),
     "an egg nothing brings on": Case(
-        lambda c: c.remove("Influence_WarmthOnIncubation"),
+        lambda c: (c.remove("Influence_WarmthOnIncubation"), c.set("State_Incubation", restingLevel=None, halfLifeHours=None)),
         "Species_Morrow.hatchesWhen can never pass in an egg: nothing can raise State_Incubation to 0.8",
     ),
     "an egg brought on by what only the hatched feel": Case(
@@ -367,12 +369,12 @@ def takes(flatness: float, down: float) -> Callable[[Copy], object]:
 
 TRADEOFFS = {
     "a trade-off with room for everything": Case(
-        takes(0.1, 0.1),
+        takes(0.4, 0.4),
         "Allocation_Skin rules out Circumstance_AllSailAndAllDown, but all of that together needs only 0.46 of it, so there is room for "
         "everything at once. A claim that something can never happen may rest on a limit that is there to make it so.",
     ),
     "a trade-off with a side nobody can have": Case(
-        takes(0.125, 0.7),
+        takes(0.5, 2.8),
         "but Circumstance_AllSailAndAllDown.onlyWhen[1] can't even pass by itself: nothing can raise Reading_Insulation to 1",
     ),
     "a trade-off that never gets to what is read": Case(
@@ -397,6 +399,23 @@ TRADEOFFS = {
         ),
         "Reading_Fluff does nothing: it influences nothing, and no rule reads it",
         "check_nothing_is_unused",
+    ),
+    "a share for each part of a growing kind": Case(
+        # The more down there is, the more room there would be for down.
+        lambda c: c.set("Allocation_Skin", sharedAmong="life:Reading_DownyParts"),
+        "Allocation_Skin is sharedAmong Reading_DownyParts, but that isn't a Count of parts by nothing but the channels they have",
+    ),
+    "a share for each pet at home": Case(
+        lambda c: c.set("Allocation_Skin", sharedAmong="life:Reading_PetsAtHome"),
+        "How much there is to share may never change while a body grows",
+    ),
+    "parts that bring nobody knows how much": Case(
+        lambda c: c.set("Allocation_Skin", furtherShare=None), "Allocation_Skin: sharedAmong says which parts bring something"
+    ),
+    "a trade-off that a large body gets around": Case(
+        # In all, and not as a share of its parts: with enough of them there is room for any number of sheets and any amount of down.
+        lambda c: c.set(BOTH, onlyWhen=[level("Reading_Sheets", atLeast=0.075), level("Reading_DownyParts", atLeast=0.1)]),
+        "so there is room for everything at once",
     ),
     "a channel that shares twice": Case(
         lambda c: c.set(
@@ -680,6 +699,7 @@ def test_parts_only_meet_in_the_middle_when_one_is_there(life: Copy) -> None:
     reading = "Reading_BroadestSurface"
     sided = load(ROOT)
     middle = {**_bud(), "address": "middle"}
+    middle["foundsLevels"].append({"quality": "life:Channel_Joining", "founderMean": 0.5, "founderSpread": 0})
     life.found(lambda blocks: blocks["Back"]["foundsSprouts"].append(middle))
     both = load(life.root)
     assert (most(sided, sided.entry(reading), 0), most(both, both.entry(reading), 0)) == (1, 4)
@@ -689,14 +709,14 @@ def test_gliding_is_worked_out_and_not_named() -> None:
     """What gliding needs is an amount of surface for a size, from any parts of a body and whatever way they went."""
     o = load(ROOT)
     lift = o.entry("Reading_Lift")["reckonedFrom"]
-    surface = o.entry(lift["portion"])["reckonedFrom"]
+    surface = o.entry(o.entry(lift["portion"])["reckonedFrom"]["portion"])["reckonedFrom"]
     assert "Reading_Lift" in {test.get("quantity") for test in o.entry("Action_Glide")["onlyWhen"]}
     assert surface["where"] == () and lift["over"] == "Trait_BodySize"
 
 
 # ---- What a trade-off rules out ----
 
-ALL_OF_BOTH = {"Reading_GlideSurface": 3.0, "Reading_Insulation": 4.0}
+ALL_OF_BOTH = {"Reading_GlideSurface": 0.75, "Reading_Insulation": 1.0}
 
 # All that good care, luck and descent could do about it.
 GENEROUS = {
@@ -731,6 +751,27 @@ def test_a_trade_off_is_one_file_to_take_out(life: Copy) -> None:
     assert o.all("AllocationDefinition") == [] and reach(o).obstacle(tests, Scene({"Self": ("Self", "Creature")})) is None
 
 
+def test_what_is_needed_least_is_found_among_bodies_of_any_size() -> None:
+    """The build looks at a few numbers of parts only. Trying all of them comes to the same."""
+    o = load(ROOT)
+    skin, chance = o.entry("Allocation_Skin"), random.Random(5)
+    takes = {use["channel"]: use["takes"] for use in skin["uses"]}
+    for _ in range(200):
+        sheets, downy, glide, warm = (chance.choice([0, chance.uniform(0, most)]) for most in (30, 30, 1, 1))
+        asked = {"Reading_Sheets": sheets, "Reading_DownyParts": downy, "Reading_GlideSurface": glide, "Reading_Insulation": warm}
+        flat = [takes["Channel_Flatness"] * max(sheets, glide * parts) for parts in range(1, 3000)]
+        down = [takes["Channel_Down"] * 0.4 * max(math.ceil(downy), warm * parts) for parts in range(1, 3000)]
+        least = min((one + other) / room_for(skin, parts) for parts, (one, other) in enumerate(zip(flat, down), 1))
+        assert share_needed(o, skin, asked) <= least + 1e-9 and least < share_needed(o, skin, asked) + 0.02
+
+
+def test_more_parts_leave_more_room_and_a_little_less_for_each() -> None:
+    skin = load(ROOT).entry("Allocation_Skin")
+    each = [room_for(skin, parts) / parts for parts in range(1, 60)]
+    assert each == sorted(each, reverse=True) and each[-1] > 0.5
+    assert room_for(skin, 40) > 5 * room_for(skin, 4), "so a wild body isn't held to the skin of a founder"
+
+
 def test_what_nothing_shares_never_competes() -> None:
     o = load(ROOT)
     assert share_needed(o, o.entry("Allocation_Skin"), {"Reading_Counterweight": 99.0, "Reading_Clutter": 99.0}) == 0
@@ -751,8 +792,10 @@ def test_a_cuddled_pet_credits_its_partner_and_never_itself() -> None:
 
 def test_each_of_two_credits_the_other_and_a_bystander_has_no_partner() -> None:
     can = reach(load(ROOT))
-    leaning = {e.to: e.scene for e in can.exposures if e.emitter == "Action_SnuggleUp" and e.signal == "Signal_Company"}
-    assert (creditor(leaning["Doer"], "Partner"), creditor(leaning["Other"], "Partner")) == ("Other", "Doer")
+    leaning = [e for e in can.exposures if e.emitter == "Action_SnuggleUp" and e.signal == "Signal_Company"]
+    found = {(e.to, e.scene.kind("Other")): creditor(e.scene, "Partner") for e in leaning}
+    assert found["Doer", "Creature"] == "Other" and found["Other", "Creature"] == "Doer"
+    assert found["Doer", "Caretaker"] is None, "whoever leans against somebody who isn't playing is with nobody"
     watching = next(e.scene for e in can.exposures if e.signal == "Signal_AffectionSeen")
     assert (creditor(watching, "Partner"), creditor(watching, "Doer"), creditor(watching, "Other")) == (None, "Doer", "Other")
 

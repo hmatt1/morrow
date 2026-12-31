@@ -98,7 +98,7 @@ BROKEN: dict[str, Case] = {
         held({"heldFor": "life:Pip", "heldDay": "2026-02-30"}), "ThisWorld.held[0].heldDay is 2026-02-30, but there is no such day"
     ),
     "a birthday that is kept for a room": Case(
-        held({"heldFor": "life:Pip", "heldIn": "life:Room", "heldDay": "2026-01-01"}),
+        held({"heldFor": "life:Pip", "heldIn": "life:Clearing", "heldDay": "2026-01-01"}),
         "says in heldIn which place it came to, but it is for all places at once",
     ),
     "a feast of one place that was held somewhere": Case(
@@ -135,7 +135,7 @@ HONEST = {
     "a birthday that was held before the story": held({"heldFor": "life:Pip", "heldDay": "2026-01-01"}),
     "a feast that comes to every place by itself": lambda c: (
         c.set("Happening_Midwinter", reaches="Place"),
-        held({"happening": MIDWINTER, "heldIn": "life:Room", "heldDay": "2025-12-21"})(c),
+        held({"happening": MIDWINTER, "heldIn": "life:Clearing", "heldDay": "2025-12-21"})(c),
     ),
     "a pet that hatched where it was already tomorrow": told(lambda t: t["Pip"].update(localDay="2025-12-31")),
 }
@@ -266,6 +266,19 @@ def test_flying_west_passes_over_no_birthday() -> None:
             world.offset = -5 * HOUR if hour >= 88 * 24 + 12 else 0
             world.boundary(hour * HOUR)
         assert [day for _, day in world.came] == ([] if recounts else [date(2026, 4, 1)])
+
+
+def test_a_save_from_before_days_were_kept_takes_the_day_as_it_goes_on_and_keeps_that() -> None:
+    """Nobody knows any more where its player was then. So it goes by where they are as newer rules begin, once, and never recounts it."""
+    began = 59 * DAY + 1800
+    world = World(occasion("Happening_Birthday"), -5 * HOUR, began=began)
+    assert world.first == local_date(NEW_YEAR, began, -5 * HOUR) == date(2026, 2, 28), "a day off for whoever has moved since"
+    for hour in range(60 * 24, 130 * 24):
+        world.offset = 0 if hour > 70 * 24 else -5 * HOUR
+        world.boundary(hour * HOUR)
+    assert [day for _, day in world.came] == [date(2026, 3, 28), date(2026, 4, 28)]
+    for cls in ("Hatching", "Passing"):
+        assert real().classes[cls].fields["localDay"].optional, cls
 
 
 @pytest.mark.parametrize("months", [(1, 2), (2, 1), (1, 12), (12, 1), (3, 2)])

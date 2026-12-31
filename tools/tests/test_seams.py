@@ -255,7 +255,7 @@ def boxed(**boxes: dict) -> Callable[[Copy], object]:
 
 def both_went_over(told: dict[str, dict]) -> None:
     for one, other in (("Upper", "Lower"), ("Lower", "Upper")):
-        turn = {"toldSecond": 8640000, "tellsOf": "Merged", "withGroup": f"life:{other}", "toldPlace": "life:Vale", "livesThen": 9}
+        turn = {"toldSecond": 5184000, "tellsOf": "Merged", "withGroup": f"life:{other}", "toldPlace": "life:Vale", "livesThen": 9}
         told[one]["chronicle"].append({**turn, **LIKENESS})
         del told[f"{one}Lives"]
     told["Story"].pop("must")
@@ -295,15 +295,15 @@ def back_and_forth(told: dict[str, dict]) -> None:
 SAVED: dict[str, Case] = {
     # Astra S7
     "a death of an ailment there isn't": Case(
-        died(8600000), "Pip died of ailment 7, but it has none of that serial (rule: Game 5)", "check_pets_die_fairly", VALLEY
+        died(2552000), "Pip died of ailment 7, but it has none of that serial (rule: Game 5)", "check_pets_die_fairly", VALLEY
     ),
     "a death nobody was warned of": Case(
-        died(8600000, ill(saw=None)), "but its player never saw the warning (rule: Game 5)", direction=VALLEY
+        died(2552000, ill(saw=None)), "but its player never saw the warning (rule: Game 5)", direction=VALLEY
     ),
     "a death within the hour": Case(
-        died(8600000, ill(saw=8596400)), "Pip died of Illness_Starvation 1 hours after its player saw the warning", direction=VALLEY
+        died(2552000, ill(saw=2548400)), "Pip died of Illness_Starvation 1 hours after its player saw the warning", direction=VALLEY
     ),
-    "a death of what was over": Case(died(8600000, ill(endedSecond=500)), "but that was over at 500", direction=VALLEY),
+    "a death of what was over": Case(died(2552000, ill(endedSecond=500)), "but that was over at 500", direction=VALLEY),
     # Astra B6
     "a pet in a box that is gone": Case(
         boxed(Box={"goneSecond": 5}), "Pip is in Box, but that is gone, and whoever is in something gets out before it goes"
@@ -313,7 +313,7 @@ SAVED: dict[str, Case] = {
         "Pip is in no place: Pip and Box and Outer are in one another, in a circle",
     ),
     "a gone thing that still lies there": Case(
-        boxed(Box={"whereabouts": {"inPlace": "life:Room"}}, Old={"goneSecond": 5, "whereabouts": {"inPlace": "life:Room"}}),
+        boxed(Box={"whereabouts": {"inPlace": "life:Den"}}, Old={"goneSecond": 5, "whereabouts": {"inPlace": "life:Den"}}),
         "Old is gone, so it has no whereabouts any more",
     ),
     "one of many that holds a box": Case(
@@ -470,10 +470,10 @@ def test_the_build_catches(life: Copy, case: Case) -> None:
 
 # ---- What must stay allowed ----
 
-FAIR = ill(saw=8640000 - 60 * 3600, onset=8640000 - 100 * 3600)
+FAIR = ill(saw=BEGINS - 60 * 3600, onset=BEGINS - 100 * 3600)
 
 HONEST: dict[str, tuple[Callable[[Copy], object], str | None]] = {
-    "a pet that died long after its player saw it": (died(8640000 - 60, FAIR), VALLEY),
+    "a pet that died long after its player saw it": (died(BEGINS - 60, FAIR), VALLEY),
     "a last one that comes back and is followed again": (told(VALLEY, "last-one", back_and_forth), VALLEY),
     "somebody who is part of what a pet went through": (
         told(
@@ -492,7 +492,7 @@ HONEST: dict[str, tuple[Callable[[Copy], object], str | None]] = {
         VALLEY,
     ),
     "a pet in a box in a box": (
-        boxed(Box={"whereabouts": {"insideThing": "life:Outer"}}, Outer={"whereabouts": {"inPlace": "life:Room"}}),
+        boxed(Box={"whereabouts": {"insideThing": "life:Outer"}}, Outer={"whereabouts": {"inPlace": "life:Den"}}),
         None,
     ),
     "a body that agrees with itself": (
@@ -506,7 +506,7 @@ HONEST: dict[str, tuple[Callable[[Copy], object], str | None]] = {
                 firstExperiences=[
                     {
                         **WATCHED,
-                        "startSecond": 8380900,
+                        "startSecond": 1728100,
                         "participants": {},
                         "did": [{**FUN, "feltBy": "life:Linnet"}, {**FUN, "feltBy": "life:Wren", "amount": 0.4}],
                     }
@@ -539,7 +539,7 @@ HONEST: dict[str, tuple[Callable[[Copy], object], str | None]] = {
         lambda c: c.set("Dimension_Fun", watchingScaledBy=[{"quantity": "life:Reading_Age", "of": "Doer"}]),
         None,
     ),
-    "a crowd in a room": (lambda c: c.retell("blanket", lambda told: told["Room"].update(crowdHatched=9)), None),
+    "a crowd in a room": (lambda c: c.retell("blanket", lambda told: told["Den"].update(crowdHatched=9)), None),
 }
 
 
@@ -555,19 +555,19 @@ def test_the_build_accepts(life: Copy, change: Callable[[Copy], object], directi
 
 REPORTED: dict[str, tuple[Callable[[Copy], object], str | None, str]] = {
     "a death that came too soon for today's rules": (
-        lambda c: (died(8640000 - 60, FAIR)(c), c.set("Illness_Starvation", rescueHours=200)),
+        lambda c: (died(BEGINS - 60, FAIR)(c), c.set("Illness_Starvation", rescueHours=200)),
         VALLEY,
-        "Pip died of Illness_Starvation at 8639940, but by today's Illness_Starvation it couldn't before",
+        "Pip died of Illness_Starvation at 2591940, but by today's Illness_Starvation it couldn't before",
     ),
     "a death of what doesn't kill any more": (
-        lambda c: (died(8640000 - 60, FAIR)(c), c.set("Illness_Starvation", rescueHours=None, fatalAfterHours=None)),
+        lambda c: (died(BEGINS - 60, FAIR)(c), c.set("Illness_Starvation", rescueHours=None, fatalAfterHours=None)),
         VALLEY,
         "but by today's Illness_Starvation that never kills",
     ),
     "a helping that is looked for once it is eaten": (
-        lambda c: c.edit("samples/directions/wild-valley/stories/last-berries.jsonld", '"atSecond": 8726400 }', '"atSecond": 8726500 }'),
+        lambda c: c.edit("samples/directions/wild-valley/stories/last-berries.jsonld", '"atSecond": 2678400 }', '"atSecond": 2678500 }'),
         VALLEY,
-        "has anybody got some of it, and by today's PopulationRules_Standard.changesEveryDays that isn't at 8726500",
+        "has anybody got some of it, and by today's PopulationRules_Standard.changesEveryDays that isn't at 2678500",
     ),
     "an egg of a kind that waits for nothing": (
         lambda c: (
@@ -624,6 +624,9 @@ def test_what_is_done_somewhere_can_teach_about_the_place(life: Copy) -> None:
     """Gemini 5: a pet that is cuddled in a room can come to feel at home there."""
     life.set("Dimension_Comforting", credits=["Partner", "Thing", "Tool", "Action", "Place"])
     assert life.problems() == []
-    can = reach(load(life.root))
+    o = load(life.root)
+    can = reach(o)
     assert ("Dimension_Comforting", "Good", "Place") in can.expected
-    assert {e.scene.kind("Place") for e in can.exposures if e.emitter == "Action_Cuddle"} == {"PlaceKind_Room", "PlaceKind_Garden"}
+    assert {e.scene.kind("Place") for e in can.exposures if e.emitter == "Action_Cuddle"} == {
+        place for home in o.all("HomeKindDefinition") for place in home["opensWith"]
+    }

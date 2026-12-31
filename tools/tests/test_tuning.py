@@ -14,7 +14,7 @@ from morrow_ontology.stories import genomes, other_qualities, read_all
 from test_stories import joined_body
 
 DAY = 86400
-BEGINS = 100 * DAY  # when the story of the two eggs begins
+BEGINS = 30 * DAY  # when the story of the two eggs begins
 
 
 def told_as(file: str, change: Callable[[dict[str, dict]], object]) -> Callable[[Copy], object]:
@@ -38,8 +38,8 @@ FREE = """
     restingLevel halfLifeHours plasticityAfterClosing strength fatalAfterHours leavesOpen effort dullsNoticing evidenceForHalf
     fadesHalfLifeDays kindShare lastingShare watchingShare boredomStep boredomHalfLifeHours weight howMany hours creditHalfLifeHours
     uneventful deepestBranching additionsPerPassing founderMean founderSpread joinsAt leaningCounts mutationChance mutationSize
-    whenNone notWithin mostInWorld along around leaning turned answeredWithinSeconds
-    luck mostRivals everyMonths fullLifeDays moreDays nearDays partnersAtOnce bondsKeptDays easesHalfLifeDays
+    furtherShare mostParts whenNone notWithin mostInWorld along around leaning turned answeredWithinSeconds
+    luck mostRivals everyMonths makesUpForHours fullLifeDays moreDays nearDays partnersAtOnce bondsKeptDays easesHalfLifeDays
 """.split()
 
 # What can't be scaled one way, and why. The first two are a rule of the game. The rest is what the definitions say of themselves: that
@@ -48,11 +48,10 @@ FREE = """
 HELD: dict[tuple[tuple[str, ...], float], str] = {
     (("rescueHours",), 0.1): "A player always has at least 24 hours to act after seeing a warning. ",
     (("goodbyeDays",), 0.1): "A player always has at least three days with a pet after seeing that its life is nearing its end.",
-    (("mostParts",), 0.1): "Species_Morrow begins with 10 parts, but mostParts is",
     (("mostOccurrences",), 0.1): "Species_Morrow has 4 occurrences in Block_Frame, but mostOccurrences is",
     (("takes",), 10): "Circumstance_AllSailAndAllDown.onlyWhen[0] can't even pass by itself",
     (("takes",), 0.1): "so there is room for everything at once",
-    (("fullAt",), 10): "Action_Soar can never be done: nothing can raise Reading_BroadestSurface",
+    (("fullAt",), 10): "Influence_DownOnWarmth can never push anything: nothing can raise Reading_Insulation",
     (("fullAt",), 0.1): "Circumstance_BroadWinged is meant to be beyondFounders",
     (("atLeast", "below"), 10): "Influence_DownOnWarmth can never push anything: nothing can raise Reading_Insulation",
     (("atLeast", "below"), 0.1): "Circumstance_BroadWinged is meant to be beyondFounders",
@@ -90,9 +89,10 @@ def test_a_number_can_be_scaled_by_ten(life: Copy, group: tuple[str, ...], by: f
 # ---- What the build only reports ----
 
 
-def one_more_branch(told: dict[str, dict]) -> None:
+def two_more_branches(told: dict[str, dict]) -> None:
     sprouts = told["ChildOfFern"]["firstSet"]["blocks"][0]["sprouts"]
-    sprouts.append({**sprouts[1], "address": "tip", "onSprout": sprouts[1]["address"], "copiedFrom": sprouts[1]["address"]})
+    for address in ("tip", "other-tip"):
+        sprouts.append({**sprouts[1], "address": address, "onSprout": sprouts[1]["address"], "copiedFrom": sprouts[1]["address"]})
 
 
 def with_an_allele(told: dict[str, dict]) -> None:
@@ -118,13 +118,13 @@ CHILL = {"bodyOf": "life:CoolEgg", "showing": "life:WarningSign_Shivering", "atS
 
 # Each says which story, and which number it rests on.
 REPORTED: dict[str, tuple[Callable[[Copy], object], str]] = {
-    "adults that are two weeks older": (
-        lambda c: (c.set("LifeStage_Adolescent", endsAtDay=105), c.set("LifeStage_Adult", startsAtDay=105)),
-        "stories/grandchild.jsonld: ChildOfFern began 92 days after its parent Fern hatched, but by today's LifeStage_Adult.startsAtDay",
+    "adults that are a week older": (
+        lambda c: (c.set("LifeStage_Adolescent", endsAtDay=21), c.set("LifeStage_Adult", startsAtDay=21)),
+        "stories/grandchild.jsonld: ChildOfFern began 18 days after its parent Fern hatched, but by today's LifeStage_Adult.startsAtDay",
     ),
     "eggs that take a week": (
         lambda c: (c.set("LifeStage_FreshEgg", endsAtDay=7), c.set("LifeStage_RipeEgg", startsAtDay=7)),
-        "stories/wing.jsonld: FernsChild hatched 3 days after it began, but by today's LifeStage_RipeEgg.startsAtDay it can't have by then",
+        "wing.jsonld: FernsChild hatched 1.5 days after it began, but by today's LifeStage_RipeEgg.startsAtDay it can't have by then",
     ),
     "a wing that is easier to grow": (
         lambda c: c.set("Circumstance_BroadWinged", onlyWhen=[{"quantity": "life:Reading_BroadestSurface", "atLeast": 0.7}]),
@@ -137,8 +137,8 @@ REPORTED: dict[str, tuple[Callable[[Copy], object], str]] = {
     ),
     "families that gain more at once": (limits(additionsPerPassing=2), "Story_Wing.mustNever[2] isn't proven: by today's"),
     "a family that gained more than one can now": (
-        told_as("grandchild", one_more_branch),
-        "ChildOfFern.firstSet.blocks[0] has 3 sprouts, but 1 generations after the founders none can have over 2, by today's "
+        told_as("grandchild", two_more_branches),
+        "ChildOfFern.firstSet.blocks[0] has 4 sprouts, but 1 generations after the founders none can have over 3, by today's "
         "additionsPerPassing of Species_Morrow",
     ),
     "bodies that branch less": (
@@ -151,7 +151,7 @@ REPORTED: dict[str, tuple[Callable[[Copy], object], str]] = {
     ),
     "a body from before anything was shared": (
         told_as("first-winter", lambda told: [one["measures"][2].update(level=1) for one in told["Linnet"]["bodyParts"][4:]]),
-        "Linnet.bodyParts take 1.43 times what there is, by what today's Allocation_Skin.uses take",
+        "Linnet.bodyParts take 1.27 times what there is, by what today's Allocation_Skin.uses take",
     ),
     "parts that joined more easily once": (
         lambda c: (c.set("Channel_Joining", joinsAt=0.9), c.retell("blanket", lambda told: told["Pip"].update(joined_body()))),
@@ -167,23 +167,23 @@ REPORTED: dict[str, tuple[Callable[[Copy], object], str]] = {
     ),
     "a parent that is a day old": (
         told_as("two-eggs", lambda told: told["Pip"].update(beganSecond=BEGINS - DAY, hatchedSecond=BEGINS - DAY)),
-        "WarmEgg began 1 days after its parent Pip hatched, but by today's LifeStage_Adult.startsAtDay that can't have paired by then",
+        "WarmEgg began 1 days after its parent Pip hatched, but by today's LifeStage_Adult.startsAtDay and LifeStage_Elder",
     ),
     "an egg that hatched the same day": (
-        told_as("grandchild", lambda told: told["ChildOfFern"].update(beganSecond=95 * DAY)),
+        told_as("grandchild", lambda told: told["ChildOfFern"].update(beganSecond=told["ChildOfFern"]["hatchedSecond"])),
         "ChildOfFern hatched 0 days after it began",
     ),
     "a cuddle for an egg": (
         told_as("two-eggs", cuddled),
-        "speaks of Action_Cuddle, but by today's LifeStage_RipeEgg.startsAtDay CoolEgg can't have hatched by 8640060",
+        "speaks of Action_Cuddle, but by today's LifeStage_RipeEgg.startsAtDay CoolEgg can't have hatched by 2592060",
     ),
     "a chill that shows on an egg": (
         told_as("two-eggs", lambda told: told["Story"]["must"].append(CHILL)),
-        "CoolEgg can't have hatched by 8640060, and an egg can't have WarningSign_Shivering",
+        "CoolEgg can't have hatched by 2592060, and an egg can't have WarningSign_Shivering",
     ),
     "an egg that must die": (
         told_as("two-eggs", lambda told: told["Story"]["must"].append(told["Story"]["mustNever"].pop())),
-        "CoolEgg can't have hatched by 8812800, and an egg never dies",
+        "CoolEgg can't have hatched by 2678400, and an egg never dies",
     ),
 }
 
@@ -205,7 +205,7 @@ def test_no_genome_in_a_story_speaks_of_what_nobody_could_have_inherited() -> No
         for story in read_all(real(direction))[0]:
             assert list(other_qualities(real(direction), story)) == [], story.name
             for sprout in (sprout for block in genomes(story) for sprout in block["sprouts"] if sprout["copiedFrom"]):
-                began = rf".+/origin/\d+/(First|Second)/Mutation_Sprout(Copy|Extend)/{re.escape(sprout['copiedFrom'])}"
+                began = rf".+/origin/\d+/(First|Second)/Mutation_Sprout(Copy|Extend|Graft)/(Block_\w+/)?{re.escape(sprout['copiedFrom'])}"
                 assert re.fullmatch(began, sprout["address"]), sprout.label
                 made += 1
     assert made > 10

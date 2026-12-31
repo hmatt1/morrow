@@ -6,10 +6,10 @@
       "tells": "Pip and Bramble are to have young, and both homes have said yes. At that moment the phones lose each other: Bramble's has Pip's yes, and Pip's never gets Bramble's. Bramble's egg comes at once. Three weeks later, with a newer version of the game on Pip's phone, they meet again and the yes gets through, even twice. Pip's egg comes then, the very one that was agreed on, and only once.",
       "worlds": [
         {
-          "world": "life:PipsWorld", "holds": ["life:PipsCottage", "life:PipsRoom", "life:Pip", "life:BrambleAbroad"],
+          "world": "life:PipsWorld", "holds": ["life:PipsWilds", "life:PipsClearing", "life:Pip", "life:BrambleAbroad"],
           "loses": [
             {
-              "inputId": "their-yes", "second": 8640002, "sequence": 1,
+              "inputId": "their-yes", "second": 2592002, "sequence": 1,
               "payload": {
                 "seal": "sealed by birch", "approves": {
                   "pairingKey": "alder/1/2/c0+birch/1/2/77", "pairedBy": "life:Pairing_Friends", "inVisit": "alder-c0+birch-77", "rulesVersion": 1,
@@ -76,11 +76,11 @@
               }
             }
           ],
-          "updates": [{ "second": 9849600, "rulesVersion": 2 }],
+          "updates": [{ "second": 3801600, "rulesVersion": 2 }],
           "inputs": [
-            { "inputId": "connection-lost", "second": 8640005, "sequence": 1, "payload": { "endsVisit": "alder-c0+birch-77" } },
+            { "inputId": "connection-lost", "second": 2592005, "sequence": 1, "payload": { "endsVisit": "alder-c0+birch-77" } },
             {
-              "inputId": "their-yes-again", "second": 10454400, "sequence": 1,
+              "inputId": "their-yes-again", "second": 4406400, "sequence": 1,
               "payload": {
                 "seal": "sealed by birch", "approves": {
                   "pairingKey": "alder/1/2/c0+birch/1/2/77", "pairedBy": "life:Pairing_Friends", "inVisit": "alder-c0+birch-77", "rulesVersion": 1,
@@ -147,7 +147,7 @@
               }
             },
             {
-              "inputId": "their-yes-once-more", "second": 10454401, "sequence": 1,
+              "inputId": "their-yes-once-more", "second": 4406401, "sequence": 1,
               "payload": {
                 "seal": "sealed by birch", "approves": {
                   "pairingKey": "alder/1/2/c0+birch/1/2/77", "pairedBy": "life:Pairing_Friends", "inVisit": "alder-c0+birch-77", "rulesVersion": 1,
@@ -214,20 +214,20 @@
               }
             },
             {
-              "inputId": "pips-egg", "second": 10454460, "sequence": 1,
-              "payload": { "claimsChild": "alder/1/2/c0+birch/1/2/77/child/1", "location": { "inPlace": "life:PipsRoom" } }
+              "inputId": "pips-egg", "second": 4406460, "sequence": 1,
+              "payload": { "claimsChild": "alder/1/2/c0+birch/1/2/77/child/1", "location": { "inPlace": "life:PipsClearing" } }
             },
             {
-              "inputId": "pips-egg-again", "second": 10454520, "sequence": 1,
-              "payload": { "claimsChild": "alder/1/2/c0+birch/1/2/77/child/1", "location": { "inPlace": "life:PipsRoom" } }
+              "inputId": "pips-egg-again", "second": 4406520, "sequence": 1,
+              "payload": { "claimsChild": "alder/1/2/c0+birch/1/2/77/child/1", "location": { "inPlace": "life:PipsClearing" } }
             }
           ]
         },
         {
-          "world": "life:BramblesWorld", "holds": ["life:BramblesCottage", "life:BramblesRoom", "life:Bramble", "life:PipAbroad"],
+          "world": "life:BramblesWorld", "holds": ["life:BramblesWilds", "life:BramblesClearing", "life:Bramble", "life:PipAbroad"],
           "inputs": [
             {
-              "inputId": "their-yes-to-bramble", "second": 8640002, "sequence": 1,
+              "inputId": "their-yes-to-bramble", "second": 2592002, "sequence": 1,
               "payload": {
                 "seal": "sealed by alder", "approves": {
                   "pairingKey": "alder/1/2/c0+birch/1/2/77", "pairedBy": "life:Pairing_Friends", "inVisit": "alder-c0+birch-77", "rulesVersion": 1,
@@ -293,30 +293,30 @@
                 }
               }
             },
-            { "inputId": "connection-lost-too", "second": 8640005, "sequence": 1, "payload": { "endsVisit": "alder-c0+birch-77" } },
+            { "inputId": "connection-lost-too", "second": 2592005, "sequence": 1, "payload": { "endsVisit": "alder-c0+birch-77" } },
             {
-              "inputId": "brambles-egg", "second": 8640060, "sequence": 1,
-              "payload": { "claimsChild": "alder/1/2/c0+birch/1/2/77/child/2", "location": { "inPlace": "life:BramblesRoom" } }
+              "inputId": "brambles-egg", "second": 2592060, "sequence": 1,
+              "payload": { "claimsChild": "alder/1/2/c0+birch/1/2/77/child/2", "location": { "inPlace": "life:BramblesClearing" } }
             }
           ]
         }
       ],
       "arrivals": [{ "newcomer": "life:PipsEgg", "broughtBy": "pips-egg" }, { "newcomer": "life:BramblesEgg", "broughtBy": "brambles-egg" }],
       "must": [
-        { "individual": "life:Bramble", "pairedWith": "life:PipAbroad", "bySecond": 8640060 },
-        { "individual": "life:Pip", "pairedWith": "life:BrambleAbroad", "bySecond": 10454460 },
-        { "childKey": "alder/1/2/c0+birch/1/2/77/child/2", "claimedBy": "life:BramblesCottage", "bySecond": 8640060 },
-        { "childKey": "alder/1/2/c0+birch/1/2/77/child/1", "claimedBy": "life:PipsCottage", "bySecond": 11059200 }
+        { "individual": "life:Bramble", "pairedWith": "life:PipAbroad", "bySecond": 2592060 },
+        { "individual": "life:Pip", "pairedWith": "life:BrambleAbroad", "bySecond": 4406460 },
+        { "childKey": "alder/1/2/c0+birch/1/2/77/child/2", "claimedBy": "life:BramblesWilds", "bySecond": 2592060 },
+        { "childKey": "alder/1/2/c0+birch/1/2/77/child/1", "claimedBy": "life:PipsWilds", "bySecond": 5011200 }
       ],
-      "mustNever": [{ "individual": "life:Pip", "pairedWith": "life:BrambleAbroad", "bySecond": 10454399 }]
+      "mustNever": [{ "individual": "life:Pip", "pairedWith": "life:BrambleAbroad", "bySecond": 4406399 }]
     },
     {
-      "@id": "life:PipsWorld", "@type": "World", "lastBoundary": 8640000, "worldKey": "alder", "branch": "1",
+      "@id": "life:PipsWorld", "@type": "World", "lastBoundary": 2592000, "worldKey": "alder", "branch": "1",
       "visits": [
         {
           "visitKey": "alder-c0+birch-77", "ourPet": "life:Pip", "ourSide": "First", "guest": "life:BrambleAbroad", "ourHomeKey": "alder/1/2",
-          "theirWorldKey": "birch", "theirBranch": "1", "theirHomeKey": "birch/1/2", "commonRules": 1, "happensIn": "life:PipsRoom",
-          "startSecond": 8636400,
+          "theirWorldKey": "birch", "theirBranch": "1", "theirHomeKey": "birch/1/2", "commonRules": 1, "happensIn": "life:PipsClearing",
+          "startSecond": 2588400,
           "events": [
             { "eventNumber": 1, "played": "life:Action_Romp", "doneBy": "First", "outcome": "Completed", "secondsIn": 0, "lastedSeconds": 600 }
           ],
@@ -373,22 +373,22 @@
       ]
     },
     {
-      "@id": "life:PipsCottage", "@type": "Home", "homeKind": "life:HomeKind_Cottage", "key": "alder/1/2",
+      "@id": "life:PipsWilds", "@type": "Home", "homeKind": "life:HomeKind_Wilds", "key": "alder/1/2",
       "reservations": [{ "offerKey": "alder/1/2/c0" }]
     },
-    { "@id": "life:PipsRoom", "@type": "Place", "placeKind": "life:PlaceKind_Room", "home": "life:PipsCottage" },
+    { "@id": "life:PipsClearing", "@type": "Place", "placeKind": "life:PlaceKind_Clearing", "home": "life:PipsWilds" },
     {
       "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
-      "whereabouts": { "inPlace": "life:PipsRoom" }, "key": "alder/1/5"
+      "whereabouts": { "inPlace": "life:PipsClearing" }, "key": "alder/1/5"
     },
     { "@id": "life:BrambleAbroad", "@type": "Outsider", "key": "birch/1/5", "geneticOrigin": "birch/1/5", "descent": { "foundedIn": "birch" } },
     {
-      "@id": "life:BramblesWorld", "@type": "World", "lastBoundary": 8640000, "worldKey": "birch", "branch": "1",
+      "@id": "life:BramblesWorld", "@type": "World", "lastBoundary": 2592000, "worldKey": "birch", "branch": "1",
       "visits": [
         {
           "visitKey": "alder-c0+birch-77", "ourPet": "life:Bramble", "ourSide": "Second", "guest": "life:PipAbroad", "ourHomeKey": "birch/1/2",
-          "theirWorldKey": "alder", "theirBranch": "1", "theirHomeKey": "alder/1/2", "commonRules": 1, "happensIn": "life:BramblesRoom",
-          "startSecond": 8636400,
+          "theirWorldKey": "alder", "theirBranch": "1", "theirHomeKey": "alder/1/2", "commonRules": 1, "happensIn": "life:BramblesClearing",
+          "startSecond": 2588400,
           "events": [
             { "eventNumber": 1, "played": "life:Action_Romp", "doneBy": "First", "outcome": "Completed", "secondsIn": 0, "lastedSeconds": 600 }
           ],
@@ -445,13 +445,13 @@
       ]
     },
     {
-      "@id": "life:BramblesCottage", "@type": "Home", "homeKind": "life:HomeKind_Cottage", "key": "birch/1/2",
+      "@id": "life:BramblesWilds", "@type": "Home", "homeKind": "life:HomeKind_Wilds", "key": "birch/1/2",
       "reservations": [{ "offerKey": "birch/1/2/77" }]
     },
-    { "@id": "life:BramblesRoom", "@type": "Place", "placeKind": "life:PlaceKind_Room", "home": "life:BramblesCottage" },
+    { "@id": "life:BramblesClearing", "@type": "Place", "placeKind": "life:PlaceKind_Clearing", "home": "life:BramblesWilds" },
     {
       "@id": "life:Bramble", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
-      "whereabouts": { "inPlace": "life:BramblesRoom" }, "key": "birch/1/5"
+      "whereabouts": { "inPlace": "life:BramblesClearing" }, "key": "birch/1/5"
     },
     { "@id": "life:PipAbroad", "@type": "Outsider", "key": "alder/1/5", "geneticOrigin": "alder/1/5", "descent": { "foundedIn": "alder" } }
   ]
