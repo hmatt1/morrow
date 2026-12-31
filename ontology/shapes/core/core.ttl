@@ -1,0 +1,462 @@
+@prefix life: <https://github.com/hmatt1/morrow/ontology#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# What makes each definition, part and record valid. Every one that isn't abstract has one closed shape here, and the build
+# reads from it which fields are required (minCount 1) and which are lists (no maxCount).
+#
+# - A field's range comes from its unit in the schema. Only a limit tighter than that is written here.
+# - A choice is a named list in the schema. A shape names the list as its datatype and never writes it out (sh:in).
+# - A parent checks only the class of its parts and records. Each of those is checked by its own shape.
+# - A shape that holds a rule of docs/RULES.md says which, with life:enforces, and has a name so that a test can break it.
+# - Rules about the whole graph are in tools/morrow_ontology: structure.py and causality.py.
+
+# =============================================================================
+# Property shapes used more than once, or that hold a rule
+# =============================================================================
+
+life:KeptForField sh:path life:keptFor ; sh:datatype xsd:string ; sh:minLength 10 ; sh:maxCount 1 .
+life:SummaryField sh:path life:summary ; sh:datatype xsd:string ; sh:minLength 10 ; sh:minCount 1 ; sh:maxCount 1 .
+life:PlayerSeesField sh:path life:playerSees ; sh:datatype xsd:string ; sh:minLength 10 ; sh:pattern "^[^0-9%]*$" ; life:enforces life:Game1 ;
+    sh:message "What the player sees and is told has at least ten characters, and no numbers or percent signs." ; sh:maxCount 1 .
+life:PlayerSeesLowField sh:path life:playerSeesLow ; sh:datatype xsd:string ; sh:minLength 10 ; sh:pattern "^[^0-9%]*$" ; life:enforces life:Game1 ;
+    sh:message "What the player sees and is told has at least ten characters, and no numbers or percent signs." ; sh:maxCount 1 .
+life:PlayerSeesHighField sh:path life:playerSeesHigh ; sh:datatype xsd:string ; sh:minLength 10 ; sh:pattern "^[^0-9%]*$" ; life:enforces life:Game1 ;
+    sh:message "What the player sees and is told has at least ten characters, and no numbers or percent signs." ; sh:maxCount 1 .
+life:PlayerHintField sh:path life:playerHint ; sh:datatype xsd:string ; sh:minLength 10 ; sh:pattern "^[^0-9%]*$" ; life:enforces life:Game1 ;
+    sh:message "What the player sees and is told has at least ten characters, and no numbers or percent signs." ; sh:minCount 1 ; sh:maxCount 1 .
+life:WarningSignField sh:path life:warningSign ; sh:class life:WarningSignDefinition ; life:enforces life:Game5 ;
+    sh:message "An illness needs at least one warning sign the player can see." ; sh:minCount 1 .
+life:RelievedByField sh:path life:relievedBy ; sh:class life:ActionDefinition ; life:enforces life:Game5 ;
+    sh:message "An illness needs at least one action that relieves it." ; sh:minCount 1 .
+life:RescueHoursField sh:path life:rescueHours ; sh:datatype xsd:double ; sh:minInclusive 24.0 ; life:enforces life:Game5 ;
+    sh:message "A player always has at least 24 hours to act after seeing a warning." ; sh:maxCount 1 .
+life:StartingLevelField sh:path life:startingLevel ; sh:datatype xsd:double ; sh:minCount 1 ; sh:maxCount 1 .
+life:RestingLevelField sh:path life:restingLevel ; sh:datatype xsd:double ; sh:maxCount 1 .
+life:HalfLifeHoursField sh:path life:halfLifeHours ; sh:datatype xsd:double ; sh:minExclusive 0.0 ; sh:maxCount 1 .
+life:DevelopsDuringField sh:path life:developsDuring ; sh:class life:WindowDefinition ; sh:minCount 1 ; sh:maxCount 1 .
+life:OnlyWhenField sh:path life:onlyWhen ; sh:class life:Test .
+life:ScaledByField sh:path life:scaledBy ; sh:class life:Factor .
+life:EmitsField sh:path life:emits ; sh:class life:Emission .
+life:StartsWithField sh:path life:startsWith ; sh:class life:StartingState .
+life:ShortestSecondsField sh:path life:shortestSeconds ; sh:datatype xsd:integer ; sh:minInclusive 1 ; sh:lessThanOrEquals life:longestSeconds ; sh:minCount 1 ; sh:maxCount 1 .
+life:LongestSecondsField sh:path life:longestSeconds ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 .
+life:SignalField sh:path life:signal ; sh:class life:SignalDefinition ; sh:minCount 1 ; sh:maxCount 1 .
+life:LevelField sh:path life:level ; sh:datatype xsd:double ; sh:minCount 1 ; sh:maxCount 1 .
+life:StateField sh:path life:state ; sh:class life:StateDefinition ; sh:minCount 1 ; sh:maxCount 1 .
+life:QuantityField sh:path life:quantity ; sh:class life:Quantity ; sh:minCount 1 ; sh:maxCount 1 .
+life:ExpectsField sh:path life:expects ; sh:class life:DimensionDefinition ; sh:minCount 1 ; sh:maxCount 1 .
+life:SeeksField sh:path life:seeks ; sh:class life:DimensionDefinition ; sh:minCount 1 ; sh:maxCount 1 .
+life:CurveField sh:path life:curve ; sh:datatype life:Curve ; sh:maxCount 1 .
+life:InvertedField sh:path life:inverted ; sh:datatype xsd:boolean ; sh:maxCount 1 .
+life:SerialField sh:path life:serial ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 .
+life:ParticipantsField sh:path life:participants ; sh:class life:Participants ; sh:minCount 1 ; sh:maxCount 1 .
+life:ActionField sh:path life:action ; sh:class life:ActionDefinition ; sh:minCount 1 ; sh:maxCount 1 .
+life:StartSecondField sh:path life:startSecond ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 .
+life:EndSecondField sh:path life:endSecond ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 .
+life:LastSecondField sh:path life:lastSecond ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 .
+life:SecondField sh:path life:second ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 .
+life:HappensInField sh:path life:happensIn ; sh:class life:Place ; sh:maxCount 1 .
+life:DimensionField sh:path life:dimension ; sh:class life:DimensionDefinition ; sh:minCount 1 ; sh:maxCount 1 .
+life:DimensionsUsedField sh:path life:dimensionsUsed ; sh:class life:DimensionDefinition .
+life:SourceField sh:path life:source ; sh:class life:Source ; sh:minCount 1 ; sh:maxCount 1 .
+life:LocationField sh:path life:location ; sh:class life:Location ; sh:minCount 1 ; sh:maxCount 1 .
+life:OfField sh:path life:of ; sh:datatype life:RoleOrSelf ; sh:maxCount 1 .
+life:AboutField sh:path life:about ; sh:datatype life:Role ; sh:minCount 1 ; sh:maxCount 1 .
+life:DuringField sh:path life:during ; sh:datatype life:LifePhase ; sh:maxCount 1 .
+life:HowWellField sh:path life:howWell ; sh:datatype xsd:double ; sh:maxCount 1 .
+life:BlockField sh:path life:block ; sh:class life:BlockDefinition ; sh:minCount 1 ; sh:maxCount 1 .
+life:AddressField sh:path life:address ; sh:datatype xsd:string ; sh:minLength 1 ; sh:minCount 1 ; sh:maxCount 1 .
+life:OnSideField sh:path life:onSide ; sh:datatype life:BodySide ; sh:minCount 1 ; sh:maxCount 1 .
+life:OnRegionField sh:path life:onRegion ; sh:class life:RegionDefinition ; sh:maxCount 1 .
+life:OnSproutField sh:path life:onSprout ; sh:datatype xsd:string ; sh:minLength 1 ; sh:maxCount 1 .
+life:AlongField sh:path life:along ; sh:datatype xsd:double ; sh:minCount 1 ; sh:maxCount 1 .
+life:AroundField sh:path life:around ; sh:datatype xsd:double ; sh:minCount 1 ; sh:maxCount 1 .
+life:LeaningField sh:path life:leaning ; sh:datatype xsd:double ; sh:minCount 1 ; sh:maxCount 1 .
+life:TurnedField sh:path life:turned ; sh:datatype xsd:double ; sh:minCount 1 ; sh:maxCount 1 .
+life:MirroredField sh:path life:mirrored ; sh:datatype xsd:boolean ; sh:maxCount 1 .
+life:GeneField sh:path life:gene ; sh:class life:GeneDefinition ; sh:minCount 1 ; sh:maxCount 1 .
+life:FounderMeanField sh:path life:founderMean ; sh:datatype xsd:double ; sh:minCount 1 ; sh:maxCount 1 .
+life:FounderSpreadField sh:path life:founderSpread ; sh:datatype xsd:double ; sh:minCount 1 ; sh:maxCount 1 .
+life:QualityField sh:path life:quality ; sh:class life:PartQuality ; sh:minCount 1 ; sh:maxCount 1 .
+life:CopiedFromField sh:path life:copiedFrom ; sh:datatype xsd:string ; sh:minLength 1 ; sh:maxCount 1 .
+life:UnknownsField sh:path life:unknowns ; sh:class life:Unknown .
+life:WhereField sh:path life:where ; sh:class life:PartTest .
+life:ChannelField sh:path life:channel ; sh:class life:GrowthChannelDefinition ; sh:minCount 1 ; sh:maxCount 1 .
+life:DirectionField sh:path life:direction ; sh:class life:DirectionDefinition ; sh:minCount 1 ; sh:maxCount 1 .
+life:BodyPartsField sh:path life:bodyParts ; sh:class life:BodyPart .
+life:CommittedDirectionsField sh:path life:committedDirections ; sh:class life:CommittedDirection .
+life:CommittedJoinsField sh:path life:committedJoins ; sh:class life:CommittedJoin .
+
+# =============================================================================
+# The schema itself
+# =============================================================================
+
+life:LivingRule a sh:NodeShape ;
+    sh:targetSubjectsOf life:idPrefix ;
+    life:enforces life:LivingPets3 ;
+    sh:message "A class with instances must say in forTheLiving what a creature that already lives gets when a new one is added." ;
+    sh:or ( [ sh:property [ sh:path life:forTheLiving ; sh:minCount 1 ; sh:maxCount 1 ; sh:minLength 10 ] ] ) .
+
+# =============================================================================
+# Systems
+# =============================================================================
+
+life:SystemShape a sh:NodeShape ;
+    sh:targetClass life:System ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:SummaryField , life:DuringField ;
+    sh:property [ sh:path life:systemStatus ; sh:datatype life:SystemStatus ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:phase ; sh:datatype life:Phase ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:sourcePath ; sh:datatype xsd:string ; sh:pattern "^Sources/.+\\.swift$" ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:order ; sh:datatype xsd:integer ; sh:minInclusive 1 ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:runsFor ; sh:class owl:Class ; sh:minCount 1 ] ;
+    sh:property [ sh:path life:reads ; sh:class owl:Class ] ;
+    sh:property [ sh:path life:writes ; sh:class owl:Class ; sh:minCount 1 ] ;
+    sh:property [ sh:path life:readsAtStart ; sh:class owl:Class ] ;
+    sh:property [ sh:path life:sees ; sh:class owl:Class ] ;
+    sh:property [ sh:path life:usesChance ; sh:datatype xsd:boolean ; sh:maxCount 1 ] .
+
+# =============================================================================
+# Time
+# =============================================================================
+
+life:TimescaleShape a sh:NodeShape ;
+    sh:targetClass life:TimescaleDefinition ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:SummaryField , life:KeptForField ;
+    sh:property [ sh:path life:lastsSeconds ; sh:datatype xsd:integer ; sh:minInclusive 1 ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+# =============================================================================
+# Quantities
+# =============================================================================
+
+life:SignalShape a sh:NodeShape ;
+    sh:targetClass life:SignalDefinition ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:SummaryField , life:KeptForField .
+
+# =============================================================================
+# Cause and effect
+# =============================================================================
+
+life:CircumstanceShape a sh:NodeShape ;
+    sh:targetClass life:CircumstanceDefinition ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:SummaryField , life:KeptForField ;
+    sh:property [ sh:path life:beyondFounders ; sh:datatype xsd:boolean ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:onlyWhen ; sh:class life:Test ; sh:minCount 1 ] .
+
+# =============================================================================
+# Creatures, things and places
+# =============================================================================
+
+life:AffordanceShape a sh:NodeShape ;
+    sh:targetClass life:AffordanceDefinition ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:SummaryField , life:KeptForField .
+
+life:ThingKindShape a sh:NodeShape ;
+    sh:targetClass life:ThingKindDefinition ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:SummaryField , life:KeptForField , life:StartsWithField , life:EmitsField ;
+    sh:property [ sh:path life:offersAffordance ; sh:class life:AffordanceDefinition ; sh:minCount 1 ] ;
+    sh:property [ sh:path life:goneWhen ; sh:class life:Test ] .
+
+life:PlaceKindShape a sh:NodeShape ;
+    sh:targetClass life:PlaceKindDefinition ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:SummaryField , life:KeptForField , life:StartsWithField , life:EmitsField .
+
+life:ThingStatesRule a sh:NodeShape ;
+    sh:targetClass life:ThingKindDefinition ;
+    sh:message "A kind of thing can only start with states that describe a Thing." ;
+    sh:not [ sh:or (
+        [ sh:property [ sh:path ( life:startsWith life:state life:describes ) ; sh:hasValue "Creature"^^life:Described ] ]
+        [ sh:property [ sh:path ( life:startsWith life:state life:describes ) ; sh:hasValue "Place"^^life:Described ] ]
+    ) ] .
+
+life:PlaceStatesRule a sh:NodeShape ;
+    sh:targetClass life:PlaceKindDefinition ;
+    sh:message "A kind of place can only start with states that describe a Place." ;
+    sh:not [ sh:or (
+        [ sh:property [ sh:path ( life:startsWith life:state life:describes ) ; sh:hasValue "Creature"^^life:Described ] ]
+        [ sh:property [ sh:path ( life:startsWith life:state life:describes ) ; sh:hasValue "Thing"^^life:Described ] ]
+    ) ] .
+
+life:WorldRulesShape a sh:NodeShape ;
+    sh:targetClass life:WorldRulesDefinition ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:SummaryField , life:KeptForField ;
+    sh:property [ sh:path life:longestStepSeconds ; sh:datatype xsd:integer ; sh:minInclusive 1 ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:intentSettlesAfterSeconds ; sh:datatype xsd:integer ; sh:minInclusive 1 ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:happeningChanceEverySeconds ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:retryAfterSeconds ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:travelSeconds ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:longestTrustedAbsence ; sh:datatype xsd:double ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:occurrencesKeptHours ; sh:datatype xsd:double ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:inputsKeptHours ; sh:datatype xsd:double ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:impressionsKept ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:sightingsKept ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+# =============================================================================
+# What happens by itself
+# =============================================================================
+
+life:CycleShape a sh:NodeShape ;
+    sh:targetClass life:CycleDefinition ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:SummaryField , life:KeptForField , life:SignalField ;
+    sh:property [ sh:path life:period ; sh:datatype life:Period ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:peaksAt ; sh:datatype xsd:double ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:HappeningShape a sh:NodeShape ;
+    sh:targetClass life:HappeningDefinition ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:SummaryField , life:KeptForField , life:OnlyWhenField , life:ShortestSecondsField , life:LongestSecondsField , life:EmitsField ;
+    sh:property [ sh:path life:chancePerHour ; sh:datatype xsd:double ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:reaches ; sh:datatype life:Reach ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+# =============================================================================
+# Parts
+# =============================================================================
+
+life:QuantityTestShape a sh:NodeShape ;
+    sh:targetClass life:QuantityTest ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:QuantityField , life:OfField ;
+    sh:property [ sh:path life:atLeast ; sh:datatype xsd:double ; sh:minInclusive 0.0 ; sh:lessThan life:below ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:below ; sh:datatype xsd:double ; sh:minInclusive 0.0 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:atMost ; sh:datatype xsd:integer ; sh:maxCount 1 ] .
+
+life:ExpectationTestShape a sh:NodeShape ;
+    sh:targetClass life:ExpectationTest ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:ExpectsField , life:AboutField ;
+    sh:property [ sh:path life:atLeast ; sh:datatype xsd:double ; sh:lessThan life:below ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:below ; sh:datatype xsd:double ; sh:maxCount 1 ] .
+
+life:ThresholdRule a sh:NodeShape ;
+    sh:targetClass life:QuantityTest , life:ExpectationTest , life:MeasureTest ;
+    sh:message "This test needs atLeast, below, or both, or atMost of a reading." ;
+    sh:or ( [ sh:property [ sh:path life:atLeast ; sh:minCount 1 ] ] [ sh:property [ sh:path life:below ; sh:minCount 1 ] ] [ sh:property [ sh:path life:atMost ; sh:minCount 1 ] ] ) .
+
+life:AtMostRule a sh:NodeShape ;
+    sh:targetClass life:QuantityTest ;
+    sh:message "Only a reading has a raw amount for atMost to read." ;
+    sh:or ( [ sh:property [ sh:path life:atMost ; sh:maxCount 0 ] ] [ sh:property [ sh:path life:quantity ; sh:class life:ReadingDefinition ] ] ) .
+
+life:StageTestShape a sh:NodeShape ;
+    sh:targetClass life:StageTest ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property [ sh:path life:duringStage ; sh:class life:LifeStageDefinition ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:CircumstanceTestShape a sh:NodeShape ;
+    sh:targetClass life:CircumstanceTest ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property [ sh:path life:circumstance ; sh:class life:CircumstanceDefinition ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:AnyOfTestShape a sh:NodeShape ;
+    sh:targetClass life:AnyOfTest ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property [ sh:path life:anyOf ; sh:class life:SimpleTest ; sh:minCount 1 ] .
+
+life:NoneOfTestShape a sh:NodeShape ;
+    sh:targetClass life:NoneOfTest ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property [ sh:path life:noneOf ; sh:class life:SimpleTest ; sh:minCount 1 ] .
+
+life:QuantityFactorShape a sh:NodeShape ;
+    sh:targetClass life:QuantityFactor ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:QuantityField , life:OfField , life:CurveField , life:InvertedField .
+
+life:ExpectationFactorShape a sh:NodeShape ;
+    sh:targetClass life:ExpectationFactor ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:ExpectsField , life:AboutField , life:CurveField , life:InvertedField ;
+    sh:property [ sh:path life:side ; sh:datatype life:Side ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:HowWellFactorShape a sh:NodeShape ;
+    sh:targetClass life:HowWellFactor ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:CurveField , life:InvertedField ;
+    sh:property [ sh:path life:howWellOr ; sh:datatype xsd:double ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:EmissionShape a sh:NodeShape ;
+    sh:targetClass life:Emission ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:SignalField , life:LevelField , life:OnlyWhenField , life:ScaledByField ;
+    sh:property [ sh:path life:to ; sh:datatype life:Audience ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:afterSeconds ; sh:datatype xsd:integer ; sh:minInclusive 1 ; sh:maxCount 1 ] .
+
+life:StartingStateShape a sh:NodeShape ;
+    sh:targetClass life:StartingState ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:StateField , life:LevelField .
+
+# =============================================================================
+# Records
+# =============================================================================
+
+life:ParticipantsShape a sh:NodeShape ;
+    sh:targetClass life:Participants ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property [ sh:path life:doer ; sh:class life:Agent ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:other ; sh:class life:Agent ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:thing ; sh:class life:Thing ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:place ; sh:class life:Place ; sh:maxCount 1 ] .
+
+life:InPlaceShape a sh:NodeShape ;
+    sh:targetClass life:InPlace ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property [ sh:path life:inPlace ; sh:class life:Place ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:InsideThingShape a sh:NodeShape ;
+    sh:targetClass life:InsideThing ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property [ sh:path life:insideThing ; sh:class life:Thing ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:HeldByAgentShape a sh:NodeShape ;
+    sh:targetClass life:HeldByAgent ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property [ sh:path life:heldBy ; sh:class life:Agent ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:HappeningUnderWayShape a sh:NodeShape ;
+    sh:targetClass life:HappeningUnderWay ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:SerialField , life:HappensInField , life:StartSecondField , life:EndSecondField ;
+    sh:property [ sh:path life:happening ; sh:class life:HappeningDefinition ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:AfterEffectShape a sh:NodeShape ;
+    sh:targetClass life:AfterEffect ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:SerialField , life:SignalField , life:LevelField , life:ActionField , life:ParticipantsField , life:DimensionsUsedField , life:EndSecondField ;
+    sh:property [ sh:path life:receiver ; sh:class life:Receiver ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:OccurrenceShape a sh:NodeShape ;
+    sh:targetClass life:Occurrence ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:SerialField , life:ParticipantsField , life:HappensInField , life:SecondField ;
+    sh:property [ sh:path life:event ; sh:class life:Event ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:outcome ; sh:datatype life:Outcome ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:ExposureShape a sh:NodeShape ;
+    sh:targetClass life:Exposure ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:SignalField , life:LevelField , life:SourceField , life:ParticipantsField , life:DimensionsUsedField ;
+    sh:property [ sh:path life:emitter ; sh:class life:Emitter ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+# =============================================================================
+# Inputs
+# =============================================================================
+
+life:InputShape a sh:NodeShape ;
+    sh:targetClass life:Input ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:SecondField ;
+    sh:property [ sh:path life:inputId ; sh:datatype xsd:string ; sh:minLength 1 ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:sequence ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:payload ; sh:class life:Payload ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:appliedSecond ; sh:datatype xsd:integer ; sh:maxCount 1 ] .
+
+life:ActShape a sh:NodeShape ;
+    sh:targetClass life:Act ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:ActionField , life:ParticipantsField , life:HowWellField .
+
+life:StopShape a sh:NodeShape ;
+    sh:targetClass life:Stop ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property [ sh:path life:stops ; sh:class life:Caretaker ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:AddThingShape a sh:NodeShape ;
+    sh:targetClass life:AddThing ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:LocationField ;
+    sh:property [ sh:path life:addsThing ; sh:class life:ThingKindDefinition ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:MoveThingShape a sh:NodeShape ;
+    sh:targetClass life:MoveThing ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:LocationField ;
+    sh:property [ sh:path life:movesThing ; sh:class life:Thing ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:RemoveThingShape a sh:NodeShape ;
+    sh:targetClass life:RemoveThing ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property [ sh:path life:removesThing ; sh:class life:Thing ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:AddPlaceShape a sh:NodeShape ;
+    sh:targetClass life:AddPlace ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property [ sh:path life:addsPlace ; sh:class life:PlaceKindDefinition ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:AddCaretakerShape a sh:NodeShape ;
+    sh:targetClass life:AddCaretaker ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property [ sh:path life:arrivesIn ; sh:class life:Place ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:FoundShape a sh:NodeShape ;
+    sh:targetClass life:Found ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:LocationField ;
+    sh:property [ sh:path life:founds ; sh:class life:SpeciesDefinition ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:ClockOffsetShape a sh:NodeShape ;
+    sh:targetClass life:ClockOffset ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property [ sh:path life:localOffset ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:WarningSeenShape a sh:NodeShape ;
+    sh:targetClass life:WarningSeen ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property [ sh:path life:seenAilment ; sh:class life:Ailment ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:ConfirmAbsenceShape a sh:NodeShape ;
+    sh:targetClass life:ConfirmAbsence ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property [ sh:path life:awayUntil ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ] .

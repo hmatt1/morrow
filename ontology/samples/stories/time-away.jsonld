@@ -1,0 +1,31 @@
+{
+  "@context": "../../context.jsonld",
+  "@graph": [
+    {
+      "@id": "life:Story_TimeAway", "@type": "Story",
+      "tells": "Pip is fed, held and given a ball over two days. Whether the app stays open, or is closed in the middle of a meal, a minute later and overnight, Pip lives exactly the same life.",
+      "inputs": [
+        {
+          "inputId": "first-meal", "second": 90000, "sequence": 1,
+          "payload": { "action": "life:Action_Feed", "participants": { "doer": "life:Owner", "other": "life:Pip", "thing": "life:Cheese" } }
+        },
+        {
+          "inputId": "evening-cuddle", "second": 158400, "sequence": 1,
+          "payload": { "action": "life:Action_Cuddle", "participants": { "doer": "life:Owner", "other": "life:Pip" } }
+        },
+        { "inputId": "good-night", "second": 159000, "sequence": 1, "payload": { "stops": "life:Owner" } },
+        {
+          "inputId": "new-ball", "second": 205200, "sequence": 1,
+          "payload": { "addsThing": "life:ThingKind_Ball", "location": { "inPlace": "life:Room" } }
+        }
+      ],
+      "must": [{ "sameWhenClosedAt": [90037, 90097, 159001, 205199], "bySecond": 259200 }]
+    },
+
+    { "@id": "life:Home", "@type": "World", "lastBoundary": 86400 },
+    { "@id": "life:Room", "@type": "Place", "placeKind": "life:PlaceKind_Room" },
+    { "@id": "life:Owner", "@type": "Caretaker", "whereabouts": { "inPlace": "life:Room" } },
+    { "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0, "whereabouts": { "inPlace": "life:Room" } },
+    { "@id": "life:Cheese", "@type": "Thing", "thingKind": "life:ThingKind_Cheese", "whereabouts": { "inPlace": "life:Room" } }
+  ]
+}

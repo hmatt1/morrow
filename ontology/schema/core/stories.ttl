@@ -1,0 +1,240 @@
+@prefix life: <https://github.com/hmatt1/morrow/ontology#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# What a story in ontology/samples/stories is made of. A story's file holds the story itself and everyone and everything it starts with.
+# Those are entities, written with the same components and records as a saved world. What happens to them are inputs, as the app
+# would send them.
+#
+# A result only compares, orders, or says that something happens or never does. The one kind of number it has is a moment.
+
+life:StoryRecord a owl:Class ;
+    rdfs:subClassOf life:Record ;
+    rdfs:comment "Something only stories have. No world saves one." .
+
+# =============================================================================
+# The story
+# =============================================================================
+
+life:Story a owl:Class ;
+    rdfs:subClassOf life:StoryRecord ;
+    rdfs:comment "Something the rules must be able to bring about: how a world starts, what is asked of it, and what comes of that. It begins at the World's lastBoundary. What it starts with never assumes what it is meant to show. Whatever it leaves out doesn't matter to it: a level is what a new one has, whoever isn't said to descend from anyone is a founder with a key of its own, what it inherited is drawn as for a founder, nothing has been learned, and what develops has done so as its genome alone would have it." .
+
+life:tells a owl:DatatypeProperty ;
+    rdfs:domain life:Story ;
+    rdfs:range xsd:string ;
+    rdfs:comment "What happens in it, in plain words." .
+
+life:inputs a owl:ObjectProperty ;
+    rdfs:domain life:Story ;
+    rdfs:range life:Input ;
+    rdfs:comment "What is asked of the world, and when." .
+
+life:repeats a owl:ObjectProperty ;
+    rdfs:domain life:Story ;
+    rdfs:range life:Repetition ;
+    rdfs:comment "What is asked of the world again and again." .
+
+life:arrivals a owl:ObjectProperty ;
+    rdfs:domain life:Story ;
+    rdfs:range life:Arrival ;
+    rdfs:comment "Whoever and whatever the inputs bring that the story speaks of." .
+
+life:must a owl:ObjectProperty ;
+    rdfs:domain life:Story ;
+    rdfs:range life:Claim ;
+    rdfs:comment "What is so in every world that starts this way, whatever its seed." .
+
+life:mustNever a owl:ObjectProperty ;
+    rdfs:domain life:Story ;
+    rdfs:range life:Claim ;
+    rdfs:comment "What isn't so in any world that starts this way, whatever its seed." .
+
+life:Repetition a owl:Class ;
+    rdfs:subClassOf life:StoryRecord ;
+    rdfs:comment "One input sent several times, each time with an id of its own." .
+
+life:input a owl:ObjectProperty ;
+    rdfs:domain life:Repetition ;
+    rdfs:range life:Input ;
+    rdfs:comment "The first of them. The others differ only in their id and second." .
+
+life:everySeconds a owl:DatatypeProperty ;
+    rdfs:domain life:Repetition ;
+    rdfs:range xsd:integer ;
+    life:unit life:Seconds ; life:moreMeans "they are further apart" ;
+    rdfs:comment "How far apart they are." .
+
+life:times a owl:DatatypeProperty ;
+    rdfs:domain life:Repetition ;
+    rdfs:range xsd:integer ;
+    life:unit life:Count ; life:moreMeans "it goes on for longer" ;
+    rdfs:comment "How many there are in all." .
+
+life:Arrival a owl:Class ;
+    rdfs:subClassOf life:StoryRecord ;
+    rdfs:comment "A name for whoever or whatever one input brings into the world, since the world itself only gives it an id." .
+
+life:newcomer a owl:ObjectProperty ;
+    rdfs:domain life:Arrival ;
+    rdfs:range life:Entity ;
+    rdfs:comment "What the story calls it." .
+
+life:broughtBy a owl:DatatypeProperty ;
+    rdfs:domain life:Arrival ;
+    rdfs:range xsd:string ;
+    rdfs:comment "The inputId of the input that brings it." .
+
+# =============================================================================
+# Results
+# =============================================================================
+
+life:Result a owl:Class ;
+    rdfs:subClassOf life:StoryRecord ;
+    rdfs:comment "Part of what a story says must or must never be so. It has no field for how much." .
+
+life:Claim a owl:Class ;
+    rdfs:subClassOf life:Result ;
+    rdfs:comment "Something that is so or not once the story has been lived." .
+
+life:SimpleClaim a owl:Class ;
+    rdfs:subClassOf life:Claim ;
+    rdfs:comment "A claim about one life that isn't made of other claims." .
+
+life:Comparison a owl:Class ;
+    rdfs:subClassOf life:SimpleClaim ;
+    life:recognizedBy life:more ;
+    rdfs:comment "That there is more of one thing than of another, however little." .
+
+life:more a owl:ObjectProperty ;
+    rdfs:domain life:Comparison ;
+    rdfs:range life:Observation ;
+    rdfs:comment "What there is more of." .
+
+life:less a owl:ObjectProperty ;
+    rdfs:domain life:Comparison ;
+    rdfs:range life:Observation ;
+    rdfs:comment "What there is less of." .
+
+life:Incident a owl:Class ;
+    rdfs:subClassOf life:SimpleClaim ;
+    life:recognizedBy life:takesPlace ;
+    rdfs:comment "That an action or a happening ends, or is refused or fails, at least once within a stretch of time." .
+
+life:takesPlace a owl:ObjectProperty ;
+    rdfs:domain life:Incident ;
+    rdfs:range life:Event ;
+    rdfs:comment "The action or happening." .
+
+life:involving a owl:ObjectProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Incident life:InclinationObservation ) ] ;
+    rdfs:range life:Participants ;
+    rdfs:comment "With whom and what. In an incident it can leave roles out, and then whoever had them doesn't matter. An inclination names every role but the Doer." .
+
+life:endingAs a owl:DatatypeProperty ;
+    rdfs:domain life:Incident ;
+    rdfs:range life:Outcome ;
+    rdfs:comment "How it ends. Left out, that doesn't matter." .
+
+life:fromSecond a owl:DatatypeProperty ;
+    rdfs:domain life:Incident ;
+    rdfs:range xsd:integer ;
+    life:unit life:Seconds ; life:moreMeans "it is looked for later" ;
+    rdfs:comment "The first second at which its end counts." .
+
+life:bySecond a owl:DatatypeProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Incident life:SameLife ) ] ;
+    rdfs:range xsd:integer ;
+    life:unit life:Seconds ; life:moreMeans "it is looked at for longer" ;
+    rdfs:comment "The last second that counts." .
+
+life:OneOfSeveral a owl:Class ;
+    rdfs:subClassOf life:Claim ;
+    life:recognizedBy life:exactlyOneOf ;
+    rdfs:comment "That one of several incidents takes place and the others don't, without saying which." .
+
+life:exactlyOneOf a owl:ObjectProperty ;
+    rdfs:domain life:OneOfSeveral ;
+    rdfs:range life:Incident ;
+    rdfs:comment "The incidents." .
+
+life:PossibleOutcome a owl:Class ;
+    rdfs:subClassOf life:Claim ;
+    life:recognizedBy life:inSomeWorld ;
+    rdfs:comment "That something left to chance can turn out this way: there is at least one world that starts like this, differing only in its seed, where it does." .
+
+life:inSomeWorld a owl:ObjectProperty ;
+    rdfs:domain life:PossibleOutcome ;
+    rdfs:range life:SimpleClaim ;
+    rdfs:comment "What is so there, all of it in the same world." .
+
+life:SameLife a owl:Class ;
+    rdfs:subClassOf life:Claim ;
+    life:recognizedBy life:sameWhenClosedAt ;
+    rdfs:comment "That living the story again, with the same seed, gives the same life down to everything that is saved, whether or not the app was closed on the way." .
+
+life:sameWhenClosedAt a owl:DatatypeProperty ;
+    rdfs:domain life:SameLife ;
+    rdfs:range xsd:integer ;
+    life:unit life:Seconds ; life:moreMeans "the app is closed later" ;
+    rdfs:comment "The moments at which the app is closed, so that the world is saved and loaded again. It is compared with a life lived in one go." .
+
+# =============================================================================
+# What a comparison looks at
+# =============================================================================
+
+life:Observation a owl:Class ;
+    rdfs:subClassOf life:Result ;
+    rdfs:comment "One thing looked at, at one moment, only to compare it with another." .
+
+life:atSecond a owl:DatatypeProperty ;
+    rdfs:domain life:Observation ;
+    rdfs:range xsd:integer ;
+    life:unit life:Seconds ; life:moreMeans "it is looked at later" ;
+    rdfs:comment "When it is looked at. What an input of that same second does to a level hasn't begun to count yet." .
+
+life:LevelObservation a owl:Class ;
+    rdfs:subClassOf life:Observation ;
+    life:recognizedBy life:levelOf ;
+    rdfs:comment "How much of a state, trait, gene or reading somebody or something has." .
+
+life:levelOf a owl:ObjectProperty ;
+    rdfs:domain life:LevelObservation ;
+    rdfs:range life:Quantity ;
+    rdfs:comment "The state, trait or reading, or the gene as it shows." .
+
+life:whose a owl:ObjectProperty ;
+    rdfs:domain life:LevelObservation ;
+    rdfs:range life:Receiver ;
+    rdfs:comment "Who or what has it." .
+
+life:ExpectationObservation a owl:Class ;
+    rdfs:subClassOf life:Observation ;
+    life:recognizedBy life:expectationIn ;
+    rdfs:comment "How well a creature expects something to turn out for it." .
+
+life:expectationIn a owl:ObjectProperty ;
+    rdfs:domain life:ExpectationObservation ;
+    rdfs:range life:DimensionDefinition ;
+    rdfs:comment "The way of being good or bad that is asked about." .
+
+life:mindOf a owl:ObjectProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:ExpectationObservation life:InclinationObservation ) ] ;
+    rdfs:range life:Creature ;
+    rdfs:comment "The creature that is asked." .
+
+life:expectedOf a owl:ObjectProperty ;
+    rdfs:domain life:ExpectationObservation ;
+    rdfs:range life:Cue ;
+    rdfs:comment "What it is expected of." .
+
+life:InclinationObservation a owl:Class ;
+    rdfs:subClassOf life:Observation ;
+    life:recognizedBy life:inclinationTo ;
+    rdfs:comment "How much a creature would be drawn to do something if it chose at that moment, leaving chance aside. What it can't do draws it least of all." .
+
+life:inclinationTo a owl:ObjectProperty ;
+    rdfs:domain life:InclinationObservation ;
+    rdfs:range life:ActionDefinition ;
+    rdfs:comment "What it would do." .

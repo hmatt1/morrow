@@ -1,0 +1,421 @@
+@prefix life: <https://github.com/hmatt1/morrow/ontology#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# What a world holds and saves besides its creatures: its entities, the components they own and the records in them.
+#
+# A component's property holds one value, a table (keyedBy), one record that can be missing, or a list of records. A list
+# says what tells its records apart (identifiedBy) and how it is bounded: keepsAtMost, keepsHours, replacedEachStep, untilEnded or
+# keptForGood.
+# Records keep what happened and what speaks for something, never what a formula made of it.
+
+# =============================================================================
+# Shared
+# =============================================================================
+
+life:serial a owl:DatatypeProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:HappeningUnderWay life:AfterEffect life:Occurrence life:Activity life:Ailment ) ] ;
+    rdfs:range xsd:integer ;
+    life:unit life:Count ; life:moreMeans "it is newer" ;
+    rdfs:comment "Its id, from the same counter as the entities. Other records refer to it by this. An occurrence keeps that of the activity or happening it was, and gets a new one if nothing ever started." .
+
+life:Participants a owl:Class ;
+    rdfs:subClassOf life:Record ;
+    rdfs:comment "Who and what is involved, each in its one role. An action has its own. A happening has its place, a thing itself and its place, a place itself, and an illness the ill creature as its Doer." .
+
+life:doer a owl:ObjectProperty ;
+    rdfs:domain life:Participants ;
+    rdfs:range life:Agent ;
+    rdfs:comment "Whoever does it." .
+
+life:other a owl:ObjectProperty ;
+    rdfs:domain life:Participants ;
+    rdfs:range life:Agent ;
+    rdfs:comment "Whom it is done to or with." .
+
+life:thing a owl:ObjectProperty ;
+    rdfs:domain life:Participants ;
+    rdfs:range life:Thing ;
+    rdfs:comment "The thing it is done with." .
+
+life:place a owl:ObjectProperty ;
+    rdfs:domain life:Participants ;
+    rdfs:range life:Place ;
+    rdfs:comment "The place that takes part in it." .
+
+life:participants a owl:ObjectProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:AfterEffect life:Occurrence life:Intent life:Activity life:Exposure life:Act ) ] ;
+    rdfs:range life:Participants ;
+    rdfs:comment "Who and what is involved." .
+
+life:action a owl:ObjectProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:AfterEffect life:Intent life:Activity life:Act ) ] ;
+    rdfs:range life:ActionDefinition ;
+    rdfs:comment "The action it is about. An intent without one only wants to stop what its agent is doing." .
+
+life:startSecond a owl:DatatypeProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:HappeningUnderWay life:Activity ) ] ;
+    rdfs:range xsd:integer ;
+    life:unit life:Seconds ; life:moreMeans "it started later" ;
+    rdfs:comment "When it started." .
+
+life:endSecond a owl:DatatypeProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:HappeningUnderWay life:Activity life:AfterEffect ) ] ;
+    rdfs:range xsd:integer ;
+    life:unit life:Seconds ; life:moreMeans "it goes on for longer" ;
+    rdfs:comment "When it is due to end. That makes a boundary." .
+
+life:lastSecond a owl:DatatypeProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Impression life:Trace life:Sighting life:Appearance ) ] ;
+    rdfs:range xsd:integer ;
+    life:unit life:Seconds ; life:moreMeans "less has faded or changed since" ;
+    rdfs:comment "When it last changed or was last noticed. What fades has faded since." .
+
+life:dimensionsUsed a owl:ObjectProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:AfterEffect life:Exposure life:PushEffect ) ] ;
+    rdfs:range life:DimensionDefinition ;
+    rdfs:comment "The dimensions of every expectation used in working it out. It teaches nothing to those, so that an expectation can't prove itself." .
+
+life:source a owl:ObjectProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Exposure life:PushEffect life:Trace ) ] ;
+    rdfs:range life:Source ;
+    rdfs:comment "The activity, happening, thing, place, ailment or after-effect the signal comes from. A push whose cause isn't a signal has none." .
+
+# =============================================================================
+# Where something is
+# =============================================================================
+
+life:Location a owl:Class ;
+    rdfs:subClassOf life:Record ;
+    rdfs:comment "Where something is: exactly one of these." .
+
+life:InPlace a owl:Class ;
+    rdfs:subClassOf life:Location ;
+    life:recognizedBy life:inPlace ;
+    rdfs:comment "Somewhere in a place." .
+
+life:InsideThing a owl:Class ;
+    rdfs:subClassOf life:Location ;
+    life:recognizedBy life:insideThing ;
+    rdfs:comment "Inside a thing, and so in the place that thing is in." .
+
+life:HeldByAgent a owl:Class ;
+    rdfs:subClassOf life:Location ;
+    life:recognizedBy life:heldBy ;
+    rdfs:comment "Held, and so in the place its holder is in." .
+
+life:inPlace a owl:ObjectProperty ;
+    rdfs:domain life:InPlace ;
+    rdfs:range life:Place ;
+    rdfs:comment "The place it is in." .
+
+life:insideThing a owl:ObjectProperty ;
+    rdfs:domain life:InsideThing ;
+    rdfs:range life:Thing ;
+    rdfs:comment "The thing it is inside." .
+
+life:heldBy a owl:ObjectProperty ;
+    rdfs:domain life:HeldByAgent ;
+    rdfs:range life:Agent ;
+    rdfs:comment "Whoever holds it." .
+
+# =============================================================================
+# What happens and what is done
+# =============================================================================
+
+life:HappeningUnderWay a owl:Class ;
+    rdfs:subClassOf life:Record , life:Source ;
+    rdfs:comment "One happening from its start to its end." .
+
+life:happening a owl:ObjectProperty ;
+    rdfs:domain life:HappeningUnderWay ;
+    rdfs:range life:HappeningDefinition ;
+    rdfs:comment "What is happening." .
+
+life:happensIn a owl:ObjectProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:HappeningUnderWay life:Occurrence ) ] ;
+    rdfs:range life:Place ;
+    rdfs:comment "Where. Missing when it is everywhere." .
+
+life:AfterEffect a owl:Class ;
+    rdfs:subClassOf life:Record , life:Source ;
+    rdfs:comment "A signal that goes on after the action that gave it was Completed. Everything about it was fixed at that moment, so an apple that has been eaten can still matter." .
+
+life:receiver a owl:ObjectProperty ;
+    rdfs:domain life:AfterEffect ;
+    rdfs:range life:Receiver ;
+    rdfs:comment "Whom it reaches, wherever they are by now." .
+
+life:Occurrence a owl:Class ;
+    rdfs:subClassOf life:Record ;
+    rdfs:comment "One action or happening that is over, or that never started." .
+
+life:event a owl:ObjectProperty ;
+    rdfs:domain life:Occurrence ;
+    rdfs:range life:Event ;
+    rdfs:comment "What took place." .
+
+life:second a owl:DatatypeProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Occurrence life:Input life:DeathRecord ) ] ;
+    rdfs:range xsd:integer ;
+    life:unit life:Seconds ; life:moreMeans "it is more recent" ;
+    rdfs:comment "When: it ended, an input is to take effect, or a creature died. An input for a second already lived takes effect at the earliest one that isn't." .
+
+life:outcome a owl:DatatypeProperty ;
+    rdfs:domain life:Occurrence ;
+    rdfs:range life:Outcome ;
+    rdfs:comment "How it ended, or why it never started." .
+
+# =============================================================================
+# What reaches an entity
+# =============================================================================
+
+life:Exposure a owl:Class ;
+    rdfs:subClassOf life:Record ;
+    rdfs:comment "One signal from one source reaching whoever has this, during one step." .
+
+life:emitter a owl:ObjectProperty ;
+    rdfs:domain life:Exposure ;
+    rdfs:range life:Emitter ;
+    rdfs:comment "The definition that gives the signal off: the source's, or the cycle that gave it to a place." .
+
+# =============================================================================
+# Entities
+# =============================================================================
+
+life:World a owl:Class ;
+    rdfs:subClassOf life:Entity ;
+    rdfs:comment "Everything there is in one save. There is exactly one." .
+
+life:Agent a owl:Class ;
+    rdfs:subClassOf life:Entity ;
+    rdfs:comment "Whoever can act: a creature or a caretaker." .
+
+life:Caretaker a owl:Class ;
+    rdfs:subClassOf life:Agent , life:Cue ;
+    rdfs:comment "A player, as the creatures know them. Always in the world, wherever the app put them, whether or not the app is open." .
+
+life:Thing a owl:Class ;
+    rdfs:subClassOf life:Entity , life:Cue , life:Source , life:Receiver ;
+    life:kindDefinedBy life:ThingKindDefinition ;
+    rdfs:comment "One object, such as this blanket and no other." .
+
+life:Place a owl:Class ;
+    rdfs:subClassOf life:Entity , life:Cue , life:Source , life:Receiver ;
+    life:kindDefinedBy life:PlaceKindDefinition ;
+    rdfs:comment "One place that creatures, caretakers and things can be in." .
+
+# =============================================================================
+# What a field can name when that may be one of several kinds
+# =============================================================================
+
+life:Cue a owl:Class ;
+    rdfs:subClassOf life:Reference ;
+    rdfs:comment "Whatever a creature can come to expect something of: an individual here or elsewhere, a kind, an action or a happening." .
+
+life:Emitter a owl:Class ;
+    rdfs:subClassOf life:Reference ;
+    rdfs:comment "Whatever definition can give off signals." .
+
+life:Event a owl:Class ;
+    rdfs:subClassOf life:Reference ;
+    rdfs:comment "Whatever definition can take place: an action or a happening." .
+
+life:Source a owl:Class ;
+    rdfs:subClassOf life:Reference ;
+    rdfs:comment "Where an exposure comes from: an activity, a happening under way, a thing, a place, an ailment or an after-effect." .
+
+life:Receiver a owl:Class ;
+    rdfs:subClassOf life:Reference ;
+    rdfs:comment "Whatever can be exposed to signals." .
+
+# =============================================================================
+# The world's components
+# =============================================================================
+
+life:Origin a owl:Class ;
+    rdfs:subClassOf life:Component ;
+    life:ownedBy life:World ;
+    life:writeOnce true ;
+    life:alsoWrittenBy "The app, when it creates the world." ;
+    rdfs:comment "Where a world starts from. The same origin, rules and accepted inputs give the same life." .
+
+life:seed a owl:DatatypeProperty ;
+    rdfs:domain life:Origin ;
+    rdfs:range xsd:integer ;
+    life:unit life:Count ; life:moreMeans "nothing: another number is another world" ;
+    rdfs:comment "What every chance event in the world is drawn from." .
+
+life:createdAt a owl:DatatypeProperty ;
+    rdfs:domain life:Origin ;
+    rdfs:range xsd:integer ;
+    life:unit life:Seconds ; life:moreMeans "the world began later" ;
+    rdfs:comment "When the world was created, in seconds of Unix time. It is second 0 of the world's own time." .
+
+life:worldKey a owl:DatatypeProperty ;
+    rdfs:domain life:Origin ;
+    rdfs:range xsd:string ;
+    rdfs:comment "Which world this is, drawn once from true chance and never from the seed, so that no two worlds share one. Every copy of a save has the same." .
+
+life:rulesVersion a owl:DatatypeProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Origin life:Unknown ) ] ;
+    rdfs:range xsd:integer ;
+    life:unit life:Count ; life:moreMeans "newer rules" ;
+    rdfs:comment "The version of the rules the world was created under, or something unknown was made under." .
+
+life:Branch a owl:Class ;
+    rdfs:subClassOf life:Component ;
+    life:ownedBy life:World ;
+    life:alsoWrittenBy "The app, when it creates the world, and again whenever it goes on from a restored copy." ;
+    rdfs:comment "Which copy of a world this is." .
+
+life:branch a owl:DatatypeProperty ;
+    rdfs:domain life:Branch ;
+    rdfs:range xsd:string ;
+    rdfs:comment "Drawn anew from true chance each time a save is restored. It is part of every key given from then on, so that two copies that live on separately never give the same one. Keys that were given before stay as they are." .
+
+life:Clock a owl:Class ;
+    rdfs:subClassOf life:Component ;
+    life:ownedBy life:World ;
+    life:alsoWrittenBy "The stepper, which moves the world from boundary to boundary and hands out serials." ;
+    rdfs:comment "How far the world has been lived." .
+
+life:lastBoundary a owl:DatatypeProperty ;
+    rdfs:domain life:Clock ;
+    rdfs:range xsd:integer ;
+    life:unit life:Seconds ; life:moreMeans "more has been lived" ;
+    rdfs:comment "The latest boundary whose first half is finished. If the device's clock goes back the world waits here." .
+
+life:localOffset a owl:DatatypeProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Clock life:ClockOffset ) ] ;
+    rdfs:range xsd:integer ;
+    life:unit life:Offset ; life:moreMeans "local time is further ahead" ;
+    rdfs:comment "What to add to universal time to get local time. It is below 0 west of Greenwich." .
+
+life:nextSerial a owl:DatatypeProperty ;
+    rdfs:domain life:Clock ;
+    rdfs:range xsd:integer ;
+    life:unit life:Count ; life:moreMeans "more has existed so far" ;
+    rdfs:comment "The id the next new entity or record gets. The stepper hands ids to any system that needs one, in the order of its entities, and none is used twice." .
+
+life:PendingInputs a owl:Class ;
+    rdfs:subClassOf life:Component ;
+    life:ownedBy life:World ;
+    life:alsoWrittenBy "The app and its widgets, which add inputs." ;
+    rdfs:comment "What has been asked of the world from outside." .
+
+life:pendingInputs a owl:ObjectProperty ;
+    life:identifiedBy ( life:inputId ) ;
+    life:untilEnded true ;
+    rdfs:domain life:PendingInputs ;
+    rdfs:range life:Input ;
+    rdfs:comment "Every input that is waiting, and those applied lately. An input whose id is already here does nothing. Receiving removes an applied one after the world's inputsKeptHours." .
+
+life:HappeningsUnderWay a owl:Class ;
+    rdfs:subClassOf life:Component ;
+    life:ownedBy life:World ;
+    rdfs:comment "What is happening by itself right now." .
+
+life:happeningsUnderWay a owl:ObjectProperty ;
+    life:identifiedBy ( life:serial ) ;
+    life:untilEnded true ;
+    rdfs:domain life:HappeningsUnderWay ;
+    rdfs:range life:HappeningUnderWay ;
+    rdfs:comment "Each happening that hasn't ended." .
+
+life:AfterEffects a owl:Class ;
+    rdfs:subClassOf life:Component ;
+    life:ownedBy life:World ;
+    rdfs:comment "What completed actions still do." .
+
+life:afterEffects a owl:ObjectProperty ;
+    life:identifiedBy ( life:serial ) ;
+    life:untilEnded true ;
+    rdfs:domain life:AfterEffects ;
+    rdfs:range life:AfterEffect ;
+    rdfs:comment "Each after-effect that hasn't worn off." .
+
+life:Occurrences a owl:Class ;
+    rdfs:subClassOf life:Component ;
+    life:ownedBy life:World ;
+    rdfs:comment "What has taken place lately." .
+
+life:occurrences a owl:ObjectProperty ;
+    life:identifiedBy ( life:serial ) ;
+    life:keepsHours life:occurrencesKeptHours ;
+    rdfs:domain life:Occurrences ;
+    rdfs:range life:Occurrence ;
+    rdfs:comment "Each action and happening that ended, or never started." .
+
+# =============================================================================
+# What something is
+# =============================================================================
+
+life:ThingKind a owl:Class ;
+    rdfs:subClassOf life:Component ;
+    life:ownedBy life:Thing ;
+    life:writeOnce true ;
+    life:writersBecause "The player brings a thing in Receiving, and an action makes one in Resolving. Each says it once, as the thing begins." ;
+    rdfs:comment "What kind of thing it is, even once it is Gone." .
+
+life:thingKind a owl:ObjectProperty ;
+    rdfs:domain life:ThingKind ;
+    rdfs:range life:ThingKindDefinition ;
+    rdfs:comment "Its kind." .
+
+life:PlaceKind a owl:Class ;
+    rdfs:subClassOf life:Component ;
+    life:ownedBy life:Place ;
+    life:writeOnce true ;
+    rdfs:comment "What kind of place it is." .
+
+life:placeKind a owl:ObjectProperty ;
+    rdfs:domain life:PlaceKind ;
+    rdfs:range life:PlaceKindDefinition ;
+    rdfs:comment "Its kind." .
+
+# =============================================================================
+# Being somewhere and doing something
+# =============================================================================
+
+life:Whereabouts a owl:Class ;
+    rdfs:subClassOf life:Component ;
+    life:ownedBy life:Creature , life:Caretaker , life:Thing ;
+    rdfs:comment "Where it is." .
+
+life:whereabouts a owl:ObjectProperty ;
+    life:optional true ;
+    rdfs:domain life:Whereabouts ;
+    rdfs:range life:Location ;
+    rdfs:comment "In a place, inside a thing, or held by an agent, with no loops. What is inside or held is also in the place that holds it all. Only a Gone thing is nowhere." .
+
+life:Gone a owl:Class ;
+    rdfs:subClassOf life:Component ;
+    life:ownedBy life:Thing ;
+    life:writeOnce true ;
+    life:writersBecause "A thing is used up or worn out in Wearing, and taken away by the player in Receiving. Whichever comes first is final." ;
+    rdfs:comment "That a thing no longer exists." .
+
+life:goneSecond a owl:DatatypeProperty ;
+    life:optional true ;
+    rdfs:domain life:Gone ;
+    rdfs:range xsd:integer ;
+    life:unit life:Seconds ; life:moreMeans "it lasted longer" ;
+    rdfs:comment "When it stopped existing. Missing while it exists." .
+
+# =============================================================================
+# What reaches it and what that does
+# =============================================================================
+
+life:Exposures a owl:Class ;
+    rdfs:subClassOf life:Component ;
+    life:ownedBy life:Creature , life:Thing , life:Place ;
+    rdfs:comment "Every signal that reaches it during a step." .
+
+life:exposures a owl:ObjectProperty ;
+    life:identifiedBy ( life:signal life:source ) ;
+    life:replacedEachStep true ;
+    rdfs:domain life:Exposures ;
+    rdfs:range life:Exposure ;
+    rdfs:comment "Its exposures. Whoever has them is their receiver." .

@@ -1,0 +1,38 @@
+{
+  "@context": "../../context.jsonld",
+  "@graph": [
+    {
+      "@id": "life:Story_LastApple", "@type": "Story",
+      "tells": "Pip and Moss both go for the last apple at the same moment. One gets it and the other doesn't, and it is the same one however often that moment is lived again.",
+      "must": [
+        {
+          "exactlyOneOf": [
+            {
+              "takesPlace": "life:Action_Eat", "endingAs": "Failed", "fromSecond": 172801, "bySecond": 172801,
+              "involving": { "doer": "life:Pip", "thing": "life:LastApple" }
+            },
+            {
+              "takesPlace": "life:Action_Eat", "endingAs": "Failed", "fromSecond": 172801, "bySecond": 172801,
+              "involving": { "doer": "life:Moss", "thing": "life:LastApple" }
+            }
+          ]
+        },
+        { "sameWhenClosedAt": [172801, 172830], "bySecond": 173400 }
+      ]
+    },
+
+    { "@id": "life:Home", "@type": "World", "lastBoundary": 172800 },
+    { "@id": "life:Room", "@type": "Place", "placeKind": "life:PlaceKind_Room" },
+    { "@id": "life:LastApple", "@type": "Thing", "thingKind": "life:ThingKind_Apple", "whereabouts": { "inPlace": "life:Room" } },
+    {
+      "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
+      "whereabouts": { "inPlace": "life:Room" },
+      "currentIntent": { "action": "life:Action_Eat", "participants": { "doer": "life:Pip", "thing": "life:LastApple" }, "settleSecond": 172801 }
+    },
+    {
+      "@id": "life:Moss", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
+      "whereabouts": { "inPlace": "life:Room" },
+      "currentIntent": { "action": "life:Action_Eat", "participants": { "doer": "life:Moss", "thing": "life:LastApple" }, "settleSecond": 172801 }
+    }
+  ]
+}

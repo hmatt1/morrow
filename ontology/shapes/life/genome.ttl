@@ -1,0 +1,138 @@
+@prefix life: <https://github.com/hmatt1/morrow/ontology#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# The shapes of what is in ontology/schema/life/genome.ttl. How shapes are written is in shapes/core/core.ttl.
+
+# =============================================================================
+# Material
+# =============================================================================
+
+life:GeneShape a sh:NodeShape ;
+    sh:targetClass life:GeneDefinition ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:SummaryField , life:KeptForField ;
+    sh:property [ sh:path life:geneExpression ; sh:datatype life:GeneExpression ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:unmatched ; sh:datatype life:Unmatched ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:combining ; sh:datatype life:Combining ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:BlockDefinitionShape a sh:NodeShape ;
+    sh:targetClass life:BlockDefinition ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:SummaryField , life:KeptForField ;
+    sh:property [ sh:path life:scaffoldExpression ; sh:datatype life:ScaffoldExpression ; sh:maxCount 1 ] .
+
+# =============================================================================
+# What a founder begins with
+# =============================================================================
+
+life:FoundingBlockShape a sh:NodeShape ;
+    sh:targetClass life:FoundingBlock ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:BlockField ;
+    sh:property [ sh:path life:foundsAlleles ; sh:class life:FoundingAllele ] ;
+    sh:property [ sh:path life:foundsSprouts ; sh:class life:FoundingSprout ] .
+
+life:FoundingAlleleShape a sh:NodeShape ;
+    sh:targetClass life:FoundingAllele ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:AddressField , life:GeneField , life:FounderMeanField , life:FounderSpreadField .
+
+life:FoundingSproutShape a sh:NodeShape ;
+    sh:targetClass life:FoundingSprout ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:AddressField , life:OnRegionField , life:OnSproutField , life:AlongField , life:AroundField , life:LeaningField , life:TurnedField , life:MirroredField ;
+    sh:property [ sh:path life:foundsLevels ; sh:class life:FoundingLevel ; sh:minCount 1 ] .
+
+life:FoundingLevelShape a sh:NodeShape ;
+    sh:targetClass life:FoundingLevel ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:QualityField , life:FounderMeanField , life:FounderSpreadField .
+
+life:AttachedOnceRule a sh:NodeShape ;
+    sh:targetClass life:FoundingSprout , life:Sprout , life:BodyPart ;
+    sh:message "A sprout or part is attached to one thing: give onRegion or onSprout, and not both." ;
+    sh:xone ( [ sh:and ( [ sh:property [ sh:path life:onRegion ; sh:minCount 1 ] ] [ sh:property [ sh:path life:onSprout ; sh:maxCount 0 ] ] ) ] [ sh:and ( [ sh:property [ sh:path life:onRegion ; sh:maxCount 0 ] ] [ sh:property [ sh:path life:onSprout ; sh:minCount 1 ] ] ) ] ) .
+
+# =============================================================================
+# What can happen as it is passed on
+# =============================================================================
+
+life:MutationShape a sh:NodeShape ;
+    sh:targetClass life:MutationDefinition ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:SummaryField , life:KeptForField , life:ScaledByField ;
+    sh:property [ sh:path life:does ; sh:datatype life:MutationKind ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:appliesTo ; sh:datatype life:Material ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:onlyTo ; sh:class life:Heritable ] ;
+    sh:property [ sh:path life:mutationChance ; sh:datatype xsd:double ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:mutationSize ; sh:datatype xsd:double ; sh:maxCount 1 ] .
+
+life:MutationSizeRule a sh:NodeShape ;
+    sh:targetClass life:MutationDefinition ;
+    sh:message "Only a Shift and a Move go some way, so those need mutationSize and the others have none." ;
+    sh:xone ( [ sh:and ( [ sh:property [ sh:path life:does ; sh:hasValue "Shift"^^life:MutationKind ] ] [ sh:property [ sh:path life:mutationSize ; sh:minCount 1 ] ] ) ] [ sh:and ( [ sh:property [ sh:path life:does ; sh:hasValue "Move"^^life:MutationKind ] ] [ sh:property [ sh:path life:mutationSize ; sh:minCount 1 ] ] ) ] [ sh:and ( [ sh:property [ sh:path life:does ; sh:hasValue "Copy"^^life:MutationKind ] ] [ sh:property [ sh:path life:mutationSize ; sh:maxCount 0 ] ] ) ] [ sh:and ( [ sh:property [ sh:path life:does ; sh:hasValue "Lose"^^life:MutationKind ] ] [ sh:property [ sh:path life:mutationSize ; sh:maxCount 0 ] ] ) ] [ sh:and ( [ sh:property [ sh:path life:does ; sh:hasValue "Extend"^^life:MutationKind ] ] [ sh:property [ sh:path life:mutationSize ; sh:maxCount 0 ] ] ) ] ) .
+
+life:MutationMaterialRule a sh:NodeShape ;
+    sh:targetClass life:MutationDefinition ;
+    sh:message "Only a sprout is attached anywhere, so only Sprouts can Move or Extend." ;
+    sh:or ( [ sh:property [ sh:path life:appliesTo ; sh:hasValue "Sprouts"^^life:Material ] ] [ sh:not [ sh:property [ sh:path life:does ; sh:hasValue "Move"^^life:MutationKind ] ] ; sh:not [ sh:property [ sh:path life:does ; sh:hasValue "Extend"^^life:MutationKind ] ] ] ) .
+
+life:MutationTargetRule a sh:NodeShape ;
+    sh:targetClass life:MutationDefinition ;
+    sh:message "onlyTo names genes for Alleles, and channels or directions for a Shift in Sprouts. Anything else happens to a whole sprout." ;
+    sh:or ( [ sh:property [ sh:path life:onlyTo ; sh:maxCount 0 ] ] [ sh:and ( [ sh:property [ sh:path life:appliesTo ; sh:hasValue "Alleles"^^life:Material ] ] [ sh:property [ sh:path life:onlyTo ; sh:class life:GeneDefinition ] ] ) ] [ sh:and ( [ sh:property [ sh:path life:appliesTo ; sh:hasValue "Sprouts"^^life:Material ] ] [ sh:property [ sh:path life:does ; sh:hasValue "Shift"^^life:MutationKind ] ] [ sh:property [ sh:path life:onlyTo ; sh:class life:PartQuality ] ] ) ] ) .
+
+# =============================================================================
+# A saved genome
+# =============================================================================
+
+life:GeneSetShape a sh:NodeShape ;
+    sh:targetClass life:GeneSet ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:UnknownsField ;
+    sh:property [ sh:path life:blocks ; sh:class life:Block ] .
+
+life:BlockShape a sh:NodeShape ;
+    sh:targetClass life:Block ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:BlockField , life:UnknownsField ;
+    sh:property [ sh:path life:alleles ; sh:class life:Allele ] ;
+    sh:property [ sh:path life:sprouts ; sh:class life:Sprout ] .
+
+life:AlleleShape a sh:NodeShape ;
+    sh:targetClass life:Allele ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:AddressField , life:GeneField , life:LevelField , life:CopiedFromField .
+
+life:SproutShape a sh:NodeShape ;
+    sh:targetClass life:Sprout ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:AddressField , life:OnRegionField , life:OnSproutField , life:AlongField , life:AroundField , life:LeaningField , life:TurnedField , life:MirroredField , life:CopiedFromField ;
+    sh:property [ sh:path life:inheritedLevels ; sh:class life:InheritedLevel ; sh:minCount 1 ] .
+
+life:InheritedLevelShape a sh:NodeShape ;
+    sh:targetClass life:InheritedLevel ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:QualityField , life:LevelField .
+
+life:UnknownShape a sh:NodeShape ;
+    sh:targetClass life:Unknown ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property [ sh:path life:unknownName ; sh:datatype xsd:string ; sh:minLength 1 ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:rulesVersion ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:content ; sh:datatype xsd:string ; sh:minLength 1 ; sh:minCount 1 ; sh:maxCount 1 ] .

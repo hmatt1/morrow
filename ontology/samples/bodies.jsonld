@@ -1,0 +1,212 @@
+{
+  "@context": "../context.jsonld",
+  "@graph": [
+    {
+      "@id": "life:Species_Morrow", "@type": "SpeciesDefinition",
+      "summary": "The one kind of creature there is so far. It begins with a pair of ears and a pair of soft bumps on its back.",
+      "core": "life:Core_Morrow", "temper": "life:Temper_Morrow",
+      "bodyLimits": { "mostParts": 24, "deepestBranching": 4, "mostOccurrences": 12, "additionsPerPassing": 1 },
+      "hatchesWhen": [{ "duringStage": "life:LifeStage_RipeEgg" }, { "quantity": "life:State_Incubation", "atLeast": 0.8 }],
+      "travelScaledBy": [{ "quantity": "life:Reading_Lift", "inverted": true }],
+      "foundsWith": [
+        {
+          "block": "life:Block_Frame",
+          "foundsAlleles": [
+            { "address": "body-growth", "gene": "life:Gene_BodyGrowth", "founderMean": 0.5, "founderSpread": 0.4 },
+            { "address": "muscle-growth", "gene": "life:Gene_MuscleGrowth", "founderMean": 0.5, "founderSpread": 0.4 },
+            { "address": "coat-growth", "gene": "life:Gene_CoatGrowth", "founderMean": 0.5, "founderSpread": 0.4 },
+            { "address": "mutability", "gene": "life:Gene_Mutability", "founderMean": 0.3, "founderSpread": 0.3 }
+          ]
+        },
+        {
+          "block": "life:Block_Nature",
+          "foundsAlleles": [
+            { "address": "novelty-seeking", "gene": "life:Gene_NoveltySeeking", "founderMean": 0.5, "founderSpread": 0.4 },
+            { "address": "sociability", "gene": "life:Gene_Sociability", "founderMean": 0.5, "founderSpread": 0.4 },
+            { "address": "stress-reactivity", "gene": "life:Gene_StressReactivity", "founderMean": 0.5, "founderSpread": 0.4 }
+          ]
+        },
+        {
+          "block": "life:Block_Habits",
+          "foundsAlleles": [
+            { "address": "nocturnal", "gene": "life:Gene_Nocturnal", "founderMean": 0.5, "founderSpread": 0.4 },
+            { "address": "sweet-tooth", "gene": "life:Gene_SweetTooth", "founderMean": 0.5, "founderSpread": 0.4 }
+          ]
+        },
+        {
+          "block": "life:Block_Crown",
+          "foundsAlleles": [{ "address": "ear-growth", "gene": "life:Gene_EarGrowth", "founderMean": 0.5, "founderSpread": 0.4 }],
+          "foundsSprouts": [
+            {
+              "address": "ear", "onRegion": "life:Region_Crown", "along": 0.5, "around": 0.15, "leaning": 0.3, "turned": 0.2, "mirrored": true,
+              "foundsLevels": [
+                { "quality": "life:Channel_Length", "founderMean": 0.4, "founderSpread": 0.3 },
+                { "quality": "life:Channel_Width", "founderMean": 0.3, "founderSpread": 0.2 },
+                { "quality": "life:Channel_Flatness", "founderMean": 0.5, "founderSpread": 0.2 },
+                { "quality": "life:Channel_Down", "founderMean": 0.3, "founderSpread": 0.2 },
+                { "quality": "life:Channel_Hue", "founderMean": 0.5, "founderSpread": 0.4 },
+                { "quality": "life:Direction_Stretch", "founderMean": 0.6, "founderSpread": 0.3 },
+                { "quality": "life:Direction_Cover", "founderMean": 0.3, "founderSpread": 0.3 }
+              ]
+            }
+          ]
+        },
+        {
+          "block": "life:Block_Back",
+          "foundsAlleles": [{ "address": "webbing", "gene": "life:Gene_Webbing", "founderMean": 0.3, "founderSpread": 0.3 }],
+          "foundsSprouts": [
+            {
+              "address": "bud", "onRegion": "life:Region_Back", "along": 0.6, "around": 0.05, "leaning": 0.5, "turned": 0.1, "mirrored": true,
+              "foundsLevels": [
+                { "quality": "life:Channel_Length", "founderMean": 0.4, "founderSpread": 0.3 },
+                { "quality": "life:Channel_Width", "founderMean": 0.3, "founderSpread": 0.3 },
+                { "quality": "life:Channel_Flatness", "founderMean": 0.3, "founderSpread": 0.3 },
+                { "quality": "life:Channel_Joining", "founderMean": 0.2, "founderSpread": 0.2 },
+                { "quality": "life:Channel_Down", "founderMean": 0.3, "founderSpread": 0.3 },
+                { "quality": "life:Channel_Hue", "founderMean": 0.5, "founderSpread": 0.4 },
+                { "quality": "life:Direction_Stretch", "founderMean": 0.4, "founderSpread": 0.4 },
+                { "quality": "life:Direction_Spread", "founderMean": 0.4, "founderSpread": 0.4 },
+                { "quality": "life:Direction_Cover", "founderMean": 0.4, "founderSpread": 0.4 }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "@id": "life:Core_Morrow", "@type": "CoreDefinition",
+      "summary": "A small round body with a face, a belly to hold and feet to stand on. Those three are for keeps.",
+      "coreRegions": [
+        { "region": "life:Region_Face", "along": 1, "around": 0, "leaning": 0, "turned": 0, "takesParts": false },
+        { "region": "life:Region_Belly", "along": 0.5, "around": 0.5, "leaning": 0.5, "turned": 0.5, "takesParts": false },
+        { "region": "life:Region_Feet", "along": 0.4, "around": 0.5, "leaning": 0.5, "turned": 0.5, "takesParts": false },
+        { "region": "life:Region_Crown", "along": 0.9, "around": 0, "leaning": 0.4, "turned": 0 },
+        { "region": "life:Region_Back", "along": 0.4, "around": 0, "leaning": 0.5, "turned": 0 }
+      ]
+    },
+    { "@id": "life:Region_Face", "@type": "RegionDefinition", "summary": "Where its eyes and mouth are." },
+    { "@id": "life:Region_Belly", "@type": "RegionDefinition", "summary": "The soft underside, where it is held." },
+    { "@id": "life:Region_Feet", "@type": "RegionDefinition", "summary": "What it stands on." },
+    { "@id": "life:Region_Crown", "@type": "RegionDefinition", "summary": "The top of its head." },
+    { "@id": "life:Region_Back", "@type": "RegionDefinition", "summary": "Its back, from its neck to its rump." },
+
+    { "@id": "life:Block_Frame", "@type": "BlockDefinition", "summary": "How its body as a whole tends to grow, and how readily what it passes on changes." },
+    { "@id": "life:Block_Nature", "@type": "BlockDefinition", "summary": "What its character tends to." },
+    { "@id": "life:Block_Habits", "@type": "BlockDefinition", "summary": "When it is awake and what it likes to eat." },
+    { "@id": "life:Block_Crown", "@type": "BlockDefinition", "summary": "What grows on its head. Whatever is added shows at once.", "scaffoldExpression": "Fuller" },
+    {
+      "@id": "life:Block_Back", "@type": "BlockDefinition",
+      "summary": "What grows on its back. Whatever is added shows only once it comes from both parents, so it can skip generations.",
+      "scaffoldExpression": "Sparer"
+    },
+
+    {
+      "@id": "life:Channel_Length", "@type": "GrowthChannelDefinition",
+      "summary": "How long a part is.",
+      "primitive": "Length", "developsDuring": "life:Window_PartGrowth", "startingLevel": 0.05, "halfLifeHours": 240
+    },
+    {
+      "@id": "life:Channel_Width", "@type": "GrowthChannelDefinition",
+      "summary": "How broad a part is.",
+      "primitive": "Width", "developsDuring": "life:Window_PartGrowth", "startingLevel": 0.1, "halfLifeHours": 240
+    },
+    {
+      "@id": "life:Channel_Flatness", "@type": "GrowthChannelDefinition",
+      "summary": "How flat a part is, from round to a thin sheet.",
+      "primitive": "Flatness", "developsDuring": "life:Window_PartGrowth", "startingLevel": 0.1, "halfLifeHours": 240
+    },
+    {
+      "@id": "life:Channel_Joining", "@type": "GrowthChannelDefinition",
+      "summary": "How much skin there is between a part and its neighbors. With enough on both they become one.",
+      "primitive": "Joining", "joinsAt": 0.5, "developsDuring": "life:Window_PartGrowth", "startingLevel": 0, "halfLifeHours": 240
+    },
+    {
+      "@id": "life:Channel_Down", "@type": "GrowthChannelDefinition",
+      "summary": "How thick the down on a part is. It thickens in the cold for as long as it lives, on a part that went that way.",
+      "primitive": "Cover", "developsDuring": "life:Window_Lifelong", "startingLevel": 0.1, "halfLifeHours": 480
+    },
+    {
+      "@id": "life:Channel_Hue", "@type": "GrowthChannelDefinition",
+      "summary": "The color of a part. A warm egg gives warmer colors.",
+      "primitive": "Hue", "developsDuring": "life:Window_InTheEgg", "startingLevel": 0.5, "halfLifeHours": 24
+    },
+
+    {
+      "@id": "life:Direction_Stretch", "@type": "DirectionDefinition",
+      "summary": "It goes on growing longer.",
+      "developsDuring": "life:Window_Budding", "favors": "life:Channel_Length", "leaningCounts": 1
+    },
+    {
+      "@id": "life:Direction_Spread", "@type": "DirectionDefinition",
+      "summary": "It goes on growing outward into a sheet.",
+      "developsDuring": "life:Window_Budding", "leaningCounts": 1,
+      "favors": ["life:Channel_Length", "life:Channel_Width", "life:Channel_Flatness", "life:Channel_Joining"]
+    },
+    {
+      "@id": "life:Direction_Cover", "@type": "DirectionDefinition",
+      "summary": "It stays close to the body and grows thick with down.",
+      "developsDuring": "life:Window_Budding", "favors": ["life:Channel_Width", "life:Channel_Down"], "leaningCounts": 1
+    },
+
+    {
+      "@id": "life:Mutation_GeneShift", "@type": "MutationDefinition",
+      "summary": "A gene gets a little stronger or weaker, more often in families that change readily.",
+      "does": "Shift", "appliesTo": "Alleles", "mutationChance": 0.05, "mutationSize": 0.15, "scaledBy": [{ "quantity": "life:Gene_Mutability" }]
+    },
+    { "@id": "life:Mutation_GeneCopy", "@type": "MutationDefinition", "summary": "A gene is there once more, so that it can do more than one alone.", "does": "Copy", "appliesTo": "Alleles", "mutationChance": 0.004 },
+    { "@id": "life:Mutation_GeneLoss", "@type": "MutationDefinition", "summary": "A gene is left out.", "does": "Lose", "appliesTo": "Alleles", "mutationChance": 0.001 },
+    { "@id": "life:Mutation_SproutShift", "@type": "MutationDefinition", "summary": "A part is to grow a little differently.", "does": "Shift", "appliesTo": "Sprouts", "mutationChance": 0.05, "mutationSize": 0.2 },
+    {
+      "@id": "life:Mutation_HueShift", "@type": "MutationDefinition",
+      "summary": "Colors change more readily than anything else.",
+      "does": "Shift", "appliesTo": "Sprouts", "onlyTo": "life:Channel_Hue", "mutationChance": 0.2, "mutationSize": 0.3
+    },
+    { "@id": "life:Mutation_SproutMove", "@type": "MutationDefinition", "summary": "A part sits or points a little differently.", "does": "Move", "appliesTo": "Sprouts", "mutationChance": 0.05, "mutationSize": 0.1 },
+    { "@id": "life:Mutation_SproutCopy", "@type": "MutationDefinition", "summary": "There is another part beside one.", "does": "Copy", "appliesTo": "Sprouts", "mutationChance": 0.02 },
+    { "@id": "life:Mutation_SproutExtend", "@type": "MutationDefinition", "summary": "A part branches, with another at its end.", "does": "Extend", "appliesTo": "Sprouts", "mutationChance": 0.02 },
+    { "@id": "life:Mutation_SproutLoss", "@type": "MutationDefinition", "summary": "A part that nothing grows on is left out.", "does": "Lose", "appliesTo": "Sprouts", "mutationChance": 0.01 },
+
+    {
+      "@id": "life:Reading_GlideSurface", "@type": "ReadingDefinition",
+      "summary": "How much surface its body offers to the air, whichever parts that comes from.",
+      "reckonedFrom": { "gathers": "Sum", "multiplies": ["life:Channel_Length", "life:Channel_Width", "life:Channel_Flatness"] }, "fullAt": 1.5
+    },
+    {
+      "@id": "life:Reading_Lift", "@type": "ReadingDefinition",
+      "summary": "How well the air carries it: its surface for its size.",
+      "reckonedFrom": { "portion": "life:Reading_GlideSurface", "over": "life:Trait_BodySize", "whenNone": 0 }, "fullAt": 2
+    },
+    {
+      "@id": "life:Reading_BroadestSurface", "@type": "ReadingDefinition",
+      "summary": "The largest single surface on its back. Parts that have joined are one.",
+      "reckonedFrom": {
+        "gathers": "Largest", "multiplies": ["life:Channel_Length", "life:Channel_Flatness"], "where": [{ "growsFrom": "life:Region_Back" }]
+      },
+      "fullAt": 4
+    },
+    {
+      "@id": "life:Reading_Counterweight", "@type": "ReadingDefinition",
+      "summary": "How much there is on its back to keep its balance with.",
+      "reckonedFrom": {
+        "gathers": "Sum", "multiplies": "life:Channel_Length", "where": [{ "growsFrom": "life:Region_Back" }, { "wentToward": "life:Direction_Stretch" }]
+      },
+      "fullAt": 1.5
+    },
+    {
+      "@id": "life:Reading_Insulation", "@type": "ReadingDefinition",
+      "summary": "How much of it is under thick down.",
+      "reckonedFrom": { "gathers": "Count", "where": [{ "channel": "life:Channel_Down", "atLeast": 0.4 }] }, "fullAt": 4
+    },
+    {
+      "@id": "life:Reading_Clutter", "@type": "ReadingDefinition",
+      "summary": "How many things are lying about where it is.",
+      "reckonedFrom": { "includes": "Things", "within": "Place" }, "fullAt": 20
+    },
+    {
+      "@id": "life:Circumstance_BroadWinged", "@type": "CircumstanceDefinition",
+      "summary": "One surface on its back is so large that no single part could be, nor all those a founder has.",
+      "beyondFounders": true, "onlyWhen": [{ "quantity": "life:Reading_BroadestSurface", "atLeast": 0.78 }]
+    }
+  ]
+}

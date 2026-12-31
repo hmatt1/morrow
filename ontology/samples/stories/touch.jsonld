@@ -1,0 +1,53 @@
+{
+  "@context": "../../context.jsonld",
+  "@graph": [
+    {
+      "@id": "life:Story_Touch", "@type": "Story",
+      "tells": "The same person holds Pip and then Moss, in the same way. Pip has known them to be kind, and is calmer for it. Moss has been hurt by them before, though not so badly that it won't be touched, and is more upset for it.",
+      "inputs": [
+        {
+          "inputId": "hold-pip", "second": 172860, "sequence": 1,
+          "payload": { "action": "life:Action_Cuddle", "participants": { "doer": "life:Owner", "other": "life:Pip" } }
+        },
+        { "inputId": "let-go-of-pip", "second": 173160, "sequence": 1, "payload": { "stops": "life:Owner" } },
+        {
+          "inputId": "hold-moss", "second": 173160, "sequence": 2,
+          "payload": { "action": "life:Action_Cuddle", "participants": { "doer": "life:Owner", "other": "life:Moss" } }
+        },
+        { "inputId": "let-go-of-moss", "second": 173460, "sequence": 1, "payload": { "stops": "life:Owner" } }
+      ],
+      "must": [
+        {
+          "more": { "levelOf": "life:State_Stress", "whose": "life:Pip", "atSecond": 172860 },
+          "less": { "levelOf": "life:State_Stress", "whose": "life:Pip", "atSecond": 173160 }
+        },
+        {
+          "more": { "levelOf": "life:State_Stress", "whose": "life:Moss", "atSecond": 173460 },
+          "less": { "levelOf": "life:State_Stress", "whose": "life:Moss", "atSecond": 173160 }
+        }
+      ]
+    },
+
+    { "@id": "life:Home", "@type": "World", "lastBoundary": 172800 },
+    { "@id": "life:Room", "@type": "Place", "placeKind": "life:PlaceKind_Room" },
+    { "@id": "life:Owner", "@type": "Caretaker", "whereabouts": { "inPlace": "life:Room" } },
+    {
+      "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
+      "whereabouts": { "inPlace": "life:Room" },
+      "stateLevels": { "life:State_Stress": 0.4 },
+      "impressions": {
+        "cue": "life:Owner", "dimension": "life:Dimension_Comforting", "goodFading": 5, "goodLasting": 0, "badFading": 0, "badLasting": 0,
+        "lastSecond": 172800
+      }
+    },
+    {
+      "@id": "life:Moss", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
+      "whereabouts": { "inPlace": "life:Room" },
+      "stateLevels": { "life:State_Stress": 0.4 },
+      "impressions": {
+        "cue": "life:Owner", "dimension": "life:Dimension_Comforting", "goodFading": 0, "goodLasting": 0, "badFading": 1.5, "badLasting": 0,
+        "lastSecond": 172800
+      }
+    }
+  ]
+}

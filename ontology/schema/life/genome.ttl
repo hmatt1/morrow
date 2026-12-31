@@ -1,0 +1,292 @@
+@prefix life: <https://github.com/hmatt1/morrow/ontology#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# What is inherited: which material there can be, what a founder begins with, what can happen to it as it is passed on, and how a
+# genome is saved.
+#
+# A genome is two sets, one from each parent. A set is made of blocks, and a block of occurrences: alleles, and sprouts from which
+# parts of a body grow. A child gets each block whole, one of that parent's two, so what shares a block travels together.
+#
+# An occurrence's full address is its block and its address in that block. The same full address means the same inherited thing, and
+# not just the same kind of thing. It says nothing about who carries it or which world it is saved in, so a genome can be read and
+# passed on without finding its carrier.
+
+# =============================================================================
+# Material
+# =============================================================================
+
+life:Heritable a owl:Class ;
+    rdfs:subClassOf life:Definition ;
+    rdfs:comment "Whatever inherited material can hold a level of: a gene in an allele, a growth channel or a direction in a sprout." .
+
+life:GeneDefinition a owl:Class ;
+    rdfs:subClassOf life:Quantity , life:Heritable ;
+    life:idPrefix "Gene" ;
+    life:forTheLiving "Nothing: they don't have it. It comes into a family with a founder or a mutation that brings it." ;
+    rdfs:comment "An inherited factor. A creature can have it at one address, at several or at none. Not having it is different from having it at level 0: whoever has none is neither pushed by it nor held back." .
+
+life:geneExpression a owl:DatatypeProperty ;
+    rdfs:domain life:GeneDefinition ;
+    rdfs:range life:GeneExpression ;
+    rdfs:comment "Which level two alleles give that are at the same address in both sets." .
+
+life:unmatched a owl:DatatypeProperty ;
+    rdfs:domain life:GeneDefinition ;
+    rdfs:range life:Unmatched ;
+    rdfs:comment "What an allele gives whose address only one of the two sets has." .
+
+life:combining a owl:DatatypeProperty ;
+    rdfs:domain life:GeneDefinition ;
+    rdfs:range life:Combining ;
+    rdfs:comment "What the gene comes to when it is at several addresses." .
+
+life:BlockDefinition a owl:Class ;
+    rdfs:subClassOf life:Definition ;
+    life:idPrefix "Block" ;
+    life:forTheLiving "Nothing: they don't have it. A child of someone who does can get it." ;
+    rdfs:comment "One stretch of a genome that is always passed on whole. Its name is part of the address of everything in it, in every world, so it never means another stretch." .
+
+life:scaffoldExpression a owl:DatatypeProperty ;
+    rdfs:domain life:BlockDefinition ;
+    rdfs:range life:ScaffoldExpression ;
+    rdfs:comment "Which of a creature's two variants of the block its body grows from. The sprouts of the two are never mixed. The other variant stays in the genome, and can come back in a descendant. A block whose sprouts nobody has can leave it out." .
+
+# =============================================================================
+# What a founder begins with
+# =============================================================================
+
+life:FoundingBlock a owl:Class ;
+    rdfs:subClassOf life:Part ;
+    rdfs:comment "What a founder's block holds, in both of its sets. Species that give the same address on purpose say that it is the same inherited thing." .
+
+life:block a owl:ObjectProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:FoundingBlock life:Block life:BodyPart life:CommittedMeasure life:CommittedDirection life:CommittedJoin ) ] ;
+    rdfs:range life:BlockDefinition ;
+    rdfs:comment "Which block it is, or that its sprout is in. It is part of the full address of everything there." .
+
+life:foundsAlleles a owl:ObjectProperty ;
+    rdfs:domain life:FoundingBlock ;
+    rdfs:range life:FoundingAllele ;
+    rdfs:comment "The alleles in it." .
+
+life:foundsSprouts a owl:ObjectProperty ;
+    rdfs:domain life:FoundingBlock ;
+    rdfs:range life:FoundingSprout ;
+    rdfs:comment "The sprouts in it." .
+
+life:FoundingAllele a owl:Class ;
+    rdfs:subClassOf life:Part ;
+    rdfs:comment "An allele every founder has, at a level that is drawn for each of its two sets." .
+
+life:address a owl:DatatypeProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:FoundingAllele life:FoundingSprout life:Allele life:Sprout life:BodyPart life:CommittedMeasure life:CommittedDirection life:CommittedJoin ) ] ;
+    rdfs:range xsd:string ;
+    rdfs:comment "Where in its block an occurrence is, or which sprout there a part grows from. No two occurrences of one block share it. It is kept for as long as it is passed on, and never reused. A founder's is written in its species. A new one is made of the genetic origin and the mutation it began with, so that nothing which came about separately shares one, however alike it is. It is compared whole and never depends on a place in a list." .
+
+life:gene a owl:ObjectProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:FoundingAllele life:Allele ) ] ;
+    rdfs:range life:GeneDefinition ;
+    rdfs:comment "The gene it is an allele of." .
+
+life:founderMean a owl:DatatypeProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:FoundingAllele life:FoundingLevel ) ] ;
+    rdfs:range xsd:double ;
+    life:unit life:Level ; life:moreMeans "founders carry more of it" ;
+    rdfs:comment "The middle of what a founder can have. What is drawn is mostly near this." .
+
+life:founderSpread a owl:DatatypeProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:FoundingAllele life:FoundingLevel ) ] ;
+    rdfs:range xsd:double ;
+    life:unit life:Level ; life:moreMeans "founders differ more" ;
+    rdfs:comment "How far from founderMean a founder's can be." .
+
+life:FoundingSprout a owl:Class ;
+    rdfs:subClassOf life:Part ;
+    rdfs:comment "A sprout every founder has, with inherited levels that are drawn for each of its two sets." .
+
+life:foundsLevels a owl:ObjectProperty ;
+    rdfs:domain life:FoundingSprout ;
+    rdfs:range life:FoundingLevel ;
+    rdfs:comment "What it says about how its part grows." .
+
+life:FoundingLevel a owl:Class ;
+    rdfs:subClassOf life:Part ;
+    rdfs:comment "One inherited level of a founder's sprout, as it is drawn." .
+
+life:quality a owl:ObjectProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:FoundingLevel life:InheritedLevel ) ] ;
+    rdfs:range life:PartQuality ;
+    rdfs:comment "The channel or direction it is a level of." .
+
+# =============================================================================
+# What a sprout says about where its part is
+# =============================================================================
+
+life:onRegion a owl:ObjectProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:FoundingSprout life:Sprout life:BodyPart ) ] ;
+    rdfs:range life:RegionDefinition ;
+    rdfs:comment "The region of the core it is attached to. Either this or onSprout. On a core without that region it stays in the genome and doesn't grow." .
+
+life:onSprout a owl:DatatypeProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:FoundingSprout life:Sprout life:BodyPart ) ] ;
+    rdfs:range xsd:string ;
+    rdfs:comment "The address of the sprout it is attached to, which is always in the same block. Either this or onRegion." .
+
+life:along a owl:DatatypeProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:CoreRegion life:FoundingSprout life:Sprout life:BodyPart ) ] ;
+    rdfs:range xsd:double ;
+    life:unit life:Level ; life:moreMeans "it sits further out" ;
+    rdfs:comment "How far along what it is attached to it sits, from where that begins at 0 to its far end at 1." .
+
+life:around a owl:DatatypeProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:CoreRegion life:FoundingSprout life:Sprout life:BodyPart ) ] ;
+    rdfs:range xsd:double ;
+    life:unit life:Turn ; life:moreMeans "it sits further round" ;
+    rdfs:comment "How far round what it is attached to it sits, from the upper side at 0." .
+
+life:leaning a owl:DatatypeProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:CoreRegion life:FoundingSprout life:Sprout life:BodyPart ) ] ;
+    rdfs:range xsd:double ;
+    life:unit life:Level ; life:moreMeans "it points further away from the way that goes" ;
+    rdfs:comment "How far it leans away from the way that goes which it is attached to: 0 straight on, and 1 all the way back." .
+
+life:turned a owl:DatatypeProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:CoreRegion life:FoundingSprout life:Sprout life:BodyPart ) ] ;
+    rdfs:range xsd:double ;
+    life:unit life:Turn ; life:moreMeans "it leans further round" ;
+    rdfs:comment "To which side it leans, from the upper side at 0." .
+
+life:mirrored a owl:DatatypeProperty ;
+    life:defaultsTo false ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:FoundingSprout life:Sprout ) ] ;
+    rdfs:range xsd:boolean ;
+    rdfs:comment "Whether its part is there twice, the second time on the other side of the body's middle. Everything on it is then there twice too. No sprout ever gives more than those two." .
+
+# =============================================================================
+# What can happen as it is passed on
+# =============================================================================
+
+life:MutationDefinition a owl:Class ;
+    rdfs:subClassOf life:Definition ;
+    life:idPrefix "Mutation" ;
+    life:forTheLiving "Nothing. It can happen to what they pass on from then on." ;
+    rdfs:comment "Something that can happen to inherited material as a parent passes it on. One that would leave a genome that can't be read, or go past a limit of the species, doesn't happen, and nothing is ever dropped to make room for it. A block that holds anything unknown is passed on as it is." .
+
+life:does a owl:DatatypeProperty ;
+    rdfs:domain life:MutationDefinition ;
+    rdfs:range life:MutationKind ;
+    rdfs:comment "What happens to the occurrence." .
+
+life:appliesTo a owl:DatatypeProperty ;
+    rdfs:domain life:MutationDefinition ;
+    rdfs:range life:Material ;
+    rdfs:comment "Which occurrences it can happen to." .
+
+life:onlyTo a owl:ObjectProperty ;
+    rdfs:domain life:MutationDefinition ;
+    rdfs:range life:Heritable ;
+    rdfs:comment "The genes whose alleles, or the channels and directions whose levels in a sprout, it can happen to. Without any, all of them." .
+
+life:mutationChance a owl:DatatypeProperty ;
+    rdfs:domain life:MutationDefinition ;
+    rdfs:range xsd:double ;
+    life:unit life:Probability ; life:moreMeans "families change faster" ;
+    rdfs:comment "The chance that it happens to an occurrence each time that is passed on, or for a Shift in a sprout to each of its levels. Its scaledBy make it smaller, and they read the genes of the parent that passes it on." .
+
+life:mutationSize a owl:DatatypeProperty ;
+    rdfs:domain life:MutationDefinition ;
+    rdfs:range xsd:double ;
+    life:unit life:Level ; life:moreMeans "what changes changes further" ;
+    rdfs:comment "The furthest it can take a level, or a sprout's place, up or down. Only a Shift and a Move have one." .
+
+# =============================================================================
+# A saved genome
+# =============================================================================
+
+life:Genome a owl:Class ;
+    rdfs:subClassOf life:Component ;
+    life:ownedBy life:Creature ;
+    life:writeOnce true ;
+    rdfs:comment "Everything a creature inherited, shown or not. It is what the creature can pass on, and never changes." .
+
+life:firstSet a owl:ObjectProperty ;
+    life:optional true ;
+    rdfs:domain life:Genome ;
+    rdfs:range life:GeneSet ;
+    rdfs:comment "The set from its first parent. A founder's is drawn." .
+
+life:secondSet a owl:ObjectProperty ;
+    life:optional true ;
+    rdfs:domain life:Genome ;
+    rdfs:range life:GeneSet ;
+    rdfs:comment "The set from its second parent. A founder's is drawn." .
+
+life:GeneSet a owl:Class ;
+    rdfs:subClassOf life:Record ;
+    rdfs:comment "One of the two halves of a genome." .
+
+life:blocks a owl:ObjectProperty ;
+    rdfs:domain life:GeneSet ;
+    rdfs:range life:Block ;
+    rdfs:comment "Its blocks, each at most once. One that isn't here is absent, which is different from an empty one." .
+
+life:Block a owl:Class ;
+    rdfs:subClassOf life:Record ;
+    rdfs:comment "One variant of a block, as it was inherited. It is passed on whole." .
+
+life:alleles a owl:ObjectProperty ;
+    rdfs:domain life:Block ;
+    rdfs:range life:Allele ;
+    rdfs:comment "The alleles in it." .
+
+life:sprouts a owl:ObjectProperty ;
+    rdfs:domain life:Block ;
+    rdfs:range life:Sprout ;
+    rdfs:comment "The sprouts in it." .
+
+life:Allele a owl:Class ;
+    rdfs:subClassOf life:Record ;
+    rdfs:comment "One gene at one address, and its level there." .
+
+life:copiedFrom a owl:DatatypeProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Allele life:Sprout ) ] ;
+    rdfs:range xsd:string ;
+    rdfs:comment "The address in the same block of what it was first made from. It is only history: that needn't be there any more. Missing for what a founder brought." .
+
+life:Sprout a owl:Class ;
+    rdfs:subClassOf life:Record ;
+    rdfs:comment "An instruction to grow one part of a body: where it is attached, how it is turned there, and what it is to grow toward." .
+
+life:inheritedLevels a owl:ObjectProperty ;
+    rdfs:domain life:Sprout ;
+    rdfs:range life:InheritedLevel ;
+    rdfs:comment "What it says about how its part grows, once for each channel and direction. A channel it doesn't name is one its part doesn't have." .
+
+life:InheritedLevel a owl:Class ;
+    rdfs:subClassOf life:Record ;
+    rdfs:comment "How much of one channel a sprout's part grows toward, or how strongly it leans one way." .
+
+# =============================================================================
+# What this version doesn't know
+# =============================================================================
+
+life:Unknown a owl:Class ;
+    rdfs:subClassOf life:Record ;
+    rdfs:comment "Something made under other rules, that names what this version of the game lacks. It is kept exactly as it came and handed on so. It is never read, changed or guessed at, and never counts as absent." .
+
+life:unknowns a owl:ObjectProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:GeneSet life:Block life:Appearance ) ] ;
+    rdfs:range life:Unknown ;
+    rdfs:comment "What is in it that this version doesn't know. A block with any is inherited whole and never mutated." .
+
+life:unknownName a owl:DatatypeProperty ;
+    rdfs:domain life:Unknown ;
+    rdfs:range xsd:string ;
+    rdfs:comment "The name this version lacks, as it is written there. Of an unknown block it is the block's." .
+
+life:content a owl:DatatypeProperty ;
+    rdfs:domain life:Unknown ;
+    rdfs:range xsd:string ;
+    rdfs:comment "All of it, letter for letter as it came." .

@@ -1,0 +1,231 @@
+@prefix life: <https://github.com/hmatt1/morrow/ontology#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# What a creature can be made of, how that develops, and how it can fail.
+
+# =============================================================================
+# Time
+# =============================================================================
+
+life:LifeStageDefinition a owl:Class ;
+    rdfs:subClassOf life:Definition ;
+    life:idPrefix "LifeStage" ;
+    life:forTheLiving "The stage of their age, from then on." ;
+    rdfs:comment "A stretch of a creature's life. Those that count from Beginning follow one another with no gap for as long as it is an egg, and those that count from Hatching do from then on." .
+
+life:countsFrom a owl:DatatypeProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:LifeStageDefinition life:WindowDefinition ) ] ;
+    rdfs:range life:AgeStart ;
+    rdfs:comment "Which age its days are counted in. A window that counts from Beginning can close in the egg. One that counts from Hatching hasn't opened there yet." .
+
+life:startsAtDay a owl:DatatypeProperty ;
+    rdfs:domain life:LifeStageDefinition ;
+    rdfs:range xsd:double ;
+    life:unit life:Days ; life:moreMeans "the stage begins later" ;
+    rdfs:comment "The age at which the stage begins. That moment is part of it." .
+
+life:endsAtDay a owl:DatatypeProperty ;
+    rdfs:domain life:LifeStageDefinition ;
+    rdfs:range xsd:double ;
+    life:unit life:Days ; life:moreMeans "the stage lasts longer" ;
+    rdfs:comment "The age at which the next stage begins. That moment is no longer part of it. Only the last stage leaves it out." .
+
+life:WindowDefinition a owl:Class ;
+    rdfs:subClassOf life:Definition ;
+    life:idPrefix "Window" ;
+    life:forTheLiving "Nothing of its own. What it changes for them comes with the definitions that use it." ;
+    rdfs:comment "The part of life in which something can develop, and what becomes of it afterwards." .
+
+life:opensAtDay a owl:DatatypeProperty ;
+    rdfs:domain life:WindowDefinition ;
+    rdfs:range xsd:double ;
+    life:unit life:Days ; life:moreMeans "development begins later" ;
+    rdfs:comment "The age at which development can begin. Before it plasticity is 0." .
+
+life:closesAtDay a owl:DatatypeProperty ;
+    rdfs:domain life:WindowDefinition ;
+    rdfs:range xsd:double ;
+    life:unit life:Days ; life:moreMeans "there is longer to develop" ;
+    rdfs:comment "The age at which the window closes. That moment is no longer part of it. A Flexible window never closes and leaves it out." .
+
+life:plasticityCurve a owl:DatatypeProperty ;
+    rdfs:domain life:WindowDefinition ;
+    rdfs:range life:PlasticityCurve ;
+    rdfs:comment "How open to change development is while the window is open." .
+
+life:afterClosing a owl:DatatypeProperty ;
+    rdfs:domain life:WindowDefinition ;
+    rdfs:range life:AfterClosing ;
+    rdfs:comment "What becomes of what develops in it once it closes." .
+
+life:plasticityAfterClosing a owl:DatatypeProperty ;
+    rdfs:domain life:WindowDefinition ;
+    rdfs:range xsd:double ;
+    life:unit life:Level ; life:moreMeans "it stays easier to change" ;
+    rdfs:comment "The plasticity a Resistant window keeps for the rest of life." .
+
+# =============================================================================
+# Quantities: what can cause a change, and what can be changed
+# =============================================================================
+
+life:StateDefinition a owl:Class ;
+    rdfs:subClassOf life:Quantity , life:Changeable ;
+    life:idPrefix "State" ;
+    life:forTheLiving "Its startingLevel. Things and places get what their kind startsWith." ;
+    rdfs:comment "A condition of a creature, a thing or a place that rises and falls. Every creature has every state that describes creatures and is for its phase. A thing or place has only those its kind startsWith." .
+
+life:describes a owl:DatatypeProperty ;
+    rdfs:domain life:StateDefinition ;
+    rdfs:range life:Described ;
+    rdfs:comment "What can have this state." .
+
+life:visible a owl:DatatypeProperty ;
+    life:defaultsTo false ;
+    rdfs:domain life:StateDefinition ;
+    rdfs:range xsd:boolean ;
+    rdfs:comment "Whether it shows from outside. The player can see it then, and another creature can see it change and learn from that by watching." .
+
+life:startingLevel a owl:DatatypeProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:StateDefinition life:TraitDefinition life:GrowthChannelDefinition ) ] ;
+    rdfs:range xsd:double ;
+    life:unit life:Level ; life:moreMeans "a new one starts higher" ;
+    rdfs:comment "Its level in a new creature, or in each part that has the channel. A thing's or place's kind gives its own instead." .
+
+life:restingLevel a owl:DatatypeProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:StateDefinition life:TraitDefinition ) ] ;
+    rdfs:range xsd:double ;
+    life:unit life:Level ; life:moreMeans "it settles higher" ;
+    rdfs:comment "The level it drifts to when nothing acts on it. Always together with halfLifeHours. Without them it stays where it is put." .
+
+life:halfLifeHours a owl:DatatypeProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:StateDefinition life:TraitDefinition life:GrowthChannelDefinition ) ] ;
+    rdfs:range xsd:double ;
+    life:unit life:Hours ; life:moreMeans "it recovers more slowly, and steady pushes take it further" ;
+    rdfs:comment "The hours it takes to go half the way to its resting level when nothing pushes. A channel goes toward what the part's sprout says instead, and only as far as its window's plasticity lets it." .
+
+life:TraitDefinition a owl:Class ;
+    rdfs:subClassOf life:Quantity , life:Changeable ;
+    life:idPrefix "Trait" ;
+    life:forTheLiving "Its startingLevel. If its window has closed, the level its genes alone would have grown over that window." ;
+    rdfs:comment "Something about a creature's body or character that develops." .
+
+life:aspect a owl:DatatypeProperty ;
+    rdfs:domain life:TraitDefinition ;
+    rdfs:range life:Aspect ;
+    rdfs:comment "Which side of a creature it belongs to." .
+
+life:developsDuring a owl:ObjectProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:TraitDefinition life:GrowthChannelDefinition life:DirectionDefinition ) ] ;
+    rdfs:range life:WindowDefinition ;
+    rdfs:comment "When it can develop, and whether the result is permanent. In a body this is so for each part by itself, and all directions share one window, since they are weighed against one another when it closes. The window's plasticity makes every push on it smaller." .
+
+life:playerSees a owl:DatatypeProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:TraitDefinition life:StateDefinition life:WarningSignDefinition ) ] ;
+    rdfs:range xsd:string ;
+    rdfs:comment "How a player can notice it, without being shown a number. A Body trait, a visible state and a warning sign need it." .
+
+life:playerSeesLow a owl:DatatypeProperty ;
+    rdfs:domain life:TraitDefinition ;
+    rdfs:range xsd:string ;
+    rdfs:comment "Of a Character trait: how a player can notice that it is low." .
+
+life:playerSeesHigh a owl:DatatypeProperty ;
+    rdfs:domain life:TraitDefinition ;
+    rdfs:range xsd:string ;
+    rdfs:comment "Of a Character trait: how a player can notice that it is high." .
+
+# =============================================================================
+# Cause and effect
+# =============================================================================
+
+life:InfluenceDefinition a owl:Class ;
+    rdfs:subClassOf life:Definition ;
+    life:idPrefix "Influence" ;
+    life:forTheLiving "Its pushes from then on. What has already happened isn't worked out again." ;
+    rdfs:comment "One quantity pushing on another of the same entity, or on its parts. Only emissions cross from one entity to another. Each exposure to a signal is a push of its own." .
+
+life:cause a owl:ObjectProperty ;
+    rdfs:domain life:InfluenceDefinition ;
+    rdfs:range life:Quantity ;
+    rdfs:comment "What pushes. Only when it is a signal can the influence's tests and factors name a role other than Self, because only an exposure knows who was involved." .
+
+life:effect a owl:ObjectProperty ;
+    rdfs:domain life:InfluenceDefinition ;
+    rdfs:range life:Changeable ;
+    rdfs:comment "What is pushed. A channel is pushed in every part that has it, and a direction in every part that hasn't decided, or only in those that pass where." .
+
+life:strength a owl:DatatypeProperty ;
+    rdfs:domain life:InfluenceDefinition ;
+    rdfs:range xsd:double ;
+    life:unit life:Strength ; life:moreMeans "it is pushed up harder, and below 0 down" ;
+    rdfs:comment "How far the effect moves in one strengthPer with the response at full and nothing to make it smaller. Below 0 pushes it down." .
+
+life:strengthPer a owl:ObjectProperty ;
+    rdfs:domain life:InfluenceDefinition ;
+    rdfs:range life:TimescaleDefinition ;
+    rdfs:comment "The length of time its strength is given for. It says nothing about how often it is worked out." .
+
+life:responseCurve a owl:DatatypeProperty ;
+    rdfs:domain life:InfluenceDefinition ;
+    rdfs:range life:Curve ;
+    rdfs:comment "How the push depends on the cause's level." .
+
+life:reinforcesBecause a owl:DatatypeProperty ;
+    rdfs:domain life:InfluenceDefinition ;
+    rdfs:range xsd:string ;
+    rdfs:comment "Why this influence is allowed to close a loop that feeds itself." .
+
+# =============================================================================
+# Illness and death
+# =============================================================================
+
+life:WarningSignDefinition a owl:Class ;
+    rdfs:subClassOf life:Definition ;
+    life:idPrefix "WarningSign" ;
+    life:forTheLiving "Nothing of its own. What it changes for them comes with the definitions that use it." ;
+    rdfs:comment "Something a player can see when a creature is unwell." .
+
+life:playerHint a owl:DatatypeProperty ;
+    rdfs:domain life:WarningSignDefinition ;
+    rdfs:range xsd:string ;
+    rdfs:comment "What the game tells the player when it becomes urgent: what is wrong and what would help, without a number." .
+
+life:IllnessDefinition a owl:Class ;
+    rdfs:subClassOf life:Definition , life:Emitter ;
+    life:idPrefix "Illness" ;
+    life:forTheLiving "The chance to fall ill with it from then on, as a new ailment with its own warning." ;
+    rdfs:comment "A way of being unwell. When it comes back it is a new ailment. Only a creature that has hatched can fall ill." .
+
+life:setsInWhen a owl:ObjectProperty ;
+    rdfs:domain life:IllnessDefinition ;
+    rdfs:range life:Test ;
+    rdfs:comment "A creature that doesn't have it gets it when every one of these passes." .
+
+life:clearsWhen a owl:ObjectProperty ;
+    rdfs:domain life:IllnessDefinition ;
+    rdfs:range life:Test ;
+    rdfs:comment "A creature that has it recovers when every one of these passes." .
+
+life:warningSign a owl:ObjectProperty ;
+    rdfs:domain life:IllnessDefinition ;
+    rdfs:range life:WarningSignDefinition ;
+    rdfs:comment "How it shows, from the moment it sets in." .
+
+life:relievedBy a owl:ObjectProperty ;
+    rdfs:domain life:IllnessDefinition ;
+    rdfs:range life:ActionDefinition ;
+    rdfs:comment "What helps. While one of these is under way for the creature it can't die of this. When it ends that is looked at again." .
+
+life:fatalAfterHours a owl:DatatypeProperty ;
+    rdfs:domain life:IllnessDefinition ;
+    rdfs:range xsd:double ;
+    life:unit life:Hours ; life:moreMeans "it takes longer to kill" ;
+    rdfs:comment "The hours an ailment must have lasted before it can kill. It can't kill before rescueHours have passed since the player first saw it either, and never if the player didn't. If several can kill, the one that could first does, then the one with the lowest serial. An illness without this never kills." .
+
+life:rescueHours a owl:DatatypeProperty ;
+    rdfs:domain life:IllnessDefinition ;
+    rdfs:range xsd:double ;
+    life:unit life:Hours ; life:moreMeans "the player has longer to help" ;
+    rdfs:comment "The hours a player always has to act after first seeing the warning. Always together with fatalAfterHours." .

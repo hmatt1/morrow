@@ -1,0 +1,62 @@
+{
+  "@context": "../context.jsonld",
+  "@graph": [
+    { "@id": "life:WarningSign_Listless", "@type": "WarningSignDefinition", "summary": "Weakness from hunger.", "playerSees": "It lies still and ignores its toys.", "playerHint": "It is too weak to play. It needs food." },
+    { "@id": "life:WarningSign_Shivering", "@type": "WarningSignDefinition", "summary": "A body growing cold.", "playerSees": "It trembles and pulls itself in small.", "playerHint": "It is very cold. Wrap it in something soft." },
+    {
+      "@id": "life:WarningSign_Cowering", "@type": "WarningSignDefinition",
+      "summary": "Fear that doesn't pass.",
+      "playerSees": "It keeps to a corner and flinches.", "playerHint": "It is frightened. Wrap it up, or give it somewhere to hide."
+    },
+    {
+      "@id": "life:WarningSign_Queasy", "@type": "WarningSignDefinition",
+      "summary": "A stomach that is upset.",
+      "playerSees": "It lies curled around its belly.",
+      "playerHint": "Something it ate has made it sick. Medicine will settle its stomach."
+    },
+    {
+      "@id": "life:WarningSign_Sneezing", "@type": "WarningSignDefinition",
+      "summary": "A cold running its course.",
+      "playerSees": "It sneezes, and its nose runs.", "playerHint": "It has a cold, and others can catch it. Medicine will help."
+    },
+
+    {
+      "@id": "life:Illness_Starvation", "@type": "IllnessDefinition",
+      "summary": "Its reserves have run out.",
+      "setsInWhen": [{ "quantity": "life:State_Energy", "below": 0.15 }],
+      "clearsWhen": [{ "quantity": "life:State_Energy", "atLeast": 0.25 }],
+      "warningSign": "life:WarningSign_Listless", "relievedBy": ["life:Action_Feed", "life:Action_Eat"], "fatalAfterHours": 72,
+      "rescueHours": 48
+    },
+    {
+      "@id": "life:Illness_Hypothermia", "@type": "IllnessDefinition",
+      "summary": "Its body has grown dangerously cold.",
+      "setsInWhen": [{ "quantity": "life:State_Warmth", "below": 0.2 }],
+      "clearsWhen": [{ "quantity": "life:State_Warmth", "atLeast": 0.35 }],
+      "warningSign": "life:WarningSign_Shivering", "relievedBy": ["life:Action_WrapUp", "life:Action_Cuddle", "life:Action_Hide"],
+      "fatalAfterHours": 48, "rescueHours": 24
+    },
+    {
+      "@id": "life:Illness_Distress", "@type": "IllnessDefinition",
+      "summary": "It is badly upset. It never dies of it, but it shapes who the creature becomes.",
+      "setsInWhen": [{ "quantity": "life:State_Stress", "atLeast": 0.7 }],
+      "clearsWhen": [{ "quantity": "life:State_Stress", "below": 0.4 }],
+      "warningSign": "life:WarningSign_Cowering", "relievedBy": ["life:Action_WrapUp", "life:Action_Hide"]
+    },
+    {
+      "@id": "life:Illness_UpsetStomach", "@type": "IllnessDefinition",
+      "summary": "It has eaten something spoiled. It passes by itself.",
+      "setsInWhen": [{ "quantity": "life:State_Nausea", "atLeast": 0.4 }],
+      "clearsWhen": [{ "quantity": "life:State_Nausea", "below": 0.15 }],
+      "warningSign": "life:WarningSign_Queasy", "relievedBy": "life:Action_GiveMedicine"
+    },
+    {
+      "@id": "life:Illness_Cold", "@type": "IllnessDefinition",
+      "summary": "A cold. Whoever is near can catch it, and whoever has had one is immune for a while.",
+      "setsInWhen": [{ "quantity": "life:State_Infection", "atLeast": 0.3 }],
+      "clearsWhen": [{ "quantity": "life:State_Infection", "below": 0.1 }],
+      "warningSign": "life:WarningSign_Sneezing", "relievedBy": "life:Action_GiveMedicine",
+      "emits": [{ "signal": "life:Signal_Germs", "level": 0.5, "to": "Bystanders" }]
+    }
+  ]
+}

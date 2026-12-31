@@ -1,0 +1,411 @@
+@prefix life: <https://github.com/hmatt1/morrow/ontology#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<https://github.com/hmatt1/morrow/ontology> a owl:Ontology ;
+    rdfs:label "Morrow ontology of life" ;
+    rdfs:comment "What a world and its creatures are made of, what can change them, when, and which part of the simulation may change what." .
+
+# =============================================================================
+# Roots. Every class is a kind of one of these. A class that has kinds of its own is abstract: nothing is only that.
+# =============================================================================
+
+life:Definition a owl:Class ;
+    rdfs:comment "A kind of something, the same in every world and fixed when the game is built. Written in ontology/data." .
+
+life:Part a owl:Class ;
+    rdfs:comment "A piece of a definition, written inline in it. It has no name of its own." .
+
+life:Entity a owl:Class ;
+    rdfs:comment "One individual in one world. Its id comes from the world's counter and is never used again, so it can be remembered after it is gone." .
+
+life:Component a owl:Class ;
+    rdfs:comment "State that belongs to one entity and is saved with it." .
+
+life:Record a owl:Class ;
+    rdfs:comment "One fact involving several things, held inside a component." .
+
+life:Reference a owl:Class ;
+    rdfs:comment "What a field can name when that may be one of several kinds of thing." .
+
+life:System a owl:Class ;
+    life:idPrefix "System" ;
+    life:forTheLiving "Nothing. A system has no state of its own." ;
+    rdfs:comment "One process of the simulation, with the components it may read and change. Each finishes for every entity before the next begins, and reads everything it needs before it stores anything." .
+
+# A kind is never an individual, nor anything else that is on this list.
+[] a owl:AllDisjointClasses ;
+    owl:members ( life:Definition life:Part life:Entity life:Component life:Record life:System ) .
+
+# =============================================================================
+# Units. Every number has one, and its range comes from here and nowhere else.
+# =============================================================================
+
+life:Unit a owl:Class ;
+    rdfs:comment "What a number measures, and so which numbers are allowed." .
+
+life:Level a life:Unit ; life:lowest 0.0 ; life:highest 1.0 ;
+    rdfs:comment "How much there is of something, from none at 0 to all there can be at 1." .
+life:Expectation a life:Unit ; life:lowest -1.0 ; life:highest 1.0 ;
+    rdfs:comment "What is expected, from surely bad at -1 through nothing at 0 to surely good at 1." .
+life:Evidence a life:Unit ; life:lowest 0.0 ;
+    rdfs:comment "How much speaks for something. It has no upper limit." .
+life:Probability a life:Unit ; life:lowest 0.0 ; life:highest 1.0 ;
+    rdfs:comment "A chance, from never at 0 to always at 1." .
+life:Seconds a life:Unit ; life:lowest 0.0 ;
+    rdfs:comment "Simulated seconds. A moment is counted from when the world was created, unless its field says otherwise." .
+life:Hours a life:Unit ; life:lowest 0.0 ;
+    rdfs:comment "Simulated hours." .
+life:Days a life:Unit ; life:lowest 0.0 ;
+    rdfs:comment "Simulated days. An age is counted from Beginning or from Hatching, and falls on a whole second." .
+life:Count a life:Unit ; life:lowest 0.0 ;
+    rdfs:comment "A whole number of something, or a number that only tells things apart." .
+life:Amount a life:Unit ; life:lowest 0.0 ;
+    rdfs:comment "How much a reading comes to before it is made a level, in whatever it counts or adds up. It has no upper limit." .
+life:Turn a life:Unit ; life:lowest 0.0 ; life:highest 1.0 ;
+    rdfs:comment "A share of one full turn. At 1 it is back where it was at 0." .
+life:Weight a life:Unit ; life:lowest 0.0 ;
+    rdfs:comment "How much something counts when a creature chooses." .
+life:Strength a life:Unit ; life:notZero true ;
+    rdfs:comment "How far something moves and which way. It can be any number but 0." .
+life:Offset a life:Unit ;
+    rdfs:comment "Seconds in either direction." .
+
+# =============================================================================
+# Choices. Each is a named list, written once, here. A field has one as its range, and nothing else writes the names again.
+# Adding a name, and what it means, touches only its entry. How a method is calculated is in docs/SIMULATION.md.
+# =============================================================================
+
+# ---- Methods ----
+
+life:Curve a rdfs:Datatype ;
+    owl:oneOf ( "Linear" "Saturating" "Steep" "Centered" ) ;
+    life:goBothWays "Centered" ;
+    rdfs:comment "What becomes of a level before it counts. Linear: twice as much counts twice as much. Saturating: a little already counts, and more of it adds less and less. Steep: a little hardly counts, only a lot of it does. Centered: a low level pushes the other way, and one in the middle doesn't push. All but Centered give nothing at 0, and all are full at 1." .
+
+life:GeneExpression a rdfs:Datatype ;
+    owl:oneOf ( "Blended" "HigherWins" "LowerWins" ) ;
+    rdfs:comment "Which level two alleles at the same address give. Blended: something between the two. HigherWins: the higher alone, so one is enough for a high level to show. LowerWins: the lower alone, so a high level shows only when both are high, and can skip generations." .
+
+life:Unmatched a rdfs:Datatype ;
+    owl:oneOf ( "Alone" "AgainstNothing" ) ;
+    rdfs:comment "What an allele gives when there is none at its address in the other set. Alone: its own level, as if there were two of it. AgainstNothing: what it would give beside one at level 0." .
+
+life:Combining a rdfs:Datatype ;
+    owl:oneOf ( "Added" "Highest" ) ;
+    rdfs:comment "What a gene comes to that is at several addresses. Added: all of them together, never above full, so more of them can go beyond what one could. Highest: the highest alone, so more of them only make it surer." .
+
+life:ScaffoldExpression a rdfs:Datatype ;
+    owl:oneOf ( "Fuller" "Sparer" ) ;
+    rdfs:comment "Which of two variants of a block a body grows from. Fuller: the one with more sprouts, so whatever is added shows at once. Sparer: the one with fewer, so whatever is added shows only once both variants have it, and can skip generations. Between two with as many, one is drawn from the genetic origin, so that twins get the same. When only one set has the block, that one." .
+
+life:Material a rdfs:Datatype ;
+    owl:oneOf ( "Alleles" "Sprouts" ) ;
+    rdfs:comment "The two kinds of occurrence in a block." .
+
+life:MutationKind a rdfs:Datatype ;
+    owl:oneOf ( "Shift" "Copy" "Lose" "Move" "Extend" ) ;
+    rdfs:comment "What can happen to an occurrence as it is passed on. Shift: a level in it changes a little. Copy: there is another like it beside it, at a new address. Lose: it is left out, unless something is attached to it. Move: a sprout sits or leans a little differently on the same parent. Extend: another sprout like it, at a new address, grows from its far end. What it began as keeps its address." .
+
+life:Primitive a rdfs:Datatype ;
+    owl:oneOf ( "Length" "Width" "Flatness" "Joining" "Cover" "Hue" ) ;
+    rdfs:comment "What a growth channel measures, for whoever draws a part or reckons with it. Length: how far it reaches. Width: how broad it is. Flatness: from round at 0 to a thin sheet at 1. Joining: how readily it becomes one surface with a neighbor. Cover: how thickly it is covered with hair or down. Hue: where its color is, from the coldest at 0 to the warmest at 1." .
+
+life:Gathering a rdfs:Datatype ;
+    owl:oneOf ( "Sum" "Largest" "Count" ) ;
+    rdfs:comment "How what the parts of a body give becomes one amount. Parts that have joined are one. Sum: all of it together. Largest: only the one that gives most. Count: how many there are." .
+
+life:PlasticityCurve a rdfs:Datatype ;
+    owl:oneOf ( "Constant" "Falling" "Peaked" ) ;
+    rdfs:comment "How open to change development is while its window is open. Constant: fully, throughout. Falling: fully at first, then down to what is left after closing. Peaked: up to full in the middle, then back down." .
+
+# ---- Who and what ----
+
+life:Role a rdfs:Datatype ;
+    owl:oneOf ( "Doer" "Other" "Thing" "Place" ) ;
+    rdfs:comment "What someone or something is in an action, a happening or an exposure. Doer: the agent who does it. Other: the agent it is done to or with. Thing: the thing it is done with. Place: the place that takes part." .
+
+life:RoleOrSelf a rdfs:Datatype ;
+    owl:oneOf ( "Self" "Doer" "Other" "Thing" "Place" ) ;
+    rdfs:comment "A Role, or Self: the entity the rule is about." .
+
+life:RoleBesidesDoer a rdfs:Datatype ;
+    owl:oneOf ( "Other" "Thing" "Place" ) ;
+    rdfs:comment "A Role that an action can have besides its Doer." .
+
+life:Credited a rdfs:Datatype ;
+    owl:oneOf ( "Doer" "Other" "Partner" "Thing" "Place" "Action" ) ;
+    rdfs:comment "What can get the credit for how something turned out: a Role, Partner or Action. Partner: the other of Doer and Other, as seen by the one who learns, and nobody for someone who was neither. Action: the action or happening itself. Whoever learns is never credited, in whatever role." .
+
+life:Audience a rdfs:Datatype ;
+    owl:oneOf ( "Doer" "Other" "Thing" "Place" "Bystanders" "Everyone" "Things" "Places" "Inside" "Holder" ) ;
+    rdfs:comment "Who receives a signal. Doer, Other, Thing and Place: whoever has that role. Bystanders: everyone in the same place without a role in it. Everyone, Things and Places: the creatures, things or places a happening reaches. Inside: whoever is in it. Holder: whoever holds it." .
+
+life:Described a rdfs:Datatype ;
+    owl:oneOf ( "Creature" "Thing" "Place" ) ;
+    rdfs:comment "What can have a state." .
+
+life:Performer a rdfs:Datatype ;
+    owl:oneOf ( "Creature" "Caretaker" ) ;
+    rdfs:comment "Who can do an action." .
+
+life:OtherKind a rdfs:Datatype ;
+    owl:oneOf ( "Egg" "Hatched" "Caretaker" ) ;
+    rdfs:comment "Whom an action can be done to or with. Egg: a creature that hasn't hatched. Hatched: a creature that has. Caretaker: a caretaker." .
+
+life:Reach a rdfs:Datatype ;
+    owl:oneOf ( "Place" "World" ) ;
+    rdfs:comment "How far a happening goes. Place: it begins in each place separately and stays there. World: it begins once and is everywhere." .
+
+life:Movement a rdfs:Datatype ;
+    owl:oneOf ( "ThingToDoer" "ThingToOther" "DoerIntoThing" "DoerToPlace" "DoerToOther" ) ;
+    rdfs:comment "What goes where, by role." .
+
+life:Destination a rdfs:Datatype ;
+    owl:oneOf ( "Doer" "Place" ) ;
+    rdfs:comment "Where something new goes. Doer: a creature that made it holds it, and a caretaker finds it in their place. Place: into the place its maker is in." .
+
+life:Counted a rdfs:Datatype ;
+    owl:oneOf ( "Hatched" "Eggs" "Things" ) ;
+    rdfs:comment "Who and what a head count includes. Hatched: living creatures that have hatched. Eggs: creatures that haven't. Things: things that aren't Gone." .
+
+life:Surroundings a rdfs:Datatype ;
+    owl:oneOf ( "Place" ) ;
+    rdfs:comment "How far around a reader is looked. Place: the place it is in, or that it is." .
+
+life:BodySide a rdfs:Datatype ;
+    owl:oneOf ( "Original" "Mirrored" ) ;
+    rdfs:comment "Which of the two parts of a mirrored sprout one is. Original: where the sprout says, and the only one of a sprout that isn't mirrored. Mirrored: its image on the other side of the body's middle." .
+
+# ---- When, and which way ----
+
+life:Moment a rdfs:Datatype ;
+    owl:oneOf ( "Start" "Completion" ) ;
+    rdfs:comment "When in an action. Start: as it starts. Completion: only once it is Completed." .
+
+life:AgeStart a rdfs:Datatype ;
+    owl:oneOf ( "Beginning" "Hatching" ) ;
+    rdfs:comment "Where an age is counted from. Beginning: when the creature began here, as an egg or as a founder. Hatching: when it hatched, and an egg has no such age yet. A founder's two are the same." .
+
+life:LifePhase a rdfs:Datatype ;
+    owl:oneOf ( "Egg" "Hatched" "Both" ) ;
+    rdfs:comment "Which creatures something is for, by whether they have hatched. Both: from the beginning on." .
+
+life:Outcome a rdfs:Datatype ;
+    owl:oneOf ( "Completed" "Interrupted" "Declined" "Failed" ) ;
+    rdfs:comment "How an action ended. Completed: its time was up, it used up its thing, or it had lasted long enough when its doer stopped or its endsWhen passed. Interrupted: any earlier or outside end. Declined: its Other didn't want it, so it never started. Failed: it couldn't start. A happening is always Completed." .
+
+life:Aspect a rdfs:Datatype ;
+    owl:oneOf ( "Body" "Character" ) ;
+    rdfs:comment "Which side of a creature a trait belongs to. Body: it can lock for good. Character: it gets harder to change but never impossible, and neither end is the good one." .
+
+life:AfterClosing a rdfs:Datatype ;
+    owl:oneOf ( "Irreversible" "Resistant" "Flexible" ) ;
+    rdfs:comment "What becomes of what a window governed. Irreversible: the result is committed for life, for each part of a body by itself. Resistant: it can still change, but only as much as plasticityAfterClosing allows. Flexible: the window never closes." .
+
+life:RiseOrFall a rdfs:Datatype ;
+    owl:oneOf ( "Rises" "Falls" ) ;
+    rdfs:comment "Which way a state goes." .
+
+life:Side a rdfs:Datatype ;
+    owl:oneOf ( "Good" "Bad" ) ;
+    rdfs:comment "Which half of an expectation counts. Good: how good it is, nothing if it is bad. Bad: how bad it is, nothing if it is good." .
+
+life:Period a rdfs:Datatype ;
+    owl:oneOf ( "Day" "Year" ) ;
+    rdfs:comment "How often a cycle comes round, by local time. Day: from one midnight to the next. Year: from one start of January to the next." .
+
+# ---- The simulation and the build ----
+
+life:Phase a rdfs:Datatype ;
+    owl:oneOf ( "Boundary" "Step" ) ;
+    rdfs:comment "When a system runs. Boundary: at a boundary, all at once. Step: once the end of a step is reached, to work out what happened across it." .
+
+life:SystemStatus a rdfs:Datatype ;
+    owl:oneOf ( "Planned" "Active" ) ;
+    rdfs:comment "Whether a system is there. Planned: only its declaration is. Active: the simulation runs it." .
+
+life:Enforcement a rdfs:Datatype ;
+    owl:oneOf ( "Schema" "Shape" "Check" "Test" "Review" ) ;
+    rdfs:comment "What holds a rule, strongest first. Schema: the vocabulary has no way to break it, and the build checks that it stays so. Shape: a SHACL shape refuses it. Check: a check in tools/morrow_ontology refuses it. Test: the tests of the build refuse it. Review: only a person can tell." .
+
+life:goBothWays a owl:AnnotationProperty ;
+    rdfs:comment "On a list of curves: those that can turn a push around. A factor can't use one, because it only makes things smaller." .
+
+# =============================================================================
+# Rules. They are in ontology/rules.ttl.
+# =============================================================================
+
+life:Rule a owl:Class ;
+    rdfs:comment "Something every change to Morrow must respect." .
+
+life:RuleGroup a owl:Class ;
+    rdfs:comment "Rules that belong together. A rule is called by the name of its group and its number." .
+
+life:group a owl:AnnotationProperty ; rdfs:comment "On a rule: the group it is in." .
+life:number a owl:AnnotationProperty ; rdfs:comment "On a rule: its place in its group. On a group: its place among the groups." .
+life:title a owl:AnnotationProperty ; rdfs:comment "On a group: its heading for people." .
+life:statement a owl:AnnotationProperty ; rdfs:comment "On a rule: what must hold. On a group: what holds for all its rules." .
+life:why a owl:AnnotationProperty ; rdfs:comment "On a rule: the reason for it, where there is more to say than the rule itself." .
+life:enforcedBy a owl:AnnotationProperty ; rdfs:comment "On a rule: an Enforcement that holds it, or a part of it. Except for Test and Review, something must name the rule." .
+life:enforces a owl:AnnotationProperty ; rdfs:comment "On a shape: a rule it holds. The shape has a name, so that a test can say it breaks it." .
+
+# =============================================================================
+# Annotations the build reads
+# =============================================================================
+
+# ---- On units ----
+
+life:lowest a owl:AnnotationProperty ; rdfs:comment "On a unit: the lowest number allowed." .
+life:highest a owl:AnnotationProperty ; rdfs:comment "On a unit: the highest number allowed." .
+life:notZero a owl:AnnotationProperty ; rdfs:comment "On a unit: true when 0 isn't allowed." .
+
+# ---- On classes ----
+
+life:idPrefix a owl:AnnotationProperty ;
+    rdfs:comment "On a class with instances in ontology/data: what each instance's name starts with, as in life:Trait_EarLength." .
+
+life:forTheLiving a owl:AnnotationProperty ;
+    rdfs:comment "On a class with an idPrefix: what a creature that already lives gets when a new one is added to the game. It never locks a body trait at its starting level because its window had closed before it existed." .
+
+life:recognizedBy a owl:AnnotationProperty ;
+    rdfs:comment "On a part or record that shares a field with others: the one field only it has, which tells the build what it is." .
+
+life:kindDefinedBy a owl:AnnotationProperty ;
+    rdfs:comment "On an entity: the definition class that says what kind of thing one is. The World and a Caretaker have none." .
+
+life:ownedBy a owl:AnnotationProperty ;
+    rdfs:comment "On a component: an entity class that has it. There can be several." .
+
+life:livesElsewhere a owl:AnnotationProperty ;
+    rdfs:comment "On an entity: true when it stands for someone in another world. No system runs for one, and nothing here can act on it." .
+
+life:writeOnce a owl:AnnotationProperty ;
+    rdfs:comment "On a component: true when each value can be set once and never changed or removed. In a list each record can be added once. Such a list is keptForGood." .
+
+life:writersBecause a owl:AnnotationProperty ;
+    rdfs:comment "On a write-once component: why more than one system may write it." .
+
+life:alsoWrittenBy a owl:AnnotationProperty ;
+    rdfs:comment "On a component: who writes it besides the systems." .
+
+# ---- On properties ----
+
+life:unit a owl:AnnotationProperty ;
+    rdfs:comment "On a property that holds a number: what it measures." .
+
+life:moreMeans a owl:AnnotationProperty ;
+    rdfs:comment "On a property that holds a number: which way more of it pushes, in one phrase." .
+
+life:defaultsTo a owl:AnnotationProperty ;
+    rdfs:comment "On a property: the value it has when it is left out." .
+
+life:byReference a owl:AnnotationProperty ;
+    rdfs:comment "On a property: true when it names a record by its serial. Otherwise a property holds its record whole." .
+
+life:optional a owl:AnnotationProperty ;
+    rdfs:comment "On a component's property that holds a single value: true when it can be missing. A record's fields say so in their shape." .
+
+life:keyedBy a owl:AnnotationProperty ;
+    rdfs:comment "On a component's property: it is a table with one value for each instance of this definition class. It is dense, gone through in the order of the definitions, and saved by name. It has no entry where a definition doesn't apply to its owner." .
+
+life:lockedBy a owl:AnnotationProperty ;
+    rdfs:comment "On a component's table or list: the write-once one of the same owner that overrules it. Once something is set there, the value here can no longer differ from it. A lock on a list names each record by the same fields that tell those apart here." .
+
+life:identifiedBy a owl:AnnotationProperty ;
+    rdfs:comment "On a component's list: the fields of its records that no two of them share." .
+
+life:keepsAtMost a owl:AnnotationProperty ;
+    rdfs:comment "On a component's list: the field of the world's rules that says how many records it holds. When there are more, those that forgetsLowest says matter least go first, and among equals those with the lowest identity." .
+
+life:forgetsLowest a owl:AnnotationProperty ;
+    rdfs:comment "With keepsAtMost: the stored fields that say how much a record matters. Those that matter least go first." .
+
+life:keepsHours a owl:AnnotationProperty ;
+    rdfs:comment "On a component's list: the field of the world's rules that says how many hours old a record gets before it is removed." .
+
+life:replacedEachStep a owl:AnnotationProperty ;
+    rdfs:comment "On a component's list: true when it is made anew for every step." .
+
+life:untilEnded a owl:AnnotationProperty ;
+    rdfs:comment "On a component's list: true when a record stays until the system that writes it removes it." .
+
+life:keptForGood a owl:AnnotationProperty ;
+    rdfs:comment "On a component's list: true when a record stays for as long as its owner does. What keeps the list short is said in its comment." .
+
+# =============================================================================
+# Shared by everything declared in data
+# =============================================================================
+
+life:summary a owl:DatatypeProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Definition life:System ) ] ;
+    rdfs:range xsd:string ;
+    rdfs:comment "One plain sentence or two saying what this is. It must be true of the numbers beside it." .
+
+# =============================================================================
+# Systems
+# =============================================================================
+
+life:systemStatus a owl:DatatypeProperty ;
+    rdfs:domain life:System ;
+    rdfs:range life:SystemStatus ;
+    rdfs:comment "Whether it is there yet." .
+
+life:sourcePath a owl:DatatypeProperty ;
+    rdfs:domain life:System ;
+    rdfs:range xsd:string ;
+    rdfs:comment "The source file it is meant for, from the root of the repository. No two systems share one." .
+
+life:order a owl:DatatypeProperty ;
+    rdfs:domain life:System ;
+    rdfs:range xsd:integer ;
+    life:unit life:Count ; life:moreMeans "it runs later" ;
+    rdfs:comment "Where it runs among the systems, lowest first." .
+
+life:phase a owl:DatatypeProperty ;
+    rdfs:domain life:System ;
+    rdfs:range life:Phase ;
+    rdfs:comment "When it runs." .
+
+life:runsFor a owl:ObjectProperty ;
+    rdfs:domain life:System ;
+    rdfs:range owl:Class ;
+    rdfs:comment "The entity classes it runs for, one entity at a time in the order of their ids. A system that runs for the World runs once and may write whatever it declares. Any other writes only the entity it is running for. The dead and what is Gone are skipped, and during says which creatures are." .
+
+life:reads a owl:ObjectProperty ;
+    rdfs:domain life:System ;
+    rdfs:range owl:Class ;
+    rdfs:comment "A component it reads and never changes: its own entity's, or the World's. A system that runs for the World reads every entity's." .
+
+life:writes a owl:ObjectProperty ;
+    rdfs:domain life:System ;
+    rdfs:range owl:Class ;
+    rdfs:comment "A component it may change. It can read the current value too, so it isn't also listed under reads." .
+
+life:readsAtStart a owl:ObjectProperty ;
+    rdfs:domain life:System ;
+    rdfs:range owl:Class ;
+    rdfs:comment "A component it is handed as it was at the start of the step, because a system before it has already moved it. Its own entity's, and other entities' too when sees names the same component." .
+
+life:sees a owl:ObjectProperty ;
+    rdfs:domain life:System ;
+    rdfs:range owl:Class ;
+    rdfs:comment "A component of other entities that it reads and never changes. It can read no others of theirs. A system that runs for the World has no need of it." .
+
+life:usesChance a owl:DatatypeProperty ;
+    life:defaultsTo false ;
+    rdfs:domain life:System ;
+    rdfs:range xsd:boolean ;
+    rdfs:comment "Whether it is handed chance. A draw depends only on the world's seed, the system, the second, the entity, the purpose and the ids of whatever is being drawn for, never on a position in a list, so unrelated draws can't shift one another." .
+
+life:keptFor a owl:DatatypeProperty ;
+    rdfs:domain life:Definition ;
+    rdfs:range xsd:string ;
+    rdfs:comment "Of a definition that nothing uses yet: what will use it. Without this the build refuses an unused one." .
+
+life:during a owl:DatatypeProperty ;
+    life:defaultsTo "Hatched" ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:StateDefinition life:InfluenceDefinition life:ActionDefinition life:DriveDefinition life:System ) ] ;
+    rdfs:range life:LifePhase ;
+    rdfs:comment "Which creatures it is for: who has the state, whom the influence pushes, who can do the action, who has the drive, or whom the system runs for. A state that is for one phase only is lost, or begins at its startingLevel, as the creature hatches." .

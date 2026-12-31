@@ -1,0 +1,2 @@
+# Names of definitions that were released and then removed, one to a line, such as Gene_EarGrowth. A living pet's save can still hold them, so none can be used again.
+# An address founders began with is written with its block, such as Block_Back/bud.

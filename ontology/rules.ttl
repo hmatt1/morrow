@@ -1,0 +1,159 @@
+@prefix life: <https://github.com/hmatt1/morrow/ontology#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+# What every change to Morrow must respect, and what holds each rule. A rule can be held by several things, when part of it
+# is for a person to judge. The build refuses a rule that says Schema, Shape or Check when nothing names it: a shape does with
+# life:enforces, and a check with @enforces. The tests refuse a shape or check that names a rule and is never broken by one.
+
+# =============================================================================
+# The game
+# =============================================================================
+
+life:Game a life:RuleGroup ;
+    rdfs:label "Game" ;
+    life:number 1 ;
+    life:title "The game" ;
+    life:statement "Decided by the owner. Change these only with the owner." .
+
+life:Game1 a life:Rule ;
+    life:group life:Game ; life:number 1 ;
+    life:statement "Extremely complex underneath, very easy on top. The player sees a creature, never its numbers." ;
+    life:enforcedBy "Shape" .
+
+life:Game2 a life:Rule ;
+    life:group life:Game ; life:number 2 ;
+    life:statement "It is dynamic. Lives differ because of what happened in them. No outcome is picked from a list of personalities." ;
+    life:enforcedBy "Review" .
+
+life:Game3 a life:Rule ;
+    life:group life:Game ; life:number 3 ;
+    life:statement "Nature and nurture both matter, and work on each other." ;
+    life:enforcedBy "Check" .
+
+life:Game4 a life:Rule ;
+    life:group life:Game ; life:number 4 ;
+    life:statement "What develops early can be impossible to change later. Bodies lock for good. Character gets harder to change, but never impossible." ;
+    life:enforcedBy "Shape" , "Check" .
+
+life:Game5 a life:Rule ;
+    life:group life:Game ; life:number 5 ;
+    life:statement "Pets can die if they aren't cared for, but only after a warning reached the player and they had time to act. A warning counts once the player saw it in the app, or acted on it from a widget or notification. A notification merely sent doesn't count." ;
+    life:why "iOS can't tell us that a notification was seen." ;
+    life:enforcedBy "Shape" , "Check" .
+
+life:Game6 a life:Rule ;
+    life:group life:Game ; life:number 6 ;
+    life:statement "The player can grow a family. A pet stays when its young hatch, and they live together." ;
+    life:enforcedBy "Review" .
+
+life:Game7 a life:Rule ;
+    life:group life:Game ; life:number 7 ;
+    life:statement "Free and open source. Nothing is sold." ;
+    life:why "So nothing is held back or slowed down to sell it." ;
+    life:enforcedBy "Review" .
+
+# =============================================================================
+# The ontology
+# =============================================================================
+
+life:Ontology a life:RuleGroup ;
+    rdfs:label "Ontology" ;
+    life:number 2 ;
+    life:title "The ontology" ;
+    life:statement "The ontology is the foundation of the whole game, so it must stay flexible: numbers and algorithms will be changed again and again, and the ontology has to support that without being reshaped." .
+
+life:Ontology1 a life:Rule ;
+    life:group life:Ontology ; life:number 1 ;
+    life:statement "Numbers live in data. Every number a formula uses is a field in ontology/data. None is fixed in the schema, a comment, the build tool or the simulation. World-wide ones are in one WorldRulesDefinition." ;
+    life:enforcedBy "Schema" .
+
+life:Ontology2 a life:Rule ;
+    life:group life:Ontology ; life:number 2 ;
+    life:statement "The ontology says what things mean, not how they are calculated. A field's comment gives its meaning, its unit, and which way more of it pushes. Formulas are in SIMULATION.md." ;
+    life:enforcedBy "Schema" .
+
+life:Ontology3 a life:Rule ;
+    life:group life:Ontology ; life:number 3 ;
+    life:statement "A choice between methods has a name and one home. Curves, plasticity and gene expression are named choices, each list declared in one place. Add one when content needs it, not before." ;
+    life:enforcedBy "Schema" .
+
+life:Ontology4 a life:Rule ;
+    life:group life:Ontology ; life:number 4 ;
+    life:statement "Save what happened, not what a formula made of it. A pet keeps how much good and bad came from its blanket, not a comfort score." ;
+    life:why "So a better formula can reread the same history." ;
+    life:enforcedBy "Schema" .
+
+life:Ontology5 a life:Rule ;
+    life:group life:Ontology ; life:number 5 ;
+    life:statement "Content never names an outcome. Nothing says blankets are comforting or that a pet is shy. Things say what they afford, actions say what they can meet, and the rest is learned." ;
+    life:enforcedBy "Schema" , "Review" .
+
+life:Ontology6 a life:Rule ;
+    life:group life:Ontology ; life:number 6 ;
+    life:statement "Kinds and individuals are different things. Blanket is a definition. This blanket is an entity in one world, with an id that is never reused." ;
+    life:enforcedBy "Schema" .
+
+life:Ontology7 a life:Rule ;
+    life:group life:Ontology ; life:number 7 ;
+    life:statement "New content must be possible without a new kind of rule. If adding a toy, an illness or a season needs a change to the schema, ask first whether the vocabulary is too narrow." ;
+    life:enforcedBy "Review" .
+
+life:Ontology8 a life:Rule ;
+    life:group life:Ontology ; life:number 8 ;
+    life:statement "Leave out what nothing uses. Something is added when a rule or a story needs it." ;
+    life:enforcedBy "Check" .
+
+# =============================================================================
+# Checks and stories
+# =============================================================================
+
+life:Checks a life:RuleGroup ;
+    rdfs:label "Checks" ;
+    life:number 3 ;
+    life:title "Checks and stories" .
+
+life:Checks1 a life:Rule ;
+    life:group life:Checks ; life:number 1 ;
+    life:statement "The build checks what is possible, never what is balanced. A cure must be able to help." ;
+    life:why "How well it helps is for simulated lives to show." ;
+    life:enforcedBy "Review" .
+
+life:Checks2 a life:Rule ;
+    life:group life:Checks ; life:number 2 ;
+    life:statement "No check or story depends on a tuned number or an exact formula. A story asks whether the pet prefers its own blanket to an identical one, never by how much." ;
+    life:enforcedBy "Shape" .
+
+life:Checks3 a life:Rule ;
+    life:group life:Checks ; life:number 3 ;
+    life:statement "Every check has a test that breaks the ontology and expects to be told what is wrong." ;
+    life:enforcedBy "Test" .
+
+life:Checks4 a life:Rule ;
+    life:group life:Checks ; life:number 4 ;
+    life:statement "Don't claim more than was tested. The stories show that the ontology can describe a life. Only the simulation can show that it happens." ;
+    life:enforcedBy "Review" .
+
+# =============================================================================
+# Living pets
+# =============================================================================
+
+life:LivingPets a life:RuleGroup ;
+    rdfs:label "Living pets" ;
+    life:number 4 ;
+    life:title "Living pets" ;
+    life:statement "These bind from the first release on." .
+
+life:LivingPets1 a life:Rule ;
+    life:group life:LivingPets ; life:number 1 ;
+    life:statement "The save is the truth. Rules may change under a living pet. Its past doesn't." ;
+    life:enforcedBy "Review" .
+
+life:LivingPets2 a life:Rule ;
+    life:group life:LivingPets ; life:number 2 ;
+    life:statement "Released names are retired, never renamed or reused." ;
+    life:enforcedBy "Check" .
+
+life:LivingPets3 a life:Rule ;
+    life:group life:LivingPets ; life:number 3 ;
+    life:statement "New content says what a pet already alive gets. It never locks a body trait at its starting level because its window had closed before it existed." ;
+    life:enforcedBy "Shape" .

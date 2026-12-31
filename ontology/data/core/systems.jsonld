@@ -1,0 +1,37 @@
+{
+  "@context": "../../context.jsonld",
+  "@graph": [
+    {
+      "@id": "life:System_Receiving", "@type": "System",
+      "summary": "Applies this second's inputs in order.",
+      "systemStatus": "Planned", "phase": "Boundary", "order": 1, "runsFor": "life:World",
+      "sourcePath": "Sources/LifeSimulation/Receiving.swift", "reads": ["life:Origin", "life:Branch", "life:Death", "life:CurrentActivity"],
+      "writes": ["life:Clock", "life:PendingInputs", "life:Identity", "life:Lineage", "life:LastSeen", "life:CreatureKind", "life:ThingKind", "life:PlaceKind", "life:Beginning", "life:StateLevels", "life:Whereabouts", "life:Gone", "life:CurrentIntent", "life:Ailments"]
+    },
+    {
+      "@id": "life:System_Resolving", "@type": "System",
+      "summary": "Ends what is over, settles what everyone wants to do, and moves and makes things.",
+      "systemStatus": "Planned", "phase": "Boundary", "order": 3, "runsFor": "life:World",
+      "sourcePath": "Sources/LifeSimulation/Resolving.swift",
+      "reads": ["life:Clock", "life:CreatureKind", "life:PlaceKind", "life:Beginning", "life:Hatching", "life:Genome", "life:TraitLevels", "life:Body", "life:CommittedBody", "life:Impressions", "life:Exposures", "life:Gone", "life:Death"],
+      "writes": ["life:ThingKind", "life:StateLevels", "life:Whereabouts", "life:CurrentIntent", "life:CurrentActivity", "life:AfterEffects", "life:Occurrences", "life:Sightings"],
+      "usesChance": true
+    },
+    {
+      "@id": "life:System_Surrounding", "@type": "System",
+      "summary": "Starts and ends happenings, then works out every exposure for the coming step.",
+      "systemStatus": "Planned", "phase": "Boundary", "order": 5, "runsFor": "life:World",
+      "sourcePath": "Sources/LifeSimulation/Surrounding.swift",
+      "reads": ["life:Origin", "life:Clock", "life:CreatureKind", "life:ThingKind", "life:PlaceKind", "life:Beginning", "life:Hatching", "life:Genome", "life:StateLevels", "life:TraitLevels", "life:Body", "life:CommittedBody", "life:Impressions", "life:Whereabouts", "life:Gone", "life:Death", "life:CurrentActivity", "life:AfterEffects", "life:Ailments"],
+      "writes": ["life:HappeningsUnderWay", "life:Occurrences", "life:Exposures"], "usesChance": true
+    },
+    {
+      "@id": "life:System_Wearing", "@type": "System",
+      "summary": "Moves the states of things and places, and marks a thing that is used up as Gone.",
+      "systemStatus": "Planned", "phase": "Step", "order": 8, "runsFor": ["life:Thing", "life:Place"],
+      "sourcePath": "Sources/LifeSimulation/Wearing.swift", "reads": ["life:Clock", "life:ThingKind", "life:PlaceKind", "life:Exposures", "life:Whereabouts"],
+      "readsAtStart": ["life:StateLevels"], "sees": ["life:CreatureKind", "life:ThingKind", "life:PlaceKind", "life:Genome", "life:StateLevels", "life:TraitLevels", "life:Body", "life:CommittedBody", "life:Beginning", "life:Hatching", "life:Whereabouts", "life:Gone", "life:Death"],
+      "writes": ["life:StateLevels", "life:Gone"]
+    }
+  ]
+}

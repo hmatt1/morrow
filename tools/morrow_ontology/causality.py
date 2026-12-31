@@ -1,240 +1,1035 @@
-"""Checks the rules of life that only show in the whole graph of causes and effects."""
+"""Checks the rules of life that only show in the whole graph of causes and effects.
+
+Everything here asks what is possible, never how likely or how well balanced it is, so numbers can be tuned freely:
+
+- A push counts by its direction. If anything can push a level up, it can get all the way up, however weak the push is.
+- Whatever could be so is taken to be so. A check refuses only what no creature could ever live.
+- Strengths are compared in one place only: a cure that the same signal undoes at least as strongly is no cure.
+
+`Reach` is what can ever happen. It starts from eggs, founders, things and places as they are when new, and grows until nothing is
+added. An egg counts as another kind than a creature that has hatched, and whatever it can become carries over as it hatches.
+"""
 
 from __future__ import annotations
 
-from collections.abc import Iterable
-from dataclasses import dataclass
+import itertools
+import math
+from collections.abc import Iterable, Iterator
+from dataclasses import dataclass, field
 
 import networkx
-from rdflib import URIRef
 
-from .model import LIFE, Ontology, name_of
+from .inheritance import founding, inherited, most, root
+from .model import LIFE, Check, Entry, Ontology, enforces
+from .structure import at, behind, owner_of, parts_in, reached
 
 # Loops with more links than this aren't looked for: finding every loop takes far longer as they get longer.
 LONGEST_LOOP = 8
 
+FOREVER = (0.0, math.inf)
+NEVER = (0.0, 0.0)
+WAY = {1: "up", -1: "down"}
+
+# The kinds a creature counts as here, by what `during` and `otherIs` say.
+PHASES = {"Egg": ("Egg",), "Hatched": ("Creature",), "Both": ("Creature", "Egg")}
+SORTS = {"Egg": "Egg", "Hatched": "Creature", "Caretaker": "Caretaker"}
+CREATURES = PHASES["Both"]
+
+
+def is_a(o: Ontology, name: str, cls: str) -> bool:
+    return o.is_kind_of(name, f"{cls}Definition")
+
+
+# ---- Tests ----
+
 
 @dataclass(frozen=True)
-class Influence:
-    uri: URIRef
-    cause: URIRef
-    effect: URIRef
-    sign: int
-    curve: str
-    reinforces: bool
+class Condition:
+    """One thing a test asks: a level, an amount or an expectation in a range, or a stage. `so` is False when it must not be."""
+
+    kind: str  # the key that says what is asked: quantity, atMost (of the raw amount), expects or duringStage
+    name: str
+    role: str = "Self"
+    low: float = -math.inf
+    high: float = math.inf  # not included
+    so: bool = True
 
 
-def influences(o: Ontology) -> list[Influence]:
-    return [
-        Influence(
-            uri=i,
-            cause=o.value(i, LIFE.cause),
-            effect=o.value(i, LIFE.effect),
-            sign=1 if o.value(i, LIFE.strength) > 0 else -1,
-            curve=o.value(i, LIFE.responseCurve),
-            reinforces=o.value(i, LIFE.reinforcesBecause) is not None,
-        )
-        for i in o.instances(LIFE.InfluenceDefinition)
-    ]
+def ways(o: Ontology, tests: Iterable[Entry], so: bool = True) -> Iterator[tuple[Condition, ...]]:
+    """Every combination of conditions that makes all of these tests pass or, when not `so`, makes them not all pass."""
+    each = [ways_of(o, test, so) for test in tests]
+    if not so:
+        yield from itertools.chain(*each)
+        return
+    for chosen in itertools.product(*map(list, each)):
+        yield tuple(itertools.chain(*chosen))
 
 
-def reachable(links: list[Influence], starts: Iterable[URIRef]) -> set[tuple[URIRef, int]]:
-    """Everything the starts can move, each with the direction (1 up, -1 down) more of a start can push it."""
-    found: set[tuple[URIRef, int]] = set()
-    frontier = [(start, 1) for start in starts]
+def ways_of(o: Ontology, test: Entry, so: bool) -> Iterator[tuple[Condition, ...]]:
+    if name := test.get("circumstance"):
+        yield from ways(o, o.entry(name)["onlyWhen"], so)
+    elif test.get("anyOf") or test.get("noneOf"):
+        wanted = so if test.get("anyOf") else not so
+        each = [list(ways_of(o, inner, wanted)) for inner in test.get("anyOf") or test.get("noneOf")]
+        if wanted:
+            yield from itertools.chain(*each)
+        else:
+            yield from (tuple(itertools.chain(*chosen)) for chosen in itertools.product(*each))
+    elif test.get("duringStage"):
+        yield (Condition("duringStage", test["duringStage"], so=so),)
+    else:
+        kind = "quantity" if test.get("quantity") else "expects"
+        name, role = test[kind], test["of"] if kind == "quantity" else test["about"]
+        low, high = test["atLeast"], test["below"]
+        # Just above the most there may be, because the upper end of a range is not included.
+        most_allowed = None if test.get("atMost") is None else math.nextafter(test["atMost"], math.inf)
+        if so:
+            levels = Condition(kind, name, role, -math.inf if low is None else low, math.inf if high is None else high)
+            asked = () if (low, high) == (None, None) else (levels,)
+            yield asked if most_allowed is None else (*asked, Condition("atMost", name, role, high=most_allowed))
+            return
+        if most_allowed is not None:
+            yield (Condition("atMost", name, role, low=most_allowed),)
+        if low is not None:
+            yield (Condition(kind, name, role, high=low),)
+        if high is not None:
+            yield (Condition(kind, name, role, low=high),)
+        yield (Condition(kind, name, role, so=False),)
+
+
+def seen_by(role: str, conditions: Iterable[Condition]) -> tuple[Condition, ...]:
+    """The same conditions, with Self written as the role it has."""
+    return tuple(Condition(c.kind, c.name, role, c.low, c.high, c.so) if c.role == "Self" else c for c in conditions)
+
+
+# ---- What can happen ----
+
+
+@dataclass(frozen=True)
+class Scene:
+    """Who is involved, by role: which individual, and what it is (Creature, Egg, Caretaker, or a kind of thing or place).
+
+    Self and Doer can be one and the same. `ages` are those Self can have. `body` is what is certain of how Self has grown: nothing when
+    it is None, that it is nothing special when it is PLAIN, and otherwise the reading of its body that is as high as it can be.
+    """
+
+    who: dict[str, tuple[str, str]]
+    ages: tuple[float, float] = FOREVER
+    body: str | None = None
+
+    def kind(self, role: str) -> str | None:
+        return self.who[role][1] if role in self.who else None
+
+    def of(self, role: str) -> Scene:
+        """The same scene, with Self in this role."""
+        return Scene({**self.who, "Self": self.who[role]})
+
+
+PLAIN = ""
+
+
+@dataclass(frozen=True)
+class Exposure:
+    """One way in which a signal can reach someone. Self in the scene is whoever receives it."""
+
+    signal: str
+    emitter: str
+    to: str
+    scene: Scene
+    uses: frozenset[str]  # the dimensions its level depends on
+
+
+@dataclass
+class Reach:
+    """What can ever happen, starting from what is new with nothing learned."""
+
+    o: Ontology
+    levels: dict[tuple[str, str], tuple[float, float]] = field(default_factory=dict)  # by kind and quantity: lowest and highest
+    exposures: list[Exposure] = field(default_factory=list)
+    done: dict[str, list[Scene]] = field(default_factory=dict)  # by action: the scenes in which it can start
+    expected: set[tuple[str, str, str]] = field(default_factory=set)  # dimension, side, and what it can be expected of
+    acting: set[str] = field(default_factory=set)  # influences
+
+    def __post_init__(self) -> None:
+        self.things = [kind.name for kind in self.o.all("ThingKindDefinition")]
+        self.places = [kind.name for kind in self.o.all("PlaceKindDefinition")]
+        self._start()
+        size = None
+        while size != (size := (sum(high - low for low, high in self.levels.values()), len(self.exposures), len(self.expected))):
+            self._hatch()
+            self._emit()
+            self._push()
+            self._learn()
+
+    # ---- Asking ----
+
+    def range(self, kind: str | None, quantity: str) -> tuple[float, float] | None:
+        """The lowest and highest level it can have, or None when it has no such thing."""
+        if kind is None:
+            return None
+        if is_a(self.o, quantity, "Gene"):
+            return (0.0, 1.0) if kind in CREATURES and quantity in self.carried else None
+        if is_a(self.o, quantity, "Signal"):
+            return (0.0, 1.0 if (kind, quantity) in self.received else 0.0)
+        if is_a(self.o, quantity, "Reading"):
+            reading = self.o.entry(quantity)
+            if (amount := self.amount(kind, quantity)) is None:
+                return None
+            stopped = any(self.vanishes(factor, Scene({"Self": ("Self", kind)})) for factor in reading["scaledBy"])
+            return (0.0, 0.0 if stopped else min(1.0, amount / reading["fullAt"]))
+        return self.levels.get((kind, quantity))
+
+    def amount(self, kind: str, name: str) -> float | None:
+        """The most a reading can come to for one of a kind before it is made a level, or None when it says nothing about that kind."""
+        reading, owner = self.o.entry(name), owner_of(self.o, name)
+        reckoned = reading["reckonedFrom"]
+        if owner is not None and self.owner(kind) != owner:
+            return None
+        if reckoned.cls.name == "HeadCount":
+            return math.inf
+        if reckoned.cls.name == "Ratio":
+            portion = self.amount(kind, reckoned["portion"]) if is_a(self.o, reckoned["portion"], "Reading") else None
+            portion = portion if portion is not None else (self.range(kind, reckoned["portion"]) or (0.0, 0.0))[1]
+            return math.inf if portion > 0 else reckoned["whenNone"]
+        if self.where_never(reckoned["where"], kind):
+            return 0.0
+        measures = [self.levels.get((kind, channel), (0.0, 0.0))[1] for channel in reckoned["multiplies"]]
+        return most(self.o, reading) * math.prod(measures) if all(measures) else 0.0
+
+    def owner(self, kind: str) -> str:
+        return "Creature" if kind in CREATURES else self.sort(kind)
+
+    def where_never(self, tests: Iterable[Entry], kind: str, undecided: bool = False) -> str | None:
+        """Why no part of any body can pass all of these, or None when one can."""
+        begun = {root(sprout, others)["onRegion"] for sprout, others in founding(self.o)}
+        gone = {test["wentToward"] for test in tests if test.get("wentToward")}
+        regions = {test["growsFrom"] for test in tests if test.get("growsFrom")}
+        if gone and undecided:
+            return f"a part that went {sorted(gone)[0]} is decided, and nothing speaks for a direction in it any more"
+        if len(gone) > 1 or len(regions) > 1:
+            return f"no part is both {' and '.join(sorted(gone if len(gone) > 1 else regions))}"
+        if missing := sorted(regions - begun):
+            return f"nothing ever grows from {missing[0]}"
+        for test in (test for test in tests if test.get("channel")):
+            low, high = self.levels.get((kind, test["channel"]), (0.0, -1.0))
+            if high < (test["atLeast"] or 0.0) or (test["below"] is not None and low >= test["below"]):
+                return f"no part can have {test['channel']} like that"
+        return None
+
+    def expects(self, dimension: str, side: str, kind: str | None) -> bool:
+        return (dimension, side, self.sort(kind)) in self.expected
+
+    def sort(self, kind: str | None) -> str | None:
+        """What something is to whoever learns about it: a Thing, a Place, an Agent, or the Action itself."""
+        if kind is None or kind in self.things or kind in self.places:
+            return kind and ("Thing" if kind in self.things else "Place")
+        return "Action" if is_a(self.o, kind, "Action") or is_a(self.o, kind, "Happening") else "Agent"
+
+    def obstacle(self, tests: Iterable[Entry], scene: Scene) -> str | None:
+        """Why these tests can never all pass in this scene, or None when they can."""
+        return self.first_obstacle(ways(self.o, tests), scene)
+
+    def first_obstacle(self, options: Iterable[tuple[Condition, ...]], scene: Scene) -> str | None:
+        first = None
+        for conditions in options:
+            problem = self._contradiction(conditions, scene)
+            if problem is None:
+                return None
+            first = first or problem
+        return first or "nothing could make it so"
+
+    def _contradiction(self, conditions: tuple[Condition, ...], scene: Scene) -> str | None:
+        ranges: dict[tuple[str, str, str], tuple[float, float]] = {}
+        for c in conditions:
+            if c.kind == "duringStage":
+                continue
+            individual, kind = scene.who.get(c.role, (c.role, None))
+            if c.kind == "quantity":
+                can = self.range_in(scene, c.role, c.name)
+            elif c.kind == "atMost":
+                can = None if kind is None or (amount := self.amount(kind, c.name)) is None else (0.0, amount)
+            else:
+                can = self._expectations(c.name, scene, c.role)
+            if not c.so:
+                if can is not None:
+                    return f"its {c.role} always has {c.name}"
+                continue
+            if can is None:
+                return f"{kind or c.role} has no {c.name}"
+            low, high = ranges.get((c.kind, individual, c.name), (-math.inf, math.inf))
+            low, high = ranges[c.kind, individual, c.name] = (max(low, c.low), min(high, c.high))
+            if low >= high:
+                return f"{c.name} can't be at least {low:g} and below {high:g} at once"
+            if can[1] < low:
+                return f"nothing can raise {c.name} to {low:g}"
+            if can[0] >= high:
+                return f"nothing can bring {c.name} below {high:g}"
+        return self._untimely(conditions, scene)
+
+    def range_in(self, scene: Scene, role: str, quantity: str) -> tuple[float, float] | None:
+        """The same as range, for whoever has a role in a scene, with what is certain there about Self's body."""
+        can = self.range(scene.kind(role), quantity)
+        of_self = role in scene.who and scene.who[role][0] == scene.who["Self"][0]
+        if can is None or scene.body is None or not of_self or not is_of_body(self.o, quantity):
+            return can
+        return (0.0, 0.0) if scene.body == PLAIN else (can[1], can[1]) if scene.body == quantity else can
+
+    def _expectations(self, dimension: str, scene: Scene, role: str) -> tuple[float, float] | None:
+        kind = scene.kind(role)
+        if kind is None:
+            return None
+        if scene.who[role][0] == scene.who["Self"][0]:
+            return (0.0, 0.0)  # nobody ever learns to expect anything of themselves
+        return (-1.0 if self.expects(dimension, "Bad", kind) else 0.0, 1.0 if self.expects(dimension, "Good", kind) else 0.0)
+
+    def _untimely(self, conditions: tuple[Condition, ...], scene: Scene) -> str | None:
+        """What stops someone from being in these stages, all at one age."""
+        stages = [c for c in conditions if c.kind == "duringStage"]
+        for role in dict.fromkeys(["Self", *(c.role for c in stages)]):
+            mine, kind = [c for c in stages if c.role == role], scene.kind(role)
+            # Everything holds from some age up to another, so if they all hold at all, they do at the moment one of them begins.
+            spans = [(self._span(c.name, kind), c.so) for c in mine]
+            if role in scene.who and scene.who[role][0] == scene.who["Self"][0]:
+                spans.append((scene.ages, True))
+            moments = [0.0, *(moment for span, _ in spans for moment in span if moment < math.inf)]
+            if not any(all((begins <= moment < ends) == so for (begins, ends), so in spans) for moment in moments):
+                names = sorted({c.name for c in mine})
+                return f"there is no age at which it could{', with ' if names else ''}{' and '.join(names)}"
+        return None
+
+    def _span(self, stage: str, kind: str | None) -> tuple[float, float]:
+        """The ages between which somebody is in a stage. An egg is never in one that counts from Hatching, nor the hatched in others."""
+        entry = self.o.entry(stage)
+        if kind != ("Egg" if entry["countsFrom"] == "Beginning" else "Creature"):
+            return NEVER
+        return entry["startsAtDay"], math.inf if entry["endsAtDay"] is None else entry["endsAtDay"]
+
+    def vanishes(self, factor: Entry, scene: Scene) -> bool:
+        """Whether a factor is always 0, so that what it makes smaller is never there."""
+        if dimension := factor.get("expects"):
+            low, high = self._expectations(dimension, scene, factor["about"]) or (0.0, 0.0)
+            return not factor["inverted"] and (high <= 0 if factor["side"] == "Good" else low >= 0)
+        if factor.get("howWellOr") is not None:
+            return False
+        low, high = self.range_in(scene, factor["of"], factor["quantity"]) or (0.0, 0.0)
+        return low >= 1 if factor["inverted"] else high <= 0
+
+    def hindrance(self, part: Entry, scene: Scene) -> str | None:
+        """Why an influence or an emission can never do anything in this scene, or None when it can."""
+        if part.get("effect"):
+            kind = scene.kind("Self")
+            if kind in CREATURES and kind not in PHASES[part["during"]]:
+                return f"it is only for {part['during']}"
+            if part["where"] and (reason := self.where_never(part["where"], kind, is_a(self.o, part["effect"], "Direction"))):
+                return reason
+        for factor in part["scaledBy"]:
+            if self.vanishes(factor, scene):
+                return f"{factor.label} is always 0"
+        return self.obstacle(part["onlyWhen"], scene)
+
+    def scenes_for(self, influence: Entry, ages: tuple[float, float] = FOREVER, body: str | None = None) -> list[Scene]:
+        """Every scene in which an influence's cause can be there for something that has its effect, while that can still change."""
+        effect = influence["effect"]
+        if is_a(self.o, effect, "Direction"):
+            owners = set(CREATURES) if any(True for _ in founding(self.o)) else set()
+        else:
+            owners = {kind for kind, name in self.levels if name == effect}
+        if is_a(self.o, influence["cause"], "Signal"):
+            scenes = [e.scene for e in self.exposures if e.signal == influence["cause"] and e.scene.kind("Self") in owners]
+        else:
+            there = [kind for kind in sorted(owners) if self._pushes_at_all(influence, self.range(kind, influence["cause"]))]
+            scenes = [Scene({"Self": ("Self", kind)}) for kind in there]
+        open_ages = {kind: changeable_during(self.o, effect, kind) for kind in owners}
+        lives = [(scene, open_ages[scene.kind("Self")]) for scene in scenes]
+        return [Scene(scene.who, (max(span[0], ages[0]), min(span[1], ages[1])), body) for scene, span in lives]
+
+    def _pushes_at_all(self, influence: Entry, can: tuple[float, float] | None) -> bool:
+        return can is not None and (goes_both_ways(self.o, influence) or can[1] > 0)
+
+    def acts(self, influence: Entry, ages: tuple[float, float], body: str | None = None) -> bool:
+        return any(self.hindrance(influence, scene) is None for scene in self.scenes_for(influence, ages, body))
+
+    # ---- Growing ----
+
+    def _start(self) -> None:
+        self.carried = {allele["gene"] for s in self.o.all("SpeciesDefinition") for b in s["foundsWith"] for allele in b["foundsAlleles"]}
+        for quantity in self.o.all("StateDefinition") + self.o.all("TraitDefinition"):
+            if quantity.get("describes") in (None, "Creature"):
+                for kind in PHASES[quantity.get("during") or "Both"]:
+                    self._begin(kind, quantity, quantity["startingLevel"])
+        grown = inherited(self.o)
+        for channel in (c for c in self.o.all("GrowthChannelDefinition") if c.name in grown):
+            low, high = grown[channel.name]
+            for kind in CREATURES:  # a part goes from where it starts toward what its sprout says
+                self.levels[kind, channel.name] = (min(low, channel["startingLevel"]), max(high, channel["startingLevel"]))
+        for kind in self.o.all("ThingKindDefinition") + self.o.all("PlaceKindDefinition"):
+            for start in kind["startsWith"]:
+                self._begin(kind.name, self.o.entry(start["state"]), start["level"])
+        self.received: set[tuple[str, str]] = set()
+
+    def _begin(self, kind: str, quantity: Entry, level: float) -> None:
+        """A level starts somewhere and drifts to where it rests, so everything between those can be."""
+        rest = level if quantity["restingLevel"] is None else quantity["restingLevel"]
+        self.levels[kind, quantity.name] = (min(level, rest), max(level, rest))
+
+    def _hatch(self) -> None:
+        """Whatever an egg can become is there as it hatches."""
+        for (kind, name), (low, high) in list(self.levels.items()):
+            if kind == "Egg" and ("Creature", name) in self.levels:
+                before = self.levels["Creature", name]
+                self.levels["Creature", name] = (min(low, before[0]), max(high, before[1]))
+
+    def scenes_of(self, d: Entry) -> list[Scene]:
+        """Everyone who could take part in a definition's emissions and tests, whether or not those can pass."""
+        if d.cls.name == "ActionDefinition":
+            return self._action_scenes(d)
+        places = [{"Place": ("Place", place)} for place in self.places]
+        if d.cls.name == "HappeningDefinition":
+            return [Scene({**place, "Self": place["Place"]}) for place in places]
+        if d.cls.name == "ThingKindDefinition":
+            return [Scene({**place, "Thing": ("Thing", d.name), "Self": ("Thing", d.name)}) for place in places]
+        if d.cls.name == "PlaceKindDefinition":
+            return [Scene({"Place": ("Place", d.name), "Self": ("Place", d.name)})]
+        return [Scene({"Doer": ("Doer", "Creature"), "Self": ("Doer", "Creature")})]
+
+    def _action_scenes(self, action: Entry) -> list[Scene]:
+        needs = set(action["needsAffordance"])
+        fitting = [kind for kind in self.things if needs <= set(self.o.entry(kind)["offersAffordance"])]
+        can_be = {"Other": [SORTS[kind] for kind in action["otherIs"]], "Thing": fitting, "Place": self.places}
+        roles = [role for role in can_be if role in action["involves"]]
+        doers = PHASES[action["during"]] if action["performedBy"] == "Creature" else ["Caretaker"]
+        scenes = []
+        for doer, *kinds in itertools.product(doers, *(can_be[role] for role in roles)):
+            others = {role: (role, kind) for role, kind in zip(roles, kinds)}
+            scenes.append(Scene({"Self": ("Doer", doer), "Doer": ("Doer", doer), **others}))
+        return scenes
+
+    def _emit(self) -> None:
+        found = []
+        for cycle in self.o.all("CycleDefinition"):
+            found += [Exposure(cycle["signal"], cycle.name, "Places", self._place(place), frozenset()) for place in self.places]
+        self.done = {}
+        for d in self.o.all("Emitter"):
+            needs = {"HappeningDefinition": "onlyWhen", "ActionDefinition": "onlyWhen", "IllnessDefinition": "setsInWhen"}.get(d.cls.name)
+            scenes = [scene for scene in self.scenes_of(d) if needs is None or self.obstacle(d[needs], scene) is None]
+            self.done[d.name] = scenes
+            for emission, scene in itertools.product(d["emits"], scenes):
+                if emission["level"] > 0 and self.hindrance(emission, scene) is None:
+                    uses = expectations_in(self.o, (*emission["onlyWhen"], *emission["scaledBy"]))
+                    receivers = self._receivers(emission["to"], scene)
+                    found += [Exposure(emission["signal"], d.name, emission["to"], receiver, uses) for receiver in receivers]
+        self.exposures = found
+        self.received = {(e.scene.kind("Self"), e.signal) for e in found}
+
+    def _place(self, kind: str) -> Scene:
+        return Scene({"Place": ("Place", kind), "Self": ("Place", kind)})
+
+    def _receivers(self, to: str, scene: Scene) -> list[Scene]:
+        """The scene as each possible receiver sees it. A player can put any creature or thing inside or with anything."""
+        if to in scene.who:
+            return [scene.of(to)]
+        kinds = {"Things": self.things, "Places": self.places, "Inside": [*CREATURES, *self.things], "Holder": ["Creature"]}
+        kinds = kinds.get(to, CREATURES)
+        return [Scene({**scene.who, "Self": ("Self", kind)}) for kind in kinds]
+
+    def _push(self) -> None:
+        for influence in self.o.all("InfluenceDefinition"):
+            effect = influence["effect"]
+            for scene in self.scenes_for(influence):
+                if self.hindrance(influence, scene) is not None:
+                    continue
+                self.acting.add(influence.name)
+                key = (scene.kind("Self"), effect)
+                if key in self.levels:
+                    low, high = self.levels[key]
+                    self.levels[key] = (0.0 if -1 in pushes(self.o, influence) else low, 1.0 if 1 in pushes(self.o, influence) else high)
+
+    def _learn(self) -> None:
+        """What can come to be expected good or bad, by pushes that didn't depend on an expectation themselves."""
+        for dimension in self.o.all("DimensionDefinition"):
+            state, delay = dimension["learnsFrom"], dimension["delay"]
+            traced = [e.scene for e in self.exposures if delay and e.signal == delay["signal"] and e.scene.kind("Self") in CREATURES]
+            if traced and delay["uneventful"] > 0:
+                self._expect(dimension, "Good", traced)
+            for influence in self.o.all("InfluenceDefinition"):
+                if influence["effect"] != state or influence.name not in self.acting:
+                    continue
+                used = expectations_in(self.o, (*influence["onlyWhen"], *influence["scaledBy"]))
+                felt = [
+                    e.scene
+                    for e in self.exposures
+                    if e.signal == influence["cause"]
+                    and e.scene.kind("Self") in CREATURES
+                    and not any(self.o.entry(name)["learnsFrom"] == state for name in used | e.uses)
+                    and self.hindrance(influence, e.scene) is None
+                ]
+                plain = not any(self.o.entry(name)["learnsFrom"] == state for name in used)
+                for way in pushes(self.o, influence):
+                    side = "Good" if (way > 0) == (dimension["goodWhen"] == "Rises") else "Bad"
+                    self._expect(dimension, side, (traced if plain else []) if delay else felt)
+
+    def _expect(self, dimension: Entry, side: str, scenes: list[Scene]) -> None:
+        for scene, credited in itertools.product(scenes, dimension["credits"]):
+            if credited == "Action":
+                self.expected.add((dimension.name, side, "Action"))
+            elif role := creditor(scene, credited):
+                self.expected.add((dimension.name, side, self.sort(scene.kind(role))))
+
+
+def creditor(scene: Scene, credited: str) -> str | None:
+    """The role that gets the credit from Self, or None when nobody has it. Self never does, in whatever role."""
+    me = scene.who["Self"][0]
+    role = {"Doer": "Other", "Other": "Doer"}.get(me) if credited == "Partner" else credited
+    return role if role in scene.who and scene.who[role][0] != me else None
+
+
+def reach(o: Ontology) -> Reach:
+    """What can ever happen, worked out once for each ontology that is loaded."""
+    if not isinstance(known := o.__dict__.get("_reach"), Reach):
+        known = o.__dict__["_reach"] = Reach(o)
+    return known
+
+
+# ---- Pushes ----
+
+
+def goes_both_ways(o: Ontology, influence: Entry) -> bool:
+    return influence["responseCurve"] in {str(name) for name in o.schema.objects(LIFE.Curve, LIFE.goBothWays)}
+
+
+def pushes(o: Ontology, influence: Entry) -> set[int]:
+    """The ways it can push: up is 1, down is -1. Only a curve that goes both ways can turn its push around."""
+    return {1, -1} if goes_both_ways(o, influence) else {sign(influence)}
+
+
+def sign(influence: Entry) -> int:
+    """Which way more of the cause moves the effect. That is so for every curve, because more never counts for less."""
+    return 1 if influence["strength"] > 0 else -1
+
+
+def expectations_in(o: Ontology, parts: tuple[Entry, ...]) -> frozenset[str]:
+    return frozenset(part["expects"] for part in reached(o, parts) if part.get("expects"))
+
+
+def is_of_body(o: Ontology, quantity: str) -> bool:
+    """Whether something is worked out from the parts of a body, itself or through another reading."""
+    return any(is_a(o, name, "Reading") and o.entry(name)["reckonedFrom"].get("gathers") for name in behind(o, quantity))
+
+
+def window_of(o: Ontology, name: str) -> Entry | None:
+    """The window a trait, channel or direction develops in. A state has none."""
+    window = o.entry(name).get("developsDuring")
+    return o.entry(window) if window else None
+
+
+def changeable_during(o: Ontology, name: str, kind: str = "Creature") -> tuple[float, float]:
+    """The ages, in days, between which it can be pushed at all, in an egg or in a creature that has hatched.
+
+    An egg's age counts from Beginning and that of the hatched from Hatching. How long someone was an egg is open, down to not at all
+    for a founder, so a window that counts from Beginning can be open from the moment of hatching.
+    """
+    window = window_of(o, name)
+    if window is None:
+        return FOREVER
+    opens, closes = window["opensAtDay"], window["closesAtDay"] if window["afterClosing"] == "Irreversible" else math.inf
+    if window["countsFrom"] == "Hatching":
+        return (opens, closes) if kind == "Creature" else NEVER
+    return (0.0, closes) if kind == "Creature" else (opens, closes)
+
+
+# ---- Everything can happen ----
+
+
+def check_everything_can_happen(o: Ontology) -> list[str]:
+    """Nothing is written down that could never happen: no signal, action, circumstance, push or test."""
+    can = reach(o)
+    problems = []
+    given = {e.signal for e in can.exposures}
+    for signal in o.all("SignalDefinition"):
+        if signal.name not in given and not signal["keptFor"]:
+            problems.append(f"{at(o, signal.name)} can never reach anyone: nothing that can happen gives it off")
+    for d in o.all("Emitter"):
+        if not d["keptFor"]:
+            problems += [f"{at(o, label)} {problem}" for label, problem in never(can, d)]
+    for reading in (r for r in o.all("ReadingDefinition") if not r["keptFor"]):
+        kinds = [*CREATURES, *can.things, *can.places]
+        if not any((can.range(kind, reading.name) or (0.0, 0.0))[1] > 0 for kind in kinds):
+            problems.append(f"{at(o, reading.name)} is always 0: nothing that can be or grow gives it anything")
+    for circumstance in o.all("CircumstanceDefinition"):
+        everywhere = [Scene({"Self": ("Self", kind)}) for kind in [*CREATURES, *can.things, *can.places]]
+        everywhere += [e.scene for e in can.exposures]
+        everywhere += [scene.of(role) for scenes in can.done.values() for scene in scenes for role in scene.who]
+        reason = common_obstacle(can, circumstance["onlyWhen"], everywhere)
+        if reason and not circumstance["keptFor"]:
+            problems.append(f"{at(o, circumstance.name)} can never be so: {reason}")
+    for influence in o.all("InfluenceDefinition"):
+        cause = influence["cause"]
+        if influence.name in can.acting or influence["keptFor"] or (is_a(o, cause, "Signal") and cause not in given):
+            continue
+        scenes = can.scenes_for(influence)
+        reason = can.hindrance(influence, scenes[0]) if scenes else f"nothing that has {influence['effect']} ever has {cause}"
+        problems.append(f"{at(o, influence.name)} can never push anything: {reason}")
+    learned = {dimension for dimension, _, _ in can.expected}
+    for dimension in o.all("DimensionDefinition"):
+        if dimension.name not in learned and not dimension["keptFor"]:
+            problems.append(
+                f"{at(o, dimension.name)} can never be learned: no signal with anyone it credits pushes {dimension['learnsFrom']} "
+                "without already depending on what is expected"
+            )
+    return problems
+
+
+def never(can: Reach, d: Entry) -> Iterator[tuple[str, str]]:
+    """What a definition that gives off signals says and can never do, with the reason."""
+    scenes = can.scenes_of(d)
+    if d.cls.name == "ActionDefinition" and not can.done[d.name]:
+        reason = common_obstacle(can, d["onlyWhen"], scenes) if scenes else "there is nothing to do it with"
+        yield d.name, f"can never be done: {reason}"
+        return
+    others = [scene.of("Other") for scene in scenes if "Other" in scene.who]
+    lists = {
+        "HappeningDefinition": [("onlyWhen", scenes, "can never pass")],
+        "ActionDefinition": [("endsWhen", scenes, "can never pass"), ("declinedWhen", others, "can never pass")],
+        "ThingKindDefinition": [("goneWhen", scenes, "can never pass")],
+        "IllnessDefinition": [("setsInWhen", scenes, "can never pass"), ("clearsWhen", scenes, "can never pass, so nobody recovers")],
+    }
+    for name, where, problem in lists.get(d.cls.name, []):
+        if d[name] and (reason := common_obstacle(can, d[name], where)):
+            yield f"{d.name}.{name}", f"{problem}: {reason}"
+    for emission in d["emits"]:
+        reasons = [can.hindrance(emission, scene) for scene in can.done[d.name]]
+        if emission["level"] <= 0:
+            yield emission.label, "gives nothing off: its level is 0"
+        elif reasons and all(reasons):
+            yield emission.label, f"is never given off: {reasons[0]}"
+
+
+def common_obstacle(can: Reach, tests: tuple[Entry, ...], scenes: list[Scene]) -> str | None:
+    """Why tests pass in none of these scenes, or None when they pass in one."""
+    first = None
+    for scene in scenes:
+        reason = can.obstacle(tests, scene)
+        if reason is None:
+            return None
+        first = first or reason
+    return first or "nobody could be in it"
+
+
+# ---- Nature and nurture ----
+
+
+def touched_by(o: Ontology, starts: set[str], learned: bool) -> set[str]:
+    """Everything that depends on any of these, through pushes, what makes those smaller, and what they need."""
+    can = reach(o)
+    found = set(starts)
+    links = []
+    for influence in (i for i in o.all("InfluenceDefinition") if i.name in can.acting):
+        parts = list(reached(o, (*influence["onlyWhen"], *influence["scaledBy"])))
+        named = {influence["cause"]} | {part.get("quantity") for part in parts} | {part.get("channel") for part in influence["where"]}
+        needs = set().union(*(behind(o, name) for name in named - {None}))
+        links.append((needs, learned and any(part.get("expects") for part in parts), influence["effect"]))
+    while grown := {effect for needs, by_learning, effect in links if by_learning or needs & found} - found:
+        found |= grown
+    return found
+
+
+@enforces("Game 3")
+def check_nature_and_nurture(o: Ontology) -> list[str]:
+    """What a body becomes depends both on what the creature inherited and on what happens to it."""
+    leans = {name for name, (_, high) in inherited(o).items() if high > 0}
+    by_nature = touched_by(o, {gene.name for gene in o.all("GeneDefinition")} | leans, learned=False)
+    felt = {e.signal for e in reach(o).exposures if e.scene.kind("Self") in CREATURES}
+    by_nurture = touched_by(o, felt, learned=True)
+    problems = []
+    for quantity in [t for t in o.all("TraitDefinition") if t["aspect"] == "Body"] + o.all("PartQuality"):
+        if quantity["keptFor"]:
+            continue
+        if quantity.name not in by_nature:
+            problems.append(f"{at(o, quantity.name)} is all nurture: nothing inherited has any influence on it")
+        if quantity.name not in by_nurture:
+            problems.append(f"{at(o, quantity.name)} is all nature: nothing that happens to a creature has any influence on it")
+    return problems
+
+
+@enforces("Game 4")
+def check_character_can_change(o: Ontology) -> list[str]:
+    """What happens to a creature can push its character either way at every age after its window has closed."""
+    problems = []
+    for trait in (t for t in o.all("TraitDefinition") if t["aspect"] == "Character" and not t["keptFor"]):
+        window = o.entry(trait["developsDuring"])
+        settled = window["closesAtDay"] or window["opensAtDay"]
+        for way in (1, -1):
+            influences = [i for i in o.all("InfluenceDefinition") if i["effect"] == trait.name and way in pushes(o, i) and varies(o, i)]
+            stuck = next((when for when, ages, body in later_lives(o, settled) if not any_acts(o, influences, ages, body)), None)
+            if stuck:
+                problems.append(
+                    f"{at(o, trait.name)} can't change for life: {stuck}, nothing that happens to a creature pushes it {WAY[way]}"
+                )
+    return problems
+
+
+def any_acts(o: Ontology, influences: list[Entry], ages: tuple[float, float], body: str | None) -> bool:
+    return any(reach(o).acts(influence, ages, body) for influence in influences)
+
+
+def varies(o: Ontology, influence: Entry) -> bool:
+    """Whether its cause can still change in a grown creature. Genes and locked traits can't."""
+    cause = influence["cause"]
+    return not is_a(o, cause, "Gene") and changeable_during(o, cause)[1] == math.inf
+
+
+def later_lives(o: Ontology, settled: float) -> Iterator[tuple[str, tuple[float, float], str | None]]:
+    """Every stage from an age on, with each sort of body a creature may have by then: any, a plain one, and one that is remarkable
+    in one way."""
+    after = [stage for stage in o.all("LifeStageDefinition") if stage["countsFrom"] == "Hatching"]
+    for stage in sorted(after, key=lambda stage: stage["startsAtDay"]):
+        ends = math.inf if stage["endsAtDay"] is None else stage["endsAtDay"]
+        ages = (max(stage["startsAtDay"], settled), ends)
+        if ages[0] >= ends:
+            continue
+        yield f"during {stage.name}", ages, None
+        yield f"during {stage.name} with a plain body", ages, PLAIN
+        for reading in (r for r in o.all("ReadingDefinition") if is_of_body(o, r.name)):
+            yield f"during {stage.name} with all it can have of {reading.name}", ages, reading.name
+
+
+# ---- Loops ----
+
+
+def links_into(o: Ontology, influence: Entry) -> Iterator[tuple[str, int]]:
+    """Every quantity of the same entity an influence depends on, with the way more of it moves the effect.
+
+    A factor never turns a push around, but more of it means more or, inverted, less of that push. A test does the same at once.
+    Expectations are left out: a push that used one teaches nothing, so they can't feed themselves. A reading stands for what it is
+    worked out from.
+    """
+    for name, way in direct_links(o, influence):
+        yield from ((source, way * part) for source, part in made_of(o, name))
+
+
+def direct_links(o: Ontology, influence: Entry) -> Iterator[tuple[str, int]]:
+    yield influence["cause"], sign(influence)
+    ways_pushed = pushes(o, influence)
+    for factor in influence["scaledBy"]:
+        if factor.get("quantity") and factor["of"] == "Self":
+            yield from ((factor["quantity"], -way if factor["inverted"] else way) for way in ways_pushed)
+    for conditions in ways(o, influence["onlyWhen"]):
+        for c in conditions:
+            if c.kind in ("quantity", "atMost") and c.role == "Self" and c.so:
+                yield from ((c.name, way) for way in ways_pushed if c.low > -math.inf)
+                yield from ((c.name, -way) for way in ways_pushed if c.high < math.inf)
+
+
+def made_of(o: Ontology, quantity: str) -> Iterator[tuple[str, int]]:
+    """What influences could push to move a quantity, and which way that moves it: itself, or what a reading is worked out from."""
+    if not is_a(o, quantity, "Reading"):
+        yield quantity, 1
+        return
+    reading = o.entry(quantity)
+    reckoned = reading["reckonedFrom"]
+    yield from ((channel, 1) for channel in reckoned.get("multiplies") or ())
+    for test in reckoned.get("where") or ():
+        if test.get("channel"):
+            yield from [(test["channel"], 1)] if test["atLeast"] is not None else []
+            yield from [(test["channel"], -1)] if test["below"] is not None else []
+    if reckoned.cls.name == "Ratio":
+        yield from made_of(o, reckoned["portion"])
+        yield from ((source, -way) for source, way in made_of(o, reckoned["over"]))
+    for factor in reading["scaledBy"]:
+        if factor.get("quantity"):
+            yield from ((source, -way if factor["inverted"] else way) for source, way in made_of(o, factor["quantity"]))
+
+
+def check_loops(o: Ontology) -> list[str]:
+    """A loop that feeds itself is there on purpose, and says why."""
+    can = reach(o)
+    signs: dict[tuple[str, str], set[int]] = {}
+    # Two influences can join the same pair, so each influence is a node of its own between its cause and effect.
+    graph = networkx.DiGraph()
+    influences = {i.name: i for i in o.all("InfluenceDefinition") if i.name in can.acting}
+    for influence in influences.values():
+        graph.add_edge(influence.name, influence["effect"])
+        for quantity, way in links_into(o, influence):
+            graph.add_edge(quantity, influence.name)
+            signs.setdefault((quantity, influence.name), set()).add(way)
+    problems, needed = [], set()
+    for cycle in networkx.simple_cycles(graph, length_bound=2 * LONGEST_LOOP):
+        steps = [signs[pair] for pair in zip(cycle, [*cycle[1:], cycle[0]]) if pair in signs]
+        if not any(math.prod(chosen) > 0 for chosen in itertools.product(*steps)):
+            continue
+        names = sorted(name for name in cycle if name in influences)
+        explained = {name for name in names if influences[name]["reinforcesBecause"]}
+        needed |= explained
+        if not explained:
+            problems.append(f"this loop feeds itself: give one of them reinforcesBecause, or break it: {', '.join(names)}")
+    for influence in o.all("InfluenceDefinition"):
+        if influence["reinforcesBecause"] and influence.name not in needed:
+            problems.append(f"{at(o, influence.name)} says reinforcesBecause, but is in no loop that feeds itself")
+    return sorted(problems)
+
+
+# ---- Illness and death ----
+
+
+def cures(o: Ontology, illness: Entry) -> dict[tuple[str, int], bool]:
+    """The states whose level decides whether an illness clears, with the way each must go, and whether it gets there at rest."""
+    found: dict[tuple[str, int], bool] = {}
+    for conditions in ways(o, illness["clearsWhen"]):
+        for c in conditions:
+            if c.kind == "quantity" and c.so and is_a(o, c.name, "State"):
+                rest = o.entry(c.name)["restingLevel"]
+                for way, limit in ((1, c.low), (-1, c.high)):
+                    if abs(limit) < math.inf:
+                        found[c.name, way] = found.get((c.name, way), False) or (rest is not None and c.low <= rest < c.high)
+    return found
+
+
+def given_to(can: Reach, action: Entry, role: str) -> dict[str, list[Exposure]]:
+    """What reaches whoever has a role in an action, by signal: from the action, and from what it is put inside, given or taken to."""
+    move = action["moves"]["what"] if action["moves"] else None
+    carried = {("DoerIntoThing", "Doer"): ("Thing", "Inside"), ("ThingToDoer", "Doer"): ("Thing", "Holder")}
+    carried |= {("ThingToOther", "Other"): ("Thing", "Holder"), ("DoerToPlace", "Doer"): ("Place", "Inside")}
+    source, audience = carried.get((move, role), (None, None))
+    kinds = {scene.kind(source) for scene in can.done[action.name]} if source else set()
+    found: dict[str, list[Exposure]] = {}
+    for e in can.exposures:
+        by_action = e.emitter == action.name and e.to == role
+        if e.scene.kind("Self") == "Creature" and (by_action or (e.emitter in kinds and e.to == audience)):
+            found.setdefault(e.signal, []).append(e)
+    return found
+
+
+def moved_by(can: Reach, exposures: list[Exposure]) -> dict[tuple[str, int], bool]:
+    """The states one signal can move and which way, directly or through other states but never through growth.
+
+    The value says whether it is really pushed. Otherwise the signal only takes away what pushed it the other way, which helps as far
+    as it then drifts back to rest.
+    """
+    o = can.o
+    direct = [i for i in o.all("InfluenceDefinition") if i["cause"] == exposures[0].signal and is_a(o, i["effect"], "State")]
+    scenes = [Scene(e.scene.who, body=PLAIN) for e in exposures]
+    direct = [i for i in direct if any(can.hindrance(i, scene) is None for scene in scenes)]
+    undone = set()
+    for state, way in {(i["effect"], way) for i in direct for way in WAY}:
+        against = sum(rate(o, i) for i in direct if i["effect"] == state and pushes(o, i) == {-way} and not avoidable(can, i, scenes))
+        helping = sum(rate(o, i) for i in direct if i["effect"] == state and way in pushes(o, i))
+        if against and against >= helping:
+            undone.add((state, way))
+    found = {(i["effect"], way): True for i in direct for way in pushes(o, i) if (i["effect"], way) not in undone}
+    frontier = list(found)
+    onward = [i for i in o.all("InfluenceDefinition") if is_a(o, i["cause"], "State") and is_a(o, i["effect"], "State")]
+    onward = [i for i in onward if any(can.hindrance(i, scene) is None for scene in can.scenes_for(i, body=PLAIN))]
     while frontier:
-        node, sign = frontier.pop()
-        for link in links:
-            step = (link.effect, sign * link.sign)
-            if link.cause == node and step not in found:
-                found.add(step)
+        state, way = frontier.pop()
+        for influence in onward:
+            step = (influence["effect"], way * sign(influence))
+            really = step[1] in pushes(o, influence)
+            if influence["cause"] != state or step in undone or found.get(step, False) or (step in found and not really):
+                continue
+            if really or o.entry(step[0])["restingLevel"] is not None:
+                found[step] = really
                 frontier.append(step)
     return found
 
 
-@dataclass(frozen=True)
-class Possible:
-    """What can ever happen, starting from a newborn with nothing learned."""
-
-    signals: set[URIRef]
-    actions: set[URIRef]
-    capabilities: set[URIRef]
+def rate(o: Ontology, influence: Entry) -> float:
+    return abs(influence["strength"]) / o.entry(influence["strengthPer"])["lastsSeconds"]
 
 
-def possible(o: Ontology, links: list[Influence]) -> Possible:
-    """Grows the set of possible things until nothing new appears.
+def avoidable(can: Reach, influence: Entry, scenes: list[Scene]) -> bool:
+    """Whether a push can be absent without the creature having to grow a certain way first."""
+    if influence["onlyWhen"]:
+        return True
+    for factor in influence["scaledBy"]:
+        if factor.get("expects"):
+            return True
+        if is_a(can.o, factor["quantity"], "Trait") or is_of_body(can.o, factor["quantity"]):
+            continue
+        ranges = [can.range(scene.kind(factor["of"]), factor["quantity"]) or (0.0, 0.0) for scene in scenes]
+        if any(high >= 1 if factor["inverted"] else low <= 0 for low, high in ranges):
+            return True
+    return False
 
-    So an action whose capability can only come from doing that same action is never possible.
+
+def helps(o: Ontology, action: Entry, illness: Entry) -> bool:
+    """Whether an action can move what an illness depends on the right way, in whoever has it."""
+    can, wanted = reach(o), cures(o, illness)
+    roles = ["Other"] if action["performedBy"] == "Caretaker" else ["Doer", "Other"]
+    for role in roles:
+        for exposures in given_to(can, action, role).values():
+            if any(key in wanted and (really or wanted[key]) for key, really in moved_by(can, exposures).items()):
+                return True
+    return False
+
+
+def check_reliefs(o: Ontology) -> list[str]:
+    """Whatever is said to relieve an illness can really help against it."""
+    problems = []
+    for illness in o.all("IllnessDefinition"):
+        needed = " or ".join(f"{state} {WAY[way]}" for state, way in sorted(cures(o, illness)))
+        for name in illness["relievedBy"]:
+            if reach(o).done[name] and not helps(o, o.entry(name), illness):
+                wanted = f"nothing it does can bring {needed}" if needed else "no state decides whether that clears"
+                problems.append(f"{at(o, illness.name)}: {name} is meant to relieve it, but {wanted}")
+    return problems
+
+
+@enforces("Game 5")
+def check_player_can_save(o: Ontology) -> list[str]:
+    """For everything that can kill there is something the player can do about it that can help, and that the ill creature accepts."""
+    can = reach(o)
+    problems = []
+    for illness in (i for i in o.all("IllnessDefinition") if i["fatalAfterHours"] is not None):
+        cares = [
+            a for a in map(o.entry, illness["relievedBy"]) if a["performedBy"] == "Caretaker" and can.done[a.name] and helps(o, a, illness)
+        ]
+        if not cares:
+            problems.append(f"{at(o, illness.name)} can kill, but nothing a caretaker does can help against it")
+        elif reasons := [refusal(can, action, illness) for action in cares]:
+            if all(reasons):
+                problems.append(f"{at(o, illness.name)} can kill, but {cares[0].name} never works while a creature has it: {reasons[0]}")
+    return problems
+
+
+def refusal(can: Reach, action: Entry, illness: Entry) -> str | None:
+    """Why an action can never be done to a creature while it is ill, or None when it can."""
+    still_ill = [seen_by("Other", conditions) for conditions in ways(can.o, illness["clearsWhen"], so=False)]
+    can_start = [seen_by("Doer", conditions) for conditions in ways(can.o, action["onlyWhen"])]
+    accepted = (
+        [seen_by("Other", conditions) for conditions in ways(can.o, action["declinedWhen"], so=False)] if action["declinedWhen"] else [()]
+    )
+    options = [ill + start + yes for ill, start, yes in itertools.product(still_ill, can_start, accepted)]
+    creatures = [scene for scene in can.done[action.name] if scene.kind("Other") == "Creature"]
+    reasons = [can.first_obstacle(options, scene) for scene in creatures]
+    return None if not all(reasons) else next(iter(reasons), "it is never done to a creature")
+
+
+# ---- Eggs ----
+
+
+def check_eggs_can_hatch(o: Ontology) -> list[str]:
+    """What an egg waits for to hatch can come about with nothing but what reaches an egg."""
+    can = reach(o)
+    reasons = {s.name: can.obstacle(s["hatchesWhen"], Scene({"Self": ("Self", "Egg")})) for s in o.all("SpeciesDefinition")}
+    return [f"{at(o, name)}.hatchesWhen can never pass in an egg: {reason}" for name, reason in reasons.items() if reason]
+
+
+# ---- Out of a founder's reach ----
+
+
+def fewest_generations(o: Ontology, tests: Iterable[Entry]) -> int | None:
+    """How many generations after the founders the limits of bodies first leave room for all of these to pass, or None if never.
+
+    It is proven by the limits alone that nobody does before that, whatever their care. Whether anybody then does is another matter.
     """
-    genes = o.instances(LIFE.GeneDefinition)
-    offers = [set(o.values(thing, LIFE.offersAffordance)) for thing in o.instances(LIFE.ObjectDefinition)]
-    signals = {s for s in o.instances(LIFE.SignalDefinition) if o.value(s, LIFE.comesFromSurroundings)}
-    while True:
-        rising = {node for node, sign in reachable(links, [*genes, *signals]) if sign > 0}
-
-        def met(requirement: URIRef, rising: set[URIRef] = rising) -> bool:
-            quantity = o.value(requirement, LIFE.requiredQuantity)
-            return quantity in rising or (o.value(quantity, LIFE.startingLevel) or 0) >= o.value(requirement, LIFE.minimumLevel)
-
-        capabilities = {c for c in o.instances(LIFE.CapabilityDefinition) if all(met(r) for r in o.values(c, LIFE.hasRequirement))}
-        actions = set()
-        for action in o.instances(LIFE.ActionDefinition):
-            affordances = set(o.values(action, LIFE.needsAffordance))
-            has_object = not affordances or any(affordances <= offered for offered in offers)
-            if has_object and set(o.values(action, LIFE.needsCapability)) <= capabilities:
-                actions.add(action)
-        grown = signals | {s for a in actions for s in o.values(a, LIFE.producesSignal)}
-        if grown == signals:
-            return Possible(signals, actions, capabilities)
-        signals = grown
+    asked = [[c for c in conditions if c.so and c.kind == "quantity" and is_a(o, c.name, "Reading")] for conditions in ways(o, tests)]
+    generation, before = 0, None
+    while (room := [most(o, reading, generation) for reading in o.all("ReadingDefinition")]) != before:
+        for conditions in asked:
+            readings = [(o.entry(c.name), c.low) for c in conditions if c.low > -math.inf]
+            if all(low * reading["fullAt"] <= most(o, reading, generation) for reading, low in readings):
+                return generation
+        generation, before = generation + 1, room
+    return None
 
 
-def check_life_stages(o: Ontology) -> list[str]:
-    """The stages cover all of life, in order, with no gap."""
-    stages = sorted(o.instances(LIFE.LifeStageDefinition), key=lambda s: o.value(s, LIFE.startsAtDay))
-    if not stages:
-        return ["there are no life stages"]
-    problems = []
-    if o.value(stages[0], LIFE.startsAtDay) != 0:
-        problems.append(f"life starts at day 0, but {name_of(stages[0])} starts at day {o.value(stages[0], LIFE.startsAtDay):g}")
-    for stage, following in zip(stages, stages[1:]):
-        if o.value(stage, LIFE.endsAtDay) != o.value(following, LIFE.startsAtDay):
-            problems.append(f"{name_of(stage)} must end on the day {name_of(following)} starts")
-    if o.value(stages[-1], LIFE.endsAtDay) is not None:
-        problems.append(f"{name_of(stages[-1])} is the last stage, so it can't have endsAtDay")
-    return problems
-
-
-def check_windows(o: Ontology) -> list[str]:
-    """Undecided tissue decides for good, and every influence is strong and quick enough to matter."""
-    # Not in the shapes, because SHACL compares values as written, so its 0.0 isn't 0.
-    idle = [i for i in o.instances(LIFE.InfluenceDefinition) if o.value(i, LIFE.strength) == 0]
-    problems = [f"{name_of(influence)}.strength is 0, so it does nothing" for influence in idle]
-    for primordium in o.instances(LIFE.PrimordiumDefinition):
-        window = o.value(primordium, LIFE.developsDuring)
-        if o.value(window, LIFE.afterClosing) != "Irreversible":
-            problems.append(f"{name_of(primordium)} becomes one thing for life, so {name_of(window)} must be Irreversible")
-    for influence in o.instances(LIFE.InfluenceDefinition):
-        effect = o.value(influence, LIFE.effect)
-        window = o.value(o.value(effect, LIFE.fateOf) or effect, LIFE.developsDuring)
-        closes = o.value(window, LIFE.closesAtDay) if window is not None else None
-        if closes is None:
-            continue
-        open_seconds = (closes - o.value(window, LIFE.opensAtDay)) * 86400
-        if o.value(o.value(influence, LIFE.actsEvery), LIFE.stepSeconds) > open_seconds:
-            problems.append(f"{name_of(influence)} acts too slowly to ever act before {name_of(window)} closes")
-    return problems
-
-
-def check_nature_and_nurture(o: Ontology) -> list[str]:
-    """Every signal can happen, every action can be done, and what develops depends on both genes and experience."""
-    links = influences(o)
-    can = possible(o, links)
-    problems = []
-    for signal in o.instances(LIFE.SignalDefinition):
-        if signal not in can.signals:
-            problems.append(f"{name_of(signal)} can never happen: no possible action produces it")
-    for capability in o.instances(LIFE.CapabilityDefinition):
-        if capability not in can.capabilities:
-            problems.append(f"{name_of(capability)} can never develop from what a newborn can do and be given")
-    for action in o.instances(LIFE.ActionDefinition):
-        if action not in can.actions:
-            problems.append(f"{name_of(action)} can never be done: no object affords it, or what it needs can't develop")
-        if o.value(action, LIFE.performedBy) == "Caretaker" and o.values(action, LIFE.needsCapability):
-            problems.append(f"{name_of(action)} is the caretaker's, so it can't need a creature's capability")
-
-    from_genes = {node for node, _ in reachable(links, o.instances(LIFE.GeneDefinition))}
-    from_signals = {node for node, _ in reachable(links, can.signals)}
-    for quantity in o.instances(LIFE.TraitDefinition) + o.instances(LIFE.FateDefinition):
-        innate = o.value(quantity, LIFE.innateBecause) is not None
-        if quantity not in from_genes:
-            problems.append(f"no gene has any influence on {name_of(quantity)}")
-        if quantity not in from_signals and not innate:
-            problems.append(f"no experience has any influence on {name_of(quantity)}; add one, or say innateBecause")
-        if quantity in from_signals and innate:
-            problems.append(f"{name_of(quantity)} says it is innate, but experience influences it")
-    return problems
-
-
-def check_feedback_loops(o: Ontology) -> list[str]:
-    """A loop that feeds itself is there on purpose, and flattens out."""
-    links = influences(o)
-    problems = [
-        f"{name_of(link.uri)} may reinforce itself, so its responseCurve must be Saturating"
-        for link in links
-        if link.reinforces and link.curve != "Saturating"
+def check_beyond_founders(o: Ontology) -> list[str]:
+    """What is said to be beyond founders is proven to be, by the limits of their bodies alone."""
+    return [
+        f"{at(o, c.name)} is meant to be beyondFounders, but nothing in the limits of a founder's body keeps one from it"
+        for c in o.all("CircumstanceDefinition")
+        if c["beyondFounders"] and fewest_generations(o, c["onlyWhen"]) == 0
     ]
-    # Two influences can join the same pair, so each influence is a node of its own between its cause and effect.
-    graph = networkx.DiGraph()
-    by_uri = {link.uri: link for link in links}
-    for link in links:
-        graph.add_edge(link.cause, link.uri)
-        graph.add_edge(link.uri, link.effect)
-    allowed_in_use = set()
-    for cycle in networkx.simple_cycles(graph, length_bound=2 * LONGEST_LOOP):
-        loop = [by_uri[node] for node in cycle if node in by_uri]
-        sign = 1
-        for link in loop:
-            sign *= link.sign
-        if sign < 0:
-            continue
-        allowed = {link.uri for link in loop if link.reinforces}
-        allowed_in_use |= allowed
-        if not allowed:
-            names = sorted(name_of(link.uri) for link in loop)
-            problems.append(f"this loop feeds itself; give one link reinforcesBecause, or break it: {', '.join(names)}")
-    for link in links:
-        if link.reinforces and link.uri not in allowed_in_use:
-            problems.append(f"{name_of(link.uri)} says reinforcesBecause but is in no loop that feeds itself")
-    return problems
 
 
-def check_conditions(o: Ontology) -> list[str]:
-    """No creature is born ill or rests into an illness that kills it unseen, and the player can always help."""
-    links = influences(o)
-    can = possible(o, links)
-    problems = []
-    for condition in o.instances(LIFE.ConditionDefinition):
-        name = name_of(condition)
-        state = o.value(condition, LIFE.drivenByState)
-        high = o.value(condition, LIFE.harmfulWhen) == "High"
-        limit, birth = o.value(condition, LIFE.setsInAt), o.value(state, LIFE.startingLevel)
-        if (birth >= limit) if high else (birth <= limit):
-            problems.append(f"every creature would be born with {name}")
+# ---- What nothing uses ----
 
-        reliefs = o.values(condition, LIFE.relievedByAction)
-        for action in reliefs:
-            helps = (state, -1 if high else 1) in reachable(links, o.values(action, LIFE.producesSignal))
-            if not helps:
-                problems.append(f"{name_of(action)} is meant to relieve {name}, but nothing it causes moves {name_of(state)} that way")
-        if not any(a in can.actions and o.value(a, LIFE.performedBy) == "Caretaker" for a in reliefs):
-            problems.append(f"the player can do nothing about {name}: no caretaker action relieves it")
-    return problems
+# What a definition gives or changes isn't what it uses: a gene that something sets but nothing reads still does nothing.
+GIVEN = {("Emission", "signal"), ("CycleDefinition", "signal"), ("InfluenceDefinition", "effect"), ("StartingState", "state")}
+GIVEN |= {("ThingKindDefinition", "offersAffordance"), ("FoundingAllele", "gene"), ("MutationDefinition", "onlyTo")}
+
+# These do something by being there: they act, happen, can be done or met, or show. A dimension always counts, because whatever is
+# expected to be bad in any way is avoided.
+COUNT_BY_THEMSELVES = {
+    "ActionDefinition",
+    "CycleDefinition",
+    "DimensionDefinition",
+    "DirectionDefinition",
+    "GrowthChannelDefinition",
+    "HappeningDefinition",
+    "IllnessDefinition",
+    "InfluenceDefinition",
+    "MutationDefinition",
+    "PlaceKindDefinition",
+    "SpeciesDefinition",
+    "ThingKindDefinition",
+    "TraitDefinition",
+    "WorldRulesDefinition",
+}
+
+
+def uses(o: Ontology, d: Entry) -> set[str]:
+    """Every definition that this one needs in order to mean anything."""
+    found = set()
+    for part in d.walk():
+        for f in part.cls.fields.values():
+            if f.kind == "reference" and (part.cls.name, f.name) not in GIVEN:
+                found |= set(parts_in(part, f.name))
+    if d.cls.name == "ActionDefinition":
+        hoped = {hope["seeks"] for hope in d["hopes"]}
+        found |= {drive.name for drive in o.all("DriveDefinition") if drive["seeks"] in hoped}
+    return found
+
+
+def used(o: Ontology) -> set[str]:
+    """Every definition that does something, or that something which does uses."""
+    frontier = [d for d in o.all("Definition") if d.cls.name in COUNT_BY_THEMSELVES or d.get("visible") or d["keptFor"]]
+    found = {d.name for d in frontier if not d["keptFor"]}
+    while frontier:
+        new = uses(o, frontier.pop()) - found
+        found |= new
+        frontier += [o.entry(name) for name in new]
+    return found
+
+
+@enforces("Ontology 8")
+def check_nothing_is_unused(o: Ontology) -> list[str]:
+    """Every definition is used by something, or says in keptFor what will use it."""
+    does = {
+        "GeneDefinition": "it influences nothing, and no rule reads it",
+        "ReadingDefinition": "it influences nothing, and no rule reads it",
+        "SignalDefinition": "it influences nothing, and no rule reads it",
+        "StateDefinition": "it doesn't show, influences nothing, and no rule reads it",
+        "DriveDefinition": "no action hopes for what it seeks",
+        "AffordanceDefinition": "no action needs it",
+    }
+    in_use = used(o)
+    return [
+        f"{at(o, d.name)} does nothing: {does.get(d.cls.name, 'nothing uses it')}. Use it, remove it, or say in keptFor what will"
+        for d in o.all("Definition")
+        if d.name not in in_use and not d["keptFor"]
+    ]
+
+
+CHECKS: list[Check] = [
+    check_everything_can_happen,
+    check_nature_and_nurture,
+    check_character_can_change,
+    check_loops,
+    check_reliefs,
+    check_player_can_save,
+    check_eggs_can_hatch,
+    check_beyond_founders,
+    check_nothing_is_unused,
+]
 
 
 def report(o: Ontology) -> list[str]:
-    """What is declared but does nothing yet. Allowed, since a design grows one piece at a time."""
-    links = influences(o)
-    causes, effects = {link.cause for link in links}, {link.effect for link in links}
-    required = {o.value(r, LIFE.requiredQuantity) for r in o.instances(LIFE.RequirementDefinition)}
-    driving = {o.value(c, LIFE.drivenByState) for c in o.instances(LIFE.ConditionDefinition)}
-
-    lines = []
-    for cls in (LIFE.GeneDefinition, LIFE.SignalDefinition):
-        lines += [f"{name_of(q)} influences nothing" for q in o.instances(cls) if q not in causes]
-    for quantity in o.instances(LIFE.ChangeableQuantity):
-        if quantity not in effects:
-            lines.append(f"nothing influences {name_of(quantity)}")
-        if o.is_a(quantity, LIFE.StateDefinition) and quantity not in causes | required | driving:
-            lines.append(f"{name_of(quantity)} has no effect on anything")
-    referenced = set(o.data.objects())
-    for cls in (
-        LIFE.TimescaleDefinition,
-        LIFE.WindowDefinition,
-        LIFE.AffordanceDefinition,
-        LIFE.CapabilityDefinition,
-        LIFE.RequirementDefinition,
-        LIFE.WarningSignDefinition,
-    ):
-        lines += [f"nothing uses {name_of(i)}" for i in o.instances(cls) if i not in referenced]
+    """What is allowed but worth knowing."""
+    in_use, driven = used(o), {drive["seeks"] for drive in o.all("DriveDefinition")}
+    waiting = [d for d in o.all("Definition") if d["keptFor"] and d.cls.name not in COUNT_BY_THEMSELVES]
+    lines = [f"{d.name} is in use, so it needs no keptFor any more" for d in waiting if d.name in in_use]
+    for action in o.all("ActionDefinition"):
+        idle = sorted({hope["seeks"] for hope in action["hopes"]} - driven)
+        lines += [f"{action.name} hopes for {dimension}, but no drive seeks that" for dimension in idle]
     return lines

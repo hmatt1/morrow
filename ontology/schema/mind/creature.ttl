@@ -1,0 +1,232 @@
+@prefix life: <https://github.com/hmatt1/morrow/ontology#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# What is saved about what one creature is doing and has learned.
+
+# =============================================================================
+# Used by several records
+# =============================================================================
+
+life:dimension a owl:ObjectProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Impression life:Trace ) ] ;
+    rdfs:range life:DimensionDefinition ;
+    rdfs:comment "The way of being good or bad that it is about." .
+
+# =============================================================================
+# What it does, as records
+# =============================================================================
+
+life:Intent a owl:Class ;
+    rdfs:subClassOf life:Record ;
+    rdfs:comment "What an agent wants to do next. Resolving turns it into an activity, or into an occurrence that never started." .
+
+life:settleSecond a owl:DatatypeProperty ;
+    rdfs:domain life:Intent ;
+    rdfs:range xsd:integer ;
+    life:unit life:Seconds ; life:moreMeans "it is settled later" ;
+    rdfs:comment "When it is to be settled. That makes a boundary. For a doer that has to travel first, it is when it arrives." .
+
+life:Activity a owl:Class ;
+    rdfs:subClassOf life:Record , life:Source ;
+    rdfs:comment "One action from its start to its end." .
+
+# =============================================================================
+# What a push did, as a record
+# =============================================================================
+
+life:PushEffect a owl:Class ;
+    rdfs:subClassOf life:Record ;
+    rdfs:comment "What one influence did to one state in one step." .
+
+life:influence a owl:ObjectProperty ;
+    rdfs:domain life:PushEffect ;
+    rdfs:range life:InfluenceDefinition ;
+    rdfs:comment "The influence that pushed. Its cause and the source together say which exposure it was." .
+
+life:amount a owl:DatatypeProperty ;
+    rdfs:domain life:PushEffect ;
+    rdfs:range xsd:double ;
+    life:unit life:Strength ; life:moreMeans "the state was pushed up further, and below 0 down" ;
+    rdfs:comment "How far it really moved the state, up or down, after the level was kept in range." .
+
+# =============================================================================
+# What is learned, as records
+# =============================================================================
+
+life:Impression a owl:Class ;
+    rdfs:subClassOf life:Record ;
+    rdfs:comment "What speaks for and against one cue in one dimension. What a creature expects is worked out from this whenever it is asked for." .
+
+life:cue a owl:ObjectProperty ;
+    rdfs:domain life:Impression ;
+    rdfs:range life:Cue ;
+    rdfs:comment "What it is about." .
+
+life:goodFading a owl:DatatypeProperty ;
+    rdfs:domain life:Impression ;
+    rdfs:range xsd:double ;
+    life:unit life:Evidence ; life:moreMeans "it speaks more for the cue" ;
+    rdfs:comment "The good evidence that is slowly forgotten, as it was at lastSecond." .
+
+life:goodLasting a owl:DatatypeProperty ;
+    rdfs:domain life:Impression ;
+    rdfs:range xsd:double ;
+    life:unit life:Evidence ; life:moreMeans "it speaks more for the cue, for good" ;
+    rdfs:comment "The good evidence that never fades." .
+
+life:badFading a owl:DatatypeProperty ;
+    rdfs:domain life:Impression ;
+    rdfs:range xsd:double ;
+    life:unit life:Evidence ; life:moreMeans "it speaks more against the cue" ;
+    rdfs:comment "The bad evidence that is slowly forgotten, as it was at lastSecond." .
+
+life:badLasting a owl:DatatypeProperty ;
+    rdfs:domain life:Impression ;
+    rdfs:range xsd:double ;
+    life:unit life:Evidence ; life:moreMeans "it speaks more against the cue, for good" ;
+    rdfs:comment "The bad evidence that never fades." .
+
+life:Trace a owl:Class ;
+    rdfs:subClassOf life:Record ;
+    rdfs:comment "One cause whose outcome may still come, such as a meal." .
+
+life:cues a owl:ObjectProperty ;
+    rdfs:domain life:Trace ;
+    rdfs:range life:Cue ;
+    rdfs:comment "What the credit will go to." .
+
+life:dose a owl:DatatypeProperty ;
+    rdfs:domain life:Trace ;
+    rdfs:range xsd:double ;
+    life:unit life:Seconds ; life:moreMeans "it gets more of the credit" ;
+    rdfs:comment "How much of the signal there has been so far, as seconds of it at full level." .
+
+life:firstSecond a owl:DatatypeProperty ;
+    rdfs:domain life:Trace ;
+    rdfs:range xsd:integer ;
+    life:unit life:Seconds ; life:moreMeans "it began later" ;
+    rdfs:comment "When it began." .
+
+life:badOutcome a owl:DatatypeProperty ;
+    rdfs:domain life:Trace ;
+    rdfs:range xsd:boolean ;
+    rdfs:comment "Whether a bad outcome has been credited to it. If none has when its hours run out, it was uneventful." .
+
+life:Sighting a owl:Class ;
+    rdfs:subClassOf life:Record ;
+    rdfs:comment "Where one thing was last noticed." .
+
+life:seenThing a owl:ObjectProperty ;
+    rdfs:domain life:Sighting ;
+    rdfs:range life:Thing ;
+    rdfs:comment "The thing." .
+
+life:seenIn a owl:ObjectProperty ;
+    rdfs:domain life:Sighting ;
+    rdfs:range life:Place ;
+    rdfs:comment "The place it was in." .
+
+# =============================================================================
+# What it is doing
+# =============================================================================
+
+life:CurrentIntent a owl:Class ;
+    rdfs:subClassOf life:Component ;
+    life:ownedBy life:Creature , life:Caretaker ;
+    rdfs:comment "What an agent wants to do and hasn't started." .
+
+life:currentIntent a owl:ObjectProperty ;
+    life:optional true ;
+    rdfs:domain life:CurrentIntent ;
+    rdfs:range life:Intent ;
+    rdfs:comment "Its intent, until Resolving settles it." .
+
+life:CurrentActivity a owl:Class ;
+    rdfs:subClassOf life:Component ;
+    life:ownedBy life:Creature , life:Caretaker ;
+    rdfs:comment "What an agent is doing." .
+
+life:currentActivity a owl:ObjectProperty ;
+    life:optional true ;
+    rdfs:domain life:CurrentActivity ;
+    rdfs:range life:Activity ;
+    rdfs:comment "Its activity, if any. While an exclusive one names a thing, that thing is taken. Nothing else stores that." .
+
+# =============================================================================
+# What each push did
+# =============================================================================
+
+life:PushEffects a owl:Class ;
+    rdfs:subClassOf life:Component ;
+    life:ownedBy life:Creature ;
+    rdfs:comment "What each push did to its states in the last step, so that it can learn from it." .
+
+life:pushEffects a owl:ObjectProperty ;
+    life:identifiedBy ( life:influence life:source ) ;
+    life:replacedEachStep true ;
+    rdfs:domain life:PushEffects ;
+    rdfs:range life:PushEffect ;
+    rdfs:comment "Each push that did something." .
+
+# =============================================================================
+# What it has learned
+# =============================================================================
+
+life:Impressions a owl:Class ;
+    rdfs:subClassOf life:Component ;
+    life:ownedBy life:Creature ;
+    rdfs:comment "What it has learned to expect: its beliefs, tastes, attachments and relationships." .
+
+life:impressions a owl:ObjectProperty ;
+    life:identifiedBy ( life:cue life:dimension ) ;
+    life:keepsAtMost life:impressionsKept ;
+    life:forgetsLowest ( life:goodFading life:goodLasting life:badFading life:badLasting ) ;
+    rdfs:domain life:Impressions ;
+    rdfs:range life:Impression ;
+    rdfs:comment "One for each cue and dimension it has any evidence of." .
+
+life:Traces a owl:Class ;
+    rdfs:subClassOf life:Component ;
+    life:ownedBy life:Creature ;
+    rdfs:comment "Causes whose outcome may still come." .
+
+life:traces a owl:ObjectProperty ;
+    life:identifiedBy ( life:dimension life:source life:signal ) ;
+    life:untilEnded true ;
+    rdfs:domain life:Traces ;
+    rdfs:range life:Trace ;
+    rdfs:comment "One for each meal, or whatever else a dimension with a delay looks back on, however many steps it took. A trace's hours running out makes a boundary, and it is removed." .
+
+life:Sightings a owl:Class ;
+    rdfs:subClassOf life:Component ;
+    life:ownedBy life:Creature ;
+    rdfs:comment "Where it believes things are. It can be wrong." .
+
+life:sightings a owl:ObjectProperty ;
+    life:identifiedBy ( life:seenThing ) ;
+    life:keepsAtMost life:sightingsKept ;
+    life:forgetsLowest ( life:lastSecond ) ;
+    rdfs:domain life:Sightings ;
+    rdfs:range life:Sighting ;
+    rdfs:comment "Where it last noticed each thing." .
+
+life:Weariness a owl:Class ;
+    rdfs:subClassOf life:Component ;
+    life:ownedBy life:Creature ;
+    rdfs:comment "What it has had enough of for now." .
+
+life:wearinessLevels a owl:DatatypeProperty ;
+    life:keyedBy life:ActionDefinition ;
+    rdfs:domain life:Weariness ;
+    rdfs:range xsd:double ;
+    life:unit life:Level ; life:moreMeans "it wants to do it less" ;
+    rdfs:comment "How weary it was of each action it can do when that last ended." .
+
+life:wearinessSeconds a owl:DatatypeProperty ;
+    life:keyedBy life:ActionDefinition ;
+    rdfs:domain life:Weariness ;
+    rdfs:range xsd:integer ;
+    life:unit life:Seconds ; life:moreMeans "less of the weariness has faded" ;
+    rdfs:comment "When each action last ended. Weariness has faded since." .

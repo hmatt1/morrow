@@ -1,0 +1,137 @@
+@prefix life: <https://github.com/hmatt1/morrow/ontology#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# What makes each part of a story valid, by the same conventions as shapes.ttl. What a story starts with is held to the shapes of
+# records there. What needs the whole story, or everything that can happen, is in tools/morrow_ontology/stories.py.
+
+life:InvolvingField sh:path life:involving ; sh:class life:Participants ; sh:maxCount 1 .
+life:AtSecondField sh:path life:atSecond ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 .
+life:MindOfField sh:path life:mindOf ; sh:class life:Creature ; sh:minCount 1 ; sh:maxCount 1 .
+life:BySecondField sh:path life:bySecond ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 .
+
+# =============================================================================
+# What keeps stories free of tuned numbers
+# =============================================================================
+
+# Looks at the schema itself: every property with a unit, and whether it is on a result, directly or in a union.
+life:ResultsNeverMeasureRule a sh:NodeShape ;
+    sh:targetSubjectsOf life:unit ;
+    life:enforces life:Checks2 ;
+    sh:message "A story's result compares, orders, or says that something happens or never does. It can't say how much, so the only numbers it can hold are moments, in Seconds." ;
+    sh:or (
+        [ sh:property [ sh:path life:unit ; sh:hasValue life:Seconds ] ]
+        [ sh:not [ sh:property [
+            sh:path ( rdfs:domain [ sh:zeroOrOnePath ( owl:unionOf [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ] [ sh:zeroOrMorePath rdfs:subClassOf ] ) ;
+            sh:hasValue life:Result ] ] ]
+    ) .
+
+life:StoryHasNoSeedRule a sh:NodeShape ;
+    sh:targetSubjectsOf life:seed ;
+    life:enforces life:Checks2 ;
+    sh:message "A story holds whatever the seed, so it can't choose one. Say inSomeWorld of what is left to chance." ;
+    sh:or ( [ sh:property [ sh:path life:seed ; sh:maxCount 0 ] ] ) .
+
+# =============================================================================
+# The story
+# =============================================================================
+
+life:StoryShape a sh:NodeShape ;
+    sh:targetClass life:Story ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property [ sh:path life:tells ; sh:datatype xsd:string ; sh:minLength 10 ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:inputs ; sh:class life:Input ] ;
+    sh:property [ sh:path life:repeats ; sh:class life:Repetition ] ;
+    sh:property [ sh:path life:arrivals ; sh:class life:Arrival ] ;
+    sh:property [ sh:path life:must ; sh:class life:Claim ] ;
+    sh:property [ sh:path life:mustNever ; sh:class life:Claim ] .
+
+life:StoryShowsSomethingRule a sh:NodeShape ;
+    sh:targetClass life:Story ;
+    sh:message "A story needs at least one result, in must or mustNever." ;
+    sh:or ( [ sh:property [ sh:path life:must ; sh:minCount 1 ] ] [ sh:property [ sh:path life:mustNever ; sh:minCount 1 ] ] ) .
+
+life:RepetitionShape a sh:NodeShape ;
+    sh:targetClass life:Repetition ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property [ sh:path life:input ; sh:class life:Input ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:everySeconds ; sh:datatype xsd:integer ; sh:minInclusive 1 ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:times ; sh:datatype xsd:integer ; sh:minInclusive 2 ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:ArrivalShape a sh:NodeShape ;
+    sh:targetClass life:Arrival ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property [ sh:path life:newcomer ; sh:class life:Entity ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:broughtBy ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+# =============================================================================
+# Claims
+# =============================================================================
+
+life:ComparisonShape a sh:NodeShape ;
+    sh:targetClass life:Comparison ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property [ sh:path life:more ; sh:class life:Observation ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:less ; sh:class life:Observation ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:IncidentShape a sh:NodeShape ;
+    sh:targetClass life:Incident ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:InvolvingField , life:BySecondField ;
+    sh:property [ sh:path life:takesPlace ; sh:class life:Event ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:endingAs ; sh:datatype life:Outcome ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:fromSecond ; sh:datatype xsd:integer ; sh:lessThanOrEquals life:bySecond ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:OneOfSeveralShape a sh:NodeShape ;
+    sh:targetClass life:OneOfSeveral ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property [ sh:path life:exactlyOneOf ; sh:class life:Incident ; sh:minCount 2 ] .
+
+life:PossibleOutcomeShape a sh:NodeShape ;
+    sh:targetClass life:PossibleOutcome ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property [ sh:path life:inSomeWorld ; sh:class life:SimpleClaim ; sh:minCount 1 ] .
+
+life:SameLifeShape a sh:NodeShape ;
+    sh:targetClass life:SameLife ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:BySecondField ;
+    sh:property [ sh:path life:sameWhenClosedAt ; sh:datatype xsd:integer ; sh:minCount 1 ] .
+
+# =============================================================================
+# Observations
+# =============================================================================
+
+life:LevelObservationShape a sh:NodeShape ;
+    sh:targetClass life:LevelObservation ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:AtSecondField ;
+    sh:property [ sh:path life:levelOf ; sh:class life:Quantity ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:whose ; sh:class life:Receiver ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:ExpectationObservationShape a sh:NodeShape ;
+    sh:targetClass life:ExpectationObservation ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:AtSecondField , life:MindOfField ;
+    sh:property [ sh:path life:expectationIn ; sh:class life:DimensionDefinition ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:expectedOf ; sh:class life:Cue ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:InclinationObservationShape a sh:NodeShape ;
+    sh:targetClass life:InclinationObservation ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:AtSecondField , life:MindOfField , life:InvolvingField ;
+    sh:property [ sh:path life:inclinationTo ; sh:class life:ActionDefinition ; sh:minCount 1 ; sh:maxCount 1 ] .

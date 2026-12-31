@@ -1,0 +1,309 @@
+@prefix life: <https://github.com/hmatt1/morrow/ontology#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# What can be done, and how a creature learns and chooses.
+
+# =============================================================================
+# Actions
+# =============================================================================
+
+life:ActionDefinition a owl:Class ;
+    rdfs:subClassOf life:Definition , life:Cue , life:Emitter , life:Event ;
+    life:idPrefix "Action" ;
+    life:forTheLiving "The chance to do it from then on, not weary of it." ;
+    rdfs:comment "Something a creature or a caretaker can do." .
+
+life:performedBy a owl:DatatypeProperty ;
+    rdfs:domain life:ActionDefinition ;
+    rdfs:range life:Performer ;
+    rdfs:comment "Who can do it. The player acts as a caretaker." .
+
+life:involves a owl:DatatypeProperty ;
+    rdfs:domain life:ActionDefinition ;
+    rdfs:range life:RoleBesidesDoer ;
+    rdfs:comment "The roles it takes besides its Doer. To start, all of them must be there: in the same place, alive and not Gone. To reach a thing it remembers elsewhere a doer first goes there. If the thing isn't there the action has Failed, and the doer forgets that sighting." .
+
+life:otherIs a owl:DatatypeProperty ;
+    rdfs:domain life:ActionDefinition ;
+    rdfs:range life:OtherKind ;
+    rdfs:comment "Whom it can be done to or with, when it involves an Other. An egg only takes part in what names it here." .
+
+life:needsAffordance a owl:ObjectProperty ;
+    rdfs:domain life:ActionDefinition ;
+    rdfs:range life:AffordanceDefinition ;
+    rdfs:comment "What its Thing must afford, all at once." .
+
+life:endsWhen a owl:ObjectProperty ;
+    rdfs:domain life:ActionDefinition ;
+    rdfs:range life:Test ;
+    rdfs:comment "Once shortestSeconds have passed it ends when every one of these passes. Without any it only ends in other ways." .
+
+life:exclusive a owl:DatatypeProperty ;
+    life:defaultsTo true ;
+    rdfs:domain life:ActionDefinition ;
+    rdfs:range xsd:boolean ;
+    rdfs:comment "Whether its Thing can be used by only one at a time. Of several who want it at once, whoever already uses it goes first and the rest are ordered by a draw. All but the first have Failed." .
+
+life:occupiesOther a owl:DatatypeProperty ;
+    life:defaultsTo false ;
+    rdfs:domain life:ActionDefinition ;
+    rdfs:range xsd:boolean ;
+    rdfs:comment "Whether it interrupts what its Other was doing." .
+
+life:declinedWhen a owl:ObjectProperty ;
+    rdfs:domain life:ActionDefinition ;
+    rdfs:range life:Test ;
+    rdfs:comment "Its Other declines it when every one of these passes, Self being the Other. Without any it is never declined." .
+
+life:moves a owl:ObjectProperty ;
+    rdfs:domain life:ActionDefinition ;
+    rdfs:range life:Move ;
+    rdfs:comment "What it moves." .
+
+life:makes a owl:ObjectProperty ;
+    rdfs:domain life:ActionDefinition ;
+    rdfs:range life:Making ;
+    rdfs:comment "What it brings into the world. That is only ever a thing, never a creature or an egg." .
+
+life:staysInside a owl:DatatypeProperty ;
+    life:defaultsTo false ;
+    rdfs:domain life:ActionDefinition ;
+    rdfs:range xsd:boolean ;
+    rdfs:comment "Whether a doer inside a thing stays there. Otherwise it gets out when it starts this, unless this involves that thing." .
+
+life:effort a owl:DatatypeProperty ;
+    life:defaultsTo 0.0 ;
+    rdfs:domain life:ActionDefinition ;
+    rdfs:range xsd:double ;
+    life:unit life:Weight ; life:moreMeans "it is chosen less" ;
+    rdfs:comment "How much it counts against choosing it." .
+
+life:effortScaledBy a owl:ObjectProperty ;
+    rdfs:domain life:ActionDefinition ;
+    rdfs:range life:Factor ;
+    rdfs:comment "What makes its effort less for this doer: it is multiplied by all of these. Without any it is the same for all." .
+
+life:durationScaledBy a owl:ObjectProperty ;
+    rdfs:domain life:ActionDefinition ;
+    rdfs:range life:Factor ;
+    rdfs:comment "What makes it shorter for this doer: shortestSeconds and longestSeconds are multiplied by all of these as it starts, and it never lasts less than one second. Without any it is the same for all." .
+
+life:dullsNoticing a owl:DatatypeProperty ;
+    life:defaultsTo 0.0 ;
+    rdfs:domain life:ActionDefinition ;
+    rdfs:range xsd:double ;
+    life:unit life:Level ; life:moreMeans "less is learned by watching meanwhile" ;
+    rdfs:comment "How far doing it keeps the doer from noticing others. Signals still act on its body." .
+
+life:appeal a owl:ObjectProperty ;
+    rdfs:domain life:ActionDefinition ;
+    rdfs:range life:Pull ;
+    rdfs:comment "What draws a creature to it before anything is learned: the sum of these. What it hopes for and the creature's temper decide the rest of its choice." .
+
+life:hopes a owl:ObjectProperty ;
+    rdfs:domain life:ActionDefinition ;
+    rdfs:range life:Hope ;
+    rdfs:comment "The needs it can meet." .
+
+# =============================================================================
+# Learning and choosing
+# =============================================================================
+
+life:DimensionDefinition a owl:Class ;
+    rdfs:subClassOf life:Definition ;
+    life:idPrefix "Dimension" ;
+    life:forTheLiving "No impressions in it. What happened before isn't learned from again." ;
+    rdfs:comment "A way in which something can turn out good or bad for a creature, learned from what it did to one of its states. A push that used an expectation anywhere teaches nothing to that dimension, nor to another that learns from the same state." .
+
+life:learnsFrom a owl:ObjectProperty ;
+    rdfs:domain life:DimensionDefinition ;
+    rdfs:range life:StateDefinition ;
+    rdfs:comment "The state whose pushes it learns from. Drift is credited to nothing." .
+
+life:goodWhen a owl:DatatypeProperty ;
+    rdfs:domain life:DimensionDefinition ;
+    rdfs:range life:RiseOrFall ;
+    rdfs:comment "Whether it is good when the state Rises or when it Falls. The other way is bad." .
+
+life:fullOutcome a owl:DatatypeProperty ;
+    rdfs:domain life:DimensionDefinition ;
+    rdfs:range xsd:double ;
+    life:unit life:Level ; life:moreMeans "a creature learns more slowly" ;
+    rdfs:comment "The change of the state that counts as one whole piece of evidence." .
+
+life:credits a owl:DatatypeProperty ;
+    rdfs:domain life:DimensionDefinition ;
+    rdfs:range life:Credited ;
+    rdfs:comment "Whom and what the evidence goes to. It is shared out among those that took part, and also given to their kinds. A creature never credits itself: a cuddle speaks for whoever held it, and never for being the one that was held." .
+
+life:evidenceForHalf a owl:DatatypeProperty ;
+    rdfs:domain life:DimensionDefinition ;
+    rdfs:range xsd:double ;
+    life:unit life:Evidence ; life:moreMeans "a creature is slower to make up its mind" ;
+    rdfs:comment "The evidence at which a creature is half sure." .
+
+life:fadesHalfLifeDays a owl:DatatypeProperty ;
+    rdfs:domain life:DimensionDefinition ;
+    rdfs:range xsd:double ;
+    life:unit life:Days ; life:moreMeans "a creature remembers for longer" ;
+    rdfs:comment "The days in which half of the evidence that can fade is forgotten." .
+
+life:kindShare a owl:DatatypeProperty ;
+    rdfs:domain life:DimensionDefinition ;
+    rdfs:range xsd:double ;
+    life:unit life:Level ; life:moreMeans "a creature generalizes more" ;
+    rdfs:comment "How far what is expected of a kind counts for one of that kind the creature doesn't know." .
+
+life:lastingShare a owl:DatatypeProperty ;
+    life:defaultsTo 0.0 ;
+    rdfs:domain life:DimensionDefinition ;
+    rdfs:range xsd:double ;
+    life:unit life:Level ; life:moreMeans "more of what is learned early stays for life" ;
+    rdfs:comment "The share of new evidence that never fades, made smaller by the plasticity of imprintsDuring. New evidence can still outweigh it." .
+
+life:imprintsDuring a owl:ObjectProperty ;
+    rdfs:domain life:DimensionDefinition ;
+    rdfs:range life:WindowDefinition ;
+    rdfs:comment "The window whose plasticity decides how much lasts. Always together with lastingShare." .
+
+life:watchingShare a owl:DatatypeProperty ;
+    life:defaultsTo 0.0 ;
+    rdfs:domain life:DimensionDefinition ;
+    rdfs:range xsd:double ;
+    life:unit life:Level ; life:moreMeans "more is learned by watching" ;
+    rdfs:comment "What a creature learns about the same cues from noticing what a push did to another, as a share of having felt it. Only when the state is visible, and the other's level moved that way overall in the step." .
+
+life:delay a owl:ObjectProperty ;
+    rdfs:domain life:DimensionDefinition ;
+    rdfs:range life:Delay ;
+    rdfs:comment "When it is there, credit goes to the traces of an earlier signal and not to what took part in the push." .
+
+life:DriveDefinition a owl:Class ;
+    rdfs:subClassOf life:Definition ;
+    life:idPrefix "Drive" ;
+    life:forTheLiving "The drive from then on, as strongly as its factors say." ;
+    rdfs:comment "Something a creature needs or wants, as strongly as its scaledBy let it. It seeks one dimension, and nothing says what will satisfy it: that is learned." .
+
+life:TemperDefinition a owl:Class ;
+    rdfs:subClassOf life:Definition ;
+    life:idPrefix "Temper" ;
+    life:forTheLiving "Nothing of its own. What it changes for them comes with the definitions that use it." ;
+    rdfs:comment "How much four things count whenever a creature chooses." .
+
+life:caution a owl:ObjectProperty ;
+    rdfs:domain life:TemperDefinition ;
+    rdfs:range life:Pull ;
+    rdfs:comment "How much a bad expectation of whoever and whatever takes part counts against an action. More makes it avoid what once went wrong. Need never makes it more cautious." .
+
+life:curiosity a owl:ObjectProperty ;
+    rdfs:domain life:TemperDefinition ;
+    rdfs:range life:Pull ;
+    rdfs:comment "How much not being sure counts for an action." .
+
+life:boredom a owl:ObjectProperty ;
+    rdfs:domain life:TemperDefinition ;
+    rdfs:range life:Pull ;
+    rdfs:comment "How much weariness of an action counts against it." .
+
+life:noise a owl:ObjectProperty ;
+    rdfs:domain life:TemperDefinition ;
+    rdfs:range life:Pull ;
+    rdfs:comment "How much chance counts. The less it is, the more surely the best action is chosen." .
+
+life:boredomStep a owl:DatatypeProperty ;
+    rdfs:domain life:TemperDefinition ;
+    rdfs:range xsd:double ;
+    life:unit life:Level ; life:moreMeans "a creature looks for something else sooner" ;
+    rdfs:comment "How much wearier of an action its doer becomes each time it ends." .
+
+life:boredomHalfLifeHours a owl:DatatypeProperty ;
+    rdfs:domain life:TemperDefinition ;
+    rdfs:range xsd:double ;
+    life:unit life:Hours ; life:moreMeans "a creature stays tired of things for longer" ;
+    rdfs:comment "The hours in which weariness halves." .
+
+# =============================================================================
+# The other parts
+# =============================================================================
+
+life:Move a owl:Class ;
+    rdfs:subClassOf life:Part ;
+    rdfs:comment "What an action moves, and when. Given to a creature a thing is held, and given to a caretaker it is put in the caretaker's place." .
+
+life:what a owl:DatatypeProperty ;
+    rdfs:domain life:Move ;
+    rdfs:range life:Movement ;
+    rdfs:comment "What goes where, by role." .
+
+life:at a owl:DatatypeProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Move life:Making ) ] ;
+    rdfs:range life:Moment ;
+    rdfs:comment "When it moves, or is made." .
+
+life:Making a owl:Class ;
+    rdfs:subClassOf life:Part ;
+    rdfs:comment "New things that an action makes, and when." .
+
+life:madeKind a owl:ObjectProperty ;
+    rdfs:domain life:Making ;
+    rdfs:range life:ThingKindDefinition ;
+    rdfs:comment "The kind of thing. Each is new, with the levels its kind startsWith." .
+
+life:goesTo a owl:DatatypeProperty ;
+    rdfs:domain life:Making ;
+    rdfs:range life:Destination ;
+    rdfs:comment "Where they go." .
+
+life:howMany a owl:DatatypeProperty ;
+    rdfs:domain life:Making ;
+    rdfs:range xsd:integer ;
+    life:unit life:Count ; life:moreMeans "there are more each time" ;
+    rdfs:comment "How many it makes each time." .
+
+life:Pull a owl:Class ;
+    rdfs:subClassOf life:Part ;
+    rdfs:comment "Something that counts in a creature's choice, by its weight and as far as its scaledBy let it." .
+
+life:weight a owl:DatatypeProperty ;
+    rdfs:domain life:Pull ;
+    rdfs:range xsd:double ;
+    life:unit life:Weight ; life:moreMeans "it counts more" ;
+    rdfs:comment "How much it counts at full." .
+
+life:Hope a owl:Class ;
+    rdfs:subClassOf life:Part ;
+    rdfs:comment "How an action can meet a need. For a drive that seeks the same dimension, it counts for the action as far as its roles in from and the action itself are expected to be good. Two comforts beat one, but never count for more than the whole need." .
+
+life:from a owl:DatatypeProperty ;
+    rdfs:domain life:Hope ;
+    rdfs:range life:RoleBesidesDoer ;
+    rdfs:comment "The roles it is hoped for from." .
+
+life:seeks a owl:ObjectProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Hope life:DriveDefinition ) ] ;
+    rdfs:range life:DimensionDefinition ;
+    rdfs:comment "What is hoped for." .
+
+life:Delay a owl:Class ;
+    rdfs:subClassOf life:Part ;
+    rdfs:comment "That an outcome is felt long after its cause. The credit goes to the traces of a signal, more to a stronger and to a more recent one. Without a trace nothing is learned." .
+
+life:hours a owl:DatatypeProperty ;
+    rdfs:domain life:Delay ;
+    rdfs:range xsd:double ;
+    life:unit life:Hours ; life:moreMeans "older causes are still blamed or praised" ;
+    rdfs:comment "How many hours back a cause is looked for. A trace is kept this long." .
+
+life:creditHalfLifeHours a owl:DatatypeProperty ;
+    rdfs:domain life:Delay ;
+    rdfs:range xsd:double ;
+    life:unit life:Hours ; life:moreMeans "older causes get more of the credit, and the latest less" ;
+    rdfs:comment "The hours in which a trace comes to count half as much." .
+
+life:uneventful a owl:DatatypeProperty ;
+    rdfs:domain life:Delay ;
+    rdfs:range xsd:double ;
+    life:unit life:Evidence ; life:moreMeans "a creature forgives sooner" ;
+    rdfs:comment "The good evidence a trace gives, once, when its hours pass without any bad outcome having been credited to it." .

@@ -1,0 +1,612 @@
+"""Breaks the stories one at a time, and then tells them differently in ways that must stay allowed."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from pathlib import Path
+
+import pytest
+from conftest import Case, Copy
+from morrow_ontology.cli import ROOT
+from morrow_ontology.model import load
+from morrow_ontology.stories import read_all
+
+EVIDENCE = {"goodFading": 3, "goodLasting": 0, "badFading": 0, "badLasting": 0, "lastSecond": 3600}
+FRIGHTENED = 10368120  # when Pip has just been given nasty medicine, in the story of the blanket
+
+
+def telling(file: str, change: Callable[[dict[str, dict]], object]) -> Callable[[Copy], object]:
+    return lambda life: life.retell(file, change)
+
+
+def knows(cue: str, dimension: str = "Comforting") -> Callable[[dict[str, dict]], object]:
+    """Pip starts out with a good impression of something."""
+    impression = {"cue": f"life:{cue}", "dimension": f"life:Dimension_{dimension}", **EVIDENCE}
+    return lambda told: told["Pip"].update(impressions=impression)
+
+
+def meal_not_forgotten(told: dict[str, dict]) -> None:
+    """Pip starts out still waiting for how an apple turns out."""
+    told["Pip"]["traces"] = {
+        "dimension": "life:Dimension_Safe",
+        "source": "life:RottenApple",
+        "signal": "life:Signal_Nourishment",
+        "cues": ["life:ThingKind_Apple"],
+        "dose": 60,
+        "firstSecond": 172000,
+        "lastSecond": 172100,
+        "badOutcome": True,
+    }
+
+
+PARTS = {side: {"block": "life:Block_Back", "address": "bud", "onSide": side} for side in ("Original", "Mirrored")}
+
+
+def grown_body() -> dict:
+    """A pair of sheets on the back, as a save holds them."""
+    place = {"onRegion": "life:Region_Back", "along": 0.6, "around": 0.05, "leaning": 0.5, "turned": 0.1}
+    measures = [{"channel": "life:Channel_Length", "level": 0.8}, {"channel": "life:Channel_Hue", "level": 0.3}]
+    return {
+        "bodyParts": [{**part, **place, "measures": measures} for part in PARTS.values()],
+        "committedDirections": [{**part, "direction": "life:Direction_Spread"} for part in PARTS.values()],
+        "committedMeasures": [{**part, "channel": "life:Channel_Hue", "level": 0.3, "suppressed": False} for part in PARTS.values()],
+    }
+
+
+def must(*claims: dict) -> Callable[[dict[str, dict]], object]:
+    return lambda told: told["Story"].update(must=list(claims))
+
+
+def stress(whose: str, second: int, **other: object) -> dict:
+    return {"levelOf": "life:State_Stress", "whose": f"life:{whose}", "atSecond": second, **other}
+
+
+def webbing(whose: str) -> dict:
+    return {"levelOf": "life:Gene_Webbing", "whose": f"life:{whose}", "atSecond": 12960000}
+
+
+def expected(cue: str, dimension: str = "Comforting", second: int = FRIGHTENED) -> dict:
+    return {"expectationIn": f"life:Dimension_{dimension}", "mindOf": "life:Pip", "expectedOf": f"life:{cue}", "atSecond": second}
+
+
+def drawn(action: str, second: int = FRIGHTENED, **involving: str) -> dict:
+    people = {"involving": {role: f"life:{name}" for role, name in involving.items()}} if involving else {}
+    return {"inclinationTo": f"life:Action_{action}", "mindOf": "life:Pip", "atSecond": second, **people}
+
+
+def happens(event: str, after: int = 0, **fields: object) -> dict:
+    return {"takesPlace": f"life:{event}", "fromSecond": FRIGHTENED + after, "bySecond": FRIGHTENED + 3600, **fields}
+
+
+def wrapped_in(told: dict[str, dict], **participants: str) -> None:
+    told["Story"]["repeats"][1]["input"]["payload"]["participants"] = participants
+
+
+FORM = {
+    "a story that isn't JSON": Case(
+        lambda c: (c.root / "ontology/samples/stories/blanket.jsonld").write_text("{", encoding="utf-8"),
+        "blanket.jsonld: this isn't valid JSON",
+    ),
+    "a story with a context of its own": Case(
+        lambda c: c.edit("samples/stories/blanket.jsonld", '"../../context.jsonld"', "{}"), "blanket.jsonld: must hold only"
+    ),
+    "a file with no story": Case(telling("blanket", lambda told: told.pop("Story")), "blanket.jsonld: must hold exactly one Story"),
+    "the same story twice": Case(
+        telling("touch", lambda told: told["Story"].update({"@id": "life:Story_Watching"})), "watching.jsonld: Story_Watching is told twice"
+    ),
+    "a definition in a story": Case(
+        telling("blanket", lambda told: told.update(Quilt={"@id": "life:ThingKind_Quilt", "@type": "ThingKindDefinition"})),
+        'has @type "ThingKindDefinition", but a story holds only itself and entities, and never a definition (rule: Ontology 6)',
+    ),
+    "a pet named like a definition": Case(
+        telling("blanket", lambda told: told["Owner"].update({"@id": "life:Gene_EarGrowth"})),
+        "Gene_EarGrowth is already the name of something",
+    ),
+    "a place that was born": Case(
+        telling("blanket", lambda told: told["Room"].update(beganSecond=0)), "blanket.jsonld: Room.beganSecond is nothing a Place has"
+    ),
+    "a level that isn't one": Case(
+        telling("touch", lambda told: told["Pip"].update(stateLevels={"life:State_Stress": 4})),
+        "touch.jsonld: Pip.stateLevels.life:State_Stress is 4",
+    ),
+    "someone who isn't there at all": Case(
+        telling("blanket", lambda told: told["Pip"].update(whereabouts={"inPlace": "life:Attic"})),
+        "blanket.jsonld: Story_Blanket.Pip.whereabouts.inPlace",
+    ),
+    "a result that says how much": Case(
+        telling("touch", lambda told: told["Story"]["must"][0].update(byHowMuch=0.2)),
+        "Story_Touch.must[0].byHowMuch is not a field of Comparison",
+    ),
+    "a story that shows nothing": Case(
+        telling("touch", lambda told: told["Story"].pop("must")), "touch.jsonld: Story_Touch: A story needs at least one result"
+    ),
+    "results with a field for an amount": Case(
+        lambda c: c.append(
+            "schema/core/core.ttl",
+            "life:byHowMuch a owl:DatatypeProperty ; rdfs:domain life:Comparison ; rdfs:range xsd:double ;\n"
+            '    life:unit life:Level ; life:moreMeans "a larger difference" ; rdfs:comment "Added by a test." .',
+        ),
+        "byHowMuch: A story's result compares, orders, or says that something happens or never does.",
+        "ResultsNeverMeasureRule",
+    ),
+    "an amount shared with something else": Case(
+        lambda c: c.edit(
+            "schema",
+            "    rdfs:domain life:PushEffect ;\n    rdfs:range xsd:double ;",
+            "    rdfs:domain [ a owl:Class ; owl:unionOf ( life:PushEffect life:LevelObservation ) ] ;\n    rdfs:range xsd:double ;",
+        ),
+        "amount: A story's result compares, orders, or says that something happens or never does.",
+        "ResultsNeverMeasureRule",
+    ),
+    "a story with a lucky seed": Case(
+        telling("grandchild", lambda told: told["Home"].update(seed=7, createdAt=0, rulesVersion=1)),
+        "A story holds whatever the seed, so it can't choose one. Say inSomeWorld of what is left to chance. (rule: Checks 2)",
+        "StoryHasNoSeedRule",
+    ),
+}
+
+START = {
+    "a pet that is nowhere": Case(
+        telling("blanket", lambda told: told["Pip"].pop("whereabouts")), "blanket.jsonld: Pip needs whereabouts: a Creature can't be there"
+    ),
+    "a thing of no kind": Case(telling("blanket", lambda told: told["FirstBlanket"].pop("thingKind")), "FirstBlanket needs thingKind"),
+    "a pet that was never born": Case(telling("blanket", lambda told: told["Pip"].pop("beganSecond")), "Pip needs beganSecond"),
+    "no world": Case(telling("blanket", lambda told: told.pop("Home")), "must start with exactly one World"),
+    "a blanket that rots": Case(
+        telling("blanket", lambda told: told["FirstBlanket"].update(stateLevels={"life:State_Rot": 1})),
+        "FirstBlanket.stateLevels gives it State_Rot, which no ThingKind_Blanket has",
+    ),
+    "a pet born tomorrow": Case(
+        telling("blanket", lambda told: told["Pip"].update(beganSecond=90000)), "Pip.beganSecond is after the story begins"
+    ),
+    "a feeling left over from a step nobody lived": Case(
+        telling(
+            "blanket",
+            lambda told: told["Pip"].update(
+                pushEffects={"state": "life:State_Stress", "influence": "life:Influence_CoverOnStress", "amount": -0.1}
+            ),
+        ),
+        "Pip.pushEffects is made anew in every step, so a story can't start with it",
+    ),
+    "two impressions of one person": Case(
+        telling("touch", lambda told: told["Pip"].update(impressions=[told["Pip"]["impressions"]] * 2)),
+        "Pip.impressions has two records with the same cue and dimension",
+    ),
+}
+
+ASKED = {
+    "a caretaker who hides": Case(
+        telling(
+            "touch",
+            lambda told: told["Story"]["inputs"][0].update(
+                payload={"action": "life:Action_Hop", "participants": {"doer": "life:Owner"}},
+            ),
+        ),
+        "has a Caretaker do Action_Hop, but only a Creature can",
+    ),
+    "wrapping it in nothing": Case(
+        telling("blanket", lambda told: wrapped_in(told, doer="life:Owner", other="life:Pip")),
+        "Story_Blanket.repeats[1].input.payload needs a Thing, but Action_WrapUp involves Doer, Other, Thing",
+    ),
+    "wrapping it in cheese": Case(
+        telling(
+            "blanket",
+            lambda told: (
+                told.update(Cheese={**told["FirstBlanket"], "@id": "life:Cheese", "thingKind": "life:ThingKind_Cheese"}),
+                wrapped_in(told, doer="life:Owner", other="life:Pip", thing="life:Cheese"),
+            ),
+        ),
+        "speaks of Action_WrapUp with Doer Owner (Caretaker), Other Pip (Creature), Thing Cheese (ThingKind_Cheese), but that can never be",
+    ),
+    "something asked before the start": Case(
+        telling("touch", lambda told: told["Story"]["inputs"][0].update(second=5)), "is sent at 5, but the story begins at 172800"
+    ),
+    "something that was already done": Case(
+        telling("touch", lambda told: told["Story"]["inputs"][0].update(appliedSecond=172860)), "has an appliedSecond, but nothing has been"
+    ),
+    "a newcomer with a name that is taken": Case(
+        telling("blanket", lambda told: told["Story"]["arrivals"][0].update(newcomer="life:FirstBlanket")),
+        "arrivals[0] brings FirstBlanket, but that is already the name of something else",
+    ),
+    "the same id twice": Case(
+        telling("touch", lambda told: told["Story"]["inputs"][1].update(inputId="hold-pip")), "inputId is hold-pip a second time"
+    ),
+    "two things at the very same time": Case(
+        telling("touch", lambda told: told["Story"]["inputs"][2].update(sequence=1)), "has the same second and sequence as another input"
+    ),
+    "someone brought by nobody": Case(
+        telling("blanket", lambda told: told["Story"]["arrivals"][0].update(broughtBy="medicine-again")),
+        "says SecondBlanket is brought by medicine-again, which is no input that brings anyone",
+    ),
+    "a stranger who acts before arriving": Case(
+        telling("watching", lambda told: told["Story"]["inputs"][2].update(second=1040000)),
+        "speaks of Stranger, who isn't there at 1040000",
+    ),
+}
+
+CLAIMED = {
+    "comparing what the story starts with": Case(
+        telling("touch", must({"more": stress("Pip", 172800), "less": stress("Moss", 172800)})),
+        "Story_Touch.must[0] only compares what the story starts with, so it shows nothing",
+    ),
+    "looking at what was before the story": Case(
+        telling("touch", must({"more": stress("Pip", 100), "less": stress("Pip", 172870)})), "looks at 100, before the story begins"
+    ),
+    "asking one pet what another would do": Case(
+        telling(
+            "watching",
+            must({"more": drawn("Hide", 1044120, doer="Moss", thing="Box"), "less": drawn("Hide", 1044120, thing="OtherBox")}),
+        ),
+        "asks Pip, but has Moss do it",
+    ),
+    "thunder that somebody makes": Case(
+        telling("blanket", must({"inSomeWorld": happens("Happening_Thunder", involving={"doer": "life:Pip"})})),
+        "names a Doer, but Happening_Thunder happens by itself",
+    ),
+    "comparing genes the story gives": Case(
+        telling("grandchild", must({"more": webbing("ChildOfFern"), "less": webbing("ChildOfSedge")})),
+        "Story_Grandchild.must[0] only compares what the story starts with",
+    ),
+    "comparing stress with hunger": Case(
+        telling("touch", must({"more": stress("Pip", 172860), "less": stress("Pip", 172860, levelOf="life:State_Energy")})),
+        "Story_Touch.must[0] compares two different things",
+    ),
+    "comparing something with itself": Case(
+        telling("touch", must({"more": stress("Pip", 172860), "less": stress("Pip", 172860)})), "must[0] compares something with itself"
+    ),
+    "a level a thing doesn't have": Case(
+        telling("blanket", must({"more": stress("Pip", FRIGHTENED), "less": stress("FirstBlanket", FRIGHTENED)})),
+        "reads State_Stress, which FirstBlanket doesn't have",
+    ),
+    "a signal as if it lasted": Case(
+        telling(
+            "touch",
+            must({"more": stress("Pip", 172870, levelOf="life:Signal_Cover"), "less": stress("Moss", 172870, levelOf="life:Signal_Cover")}),
+        ),
+        "reads Signal_Cover, but a signal is only there while something gives it off",
+    ),
+    "expecting what nothing teaches": Case(
+        telling("blanket", must({"more": expected("Owner", "Safe"), "less": expected("Vet", "Safe")})),
+        "can never be so: nothing teaches a creature good Dimension_Safe of Owner",
+    ),
+    "knowing what hasn't come yet": Case(
+        telling("blanket", must({"more": expected("FirstBlanket", second=90000), "less": expected("SecondBlanket", second=90000)})),
+        "speaks of SecondBlanket, who isn't there at 90000",
+    ),
+    "wanting to hide in a blanket": Case(
+        telling("blanket", must({"more": drawn("Hide", thing="FirstBlanket"), "less": drawn("Hide", thing="SecondBlanket")})),
+        "speaks of Action_Hide with Doer Pip (Creature), Thing FirstBlanket (ThingKind_Blanket), but that can never be done",
+    ),
+    "wanting to hide in nothing in particular": Case(
+        telling("blanket", must({"more": drawn("Hide"), "less": drawn("Hide", FRIGHTENED - 60)})), "needs a Thing, but Action_Hide involves"
+    ),
+    "wanting what a caretaker does": Case(
+        telling("blanket", must({"more": drawn("Cuddle", other="Owner"), "less": drawn("Cuddle", other="Vet")})),
+        "has a Creature do Action_Cuddle, but only a Caretaker can",
+    ),
+    "refusing what nobody refuses": Case(
+        telling("blanket", must(happens("Action_GiveMedicine", endingAs="Declined"))),
+        "speaks of Action_GiveMedicine being Declined, but nobody ever declines that",
+    ),
+    "thunder that fails": Case(
+        telling("blanket", must({"inSomeWorld": happens("Happening_Thunder", endingAs="Failed")})), "but a happening is always Completed"
+    ),
+    "something that was so before": Case(
+        telling("blanket", must(happens("Action_Hop", after=3600 - FRIGHTENED))), "but only what ends after 3600 is part of the story"
+    ),
+    "never, in some world": Case(
+        telling("blanket", lambda told: told["Story"].update(mustNever={"inSomeWorld": happens("Action_Hop")})),
+        "Story_Blanket.mustNever[0] is a PossibleOutcome, which only makes sense as something that must be",
+    ),
+    "closing the app before it opened": Case(
+        telling("time-away", must({"sameWhenClosedAt": 5, "bySecond": 259200})), "closes the app at 5, which is not between"
+    ),
+}
+
+ASSUMED = {
+    "a blanket it already loves": Case(
+        telling("blanket", knows("FirstBlanket")),
+        "Pip.impressions[0]: Pip starts with an impression of FirstBlanket, but Story_Blanket.must[1].more is meant",
+    ),
+    "a love of all blankets": Case(telling("blanket", knows("ThingKind_Blanket")), "Pip starts with an impression of ThingKind_Blanket"),
+    "a habit it already has": Case(
+        telling("blanket", knows("Action_BringForComfort")), "Pip starts with an impression of Action_BringForComfort"
+    ),
+    "someone it already trusts to bring it to": Case(telling("blanket", knows("Owner")), "Pip starts with an impression of Owner"),
+    "a blanket it already finds fun": Case(
+        telling("blanket", knows("FirstBlanket", "Fun")), "Pip starts with an impression of FirstBlanket, but Story_Blanket.must[2].more"
+    ),
+    "a box it already knows": Case(
+        telling("watching", knows("Box")), "watching.jsonld: Pip.impressions[0]: Pip starts with an impression of Box"
+    ),
+    "apples it already suspects": Case(
+        telling("apple", knows("ThingKind_Apple", "Safe")), "Pip starts with an impression of ThingKind_Apple"
+    ),
+    "a meal it already regrets": Case(
+        telling("apple", meal_not_forgotten), "Pip.traces[0]: Pip starts with an impression of ThingKind_Apple"
+    ),
+    "a pet that already means to hide": Case(
+        telling(
+            "watching",
+            lambda told: told["Pip"].update(
+                currentIntent={
+                    "action": "life:Action_Hide",
+                    "participants": {"doer": "life:Pip", "thing": "life:Box"},
+                    "settleSecond": 1036801,
+                }
+            ),
+        ),
+        "is meant to show Action_Hide, but Pip already has that as its currentIntent when the story begins",
+    ),
+}
+
+BUD = PARTS["Original"]
+
+
+def _branch() -> dict:
+    """Another part, on the one that is there."""
+    place = {"onSprout": "bud", "along": 1, "around": 0, "leaning": 0, "turned": 0}
+    return {**BUD, "address": "branch", **place, "measures": {"channel": "life:Channel_Length", "level": 0.4}}
+
+
+def fern(change: Callable[[dict], object]) -> Callable[[Copy], object]:
+    """Changes the block with three sprouts that the child of Fern carries."""
+    return telling("grandchild", lambda told: change(told["ChildOfFern"]["firstSet"]["blocks"][0]))
+
+
+def grown(**changes: object) -> Callable[[Copy], object]:
+    """Pip has a grown body, with some of it changed."""
+    return telling("blanket", lambda told: told["Pip"].update(**{**grown_body(), **changes}))
+
+
+def friend(told: dict[str, dict], **fields: object) -> None:
+    """Pip has met somebody from another world, and thinks well of them."""
+    seen = {"nameShown": "Bramble", "species": "life:Species_Morrow", "lastSecond": 3000, **grown_body()}
+    del seen["committedMeasures"]
+    told["Bramble"] = {"@id": "life:Bramble", "@type": "Outsider", "key": "their-world/1", "lastSeen": seen, **fields}
+    knows("Bramble", "Fun")(told)
+
+
+def egg(told: dict[str, dict], **fields: object) -> None:
+    """There is an egg in the room, whose parents live elsewhere."""
+    for name in ("Bramble", "Thistle"):
+        told[name] = {"@id": f"life:{name}", "@type": "Outsider", "key": f"their-world/{name}"}
+    told["Egg"] = {
+        "@id": "life:Egg",
+        "@type": "Creature",
+        "species": "life:Species_Morrow",
+        "beganSecond": 0,
+        "whereabouts": {"inPlace": "life:Room"},
+        "key": "pairing-1/first",
+        "geneticOrigin": "pairing-1/first",
+        "descent": {"firstParent": "life:Bramble", "secondParent": "life:Thistle"},
+        **fields,
+    }
+
+
+def warmed(told: dict[str, dict], action: str = "WarmEgg") -> None:
+    egg(told)
+    warming = {"action": f"life:Action_{action}", "participants": {"doer": "life:Owner", "other": "life:Egg"}}
+    told["Story"]["inputs"].append({"inputId": "warm", "second": 7200, "sequence": 5, "payload": warming})
+
+
+LIVES = {
+    "an egg with a cold": Case(
+        telling("blanket", lambda told: egg(told, ailments={"serial": 7, "illness": "life:Illness_Cold", "onsetSecond": 5})),
+        "Egg: An egg never falls ill and never dies",
+    ),
+    "an egg that died": Case(
+        telling("blanket", lambda told: egg(told, death={"second": 5, "diedOf": "life:Egg"})), "Egg: An egg never falls ill and never dies"
+    ),
+    "an egg of nobody": Case(
+        telling("blanket", lambda told: told["Pip"].pop("hatchedSecond")), "Pip is an egg, so it needs a descent with its two parents"
+    ),
+    "an egg with a mood": Case(
+        telling("blanket", lambda told: egg(told, stateLevels={"life:State_Stress": 0.5})), "gives it State_Stress, which no Egg has"
+    ),
+    "feeding an egg": Case(
+        telling("blanket", lambda told: warmed(told, "Cuddle")), "speaks of Action_Cuddle with Doer Owner (Caretaker), Other Egg"
+    ),
+    "hatching before it began": Case(
+        telling("blanket", lambda told: told["Pip"].update(beganSecond=50, hatchedSecond=40)), "Pip hatched before it began"
+    ),
+    "a child of one": Case(
+        telling("grandchild", lambda told: told["Grandchild"]["descent"].update(secondParent="life:ChildOfFern")),
+        "Story_Grandchild.Grandchild.descent",
+    ),
+    "a child of itself": Case(
+        telling("grandchild", lambda told: told["Grandchild"]["descent"].update(secondParent="life:Grandchild")),
+        "Grandchild descends from itself",
+    ),
+    "a child of nobody known": Case(
+        telling("grandchild", lambda told: told["Grandchild"].update(hatchedSecond=7776000) or told["Grandchild"].pop("descent")),
+        "Grandchild lives here, so all of its lineage is known: it needs both descent and geneticOrigin",
+    ),
+    "a child of a blanket": Case(
+        telling("blanket", lambda told: egg(told, descent={"firstParent": "life:FirstBlanket", "secondParent": "life:Bramble"})),
+        "Story_Blanket.Egg.descent.firstParent",
+    ),
+    "somebody from elsewhere without a key": Case(
+        telling("blanket", lambda told: friend(told) or told["Bramble"].pop("key")),
+        "Bramble needs key: a Outsider can't be there without it",
+    ),
+    "two strangers with one key": Case(
+        telling("blanket", lambda told: egg(told) or told["Thistle"].update(key="their-world/Bramble")),
+        "Thistle has the key of Bramble, but a key belongs to one individual",
+    ),
+    "a key that says nothing": Case(telling("blanket", lambda told: told["Pip"].update(key="")), "Pip.key says nothing"),
+    "holding somebody who lives elsewhere": Case(
+        telling("touch", lambda told: friend(told) or told["Story"]["inputs"][0]["payload"]["participants"].update(other="life:Bramble")),
+        "payload.participants.other",
+    ),
+    "putting somebody from elsewhere in the room": Case(
+        telling("blanket", lambda told: friend(told, whereabouts={"inPlace": "life:Room"})), "Bramble.whereabouts is nothing a Outsider has"
+    ),
+    "a founder who comes late": Case(
+        telling(
+            "touch",
+            lambda told: told["Story"]["inputs"][0].update(payload={"founds": "life:Species_Morrow", "location": {"inPlace": "life:Room"}}),
+        ),
+        "founds somebody at 172860, but founders begin only in a world's first second",
+    ),
+    "a pet that is fond of itself": Case(
+        telling("blanket", knows("Pip")), "Pip.impressions has one of Pip, but nobody ever learns anything about themselves"
+    ),
+    "asking a pet what it expects of itself": Case(
+        telling("blanket", must({"more": expected("Pip"), "less": expected("Owner")})),
+        "asks what Pip expects of itself, but nobody ever learns",
+    ),
+    # Genomes and bodies in a save, by the same rules as what founders begin with
+    "a genome with one address twice": Case(
+        fern(lambda block: block["sprouts"][1].update(address="bud", onRegion="life:Region_Back") or block["sprouts"][1].pop("onSprout")),
+        "ChildOfFern.firstSet.blocks[0] has two occurrences at bud",
+    ),
+    "a branch that lost its stem": Case(
+        fern(lambda block: block["sprouts"].pop(1)), "is attached to fern-line/extend/bud, but there is no such sprout in the same block"
+    ),
+    "a genome with a block twice": Case(
+        telling("grandchild", lambda told: told["ChildOfFern"]["firstSet"]["blocks"].append(told["ChildOfFern"]["secondSet"]["blocks"][0])),
+        "ChildOfFern.firstSet has Block_Back twice",
+    ),
+    "a part on nothing": Case(
+        grown(bodyParts=[{**grown_body()["bodyParts"][0], "onRegion": None, "onSprout": "stem"}]), "Pip.bodyParts[0].onRegion is null"
+    ),
+    "a part on one that isn't there": Case(
+        grown(bodyParts=[{k: v for k, v in {**part, "onSprout": "stem"}.items() if k != "onRegion"} for part in grown_body()["bodyParts"]]),
+        "Pip.bodyParts[0] is attached to stem, but there is no such part on its side or in the middle",
+    ),
+    "one part twice": Case(
+        grown(bodyParts=grown_body()["bodyParts"][:1] * 2), "Pip.bodyParts has two records with the same block and address and onSide"
+    ),
+    "a decision about no part": Case(
+        grown(committedDirections={**BUD, "address": "stem", "direction": "life:Direction_Spread"}),
+        "Pip.committedDirections[0] is about Block_Back stem Original, but it has no such part",
+    ),
+    "a part that joins itself": Case(
+        grown(committedJoins={**BUD, "joinedBlock": "life:Block_Back", "joinedAddress": "bud", "joinedSide": "Original"}),
+        "Pip.committedJoins[0] joins a part with itself",
+    ),
+}
+
+BROKEN: dict[str, Case] = {**FORM, **START, **ASKED, **CLAIMED, **ASSUMED, **LIVES}
+
+
+@pytest.mark.parametrize("case", BROKEN.values(), ids=BROKEN.keys())
+def test_the_build_catches(life: Copy, case: Case) -> None:
+    case.check(life)
+
+
+def test_there_must_be_stories(life: Copy) -> None:
+    for path in (life.root / "ontology/samples/stories").glob("*.jsonld"):
+        path.unlink()
+    assert life.problems() == ["Stories: there are no stories in ontology/samples/stories"]
+
+
+# ---- What must stay allowed ----
+
+HONEST = {
+    # What a pet already knows, as long as it isn't what the story shows
+    "a pet that already loves cheese": telling("blanket", knows("ThingKind_Cheese", "Nourishing")),
+    "an older pet that already knows the box": telling(
+        "watching",
+        lambda told: told["Moss"].update(
+            impressions={"cue": "life:Box", "dimension": "life:Dimension_Comforting", **EVIDENCE},
+        ),
+    ),
+    "a pet with a grown body": telling(
+        "blanket",
+        lambda told: told["Pip"].update(traitLevels={"life:Trait_BodySize": 0.8}, **grown_body()),
+    ),
+    "a friend from another world": telling("touch", lambda told: friend(told) or told["Pip"].pop("impressions")),
+    "a friend whose family is known in part": telling(
+        "blanket",
+        lambda told: (
+            friend(told, geneticOrigin="their-world/1", descent={"firstParent": "life:Old", "secondParent": "life:Older"}),
+            told.update(
+                {
+                    "Old": {"@id": "life:Old", "@type": "Outsider", "key": "their-world/2", "descent": {"foundedIn": "their-world"}},
+                    "Older": {"@id": "life:Older", "@type": "Outsider", "key": "third-world/4"},
+                }
+            ),
+        ),
+    ),
+    "two histories that claim the same pet": telling("blanket", lambda told: friend(told) or told["Pip"].update(key="their-world/1")),
+    "an egg that is kept warm": telling("blanket", warmed),
+    "twins": telling(
+        "blanket",
+        lambda told: (
+            egg(told),
+            told.update(Twin={**told["Egg"], "@id": "life:Twin", "key": "pairing-1/second"}),
+        ),
+    ),
+    "a genome with what this version doesn't know": fern(
+        lambda block: block.update(unknowns={"unknownName": "Gene_Whistling", "rulesVersion": 9, "content": '{"level": 1}'})
+    ),
+    "two parts that became one": telling(
+        "blanket",
+        lambda told: told["Pip"].update(
+            bodyParts=[*grown_body()["bodyParts"], _branch()],
+            committedJoins={**BUD, "joinedBlock": "life:Block_Back", "joinedAddress": "branch", "joinedSide": "Original"},
+        ),
+    ),
+    "a mini-game that went well": telling("touch", lambda told: told["Story"]["inputs"][0]["payload"].update(howWell=0.9)),
+    # Other lives of the same kind
+    "far fewer evenings": telling("blanket", lambda told: told["Story"]["repeats"][1].update(times=2)),
+    "comparing two pets": telling("touch", must({"more": stress("Moss", 173460), "less": stress("Pip", 173460)})),
+    "comparing before with after": telling("touch", must({"more": stress("Pip", 172800), "less": stress("Pip", 173160)})),
+    "remembering a thing that is gone": telling(
+        "apple",
+        must({"more": expected("LateApple", "Safe", 1382400), "less": expected("FreshApple", "Safe", 1382400)}),
+    ),
+    "something with whoever happens to be there": telling("blanket", must({"inSomeWorld": happens("Action_Hop")})),
+    "a storm some day": telling("blanket", must({"inSomeWorld": happens("Happening_Thunder")})),
+    "never doing what it could": telling(
+        "touch",
+        lambda told: told["Story"].update(
+            mustNever={
+                "takesPlace": "life:Action_Cuddle",
+                "endingAs": "Failed",
+                "fromSecond": 172860,
+                "bySecond": 173460,
+                "involving": {"other": "life:Pip"},
+            }
+        ),
+    ),
+    "a worn-out ball that is gone": telling(
+        "time-away",
+        lambda told: told.update(
+            OldBall={"@id": "life:OldBall", "@type": "Thing", "thingKind": "life:ThingKind_Ball", "goneSecond": 500},
+        ),
+    ),
+}
+
+
+@pytest.mark.parametrize("change", HONEST.values(), ids=HONEST.keys())
+def test_the_build_accepts(life: Copy, change: Callable[[Copy], object]) -> None:
+    change(life)
+    assert life.problems() == []
+
+
+# ---- The stories themselves ----
+
+
+def test_every_story_the_rules_were_made_for_is_told() -> None:
+    told, problems = read_all(load(ROOT))
+    assert problems == []
+    names = {"Blanket", "Watching", "Apple", "LastApple", "Grandchild", "Touch", "TimeAway"}
+    assert {f"Story_{name}" for name in names} <= {story.name for story in told}
+
+
+def test_a_story_knows_its_cast_and_when_they_come() -> None:
+    told, _ = read_all(load(ROOT))
+    story = next(story for story in told if story.name == "Story_Blanket")
+    second = story.cast["SecondBlanket"]
+    assert (story.begins, second.entity, second.kind, second.since) == (3600, "Thing", "ThingKind_Blanket", 10368000)
+    evenings = sorted(second for given, second in story.sent() if given["inputId"] == "evening-in-the-blanket")
+    assert evenings[:2] == [72000, 158400] and len(evenings) == 28
+
+
+def test_no_story_says_what_its_pets_have_learned_of_the_blanket_or_box() -> None:
+    """The two stories that are about coming to love something start with nobody knowing anything."""
+    for file in ("blanket", "watching"):
+        assert "impressions" not in Path(ROOT / f"ontology/samples/stories/{file}.jsonld").read_text(encoding="utf-8")

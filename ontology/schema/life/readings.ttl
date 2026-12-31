@@ -1,0 +1,90 @@
+@prefix life: <https://github.com/hmatt1/morrow/ontology#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# Quantities that are worked out from others whenever they are asked for. None is ever saved, and nothing can push one.
+
+life:ReadingDefinition a owl:Class ;
+    rdfs:subClassOf life:Quantity ;
+    life:idPrefix "Reading" ;
+    life:forTheLiving "What it comes to for them, from then on." ;
+    rdfs:comment "Something that follows from a body, a place or other quantities, such as how well a body glides. Whatever reads a quantity can read one. It has a raw amount, which atMost reads, and a level, which everything else does. All readings of one moment use the same moment, and none depends on itself." .
+
+life:reckonedFrom a owl:ObjectProperty ;
+    rdfs:domain life:ReadingDefinition ;
+    rdfs:range life:Reckoning ;
+    rdfs:comment "What its raw amount is made of." .
+
+life:fullAt a owl:DatatypeProperty ;
+    rdfs:domain life:ReadingDefinition ;
+    rdfs:range xsd:double ;
+    life:unit life:Amount ; life:moreMeans "it takes more for the same level" ;
+    rdfs:comment "The raw amount at which its level is full. Less gives as much less, and more gives no more. Its scaledBy make the level smaller, never the raw amount." .
+
+life:Reckoning a owl:Class ;
+    rdfs:subClassOf life:Part ;
+    rdfs:comment "Where a raw amount comes from." .
+
+# =============================================================================
+# From a body
+# =============================================================================
+
+life:BodyMeasure a owl:Class ;
+    rdfs:subClassOf life:Reckoning ;
+    life:recognizedBy life:gathers ;
+    rdfs:comment "An amount from the reader's own body. Every part that passes where gives the product of the channels in multiplies, or nothing when it lacks one. Parts that have joined give theirs together, as one." .
+
+life:multiplies a owl:ObjectProperty ;
+    rdfs:domain life:BodyMeasure ;
+    rdfs:range life:GrowthChannelDefinition ;
+    rdfs:comment "The channels multiplied with one another in each part. A Count has none, and the others need at least one." .
+
+life:gathers a owl:DatatypeProperty ;
+    rdfs:domain life:BodyMeasure ;
+    rdfs:range life:Gathering ;
+    rdfs:comment "How what the parts give becomes one amount." .
+
+# =============================================================================
+# From who and what is there
+# =============================================================================
+
+life:HeadCount a owl:Class ;
+    rdfs:subClassOf life:Reckoning ;
+    life:recognizedBy life:includes ;
+    rdfs:comment "How many there are around the reader, itself among them. Nobody and nothing counts twice, whether held, inside something or neither." .
+
+life:includes a owl:DatatypeProperty ;
+    rdfs:domain life:HeadCount ;
+    rdfs:range life:Counted ;
+    rdfs:comment "Who and what counts." .
+
+life:within a owl:DatatypeProperty ;
+    rdfs:domain life:HeadCount ;
+    rdfs:range life:Surroundings ;
+    rdfs:comment "Where it counts them." .
+
+# =============================================================================
+# From two others
+# =============================================================================
+
+life:Ratio a owl:Class ;
+    rdfs:subClassOf life:Reckoning ;
+    life:recognizedBy life:over ;
+    rdfs:comment "How many times one quantity is another. Of a reading it takes the raw amount, and of any other quantity the level." .
+
+life:portion a owl:ObjectProperty ;
+    rdfs:domain life:Ratio ;
+    rdfs:range life:Quantity ;
+    rdfs:comment "What is divided. The reader's own." .
+
+life:over a owl:ObjectProperty ;
+    rdfs:domain life:Ratio ;
+    rdfs:range life:Quantity ;
+    rdfs:comment "What it is divided by. The reader's own." .
+
+life:whenNone a owl:DatatypeProperty ;
+    rdfs:domain life:Ratio ;
+    rdfs:range xsd:double ;
+    life:unit life:Amount ; life:moreMeans "having none of what it is divided by counts for more" ;
+    rdfs:comment "The amount when there is nothing to divide by." .

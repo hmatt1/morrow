@@ -1,0 +1,11 @@
+{
+  "@context": "../../context.jsonld",
+  "@graph": [
+    {
+      "@id": "life:WorldRules_Standard", "@type": "WorldRulesDefinition",
+      "summary": "The numbers of every world.",
+      "longestStepSeconds": 60, "happeningChanceEverySeconds": 60, "intentSettlesAfterSeconds": 1, "retryAfterSeconds": 60, "travelSeconds": 20, "longestTrustedAbsence": 720,
+      "occurrencesKeptHours": 48, "inputsKeptHours": 72, "impressionsKept": 500, "sightingsKept": 100
+    }
+  ]
+}

@@ -1,96 +1,636 @@
 {
   "@context": {
     "@vocab": "https://github.com/hmatt1/morrow/ontology#",
-    "actsEvery": {
+    "about": {
+      "@type": "life:Role"
+    },
+    "action": {
       "@type": "@id"
     },
-    "ageInDays": {
-      "@type": "xsd:double"
+    "additionsPerPassing": {
+      "@type": "xsd:integer"
     },
-    "ambientSignals": {
-      "@type": "xsd:double"
-    },
-    "bornAt": {
-      "@type": "xsd:double"
-    },
-    "careDependency": {
-      "@type": "xsd:double"
-    },
-    "caretakerAction": {
+    "addsPlace": {
       "@type": "@id"
+    },
+    "addsThing": {
+      "@type": "@id"
+    },
+    "afterClosing": {
+      "@type": "life:AfterClosing"
+    },
+    "afterEffects": {
+      "@type": "@id"
+    },
+    "afterSeconds": {
+      "@type": "xsd:integer"
+    },
+    "ailments": {
+      "@type": "@id"
+    },
+    "alleles": {
+      "@type": "@id"
+    },
+    "along": {
+      "@type": "xsd:double"
+    },
+    "amount": {
+      "@type": "xsd:double"
+    },
+    "anyOf": {
+      "@type": "@id"
+    },
+    "appeal": {
+      "@type": "@id"
+    },
+    "appliedSecond": {
+      "@type": "xsd:integer"
+    },
+    "appliesTo": {
+      "@type": "life:Material"
+    },
+    "around": {
+      "@type": "xsd:double"
+    },
+    "arrivals": {
+      "@type": "@id"
+    },
+    "arrivesIn": {
+      "@type": "@id"
+    },
+    "aspect": {
+      "@type": "life:Aspect"
+    },
+    "at": {
+      "@type": "life:Moment"
+    },
+    "atLeast": {
+      "@type": "xsd:double"
+    },
+    "atMost": {
+      "@type": "xsd:integer"
+    },
+    "atSecond": {
+      "@type": "xsd:integer"
+    },
+    "awayUntil": {
+      "@type": "xsd:integer"
+    },
+    "badFading": {
+      "@type": "xsd:double"
+    },
+    "badLasting": {
+      "@type": "xsd:double"
+    },
+    "badOutcome": {
+      "@type": "xsd:boolean"
+    },
+    "beganSecond": {
+      "@type": "xsd:integer"
+    },
+    "below": {
+      "@type": "xsd:double"
+    },
+    "beyondFounders": {
+      "@type": "xsd:boolean"
+    },
+    "block": {
+      "@type": "@id"
+    },
+    "blocks": {
+      "@type": "@id"
+    },
+    "bodyLimits": {
+      "@type": "@id"
+    },
+    "bodyParts": {
+      "@type": "@id"
+    },
+    "boredom": {
+      "@type": "@id"
+    },
+    "boredomHalfLifeHours": {
+      "@type": "xsd:double"
+    },
+    "boredomStep": {
+      "@type": "xsd:double"
+    },
+    "bySecond": {
+      "@type": "xsd:integer"
     },
     "cause": {
+      "@type": "@id"
+    },
+    "caution": {
+      "@type": "@id"
+    },
+    "chancePerHour": {
+      "@type": "xsd:double"
+    },
+    "channel": {
+      "@type": "@id"
+    },
+    "circumstance": {
+      "@type": "@id"
+    },
+    "clearsWhen": {
       "@type": "@id"
     },
     "closesAtDay": {
       "@type": "xsd:double"
     },
-    "comesFromSurroundings": {
-      "@type": "xsd:boolean"
+    "combining": {
+      "@type": "life:Combining"
     },
-    "committedFates": {
+    "committedDirections": {
+      "@type": "@id"
+    },
+    "committedJoins": {
+      "@type": "@id"
+    },
+    "committedMeasures": {
       "@type": "@id"
     },
     "committedTraitLevels": {
       "@type": "xsd:double"
     },
-    "conditionHours": {
-      "@type": "xsd:double"
-    },
-    "creatureAction": {
+    "core": {
       "@type": "@id"
     },
-    "deathAgeInDays": {
+    "coreRegions": {
+      "@type": "@id"
+    },
+    "countsFrom": {
+      "@type": "life:AgeStart"
+    },
+    "createdAt": {
+      "@type": "xsd:integer"
+    },
+    "creditHalfLifeHours": {
       "@type": "xsd:double"
+    },
+    "credits": {
+      "@type": "life:Credited"
+    },
+    "cue": {
+      "@type": "@id"
+    },
+    "cues": {
+      "@type": "@id"
+    },
+    "curiosity": {
+      "@type": "@id"
+    },
+    "currentActivity": {
+      "@type": "@id"
+    },
+    "currentIntent": {
+      "@type": "@id"
+    },
+    "curve": {
+      "@type": "life:Curve"
+    },
+    "death": {
+      "@type": "@id"
+    },
+    "declinedWhen": {
+      "@type": "@id"
+    },
+    "deepestBranching": {
+      "@type": "xsd:integer"
+    },
+    "delay": {
+      "@type": "@id"
+    },
+    "descent": {
+      "@type": "@id"
+    },
+    "describes": {
+      "@type": "life:Described"
     },
     "developsDuring": {
       "@type": "@id"
     },
-    "drivenByState": {
+    "diedOf": {
+      "@type": "@id"
+    },
+    "dimension": {
+      "@type": "@id"
+    },
+    "dimensionsUsed": {
+      "@type": "@id"
+    },
+    "direction": {
+      "@type": "@id"
+    },
+    "doer": {
+      "@type": "@id"
+    },
+    "does": {
+      "@type": "life:MutationKind"
+    },
+    "dose": {
+      "@type": "xsd:double"
+    },
+    "dullsNoticing": {
+      "@type": "xsd:double"
+    },
+    "durationScaledBy": {
+      "@type": "@id"
+    },
+    "during": {
+      "@type": "life:LifePhase"
+    },
+    "duringStage": {
       "@type": "@id"
     },
     "effect": {
       "@type": "@id"
     },
+    "effort": {
+      "@type": "xsd:double"
+    },
+    "effortScaledBy": {
+      "@type": "@id"
+    },
+    "emits": {
+      "@type": "@id"
+    },
+    "emitter": {
+      "@type": "@id"
+    },
+    "endSecond": {
+      "@type": "xsd:integer"
+    },
+    "endedSecond": {
+      "@type": "xsd:integer"
+    },
+    "endingAs": {
+      "@type": "life:Outcome"
+    },
     "endsAtDay": {
+      "@type": "xsd:double"
+    },
+    "endsWhen": {
+      "@type": "@id"
+    },
+    "event": {
+      "@type": "@id"
+    },
+    "everySeconds": {
+      "@type": "xsd:integer"
+    },
+    "evidence": {
+      "@type": "@id"
+    },
+    "evidenceForHalf": {
+      "@type": "xsd:double"
+    },
+    "exactlyOneOf": {
+      "@type": "@id"
+    },
+    "exclusive": {
+      "@type": "xsd:boolean"
+    },
+    "expectationIn": {
+      "@type": "@id"
+    },
+    "expectedOf": {
+      "@type": "@id"
+    },
+    "expects": {
+      "@type": "@id"
+    },
+    "exposures": {
+      "@type": "@id"
+    },
+    "fadesHalfLifeDays": {
       "@type": "xsd:double"
     },
     "fatalAfterHours": {
       "@type": "xsd:double"
     },
-    "fateLevels": {
-      "@type": "xsd:double"
-    },
-    "fateOf": {
+    "favors": {
       "@type": "@id"
     },
-    "firstAlleles": {
+    "firstParent": {
+      "@type": "@id"
+    },
+    "firstSecond": {
+      "@type": "xsd:integer"
+    },
+    "firstSet": {
+      "@type": "@id"
+    },
+    "founderMean": {
       "@type": "xsd:double"
+    },
+    "founderSpread": {
+      "@type": "xsd:double"
+    },
+    "founds": {
+      "@type": "@id"
+    },
+    "foundsAlleles": {
+      "@type": "@id"
+    },
+    "foundsLevels": {
+      "@type": "@id"
+    },
+    "foundsSprouts": {
+      "@type": "@id"
+    },
+    "foundsWith": {
+      "@type": "@id"
+    },
+    "from": {
+      "@type": "life:RoleBesidesDoer"
+    },
+    "fromSecond": {
+      "@type": "xsd:integer"
+    },
+    "fullAt": {
+      "@type": "xsd:double"
+    },
+    "fullOutcome": {
+      "@type": "xsd:double"
+    },
+    "gathered": {
+      "@type": "xsd:double"
+    },
+    "gathers": {
+      "@type": "life:Gathering"
+    },
+    "gene": {
+      "@type": "@id"
+    },
+    "geneExpression": {
+      "@type": "life:GeneExpression"
+    },
+    "goesTo": {
+      "@type": "life:Destination"
+    },
+    "goneSecond": {
+      "@type": "xsd:integer"
+    },
+    "goneWhen": {
+      "@type": "@id"
+    },
+    "goodFading": {
+      "@type": "xsd:double"
+    },
+    "goodLasting": {
+      "@type": "xsd:double"
+    },
+    "goodWhen": {
+      "@type": "life:RiseOrFall"
+    },
+    "growsFrom": {
+      "@type": "@id"
     },
     "halfLifeHours": {
       "@type": "xsd:double"
     },
-    "hasRequirement": {
+    "happening": {
       "@type": "@id"
     },
-    "hasWarningSign": {
+    "happeningChanceEverySeconds": {
+      "@type": "xsd:integer"
+    },
+    "happeningsUnderWay": {
+      "@type": "@id"
+    },
+    "happensIn": {
+      "@type": "@id"
+    },
+    "hatchedSecond": {
+      "@type": "xsd:integer"
+    },
+    "hatchesWhen": {
+      "@type": "@id"
+    },
+    "heldBy": {
+      "@type": "@id"
+    },
+    "hopes": {
+      "@type": "@id"
+    },
+    "hours": {
+      "@type": "xsd:double"
+    },
+    "howMany": {
+      "@type": "xsd:integer"
+    },
+    "howWell": {
+      "@type": "xsd:double"
+    },
+    "howWellOr": {
+      "@type": "xsd:double"
+    },
+    "illness": {
+      "@type": "@id"
+    },
+    "impressions": {
+      "@type": "@id"
+    },
+    "impressionsKept": {
+      "@type": "xsd:integer"
+    },
+    "imprintsDuring": {
+      "@type": "@id"
+    },
+    "inPlace": {
+      "@type": "@id"
+    },
+    "inSomeWorld": {
+      "@type": "@id"
+    },
+    "inclinationTo": {
+      "@type": "@id"
+    },
+    "includes": {
+      "@type": "life:Counted"
+    },
+    "influence": {
+      "@type": "@id"
+    },
+    "inheritedLevels": {
+      "@type": "@id"
+    },
+    "input": {
+      "@type": "@id"
+    },
+    "inputs": {
+      "@type": "@id"
+    },
+    "inputsKeptHours": {
+      "@type": "xsd:double"
+    },
+    "insideThing": {
+      "@type": "@id"
+    },
+    "intentSettlesAfterSeconds": {
+      "@type": "xsd:integer"
+    },
+    "inverted": {
+      "@type": "xsd:boolean"
+    },
+    "involves": {
+      "@type": "life:RoleBesidesDoer"
+    },
+    "involving": {
+      "@type": "@id"
+    },
+    "joinedBlock": {
+      "@type": "@id"
+    },
+    "joinedSide": {
+      "@type": "life:BodySide"
+    },
+    "joinsAt": {
+      "@type": "xsd:double"
+    },
+    "kindShare": {
+      "@type": "xsd:double"
+    },
+    "lastBoundary": {
+      "@type": "xsd:integer"
+    },
+    "lastSecond": {
+      "@type": "xsd:integer"
+    },
+    "lastSeen": {
+      "@type": "@id"
+    },
+    "lastingShare": {
+      "@type": "xsd:double"
+    },
+    "lastsSeconds": {
+      "@type": "xsd:integer"
+    },
+    "leaning": {
+      "@type": "xsd:double"
+    },
+    "leaningCounts": {
+      "@type": "xsd:double"
+    },
+    "learnsFrom": {
+      "@type": "@id"
+    },
+    "less": {
+      "@type": "@id"
+    },
+    "level": {
+      "@type": "xsd:double"
+    },
+    "levelOf": {
       "@type": "@id"
     },
     "life": "https://github.com/hmatt1/morrow/ontology#",
-    "minimumLevel": {
+    "localOffset": {
+      "@type": "xsd:integer"
+    },
+    "location": {
+      "@type": "@id"
+    },
+    "longestSeconds": {
+      "@type": "xsd:integer"
+    },
+    "longestStepSeconds": {
+      "@type": "xsd:integer"
+    },
+    "longestTrustedAbsence": {
       "@type": "xsd:double"
     },
+    "madeKind": {
+      "@type": "@id"
+    },
+    "makes": {
+      "@type": "@id"
+    },
+    "measures": {
+      "@type": "@id"
+    },
+    "mindOf": {
+      "@type": "@id"
+    },
+    "mirrored": {
+      "@type": "xsd:boolean"
+    },
+    "more": {
+      "@type": "@id"
+    },
+    "mostOccurrences": {
+      "@type": "xsd:integer"
+    },
+    "mostParts": {
+      "@type": "xsd:integer"
+    },
+    "moves": {
+      "@type": "@id"
+    },
+    "movesThing": {
+      "@type": "@id"
+    },
+    "multiplies": {
+      "@type": "@id"
+    },
+    "must": {
+      "@type": "@id"
+    },
+    "mustNever": {
+      "@type": "@id"
+    },
     "mutationChance": {
+      "@type": "xsd:double"
+    },
+    "mutationSize": {
       "@type": "xsd:double"
     },
     "needsAffordance": {
       "@type": "@id"
     },
-    "needsCapability": {
+    "newcomer": {
       "@type": "@id"
+    },
+    "nextSerial": {
+      "@type": "xsd:integer"
+    },
+    "noise": {
+      "@type": "@id"
+    },
+    "noneOf": {
+      "@type": "@id"
+    },
+    "occupiesOther": {
+      "@type": "xsd:boolean"
+    },
+    "occurrences": {
+      "@type": "@id"
+    },
+    "occurrencesKeptHours": {
+      "@type": "xsd:double"
+    },
+    "of": {
+      "@type": "life:RoleOrSelf"
     },
     "offersAffordance": {
       "@type": "@id"
+    },
+    "onRegion": {
+      "@type": "@id"
+    },
+    "onSide": {
+      "@type": "life:BodySide"
+    },
+    "onlyTo": {
+      "@type": "@id"
+    },
+    "onlyWhen": {
+      "@type": "@id"
+    },
+    "onsetSecond": {
+      "@type": "xsd:integer"
     },
     "opensAtDay": {
       "@type": "xsd:double"
@@ -98,38 +638,194 @@
     "order": {
       "@type": "xsd:integer"
     },
+    "other": {
+      "@type": "@id"
+    },
+    "otherIs": {
+      "@type": "life:OtherKind"
+    },
+    "othersActive": {
+      "@type": "@id"
+    },
+    "outcome": {
+      "@type": "life:Outcome"
+    },
+    "over": {
+      "@type": "@id"
+    },
+    "participants": {
+      "@type": "@id"
+    },
+    "payload": {
+      "@type": "@id"
+    },
+    "peaksAt": {
+      "@type": "xsd:double"
+    },
+    "pendingInputs": {
+      "@type": "@id"
+    },
+    "performedBy": {
+      "@type": "life:Performer"
+    },
+    "period": {
+      "@type": "life:Period"
+    },
+    "phase": {
+      "@type": "life:Phase"
+    },
+    "place": {
+      "@type": "@id"
+    },
+    "placeKind": {
+      "@type": "@id"
+    },
     "plasticityAfterClosing": {
       "@type": "xsd:double"
     },
-    "producesSignal": {
+    "plasticityCurve": {
+      "@type": "life:PlasticityCurve"
+    },
+    "playerSawSecond": {
+      "@type": "xsd:integer"
+    },
+    "portion": {
       "@type": "@id"
     },
-    "readsComponent": {
+    "primitive": {
+      "@type": "life:Primitive"
+    },
+    "pushEffects": {
       "@type": "@id"
     },
-    "relievedByAction": {
+    "quality": {
       "@type": "@id"
     },
-    "requiredQuantity": {
+    "quantity": {
       "@type": "@id"
+    },
+    "reaches": {
+      "@type": "life:Reach"
+    },
+    "reads": {
+      "@type": "@id"
+    },
+    "readsAtStart": {
+      "@type": "@id"
+    },
+    "receiver": {
+      "@type": "@id"
+    },
+    "reckonedFrom": {
+      "@type": "@id"
+    },
+    "region": {
+      "@type": "@id"
+    },
+    "relievedBy": {
+      "@type": "@id"
+    },
+    "removesThing": {
+      "@type": "@id"
+    },
+    "repeats": {
+      "@type": "@id"
+    },
+    "rescueHours": {
+      "@type": "xsd:double"
+    },
+    "responseCurve": {
+      "@type": "life:Curve"
     },
     "restingLevel": {
       "@type": "xsd:double"
     },
-    "runsEvery": {
+    "retryAfterSeconds": {
+      "@type": "xsd:integer"
+    },
+    "rulesVersion": {
+      "@type": "xsd:integer"
+    },
+    "runsFor": {
       "@type": "@id"
     },
-    "secondAlleles": {
-      "@type": "xsd:double"
+    "sameWhenClosedAt": {
+      "@type": "xsd:integer"
+    },
+    "scaffoldExpression": {
+      "@type": "life:ScaffoldExpression"
+    },
+    "scaledBy": {
+      "@type": "@id"
+    },
+    "second": {
+      "@type": "xsd:integer"
+    },
+    "secondParent": {
+      "@type": "@id"
+    },
+    "secondSet": {
+      "@type": "@id"
     },
     "seed": {
       "@type": "xsd:integer"
     },
-    "setsInAt": {
-      "@type": "xsd:double"
+    "seeks": {
+      "@type": "@id"
     },
-    "signalLevels": {
-      "@type": "xsd:double"
+    "seenAilment": {
+      "@type": "@id"
+    },
+    "seenIn": {
+      "@type": "@id"
+    },
+    "seenStates": {
+      "@type": "@id"
+    },
+    "seenThing": {
+      "@type": "@id"
+    },
+    "sees": {
+      "@type": "@id"
+    },
+    "sequence": {
+      "@type": "xsd:integer"
+    },
+    "serial": {
+      "@type": "xsd:integer"
+    },
+    "setsInWhen": {
+      "@type": "@id"
+    },
+    "settleSecond": {
+      "@type": "xsd:integer"
+    },
+    "shortestSeconds": {
+      "@type": "xsd:integer"
+    },
+    "side": {
+      "@type": "life:Side"
+    },
+    "sightings": {
+      "@type": "@id"
+    },
+    "sightingsKept": {
+      "@type": "xsd:integer"
+    },
+    "signal": {
+      "@type": "@id"
+    },
+    "source": {
+      "@type": "@id"
+    },
+    "species": {
+      "@type": "@id"
+    },
+    "sprouts": {
+      "@type": "@id"
+    },
+    "startSecond": {
+      "@type": "xsd:integer"
     },
     "startingLevel": {
       "@type": "xsd:double"
@@ -137,19 +833,121 @@
     "startsAtDay": {
       "@type": "xsd:double"
     },
+    "startsWith": {
+      "@type": "@id"
+    },
+    "state": {
+      "@type": "@id"
+    },
     "stateLevels": {
       "@type": "xsd:double"
     },
-    "stepSeconds": {
-      "@type": "xsd:integer"
+    "staysInside": {
+      "@type": "xsd:boolean"
+    },
+    "stops": {
+      "@type": "@id"
     },
     "strength": {
       "@type": "xsd:double"
     },
+    "strengthPer": {
+      "@type": "@id"
+    },
+    "suppressed": {
+      "@type": "xsd:boolean"
+    },
+    "systemStatus": {
+      "@type": "life:SystemStatus"
+    },
+    "takesParts": {
+      "@type": "xsd:boolean"
+    },
+    "takesPlace": {
+      "@type": "@id"
+    },
+    "temper": {
+      "@type": "@id"
+    },
+    "thing": {
+      "@type": "@id"
+    },
+    "thingKind": {
+      "@type": "@id"
+    },
+    "times": {
+      "@type": "xsd:integer"
+    },
+    "to": {
+      "@type": "life:Audience"
+    },
+    "traces": {
+      "@type": "@id"
+    },
     "traitLevels": {
       "@type": "xsd:double"
     },
-    "writesComponent": {
+    "travelScaledBy": {
+      "@type": "@id"
+    },
+    "travelSeconds": {
+      "@type": "xsd:integer"
+    },
+    "turned": {
+      "@type": "xsd:double"
+    },
+    "uneventful": {
+      "@type": "xsd:double"
+    },
+    "unknowns": {
+      "@type": "@id"
+    },
+    "unmatched": {
+      "@type": "life:Unmatched"
+    },
+    "usesChance": {
+      "@type": "xsd:boolean"
+    },
+    "visible": {
+      "@type": "xsd:boolean"
+    },
+    "warningSign": {
+      "@type": "@id"
+    },
+    "watchingShare": {
+      "@type": "xsd:double"
+    },
+    "wearinessLevels": {
+      "@type": "xsd:double"
+    },
+    "wearinessSeconds": {
+      "@type": "xsd:integer"
+    },
+    "weight": {
+      "@type": "xsd:double"
+    },
+    "wentToward": {
+      "@type": "@id"
+    },
+    "what": {
+      "@type": "life:Movement"
+    },
+    "whenNone": {
+      "@type": "xsd:double"
+    },
+    "where": {
+      "@type": "@id"
+    },
+    "whereabouts": {
+      "@type": "@id"
+    },
+    "whose": {
+      "@type": "@id"
+    },
+    "within": {
+      "@type": "life:Surroundings"
+    },
+    "writes": {
       "@type": "@id"
     },
     "xsd": "http://www.w3.org/2001/XMLSchema#"

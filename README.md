@@ -2,65 +2,63 @@
 
 A virtual pet for iPhone that really grows up. (Morrow is a working title.)
 
-You raise one small creature. Its genes give it leanings, and what happens to it decides what becomes of them. Some of
-that is settled for good in its first weeks: a bump on its back becomes a tail, or fins, or a ruff, and never anything
-else. It lives in the app and on your Home Screen, it remembers how you treated it, and it can die.
+You raise a small creature. Its genes give it leanings, and what happens to it decides what becomes of them. A bump on its back
+stretches, spreads or thickens in its first weeks, and stays that way for life. It learns whom and what to trust, one person and one
+blanket at a time. It can fall ill, and it can die, but never without giving you time to help.
 
-Underneath is a deep simulation of a life. On the surface there is a creature and a room, with no numbers to manage.
+You never design a creature. You shape it through care, play and friendship, and over generations a family can grow into something no
+new game could give you.
 
 It is free and open source, with nothing to buy.
 
 ## Where it stands
 
-The ontology is built: the definitions of life, the rules they must obey, and the Swift types made from them. The
-simulation that runs on it, the creature's drawing and the app come next.
+This repository holds the **ontology**: the definitions of everything a life is made of, the rules they must obey, and the tool that
+checks them. There is no simulation yet, no drawing and no app. What is here shows what the game can describe, not that it happens.
 
-The numbers in `ontology/data` are first guesses to build against. None has been played or balanced yet.
+| | |
+| --- | --- |
+| Built | Needs, moods, illness and fair death. Learning, memory of individuals, choosing. Things, places, weather and seasons. Permanent identities, genes that build bodies part by part, abilities that come from the body, eggs |
+| Next | Friends' pets, eggs from friendship, families and homes, connected places, trade-offs in growth, how feelings show on any body, populations |
+
+The numbers are first guesses. The creatures, objects and stories are samples to try the vocabulary with, not the game's content.
+
+## Read this first
+
+- **[ATLAS.md](ATLAS.md)**: everything there is, in plain words, and what influences what
+- **[docs/RULES.md](docs/RULES.md)**: what must always hold, and what enforces it
+- [docs/SIMULATION.md](docs/SIMULATION.md): the current method for working out a life. It may change freely
+- [docs/MECHANICS.md](docs/MECHANICS.md): 108 mechanics from related games, and how far an earlier version could describe them
 
 ## How it works
 
 ```
-ontology/schema/*.ttl      what exists             (OWL)
-ontology/shapes/*.ttl      what makes it valid     (SHACL)
-ontology/data/*.jsonld     genes, traits, windows, influences, actions, illnesses, systems
-        │
-        ▼  uv run morrow-ontology build
-        │  checks the schema, the data, the systems' contracts and the rules of life
-        ▼
-Sources/LifeOntology/Generated/    typed Swift: ids, definitions, the creature's state, the contracts
-ATLAS.md                           everything on one page, with a graph of what influences what
+ontology/schema     the words: what kinds of things exist, and what each field means      (OWL)
+ontology/shapes     what makes an entry valid                                             (SHACL)
+ontology/rules.ttl  the rules of the game and of the ontology, and what holds each
+ontology/data       what every world needs
+ontology/samples    sample creatures, things and stories. The build passes without them
+        |
+        v  uv run morrow-ontology build
+ATLAS.md, docs/RULES.md, ontology/context.jsonld
 ```
 
-**[ATLAS.md](ATLAS.md) is the best place to see what a creature is made of.**
+The build refuses an ontology that breaks a rule and says which one. For example:
 
-### Rules of life
-
-The build refuses an ontology where:
-
-- a trait depends on experience alone, or on genes alone without saying why
-- an experience can never happen, an action can never be done, or a skill can only be learned by already having it
-- a loop of causes feeds itself without anyone having said it should, or without flattening out
-- undecided tissue could change its mind, or an influence acts too slowly to matter before its window closes
-- an illness can kill within a day, shows no warning sign, or leaves the player nothing to do about it
-- a cure doesn't act on what it is meant to cure
-
-### What is permanent stays permanent
-
-Each system of the simulation declares which parts of the creature it reads and changes. The build turns that into a
-Swift contract, and the system is handed those parts and no others, so breaking its contract doesn't compile.
-
-Anything committed for life, such as genes, closed traits, chosen fates and death, is in a component that can be added
-to but never changed. If a system hands back something different, what was committed wins.
+- a trait of character that could lock for good, or a body that owes nothing to its genes or nothing to its life
+- an illness that can kill without a visible warning, or that the player can do nothing about
+- a sickly egg
+- a story that takes for granted what it is meant to show
+- a number that doesn't say what more of it means
 
 ## Working on it
 
-You need [uv](https://docs.astral.sh/uv/) for the ontology, and Swift 6 for the package.
+You need [uv](https://docs.astral.sh/uv/).
 
 ```
 uv run morrow-ontology build    check everything, then write the generated files
 uv run morrow-ontology check    check everything, and that the generated files are up to date
-uv run pytest                   break copies of the ontology and expect the build to notice
-swift test                      test the generated Swift
+uv run pytest                   break copies of the ontology and expect to be told what is wrong (about five minutes)
 ```
 
 [AGENTS.md](AGENTS.md) has the conventions, for people and coding agents alike.

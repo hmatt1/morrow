@@ -1,0 +1,467 @@
+# Simulation
+
+How a life is worked out from the ontology: the current method. Its formulas and numbers are expected to change. What must not
+change is in [RULES.md](RULES.md). Each field's meaning is its comment in `ontology/schema`.
+
+No simulation system is written yet. This is what they are to be built from.
+
+## Stories
+
+The rules must be able to produce these, without content that names them:
+1. **Blanket.** Comforted in one particular blanket as a baby, a grown pet that is frightened brings that blanket to the
+   caretaker. A second blanket of the same kind doesn't do as well.
+2. **Watching.** A younger pet sees another calm down in a box, and tries that box itself when upset.
+3. **Apple.** Ill after a rotten apple, a pet avoids apples, still eats one when starving, and slowly relearns.
+4. **Last apple.** Two pets want it. One gets it, the same one on every replay.
+5. **Grandchild.** What neither parent showed comes back. Until pairing is built, its two parents live in one home as stand-ins.
+6. **Touch.** The same hand calms a pet that trusts it and frightens one that doesn't.
+7. **Time away.** The same inputs give the same life, however the app was opened and closed.
+
+## 1. Kinds of thing
+
+| Root | Meaning | Where |
+| --- | --- | --- |
+| Definition | A kind, fixed when the game is built (blanket) | `ontology/data`; what is only there to try things out, `ontology/samples` |
+| Part | A piece of a definition, written inline in it (a test inside an influence) | inside its owner |
+| Entity | One individual in one world (this blanket) | the save |
+| Component | State owned by one entity | the save |
+| Record | One fact involving several things | the save, inside a component |
+
+**Entities:** `World` (one), `Creature`, `Outsider`, `Caretaker`, `Thing`, `Place`. `Agent` is a Creature or Caretaker, `Individual` a
+Creature (lives here) or Outsider (lives elsewhere). Ids are typed, come from a counter in the world and are never reused, so a pet can
+remember a lost blanket. Each has a kind: `SpeciesDefinition`, `ThingKindDefinition` or `PlaceKindDefinition` (a Caretaker and the World
+need none).
+
+**Who is who.** Ids are for use inside one save. An Individual also has a `key`, for all worlds and for good:
+- `worldKey` is drawn once, and `branch` at the start and again whenever a restored copy goes on. Both come from true chance, never the
+  seed.
+- A founder's key is its worldKey, the branch it began under and its serial, joined by `/`. A child's comes from its pairing.
+- Keys are compared whole. Two histories that claim one key are a conflict, and nothing is merged.
+- `geneticOrigin` is the one conception a genome came from: a founder's key, or what the pairing gave. Twins share one. It needn't
+  be anyone's key.
+- An Outsider is one record for each key. No system runs for it, and no action can name it. What isn't known of its lineage is missing,
+  and can be filled in once. A founder is known to have no parents, which is something else.
+
+**Components** say which entity classes own them (`ownedBy`, one or more). A property holds one value, a table with one value per
+definition (`keyedBy`), one optional record, or a list of records. A list says what identifies a record in it (`identifiedBy`) and how
+it is bounded: not at all because it is `keptForGood` (parts of a body), by count (`keepsAtMost`, dropping the lowest `forgetsLowest`
+first, then the lowest identity; `forgetsLowest` is a stored property or the record's one declared computed value, such as an
+impression's total evidence now), by age (`keepsHours`), by step (`replacedEachStep`), or `untilEnded` (removed by the system that owns
+it). A table has no entry where a definition doesn't apply to its owner. `writeOnce` works for tables and single records, and for lists
+that are keptForGood: those only gain records. `lockedBy` names the write-once table or list that overrules this one.
+
+Tables are dense, iterated in definition order, and saved by name, never by position. All numbers are 64-bit.
+
+**Parts** are typed by the loader from the field they are in and, where a field accepts several classes, from the one key
+that class declares (`recognizedBy`). No recognized key, or two, is an error that names the JSON path. Every part has a
+closed shape. The parent checks only the class of its parts, so SHACL never recurses.
+
+**Units.** Every number declares one: Level (0 to 1), Expectation (-1 to 1), Evidence (0 and up), Probability, Seconds,
+Hours, Days, Count, Amount (0 and up, a reading before it is made a level), Turn (a share of a full turn), Weight (0 and up), Strength
+(any, not 0). The build takes its range from the unit.
+
+## 2. Roles
+
+Every action, happening and exposure can involve up to four participants, each with one fixed name everywhere:
+
+`Doer` (Agent), `Other` (Agent), `Thing`, `Place`. In rules, `Self` is the entity the rule is about.
+
+Cuddle: Doer caretaker, Other pet. Wrap up: Doer caretaker, Other pet, Thing blanket. Bring: Doer pet, Thing blanket, Other
+caretaker. Hide: Doer pet, Thing box. An entity that sees or hears it without a role is a Bystander.
+
+## 3. Tests and factors
+
+A **Test** is one of these parts, recognized by its key:
+- `quantity` with `atLeast` and/or `below`, and of a reading also `atMost`, which looks at its raw amount
+- `duringStage`
+- `expects` a Dimension of a role (`about`), with `atLeast` and/or `below` (Self's own expectation)
+- `circumstance`: a named `CircumstanceDefinition`, whose `onlyWhen` is a list that must all pass
+- `anyOf` / `noneOf`: a list of the tests above. They don't nest in each other; use a circumstance. Circumstances can't
+  refer to one another in a loop.
+
+A list called `onlyWhen` passes when every test in it passes. An empty one passes.
+
+A **PartTest** asks something of one part of a body: `channel` with `atLeast` and/or `below`, `wentToward` a direction, or `growsFrom` a
+region (it or what it is on begins there). `where` is a list of them that must all pass.
+
+A **Factor** is a number from 0 to 1: a `quantity`, `howWellOr` (how well an action was done, or this when nobody played it as a game;
+only in what that action emits), or `expects` + `about` with `side` Good or Bad (the size of a good
+expectation, 0 if it is bad, or the reverse), through a `curve` (Linear, or Saturating 1-(1-x)^2, or Steep x^2),
+optionally `inverted` (1 minus the result). A list called `scaledBy` is their product, 1 if empty.
+
+`quantity` tests and factors may say `of` a role; the default is Self. A signal read by a test or factor is its highest
+current exposure. A quantity the entity doesn't have fails its test, is 0 in a factor, and as a cause pushes nothing, not even through
+a Centered curve. So having no such gene is different from having it at 0.
+
+**Self** is: in an influence or drive, the entity itself; in an action, the Doer; in `declinedWhen`, Other; in a thing or place
+kind, that thing or place; in an illness, the ill creature; in a happening, its place.
+
+## 4. Causes
+
+`InfluenceDefinition`: `cause` (Gene, Signal, State, Trait or Reading), `effect` (State, Trait, or a Channel or Direction of parts `where`
+that passes), `during` (Egg, Hatched or Both; Hatched when left out), `strength` `strengthPer` a
+Timescale (a unit, not a schedule), `responseCurve` (Linear x, Centered 2x-1, Saturating, Steep), `onlyWhen`, `scaledBy`.
+
+- An influence stays inside one entity: cause and effect are both Self's. Only emissions cross between entities.
+- Roles other than Self are allowed only when the cause is a Signal, because only an exposure knows who was involved.
+
+**States** have `describes`: Creature, Thing or Place. A creature has every Creature state whose `during` is its phase. A thing or place
+has only those its kind lists in `startsWith` (state, level). `startingLevel` is the default. `restingLevel` with `halfLifeHours` are
+optional together; without them a state stays where it is put. Lifelong traits may have them too, so muscle can waste. Rule of thumb: if
+it returns to rest by itself in hours or days, it is a state.
+
+**Signals** are what an entity is exposed to. An exposure keeps its participants, so nothing is added up before rules that
+ask who did it have run.
+
+## 5. Where signals come from
+
+An **Emission** part: `signal`, `level`, `to`, `onlyWhen`, `scaledBy` (roles allowed), and either throughout, or
+`afterSeconds`: for that long after a successful end.
+
+| Emitter | `to` | When |
+| --- | --- | --- |
+| Action | Doer, Other, Thing, Place, Bystanders | while it is done |
+| Happening | Everyone (creatures in reach), Things, Places | while it lasts |
+| ThingKind | Inside, Holder | always |
+| PlaceKind | Inside | always |
+| Illness | Bystanders | while ill |
+
+So a box shelters whoever is in it, a spoiled apple gives a different signal from a fresh one, and a cold can be caught.
+
+`HappeningDefinition` (thunder): `onlyWhen`, `chancePerHour` p, `shortestSeconds`, `longestSeconds`, `reaches` Place or World. It gets
+one chance every `happeningChanceEverySeconds` c when it isn't already under way, 1 - (1 - p)^(c / 3600), drawn by happening, place and
+moment, so a busy world has no more thunder than a quiet one. One that reaches the World is drawn once, not per place, and its tests may
+read only cycle signals. `CycleDefinition` (daylight, winter): gives one signal to every place from local time: `period` Day or Year,
+`peaksAt` (share of the period), smooth between 0 and 1. The local time offset is an input. Places pass their signals to who is inside
+through ordinary emissions, scaled by the place's own states.
+
+**Order:** cycles give their signals to places; happenings start and end; happenings emit; place kinds emit; everything else
+emits. Only happenings and place kinds may read signals in their emissions and tests: a happening only cycle signals, a place
+kind only those of cycles and happenings. So nothing waits on itself.
+
+**An exposure** holds: signal, level, receiver, source (the activity, happening, thing, place, ailment or after-effect), its definition,
+participants, and the dimensions any expectation used in working out its level. The same signal from one source to one receiver is one
+exposure, at its highest level. Participants: an action's own; a happening's Place; a thing's Thing and Place; a place's Place; an
+illness's ill creature as Doer. After-effects have their receiver, level and participants fixed when the action ends, so an eaten apple
+can still matter.
+
+**Whereabouts** (Creature, Caretaker, Thing): exactly one of in a Place, inside a Thing, or held by an Agent. No loops.
+Being inside counts as being in the place that contains it.
+
+## 6. Time
+
+Time is whole seconds since the world was created. The world is a chain of **boundaries**: every whole minute, and every
+second where an input takes effect or something starts or is due: an activity, happening, after-effect, window, life stage,
+trace deadline, ailment deadline, or an intent to settle. A **step** [s, t) goes from one boundary to the next, 1 to 60 seconds.
+
+**At a boundary, at once.** The pet's answer to a touch comes from here.
+
+| # | System | runsFor | Does |
+| --- | --- | --- | --- |
+| 1 | Receiving | World | Applies this second's inputs in order |
+| 2 | Starting | Creature | Only one just begun: starting levels, body, and a founder's genome and hatching |
+| 3 | Resolving | World | Ends what is over, takes out things that are gone, settles intents, starts activities, moves things |
+| 4 | Dying | Creature, hatched | Section 11; ends the activity of whoever dies |
+| 5 | Surrounding | World | Section 5: happenings, then every exposure for the coming step |
+| 6 | Deciding | Creature | When idle, interrupted, or something it noticed began; also when `endsWhen` passes. Writes an intent |
+
+**Across the step, once its end is reached.**
+
+| # | System | runsFor | Does |
+| --- | --- | --- | --- |
+| 7 | Physiology | Creature | States; notes what each push did |
+| 8 | Wearing | Thing, Place | The same for things and places; marks a thing whose kind says `goneWhen` as Gone |
+| 9 | Development | Creature | Traits, and the measures and evidence of each part |
+| 10 | Committing | Creature | Windows that close at t |
+| 11 | Hatching | Creature, egg | Hatches when `hatchesWhen` passes |
+| 12 | Sickening | Creature, hatched | Ailments begin and end |
+| 13 | Learning | Creature | Section 9 |
+
+- Each system finishes for every entity before the next begins, and reads all its inputs before storing anything. Rates use
+  values from the start of the step: a system that needs a component another has already moved declares `readsAtStart`.
+- A world that is saved or shown has finished the first half of its last boundary.
+- An intent from Deciding is settled at a boundary one second later. After a Failed one, the creature decides again no sooner
+  than the next whole minute, unless something new begins.
+- Thresholds (tests) are looked at only when their system runs. Crossing one mid-step makes no boundary. That is the rule, not
+  an approximation to be corrected. Only deadlines make boundaries.
+- Windows and stages are half-open [opens, closes). Their ages are whole seconds, counted from Beginning or from Hatching as each says
+  in `countsFrom`. Dead creatures are skipped by everything.
+
+**Inputs** are records: id, second, sequence number, payload. The same id twice does nothing. All inputs of one second are applied
+together, so the second still being lived is never processed: advancing to now stops before it. An input for a second already done takes
+effect at the earliest one that isn't. If the device clock goes back, the world waits. Kinds: Act, Stop, AddThing, MoveThing,
+RemoveThing, AddPlace, AddCaretaker, Found (only in the world's first second), ClockOffset, WarningSeen, ConfirmAbsence (needed before
+the world crosses a gap longer than `longestTrustedAbsence`).
+
+**Advancing** never makes a boundary, so when the app was open changes nothing.
+
+**One step for a state** with level x, rest r, half-life H, over h seconds, with f a push per second (strength / seconds in
+strengthPer x response x scaledBy; every exposure is its own push) and F their sum: e = r + F H / ln 2, then
+x' = clamp(e + (x - e) 2^(-h/H)). Without a half-life, x' = clamp(x + F h). The clamp comes once, last.
+What one push did is that push alone: f H / ln 2 x (1 - 2^(-h/H)), or f h. If the clamp cut the result, the pushes toward
+that end are scaled down equally until the total is what happened. So opposite pushes both count, even when they cancel.
+
+**Chance** is a pure function of (world seed, system, second, entity, purpose, and the ids of whatever is being drawn for).
+A part's position is never used. Unrelated draws can't shift each other. Only systems declaring `usesChance` are handed it.
+
+**What replay promises:** the same starting world, rules version, seed and accepted inputs give the same life. A forecast,
+for widgets and notifications, is a copy of the world advanced with no further inputs. It is thrown away afterwards, and is
+only true if nobody does anything.
+
+**Cost.** A quiet day is 1,440 steps, a year 525,600. The simulation may skip or batch only where the result is identical. The
+main app writes timelines and saves; a widget reads them and doesn't simulate.
+
+## 7. Development
+
+- `TraitDefinition.aspect`: Body or Character. A Character trait can't use an Irreversible window, and has both
+  `playerSeesLow` and `playerSeesHigh`, because neither end is the good one.
+- Plasticity, u from 0 to 1 across the window, f what is left after closing (0 if Irreversible): Constant 1;
+  Falling 1-(1-f)u; Peaked f+(1-f)(1-|2u-1|). 0 before opening, f after closing. Each step uses its midpoint.
+- Traits move by push x plasticity, as a state without rest (or with, if it has one).
+- A trait has one level for the whole creature. What parts of a body have is below, and each part goes through its windows by itself.
+
+### What is inherited
+
+A genome is two sets, one from each parent. A set has blocks, at most one variant of each `BlockDefinition`. A block has occurrences:
+alleles (a gene and a level) and sprouts (where a part is attached, how it is turned, and levels by channel and direction).
+
+- **Addresses.** An occurrence's full address is its block and its address there. The same one means the same inherited thing, in any
+  world and any species. It never depends on who carries it or on a place in a list. A founder's are written in its species. A new one is
+  geneticOrigin / which set / mutation / address of its source, so what came about separately never shares one. Addresses are compared
+  whole.
+- **Showing.** Two alleles at one address give their mean (Blended), the higher (HigherWins) or the lower (LowerWins). An unmatched one
+  is paired with itself (Alone) or with 0 (AgainstNothing). Over all addresses of a gene: the sum, at most 1 (Added), or the highest
+  (Highest).
+- **Founders.** Each of the two sets is drawn by itself: founderMean + founderSpread x t, t from a triangle on -1 to 1 peaked at 0, clamped.
+- **Passing on.** For each block, one of the parent's two, whole, with equal chance. If one of its sets lacks the block, that is what is
+  passed on half of the time. A block that holds an `Unknown` stops here: it is handed on as it is.
+- **Mutating.** Each `MutationDefinition` gets one draw for each occurrence it fits (a Shift in sprouts one for each level), with chance
+  mutationChance x scaledBy, read from the parent's genes. All look at the block as it was received. Then, in this order: Shift and Move
+  add a uniform draw within +/- mutationSize, a level clamped and a turn going round; Copy adds the same at the same place; Extend adds
+  one with the same levels at the far end of its source (`along` 1, not mirrored); Lose takes out what was there before, if nothing is
+  attached to it by now. New sprouts beyond additionsPerPassing, chosen in a drawn order, don't happen, nor does anything past
+  mostOccurrences or deepestBranching.
+- All these draws are keyed by the genetic origin, the set, the mutation and the address, so twins get the same.
+
+### Growing a body
+
+A body is the species' core with parts on it. No mutation touches the core. A genome says nothing about minds, actions or homes.
+
+- **Which parts.** Starting takes one variant of each block, by its `scaffoldExpression`: the one with more sprouts (Fuller) or with fewer
+  (Sparer), and between equals one drawn from the genetic origin. The other stays in the genome. Each sprout gives a part, and one more on
+  the other side if it or anything it is on is mirrored: never more than two. A sprout on a region the core lacks, or where that takes no
+  parts, doesn't grow, nor does what is on it. If there are more than mostParts, the ones nearest the core come first, then by block and
+  address. After that no part comes or goes. The saved body is the truth and is never grown again.
+- **Measures.** A part has the channels its sprout names, each from startingLevel. A measure moves as a state does (section 6), with the
+  sprout's level as its rest, the channel's half-life, and the pushes on it. Only the time is cut: h x plasticity instead of h.
+- **Directions.** Evidence starts at leaning x `leaningCounts`; pushes x plasticity add to it, and it never falls below 0. When their
+  shared window closes the highest wins, and equals are drawn between. Channels that direction doesn't favor, and that aren't committed
+  yet, are committed as they are, `suppressed`.
+- **Joining.** Two parts are neighbors when one is attached to the other, or both to the same part or region. Parts on opposite sides are
+  not, but a part in the middle can be a neighbor of both. Once both neighbors have committed at least `joinsAt` and went the same way,
+  they join. All that are linked by joins are one surface. What is attached to what doesn't change.
+- `CommittedBody` holds what can't change any more, by part: measures, the way it went, joins. Bodies lock part by part.
+
+### Readings
+
+A `ReadingDefinition` is worked out when asked, never saved and never pushed. Its raw amount R comes from:
+- **A body** (`gathers`): a part that passes `where` gives the product of its measures in `multiplies`, 0 if it lacks one. Joined parts give
+  their sum, as one. Then the Sum, the Largest, or the Count of all these.
+- **Who is there** (`includes`): Hatched, Eggs and Things in the same place, each once, the reader included.
+- **A ratio**: `portion` / `over`, raw amounts of readings and levels of anything else, or `whenNone` if `over` is 0.
+
+Its level is min(1, R / fullAt) x scaledBy. `atMost` looks at R. Gliding is such a reading, so two different bodies can both glide.
+
+### Eggs
+
+An egg is a creature that hasn't hatched: one identity throughout. A founder has hatched as it begins. A child's egg begins when it gets
+here, so nothing of its life is missed.
+- What has `during` Egg or Both applies to it, and nothing else. An action reaches it only if `otherIs` names Egg.
+- When `hatchesWhen` passes it hatches at the end of that step. States for one phase only are dropped, or begin at their starting level.
+  Those for both go on.
+- It never falls ill and never dies: Sickening and Dying aren't handed one.
+
+## 8. Actions
+
+`ActionDefinition`: `performedBy` (Creature or Caretaker), `during`, `shortestSeconds`, `longestSeconds`, and optionally: `involves`
+(which of Other, Thing, Place it takes), `otherIs` (Egg, Hatched, Caretaker), `needsAffordance` (of the Thing), `onlyWhen` (roles
+allowed), `endsWhen` (tests), `exclusive` (one at a time per Thing; default true), `occupiesOther` (interrupts what Other was doing),
+`declinedWhen` (tests, Self is Other), `moves` (part), `makes` (parts), `staysInside`, `emits`, `effort` (Weight), `effortScaledBy`,
+`durationScaledBy`, `dullsNoticing` (Level; sleep), and for creatures `appeal` and `hopes`.
+
+**Life of an action:** an `Intent` (what an agent wants) is settled by Resolving into an `Activity` or an ended `Occurrence`.
+- Claims on the same thing at once are ordered by who already uses it, then a seeded draw. The rest Failed. A thing is
+  reserved while an exclusive activity names it; that isn't stored anywhere else.
+- Starting checks that participants are there and alive, affordance and `onlyWhen`. In reach means in the same place. For a thing
+  remembered elsewhere, the doer first goes there, taking the World's `travelSeconds`. If it isn't there: Failed, and it forgets
+  that sighting.
+- A creature's end is drawn between the two durations at the start. A caretaker's is its Stop, or the longest.
+- **Completed:** its time was up, the doer chose to stop or `endsWhen` passed after `shortestSeconds`, or it used up the thing.
+  **Interrupted:** any earlier or outside ending. **Declined** and **Failed:** it never started. After-effects follow Completed
+  only. What it emitted while going on counts either way.
+- `moves`: `what` (ThingToDoer, ThingToOther, DoerIntoThing, DoerToPlace, DoerToOther) and `at` (Start or Completion). An agent
+  inside a thing gets out when it starts an activity, unless that has `staysInside` or involves that thing. An agent puts a held
+  thing down when it starts an activity that doesn't involve it. Given to a creature, a thing is held; given to a caretaker,
+  it is put in the caretaker's place.
+- `makes`: `howMany` new things of `madeKind`, at Start or Completion, given to the Doer as a move would or put in its place. Only ever
+  things.
+- A doer's `effort` is multiplied by `effortScaledBy`. Both durations are multiplied by `durationScaledBy` as it starts, rounded up to whole
+  seconds, at least 1. `travelSeconds` is multiplied by the `travelScaledBy` of the doer's species in the same way.
+- `howWell` (Level) can come with an Act, from a small game the player played, and stays with the intent and the activity.
+- The caretaker is always in the world, wherever the app put it. Whether the app is open is not part of the simulation. What a
+  pet brings while nobody is looking is lying there when they come back.
+
+**Gone.** A thing marked Gone keeps its id and kind for good, and loses its levels and whereabouts. It can't be found, used or
+moved, but memories, traces and occurrences can still name it. The activity that used it up is Completed first.
+
+## 9. Learning
+
+`DimensionDefinition` (Comforting, Nourishing, Safe, Fun): `learnsFrom` a state, `goodWhen` it Rises or Falls, `fullOutcome`
+(the change that counts as 1), `credits` (roles, Action, or `Partner`), `evidenceForHalf` K (above 0), `fadesHalfLifeDays`,
+`kindShare` g, `lastingShare` with `imprintsDuring` a window, `watchingShare`, and optionally a `delay` part: `from` a signal,
+`hours`, `uneventful` (Evidence).
+
+`Impression` (record, identified by about + dimension): `about` a Cue, and four Evidence numbers: good and bad, each fading or
+lasting; `lastSecond`. A **Cue** is a Creature, Caretaker, Thing or Place, or a species, thing kind, place kind, action or
+happening.
+
+- **Expectation** of one cue: e = (good - bad) / (good + bad + K). Confidence c = E / (E + K), E all its evidence.
+- **Of an individual:** e(individual) + (1 - c(individual)) g e(its kind). So a kind never counts as much as the real one. A
+  caretaker has no kind.
+- **Partner** is the other of Doer and Other, as seen by the learner. A bystander has none. **A creature never credits itself**: a cue
+  that is the learner is left out before anything is shared, in whatever role, and so is its kind on its account. When it learns by
+  watching, that goes for the watcher too.
+- **Evidence.** For each push noted by Physiology, y = what it did / fullOutcome, signed so good is positive. |y| is divided
+  equally among the cues `credits` names that took part, and added to good or bad. Each individual's share is also added to its
+  kind in full. Drift isn't credited to anything.
+- **No proving itself.** A push that used an expectation anywhere (its tests, its factors, or its exposure's level) teaches
+  nothing to that dimension, or to any other that learns from the same state. So content needs a plain push too.
+- **Delayed.** With `delay`, credit goes instead to the traces of that signal from the last `hours`, weighted by
+  exposure x 2^(-age / the delay's half-life), divided by the sum. No trace, no credit.
+- **`Trace`** (record, identified by dimension, source and signal): one per meal, however many steps it took. Holds its cues,
+  level x seconds so far, first and last second, and whether a bad outcome was credited to it. Its deadline is last second +
+  hours, and makes a boundary. An unmarked trace then gives `uneventful` good evidence, once, and is removed.
+- **Lasting.** Of new evidence, lastingShare x plasticity of `imprintsDuring` never fades. The rest halves every
+  fadesHalfLifeDays, worked out from `lastSecond` when read. New evidence can always outweigh old.
+- **Watching.** A creature that notices another's exposure learns the same cues from what the push did to that other, times
+  watchingShare, if the state is `visible` and the other's level moved that way overall in the step.
+- **Noticing:** in the same place, and not dulled by its own activity (`dullsNoticing` scales evidence). Signals still act on a
+  sleeping body.
+- `Sighting` (record): where each thing was last noticed, so a pet can look for it, and be wrong.
+
+Beliefs, tastes, attachments and relationships are all impressions. A trait such as trustfulness is a general lean, not a
+relationship. Rules read expectations through Tests and Factors, so a loved blanket can calm more than an identical one.
+
+## 10. Choosing
+
+`DriveDefinition`: `scaledBy` factors that make its arousal a (0 to 1), and the dimension it `seeks`. Traits and genes belong here:
+they decide what a creature cares about.
+
+An action's `appeal` is a list of Factor + `weight`: reflexes and what newborns need, before anything is learned. Its `hopes` are
+parts saying how it can meet a need: `seeks` a dimension, `from` roles. Asking for comfort hopes for Comforting from Thing
+and Other. Nothing says which thing.
+
+Score of an action with particular participants, all within reach or remembered:
+
+  appeal + sum over drives with a matching hope: a x together(v)
+  - caution x the worst bad expectation, of any dimension, among its participants
+  + curiosity x (1 - its best confidence)  - boredom x its weariness of the action
+  - effort + noise x G
+
+v are the good expectations of the roles in `from` and of the action itself; together(v) = 1 - product of (1 - v), so two comforts beat
+one but never add past 1. Bad expectations are not multiplied by the drive, so hunger never makes a pet refuse food harder. G is a draw
+keyed by the candidate (-ln(-ln u)), which makes it a weighted choice, not always the best. These four are parts of a `TemperDefinition`
+named by the species, each a `weight` and `scaledBy` factors, so traits set them. Weariness of an action goes from w to w + (1 - w) x
+`boredomStep` each time it ends, and halves every `boredomHalfLifeHours`. An unlearned action still happens, from appeal and curiosity.
+An action already under way is only reconsidered when something noticed begins or `endsWhen` passes.
+
+Checked with a throwaway script: comforted ten early nights in blanket 1, at day 97 and frightened, a pet picks "bring
+blanket 1" 63%, "bring blanket 2" 17%, "go to caretaker" 11%. Content must gate asking on some expectation of the thing.
+
+## 11. Illness and death
+
+`IllnessDefinition`: `setsInWhen` and `clearsWhen` tests, `emits`, `warningSign`s, `relievedBy` actions, and if fatal
+`fatalAfterHours` and `rescueHours` (at least 24). Record `Ailment`: own id, illness, onset, `playerSaw`, ended. An illness that
+comes back is a new ailment.
+
+- `playerSaw` comes from the WarningSeen input, which names the ailment: the player had the warning on screen in the app, or
+  acted on it from a widget or notification. A notification merely sent doesn't count, because iOS can't tell us it was seen.
+  Only the first counts.
+- An ailment can kill from max(onset + fatalAfterHours, playerSaw + rescueHours). Without `playerSaw` it never can: the
+  creature stays critically ill, and goes on aging and living in the world.
+- At a boundary, recovery and any help that starts there come before death. While a relieving activity is under way the
+  creature can't die of that ailment; when it ends, that is looked at again.
+- If several can kill, the earliest deadline wins, then the lowest id. `Death` is one write-once record: second, ailment, others
+  then active.
+
+## 12. New content and living pets
+
+Saves are the truth; rules may change under them. Released definition names are retired, never renamed or reused. For a
+creature that already lives, a new definition gives: a gene, a block or a channel, nothing, because it isn't in its genome; a state, its
+starting level; a trait, its starting level, and if its window has closed, the level its genes alone would have grown over that window; a
+direction, a chance in parts that haven't decided. Checking retired names, addresses of founders included, starts with the first release.
+
+What a save or a friend holds that this version lacks is kept as `Unknown`: its name, the rules it was made under, and its content letter
+for letter. It isn't read, changed, guessed at or counted as absent.
+
+## 13. Components
+
+| Component | ownedBy | Holds | Written by |
+| --- | --- | --- | --- |
+| Origin | World | seed, worldKey, created at (seconds since 1970), rules version; write-once | the app, at creation |
+| Branch | World | which copy of the world this is | the app, at creation and after a restore |
+| Clock | World | last boundary, local offset, next id | the stepper, Receiving |
+| PendingInputs | World | list of Input, untilEnded | the app, Receiving |
+| HappeningsUnderWay | World | list: id, happening, place if any, starts, ends | Surrounding |
+| AfterEffects | World | list: id, signal, level, receiver, action, participants, ends | Resolving |
+| Occurrences | World | list, keepsHours: action or happening, participants, place, second, outcome | Resolving, Surrounding |
+| Identity | Creature, Outsider | key; write-once | Receiving |
+| Lineage | Creature, Outsider | genetic origin; founder, two parents, or missing when unknown; write-once | Receiving |
+| LastSeen | Outsider | optional record: name, species, body and visible states when last met | Receiving |
+| CreatureKind, ThingKind, PlaceKind | each | its kind; write-once | Receiving; Resolving (things made) |
+| Beginning | Creature | second; write-once | Receiving |
+| Hatching | Creature | second, missing while it is an egg; write-once | Starting (founders), Hatching |
+| Genome | Creature | two sets of blocks; write-once | Starting |
+| StateLevels | Creature, Thing, Place | table by state | Receiving and Resolving (things, places), Starting, Physiology, Wearing, Hatching |
+| TraitLevels | Creature | table | Starting, Development |
+| Body | Creature | list of parts by block, address and side, keptForGood: where it is, measures, evidence | Starting, Development |
+| CommittedTraits | Creature | table; write-once | Committing |
+| CommittedBody | Creature | lists by part: measures, directions, joins; write-once | Committing |
+| Whereabouts | Creature, Caretaker, Thing | one of in, inside, held | Receiving, Resolving |
+| Gone | Thing | second; write-once | Wearing; Receiving (RemoveThing) |
+| CurrentIntent | Creature, Caretaker | optional Intent | Receiving, Deciding, Resolving |
+| CurrentActivity | Creature, Caretaker | optional Activity: id, action, participants, started, ends | Resolving, Dying |
+| Exposures | Creature, Thing, Place | list of Exposure, replacedEachStep | Surrounding |
+| PushEffects | Creature | list: state, exposure if any, influence, amount, dimensions used; replacedEachStep | Physiology |
+| Impressions | Creature | list, keepsAtMost | Learning |
+| Traces | Creature | list, untilEnded | Learning |
+| Sightings | Creature | list by thing, keepsAtMost | Learning, Resolving |
+| Weariness | Creature | table by action: level, last second | Learning |
+| Ailments | Creature | list, untilEnded | Sickening, Receiving |
+| Death | Creature | optional record; write-once | Dying |
+
+A write-once component with several writers (Gone, Hatching, ThingKind) is allowed only when the schema says why (`writersBecause`).
+
+## 14. What the build checks
+
+- Input: exact JSON types, finite numbers, no nulls, empty lists or nested contexts, ids compared after expansion.
+- Structure: every class and field explained; shape agrees with schema; units; roles only where they exist; every component has a
+  writer whose scope owns it; write-once has one; source paths unique.
+- Samples: everything is checked with `ontology/samples` and again without. Nothing outside names anything in it.
+- Inheritance: addresses unique in a block and the same thing in every species; sprouts attached to something, without circles; founders
+  within their limits and on regions that take parts; one window for all directions.
+- Life: Character never locks, and something can push it each way after its window; nature and nurture for body traits, channels and
+  directions; eggs can hatch with only what reaches an egg; no unreachable action, circumstance, reading or signal; every relief
+  directly pushes, or through states only, a state its illness tests, the right way; reinforcing loops, counting `scaledBy` and curve
+  signs correctly, are declared.
+- What is `beyondFounders`: no part gives more than 1, a founder has the sprouts of its species, and each generation adds at most
+  additionsPerPassing to a block. So the most a body can come to is known for every generation, whatever its levels and its care. Only
+  what is out of reach is proven by that. ATLAS.md says which generation is the first with room.
+- It says "possible", never "balanced". Balance is for simulating many lives later.
+- `ontology/samples/stories/*.jsonld`: each story as starting facts, timed inputs, expected and forbidden results at checkpoints,
+  validated against the runtime classes. They become the simulation's acceptance tests.
+
+## 15. Left out for now, and addable without changing the above
+
+Nutrition detail, sleep stages, pathogen strains, weather beyond happenings, pathfinding, diary episodes,
+practiced skill, species-specific traits, affordance-level generalizing.

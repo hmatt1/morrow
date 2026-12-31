@@ -1,7 +1,7 @@
 [project]
 name = "morrow-ontology"
 version = "0.1.0"
-description = "Checks Morrow's ontology of life and compiles it to Swift"
+description = "Checks Morrow's ontology of life"
 requires-python = ">=3.12"
 license = "MIT"
 dependencies = ["networkx>=3.4", "pyshacl>=0.30", "rdflib>=7.1"]

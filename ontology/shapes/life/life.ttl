@@ -1,0 +1,189 @@
+@prefix life: <https://github.com/hmatt1/morrow/ontology#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# The shapes of what is in ontology/schema/life. How shapes are written is in shapes/core/core.ttl.
+
+# =============================================================================
+# Time
+# =============================================================================
+
+life:LifeStageShape a sh:NodeShape ;
+    sh:targetClass life:LifeStageDefinition ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:SummaryField , life:KeptForField ;
+    sh:property [ sh:path life:countsFrom ; sh:datatype life:AgeStart ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:startsAtDay ; sh:datatype xsd:double ; sh:lessThan life:endsAtDay ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:endsAtDay ; sh:datatype xsd:double ; sh:maxCount 1 ] .
+
+life:WindowShape a sh:NodeShape ;
+    sh:targetClass life:WindowDefinition ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:SummaryField , life:KeptForField ;
+    sh:property [ sh:path life:countsFrom ; sh:datatype life:AgeStart ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:opensAtDay ; sh:datatype xsd:double ; sh:lessThan life:closesAtDay ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:closesAtDay ; sh:datatype xsd:double ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:plasticityCurve ; sh:datatype life:PlasticityCurve ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:afterClosing ; sh:datatype life:AfterClosing ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:plasticityAfterClosing ; sh:datatype xsd:double ; sh:minExclusive 0.0 ; sh:maxExclusive 1.0 ; sh:maxCount 1 ] .
+
+life:WindowClosingRule a sh:NodeShape ;
+    sh:targetClass life:WindowDefinition ;
+    sh:message "An Irreversible window needs closesAtDay and no plasticityAfterClosing, a Resistant one needs both, and a Flexible one has neither and is Constant." ;
+    sh:xone (
+        [ sh:property [ sh:path life:afterClosing ; sh:hasValue "Irreversible"^^life:AfterClosing ] ;
+          sh:property [ sh:path life:closesAtDay ; sh:minCount 1 ] ;
+          sh:property [ sh:path life:plasticityAfterClosing ; sh:maxCount 0 ] ]
+        [ sh:property [ sh:path life:afterClosing ; sh:hasValue "Resistant"^^life:AfterClosing ] ;
+          sh:property [ sh:path life:closesAtDay ; sh:minCount 1 ] ;
+          sh:property [ sh:path life:plasticityAfterClosing ; sh:minCount 1 ] ]
+        [ sh:property [ sh:path life:afterClosing ; sh:hasValue "Flexible"^^life:AfterClosing ] ;
+          sh:property [ sh:path life:plasticityCurve ; sh:hasValue "Constant"^^life:PlasticityCurve ] ;
+          sh:property [ sh:path life:closesAtDay ; sh:maxCount 0 ] ;
+          sh:property [ sh:path life:plasticityAfterClosing ; sh:maxCount 0 ] ]
+    ) .
+
+# =============================================================================
+# Quantities
+# =============================================================================
+
+life:StateShape a sh:NodeShape ;
+    sh:targetClass life:StateDefinition ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:SummaryField , life:KeptForField , life:DuringField , life:PlayerSeesField , life:StartingLevelField , life:RestingLevelField , life:HalfLifeHoursField ;
+    sh:property [ sh:path life:describes ; sh:datatype life:Described ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:visible ; sh:datatype xsd:boolean ; sh:maxCount 1 ] .
+
+life:TraitShape a sh:NodeShape ;
+    sh:targetClass life:TraitDefinition ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:SummaryField , life:KeptForField , life:DevelopsDuringField , life:StartingLevelField , life:RestingLevelField , life:HalfLifeHoursField , life:PlayerSeesField , life:PlayerSeesLowField , life:PlayerSeesHighField ;
+    sh:property [ sh:path life:aspect ; sh:datatype life:Aspect ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:RestRule a sh:NodeShape ;
+    sh:targetClass life:StateDefinition , life:TraitDefinition ;
+    sh:message "restingLevel and halfLifeHours only mean something together: give both or neither." ;
+    sh:xone (
+        [ sh:property [ sh:path life:restingLevel ; sh:minCount 1 ] ; sh:property [ sh:path life:halfLifeHours ; sh:minCount 1 ] ]
+        [ sh:property [ sh:path life:restingLevel ; sh:maxCount 0 ] ; sh:property [ sh:path life:halfLifeHours ; sh:maxCount 0 ] ]
+    ) .
+
+life:StatePhaseRule a sh:NodeShape ;
+    sh:targetClass life:StateDefinition ;
+    sh:message "Only a Creature hatches, so only a state that describes one can have during." ;
+    sh:or ( [ sh:property [ sh:path life:describes ; sh:hasValue "Creature"^^life:Described ] ] [ sh:property [ sh:path life:during ; sh:maxCount 0 ] ] ) .
+
+life:TraitShowsRule a sh:NodeShape ;
+    sh:targetClass life:TraitDefinition ;
+    life:enforces life:Game1 ;
+    sh:message "A Body trait needs playerSees alone. A Character trait needs playerSeesLow and playerSeesHigh, because neither end is the good one." ;
+    sh:xone (
+        [ sh:property [ sh:path life:aspect ; sh:hasValue "Body"^^life:Aspect ] ;
+          sh:property [ sh:path life:playerSees ; sh:minCount 1 ] ;
+          sh:property [ sh:path life:playerSeesLow ; sh:maxCount 0 ] ;
+          sh:property [ sh:path life:playerSeesHigh ; sh:maxCount 0 ] ]
+        [ sh:property [ sh:path life:aspect ; sh:hasValue "Character"^^life:Aspect ] ;
+          sh:property [ sh:path life:playerSees ; sh:maxCount 0 ] ;
+          sh:property [ sh:path life:playerSeesLow ; sh:minCount 1 ] ;
+          sh:property [ sh:path life:playerSeesHigh ; sh:minCount 1 ] ]
+    ) .
+
+life:StateShowsRule a sh:NodeShape ;
+    sh:targetClass life:StateDefinition ;
+    life:enforces life:Game1 ;
+    sh:message "A visible state needs playerSees, and one that isn't visible has nothing to show." ;
+    sh:xone (
+        [ sh:property [ sh:path life:visible ; sh:hasValue true ] ; sh:property [ sh:path life:playerSees ; sh:minCount 1 ] ]
+        [ sh:not [ sh:property [ sh:path life:visible ; sh:hasValue true ] ] ; sh:property [ sh:path life:playerSees ; sh:maxCount 0 ] ]
+    ) .
+
+life:WarningShowsRule a sh:NodeShape ;
+    sh:targetClass life:WarningSignDefinition ;
+    life:enforces life:Game1 ;
+    sh:message "A warning sign needs playerSees, or it warns nobody." ;
+    sh:or ( [ sh:property [ sh:path life:playerSees ; sh:minCount 1 ] ] ) .
+
+life:CharacterNeverLocksRule a sh:NodeShape ;
+    sh:targetClass life:TraitDefinition ;
+    life:enforces life:Game4 ;
+    sh:message "A Character trait can't develop during an Irreversible window, because character never locks." ;
+    sh:not [ sh:and (
+        [ sh:property [ sh:path life:aspect ; sh:hasValue "Character"^^life:Aspect ] ]
+        [ sh:property [ sh:path ( life:developsDuring life:afterClosing ) ; sh:hasValue "Irreversible"^^life:AfterClosing ] ]
+    ) ] .
+
+# =============================================================================
+# Cause and effect
+# =============================================================================
+
+life:InfluenceShape a sh:NodeShape ;
+    sh:targetClass life:InfluenceDefinition ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:SummaryField , life:KeptForField , life:DuringField , life:WhereField , life:OnlyWhenField , life:ScaledByField ;
+    sh:property [ sh:path life:cause ; sh:class life:Quantity ; sh:disjoint life:effect ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:effect ; sh:class life:Changeable ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:strength ; sh:datatype xsd:double ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:strengthPer ; sh:class life:TimescaleDefinition ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:responseCurve ; sh:datatype life:Curve ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:reinforcesBecause ; sh:datatype xsd:string ; sh:minLength 10 ; sh:maxCount 1 ] .
+
+# =============================================================================
+# Illness
+# =============================================================================
+
+life:WarningSignShape a sh:NodeShape ;
+    sh:targetClass life:WarningSignDefinition ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:SummaryField , life:KeptForField , life:PlayerSeesField , life:PlayerHintField .
+
+life:IllnessShape a sh:NodeShape ;
+    sh:targetClass life:IllnessDefinition ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:SummaryField , life:KeptForField , life:EmitsField , life:WarningSignField , life:RelievedByField , life:RescueHoursField ;
+    sh:property [ sh:path life:setsInWhen ; sh:class life:Test ; sh:minCount 1 ] ;
+    sh:property [ sh:path life:clearsWhen ; sh:class life:Test ; sh:minCount 1 ] ;
+    sh:property [ sh:path life:fatalAfterHours ; sh:datatype xsd:double ; sh:maxCount 1 ] .
+
+life:FatalRule a sh:NodeShape ;
+    sh:targetClass life:IllnessDefinition ;
+    life:enforces life:Game5 ;
+    sh:message "fatalAfterHours and rescueHours only mean something together: give both or neither." ;
+    sh:xone (
+        [ sh:property [ sh:path life:fatalAfterHours ; sh:minCount 1 ] ; sh:property [ sh:path life:rescueHours ; sh:minCount 1 ] ]
+        [ sh:property [ sh:path life:fatalAfterHours ; sh:maxCount 0 ] ; sh:property [ sh:path life:rescueHours ; sh:maxCount 0 ] ]
+    ) .
+
+life:OnlyHatchedFallIllRule a sh:NodeShape ;
+    sh:targetSubjectsOf life:ailments , life:death ;
+    sh:message "An egg never falls ill and never dies, so only a creature that has hatched can have ailments or a death." ;
+    sh:or ( [ sh:property [ sh:path life:hatchedSecond ; sh:minCount 1 ] ] ) .
+
+# =============================================================================
+# Records
+# =============================================================================
+
+life:AilmentShape a sh:NodeShape ;
+    sh:targetClass life:Ailment ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:SerialField ;
+    sh:property [ sh:path life:illness ; sh:class life:IllnessDefinition ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:onsetSecond ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:playerSawSecond ; sh:datatype xsd:integer ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:endedSecond ; sh:datatype xsd:integer ; sh:maxCount 1 ] .
+
+life:DeathRecordShape a sh:NodeShape ;
+    sh:targetClass life:DeathRecord ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:SecondField ;
+    sh:property [ sh:path life:diedOf ; sh:class life:Ailment ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:othersActive ; sh:class life:Ailment ] .

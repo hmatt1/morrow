@@ -1,0 +1,223 @@
+@prefix life: <https://github.com/hmatt1/morrow/ontology#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# The shapes of what is in ontology/schema/mind. How shapes are written is in shapes/core/core.ttl.
+
+# =============================================================================
+# Actions
+# =============================================================================
+
+life:ActionShape a sh:NodeShape ;
+    sh:targetClass life:ActionDefinition ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:SummaryField , life:KeptForField , life:DuringField , life:ShortestSecondsField , life:LongestSecondsField , life:OnlyWhenField , life:EmitsField ;
+    sh:property [ sh:path life:performedBy ; sh:datatype life:Performer ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:involves ; sh:datatype life:RoleBesidesDoer ] ;
+    sh:property [ sh:path life:otherIs ; sh:datatype life:OtherKind ] ;
+    sh:property [ sh:path life:needsAffordance ; sh:class life:AffordanceDefinition ] ;
+    sh:property [ sh:path life:endsWhen ; sh:class life:Test ] ;
+    sh:property [ sh:path life:exclusive ; sh:datatype xsd:boolean ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:occupiesOther ; sh:datatype xsd:boolean ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:declinedWhen ; sh:class life:Test ] ;
+    sh:property [ sh:path life:moves ; sh:class life:Move ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:makes ; sh:class life:Making ] ;
+    sh:property [ sh:path life:staysInside ; sh:datatype xsd:boolean ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:effort ; sh:datatype xsd:double ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:effortScaledBy ; sh:class life:Factor ] ;
+    sh:property [ sh:path life:durationScaledBy ; sh:class life:Factor ] ;
+    sh:property [ sh:path life:dullsNoticing ; sh:datatype xsd:double ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:appeal ; sh:class life:Pull ] ;
+    sh:property [ sh:path life:hopes ; sh:class life:Hope ] .
+
+life:CreatureChoosesRule a sh:NodeShape ;
+    sh:targetClass life:ActionDefinition ;
+    sh:message "Only a Creature's action can have appeal and hopes: a caretaker chooses for themselves." ;
+    sh:or (
+        [ sh:property [ sh:path life:performedBy ; sh:hasValue "Creature"^^life:Performer ] ]
+        [ sh:property [ sh:path life:appeal ; sh:maxCount 0 ] ; sh:property [ sh:path life:hopes ; sh:maxCount 0 ] ]
+    ) .
+
+life:ActionThingRule a sh:NodeShape ;
+    sh:targetClass life:ActionDefinition ;
+    sh:message "An action that needsAffordance needs it of a Thing, so it must involve one." ;
+    sh:or (
+        [ sh:property [ sh:path life:involves ; sh:hasValue "Thing"^^life:RoleBesidesDoer ] ]
+        [ sh:property [ sh:path life:needsAffordance ; sh:maxCount 0 ] ]
+    ) .
+
+life:ActionOtherRule a sh:NodeShape ;
+    sh:targetClass life:ActionDefinition ;
+    sh:message "Only an action that involves an Other can have occupiesOther or declinedWhen." ;
+    sh:or (
+        [ sh:property [ sh:path life:involves ; sh:hasValue "Other"^^life:RoleBesidesDoer ] ]
+        [ sh:property [ sh:path life:occupiesOther ; sh:maxCount 0 ] ; sh:property [ sh:path life:declinedWhen ; sh:maxCount 0 ] ]
+    ) .
+
+life:OtherKindRule a sh:NodeShape ;
+    sh:targetClass life:ActionDefinition ;
+    sh:message "An action that involves an Other must say in otherIs whom it can be done to, and no other action has that." ;
+    sh:xone ( [ sh:and ( [ sh:property [ sh:path life:involves ; sh:hasValue "Other"^^life:RoleBesidesDoer ] ] [ sh:property [ sh:path life:otherIs ; sh:minCount 1 ] ] ) ] [ sh:and ( [ sh:not [ sh:property [ sh:path life:involves ; sh:hasValue "Other"^^life:RoleBesidesDoer ] ] ] [ sh:property [ sh:path life:otherIs ; sh:maxCount 0 ] ] ) ] ) .
+
+life:DoerPhaseRule a sh:NodeShape ;
+    sh:targetClass life:ActionDefinition ;
+    sh:message "Only a Creature hatches, so only a Creature's action can have during." ;
+    sh:or ( [ sh:property [ sh:path life:performedBy ; sh:hasValue "Creature"^^life:Performer ] ] [ sh:property [ sh:path life:during ; sh:maxCount 0 ] ] ) .
+
+life:AfterEffectRule a sh:NodeShape ;
+    sh:targetClass life:HappeningDefinition , life:ThingKindDefinition , life:PlaceKindDefinition , life:IllnessDefinition ;
+    sh:message "Only an action's emission can have afterSeconds, because only an action is Completed." ;
+    sh:or ( [ sh:property [ sh:path ( life:emits life:afterSeconds ) ; sh:maxCount 0 ] ] ) .
+
+# =============================================================================
+# Learning and choosing
+# =============================================================================
+
+life:DimensionShape a sh:NodeShape ;
+    sh:targetClass life:DimensionDefinition ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:SummaryField , life:KeptForField ;
+    sh:property [ sh:path life:learnsFrom ; sh:class life:StateDefinition ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:goodWhen ; sh:datatype life:RiseOrFall ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:fullOutcome ; sh:datatype xsd:double ; sh:minExclusive 0.0 ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:credits ; sh:datatype life:Credited ; sh:minCount 1 ] ;
+    sh:property [ sh:path life:evidenceForHalf ; sh:datatype xsd:double ; sh:minExclusive 0.0 ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:fadesHalfLifeDays ; sh:datatype xsd:double ; sh:minExclusive 0.0 ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:kindShare ; sh:datatype xsd:double ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:lastingShare ; sh:datatype xsd:double ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:imprintsDuring ; sh:class life:WindowDefinition ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:watchingShare ; sh:datatype xsd:double ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:delay ; sh:class life:Delay ; sh:maxCount 1 ] .
+
+life:LearnsFromCreatureRule a sh:NodeShape ;
+    sh:targetClass life:DimensionDefinition ;
+    sh:message "A creature learns from its own states, so learnsFrom must describe a Creature." ;
+    sh:or ( [ sh:property [ sh:path ( life:learnsFrom life:describes ) ; sh:hasValue "Creature"^^life:Described ] ] ) .
+
+life:ImprintRule a sh:NodeShape ;
+    sh:targetClass life:DimensionDefinition ;
+    sh:message "lastingShare and imprintsDuring only mean something together: give both or neither." ;
+    sh:xone (
+        [ sh:property [ sh:path life:lastingShare ; sh:minCount 1 ] ; sh:property [ sh:path life:imprintsDuring ; sh:minCount 1 ] ]
+        [ sh:property [ sh:path life:lastingShare ; sh:maxCount 0 ] ; sh:property [ sh:path life:imprintsDuring ; sh:maxCount 0 ] ]
+    ) .
+
+life:DriveShape a sh:NodeShape ;
+    sh:targetClass life:DriveDefinition ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:SummaryField , life:KeptForField , life:DuringField , life:ScaledByField , life:SeeksField .
+
+life:TemperShape a sh:NodeShape ;
+    sh:targetClass life:TemperDefinition ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:SummaryField , life:KeptForField ;
+    sh:property [ sh:path life:caution ; sh:class life:Pull ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:curiosity ; sh:class life:Pull ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:boredom ; sh:class life:Pull ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:noise ; sh:class life:Pull ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:boredomStep ; sh:datatype xsd:double ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:boredomHalfLifeHours ; sh:datatype xsd:double ; sh:minExclusive 0.0 ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+# =============================================================================
+# Parts
+# =============================================================================
+
+life:MoveShape a sh:NodeShape ;
+    sh:targetClass life:Move ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property [ sh:path life:what ; sh:datatype life:Movement ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:at ; sh:datatype life:Moment ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:MakingShape a sh:NodeShape ;
+    sh:targetClass life:Making ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property [ sh:path life:madeKind ; sh:class life:ThingKindDefinition ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:goesTo ; sh:datatype life:Destination ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:at ; sh:datatype life:Moment ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:howMany ; sh:datatype xsd:integer ; sh:minInclusive 1 ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:PullShape a sh:NodeShape ;
+    sh:targetClass life:Pull ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:ScaledByField ;
+    sh:property [ sh:path life:weight ; sh:datatype xsd:double ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:HopeShape a sh:NodeShape ;
+    sh:targetClass life:Hope ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:SeeksField ;
+    sh:property [ sh:path life:from ; sh:datatype life:RoleBesidesDoer ; sh:minCount 1 ] .
+
+life:DelayShape a sh:NodeShape ;
+    sh:targetClass life:Delay ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:SignalField ;
+    sh:property [ sh:path life:hours ; sh:datatype xsd:double ; sh:minExclusive 0.0 ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:creditHalfLifeHours ; sh:datatype xsd:double ; sh:minExclusive 0.0 ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:uneventful ; sh:datatype xsd:double ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+# =============================================================================
+# Records
+# =============================================================================
+
+life:IntentShape a sh:NodeShape ;
+    sh:targetClass life:Intent ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:ParticipantsField , life:HowWellField ;
+    sh:property [ sh:path life:action ; sh:class life:ActionDefinition ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:settleSecond ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:ActivityShape a sh:NodeShape ;
+    sh:targetClass life:Activity ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:SerialField , life:ActionField , life:ParticipantsField , life:StartSecondField , life:EndSecondField , life:HowWellField .
+
+life:PushEffectShape a sh:NodeShape ;
+    sh:targetClass life:PushEffect ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:StateField , life:DimensionsUsedField ;
+    sh:property [ sh:path life:influence ; sh:class life:InfluenceDefinition ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:source ; sh:class life:Source ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:amount ; sh:datatype xsd:double ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:ImpressionShape a sh:NodeShape ;
+    sh:targetClass life:Impression ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:DimensionField , life:LastSecondField ;
+    sh:property [ sh:path life:cue ; sh:class life:Cue ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:goodFading ; sh:datatype xsd:double ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:goodLasting ; sh:datatype xsd:double ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:badFading ; sh:datatype xsd:double ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:badLasting ; sh:datatype xsd:double ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:TraceShape a sh:NodeShape ;
+    sh:targetClass life:Trace ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:DimensionField , life:SourceField , life:SignalField , life:LastSecondField ;
+    sh:property [ sh:path life:cues ; sh:class life:Cue ; sh:minCount 1 ] ;
+    sh:property [ sh:path life:dose ; sh:datatype xsd:double ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:firstSecond ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:badOutcome ; sh:datatype xsd:boolean ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:SightingShape a sh:NodeShape ;
+    sh:targetClass life:Sighting ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:LastSecondField ;
+    sh:property [ sh:path life:seenThing ; sh:class life:Thing ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:seenIn ; sh:class life:Place ; sh:minCount 1 ; sh:maxCount 1 ] .

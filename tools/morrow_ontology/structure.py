@@ -1,168 +1,749 @@
-"""Checks that the schema, the shapes, the data and the systems' contracts agree with one another."""
+"""Checks that the schema, the shapes, the data, the systems' contracts and the rules agree with one another.
+
+Nothing here depends on how large a number is, only on what can be written and what fits together. What needs the whole graph of
+causes and effects is in causality.py.
+"""
 
 from __future__ import annotations
 
 import re
+from collections.abc import Iterator
+from dataclasses import dataclass
 
 from pyshacl import validate as shacl_validate
-from rdflib import RDF, RDFS, SH, Literal, URIRef
+from rdflib import OWL, RDF, RDFS, SH, XSD, Graph, Literal, URIRef
+from rdflib.collection import Collection
+from rdflib.term import Node
 
-from .model import LIFE, Ontology, name_of
+from .model import BOUNDS, ENFORCERS, LIFE, ROOTS, Component, Entry, Field, Ontology, enforces, label_of, name_of, with_rule
 
-SCALAR_RANGES = {"string", "integer", "double", "boolean"}
+SCALAR_RANGES = {XSD.string, XSD.integer, XSD.double, XSD.boolean}
+SECONDS_IN_A_DAY = 24 * 60 * 60
 
 
-def check_schema(o: Ontology) -> list[str]:
-    """Every class and property is explained, and each shape lists exactly the fields its class declares."""
-    problems = list(o.load_problems)
-    declared = set(o.properties())
+def at(o: Ontology, label: str) -> str:
+    """Where to look: the file an entry is in, and the place inside it."""
+    file = o.files.get(re.split(r"[.\[]", label)[0])
+    return f"{file}: {label}" if file else label
 
-    for cls in sorted(o.descendants(LIFE.Definition) | o.descendants(LIFE.Component) | {LIFE.System}, key=str):
-        if not o.comment(cls):
-            problems.append(f"class {name_of(cls)} has no rdfs:comment")
-    for prop in sorted(declared, key=str):
+
+def descends_from(o: Ontology, cls: Node | None, *roots: str) -> bool:
+    return cls is not None and any(LIFE[root] in o.ancestors(cls) for root in roots)
+
+
+# ---- Input ----
+
+
+def check_input(o: Ontology) -> list[str]:
+    """What the loader refused."""
+    return o.load_problems
+
+
+# ---- The schema ----
+
+
+def vocabulary(o: Ontology) -> list[URIRef]:
+    """Every class, property, annotation, unit and list of choices the schema declares."""
+    return sorted({s for s in o.schema.subjects(RDF.type, None) if isinstance(s, URIRef) and str(s).startswith(str(LIFE))}, key=str)
+
+
+def check_vocabulary(o: Ontology) -> list[str]:
+    """Everything in the schema is explained and declared, and every property says what it is on and what it holds."""
+    problems = [f"{name_of(term)} has no rdfs:comment" for term in vocabulary(o) if not o.comment(term)]
+    declared = set(vocabulary(o))
+    for graph, folder in ((o.schema, "schema"), (o.shapes, "shapes"), (o.rule_facts, "rules.ttl")):
+        used = {p for p in graph.predicates() if str(p).startswith(str(LIFE))}
+        problems += [f"{name_of(p)} is used in {folder} but declared nowhere" for p in sorted(used - declared, key=str)]
+    for prop in o.properties():
         name = name_of(prop)
-        value_range = o.schema.value(prop, RDFS.range)
-        if not o.comment(prop):
-            problems.append(f"property {name} has no rdfs:comment")
+        ranges = list(o.schema.objects(prop, RDFS.range))
         if not o.domain(prop):
             problems.append(f"property {name} has no rdfs:domain")
-        if value_range is None:
-            problems.append(f"property {name} has no rdfs:range")
-        elif not str(value_range).startswith(str(LIFE)) and name_of(value_range) not in SCALAR_RANGES:
-            problems.append(f"property {name} has range {name_of(value_range)}, which the build can't turn into Swift")
-
-    for cls in sorted(o.schema.subjects(LIFE.idPrefix, None), key=str):
-        name = name_of(cls)
-        shape = o.shape_of(cls)
-        if shape is None:
-            problems.append(f"{name} has instances but no shape")
-            continue
-        if o.shapes.value(shape, SH.closed) != Literal(True):
-            problems.append(f"{name_of(shape)} must be sh:closed, or a misspelled field would pass")
-        in_shape = o.shape_fields(cls)
-        in_schema = {p for p in declared if o.has_property(cls, p)}
-        for prop in sorted(in_schema - set(in_shape), key=str):
-            problems.append(f"{name}.{name_of(prop)} is in the schema but not in its shape")
-        for prop in sorted(set(in_shape) - in_schema, key=str):
-            problems.append(f"{name}.{name_of(prop)} is in its shape but not declared for it in the schema")
-        for prop, prop_shape in in_shape.items():
-            limit = o.shapes.value(prop_shape, SH.datatype) or o.shapes.value(prop_shape, SH["class"])
-            if limit is not None and limit != o.schema.value(prop, RDFS.range):
-                problems.append(f"{name}.{name_of(prop)} is a {name_of(limit)} in its shape but not in the schema")
-
-    for prop in sorted(set(o.data.predicates()) - declared - {RDF.type}, key=str):
-        users = ", ".join(name_of(s) for s in sorted(o.data.subjects(prop, None), key=str)[:3])
-        problems.append(f"'{name_of(prop)}' is not a property in the schema (used by {users})")
+        problems += [f"property {name} is on {name_of(d)}, which is not a class" for d in o.domain(prop) if d not in declared]
+        if len(ranges) != 1:
+            problems.append(f"property {name} needs exactly one rdfs:range")
+        elif ranges[0] not in SCALAR_RANGES | {OWL.Class} | declared:
+            problems.append(f"property {name} has range {name_of(ranges[0])}, which the build doesn't know")
+        elif (ranges[0] in SCALAR_RANGES or (ranges[0], RDF.type, RDFS.Datatype) in o.schema) != (
+            (prop, RDF.type, OWL.DatatypeProperty) in o.schema
+        ):
+            problems.append(f"property {name} is the wrong kind: only text, numbers, flags and choices are DatatypeProperties")
     return problems
 
 
-def check_names(o: Ontology) -> list[str]:
-    """Every instance is of a known class and named for it, and no two would share a Swift name."""
+@enforces("Ontology 6", by="Schema")
+def check_roots(o: Ontology) -> list[str]:
+    """Kinds, individuals and what is saved about them never mix: no class descends from two roots the schema calls disjoint."""
     problems = []
-    prefixes = {c: str(p) for c, p in o.schema.subject_objects(LIFE.idPrefix)}
+    listed = [o.schema.value(node, OWL.members) for node in o.schema.subjects(RDF.type, OWL.AllDisjointClasses)]
+    disjoint = [set(Collection(o.schema, members)) for members in listed if members is not None]
+    wanted = {LIFE[root] for root in (*ROOTS, "Entity")}
+    if not any(wanted <= group for group in disjoint):
+        problems.append(f"the schema must say that {', '.join(sorted(name_of(root) for root in wanted))} are owl:AllDisjointClasses")
+    known = wanted | {LIFE.Reference, LIFE.Unit, LIFE.Rule, LIFE.RuleGroup}
+    for cls in sorted(o.schema.subjects(RDF.type, OWL.Class), key=str):
+        if not isinstance(cls, URIRef):
+            continue
+        roots = sorted(name_of(root) for root in o.ancestors(cls) & wanted)
+        if len(roots) > 1:
+            problems.append(f"class {name_of(cls)} is both a {roots[0]} and a {roots[1]}")
+        if not o.ancestors(cls) & known:
+            problems.append(f"class {name_of(cls)} is no kind of {', '.join(sorted(name_of(root) for root in known))}")
+    return problems
+
+
+@enforces("Ontology 1", by="Schema")
+def check_numbers(o: Ontology) -> list[str]:
+    """Every number says what it measures, and none is written into the schema's own words."""
+    problems = []
+    for prop in o.properties():
+        is_number = o.schema.value(prop, RDFS.range) in (XSD.integer, XSD.double)
+        unit = o.schema.value(prop, LIFE.unit)
+        if is_number and (unit is None or name_of(unit) not in o.units):
+            problems.append(f"property {name_of(prop)} holds a number, so it needs a life:unit")
+        elif not is_number and unit is not None:
+            problems.append(f"property {name_of(prop)} holds no number, so it can't have a life:unit")
+    for term in vocabulary(o):
+        fixed = [n for n in re.findall(r"\d+(?:\.\d+)?", o.comment(term)) if n not in ("0", "1")]
+        if fixed:
+            problems.append(f"the comment of {name_of(term)} fixes the number {fixed[0]}, which belongs in ontology/data")
+    return problems
+
+
+@enforces("Ontology 2", by="Schema")
+def check_meanings(o: Ontology) -> list[str]:
+    """Every number says which way more of it pushes, so a new formula knows how to use it."""
+    problems = []
+    for prop in o.properties():
+        is_number = o.schema.value(prop, RDFS.range) in (XSD.integer, XSD.double)
+        if is_number and not o.schema.value(prop, LIFE.moreMeans):
+            problems.append(f"property {name_of(prop)} holds a number, so it must say in life:moreMeans which way more of it pushes")
+    return problems
+
+
+@enforces("Ontology 3", by="Schema")
+def check_choices(o: Ontology) -> list[str]:
+    """Each list of choices is written once, in the schema, and something uses it."""
+    problems = []
+    for shape in o.shapes.subjects(SH["in"], None):
+        path = o.shapes.value(shape, SH.path)
+        where = f"the shape of {name_of(path)}" if isinstance(path, URIRef) else name_of(shape)
+        problems.append(f"{where} writes its own choices with sh:in: declare the list in the schema, and name it with sh:datatype")
+    used = {o.schema.value(prop, RDFS.range) for prop in o.properties()} | {LIFE.Enforcement}
+    for listed in sorted(o.schema.subjects(RDF.type, RDFS.Datatype), key=str):
+        names = o.choices(listed)
+        if not names or len(set(names)) != len(names):
+            problems.append(f"{name_of(listed)} needs an owl:oneOf with at least one name, and none twice")
+        if listed not in used:
+            problems.append(f"no property has {name_of(listed)} as its range")
+        for both in o.schema.objects(listed, LIFE.goBothWays):
+            if str(both) not in names:
+                problems.append(f"{name_of(listed)} says {both} goes both ways, but doesn't have it")
+    return problems
+
+
+@enforces("Ontology 4", by="Schema")
+def check_saved(o: Ontology) -> list[str]:
+    """What is saved is what happened. An expectation is made of evidence by a formula, so nothing can save one."""
+    problems = []
+    for cls in o.of_root("Component") + o.of_root("Record"):
+        for f in cls.fields.values():
+            if f.unit and f.unit.name == "Expectation":
+                problems.append(f"{cls.name}.{f.name} saves an Expectation: save the evidence it is made of")
+    return problems
+
+
+@enforces("Ontology 5", by="Schema")
+def check_nothing_is_foretold(o: Ontology) -> list[str]:
+    """No definition has a field that could hold an individual, something learned, or what a creature expects from the start."""
+    problems = []
+    for cls in o.of_root("Definition") + o.of_root("Part"):
+        for f in cls.fields.values():
+            value_range = o.schema.value(f.uri, RDFS.range)
+            kinds = o.descendants(value_range) if value_range is not None and value_range != OWL.Class else set()
+            if any(descends_from(o, kind, "Entity", "Component", "Record") for kind in kinds):
+                problems.append(f"{cls.name}.{f.name} could hold a {f.range}, but only a world has those, never a definition")
+            if cls.root == "Definition" and f.unit and f.unit.name == "Expectation":
+                problems.append(f"{cls.name}.{f.name} gives an Expectation from the start: expectations are learned")
+    return problems
+
+
+def check_fields_and_shapes(o: Ontology) -> list[str]:
+    """Each class has one closed shape that lists exactly the fields the schema gives it, with the same ranges."""
+    problems = []
+    for cls in sorted((c for c in o.classes.values() if c.root != "Component"), key=lambda c: c.name):
+        shapes = o.field_shapes(cls.uri)
+        if not shapes:
+            problems.append(f"{cls.name} has no shape")
+            continue
+        if len(shapes) > 1:
+            problems.append(f"{cls.name} has its fields in {len(shapes)} shapes ({', '.join(sorted(map(name_of, shapes)))}), not in one")
+        if any(o.shapes.value(shape, SH.closed) != Literal(True) for shape in shapes):
+            problems.append(f"the shape of {cls.name} must be sh:closed, or a misspelled field would pass")
+        in_shape = o.shape_fields(cls.uri)
+        in_schema = {f.uri for f in cls.fields.values()}
+        problems += [f"{cls.name}.{name_of(p)} is in the schema but not in its shape" for p in sorted(in_schema - set(in_shape), key=str)]
+        problems += [f"{cls.name}.{name_of(p)} is in its shape but not in the schema" for p in sorted(set(in_shape) - in_schema, key=str)]
+        for prop, prop_shape in in_shape.items():
+            problems += [f"{cls.name}.{name_of(prop)} {problem}" for problem in shape_field_problems(o, prop, prop_shape)]
+    for shape, cls in sorted(o.shapes.subject_objects(SH.targetClass), key=str):
+        if name_of(cls) not in o.classes:
+            problems.append(f"{name_of(shape)} is for {name_of(cls)}, which is abstract or doesn't exist")
+    return problems
+
+
+def shape_field_problems(o: Ontology, prop: URIRef, prop_shape: Node) -> Iterator[str]:
+    limits = [*o.shapes.objects(prop_shape, SH.datatype), *o.shapes.objects(prop_shape, SH["class"])]
+    if len(limits) != 1:
+        yield "needs exactly one sh:datatype or sh:class in its shape, or anything would pass"
+    elif limits[0] != o.schema.value(prop, RDFS.range):
+        yield f"is a {name_of(limits[0])} in its shape but not in the schema"
+    most = o.shapes.value(prop_shape, SH.maxCount)
+    if most is not None and int(most) != 1:
+        yield f"has sh:maxCount {most} in its shape: a field holds one value, or is a list with no limit"
+
+
+def check_defaults(o: Ontology) -> list[str]:
+    """A field with a default can be left out, and its default is a value it could have."""
+    problems = []
+    for cls in o.classes.values():
+        for f in cls.fields.values():
+            if f.default is None:
+                continue
+            fits = {"flag": type(f.default) is bool, "choice": f.default in f.choices, "number": type(f.default) in (int, float)}
+            if not fits.get(f.kind, False):
+                problems.append(f"{cls.name}.{f.name} can't default to {f.default}")
+            if f.required:
+                problems.append(f"{cls.name}.{f.name} is required, so its default would never be used")
+    return problems
+
+
+def check_recognition(o: Ontology) -> list[str]:
+    """Wherever a field takes several parts or records, one required field that only one of them has tells them apart."""
+    problems = []
+    for name in sorted({f.range for c in o.classes.values() for f in c.fields.values() if f.kind == "nested"}):
+        options = o.kinds_of(name)
+        for cls in options if len(options) > 1 else ():
+            key = cls.recognized_by
+            if key is None or key not in cls.fields or not cls.fields[key].required:
+                problems.append(f"{cls.name} is one of several kinds of {name}, so it needs recognizedBy, naming a field it requires")
+            elif sharing := [other.name for other in options if other is not cls and key in other.fields]:
+                problems.append(f"{cls.name} is recognizedBy {key}, but {sharing[0]} has that field too")
+    return problems
+
+
+# ---- Components ----
+
+
+def check_components(o: Ontology) -> list[str]:
+    """Every component has an owner and a clear way to hold what it holds, and what locks it matches it."""
+    problems = []
+    components = o.components()
+    concrete = {c.name for c in o.of_root("Definition")}
+    owners = {f.name: (c, f) for c in components for f in c.fields.values()}
+    for c in components:
+        if not c.fields:
+            problems.append(f"component {c.name} has no properties")
+        if not c.owned_by:
+            problems.append(f"component {c.name} says no entity in ownedBy")
+        problems += [f"component {c.name} is ownedBy {owner}, which is not an entity" for owner in c.owned_by if owner not in o.entities]
+        for f in c.fields.values():
+            problems += [f"{c.name}.{f.name} {problem}" for problem in component_field_problems(o, c, f, concrete)]
+            if f.locked_by is None:
+                continue
+            owner, lock = owners.get(f.locked_by, (None, None))
+            if owner is None or not owner.write_once:
+                problems.append(f"{c.name}.{f.name} is lockedBy {f.locked_by}, which is not in a writeOnce component")
+            elif c.write_once:
+                problems.append(f"{c.name}.{f.name} can't be locked, because {c.name} is already writeOnce")
+            elif owner.owned_by != c.owned_by or not locks(lock, f):
+                problems.append(f"{c.name}.{f.name} and its lock {f.locked_by} must be tables of the same thing, or lists of it")
+    return problems
+
+
+def locks(lock: Field, f: Field) -> bool:
+    """Whether a lock can say which of these values is settled: by the same keys, or by all that tells the records here apart."""
+    if f.keyed_by is not None:
+        return (lock.keyed_by, lock.range) == (f.keyed_by, f.range)
+    return bool(f.identified_by) and lock.identified_by[: len(f.identified_by)] == f.identified_by
+
+
+def component_field_problems(o: Ontology, c: Component, f: Field, concrete: set[str]) -> Iterator[str]:
+    ways = [name for name in BOUNDS if o.schema.value(f.uri, LIFE[name]) is not None]
+    if len(ways) > 1:
+        yield f"is bounded by both {ways[0]} and {ways[1]}"
+    if f.keyed_by is not None and f.keyed_by not in concrete:
+        yield f"is keyedBy {f.keyed_by}, which is not a definition class with instances"
+    if f.keyed_by is not None and (f.bound or f.kind == "nested"):
+        yield "is a table, so it holds one plain value for each key"
+    if f.identified_by and not f.bound:
+        yield "is a list, so it must say how it is bounded"
+    if f.kind == "nested" and not f.bound and not f.optional:
+        yield "holds one record, which must be optional"
+    if f.bound is None:
+        return
+    if c.write_once and f.bound.how != "keptForGood":
+        yield "is a list in a writeOnce component, so it must be keptForGood"
+    if f.kind != "nested":
+        yield "is a list, so it must hold records"
+        return
+    records = o.kinds_of(f.range)
+    if not f.identified_by:
+        yield "is a list, so it must say in identifiedBy what tells its records apart"
+    for name in (*f.identified_by, *f.bound.forgets_lowest):
+        if not all(name in record.fields for record in records):
+            yield f"names {name}, which is not a field of {f.range}"
+    if (f.bound.how == "keepsAtMost") != bool(f.bound.forgets_lowest):
+        yield "needs forgetsLowest together with keepsAtMost, and only then"
+    if f.bound.how in ("keepsAtMost", "keepsHours") and f.bound.limit not in o.classes["WorldRulesDefinition"].fields:
+        yield f"must give {f.bound.how} the name of a field of WorldRulesDefinition, because numbers live in data"
+
+
+# ---- Rules ----
+
+
+def check_rules(o: Ontology) -> list[str]:
+    """Every rule is held by what it says holds it, and nothing claims to hold a rule there isn't."""
+    problems = []
+    levels = o.choices(LIFE.Enforcement)
+    enforcers = [*ENFORCERS, *o.shape_enforcers()]
+    for rule in o.rules.values():
+        if not rule.group or not rule.number or not rule.statement:
+            problems.append(f"rule {name_of(rule.uri)} needs a group, a number and a statement")
+        for level in sorted(map(str, o.rule_facts.objects(rule.uri, LIFE.enforcedBy))):
+            if level not in levels:
+                problems.append(f"rule {rule.label} is enforcedBy {level}, which is not one of {', '.join(levels)}")
+        if not rule.enforced_by:
+            problems.append(f"rule {rule.label} must say in enforcedBy what holds it, even if that is only Review")
+        for level in rule.enforced_by:
+            if level in ("Schema", "Shape", "Check") and not any((e.rule, e.by) == (rule.label, level) for e in enforcers):
+                problems.append(f"rule {rule.label} says a {level} holds it, but none names it")
+    if len(o.rules) != len(set(o.rule_facts.subjects(RDF.type, LIFE.Rule))):
+        problems.append("two rules have the same group and number")
+    for e in enforcers:
+        rule = o.rules.get(e.rule)
+        name = e.name or "something still to be written"
+        if rule is None:
+            problems.append(f"{name} enforces {e.rule}, which is not a rule")
+        elif e.by not in rule.enforced_by:
+            problems.append(f"{name} holds rule {e.rule} as a {e.by}, but the rule doesn't say so in enforcedBy")
+    return sorted(set(problems))
+
+
+def open_rules(o: Ontology) -> list[str]:
+    """What the rules still wait for, for the build to report."""
+    return [f"rule {e.rule} has no {e.by.lower()} yet" for e in ENFORCERS if e.awaited]
+
+
+# ---- Names ----
+
+
+def check_names(o: Ontology) -> list[str]:
+    """Every entry is named for its class, and no two differ only in case."""
+    problems = []
+    prefixes = {c.name: c.prefix for c in [*o.of_root("Definition"), *o.of_root("System")]}
+    problems += [f"class {name} has instances, so it needs an idPrefix" for name, prefix in prefixes.items() if prefix is None]
     if len(set(prefixes.values())) != len(prefixes):
         problems.append("two classes share an idPrefix")
     seen: dict[str, str] = {}
-    for subject, cls in sorted(o.data.subject_objects(RDF.type), key=str):
-        name = name_of(subject)
-        if cls not in prefixes:
-            problems.append(f"{name} has type {name_of(cls)}, which is not a class with instances")
-            continue
-        if not str(subject).startswith(str(LIFE)) or not re.fullmatch(rf"{prefixes[cls]}_[A-Z][A-Za-z0-9]*", name):
-            problems.append(f"{name} must be named life:{prefixes[cls]}_<PascalCase>")
+    for name, entry in sorted(o.entries.items()):
+        if not re.fullmatch(rf"{prefixes[entry.cls.name]}_[A-Z][A-Za-z0-9]*", name):
+            problems.append(f"{at(o, name)} must be named life:{prefixes[entry.cls.name]}_<PascalCase>")
         if name.lower() in seen:
-            problems.append(f"{name} and {seen[name.lower()]} differ only in case")
+            problems.append(f"{at(o, name)} and {seen[name.lower()]} differ only in case")
         seen[name.lower()] = name
     return problems
 
 
-def check_shapes(o: Ontology) -> list[str]:
-    """Runs SHACL.
-
-    Without RDFS inference, on purpose: a range would type whatever a property points at, and then every sh:class
-    would be true of anything.
-    """
-    _, results, _ = shacl_validate(o.data, shacl_graph=o.shapes, ont_graph=o.schema, inference="none", advanced=True)
-    problems = set()
-    for result in results.subjects(RDF.type, SH.ValidationResult):
-        focus = name_of(results.value(result, SH.focusNode))
-        path = results.value(result, SH.resultPath)
-        value = results.value(result, SH.value)
-        message = str(results.value(result, SH.resultMessage))
-        where = f"{focus}.{name_of(path)}" if isinstance(path, URIRef) else focus
-        shown = f" (got {name_of(value)})" if value is not None and name_of(value) != focus else ""
-        problems.add(f"{where}: {message}{shown}")
-    return sorted(problems)
-
-
-def check_components(o: Ontology) -> list[str]:
-    """Write-once state can only be written once, by one system, and what it locks matches it."""
+def check_samples_stay_apart(o: Ontology) -> list[str]:
+    """Nothing outside ontology/samples names anything in it, so every sample can be thrown away."""
+    samples = {name for name in o.entries if o.is_sample(name)}
     problems = []
-    components = o.components()
-    fields = {f.name: (c, f) for c in components for f in c.fields}
-    concrete = {c.uri for c in o.definition_classes()}
-    for c in components:
-        if not c.fields:
-            problems.append(f"component {c.name} has no properties")
-        if c.write_once and c.is_input:
-            problems.append(f"component {c.name} can't be both writeOnce and isInput")
-        for f in c.fields:
-            if f.keyed_by is not None and f.keyed_by not in concrete:
-                problems.append(f"{c.name}.{f.name} is keyed by {name_of(f.keyed_by)}, which has no instances")
-            if c.write_once and f.keyed_by is None:
-                problems.append(f"{c.name} is writeOnce, so {f.name} must be keyedBy a definition class")
-            if f.locked_by is None:
-                continue
-            owner, lock = fields.get(f.locked_by, (None, None))
-            if owner is None or not owner.write_once:
-                problems.append(f"{c.name}.{f.name} is lockedBy {f.locked_by}, which is not in a writeOnce component")
-            elif c.write_once or c.is_input:
-                problems.append(f"{c.name}.{f.name} can't be locked: {c.name} is not state a system changes")
-            elif (lock.keyed_by, lock.range) != (f.keyed_by, f.range):
-                problems.append(f"{c.name}.{f.name} and its lock {f.locked_by} hold different things")
+    for entry in (e for name, e in sorted(o.entries.items()) if name not in samples):
+        for part in entry.walk():
+            named = {name for f in part.cls.fields.values() if f.kind == "reference" for name in parts_in(part, f.name)}
+            problems += [f"{at(o, part.label)} names {name}, which is only a sample" for name in sorted(named & samples)]
+    for graph, folder in ((o.schema, "schema"), (o.shapes, "shapes")):
+        named = {name_of(node) for triple in graph for node in triple if isinstance(node, URIRef) and str(node).startswith(str(LIFE))}
+        problems += [f"{name} is only a sample, but {folder} names it" for name in sorted(named & samples)]
     return problems
 
 
+@enforces("Living pets 2")
+def check_retired(o: Ontology) -> list[str]:
+    """A name that a living pet's save may still hold is never given to something new."""
+    names = {name: at(o, name) for name in o.entries}
+    for species in o.all("SpeciesDefinition"):
+        for block in species["foundsWith"]:
+            for occurrence in block["foundsAlleles"] + block["foundsSprouts"]:
+                name = f"{block['block']}/{occurrence['address']}"
+                names[name] = f"{at(o, occurrence.label)}: {name}"
+    return [f"{names[name]} was released and retired, so its name can't be used again" for name in o.retired if name in names]
+
+
+# ---- Shapes ----
+
+# The last schema its shapes had nothing against, so that it isn't checked again for every change of data.
+SOUND: set[tuple[Graph, Graph]] = set()
+
+
+def shape_problems(o: Ontology, data: Graph, beside: Graph | None = None) -> list[str]:
+    """What the shapes refuse in a graph, each with the rule its shape holds. What is `beside` it can be named, but isn't checked again.
+
+    Without RDFS inference, on purpose: a range would type whatever a property points at, and then every sh:class would be true of
+    anything.
+    """
+    focus = None if beside is None else sorted({node for node in data.subjects() if isinstance(node, URIRef)})
+    whole = data if beside is None else data + beside
+    _, results, _ = shacl_validate(whole, shacl_graph=o.shapes, ont_graph=o.schema, inference="none", advanced=True, focus_nodes=focus)
+    labels = {rule.uri: label for label, rule in o.rules.items()}
+    problems = set()
+    for result in results.subjects(RDF.type, SH.ValidationResult):
+        focus = label_of(results.value(result, SH.focusNode))
+        path, value = results.value(result, SH.resultPath), results.value(result, SH.value)
+        where = f"{focus}.{name_of(path)}" if isinstance(path, URIRef) else focus
+        got = f" (got {label_of(value)})" if value is not None and label_of(value) != focus else ""
+        problem = f"{at(o, where)}: {results.value(result, SH.resultMessage)}{got}"
+        rule = o.shapes.value(results.value(result, SH.sourceShape), LIFE.enforces)
+        problems.add(with_rule(problem, labels.get(rule, name_of(rule))) if rule is not None else problem)
+    return sorted(problems)
+
+
+def check_schema_shapes(o: Ontology) -> list[str]:
+    """The schema is checked by itself: beside the data, pyshacl takes only the classes from it and none of its annotations."""
+    if (o.schema, o.shapes) not in SOUND:
+        if problems := shape_problems(o, o.schema):
+            return problems
+        SOUND.clear()
+        SOUND.add((o.schema, o.shapes))
+    return []
+
+
+def check_shapes(o: Ontology) -> list[str]:
+    return shape_problems(o, o.data)
+
+
+# ---- Contracts ----
+
+
 def check_systems(o: Ontology) -> list[str]:
-    """Every component has someone to write it, and every system's file is there when it should be."""
+    """Each system says what it touches, in a way its place in the order and what it runs for allow."""
     problems = []
-    components = {c.uri: c for c in o.components()}
-    writers: dict[URIRef, list[str]] = {c: [] for c in components}
-    orders: dict[int, str] = {}
-    for system in o.instances(LIFE.System):
-        name = name_of(system)
-        reads, writes = o.values(system, LIFE.readsComponent), o.values(system, LIFE.writesComponent)
-        for component in reads + writes:
-            if component not in components:
-                problems.append(f"{name} names {name_of(component)}, which is not a component")
-        for component in sorted(set(reads) & set(writes), key=str):
-            problems.append(f"{name} lists {name_of(component)} as read and written; writing it includes reading it")
-        for component in writes:
-            if component in components:
-                writers[component].append(name)
+    components = {c.name: c for c in o.components()}
+    seen: dict[tuple[str, object], str] = {}
+    moved: set[str] = set()
+    for s in o.systems():
+        where = at(o, s.name)
+        for key in ("order", "sourcePath"):
+            if (key, s[key]) in seen:
+                problems.append(f"{where} and {seen[key, s[key]]} have the same {key}, {s[key]}")
+            seen[key, s[key]] = s.name
+        named = {key: s[key] for key in ("reads", "writes", "readsAtStart", "sees")}
+        unknown = {name for names in named.values() for name in names if name not in components}
+        problems += [f"{where} names {name}, which is not a component" for name in sorted(unknown)]
+        problems += [f"{where} runs for {name}, which is not an entity" for name in s["runsFor"] if name not in o.entities]
+        for name in sorted(set(s["reads"]) & set(s["writes"])):
+            problems.append(f"{where} lists {name} as read and written; writing it includes reading it")
+        problems += [f"{where} {problem}" for problem in reach_problems(s, components)]
+        for name in s["readsAtStart"]:
+            if s["phase"] != "Step" or name not in moved:
+                problems.append(f"{where} readsAtStart {name}, but no system before it in the step moves that")
+        if s["phase"] == "Step":
+            moved |= set(s["writes"])
+        elif moved:
+            problems.append(f"{where} runs at a Boundary, so its order must be before every system of the Step")
+    problems += [f"{at(o, s.name)} {problem}" for s in o.systems() for problem in phase_problems(o, s)]
+    return problems
 
-        order = o.value(system, LIFE.order)
-        if order in orders:
-            problems.append(f"{name} and {orders[order]} both have order {order}")
-        orders[order] = name
 
-        source = o.root / o.value(system, LIFE.sourcePath)
-        active = o.value(system, LIFE.systemStatus) == "Active"
-        contract = f"{name.split('_', 1)[1]}Contract"
-        if active and not source.is_file():
-            problems.append(f"{name} is Active but {o.value(system, LIFE.sourcePath)} doesn't exist")
-        elif active and contract not in source.read_text(encoding="utf-8"):
-            problems.append(f"{name} is Active but its file never uses {contract}")
-        elif not active and source.exists():
-            problems.append(f"{name} is Planned but {o.value(system, LIFE.sourcePath)} exists; make it Active")
+# What an egg never has. Whether it could is the game's choice: this is a check, and nothing in the vocabulary.
+ONLY_HATCHED = ("Ailments", "Death")
 
-    for uri, names in writers.items():
-        component = components[uri]
-        if component.is_input and names:
-            problems.append(f"{component.name} is set by the app, so {', '.join(names)} can't write it")
-        elif not component.is_input and not names:
-            problems.append(f"no system writes {component.name}")
-        elif component.write_once and len(names) > 1:
-            problems.append(f"{component.name} is writeOnce, so only one system may write it, not {', '.join(names)}")
+
+def phase_problems(o: Ontology, s: Entry) -> Iterator[str]:
+    """What a system leaves open or gets wrong about whom it runs for."""
+    for name in s["runsFor"]:
+        if name in o.entities and o.entities[name].elsewhere:
+            yield f"runs for {name}, who lives elsewhere: another world does that"
+    if ("Creature" in s["runsFor"]) != ("during" in s.values):
+        yield "must say in during whether it runs for eggs, the hatched or both, if it runs for a Creature and only then"
+    if "Creature" in s["runsFor"] and s["during"] != "Hatched":
+        yield from (f"writes {name}, so it can only run for the hatched: an egg has none" for name in ONLY_HATCHED if name in s["writes"])
+    if "World" in s["runsFor"] and "Death" in s["writes"]:
+        yield "writes Death, so it must run for a Creature that has hatched, and never be handed an egg"
+
+
+def check_outsiders(o: Ontology) -> list[str]:
+    """Who lives elsewhere can be known, remembered and descended from, and nothing here can act on them."""
+    problems = []
+    for entity in (e for e in o.entities.values() if e.elsewhere):
+        ancestors = {name_of(cls) for cls in o.ancestors(LIFE[entity.name])}
+        wrong = [cls for cls in ("Agent", "Receiver", "Source") if cls in ancestors]
+        problems += [f"{entity.name} lives elsewhere, so it can't be a {cls} here" for cls in wrong]
+    return problems
+
+
+def reach_problems(s: Entry, components: dict[str, Component]) -> Iterator[str]:
+    """What a system names that isn't its own to read or write. One that runs for the World reaches everything."""
+    if "World" in s["runsFor"]:
+        if len(s["runsFor"]) > 1:
+            yield "runs for the World, so it can't run for anything else"
+        if s["sees"]:
+            yield "runs for the World and reads everything, so sees says nothing"
+        return
+    for key in ("reads", "writes", "readsAtStart", "sees"):
+        for name in s[key]:
+            owners = set(components[name].owned_by) if name in components else set(s["runsFor"])
+            if key == "writes" and not owners & set(s["runsFor"]):
+                yield f"writes {name}, but runs for {' and '.join(s['runsFor'])}, which has none"
+            elif key == "sees" and owners == {"World"}:
+                yield f"sees {name}, but that is the World's: it belongs in reads"
+            elif key == "reads" and not owners & {*s["runsFor"], "World"}:
+                yield f"reads {name}, which is neither its own nor the World's: it belongs in sees"
+
+
+def check_writers(o: Ontology) -> list[str]:
+    """Every component is written by something that runs for each of its owners, and one that is writeOnce by only one thing."""
+    problems = []
+    for c in o.components():
+        systems = [s for s in o.systems() if c.name in s["writes"]]
+        writers = [s.name for s in systems] + (["what alsoWrittenBy names"] if c.also_written_by else [])
+        for owner in c.owned_by:
+            if not c.also_written_by and not any({owner, "World"} & set(s["runsFor"]) for s in systems):
+                problems.append(f"no system writes {c.name} for a {owner}")
+        if c.write_once and len(writers) > 1 and not c.writers_because:
+            problems.append(f"{c.name} is writeOnce, so only one may write it, not {', '.join(writers)}, unless writersBecause says why")
+        if c.writers_because and (not c.write_once or len(writers) < 2):
+            problems.append(f"{c.name} says writersBecause, but isn't a writeOnce component with several writers")
+    return problems
+
+
+# ---- What rules can speak about ----
+
+
+@dataclass(frozen=True)
+class Scope:
+    """Whom the tests and factors in one field of a definition can speak about."""
+
+    roles: frozenset[str]
+    minded: bool  # whether Self is a creature: nothing else expects anything or has a stage of life
+    why: str
+
+
+def reached(o: Ontology, parts: tuple[Entry, ...], seen: frozenset[str] = frozenset()) -> Iterator[Entry]:
+    """Every part in these, and in the circumstances they name."""
+    for part in parts:
+        for inner in part.walk():
+            yield inner
+            name = inner.get("circumstance")
+            if name and name not in seen and name in o.entries:
+                yield from reached(o, o.entry(name)["onlyWhen"], seen | {name})
+
+
+def owner_of(o: Ontology, quantity: str) -> str | None:
+    """What has a quantity: a Creature, Thing or Place. None when all of them can, as with a signal or how many are around."""
+    entry = o.entry(quantity)
+    if entry.cls.name == "ReadingDefinition":
+        if entry["reckonedFrom"].cls.name == "BodyMeasure":
+            return "Creature"
+        return next((owner for name in sorted(behind(o, quantity) - {quantity}) if (owner := owner_of(o, name))), None)
+    return {"StateDefinition": entry.get("describes"), "SignalDefinition": None}.get(entry.cls.name, "Creature")
+
+
+def behind(o: Ontology, name: str) -> set[str]:
+    """A quantity, and everything it is worked out from if it is a reading: other quantities, and the channels of a body."""
+    found, frontier = set(), [name]
+    while frontier:
+        name = frontier.pop()
+        if name in found or name not in o.entries:
+            continue
+        found.add(name)
+        if o.is_kind_of(name, "ReadingDefinition"):
+            parts = list(o.entry(name).walk())
+            frontier += [part[key] for part in parts for key in ("quantity", "portion", "over", "channel") if part.get(key)]
+            frontier += [channel for part in parts for channel in part.get("multiplies") or ()]
+    return found
+
+
+def scopes(o: Ontology, d: Entry) -> dict[str, Scope]:
+    """The scope of each field of a definition that has tests or factors in it."""
+    alone = frozenset({"Self"})
+    kind = d.cls.name
+    if kind == "InfluenceDefinition":
+        by_signal = o.is_kind_of(d["cause"], "SignalDefinition")
+        roles = alone | {"Doer", "Other", "Thing", "Place"} if by_signal else alone
+        why = "only an influence whose cause is a signal knows who was involved"
+        return dict.fromkeys(("onlyWhen", "scaledBy"), Scope(roles, owner_of(o, d["effect"]) == "Creature", why))
+    if kind == "ActionDefinition":
+        roles, why = alone | {"Doer", *d["involves"]}, "the action doesn't involve one"
+        doer = Scope(roles, d["performedBy"] == "Creature", why)
+        # Whoever declines can be a caretaker too, who then expects nothing.
+        for_doer = ("onlyWhen", "endsWhen", "emits", "appeal", "effortScaledBy", "durationScaledBy")
+        return {**dict.fromkeys(for_doer, doer), "declinedWhen": Scope(roles, True, why)}
+    why = f"a {kind.removesuffix('Definition')} has none"
+    if kind == "HappeningDefinition":
+        return dict.fromkeys(("onlyWhen", "emits"), Scope(alone | {"Place"}, False, why))
+    if kind == "ThingKindDefinition":
+        return {"emits": Scope(alone | {"Thing", "Place"}, False, why), "goneWhen": Scope(alone, False, why)}
+    if kind == "PlaceKindDefinition":
+        return {"emits": Scope(alone | {"Place"}, False, why)}
+    if kind == "IllnessDefinition":
+        return {"emits": Scope(alone | {"Doer"}, True, why), **dict.fromkeys(("setsInWhen", "clearsWhen"), Scope(alone, True, why))}
+    if kind == "DriveDefinition":
+        return {"scaledBy": Scope(alone, True, why)}
+    if kind == "SpeciesDefinition":
+        return dict.fromkeys(("hatchesWhen", "travelScaledBy"), Scope(alone, True, why))
+    if kind in ("ReadingDefinition", "MutationDefinition"):
+        return {"scaledBy": Scope(alone, False, why)}
+    if kind == "TemperDefinition":
+        return dict.fromkeys(("caution", "curiosity", "boredom", "noise"), Scope(alone, True, why))
+    return {}
+
+
+def parts_in(d: Entry, name: str) -> tuple[Entry, ...]:
+    value = d[name]
+    return value if isinstance(value, tuple) else (value,) if value is not None else ()
+
+
+def check_roles(o: Ontology) -> list[str]:
+    """A test or factor speaks only of roles there are, and asks only creatures what they expect or how old they are."""
+    problems = []
+    for d in o.all("Definition"):
+        for name, scope in scopes(o, d).items():
+            for part in reached(o, parts_in(d, name)):
+                where = f"{at(o, part.label)}" + ("" if part.label.startswith(d.name) else f", used by {d.name}")
+                role = part.get("of") or part.get("about")
+                if role and role not in scope.roles:
+                    problems.append(f"{where} speaks of a {role}, but {scope.why}")
+                asks_a_mind = next((key for key in ("expects", "duringStage") if part.get(key)), None)
+                if asks_a_mind and not scope.minded:
+                    problems.append(f"{where} asks what only a creature has ({asks_a_mind}), but Self isn't one there")
+                if part.cls.name == "HowWellFactor" and (d.cls.name, name) != ("ActionDefinition", "emits"):
+                    problems.append(f"{where} reads how well something was done, but only what an action emits can")
+    return problems
+
+
+EMITS_TO = {
+    "ActionDefinition": {"Doer", "Other", "Thing", "Place", "Bystanders"},
+    "HappeningDefinition": {"Everyone", "Things", "Places"},
+    "ThingKindDefinition": {"Inside", "Holder"},
+    "PlaceKindDefinition": {"Inside"},
+    "IllnessDefinition": {"Bystanders"},
+}
+MOVE_NEEDS = {
+    "ThingToDoer": {"Thing"},
+    "ThingToOther": {"Thing", "Other"},
+    "DoerIntoThing": {"Thing"},
+    "DoerToPlace": {"Place"},
+    "DoerToOther": {"Other"},
+}
+
+
+def check_participants(o: Ontology) -> list[str]:
+    """What gives off a signal, moves something or hopes for something does so only with whoever takes part."""
+    problems = []
+    for d in o.all("Emitter"):
+        for emission in d["emits"]:
+            if emission["to"] not in EMITS_TO[d.cls.name]:
+                allowed = ", ".join(sorted(EMITS_TO[d.cls.name]))
+                problems.append(f"{at(o, emission.label)} is to {emission['to']}, but a {d.cls.name} can only emit to {allowed}")
+    for action in o.all("ActionDefinition"):
+        involved = {"Doer", *action["involves"]}
+        needs = [(e.label, {e["to"]} - {"Bystanders"}) for e in action["emits"] if e["to"] in EMITS_TO["ActionDefinition"]]
+        needs += [(hope.label, set(hope["from"])) for hope in action["hopes"]]
+        needs += [(move.label, MOVE_NEEDS[move["what"]]) for move in parts_in(action, "moves")]
+        for label, roles in needs:
+            problems += [f"{at(o, label)} needs a {role}, but {action.name} involves none" for role in sorted(roles - involved)]
+    return problems
+
+
+def check_influences(o: Ontology) -> list[str]:
+    """An influence stays inside one entity, and a factor only makes things smaller."""
+    problems = []
+    for influence in o.all("InfluenceDefinition"):
+        cause, effect = owner_of(o, influence["cause"]), owner_of(o, influence["effect"])
+        if cause is not None and cause != effect:
+            problems.append(
+                f"{at(o, influence.name)} goes from a {cause}'s {influence['cause']} to a {effect}'s {influence['effect']}, "
+                "but only emissions cross between entities"
+            )
+        if influence["where"] and not o.is_kind_of(influence["effect"], "PartQuality"):
+            problems.append(f"{at(o, influence.name)} says where, but {influence['effect']} isn't something each part has")
+        if "during" in influence.values and effect != "Creature":
+            problems.append(f"{at(o, influence.name)} says during, but a {effect} never hatches")
+    both_ways = {str(name) for name in o.schema.objects(LIFE.Curve, LIFE.goBothWays)}
+    for part in (part for d in o.all("Definition") for part in d.walk() if part.cls.name in {c.name for c in o.kinds_of("Factor")}):
+        if part["curve"] in both_ways:
+            problems.append(f"{at(o, part.label)} has a {part['curve']} curve, but a factor can't go below 0")
+    return problems
+
+
+def check_signal_order(o: Ontology) -> list[str]:
+    """What gives off signals reads only those given before it: cycles first, then happenings, then places. So nothing waits on itself."""
+    cycles = {cycle["signal"] for cycle in o.all("CycleDefinition")}
+    happenings = {emission["signal"] for happening in o.all("HappeningDefinition") for emission in happening["emits"]}
+    readable = {"HappeningDefinition": ("cycles", cycles), "PlaceKindDefinition": ("cycles and happenings", cycles | happenings)}
+    problems = []
+    for d in o.all("Emitter"):
+        says, allowed = readable.get(d.cls.name, ("nothing", set()))
+        parts = parts_in(d, "emits") + (d["onlyWhen"] if d.cls.name == "HappeningDefinition" else ())
+        for part in reached(o, parts):
+            quantity = part.get("quantity")
+            if not quantity or quantity in allowed:
+                continue
+            signals = sorted(name for name in behind(o, quantity) - allowed if o.is_kind_of(name, "SignalDefinition"))
+            if signals:
+                quantity = signals[0]
+                problems.append(f"{at(o, part.label)} reads {quantity}, but {d.name} can only read the signals of {says}")
+            elif d.get("reaches") == "World":
+                problems.append(
+                    f"{at(o, part.label)} reads {quantity}, but {d.name} reaches the World, so it can only read signals of cycles"
+                )
+    return problems
+
+
+def check_circles(o: Ontology) -> list[str]:
+    """No circumstance and no reading depends on itself."""
+    problems = []
+    names = {c.name: {p["circumstance"] for p in c.walk() if p.get("circumstance")} for c in o.all("CircumstanceDefinition")}
+    for reading in o.all("ReadingDefinition"):
+        names[reading.name] = {p[key] for p in reading.walk() for key in ("quantity", "portion", "over") if p.get(key)}
+    for name in names:
+        found, frontier = set(), set(names[name])
+        while frontier:
+            found |= frontier
+            frontier = {inner for outer in frontier for inner in names.get(outer, ())} - found
+        if name in found:
+            problems.append(f"{at(o, name)} depends on itself")
+    return problems
+
+
+def check_kinds(o: Ontology) -> list[str]:
+    """A kind gives each state one starting level, and the world has one set of rules."""
+    problems = []
+    for kind in o.all("ThingKindDefinition") + o.all("PlaceKindDefinition"):
+        states = [start["state"] for start in kind["startsWith"]]
+        problems += [f"{at(o, kind.name)}.startsWith gives {state} twice" for state in sorted({s for s in states if states.count(s) > 1})]
+    if len(o.all("WorldRulesDefinition")) != 1:
+        problems.append(f"there must be exactly one WorldRulesDefinition, not {len(o.all('WorldRulesDefinition'))}")
+    return problems
+
+
+def check_ages(o: Ontology) -> list[str]:
+    """The stages cover all of life in order with no gap, in the egg and after it, and every age falls on a whole second."""
+    problems = []
+    for entry in o.all("LifeStageDefinition") + o.all("WindowDefinition"):
+        for key in ("startsAtDay", "endsAtDay", "opensAtDay", "closesAtDay"):
+            age = entry.get(key)
+            if age is not None and abs(age * SECONDS_IN_A_DAY - round(age * SECONDS_IN_A_DAY)) > 1e-6:
+                problems.append(f"{at(o, entry.name)}.{key} doesn't fall on a whole second")
+    for start in o.choices(LIFE.AgeStart):
+        stages = sorted((s for s in o.all("LifeStageDefinition") if s["countsFrom"] == start), key=lambda stage: stage["startsAtDay"])
+        if stages and stages[0]["startsAtDay"] != 0:
+            problems.append(f"an age starts at day 0, but {at(o, stages[0].name)} is the first stage from {start} and doesn't")
+        for stage, following in zip(stages, stages[1:]):
+            if stage["endsAtDay"] != following["startsAtDay"]:
+                problems.append(f"{at(o, stage.name)} must end on the day {following.name} starts")
+        if stages and stages[-1]["endsAtDay"] is not None:
+            problems.append(f"{at(o, stages[-1].name)} is the last stage from {start}, so it can't have endsAtDay")
     return problems

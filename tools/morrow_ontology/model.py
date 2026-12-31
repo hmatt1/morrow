@@ -1,8 +1,40 @@
-"""Reads the ontology's schema, shapes and data, and answers questions about them."""
+"""Reads the ontology's schema, shapes and data, and answers questions about them.
+
+`load(root)` gives an `Ontology`. Checks and generators are written against this and need no RDF.
+
+What there can be, from the schema and shapes:
+
+- `o.classes["ActionDefinition"]` is a `Class`: a definition, part, record or component that isn't abstract, or `System`. It has
+  `name`, `root` ("Definition", "Part", "Record", "Component" or "System"), `comment` and `fields`, each a `Field`.
+- `o.kinds_of("Test")` lists the classes that are some kind of a class, abstract or not: here every test.
+- `Field.kind` says what a value is: "number" (with a `unit`), "text", "flag", "choice" (one of `choices`), "reference" (a
+  name) or "nested" (a part or record written inside). `many` makes it a list and `keyed_by` a table.
+- `o.components()`, `o.entities` and `o.units` are what a world is made of. `Component.fields[..].bound` says how a list is kept.
+
+What there is, from ontology/data, and from ontology/samples unless it is loaded without them:
+
+- `o.all("InfluenceDefinition")` lists the entries of a class, or of every kind of an abstract one, in name order.
+  `o.entry("Gene_EarGrowth")` is one of them. `o.systems()` lists the systems, which are their own contracts, in running order.
+- An `Entry` is read like a dictionary: `influence["strength"]`. A reference is the other's name ("Gene_EarGrowth", or "Genome"
+  for a component), a choice its name ("Linear"), a part another `Entry`, a list a tuple and a table a dictionary by name.
+  A field that was left out gives its default, `()` for a list, and otherwise None. A field the class doesn't have is a KeyError.
+- `entry.walk()` goes through an entry and every part inside it, however deep. `entry.label` says where it is, as in
+  "Influence_TouchOnStress.scaledBy[0]", and `entry.cls.name` what it is.
+
+`Reader` turns any other JSON into entries of the same classes under the same strict rules, for files that aren't definitions,
+such as stories. It collects what is wrong in `problems`, each with its file, entry and field.
+
+Rules: `o.rules["Game 4"]` is a `Rule` from ontology/rules.ttl. A check that holds one says so with `@enforces("Game 4")`, which also
+ends its messages with the rule. A shape says it with life:enforces. `awaits` is for a rule whose check isn't written yet.
+"""
 
 from __future__ import annotations
 
+import functools
 import json
+import math
+import re
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -13,65 +45,225 @@ from rdflib.term import Node
 
 LIFE = Namespace("https://github.com/hmatt1/morrow/ontology#")
 
-# What every data file names as its @context. The file is generated from the schema, for other JSON-LD tools. The build
-# uses the schema itself, so a stale copy can't change what the data means.
-CONTEXT_REFERENCE = "../context.jsonld"
+# What every data file names as its @context, from the folder it is in. The file is generated from the schema, for other JSON-LD
+# tools. The build uses the schema itself, so a stale copy can't change what the data means.
+CONTEXT = "context.jsonld"
 
+# The folder in ontology/ with everything that is there only to try things out.
+SAMPLES = "samples"
 
-def name_of(node: Node) -> str:
-    return str(node).rsplit("#", 1)[-1]
-
-
-def python_value(node: Node) -> Any:
-    return node.toPython() if isinstance(node, Literal) else name_of(node)
+# The roots whose classes have fields.
+ROOTS = ("Definition", "Part", "Record", "Component", "System")
+BOUNDS = ("keepsAtMost", "keepsHours", "replacedEachStep", "untilEnded", "keptForGood")
+LARGEST_INTEGER = 2**63 - 1
 
 
 class OntologyError(Exception):
     """The ontology can't be read far enough to check it."""
 
 
+def name_of(node: Node) -> str:
+    return str(node).rsplit("#", 1)[-1]
+
+
+def label_of(node: Node) -> str:
+    """Where something is written, from the IRI of an entry or a part: Influence_A/scaledBy/0002 is Influence_A.scaledBy[2]."""
+    return re.sub(r"/(\d+)", lambda index: f"[{int(index[1])}]", name_of(node)).replace("/", ".")
+
+
+def expand(written: object) -> URIRef | None:
+    """The full id for `life:Name` or its long spelling, and None for anything else."""
+    if not isinstance(written, str):
+        return None
+    name = written.removeprefix("life:") if written.startswith("life:") else written.removeprefix(str(LIFE))
+    return LIFE[name] if name != written and re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", name) else None
+
+
+# ---- Rules ----
+
+
+@dataclass(frozen=True)
+class Rule:
+    label: str  # such as "Game 4"
+    uri: URIRef
+    group: str
+    number: int
+    statement: str
+    why: str | None
+    enforced_by: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class RuleGroup:
+    label: str
+    title: str
+    number: int
+    statement: str | None
+
+
+@dataclass(frozen=True)
+class Enforcer:
+    """Something in the build that holds a rule, or that still has to be written."""
+
+    name: str
+    rule: str
+    by: str
+    awaited: bool = False
+
+
+# Filled as the modules with checks are imported. Shapes are found in the shapes themselves.
+ENFORCERS: list[Enforcer] = []
+
+type Check = Callable[[Ontology], list[str]]
+
+
+def with_rule(problem: str, rule: str) -> str:
+    return f"{problem} (rule: {rule})"
+
+
+def enforces(rule: str, by: str = "Check") -> Callable[[Check], Check]:
+    """Marks a check as what holds a rule, and ends each of its messages with that rule."""
+
+    def mark(check: Check) -> Check:
+        ENFORCERS.append(Enforcer(check.__name__, rule, by))
+
+        @functools.wraps(check)
+        def checked(o: Ontology) -> list[str]:
+            return [with_rule(problem, rule) for problem in check(o)]
+
+        return checked
+
+    return mark
+
+
+def awaits(rule: str, by: str) -> None:
+    """Says that what will hold a rule isn't written yet, so the build reports it as open instead of failing."""
+    ENFORCERS.append(Enforcer("", rule, by, awaited=True))
+
+
+# ---- What there can be ----
+
+
+@dataclass(frozen=True)
+class Unit:
+    name: str
+    comment: str
+    lowest: float | None
+    highest: float | None
+    not_zero: bool
+
+    def refuses(self, number: float) -> str | None:
+        """Why a number can't be one of these, or None when it can."""
+        if self.lowest is not None and number < self.lowest:
+            return f"is {number:g}, but {self.name} is never below {self.lowest:g}"
+        if self.highest is not None and number > self.highest:
+            return f"is {number:g}, but {self.name} is never above {self.highest:g}"
+        if self.not_zero and number == 0:
+            return f"is 0, but {self.name} never is, because it would do nothing"
+        return None
+
+
+@dataclass(frozen=True)
+class Bound:
+    """How a component's list is kept from growing: `how` is one of BOUNDS."""
+
+    how: str
+    limit: str | None  # the field of the world's rules with the number, for keepsAtMost and keepsHours
+    forgets_lowest: tuple[str, ...]
+
+
 @dataclass(frozen=True)
 class Field:
-    """One property of a definition class, with the limits its shape sets."""
+    """One property of a class, with what its shape and annotations say about it."""
 
     name: str
     uri: URIRef
-    range: URIRef
+    kind: str
+    range: str
     comment: str
     required: bool
     many: bool
     choices: tuple[str, ...]
-    build_only: bool
-
-
-@dataclass(frozen=True)
-class DefinitionClass:
-    """A class with instances in ontology/data."""
-
-    name: str
-    uri: URIRef
-    prefix: str
-    comment: str
-    fields: tuple[Field, ...]
-
-
-@dataclass(frozen=True)
-class ComponentField:
-    name: str
-    range: URIRef
-    comment: str
-    keyed_by: URIRef | None
+    default: Any
+    unit: Unit | None
+    more_means: str | None
+    # Only on components
+    optional: bool
+    keyed_by: str | None
     locked_by: str | None
+    identified_by: tuple[str, ...]
+    bound: Bound | None
 
 
 @dataclass(frozen=True)
-class Component:
+class Class:
+    """A class that isn't abstract, whose instances have fields."""
+
     name: str
     uri: URIRef
+    root: str
     comment: str
+    prefix: str | None
+    recognized_by: str | None
+    fields: dict[str, Field]
+
+
+@dataclass(frozen=True)
+class Component(Class):
+    owned_by: tuple[str, ...]
     write_once: bool
-    is_input: bool
-    fields: tuple[ComponentField, ...]
+    writers_because: str | None
+    also_written_by: str | None
+
+
+@dataclass(frozen=True)
+class EntityClass:
+    name: str
+    comment: str
+    kind: str | None  # the definition class that says what kind of thing one is
+    elsewhere: bool = False  # whether it stands for someone in another world
+
+
+# ---- What there is ----
+
+
+@dataclass(frozen=True, eq=False)
+class Entry:
+    """One definition or system, or a part or record inside one."""
+
+    cls: Class
+    uri: URIRef
+    values: dict[str, Any]
+
+    @property
+    def name(self) -> str:
+        return name_of(self.uri)
+
+    @property
+    def label(self) -> str:
+        return label_of(self.uri)
+
+    def __getitem__(self, name: str) -> Any:
+        described = self.cls.fields[name]
+        if name in self.values:
+            return self.values[name]
+        return () if described.many else described.default
+
+    def get(self, name: str) -> Any:
+        """Like entry[name], but None when the class has no such field. For going through parts of different classes."""
+        return self[name] if name in self.cls.fields else None
+
+    def walk(self) -> Iterator[Entry]:
+        """This, and every part or record inside it."""
+        yield self
+        for value in self.values.values():
+            for item in value if isinstance(value, tuple) else (value,):
+                if isinstance(item, Entry):
+                    yield from item.walk()
+
+
+# The last vocabulary that was worked out, by its schema and shapes. Nothing changes a graph, a class or a unit once it is read.
+VOCABULARIES: dict[tuple[Graph, Graph], tuple[dict[str, Unit], dict[str, Class], dict[str, EntityClass]]] = {}
 
 
 @dataclass
@@ -79,16 +271,81 @@ class Ontology:
     root: Path
     schema: Graph
     shapes: Graph
-    data: Graph
+    data: Graph = field(default_factory=Graph)
+    units: dict[str, Unit] = field(default_factory=dict)
+    classes: dict[str, Class] = field(default_factory=dict)
+    entities: dict[str, EntityClass] = field(default_factory=dict)
+    entries: dict[str, Entry] = field(default_factory=dict)
+    files: dict[str, str] = field(default_factory=dict)  # the file each entry is in, from ontology/
+    rules: dict[str, Rule] = field(default_factory=dict)
+    rule_groups: dict[str, RuleGroup] = field(default_factory=dict)
+    rule_facts: Graph = field(default_factory=Graph)
+    retired: tuple[str, ...] = ()
     load_problems: list[str] = field(default_factory=list)
 
-    # ---- Schema ----
+    def __post_init__(self) -> None:
+        # Working out the classes takes longer than anything else here, and the same schema and shapes always give the same.
+        known = VOCABULARIES.get((self.schema, self.shapes))
+        if known:
+            self.units, self.classes, self.entities = known
+            return
+        self.units = {name_of(u): self._unit(u) for u in sorted(self.schema.subjects(RDF.type, LIFE.Unit), key=str)}
+        for root in ROOTS:
+            for uri in self.leaves(LIFE[root]):
+                self.classes[name_of(uri)] = self._class(uri, root)
+        for uri in self.leaves(LIFE.Entity):
+            kind = self.schema.value(uri, LIFE.kindDefinedBy)
+            self.entities[name_of(uri)] = EntityClass(
+                name_of(uri), self.comment(uri), name_of(kind) if kind else None, self.is_marked(uri, LIFE.livesElsewhere)
+            )
+        VOCABULARIES.clear()
+        VOCABULARIES[self.schema, self.shapes] = self.units, self.classes, self.entities
+
+    # ---- Asking about classes and entries ----
+
+    def kinds_of(self, name: str) -> list[Class]:
+        """Every class with fields that is a kind of this one, itself included, in name order."""
+        return [self.classes[name_of(uri)] for uri in self.leaves(LIFE[name]) if name_of(uri) in self.classes]
+
+    def is_kind_of(self, name: str, ancestor: str) -> bool:
+        """Whether an entry, by its name, is of this class or a kind of it."""
+        entry = self.entries.get(name)
+        return entry is not None and LIFE[ancestor] in self.ancestors(entry.cls.uri)
+
+    def of_root(self, root: str) -> list[Class]:
+        return [c for c in self.classes.values() if c.root == root]
+
+    def components(self) -> list[Component]:
+        return [c for c in self.classes.values() if isinstance(c, Component)]
+
+    def all(self, class_name: str) -> list[Entry]:
+        names = {c.name for c in self.kinds_of(class_name)}
+        return sorted((e for e in self.entries.values() if e.cls.name in names), key=lambda e: e.name)
+
+    def entry(self, name: str) -> Entry:
+        return self.entries[name]
+
+    def is_sample(self, name: str) -> bool:
+        return self.files.get(name, "").startswith(f"{SAMPLES}/")
+
+    def systems(self) -> list[Entry]:
+        return sorted(self.all("System"), key=lambda s: s["order"])
+
+    # ---- Reading the schema ----
 
     def comment(self, node: Node) -> str:
         return str(self.schema.value(node, RDFS.comment) or "")
 
     def is_marked(self, node: Node, annotation: URIRef) -> bool:
         return self.schema.value(node, annotation) == Literal(True)
+
+    def _said(self, node: Node, annotation: URIRef) -> str | None:
+        value = self.schema.value(node, annotation)
+        return None if value is None else name_of(value) if isinstance(value, URIRef) else str(value)
+
+    def _number(self, node: Node, annotation: URIRef) -> float | None:
+        value = self.schema.value(node, annotation)
+        return None if value is None else float(value)
 
     def properties(self) -> list[URIRef]:
         found = set(self.schema.subjects(RDF.type, OWL.DatatypeProperty)) | set(self.schema.subjects(RDF.type, OWL.ObjectProperty))
@@ -102,6 +359,10 @@ class Ontology:
         """The class and every kind of it."""
         return set(self.schema.transitive_subjects(RDFS.subClassOf, cls))
 
+    def leaves(self, cls: Node) -> list[URIRef]:
+        """The kinds of a class that have no kinds of their own, in name order. The others are abstract."""
+        return sorted((c for c in self.descendants(cls) if self.schema.value(None, RDFS.subClassOf, c, any=True) is None), key=str)
+
     def domain(self, prop: Node) -> set[Node]:
         """The classes a property is declared on, with a union written out."""
         classes: set[Node] = set()
@@ -110,151 +371,365 @@ class Ontology:
             classes |= set(Collection(self.schema, union)) if union else {node}
         return classes
 
-    def has_property(self, cls: Node, prop: Node) -> bool:
-        return bool(self.domain(prop) & self.ancestors(cls))
-
-    def shape_of(self, cls: Node) -> Node | None:
-        """The closed shape that lists a class's fields."""
-        for shape in self.shapes.subjects(SH.targetClass, cls):
-            if self.shapes.value(shape, SH.property):
-                return shape
-        return None
+    def field_shapes(self, cls: Node) -> list[Node]:
+        """The shapes that list a class's fields. There should be exactly one: the others are rules about several fields."""
+        shapes = self.shapes.subjects(SH.targetClass, cls)
+        return [s for s in shapes if any(isinstance(self.shapes.value(p, SH.path), URIRef) for p in self.shapes.objects(s, SH.property))]
 
     def shape_fields(self, cls: Node) -> dict[URIRef, Node]:
         """The property shape for each field a class's shape lists."""
-        shape = self.shape_of(cls)
         found: dict[URIRef, Node] = {}
-        for prop_shape in self.shapes.objects(shape, SH.property) if shape else ():
-            path = self.shapes.value(prop_shape, SH.path)
-            if isinstance(path, URIRef):
-                found[path] = prop_shape
+        for shape in self.field_shapes(cls):
+            for prop_shape in self.shapes.objects(shape, SH.property):
+                path = self.shapes.value(prop_shape, SH.path)
+                if isinstance(path, URIRef):
+                    found[path] = prop_shape
         return found
 
-    def concrete_classes(self) -> list[DefinitionClass]:
-        """Every class with instances, in name order."""
-        classes = []
-        for cls in sorted(self.schema.subjects(LIFE.idPrefix, None), key=str):
-            fields = []
-            for path, prop_shape in sorted(self.shape_fields(cls).items(), key=lambda item: str(item[0])):
-                choices = self.shapes.value(prop_shape, SH["in"])
-                fields.append(
-                    Field(
-                        name=name_of(path),
-                        uri=path,
-                        range=self.schema.value(path, RDFS.range),
-                        comment=self.comment(path),
-                        required=int(self.shapes.value(prop_shape, SH.minCount) or 0) > 0,
-                        many=self.shapes.value(prop_shape, SH.maxCount) is None,
-                        choices=tuple(str(c) for c in Collection(self.shapes, choices)) if choices else (),
-                        build_only=self.is_marked(path, LIFE.buildOnly),
-                    )
-                )
-            classes.append(DefinitionClass(name_of(cls), cls, str(self.schema.value(cls, LIFE.idPrefix)), self.comment(cls), tuple(fields)))
-        return classes
+    def choices(self, listed: Node | None) -> tuple[str, ...]:
+        """The names in a list of choices, and none for any other range."""
+        names = self.schema.value(listed, OWL.oneOf) if listed is not None else None
+        return tuple(str(name) for name in Collection(self.schema, names)) if names is not None else ()
 
-    def definition_classes(self) -> list[DefinitionClass]:
-        return [c for c in self.concrete_classes() if c.uri != LIFE.System]
+    def shape_enforcers(self) -> list[Enforcer]:
+        """The shapes that say which rule they hold."""
+        labels = {rule.uri: label for label, rule in self.rules.items()}
+        named = self.shapes.subject_objects(LIFE.enforces)
+        return sorted((Enforcer(name_of(shape), labels.get(rule, name_of(rule)), "Shape") for shape, rule in named), key=str)
 
-    def class_named(self, uri: Node) -> DefinitionClass:
-        return next(c for c in self.concrete_classes() if c.uri == uri)
+    def _unit(self, uri: Node) -> Unit:
+        lowest, highest = self._number(uri, LIFE.lowest), self._number(uri, LIFE.highest)
+        return Unit(name_of(uri), self.comment(uri), lowest, highest, self.is_marked(uri, LIFE.notZero))
 
-    def components(self) -> list[Component]:
-        components = []
-        for cls in sorted(self.descendants(LIFE.Component) - {LIFE.Component}, key=str):
-            fields = []
-            for prop in self.properties():
-                if cls not in self.domain(prop):
-                    continue
-                lock = self.schema.value(prop, LIFE.lockedBy)
-                fields.append(
-                    ComponentField(
-                        name=name_of(prop),
-                        range=self.schema.value(prop, RDFS.range),
-                        comment=self.comment(prop),
-                        keyed_by=self.schema.value(prop, LIFE.keyedBy),
-                        locked_by=name_of(lock) if lock else None,
-                    )
-                )
-            components.append(
-                Component(
-                    name_of(cls),
-                    cls,
-                    self.comment(cls),
-                    self.is_marked(cls, LIFE.writeOnce),
-                    self.is_marked(cls, LIFE.isInput),
-                    tuple(fields),
-                )
-            )
-        return components
+    def _class(self, uri: URIRef, root: str) -> Class:
+        in_shape = self.shape_fields(uri)
+        ancestors = self.ancestors(uri)
+        fields = {name_of(p): self._field(p, root, in_shape.get(p)) for p in self.properties() if self.domain(p) & ancestors}
+        shared = (name_of(uri), uri, root, self.comment(uri), self._said(uri, LIFE.idPrefix), self._said(uri, LIFE.recognizedBy), fields)
+        if root != "Component":
+            return Class(*shared)
+        return Component(
+            *shared,
+            owned_by=tuple(sorted(name_of(owner) for owner in self.schema.objects(uri, LIFE.ownedBy))),
+            write_once=self.is_marked(uri, LIFE.writeOnce),
+            writers_because=self._said(uri, LIFE.writersBecause),
+            also_written_by=self._said(uri, LIFE.alsoWrittenBy),
+        )
 
-    # ---- Data ----
+    def _field(self, prop: URIRef, root: str, prop_shape: Node | None) -> Field:
+        value_range = self.schema.value(prop, RDFS.range)
+        choices = self.choices(value_range)
+        default = self.schema.value(prop, LIFE.defaultsTo)
+        identity = self.schema.value(prop, LIFE.identifiedBy)
+        bound = self._bound(prop)
+        in_component = root == "Component"
+        return Field(
+            name=name_of(prop),
+            uri=prop,
+            kind=self._kind(prop, value_range, choices),
+            range=name_of(value_range) if value_range is not None else "",
+            comment=self.comment(prop),
+            required=prop_shape is not None and int(self.shapes.value(prop_shape, SH.minCount) or 0) > 0,
+            # A field missing from its shape is reported later. Until then its value is taken as it is.
+            many=bound is not None if in_component else prop_shape is None or self.shapes.value(prop_shape, SH.maxCount) is None,
+            choices=choices,
+            default=float(default)
+            if default is not None and value_range == XSD.double
+            else default.toPython()
+            if default is not None
+            else None,
+            unit=self.units.get(self._said(prop, LIFE.unit) or ""),
+            more_means=self._said(prop, LIFE.moreMeans),
+            optional=in_component and self.is_marked(prop, LIFE.optional),
+            keyed_by=self._said(prop, LIFE.keyedBy),
+            locked_by=self._said(prop, LIFE.lockedBy),
+            identified_by=tuple(name_of(p) for p in Collection(self.schema, identity)) if identity is not None else (),
+            bound=bound,
+        )
 
-    def instances(self, cls: Node) -> list[URIRef]:
-        """Every instance of a class or of any kind of it, in name order."""
-        found = {s for kind in self.descendants(cls) for s in self.data.subjects(RDF.type, kind)}
-        return sorted(found, key=str)
+    def _kind(self, prop: URIRef, value_range: Node | None, choices: tuple[str, ...]) -> str:
+        if choices:
+            return "choice"
+        if value_range in (XSD.integer, XSD.double):
+            return "number"
+        if value_range == XSD.boolean:
+            return "flag"
+        if value_range == XSD.string:
+            return "text"
+        holds = value_range is not None and {LIFE.Part, LIFE.Record} & self.ancestors(value_range)
+        return "nested" if holds and not self.is_marked(prop, LIFE.byReference) else "reference"
 
-    def value(self, subject: Node, prop: Node) -> Any:
-        """A property's one value: a Python value, or another instance's IRI."""
-        node = self.data.value(subject, prop)
-        return node.toPython() if isinstance(node, Literal) else node
+    def _bound(self, prop: URIRef) -> Bound | None:
+        how = next((b for b in BOUNDS if self.schema.value(prop, LIFE[b]) is not None), None)
+        if how is None:
+            return None
+        limit = self._said(prop, LIFE[how]) if how in ("keepsAtMost", "keepsHours") else None
+        matters = self.schema.value(prop, LIFE.forgetsLowest)
+        return Bound(how, limit, tuple(name_of(p) for p in Collection(self.schema, matters)) if matters is not None else ())
 
-    def values(self, subject: Node, prop: Node) -> list[Node]:
-        return sorted(self.data.objects(subject, prop), key=str)
 
-    def is_a(self, subject: Node, cls: Node) -> bool:
-        return any(cls in self.ancestors(kind) for kind in self.data.objects(subject, RDF.type))
+# ---- Reading JSON ----
+
+
+class JsonObject(dict):
+    """A JSON object that remembers which keys were written twice, which a plain one silently forgets."""
+
+    repeated: tuple[str, ...] = ()
+
+
+def parse_json(text: str) -> Any:
+    def keep(pairs: list[tuple[str, Any]]) -> JsonObject:
+        node, keys = JsonObject(pairs), [key for key, _ in pairs]
+        node.repeated = tuple(sorted({key for key in keys if keys.count(key) > 1}))
+        return node
+
+    return json.loads(text, object_pairs_hook=keep)
+
+
+def shown(value: object) -> str:
+    text = json.dumps(value)
+    return text if len(text) <= 60 else f"{text[:57]}..."
+
+
+# Stands for a value that was refused, since None is what JSON's null is read as.
+REFUSED = object()
+
+
+class Reader:
+    """Reads the JSON of one file into entries, and into a graph for the shapes to check.
+
+    Nothing is converted or guessed: a value of the wrong type is a problem, not something to make the best of. `file` is its path
+    from ontology/, which is also what its @context is found from.
+    """
+
+    def __init__(self, ontology: Ontology, file: str, graph: Graph | None = None) -> None:
+        self.o = ontology
+        self.file = file
+        self.context = "../" * file.count("/") + CONTEXT
+        self.graph = Graph() if graph is None else graph
+        self.problems: list[str] = []
+
+    def note(self, where: str, problem: str) -> None:
+        self.problems.append(f"{self.file}: {where} {problem}")
+
+    def read_definitions(self, written: bytes) -> list[Entry]:
+        """Every entry of a data file."""
+        try:
+            document = parse_json(written.decode("utf-8"))
+        except (ValueError, RecursionError) as error:
+            raise OntologyError(f"{self.file}: this isn't valid JSON: {error}") from error
+        in_form = isinstance(document, JsonObject) and set(document) == {"@context", "@graph"} and not document.repeated
+        if not in_form or document["@context"] != self.context or not isinstance(document["@graph"], list) or not document["@graph"]:
+            raise OntologyError(f'{self.file}: must hold only "@context": "{self.context}" and "@graph" with a list of entries')
+        read = [self.read_definition(node, f"@graph[{index}]") for index, node in enumerate(document["@graph"])]
+        return [entry for entry in read if entry is not None]
+
+    def read_definition(self, node: object, where: str) -> Entry | None:
+        if not isinstance(node, JsonObject):
+            return self.note(where, f"must be an object, not {shown(node)}")
+        uri, cls = expand(node.get("@id")), self.o.classes.get(node["@type"]) if isinstance(node.get("@type"), str) else None
+        if uri is None:
+            return self.note(where, f"needs an @id written life:Name, not {shown(node.get('@id'))}")
+        if cls is None or cls.root not in ("Definition", "System"):
+            problem = f"has @type {shown(node.get('@type'))}, but only definitions and systems are written in data"
+            return self.note(name_of(uri), with_rule(problem, "Ontology 6"))
+        return self.read_object(cls, node, uri, name_of(uri), ("@id", "@type"))
+
+    def read_object(self, cls: Class, node: JsonObject, uri: URIRef, where: str, keywords: tuple[str, ...] = ()) -> Entry:
+        """One object whose class is known. Missing fields are left for the shapes to find."""
+        self.graph.add((uri, RDF.type, cls.uri))
+        for key in node.repeated:
+            self.note(f"{where}.{key}", "is written twice")
+        values = {}
+        for key, written in node.items():
+            described = cls.fields.get(key)
+            if key.startswith("@"):
+                if key not in keywords:
+                    self.note(f"{where}.{key}", "isn't allowed here: only an entry has an @id and @type, and only a file a @context")
+            elif described is None:
+                self.note(f"{where}.{key}", f"is not a field of {cls.name}")
+            else:
+                value = self.read_field(described, written, uri, f"{where}.{key}")
+                if value is not REFUSED:
+                    values[key] = value
+        return Entry(cls, uri, values)
+
+    def read_field(self, f: Field, written: object, subject: URIRef, where: str) -> Any:
+        if written is None:
+            return self.refuse(where, "is null: leave the field out instead")
+        if f.keyed_by is not None:
+            return self.read_table(f, written, subject, where)
+        if not isinstance(written, list):
+            value = self.read_value(f, written, subject, URIRef(f"{subject}/{f.name}" + ("/0000" if f.many else "")), where)
+            return (value,) if f.many and value is not REFUSED else value
+        if not written:
+            return self.refuse(where, "is an empty list: leave the field out instead")
+        if not f.many:
+            return self.refuse(where, "holds one value, not a list")
+        places = [(item, URIRef(f"{subject}/{f.name}/{index:04}"), f"{where}[{index}]") for index, item in enumerate(written)]
+        values = [self.read_value(f, item, subject, uri, place) for item, uri, place in places]
+        for index, value in enumerate(values):
+            if isinstance(value, str) and value in values[:index]:
+                self.note(f"{where}[{index}]", f"names {value} a second time")
+        return tuple(value for value in values if value is not REFUSED)
+
+    def read_table(self, f: Field, written: object, subject: URIRef, where: str) -> Any:
+        """A component's table: an object with the names of definitions as its keys. It has no triples, and no shape."""
+        if not isinstance(written, JsonObject) or not written:
+            return self.refuse(where, f"must be an object with a value for each {f.keyed_by}")
+        for key in written.repeated:
+            self.note(f"{where}.{key}", "is written twice")
+        table = {}
+        for key, item in written.items():
+            uri = expand(key)
+            if uri is None or not self.o.is_kind_of(name_of(uri), f.keyed_by):
+                self.note(f"{where}.{key}", f"is not the name of a {f.keyed_by}")
+            elif name_of(uri) in table:
+                self.note(f"{where}.{key}", "is written twice")
+            else:
+                table[name_of(uri)] = self.read_value(f, item, None, LIFE[f"{name_of(subject)}/{f.name}/{name_of(uri)}"], f"{where}.{key}")
+        return {key: value for key, value in table.items() if value is not REFUSED}
+
+    def read_value(self, f: Field, written: object, subject: URIRef | None, inside: URIRef, where: str) -> Any:
+        """One value of a field. `inside` is the id a part gets here."""
+        if written is None:
+            return self.refuse(where, "is null: leave it out instead")
+        value, node = getattr(self, f"_read_{f.kind}")(f, written, inside, where)
+        if value is not REFUSED and subject is not None:
+            self.graph.add((subject, f.uri, node))
+        return value
+
+    def refuse(self, where: str, problem: str) -> Any:
+        self.note(where, problem)
+        return REFUSED
+
+    def _read_number(self, f: Field, written: object, inside: URIRef, where: str) -> tuple[Any, Node | None]:
+        # Not isinstance: to Python, true is an integer.
+        if type(written) is not int and (type(written) is not float or f.range == "integer"):
+            wanted = "a whole number" if f.range == "integer" else "a number"
+            return self.refuse(where, f"must be {wanted}, not {shown(written)}"), None
+        if not math.isfinite(written) if type(written) is float else abs(written) > LARGEST_INTEGER:
+            return self.refuse(where, "is too large, or not a number at all"), None
+        problem = f.unit.refuses(written) if f.unit else None
+        if problem:
+            return self.refuse(where, problem), None
+        value = written if f.range == "integer" else float(written)
+        return value, Literal(value)
+
+    def _read_flag(self, f: Field, written: object, inside: URIRef, where: str) -> tuple[Any, Node | None]:
+        if type(written) is not bool:
+            return self.refuse(where, f"must be true or false, not {shown(written)}"), None
+        return written, Literal(written)
+
+    def _read_text(self, f: Field, written: object, inside: URIRef, where: str) -> tuple[Any, Node | None]:
+        if not isinstance(written, str):
+            return self.refuse(where, f"must be text, not {shown(written)}"), None
+        return written, Literal(written)
+
+    def _read_choice(self, f: Field, written: object, inside: URIRef, where: str) -> tuple[Any, Node | None]:
+        if not isinstance(written, str) or written not in f.choices:
+            return self.refuse(where, f"must be one of {', '.join(f.choices)}, not {shown(written)}"), None
+        return written, Literal(written, datatype=LIFE[f.range])
+
+    def _read_reference(self, f: Field, written: object, inside: URIRef, where: str) -> tuple[Any, Node | None]:
+        if isinstance(written, dict):
+            return self.refuse(where, f"must name a {f.range}, not hold one"), None
+        uri = expand(written)
+        if uri is None:
+            return self.refuse(where, f"must name a {f.range}, written life:Name, not {shown(written)}"), None
+        return name_of(uri), uri
+
+    def _read_nested(self, f: Field, written: object, inside: URIRef, where: str) -> tuple[Any, Node | None]:
+        """A part or record. Where a field takes several classes, the one key that only one of them has says which it is."""
+        if not isinstance(written, JsonObject):
+            return self.refuse(where, f"must be an object with the fields of a {f.range}, not {shown(written)}"), None
+        options = self.o.kinds_of(f.range)
+        if len(options) > 1:
+            keys = [c.recognized_by for c in options if c.recognized_by]
+            options = [c for c in options if c.recognized_by in written]
+            if len(options) != 1:
+                found = " and ".join(c.recognized_by for c in options) if options else "none"
+                return self.refuse(where, f"must have exactly one of {', '.join(keys)}, but has {found}"), None
+        return self.read_object(options[0], written, inside, where), inside
+
+
+# ---- Loading ----
 
 
 def data_context(schema: Graph) -> dict[str, Any]:
     """The JSON-LD context for the data files: what each key means and the type of its value."""
     context: dict[str, Any] = {"@vocab": str(LIFE), "life": str(LIFE), "xsd": str(XSD)}
-    for prop in sorted(set(schema.subjects(RDF.type, OWL.ObjectProperty)), key=str):
+    for prop in schema.subjects(RDF.type, OWL.ObjectProperty):
         context[name_of(prop)] = {"@type": "@id"}
-    for prop in sorted(set(schema.subjects(RDF.type, OWL.DatatypeProperty)), key=str):
+    for prop in schema.subjects(RDF.type, OWL.DatatypeProperty):
         value_range = schema.value(prop, RDFS.range)
         if value_range is not None and value_range != XSD.string:
-            context[name_of(prop)] = {"@type": f"xsd:{name_of(value_range)}"}
+            context[name_of(prop)] = {"@type": f"{'life' if str(value_range).startswith(str(LIFE)) else 'xsd'}:{name_of(value_range)}"}
     return dict(sorted(context.items()))
 
 
-def _reject_repeated_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
-    keys = [key for key, _ in pairs]
-    repeated = sorted({key for key in keys if keys.count(key) > 1})
-    if repeated:
-        raise OntologyError(f"the same key is written twice in one object: {', '.join(repeated)}")
-    return dict(pairs)
+def read_turtle(folder: Path, pattern: str = "**/*.ttl") -> Graph:
+    return parse_turtle(tuple((path.name, path.read_text(encoding="utf-8")) for path in sorted(folder.glob(pattern))))
 
 
-def load(root: Path) -> Ontology:
-    """Loads everything under root/ontology."""
+@functools.lru_cache(maxsize=8)
+def parse_turtle(files: tuple[tuple[str, str], ...]) -> Graph:
+    """One graph of all the files, by name and text. Nothing changes it, so the same files needn't be read twice."""
+    graph = Graph()
+    for name, text in files:
+        try:
+            graph.parse(data=text, format="turtle")
+        except Exception as error:  # rdflib raises whatever its parser happens to trip over
+            raise OntologyError(f"{name}: this isn't valid Turtle: {error}") from error
+    return graph
+
+
+def read_rules(o: Ontology, facts: Graph) -> None:
+    def said(node: Node, annotation: URIRef) -> str:
+        return str(facts.value(node, annotation) or "")
+
+    def number(node: Node) -> int:
+        written = said(node, LIFE.number)
+        return int(written) if written.isdigit() else 0
+
+    o.rule_facts = facts
+    for group in facts.subjects(RDF.type, LIFE.RuleGroup):
+        label = said(group, RDFS.label)
+        o.rule_groups[label] = RuleGroup(label, said(group, LIFE.title), number(group), said(group, LIFE.statement) or None)
+    for uri in facts.subjects(RDF.type, LIFE.Rule):
+        group = said(facts.value(uri, LIFE.group), RDFS.label)
+        held = tuple(level for level in o.choices(LIFE.Enforcement) if (uri, LIFE.enforcedBy, Literal(level)) in facts)
+        rule = Rule(f"{group} {number(uri)}", uri, group, number(uri), said(uri, LIFE.statement), said(uri, LIFE.why) or None, held)
+        o.rules[rule.label] = rule
+    o.rules = dict(sorted(o.rules.items(), key=lambda item: (o.rule_groups[item[1].group].number if item[1].group else 0, item[1].number)))
+
+
+def read_retired(path: Path) -> tuple[str, ...]:
+    lines = path.read_text(encoding="utf-8").splitlines() if path.is_file() else []
+    return tuple(line.strip() for line in lines if line.strip() and not line.startswith("#"))
+
+
+def data_files(folder: Path, samples: bool) -> list[Path]:
+    """Every file with definitions. Stories are among the samples too, but they define nothing."""
+    return sorted((folder / "data").rglob("*.jsonld")) + (sorted((folder / SAMPLES).glob("*.jsonld")) if samples else [])
+
+
+def load(root: Path, samples: bool = True) -> Ontology:
+    """Loads everything under root/ontology, or everything but the samples."""
     folder = root / "ontology"
-    schema, shapes, data = Graph(), Graph(), Graph()
-    for path in sorted((folder / "schema").glob("*.ttl")):
-        schema.parse(path, format="turtle")
-    for path in sorted((folder / "shapes").glob("*.ttl")):
-        shapes.parse(path, format="turtle")
-
-    context = data_context(schema)
-    problems: list[str] = []
-    declared_in: dict[str, str] = {}
-    paths = sorted((folder / "data").glob("*.jsonld"))
+    o = Ontology(root, read_turtle(folder / "schema"), read_turtle(folder / "shapes"))
+    read_rules(o, read_turtle(folder, "rules.ttl"))
+    o.retired = read_retired(folder / "retired.txt")
+    paths = data_files(folder, samples)
     if not paths:
         raise OntologyError(f"no data files in {folder / 'data'}")
     for path in paths:
-        try:
-            document = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=_reject_repeated_keys)
-        except (json.JSONDecodeError, OntologyError) as error:
-            raise OntologyError(f"{path.name}: {error}") from error
-        if set(document) != {"@context", "@graph"} or document["@context"] != CONTEXT_REFERENCE:
-            raise OntologyError(f'{path.name}: must hold only "@context": "{CONTEXT_REFERENCE}" and "@graph"')
-        for node in document["@graph"]:
-            node_id = node.get("@id")
-            if not node_id or not isinstance(node.get("@type"), str):
-                problems.append(f"{path.name}: every entry needs an @id and one @type: {json.dumps(node)[:80]}")
-            elif node_id in declared_in:
-                problems.append(f"{node_id} is declared twice, in {declared_in[node_id]} and {path.name}")
-            else:
-                declared_in[node_id] = path.name
-        data.parse(data=json.dumps({"@context": context, "@graph": document["@graph"]}), format="json-ld")
-    return Ontology(root, schema, shapes, data, problems)
+        reader = Reader(o, path.relative_to(folder).as_posix(), o.data)
+        for entry in reader.read_definitions(path.read_bytes()):
+            if entry.name in o.entries:
+                reader.note(entry.name, f"is declared twice, here and in {o.files[entry.name]}")
+                continue
+            o.entries[entry.name] = entry
+            o.files[entry.name] = reader.file
+        o.load_problems += reader.problems
+    return o

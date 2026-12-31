@@ -1,0 +1,34 @@
+@prefix life: <https://github.com/hmatt1/morrow/ontology#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# The shapes of what is in ontology/schema/family. How shapes are written is in shapes/core/core.ttl.
+
+life:FoundingShape a sh:NodeShape ;
+    sh:targetClass life:Founding ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property [ sh:path life:foundedIn ; sh:datatype xsd:string ; sh:minLength 1 ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:ParentsShape a sh:NodeShape ;
+    sh:targetClass life:Parents ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property [ sh:path life:firstParent ; sh:class life:Individual ; sh:disjoint life:secondParent ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:secondParent ; sh:class life:Individual ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:AppearanceShape a sh:NodeShape ;
+    sh:targetClass life:Appearance ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:LastSecondField , life:BodyPartsField , life:CommittedDirectionsField , life:CommittedJoinsField , life:UnknownsField ;
+    sh:property [ sh:path life:nameShown ; sh:datatype xsd:string ; sh:minLength 1 ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:species ; sh:class life:SpeciesDefinition ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:seenStates ; sh:class life:SeenState ] .
+
+life:SeenStateShape a sh:NodeShape ;
+    sh:targetClass life:SeenState ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:StateField , life:LevelField .

@@ -1,0 +1,249 @@
+"""Checks what can be inherited: what founders carry, what can happen to it, and how far bodies can go.
+
+The rules of a readable genome are the same for what a species' founders begin with and for a genome that is saved, so stories are
+held to them too. `most` is what the limits alone allow a body in some generation, whatever its care, its luck or its levels. It is an
+upper bound: that something is out of reach is proven by it, and that something can be reached is not.
+"""
+
+from __future__ import annotations
+
+import math
+from collections.abc import Iterable, Iterator
+from dataclasses import dataclass
+
+from .model import Entry, Ontology
+from .structure import at
+
+# How sprouts are written, in a species and in a saved genome.
+SPROUTS = {"FoundingBlock": ("foundsAlleles", "foundsSprouts", "foundsLevels"), "Block": ("alleles", "sprouts", "inheritedLevels")}
+
+
+# ---- What can be read ----
+
+
+def repeated(values: Iterable[object]) -> list[object]:
+    values = list(values)
+    return sorted({value for value in values if values.count(value) > 1}, key=str)
+
+
+def block_problems(o: Ontology, block: Entry) -> Iterator[str]:
+    """Why one block can't be read, in a founder or in a save. What this version doesn't know is never a reason."""
+    alleles, sprouts, levels = SPROUTS[block.cls.name]
+    where, found = block.label, {sprout["address"]: sprout for sprout in block[sprouts]}
+    for address in repeated(occurrence["address"] for occurrence in block[alleles] + block[sprouts]):
+        yield f"{where} has two occurrences at {address}, and an address belongs to one"
+    if found and o.entry(block["block"])["scaffoldExpression"] is None:
+        yield f"{where} has sprouts, so {block['block']} must say in scaffoldExpression which of two variants a body grows from"
+    for sprout in block[sprouts]:
+        for quality in repeated(level["quality"] for level in sprout[levels]):
+            yield f"{sprout.label} gives {quality} twice"
+        if sprout["onSprout"] is not None and sprout["onSprout"] not in found:
+            yield f"{sprout.label} is attached to {sprout['onSprout']}, but there is no such sprout in the same block"
+        elif depth(sprout, found) is None:
+            yield f"{sprout.label} is attached to itself, in a circle"
+
+
+def depth(sprout: Entry, others: dict[str, Entry]) -> int | None:
+    """How many parts there are from the core up to a sprout's, or None when it never gets to the core."""
+    seen: set[str] = set()
+    while sprout["onRegion"] is None:
+        if sprout["address"] in seen or sprout["onSprout"] not in others:
+            return None
+        seen.add(sprout["address"])
+        sprout = others[sprout["onSprout"]]
+    return len(seen) + 1
+
+
+def root(sprout: Entry, others: dict[str, Entry]) -> Entry:
+    """The sprout on the core that one leads back to. The block must be readable."""
+    while sprout["onRegion"] is None:
+        sprout = others[sprout["onSprout"]]
+    return sprout
+
+
+def is_twice(sprout: Entry, others: dict[str, Entry]) -> bool:
+    """Whether its part is there on both sides, because it is mirrored or something it is on is."""
+    while not sprout["mirrored"]:
+        if sprout["onRegion"] is not None:
+            return False
+        sprout = others[sprout["onSprout"]]
+    return True
+
+
+# ---- Founders ----
+
+
+def check_founders(o: Ontology) -> list[str]:
+    """What founders carry can be read, fits the limits and the core of their species, and means the same in every species."""
+    problems = []
+    meant: dict[tuple[str, str], tuple[str, str]] = {}
+    for core in o.all("CoreDefinition"):
+        for region in repeated(place["region"] for place in core["coreRegions"]):
+            problems.append(f"{at(o, core.name)} has {region} twice")
+    for species in o.all("SpeciesDefinition"):
+        blocks = species["foundsWith"]
+        problems += [f"{at(o, species.name)}.foundsWith gives {name} twice" for name in repeated(block["block"] for block in blocks)]
+        unreadable = [problem for block in blocks for problem in block_problems(o, block)]
+        problems += [f"{at(o, problem)}" for problem in unreadable]
+        if not unreadable:
+            problems += [f"{at(o, species.name)} {problem}" for problem in misfits(o, species)]
+        for block in blocks:
+            for occurrence in block["foundsAlleles"] + block["foundsSprouts"]:
+                place, says = (block["block"], occurrence["address"]), (occurrence.get("gene") or "a sprout", species.name)
+                known, first = meant.setdefault(place, says)
+                if known != says[0]:
+                    problems.append(
+                        f"{at(o, occurrence.label)} is {says[0]}, but in {first} the same address holds {known}. The same address means "
+                        "the same inherited thing"
+                    )
+    return problems
+
+
+def misfits(o: Ontology, species: Entry) -> Iterator[str]:
+    """Where founders already go past the limits of their species, or grow where its core lets nothing grow."""
+    limits, parts = species["bodyLimits"], 0
+    core = o.entry(species["core"]) if species["core"] else None
+    open_regions = {place["region"] for place in core["coreRegions"] if place["takesParts"]} if core else set()
+    for block in species["foundsWith"]:
+        others = {sprout["address"]: sprout for sprout in block["foundsSprouts"]}
+        if (held := len(block["foundsAlleles"]) + len(others)) > limits["mostOccurrences"]:
+            yield f"has {held} occurrences in {block['block']}, but mostOccurrences is {limits['mostOccurrences']}"
+        for sprout in others.values():
+            parts += 2 if is_twice(sprout, others) else 1
+            if depth(sprout, others) > limits["deepestBranching"]:
+                yield f"has {sprout['address']} deeper than deepestBranching allows, which is {limits['deepestBranching']}"
+            if sprout["onRegion"] and sprout["onRegion"] not in open_regions:
+                yield f"has {sprout['address']} on {sprout['onRegion']}, where its core has no room for a part"
+    if parts > limits["mostParts"]:
+        yield f"begins with {parts} parts, but mostParts is {limits['mostParts']}"
+
+
+def check_mutations(o: Ontology) -> list[str]:
+    """How often something mutates depends on nothing but the genes of whoever passes it on."""
+    return [
+        f"{at(o, factor.label)} must read a gene: nothing that happened to a parent changes what it passes on"
+        for mutation in o.all("MutationDefinition")
+        for factor in mutation["scaledBy"]
+        if not factor.get("quantity") or not o.is_kind_of(factor["quantity"], "GeneDefinition")
+    ]
+
+
+def founding(o: Ontology) -> Iterator[tuple[Entry, dict[str, Entry]]]:
+    """Every sprout some founder begins with, and all those of its block."""
+    for species in o.all("SpeciesDefinition"):
+        for block in species["foundsWith"]:
+            others = {sprout["address"]: sprout for sprout in block["foundsSprouts"]}
+            yield from ((sprout, others) for sprout in others.values())
+
+
+def inherited(o: Ontology) -> dict[str, tuple[float, float]]:
+    """The lowest and highest level a sprout can ever give each channel and direction that any founder's names.
+
+    Nothing gives a sprout a channel it hasn't: a new one is made like an old one.
+    """
+    found: dict[str, tuple[float, float]] = {}
+    for sprout, _ in founding(o):
+        for level in sprout["foundsLevels"]:
+            low, high = found.get(level["quality"], (1.0, 0.0))
+            mean, spread = level["founderMean"], level["founderSpread"]
+            found[level["quality"]] = (min(low, max(0.0, mean - spread)), max(high, min(1.0, mean + spread)))
+    for name in found:
+        if any(happens(mutation, "Shift", "Sprouts") and name in (mutation["onlyTo"] or found) for mutation in o.all("MutationDefinition")):
+            found[name] = (0.0, 1.0)
+    return found
+
+
+def happens(mutation: Entry, does: str, to: str) -> bool:
+    return (mutation["does"], mutation["appliesTo"]) == (does, to) and mutation["mutationChance"] > 0
+
+
+# ---- Growing ----
+
+
+def check_directions(o: Ontology) -> list[str]:
+    """All directions are weighed against one another at one moment, and no two channels say how parts join."""
+    problems, directions = [], o.all("DirectionDefinition")
+    windows = sorted({direction["developsDuring"] for direction in directions})
+    if len(windows) > 1:
+        names = " and ".join(windows)
+        problems.append(f"directions are decided between when one window closes, so they must all share one, and not {names}")
+    if len(directions) == 1:
+        problems.append(f"{at(o, directions[0].name)} is the only direction, so there is nothing to decide: a part needs at least two")
+    joining = [channel.name for channel in o.all("GrowthChannelDefinition") if channel["primitive"] == "Joining"]
+    if len(joining) > 1:
+        problems.append(f"{' and '.join(joining)} both say how parts join, but a part joins or it doesn't")
+    for quality in o.all("GrowthChannelDefinition"):
+        if quality.name not in inherited(o) and not quality["keptFor"]:
+            problems.append(f"{at(o, quality.name)} can never be in any part: no founder's sprout says anything about it")
+    return problems
+
+
+# ---- How far bodies can go ----
+
+
+@dataclass(frozen=True)
+class Room:
+    """What the limits leave for one block, over all species that have it, since any two can have young together."""
+
+    regions: frozenset[str]  # where its sprouts begin. A mutation never takes one to another region
+    sprouts: int  # the most a founder has
+    twice: bool  # whether any of its parts can be there on both sides
+    sided: bool  # whether all of them are, so that none is in the middle where both sides could join
+
+
+def rooms(o: Ontology) -> dict[str, Room]:
+    found: dict[str, Room] = {}
+    for species in o.all("SpeciesDefinition"):
+        for block in (b for b in species["foundsWith"] if b["foundsSprouts"]):
+            others = {sprout["address"]: sprout for sprout in block["foundsSprouts"]}
+            twice = [is_twice(sprout, others) for sprout in others.values()]
+            regions = frozenset(root(sprout, others)["onRegion"] for sprout in others.values())
+            before = found.get(block["block"], Room(frozenset(), 0, False, True))
+            found[block["block"]] = Room(
+                before.regions | regions, max(before.sprouts, len(others)), before.twice or any(twice), before.sided and all(twice)
+            )
+    return found
+
+
+def most_parts(o: Ontology, generation: float, joined: bool, only: frozenset[str] | None = None) -> float:
+    """The most parts anyone can have so many generations after the founders: in all, or `joined` in one surface.
+
+    `only` leaves out what doesn't begin on one of these regions.
+    """
+    limits = [species["bodyLimits"] for species in o.all("SpeciesDefinition") if species["bodyLimits"]]
+    if not limits:
+        return 0
+    can_gain = any(happens(m, does, "Sprouts") for m in o.all("MutationDefinition") for does in ("Copy", "Extend"))
+    gained = max(limit["additionsPerPassing"] for limit in limits) if can_gain else 0
+    largest = max(limit["mostOccurrences"] for limit in limits)
+
+    def count(room: Room, one_side: bool) -> float:
+        # With endless generations and nothing gained, 0 times infinity is not a number.
+        sprouts = min(room.sprouts + (generation * gained if gained else 0), largest)
+        return sprouts * (2 if room.twice and not one_side else 1)
+
+    there = {name: room for name, room in rooms(o).items() if only is None or room.regions & only}
+    if joined:
+        # Only neighbors join, and neighbors begin on the same region. Two sides only meet in a part that is in the middle.
+        regions = {region for room in there.values() for region in room.regions if only is None or region in only}
+        by_region = [[room for room in there.values() if region in room.regions] for region in regions]
+        parts = max((sum(count(room, all(r.sided for r in here)) for room in here) for here in by_region), default=0)
+    else:
+        parts = sum(count(room, False) for room in there.values())
+    return min(parts, max(limit["mostParts"] for limit in limits))
+
+
+def most(o: Ontology, reading: Entry, generation: float = math.inf) -> float:
+    """The most a reading can come to so many generations after the founders, by the limits alone. No measure is ever above 1."""
+    amount = reading["reckonedFrom"]
+    if amount.cls.name != "BodyMeasure":
+        return math.inf
+    regions = [frozenset({test["growsFrom"]}) for test in amount["where"] if test.get("growsFrom")]
+    if len(set(regions)) > 1:
+        return 0
+    only = regions[0] if regions else None
+    if amount["gathers"] != "Largest":
+        return most_parts(o, generation, joined=False, only=only)
+    joins = any(channel["primitive"] == "Joining" for channel in o.all("GrowthChannelDefinition"))
+    parts = most_parts(o, generation, joined=True, only=only)
+    return parts if joins else min(parts, 1)

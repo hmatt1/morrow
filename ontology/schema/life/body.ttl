@@ -1,0 +1,309 @@
+@prefix life: <https://github.com/hmatt1/morrow/ontology#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# What a body can be made of, how its parts grow, and how a body is saved.
+#
+# A body is a core with parts on it. The core belongs to the species, and no mutation reaches it. Each part grows from one sprout of
+# the genome. Nothing here has a name for what comes of it: whether a part is a wing or a tail is in how it has grown, and what it is
+# good for is worked out by a reading.
+
+# =============================================================================
+# The core
+# =============================================================================
+
+life:SpeciesDefinition a owl:Class ;
+    rdfs:subClassOf life:Definition , life:Cue ;
+    life:idPrefix "Species" ;
+    life:forTheLiving "Nothing. A creature's species never changes." ;
+    rdfs:comment "A kind of creature: the core its body is built on, what its founders carry, and how far its bodies can go. It never decides who can have young together." .
+
+life:core a owl:ObjectProperty ;
+    rdfs:domain life:SpeciesDefinition ;
+    rdfs:range life:CoreDefinition ;
+    rdfs:comment "What its bodies are built on. Without one it has no parts." .
+
+life:foundsWith a owl:ObjectProperty ;
+    rdfs:domain life:SpeciesDefinition ;
+    rdfs:range life:FoundingBlock ;
+    rdfs:comment "The blocks its founders carry, each once." .
+
+life:bodyLimits a owl:ObjectProperty ;
+    rdfs:domain life:SpeciesDefinition ;
+    rdfs:range life:BodyLimits ;
+    rdfs:comment "How far its genomes and bodies can go. A species whose founders carry anything needs them." .
+
+life:hatchesWhen a owl:ObjectProperty ;
+    rdfs:domain life:SpeciesDefinition ;
+    rdfs:range life:Test ;
+    rdfs:comment "Its eggs hatch once every one of these passes. Without any they do so at once." .
+
+life:travelScaledBy a owl:ObjectProperty ;
+    rdfs:domain life:SpeciesDefinition ;
+    rdfs:range life:Factor ;
+    rdfs:comment "What makes the world's travelSeconds shorter for it: they are multiplied by all of these. Without any it takes as long as anyone." .
+
+life:temper a owl:ObjectProperty ;
+    rdfs:domain life:SpeciesDefinition ;
+    rdfs:range life:TemperDefinition ;
+    rdfs:comment "How creatures of this kind choose. A kind that doesn't choose this way, or not at all, has none." .
+
+life:CoreDefinition a owl:Class ;
+    rdfs:subClassOf life:Definition ;
+    life:idPrefix "Core" ;
+    life:forTheLiving "Nothing of its own. What it changes for them comes with the species that use it." ;
+    rdfs:comment "What every body of a species has, whatever it inherited. It is no part of a genome, so no mutation can take any of it away or cover it. What belongs in it is the species' choice, not what makes something a body. Its frame has the front at its far end and the back on its upper side." .
+
+life:coreRegions a owl:ObjectProperty ;
+    rdfs:domain life:CoreDefinition ;
+    rdfs:range life:CoreRegion ;
+    rdfs:comment "Its regions, each once." .
+
+life:CoreRegion a owl:Class ;
+    rdfs:subClassOf life:Part ;
+    rdfs:comment "Where one region is on a core, and which way it faces." .
+
+life:region a owl:ObjectProperty ;
+    rdfs:domain life:CoreRegion ;
+    rdfs:range life:RegionDefinition ;
+    rdfs:comment "Which region it is." .
+
+life:takesParts a owl:DatatypeProperty ;
+    life:defaultsTo true ;
+    rdfs:domain life:CoreRegion ;
+    rdfs:range xsd:boolean ;
+    rdfs:comment "Whether parts can grow on it. One where none can, such as a face, stays as it is in every descendant." .
+
+life:RegionDefinition a owl:Class ;
+    rdfs:subClassOf life:Definition ;
+    life:idPrefix "Region" ;
+    life:forTheLiving "Nothing of its own. What it changes for them comes with the core that has it." ;
+    rdfs:comment "A place on a body that sprouts can name. Cores of different species that both have it mean the same by it." .
+
+life:BodyLimits a owl:Class ;
+    rdfs:subClassOf life:Part ;
+    rdfs:comment "How far a species' genomes and bodies can go. A mutation that would pass one doesn't happen. A child that inherits more than fits keeps all of it, and its body grows what fits." .
+
+life:mostParts a owl:DatatypeProperty ;
+    rdfs:domain life:BodyLimits ;
+    rdfs:range xsd:integer ;
+    life:unit life:Count ; life:moreMeans "bodies can have more parts" ;
+    rdfs:comment "The most parts a body can show, with both of a mirrored one counted." .
+
+life:deepestBranching a owl:DatatypeProperty ;
+    rdfs:domain life:BodyLimits ;
+    rdfs:range xsd:integer ;
+    life:unit life:Count ; life:moreMeans "parts can grow on parts on parts" ;
+    rdfs:comment "The most parts there can be one on another, from the core outward." .
+
+life:mostOccurrences a owl:DatatypeProperty ;
+    rdfs:domain life:BodyLimits ;
+    rdfs:range xsd:integer ;
+    life:unit life:Count ; life:moreMeans "genomes can hold more" ;
+    rdfs:comment "The most alleles and sprouts together that one block can hold." .
+
+life:additionsPerPassing a owl:DatatypeProperty ;
+    rdfs:domain life:BodyLimits ;
+    rdfs:range xsd:integer ;
+    life:unit life:Count ; life:moreMeans "families can change shape in fewer generations" ;
+    rdfs:comment "The most new sprouts a block can gain each time a parent passes it on." .
+
+# =============================================================================
+# How a part grows
+# =============================================================================
+
+life:PartQuality a owl:Class ;
+    rdfs:subClassOf life:Changeable , life:Heritable ;
+    rdfs:comment "Something each part of a body has for itself, and not the creature as a whole." .
+
+life:GrowthChannelDefinition a owl:Class ;
+    rdfs:subClassOf life:PartQuality ;
+    life:idPrefix "Channel" ;
+    life:forTheLiving "Nothing: no sprout of theirs says anything about it, so no part of theirs has it." ;
+    rdfs:comment "One measure of a part. A part has those its sprout names, and each grows toward the level the sprout gives, moved on the way by what happens to the creature. A new channel is content as long as its primitive is one there is." .
+
+life:primitive a owl:DatatypeProperty ;
+    rdfs:domain life:GrowthChannelDefinition ;
+    rdfs:range life:Primitive ;
+    rdfs:comment "What the measure is to whoever draws a body or reckons with it. A new primitive needs code, a new channel doesn't." .
+
+life:joinsAt a owl:DatatypeProperty ;
+    rdfs:domain life:GrowthChannelDefinition ;
+    rdfs:range xsd:double ;
+    life:unit life:Level ; life:moreMeans "parts join less easily" ;
+    rdfs:comment "Of a channel whose primitive is Joining: the level both of two neighbors must have committed to become one surface. Neighbors are attached to each other, or side by side to the same part or region, and they only join when they went the same way. Parts on opposite sides of the body are never neighbors, but both can be a neighbor of one in the middle." .
+
+life:DirectionDefinition a owl:Class ;
+    rdfs:subClassOf life:PartQuality ;
+    life:idPrefix "Direction" ;
+    life:forTheLiving "The chance for their undecided parts to go this way. A part that has decided keeps the way it went." ;
+    rdfs:comment "A way for a part to go. While its window is open every part gathers evidence for each direction, from 0 up. When it closes the one with the most wins for good, and among equals, all at 0 included, one is drawn. From then on only what that direction favors goes on growing. What it makes of a part depends on the part, so it is named for how a part goes on and never for what comes of it." .
+
+life:favors a owl:ObjectProperty ;
+    rdfs:domain life:DirectionDefinition ;
+    rdfs:range life:GrowthChannelDefinition ;
+    rdfs:comment "The channels that go on growing in a part that went this way. The others stop where they are, for good." .
+
+life:leaningCounts a owl:DatatypeProperty ;
+    rdfs:domain life:DirectionDefinition ;
+    rdfs:range xsd:double ;
+    life:unit life:Evidence ; life:moreMeans "what is inherited decides more, and life less" ;
+    rdfs:comment "The evidence a part begins with when its sprout leans this way as strongly as it can." .
+
+# =============================================================================
+# Tests on one part
+# =============================================================================
+
+life:PartTest a owl:Class ;
+    rdfs:subClassOf life:Part ;
+    rdfs:comment "Something that is so or not of one part of a body." .
+
+life:MeasureTest a owl:Class ;
+    rdfs:subClassOf life:PartTest ;
+    life:recognizedBy life:channel ;
+    rdfs:comment "Passes when the part's measure is at least atLeast and below below, whichever of the two it gives. It fails when the part doesn't have that channel." .
+
+life:DirectionTest a owl:Class ;
+    rdfs:subClassOf life:PartTest ;
+    life:recognizedBy life:wentToward ;
+    rdfs:comment "Passes when the part went this way. It fails while that is undecided." .
+
+life:RegionTest a owl:Class ;
+    rdfs:subClassOf life:PartTest ;
+    life:recognizedBy life:growsFrom ;
+    rdfs:comment "Passes when the part is attached to this region, or to a part that passes." .
+
+life:wentToward a owl:ObjectProperty ;
+    rdfs:domain life:DirectionTest ;
+    rdfs:range life:DirectionDefinition ;
+    rdfs:comment "The way it must have gone." .
+
+life:growsFrom a owl:ObjectProperty ;
+    rdfs:domain life:RegionTest ;
+    rdfs:range life:RegionDefinition ;
+    rdfs:comment "The region it must have begun on." .
+
+life:where a owl:ObjectProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:InfluenceDefinition life:BodyMeasure ) ] ;
+    rdfs:range life:PartTest ;
+    rdfs:comment "Only the parts that pass every one of these. Without any, all of them. Only an influence on a channel or a direction can have it." .
+
+# =============================================================================
+# A saved body
+# =============================================================================
+
+life:Body a owl:Class ;
+    rdfs:subClassOf life:Component ;
+    life:ownedBy life:Creature ;
+    rdfs:comment "The parts a creature has and how far they have grown. Which parts there are is settled as it begins. The saved body is the truth: it is never grown again from the genome, whatever the rules have become." .
+
+life:bodyParts a owl:ObjectProperty ;
+    life:identifiedBy ( life:block life:address life:onSide ) ;
+    life:keptForGood true ;
+    life:lockedBy life:committedMeasures ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Body life:Appearance ) ] ;
+    rdfs:range life:BodyPart ;
+    rdfs:comment "Its parts. How many there can be is in the limits of its species." .
+
+life:BodyPart a owl:Class ;
+    rdfs:subClassOf life:Record ;
+    rdfs:comment "One part of a body. What it is attached to and how it is turned are as its sprout said when the body began." .
+
+life:onSide a owl:DatatypeProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:BodyPart life:CommittedMeasure life:CommittedDirection life:CommittedJoin ) ] ;
+    rdfs:range life:BodySide ;
+    rdfs:comment "Which of a sprout's two parts it is. With its block and address it says which part this is, for life." .
+
+life:measures a owl:ObjectProperty ;
+    rdfs:domain life:BodyPart ;
+    rdfs:range life:Measure ;
+    rdfs:comment "How far it has grown, once for each channel its sprout names." .
+
+life:Measure a owl:Class ;
+    rdfs:subClassOf life:Record ;
+    rdfs:comment "How much of one channel a part has." .
+
+life:channel a owl:ObjectProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:MeasureTest life:Measure life:CommittedMeasure ) ] ;
+    rdfs:range life:GrowthChannelDefinition ;
+    rdfs:comment "The channel it is a measure of." .
+
+life:evidence a owl:ObjectProperty ;
+    rdfs:domain life:BodyPart ;
+    rdfs:range life:DirectionEvidence ;
+    rdfs:comment "What speaks for each way it could go. It can be read before it decides, to draw the bud." .
+
+life:DirectionEvidence a owl:Class ;
+    rdfs:subClassOf life:Record ;
+    rdfs:comment "What speaks for a part going one way." .
+
+life:direction a owl:ObjectProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:DirectionEvidence life:CommittedDirection ) ] ;
+    rdfs:range life:DirectionDefinition ;
+    rdfs:comment "The way it is about." .
+
+life:gathered a owl:DatatypeProperty ;
+    rdfs:domain life:DirectionEvidence ;
+    rdfs:range xsd:double ;
+    life:unit life:Evidence ; life:moreMeans "the part is more likely to go this way" ;
+    rdfs:comment "How much there is so far." .
+
+life:CommittedBody a owl:Class ;
+    rdfs:subClassOf life:Component ;
+    life:ownedBy life:Creature ;
+    life:writeOnce true ;
+    rdfs:comment "Everything about a body that is settled for the rest of its life. It only ever gains records." .
+
+life:committedMeasures a owl:ObjectProperty ;
+    life:identifiedBy ( life:block life:address life:onSide life:channel ) ;
+    life:keptForGood true ;
+    rdfs:domain life:CommittedBody ;
+    rdfs:range life:CommittedMeasure ;
+    rdfs:comment "Each measure that can no longer change, because its Irreversible window has closed or its part went another way." .
+
+life:CommittedMeasure a owl:Class ;
+    rdfs:subClassOf life:Record ;
+    rdfs:comment "One measure of one part, for good." .
+
+life:suppressed a owl:DatatypeProperty ;
+    rdfs:domain life:CommittedMeasure ;
+    rdfs:range xsd:boolean ;
+    rdfs:comment "Whether it stopped because the way its part went doesn't favor it, and not because its own window closed." .
+
+life:committedDirections a owl:ObjectProperty ;
+    life:identifiedBy ( life:block life:address life:onSide ) ;
+    life:keptForGood true ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:CommittedBody life:Appearance ) ] ;
+    rdfs:range life:CommittedDirection ;
+    rdfs:comment "The way each part went, once that is decided." .
+
+life:CommittedDirection a owl:Class ;
+    rdfs:subClassOf life:Record ;
+    rdfs:comment "The way one part went, for good." .
+
+life:committedJoins a owl:ObjectProperty ;
+    life:identifiedBy ( life:block life:address life:onSide life:joinedBlock life:joinedAddress life:joinedSide ) ;
+    life:keptForGood true ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:CommittedBody life:Appearance ) ] ;
+    rdfs:range life:CommittedJoin ;
+    rdfs:comment "Which parts have become one surface, each pair once. All that are linked this way are one, counted once and drawn as one. What is attached to what stays as it was." .
+
+life:CommittedJoin a owl:Class ;
+    rdfs:subClassOf life:Record ;
+    rdfs:comment "That two parts have become one surface, for good." .
+
+life:joinedBlock a owl:ObjectProperty ;
+    rdfs:domain life:CommittedJoin ;
+    rdfs:range life:BlockDefinition ;
+    rdfs:comment "The block of the other part." .
+
+life:joinedAddress a owl:DatatypeProperty ;
+    rdfs:domain life:CommittedJoin ;
+    rdfs:range xsd:string ;
+    rdfs:comment "The address of the other part." .
+
+life:joinedSide a owl:DatatypeProperty ;
+    rdfs:domain life:CommittedJoin ;
+    rdfs:range life:BodySide ;
+    rdfs:comment "The side of the other part." .

@@ -1,0 +1,153 @@
+@prefix life: <https://github.com/hmatt1/morrow/ontology#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# What can be asked of a world from outside.
+
+# =============================================================================
+# Inputs
+# =============================================================================
+
+life:Input a owl:Class ;
+    rdfs:subClassOf life:Record ;
+    rdfs:comment "One thing asked of the world from outside. All inputs of one second are applied together, in the order of their sequence, so the second still being lived is never processed." .
+
+life:inputId a owl:DatatypeProperty ;
+    rdfs:domain life:Input ;
+    rdfs:range xsd:string ;
+    rdfs:comment "Its id, made up by whoever sends it. The same id twice does nothing." .
+
+life:sequence a owl:DatatypeProperty ;
+    rdfs:domain life:Input ;
+    rdfs:range xsd:integer ;
+    life:unit life:Count ; life:moreMeans "it is applied later" ;
+    rdfs:comment "Its place among the inputs of the same second, lowest first." .
+
+life:appliedSecond a owl:DatatypeProperty ;
+    rdfs:domain life:Input ;
+    rdfs:range xsd:integer ;
+    life:unit life:Seconds ; life:moreMeans "it took effect later" ;
+    rdfs:comment "When it took effect. Missing while it waits." .
+
+life:payload a owl:ObjectProperty ;
+    rdfs:domain life:Input ;
+    rdfs:range life:Payload ;
+    rdfs:comment "What is asked." .
+
+life:Payload a owl:Class ;
+    rdfs:subClassOf life:Record ;
+    rdfs:comment "What an input asks: exactly one of these." .
+
+life:Act a owl:Class ;
+    rdfs:subClassOf life:Payload ;
+    life:recognizedBy life:action ;
+    rdfs:comment "A caretaker does something. Receiving makes it the caretaker's intent, settled at the same boundary." .
+
+life:howWell a owl:DatatypeProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Act life:Intent life:Activity ) ] ;
+    rdfs:range xsd:double ;
+    life:unit life:Level ; life:moreMeans "it was done better" ;
+    rdfs:comment "How well it was done, as a small game the player played says. Missing when none was." .
+
+life:Stop a owl:Class ;
+    rdfs:subClassOf life:Payload ;
+    life:recognizedBy life:stops ;
+    rdfs:comment "A caretaker stops what they are doing." .
+
+life:AddThing a owl:Class ;
+    rdfs:subClassOf life:Payload ;
+    life:recognizedBy life:addsThing ;
+    rdfs:comment "A new thing appears." .
+
+life:MoveThing a owl:Class ;
+    rdfs:subClassOf life:Payload ;
+    life:recognizedBy life:movesThing ;
+    rdfs:comment "The player puts a thing somewhere else." .
+
+life:RemoveThing a owl:Class ;
+    rdfs:subClassOf life:Payload ;
+    life:recognizedBy life:removesThing ;
+    rdfs:comment "The player takes a thing away for good." .
+
+life:AddPlace a owl:Class ;
+    rdfs:subClassOf life:Payload ;
+    life:recognizedBy life:addsPlace ;
+    rdfs:comment "A new place is there to go to." .
+
+life:AddCaretaker a owl:Class ;
+    rdfs:subClassOf life:Payload ;
+    life:recognizedBy life:arrivesIn ;
+    rdfs:comment "A new caretaker joins the world." .
+
+life:Found a owl:Class ;
+    rdfs:subClassOf life:Payload ;
+    life:recognizedBy life:founds ;
+    rdfs:comment "A founder begins, already hatched. That is only possible in the world's first second: nobody without parents joins a world later." .
+
+life:ClockOffset a owl:Class ;
+    rdfs:subClassOf life:Payload ;
+    life:recognizedBy life:localOffset ;
+    rdfs:comment "Local time has changed, by travel or by daylight saving." .
+
+life:WarningSeen a owl:Class ;
+    rdfs:subClassOf life:Payload ;
+    life:recognizedBy life:seenAilment ;
+    rdfs:comment "The player has seen an ailment's warning. Only the first time counts." .
+
+life:ConfirmAbsence a owl:Class ;
+    rdfs:subClassOf life:Payload ;
+    life:recognizedBy life:awayUntil ;
+    rdfs:comment "The player confirms that they really were away for longer than the world's longestTrustedAbsence." .
+
+life:stops a owl:ObjectProperty ;
+    rdfs:domain life:Stop ;
+    rdfs:range life:Caretaker ;
+    rdfs:comment "Who stops." .
+
+life:addsThing a owl:ObjectProperty ;
+    rdfs:domain life:AddThing ;
+    rdfs:range life:ThingKindDefinition ;
+    rdfs:comment "The kind of thing that appears." .
+
+life:location a owl:ObjectProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:AddThing life:MoveThing life:Found ) ] ;
+    rdfs:range life:Location ;
+    rdfs:comment "Where it is put." .
+
+life:movesThing a owl:ObjectProperty ;
+    rdfs:domain life:MoveThing ;
+    rdfs:range life:Thing ;
+    rdfs:comment "The thing that is moved." .
+
+life:removesThing a owl:ObjectProperty ;
+    rdfs:domain life:RemoveThing ;
+    rdfs:range life:Thing ;
+    rdfs:comment "The thing that is taken away." .
+
+life:addsPlace a owl:ObjectProperty ;
+    rdfs:domain life:AddPlace ;
+    rdfs:range life:PlaceKindDefinition ;
+    rdfs:comment "The kind of place it is." .
+
+life:arrivesIn a owl:ObjectProperty ;
+    rdfs:domain life:AddCaretaker ;
+    rdfs:range life:Place ;
+    rdfs:comment "Where the caretaker is at first." .
+
+life:founds a owl:ObjectProperty ;
+    rdfs:domain life:Found ;
+    rdfs:range life:SpeciesDefinition ;
+    rdfs:comment "The species it is of." .
+
+life:seenAilment a owl:ObjectProperty ;
+    life:byReference true ;
+    rdfs:domain life:WarningSeen ;
+    rdfs:range life:Ailment ;
+    rdfs:comment "The ailment whose warning was seen." .
+
+life:awayUntil a owl:DatatypeProperty ;
+    rdfs:domain life:ConfirmAbsence ;
+    rdfs:range xsd:integer ;
+    life:unit life:Seconds ; life:moreMeans "the world may go on for longer" ;
+    rdfs:comment "The second up to which the world may go on by itself." .

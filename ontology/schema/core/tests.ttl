@@ -1,0 +1,202 @@
+@prefix life: <https://github.com/hmatt1/morrow/ontology#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# The pieces definitions are made of. A part is typed by the field it is in. Where that field takes several classes, each
+# class has one field that only it has (recognizedBy).
+#
+# Roles, the same everywhere: Doer (an Agent), Other (an Agent), Thing and Place. Self is the entity a rule is about: in an
+# influence, a drive or a temper the entity itself; in an action the Doer, but in its declinedWhen the Other; in a kind of
+# thing or place, that thing or place; in an illness the ill creature; in a happening its place.
+
+# =============================================================================
+# Tests
+# =============================================================================
+
+life:Test a owl:Class ;
+    rdfs:subClassOf life:Part ;
+    rdfs:comment "Something that is either so or not." .
+
+life:SimpleTest a owl:Class ;
+    rdfs:subClassOf life:Test ;
+    rdfs:comment "A test that isn't made of other tests." .
+
+life:QuantityTest a owl:Class ;
+    rdfs:subClassOf life:SimpleTest ;
+    life:recognizedBy life:quantity ;
+    rdfs:comment "Passes when a quantity is at least atLeast, below below and at most atMost, whichever of them it gives. It fails when the entity doesn't have that quantity." .
+
+life:StageTest a owl:Class ;
+    rdfs:subClassOf life:SimpleTest ;
+    life:recognizedBy life:duringStage ;
+    rdfs:comment "Passes while Self is in this stage of life." .
+
+life:ExpectationTest a owl:Class ;
+    rdfs:subClassOf life:SimpleTest ;
+    life:recognizedBy life:expects ;
+    rdfs:comment "Passes when what Self itself expects of a role is at least atLeast and below below, whichever of the two it gives. It fails when nobody has that role." .
+
+life:CircumstanceTest a owl:Class ;
+    rdfs:subClassOf life:SimpleTest ;
+    life:recognizedBy life:circumstance ;
+    rdfs:comment "Passes when every test of a named circumstance does." .
+
+life:AnyOfTest a owl:Class ;
+    rdfs:subClassOf life:Test ;
+    life:recognizedBy life:anyOf ;
+    rdfs:comment "Passes when at least one of its tests does." .
+
+life:NoneOfTest a owl:Class ;
+    rdfs:subClassOf life:Test ;
+    life:recognizedBy life:noneOf ;
+    rdfs:comment "Passes when none of its tests does." .
+
+life:quantity a owl:ObjectProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:QuantityTest life:QuantityFactor ) ] ;
+    rdfs:range life:Quantity ;
+    rdfs:comment "What is read. A gene is read as it shows, a signal as its highest current exposure, and a reading as its level." .
+
+life:of a owl:DatatypeProperty ;
+    life:defaultsTo "Self" ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:QuantityTest life:QuantityFactor ) ] ;
+    rdfs:range life:RoleOrSelf ;
+    rdfs:comment "Whose quantity it is." .
+
+life:atLeast a owl:DatatypeProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:QuantityTest life:ExpectationTest life:MeasureTest ) ] ;
+    rdfs:range xsd:double ;
+    life:unit life:Expectation ; life:moreMeans "harder to pass" ;
+    rdfs:comment "It passes only at this or above. For a quantity it is a level, so not below 0." .
+
+life:below a owl:DatatypeProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:QuantityTest life:ExpectationTest life:MeasureTest ) ] ;
+    rdfs:range xsd:double ;
+    life:unit life:Expectation ; life:moreMeans "easier to pass" ;
+    rdfs:comment "It passes only under this. For a quantity it is a level, so not below 0." .
+
+life:atMost a owl:DatatypeProperty ;
+    rdfs:domain life:QuantityTest ;
+    rdfs:range xsd:integer ;
+    life:unit life:Count ; life:moreMeans "easier to pass" ;
+    rdfs:comment "Only of a reading: it passes while the raw amount is no more than this. For limits, such as how many may be in one place." .
+
+life:duringStage a owl:ObjectProperty ;
+    rdfs:domain life:StageTest ;
+    rdfs:range life:LifeStageDefinition ;
+    rdfs:comment "The stage of life Self must be in." .
+
+life:expects a owl:ObjectProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:ExpectationTest life:ExpectationFactor ) ] ;
+    rdfs:range life:DimensionDefinition ;
+    rdfs:comment "What Self expects: how good or bad this has turned out, from its impressions of the individual and, for as far as it doesn't know that one yet, of its kind." .
+
+life:about a owl:DatatypeProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:ExpectationTest life:ExpectationFactor ) ] ;
+    rdfs:range life:Role ;
+    rdfs:comment "Whom or what it is expected of." .
+
+life:circumstance a owl:ObjectProperty ;
+    rdfs:domain life:CircumstanceTest ;
+    rdfs:range life:CircumstanceDefinition ;
+    rdfs:comment "The circumstance that must hold. Its roles and its Self are those of the rule that names it." .
+
+life:anyOf a owl:ObjectProperty ;
+    rdfs:domain life:AnyOfTest ;
+    rdfs:range life:SimpleTest ;
+    rdfs:comment "The tests of which one is enough." .
+
+life:noneOf a owl:ObjectProperty ;
+    rdfs:domain life:NoneOfTest ;
+    rdfs:range life:SimpleTest ;
+    rdfs:comment "The tests of which none may pass." .
+
+# =============================================================================
+# Factors
+# =============================================================================
+
+life:Factor a owl:Class ;
+    rdfs:subClassOf life:Part ;
+    rdfs:comment "A number from 0 to 1 that makes something larger or smaller." .
+
+life:QuantityFactor a owl:Class ;
+    rdfs:subClassOf life:Factor ;
+    life:recognizedBy life:quantity ;
+    rdfs:comment "The level of a quantity, or 0 when the entity doesn't have it, through its curve and then inverted if it says so." .
+
+life:ExpectationFactor a owl:Class ;
+    rdfs:subClassOf life:Factor ;
+    life:recognizedBy life:expects ;
+    rdfs:comment "How good, or how bad, something is expected to be, through its curve and then inverted if it says so. It is 0 before the curve when nobody has that role." .
+
+life:HowWellFactor a owl:Class ;
+    rdfs:subClassOf life:Factor ;
+    life:recognizedBy life:howWellOr ;
+    rdfs:comment "How well the action was done, through its curve and then inverted if it says so. Only what an action emits can read it." .
+
+life:howWellOr a owl:DatatypeProperty ;
+    rdfs:domain life:HowWellFactor ;
+    rdfs:range xsd:double ;
+    life:unit life:Level ; life:moreMeans "doing it without anyone looking at how well counts for more" ;
+    rdfs:comment "What counts when nothing says how well it was done, because nobody played it as a game." .
+
+life:side a owl:DatatypeProperty ;
+    rdfs:domain life:ExpectationFactor ;
+    rdfs:range life:Side ;
+    rdfs:comment "Which half of the expectation counts." .
+
+life:curve a owl:DatatypeProperty ;
+    life:defaultsTo "Linear" ;
+    rdfs:domain life:Factor ;
+    rdfs:range life:Curve ;
+    rdfs:comment "What becomes of the level before it counts." .
+
+life:inverted a owl:DatatypeProperty ;
+    life:defaultsTo false ;
+    rdfs:domain life:Factor ;
+    rdfs:range xsd:boolean ;
+    rdfs:comment "When true it counts the other way round: full where it would have been nothing, and nothing where it would have been full." .
+
+# =============================================================================
+# Lists of tests and factors, wherever they appear
+# =============================================================================
+
+life:onlyWhen a owl:ObjectProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:InfluenceDefinition life:CircumstanceDefinition life:HappeningDefinition life:ActionDefinition life:Emission ) ] ;
+    rdfs:range life:Test ;
+    rdfs:comment "It applies only while every one of these passes. Without any it always applies. An action's are looked at when it is about to start. A creature's own body, place and state are read as they are then." .
+
+life:scaledBy a owl:ObjectProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:InfluenceDefinition life:DriveDefinition life:Emission life:Pull life:ReadingDefinition life:MutationDefinition ) ] ;
+    rdfs:range life:Factor ;
+    rdfs:comment "What makes it smaller: it is multiplied by all of these, so any one at 0 stops it. Without any it is at full." .
+
+# =============================================================================
+# Emissions
+# =============================================================================
+
+life:Emission a owl:Class ;
+    rdfs:subClassOf life:Part ;
+    rdfs:comment "A signal given off to someone. It becomes one exposure for each receiver: the same signal from one source to one receiver is one exposure, at its highest level." .
+
+life:to a owl:DatatypeProperty ;
+    rdfs:domain life:Emission ;
+    rdfs:range life:Audience ;
+    rdfs:comment "Who receives it. An action gives to its Doer, Other, Thing or Place, or to Bystanders; a happening to Everyone, Things or Places; a thing to Inside or its Holder; a place to Inside; an illness to Bystanders." .
+
+life:afterSeconds a owl:DatatypeProperty ;
+    rdfs:domain life:Emission ;
+    rdfs:range xsd:integer ;
+    life:unit life:Seconds ; life:moreMeans "it goes on for longer" ;
+    rdfs:comment "Only in an action: it is given for this long after the action was Completed, with its receiver, level and participants fixed at that moment. Without it, it is given for as long as the action lasts, however that ends." .
+
+life:signal a owl:ObjectProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Emission life:Delay life:CycleDefinition life:Exposure life:AfterEffect life:Trace ) ] ;
+    rdfs:range life:SignalDefinition ;
+    rdfs:comment "The signal it is about: the one given, or in a delay the one whose traces take the credit." .
+
+life:level a owl:DatatypeProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Emission life:StartingState life:Exposure life:AfterEffect life:Allele life:InheritedLevel life:Measure life:CommittedMeasure life:SeenState ) ] ;
+    rdfs:range xsd:double ;
+    life:unit life:Level ; life:moreMeans "a stronger signal, or a higher level" ;
+    rdfs:comment "How much of it there is. An emission's scaledBy make it smaller before anyone receives it." .

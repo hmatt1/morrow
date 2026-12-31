@@ -1,0 +1,231 @@
+@prefix life: <https://github.com/hmatt1/morrow/ontology#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# What there can be in any world: lengths of time, signals, things, places, and what happens by itself.
+
+# =============================================================================
+# Time
+# =============================================================================
+
+life:TimescaleDefinition a owl:Class ;
+    rdfs:subClassOf life:Definition ;
+    life:idPrefix "Timescale" ;
+    life:forTheLiving "Nothing of its own. What it changes for them comes with the definitions that use it." ;
+    rdfs:comment "A length of time that strengths are given per. It is a unit, not a schedule." .
+
+life:lastsSeconds a owl:DatatypeProperty ;
+    rdfs:domain life:TimescaleDefinition ;
+    rdfs:range xsd:integer ;
+    life:unit life:Seconds ; life:moreMeans "strengths given per this push more slowly" ;
+    rdfs:comment "The seconds in it." .
+
+# =============================================================================
+# Quantities: what can cause a change, and what can be changed
+# =============================================================================
+
+life:Quantity a owl:Class ;
+    rdfs:subClassOf life:Definition ;
+    rdfs:comment "Anything with a level from 0 to 1 that can influence something, or be read by a test or a factor. A reading is one too, though nothing can push it." .
+
+life:Changeable a owl:Class ;
+    rdfs:subClassOf life:Definition ;
+    rdfs:comment "Anything that influences can move." .
+
+life:SignalDefinition a owl:Class ;
+    rdfs:subClassOf life:Quantity ;
+    life:idPrefix "Signal" ;
+    life:forTheLiving "Exposure to it from then on." ;
+    rdfs:comment "Something an entity can be exposed to. An exposure keeps who and what was involved, so nothing is added up before the rules that ask who did it have run." .
+
+# =============================================================================
+# Cause and effect
+# =============================================================================
+
+life:CircumstanceDefinition a owl:Class ;
+    rdfs:subClassOf life:Definition ;
+    life:idPrefix "Circumstance" ;
+    life:forTheLiving "Nothing of its own. What it changes for them comes with the definitions that use it." ;
+    rdfs:comment "A situation with a name, for tests that belong together or are used more than once. Circumstances can't refer to one another in a loop." .
+
+life:beyondFounders a owl:DatatypeProperty ;
+    life:defaultsTo false ;
+    rdfs:domain life:CircumstanceDefinition ;
+    rdfs:range xsd:boolean ;
+    rdfs:comment "That no founder can ever be in it, however it is cared for, so that only descendants can. The build proves it from the limits of their bodies alone." .
+
+# =============================================================================
+# Creatures, things and places
+# =============================================================================
+
+life:AffordanceDefinition a owl:Class ;
+    rdfs:subClassOf life:Definition ;
+    life:idPrefix "Affordance" ;
+    life:forTheLiving "Nothing of its own. What it changes for them comes with the definitions that use it." ;
+    rdfs:comment "Something about a thing that lets it be used in some way." .
+
+life:ThingKindDefinition a owl:Class ;
+    rdfs:subClassOf life:Definition , life:Cue , life:Emitter ;
+    life:idPrefix "ThingKind" ;
+    life:forTheLiving "Nothing until there is one in their world." ;
+    rdfs:comment "A kind of thing, described by what it affords and never by which behaviors use it." .
+
+life:offersAffordance a owl:ObjectProperty ;
+    rdfs:domain life:ThingKindDefinition ;
+    rdfs:range life:AffordanceDefinition ;
+    rdfs:comment "What it affords." .
+
+life:startsWith a owl:ObjectProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:ThingKindDefinition life:PlaceKindDefinition ) ] ;
+    rdfs:range life:StartingState ;
+    rdfs:comment "The states a new one has. It never has any others." .
+
+life:goneWhen a owl:ObjectProperty ;
+    rdfs:domain life:ThingKindDefinition ;
+    rdfs:range life:Test ;
+    rdfs:comment "It is Gone once every one of these passes. Without any it never is by itself. A Gone thing keeps its id and kind for good but loses its levels and whereabouts: it can't be found, used or moved, only remembered." .
+
+life:PlaceKindDefinition a owl:Class ;
+    rdfs:subClassOf life:Definition , life:Cue , life:Emitter ;
+    life:idPrefix "PlaceKind" ;
+    life:forTheLiving "Nothing until there is one in their world." ;
+    rdfs:comment "A kind of place." .
+
+life:emits a owl:ObjectProperty ;
+    rdfs:domain life:Emitter ;
+    rdfs:range life:Emission ;
+    rdfs:comment "The signals it gives off. Within a boundary cycles give theirs first, then happenings, then places, then everything else. So a happening's emissions and tests can read only the signals of cycles, a place's only those of cycles and happenings, and no other emission can read signals." .
+
+# =============================================================================
+# What happens by itself
+# =============================================================================
+
+life:CycleDefinition a owl:Class ;
+    rdfs:subClassOf life:Definition ;
+    life:idPrefix "Cycle" ;
+    life:forTheLiving "Its signal in every place from then on." ;
+    rdfs:comment "Something that comes and goes smoothly with local time. It gives every place its signal, from full when it peaks to nothing half a period away. The exposure's source is the place itself." .
+
+life:period a owl:DatatypeProperty ;
+    rdfs:domain life:CycleDefinition ;
+    rdfs:range life:Period ;
+    rdfs:comment "How often it comes round." .
+
+life:peaksAt a owl:DatatypeProperty ;
+    rdfs:domain life:CycleDefinition ;
+    rdfs:range xsd:double ;
+    life:unit life:Level ; life:moreMeans "it peaks later in the period" ;
+    rdfs:comment "The share of the period at which it is at full." .
+
+life:HappeningDefinition a owl:Class ;
+    rdfs:subClassOf life:Definition , life:Cue , life:Emitter , life:Event ;
+    life:idPrefix "Happening" ;
+    life:forTheLiving "The chance of it from then on." ;
+    rdfs:comment "Something that happens by itself for a while. It gets a chance to begin every happeningChanceEverySeconds, when it isn't under way already." .
+
+life:chancePerHour a owl:DatatypeProperty ;
+    rdfs:domain life:HappeningDefinition ;
+    rdfs:range xsd:double ;
+    life:unit life:Probability ; life:moreMeans "it happens more often" ;
+    rdfs:comment "The chance that it begins within an hour, however busy the world is." .
+
+life:reaches a owl:DatatypeProperty ;
+    rdfs:domain life:HappeningDefinition ;
+    rdfs:range life:Reach ;
+    rdfs:comment "How far it goes. When it reaches the World, its tests and factors can read only the signals of cycles." .
+
+life:shortestSeconds a owl:DatatypeProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:HappeningDefinition life:ActionDefinition ) ] ;
+    rdfs:range xsd:integer ;
+    life:unit life:Seconds ; life:moreMeans "even the shortest lasts longer" ;
+    rdfs:comment "The least it lasts. When a happening or a creature's action starts, its end is drawn between this and longestSeconds." .
+
+life:longestSeconds a owl:DatatypeProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:HappeningDefinition life:ActionDefinition ) ] ;
+    rdfs:range xsd:integer ;
+    life:unit life:Seconds ; life:moreMeans "it can last longer" ;
+    rdfs:comment "The most it lasts. A caretaker's action lasts until it is stopped, or this long." .
+
+# =============================================================================
+# The world's own numbers
+# =============================================================================
+
+life:WorldRulesDefinition a owl:Class ;
+    rdfs:subClassOf life:Definition ;
+    life:idPrefix "WorldRules" ;
+    life:forTheLiving "The new numbers from then on." ;
+    rdfs:comment "The numbers that belong to the world and not to any kind in it. There is exactly one." .
+
+life:travelSeconds a owl:DatatypeProperty ;
+    rdfs:domain life:WorldRulesDefinition ;
+    rdfs:range xsd:integer ;
+    life:unit life:Seconds ; life:moreMeans "going somewhere takes longer" ;
+    rdfs:comment "How long an agent takes from one place to another. Its intent settles that much later, once it is there. A creature's species can make it shorter." .
+
+life:longestStepSeconds a owl:DatatypeProperty ;
+    rdfs:domain life:WorldRulesDefinition ;
+    rdfs:range xsd:integer ;
+    life:unit life:Seconds ; life:moreMeans "levels are followed less closely, at less cost" ;
+    rdfs:comment "The longest step. A boundary falls at every whole multiple of this, besides those that something due makes." .
+
+life:intentSettlesAfterSeconds a owl:DatatypeProperty ;
+    rdfs:domain life:WorldRulesDefinition ;
+    rdfs:range xsd:integer ;
+    life:unit life:Seconds ; life:moreMeans "a creature is slower to act" ;
+    rdfs:comment "How long after a creature decides its intent is settled." .
+
+life:happeningChanceEverySeconds a owl:DatatypeProperty ;
+    rdfs:domain life:WorldRulesDefinition ;
+    rdfs:range xsd:integer ;
+    life:unit life:Seconds ; life:moreMeans "happenings begin at fewer moments, though just as often" ;
+    rdfs:comment "How far apart the moments are at which happenings get their chance. Each makes a boundary." .
+
+life:retryAfterSeconds a owl:DatatypeProperty ;
+    rdfs:domain life:WorldRulesDefinition ;
+    rdfs:range xsd:integer ;
+    life:unit life:Seconds ; life:moreMeans "a creature waits longer after failing" ;
+    rdfs:comment "How long after a Failed action a creature waits before it decides again, unless something new begins." .
+
+life:occurrencesKeptHours a owl:DatatypeProperty ;
+    rdfs:domain life:WorldRulesDefinition ;
+    rdfs:range xsd:double ;
+    life:unit life:Hours ; life:moreMeans "the past is kept for longer" ;
+    rdfs:comment "How long the world remembers what has taken place." .
+
+life:inputsKeptHours a owl:DatatypeProperty ;
+    rdfs:domain life:WorldRulesDefinition ;
+    rdfs:range xsd:double ;
+    life:unit life:Hours ; life:moreMeans "a late repeat of an input is still recognized" ;
+    rdfs:comment "How long an applied input is remembered, so that the same one arriving again does nothing." .
+
+life:impressionsKept a owl:DatatypeProperty ;
+    rdfs:domain life:WorldRulesDefinition ;
+    rdfs:range xsd:integer ;
+    life:unit life:Count ; life:moreMeans "a creature can know more at once" ;
+    rdfs:comment "How many impressions a creature can have." .
+
+life:sightingsKept a owl:DatatypeProperty ;
+    rdfs:domain life:WorldRulesDefinition ;
+    rdfs:range xsd:integer ;
+    life:unit life:Count ; life:moreMeans "a creature remembers where more things are" ;
+    rdfs:comment "Of how many things a creature remembers where they were." .
+
+life:longestTrustedAbsence a owl:DatatypeProperty ;
+    rdfs:domain life:WorldRulesDefinition ;
+    rdfs:range xsd:double ;
+    life:unit life:Hours ; life:moreMeans "longer gaps are crossed without asking" ;
+    rdfs:comment "The longest gap the world crosses by itself. A longer one waits for a ConfirmAbsence, in case the device's clock was wrong." .
+
+# =============================================================================
+# The other parts
+# =============================================================================
+
+life:StartingState a owl:Class ;
+    rdfs:subClassOf life:Part ;
+    rdfs:comment "A state that things or places of a kind have, and its level in a new one." .
+
+life:state a owl:ObjectProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:StartingState life:PushEffect life:SeenState ) ] ;
+    rdfs:range life:StateDefinition ;
+    rdfs:comment "The state it is about." .

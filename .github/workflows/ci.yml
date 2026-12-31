@@ -21,12 +21,3 @@ jobs:
       # Fails on a broken rule, and on generated files that don't match the ontology.
       - run: uv run morrow-ontology check
       - run: uv run pytest
-
-  swift:
-    name: Swift
-    runs-on: ubuntu-latest
-    container: swift:6.2
-    steps:
-      - uses: actions/checkout@v4
-      - run: swift build -Xswiftc -warnings-as-errors
-      - run: swift test

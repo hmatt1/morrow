@@ -1,0 +1,200 @@
+@prefix life: <https://github.com/hmatt1/morrow/ontology#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# The shapes of what is in ontology/schema/life/body.ttl and readings.ttl. How shapes are written is in shapes/core/core.ttl.
+
+# =============================================================================
+# The core
+# =============================================================================
+
+life:SpeciesShape a sh:NodeShape ;
+    sh:targetClass life:SpeciesDefinition ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:SummaryField , life:KeptForField ;
+    sh:property [ sh:path life:core ; sh:class life:CoreDefinition ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:foundsWith ; sh:class life:FoundingBlock ] ;
+    sh:property [ sh:path life:bodyLimits ; sh:class life:BodyLimits ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:hatchesWhen ; sh:class life:Test ] ;
+    sh:property [ sh:path life:travelScaledBy ; sh:class life:Factor ] ;
+    sh:property [ sh:path life:temper ; sh:class life:TemperDefinition ; sh:maxCount 1 ] .
+
+life:FounderLimitsRule a sh:NodeShape ;
+    sh:targetClass life:SpeciesDefinition ;
+    sh:message "A species whose founders carry anything needs bodyLimits, or nothing would keep a family's genomes and bodies in bounds." ;
+    sh:or ( [ sh:property [ sh:path life:foundsWith ; sh:maxCount 0 ] ] [ sh:property [ sh:path life:bodyLimits ; sh:minCount 1 ] ] ) .
+
+life:CoreShape a sh:NodeShape ;
+    sh:targetClass life:CoreDefinition ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:SummaryField , life:KeptForField ;
+    sh:property [ sh:path life:coreRegions ; sh:class life:CoreRegion ; sh:minCount 1 ] .
+
+life:CoreRegionShape a sh:NodeShape ;
+    sh:targetClass life:CoreRegion ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:AlongField , life:AroundField , life:LeaningField , life:TurnedField ;
+    sh:property [ sh:path life:region ; sh:class life:RegionDefinition ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:takesParts ; sh:datatype xsd:boolean ; sh:maxCount 1 ] .
+
+life:RegionShape a sh:NodeShape ;
+    sh:targetClass life:RegionDefinition ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:SummaryField , life:KeptForField .
+
+life:BodyLimitsShape a sh:NodeShape ;
+    sh:targetClass life:BodyLimits ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property [ sh:path life:mostParts ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:deepestBranching ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:mostOccurrences ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:additionsPerPassing ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+# =============================================================================
+# How a part grows
+# =============================================================================
+
+life:GrowthChannelShape a sh:NodeShape ;
+    sh:targetClass life:GrowthChannelDefinition ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:SummaryField , life:KeptForField , life:DevelopsDuringField , life:StartingLevelField ;
+    sh:property [ sh:path life:halfLifeHours ; sh:datatype xsd:double ; sh:minExclusive 0.0 ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:primitive ; sh:datatype life:Primitive ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:joinsAt ; sh:datatype xsd:double ; sh:minExclusive 0.0 ; sh:maxCount 1 ] .
+
+life:JoiningRule a sh:NodeShape ;
+    sh:targetClass life:GrowthChannelDefinition ;
+    sh:message "A Joining channel needs joinsAt, and an Irreversible window because what has joined stays so. No other channel has joinsAt." ;
+    sh:xone ( [ sh:and ( [ sh:property [ sh:path life:primitive ; sh:hasValue "Joining"^^life:Primitive ] ] [ sh:property [ sh:path life:joinsAt ; sh:minCount 1 ] ] [ sh:property [ sh:path ( life:developsDuring life:afterClosing ) ; sh:hasValue "Irreversible"^^life:AfterClosing ] ] ) ] [ sh:and ( [ sh:not [ sh:property [ sh:path life:primitive ; sh:hasValue "Joining"^^life:Primitive ] ] ] [ sh:property [ sh:path life:joinsAt ; sh:maxCount 0 ] ] ) ] ) .
+
+life:DirectionShape a sh:NodeShape ;
+    sh:targetClass life:DirectionDefinition ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:SummaryField , life:KeptForField , life:DevelopsDuringField ;
+    sh:property [ sh:path life:favors ; sh:class life:GrowthChannelDefinition ; sh:minCount 1 ] ;
+    sh:property [ sh:path life:leaningCounts ; sh:datatype xsd:double ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:DirectionLocksRule a sh:NodeShape ;
+    sh:targetClass life:DirectionDefinition ;
+    life:enforces life:Game4 ;
+    sh:message "A part goes one way for life, so the window of a direction must be Irreversible." ;
+    sh:or ( [ sh:property [ sh:path ( life:developsDuring life:afterClosing ) ; sh:hasValue "Irreversible"^^life:AfterClosing ] ] ) .
+
+# =============================================================================
+# Tests on one part
+# =============================================================================
+
+life:MeasureTestShape a sh:NodeShape ;
+    sh:targetClass life:MeasureTest ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:ChannelField ;
+    sh:property [ sh:path life:atLeast ; sh:datatype xsd:double ; sh:minInclusive 0.0 ; sh:lessThan life:below ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:below ; sh:datatype xsd:double ; sh:minInclusive 0.0 ; sh:maxCount 1 ] .
+
+life:DirectionTestShape a sh:NodeShape ;
+    sh:targetClass life:DirectionTest ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property [ sh:path life:wentToward ; sh:class life:DirectionDefinition ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:RegionTestShape a sh:NodeShape ;
+    sh:targetClass life:RegionTest ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property [ sh:path life:growsFrom ; sh:class life:RegionDefinition ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+# =============================================================================
+# Readings
+# =============================================================================
+
+life:ReadingShape a sh:NodeShape ;
+    sh:targetClass life:ReadingDefinition ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:SummaryField , life:KeptForField , life:ScaledByField ;
+    sh:property [ sh:path life:reckonedFrom ; sh:class life:Reckoning ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:fullAt ; sh:datatype xsd:double ; sh:minExclusive 0.0 ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:BodyMeasureShape a sh:NodeShape ;
+    sh:targetClass life:BodyMeasure ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:WhereField ;
+    sh:property [ sh:path life:gathers ; sh:datatype life:Gathering ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:multiplies ; sh:class life:GrowthChannelDefinition ] .
+
+life:GatheringRule a sh:NodeShape ;
+    sh:targetClass life:BodyMeasure ;
+    sh:message "A Count only counts parts, so it multiplies nothing. A Sum and a Largest need at least one channel to multiply." ;
+    sh:xone ( [ sh:and ( [ sh:property [ sh:path life:gathers ; sh:hasValue "Count"^^life:Gathering ] ] [ sh:property [ sh:path life:multiplies ; sh:maxCount 0 ] ] ) ] [ sh:and ( [ sh:not [ sh:property [ sh:path life:gathers ; sh:hasValue "Count"^^life:Gathering ] ] ] [ sh:property [ sh:path life:multiplies ; sh:minCount 1 ] ] ) ] ) .
+
+life:HeadCountShape a sh:NodeShape ;
+    sh:targetClass life:HeadCount ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property [ sh:path life:includes ; sh:datatype life:Counted ; sh:minCount 1 ] ;
+    sh:property [ sh:path life:within ; sh:datatype life:Surroundings ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:RatioShape a sh:NodeShape ;
+    sh:targetClass life:Ratio ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property [ sh:path life:portion ; sh:class life:Quantity ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:over ; sh:class life:Quantity ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:whenNone ; sh:datatype xsd:double ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+# =============================================================================
+# A saved body
+# =============================================================================
+
+life:BodyPartShape a sh:NodeShape ;
+    sh:targetClass life:BodyPart ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:BlockField , life:AddressField , life:OnSideField , life:OnRegionField , life:OnSproutField , life:AlongField , life:AroundField , life:LeaningField , life:TurnedField ;
+    sh:property [ sh:path life:measures ; sh:class life:Measure ] ;
+    sh:property [ sh:path life:evidence ; sh:class life:DirectionEvidence ] .
+
+life:MeasureShape a sh:NodeShape ;
+    sh:targetClass life:Measure ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:ChannelField , life:LevelField .
+
+life:DirectionEvidenceShape a sh:NodeShape ;
+    sh:targetClass life:DirectionEvidence ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:DirectionField ;
+    sh:property [ sh:path life:gathered ; sh:datatype xsd:double ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:CommittedMeasureShape a sh:NodeShape ;
+    sh:targetClass life:CommittedMeasure ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:BlockField , life:AddressField , life:OnSideField , life:ChannelField , life:LevelField ;
+    sh:property [ sh:path life:suppressed ; sh:datatype xsd:boolean ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:CommittedDirectionShape a sh:NodeShape ;
+    sh:targetClass life:CommittedDirection ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:BlockField , life:AddressField , life:OnSideField , life:DirectionField .
+
+life:CommittedJoinShape a sh:NodeShape ;
+    sh:targetClass life:CommittedJoin ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:BlockField , life:AddressField , life:OnSideField ;
+    sh:property [ sh:path life:joinedBlock ; sh:class life:BlockDefinition ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:joinedAddress ; sh:datatype xsd:string ; sh:minLength 1 ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:joinedSide ; sh:datatype life:BodySide ; sh:minCount 1 ; sh:maxCount 1 ] .

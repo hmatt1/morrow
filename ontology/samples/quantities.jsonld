@@ -1,0 +1,126 @@
+{
+  "@context": "../context.jsonld",
+  "@graph": [
+    { "@id": "life:Gene_BodyGrowth", "@type": "GeneDefinition", "summary": "How large its body tends to grow.", "geneExpression": "Blended", "unmatched": "Alone", "combining": "Added" },
+    { "@id": "life:Gene_EarGrowth", "@type": "GeneDefinition", "summary": "How long its ears tend to grow.", "geneExpression": "HigherWins", "unmatched": "Alone", "combining": "Added" },
+    { "@id": "life:Gene_MuscleGrowth", "@type": "GeneDefinition", "summary": "How readily it builds muscle.", "geneExpression": "Blended", "unmatched": "Alone", "combining": "Added" },
+    { "@id": "life:Gene_CoatGrowth", "@type": "GeneDefinition", "summary": "How thick its coat tends to be.", "geneExpression": "Blended", "unmatched": "Alone", "combining": "Added" },
+    {
+      "@id": "life:Gene_Webbing", "@type": "GeneDefinition",
+      "summary": "How readily skin grows between its parts. Both alleles must be high to show, so it can skip generations.",
+      "geneExpression": "LowerWins", "unmatched": "AgainstNothing", "combining": "Added"
+    },
+    { "@id": "life:Gene_Mutability", "@type": "GeneDefinition", "summary": "How readily its genes change as it passes them on.", "geneExpression": "Blended", "unmatched": "Alone", "combining": "Highest" },
+    { "@id": "life:Gene_NoveltySeeking", "@type": "GeneDefinition", "summary": "How rewarding it finds the unfamiliar.", "geneExpression": "Blended", "unmatched": "Alone", "combining": "Added" },
+    { "@id": "life:Gene_Sociability", "@type": "GeneDefinition", "summary": "How readily it warms to others.", "geneExpression": "Blended", "unmatched": "Alone", "combining": "Added" },
+    { "@id": "life:Gene_StressReactivity", "@type": "GeneDefinition", "summary": "How easily it is upset.", "geneExpression": "Blended", "unmatched": "Alone", "combining": "Added" },
+    {
+      "@id": "life:Gene_Nocturnal", "@type": "GeneDefinition",
+      "summary": "Whether daylight tires it or wakes it. Both alleles must be high for a creature of the night.",
+      "geneExpression": "LowerWins", "unmatched": "AgainstNothing", "combining": "Added"
+    },
+    {
+      "@id": "life:Gene_SweetTooth", "@type": "GeneDefinition",
+      "summary": "Whether it is sweet or savory food that delights it.",
+      "geneExpression": "Blended", "unmatched": "Alone", "combining": "Added"
+    },
+
+    { "@id": "life:Signal_Nourishment", "@type": "SignalDefinition", "summary": "Food going down." },
+    { "@id": "life:Signal_SweetTaste", "@type": "SignalDefinition", "summary": "Something sweet in its mouth." },
+    { "@id": "life:Signal_SavoryTaste", "@type": "SignalDefinition", "summary": "Something savory in its mouth." },
+    { "@id": "life:Signal_BitterTaste", "@type": "SignalDefinition", "summary": "Something nasty in its mouth." },
+    { "@id": "life:Signal_Spoilage", "@type": "SignalDefinition", "summary": "What spoiled food does inside." },
+    { "@id": "life:Signal_Medicine", "@type": "SignalDefinition", "summary": "Medicine doing its work." },
+    { "@id": "life:Signal_GentleTouch", "@type": "SignalDefinition", "summary": "Being held or stroked kindly." },
+    { "@id": "life:Signal_Cover", "@type": "SignalDefinition", "summary": "Being covered, hidden or wrapped up." },
+    { "@id": "life:Signal_Company", "@type": "SignalDefinition", "summary": "Someone being there for it." },
+    { "@id": "life:Signal_AffectionSeen", "@type": "SignalDefinition", "summary": "Seeing someone be tender with somebody else." },
+    { "@id": "life:Signal_Novelty", "@type": "SignalDefinition", "summary": "Meeting something it doesn't understand yet." },
+    { "@id": "life:Signal_Exertion", "@type": "SignalDefinition", "summary": "Working its muscles." },
+    { "@id": "life:Signal_Balancing", "@type": "SignalDefinition", "summary": "Keeping its footing on something narrow or high." },
+    { "@id": "life:Signal_AirTime", "@type": "SignalDefinition", "summary": "Being off the ground." },
+    { "@id": "life:Signal_Slumber", "@type": "SignalDefinition", "summary": "Being asleep." },
+    { "@id": "life:Signal_Daylight", "@type": "SignalDefinition", "summary": "Light from the sky." },
+    { "@id": "life:Signal_Winter", "@type": "SignalDefinition", "summary": "The depth of winter outside." },
+    { "@id": "life:Signal_ColdAir", "@type": "SignalDefinition", "summary": "Cold air around it." },
+    { "@id": "life:Signal_Thunderclap", "@type": "SignalDefinition", "summary": "Thunder overhead." },
+    { "@id": "life:Signal_Germs", "@type": "SignalDefinition", "summary": "Someone near being contagious." },
+    { "@id": "life:Signal_BeingEaten", "@type": "SignalDefinition", "summary": "A thing being bitten off." },
+    { "@id": "life:Signal_RoughPlay", "@type": "SignalDefinition", "summary": "A thing being pushed, rolled and chewed." },
+
+    { "@id": "life:State_Energy", "@type": "StateDefinition", "summary": "The food reserves it has left. Without food they halve in a day and a half.", "describes": "Creature", "startingLevel": 0.8, "restingLevel": 0, "halfLifeHours": 36 },
+    { "@id": "life:State_Warmth", "@type": "StateDefinition", "summary": "How warm its body is, or the egg it is in.", "describes": "Creature", "during": "Both", "startingLevel": 0.6, "restingLevel": 0.6, "halfLifeHours": 1 },
+    { "@id": "life:State_Incubation", "@type": "StateDefinition", "summary": "How far it is on the way to hatching. Warmth brings it on.", "describes": "Creature", "during": "Egg", "startingLevel": 0 },
+    {
+      "@id": "life:State_Tiredness", "@type": "StateDefinition",
+      "summary": "How much it needs sleep. It builds up by itself.",
+      "describes": "Creature", "startingLevel": 0.3, "restingLevel": 1, "halfLifeHours": 14, "visible": true,
+      "playerSees": "Its eyelids droop, and it yawns more and more."
+    },
+    {
+      "@id": "life:State_Stress", "@type": "StateDefinition",
+      "summary": "How upset it is.",
+      "describes": "Creature", "startingLevel": 0.3, "restingLevel": 0.1, "halfLifeHours": 3, "visible": true,
+      "playerSees": "Its ears go flat and it makes itself small, until something calms it."
+    },
+    {
+      "@id": "life:State_Company", "@type": "StateDefinition",
+      "summary": "How much it has had of others lately. Only somebody being there for it raises this.",
+      "describes": "Creature", "startingLevel": 0.8, "restingLevel": 0, "halfLifeHours": 12
+    },
+    {
+      "@id": "life:State_Delight", "@type": "StateDefinition",
+      "summary": "How much fun it is having.",
+      "describes": "Creature", "startingLevel": 0.2, "restingLevel": 0.2, "halfLifeHours": 2, "visible": true,
+      "playerSees": "It wiggles from nose to tail."
+    },
+    {
+      "@id": "life:State_Nausea", "@type": "StateDefinition",
+      "summary": "How sick it feels.",
+      "describes": "Creature", "startingLevel": 0, "restingLevel": 0, "halfLifeHours": 4, "visible": true,
+      "playerSees": "It swallows a lot, and turns its head from food."
+    },
+    { "@id": "life:State_Infection", "@type": "StateDefinition", "summary": "How far a cold has taken hold.", "describes": "Creature", "startingLevel": 0, "restingLevel": 0, "halfLifeHours": 24 },
+    { "@id": "life:State_Immunity", "@type": "StateDefinition", "summary": "How well it fights off a cold. It fades over months.", "describes": "Creature", "startingLevel": 0, "restingLevel": 0, "halfLifeHours": 1440 },
+
+    { "@id": "life:State_Intact", "@type": "StateDefinition", "summary": "How much is left of it, eaten or worn away.", "describes": "Thing", "startingLevel": 1 },
+    { "@id": "life:State_Sweetness", "@type": "StateDefinition", "summary": "How sweet it tastes.", "describes": "Thing", "startingLevel": 0 },
+    { "@id": "life:State_Savoriness", "@type": "StateDefinition", "summary": "How savory it tastes.", "describes": "Thing", "startingLevel": 0 },
+    { "@id": "life:State_Rot", "@type": "StateDefinition", "summary": "How far it has spoiled. Something fresh is halfway there after two days.", "describes": "Thing", "startingLevel": 0, "restingLevel": 1, "halfLifeHours": 48 },
+    { "@id": "life:State_Openness", "@type": "StateDefinition", "summary": "How far the weather gets in.", "describes": "Place", "startingLevel": 0.3 },
+
+    {
+      "@id": "life:Trait_BodySize", "@type": "TraitDefinition",
+      "summary": "How large it is.",
+      "aspect": "Body", "developsDuring": "life:Window_BodyGrowth", "startingLevel": 0.1,
+      "playerSees": "It takes up more of its bed than it used to."
+    },
+    {
+      "@id": "life:Trait_MuscleStrength", "@type": "TraitDefinition",
+      "summary": "How strong it is. Unused muscle wastes away over months.",
+      "aspect": "Body", "developsDuring": "life:Window_Lifelong", "startingLevel": 0.2, "restingLevel": 0.2, "halfLifeHours": 720,
+      "playerSees": "It pulls itself up onto things it used to slide off."
+    },
+    {
+      "@id": "life:Trait_CoatThickness", "@type": "TraitDefinition",
+      "summary": "How thick its coat is. It thickens over weeks of cold and thins again afterwards.",
+      "aspect": "Body", "developsDuring": "life:Window_Lifelong", "startingLevel": 0.2, "restingLevel": 0.2, "halfLifeHours": 720,
+      "playerSees": "It looks rounder and fluffier in winter."
+    },
+    {
+      "@id": "life:Trait_Curiosity", "@type": "TraitDefinition",
+      "summary": "How drawn it is to the unfamiliar.",
+      "aspect": "Character", "developsDuring": "life:Window_Temperament", "startingLevel": 0.5,
+      "playerSeesLow": "It watches new things from its bed until it is sure of them.",
+      "playerSeesHigh": "It goes up to new things before you have put them down."
+    },
+    {
+      "@id": "life:Trait_Trustfulness", "@type": "TraitDefinition",
+      "summary": "How far it leans toward expecting well of others.",
+      "aspect": "Character", "developsDuring": "life:Window_EarlyBond", "startingLevel": 0.4,
+      "playerSeesLow": "It keeps its distance at first, and chooses its friends with care.",
+      "playerSeesHigh": "It comes up to anyone, and falls asleep where it likes."
+    }
+
+  ]
+}
