@@ -387,7 +387,7 @@ life:ParticipantsShape a sh:NodeShape ;
     sh:ignoredProperties ( rdf:type ) ;
     sh:property [ sh:path life:doer ; sh:class life:Someone ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:other ; sh:class life:Someone ; sh:maxCount 1 ] ;
-    sh:property [ sh:path life:thing ; sh:class life:Thing ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:thing ; sh:class life:Something ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:tool ; sh:class life:Thing ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:place ; sh:class life:Place ; sh:maxCount 1 ] .
 

@@ -97,7 +97,11 @@ VISITING = {
     ),
     "a guest that is given our things": Case(
         lambda c: c.set("Action_BringForComfort", otherIs=["Hatched", "Guest"]),
-        "Action_BringForComfort is for a Guest, so it can't involve a Thing",
+        "Action_BringForComfort is for a Guest, but moves something, and a visit changes nothing",
+    ),
+    "asking of a friend's ball what doesn't show": Case(
+        lambda c: c.set("Action_ChaseTogether", onlyWhen=[{"quantity": "life:State_Sweetness", "of": "Thing", "below": 0.5}]),
+        "Action_ChaseTogether is for a Guest, but asks for State_Sweetness of a Thing, which never shows",
     ),
     "going to a guest": Case(
         lambda c: c.set("Action_SnuggleUp", otherIs=["Hatched", "Guest"]), "Action_SnuggleUp is for a Guest, but moves something"
@@ -746,10 +750,9 @@ AGREED = {
         "in OtherRoom, which isn't in the home it is for",
         direction="hard-limit",
     ),
-    "a promised egg without a place": Case(
-        lambda c: c.edit(LAST_PLACE, f'"key": "alder/1/2",\n      {PROMISED}', '"key": "alder/1/2"'),
-        "Cottage keeps no place for the child of alder/1/2/55, which is still to come",
-        direction="hard-limit",
+    "an egg that may still come without a place": Case(
+        told_as("lost-connection", lambda told: told["PipsCottage"].pop("reservations")),
+        f"PipsCottage keeps no place for the child of {OURS}, which may still come",
     ),
     "a place for a ghost": Case(
         lambda c: c.edit(LAST_PLACE, PROMISED, PROMISED.replace(" }]", ' }, { "offerKey": "ghost" }]')),
@@ -802,12 +805,57 @@ AGREED = {
         told_as("friend", lambda told: told["ThisWorld"].update(settled=[{"offerKey": "x", "became": "Final", "second": 5}])),
         "ThisWorld.settled says x is Final, but it is in no pairing that was approved here",
     ),
-    "a final yes that was taken back": Case(
+    "an egg that is claimed after it was given up": Case(
+        # Second review, finding 5. The other home says yes later, and that is final. Only this child never comes.
+        told_as("lost-connection", lambda told: gives_up(told, BEGINS + 100)),
+        f"must[3] can never be so: PipsCottage gave {BOTH}/child/1 up, and what is given up nobody can claim",
+    ),
+    "an egg that was given up long ago": Case(
+        told_as("lost-connection", lambda told: settle(told, "Withdrawn")), f"PipsCottage gave {BOTH}/child/1 up, and what is given up"
+    ),
+    "an egg that came though it was given up": Case(
+        told_as("lost-connection", lambda told: (twice(told), settle(told, "Final", "Withdrawn"))),
+        f"says {BOTH}/child/1 has come, but PipsCottage had given that child up",
+    ),
+    "a place that was given back and is there again": Case(
         told_as(
             "lost-connection",
-            lambda told: told["PipsWorld"].update(settled=[{"offerKey": OURS, "became": b, "second": 5} for b in ("Final", "Withdrawn")]),
+            lambda told: (settle(told, "Final", "Refused"), told["PipsCottage"].update(reservations=[{"offerKey": OURS}])),
         ),
-        "is Final and Withdrawn, but nobody can give up what is final",
+        f"keeps a place for {OURS}, but no child is to come of that any more, or its place was given back",
+    ),
+    "a yes to an offer whose visit is over": Case(
+        told_as("lost-connection", lambda told: only_offered(told)),
+        "must[1] can never be so: no yes of both homes to one and the same pairing",
+    ),
+    "a yes to an offer that was taken back": Case(
+        told_as("lost-connection", lambda told: (only_offered(told, ends=False), gives_up(told, BEGINS + 100))),
+        "must[1] can never be so: no yes of both homes to one and the same pairing",
+    ),
+    "a yes to an offer that was refused": Case(
+        told_as("lost-connection", lambda told: (only_offered(told, ends=False), gives_up(told, BEGINS + 100, "refuses"))),
+        "must[1] can never be so: no yes of both homes to one and the same pairing",
+    ),
+    "a yes that proves nothing to who has forgotten": Case(
+        # Findings 1 and 2. A phone that goes on from an older save can't know whether it ever agreed to that.
+        told_as("restored-phone", lambda told: [yes["payload"].pop("bothAgreed") for yes in asked(told)[1:3]]),
+        "must[0] can never be so: no yes of both homes to one and the same pairing",
+    ),
+    "an offer that comes back with something else in it": Case(
+        # Finding 4. The pairing holds together by itself, and has the key of an offer this home made. But that said something else.
+        told_as("lost-connection", lambda told: (only_offered(told, ends=False), offered_otherwise(told))),
+        f"but both are the one offer {OURS}, and that is the same for everybody",
+    ),
+    "a parent that carries something else": Case(
+        told_as("restored-phone", lambda told: told["Pip"].update(firstSet=grown_up_otherwise(told))),
+        "firstSide.firstSet isn't what Pip carries, so PipsWorld would take no such yes for its own",
+    ),
+    "an offer that outlives its visit": Case(
+        told_as(
+            "lost-connection",
+            lambda told: (told["PipsWorld"].update(offers=[offered(told)]), told["PipsWorld"]["visits"][0].update(endedSecond=BEGINS - 5)),
+        ),
+        "is still open, but alder-c0+birch-77 is over, and an offer lasts only as long as its visit",
     ),
     "an offer by somebody else": Case(
         told_as("lost-connection", lambda told: told["PipsWorld"].update(offers=[{**offered(told), "offerKey": "fern"}])),
@@ -837,10 +885,44 @@ AGREED = {
 }
 
 
-def offered(told: dict[str, dict]) -> dict:
-    """What Bramble's home offers, before anything has been worked out from it."""
+def settle(told: dict[str, dict], *became: str) -> None:
+    """What has become of the offer of Pip's home before the story. Its place is gone."""
+    told["PipsWorld"]["settled"] = [{"offerKey": OURS, "became": one, "second": 5} for one in became]
+    told["PipsCottage"].pop("reservations", None)
+
+
+def gives_up(told: dict[str, dict], second: int, how: str = "withdraws") -> None:
+    asked(told).append({"inputId": "give-up", "second": second, "sequence": 1, "payload": {how: OURS}})
+
+
+def only_offered(told: dict[str, dict], ends: bool = True) -> None:
+    """Pip's home has offered as the story begins and approved nothing. The friend's yes gets there weeks later."""
+    told["PipsWorld"]["offers"] = [offered(told, "firstSide")]
+    del told["PipsWorld"]["pairings"]
+    if not ends:
+        del asked(told)[0]
+
+
+def offered_otherwise(told: dict[str, dict]) -> None:
+    told["PipsWorld"]["offers"][0]["brings"]["firstSet"]["blocks"][0]["alleles"][0]["level"] = 0.3
+
+
+def grown_up_otherwise(told: dict[str, dict]) -> dict:
+    """Bramble's genes, for Pip."""
+    return json.loads(json.dumps(told["BramblesWorld"]["pairings"][0]["secondSide"]["firstSet"]))
+
+
+def yes_from_both(told: dict[str, dict]) -> None:
+    """The friend's home says that it has the yes of Pip's too."""
+    for given in asked(told):
+        if "approves" in given["payload"]:
+            given["payload"]["bothAgreed"] = True
+
+
+def offered(told: dict[str, dict], side: str = "secondSide") -> dict:
+    """What Bramble's home offers, or Pip's, before anything has been worked out from it."""
     pairing = told["PipsWorld"]["pairings"][0]
-    side = pairing["secondSide"]
+    side = pairing[side]
     return {"offerKey": side["offerKey"], **{key: pairing[key] for key in ("pairedBy", "inVisit", "rulesVersion")}, "brings": side}
 
 
@@ -1040,6 +1122,173 @@ def both_here(told: dict[str, dict]) -> None:
     told["Bramble"] = {**told["Pip"], "@id": "life:Bramble", "key": "alder/1/9"}
 
 
+def ball(told: dict[str, dict], world: int = 0) -> dict:
+    """The input that brings Pip's ball to the visit, in Pip's world or in Bramble's."""
+    return asked(told, world)[1]
+
+
+def chase(told: dict[str, dict], world: int = 0) -> dict:
+    """What the two agreed on the first time they chased it."""
+    return asked(told, world)[2]["payload"]["shares"]
+
+
+def in_both(change: Callable[[dict[str, dict], int], object]) -> Callable[[Copy], object]:
+    """Changes the story of the shared ball in both worlds alike."""
+    return told_as("shared-ball", lambda told: [change(told, world) for world in (0, 1)])
+
+
+def is_a_lamp(brought: dict) -> None:
+    brought.pop("seenLevels")
+    brought.update(broughtKind="life:ThingKind_Lamp")
+
+
+def shared_before(told: dict[str, dict]) -> None:
+    """The visit is over as the story begins, and the last chase is still to be played. Bramble's world knows the ball from it."""
+    fields = {"commonRules": 1, "theirBranch": "1", "startSecond": 5, "endedSecond": 1900, "eventsPlayed": 1}
+    for world, (name, pet, guest, room, own, their) in enumerate(
+        (("PipsWorld", "Pip", "B", "PipsRoom", "alder", "birch"), ("BramblesWorld", "Bramble", "P", "BramblesRoom", "birch", "alder"))
+    ):
+        inputs = asked(told, world)
+        thing = {"bringsAlong": inputs[1]["payload"]["bringsAlong"], "takenFor": ["life:Ball", "life:OldBall"][world]}
+        told[guest] = {"@id": f"life:{guest}", "@type": "Outsider", "key": f"{their}/1/5"}
+        told["Story"]["worlds"][world]["holds"].append(f"life:{guest}")
+        told[name]["visits"] = [
+            {
+                **fields,
+                "visitKey": "alder-b4+birch-2d",
+                "ourPet": f"life:{pet}",
+                "guest": f"life:{guest}",
+                "ourSide": ["First", "Second"][world],
+                "ourHomeKey": f"{own}/1/2",
+                "theirWorldKey": their,
+                "theirHomeKey": f"{their}/1/2",
+                "happensIn": f"life:{room}",
+                "events": [given["payload"]["shares"] for given in inputs[2:4]],
+                "thingsBrought": [thing],
+            }
+        ]
+        told["Story"]["worlds"][world].pop("inputs")
+    told["OldBall"] = {"@id": "life:OldBall", "@type": "ThingAbroad", "thingKind": "life:ThingKind_Ball"}
+    told["Story"]["worlds"][1]["holds"].append("life:OldBall")
+    told["Story"].pop("arrivals")
+    told["Story"].pop("mustNever")
+    told["Story"]["must"] = told["Story"]["must"][2:]
+
+
+SHARED = {
+    "playing with what nobody brought": Case(
+        in_both(lambda told, world: chase(told, world).update(withThing=2)),
+        "is done with thing 2 of alder-b4+birch-2d, but nobody ever brings that",
+    ),
+    "a chase after nothing": Case(
+        in_both(lambda told, world: chase(told, world).pop("withThing")),
+        "has them do Action_ChaseTogether, which takes a Thing, but nothing says",
+    ),
+    "a romp with a ball": Case(
+        in_both(lambda told, world: chase(told, world).update(played="life:Action_Romp")), "has them do Action_Romp, which takes no Thing"
+    ),
+    "chasing what doesn't roll": Case(
+        in_both(lambda told, world: is_a_lamp(ball(told, world)["payload"]["bringsAlong"])),
+        "speaks of Action_ChaseTogether with Other Bramble (Creature), Thing PipsBall (ThingKind_Lamp), but that can never be done",
+    ),
+    "a ball that is another in each world": Case(
+        told_as("shared-ball", lambda told: ball(told)["payload"]["bringsAlong"].pop("seenLevels")),
+        "but both are the one thing alder-b4+birch-2d 1, and that is the same for everybody",
+    ),
+    "a ball that each says is the other's": Case(
+        told_as("shared-ball", lambda told: ball(told)["payload"].pop("ourThing")),
+        "says that thing 1 is ours, but nothing says which thing it is",
+    ),
+    "a friend's ball that is ours": Case(
+        # Then both worlds would have it, and one of them a ball too many.
+        in_both(lambda told, world: ball(told, world)["payload"]["bringsAlong"].update(broughtBySide="Second")),
+        "says that thing 1 is the friend's, but Ball is a thing of ours",
+    ),
+    "a ball that is really a box": Case(
+        told_as(
+            "shared-ball", lambda told: (told["Ball"].pop("stateLevels"), told["Ball"].update(thingKind="life:ThingKind_CardboardBox"))
+        ),
+        "says that Ball is a ThingKind_Ball, but it is a ThingKind_CardboardBox",
+    ),
+    "a ball that sweetens the visit": Case(
+        in_both(
+            lambda told, world: ball(told, world)["payload"]["bringsAlong"].update(
+                seenLevels=[{"quantity": "life:State_Sweetness", "level": 1}]
+            )
+        ),
+        "shows State_Sweetness, but that never shows in any thing: only a visible state can be told of one that is brought",
+    ),
+    "a ball that looks tired": Case(
+        in_both(
+            lambda told, world: ball(told, world)["payload"]["bringsAlong"].update(
+                seenLevels=[{"quantity": "life:State_Tiredness", "level": 1}]
+            )
+        ),
+        "shows State_Tiredness, but that never shows in any thing",
+    ),
+    "a ball that crosses by its id": Case(
+        lambda c: (
+            c.edit(
+                "schema/family/visits.ttl",
+                "rdfs:domain life:ThingBrought ;",
+                "rdfs:domain [ a owl:Class ; owl:unionOf ( life:ThingBrought life:VisitThing ) ] ;",
+            ),
+            c.edit(
+                "shapes/family/family.ttl",
+                "    sh:property [ sh:path life:broughtKind ;",
+                "    sh:property [ sh:path life:ourThing ; sh:class life:Thing ; sh:maxCount 1 ] ;\n"
+                "    sh:property [ sh:path life:broughtKind ;",
+            ),
+        ),
+        "ThingBrought.bringsAlong.ourThing names a Thing by its id, but the other world has none",
+    ),
+    "pushing a friend's ball about at home": Case(
+        told_as("shared-ball", lambda told: told["Story"]["must"].extend(told["Story"].pop("mustNever"))),
+        "can never be so: PipsBall is a thing of another world, and takes part only in what two do in a visit",
+    ),
+    "a caretaker with a friend's ball": Case(
+        told_as("shared-ball", lambda told: (shared_before(told), pushes(told, "life:OldBall"))),
+        "What was brought from another world takes part only in what a visit agreed on. Nothing done here can use it",
+    ),
+    "a friend's ball in the room": Case(
+        told_as("shared-ball", lambda told: (shared_before(told), told["OldBall"].update(whereabouts={"inPlace": "life:BramblesRoom"}))),
+        "OldBall.whereabouts is nothing a ThingAbroad has",
+    ),
+    "something inside a friend's ball": Case(
+        told_as("shared-ball", lambda told: (shared_before(told), told["Bramble"].update(whereabouts={"insideThing": "life:OldBall"}))),
+        "whereabouts.insideThing",
+    ),
+    "a friend's ball that nobody brought": Case(
+        told_as("shared-ball", lambda told: (shared_before(told), told["BramblesWorld"]["visits"][0].pop("thingsBrought"))),
+        "OldBall is a thing of another world, but it was brought to no visit here",
+    ),
+    "a guest's ball that is a thing of ours": Case(
+        told_as(
+            "shared-ball",
+            lambda told: (
+                shared_before(told),
+                told.update(Mine={**told["Ball"], "@id": "life:Mine", "whereabouts": {"inPlace": "life:BramblesRoom"}}),
+                told["Story"]["worlds"][1]["holds"].append("life:Mine"),
+                told["BramblesWorld"]["visits"][0]["thingsBrought"][0].update(takenFor="life:Mine"),
+            ),
+        ),
+        "says that thing 1 is the friend's, but Mine is a thing of ours",
+    ),
+}
+
+
+def pushes(told: dict[str, dict], thing: str) -> None:
+    """Bramble is busy with something at home."""
+    people = {"doer": "life:Bramble", "thing": thing}
+    told["Bramble"]["currentActivity"] = {
+        "serial": 9,
+        "action": "life:Action_Push",
+        "participants": people,
+        "startSecond": 5,
+        "endSecond": 900,
+    }
+
+
 WORLDS = {
     "somebody in no world": Case(
         told_as("lost-connection", lambda told: told["Story"]["worlds"][0]["holds"].pop()), "BrambleAbroad is in none of the story's worlds"
@@ -1184,7 +1433,7 @@ WORLDS = {
 }
 
 
-BROKEN: dict[str, Case] = {**PAIRING, **VISITING, **HOMES, **SAVED, **MINDS, **HELD, **AGREED, **VISITS, **WORLDS}
+BROKEN: dict[str, Case] = {**PAIRING, **VISITING, **HOMES, **SAVED, **MINDS, **HELD, **AGREED, **VISITS, **SHARED, **WORLDS}
 
 
 @pytest.mark.parametrize("case", BROKEN.values(), ids=BROKEN.keys())
@@ -1324,12 +1573,89 @@ HONEST = {
     "an event that waits for one that got lost": told_as(
         "lost-connection", lambda told: told["PipsWorld"]["visits"][0]["events"].append(saved_event(told, eventNumber=3))
     ),
+    "a ball that overtakes its visit, and a chase that overtakes the ball": in_both(
+        lambda told, world: (ball(told, world).update(second=asked(told, world)[0]["second"] - 5), asked(told, world)[2].update(sequence=0))
+    ),
+    "a ball that is told of twice": in_both(
+        lambda told, world: asked(told, world).append({**ball(told, world), "inputId": "again", "second": ball(told, world)["second"] + 9})
+    ),
+    "a ball that got lost on the way": told_as(
+        "shared-ball",
+        lambda told: (
+            told["Story"]["worlds"][1].update(loses=[asked(told, 1).pop(1)]),
+            [told["Story"].pop(name) for name in ("arrivals", "mustNever")],
+            told["Story"]["must"].pop(1),
+        ),
+    ),
+    "a visit that is over, with a ball that is remembered": told_as("shared-ball", shared_before),
+    "a friend's ball that is remembered": told_as(
+        "shared-ball",
+        lambda told: (
+            shared_before(told),
+            told["Bramble"].update(
+                impressions=[
+                    {
+                        **dict.fromkeys(("goodLasting", "badFading", "badLasting"), 0),
+                        "cue": "life:OldBall",
+                        "dimension": "life:Dimension_Fun",
+                        "how": "Lived",
+                        "asPartner": False,
+                        "goodFading": 1,
+                        "lastSecond": 1900,
+                    }
+                ]
+            ),
+        ),
+    ),
+    "a chase that is being played": told_as(
+        "shared-ball",
+        lambda told: (
+            shared_before(told),
+            told["BramblesWorld"].update(
+                playing={
+                    "serial": 90,
+                    "action": "life:Action_ChaseTogether",
+                    "participants": {"doer": "life:P", "other": "life:Bramble", "thing": "life:OldBall"},
+                    "startSecond": 25919900,
+                    "endSecond": 25920500,
+                    "visitKey": "alder-b4+birch-2d",
+                    "eventNumber": 1,
+                }
+            ),
+        ),
+    ),
     "children from an earlier visit": told_as("lost-connection", children_before),
     "a yes to something given up long ago": told_as("lost-connection", an_old_yes),
     "a yes that comes back after a refusal": told_as(
         # A restored copy of the other home knew nothing of it and said no. The one that did now says yes.
         "restored-phone",
         lambda told: told["BramblesWorld"]["settled"].append({"offerKey": THEIRS, "became": "Refused", "second": 5}),
+    ),
+    "a yes to an offer that ended, from who knows that both agreed": told_as(
+        # It was approved after all, by a phone that broke afterwards.
+        "lost-connection",
+        lambda told: (only_offered(told), yes_from_both(told)),
+    ),
+    "a yes to an open offer": told_as("lost-connection", lambda told: only_offered(told, ends=False)),
+    "an egg that waits for room": told_as("lost-connection", lambda told: settle(told, "Final")),
+    "an egg whose place was given back for a no that was wrong": told_as("lost-connection", lambda told: settle(told, "Refused")),
+    "both agreed, and one gave it up": told_as(
+        "lost-connection", lambda told: (settle(told, "Final", "Withdrawn"), told["Story"]["must"].pop())
+    ),
+    "giving up what is final already": told_as("lost-connection", lambda told: gives_up(told, 10454410)),
+    "a no about an offer that this phone has forgotten": told_as("restored-phone", lambda told: gives_up(told, BEGINS + 70, "refuses")),
+    "an egg of a second try, and then of the first after all": told_as(
+        # Another phone of the friend's had said no to the first.
+        "lost-connection",
+        lambda told: (
+            told["PipsWorld"]["pairings"].insert(0, other_try(told, "alder/1/2/a0", "birch/1/2/b0")),
+            told["PipsWorld"].update(
+                settled=[
+                    {"offerKey": key, "became": became, "second": 5}
+                    for key, became in (("alder/1/2/a0", "Refused"), ("alder/1/2/a0", "Final"), (OURS, "Final"))
+                ]
+            ),
+        ),
     ),
     "two phones that draw the same": lambda c: _both_draw_the_same(c),
     "an ailment that sets in on the way": told_as("touch", wounded_on_the_way),
@@ -1667,6 +1993,32 @@ def test_a_dispute_that_was_saved_is_never_forgotten() -> None:
     for owner in ("Lineage", "ToldLineage"):
         assert "disputed" in real().classes[owner].fields
     assert real().classes["Lineage"].write_once
+
+
+# ---- What a friend's toy is ----
+
+
+def test_a_friends_ball_is_never_one_of_ours() -> None:
+    """It is held by there being no way to write it: whatever can be held, moved, counted, worn or gone is a Thing, and this is none."""
+    o = real()
+    has = {c.name for c in o.components() if "ThingAbroad" in c.owned_by}
+    assert has == {"ThingKind", "Unfamiliar"}
+    ours = {f"{c.name}.{f.name}" for c in o.classes.values() for f in c.fields.values() if f.range == "Something"}
+    assert ours == {"Participants.thing", "ThingInVisit.takenFor"}
+    assert not any("ThingAbroad" in s["runsFor"] for s in o.systems())
+    story = next(story for story in read_all(o)[0] if story.name == "Story_SharedBall")
+    entities = {name: [i.entity for i in story.cast.values() if i.world == name and i.kind == "ThingKind_Ball"] for name in story.worlds}
+    assert entities == {"PipsWorld": ["Thing"], "BramblesWorld": ["ThingAbroad"]}
+
+
+def test_a_guest_can_play_with_ours_as_we_with_the_guest() -> None:
+    """Whoever begins it, the thing gets its share, and what is learned of it counts for its kind."""
+    can = reach(real())
+    doers = {
+        (scene.kind("Doer"), scene.kind("Other")) for scene in can.done["Action_ChaseTogether"] if scene.kind("Thing") == "ThingKind_Ball"
+    }
+    assert {("Creature", "Guest"), ("Guest", "Creature")} <= doers
+    assert any(e.emitter == "Action_ChaseTogether" and e.scene.kind("Self") == "ThingKind_Ball" for e in can.exposures)
 
 
 # ---- What the stories show ----

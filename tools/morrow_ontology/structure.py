@@ -746,13 +746,17 @@ def check_outsiders(o: Ontology) -> list[str]:
 
 
 def check_visiting(o: Ontology) -> list[str]:
-    """What can be done with a guest is for the two alone: neither world can take, use, move or make anything of the other's."""
+    """What can be done with a guest is for the two alone, at most with a thing one of them brought: neither world can take, move or make
+    anything of the other's. Of such a thing a phone that it isn't from knows only what shows."""
     problems = []
     for action in (a for a in o.all("ActionDefinition") if "Guest" in a["otherIs"]):
         if action["performedBy"] != "Creature":
             problems.append(f"{at(o, action.name)} is for a Guest, so a Creature does it: only pets meet, and nobody cares for another's")
-        if with_what := sorted(set(action["involves"]) - {"Other"}):
+        if with_what := sorted(set(action["involves"]) - {"Other", "Thing"}):
             problems.append(f"{at(o, action.name)} is for a Guest, so it can't involve a {with_what[0]}: the other world has none of ours")
+        hidden = {part["quantity"] for part in action.walk() if part.get("of") == "Thing" and part.get("quantity")}
+        hidden = {name for name in hidden if not (o.is_kind_of(name, "StateDefinition") and o.entry(name)["visible"])}
+        problems += [f"{at(o, action.name)} is for a Guest, but asks for {name} of a Thing, which never shows" for name in sorted(hidden)]
         changes = [key for key in ("moves", "makes") if action[key]]
         problems += [f"{at(o, action.name)} is for a Guest, but {key} something, and a visit changes nothing" for key in changes]
     for pairing in o.all("PairingDefinition"):

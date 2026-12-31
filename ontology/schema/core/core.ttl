@@ -188,7 +188,7 @@ life:WhichOfTwo a rdfs:Datatype ;
 
 life:OfferOutcome a rdfs:Datatype ;
     owl:oneOf ( "Final" "Refused" "Withdrawn" "Ended" ) ;
-    rdfs:comment "What became of an offer. Final: both homes approved the pairing it is in, and this home's child can be claimed. Refused: the home it was made to turned it down. Withdrawn: the player who made it gave it up. Ended: the visit was over, or another offer took its place, before anything came of it." .
+    rdfs:comment "What became of an offer. Final: both homes approved the pairing it is in. Refused: the home it was made to turned it down. Withdrawn: the player who made it gave it up, so this home's child never comes. Ended: the visit was over, or the two may be kin, before this home approved anything with it." .
 
 life:HowLearned a rdfs:Datatype ;
     owl:oneOf ( "Lived" "Watched" ) ;

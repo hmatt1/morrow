@@ -3,7 +3,7 @@
   "@graph": [
     {
       "@id": "life:Story_RestoredPhone", "@type": "Story",
-      "tells": "Pip and Bramble met, both homes said yes, and Bramble's egg came. Then Pip's phone fell into a lake. On a new one Pip's world goes on from a save that is older than all that: it has never heard of Bramble. When the two meet again Bramble's home says its yes once more. The egg that was agreed on comes to Pip after all, the very same, and only once.",
+      "tells": "Pip and Bramble met, both homes said yes, and Bramble's egg came. Then Pip's phone fell into a lake. On a new one Pip's world goes on from a save that is older than all that: it has never heard of Bramble. When the two meet again Bramble's home says once more that both had agreed. The egg that was agreed on comes to Pip after all, the very same, and only once.",
       "worlds": [
         {
           "world": "life:PipsWorld", "holds": ["life:PipsCottage", "life:PipsRoom", "life:Pip"],
@@ -83,7 +83,8 @@
                       }
                     }
                   ]
-                }
+                },
+                "bothAgreed": true
               }
             },
             {
@@ -150,7 +151,8 @@
                       }
                     }
                   ]
-                }
+                },
+                "bothAgreed": true
               }
             },
             {
@@ -171,7 +173,7 @@
         { "childKey": "alder/1/2/c0+birch/1/2/77/child/1", "claimedBy": "life:PipsCottage", "bySecond": 8640180 }
       ]
     },
-    { "@id": "life:PipsWorld", "@type": "World", "lastBoundary": 8640000, "worldKey": "alder", "branch": "2", "restoredSecond": 8640000 },
+    { "@id": "life:PipsWorld", "@type": "World", "lastBoundary": 8640000, "worldKey": "alder", "branch": "2" },
     { "@id": "life:PipsCottage", "@type": "Home", "homeKind": "life:HomeKind_Cottage", "key": "alder/1/2" },
     { "@id": "life:PipsRoom", "@type": "Place", "placeKind": "life:PlaceKind_Room", "home": "life:PipsCottage" },
     {

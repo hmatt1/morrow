@@ -43,7 +43,7 @@ life:HomePolicyDefinition a owl:Class ;
 life:admitWhen a owl:ObjectProperty ;
     rdfs:domain life:HomePolicyDefinition ;
     rdfs:range life:Test ;
-    rdfs:comment "Somebody is let in when every one of these passes, with Self being the home as it would be once they are in. What counts is where a resident would live afterwards, whatever brings them: founding, moving, being carried, being inside a thing that is moved, however deep, or a place reserved for a child. Whoever would come at once is looked at together, and either all of them come or nothing moves. Without any test, everyone is let in. It is never asked about somebody who lives there already, nor about a child whose place is reserved." .
+    rdfs:comment "Somebody is let in when every one of these passes, with Self being the home as it would be once they are in. What counts is where a resident would live afterwards, whatever brings them: founding, moving, being carried, being inside a thing that is moved, however deep, or a place reserved for a child. Whoever would come at once is looked at together, and either all of them come or nothing moves. Without any test, everyone is let in. It is never asked about somebody who lives there already, nor about a child whose place is reserved. One whose place was given back is asked about as it is claimed." .
 
 # =============================================================================
 # A home
@@ -102,7 +102,7 @@ life:reservations a owl:ObjectProperty ;
     life:untilEnded true ;
     rdfs:domain life:Reservations ;
     rdfs:range life:Reservation ;
-    rdfs:comment "One for each child on its way. It is made together with the home's offer. It ends when the child is claimed, or when that offer is refused, withdrawn or ends. That of a final pairing only ends as the child is claimed, so there is always one as long as it wasn't." .
+    rdfs:comment "One for each child on its way. It is made together with the home's offer. It ends when the child is claimed, or when that offer is refused, withdrawn or ends. That of a final pairing only ends as the child is claimed. One that ended never comes back: a child that is to come after all has none, and waits until the policy lets it in." .
 
 life:Reservation a owl:Class ;
     rdfs:subClassOf life:Record ;

@@ -470,9 +470,10 @@ class Reach:
             others = {role: (role, kind) for role, kind in zip(roles + around, kinds)}
             scenes.append(Scene({"Self": ("Doer", doer), "Doer": ("Doer", doer), **others}))
         if "Guest" in action["otherIs"]:  # then a guest can do it with ours as well
-            for kind, *here in itertools.product(doers, *(can_be[role] for role in around)):
-                place = {role: (role, where) for role, where in zip(around, here)}
-                scenes.append(Scene({"Self": ("Doer", "Guest"), "Doer": ("Doer", "Guest"), "Other": ("Other", kind), **place}))
+            besides = [role for role in roles if role != "Other"] + around
+            for kind, *kinds in itertools.product(doers, *(can_be[role] for role in besides)):
+                others = {role: (role, one) for role, one in zip(besides, kinds)}
+                scenes.append(Scene({"Self": ("Doer", "Guest"), "Doer": ("Doer", "Guest"), "Other": ("Other", kind), **others}))
         return scenes
 
     def asks_where(self, action: Entry) -> bool:

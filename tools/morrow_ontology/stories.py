@@ -78,6 +78,7 @@ BRINGS = {
     "EstablishHome": ("Home", "establishes"),
     "Found": ("Creature", "founds"),
     "Meet": ("Outsider", None),
+    "ThingBrought": ("ThingAbroad", None),
     "ClaimEgg": ("Creature", None),
     "Settle": ("Population", None),
     "Follow": ("Creature", None),
@@ -298,14 +299,15 @@ def introduce(o: Ontology, graph: Graph, story: Story, entities: dict[str, tuple
     for arrival in story.entry["arrivals"]:
         name, (world, given) = arrival["newcomer"], inputs.get(arrival["broughtBy"], (None, None))
         payload = given["payload"] if given else None
-        if name is None or payload is None or payload.cls.name not in BRINGS:
+        # What is brought to a visit from here is no newcomer.
+        if name is None or payload is None or payload.cls.name not in BRINGS or payload.get("ourThing"):
             yield f"{arrival.label} says {name} is brought by {arrival['broughtBy']}, which is no input that brings anyone or anything"
         elif name in story.cast or name in o.entries:
             yield f"{arrival.label} brings {name}, but that is already the name of something else"
         else:
             cls, kind = BRINGS[payload.cls.name]
             since, brings = given["second"] or 0, what_it_brings(story, world, payload)
-            kind = payload[kind] if kind else brings.get("species")
+            kind = payload[kind] if kind else brings.get("species") or brings.get("thingKind")
             story.cast[name] = Individual(name, cls, kind, since, brings={"beganSecond": since, **brings}, world=world.name)
             graph.add((LIFE[name], RDF.type, LIFE[cls]))
     for world in story.worlds.values():
@@ -325,6 +327,8 @@ def what_it_brings(story: Story, world: World, payload: Entry) -> dict[str, Any]
         return {"livesBy": payload["settlesBy"], "settles": payload["settles"], "settlesIn": payload["settlesIn"]}
     if payload.cls.name == "Follow":
         return what_following_brings(story, payload)
+    if payload.cls.name == "ThingBrought" and (told := payload["bringsAlong"]):
+        return {"thingKind": told["broughtKind"]}
     if payload.cls.name == "Meet" and (told := payload["introduces"]):
         return {"key": told["key"], "species": told["looks"]["species"] if told["looks"] else None}
     if payload.cls.name == "ClaimEgg":
@@ -434,7 +438,9 @@ def check_start(o: Ontology, story: Story) -> Iterator[str]:
     yield from other_meanings(genomes(story), dict(meant_by_founders(o)))
     yield from other_qualities(o, story)
     yield from told_twice(((pairing["pairingKey"], pairing) for pairing in said_anywhere(story)), "the one pairing")
+    yield from told_twice(((side["offerKey"], side) for side in said_anywhere(story, "Contribution")), "the one offer")
     yield from told_twice(shared_anywhere(story), "the one event")
+    yield from told_twice(brought_anywhere(story), "the one thing")
 
 
 def meant_by_founders(o: Ontology) -> Iterator[tuple[tuple[str, str], tuple[str, str]]]:
@@ -837,13 +843,15 @@ def follows_a_visit(o: Ontology, story: Story, world: World) -> Iterator[str]:
     for i in story.those_in(world.name, "World"):
         for visit in i.has("visits") or ():
             events = {event["eventNumber"] for event in visit["events"]}
-            met[visit["visitKey"]] = Met(visit["ourPet"], story.cast[visit["guest"]].key, visit["ourSide"], None, -math.inf, events, set())
+            things = {one["bringsAlong"]["thingNumber"]: one["takenFor"] for one in visit["thingsBrought"]}
+            guest = story.cast[visit["guest"]].key
+            met[visit["visitKey"]] = Met(visit["ourPet"], guest, visit["ourSide"], None, -math.inf, events, set(), things)
     for given in world.in_order():
         payload, where = given["payload"], given["payload"].label
         if payload.cls.name != "Meet":
             continue
         told, before = payload["introduces"], met.get(payload["visitKey"])
-        now = Met(payload["ourPet"], told["key"], payload["ourSide"], payload, given["second"], set(), set())
+        now = Met(payload["ourPet"], told["key"], payload["ourSide"], payload, given["second"], set(), set(), {})
         if told["key"] not in {lineage["key"] for lineage in told["lineages"]}:
             yield f"{where} introduces {told['key']}, but its lineages leave out where that comes from"
         if before is None:
@@ -852,6 +860,17 @@ def follows_a_visit(o: Ontology, story: Story, world: World) -> Iterator[str]:
             before.opened and said(before.opened) != said(payload)
         ):
             yield f"{where} begins {payload['visitKey']} again with something else, but no two visits have one key"
+    lost = [given["payload"] for given in world.told.get("loses") or ()]
+    unheard = {(one["visitKey"], one["bringsAlong"]["thingNumber"]) for one in lost if one.cls.name == "ThingBrought"}
+    newcomers = {arrival["broughtBy"]: arrival["newcomer"] for arrival in story.entry["arrivals"]}
+    for given in world.in_order():
+        payload = given["payload"]
+        if payload.cls.name == "ThingBrought":
+            if (visit := met.get(payload["visitKey"])) is None:
+                yield f"{payload.label} is part of {payload['visitKey']}, but no such visit ever begins here"
+                continue
+            visit.things.setdefault(payload["bringsAlong"]["thingNumber"], payload["ourThing"] or newcomers.get(given["inputId"]))
+            yield from odd_things(o, story, visit.side, payload.label, payload["bringsAlong"], payload["ourThing"])
     for given in world.in_order():
         payload, where = given["payload"], given["payload"].label
         visit = met.get(payload.get("visitKey") or payload.get("endsVisit") or payload.get("inVisit") or "")
@@ -864,7 +883,13 @@ def follows_a_visit(o: Ontology, story: Story, world: World) -> Iterator[str]:
                 next((i.name for i in story.cast.values() if (i.world, i.key) == (world.name, visit.guest)), None),
             )
             visit.told.add(event["eventNumber"])
-            people = by_side(event, visit.side, visit.pet, guest if guest != visit.pet else None)
+            people = by_side(event, visit.side, visit.pet, guest if guest != visit.pet else None, visit.things)
+            if ("Thing" in o.entry(event["played"])["involves"]) != (event["withThing"] is not None):
+                needs = "takes a Thing, but nothing says which" if event["withThing"] is None else "takes no Thing"
+                yield f"{where} has them do {event['played']}, which {needs}"
+            elif event["withThing"] is not None and event["withThing"] not in visit.things:
+                if (payload["visitKey"], event["withThing"]) not in unheard:
+                    yield f"{where} is done with thing {event['withThing']} of {payload['visitKey']}, but nobody ever brings that"
             yield from misfits(o, story, event["played"], people, where, (max(given["second"], visit.since),) * 2)
             if (event["outcome"] in ("Declined", "Failed")) != (event["lastedSeconds"] == 0):
                 yield f"{where} was {event['outcome']} after {event['lastedSeconds']} seconds, but only what never started lasted none"
@@ -879,12 +904,23 @@ def follows_a_visit(o: Ontology, story: Story, world: World) -> Iterator[str]:
                 visit is None or (visit.pet, visit.guest) != (payload["pairsUp"], story.cast[payload["pairsWith"]].key)
             ):
                 yield f"{where} is about {payload['pairsUp']} and {payload['pairsWith']}, but they didn't meet in {payload['inVisit']}"
-    lost = [given["payload"] for given in world.told.get("loses") or () if given["payload"].cls.name == "VisitEvent"]
     for key, visit in met.items():
-        gone = {event["shares"]["eventNumber"] for event in lost if event["visitKey"] == key}
+        gone = {one["shares"]["eventNumber"] for one in lost if one.cls.name == "VisitEvent" and one["visitKey"] == key}
         if missing := sorted(set(range(1, max(visit.told, default=0))) - visit.events - visit.told - gone):
             last = max(visit.told)
             yield f"{key} has an event {last} in {world.name}, but event {missing[0]} never gets there, so it is never played"
+
+
+def odd_things(o: Ontology, story: Story, side: str, where: str, brought: Entry, ours: str | None) -> Iterator[str]:
+    """What is wrong with something that is brought to a visit, and with what this world takes it for: its own thing, or no thing of its."""
+    if (ours is not None) != (brought["broughtBySide"] == side):
+        whose = "ours, but nothing says which thing it is" if ours is None else f"the friend's, but {ours} is a thing of ours"
+        yield f"{where} says that thing {brought['thingNumber']} is {whose}"
+    elif ours and story.cast[ours].kind != brought["broughtKind"]:
+        yield f"{where} says that {ours} is a {brought['broughtKind']}, but it is a {story.cast[ours].kind}"
+    for seen in brought["seenLevels"]:
+        if (brought["broughtKind"], seen["quantity"]) not in reach(o).levels:
+            yield f"{seen.label} shows {seen['quantity']}, which no {brought['broughtKind']} has"
 
 
 def about_a_child(story: Story, world: World) -> Iterator[str]:
@@ -903,10 +939,13 @@ def about_a_child(story: Story, world: World) -> Iterator[str]:
 
 def unseen(o: Ontology, part: Entry) -> Iterator[str]:
     """What is said to have been seen of somebody, though it never shows."""
-    if part.cls.name == "SeenLevel" and part["quantity"] in o.entries and not is_a(o, part["quantity"], "Trait"):
-        seen = o.entry(part["quantity"])
-        if not seen.get("visible") or seen["describes"] != "Creature":
-            yield f"{part.label} shows {seen.name}, but that never shows in anybody: only a trait or a visible state can be told of a guest"
+    whose, only = ("Thing", "in any thing: only") if part.cls.name == "VisitThing" else ("Creature", "in anybody: only a trait or")
+    for level in part.get("seenLevels") or ():
+        if level["quantity"] in o.entries and not (whose == "Creature" and is_a(o, level["quantity"], "Trait")):
+            seen = o.entry(level["quantity"])
+            if not seen.get("visible") or seen.get("describes") != whose:
+                told = "a guest" if whose == "Creature" else "one that is brought"
+                yield f"{level.label} shows {seen.name}, but that never shows {only} a visible state can be told of {told}"
 
 
 def impossible_lives(o: Ontology, story: Story, i: Individual) -> Iterator[str]:
@@ -984,13 +1023,38 @@ def shared_anywhere(story: Story) -> Iterator[tuple[object, Entry]]:
                 yield (given["payload"]["visitKey"], given["payload"]["shares"]["eventNumber"]), given["payload"]["shares"]
 
 
+def brought_anywhere(story: Story) -> Iterator[tuple[object, Entry]]:
+    """Everything that is brought to a visit, wherever in the story it is written, by its visit and number."""
+    for world in story.worlds.values():
+        for i in story.those_in(world.name, "World"):
+            saved = [(visit["visitKey"], one["bringsAlong"]) for visit in i.has("visits") or () for one in visit["thingsBrought"]]
+            yield from (((key, one["thingNumber"]), one) for key, one in saved)
+        for payload in (given["payload"] for given in [*world.written(), *(world.told.get("loses") or ())]):
+            if payload.cls.name == "ThingBrought":
+                yield (payload["visitKey"], payload["bringsAlong"]["thingNumber"]), payload["bringsAlong"]
+
+
 def visit_problems(o: Ontology, story: Story, world: World) -> Iterator[str]:
-    """What is wrong with how far the visits have got that a world starts with."""
+    """What is wrong with how far the visits have got that a world starts with, and with what was brought to them."""
+    known = {
+        one["takenFor"] for i in story.those_in(world.name, "World") for visit in i.has("visits") or () for one in visit["thingsBrought"]
+    }
+    for i in story.those_in(world.name, "ThingAbroad"):
+        if i.since == -math.inf and i.name not in known:
+            yield f"{i.name} is a thing of another world, but it was brought to no visit here"
     for i in story.those_in(world.name, "World"):
         visits = {visit["visitKey"]: visit for visit in i.has("visits") or ()}
         for key, visit in visits.items():
             numbers = [event["eventNumber"] for event in visit["events"]]
             yield from (f"{visit.label} has two events with the number {number}" for number in repeated(numbers))
+            things = {one["bringsAlong"]["thingNumber"]: one["takenFor"] for one in visit["thingsBrought"]}
+            if len(things) < len(visit["thingsBrought"]):
+                yield f"{visit.label}.thingsBrought has two things with one number"
+            for one in visit["thingsBrought"]:
+                ours = one["takenFor"] if story.cast[one["takenFor"]].entity == "Thing" else None
+                yield from odd_things(o, story, visit["ourSide"], one.label, one["bringsAlong"], ours)
+            for event in (event for event in visit["events"] if event["withThing"] is not None and event["withThing"] not in things):
+                yield f"{event.label} is done with thing {event['withThing']} of {key}, but nobody brought that"
             missing = [number for number in range(1, visit["eventsPlayed"] + 1) if number not in numbers]
             if missing:
                 yield f"{visit.label} has played {visit['eventsPlayed']} events, but there is no event {missing[0]} among them"
@@ -1011,15 +1075,16 @@ def playing_problems(story: Story, visit: Entry | None, playing: Entry) -> Itera
     if event is None or playing["eventNumber"] != visit["eventsPlayed"]:
         yield f"{playing.label} plays event {playing['eventNumber']}, but the last that was begun is {visit['eventsPlayed']}"
         return
-    people = by_side(event, visit["ourSide"], visit["ourPet"], visit["guest"])
+    things = {one["bringsAlong"]["thingNumber"]: one["takenFor"] for one in visit["thingsBrought"]}
+    people = by_side(event, visit["ourSide"], visit["ourPet"], visit["guest"], things)
     if playing["action"] != event["played"] or any(playing["participants"][role] != name for role, name in people.items()):
         yield f"{playing.label} isn't what the two agreed on as event {event['eventNumber']}"
 
 
-def by_side(event: Entry, our_side: str, our_pet: str, guest: str | None) -> dict[str, str | None]:
-    """Who had which role in an event of a visit, by their names in this world."""
-    ours = event["doneBy"] == our_side
-    return {"doer": our_pet if ours else guest, "other": guest if ours else our_pet, "thing": None, "tool": None, "place": None}
+def by_side(event: Entry, our_side: str, our_pet: str, guest: str | None, things: Mapping[int, str | None]) -> dict[str, str | None]:
+    """Who and what had which role in an event of a visit, by their names in this world."""
+    ours, thing = event["doneBy"] == our_side, things.get(event["withThing"])
+    return {"doer": our_pet if ours else guest, "other": guest if ours else our_pet, "thing": thing, "tool": None, "place": None}
 
 
 def odd_onsets(o: Ontology, story: Story) -> Iterator[str]:
@@ -1047,15 +1112,18 @@ class Met:
     since: float
     events: set[int]
     told: set[int]  # those of its events that get here during the story
+    things: dict[int, str | None]  # what was brought, by its number: what this world takes that for, if the story has a name for it
 
 
 def about_an_offer(story: Story, world: World) -> Iterator[str]:
     """Whether what is refused or given up was ever offered by a home of this world."""
     here = dealings(story, world)
     ours = set(here.ours) | set(here.became) | {side["offerKey"] for pairing in here.saved.values() for side in here.our_sides(pairing)}
+    # A no can also be about an offer this world has forgotten. Then somebody else in the story still tells of it.
+    forgotten = {side["offerKey"] for side in said_anywhere(story, "Contribution") if side["homeKey"] in here.homes}
     for payload in (given["payload"] for given in world.written()):
         for name, says in (("refuses", "turns down"), ("withdraws", "gives up")):
-            if payload.get(name) and payload[name] not in ours and not (here.restored and name == "refuses"):
+            if payload.get(name) and payload[name] not in ours | (forgotten if name == "refuses" else set()):
                 yield f"{payload.label} {says} {payload[name]}, but no home in {world.name} ever offered that"
     for key in repeated(given["payload"]["offerKey"] for given in world.written() if given["payload"].cls.name == "Consent"):
         wishes = [given for given in world.written() if given["payload"].get("offerKey") == key]
@@ -1235,9 +1303,12 @@ def claimed_problems(o: Ontology, story: Story, claim: Entry, must: bool) -> Ite
     if not must:
         return
     world = story.worlds[home.world]
-    since = [prospect.since for prospect in prospects(story, world) if prospect.children.get(key) == home.key]
+    agreed = [prospect for prospect in prospects(story, world) if prospect.children.get(key) == home.key]
+    since = [prospect.since for prospect in agreed if not prospect.given_up]
     asked = [when(given) for given in world.written() if given["payload"].get("claimsChild") == key]
-    if not since:
+    if agreed and not since:
+        yield f"{claim.label} can never be so: {home.name} gave {key} up, and what is given up nobody can claim"
+    elif not since:
         yield f"{claim.label} can never be so: nothing agreed on gives {home.name} the child {key}"
     elif not asked:
         yield f"{claim.label} can never be so: nobody ever claims {key}"
@@ -1462,6 +1533,9 @@ def incident_problems(o: Ontology, story: Story, claim: Entry, settled: bool) ->
         yield f"{claim.label} speaks of {event} being {outcome}, but a happening is always Completed"
     if not settled or outcome in ("Failed", "Declined"):
         return
+    abroad = [name for name in named if story.cast[name].entity == "ThingAbroad"]
+    if abroad and action and "Guest" not in action["otherIs"]:
+        yield f"{claim.label} can never be so: {abroad[0]} is a thing of another world, and takes part only in what two do in a visit"
     doers = [people["doer"]] if people and people["doer"] else list(story.cast)
     if action and people and (doer := story.cast.get(people["doer"] or "")) and doer.entity == "Creature":
         if o.entry(doer.kind)["temper"] is None:

@@ -19,7 +19,8 @@ checks them. There is no simulation yet, no drawing and no app. What is here sho
 | | |
 | --- | --- |
 | Built | Needs, moods, illness and fair death. Learning, memory of individuals, choosing. Things, places, weather and seasons. Permanent identities, genes that build bodies part by part, abilities that come from the body. Friends' pets, eggs from friendship, families and homes. Connected places. Trade-offs in growth, and how feelings show on any body. How it all maps to an entity component system.<br>As a module that can be left out: populations of animals and plants that live, feed and evolve as groups |
-| Not settled | How two phones agree on an egg. It isn't safe to rely on yet |
+| Being reviewed | How two phones agree on an egg. Reworked, and played through a million random stories as a model |
+| Next | Tricks, birthdays, missing someone, partners, contests, old age, and bodies and faces of any shape |
 
 The numbers are first guesses. The creatures, objects and stories are samples to try the vocabulary with, not the game's content.
 

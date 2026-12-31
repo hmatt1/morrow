@@ -160,6 +160,9 @@
     "boredomStep": {
       "@type": "xsd:double"
     },
+    "bothAgreed": {
+      "@type": "xsd:boolean"
+    },
     "breeds": {
       "@type": "@id"
     },
@@ -169,7 +172,16 @@
     "brings": {
       "@type": "@id"
     },
+    "bringsAlong": {
+      "@type": "@id"
+    },
     "bringsWhole": {
+      "@type": "@id"
+    },
+    "broughtBySide": {
+      "@type": "life:WhichOfTwo"
+    },
+    "broughtKind": {
       "@type": "@id"
     },
     "bySecond": {
@@ -971,6 +983,9 @@
     "ourSide": {
       "@type": "life:WhichOfTwo"
     },
+    "ourThing": {
+      "@type": "@id"
+    },
     "outcome": {
       "@type": "life:Outcome"
     },
@@ -1144,9 +1159,6 @@
     },
     "restingLevel": {
       "@type": "xsd:double"
-    },
-    "restoredSecond": {
-      "@type": "xsd:integer"
     },
     "retryAfterSeconds": {
       "@type": "xsd:integer"
@@ -1355,6 +1367,9 @@
     "systemStatus": {
       "@type": "life:SystemStatus"
     },
+    "takenFor": {
+      "@type": "@id"
+    },
     "takes": {
       "@type": "xsd:double"
     },
@@ -1377,6 +1392,12 @@
       "@type": "@id"
     },
     "thingKind": {
+      "@type": "@id"
+    },
+    "thingNumber": {
+      "@type": "xsd:integer"
+    },
+    "thingsBrought": {
       "@type": "@id"
     },
     "times": {
@@ -1492,6 +1513,9 @@
     },
     "withGroup": {
       "@type": "@id"
+    },
+    "withThing": {
+      "@type": "xsd:integer"
     },
     "within": {
       "@type": "life:Surroundings"

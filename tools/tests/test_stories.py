@@ -801,7 +801,7 @@ def test_every_story_the_rules_were_made_for_is_told() -> None:
     assert problems == []
     names = {"Blanket", "Watching", "Apple", "LastApple", "Grandchild", "Touch", "TimeAway"}
     names |= {"Friend", "Stranger", "OneSided", "LostConnection", "RestoredPhone", "Twins", "TwoEggs", "Wing", "Stove", "Door"}
-    names |= {"Siblings", "SecondPair", "FirstWinter", "SameFear", "NoEars"}
+    names |= {"Siblings", "SecondPair", "FirstWinter", "SameFear", "NoEars", "SharedBall"}
     assert {f"Story_{name}" for name in names} == {story.name for story in told}
 
 

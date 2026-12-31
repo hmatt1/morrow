@@ -130,6 +130,7 @@ life:VisitShape a sh:NodeShape ;
     sh:property [ sh:path life:ourHomeKey ; sh:datatype xsd:string ; sh:minLength 1 ; sh:minCount 1 ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:endedSecond ; sh:datatype xsd:integer ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:events ; sh:class life:SharedEvent ] ;
+    sh:property [ sh:path life:thingsBrought ; sh:class life:ThingInVisit ] ;
     sh:property [ sh:path life:eventsPlayed ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ] .
 
 life:MeetShape a sh:NodeShape ;
@@ -159,9 +160,35 @@ life:SharedEventShape a sh:NodeShape ;
     sh:property life:HowWellField ;
     sh:property life:LastedSecondsField ;
     sh:property [ sh:path life:played ; sh:class life:ActionDefinition ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:withThing ; sh:datatype xsd:integer ; sh:minInclusive 1 ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:doneBy ; sh:datatype life:WhichOfTwo ; sh:minCount 1 ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:secondsIn ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:outcome ; sh:datatype life:Outcome ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:VisitThingShape a sh:NodeShape ;
+    sh:targetClass life:VisitThing ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:SeenLevelsField ;
+    sh:property [ sh:path life:thingNumber ; sh:datatype xsd:integer ; sh:minInclusive 1 ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:broughtKind ; sh:class life:ThingKindDefinition ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:broughtBySide ; sh:datatype life:WhichOfTwo ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:BringsAlongField sh:path life:bringsAlong ; sh:class life:VisitThing ; sh:minCount 1 ; sh:maxCount 1 .
+
+life:ThingInVisitShape a sh:NodeShape ;
+    sh:targetClass life:ThingInVisit ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:BringsAlongField ;
+    sh:property [ sh:path life:takenFor ; sh:class life:Something ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:ThingBroughtShape a sh:NodeShape ;
+    sh:targetClass life:ThingBrought ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:VisitKeyField , life:BringsAlongField ;
+    sh:property [ sh:path life:ourThing ; sh:class life:Thing ; sh:maxCount 1 ] .
 
 life:VisitEndsShape a sh:NodeShape ;
     sh:targetClass life:VisitEnds ;
@@ -176,6 +203,14 @@ life:OutsidersAreSafeRule a sh:NodeShape ;
     sh:not [ sh:property [
         sh:path ( [ sh:zeroOrOnePath [ sh:alternativePath ( life:currentActivity life:emergencies ) ] ] life:participants [ sh:alternativePath ( life:doer life:other ) ] ) ;
         sh:qualifiedValueShape [ sh:class life:Outsider ] ; sh:qualifiedMinCount 1 ] ] .
+
+life:ThingsAbroadAreSafeRule a sh:NodeShape ;
+    sh:targetClass life:Act ;
+    sh:targetSubjectsOf life:currentActivity , life:emergencies ;
+    sh:message "What was brought from another world takes part only in what a visit agreed on. Nothing done here can use it, wear it out or keep it." ;
+    sh:not [ sh:property [
+        sh:path ( [ sh:zeroOrOnePath [ sh:alternativePath ( life:currentActivity life:emergencies ) ] ] life:participants life:thing ) ;
+        sh:qualifiedValueShape [ sh:class life:ThingAbroad ] ; sh:qualifiedMinCount 1 ] ] .
 
 # =============================================================================
 # Pairing
@@ -299,6 +334,7 @@ life:ApprovalArrivesShape a sh:NodeShape ;
     sh:targetClass life:ApprovalArrives ;
     sh:closed true ;
     sh:ignoredProperties ( rdf:type ) ;
+    sh:property [ sh:path life:bothAgreed ; sh:datatype xsd:boolean ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:approves ; sh:class life:Pairing ; sh:minCount 1 ; sh:maxCount 1 ] .
 
 life:RefusalShape a sh:NodeShape ;

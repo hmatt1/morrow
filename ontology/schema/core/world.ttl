@@ -36,8 +36,8 @@ life:other a owl:ObjectProperty ;
 
 life:thing a owl:ObjectProperty ;
     rdfs:domain life:Participants ;
-    rdfs:range life:Thing ;
-    rdfs:comment "The thing it is done with." .
+    rdfs:range life:Something ;
+    rdfs:comment "The thing it is done with. One from elsewhere is here only as somebody from elsewhere is: in what a visit agreed on, or in what a creature would like to do in one." .
 
 life:tool a owl:ObjectProperty ;
     rdfs:domain life:Participants ;
@@ -231,7 +231,7 @@ life:Caretaker a owl:Class ;
     rdfs:comment "A player, as the creatures know them. Always in the world, wherever the app put them, whether or not the app is open." .
 
 life:Thing a owl:Class ;
-    rdfs:subClassOf life:Entity , life:Cue , life:Source , life:Receiver ;
+    rdfs:subClassOf life:Entity , life:Cue , life:Source , life:Receiver , life:Something ;
     life:kindDefinedBy life:ThingKindDefinition ;
     rdfs:comment "One object, such as this blanket and no other." .
 
@@ -251,6 +251,10 @@ life:Cue a owl:Class ;
 life:Someone a owl:Class ;
     rdfs:subClassOf life:Reference ;
     rdfs:comment "Whoever can have a part in what is done, and be known for it: a creature or a caretaker here, or somebody from elsewhere in a visit." .
+
+life:Something a owl:Class ;
+    rdfs:subClassOf life:Reference ;
+    rdfs:comment "Whatever something can be done with, and be known for it: a thing that is here, or in a visit one that is a friend's." .
 
 life:Emitter a owl:Class ;
     rdfs:subClassOf life:Reference ;
@@ -311,14 +315,7 @@ life:Branch a owl:Class ;
 life:branch a owl:DatatypeProperty ;
     rdfs:domain life:Branch ;
     rdfs:range xsd:string ;
-    rdfs:comment "Drawn anew from true chance each time a save is restored. It is part of every key given from then on, so that two copies that live on separately never give the same one. Keys that were given before stay as they are." .
-
-life:restoredSecond a owl:DatatypeProperty ;
-    life:optional true ;
-    rdfs:domain life:Branch ;
-    rdfs:range xsd:integer ;
-    life:unit life:Seconds ; life:moreMeans "it was restored later in its life" ;
-    rdfs:comment "Where in its life this copy last went on from a restored save. Missing in a world that never did. Only one that did can have forgotten what it once offered." .
+    rdfs:comment "Drawn anew from true chance each time a save is restored. It is part of every key given from then on, so that two copies that live on separately never give the same one. Keys that were given before stay as they are. Nothing else ever asks whether a world was restored." .
 
 life:Clock a owl:Class ;
     rdfs:subClassOf life:Component ;
@@ -349,7 +346,7 @@ life:PendingInputs a owl:Class ;
     rdfs:subClassOf life:Component ;
     life:ownedBy life:World ;
     life:alsoWrittenBy "The app and its widgets, which add inputs." ;
-    rdfs:comment "What has been asked of the world from outside." .
+    rdfs:comment "What has been asked of the world from outside. What an input does is saved together with its appliedSecond, or neither is, and nothing is told to another phone before that." .
 
 life:pendingInputs a owl:ObjectProperty ;
     life:storedAs "OwnEntity" ;

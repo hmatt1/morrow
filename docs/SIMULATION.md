@@ -21,7 +21,8 @@ The rules must be able to produce these, without content that names them:
 10. **One-sided.** Two romp. One comes to like the other. That one likes everybody by hearsay, and is too tired to learn anything of its
     own. No egg, and nobody is told why.
 11. **Lost connection.** Both agreed, one yes got lost, and the game was updated meanwhile. The same egg comes, once.
-12. **Restored phone.** Both agreed, one phone was lost, and its world goes on from a save older than that. The same egg comes, once.
+12. **Restored phone.** Both agreed, one phone was lost, and its world goes on from a save older than that. The friend's home knows that both had
+    agreed. The same egg comes, once.
 13. **Twins.** One genome in two homes grows two bodies.
 14. **Two eggs.** A warm egg and a cool one give different hatchlings, and neither can die.
 15. **The wing.** Four generations for one joined surface. No founder, child or grandchild has room for it.
@@ -32,10 +33,11 @@ The rules must be able to produce these, without content that names them:
 20. **First winter.** What a pet's back became as a baby leaves less for the down on its ears, for the rest of its life.
 21. **Same fear.** It shows on a pet with two ears, and on one with four sheets on its back and no ears.
 22. **No ears.** A pet without any is dangerously cold, and its player can see that.
-23. **Last place** (hard limit). A pairing and a move want it. One gets it, and the egg that was promised comes all the same.
-24. **Full house** (hard limit). Nobody gets into it, not even asleep in a box that is carried there in another.
-25. **Crowded home** (crowding). Two fatal wounds at once, and one player saves both. The other home is untouched.
-26. **Home egg** (home-breeding). A pet and its own grown child have an egg at home. No friend had to come by.
+23. **Shared ball.** Two pets chase one's ball on a visit, and both remember it. Only its owner has it, and there it wears out.
+24. **Last place** (hard limit). A pairing and a move want it. One gets it, and the egg that was promised comes all the same.
+25. **Full house** (hard limit). Nobody gets into it, not even asleep in a box that is carried there in another.
+26. **Crowded home** (crowding). Two fatal wounds at once, and one player saves both. The other home is untouched.
+27. **Home egg** (home-breeding). A pet and its own grown child have an egg at home. No friend had to come by.
 
 A story can be told in several worlds, each with its own clock. Each says who is in it, what gets there, what is lost on the way and when its
 rules change. The last four are told with a direction (section 11) laid over the samples. Those of whole groups are in section 18.
@@ -61,9 +63,9 @@ what the limits prove. Whoever changes one of these on purpose changes the defin
 | Component | State owned by one entity | the save |
 | Record | One fact involving several things | the save, inside a component |
 
-**Entities:** `World` (one), `Home`, `Creature`, `Outsider`, `Caretaker`, `Thing`, `Place`. `Agent` is a Creature or Caretaker, `Individual` a
+**Entities:** `World` (one), `Home`, `Creature`, `Outsider`, `Caretaker`, `Thing`, `ThingAbroad`, `Place`. `Agent` is a Creature or Caretaker, `Individual` a
 Creature (lives here) or Outsider (lives elsewhere), and `Someone` any of these three. Ids are typed, come from a counter in the world and are never reused, so a pet can
-remember a lost blanket. Each has a kind: `SpeciesDefinition`, `ThingKindDefinition`, `PlaceKindDefinition` or `HomeKindDefinition` (a
+remember a lost blanket. `Something` is a Thing, or a ThingAbroad (a friend's, known from a visit). Each has a kind: `SpeciesDefinition`, `ThingKindDefinition`, `PlaceKindDefinition` or `HomeKindDefinition` (a
 Caretaker and the World need none).
 
 **Who is who.** Ids are for use inside one save. An Individual or a Home also has a `key`, for all worlds and for good. Whatever two worlds tell
@@ -164,7 +166,7 @@ a Centered curve. So having no such gene is different from having it at 0.
 
 Of a guest only visible states and traits can be read, as last seen (`LastSeen`), and never its genes or what it expects. What it is, for
 what is expected of its kind, is there too. If its home didn't say, nothing is expected of it for its kind. `firsthand` never looks at a
-kind.
+kind. Of a thing that a friend brought only visible states can be read too, as they were when it was brought.
 
 **Self** is: in an influence, drive or dimension, the entity itself; in `watchingScaledBy`, the one that watches (Doer and Other are whom it
 sees); in a pairing, a home's own creature; in a home's policy, that home; in an action, the Doer; in `declinedWhen`, Other; in a thing or
@@ -277,6 +279,10 @@ trace deadline, ailment deadline, or an intent to settle. A **step** [s, t) goes
   values from the start of the step: a system that needs a component another has already moved declares `readsAtStart`. Learning does, for all
   that says how readily a creature learns.
 - A world that is saved or shown has finished the first half of its last boundary.
+- **A boundary is saved as one, or not at all:** the inputs it applied and how far back others are refused, what was settled, approved, promised and
+  delivered, and whoever begins, with all that Starting gives them. So an app that dies in the middle finds the world as it was before, with the
+  inputs still to come. There is never a delivery without its egg, nor an egg without its delivery. **Nothing is told to another phone but
+  what is saved already.** If the app dies between the two, that is as if the message had been lost.
 - An intent from Deciding is settled at a boundary one second later. After a Failed one, the creature decides again no sooner
   than the next whole minute, unless something new begins.
 - Thresholds (tests) are looked at only when their system runs. Crossing one mid-step makes no boundary. That is the rule, not
@@ -288,6 +294,8 @@ trace deadline, ailment deadline, or an intent to settle. A **step** [s, t) goes
 **Inputs** are records: id, second, sequence number, payload. The same id twice does nothing. All inputs of one second are applied
 together, so the second still being lived is never processed: advancing to now stops before it. An input for a second already done takes
 effect at the earliest one that isn't. If the device clock goes back, the world waits.
+- **A world that goes on from a save,** because the app had ended or on another phone, first ends whatever visit was under way. As a restored copy
+  it also draws a new `branch`.
 - An applied input is remembered for `inputsKeptHours`, by the world's own clock. As Receiving forgets older ones it moves `refusesBefore` to
   max(refusesBefore, now - inputsKeptHours), and saves that. An input from before then is refused, because it could have been applied and
   forgotten. So nothing a player asked for is ever done twice, also when newer rules keep inputs for longer: that saves more from then on
@@ -299,7 +307,7 @@ effect at the earliest one that isn't. If the device clock goes back, the world 
 - **Requests**, from the player: Act, Stop, AddThing, MoveThing, RemoveThing, AddPlace, AddPassage, AddCaretaker, EstablishHome, ChangePolicy,
   MoveCreature, NamePet, Found (only in the world's first second), Consent, Withdraw, ClaimEgg, ClockOffset, WarningSeen, ConfirmAbsence
   (needed before the world crosses a gap longer than `longestTrustedAbsence`). None can name what a creature inherits or how it is to grow.
-- **Messages**, from another phone: Meet, VisitEvent, VisitEnds, OfferArrives, ApprovalArrives, Refusal. No player writes one.
+- **Messages**, from another phone: Meet, ThingBrought, VisitEvent, VisitEnds, OfferArrives, ApprovalArrives, Refusal. No player writes one.
 
 True chance (`worldKey`, `branch`, each phone's part of a `visitKey` and of an `offerKey`) is drawn by the app and comes in with an input, so
 replaying the inputs still gives the same life.
@@ -475,7 +483,8 @@ was doing), `declinedWhen` (tests, Self is Other), `moves` (part), `makes` (part
 - **Emergencies** are for saving a life. Receiving begins one at once, wherever the creature is and whatever it is doing, and keeps it in the
   caretaker's `Emergencies`, beside their one activity. It takes its longest time, and nothing anybody does ends it sooner. So a caretaker
   can have any number under way.
-- What names `Guest` can be done with somebody from another world, and only in a visit. It involves the two alone.
+- What names `Guest` can be done with somebody from another world, and only in a visit. It involves the two alone, and at most a thing that one of
+  them brought.
 - The caretaker is always in the world, wherever the app put it. Whether the app is open is not part of the simulation. What a
   pet brings while nobody is looking is lying there when they come back.
 
@@ -568,7 +577,8 @@ itself, and through its passages if it has any (section 8). Guests aren't reside
   another home by it are looked at together. If that home's `admitWhen` doesn't pass, with the readings as they would be with all of them
   there, nothing moves at all. Reserving a place for a child asks the same. Inputs of one second are settled in their order, each seeing what the one before did. So of two
   that want the last place the earlier gets it, and in a replay the same one.
-- Never asked about: residents, a child whose place is reserved, and anyone at all when the policy changes.
+- Never asked about: residents, a child whose place is reserved, and anyone at all when the policy changes. A child that is to come and has no
+  place any more is asked about as it is claimed (section 12).
 - How large a family gets is only ever said in data. A **direction** is a folder of `ontology/samples/directions` laid over the samples: what it
   declares takes the place of a sample of that name. `hard-limit` gives the policy a limit. `crowding` lets a reading of heads for each room
   push stress. `climates` has homes with other places. `mix` has all three.
@@ -595,8 +605,18 @@ one. It also says of which world and which copy of that the friend comes (`their
 - What is played is `Visits.playing`. It names its visit and event, so a world that was saved in the middle knows what to go on with. A world
   plays one at a time, whichever visit it is of. Surrounding gives our pet what the action emits to its role, by our rules. Resolving ends it
   with the outcome that was agreed, and Learning credits the guest as its partner.
+- **Sharing a toy.** `ThingBrought` tells of something that either of the two shares: a `VisitThing`, the same on both phones, with its number in
+  this visit, its kind, whose it is and how it looks. Beside that the owner's phone says which thing of its own it is. An event names it by
+  that number (`withThing`). Nothing changes hands, and neither phone ever hears an id of the other's:
+  - **In its owner's world** it is the very thing. It stays where it is, and gets there what the action emits to its Thing. So only there it wears
+    out, once for each event. If it is Gone by the time an event is played, that is played all the same and does nothing to it.
+  - **In the other world** it is a `ThingAbroad`, which begins with it. That is a cue like any thing, so whoever played with it remembers it for good,
+    and what is known of its kind counts. But it is no Thing: it is nowhere, nobody holds, uses, moves or counts it, and no system runs for
+    it. So there is never one too many, whenever and however the visit ends.
+  - The same number again does nothing. An event with something that isn't here yet waits, like one whose visit hasn't begun here.
 - An event is sent on once the other phone has it. The last may be known to one phone only. That does no harm, because nothing is owed for it.
-- `VisitEnds` closes it, whether they parted or lost each other. A world that goes on from a save first ends whatever visit was under way.
+- `VisitEnds` closes it, whether they parted or lost each other. So does going on from a save (section 6). A visit is over for good: another
+  one has another key, of which each phone draws its part.
 
 **Kinship.** From each of the two go back `notWithin` generations, itself being generation 0. If the two sets share a key or a genetic origin,
 they are kin. If a parent or an origin in there is unknown, that isn't known, and counts like kin.
@@ -607,60 +627,112 @@ they are kin. If a parent or an origin in there is unknown, that isn't known, an
 
 **A pairing.** Each time a player says yes, their home makes an offer under an `offerKey` that nobody ever drew before. A pairing is what comes of
 two offers and of nothing else: its key is `offerKey+offerKey` in the order of its sides, and its children's keys and origins are made of
-that. So another try is another pairing with other children, and whatever is said about one says nothing about another.
+that. So another try is another pairing with other children, and whatever is said about one says nothing about another. A home approves a pairing
+by saving it, for good, and only then says so to the other. That is its yes.
+
+**What can be known.** Everything below follows from this:
+- A home knows what its own player has said and what it has approved, because it saves that before it tells anybody. Of the other home it
+  knows only what that told it.
+- It can prove its own yes to the other, by sending the pairing. That both have agreed only a home can say that has both yeses.
+- A phone that goes on from an older save knows nothing of what came after that. Nobody else can tell it what its player took back or gave up
+  since. When the other home sends a yes to something it has never heard of, it can't know whether its own home ever agreed to that, or
+  turned it down. So the other's yes alone proves nothing to it, and that both agreed does.
+
+So a yes counts in three ways and no others: a home adds its own while its offer is open; it has approved the very same itself; or the other
+says that both agreed. Nothing asks whether a phone was ever restored, and nothing rests on a no: that only tells the other home that it
+needn't keep a place any longer.
+
+**What a player is promised.** Whatever is lost, comes twice, late or in any order, and whichever phones die or go on from older saves:
+
+1. **Nobody gets the same egg twice.** Two phones that live on from one save are two homes with one past. Each can have its own home's egg.
+2. **No child is ever told in two ways.** Both homes always mean the same one, with the same parents and genes.
+3. **An egg that both homes have agreed on can be claimed by each that hasn't given it up, once there is room.** Who hasn't heard of the friend's
+   yes hears it when they meet again. Except that when a phone breaks before the friend's home has heard its yes, and goes on from a save older
+   than that yes, nobody can know any more. Then there is no egg from that, also for a player who had seen theirs, and both can say yes again.
+4. **Nobody gets an egg they turned down.** A yes that is taken back before their own home has agreed to anything with it is over for good. Except
+   that who gave up an egg to which their home had agreed already, and whose phone then goes on from a save older than the giving up, can be
+   offered it again, because nobody knows of that any more. It never comes unless they ask for it.
+5. **No home is ever over its limit because of an egg.** One whose place is gone waits until there is room.
+6. **No place stays taken for nothing.** Except that when the friend's phone never comes back nobody can know that, and the place is kept until
+   the player gives it up.
+7. **Relatives never have an egg together,** as far as either home knows as it says yes.
+8. **A visit brings a home one egg at most.** Except where two phones live on from one save, one of them says no to what the other had agreed to,
+   and the players try again.
 
 **What a home can be in** about one visit:
 
 | State | What is saved | Its place |
 | --- | --- | --- |
-| Open | Nothing of its own. Perhaps the other's offer, which waits for the player | none |
+| Open | Nothing that stands. Perhaps the other's offer, which waits for the player | none |
 | Offered | Its `Offer` | kept |
-| Approved | The whole `Pairing`, for good | kept |
-| Final | The same, `Settled` as Final | kept until the child is claimed |
+| Approved | The whole `Pairing`, for good | kept, unless the player gave it up |
+| Final | The same, `Settled` as Final | kept until the egg is claimed. If it was given back, the egg waits for room |
 
-Refused, Withdrawn and Ended are ways back to Open. They are noted in `Settled` for good, and a pairing that was approved stays saved.
+What became of an offer of its own is noted in `Settled` for good. Refused, Withdrawn and Ended say why its place is free, and Final that both
+agreed, whatever else is noted. A child can be claimed when its offer is Final and not Withdrawn.
 
-**What each message does**, and what the player asks. Everything is saved before anything is sent:
+**What each message does**, and what the player asks. Each cell is all that happens, `nothing` included, and `-` is what can't be:
 
 | What comes | Open | Offered | Approved | Final |
 | --- | --- | --- | --- | --- |
-| `Consent` | Our own pet is looked at, and the policy is asked for a place. All well: Offered, and the offer is sent. If theirs is here, both are looked at. If not all is well, theirs is refused | nothing | nothing | nothing |
-| `OfferArrives` | It waits for our player, unless we refused it before: then we do again | Both are looked at. All well: Approved, and the approval is sent. If not: theirs is refused, and ours is Ended | nothing if it is in what we approved. Any other is refused | nothing, or refused, the same way |
-| `ApprovalArrives` | A late yes, see below | The same as their offer, and then Final | Of the same pairing: Final. Of another: their offer is refused | nothing if it is of the same. Of another: their offer is refused |
-| `Refusal` | nothing | Open, Refused | Open, Refused | nothing |
-| `Withdraw` | nothing | Open, Withdrawn | Open, Withdrawn. The approval stands | nothing |
-| `VisitEnds` | Their offer goes | Open, Ended | nothing | nothing |
-| `ClaimEgg` | nothing | nothing | nothing | The egg begins, once. A `Delivery`, for good |
+| `Consent`: the player says yes | now Offered; takes a place; sends our offer | nothing | nothing | nothing |
+| - and their offer is here | now Approved; takes a place; sends our yes | - | - | - |
+| - and their offer is here, but the two may be kin | noted as Ended; refuses theirs | - | - | - |
+| - and their offer is here, but our pet won't, or there is no room | refuses theirs | - | - | - |
+| `OfferArrives`: another offer of theirs | theirs waits | now Approved; sends our yes | refuses theirs | refuses theirs |
+| - but the two may be kin | theirs waits | now Open; noted as Ended; frees its place; refuses theirs | refuses theirs | refuses theirs |
+| - that is in something we approved | nothing | nothing | nothing | nothing |
+| `ApprovalArrives`: their yes to what we approved | now Final; noted as Final | noted as Final | now Final; noted as Final | nothing |
+| - to our open offer | - | now Final; noted as Final; sends our yes, and that both agreed | - | - |
+| - to our open offer, but the two may be kin | - | now Open; noted as Ended; frees its place; refuses theirs | - | - |
+| - to anything else | refuses theirs | refuses theirs | refuses theirs | refuses theirs |
+| - to anything else, and they say that both agreed | noted as Final | noted as Final | noted as Final | noted as Final |
+| - that isn't what we would write, letter for letter | nothing | nothing | nothing | nothing |
+| `Refusal`: their no to our offer | nothing | now Open; noted as Refused; frees its place | now Open; noted as Refused; frees its place | nothing |
+| `Withdraw`: the player gives it up | nothing | now Open; noted as Withdrawn; frees its place | noted as Withdrawn; frees its place | nothing |
+| `VisitEnds` | theirs goes | now Open; noted as Ended; frees its place | nothing | nothing |
+| `ClaimEgg`: the player asks for the egg | nothing | nothing | nothing | frees its place; the egg begins |
+| - and its place was given back | - | - | - | the egg begins |
+| - and its place was given back, and there is no room | - | - | - | nothing |
+| - but the player had given it up | - | - | - | nothing |
+| `Meet`: another visit of that home begins | sends our yes | sends our yes | sends our yes | sends our yes, and that both agreed |
 
-- **Looking at two offers:** whether the two are kin, whether every genome can be read, whether both name the same rules. Then the pairing is
-  worked out from the two alone.
-- **To refuse** an offer is for good. This home notes it, and never approves anything with it. It sends a `Refusal` that names the offer and no
-  reason. So one that comes late can end nothing but what it is about.
-- **A late yes** to an offer that isn't open any more. If our player gave that up, nothing comes of it, and when we had never approved it their
-  offer is refused. If we did approve it, it is Final now, and its place comes back without asking. If we never did, because the visit ended
-  first, it is looked at as their offer, the policy is asked for a place, and it is Final. An offer nobody here knows of is taken
-  so only by a copy that was once restored (`restoredSecond`), and refused by any other. Without room nothing is answered: it will come again.
-- **One visit, one pairing.** While something of a visit is Approved or Final, nothing else of it is.
-- **One offer, one pairing.** One that is in a pairing we approved goes into no other, whatever became of that. So a repeated one does
-  nothing, and a yes that has it in another pairing is answered like any that comes to nothing: their offer is refused.
-- **Nothing is ever asked.** Whenever two homes `Meet`, on whatever visit, each sends every approval again that it ever gave the other, also of
-  what its own player gave up.
+- **Looking at two offers.** As a home is to say its yes it asks whether the two are kin, by what both offers bring and by all it has learned up to
+  now, whether every genome can be read, and whether both name the same rules. From its yes on nothing it learns counts any more. The
+  pairing is worked out from the two offers alone.
+- **Letter for letter.** An offer key stands for one offer. What comes back with ours in it is compared with what we saved, and the pairing is
+  worked out again. If anything differs it counts for nothing, as if it had been lost. Who has forgotten the offer can only look whether
+  the parent is its own pet, as that is known here, and whether the rest follows from the two offers.
+- **An offer lasts as long as its visit.** One that ended is never approved later, also when the player had never taken it back: a phone that
+  went on from an older save couldn't tell that apart from one that was. When the phones lose each other just as both say yes, it can be
+  that one home has approved and the other never heard. That comes to nothing as they meet again, and the players say yes again.
+- **One visit, one pairing.** While something of a visit stands as Approved or Final, this home makes no other offer in it, also when its player
+  gave up the egg. To try again they need another visit.
+- **Said again.** Whenever two homes `Meet`, on whatever visit, each says every yes again that it ever gave the other, also to what its own player
+  gave up, and to what was refused: that no may have come from a phone that had forgotten. So nobody ever has to ask, and in this table
+  `Meet` in Open and Offered is about something that was approved and refused before.
+- **Places.** Only `Consent` takes a place, and it asks the policy. What becomes Final after its place was given back has none, and takes none. Its
+  child can be claimed as soon as the policy lets it in, however late, and is never counted before that.
+- An offer that gets here before its visit has begun waits in `PendingInputs`. Of several that wait for the player the last counts.
 
 What that comes to when things go wrong:
 
 | What happens | What comes of it |
 | --- | --- |
-| Something is lost | An offer or a refusal ends with the visit. An approval comes again at the next meeting, and so does the answer to it |
-| Something comes twice | It finds the state it brought about, where it does nothing |
-| Something comes late, or before what it follows | An approval holds all that its offer would have brought. A `VisitEvent` or an offer whose visit hasn't begun here waits in `PendingInputs` |
-| The last yes is lost, and one phone never comes back | Who has both can claim. Who has only its own can't know, and keeps its place until they meet or the player withdraws |
-| One home gives up | It loses its own child and nothing else. The other still gets its yes, and has its own |
-| A phone goes on from an older save | New offers have new keys. What it forgot it is told again by the other home's approvals, and it comes to the very same children |
+| Something is lost | An offer or a no ends with the visit. A yes comes again at the next meeting, and so does the answer to it |
+| Something comes twice | It finds what it brought about, and does nothing |
+| Something comes late, or before what it follows | A yes holds all that its offer would have brought. A `VisitEvent` or an offer whose visit hasn't begun here waits |
+| The last yes is lost, and one phone never comes back | Who has both can claim. Who has only its own can't know, and keeps its place until they meet or the player gives it up |
+| One home gives up | It loses its own child and nothing else. Its yes stands, and the other has its own child |
+| The app dies | Before a boundary is saved nothing of it has happened, and nobody was told. After that it is said again as they meet (section 6) |
+| A phone goes on from an older save | New offers have new keys. What both had agreed on it is told by the other home, and it comes to the very same children |
+| It meets a home that has only its own yes | It says no. That home frees the place, and both can say yes again |
 | Two copies live on | Each can have its own home's child. That is one key in two histories: they can meet, but not pair |
 
-So after any of this, in any order: nobody gets two of one egg, no child is ever told two ways, whoever both agreed on can still be claimed by
-each home that hasn't given it up, no place stays reserved for nothing, and relatives never pair. `tools/tests/test_agreement.py` plays this
-table through random stories and looks for just that, and shows that no rule in it can be left out.
+`tools/tests/homes.py` plays this table through random stories with three homes, in which all of that happens at once, and looks for the eight
+promises at every step. `test_agreement.py` leaves out one rule after another and expects each to be caught for what it is there for, and it
+works out every cell above from the model. That an offer is refused at once as it arrives, and theirs goes with its visit, only spares a player
+the wait and a save the clutter. No promise needs it, so those are held by their cells alone.
 
 - **What both work out the same.** The side whose parent's key sorts first is `firstSide`, its home gets child 1, and all chance is a pure function
   of the genetic origin and what is being drawn (section 7). Siblings have one genetic origin each, twins share one. Each child has the
@@ -752,17 +824,17 @@ same gesture, the strongest counts. What a gesture looks like is for whoever dra
 | Component | ownedBy | Holds | Written by |
 | --- | --- | --- | --- |
 | Origin | World | seed, worldKey, created at (seconds since 1970), rules version; write-once | the app, at creation |
-| Branch | World | which copy of the world this is, and when it was last restored | the app, at creation and after a restore |
+| Branch | World | which copy of the world this is | the app, at creation and after a restore |
 | Clock | World | last boundary, local offset, next id | the stepper, Receiving |
 | PendingInputs | World | list of Input, untilEnded; and how far back others are refused, which only moves forward | the app, Receiving |
 | Passages | World | list by the two places, keptForGood: kind, openness | Receiving, Resolving |
 | HappeningsUnderWay | World | list: id, happening, place if any, starts, ends | Surrounding |
 | AfterEffects | World | list: id, signal, level, receiver, action, participants, ends | Resolving |
 | Occurrences | World | list, keepsHours: action or happening, participants, place, second, outcome | Resolving, Surrounding |
-| Visits | World | list by visitKey, keptForGood: both pets, homes and worlds, our side, common rules, events, how many were begun; and what is being played, of which visit and event | Receiving, Resolving |
+| Visits | World | list by visitKey, keptForGood: both pets, homes and worlds, our side, common rules, events, how many were begun, what was brought and what we take that for; and what is being played, of which visit and event | Receiving, Resolving |
 | Offers | World | list by offerKey, untilEnded: ours, and theirs that wait for our player | Receiving |
-| Pairings | World | list by pairingKey, keptForGood: all that were approved here, with terms, both sides, each child with its key, home, origin and genome; write-once | Receiving |
-| Settled | World | list by offerKey and what became of it, keptForGood: Final, Refused, Withdrawn or Ended; write-once | Receiving |
+| Pairings | World | list by pairingKey, keptForGood: all that were approved here, or proven to have been, with terms, both sides, each child with its key, home, origin and genome; write-once | Receiving |
+| Settled | World | list by offerKey of this world and what became of it, keptForGood: Final, Refused, Withdrawn or Ended; write-once | Receiving |
 | HomeKind | Home | its kind; write-once | Receiving |
 | HomePolicy | Home | the policy it follows, missing while that is its kind's | Receiving |
 | PartOfHome | Place | its home; write-once | Receiving |
@@ -774,7 +846,7 @@ same gesture, the strongest counts. What a gesture looks like is for whoever dra
 | Lineage | Creature, Outsider | genetic origin; founder, two parents, or missing when unknown; whether it is disputed; write-once | Receiving |
 | LastSeen | Outsider | optional record: name, species, body, visible states and traits when last met; and when that was | Receiving |
 | Portraits | Creature, Outsider | list by occasion and stage, keptForGood: age, looks; write-once | Portraying, Dying, Receiving (guests) |
-| CreatureKind, ThingKind, PlaceKind | each | its kind; write-once | Receiving; Resolving and Surrounding (things made) |
+| CreatureKind, ThingKind, PlaceKind | each, and ThingAbroad | its kind; write-once | Receiving; Resolving and Surrounding (things made) |
 | Beginning | Creature | second; write-once | Receiving |
 | Hatching | Creature | second, missing while it is an egg; write-once | Starting (whoever waits for nothing), Hatching |
 | Genome | Creature | two sets of blocks; write-once | Starting |
@@ -813,8 +885,9 @@ A write-once component with several writers (Death, Gone, Hatching, Portraits, T
 - Samples: everything is checked with `ontology/samples`, again without, and with each direction. Nothing outside names anything in it.
 - The game's rules: one that is taken out of `rules.ttl` is lifted. What held it lets everything pass, and the build reports it. One that a
   direction lifts is lifted there alone. Whatever a direction leaves out must be there to be left out.
-- Homes and friends: a policy asks only what a home has, lets somebody in, and counts what is promised; what is for a guest involves the two alone and
-  brings on nothing that kills, unless that comes sooner or later just by living, wherever its state rests: a visit may tire; a pairing can
+- Homes and friends: a policy asks only what a home has, lets somebody in, and counts what is promised; what is for a guest involves the two alone, at
+  most with a thing of which it asks only what shows, and brings on nothing that kills, unless that comes sooner or later just by living,
+  wherever its state rests: a visit may tire; a pairing can
   come about; nothing that worlds tell each other holds an id.
 - Pets: whatever can take a creature's life knows who is a pet. In a story a pet's death is of an ailment it has, whose warning was seen,
   after the time there always is. Whoever counts heads counts those too whom nobody follows.
@@ -826,7 +899,8 @@ A write-once component with several writers (Death, Gone, Hatching, Portraits, T
 - Stories of friends: kinship by key; every event and every pairing the same wherever it is told; a pairing's keys made of its offers, one
   child for each home, nothing in a child that no mutation could have made of what its parents carry, and no block missing that both sets of
   a parent have; a place for each child to come and for nobody else; nothing claimed before both homes agreed on it, and no egg of two who
-  never played. The same message may come twice or late.
+  never played. The same message may come twice or late. What was brought to a visit is the same wherever it is told, is a thing of its owner's
+  world alone, and is used elsewhere only in that visit.
 - Saved bodies: parts attached without circles and in pairs, as the variant they grow from says; what is settled agrees with what has grown;
   only neighbors that went the same way and had something to join with have joined. Nothing of a creature is from before it began. Everybody
   and everything is in some place, and nobody in what is gone. A core that was released is as it was.

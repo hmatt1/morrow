@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Iterable, Iterator, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Any
 
 from .kinship import key_of, listed, pairing_problems, said, set_problems, sides_of
@@ -20,11 +20,15 @@ if TYPE_CHECKING:
 # A second, and the place among the inputs of that second. Whatever a story starts with has been there before all of them.
 type When = tuple[float, float]
 BEFORE: When = (-math.inf, 0)
+NEVER: When = (math.inf, 0)
+
+# What can be noted of an offer that says why its place is free. It is never kept again after that.
+FREED = {"Refused", "Withdrawn", "Ended"}
 
 
 @dataclass(frozen=True)
 class Offered:
-    """One offer as one world knows it: whose it is, and since when it is here."""
+    """One offer as one world knows it: whose it is, since when it is here, and until when something can still be approved with it."""
 
     key: str
     parent: str
@@ -32,6 +36,10 @@ class Offered:
     visit: str | None
     way: str
     since: When
+    until: When = NEVER
+
+    def is_open(self, at: When) -> bool:
+        return self.since <= at < self.until
 
 
 @dataclass(frozen=True)
@@ -46,30 +54,40 @@ class Prospect:
     visit: str | None
     shown: bool  # whether the pets came to it during the story, so that all it asks for must happen there
     pairing: Entry | None = None
+    given_up: bool = False  # whether the player gave up the child of this world, so that nobody can claim it
 
 
 @dataclass
 class Dealings:
-    """All that one world knows of offers and pairings, from what it starts with and from what gets there."""
+    """All that one world knows of offers and pairings, from what it starts with and from what gets there, in the order in which it does."""
 
     homes: set[str]
     ours: dict[str, Offered] = field(default_factory=dict)
     theirs: dict[str, Offered] = field(default_factory=dict)
     saved: dict[str, Entry] = field(default_factory=dict)  # pairings that were approved here, by key
-    told: list[tuple[When, Entry]] = field(default_factory=list)  # approvals that get here
-    became: dict[str, set[str]] = field(default_factory=dict)  # by offer
-    restored: bool = False
+    told: list[tuple[When, Entry, bool]] = field(default_factory=list)  # approvals that get here, and whether they say that both agreed
+    became: dict[str, set[str]] = field(default_factory=dict)  # by offer, before the story
+    ends: dict[str, list[tuple[When, str]]] = field(default_factory=dict)  # by offer or visit: when something of the story ends it, and how
 
     def is_final(self, pairing: Entry) -> bool:
-        return any("Final" in self.became.get(side["offerKey"], ()) for side in self.our_sides(pairing))
+        return any("Final" in self.of(side) for side in self.our_sides(pairing))
 
-    def stands(self, pairing: Entry) -> bool:
-        """Whether something can still come of a pairing for this world: it is final, or nobody has given it up."""
-        over = {"Refused", "Withdrawn"}
-        return self.is_final(pairing) or not any(over & self.became.get(s["offerKey"], set()) for s in self.our_sides(pairing))
+    def is_given_up(self, pairing: Entry) -> bool:
+        return any("Withdrawn" in self.of(side) for side in self.our_sides(pairing))
+
+    def is_freed(self, pairing: Entry) -> bool:
+        """Whether the place for its child was given back."""
+        return any(FREED & self.of(side) for side in self.our_sides(pairing))
+
+    def of(self, side: Entry) -> set[str]:
+        return self.became.get(side["offerKey"], set())
 
     def our_sides(self, pairing: Entry) -> list[Entry]:
         return [side for side in sides_of(pairing) if side["homeKey"] in self.homes]
+
+    def first(self, of: str | None, *how: str, after: When = BEFORE) -> When:
+        """When something of the story first ends an offer or a visit in one of these ways, after some moment."""
+        return min((at for at, one in self.ends.get(of or "", ()) if one in how and at > after), default=NEVER)
 
 
 def when(given: Entry) -> When:
@@ -79,22 +97,28 @@ def when(given: Entry) -> When:
 def dealings(story: Story, world: World) -> Dealings:
     here = Dealings({home.key for home in story.those_in(world.name, "Home")})
     for i in story.those_in(world.name, "World"):
-        here.restored = i.has("restoredSecond") is not None
         here.saved = {pairing["pairingKey"]: pairing for pairing in i.has("pairings") or ()}
         for settlement in i.has("settled") or ():
             here.became.setdefault(settlement["offerKey"], set()).add(settlement["became"])
         for offer in i.has("offers") or ():
             _hear(here, offer, BEFORE)
     for given in sorted(world.written(), key=when):
-        payload = given["payload"]
+        payload, at = given["payload"], when(given)
         if payload.cls.name == "OfferArrives":
-            _hear(here, payload["offer"], when(given))
+            _hear(here, payload["offer"], at)
         elif payload.cls.name == "ApprovalArrives":
-            here.told.append((when(given), payload["approves"]))
+            here.told.append((at, payload["approves"], payload["bothAgreed"]))
         elif payload.cls.name == "Consent" and (one := story.cast.get(payload["pairsUp"])):
             home = home_of(story, one)
-            ours = Offered(payload["offerKey"], one.key, home.key if home else "", payload["inVisit"], payload["pairedBy"], when(given))
+            ours = Offered(payload["offerKey"], one.key, home.key if home else "", payload["inVisit"], payload["pairedBy"], at)
             here.ours.setdefault(ours.key, ours)
+        for name in ("withdraws", "refuses", "endsVisit"):
+            if payload.get(name):
+                here.ends.setdefault(payload[name], []).append((at, name))
+    for known in (here.ours, here.theirs):
+        for key, one in known.items():
+            ends = here.first(one.visit, "endsVisit", after=one.since)
+            known[key] = replace(one, until=min(ends, here.first(key, "withdraws", "refuses", after=one.since)))
     return here
 
 
@@ -107,29 +131,53 @@ def _hear(here: Dealings, offer: Entry, since: When) -> None:
 def prospects(story: Story, world: World) -> Iterator[Prospect]:
     """Every pairing that is final in a world, or that can become so by what gets there and is asked there."""
     here = dealings(story, world)
-    approved = {pairing["pairingKey"]: since for since, pairing in reversed(here.told)}  # the first time each gets here
-    for key, pairing in here.saved.items():
+    for pairing in {**{p["pairingKey"]: p for _, p, _ in here.told}, **here.saved}.values():
         if here.is_final(pairing):
-            yield as_prospect(pairing, BEFORE, False)
-        elif key in approved and not any("Withdrawn" in here.became.get(side["offerKey"], ()) for side in here.our_sides(pairing)):
-            yield as_prospect(pairing, approved[key], False)
-    for since, pairing in here.told:
-        key, ours = pairing["pairingKey"], here.our_sides(pairing)
-        if key in here.saved or approved[key] != since or not ours:
-            continue
-        became = {one for side in ours for one in here.became.get(side["offerKey"], ())}
-        turned_down = any("Refused" in here.became.get(side["offerKey"], ()) for side in sides_of(pairing) if side not in ours)
-        mine = [here.ours.get(side["offerKey"]) for side in ours]
-        # An offer nobody here knows of was made by a copy that is gone, or by nobody.
-        known = [one.since for one in mine if one] or ([BEFORE] if here.restored or became else [])
-        if known and "Withdrawn" not in became and not turned_down and max(known) <= since:
-            yield as_prospect(pairing, since, any(one and one.since > BEFORE for one in mine))
+            yield as_prospect(pairing, BEFORE, False, here.is_given_up(pairing))
+        elif (since := final_from(here, pairing)) != NEVER:
+            mine = [here.ours.get(side["offerKey"]) for side in here.our_sides(pairing)]
+            shown = pairing["pairingKey"] not in here.saved and any(one and one.since > BEFORE for one in mine)
+            yield as_prospect(pairing, since, shown, was_given_up(here, pairing, since))
     for one in here.ours.values():
         for other in here.ours.values():
             if one.parent < other.parent and (one.visit, one.way) == (other.visit, other.way) and wants(story, world, one, other):
+                if (since := max(one.since, other.since)) >= min(one.until, other.until):
+                    continue
                 key, homes = key_of(one.key, other.key), list(dict.fromkeys((one.home, other.home)))
                 children = {f"{key}/child/{place}": home for place, home in enumerate(homes, 1)}
-                yield Prospect(key, frozenset({one.parent, other.parent}), children, max(one.since, other.since), one.way, one.visit, True)
+                yield Prospect(key, frozenset({one.parent, other.parent}), children, since, one.way, one.visit, True)
+
+
+def approved_from(here: Dealings, pairing: Entry) -> When:
+    """From when on a world can have approved a pairing by itself: both offers are here, and its own is still open."""
+    if pairing["pairingKey"] in here.saved:
+        return BEFORE
+    known = [(here.ours if side in here.our_sides(pairing) else here.theirs).get(side["offerKey"]) for side in sides_of(pairing)]
+    if None in known or (since := max(one.since for one in known)) >= min(one.until for one in known):
+        return NEVER
+    return since
+
+
+def final_from(here: Dealings, pairing: Entry) -> When:
+    """The first yes of the other home that counts: to what was approved here or can still be, or one that says that both agreed."""
+    key, ours, approved = pairing["pairingKey"], here.our_sides(pairing), approved_from(here, pairing)
+    for at, told, both_agreed in here.told:
+        if told["pairingKey"] == key and ours:
+            mine = [here.ours.get(side["offerKey"]) for side in ours]
+            if both_agreed or approved <= at or all(one and one.is_open(at) for one in mine):
+                return at
+    return NEVER
+
+
+def was_given_up(here: Dealings, pairing: Entry, final: When) -> bool:
+    """Whether its player gave up what a world had approved, before or during the story. What is final nobody can give up any more, and what
+    was refused by then was nothing to give up."""
+    approved = approved_from(here, pairing)
+    for side in here.our_sides(pairing):
+        asked = here.first(side["offerKey"], "withdraws", after=approved)
+        if asked < min(final, here.first(side["offerKey"], "refuses", after=approved)) and "Refused" not in here.of(side):
+            return True
+    return here.is_given_up(pairing)
 
 
 def wants(story: Story, world: World, one: Offered, other: Offered) -> bool:
@@ -139,25 +187,26 @@ def wants(story: Story, world: World, one: Offered, other: Offered) -> bool:
     return {(one.parent, other.parent), (other.parent, one.parent)} <= pairs
 
 
-def as_prospect(pairing: Entry, since: When, shown: bool) -> Prospect:
+def as_prospect(pairing: Entry, since: When, shown: bool, given_up: bool) -> Prospect:
     parents = frozenset(side["parentKey"] for side in sides_of(pairing))
     children = {child["childKey"]: child["forHome"] for child in pairing["children"]}
-    return Prospect(pairing["pairingKey"], parents, children, since, pairing["pairedBy"], pairing["inVisit"], shown, pairing)
+    return Prospect(pairing["pairingKey"], parents, children, since, pairing["pairedBy"], pairing["inVisit"], shown, pairing, given_up)
 
 
 def pairings_in(story: Story, world: World) -> Iterator[Entry]:
     """Every pairing a world approved before the story or is told of in it, each once."""
     here = dealings(story, world)
-    yield from {pairing["pairingKey"]: pairing for pairing in [*(p for _, p in here.told), *here.saved.values()]}.values()
+    yield from {pairing["pairingKey"]: pairing for pairing in [*(p for _, p, _ in here.told), *here.saved.values()]}.values()
 
 
-def said_anywhere(story: Story) -> Iterator[Entry]:
-    """Every pairing wherever in the story it is written, also in what gets lost on the way."""
+def said_anywhere(story: Story, what: str = "Pairing") -> Iterator[Entry]:
+    """Every pairing, or every Contribution to one, wherever in the story it is written, also in what gets lost on the way."""
     for world in story.worlds.values():
         for i in story.those_in(world.name, "World"):
-            yield from i.has("pairings") or ()
+            for whole in (*(i.has("pairings") or ()), *(i.has("offers") or ())):
+                yield from (part for part in whole.walk() if part.cls.name == what)
         for given in [*world.written(), *(world.told.get("loses") or ())]:
-            yield from (part for part in given.walk() if part.cls.name == "Pairing")
+            yield from (part for part in given.walk() if part.cls.name == what)
 
 
 # ---- Where somebody is ----
@@ -195,8 +244,15 @@ def family_problems(o: Ontology, story: Story, world: World) -> Iterator[str]:
         for side in here.our_sides(pairing):
             if own and side["worldKey"] != own:
                 yield f"{side.label} says it is from {side['worldKey']}, but {world.name} is {own}"
+            parent = next((i for i in story.those_in(world.name, "Creature") if i.key == side["parentKey"]), None)
+            for name in ("species", "firstSet", "secondSet") if parent else ():
+                if (has := parent.has(name)) is not None and _plain(has) != _plain(side[name]):
+                    yield f"{side.label}.{name} isn't what {parent.name} carries, so {world.name} would take no such yes for its own"
     for i in story.those_in(world.name, "World"):
+        over = {visit["visitKey"] for visit in i.has("visits") or () if visit["endedSecond"] is not None}
         for offer in i.has("offers") or ():
+            if offer["inVisit"] in over:
+                yield f"{offer.label} is still open, but {offer['inVisit']} is over, and an offer lasts only as long as its visit"
             if offer["offerKey"] != offer["brings"]["offerKey"]:
                 yield f"{offer.label} is {offer['offerKey']}, but {offer['brings']['offerKey']} is what it brings"
             if offer["offerKey"] in here.became:
@@ -205,14 +261,13 @@ def family_problems(o: Ontology, story: Story, world: World) -> Iterator[str]:
         spent = [side["offerKey"] for pairing in here.saved.values() for side in sides_of(pairing)]
         for twice in sorted({key for key in spent if spent.count(key) > 1}):
             yield f"{i.name}.pairings has {twice} in two pairings, but an offer goes into one"
-        finals = [pairing["inVisit"] for pairing in here.saved.values() if here.is_final(pairing) and pairing["inVisit"]]
+        # A second try is made only after a no, which can have come from a phone that had forgotten.
+        finals = [p["inVisit"] for p in here.saved.values() if p["inVisit"] and here.is_final(p) and not here.is_freed(p)]
         for twice in sorted({visit for visit in finals if finals.count(visit) > 1}):
             yield f"{i.name} has two final pairings of {twice}, but a visit leads to one at most"
         for offer, became in here.became.items():
             if "Final" in became and offer not in spent:
                 yield f"{i.name}.settled says {offer} is Final, but it is in no pairing that was approved here"
-            if {"Final", "Withdrawn"} <= became:
-                yield f"{i.name}.settled says {offer} is Final and Withdrawn, but nobody can give up what is final"
     for home in homes.values():
         yield from place_problems(story, here, home)
     for i in story.those_in(world.name, "Creature"):
@@ -227,22 +282,26 @@ def place_problems(story: Story, here: Dealings, home: Individual) -> Iterator[s
     for key, delivery in came.items():
         if key not in children or not here.is_final(children[key][1]):
             yield f"{delivery.label} says {key} has come, but no final pairing gives {home.name} that child"
+        elif here.is_given_up(children[key][1]):
+            yield f"{delivery.label} says {key} has come, but {home.name} had given that child up"
         elif story.cast[delivery["child"]].key != key:
             yield f"{delivery.label} says {key} became {delivery['child']}, who has another key"
     # What one place is kept for: any of the offers this home made for one child
     wanted = [
         {offer.key} for offer in here.ours.values() if offer.home == home.key and offer.since == BEFORE and offer.key not in here.became
     ]
+    waiting = []  # children who are sure to come. Their place can have been given back before that was known, and then they wait for room
     for key, (_, pairing) in children.items():
-        if key not in came and here.stands(pairing):
-            wanted.append({side["offerKey"] for side in sides_of(pairing) if side["homeKey"] == home.key})
+        if key not in came and not here.is_freed(pairing):
+            offers = {side["offerKey"] for side in sides_of(pairing) if side["homeKey"] == home.key}
+            (waiting if here.is_final(pairing) else wanted).append(offers)
     kept = {reservation["offerKey"]: reservation for reservation in home.has("reservations") or ()}
     for offers in wanted:
         if len(offers & set(kept)) != 1:
-            yield f"{home.name} keeps no place for the child of {listed(sorted(offers))}, which is still to come"
+            yield f"{home.name} keeps no place for the child of {listed(sorted(offers))}, which may still come"
     for key, reservation in kept.items():
-        if not any(key in offers for offers in wanted):
-            yield f"{reservation.label} keeps a place for {key}, but no child is to come of that any more"
+        if not any(key in offers for offers in [*wanted, *waiting]):
+            yield f"{reservation.label} keeps a place for {key}, but no child is to come of that any more, or its place was given back"
 
 
 def child_problems(story: Story, here: Dealings, homes: Mapping[str, Individual], i: Individual) -> Iterator[str]:

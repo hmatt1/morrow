@@ -28,7 +28,7 @@ life:involves a owl:DatatypeProperty ;
 life:otherIs a owl:DatatypeProperty ;
     rdfs:domain life:ActionDefinition ;
     rdfs:range life:OtherKind ;
-    rdfs:comment "Whom it can be done to or with, when it involves an Other. An egg, or a guest from another world, only takes part in what names it here. What names Guest is for the two alone: it takes no thing or place, and moves and makes nothing." .
+    rdfs:comment "Whom it can be done to or with, when it involves an Other. An egg, or a guest from another world, only takes part in what names it here. What names Guest is for the two alone, at most with a thing that one of them brought. It takes no tool or place, moves and makes nothing, and asks of the thing only what shows." .
 
 life:needsAffordance a owl:ObjectProperty ;
     rdfs:domain [ a owl:Class ; owl:unionOf ( life:ActionDefinition life:HeadCount ) ] ;

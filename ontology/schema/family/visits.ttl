@@ -8,6 +8,9 @@
 # Each phone runs only its own pet and decides for it alone. The two agree on what happened and never on what either wanted or felt.
 # Whatever two worlds agree on or tell each other names everyone by key or by side, because an id means something only in its own save. The
 # build refuses anything else. What only one of them saw is kept apart from what both agree on.
+#
+# A toy can be shared in a visit, and nothing changes hands. It stays in its owner's world, which alone works out what the play does to it.
+# The other world knows it as it knows the guest: it can be played with there in what the two agree on, and be remembered, and that is all.
 
 # =============================================================================
 # What one world tells another about somebody
@@ -77,7 +80,7 @@ life:Visit a owl:Class ;
     rdfs:comment "One meeting of two pets from different worlds. It changes nothing in the other's world: not its clock, its minds, its bodies or its things." .
 
 life:visitKey a owl:DatatypeProperty ;
-    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Visit life:Meet life:VisitEvent life:Activity ) ] ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Visit life:Meet life:VisitEvent life:ThingBrought life:Activity ) ] ;
     rdfs:range xsd:string ;
     rdfs:comment "Which visit it is, the same on both phones. It is made of a part each draws from true chance as the visit begins, the lower first. So no other visit ever has it, whichever copies of the two worlds meet. Of an activity, the visit it is played in, and missing in any other." .
 
@@ -135,7 +138,13 @@ life:eventsPlayed a owl:DatatypeProperty ;
 
 life:SharedEvent a owl:Class ;
     rdfs:subClassOf life:Record ;
-    rdfs:comment "One thing the two did together, or one asked and the other didn't want, as both phones agree it was, letter for letter the same on both. It names the two by side and nothing else, because neither world has anything of the other's. Something made for the visit itself could take part here one day, and something of one world never." .
+    rdfs:comment "One thing the two did together, or one asked and the other didn't want, as both phones agree it was, letter for letter the same on both. It names the two by side and nothing else, because neither world has anything of the other's. A thing takes part only by its number in the visit." .
+
+life:withThing a owl:DatatypeProperty ;
+    rdfs:domain life:SharedEvent ;
+    rdfs:range xsd:integer ;
+    life:unit life:Count ; life:moreMeans "it was done with something that was brought later" ;
+    rdfs:comment "The thingNumber of what it was done with, of whichever of the two. Given when what was played involves a Thing. Each world turns that into what it takes it for." .
 
 life:eventNumber a owl:DatatypeProperty ;
     rdfs:domain [ a owl:Class ; owl:unionOf ( life:SharedEvent life:Activity ) ] ;
@@ -166,6 +175,58 @@ life:lastedSeconds a owl:DatatypeProperty ;
     rdfs:comment "How long it went on. That is 0 for what was declined." .
 
 # =============================================================================
+# What is brought to it
+# =============================================================================
+
+life:VisitThing a owl:Class ;
+    rdfs:subClassOf life:Record ;
+    rdfs:comment "Something one of the two shares in a visit, as both phones agree it is, letter for letter the same on both. It names no thing of either world. It isn't given away: its owner still has it, and the other has none." .
+
+life:thingNumber a owl:DatatypeProperty ;
+    rdfs:domain life:VisitThing ;
+    rdfs:range xsd:integer ;
+    life:unit life:Count ; life:moreMeans "it was brought later in the visit" ;
+    rdfs:comment "Which thing of the visit it is, the first being 1. One that is here already is never taken again." .
+
+life:broughtKind a owl:ObjectProperty ;
+    rdfs:domain life:VisitThing ;
+    rdfs:range life:ThingKindDefinition ;
+    rdfs:comment "What kind of thing it is. Both phones know that kind, or it can't be brought." .
+
+life:broughtBySide a owl:DatatypeProperty ;
+    rdfs:domain life:VisitThing ;
+    rdfs:range life:WhichOfTwo ;
+    rdfs:comment "From whose world it is." .
+
+life:bringsAlong a owl:ObjectProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:ThingBrought life:ThingInVisit ) ] ;
+    rdfs:range life:VisitThing ;
+    rdfs:comment "What was brought, the same on both phones." .
+
+life:thingsBrought a owl:ObjectProperty ;
+    rdfs:domain life:Visit ;
+    rdfs:range life:ThingInVisit ;
+    rdfs:comment "Everything either of the two brought, each once. Only what both do in this visit can be done with it, also when that gets here after the visit is over." .
+
+life:ThingInVisit a owl:Class ;
+    rdfs:subClassOf life:Record ;
+    rdfs:comment "Something that was brought to a visit, and what this world takes it for." .
+
+life:takenFor a owl:ObjectProperty ;
+    rdfs:domain life:ThingInVisit ;
+    rdfs:range life:Something ;
+    rdfs:comment "In its owner's world the very thing, which wears out by the play like by any other. In the other world a ThingAbroad that began with it." .
+
+life:ThingAbroad a owl:Class ;
+    rdfs:subClassOf life:Entity , life:Cue , life:Something ;
+    life:kindDefinedBy life:ThingKindDefinition ;
+    life:livesElsewhere true ;
+    rdfs:comment "A thing of another world, as this one knows it from the visit it was brought to. It takes part in what the two do there, and creatures can remember it for good. It is no Thing: it is in no place, nobody here can hold, use, move or count it, and nothing wears it out here. So whoever played with a friend's ball never has a ball too many. Brought to another visit it is another one, and what is known of its kind still counts." .
+
+life:ThingKind life:ownedBy life:ThingAbroad .
+life:Unfamiliar life:ownedBy life:ThingAbroad .
+
+# =============================================================================
 # What phones tell a world about it
 # =============================================================================
 
@@ -188,6 +249,16 @@ life:shares a owl:ObjectProperty ;
     rdfs:domain life:VisitEvent ;
     rdfs:range life:SharedEvent ;
     rdfs:comment "What happened, the same on both phones." .
+
+life:ThingBrought a owl:Class ;
+    rdfs:subClassOf life:Message ;
+    life:recognizedBy life:bringsAlong ;
+    rdfs:comment "One of the two shares something in a visit. What both agree on is in bringsAlong, and which thing of ours it is, if it is ours, is beside it. The other world gets a ThingAbroad for it. The same number again does nothing. One that gets here before its visit has begun here waits among the pending inputs, and so does an event with something that isn't here yet." .
+
+life:ourThing a owl:ObjectProperty ;
+    rdfs:domain life:ThingBrought ;
+    rdfs:range life:Thing ;
+    rdfs:comment "Which thing of this world it is. Missing when the guest brought it. It stays where it is." .
 
 life:VisitEnds a owl:Class ;
     rdfs:subClassOf life:Message ;

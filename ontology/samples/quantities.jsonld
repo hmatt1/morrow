@@ -86,7 +86,7 @@
     { "@id": "life:State_Infection", "@type": "StateDefinition", "summary": "How far a cold has taken hold.", "describes": "Creature", "startingLevel": 0, "restingLevel": 0, "halfLifeHours": 24 },
     { "@id": "life:State_Immunity", "@type": "StateDefinition", "summary": "How well it fights off a cold. It fades over months.", "describes": "Creature", "startingLevel": 0, "restingLevel": 0, "halfLifeHours": 1440 },
 
-    { "@id": "life:State_Intact", "@type": "StateDefinition", "summary": "How much is left of it, eaten or worn away.", "describes": "Thing", "startingLevel": 1 },
+    { "@id": "life:State_Intact", "@type": "StateDefinition", "summary": "How much is left of it, eaten or worn away.", "describes": "Thing", "startingLevel": 1, "visible": true, "playerSees": "It is whole, or has bites and holes in it." },
     { "@id": "life:State_Sweetness", "@type": "StateDefinition", "summary": "How sweet it tastes.", "describes": "Thing", "startingLevel": 0 },
     { "@id": "life:State_Savoriness", "@type": "StateDefinition", "summary": "How savory it tastes.", "describes": "Thing", "startingLevel": 0 },
     { "@id": "life:State_Rot", "@type": "StateDefinition", "summary": "How far it has spoiled. Something fresh is halfway there after two days.", "describes": "Thing", "startingLevel": 0, "restingLevel": 1, "halfLifeHours": 48 },

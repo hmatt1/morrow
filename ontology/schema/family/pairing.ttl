@@ -10,9 +10,10 @@
 # says nothing about another. Both homes write the very same Pairing, so it names everyone by key, and its two sides are in an order that
 # doesn't depend on who writes it. It is final once every home in it has approved it.
 #
-# Nothing a home has approved, given up or turned down is ever forgotten. What each message does is in docs/SIMULATION.md. What only this
-# game asks for, such as that the two live in different worlds, is in ontology/rules.ttl. Two of one home would pair by the same
-# definition and leave the same record.
+# Whatever a home has approved or given up is kept for good, and nothing is told that wasn't saved before. A home can prove its own yes to the
+# other, and only one that has both can prove that both agreed. That is all that anything here rests on, also for a phone that goes on from
+# an older save and has forgotten. What each message does is in docs/SIMULATION.md. What only this game asks for, such as that the two live in
+# different worlds, is in ontology/rules.ttl. Two of one home would pair by the same definition and leave the same record.
 
 # =============================================================================
 # When two can pair
@@ -104,7 +105,7 @@ life:Contribution a owl:Class ;
 life:offerKey a owl:DatatypeProperty ;
     rdfs:domain [ a owl:Class ; owl:unionOf ( life:Offer life:Contribution life:Consent life:Settlement life:Reservation life:PlaceKept ) ] ;
     rdfs:range xsd:string ;
-    rdfs:comment "Which offer it is, never given twice: made of its home's key and a part drawn from true chance, anew each time a player says yes. All chance in a pairing comes from the keys of its two offers, so neither home decides alone what comes of it. An offer goes into one pairing and no other." .
+    rdfs:comment "Which offer it is, never given twice: made of its home's key and a part drawn from true chance, anew each time a player says yes. It stands for what was offered then, letter for letter, and whatever says otherwise under this key counts for nothing. All chance in a pairing comes from the keys of its two offers, so neither home decides alone what comes of it. An offer goes into one pairing and no other." .
 
 life:parentKey a owl:DatatypeProperty ;
     rdfs:domain life:Contribution ;
@@ -134,7 +135,7 @@ life:Pairings a owl:Class ;
     rdfs:subClassOf life:Component ;
     life:ownedBy life:World ;
     life:writeOnce true ;
-    rdfs:comment "Every pairing a home of this world has approved. It is final when the offer of that home is settled so." .
+    rdfs:comment "Every pairing a home of this world has approved, or was shown to have approved before it forgot. It is final when the offer of that home is settled so." .
 
 life:pairings a owl:ObjectProperty ;
     life:storedAs "OwnEntity" ;
@@ -142,7 +143,7 @@ life:pairings a owl:ObjectProperty ;
     life:keptForGood true ;
     rdfs:domain life:Pairings ;
     rdfs:range life:Pairing ;
-    rdfs:comment "Each of them, whole, from before the approval is sent. The other home may have made it final from then on, so it stays whatever becomes of it here, and is sent again whenever the phones meet. There is one at most for each time a player said yes." .
+    rdfs:comment "Each of them, whole, from before the approval is sent. The other home may have made it final from then on, so it stays whatever becomes of it here, and is sent again whenever the phones meet, also what was refused or given up. There is one at most for each time a player said yes." .
 
 # =============================================================================
 # How they come to agree
@@ -159,7 +160,7 @@ life:offers a owl:ObjectProperty ;
     life:untilEnded true ;
     rdfs:domain life:Offers ;
     rdfs:range life:Offer ;
-    rdfs:comment "This world's own, and those of others that wait for this player to say yes. Once one of each is here the pairing is worked out and approved, and both go. What is left of them ends with the visit: nobody can have made a pairing final that wasn't approved here." .
+    rdfs:comment "This world's own, and those of others that wait for this player to say yes. Once one of each is here the pairing is worked out and approved, and both go. Of several of one home the last counts. What is left of them ends with the visit, and is never approved later." .
 
 life:Offer a owl:Class ;
     rdfs:subClassOf life:Record ;
@@ -182,7 +183,7 @@ life:settled a owl:ObjectProperty ;
     life:keptForGood true ;
     rdfs:domain life:Settled ;
     rdfs:range life:Settlement ;
-    rdfs:comment "Of each offer of this world, and of each of another's that was turned down here. One that ended or was refused can become final later, when the other home did approve it after all, or a copy of it did. Then it has both. There are only as many as times that players said yes." .
+    rdfs:comment "Of each offer of this world. Refused, Withdrawn and Ended say why its place is free, and Final that both homes agreed. An offer can have both: one that was refused by a phone that had forgotten, one whose child was given up here, or one that this world had forgotten itself. A child can be claimed when it is Final and not Withdrawn. There are only as many as times that players said yes." .
 
 life:Settlement a owl:Class ;
     rdfs:subClassOf life:Record ;
@@ -215,7 +216,7 @@ life:pairsWith a owl:ObjectProperty ;
 life:Withdraw a owl:Class ;
     rdfs:subClassOf life:Request ;
     life:recognizedBy life:withdraws ;
-    rdfs:comment "The player gives up on an offer that isn't final here, because the other phone can't be found any more. That frees the place, and this home's child never comes. It takes nothing from the other home: an approval that was given stands, and that home keeps its own child." .
+    rdfs:comment "The player gives up on an offer that isn't final here, because they changed their mind or the other phone can't be found any more. That frees the place, and this home's child never comes. It takes nothing from the other home: an approval that was given stands, and that home keeps its own child. Then this home makes no other offer in that visit." .
 
 life:withdraws a owl:DatatypeProperty ;
     rdfs:domain life:Withdraw ;
@@ -235,17 +236,23 @@ life:offer a owl:ObjectProperty ;
 life:ApprovalArrives a owl:Class ;
     rdfs:subClassOf life:Message ;
     life:recognizedBy life:approves ;
-    rdfs:comment "Another home's yes to one pairing, at once or long after. It holds all that the other's offer would have brought, so it counts whether that got here or not. The same one again does nothing." .
+    rdfs:comment "Another home's yes to one pairing, at once or long after. It holds all that the other's offer would have brought, so it counts whether that got here or not. It counts when this home's offer is still open or it has approved the same itself, and otherwise only when bothAgreed. If not, the other's offer is refused. The same one again does nothing." .
 
 life:approves a owl:ObjectProperty ;
     rdfs:domain life:ApprovalArrives ;
     rdfs:range life:Pairing ;
-    rdfs:comment "The pairing, whole. When every home in it has approved the very same one, it is final. Two that differ in anything never make one." .
+    rdfs:comment "The pairing, whole. When every home in it has approved the very same one, it is final. One that isn't letter for letter what this home would write itself counts for nothing." .
+
+life:bothAgreed a owl:DatatypeProperty ;
+    life:defaultsTo false ;
+    rdfs:domain life:ApprovalArrives ;
+    rdfs:range xsd:boolean ;
+    rdfs:comment "That the pairing is final in the home that sends this, so that it has the yes of this home too. Only that proves that both agreed. A phone that goes on from an older save can have forgotten its own yes, or that it was taken back, and the other's alone doesn't say which." .
 
 life:Refusal a owl:Class ;
     rdfs:subClassOf life:Message ;
     life:recognizedBy life:refuses ;
-    rdfs:comment "Another home turns down one offer of this one. It has approved nothing with that in it that could still come about, and never will. It doesn't say why. That frees the place, and says nothing about any other offer." .
+    rdfs:comment "Another home turns down one offer of this one. It doesn't say why. That frees the place, as long as the offer isn't final, and says nothing about any other offer. Nothing rests on it: when it came from a phone that had forgotten, and the home did approve after all, the child can still be claimed once there is room." .
 
 life:refuses a owl:DatatypeProperty ;
     rdfs:domain life:Refusal ;
@@ -255,7 +262,7 @@ life:refuses a owl:DatatypeProperty ;
 life:ClaimEgg a owl:Class ;
     rdfs:subClassOf life:Request ;
     life:recognizedBy life:claimsChild ;
-    rdfs:comment "A home takes delivery of its child from a final pairing. The egg begins at that moment, in the place that was reserved for it, and nothing about it is drawn again. A child that was claimed already doesn't come again." .
+    rdfs:comment "A home takes delivery of its child from a final pairing. The egg begins at that moment, in the place that was reserved for it, and nothing about it is drawn again. If that place was given back meanwhile, the home's policy has to let it in, and until then it waits. A child that was claimed already, or given up, doesn't come." .
 
 life:claimsChild a owl:DatatypeProperty ;
     rdfs:domain life:ClaimEgg ;

@@ -32,6 +32,23 @@
       "hopes": [{ "seeks": "life:Dimension_Fun", "from": "Other" }]
     },
     {
+      "@id": "life:Action_ChaseTogether", "@type": "ActionDefinition",
+      "summary": "Two pets chase something that rolls, at home or on a visit, whoever's it is. Whoever has been hurt by the other won't.",
+      "performedBy": "Creature", "involves": ["Other", "Thing"], "otherIs": ["Hatched", "Guest"], "needsAffordance": "life:Affordance_Rollable",
+      "shortestSeconds": 60, "longestSeconds": 900, "occupiesOther": true, "effort": 0.1,
+      "declinedWhen": [{ "expects": "life:Dimension_Comforting", "about": "Doer", "below": -0.4 }],
+      "emits": [
+        { "signal": "life:Signal_Exertion", "level": 0.4, "to": "Doer" },
+        { "signal": "life:Signal_Exertion", "level": 0.4, "to": "Other" },
+        { "signal": "life:Signal_Novelty", "level": 1, "to": "Doer", "scaledBy": [{ "howWellOr": 0.6 }] },
+        { "signal": "life:Signal_Novelty", "level": 1, "to": "Other", "scaledBy": [{ "howWellOr": 0.6 }] },
+        { "signal": "life:Signal_Company", "level": 0.3, "to": "Doer" },
+        { "signal": "life:Signal_Company", "level": 0.3, "to": "Other" },
+        { "signal": "life:Signal_RoughPlay", "level": 1, "to": "Thing" }
+      ],
+      "hopes": [{ "seeks": "life:Dimension_Fun", "from": ["Other", "Thing"] }]
+    },
+    {
       "@id": "life:Action_Quarrel", "@type": "ActionDefinition",
       "summary": "Badly upset, it snaps at somebody it lives with. The stronger it is, the more that hurts.",
       "performedBy": "Creature", "involves": "Other", "otherIs": "Hatched", "shortestSeconds": 10, "longestSeconds": 60, "occupiesOther": true, "effort": 0.3,
