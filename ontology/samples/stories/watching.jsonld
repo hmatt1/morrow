@@ -52,8 +52,9 @@
       ]
     },
 
-    { "@id": "life:Home", "@type": "World", "lastBoundary": 1036800 },
-    { "@id": "life:Room", "@type": "Place", "placeKind": "life:PlaceKind_Room" },
+    { "@id": "life:ThisWorld", "@type": "World", "lastBoundary": 1036800 },
+    { "@id": "life:Cottage", "@type": "Home", "homeKind": "life:HomeKind_Cottage" },
+    { "@id": "life:Room", "@type": "Place", "placeKind": "life:PlaceKind_Room", "home": "life:Cottage" },
     { "@id": "life:Box", "@type": "Thing", "thingKind": "life:ThingKind_CardboardBox", "whereabouts": { "inPlace": "life:Room" } },
     {
       "@id": "life:Moss", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,

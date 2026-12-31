@@ -1,0 +1,65 @@
+{
+  "@context": "../../context.jsonld",
+  "@graph": [
+    {
+      "@id": "life:Story_Friend", "@type": "Story",
+      "tells": "Bramble, from another world, comes to visit, and the two romp about. A month later somebody comes who has another name, and has grown and changed. It is Bramble, and Pip knows it and is glad.",
+      "inputs": [
+        {
+          "inputId": "first-visit", "second": 8640060, "sequence": 1,
+          "payload": {
+            "visitKey": "alder-7c+birch-19", "ourPet": "life:Pip", "theirHomeKey": "birch/1/2", "commonRules": 1, "happensIn": "life:Room",
+            "introduces": {
+              "key": "birch/1/5", "looks": { "nameShown": "Bramble", "species": "life:Species_Morrow" },
+              "lineages": [{ "key": "birch/1/5", "geneticOrigin": "birch/1/5", "foundedIn": "birch" }]
+            }
+          }
+        },
+        {
+          "inputId": "first-romp", "second": 8640120, "sequence": 1,
+          "payload": {
+            "visitKey": "alder-7c+birch-19", "eventNumber": 1, "played": "life:Action_Romp",
+            "participants": { "doer": "life:Pip", "other": "life:Bramble" }, "outcome": "Completed", "secondsIn": 0, "lastedSeconds": 600
+          }
+        },
+        {
+          "inputId": "second-romp", "second": 8640900, "sequence": 1,
+          "payload": {
+            "visitKey": "alder-7c+birch-19", "eventNumber": 2, "played": "life:Action_Romp",
+            "participants": { "doer": "life:Bramble", "other": "life:Pip" }, "outcome": "Completed", "secondsIn": 700, "lastedSeconds": 600
+          }
+        },
+        { "inputId": "first-goodbye", "second": 8641800, "sequence": 1, "payload": { "endsVisit": "alder-7c+birch-19" } },
+        {
+          "inputId": "second-visit", "second": 11232000, "sequence": 1,
+          "payload": {
+            "visitKey": "alder-e2+birch-54", "ourPet": "life:Pip", "theirHomeKey": "birch/1/90", "commonRules": 1, "happensIn": "life:Room",
+            "introduces": {
+              "key": "birch/1/5",
+              "looks": {
+                "nameShown": "Sir Bramble the Bold", "species": "life:Species_Morrow",
+                "seenStates": [{ "state": "life:State_Tiredness", "level": 0.7 }]
+              },
+              "lineages": [{ "key": "birch/1/5", "geneticOrigin": "birch/1/5", "foundedIn": "birch" }]
+            }
+          }
+        }
+      ],
+      "arrivals": [{ "newcomer": "life:Bramble", "broughtBy": "first-visit" }],
+      "must": [
+        { "recognized": "life:Bramble", "broughtBy": "second-visit" },
+        {
+          "more": { "expectationIn": "life:Dimension_Fun", "mindOf": "life:Pip", "expectedOf": "life:Bramble", "atSecond": 11232000 },
+          "less": { "expectationIn": "life:Dimension_Fun", "mindOf": "life:Pip", "expectedOf": "life:Bramble", "atSecond": 8640060 }
+        }
+      ]
+    },
+    { "@id": "life:ThisWorld", "@type": "World", "lastBoundary": 8640000 },
+    { "@id": "life:Cottage", "@type": "Home", "homeKind": "life:HomeKind_Cottage", "key": "alder/1/2" },
+    { "@id": "life:Room", "@type": "Place", "placeKind": "life:PlaceKind_Room", "home": "life:Cottage" },
+    {
+      "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
+      "whereabouts": { "inPlace": "life:Room" }, "key": "alder/1/5", "petName": "Pip"
+    }
+  ]
+}

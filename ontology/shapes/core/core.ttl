@@ -67,6 +67,26 @@ life:OfField sh:path life:of ; sh:datatype life:RoleOrSelf ; sh:maxCount 1 .
 life:AboutField sh:path life:about ; sh:datatype life:Role ; sh:minCount 1 ; sh:maxCount 1 .
 life:DuringField sh:path life:during ; sh:datatype life:LifePhase ; sh:maxCount 1 .
 life:HowWellField sh:path life:howWell ; sh:datatype xsd:double ; sh:maxCount 1 .
+life:KeyField sh:path life:key ; sh:datatype xsd:string ; sh:minLength 1 ; sh:minCount 1 ; sh:maxCount 1 .
+life:VisitKeyField sh:path life:visitKey ; sh:datatype xsd:string ; sh:minLength 1 ; sh:minCount 1 ; sh:maxCount 1 .
+life:PairingKeyField sh:path life:pairingKey ; sh:datatype xsd:string ; sh:minLength 1 ; sh:minCount 1 ; sh:maxCount 1 .
+life:ChildKeyField sh:path life:childKey ; sh:datatype xsd:string ; sh:minLength 1 ; sh:minCount 1 ; sh:maxCount 1 .
+life:TheirHomeKeyField sh:path life:theirHomeKey ; sh:datatype xsd:string ; sh:minLength 1 ; sh:minCount 1 ; sh:maxCount 1 .
+life:ChanceHalfField sh:path life:chanceHalf ; sh:datatype xsd:string ; sh:minLength 1 ; sh:minCount 1 ; sh:maxCount 1 .
+life:InVisitField sh:path life:inVisit ; sh:datatype xsd:string ; sh:minLength 1 ; sh:maxCount 1 .
+life:PairedByField sh:path life:pairedBy ; sh:class life:PairingDefinition ; sh:minCount 1 ; sh:maxCount 1 .
+life:OurPetField sh:path life:ourPet ; sh:class life:Creature ; sh:minCount 1 ; sh:maxCount 1 .
+life:CommonRulesField sh:path life:commonRules ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 .
+life:LooksField sh:path life:looks ; sh:class life:Appearance ; sh:minCount 1 ; sh:maxCount 1 .
+life:SpeciesField sh:path life:species ; sh:class life:SpeciesDefinition ; sh:minCount 1 ; sh:maxCount 1 .
+life:FirstSetField sh:path life:firstSet ; sh:class life:GeneSet ; sh:minCount 1 ; sh:maxCount 1 .
+life:SecondSetField sh:path life:secondSet ; sh:class life:GeneSet ; sh:minCount 1 ; sh:maxCount 1 .
+life:SeenStatesField sh:path life:seenStates ; sh:class life:SeenState .
+life:LastedSecondsField sh:path life:lastedSeconds ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 .
+life:HowField sh:path life:how ; sh:datatype life:HowLearned ; sh:minCount 1 ; sh:maxCount 1 .
+life:PartnerField sh:path life:partner ; sh:class life:Someone ; sh:maxCount 1 .
+life:FirsthandField sh:path life:firsthand ; sh:datatype xsd:boolean ; sh:maxCount 1 .
+life:ToHomeField sh:path life:toHome ; sh:class life:Home ; sh:minCount 1 ; sh:maxCount 1 .
 life:BlockField sh:path life:block ; sh:class life:BlockDefinition ; sh:minCount 1 ; sh:maxCount 1 .
 life:AddressField sh:path life:address ; sh:datatype xsd:string ; sh:minLength 1 ; sh:minCount 1 ; sh:maxCount 1 .
 life:OnSideField sh:path life:onSide ; sh:datatype life:BodySide ; sh:minCount 1 ; sh:maxCount 1 .
@@ -207,6 +227,9 @@ life:WorldRulesShape a sh:NodeShape ;
     sh:property [ sh:path life:occurrencesKeptHours ; sh:datatype xsd:double ; sh:minCount 1 ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:inputsKeptHours ; sh:datatype xsd:double ; sh:minCount 1 ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:impressionsKept ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:firstExperiencesKept ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:sharedExperiencesKept ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:experiencesKeptHours ; sh:datatype xsd:double ; sh:minCount 1 ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:sightingsKept ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ] .
 
 # =============================================================================
@@ -246,7 +269,7 @@ life:ExpectationTestShape a sh:NodeShape ;
     sh:targetClass life:ExpectationTest ;
     sh:closed true ;
     sh:ignoredProperties ( rdf:type ) ;
-    sh:property life:ExpectsField , life:AboutField ;
+    sh:property life:ExpectsField , life:AboutField , life:FirsthandField ;
     sh:property [ sh:path life:atLeast ; sh:datatype xsd:double ; sh:lessThan life:below ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:below ; sh:datatype xsd:double ; sh:maxCount 1 ] .
 
@@ -294,7 +317,7 @@ life:ExpectationFactorShape a sh:NodeShape ;
     sh:targetClass life:ExpectationFactor ;
     sh:closed true ;
     sh:ignoredProperties ( rdf:type ) ;
-    sh:property life:ExpectsField , life:AboutField , life:CurveField , life:InvertedField ;
+    sh:property life:ExpectsField , life:AboutField , life:FirsthandField , life:CurveField , life:InvertedField ;
     sh:property [ sh:path life:side ; sh:datatype life:Side ; sh:minCount 1 ; sh:maxCount 1 ] .
 
 life:HowWellFactorShape a sh:NodeShape ;
@@ -326,8 +349,8 @@ life:ParticipantsShape a sh:NodeShape ;
     sh:targetClass life:Participants ;
     sh:closed true ;
     sh:ignoredProperties ( rdf:type ) ;
-    sh:property [ sh:path life:doer ; sh:class life:Agent ; sh:maxCount 1 ] ;
-    sh:property [ sh:path life:other ; sh:class life:Agent ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:doer ; sh:class life:Someone ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:other ; sh:class life:Someone ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:thing ; sh:class life:Thing ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:place ; sh:class life:Place ; sh:maxCount 1 ] .
 
@@ -428,6 +451,7 @@ life:AddPlaceShape a sh:NodeShape ;
     sh:targetClass life:AddPlace ;
     sh:closed true ;
     sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:ToHomeField ;
     sh:property [ sh:path life:addsPlace ; sh:class life:PlaceKindDefinition ; sh:minCount 1 ; sh:maxCount 1 ] .
 
 life:AddCaretakerShape a sh:NodeShape ;
@@ -443,6 +467,33 @@ life:FoundShape a sh:NodeShape ;
     sh:property life:LocationField ;
     sh:property [ sh:path life:founds ; sh:class life:SpeciesDefinition ; sh:minCount 1 ; sh:maxCount 1 ] .
 
+life:EstablishHomeShape a sh:NodeShape ;
+    sh:targetClass life:EstablishHome ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property [ sh:path life:establishes ; sh:class life:HomeKindDefinition ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:ChangePolicyShape a sh:NodeShape ;
+    sh:targetClass life:ChangePolicy ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:ToHomeField ;
+    sh:property [ sh:path life:newPolicy ; sh:class life:HomePolicyDefinition ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:MoveCreatureShape a sh:NodeShape ;
+    sh:targetClass life:MoveCreature ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:LocationField ;
+    sh:property [ sh:path life:movesCreature ; sh:class life:Creature ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:NamePetShape a sh:NodeShape ;
+    sh:targetClass life:NamePet ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property [ sh:path life:names ; sh:class life:Creature ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:petName ; sh:datatype xsd:string ; sh:minLength 1 ; sh:minCount 1 ; sh:maxCount 1 ] .
+
 life:ClockOffsetShape a sh:NodeShape ;
     sh:targetClass life:ClockOffset ;
     sh:closed true ;
@@ -453,7 +504,7 @@ life:WarningSeenShape a sh:NodeShape ;
     sh:targetClass life:WarningSeen ;
     sh:closed true ;
     sh:ignoredProperties ( rdf:type ) ;
-    sh:property [ sh:path life:seenAilment ; sh:class life:Ailment ; sh:minCount 1 ; sh:maxCount 1 ] .
+    sh:property [ sh:path life:seenAilment ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ] .
 
 life:ConfirmAbsenceShape a sh:NodeShape ;
     sh:targetClass life:ConfirmAbsence ;

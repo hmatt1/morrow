@@ -3,8 +3,32 @@
   "@graph": [
     {
       "@id": "life:Story_Grandchild", "@type": "Story",
-      "tells": "In Fern's family the buds on the back once branched, and in Sedge's they did too, by themselves. A child of each carries that, but doesn't show it. Their own child gets it from both, and grows more on its back than either of its parents. The two parents are stand-ins: both live here only because this is told in one home, and one of them would really live with a friend.",
+      "tells": "In Fern's family the buds on the back once branched, and in Sedge's they did too, by themselves. A child of each carries that, but doesn't show it. The two live in different homes, become friends and have young. One of these gets it from both sides, and grows more on its back than either of its parents.",
+      "worlds": [
+        {
+          "world": "life:FernsWorld",
+          "holds": [
+            "life:FernsCottage",
+            "life:FernsRoom",
+            "life:Fern",
+            "life:ChildOfFern",
+            "life:FernsFriend",
+            "life:SedgesChildAbroad",
+            "life:SedgeAbroad",
+            "life:SedgesFriendAbroad"
+          ],
+          "inputs": [
+            {
+              "inputId": "the-egg", "second": 7776060, "sequence": 1,
+              "payload": { "claimsChild": "fen-12+sage-88/pairing/child/1", "location": { "inPlace": "life:FernsRoom" } }
+            }
+          ]
+        },
+        { "world": "life:SedgesWorld", "holds": ["life:SedgesCottage", "life:SedgesRoom", "life:Sedge", "life:SedgesFriend", "life:ChildOfSedge"] }
+      ],
+      "arrivals": [{ "newcomer": "life:Grandchild", "broughtBy": "the-egg" }],
       "must": [
+        { "childKey": "fen-12+sage-88/pairing/child/1", "claimedBy": "life:FernsCottage", "bySecond": 7776060 },
         {
           "inSomeWorld": [
             {
@@ -19,12 +43,272 @@
         }
       ]
     },
-
-    { "@id": "life:Home", "@type": "World", "lastBoundary": 7776000 },
-    { "@id": "life:Room", "@type": "Place", "placeKind": "life:PlaceKind_Room" },
+    {
+      "@id": "life:FernsWorld", "@type": "World", "lastBoundary": 7776000,
+      "pairings": [
+        {
+          "pairingKey": "fen-12+sage-88/pairing", "pairedBy": "life:Pairing_Friends", "inVisit": "fen-12+sage-88", "rulesVersion": 1,
+          "firstSide": {
+            "parentKey": "u1/pairing/child/1", "homeKey": "fen/1/2", "species": "life:Species_Morrow", "chanceHalf": "2d",
+            "firstSet": {
+              "blocks": [
+                {
+                  "block": "life:Block_Back",
+                  "sprouts": [
+                    {
+                      "address": "bud", "onRegion": "life:Region_Back", "along": 0.6, "around": 0.05, "leaning": 0.5, "turned": 0.1, "mirrored": true,
+                      "inheritedLevels": [
+                        { "quality": "life:Channel_Length", "level": 0.6 },
+                        { "quality": "life:Channel_Width", "level": 0.6 },
+                        { "quality": "life:Channel_Flatness", "level": 0.6 },
+                        { "quality": "life:Direction_Spread", "level": 1 }
+                      ]
+                    },
+                    {
+                      "address": "fern-line/extend/bud", "copiedFrom": "bud", "onSprout": "bud", "along": 1, "around": 0.05, "leaning": 0.5,
+                      "turned": 0.1,
+                      "inheritedLevels": [
+                        { "quality": "life:Channel_Length", "level": 0.6 },
+                        { "quality": "life:Channel_Width", "level": 0.6 },
+                        { "quality": "life:Channel_Flatness", "level": 0.6 },
+                        { "quality": "life:Direction_Spread", "level": 1 }
+                      ]
+                    },
+                    {
+                      "address": "fern-line/extend/tip", "copiedFrom": "fern-line/extend/bud", "onSprout": "fern-line/extend/bud", "along": 1,
+                      "around": 0.05, "leaning": 0.5, "turned": 0.1,
+                      "inheritedLevels": [
+                        { "quality": "life:Channel_Length", "level": 0.6 },
+                        { "quality": "life:Channel_Width", "level": 0.6 },
+                        { "quality": "life:Channel_Flatness", "level": 0.6 },
+                        { "quality": "life:Direction_Spread", "level": 1 }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            "secondSet": {
+              "blocks": [
+                {
+                  "block": "life:Block_Back",
+                  "sprouts": [
+                    {
+                      "address": "bud", "onRegion": "life:Region_Back", "along": 0.6, "around": 0.05, "leaning": 0.5, "turned": 0.1, "mirrored": true,
+                      "inheritedLevels": [
+                        { "quality": "life:Channel_Length", "level": 0.6 },
+                        { "quality": "life:Channel_Width", "level": 0.6 },
+                        { "quality": "life:Channel_Flatness", "level": 0.6 },
+                        { "quality": "life:Direction_Spread", "level": 1 }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "secondSide": {
+            "parentKey": "u2/pairing/child/1", "homeKey": "sage/1/2", "species": "life:Species_Morrow", "chanceHalf": "c8",
+            "firstSet": {
+              "blocks": [
+                {
+                  "block": "life:Block_Back",
+                  "sprouts": [
+                    {
+                      "address": "bud", "onRegion": "life:Region_Back", "along": 0.6, "around": 0.05, "leaning": 0.5, "turned": 0.1, "mirrored": true,
+                      "inheritedLevels": [
+                        { "quality": "life:Channel_Length", "level": 0.6 },
+                        { "quality": "life:Channel_Width", "level": 0.6 },
+                        { "quality": "life:Channel_Flatness", "level": 0.6 },
+                        { "quality": "life:Direction_Spread", "level": 1 }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            "secondSet": {
+              "blocks": [
+                {
+                  "block": "life:Block_Back",
+                  "sprouts": [
+                    {
+                      "address": "bud", "onRegion": "life:Region_Back", "along": 0.6, "around": 0.05, "leaning": 0.5, "turned": 0.1, "mirrored": true,
+                      "inheritedLevels": [
+                        { "quality": "life:Channel_Length", "level": 0.6 },
+                        { "quality": "life:Channel_Width", "level": 0.6 },
+                        { "quality": "life:Channel_Flatness", "level": 0.6 },
+                        { "quality": "life:Direction_Spread", "level": 1 }
+                      ]
+                    },
+                    {
+                      "address": "sedge-line/extend/bud", "copiedFrom": "bud", "onSprout": "bud", "along": 1, "around": 0.05, "leaning": 0.5,
+                      "turned": 0.1,
+                      "inheritedLevels": [
+                        { "quality": "life:Channel_Length", "level": 0.6 },
+                        { "quality": "life:Channel_Width", "level": 0.6 },
+                        { "quality": "life:Channel_Flatness", "level": 0.6 },
+                        { "quality": "life:Direction_Spread", "level": 1 }
+                      ]
+                    },
+                    {
+                      "address": "sedge-line/extend/tip", "copiedFrom": "sedge-line/extend/bud", "onSprout": "sedge-line/extend/bud", "along": 1,
+                      "around": 0.05, "leaning": 0.5, "turned": 0.1,
+                      "inheritedLevels": [
+                        { "quality": "life:Channel_Length", "level": 0.6 },
+                        { "quality": "life:Channel_Width", "level": 0.6 },
+                        { "quality": "life:Channel_Flatness", "level": 0.6 },
+                        { "quality": "life:Direction_Spread", "level": 1 }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "children": [
+            {
+              "childKey": "fen-12+sage-88/pairing/child/1", "geneticOrigin": "fen-12+sage-88/pairing/origin/1", "forHome": "fen/1/2",
+              "species": "life:Species_Morrow",
+              "firstSet": {
+                "blocks": [
+                  {
+                    "block": "life:Block_Back",
+                    "sprouts": [
+                      {
+                        "address": "bud", "onRegion": "life:Region_Back", "along": 0.6, "around": 0.05, "leaning": 0.5, "turned": 0.1,
+                        "mirrored": true,
+                        "inheritedLevels": [
+                          { "quality": "life:Channel_Length", "level": 0.6 },
+                          { "quality": "life:Channel_Width", "level": 0.6 },
+                          { "quality": "life:Channel_Flatness", "level": 0.6 },
+                          { "quality": "life:Direction_Spread", "level": 1 }
+                        ]
+                      },
+                      {
+                        "address": "fern-line/extend/bud", "copiedFrom": "bud", "onSprout": "bud", "along": 1, "around": 0.05, "leaning": 0.5,
+                        "turned": 0.1,
+                        "inheritedLevels": [
+                          { "quality": "life:Channel_Length", "level": 0.6 },
+                          { "quality": "life:Channel_Width", "level": 0.6 },
+                          { "quality": "life:Channel_Flatness", "level": 0.6 },
+                          { "quality": "life:Direction_Spread", "level": 1 }
+                        ]
+                      },
+                      {
+                        "address": "fern-line/extend/tip", "copiedFrom": "fern-line/extend/bud", "onSprout": "fern-line/extend/bud", "along": 1,
+                        "around": 0.05, "leaning": 0.5, "turned": 0.1,
+                        "inheritedLevels": [
+                          { "quality": "life:Channel_Length", "level": 0.6 },
+                          { "quality": "life:Channel_Width", "level": 0.6 },
+                          { "quality": "life:Channel_Flatness", "level": 0.6 },
+                          { "quality": "life:Direction_Spread", "level": 1 }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "secondSet": {
+                "blocks": [
+                  {
+                    "block": "life:Block_Back",
+                    "sprouts": [
+                      {
+                        "address": "bud", "onRegion": "life:Region_Back", "along": 0.6, "around": 0.05, "leaning": 0.5, "turned": 0.1,
+                        "mirrored": true,
+                        "inheritedLevels": [
+                          { "quality": "life:Channel_Length", "level": 0.6 },
+                          { "quality": "life:Channel_Width", "level": 0.6 },
+                          { "quality": "life:Channel_Flatness", "level": 0.6 },
+                          { "quality": "life:Direction_Spread", "level": 1 }
+                        ]
+                      },
+                      {
+                        "address": "sedge-line/extend/bud", "copiedFrom": "bud", "onSprout": "bud", "along": 1, "around": 0.05, "leaning": 0.5,
+                        "turned": 0.1,
+                        "inheritedLevels": [
+                          { "quality": "life:Channel_Length", "level": 0.6 },
+                          { "quality": "life:Channel_Width", "level": 0.6 },
+                          { "quality": "life:Channel_Flatness", "level": 0.6 },
+                          { "quality": "life:Direction_Spread", "level": 1 }
+                        ]
+                      },
+                      {
+                        "address": "sedge-line/extend/tip", "copiedFrom": "sedge-line/extend/bud", "onSprout": "sedge-line/extend/bud", "along": 1,
+                        "around": 0.05, "leaning": 0.5, "turned": 0.1,
+                        "inheritedLevels": [
+                          { "quality": "life:Channel_Length", "level": 0.6 },
+                          { "quality": "life:Channel_Width", "level": 0.6 },
+                          { "quality": "life:Channel_Flatness", "level": 0.6 },
+                          { "quality": "life:Direction_Spread", "level": 1 }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "childKey": "fen-12+sage-88/pairing/child/2", "geneticOrigin": "fen-12+sage-88/pairing/origin/2", "forHome": "sage/1/2",
+              "species": "life:Species_Morrow",
+              "firstSet": {
+                "blocks": [
+                  {
+                    "block": "life:Block_Back",
+                    "sprouts": [
+                      {
+                        "address": "bud", "onRegion": "life:Region_Back", "along": 0.6, "around": 0.05, "leaning": 0.5, "turned": 0.1,
+                        "mirrored": true,
+                        "inheritedLevels": [
+                          { "quality": "life:Channel_Length", "level": 0.6 },
+                          { "quality": "life:Channel_Width", "level": 0.6 },
+                          { "quality": "life:Channel_Flatness", "level": 0.6 },
+                          { "quality": "life:Direction_Spread", "level": 1 }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "secondSet": {
+                "blocks": [
+                  {
+                    "block": "life:Block_Back",
+                    "sprouts": [
+                      {
+                        "address": "bud", "onRegion": "life:Region_Back", "along": 0.6, "around": 0.05, "leaning": 0.5, "turned": 0.1,
+                        "mirrored": true,
+                        "inheritedLevels": [
+                          { "quality": "life:Channel_Length", "level": 0.6 },
+                          { "quality": "life:Channel_Width", "level": 0.6 },
+                          { "quality": "life:Channel_Flatness", "level": 0.6 },
+                          { "quality": "life:Direction_Spread", "level": 1 }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "@id": "life:FernsCottage", "@type": "Home", "homeKind": "life:HomeKind_Cottage", "key": "fen/1/2",
+      "reservations": [{ "pairingKey": "fen-12+sage-88/pairing", "childKey": "fen-12+sage-88/pairing/child/1" }]
+    },
+    { "@id": "life:FernsRoom", "@type": "Place", "placeKind": "life:PlaceKind_Room", "home": "life:FernsCottage" },
+    {
+      "@id": "life:Fern", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
+      "whereabouts": { "inPlace": "life:FernsRoom" }, "key": "fen/1/5"
+    },
+    { "@id": "life:FernsFriend", "@type": "Outsider", "key": "ivy/1/5", "geneticOrigin": "ivy/1/5", "descent": { "foundedIn": "ivy" } },
     {
       "@id": "life:ChildOfFern", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
-      "whereabouts": { "inPlace": "life:Room" },
+      "whereabouts": { "inPlace": "life:FernsRoom" }, "key": "u1/pairing/child/1", "geneticOrigin": "u1/pairing/origin/1",
+      "descent": { "firstParent": "life:Fern", "secondParent": "life:FernsFriend" },
       "firstSet": {
         "blocks": [
           {
@@ -33,21 +317,28 @@
               {
                 "address": "bud", "onRegion": "life:Region_Back", "along": 0.6, "around": 0.05, "leaning": 0.5, "turned": 0.1, "mirrored": true,
                 "inheritedLevels": [
-                  { "quality": "life:Channel_Length", "level": 0.6 }, { "quality": "life:Channel_Width", "level": 0.6 }, { "quality": "life:Channel_Flatness", "level": 0.6 },
+                  { "quality": "life:Channel_Length", "level": 0.6 },
+                  { "quality": "life:Channel_Width", "level": 0.6 },
+                  { "quality": "life:Channel_Flatness", "level": 0.6 },
                   { "quality": "life:Direction_Spread", "level": 1 }
                 ]
               },
               {
                 "address": "fern-line/extend/bud", "copiedFrom": "bud", "onSprout": "bud", "along": 1, "around": 0.05, "leaning": 0.5, "turned": 0.1,
                 "inheritedLevels": [
-                  { "quality": "life:Channel_Length", "level": 0.6 }, { "quality": "life:Channel_Width", "level": 0.6 }, { "quality": "life:Channel_Flatness", "level": 0.6 },
+                  { "quality": "life:Channel_Length", "level": 0.6 },
+                  { "quality": "life:Channel_Width", "level": 0.6 },
+                  { "quality": "life:Channel_Flatness", "level": 0.6 },
                   { "quality": "life:Direction_Spread", "level": 1 }
                 ]
               },
               {
-                "address": "fern-line/extend/tip", "copiedFrom": "fern-line/extend/bud", "onSprout": "fern-line/extend/bud", "along": 1, "around": 0.05, "leaning": 0.5, "turned": 0.1,
+                "address": "fern-line/extend/tip", "copiedFrom": "fern-line/extend/bud", "onSprout": "fern-line/extend/bud", "along": 1,
+                "around": 0.05, "leaning": 0.5, "turned": 0.1,
                 "inheritedLevels": [
-                  { "quality": "life:Channel_Length", "level": 0.6 }, { "quality": "life:Channel_Width", "level": 0.6 }, { "quality": "life:Channel_Flatness", "level": 0.6 },
+                  { "quality": "life:Channel_Length", "level": 0.6 },
+                  { "quality": "life:Channel_Width", "level": 0.6 },
+                  { "quality": "life:Channel_Flatness", "level": 0.6 },
                   { "quality": "life:Direction_Spread", "level": 1 }
                 ]
               }
@@ -63,7 +354,9 @@
               {
                 "address": "bud", "onRegion": "life:Region_Back", "along": 0.6, "around": 0.05, "leaning": 0.5, "turned": 0.1, "mirrored": true,
                 "inheritedLevels": [
-                  { "quality": "life:Channel_Length", "level": 0.6 }, { "quality": "life:Channel_Width", "level": 0.6 }, { "quality": "life:Channel_Flatness", "level": 0.6 },
+                  { "quality": "life:Channel_Length", "level": 0.6 },
+                  { "quality": "life:Channel_Width", "level": 0.6 },
+                  { "quality": "life:Channel_Flatness", "level": 0.6 },
                   { "quality": "life:Direction_Spread", "level": 1 }
                 ]
               }
@@ -72,9 +365,24 @@
         ]
       }
     },
+    { "@id": "life:SedgeAbroad", "@type": "Outsider", "key": "sage/1/5", "geneticOrigin": "sage/1/5", "descent": { "foundedIn": "sage" } },
+    { "@id": "life:SedgesFriendAbroad", "@type": "Outsider", "key": "moor/1/5", "geneticOrigin": "moor/1/5", "descent": { "foundedIn": "moor" } },
+    {
+      "@id": "life:SedgesChildAbroad", "@type": "Outsider", "key": "u2/pairing/child/1", "geneticOrigin": "u2/pairing/origin/1",
+      "descent": { "firstParent": "life:SedgeAbroad", "secondParent": "life:SedgesFriendAbroad" }
+    },
+    { "@id": "life:SedgesWorld", "@type": "World", "lastBoundary": 7776000 },
+    { "@id": "life:SedgesCottage", "@type": "Home", "homeKind": "life:HomeKind_Cottage", "key": "sage/1/2" },
+    { "@id": "life:SedgesRoom", "@type": "Place", "placeKind": "life:PlaceKind_Room", "home": "life:SedgesCottage" },
+    {
+      "@id": "life:Sedge", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
+      "whereabouts": { "inPlace": "life:SedgesRoom" }, "key": "sage/1/5"
+    },
+    { "@id": "life:SedgesFriend", "@type": "Outsider", "key": "moor/1/5", "geneticOrigin": "moor/1/5", "descent": { "foundedIn": "moor" } },
     {
       "@id": "life:ChildOfSedge", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
-      "whereabouts": { "inPlace": "life:Room" },
+      "whereabouts": { "inPlace": "life:SedgesRoom" }, "key": "u2/pairing/child/1", "geneticOrigin": "u2/pairing/origin/1",
+      "descent": { "firstParent": "life:Sedge", "secondParent": "life:SedgesFriend" },
       "firstSet": {
         "blocks": [
           {
@@ -83,7 +391,9 @@
               {
                 "address": "bud", "onRegion": "life:Region_Back", "along": 0.6, "around": 0.05, "leaning": 0.5, "turned": 0.1, "mirrored": true,
                 "inheritedLevels": [
-                  { "quality": "life:Channel_Length", "level": 0.6 }, { "quality": "life:Channel_Width", "level": 0.6 }, { "quality": "life:Channel_Flatness", "level": 0.6 },
+                  { "quality": "life:Channel_Length", "level": 0.6 },
+                  { "quality": "life:Channel_Width", "level": 0.6 },
+                  { "quality": "life:Channel_Flatness", "level": 0.6 },
                   { "quality": "life:Direction_Spread", "level": 1 }
                 ]
               }
@@ -99,86 +409,28 @@
               {
                 "address": "bud", "onRegion": "life:Region_Back", "along": 0.6, "around": 0.05, "leaning": 0.5, "turned": 0.1, "mirrored": true,
                 "inheritedLevels": [
-                  { "quality": "life:Channel_Length", "level": 0.6 }, { "quality": "life:Channel_Width", "level": 0.6 }, { "quality": "life:Channel_Flatness", "level": 0.6 },
+                  { "quality": "life:Channel_Length", "level": 0.6 },
+                  { "quality": "life:Channel_Width", "level": 0.6 },
+                  { "quality": "life:Channel_Flatness", "level": 0.6 },
                   { "quality": "life:Direction_Spread", "level": 1 }
                 ]
               },
               {
                 "address": "sedge-line/extend/bud", "copiedFrom": "bud", "onSprout": "bud", "along": 1, "around": 0.05, "leaning": 0.5, "turned": 0.1,
                 "inheritedLevels": [
-                  { "quality": "life:Channel_Length", "level": 0.6 }, { "quality": "life:Channel_Width", "level": 0.6 }, { "quality": "life:Channel_Flatness", "level": 0.6 },
+                  { "quality": "life:Channel_Length", "level": 0.6 },
+                  { "quality": "life:Channel_Width", "level": 0.6 },
+                  { "quality": "life:Channel_Flatness", "level": 0.6 },
                   { "quality": "life:Direction_Spread", "level": 1 }
                 ]
               },
               {
-                "address": "sedge-line/extend/tip", "copiedFrom": "sedge-line/extend/bud", "onSprout": "sedge-line/extend/bud", "along": 1, "around": 0.05, "leaning": 0.5, "turned": 0.1,
+                "address": "sedge-line/extend/tip", "copiedFrom": "sedge-line/extend/bud", "onSprout": "sedge-line/extend/bud", "along": 1,
+                "around": 0.05, "leaning": 0.5, "turned": 0.1,
                 "inheritedLevels": [
-                  { "quality": "life:Channel_Length", "level": 0.6 }, { "quality": "life:Channel_Width", "level": 0.6 }, { "quality": "life:Channel_Flatness", "level": 0.6 },
-                  { "quality": "life:Direction_Spread", "level": 1 }
-                ]
-              }
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "@id": "life:Grandchild", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 7776000,
-      "key": "grandchild", "geneticOrigin": "grandchild", "descent": { "firstParent": "life:ChildOfFern", "secondParent": "life:ChildOfSedge" },
-      "whereabouts": { "inPlace": "life:Room" },
-      "firstSet": {
-        "blocks": [
-          {
-            "block": "life:Block_Back",
-            "sprouts": [
-              {
-                "address": "bud", "onRegion": "life:Region_Back", "along": 0.6, "around": 0.05, "leaning": 0.5, "turned": 0.1, "mirrored": true,
-                "inheritedLevels": [
-                  { "quality": "life:Channel_Length", "level": 0.6 }, { "quality": "life:Channel_Width", "level": 0.6 }, { "quality": "life:Channel_Flatness", "level": 0.6 },
-                  { "quality": "life:Direction_Spread", "level": 1 }
-                ]
-              },
-              {
-                "address": "fern-line/extend/bud", "copiedFrom": "bud", "onSprout": "bud", "along": 1, "around": 0.05, "leaning": 0.5, "turned": 0.1,
-                "inheritedLevels": [
-                  { "quality": "life:Channel_Length", "level": 0.6 }, { "quality": "life:Channel_Width", "level": 0.6 }, { "quality": "life:Channel_Flatness", "level": 0.6 },
-                  { "quality": "life:Direction_Spread", "level": 1 }
-                ]
-              },
-              {
-                "address": "fern-line/extend/tip", "copiedFrom": "fern-line/extend/bud", "onSprout": "fern-line/extend/bud", "along": 1, "around": 0.05, "leaning": 0.5, "turned": 0.1,
-                "inheritedLevels": [
-                  { "quality": "life:Channel_Length", "level": 0.6 }, { "quality": "life:Channel_Width", "level": 0.6 }, { "quality": "life:Channel_Flatness", "level": 0.6 },
-                  { "quality": "life:Direction_Spread", "level": 1 }
-                ]
-              }
-            ]
-          }
-        ]
-      },
-      "secondSet": {
-        "blocks": [
-          {
-            "block": "life:Block_Back",
-            "sprouts": [
-              {
-                "address": "bud", "onRegion": "life:Region_Back", "along": 0.6, "around": 0.05, "leaning": 0.5, "turned": 0.1, "mirrored": true,
-                "inheritedLevels": [
-                  { "quality": "life:Channel_Length", "level": 0.6 }, { "quality": "life:Channel_Width", "level": 0.6 }, { "quality": "life:Channel_Flatness", "level": 0.6 },
-                  { "quality": "life:Direction_Spread", "level": 1 }
-                ]
-              },
-              {
-                "address": "sedge-line/extend/bud", "copiedFrom": "bud", "onSprout": "bud", "along": 1, "around": 0.05, "leaning": 0.5, "turned": 0.1,
-                "inheritedLevels": [
-                  { "quality": "life:Channel_Length", "level": 0.6 }, { "quality": "life:Channel_Width", "level": 0.6 }, { "quality": "life:Channel_Flatness", "level": 0.6 },
-                  { "quality": "life:Direction_Spread", "level": 1 }
-                ]
-              },
-              {
-                "address": "sedge-line/extend/tip", "copiedFrom": "sedge-line/extend/bud", "onSprout": "sedge-line/extend/bud", "along": 1, "around": 0.05, "leaning": 0.5, "turned": 0.1,
-                "inheritedLevels": [
-                  { "quality": "life:Channel_Length", "level": 0.6 }, { "quality": "life:Channel_Width", "level": 0.6 }, { "quality": "life:Channel_Flatness", "level": 0.6 },
+                  { "quality": "life:Channel_Length", "level": 0.6 },
+                  { "quality": "life:Channel_Width", "level": 0.6 },
+                  { "quality": "life:Channel_Flatness", "level": 0.6 },
                   { "quality": "life:Direction_Spread", "level": 1 }
                 ]
               }

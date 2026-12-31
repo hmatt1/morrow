@@ -96,6 +96,12 @@ life:about a owl:DatatypeProperty ;
     rdfs:range life:Role ;
     rdfs:comment "Whom or what it is expected of." .
 
+life:firsthand a owl:DatatypeProperty ;
+    life:defaultsTo false ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:ExpectationTest life:ExpectationFactor ) ] ;
+    rdfs:range xsd:boolean ;
+    rdfs:comment "Whether only what Self has lived through with that very individual as its partner counts: nothing it expects of its kind, nothing it has watched, and nothing in which the individual was no partner." .
+
 life:circumstance a owl:ObjectProperty ;
     rdfs:domain life:CircumstanceTest ;
     rdfs:range life:CircumstanceDefinition ;
@@ -167,9 +173,9 @@ life:onlyWhen a owl:ObjectProperty ;
     rdfs:comment "It applies only while every one of these passes. Without any it always applies. An action's are looked at when it is about to start. A creature's own body, place and state are read as they are then." .
 
 life:scaledBy a owl:ObjectProperty ;
-    rdfs:domain [ a owl:Class ; owl:unionOf ( life:InfluenceDefinition life:DriveDefinition life:Emission life:Pull life:ReadingDefinition life:MutationDefinition ) ] ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:InfluenceDefinition life:DriveDefinition life:Emission life:Pull life:ReadingDefinition life:MutationDefinition life:DimensionDefinition life:Delay ) ] ;
     rdfs:range life:Factor ;
-    rdfs:comment "What makes it smaller: it is multiplied by all of these, so any one at 0 stops it. Without any it is at full." .
+    rdfs:comment "What makes it smaller: it is multiplied by all of these, so any one at 0 stops it. Without any it is at full. In a dimension that is all new evidence, and in a delay how many hours it looks back." .
 
 # =============================================================================
 # Emissions

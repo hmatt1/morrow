@@ -15,7 +15,7 @@ from rdflib import OWL, RDF, RDFS, SH, XSD, Graph, Literal, URIRef
 from rdflib.collection import Collection
 from rdflib.term import Node
 
-from .model import BOUNDS, ENFORCERS, LIFE, ROOTS, Component, Entry, Field, Ontology, enforces, label_of, name_of, with_rule
+from .model import BOUNDS, ENFORCERS, LIFE, ROOTS, Class, Component, Entry, Field, Ontology, enforces, label_of, name_of, with_rule
 
 SCALAR_RANGES = {XSD.string, XSD.integer, XSD.double, XSD.boolean}
 SECONDS_IN_A_DAY = 24 * 60 * 60
@@ -295,11 +295,72 @@ def component_field_problems(o: Ontology, c: Component, f: Field, concrete: set[
             yield f"names {name}, which is not a field of {f.range}"
     if (f.bound.how == "keepsAtMost") != bool(f.bound.forgets_lowest):
         yield "needs forgetsLowest together with keepsAtMost, and only then"
+    if (kept := f.bound.never_forgets) is not None:
+        about = {record.fields[name].range for record in records for name in f.identified_by if name in record.fields}
+        if f.bound.how != "keepsAtMost" or not any(o.descendants(LIFE[kept]) & o.descendants(LIFE[name]) for name in about):
+            yield f"neverForgets a {kept}, but it has no limit or nothing that tells its records apart can be one"
     if f.bound.how in ("keepsAtMost", "keepsHours") and f.bound.limit not in o.classes["WorldRulesDefinition"].fields:
         yield f"must give {f.bound.how} the name of a field of WorldRulesDefinition, because numbers live in data"
 
 
+# ---- What is held by there being no way to write it ----
+
+# What a creature is made of and grows by, with everything of its kind. Something unknown could be any of it.
+MAKINGS = ("Heritable", "BlockDefinition", "RegionDefinition", "MutationDefinition", "Unknown")
+
+# What a pet has inherited, become and been part of. None of it is ever set twice.
+FOR_GOOD = ("Identity", "Lineage", "Pethood", "Genome", "CommittedTraits", "CommittedBody", "Portraits", "Pairings", "Deliveries")
+
+
+def held_in(o: Ontology, cls: Class, seen: frozenset[str] = frozenset()) -> Iterator[tuple[str, Field]]:
+    """Every field of a class and of whatever can be written inside it, with the way there."""
+    for f in cls.fields.values():
+        yield f.name, f
+        for inner in o.kinds_of(f.range) if f.kind == "nested" else ():
+            if inner.name not in seen:
+                yield from ((f"{f.name}.{path}", deep) for path, deep in held_in(o, inner, seen | {inner.name}))
+
+
+@enforces("Game 13", by="Schema")
+def check_player_never_designs(o: Ontology) -> list[str]:
+    """No input a player can give has a field that could name a gene, a sprout, a channel, a direction, a part of a body or a level of
+    one. A founder is asked for by its species alone, and a child comes from what two homes agreed on."""
+    makings = {cls for name in MAKINGS for cls in o.descendants(LIFE[name])}
+    told = {cls.name for name in ("Request", "Message") for cls in o.kinds_of(name)}
+    unclear = [payload.name for payload in o.kinds_of("Payload") if payload.name not in told]
+    problems = [f"{name} is neither a Request nor a Message, so nothing says whether a player can give it" for name in unclear]
+    return problems + [
+        f"{request.name}.{path} could hold a {f.range}, but a player shapes a pet and never designs one"
+        for request in o.kinds_of("Request")
+        for path, f in held_in(o, request)
+        if o.descendants(LIFE[f.range]) & makings
+    ]
+
+
+@enforces("Living pets 4", by="Schema")
+def check_nothing_is_rewritten(o: Ontology) -> list[str]:
+    """What a pet inherited, has become and was part of can be set once and never changed, and wherever content from another version of the
+    game can come in there is a field that keeps it whole."""
+    problems = []
+    for name in FOR_GOOD:
+        if not isinstance(c := o.classes.get(name), Component) or not c.write_once:
+            problems.append(f"{name} must be a writeOnce component, because it says what a pet carries or has become")
+    for name in ("GeneSet", "Block", "Appearance"):
+        if name not in o.classes or "unknowns" not in o.classes[name].fields:
+            problems.append(f"{name} must have unknowns, or what this version doesn't know would be lost")
+    return problems
+
+
 # ---- Rules ----
+
+
+def lifted_rules(o: Ontology) -> list[str]:
+    """The rules that were taken out, for the build to report, with what no longer holds them."""
+    held: dict[str, list[str]] = {}
+    for e in [*ENFORCERS, *o.shape_enforcers()]:
+        if o.is_lifted(e.rule):
+            held.setdefault(e.rule, []).append(e.name)
+    return [f"rule {rule} isn't in rules.ttl, so these let everything pass: {', '.join(names)}" for rule, names in held.items()]
 
 
 def check_rules(o: Ontology) -> list[str]:
@@ -324,7 +385,8 @@ def check_rules(o: Ontology) -> list[str]:
         rule = o.rules.get(e.rule)
         name = e.name or "something still to be written"
         if rule is None:
-            problems.append(f"{name} enforces {e.rule}, which is not a rule")
+            if not o.is_lifted(e.rule):
+                problems.append(f"{name} enforces {e.rule}, which is not a rule")
         elif e.by not in rule.enforced_by:
             problems.append(f"{name} holds rule {e.rule} as a {e.by}, but the rule doesn't say so in enforcedBy")
     return sorted(set(problems))
@@ -355,6 +417,7 @@ def check_names(o: Ontology) -> list[str]:
     return problems
 
 
+@enforces("Ontology 9")
 def check_samples_stay_apart(o: Ontology) -> list[str]:
     """Nothing outside ontology/samples names anything in it, so every sample can be thrown away."""
     samples = {name for name in o.entries if o.is_sample(name)}
@@ -384,7 +447,7 @@ def check_retired(o: Ontology) -> list[str]:
 # ---- Shapes ----
 
 # The last schema its shapes had nothing against, so that it isn't checked again for every change of data.
-SOUND: set[tuple[Graph, Graph]] = set()
+SOUND: set[tuple[Graph, Graph, frozenset[str]]] = set()
 
 
 def shape_problems(o: Ontology, data: Graph, beside: Graph | None = None) -> list[str]:
@@ -396,26 +459,28 @@ def shape_problems(o: Ontology, data: Graph, beside: Graph | None = None) -> lis
     focus = None if beside is None else sorted({node for node in data.subjects() if isinstance(node, URIRef)})
     whole = data if beside is None else data + beside
     _, results, _ = shacl_validate(whole, shacl_graph=o.shapes, ont_graph=o.schema, inference="none", advanced=True, focus_nodes=focus)
-    labels = {rule.uri: label for label, rule in o.rules.items()}
     problems = set()
     for result in results.subjects(RDF.type, SH.ValidationResult):
+        rule = o.shapes.value(results.value(result, SH.sourceShape), LIFE.enforces)
+        if rule is not None and o.is_lifted(o.rule_label(rule)):
+            continue
         focus = label_of(results.value(result, SH.focusNode))
         path, value = results.value(result, SH.resultPath), results.value(result, SH.value)
         where = f"{focus}.{name_of(path)}" if isinstance(path, URIRef) else focus
         got = f" (got {label_of(value)})" if value is not None and label_of(value) != focus else ""
         problem = f"{at(o, where)}: {results.value(result, SH.resultMessage)}{got}"
-        rule = o.shapes.value(results.value(result, SH.sourceShape), LIFE.enforces)
-        problems.add(with_rule(problem, labels.get(rule, name_of(rule))) if rule is not None else problem)
+        problems.add(with_rule(problem, o.rule_label(rule)) if rule is not None else problem)
     return sorted(problems)
 
 
 def check_schema_shapes(o: Ontology) -> list[str]:
     """The schema is checked by itself: beside the data, pyshacl takes only the classes from it and none of its annotations."""
-    if (o.schema, o.shapes) not in SOUND:
+    known = o.schema, o.shapes, frozenset(o.rules)
+    if known not in SOUND:
         if problems := shape_problems(o, o.schema):
             return problems
         SOUND.clear()
-        SOUND.add((o.schema, o.shapes))
+        SOUND.add(known)
     return []
 
 
@@ -456,8 +521,21 @@ def check_systems(o: Ontology) -> list[str]:
     return problems
 
 
-# What an egg never has. Whether it could is the game's choice: this is a check, and nothing in the vocabulary.
+# What a pet's egg never has. Whether it could is the game's choice, and nothing in the vocabulary.
 ONLY_HATCHED = ("Ailments", "Death")
+
+
+@enforces("Game 10")
+def check_eggs_are_safe(o: Ontology) -> list[str]:
+    """No system that could make a creature ill or end its life is ever handed an egg."""
+    problems = []
+    for s in o.systems():
+        if "Creature" in s["runsFor"] and s["during"] != "Hatched":
+            wrong = [name for name in ONLY_HATCHED if name in s["writes"]]
+            problems += [f"{at(o, s.name)} writes {name}, so it can only run for the hatched: an egg has none" for name in wrong]
+        if "World" in s["runsFor"] and "Death" in s["writes"]:
+            problems.append(f"{at(o, s.name)} writes Death, so it must run for a Creature that has hatched, and never be handed an egg")
+    return problems
 
 
 def phase_problems(o: Ontology, s: Entry) -> Iterator[str]:
@@ -467,10 +545,6 @@ def phase_problems(o: Ontology, s: Entry) -> Iterator[str]:
             yield f"runs for {name}, who lives elsewhere: another world does that"
     if ("Creature" in s["runsFor"]) != ("during" in s.values):
         yield "must say in during whether it runs for eggs, the hatched or both, if it runs for a Creature and only then"
-    if "Creature" in s["runsFor"] and s["during"] != "Hatched":
-        yield from (f"writes {name}, so it can only run for the hatched: an egg has none" for name in ONLY_HATCHED if name in s["writes"])
-    if "World" in s["runsFor"] and "Death" in s["writes"]:
-        yield "writes Death, so it must run for a Creature that has hatched, and never be handed an egg"
 
 
 def check_outsiders(o: Ontology) -> list[str]:
@@ -480,6 +554,46 @@ def check_outsiders(o: Ontology) -> list[str]:
         ancestors = {name_of(cls) for cls in o.ancestors(LIFE[entity.name])}
         wrong = [cls for cls in ("Agent", "Receiver", "Source") if cls in ancestors]
         problems += [f"{entity.name} lives elsewhere, so it can't be a {cls} here" for cls in wrong]
+    return problems
+
+
+def check_visiting(o: Ontology) -> list[str]:
+    """What can be done with a guest is for the two alone: neither world can take, use, move or make anything of the other's."""
+    problems = []
+    for action in (a for a in o.all("ActionDefinition") if "Guest" in a["otherIs"]):
+        if action["performedBy"] != "Creature":
+            problems.append(f"{at(o, action.name)} is for a Guest, so a Creature does it: only pets meet, and nobody cares for another's")
+        if with_what := sorted(set(action["involves"]) - {"Other"}):
+            problems.append(f"{at(o, action.name)} is for a Guest, so it can't involve a {with_what[0]}: the other world has none of ours")
+        changes = [key for key in ("moves", "makes") if action[key]]
+        problems += [f"{at(o, action.name)} is for a Guest, but {key} something, and a visit changes nothing" for key in changes]
+    for pairing in o.all("PairingDefinition"):
+        wanted = {"Visit": "Guest", "Home": "Hatched"}
+        for where in pairing["meetIn"]:
+            wrong = [
+                name for name in pairing["play"] if o.is_kind_of(name, "ActionDefinition") and wanted[where] not in o.entry(name)["otherIs"]
+            ]
+            problems += [f"{at(o, pairing.name)} asks for {name}, which nobody can do with a {wanted[where]}" for name in wrong]
+    return problems
+
+
+def check_homes(o: Ontology) -> list[str]:
+    """A policy asks only what a home has, and never forgets whom the home has promised a place."""
+    problems = []
+    for policy in o.all("HomePolicyDefinition"):
+        for part in reached(o, policy["admitWhen"]):
+            if not part.get("quantity"):
+                continue
+            made_of = [o.entry(name) for name in sorted(behind(o, part["quantity"]))]
+            counts = [e["reckonedFrom"] for e in made_of if e.cls.name == "ReadingDefinition"]
+            wrong = [e.name for e in made_of if e.cls.name != "ReadingDefinition"]
+            wrong += [r.label for r in counts if r.cls.name != "Ratio" and r.get("within") != "Home"]
+            if wrong:
+                problems.append(f"{at(o, part.label)} depends on {wrong[0]}, but a home has nothing except who and what is in it")
+            forgetful = [r.label for r in counts if "Eggs" in (r.get("includes") or ()) and "Reserved" not in r["includes"]]
+            problems += [
+                f"{at(o, label)} counts Eggs and not Reserved, so a place promised to a child could go to another" for label in forgetful
+            ]
     return problems
 
 
@@ -544,7 +658,7 @@ def owner_of(o: Ontology, quantity: str) -> str | None:
     """What has a quantity: a Creature, Thing or Place. None when all of them can, as with a signal or how many are around."""
     entry = o.entry(quantity)
     if entry.cls.name == "ReadingDefinition":
-        if entry["reckonedFrom"].cls.name == "BodyMeasure":
+        if entry["reckonedFrom"].cls.name in ("BodyMeasure", "Age"):
             return "Creature"
         return next((owner for name in sorted(behind(o, quantity) - {quantity}) if (owner := owner_of(o, name))), None)
     return {"StateDefinition": entry.get("describes"), "SignalDefinition": None}.get(entry.cls.name, "Creature")
@@ -591,6 +705,12 @@ def scopes(o: Ontology, d: Entry) -> dict[str, Scope]:
         return {"emits": Scope(alone | {"Doer"}, True, why), **dict.fromkeys(("setsInWhen", "clearsWhen"), Scope(alone, True, why))}
     if kind == "DriveDefinition":
         return {"scaledBy": Scope(alone, True, why)}
+    if kind == "DimensionDefinition":
+        return dict.fromkeys(("scaledBy", "watchingScaledBy", "delay"), Scope(alone, True, why))
+    if kind == "PairingDefinition":
+        return dict.fromkeys(("liking", "alsoWhen"), Scope(alone | {"Other"}, True, "a pairing is between Self and Other alone"))
+    if kind == "HomePolicyDefinition":
+        return {"admitWhen": Scope(alone, False, why)}
     if kind == "SpeciesDefinition":
         return dict.fromkeys(("hatchesWhen", "travelScaledBy"), Scope(alone, True, why))
     if kind in ("ReadingDefinition", "MutationDefinition"):

@@ -25,16 +25,21 @@ What there is, from ontology/data, and from ontology/samples unless it is loaded
 such as stories. It collects what is wrong in `problems`, each with its file, entry and field.
 
 Rules: `o.rules["Game 4"]` is a `Rule` from ontology/rules.ttl. A check that holds one says so with `@enforces("Game 4")`, which also
-ends its messages with the rule. A shape says it with life:enforces. `awaits` is for a rule whose check isn't written yet.
+ends its messages with the rule. A shape says it with life:enforces. `awaits` is for a rule whose check isn't written yet. A rule of a
+group that says canBeLifted can be taken out of rules.ttl: then `o.is_lifted("Game 9")`, and what held it lets everything pass.
+
+Directions: ontology/samples/directions has a folder for each way the game could go. `load(root, direction="hard-limit")` lays one over
+the samples: what it declares takes the place of a sample with the same name. It is data and nothing else.
 """
 
 from __future__ import annotations
 
 import functools
+import hashlib
 import json
 import math
 import re
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -51,6 +56,8 @@ CONTEXT = "context.jsonld"
 
 # The folder in ontology/ with everything that is there only to try things out.
 SAMPLES = "samples"
+# The folder in that with a folder for each direction the game could go.
+DIRECTIONS = "directions"
 
 # The roots whose classes have fields.
 ROOTS = ("Definition", "Part", "Record", "Component", "System")
@@ -69,6 +76,12 @@ def name_of(node: Node) -> str:
 def label_of(node: Node) -> str:
     """Where something is written, from the IRI of an entry or a part: Influence_A/scaledBy/0002 is Influence_A.scaledBy[2]."""
     return re.sub(r"/(\d+)", lambda index: f"[{int(index[1])}]", name_of(node)).replace("/", ".")
+
+
+@functools.lru_cache(maxsize=50_000)
+def related_classes(schema: Graph, cls: Node, above: bool) -> frozenset[Node]:
+    """A class with everything it is a kind of, or every kind of it. Nothing changes a schema once it is read, so each is asked once."""
+    return frozenset(schema.transitive_objects(cls, RDFS.subClassOf) if above else schema.transitive_subjects(RDFS.subClassOf, cls))
 
 
 def expand(written: object) -> URIRef | None:
@@ -99,6 +112,8 @@ class RuleGroup:
     title: str
     number: int
     statement: str | None
+    uri: URIRef
+    can_be_lifted: bool  # whether a rule of it may be taken out, so that what held it lets everything pass
 
 
 @dataclass(frozen=True)
@@ -115,21 +130,23 @@ class Enforcer:
 ENFORCERS: list[Enforcer] = []
 
 type Check = Callable[[Ontology], list[str]]
+# A check of the whole ontology, or of one story in it. Either gives what is wrong.
+type Enforced = Callable[..., Iterable[str]]
 
 
 def with_rule(problem: str, rule: str) -> str:
     return f"{problem} (rule: {rule})"
 
 
-def enforces(rule: str, by: str = "Check") -> Callable[[Check], Check]:
-    """Marks a check as what holds a rule, and ends each of its messages with that rule."""
+def enforces(rule: str, by: str = "Check") -> Callable[[Enforced], Callable[..., list[str]]]:
+    """Marks a check as what holds a rule, and ends each of its messages with that rule. Without the rule it finds nothing wrong."""
 
-    def mark(check: Check) -> Check:
+    def mark(check: Enforced) -> Callable[..., list[str]]:
         ENFORCERS.append(Enforcer(check.__name__, rule, by))
 
         @functools.wraps(check)
-        def checked(o: Ontology) -> list[str]:
-            return [with_rule(problem, rule) for problem in check(o)]
+        def checked(o: Ontology, *about: Any) -> list[str]:
+            return [] if o.is_lifted(rule) else [with_rule(problem, rule) for problem in check(o, *about)]
 
         return checked
 
@@ -170,6 +187,7 @@ class Bound:
     how: str
     limit: str | None  # the field of the world's rules with the number, for keepsAtMost and keepsHours
     forgets_lowest: tuple[str, ...]
+    never_forgets: str | None  # what a record must be about to be kept whatever the limit
 
 
 @dataclass(frozen=True)
@@ -281,6 +299,8 @@ class Ontology:
     rule_groups: dict[str, RuleGroup] = field(default_factory=dict)
     rule_facts: Graph = field(default_factory=Graph)
     retired: tuple[str, ...] = ()
+    direction: str | None = None  # which of samples/directions is laid over the samples
+    written: str = ""  # a fingerprint of all its files but the stories: the same one is the same ontology
     load_problems: list[str] = field(default_factory=list)
 
     def __post_init__(self) -> None:
@@ -331,6 +351,19 @@ class Ontology:
     def systems(self) -> list[Entry]:
         return sorted(self.all("System"), key=lambda s: s["order"])
 
+    # ---- Asking about rules ----
+
+    def rule_label(self, uri: Node) -> str:
+        """What a rule is called, whether or not it is there: life:Game9 is Game 9."""
+        name = name_of(uri)
+        group = next((g for g in self.rule_groups.values() if re.fullmatch(rf"{name_of(g.uri)}\d+", name)), None)
+        return f"{group.label} {name.removeprefix(name_of(group.uri))}" if group else name
+
+    def is_lifted(self, label: str) -> bool:
+        """Whether a rule was taken out of rules.ttl, from a group whose rules can be."""
+        group = self.rule_groups.get(label.rsplit(" ", 1)[0])
+        return label not in self.rules and group is not None and group.can_be_lifted
+
     # ---- Reading the schema ----
 
     def comment(self, node: Node) -> str:
@@ -351,13 +384,13 @@ class Ontology:
         found = set(self.schema.subjects(RDF.type, OWL.DatatypeProperty)) | set(self.schema.subjects(RDF.type, OWL.ObjectProperty))
         return sorted(found, key=str)
 
-    def ancestors(self, cls: Node) -> set[Node]:
+    def ancestors(self, cls: Node) -> frozenset[Node]:
         """The class and everything it is a kind of."""
-        return set(self.schema.transitive_objects(cls, RDFS.subClassOf))
+        return related_classes(self.schema, cls, above=True)
 
-    def descendants(self, cls: Node) -> set[Node]:
+    def descendants(self, cls: Node) -> frozenset[Node]:
         """The class and every kind of it."""
-        return set(self.schema.transitive_subjects(RDFS.subClassOf, cls))
+        return related_classes(self.schema, cls, above=False)
 
     def leaves(self, cls: Node) -> list[URIRef]:
         """The kinds of a class that have no kinds of their own, in name order. The others are abstract."""
@@ -393,9 +426,8 @@ class Ontology:
 
     def shape_enforcers(self) -> list[Enforcer]:
         """The shapes that say which rule they hold."""
-        labels = {rule.uri: label for label, rule in self.rules.items()}
         named = self.shapes.subject_objects(LIFE.enforces)
-        return sorted((Enforcer(name_of(shape), labels.get(rule, name_of(rule)), "Shape") for shape, rule in named), key=str)
+        return sorted((Enforcer(name_of(shape), self.rule_label(rule), "Shape") for shape, rule in named), key=str)
 
     def _unit(self, uri: Node) -> Unit:
         lowest, highest = self._number(uri, LIFE.lowest), self._number(uri, LIFE.highest)
@@ -457,7 +489,7 @@ class Ontology:
         if value_range == XSD.string:
             return "text"
         holds = value_range is not None and {LIFE.Part, LIFE.Record} & self.ancestors(value_range)
-        return "nested" if holds and not self.is_marked(prop, LIFE.byReference) else "reference"
+        return "nested" if holds else "reference"
 
     def _bound(self, prop: URIRef) -> Bound | None:
         how = next((b for b in BOUNDS if self.schema.value(prop, LIFE[b]) is not None), None)
@@ -465,7 +497,8 @@ class Ontology:
             return None
         limit = self._said(prop, LIFE[how]) if how in ("keepsAtMost", "keepsHours") else None
         matters = self.schema.value(prop, LIFE.forgetsLowest)
-        return Bound(how, limit, tuple(name_of(p) for p in Collection(self.schema, matters)) if matters is not None else ())
+        lowest = tuple(name_of(p) for p in Collection(self.schema, matters)) if matters is not None else ()
+        return Bound(how, limit, lowest, self._said(prop, LIFE.neverForgets))
 
 
 # ---- Reading JSON ----
@@ -508,6 +541,7 @@ class Reader:
         self.context = "../" * file.count("/") + CONTEXT
         self.graph = Graph() if graph is None else graph
         self.problems: list[str] = []
+        self.replaced: frozenset[str] = frozenset()  # what a direction has its own of, so that the one in this file isn't read
 
     def note(self, where: str, problem: str) -> None:
         self.problems.append(f"{self.file}: {where} {problem}")
@@ -521,8 +555,13 @@ class Reader:
         in_form = isinstance(document, JsonObject) and set(document) == {"@context", "@graph"} and not document.repeated
         if not in_form or document["@context"] != self.context or not isinstance(document["@graph"], list) or not document["@graph"]:
             raise OntologyError(f'{self.file}: must hold only "@context": "{self.context}" and "@graph" with a list of entries')
-        read = [self.read_definition(node, f"@graph[{index}]") for index, node in enumerate(document["@graph"])]
+        nodes = [(f"@graph[{index}]", node) for index, node in enumerate(document["@graph"])]
+        read = [self.read_definition(node, where) for where, node in nodes if not self.is_replaced(node)]
         return [entry for entry in read if entry is not None]
+
+    def is_replaced(self, node: object) -> bool:
+        uri = expand(node.get("@id")) if isinstance(node, JsonObject) else None
+        return uri is not None and name_of(uri) in self.replaced
 
     def read_definition(self, node: object, where: str) -> Entry | None:
         if not isinstance(node, JsonObject):
@@ -695,7 +734,9 @@ def read_rules(o: Ontology, facts: Graph) -> None:
     o.rule_facts = facts
     for group in facts.subjects(RDF.type, LIFE.RuleGroup):
         label = said(group, RDFS.label)
-        o.rule_groups[label] = RuleGroup(label, said(group, LIFE.title), number(group), said(group, LIFE.statement) or None)
+        can_be_lifted = facts.value(group, LIFE.canBeLifted) == Literal(True)
+        statement = said(group, LIFE.statement) or None
+        o.rule_groups[label] = RuleGroup(label, said(group, LIFE.title), number(group), statement, group, can_be_lifted)
     for uri in facts.subjects(RDF.type, LIFE.Rule):
         group = said(facts.value(uri, LIFE.group), RDFS.label)
         held = tuple(level for level in o.choices(LIFE.Enforcement) if (uri, LIFE.enforcedBy, Literal(level)) in facts)
@@ -709,22 +750,36 @@ def read_retired(path: Path) -> tuple[str, ...]:
     return tuple(line.strip() for line in lines if line.strip() and not line.startswith("#"))
 
 
-def data_files(folder: Path, samples: bool) -> list[Path]:
-    """Every file with definitions. Stories are among the samples too, but they define nothing."""
-    return sorted((folder / "data").rglob("*.jsonld")) + (sorted((folder / SAMPLES).glob("*.jsonld")) if samples else [])
+def data_files(folder: Path, samples: bool, direction: str | None = None) -> list[Path]:
+    """Every file with definitions. Stories are among the samples too, but they define nothing. A direction comes first."""
+    over = sorted((folder / SAMPLES / DIRECTIONS / direction).glob("*.jsonld")) if direction else []
+    return over + sorted((folder / "data").rglob("*.jsonld")) + (sorted((folder / SAMPLES).glob("*.jsonld")) if samples else [])
 
 
-def load(root: Path, samples: bool = True) -> Ontology:
-    """Loads everything under root/ontology, or everything but the samples."""
+def directions(root: Path) -> list[str]:
+    """The names of the directions there are samples of."""
+    return sorted(path.name for path in (root / "ontology" / SAMPLES / DIRECTIONS).glob("*") if path.is_dir())
+
+
+def load(root: Path, samples: bool = True, direction: str | None = None) -> Ontology:
+    """Loads everything under root/ontology, or everything but the samples, or the samples with a direction laid over them."""
     folder = root / "ontology"
-    o = Ontology(root, read_turtle(folder / "schema"), read_turtle(folder / "shapes"))
+    o = Ontology(root, read_turtle(folder / "schema"), read_turtle(folder / "shapes"), direction=direction)
     read_rules(o, read_turtle(folder, "rules.ttl"))
     o.retired = read_retired(folder / "retired.txt")
-    paths = data_files(folder, samples)
+    paths = data_files(folder, samples, direction)
     if not paths:
         raise OntologyError(f"no data files in {folder / 'data'}")
+    turtle = [*sorted(folder.glob("schema/**/*.ttl")), *sorted(folder.glob("shapes/**/*.ttl")), folder / "rules.ttl"]
+    print_of = hashlib.sha256(repr(o.retired).encode())
+    for path in [*turtle, *paths]:
+        print_of.update(repr((path.relative_to(folder).as_posix(), path.read_bytes())).encode())
+    o.written = print_of.hexdigest()
     for path in paths:
         reader = Reader(o, path.relative_to(folder).as_posix(), o.data)
+        if direction and path.parent == folder / SAMPLES:
+            over = f"{SAMPLES}/{DIRECTIONS}/{direction}/"
+            reader.replaced = frozenset(name for name, file in o.files.items() if file.startswith(over))
         for entry in reader.read_definitions(path.read_bytes()):
             if entry.name in o.entries:
                 reader.note(entry.name, f"is declared twice, here and in {o.files[entry.name]}")

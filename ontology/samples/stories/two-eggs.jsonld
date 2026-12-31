@@ -1,0 +1,53 @@
+{
+  "@context": "../../context.jsonld",
+  "@graph": [
+    {
+      "@id": "life:Story_TwoEggs", "@type": "Story",
+      "tells": "Two eggs came in the same week of January and carry the same. One is held in somebody's hands for half an hour, again and again. The other lies out in the garden and is never touched. The warm one is ready sooner, and what hatches from it has warmer colors. But the cool one doesn't die of it, and never could.",
+      "repeats": [
+        {
+          "input": {
+            "inputId": "warm-hands", "second": 8641800, "sequence": 1,
+            "payload": { "action": "life:Action_WarmEgg", "participants": { "doer": "life:Owner", "other": "life:WarmEgg" } }
+          },
+          "everySeconds": 3600, "times": 72
+        }
+      ],
+      "must": [
+        {
+          "more": { "levelOf": "life:State_Incubation", "whose": "life:WarmEgg", "atSecond": 8726400 },
+          "less": { "levelOf": "life:State_Incubation", "whose": "life:CoolEgg", "atSecond": 8726400 }
+        },
+        {
+          "inSomeWorld": [
+            {
+              "more": { "measureOf": "life:Channel_Hue", "bodyOf": "life:WarmEgg", "block": "life:Block_Crown", "address": "ear", "atSecond": 8985600 },
+              "less": { "measureOf": "life:Channel_Hue", "bodyOf": "life:CoolEgg", "block": "life:Block_Crown", "address": "ear", "atSecond": 8985600 }
+            }
+          ]
+        }
+      ],
+      "mustNever": [{ "dies": "life:WarmEgg", "bySecond": 8812800 }, { "dies": "life:CoolEgg", "bySecond": 8812800 }]
+    },
+    { "@id": "life:ThisWorld", "@type": "World", "lastBoundary": 8640000, "createdAt": 1758585600 },
+    { "@id": "life:Cottage", "@type": "Home", "homeKind": "life:HomeKind_Cottage", "key": "alder/1/2" },
+    { "@id": "life:Room", "@type": "Place", "placeKind": "life:PlaceKind_Room", "home": "life:Cottage" },
+    { "@id": "life:Garden", "@type": "Place", "placeKind": "life:PlaceKind_Garden", "home": "life:Cottage" },
+    { "@id": "life:Owner", "@type": "Caretaker", "whereabouts": { "inPlace": "life:Room" } },
+    {
+      "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
+      "whereabouts": { "inPlace": "life:Room" }, "key": "alder/1/5"
+    },
+    { "@id": "life:Bramble", "@type": "Outsider", "key": "birch/1/5", "geneticOrigin": "birch/1/5", "descent": { "foundedIn": "birch" } },
+    {
+      "@id": "life:WarmEgg", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 8640000, "whereabouts": { "inPlace": "life:Room" },
+      "key": "alder-c0+birch-77/pairing/child/1", "geneticOrigin": "alder-c0+birch-77/pairing/origin/1",
+      "descent": { "firstParent": "life:Pip", "secondParent": "life:Bramble" }
+    },
+    {
+      "@id": "life:CoolEgg", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 8640000,
+      "whereabouts": { "inPlace": "life:Garden" }, "key": "alder-c0+birch-77/pairing/child/2", "geneticOrigin": "alder-c0+birch-77/pairing/origin/1",
+      "descent": { "firstParent": "life:Pip", "secondParent": "life:Bramble" }
+    }
+  ]
+}

@@ -19,9 +19,13 @@ blankets are comforting, or that a pet is shy. This page shows what there is, an
 | Sprout | An inherited instruction to grow one part of a body | A bump on its back |
 | Channel | One measure of a part that grows over weeks | How long that part is |
 | Direction | A way for a part to go, decided once and for good | Spreading out into a sheet |
-| Reading | Something worked out from a body, a place or other quantities, and never saved | How well the air carries it |
+| Reading | Something worked out from a body, an age, a place, a home or other quantities, and never saved | How well the air carries it |
 | Influence | One of these pushing another up or down | Being held lowers stress |
 | Dimension | A way in which something can turn out good or bad, which a creature learns to expect | Whether something calms it |
+| Home | One household: the places that belong together, and whoever lives in them | A cottage with a garden |
+| Visit | A meeting of two pets from different worlds, each on its own phone | A friend's pet comes to play |
+| Pairing | What two homes agreed on so that each gets an egg, the same in both | Bramble's and Pip's |
+| Key | Who somebody is in every world, whatever they are called or look like | |
 | Definition | A kind of something, the same in every world | Blankets |
 | Entity | One individual in one world | This blanket |
 | Component | What is saved about one entity | Where the blanket is |
@@ -44,6 +48,10 @@ Nearly everything has a level from 0, none, to 1, all there can be.
 Before all that it is an egg, which can be kept warm but not fall ill. What it carries is two sets of inherited material, one from
 each parent, and each time some of it is passed on it can change a little. So a family can come to bodies no founder could have.
 
+An egg comes only from a friend. Two phones are held together, and each runs its own pet and decides for it alone. They agree on what
+happened, and each world works out by itself what that was like. When both pets have come to like each other, both homes write down the
+very same pairing with a whole genome for each egg, and nothing about it is ever drawn again.
+
 ## Stories
 
 What the rules must be able to bring about, though nothing in them names it. They show that all this can be described. That it happens is for the simulation to show, and nothing runs them yet.
@@ -52,11 +60,18 @@ What the rules must be able to bring about, though nothing in them names it. The
 | --- | --- |
 | [apple](ontology/samples/stories/apple.jsonld) | Pip is fed a rotten apple and is sick for hours. The next day it refuses a fresh one. After many days without any food it eats an apple all the same, is fine, and thinks a little better of apples, though not yet as well as before it was ever sick. |
 | [blanket](ontology/samples/stories/blanket.jsonld) | For its first four weeks Pip needs medicine. Every evening the vet makes it swallow something nasty, and then its owner wraps it in the same blanket until it is calm again. Months later, grown up, it meets the vet and the medicine once more. It wants to take that very blanket to its owner, more than another just like it. |
-| [grandchild](ontology/samples/stories/grandchild.jsonld) | In Fern's family the buds on the back once branched, and in Sedge's they did too, by themselves. A child of each carries that, but doesn't show it. Their own child gets it from both, and grows more on its back than either of its parents. The two parents are stand-ins: both live here only because this is told in one home, and one of them would really live with a friend. |
+| [friend](ontology/samples/stories/friend.jsonld) | Bramble, from another world, comes to visit, and the two romp about. A month later somebody comes who has another name, and has grown and changed. It is Bramble, and Pip knows it and is glad. |
+| [grandchild](ontology/samples/stories/grandchild.jsonld) | In Fern's family the buds on the back once branched, and in Sedge's they did too, by themselves. A child of each carries that, but doesn't show it. The two live in different homes, become friends and have young. One of these gets it from both sides, and grows more on its back than either of its parents. |
 | [last apple](ontology/samples/stories/last-apple.jsonld) | Pip and Moss both go for the last apple at the same moment. One gets it and the other doesn't, and it is the same one however often that moment is lived again. |
+| [lost connection](ontology/samples/stories/lost-connection.jsonld) | Pip and Bramble are to have young, and both homes have said yes. At that moment the phones lose each other: Bramble's has Pip's yes, and Pip's never gets Bramble's. Bramble's egg comes at once. Three weeks later, with a newer version of the game on Pip's phone, they meet again and the yes gets through, even twice. Pip's egg comes then, the very one that was agreed on, and only once. |
+| [one sided](ontology/samples/stories/one-sided.jsonld) | Pip plays with Thistle, and then with Bramble, on two phones held together. Pip and Thistle are both delighted, and each comes to like the other. Bramble is so tired that the very same kind of play teaches it nothing. So Pip likes Bramble, Bramble doesn't care for Pip, and there is no egg in either home. Neither player is told why. |
+| [stranger](ontology/samples/stories/stranger.jsonld) | Pip has a friend, Bramble. A week later somebody visits who looks just like Bramble and even has the same name, but isn't. Pip expects well of them, and goes up to them. They don't care to play, and however much the players would like an egg, there is none. |
 | [time away](ontology/samples/stories/time-away.jsonld) | Pip is fed, held and given a ball over two days. Whether the app stays open, or is closed in the middle of a meal, a minute later and overnight, Pip lives exactly the same life. |
 | [touch](ontology/samples/stories/touch.jsonld) | The same person holds Pip and then Moss, in the same way. Pip has known them to be kind, and is calmer for it. Moss has been hurt by them before, though not so badly that it won't be touched, and is more upset for it. |
+| [twins](ontology/samples/stories/twins.jsonld) | Two eggs from one conception went to two homes, and what hatched carries the same genome. One is kept in the garden all winter, the other in a room. By the end of it the down on the one is thicker than on the other: they grow different bodies. |
+| [two eggs](ontology/samples/stories/two-eggs.jsonld) | Two eggs came in the same week of January and carry the same. One is held in somebody's hands for half an hour, again and again. The other lies out in the garden and is never touched. The warm one is ready sooner, and what hatches from it has warmer colors. But the cool one doesn't die of it, and never could. |
 | [watching](ontology/samples/stories/watching.jsonld) | Pip, two days old, is in the room while Moss, who is upset, hides in a box and calms down. Later a stranger upsets Pip, and it is drawn to that box, more than to another just like it that it never saw used. |
+| [wing](ontology/samples/stories/wing.jsonld) | Fern has two bumps on its back, like every founder. In its family, and in that of a friend, one more part grew on them in every generation. Its great-grandchild carries all of them from both sides, and they join into one great surface. Neither Fern, nor its child, nor its grandchild could ever have had that, whatever care they got. |
 
 ## What influences what
 
@@ -159,8 +174,9 @@ flowchart LR
 | **immunity** | infection |  | drifts to 0, half the way in 1440 hours |
 | **incubation** | warmth (in the egg) |  | stays |
 | **infection** | cold air (less with immunity); germs (less with immunity) | medicine | drifts to 0, half the way in 24 hours |
+| **injury** | blow | wound care | drifts to 0, half the way in 48 hours |
 | **nausea** | spoilage | medicine | drifts to 0, half the way in 4 hours |
-| **stress** | affection seen (more the better it expects comforting of the Doer); bitter taste; low company; low energy; gentle touch (more the worse it expects comforting of the Doer); high stress reactivity genes; nausea; thunderclap (less with cover) | high company; cover; high energy; low stress reactivity genes; cover (more the better it expects comforting of the Thing); gentle touch; gentle touch (more the better it expects comforting of the Doer); trustfulness | drifts to 0.1, half the way in 3 hours |
+| **stress** | affection seen (more the better it expects comforting of the Doer); bitter taste; blow; low company; low energy; gentle touch (more the worse it expects comforting of the Doer); high stress reactivity genes; nausea; thunderclap (less with cover) | high company; cover; high energy; low stress reactivity genes; cover (more the better it expects comforting of the Thing); gentle touch; gentle touch (more the better it expects comforting of the Doer); trustfulness | drifts to 0.1, half the way in 3 hours |
 | **tiredness** | daylight (more with nocturnal); exertion; infection | daylight (less with nocturnal); slumber | drifts to 1, half the way in 14 hours |
 | **warmth** | cover (in the egg too); cold air (only insulation at least 0.25) | cold air (in the egg too; less with coat thickness) | drifts to 0.6, half the way in 1 hour |
 
@@ -169,6 +185,7 @@ flowchart LR
   Gene_StressReactivity([stress reactivity])
   Signal_AffectionSeen[/affection seen/]
   Signal_BitterTaste[/bitter taste/]
+  Signal_Blow[/blow/]
   Signal_ColdAir[/cold air/]
   Signal_Company[/company/]
   Signal_Cover[/cover/]
@@ -184,12 +201,14 @@ flowchart LR
   Signal_Spoilage[/spoilage/]
   Signal_SweetTaste[/sweet taste/]
   Signal_Thunderclap[/thunderclap/]
+  Signal_WoundCare[/wound care/]
   State_Company((company))
   State_Delight((delight))
   State_Energy((energy))
   State_Immunity((immunity))
   State_Incubation((incubation))
   State_Infection((infection))
+  State_Injury((injury))
   State_Nausea((nausea))
   State_Stress((stress))
   State_Tiredness((tiredness))
@@ -198,6 +217,8 @@ flowchart LR
   Gene_StressReactivity ==> State_Stress
   Signal_AffectionSeen --> State_Stress
   Signal_BitterTaste --> State_Stress
+  Signal_Blow --> State_Injury
+  Signal_Blow --> State_Stress
   Signal_ColdAir --> State_Infection
   Signal_ColdAir --> State_Warmth
   Signal_ColdAir -.-> State_Warmth
@@ -221,6 +242,7 @@ flowchart LR
   Signal_Spoilage --> State_Nausea
   Signal_SweetTaste --> State_Delight
   Signal_Thunderclap --> State_Stress
+  Signal_WoundCare -.-> State_Injury
   State_Company ==> State_Stress
   State_Energy ==> State_Stress
   State_Infection --> State_Immunity
@@ -256,7 +278,7 @@ What every founder carries, by the blocks that are passed on whole. How strong e
 | Species | Block | Genes | Sprouts | Which of two variants grows |
 | --- | --- | --- | --- | --- |
 | morrow | **frame** | body growth, muscle growth, coat growth, mutability |  |  |
-| morrow | **nature** | novelty seeking, sociability, stress reactivity |  |  |
+| morrow | **nature** | novelty seeking, sociability, stress reactivity, quick learning |  |  |
 | morrow | **habits** | nocturnal, sweet tooth |  |  |
 | morrow | **crown** | ear growth | ear, on its crown, on both sides | the one with more sprouts |
 | morrow | **back** | webbing | bud, on its back, on both sides | the one with fewer sprouts |
@@ -267,6 +289,7 @@ Nothing here is saved or named in a genome. It is worked out from what has grown
 
 | Reading | What it is | Worked out from | Full at |
 | --- | --- | --- | --- |
+| **age** | How old it is, from hatching to very old. | its age in days, from Hatching | 3000 |
 | **broadest surface** | The largest single surface on its back. Parts that have joined are one. | the largest length times flatness, of parts on its back | 4 |
 | **clutter** | How many things are lying about where it is. | how many things are in its place | 20 |
 | **counterweight** | How much there is on its back to keep its balance with. | all length, of parts on its back and gone toward stretch | 1.5 |
@@ -291,16 +314,17 @@ In an action the Doer is whoever does it, the Other is whom it is done to or wit
 | **balancing** | Keeping its footing on something narrow or high. | climb, to the Doer | stretch |
 | **being eaten** | A thing being bitten off. | eat, to the Thing; feed, to the Thing | intact |
 | **bitter taste** | Something nasty in its mouth. | give medicine, to the Other | stress |
+| **blow** | Being bitten or kicked. | quarrel, to the Other (more with muscle strength of the Doer) | injury, stress |
 | **cold air** | Cold air around it. | garden, to whoever is inside (more with winter; more with openness); room, to whoever is inside (more with winter; more with openness) | coat thickness, cover, down, infection, warmth |
-| **company** | Someone being there for it. | bring for comfort, to the Doer; cuddle, to the Other; feed, to the Other; play catch, to the Other; snuggle up, to the Doer; snuggle up, to the Other; wrap up, to the Other | company |
-| **cover** | Being covered, hidden or wrapped up. | cuddle, to the Other; hide, to the Doer; snuggle up, to the Other; warm egg, to the Other; wrap up, to the Other; blanket, to whoever holds it; cardboard box, to whoever is inside; nest, to whoever is inside | stress, warmth |
+| **company** | Someone being there for it. | bring for comfort, to the Doer; cuddle, to the Other; feed, to the Other; play catch, to the Other; romp, to the Doer; romp, to the Other; snuggle up, to the Doer; snuggle up, to the Other; wrap up, to the Other | company |
+| **cover** | Being covered, hidden or wrapped up. | cuddle, to the Other; hide, to the Doer; hold close, to the Other; snuggle up, to the Other; warm egg, to the Other; wrap up, to the Other; blanket, to whoever holds it; cardboard box, to whoever is inside; nest, to whoever is inside | stress, warmth |
 | **daylight** | Light from the sky. | daylight, to every place; garden, to whoever is inside (more with daylight); room, to whoever is inside (more with daylight) | tiredness, what comes from garden and room |
-| **exertion** | Working its muscles. | build nest, to the Doer; climb, to the Doer; hop, to the Doer; play catch, to the Other; push, to the Doer | delight, energy, muscle strength, tiredness |
+| **exertion** | Working its muscles. | build nest, to the Doer; climb, to the Doer; hop, to the Doer; play catch, to the Other; push, to the Doer; romp, to the Doer; romp, to the Other | delight, energy, muscle strength, tiredness |
 | **gentle touch** | Being held or stroked kindly. | cuddle, to the Other | stress, trustfulness |
 | **germs** | Someone near being contagious. | cold, to whoever is near | infection |
 | **medicine** | Medicine doing its work. | give medicine, to the Other | infection, nausea |
-| **nourishment** | Food going down. | eat, to the Doer; feed, to the Other | energy |
-| **novelty** | Meeting something it doesn't understand yet. | investigate, to the Doer; play catch, to the Other (more the better it is done); wander, to the Doer | curiosity, delight |
+| **nourishment** | Food going down. | eat, to the Doer; feed, to the Other; spoon feed, to the Other | energy |
+| **novelty** | Meeting something it doesn't understand yet. | investigate, to the Doer; play catch, to the Other (more the better it is done); romp, to the Doer (more the better it is done); romp, to the Other (more the better it is done); wander, to the Doer | curiosity, delight |
 | **rough play** | A thing being pushed, rolled and chewed. | play catch, to the Thing; push, to the Thing | intact |
 | **savory taste** | Something savory in its mouth. | eat, to the Doer (more with savoriness of the Thing); feed, to the Other (more with savoriness of the Thing) | delight |
 | **slumber** | Being asleep. | sleep, to the Doer | tiredness |
@@ -308,15 +332,19 @@ In an action the Doer is whoever does it, the Other is whom it is done to or wit
 | **sweet taste** | Something sweet in its mouth. | eat, to the Doer (more with sweetness of the Thing); feed, to the Other (more with sweetness of the Thing) | delight |
 | **thunderclap** | Thunder overhead. | thunder, to everyone | stress |
 | **winter** | The depth of winter outside. | winter, to every place | what comes from thunder, garden and room |
+| **wound care** | A clean dressing on a wound. | dress wounds, to the Other | injury |
 
 ## What the player can do
 
 | Action | What it is | With | Only when | Declined when |
 | --- | --- | --- | --- | --- |
 | **cuddle** | The caretaker holds it. Only a creature that badly fears them declines. | Other (hatched) |  | expecting comforting of the Doer below -0.6 |
+| **dress wounds** | The caretaker cleans and dresses its wounds. The dressing works for the next eight hours. | Other (hatched) |  |  |
 | **feed** | The caretaker gives it something to eat. It declines when it is full, or suspects the food. | Other (hatched), Thing that is edible |  | energy at least 0.95 or when it suspects food |
 | **give medicine** | The caretaker gives it medicine. It tastes nasty, and works for the next four hours. | Other (hatched) |  |  |
+| **hold close** | The caretaker warms it against their own body. | Other (hatched) |  |  |
 | **play catch** | The caretaker rolls something to it, and it chases that. The better the throws, the more fun it is. | Other (hatched), Thing that is rollable |  |  |
+| **spoon feed** | The caretaker feeds it broth from a spoon, sip by sip. There is always some. | Other (hatched) |  |  |
 | **warm egg** | The caretaker holds an egg in both hands. | Other (egg) |  |  |
 | **wrap up** | The caretaker wraps it in something soft, and leaves that with it. | Other (hatched), Thing that is soft |  |  |
 
@@ -333,6 +361,8 @@ In an action the Doer is whoever does it, the Other is whom it is done to or wit
 | **hop** | It leaps about. |  |  | more with energy and less with tiredness |  |
 | **investigate** | It sniffs and prods at something. | Thing |  | more with curiosity | fun from Thing |
 | **push** | It pushes something along and chases it. | Thing that is rollable |  |  | fun from Thing |
+| **quarrel** | Badly upset, it snaps at somebody it lives with. The stronger it is, the more that hurts. | Other (hatched) | stress at least 0.6 | more with stress |  |
+| **romp** | Two pets chase each other, at home or on a visit. Whoever has been hurt by the other won't. The better it is played, the more fun it is. | Other (hatched or guest) |  | more with energy and more with curiosity | fun from Other |
 | **sleep** | It sleeps, for up to eight hours or until it is rested. It notices little meanwhile. |  |  | more with tiredness |  |
 | **snuggle up** | It goes to somebody, or to an egg, and leans against them. | Other (egg, hatched or caretaker) |  | less with company | comforting from Other |
 | **soar** | It rises into the air and flies somewhere else, the sooner the better the air carries it. | Place | when it broad winged | more with curiosity |  |
@@ -342,22 +372,46 @@ In an action the Doer is whoever does it, the Other is whom it is done to or wit
 
 It learns these about each individual, and a little about its kind. Nothing says beforehand what is good for it.
 
-| Dimension | What it learns to expect | Learned from | Who gets the credit | Sought by the drive |
-| --- | --- | --- | --- | --- |
-| **comforting** | Whether something calms it. | stress falling is good | Partner, Thing, Action | comfort (more with stress) |
-| **fun** | Whether something delights it. | delight rising is good | Partner, Thing, Action | play (more with curiosity, less with tiredness) |
-| **nourishing** | Whether something fills it. | energy rising is good | Thing, Action | hunger (less with energy) |
-| **safe** | Whether something it swallowed makes it sick in the next hours. | nausea falling is good | Thing |  |
+| Dimension | What it learns to expect | Learned from | Who gets the credit | How quickly | Sought by the drive |
+| --- | --- | --- | --- | --- | --- |
+| **comforting** | Whether something calms it. | stress falling is good | Partner, Thing, Action | it learns more with quick learning | comfort (more with stress) |
+| **fun** | Whether something delights it. | delight rising is good | Partner, Thing, Action | it learns less with tiredness; by watching, more with curiosity | play (more with curiosity, less with tiredness) |
+| **nourishing** | Whether something fills it. | energy rising is good | Thing, Action |  | hunger (less with energy) |
+| **safe** | Whether something it swallowed makes it sick in the next hours. | nausea falling is good | Thing | it looks back less with age |  |
 
 ## What can go wrong
 
-| Illness | What the player sees | Sets in at | Clears at | What helps | Can kill |
-| --- | --- | --- | --- | --- | --- |
-| **cold** | It sneezes, and its nose runs. | infection at least 0.3 | infection below 0.1 | give medicine | never |
-| **distress** | It keeps to a corner and flinches. | stress at least 0.7 | stress below 0.4 | wrap up, hide | never |
-| **hypothermia** | It trembles and pulls itself in small. | warmth below 0.2 | warmth at least 0.35 | wrap up, cuddle, hide | after 48 hours, and 24 hours after the player saw it |
-| **starvation** | It lies still and ignores its toys. | energy below 0.15 | energy at least 0.25 | feed, eat | after 72 hours, and 48 hours after the player saw it |
-| **upset stomach** | It lies curled around its belly. | nausea at least 0.4 | nausea below 0.15 | give medicine | never |
+| Illness | What the player sees | Sets in at | Clears at | What helps | What nobody may do to it then | Can kill |
+| --- | --- | --- | --- | --- | --- | --- |
+| **cold** | It sneezes, and its nose runs. | infection at least 0.3 | infection below 0.1 | give medicine |  | never |
+| **distress** | It keeps to a corner and flinches. | stress at least 0.7 | stress below 0.4 | wrap up, hide |  | never |
+| **hypothermia** | It trembles and pulls itself in small. | warmth below 0.2 | warmth at least 0.35 | hold close (an emergency), wrap up, cuddle, hide |  | after 48 hours, and 24 hours after the player saw it |
+| **starvation** | It lies still and ignores its toys. | energy below 0.15 | energy at least 0.25 | spoon feed (an emergency), feed, eat | play catch, romp | after 72 hours, and 48 hours after the player saw it |
+| **upset stomach** | It lies curled around its belly. | nausea at least 0.4 | nausea below 0.15 | give medicine |  | never |
+| **wounds** | It drags a leg and hides its side. | injury at least 0.6 | injury below 0.2 | dress wounds (an emergency) | quarrel | after 48 hours, and 48 hours after the player saw it |
+
+## Friends and families
+
+What two pets must have come to before they can have young. Each home answers for its own pet, with yes or no and never why.
+
+| Pairing | What it is | They meet in a | Having done | And only when | Never with | The children are |
+| --- | --- | --- | --- | --- | --- | --- |
+| **friends** | Two grown pets who have come to enjoy each other's company, after a romp. Each home gets an egg of its own. | Visit | romp | both expecting fun of the Other at least 0.2 firsthand; both while adult | anybody shared within 3 generations | Siblings |
+
+Where a family lives, and who can come to live there.
+
+| Home | What it is | Opens with | Lets in | Most in a world |
+| --- | --- | --- | --- | --- |
+| **cottage** | A small house with a garden. | room, garden | everyone | 1 |
+
+How a family is kept to size is a choice in data. Each of these is a folder in `ontology/samples/directions` that is laid over the samples, and the same vocabulary and rules hold with every one of them.
+
+| Direction | What it declares, in place of a sample of the same name | A story of it |
+| --- | --- | --- |
+| **climates** | `HomeKind_Burrow`: A warm hole in the ground, where hardly any weather gets in.; `HomeKind_Cabin`: A hut high up in the snow. Whoever grows up there grows thick down.; `PlaceKind_Den`: A dim room under the ground.; `PlaceKind_Snowfield`: Snow that never melts. It is cold there all year. |  |
+| **crowding** | `HomeKind_Cottage`: A small house with a garden. There can be two of them.; `Influence_CrowdingOnStress`: A crowd at home wears on it. A few more hardly count, and many do.; `Reading_Crowding`: How many pets there are at home for each place in it. Another room, or a pet that moves out, makes it less.; `Reading_PetsAtHome`: How many pets are about at home. Eggs crowd nobody.; `Reading_PlacesAtHome`: How many places a home has. | Six live in one room, and get on each other's nerves. There have been quarrels, and Pip and Fern have both been badly hurt. Their player sees the one and then the other, and dresses the wounds of both at once. Neither dies, and nobody goes for them while they are so ill. In the other cottage Sorrel has a room to itself, and none of this touches it. |
+| **hard limit** | `HomeKind_Cottage`: A small house with a garden. There can be two of them.; `HomePolicy_Family`: Four live here at most, and an egg that is promised a place counts.; `Reading_Household`: How many live in a home, with every egg and every place that is promised to one. | Four can live in the cottage at most. Pip and Moss do, and a place is promised to an egg that Moss and a friend have agreed on. So one is left. In the same moment Pip's player says yes to an egg with Bramble, and moves Fern over from the other cottage. One of the two gets the place. The egg that was promised comes all the same. |
+| **mix** | `HomeKind_Cottage`: A small house with a garden. There can be two of them.; `HomePolicy_Family`: Eight live here at most. Long before that they get on each other's nerves.; `Reading_Household`: How many live in a home, with every egg and every place that is promised to one.; `Influence_CrowdingOnStress`: A crowd at home wears on it. A few more hardly count, and many do.; `Reading_Crowding`: How many pets there are at home for each place in it. Another room, or a pet that moves out, makes it less.; `Reading_PetsAtHome`: How many pets are about at home. Eggs crowd nobody.; `Reading_PlacesAtHome`: How many places a home has.; `HomeKind_Burrow`: A warm hole in the ground, where hardly any weather gets in.; `HomeKind_Cabin`: A hut high up in the snow. Whoever grows up there grows thick down.; `PlaceKind_Den`: A dim room under the ground.; `PlaceKind_Snowfield`: Snow that never melts. It is cold there all year. |  |
 
 ## What a world holds
 
@@ -365,7 +419,8 @@ It learns these about each individual, and a little about its kind. Nothing says
 | --- | --- | --- |
 | `Caretaker` | A player, as the creatures know them. Always in the world, wherever the app put them, whether or not the app is open. |  |
 | `Creature` | One living being that lives here, or one that has died. Until it hatches it is an egg, and it is the same creature throughout. The dead stay in the world, so their genomes remain. | `SpeciesDefinition` |
-| `Outsider` | Someone who lives in another world, as this one knows them. There is one for each key, kept for good. Creatures can remember it, and it can be a parent. Nothing that is done here can feed, hurt or move it, and it is told of an ancestor nobody here ever met too. | `SpeciesDefinition` |
+| `Home` | One household: the places that belong together, and whoever lives in them. A resident's home is the home of the place it is in, so moving to a place of another home moves both at once. By itself a creature only goes between places of its own home. A guest isn't a resident. | `HomeKindDefinition` |
+| `Outsider` | Someone who lives in another world, as this one knows them. There is one for each key, kept for good. Creatures can remember it, it can be a parent, and in a visit it has a part in what the two do. Nothing that is done here can feed, hurt or move it. An ancestor nobody here ever met has one too. | `SpeciesDefinition` |
 | `Place` | One place that creatures, caretakers and things can be in. | `PlaceKindDefinition` |
 | `Thing` | One object, such as this blanket and no other. | `ThingKindDefinition` |
 | `World` | Everything there is in one save. There is exactly one. |  |
@@ -374,88 +429,126 @@ It learns these about each individual, and a little about its kind. Nothing says
 
 | Component | Of | What it says | Holds | Kept | Written by | Read by |
 | --- | --- | --- | --- | --- | --- | --- |
+| `Emergencies` | Caretaker | Whom a caretaker is saving. That is apart from what they are doing, so any number can be saved at once. | emergencies (Activity) | until over | Receiving, Resolving | Dying, Surrounding |
 | `CurrentActivity` | Caretaker, Creature | What an agent is doing. | currentActivity (Activity) | changes | Resolving, Dying | Receiving, Dying, Surrounding, Deciding, Learning |
 | `CurrentIntent` | Caretaker, Creature | What an agent wants to do and hasn't started. | currentIntent (Intent) | changes | Receiving, Resolving, Deciding |  |
 | `Whereabouts` | Caretaker, Creature, Thing | Where it is. | whereabouts (Location) | changes | Receiving, Resolving | Surrounding, Deciding, Physiology, Wearing, Development, Hatching, Sickening, Learning |
-| `Ailments` | Creature | What it is suffering from. | ailments (Ailment) | until over | Receiving, Sickening | Dying, Surrounding |
-| `Beginning` | Creature | When a creature's life here began. Whether it is a founder or somebody's child is in its Lineage. | beganSecond (Seconds) | written once | Receiving | Starting, Resolving, Surrounding, Deciding, Physiology, Wearing, Development, Committing, Hatching, Sickening, Learning |
-| `Body` | Creature | The parts a creature has and how far they have grown. Which parts there are is settled as it begins. The saved body is the truth: it is never grown again from the genome, whatever the rules have become. | bodyParts (BodyPart) | for good | Starting, Development | Resolving, Surrounding, Deciding, Physiology, Wearing, Development, Committing, Hatching, Sickening |
-| `CommittedBody` | Creature | Everything about a body that is settled for the rest of its life. It only ever gains records. | committedDirections (CommittedDirection), committedJoins (CommittedJoin), committedMeasures (CommittedMeasure) | written once | Committing | Resolving, Surrounding, Deciding, Physiology, Wearing, Development, Hatching, Sickening |
+| `Ailments` | Creature | What it is suffering from. | ailments (Ailment) | until over | Receiving, Sickening | Resolving, Dying, Surrounding |
+| `Beginning` | Creature | When a creature's life here began. Whether it is a founder or somebody's child is in its Lineage. | beganSecond (Seconds) | written once | Receiving | Starting, Resolving, Dying, Portraying, Surrounding, Deciding, Physiology, Wearing, Development, Committing, Hatching, Sickening, Learning |
+| `Body` | Creature | The parts a creature has and how far they have grown. Which parts there are is settled as it begins. The saved body is the truth: it is never grown again from the genome, whatever the rules have become. | bodyParts (BodyPart) | for good | Starting, Development | Receiving, Resolving, Dying, Portraying, Surrounding, Deciding, Physiology, Wearing, Development, Committing, Hatching, Sickening, Learning |
+| `CommittedBody` | Creature | Everything about a body that is settled for the rest of its life. It only ever gains records. | committedDirections (CommittedDirection), committedJoins (CommittedJoin), committedMeasures (CommittedMeasure) | written once | Committing | Receiving, Resolving, Dying, Portraying, Surrounding, Deciding, Physiology, Wearing, Development, Hatching, Sickening, Learning |
 | `CommittedTraits` | Creature | Every trait whose Irreversible window has closed. | committedTraitLevels (Level for each TraitDefinition) | written once | Committing | Development |
-| `CreatureKind` | Creature | What kind of creature it is. | species (SpeciesDefinition) | written once | Receiving | Starting, Resolving, Surrounding, Deciding, Physiology, Wearing, Development, Committing, Hatching, Sickening, Learning |
-| `Death` | Creature | How a creature's life ended. | death (DeathRecord) | written once | Dying | Receiving, Resolving, Surrounding, Deciding, Physiology, Wearing, Development, Hatching, Sickening |
-| `Genome` | Creature | Everything a creature inherited, shown or not. It is what the creature can pass on, and never changes. | firstSet (GeneSet), secondSet (GeneSet) | written once | Starting | Resolving, Surrounding, Deciding, Physiology, Wearing, Development, Committing, Hatching, Sickening |
-| `Hatching` | Creature | When a creature came out of its egg. | hatchedSecond (Seconds) | written once | Starting, Hatching | Resolving, Surrounding, Deciding, Physiology, Wearing, Development, Committing, Hatching, Sickening, Learning |
-| `Impressions` | Creature | What it has learned to expect: its beliefs, tastes, attachments and relationships. | impressions (Impression) | a limited number | Learning | Resolving, Surrounding, Deciding, Physiology, Development |
+| `CreatureKind` | Creature | What kind of creature it is. | species (SpeciesDefinition) | written once | Receiving | Starting, Resolving, Dying, Portraying, Surrounding, Deciding, Physiology, Wearing, Development, Committing, Hatching, Sickening, Learning |
+| `Death` | Creature | How a creature's life ended. | death (DeathRecord) | written once | Dying | Receiving, Resolving, Surrounding, Deciding, Physiology, Wearing, Development, Hatching, Sickening, Learning |
+| `Experiences` | Creature | What it has been through, kept for one reason or another. One experience can be kept for several. | firstExperiences (Experience), lateExperiences (Experience), sharedExperiences (Experience) | a limited number, for some hours, a limited number | Learning |  |
+| `Genome` | Creature | Everything a creature inherited, shown or not. It is what the creature can pass on, and never changes. | firstSet (GeneSet), secondSet (GeneSet) | written once | Starting | Receiving, Resolving, Surrounding, Deciding, Physiology, Wearing, Development, Committing, Hatching, Sickening, Learning |
+| `Hatching` | Creature | When a creature came out of its egg. | hatchedSecond (Seconds) | written once | Starting, Hatching | Receiving, Resolving, Dying, Portraying, Surrounding, Deciding, Physiology, Wearing, Development, Committing, Hatching, Sickening, Learning |
+| `Impressions` | Creature | What it has learned to expect: its beliefs, tastes, attachments and relationships. | impressions (Impression) | a limited number | Learning | Receiving, Resolving, Surrounding, Deciding, Physiology, Development |
+| `PetName` | Creature | What its player calls a creature. It says nothing about who that is. | petName (text) | changes | Receiving | Dying, Portraying |
+| `Pethood` | Creature | Whether somebody is a pet. What protects a pet in this game comes from this alone: how it can begin, that it is safe as an egg, that it can be saved, and with whom it can have young. | isPet (yes or no) | written once | Receiving |  |
 | `PushEffects` | Creature | What each push did to its states in the last step, so that it can learn from it. | pushEffects (PushEffect) | anew each step | Physiology | Learning |
 | `Sightings` | Creature | Where it believes things are. It can be wrong. | sightings (Sighting) | a limited number | Resolving, Learning | Deciding |
 | `Traces` | Creature | Causes whose outcome may still come. | traces (Trace) | until over | Learning |  |
-| `TraitLevels` | Creature | How far each trait has developed. | traitLevels (Level for each TraitDefinition) | changes | Starting, Development | Resolving, Surrounding, Deciding, Physiology, Wearing, Development, Committing, Hatching, Sickening |
+| `TraitLevels` | Creature | How far each trait has developed. | traitLevels (Level for each TraitDefinition) | changes | Starting, Development | Receiving, Resolving, Surrounding, Deciding, Physiology, Wearing, Development, Committing, Hatching, Sickening, Learning |
 | `Weariness` | Creature | What it has had enough of for now. | wearinessLevels (Level for each ActionDefinition), wearinessSeconds (Seconds for each ActionDefinition) | changes | Learning | Deciding |
-| `Identity` | Creature, Outsider | Who somebody is, in every world and for good. Its serial is only for use inside one save. | key (text) | written once | Receiving |  |
+| `Identity` | Creature, Home, Outsider | Who somebody is, or which home this is, in every world and for good. Its serial is only for use inside one save. | key (text) | written once | Receiving | Starting |
 | `Lineage` | Creature, Outsider | Where somebody comes from. Of a creature that lives here all of it is known. Of someone elsewhere a part can be missing, and be filled in once it is learned. | descent (Descent), geneticOrigin (text) | written once | Receiving | Starting, Committing |
-| `Exposures` | Creature, Place, Thing | Every signal that reaches it during a step. | exposures (Exposure) | anew each step | Surrounding | Resolving, Deciding, Physiology, Wearing, Development, Hatching, Sickening, Learning |
-| `StateLevels` | Creature, Place, Thing | What condition it is in. | stateLevels (Level for each StateDefinition) | changes | Receiving, Starting, Resolving, Physiology, Wearing, Hatching | Surrounding, Deciding, Physiology, Wearing, Development, Hatching, Sickening, Learning |
-| `LastSeen` | Outsider | What somebody from elsewhere was like when last met. | lastSeen (Appearance) | changes | Receiving |  |
+| `Portraits` | Creature, Outsider | How somebody looked at the turns of its life. That can't be worked out later from a grown body. | portraits (Portrait) | written once | Receiving, Dying, Portraying |  |
+| `Exposures` | Creature, Place, Thing | Every signal that reaches it during a step. | exposures (Exposure) | anew each step | Surrounding | Receiving, Resolving, Deciding, Physiology, Wearing, Development, Hatching, Sickening, Learning |
+| `StateLevels` | Creature, Place, Thing | What condition it is in. | stateLevels (Level for each StateDefinition) | changes | Receiving, Starting, Resolving, Physiology, Wearing, Hatching | Dying, Portraying, Surrounding, Deciding, Physiology, Wearing, Development, Hatching, Sickening, Learning |
+| `Deliveries` | Home | Which children have come to a home. It only ever gains some, so none can come twice. | deliveries (Delivery) | written once | Receiving |  |
+| `HomeKind` | Home | What kind of home it is. | homeKind (HomeKindDefinition) | written once | Receiving |  |
+| `HomePolicy` | Home | Whom it lets in now. Changing this changes nothing about residents, promised children, ailments or the time there is to help. | follows (HomePolicyDefinition) | changes | Receiving |  |
+| `Reservations` | Home | The places a home keeps free for children. | reservations (Reservation) | until over | Receiving | Resolving, Surrounding, Deciding, Physiology, Wearing, Development, Hatching, Sickening, Learning |
+| `LastSeen` | Outsider | What somebody from elsewhere was like when last met. | lastSeen (Appearance), seenSecond (Seconds) | changes | Receiving |  |
+| `PartOfHome` | Place | Which home a place belongs to, for good. It is never in two. | home (Home) | written once | Receiving | Resolving, Surrounding, Deciding, Physiology, Wearing, Development, Hatching, Sickening, Learning |
 | `PlaceKind` | Place | What kind of place it is. | placeKind (PlaceKindDefinition) | written once | Receiving | Resolving, Surrounding, Deciding, Physiology, Wearing, Development, Hatching, Sickening, Learning |
 | `Gone` | Thing | That a thing no longer exists. | goneSecond (Seconds) | written once | Receiving, Wearing | Resolving, Surrounding, Deciding, Physiology, Wearing, Development, Hatching, Sickening, Learning |
 | `ThingKind` | Thing | What kind of thing it is, even once it is Gone. | thingKind (ThingKindDefinition) | written once | Receiving, Resolving | Surrounding, Deciding, Physiology, Wearing, Development, Hatching, Sickening, Learning |
 | `AfterEffects` | World | What completed actions still do. | afterEffects (AfterEffect) | until over | Resolving | Surrounding |
 | `Branch` | World | Which copy of a world this is. | branch (text) | changes | The app, when it creates the world, and again whenever it goes on from a restored copy. | Receiving |
-| `Clock` | World | How far the world has been lived. | lastBoundary (Seconds), localOffset (Offset), nextSerial (Count) | changes | Receiving; The stepper, which moves the world from boundary to boundary and hands out serials. | Starting, Resolving, Dying, Surrounding, Deciding, Physiology, Wearing, Development, Committing, Hatching, Sickening, Learning |
-| `HappeningsUnderWay` | World | What is happening by itself right now. | happeningsUnderWay (HappeningUnderWay) | until over | Surrounding | Deciding |
+| `Clock` | World | How far the world has been lived. | lastBoundary (Seconds), localOffset (Offset), nextSerial (Count) | changes | Receiving; The stepper, which moves the world from boundary to boundary and hands out serials. | Starting, Resolving, Dying, Portraying, Surrounding, Deciding, Physiology, Wearing, Development, Committing, Hatching, Sickening, Learning |
+| `HappeningsUnderWay` | World | What is happening by itself right now. | happeningsUnderWay (HappeningUnderWay) | until over | Surrounding | Deciding, Learning |
 | `Occurrences` | World | What has taken place lately. | occurrences (Occurrence) | for some hours | Resolving, Surrounding | Deciding, Learning |
 | `Origin` | World | Where a world starts from. The same origin, rules and accepted inputs give the same life. | createdAt (Seconds), rulesVersion (Count), seed (Count), worldKey (text) | written once | The app, when it creates the world. | Receiving, Surrounding |
+| `Pairings` | World | Every pairing that is final. | pairings (Pairing) | written once | Receiving | Starting |
 | `PendingInputs` | World | What has been asked of the world from outside. | pendingInputs (Input) | until over | Receiving; The app and its widgets, which add inputs. |  |
+| `Proposals` | World | Pairings that aren't final here yet. | offers (Offer), proposals (Proposal) | until over, until over | Receiving |  |
+| `Visits` | World | Every time a pet of this world met somebody from another. | playing (Activity), visits (Visit) | for good | Receiving, Resolving | Surrounding, Deciding, Physiology, Wearing, Development, Hatching, Sickening, Learning |
 
 ### Records
 
 | Record | What it says | Holds |
 | --- | --- | --- |
-| `Act` | A caretaker does something. Receiving makes it the caretaker's intent, settled at the same boundary. | action (ActionDefinition), howWell (Level), participants (Participants) |
+| `Act` | A caretaker does something. Receiving makes it the caretaker's intent, settled at the same boundary, or in an emergency begins it at once. It is only ever done to somebody who lives here. | action (ActionDefinition), howWell (Level), participants (Participants) |
 | `Activity` | One action from its start to its end. | action (ActionDefinition), endSecond (Seconds), howWell (Level), participants (Participants), serial (Count), startSecond (Seconds) |
 | `AddCaretaker` | A new caretaker joins the world. | arrivesIn (Place) |
-| `AddPlace` | A new place is there to go to. | addsPlace (PlaceKindDefinition) |
+| `AddPlace` | A home gets one more place. | addsPlace (PlaceKindDefinition), toHome (Home) |
 | `AddThing` | A new thing appears. | addsThing (ThingKindDefinition), location (Location) |
 | `AfterEffect` | A signal that goes on after the action that gave it was Completed. Everything about it was fixed at that moment, so an apple that has been eaten can still matter. | action (ActionDefinition), dimensionsUsed (DimensionDefinition), endSecond (Seconds), level (Level), participants (Participants), receiver (Receiver), serial (Count), signal (SignalDefinition) |
 | `Ailment` | One time a creature has an illness. The same illness coming back is another. | endedSecond (Seconds), illness (IllnessDefinition), onsetSecond (Seconds), playerSawSecond (Seconds), serial (Count) |
 | `Allele` | One gene at one address, and its level there. | address (text), copiedFrom (text), gene (GeneDefinition), level (Level) |
-| `Appearance` | What could be seen of somebody at one moment: enough to draw it, and nothing it knows or carries. | bodyParts (BodyPart), committedDirections (CommittedDirection), committedJoins (CommittedJoin), lastSecond (Seconds), nameShown (text), seenStates (SeenState), species (SpeciesDefinition), unknowns (Unknown) |
+| `Appearance` | What could be seen of somebody at one moment: enough to draw it, and nothing it knows or carries. | bodyParts (BodyPart), committedDirections (CommittedDirection), committedJoins (CommittedJoin), nameShown (text), seenStates (SeenState), species (SpeciesDefinition), unknowns (Unknown) |
 | `Block` | One variant of a block, as it was inherited. It is passed on whole. | alleles (Allele), block (BlockDefinition), sprouts (Sprout), unknowns (Unknown) |
 | `BodyPart` | One part of a body. What it is attached to and how it is turned are as its sprout said when the body began. | address (text), along (Level), around (Turn), block (BlockDefinition), evidence (DirectionEvidence), leaning (Level), measures (Measure), onRegion (RegionDefinition), onSide (BodySide), onSprout (text), turned (Turn) |
+| `ChangePolicy` | A home follows another policy from now on. Nobody who lives there or is promised to it loses anything. | newPolicy (HomePolicyDefinition), toHome (Home) |
+| `ClaimEgg` | A home takes delivery of its child from a final pairing. The egg begins at that moment, in the place that was reserved for it, and nothing about it is drawn again. A child that was claimed already doesn't come again. | claimsChild (text), location (Location) |
 | `ClockOffset` | Local time has changed, by travel or by daylight saving. | localOffset (Offset) |
 | `CommittedDirection` | The way one part went, for good. | address (text), block (BlockDefinition), direction (DirectionDefinition), onSide (BodySide) |
 | `CommittedJoin` | That two parts have become one surface, for good. | address (text), block (BlockDefinition), joinedAddress (text), joinedBlock (BlockDefinition), joinedSide (BodySide), onSide (BodySide) |
 | `CommittedMeasure` | One measure of one part, for good. | address (text), block (BlockDefinition), channel (GrowthChannelDefinition), level (Level), onSide (BodySide), suppressed (yes or no) |
 | `ConfirmAbsence` | The player confirms that they really were away for longer than the world's longestTrustedAbsence. | awayUntil (Seconds) |
-| `DeathRecord` | One death. | diedOf (Ailment), othersActive (Ailment), second (Seconds) |
+| `Consent` | The player would like the two to have young. When all that the way of pairing asks of its own creature holds, the home reserves a place and saves its Offer. Otherwise it says no to the other home, and nothing more. The other's is answered the same way on the other phone. | chanceHalf (text), inVisit (text), pairedBy (PairingDefinition), pairsUp (Creature), pairsWith (Individual) |
+| `Contribution` | What one side brings to a pairing: its parent, all that this carries, and its half of the chance. | chanceHalf (text), firstSet (GeneSet), homeKey (text), parentKey (text), secondSet (GeneSet), species (SpeciesDefinition) |
+| `DeathRecord` | One death. | diedOf (Count), othersActive (Count), second (Seconds) |
+| `Delivery` | That a home has taken delivery of one child. Its egg began at that moment. Asking again does nothing. | child (Creature), childKey (text), claimedSecond (Seconds) |
 | `DirectionEvidence` | What speaks for a part going one way. | direction (DirectionDefinition), gathered (Evidence) |
+| `EstablishHome` | A new home opens, with all the places of its kind. It is refused when the world has as many of that kind as it can. | establishes (HomeKindDefinition) |
+| `Experience` | One action or happening as one creature went through it or saw it, from beginning to end. For its diary, and so that another way of learning can later read the same past. What wasn't kept can't be read. | did (PushEffect), event (Event), happensIn (Place), how (HowLearned), lastedSeconds (Seconds), participants (Participants), partner (Someone), serial (Count), startSecond (Seconds) |
 | `Exposure` | One signal from one source reaching whoever has this, during one step. | dimensionsUsed (DimensionDefinition), emitter (Emitter), level (Level), participants (Participants), signal (SignalDefinition), source (Source) |
-| `Found` | A founder begins, already hatched. That is only possible in the world's first second: nobody without parents joins a world later. | founds (SpeciesDefinition), location (Location) |
+| `Found` | A founder begins, already hatched. That is only possible in the world's first second: nobody without parents joins a world later. Its home must let it in. | founds (SpeciesDefinition), location (Location) |
 | `Founding` | That somebody is a founder, and so is known to have no parents. | foundedIn (text) |
 | `GeneSet` | One of the two halves of a genome. | blocks (Block), unknowns (Unknown) |
 | `HappeningUnderWay` | One happening from its start to its end. | endSecond (Seconds), happening (HappeningDefinition), happensIn (Place), serial (Count), startSecond (Seconds) |
 | `HeldByAgent` | Held, and so in the place its holder is in. | heldBy (Agent) |
-| `Impression` | What speaks for and against one cue in one dimension. What a creature expects is worked out from this whenever it is asked for. | badFading (Evidence), badLasting (Evidence), cue (Cue), dimension (DimensionDefinition), goodFading (Evidence), goodLasting (Evidence), lastSecond (Seconds) |
+| `Impression` | What speaks for and against one cue in one dimension, by how it was learned and whether the cue was its partner then. What a creature expects is worked out from all of these together whenever it is asked for, or from those that are firsthand alone. | asPartner (yes or no), badFading (Evidence), badLasting (Evidence), cue (Cue), dimension (DimensionDefinition), goodFading (Evidence), goodLasting (Evidence), how (HowLearned), lastSecond (Seconds) |
 | `InPlace` | Somewhere in a place. | inPlace (Place) |
 | `InheritedLevel` | How much of one channel a sprout's part grows toward, or how strongly it leans one way. | level (Level), quality (PartQuality) |
 | `Input` | One thing asked of the world from outside. All inputs of one second are applied together, in the order of their sequence, so the second still being lived is never processed. | appliedSecond (Seconds), inputId (text), payload (Payload), second (Seconds), sequence (Count) |
 | `InsideThing` | Inside a thing, and so in the place that thing is in. | insideThing (Thing) |
 | `Intent` | What an agent wants to do next. Resolving turns it into an activity, or into an occurrence that never started. | action (ActionDefinition), howWell (Level), participants (Participants), settleSecond (Seconds) |
+| `Introduction` | What a visitor's own world tells about it. That fills in what wasn't known here. Where it contradicts what was, two histories claim one individual: the visit goes on, what was known stays, and the ancestry in question counts as unknown. | key (text), lineages (ToldLineage), looks (Appearance), showsPortraits (Portrait) |
 | `Measure` | How much of one channel a part has. | channel (GrowthChannelDefinition), level (Level) |
+| `Meet` | A visit begins. Whoever has no Outsider here with their key yet gets one, and so do ancestors nobody here has heard of. Somebody met before is the same one, whatever they are called or look like now. | commonRules (Count), happensIn (Place), introduces (Introduction), ourPet (Creature), theirHomeKey (text), visitKey (text) |
+| `MoveCreature` | The player puts a creature somewhere else: apart from one it quarrels with, or in another home, if that lets it in. It ends what the creature was doing, but never an emergency that helps it. | location (Location), movesCreature (Creature) |
 | `MoveThing` | The player puts a thing somewhere else. | location (Location), movesThing (Thing) |
+| `NamePet` | The player gives a creature a name, or another one. | names (Creature), petName (text) |
 | `Occurrence` | One action or happening that is over, or that never started. | event (Event), happensIn (Place), outcome (Outcome), participants (Participants), second (Seconds), serial (Count) |
+| `Offer` | One side of a pairing that isn't worked out yet. That it is made means its home said yes: what is asked of its own creature holds, its player consents and its place is reserved. | brings (Contribution), inVisit (text), pairedBy (PairingDefinition), pairingKey (text), parentOffered (text) |
+| `OfferArrives` | Another home's offer gets here. If this home has made its own, it works the pairing out from the two and saves its Proposal, unless the two are close relatives or it can't read what the other brings. | offer (Offer) |
+| `Offspring` | One child, as it is before it begins: who it will be, where, and all it inherits. | childKey (text), firstSet (GeneSet), forHome (text), geneticOrigin (text), secondSet (GeneSet), species (SpeciesDefinition) |
+| `Pairing` | Everything about one pairing, letter for letter the same in each home. The child of each home can be claimed from it at any time, by any later version of the game, whether or not the other phone is ever seen again. | children (Offspring), firstSide (Contribution), inVisit (text), pairedBy (PairingDefinition), pairingKey (text), rulesVersion (Count), secondSide (Contribution) |
 | `Parents` | The two individuals another one descends from. Nobody has only one, and they are never the same. | firstParent (Individual), secondParent (Individual) |
-| `Participants` | Who and what is involved, each in its one role. An action has its own. A happening has its place, a thing itself and its place, a place itself, and an illness the ill creature as its Doer. | doer (Agent), other (Agent), place (Place), thing (Thing) |
+| `Participants` | Who and what is involved, each in its one role. An action has its own. A happening has its place, a thing itself and its place, a place itself, and an illness the ill creature as its Doer. Somebody from elsewhere is among them only in what a visit agreed on and in what comes of that, or in what a creature would like to do in one, which is then asked of the other phone and never settled here. | doer (Someone), other (Someone), place (Place), thing (Thing) |
+| `Portrait` | How somebody looked at one turn of its life. | ageSeconds (Seconds), looks (Appearance), occasion (PortraitOccasion), stage (LifeStageDefinition) |
+| `Proposal` | One home's yes to one pairing, whole. When every home in the pairing has approved the very same one, it is final. Two that differ in anything never make one. | approvedBy (text), approves (Pairing), pairingKey (text) |
+| `ProposalArrives` | Another home's proposal gets here, at once or long after. It counts only once this home's own approval of the very same pairing is saved here. Without that nothing comes of it, and the same one again does nothing. | proposal (Proposal) |
 | `PushEffect` | What one influence did to one state in one step. | amount (Strength), dimensionsUsed (DimensionDefinition), influence (InfluenceDefinition), source (Source), state (StateDefinition) |
+| `Refusal` | Another home says no: it hasn't approved this pairing, and has dropped its own offer. It doesn't say why. That ends the proposal here and frees the place. Only a home that hasn't approved ever sends one. | pairingKey (text), refusedBy (text) |
 | `RemoveThing` | The player takes a thing away for good. | removesThing (Thing) |
+| `Reservation` | One place kept free for one child of one pairing. | childKey (text), pairingKey (text) |
 | `SeenState` | One visible state of somebody, and its level then. | level (Level), state (StateDefinition) |
 | `Sighting` | Where one thing was last noticed. | lastSecond (Seconds), seenIn (Place), seenThing (Thing) |
 | `Sprout` | An instruction to grow one part of a body: where it is attached, how it is turned there, and what it is to grow toward. | address (text), along (Level), around (Turn), copiedFrom (text), inheritedLevels (InheritedLevel), leaning (Level), mirrored (yes or no), onRegion (RegionDefinition), onSprout (text), turned (Turn) |
 | `Stop` | A caretaker stops what they are doing. | stops (Caretaker) |
-| `Trace` | One cause whose outcome may still come, such as a meal. | badOutcome (yes or no), cues (Cue), dimension (DimensionDefinition), dose (Seconds), firstSecond (Seconds), lastSecond (Seconds), signal (SignalDefinition), source (Source) |
+| `ToldLineage` | Where one individual comes from, told so that any world can read it: its parents by key, or the world it was founded in. With neither, its own world doesn't know. | firstParentKey (text), foundedIn (text), geneticOrigin (text), key (text), secondParentKey (text) |
+| `Trace` | One cause whose outcome may still come, such as a meal. | badOutcome (yes or no), cues (Cue), dimension (DimensionDefinition), dose (Seconds), firstSecond (Seconds), lastSecond (Seconds), partner (Someone), signal (SignalDefinition), source (Source) |
 | `Unknown` | Something made under other rules, that names what this version of the game lacks. It is kept exactly as it came and handed on so. It is never read, changed or guessed at, and never counts as absent. | content (text), rulesVersion (Count), unknownName (text) |
-| `WarningSeen` | The player has seen an ailment's warning. Only the first time counts. | seenAilment (Ailment) |
+| `Visit` | One meeting of two pets from different worlds. It changes nothing in the other's world: not its clock, its minds, its bodies or its things. | commonRules (Count), endedSecond (Seconds), events (VisitEvent), guest (Outsider), happensIn (Place), ourHomeKey (text), ourPet (Creature), startSecond (Seconds), theirHomeKey (text), visitKey (text) |
+| `VisitEnds` | A visit is over: the players parted, or the phones lost each other. That is no different, because nothing is owed for what wasn't agreed on. | endsVisit (text) |
+| `VisitEvent` | One thing the two did together, or one asked and the other didn't want, as both phones agree it was. Each world applies it once, at its next boundary and by its own rules, so it can feel different to each. | eventNumber (Count), howWell (Level), lastedSeconds (Seconds), outcome (Outcome), participants (Participants), played (ActionDefinition), secondsIn (Seconds), seenStates (SeenState), visitKey (text) |
+| `WarningSeen` | The player has seen an ailment's warning. Only the first time counts. | seenAilment (Count) |
+| `Withdraw` | The player gives up on a pairing that isn't final here, because the other phone can't be found any more. That ends the proposal and frees the place. If the other home had made it final it keeps its own child, and this one never comes. It does nothing to a pairing that is final here. | withdraws (text) |
 
 ## The simulation
 
@@ -467,12 +560,13 @@ At a boundary, all at once. A boundary is a moment when something starts, ends o
 
 | Order | System | What it does | Runs for | Reads | Writes |
 | --- | --- | --- | --- | --- | --- |
-| 1 | `Receiving` | Applies this second's inputs in order. | World | Origin, Branch, Death, CurrentActivity | Clock, PendingInputs, Identity, Lineage, LastSeen, CreatureKind, ThingKind, PlaceKind, Beginning, StateLevels, Whereabouts, Gone, CurrentIntent, Ailments |
-| 2 | `Starting` | Gives whoever has just begun its starting levels and its body, and a founder what it inherits. | Creature | Clock, CreatureKind, Lineage, Beginning | Genome, Hatching, StateLevels, TraitLevels, Body |
-| 3 | `Resolving` | Ends what is over, settles what everyone wants to do, and moves and makes things. | World | Clock, CreatureKind, PlaceKind, Beginning, Hatching, Genome, TraitLevels, Body, CommittedBody, Impressions, Exposures, Gone, Death | ThingKind, StateLevels, Whereabouts, CurrentIntent, CurrentActivity, AfterEffects, Occurrences, Sightings |
-| 4 | `Dying` | Ends the life of a creature that an ailment can kill by now, and whatever it was doing. | Creature | Clock, Ailments, CurrentActivity of others | CurrentActivity, Death |
-| 5 | `Surrounding` | Starts and ends happenings, then works out every exposure for the coming step. | World | Origin, Clock, CreatureKind, ThingKind, PlaceKind, Beginning, Hatching, Genome, StateLevels, TraitLevels, Body, CommittedBody, Impressions, Whereabouts, Gone, Death, CurrentActivity, AfterEffects, Ailments | HappeningsUnderWay, Occurrences, Exposures |
-| 6 | `Deciding` | Chooses what a creature wants to do next. | Creature | Clock, CreatureKind, Beginning, Hatching, Genome, StateLevels, TraitLevels, Body, CommittedBody, Impressions, Exposures, Whereabouts, CurrentActivity, Occurrences, HappeningsUnderWay, Sightings, Weariness, CreatureKind of others, ThingKind of others, PlaceKind of others, Genome of others, StateLevels of others, TraitLevels of others, Body of others, CommittedBody of others, Beginning of others, Hatching of others, Whereabouts of others, Gone of others, Death of others, CurrentActivity of others | CurrentIntent |
+| 1 | `Receiving` | Applies this second's inputs in order: what the player asks, and what other phones tell. | World | Origin, Branch, Death, CurrentActivity, Hatching, Genome, TraitLevels, Body, CommittedBody, Impressions, Exposures | Clock, PendingInputs, Identity, Lineage, LastSeen, CreatureKind, ThingKind, PlaceKind, Beginning, StateLevels, Whereabouts, Gone, CurrentIntent, Ailments, Pethood, PetName, Portraits, HomeKind, HomePolicy, PartOfHome, Reservations, Deliveries, Visits, Proposals, Pairings, Emergencies |
+| 2 | `Starting` | Gives whoever has just begun its starting levels and its body. A founder's genome is drawn, and a child's comes from its pairing. | Creature | Clock, CreatureKind, Lineage, Beginning, Identity, Pairings | Genome, Hatching, StateLevels, TraitLevels, Body |
+| 3 | `Resolving` | Ends what is over, settles what everyone wants to do, and moves and makes things. | World | Clock, CreatureKind, PlaceKind, Beginning, Hatching, Genome, TraitLevels, Body, CommittedBody, Impressions, Exposures, Gone, Death, Ailments, PartOfHome, Reservations | ThingKind, StateLevels, Whereabouts, CurrentIntent, CurrentActivity, AfterEffects, Occurrences, Sightings, Emergencies, Visits |
+| 4 | `Dying` | Ends the life of a creature that an ailment can kill by now, and whatever it was doing, and keeps a last portrait. | Creature | Clock, Ailments, CreatureKind, PetName, Beginning, Hatching, StateLevels, Body, CommittedBody, CurrentActivity of others, Emergencies of others | CurrentActivity, Death, Portraits |
+| 5 | `Portraying` | Keeps a portrait of a creature when a stage of its life begins and when it hatches. | Creature | Clock, CreatureKind, PetName, Beginning, Hatching, StateLevels, Body, CommittedBody | Portraits |
+| 6 | `Surrounding` | Starts and ends happenings, then works out every exposure for the coming step. | World | Origin, Clock, CreatureKind, ThingKind, PlaceKind, Beginning, Hatching, Genome, StateLevels, TraitLevels, Body, CommittedBody, Impressions, Whereabouts, Gone, Death, CurrentActivity, AfterEffects, Ailments, Emergencies, Visits, PartOfHome, Reservations | HappeningsUnderWay, Occurrences, Exposures |
+| 7 | `Deciding` | Chooses what a creature wants to do next. | Creature | Clock, CreatureKind, Beginning, Hatching, Genome, StateLevels, TraitLevels, Body, CommittedBody, Impressions, Exposures, Whereabouts, CurrentActivity, Occurrences, HappeningsUnderWay, Sightings, Weariness, Visits, CreatureKind of others, ThingKind of others, PlaceKind of others, Genome of others, StateLevels of others, TraitLevels of others, Body of others, CommittedBody of others, Beginning of others, Hatching of others, Whereabouts of others, Gone of others, Death of others, CurrentActivity of others, PartOfHome of others, Reservations of others | CurrentIntent |
 
 ### Step
 
@@ -480,43 +574,48 @@ Across the step from one boundary to the next, once its end is reached.
 
 | Order | System | What it does | Runs for | Reads | Writes |
 | --- | --- | --- | --- | --- | --- |
-| 7 | `Physiology` | Moves a creature's states, and notes what each push did. | Creature | Clock, CreatureKind, Beginning, Hatching, Genome, TraitLevels, Body, CommittedBody, Impressions, Exposures, Whereabouts, CreatureKind of others, ThingKind of others, PlaceKind of others, Genome of others, StateLevels of others, TraitLevels of others, Body of others, CommittedBody of others, Beginning of others, Hatching of others, Whereabouts of others, Gone of others, Death of others | StateLevels, PushEffects |
-| 8 | `Wearing` | Moves the states of things and places, and marks a thing that is used up as Gone. | Thing, Place | Clock, ThingKind, PlaceKind, Exposures, Whereabouts, StateLevels, CreatureKind of others, ThingKind of others, PlaceKind of others, Genome of others, StateLevels of others, TraitLevels of others, Body of others, CommittedBody of others, Beginning of others, Hatching of others, Whereabouts of others, Gone of others, Death of others | StateLevels, Gone |
-| 9 | `Development` | Grows a creature's traits and the parts of its body, and gathers evidence for the ways those could go. | Creature | Clock, CreatureKind, Beginning, Hatching, Genome, CommittedTraits, CommittedBody, Impressions, Exposures, Whereabouts, StateLevels, CreatureKind of others, ThingKind of others, PlaceKind of others, Genome of others, StateLevels of others, TraitLevels of others, Body of others, CommittedBody of others, Beginning of others, Hatching of others, Whereabouts of others, Gone of others, Death of others | TraitLevels, Body |
-| 10 | `Committing` | Makes permanent what its Irreversible windows close on: traits, and in each part its measures, the way it went and what it joined. | Creature | Clock, CreatureKind, Lineage, Beginning, Hatching, Genome, TraitLevels, Body | CommittedTraits, CommittedBody |
-| 11 | `Hatching` | Lets an egg hatch once it is ready, and gives it the states that only the hatched have. | Creature | Clock, CreatureKind, Beginning, Genome, TraitLevels, Body, CommittedBody, Exposures, Whereabouts, CreatureKind of others, ThingKind of others, PlaceKind of others, Genome of others, StateLevels of others, TraitLevels of others, Body of others, CommittedBody of others, Beginning of others, Hatching of others, Whereabouts of others, Gone of others, Death of others | Hatching, StateLevels |
-| 12 | `Sickening` | Begins and ends the ailments of a creature that has hatched. | Creature | Clock, CreatureKind, Beginning, Hatching, Genome, StateLevels, TraitLevels, Body, CommittedBody, Exposures, Whereabouts, CreatureKind of others, ThingKind of others, PlaceKind of others, Genome of others, StateLevels of others, TraitLevels of others, Body of others, CommittedBody of others, Beginning of others, Hatching of others, Whereabouts of others, Gone of others, Death of others | Ailments |
-| 13 | `Learning` | Turns what the step did to a creature, and to those it noticed, into impressions. | Creature | Clock, Beginning, Hatching, StateLevels, Exposures, PushEffects, Whereabouts, CurrentActivity, Occurrences, CreatureKind of others, ThingKind of others, PlaceKind of others, StateLevels of others, Exposures of others, PushEffects of others, Whereabouts of others, Gone of others | Impressions, Traces, Sightings, Weariness |
+| 8 | `Physiology` | Moves a creature's states, and notes what each push did. | Creature | Clock, CreatureKind, Beginning, Hatching, Genome, TraitLevels, Body, CommittedBody, Impressions, Exposures, Whereabouts, Visits, CreatureKind of others, ThingKind of others, PlaceKind of others, Genome of others, StateLevels of others, TraitLevels of others, Body of others, CommittedBody of others, Beginning of others, Hatching of others, Whereabouts of others, Gone of others, Death of others, PartOfHome of others, Reservations of others | StateLevels, PushEffects |
+| 9 | `Wearing` | Moves the states of things and places, and marks a thing that is used up as Gone. | Thing, Place | Clock, ThingKind, PlaceKind, Exposures, Whereabouts, Visits, StateLevels, CreatureKind of others, ThingKind of others, PlaceKind of others, Genome of others, StateLevels of others, TraitLevels of others, Body of others, CommittedBody of others, Beginning of others, Hatching of others, Whereabouts of others, Gone of others, Death of others, PartOfHome of others, Reservations of others | StateLevels, Gone |
+| 10 | `Development` | Grows a creature's traits and the parts of its body, and gathers evidence for the ways those could go. | Creature | Clock, CreatureKind, Beginning, Hatching, Genome, CommittedTraits, CommittedBody, Impressions, Exposures, Whereabouts, Visits, StateLevels, CreatureKind of others, ThingKind of others, PlaceKind of others, Genome of others, StateLevels of others, TraitLevels of others, Body of others, CommittedBody of others, Beginning of others, Hatching of others, Whereabouts of others, Gone of others, Death of others, PartOfHome of others, Reservations of others | TraitLevels, Body |
+| 11 | `Committing` | Makes permanent what its Irreversible windows close on: traits, and in each part its measures, the way it went and what it joined. | Creature | Clock, CreatureKind, Lineage, Beginning, Hatching, Genome, TraitLevels, Body | CommittedTraits, CommittedBody |
+| 12 | `Hatching` | Lets an egg hatch once it is ready, and gives it the states that only the hatched have. | Creature | Clock, CreatureKind, Beginning, Genome, TraitLevels, Body, CommittedBody, Exposures, Whereabouts, Visits, CreatureKind of others, ThingKind of others, PlaceKind of others, Genome of others, StateLevels of others, TraitLevels of others, Body of others, CommittedBody of others, Beginning of others, Hatching of others, Whereabouts of others, Gone of others, Death of others, PartOfHome of others, Reservations of others | Hatching, StateLevels |
+| 13 | `Sickening` | Begins and ends the ailments of a creature that has hatched. | Creature | Clock, CreatureKind, Beginning, Hatching, Genome, StateLevels, TraitLevels, Body, CommittedBody, Exposures, Whereabouts, Visits, CreatureKind of others, ThingKind of others, PlaceKind of others, Genome of others, StateLevels of others, TraitLevels of others, Body of others, CommittedBody of others, Beginning of others, Hatching of others, Whereabouts of others, Gone of others, Death of others, PartOfHome of others, Reservations of others | Ailments |
+| 14 | `Learning` | Turns what the step did to a creature, and to those it noticed, into impressions, and keeps what it went through. | Creature | Clock, Beginning, Hatching, StateLevels, Exposures, PushEffects, Whereabouts, CurrentActivity, Occurrences, CreatureKind, Genome, TraitLevels, Body, CommittedBody, HappeningsUnderWay, Visits, CreatureKind of others, ThingKind of others, PlaceKind of others, StateLevels of others, Exposures of others, PushEffects of others, Whereabouts of others, Gone of others, Genome of others, TraitLevels of others, Body of others, CommittedBody of others, Beginning of others, Hatching of others, Death of others, PartOfHome of others, Reservations of others | Impressions, Traces, Sightings, Weariness, Experiences |
 
 ## Every definition
 
-All there is in `ontology/data` and `ontology/samples`, by class. Everything but the systems and the world's own numbers is a sample, there to try things out. A name is written there with its class before it, such as `life:Gene_EarGrowth`. What each field means is in `ontology/schema`.
+All there is in `ontology/data` and `ontology/samples`, by class, without the directions. Everything but the systems and the world's own numbers is a sample, there to try things out. A name is written there with its class before it, such as `life:Gene_EarGrowth`. What each field means is in `ontology/schema`.
 
 ### ActionDefinition
 
 Something a creature or a caretaker can do. Written `Action_...`.
 
-| Name | What it is | longestSeconds | performedBy | shortestSeconds | appeal | declinedWhen | dullsNoticing | durationScaledBy | effort | effortScaledBy | emits | endsWhen | exclusive | hopes | involves | makes | moves | needsAffordance | occupiesOther | onlyWhen | otherIs | staysInside |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `BringForComfort` | It takes something soft that has calmed it to somebody who has too. | 60 | Creature | 20 |  |  |  |  |  |  | Company 0.5 to Doer |  |  | seeks Comforting, from Other; Thing | Other; Thing |  | what ThingToOther, at Completion | Soft |  | expecting comforting of the Thing at least 0.05; expecting comforting of the Other at least 0.05 | Hatched; Caretaker |  |
-| `BuildNest` | It scrapes together a nest, unless there is too much lying about already. | 1800 | Creature | 600 | 0.2 (more with tiredness) |  |  |  | 0.4 |  | Exertion 0.2 to Doer |  |  |  |  | madeKind Nest, goesTo Place, at Completion, howMany 1 |  |  |  | clutter at most 12 in all |  |  |
-| `Climb` | It climbs onto something high, once it is strong enough. That is less work with something to balance with. | 900 | Creature | 60 | 0.2 (more with curiosity) |  |  |  | 0.1 | less with counterweight | Exertion 0.5 to Doer; Balancing 0.6 to Doer |  |  | seeks Fun, from Thing | Thing |  |  | Climbable |  | muscle strength at least 0.3 |  |  |
-| `Cuddle` | The caretaker holds it. Only a creature that badly fears them declines. | 1800 | Caretaker | 20 |  | expecting comforting of the Doer below -0.6 |  |  |  |  | GentleTouch 1 to Other; Cover 0.5 to Other; Company 1 to Other; AffectionSeen 1 to Bystanders |  |  |  | Other |  |  |  | yes |  | Hatched |  |
-| `Eat` | It finds food and eats it. A newborn can't yet. | 240 | Creature | 60 | 3 (less with energy) |  |  |  |  |  | Nourishment 0.5 to Doer; SweetTaste 1 to Doer (more with sweetness of the Thing); SavoryTaste 1 to Doer (more with savoriness of the Thing); Spoilage 1 to Doer for 7200 seconds afterwards (more with rot of the Thing); BeingEaten 1 to Thing |  |  | seeks Nourishing, from Thing; seeks Fun, from Thing | Thing |  |  | Edible |  | not while newborn |  |  |
-| `Feed` | The caretaker gives it something to eat. It declines when it is full, or suspects the food. | 240 | Caretaker | 60 |  | energy at least 0.95 or when it suspects food |  |  |  |  | Nourishment 0.5 to Other; SweetTaste 1 to Other (more with sweetness of the Thing); SavoryTaste 1 to Other (more with savoriness of the Thing); Spoilage 1 to Other for 7200 seconds afterwards (more with rot of the Thing); BeingEaten 1 to Thing; Company 0.2 to Other |  |  |  | Other; Thing |  |  | Edible | yes |  | Hatched |  |
-| `GiveMedicine` | The caretaker gives it medicine. It tastes nasty, and works for the next four hours. | 60 | Caretaker | 20 |  |  |  |  |  |  | BitterTaste 1 to Other; Medicine 1 to Other for 14400 seconds afterwards |  |  |  | Other |  |  |  | yes |  | Hatched |  |
-| `Glide` | It leaps from something high and sails down, if it is strong and the air carries it. | 60 | Creature | 20 | 0.3 (more with curiosity) |  |  |  | 0.1 |  | AirTime 1 to Doer |  |  | seeks Fun, from Thing | Thing |  |  | Climbable |  | muscle strength at least 0.3; lift at least 0.25 |  |  |
-| `Hide` | It gets inside something and curls up tight. | 3600 | Creature | 300 | 0.3 (more with stress) |  |  |  |  |  | Cover 0.2 to Doer |  |  | seeks Comforting, from Thing | Thing |  | what DoerIntoThing, at Start | Hollow |  |  |  |  |
-| `Hop` | It leaps about. | 600 | Creature | 30 | 0.2 (more with energy; less with tiredness) |  |  |  | 0.1 |  | Exertion 0.6 to Doer; AirTime 0.6 to Doer |  |  |  |  |  |  |  |  |  |  |  |
-| `Investigate` | It sniffs and prods at something. | 180 | Creature | 20 | 0.2 (more with curiosity) |  |  |  |  |  | Novelty 1 to Doer |  | no | seeks Fun, from Thing | Thing |  |  |  |  |  |  |  |
-| `PlayCatch` | The caretaker rolls something to it, and it chases that. The better the throws, the more fun it is. | 900 | Caretaker | 30 |  |  |  |  |  |  | Exertion 0.5 to Other; Novelty 1 to Other (more the better it is done); Company 0.5 to Other; RoughPlay 1 to Thing |  |  |  | Other; Thing |  |  | Rollable | yes |  | Hatched |  |
-| `Push` | It pushes something along and chases it. | 900 | Creature | 60 |  |  |  |  | 0.1 |  | Exertion 0.4 to Doer; RoughPlay 1 to Thing |  |  | seeks Fun, from Thing | Thing |  |  | Rollable |  |  |  |  |
-| `Sleep` | It sleeps, for up to eight hours or until it is rested. It notices little meanwhile. | 28800 | Creature | 7200 | 2 (more with tiredness) |  | 0.9 |  |  |  | Slumber 1 to Doer | tiredness below 0.1 |  |  |  |  |  |  |  |  |  | yes |
-| `SnuggleUp` | It goes to somebody, or to an egg, and leans against them. | 1200 | Creature | 60 | 0.4 (less with company) |  |  |  |  |  | Company 1 to Doer; Company 1 to Other; Cover 0.3 to Other |  |  | seeks Comforting, from Other | Other |  | what DoerToOther, at Start |  |  |  | Egg; Hatched; Caretaker |  |
-| `Soar` | It rises into the air and flies somewhere else, the sooner the better the air carries it. | 600 | Creature | 60 | 0.4 (more with curiosity) |  |  | less with lift | 0.1 |  | AirTime 1 to Doer |  |  |  | Place |  | what DoerToPlace, at Start |  |  | when it broad winged |  |  |
-| `Wander` | It goes to have a look somewhere else. | 600 | Creature | 60 | 0.2 (more with curiosity) |  |  |  | 0.1 |  | Novelty 0.3 to Doer |  |  |  | Place |  | what DoerToPlace, at Start |  |  |  |  |  |
-| `WarmEgg` | The caretaker holds an egg in both hands. | 1800 | Caretaker | 20 |  |  |  |  |  |  | Cover 1 to Other |  |  |  | Other |  |  |  |  |  | Egg |  |
-| `WrapUp` | The caretaker wraps it in something soft, and leaves that with it. | 1800 | Caretaker | 60 |  |  |  |  |  |  | Cover 0.8 to Other; Company 0.5 to Other |  |  |  | Other; Thing |  | what ThingToOther, at Completion | Soft | yes |  | Hatched |  |
+| Name | What it is | longestSeconds | performedBy | shortestSeconds | appeal | declinedWhen | dullsNoticing | durationScaledBy | effort | effortScaledBy | emergency | emits | endsWhen | exclusive | hopes | involves | makes | moves | needsAffordance | occupiesOther | onlyWhen | otherIs | staysInside |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `BringForComfort` | It takes something soft that has calmed it to somebody who has too. | 60 | Creature | 20 |  |  |  |  |  |  |  | Company 0.5 to Doer |  |  | seeks Comforting, from Other; Thing | Other; Thing |  | what ThingToOther, at Completion | Soft |  | expecting comforting of the Thing at least 0.05; expecting comforting of the Other at least 0.05 | Hatched; Caretaker |  |
+| `BuildNest` | It scrapes together a nest, unless there is too much lying about already. | 1800 | Creature | 600 | 0.2 (more with tiredness) |  |  |  | 0.4 |  |  | Exertion 0.2 to Doer |  |  |  |  | madeKind Nest, goesTo Place, at Completion, howMany 1 |  |  |  | clutter at most 12 in all |  |  |
+| `Climb` | It climbs onto something high, once it is strong enough. That is less work with something to balance with. | 900 | Creature | 60 | 0.2 (more with curiosity) |  |  |  | 0.1 | less with counterweight |  | Exertion 0.5 to Doer; Balancing 0.6 to Doer |  |  | seeks Fun, from Thing | Thing |  |  | Climbable |  | muscle strength at least 0.3 |  |  |
+| `Cuddle` | The caretaker holds it. Only a creature that badly fears them declines. | 1800 | Caretaker | 20 |  | expecting comforting of the Doer below -0.6 |  |  |  |  |  | GentleTouch 1 to Other; Cover 0.5 to Other; Company 1 to Other; AffectionSeen 1 to Bystanders |  |  |  | Other |  |  |  | yes |  | Hatched |  |
+| `DressWounds` | The caretaker cleans and dresses its wounds. The dressing works for the next eight hours. | 120 | Caretaker | 30 |  |  |  |  |  |  | yes | WoundCare 1 to Other for 28800 seconds afterwards |  |  |  | Other |  |  |  | yes |  | Hatched |  |
+| `Eat` | It finds food and eats it. A newborn can't yet. | 240 | Creature | 60 | 3 (less with energy) |  |  |  |  |  |  | Nourishment 0.5 to Doer; SweetTaste 1 to Doer (more with sweetness of the Thing); SavoryTaste 1 to Doer (more with savoriness of the Thing); Spoilage 1 to Doer for 7200 seconds afterwards (more with rot of the Thing); BeingEaten 1 to Thing |  |  | seeks Nourishing, from Thing; seeks Fun, from Thing | Thing |  |  | Edible |  | not while newborn |  |  |
+| `Feed` | The caretaker gives it something to eat. It declines when it is full, or suspects the food. | 240 | Caretaker | 60 |  | energy at least 0.95 or when it suspects food |  |  |  |  |  | Nourishment 0.5 to Other; SweetTaste 1 to Other (more with sweetness of the Thing); SavoryTaste 1 to Other (more with savoriness of the Thing); Spoilage 1 to Other for 7200 seconds afterwards (more with rot of the Thing); BeingEaten 1 to Thing; Company 0.2 to Other |  |  |  | Other; Thing |  |  | Edible | yes |  | Hatched |  |
+| `GiveMedicine` | The caretaker gives it medicine. It tastes nasty, and works for the next four hours. | 60 | Caretaker | 20 |  |  |  |  |  |  |  | BitterTaste 1 to Other; Medicine 1 to Other for 14400 seconds afterwards |  |  |  | Other |  |  |  | yes |  | Hatched |  |
+| `Glide` | It leaps from something high and sails down, if it is strong and the air carries it. | 60 | Creature | 20 | 0.3 (more with curiosity) |  |  |  | 0.1 |  |  | AirTime 1 to Doer |  |  | seeks Fun, from Thing | Thing |  |  | Climbable |  | muscle strength at least 0.3; lift at least 0.25 |  |  |
+| `Hide` | It gets inside something and curls up tight. | 3600 | Creature | 300 | 0.3 (more with stress) |  |  |  |  |  |  | Cover 0.2 to Doer |  |  | seeks Comforting, from Thing | Thing |  | what DoerIntoThing, at Start | Hollow |  |  |  |  |
+| `HoldClose` | The caretaker warms it against their own body. | 1800 | Caretaker | 300 |  |  |  |  |  |  | yes | Cover 0.9 to Other |  |  |  | Other |  |  |  | yes |  | Hatched |  |
+| `Hop` | It leaps about. | 600 | Creature | 30 | 0.2 (more with energy; less with tiredness) |  |  |  | 0.1 |  |  | Exertion 0.6 to Doer; AirTime 0.6 to Doer |  |  |  |  |  |  |  |  |  |  |  |
+| `Investigate` | It sniffs and prods at something. | 180 | Creature | 20 | 0.2 (more with curiosity) |  |  |  |  |  |  | Novelty 1 to Doer |  | no | seeks Fun, from Thing | Thing |  |  |  |  |  |  |  |
+| `PlayCatch` | The caretaker rolls something to it, and it chases that. The better the throws, the more fun it is. | 900 | Caretaker | 30 |  |  |  |  |  |  |  | Exertion 0.5 to Other; Novelty 1 to Other (more the better it is done); Company 0.5 to Other; RoughPlay 1 to Thing |  |  |  | Other; Thing |  |  | Rollable | yes |  | Hatched |  |
+| `Push` | It pushes something along and chases it. | 900 | Creature | 60 |  |  |  |  | 0.1 |  |  | Exertion 0.4 to Doer; RoughPlay 1 to Thing |  |  | seeks Fun, from Thing | Thing |  |  | Rollable |  |  |  |  |
+| `Quarrel` | Badly upset, it snaps at somebody it lives with. The stronger it is, the more that hurts. | 60 | Creature | 10 | 1.5 (more with stress) |  |  |  | 0.3 |  |  | Blow 1 to Other (more with muscle strength of the Doer) |  |  |  | Other |  |  |  | yes | stress at least 0.6 | Hatched |  |
+| `Romp` | Two pets chase each other, at home or on a visit. Whoever has been hurt by the other won't. The better it is played, the more fun it is. | 900 | Creature | 60 | 0.3 (more with energy; more with curiosity) | expecting comforting of the Doer below -0.4 |  |  | 0.1 |  |  | Exertion 0.4 to Doer; Exertion 0.4 to Other; Novelty 1 to Doer (more the better it is done); Novelty 1 to Other (more the better it is done); Company 0.5 to Doer; Company 0.5 to Other |  |  | seeks Fun, from Other | Other |  |  |  | yes |  | Hatched; Guest |  |
+| `Sleep` | It sleeps, for up to eight hours or until it is rested. It notices little meanwhile. | 28800 | Creature | 7200 | 2 (more with tiredness) |  | 0.9 |  |  |  |  | Slumber 1 to Doer | tiredness below 0.1 |  |  |  |  |  |  |  |  |  | yes |
+| `SnuggleUp` | It goes to somebody, or to an egg, and leans against them. | 1200 | Creature | 60 | 0.4 (less with company) |  |  |  |  |  |  | Company 1 to Doer; Company 1 to Other; Cover 0.3 to Other |  |  | seeks Comforting, from Other | Other |  | what DoerToOther, at Start |  |  |  | Egg; Hatched; Caretaker |  |
+| `Soar` | It rises into the air and flies somewhere else, the sooner the better the air carries it. | 600 | Creature | 60 | 0.4 (more with curiosity) |  |  | less with lift | 0.1 |  |  | AirTime 1 to Doer |  |  |  | Place |  | what DoerToPlace, at Start |  |  | when it broad winged |  |  |
+| `SpoonFeed` | The caretaker feeds it broth from a spoon, sip by sip. There is always some. | 240 | Caretaker | 60 |  |  |  |  |  |  | yes | Nourishment 0.4 to Other |  |  |  | Other |  |  |  | yes |  | Hatched |  |
+| `Wander` | It goes to have a look somewhere else. | 600 | Creature | 60 | 0.2 (more with curiosity) |  |  |  | 0.1 |  |  | Novelty 0.3 to Doer |  |  |  | Place |  | what DoerToPlace, at Start |  |  |  |  |  |
+| `WarmEgg` | The caretaker holds an egg in both hands. | 1800 | Caretaker | 20 |  |  |  |  |  |  |  | Cover 1 to Other |  |  |  | Other |  |  |  |  |  | Egg |  |
+| `WrapUp` | The caretaker wraps it in something soft, and leaves that with it. | 1800 | Caretaker | 60 |  |  |  |  |  |  |  | Cover 0.8 to Other; Company 0.5 to Other |  |  |  | Other; Thing |  | what ThingToOther, at Completion | Soft | yes |  | Hatched |  |
 
 ### AffordanceDefinition
 
@@ -570,14 +669,14 @@ Something that comes and goes smoothly with local time. It gives every place its
 
 ### DimensionDefinition
 
-A way in which something can turn out good or bad for a creature, learned from what it did to one of its states. A push that used an expectation anywhere teaches nothing to that dimension, nor to another that learns from the same state. Written `Dimension_...`.
+A way in which something can turn out good or bad for a creature, learned from what it did to one of its states. A push that used an expectation anywhere teaches nothing to that dimension, nor to another that learns from the same state. How quickly a creature learns can be inherited and grow, through its scaledBy. What it has learned never is: a child has it only from living and watching. Written `Dimension_...`.
 
-| Name | What it is | credits | evidenceForHalf | fadesHalfLifeDays | fullOutcome | goodWhen | kindShare | learnsFrom | delay | imprintsDuring | lastingShare | watchingShare |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `Comforting` | Whether something calms it. | Partner; Thing; Action | 2 | 30 | 0.3 | Falls | 0.3 | Stress |  | EarlyBond | 0.3 | 0.3 |
-| `Fun` | Whether something delights it. | Partner; Thing; Action | 1.5 | 20 | 0.3 | Rises | 0.7 | Delight |  |  |  | 0.2 |
-| `Nourishing` | Whether something fills it. | Thing; Action | 1 | 60 | 0.3 | Rises | 0.9 | Energy |  |  |  |  |
-| `Safe` | Whether something it swallowed makes it sick in the next hours. | Thing | 1 | 20 | 0.3 | Falls | 0.8 | Nausea | signal Nourishment, hours 8, creditHalfLifeHours 2, uneventful 0.3 |  |  |  |
+| Name | What it is | credits | evidenceForHalf | fadesHalfLifeDays | fullOutcome | goodWhen | kindShare | learnsFrom | delay | imprintsDuring | lastingShare | scaledBy | watchingScaledBy | watchingShare |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `Comforting` | Whether something calms it. | Partner; Thing; Action | 2 | 30 | 0.3 | Falls | 0.3 | Stress |  | EarlyBond | 0.3 | more with quick learning |  | 0.3 |
+| `Fun` | Whether something delights it. | Partner; Thing; Action | 1.5 | 20 | 0.3 | Rises | 0.7 | Delight |  |  |  | less with tiredness | more with curiosity | 0.2 |
+| `Nourishing` | Whether something fills it. | Thing; Action | 1 | 60 | 0.3 | Rises | 0.9 | Energy |  |  |  |  |  |  |
+| `Safe` | Whether something it swallowed makes it sick in the next hours. | Thing | 1 | 20 | 0.3 | Falls | 0.8 | Nausea | signal Nourishment, hours 8, creditHalfLifeHours 2, uneventful 0.3, scaledBy less with age |  |  |  |  |  |
 
 ### DirectionDefinition
 
@@ -612,6 +711,7 @@ An inherited factor. A creature can have it at one address, at several or at non
 | `Mutability` | How readily its genes change as it passes them on. | Highest | Blended | Alone |
 | `Nocturnal` | Whether daylight tires it or wakes it. Both alleles must be high for a creature of the night. | Added | LowerWins | AgainstNothing |
 | `NoveltySeeking` | How rewarding it finds the unfamiliar. | Added | Blended | Alone |
+| `QuickLearning` | How quickly it learns whom and what to rely on. What it learned is never inherited. | Added | Blended | Alone |
 | `Sociability` | How readily it warms to others. | Added | Blended | Alone |
 | `StressReactivity` | How easily it is upset. | Added | Blended | Alone |
 | `SweetTooth` | Whether it is sweet or savory food that delights it. | Added | Blended | Alone |
@@ -638,17 +738,34 @@ Something that happens by itself for a while. It gets a chance to begin every ha
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `Thunder` | A thunderstorm, for up to twenty minutes. It never comes in deep winter. | 0.01 | 1200 | World | 120 | Thunderclap 1 to Everyone | winter below 0.5 |
 
+### HomeKindDefinition
+
+A kind of home: the places it opens with, and who is let in at first. Written `HomeKind_...`.
+
+| Name | What it is | mostInWorld | opensWith | policy |
+| --- | --- | --- | --- | --- |
+| `Cottage` | A small house with a garden. | 1 | Room; Garden | Family |
+
+### HomePolicyDefinition
+
+Who can come to live in a home. Written `HomePolicy_...`.
+
+| Name | What it is |
+| --- | --- |
+| `Family` | Everyone in the family is welcome, however many there are. |
+
 ### IllnessDefinition
 
-A way of being unwell. When it comes back it is a new ailment. Only a creature that has hatched can fall ill. Written `Illness_...`.
+A way of being unwell. When it comes back it is a new ailment. Written `Illness_...`.
 
-| Name | What it is | clearsWhen | relievedBy | setsInWhen | warningSign | emits | fatalAfterHours | rescueHours |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `Cold` | A cold. Whoever is near can catch it, and whoever has had one is immune for a while. | infection below 0.1 | GiveMedicine | infection at least 0.3 | Sneezing | Germs 0.5 to Bystanders |  |  |
-| `Distress` | It is badly upset. It never dies of it, but it shapes who the creature becomes. | stress below 0.4 | WrapUp; Hide | stress at least 0.7 | Cowering |  |  |  |
-| `Hypothermia` | Its body has grown dangerously cold. | warmth at least 0.35 | WrapUp; Cuddle; Hide | warmth below 0.2 | Shivering |  | 48 | 24 |
-| `Starvation` | Its reserves have run out. | energy at least 0.25 | Feed; Eat | energy below 0.15 | Listless |  | 72 | 48 |
-| `UpsetStomach` | It has eaten something spoiled. It passes by itself. | nausea below 0.15 | GiveMedicine | nausea at least 0.4 | Queasy |  |  |  |
+| Name | What it is | clearsWhen | relievedBy | setsInWhen | warningSign | emits | fatalAfterHours | rescueHours | sparedFrom |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `Cold` | A cold. Whoever is near can catch it, and whoever has had one is immune for a while. | infection below 0.1 | GiveMedicine | infection at least 0.3 | Sneezing | Germs 0.5 to Bystanders |  |  |  |
+| `Distress` | It is badly upset. It never dies of it, but it shapes who the creature becomes. | stress below 0.4 | WrapUp; Hide | stress at least 0.7 | Cowering |  |  |  |  |
+| `Hypothermia` | Its body has grown dangerously cold. | warmth at least 0.35 | HoldClose; WrapUp; Cuddle; Hide | warmth below 0.2 | Shivering |  | 48 | 24 |  |
+| `Starvation` | Its reserves have run out. | energy at least 0.25 | SpoonFeed; Feed; Eat | energy below 0.15 | Listless |  | 72 | 48 | PlayCatch; Romp |
+| `UpsetStomach` | It has eaten something spoiled. It passes by itself. | nausea below 0.15 | GiveMedicine | nausea at least 0.4 | Queasy |  |  |  |  |
+| `Wounds` | It has been hurt so badly that it won't heal without help. | injury below 0.2 | DressWounds | injury at least 0.6 | Limping |  | 48 | 48 | Quarrel |
 
 ### InfluenceDefinition
 
@@ -663,6 +780,8 @@ One quantity pushing on another of the same entity, or on its parts. Only emissi
 | `BalancingOnStretch` | On a young creature that climbs, what is on its back grows long. | Balancing | Stretch | Saturating | 0.05 | Hour |  |  |  |  | on its back |
 | `BeingEatenOnIntact` | Food is gone after about four minutes of eating. | BeingEaten | Intact | Linear | -0.25 | Minute |  |  |  |  |  |
 | `BitterTasteOnStress` | It hates being made to swallow something nasty. | BitterTaste | Stress | Linear | 0.1 | Minute |  |  |  |  |  |
+| `BlowOnInjury` | A blow wounds it. | Blow | Injury | Linear | 0.4 | Minute |  |  |  |  |  |
+| `BlowOnStress` | Being hurt upsets it, so it learns whom to stay away from. | Blow | Stress | Linear | 0.3 | Minute |  |  |  |  |  |
 | `ColdAirOnCoatThickness` | A coat thickens in the cold. | ColdAir | CoatThickness | Linear | 0.02 | Day |  |  |  |  |  |
 | `ColdAirOnCover` | On a young creature that is often cold, every part turns to keeping it warm. | ColdAir | Cover | Saturating | 0.002 | Hour |  |  |  |  |  |
 | `ColdAirOnDown` | Down thickens in the cold. | ColdAir | Down | Linear | 0.03 | Day |  |  |  |  |  |
@@ -716,6 +835,7 @@ One quantity pushing on another of the same entity, or on its parts. Only emissi
 | `TrustfulnessOnStress` | A creature that expects well of others is harder to upset. | Trustfulness | Stress | Saturating | -0.03 | Hour |  |  | Security and distress should each feed themselves, so that the first weeks matter. Stress drifts back to rest and trustfulness gets harder to change, so neither runs away. |  |  |
 | `WarmthOnHue` | A warm egg gives warm colors, and a cool one cool colors. | Warmth | Hue | Centered | 0.2 | Day | Egg |  |  |  |  |
 | `WarmthOnIncubation` | The warmer an egg is kept, the sooner it is ready. | Warmth | Incubation | Linear | 0.6 | Day | Egg |  |  |  |  |
+| `WoundCareOnInjury` | A dressed wound heals within hours. | WoundCare | Injury | Linear | -0.1 | Hour |  |  |  |  |  |
 
 ### LifeStageDefinition
 
@@ -724,7 +844,7 @@ A stretch of a creature's life. Those that count from Beginning follow one anoth
 | Name | What it is | countsFrom | startsAtDay | endsAtDay | keptFor |
 | --- | --- | --- | --- | --- | --- |
 | `Adolescent` | Up to three months: independence and the last big changes of body. | Hatching | 28 | 90 | How it is drawn and how it moves at this age. |
-| `Adult` | Most of its life: habits, attachments and tastes of its own. | Hatching | 90 | 900 | How it is drawn and how it moves at this age. |
+| `Adult` | Most of its life: habits, attachments and tastes of its own. | Hatching | 90 | 900 |  |
 | `Elder` | Old age, for as long as it lasts. | Hatching | 900 |  | How it is drawn and how it moves at this age. |
 | `FreshEgg` | An egg that has only just come. | Beginning | 0 | 2 | How it is drawn at this age. |
 | `Infant` | The first week: bonding, first preferences and coordination. | Hatching | 1 | 7 | How it is drawn and how it moves at this age. |
@@ -748,6 +868,14 @@ Something that can happen to inherited material as a parent passes it on. One th
 | `SproutMove` | A part sits or points a little differently. | Sprouts | Move | 0.05 | 0.1 |  |  |
 | `SproutShift` | A part is to grow a little differently. | Sprouts | Shift | 0.05 | 0.2 |  |  |
 
+### PairingDefinition
+
+A way for two creatures to have young. Everything it asks must hold, and each home answers for its own creature only, with yes or no and never why. Besides that, always: both players consent, each home has reserved a place for its child, and each can read the genomes safely. Written `Pairing_...`.
+
+| Name | What it is | meetIn | offspring | alsoWhen | liking | notWithin | play |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `Friends` | Two grown pets who have come to enjoy each other's company, after a romp. Each home gets an egg of its own. | Visit | Siblings | while adult | expecting fun of the Other at least 0.2 firsthand | 3 | Romp |
+
 ### PlaceKindDefinition
 
 A kind of place. Written `PlaceKind_...`.
@@ -759,10 +887,11 @@ A kind of place. Written `PlaceKind_...`.
 
 ### ReadingDefinition
 
-Something that follows from a body, a place or other quantities, such as how well a body glides. Whatever reads a quantity can read one. It has a raw amount, which atMost reads, and a level, which everything else does. All readings of one moment use the same moment, and none depends on itself. Written `Reading_...`.
+Something that follows from a body, an age, a place, a home or other quantities, such as how well a body glides or how crowded a home is. Whatever reads a quantity can read one. It has a raw amount, which atMost reads, and a level, which everything else does. All readings of one moment use the same moment, and none depends on itself. Written `Reading_...`.
 
 | Name | What it is | fullAt | reckonedFrom |
 | --- | --- | --- | --- |
+| `Age` | How old it is, from hatching to very old. | 3000 | ageSince Hatching |
 | `BroadestSurface` | The largest single surface on its back. Parts that have joined are one. | 4 | gathers Largest, multiplies Length; Flatness, where on its back |
 | `Clutter` | How many things are lying about where it is. | 20 | includes Things, within Place |
 | `Counterweight` | How much there is on its back to keep its balance with. | 1.5 | gathers Sum, multiplies Length, where on its back; gone toward stretch |
@@ -793,6 +922,7 @@ Something an entity can be exposed to. An exposure keeps who and what was involv
 | `Balancing` | Keeping its footing on something narrow or high. |
 | `BeingEaten` | A thing being bitten off. |
 | `BitterTaste` | Something nasty in its mouth. |
+| `Blow` | Being bitten or kicked. |
 | `ColdAir` | Cold air around it. |
 | `Company` | Someone being there for it. |
 | `Cover` | Being covered, hidden or wrapped up. |
@@ -810,6 +940,7 @@ Something an entity can be exposed to. An exposure keeps who and what was involv
 | `SweetTaste` | Something sweet in its mouth. |
 | `Thunderclap` | Thunder overhead. |
 | `Winter` | The depth of winter outside. |
+| `WoundCare` | A clean dressing on a wound. |
 
 ### SpeciesDefinition
 
@@ -817,7 +948,7 @@ A kind of creature: the core its body is built on, what its founders carry, and 
 
 | Name | What it is | bodyLimits | core | foundsWith | hatchesWhen | temper | travelScaledBy |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `Morrow` | The one kind of creature there is so far. It begins with a pair of ears and a pair of soft bumps on its back. | mostParts 24, deepestBranching 4, mostOccurrences 12, additionsPerPassing 1 | Morrow | block Frame, foundsAlleles address body-growth, gene BodyGrowth, founderMean 0.5, founderSpread 0.4; address muscle-growth, gene MuscleGrowth, founderMean 0.5, founderSpread 0.4; address coat-growth, gene CoatGrowth, founderMean 0.5, founderSpread 0.4; address mutability, gene Mutability, founderMean 0.3, founderSpread 0.3; block Nature, foundsAlleles address novelty-seeking, gene NoveltySeeking, founderMean 0.5, founderSpread 0.4; address sociability, gene Sociability, founderMean 0.5, founderSpread 0.4; address stress-reactivity, gene StressReactivity, founderMean 0.5, founderSpread 0.4; block Habits, foundsAlleles address nocturnal, gene Nocturnal, founderMean 0.5, founderSpread 0.4; address sweet-tooth, gene SweetTooth, founderMean 0.5, founderSpread 0.4; block Crown, foundsAlleles address ear-growth, gene EarGrowth, founderMean 0.5, founderSpread 0.4, foundsSprouts address ear, onRegion Crown, along 0.5, around 0.15, leaning 0.3, turned 0.2, mirrored yes, foundsLevels quality Length, founderMean 0.4, founderSpread 0.3; quality Width, founderMean 0.3, founderSpread 0.2; quality Flatness, founderMean 0.5, founderSpread 0.2; quality Down, founderMean 0.3, founderSpread 0.2; quality Hue, founderMean 0.5, founderSpread 0.4; quality Stretch, founderMean 0.6, founderSpread 0.3; quality Cover, founderMean 0.3, founderSpread 0.3; block Back, foundsAlleles address webbing, gene Webbing, founderMean 0.3, founderSpread 0.3, foundsSprouts address bud, onRegion Back, along 0.6, around 0.05, leaning 0.5, turned 0.1, mirrored yes, foundsLevels quality Length, founderMean 0.4, founderSpread 0.3; quality Width, founderMean 0.3, founderSpread 0.3; quality Flatness, founderMean 0.3, founderSpread 0.3; quality Joining, founderMean 0.2, founderSpread 0.2; quality Down, founderMean 0.3, founderSpread 0.3; quality Hue, founderMean 0.5, founderSpread 0.4; quality Stretch, founderMean 0.4, founderSpread 0.4; quality Spread, founderMean 0.4, founderSpread 0.4; quality Cover, founderMean 0.4, founderSpread 0.4 | while ripe egg; incubation at least 0.8 | Morrow | less with lift |
+| `Morrow` | The one kind of creature there is so far. It begins with a pair of ears and a pair of soft bumps on its back. | mostParts 24, deepestBranching 4, mostOccurrences 12, additionsPerPassing 1 | Morrow | block Frame, foundsAlleles address body-growth, gene BodyGrowth, founderMean 0.5, founderSpread 0.4; address muscle-growth, gene MuscleGrowth, founderMean 0.5, founderSpread 0.4; address coat-growth, gene CoatGrowth, founderMean 0.5, founderSpread 0.4; address mutability, gene Mutability, founderMean 0.3, founderSpread 0.3; block Nature, foundsAlleles address novelty-seeking, gene NoveltySeeking, founderMean 0.5, founderSpread 0.4; address sociability, gene Sociability, founderMean 0.5, founderSpread 0.4; address stress-reactivity, gene StressReactivity, founderMean 0.5, founderSpread 0.4; address quick-learning, gene QuickLearning, founderMean 0.5, founderSpread 0.4; block Habits, foundsAlleles address nocturnal, gene Nocturnal, founderMean 0.5, founderSpread 0.4; address sweet-tooth, gene SweetTooth, founderMean 0.5, founderSpread 0.4; block Crown, foundsAlleles address ear-growth, gene EarGrowth, founderMean 0.5, founderSpread 0.4, foundsSprouts address ear, onRegion Crown, along 0.5, around 0.15, leaning 0.3, turned 0.2, mirrored yes, foundsLevels quality Length, founderMean 0.4, founderSpread 0.3; quality Width, founderMean 0.3, founderSpread 0.2; quality Flatness, founderMean 0.5, founderSpread 0.2; quality Down, founderMean 0.3, founderSpread 0.2; quality Hue, founderMean 0.5, founderSpread 0.4; quality Stretch, founderMean 0.6, founderSpread 0.3; quality Cover, founderMean 0.3, founderSpread 0.3; block Back, foundsAlleles address webbing, gene Webbing, founderMean 0.3, founderSpread 0.3, foundsSprouts address bud, onRegion Back, along 0.6, around 0.05, leaning 0.5, turned 0.1, mirrored yes, foundsLevels quality Length, founderMean 0.4, founderSpread 0.3; quality Width, founderMean 0.3, founderSpread 0.3; quality Flatness, founderMean 0.3, founderSpread 0.3; quality Joining, founderMean 0.2, founderSpread 0.2; quality Down, founderMean 0.3, founderSpread 0.3; quality Hue, founderMean 0.5, founderSpread 0.4; quality Stretch, founderMean 0.4, founderSpread 0.4; quality Spread, founderMean 0.4, founderSpread 0.4; quality Cover, founderMean 0.4, founderSpread 0.4 | while ripe egg; incubation at least 0.8 | Morrow | less with lift |
 
 ### StateDefinition
 
@@ -831,6 +962,7 @@ A condition of a creature, a thing or a place that rises and falls. Every creatu
 | `Immunity` | How well it fights off a cold. It fades over months. | Creature | 0 |  | 1440 |  | 0 |  |
 | `Incubation` | How far it is on the way to hatching. Warmth brings it on. | Creature | 0 | Egg |  |  |  |  |
 | `Infection` | How far a cold has taken hold. | Creature | 0 |  | 24 |  | 0 |  |
+| `Injury` | How badly it is hurt. It heals by itself over days. | Creature | 0 |  | 48 | It limps, and licks the same spot again and again. | 0 | yes |
 | `Intact` | How much is left of it, eaten or worn away. | Thing | 1 |  |  |  |  |  |
 | `Nausea` | How sick it feels. | Creature | 0 |  | 4 | It swallows a lot, and turns its head from food. | 0 | yes |
 | `Openness` | How far the weather gets in. | Place | 0.3 |  |  |  |  |  |
@@ -891,6 +1023,7 @@ Something a player can see when a creature is unwell. Written `WarningSign_...`.
 | Name | What it is | playerHint | playerSees |
 | --- | --- | --- | --- |
 | `Cowering` | Fear that doesn't pass. | It is frightened. Wrap it up, or give it somewhere to hide. | It keeps to a corner and flinches. |
+| `Limping` | A wound that is getting worse. | It is badly hurt. Dress its wounds, and keep it away from whoever did it. | It drags a leg and hides its side. |
 | `Listless` | Weakness from hunger. | It is too weak to play. It needs food. | It lies still and ignores its toys. |
 | `Queasy` | A stomach that is upset. | Something it ate has made it sick. Medicine will settle its stomach. | It lies curled around its belly. |
 | `Shivering` | A body growing cold. | It is very cold. Wrap it in something soft. | It trembles and pulls itself in small. |
@@ -914,6 +1047,6 @@ The part of life in which something can develop, and what becomes of it afterwar
 
 The numbers that belong to the world and not to any kind in it. There is exactly one. Written `WorldRules_...`.
 
-| Name | What it is | happeningChanceEverySeconds | impressionsKept | inputsKeptHours | intentSettlesAfterSeconds | longestStepSeconds | longestTrustedAbsence | occurrencesKeptHours | retryAfterSeconds | sightingsKept | travelSeconds |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `Standard` | The numbers of every world. | 60 | 500 | 72 | 1 | 60 | 720 | 48 | 60 | 100 | 20 |
+| Name | What it is | experiencesKeptHours | firstExperiencesKept | happeningChanceEverySeconds | impressionsKept | inputsKeptHours | intentSettlesAfterSeconds | longestStepSeconds | longestTrustedAbsence | occurrencesKeptHours | retryAfterSeconds | sharedExperiencesKept | sightingsKept | travelSeconds |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `Standard` | The numbers of every world. | 72 | 200 | 60 | 500 | 72 | 1 | 60 | 720 | 48 | 60 | 300 | 100 | 20 |

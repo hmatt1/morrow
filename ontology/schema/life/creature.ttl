@@ -31,26 +31,26 @@ life:playerSawSecond a owl:DatatypeProperty ;
     rdfs:comment "When the player first had its warning on screen, or acted on it from a widget or notification. A notification that was only sent doesn't count. Missing until then, and it can't kill while it is." .
 
 life:endedSecond a owl:DatatypeProperty ;
-    rdfs:domain life:Ailment ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Ailment life:Visit ) ] ;
     rdfs:range xsd:integer ;
     life:unit life:Seconds ; life:moreMeans "it lasted longer" ;
-    rdfs:comment "When it cleared. Missing while it lasts." .
+    rdfs:comment "When it was over. Missing while it lasts." .
 
 life:DeathRecord a owl:Class ;
     rdfs:subClassOf life:Record ;
     rdfs:comment "One death." .
 
-life:diedOf a owl:ObjectProperty ;
-    life:byReference true ;
+life:diedOf a owl:DatatypeProperty ;
     rdfs:domain life:DeathRecord ;
-    rdfs:range life:Ailment ;
-    rdfs:comment "The ailment that killed it." .
+    rdfs:range xsd:integer ;
+    life:unit life:Count ; life:moreMeans "nothing: it only says which" ;
+    rdfs:comment "The serial of the ailment that killed it." .
 
-life:othersActive a owl:ObjectProperty ;
-    life:byReference true ;
+life:othersActive a owl:DatatypeProperty ;
     rdfs:domain life:DeathRecord ;
-    rdfs:range life:Ailment ;
-    rdfs:comment "The other ailments it had then." .
+    rdfs:range xsd:integer ;
+    life:unit life:Count ; life:moreMeans "nothing: it only says which" ;
+    rdfs:comment "The serials of the other ailments it had then." .
 
 # =============================================================================
 # The creature
@@ -72,9 +72,9 @@ life:CreatureKind a owl:Class ;
     rdfs:comment "What kind of creature it is." .
 
 life:species a owl:ObjectProperty ;
-    rdfs:domain [ a owl:Class ; owl:unionOf ( life:CreatureKind life:Appearance ) ] ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:CreatureKind life:Appearance life:Contribution life:Offspring ) ] ;
     rdfs:range life:SpeciesDefinition ;
-    rdfs:comment "Its species." .
+    rdfs:comment "Its species. A child has that of one of its parents, drawn between the two." .
 
 life:Beginning a owl:Class ;
     rdfs:subClassOf life:Component ;

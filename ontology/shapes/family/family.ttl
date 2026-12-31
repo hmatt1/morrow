@@ -22,13 +22,276 @@ life:AppearanceShape a sh:NodeShape ;
     sh:targetClass life:Appearance ;
     sh:closed true ;
     sh:ignoredProperties ( rdf:type ) ;
-    sh:property life:LastSecondField , life:BodyPartsField , life:CommittedDirectionsField , life:CommittedJoinsField , life:UnknownsField ;
-    sh:property [ sh:path life:nameShown ; sh:datatype xsd:string ; sh:minLength 1 ; sh:minCount 1 ; sh:maxCount 1 ] ;
-    sh:property [ sh:path life:species ; sh:class life:SpeciesDefinition ; sh:maxCount 1 ] ;
-    sh:property [ sh:path life:seenStates ; sh:class life:SeenState ] .
+    sh:property life:SeenStatesField , life:BodyPartsField , life:CommittedDirectionsField , life:CommittedJoinsField , life:UnknownsField ;
+    sh:property [ sh:path life:nameShown ; sh:datatype xsd:string ; sh:minLength 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:species ; sh:class life:SpeciesDefinition ; sh:maxCount 1 ] .
 
 life:SeenStateShape a sh:NodeShape ;
     sh:targetClass life:SeenState ;
     sh:closed true ;
     sh:ignoredProperties ( rdf:type ) ;
     sh:property life:StateField , life:LevelField .
+
+# =============================================================================
+# Who is who
+# =============================================================================
+
+life:ToldLineageShape a sh:NodeShape ;
+    sh:targetClass life:ToldLineage ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:KeyField ;
+    sh:property [ sh:path life:geneticOrigin ; sh:datatype xsd:string ; sh:minLength 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:foundedIn ; sh:datatype xsd:string ; sh:minLength 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:firstParentKey ; sh:datatype xsd:string ; sh:minLength 1 ; sh:disjoint life:secondParentKey ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:secondParentKey ; sh:datatype xsd:string ; sh:minLength 1 ; sh:maxCount 1 ] .
+
+life:ToldParentsRule a sh:NodeShape ;
+    sh:targetClass life:ToldLineage ;
+    sh:message "Nobody has only one parent, and a founder has none: give both parents' keys, or foundedIn, or nothing when it isn't known." ;
+    sh:xone (
+        [ sh:property [ sh:path life:firstParentKey ; sh:minCount 1 ] ; sh:property [ sh:path life:secondParentKey ; sh:minCount 1 ] ; sh:property [ sh:path life:foundedIn ; sh:maxCount 0 ] ]
+        [ sh:property [ sh:path life:firstParentKey ; sh:maxCount 0 ] ; sh:property [ sh:path life:secondParentKey ; sh:maxCount 0 ] ]
+    ) .
+
+life:PortraitShape a sh:NodeShape ;
+    sh:targetClass life:Portrait ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:LooksField ;
+    sh:property [ sh:path life:occasion ; sh:datatype life:PortraitOccasion ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:stage ; sh:class life:LifeStageDefinition ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:ageSeconds ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+# =============================================================================
+# Homes
+# =============================================================================
+
+life:HomeKindShape a sh:NodeShape ;
+    sh:targetClass life:HomeKindDefinition ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:SummaryField ;
+    sh:property life:KeptForField ;
+    sh:property [ sh:path life:opensWith ; sh:class life:PlaceKindDefinition ; sh:minCount 1 ] ;
+    sh:property [ sh:path life:policy ; sh:class life:HomePolicyDefinition ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:mostInWorld ; sh:datatype xsd:integer ; sh:minInclusive 1 ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:HomePolicyShape a sh:NodeShape ;
+    sh:targetClass life:HomePolicyDefinition ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:SummaryField ;
+    sh:property life:KeptForField ;
+    sh:property [ sh:path life:admitWhen ; sh:class life:Test ] .
+
+life:ReservationShape a sh:NodeShape ;
+    sh:targetClass life:Reservation ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:PairingKeyField ;
+    sh:property life:ChildKeyField .
+
+life:DeliveryShape a sh:NodeShape ;
+    sh:targetClass life:Delivery ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:ChildKeyField ;
+    sh:property [ sh:path life:claimedSecond ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:child ; sh:class life:Creature ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+# =============================================================================
+# Visits
+# =============================================================================
+
+life:IntroductionShape a sh:NodeShape ;
+    sh:targetClass life:Introduction ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:KeyField ;
+    sh:property life:LooksField ;
+    sh:property [ sh:path life:showsPortraits ; sh:class life:Portrait ] ;
+    sh:property [ sh:path life:lineages ; sh:class life:ToldLineage ; sh:minCount 1 ] .
+
+life:VisitShape a sh:NodeShape ;
+    sh:targetClass life:Visit ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:VisitKeyField ;
+    sh:property life:OurPetField ;
+    sh:property life:TheirHomeKeyField ;
+    sh:property life:CommonRulesField ;
+    sh:property [ sh:path life:happensIn ; sh:class life:Place ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property life:StartSecondField ;
+    sh:property [ sh:path life:guest ; sh:class life:Outsider ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:ourHomeKey ; sh:datatype xsd:string ; sh:minLength 1 ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:endedSecond ; sh:datatype xsd:integer ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:events ; sh:class life:VisitEvent ] .
+
+life:MeetShape a sh:NodeShape ;
+    sh:targetClass life:Meet ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:VisitKeyField ;
+    sh:property life:OurPetField ;
+    sh:property life:TheirHomeKeyField ;
+    sh:property life:CommonRulesField ;
+    sh:property [ sh:path life:happensIn ; sh:class life:Place ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:introduces ; sh:class life:Introduction ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:VisitEventShape a sh:NodeShape ;
+    sh:targetClass life:VisitEvent ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:VisitKeyField ;
+    sh:property life:ParticipantsField ;
+    sh:property life:HowWellField ;
+    sh:property life:SeenStatesField ;
+    sh:property life:LastedSecondsField ;
+    sh:property [ sh:path life:eventNumber ; sh:datatype xsd:integer ; sh:minInclusive 1 ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:played ; sh:class life:ActionDefinition ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:secondsIn ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:outcome ; sh:datatype life:Outcome ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:VisitEndsShape a sh:NodeShape ;
+    sh:targetClass life:VisitEnds ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property [ sh:path life:endsVisit ; sh:datatype xsd:string ; sh:minLength 1 ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:OutsidersAreSafeRule a sh:NodeShape ;
+    sh:targetClass life:Act ;
+    sh:targetSubjectsOf life:currentActivity , life:emergencies ;
+    sh:message "Somebody who lives elsewhere takes part only in what a visit agreed on. Nothing done here can feed, hurt or move them." ;
+    sh:not [ sh:property [
+        sh:path ( [ sh:zeroOrOnePath [ sh:alternativePath ( life:currentActivity life:emergencies ) ] ] life:participants [ sh:alternativePath ( life:doer life:other ) ] ) ;
+        sh:qualifiedValueShape [ sh:class life:Outsider ] ; sh:qualifiedMinCount 1 ] ] .
+
+# =============================================================================
+# Pairing
+# =============================================================================
+
+life:PairingDefinitionShape a sh:NodeShape ;
+    sh:targetClass life:PairingDefinition ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:SummaryField ;
+    sh:property life:KeptForField ;
+    sh:property [ sh:path life:meetIn ; sh:datatype life:Meeting ; sh:minCount 1 ] ;
+    sh:property [ sh:path life:play ; sh:class life:ActionDefinition ] ;
+    sh:property [ sh:path life:liking ; sh:class life:ExpectationTest ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:alsoWhen ; sh:class life:Test ] ;
+    sh:property [ sh:path life:notWithin ; sh:datatype xsd:integer ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:offspring ; sh:datatype life:OffspringKind ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:FriendsOnlyRule a sh:NodeShape ;
+    sh:targetClass life:PairingDefinition ;
+    life:enforces life:Game8 ;
+    sh:message "Pets have an egg only with a friend's pet they visited: meetIn is only Visit, play names what they must have done together, and liking asks for something good of the Other, firsthand." ;
+    sh:and (
+        [ sh:not [ sh:property [ sh:path life:meetIn ; sh:hasValue "Home"^^life:Meeting ] ] ]
+        [ sh:property [ sh:path life:play ; sh:minCount 1 ] ]
+        [ sh:property [ sh:path ( life:liking life:firsthand ) ; sh:hasValue true ] ]
+        [ sh:property [ sh:path ( life:liking life:about ) ; sh:hasValue "Other"^^life:Role ] ]
+        [ sh:property [ sh:path ( life:liking life:atLeast ) ; sh:minCount 1 ; sh:minExclusive 0.0 ] ]
+    ) .
+
+life:NoCloseKinRule a sh:NodeShape ;
+    sh:targetClass life:PairingDefinition ;
+    life:enforces life:Game9 ;
+    sh:message "Close relatives never have eggs together, so a way of pairing needs notWithin, and at least 1: parents, children, brothers and sisters." ;
+    sh:or ( [ sh:property [ sh:path life:notWithin ; sh:minCount 1 ; sh:minInclusive 1 ] ] ) .
+
+life:PairingShape a sh:NodeShape ;
+    sh:targetClass life:Pairing ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:PairingKeyField ;
+    sh:property life:PairedByField ;
+    sh:property life:InVisitField ;
+    sh:property [ sh:path life:rulesVersion ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:firstSide ; sh:class life:Contribution ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:secondSide ; sh:class life:Contribution ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:children ; sh:class life:Offspring ; sh:minCount 1 ] .
+
+life:ContributionShape a sh:NodeShape ;
+    sh:targetClass life:Contribution ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:SpeciesField ;
+    sh:property life:FirstSetField ;
+    sh:property life:SecondSetField ;
+    sh:property life:ChanceHalfField ;
+    sh:property [ sh:path life:parentKey ; sh:datatype xsd:string ; sh:minLength 1 ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:homeKey ; sh:datatype xsd:string ; sh:minLength 1 ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:OffspringShape a sh:NodeShape ;
+    sh:targetClass life:Offspring ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:ChildKeyField ;
+    sh:property life:SpeciesField ;
+    sh:property life:FirstSetField ;
+    sh:property life:SecondSetField ;
+    sh:property [ sh:path life:geneticOrigin ; sh:datatype xsd:string ; sh:minLength 1 ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:forHome ; sh:datatype xsd:string ; sh:minLength 1 ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:OfferShape a sh:NodeShape ;
+    sh:targetClass life:Offer ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:PairingKeyField ;
+    sh:property life:PairedByField ;
+    sh:property life:InVisitField ;
+    sh:property [ sh:path life:parentOffered ; sh:datatype xsd:string ; sh:minLength 1 ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:brings ; sh:class life:Contribution ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:ProposalShape a sh:NodeShape ;
+    sh:targetClass life:Proposal ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:PairingKeyField ;
+    sh:property [ sh:path life:approves ; sh:class life:Pairing ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:approvedBy ; sh:datatype xsd:string ; sh:minLength 1 ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:ConsentShape a sh:NodeShape ;
+    sh:targetClass life:Consent ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:PairedByField ;
+    sh:property life:InVisitField ;
+    sh:property life:ChanceHalfField ;
+    sh:property [ sh:path life:pairsUp ; sh:class life:Creature ; sh:disjoint life:pairsWith ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:pairsWith ; sh:class life:Individual ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:WithdrawShape a sh:NodeShape ;
+    sh:targetClass life:Withdraw ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property [ sh:path life:withdraws ; sh:datatype xsd:string ; sh:minLength 1 ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:OfferArrivesShape a sh:NodeShape ;
+    sh:targetClass life:OfferArrives ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property [ sh:path life:offer ; sh:class life:Offer ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:ProposalArrivesShape a sh:NodeShape ;
+    sh:targetClass life:ProposalArrives ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property [ sh:path life:proposal ; sh:class life:Proposal ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:RefusalShape a sh:NodeShape ;
+    sh:targetClass life:Refusal ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:PairingKeyField ;
+    sh:property [ sh:path life:refusedBy ; sh:datatype xsd:string ; sh:minLength 1 ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:ClaimEggShape a sh:NodeShape ;
+    sh:targetClass life:ClaimEgg ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:LocationField ;
+    sh:property [ sh:path life:claimsChild ; sh:datatype xsd:string ; sh:minLength 1 ; sh:minCount 1 ; sh:maxCount 1 ] .

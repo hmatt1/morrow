@@ -211,7 +211,7 @@ life:BodyPart a owl:Class ;
     rdfs:comment "One part of a body. What it is attached to and how it is turned are as its sprout said when the body began." .
 
 life:onSide a owl:DatatypeProperty ;
-    rdfs:domain [ a owl:Class ; owl:unionOf ( life:BodyPart life:CommittedMeasure life:CommittedDirection life:CommittedJoin ) ] ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:BodyPart life:CommittedMeasure life:CommittedDirection life:CommittedJoin life:PartClaim life:MeasureObservation ) ] ;
     rdfs:range life:BodySide ;
     rdfs:comment "Which of a sprout's two parts it is. With its block and address it says which part this is, for life." .
 

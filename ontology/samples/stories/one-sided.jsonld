@@ -1,0 +1,209 @@
+{
+  "@context": "../../context.jsonld",
+  "@graph": [
+    {
+      "@id": "life:Story_OneSided", "@type": "Story",
+      "tells": "Pip plays with Thistle, and then with Bramble, on two phones held together. Pip and Thistle are both delighted, and each comes to like the other. Bramble is so tired that the very same kind of play teaches it nothing. So Pip likes Bramble, Bramble doesn't care for Pip, and there is no egg in either home. Neither player is told why.",
+      "worlds": [
+        {
+          "world": "life:PipsWorld", "holds": ["life:PipsCottage", "life:PipsRoom", "life:Pip"],
+          "inputs": [
+            {
+              "inputId": "thistle-visits", "second": 8640060, "sequence": 1,
+              "payload": {
+                "visitKey": "alder-91+birch-42", "ourPet": "life:Pip", "theirHomeKey": "birch/1/2", "commonRules": 1, "happensIn": "life:PipsRoom",
+                "introduces": {
+                  "key": "birch/1/6", "looks": { "nameShown": "Thistle", "species": "life:Species_Morrow" },
+                  "lineages": [{ "key": "birch/1/6", "geneticOrigin": "birch/1/6", "foundedIn": "birch" }]
+                }
+              }
+            },
+            {
+              "inputId": "thistle-romps-1", "second": 8640120, "sequence": 1,
+              "payload": {
+                "visitKey": "alder-91+birch-42", "eventNumber": 1, "played": "life:Action_Romp",
+                "participants": { "doer": "life:Pip", "other": "life:ThistleAbroad" }, "outcome": "Completed", "secondsIn": 0, "lastedSeconds": 600
+              }
+            },
+            {
+              "inputId": "thistle-romps-2", "second": 8640820, "sequence": 1,
+              "payload": {
+                "visitKey": "alder-91+birch-42", "eventNumber": 2, "played": "life:Action_Romp",
+                "participants": { "doer": "life:ThistleAbroad", "other": "life:Pip" }, "outcome": "Completed", "secondsIn": 700, "lastedSeconds": 600
+              }
+            },
+            {
+              "inputId": "thistle-romps-3", "second": 8641520, "sequence": 1,
+              "payload": {
+                "visitKey": "alder-91+birch-42", "eventNumber": 3, "played": "life:Action_Romp",
+                "participants": { "doer": "life:Pip", "other": "life:ThistleAbroad" }, "outcome": "Completed", "secondsIn": 1400, "lastedSeconds": 600
+              }
+            },
+            { "inputId": "thistle-leaves", "second": 8643000, "sequence": 1, "payload": { "endsVisit": "alder-91+birch-42" } },
+            {
+              "inputId": "bramble-visits", "second": 8643600, "sequence": 1,
+              "payload": {
+                "visitKey": "alder-90+birch-41", "ourPet": "life:Pip", "theirHomeKey": "birch/1/2", "commonRules": 1, "happensIn": "life:PipsRoom",
+                "introduces": {
+                  "key": "birch/1/5", "looks": { "nameShown": "Bramble", "species": "life:Species_Morrow" },
+                  "lineages": [{ "key": "birch/1/5", "geneticOrigin": "birch/1/5", "foundedIn": "birch" }]
+                }
+              }
+            },
+            {
+              "inputId": "bramble-romps-1", "second": 8643660, "sequence": 1,
+              "payload": {
+                "visitKey": "alder-90+birch-41", "eventNumber": 1, "played": "life:Action_Romp",
+                "participants": { "doer": "life:Pip", "other": "life:BrambleAbroad" }, "outcome": "Completed", "secondsIn": 0, "lastedSeconds": 600
+              }
+            },
+            {
+              "inputId": "bramble-romps-2", "second": 8644360, "sequence": 1,
+              "payload": {
+                "visitKey": "alder-90+birch-41", "eventNumber": 2, "played": "life:Action_Romp",
+                "participants": { "doer": "life:BrambleAbroad", "other": "life:Pip" }, "outcome": "Completed", "secondsIn": 700, "lastedSeconds": 600
+              }
+            },
+            {
+              "inputId": "bramble-romps-3", "second": 8645060, "sequence": 1,
+              "payload": {
+                "visitKey": "alder-90+birch-41", "eventNumber": 3, "played": "life:Action_Romp",
+                "participants": { "doer": "life:Pip", "other": "life:BrambleAbroad" }, "outcome": "Completed", "secondsIn": 1400, "lastedSeconds": 600
+              }
+            },
+            {
+              "inputId": "pips-player-wishes", "second": 8646000, "sequence": 1,
+              "payload": {
+                "pairsUp": "life:Pip", "pairsWith": "life:BrambleAbroad", "pairedBy": "life:Pairing_Friends", "inVisit": "alder-90+birch-41",
+                "chanceHalf": "a3"
+              }
+            },
+            {
+              "inputId": "they-say-no", "second": 8646010, "sequence": 1,
+              "payload": { "pairingKey": "alder-90+birch-41/pairing", "refusedBy": "birch/1/2" }
+            }
+          ]
+        },
+        {
+          "world": "life:BramblesWorld", "holds": ["life:BramblesCottage", "life:BramblesRoom", "life:Bramble", "life:Thistle"],
+          "inputs": [
+            {
+              "inputId": "pip-visits-thistle", "second": 25920060, "sequence": 1,
+              "payload": {
+                "visitKey": "alder-91+birch-42", "ourPet": "life:Thistle", "theirHomeKey": "alder/1/2", "commonRules": 1,
+                "happensIn": "life:BramblesRoom",
+                "introduces": {
+                  "key": "alder/1/5", "looks": { "nameShown": "Pip", "species": "life:Species_Morrow" },
+                  "lineages": [{ "key": "alder/1/5", "geneticOrigin": "alder/1/5", "foundedIn": "alder" }]
+                }
+              }
+            },
+            {
+              "inputId": "thistle-romps-1", "second": 25920120, "sequence": 1,
+              "payload": {
+                "visitKey": "alder-91+birch-42", "eventNumber": 1, "played": "life:Action_Romp",
+                "participants": { "doer": "life:PipAbroad", "other": "life:Thistle" }, "outcome": "Completed", "secondsIn": 0, "lastedSeconds": 600
+              }
+            },
+            {
+              "inputId": "thistle-romps-2", "second": 25920820, "sequence": 1,
+              "payload": {
+                "visitKey": "alder-91+birch-42", "eventNumber": 2, "played": "life:Action_Romp",
+                "participants": { "doer": "life:Thistle", "other": "life:PipAbroad" }, "outcome": "Completed", "secondsIn": 700, "lastedSeconds": 600
+              }
+            },
+            {
+              "inputId": "thistle-romps-3", "second": 25921520, "sequence": 1,
+              "payload": {
+                "visitKey": "alder-91+birch-42", "eventNumber": 3, "played": "life:Action_Romp",
+                "participants": { "doer": "life:PipAbroad", "other": "life:Thistle" }, "outcome": "Completed", "secondsIn": 1400, "lastedSeconds": 600
+              }
+            },
+            { "inputId": "pip-leaves-thistle", "second": 25923000, "sequence": 1, "payload": { "endsVisit": "alder-91+birch-42" } },
+            {
+              "inputId": "pip-visits-bramble", "second": 25923600, "sequence": 1,
+              "payload": {
+                "visitKey": "alder-90+birch-41", "ourPet": "life:Bramble", "theirHomeKey": "alder/1/2", "commonRules": 1,
+                "happensIn": "life:BramblesRoom",
+                "introduces": {
+                  "key": "alder/1/5", "looks": { "nameShown": "Pip", "species": "life:Species_Morrow" },
+                  "lineages": [{ "key": "alder/1/5", "geneticOrigin": "alder/1/5", "foundedIn": "alder" }]
+                }
+              }
+            },
+            {
+              "inputId": "bramble-romps-1", "second": 25923660, "sequence": 1,
+              "payload": {
+                "visitKey": "alder-90+birch-41", "eventNumber": 1, "played": "life:Action_Romp",
+                "participants": { "doer": "life:PipAbroad", "other": "life:Bramble" }, "outcome": "Completed", "secondsIn": 0, "lastedSeconds": 600
+              }
+            },
+            {
+              "inputId": "bramble-romps-2", "second": 25924360, "sequence": 1,
+              "payload": {
+                "visitKey": "alder-90+birch-41", "eventNumber": 2, "played": "life:Action_Romp",
+                "participants": { "doer": "life:Bramble", "other": "life:PipAbroad" }, "outcome": "Completed", "secondsIn": 700, "lastedSeconds": 600
+              }
+            },
+            {
+              "inputId": "bramble-romps-3", "second": 25925060, "sequence": 1,
+              "payload": {
+                "visitKey": "alder-90+birch-41", "eventNumber": 3, "played": "life:Action_Romp",
+                "participants": { "doer": "life:PipAbroad", "other": "life:Bramble" }, "outcome": "Completed", "secondsIn": 1400, "lastedSeconds": 600
+              }
+            },
+            {
+              "inputId": "brambles-player-wishes", "second": 25926000, "sequence": 1,
+              "payload": {
+                "pairsUp": "life:Bramble", "pairsWith": "life:PipAbroad", "pairedBy": "life:Pairing_Friends", "inVisit": "alder-90+birch-41",
+                "chanceHalf": "0e"
+              }
+            }
+          ]
+        }
+      ],
+      "arrivals": [
+        { "newcomer": "life:ThistleAbroad", "broughtBy": "thistle-visits" },
+        { "newcomer": "life:BrambleAbroad", "broughtBy": "bramble-visits" },
+        { "newcomer": "life:PipAbroad", "broughtBy": "pip-visits-thistle" }
+      ],
+      "must": [
+        {
+          "more": { "expectationIn": "life:Dimension_Fun", "mindOf": "life:Pip", "expectedOf": "life:ThistleAbroad", "atSecond": 8643000 },
+          "less": { "expectationIn": "life:Dimension_Fun", "mindOf": "life:Pip", "expectedOf": "life:ThistleAbroad", "atSecond": 8640060 }
+        },
+        {
+          "more": { "expectationIn": "life:Dimension_Fun", "mindOf": "life:Thistle", "expectedOf": "life:PipAbroad", "atSecond": 25923000 },
+          "less": { "expectationIn": "life:Dimension_Fun", "mindOf": "life:Thistle", "expectedOf": "life:PipAbroad", "atSecond": 25920060 }
+        },
+        {
+          "more": { "expectationIn": "life:Dimension_Fun", "mindOf": "life:Pip", "expectedOf": "life:BrambleAbroad", "atSecond": 8646000 },
+          "less": { "expectationIn": "life:Dimension_Fun", "mindOf": "life:Pip", "expectedOf": "life:BrambleAbroad", "atSecond": 8643600 }
+        },
+        { "recognized": "life:PipAbroad", "broughtBy": "pip-visits-bramble" }
+      ],
+      "mustNever": [
+        { "individual": "life:Pip", "pairedWith": "life:BrambleAbroad", "bySecond": 11232000 },
+        { "individual": "life:Bramble", "pairedWith": "life:PipAbroad", "bySecond": 34560000 }
+      ]
+    },
+    { "@id": "life:PipsWorld", "@type": "World", "lastBoundary": 8640000 },
+    { "@id": "life:PipsCottage", "@type": "Home", "homeKind": "life:HomeKind_Cottage", "key": "alder/1/2" },
+    { "@id": "life:PipsRoom", "@type": "Place", "placeKind": "life:PlaceKind_Room", "home": "life:PipsCottage" },
+    {
+      "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
+      "whereabouts": { "inPlace": "life:PipsRoom" }, "key": "alder/1/5"
+    },
+    { "@id": "life:BramblesWorld", "@type": "World", "lastBoundary": 25920000 },
+    { "@id": "life:BramblesCottage", "@type": "Home", "homeKind": "life:HomeKind_Cottage", "key": "birch/1/2" },
+    { "@id": "life:BramblesRoom", "@type": "Place", "placeKind": "life:PlaceKind_Room", "home": "life:BramblesCottage" },
+    {
+      "@id": "life:Bramble", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
+      "whereabouts": { "inPlace": "life:BramblesRoom" }, "key": "birch/1/5", "stateLevels": { "life:State_Tiredness": 1 }
+    },
+    {
+      "@id": "life:Thistle", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
+      "whereabouts": { "inPlace": "life:BramblesRoom" }, "key": "birch/1/6"
+    }
+  ]
+}

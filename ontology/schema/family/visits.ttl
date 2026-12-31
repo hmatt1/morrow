@@ -1,0 +1,160 @@
+@prefix life: <https://github.com/hmatt1/morrow/ontology#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# How somebody from another world is met.
+#
+# Each phone runs only its own pet and decides for it alone. The two agree on what happened and never on what either wanted or felt.
+# Whatever two worlds agree on or tell each other names everyone by key, because an id means something only in its own save.
+
+# =============================================================================
+# What one world tells another about somebody
+# =============================================================================
+
+life:Introduction a owl:Class ;
+    rdfs:subClassOf life:Record ;
+    rdfs:comment "What a visitor's own world tells about it. That fills in what wasn't known here. Where it contradicts what was, two histories claim one individual: the visit goes on, what was known stays, and the ancestry in question counts as unknown." .
+
+life:looks a owl:ObjectProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Introduction life:Portrait ) ] ;
+    rdfs:range life:Appearance ;
+    rdfs:comment "How it looks, or looked." .
+
+life:showsPortraits a owl:ObjectProperty ;
+    rdfs:domain life:Introduction ;
+    rdfs:range life:Portrait ;
+    rdfs:comment "The portraits its home chooses to show." .
+
+life:lineages a owl:ObjectProperty ;
+    rdfs:domain life:Introduction ;
+    rdfs:range life:ToldLineage ;
+    rdfs:comment "Where it comes from, and where its ancestors do, as far back as its world knows. Itself among them." .
+
+life:ToldLineage a owl:Class ;
+    rdfs:subClassOf life:Record ;
+    rdfs:comment "Where one individual comes from, told so that any world can read it: its parents by key, or the world it was founded in. With neither, its own world doesn't know." .
+
+life:firstParentKey a owl:DatatypeProperty ;
+    rdfs:domain life:ToldLineage ;
+    rdfs:range xsd:string ;
+    rdfs:comment "The key of the parent its firstSet comes from." .
+
+life:secondParentKey a owl:DatatypeProperty ;
+    rdfs:domain life:ToldLineage ;
+    rdfs:range xsd:string ;
+    rdfs:comment "The key of the parent its secondSet comes from." .
+
+# =============================================================================
+# A visit
+# =============================================================================
+
+life:Visits a owl:Class ;
+    rdfs:subClassOf life:Component ;
+    life:ownedBy life:World ;
+    rdfs:comment "Every time a pet of this world met somebody from another." .
+
+life:visits a owl:ObjectProperty ;
+    life:identifiedBy ( life:visitKey ) ;
+    life:keptForGood true ;
+    rdfs:domain life:Visits ;
+    rdfs:range life:Visit ;
+    rdfs:comment "Each visit. There are only as many as times that two players met." .
+
+life:playing a owl:ObjectProperty ;
+    life:optional true ;
+    rdfs:domain life:Visits ;
+    rdfs:range life:Activity ;
+    rdfs:comment "What the two are doing, as far as this world has got with the events agreed on. It is the only activity somebody from elsewhere can have a part in. It gives our pet what it would give at home, and the other's world does the same for the other." .
+
+life:Visit a owl:Class ;
+    rdfs:subClassOf life:Record ;
+    rdfs:comment "One meeting of two pets from different worlds. It changes nothing in the other's world: not its clock, its minds, its bodies or its things." .
+
+life:visitKey a owl:DatatypeProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Visit life:Meet life:VisitEvent ) ] ;
+    rdfs:range xsd:string ;
+    rdfs:comment "Which visit it is, the same on both phones. It is made of a part each draws from true chance as the visit begins, in the order of the two pets' keys. So no other visit ever has it, whichever copies of the two worlds meet." .
+
+life:ourPet a owl:ObjectProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Visit life:Meet ) ] ;
+    rdfs:range life:Creature ;
+    rdfs:comment "Who of this world is in it." .
+
+life:guest a owl:ObjectProperty ;
+    rdfs:domain life:Visit ;
+    rdfs:range life:Outsider ;
+    rdfs:comment "Who came from elsewhere." .
+
+life:ourHomeKey a owl:DatatypeProperty ;
+    rdfs:domain life:Visit ;
+    rdfs:range xsd:string ;
+    rdfs:comment "The key of the home our pet lived in then. It can have moved since." .
+
+life:theirHomeKey a owl:DatatypeProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Visit life:Meet ) ] ;
+    rdfs:range xsd:string ;
+    rdfs:comment "The key of the guest's home." .
+
+life:commonRules a owl:DatatypeProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Visit life:Meet ) ] ;
+    rdfs:range xsd:integer ;
+    life:unit life:Count ; life:moreMeans "both know newer rules" ;
+    rdfs:comment "The newest version of the rules both phones understand. What they do together keeps to it." .
+
+life:events a owl:ObjectProperty ;
+    rdfs:domain life:Visit ;
+    rdfs:range life:VisitEvent ;
+    rdfs:comment "Everything both agreed on that has been applied here, each once. A visit that is cut short keeps them." .
+
+# =============================================================================
+# What phones tell a world about it
+# =============================================================================
+
+life:Meet a owl:Class ;
+    rdfs:subClassOf life:Message ;
+    life:recognizedBy life:introduces ;
+    rdfs:comment "A visit begins. Whoever has no Outsider here with their key yet gets one, and so do ancestors nobody here has heard of. Somebody met before is the same one, whatever they are called or look like now." .
+
+life:introduces a owl:ObjectProperty ;
+    rdfs:domain life:Meet ;
+    rdfs:range life:Introduction ;
+    rdfs:comment "Who comes." .
+
+life:VisitEvent a owl:Class ;
+    rdfs:subClassOf life:Message ;
+    life:recognizedBy life:eventNumber ;
+    rdfs:comment "One thing the two did together, or one asked and the other didn't want, as both phones agree it was. Each world applies it once, at its next boundary and by its own rules, so it can feel different to each." .
+
+life:eventNumber a owl:DatatypeProperty ;
+    rdfs:domain life:VisitEvent ;
+    rdfs:range xsd:integer ;
+    life:unit life:Count ; life:moreMeans "it came later in the visit" ;
+    rdfs:comment "Its place among the events of the visit, the first being 1. One that has been applied is never applied again, and none is before those with a lower number." .
+
+life:played a owl:ObjectProperty ;
+    rdfs:domain life:VisitEvent ;
+    rdfs:range life:ActionDefinition ;
+    rdfs:comment "What they did. Its otherIs must name Guest." .
+
+life:secondsIn a owl:DatatypeProperty ;
+    rdfs:domain life:VisitEvent ;
+    rdfs:range xsd:integer ;
+    life:unit life:Seconds ; life:moreMeans "it began later in the visit" ;
+    rdfs:comment "When it began, counted from the beginning of the visit. The two worlds have no other clock in common." .
+
+life:lastedSeconds a owl:DatatypeProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:VisitEvent life:Experience ) ] ;
+    rdfs:range xsd:integer ;
+    life:unit life:Seconds ; life:moreMeans "it went on for longer" ;
+    rdfs:comment "How long it went on. That is 0 for what was declined." .
+
+life:VisitEnds a owl:Class ;
+    rdfs:subClassOf life:Message ;
+    life:recognizedBy life:endsVisit ;
+    rdfs:comment "A visit is over: the players parted, or the phones lost each other. That is no different, because nothing is owed for what wasn't agreed on." .
+
+life:endsVisit a owl:DatatypeProperty ;
+    rdfs:domain life:VisitEnds ;
+    rdfs:range xsd:string ;
+    rdfs:comment "The key of the visit." .

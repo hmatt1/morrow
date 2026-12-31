@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+import json
 import re
 from collections.abc import Iterable
 
 from .causality import fewest_generations, goes_both_ways, is_a, sign
-from .model import Class, Component, Entry, Field, Ontology
+from .model import DIRECTIONS, SAMPLES, Class, Component, Entry, Field, Ontology, directions
 from .stories import read_all
 
 INTRODUCTION = """# Atlas
@@ -30,9 +31,13 @@ blankets are comforting, or that a pet is shy. This page shows what there is, an
 | Sprout | An inherited instruction to grow one part of a body | A bump on its back |
 | Channel | One measure of a part that grows over weeks | How long that part is |
 | Direction | A way for a part to go, decided once and for good | Spreading out into a sheet |
-| Reading | Something worked out from a body, a place or other quantities, and never saved | How well the air carries it |
+| Reading | Something worked out from a body, an age, a place, a home or other quantities, and never saved | How well the air carries it |
 | Influence | One of these pushing another up or down | Being held lowers stress |
 | Dimension | A way in which something can turn out good or bad, which a creature learns to expect | Whether something calms it |
+| Home | One household: the places that belong together, and whoever lives in them | A cottage with a garden |
+| Visit | A meeting of two pets from different worlds, each on its own phone | A friend's pet comes to play |
+| Pairing | What two homes agreed on so that each gets an egg, the same in both | Bramble's and Pip's |
+| Key | Who somebody is in every world, whatever they are called or look like | |
 | Definition | A kind of something, the same in every world | Blankets |
 | Entity | One individual in one world | This blanket |
 | Component | What is saved about one entity | Where the blanket is |
@@ -53,7 +58,11 @@ Nearly everything has a level from 0, none, to 1, all there can be.
 6. What it does gives off signals again.
 
 Before all that it is an egg, which can be kept warm but not fall ill. What it carries is two sets of inherited material, one from
-each parent, and each time some of it is passed on it can change a little. So a family can come to bodies no founder could have."""
+each parent, and each time some of it is passed on it can change a little. So a family can come to bodies no founder could have.
+
+An egg comes only from a friend. Two phones are held together, and each runs its own pet and decides for it alone. They agree on what
+happened, and each world works out by itself what that was like. When both pets have come to like each other, both homes write down the
+very same pairing with a whole genome for each egg, and nothing about it is ever drawn again."""
 
 MERMAID_SHAPES = {"Gene": ("([", "])"), "Signal": ("[/", "/]"), "State": ("((", "))"), "Trait": ("[", "]")}
 MERMAID_SHAPES |= {"Channel": ("[[", "]]"), "Direction": ("{{", "}}"), "Reading": ("[(", ")]")}
@@ -96,7 +105,7 @@ def test_in_words(test: Entry) -> str:
     if kind == "QuantityTest":
         return f"{plain(test['quantity'])}{whose(test['of'])} {limits(test)}"
     if kind == "ExpectationTest":
-        return f"expecting {plain(test['expects'])}{whose(test['about'])} {limits(test)}"
+        return f"expecting {plain(test['expects'])}{whose(test['about'])} {limits(test)}{' firsthand' if test['firsthand'] else ''}"
     if kind == "MeasureTest":
         return f"{plain(test['channel'])} {limits(test)}"
     if kind == "DirectionTest":
@@ -117,7 +126,8 @@ def factor_in_words(factor: Entry) -> str:
         return f"{more} the better it is done"
     if factor.cls.name == "QuantityFactor":
         return f"{more} with {plain(factor['quantity'])}{whose(factor['of'])}"
-    return f"{more} the {'better' if factor['side'] == 'Good' else 'worse'} it expects {plain(factor['expects'])}{whose(factor['about'])}"
+    said = f"{more} the {'better' if factor['side'] == 'Good' else 'worse'} it expects {plain(factor['expects'])}{whose(factor['about'])}"
+    return said + (" firsthand" if factor["firsthand"] else "")
 
 
 def conditions(part: Entry) -> str:
@@ -259,6 +269,8 @@ def reading_table(o: Ontology) -> str:
             says = {"Sum": f"all {each}", "Largest": f"the largest {each}", "Count": "how many parts"}[reckoned["gathers"]] + where
         elif reckoned.cls.name == "HeadCount":
             says = f"how many {listed(map(str.lower, reckoned['includes']))} are in its {plain(reckoned['within'])}"
+        elif reckoned.cls.name == "Age":
+            says = f"its age in days, from {reckoned['ageSince']}"
         else:
             says = f"{plain(reckoned['portion'])} for its {plain(reckoned['over'])}"
         rows.append([f"**{plain(reading.name)}**", reading["summary"], says, f"{reading['fullAt']:g}"])
@@ -320,8 +332,13 @@ def wishes_table(o: Ontology) -> str:
         drives = [
             f"{plain(v.name)} ({', '.join(map(factor_in_words, v['scaledBy']))})" for v in o.all("DriveDefinition") if v["seeks"] == d.name
         ]
-        rows.append([f"**{plain(d.name)}**", d["summary"], learned, ", ".join(d["credits"]), "; ".join(drives)])
-    return table(["Dimension", "What it learns to expect", "Learned from", "Who gets the credit", "Sought by the drive"], rows)
+        slower = [f"it learns {factor_in_words(f)}" for f in d["scaledBy"]]
+        slower += [f"by watching, {factor_in_words(f)}" for f in d["watchingScaledBy"]]
+        slower += [f"it looks back {factor_in_words(f)}" for f in (d["delay"]["scaledBy"] if d["delay"] else ())]
+        rows.append([f"**{plain(d.name)}**", d["summary"], learned, ", ".join(d["credits"]), "; ".join(slower), "; ".join(drives)])
+    return table(
+        ["Dimension", "What it learns to expect", "Learned from", "Who gets the credit", "How quickly", "Sought by the drive"], rows
+    )
 
 
 def illness_table(o: Ontology) -> str:
@@ -331,8 +348,58 @@ def illness_table(o: Ontology) -> str:
         kills = "never" if deadly is None else f"after {counted(deadly, 'hour')}, and {counted(rescue, 'hour')} after the player saw it"
         signs = " ".join(o.entry(name)["playerSees"] for name in illness["warningSign"])
         sets_in, clears = (listed(map(test_in_words, illness[key])) for key in ("setsInWhen", "clearsWhen"))
-        rows.append([f"**{plain(illness.name)}**", signs, sets_in, clears, ", ".join(map(plain, illness["relievedBy"])), kills])
-    return table(["Illness", "What the player sees", "Sets in at", "Clears at", "What helps", "Can kill"], rows)
+        helps = ", ".join(plain(name) + (" (an emergency)" if o.entry(name)["emergency"] else "") for name in illness["relievedBy"])
+        spared = ", ".join(map(plain, illness["sparedFrom"]))
+        rows.append([f"**{plain(illness.name)}**", signs, sets_in, clears, helps, spared, kills])
+    return table(
+        ["Illness", "What the player sees", "Sets in at", "Clears at", "What helps", "What nobody may do to it then", "Can kill"], rows
+    )
+
+
+# ---- Families and friends ----
+
+
+def pairing_table(o: Ontology) -> str:
+    rows = []
+    for way in o.all("PairingDefinition"):
+        asks = [f"both {test_in_words(test)}" for test in ((way["liking"],) if way["liking"] else ()) + way["alsoWhen"]]
+        kin = "" if way["notWithin"] is None else f"anybody shared within {counted(way['notWithin'], 'generation')}"
+        row = [
+            f"**{plain(way.name)}**",
+            way["summary"],
+            listed(way["meetIn"], "or"),
+            listed(map(plain, way["play"]), "or"),
+            "; ".join(asks),
+        ]
+        rows.append([*row, kin, way["offspring"]])
+    return table(["Pairing", "What it is", "They meet in a", "Having done", "And only when", "Never with", "The children are"], rows)
+
+
+def home_table(o: Ontology) -> str:
+    rows = []
+    for home in o.all("HomeKindDefinition"):
+        policy = o.entry(home["policy"])
+        lets_in = listed(map(test_in_words, policy["admitWhen"])) if policy["admitWhen"] else "everyone"
+        rows.append(
+            [f"**{plain(home.name)}**", home["summary"], ", ".join(map(plain, home["opensWith"])), lets_in, str(home["mostInWorld"])]
+        )
+    return table(["Home", "What it is", "Opens with", "Lets in", "Most in a world"], rows)
+
+
+def direction_table(o: Ontology) -> str:
+    """What each direction lays over the samples, and the story told of it."""
+    rows = []
+    for name in directions(o.root):
+        folder = o.root / "ontology" / SAMPLES / DIRECTIONS / name
+        declared = [node for path in sorted(folder.glob("*.jsonld")) for node in json.loads(path.read_text(encoding="utf-8"))["@graph"]]
+        told = [
+            node
+            for path in sorted((folder / "stories").glob("*.jsonld"))
+            for node in json.loads(path.read_text(encoding="utf-8"))["@graph"]
+        ]
+        says = "; ".join(f"`{node['@id'].removeprefix('life:')}`: {node['summary']}" for node in declared)
+        rows.append([f"**{name.replace('-', ' ')}**", says, " ".join(node["tells"] for node in told if node["@type"] == "Story")])
+    return table(["Direction", "What it declares, in place of a sample of the same name", "A story of it"], rows)
 
 
 # ---- The world, and the simulation ----
@@ -424,9 +491,9 @@ def definition_table(o: Ontology, cls: Class) -> str:
 def definitions(o: Ontology) -> list[str]:
     parts = [
         "## Every definition",
-        "All there is in `ontology/data` and `ontology/samples`, by class. Everything but the systems and the world's own numbers is a "
-        "sample, there to try things out. A name is written there with its class before it, such as `life:Gene_EarGrowth`. "
-        "What each field means is in `ontology/schema`.",
+        "All there is in `ontology/data` and `ontology/samples`, by class, without the directions. Everything but the systems and "
+        "the world's own numbers is a sample, there to try things out. A name is written there with its class before it, such as "
+        "`life:Gene_EarGrowth`. What each field means is in `ontology/schema`.",
     ]
     for cls in o.of_root("Definition"):
         if o.all(cls.name):
@@ -460,6 +527,14 @@ def generate(o: Ontology) -> str:
         wishes_table(o),
         "## What can go wrong",
         illness_table(o),
+        "## Friends and families",
+        "What two pets must have come to before they can have young. Each home answers for its own pet, with yes or no and never why.",
+        pairing_table(o),
+        "Where a family lives, and who can come to live there.",
+        home_table(o),
+        "How a family is kept to size is a choice in data. Each of these is a folder in `ontology/samples/directions` that is laid over "
+        "the samples, and the same vocabulary and rules hold with every one of them.",
+        direction_table(o),
         "## What a world holds",
         entity_table(o),
         "### Components",

@@ -209,12 +209,12 @@ ILLNESS = {
         "check_player_can_save",
     ),
     "a starving creature that always refuses": Case(
-        lambda c: c.set("Action_Feed", declinedWhen=[level("State_Energy", below=0.9)]),
+        lambda c: (relieve(c, "Starvation", "Feed"), c.set("Action_Feed", declinedWhen=[level("State_Energy", below=0.9)])),
         "Illness_Starvation can kill, but Action_Feed never works while a creature has it",
         "check_player_can_save",
     ),
     "food only for the well fed": Case(
-        lambda c: c.set("Action_Feed", onlyWhen=[level("State_Energy", of="Other", atLeast=0.5)]),
+        lambda c: (relieve(c, "Starvation", "Feed"), c.set("Action_Feed", onlyWhen=[level("State_Energy", of="Other", atLeast=0.5)])),
         "Illness_Starvation can kill, but Action_Feed never works while a creature has it",
         "check_player_can_save",
     ),
@@ -343,8 +343,8 @@ EGGS = {
 CREDIT = {
     "thanking itself for a meal": Case(
         # Whoever is fed is the Other, and whoever eats alone has none. So there is nobody to credit.
-        lambda c: c.set("Dimension_Nourishing", credits="Other"),
-        "Dimension_Nourishing can never be learned: no signal with anyone it credits",
+        lambda c: c.set("Dimension_Safe", credits="Other"),
+        "Dimension_Safe can never be learned: no signal with anyone it credits",
     ),
     "expecting something of itself": Case(
         lambda c: c.set("Action_Cuddle", declinedWhen=[{"expects": "life:Dimension_Comforting", "about": "Other", "below": -0.6}]),
@@ -435,7 +435,7 @@ HONEST = {
     "food for distress, because hunger frets": lambda c: relieve(c, "Distress", "Feed", "Hide"),
     "holding for distress, though a feared hand upsets": lambda c: (
         relieve(c, "Distress", "Cuddle", "Hide"),
-        relieve(c, "Hypothermia", "WrapUp", "Hide"),
+        relieve(c, "Hypothermia", "HoldClose", "WrapUp", "Hide"),
         c.set("Action_Cuddle", emits=[{"signal": "life:Signal_GentleTouch", "level": 1, "to": "Other"}, *_rest_of_cuddle()]),
     ),
     "a cure that takes away what hurts": lambda c: (
@@ -446,7 +446,7 @@ HONEST = {
     "a box that does all the hiding": lambda c: c.set("Action_Hide", emits=None),
     "a warm place to go": lambda c: (
         c.set("PlaceKind_Room", emits=[{"signal": "life:Signal_Cover", "level": 0.1, "to": "Inside"}]),
-        relieve(c, "Hypothermia", "WrapUp", "Wander"),
+        relieve(c, "Hypothermia", "HoldClose", "WrapUp", "Wander"),
     ),
     "an illness only the young get": lambda c: c.set(
         "Illness_UpsetStomach", setsInWhen=[level("State_Nausea", atLeast=0.4), {"noneOf": [ADULT]}]

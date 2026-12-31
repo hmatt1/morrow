@@ -28,7 +28,7 @@ life:involves a owl:DatatypeProperty ;
 life:otherIs a owl:DatatypeProperty ;
     rdfs:domain life:ActionDefinition ;
     rdfs:range life:OtherKind ;
-    rdfs:comment "Whom it can be done to or with, when it involves an Other. An egg only takes part in what names it here." .
+    rdfs:comment "Whom it can be done to or with, when it involves an Other. An egg, or a guest from another world, only takes part in what names it here. What names Guest is for the two alone: it takes no thing or place, and moves and makes nothing." .
 
 life:needsAffordance a owl:ObjectProperty ;
     rdfs:domain life:ActionDefinition ;
@@ -51,6 +51,12 @@ life:occupiesOther a owl:DatatypeProperty ;
     rdfs:domain life:ActionDefinition ;
     rdfs:range xsd:boolean ;
     rdfs:comment "Whether it interrupts what its Other was doing." .
+
+life:emergency a owl:DatatypeProperty ;
+    life:defaultsTo false ;
+    rdfs:domain life:ActionDefinition ;
+    rdfs:range xsd:boolean ;
+    rdfs:comment "Whether it is for saving a life. A caretaker can do any number of these at once, beside whatever else they do. It begins at once wherever the creature is, whatever that is doing, and nothing anybody else does breaks it off." .
 
 life:declinedWhen a owl:ObjectProperty ;
     rdfs:domain life:ActionDefinition ;
@@ -115,7 +121,7 @@ life:DimensionDefinition a owl:Class ;
     rdfs:subClassOf life:Definition ;
     life:idPrefix "Dimension" ;
     life:forTheLiving "No impressions in it. What happened before isn't learned from again." ;
-    rdfs:comment "A way in which something can turn out good or bad for a creature, learned from what it did to one of its states. A push that used an expectation anywhere teaches nothing to that dimension, nor to another that learns from the same state." .
+    rdfs:comment "A way in which something can turn out good or bad for a creature, learned from what it did to one of its states. A push that used an expectation anywhere teaches nothing to that dimension, nor to another that learns from the same state. How quickly a creature learns can be inherited and grow, through its scaledBy. What it has learned never is: a child has it only from living and watching." .
 
 life:learnsFrom a owl:ObjectProperty ;
     rdfs:domain life:DimensionDefinition ;
@@ -174,6 +180,11 @@ life:watchingShare a owl:DatatypeProperty ;
     rdfs:range xsd:double ;
     life:unit life:Level ; life:moreMeans "more is learned by watching" ;
     rdfs:comment "What a creature learns about the same cues from noticing what a push did to another, as a share of having felt it. Only when the state is visible, and the other's level moved that way overall in the step." .
+
+life:watchingScaledBy a owl:ObjectProperty ;
+    rdfs:domain life:DimensionDefinition ;
+    rdfs:range life:Factor ;
+    rdfs:comment "What makes watchingShare smaller for this creature: it is multiplied by all of these. Without any it is the same for all." .
 
 life:delay a owl:ObjectProperty ;
     rdfs:domain life:DimensionDefinition ;

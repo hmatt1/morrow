@@ -144,6 +144,20 @@ life:HeadCountShape a sh:NodeShape ;
     sh:property [ sh:path life:includes ; sh:datatype life:Counted ; sh:minCount 1 ] ;
     sh:property [ sh:path life:within ; sh:datatype life:Surroundings ; sh:minCount 1 ; sh:maxCount 1 ] .
 
+life:HeadCountPlaceRule a sh:NodeShape ;
+    sh:targetClass life:HeadCount ;
+    sh:message "Only a home keeps places free or has several places, so Reserved and Places are counted within Home." ;
+    sh:or (
+        [ sh:property [ sh:path life:within ; sh:hasValue "Home"^^life:Surroundings ] ]
+        [ sh:not [ sh:property [ sh:path life:includes ; sh:hasValue "Reserved"^^life:Counted ] ] ; sh:not [ sh:property [ sh:path life:includes ; sh:hasValue "Places"^^life:Counted ] ] ]
+    ) .
+
+life:AgeShape a sh:NodeShape ;
+    sh:targetClass life:Age ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property [ sh:path life:ageSince ; sh:datatype life:AgeStart ; sh:minCount 1 ; sh:maxCount 1 ] .
+
 life:RatioShape a sh:NodeShape ;
     sh:targetClass life:Ratio ;
     sh:closed true ;

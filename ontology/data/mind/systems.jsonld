@@ -4,20 +4,20 @@
     {
       "@id": "life:System_Deciding", "@type": "System",
       "summary": "Chooses what a creature wants to do next.",
-      "systemStatus": "Planned", "phase": "Boundary", "order": 6, "runsFor": "life:Creature", "during": "Both",
+      "systemStatus": "Planned", "phase": "Boundary", "order": 7, "runsFor": "life:Creature", "during": "Both",
       "sourcePath": "Sources/LifeSimulation/Deciding.swift",
-      "reads": ["life:Clock", "life:CreatureKind", "life:Beginning", "life:Hatching", "life:Genome", "life:StateLevels", "life:TraitLevels", "life:Body", "life:CommittedBody", "life:Impressions", "life:Exposures", "life:Whereabouts", "life:CurrentActivity", "life:Occurrences", "life:HappeningsUnderWay", "life:Sightings", "life:Weariness"],
-      "sees": ["life:CreatureKind", "life:ThingKind", "life:PlaceKind", "life:Genome", "life:StateLevels", "life:TraitLevels", "life:Body", "life:CommittedBody", "life:Beginning", "life:Hatching", "life:Whereabouts", "life:Gone", "life:Death", "life:CurrentActivity"],
+      "reads": ["life:Clock", "life:CreatureKind", "life:Beginning", "life:Hatching", "life:Genome", "life:StateLevels", "life:TraitLevels", "life:Body", "life:CommittedBody", "life:Impressions", "life:Exposures", "life:Whereabouts", "life:CurrentActivity", "life:Occurrences", "life:HappeningsUnderWay", "life:Sightings", "life:Weariness", "life:Visits"],
+      "sees": ["life:CreatureKind", "life:ThingKind", "life:PlaceKind", "life:Genome", "life:StateLevels", "life:TraitLevels", "life:Body", "life:CommittedBody", "life:Beginning", "life:Hatching", "life:Whereabouts", "life:Gone", "life:Death", "life:CurrentActivity", "life:PartOfHome", "life:Reservations"],
       "writes": ["life:CurrentIntent"], "usesChance": true
     },
     {
       "@id": "life:System_Learning", "@type": "System",
-      "summary": "Turns what the step did to a creature, and to those it noticed, into impressions.",
-      "systemStatus": "Planned", "phase": "Step", "order": 13, "runsFor": "life:Creature", "during": "Both", "sourcePath": "Sources/LifeSimulation/Learning.swift",
-      "reads": ["life:Clock", "life:Beginning", "life:Hatching", "life:StateLevels", "life:Exposures", "life:PushEffects", "life:Whereabouts", "life:CurrentActivity", "life:Occurrences"],
+      "summary": "Turns what the step did to a creature, and to those it noticed, into impressions, and keeps what it went through.",
+      "systemStatus": "Planned", "phase": "Step", "order": 14, "runsFor": "life:Creature", "during": "Both", "sourcePath": "Sources/LifeSimulation/Learning.swift",
+      "reads": ["life:Clock", "life:Beginning", "life:Hatching", "life:StateLevels", "life:Exposures", "life:PushEffects", "life:Whereabouts", "life:CurrentActivity", "life:Occurrences", "life:CreatureKind", "life:Genome", "life:TraitLevels", "life:Body", "life:CommittedBody", "life:HappeningsUnderWay", "life:Visits"],
       "readsAtStart": ["life:StateLevels"],
-      "sees": ["life:CreatureKind", "life:ThingKind", "life:PlaceKind", "life:StateLevels", "life:Exposures", "life:PushEffects", "life:Whereabouts", "life:Gone"],
-      "writes": ["life:Impressions", "life:Traces", "life:Sightings", "life:Weariness"]
+      "sees": ["life:CreatureKind", "life:ThingKind", "life:PlaceKind", "life:StateLevels", "life:Exposures", "life:PushEffects", "life:Whereabouts", "life:Gone", "life:Genome", "life:TraitLevels", "life:Body", "life:CommittedBody", "life:Beginning", "life:Hatching", "life:Death", "life:PartOfHome", "life:Reservations"],
+      "writes": ["life:Impressions", "life:Traces", "life:Sightings", "life:Weariness", "life:Experiences"]
     }
   ]
 }

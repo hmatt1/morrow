@@ -1,0 +1,106 @@
+{
+  "@context": "../../../../context.jsonld",
+  "@graph": [
+    {
+      "@id": "life:Story_LastPlace", "@type": "Story",
+      "tells": "Four can live in the cottage at most. Pip and Moss do, and a place is promised to an egg that Moss and a friend have agreed on. So one is left. In the same moment Pip's player says yes to an egg with Bramble, and moves Fern over from the other cottage. One of the two gets the place. The egg that was promised comes all the same.",
+      "inputs": [
+        {
+          "inputId": "yes-to-an-egg", "second": 8640060, "sequence": 1,
+          "payload": {
+            "pairsUp": "life:Pip", "pairsWith": "life:Bramble", "pairedBy": "life:Pairing_Friends", "inVisit": "alder-c0+birch-77", "chanceHalf": "6b"
+          }
+        },
+        {
+          "inputId": "fern-moves", "second": 8640060, "sequence": 2,
+          "payload": { "movesCreature": "life:Fern", "location": { "inPlace": "life:Room" } }
+        },
+        {
+          "inputId": "the-promised-egg", "second": 8640120, "sequence": 1,
+          "payload": { "claimsChild": "alder-55+cedar-60/pairing/child/1", "location": { "inPlace": "life:Room" } }
+        }
+      ],
+      "arrivals": [{ "newcomer": "life:PromisedEgg", "broughtBy": "the-promised-egg" }],
+      "must": [
+        {
+          "exactlyOneOf": [
+            { "individual": "life:Fern", "livesIn": "life:Cottage", "atSecond": 8640300 },
+            { "childKey": "alder-c0+birch-77/pairing/child/1", "keptBy": "life:Cottage", "atSecond": 8640300 }
+          ]
+        },
+        { "childKey": "alder-55+cedar-60/pairing/child/1", "claimedBy": "life:Cottage", "bySecond": 8640120 }
+      ]
+    },
+    {
+      "@id": "life:ThisWorld", "@type": "World", "lastBoundary": 8640000,
+      "pairings": [
+        {
+          "pairingKey": "alder-55+cedar-60/pairing", "pairedBy": "life:Pairing_Friends", "inVisit": "alder-55+cedar-60", "rulesVersion": 1,
+          "firstSide": {
+            "parentKey": "alder/1/6", "homeKey": "alder/1/2", "species": "life:Species_Morrow", "chanceHalf": "17",
+            "firstSet": { "blocks": [{ "block": "life:Block_Habits", "alleles": [{ "address": "nocturnal", "gene": "life:Gene_Nocturnal", "level": 0.5 }] }] },
+            "secondSet": { "blocks": [{ "block": "life:Block_Habits", "alleles": [{ "address": "nocturnal", "gene": "life:Gene_Nocturnal", "level": 0.1 }] }] }
+          },
+          "secondSide": {
+            "parentKey": "cedar/1/7", "homeKey": "cedar/1/2", "species": "life:Species_Morrow", "chanceHalf": "9a",
+            "firstSet": { "blocks": [{ "block": "life:Block_Habits", "alleles": [{ "address": "nocturnal", "gene": "life:Gene_Nocturnal", "level": 0.3 }] }] },
+            "secondSet": { "blocks": [{ "block": "life:Block_Habits", "alleles": [{ "address": "nocturnal", "gene": "life:Gene_Nocturnal", "level": 0.6 }] }] }
+          },
+          "children": [
+            {
+              "childKey": "alder-55+cedar-60/pairing/child/1", "geneticOrigin": "alder-55+cedar-60/pairing/origin/1", "forHome": "alder/1/2",
+              "species": "life:Species_Morrow",
+              "firstSet": { "blocks": [{ "block": "life:Block_Habits", "alleles": [{ "address": "nocturnal", "gene": "life:Gene_Nocturnal", "level": 0.5 }] }] },
+              "secondSet": { "blocks": [{ "block": "life:Block_Habits", "alleles": [{ "address": "nocturnal", "gene": "life:Gene_Nocturnal", "level": 0.6 }] }] }
+            },
+            {
+              "childKey": "alder-55+cedar-60/pairing/child/2", "geneticOrigin": "alder-55+cedar-60/pairing/origin/2", "forHome": "cedar/1/2",
+              "species": "life:Species_Morrow",
+              "firstSet": { "blocks": [{ "block": "life:Block_Habits", "alleles": [{ "address": "nocturnal", "gene": "life:Gene_Nocturnal", "level": 0.1 }] }] },
+              "secondSet": { "blocks": [{ "block": "life:Block_Habits", "alleles": [{ "address": "nocturnal", "gene": "life:Gene_Nocturnal", "level": 0.3 }] }] }
+            }
+          ]
+        }
+      ],
+      "visits": [
+        {
+          "visitKey": "alder-c0+birch-77", "ourPet": "life:Pip", "guest": "life:Bramble", "ourHomeKey": "alder/1/2", "theirHomeKey": "birch/1/2",
+          "commonRules": 1, "happensIn": "life:Room", "startSecond": 8636400,
+          "events": [
+            {
+              "visitKey": "alder-c0+birch-77", "eventNumber": 1, "played": "life:Action_Romp",
+              "participants": { "doer": "life:Pip", "other": "life:Bramble" }, "outcome": "Completed", "secondsIn": 0, "lastedSeconds": 600
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "@id": "life:Cottage", "@type": "Home", "homeKind": "life:HomeKind_Cottage", "key": "alder/1/2",
+      "reservations": [{ "pairingKey": "alder-55+cedar-60/pairing", "childKey": "alder-55+cedar-60/pairing/child/1" }]
+    },
+    { "@id": "life:Room", "@type": "Place", "placeKind": "life:PlaceKind_Room", "home": "life:Cottage" },
+    { "@id": "life:OtherCottage", "@type": "Home", "homeKind": "life:HomeKind_Cottage", "key": "alder/1/9" },
+    { "@id": "life:OtherRoom", "@type": "Place", "placeKind": "life:PlaceKind_Room", "home": "life:OtherCottage" },
+    {
+      "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
+      "whereabouts": { "inPlace": "life:Room" }, "key": "alder/1/5",
+      "impressions": [
+        {
+          "cue": "life:Bramble", "dimension": "life:Dimension_Fun", "how": "Lived", "asPartner": true, "goodFading": 6, "goodLasting": 0,
+          "badFading": 0, "badLasting": 0, "lastSecond": 8640000
+        }
+      ]
+    },
+    {
+      "@id": "life:Moss", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
+      "whereabouts": { "inPlace": "life:Room" }, "key": "alder/1/6"
+    },
+    {
+      "@id": "life:Fern", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
+      "whereabouts": { "inPlace": "life:OtherRoom" }, "key": "alder/1/12"
+    },
+    { "@id": "life:Bramble", "@type": "Outsider", "key": "birch/1/5", "geneticOrigin": "birch/1/5", "descent": { "foundedIn": "birch" } },
+    { "@id": "life:Clover", "@type": "Outsider", "key": "cedar/1/7", "geneticOrigin": "cedar/1/7", "descent": { "foundedIn": "cedar" } }
+  ]
+}

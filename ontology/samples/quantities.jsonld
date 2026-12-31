@@ -14,6 +14,7 @@
     { "@id": "life:Gene_NoveltySeeking", "@type": "GeneDefinition", "summary": "How rewarding it finds the unfamiliar.", "geneExpression": "Blended", "unmatched": "Alone", "combining": "Added" },
     { "@id": "life:Gene_Sociability", "@type": "GeneDefinition", "summary": "How readily it warms to others.", "geneExpression": "Blended", "unmatched": "Alone", "combining": "Added" },
     { "@id": "life:Gene_StressReactivity", "@type": "GeneDefinition", "summary": "How easily it is upset.", "geneExpression": "Blended", "unmatched": "Alone", "combining": "Added" },
+    { "@id": "life:Gene_QuickLearning", "@type": "GeneDefinition", "summary": "How quickly it learns whom and what to rely on. What it learned is never inherited.", "geneExpression": "Blended", "unmatched": "Alone", "combining": "Added" },
     {
       "@id": "life:Gene_Nocturnal", "@type": "GeneDefinition",
       "summary": "Whether daylight tires it or wakes it. Both alleles must be high for a creature of the night.",

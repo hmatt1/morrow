@@ -37,66 +37,94 @@ life:payload a owl:ObjectProperty ;
 
 life:Payload a owl:Class ;
     rdfs:subClassOf life:Record ;
-    rdfs:comment "What an input asks: exactly one of these." .
+    rdfs:comment "What an input asks or tells: exactly one of these." .
+
+life:Request a owl:Class ;
+    rdfs:subClassOf life:Payload ;
+    rdfs:comment "Something the player asks for, or their own phone tells for them. Nothing in one can name what a creature inherits or how a part of it is to grow: a player shapes creatures by care, play and friendship." .
+
+life:Message a owl:Class ;
+    rdfs:subClassOf life:Payload ;
+    rdfs:comment "Something another phone tells this one, or that two agreed on. No player writes any of it. Its form and limits are checked, but not whether the other phone is honest." .
 
 life:Act a owl:Class ;
-    rdfs:subClassOf life:Payload ;
+    rdfs:subClassOf life:Request ;
     life:recognizedBy life:action ;
-    rdfs:comment "A caretaker does something. Receiving makes it the caretaker's intent, settled at the same boundary." .
+    rdfs:comment "A caretaker does something. Receiving makes it the caretaker's intent, settled at the same boundary, or in an emergency begins it at once. It is only ever done to somebody who lives here." .
 
 life:howWell a owl:DatatypeProperty ;
-    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Act life:Intent life:Activity ) ] ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Act life:Intent life:Activity life:VisitEvent ) ] ;
     rdfs:range xsd:double ;
     life:unit life:Level ; life:moreMeans "it was done better" ;
     rdfs:comment "How well it was done, as a small game the player played says. Missing when none was." .
 
 life:Stop a owl:Class ;
-    rdfs:subClassOf life:Payload ;
+    rdfs:subClassOf life:Request ;
     life:recognizedBy life:stops ;
     rdfs:comment "A caretaker stops what they are doing." .
 
 life:AddThing a owl:Class ;
-    rdfs:subClassOf life:Payload ;
+    rdfs:subClassOf life:Request ;
     life:recognizedBy life:addsThing ;
     rdfs:comment "A new thing appears." .
 
 life:MoveThing a owl:Class ;
-    rdfs:subClassOf life:Payload ;
+    rdfs:subClassOf life:Request ;
     life:recognizedBy life:movesThing ;
     rdfs:comment "The player puts a thing somewhere else." .
 
 life:RemoveThing a owl:Class ;
-    rdfs:subClassOf life:Payload ;
+    rdfs:subClassOf life:Request ;
     life:recognizedBy life:removesThing ;
     rdfs:comment "The player takes a thing away for good." .
 
 life:AddPlace a owl:Class ;
-    rdfs:subClassOf life:Payload ;
+    rdfs:subClassOf life:Request ;
     life:recognizedBy life:addsPlace ;
-    rdfs:comment "A new place is there to go to." .
+    rdfs:comment "A home gets one more place." .
 
 life:AddCaretaker a owl:Class ;
-    rdfs:subClassOf life:Payload ;
+    rdfs:subClassOf life:Request ;
     life:recognizedBy life:arrivesIn ;
     rdfs:comment "A new caretaker joins the world." .
 
 life:Found a owl:Class ;
-    rdfs:subClassOf life:Payload ;
+    rdfs:subClassOf life:Request ;
     life:recognizedBy life:founds ;
-    rdfs:comment "A founder begins, already hatched. That is only possible in the world's first second: nobody without parents joins a world later." .
+    rdfs:comment "A founder begins, already hatched. That is only possible in the world's first second: nobody without parents joins a world later. Its home must let it in." .
+
+life:EstablishHome a owl:Class ;
+    rdfs:subClassOf life:Request ;
+    life:recognizedBy life:establishes ;
+    rdfs:comment "A new home opens, with all the places of its kind. It is refused when the world has as many of that kind as it can." .
+
+life:ChangePolicy a owl:Class ;
+    rdfs:subClassOf life:Request ;
+    life:recognizedBy life:newPolicy ;
+    rdfs:comment "A home follows another policy from now on. Nobody who lives there or is promised to it loses anything." .
+
+life:MoveCreature a owl:Class ;
+    rdfs:subClassOf life:Request ;
+    life:recognizedBy life:movesCreature ;
+    rdfs:comment "The player puts a creature somewhere else: apart from one it quarrels with, or in another home, if that lets it in. It ends what the creature was doing, but never an emergency that helps it." .
+
+life:NamePet a owl:Class ;
+    rdfs:subClassOf life:Request ;
+    life:recognizedBy life:names ;
+    rdfs:comment "The player gives a creature a name, or another one." .
 
 life:ClockOffset a owl:Class ;
-    rdfs:subClassOf life:Payload ;
+    rdfs:subClassOf life:Request ;
     life:recognizedBy life:localOffset ;
     rdfs:comment "Local time has changed, by travel or by daylight saving." .
 
 life:WarningSeen a owl:Class ;
-    rdfs:subClassOf life:Payload ;
+    rdfs:subClassOf life:Request ;
     life:recognizedBy life:seenAilment ;
     rdfs:comment "The player has seen an ailment's warning. Only the first time counts." .
 
 life:ConfirmAbsence a owl:Class ;
-    rdfs:subClassOf life:Payload ;
+    rdfs:subClassOf life:Request ;
     life:recognizedBy life:awayUntil ;
     rdfs:comment "The player confirms that they really were away for longer than the world's longestTrustedAbsence." .
 
@@ -111,7 +139,7 @@ life:addsThing a owl:ObjectProperty ;
     rdfs:comment "The kind of thing that appears." .
 
 life:location a owl:ObjectProperty ;
-    rdfs:domain [ a owl:Class ; owl:unionOf ( life:AddThing life:MoveThing life:Found ) ] ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:AddThing life:MoveThing life:Found life:MoveCreature life:ClaimEgg ) ] ;
     rdfs:range life:Location ;
     rdfs:comment "Where it is put." .
 
@@ -130,6 +158,31 @@ life:addsPlace a owl:ObjectProperty ;
     rdfs:range life:PlaceKindDefinition ;
     rdfs:comment "The kind of place it is." .
 
+life:toHome a owl:ObjectProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:AddPlace life:ChangePolicy ) ] ;
+    rdfs:range life:Home ;
+    rdfs:comment "The home that gets it." .
+
+life:establishes a owl:ObjectProperty ;
+    rdfs:domain life:EstablishHome ;
+    rdfs:range life:HomeKindDefinition ;
+    rdfs:comment "The kind of home it is." .
+
+life:newPolicy a owl:ObjectProperty ;
+    rdfs:domain life:ChangePolicy ;
+    rdfs:range life:HomePolicyDefinition ;
+    rdfs:comment "The policy it goes by from now on." .
+
+life:movesCreature a owl:ObjectProperty ;
+    rdfs:domain life:MoveCreature ;
+    rdfs:range life:Creature ;
+    rdfs:comment "The creature that is moved." .
+
+life:names a owl:ObjectProperty ;
+    rdfs:domain life:NamePet ;
+    rdfs:range life:Creature ;
+    rdfs:comment "The creature that gets the name." .
+
 life:arrivesIn a owl:ObjectProperty ;
     rdfs:domain life:AddCaretaker ;
     rdfs:range life:Place ;
@@ -140,11 +193,11 @@ life:founds a owl:ObjectProperty ;
     rdfs:range life:SpeciesDefinition ;
     rdfs:comment "The species it is of." .
 
-life:seenAilment a owl:ObjectProperty ;
-    life:byReference true ;
+life:seenAilment a owl:DatatypeProperty ;
     rdfs:domain life:WarningSeen ;
-    rdfs:range life:Ailment ;
-    rdfs:comment "The ailment whose warning was seen." .
+    rdfs:range xsd:integer ;
+    life:unit life:Count ; life:moreMeans "nothing: it only says which" ;
+    rdfs:comment "The serial of the one ailment whose own warning was seen. A list of who is ill, or the warning of another ailment or creature, counts for none." .
 
 life:awayUntil a owl:DatatypeProperty ;
     rdfs:domain life:ConfirmAbsence ;

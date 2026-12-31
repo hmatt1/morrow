@@ -1,0 +1,141 @@
+@prefix life: <https://github.com/hmatt1/morrow/ontology#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# Where families live, and who can come to live there.
+#
+# Nothing here says how large a family gets. A home's policy can hold it to a number, or to nothing, and then what a crowd does to
+# those in it is ordinary content. A world can have one home or several, in places that differ. All of that is data.
+
+# =============================================================================
+# Kinds
+# =============================================================================
+
+life:HomeKindDefinition a owl:Class ;
+    rdfs:subClassOf life:Definition ;
+    life:idPrefix "HomeKind" ;
+    life:forTheLiving "Nothing until there is one in their world." ;
+    rdfs:comment "A kind of home: the places it opens with, and who is let in at first." .
+
+life:opensWith a owl:ObjectProperty ;
+    rdfs:domain life:HomeKindDefinition ;
+    rdfs:range life:PlaceKindDefinition ;
+    rdfs:comment "The places a new one has, one of each. More can be added." .
+
+life:policy a owl:ObjectProperty ;
+    rdfs:domain life:HomeKindDefinition ;
+    rdfs:range life:HomePolicyDefinition ;
+    rdfs:comment "The policy a new one begins with." .
+
+life:mostInWorld a owl:DatatypeProperty ;
+    rdfs:domain life:HomeKindDefinition ;
+    rdfs:range xsd:integer ;
+    life:unit life:Count ; life:moreMeans "a world can have more homes" ;
+    rdfs:comment "How many homes of this kind one world can have. EstablishHome does nothing once there are as many. Homes there are already stay when this gets smaller." .
+
+life:HomePolicyDefinition a owl:Class ;
+    rdfs:subClassOf life:Definition ;
+    life:idPrefix "HomePolicy" ;
+    life:forTheLiving "Nothing: whoever lives in a home stays there, whatever its policy becomes." ;
+    rdfs:comment "Who can come to live in a home." .
+
+life:admitWhen a owl:ObjectProperty ;
+    rdfs:domain life:HomePolicyDefinition ;
+    rdfs:range life:Test ;
+    rdfs:comment "Somebody is let in when every one of these passes, with Self being the home as it would be once they are in. It holds for every way in: founding, moving there, and reserving a place for a child. Without any, everyone is let in. It is never asked about somebody who lives there already, nor about a child whose place is reserved." .
+
+# =============================================================================
+# A home
+# =============================================================================
+
+life:Home a owl:Class ;
+    rdfs:subClassOf life:Entity ;
+    life:kindDefinedBy life:HomeKindDefinition ;
+    rdfs:comment "One household: the places that belong together, and whoever lives in them. A resident's home is the home of the place it is in, so moving to a place of another home moves both at once. By itself a creature only goes between places of its own home. A guest isn't a resident." .
+
+life:HomeKind a owl:Class ;
+    rdfs:subClassOf life:Component ;
+    life:ownedBy life:Home ;
+    life:writeOnce true ;
+    rdfs:comment "What kind of home it is." .
+
+life:homeKind a owl:ObjectProperty ;
+    rdfs:domain life:HomeKind ;
+    rdfs:range life:HomeKindDefinition ;
+    rdfs:comment "Its kind." .
+
+life:HomePolicy a owl:Class ;
+    rdfs:subClassOf life:Component ;
+    life:ownedBy life:Home ;
+    rdfs:comment "Whom it lets in now. Changing this changes nothing about residents, promised children, ailments or the time there is to help." .
+
+life:follows a owl:ObjectProperty ;
+    life:optional true ;
+    rdfs:domain life:HomePolicy ;
+    rdfs:range life:HomePolicyDefinition ;
+    rdfs:comment "The policy it follows. Missing while it is still the one its kind began with." .
+
+life:PartOfHome a owl:Class ;
+    rdfs:subClassOf life:Component ;
+    life:ownedBy life:Place ;
+    life:writeOnce true ;
+    rdfs:comment "Which home a place belongs to, for good. It is never in two." .
+
+life:home a owl:ObjectProperty ;
+    rdfs:domain life:PartOfHome ;
+    rdfs:range life:Home ;
+    rdfs:comment "Its home." .
+
+# =============================================================================
+# Places promised and children taken in
+# =============================================================================
+
+life:Reservations a owl:Class ;
+    rdfs:subClassOf life:Component ;
+    life:ownedBy life:Home ;
+    rdfs:comment "The places a home keeps free for children." .
+
+life:reservations a owl:ObjectProperty ;
+    life:identifiedBy ( life:childKey ) ;
+    life:untilEnded true ;
+    rdfs:domain life:Reservations ;
+    rdfs:range life:Reservation ;
+    rdfs:comment "One for each child on its way. It is made before the home approves a pairing. It ends when the child is claimed, or when the pairing fails. That of a final pairing never ends in any other way." .
+
+life:Reservation a owl:Class ;
+    rdfs:subClassOf life:Record ;
+    rdfs:comment "One place kept free for one child of one pairing." .
+
+life:childKey a owl:DatatypeProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Reservation life:Delivery life:Offspring life:ChildClaimed life:PlaceKept ) ] ;
+    rdfs:range xsd:string ;
+    rdfs:comment "The key the child has for life, made of its pairing's key and its place in that. It is there before the child is." .
+
+life:Deliveries a owl:Class ;
+    rdfs:subClassOf life:Component ;
+    life:ownedBy life:Home ;
+    life:writeOnce true ;
+    rdfs:comment "Which children have come to a home. It only ever gains some, so none can come twice." .
+
+life:deliveries a owl:ObjectProperty ;
+    life:identifiedBy ( life:childKey ) ;
+    life:keptForGood true ;
+    rdfs:domain life:Deliveries ;
+    rdfs:range life:Delivery ;
+    rdfs:comment "Each child it has claimed. There are no more than it has ever raised." .
+
+life:Delivery a owl:Class ;
+    rdfs:subClassOf life:Record ;
+    rdfs:comment "That a home has taken delivery of one child. Its egg began at that moment. Asking again does nothing." .
+
+life:claimedSecond a owl:DatatypeProperty ;
+    rdfs:domain life:Delivery ;
+    rdfs:range xsd:integer ;
+    life:unit life:Seconds ; life:moreMeans "it came later" ;
+    rdfs:comment "When." .
+
+life:child a owl:ObjectProperty ;
+    rdfs:domain life:Delivery ;
+    rdfs:range life:Creature ;
+    rdfs:comment "Who it became here." .

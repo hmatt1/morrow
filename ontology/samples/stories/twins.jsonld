@@ -1,0 +1,121 @@
+{
+  "@context": "../../context.jsonld",
+  "@graph": [
+    {
+      "@id": "life:Story_Twins", "@type": "Story",
+      "tells": "Two eggs from one conception went to two homes, and what hatched carries the same genome. One is kept in the garden all winter, the other in a room. By the end of it the down on the one is thicker than on the other: they grow different bodies.",
+      "worlds": [
+        { "world": "life:PipsWorld", "holds": ["life:PipsCottage", "life:PipsGarden", "life:Pip", "life:BrambleAbroad", "life:GardenTwin"] },
+        { "world": "life:BramblesWorld", "holds": ["life:BramblesCottage", "life:BramblesRoom", "life:Bramble", "life:PipAbroad", "life:RoomTwin"] }
+      ],
+      "must": [
+        {
+          "inSomeWorld": [
+            {
+              "more": { "measureOf": "life:Channel_Down", "bodyOf": "life:GardenTwin", "block": "life:Block_Crown", "address": "ear", "atSecond": 13824000 },
+              "less": { "measureOf": "life:Channel_Down", "bodyOf": "life:RoomTwin", "block": "life:Block_Crown", "address": "ear", "atSecond": 13824000 }
+            }
+          ]
+        }
+      ]
+    },
+    { "@id": "life:PipsWorld", "@type": "World", "lastBoundary": 8640000, "createdAt": 1758585600 },
+    { "@id": "life:PipsCottage", "@type": "Home", "homeKind": "life:HomeKind_Cottage", "key": "alder/1/2" },
+    { "@id": "life:PipsGarden", "@type": "Place", "placeKind": "life:PlaceKind_Garden", "home": "life:PipsCottage" },
+    {
+      "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
+      "whereabouts": { "inPlace": "life:PipsGarden" }, "key": "alder/1/5"
+    },
+    { "@id": "life:BrambleAbroad", "@type": "Outsider", "key": "birch/1/5", "geneticOrigin": "birch/1/5", "descent": { "foundedIn": "birch" } },
+    {
+      "@id": "life:GardenTwin", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 8380800, "hatchedSecond": 8640000,
+      "whereabouts": { "inPlace": "life:PipsGarden" }, "key": "alder-c0+birch-77/pairing/child/1",
+      "geneticOrigin": "alder-c0+birch-77/pairing/origin/1", "descent": { "firstParent": "life:Pip", "secondParent": "life:BrambleAbroad" },
+      "firstSet": {
+        "blocks": [
+          {
+            "block": "life:Block_Back",
+            "sprouts": [
+              {
+                "address": "bud", "onRegion": "life:Region_Back", "along": 0.6, "around": 0.05, "leaning": 0.5, "turned": 0.1, "mirrored": true,
+                "inheritedLevels": [
+                  { "quality": "life:Channel_Length", "level": 0.6 },
+                  { "quality": "life:Channel_Width", "level": 0.6 },
+                  { "quality": "life:Channel_Flatness", "level": 0.6 },
+                  { "quality": "life:Direction_Spread", "level": 1 }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "secondSet": {
+        "blocks": [
+          {
+            "block": "life:Block_Back",
+            "sprouts": [
+              {
+                "address": "bud", "onRegion": "life:Region_Back", "along": 0.6, "around": 0.05, "leaning": 0.5, "turned": 0.1, "mirrored": true,
+                "inheritedLevels": [
+                  { "quality": "life:Channel_Length", "level": 0.6 },
+                  { "quality": "life:Channel_Width", "level": 0.6 },
+                  { "quality": "life:Channel_Flatness", "level": 0.6 },
+                  { "quality": "life:Direction_Spread", "level": 1 }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    { "@id": "life:BramblesWorld", "@type": "World", "lastBoundary": 8640000, "createdAt": 1758585600 },
+    { "@id": "life:BramblesCottage", "@type": "Home", "homeKind": "life:HomeKind_Cottage", "key": "birch/1/2" },
+    { "@id": "life:BramblesRoom", "@type": "Place", "placeKind": "life:PlaceKind_Room", "home": "life:BramblesCottage" },
+    {
+      "@id": "life:Bramble", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
+      "whereabouts": { "inPlace": "life:BramblesRoom" }, "key": "birch/1/5"
+    },
+    { "@id": "life:PipAbroad", "@type": "Outsider", "key": "alder/1/5", "geneticOrigin": "alder/1/5", "descent": { "foundedIn": "alder" } },
+    {
+      "@id": "life:RoomTwin", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 8380800, "hatchedSecond": 8640000,
+      "whereabouts": { "inPlace": "life:BramblesRoom" }, "key": "alder-c0+birch-77/pairing/child/2",
+      "geneticOrigin": "alder-c0+birch-77/pairing/origin/1", "descent": { "firstParent": "life:PipAbroad", "secondParent": "life:Bramble" },
+      "firstSet": {
+        "blocks": [
+          {
+            "block": "life:Block_Back",
+            "sprouts": [
+              {
+                "address": "bud", "onRegion": "life:Region_Back", "along": 0.6, "around": 0.05, "leaning": 0.5, "turned": 0.1, "mirrored": true,
+                "inheritedLevels": [
+                  { "quality": "life:Channel_Length", "level": 0.6 },
+                  { "quality": "life:Channel_Width", "level": 0.6 },
+                  { "quality": "life:Channel_Flatness", "level": 0.6 },
+                  { "quality": "life:Direction_Spread", "level": 1 }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "secondSet": {
+        "blocks": [
+          {
+            "block": "life:Block_Back",
+            "sprouts": [
+              {
+                "address": "bud", "onRegion": "life:Region_Back", "along": 0.6, "around": 0.05, "leaning": 0.5, "turned": 0.1, "mirrored": true,
+                "inheritedLevels": [
+                  { "quality": "life:Channel_Length", "level": 0.6 },
+                  { "quality": "life:Channel_Width", "level": 0.6 },
+                  { "quality": "life:Channel_Flatness", "level": 0.6 },
+                  { "quality": "life:Direction_Spread", "level": 1 }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -22,7 +22,7 @@
     {
       "@id": "life:LifeStage_Adult", "@type": "LifeStageDefinition",
       "summary": "Most of its life: habits, attachments and tastes of its own.",
-      "countsFrom": "Hatching", "startsAtDay": 90, "endsAtDay": 900, "keptFor": "How it is drawn and how it moves at this age."
+      "countsFrom": "Hatching", "startsAtDay": 90, "endsAtDay": 900
     },
     { "@id": "life:LifeStage_Elder", "@type": "LifeStageDefinition", "summary": "Old age, for as long as it lasts.", "countsFrom": "Hatching", "startsAtDay": 900, "keptFor": "How it is drawn and how it moves at this age." },
 

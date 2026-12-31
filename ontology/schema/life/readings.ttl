@@ -9,7 +9,7 @@ life:ReadingDefinition a owl:Class ;
     rdfs:subClassOf life:Quantity ;
     life:idPrefix "Reading" ;
     life:forTheLiving "What it comes to for them, from then on." ;
-    rdfs:comment "Something that follows from a body, a place or other quantities, such as how well a body glides. Whatever reads a quantity can read one. It has a raw amount, which atMost reads, and a level, which everything else does. All readings of one moment use the same moment, and none depends on itself." .
+    rdfs:comment "Something that follows from a body, an age, a place, a home or other quantities, such as how well a body glides or how crowded a home is. Whatever reads a quantity can read one. It has a raw amount, which atMost reads, and a level, which everything else does. All readings of one moment use the same moment, and none depends on itself." .
 
 life:reckonedFrom a owl:ObjectProperty ;
     rdfs:domain life:ReadingDefinition ;
@@ -63,6 +63,20 @@ life:within a owl:DatatypeProperty ;
     rdfs:domain life:HeadCount ;
     rdfs:range life:Surroundings ;
     rdfs:comment "Where it counts them." .
+
+# =============================================================================
+# From an age
+# =============================================================================
+
+life:Age a owl:Class ;
+    rdfs:subClassOf life:Reckoning ;
+    life:recognizedBy life:ageSince ;
+    rdfs:comment "How many days old the reader is. Whoever has no such age yet has no such reading." .
+
+life:ageSince a owl:DatatypeProperty ;
+    rdfs:domain life:Age ;
+    rdfs:range life:AgeStart ;
+    rdfs:comment "Where its days are counted from." .
 
 # =============================================================================
 # From two others

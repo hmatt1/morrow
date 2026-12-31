@@ -340,10 +340,11 @@ COMPONENTS = {
 SEPARATION = {
     "a sample something else needs": Case(
         lambda c: c.append("schema/core/core.ttl", "life:Definition rdfs:seeAlso life:Gene_EarGrowth ."),
-        "Gene_EarGrowth is only a sample, but schema names it",
+        "Gene_EarGrowth is only a sample, but schema names it (rule: Ontology 9)",
+        "check_samples_stay_apart",
     ),
     "someone from elsewhere who acts here": Case(
-        lambda c: c.edit("schema/family", "rdfs:subClassOf life:Individual ;", "rdfs:subClassOf life:Individual , life:Receiver ;"),
+        lambda c: c.edit("schema/family", "life:Individual , life:Someone ;", "life:Individual , life:Someone , life:Receiver ;"),
         "Outsider lives elsewhere, so it can't be a Receiver here",
     ),
     "a lock on a list that names other things": Case(
@@ -358,8 +359,8 @@ RULES = {
         "rule Game 2 says a Check holds it, but none names it",
     ),
     "a shape that holds a rule there isn't": Case(
-        lambda c: c.edit("shapes", "life:enforces life:Game4", "life:enforces life:Game9"),
-        "DirectionLocksRule enforces Game9, which is not a rule",
+        lambda c: c.edit("shapes", "life:enforces life:Game4", "life:enforces life:Ontology99"),
+        "DirectionLocksRule enforces Ontology 99, which is not a rule",
     ),
     "a rule that doesn't know what holds it": Case(
         lambda c: c.edit("rules.ttl", 'life:enforcedBy "Shape" , "Check" .', 'life:enforcedBy "Check" .'),
@@ -686,7 +687,9 @@ BODIES = {
     ),
     "a room's system that hatches": Case(lambda c: c.set("System_Wearing", during="Both"), "System_Wearing must say in during"),
     "a sick egg": Case(
-        lambda c: c.set("System_Sickening", during="Both"), "System_Sickening writes Ailments, so it can only run for the hatched"
+        lambda c: c.set("System_Sickening", during="Both"),
+        "System_Sickening writes Ailments, so it can only run for the hatched: an egg has none (rule: Game 10)",
+        "check_eggs_are_safe",
     ),
     "a dying egg": Case(lambda c: c.set("System_Dying", during="Egg"), "System_Dying writes Death, so it can only run for the hatched"),
     "a world that kills": Case(

@@ -203,7 +203,25 @@ life:impressionsKept a owl:DatatypeProperty ;
     rdfs:domain life:WorldRulesDefinition ;
     rdfs:range xsd:integer ;
     life:unit life:Count ; life:moreMeans "a creature can know more at once" ;
-    rdfs:comment "How many impressions a creature can have." .
+    rdfs:comment "How many impressions a creature can have, those of anyone it knows not counted." .
+
+life:firstExperiencesKept a owl:DatatypeProperty ;
+    rdfs:domain life:WorldRulesDefinition ;
+    rdfs:range xsd:integer ;
+    life:unit life:Count ; life:moreMeans "a creature keeps more of its first times" ;
+    rdfs:comment "Of how many actions and happenings a creature keeps its first experience." .
+
+life:sharedExperiencesKept a owl:DatatypeProperty ;
+    rdfs:domain life:WorldRulesDefinition ;
+    rdfs:range xsd:integer ;
+    life:unit life:Count ; life:moreMeans "a creature keeps more of what it did with others" ;
+    rdfs:comment "How many experiences with a partner a creature keeps." .
+
+life:experiencesKeptHours a owl:DatatypeProperty ;
+    rdfs:domain life:WorldRulesDefinition ;
+    rdfs:range xsd:double ;
+    life:unit life:Hours ; life:moreMeans "a creature keeps the whole of its days for longer" ;
+    rdfs:comment "How long a creature keeps every experience, for whatever reason it may be kept after that." .
 
 life:sightingsKept a owl:DatatypeProperty ;
     rdfs:domain life:WorldRulesDefinition ;

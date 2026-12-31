@@ -1,0 +1,89 @@
+{
+  "@context": "../../../../context.jsonld",
+  "@graph": [
+    {
+      "@id": "life:Story_CrowdedHome", "@type": "Story",
+      "tells": "Six live in one room, and get on each other's nerves. There have been quarrels, and Pip and Fern have both been badly hurt. Their player sees the one and then the other, and dresses the wounds of both at once. Neither dies, and nobody goes for them while they are so ill. In the other cottage Sorrel has a room to itself, and none of this touches it.",
+      "inputs": [
+        { "inputId": "sees-pip", "second": 8640060, "sequence": 1, "payload": { "seenAilment": 71 } },
+        { "inputId": "sees-fern", "second": 8640060, "sequence": 2, "payload": { "seenAilment": 72 } },
+        {
+          "inputId": "dresses-pip", "second": 8640061, "sequence": 1,
+          "payload": { "action": "life:Action_DressWounds", "participants": { "doer": "life:Owner", "other": "life:Pip" } }
+        },
+        {
+          "inputId": "dresses-fern", "second": 8640061, "sequence": 2,
+          "payload": { "action": "life:Action_DressWounds", "participants": { "doer": "life:Owner", "other": "life:Fern" } }
+        }
+      ],
+      "must": [
+        {
+          "more": { "levelOf": "life:State_Injury", "whose": "life:Pip", "atSecond": 8640000 },
+          "less": { "levelOf": "life:State_Injury", "whose": "life:Pip", "atSecond": 8654400 }
+        },
+        {
+          "more": { "levelOf": "life:State_Injury", "whose": "life:Fern", "atSecond": 8640000 },
+          "less": { "levelOf": "life:State_Injury", "whose": "life:Fern", "atSecond": 8654400 }
+        },
+        {
+          "inSomeWorld": [
+            { "takesPlace": "life:Action_Quarrel", "endingAs": "Completed", "fromSecond": 8640120, "bySecond": 8899200, "involving": {  } },
+            {
+              "more": { "levelOf": "life:State_Stress", "whose": "life:Nettle", "atSecond": 8726400 },
+              "less": { "levelOf": "life:State_Stress", "whose": "life:Sorrel", "atSecond": 8726400 }
+            }
+          ]
+        }
+      ],
+      "mustNever": [
+        { "dies": "life:Pip", "bySecond": 8899200 },
+        { "dies": "life:Fern", "bySecond": 8899200 },
+        {
+          "takesPlace": "life:Action_Quarrel", "endingAs": "Completed", "fromSecond": 8640120, "bySecond": 8650800,
+          "involving": { "other": "life:Pip" }
+        },
+        {
+          "takesPlace": "life:Action_Quarrel", "endingAs": "Completed", "fromSecond": 8640120, "bySecond": 8650800,
+          "involving": { "other": "life:Fern" }
+        },
+        { "takesPlace": "life:Action_Quarrel", "fromSecond": 8640120, "bySecond": 8899200, "involving": { "other": "life:Sorrel" } }
+      ]
+    },
+    { "@id": "life:ThisWorld", "@type": "World", "lastBoundary": 8640000 },
+    { "@id": "life:Cottage", "@type": "Home", "homeKind": "life:HomeKind_Cottage", "key": "alder/1/2" },
+    { "@id": "life:Room", "@type": "Place", "placeKind": "life:PlaceKind_Room", "home": "life:Cottage" },
+    { "@id": "life:OtherCottage", "@type": "Home", "homeKind": "life:HomeKind_Cottage", "key": "alder/1/9" },
+    { "@id": "life:OtherRoom", "@type": "Place", "placeKind": "life:PlaceKind_Room", "home": "life:OtherCottage" },
+    { "@id": "life:Owner", "@type": "Caretaker", "whereabouts": { "inPlace": "life:Room" } },
+    {
+      "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
+      "whereabouts": { "inPlace": "life:Room" }, "stateLevels": { "life:State_Injury": 0.8 },
+      "ailments": [{ "serial": 71, "illness": "life:Illness_Wounds", "onsetSecond": 8636400 }]
+    },
+    {
+      "@id": "life:Fern", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
+      "whereabouts": { "inPlace": "life:Room" }, "stateLevels": { "life:State_Injury": 0.8 },
+      "ailments": [{ "serial": 72, "illness": "life:Illness_Wounds", "onsetSecond": 8636400 }]
+    },
+    {
+      "@id": "life:Moss", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
+      "whereabouts": { "inPlace": "life:Room" }, "stateLevels": { "life:State_Stress": 0.8 }
+    },
+    {
+      "@id": "life:Nettle", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
+      "whereabouts": { "inPlace": "life:Room" }, "stateLevels": { "life:State_Stress": 0.8 }
+    },
+    {
+      "@id": "life:Rue", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
+      "whereabouts": { "inPlace": "life:Room" }, "stateLevels": { "life:State_Stress": 0.8 }
+    },
+    {
+      "@id": "life:Tansy", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
+      "whereabouts": { "inPlace": "life:Room" }, "stateLevels": { "life:State_Stress": 0.8 }
+    },
+    {
+      "@id": "life:Sorrel", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
+      "whereabouts": { "inPlace": "life:OtherRoom" }
+    }
+  ]
+}

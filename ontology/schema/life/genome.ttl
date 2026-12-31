@@ -62,7 +62,7 @@ life:FoundingBlock a owl:Class ;
     rdfs:comment "What a founder's block holds, in both of its sets. Species that give the same address on purpose say that it is the same inherited thing." .
 
 life:block a owl:ObjectProperty ;
-    rdfs:domain [ a owl:Class ; owl:unionOf ( life:FoundingBlock life:Block life:BodyPart life:CommittedMeasure life:CommittedDirection life:CommittedJoin ) ] ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:FoundingBlock life:Block life:BodyPart life:CommittedMeasure life:CommittedDirection life:CommittedJoin life:PartClaim life:MeasureObservation ) ] ;
     rdfs:range life:BlockDefinition ;
     rdfs:comment "Which block it is, or that its sprout is in. It is part of the full address of everything there." .
 
@@ -81,7 +81,7 @@ life:FoundingAllele a owl:Class ;
     rdfs:comment "An allele every founder has, at a level that is drawn for each of its two sets." .
 
 life:address a owl:DatatypeProperty ;
-    rdfs:domain [ a owl:Class ; owl:unionOf ( life:FoundingAllele life:FoundingSprout life:Allele life:Sprout life:BodyPart life:CommittedMeasure life:CommittedDirection life:CommittedJoin ) ] ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:FoundingAllele life:FoundingSprout life:Allele life:Sprout life:BodyPart life:CommittedMeasure life:CommittedDirection life:CommittedJoin life:PartClaim life:MeasureObservation ) ] ;
     rdfs:range xsd:string ;
     rdfs:comment "Where in its block an occurrence is, or which sprout there a part grows from. No two occurrences of one block share it. It is kept for as long as it is passed on, and never reused. A founder's is written in its species. A new one is made of the genetic origin and the mutation it began with, so that nothing which came about separately shares one, however alike it is. It is compared whole and never depends on a place in a list." .
 
@@ -213,13 +213,13 @@ life:Genome a owl:Class ;
 
 life:firstSet a owl:ObjectProperty ;
     life:optional true ;
-    rdfs:domain life:Genome ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Genome life:Contribution life:Offspring ) ] ;
     rdfs:range life:GeneSet ;
     rdfs:comment "The set from its first parent. A founder's is drawn." .
 
 life:secondSet a owl:ObjectProperty ;
     life:optional true ;
-    rdfs:domain life:Genome ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Genome life:Contribution life:Offspring ) ] ;
     rdfs:range life:GeneSet ;
     rdfs:comment "The set from its second parent. A founder's is drawn." .
 

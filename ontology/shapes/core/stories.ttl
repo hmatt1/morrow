@@ -11,6 +11,12 @@
 life:InvolvingField sh:path life:involving ; sh:class life:Participants ; sh:maxCount 1 .
 life:AtSecondField sh:path life:atSecond ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 .
 life:MindOfField sh:path life:mindOf ; sh:class life:Creature ; sh:minCount 1 ; sh:maxCount 1 .
+life:BroughtByField sh:path life:broughtBy ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 .
+life:IndividualField sh:path life:individual ; sh:class life:Individual ; sh:minCount 1 ; sh:maxCount 1 .
+life:BodyOfField sh:path life:bodyOf ; sh:class life:Creature ; sh:minCount 1 ; sh:maxCount 1 .
+life:PartSideField sh:path life:onSide ; sh:datatype life:BodySide ; sh:maxCount 1 .
+life:InputsField sh:path life:inputs ; sh:class life:Input .
+life:RepeatsField sh:path life:repeats ; sh:class life:Repetition .
 life:BySecondField sh:path life:bySecond ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 .
 
 # =============================================================================
@@ -44,11 +50,29 @@ life:StoryShape a sh:NodeShape ;
     sh:closed true ;
     sh:ignoredProperties ( rdf:type ) ;
     sh:property [ sh:path life:tells ; sh:datatype xsd:string ; sh:minLength 10 ; sh:minCount 1 ; sh:maxCount 1 ] ;
-    sh:property [ sh:path life:inputs ; sh:class life:Input ] ;
-    sh:property [ sh:path life:repeats ; sh:class life:Repetition ] ;
+    sh:property life:InputsField , life:RepeatsField ;
+    sh:property [ sh:path life:worlds ; sh:class life:WorldInStory ] ;
     sh:property [ sh:path life:arrivals ; sh:class life:Arrival ] ;
     sh:property [ sh:path life:must ; sh:class life:Claim ] ;
     sh:property [ sh:path life:mustNever ; sh:class life:Claim ] .
+
+life:WorldInStoryShape a sh:NodeShape ;
+    sh:targetClass life:WorldInStory ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:InputsField ;
+    sh:property life:RepeatsField ;
+    sh:property [ sh:path life:world ; sh:class life:World ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:holds ; sh:class life:Entity ; sh:minCount 1 ] ;
+    sh:property [ sh:path life:loses ; sh:class life:Input ] ;
+    sh:property [ sh:path life:updates ; sh:class life:RulesUpdate ] .
+
+life:RulesUpdateShape a sh:NodeShape ;
+    sh:targetClass life:RulesUpdate ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:SecondField ;
+    sh:property [ sh:path life:rulesVersion ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ] .
 
 life:StoryShowsSomethingRule a sh:NodeShape ;
     sh:targetClass life:Story ;
@@ -68,7 +92,7 @@ life:ArrivalShape a sh:NodeShape ;
     sh:closed true ;
     sh:ignoredProperties ( rdf:type ) ;
     sh:property [ sh:path life:newcomer ; sh:class life:Entity ; sh:minCount 1 ; sh:maxCount 1 ] ;
-    sh:property [ sh:path life:broughtBy ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ] .
+    sh:property life:BroughtByField .
 
 # =============================================================================
 # Claims
@@ -90,11 +114,91 @@ life:IncidentShape a sh:NodeShape ;
     sh:property [ sh:path life:endingAs ; sh:datatype life:Outcome ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:fromSecond ; sh:datatype xsd:integer ; sh:lessThanOrEquals life:bySecond ; sh:minCount 1 ; sh:maxCount 1 ] .
 
+life:RecognitionShape a sh:NodeShape ;
+    sh:targetClass life:Recognition ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:BroughtByField ;
+    sh:property [ sh:path life:recognized ; sh:class life:Individual ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:RelatedShape a sh:NodeShape ;
+    sh:targetClass life:Related ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:IndividualField ;
+    sh:property life:PairedByField ;
+    sh:property [ sh:path life:relatedTo ; sh:class life:Individual ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:PartClaimShape a sh:NodeShape ;
+    sh:targetClass life:PartClaim ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:BlockField ;
+    sh:property life:AddressField ;
+    sh:property life:AtSecondField ;
+    sh:property life:BodyOfField ;
+    sh:property life:PartSideField ;
+    sh:property [ sh:path life:partIs ; sh:datatype life:PartFact ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:CarriesShape a sh:NodeShape ;
+    sh:targetClass life:Carries ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:IndividualField ;
+    sh:property [ sh:path life:carries ; sh:datatype xsd:string ; sh:minLength 1 ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:InCircumstanceShape a sh:NodeShape ;
+    sh:targetClass life:InCircumstance ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:IndividualField ;
+    sh:property life:AtSecondField ;
+    sh:property [ sh:path life:inCircumstance ; sh:class life:CircumstanceDefinition ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:PlaceKeptShape a sh:NodeShape ;
+    sh:targetClass life:PlaceKept ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:ChildKeyField ;
+    sh:property life:AtSecondField ;
+    sh:property [ sh:path life:keptBy ; sh:class life:Home ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:LivesInShape a sh:NodeShape ;
+    sh:targetClass life:LivesIn ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:IndividualField ;
+    sh:property life:AtSecondField ;
+    sh:property [ sh:path life:livesIn ; sh:class life:Home ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:PairingMadeShape a sh:NodeShape ;
+    sh:targetClass life:PairingMade ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:IndividualField ;
+    sh:property life:BySecondField ;
+    sh:property [ sh:path life:pairedWith ; sh:class life:Individual ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:ChildClaimedShape a sh:NodeShape ;
+    sh:targetClass life:ChildClaimed ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:ChildKeyField ;
+    sh:property life:BySecondField ;
+    sh:property [ sh:path life:claimedBy ; sh:class life:Home ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:DiesShape a sh:NodeShape ;
+    sh:targetClass life:Dies ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:BySecondField ;
+    sh:property [ sh:path life:dies ; sh:class life:Creature ; sh:minCount 1 ; sh:maxCount 1 ] .
+
 life:OneOfSeveralShape a sh:NodeShape ;
     sh:targetClass life:OneOfSeveral ;
     sh:closed true ;
     sh:ignoredProperties ( rdf:type ) ;
-    sh:property [ sh:path life:exactlyOneOf ; sh:class life:Incident ; sh:minCount 2 ] .
+    sh:property [ sh:path life:exactlyOneOf ; sh:class life:SimpleClaim ; sh:minCount 2 ] .
 
 life:PossibleOutcomeShape a sh:NodeShape ;
     sh:targetClass life:PossibleOutcome ;
@@ -120,6 +224,17 @@ life:LevelObservationShape a sh:NodeShape ;
     sh:property life:AtSecondField ;
     sh:property [ sh:path life:levelOf ; sh:class life:Quantity ; sh:minCount 1 ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:whose ; sh:class life:Receiver ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:MeasureObservationShape a sh:NodeShape ;
+    sh:targetClass life:MeasureObservation ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:AtSecondField ;
+    sh:property life:BodyOfField ;
+    sh:property life:BlockField ;
+    sh:property life:AddressField ;
+    sh:property life:PartSideField ;
+    sh:property [ sh:path life:measureOf ; sh:class life:GrowthChannelDefinition ; sh:minCount 1 ; sh:maxCount 1 ] .
 
 life:ExpectationObservationShape a sh:NodeShape ;
     sh:targetClass life:ExpectationObservation ;

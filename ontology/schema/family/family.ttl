@@ -3,7 +3,7 @@
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 
-# Who is who across worlds, and who descends from whom.
+# Who is who across worlds, who descends from whom, who is a pet, and how somebody looked.
 
 # =============================================================================
 # Individuals
@@ -14,21 +14,44 @@ life:Individual a owl:Class ;
     rdfs:comment "Someone who can be met again and be a parent: a creature that lives here, or one that lives elsewhere." .
 
 life:Outsider a owl:Class ;
-    rdfs:subClassOf life:Individual ;
+    rdfs:subClassOf life:Individual , life:Someone ;
     life:kindDefinedBy life:SpeciesDefinition ;
     life:livesElsewhere true ;
-    rdfs:comment "Someone who lives in another world, as this one knows them. There is one for each key, kept for good. Creatures can remember it, and it can be a parent. Nothing that is done here can feed, hurt or move it, and it is told of an ancestor nobody here ever met too." .
+    rdfs:comment "Someone who lives in another world, as this one knows them. There is one for each key, kept for good. Creatures can remember it, it can be a parent, and in a visit it has a part in what the two do. Nothing that is done here can feed, hurt or move it. An ancestor nobody here ever met has one too." .
 
 life:Identity a owl:Class ;
     rdfs:subClassOf life:Component ;
-    life:ownedBy life:Creature , life:Outsider ;
+    life:ownedBy life:Creature , life:Outsider , life:Home ;
     life:writeOnce true ;
-    rdfs:comment "Who somebody is, in every world and for good. Its serial is only for use inside one save." .
+    rdfs:comment "Who somebody is, or which home this is, in every world and for good. Its serial is only for use inside one save." .
 
 life:key a owl:DatatypeProperty ;
-    rdfs:domain life:Identity ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Identity life:Introduction life:ToldLineage ) ] ;
     rdfs:range xsd:string ;
-    rdfs:comment "Its name for machines, the same wherever it is met and never given to another. A founder's is made of its world's key, that world's branch and its serial there, and a child's of the pairing it comes from and its place in that. Once made it is only ever compared whole, never taken apart, so worlds with other rules agree on it too. It says who, not which copy: the same key in two histories is a conflict." .
+    rdfs:comment "Its name for machines, the same wherever it is met and never given to another. A founder's or a home's is made of its world's key, that world's branch and its serial there, and a child's of the pairing it comes from and its place in that. Once made it is only ever compared whole, never taken apart, so worlds with other rules agree on it too. It says who, not which copy: the same key in two histories is a conflict." .
+
+life:Pethood a owl:Class ;
+    rdfs:subClassOf life:Component ;
+    life:ownedBy life:Creature ;
+    life:writeOnce true ;
+    rdfs:comment "Whether somebody is a pet. What protects a pet in this game comes from this alone: how it can begin, that it is safe as an egg, that it can be saved, and with whom it can have young." .
+
+life:isPet a owl:DatatypeProperty ;
+    life:defaultsTo true ;
+    rdfs:domain life:Pethood ;
+    rdfs:range xsd:boolean ;
+    rdfs:comment "That it is one, from its beginning and for good. Every founder and every child that a home claims is. Being followed one by one makes nobody a pet." .
+
+life:PetName a owl:Class ;
+    rdfs:subClassOf life:Component ;
+    life:ownedBy life:Creature ;
+    rdfs:comment "What its player calls a creature. It says nothing about who that is." .
+
+life:petName a owl:DatatypeProperty ;
+    life:optional true ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:PetName life:NamePet ) ] ;
+    rdfs:range xsd:string ;
+    rdfs:comment "The name. It can change, and others can have the same. Missing until the player gives one." .
 
 # =============================================================================
 # Descent
@@ -42,7 +65,7 @@ life:Lineage a owl:Class ;
 
 life:geneticOrigin a owl:DatatypeProperty ;
     life:optional true ;
-    rdfs:domain life:Lineage ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Lineage life:ToldLineage life:Offspring ) ] ;
     rdfs:range xsd:string ;
     rdfs:comment "The one conception its genome came from, compared whole like a key. Twins share one, and nobody else does: siblings have one each. It needn't be the key of anyone. Missing when it isn't known here." .
 
@@ -62,7 +85,7 @@ life:Founding a owl:Class ;
     rdfs:comment "That somebody is a founder, and so is known to have no parents." .
 
 life:foundedIn a owl:DatatypeProperty ;
-    rdfs:domain life:Founding ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Founding life:ToldLineage ) ] ;
     rdfs:range xsd:string ;
     rdfs:comment "The worldKey of the world it began with." .
 
@@ -82,7 +105,7 @@ life:secondParent a owl:ObjectProperty ;
     rdfs:comment "The parent its secondSet comes from." .
 
 # =============================================================================
-# How somebody elsewhere looked
+# How somebody looked
 # =============================================================================
 
 life:LastSeen a owl:Class ;
@@ -96,6 +119,13 @@ life:lastSeen a owl:ObjectProperty ;
     rdfs:range life:Appearance ;
     rdfs:comment "How it looked. A newer one takes its place whole. Missing for an ancestor nobody here met." .
 
+life:seenSecond a owl:DatatypeProperty ;
+    life:optional true ;
+    rdfs:domain life:LastSeen ;
+    rdfs:range xsd:integer ;
+    life:unit life:Seconds ; life:moreMeans "it was met more recently" ;
+    rdfs:comment "When that was. Missing while lastSeen is." .
+
 life:Appearance a owl:Class ;
     rdfs:subClassOf life:Record ;
     rdfs:comment "What could be seen of somebody at one moment: enough to draw it, and nothing it knows or carries." .
@@ -103,13 +133,47 @@ life:Appearance a owl:Class ;
 life:nameShown a owl:DatatypeProperty ;
     rdfs:domain life:Appearance ;
     rdfs:range xsd:string ;
-    rdfs:comment "What its player called it. It can change, and says nothing about who it is." .
+    rdfs:comment "What its player called it. It can change, and says nothing about who it is. Missing when it had no name." .
 
 life:seenStates a owl:ObjectProperty ;
-    rdfs:domain life:Appearance ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Appearance life:VisitEvent ) ] ;
     rdfs:range life:SeenState ;
-    rdfs:comment "How it was doing, as far as that showed." .
+    rdfs:comment "How it was doing, as far as that showed. In an event of a visit it is how the guest was." .
 
 life:SeenState a owl:Class ;
     rdfs:subClassOf life:Record ;
     rdfs:comment "One visible state of somebody, and its level then." .
+
+life:Portraits a owl:Class ;
+    rdfs:subClassOf life:Component ;
+    life:ownedBy life:Creature , life:Outsider ;
+    life:writeOnce true ;
+    life:writersBecause "Growing up is portrayed in Portraying and a death in Dying, because the dead are skipped from then on. Those of somebody elsewhere come with them, in Receiving. Each is made once." ;
+    rdfs:comment "How somebody looked at the turns of its life. That can't be worked out later from a grown body." .
+
+life:portraits a owl:ObjectProperty ;
+    life:identifiedBy ( life:occasion life:stage ) ;
+    life:keptForGood true ;
+    rdfs:domain life:Portraits ;
+    rdfs:range life:Portrait ;
+    rdfs:comment "One for each turn. There are no more than stages of life and two besides." .
+
+life:Portrait a owl:Class ;
+    rdfs:subClassOf life:Record ;
+    rdfs:comment "How somebody looked at one turn of its life." .
+
+life:occasion a owl:DatatypeProperty ;
+    rdfs:domain life:Portrait ;
+    rdfs:range life:PortraitOccasion ;
+    rdfs:comment "Which turn it was." .
+
+life:stage a owl:ObjectProperty ;
+    rdfs:domain life:Portrait ;
+    rdfs:range life:LifeStageDefinition ;
+    rdfs:comment "The stage it was in from then on, or had been in when it died. Missing when it was in none." .
+
+life:ageSeconds a owl:DatatypeProperty ;
+    rdfs:domain life:Portrait ;
+    rdfs:range xsd:integer ;
+    life:unit life:Seconds ; life:moreMeans "it was older" ;
+    rdfs:comment "How old it was, counted from when it began. An age means the same in every world, which a moment doesn't." .

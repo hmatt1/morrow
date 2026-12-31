@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import functools
 import json
+import re
 import shutil
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -10,7 +12,13 @@ from pathlib import Path
 
 import pytest
 from morrow_ontology.cli import ROOT, find_problems
-from morrow_ontology.model import data_files, load
+from morrow_ontology.model import Ontology, data_files, load
+
+
+@functools.cache
+def real(direction: str | None = None) -> Ontology:
+    """The ontology as it is in the repository, read once. Nothing may change it: use a Copy for that."""
+    return load(ROOT, direction=direction)
 
 
 class Copy:
@@ -89,8 +97,15 @@ class Copy:
                 change(node)
             path.write_text(json.dumps(document), encoding="utf-8")
 
-    def problems(self) -> list[str]:
-        return find_problems(load(self.root))
+    def lift(self, rule: str) -> None:
+        """Takes a rule out of rules.ttl, and changes nothing else."""
+        path = self.root / "ontology/rules.ttl"
+        text, found = re.subn(rf"^life:{rule} a life:Rule ;.*?\n\n", "", path.read_text(encoding="utf-8"), flags=re.MULTILINE | re.DOTALL)
+        assert found == 1, rule
+        path.write_text(text, encoding="utf-8")
+
+    def problems(self, direction: str | None = None) -> list[str]:
+        return find_problems(load(self.root, direction=direction))
 
 
 @dataclass(frozen=True)
@@ -103,10 +118,11 @@ class Case:
     break_it: Callable[[Copy], object]
     expected: str
     holds: str | None = None
+    direction: str | None = None  # the direction it is broken in
 
     def check(self, life: Copy) -> None:
         self.break_it(life)
-        problems = life.problems()
+        problems = life.problems(self.direction)
         assert any(self.expected in problem for problem in problems), problems
 
 

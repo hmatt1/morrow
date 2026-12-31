@@ -1,0 +1,251 @@
+@prefix life: <https://github.com/hmatt1/morrow/ontology#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# How two creatures come to have young, and how two homes agree on that.
+#
+# Both homes write the very same Pairing, so it names everyone by key, and its two sides are in an order that doesn't depend on who
+# writes it. It is final once every home in it has approved it. Then it is kept for good with the whole genome of each child, and
+# nothing about it is ever drawn again. What only this game asks for, such as that the two live in different worlds, is in
+# ontology/rules.ttl. Two of one home would pair by the same definition and leave the same record.
+
+# =============================================================================
+# When two can pair
+# =============================================================================
+
+life:PairingDefinition a owl:Class ;
+    rdfs:subClassOf life:Definition ;
+    life:idPrefix "Pairing" ;
+    life:forTheLiving "The chance to pair this way from then on. Pairings there have been stay as they are." ;
+    rdfs:comment "A way for two creatures to have young. Everything it asks must hold, and each home answers for its own creature only, with yes or no and never why. Besides that, always: both players consent, each home has reserved a place for its child, and each can read the genomes safely." .
+
+life:meetIn a owl:DatatypeProperty ;
+    rdfs:domain life:PairingDefinition ;
+    rdfs:range life:Meeting ;
+    rdfs:comment "Where the two can come together." .
+
+life:play a owl:ObjectProperty ;
+    rdfs:domain life:PairingDefinition ;
+    rdfs:range life:ActionDefinition ;
+    rdfs:comment "The actions of which the two must have Completed one together: in this very visit when they met in one, and otherwise lately. Without any, none is asked for." .
+
+life:liking a owl:ObjectProperty ;
+    rdfs:domain life:PairingDefinition ;
+    rdfs:range life:ExpectationTest ;
+    rdfs:comment "What each of the two must have come to expect of the other. Self is the home's own creature, and Other the one it pairs with." .
+
+life:alsoWhen a owl:ObjectProperty ;
+    rdfs:domain life:PairingDefinition ;
+    rdfs:range life:Test ;
+    rdfs:comment "What else must pass, for each of the two in its own home. It can only make pairing harder, and never stands in for the rest." .
+
+life:notWithin a owl:DatatypeProperty ;
+    rdfs:domain life:PairingDefinition ;
+    rdfs:range xsd:integer ;
+    life:unit life:Count ; life:moreMeans "more distant relatives count as close ones" ;
+    rdfs:comment "The two can't pair when they share anybody, or a genetic origin, within this many generations back. Each of them counts as generation 0 of its own, so parent and child do too. When not all of that ancestry is known they can't either. Founders are known to have no parents. Without it nobody asks." .
+
+life:offspring a owl:DatatypeProperty ;
+    rdfs:domain life:PairingDefinition ;
+    rdfs:range life:OffspringKind ;
+    rdfs:comment "What the children are to each other." .
+
+# =============================================================================
+# What the homes agree on
+# =============================================================================
+
+life:Pairing a owl:Class ;
+    rdfs:subClassOf life:Record ;
+    rdfs:comment "Everything about one pairing, letter for letter the same in each home. The child of each home can be claimed from it at any time, by any later version of the game, whether or not the other phone is ever seen again." .
+
+life:pairingKey a owl:DatatypeProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Pairing life:Offer life:Proposal life:Reservation life:Refusal ) ] ;
+    rdfs:range xsd:string ;
+    rdfs:comment "Which pairing it is, never given twice. A visit has at most one, and it is made of the visit's key. Without a visit it is made of the home's key, the world's branch and a serial." .
+
+life:pairedBy a owl:ObjectProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Pairing life:Offer life:Consent life:Related ) ] ;
+    rdfs:range life:PairingDefinition ;
+    rdfs:comment "The way of pairing it goes by." .
+
+life:inVisit a owl:DatatypeProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Pairing life:Offer life:Consent ) ] ;
+    rdfs:range xsd:string ;
+    rdfs:comment "The key of the visit in which they met. Missing when both live in one home." .
+
+life:firstSide a owl:ObjectProperty ;
+    rdfs:domain life:Pairing ;
+    rdfs:range life:Contribution ;
+    rdfs:comment "What the first parent's side gave. First is the one whose key comes first, letter by letter, so both homes write the same." .
+
+life:secondSide a owl:ObjectProperty ;
+    rdfs:domain life:Pairing ;
+    rdfs:range life:Contribution ;
+    rdfs:comment "What the second parent's side gave." .
+
+life:Contribution a owl:Class ;
+    rdfs:subClassOf life:Record ;
+    rdfs:comment "What one side brings to a pairing: its parent, all that this carries, and its half of the chance." .
+
+life:parentKey a owl:DatatypeProperty ;
+    rdfs:domain life:Contribution ;
+    rdfs:range xsd:string ;
+    rdfs:comment "The key of the parent." .
+
+life:homeKey a owl:DatatypeProperty ;
+    rdfs:domain life:Contribution ;
+    rdfs:range xsd:string ;
+    rdfs:comment "The key of the home the parent lives in, which has to approve." .
+
+life:chanceHalf a owl:DatatypeProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Contribution life:Consent ) ] ;
+    rdfs:range xsd:string ;
+    rdfs:comment "This side's half of what all chance in the pairing is drawn from. It is drawn from true chance, never from a world's seed, and given before the other half is known. So neither home decides alone what comes of it. Whoever consents again gives a new one, so an approval from before never fits what comes of that." .
+
+life:children a owl:ObjectProperty ;
+    rdfs:domain life:Pairing ;
+    rdfs:range life:Offspring ;
+    rdfs:comment "The children, in their order. Each home in it gets one." .
+
+life:Offspring a owl:Class ;
+    rdfs:subClassOf life:Record ;
+    rdfs:comment "One child, as it is before it begins: who it will be, where, and all it inherits." .
+
+life:forHome a owl:DatatypeProperty ;
+    rdfs:domain life:Offspring ;
+    rdfs:range xsd:string ;
+    rdfs:comment "The key of the home that can claim it. No other can." .
+
+# =============================================================================
+# How they come to agree
+# =============================================================================
+
+life:Proposals a owl:Class ;
+    rdfs:subClassOf life:Component ;
+    life:ownedBy life:World ;
+    rdfs:comment "Pairings that aren't final here yet." .
+
+life:offers a owl:ObjectProperty ;
+    life:identifiedBy ( life:pairingKey life:parentOffered ) ;
+    life:untilEnded true ;
+    rdfs:domain life:Proposals ;
+    rdfs:range life:Offer ;
+    rdfs:comment "What each side brings, from when it is offered until the pairing is final or fails. Once both sides are here, this home can work out the pairing and approve it. An offer of the other's that this player never answers ends with the visit." .
+
+life:Offer a owl:Class ;
+    rdfs:subClassOf life:Record ;
+    rdfs:comment "One side of a pairing that isn't worked out yet. That it is made means its home said yes: what is asked of its own creature holds, its player consents and its place is reserved." .
+
+life:parentOffered a owl:DatatypeProperty ;
+    rdfs:domain life:Offer ;
+    rdfs:range xsd:string ;
+    rdfs:comment "The key of the parent it is from, the same as in brings." .
+
+life:brings a owl:ObjectProperty ;
+    rdfs:domain life:Offer ;
+    rdfs:range life:Contribution ;
+    rdfs:comment "What it brings." .
+
+life:proposals a owl:ObjectProperty ;
+    life:identifiedBy ( life:pairingKey life:approvedBy ) ;
+    life:untilEnded true ;
+    rdfs:domain life:Proposals ;
+    rdfs:range life:Proposal ;
+    rdfs:comment "Each approval that still waits for another. A home saves its own before it sends it. From then on the other may have made it final. So it ends in only three ways: the pairing is final here too, the other home says it never approved, or the player gives up this home's child." .
+
+life:Proposal a owl:Class ;
+    rdfs:subClassOf life:Record ;
+    rdfs:comment "One home's yes to one pairing, whole. When every home in the pairing has approved the very same one, it is final. Two that differ in anything never make one." .
+
+life:approves a owl:ObjectProperty ;
+    rdfs:domain life:Proposal ;
+    rdfs:range life:Pairing ;
+    rdfs:comment "The pairing." .
+
+life:approvedBy a owl:DatatypeProperty ;
+    rdfs:domain life:Proposal ;
+    rdfs:range xsd:string ;
+    rdfs:comment "The key of the home that says yes." .
+
+life:Pairings a owl:Class ;
+    rdfs:subClassOf life:Component ;
+    life:ownedBy life:World ;
+    life:writeOnce true ;
+    rdfs:comment "Every pairing that is final." .
+
+life:pairings a owl:ObjectProperty ;
+    life:identifiedBy ( life:pairingKey ) ;
+    life:keptForGood true ;
+    rdfs:domain life:Pairings ;
+    rdfs:range life:Pairing ;
+    rdfs:comment "Each of them, whole. There is one for each time a pet of this world became a parent." .
+
+# =============================================================================
+# What is asked and told
+# =============================================================================
+
+life:Consent a owl:Class ;
+    rdfs:subClassOf life:Request ;
+    life:recognizedBy life:pairsUp ;
+    rdfs:comment "The player would like the two to have young. When all that the way of pairing asks of its own creature holds, the home reserves a place and saves its Offer. Otherwise it says no to the other home, and nothing more. The other's is answered the same way on the other phone." .
+
+life:pairsUp a owl:ObjectProperty ;
+    rdfs:domain life:Consent ;
+    rdfs:range life:Creature ;
+    rdfs:comment "Who lives here." .
+
+life:pairsWith a owl:ObjectProperty ;
+    rdfs:domain life:Consent ;
+    rdfs:range life:Individual ;
+    rdfs:comment "Whom with." .
+
+life:Withdraw a owl:Class ;
+    rdfs:subClassOf life:Request ;
+    life:recognizedBy life:withdraws ;
+    rdfs:comment "The player gives up on a pairing that isn't final here, because the other phone can't be found any more. That ends the proposal and frees the place. If the other home had made it final it keeps its own child, and this one never comes. It does nothing to a pairing that is final here." .
+
+life:withdraws a owl:DatatypeProperty ;
+    rdfs:domain life:Withdraw ;
+    rdfs:range xsd:string ;
+    rdfs:comment "The key of the pairing." .
+
+life:OfferArrives a owl:Class ;
+    rdfs:subClassOf life:Message ;
+    life:recognizedBy life:offer ;
+    rdfs:comment "Another home's offer gets here. If this home has made its own, it works the pairing out from the two and saves its Proposal, unless the two are close relatives or it can't read what the other brings." .
+
+life:offer a owl:ObjectProperty ;
+    rdfs:domain life:OfferArrives ;
+    rdfs:range life:Offer ;
+    rdfs:comment "The offer, whole." .
+
+life:ProposalArrives a owl:Class ;
+    rdfs:subClassOf life:Message ;
+    life:recognizedBy life:proposal ;
+    rdfs:comment "Another home's proposal gets here, at once or long after. It counts only once this home's own approval of the very same pairing is saved here. Without that nothing comes of it, and the same one again does nothing." .
+
+life:proposal a owl:ObjectProperty ;
+    rdfs:domain life:ProposalArrives ;
+    rdfs:range life:Proposal ;
+    rdfs:comment "The proposal, whole." .
+
+life:Refusal a owl:Class ;
+    rdfs:subClassOf life:Message ;
+    life:recognizedBy life:refusedBy ;
+    rdfs:comment "Another home says no: it hasn't approved this pairing, and has dropped its own offer. It doesn't say why. That ends the proposal here and frees the place. Only a home that hasn't approved ever sends one." .
+
+life:refusedBy a owl:DatatypeProperty ;
+    rdfs:domain life:Refusal ;
+    rdfs:range xsd:string ;
+    rdfs:comment "The key of the home that says so." .
+
+life:ClaimEgg a owl:Class ;
+    rdfs:subClassOf life:Request ;
+    life:recognizedBy life:claimsChild ;
+    rdfs:comment "A home takes delivery of its child from a final pairing. The egg begins at that moment, in the place that was reserved for it, and nothing about it is drawn again. A child that was claimed already doesn't come again." .
+
+life:claimsChild a owl:DatatypeProperty ;
+    rdfs:domain life:ClaimEgg ;
+    rdfs:range xsd:string ;
+    rdfs:comment "The key of the child." .

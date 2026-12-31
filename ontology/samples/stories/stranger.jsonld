@@ -1,0 +1,71 @@
+{
+  "@context": "../../context.jsonld",
+  "@graph": [
+    {
+      "@id": "life:Story_Stranger", "@type": "Story",
+      "tells": "Pip has a friend, Bramble. A week later somebody visits who looks just like Bramble and even has the same name, but isn't. Pip expects well of them, and goes up to them. They don't care to play, and however much the players would like an egg, there is none.",
+      "inputs": [
+        {
+          "inputId": "friend-visits", "second": 8640060, "sequence": 1,
+          "payload": {
+            "visitKey": "alder-31+birch-08", "ourPet": "life:Pip", "theirHomeKey": "birch/1/2", "commonRules": 1, "happensIn": "life:Room",
+            "introduces": {
+              "key": "birch/1/5", "looks": { "nameShown": "Bramble", "species": "life:Species_Morrow" },
+              "lineages": [{ "key": "birch/1/5", "geneticOrigin": "birch/1/5", "foundedIn": "birch" }]
+            }
+          }
+        },
+        {
+          "inputId": "romp-with-friend", "second": 8640120, "sequence": 1,
+          "payload": {
+            "visitKey": "alder-31+birch-08", "eventNumber": 1, "played": "life:Action_Romp",
+            "participants": { "doer": "life:Pip", "other": "life:Bramble" }, "outcome": "Completed", "secondsIn": 0, "lastedSeconds": 600
+          }
+        },
+        { "inputId": "friend-leaves", "second": 8641800, "sequence": 1, "payload": { "endsVisit": "alder-31+birch-08" } },
+        {
+          "inputId": "stranger-visits", "second": 9244800, "sequence": 1,
+          "payload": {
+            "visitKey": "alder-f4+cedar-2b", "ourPet": "life:Pip", "theirHomeKey": "cedar/1/2", "commonRules": 1, "happensIn": "life:Room",
+            "introduces": {
+              "key": "cedar/1/5", "looks": { "nameShown": "Bramble", "species": "life:Species_Morrow" },
+              "lineages": [{ "key": "cedar/1/5", "geneticOrigin": "cedar/1/5", "foundedIn": "cedar" }]
+            }
+          }
+        },
+        {
+          "inputId": "stranger-declines", "second": 9244860, "sequence": 1,
+          "payload": {
+            "visitKey": "alder-f4+cedar-2b", "eventNumber": 1, "played": "life:Action_Romp",
+            "participants": { "doer": "life:Pip", "other": "life:Stranger" }, "outcome": "Declined", "secondsIn": 30, "lastedSeconds": 0
+          }
+        },
+        {
+          "inputId": "wish-for-an-egg", "second": 9244920, "sequence": 1,
+          "payload": {
+            "pairsUp": "life:Pip", "pairsWith": "life:Stranger", "pairedBy": "life:Pairing_Friends", "inVisit": "alder-f4+cedar-2b",
+            "chanceHalf": "5d1f"
+          }
+        }
+      ],
+      "arrivals": [{ "newcomer": "life:Bramble", "broughtBy": "friend-visits" }, { "newcomer": "life:Stranger", "broughtBy": "stranger-visits" }],
+      "must": [
+        {
+          "more": { "expectationIn": "life:Dimension_Fun", "mindOf": "life:Pip", "expectedOf": "life:Stranger", "atSecond": 9244800 },
+          "less": { "expectationIn": "life:Dimension_Fun", "mindOf": "life:Pip", "expectedOf": "life:Bramble", "atSecond": 8640060 }
+        }
+      ],
+      "mustNever": [
+        { "recognized": "life:Bramble", "broughtBy": "stranger-visits" },
+        { "individual": "life:Pip", "pairedWith": "life:Stranger", "bySecond": 9849600 }
+      ]
+    },
+    { "@id": "life:ThisWorld", "@type": "World", "lastBoundary": 8640000 },
+    { "@id": "life:Cottage", "@type": "Home", "homeKind": "life:HomeKind_Cottage", "key": "alder/1/2" },
+    { "@id": "life:Room", "@type": "Place", "placeKind": "life:PlaceKind_Room", "home": "life:Cottage" },
+    {
+      "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
+      "whereabouts": { "inPlace": "life:Room" }, "key": "alder/1/5"
+    }
+  ]
+}

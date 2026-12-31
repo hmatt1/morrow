@@ -7,45 +7,48 @@ import json
 import sys
 from pathlib import Path
 
+from rdflib import Graph
+
 from . import atlas, causality, inheritance, rules_page, stories, structure
-from .model import Check, Ontology, OntologyError, data_context, load
+from .model import Check, Ontology, OntologyError, data_context, directions, load
 
 ROOT = Path(__file__).resolve().parents[2]
 
+# What is so of the schema, the shapes and the rules, whatever is written with them.
+VOCABULARY: list[Check] = [
+    structure.check_vocabulary,
+    structure.check_roots,
+    structure.check_numbers,
+    structure.check_meanings,
+    structure.check_choices,
+    structure.check_saved,
+    structure.check_nothing_is_foretold,
+    structure.check_player_never_designs,
+    structure.check_nothing_is_rewritten,
+    structure.check_fields_and_shapes,
+    structure.check_defaults,
+    structure.check_recognition,
+    structure.check_components,
+    structure.check_outsiders,
+    structure.check_rules,
+    structure.check_schema_shapes,
+]
 # Each stage relies on the ones before it, so the first to find a problem is the last to run.
 STAGES: list[tuple[str, list[Check]]] = [
     ("Input", [structure.check_input]),
-    (
-        "Structure",
-        [
-            structure.check_vocabulary,
-            structure.check_roots,
-            structure.check_numbers,
-            structure.check_meanings,
-            structure.check_choices,
-            structure.check_saved,
-            structure.check_nothing_is_foretold,
-            structure.check_fields_and_shapes,
-            structure.check_defaults,
-            structure.check_recognition,
-            structure.check_components,
-            structure.check_outsiders,
-            structure.check_rules,
-            structure.check_names,
-            structure.check_retired,
-            structure.check_samples_stay_apart,
-            structure.check_schema_shapes,
-        ],
-    ),
+    ("Structure", [*VOCABULARY, structure.check_names, structure.check_retired, structure.check_samples_stay_apart]),
     ("Shapes", [structure.check_shapes]),
     (
         "Contracts",
         [
             structure.check_systems,
+            structure.check_eggs_are_safe,
             structure.check_writers,
             structure.check_circles,
             structure.check_roles,
             structure.check_participants,
+            structure.check_visiting,
+            structure.check_homes,
             structure.check_influences,
             structure.check_signal_order,
             structure.check_kinds,
@@ -61,14 +64,26 @@ STAGES: list[tuple[str, list[Check]]] = [
 STORIES: tuple[str, list[Check]] = ("Stories", [stories.check])
 
 
+# What nothing was wrong with but perhaps its stories, by fingerprint, and the vocabularies nothing was wrong with. The same text is read
+# into the same graphs, so neither is checked twice.
+SOUND: set[str] = set()
+SOUND_VOCABULARIES: set[tuple[Graph, Graph, Graph]] = set()
+
+
 def find_problems(o: Ontology, samples: bool = True) -> list[str]:
     problems: list[str] = []
-    for stage, checks in [*STAGES, *([STORIES] if samples else [])]:
-        problems += [f"{stage}: {problem}" for check in checks for problem in check(o)]
+    vocabulary = o.schema, o.shapes, o.rule_facts
+    for stage, checks in STAGES if o.written not in SOUND else ():
+        known = VOCABULARY if vocabulary in SOUND_VOCABULARIES else ()
+        problems += [f"{stage}: {problem}" for check in checks if check not in known for problem in check(o)]
         # A broken vocabulary makes sound input look wrong, so the first two are told together.
         if problems and stage != "Input":
             return problems
-    return []
+        if stage == "Structure":
+            SOUND_VOCABULARIES.add(vocabulary)
+    SOUND.add(o.written)
+    stage, checks = STORIES
+    return [f"{stage}: {problem}" for check in checks for problem in check(o)] if samples else []
 
 
 def generate(o: Ontology) -> dict[str, str]:
@@ -84,16 +99,19 @@ def main() -> int:
 
     try:
         o, bare = load(ROOT), load(ROOT, samples=False)
+        ways = {name: load(ROOT, direction=name) for name in directions(ROOT)}
     except OntologyError as error:
         print(f"[FAIL] {error}", file=sys.stderr)
         return 1
     problems = find_problems(o) or [f"without the samples: {problem}" for problem in find_problems(bare, samples=False)]
+    problems = problems or [f"with the direction {name}: {problem}" for name, way in ways.items() for problem in find_problems(way)]
     if problems:
         print(f"[FAIL] {len(problems)} problem(s), so nothing was written:", file=sys.stderr)
         print("\n".join(f"  - {problem}" for problem in problems), file=sys.stderr)
         return 1
     print(f"[PASS] {len(o.entries)} definitions and systems hold together, and {len(bare.entries)} without the samples.")
-    for line in [*structure.open_rules(o), *causality.report(o)]:
+    print(f"[PASS] So they do with each direction: {', '.join(ways)}.")
+    for line in [*structure.open_rules(o), *structure.lifted_rules(o), *causality.report(o)]:
         print(f"[REPORT] {line}")
 
     files = generate(o)

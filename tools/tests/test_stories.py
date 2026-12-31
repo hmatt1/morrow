@@ -11,7 +11,7 @@ from morrow_ontology.cli import ROOT
 from morrow_ontology.model import load
 from morrow_ontology.stories import read_all
 
-EVIDENCE = {"goodFading": 3, "goodLasting": 0, "badFading": 0, "badLasting": 0, "lastSecond": 3600}
+EVIDENCE = {"how": "Lived", "asPartner": False, "goodFading": 3, "goodLasting": 0, "badFading": 0, "badLasting": 0, "lastSecond": 3600}
 FRIGHTENED = 10368120  # when Pip has just been given nasty medicine, in the story of the blanket
 
 
@@ -139,7 +139,7 @@ FORM = {
         "ResultsNeverMeasureRule",
     ),
     "a story with a lucky seed": Case(
-        telling("grandchild", lambda told: told["Home"].update(seed=7, createdAt=0, rulesVersion=1)),
+        telling("grandchild", lambda told: told["FernsWorld"].update(seed=7, createdAt=0, rulesVersion=1)),
         "A story holds whatever the seed, so it can't choose one. Say inSomeWorld of what is left to chance. (rule: Checks 2)",
         "StoryHasNoSeedRule",
     ),
@@ -151,7 +151,7 @@ START = {
     ),
     "a thing of no kind": Case(telling("blanket", lambda told: told["FirstBlanket"].pop("thingKind")), "FirstBlanket needs thingKind"),
     "a pet that was never born": Case(telling("blanket", lambda told: told["Pip"].pop("beganSecond")), "Pip needs beganSecond"),
-    "no world": Case(telling("blanket", lambda told: told.pop("Home")), "must start with exactly one World"),
+    "no world": Case(telling("touch", lambda told: told.pop("ThisWorld")), "must start with exactly one World"),
     "a blanket that rots": Case(
         telling("blanket", lambda told: told["FirstBlanket"].update(stateLevels={"life:State_Rot": 1})),
         "FirstBlanket.stateLevels gives it State_Rot, which no ThingKind_Blanket has",
@@ -170,7 +170,7 @@ START = {
     ),
     "two impressions of one person": Case(
         telling("touch", lambda told: told["Pip"].update(impressions=[told["Pip"]["impressions"]] * 2)),
-        "Pip.impressions has two records with the same cue and dimension",
+        "Pip.impressions has two records with the same cue and dimension and how and asPartner",
     ),
 }
 
@@ -361,14 +361,14 @@ def grown(**changes: object) -> Callable[[Copy], object]:
 
 def friend(told: dict[str, dict], **fields: object) -> None:
     """Pip has met somebody from another world, and thinks well of them."""
-    seen = {"nameShown": "Bramble", "species": "life:Species_Morrow", "lastSecond": 3000, **grown_body()}
+    seen = {"nameShown": "Bramble", "species": "life:Species_Morrow", **grown_body()}
     del seen["committedMeasures"]
-    told["Bramble"] = {"@id": "life:Bramble", "@type": "Outsider", "key": "their-world/1", "lastSeen": seen, **fields}
+    told["Bramble"] = {"@id": "life:Bramble", "@type": "Outsider", "key": "their-world/1", "lastSeen": seen, "seenSecond": 3000, **fields}
     knows("Bramble", "Fun")(told)
 
 
 def egg(told: dict[str, dict], **fields: object) -> None:
-    """There is an egg in the room, whose parents live elsewhere."""
+    """There is an egg in the room, of Pip and somebody from elsewhere."""
     for name in ("Bramble", "Thistle"):
         told[name] = {"@id": f"life:{name}", "@type": "Outsider", "key": f"their-world/{name}"}
     told["Egg"] = {
@@ -379,7 +379,7 @@ def egg(told: dict[str, dict], **fields: object) -> None:
         "whereabouts": {"inPlace": "life:Room"},
         "key": "pairing-1/first",
         "geneticOrigin": "pairing-1/first",
-        "descent": {"firstParent": "life:Bramble", "secondParent": "life:Thistle"},
+        "descent": {"firstParent": "life:Pip", "secondParent": "life:Bramble"},
         **fields,
     }
 
@@ -393,10 +393,11 @@ def warmed(told: dict[str, dict], action: str = "WarmEgg") -> None:
 LIVES = {
     "an egg with a cold": Case(
         telling("blanket", lambda told: egg(told, ailments={"serial": 7, "illness": "life:Illness_Cold", "onsetSecond": 5})),
-        "Egg: An egg never falls ill and never dies",
+        "Egg: A pet's egg never falls ill and never dies",
+        "OnlyHatchedFallIllRule",
     ),
     "an egg that died": Case(
-        telling("blanket", lambda told: egg(told, death={"second": 5, "diedOf": "life:Egg"})), "Egg: An egg never falls ill and never dies"
+        telling("blanket", lambda told: egg(told, death={"second": 5, "diedOf": 7})), "Egg: A pet's egg never falls ill and never dies"
     ),
     "an egg of nobody": Case(
         telling("blanket", lambda told: told["Pip"].pop("hatchedSecond")), "Pip is an egg, so it needs a descent with its two parents"
@@ -411,16 +412,14 @@ LIVES = {
         telling("blanket", lambda told: told["Pip"].update(beganSecond=50, hatchedSecond=40)), "Pip hatched before it began"
     ),
     "a child of one": Case(
-        telling("grandchild", lambda told: told["Grandchild"]["descent"].update(secondParent="life:ChildOfFern")),
-        "Story_Grandchild.Grandchild.descent",
+        telling("two-eggs", lambda told: told["WarmEgg"]["descent"].update(secondParent="life:Pip")), "Story_TwoEggs.WarmEgg.descent"
     ),
     "a child of itself": Case(
-        telling("grandchild", lambda told: told["Grandchild"]["descent"].update(secondParent="life:Grandchild")),
-        "Grandchild descends from itself",
+        telling("two-eggs", lambda told: told["WarmEgg"]["descent"].update(secondParent="life:WarmEgg")), "WarmEgg descends from itself"
     ),
     "a child of nobody known": Case(
-        telling("grandchild", lambda told: told["Grandchild"].update(hatchedSecond=7776000) or told["Grandchild"].pop("descent")),
-        "Grandchild lives here, so all of its lineage is known: it needs both descent and geneticOrigin",
+        telling("two-eggs", lambda told: told["WarmEgg"].update(hatchedSecond=8640000) or told["WarmEgg"].pop("descent")),
+        "WarmEgg lives here, so all of its lineage is known: it needs both descent and geneticOrigin",
     ),
     "a child of a blanket": Case(
         telling("blanket", lambda told: egg(told, descent={"firstParent": "life:FirstBlanket", "secondParent": "life:Bramble"})),
@@ -437,7 +436,7 @@ LIVES = {
     "a key that says nothing": Case(telling("blanket", lambda told: told["Pip"].update(key="")), "Pip.key says nothing"),
     "holding somebody who lives elsewhere": Case(
         telling("touch", lambda told: friend(told) or told["Story"]["inputs"][0]["payload"]["participants"].update(other="life:Bramble")),
-        "payload.participants.other",
+        "inputs[0].payload: Somebody who lives elsewhere takes part only in what a visit agreed on",
     ),
     "putting somebody from elsewhere in the room": Case(
         telling("blanket", lambda told: friend(told, whereabouts={"inPlace": "life:Room"})), "Bramble.whereabouts is nothing a Outsider has"
@@ -594,14 +593,15 @@ def test_every_story_the_rules_were_made_for_is_told() -> None:
     told, problems = read_all(load(ROOT))
     assert problems == []
     names = {"Blanket", "Watching", "Apple", "LastApple", "Grandchild", "Touch", "TimeAway"}
-    assert {f"Story_{name}" for name in names} <= {story.name for story in told}
+    names |= {"Friend", "Stranger", "OneSided", "LostConnection", "Twins", "TwoEggs", "Wing"}
+    assert {f"Story_{name}" for name in names} == {story.name for story in told}
 
 
 def test_a_story_knows_its_cast_and_when_they_come() -> None:
     told, _ = read_all(load(ROOT))
     story = next(story for story in told if story.name == "Story_Blanket")
     second = story.cast["SecondBlanket"]
-    assert (story.begins, second.entity, second.kind, second.since) == (3600, "Thing", "ThingKind_Blanket", 10368000)
+    assert (story.begins("SecondBlanket"), second.entity, second.kind, second.since) == (3600, "Thing", "ThingKind_Blanket", 10368000)
     evenings = sorted(second for given, second in story.sent() if given["inputId"] == "evening-in-the-blanket")
     assert evenings[:2] == [72000, 158400] and len(evenings) == 28
 

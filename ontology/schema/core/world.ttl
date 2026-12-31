@@ -15,23 +15,23 @@
 # =============================================================================
 
 life:serial a owl:DatatypeProperty ;
-    rdfs:domain [ a owl:Class ; owl:unionOf ( life:HappeningUnderWay life:AfterEffect life:Occurrence life:Activity life:Ailment ) ] ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:HappeningUnderWay life:AfterEffect life:Occurrence life:Activity life:Ailment life:Experience ) ] ;
     rdfs:range xsd:integer ;
     life:unit life:Count ; life:moreMeans "it is newer" ;
-    rdfs:comment "Its id, from the same counter as the entities. Other records refer to it by this. An occurrence keeps that of the activity or happening it was, and gets a new one if nothing ever started." .
+    rdfs:comment "Its id, from the same counter as the entities. Other records refer to it by this. An occurrence keeps that of the activity or happening it was, and gets a new one if nothing ever started. So does a creature's experience of it." .
 
 life:Participants a owl:Class ;
     rdfs:subClassOf life:Record ;
-    rdfs:comment "Who and what is involved, each in its one role. An action has its own. A happening has its place, a thing itself and its place, a place itself, and an illness the ill creature as its Doer." .
+    rdfs:comment "Who and what is involved, each in its one role. An action has its own. A happening has its place, a thing itself and its place, a place itself, and an illness the ill creature as its Doer. Somebody from elsewhere is among them only in what a visit agreed on and in what comes of that, or in what a creature would like to do in one, which is then asked of the other phone and never settled here." .
 
 life:doer a owl:ObjectProperty ;
     rdfs:domain life:Participants ;
-    rdfs:range life:Agent ;
+    rdfs:range life:Someone ;
     rdfs:comment "Whoever does it." .
 
 life:other a owl:ObjectProperty ;
     rdfs:domain life:Participants ;
-    rdfs:range life:Agent ;
+    rdfs:range life:Someone ;
     rdfs:comment "Whom it is done to or with." .
 
 life:thing a owl:ObjectProperty ;
@@ -45,7 +45,7 @@ life:place a owl:ObjectProperty ;
     rdfs:comment "The place that takes part in it." .
 
 life:participants a owl:ObjectProperty ;
-    rdfs:domain [ a owl:Class ; owl:unionOf ( life:AfterEffect life:Occurrence life:Intent life:Activity life:Exposure life:Act ) ] ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:AfterEffect life:Occurrence life:Intent life:Activity life:Exposure life:Act life:VisitEvent life:Experience ) ] ;
     rdfs:range life:Participants ;
     rdfs:comment "Who and what is involved." .
 
@@ -55,7 +55,7 @@ life:action a owl:ObjectProperty ;
     rdfs:comment "The action it is about. An intent without one only wants to stop what its agent is doing." .
 
 life:startSecond a owl:DatatypeProperty ;
-    rdfs:domain [ a owl:Class ; owl:unionOf ( life:HappeningUnderWay life:Activity ) ] ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:HappeningUnderWay life:Activity life:Visit life:Experience ) ] ;
     rdfs:range xsd:integer ;
     life:unit life:Seconds ; life:moreMeans "it started later" ;
     rdfs:comment "When it started." .
@@ -67,7 +67,7 @@ life:endSecond a owl:DatatypeProperty ;
     rdfs:comment "When it is due to end. That makes a boundary." .
 
 life:lastSecond a owl:DatatypeProperty ;
-    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Impression life:Trace life:Sighting life:Appearance ) ] ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Impression life:Trace life:Sighting ) ] ;
     rdfs:range xsd:integer ;
     life:unit life:Seconds ; life:moreMeans "less has faded or changed since" ;
     rdfs:comment "When it last changed or was last noticed. What fades has faded since." .
@@ -134,7 +134,7 @@ life:happening a owl:ObjectProperty ;
     rdfs:comment "What is happening." .
 
 life:happensIn a owl:ObjectProperty ;
-    rdfs:domain [ a owl:Class ; owl:unionOf ( life:HappeningUnderWay life:Occurrence ) ] ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:HappeningUnderWay life:Occurrence life:Visit life:Meet life:Experience ) ] ;
     rdfs:range life:Place ;
     rdfs:comment "Where. Missing when it is everywhere." .
 
@@ -152,18 +152,18 @@ life:Occurrence a owl:Class ;
     rdfs:comment "One action or happening that is over, or that never started." .
 
 life:event a owl:ObjectProperty ;
-    rdfs:domain life:Occurrence ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Occurrence life:Experience ) ] ;
     rdfs:range life:Event ;
     rdfs:comment "What took place." .
 
 life:second a owl:DatatypeProperty ;
-    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Occurrence life:Input life:DeathRecord ) ] ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Occurrence life:Input life:DeathRecord life:RulesUpdate ) ] ;
     rdfs:range xsd:integer ;
     life:unit life:Seconds ; life:moreMeans "it is more recent" ;
-    rdfs:comment "When: it ended, an input is to take effect, or a creature died. An input for a second already lived takes effect at the earliest one that isn't." .
+    rdfs:comment "When: it ended, an input is to take effect, a creature died, or a world got newer rules. An input for a second already lived takes effect at the earliest one that isn't." .
 
 life:outcome a owl:DatatypeProperty ;
-    rdfs:domain life:Occurrence ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Occurrence life:VisitEvent ) ] ;
     rdfs:range life:Outcome ;
     rdfs:comment "How it ended, or why it never started." .
 
@@ -189,8 +189,8 @@ life:World a owl:Class ;
     rdfs:comment "Everything there is in one save. There is exactly one." .
 
 life:Agent a owl:Class ;
-    rdfs:subClassOf life:Entity ;
-    rdfs:comment "Whoever can act: a creature or a caretaker." .
+    rdfs:subClassOf life:Entity , life:Someone ;
+    rdfs:comment "Whoever can act here: a creature or a caretaker." .
 
 life:Caretaker a owl:Class ;
     rdfs:subClassOf life:Agent , life:Cue ;
@@ -213,6 +213,10 @@ life:Place a owl:Class ;
 life:Cue a owl:Class ;
     rdfs:subClassOf life:Reference ;
     rdfs:comment "Whatever a creature can come to expect something of: an individual here or elsewhere, a kind, an action or a happening." .
+
+life:Someone a owl:Class ;
+    rdfs:subClassOf life:Reference ;
+    rdfs:comment "Whoever can have a part in what is done, and be known for it: a creature or a caretaker here, or somebody from elsewhere in a visit." .
 
 life:Emitter a owl:Class ;
     rdfs:subClassOf life:Reference ;
@@ -259,10 +263,10 @@ life:worldKey a owl:DatatypeProperty ;
     rdfs:comment "Which world this is, drawn once from true chance and never from the seed, so that no two worlds share one. Every copy of a save has the same." .
 
 life:rulesVersion a owl:DatatypeProperty ;
-    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Origin life:Unknown ) ] ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Origin life:Unknown life:Pairing life:RulesUpdate ) ] ;
     rdfs:range xsd:integer ;
     life:unit life:Count ; life:moreMeans "newer rules" ;
-    rdfs:comment "The version of the rules the world was created under, or something unknown was made under." .
+    rdfs:comment "The version of the rules a world was created under, something was made under, or a world goes over to." .
 
 life:Branch a owl:Class ;
     rdfs:subClassOf life:Component ;

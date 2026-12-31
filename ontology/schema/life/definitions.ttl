@@ -196,7 +196,7 @@ life:IllnessDefinition a owl:Class ;
     rdfs:subClassOf life:Definition , life:Emitter ;
     life:idPrefix "Illness" ;
     life:forTheLiving "The chance to fall ill with it from then on, as a new ailment with its own warning." ;
-    rdfs:comment "A way of being unwell. When it comes back it is a new ailment. Only a creature that has hatched can fall ill." .
+    rdfs:comment "A way of being unwell. When it comes back it is a new ailment." .
 
 life:setsInWhen a owl:ObjectProperty ;
     rdfs:domain life:IllnessDefinition ;
@@ -217,6 +217,11 @@ life:relievedBy a owl:ObjectProperty ;
     rdfs:domain life:IllnessDefinition ;
     rdfs:range life:ActionDefinition ;
     rdfs:comment "What helps. While one of these is under way for the creature it can't die of this. When it ends that is looked at again." .
+
+life:sparedFrom a owl:ObjectProperty ;
+    rdfs:domain life:IllnessDefinition ;
+    rdfs:range life:ActionDefinition ;
+    rdfs:comment "What nobody can do to a creature that has it, once the player has seen its warning. One of these that is under way then is broken off." .
 
 life:fatalAfterHours a owl:DatatypeProperty ;
     rdfs:domain life:IllnessDefinition ;

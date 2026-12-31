@@ -151,8 +151,8 @@ life:Performer a rdfs:Datatype ;
     rdfs:comment "Who can do an action." .
 
 life:OtherKind a rdfs:Datatype ;
-    owl:oneOf ( "Egg" "Hatched" "Caretaker" ) ;
-    rdfs:comment "Whom an action can be done to or with. Egg: a creature that hasn't hatched. Hatched: a creature that has. Caretaker: a caretaker." .
+    owl:oneOf ( "Egg" "Hatched" "Caretaker" "Guest" ) ;
+    rdfs:comment "Whom an action can be done to or with. Egg: a creature that hasn't hatched. Hatched: a creature that has. Caretaker: a caretaker. Guest: somebody from another world, and only in a visit." .
 
 life:Reach a rdfs:Datatype ;
     owl:oneOf ( "Place" "World" ) ;
@@ -167,16 +167,36 @@ life:Destination a rdfs:Datatype ;
     rdfs:comment "Where something new goes. Doer: a creature that made it holds it, and a caretaker finds it in their place. Place: into the place its maker is in." .
 
 life:Counted a rdfs:Datatype ;
-    owl:oneOf ( "Hatched" "Eggs" "Things" ) ;
-    rdfs:comment "Who and what a head count includes. Hatched: living creatures that have hatched. Eggs: creatures that haven't. Things: things that aren't Gone." .
+    owl:oneOf ( "Hatched" "Eggs" "Reserved" "Guests" "Things" "Places" ) ;
+    rdfs:comment "Who and what a head count includes. Hatched: living creatures that have hatched. Eggs: creatures that haven't. Reserved: places kept free for children that haven't come yet, which only a home has. Guests: whoever is there from another world in a visit. Things: things that aren't Gone. Places: places." .
 
 life:Surroundings a rdfs:Datatype ;
-    owl:oneOf ( "Place" ) ;
-    rdfs:comment "How far around a reader is looked. Place: the place it is in, or that it is." .
+    owl:oneOf ( "Place" "Home" ) ;
+    rdfs:comment "How far around a reader is looked. Place: the place it is in, or that it is. Home: every place of the home it is in, or that it is." .
 
 life:BodySide a rdfs:Datatype ;
     owl:oneOf ( "Original" "Mirrored" ) ;
     rdfs:comment "Which of the two parts of a mirrored sprout one is. Original: where the sprout says, and the only one of a sprout that isn't mirrored. Mirrored: its image on the other side of the body's middle." .
+
+life:HowLearned a rdfs:Datatype ;
+    owl:oneOf ( "Lived" "Watched" ) ;
+    rdfs:comment "How a creature came by something. Lived: it was done to it, or by it. Watched: it noticed it happen to another." .
+
+life:OffspringKind a rdfs:Datatype ;
+    owl:oneOf ( "Siblings" "Twins" ) ;
+    rdfs:comment "What children of one pairing are to each other. Siblings: each is a conception of its own, with a genetic origin of its own. Twins: all come from one, with one genetic origin and the same genome." .
+
+life:Meeting a rdfs:Datatype ;
+    owl:oneOf ( "Visit" "Home" ) ;
+    rdfs:comment "Where two can come together. Visit: they live in different worlds, and one visits the other. Home: both live in one home." .
+
+life:PortraitOccasion a rdfs:Datatype ;
+    owl:oneOf ( "StageBegins" "Hatches" "Dies" ) ;
+    rdfs:comment "What a portrait is taken for. StageBegins: a stage of life begins. Hatches: it comes out of its egg, also when a stage begins with that. Dies: its life has ended." .
+
+life:PartFact a rdfs:Datatype ;
+    owl:oneOf ( "Exists" "Committed" "Joined" ) ;
+    rdfs:comment "What a story can say of one part of a body. Exists: there is one. Committed: something about it is settled for life. Joined: it is one surface with another." .
 
 # ---- When, and which way ----
 
@@ -243,6 +263,9 @@ life:Rule a owl:Class ;
 life:RuleGroup a owl:Class ;
     rdfs:comment "Rules that belong together. A rule is called by the name of its group and its number." .
 
+life:canBeLifted a owl:AnnotationProperty ;
+    rdfs:comment "On a group: true when a rule of it can be taken out of ontology/rules.ttl. Whatever held it then holds nothing, and what it refused passes, with nothing else changed. The build reports it." .
+
 life:group a owl:AnnotationProperty ; rdfs:comment "On a rule: the group it is in." .
 life:number a owl:AnnotationProperty ; rdfs:comment "On a rule: its place in its group. On a group: its place among the groups." .
 life:title a owl:AnnotationProperty ; rdfs:comment "On a group: its heading for people." .
@@ -301,9 +324,6 @@ life:moreMeans a owl:AnnotationProperty ;
 life:defaultsTo a owl:AnnotationProperty ;
     rdfs:comment "On a property: the value it has when it is left out." .
 
-life:byReference a owl:AnnotationProperty ;
-    rdfs:comment "On a property: true when it names a record by its serial. Otherwise a property holds its record whole." .
-
 life:optional a owl:AnnotationProperty ;
     rdfs:comment "On a component's property that holds a single value: true when it can be missing. A record's fields say so in their shape." .
 
@@ -321,6 +341,9 @@ life:keepsAtMost a owl:AnnotationProperty ;
 
 life:forgetsLowest a owl:AnnotationProperty ;
     rdfs:comment "With keepsAtMost: the stored fields that say how much a record matters. Those that matter least go first." .
+
+life:neverForgets a owl:AnnotationProperty ;
+    rdfs:comment "With keepsAtMost: a class. A record that is told apart by one of these is never dropped, and doesn't count toward the limit." .
 
 life:keepsHours a owl:AnnotationProperty ;
     rdfs:comment "On a component's list: the field of the world's rules that says how many hours old a record gets before it is removed." .
@@ -406,6 +429,6 @@ life:keptFor a owl:DatatypeProperty ;
 
 life:during a owl:DatatypeProperty ;
     life:defaultsTo "Hatched" ;
-    rdfs:domain [ a owl:Class ; owl:unionOf ( life:StateDefinition life:InfluenceDefinition life:ActionDefinition life:DriveDefinition life:System ) ] ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:StateDefinition life:InfluenceDefinition life:ActionDefinition life:DriveDefinition life:IllnessDefinition life:System ) ] ;
     rdfs:range life:LifePhase ;
-    rdfs:comment "Which creatures it is for: who has the state, whom the influence pushes, who can do the action, who has the drive, or whom the system runs for. A state that is for one phase only is lost, or begins at its startingLevel, as the creature hatches." .
+    rdfs:comment "Which creatures it is for: who has the state, whom the influence pushes, who can do the action, who has the drive, who can fall ill with it, or whom the system runs for. A state that is for one phase only is lost, or begins at its startingLevel, as the creature hatches." .

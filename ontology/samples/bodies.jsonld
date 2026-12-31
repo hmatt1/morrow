@@ -23,7 +23,8 @@
           "foundsAlleles": [
             { "address": "novelty-seeking", "gene": "life:Gene_NoveltySeeking", "founderMean": 0.5, "founderSpread": 0.4 },
             { "address": "sociability", "gene": "life:Gene_Sociability", "founderMean": 0.5, "founderSpread": 0.4 },
-            { "address": "stress-reactivity", "gene": "life:Gene_StressReactivity", "founderMean": 0.5, "founderSpread": 0.4 }
+            { "address": "stress-reactivity", "gene": "life:Gene_StressReactivity", "founderMean": 0.5, "founderSpread": 0.4 },
+            { "address": "quick-learning", "gene": "life:Gene_QuickLearning", "founderMean": 0.5, "founderSpread": 0.4 }
           ]
         },
         {
@@ -203,6 +204,7 @@
       "summary": "How many things are lying about where it is.",
       "reckonedFrom": { "includes": "Things", "within": "Place" }, "fullAt": 20
     },
+    { "@id": "life:Reading_Age", "@type": "ReadingDefinition", "summary": "How old it is, from hatching to very old.", "reckonedFrom": { "ageSince": "Hatching" }, "fullAt": 3000 },
     {
       "@id": "life:Circumstance_BroadWinged", "@type": "CircumstanceDefinition",
       "summary": "One surface on its back is so large that no single part could be, nor all those a founder has.",

@@ -7,6 +7,9 @@
 # Those are entities, written with the same components and records as a saved world. What happens to them are inputs, as the app
 # would send them.
 #
+# A story can be told in several worlds, each with its own clock, as between friends. Then each says who is in it and what it is asked.
+# What passes between them are inputs too, so that one can be lost on the way, or come late.
+#
 # A result only compares, orders, or says that something happens or never does. The one kind of number it has is a moment.
 
 life:StoryRecord a owl:Class ;
@@ -19,20 +22,53 @@ life:StoryRecord a owl:Class ;
 
 life:Story a owl:Class ;
     rdfs:subClassOf life:StoryRecord ;
-    rdfs:comment "Something the rules must be able to bring about: how a world starts, what is asked of it, and what comes of that. It begins at the World's lastBoundary. What it starts with never assumes what it is meant to show. Whatever it leaves out doesn't matter to it: a level is what a new one has, whoever isn't said to descend from anyone is a founder with a key of its own, what it inherited is drawn as for a founder, nothing has been learned, and what develops has done so as its genome alone would have it." .
+    rdfs:comment "Something the rules must be able to bring about: how a world starts, what is asked of it, and what comes of that. It begins at the World's lastBoundary, and every moment is one of the world it is about. What it starts with never assumes what it is meant to show. Whatever it leaves out doesn't matter to it: a level is what a new one has, whoever isn't said to descend from anyone is a founder with a key of its own, everyone is a pet, what it inherited is drawn as for a founder, nothing has been learned, and what develops has done so as its genome alone would have it." .
 
 life:tells a owl:DatatypeProperty ;
     rdfs:domain life:Story ;
     rdfs:range xsd:string ;
     rdfs:comment "What happens in it, in plain words." .
 
-life:inputs a owl:ObjectProperty ;
+life:worlds a owl:ObjectProperty ;
     rdfs:domain life:Story ;
+    rdfs:range life:WorldInStory ;
+    rdfs:comment "The worlds it is told in, when there are several." .
+
+life:WorldInStory a owl:Class ;
+    rdfs:subClassOf life:StoryRecord ;
+    rdfs:comment "One of several worlds of a story: who is in it, what gets there, what never does, and when it changes." .
+
+life:world a owl:ObjectProperty ;
+    rdfs:domain life:WorldInStory ;
+    rdfs:range life:World ;
+    rdfs:comment "Which world it is." .
+
+life:holds a owl:ObjectProperty ;
+    rdfs:domain life:WorldInStory ;
+    rdfs:range life:Entity ;
+    rdfs:comment "Everyone and everything it starts with. The same pet is a Creature in its own world and an Outsider in a friend's, with one key." .
+
+life:loses a owl:ObjectProperty ;
+    rdfs:domain life:WorldInStory ;
+    rdfs:range life:Input ;
+    rdfs:comment "What was sent to it and got lost on the way, so that it never knew. The same can be sent again." .
+
+life:updates a owl:ObjectProperty ;
+    rdfs:domain life:WorldInStory ;
+    rdfs:range life:RulesUpdate ;
+    rdfs:comment "When it goes over to other rules." .
+
+life:RulesUpdate a owl:Class ;
+    rdfs:subClassOf life:StoryRecord ;
+    rdfs:comment "That a world goes on under another version of the rules from some moment." .
+
+life:inputs a owl:ObjectProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Story life:WorldInStory ) ] ;
     rdfs:range life:Input ;
     rdfs:comment "What is asked of the world, and when." .
 
 life:repeats a owl:ObjectProperty ;
-    rdfs:domain life:Story ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Story life:WorldInStory ) ] ;
     rdfs:range life:Repetition ;
     rdfs:comment "What is asked of the world again and again." .
 
@@ -82,9 +118,9 @@ life:newcomer a owl:ObjectProperty ;
     rdfs:comment "What the story calls it." .
 
 life:broughtBy a owl:DatatypeProperty ;
-    rdfs:domain life:Arrival ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Arrival life:Recognition ) ] ;
     rdfs:range xsd:string ;
-    rdfs:comment "The inputId of the input that brings it." .
+    rdfs:comment "The inputId of the input that brings or introduces them." .
 
 # =============================================================================
 # Results
@@ -144,20 +180,130 @@ life:fromSecond a owl:DatatypeProperty ;
     rdfs:comment "The first second at which its end counts." .
 
 life:bySecond a owl:DatatypeProperty ;
-    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Incident life:SameLife ) ] ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Incident life:SameLife life:PairingMade life:ChildClaimed life:Dies ) ] ;
     rdfs:range xsd:integer ;
     life:unit life:Seconds ; life:moreMeans "it is looked at for longer" ;
     rdfs:comment "The last second that counts." .
 
+life:Recognition a owl:Class ;
+    rdfs:subClassOf life:SimpleClaim ;
+    life:recognizedBy life:recognized ;
+    rdfs:comment "That whoever an input introduces is somebody this world knows already, by their key and by nothing else." .
+
+life:recognized a owl:ObjectProperty ;
+    rdfs:domain life:Recognition ;
+    rdfs:range life:Individual ;
+    rdfs:comment "Whom it is." .
+
+life:individual a owl:ObjectProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Related life:Carries life:InCircumstance life:LivesIn life:PairingMade ) ] ;
+    rdfs:range life:Individual ;
+    rdfs:comment "Whom it is about." .
+
+life:Related a owl:Class ;
+    rdfs:subClassOf life:SimpleClaim ;
+    life:recognizedBy life:relatedTo ;
+    rdfs:comment "That two are close relatives, as a way of pairing counts it." .
+
+life:relatedTo a owl:ObjectProperty ;
+    rdfs:domain life:Related ;
+    rdfs:range life:Individual ;
+    rdfs:comment "The other of the two." .
+
+life:PairingMade a owl:Class ;
+    rdfs:subClassOf life:SimpleClaim ;
+    life:recognizedBy life:pairedWith ;
+    rdfs:comment "That a pairing of two is final, in the world of the one it is about." .
+
+life:pairedWith a owl:ObjectProperty ;
+    rdfs:domain life:PairingMade ;
+    rdfs:range life:Individual ;
+    rdfs:comment "The other of the two." .
+
+life:ChildClaimed a owl:Class ;
+    rdfs:subClassOf life:SimpleClaim ;
+    life:recognizedBy life:claimedBy ;
+    rdfs:comment "That a child has come to a home, once and no more." .
+
+life:claimedBy a owl:ObjectProperty ;
+    rdfs:domain life:ChildClaimed ;
+    rdfs:range life:Home ;
+    rdfs:comment "The home." .
+
+life:PlaceKept a owl:Class ;
+    rdfs:subClassOf life:SimpleClaim ;
+    life:recognizedBy life:keptBy ;
+    rdfs:comment "That a home keeps a place free for a child that is on its way." .
+
+life:keptBy a owl:ObjectProperty ;
+    rdfs:domain life:PlaceKept ;
+    rdfs:range life:Home ;
+    rdfs:comment "The home." .
+
+life:LivesIn a owl:Class ;
+    rdfs:subClassOf life:SimpleClaim ;
+    life:recognizedBy life:livesIn ;
+    rdfs:comment "That somebody is a resident of a home." .
+
+life:livesIn a owl:ObjectProperty ;
+    rdfs:domain life:LivesIn ;
+    rdfs:range life:Home ;
+    rdfs:comment "The home." .
+
+life:Dies a owl:Class ;
+    rdfs:subClassOf life:SimpleClaim ;
+    life:recognizedBy life:dies ;
+    rdfs:comment "That a creature has died." .
+
+life:dies a owl:ObjectProperty ;
+    rdfs:domain life:Dies ;
+    rdfs:range life:Creature ;
+    rdfs:comment "Who." .
+
+life:InCircumstance a owl:Class ;
+    rdfs:subClassOf life:SimpleClaim ;
+    life:recognizedBy life:inCircumstance ;
+    rdfs:comment "That somebody is in a circumstance with a name." .
+
+life:inCircumstance a owl:ObjectProperty ;
+    rdfs:domain life:InCircumstance ;
+    rdfs:range life:CircumstanceDefinition ;
+    rdfs:comment "The circumstance." .
+
+life:Carries a owl:Class ;
+    rdfs:subClassOf life:SimpleClaim ;
+    life:recognizedBy life:carries ;
+    rdfs:comment "That a genome holds something under a name, whether or not this version of the game knows that." .
+
+life:carries a owl:DatatypeProperty ;
+    rdfs:domain life:Carries ;
+    rdfs:range xsd:string ;
+    rdfs:comment "The name, such as that of a gene." .
+
+life:PartClaim a owl:Class ;
+    rdfs:subClassOf life:SimpleClaim ;
+    life:recognizedBy life:partIs ;
+    rdfs:comment "That a part of a body is there, or how it has settled. Without a side, on any." .
+
+life:partIs a owl:DatatypeProperty ;
+    rdfs:domain life:PartClaim ;
+    rdfs:range life:PartFact ;
+    rdfs:comment "What is so of it." .
+
+life:bodyOf a owl:ObjectProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:PartClaim life:MeasureObservation ) ] ;
+    rdfs:range life:Creature ;
+    rdfs:comment "Whose body it is a part of." .
+
 life:OneOfSeveral a owl:Class ;
     rdfs:subClassOf life:Claim ;
     life:recognizedBy life:exactlyOneOf ;
-    rdfs:comment "That one of several incidents takes place and the others don't, without saying which." .
+    rdfs:comment "That one of several things is so and the others aren't, without saying which." .
 
 life:exactlyOneOf a owl:ObjectProperty ;
     rdfs:domain life:OneOfSeveral ;
-    rdfs:range life:Incident ;
-    rdfs:comment "The incidents." .
+    rdfs:range life:SimpleClaim ;
+    rdfs:comment "The things." .
 
 life:PossibleOutcome a owl:Class ;
     rdfs:subClassOf life:Claim ;
@@ -189,7 +335,7 @@ life:Observation a owl:Class ;
     rdfs:comment "One thing looked at, at one moment, only to compare it with another." .
 
 life:atSecond a owl:DatatypeProperty ;
-    rdfs:domain life:Observation ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Observation life:LivesIn life:PlaceKept life:InCircumstance life:PartClaim ) ] ;
     rdfs:range xsd:integer ;
     life:unit life:Seconds ; life:moreMeans "it is looked at later" ;
     rdfs:comment "When it is looked at. What an input of that same second does to a level hasn't begun to count yet." .
@@ -208,6 +354,16 @@ life:whose a owl:ObjectProperty ;
     rdfs:domain life:LevelObservation ;
     rdfs:range life:Receiver ;
     rdfs:comment "Who or what has it." .
+
+life:MeasureObservation a owl:Class ;
+    rdfs:subClassOf life:Observation ;
+    life:recognizedBy life:measureOf ;
+    rdfs:comment "How much of one channel one part of a body has. Without a side, the Original's." .
+
+life:measureOf a owl:ObjectProperty ;
+    rdfs:domain life:MeasureObservation ;
+    rdfs:range life:GrowthChannelDefinition ;
+    rdfs:comment "The channel." .
 
 life:ExpectationObservation a owl:Class ;
     rdfs:subClassOf life:Observation ;

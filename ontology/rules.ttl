@@ -12,6 +12,7 @@
 life:Game a life:RuleGroup ;
     rdfs:label "Game" ;
     life:number 1 ;
+    life:canBeLifted true ;
     life:title "The game" ;
     life:statement "Decided by the owner. Change these only with the owner." .
 
@@ -32,7 +33,7 @@ life:Game3 a life:Rule ;
 
 life:Game4 a life:Rule ;
     life:group life:Game ; life:number 4 ;
-    life:statement "What develops early can be impossible to change later. Bodies lock for good. Character gets harder to change, but never impossible." ;
+    life:statement "What develops early can be impossible to change later. Bodies lock for good, each part by itself. Character gets harder to change, but never impossible." ;
     life:enforcedBy "Shape" , "Check" .
 
 life:Game5 a life:Rule ;
@@ -51,6 +52,36 @@ life:Game7 a life:Rule ;
     life:statement "Free and open source. Nothing is sold." ;
     life:why "So nothing is held back or slowed down to sell it." ;
     life:enforcedBy "Review" .
+
+life:Game8 a life:Rule ;
+    life:group life:Game ; life:number 8 ;
+    life:statement "A pet's egg comes only from play with a friend's pet, when both have come to like each other. There is no other way to get one." ;
+    life:enforcedBy "Shape" , "Check" .
+
+life:Game9 a life:Rule ;
+    life:group life:Game ; life:number 9 ;
+    life:statement "Pets that are close relatives never have eggs together." ;
+    life:enforcedBy "Shape" , "Check" .
+
+life:Game10 a life:Rule ;
+    life:group life:Game ; life:number 10 ;
+    life:statement "A pet never dies as an egg, and never falls ill as one." ;
+    life:enforcedBy "Shape" , "Check" .
+
+life:Game11 a life:Rule ;
+    life:group life:Game ; life:number 11 ;
+    life:statement "How a family of pets is kept to size is a choice in data: a hard limit, a crowd that breeds conflict, several homes in different climates, or any mix of these." ;
+    life:enforcedBy "Test" .
+
+life:Game12 a life:Rule ;
+    life:group life:Game ; life:number 12 ;
+    life:statement "Every pet in danger can be saved, whatever happens to the others." ;
+    life:enforcedBy "Shape" , "Check" .
+
+life:Game13 a life:Rule ;
+    life:group life:Game ; life:number 13 ;
+    life:statement "The player never designs a pet. They shape it through care, play and friendship." ;
+    life:enforcedBy "Schema" .
 
 # =============================================================================
 # The ontology
@@ -101,6 +132,11 @@ life:Ontology7 a life:Rule ;
 life:Ontology8 a life:Rule ;
     life:group life:Ontology ; life:number 8 ;
     life:statement "Leave out what nothing uses. Something is added when a rule or a story needs it." ;
+    life:enforcedBy "Check" .
+
+life:Ontology9 a life:Rule ;
+    life:group life:Ontology ; life:number 9 ;
+    life:statement "Nothing depends on the samples. All that is there only to try things out can be thrown away at once." ;
     life:enforcedBy "Check" .
 
 # =============================================================================
@@ -157,3 +193,8 @@ life:LivingPets3 a life:Rule ;
     life:group life:LivingPets ; life:number 3 ;
     life:statement "New content says what a pet already alive gets. It never locks a body trait at its starting level because its window had closed before it existed." ;
     life:enforcedBy "Shape" .
+
+life:LivingPets4 a life:Rule ;
+    life:group life:LivingPets ; life:number 4 ;
+    life:statement "What a pet carries and has become is never rewritten. What this version of the game doesn't know is kept and passed on." ;
+    life:enforcedBy "Schema" .

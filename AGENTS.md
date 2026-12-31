@@ -15,9 +15,11 @@ in `ATLAS.md` before searching.
 | Add a kind of thing, or a field | `ontology/schema/<core, life, mind or family>` and its closed shape in `ontology/shapes` |
 | Add or change a rule | `ontology/rules.ttl`, and what holds it: the schema if it can, else a shape with `life:enforces`, else a check with `@enforces` |
 | Change how something is worked out | `docs/SIMULATION.md`. No formula goes in the schema |
-| Change the build | `tools/morrow_ontology`: `model.py` reads, `structure.py` checks form, `inheritance.py` genomes and bodies, `causality.py` what can ever happen |
+| Change the build | `tools/morrow_ontology`: `model.py` reads, `structure.py` checks form, `inheritance.py` genomes and bodies, `kinship.py` who is related, `causality.py` what can ever happen |
 
 - Never edit `ATLAS.md`, `docs/RULES.md` or `ontology/context.jsonld`. They are written by `uv run morrow-ontology build`.
+- What only this game forbids is a Game rule, never something the vocabulary can't say. Taking such a rule out of `rules.ttl` lifts it, and nothing else has to change.
+- `ontology/samples/directions` holds ways the game could go. Each is laid over the samples and may differ from them only in data.
 - Every number has a unit and says what more of it means. Numbers and algorithms change often, so no check or story may depend on one.
 - Every shape and check that holds a rule has a test that breaks it, and a graph check also has honest content it must accept.
 - Nothing is released, so change the vocabulary freely and delete what is replaced. No compatibility code.

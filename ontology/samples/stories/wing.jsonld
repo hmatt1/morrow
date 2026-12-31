@@ -1,0 +1,159 @@
+{
+  "@context": "../../context.jsonld",
+  "@graph": [
+    {
+      "@id": "life:Story_Wing", "@type": "Story",
+      "tells": "Fern has two bumps on its back, like every founder. In its family, and in that of a friend, one more part grew on them in every generation. Its great-grandchild carries all of them from both sides, and they join into one great surface. Neither Fern, nor its child, nor its grandchild could ever have had that, whatever care they got.",
+      "must": [
+        {
+          "inSomeWorld": [
+            { "individual": "life:GreatGrandchild", "inCircumstance": "life:Circumstance_BroadWinged", "atSecond": 41472000 },
+            { "bodyOf": "life:GreatGrandchild", "block": "life:Block_Back", "address": "bud", "partIs": "Joined", "atSecond": 41472000 }
+          ]
+        }
+      ],
+      "mustNever": [
+        { "individual": "life:Fern", "inCircumstance": "life:Circumstance_BroadWinged", "atSecond": 41472000 },
+        { "individual": "life:FernsChild", "inCircumstance": "life:Circumstance_BroadWinged", "atSecond": 41472000 },
+        { "individual": "life:FernsGrandchild", "inCircumstance": "life:Circumstance_BroadWinged", "atSecond": 41472000 }
+      ]
+    },
+    { "@id": "life:ThisWorld", "@type": "World", "lastBoundary": 34560000 },
+    { "@id": "life:Cottage", "@type": "Home", "homeKind": "life:HomeKind_Cottage", "key": "alder/1/2" },
+    { "@id": "life:Garden", "@type": "Place", "placeKind": "life:PlaceKind_Garden", "home": "life:Cottage" },
+    {
+      "@id": "life:Fern", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
+      "whereabouts": { "inPlace": "life:Garden" }, "key": "alder/1/5"
+    },
+    {
+      "@id": "life:FernsChild", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 8640000, "hatchedSecond": 8899200,
+      "whereabouts": { "inPlace": "life:Garden" }, "key": "v1/pairing/child/1", "geneticOrigin": "v1/pairing/origin/1",
+      "descent": { "firstParent": "life:Fern", "secondParent": "life:Rush" }
+    },
+    {
+      "@id": "life:FernsGrandchild", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 17280000, "hatchedSecond": 17539200,
+      "whereabouts": { "inPlace": "life:Garden" }, "key": "v2/pairing/child/1", "geneticOrigin": "v2/pairing/origin/1",
+      "descent": { "firstParent": "life:FernsChild", "secondParent": "life:Teasel" }
+    },
+    {
+      "@id": "life:GreatGrandchild", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 34300800, "hatchedSecond": 34560000,
+      "whereabouts": { "inPlace": "life:Garden" }, "key": "v3/pairing/child/1", "geneticOrigin": "v3/pairing/origin/1",
+      "descent": { "firstParent": "life:FernsGrandchild", "secondParent": "life:Vetch" },
+      "firstSet": {
+        "blocks": [
+          {
+            "block": "life:Block_Back",
+            "sprouts": [
+              {
+                "address": "bud", "onRegion": "life:Region_Back", "along": 0.6, "around": 0.05, "leaning": 0.5, "turned": 0.1, "mirrored": true,
+                "inheritedLevels": [
+                  { "quality": "life:Channel_Length", "level": 1 },
+                  { "quality": "life:Channel_Width", "level": 1 },
+                  { "quality": "life:Channel_Flatness", "level": 1 },
+                  { "quality": "life:Channel_Joining", "level": 1 },
+                  { "quality": "life:Direction_Spread", "level": 1 }
+                ]
+              },
+              {
+                "address": "fern-line/extend/1", "copiedFrom": "bud", "onSprout": "bud", "along": 1, "around": 0.05, "leaning": 0.5, "turned": 0.1,
+                "inheritedLevels": [
+                  { "quality": "life:Channel_Length", "level": 1 },
+                  { "quality": "life:Channel_Width", "level": 1 },
+                  { "quality": "life:Channel_Flatness", "level": 1 },
+                  { "quality": "life:Channel_Joining", "level": 1 },
+                  { "quality": "life:Direction_Spread", "level": 1 }
+                ]
+              },
+              {
+                "address": "fern-line/extend/2", "copiedFrom": "fern-line/extend/1", "onSprout": "fern-line/extend/1", "along": 1, "around": 0.05,
+                "leaning": 0.5, "turned": 0.1,
+                "inheritedLevels": [
+                  { "quality": "life:Channel_Length", "level": 1 },
+                  { "quality": "life:Channel_Width", "level": 1 },
+                  { "quality": "life:Channel_Flatness", "level": 1 },
+                  { "quality": "life:Channel_Joining", "level": 1 },
+                  { "quality": "life:Direction_Spread", "level": 1 }
+                ]
+              },
+              {
+                "address": "fern-line/extend/3", "copiedFrom": "fern-line/extend/2", "onSprout": "fern-line/extend/2", "along": 1, "around": 0.05,
+                "leaning": 0.5, "turned": 0.1,
+                "inheritedLevels": [
+                  { "quality": "life:Channel_Length", "level": 1 },
+                  { "quality": "life:Channel_Width", "level": 1 },
+                  { "quality": "life:Channel_Flatness", "level": 1 },
+                  { "quality": "life:Channel_Joining", "level": 1 },
+                  { "quality": "life:Direction_Spread", "level": 1 }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "secondSet": {
+        "blocks": [
+          {
+            "block": "life:Block_Back",
+            "sprouts": [
+              {
+                "address": "bud", "onRegion": "life:Region_Back", "along": 0.6, "around": 0.05, "leaning": 0.5, "turned": 0.1, "mirrored": true,
+                "inheritedLevels": [
+                  { "quality": "life:Channel_Length", "level": 1 },
+                  { "quality": "life:Channel_Width", "level": 1 },
+                  { "quality": "life:Channel_Flatness", "level": 1 },
+                  { "quality": "life:Channel_Joining", "level": 1 },
+                  { "quality": "life:Direction_Spread", "level": 1 }
+                ]
+              },
+              {
+                "address": "vetch-line/extend/1", "copiedFrom": "bud", "onSprout": "bud", "along": 1, "around": 0.05, "leaning": 0.5, "turned": 0.1,
+                "inheritedLevels": [
+                  { "quality": "life:Channel_Length", "level": 1 },
+                  { "quality": "life:Channel_Width", "level": 1 },
+                  { "quality": "life:Channel_Flatness", "level": 1 },
+                  { "quality": "life:Channel_Joining", "level": 1 },
+                  { "quality": "life:Direction_Spread", "level": 1 }
+                ]
+              },
+              {
+                "address": "vetch-line/extend/2", "copiedFrom": "vetch-line/extend/1", "onSprout": "vetch-line/extend/1", "along": 1, "around": 0.05,
+                "leaning": 0.5, "turned": 0.1,
+                "inheritedLevels": [
+                  { "quality": "life:Channel_Length", "level": 1 },
+                  { "quality": "life:Channel_Width", "level": 1 },
+                  { "quality": "life:Channel_Flatness", "level": 1 },
+                  { "quality": "life:Channel_Joining", "level": 1 },
+                  { "quality": "life:Direction_Spread", "level": 1 }
+                ]
+              },
+              {
+                "address": "vetch-line/extend/3", "copiedFrom": "vetch-line/extend/2", "onSprout": "vetch-line/extend/2", "along": 1, "around": 0.05,
+                "leaning": 0.5, "turned": 0.1,
+                "inheritedLevels": [
+                  { "quality": "life:Channel_Length", "level": 1 },
+                  { "quality": "life:Channel_Width", "level": 1 },
+                  { "quality": "life:Channel_Flatness", "level": 1 },
+                  { "quality": "life:Channel_Joining", "level": 1 },
+                  { "quality": "life:Direction_Spread", "level": 1 }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    { "@id": "life:Rush", "@type": "Outsider", "key": "reed/1/5", "geneticOrigin": "reed/1/5", "descent": { "foundedIn": "reed" } },
+    { "@id": "life:Teasel", "@type": "Outsider", "key": "teal/1/5", "geneticOrigin": "teal/1/5", "descent": { "foundedIn": "teal" } },
+    { "@id": "life:Dock", "@type": "Outsider", "key": "dell/1/5", "geneticOrigin": "dell/1/5", "descent": { "foundedIn": "dell" } },
+    { "@id": "life:Elder", "@type": "Outsider", "key": "elm/1/5", "geneticOrigin": "elm/1/5", "descent": { "foundedIn": "elm" } },
+    { "@id": "life:Gorse", "@type": "Outsider", "key": "glen/1/5", "geneticOrigin": "glen/1/5", "descent": { "foundedIn": "glen" } },
+    {
+      "@id": "life:VetchsParent", "@type": "Outsider", "key": "w1/pairing/child/1", "geneticOrigin": "w1/pairing/origin/1",
+      "descent": { "firstParent": "life:Dock", "secondParent": "life:Elder" }
+    },
+    {
+      "@id": "life:Vetch", "@type": "Outsider", "key": "w2/pairing/child/2", "geneticOrigin": "w2/pairing/origin/2",
+      "descent": { "firstParent": "life:VetchsParent", "secondParent": "life:Gorse" }
+    }
+  ]
+}

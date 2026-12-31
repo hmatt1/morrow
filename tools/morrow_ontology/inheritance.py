@@ -101,6 +101,8 @@ def check_founders(o: Ontology) -> list[str]:
 
 def misfits(o: Ontology, species: Entry) -> Iterator[str]:
     """Where founders already go past the limits of their species, or grow where its core lets nothing grow."""
+    if not species["foundsWith"]:
+        return  # then it has no parts, and needs no limits
     limits, parts = species["bodyLimits"], 0
     core = o.entry(species["core"]) if species["core"] else None
     open_regions = {place["region"] for place in core["coreRegions"] if place["takesParts"]} if core else set()

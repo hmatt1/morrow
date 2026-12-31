@@ -18,8 +18,8 @@ checks them. There is no simulation yet, no drawing and no app. What is here sho
 
 | | |
 | --- | --- |
-| Built | Needs, moods, illness and fair death. Learning, memory of individuals, choosing. Things, places, weather and seasons. Permanent identities, genes that build bodies part by part, abilities that come from the body, eggs |
-| Next | Friends' pets, eggs from friendship, families and homes, connected places, trade-offs in growth, how feelings show on any body, populations |
+| Built | Needs, moods, illness and fair death. Learning, memory of individuals, choosing. Things, places, weather and seasons. Permanent identities, genes that build bodies part by part, abilities that come from the body. Friends' pets, eggs from friendship, families and homes |
+| Next | How it all maps to an entity component system, connected places, trade-offs in growth, how feelings show on any body, populations |
 
 The numbers are first guesses. The creatures, objects and stories are samples to try the vocabulary with, not the game's content.
 
@@ -37,7 +37,8 @@ ontology/schema     the words: what kinds of things exist, and what each field m
 ontology/shapes     what makes an entry valid                                             (SHACL)
 ontology/rules.ttl  the rules of the game and of the ontology, and what holds each
 ontology/data       what every world needs
-ontology/samples    sample creatures, things and stories. The build passes without them
+ontology/samples    sample creatures, things and stories. The build passes without them.
+                    directions/ has four ways to keep a family to size, which differ only in data
         |
         v  uv run morrow-ontology build
 ATLAS.md, docs/RULES.md, ontology/context.jsonld
@@ -58,7 +59,7 @@ You need [uv](https://docs.astral.sh/uv/).
 ```
 uv run morrow-ontology build    check everything, then write the generated files
 uv run morrow-ontology check    check everything, and that the generated files are up to date
-uv run pytest                   break copies of the ontology and expect to be told what is wrong (about five minutes)
+uv run pytest                   break copies of the ontology and expect to be told what is wrong (about a minute)
 ```
 
 [AGENTS.md](AGENTS.md) has the conventions, for people and coding agents alike.

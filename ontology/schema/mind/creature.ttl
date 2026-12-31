@@ -14,6 +14,16 @@ life:dimension a owl:ObjectProperty ;
     rdfs:range life:DimensionDefinition ;
     rdfs:comment "The way of being good or bad that it is about." .
 
+life:how a owl:DatatypeProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Impression life:Experience ) ] ;
+    rdfs:range life:HowLearned ;
+    rdfs:comment "How the creature came by it." .
+
+life:partner a owl:ObjectProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Trace life:Experience ) ] ;
+    rdfs:range life:Someone ;
+    rdfs:comment "Who was the creature's partner in it: the other of Doer and Other. Missing when it had none, as whoever only watches does." .
+
 # =============================================================================
 # What it does, as records
 # =============================================================================
@@ -57,12 +67,17 @@ life:amount a owl:DatatypeProperty ;
 
 life:Impression a owl:Class ;
     rdfs:subClassOf life:Record ;
-    rdfs:comment "What speaks for and against one cue in one dimension. What a creature expects is worked out from this whenever it is asked for." .
+    rdfs:comment "What speaks for and against one cue in one dimension, by how it was learned and whether the cue was its partner then. What a creature expects is worked out from all of these together whenever it is asked for, or from those that are firsthand alone." .
 
 life:cue a owl:ObjectProperty ;
     rdfs:domain life:Impression ;
     rdfs:range life:Cue ;
     rdfs:comment "What it is about." .
+
+life:asPartner a owl:DatatypeProperty ;
+    rdfs:domain life:Impression ;
+    rdfs:range xsd:boolean ;
+    rdfs:comment "Whether the cue was the creature's partner in what this comes from. Only an individual or a caretaker ever is one, and never in what was only watched." .
 
 life:goodFading a owl:DatatypeProperty ;
     rdfs:domain life:Impression ;
@@ -129,6 +144,19 @@ life:seenIn a owl:ObjectProperty ;
     rdfs:comment "The place it was in." .
 
 # =============================================================================
+# What it has been through, as a record
+# =============================================================================
+
+life:Experience a owl:Class ;
+    rdfs:subClassOf life:Record ;
+    rdfs:comment "One action or happening as one creature went through it or saw it, from beginning to end. For its diary, and so that another way of learning can later read the same past. What wasn't kept can't be read." .
+
+life:did a owl:ObjectProperty ;
+    rdfs:domain life:Experience ;
+    rdfs:range life:PushEffect ;
+    rdfs:comment "What each push did to each state, over all of it. Pushes that went opposite ways are both here, so nothing is lost in a sum. When it was watched, they are those of whoever it happened to." .
+
+# =============================================================================
 # What it is doing
 # =============================================================================
 
@@ -153,6 +181,18 @@ life:currentActivity a owl:ObjectProperty ;
     rdfs:domain life:CurrentActivity ;
     rdfs:range life:Activity ;
     rdfs:comment "Its activity, if any. While an exclusive one names a thing, that thing is taken. Nothing else stores that." .
+
+life:Emergencies a owl:Class ;
+    rdfs:subClassOf life:Component ;
+    life:ownedBy life:Caretaker ;
+    rdfs:comment "Whom a caretaker is saving. That is apart from what they are doing, so any number can be saved at once." .
+
+life:emergencies a owl:ObjectProperty ;
+    life:identifiedBy ( life:serial ) ;
+    life:untilEnded true ;
+    rdfs:domain life:Emergencies ;
+    rdfs:range life:Activity ;
+    rdfs:comment "Each emergency under way. It ends when its time is up, and nothing anybody else does ends it sooner." .
 
 # =============================================================================
 # What each push did
@@ -180,12 +220,41 @@ life:Impressions a owl:Class ;
     rdfs:comment "What it has learned to expect: its beliefs, tastes, attachments and relationships." .
 
 life:impressions a owl:ObjectProperty ;
-    life:identifiedBy ( life:cue life:dimension ) ;
+    life:identifiedBy ( life:cue life:dimension life:how life:asPartner ) ;
     life:keepsAtMost life:impressionsKept ;
     life:forgetsLowest ( life:goodFading life:goodLasting life:badFading life:badLasting ) ;
+    life:neverForgets life:Someone ;
     rdfs:domain life:Impressions ;
     rdfs:range life:Impression ;
-    rdfs:comment "One for each cue and dimension it has any evidence of." .
+    rdfs:comment "One for each cue and dimension it has any evidence of, and for each way it came by that. What it knows of anybody is never dropped to make room for things." .
+
+life:Experiences a owl:Class ;
+    rdfs:subClassOf life:Component ;
+    life:ownedBy life:Creature ;
+    rdfs:comment "What it has been through, kept for one reason or another. One experience can be kept for several." .
+
+life:firstExperiences a owl:ObjectProperty ;
+    life:identifiedBy ( life:event ) ;
+    life:keepsAtMost life:firstExperiencesKept ;
+    life:forgetsLowest ( life:startSecond ) ;
+    rdfs:domain life:Experiences ;
+    rdfs:range life:Experience ;
+    rdfs:comment "Its first of each action and happening." .
+
+life:sharedExperiences a owl:ObjectProperty ;
+    life:identifiedBy ( life:serial ) ;
+    life:keepsAtMost life:sharedExperiencesKept ;
+    life:forgetsLowest ( life:startSecond ) ;
+    rdfs:domain life:Experiences ;
+    rdfs:range life:Experience ;
+    rdfs:comment "Those it had with a partner." .
+
+life:lateExperiences a owl:ObjectProperty ;
+    life:identifiedBy ( life:serial ) ;
+    life:keepsHours life:experiencesKeptHours ;
+    rdfs:domain life:Experiences ;
+    rdfs:range life:Experience ;
+    rdfs:comment "Everything lately." .
 
 life:Traces a owl:Class ;
     rdfs:subClassOf life:Component ;

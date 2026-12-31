@@ -1,0 +1,98 @@
+{
+  "@context": "../context.jsonld",
+  "@graph": [
+    {
+      "@id": "life:HomeKind_Cottage", "@type": "HomeKindDefinition",
+      "summary": "A small house with a garden.",
+      "opensWith": ["life:PlaceKind_Room", "life:PlaceKind_Garden"], "policy": "life:HomePolicy_Family", "mostInWorld": 1
+    },
+    { "@id": "life:HomePolicy_Family", "@type": "HomePolicyDefinition", "summary": "Everyone in the family is welcome, however many there are." },
+    {
+      "@id": "life:Pairing_Friends", "@type": "PairingDefinition",
+      "summary": "Two grown pets who have come to enjoy each other's company, after a romp. Each home gets an egg of its own.",
+      "meetIn": "Visit", "play": "life:Action_Romp", "notWithin": 3, "offspring": "Siblings",
+      "liking": { "expects": "life:Dimension_Fun", "about": "Other", "firsthand": true, "atLeast": 0.2 },
+      "alsoWhen": [{ "duringStage": "life:LifeStage_Adult" }]
+    },
+
+    {
+      "@id": "life:Action_Romp", "@type": "ActionDefinition",
+      "summary": "Two pets chase each other, at home or on a visit. Whoever has been hurt by the other won't. The better it is played, the more fun it is.",
+      "performedBy": "Creature", "involves": "Other", "otherIs": ["Hatched", "Guest"], "shortestSeconds": 60, "longestSeconds": 900, "occupiesOther": true, "effort": 0.1,
+      "declinedWhen": [{ "expects": "life:Dimension_Comforting", "about": "Doer", "below": -0.4 }],
+      "emits": [
+        { "signal": "life:Signal_Exertion", "level": 0.4, "to": "Doer" },
+        { "signal": "life:Signal_Exertion", "level": 0.4, "to": "Other" },
+        { "signal": "life:Signal_Novelty", "level": 1, "to": "Doer", "scaledBy": [{ "howWellOr": 0.6 }] },
+        { "signal": "life:Signal_Novelty", "level": 1, "to": "Other", "scaledBy": [{ "howWellOr": 0.6 }] },
+        { "signal": "life:Signal_Company", "level": 0.5, "to": "Doer" },
+        { "signal": "life:Signal_Company", "level": 0.5, "to": "Other" }
+      ],
+      "appeal": [{ "weight": 0.3, "scaledBy": [{ "quantity": "life:State_Energy" }, { "quantity": "life:Trait_Curiosity" }] }],
+      "hopes": [{ "seeks": "life:Dimension_Fun", "from": "Other" }]
+    },
+    {
+      "@id": "life:Action_Quarrel", "@type": "ActionDefinition",
+      "summary": "Badly upset, it snaps at somebody it lives with. The stronger it is, the more that hurts.",
+      "performedBy": "Creature", "involves": "Other", "otherIs": "Hatched", "shortestSeconds": 10, "longestSeconds": 60, "occupiesOther": true, "effort": 0.3,
+      "onlyWhen": [{ "quantity": "life:State_Stress", "atLeast": 0.6 }],
+      "emits": [{ "signal": "life:Signal_Blow", "level": 1, "to": "Other", "scaledBy": [{ "quantity": "life:Trait_MuscleStrength", "of": "Doer" }] }],
+      "appeal": [{ "weight": 1.5, "scaledBy": [{ "quantity": "life:State_Stress", "curve": "Steep" }] }]
+    },
+    { "@id": "life:Signal_Blow", "@type": "SignalDefinition", "summary": "Being bitten or kicked." },
+    { "@id": "life:Signal_WoundCare", "@type": "SignalDefinition", "summary": "A clean dressing on a wound." },
+    {
+      "@id": "life:State_Injury", "@type": "StateDefinition",
+      "summary": "How badly it is hurt. It heals by itself over days.",
+      "describes": "Creature", "startingLevel": 0, "restingLevel": 0, "halfLifeHours": 48, "visible": true,
+      "playerSees": "It limps, and licks the same spot again and again."
+    },
+    {
+      "@id": "life:Influence_BlowOnInjury", "@type": "InfluenceDefinition",
+      "summary": "A blow wounds it.",
+      "cause": "life:Signal_Blow", "effect": "life:State_Injury", "strength": 0.4, "strengthPer": "life:Timescale_Minute", "responseCurve": "Linear"
+    },
+    {
+      "@id": "life:Influence_BlowOnStress", "@type": "InfluenceDefinition",
+      "summary": "Being hurt upsets it, so it learns whom to stay away from.",
+      "cause": "life:Signal_Blow", "effect": "life:State_Stress", "strength": 0.3, "strengthPer": "life:Timescale_Minute", "responseCurve": "Linear"
+    },
+    {
+      "@id": "life:Influence_WoundCareOnInjury", "@type": "InfluenceDefinition",
+      "summary": "A dressed wound heals within hours.",
+      "cause": "life:Signal_WoundCare", "effect": "life:State_Injury", "strength": -0.1, "strengthPer": "life:Timescale_Hour", "responseCurve": "Linear"
+    },
+    {
+      "@id": "life:WarningSign_Limping", "@type": "WarningSignDefinition",
+      "summary": "A wound that is getting worse.",
+      "playerSees": "It drags a leg and hides its side.", "playerHint": "It is badly hurt. Dress its wounds, and keep it away from whoever did it."
+    },
+    {
+      "@id": "life:Illness_Wounds", "@type": "IllnessDefinition",
+      "summary": "It has been hurt so badly that it won't heal without help.",
+      "setsInWhen": [{ "quantity": "life:State_Injury", "atLeast": 0.6 }],
+      "clearsWhen": [{ "quantity": "life:State_Injury", "below": 0.2 }],
+      "warningSign": "life:WarningSign_Limping", "relievedBy": "life:Action_DressWounds", "sparedFrom": "life:Action_Quarrel",
+      "fatalAfterHours": 48, "rescueHours": 48
+    },
+
+    {
+      "@id": "life:Action_DressWounds", "@type": "ActionDefinition",
+      "summary": "The caretaker cleans and dresses its wounds. The dressing works for the next eight hours.",
+      "performedBy": "Caretaker", "involves": "Other", "otherIs": "Hatched", "emergency": true, "shortestSeconds": 30, "longestSeconds": 120, "occupiesOther": true,
+      "emits": [{ "signal": "life:Signal_WoundCare", "level": 1, "to": "Other", "afterSeconds": 28800 }]
+    },
+    {
+      "@id": "life:Action_SpoonFeed", "@type": "ActionDefinition",
+      "summary": "The caretaker feeds it broth from a spoon, sip by sip. There is always some.",
+      "performedBy": "Caretaker", "involves": "Other", "otherIs": "Hatched", "emergency": true, "shortestSeconds": 60, "longestSeconds": 240, "occupiesOther": true,
+      "emits": [{ "signal": "life:Signal_Nourishment", "level": 0.4, "to": "Other" }]
+    },
+    {
+      "@id": "life:Action_HoldClose", "@type": "ActionDefinition",
+      "summary": "The caretaker warms it against their own body.",
+      "performedBy": "Caretaker", "involves": "Other", "otherIs": "Hatched", "emergency": true, "shortestSeconds": 300, "longestSeconds": 1800, "occupiesOther": true,
+      "emits": [{ "signal": "life:Signal_Cover", "level": 0.9, "to": "Other" }]
+    }
+  ]
+}
