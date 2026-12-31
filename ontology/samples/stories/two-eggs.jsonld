@@ -3,7 +3,7 @@
   "@graph": [
     {
       "@id": "life:Story_TwoEggs", "@type": "Story",
-      "tells": "Two eggs came in the same week of January and carry the same. One is held in somebody's hands for half an hour, again and again. The other lies out in the garden and is never touched. The warm one is ready sooner, and what hatches from it has warmer colors. But the cool one doesn't die of it, and never could.",
+      "tells": "Two eggs came in the same week of January, one of Pip's and one of Moss's, each with a friend from elsewhere. One is held in somebody's hands for half an hour, again and again. The other lies out in the garden and is never touched. The warm one is ready sooner, and what hatches from it can have warmer colors for that. But the cool one doesn't die of it, and never could.",
       "repeats": [
         {
           "input": {
@@ -21,8 +21,12 @@
         {
           "inSomeWorld": [
             {
-              "more": { "measureOf": "life:Channel_Hue", "bodyOf": "life:WarmEgg", "block": "life:Block_Crown", "address": "ear", "atSecond": 8985600 },
-              "less": { "measureOf": "life:Channel_Hue", "bodyOf": "life:CoolEgg", "block": "life:Block_Crown", "address": "ear", "atSecond": 8985600 }
+              "more": {
+                "measureOf": "life:Channel_Hue", "bodyOf": "life:WarmEgg", "block": "life:Block_Crown", "address": "ear", "atSecond": 8985600
+              },
+              "less": {
+                "measureOf": "life:Channel_Hue", "bodyOf": "life:CoolEgg", "block": "life:Block_Crown", "address": "ear", "atSecond": 8985600
+              }
             }
           ]
         }
@@ -38,16 +42,21 @@
       "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
       "whereabouts": { "inPlace": "life:Room" }, "key": "alder/1/5"
     },
+    {
+      "@id": "life:Moss", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
+      "whereabouts": { "inPlace": "life:Room" }, "key": "alder/1/6"
+    },
     { "@id": "life:Bramble", "@type": "Outsider", "key": "birch/1/5", "geneticOrigin": "birch/1/5", "descent": { "foundedIn": "birch" } },
+    { "@id": "life:Clover", "@type": "Outsider", "key": "cedar/1/7", "geneticOrigin": "cedar/1/7", "descent": { "foundedIn": "cedar" } },
     {
       "@id": "life:WarmEgg", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 8640000, "whereabouts": { "inPlace": "life:Room" },
-      "key": "alder-c0+birch-77/pairing/child/1", "geneticOrigin": "alder-c0+birch-77/pairing/origin/1",
+      "key": "alder/1/2/c0+birch/1/2/77/child/1", "geneticOrigin": "alder/1/2/c0+birch/1/2/77/origin/1",
       "descent": { "firstParent": "life:Pip", "secondParent": "life:Bramble" }
     },
     {
       "@id": "life:CoolEgg", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 8640000,
-      "whereabouts": { "inPlace": "life:Garden" }, "key": "alder-c0+birch-77/pairing/child/2", "geneticOrigin": "alder-c0+birch-77/pairing/origin/1",
-      "descent": { "firstParent": "life:Pip", "secondParent": "life:Bramble" }
+      "whereabouts": { "inPlace": "life:Garden" }, "key": "alder/1/2/55+cedar/1/2/60/child/1", "geneticOrigin": "alder/1/2/55+cedar/1/2/60/origin/1",
+      "descent": { "firstParent": "life:Moss", "secondParent": "life:Clover" }
     }
   ]
 }

@@ -16,7 +16,7 @@ life:Input a owl:Class ;
 life:inputId a owl:DatatypeProperty ;
     rdfs:domain life:Input ;
     rdfs:range xsd:string ;
-    rdfs:comment "Its id, made up by whoever sends it. The same id twice does nothing." .
+    rdfs:comment "Its id, made up by whoever sends it. The same id twice does nothing. What another phone tells is recognized by its own keys as well, however often and under whatever id it comes." .
 
 life:sequence a owl:DatatypeProperty ;
     rdfs:domain life:Input ;
@@ -53,7 +53,7 @@ life:Act a owl:Class ;
     rdfs:comment "A caretaker does something. Receiving makes it the caretaker's intent, settled at the same boundary, or in an emergency begins it at once. It is only ever done to somebody who lives here." .
 
 life:howWell a owl:DatatypeProperty ;
-    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Act life:Intent life:Activity life:VisitEvent ) ] ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Act life:Intent life:Activity life:SharedEvent ) ] ;
     rdfs:range xsd:double ;
     life:unit life:Level ; life:moreMeans "it was done better" ;
     rdfs:comment "How well it was done, as a small game the player played says. Missing when none was." .
@@ -71,7 +71,7 @@ life:AddThing a owl:Class ;
 life:MoveThing a owl:Class ;
     rdfs:subClassOf life:Request ;
     life:recognizedBy life:movesThing ;
-    rdfs:comment "The player puts a thing somewhere else." .
+    rdfs:comment "The player puts a thing somewhere else, with whoever and whatever is inside it. When that takes somebody to another home, that has to let them in as if they had come by themselves. Otherwise it stays where it is." .
 
 life:RemoveThing a owl:Class ;
     rdfs:subClassOf life:Request ;
@@ -111,7 +111,7 @@ life:ChangePolicy a owl:Class ;
 life:MoveCreature a owl:Class ;
     rdfs:subClassOf life:Request ;
     life:recognizedBy life:movesCreature ;
-    rdfs:comment "The player puts a creature somewhere else: apart from one it quarrels with, or in another home, if that lets it in. It ends what the creature was doing, but never an emergency that helps it." .
+    rdfs:comment "The player puts a creature somewhere else: apart from one it quarrels with, or in another home, if that lets in whoever comes with it. It ends what the creature was doing, but never an emergency that helps it." .
 
 life:NamePet a owl:Class ;
     rdfs:subClassOf life:Request ;
@@ -126,7 +126,7 @@ life:ClockOffset a owl:Class ;
 life:WarningSeen a owl:Class ;
     rdfs:subClassOf life:Request ;
     life:recognizedBy life:seenAilment ;
-    rdfs:comment "The player has seen an ailment's warning. Only the first time counts." .
+    rdfs:comment "The player has seen an ailment's warning. Only the first time counts, and only for that ailment: one that this copy of the world doesn't know is nobody's here." .
 
 life:ConfirmAbsence a owl:Class ;
     rdfs:subClassOf life:Request ;
@@ -205,9 +205,8 @@ life:founds a owl:ObjectProperty ;
 
 life:seenAilment a owl:DatatypeProperty ;
     rdfs:domain life:WarningSeen ;
-    rdfs:range xsd:integer ;
-    life:unit life:Count ; life:moreMeans "nothing: it only says which" ;
-    rdfs:comment "The serial of the one ailment whose own warning was seen. A list of who is ill, or the warning of another ailment or creature, counts for none." .
+    rdfs:range xsd:string ;
+    rdfs:comment "The ailmentKey of the one ailment whose own warning was seen. A list of who is ill, or the warning of another ailment or creature, counts for none." .
 
 life:awayUntil a owl:DatatypeProperty ;
     rdfs:domain life:ConfirmAbsence ;

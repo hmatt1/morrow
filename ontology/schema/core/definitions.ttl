@@ -214,7 +214,7 @@ life:inputsKeptHours a owl:DatatypeProperty ;
     rdfs:domain life:WorldRulesDefinition ;
     rdfs:range xsd:double ;
     life:unit life:Hours ; life:moreMeans "a late repeat of an input is still recognized" ;
-    rdfs:comment "How long an applied input is remembered, so that the same one arriving again does nothing." .
+    rdfs:comment "How long an applied input is remembered, so that the same one arriving again does nothing. One that is to take effect longer ago than that is refused, because it could have been applied and forgotten." .
 
 life:impressionsKept a owl:DatatypeProperty ;
     rdfs:domain life:WorldRulesDefinition ;

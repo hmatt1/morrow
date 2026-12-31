@@ -38,10 +38,10 @@ Decided by the owner. Change these only with the owner.
    - Only a person can judge this.
 8. **A pet's egg comes only from play with a friend's pet, when both have come to like each other.** There is no other way to get one.
    - A shape: Pets have an egg only with a friend's pet they visited: meetIn is only Visit, play names what they must have done together, and liking asks for something good of the Other, firsthand. (`FriendsOnlyRule`)
-   - A check: In every story, whoever has an egg met on a visit: one parent lives here and the other in another world, and what their homes agreed on says in which visit they met. (`check_pets_pair_with_friends` in `stories.py`)
+   - A check: In every story, whoever has an egg met on a visit: one parent lives here and the other in another world, by what that world says of itself, and what their homes agreed on says in which visit they met. (`check_pets_pair_with_friends` in `stories.py`)
 9. **Pets that are close relatives never have eggs together.**
    - A shape: Close relatives never have eggs together, so a way of pairing needs notWithin, and at least 1: parents, children, brothers and sisters. (`NoCloseKinRule`)
-   - A check: In no story do two pets have an egg who share an ancestor or a genetic origin too few generations back, or of whom that isn't known. (`check_pets_never_pair_with_kin` in `stories.py`)
+   - A check: In no story do two pets have an egg who share an ancestor or a genetic origin too few generations back, or of whom that isn't known. What was agreed on is judged by the terms and the lineages it was agreed on with. (`check_pets_never_pair_with_kin` in `stories.py`)
 10. **A pet never dies as an egg, and never falls ill as one.**
    - A shape: An egg never falls ill, so an illness is only for the Hatched. (`IllnessSparesEggsRule`)
    - A shape: A pet's egg never falls ill and never dies, so only a pet that has hatched can have ailments or a death. (`OnlyHatchedFallIllRule`)
@@ -50,7 +50,8 @@ Decided by the owner. Change these only with the owner.
    - The tests: they fail when a way to keep a family to size in `ontology/samples/directions` needs anything but data.
 12. **Every pet in danger can be saved, whatever happens to the others.**
    - A shape: Nothing may stand in the way of an emergency: a Caretaker does it to a creature that has Hatched, with no thing or place that could be in use or lacking, and it has no onlyWhen, needsAffordance or declinedWhen. (`EmergencyRule`)
-   - A check: Whatever can kill has an emergency that can help against it, so that any number of pets can be saved at once. Nothing that could make it worse can be done to a pet once the player has seen it. (`check_every_pet_can_be_saved` in `causality.py`)
+   - A check: Whatever ends lives knows of every help that is under way, and of what a help that is over still does. So nobody dies of what they were just treated for. (`check_help_counts_until_it_has_worked` in `structure.py`)
+   - A check: Whatever can kill has an emergency that can help against it and that nothing a creature can have forbids, so that any number of pets can be saved at once. Nothing that could make it worse can be done to a pet once the player has seen it, and no emergency makes anything worse that can kill, in whoever it reaches. (`check_every_pet_can_be_saved` in `causality.py`)
 13. **The player never designs a pet.** They shape it through care, play and friendship.
    - The schema: No input a player can give has a field that could name a gene, a sprout, a channel, a direction, a part of a body or a level of one. A founder is asked for by its species alone, and a child comes from what two homes agreed on. (`check_player_never_designs` in `structure.py`)
 

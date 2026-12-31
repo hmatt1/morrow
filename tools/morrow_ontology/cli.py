@@ -30,6 +30,7 @@ VOCABULARY: list[Check] = [
     structure.check_recognition,
     structure.check_components,
     structure.check_storage,
+    structure.check_what_worlds_tell_each_other,
     structure.check_outsiders,
     structure.check_rules,
     structure.check_schema_shapes,
@@ -44,6 +45,7 @@ STAGES: list[tuple[str, list[Check]]] = [
         [
             structure.check_systems,
             structure.check_eggs_are_safe,
+            structure.check_help_counts_until_it_has_worked,
             structure.check_writers,
             structure.check_circles,
             structure.check_roles,

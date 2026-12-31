@@ -72,10 +72,23 @@ life:DuringField sh:path life:during ; sh:datatype life:LifePhase ; sh:maxCount 
 life:HowWellField sh:path life:howWell ; sh:datatype xsd:double ; sh:maxCount 1 .
 life:KeyField sh:path life:key ; sh:datatype xsd:string ; sh:minLength 1 ; sh:minCount 1 ; sh:maxCount 1 .
 life:VisitKeyField sh:path life:visitKey ; sh:datatype xsd:string ; sh:minLength 1 ; sh:minCount 1 ; sh:maxCount 1 .
-life:PairingKeyField sh:path life:pairingKey ; sh:datatype xsd:string ; sh:minLength 1 ; sh:minCount 1 ; sh:maxCount 1 .
+life:OfferKeyField sh:path life:offerKey ; sh:datatype xsd:string ; sh:minLength 1 ; sh:minCount 1 ; sh:maxCount 1 .
 life:ChildKeyField sh:path life:childKey ; sh:datatype xsd:string ; sh:minLength 1 ; sh:minCount 1 ; sh:maxCount 1 .
 life:TheirHomeKeyField sh:path life:theirHomeKey ; sh:datatype xsd:string ; sh:minLength 1 ; sh:minCount 1 ; sh:maxCount 1 .
-life:ChanceHalfField sh:path life:chanceHalf ; sh:datatype xsd:string ; sh:minLength 1 ; sh:minCount 1 ; sh:maxCount 1 .
+life:TheirWorldKeyField sh:path life:theirWorldKey ; sh:datatype xsd:string ; sh:minLength 1 ; sh:minCount 1 ; sh:maxCount 1 .
+life:TheirBranchField sh:path life:theirBranch ; sh:datatype xsd:string ; sh:minLength 1 ; sh:minCount 1 ; sh:maxCount 1 .
+life:OurSideField sh:path life:ourSide ; sh:datatype life:WhichOfTwo ; sh:minCount 1 ; sh:maxCount 1 .
+life:RulesVersionField sh:path life:rulesVersion ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 .
+life:EventNumberField sh:path life:eventNumber ; sh:datatype xsd:integer ; sh:minInclusive 1 ; sh:minCount 1 ; sh:maxCount 1 .
+life:LineagesField sh:path life:lineages ; sh:class life:ToldLineage ; sh:minCount 1 .
+life:KnownSinceField sh:path life:knownSince ; sh:datatype xsd:integer ; sh:minInclusive 1 ; sh:maxCount 1 .
+life:NotWithinField sh:path life:notWithin ; sh:datatype xsd:integer ; sh:maxCount 1 .
+life:OffspringField sh:path life:offspring ; sh:datatype life:OffspringKind ; sh:minCount 1 ; sh:maxCount 1 .
+life:DeepestBranchingField sh:path life:deepestBranching ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 .
+life:MostOccurrencesField sh:path life:mostOccurrences ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 .
+life:AdditionsPerPassingField sh:path life:additionsPerPassing ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 .
+life:AilmentKeyField sh:path life:ailmentKey ; sh:datatype xsd:string ; sh:minLength 1 ; sh:minCount 1 ; sh:maxCount 1 .
+life:IllnessField sh:path life:illness ; sh:class life:IllnessDefinition ; sh:minCount 1 ; sh:maxCount 1 .
 life:InVisitField sh:path life:inVisit ; sh:datatype xsd:string ; sh:minLength 1 ; sh:maxCount 1 .
 life:PairedByField sh:path life:pairedBy ; sh:class life:PairingDefinition ; sh:minCount 1 ; sh:maxCount 1 .
 life:OurPetField sh:path life:ourPet ; sh:class life:Creature ; sh:minCount 1 ; sh:maxCount 1 .
@@ -539,7 +552,7 @@ life:WarningSeenShape a sh:NodeShape ;
     sh:targetClass life:WarningSeen ;
     sh:closed true ;
     sh:ignoredProperties ( rdf:type ) ;
-    sh:property [ sh:path life:seenAilment ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ] .
+    sh:property [ sh:path life:seenAilment ; sh:datatype xsd:string ; sh:minLength 1 ; sh:minCount 1 ; sh:maxCount 1 ] .
 
 life:ConfirmAbsenceShape a sh:NodeShape ;
     sh:targetClass life:ConfirmAbsence ;

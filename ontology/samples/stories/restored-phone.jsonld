@@ -1,0 +1,255 @@
+{
+  "@context": "../../context.jsonld",
+  "@graph": [
+    {
+      "@id": "life:Story_RestoredPhone", "@type": "Story",
+      "tells": "Pip and Bramble met, both homes said yes, and Bramble's egg came. Then Pip's phone fell into a lake. On a new one Pip's world goes on from a save that is older than all that: it has never heard of Bramble. When the two meet again Bramble's home says its yes once more. The egg that was agreed on comes to Pip after all, the very same, and only once.",
+      "worlds": [
+        {
+          "world": "life:PipsWorld", "holds": ["life:PipsCottage", "life:PipsRoom", "life:Pip"],
+          "inputs": [
+            {
+              "inputId": "bramble-again", "second": 8640060, "sequence": 1,
+              "payload": {
+                "visitKey": "alder-5e+birch-a9", "ourPet": "life:Pip", "ourSide": "First", "theirWorldKey": "birch", "theirBranch": "1",
+                "theirHomeKey": "birch/1/2", "commonRules": 1, "happensIn": "life:PipsRoom",
+                "introduces": {
+                  "key": "birch/1/5", "looks": { "nameShown": "Bramble", "species": "life:Species_Morrow" },
+                  "lineages": [{ "key": "birch/1/5", "geneticOrigin": "birch/1/5", "foundedIn": "birch" }]
+                }
+              }
+            },
+            {
+              "inputId": "their-yes", "second": 8640061, "sequence": 1,
+              "payload": {
+                "approves": {
+                  "pairingKey": "alder/1/2/c0+birch/1/2/77", "pairedBy": "life:Pairing_Friends", "inVisit": "alder-c0+birch-77", "rulesVersion": 1,
+                  "terms": { "offspring": "Siblings", "notWithin": 3, "deepestBranching": 4, "mostOccurrences": 12, "additionsPerPassing": 1 },
+                  "firstSide": {
+                    "offerKey": "alder/1/2/c0", "parentKey": "alder/1/5", "homeKey": "alder/1/2", "worldKey": "alder",
+                    "species": "life:Species_Morrow", "lineages": [{ "key": "alder/1/5", "geneticOrigin": "alder/1/5", "foundedIn": "alder" }],
+                    "firstSet": {
+                      "blocks": [
+                        { "block": "life:Block_Habits", "alleles": [{ "address": "nocturnal", "gene": "life:Gene_Nocturnal", "level": 0.9 }] }
+                      ]
+                    },
+                    "secondSet": {
+                      "blocks": [
+                        { "block": "life:Block_Habits", "alleles": [{ "address": "nocturnal", "gene": "life:Gene_Nocturnal", "level": 0.2 }] }
+                      ]
+                    }
+                  },
+                  "secondSide": {
+                    "offerKey": "birch/1/2/77", "parentKey": "birch/1/5", "homeKey": "birch/1/2", "worldKey": "birch",
+                    "species": "life:Species_Morrow", "lineages": [{ "key": "birch/1/5", "geneticOrigin": "birch/1/5", "foundedIn": "birch" }],
+                    "firstSet": {
+                      "blocks": [
+                        { "block": "life:Block_Habits", "alleles": [{ "address": "nocturnal", "gene": "life:Gene_Nocturnal", "level": 0.8 }] }
+                      ]
+                    },
+                    "secondSet": {
+                      "blocks": [
+                        { "block": "life:Block_Habits", "alleles": [{ "address": "nocturnal", "gene": "life:Gene_Nocturnal", "level": 0.4 }] }
+                      ]
+                    }
+                  },
+                  "children": [
+                    {
+                      "childKey": "alder/1/2/c0+birch/1/2/77/child/1", "geneticOrigin": "alder/1/2/c0+birch/1/2/77/origin/1", "forHome": "alder/1/2",
+                      "species": "life:Species_Morrow",
+                      "firstSet": {
+                        "blocks": [
+                          { "block": "life:Block_Habits", "alleles": [{ "address": "nocturnal", "gene": "life:Gene_Nocturnal", "level": 0.9 }] }
+                        ]
+                      },
+                      "secondSet": {
+                        "blocks": [
+                          { "block": "life:Block_Habits", "alleles": [{ "address": "nocturnal", "gene": "life:Gene_Nocturnal", "level": 0.8 }] }
+                        ]
+                      }
+                    },
+                    {
+                      "childKey": "alder/1/2/c0+birch/1/2/77/child/2", "geneticOrigin": "alder/1/2/c0+birch/1/2/77/origin/2", "forHome": "birch/1/2",
+                      "species": "life:Species_Morrow",
+                      "firstSet": {
+                        "blocks": [
+                          { "block": "life:Block_Habits", "alleles": [{ "address": "nocturnal", "gene": "life:Gene_Nocturnal", "level": 0.2 }] }
+                        ]
+                      },
+                      "secondSet": {
+                        "blocks": [
+                          { "block": "life:Block_Habits", "alleles": [{ "address": "nocturnal", "gene": "life:Gene_Nocturnal", "level": 0.8 }] }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "inputId": "their-yes", "second": 8640090, "sequence": 1,
+              "payload": {
+                "approves": {
+                  "pairingKey": "alder/1/2/c0+birch/1/2/77", "pairedBy": "life:Pairing_Friends", "inVisit": "alder-c0+birch-77", "rulesVersion": 1,
+                  "terms": { "offspring": "Siblings", "notWithin": 3, "deepestBranching": 4, "mostOccurrences": 12, "additionsPerPassing": 1 },
+                  "firstSide": {
+                    "offerKey": "alder/1/2/c0", "parentKey": "alder/1/5", "homeKey": "alder/1/2", "worldKey": "alder",
+                    "species": "life:Species_Morrow", "lineages": [{ "key": "alder/1/5", "geneticOrigin": "alder/1/5", "foundedIn": "alder" }],
+                    "firstSet": {
+                      "blocks": [
+                        { "block": "life:Block_Habits", "alleles": [{ "address": "nocturnal", "gene": "life:Gene_Nocturnal", "level": 0.9 }] }
+                      ]
+                    },
+                    "secondSet": {
+                      "blocks": [
+                        { "block": "life:Block_Habits", "alleles": [{ "address": "nocturnal", "gene": "life:Gene_Nocturnal", "level": 0.2 }] }
+                      ]
+                    }
+                  },
+                  "secondSide": {
+                    "offerKey": "birch/1/2/77", "parentKey": "birch/1/5", "homeKey": "birch/1/2", "worldKey": "birch",
+                    "species": "life:Species_Morrow", "lineages": [{ "key": "birch/1/5", "geneticOrigin": "birch/1/5", "foundedIn": "birch" }],
+                    "firstSet": {
+                      "blocks": [
+                        { "block": "life:Block_Habits", "alleles": [{ "address": "nocturnal", "gene": "life:Gene_Nocturnal", "level": 0.8 }] }
+                      ]
+                    },
+                    "secondSet": {
+                      "blocks": [
+                        { "block": "life:Block_Habits", "alleles": [{ "address": "nocturnal", "gene": "life:Gene_Nocturnal", "level": 0.4 }] }
+                      ]
+                    }
+                  },
+                  "children": [
+                    {
+                      "childKey": "alder/1/2/c0+birch/1/2/77/child/1", "geneticOrigin": "alder/1/2/c0+birch/1/2/77/origin/1", "forHome": "alder/1/2",
+                      "species": "life:Species_Morrow",
+                      "firstSet": {
+                        "blocks": [
+                          { "block": "life:Block_Habits", "alleles": [{ "address": "nocturnal", "gene": "life:Gene_Nocturnal", "level": 0.9 }] }
+                        ]
+                      },
+                      "secondSet": {
+                        "blocks": [
+                          { "block": "life:Block_Habits", "alleles": [{ "address": "nocturnal", "gene": "life:Gene_Nocturnal", "level": 0.8 }] }
+                        ]
+                      }
+                    },
+                    {
+                      "childKey": "alder/1/2/c0+birch/1/2/77/child/2", "geneticOrigin": "alder/1/2/c0+birch/1/2/77/origin/2", "forHome": "birch/1/2",
+                      "species": "life:Species_Morrow",
+                      "firstSet": {
+                        "blocks": [
+                          { "block": "life:Block_Habits", "alleles": [{ "address": "nocturnal", "gene": "life:Gene_Nocturnal", "level": 0.2 }] }
+                        ]
+                      },
+                      "secondSet": {
+                        "blocks": [
+                          { "block": "life:Block_Habits", "alleles": [{ "address": "nocturnal", "gene": "life:Gene_Nocturnal", "level": 0.8 }] }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "inputId": "pips-egg", "second": 8640120, "sequence": 1,
+              "payload": { "claimsChild": "alder/1/2/c0+birch/1/2/77/child/1", "location": { "inPlace": "life:PipsRoom" } }
+            },
+            { "inputId": "bramble-leaves", "second": 8641800, "sequence": 1, "payload": { "endsVisit": "alder-5e+birch-a9" } }
+          ]
+        },
+        {
+          "world": "life:BramblesWorld",
+          "holds": ["life:BramblesCottage", "life:BramblesRoom", "life:Bramble", "life:PipAbroad", "life:BramblesChild"]
+        }
+      ],
+      "arrivals": [{ "newcomer": "life:BrambleAbroad", "broughtBy": "bramble-again" }, { "newcomer": "life:PipsEgg", "broughtBy": "pips-egg" }],
+      "must": [
+        { "individual": "life:Pip", "pairedWith": "life:BrambleAbroad", "bySecond": 8640120 },
+        { "childKey": "alder/1/2/c0+birch/1/2/77/child/1", "claimedBy": "life:PipsCottage", "bySecond": 8640180 }
+      ]
+    },
+    { "@id": "life:PipsWorld", "@type": "World", "lastBoundary": 8640000, "worldKey": "alder", "branch": "2", "restoredSecond": 8640000 },
+    { "@id": "life:PipsCottage", "@type": "Home", "homeKind": "life:HomeKind_Cottage", "key": "alder/1/2" },
+    { "@id": "life:PipsRoom", "@type": "Place", "placeKind": "life:PlaceKind_Room", "home": "life:PipsCottage" },
+    {
+      "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
+      "whereabouts": { "inPlace": "life:PipsRoom" }, "key": "alder/1/5"
+    },
+    {
+      "@id": "life:BramblesWorld", "@type": "World", "lastBoundary": 9072000, "worldKey": "birch", "branch": "1",
+      "pairings": [
+        {
+          "pairingKey": "alder/1/2/c0+birch/1/2/77", "pairedBy": "life:Pairing_Friends", "inVisit": "alder-c0+birch-77", "rulesVersion": 1,
+          "terms": { "offspring": "Siblings", "notWithin": 3, "deepestBranching": 4, "mostOccurrences": 12, "additionsPerPassing": 1 },
+          "firstSide": {
+            "offerKey": "alder/1/2/c0", "parentKey": "alder/1/5", "homeKey": "alder/1/2", "worldKey": "alder", "species": "life:Species_Morrow",
+            "lineages": [{ "key": "alder/1/5", "geneticOrigin": "alder/1/5", "foundedIn": "alder" }],
+            "firstSet": {
+              "blocks": [{ "block": "life:Block_Habits", "alleles": [{ "address": "nocturnal", "gene": "life:Gene_Nocturnal", "level": 0.9 }] }]
+            },
+            "secondSet": {
+              "blocks": [{ "block": "life:Block_Habits", "alleles": [{ "address": "nocturnal", "gene": "life:Gene_Nocturnal", "level": 0.2 }] }]
+            }
+          },
+          "secondSide": {
+            "offerKey": "birch/1/2/77", "parentKey": "birch/1/5", "homeKey": "birch/1/2", "worldKey": "birch", "species": "life:Species_Morrow",
+            "lineages": [{ "key": "birch/1/5", "geneticOrigin": "birch/1/5", "foundedIn": "birch" }],
+            "firstSet": {
+              "blocks": [{ "block": "life:Block_Habits", "alleles": [{ "address": "nocturnal", "gene": "life:Gene_Nocturnal", "level": 0.8 }] }]
+            },
+            "secondSet": {
+              "blocks": [{ "block": "life:Block_Habits", "alleles": [{ "address": "nocturnal", "gene": "life:Gene_Nocturnal", "level": 0.4 }] }]
+            }
+          },
+          "children": [
+            {
+              "childKey": "alder/1/2/c0+birch/1/2/77/child/1", "geneticOrigin": "alder/1/2/c0+birch/1/2/77/origin/1", "forHome": "alder/1/2",
+              "species": "life:Species_Morrow",
+              "firstSet": {
+                "blocks": [{ "block": "life:Block_Habits", "alleles": [{ "address": "nocturnal", "gene": "life:Gene_Nocturnal", "level": 0.9 }] }]
+              },
+              "secondSet": {
+                "blocks": [{ "block": "life:Block_Habits", "alleles": [{ "address": "nocturnal", "gene": "life:Gene_Nocturnal", "level": 0.8 }] }]
+              }
+            },
+            {
+              "childKey": "alder/1/2/c0+birch/1/2/77/child/2", "geneticOrigin": "alder/1/2/c0+birch/1/2/77/origin/2", "forHome": "birch/1/2",
+              "species": "life:Species_Morrow",
+              "firstSet": {
+                "blocks": [{ "block": "life:Block_Habits", "alleles": [{ "address": "nocturnal", "gene": "life:Gene_Nocturnal", "level": 0.2 }] }]
+              },
+              "secondSet": {
+                "blocks": [{ "block": "life:Block_Habits", "alleles": [{ "address": "nocturnal", "gene": "life:Gene_Nocturnal", "level": 0.8 }] }]
+              }
+            }
+          ]
+        }
+      ],
+      "settled": [{ "offerKey": "birch/1/2/77", "became": "Final", "second": 8640002 }]
+    },
+    {
+      "@id": "life:BramblesCottage", "@type": "Home", "homeKind": "life:HomeKind_Cottage", "key": "birch/1/2",
+      "deliveries": [{ "childKey": "alder/1/2/c0+birch/1/2/77/child/2", "claimedSecond": 8640060, "child": "life:BramblesChild" }]
+    },
+    { "@id": "life:BramblesRoom", "@type": "Place", "placeKind": "life:PlaceKind_Room", "home": "life:BramblesCottage" },
+    {
+      "@id": "life:Bramble", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
+      "whereabouts": { "inPlace": "life:BramblesRoom" }, "key": "birch/1/5"
+    },
+    { "@id": "life:PipAbroad", "@type": "Outsider", "key": "alder/1/5", "geneticOrigin": "alder/1/5", "descent": { "foundedIn": "alder" } },
+    {
+      "@id": "life:BramblesChild", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 8640060, "hatchedSecond": 8985600,
+      "whereabouts": { "inPlace": "life:BramblesRoom" }, "key": "alder/1/2/c0+birch/1/2/77/child/2",
+      "geneticOrigin": "alder/1/2/c0+birch/1/2/77/origin/2", "descent": { "firstParent": "life:PipAbroad", "secondParent": "life:Bramble" },
+      "firstSet": {
+        "blocks": [{ "block": "life:Block_Habits", "alleles": [{ "address": "nocturnal", "gene": "life:Gene_Nocturnal", "level": 0.2 }] }]
+      },
+      "secondSet": {
+        "blocks": [{ "block": "life:Block_Habits", "alleles": [{ "address": "nocturnal", "gene": "life:Gene_Nocturnal", "level": 0.8 }] }]
+      }
+    }
+  ]
+}

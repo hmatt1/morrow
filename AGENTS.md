@@ -15,7 +15,7 @@ in `ATLAS.md` before searching.
 | Add a kind of thing, or a field | `ontology/schema/<core, life, mind or family>` and its closed shape in `ontology/shapes` |
 | Add or change a rule | `ontology/rules.ttl`, and what holds it: the schema if it can, else a shape with `life:enforces`, else a check with `@enforces` |
 | Change how something is worked out | `docs/SIMULATION.md`. No formula goes in the schema |
-| Change the build | `tools/morrow_ontology`: `model.py` reads, `structure.py` checks form, `inheritance.py` genomes and bodies, `kinship.py` who is related, `causality.py` what can ever happen |
+| Change the build | `tools/morrow_ontology`: `model.py` reads, `structure.py` checks form, `inheritance.py` genomes and bodies, `kinship.py` who is related, `agreeing.py` what two homes agreed on, `causality.py` what can ever happen |
 
 - Never edit `ATLAS.md`, `docs/RULES.md` or `ontology/context.jsonld`. They are written by `uv run morrow-ontology build`.
 - The simulation will be an entity component system. Whatever is saved says how it is held (`storedAs`), and every system what it reads and writes.

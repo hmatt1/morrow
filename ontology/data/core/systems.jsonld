@@ -6,7 +6,7 @@
       "summary": "Applies this second's inputs in order: what the player asks, and what other phones tell.",
       "systemStatus": "Planned", "phase": "Boundary", "order": 1, "runsFor": "life:World",
       "sourcePath": "Sources/LifeSimulation/Receiving.swift", "reads": ["life:Origin", "life:Branch", "life:Death", "life:CurrentActivity", "life:Hatching", "life:Genome", "life:TraitLevels", "life:Body", "life:CommittedBody", "life:Impressions", "life:Exposures", "life:Occurrences"],
-      "writes": ["life:Clock", "life:PendingInputs", "life:Identity", "life:Lineage", "life:LastSeen", "life:CreatureKind", "life:ThingKind", "life:PlaceKind", "life:Beginning", "life:StateLevels", "life:Whereabouts", "life:Gone", "life:CurrentIntent", "life:Ailments", "life:Pethood", "life:PetName", "life:Portraits", "life:HomeKind", "life:HomePolicy", "life:PartOfHome", "life:Reservations", "life:Deliveries", "life:Visits", "life:Proposals", "life:Pairings", "life:Emergencies", "life:Passages"]
+      "writes": ["life:Clock", "life:PendingInputs", "life:Identity", "life:Lineage", "life:LastSeen", "life:CreatureKind", "life:ThingKind", "life:PlaceKind", "life:Beginning", "life:StateLevels", "life:Whereabouts", "life:Gone", "life:CurrentIntent", "life:Ailments", "life:Pethood", "life:PetName", "life:Portraits", "life:HomeKind", "life:HomePolicy", "life:PartOfHome", "life:Reservations", "life:Deliveries", "life:Visits", "life:Offers", "life:Pairings", "life:Settled", "life:Emergencies", "life:Passages"]
     },
     {
       "@id": "life:System_Resolving", "@type": "System",

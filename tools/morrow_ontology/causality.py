@@ -275,7 +275,7 @@ class Reach:
             if low >= high:
                 return f"{c.name} can't be at least {low:g} and below {high:g} at once"
             if can[1] < low:
-                return f"nothing can raise {c.name} to {low:g}"
+                return f"nothing can raise {c.name} to {low:g}{', which it only ever comes near' if low == 1 > can[1] > 0.99 else ''}"
             if can[0] >= high:
                 return f"nothing can bring {c.name} below {high:g}"
         return self._untimely(conditions, scene)
@@ -295,7 +295,9 @@ class Reach:
         if scene.who[role][0] == scene.who["Self"][0]:
             return (0.0, 0.0)  # nobody ever learns to expect anything of themselves
         what = f"firsthand {kind}" if firsthand else self.sort(kind)
-        return (-1.0 if (dimension, "Bad", what) in self.expected else 0.0, 1.0 if (dimension, "Good", what) in self.expected else 0.0)
+        # However much speaks for something, a little doubt is left, so nothing is ever expected quite surely.
+        nearly = math.nextafter(1.0, 0.0)
+        return tuple(way * nearly if (dimension, side, what) in self.expected else 0.0 for side, way in (("Bad", -1), ("Good", 1)))
 
     def _untimely(self, conditions: tuple[Condition, ...], scene: Scene) -> str | None:
         """What stops someone from being in these stages, all at one age."""
@@ -850,7 +852,8 @@ def cures(o: Ontology, illness: Entry) -> dict[tuple[str, int], bool]:
 
 
 def given_to(can: Reach, action: Entry, role: str) -> dict[str, list[Exposure]]:
-    """What reaches whoever has a role in an action, by signal: from the action, and from what it is put inside, given or taken to."""
+    """What reaches whoever has a role in an action, or its Bystanders, by signal: from the action, and from what it is put inside, given
+    or taken to."""
     move = action["moves"]["what"] if action["moves"] else None
     carried = {("DoerIntoThing", "Doer"): ("Thing", "Inside"), ("ThingToDoer", "Doer"): ("Thing", "Holder")}
     carried |= {("ThingToOther", "Other"): ("Thing", "Holder"), ("DoerToPlace", "Doer"): ("Place", "Inside")}
@@ -970,29 +973,48 @@ def refusal(can: Reach, action: Entry, illness: Entry) -> str | None:
     return None if not all(reasons) else next(iter(reasons), "it is never done to a creature")
 
 
-def worsens(o: Ontology, action: Entry, illness: Entry) -> bool:
-    """Whether an action can push what an illness depends on the wrong way, in the creature it is done to."""
+def worsens(o: Ontology, action: Entry, illness: Entry, role: str = "Other") -> bool:
+    """Whether an action can push what an illness depends on the wrong way, in the creature it is done to or in whoever has this role. What
+    it gives off afterwards counts like what it gives off at once."""
     can, wanted = reach(o), cures(o, illness)
-    moved = [moved_by(can, exposures) for exposures in given_to(can, action, "Other").values()]
+    moved = [moved_by(can, exposures) for exposures in given_to(can, action, role).values()]
     return any(states.get((state, -way), False) for states in moved for state, way in wanted)
 
 
 @enforces("Game 12")
 def check_every_pet_can_be_saved(o: Ontology) -> list[str]:
-    """Whatever can kill has an emergency that can help against it, so that any number of pets can be saved at once. Nothing that could
-    make it worse can be done to a pet once the player has seen it."""
+    """Whatever can kill has an emergency that can help against it and that nothing a creature can have forbids, so that any number of pets
+    can be saved at once. Nothing that could make it worse can be done to a pet once the player has seen it, and no emergency makes anything
+    worse that can kill, in whoever it reaches."""
     problems = []
-    for illness in (i for i in o.all("IllnessDefinition") if i["fatalAfterHours"] is not None):
+    fatal = [illness for illness in o.all("IllnessDefinition") if illness["fatalAfterHours"] is not None]
+    forbidden: dict[str, str] = {}
+    for illness in o.all("IllnessDefinition"):
+        for name in illness["sparedFrom"]:
+            forbidden.setdefault(name, illness.name)
+    for illness in fatal:
         helping = [action for action in map(o.entry, illness["relievedBy"]) if reach(o).done[action.name] and helps(o, action, illness)]
-        if not any(action["emergency"] for action in helping):
+        emergencies = [action.name for action in helping if action["emergency"]]
+        if not emergencies:
             problems.append(
                 f"{at(o, illness.name)} can kill, but no emergency helps against it, so a pet could wait in vain while another is saved"
             )
+        elif all(name in forbidden for name in emergencies):
+            # A creature can have all of them at once.
+            why = " and ".join(f"{name} by {forbidden[name]}" for name in emergencies)
+            problems.append(
+                f"{at(o, illness.name)} can kill, but whatever emergency helps against it can be forbidden by sparedFrom: {why}"
+            )
         spared = {*illness["sparedFrom"], *(action.name for action in helping)}
-        for action in (a for a in o.all("ActionDefinition") if a.name not in spared and worsens(o, a, illness)):
+        for action in (a for a in o.all("ActionDefinition") if a.name not in spared and not a["emergency"] and worsens(o, a, illness)):
             problems.append(
                 f"{at(o, illness.name)} gets worse by {action.name}, which others can do to a pet that has it: name it in sparedFrom"
             )
+    for action in (a for a in o.all("ActionDefinition") if a["emergency"]):
+        for illness, role in itertools.product(fatal, ("Other", "Bystanders")):
+            if worsens(o, action, illness, role):
+                whom = "whoever it saves" if role == "Other" else "whoever is near, who may be waiting to be saved too"
+                problems.append(f"{at(o, action.name)} is an emergency, but makes {illness.name} worse in {whom}")
     return problems
 
 

@@ -13,7 +13,7 @@ life:GeneShape a sh:NodeShape ;
     sh:targetClass life:GeneDefinition ;
     sh:closed true ;
     sh:ignoredProperties ( rdf:type ) ;
-    sh:property life:SummaryField , life:KeptForField ;
+    sh:property life:SummaryField , life:KeptForField , life:KnownSinceField ;
     sh:property [ sh:path life:geneExpression ; sh:datatype life:GeneExpression ; sh:minCount 1 ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:unmatched ; sh:datatype life:Unmatched ; sh:minCount 1 ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:combining ; sh:datatype life:Combining ; sh:minCount 1 ; sh:maxCount 1 ] .
@@ -22,7 +22,7 @@ life:BlockDefinitionShape a sh:NodeShape ;
     sh:targetClass life:BlockDefinition ;
     sh:closed true ;
     sh:ignoredProperties ( rdf:type ) ;
-    sh:property life:SummaryField , life:KeptForField ;
+    sh:property life:SummaryField , life:KeptForField , life:KnownSinceField ;
     sh:property [ sh:path life:scaffoldExpression ; sh:datatype life:ScaffoldExpression ; sh:maxCount 1 ] .
 
 # =============================================================================

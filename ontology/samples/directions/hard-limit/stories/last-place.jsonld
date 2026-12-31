@@ -8,7 +8,8 @@
         {
           "inputId": "yes-to-an-egg", "second": 8640060, "sequence": 1,
           "payload": {
-            "pairsUp": "life:Pip", "pairsWith": "life:Bramble", "pairedBy": "life:Pairing_Friends", "inVisit": "alder-c0+birch-77", "chanceHalf": "6b"
+            "pairsUp": "life:Pip", "pairsWith": "life:Bramble", "pairedBy": "life:Pairing_Friends", "inVisit": "alder-c0+birch-77",
+            "offerKey": "alder/1/2/c0"
           }
         },
         {
@@ -17,7 +18,7 @@
         },
         {
           "inputId": "the-promised-egg", "second": 8640120, "sequence": 1,
-          "payload": { "claimsChild": "alder-55+cedar-60/pairing/child/1", "location": { "inPlace": "life:Room" } }
+          "payload": { "claimsChild": "alder/1/2/55+cedar/1/2/60/child/1", "location": { "inPlace": "life:Room" } }
         }
       ],
       "arrivals": [{ "newcomer": "life:PromisedEgg", "broughtBy": "the-promised-egg" }],
@@ -25,59 +26,78 @@
         {
           "exactlyOneOf": [
             { "individual": "life:Fern", "livesIn": "life:Cottage", "atSecond": 8640300 },
-            { "childKey": "alder-c0+birch-77/pairing/child/1", "keptBy": "life:Cottage", "atSecond": 8640300 }
+            { "offerKey": "alder/1/2/c0", "keptBy": "life:Cottage", "atSecond": 8640300 }
           ]
         },
-        { "childKey": "alder-55+cedar-60/pairing/child/1", "claimedBy": "life:Cottage", "bySecond": 8640120 }
+        { "childKey": "alder/1/2/55+cedar/1/2/60/child/1", "claimedBy": "life:Cottage", "bySecond": 8640120 }
       ]
     },
     {
-      "@id": "life:ThisWorld", "@type": "World", "lastBoundary": 8640000,
+      "@id": "life:ThisWorld", "@type": "World", "lastBoundary": 8640000, "worldKey": "alder", "branch": "1",
       "pairings": [
         {
-          "pairingKey": "alder-55+cedar-60/pairing", "pairedBy": "life:Pairing_Friends", "inVisit": "alder-55+cedar-60", "rulesVersion": 1,
+          "pairingKey": "alder/1/2/55+cedar/1/2/60", "pairedBy": "life:Pairing_Friends", "inVisit": "alder-55+cedar-60", "rulesVersion": 1,
+          "terms": { "offspring": "Siblings", "notWithin": 3, "deepestBranching": 4, "mostOccurrences": 12, "additionsPerPassing": 1 },
           "firstSide": {
-            "parentKey": "alder/1/6", "homeKey": "alder/1/2", "species": "life:Species_Morrow", "chanceHalf": "17",
-            "firstSet": { "blocks": [{ "block": "life:Block_Habits", "alleles": [{ "address": "nocturnal", "gene": "life:Gene_Nocturnal", "level": 0.5 }] }] },
-            "secondSet": { "blocks": [{ "block": "life:Block_Habits", "alleles": [{ "address": "nocturnal", "gene": "life:Gene_Nocturnal", "level": 0.1 }] }] }
+            "offerKey": "alder/1/2/55", "parentKey": "alder/1/6", "homeKey": "alder/1/2", "worldKey": "alder", "species": "life:Species_Morrow",
+            "lineages": [{ "key": "alder/1/6", "geneticOrigin": "alder/1/6", "foundedIn": "alder" }],
+            "firstSet": {
+              "blocks": [{ "block": "life:Block_Habits", "alleles": [{ "address": "nocturnal", "gene": "life:Gene_Nocturnal", "level": 0.5 }] }]
+            },
+            "secondSet": {
+              "blocks": [{ "block": "life:Block_Habits", "alleles": [{ "address": "nocturnal", "gene": "life:Gene_Nocturnal", "level": 0.1 }] }]
+            }
           },
           "secondSide": {
-            "parentKey": "cedar/1/7", "homeKey": "cedar/1/2", "species": "life:Species_Morrow", "chanceHalf": "9a",
-            "firstSet": { "blocks": [{ "block": "life:Block_Habits", "alleles": [{ "address": "nocturnal", "gene": "life:Gene_Nocturnal", "level": 0.3 }] }] },
-            "secondSet": { "blocks": [{ "block": "life:Block_Habits", "alleles": [{ "address": "nocturnal", "gene": "life:Gene_Nocturnal", "level": 0.6 }] }] }
+            "offerKey": "cedar/1/2/60", "parentKey": "cedar/1/7", "homeKey": "cedar/1/2", "worldKey": "cedar", "species": "life:Species_Morrow",
+            "lineages": [{ "key": "cedar/1/7", "geneticOrigin": "cedar/1/7", "foundedIn": "cedar" }],
+            "firstSet": {
+              "blocks": [{ "block": "life:Block_Habits", "alleles": [{ "address": "nocturnal", "gene": "life:Gene_Nocturnal", "level": 0.3 }] }]
+            },
+            "secondSet": {
+              "blocks": [{ "block": "life:Block_Habits", "alleles": [{ "address": "nocturnal", "gene": "life:Gene_Nocturnal", "level": 0.6 }] }]
+            }
           },
           "children": [
             {
-              "childKey": "alder-55+cedar-60/pairing/child/1", "geneticOrigin": "alder-55+cedar-60/pairing/origin/1", "forHome": "alder/1/2",
+              "childKey": "alder/1/2/55+cedar/1/2/60/child/1", "geneticOrigin": "alder/1/2/55+cedar/1/2/60/origin/1", "forHome": "alder/1/2",
               "species": "life:Species_Morrow",
-              "firstSet": { "blocks": [{ "block": "life:Block_Habits", "alleles": [{ "address": "nocturnal", "gene": "life:Gene_Nocturnal", "level": 0.5 }] }] },
-              "secondSet": { "blocks": [{ "block": "life:Block_Habits", "alleles": [{ "address": "nocturnal", "gene": "life:Gene_Nocturnal", "level": 0.6 }] }] }
+              "firstSet": {
+                "blocks": [{ "block": "life:Block_Habits", "alleles": [{ "address": "nocturnal", "gene": "life:Gene_Nocturnal", "level": 0.5 }] }]
+              },
+              "secondSet": {
+                "blocks": [{ "block": "life:Block_Habits", "alleles": [{ "address": "nocturnal", "gene": "life:Gene_Nocturnal", "level": 0.6 }] }]
+              }
             },
             {
-              "childKey": "alder-55+cedar-60/pairing/child/2", "geneticOrigin": "alder-55+cedar-60/pairing/origin/2", "forHome": "cedar/1/2",
+              "childKey": "alder/1/2/55+cedar/1/2/60/child/2", "geneticOrigin": "alder/1/2/55+cedar/1/2/60/origin/2", "forHome": "cedar/1/2",
               "species": "life:Species_Morrow",
-              "firstSet": { "blocks": [{ "block": "life:Block_Habits", "alleles": [{ "address": "nocturnal", "gene": "life:Gene_Nocturnal", "level": 0.1 }] }] },
-              "secondSet": { "blocks": [{ "block": "life:Block_Habits", "alleles": [{ "address": "nocturnal", "gene": "life:Gene_Nocturnal", "level": 0.3 }] }] }
+              "firstSet": {
+                "blocks": [{ "block": "life:Block_Habits", "alleles": [{ "address": "nocturnal", "gene": "life:Gene_Nocturnal", "level": 0.1 }] }]
+              },
+              "secondSet": {
+                "blocks": [{ "block": "life:Block_Habits", "alleles": [{ "address": "nocturnal", "gene": "life:Gene_Nocturnal", "level": 0.3 }] }]
+              }
             }
           ]
         }
       ],
       "visits": [
         {
-          "visitKey": "alder-c0+birch-77", "ourPet": "life:Pip", "guest": "life:Bramble", "ourHomeKey": "alder/1/2", "theirHomeKey": "birch/1/2",
-          "commonRules": 1, "happensIn": "life:Room", "startSecond": 8636400,
+          "visitKey": "alder-c0+birch-77", "ourPet": "life:Pip", "ourSide": "First", "guest": "life:Bramble", "ourHomeKey": "alder/1/2",
+          "theirWorldKey": "birch", "theirBranch": "1", "theirHomeKey": "birch/1/2", "commonRules": 1, "happensIn": "life:Room",
+          "startSecond": 8636400,
           "events": [
-            {
-              "visitKey": "alder-c0+birch-77", "eventNumber": 1, "played": "life:Action_Romp",
-              "participants": { "doer": "life:Pip", "other": "life:Bramble" }, "outcome": "Completed", "secondsIn": 0, "lastedSeconds": 600
-            }
-          ]
+            { "eventNumber": 1, "played": "life:Action_Romp", "doneBy": "First", "outcome": "Completed", "secondsIn": 0, "lastedSeconds": 600 }
+          ],
+          "eventsPlayed": 1
         }
-      ]
+      ],
+      "settled": [{ "offerKey": "alder/1/2/55", "became": "Final", "second": 8553600 }]
     },
     {
       "@id": "life:Cottage", "@type": "Home", "homeKind": "life:HomeKind_Cottage", "key": "alder/1/2",
-      "reservations": [{ "pairingKey": "alder-55+cedar-60/pairing", "childKey": "alder-55+cedar-60/pairing/child/1" }]
+      "reservations": [{ "offerKey": "alder/1/2/55" }]
     },
     { "@id": "life:Room", "@type": "Place", "placeKind": "life:PlaceKind_Room", "home": "life:Cottage" },
     { "@id": "life:OtherCottage", "@type": "Home", "homeKind": "life:HomeKind_Cottage", "key": "alder/1/9" },

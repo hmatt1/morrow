@@ -175,8 +175,16 @@ life:Surroundings a rdfs:Datatype ;
     rdfs:comment "How far around a reader is looked. Place: the place it is in, or that it is. Home: every place of the home it is in, or that it is." .
 
 life:BodySide a rdfs:Datatype ;
-    owl:oneOf ( "Original" "Mirrored" ) ;
-    rdfs:comment "Which of the two parts of a mirrored sprout one is. Original: where the sprout says, and the only one of a sprout that isn't mirrored. Mirrored: its image on the other side of the body's middle." .
+    owl:oneOf ( "Middle" "Original" "Mirrored" ) ;
+    rdfs:comment "Which of a sprout's parts one is. Middle: the only one, of a sprout that isn't mirrored and is on nothing that is. Original: where the sprout says, of one that is there twice. Mirrored: its image on the other side of the body's middle. Original and Mirrored are always there together." .
+
+life:WhichOfTwo a rdfs:Datatype ;
+    owl:oneOf ( "First" "Second" ) ;
+    rdfs:comment "Which of two that are in an order everybody agrees on: the two sets of a genome, or the two pets of a visit." .
+
+life:OfferOutcome a rdfs:Datatype ;
+    owl:oneOf ( "Final" "Refused" "Withdrawn" "Ended" ) ;
+    rdfs:comment "What became of an offer. Final: both homes approved the pairing it is in, and this home's child can be claimed. Refused: the home it was made to turned it down. Withdrawn: the player who made it gave it up. Ended: the visit was over, or another offer took its place, before anything came of it." .
 
 life:HowLearned a rdfs:Datatype ;
     owl:oneOf ( "Lived" "Watched" ) ;

@@ -43,7 +43,7 @@ life:HomePolicyDefinition a owl:Class ;
 life:admitWhen a owl:ObjectProperty ;
     rdfs:domain life:HomePolicyDefinition ;
     rdfs:range life:Test ;
-    rdfs:comment "Somebody is let in when every one of these passes, with Self being the home as it would be once they are in. It holds for every way in: founding, moving there, and reserving a place for a child. Without any, everyone is let in. It is never asked about somebody who lives there already, nor about a child whose place is reserved." .
+    rdfs:comment "Somebody is let in when every one of these passes, with Self being the home as it would be once they are in. What counts is where a resident would live afterwards, whatever brings them: founding, moving, being carried, being inside a thing that is moved, however deep, or a place reserved for a child. Whoever would come at once is looked at together, and either all of them come or nothing moves. Without any test, everyone is let in. It is never asked about somebody who lives there already, nor about a child whose place is reserved." .
 
 # =============================================================================
 # A home
@@ -98,18 +98,18 @@ life:Reservations a owl:Class ;
 
 life:reservations a owl:ObjectProperty ;
     life:storedAs "OwnEntity" ;
-    life:identifiedBy ( life:childKey ) ;
+    life:identifiedBy ( life:offerKey ) ;
     life:untilEnded true ;
     rdfs:domain life:Reservations ;
     rdfs:range life:Reservation ;
-    rdfs:comment "One for each child on its way. It is made before the home approves a pairing. It ends when the child is claimed, or when the pairing fails. That of a final pairing never ends in any other way." .
+    rdfs:comment "One for each child on its way. It is made together with the home's offer. It ends when the child is claimed, or when that offer is refused, withdrawn or ends. That of a final pairing only ends as the child is claimed, so there is always one as long as it wasn't." .
 
 life:Reservation a owl:Class ;
     rdfs:subClassOf life:Record ;
-    rdfs:comment "One place kept free for one child of one pairing." .
+    rdfs:comment "One place kept free for the one child that this home gets of one offer." .
 
 life:childKey a owl:DatatypeProperty ;
-    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Reservation life:Delivery life:Offspring life:ChildClaimed life:PlaceKept ) ] ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Delivery life:Offspring life:ChildClaimed ) ] ;
     rdfs:range xsd:string ;
     rdfs:comment "The key the child has for life, made of its pairing's key and its place in that. It is there before the child is." .
 
@@ -117,7 +117,7 @@ life:Deliveries a owl:Class ;
     rdfs:subClassOf life:Component ;
     life:ownedBy life:Home ;
     life:writeOnce true ;
-    rdfs:comment "Which children have come to a home. It only ever gains some, so none can come twice." .
+    rdfs:comment "Which children have come to a home. It only ever gains some, so none can come to it twice." .
 
 life:deliveries a owl:ObjectProperty ;
     life:storedAs "OwnEntity" ;

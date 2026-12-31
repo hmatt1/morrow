@@ -1,0 +1,160 @@
+"""What docs/SIMULATION.md says of passing on and growing: that every draw is one of its own, that two phones come to the same child, and
+that which parts a body has depends on nothing but what it inherited.
+
+The small functions here are the method as that page has it, to try it with. They are no part of the build or of a simulation.
+"""
+
+from __future__ import annotations
+
+import itertools
+import random
+from collections.abc import Iterator
+from dataclasses import dataclass
+
+from conftest import real
+from morrow_ontology.model import Entry
+
+COORDINATES = ("along", "around", "leaning", "turned")
+ORIGIN = "alder/1/2/c0+birch/1/2/77/origin/1"
+
+
+# ---- Every draw says exactly what it is for (S7) ----
+
+
+def draws(set_name: str) -> Iterator[tuple[str, ...]]:
+    """All that is drawn as what a founder carries is passed on, by what it is drawn for."""
+    o = real()
+    for block in o.entry("Species_Morrow")["foundsWith"]:
+        yield ORIGIN, set_name, block["block"], "which variant"
+        for mutation in o.all("MutationDefinition"):
+            named = (ORIGIN, set_name, mutation.name, block["block"])
+            alleles = mutation["appliesTo"] == "Alleles"
+            for occurrence in block["foundsAlleles" if alleles else "foundsSprouts"]:
+                for target in targets(mutation, occurrence):
+                    yield *named, occurrence["address"], target, "whether"
+                    if mutation["does"] in ("Copy", "Extend"):
+                        yield *named, occurrence["address"], target, "which first"
+                    for changed in COORDINATES if mutation["does"] == "Move" else (target,) if mutation["does"] == "Shift" else ():
+                        yield *named, occurrence["address"], changed, "how far"
+
+
+def targets(mutation: Entry, occurrence: Entry) -> list[str]:
+    """What of an occurrence a mutation can happen to: each level of a sprout by itself, and otherwise the whole of it."""
+    if mutation["does"] == "Shift" and mutation["appliesTo"] == "Sprouts":
+        return [level["quality"] for level in occurrence["foundsLevels"] if level["quality"] in (mutation["onlyTo"] or [level["quality"]])]
+    fits = not mutation["onlyTo"] or occurrence.get("gene") in mutation["onlyTo"]
+    return ["all of it"] if fits else []
+
+
+def test_no_two_draws_are_for_the_same() -> None:
+    every = [*draws("First"), *draws("Second")]
+    assert len(every) == len(set(every)) > 100
+    # What the page said before: the origin, the set, the mutation and the address. That gave every level of a bud the same draw.
+    before = [draw[:5] for draw in every if draw[-1] == "whether"]
+    assert len(set(before)) < len(before)
+
+
+def test_shifts_that_meet_are_added_up_before_the_level_is_kept_in_range() -> None:
+    """Hue can be shifted by two mutations at once. One after the other, each kept in range, the result would depend on which came first."""
+
+    def in_range(level: float) -> float:
+        return min(1.0, max(0.0, level))
+
+    together, one_by_one = set(), set()
+    for order in itertools.permutations([0.2, -0.2, 0.05]):
+        together.add(round(in_range(0.9 + sum(order)), 9))
+        level = 0.9
+        for shift in order:
+            level = in_range(level + shift)
+        one_by_one.add(round(level, 9))
+    assert together == {0.95} and len(one_by_one) > 1
+
+
+# ---- Two phones with different rules leave the same alone (S8) ----
+
+
+@dataclass(frozen=True)
+class Phone:
+    """What one version of the game knows of, by the version each came with."""
+
+    version: int
+    known_since: dict[str, int]
+
+    def reads(self, name: str, common: int) -> bool:
+        """Whether something counts as known in what two do together: by the rules both have, and not by those one has."""
+        return self.known_since.get(name, common + 1) <= common
+
+    def can_change(self, block: list[str], common: int) -> bool:
+        return all(self.reads(name, common) for name in block)
+
+
+def test_a_block_with_something_new_is_left_alone_by_both() -> None:
+    old = Phone(1, {"Gene_Nocturnal": 1})
+    new = Phone(2, {"Gene_Nocturnal": 1, "Gene_Whistling": 2})
+    common = min(old.version, new.version)
+    for block in (["Gene_Nocturnal"], ["Gene_Nocturnal", "Gene_Whistling"], ["Gene_Whistling"]):
+        assert old.can_change(block, common) == new.can_change(block, common)
+    assert new.can_change(["Gene_Whistling"], 2) and not new.can_change(["Gene_Whistling"], common)
+
+
+def test_whatever_a_genome_can_name_says_since_when_it_is_known() -> None:
+    o = real()
+    for cls in (
+        "GeneDefinition",
+        "GrowthChannelDefinition",
+        "DirectionDefinition",
+        "BlockDefinition",
+        "RegionDefinition",
+        "SpeciesDefinition",
+    ):
+        assert o.classes[cls].fields["knownSince"].default == 1, cls
+
+
+# ---- Which parts a body has (S9) ----
+
+
+@dataclass(frozen=True)
+class Bud:
+    block: str
+    address: str
+    depth: int
+    twice: bool
+
+
+def parts_shown(buds: list[Bud], most: int) -> list[tuple[str, str, str]]:
+    """The nearest to the core first, then by block and address. A mirrored pair counts as two and fits in together or not at all, and the
+    first that doesn't fit ends it."""
+    shown: list[tuple[str, str, str]] = []
+    for bud in sorted(buds, key=lambda bud: (bud.depth, bud.block, bud.address)):
+        sides = ("Original", "Mirrored") if bud.twice else ("Middle",)
+        if len(shown) + len(sides) > most:
+            break
+        shown += [(bud.block, bud.address, side) for side in sides]
+    return shown
+
+
+def test_what_is_shown_never_depends_on_an_order_and_never_cuts_a_pair() -> None:
+    chance = random.Random(3)
+    buds = [Bud(chance.choice(["Back", "Crown"]), f"s{i}", chance.randint(1, 4), chance.random() < 0.5) for i in range(12)]
+    for most in range(0, 25):
+        first = parts_shown(buds, most)
+        assert len(first) <= most
+        for _ in range(5):
+            assert parts_shown(chance.sample(buds, len(buds)), most) == first
+        assert {part[:2] for part in first if part[2] == "Original"} == {part[:2] for part in first if part[2] == "Mirrored"}
+        for block, address, _ in first:
+            bud = next(bud for bud in buds if (bud.block, bud.address) == (block, address))
+            assert all((o.block, o.address) in {part[:2] for part in first} for o in buds if o.depth < bud.depth)
+
+
+# ---- What a body goes on growing toward (B7) ----
+
+
+def test_a_body_saves_which_variant_it_grows_from() -> None:
+    """Once and for good, and whoever grows it reads that and doesn't draw again."""
+    o = real()
+    scaffolds = o.classes["Scaffolds"]
+    assert scaffolds.write_once and scaffolds.fields["scaffolds"].identified_by == ("block",)
+    writers = [s.name for s in o.systems() if "Scaffolds" in s["writes"]]
+    assert writers == ["System_Starting"] and "Scaffolds" in o.entry("System_Development")["reads"]
+    assert not o.entry("System_Development")["usesChance"]

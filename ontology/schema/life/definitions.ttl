@@ -216,12 +216,12 @@ life:warningSign a owl:ObjectProperty ;
 life:relievedBy a owl:ObjectProperty ;
     rdfs:domain life:IllnessDefinition ;
     rdfs:range life:ActionDefinition ;
-    rdfs:comment "What helps. While one of these is under way for the creature it can't die of this. When it ends that is looked at again." .
+    rdfs:comment "What helps. The creature can't die of this while one of these is under way for it, nor afterwards for as long as an after-effect of that still reaches it. Only once the last has ended is that looked at again." .
 
 life:sparedFrom a owl:ObjectProperty ;
     rdfs:domain life:IllnessDefinition ;
     rdfs:range life:ActionDefinition ;
-    rdfs:comment "What nobody can do to a creature that has it, once the player has seen its warning. One of these that is under way then is broken off." .
+    rdfs:comment "What nobody can do to a creature that has it, once the player has seen its warning. One of these that is under way then is broken off. It never leaves an illness that can kill without an emergency that helps, whatever else the creature has." .
 
 life:fatalAfterHours a owl:DatatypeProperty ;
     rdfs:domain life:IllnessDefinition ;

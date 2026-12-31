@@ -40,6 +40,9 @@
     "ailments": {
       "@type": "@id"
     },
+    "ails": {
+      "@type": "@id"
+    },
     "alleles": {
       "@type": "@id"
     },
@@ -105,6 +108,9 @@
     },
     "badOutcome": {
       "@type": "xsd:boolean"
+    },
+    "became": {
+      "@type": "life:OfferOutcome"
     },
     "beganSecond": {
       "@type": "xsd:integer"
@@ -274,11 +280,17 @@
     "direction": {
       "@type": "@id"
     },
+    "disputed": {
+      "@type": "xsd:boolean"
+    },
     "doer": {
       "@type": "@id"
     },
     "does": {
       "@type": "life:MutationKind"
+    },
+    "doneBy": {
+      "@type": "life:WhichOfTwo"
     },
     "dose": {
       "@type": "xsd:double"
@@ -342,6 +354,9 @@
     },
     "events": {
       "@type": "@id"
+    },
+    "eventsPlayed": {
+      "@type": "xsd:integer"
     },
     "everySeconds": {
       "@type": "xsd:integer"
@@ -468,6 +483,9 @@
     },
     "goodWhen": {
       "@type": "life:RiseOrFall"
+    },
+    "grownFrom": {
+      "@type": "life:WhichOfTwo"
     },
     "growsFrom": {
       "@type": "@id"
@@ -606,6 +624,9 @@
     },
     "kindShare": {
       "@type": "xsd:double"
+    },
+    "knownSince": {
+      "@type": "xsd:integer"
     },
     "lastBoundary": {
       "@type": "xsd:integer"
@@ -809,6 +830,9 @@
     "onsetSecond": {
       "@type": "xsd:integer"
     },
+    "onsets": {
+      "@type": "@id"
+    },
     "openness": {
       "@type": "xsd:double"
     },
@@ -835,6 +859,9 @@
     },
     "ourPet": {
       "@type": "@id"
+    },
+    "ourSide": {
+      "@type": "life:WhichOfTwo"
     },
     "outcome": {
       "@type": "life:Outcome"
@@ -929,12 +956,6 @@
     "primitive": {
       "@type": "life:Primitive"
     },
-    "proposal": {
-      "@type": "@id"
-    },
-    "proposals": {
-      "@type": "@id"
-    },
     "pushEffects": {
       "@type": "@id"
     },
@@ -989,6 +1010,9 @@
     "restingLevel": {
       "@type": "xsd:double"
     },
+    "restoredSecond": {
+      "@type": "xsd:integer"
+    },
     "retryAfterSeconds": {
       "@type": "xsd:integer"
     },
@@ -1003,6 +1027,9 @@
     },
     "scaffoldExpression": {
       "@type": "life:ScaffoldExpression"
+    },
+    "scaffolds": {
+      "@type": "@id"
     },
     "scaledBy": {
       "@type": "@id"
@@ -1027,9 +1054,6 @@
     },
     "seeks": {
       "@type": "@id"
-    },
-    "seenAilment": {
-      "@type": "xsd:integer"
     },
     "seenIn": {
       "@type": "@id"
@@ -1058,11 +1082,17 @@
     "settleSecond": {
       "@type": "xsd:integer"
     },
+    "settled": {
+      "@type": "@id"
+    },
     "sharedExperiences": {
       "@type": "@id"
     },
     "sharedExperiencesKept": {
       "@type": "xsd:integer"
+    },
+    "shares": {
+      "@type": "@id"
     },
     "shortestSeconds": {
       "@type": "xsd:integer"
@@ -1143,6 +1173,9 @@
       "@type": "@id"
     },
     "temper": {
+      "@type": "@id"
+    },
+    "terms": {
       "@type": "@id"
     },
     "thing": {

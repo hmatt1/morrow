@@ -382,7 +382,10 @@ def replaced(key: str, old: object, new: object) -> Callable[[Copy], object]:
 
 
 def thresholds(node: dict) -> None:
-    """Every test asks for a little less at the bottom and a little more at the top."""
+    """Every test asks for a little less at the bottom and a little more at the top. Only the wing is left as it is: a story says which
+    generations can't have it, and that is held to what the limits prove."""
+    if node.get("@id") == "life:Circumstance_BroadWinged":
+        return
     for value in node.values():
         for part in value if isinstance(value, list) else [value]:
             if isinstance(part, dict):
@@ -405,7 +408,10 @@ RETUNED = {
     "founders that carry little": scaled("founderMean", 0.3),
     "families that change four times as fast": scaled("mutationChance", 4),
     "mutations that hardly change anything": scaled("mutationSize", 0.01),
-    "families that gain more at once": limits(additionsPerPassing=2),
+    "families that gain more at once": lambda c: (
+        limits(additionsPerPassing=2)(c),
+        c.retell("wing", lambda told: told["Story"]["mustNever"].pop()),  # a grandchild has room for the wing then
+    ),
     "bodies with more room": limits(mostParts=60, mostOccurrences=40, deepestBranching=9),
     "air that carries less": scaled("fullAt", 1.5),
     "leanings that hardly count": scaled("leaningCounts", 0.01),
@@ -468,8 +474,8 @@ HONEST = {
         "Species_Moss",
         "SpeciesDefinition",
         core="life:Core_Morrow",
-        bodyLimits={"mostParts": 40, "deepestBranching": 8, "mostOccurrences": 40, "additionsPerPassing": 3},
-        foundsWith=[{"block": "life:Block_Back", "foundsSprouts": [_bud()]}],
+        bodyLimits={"mostParts": 40, "deepestBranching": 8, "mostOccurrences": 40, "additionsPerPassing": 1},
+        foundsWith=[{"block": "life:Block_Back", "foundsSprouts": [{**_bud(), "mirrored": True}]}],
     ),
     "eggs that hatch at once": lambda c: (
         c.set("Species_Morrow", hatchesWhen=None),

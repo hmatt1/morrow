@@ -13,8 +13,13 @@ life:Ailment a owl:Class ;
     rdfs:subClassOf life:Record , life:Source ;
     rdfs:comment "One time a creature has an illness. The same illness coming back is another." .
 
+life:ailmentKey a owl:DatatypeProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Ailment life:Onset ) ] ;
+    rdfs:range xsd:string ;
+    rdfs:comment "Which ailment it is, in every copy of its world: made of its patient's key, the world's branch then and its serial. So a warning that was seen never counts for the ailment of somebody else, nor for one that another copy gave the same serial." .
+
 life:illness a owl:ObjectProperty ;
-    rdfs:domain life:Ailment ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Ailment life:Onset ) ] ;
     rdfs:range life:IllnessDefinition ;
     rdfs:comment "What it is ill with." .
 

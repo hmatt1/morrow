@@ -27,17 +27,17 @@
     },
     {
       "@id": "life:FernsChild", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 8640000, "hatchedSecond": 8899200,
-      "whereabouts": { "inPlace": "life:Garden" }, "key": "v1/pairing/child/1", "geneticOrigin": "v1/pairing/origin/1",
+      "whereabouts": { "inPlace": "life:Garden" }, "key": "alder/1/2/v1+reed/1/2/10/child/1", "geneticOrigin": "alder/1/2/v1+reed/1/2/10/origin/1",
       "descent": { "firstParent": "life:Fern", "secondParent": "life:Rush" }
     },
     {
       "@id": "life:FernsGrandchild", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 17280000, "hatchedSecond": 17539200,
-      "whereabouts": { "inPlace": "life:Garden" }, "key": "v2/pairing/child/1", "geneticOrigin": "v2/pairing/origin/1",
+      "whereabouts": { "inPlace": "life:Garden" }, "key": "alder/1/2/v2+teal/1/2/20/child/1", "geneticOrigin": "alder/1/2/v2+teal/1/2/20/origin/1",
       "descent": { "firstParent": "life:FernsChild", "secondParent": "life:Teasel" }
     },
     {
       "@id": "life:GreatGrandchild", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 34300800, "hatchedSecond": 34560000,
-      "whereabouts": { "inPlace": "life:Garden" }, "key": "v3/pairing/child/1", "geneticOrigin": "v3/pairing/origin/1",
+      "whereabouts": { "inPlace": "life:Garden" }, "key": "alder/1/2/v3+glen/1/2/30/child/1", "geneticOrigin": "alder/1/2/v3+glen/1/2/30/origin/1",
       "descent": { "firstParent": "life:FernsGrandchild", "secondParent": "life:Vetch" },
       "firstSet": {
         "blocks": [
@@ -148,11 +148,11 @@
     { "@id": "life:Elder", "@type": "Outsider", "key": "elm/1/5", "geneticOrigin": "elm/1/5", "descent": { "foundedIn": "elm" } },
     { "@id": "life:Gorse", "@type": "Outsider", "key": "glen/1/5", "geneticOrigin": "glen/1/5", "descent": { "foundedIn": "glen" } },
     {
-      "@id": "life:VetchsParent", "@type": "Outsider", "key": "w1/pairing/child/1", "geneticOrigin": "w1/pairing/origin/1",
+      "@id": "life:VetchsParent", "@type": "Outsider", "key": "dell/1/2/w1+elm/1/2/40/child/1", "geneticOrigin": "dell/1/2/w1+elm/1/2/40/origin/1",
       "descent": { "firstParent": "life:Dock", "secondParent": "life:Elder" }
     },
     {
-      "@id": "life:Vetch", "@type": "Outsider", "key": "w2/pairing/child/2", "geneticOrigin": "w2/pairing/origin/2",
+      "@id": "life:Vetch", "@type": "Outsider", "key": "dell/1/2/w2+glen/1/2/50/child/2", "geneticOrigin": "dell/1/2/w2+glen/1/2/50/origin/2",
       "descent": { "firstParent": "life:VetchsParent", "secondParent": "life:Gorse" }
     }
   ]

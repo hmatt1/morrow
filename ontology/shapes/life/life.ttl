@@ -183,7 +183,8 @@ life:AilmentShape a sh:NodeShape ;
     sh:closed true ;
     sh:ignoredProperties ( rdf:type ) ;
     sh:property life:SerialField ;
-    sh:property [ sh:path life:illness ; sh:class life:IllnessDefinition ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property life:AilmentKeyField ;
+    sh:property life:IllnessField ;
     sh:property [ sh:path life:onsetSecond ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:playerSawSecond ; sh:datatype xsd:integer ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:endedSecond ; sh:datatype xsd:integer ; sh:maxCount 1 ] .

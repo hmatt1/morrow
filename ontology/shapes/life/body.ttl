@@ -13,7 +13,7 @@ life:SpeciesShape a sh:NodeShape ;
     sh:targetClass life:SpeciesDefinition ;
     sh:closed true ;
     sh:ignoredProperties ( rdf:type ) ;
-    sh:property life:SummaryField , life:KeptForField ;
+    sh:property life:SummaryField , life:KeptForField , life:KnownSinceField ;
     sh:property [ sh:path life:core ; sh:class life:CoreDefinition ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:foundsWith ; sh:class life:FoundingBlock ] ;
     sh:property [ sh:path life:bodyLimits ; sh:class life:BodyLimits ; sh:maxCount 1 ] ;
@@ -45,16 +45,14 @@ life:RegionShape a sh:NodeShape ;
     sh:targetClass life:RegionDefinition ;
     sh:closed true ;
     sh:ignoredProperties ( rdf:type ) ;
-    sh:property life:SummaryField , life:KeptForField .
+    sh:property life:SummaryField , life:KeptForField , life:KnownSinceField .
 
 life:BodyLimitsShape a sh:NodeShape ;
     sh:targetClass life:BodyLimits ;
     sh:closed true ;
     sh:ignoredProperties ( rdf:type ) ;
-    sh:property [ sh:path life:mostParts ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ] ;
-    sh:property [ sh:path life:deepestBranching ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ] ;
-    sh:property [ sh:path life:mostOccurrences ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ] ;
-    sh:property [ sh:path life:additionsPerPassing ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ] .
+    sh:property life:DeepestBranchingField , life:MostOccurrencesField , life:AdditionsPerPassingField ;
+    sh:property [ sh:path life:mostParts ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ] .
 
 # =============================================================================
 # How a part grows
@@ -64,7 +62,7 @@ life:GrowthChannelShape a sh:NodeShape ;
     sh:targetClass life:GrowthChannelDefinition ;
     sh:closed true ;
     sh:ignoredProperties ( rdf:type ) ;
-    sh:property life:SummaryField , life:KeptForField , life:DevelopsDuringField , life:StartingLevelField ;
+    sh:property life:SummaryField , life:KeptForField , life:KnownSinceField , life:DevelopsDuringField , life:StartingLevelField ;
     sh:property [ sh:path life:halfLifeHours ; sh:datatype xsd:double ; sh:minExclusive 0.0 ; sh:minCount 1 ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:primitive ; sh:datatype life:Primitive ; sh:minCount 1 ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:joinsAt ; sh:datatype xsd:double ; sh:minExclusive 0.0 ; sh:maxCount 1 ] .
@@ -78,7 +76,7 @@ life:DirectionShape a sh:NodeShape ;
     sh:targetClass life:DirectionDefinition ;
     sh:closed true ;
     sh:ignoredProperties ( rdf:type ) ;
-    sh:property life:SummaryField , life:KeptForField , life:DevelopsDuringField ;
+    sh:property life:SummaryField , life:KeptForField , life:KnownSinceField , life:DevelopsDuringField ;
     sh:property [ sh:path life:favors ; sh:class life:GrowthChannelDefinition ; sh:minCount 1 ] ;
     sh:property [ sh:path life:leaningCounts ; sh:datatype xsd:double ; sh:minCount 1 ; sh:maxCount 1 ] .
 
@@ -190,6 +188,13 @@ life:DirectionEvidenceShape a sh:NodeShape ;
     sh:ignoredProperties ( rdf:type ) ;
     sh:property life:DirectionField ;
     sh:property [ sh:path life:gathered ; sh:datatype xsd:double ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:ScaffoldShape a sh:NodeShape ;
+    sh:targetClass life:Scaffold ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:BlockField ;
+    sh:property [ sh:path life:grownFrom ; sh:datatype life:WhichOfTwo ; sh:minCount 1 ; sh:maxCount 1 ] .
 
 life:CommittedMeasureShape a sh:NodeShape ;
     sh:targetClass life:CommittedMeasure ;

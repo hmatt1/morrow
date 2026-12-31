@@ -21,6 +21,13 @@ life:Heritable a owl:Class ;
     rdfs:subClassOf life:Definition ;
     rdfs:comment "Whatever inherited material can hold a level of: a gene in an allele, a growth channel or a direction in a sprout." .
 
+life:knownSince a owl:DatatypeProperty ;
+    life:defaultsTo 1 ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Heritable life:BlockDefinition life:RegionDefinition life:SpeciesDefinition ) ] ;
+    rdfs:range xsd:integer ;
+    life:unit life:Count ; life:moreMeans "fewer phones know it" ;
+    rdfs:comment "The version of the rules that first had it. When two phones pair under older ones it counts as unknown on both, so both leave alone the same blocks. It is only ever given to what is new, and never changed." .
+
 life:GeneDefinition a owl:Class ;
     rdfs:subClassOf life:Quantity , life:Heritable ;
     life:idPrefix "Gene" ;
@@ -62,7 +69,7 @@ life:FoundingBlock a owl:Class ;
     rdfs:comment "What a founder's block holds, in both of its sets. Species that give the same address on purpose say that it is the same inherited thing." .
 
 life:block a owl:ObjectProperty ;
-    rdfs:domain [ a owl:Class ; owl:unionOf ( life:FoundingBlock life:Block life:BodyPart life:CommittedMeasure life:CommittedDirection life:CommittedJoin life:PartClaim life:MeasureObservation ) ] ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:FoundingBlock life:Block life:BodyPart life:Scaffold life:CommittedMeasure life:CommittedDirection life:CommittedJoin life:PartClaim life:MeasureObservation ) ] ;
     rdfs:range life:BlockDefinition ;
     rdfs:comment "Which block it is, or that its sprout is in. It is part of the full address of everything there." .
 
@@ -193,13 +200,13 @@ life:mutationChance a owl:DatatypeProperty ;
     rdfs:domain life:MutationDefinition ;
     rdfs:range xsd:double ;
     life:unit life:Probability ; life:moreMeans "families change faster" ;
-    rdfs:comment "The chance that it happens to an occurrence each time that is passed on, or for a Shift in a sprout to each of its levels. Its scaledBy make it smaller, and they read the genes of the parent that passes it on." .
+    rdfs:comment "The chance that it happens to an occurrence each time that is passed on, or for a Shift in a sprout to each of its levels. Each of these is a draw of its own. Its scaledBy make it smaller, and they read the genes of the parent that passes it on." .
 
 life:mutationSize a owl:DatatypeProperty ;
     rdfs:domain life:MutationDefinition ;
     rdfs:range xsd:double ;
     life:unit life:Level ; life:moreMeans "what changes changes further" ;
-    rdfs:comment "The furthest it can take a level, or a sprout's place, up or down. Only a Shift and a Move have one." .
+    rdfs:comment "The furthest it can take a level, or each coordinate of a sprout's place, up or down. When several happen to the same one they are added up first. Only a Shift and a Move have one." .
 
 # =============================================================================
 # A saved genome
@@ -276,12 +283,12 @@ life:InheritedLevel a owl:Class ;
 
 life:Unknown a owl:Class ;
     rdfs:subClassOf life:Record ;
-    rdfs:comment "Something made under other rules, that names what this version of the game lacks. It is kept exactly as it came and handed on so. It is never read, changed or guessed at, and never counts as absent." .
+    rdfs:comment "Something made under other rules, that names what this version of the game lacks. It is kept exactly as it came and handed on so. It is never read, changed or guessed at, and never counts as absent. A version that does know the name reads the content as if it were written in its place." .
 
 life:unknowns a owl:ObjectProperty ;
     rdfs:domain [ a owl:Class ; owl:unionOf ( life:GeneSet life:Block life:Appearance ) ] ;
     rdfs:range life:Unknown ;
-    rdfs:comment "What is in it that this version doesn't know. A block with any is inherited whole and never mutated." .
+    rdfs:comment "What is in it that this version doesn't know, or in a pairing what the rules it was agreed under don't. A block with any is inherited whole and never mutated." .
 
 life:unknownName a owl:DatatypeProperty ;
     rdfs:domain life:Unknown ;

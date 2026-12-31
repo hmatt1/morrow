@@ -18,18 +18,25 @@ The rules must be able to produce these, without content that names them:
 7. **Time away.** The same inputs give the same life, however the app was opened and closed.
 8. **Friend.** Met again a month later under another name and looking different, it is known by its key and remembered.
 9. **Stranger.** It looks just like a friend, so a pet goes up to it. It is somebody else, and there is no egg.
-10. **One-sided.** Two romp. One comes to like the other, who is too tired to learn anything. No egg, and nobody is told why.
+10. **One-sided.** Two romp. One comes to like the other. That one likes everybody by hearsay, and is too tired to learn anything of its
+    own. No egg, and nobody is told why.
 11. **Lost connection.** Both agreed, one yes got lost, and the game was updated meanwhile. The same egg comes, once.
-12. **Twins.** One genome in two homes grows two bodies.
-13. **Two eggs.** A warm egg and a cool one give different hatchlings, and neither can die.
-14. **The wing.** Four generations for one joined surface. No founder, child or grandchild has room for it.
-15. **Stove.** Two are cold, one of them near a stove. It gets warm and calm without touching it, and thinks well of that stove.
-16. **Door.** In January a shut door keeps the cold out of one room, and an open one lets it into the other.
-17. **Last place** (hard limit). A pairing and a move want it. One gets it, and the egg that was promised comes all the same.
-18. **Crowded home** (crowding). Two fatal wounds at once, and one player saves both. The other home is untouched.
+12. **Restored phone.** Both agreed, one phone was lost, and its world goes on from a save older than that. The same egg comes, once.
+13. **Twins.** One genome in two homes grows two bodies.
+14. **Two eggs.** A warm egg and a cool one give different hatchlings, and neither can die.
+15. **The wing.** Four generations for one joined surface. No founder, child or grandchild has room for it.
+16. **Stove.** Two are cold, one of them near a stove. It gets warm and calm without touching it, and thinks well of that stove.
+17. **Door.** In January a shut door keeps the cold out of one room, and an open one lets it into the other.
+18. **Last place** (hard limit). A pairing and a move want it. One gets it, and the egg that was promised comes all the same.
+19. **Full house** (hard limit). Nobody gets into it, not even asleep in a box that is carried there in another.
+20. **Crowded home** (crowding). Two fatal wounds at once, and one player saves both. The other home is untouched.
 
 A story can be told in several worlds, each with its own clock. Each says who is in it, what gets there, what is lost on the way and when its
-rules change. The last two are told with a direction (section 11) laid over the samples.
+rules change. The last three are told with a direction (section 11) laid over the samples.
+
+What a story says of its past must have been possible: how many sprouts its families can have gained, how old parents were, and
+how long eggs took. That some generation can never be something is held to what the limits prove, so retuning those can ask for
+another story.
 
 ## 1. Kinds of thing
 
@@ -51,13 +58,14 @@ each other or agree on names everyone by key.
 - `worldKey` is drawn once, and `branch` at the start and again whenever a restored copy goes on. Both come from true chance, never the
   seed.
 - A founder's or home's key is its worldKey, the branch it began under and its serial, joined by `/`. A child's is its pairing's key and its
-  place in that.
+  place in that. An offer's is its home's key and a part from true chance, a pairing's those of its two offers, and an ailment's its
+  patient's key, the branch and its serial.
 - Keys are compared whole. Two histories that claim one key are a conflict, and nothing is merged. The two can meet, but not pair.
 - `geneticOrigin` is the one conception a genome came from: a founder's key, or what the pairing gave. Twins share one. It needn't
   be anyone's key.
 - An Outsider is one record for each key. No system runs for it, and nothing done here can name it. It takes part only in what a visit agreed
   on (section 12). What isn't known of its lineage is missing, and can be filled in once. A founder is known to have no parents, which is
-  something else.
+  something else. That two histories told it differently is saved too (`disputed`), and never ends.
 - `Pethood` says that a creature is a pet, for good. The game's protections come from that and not from being followed one by one.
 - `PetName` is what the player calls it. It says nothing about who it is.
 
@@ -125,7 +133,7 @@ current exposure. A quantity the entity doesn't have fails its test, is 0 in a f
 a Centered curve. So having no such gene is different from having it at 0.
 
 Of a guest only visible states can be read, as last seen (`LastSeen`), and never what it expects. What it is, for what is expected of its
-kind, is there too.
+kind, is there too. If its home didn't say, nothing is expected of it for its kind. `firsthand` never looks at a kind.
 
 **Self** is: in an influence, drive or dimension, the entity itself; in a pairing, a home's own creature; in a home's policy, that home; in an action, the Doer; in `declinedWhen`, Other; in a thing or place
 kind, that thing or place; in an illness, the ill creature; in a happening, its place.
@@ -241,13 +249,19 @@ trace deadline, ailment deadline, or an intent to settle. A **step** [s, t) goes
 **Inputs** are records: id, second, sequence number, payload. The same id twice does nothing. All inputs of one second are applied
 together, so the second still being lived is never processed: advancing to now stops before it. An input for a second already done takes
 effect at the earliest one that isn't. If the device clock goes back, the world waits.
+- An applied input is remembered for `inputsKeptHours`. One whose second is longer ago than that, by the world's own clock, is refused,
+  because it could have been applied and forgotten. So nothing a player asked for is ever done twice.
+- What another phone tells is stamped with the second at which it gets here, so that isn't enough for it. It is recognized by its own
+  keys: a visit, the number of an event, an offer, a pairing.
+- A message that needs something that isn't here yet waits among the pending inputs, for as long as those are kept.
+- A world in which nothing has been lived has no `lastBoundary`. Its first inputs are those of second 0.
 - **Requests**, from the player: Act, Stop, AddThing, MoveThing, RemoveThing, AddPlace, AddPassage, AddCaretaker, EstablishHome, ChangePolicy,
   MoveCreature, NamePet, Found (only in the world's first second), Consent, Withdraw, ClaimEgg, ClockOffset, WarningSeen, ConfirmAbsence
   (needed before the world crosses a gap longer than `longestTrustedAbsence`). None can name what a creature inherits or how it is to grow.
-- **Messages**, from another phone: Meet, VisitEvent, VisitEnds, OfferArrives, ProposalArrives, Refusal. No player writes one.
+- **Messages**, from another phone: Meet, VisitEvent, VisitEnds, OfferArrives, ApprovalArrives, Refusal. No player writes one.
 
-True chance (`worldKey`, `branch`, each phone's part of a `visitKey`, `chanceHalf`) is drawn by the app and comes in with an input, so replaying
-the inputs still gives the same life.
+True chance (`worldKey`, `branch`, each phone's part of a `visitKey` and of an `offerKey`) is drawn by the app and comes in with an input, so
+replaying the inputs still gives the same life.
 
 **Advancing** never makes a boundary, so when the app was open changes nothing.
 
@@ -291,23 +305,29 @@ alleles (a gene and a level) and sprouts (where a part is attached, how it is tu
 - **Founders.** Each of the two sets is drawn by itself: founderMean + founderSpread x t, t from a triangle on -1 to 1 peaked at 0, clamped.
 - **Passing on.** For each block, one of the parent's two, whole, with equal chance. If one of its sets lacks the block, that is what is
   passed on half of the time. A block that holds an `Unknown` stops here: it is handed on as it is.
-- **Mutating.** Each `MutationDefinition` gets one draw for each occurrence it fits (a Shift in sprouts one for each level), with chance
-  mutationChance x scaledBy, read from the parent's genes. All look at the block as it was received. Then, in this order: Shift and Move
-  add a uniform draw within +/- mutationSize, a level clamped and a turn going round; Copy adds the same at the same place; Extend adds
-  one with the same levels at the far end of its source (`along` 1, not mirrored); Lose takes out what was there before, if nothing is
-  attached to it by now. New sprouts beyond additionsPerPassing, chosen in a drawn order, don't happen, nor does anything past
-  mostOccurrences or deepestBranching.
-- All these draws are keyed by the genetic origin, the set, the mutation and the address, so twins get the same.
+- **Mutating.** Each `MutationDefinition` happens or doesn't to each occurrence it fits (a Shift in sprouts to each level), with chance
+  mutationChance x scaledBy, read from the parent's genes. All look at the block as it was received. Then, in this order:
+  1. Shift and Move: how far is a uniform draw within +/- mutationSize, for a Move one for each coordinate. All that fall on the same level
+     or coordinate, by whatever mutations, are added up first. Then a level is clamped, once, and a turn goes round.
+  2. Copy adds the same at the same place. Extend adds one with the same levels at the far end of its source (`along` 1, not mirrored).
+     They come in the order of a draw each has for that. One that would go past additionsPerPassing, mostOccurrences or deepestBranching
+     doesn't happen, and the next is looked at.
+  3. Lose takes out what was there before, if nothing is attached to it by now.
+- **Every draw says exactly what it is for:** genetic origin / set / mutation / block / address / which level or coordinate / whether, how far, or
+  which first. Which variant of a block is passed on has origin / set / block. So no two are ever the same draw, and twins get the same.
 
 ### Growing a body
 
 A body is the species' core with parts on it. No mutation touches the core. A genome says nothing about minds, actions or homes.
 
-- **Which parts.** Starting takes one variant of each block, by its `scaffoldExpression`: the one with more sprouts (Fuller) or with fewer
-  (Sparer), and between equals one drawn from the genetic origin. The other stays in the genome. Each sprout gives a part, and one more on
-  the other side if it or anything it is on is mirrored: never more than two. A sprout on a region the core lacks, or where that takes no
-  parts, doesn't grow, nor does what is on it. If there are more than mostParts, the ones nearest the core come first, then by block and
-  address. After that no part comes or goes. The saved body is the truth and is never grown again.
+- **Which variant.** Starting takes one of the two variants of each block, by its `scaffoldExpression`: the one with more sprouts (Fuller) or
+  with fewer (Sparer), and between equals one drawn from the genetic origin. `Scaffolds` says which, for good. What parts go on
+  growing toward is read there, and that choice is never worked out again. The other variant stays in the genome.
+- **Which parts.** Each sprout gives one part, in the `Middle`, or two if it or anything it is on is mirrored: an `Original` and a
+  `Mirrored` one, never one without the other. A sprout on a region the core lacks, or where that takes no parts, doesn't grow, nor does
+  what is on it. They come in the order of how many parts are below them, then block, then address, each compared letter by letter. A pair
+  counts as two and fits in whole or not at all. With the first that doesn't fit in mostParts it ends. After that no part comes or goes.
+  The saved body is the truth and is never grown again.
 - **Measures.** A part has the channels its sprout names, each from startingLevel. A measure moves as a state does (section 6), with the
   sprout's level as its rest, the channel's half-life, and the pushes on it. Only the time is cut: h x plasticity instead of h.
 - **Directions.** Evidence starts at leaning x `leaningCounts`; pushes x plasticity add to it, and it never falls below 0. When their
@@ -458,8 +478,10 @@ A `HomeKindDefinition` has the places it `opensWith`, a first `policy`, and `mos
 that of the place it is in, so a move to a place of another home moves both at once. A creature goes only between places of its own home by
 itself, and through its passages if it has any (section 8). Guests aren't residents. A home opens with no passages: the player joins its places.
 
-- **Coming to live there.** Founding, MoveCreature from another home, and reserving a place for a child each ask the policy's `admitWhen`, with
-  the readings as they would be afterwards. Inputs of one second are settled in their order, each seeing what the one before did. So of two
+- **Coming to live there.** What counts is where a resident would live afterwards, whatever brings them: founding, being moved, being held by
+  whoever moves, or being inside a thing that is moved, or in one inside that, however deep. Before anything is moved, all who would have
+  another home by it are looked at together. If that home's `admitWhen` doesn't pass, with the readings as they would be with all of them
+  there, nothing moves at all. Reserving a place for a child asks the same. Inputs of one second are settled in their order, each seeing what the one before did. So of two
   that want the last place the earlier gets it, and in a replay the same one.
 - Never asked about: residents, a child whose place is reserved, and anyone at all when the policy changes.
 - How large a family gets is only ever said in data. A **direction** is a folder of `ontology/samples/directions` laid over the samples: what it
@@ -472,59 +494,116 @@ itself, and through its passages if it has any (section 8). Guests aren't reside
 
 **A visit.** Each phone runs only its own pet. `Meet` opens a visit under a `visitKey` made of a part from each phone, and brings the friend's
 `Introduction`: its key, looks, portraits it cares to show, and lineage as far back as is known. Whoever has no Outsider with that key yet gets
-one.
+one. It also says of which world and which copy of that the friend comes (`theirWorldKey`, `theirBranch`), because no other key says so.
 
+- **What crosses names nobody by id.** The two pets are the First and the Second, by whose phone drew the part that comes first in the
+  `visitKey`. Each phone knows which is its own (`ourSide`), and turns sides into its own ids. The build refuses an id in anything both keep.
 - While it lasts, our pet decides as always, and may want something with the guest. That isn't settled here. The app asks the other phone, and
-  what both agree happened gets to each world as a `VisitEvent`, numbered in order. The next one is applied once the one before is over.
-- Receiving puts it in `Visits.playing`, from now on for as long as it lasted. Surrounding gives our pet what the action emits to its role, by our
-  rules. Resolving ends it with the outcome that was agreed, and Learning credits the guest as its partner.
+  what both agree happened gets to each world as a `VisitEvent`. What is in `shares` is the same on both, letter for letter, and numbered. What
+  only this phone saw of the guest comes beside it and goes to `LastSeen`.
+- Receiving puts what both agreed on into the visit's `events`, whenever it comes, also after the visit is over. The same number again does
+  nothing. `eventsPlayed` says how many of them have been begun: the rest wait, each until those before it are here and over.
+- What is played is `Visits.playing`. It names its visit and event, so a world that was saved in the middle knows what to go on with. A world
+  plays one at a time, whichever visit it is of. Surrounding gives our pet what the action emits to its role, by our rules. Resolving ends it
+  with the outcome that was agreed, and Learning credits the guest as its partner.
 - An event is sent on once the other phone has it. The last may be known to one phone only. That does no harm, because nothing is owed for it.
-- `VisitEnds` closes it, whether they parted or lost each other.
+- `VisitEnds` closes it, whether they parted or lost each other. A world that goes on from a save first ends whatever visit was under way.
 
 **Kinship.** From each of the two go back `notWithin` generations, itself being generation 0. If the two sets share a key or a genetic origin,
-they are kin. If a parent or an origin in there is unknown, or was told in two ways that contradict each other, that isn't known, and counts
-like kin.
+they are kin. If a parent or an origin in there is unknown, that isn't known, and counts like kin.
+- Whoever is told of in two ways that contradict each other is `disputed`, for good: that is saved with the lineage and told along with it. A
+  disputed one is unknown in every generation that counts, the last one too.
+- What was agreed on is judged by itself: by the `lineages` both sides brought and the `terms` in it. Neither newer rules nor anything told
+  later can make it wrong.
 
-**A pairing**, step by step. Each is saved before anything is sent, and each message can come late, twice or never:
+**A pairing.** Each time a player says yes, their home makes an offer under an `offerKey` that nobody ever drew before. A pairing is what comes of
+two offers and of nothing else: its key is `offerKey+offerKey` in the order of its sides, and its children's keys and origins are made of
+that. So another try is another pairing with other children, and whatever is said about one says nothing about another.
 
-| # | In each home | Then it has |
+**What a home can be in** about one visit:
+
+| State | What is saved | Its place |
 | --- | --- | --- |
-| 1 | The player's `Consent` comes. Everything `PairingDefinition` asks of our own pet is looked at: play in this visit, `liking`, `alsoWhen`. The policy is asked for a place. If any says no, a `Refusal` goes out, with no reason | A `Reservation`, and our `Offer`: the parent's whole genome and our half of the chance |
-| 2 | The other's `Offer` is here too. Kinship is looked at, and whether every genome can be read. If not, a `Refusal` | The whole `Pairing`, worked out from the two offers alone, and our `Proposal` approving it |
-| 3 | The other's `Proposal` comes, and approves the very same | The `Pairing`, final and for good. Offers and proposals go |
-| 4 | `ClaimEgg` names our child | A `Delivery`, for good. The reservation goes, and the egg begins |
+| Open | Nothing of its own. Perhaps the other's offer, which waits for the player | none |
+| Offered | Its `Offer` | kept |
+| Approved | The whole `Pairing`, for good | kept |
+| Final | The same, `Settled` as Final | kept until the child is claimed |
 
-- Both work out the same: the side whose parent's key sorts first is `firstSide`, its home gets child 1, and all chance is a pure function of both
-  halves joined in that order, the genetic origin, and what is being drawn (section 7). Siblings have one genetic origin each, twins share one.
-  Each child has the species of one parent, drawn the same way.
-- **The last message can always get lost.** Whoever has both proposals is final and can claim, though the other phone is never seen again.
-  Whoever has only its own can't know whether the other is final, so it keeps the proposal and the place, and asks again whenever the phones
-  meet. The final side answers from its record. The wait ends with that, with a Refusal, or when the player withdraws. After withdrawing, a late
-  yes does nothing here, and the other home keeps its child.
-- A Refusal is sent only by a home that hasn't approved, and drops its own offer. If its player consents again, that is with a new half of the
-  chance, so the pairing comes out differently and no old yes matches it. So nobody frees a place for an egg that was agreed on.
-- A restored copy has only what was saved by then. If two copies live on and both claim one child, that is one key in two histories.
-- What a phone doesn't know is kept in `Unknown` and handed on. If a block holding any would have to be drawn for a body to grow, a genome can't be
-  read safely.
-- With one home there is one offer from each parent and one approval, at once, without a visit. Only rules Game 8 and Game 9 stand against that.
+Refused, Withdrawn and Ended are ways back to Open. They are noted in `Settled` for good, and a pairing that was approved stays saved.
+
+**What each message does**, and what the player asks. Everything is saved before anything is sent:
+
+| What comes | Open | Offered | Approved | Final |
+| --- | --- | --- | --- | --- |
+| `Consent` | Our own pet is looked at, and the policy is asked for a place. All well: Offered, and the offer is sent. If theirs is here, both are looked at. If not all is well, theirs is refused | nothing | nothing | nothing |
+| `OfferArrives` | It waits for our player, unless we refused it before: then we do again | Both are looked at. All well: Approved, and the approval is sent. If not: theirs is refused, and ours is Ended | nothing if it is in what we approved. Any other is refused | nothing, or refused, the same way |
+| `ApprovalArrives` | A late yes, see below | The same as their offer, and then Final | Of the same pairing: Final. Of another: their offer is refused | nothing if it is of the same. Of another: their offer is refused |
+| `Refusal` | nothing | Open, Refused | Open, Refused | nothing |
+| `Withdraw` | nothing | Open, Withdrawn | Open, Withdrawn. The approval stands | nothing |
+| `VisitEnds` | Their offer goes | Open, Ended | nothing | nothing |
+| `ClaimEgg` | nothing | nothing | nothing | The egg begins, once. A `Delivery`, for good |
+
+- **Looking at two offers:** whether the two are kin, whether every genome can be read, whether both name the same rules. Then the pairing is
+  worked out from the two alone.
+- **To refuse** an offer is for good. This home notes it, and never approves anything with it. It sends a `Refusal` that names the offer and no
+  reason. So one that comes late can end nothing but what it is about.
+- **A late yes** to an offer that isn't open any more. If our player gave that up, nothing comes of it, and when we had never approved it their
+  offer is refused. If we did approve it, it is Final now, and its place comes back without asking. If we never did, because the visit ended
+  first, it is looked at as their offer, the policy is asked for a place, and it is Final. An offer nobody here knows of is taken
+  so only by a copy that was once restored (`restoredSecond`), and refused by any other. Without room nothing is answered: it will come again.
+- **One visit, one pairing.** While something of a visit is Approved or Final, nothing else of it is.
+- **One offer, one pairing.** One that is in a pairing we approved goes into no other, whatever became of that. So a repeated one does
+  nothing, and a yes that has it in another pairing is answered like any that comes to nothing: their offer is refused.
+- **Nothing is ever asked.** Whenever two homes `Meet`, on whatever visit, each sends every approval again that it ever gave the other, also of
+  what its own player gave up.
+
+What that comes to when things go wrong:
+
+| What happens | What comes of it |
+| --- | --- |
+| Something is lost | An offer or a refusal ends with the visit. An approval comes again at the next meeting, and so does the answer to it |
+| Something comes twice | It finds the state it brought about, where it does nothing |
+| Something comes late, or before what it follows | An approval holds all that its offer would have brought. A `VisitEvent` or an offer whose visit hasn't begun here waits in `PendingInputs` |
+| The last yes is lost, and one phone never comes back | Who has both can claim. Who has only its own can't know, and keeps its place until they meet or the player withdraws |
+| One home gives up | It loses its own child and nothing else. The other still gets its yes, and has its own |
+| A phone goes on from an older save | New offers have new keys. What it forgot it is told again by the other home's approvals, and it comes to the very same children |
+| Two copies live on | Each can have its own home's child. That is one key in two histories: they can meet, but not pair |
+
+So after any of this, in any order: nobody gets two of one egg, no child is ever told two ways, whoever both agreed on can still be claimed by
+each home that hasn't given it up, no place stays reserved for nothing, and relatives never pair. `tools/tests/test_agreement.py` plays this
+table through random stories and looks for just that, and shows that no rule in it can be left out.
+
+- **What both work out the same.** The side whose parent's key sorts first is `firstSide`, its home gets child 1, and all chance is a pure function
+  of the genetic origin and what is being drawn (section 7). Siblings have one genetic origin each, twins share one. Each child has the
+  species of one parent, drawn the same way.
+- **By which rules.** Those of the visit's `commonRules`, which the offers name: their numbers, their mutations and their method. A phone keeps
+  every version it still pairs under. Without one in common two can play but not pair.
+- **What only one of them knows** counts as unknown on both. Before anything is drawn, whatever came after the common rules (`knownSince`) is
+  written as `Unknown`, also by the phone that knows it. So both leave alone the same blocks and write the same pairing. If such a
+  block would have to be chosen for a body to grow, a genome can't be read safely.
+- With both in one home there is one offer from each parent, for each of which the player says yes, and one approval, at once, without a visit.
+  Only rules Game 8 and Game 9 stand against that.
 - We check form and limits. A changed app can still lie about its own pet.
 
 ## 13. Illness and death
 
 `IllnessDefinition`: `setsInWhen` and `clearsWhen` tests, `emits`, `warningSign`s, `relievedBy` actions, `sparedFrom` actions, and if fatal
-`fatalAfterHours` and `rescueHours` (at least 24). Record `Ailment`: own id, illness, onset, `playerSaw`, ended. An illness that
-comes back is a new ailment.
+`fatalAfterHours` and `rescueHours` (at least 24). Record `Ailment`: own id and key, illness, onset, `playerSaw`, ended. An illness
+that comes back is a new ailment.
 
-- `playerSaw` comes from the WarningSeen input, which names the ailment: the player had the warning on screen in the app, or
+- `playerSaw` comes from the WarningSeen input, which names the ailment by its `ailmentKey`. That has the patient and the branch in it, so a
+  warning from before a restore counts for nobody else. The player had the warning on screen in the app, or
   acted on it from a widget or notification. A notification merely sent doesn't count, because iOS can't tell us it was seen.
   Only the first counts.
 - An ailment can kill from max(onset + fatalAfterHours, playerSaw + rescueHours). Without `playerSaw` it never can: the
   creature stays critically ill, and goes on aging and living in the world.
-- At a boundary, recovery and any help that starts there come before death. While a relieving activity is under way the
-  creature can't die of that ailment; when it ends, that is looked at again.
+- At a boundary, recovery and any help that starts there come before death. The creature can't die of an ailment from the start of an
+  activity that relieves it until the last after-effect of that has ended: a dressing works for hours after it was put on. Dying reads
+  both. Only then is it looked at again.
 - From `playerSaw` until it clears, nobody can start what the illness is `sparedFrom` on the creature, and what is under way of that ends.
-- Every fatal illness has a relief that is an emergency. So with ten pets in danger each has its own warning and its own time, and all ten can be
-  helped in the same second.
+- Every fatal illness has a relief that is an emergency, and that nothing a creature can have at the same time is `sparedFrom`. No emergency
+  makes a fatal illness worse in anyone it reaches, whoever looks on included, at once or by what it leaves behind. So with ten pets in
+  danger each has its own warning and its own time, and all ten can be helped in the same second, in one room.
 - If several can kill, the earliest deadline wins, then the lowest id. `Death` is one write-once record: second, ailment, others
   then active.
 - Dying writes only that and the portrait. What the creature was doing, or what was being done to it, is ended by Resolving at the next
@@ -540,7 +619,8 @@ soon as the world goes on under the new rules: a creature from Starting, and a t
 Wearing. Checking retired names, addresses of founders included, starts with the first release.
 
 What a save or a friend holds that this version lacks is kept as `Unknown`: its name, the rules it was made under, and its content letter
-for letter. It isn't read, changed, guessed at or counted as absent.
+for letter. It isn't read, changed, guessed at or counted as absent. Once a version knows the name, it reads the content where it is.
+Whatever a genome can name says in `knownSince` which version first had it, so that a newer phone knows what an older one doesn't.
 
 A `Portrait` keeps how a creature looked when a stage began, when it hatched and when it died: measures, joins, visible states and its age. That
 can't be worked out later. An age means the same in every world, so a portrait can be shown to a friend.
@@ -550,25 +630,26 @@ can't be worked out later. An age means the same in every world, so a portrait c
 | Component | ownedBy | Holds | Written by |
 | --- | --- | --- | --- |
 | Origin | World | seed, worldKey, created at (seconds since 1970), rules version; write-once | the app, at creation |
-| Branch | World | which copy of the world this is | the app, at creation and after a restore |
+| Branch | World | which copy of the world this is, and when it was last restored | the app, at creation and after a restore |
 | Clock | World | last boundary, local offset, next id | the stepper, Receiving |
 | PendingInputs | World | list of Input, untilEnded | the app, Receiving |
 | Passages | World | list by the two places, keptForGood: kind, openness | Receiving, Resolving |
 | HappeningsUnderWay | World | list: id, happening, place if any, starts, ends | Surrounding |
 | AfterEffects | World | list: id, signal, level, receiver, action, participants, ends | Resolving |
 | Occurrences | World | list, keepsHours: action or happening, participants, place, second, outcome | Resolving, Surrounding |
-| Visits | World | list by visitKey, keptForGood: both pets, homes, common rules, events; and what the two are doing | Receiving, Resolving |
-| Proposals | World | lists, untilEnded: offers by pairing and parent; approvals by pairing and home, each with the whole pairing | Receiving |
-| Pairings | World | list by pairingKey, keptForGood: both sides, each child with its key, home, origin and genome; write-once | Receiving |
+| Visits | World | list by visitKey, keptForGood: both pets, homes and worlds, our side, common rules, events, how many were begun; and what is being played, of which visit and event | Receiving, Resolving |
+| Offers | World | list by offerKey, untilEnded: ours, and theirs that wait for our player | Receiving |
+| Pairings | World | list by pairingKey, keptForGood: all that were approved here, with terms, both sides, each child with its key, home, origin and genome; write-once | Receiving |
+| Settled | World | list by offerKey and what became of it, keptForGood: Final, Refused, Withdrawn or Ended; write-once | Receiving |
 | HomeKind | Home | its kind; write-once | Receiving |
 | HomePolicy | Home | the policy it follows, missing while that is its kind's | Receiving |
 | PartOfHome | Place | its home; write-once | Receiving |
-| Reservations | Home | list by child, untilEnded: pairing | Receiving |
+| Reservations | Home | list by offerKey, untilEnded | Receiving |
 | Deliveries | Home | list by child, keptForGood: second, creature; write-once | Receiving |
 | Identity | Creature, Outsider, Home | key; write-once | Receiving |
 | Pethood | Creature | whether it is a pet; write-once | Receiving |
 | PetName | Creature | optional name | Receiving |
-| Lineage | Creature, Outsider | genetic origin; founder, two parents, or missing when unknown; write-once | Receiving |
+| Lineage | Creature, Outsider | genetic origin; founder, two parents, or missing when unknown; whether it is disputed; write-once | Receiving |
 | LastSeen | Outsider | optional record: name, species, body and visible states when last met; and when that was | Receiving |
 | Portraits | Creature, Outsider | list by occasion and stage, keptForGood: age, looks; write-once | Portraying, Dying, Receiving (guests) |
 | CreatureKind, ThingKind, PlaceKind | each | its kind; write-once | Receiving; Resolving (things made) |
@@ -577,6 +658,7 @@ can't be worked out later. An age means the same in every world, so a portrait c
 | Genome | Creature | two sets of blocks; write-once | Starting |
 | StateLevels | Creature, Thing, Place | table by state | Receiving and Resolving (things, places), Starting, Physiology, Wearing, Hatching |
 | TraitLevels | Creature | table | Starting, Development |
+| Scaffolds | Creature | list by block, keptForGood: which of its two variants the body grows from; write-once | Starting |
 | Body | Creature | list of parts by block, address and side, keptForGood: where it is, measures, evidence | Starting, Development |
 | CommittedTraits | Creature | table; write-once | Committing |
 | CommittedBody | Creature | lists by part: measures, directions, joins; write-once | Committing |
@@ -606,11 +688,17 @@ A write-once component with several writers (Gone, Hatching, Portraits, ThingKin
 - Samples: everything is checked with `ontology/samples`, again without, and with each direction. Nothing outside names anything in it.
 - The game's rules: one that is taken out of `rules.ttl` is lifted. What held it lets everything pass, and the build reports it.
 - Homes and friends: a policy asks only what a home has, lets somebody in, and counts what is promised; what is for a guest involves the two alone and
-  brings on nothing that kills; a pairing can come about; every fatal illness has an emergency that helps, and names whatever makes it worse.
+  brings on nothing that kills; a pairing can come about; nothing that worlds tell each other holds an id.
+- Rescue: every fatal illness has an emergency that helps and that nothing forbids, and names whatever makes it worse; no emergency makes any
+  worse in anyone; whatever ends lives knows of all help that is under way or still at work.
 - Surroundings: nothing reads a signal that places get only later in the same moment; what goes Next has a kind of passage that something
   opens; in a story a passage joins two places of one home, once.
-- Stories of friends: kinship by key; visits and events in order; every pairing the same in both homes, with sides in order, one child for each home
-  and nothing its parents don't carry; nothing claimed that wasn't agreed on, and no pairing that some home never approved.
+- Stories of friends: kinship by key; every event and every pairing the same wherever it is told; a pairing's keys made of its offers, one child for
+  each home, and nothing in a child that no mutation could have made of what its parents carry; a place for each child to come and for nobody
+  else; nothing claimed before both homes agreed on it, and no egg of two who never played. The same message may come twice or late.
+- Saved bodies: parts attached without circles and in pairs, as the variant they grow from says; what is settled agrees with what has grown;
+  only neighbors that went the same way have joined.
+- What can come close to certain but never be so, such as an expectation, isn't taken to reach it.
 - Inheritance: addresses unique in a block and the same thing in every species; sprouts attached to something, without circles; founders
   within their limits and on regions that take parts; one window for all directions.
 - Life: Character never locks, and something can push it each way after its window; nature and nurture for body traits, channels and

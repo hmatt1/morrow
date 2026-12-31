@@ -3,7 +3,7 @@
   "@graph": [
     {
       "@id": "life:Story_Grandchild", "@type": "Story",
-      "tells": "In Fern's family the buds on the back once branched, and in Sedge's they did too, by themselves. A child of each carries that, but doesn't show it. The two live in different homes, become friends and have young. One of these gets it from both sides, and grows more on its back than either of its parents.",
+      "tells": "As Fern had a child the bud on its back branched, by itself, and as Sedge did so too. Each child carries that from one side only, and doesn't show it. The two live in different homes, become friends and have young. One of these gets a branch from both sides, and grows more on its back than either of its parents.",
       "worlds": [
         {
           "world": "life:FernsWorld",
@@ -19,8 +19,8 @@
           ],
           "inputs": [
             {
-              "inputId": "the-egg", "second": 7776060, "sequence": 1,
-              "payload": { "claimsChild": "fen-12+sage-88/pairing/child/1", "location": { "inPlace": "life:FernsRoom" } }
+              "inputId": "the-egg", "second": 16416060, "sequence": 1,
+              "payload": { "claimsChild": "fen/1/2/12+sage/1/2/88/child/1", "location": { "inPlace": "life:FernsRoom" } }
             }
           ]
         },
@@ -28,28 +28,38 @@
       ],
       "arrivals": [{ "newcomer": "life:Grandchild", "broughtBy": "the-egg" }],
       "must": [
-        { "childKey": "fen-12+sage-88/pairing/child/1", "claimedBy": "life:FernsCottage", "bySecond": 7776060 },
+        { "childKey": "fen/1/2/12+sage/1/2/88/child/1", "claimedBy": "life:FernsCottage", "bySecond": 16416060 },
         {
           "inSomeWorld": [
             {
-              "more": { "levelOf": "life:Reading_GlideSurface", "whose": "life:Grandchild", "atSecond": 12960000 },
-              "less": { "levelOf": "life:Reading_GlideSurface", "whose": "life:ChildOfFern", "atSecond": 12960000 }
+              "more": { "levelOf": "life:Reading_GlideSurface", "whose": "life:Grandchild", "atSecond": 21600000 },
+              "less": { "levelOf": "life:Reading_GlideSurface", "whose": "life:ChildOfFern", "atSecond": 21600000 }
             },
             {
-              "more": { "levelOf": "life:Reading_GlideSurface", "whose": "life:Grandchild", "atSecond": 12960000 },
-              "less": { "levelOf": "life:Reading_GlideSurface", "whose": "life:ChildOfSedge", "atSecond": 12960000 }
+              "more": { "levelOf": "life:Reading_GlideSurface", "whose": "life:Grandchild", "atSecond": 21600000 },
+              "less": { "levelOf": "life:Reading_GlideSurface", "whose": "life:ChildOfSedge", "atSecond": 21600000 }
             }
           ]
         }
       ]
     },
     {
-      "@id": "life:FernsWorld", "@type": "World", "lastBoundary": 7776000,
+      "@id": "life:FernsWorld", "@type": "World", "lastBoundary": 16416000, "worldKey": "fen", "branch": "1",
       "pairings": [
         {
-          "pairingKey": "fen-12+sage-88/pairing", "pairedBy": "life:Pairing_Friends", "inVisit": "fen-12+sage-88", "rulesVersion": 1,
+          "pairingKey": "fen/1/2/12+sage/1/2/88", "pairedBy": "life:Pairing_Friends", "inVisit": "fen-12+sage-88", "rulesVersion": 1,
+          "terms": { "offspring": "Siblings", "notWithin": 3, "deepestBranching": 4, "mostOccurrences": 12, "additionsPerPassing": 1 },
           "firstSide": {
-            "parentKey": "u1/pairing/child/1", "homeKey": "fen/1/2", "species": "life:Species_Morrow", "chanceHalf": "2d",
+            "offerKey": "fen/1/2/12", "parentKey": "fen/1/2/07+ivy/1/2/19/child/1", "homeKey": "fen/1/2", "worldKey": "fen",
+            "species": "life:Species_Morrow",
+            "lineages": [
+              {
+                "key": "fen/1/2/07+ivy/1/2/19/child/1", "geneticOrigin": "fen/1/2/07+ivy/1/2/19/origin/1", "firstParentKey": "fen/1/5",
+                "secondParentKey": "ivy/1/5"
+              },
+              { "key": "fen/1/5", "geneticOrigin": "fen/1/5", "foundedIn": "fen" },
+              { "key": "ivy/1/5", "geneticOrigin": "ivy/1/5", "foundedIn": "ivy" }
+            ],
             "firstSet": {
               "blocks": [
                 {
@@ -65,17 +75,7 @@
                       ]
                     },
                     {
-                      "address": "fern-line/extend/bud", "copiedFrom": "bud", "onSprout": "bud", "along": 1, "around": 0.05, "leaning": 0.5,
-                      "turned": 0.1,
-                      "inheritedLevels": [
-                        { "quality": "life:Channel_Length", "level": 0.6 },
-                        { "quality": "life:Channel_Width", "level": 0.6 },
-                        { "quality": "life:Channel_Flatness", "level": 0.6 },
-                        { "quality": "life:Direction_Spread", "level": 1 }
-                      ]
-                    },
-                    {
-                      "address": "fern-line/extend/tip", "copiedFrom": "fern-line/extend/bud", "onSprout": "fern-line/extend/bud", "along": 1,
+                      "address": "fen/1/2/07+ivy/1/2/19/origin/1/First/Mutation_SproutExtend/bud", "copiedFrom": "bud", "onSprout": "bud", "along": 1,
                       "around": 0.05, "leaning": 0.5, "turned": 0.1,
                       "inheritedLevels": [
                         { "quality": "life:Channel_Length", "level": 0.6 },
@@ -108,7 +108,16 @@
             }
           },
           "secondSide": {
-            "parentKey": "u2/pairing/child/1", "homeKey": "sage/1/2", "species": "life:Species_Morrow", "chanceHalf": "c8",
+            "offerKey": "sage/1/2/88", "parentKey": "moor/1/2/5c+sage/1/2/3a/child/2", "homeKey": "sage/1/2", "worldKey": "sage",
+            "species": "life:Species_Morrow",
+            "lineages": [
+              {
+                "key": "moor/1/2/5c+sage/1/2/3a/child/2", "geneticOrigin": "moor/1/2/5c+sage/1/2/3a/origin/2", "firstParentKey": "moor/1/5",
+                "secondParentKey": "sage/1/5"
+              },
+              { "key": "moor/1/5", "geneticOrigin": "moor/1/5", "foundedIn": "moor" },
+              { "key": "sage/1/5", "geneticOrigin": "sage/1/5", "foundedIn": "sage" }
+            ],
             "firstSet": {
               "blocks": [
                 {
@@ -142,18 +151,8 @@
                       ]
                     },
                     {
-                      "address": "sedge-line/extend/bud", "copiedFrom": "bud", "onSprout": "bud", "along": 1, "around": 0.05, "leaning": 0.5,
-                      "turned": 0.1,
-                      "inheritedLevels": [
-                        { "quality": "life:Channel_Length", "level": 0.6 },
-                        { "quality": "life:Channel_Width", "level": 0.6 },
-                        { "quality": "life:Channel_Flatness", "level": 0.6 },
-                        { "quality": "life:Direction_Spread", "level": 1 }
-                      ]
-                    },
-                    {
-                      "address": "sedge-line/extend/tip", "copiedFrom": "sedge-line/extend/bud", "onSprout": "sedge-line/extend/bud", "along": 1,
-                      "around": 0.05, "leaning": 0.5, "turned": 0.1,
+                      "address": "moor/1/2/5c+sage/1/2/3a/origin/2/Second/Mutation_SproutExtend/bud", "copiedFrom": "bud", "onSprout": "bud",
+                      "along": 1, "around": 0.05, "leaning": 0.5, "turned": 0.1,
                       "inheritedLevels": [
                         { "quality": "life:Channel_Length", "level": 0.6 },
                         { "quality": "life:Channel_Width", "level": 0.6 },
@@ -168,7 +167,7 @@
           },
           "children": [
             {
-              "childKey": "fen-12+sage-88/pairing/child/1", "geneticOrigin": "fen-12+sage-88/pairing/origin/1", "forHome": "fen/1/2",
+              "childKey": "fen/1/2/12+sage/1/2/88/child/1", "geneticOrigin": "fen/1/2/12+sage/1/2/88/origin/1", "forHome": "fen/1/2",
               "species": "life:Species_Morrow",
               "firstSet": {
                 "blocks": [
@@ -186,18 +185,8 @@
                         ]
                       },
                       {
-                        "address": "fern-line/extend/bud", "copiedFrom": "bud", "onSprout": "bud", "along": 1, "around": 0.05, "leaning": 0.5,
-                        "turned": 0.1,
-                        "inheritedLevels": [
-                          { "quality": "life:Channel_Length", "level": 0.6 },
-                          { "quality": "life:Channel_Width", "level": 0.6 },
-                          { "quality": "life:Channel_Flatness", "level": 0.6 },
-                          { "quality": "life:Direction_Spread", "level": 1 }
-                        ]
-                      },
-                      {
-                        "address": "fern-line/extend/tip", "copiedFrom": "fern-line/extend/bud", "onSprout": "fern-line/extend/bud", "along": 1,
-                        "around": 0.05, "leaning": 0.5, "turned": 0.1,
+                        "address": "fen/1/2/07+ivy/1/2/19/origin/1/First/Mutation_SproutExtend/bud", "copiedFrom": "bud", "onSprout": "bud",
+                        "along": 1, "around": 0.05, "leaning": 0.5, "turned": 0.1,
                         "inheritedLevels": [
                           { "quality": "life:Channel_Length", "level": 0.6 },
                           { "quality": "life:Channel_Width", "level": 0.6 },
@@ -225,18 +214,8 @@
                         ]
                       },
                       {
-                        "address": "sedge-line/extend/bud", "copiedFrom": "bud", "onSprout": "bud", "along": 1, "around": 0.05, "leaning": 0.5,
-                        "turned": 0.1,
-                        "inheritedLevels": [
-                          { "quality": "life:Channel_Length", "level": 0.6 },
-                          { "quality": "life:Channel_Width", "level": 0.6 },
-                          { "quality": "life:Channel_Flatness", "level": 0.6 },
-                          { "quality": "life:Direction_Spread", "level": 1 }
-                        ]
-                      },
-                      {
-                        "address": "sedge-line/extend/tip", "copiedFrom": "sedge-line/extend/bud", "onSprout": "sedge-line/extend/bud", "along": 1,
-                        "around": 0.05, "leaning": 0.5, "turned": 0.1,
+                        "address": "moor/1/2/5c+sage/1/2/3a/origin/2/Second/Mutation_SproutExtend/bud", "copiedFrom": "bud", "onSprout": "bud",
+                        "along": 1, "around": 0.05, "leaning": 0.5, "turned": 0.1,
                         "inheritedLevels": [
                           { "quality": "life:Channel_Length", "level": 0.6 },
                           { "quality": "life:Channel_Width", "level": 0.6 },
@@ -250,7 +229,7 @@
               }
             },
             {
-              "childKey": "fen-12+sage-88/pairing/child/2", "geneticOrigin": "fen-12+sage-88/pairing/origin/2", "forHome": "sage/1/2",
+              "childKey": "fen/1/2/12+sage/1/2/88/child/2", "geneticOrigin": "fen/1/2/12+sage/1/2/88/origin/2", "forHome": "sage/1/2",
               "species": "life:Species_Morrow",
               "firstSet": {
                 "blocks": [
@@ -293,11 +272,12 @@
             }
           ]
         }
-      ]
+      ],
+      "settled": [{ "offerKey": "fen/1/2/12", "became": "Final", "second": 16415900 }]
     },
     {
       "@id": "life:FernsCottage", "@type": "Home", "homeKind": "life:HomeKind_Cottage", "key": "fen/1/2",
-      "reservations": [{ "pairingKey": "fen-12+sage-88/pairing", "childKey": "fen-12+sage-88/pairing/child/1" }]
+      "reservations": [{ "offerKey": "fen/1/2/12" }]
     },
     { "@id": "life:FernsRoom", "@type": "Place", "placeKind": "life:PlaceKind_Room", "home": "life:FernsCottage" },
     {
@@ -306,8 +286,8 @@
     },
     { "@id": "life:FernsFriend", "@type": "Outsider", "key": "ivy/1/5", "geneticOrigin": "ivy/1/5", "descent": { "foundedIn": "ivy" } },
     {
-      "@id": "life:ChildOfFern", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
-      "whereabouts": { "inPlace": "life:FernsRoom" }, "key": "u1/pairing/child/1", "geneticOrigin": "u1/pairing/origin/1",
+      "@id": "life:ChildOfFern", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 7948800, "hatchedSecond": 8208000,
+      "whereabouts": { "inPlace": "life:FernsRoom" }, "key": "fen/1/2/07+ivy/1/2/19/child/1", "geneticOrigin": "fen/1/2/07+ivy/1/2/19/origin/1",
       "descent": { "firstParent": "life:Fern", "secondParent": "life:FernsFriend" },
       "firstSet": {
         "blocks": [
@@ -324,16 +304,7 @@
                 ]
               },
               {
-                "address": "fern-line/extend/bud", "copiedFrom": "bud", "onSprout": "bud", "along": 1, "around": 0.05, "leaning": 0.5, "turned": 0.1,
-                "inheritedLevels": [
-                  { "quality": "life:Channel_Length", "level": 0.6 },
-                  { "quality": "life:Channel_Width", "level": 0.6 },
-                  { "quality": "life:Channel_Flatness", "level": 0.6 },
-                  { "quality": "life:Direction_Spread", "level": 1 }
-                ]
-              },
-              {
-                "address": "fern-line/extend/tip", "copiedFrom": "fern-line/extend/bud", "onSprout": "fern-line/extend/bud", "along": 1,
+                "address": "fen/1/2/07+ivy/1/2/19/origin/1/First/Mutation_SproutExtend/bud", "copiedFrom": "bud", "onSprout": "bud", "along": 1,
                 "around": 0.05, "leaning": 0.5, "turned": 0.1,
                 "inheritedLevels": [
                   { "quality": "life:Channel_Length", "level": 0.6 },
@@ -368,10 +339,11 @@
     { "@id": "life:SedgeAbroad", "@type": "Outsider", "key": "sage/1/5", "geneticOrigin": "sage/1/5", "descent": { "foundedIn": "sage" } },
     { "@id": "life:SedgesFriendAbroad", "@type": "Outsider", "key": "moor/1/5", "geneticOrigin": "moor/1/5", "descent": { "foundedIn": "moor" } },
     {
-      "@id": "life:SedgesChildAbroad", "@type": "Outsider", "key": "u2/pairing/child/1", "geneticOrigin": "u2/pairing/origin/1",
-      "descent": { "firstParent": "life:SedgeAbroad", "secondParent": "life:SedgesFriendAbroad" }
+      "@id": "life:SedgesChildAbroad", "@type": "Outsider", "key": "moor/1/2/5c+sage/1/2/3a/child/2",
+      "geneticOrigin": "moor/1/2/5c+sage/1/2/3a/origin/2",
+      "descent": { "firstParent": "life:SedgesFriendAbroad", "secondParent": "life:SedgeAbroad" }
     },
-    { "@id": "life:SedgesWorld", "@type": "World", "lastBoundary": 7776000 },
+    { "@id": "life:SedgesWorld", "@type": "World", "lastBoundary": 16416000, "worldKey": "sage", "branch": "1" },
     { "@id": "life:SedgesCottage", "@type": "Home", "homeKind": "life:HomeKind_Cottage", "key": "sage/1/2" },
     { "@id": "life:SedgesRoom", "@type": "Place", "placeKind": "life:PlaceKind_Room", "home": "life:SedgesCottage" },
     {
@@ -380,9 +352,9 @@
     },
     { "@id": "life:SedgesFriend", "@type": "Outsider", "key": "moor/1/5", "geneticOrigin": "moor/1/5", "descent": { "foundedIn": "moor" } },
     {
-      "@id": "life:ChildOfSedge", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
-      "whereabouts": { "inPlace": "life:SedgesRoom" }, "key": "u2/pairing/child/1", "geneticOrigin": "u2/pairing/origin/1",
-      "descent": { "firstParent": "life:Sedge", "secondParent": "life:SedgesFriend" },
+      "@id": "life:ChildOfSedge", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 7948800, "hatchedSecond": 8208000,
+      "whereabouts": { "inPlace": "life:SedgesRoom" }, "key": "moor/1/2/5c+sage/1/2/3a/child/2", "geneticOrigin": "moor/1/2/5c+sage/1/2/3a/origin/2",
+      "descent": { "firstParent": "life:SedgesFriend", "secondParent": "life:Sedge" },
       "firstSet": {
         "blocks": [
           {
@@ -416,16 +388,7 @@
                 ]
               },
               {
-                "address": "sedge-line/extend/bud", "copiedFrom": "bud", "onSprout": "bud", "along": 1, "around": 0.05, "leaning": 0.5, "turned": 0.1,
-                "inheritedLevels": [
-                  { "quality": "life:Channel_Length", "level": 0.6 },
-                  { "quality": "life:Channel_Width", "level": 0.6 },
-                  { "quality": "life:Channel_Flatness", "level": 0.6 },
-                  { "quality": "life:Direction_Spread", "level": 1 }
-                ]
-              },
-              {
-                "address": "sedge-line/extend/tip", "copiedFrom": "sedge-line/extend/bud", "onSprout": "sedge-line/extend/bud", "along": 1,
+                "address": "moor/1/2/5c+sage/1/2/3a/origin/2/Second/Mutation_SproutExtend/bud", "copiedFrom": "bud", "onSprout": "bud", "along": 1,
                 "around": 0.05, "leaning": 0.5, "turned": 0.1,
                 "inheritedLevels": [
                   { "quality": "life:Channel_Length", "level": 0.6 },

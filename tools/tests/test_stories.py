@@ -47,6 +47,7 @@ def grown_body() -> dict:
     place = {"onRegion": "life:Region_Back", "along": 0.6, "around": 0.05, "leaning": 0.5, "turned": 0.1}
     measures = [{"channel": "life:Channel_Length", "level": 0.8}, {"channel": "life:Channel_Hue", "level": 0.3}]
     return {
+        "scaffolds": [{"block": "life:Block_Back", "grownFrom": "First"}],
         "bodyParts": [{**part, **place, "measures": measures} for part in PARTS.values()],
         "committedDirections": [{**part, "direction": "life:Direction_Spread"} for part in PARTS.values()],
         "committedMeasures": [{**part, "channel": "life:Channel_Hue", "level": 0.3, "suppressed": False} for part in PARTS.values()],
@@ -209,7 +210,8 @@ ASKED = {
         "arrivals[0] brings FirstBlanket, but that is already the name of something else",
     ),
     "the same id twice": Case(
-        telling("touch", lambda told: told["Story"]["inputs"][1].update(inputId="hold-pip")), "inputId is hold-pip a second time"
+        telling("touch", lambda told: told["Story"]["inputs"][1].update(inputId="hold-pip")),
+        "inputId is hold-pip a second time, but with something else in it",
     ),
     "two things at the very same time": Case(
         telling("touch", lambda told: told["Story"]["inputs"][2].update(sequence=1)), "has the same second and sequence as another input"
@@ -343,17 +345,6 @@ ASSUMED = {
 BUD = PARTS["Original"]
 
 
-def _branch() -> dict:
-    """Another part, on the one that is there."""
-    place = {"onSprout": "bud", "along": 1, "around": 0, "leaning": 0, "turned": 0}
-    return {**BUD, "address": "branch", **place, "measures": {"channel": "life:Channel_Length", "level": 0.4}}
-
-
-def fern(change: Callable[[dict], object]) -> Callable[[Copy], object]:
-    """Changes the block with three sprouts that the child of Fern carries."""
-    return telling("grandchild", lambda told: change(told["ChildOfFern"]["firstSet"]["blocks"][0]))
-
-
 def grown(**changes: object) -> Callable[[Copy], object]:
     """Pip has a grown body, with some of it changed."""
     return telling("blanket", lambda told: told["Pip"].update(**{**grown_body(), **changes}))
@@ -362,52 +353,99 @@ def grown(**changes: object) -> Callable[[Copy], object]:
 def friend(told: dict[str, dict], **fields: object) -> None:
     """Pip has met somebody from another world, and thinks well of them."""
     seen = {"nameShown": "Bramble", "species": "life:Species_Morrow", **grown_body()}
-    del seen["committedMeasures"]
+    del seen["committedMeasures"], seen["scaffolds"]
     seen["partsSeen"] = seen.pop("bodyParts")
     told["Bramble"] = {"@id": "life:Bramble", "@type": "Outsider", "key": "their-world/1", "lastSeen": seen, "seenSecond": 3000, **fields}
     knows("Bramble", "Fun")(told)
 
 
-def egg(told: dict[str, dict], **fields: object) -> None:
-    """There is an egg in the room, of Pip and somebody from elsewhere."""
-    for name in ("Bramble", "Thistle"):
-        told[name] = {"@id": f"life:{name}", "@type": "Outsider", "key": f"their-world/{name}"}
-    told["Egg"] = {
-        "@id": "life:Egg",
-        "@type": "Creature",
-        "species": "life:Species_Morrow",
-        "beganSecond": 0,
-        "whereabouts": {"inPlace": "life:Room"},
-        "key": "pairing-1/first",
-        "geneticOrigin": "pairing-1/first",
-        "descent": {"firstParent": "life:Pip", "secondParent": "life:Bramble"},
-        **fields,
-    }
+def egg(**fields: object) -> Callable[[Copy], object]:
+    """Something else is so of the egg that lies out in the garden, of Moss and somebody from elsewhere."""
+    return telling("two-eggs", lambda told: told["CoolEgg"].update(fields))
 
 
 def warmed(told: dict[str, dict], action: str = "WarmEgg") -> None:
-    egg(told)
-    warming = {"action": f"life:Action_{action}", "participants": {"doer": "life:Owner", "other": "life:Egg"}}
-    told["Story"]["inputs"].append({"inputId": "warm", "second": 7200, "sequence": 5, "payload": warming})
+    warming = {"action": f"life:Action_{action}", "participants": {"doer": "life:Owner", "other": "life:CoolEgg"}}
+    told["Story"]["inputs"] = [{"inputId": "warm", "second": 8640060, "sequence": 5, "payload": warming}]
+
+
+def joined_body() -> dict:
+    """The same with a branch on each sheet, that has become one surface with it."""
+    body, joining = grown_body(), {"channel": "life:Channel_Joining", "level": 0.7}
+    along = {"onSprout": "bud", "along": 1, "around": 0, "leaning": 0, "turned": 0}
+    both = [part for side in PARTS.values() for part in (side, {**side, "address": "branch"})]
+    body["bodyParts"] = [{**part, "measures": [*part["measures"], joining]} for part in body["bodyParts"]]
+    body["bodyParts"] += [{**side, "address": "branch", **along, "measures": [joining]} for side in PARTS.values()]
+    body["committedDirections"] = [{**part, "direction": "life:Direction_Spread"} for part in both]
+    body["committedMeasures"] = [{**part, **joining, "suppressed": False} for part in both]
+    body["committedJoins"] = [joins(side["onSide"]) for side in PARTS.values()]
+    return body
+
+
+def joins(side: str, to: str | None = None, address: str = "branch") -> dict:
+    return {**PARTS[side], "joinedBlock": "life:Block_Back", "joinedAddress": address, "joinedSide": to or side}
+
+
+def body(change: Callable[[dict], object], file: str = "blanket", who: str = "Pip") -> Callable[[Copy], object]:
+    """Somebody has a body in which parts have joined, with something about it changed."""
+
+    def grow(told: dict[str, dict]) -> None:
+        grown = joined_body()
+        change(grown)
+        told[who].update(grown)
+
+    return telling(file, grow)
+
+
+def branched(change: Callable[[dict], object]) -> Callable[[Copy], object]:
+    """Changes the block with a branch that the child of Fern carries."""
+    return telling("grandchild", lambda told: change(told["ChildOfFern"]["firstSet"]["blocks"][0]))
+
+
+BRANCH = "fen/1/2/07+ivy/1/2/19/origin/1/First/Mutation_SproutExtend/bud"
+
+
+def carrier(told: dict[str, dict], grown_from: str, *addresses: str) -> None:
+    """The child of Fern has a body. Its first set has a branch on the bud, and its second doesn't."""
+    places = {sprout["address"]: sprout for sprout in told["ChildOfFern"]["firstSet"]["blocks"][0]["sprouts"]}
+    where = ("onRegion", "onSprout", "along", "around", "leaning", "turned")
+    told["ChildOfFern"].update(
+        scaffolds=[{"block": "life:Block_Back", "grownFrom": grown_from}],
+        bodyParts=[
+            {**side, "address": address, **{key: places[address][key] for key in where if key in places[address]}}
+            for address in addresses
+            for side in PARTS.values()
+        ],
+    )
+
+
+def in_the_middle(who: dict) -> dict:
+    return {**who["bodyParts"][0], "onSide": "Middle"}
+
+
+def a_plate_down_the_middle(grown: dict) -> None:
+    """One part in the middle of the back, that has joined what is on both sides."""
+    joining = {"channel": "life:Channel_Joining", "level": 0.7}
+    middle = {"block": "life:Block_Back", "address": "plate", "onSide": "Middle"}
+    grown["bodyParts"].append({**grown["bodyParts"][0], **middle, "measures": [joining]})
+    grown["committedDirections"].append({**middle, "direction": "life:Direction_Spread"})
+    grown["committedMeasures"].append({**middle, **joining, "suppressed": False})
+    grown["committedJoins"] += [joins(side, "Middle", "plate") for side in PARTS]
 
 
 LIVES = {
     "an egg with a cold": Case(
-        telling("blanket", lambda told: egg(told, ailments={"serial": 7, "illness": "life:Illness_Cold", "onsetSecond": 5})),
-        "Egg: A pet's egg never falls ill and never dies",
+        egg(ailments={"serial": 7, "ailmentKey": "a", "illness": "life:Illness_Cold", "onsetSecond": 5}),
+        "CoolEgg: A pet's egg never falls ill and never dies",
         "OnlyHatchedFallIllRule",
     ),
-    "an egg that died": Case(
-        telling("blanket", lambda told: egg(told, death={"second": 5, "diedOf": 7})), "Egg: A pet's egg never falls ill and never dies"
-    ),
+    "an egg that died": Case(egg(death={"second": 5, "diedOf": 7}), "CoolEgg: A pet's egg never falls ill and never dies"),
     "an egg of nobody": Case(
         telling("blanket", lambda told: told["Pip"].pop("hatchedSecond")), "Pip is an egg, so it needs a descent with its two parents"
     ),
-    "an egg with a mood": Case(
-        telling("blanket", lambda told: egg(told, stateLevels={"life:State_Stress": 0.5})), "gives it State_Stress, which no Egg has"
-    ),
+    "an egg with a mood": Case(egg(stateLevels={"life:State_Stress": 0.5}), "gives it State_Stress, which no Egg has"),
     "feeding an egg": Case(
-        telling("blanket", lambda told: warmed(told, "Cuddle")), "speaks of Action_Cuddle with Doer Owner (Caretaker), Other Egg"
+        telling("two-eggs", lambda told: warmed(told, "Cuddle")), "speaks of Action_Cuddle with Doer Owner (Caretaker), Other CoolEgg"
     ),
     "hatching before it began": Case(
         telling("blanket", lambda told: told["Pip"].update(beganSecond=50, hatchedSecond=40)), "Pip hatched before it began"
@@ -422,17 +460,16 @@ LIVES = {
         telling("two-eggs", lambda told: told["WarmEgg"].update(hatchedSecond=8640000) or told["WarmEgg"].pop("descent")),
         "WarmEgg lives here, so all of its lineage is known: it needs both descent and geneticOrigin",
     ),
-    "a child of a blanket": Case(
-        telling("blanket", lambda told: egg(told, descent={"firstParent": "life:FirstBlanket", "secondParent": "life:Bramble"})),
-        "Story_Blanket.Egg.descent.firstParent",
+    "a child of a garden": Case(
+        egg(descent={"firstParent": "life:Garden", "secondParent": "life:Bramble"}), "Story_TwoEggs.CoolEgg.descent.firstParent"
     ),
     "somebody from elsewhere without a key": Case(
         telling("blanket", lambda told: friend(told) or told["Bramble"].pop("key")),
         "Bramble needs key: a Outsider can't be there without it",
     ),
     "two strangers with one key": Case(
-        telling("blanket", lambda told: egg(told) or told["Thistle"].update(key="their-world/Bramble")),
-        "Thistle has the key of Bramble, but a key belongs to one individual",
+        telling("two-eggs", lambda told: told["Clover"].update(key="birch/1/5")),
+        "Clover has the key of Bramble, but a key belongs to one individual",
     ),
     "a key that says nothing": Case(telling("blanket", lambda told: told["Pip"].update(key="")), "Pip.key says nothing"),
     "holding somebody who lives elsewhere": Case(
@@ -458,11 +495,13 @@ LIVES = {
     ),
     # Genomes and bodies in a save, by the same rules as what founders begin with
     "a genome with one address twice": Case(
-        fern(lambda block: block["sprouts"][1].update(address="bud", onRegion="life:Region_Back") or block["sprouts"][1].pop("onSprout")),
+        branched(
+            lambda block: block["sprouts"][1].update(address="bud", onRegion="life:Region_Back") or block["sprouts"][1].pop("onSprout")
+        ),
         "ChildOfFern.firstSet.blocks[0] has two occurrences at bud",
     ),
     "a branch that lost its stem": Case(
-        fern(lambda block: block["sprouts"].pop(1)), "is attached to fern-line/extend/bud, but there is no such sprout in the same block"
+        branched(lambda block: block["sprouts"].pop(0)), "is attached to bud, but there is no such sprout in the same block"
     ),
     "a genome with a block twice": Case(
         telling("grandchild", lambda told: told["ChildOfFern"]["firstSet"]["blocks"].append(told["ChildOfFern"]["secondSet"]["blocks"][0])),
@@ -475,16 +514,77 @@ LIVES = {
         grown(bodyParts=[{k: v for k, v in {**part, "onSprout": "stem"}.items() if k != "onRegion"} for part in grown_body()["bodyParts"]]),
         "Pip.bodyParts[0] is attached to stem, but there is no such part on its side or in the middle",
     ),
+    "parts that carry each other": Case(
+        body(lambda b: [part.update(onSprout="branch") or part.pop("onRegion") for part in b["bodyParts"][:2]]),
+        "Pip.bodyParts[0] is attached to itself, in a circle",
+    ),
     "one part twice": Case(
         grown(bodyParts=grown_body()["bodyParts"][:1] * 2), "Pip.bodyParts has two records with the same block and address and onSide"
+    ),
+    "half of a pair": Case(
+        # S9. The limits cut it off, and nobody could tell it from one in the middle any more.
+        grown(bodyParts=grown_body()["bodyParts"][:1]),
+        "Pip.bodyParts[0] is Original, but the other of the two isn't there: they are there together, or it is the Middle one",
+    ),
+    "a pair with one in the middle": Case(
+        grown(bodyParts=[*grown_body()["bodyParts"], {**grown_body()["bodyParts"][0], "onSide": "Middle"}]),
+        "is on a side and in the Middle, but a sprout gives one part or two",
+    ),
+    "a body that doesn't say what it grows from": Case(
+        # B7. Two variants with as many sprouts, and the one was drawn long ago.
+        telling("blanket", lambda told: told["Pip"].update({k: v for k, v in grown_body().items() if k != "scaffolds"})),
+        "is there, but scaffolds doesn't say which of its two variants of Block_Back it grows from",
+    ),
+    "a branch of the variant it doesn't grow from": Case(
+        telling("grandchild", lambda told: carrier(told, "Second", "bud", BRANCH)),
+        f"grows from Block_Back of its Second set, but that has no sprout {BRANCH}",
+    ),
+    "one in the middle of what is mirrored": Case(
+        telling(
+            "grandchild",
+            lambda told: (carrier(told, "Second", "bud"), told["ChildOfFern"].update(bodyParts=[in_the_middle(told["ChildOfFern"])])),
+        ),
+        "ChildOfFern.bodyParts[0] is Middle, but its sprout gives one on each side",
+    ),
+    "a part that sits elsewhere than its sprout": Case(
+        telling(
+            "grandchild",
+            lambda told: (
+                carrier(told, "Second", "bud"),
+                [p.update(onRegion="life:Region_Crown") for p in told["ChildOfFern"]["bodyParts"]],
+            ),
+        ),
+        "ChildOfFern.bodyParts[0] isn't attached as its sprout says",
     ),
     "a decision about no part": Case(
         grown(committedDirections={**BUD, "address": "stem", "direction": "life:Direction_Spread"}),
         "Pip.committedDirections[0] is about Block_Back stem Original, but it has no such part",
     ),
+    "a measure that is settled and still something else": Case(
+        body(lambda b: b["committedMeasures"][0].update(level=0.2)),
+        "Pip.committedMeasures[0] settles Channel_Joining at 0.2 for good, but its part has 0.7",
+    ),
+    "a measure that is settled and isn't there": Case(
+        body(lambda b: b["committedMeasures"][0].update(channel="life:Channel_Width")), "at 0.7 for good, but its part says nothing of it"
+    ),
     "a part that joins itself": Case(
-        grown(committedJoins={**BUD, "joinedBlock": "life:Block_Back", "joinedAddress": "bud", "joinedSide": "Original"}),
-        "Pip.committedJoins[0] joins a part with itself",
+        body(lambda b: b.update(committedJoins=[joins("Original", address="bud")])), "Pip.committedJoins[0] joins a part with itself"
+    ),
+    "a wing across the back": Case(
+        body(lambda b: b.update(committedJoins=[joins("Original", "Mirrored", "bud")])),
+        "joins two on opposite sides, but only one in the Middle can be a neighbor of both",
+    ),
+    "two that join from afar": Case(
+        body(lambda b: [part.update(onRegion="life:Region_Crown") or part.pop("onSprout") for part in b["bodyParts"][2:]]),
+        "joins two that aren't neighbors: attached to each other, or both to the same",
+    ),
+    "two that join and went different ways": Case(
+        body(lambda b: b["committedDirections"][0].update(direction="life:Direction_Stretch")),
+        "joins two that haven't both gone the same way",
+    ),
+    "two that join before that is settled": Case(
+        body(lambda b: b.update(committedMeasures=b["committedMeasures"][1:])),
+        "joins two, but how readily each joins isn't settled for both",
     ),
 }
 
@@ -530,25 +630,31 @@ HONEST = {
             ),
         ),
     ),
+    "a friend whose family is told in two ways": telling(
+        "blanket", lambda told: friend(told, geneticOrigin="their-world/1", descent={"foundedIn": "their-world"}, disputed=True)
+    ),
+    "a friend of no known kind": telling("blanket", lambda told: friend(told) or told["Bramble"]["lastSeen"].pop("species")),
     "two histories that claim the same pet": telling("blanket", lambda told: friend(told) or told["Pip"].update(key="their-world/1")),
-    "an egg that is kept warm": telling("blanket", warmed),
-    "twins": telling(
-        "blanket",
-        lambda told: (
-            egg(told),
-            told.update(Twin={**told["Egg"], "@id": "life:Twin", "key": "pairing-1/second"}),
+    "an egg that is kept warm": telling("two-eggs", warmed),
+    "twins, one in each world": telling(
+        "two-eggs",
+        lambda told: told.update(
+            Twin={
+                "@id": "life:Twin",
+                "@type": "Outsider",
+                "key": "the-other-one",
+                "geneticOrigin": told["WarmEgg"]["geneticOrigin"],
+                "descent": told["WarmEgg"]["descent"],
+            }
         ),
     ),
-    "a genome with what this version doesn't know": fern(
+    "a genome with what this version doesn't know": branched(
         lambda block: block.update(unknowns={"unknownName": "Gene_Whistling", "rulesVersion": 9, "content": '{"level": 1}'})
     ),
-    "two parts that became one": telling(
-        "blanket",
-        lambda told: told["Pip"].update(
-            bodyParts=[*grown_body()["bodyParts"], _branch()],
-            committedJoins={**BUD, "joinedBlock": "life:Block_Back", "joinedAddress": "branch", "joinedSide": "Original"},
-        ),
-    ),
+    "a carrier that doesn't show its branch": telling("grandchild", lambda told: carrier(told, "Second", "bud")),
+    "a carrier that shows it": telling("grandchild", lambda told: carrier(told, "First", "bud", BRANCH)),
+    "parts that became one on each side": body(lambda b: None),
+    "one surface across the back": body(a_plate_down_the_middle),
     "a mini-game that went well": telling("touch", lambda told: told["Story"]["inputs"][0]["payload"].update(howWell=0.9)),
     # Other lives of the same kind
     "far fewer evenings": telling("blanket", lambda told: told["Story"]["repeats"][1].update(times=2)),
@@ -594,7 +700,7 @@ def test_every_story_the_rules_were_made_for_is_told() -> None:
     told, problems = read_all(load(ROOT))
     assert problems == []
     names = {"Blanket", "Watching", "Apple", "LastApple", "Grandchild", "Touch", "TimeAway"}
-    names |= {"Friend", "Stranger", "OneSided", "LostConnection", "Twins", "TwoEggs", "Wing", "Stove", "Door"}
+    names |= {"Friend", "Stranger", "OneSided", "LostConnection", "RestoredPhone", "Twins", "TwoEggs", "Wing", "Stove", "Door"}
     assert {f"Story_{name}" for name in names} == {story.name for story in told}
 
 

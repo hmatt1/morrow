@@ -140,10 +140,11 @@ The components of each entity. First comes what is settled as it begins, such as
 | `Beginning` | When a creature's life here began. Whether it is a founder or somebody's child is in its Lineage. | beganSecond (Seconds) | written once, for good |
 | `CreatureKind` | What kind of creature it is. | species (SpeciesDefinition) | written once, for good |
 | `Identity` | Who somebody is, or which home this is, in every world and for good. Its serial is only for use inside one save. | key (text) | written once, for good |
-| `Lineage` | Where somebody comes from. Of a creature that lives here all of it is known. Of someone elsewhere a part can be missing, and be filled in once it is learned. | descent (Descent), geneticOrigin (text) | written once, for good |
+| `Lineage` | Where somebody comes from. Of a creature that lives here all of it is known. Of someone elsewhere a part can be missing, and be filled in once it is learned. What was learned first stays, also when it is disputed later. | descent (Descent), disputed (yes or no), geneticOrigin (text) | written once, for good |
 | `PetName` | What its player calls a creature. It says nothing about who that is. | petName (text) | changes |
 | `Pethood` | Whether somebody is a pet. What protects a pet in this game comes from this alone: how it can begin, that it is safe as an egg, that it can be saved, and with whom it can have young. | isPet (yes or no) | written once, for good |
 | `Genome` | Everything a creature inherited, shown or not. It is what the creature can pass on, and never changes. | firstSet (GeneSet), secondSet (GeneSet) | written once, for good |
+| `Scaffolds` | Which of its two inherited variants of each block its body grows from. That was decided once, as the body began, and isn't worked out again by later rules. What its parts go on growing toward is read there. | scaffolds (Scaffold) | written once, for good |
 | `CurrentActivity` | What an agent is doing. | currentActivity (Activity) | changes |
 | `Whereabouts` | Where it is. | whereabouts (Location) | changes |
 | `Death` | How a creature's life ended. | death (DeathRecord) | written once, for good |
@@ -168,7 +169,7 @@ The components of each entity. First comes what is settled as it begins, such as
 
 | Component | What it says | Holds | Kept |
 | --- | --- | --- | --- |
-| `Deliveries` | Which children have come to a home. It only ever gains some, so none can come twice. | deliveries (Delivery) | written once, for good |
+| `Deliveries` | Which children have come to a home. It only ever gains some, so none can come to it twice. | deliveries (Delivery) | written once, for good |
 | `HomeKind` | What kind of home it is. | homeKind (HomeKindDefinition) | written once, for good |
 | `HomePolicy` | Whom it lets in now. Changing this changes nothing about residents, promised children, ailments or the time there is to help. | follows (HomePolicyDefinition) | changes |
 | `Identity` | Who somebody is, or which home this is, in every world and for good. Its serial is only for use inside one save. | key (text) | written once, for good |
@@ -180,7 +181,7 @@ The components of each entity. First comes what is settled as it begins, such as
 | --- | --- | --- | --- |
 | `Identity` | Who somebody is, or which home this is, in every world and for good. Its serial is only for use inside one save. | key (text) | written once, for good |
 | `LastSeen` | What somebody from elsewhere was like when last met. | lastSeen (Appearance), seenSecond (Seconds) | changes |
-| `Lineage` | Where somebody comes from. Of a creature that lives here all of it is known. Of someone elsewhere a part can be missing, and be filled in once it is learned. | descent (Descent), geneticOrigin (text) | written once, for good |
+| `Lineage` | Where somebody comes from. Of a creature that lives here all of it is known. Of someone elsewhere a part can be missing, and be filled in once it is learned. What was learned first stays, also when it is disputed later. | descent (Descent), disputed (yes or no), geneticOrigin (text) | written once, for good |
 | `Portraits` | How somebody looked at the turns of its life. That can't be worked out later from a grown body. | portraits (Portrait) | written once, for good |
 
 #### Place
@@ -206,12 +207,13 @@ The components of each entity. First comes what is settled as it begins, such as
 
 | Component | What it says | Holds | Kept |
 | --- | --- | --- | --- |
-| `Branch` | Which copy of a world this is. | branch (text) | changes |
+| `Branch` | Which copy of a world this is. | branch (text), restoredSecond (Seconds) | changes |
 | `Origin` | Where a world starts from. The same origin, rules and accepted inputs give the same life. | createdAt (Seconds), rulesVersion (Count), seed (Count), worldKey (text) | written once, for good |
 | `Clock` | How far the world has been lived. | lastBoundary (Seconds), localOffset (Offset), nextSerial (Count) | changes |
-| `Pairings` | Every pairing that is final. | pairings (Pairing) | written once, for good |
+| `Offers` | Offers of which nothing has come yet. | offers (Offer) | until it is over |
+| `Pairings` | Every pairing a home of this world has approved. It is final when the offer of that home is settled so. | pairings (Pairing) | written once, for good |
 | `PendingInputs` | What has been asked of the world from outside. | pendingInputs (Input) | until it is over |
-| `Proposals` | Pairings that aren't final here yet. | offers (Offer), proposals (Proposal) | until it is over |
+| `Settled` | What became of offers, for good. So nothing that arrives late can undo it. | settled (Settlement) | written once, for good |
 | `AfterEffects` | What completed actions still do. | afterEffects (AfterEffect) | until it is over |
 | `Passages` | How places hang together. In a home that has none, anybody can go from each place to any other, and nothing gets from one to the next. | passages (Passage) | for good |
 | `Visits` | Every time a pet of this world met somebody from another. | playing (Activity), visits (Visit) | for good |
@@ -225,11 +227,11 @@ Many components hold a list, such as what a pet expects of everyone it knows. Ea
 | An entity for each | Belongs to a | Listed in | Told apart by | Stays | Why, where it isn't plain |
 | --- | --- | --- | --- | --- | --- |
 | `Delivery` | Home | `Deliveries` | childKey | for good |  |
+| `Offer` | World | `Offers` | offerKey | until it is over |  |
 | `Pairing` | World | `Pairings` | pairingKey | for good |  |
 | `Input` | World | `PendingInputs` | inputId | until it is over |  |
-| `Offer` | World | `Proposals.offers` | pairingKey, parentOffered | until it is over |  |
-| `Proposal` | World | `Proposals.proposals` | pairingKey, approvedBy | until it is over |  |
-| `Reservation` | Home | `Reservations` | childKey | until it is over |  |
+| `Reservation` | Home | `Reservations` | offerKey | until it is over |  |
+| `Settlement` | World | `Settled` | offerKey, became | for good |  |
 | `AfterEffect` | World | `AfterEffects` | serial | until it is over |  |
 | `Activity` | Caretaker or Creature | `CurrentActivity` | serial | until it is over, one at a time | Others take part in it, and exposures, occurrences and experiences refer to it by its serial. |
 | `Activity` | Caretaker | `Emergencies` | serial | until it is over |  |
@@ -257,6 +259,7 @@ The rest stays in its component in one piece. It is only ever read or passed on 
 | `Descent` | Creature or Outsider | `Lineage` |  |
 | `GeneSet` | Creature | `Genome.firstSet` |  |
 | `GeneSet` | Creature | `Genome.secondSet` |  |
+| `Scaffold` | Creature | `Scaffolds` | It is settled all at once as the body begins, and is only ever read. |
 | `Location` | Caretaker, Creature or Thing | `Whereabouts` |  |
 | `DeathRecord` | Creature | `Death` |  |
 | `Portrait` | Creature or Outsider | `Portraits` | A portrait never changes, and is only ever drawn or shown to a friend as it is. |
@@ -289,10 +292,10 @@ All at once. It settles who does what, and what reaches whom until the next boun
 
 | Order | System | What it does | Runs for | Changes |
 | --- | --- | --- | --- | --- |
-| 1 | `Receiving` | Applies this second's inputs in order: what the player asks, and what other phones tell. | the world, once | `Clock`, `PendingInputs`, `Identity`, `Lineage`, `LastSeen`, `CreatureKind`, `ThingKind`, `PlaceKind`, `Beginning`, `StateLevels`, `Whereabouts`, `Gone`, `CurrentIntent`, `Ailments`, `Pethood`, `PetName`, `Portraits`, `HomeKind`, `HomePolicy`, `PartOfHome`, `Reservations`, `Deliveries`, `Visits`, `Proposals`, `Pairings`, `Emergencies`, `Passages` |
-| 2 | `Starting` | Gives whoever has just begun its starting levels and its body, and whoever lives already what newer rules add. A founder's genome is drawn, and a child's comes from its pairing. | every creature, eggs too | `Genome`, `Hatching`, `StateLevels`, `TraitLevels`, `Body` |
+| 1 | `Receiving` | Applies this second's inputs in order: what the player asks, and what other phones tell. | the world, once | `Clock`, `PendingInputs`, `Identity`, `Lineage`, `LastSeen`, `CreatureKind`, `ThingKind`, `PlaceKind`, `Beginning`, `StateLevels`, `Whereabouts`, `Gone`, `CurrentIntent`, `Ailments`, `Pethood`, `PetName`, `Portraits`, `HomeKind`, `HomePolicy`, `PartOfHome`, `Reservations`, `Deliveries`, `Visits`, `Offers`, `Pairings`, `Settled`, `Emergencies`, `Passages` |
+| 2 | `Starting` | Gives whoever has just begun its starting levels and its body, and whoever lives already what newer rules add. A founder's genome is drawn, and a child's comes from its pairing. | every creature, eggs too | `Genome`, `Hatching`, `StateLevels`, `TraitLevels`, `Scaffolds`, `Body` |
 | 3 | `Resolving` | Ends what is over, settles what everyone wants to do, and moves and makes things. | the world, once | `ThingKind`, `StateLevels`, `Whereabouts`, `CurrentIntent`, `CurrentActivity`, `AfterEffects`, `Occurrences`, `Sightings`, `Emergencies`, `Visits`, `Passages` |
-| 4 | `Dying` | Ends the life of a creature that an ailment can kill by now, and keeps a last portrait. | every creature that has hatched | `Death`, `Portraits` |
+| 4 | `Dying` | Ends the life of a creature that an ailment can kill by now, unless something that helps against it is under way or still at work, and keeps a last portrait. | every creature that has hatched | `Death`, `Portraits` |
 | 5 | `Portraying` | Keeps a portrait of a creature when a stage of its life begins and when it hatches. | every creature, eggs too | `Portraits` |
 | 6 | `Surrounding` | Starts and ends happenings, then works out every exposure for the coming step. | the world, once | `HappeningsUnderWay`, `Occurrences`, `Exposures` |
 | 7 | `Deciding` | Chooses what a creature wants to do next. | every creature, eggs too | `CurrentIntent` |
@@ -343,16 +346,16 @@ From here on it is for looking things up. Whatever a system changes it can read 
 | `Receiving` | everyone's `Origin`, `Branch`, `Death`, `CurrentActivity`, `Hatching`, `Genome`, `TraitLevels`, `Body`, `CommittedBody`, `Impressions`, `Exposures`, `Occurrences` |  |  |
 | `Starting` | `Clock`, `CreatureKind`, `Lineage`, `Beginning`, `Identity`, `Pairings` |  |  |
 | `Resolving` | everyone's `Clock`, `CreatureKind`, `PlaceKind`, `Beginning`, `Hatching`, `Genome`, `TraitLevels`, `Body`, `CommittedBody`, `Impressions`, `Exposures`, `Gone`, `Death`, `Ailments`, `PartOfHome`, `Reservations`, `LastSeen` |  |  |
-| `Dying` | `Clock`, `Ailments`, `CreatureKind`, `PetName`, `Beginning`, `Hatching`, `StateLevels`, `Body`, `CommittedBody`, `CurrentActivity` |  | `CurrentActivity`, `Emergencies` |
+| `Dying` | `Clock`, `Ailments`, `CreatureKind`, `PetName`, `Beginning`, `Hatching`, `StateLevels`, `Body`, `CommittedBody`, `CurrentActivity`, `AfterEffects` |  | `CurrentActivity`, `Emergencies` |
 | `Portraying` | `Clock`, `CreatureKind`, `PetName`, `Beginning`, `Hatching`, `StateLevels`, `Body`, `CommittedBody` |  |  |
 | `Surrounding` | everyone's `Origin`, `Clock`, `CreatureKind`, `ThingKind`, `PlaceKind`, `Beginning`, `Hatching`, `Genome`, `StateLevels`, `TraitLevels`, `Body`, `CommittedBody`, `Impressions`, `Whereabouts`, `Gone`, `Death`, `CurrentActivity`, `AfterEffects`, `Ailments`, `Emergencies`, `Visits`, `PartOfHome`, `Reservations`, `LastSeen`, `Passages` |  |  |
 | `Deciding` | `Clock`, `CreatureKind`, `Beginning`, `Hatching`, `Genome`, `StateLevels`, `TraitLevels`, `Body`, `CommittedBody`, `Impressions`, `Exposures`, `Whereabouts`, `CurrentActivity`, `Occurrences`, `HappeningsUnderWay`, `Sightings`, `Weariness`, `Visits`, `Passages` |  | `CreatureKind`, `ThingKind`, `PlaceKind`, `Genome`, `StateLevels`, `TraitLevels`, `Body`, `CommittedBody`, `Beginning`, `Hatching`, `Whereabouts`, `Gone`, `Death`, `CurrentActivity`, `PartOfHome`, `Reservations`, `Emergencies`, `LastSeen` |
 | `Physiology` | `Clock`, `CreatureKind`, `Beginning`, `Hatching`, `Genome`, `TraitLevels`, `Body`, `CommittedBody`, `Impressions`, `Exposures`, `Whereabouts`, `Visits` |  | `CreatureKind`, `ThingKind`, `PlaceKind`, `Genome`, `StateLevels`, `TraitLevels`, `Body`, `CommittedBody`, `Beginning`, `Hatching`, `Whereabouts`, `Gone`, `Death`, `PartOfHome`, `Reservations`, `LastSeen` |
 | `Wearing` | `Clock`, `ThingKind`, `PlaceKind`, `Exposures`, `Whereabouts`, `Visits`, `PartOfHome` | `StateLevels` | `CreatureKind`, `ThingKind`, `PlaceKind`, `Genome`, `StateLevels`, `TraitLevels`, `Body`, `CommittedBody`, `Beginning`, `Hatching`, `Whereabouts`, `Gone`, `Death`, `PartOfHome`, `Reservations` |
-| `Development` | `Clock`, `CreatureKind`, `Beginning`, `Hatching`, `Genome`, `CommittedTraits`, `CommittedBody`, `Impressions`, `Exposures`, `Whereabouts`, `Visits` | `StateLevels` | `CreatureKind`, `ThingKind`, `PlaceKind`, `Genome`, `StateLevels`, `TraitLevels`, `Body`, `CommittedBody`, `Beginning`, `Hatching`, `Whereabouts`, `Gone`, `Death`, `PartOfHome`, `Reservations`, `LastSeen` |
+| `Development` | `Clock`, `CreatureKind`, `Beginning`, `Hatching`, `Genome`, `Scaffolds`, `CommittedTraits`, `CommittedBody`, `Impressions`, `Exposures`, `Whereabouts`, `Visits` | `StateLevels` | `CreatureKind`, `ThingKind`, `PlaceKind`, `Genome`, `StateLevels`, `TraitLevels`, `Body`, `CommittedBody`, `Beginning`, `Hatching`, `Whereabouts`, `Gone`, `Death`, `PartOfHome`, `Reservations`, `LastSeen` |
 | `Committing` | `Clock`, `CreatureKind`, `Lineage`, `Beginning`, `Hatching`, `Genome`, `TraitLevels`, `Body` |  |  |
 | `Hatching` | `Clock`, `CreatureKind`, `Beginning`, `Genome`, `TraitLevels`, `Body`, `CommittedBody`, `Exposures`, `Whereabouts`, `Visits` |  | `Hatching`, `Whereabouts`, `Gone`, `Death`, `PartOfHome`, `Reservations` |
-| `Sickening` | `Clock`, `CreatureKind`, `Beginning`, `Hatching`, `Genome`, `StateLevels`, `TraitLevels`, `Body`, `CommittedBody`, `Exposures`, `Whereabouts`, `Visits` |  | `Hatching`, `Whereabouts`, `Gone`, `Death`, `PartOfHome`, `Reservations` |
+| `Sickening` | `Clock`, `Branch`, `Identity`, `CreatureKind`, `Beginning`, `Hatching`, `Genome`, `StateLevels`, `TraitLevels`, `Body`, `CommittedBody`, `Exposures`, `Whereabouts`, `Visits` |  | `Hatching`, `Whereabouts`, `Gone`, `Death`, `PartOfHome`, `Reservations` |
 | `Learning` | `Clock`, `Beginning`, `StateLevels`, `Exposures`, `PushEffects`, `Whereabouts`, `CurrentActivity`, `Occurrences`, `CreatureKind`, `Genome`, `HappeningsUnderWay`, `Visits` | `StateLevels`, `TraitLevels`, `Body`, `CommittedBody`, `Hatching` | `CreatureKind`, `ThingKind`, `PlaceKind`, `LastSeen`, `StateLevels`, `Exposures`, `PushEffects`, `Hatching`, `Whereabouts`, `Gone`, `Death`, `PartOfHome`, `Reservations` |
 
 ### Who changes what
@@ -361,7 +364,7 @@ The same from the other side. What nobody else reads is there for the player to 
 
 | Component | Of | Changed by | Also read by |
 | --- | --- | --- | --- |
-| `Branch` | World | The app, when it creates the world, and again whenever it goes on from a restored copy. | Receiving |
+| `Branch` | World | The app, when it creates the world, and again whenever it goes on from a restored copy. | Receiving, Sickening |
 | `Origin` | World | The app, when it creates the world. | Receiving, Surrounding |
 | `Beginning` | Creature | Receiving | Starting, Resolving, Dying, Portraying, Surrounding, Deciding, Physiology, Wearing, Development, Committing, Hatching, Sickening, Learning |
 | `Clock` | World | Receiving; The stepper, which moves the world from boundary to boundary and hands out serials. | Starting, Resolving, Dying, Portraying, Surrounding, Deciding, Physiology, Wearing, Development, Committing, Hatching, Sickening, Learning |
@@ -369,19 +372,21 @@ The same from the other side. What nobody else reads is there for the player to 
 | `Deliveries` | Home | Receiving |  |
 | `HomeKind` | Home | Receiving |  |
 | `HomePolicy` | Home | Receiving |  |
-| `Identity` | Creature, Home, Outsider | Receiving | Starting |
+| `Identity` | Creature, Home, Outsider | Receiving | Starting, Sickening |
 | `LastSeen` | Outsider | Receiving | Resolving, Surrounding, Deciding, Physiology, Development, Learning |
 | `Lineage` | Creature, Outsider | Receiving | Starting, Committing |
+| `Offers` | World | Receiving |  |
 | `Pairings` | World | Receiving | Starting |
 | `PartOfHome` | Place | Receiving | Resolving, Surrounding, Deciding, Physiology, Wearing, Development, Hatching, Sickening, Learning |
 | `PendingInputs` | World | Receiving; The app and its widgets, which add inputs. |  |
 | `PetName` | Creature | Receiving | Dying, Portraying |
 | `Pethood` | Creature | Receiving |  |
 | `PlaceKind` | Place | Receiving | Resolving, Surrounding, Deciding, Physiology, Wearing, Development, Learning |
-| `Proposals` | World | Receiving |  |
 | `Reservations` | Home | Receiving | Resolving, Surrounding, Deciding, Physiology, Wearing, Development, Hatching, Sickening, Learning |
+| `Settled` | World | Receiving |  |
 | `Genome` | Creature | Starting | Receiving, Resolving, Surrounding, Deciding, Physiology, Wearing, Development, Committing, Hatching, Sickening, Learning |
-| `AfterEffects` | World | Resolving | Surrounding |
+| `Scaffolds` | Creature | Starting | Development |
+| `AfterEffects` | World | Resolving | Dying, Surrounding |
 | `CurrentActivity` | Caretaker, Creature | Resolving | Receiving, Dying, Surrounding, Deciding, Learning |
 | `Emergencies` | Caretaker | Receiving, Resolving | Dying, Surrounding, Deciding |
 | `Passages` | World | Receiving, Resolving | Surrounding, Deciding |
@@ -414,15 +419,16 @@ The same from the other side. What nobody else reads is there for the player to 
 | Record | What it says | Holds |
 | --- | --- | --- |
 | `Act` | A caretaker does something. Receiving makes it the caretaker's intent, settled at the same boundary, or in an emergency begins it at once. It is only ever done to somebody who lives here. | action (ActionDefinition), howWell (Level), participants (Participants) |
-| `Activity` | One action from its start to its end. | action (ActionDefinition), endSecond (Seconds), howWell (Level), participants (Participants), serial (Count), startSecond (Seconds) |
+| `Activity` | One action from its start to its end. | action (ActionDefinition), endSecond (Seconds), eventNumber (Count), howWell (Level), participants (Participants), serial (Count), startSecond (Seconds), visitKey (text) |
 | `AddCaretaker` | A new caretaker joins the world. | arrivesIn (Place) |
 | `AddPassage` | Two places of one home are joined. It does nothing when they are joined already. | addsPassage (PassageKindDefinition), onePlace (Place), otherPlace (Place) |
 | `AddPlace` | A home gets one more place. | addsPlace (PlaceKindDefinition), toHome (Home) |
 | `AddThing` | A new thing appears. | addsThing (ThingKindDefinition), location (Location) |
 | `AfterEffect` | A signal that goes on after the action that gave it was Completed. Everything about it was fixed at that moment, so an apple that has been eaten can still matter. | action (ActionDefinition), dimensionsUsed (DimensionDefinition), endSecond (Seconds), level (Level), participants (Participants), receiver (Receiver), serial (Count), signal (SignalDefinition) |
-| `Ailment` | One time a creature has an illness. The same illness coming back is another. | endedSecond (Seconds), illness (IllnessDefinition), onsetSecond (Seconds), playerSawSecond (Seconds), serial (Count) |
+| `Ailment` | One time a creature has an illness. The same illness coming back is another. | ailmentKey (text), endedSecond (Seconds), illness (IllnessDefinition), onsetSecond (Seconds), playerSawSecond (Seconds), serial (Count) |
 | `Allele` | One gene at one address, and its level there. | address (text), copiedFrom (text), gene (GeneDefinition), level (Level) |
 | `Appearance` | What could be seen of somebody at one moment: enough to draw it, and nothing it knows or carries. | committedDirections (CommittedDirection), committedJoins (CommittedJoin), nameShown (text), partsSeen (BodyPart), seenStates (SeenState), species (SpeciesDefinition), unknowns (Unknown) |
+| `ApprovalArrives` | Another home's yes to one pairing, at once or long after. It holds all that the other's offer would have brought, so it counts whether that got here or not. The same one again does nothing. | approves (Pairing) |
 | `Block` | One variant of a block, as it was inherited. It is passed on whole. | alleles (Allele), block (BlockDefinition), sprouts (Sprout), unknowns (Unknown) |
 | `BodyPart` | One part of a body. What it is attached to and how it is turned are as its sprout said when the body began. | address (text), along (Level), around (Turn), block (BlockDefinition), evidence (DirectionEvidence), leaning (Level), measures (Measure), onRegion (RegionDefinition), onSide (BodySide), onSprout (text), turned (Turn) |
 | `ChangePolicy` | A home follows another policy from now on. Nobody who lives there or is promised to it loses anything. | newPolicy (HomePolicyDefinition), toHome (Home) |
@@ -432,8 +438,8 @@ The same from the other side. What nobody else reads is there for the player to 
 | `CommittedJoin` | That two parts have become one surface, for good. | address (text), block (BlockDefinition), joinedAddress (text), joinedBlock (BlockDefinition), joinedSide (BodySide), onSide (BodySide) |
 | `CommittedMeasure` | One measure of one part, for good. | address (text), block (BlockDefinition), channel (GrowthChannelDefinition), level (Level), onSide (BodySide), suppressed (yes or no) |
 | `ConfirmAbsence` | The player confirms that they really were away for longer than the world's longestTrustedAbsence. | awayUntil (Seconds) |
-| `Consent` | The player would like the two to have young. When all that the way of pairing asks of its own creature holds, the home reserves a place and saves its Offer. Otherwise it says no to the other home, and nothing more. The other's is answered the same way on the other phone. | chanceHalf (text), inVisit (text), pairedBy (PairingDefinition), pairsUp (Creature), pairsWith (Individual) |
-| `Contribution` | What one side brings to a pairing: its parent, all that this carries, and its half of the chance. | chanceHalf (text), firstSet (GeneSet), homeKey (text), parentKey (text), secondSet (GeneSet), species (SpeciesDefinition) |
+| `Consent` | The player would like the two to have young. When all that the way of pairing asks of its own creature holds, the home reserves a place and saves its Offer. Otherwise it turns down the other home's offer if there is one, and says nothing more. It does nothing while an offer of this home in the same visit is open, approved or final. | inVisit (text), offerKey (text), pairedBy (PairingDefinition), pairsUp (Creature), pairsWith (Individual) |
+| `Contribution` | What one side brings to a pairing: its parent, where that lives and comes from, and all that it carries. Its lineages are what was known when it was offered, so whether the two are close relatives can always be looked at again. | firstSet (GeneSet), homeKey (text), lineages (ToldLineage), offerKey (text), parentKey (text), secondSet (GeneSet), species (SpeciesDefinition), worldKey (text) |
 | `DeathRecord` | One death. | diedOf (Count), othersActive (Count), second (Seconds) |
 | `Delivery` | That a home has taken delivery of one child. Its egg began at that moment. Asking again does nothing. | child (Creature), childKey (text), claimedSecond (Seconds) |
 | `DirectionEvidence` | What speaks for a part going one way. | direction (DirectionDefinition), gathered (Evidence) |
@@ -451,39 +457,41 @@ The same from the other side. What nobody else reads is there for the player to 
 | `Input` | One thing asked of the world from outside. All inputs of one second are applied together, in the order of their sequence, so the second still being lived is never processed. | appliedSecond (Seconds), inputId (text), payload (Payload), second (Seconds), sequence (Count) |
 | `InsideThing` | Inside a thing, and so in the place that thing is in. | insideThing (Thing) |
 | `Intent` | What an agent wants to do next. Resolving turns it into an activity, or into an occurrence that never started. | action (ActionDefinition), howWell (Level), participants (Participants), settleSecond (Seconds) |
-| `Introduction` | What a visitor's own world tells about it. That fills in what wasn't known here. Where it contradicts what was, two histories claim one individual: the visit goes on, what was known stays, and the ancestry in question counts as unknown. | key (text), lineages (ToldLineage), looks (Appearance), showsPortraits (Portrait) |
+| `Introduction` | What a visitor's own world tells about it. That fills in what wasn't known here. Where it contradicts what was, two histories claim one individual: the visit goes on, what was known stays, and whoever is told of in two ways is disputed from then on. | key (text), lineages (ToldLineage), looks (Appearance), showsPortraits (Portrait) |
 | `Measure` | How much of one channel a part has. | channel (GrowthChannelDefinition), level (Level) |
-| `Meet` | A visit begins. Whoever has no Outsider here with their key yet gets one, and so do ancestors nobody here has heard of. Somebody met before is the same one, whatever they are called or look like now. | commonRules (Count), happensIn (Place), introduces (Introduction), ourPet (Creature), theirHomeKey (text), visitKey (text) |
-| `MoveCreature` | The player puts a creature somewhere else: apart from one it quarrels with, or in another home, if that lets it in. It ends what the creature was doing, but never an emergency that helps it. | location (Location), movesCreature (Creature) |
-| `MoveThing` | The player puts a thing somewhere else. | location (Location), movesThing (Thing) |
+| `Meet` | A visit begins. Whoever has no Outsider here with their key yet gets one, and so do ancestors nobody here has heard of. Somebody met before is the same one, whatever they are called or look like now. The same visit again does nothing. This home then sends every approval again that it ever gave the guest's home. | commonRules (Count), happensIn (Place), introduces (Introduction), ourPet (Creature), ourSide (WhichOfTwo), theirBranch (text), theirHomeKey (text), theirWorldKey (text), visitKey (text) |
+| `MoveCreature` | The player puts a creature somewhere else: apart from one it quarrels with, or in another home, if that lets in whoever comes with it. It ends what the creature was doing, but never an emergency that helps it. | location (Location), movesCreature (Creature) |
+| `MoveThing` | The player puts a thing somewhere else, with whoever and whatever is inside it. When that takes somebody to another home, that has to let them in as if they had come by themselves. Otherwise it stays where it is. | location (Location), movesThing (Thing) |
 | `NamePet` | The player gives a creature a name, or another one. | names (Creature), petName (text) |
 | `Occurrence` | One action or happening that is over, or that never started. | event (Event), happensIn (Place), outcome (Outcome), participants (Participants), second (Seconds), serial (Count) |
-| `Offer` | One side of a pairing that isn't worked out yet. That it is made means its home said yes: what is asked of its own creature holds, its player consents and its place is reserved. | brings (Contribution), inVisit (text), pairedBy (PairingDefinition), pairingKey (text), parentOffered (text) |
-| `OfferArrives` | Another home's offer gets here. If this home has made its own, it works the pairing out from the two and saves its Proposal, unless the two are close relatives or it can't read what the other brings. | offer (Offer) |
+| `Offer` | One side of a pairing. That it is made means its home said yes: what is asked of its own creature holds, its player consents and its place is reserved. Its rulesVersion is the visit's commonRules, and both homes work the pairing out by those. Two offers with different ones don't fit. | brings (Contribution), inVisit (text), offerKey (text), pairedBy (PairingDefinition), rulesVersion (Count) |
+| `OfferArrives` | Another home's offer gets here. If this home has made its own, it works the pairing out from the two and approves it, unless they are close relatives or it can't read what the other brings. | offer (Offer) |
 | `Offspring` | One child, as it is before it begins: who it will be, where, and all it inherits. | childKey (text), firstSet (GeneSet), forHome (text), geneticOrigin (text), secondSet (GeneSet), species (SpeciesDefinition) |
-| `Pairing` | Everything about one pairing, letter for letter the same in each home. The child of each home can be claimed from it at any time, by any later version of the game, whether or not the other phone is ever seen again. | children (Offspring), firstSide (Contribution), inVisit (text), pairedBy (PairingDefinition), pairingKey (text), rulesVersion (Count), secondSide (Contribution) |
+| `Pairing` | Everything about one pairing, letter for letter the same in each home. The child of each home can be claimed from it at any time, by any later version of the game, whether or not the other phone is ever seen again. It is judged by what is in it, and never by what the rules or anybody say later. | children (Offspring), firstSide (Contribution), inVisit (text), pairedBy (PairingDefinition), pairingKey (text), rulesVersion (Count), secondSide (Contribution), terms (Terms) |
 | `Parents` | The two individuals another one descends from. Nobody has only one, and they are never the same. | firstParent (Individual), secondParent (Individual) |
 | `Participants` | Who and what is involved, each in its one role. An action has its own. A happening has its place, a thing itself and its place, a place itself, and an illness the ill creature as its Doer. Somebody from elsewhere is among them only in what a visit agreed on and in what comes of that, or in what a creature would like to do in one, which is then asked of the other phone and never settled here. | doer (Someone), other (Someone), place (Place), thing (Thing), tool (Thing) |
 | `Passage` | A way between two places of one home. It is the same from either side, so it doesn't matter which of the two is named first. | onePlace (Place), openness (Level), otherPlace (Place), passageKind (PassageKindDefinition) |
 | `Portrait` | How somebody looked at one turn of its life. | ageSeconds (Seconds), looks (Appearance), occasion (PortraitOccasion), stage (LifeStageDefinition) |
-| `Proposal` | One home's yes to one pairing, whole. When every home in the pairing has approved the very same one, it is final. Two that differ in anything never make one. | approvedBy (text), approves (Pairing), pairingKey (text) |
-| `ProposalArrives` | Another home's proposal gets here, at once or long after. It counts only once this home's own approval of the very same pairing is saved here. Without that nothing comes of it, and the same one again does nothing. | proposal (Proposal) |
 | `PushEffect` | What one influence did to one state in one step. | amount (Strength), dimensionsUsed (DimensionDefinition), influence (InfluenceDefinition), source (Source), state (StateDefinition) |
-| `Refusal` | Another home says no: it hasn't approved this pairing, and has dropped its own offer. It doesn't say why. That ends the proposal here and frees the place. Only a home that hasn't approved ever sends one. | pairingKey (text), refusedBy (text) |
+| `Refusal` | Another home turns down one offer of this one. It has approved nothing with that in it that could still come about, and never will. It doesn't say why. That frees the place, and says nothing about any other offer. | refuses (text) |
 | `RemoveThing` | The player takes a thing away for good. | removesThing (Thing) |
-| `Reservation` | One place kept free for one child of one pairing. | childKey (text), pairingKey (text) |
+| `Reservation` | One place kept free for the one child that this home gets of one offer. | offerKey (text) |
+| `Scaffold` | Which variant of one block a body grows from. | block (BlockDefinition), grownFrom (WhichOfTwo) |
 | `SeenState` | One visible state of somebody, and its level then. | level (Level), state (StateDefinition) |
+| `Settlement` | What became of one offer, and when. | became (OfferOutcome), offerKey (text), second (Seconds) |
+| `SharedEvent` | One thing the two did together, or one asked and the other didn't want, as both phones agree it was, letter for letter the same on both. It names the two by side and nothing else, because neither world has anything of the other's. Something made for the visit itself could take part here one day, and something of one world never. | doneBy (WhichOfTwo), eventNumber (Count), howWell (Level), lastedSeconds (Seconds), outcome (Outcome), played (ActionDefinition), secondsIn (Seconds) |
 | `Sighting` | Where one thing was last noticed. | lastSecond (Seconds), seenIn (Place), seenThing (Thing) |
 | `Sprout` | An instruction to grow one part of a body: where it is attached, how it is turned there, and what it is to grow toward. | address (text), along (Level), around (Turn), copiedFrom (text), inheritedLevels (InheritedLevel), leaning (Level), mirrored (yes or no), onRegion (RegionDefinition), onSprout (text), turned (Turn) |
 | `Stop` | A caretaker stops what they are doing. | stops (Caretaker) |
-| `ToldLineage` | Where one individual comes from, told so that any world can read it: its parents by key, or the world it was founded in. With neither, its own world doesn't know. | firstParentKey (text), foundedIn (text), geneticOrigin (text), key (text), secondParentKey (text) |
+| `Terms` | What the rules said that two homes agreed under, as far as it matters to what they agreed on. The rules can change afterwards, and this doesn't. Of two species with different limits it has the wider of each. | additionsPerPassing (Count), deepestBranching (Count), mostOccurrences (Count), notWithin (Count), offspring (OffspringKind) |
+| `ToldLineage` | Where one individual comes from, told so that any world can read it: its parents by key, or the world it was founded in. With neither, its own world doesn't know. | disputed (yes or no), firstParentKey (text), foundedIn (text), geneticOrigin (text), key (text), secondParentKey (text) |
 | `Trace` | One cause whose outcome may still come, such as a meal. | badOutcome (yes or no), cues (Cue), dimension (DimensionDefinition), dose (Seconds), firstSecond (Seconds), lastSecond (Seconds), partner (Someone), signal (SignalDefinition), source (Source) |
-| `Unknown` | Something made under other rules, that names what this version of the game lacks. It is kept exactly as it came and handed on so. It is never read, changed or guessed at, and never counts as absent. | content (text), rulesVersion (Count), unknownName (text) |
-| `Visit` | One meeting of two pets from different worlds. It changes nothing in the other's world: not its clock, its minds, its bodies or its things. | commonRules (Count), endedSecond (Seconds), events (VisitEvent), guest (Outsider), happensIn (Place), ourHomeKey (text), ourPet (Creature), startSecond (Seconds), theirHomeKey (text), visitKey (text) |
-| `VisitEnds` | A visit is over: the players parted, or the phones lost each other. That is no different, because nothing is owed for what wasn't agreed on. | endsVisit (text) |
-| `VisitEvent` | One thing the two did together, or one asked and the other didn't want, as both phones agree it was. Each world applies it once, at its next boundary and by its own rules, so it can feel different to each. | eventNumber (Count), howWell (Level), lastedSeconds (Seconds), outcome (Outcome), participants (Participants), played (ActionDefinition), secondsIn (Seconds), seenStates (SeenState), visitKey (text) |
-| `WarningSeen` | The player has seen an ailment's warning. Only the first time counts. | seenAilment (Count) |
-| `Withdraw` | The player gives up on a pairing that isn't final here, because the other phone can't be found any more. That ends the proposal and frees the place. If the other home had made it final it keeps its own child, and this one never comes. It does nothing to a pairing that is final here. | withdraws (text) |
+| `Unknown` | Something made under other rules, that names what this version of the game lacks. It is kept exactly as it came and handed on so. It is never read, changed or guessed at, and never counts as absent. A version that does know the name reads the content as if it were written in its place. | content (text), rulesVersion (Count), unknownName (text) |
+| `Visit` | One meeting of two pets from different worlds. It changes nothing in the other's world: not its clock, its minds, its bodies or its things. | commonRules (Count), endedSecond (Seconds), events (SharedEvent), eventsPlayed (Count), guest (Outsider), happensIn (Place), ourHomeKey (text), ourPet (Creature), ourSide (WhichOfTwo), startSecond (Seconds), theirBranch (text), theirHomeKey (text), theirWorldKey (text), visitKey (text) |
+| `VisitEnds` | A visit is over: the players parted, or the phones lost each other. That is no different, because nothing is owed for what wasn't agreed on. Offers in it that nothing came of end with it. A world that goes on from a save first ends whatever visit was under way then. | endsVisit (text) |
+| `VisitEvent` | Something happened in a visit. What both agree on is in shares, and what only this phone saw is beside it. Each world plays it once, by its own rules, so it can feel different to each. One that gets here before its visit has begun here waits among the pending inputs. | seenStates (SeenState), shares (SharedEvent), visitKey (text) |
+| `WarningSeen` | The player has seen an ailment's warning. Only the first time counts, and only for that ailment: one that this copy of the world doesn't know is nobody's here. | seenAilment (text) |
+| `Withdraw` | The player gives up on an offer that isn't final here, because the other phone can't be found any more. That frees the place, and this home's child never comes. It takes nothing from the other home: an approval that was given stands, and that home keeps its own child. | withdraws (text) |
 
 ## Stories
 
@@ -495,16 +503,17 @@ What the rules must be able to bring about, though nothing in them names it. The
 | [blanket](ontology/samples/stories/blanket.jsonld) | For its first four weeks Pip needs medicine. Every evening the vet makes it swallow something nasty, and then its owner wraps it in the same blanket until it is calm again. Months later, grown up, it meets the vet and the medicine once more. It wants to take that very blanket to its owner, more than another just like it. |
 | [door](ontology/samples/stories/door.jsonld) | It is January, and the doors from two rooms to the garden have been left open. In one room is Pip, in the other Moss. Somebody shuts the door in Moss's room and stays there. An hour later Pip, with its door still open, is colder than Moss. |
 | [friend](ontology/samples/stories/friend.jsonld) | Bramble, from another world, comes to visit, and the two romp about. A month later somebody comes who has another name, and has grown and changed. It is Bramble, and Pip knows it and is glad. |
-| [grandchild](ontology/samples/stories/grandchild.jsonld) | In Fern's family the buds on the back once branched, and in Sedge's they did too, by themselves. A child of each carries that, but doesn't show it. The two live in different homes, become friends and have young. One of these gets it from both sides, and grows more on its back than either of its parents. |
+| [grandchild](ontology/samples/stories/grandchild.jsonld) | As Fern had a child the bud on its back branched, by itself, and as Sedge did so too. Each child carries that from one side only, and doesn't show it. The two live in different homes, become friends and have young. One of these gets a branch from both sides, and grows more on its back than either of its parents. |
 | [last apple](ontology/samples/stories/last-apple.jsonld) | Pip and Moss both go for the last apple at the same moment. One gets it and the other doesn't, and it is the same one however often that moment is lived again. |
 | [lost connection](ontology/samples/stories/lost-connection.jsonld) | Pip and Bramble are to have young, and both homes have said yes. At that moment the phones lose each other: Bramble's has Pip's yes, and Pip's never gets Bramble's. Bramble's egg comes at once. Three weeks later, with a newer version of the game on Pip's phone, they meet again and the yes gets through, even twice. Pip's egg comes then, the very one that was agreed on, and only once. |
-| [one sided](ontology/samples/stories/one-sided.jsonld) | Pip plays with Thistle, and then with Bramble, on two phones held together. Pip and Thistle are both delighted, and each comes to like the other. Bramble is so tired that the very same kind of play teaches it nothing. So Pip likes Bramble, Bramble doesn't care for Pip, and there is no egg in either home. Neither player is told why. |
+| [one sided](ontology/samples/stories/one-sided.jsonld) | Pip plays with Thistle, and then with Bramble, on two phones held together. Pip and Thistle are both delighted, and each comes to like the other. Bramble expects well of everyone, and has seen how much fun others have with Pip. But it is so tired that the very same kind of play teaches it nothing about Pip itself. So Pip's home offers an egg, and Bramble's doesn't. There is none in either home, and neither player is told why. |
+| [restored phone](ontology/samples/stories/restored-phone.jsonld) | Pip and Bramble met, both homes said yes, and Bramble's egg came. Then Pip's phone fell into a lake. On a new one Pip's world goes on from a save that is older than all that: it has never heard of Bramble. When the two meet again Bramble's home says its yes once more. The egg that was agreed on comes to Pip after all, the very same, and only once. |
 | [stove](ontology/samples/stories/stove.jsonld) | It is January, and Pip and Moss have both been out for too long. They are cold and upset, each in a room of their own with the door shut. In Pip's room there is a stove. Nobody holds Pip or puts anything around it, and it never gets into or onto the stove. Being near is enough: soon it is warmer and calmer than Moss. From then on it expects something good of that stove, more than of another just like it. |
 | [stranger](ontology/samples/stories/stranger.jsonld) | Pip has a friend, Bramble. A week later somebody visits who looks just like Bramble and even has the same name, but isn't. Pip expects well of them, and goes up to them. They don't care to play, and however much the players would like an egg, there is none. |
 | [time away](ontology/samples/stories/time-away.jsonld) | Pip is fed, held and given a ball over two days. Whether the app stays open, or is closed in the middle of a meal, a minute later and overnight, Pip lives exactly the same life. |
 | [touch](ontology/samples/stories/touch.jsonld) | The same person holds Pip and then Moss, in the same way. Pip has known them to be kind, and is calmer for it. Moss has been hurt by them before, though not so badly that it won't be touched, and is more upset for it. |
 | [twins](ontology/samples/stories/twins.jsonld) | Two eggs from one conception went to two homes, and what hatched carries the same genome. One is kept in the garden all winter, the other in a room. By the end of it the down on the one is thicker than on the other: they grow different bodies. |
-| [two eggs](ontology/samples/stories/two-eggs.jsonld) | Two eggs came in the same week of January and carry the same. One is held in somebody's hands for half an hour, again and again. The other lies out in the garden and is never touched. The warm one is ready sooner, and what hatches from it has warmer colors. But the cool one doesn't die of it, and never could. |
+| [two eggs](ontology/samples/stories/two-eggs.jsonld) | Two eggs came in the same week of January, one of Pip's and one of Moss's, each with a friend from elsewhere. One is held in somebody's hands for half an hour, again and again. The other lies out in the garden and is never touched. The warm one is ready sooner, and what hatches from it can have warmer colors for that. But the cool one doesn't die of it, and never could. |
 | [watching](ontology/samples/stories/watching.jsonld) | Pip, two days old, is in the room while Moss, who is upset, hides in a box and calms down. Later a stranger upsets Pip, and it is drawn to that box, more than to another just like it that it never saw used. |
 | [wing](ontology/samples/stories/wing.jsonld) | Fern has two bumps on its back, like every founder. In its family, and in that of a friend, one more part grew on them in every generation. Its great-grandchild carries all of them from both sides, and they join into one great surface. Neither Fern, nor its child, nor its grandchild could ever have had that, whatever care they got. |
 
@@ -856,7 +865,7 @@ How a family is kept to size is a choice in data. Each of these is a folder in `
 | --- | --- | --- |
 | **climates** | `HomeKind_Burrow`: A warm hole in the ground, where hardly any weather gets in.; `HomeKind_Cabin`: A hut high up in the snow. Whoever grows up there grows thick down.; `PlaceKind_Den`: A dim room under the ground.; `PlaceKind_Snowfield`: Snow that never melts. It is cold there all year. |  |
 | **crowding** | `HomeKind_Cottage`: A small house with a garden. There can be two of them.; `Influence_CrowdingOnStress`: A crowd at home wears on it. A few more hardly count, and many do.; `Reading_Crowding`: How many pets there are at home for each place in it. Another room, or a pet that moves out, makes it less.; `Reading_PetsAtHome`: How many pets are about at home. Eggs crowd nobody.; `Reading_PlacesAtHome`: How many places a home has. | Six live in one room, and get on each other's nerves. There have been quarrels, and Pip and Fern have both been badly hurt. Their player sees the one and then the other, and dresses the wounds of both at once. Neither dies, and nobody goes for them while they are so ill. In the other cottage Sorrel has a room to itself, and none of this touches it. |
-| **hard limit** | `HomeKind_Cottage`: A small house with a garden. There can be two of them.; `HomePolicy_Family`: Four live here at most, and an egg that is promised a place counts.; `Reading_Household`: How many live in a home, with every egg and every place that is promised to one. | Four can live in the cottage at most. Pip and Moss do, and a place is promised to an egg that Moss and a friend have agreed on. So one is left. In the same moment Pip's player says yes to an egg with Bramble, and moves Fern over from the other cottage. One of the two gets the place. The egg that was promised comes all the same. |
+| **hard limit** | `HomeKind_Cottage`: A small house with a garden. There can be two of them.; `HomePolicy_Family`: Four live here at most, and an egg that is promised a place counts.; `Reading_Household`: How many live in a home, with every egg and every place that is promised to one. | Four can live in the cottage at most, and four do. In the other cottage Fern sleeps in a box, and that stands in a larger one. The player can't bring Fern over, not by hand, not in its box and not in the box around that. An empty box goes wherever they like. Four can live in the cottage at most. Pip and Moss do, and a place is promised to an egg that Moss and a friend have agreed on. So one is left. In the same moment Pip's player says yes to an egg with Bramble, and moves Fern over from the other cottage. One of the two gets the place. The egg that was promised comes all the same. |
 | **mix** | `HomeKind_Cottage`: A small house with a garden. There can be two of them.; `HomePolicy_Family`: Eight live here at most. Long before that they get on each other's nerves.; `Reading_Household`: How many live in a home, with every egg and every place that is promised to one.; `Influence_CrowdingOnStress`: A crowd at home wears on it. A few more hardly count, and many do.; `Reading_Crowding`: How many pets there are at home for each place in it. Another room, or a pet that moves out, makes it less.; `Reading_PetsAtHome`: How many pets are about at home. Eggs crowd nobody.; `Reading_PlacesAtHome`: How many places a home has.; `HomeKind_Burrow`: A warm hole in the ground, where hardly any weather gets in.; `HomeKind_Cabin`: A hut high up in the snow. Whoever grows up there grows thick down.; `PlaceKind_Den`: A dim room under the ground.; `PlaceKind_Snowfield`: Snow that never melts. It is cold there all year. |  |
 
 ## Every definition

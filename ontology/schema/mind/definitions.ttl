@@ -61,7 +61,7 @@ life:emergency a owl:DatatypeProperty ;
     life:defaultsTo false ;
     rdfs:domain life:ActionDefinition ;
     rdfs:range xsd:boolean ;
-    rdfs:comment "Whether it is for saving a life. A caretaker can do any number of these at once, beside whatever else they do. It begins at once wherever the creature is, whatever that is doing, and nothing anybody else does breaks it off." .
+    rdfs:comment "Whether it is for saving a life. A caretaker can do any number of these at once, beside whatever else they do. It begins at once wherever the creature is, whatever that is doing, and nothing anybody else does breaks it off. From then until its last after-effect ends, nobody it is done to can die of what it relieves. Neither at once nor later does it make anything worse that can kill, in anyone it reaches." .
 
 life:declinedWhen a owl:ObjectProperty ;
     rdfs:domain life:ActionDefinition ;

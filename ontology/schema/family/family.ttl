@@ -61,13 +61,19 @@ life:Lineage a owl:Class ;
     rdfs:subClassOf life:Component ;
     life:ownedBy life:Creature , life:Outsider ;
     life:writeOnce true ;
-    rdfs:comment "Where somebody comes from. Of a creature that lives here all of it is known. Of someone elsewhere a part can be missing, and be filled in once it is learned." .
+    rdfs:comment "Where somebody comes from. Of a creature that lives here all of it is known. Of someone elsewhere a part can be missing, and be filled in once it is learned. What was learned first stays, also when it is disputed later." .
 
 life:geneticOrigin a owl:DatatypeProperty ;
     life:optional true ;
     rdfs:domain [ a owl:Class ; owl:unionOf ( life:Lineage life:ToldLineage life:Offspring ) ] ;
     rdfs:range xsd:string ;
     rdfs:comment "The one conception its genome came from, compared whole like a key. Twins share one, and nobody else does: siblings have one each. It needn't be the key of anyone. Missing when it isn't known here." .
+
+life:disputed a owl:DatatypeProperty ;
+    life:optional true ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Lineage life:ToldLineage ) ] ;
+    rdfs:range xsd:boolean ;
+    rdfs:comment "That two histories have told different things about where it comes from. Missing until that happens, and never taken back, whatever is told later. It is told along with the lineage. From then on its ancestry counts as unknown, its genetic origin too, in whatever generation it is of somebody." .
 
 life:descent a owl:ObjectProperty ;
     life:storedAs "Whole" ;
@@ -119,7 +125,7 @@ life:lastSeen a owl:ObjectProperty ;
     life:optional true ;
     rdfs:domain life:LastSeen ;
     rdfs:range life:Appearance ;
-    rdfs:comment "How it looked. A newer one takes its place whole. Missing for an ancestor nobody here met." .
+    rdfs:comment "How it looked. A newer one takes its place whole. Missing for an ancestor nobody here met. When it doesn't say of which species somebody is, nothing is expected of them for their kind." .
 
 life:seenSecond a owl:DatatypeProperty ;
     life:optional true ;
@@ -145,7 +151,7 @@ life:partsSeen a owl:ObjectProperty ;
 life:seenStates a owl:ObjectProperty ;
     rdfs:domain [ a owl:Class ; owl:unionOf ( life:Appearance life:VisitEvent ) ] ;
     rdfs:range life:SeenState ;
-    rdfs:comment "How it was doing, as far as that showed. In an event of a visit it is how the guest was." .
+    rdfs:comment "How it was doing, as far as that showed: visible states and no others. With an event of a visit it is how the guest looked to this phone, which the two needn't agree on. LastSeen has it from then on." .
 
 life:SeenState a owl:Class ;
     rdfs:subClassOf life:Record ;

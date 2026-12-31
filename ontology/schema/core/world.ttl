@@ -50,7 +50,7 @@ life:place a owl:ObjectProperty ;
     rdfs:comment "The place that takes part in it." .
 
 life:participants a owl:ObjectProperty ;
-    rdfs:domain [ a owl:Class ; owl:unionOf ( life:AfterEffect life:Occurrence life:Intent life:Activity life:Exposure life:Act life:VisitEvent life:Experience ) ] ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:AfterEffect life:Occurrence life:Intent life:Activity life:Exposure life:Act life:Experience ) ] ;
     rdfs:range life:Participants ;
     rdfs:comment "Who and what is involved." .
 
@@ -191,13 +191,13 @@ life:event a owl:ObjectProperty ;
     rdfs:comment "What took place." .
 
 life:second a owl:DatatypeProperty ;
-    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Occurrence life:Input life:DeathRecord life:RulesUpdate ) ] ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Occurrence life:Input life:DeathRecord life:RulesUpdate life:Settlement ) ] ;
     rdfs:range xsd:integer ;
     life:unit life:Seconds ; life:moreMeans "it is more recent" ;
-    rdfs:comment "When: it ended, an input is to take effect, a creature died, or a world got newer rules. An input for a second already lived takes effect at the earliest one that isn't." .
+    rdfs:comment "When: it ended, an input is to take effect, a creature died, an offer was settled, or a world got newer rules. An input for a second already lived takes effect at the earliest one that isn't, unless that second is longer ago than the world's inputsKeptHours: then it is refused, because nobody could tell whether it was applied already." .
 
 life:outcome a owl:DatatypeProperty ;
-    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Occurrence life:VisitEvent ) ] ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Occurrence life:SharedEvent ) ] ;
     rdfs:range life:Outcome ;
     rdfs:comment "How it ended, or why it never started." .
 
@@ -292,15 +292,15 @@ life:createdAt a owl:DatatypeProperty ;
     rdfs:comment "When the world was created, in seconds of Unix time. It is second 0 of the world's own time." .
 
 life:worldKey a owl:DatatypeProperty ;
-    rdfs:domain life:Origin ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Origin life:Contribution ) ] ;
     rdfs:range xsd:string ;
     rdfs:comment "Which world this is, drawn once from true chance and never from the seed, so that no two worlds share one. Every copy of a save has the same." .
 
 life:rulesVersion a owl:DatatypeProperty ;
-    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Origin life:Unknown life:Pairing life:RulesUpdate ) ] ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Origin life:Unknown life:Pairing life:Offer life:RulesUpdate ) ] ;
     rdfs:range xsd:integer ;
     life:unit life:Count ; life:moreMeans "newer rules" ;
-    rdfs:comment "The version of the rules a world was created under, something was made under, or a world goes over to." .
+    rdfs:comment "The version of the rules a world was created under, something was made or is to be worked out under, or a world goes over to." .
 
 life:Branch a owl:Class ;
     rdfs:subClassOf life:Component ;
@@ -313,6 +313,13 @@ life:branch a owl:DatatypeProperty ;
     rdfs:range xsd:string ;
     rdfs:comment "Drawn anew from true chance each time a save is restored. It is part of every key given from then on, so that two copies that live on separately never give the same one. Keys that were given before stay as they are." .
 
+life:restoredSecond a owl:DatatypeProperty ;
+    life:optional true ;
+    rdfs:domain life:Branch ;
+    rdfs:range xsd:integer ;
+    life:unit life:Seconds ; life:moreMeans "it was restored later in its life" ;
+    rdfs:comment "Where in its life this copy last went on from a restored save. Missing in a world that never did. Only one that did can have forgotten what it once offered." .
+
 life:Clock a owl:Class ;
     rdfs:subClassOf life:Component ;
     life:ownedBy life:World ;
@@ -320,10 +327,11 @@ life:Clock a owl:Class ;
     rdfs:comment "How far the world has been lived." .
 
 life:lastBoundary a owl:DatatypeProperty ;
+    life:optional true ;
     rdfs:domain life:Clock ;
     rdfs:range xsd:integer ;
     life:unit life:Seconds ; life:moreMeans "more has been lived" ;
-    rdfs:comment "The latest boundary whose first half is finished. If the device's clock goes back the world waits here." .
+    rdfs:comment "The latest boundary whose first half is finished. If the device's clock goes back the world waits here. Missing in a world that was only just created, in which not even second 0 has been lived." .
 
 life:localOffset a owl:DatatypeProperty ;
     rdfs:domain [ a owl:Class ; owl:unionOf ( life:Clock life:ClockOffset ) ] ;
@@ -349,7 +357,7 @@ life:pendingInputs a owl:ObjectProperty ;
     life:untilEnded true ;
     rdfs:domain life:PendingInputs ;
     rdfs:range life:Input ;
-    rdfs:comment "Every input that is waiting, and those applied lately. An input whose id is already here does nothing. Receiving removes an applied one after the world's inputsKeptHours." .
+    rdfs:comment "Every input that is waiting, and those applied lately. An input whose id is already here does nothing. A message that needs something that hasn't got here yet, such as its visit, waits too. Receiving removes one after the world's inputsKeptHours, applied or not, and refuses any that is older than that when it comes." .
 
 life:Passages a owl:Class ;
     rdfs:subClassOf life:Component ;

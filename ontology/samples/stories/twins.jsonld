@@ -12,8 +12,12 @@
         {
           "inSomeWorld": [
             {
-              "more": { "measureOf": "life:Channel_Down", "bodyOf": "life:GardenTwin", "block": "life:Block_Crown", "address": "ear", "atSecond": 13824000 },
-              "less": { "measureOf": "life:Channel_Down", "bodyOf": "life:RoomTwin", "block": "life:Block_Crown", "address": "ear", "atSecond": 13824000 }
+              "more": {
+                "measureOf": "life:Channel_Down", "bodyOf": "life:GardenTwin", "block": "life:Block_Crown", "address": "ear", "atSecond": 13824000
+              },
+              "less": {
+                "measureOf": "life:Channel_Down", "bodyOf": "life:RoomTwin", "block": "life:Block_Crown", "address": "ear", "atSecond": 13824000
+              }
             }
           ]
         }
@@ -29,8 +33,8 @@
     { "@id": "life:BrambleAbroad", "@type": "Outsider", "key": "birch/1/5", "geneticOrigin": "birch/1/5", "descent": { "foundedIn": "birch" } },
     {
       "@id": "life:GardenTwin", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 8380800, "hatchedSecond": 8640000,
-      "whereabouts": { "inPlace": "life:PipsGarden" }, "key": "alder-c0+birch-77/pairing/child/1",
-      "geneticOrigin": "alder-c0+birch-77/pairing/origin/1", "descent": { "firstParent": "life:Pip", "secondParent": "life:BrambleAbroad" },
+      "whereabouts": { "inPlace": "life:PipsGarden" }, "key": "alder/1/2/c0+birch/1/2/77/child/1",
+      "geneticOrigin": "alder/1/2/c0+birch/1/2/77/origin/1", "descent": { "firstParent": "life:Pip", "secondParent": "life:BrambleAbroad" },
       "firstSet": {
         "blocks": [
           {
@@ -78,8 +82,8 @@
     { "@id": "life:PipAbroad", "@type": "Outsider", "key": "alder/1/5", "geneticOrigin": "alder/1/5", "descent": { "foundedIn": "alder" } },
     {
       "@id": "life:RoomTwin", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 8380800, "hatchedSecond": 8640000,
-      "whereabouts": { "inPlace": "life:BramblesRoom" }, "key": "alder-c0+birch-77/pairing/child/2",
-      "geneticOrigin": "alder-c0+birch-77/pairing/origin/1", "descent": { "firstParent": "life:PipAbroad", "secondParent": "life:Bramble" },
+      "whereabouts": { "inPlace": "life:BramblesRoom" }, "key": "alder/1/2/c0+birch/1/2/77/child/2",
+      "geneticOrigin": "alder/1/2/c0+birch/1/2/77/origin/1", "descent": { "firstParent": "life:PipAbroad", "secondParent": "life:Bramble" },
       "firstSet": {
         "blocks": [
           {

@@ -1,8 +1,9 @@
 """Checks what can be inherited: what founders carry, what can happen to it, and how far bodies can go.
 
 The rules of a readable genome are the same for what a species' founders begin with and for a genome that is saved, so stories are
-held to them too. `most` is what the limits alone allow a body in some generation, whatever its care, its luck or its levels. It is an
-upper bound: that something is out of reach is proven by it, and that something can be reached is not.
+held to them too, and so are the bodies they start with. `most` is what the limits alone allow a body in some generation, whatever its
+care, its luck or its levels. It is an upper bound: that something is out of reach is proven by it, and that something can be reached is
+not.
 """
 
 from __future__ import annotations
@@ -10,6 +11,7 @@ from __future__ import annotations
 import math
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
+from typing import Any, Protocol
 
 from .model import Entry, Ontology
 from .structure import at
@@ -207,6 +209,13 @@ def rooms(o: Ontology) -> dict[str, Room]:
     return found
 
 
+def gained_per_passing(o: Ontology, terms: Iterable[Entry] = ()) -> int:
+    """The most sprouts a block can gain each time it is passed on: by today's limits, or by those a pairing was agreed under."""
+    limits = [species["bodyLimits"] for species in o.all("SpeciesDefinition") if species["bodyLimits"]]
+    can_gain = any(happens(m, does, "Sprouts") for m in o.all("MutationDefinition") for does in ("Copy", "Extend"))
+    return max((limit["additionsPerPassing"] for limit in [*(limits if can_gain else ()), *terms]), default=0)
+
+
 def most_parts(o: Ontology, generation: float, joined: bool, only: frozenset[str] | None = None) -> float:
     """The most parts anyone can have so many generations after the founders: in all, or `joined` in one surface.
 
@@ -215,8 +224,7 @@ def most_parts(o: Ontology, generation: float, joined: bool, only: frozenset[str
     limits = [species["bodyLimits"] for species in o.all("SpeciesDefinition") if species["bodyLimits"]]
     if not limits:
         return 0
-    can_gain = any(happens(m, does, "Sprouts") for m in o.all("MutationDefinition") for does in ("Copy", "Extend"))
-    gained = max(limit["additionsPerPassing"] for limit in limits) if can_gain else 0
+    gained = gained_per_passing(o)
     largest = max(limit["mostOccurrences"] for limit in limits)
 
     def count(room: Room, one_side: bool) -> float:
@@ -249,3 +257,114 @@ def most(o: Ontology, reading: Entry, generation: float = math.inf) -> float:
     joins = any(channel["primitive"] == "Joining" for channel in o.all("GrowthChannelDefinition"))
     parts = most_parts(o, generation, joined=True, only=only)
     return parts if joins else min(parts, 1)
+
+
+# ---- A saved body ----
+
+
+class Holder(Protocol):
+    """Whoever has a body and a genome, by the fields of what is saved about them."""
+
+    def has(self, name: str) -> Any: ...
+
+
+# What tells one part of a body from another, for life.
+PART = ("block", "address", "onSide")
+type PartKey = tuple[str, str, str]
+
+
+def body_problems(o: Ontology, i: Holder) -> Iterator[str]:
+    """What is wrong with a body a story gives: parts attached to nothing or in a circle, half of a mirrored pair, what its genome doesn't
+    say, and what is settled about its parts in a way that contradicts them."""
+    parts = {tuple(part[key] for key in PART): part for part in i.has("bodyParts") or ()}
+    grown = {scaffold["block"]: scaffold["grownFrom"] for scaffold in i.has("scaffolds") or ()}
+    for (block, address, side), part in parts.items():
+        if part["onSprout"] is not None and above(part, parts) is None:
+            yield f"{part.label} is attached to {part['onSprout']}, but there is no such part on its side or in the middle"
+        elif in_circle(part, parts):
+            yield f"{part.label} is attached to itself, in a circle"
+        pair = {one for one in ("Original", "Mirrored") if (block, address, one) in parts}
+        if len(pair) == 1:
+            yield f"{part.label} is {side}, but the other of the two isn't there: they are there together, or it is the Middle one"
+        elif pair and (block, address, "Middle") in parts:
+            yield f"{part.label} is on a side and in the Middle, but a sprout gives one part or two"
+        if block not in grown:
+            yield f"{part.label} is there, but scaffolds doesn't say which of its two variants of {block} it grows from"
+        else:
+            yield from ungrown(i, part, grown[block])
+        for key, name in (("measures", "channel"), ("evidence", "direction")):
+            yield from (f"{part.label}.{key} gives {twice} twice" for twice in repeated(one[name] for one in part[key]))
+    for name in ("committedMeasures", "committedDirections", "committedJoins"):
+        for record in i.has(name) or ():
+            named = [tuple(record[key] for key in PART)]
+            if name == "committedJoins":
+                named.append(tuple(record[key] for key in ("joinedBlock", "joinedAddress", "joinedSide")))
+                if named[0] == named[1]:
+                    yield f"{record.label} joins a part with itself"
+            missing = [part for part in named if part not in parts]
+            yield from (f"{record.label} is about {' '.join(part)}, but it has no such part" for part in missing)
+            if missing or len(set(named)) < len(named):
+                continue
+            if name == "committedJoins":
+                yield from (f"{record.label} {problem}" for problem in join_problems(o, i, parts, *named))
+            elif name == "committedMeasures":
+                has = next((one["level"] for one in parts[named[0]]["measures"] if one["channel"] == record["channel"]), None)
+                if has != record["level"]:
+                    says = "says nothing of it" if has is None else f"has {has:g}"
+                    yield f"{record.label} settles {record['channel']} at {record['level']:g} for good, but its part {says}"
+
+
+def above(part: Entry, parts: dict[PartKey, Entry]) -> PartKey | None:
+    """The part another one is attached to: on its side, or in the middle."""
+    options = [(part["block"], part["onSprout"], side) for side in (part["onSide"], "Middle")]
+    return next((key for key in options if key in parts), None)
+
+
+def in_circle(part: Entry, parts: dict[PartKey, Entry]) -> bool:
+    seen: set[PartKey] = set()
+    while part["onRegion"] is None:
+        key = above(part, parts)
+        if key is None or key in seen:
+            return key is not None
+        seen.add(key)
+        part = parts[key]
+    return False
+
+
+def ungrown(i: Holder, part: Entry, grown_from: str) -> Iterator[str]:
+    """Whether the variant a body grows from has the sprout of a part, attached as it is and there as often."""
+    inherited = i.has({"First": "firstSet", "Second": "secondSet"}[grown_from])
+    block = next((one for one in inherited["blocks"] if one["block"] == part["block"]), None) if inherited else None
+    if inherited is None:
+        return
+    sprouts = {sprout["address"]: sprout for sprout in block["sprouts"]} if block else {}
+    if (sprout := sprouts.get(part["address"])) is None:
+        yield f"{part.label} grows from {part['block']} of its {grown_from} set, but that has no sprout {part['address']}"
+    elif (sprout["onRegion"], sprout["onSprout"]) != (part["onRegion"], part["onSprout"]):
+        yield f"{part.label} isn't attached as its sprout says"
+    elif is_twice(sprout, sprouts) != (part["onSide"] != "Middle"):
+        gives = "one on each side" if is_twice(sprout, sprouts) else "one in the Middle"
+        yield f"{part.label} is {part['onSide']}, but its sprout gives {gives}"
+
+
+def join_problems(o: Ontology, i: Holder, parts: dict[PartKey, Entry], one: PartKey, other: PartKey) -> Iterator[str]:
+    """Why two parts can never have become one surface."""
+    if {one[2], other[2]} == {"Original", "Mirrored"}:
+        yield "joins two on opposite sides, but only one in the Middle can be a neighbor of both"
+    elif not neighbors(parts, one, other):
+        yield "joins two that aren't neighbors: attached to each other, or both to the same"
+    ways = {tuple(record[key] for key in PART): record["direction"] for record in i.has("committedDirections") or ()}
+    if ways.get(one) is None or ways.get(one) != ways.get(other):
+        yield "joins two that haven't both gone the same way"
+    joining = {channel.name for channel in o.all("GrowthChannelDefinition") if channel["primitive"] == "Joining"}
+    settled = {tuple(record[key] for key in PART) for record in i.has("committedMeasures") or () if record["channel"] in joining}
+    if not {one, other} <= settled:
+        yield "joins two, but how readily each joins isn't settled for both"
+
+
+def neighbors(parts: dict[PartKey, Entry], one: PartKey, other: PartKey) -> bool:
+    first, second = above(parts[one], parts), above(parts[other], parts)
+    regions = parts[one]["onRegion"], parts[other]["onRegion"]
+    return (
+        first == other or second == one or (first is not None and first == second) or (regions[0] is not None and regions[0] == regions[1])
+    )

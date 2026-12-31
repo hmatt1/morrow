@@ -347,7 +347,8 @@ def storage_problems(c: Component, f: Field, ways: tuple[str, ...]) -> Iterator[
 MAKINGS = ("Heritable", "BlockDefinition", "RegionDefinition", "MutationDefinition", "Unknown")
 
 # What a pet has inherited, become and been part of. None of it is ever set twice.
-FOR_GOOD = ("Identity", "Lineage", "Pethood", "Genome", "CommittedTraits", "CommittedBody", "Portraits", "Pairings", "Deliveries")
+FOR_GOOD = ("Identity", "Lineage", "Pethood", "Genome", "Scaffolds", "CommittedTraits", "CommittedBody", "Portraits")
+FOR_GOOD += ("Pairings", "Settled", "Deliveries")
 
 
 def held_in(o: Ontology, cls: Class, seen: frozenset[str] = frozenset()) -> Iterator[tuple[str, Field]]:
@@ -373,6 +374,19 @@ def check_player_never_designs(o: Ontology) -> list[str]:
         for path, f in held_in(o, request)
         if o.descendants(LIFE[f.range]) & makings
     ]
+
+
+def check_what_worlds_tell_each_other(o: Ontology) -> list[str]:
+    """Whatever two phones agree on or tell each other names nobody and nothing by an id, because that means something only in its own save.
+    What a message says beside that is what this phone adds for its own world."""
+    problems = []
+    for message in o.kinds_of("Message"):
+        for path, f in held_in(o, message):
+            value_range = o.schema.value(f.uri, RDFS.range)
+            kinds = o.descendants(value_range) if value_range is not None and f.kind == "reference" else set()
+            if "." in path and any(descends_from(o, kind, "Entity") for kind in kinds):
+                problems.append(f"{message.name}.{path} names a {f.range} by its id, but the other world has none: use its key or its side")
+    return problems
 
 
 @enforces("Living pets 4", by="Schema")
@@ -574,6 +588,24 @@ def check_eggs_are_safe(o: Ontology) -> list[str]:
             problems += [f"{at(o, s.name)} writes {name}, so it can only run for the hatched: an egg has none" for name in wrong]
         if "World" in s["runsFor"] and "Death" in s["writes"]:
             problems.append(f"{at(o, s.name)} writes Death, so it must run for a Creature that has hatched, and never be handed an egg")
+    return problems
+
+
+# What says that a creature is being saved, or that what saved it is still at work.
+SAVING = ("Ailments", "CurrentActivity", "Emergencies", "AfterEffects")
+
+
+@enforces("Game 12")
+def check_help_counts_until_it_has_worked(o: Ontology) -> list[str]:
+    """Whatever ends lives knows of every help that is under way, and of what a help that is over still does. So nobody dies of what they
+    were just treated for."""
+    problems = []
+    for s in (s for s in o.systems() if "Death" in s["writes"]):
+        known = {name for key in ("reads", "writes", "sees") for name in s[key]}
+        missing = [name for name in SAVING if name in o.classes and name not in known]
+        problems += [
+            f"{at(o, s.name)} writes Death, but doesn't know of {name}, so somebody could die while being saved" for name in missing
+        ]
     return problems
 
 

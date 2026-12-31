@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import math
 import re
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
@@ -21,9 +21,25 @@ from typing import Any
 from rdflib import RDF, Graph, URIRef
 from rdflib.term import Node
 
-from .causality import CREATURES, Reach, Scene, is_a, reach
-from .inheritance import repeated
-from .kinship import RELATED, UNKNOWN, Known, generation, listed, pairing_problems, relation, said, set_problems, sides_of
+from .agreeing import When, dealings, family_problems, pairings_in, place_of, prospects, said_anywhere, told_twice, when
+from .causality import CREATURES, Reach, Scene, fewest_generations, is_a, reach
+from .inheritance import body_problems, gained_per_passing, repeated, rooms
+from .kinship import (
+    APART,
+    RELATED,
+    UNKNOWN,
+    Known,
+    as_agreed,
+    generation,
+    learn,
+    learn_told,
+    listed,
+    most_occurrences,
+    relation,
+    said,
+    set_problems,
+    sides_of,
+)
 from .model import (
     DIRECTIONS,
     LIFE,
@@ -121,7 +137,7 @@ class World:
     """One world of a story: when that begins there, and what gets to it. `told` is the story itself when it is the only one."""
 
     name: str
-    begins: int
+    begins: int  # the last second that has been lived. One before the first when nothing has
     told: Entry
 
     def written(self) -> list[Entry]:
@@ -247,7 +263,7 @@ def introduce(o: Ontology, graph: Graph, story: Story, entities: dict[str, tuple
         held = dict.fromkeys(entities, worlds[0] if worlds else "")
     for name, told in told_of.items():
         begins = next((c["lastBoundary"] for c in entities.get(name, ("", {}))[1].values() if "lastBoundary" in c.values), None)
-        story.worlds[name] = World(name, begins or 0, told)
+        story.worlds[name] = World(name, -1 if begins is None else begins, told)
     for name, (cls, components) in entities.items():
         individual = Individual(name, cls, None, -math.inf, components=components, world=held.get(name, ""))
         defined_by = o.entities[cls].kind
@@ -285,25 +301,20 @@ def what_it_brings(story: Story, world: World, payload: Entry) -> dict[str, Any]
     if payload.cls.name == "Meet" and (told := payload["introduces"]):
         return {"key": told["key"], "species": told["looks"]["species"] if told["looks"] else None}
     if payload.cls.name == "ClaimEgg":
-        agreed = [child for pairing, _ in pairings_in(story, world) for child in pairing["children"]]
-        child = next((child for child in agreed if child["childKey"] == payload["claimsChild"]), None)
-        return {"key": payload["claimsChild"], **({name: child[name] for name in CHILD if child[name] is not None} if child else {})}
+        key = payload["claimsChild"]
+        for prospect in (one for one in prospects(story, world) if key in one.children):
+            if prospect.pairing:
+                child = next(child for child in prospect.pairing["children"] if child["childKey"] == key)
+                return {"key": key, **{name: child[name] for name in CHILD if child[name] is not None}}
+            # What two of one home will have isn't worked out yet, except that it is of the kind of one of them.
+            kinds = {i.kind for i in story.cast.values() if i.key in prospect.parents and i.kind}
+            return {"key": key, "species": min(kinds, default=None)}
+        return {"key": key}
     return {}
 
 
 # What a pairing settles about a child before it begins.
 CHILD = ("species", "geneticOrigin", "firstSet", "secondSet")
-
-
-def pairings_in(story: Story, world: World) -> Iterator[tuple[Entry, bool]]:
-    """Every pairing a world knows of, whole, and whether it is final there as the story begins. One can come up several times."""
-    for i in story.those_in(world.name, "World"):
-        yield from ((pairing, True) for pairing in i.has("pairings") or ())
-        yield from ((proposal["approves"], False) for proposal in i.has("proposals") or () if proposal["approves"])
-    for given in world.written():
-        proposal = given["payload"].get("proposal") if given["payload"] else None
-        if proposal and proposal["approves"]:
-            yield proposal["approves"], False
 
 
 def apart(graph: Graph, story: Story) -> Graph:
@@ -376,8 +387,8 @@ def check_start(o: Ontology, story: Story) -> Iterator[str]:
     """Everyone is complete enough to be there, and has only what one of its kind can have."""
     can = reach(o)
     worlds = [i for i in story.cast.values() if i.entity == "World"]
-    if not worlds or any(world.has("lastBoundary") is None for world in worlds):
-        yield "must start with exactly one World, or name each in worlds, with a lastBoundary: the moment at which the story begins"
+    if not worlds:
+        yield "must start with exactly one World, or name each in worlds. Without a lastBoundary nothing in it has been lived yet"
         return
     for i in story.cast.values():
         if i.since > -math.inf:
@@ -385,13 +396,14 @@ def check_start(o: Ontology, story: Story) -> Iterator[str]:
         for component in (c for c in o.components() if i.entity in c.owned_by):
             yield from incomplete(i, component)
         yield from mistakes(o, can, story, i)
-    kept: dict[str, tuple] = {}
+        if i.entity == "Creature":
+            yield from impossible_lives(o, story, i)
     for world in story.worlds.values():
         yield from family_problems(o, story, world)
         yield from passage_problems(story, world)
-        for pairing in (p for p, done in pairings_in(story, world) if done):
-            if kept.setdefault(pairing["pairingKey"], said(pairing)) != said(pairing):
-                yield f"{pairing.label} differs from what another home keeps of {pairing['pairingKey']}, but both keep the very same"
+        yield from visit_problems(o, story, world)
+    yield from told_twice(((pairing["pairingKey"], pairing) for pairing in said_anywhere(story)), "the one pairing")
+    yield from told_twice(shared_anywhere(story), "the one event")
 
 
 def incomplete(i: Individual, component: Component) -> Iterator[str]:
@@ -431,9 +443,11 @@ def mistakes(o: Ontology, can: Reach, story: Story, i: Individual) -> Iterator[s
             late = [name for name in part.cls.fields if name in PAST and (part[name] or 0) > story.begins(i.name)]
             yield from (f"{part.label}.{name} is after the story begins" for name in late)
             yield from strangers(story, i.world, part)
+            yield from unseen(o, part)
     yield from odd_lives(story, i)
     if "Genome" in i.components:
-        yield from set_problems(o, i.components["Genome"])
+        terms = [pairing["terms"] for pairing in pairings_in(story, story.worlds[i.world])]
+        yield from set_problems(o, i.components["Genome"], most_occurrences(o, terms))
     yield from body_problems(o, i)
 
 
@@ -477,36 +491,6 @@ def ancestors(story: Story, i: Individual) -> set[str]:
     return found
 
 
-def family_problems(o: Ontology, story: Story, world: World) -> Iterator[str]:
-    """What is wrong with what a world has agreed on with others, promised and taken in."""
-    homes = {home.key: home for home in story.those_in(world.name, "Home")}
-    for pairing, _ in pairings_in(story, world):
-        yield from pairing_problems(o, pairing)
-        if not {side["homeKey"] for side in sides_of(pairing)} & set(homes):
-            yield f"{pairing.label} is between other homes, so it has no place in {world.name}"
-    final = {child["childKey"]: child for pairing, done in pairings_in(story, world) if done for child in pairing["children"]}
-    for i in story.those_in(world.name, "World"):
-        ready = {pairing["pairingKey"] for pairing in i.has("pairings") or ()}
-        for proposal in i.has("proposals") or ():
-            yield from proposal_problems(proposal)
-            if proposal["pairingKey"] in ready:
-                yield f"{proposal.label} still waits, but that pairing is final"
-        for offer in i.has("offers") or ():
-            if offer["parentOffered"] != offer["brings"]["parentKey"]:
-                yield f"{offer.label} is said to be from {offer['parentOffered']}, but {offer['brings']['parentKey']} brings it"
-            yield from set_problems(o, offer["brings"])
-    for home in homes.values():
-        came = {delivery["childKey"]: delivery for delivery in home.has("deliveries") or ()}
-        for key, delivery in came.items():
-            if key not in final or final[key]["forHome"] != home.key:
-                yield f"{delivery.label} says {key} has come, but no final pairing gives {home.name} that child"
-            elif story.cast[delivery["child"]].key != key:
-                yield f"{delivery.label} says {key} became {delivery['child']}, who has another key"
-        for reservation in home.has("reservations") or ():
-            if reservation["childKey"] in came:
-                yield f"{reservation.label} still keeps a place for {reservation['childKey']}, who has come already"
-
-
 def passages_in(story: Story, world: World) -> Iterator[Entry]:
     """Every passage a world starts with, and every one that is asked for."""
     for i in story.those_in(world.name, "World"):
@@ -527,127 +511,111 @@ def passage_problems(story: Story, world: World) -> Iterator[str]:
         joined.add(ends)
 
 
-def proposal_problems(proposal: Entry) -> Iterator[str]:
-    pairing = proposal["approves"]
-    if proposal["pairingKey"] != pairing["pairingKey"]:
-        yield f"{proposal.label} says it is about {proposal['pairingKey']}, but approves {pairing['pairingKey']}"
-    if proposal["approvedBy"] not in {side["homeKey"] for side in sides_of(pairing)}:
-        yield f"{proposal.label} is approved by {proposal['approvedBy']}, which isn't a home in it"
-
-
 # ---- Who is related to whom ----
 
 
-def known_in(story: Story, world: str) -> dict[str, Known]:
-    """Where everyone comes from, by key, as far as one world ever gets to know it in the story."""
+def known_in(story: Story, world: str, by: float = math.inf) -> dict[str, Known]:
+    """Where everyone comes from, by key, as far as one world gets to know it in the story up to some second."""
     known: dict[str, Known] = {}
-
-    def learn(key: str, told: Known) -> None:
-        known[key] = known[key].with_what(told) if key in known else told
-
     for i in [*story.those_in(world, "Creature"), *story.those_in(world, "Outsider")]:
-        descent, origin = i.has("descent"), i.has("geneticOrigin")
+        if i.since > by:
+            continue
+        descent, origin, disputed = i.has("descent"), i.has("geneticOrigin"), i.has("disputed") is True
         if descent and descent.cls.name == "Parents":
             named = [descent[key] for key in ("firstParent", "secondParent")]
-            learn(i.key, Known(origin, tuple(story.cast[name].key for name in named if name in story.cast)))
+            learn(known, i.key, Known(origin, tuple(story.cast[name].key for name in named if name in story.cast), disputed))
         elif descent or (i.entity == "Creature" and i.since == -math.inf) or i.has("hatchedSecond") == 0:
-            learn(i.key, Known(origin or i.key, ()))
+            learn(known, i.key, Known(origin or i.key, (), disputed))
         else:
-            learn(i.key, Known(origin))
-    for given in story.worlds[world].written():
-        for told in given["payload"]["introduces"]["lineages"] if given["payload"].get("introduces") else ():
-            parents = tuple(told[key] for key in ("firstParentKey", "secondParentKey") if told[key])
-            founder = told["foundedIn"] is not None
-            origin = told["geneticOrigin"] or (told["key"] if founder else None)
-            learn(told["key"], Known(origin, parents if parents or founder else None))
-    for pairing, _ in pairings_in(story, story.worlds[world]):
+            learn(known, i.key, Known(origin, None, disputed))
+    for given in (given for given in story.worlds[world].written() if given["second"] <= by):
+        payload = given["payload"]
+        if payload.get("introduces"):
+            learn_told(known, payload["introduces"]["lineages"])
+        elif payload.get("offer"):
+            learn_told(known, payload["offer"]["brings"]["lineages"])
+    for pairing in pairings_in(story, story.worlds[world]):
         parents = tuple(side["parentKey"] for side in sides_of(pairing))
         for child in pairing["children"]:
-            learn(child["childKey"], Known(child["geneticOrigin"], parents))
+            learn(known, child["childKey"], Known(child["geneticOrigin"], parents))
     return known
 
 
 @dataclass(frozen=True)
 class Couple:
-    """Two who have paired in a story, or are meant to."""
+    """Two who have had young in a story, or are said to come to have some."""
 
     where: str  # what says so
     world: str
     keys: tuple[str, str]
-    way: str | None  # the way of pairing, where that is said
+    by: float  # until when what is known of them counts
     past: bool = False  # whether all there is of it is a child
 
 
 def couples(story: Story) -> Iterator[Couple]:
+    """All but those whose pairing is known in their world: that is judged by itself."""
     for world in story.worlds.values():
-        for pairing, _ in pairings_in(story, world):
-            first, second = sides_of(pairing)
-            yield Couple(pairing.label, world.name, (first["parentKey"], second["parentKey"]), pairing["pairedBy"])
+        agreed = list(pairings_in(story, world))
+        born = {child["childKey"] for pairing in agreed for child in pairing["children"]}
         for i in story.those_in(world.name, "Creature"):
             descent = i.has("descent")
-            if i.is_pet and descent and descent.cls.name == "Parents":
+            if i.is_pet and i.key not in born and descent and descent.cls.name == "Parents":
                 one, other = (story.cast[descent[key]] for key in ("firstParent", "secondParent"))
-                yield Couple(descent.label, world.name, (one.key, other.key), None, past=True)
-    for says, claim in story.claims():
-        for made in claim.walk() if says == "must" else ():
-            if made.cls.name == "PairingMade":
-                one, other = story.cast[made["individual"]], story.cast[made["pairedWith"]]
-                yield Couple(made.label, one.world, (one.key, other.key), None)
+                yield Couple(descent.label, world.name, (one.key, other.key), math.inf, past=True)
+        paired = {frozenset(side["parentKey"] for side in sides_of(pairing)) for pairing in agreed}
+        for says, claim in story.claims():
+            for made in claim.walk() if says == "must" else ():
+                if made.cls.name == "PairingMade" and story.cast[made["individual"]].world == world.name:
+                    one, other = story.cast[made["individual"]], story.cast[made["pairedWith"]]
+                    if frozenset((one.key, other.key)) not in paired:
+                        yield Couple(made.label, world.name, (one.key, other.key), made["bySecond"])
 
 
 @enforces("Game 8")
 def check_pets_pair_with_friends(o: Ontology, story: Story) -> Iterator[str]:
-    """In every story, whoever has an egg met on a visit: one parent lives here and the other in another world, and what their homes
-    agreed on says in which visit they met."""
-    for couple in couples(story):
-        here = {i.key: i.name for i in story.those_in(couple.world, "Creature")}
-        living = [here[key] for key in couple.keys if key in here]
-        if len(living) != 1:
-            who = f"{listed(living)} both live here" if living else "neither lives here"
-            yield f"{couple.where} is about two parents of whom {who}, but an egg comes only from a pet of this world and a friend's"
+    """In every story, whoever has an egg met on a visit: one parent lives here and the other in another world, by what that world says of
+    itself, and what their homes agreed on says in which visit they met."""
     for world in story.worlds.values():
-        for pairing, _ in pairings_in(story, world):
+        here = {i.key: i.name for i in story.those_in(world.name, "Creature")}
+        own = next((i.has("worldKey") for i in story.those_in(world.name, "World")), None)
+        from_here = {key for key, theirs in worlds_met(story, world) if own and theirs == own}
+        pairs = [(couple.where, couple.keys) for couple in couples(story) if couple.world == world.name]
+        for pairing in pairings_in(story, world):
+            sides = sides_of(pairing)
+            pairs.append((pairing.label, tuple(side["parentKey"] for side in sides)))
             if pairing["inVisit"] is None:
                 yield f"{pairing.label} doesn't say in which visit the two met"
+            if sides[0]["worldKey"] == sides[1]["worldKey"]:
+                yield f"{pairing.label} is between two of one world, {sides[0]['worldKey']}, but an egg comes only from a friend's"
+        for where, keys in pairs:
+            living = [here[key] for key in keys if key in here]
+            if len(living) != 1:
+                who = f"{listed(living)} both live here" if living else "neither lives here"
+                yield f"{where} is about two parents of whom {who}, but an egg comes only from a pet of this world and a friend's"
+            for key in sorted(from_here & set(keys)):
+                yield f"{where} is about {key}, who came on a visit from another copy of this very world, and not from a friend's"
+        born = [i for i in story.those_in(world.name, "Creature") if i.is_pet and i.has("geneticOrigin")]
+        for origin in repeated(i.has("geneticOrigin") for i in born):
+            twins = listed(i.name for i in born if i.has("geneticOrigin") == origin)
+            yield f"{twins} are of one conception and both came to {world.name}, but the friend's home gets the other egg"
 
 
 @enforces("Game 9")
 def check_pets_never_pair_with_kin(o: Ontology, story: Story) -> Iterator[str]:
-    """In no story do two pets have an egg who share an ancestor or a genetic origin too few generations back, or of whom that
-    isn't known."""
+    """In no story do two pets have an egg who share an ancestor or a genetic origin too few generations back, or of whom that isn't
+    known. What was agreed on is judged by the terms and the lineages it was agreed on with."""
+    kin, unsure = "but they are close relatives", "but too little of their ancestry is known to rule out kin"
+    for world in story.worlds.values():
+        for pairing in pairings_in(story, world):
+            within, keys = pairing["terms"]["notWithin"], [side["parentKey"] for side in sides_of(pairing)]
+            related = APART if within is None else relation(as_agreed(pairing), *keys, within)
+            if related != APART:
+                yield f"{pairing.label} is about {listed(keys)} as parents, {kin if related == RELATED else unsure}"
     asked = [way["notWithin"] for way in o.all("PairingDefinition") if way["notWithin"] is not None]
-    for couple in couples(story):
-        within = o.entry(couple.way)["notWithin"] if couple.way in o.entries else min(asked, default=None)
-        if within is None:
-            continue
-        related = relation(known_in(story, couple.world), *couple.keys, within)
-        if related == RELATED:
-            yield f"{couple.where} is about {listed(couple.keys)} as parents, but they are close relatives"
-        elif related == UNKNOWN and not couple.past:
-            yield f"{couple.where} is about {listed(couple.keys)} as parents, but too little of their ancestry is known to rule out kin"
-
-
-# What tells one part of a body from another, for life.
-PART = ("block", "address", "onSide")
-
-
-def body_problems(o: Ontology, i: Individual) -> Iterator[str]:
-    """What is wrong with a body a story gives: parts attached to nothing, and what is settled about parts there are none of."""
-    parts = {tuple(part[key] for key in PART): part for part in i.has("bodyParts") or ()}
-    for (block, _, side), part in parts.items():
-        above = {(block, part["onSprout"], one) for one in (side, "Original")}
-        if part["onSprout"] is not None and not above & set(parts):
-            yield f"{part.label} is attached to {part['onSprout']}, but there is no such part on its side or in the middle"
-        for key, name in (("measures", "channel"), ("evidence", "direction")):
-            yield from (f"{part.label}.{key} gives {twice} twice" for twice in repeated(one[name] for one in part[key]))
-    for name in ("committedMeasures", "committedDirections", "committedJoins"):
-        for record in i.has(name) or ():
-            named = [tuple(record[key] for key in PART)]
-            if name == "committedJoins":
-                named.append(tuple(record[key] for key in ("joinedBlock", "joinedAddress", "joinedSide")))
-                if named[0] == named[1]:
-                    yield f"{record.label} joins a part with itself"
-            yield from (f"{record.label} is about {' '.join(part)}, but it has no such part" for part in named if part not in parts)
+    for couple in couples(story) if asked else ():
+        related = relation(known_in(story, couple.world, couple.by), *couple.keys, min(asked))
+        if related == RELATED or (related == UNKNOWN and not couple.past):
+            yield f"{couple.where} is about {listed(couple.keys)} as parents, {kin if related == RELATED else unsure}"
 
 
 # ---- What is asked of it ----
@@ -655,10 +623,12 @@ def body_problems(o: Ontology, i: Individual) -> Iterator[str]:
 
 def check_inputs(o: Ontology, story: Story) -> Iterator[str]:
     """Every input can be sent, one after another, and asks for something that can be done."""
+    yield from odd_onsets(o, story)
     for world in story.worlds.values():
         yield from sendable(o, story, world)
         yield from follows_a_visit(o, story, world)
         yield from about_a_child(story, world)
+        yield from about_an_offer(story, world)
         for lost in world.told.get("loses") or ():
             if lost["payload"].cls not in o.kinds_of("Message"):
                 yield f"{lost.label} got lost on the way, but only what another phone sends can"
@@ -667,21 +637,23 @@ def check_inputs(o: Ontology, story: Story) -> Iterator[str]:
 
 
 def sendable(o: Ontology, story: Story, world: World) -> Iterator[str]:
-    ids: set[str] = set()
+    sent: dict[str, Entry] = {}
     moments: set[tuple[int, int]] = set()
-    ailing = {ailment["serial"] for i in story.those_in(world.name, "Creature") for ailment in i.has("ailments") or ()}
+    ailing = {ailment["ailmentKey"] for i in story.those_in(world.name, "Creature") for ailment in i.has("ailments") or ()}
+    ailing |= {onset["ailmentKey"] for onset in story.entry["onsets"] if story.cast[onset["ails"]].world == world.name}
     joined = {passage[key] for passage in passages_in(story, world) for key in ("onePlace", "otherPlace")}
     for given in world.written():
         payload = given["payload"]
-        if given["inputId"] in ids:
-            yield f"{given.label}.inputId is {given['inputId']} a second time, and the same id twice does nothing"
-        ids.add(given["inputId"])
+        # The very same input can get here twice, and does nothing the second time.
+        if said(sent.setdefault(given["inputId"], payload)) != said(payload):
+            yield f"{given.label}.inputId is {given['inputId']} a second time, but with something else in it, and that would never be read"
         if given["appliedSecond"] is not None:
             yield f"{given.label} has an appliedSecond, but nothing has been applied yet"
         if given["second"] <= world.begins:
             yield f"{given.label} is sent at {given['second']}, but the story begins at {world.begins}"
         for part in given.walk():
             yield from strangers(story, world.name, part)
+            yield from unseen(o, part)
         if payload.cls.name == "Found" and given["second"] != 0:
             yield f"{given.label} founds somebody at {given['second']}, but founders begin only in a world's first second"
         if payload.cls.name == "Act":
@@ -690,7 +662,7 @@ def sendable(o: Ontology, story: Story, world: World) -> Iterator[str]:
             if o.entry(payload["action"])["leavesOpen"] is not None and place is not None and place not in joined:
                 yield f"{payload.label} is about a passage to {place}, but none leads there"
         if payload.cls.name == "WarningSeen" and payload["seenAilment"] not in ailing:
-            yield f"{payload.label} names ailment {payload['seenAilment']}, but the story starts with no ailment of that serial"
+            yield f"{payload.label} names ailment {payload['seenAilment']}, but nobody in {world.name} has one of that key, or gets it"
     for given, second in world.sent():
         if (second, given["sequence"]) in moments:
             yield f"{given.label} has the same second and sequence as another input, so nothing says which comes first"
@@ -698,71 +670,269 @@ def sendable(o: Ontology, story: Story, world: World) -> Iterator[str]:
 
 
 def follows_a_visit(o: Ontology, story: Story, world: World) -> Iterator[str]:
-    """Whether what is told and asked about visits fits the visits there have been by then."""
-    met: dict[str, tuple[str, str, int]] = {}  # by the visit's key: our pet, the guest's key, and how many events there were
-    over: set[str] = set()
+    """Whether what is told and asked about visits fits the visits there have been by then. Messages can overtake one another and come
+    more than once, so only what could never be sorted out is wrong."""
+    met: dict[str, Met] = {}
     for i in story.those_in(world.name, "World"):
         for visit in i.has("visits") or ():
-            met[visit["visitKey"]] = visit["ourPet"], story.cast[visit["guest"]].key, len(visit["events"])
-            over |= {visit["visitKey"]} if visit["endedSecond"] is not None else set()
+            events = {event["eventNumber"] for event in visit["events"]}
+            met[visit["visitKey"]] = Met(visit["ourPet"], story.cast[visit["guest"]].key, visit["ourSide"], None, -math.inf, events, set())
     for given in world.in_order():
-        payload = given["payload"]
-        kind, where = payload.cls.name, payload.label
-        if kind == "Meet":
-            told = payload["introduces"]
-            if payload["visitKey"] in met:
-                yield f"{where} begins {payload['visitKey']} again, but no two visits have one key"
-            if told["key"] not in {lineage["key"] for lineage in told["lineages"]}:
-                yield f"{where} introduces {told['key']}, but its lineages leave out where that comes from"
-            met[payload["visitKey"]] = payload["ourPet"], told["key"], 0
-        elif kind == "VisitEvent":
-            pet, guest, events = met.get(payload["visitKey"], (None, None, 0))
-            if pet is None or payload["visitKey"] in over:
-                yield f"{where} is part of {payload['visitKey']}, but that visit isn't under way then"
+        payload, where = given["payload"], given["payload"].label
+        if payload.cls.name != "Meet":
+            continue
+        told, before = payload["introduces"], met.get(payload["visitKey"])
+        now = Met(payload["ourPet"], told["key"], payload["ourSide"], payload, given["second"], set(), set())
+        if told["key"] not in {lineage["key"] for lineage in told["lineages"]}:
+            yield f"{where} introduces {told['key']}, but its lineages leave out where that comes from"
+        if before is None:
+            met[payload["visitKey"]] = now
+        elif (before.pet, before.guest, before.side) != (now.pet, now.guest, now.side) or (
+            before.opened and said(before.opened) != said(payload)
+        ):
+            yield f"{where} begins {payload['visitKey']} again with something else, but no two visits have one key"
+    for given in world.in_order():
+        payload, where = given["payload"], given["payload"].label
+        visit = met.get(payload.get("visitKey") or payload.get("endsVisit") or payload.get("inVisit") or "")
+        if payload.cls.name == "VisitEvent":
+            if visit is None:
+                yield f"{where} is part of {payload['visitKey']}, but no such visit ever begins here"
                 continue
-            if payload["eventNumber"] != events + 1:
-                yield f"{where} is event {payload['eventNumber']} of its visit, but {events} came before it"
-            met[payload["visitKey"]] = pet, guest, events + 1
-            people = payload["participants"]
-            pair = {story.cast[people[key]].key if people[key] in story.cast else None for key in ("doer", "other")}
-            if pair != {story.cast[pet].key, guest}:
-                yield f"{where} must be between {pet} and its guest, and nobody else"
-            yield from misfits(o, story, payload["played"], people, where, (given["second"],) * 2)
-            if (payload["outcome"] in ("Declined", "Failed")) != (payload["lastedSeconds"] == 0):
-                yield f"{where} was {payload['outcome']} after {payload['lastedSeconds']} seconds, but only what never started lasted none"
-        elif kind == "VisitEnds":
-            if payload["endsVisit"] not in met:
-                yield f"{where} ends {payload['endsVisit']}, but there was no such visit"
-            over.add(payload["endsVisit"])
-        elif kind == "Consent":
-            ways, visit = o.entry(payload["pairedBy"])["meetIn"], payload["inVisit"]
-            if ("Visit" if visit else "Home") not in ways:
-                about = "about a visit" if visit else "about no visit"
+            event, guest = (
+                payload["shares"],
+                next((i.name for i in story.cast.values() if (i.world, i.key) == (world.name, visit.guest)), None),
+            )
+            visit.told.add(event["eventNumber"])
+            people = by_side(event, visit.side, visit.pet, guest if guest != visit.pet else None)
+            yield from misfits(o, story, event["played"], people, where, (max(given["second"], visit.since),) * 2)
+            if (event["outcome"] in ("Declined", "Failed")) != (event["lastedSeconds"] == 0):
+                yield f"{where} was {event['outcome']} after {event['lastedSeconds']} seconds, but only what never started lasted none"
+        elif payload.cls.name == "VisitEnds" and visit is None:
+            yield f"{where} ends {payload['endsVisit']}, but there was no such visit"
+        elif payload.cls.name == "Consent":
+            ways = o.entry(payload["pairedBy"])["meetIn"]
+            if ("Visit" if payload["inVisit"] else "Home") not in ways:
+                about = "about a visit" if payload["inVisit"] else "about no visit"
                 yield f"{where} is {about}, but {payload['pairedBy']} is for those who meet in a {ways[0]}"
-            elif visit and met.get(visit, ())[:2] != (payload["pairsUp"], story.cast[payload["pairsWith"]].key):
-                yield f"{where} is about {payload['pairsUp']} and {payload['pairsWith']}, but they didn't meet in {visit}"
+            elif payload["inVisit"] and (
+                visit is None or (visit.pet, visit.guest) != (payload["pairsUp"], story.cast[payload["pairsWith"]].key)
+            ):
+                yield f"{where} is about {payload['pairsUp']} and {payload['pairsWith']}, but they didn't meet in {payload['inVisit']}"
+    lost = [given["payload"] for given in world.told.get("loses") or () if given["payload"].cls.name == "VisitEvent"]
+    for key, visit in met.items():
+        gone = {event["shares"]["eventNumber"] for event in lost if event["visitKey"] == key}
+        if missing := sorted(set(range(1, max(visit.told, default=0))) - visit.events - visit.told - gone):
+            last = max(visit.told)
+            yield f"{key} has an event {last} in {world.name}, but event {missing[0]} never gets there, so it is never played"
 
 
 def about_a_child(story: Story, world: World) -> Iterator[str]:
     """Whether every egg that is claimed was agreed on, for a home in this world, and goes to a place of that home."""
-    agreed = {child["childKey"]: child for pairing, _ in pairings_in(story, world) for child in pairing["children"]}
-    homes = {home.name: home.key for home in story.those_in(world.name, "Home")}
-    for given in world.written():
-        payload = given["payload"]
-        if payload.cls.name != "ClaimEgg":
-            continue
-        child, place = agreed.get(payload["claimsChild"]), payload["location"].get("inPlace")
-        if child is None or child["forHome"] not in homes.values():
+    agreed = {child: home for prospect in prospects(story, world) for child, home in prospect.children.items()}
+    homes = {home.key: home.name for home in story.those_in(world.name, "Home")}
+    for payload in (given["payload"] for given in world.written() if given["payload"].cls.name == "ClaimEgg"):
+        home, place = agreed.get(payload["claimsChild"]), place_of(story, payload["location"])
+        if home not in homes:
             yield f"{payload.label} claims {payload['claimsChild']}, but nothing agreed on gives a home in {world.name} that child"
-        elif place in story.cast and homes.get(story.cast[place].has("home")) != child["forHome"]:
+        elif place is None:
+            yield f"{payload.label} puts {payload['claimsChild']} where no place is"
+        elif place in story.cast and story.cast[place].has("home") != homes[home]:
             yield f"{payload.label} puts {payload['claimsChild']} in {place}, which isn't in the home it is for"
+
+
+def unseen(o: Ontology, part: Entry) -> Iterator[str]:
+    """What is said to have been seen of somebody, though it never shows."""
+    if part.cls.name == "SeenState" and part["state"] in o.entries:
+        state = o.entry(part["state"])
+        if not state["visible"] or state["describes"] != "Creature":
+            yield f"{part.label} shows {state.name}, but that never shows in anybody: only what is visible can be told of a guest"
+
+
+def impossible_lives(o: Ontology, story: Story, i: Individual) -> Iterator[str]:
+    """What nobody could have come to by the time the story begins: more sprouts than its family can have gained, a parent that was too
+    young, or an egg that hatched too soon. Its own limits and stages say so, whatever its luck."""
+    can, back = reach(o), generation(known_in(story, i.world), i.key)
+    room = rooms(o)
+    for block in (block for name in ("firstSet", "secondSet") if (inherited := i.has(name)) for block in inherited["blocks"]):
+        if block["sprouts"] and block["block"] in room and back < math.inf:
+            most = room[block["block"]].sprouts + back * gained_per_passing(
+                o, [p["terms"] for p in pairings_in(story, story.worlds[i.world])]
+            )
+            if (held := len(block["sprouts"])) > most:
+                yield f"{block.label} has {held} sprouts, but {back:g} generations after the founders none can have over {most:g}"
+    began, hatched, descent = i.has("beganSecond"), i.has("hatchedSecond"), i.has("descent")
+    if began is None or descent is None or descent.cls.name != "Parents":
+        return
+    if hatched is not None and i.kind in o.entries:
+        ages = (0.0, (hatched - began) / SECONDS_IN_A_DAY)
+        if reason := can.obstacle(o.entry(i.kind)["hatchesWhen"], Scene({"Self": ("Self", "Egg")}, ages=ages)):
+            yield f"{i.name} hatched {ages[1]:g} days after it began, but by then it can't have: {reason}"
+    for parent in (story.cast[descent[key]] for key in ("firstParent", "secondParent")):
+        if parent.entity != "Creature" or not i.is_pet:
+            continue
+        born = parent.has("hatchedSecond")
+        if born is None or born >= began:
+            yield f"{i.name} began at {began}, but its parent {parent.name} hadn't hatched by then"
+            continue
+        who = {"Self": ("Self", "Creature"), "Other": ("Other", "Guest")}
+        age = Scene(who, ages=(0.0, (began - born) / SECONDS_IN_A_DAY))
+        reasons = [can.obstacle(way["alsoWhen"], age) for way in o.all("PairingDefinition")]
+        if reasons and all(reasons):
+            old = f"{age.ages[1]:g} days after its parent {parent.name} hatched"
+            yield f"{i.name} began {old}, but by then that can't have paired: {reasons[0]}"
+
+
+def worlds_met(story: Story, world: World) -> Iterator[tuple[str, str]]:
+    """The key of everyone who came on a visit, with that of the world they came from."""
+    for i in story.those_in(world.name, "World"):
+        yield from ((story.cast[visit["guest"]].key, visit["theirWorldKey"]) for visit in i.has("visits") or ())
+    met = [given["payload"] for given in world.written() if given["payload"].cls.name == "Meet"]
+    yield from ((meet["introduces"]["key"], meet["theirWorldKey"]) for meet in met)
+
+
+def shared_anywhere(story: Story) -> Iterator[tuple[object, Entry]]:
+    """Every event of a visit, wherever in the story it is written, by its visit and number."""
+    for world in story.worlds.values():
+        for i in story.those_in(world.name, "World"):
+            yield from (((visit["visitKey"], event["eventNumber"]), event) for visit in i.has("visits") or () for event in visit["events"])
+        for given in [*world.written(), *(world.told.get("loses") or ())]:
+            if given["payload"].cls.name == "VisitEvent":
+                yield (given["payload"]["visitKey"], given["payload"]["shares"]["eventNumber"]), given["payload"]["shares"]
+
+
+def visit_problems(o: Ontology, story: Story, world: World) -> Iterator[str]:
+    """What is wrong with how far the visits have got that a world starts with."""
+    for i in story.those_in(world.name, "World"):
+        visits = {visit["visitKey"]: visit for visit in i.has("visits") or ()}
+        for key, visit in visits.items():
+            numbers = [event["eventNumber"] for event in visit["events"]]
+            yield from (f"{visit.label} has two events with the number {number}" for number in repeated(numbers))
+            missing = [number for number in range(1, visit["eventsPlayed"] + 1) if number not in numbers]
+            if missing:
+                yield f"{visit.label} has played {visit['eventsPlayed']} events, but there is no event {missing[0]} among them"
+            for elsewhere in (w for w in story.worlds.values() if w.name != world.name):
+                for other in (one for j in story.those_in(elsewhere.name, "World") for one in j.has("visits") or ()):
+                    if other["visitKey"] == key and other["ourSide"] == visit["ourSide"]:
+                        yield f"{visit.label} says our pet is the {visit['ourSide']} of {key}, but the other world says so of its own"
+        if playing := i.has("playing"):
+            yield from playing_problems(story, visits.get(playing["visitKey"]), playing)
+
+
+def playing_problems(story: Story, visit: Entry | None, playing: Entry) -> Iterator[str]:
+    """Whether what is being played is the event it says, and the last that was begun."""
+    if visit is None:
+        yield f"{playing.label} is played in {playing['visitKey']}, but this world knows no such visit"
+        return
+    event = next((event for event in visit["events"] if event["eventNumber"] == playing["eventNumber"]), None)
+    if event is None or playing["eventNumber"] != visit["eventsPlayed"]:
+        yield f"{playing.label} plays event {playing['eventNumber']}, but the last that was begun is {visit['eventsPlayed']}"
+        return
+    people = by_side(event, visit["ourSide"], visit["ourPet"], visit["guest"])
+    if playing["action"] != event["played"] or any(playing["participants"][role] != name for role, name in people.items()):
+        yield f"{playing.label} isn't what the two agreed on as event {event['eventNumber']}"
+
+
+def by_side(event: Entry, our_side: str, our_pet: str, guest: str | None) -> dict[str, str | None]:
+    """Who had which role in an event of a visit, by their names in this world."""
+    ours = event["doneBy"] == our_side
+    return {"doer": our_pet if ours else guest, "other": guest if ours else our_pet, "thing": None, "tool": None, "place": None}
+
+
+def odd_onsets(o: Ontology, story: Story) -> Iterator[str]:
+    """What is wrong with the ailments a story says will set in."""
+    keys = [ailment["ailmentKey"] for i in story.cast.values() for ailment in i.has("ailments") or ()]
+    for onset in story.entry["onsets"]:
+        who, illness = story.cast[onset["ails"]], onset["illness"]
+        if onset["ailmentKey"] in keys:
+            yield f"{onset.label} is called {onset['ailmentKey']}, but that is another ailment already"
+        keys.append(onset["ailmentKey"])
+        if not any(scene.kind("Self") in who.sorts(o) for scene in reach(o).done[illness]):
+            yield f"{onset.label} says {who.name} gets {illness}, but it never can"
+        if illness in {ailment["illness"] for ailment in who.has("ailments") or () if ailment["endedSecond"] is None}:
+            yield f"{onset.label} says {who.name} gets {illness}, but it has that as the story begins"
+
+
+@dataclass
+class Met:
+    """A visit as far as a world knows of it: who met, and what both agreed on."""
+
+    pet: str
+    guest: str  # by key
+    side: str
+    opened: Entry | None  # what told of it, if that comes during the story
+    since: float
+    events: set[int]
+    told: set[int]  # those of its events that get here during the story
+
+
+def about_an_offer(story: Story, world: World) -> Iterator[str]:
+    """Whether what is refused or given up was ever offered by a home of this world."""
+    here = dealings(story, world)
+    ours = set(here.ours) | set(here.became) | {side["offerKey"] for pairing in here.saved.values() for side in here.our_sides(pairing)}
+    for payload in (given["payload"] for given in world.written()):
+        for name, says in (("refuses", "turns down"), ("withdraws", "gives up")):
+            if payload.get(name) and payload[name] not in ours and not (here.restored and name == "refuses"):
+                yield f"{payload.label} {says} {payload[name]}, but no home in {world.name} ever offered that"
+    for key in repeated(given["payload"]["offerKey"] for given in world.written() if given["payload"].cls.name == "Consent"):
+        wishes = [given for given in world.written() if given["payload"].get("offerKey") == key]
+        if len({given["inputId"] for given in wishes}) > 1:
+            yield f"{wishes[-1].label} makes the offer {key} a second time, but every yes draws a key of its own"
+
+
+def never_played(o: Ontology, story: Story, world: World, way: str, visit: str | None, parents: set[str], by: When) -> str | None:
+    """Why two can't have done together what a way of pairing asks for, or None when they can have by then."""
+    play = o.entry(way)["play"]
+    if not play or visit is None:
+        return None  # what two of one home do together is for the simulation to show
+    events = [
+        event for i in story.those_in(world.name, "World") for v in i.has("visits") or () if v["visitKey"] == visit for event in v["events"]
+    ]
+    for given in world.written():
+        if given["payload"].cls.name == "VisitEvent" and given["payload"]["visitKey"] == visit and when(given) <= by:
+            events.append(given["payload"]["shares"])
+    if any(event["played"] in play and event["outcome"] == "Completed" for event in events):
+        return None
+    return f"{listed(sorted(parents))} never finish any of what {way} asks for together: {listed(play)}"
+
+
+def can_join(o: Ontology, address: str, sprouts: Iterable[Entry]) -> bool:
+    """Whether a sprout's part could become one surface with another of the same variant."""
+    joining = {channel.name for channel in o.all("GrowthChannelDefinition") if channel["primitive"] == "Joining"}
+    levels = {"Sprout": "inheritedLevels", "FoundingSprout": "foundsLevels"}
+    ready = {one["address"]: one for one in sprouts if joining & {level["quality"] for level in one[levels[one.cls.name]]}}
+    if (this := ready.pop(address, None)) is None:
+        return False
+    on = (this["onRegion"], this["onSprout"])
+    return any(
+        one["onSprout"] == address or this["onSprout"] == one["address"] or on == (one["onRegion"], one["onSprout"])
+        for one in ready.values()
+    )
+
+
+def can_expect(o: Ontology, story: Story, observation: Entry, side: str) -> bool:
+    kind = sort_of(o, story, observation["expectedOf"])
+    if observation["firsthand"]:
+        return (observation["expectationIn"], side, f"firsthand {kind}") in reach(o).expected
+    return reach(o).expects(observation["expectationIn"], side, kind)
+
+
+def handed_in(story: Story, claim: Entry) -> Iterator[str]:
+    """Refusals of the very offers that a claim says come to nothing. Then the story says so itself, and shows no reason for it."""
+    who = story.cast[claim["individual"]]
+    given = story.worlds[who.world].written()
+    pair = {who.name, claim["pairedWith"]}
+    wishes = [one["payload"] for one in given if one["payload"].cls.name == "Consent"]
+    offers = {wish["offerKey"] for wish in wishes if {wish["pairsUp"], wish["pairsWith"]} == pair}
+    for one in given:
+        if one["payload"].get("refuses") in offers:
+            yield f"{one.label} hands in the refusal that {claim.label} is meant to show. Let it follow from what the pets came to expect"
 
 
 def misfits(
     o: Ontology,
     story: Story,
     event: str,
-    people: Entry | None,
+    people: Entry | Mapping[str, str | None] | None,
     where: str,
     span: tuple[int, int],
     doer: str | None = None,
@@ -844,50 +1014,55 @@ def paired_problems(o: Ontology, story: Story, claim: Entry, must: bool) -> Iter
         return
     if not must:
         return
-    world = story.worlds[one.world]
-    pairs = [(p, done) for p, done in pairings_in(story, world) if {side["parentKey"] for side in sides_of(p)} == {one.key, other.key}]
+    world, parents, by = story.worlds[one.world], {one.key, other.key}, (claim["bySecond"], math.inf)
+    found = [prospect for prospect in prospects(story, world) if prospect.parents == parents]
+    if in_time := [prospect for prospect in found if prospect.since <= by]:
+        reasons = [never_played(o, story, world, p.way, p.visit, parents, p.since) if p.shown else None for p in in_time]
+        if all(reasons):
+            yield f"{claim.label} can never be so: {reasons[0]}"
+        return
     asked = [given["payload"] for given in world.written() if given["payload"].cls.name == "Consent"]
-    if any({consent["pairsUp"], consent["pairsWith"]} == {one.name, other.name} for consent in asked):
-        return  # then this home's own yes is for the simulation to give or not
-    yes = approvals_in(story, world)
-    missing = {side["homeKey"] for p, _ in pairs for side in sides_of(p) if side["homeKey"] not in yes.get(p["pairingKey"], ())}
-    if not pairs:
+    wishes = [wish for wish in asked if {wish["pairsUp"], wish["pairsWith"]} == {one.name, other.name}]
+    known = [pairing for pairing in pairings_in(story, world) if {side["parentKey"] for side in sides_of(pairing)} == parents]
+    if found:
+        yield f"{claim.label} can never be so: the two homes only agree on that at {min(p.since for p in found)[0]:.0f}"
+    elif not wishes and not known:
         yield f"{claim.label} can never be so: nobody ever asks for it"
-    elif len({said(p) for p, _ in pairs}) > 1:
-        yield f"{claim.label} can never be so: what the homes approved isn't the very same pairing"
-    elif missing and not any(done for _, done in pairs):
-        yield f"{claim.label} can never be so: {listed(sorted(missing))} never approves it here"
-
-
-def approvals_in(story: Story, world: World) -> dict[str, set[str]]:
-    """By each pairing's key, the homes whose yes is saved in a world or gets there."""
-    saved = [proposal for i in story.those_in(world.name, "World") for proposal in i.has("proposals") or ()]
-    arriving = [proposal for given in world.written() if (proposal := given["payload"].get("proposal"))]
-    yes: dict[str, set[str]] = {}
-    for proposal in saved + arriving:
-        yes.setdefault(proposal["pairingKey"], set()).add(proposal["approvedBy"])
-    return yes
+    elif wishes and (reason := never_played(o, story, world, wishes[0]["pairedBy"], wishes[0]["inVisit"], parents, by)):
+        yield f"{claim.label} can never be so: {reason}"
+    else:
+        yield f"{claim.label} can never be so: no yes of both homes to one and the same pairing ever comes together in {world.name}"
 
 
 def claimed_problems(o: Ontology, story: Story, claim: Entry, must: bool) -> Iterator[str]:
-    home = story.cast[claim["claimedBy"]]
-    agreed = {
-        child["childKey"]: child["forHome"] for pairing, _ in pairings_in(story, story.worlds[home.world]) for child in pairing["children"]
-    }
-    if must and agreed.get(claim["childKey"]) != home.key:
-        yield f"{claim.label} can never be so: nothing agreed on gives {home.name} the child {claim['childKey']}"
-    asked = [given["payload"]["claimsChild"] for given in story.worlds[home.world].written() if given["payload"].cls.name == "ClaimEgg"]
-    if must and agreed.get(claim["childKey"]) == home.key and claim["childKey"] not in asked:
-        yield f"{claim.label} can never be so: nobody ever claims {claim['childKey']}"
+    home, key = story.cast[claim["claimedBy"]], claim["childKey"]
+    if not must:
+        return
+    world = story.worlds[home.world]
+    since = [prospect.since for prospect in prospects(story, world) if prospect.children.get(key) == home.key]
+    asked = [when(given) for given in world.written() if given["payload"].get("claimsChild") == key]
+    if not since:
+        yield f"{claim.label} can never be so: nothing agreed on gives {home.name} the child {key}"
+    elif not asked:
+        yield f"{claim.label} can never be so: nobody ever claims {key}"
+    elif not any(min(since) <= moment <= (claim["bySecond"], math.inf) for moment in asked):
+        yield f"{claim.label} can never be so: nobody claims {key} by then after both homes have agreed on it"
 
 
 def kept_problems(o: Ontology, story: Story, claim: Entry, must: bool) -> Iterator[str]:
-    home = story.cast[claim["keptBy"]]
+    home, key = story.cast[claim["keptBy"]], claim["offerKey"]
     world = story.worlds[home.world]
-    kept = {reservation["childKey"] for reservation in home.has("reservations") or ()}
-    wished = any(given["payload"].cls.name == "Consent" for given in world.written())
-    if must and not wished and claim["childKey"] not in kept:
-        yield f"{claim.label} can never be so: nobody there wishes for a child, and {home.name} keeps no place for {claim['childKey']}"
+    if not must or key in {reservation["offerKey"] for reservation in home.has("reservations") or ()}:
+        return
+    wishes = [given for given in world.written() if given["payload"].cls.name == "Consent" and given["payload"]["offerKey"] == key]
+    wishes = [given for given in wishes if given["second"] <= claim["atSecond"]]
+    if not wishes:
+        yield f"{claim.label} can never be so: nobody there says yes to {key} by then, and {home.name} keeps no place for that"
+        return
+    wish = wishes[0]["payload"]
+    parents = {story.cast[wish[name]].key for name in ("pairsUp", "pairsWith")}
+    if reason := never_played(o, story, world, wish["pairedBy"], wish["inVisit"], parents, when(wishes[0])):
+        yield f"{claim.label} can never be so: {reason}"
 
 
 def lives_problems(o: Ontology, story: Story, claim: Entry, must: bool) -> Iterator[str]:
@@ -906,10 +1081,18 @@ def dies_problems(o: Ontology, story: Story, claim: Entry, must: bool) -> Iterat
 
 def circumstance_problems(o: Ontology, story: Story, claim: Entry, must: bool) -> Iterator[str]:
     who, circumstance = story.cast[claim["individual"]], o.entry(claim["inCircumstance"])
+    back = generation(known_in(story, who.world), who.key)
     if not must:
+        # That nobody of a generation ever can is a claim about the limits, so the limits have to bear it out.
+        first = fewest_generations(o, circumstance["onlyWhen"]) if circumstance["beyondFounders"] else None
+        if first is not None and back >= first:
+            yield (
+                f"{claim.label} isn't proven: from {first} generations after the founders on there is room for {circumstance.name}, "
+                f"and {who.name} is {back:g} after them"
+            )
         return
     # Which generation is the first with room for it depends on numbers that are tuned. That no founder has does not.
-    if circumstance["beyondFounders"] and generation(known_in(story, who.world), who.key) == 0:
+    if circumstance["beyondFounders"] and back == 0:
         yield f"{claim.label} can never be so: {circumstance.name} is beyondFounders, and {who.name} is one"
     reasons = [reach(o).obstacle(circumstance["onlyWhen"], Scene({"Self": ("Self", sort)})) for sort in who.sorts(o, claim["atSecond"])]
     if all(reasons):
@@ -927,19 +1110,21 @@ def carries_problems(o: Ontology, story: Story, claim: Entry, must: bool) -> Ite
 
 
 def part_problems(o: Ontology, story: Story, claim: Entry, must: bool = True) -> Iterator[str]:
-    """Whether somebody could have the part that is spoken of: one its body starts with, or that something it inherited grows into."""
+    """Whether somebody could have the part that is spoken of: one its body starts with, or that something it inherited grows into. One that
+    is to be Joined needs a neighbor, and both must have something to join with."""
     who, place = story.cast[claim["bodyOf"]], (claim["block"], claim["address"])
     sets = [inherited for name in ("firstSet", "secondSet") if (inherited := who.has(name))]
     given = [block for inherited in sets for block in inherited["blocks"] if block["block"] == claim["block"]]
+    founds = o.entry(who.kind)["foundsWith"] if who.kind in o.entries else ()
+    variants = [block["sprouts"] for block in given] or [block["foundsSprouts"] for block in founds if block["block"] == claim["block"]]
     if parts := who.has("bodyParts"):
         there = {(part["block"], part["address"]) for part in parts}
-    elif given:
-        there = {(block["block"], sprout["address"]) for block in given for sprout in block["sprouts"]}
     else:
-        founds = o.entry(who.kind)["foundsWith"] if who.kind in o.entries else ()
-        there = {(block["block"], sprout["address"]) for block in founds for sprout in block["foundsSprouts"]}
+        there = {(claim["block"], sprout["address"]) for sprouts in variants for sprout in sprouts}
     if must and place not in there:
         yield f"{claim.label} speaks of {' '.join(place)}, but nothing {who.name} has grows such a part"
+    elif must and claim.get("partIs") == "Joined" and not any(can_join(o, claim["address"], sprouts) for sprouts in variants):
+        yield f"{claim.label} can never be so: {' '.join(place)} of {who.name} has no neighbor that it could join with"
 
 
 # What to look at in each claim about somebody.
@@ -981,10 +1166,7 @@ def comparison_problems(o: Ontology, story: Story, claim: Entry) -> Iterator[str
     if all(is_given(o, story, observation) for observation in (more, less)):
         yield f"{claim.label} only compares what the story starts with, so it shows nothing"
     if more.cls.name == "ExpectationObservation":
-        can = reach(o)
-        better = can.expects(more["expectationIn"], "Good", sort_of(o, story, more["expectedOf"]))
-        worse = can.expects(less["expectationIn"], "Bad", sort_of(o, story, less["expectedOf"]))
-        if not better and not worse:
+        if not can_expect(o, story, more, "Good") and not can_expect(o, story, less, "Bad"):
             yield (
                 f"{claim.label} can never be so: nothing teaches a creature good {more['expectationIn']} of {more['expectedOf']}, "
                 f"or bad of {less['expectedOf']}"
@@ -1061,11 +1243,12 @@ def incident_problems(o: Ontology, story: Story, claim: Entry, settled: bool) ->
 
 
 def check_nothing_is_assumed(o: Ontology, story: Story) -> Iterator[str]:
-    """No creature starts with an impression of what a claim says it will come to expect, want or do something with.
+    """No creature starts with an impression of what a claim says it will come to expect, want or do something with, and nobody is told the
+    refusal that a story is meant to show.
 
     An impression that isn't what a claim is about is fine: a story about a touch can start with whom a pet trusts.
     """
-    for _, claim in story.claims():
+    for says, claim in story.claims():
         for part in claim.walk():
             for mind, cues in relied_on(story, part):
                 for start in story.cast[mind].components.values():
@@ -1077,6 +1260,8 @@ def check_nothing_is_assumed(o: Ontology, story: Story) -> Iterator[str]:
                                 f"{record.label}: {mind} starts with an impression of {cue}, but {part.label} is meant to show how it "
                                 "comes by one. Let that happen in the story"
                             )
+            if says == "mustNever" and part.cls.name == "PairingMade":
+                yield from handed_in(story, part)
 
 
 def relied_on(story: Story, part: Entry) -> Iterator[tuple[str, set[str]]]:

@@ -122,6 +122,20 @@ life:broughtBy a owl:DatatypeProperty ;
     rdfs:range xsd:string ;
     rdfs:comment "The inputId of the input that brings or introduces them." .
 
+life:onsets a owl:ObjectProperty ;
+    rdfs:domain life:Story ;
+    rdfs:range life:Onset ;
+    rdfs:comment "Whatever ailments set in on the way that its inputs speak of." .
+
+life:Onset a owl:Class ;
+    rdfs:subClassOf life:StoryRecord ;
+    rdfs:comment "A key for an ailment that sets in during the story: the first of that illness that somebody gets after it begins. The world makes up its own, and nobody can know that beforehand." .
+
+life:ails a owl:ObjectProperty ;
+    rdfs:domain life:Onset ;
+    rdfs:range life:Creature ;
+    rdfs:comment "Who gets it." .
+
 # =============================================================================
 # Results
 # =============================================================================
@@ -233,7 +247,7 @@ life:claimedBy a owl:ObjectProperty ;
 life:PlaceKept a owl:Class ;
     rdfs:subClassOf life:SimpleClaim ;
     life:recognizedBy life:keptBy ;
-    rdfs:comment "That a home keeps a place free for a child that is on its way." .
+    rdfs:comment "That a home keeps a place free for the child of one offer. It does so from the moment it makes that, so this also says whether it made one: whether its own creature met all that was asked." .
 
 life:keptBy a owl:ObjectProperty ;
     rdfs:domain life:PlaceKept ;
@@ -358,7 +372,7 @@ life:whose a owl:ObjectProperty ;
 life:MeasureObservation a owl:Class ;
     rdfs:subClassOf life:Observation ;
     life:recognizedBy life:measureOf ;
-    rdfs:comment "How much of one channel one part of a body has. Without a side, the Original's." .
+    rdfs:comment "How much of one channel one part of a body has. Without a side, the Original's, or that of the one in the Middle." .
 
 life:measureOf a owl:ObjectProperty ;
     rdfs:domain life:MeasureObservation ;
@@ -368,7 +382,7 @@ life:measureOf a owl:ObjectProperty ;
 life:ExpectationObservation a owl:Class ;
     rdfs:subClassOf life:Observation ;
     life:recognizedBy life:expectationIn ;
-    rdfs:comment "How well a creature expects something to turn out for it." .
+    rdfs:comment "How well a creature expects something to turn out for it: in all, or firsthand alone." .
 
 life:expectationIn a owl:ObjectProperty ;
     rdfs:domain life:ExpectationObservation ;

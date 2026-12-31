@@ -89,22 +89,22 @@ life:mostParts a owl:DatatypeProperty ;
     rdfs:domain life:BodyLimits ;
     rdfs:range xsd:integer ;
     life:unit life:Count ; life:moreMeans "bodies can have more parts" ;
-    rdfs:comment "The most parts a body can show, with both of a mirrored one counted." .
+    rdfs:comment "The most parts a body can show, with both of a mirrored one counted. Those two fit in together or not at all." .
 
 life:deepestBranching a owl:DatatypeProperty ;
-    rdfs:domain life:BodyLimits ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:BodyLimits life:Terms ) ] ;
     rdfs:range xsd:integer ;
     life:unit life:Count ; life:moreMeans "parts can grow on parts on parts" ;
     rdfs:comment "The most parts there can be one on another, from the core outward." .
 
 life:mostOccurrences a owl:DatatypeProperty ;
-    rdfs:domain life:BodyLimits ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:BodyLimits life:Terms ) ] ;
     rdfs:range xsd:integer ;
     life:unit life:Count ; life:moreMeans "genomes can hold more" ;
     rdfs:comment "The most alleles and sprouts together that one block can hold." .
 
 life:additionsPerPassing a owl:DatatypeProperty ;
-    rdfs:domain life:BodyLimits ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:BodyLimits life:Terms ) ] ;
     rdfs:range xsd:integer ;
     life:unit life:Count ; life:moreMeans "families can change shape in fewer generations" ;
     rdfs:comment "The most new sprouts a block can gain each time a parent passes it on." .
@@ -214,7 +214,7 @@ life:BodyPart a owl:Class ;
 life:onSide a owl:DatatypeProperty ;
     rdfs:domain [ a owl:Class ; owl:unionOf ( life:BodyPart life:CommittedMeasure life:CommittedDirection life:CommittedJoin life:PartClaim life:MeasureObservation ) ] ;
     rdfs:range life:BodySide ;
-    rdfs:comment "Which of a sprout's two parts it is. With its block and address it says which part this is, for life." .
+    rdfs:comment "Which of a sprout's parts it is, or that there is only one. With its block and address it says which part this is, for life." .
 
 life:measures a owl:ObjectProperty ;
     rdfs:domain life:BodyPart ;
@@ -249,6 +249,30 @@ life:gathered a owl:DatatypeProperty ;
     rdfs:range xsd:double ;
     life:unit life:Evidence ; life:moreMeans "the part is more likely to go this way" ;
     rdfs:comment "How much there is so far." .
+
+life:Scaffolds a owl:Class ;
+    rdfs:subClassOf life:Component ;
+    life:ownedBy life:Creature ;
+    life:writeOnce true ;
+    rdfs:comment "Which of its two inherited variants of each block its body grows from. That was decided once, as the body began, and isn't worked out again by later rules. What its parts go on growing toward is read there." .
+
+life:scaffolds a owl:ObjectProperty ;
+    life:storedAs "Whole" ;
+    life:storedBecause "It is settled all at once as the body begins, and is only ever read." ;
+    life:identifiedBy ( life:block ) ;
+    life:keptForGood true ;
+    rdfs:domain life:Scaffolds ;
+    rdfs:range life:Scaffold ;
+    rdfs:comment "One for each block that has given its body a part. There are no more than blocks." .
+
+life:Scaffold a owl:Class ;
+    rdfs:subClassOf life:Record ;
+    rdfs:comment "Which variant of one block a body grows from." .
+
+life:grownFrom a owl:DatatypeProperty ;
+    rdfs:domain life:Scaffold ;
+    rdfs:range life:WhichOfTwo ;
+    rdfs:comment "The set it is in: First is firstSet, and Second is secondSet." .
 
 life:CommittedBody a owl:Class ;
     rdfs:subClassOf life:Component ;

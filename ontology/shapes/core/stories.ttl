@@ -53,6 +53,7 @@ life:StoryShape a sh:NodeShape ;
     sh:property life:InputsField , life:RepeatsField ;
     sh:property [ sh:path life:worlds ; sh:class life:WorldInStory ] ;
     sh:property [ sh:path life:arrivals ; sh:class life:Arrival ] ;
+    sh:property [ sh:path life:onsets ; sh:class life:Onset ] ;
     sh:property [ sh:path life:must ; sh:class life:Claim ] ;
     sh:property [ sh:path life:mustNever ; sh:class life:Claim ] .
 
@@ -93,6 +94,13 @@ life:ArrivalShape a sh:NodeShape ;
     sh:ignoredProperties ( rdf:type ) ;
     sh:property [ sh:path life:newcomer ; sh:class life:Entity ; sh:minCount 1 ; sh:maxCount 1 ] ;
     sh:property life:BroughtByField .
+
+life:OnsetShape a sh:NodeShape ;
+    sh:targetClass life:Onset ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:AilmentKeyField , life:IllnessField ;
+    sh:property [ sh:path life:ails ; sh:class life:Creature ; sh:minCount 1 ; sh:maxCount 1 ] .
 
 # =============================================================================
 # Claims
@@ -159,7 +167,7 @@ life:PlaceKeptShape a sh:NodeShape ;
     sh:targetClass life:PlaceKept ;
     sh:closed true ;
     sh:ignoredProperties ( rdf:type ) ;
-    sh:property life:ChildKeyField ;
+    sh:property life:OfferKeyField ;
     sh:property life:AtSecondField ;
     sh:property [ sh:path life:keptBy ; sh:class life:Home ; sh:minCount 1 ; sh:maxCount 1 ] .
 
@@ -240,7 +248,7 @@ life:ExpectationObservationShape a sh:NodeShape ;
     sh:targetClass life:ExpectationObservation ;
     sh:closed true ;
     sh:ignoredProperties ( rdf:type ) ;
-    sh:property life:AtSecondField , life:MindOfField ;
+    sh:property life:AtSecondField , life:MindOfField , life:FirsthandField ;
     sh:property [ sh:path life:expectationIn ; sh:class life:DimensionDefinition ; sh:minCount 1 ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:expectedOf ; sh:class life:Cue ; sh:minCount 1 ; sh:maxCount 1 ] .
 
