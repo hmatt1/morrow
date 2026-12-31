@@ -41,11 +41,11 @@ def limits(part: Entry) -> str:
 
 
 def whose(role: str) -> str:
-    return "" if role == "Self" else f" of the {role}"
+    return "" if role == "Self" else " of whoever it is with" if role == "Partner" else f" of the {role}"
 
 
 def toward(part: Entry) -> str:
-    return f" toward the {part['about']}" if part["about"] else ""
+    return "" if not part["about"] else " toward whoever it is with" if part["about"] == "Partner" else f" toward the {part['about']}"
 
 
 def test_in_words(test: Entry) -> str:
@@ -60,6 +60,8 @@ def test_in_words(test: Entry) -> str:
         return f"gone toward {plain(test['wentToward'])}"
     if kind == "RegionTest":
         return f"on its {plain(test['growsFrom'])}"
+    if test.get("bodyItself") is not None:
+        return "that are the body itself" if test["bodyItself"] else "that aren't the body itself"
     if kind == "StageTest":
         return f"while {plain(test['duringStage'])}"
     if kind == "CircumstanceTest":
@@ -158,10 +160,15 @@ def founder_table(o: Ontology) -> str:
                 for s in block["foundsSprouts"]
             ]
             grows = "; ".join(f"{s['address']}, {where}{', on both sides' if s['mirrored'] else ''}" for s, where in sprouts)
-            shows = {"Fuller": "the one with more sprouts", "Sparer": "the one with fewer sprouts", None: ""}
+            shows = {
+                "Fuller": "the one with more sprouts",
+                "Sparer": "the one with fewer sprouts",
+                "Blended": "both, halfway between them",
+                None: "",
+            }
             rows.append([plain(species.name), f"**{plain(block['block'])}**", alleles, grows])
             rows[-1].append(shows[o.entry(block["block"])["scaffoldExpression"]])
-    return table(["Species", "Block", "Genes", "Sprouts", "Which of two variants grows"], rows)
+    return table(["Species", "Block", "Genes", "Sprouts", "What grows of two variants"], rows)
 
 
 def reading_table(o: Ontology) -> str:
@@ -182,6 +189,11 @@ def reading_table(o: Ontology) -> str:
             days = {"Known": "since two first did something together", "Apart": "since two last did something together"}
             says = f"the days {(days | {'Partners': 'that two have been partners'})[reckoned['tie']]}"
             says += f", as far as it expects {plain(reckoned['caredFor'])} of the other" if reckoned["caredFor"] else ""
+            says += (
+                f", easing by half every {counted(reckoned['easesHalfLifeDays'], 'day')} after that"
+                if reckoned["easesHalfLifeDays"]
+                else ""
+            )
         elif reckoned.cls.name == "GroupSize":
             says = "how many lives there are in its group"
         elif reckoned.cls.name == "ShareGot":
@@ -256,7 +268,7 @@ def action_table(o: Ontology, performer: str) -> str:
         row = [f"**{plain(action.name)}**", action["summary"], involved, listed(map(test_in_words, action["onlyWhen"]))]
         if performer == "Creature":
             row.append("; ".join(listed(map(factor_in_words, pull["scaledBy"])) or "always" for pull in action["appeal"]))
-            row.append("; ".join(f"{plain(hope['seeks'])} from {listed(hope['from'])}" for hope in action["hopes"]))
+            row.append("; ".join(f"{plain(hope['seeks'])} from {listed(hope['from']) or 'doing it'}" for hope in action["hopes"]))
         else:
             row.append(listed(map(test_in_words, action["declinedWhen"])))
         rows.append(row)

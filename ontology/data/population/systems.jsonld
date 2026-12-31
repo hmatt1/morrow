@@ -7,7 +7,7 @@
       "systemStatus": "Planned", "phase": "Boundary", "order": 12, "runsFor": "life:World", "sparesPets": true,
       "sourcePath": "Sources/LifeSimulation/Population/Settling.swift",
       "bringsWhole": "life:Cohort",
-      "reads": ["life:Clock", "life:PendingInputs", "life:LivesBy", "life:Unfollowed", "life:Pethood", "life:Death", "life:Whereabouts"],
+      "reads": ["life:Origin", "life:Clock", "life:PendingInputs", "life:LivesBy", "life:Unfollowed", "life:Pethood", "life:Death", "life:Whereabouts"],
       "writes": ["life:LivedUntil", "life:Lives", "life:PartOfGroup", "life:CreatureKind", "life:Beginning", "life:Hatching", "life:Genome", "life:Scaffolds", "life:Body", "life:CommittedBody", "life:TraitLevels", "life:CommittedTraits", "life:StateLevels"],
       "usesChance": true
     },

@@ -1,16 +1,14 @@
-"""What is between two: missing somebody, holding that against them and forgiving them, and being partners."""
+"""What is between two: what the build refuses and accepts of missing somebody, of blaming and forgiving them, and of being partners.
+
+How that goes over days is in test_days.py, and how two homes come to say the same of a bond in test_partners.py."""
 
 from __future__ import annotations
 
-import math
-import random
 from collections.abc import Callable
-from dataclasses import dataclass, field
 
 import pytest
-from conftest import Case, Copy, real
+from conftest import Case, Copy, forgets, real
 from morrow_ontology.causality import PARTNERS, reach, withheld
-from morrow_ontology.stories import read_all
 
 DAY = 86400
 BEGINS = 200 * DAY  # when Bramble comes to visit, in the story of the promise
@@ -22,8 +20,10 @@ def retold(change: Callable[[dict[str, dict]], object], file: str = "promise") -
     return lambda life: life.retell(file, change)
 
 
-def knows(whom: str, *bonds: dict, met: int = 0, together: int = 100) -> dict:
-    return {"withWhom": f"life:{whom}", "metSecond": met, "togetherSecond": together, **({"bonds": list(bonds)} if bonds else {})}
+def knows(whom: str, *bonds: dict, met: int = 0, together: int = 100, **changed: object) -> dict:
+    turns = 2 * len(bonds) - (bool(bonds) and "endedSecond" not in bonds[-1])
+    between = {"bonds": list(bonds), "bondTurns": turns} if bonds else {}
+    return {"withWhom": f"life:{whom}", "metSecond": met, "togetherSecond": together, **between, **changed}
 
 
 def related(who: str, *relations: dict, file: str = "promise") -> Callable[[Copy], object]:
@@ -40,14 +40,55 @@ def two_at_home(first: tuple[dict, ...], second: tuple[dict, ...], **moss: objec
     return retold(change, "touch")
 
 
+def introduced_as(told: dict[str, dict], lineage: dict) -> None:
+    """Each time Bramble comes its home says this of where it comes from."""
+    for given in told["Story"]["worlds"][0]["inputs"]:
+        if "introduces" in given["payload"]:
+            given["payload"]["introduces"]["lineages"] = [lineage]
+
+
 def kin_promise(told: dict[str, dict]) -> None:
     """The guest is Pip's child by another name, as its own world says."""
     lineage = {"key": "birch/1/5", "geneticOrigin": "birch/1/5", "firstParentKey": "alder/1/5", "secondParentKey": "cedar/1/9"}
-    told["Story"]["worlds"][0]["inputs"][0]["payload"]["introduces"]["lineages"] = [lineage]
+    introduced_as(told, lineage)
 
 
 def unknown_promise(told: dict[str, dict]) -> None:
-    told["Story"]["worlds"][0]["inputs"][0]["payload"]["introduces"]["lineages"] = [{"key": "birch/1/5", "geneticOrigin": "birch/1/5"}]
+    introduced_as(told, {"key": "birch/1/5", "geneticOrigin": "birch/1/5"})
+
+
+def told_again(**changed: object) -> Callable[[Copy], object]:
+    """Changes what Bramble's home says of the two as they meet again."""
+    return retold(lambda told: told["Story"]["worlds"][0]["inputs"][-1]["payload"].update(changed))
+
+
+def on_both(**changed: object) -> Callable[[Copy], object]:
+    """Changes the promise, wherever it is told."""
+
+    def change(told: dict[str, dict]) -> None:
+        for world in told["Story"]["worlds"]:
+            for given in (one for one in (*world["inputs"], *world.get("loses", ())) if one["inputId"] == "event-4"):
+                shares = {**given["payload"]["shares"], **changed}
+                given["payload"]["shares"] = {key: value for key, value in shares.items() if value is not None}
+
+    return retold(change)
+
+
+def kin_who_must(told: dict[str, dict]) -> None:
+    """What the story says can never be, it says must be."""
+    told["Story"]["must"].append({"inSomeWorld": [told["Story"].pop("mustNever")[-1]]})
+
+
+def promised_before(told: dict[str, dict]) -> None:
+    """Pip met a child of its own before the story began, and promised itself to it."""
+    promise = {"eventNumber": 1, "played": "life:Action_PromiseEachOther", "doneBy": "First", "outcome": "Completed", "bondTurns": 1}
+    visit = {"visitKey": "alder-01+dell-02", "ourPet": "life:Pip", "ourSide": "First", "guest": "life:Reed", "happensIn": "life:PipsRoom"}
+    homes = {"ourHomeKey": "alder/1/2", "theirHomeKey": "dell/1/2", "theirWorldKey": "dell", "theirBranch": "1", "commonRules": 1}
+    when = {"startSecond": BEGINS - 9000, "endedSecond": BEGINS - 60, "eventsPlayed": 1}
+    told["PipsWorld"]["visits"] = [{**visit, **homes, **when, "events": [{**promise, "secondsIn": 60, "lastedSeconds": 100}]}]
+    descent = {"firstParent": "life:Pip", "secondParent": "life:Clover"}
+    told["Reed"] = {"@id": "life:Reed", "@type": "Outsider", "key": "dell/1/9", "geneticOrigin": "dell/1/9", "descent": descent}
+    told["Story"]["worlds"][0]["holds"].append("life:Reed")
 
 
 def deadly_longing(c: Copy) -> None:
@@ -63,10 +104,10 @@ def deadly_longing(c: Copy) -> None:
 
 
 def touch_needs_trust(c: Copy) -> None:
-    """Being held only helps against sulking from somebody who has never been away."""
+    """Being held only reassures it from somebody who has never been away."""
     trusted = [{"expects": "life:Dimension_Constant", "about": "Doer", "side": "Good"}]
-    c.set("Influence_TouchOnSulking", scaledBy=trusted)
-    c.remove("Influence_NoveltyOnSulking")
+    c.set("Influence_TouchOnReassurance", scaledBy=trusted)
+    c.remove("Influence_NoveltyOnReassurance")
 
 
 MISSING: dict[str, Case] = {
@@ -86,7 +127,7 @@ MISSING: dict[str, Case] = {
         lambda c: c.set("Drive_Comfort", scaledBy=[MISSED]), "Drive_Comfort.scaledBy[0] speaks of a Doer, but a Drive has none"
     ),
     "a grudge that nothing makes up for": Case(
-        lambda c: c.remove("Influence_TouchOnSulking", "Influence_NoveltyOnSulking"),
+        lambda c: c.remove("Influence_TouchOnReassurance", "Influence_NoveltyOnReassurance"),
         "Dimension_Constant holds it against somebody that they were away, but nothing a caretaker does makes up for it",
     ),
     "a grudge that only whoever was never away can make up for": Case(
@@ -102,14 +143,37 @@ MISSING: dict[str, Case] = {
     "dying of having been left": Case(
         deadly_longing, "Illness_Hypothermia can kill, and being left brings on State_Warmth, so a pet could die of missing somebody"
     ),
+    "hunger that only clears once nobody is missed": Case(
+        lambda c: c.set(
+            "Illness_Starvation",
+            clearsWhen=[{"quantity": "life:State_Energy", "atLeast": 0.25}, {"quantity": "life:State_Longing", "below": 0.5}],
+        ),
+        "Illness_Starvation can kill, and being left has a say in State_Longing, so a pet that is cared for might not get well",
+    ),
     "missing whom it can never care for": Case(
         # Only a thing ever fills it, so nobody is ever expected to.
-        lambda c: c.set("Reading_Missing", reckonedFrom={"tie": "Apart", "caredFor": "life:Dimension_Nourishing"}),
+        lambda c: c.set("Reading_Missing", reckonedFrom={"tie": "Apart", "caredFor": "life:Dimension_Nourishing", "easesHalfLifeDays": 30}),
         "Reading_Missing is always 0",
+    ),
+    "longing for ever": Case(
+        lambda c: c.set("Reading_Missing", reckonedFrom={"tie": "Apart", "caredFor": "life:Dimension_Fun"}),
+        "Nobody misses anybody for ever, so a tie that is Apart says in easesHalfLifeDays how that eases",
+    ),
+    "a partnership that eases": Case(
+        lambda c: c.set("Reading_Partnership", reckonedFrom={"tie": "Partners", "easesHalfLifeDays": 30}), "No other tie has it."
+    ),
+    "being with somebody in a mood": Case(
+        lambda c: c.set("Drive_Comfort", scaledBy=[{**MISSED, "about": "Partner"}]),
+        "Drive_Comfort.scaledBy[0] speaks of a Partner, but a Drive has none",
+    ),
+    "being with whom a day only reminds it of": Case(
+        lambda c: c.set(
+            "Happening_DayTheyMet", onlyWhen=[{"expects": "life:Dimension_Fun", "about": "Partner", "firsthand": True, "atLeast": 0.4}]
+        ),
+        "Happening_DayTheyMet.onlyWhen[0] speaks of a Partner",
     ),
 }
 
-PROMISE = "life:Dimension_Fun"
 PARTNERSHIP: dict[str, Case] = {
     "partners who may be brother and sister": Case(
         lambda c: c.set("Action_PromiseEachOther", notWithin=None), "Close relatives never become partners", "NoBondWithKinRule"
@@ -163,9 +227,37 @@ PARTNERSHIP: dict[str, Case] = {
     "a second bond while the first lasts": Case(
         two_at_home(({"startSecond": 50}, {"startSecond": 70}), ({"startSecond": 50},)), "still lasted"
     ),
-    "a bond that outlives one of them": Case(
-        two_at_home(({"startSecond": 50},), ({"startSecond": 50},), isPet=False, death={"second": 5000}),
-        "still lasts, but Moss has died, and that ends a bond",
+    "a bond that ends after one of them is dead": Case(
+        two_at_home(
+            ({"startSecond": 50, "endedSecond": 6000},), ({"startSecond": 50, "endedSecond": 6000},), isPet=False, death={"second": 5000}
+        ),
+        "goes on after Moss has died at 5000, and that ends a bond by itself",
+    ),
+    "partners by the number and parted by the days": Case(
+        related("Pip", knows("Moss", {"startSecond": 50, "endedSecond": 60}, bondTurns=1), file="touch"),
+        "Pip.relations[0].bondTurns is 1, which is odd, but by its bonds the two have parted",
+    ),
+    "a bond that nobody counted": Case(
+        related("Pip", {**knows("Moss"), "bonds": [{"startSecond": 50}]}, file="touch"), "Two who ever were partners have bondTurns"
+    ),
+    "a promise that doesn't say which turn it is": Case(on_both(bondTurns=None), "changes what is between them, but says no bondTurns"),
+    "a promise that ends something": Case(on_both(bondTurns=2), "begins a bond with 2 bondTurns, but two are partners while that is odd"),
+    "a romp that makes partners": Case(on_both(played="life:Action_Romp"), "says bondTurns, but it neither begins nor ends a bond"),
+    "a promise that was turned down and counts": Case(
+        on_both(outcome="Declined", lastedSeconds=0), "says bondTurns, but it neither begins nor ends a bond"
+    ),
+    "news of a bond with nobody here": Case(told_again(bondWith="alder/1/99"), "bond with alder/1/99, but nobody in PipsWorld is"),
+    "news of a bond with a child": Case(
+        told_again(bondOf="alder/1/2/c0+cedar/1/2/60/child/1"),
+        "makes alder/1/5 and alder/1/2/c0+cedar/1/2/60/child/1 partners, but they are close relatives",
+        "check_partners_are_no_kin",
+    ),
+    "news of nothing": Case(told_again(bondTurns=0), "bondTurns"),
+    "a promise between parent and child that must come": Case(
+        retold(kin_who_must), "partners, but they are close relatives (rule: Game 9)", "check_partners_are_no_kin"
+    ),
+    "a promise between parent and child on a visit that was": Case(
+        retold(promised_before), "makes alder/1/5 and dell/1/9 partners, but they are close relatives", "check_partners_are_no_kin"
     ),
     "its owner as a partner": Case(
         related("Pip", knows("Owner", {"startSecond": 50}), file="touch"), "makes Owner a partner, but a bond is between two creatures"
@@ -176,7 +268,30 @@ PARTNERSHIP: dict[str, Case] = {
     ),
 }
 
-BROKEN: dict[str, Case] = {**MISSING, **PARTNERSHIP}
+CONTRACTS: dict[str, Case] = {
+    "a promise that nobody looks into": Case(
+        forgets("Resolving", "Lineage"),
+        "System_Resolving settles whether two do Action_PromiseEachOther, which close relatives never do, but doesn't know of Lineage",
+        "check_systems_know_enough",
+    ),
+    "wanting to promise itself to its child, again and again": Case(
+        forgets("Deciding", "Lineage"),
+        "System_Deciding chooses with whom somebody would do Action_PromiseEachOther, which close relatives never do, but doesn't know of",
+        "check_systems_know_enough",
+    ),
+    "a bond that outlasts a death": Case(
+        forgets("Physiology", "Passing"),
+        "System_Physiology goes by what is between two, but doesn't know of Passing",
+        "check_systems_know_enough",
+    ),
+    "a birthday on no day": Case(
+        forgets("Hatching", "Origin"),
+        "System_Hatching writes the local date into Hatching, but doesn't know of Origin",
+        "check_systems_know_enough",
+    ),
+}
+
+BROKEN: dict[str, Case] = {**MISSING, **PARTNERSHIP, **CONTRACTS}
 
 
 @pytest.mark.parametrize("case", BROKEN.values(), ids=BROKEN.keys())
@@ -184,9 +299,12 @@ def test_the_build_catches(life: Copy, case: Case) -> None:
     case.check(life)
 
 
-GROWN = {"noneOf": [{"circumstance": "life:Circumstance_NotGrown"}]}
-FOND_OF_DOER = {"expects": PROMISE, "about": "Doer", "firsthand": True}
-A_PARTNER = {"quantity": "life:Reading_Partnership", "atLeast": 0}
+def two_partners(told: dict[str, dict]) -> None:
+    """Pip is partner to Moss at home, and to somebody elsewhere besides."""
+    told["Bramble"] = {"@id": "life:Bramble", "@type": "Outsider", "key": "birch/1/5", "geneticOrigin": "birch/1/5"}
+    told["Bramble"]["descent"] = {"foundedIn": "birch"}
+    told["Pip"].update(relations=[knows("Moss", {"startSecond": 50}), knows("Bramble", {"startSecond": 70}, met=60)])
+    told["Moss"].update(relations=[knows("Pip", {"startSecond": 50})])
 
 
 def eggs_from_partners(c: Copy) -> None:
@@ -196,10 +314,9 @@ def eggs_from_partners(c: Copy) -> None:
 
 HONEST = {
     "eggs only between partners": eggs_from_partners,
-    "somebody with several partners": lambda c: (
-        c.set("Action_PromiseEachOther", onlyWhen=[{"expects": PROMISE, "about": "Other", "firsthand": True, "atLeast": 0.4}, GROWN]),
-        c.set("Action_PromiseEachOther", declinedWhen=[{"anyOf": [{**FOND_OF_DOER, "below": 0.4}, {**A_PARTNER, "about": "Doer"}]}]),
-        c.set("Circumstance_HasPartner", keptFor="A diary that says so."),
+    "somebody with several partners": lambda c: (c.set("WorldRules_Standard", partnersAtOnce=3), c.retell("touch", two_partners)),
+    "a bond that a death ended, and nobody wrote that down": two_at_home(
+        ({"startSecond": 50},), ({"startSecond": 50},), isPet=False, death={"second": 5000}
     ),
     "longing that upsets it": lambda c: c.add(
         "Influence_LongingOnStress",
@@ -219,7 +336,8 @@ HONEST = {
     ),
     "a game in which nobody is ever missed": lambda c: (
         [(c.root / "ontology/samples/stories" / f"{file}.jsonld").unlink() for file in ("left-alone", "long-life")],
-        c.remove("Reading_Missing", "Influence_MissingOnLonging", "Influence_ReunionOnSulking", "Action_RunToMeet", "Dimension_Constant"),
+        c.remove("Reading_Missing", "Influence_MissingOnLonging", "Action_RunToMeet", "Dimension_Constant", "State_Reassurance"),
+        c.remove(*(f"Influence_{name}OnReassurance" for name in ("Reunion", "Touch", "Novelty")), "Influence_ReassuranceOnSulking"),
         c.remove("State_Longing", "Expression_Longing", "Happening_DayOfLoss", "Influence_RemembranceOnLonging", "Signal_Remembrance"),
     ),
 }
@@ -243,7 +361,7 @@ def test_anybody_can_be_missed_and_only_creatures_can_be_partners() -> None:
 def test_what_missing_somebody_pushes_teaches_nothing_to_what_it_rests_on() -> None:
     """Else whoever is loved would be loved less for having been away, by nothing but the love."""
     o = real()
-    push = o.entry("Influence_ReunionOnSulking")
+    push = o.entry("Influence_ReunionOnReassurance")
     cared = o.entry("Reading_Missing")["reckonedFrom"]["caredFor"]
     assert o.entry(cared)["learnsFrom"] != push["effect"] == o.entry("Dimension_Constant")["learnsFrom"]
 
@@ -252,7 +370,8 @@ def test_nobody_is_left_by_closing_the_app() -> None:
     """Nothing that is saved of two, or worked out from it, has a field that could tell whether the app was open."""
     o = real()
     fields = {f.name for name in ("Relation", "Bond", "BetweenTwo") for f in o.classes[name].fields.values()}
-    assert fields == {"withWhom", "metSecond", "togetherSecond", "bonds", "startSecond", "endedSecond", "tie", "caredFor"}
+    of_two = {"withWhom", "metSecond", "localDay", "togetherSecond", "bonds", "bondTurns", "startSecond", "endedSecond"}
+    assert fields == {*of_two, "tie", "caredFor", "easesHalfLifeDays"}
 
 
 def test_whoever_was_away_can_still_help_a_pet_in_danger() -> None:
@@ -264,107 +383,7 @@ def test_whoever_was_away_can_still_help_a_pet_in_danger() -> None:
         assert not {action.name for action in saving} & set(withheld(o, illness))
 
 
-# ---- How much somebody is missed, as docs/SIMULATION.md has it ----
-
-
-@dataclass
-class Tie:
-    """One relation, and what speaks for the other in the dimension it is cared for in."""
-
-    good: float = 0.0
-    together: float | None = None
-
-    def missed(self, now: float, full: float = 3.0) -> float:
-        if self.together is None:
-            return 0.0
-        return min(1.0, (now - self.together) / DAY / full) * self.good / (self.good + 0.6)
-
-
-def test_who_is_dear_is_missed_more_and_longer_and_a_stranger_never() -> None:
-    dear, friend, stranger = Tie(5, 0), Tie(0.3, 0), Tie(0, 0)
-    for days in (1, 2, 5):
-        assert dear.missed(days * DAY) > friend.missed(days * DAY) > stranger.missed(days * DAY) == 0
-    assert dear.missed(2 * DAY) > dear.missed(DAY) and Tie(5).missed(9 * DAY) == 0
-    assert friend.missed(1000 * DAY) < 0.4 < dear.missed(3 * DAY), "time alone makes nobody dear"
-    after = [Tie(5 * 0.5 ** (days / 30), 0).missed(days * DAY) for days in range(3, 200)]
-    assert all(later < sooner for sooner, later in zip(after, after[1:])) and after[-1] < 0.1, (
-        "nobody mourns at full for the rest of its life"
-    )
-
-
-@dataclass
-class Meeting:
-    """A reunion that lasts some minutes, cut into steps wherever boundaries fall."""
-
-    steps: list[int]
-    at_the_end_only: bool = True
-    felt: float = field(default=0.0)
-
-    def live(self, tie: Tie, begins: float) -> float:
-        now = begins
-        for step in self.steps:
-            self.felt += tie.missed(now) ** 2 * step
-            now += step
-            if not self.at_the_end_only:
-                tie.together = now
-        tie.together = now
-        return self.felt
-
-
-def test_a_reunion_is_felt_the_same_however_its_steps_fall() -> None:
-    """If being together were written with every step, all there is of a reunion would be its first step, long or short."""
-    chance = random.Random(8)
-    for right in (True, False):
-        felt = []
-        for _ in range(20):
-            first = chance.randint(1, 60)
-            felt.append(Meeting([first, *[60] * 19, 60 - first or 60], right).live(Tie(5, 0), 6 * DAY))
-        assert (max(felt) < 1.05 * min(felt)) == right
-
-
-# ---- Partners in two homes, as docs/SIMULATION.md has it ----
-
-
-@dataclass
-class Phone:
-    """All that one home knows of a bond: the events that began or ended one, by visit and number. What it is now follows from the last."""
-
-    events: dict[tuple[int, int], str] = field(default_factory=dict)
-
-    @property
-    def partners(self) -> bool:
-        return bool(self.events) and self.events[max(self.events)] == "Begins"
-
-    def meets(self, other: Phone) -> None:
-        both = {**self.events, **other.events}
-        self.events, other.events = dict(both), dict(both)
-
-
-def test_a_promise_that_one_phone_never_heard_is_told_again() -> None:
-    chance = random.Random(12)
-    alone = 0
-    for _ in range(300):
-        ours, theirs, now = Phone(), Phone(), "Ends"
-        for visit in range(chance.randint(1, 8)):
-            ours.meets(theirs)
-            assert ours.partners == theirs.partners == (now == "Begins")
-            if chance.random() < 0.6:
-                now = "Ends" if now == "Begins" else "Begins"
-                for phone in (ours, theirs):
-                    phone.events[visit, 1] = now
-                if chance.random() < 0.5:  # the phones lose each other just then
-                    del chance.choice((ours, theirs)).events[visit, 1]
-            alone += ours.partners != theirs.partners
-        ours.meets(theirs)
-        assert ours.partners == theirs.partners == (now == "Begins")
-    assert alone > 50, "and until then one of them can be alone in knowing it"
-
-
-def test_the_two_homes_of_the_story_come_to_the_same() -> None:
-    story = next(story for story in read_all(real())[0] if story.name == "Story_Promise")
-    told = [
-        [given["payload"]["shares"] for given in world.in_order() if given["payload"].cls.name == "VisitEvent"]
-        for world in story.worlds.values()
-    ]
-    assert len(told) == 2 and [e["played"] for e in told[0]] == [e["played"] for e in told[1]]
-    assert real().entry(told[0][-1]["played"])["bond"] == "Begins" and math.isfinite(BEGINS)
+def test_two_partners_where_one_is_allowed_are_only_reported(life: Copy) -> None:
+    """How many somebody can have is tuned, and both bonds may be from when it could have more."""
+    life.retell("touch", two_partners)
+    assert any("Pip.relations has it partner to Bramble and Moss, but today's partnersAtOnce is 1" in line for line in life.outdated())

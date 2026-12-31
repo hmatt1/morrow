@@ -180,6 +180,18 @@ class Case:
         assert any(self.expected in problem for problem in problems), problems
 
 
+def forgets(system: str, component: str) -> Callable[[Copy], object]:
+    """A system isn't handed one component any more, in whatever way it was."""
+
+    def change(c: Copy) -> None:
+        _, document = c._file_with(f"System_{system}")
+        node = next(node for node in document["@graph"] if node["@id"] == f"life:System_{system}")
+        keys = [key for key in ("reads", "sees", "readsAtStart") if f"life:{component}" in node.get(key, ())]
+        c.set(f"System_{system}", **{key: [name for name in node[key] if name != f"life:{component}"] for key in keys})
+
+    return change
+
+
 @pytest.fixture
 def life(tmp_path: Path) -> Copy:
     return Copy(tmp_path)

@@ -53,10 +53,10 @@ life:Act a owl:Class ;
     rdfs:comment "A caretaker does something. Receiving makes it the caretaker's intent, settled at the same boundary, or in an emergency begins it at once. It is only ever done to somebody who lives here." .
 
 life:howWell a owl:DatatypeProperty ;
-    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Act life:Intent life:Activity life:SharedEvent ) ] ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Act life:Intent life:Activity life:SideDid ) ] ;
     rdfs:range xsd:double ;
     life:unit life:Level ; life:moreMeans "it was done better" ;
-    rdfs:comment "How well it was done, as a small game the player played says. Missing when none was." .
+    rdfs:comment "How well it was done, as a small game the player played says. Missing when none was. On a visit each of the two can have one of its own, by its own player." .
 
 life:Stop a owl:Class ;
     rdfs:subClassOf life:Request ;

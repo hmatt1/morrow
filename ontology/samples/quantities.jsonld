@@ -61,7 +61,6 @@
     { "@id": "life:Signal_BeingEaten", "@type": "SignalDefinition", "summary": "A thing being bitten off." },
     { "@id": "life:Signal_Tumbling", "@type": "SignalDefinition", "summary": "Rolling over head first." },
     { "@id": "life:Signal_TumblingSeen", "@type": "SignalDefinition", "summary": "Seeing how somebody rolls over head first." },
-    { "@id": "life:Signal_Performing", "@type": "SignalDefinition", "summary": "Showing somebody what it can do." },
     { "@id": "life:Signal_Winning", "@type": "SignalDefinition", "summary": "Having come in first." },
     { "@id": "life:Signal_BeingBeaten", "@type": "SignalDefinition", "summary": "Having come in behind somebody." },
     { "@id": "life:Signal_Festivity", "@type": "SignalDefinition", "summary": "Lights, songs and a good smell in the air." },
@@ -93,7 +92,7 @@
       "@id": "life:State_Delight", "@type": "StateDefinition",
       "summary": "How much fun it is having.",
       "describes": "Creature", "startingLevel": 0.2, "restingLevel": 0.2, "halfLifeHours": 2, "visible": true,
-      "playerSees": "It wiggles from nose to tail."
+      "playerSees": "It wiggles all over."
     },
     {
       "@id": "life:State_Nausea", "@type": "StateDefinition",
@@ -108,8 +107,13 @@
       "playerSees": "It stretches itself tall and looks out to where somebody last went."
     },
     {
+      "@id": "life:State_Reassurance", "@type": "StateDefinition",
+      "summary": "How sure it feels right now that whoever is with it will stay around. It never shows, and rests in the middle within the hour. So each kindness counts, also when there is nothing left to forgive, and each person is judged by what they do themselves.",
+      "describes": "Creature", "startingLevel": 0.5, "restingLevel": 0.5, "halfLifeHours": 0.2
+    },
+    {
       "@id": "life:State_Sulking", "@type": "StateDefinition",
-      "summary": "How much it sulks. Being held and played with takes that away, also by whoever it sulks at.",
+      "summary": "How much it sulks. That is there to be seen, and passes in a day or two. Being held and played with takes it away sooner.",
       "describes": "Creature", "startingLevel": 0, "restingLevel": 0, "halfLifeHours": 24, "visible": true,
       "playerSees": "It lies flat and looks the other way, but stays where it is."
     },
@@ -125,7 +129,7 @@
 
     {
       "@id": "life:Trait_BodySize", "@type": "TraitDefinition",
-      "summary": "How large it is.",
+      "summary": "How large it is, with everything on it. How that is shaped is another matter.",
       "aspect": "Body", "developsDuring": "life:Window_BodyGrowth", "startingLevel": 0.1,
       "playerSees": "It takes up more of its bed than it used to."
     },
@@ -149,7 +153,7 @@
     },
     {
       "@id": "life:Trait_CoatThickness", "@type": "TraitDefinition",
-      "summary": "How thick its coat is. It thickens over weeks of cold and thins again afterwards.",
+      "summary": "How thick its coat is, the down on the body itself. It thickens over weeks of cold and thins again afterwards.",
       "aspect": "Body", "developsDuring": "life:Window_Lifelong", "startingLevel": 0.2, "restingLevel": 0.2, "halfLifeHours": 720,
       "playerSees": "It looks rounder and fluffier in winter."
     },

@@ -607,7 +607,7 @@ def test_leaving_out_an_illness_leaves_out_what_only_it_needs() -> None:
             for what in ("WarningSign", "Expression")
             for sign in ("Listless", "Shivering", "Cowering", "Queasy", "Sneezing")
         ),
-        *("WarningSign_Limping", "Expression_Limping", "Signal_Germs", "Influence_GermsOnInfection"),
+        *("WarningSign_Limping", "Expression_Limping", "Expression_Swaying", "Signal_Germs", "Influence_GermsOnInfection"),
         *("OldAge_Morrow", "WarningSign_Fading", "Expression_Fading"),
     }
     assert {"Action_DressWounds", "Action_GiveMedicine", "State_Nausea"} <= set(calm.entries) and outdated(calm) == []

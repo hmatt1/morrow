@@ -3,15 +3,16 @@
 from __future__ import annotations
 
 import random
-from collections import Counter
 from collections.abc import Callable
+from dataclasses import dataclass, field
 from datetime import date, timedelta
+from pathlib import Path
 
 import pytest
 from conftest import Case, Copy, real
 from morrow_ontology.causality import reach
 from morrow_ontology.model import Entry, load
-from morrow_ontology.occasions import begins_at, latest, local_date, nth
+from morrow_ontology.occasions import begins_at, due, latest, local_date, nth
 from morrow_ontology.stories import outdated
 
 DAY, HOUR = 86400, 3600
@@ -25,6 +26,14 @@ def birthday(**fields: object) -> Callable[[Copy], object]:
 
 def told(change: Callable[[dict[str, dict]], object], file: str = "birthday") -> Callable[[Copy], object]:
     return lambda life: life.retell(file, change)
+
+
+MIDWINTER = "life:Happening_Midwinter"
+
+
+def held(*records: dict) -> Callable[[Copy], object]:
+    """What the world of the birthday has on its calendar as the story begins."""
+    return told(lambda t: t["ThisWorld"].update(held=[{"happening": "life:Happening_Birthday", **record} for record in records]))
 
 
 def on_another_day(told: dict[str, dict]) -> None:
@@ -81,12 +90,30 @@ BROKEN: dict[str, Case] = {
         "names a Doer, but Happening_Midwinter happens by itself",
     ),
     "one birthday that was held twice": Case(
-        told(
-            lambda t: t["ThisWorld"].update(
-                held=[{"happening": "life:Happening_Birthday", "heldFor": "life:Pip", "heldNumber": n} for n in (0, 1)]
-            )
-        ),
-        "ThisWorld.held has two records with the same happening and heldFor and heldWith",
+        held({"heldFor": "life:Pip", "heldDay": "2026-01-01"}, {"heldFor": "life:Pip", "heldDay": "2026-01-26"}),
+        "ThisWorld.held has two records with the same happening and heldIn and heldFor and heldWith",
+    ),
+    "a birthday that was held on no day": Case(held({"heldFor": "life:Pip", "heldDay": "2026-13-01"}), "ThisWorld.held[0].heldDay"),
+    "a birthday that was held on the thirtieth of February": Case(
+        held({"heldFor": "life:Pip", "heldDay": "2026-02-30"}), "ThisWorld.held[0].heldDay is 2026-02-30, but there is no such day"
+    ),
+    "a birthday that is kept for a room": Case(
+        held({"heldFor": "life:Pip", "heldIn": "life:Room", "heldDay": "2026-01-01"}),
+        "says in heldIn which place it came to, but it is for all places at once",
+    ),
+    "a feast of one place that was held somewhere": Case(
+        lambda c: (c.set("Happening_Midwinter", reaches="Place"), held({"happening": MIDWINTER, "heldDay": "2025-12-21"})(c)),
+        "doesn't say where: a day that comes to every place by itself is kept for each of them",
+    ),
+    "thunder on the calendar": Case(
+        held({"happening": "life:Happening_Thunder", "heldDay": "2026-01-01"}), "is about Happening_Thunder, which comes on no certain day"
+    ),
+    "a pet that hatched on a day there wasn't": Case(
+        told(lambda t: t["Pip"].update(localDay="2026-01-04")),
+        "Pip.localDay is 2026-01-04, but it was 2025-12-31 or 2026-01-01 then, wherever its player is",
+    ),
+    "a hatching on a day in words": Case(
+        told(lambda t: t["Pip"].update(localDay="New Year")), "Pip.localDay is New Year, but there is no such day"
     ),
 }
 
@@ -105,9 +132,12 @@ HONEST = {
         makes=[{"madeKind": "life:ThingKind_Cheese", "goesTo": "Place", "at": "Start", "howMany": 1}]
     ),
     "a world that doesn't say when it was created": told(lambda t: t["ThisWorld"].pop("createdAt")),
-    "a birthday that was held before the story": told(
-        lambda t: t["ThisWorld"].update(held=[{"happening": "life:Happening_Birthday", "heldFor": "life:Pip", "heldNumber": 0}])
+    "a birthday that was held before the story": held({"heldFor": "life:Pip", "heldDay": "2026-01-01"}),
+    "a feast that comes to every place by itself": lambda c: (
+        c.set("Happening_Midwinter", reaches="Place"),
+        held({"happening": MIDWINTER, "heldIn": "life:Room", "heldDay": "2025-12-21"})(c),
     ),
+    "a pet that hatched where it was already tomorrow": told(lambda t: t["Pip"].update(localDay="2025-12-31")),
 }
 
 
@@ -158,83 +188,126 @@ def test_the_latest_is_never_after_today_and_the_next_one_is() -> None:
         for _ in range(400):
             first = date(2026, 1, 1) + timedelta(days=chance.randint(0, 500))
             today = first + timedelta(days=chance.randint(0, 900))
-            number = latest(comes_on, first, today)
-            assert number == 0 or first <= nth(comes_on, first, number) <= today
-            following = (
-                number + 1 if number else (today.year if name == "Happening_Midwinter" and nth(comes_on, first, today.year) > today else 1)
-            )
-            if name != "Happening_Midwinter" or number:
-                assert nth(comes_on, first, following) > today
+            day = latest(comes_on, first, today)
+            numbers = range(first.year, today.year + 2) if name == "Happening_Midwinter" else range(1, 40)
+            days = [one for number in numbers if first <= (one := nth(comes_on, first, number)) <= today]
+            assert day == max(days, default=None)
+
+
+def test_the_day_itself_is_no_birthday_yet() -> None:
+    """It is counted from the first, and the day somebody hatched, met or lost somebody is none."""
+    born = date(2026, 3, 1)
+    for name in ("Happening_Birthday", "Happening_DayTheyMet", "Happening_DayOfLoss"):
+        assert latest(occasion(name), born, born) is None and due(occasion(name), born, born, None)[0] is False
+    assert latest(occasion("Happening_Midwinter"), date(2026, 12, 21), date(2026, 12, 21)) == date(2026, 12, 21), "a feast is"
 
 
 # ---- Exactly once, whatever the clock does, as docs/SIMULATION.md has it ----
 
 
+@dataclass
 class World:
-    """One world that is lived hour by hour. With `forgetful` it keeps no number, and only looks whether it is that day."""
+    """One world that is lived hour by hour, in which something comes round. What tells one occasion from another on its calendar is read
+    from the ontology. With `recounts` it works out anew on which day all began by where its player is now, as if that weren't saved."""
 
-    def __init__(self, comes_on: Entry, offset: int, forgetful: bool = False) -> None:
-        self.comes_on, self.offset, self.forgetful = comes_on, offset, forgetful
-        self.first = local_date(NEW_YEAR, 0, offset)
-        self.held_number: int | None = None
-        self.held: Counter[int] = Counter()
-        self.last_day: date | None = None
+    comes_on: Entry
+    offset: int
+    began: int = 0
+    everywhere: bool = True
+    places: list[str] = field(default_factory=lambda: ["Room"])
+    recounts: bool = False
+    calendar: dict[tuple, date] = field(default_factory=dict)
+    came: list[tuple[str, date]] = field(default_factory=list)
+
+    def __post_init__(self) -> None:
+        self.first = local_date(NEW_YEAR, self.began, self.offset)
 
     def boundary(self, second: int) -> None:
         today = local_date(NEW_YEAR, second, self.offset)
-        number = latest(self.comes_on, self.first, today)
-        day = nth(self.comes_on, self.first, number) if number else None
-        if self.forgetful:
-            if day == today and self.last_day != today:
-                self.held[number] += 1
-            self.last_day = today
-            return
-        if self.held_number is None:
-            self.held_number = number if day is None or day < today else number - 1
-        if number > self.held_number:
-            if (today - day).days <= 1:
-                self.held[number] += 1
-            self.held_number = number
+        first = local_date(NEW_YEAR, self.began, self.offset) if self.recounts else self.first
+        identity = real().classes["Calendar"].fields["held"].identified_by
+        for place in self.places[:1] if self.everywhere else self.places:
+            says = {"happening": "this one", "heldIn": None if self.everywhere else place}
+            key = tuple(says.get(name) for name in identity)
+            begins, held_day = due(self.comes_on, first, today, self.calendar.get(key))
+            self.calendar[key] = held_day
+            if begins:
+                self.came.append((place, today))
 
 
-def lived(chance: random.Random, name: str, forgetful: bool = False) -> tuple[World, set[int]]:
-    """About a year and a half, in which the player goes round the world again and again."""
-    world = World(occasion(name), chance.randint(-11, 14) * HOUR, forgetful)
-    for hour in range(24 * 550):
-        if chance.random() < 0.02:
-            world.offset = chance.choice([SAMOA, KIRITIMATI, *(HOUR * h for h in range(-11, 15))])
-        world.boundary(hour * HOUR)
-    end = local_date(NEW_YEAR, 24 * 550 * HOUR, 0) - timedelta(days=3)
-    due = latest(world.comes_on, world.first, end)
-    since = 2026 if name == "Happening_Midwinter" else 1
-    return world, set(range(since, due + 1))
+def travel(chance: random.Random, world: World) -> None:
+    if chance.random() < 0.02:
+        world.offset = chance.choice([SAMOA, KIRITIMATI, *(HOUR * h for h in range(-11, 15))])
 
 
 @pytest.mark.parametrize("name", ["Happening_Birthday", "Happening_Midwinter"])
 def test_each_comes_once_and_only_once_wherever_its_player_goes(name: str) -> None:
+    """About a year and a half, in which the player goes round the world again and again."""
     chance = random.Random(21)
     for _ in range(12):
-        world, due = lived(chance, name)
-        assert due and all(world.held[number] == 1 for number in due), (due, world.held)
-        assert max(world.held.values()) == 1
+        world = World(occasion(name), chance.randint(-11, 14) * HOUR, began=chance.randint(0, 90 * DAY))
+        for hour in range(world.began // HOUR, 24 * 550):
+            travel(chance, world)
+            world.boundary(hour * HOUR)
+        end = local_date(NEW_YEAR, 24 * 550 * HOUR, 0) - timedelta(days=3)
+        numbers = (2026, 2027) if name == "Happening_Midwinter" else range(1, 40)
+        wanted = [day for number in numbers if world.first <= (day := nth(world.comes_on, world.first, number)) <= end]
+        came = [day for _, day in world.came if day <= end + timedelta(days=1)]
+        assert len(came) == len(wanted) > 0
+        assert all(timedelta(0) <= day - due_on <= timedelta(days=1) for day, due_on in zip(came, wanted)), "on its day, or the one after"
 
 
-def test_looking_only_at_what_day_it_is_would_not_do() -> None:
-    chance = random.Random(21)
-    counted = Counter(
-        times for _ in range(6) for world, due in [lived(chance, "Happening_Birthday", True)] for times in map(world.held.get, due)
-    )
-    assert any(times and times > 1 for times in counted), "some would come twice"
+def test_flying_west_passes_over_no_birthday() -> None:
+    """Pip hatched half an hour into the first of March. Seen from where its player goes at the end of the month that was February."""
+    for recounts in (False, True):
+        world = World(occasion("Happening_Birthday"), 0, began=59 * DAY + 1800, recounts=recounts)
+        assert local_date(NEW_YEAR, world.began, 0) == date(2026, 3, 1)
+        for hour in range(59 * 24 + 1, 95 * 24):
+            world.offset = -5 * HOUR if hour >= 88 * 24 + 12 else 0
+            world.boundary(hour * HOUR)
+        assert [day for _, day in world.came] == ([] if recounts else [date(2026, 4, 1)])
+
+
+@pytest.mark.parametrize("months", [(1, 2), (2, 1), (1, 12), (12, 1), (3, 2)])
+def test_how_often_it_comes_can_change_for_those_who_live(months: tuple[int, int], tmp_path: Path) -> None:
+    """From then on it comes as often as the new rules say, counted from the same first day. None is lost, and none comes twice."""
+    rules = [Copy(tmp_path / str(every)) for every in months]
+    before, after = (occasion("Happening_Birthday", life, dayOf="Hatched", everyMonths=every) for life, every in zip(rules, months))
+    born = date(2026, 1, 1)
+    for changed in range(200, 260, 7):
+        world = World(before, 0)
+        for hour in range(24 * 900):
+            world.comes_on = before if hour < changed * 24 else after
+            world.boundary(hour * HOUR)
+        update, end = born + timedelta(days=changed), born + timedelta(days=899)
+        old = [day for number in range(1, 40) if (day := nth(before, born, number)) < update]
+        new = [day for number in range(1, 40) if update <= (day := nth(after, born, number)) <= end]
+        came = [day for _, day in world.came]
+        # A day the new rules have that was yesterday, and that the old ones didn't, still comes.
+        assert came in (old + new, [*old, update, *new]) and len(set(came)) == len(came)
+
+
+def test_a_feast_of_one_place_comes_to_every_such_place_once_each() -> None:
+    world = World(occasion("Happening_Midwinter"), 0, everywhere=False, places=["Room", "Garden", "Den"])
+    for hour in range(24 * 720):
+        world.boundary(hour * HOUR)
+    feasts = [date(2026, 12, 21), date(2027, 12, 21)]
+    assert sorted(world.came) == sorted((place, day) for place in world.places for day in feasts)
+
+
+def test_nothing_is_made_up_for_that_was_before_it_was_known() -> None:
+    comes_on, born = occasion("Happening_Birthday"), date(2026, 1, 1)
+    begins, held_day = due(comes_on, born, date(2026, 8, 20), None)
+    assert not begins and due(comes_on, born, date(2026, 9, 1), held_day) == (True, date(2026, 9, 1))
 
 
 def test_the_story_of_midwinter_has_no_twenty_first() -> None:
     flight = 354 * DAY + 10 * HOUR + 1800
-    for forgetful in (True, False):
-        world = World(occasion("Happening_Midwinter"), SAMOA, forgetful)
-        world.boundary(flight - HOUR)
-        world.offset = KIRITIMATI
-        world.boundary(flight)
-        world.boundary(flight + 2 * DAY)
-        assert world.held[2026] == (0 if forgetful else 1), "who only looks what day it is never sees one that isn't there"
+    world = World(occasion("Happening_Midwinter"), SAMOA)
+    world.boundary(flight - HOUR)
+    world.offset = KIRITIMATI
+    for second in (flight, flight + HOUR, flight + 2 * DAY):
+        world.boundary(second)
+    assert [day for _, day in world.came] == [date(2026, 12, 22)], "it is made up for as the twenty-second begins, once"
     assert local_date(NEW_YEAR, flight - 1, SAMOA) == date(2026, 12, 20) and local_date(NEW_YEAR, flight, KIRITIMATI) == date(2026, 12, 22)
     assert begins_at(NEW_YEAR, date(2026, 2, 1), 0) == 31 * DAY

@@ -39,7 +39,8 @@ The rules must be able to produce these, without content that names them:
 26. **Raised hand.** Owner and stranger both raise a hand. Only one of them is glad of what comes of it, and that one gets to see the trick.
 27. **Old tricks.** An old pet does its trick on a sign. The young one that watches gets better at it, and does it on that sign too.
 28. **Left alone.** Two whom a pet loves are away for days. It sulks at both when they are back, and forgives the one that makes up for it.
-29. **Promise.** Two pets of two homes become partners, and both homes know it. Two of one family never do, however fond they are.
+29. **Promise.** Two pets of two homes become partners just as the phones lose each other. The home that never heard it does when they meet
+    again. Two of one family never do, however fond they are.
 30. **Race.** Four pets of one home run. Any of them can come in first, and one does.
 31. **Race with a friend.** Two pets run on two phones. The friend's comes in first, and that is so on both.
 32. **Birthday.** The phone is off all day. The birthday comes all the same, and never again when the clock is set back to it.
@@ -142,6 +143,10 @@ Every action, happening and exposure can involve up to five participants, each w
 
 `Doer` (Agent), `Other` (Agent), `Thing`, `Tool` (a second thing that is used for it), `Place`. In rules, `Self` is the entity the rule is about.
 
+`Partner` isn't one more of these. In a rule it is whoever Self is with: the other one of Doer and Other, whichever of the two Self is. So what
+is between two works the same whoever of them began. A caretaker is with a creature only in what that caretaker does. In what a creature does
+to a caretaker by itself, such as nudging one who isn't playing, it is with nobody.
+
 Cuddle: Doer caretaker, Other pet. Wrap up: Doer caretaker, Other pet, Thing blanket. Bring: Doer pet, Thing blanket, Other
 caretaker. Hide: Doer pet, Thing box. Brush: Doer caretaker, Other pet, Tool brush. An entity that sees or hears it without a role is a
 Bystander.
@@ -171,8 +176,8 @@ in what that action emits), or `expects` + `about` with `side` Good or Bad (the 
 and `firsthand` as above), through a `curve` (Linear, or Saturating 1-(1-x)^2, or Steep x^2), optionally `inverted` (1 minus the result). A
 list called `scaledBy` is their product, 1 if empty.
 
-A `quantity` that is a reading of what is between two (section 7) says in `about` toward whom Self has it. Without `about` it is the greatest
-there is toward anybody.
+A `quantity` that is a reading of what is between two (section 7) says in `about` toward whom Self has it, `Partner` included. Without `about` it
+is the greatest there is toward anybody.
 
 `quantity` tests and factors may say `of` a role; the default is Self. A signal read by a test or factor is its highest
 current exposure. A quantity the entity doesn't have fails its test, is 0 in a factor, and as a cause pushes nothing, not even through
@@ -237,21 +242,24 @@ through ordinary emissions, scaled by the place's own states.
 
 **Birthdays and holidays** are happenings that `comesOn` certain days instead of by chance. What they give, make and teach is like that of
 any other.
-- The local day at second t is floor((createdAt + t + localOffset) / 86400), by the offset there is now. That goes for days long past too, so
-  somebody who has moved far away can have a birthday a day off, and never two.
-- A date comes round once a year, and its number is the year. An Anniversary comes every `everyMonths` on the day of the month on which it
-  happened: hatchedSecond, `metSecond` in `Relations`, or the second of the other's Death. Its number is how many times it has come round.
-  In a month without that day it is the last one.
-- At each boundary, for each date, and for each living creature that has hatched and each day it remembers: n is the number of the latest
-  that isn't after today. If `Calendar` has nothing of it yet, everything before today counts as held. If n is more than its `heldNumber`
-  and its day is today or yesterday, it begins as soon as its `onlyWhen` passes, and `heldNumber` is n. If its day is longer ago,
-  `heldNumber` is n and nothing begins. `heldNumber` never goes down.
+- The local day at second t is floor((createdAt + t + localOffset) / 86400), by the offset there is at t.
+- **The first day is saved as it is lived.** Whoever hatches, meets somebody, dies or hears of a death has the `localDay` there was then saved
+  with it. Everything that comes round is counted from that date, so it is the same wherever its player has gone since.
+- A date comes round once a year. An Anniversary comes every `everyMonths` on the day of the month of its first day. The first day itself is
+  none: a birthday comes `everyMonths` after hatching at the soonest. In a month without that day it is the last one.
+- **What is kept** is `heldDay`, the local date on which it last fell. There is one for each date, or one for each place (`heldIn`) when the
+  happening `reaches` a Place: such a feast comes to every place, once each. For each creature there is one for each day it remembers.
+- At each boundary, for each of these, by dates alone: D is the last day it fell on that isn't after today. If `Calendar` has nothing of it
+  yet, `heldDay` is yesterday. If D is after `heldDay` and is today or yesterday, it begins as soon as its `onlyWhen` passes, and `heldDay` is
+  D. If D is after `heldDay` and longer ago, `heldDay` is D and nothing begins. `heldDay` never goes back.
 - So it comes exactly once. When the phone was off the world lives through that day afterwards, as through any. A clock that goes back finds
-  it held already. A day that travel left out altogether is made up for the day after.
+  it held already. A day that travel left out altogether is made up for the day after. And when newer rules let it come more often or less,
+  it goes on from the next day by those, for everybody who lives.
 - Its Doer is the creature it is about. Whom that one met or lost is only there to be asked about in its tests: what it gives off doesn't
   name them, so they get no credit for a day they had no part in. The end is drawn between its two durations, as for any happening.
-- A friend from another world is remembered like anybody, each in their own world by its own calendar. Whoever lives elsewhere is never
-  known to have died.
+- A friend from another world is remembered like anybody, each in their own world by its own calendar. That somebody elsewhere has died is
+  known only when their home says so, which it does of whoever was a partner here (section 9). The day of that loss is the one on which it
+  was heard.
 
 **Order:** cycles give their signals to places; happenings start and end; happenings emit; place kinds emit; everything else
 emits. Only happenings and place kinds may read signals in their emissions and tests: a happening only cycle signals, a place
@@ -336,13 +344,14 @@ effect at the earliest one that isn't. If the device clock goes back, the world 
   forgotten. So nothing a player asked for is ever done twice, also when newer rules keep inputs for longer: that saves more from then on
   and brings nothing back.
 - What another phone tells is stamped with the second at which it gets here, so that isn't enough for it. It is recognized by its own
-  keys: a visit, the number of an event, an offer, a pairing.
+  keys: a visit, the number of an event, an offer, a pairing, or two partners and which turn of theirs it is.
 - A message that needs something that isn't here yet waits among the pending inputs, for as long as those are kept.
 - A world in which nothing has been lived has no `lastBoundary`. Its first inputs are those of second 0.
 - **Requests**, from the player: Act, Stop, AddThing, MoveThing, RemoveThing, AddPlace, AddPassage, AddCaretaker, EstablishHome, ChangePolicy,
   MoveCreature, NamePet, Found (only in the world's first second), Consent, Withdraw, ClaimEgg, ClockOffset, WarningSeen, ConfirmAbsence
   (needed before the world crosses a gap longer than `longestTrustedAbsence`). None can name what a creature inherits or how it is to grow.
-- **Messages**, from another phone: Meet, ThingBrought, VisitEvent, VisitEnds, OfferArrives, ApprovalArrives, Refusal. No player writes one.
+- **Messages**, from another phone: Meet, ThingBrought, VisitEvent, BondTold, VisitEnds, OfferArrives, ApprovalArrives, Refusal. No player
+  writes one.
 
 True chance (`worldKey`, `secret`, `branch`, `run`, each phone's part of a `visitKey` and of an `offerKey`) is drawn by the app and comes in with an input, so
 replaying the inputs still gives the same life.
@@ -396,7 +405,9 @@ alleles (a gene and a level) and sprouts (where a part is attached, how it is tu
   1. Shift and Move: how far is a uniform draw within +/- mutationSize, for a Move one for each coordinate. All that fall on the same level
      or coordinate, by whatever mutations, are added up first. Then a level is clamped, once, and a turn goes round. So does a hue, which is a
      place on a circle too (see "What goes round").
-  2. Copy adds the same at the same place. Extend adds one with the same levels at the far end of its source (`along` 1, not mirrored).
+  2. Copy adds the same on the same thing, beside its source: `along` and `around` are each moved by a draw between half of mutationSize and
+     all of it, either way. `around` goes round, and an `along` that would pass an end goes the other way. So a copied part never sits
+     exactly in its original. Extend adds one with the same levels at the far end of its source (`along` 1, not mirrored).
      They come in the order of a draw each has for that. One that would go past additionsPerPassing, mostOccurrences or deepestBranching
      doesn't happen, and the next is looked at.
   3. Lose is looked at for all at once, as the block is after 2 and before anything is taken out: whatever was there before the additions and
@@ -412,10 +423,18 @@ alleles (a gene and a level) and sprouts (where a part is attached, how it is tu
 A body is the species' core with parts on it. No mutation touches the regions of a core. A genome says nothing about minds, actions or homes.
 
 - **The body itself.** How the core is shaped is the first part, whose sprout is attached to nothing: how tall and broad it is, how far it
-  winds, its down, its color, and by `leaning` how far it leans over from standing upright. All its regions go along with that. It has a
-  block, measures and a place in `Body` like any part, grows by the same pushes unless these are only for parts of some region, and settles
-  in the same windows. So one can be squat, tall, hunched or winding, and be fed broad. A body whose genome says nothing of it looks as
-  whoever draws it has it.
+  winds, its color, and by `leaning` how far it leans over from standing upright. All its regions go along with that. It has a
+  block, measures and a place in `Body` like any part, and settles in the same windows. So one can be squat, tall, hunched or winding. A
+  push is for it and for every part alike, unless its `where` says otherwise: what is for some region passes it by, and `bodyItself` is for
+  it alone or for all but it. So one can be fed broad without its eyes growing wide. A body whose genome says nothing of it looks as whoever
+  draws it has it.
+- **It takes after both parents.** Its block is `Blended`: each measure goes toward what lies halfway between the levels of its two sets, and
+  it leans and turns halfway between them from the start. Hue and `turned` go by the circle (see "What goes round"). What only one set speaks
+  of goes by that one. Every other part is of one parent or the other, because no two parts can be mixed. For that every species has the
+  body itself in the same block at the same address: any two can have young together, and there is always one body.
+- **Scale and proportion.** How large all of a creature is, is a trait (body size), and everything on it is drawn at that scale. The measures of
+  the body itself are proportions: how tall for its breadth. How thick the down on it is, is a trait too (its coat), which the cold thickens
+  and which keeps it warm. Down as a measure is for the parts on it. So neither is ever said twice.
 - **What it isn't.** It goes no direction, joins nothing, and nothing is attached to it but by a region. It isn't counted in `mostParts`,
   takes nothing of any allocation, and no reading gathers it. So how it is shaped never decides what a creature can do, or have done for it.
 - **A face** is parts like any other: eyes, a mouth and teeth are sprouts on two regions at the front, with channels that say how much of a
@@ -425,7 +444,8 @@ A body is the species' core with parts on it. No mutation touches the regions of
 - **On which core.** That of its species as it begins, for good: `Scaffolds` names it, and a portrait too. A core that was released never
   changes. Another shape is another core, and only bodies that begin later are built on it.
 - **Which variant.** Starting takes one of the two variants of each block, by its `scaffoldExpression`: the one with more sprouts (Fuller) or
-  with fewer (Sparer), and between equals one drawn from the genetic origin. `Scaffolds` says which, for good. What parts go on
+  with fewer (Sparer), and between equals one drawn from the genetic origin. Of a Blended one it takes both, or the only one there is.
+  `Scaffolds` says which, for good. What parts go on
   growing toward is read there, and that choice is never worked out again. The other variant stays in the genome.
 - **Which parts.** Each sprout gives one part, in the `Middle`, or two if it or anything it is on is mirrored: an `Original` and a
   `Mirrored` one, never one without the other. A sprout on a region the core lacks, or where that takes no parts, doesn't grow, nor does
@@ -445,8 +465,8 @@ A body is the species' core with parts on it. No mutation touches the regions of
 - **What goes round.** A channel whose primitive `goesRound`, such as Hue, is a place on a circle: 1 is 0 again. The way from a to b is
   ((b - a + 0.5) mod 1) - 0.5, so it always goes the shorter way, and between two that are exactly opposite it goes back. A measure moves toward
   its sprout's level by that way instead of by b - a, a push carries it on past the end, and it is taken mod 1 where another is clamped.
-  What lies halfway between two is a + half that way. Nothing mixes the hues of two parents today, because a body grows from one variant of
-  each block. Whatever comes to do so does it like that. Which color a place on the circle is, and which way they run, is for whoever draws.
+  What lies halfway between two is a + half that way, a being the lower of the two, so that it is the same whichever parent comes first.
+  Which color a place on the circle is, and which way they run, is for whoever draws.
 - `CommittedBody` holds what can't change any more, by part: measures, the way it went, joins. Bodies lock part by part.
 
 ### What competes
@@ -492,7 +512,8 @@ A `ReadingDefinition` is worked out when asked, never saved and never pushed. It
 - **What is between two** (`tie`): the days since they first (Known) or last (Apart) did something together, or that they have been partners
   (Partners), from `Relations`. With `caredFor` its level, and not the days, is multiplied by the good that is expected of the other in that
   dimension, firsthand, or by 0 if none is. So time brings it up, and how far it can come is how much they care. Toward somebody it has
-  never done anything with, or who is no partner now, there is no such reading. So `atLeast` 0 asks whether there is one.
+  never done anything with, or who is no partner now, there is no such reading. So `atLeast` 0 asks whether there is one. A tie that is
+  Apart eases again: past R = fullAt its level is also multiplied by 2^(-(days - fullAt) / `easesHalfLifeDays`).
 
 Its level is min(1, R / fullAt) x scaledBy. `atMost` looks at R. Gliding is such a reading, so two different bodies can both glide.
 
@@ -546,19 +567,30 @@ was doing), `declinedWhen` (tests, Self is Other), `moves` (part), `makes` (part
 - **A sign** is an action with `answeredWithinSeconds`. As a creature decides, it looks for the latest sign it noticed, from its Other or
   anybody else, that began no longer ago than that. If there is one, its intent says so (`sign`, `signer`), and so does the activity that
   comes of it. What two do in a visit answers no sign, because the other phone knows nothing of ours.
+- **Noticing a sign.** Whoever was in the same place as it began has noticed it, unless they were doing something then that dulls noticing at
+  all (`dullsNoticing` above 0). So nobody who was asleep has: they answer nothing as they wake, and whoever raised a hand to a sleeping pet
+  hasn't been ignored. That can be told afterwards, because an occurrence keeps when it began (`startSecond`), the sleep and the sign
+  alike. One that never started has none.
 - `howWell` (Level) can come with an Act, from a small game the player played, and stays with the intent and the activity.
 - **A contest** is an action with a `contest` part. In it are its Other, its `rivals` and, if it is a creature, its Doer. As it starts,
   whoever is in the place, isn't asleep or in an emergency and wouldn't decline it joins, up to `mostRivals`, drawn when there are more. A
   caretaker who calls one names all of them. With fewer than two in it: Failed. What it gives to its Other each rival gets too, as its
   Other.
+- **Nobody is blamed for losing.** Nothing that being in a contest gives, first or last, may speak against whoever it was with, neither the one
+  who called it nor the one who won. The build refuses that. A creature can sulk about it, and can come to think less of racing.
 - **Who does better:** as it is Completed, each one in it comes to s = (1 - luck) x (the product of `scaledBy`, Self being that one) + luck
   x a uniform draw for that one. The highest s is first, and equals are drawn between. That is kept as `standings` with the occurrence and
   with what each who was there remembers of it. s itself isn't kept. Then Best and Rest get what goes on afterwards, and learn from that
   like from anything. One that is broken off has no standings.
 - `howWell` counts in a contest only for the pet it was played for: the Other of a caretaker's, and on a visit each player's own. For
   everybody else `howWellOr` does.
-- **On a visit** each phone works out s for its own pet, with its own draw. They tell each other as they agree on the event, and what stays is
-  `didBetter`, the same on both. If the two come out equal, the First did better. No phone ever learns more of the other's pet than that.
+- **Two players on a visit.** Each can play for their own pet, in a race as in any game. As what they played is over, and before either phone
+  makes an event of it, each tells the other of its own pet, by its side: `howWell` its player did, if they played, and of a Completed contest
+  `didWell`, which is the product of `scaledBy` for that pet as its own world has it then. Both go into the event as `howTheyDid`.
+- **Who did better on a visit** each phone then works out for both sides, by the same formula: s = (1 - luck) x `didWell` + luck x a draw that is
+  made of the `visitKey`, the event's number and the side, with luck by the visit's `commonRules`. So both come to the same `didBetter`,
+  whichever of them asks and however often, and neither has to believe the other. If the two come out equal, the First did better. No phone
+  ever learns more of the other's pet than these two numbers.
 - **Emergencies** are for saving a life. Receiving begins one at once, wherever the creature is and whatever it is doing, and keeps it in the
   caretaker's `Emergencies`, beside their one activity. It takes its longest time, and nothing anybody does ends it sooner. So a caretaker
   can have any number under way.
@@ -576,7 +608,7 @@ whereabouts. It keeps its id and kind for good. It can't be found, used or moved
 
 `DimensionDefinition` (Comforting, Nourishing, Safe, Fun): `learnsFrom` a state, `goodWhen` it Rises or Falls, `credits` (roles, Action, or
 `Partner`), `evidenceForHalf` K (above 0), `fadesHalfLifeDays`, `kindShare` g, `lastingShare` with `imprintsDuring` a window,
-`watchingShare`, and optionally a `delay` part: `from` a signal, `hours`, `uneventful` (Evidence). New evidence is multiplied by the
+`watchingShare`, and optionally a `delay` part: a `signal` (none for answers), `hours`, `uneventful` (Evidence). New evidence is multiplied by the
 dimension's `scaledBy`, what is watched also by `watchingScaledBy`, and `hours` by the delay's `scaledBy`, all read from the learner at the
 start of the step. So how quickly someone learns can be inherited, grow and tire. What it learned can't be inherited.
 
@@ -601,17 +633,23 @@ happening.
   names leaves none: broth from a spoon has no thing to blame, and takes no blame from an apple.
 - **`Trace`** (record, identified by dimension, source and signal): one per meal, however many steps it took. Holds its cues,
   level x seconds so far, first and last second, and whether a bad outcome was credited to it. Its deadline is last second +
-  hours, and makes a boundary. An unmarked trace then gives `uneventful` good evidence, once, and is removed.
+  hours, and makes a boundary. An unmarked trace then gives `uneventful` good evidence, once, and is removed. A delay that names no signal
+  has traces of answers: whatever the learner does because of a sign leaves one, with the sign and who gave it, and the seconds it took.
 - **Lasting.** Of new evidence, lastingShare x plasticity of `imprintsDuring` never fades. The rest halves every
   fadesHalfLifeDays, worked out from `lastSecond` when read. New evidence can always outweigh old.
-- **Answers.** Where `credits` names Answer, a share goes to what the learner did, if that was the answer to a sign: once for that action,
-  sign and signer, and once in full for that action and sign whoever gives it, as for a kind. Both are impressions with the action as their
-  cue. What is expected of an answer is e(this signer) + (1 - c(this signer)) g e(anybody). A trace keeps the sign, so praise can come after
-  the trick is over. Who didn't answer a sign has learned nothing about it. Impressions without a sign say nothing about answers, nor the
-  other way round.
+- **Answers.** Where `credits` names Answer, a share goes to what the learner did because of a sign: once for that action, sign and signer,
+  and once in full for that action and sign whoever gives it, as for a kind. Both are impressions with the action as their cue. What is
+  expected of an answer is e(this signer) + (1 - c(this signer)) g e(anybody). Who didn't answer a sign has learned nothing about it.
+  Impressions without a sign say nothing about answers, nor the other way round.
+  - **What counts is what came of it from whom it was done for:** a push from an exposure whose Doer gave that sign, or was the partner in the
+    answer. So kind words, a treat or a game right afterwards speak for the trick. That rolling about is fun by itself doesn't, and
+    neither does the kindness of somebody who hadn't asked. A trick never praises itself.
+  - **Anything can become a trick,** also what is done alone, such as hopping. No action says that it could.
 - **Watching.** A creature that notices another's exposure learns the same cues from what the push did to that other, times
   watchingShare, if the state is `visible` and the other's level moved that way overall in the step. `watchingScaledBy` can ask about who is
-  watched, as it was at the start of the step: more may be learned from the old, or from somebody it likes.
+  watched, as it was at the start of the step: more may be learned from the old, or from somebody it likes. With a `delay` the cues are those
+  of the other's traces, which Learning sees. So who looks on as a trick is praised learns what it was an answer to: that action, on that
+  sign, from that signer and a share of it from anybody. It needn't have seen the hand go up itself.
 - **Noticing:** in the same place, and not dulled by its own activity (`dullsNoticing` scales evidence). Signals still act on a
   sleeping body.
 - **`Experience`** (record): one action or happening as the creature lived or watched it, with what each push did in all, kept apart by
@@ -621,26 +659,49 @@ happening.
 - `Sighting` (record): where each thing was last noticed, so a pet can look for it, and be wrong.
 
 **Between two.** `Relations` has one record for each other that a creature has done something with, as Doer and Other, here or on a visit. As
-such an activity ends that had started, Learning writes `togetherSecond`, and `metSecond` the first time. Nothing else is saved: what the
-creature thinks of them is in its impressions.
+such an activity ends that had started, Learning writes `togetherSecond`, and `metSecond` with its `localDay` the first time. Of a caretaker
+only what that caretaker did counts, for both. Nothing else is saved: what the creature thinks of them is in its impressions.
 - **Missing somebody** is the reading Apart, `caredFor` some dimension. It grows with the time, up to what they are to it. A stranger is
-  never missed, and as an old love fades so does this. That goes for the dead as well. While two do something together it still counts from
-  the time before, so all of a reunion is one, however its steps fall, and with its end it is over.
-- **Holding it against them** is learned like anything: a push that being together gives, scaled by that reading about the Doer, moves a
+  never missed. While two do something together it still counts from the time before, so all of a reunion is one, however its steps fall,
+  and with its end it is over.
+- **Grief becomes quiet.** Once it has been full, missing somebody eases by half every `easesHalfLifeDays`, whatever they were to it. So nobody
+  longs for good, neither for the dead nor for somebody elsewhere who is never seen again. What speaks for them stays as it is, also what
+  never fades from early days, and the day of the loss goes by that. So it is reminded of them when that comes round, and not every day.
+- **Holding it against them** is learned like anything: a push that being together gives, scaled by that reading about the Partner, moves a
   state, and a dimension that learns from the state credits the Partner. So each is blamed and forgiven alone. That push used an
   expectation, so it teaches nothing to the dimension it is `caredFor` in.
-- **It can always be made up for.** The build refuses a grudge that nothing a caretaker does works against, or for which the creature turns
-  that very thing down, and any illness that can kill and that being left could bring on.
+- **It can always be made up for, and no kindness is lost.** The build refuses a grudge that nothing a caretaker does works against, or for
+  which the creature turns that very thing down, and any illness that can kill and that being left could bring on or keep. A push that finds
+  its state at the end already teaches nothing (section 6). So in the samples what is learned from is a state of its own that nobody sees
+  (reassurance). It rests in the middle and is back there within the hour, so it never gets to an end, and an evening counts for the same
+  on the sixth day as on the second, whoever else was there before. What shows, the sulking, follows from it. `test_days.py` plays that by
+  this page and the samples' numbers: after a week away one evening isn't enough, an evening each day is, and whoever fed it meanwhile is
+  blamed for nothing.
 - **The app being closed is nothing** a creature knows of. What counts is how long two did nothing together, whoever's phone was open.
 - **Partners.** An action whose `bond` Begins makes its Doer and Other partners once Completed, and one that Ends parts them. The Doer wants
-  it by `onlyWhen`, and the Other by not declining, so neither ever happens to one alone. It is also over when one of them dies, at that
-  second. Every bond there was stays in the record. Whether somebody can have several is for the tests of the action to say, and so is
-  whether eggs need it.
-- **No kin.** What Begins a bond is Failed when the two are kin within its `notWithin` generations, or when that isn't known, by the same
-  method as for a pairing (Kinship, section 12). On a visit each home looks at that by what it knows, and one no is enough.
-- **Partners in two homes.** The action is an event of their visit like any other, and each world writes its own pet's side as it is over.
-  If that last event was lost, one home has it and the other doesn't. So whenever two homes meet, each sends every event again that began or
-  ended a bond between the two, of whatever visit. Whoever has it already does nothing.
+  it by `onlyWhen`, and the Other by not declining, so neither ever happens to one alone. What Begins one is Failed when either has as many
+  partners as `partnersAtOnce` already. Every bond there was stays in the record. Whether eggs need one is for the pairing to say.
+- **How a bond ends.** By such an action, which writes `endedSecond`. By time: once two have done nothing together for `bondsKeptDays` Learning
+  writes that too, for each of the two by itself, whether they live here or elsewhere. So somebody whose partner never comes back is free
+  again one day, and nobody had to decide it. Or by a death. That follows from `Death`, or from `Passing` of somebody elsewhere, at that very
+  second and on both sides, and no system writes it: whoever asks whether two are partners asks whether both live.
+- **Which turn it is.** `bondTurns` counts how often two became partners or ceased to be: odd while they are. Every beginning and end of it by an
+  action or by time makes it one more.
+- **No kin.** Resolving looks at that as the action is to begin: it is Failed when the two are kin within its `notWithin` generations, or when
+  that isn't known, by the same method as for a pairing (Kinship, section 12). Deciding looks at the same, so nobody goes on wanting it of
+  somebody with whom it can never be. On a visit each home looks at that by what it knows, and one no is enough.
+- **Partners in two homes.** The action is an event of their visit like any other, and each world writes its own pet's side as it is over. The
+  event says which `bondTurns` it comes to: the next number above what either home had that is odd for a beginning, or even for an end. If it is
+  lost on the way to one of them, that home hears it as they next meet, whichever of their pets are on that visit: at each `Meet` a home
+  says with `BondTold`, of every two of the two homes who ever were partners, what `bondTurns` is by now, and whether its own has died.
+  - **The higher number counts,** and anything else does nothing. So it makes no difference what was lost, came twice, late or in another
+    order, nor which of the two goes on from an older save: what came later is never undone by what was forgotten.
+  - A home that takes a higher number writes the bond as beginning or ending now, by its own clock.
+  - **Two at once.** When a home is told of a bond that would be one too many, or with a close relative by what it knows, then the bond its
+    own pet has by now stays, and the one it was told of has ended: it writes the next number and says so at once. That is higher, so the
+    other home comes to the same.
+  - Somebody of whom `Passing` was told and who comes on a visit after all lives in that copy of their world. Then it is taken back.
+  - `test_partners.py` plays this with homes that lose, repeat, delay and forget, whose pets part, find others and die.
 
 Beliefs, tastes, attachments and relationships are all impressions. A trait such as trustfulness is a general lean, not a
 relationship. Rules read expectations through Tests and Factors, so a loved blanket can calm more than an identical one.
@@ -661,8 +722,9 @@ Score of an action with particular participants, all within reach or remembered:
   + curiosity x (1 - its best confidence)  - boredom x its weariness of the action
   - effort + noise x G
 
-v are the good expectations of the roles in `from`, of the action itself and, if there is a sign to answer, of the action as an answer to
-it; together(v) = 1 - product of (1 - v), so two comforts beat one but never add past 1. Bad expectations are not multiplied by the drive,
+v are the good expectations of the roles in `from`, if any, of the action itself and, if there is a sign to answer, of the action as an answer to
+it. To a sign every action has a hope for each dimension that credits an Answer, whether it says so or not: if it doesn't, v is the action
+as an answer alone. together(v) = 1 - product of (1 - v), so two comforts beat one but never add past 1. Bad expectations are not multiplied by the drive,
 so hunger never makes a pet refuse food harder. G is a draw keyed by the candidate (-ln(-ln u)), which makes it a weighted choice, not
 always the best. These four are parts of a `TemperDefinition` named by the species, each a `weight` and `scaledBy` factors, so traits set
 them. Weariness of an action goes from w to w + (1 - w) x `boredomStep` each time it ends, and halves every `boredomHalfLifeHours`. An
@@ -721,6 +783,8 @@ run of our own app the visit is with (`ourRun`). A Meet for another run does not
     and what is known of its kind counts. But it is no Thing: it is nowhere, nobody holds, uses, moves or counts it, and no system runs for
     it. So there is never one too many, whenever and however the visit ends.
   - The same number again does nothing. An event with something that isn't here yet waits, like one whose visit hasn't begun here.
+- What is between two pets of two homes is told beside the events, as the homes meet (`BondTold`, section 9). Nothing of an old visit is ever
+  played again for it.
 - An event is sent on once the other phone has it. The last may be known to one phone only. Nothing is owed for it: one pet remembers a chase
   more than the other, and when it was the ball's owner who never heard, that ball is worn a little less than it was played with.
 - `VisitEnds` closes it, whether they parted or lost each other. So does going on from a save (section 6). A visit is over for good: another
@@ -911,17 +975,25 @@ that comes back is a new ailment.
 - **How long.** The end comes at the age E = `fullLifeDays` + the sum of `moreDays` x its `scaledBy`, in days since hatching, read as they
   are now. So genes and a good life only ever add days. Nothing can take one away, and there is no way to write that: a pet that was cared
   for badly has `fullLifeDays`, like everybody, and whatever is wrong with it is an illness with a warning of its own.
+- **Only what lasts counts:** genes, and traits, which take weeks to develop. No mood, hunger or parting has a say, and nobody gets days for
+  having less of something. So nothing that a bite or a bad day changes brings an end nearer. That somebody with a partner lives longer is said
+  by what being with a partner does to such a trait.
+- **It has a sign of its own.** No illness shows by the same one, so whoever sees it knows that nothing is wrong.
 - **It is seen from afar.** From the age E - `nearDays` its `warningSign` shows. Aging notes that as `nearSecond`, once and for good, also
   when E moves further away afterwards. The player has seen it by a WarningSeen that names no illness, with whose it is and since when,
   under the same terms as any warning.
 - **When.** Dying ends the life of a pet at the first boundary at which all of this is so: it is E days old; its player has seen that for
   `goodbyeDays` (at least three); it has no ailment that could ever kill, whether or not that was seen; it is in no visit;
-  and `onlyWhen` passes, such as being asleep and at peace. Until then it goes on living, however old that makes it. So nobody finds a pet dead of age who didn't know, and
-  hunger can never pass for it. Whoever is no pet needs nobody to have seen anything.
+  and `onlyWhen` passes, such as being asleep and at peace. Until then it goes on living, however old that makes it. So nobody finds a pet
+  dead of age who didn't know, and hunger can never pass for it. Whoever is no pet needs nobody to have seen anything.
+- **Never as somebody is with it.** Dying comes after Resolving, and the exposures it reads are those of the step before. So it also asks
+  whether that is still so: what the creature is doing it was doing all through that step, and nobody has begun, is doing or has just asked
+  for anything with it (`CurrentActivity`, `Emergencies`, `CurrentIntent`, and `Visits`). Whoever takes a sleeping pet in their arms in the
+  very second its time has come holds it, and it goes on living until it sleeps again.
 - **Gentler, and later.** Care can raise what gives more days as long as it lives. How its last days feel is made of influences like all
   else, such as what the cold does to old bones.
 - **What stays:** its portraits with a last one, its genes in whoever descends from it, all it made, and what others remember of it. They
-  miss it for as long as they care (section 9), and the day comes round. A bond with it has ended. The dead keep their `LastDays`, so
+  miss it until that eases (section 9), and the day comes round. A bond with it is over. The dead keep their `LastDays`, so
   anybody can see for good that it was seen, and when.
 - A life in a group has no old age of its own. That is among the perils of how the group lives.
 
@@ -962,8 +1034,9 @@ shows the end it is nearer to, x being its level: max(0, 2x - 1), or max(0, 1 - 
 same gesture, the strongest counts. What a gesture looks like is for whoever draws it, in any style.
 
 - **On any body.** A visible state, a warning sign and each end of a Character trait have an expression that needs no part: of all of the
-  creature, or of a region where nothing can grow and hide it. The build asks that for the core of every species. So it also shows on bodies
-  that nobody has seen yet. Expressions of parts come on top, for whoever has them. Of an egg only the whole is seen.
+  creature, or of a region where nothing can grow and hide it. A warning sign always has one of all of the creature, because the core itself
+  can have a shape that leaves some region out of sight. The build asks that for the core of every species. So it also shows on bodies that
+  nobody has seen yet. Expressions of parts come on top, for whoever has them. Of an egg only the whole is seen.
 - **It changes nothing.** No definition, component or system can name an expression. Another creature notices the visible state itself
   (section 9), whatever body that is on, and learns nothing from the gesture.
 - A guest is drawn by the same expressions, from the visible states, traits and warning signs its home showed (`LastSeen`).
@@ -978,9 +1051,9 @@ same gesture, the strongest counts. What a gesture looks like is for whoever dra
 | PendingInputs | World | list of Input, untilEnded; and how far back others are refused, which only moves forward | the app, Receiving |
 | Passages | World | list by the two places, keptForGood: kind, openness | Receiving, Resolving |
 | HappeningsUnderWay | World | list: id, happening, place if any, whom it is about if anybody, starts, ends | Surrounding |
-| Calendar | World | list by happening, whom it is for and with, keptForGood: the number of the last that was held or passed over, which only goes up | Surrounding |
+| Calendar | World | list by happening, its place if it comes to each, whom it is for and with, keptForGood: the local date on which it last fell, held or passed over, which never goes back | Surrounding |
 | AfterEffects | World | list: id, signal, level, receiver, action, participants, ends | Resolving |
-| Occurrences | World | list, keepsHours: action or happening, participants, place, second, outcome | Resolving, Surrounding |
+| Occurrences | World | list, keepsHours: action or happening, participants, place, when it began and ended, outcome | Resolving, Surrounding |
 | Visits | World | list by visitKey, keptForGood: both pets, homes and worlds, our side, common rules, events, how many were begun, what was brought and what we take that for; and what is being played, of which visit and event | Receiving, Resolving |
 | Offers | World | list by offerKey, untilEnded: ours, and theirs that wait for our player | Receiving |
 | Pairings | World | list by pairingKey, keptForGood: all that were approved here, or proven to have been, with terms, both sides, each child with its key, home, origin and genome; write-once | Receiving |
@@ -995,10 +1068,11 @@ same gesture, the strongest counts. What a gesture looks like is for whoever dra
 | PetName | Creature | optional name | Receiving |
 | Lineage | Creature, Outsider | genetic origin; founder, two parents, or missing when unknown; whether it is disputed; write-once | Receiving |
 | LastSeen | Outsider | optional record: name, species, body, visible states and traits when last met; and when that was | Receiving |
+| Passing | Outsider | optional second: when this world heard that it has died, and the local date then | Receiving |
 | Portraits | Creature, Outsider | list by occasion and stage, keptForGood: age, looks; write-once | Portraying, Dying, Receiving (guests) |
 | CreatureKind, ThingKind, PlaceKind | each, and ThingAbroad | its kind; write-once | Receiving; Resolving and Surrounding (things made) |
 | Beginning | Creature | second; write-once | Receiving |
-| Hatching | Creature | second, missing while it is an egg; write-once | Starting (whoever waits for nothing), Hatching |
+| Hatching | Creature | second and local date, missing while it is an egg; write-once | Starting (whoever waits for nothing), Hatching |
 | Genome | Creature | two sets of blocks; write-once | Starting |
 | StateLevels | Creature, Thing, Place | table by state | Receiving, Resolving and Surrounding (things, places), Starting, Physiology, Wearing, Hatching |
 | TraitLevels | Creature | table | Starting, Development |
@@ -1017,13 +1091,13 @@ same gesture, the strongest counts. What a gesture looks like is for whoever dra
 | PushEffects | Creature | list: state, exposure if any, influence, amount, dimensions used; replacedEachStep | Physiology |
 | Impressions | Creature | list, keepsAtMost, never forgetting Someone | Learning |
 | Experiences | Creature | three lists: first of each event and shared, keepsAtMost; late, keepsHours | Learning |
-| Relations | Creature | list by who the other is, keptForGood: when they met, when they last did something together, every bond | Learning |
+| Relations | Creature | list by who the other is, keptForGood: when they met and on what local date, when they last did something together, every bond, and how many turns that has taken | Learning, Receiving (what another home tells) |
 | Traces | Creature | list, untilEnded | Learning |
 | Sightings | Creature | list by thing, keepsAtMost | Learning, Resolving |
 | Weariness | Creature | table by action: level, last second | Learning |
 | Ailments | Creature | list by illness and onset, untilEnded | Sickening, Receiving |
 | LastDays | Creature | since when the end of its life is near, and when its player saw that; both missing until then | Aging, Receiving |
-| Death | Creature | optional record: when, and of which ailment or of old age; write-once | Dying |
+| Death | Creature | optional record: when, on what local date, and of which ailment or of old age; write-once | Dying |
 
 A write-once component with several writers (Death, Gone, Hatching, Portraits, ThingKind) is allowed only when the schema says why
 (`writersBecause`). In the data the systems are numbered by tens in `order`, so that a module can put its own between them.
@@ -1037,16 +1111,19 @@ A write-once component with several writers (Death, Gone, Hatching, Portraits, T
 - Samples: everything is checked with `ontology/samples`, again without, and with each direction. Nothing outside names anything in it.
 - The game's rules: one that is taken out of `rules.ttl` is lifted. What held it lets everything pass, and the build reports it. One that a
   direction lifts is lifted there alone. Whatever a direction leaves out must be there to be left out.
+- What systems know: each is handed all that the definitions ask it to look at, such as what may bring an illness on or keep a life from
+  ending, who is related to whom, what day it is, and who of two still lives.
 - Birthdays and holidays: every date is a day some years have, and a story that says when its world was created has such a day when it
-  claims one.
+  claims one, and local dates that could have been. What comes to every place is kept for each.
 - Contests: what decides one is something its contestants can have, there are always two at least, only one that was Completed says who did
-  better, and none brings anybody nearer to what kills, unless that comes just by living.
+  better, with one first and a place for everybody in it, or on a visit how well both did; and none brings anybody nearer to what kills, unless that comes just by living, or speaks against whoever it was with.
 - Homes and friends: a policy asks only what a home has, lets somebody in, and counts what is promised; what is for a guest involves the two alone, at
   most with a thing of which it asks only what shows, and brings on nothing that kills, unless that comes sooner or later just by living,
   wherever its state rests: a visit may tire; a pairing can
   come about; nothing that worlds tell each other holds an id.
-- Old age: it has no way to say that a life gets shorter, or that anything but age brings its end near; a player always has at least three
-  days; no story has a pet that died of it unseen, too soon, or ill with what can kill.
+- Old age: it has no way to say that a life gets shorter, or that anything but age brings its end near; only genes and traits give more days;
+  it shares no warning sign with an illness; a player always has at least three days; no story has a pet that died of it unseen, too soon,
+  on a visit, or ill with what can kill.
 - Pets: whatever can take a creature's life knows who is a pet. In a story a pet's death is of an ailment it has, whose warning was seen,
   after the time there always is. Whoever counts heads counts those too whom nobody follows.
 - Rescue: every fatal illness has an emergency that helps without what it interrupts; no emergency makes any worse in anyone, whatever body they
@@ -1075,13 +1152,15 @@ A write-once component with several writers (Death, Gone, Hatching, Portraits, T
   what is out of reach is proven by that. REFERENCE.md says which generation is the first with room.
 - What competes: each side of a trade-off can be had by itself and never all of it, by what the uses take alone; something else reads what
   is traded; no rule asks for more than there is room for.
-- How it shows: everything that must be seen has an expression that needs no part, on every core, and in an egg if an egg can have it; and
-  none shows what isn't visible.
+- How it shows: everything that must be seen has an expression that needs no part, on every core, and in an egg if an egg can have it, and
+  every warning sign one of the whole creature; and none shows what isn't visible.
 - It says "possible", never "balanced". Balance is for simulating many lives later.
-- The body itself: one at most, attached to nothing, on no side, gone no way, never lost or made again from another. Nothing reckons with a
-  measure that goes round.
-- Between two: whatever begins or ends a bond is wanted by both; no story has kin as partners, or a bond only one of two in one home knows of;
-  whoever was away can make up for it, and nobody can die of being left.
+- The body itself: one at most, attached to nothing, on no side, gone no way, never lost or made again from another, in one block for all
+  species, and the only thing that ever takes after both parents at once. Nothing reckons with a measure that goes round. No copy sits
+  exactly in its original.
+- Between two: whatever begins or ends a bond is wanted by both; no story has kin as partners, wherever it could say so, or a bond only one of
+  two in one home knows of; a bond's days and its number agree; longing eases; whoever was away can make up for it, and nobody can die of
+  being left, or stay ill of it.
 - `ontology/samples/stories/*.jsonld`: each story as starting facts, timed inputs, expected and forbidden results at checkpoints,
   validated against the runtime classes. They become the simulation's acceptance tests.
 
@@ -1300,6 +1379,6 @@ Told with `behavior-first`:
 ## 19. Left out for now, and addable without changing the above
 
 Nutrition detail, sleep stages, pathogen strains, weather beyond happenings, pathfinding, diary episodes,
-practiced skill, species-specific traits, affordance-level generalizing, sharing out among some parts of a body only, showing what a creature
+species-specific traits, affordance-level generalizing, sharing out among some parts of a body only, showing what a creature
 expects of whom it looks at. Of groups: sexes and who chooses whom, what a herd is to a pet that sees it, illnesses that spread through
 one, a reading of how common a gene is or how far two groups have drifted apart, and taming somebody wild.

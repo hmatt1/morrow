@@ -127,6 +127,7 @@ life:QualityField sh:path life:quality ; sh:class life:PartQuality ; sh:minCount
 life:CopiedFromField sh:path life:copiedFrom ; sh:datatype xsd:string ; sh:minLength 1 ; sh:maxCount 1 .
 life:UnknownsField sh:path life:unknowns ; sh:class life:Unknown .
 life:WhereField sh:path life:where ; sh:class life:PartTest .
+life:LocalDayField sh:path life:localDay ; sh:datatype xsd:string ; sh:pattern "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$" ; sh:maxCount 1 .
 life:HappeningField sh:path life:happening ; sh:class life:HappeningDefinition ; sh:minCount 1 ; sh:maxCount 1 .
 life:StandingsField sh:path life:standings ; sh:class life:Standing .
 life:SignField sh:path life:sign ; sh:class life:ActionDefinition ; sh:maxCount 1 .
@@ -264,6 +265,8 @@ life:WorldRulesShape a sh:NodeShape ;
     sh:property [ sh:path life:firstExperiencesKept ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:sharedExperiencesKept ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:experiencesKeptHours ; sh:datatype xsd:double ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:partnersAtOnce ; sh:datatype xsd:integer ; sh:minInclusive 1 ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:bondsKeptDays ; sh:datatype xsd:double ; sh:minExclusive 0.0 ; sh:minCount 1 ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:sightingsKept ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ] .
 
 # =============================================================================
@@ -333,21 +336,22 @@ life:ExpectationTestShape a sh:NodeShape ;
 
 life:FirsthandRule a sh:NodeShape ;
     sh:targetClass life:ExpectationTest , life:ExpectationFactor ;
-    sh:message "Only the Doer or the Other can have been somebody's partner, so firsthand is about one of these and never about a Thing, a Tool or a Place." ;
+    sh:message "Only the Doer or the Other can have been somebody's partner, so firsthand is about one of these, or about Partner, and never about a Thing, a Tool or a Place." ;
     sh:or (
         [ sh:not [ sh:property [ sh:path life:firsthand ; sh:hasValue true ] ] ]
         [ sh:property [ sh:path life:about ; sh:hasValue "Doer"^^life:Role ] ]
         [ sh:property [ sh:path life:about ; sh:hasValue "Other"^^life:Role ] ]
+        [ sh:property [ sh:path life:about ; sh:hasValue "Partner"^^life:Role ] ]
     ) .
 
 life:TowardRule a sh:NodeShape ;
     sh:targetClass life:QuantityTest , life:QuantityFactor ;
-    sh:message "Only a reading of what is between two is read toward somebody. Then about is the Doer or the Other, and it is always Self's own, so there is no of." ;
+    sh:message "Only a reading of what is between two is read toward somebody. Then about is the Doer, the Other or Partner, and it is always Self's own, so there is no of." ;
     sh:or (
         [ sh:property [ sh:path life:about ; sh:maxCount 0 ] ]
         [ sh:property [ sh:path ( life:quantity life:reckonedFrom life:tie ) ; sh:minCount 1 ] ;
           sh:property [ sh:path life:of ; sh:maxCount 0 ] ;
-          sh:or ( [ sh:property [ sh:path life:about ; sh:hasValue "Doer"^^life:Role ] ] [ sh:property [ sh:path life:about ; sh:hasValue "Other"^^life:Role ] ] ) ]
+          sh:or ( [ sh:property [ sh:path life:about ; sh:hasValue "Doer"^^life:Role ] ] [ sh:property [ sh:path life:about ; sh:hasValue "Other"^^life:Role ] ] [ sh:property [ sh:path life:about ; sh:hasValue "Partner"^^life:Role ] ] ) ]
     ) .
 
 life:ThresholdRule a sh:NodeShape ;
@@ -496,7 +500,8 @@ life:HeldOccasionShape a sh:NodeShape ;
     sh:property life:HappeningField ;
     sh:property [ sh:path life:heldFor ; sh:class life:Creature ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:heldWith ; sh:class life:Someone ; sh:maxCount 1 ] ;
-    sh:property [ sh:path life:heldNumber ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ] .
+    sh:property [ sh:path life:heldIn ; sh:class life:Place ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:heldDay ; sh:datatype xsd:string ; sh:pattern "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$" ; sh:minCount 1 ; sh:maxCount 1 ] .
 
 life:AfterEffectShape a sh:NodeShape ;
     sh:targetClass life:AfterEffect ;
@@ -510,8 +515,19 @@ life:OccurrenceShape a sh:NodeShape ;
     sh:closed true ;
     sh:ignoredProperties ( rdf:type ) ;
     sh:property life:SerialField , life:ParticipantsField , life:HappensInField , life:SecondField , life:StandingsField ;
+    sh:property [ sh:path life:startSecond ; sh:datatype xsd:integer ; sh:lessThanOrEquals life:second ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:event ; sh:class life:Event ; sh:minCount 1 ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:outcome ; sh:datatype life:Outcome ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:KeepsItsBeginningRule a sh:NodeShape ;
+    sh:targetClass life:Occurrence ;
+    sh:message "What was Completed or Interrupted had begun, so it says when in startSecond. What was Declined or has Failed never did, and has none." ;
+    sh:xone (
+        [ sh:property [ sh:path life:startSecond ; sh:minCount 1 ] ;
+          sh:or ( [ sh:property [ sh:path life:outcome ; sh:hasValue "Completed"^^life:Outcome ] ] [ sh:property [ sh:path life:outcome ; sh:hasValue "Interrupted"^^life:Outcome ] ] ) ]
+        [ sh:property [ sh:path life:startSecond ; sh:maxCount 0 ] ;
+          sh:or ( [ sh:property [ sh:path life:outcome ; sh:hasValue "Declined"^^life:Outcome ] ] [ sh:property [ sh:path life:outcome ; sh:hasValue "Failed"^^life:Outcome ] ] ) ]
+    ) .
 
 life:ExposureShape a sh:NodeShape ;
     sh:targetClass life:Exposure ;

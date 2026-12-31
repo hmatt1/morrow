@@ -7,7 +7,8 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 import pytest
-from conftest import Case, Copy, real
+from conftest import Case, Copy, forgets, real
+from living import HOUR, MINUTE, Room
 from morrow_ontology.structure import old_age_of
 
 DAY = 86400
@@ -31,6 +32,22 @@ def rue_died(second: int, **fields: object) -> Callable[[Copy], object]:
     return told(change)
 
 
+def on_a_visit(**ends: int) -> Callable[[Copy], object]:
+    """Bramble was with Rue as it died, or had been."""
+
+    def change(told: dict[str, dict]) -> None:
+        homes = {"ourHomeKey": told["RuesCottage"]["key"], "theirHomeKey": "cedar/1/2", "theirWorldKey": "cedar", "theirBranch": "1"}
+        visit = {"visitKey": "birch-01+cedar-02", "ourPet": "life:Rue", "ourSide": "First", "guest": "life:Bramble", "commonRules": 1}
+        when = {"happensIn": told["Rue"]["whereabouts"]["inPlace"], "startSecond": 1099 * DAY - 600, "eventsPlayed": 0, **ends}
+        world = told["RuesWorld"]
+        world["visits"] = [{**homes, **visit, **when}]
+        descent = {"foundedIn": "cedar"}
+        told["Bramble"] = {"@id": "life:Bramble", "@type": "Outsider", "key": "cedar/1/5", "geneticOrigin": "cedar/1/5", "descent": descent}
+        next(one for one in told["Story"]["worlds"] if one["world"] == world["@id"])["holds"].append("life:Bramble")
+
+    return lambda life: (rue_died(1099 * DAY, nearSeenSecond=1000 * DAY)(life), told(change)(life))
+
+
 def starving(**fields: object) -> dict:
     return {"serial": 7, "illness": "life:Illness_Starvation", "onsetSecond": 1080 * DAY, **fields}
 
@@ -49,6 +66,11 @@ def new_field(name: str, range_: str, extra: str = "") -> str:
         f"life:{name} a owl:{kind}Property ; rdfs:domain life:OldAgeDefinition ; rdfs:range {range_} ; {extra} "
         'rdfs:comment "Added by a test." .\n'
     )
+
+
+def without_long_life(blocks: dict[str, dict]) -> None:
+    for block in (block for block in blocks.values() if "foundsAlleles" in block):
+        block["foundsAlleles"] = [allele for allele in block["foundsAlleles"] if allele["gene"] != "life:Gene_LongLife"]
 
 
 def another_old_age(life: Copy) -> None:
@@ -93,9 +115,25 @@ BROKEN: dict[str, Case] = {
     ),
     "a species that grows old in two ways": Case(another_old_age, "Species_Morrow grows old in two ways: OldAge_Mayfly and OldAge_Morrow"),
     "an end that never comes": Case(age(onlyWhen=[{"quantity": "life:State_Intact", "atLeast": 0.5}]), "OldAge_Morrow never ends a life: "),
-    "days that nobody is ever given": Case(
-        age(longerBy=[{"moreDays": 30, "scaledBy": [{"quantity": "life:State_Intact"}]}]),
-        "OldAge_Morrow.longerBy[0] never gives anybody a day",
+    "days that nobody is ever given": Case(lambda c: c.found(without_long_life), "OldAge_Morrow.longerBy[0] never gives anybody a day"),
+    "days that a bad day takes away": Case(
+        age(longerBy=[{"moreDays": 30, "scaledBy": [{"quantity": "life:State_Stress"}]}]),
+        "Only what somebody inherited and what they have become over a long time gives them more days",
+        "OnlyWhatLastsRule",
+    ),
+    "days for whoever has less of something": Case(
+        age(longerBy=[{"moreDays": 30, "scaledBy": [{"quantity": "life:Trait_Vigor", "inverted": True}]}]),
+        "genes and traits, and never less of one",
+        "OnlyWhatLastsRule",
+    ),
+    "days that are gone with whoever it was fond of": Case(
+        age(longerBy=[{"moreDays": 30, "scaledBy": [{"quantity": "life:Reading_Partnership"}]}]),
+        "Only what somebody inherited and what they have become over a long time gives them more days",
+        "OnlyWhatLastsRule",
+    ),
+    "an old age that looks like a cold": Case(
+        lambda c: c.set("Illness_Cold", warningSign=["life:WarningSign_Sneezing", "life:WarningSign_Fading"]),
+        "OldAge_Morrow shows by WarningSign_Fading, and so does Illness_Cold: nobody could tell which it is",
     ),
     "an end that asks about somebody else": Case(
         age(onlyWhen=[SLEEP, {"expects": "life:Dimension_Comforting", "about": "Other", "atLeast": 0.1}]),
@@ -104,6 +142,27 @@ BROKEN: dict[str, Case] = {
     "a system that takes lives and doesn't look who was told": Case(
         lambda c: c.edit("data/life/systems.jsonld", '"life:Pethood", "life:LastDays",', '"life:Pethood",'),
         "System_Dying writes Death, but doesn't know of LastDays, so a pet could die of age before its player saw that",
+    ),
+    "an end that doesn't look who has just asked for something": Case(
+        forgets("Dying", "CurrentIntent"),
+        "System_Dying ends lives, and never in the moment somebody does something with whoever it is, but doesn't know of CurrentIntent",
+        "check_systems_know_enough",
+    ),
+    "an end in the middle of a visit": Case(
+        forgets("Dying", "Visits"),
+        "System_Dying ends lives, and never in the moment somebody does something with whoever it is, but doesn't know of Visits",
+        "check_systems_know_enough",
+    ),
+    "an end beside somebody it can't tell from anybody": Case(
+        lambda c: (
+            age(onlyWhen=[SLEEP, {"quantity": "life:Reading_Partnership", "atLeast": 0}])(c),
+            forgets("Dying", "Relations")(c),
+        ),
+        "System_Dying looks at OldAge_Morrow.onlyWhen[1], but doesn't know of Relations",
+        "check_systems_know_enough",
+    ),
+    "days for something that Aging never sees": Case(
+        forgets("Aging", "TraitLevels"), "System_Aging looks at OldAge_Morrow.longerBy[1].scaledBy[0], but doesn't know of TraitLevels"
     ),
     # Who died of it
     "a death of both": Case(
@@ -129,6 +188,14 @@ BROKEN: dict[str, Case] = {
         rue_died(1099 * DAY, nearSeenSecond=1000 * DAY, ailments=[starving()]),
         "Rue died of old age, but it had Illness_Starvation, which can kill and has a warning and a time of its own (rule: Game 5)",
     ),
+    "hunger that ended after it was dead": Case(
+        rue_died(1099 * DAY, nearSeenSecond=1000 * DAY, ailments=[starving(playerSawSecond=1081 * DAY, endedSecond=1099 * DAY + 60)]),
+        "Rue died of old age, but it had Illness_Starvation",
+    ),
+    "an end while its friend was there": Case(
+        on_a_visit(endedSecond=1099 * DAY + 60), "Rue died of old age, but it was with Bramble on birch-01+cedar-02 then"
+    ),
+    "an end on a visit that isn't over": Case(on_a_visit(), "and nobody does in the middle of a visit"),
     "hunger that was seen, and still passes for old age": Case(
         rue_died(1099 * DAY, nearSeenSecond=1000 * DAY, ailments=[starving(playerSawSecond=1081 * DAY)]),
         "Rue died of old age, but it had Illness_Starvation",
@@ -153,21 +220,23 @@ def test_the_build_catches(life: Copy, case: Case) -> None:
     case.check(life)
 
 
-def without_long_life(blocks: dict[str, dict]) -> None:
-    for block in (block for block in blocks.values() if "foundsAlleles" in block):
-        block["foundsAlleles"] = [allele for allele in block["foundsAlleles"] if allele["gene"] != "life:Gene_LongLife"]
-
-
 def without_old_age(life: Copy) -> None:
     life.remove("OldAge_Morrow", "WarningSign_Fading", "Expression_Fading", "Trait_Vigor", "Influence_GeneOnVigor")
-    life.remove("Influence_EnergyOnVigor", "Influence_TouchOnVigor", "Gene_LongLife")
+    life.remove("Influence_EnergyOnVigor", "Influence_TouchOnVigor", "Influence_PartnerCompanyOnVigor", "Gene_LongLife")
     life.found(without_long_life)
     (life.root / "ontology/samples/stories/long-life.jsonld").unlink()
 
 
 HONEST = {
+    "a pet whose friend had just left": on_a_visit(endedSecond=1099 * DAY - 60),
     "a game in which nobody dies of age": without_old_age,
     "an end that waits for nothing": age(onlyWhen=None),
+    "an end that waits until its partner is there, or it has none": age(
+        onlyWhen=[
+            SLEEP,
+            {"anyOf": [{"quantity": "life:Reading_Partnership", "atLeast": 0}, {"quantity": "life:State_Company", "atLeast": 0.2}]},
+        ]
+    ),
     "a life that nothing makes longer": lambda c: (
         c.set("OldAge_Morrow", longerBy=None),
         c.set("Gene_LongLife", keptFor="A game in which families grow old."),
@@ -191,6 +260,13 @@ def test_the_build_accepts(life: Copy, change: Callable[[Copy], object]) -> None
 def test_how_long_a_life_is_is_tuned_so_a_story_is_only_reported(life: Copy, change: Callable[[Copy], object]) -> None:
     change(life)
     assert any("Fern can't die of age before" in line for line in life.outdated())
+
+
+def test_a_change_is_checked_against_what_has_passed_before(life: Copy) -> None:
+    """Only what has changed is looked at again. What that names hasn't, and still counts for whether it may be named there."""
+    assert life.problems() == []
+    age(longerBy=[{"moreDays": 30, "scaledBy": [{"quantity": "life:State_Stress"}]}])(life)
+    assert any("Only what somebody inherited" in problem for problem in life.problems())
 
 
 # ---- When it ends, as docs/SIMULATION.md has it ----
@@ -251,6 +327,85 @@ def test_genes_and_a_good_life_only_ever_add_days() -> None:
     least = Old(0, 0).end()
     assert least == real().entry("OldAge_Morrow")["fullLifeDays"]
     assert least < Old(1, 0).end() < Old(1, 1).end() and least < Old(0, 1).end()
+
+
+def test_whoever_has_a_partner_around_lives_longer() -> None:
+    """Said by what being with one does to a trait. A friend it does the same with, and as often, isn't the same."""
+    vigor = {}
+    for partners in (False, True):
+        room = Room(real())
+        pip = room.add("Pip")
+        room.add("Moss")
+        if partners:
+            pip.relations["Moss"], pip.bonds["Moss"] = (0.0, 0.0), -30.0 * DAY
+        for _ in range(60):
+            room.do("SnuggleUp", "Moss", 30 * MINUTE, other="Pip")
+            room.rest(room.now + HOUR)
+        vigor[partners] = Old(pip.levels["Trait_Vigor"]).end()
+    assert vigor[True] > vigor[False]
+
+
+# ---- Never in the moment somebody is with it ----
+
+
+@dataclass
+class Night:
+    """The boundaries of one night, a minute apart, in which it is old enough and all else is so. Dying goes by what it is handed: what it
+    felt in the step before, and whatever else of these the ontology says it knows."""
+
+    does: tuple[str, int] = ("Action_Sleep", 0)  # what it is doing, and since when
+    felt: str = "Action_Sleep"  # what it was doing in the step before, which is what the exposures of that step tell
+    with_it: str | None = None  # what somebody else does with it
+    asked: str | None = None  # what somebody has asked for and nobody has settled
+    dead: int | None = None
+
+    def boundary(self, now: int, cuddle: str | None, knows: set[str]) -> None:
+        self.asked = None
+        if cuddle == "begins":  # Resolving: it is woken, and held
+            self.does, self.with_it = ("nothing", now), "Action_Cuddle"
+        elif cuddle == "is asked for":
+            self.asked = "Action_Cuddle"
+        elif cuddle == "ends":
+            self.with_it = None
+        elif self.does[0] == "nothing" and self.with_it is None:
+            self.does = ("Action_Sleep", now)
+        asleep = self.felt == "Action_Sleep"
+        goes_on = "CurrentActivity" not in knows or (self.does[0] == self.felt and self.does[1] < now and self.with_it is None)
+        unasked = "CurrentIntent" not in knows or self.asked is None
+        if self.dead is None and asleep and goes_on and unasked:
+            self.dead = now
+        self.felt = self.does[0]
+
+
+def dying_knows(*without: str) -> set[str]:
+    dying = real().entry("System_Dying")
+    return {name for key in ("reads", "sees") for name in dying[key]} - set(without)
+
+
+@pytest.mark.parametrize("cuddle", ["begins", "is asked for"])
+def test_nobody_dies_in_the_second_somebody_takes_it_in_their_arms(cuddle: str) -> None:
+    """Its time comes at the very boundary at which its owner picks it up, asleep as it was until then."""
+    for without, dies_then in (((), False), (("CurrentActivity", "CurrentIntent"), True)):
+        night = Night()
+        night.boundary(60, cuddle, dying_knows(*without))
+        assert (night.dead == 60) == dies_then, "and by what the step before was like alone it would"
+        night.boundary(120, "ends" if cuddle == "begins" else None, dying_knows(*without))
+        for now in range(180, 600, 60):
+            night.boundary(now, None, dying_knows(*without))
+        assert night.dead is not None and night.dead > 60 or dies_then, "it falls asleep again, and then its time has come"
+
+
+def test_it_ends_as_it_sleeps_and_nobody_is_there() -> None:
+    chance = random.Random(9)
+    for _ in range(200):
+        night, held = Night(), False
+        for now in range(60, 3600, 60):
+            what = None
+            if chance.random() < 0.3:
+                what, held = ("ends" if held else "begins"), not held
+            night.boundary(now, what, dying_knows())
+            if night.dead == now:
+                assert not held and what is None and night.felt == "Action_Sleep"
 
 
 def test_the_rules_tell_a_player_so() -> None:

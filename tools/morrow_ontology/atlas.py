@@ -213,7 +213,13 @@ TOUCH: list[tuple[str, str, tuple[str, ...], tuple[str, ...]]] = [
         ("Whereabouts", "Impressions"),
         ("CurrentIntent", "CurrentActivity", "Occurrences"),
     ),
-    ("Dying", "Looks for anybody whose life ends now, by an illness or of old age. There is nobody.", ("Ailments", "LastDays"), ()),
+    (
+        "Dying",
+        "Looks for anybody whose life ends now, by an illness or of old age. There is nobody, and of old age nobody ever dies as somebody "
+        "begins something with them.",
+        ("Ailments", "LastDays", "CurrentActivity"),
+        (),
+    ),
     ("Portraying", "Would keep a portrait if a stage of somebody's life began now. None does.", ("Beginning", "Hatching"), ()),
     (
         "Surrounding",
@@ -545,8 +551,8 @@ def how_to_add(o: Ontology) -> list[str]:
             [
                 "- **Something isn't there until it can happen.** A push that nothing gives off, or a state that nothing reads, is "
                 "refused.",
-                "- **Everything that must be seen shows on every body.** A new kind of creature without feet needs another look for "
-                "what others show by limping. A whole-body `ExpressionDefinition` always will do.",
+                "- **Everything that must be seen shows on every body.** What others show on their face doesn't show on a new kind of "
+                "creature without one. An `ExpressionDefinition` of the whole creature always will do, and a warning sign needs one.",
                 "- **Signals have an order.** Cycles give theirs first, then happenings, then places, then all else. A place can read "
                 "daylight, and never what a lamp in it gives off.",
                 "- **A creature has every state there is for creatures,** unless its species lists some in `startsWith`. A state that "

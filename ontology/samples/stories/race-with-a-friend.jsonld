@@ -3,7 +3,7 @@
   "@graph": [
     {
       "@id": "life:Story_RaceWithAFriend", "@type": "Story",
-      "tells": "Bramble comes to visit, and Pip dares it to a race, each on its own phone. Bramble comes in first. Both phones say so, and neither ever says anything else. Bramble comes to think well of racing for that. It is only a race: nobody is hurt.",
+      "tells": "Bramble comes to visit, and Pip dares it to a race, each on its own phone. Bramble comes in first. Its player ran it as a game and did well, and Pip's player only watched. Both phones hear how well each of the two did, and both come to the same. Bramble comes to think well of racing for that. It is only a race: nobody is hurt.",
       "worlds": [
         {
           "world": "life:PipsWorld", "holds": ["life:PipsCottage", "life:PipsRoom", "life:Pip"],
@@ -25,7 +25,8 @@
                 "visitKey": "alder-b4+birch-2d",
                 "shares": {
                   "eventNumber": 1, "played": "life:Action_Race", "doneBy": "First", "outcome": "Completed", "didBetter": "Second", "secondsIn": 60,
-                  "lastedSeconds": 60
+                  "lastedSeconds": 60,
+                  "howTheyDid": [{ "whichSide": "First", "didWell": 0.45 }, { "whichSide": "Second", "howWell": 0.9, "didWell": 0.52 }]
                 }
               }
             },
@@ -52,7 +53,8 @@
                 "visitKey": "alder-b4+birch-2d",
                 "shares": {
                   "eventNumber": 1, "played": "life:Action_Race", "doneBy": "First", "outcome": "Completed", "didBetter": "Second", "secondsIn": 60,
-                  "lastedSeconds": 60
+                  "lastedSeconds": 60,
+                  "howTheyDid": [{ "whichSide": "First", "didWell": 0.45 }, { "whichSide": "Second", "howWell": 0.9, "didWell": 0.52 }]
                 }
               }
             },

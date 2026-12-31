@@ -10,7 +10,7 @@ import functools
 import hashlib
 import itertools
 import re
-from collections.abc import Hashable, Iterator
+from collections.abc import Hashable, Iterable, Iterator
 from dataclasses import dataclass
 
 from pyshacl import validate as shacl_validate
@@ -436,10 +436,15 @@ def old_age_of(o: Ontology, species: str | None) -> Entry | None:
 
 
 def check_one_old_age(o: Ontology) -> list[str]:
-    """No species has two ways to grow old."""
+    """No species has two ways to grow old, and no illness shows as old age does: whoever sees that must know that nothing is wrong."""
     ages = [(name, age.name) for age in o.all("OldAgeDefinition") if not age["keptFor"] for name in age["comesTo"]]
     twice = sorted({name for name, _ in ages if [one for one, _ in ages].count(name) > 1})
-    return [f"{at(o, name)} grows old in two ways: {' and '.join(age for one, age in ages if one == name)}" for name in twice]
+    problems = [f"{at(o, name)} grows old in two ways: {' and '.join(age for one, age in ages if one == name)}" for name in twice]
+    ills = [(sign, illness.name) for illness in o.all("IllnessDefinition") for sign in illness["warningSign"]]
+    for age in o.all("OldAgeDefinition"):
+        both = [(sign, illness) for sign, illness in ills if sign in age["warningSign"]]
+        problems += [f"{at(o, age.name)} shows by {sign}, and so does {illness}: nobody could tell which it is" for sign, illness in both]
+    return problems
 
 
 def print_of(core: Entry) -> str:
@@ -615,6 +620,8 @@ def check_shapes(o: Ontology) -> list[str]:
         keys[name] = (o.schema, o.shapes, o.holding(), name, says[name], *((one, says.get(one)) for one in sorted(named)))
     new = {name for name, key in keys.items() if key not in SOUND_ENTRIES}
     nodes = {node for node in o.data.subjects() if isinstance(node, URIRef) and name_of(node).split("/")[0] in new}
+    # A shape within a shape can look at what a node names, and pyshacl lets whatever it isn't told to look at pass there without a word.
+    nodes |= {named for node in nodes for named in o.data.objects(node) if isinstance(named, URIRef)}
     problems = shape_problems(o, o.data, focus=sorted(nodes)) if new else []
     if not problems:
         SOUND_ENTRIES.update(keys.values())
@@ -871,16 +878,19 @@ def needs_no_part(expression: Entry, core: Entry, egg: bool) -> bool:
 @enforces("Game 1")
 def check_everything_shows(o: Ontology) -> list[str]:
     """Every visible state, every warning sign and both ends of every Character trait show on any body there can be, also on one that
-    nobody has seen yet: by a gesture of the whole creature, or of a region of its core that nothing can grow on."""
+    nobody has seen yet: by a gesture of the whole creature, or of a region of its core that nothing can grow on. A warning sign always has
+    one of the whole creature, because a core can be shaped so that some region of it is out of sight."""
     problems = []
     bodies = [(species.name, o.entry(species["core"])) for species in o.all("SpeciesDefinition") if species["core"]]
     for shown, low, in_egg in must_show(o):
         ways = [e for e in o.all("ExpressionDefinition") if (e["shows"], e["inverted"], e["keptFor"]) == (shown.name, low, None)]
+        warns = shown.cls.name == "WarningSignDefinition"
+        ways = [way for way in ways if way["region"] is None] if warns else ways
         for (species, core), egg in itertools.product(bodies, (False, True) if in_egg else (False,)):
             if not never_has(o, o.entry(species), shown) and not any(needs_no_part(way, core, egg) for way in ways):
                 what = f"{at(o, shown.name)}{' at its low end' if low else ''}"
                 where = f"an egg of {species}" if egg else species
-                region = "" if egg else ", or of a region of its core that takes no parts"
+                region = "" if egg or warns else ", or of a region of its core that takes no parts"
                 problems.append(f"{what} could be there and not show on {where}: give it an expression of the whole creature{region}")
     return problems
 
@@ -924,6 +934,83 @@ def check_writers(o: Ontology) -> list[str]:
         if c.writers_because and (not c.write_once or len(writers) < 2):
             problems.append(f"{c.name} says writersBecause, but isn't a writeOnce component with several writers")
     return problems
+
+
+# ---- What a system must know to do what the definitions ask ----
+
+# Which fields of a definition are read by the system that runs for a creature and writes a component.
+READ_BY = {
+    "OldAgeDefinition": {"longerBy": ("LastDays", "Death"), "onlyWhen": ("Death",)},
+    "IllnessDefinition": {"setsInWhen": ("Ailments",), "clearsWhen": ("Ailments",)},
+}
+# What nobody dies of age in the middle of: something somebody does or has just asked for, or a visit.
+COMPANY = ("CurrentActivity", "CurrentIntent", "Emergencies", "Visits")
+# Whether somebody still lives, here or elsewhere. Without it a bond would outlast a death.
+LIVING = ("Death", "Passing")
+
+
+def needed_for(o: Ontology, parts: tuple[Entry, ...]) -> Iterator[tuple[str, str]]:
+    """Every component that has to be known to look at these tests and factors, with the place that asks for it."""
+    kinds = {
+        "GeneDefinition": "Genome",
+        "SignalDefinition": "Exposures",
+        "StateDefinition": "StateLevels",
+        "TraitDefinition": "TraitLevels",
+    }
+    reckonings = {
+        "BodyMeasure": ("Body", "CommittedBody"),
+        "HeadCount": ("Whereabouts", "Crowd", "PartOfHome", "Reservations"),
+        "Age": ("Clock", "Beginning", "Hatching"),
+        "BetweenTwo": ("Clock", "Relations", *LIVING),
+    }
+    for part in reached(o, parts):
+        found: set[str] = set()
+        for entry in (o.entry(name) for name in behind(o, part.get("quantity") or "")):
+            if entry.cls.name in kinds:
+                found.add(kinds[entry.cls.name])
+            elif entry.cls.name == "ReadingDefinition":
+                found |= {*reckonings.get(entry["reckonedFrom"].cls.name, ())}
+                found |= {"Impressions"} if entry["reckonedFrom"].get("caredFor") else set()
+        found |= {"Clock", "Beginning", "Hatching"} if part.get("duringStage") else set()
+        # What is expected of somebody new comes from their kind, and that of a guest is in what its home showed.
+        found |= {"Impressions", "CreatureKind", "LastSeen"} if part.get("expects") else set()
+        yield from ((part.label, name) for name in sorted(found))
+
+
+@enforces("Ontology 10")
+def check_systems_know_enough(o: Ontology) -> list[str]:
+    """Each system is handed all it needs for what the definitions ask of it: what a test or a factor reads, who is related to whom, what
+    day it is, what somebody it watches was praised for, who of two still lives, and who is with somebody whose life would end."""
+    problems: list[str] = []
+
+    def must_know(s: Entry, names: Iterable[str], why: str, keys: tuple[str, ...] = ("reads", "writes", "readsAtStart", "sees")) -> None:
+        known = {name for key in keys for name in s[key]}
+        problems.extend(f"{at(o, s.name)} {why}, but doesn't know of {name}" for name in names if name in o.classes and name not in known)
+
+    for d in (d for name in READ_BY if name in o.classes for d in o.all(name)):
+        for field, writes in READ_BY[d.cls.name].items():
+            for s in (s for s in o.systems() if "Creature" in s["runsFor"] and set(writes) & set(s["writes"]) and not s["sparesPets"]):
+                for label, name in needed_for(o, parts_in(d, field)):
+                    must_know(s, [name], f"looks at {label}")
+    kin = [action.name for action in o.all("ActionDefinition") if action["notWithin"] is not None]
+    watched = [d.name for d in o.all("DimensionDefinition") if d["delay"] and d["watchingShare"] > 0]
+    for s in o.systems():
+        one_by_one = "Creature" in s["runsFor"]
+        if kin and "CurrentActivity" in s["writes"]:
+            must_know(s, ("Lineage", "Identity"), f"settles whether two do {kin[0]}, which close relatives never do")
+        if kin and "CurrentIntent" in s["writes"] and one_by_one:
+            for keys in (("reads", "writes"), ("sees",)):
+                must_know(s, ("Lineage", "Identity"), f"chooses with whom somebody would do {kin[0]}, which close relatives never do", keys)
+        if watched and "Impressions" in s["writes"] and one_by_one:
+            must_know(s, ("Traces",), f"has somebody learn {watched[0]} by watching, when what came of it comes later", ("sees",))
+        dated = [c for c in s["writes"] if c in o.classes and any(f.name in ("localDay", "heldDay") for _, f in held_in(o, o.classes[c]))]
+        if dated:
+            must_know(s, ("Origin", "Clock"), f"writes the local date into {dated[0]}")
+        if "Relations" in {*s["reads"], *s["writes"]}:
+            must_know(s, LIVING, "goes by what is between two")
+        if "Death" in s["writes"] and one_by_one and not s["sparesPets"]:
+            must_know(s, COMPANY, "ends lives, and never in the moment somebody does something with whoever it is")
+    return sorted(set(problems))
 
 
 # ---- What rules can speak about ----
@@ -980,12 +1067,13 @@ def scopes(o: Ontology, d: Entry) -> dict[str, Scope]:
     kind = d.cls.name
     if kind == "InfluenceDefinition":
         by_signal = o.is_kind_of(d["cause"], "SignalDefinition")
-        roles = alone | {"Doer", "Other", "Thing", "Tool", "Place"} if by_signal else alone
+        roles = alone | {"Doer", "Other", "Partner", "Thing", "Tool", "Place"} if by_signal else alone
         why = "only an influence whose cause is a signal knows who was involved"
         return dict.fromkeys(("onlyWhen", "scaledBy"), Scope(roles, owner_of(o, d["effect"]) == "Creature", why))
     if kind == "ActionDefinition":
         # Whoever does something is somewhere, so the Place is there to be read whether or not the action involves one.
-        roles, why = alone | {"Doer", "Place", *d["involves"]}, "the action doesn't involve one"
+        with_somebody = {"Partner"} if "Other" in d["involves"] else set()
+        roles, why = alone | {"Doer", "Place", *d["involves"], *with_somebody}, "the action doesn't involve one"
         doer = Scope(roles, d["performedBy"] == "Creature", why)
         # Whoever declines can be a caretaker too, who then expects nothing.
         for_doer = ("onlyWhen", "endsWhen", "emits", "appeal", "effortScaledBy", "durationScaledBy")

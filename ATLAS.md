@@ -191,7 +191,7 @@ Pip is a little upset. Moss is in the same room. The player lays a finger on Pip
 | as it happens | `Receiving` | Takes the input, and makes it what the caretaker wants to do. | `PendingInputs` | `CurrentIntent` |
 | as it happens | `Starting` | Looks for anybody who has just begun. Nobody has. | `Beginning` |  |
 | as it happens | `Resolving` | Looks whether that can be done: the two are in one place, and Pip doesn't fear this person so much that it would decline. What Pip was doing is broken off, and the cuddle begins. | `Whereabouts`, `Impressions` | `CurrentIntent`, `CurrentActivity`, `Occurrences` |
-| as it happens | `Dying` | Looks for anybody whose life ends now, by an illness or of old age. There is nobody. | `Ailments`, `LastDays` |  |
+| as it happens | `Dying` | Looks for anybody whose life ends now, by an illness or of old age. There is nobody, and of old age nobody ever dies as somebody begins something with them. | `Ailments`, `LastDays`, `CurrentActivity` |  |
 | as it happens | `Portraying` | Would keep a portrait if a stage of somebody's life began now. None does. | `Beginning`, `Hatching` |  |
 | as it happens | `Surrounding` | Works out what reaches whom until the next boundary. To Pip the cuddle gives a gentle touch, cover and company, and to Moss the sight of it. Each is an exposure, and remembers who did it. | `CurrentActivity`, `Whereabouts` | `Exposures` |
 | as it happens | `Deciding` | Pip was interrupted, and Moss noticed something begin. So both think again about what they want to do next, by how they are and what they expect of whom. | `Exposures`, `StateLevels`, `Impressions` | `CurrentIntent` |
@@ -248,6 +248,7 @@ flowchart LR
   State_Injury((injury))
   State_Longing((longing))
   State_Nausea((nausea))
+  State_Reassurance((reassurance))
   State_Stress((stress))
   State_Sulking((sulking))
   State_Tiredness((tiredness))
@@ -256,7 +257,7 @@ flowchart LR
   Gene_StressReactivity ==> State_Stress
   Reading_Missing --> State_Longing
   Signal_AffectionSeen --> State_Stress
-  Signal_BeingBeaten --> State_Stress
+  Signal_BeingBeaten --> State_Sulking
   Signal_BitterTaste --> State_Stress
   Signal_Blow --> State_Injury
   Signal_Blow --> State_Stress
@@ -265,7 +266,7 @@ flowchart LR
   Signal_ColdAir --> State_Warmth
   Signal_ColdAir -.-> State_Warmth
   Signal_Company --> State_Company
-  Signal_Company --> State_Sulking
+  Signal_Company -.-> State_Reassurance
   Signal_Company -.-> State_Stress
   Signal_Cover --> State_Warmth
   Signal_Cover -.-> State_Stress
@@ -275,9 +276,10 @@ flowchart LR
   Signal_Exertion --> State_Tiredness
   Signal_Exertion -.-> State_Energy
   Signal_Festivity --> State_Delight
+  Signal_GentleTouch --> State_Delight
+  Signal_GentleTouch --> State_Reassurance
   Signal_GentleTouch --> State_Stress
   Signal_GentleTouch -.-> State_Stress
-  Signal_GentleTouch -.-> State_Sulking
   Signal_Germs --> State_Infection
   Signal_Heat --> State_Warmth
   Signal_Heat -.-> State_Stress
@@ -287,7 +289,7 @@ flowchart LR
   Signal_Medicine -.-> State_Nausea
   Signal_Nourishment --> State_Energy
   Signal_Novelty --> State_Delight
-  Signal_Novelty -.-> State_Sulking
+  Signal_Novelty --> State_Reassurance
   Signal_Remembrance --> State_Longing
   Signal_SavoryTaste --> State_Delight
   Signal_Slumber -.-> State_Tiredness
@@ -301,6 +303,7 @@ flowchart LR
   State_Infection --> State_Immunity
   State_Infection --> State_Tiredness
   State_Nausea --> State_Stress
+  State_Reassurance ==> State_Sulking
   Trait_Trustfulness -.-> State_Stress
 ```
 
@@ -319,15 +322,15 @@ What the rules must be able to bring about, though nothing in them names it. The
 | [friend](ontology/samples/stories/friend.jsonld) | Bramble, from another world, comes to visit, and the two romp about. A month later somebody comes who has another name, and has grown and changed. It is Bramble, and Pip knows it and is glad. |
 | [grandchild](ontology/samples/stories/grandchild.jsonld) | As Fern had a child the bud on its back branched, by itself, and as Sedge did so too. Each child carries that from one side only, and doesn't show it. The two live in different homes, become friends and have young. One of these gets a branch from both sides, and grows more on its back than either of its parents. |
 | [last apple](ontology/samples/stories/last-apple.jsonld) | Pip and Moss both go for the last apple at the same moment. One gets it and the other doesn't, and it is the same one however often that moment is lived again. |
-| [left alone](ontology/samples/stories/left-alone.jsonld) | Every evening Pip's owner holds it, and then so does Rowan. Then both are away for nearly a week, and somebody else feeds it. It can be seen that Pip misses them. When they are back it sulks at each of them, and not at whoever fed it. Its owner holds it again every evening from then on, and Rowan only that once. A week later Pip has forgiven its owner, and Rowan less. |
+| [left alone](ontology/samples/stories/left-alone.jsonld) | Every evening for a month Pip's owner holds it, and then so does Rowan. Then both are away for nearly a week, and somebody else feeds it. It can be seen that Pip misses them. When they are back it sulks at each of them, and not at whoever fed it. Its owner holds it again every evening from then on, and Rowan only that once. A week later Pip has forgiven its owner, and Rowan less. |
 | [long life](ontology/samples/stories/long-life.jsonld) | Fern is very old. Its colors have grown pale, and its player has seen that and understood. They have at least days together, whatever happens. In some life Fern falls asleep in the months after, and Moss, who was its partner, still looks out for it later on. Far away Rue is just as old, but its player hasn't looked at the game for weeks. Rue goes on living until they do. |
 | [lost connection](ontology/samples/stories/lost-connection.jsonld) | Pip and Bramble are to have young, and both homes have said yes. At that moment the phones lose each other: Bramble's has Pip's yes, and Pip's never gets Bramble's. Bramble's egg comes at once. Three weeks later, with a newer version of the game on Pip's phone, they meet again and the yes gets through, even twice. Pip's egg comes then, the very one that was agreed on, and only once. |
 | [midwinter](ontology/samples/stories/midwinter.jsonld) | Half an hour before midnight on the twentieth of December Pip's player crosses the date line, to where the twenty-second has just begun. For them there is no twenty-first. The feast of the longest night comes for Pip and Moss all the same, and only once. In some life both are the merrier for it. |
 | [no ears](ontology/samples/stories/no-ears.jsonld) | In Moth's family the ears got lost, and the eyes too. It has been out in the snow for too long and is dangerously cold. It has no ears to hang, no tail to tuck in and no eyes to look up with, and still its player can see that it is ill. |
 | [old tricks](ontology/samples/stories/old-tricks.jsonld) | Moss is old, and for years it has rolled over head first whenever its owner raised a hand. Every day Pip, who is young, sees it do that and sees it praised. Its sibling Wren is always out in the garden and never does. In some life Pip can do it better than Wren after a month, and is more drawn to do it when their owner raises a hand. |
 | [one sided](ontology/samples/stories/one-sided.jsonld) | Pip plays with Thistle, and then with Bramble, on two phones held together. Pip and Thistle are both delighted, and each comes to like the other. Bramble expects well of everyone, and has seen how much fun others have with Pip. But it is so tired that the very same kind of play teaches it nothing about Pip itself. So Pip's home offers an egg, and Bramble's doesn't. There is none in either home, and neither player is told why. |
-| [promise](ontology/samples/stories/promise.jsonld) | Bramble comes to visit, and the two romp until both are out of breath. Then they lie down side by side. From then on they are partners, and both homes know it, though each is on its own phone. Pip and its grown child Wren can come to be just as fond of each other in the months after, but they never become that. |
-| [race with a friend](ontology/samples/stories/race-with-a-friend.jsonld) | Bramble comes to visit, and Pip dares it to a race, each on its own phone. Bramble comes in first. Both phones say so, and neither ever says anything else. Bramble comes to think well of racing for that. It is only a race: nobody is hurt. |
+| [promise](ontology/samples/stories/promise.jsonld) | Bramble comes to visit, and the two romp until both are out of breath. Then they lie down side by side, and just then the phones lose each other. Bramble's home knows that the two are partners, and Pip's never heard it. A week later they meet again, and as they do Bramble's home says so. From then on both know. Pip and its grown child Wren can come to be just as fond of each other in the months after, but they never become that. |
+| [race with a friend](ontology/samples/stories/race-with-a-friend.jsonld) | Bramble comes to visit, and Pip dares it to a race, each on its own phone. Bramble comes in first. Its player ran it as a game and did well, and Pip's player only watched. Both phones hear how well each of the two did, and both come to the same. Bramble comes to think well of racing for that. It is only a race: nobody is hurt. |
 | [race](ontology/samples/stories/race.jsonld) | On a fine morning their owner calls four pets together for a race, and cheers for Moss. Pip is by far the strongest. In some life Pip comes in first, and in some life Moss does all the same. Whoever it is, exactly one of the four is first. |
 | [raised hand](ontology/samples/stories/raised-hand.jsonld) | Every afternoon Pip's owner raises a hand, and is glad when Pip rolls over head first. A stranger raises a hand every afternoon as well, and then does nothing. In some life Pip comes to do its trick when its owner asks for it, and would rather do that than show it to the stranger. |
 | [restored phone](ontology/samples/stories/restored-phone.jsonld) | Pip and Bramble met, both homes said yes, and Bramble's egg came. Then Pip's phone fell into a lake. On a new one Pip's world goes on from a save that is older than all that: it has never heard of Bramble. When the two meet again Bramble's home gives back the seal of Pip's own yes, and by that the world knows that it had agreed. The egg that was agreed on comes to Pip after all, the very same, and only once. |
@@ -564,7 +567,7 @@ And nobody has it until founders do. So it also goes into a block of `Species_Mo
 What is easy to get wrong:
 
 - **Something isn't there until it can happen.** A push that nothing gives off, or a state that nothing reads, is refused.
-- **Everything that must be seen shows on every body.** A new kind of creature without feet needs another look for what others show by limping. A whole-body `ExpressionDefinition` always will do.
+- **Everything that must be seen shows on every body.** What others show on their face doesn't show on a new kind of creature without one. An `ExpressionDefinition` of the whole creature always will do, and a warning sign needs one.
 - **Signals have an order.** Cycles give theirs first, then happenings, then places, then all else. A place can read daylight, and never what a lamp in it gives off.
 - **A creature has every state there is for creatures,** unless its species lists some in `startsWith`. A state that is only for one kind says `onlyIfNamed`.
 - **`firsthand` is about a partner,** so about the Doer or the Other. For one very place and no other of its kind, give the dimension a `kindShare` of 0.

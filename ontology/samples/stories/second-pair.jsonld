@@ -122,7 +122,7 @@
               },
               {
                 "address": "alder/1/2/c3+birch/1/2/80/origin/1/First/Mutation_SproutCopy/bud", "onRegion": "life:Region_Back", "along": 0.6,
-                "around": 0.05, "leaning": 0.5, "turned": 0.1, "mirrored": true, "copiedFrom": "bud",
+                "around": 0.11, "leaning": 0.5, "turned": 0.1, "mirrored": true, "copiedFrom": "bud",
                 "inheritedLevels": [
                   { "quality": "life:Channel_Length", "level": 1 },
                   { "quality": "life:Channel_Width", "level": 1 },
@@ -167,7 +167,7 @@
               },
               {
                 "address": "alder/1/2/c3+birch/1/2/80/origin/1/Second/Mutation_SproutCopy/bud", "onRegion": "life:Region_Back", "along": 0.6,
-                "around": 0.05, "leaning": 0.5, "turned": 0.1, "mirrored": true, "copiedFrom": "bud",
+                "around": 0.11, "leaning": 0.5, "turned": 0.1, "mirrored": true, "copiedFrom": "bud",
                 "inheritedLevels": [
                   { "quality": "life:Channel_Length", "level": 1 },
                   { "quality": "life:Channel_Width", "level": 1 },

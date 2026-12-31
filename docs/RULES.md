@@ -20,7 +20,7 @@ Decided by the owner. Change these only with the owner.
    - A shape: A visible state needs playerSees, and one that isn't visible has nothing to show. (`StateShowsRule`)
    - A shape: A Body trait needs playerSees alone. A Character trait needs playerSeesLow and playerSeesHigh, because neither end is the good one. (`TraitShowsRule`)
    - A shape: A warning sign needs playerSees, or it warns nobody. (`WarningShowsRule`)
-   - A check: Every visible state, every warning sign and both ends of every Character trait show on any body there can be, also on one that nobody has seen yet: by a gesture of the whole creature, or of a region of its core that nothing can grow on. (`check_everything_shows` in `structure.py`)
+   - A check: Every visible state, every warning sign and both ends of every Character trait show on any body there can be, also on one that nobody has seen yet: by a gesture of the whole creature, or of a region of its core that nothing can grow on. A warning sign always has one of the whole creature, because a core can be shaped so that some region of it is out of sight. (`check_everything_shows` in `structure.py`)
 2. **It is dynamic.** Lives differ because of what happened in them. No outcome is picked from a list of personalities.
    - Only a person can judge this.
 3. **Nature and nurture both matter, and work on each other.**
@@ -33,6 +33,7 @@ Decided by the owner. Change these only with the owner.
    - The schema: Old age has no field that could make a life shorter, and none that could ask for anything but an age to bring its end near. All it can say of somebody's care is that this gives them more days, and how gently the end comes. (`check_only_age_ends_a_full_life` in `structure.py`)
    - A shape: fatalAfterHours and rescueHours only mean something together: give both or neither. (`FatalRule`)
    - A shape: A player always has at least three days with a pet after seeing that its life is nearing its end. (`GoodbyeDaysField`)
+   - A shape: Only what somebody inherited and what they have become over a long time gives them more days: genes and traits, and never less of one. Nothing a bite or a bad day changes brings an end nearer. (`OnlyWhatLastsRule`)
    - A shape: The lives of a group die by chance and without a warning, so a pet is never one of them: whoever is part of a group has isPet false. (`PetsAreNoneOfManyRule`)
    - A shape: A pet dies only of an ailment its player was warned of, or of old age. So its death says in diedOf which ailment it was, or that it was ofOldAge. (`PetsDieOfAilmentsRule`)
    - A shape: An illness needs at least one action that relieves it. (`RelievedByField`)
@@ -53,7 +54,7 @@ Decided by the owner. Change these only with the owner.
    - A shape: Close relatives never become partners, so whatever begins a bond needs notWithin, and at least 1: parents, children, brothers and sisters. (`NoBondWithKinRule`)
    - A shape: Close relatives never have eggs together, so a way of pairing needs notWithin, and at least 1: parents, children, brothers and sisters. (`NoCloseKinRule`)
    - A check: In no story do two pets have an egg who share an ancestor or a genetic origin too few generations back, or of whom that isn't known. What was agreed on is judged by the terms and the lineages it was agreed on with. (`check_pets_never_pair_with_kin` in `stories.py`)
-   - A check: In no story are two pets partners, or say on a visit that they will be, who share an ancestor or a genetic origin too few generations back, or of whom that isn't known. (`check_partners_are_no_kin` in `stories.py`)
+   - A check: In no story are two pets partners, become so on a visit, are told that they are or are meant to become so, who share an ancestor or a genetic origin too few generations back, or of whom that isn't known. (`check_partners_are_no_kin` in `stories.py`)
 10. **A pet never dies as an egg, and never falls ill as one.**
    - A shape: An egg never falls ill, so an illness is only for the Hatched. (`IllnessSparesEggsRule`)
    - A shape: A pet's egg never falls ill and never dies, so only a pet that has hatched can have ailments or a death. (`OnlyHatchedFallIllRule`)
@@ -95,6 +96,7 @@ The ontology is the foundation of the whole game, so it must stay flexible: numb
    - The schema: Whatever holds records says whether each of them is an entity of its own or kept whole with what holds it. One that is an entity of its own has an owner and something that tells it apart, and is never inside another record. (`check_storage` in `structure.py`)
    - A check: Each system says what it touches, in a way its place in the order and what it runs for allow. (`check_systems` in `structure.py`)
    - A check: Every component is written by something that runs for each of its owners, and one that is writeOnce by only one thing. What a module adds never stands in for what there must be without it. (`check_writers` in `structure.py`)
+   - A check: Each system is handed all it needs for what the definitions ask of it: what a test or a factor reads, who is related to whom, what day it is, what somebody it watches was praised for, who of two still lives, and who is with somebody whose life would end. (`check_systems_know_enough` in `structure.py`)
 
 ## Checks and stories
 

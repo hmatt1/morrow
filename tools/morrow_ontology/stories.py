@@ -62,7 +62,7 @@ from .model import (
     shown,
     with_rule,
 )
-from .occasions import day_problems, is_about_somebody
+from .occasions import day_problems, is_about_somebody, odd_days
 from .population import ABOUT_GROUPS, asking_problems, check_no_pet_was_skipped, size_problems, start_problems, what_following_brings
 from .structure import SECONDS_IN_A_DAY, lacks, old_age_of, reached, shape_problems
 
@@ -109,6 +109,7 @@ PAST = {
     "togetherSecond",
     "nearSecond",
     "nearSeenSecond",
+    "heardSecond",
 }
 
 
@@ -440,7 +441,8 @@ def check_start(o: Ontology, story: Story) -> Iterator[str]:
         yield from left_nowhere(story, world)
         yield from visit_problems(o, story, world)
         yield from start_problems(o, story, world)
-        yield from odd_relations(story, world)
+        yield from odd_relations(o, story, world)
+        yield from odd_days(o, story, world)
     yield from other_meanings(genomes(story), dict(meant_by_founders(o)))
     yield from other_qualities(o, story)
     yield from told_twice(((pairing["pairingKey"], pairing) for pairing in said_anywhere(story)), "the one pairing")
@@ -530,6 +532,7 @@ def mistakes(o: Ontology, can: Reach, story: Story, i: Individual) -> Iterator[s
             yield from (f"{part.label}.{name} is after the story begins" for name in late)
             yield from strangers(story, i.world, part)
             yield from unseen(o, part)
+            yield from odd_standings(o, part)
     yield from odd_lives(story, i)
     yield from unsettled(o, i)
     if i.sort == "Egg" and i.kind in o.entries and not o.entry(i.kind)["hatchesWhen"]:
@@ -537,6 +540,31 @@ def mistakes(o: Ontology, can: Reach, story: Story, i: Individual) -> Iterator[s
     if "Genome" in i.components:
         yield from set_problems(o, i.components["Genome"])
     yield from body_problems(o, i)
+
+
+def odd_standings(o: Ontology, part: Entry) -> Iterator[str]:
+    """What is wrong with who is said to have come in where: exactly one is first, everybody who was in it has a place of their own, and
+    only a contest that was Completed has any of that."""
+    if part.cls.name not in ("Occurrence", "Experience"):
+        return
+    event, standings, people = o.entry(part["event"]), part["standings"], part["participants"]
+    contest = event.cls.name == "ActionDefinition" and event["contest"] is not None
+    outcome = part.get("outcome")
+    if not standings:
+        if contest and outcome == "Completed":
+            yield f"{part.label} is a contest that was Completed, so it says in standings how everybody did"
+        return
+    if not contest:
+        yield f"{part.label} has standings, but {event.name} is no contest"
+        return
+    if outcome not in (None, "Completed"):
+        yield f"{part.label} has standings, but nobody does better in one that was {outcome}"
+    if sorted(one["rank"] for one in standings) != list(range(1, len(standings) + 1)):
+        yield f"{part.label}.standings has ranks {listed(str(one['rank']) for one in standings)}, but one is first, and each has a place"
+    inside = {people["other"], *people["rivals"], *([people["doer"]] if event["performedBy"] == "Creature" else [])} - {None}
+    if sorted(inside) != sorted(one["contestant"] for one in standings):
+        placed = listed(sorted(one["contestant"] for one in standings))
+        yield f"{part.label}.standings is about {placed}, but in it were {listed(sorted(inside))}"
 
 
 def unsettled(o: Ontology, i: Individual) -> Iterator[str]:
@@ -758,24 +786,40 @@ def check_pets_never_pair_with_kin(o: Ontology, story: Story) -> Iterator[str]:
 
 @enforces("Game 9")
 def check_partners_are_no_kin(o: Ontology, story: Story) -> Iterator[str]:
-    """In no story are two pets partners, or say on a visit that they will be, who share an ancestor or a genetic origin too few generations
-    back, or of whom that isn't known."""
+    """In no story are two pets partners, become so on a visit, are told that they are or are meant to become so, who share an ancestor
+    or a genetic origin too few generations back, or of whom that isn't known."""
     asked = [action["notWithin"] for action in o.all("ActionDefinition") if action["notWithin"] is not None]
     if not asked:
         return
     for world in story.worlds.values():
         pairs = [(relation.label, i.key, story.cast[relation["withWhom"]].key, math.inf) for i, relation in partners_in(story, world)]
+        for i in story.those_in(world.name, "World"):
+            for visit in i.has("visits") or ():
+                two = story.cast[visit["ourPet"]].key, story.cast[visit["guest"]].key
+                pairs += [(event.label, *two, math.inf) for event in visit["events"] if begins_a_bond(o, event["played"], event["outcome"])]
         met = {given["payload"]["visitKey"]: given["payload"] for given in world.written() if given["payload"].cls.name == "Meet"}
         for given in world.written():
             payload = given["payload"]
             shared = payload["shares"] if payload.cls.name == "VisitEvent" and payload["visitKey"] in met else None
-            if shared and shared["outcome"] == "Completed" and o.entry(shared["played"])["bond"] == "Begins":
+            if shared and begins_a_bond(o, shared["played"], shared["outcome"]):
                 meet = met[payload["visitKey"]]
                 pairs.append((payload.label, story.cast[meet["ourPet"]].key, meet["introduces"]["key"], given["second"]))
+            elif payload.cls.name == "BondTold" and payload["bondTurns"] % 2:
+                pairs.append((payload.label, payload["bondWith"], payload["bondOf"], given["second"]))
+        for claim in (part for says, one in story.claims() if says == "must" for part in one.walk() if part.cls.name == "Incident"):
+            people = claim["involving"]
+            two = [story.cast[people[key]] for key in ("doer", "other") if people and people[key]]
+            if len(two) == 2 and two[0].world == world.name and begins_a_bond(o, claim["takesPlace"], claim["endingAs"]):
+                pairs.append((claim.label, two[0].key, two[1].key, claim["bySecond"]))
         for where, one, other, by in pairs:
             if (related := relation(known_in(story, world.name, by), one, other, min(asked))) != APART:
                 why = "but they are close relatives" if related == RELATED else "but too little of their ancestry is known to rule out kin"
                 yield f"{where} makes {listed((one, other))} partners, {why}"
+
+
+def begins_a_bond(o: Ontology, event: str, outcome: str | None) -> bool:
+    """Whether two are partners once an action has ended so. Without an outcome it can have been Completed."""
+    return outcome in (None, "Completed") and is_a(o, event, "Action") and o.entry(event)["bond"] == "Begins"
 
 
 def partners_in(story: Story, world: World) -> Iterator[tuple[Individual, Entry]]:
@@ -784,10 +828,16 @@ def partners_in(story: Story, world: World) -> Iterator[tuple[Individual, Entry]
         yield from ((i, relation) for relation in i.has("relations") or () if relation["bonds"])
 
 
-def odd_relations(story: Story, world: World) -> Iterator[str]:
-    """What can't be so between two: partners who aren't both creatures, a bond that began before they met or while another lasted, and
-    one that only one of the two knows of though both live here."""
+def odd_relations(o: Ontology, story: Story, world: World) -> Iterator[str]:
+    """What can't be so between two: partners who aren't both creatures, a bond that began before they met, while another lasted or after
+    one of them had died, a number of turns that says otherwise, and one that only one of the two knows of though both live here. That
+    somebody has more partners than they can have today may have been otherwise once."""
+    at_once = o.all("WorldRulesDefinition")[0]["partnersAtOnce"]
     for i in story.those_in(world.name, "Creature"):
+        lasting = [r["withWhom"] for r in i.has("relations") or () if r["bonds"] and is_bound(r) and i.has("death") is None]
+        lasting = [name for name in lasting if story.cast[name].has("death") is None and story.cast[name].has("heardSecond") is None]
+        if len(lasting) > at_once:
+            yield Outdated(f"{i.name}.relations has it partner to {listed(sorted(lasting))}, but today's partnersAtOnce is {at_once}")
         for one in i.has("relations") or ():
             other = story.cast.get(one["withWhom"])
             if other is i:
@@ -802,13 +852,25 @@ def odd_relations(story: Story, world: World) -> Iterator[str]:
             for bond, following in zip(in_order, in_order[1:]):
                 if bond["endedSecond"] is None or bond["endedSecond"] > following["startSecond"]:
                     yield f"{following.label} began while {bond.label} still lasted"
-            lasts = in_order[-1]["endedSecond"] is None
-            if lasts and (i.has("death") or other.has("death")):
-                yield f"{in_order[-1].label} still lasts, but {(i if i.has('death') else other).name} has died, and that ends a bond"
-            if lasts and other.entity == "Creature":
-                back = [bond for r in other.has("relations") or () if r["withWhom"] == i.name for bond in r["bonds"]]
-                if not any(bond["endedSecond"] is None for bond in back):
+            if (one["bondTurns"] or 0) % 2 != is_bound(one):
+                says = f"{one.label}.bondTurns is {one['bondTurns']}, which is {parity(one['bondTurns'] or 0)}"
+                yield f"{says}, but by its bonds the two {'are still partners' if is_bound(one) else 'have parted'}"
+            for name, death in ((one_.name, one_.has("death")) for one_ in (i, other) if one_.has("death")):
+                if late := next((b for b in in_order if death["second"] < max(b["startSecond"], b["endedSecond"] or 0)), None):
+                    yield f"{late.label} goes on after {name} has died at {death['second']}, and that ends a bond by itself"
+            if other.entity == "Creature":
+                back = next((r for r in other.has("relations") or () if r["withWhom"] == i.name), None)
+                if (back["bondTurns"] if back else None) != one["bondTurns"]:
                     yield f"{one.label} makes {other.name} a partner, but {other.name} knows nothing of that, and both live here"
+
+
+def is_bound(relation: Entry) -> bool:
+    """Whether two are partners by what is saved between them, as long as both live."""
+    return max(relation["bonds"], key=lambda bond: bond["startSecond"])["endedSecond"] is None
+
+
+def parity(turns: int) -> str:
+    return "odd" if turns % 2 else "even"
 
 
 @enforces("Game 5")
@@ -820,7 +882,7 @@ def check_pets_die_fairly(o: Ontology, story: Story) -> Iterator[str]:
     for i in (i for i in story.cast.values() if i.is_pet and i.has("death")):
         death = i.has("death")
         if death["ofOldAge"]:
-            yield from too_soon(o, i, death["second"])
+            yield from too_soon(o, story, i, death["second"])
             continue
         ailment = next((one for one in i.has("ailments") or () if one["serial"] == death["diedOf"]), None)
         if ailment is None:
@@ -841,11 +903,14 @@ def check_pets_die_fairly(o: Ontology, story: Story) -> Iterator[str]:
             yield Outdated(f"{where} at {death['second']}, but by today's {illness.name} it couldn't before {first:.0f}")
 
 
-def too_soon(o: Ontology, i: Individual, second: int) -> Iterator[str]:
+def too_soon(o: Ontology, story: Story, i: Individual, second: int) -> Iterator[str]:
     """Why a pet can't have died of old age at some second."""
     least = float(o.shapes.value(LIFE.GoodbyeDaysField, SH.minInclusive))
     near, saw, where = i.has("nearSecond"), i.has("nearSeenSecond"), f"{i.name} died of old age"
-    lasting = [one for one in i.has("ailments") or () if one["endedSecond"] is None]
+    lasting = [one for one in i.has("ailments") or () if one["endedSecond"] is None or one["endedSecond"] > second]
+    visits = [visit for world in story.those_in(i.world, "World") for visit in world.has("visits") or () if visit["ourPet"] == i.name]
+    for visit in (one for one in visits if one["startSecond"] <= second and (one["endedSecond"] is None or one["endedSecond"] > second)):
+        yield f"{where}, but it was with {visit['guest']} on {visit['visitKey']} then, and nobody does in the middle of a visit"
     if deadly := next((one for one in lasting if o.entry(one["illness"])["fatalAfterHours"] is not None), None):
         yield f"{where}, but it had {deadly['illness']}, which can kill and has a warning and a time of its own"
     if near is None:
@@ -1003,8 +1068,29 @@ def follows_a_visit(o: Ontology, story: Story, world: World) -> Iterator[str]:
             if judged != (event["didBetter"] is not None):
                 says = "is a contest that was Completed, so it says" if judged else "says didBetter, but only a Completed contest says"
                 yield f"{where} {says} which of the two did better"
+            yield from (f"{where} says twice how the {side} did" for side in repeated(one["whichSide"] for one in event["howTheyDid"]))
+            for one in event["howTheyDid"]:
+                if one["didWell"] is not None and not judged:
+                    yield f"{one.label} says didWell, but only of a Completed contest anybody asks that"
+            if judged and {one["whichSide"] for one in event["howTheyDid"] if one["didWell"] is not None} != {"First", "Second"}:
+                yield f"{where} says who did better, but not of both how well they did, so nobody could have worked that out"
+            bond, turns = o.entry(event["played"])["bond"] if event["outcome"] == "Completed" else None, event["bondTurns"]
+            if (bond is None) != (turns is None):
+                says = (
+                    "says bondTurns, but it neither begins nor ends a bond"
+                    if turns
+                    else "changes what is between them, but says no bondTurns"
+                )
+                yield f"{where} {says}"
+            elif bond and (turns % 2 == 1) != (bond == "Begins"):
+                yield f"{where} {bond.lower()} a bond with {turns} bondTurns, but two are partners while that is odd"
             if (event["outcome"] in ("Declined", "Failed")) != (event["lastedSeconds"] == 0):
                 yield f"{where} was {event['outcome']} after {event['lastedSeconds']} seconds, but only what never started lasted none"
+        elif payload.cls.name == "BondTold":
+            if not met:
+                yield f"{where} tells how it is between two, but homes only say that when they meet, and no visit begins here"
+            if payload["bondWith"] not in {i.key for i in story.those_in(world.name, "Creature")}:
+                yield f"{where} tells of a bond with {payload['bondWith']}, but nobody in {world.name} is that"
         elif payload.cls.name == "VisitEnds" and visit is None:
             yield f"{where} ends {payload['endsVisit']}, but there was no such visit"
         elif payload.cls.name == "Consent":

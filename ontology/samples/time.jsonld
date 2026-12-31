@@ -66,9 +66,16 @@
     },
     {
       "@id": "life:Happening_DayOfLoss", "@type": "HappeningDefinition",
-      "summary": "The day somebody it relied on died comes round. Once it hardly remembers them, the day goes by like any other.",
+      "summary": "The day somebody it relied on or liked to be with died comes round, also long after it has stopped looking out for them. Once it hardly remembers them, the day goes by like any other.",
       "comesOn": { "dayOf": "Lost", "everyMonths": 1 }, "shortestSeconds": 7200, "longestSeconds": 14400, "reaches": "Place",
-      "onlyWhen": [{ "expects": "life:Dimension_Comforting", "about": "Other", "firsthand": true, "atLeast": 0.2 }],
+      "onlyWhen": [
+        {
+          "anyOf": [
+            { "expects": "life:Dimension_Comforting", "about": "Other", "firsthand": true, "atLeast": 0.2 },
+            { "expects": "life:Dimension_Fun", "about": "Other", "firsthand": true, "atLeast": 0.2 }
+          ]
+        }
+      ],
       "emits": [{ "signal": "life:Signal_Remembrance", "level": 1, "to": "Doer" }]
     },
 

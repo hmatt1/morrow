@@ -6,7 +6,8 @@ import random
 from collections.abc import Callable
 
 import pytest
-from conftest import Case, Copy, real
+from conftest import Case, Copy, forgets, real
+from living import DAY, HOUR, MINUTE, Pet, Room
 from morrow_ontology.causality import pushes, reach
 
 
@@ -27,22 +28,67 @@ def unsigned(told: dict[str, dict]) -> None:
     del told["Moss"]["impressions"]["sign"]
 
 
+def took_place(**changed: object) -> Callable[[Copy], object]:
+    """The world of the touch remembers that Pip was held an hour before."""
+    held = {"serial": 40, "event": "life:Action_Cuddle", "second": 700, "outcome": "Completed", "startSecond": 100}
+    record = {**held, "participants": {"doer": "life:Owner", "other": "life:Pip"}, **changed}
+    said = {key: value for key, value in record.items() if value is not None}
+    return lambda life: life.retell("touch", lambda told: told["ThisWorld"].update(occurrences=[said]))
+
+
 BROKEN: dict[str, Case] = {
+    # Whoever notices a sign was there as it began, so what took place keeps when that was
+    "something over that never began": Case(took_place(startSecond=None), "What was Completed or Interrupted had begun, so it says when"),
+    "something that was turned down and began": Case(
+        took_place(outcome="Declined"), "What was Declined or has Failed never did, and has none"
+    ),
+    "something that was over before it began": Case(took_place(startSecond=900), "ThisWorld.occurrences[0].startSecond"),
     "a sign that nobody can find the meaning of": Case(
-        lambda c: c.set("Dimension_Praised", credits="Partner"),
+        lambda c: c.set("Dimension_Praised", credits="Partner", delay=None),
         "Action_RaiseHand can be taken for a sign, but no dimension credits an Answer, so nobody finds out what for",
     ),
     "answers where there are no signs": Case(
         lambda c: c.set("Action_RaiseHand", answeredWithinSeconds=None),
         "Dimension_Praised credits an Answer, but nothing can be taken for a sign",
     ),
-    "answers that nothing a creature does leads to": Case(
-        # Being fed is nothing it does itself.
-        lambda c: (
-            c.set("Action_Eat", emits=[{"signal": "life:Signal_BeingEaten", "level": 1, "to": "Thing"}]),
-            c.set("Dimension_Praised", delay={"signal": "life:Signal_Nourishment", "hours": 1, "creditHalfLifeHours": 1, "uneventful": 0}),
+    "answers that nobody can be glad of": Case(
+        # Longing comes from nothing that anybody does.
+        lambda c: c.set("Dimension_Praised", learnsFrom="life:State_Longing"),
+        "Dimension_Praised credits an Answer, but nothing anybody does for a creature leads to that",
+    ),
+    "a trick that something has to mark as one": Case(
+        lambda c: c.set(
+            "Dimension_Praised", delay={"signal": "life:Signal_Tumbling", "hours": 0.05, "creditHalfLifeHours": 0.02, "uneventful": 0}
         ),
-        "Dimension_Praised credits an Answer, but nothing a creature does itself leads to that",
+        "a dimension that credits an Answer has a delay that names no signal",
+    ),
+    "food that makes nobody sick in particular": Case(
+        lambda c: c.set("Dimension_Safe", delay={"hours": 8, "creditHalfLifeHours": 2, "uneventful": 0.09}),
+        "a dimension that credits an Answer has a delay that names no signal, and only such a one has",
+    ),
+    "somebody who watches and can't tell what was praised": Case(
+        forgets("Learning", "Traces"),
+        "System_Learning has somebody learn Dimension_Praised by watching, when what came of it comes later, but doesn't know of Traces",
+        "check_systems_know_enough",
+    ),
+    "a trace of nothing": Case(
+        lambda c: c.retell(
+            "touch",
+            lambda told: told["Pip"].update(
+                traces=[
+                    {
+                        "dimension": "life:Dimension_Safe",
+                        "source": "life:Room",
+                        "cues": "life:Room",
+                        "dose": 10,
+                        "firstSecond": 100,
+                        "lastSecond": 200,
+                        "badOutcome": False,
+                    }
+                ]
+            ),
+        ),
+        "A trace is of a signal, or of an answer to a sign",
     ),
     "a sign that is over before it began": Case(
         lambda c: c.set("Action_RaiseHand", answeredWithinSeconds=0), "Action_RaiseHand.answeredWithinSeconds"
@@ -77,6 +123,8 @@ def test_the_build_catches(life: Copy, case: Case) -> None:
 
 
 HONEST = {
+    "what took place before a story": took_place(),
+    "what was turned down before a story": took_place(outcome="Declined", startSecond=None),
     "a sign one pet gives another": lambda c: c.add(
         "Action_Bow",
         "ActionDefinition",
@@ -93,7 +141,7 @@ HONEST = {
         [(c.root / "ontology/samples/stories" / f"{file}.jsonld").unlink() for file in ("raised-hand", "old-tricks")],
         c.remove("Action_RaiseHand", "Action_Praise", "Action_Tumble", "Drive_Praise", "Dimension_Praised"),
         c.remove("Influence_PracticeOnTumbling", "Influence_TumblingSeenOnTumbling", "Influence_KindWordsOnDelight", "Trait_Tumbling"),
-        c.remove("Signal_Tumbling", "Signal_TumblingSeen", "Signal_Performing", "Signal_KindWords", "Gene_Nimbleness"),
+        c.remove("Signal_Tumbling", "Signal_TumblingSeen", "Signal_KindWords", "Gene_Nimbleness"),
         c.found(
             lambda blocks: blocks["Habits"].update(
                 foundsAlleles=[a for a in blocks["Habits"]["foundsAlleles"] if a["address"] != "nimbleness"]
@@ -134,6 +182,126 @@ def test_a_friend_on_another_phone_can_teach_a_trick() -> None:
     """What a guest does well can be seen on a visit, so it reaches a pet here as it would from one that lives here."""
     seen = [e for e in reach(real()).exposures if e.signal == "Signal_TumblingSeen" and e.scene.kind("Self") == "Creature"]
     assert {"Guest", "Creature"} <= {e.scene.kind("Doer") for e in seen}
+
+
+# ---- What is learned from praise, played by the page with the samples' own numbers ----
+
+PRAISED, HAND = "Dimension_Praised", "Action_RaiseHand"
+
+
+def a_room(*names: str) -> tuple[Room, dict[str, Pet]]:
+    room = Room(real(), caretakers={"Owner", "Stranger"})
+    return room, {name: room.add(name) for name in names}
+
+
+def asked(room: Room, who: str, by: str = "Owner", does: str = "Tumble", glad: str | None = "Praise", alone: bool = False) -> None:
+    """Somebody raises a hand, a pet does something because of that, and somebody may be glad of it."""
+    room.do("RaiseHand", by, 2, other=who)
+    room.do(does, who, 10, other=None if alone else by, sign=(HAND, by))
+    if glad:
+        room.do(glad, by, 10, other=who, **({"thing": "a ball", "how_well": 1.0} if glad == "PlayCatch" else {}))
+    room.rest(room.now + 10 * MINUTE)
+
+
+def test_a_trick_is_done_for_whoever_is_glad_of_it() -> None:
+    room, pets = a_room("Pip")
+    for _ in range(12):
+        asked(room, "Pip")
+        asked(room, "Pip", by="Stranger", glad=None)
+    owner, stranger = (pets["Pip"].expects_of_answer(PRAISED, "Action_Tumble", (HAND, who)) for who in ("Owner", "Stranger"))
+    assert owner > stranger > 0, "and a little of it for anybody who raises a hand"
+
+
+def test_doing_a_trick_never_praises_itself() -> None:
+    """Rolling about delights it. That is no praise, and nobody it was done for was glad."""
+    room, pets = a_room("Pip")
+    before = pets["Pip"].levels["State_Delight"]
+    room.do("Tumble", "Pip", 20, other="Owner", sign=(HAND, "Owner"))
+    assert pets["Pip"].levels["State_Delight"] > before
+    for _ in range(20):
+        asked(room, "Pip", glad=None)
+    assert pets["Pip"].expects_of_answer(PRAISED, "Action_Tumble", (HAND, "Owner")) == 0
+
+
+@pytest.mark.parametrize(("does", "alone"), [("Hop", True), ("Investigate", True), ("Tumble", False), ("Romp", False)])
+def test_whatever_it_does_can_become_a_trick(does: str, alone: bool) -> None:
+    """No action has to say so, and one done alone can be one as well."""
+    room, pets = a_room("Pip")
+    for _ in range(12):
+        asked(room, "Pip", does=does, alone=alone)
+    assert pets["Pip"].expects_of_answer(PRAISED, f"Action_{does}", (HAND, "Owner")) > 0.1
+
+
+def test_a_game_can_be_what_it_does_it_for() -> None:
+    """What it does it for is whatever delights it, from whom it did it for. Nothing says that it must be praise."""
+    room, pets = a_room("Pip")
+    for _ in range(12):
+        asked(room, "Pip", glad="PlayCatch")
+    assert pets["Pip"].expects_of_answer(PRAISED, "Action_Tumble", (HAND, "Owner")) > 0
+
+
+def test_who_wasn_t_asked_and_is_glad_all_the_same_teaches_nothing_about_that_sign() -> None:
+    room, pets = a_room("Pip")
+    for _ in range(12):
+        room.do("RaiseHand", "Stranger", 2, other="Pip")
+        room.do("Tumble", "Pip", 10, other="Stranger", sign=(HAND, "Stranger"))
+        room.do("Praise", "Owner", 10, other="Pip")
+        room.rest(room.now + 10 * MINUTE)
+    assert pets["Pip"].expects_of_answer(PRAISED, "Action_Tumble", (HAND, "Stranger")) == 0
+
+
+def test_a_young_one_learns_a_trick_by_watching_it_praised() -> None:
+    """As the story of the old trick has it: Pip sees Moss do it on a sign every day and be praised. Wren is never there."""
+    room, pets = a_room("Moss", "Pip")
+    elsewhere, others = a_room("Wren")
+    pets["Moss"].levels["Trait_Tumbling"] = 0.9
+    for _ in range(29):
+        asked(room, "Moss")
+        for place, asleep in ((room, ("Moss", "Pip")), (elsewhere, ("Wren",))):
+            place.rest(place.now + 14 * HOUR)
+            place.rest(place.now + 10 * HOUR, asleep=asleep)
+    pip, wren = pets["Pip"], others["Wren"]
+    seen, never = (one.expects_of_answer(PRAISED, "Action_Tumble", (HAND, "Owner")) for one in (pip, wren))
+    assert seen > 0.05 > never == 0
+    assert pip.expects_of_answer(PRAISED, "Action_Tumble", (HAND, "Stranger")) > 0, "and what a raised hand asks for, whoever raises it"
+    assert pip.levels["Trait_Tumbling"] > wren.levels["Trait_Tumbling"], "it has also got better at it by looking on"
+    assert not pip.relations and room.now > 25 * DAY
+
+
+@pytest.mark.parametrize(
+    ("does", "since", "until", "noticed"),
+    [("Sleep", 100, 900, False), ("Sleep", 100, 500, False), ("Sleep", 501, 900, True), ("Romp", 100, 900, True)],
+    ids=["asleep all through", "woken by it", "fell asleep after it", "busy but awake"],
+)
+def test_who_was_asleep_as_a_hand_went_up_has_ignored_nobody(does: str, since: int, until: int, noticed: bool) -> None:
+    """Told afterwards, as the page has it, by what an occurrence keeps. The hand goes up at 500 and comes down at 503."""
+    kept = set(real().classes["Occurrence"].fields)
+
+    def occurrence(action: str, began: int, ended: int) -> dict[str, object]:
+        says = {"event": f"Action_{action}", "startSecond": began, "second": ended, "outcome": "Completed"}
+        return {key: value for key, value in says.items() if key in kept}
+
+    sign, own = occurrence("RaiseHand", 500, 503), occurrence(does, since, until)
+    under_way = int(own["startSecond"]) <= int(sign["startSecond"]) <= int(own["second"])
+    assert (not (under_way and real().entry(str(own["event"]))["dullsNoticing"] > 0)) == noticed
+
+
+def test_nobody_learns_a_trick_in_their_sleep() -> None:
+    felt = []
+    for asleep in (False, True):
+        room, pets = a_room("Moss", "Pip")
+        for _ in range(10):
+            pets["Pip"].doing = "Action_Sleep" if asleep else None
+            asked(room, "Moss")
+        felt.append(pets["Pip"].expects_of_answer(PRAISED, "Action_Tumble", (HAND, "Owner")))
+    awake, sleeping = felt
+    assert awake > 3 * sleeping
+
+
+def test_everything_is_drawn_to_praise_by_the_answer_alone(life: Copy) -> None:
+    """Without a single action that hopes for it, wanting to please is still of use."""
+    life.set("Action_Tumble", hopes=None)
+    assert life.problems() == []
 
 
 # ---- What is expected of an answer, as docs/SIMULATION.md has it ----

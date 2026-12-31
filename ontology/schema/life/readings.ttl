@@ -97,6 +97,12 @@ life:caredFor a owl:ObjectProperty ;
     rdfs:range life:DimensionDefinition ;
     rdfs:comment "Makes the level as much smaller as the reader expects less good of the other in this, firsthand. So a stranger is never missed, somebody it hardly cares for is missed a little however long it has been, and somebody dear is missed the most. Without it only the days count. What depends on such a reading depends on that expectation too, and teaches it nothing." .
 
+life:easesHalfLifeDays a owl:DatatypeProperty ;
+    rdfs:domain life:BetweenTwo ;
+    rdfs:range xsd:double ;
+    life:unit life:Days ; life:moreMeans "somebody who doesn't come back is missed for longer" ;
+    rdfs:comment "Of a tie that is Apart: the days in which the level halves, over and over, once it has been full. So nobody longs for ever, neither for the dead nor for somebody who is never seen again, however much they were to it. What it expects of them stays as it is, and so does the day that reminds it of them." .
+
 # =============================================================================
 # From two others
 # =============================================================================

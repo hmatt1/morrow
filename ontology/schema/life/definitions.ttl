@@ -260,7 +260,7 @@ life:fullLifeDays a owl:DatatypeProperty ;
 life:longerBy a owl:ObjectProperty ;
     rdfs:domain life:OldAgeDefinition ;
     rdfs:range life:MoreLife ;
-    rdfs:comment "What gives somebody more days than that. All of these are added up, as they are now, so what does somebody good late in life still counts." .
+    rdfs:comment "What gives somebody more days than that: genes, and traits that develop over a long time. All of these are added up, as they are now, so what does somebody good late in life still counts. What changes within a day has no say in it. Somebody who keeps well for having a partner has that from what being with one does to a trait." .
 
 life:MoreLife a owl:Class ;
     rdfs:subClassOf life:Part ;

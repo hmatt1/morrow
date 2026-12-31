@@ -97,16 +97,20 @@ life:Combining a rdfs:Datatype ;
     rdfs:comment "What a gene comes to that is at several addresses. Added: all of them together, never above full, so more of them can go beyond what one could. Highest: the highest alone, so more of them only make it surer." .
 
 life:ScaffoldExpression a rdfs:Datatype ;
-    owl:oneOf ( "Fuller" "Sparer" ) ;
-    rdfs:comment "Which of two variants of a block a body grows from. Fuller: the one with more sprouts, so whatever is added shows at once. Sparer: the one with fewer, so whatever is added shows only once both variants have it, and can skip generations. Between two with as many, one is drawn from the genetic origin, so that twins get the same. When only one set has the block, that one." .
+    owl:oneOf ( "Fuller" "Sparer" "Blended" ) ;
+    rdfs:comment "What a body grows from when it has two variants of a block. Blended: from both, so that the body itself takes after both parents. Each of its measures goes toward what lies halfway between the two, and so does how it leans. Only a block that holds the body itself and no other sprout can be that, because no two parts are ever mixed. The others say which one of the two it is. Fuller: the one with more sprouts, so whatever is added shows at once. Sparer: the one with fewer, so whatever is added shows only once both variants have it, and can skip generations. Between two with as many, one is drawn from the genetic origin, so that twins get the same. When only one set has the block, that one." .
 
 life:Material a rdfs:Datatype ;
     owl:oneOf ( "Alleles" "Sprouts" ) ;
     rdfs:comment "The two kinds of occurrence in a block." .
 
+life:VariantsGrownFrom a rdfs:Datatype ;
+    owl:oneOf ( "First" "Second" "Both" ) ;
+    rdfs:comment "Which variant of a block one body grows from. First, Second: the one in its firstSet or its secondSet alone. Both: what lies halfway between the two, which only the body itself ever does." .
+
 life:MutationKind a rdfs:Datatype ;
     owl:oneOf ( "Shift" "Copy" "Lose" "Move" "Extend" ) ;
-    rdfs:comment "What can happen to an occurrence as it is passed on. Shift: a level in it changes a little. Copy: there is another like it beside it, at a new address. Lose: it is left out, unless something was attached to it before anything was lost. Move: a sprout sits or leans a little differently on the same parent. Extend: another sprout like it, at a new address, grows from its far end. What it began as keeps its address. The sprout that is the body itself only ever has a Shift or a Move, because there is always exactly one." .
+    rdfs:comment "What can happen to an occurrence as it is passed on. Shift: a level in it changes a little. Copy: there is another like it at a new address. A sprout's sits beside it on the same thing, and never exactly where it does. Lose: it is left out, unless something was attached to it before anything was lost. Move: a sprout sits or leans a little differently on the same parent. Extend: another sprout like it, at a new address, grows from its far end. What it began as keeps its address. The sprout that is the body itself only ever has a Shift or a Move, because there is always exactly one." .
 
 life:Primitive a rdfs:Datatype ;
     owl:oneOf ( "Length" "Width" "Flatness" "Joining" "Cover" "Hue" "Bend" "Hardness" "Opening" "Seeing" ) ;
@@ -128,8 +132,8 @@ life:PlasticityCurve a rdfs:Datatype ;
 # ---- Who and what ----
 
 life:Role a rdfs:Datatype ;
-    owl:oneOf ( "Doer" "Other" "Thing" "Tool" "Place" ) ;
-    rdfs:comment "What someone or something is in an action, a happening or an exposure. Doer: the agent who does it. Other: the agent it is done to or with. Thing: the thing it is done with or to. Tool: a second thing that is used for it, such as a brush. Place: the place that takes part or, of an action that involves none, the one its Doer is in." .
+    owl:oneOf ( "Doer" "Other" "Partner" "Thing" "Tool" "Place" ) ;
+    rdfs:comment "What someone or something is in an action, a happening or an exposure, as a rule speaks of it. Partner: whoever Self is with in it, which is the other one of Doer and Other, whichever of the two Self is. Nobody is for somebody who is neither. And a caretaker is with a creature only in what that caretaker does: whatever it does to one by itself, it does alone. Doer: the agent who does it. Other: the agent it is done to or with. Thing: the thing it is done with or to. Tool: a second thing that is used for it, such as a brush. Place: the place that takes part or, of an action that involves none, the one its Doer is in." .
 
 life:RoleOrSelf a rdfs:Datatype ;
     owl:oneOf ( "Self" "Doer" "Other" "Thing" "Tool" "Place" ) ;
@@ -181,7 +185,7 @@ life:Surroundings a rdfs:Datatype ;
 
 life:Tie a rdfs:Datatype ;
     owl:oneOf ( "Known" "Apart" "Partners" ) ;
-    rdfs:comment "What there is between a creature and somebody it has done something with, in days. Known: since they first did something together. Apart: since they last did. While they are doing something it is still counted from the time before that, so a reunion is felt for as long as it lasts. Partners: since they became partners. Whoever is no partner of theirs, or not any more, has no such reading." .
+    rdfs:comment "What there is between a creature and somebody it has done something with, in days. Known: since they first did something together. Apart: since they last did. While they are doing something it is still counted from the time before that, so a reunion is felt for as long as it lasts. Partners: since they became partners. Whoever is no partner of theirs, or not any more, has no such reading, and neither has anybody of whom one of the two is known to have died." .
 
 life:BondTurn a rdfs:Datatype ;
     owl:oneOf ( "Begins" "Ends" ) ;
@@ -259,7 +263,7 @@ life:Period a rdfs:Datatype ;
 
 life:DayOf a rdfs:Datatype ;
     owl:oneOf ( "Hatched" "Met" "Lost" ) ;
-    rdfs:comment "What a day is remembered for by a creature. Hatched: it came out of its egg. Met: it first did something together with somebody, and there is one such day for each. Lost: somebody it had done something with died." .
+    rdfs:comment "What a day is remembered for by a creature. Hatched: it came out of its egg. Met: it first did something together with somebody, and there is one such day for each. Lost: somebody it had done something with died, or of somebody elsewhere, was heard to have." .
 
 # ---- The simulation and the build ----
 

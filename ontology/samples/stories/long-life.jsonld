@@ -31,14 +31,14 @@
     {
       "@id": "life:Fern", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
       "whereabouts": { "inPlace": "life:FernsRoom" }, "key": "alder/1/5", "nearSecond": 85104000,
-      "relations": [{ "withWhom": "life:Moss", "metSecond": 8640000, "togetherSecond": 86392800, "bonds": [{ "startSecond": 17280000 }] }]
+      "relations": [{ "withWhom": "life:Moss", "metSecond": 8640000, "togetherSecond": 86392800, "bondTurns": 1, "bonds": [{ "startSecond": 17280000 }] }]
     },
     {
       "@id": "life:Moss", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
       "whereabouts": { "inPlace": "life:FernsRoom" }, "key": "alder/1/6",
-      "relations": [{ "withWhom": "life:Fern", "metSecond": 8640000, "togetherSecond": 86392800, "bonds": [{ "startSecond": 17280000 }] }],
+      "relations": [{ "withWhom": "life:Fern", "metSecond": 8640000, "togetherSecond": 86392800, "bondTurns": 1, "bonds": [{ "startSecond": 17280000 }] }],
       "impressions": {
-        "cue": "life:Fern", "dimension": "life:Dimension_Comforting", "how": "Lived", "asPartner": true, "goodFading": 9, "goodLasting": 3, "badFading": 0,
+        "cue": "life:Fern", "dimension": "life:Dimension_Fun", "how": "Lived", "asPartner": true, "goodFading": 9, "goodLasting": 3, "badFading": 0,
         "badLasting": 0, "lastSecond": 86392800
       }
     },

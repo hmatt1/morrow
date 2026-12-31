@@ -34,11 +34,11 @@ life:endedSecond a owl:DatatypeProperty ;
     rdfs:domain [ a owl:Class ; owl:unionOf ( life:Ailment life:Visit life:Bond ) ] ;
     rdfs:range xsd:integer ;
     life:unit life:Seconds ; life:moreMeans "it lasted longer" ;
-    rdfs:comment "When it was over. Missing while it lasts." .
+    rdfs:comment "When it was over. Missing while it lasts, and of a bond also when a death ended it." .
 
 life:DeathRecord a owl:Class ;
     rdfs:subClassOf life:Record ;
-    rdfs:comment "One death. Whatever else it was ill with then is still among its ailments, because nobody takes those from the dead." .
+    rdfs:comment "One death. Whatever else it was ill with then is still among its ailments, because nobody takes those from the dead. From this second on it is nobody's partner, and nothing has to be written for that on either side." .
 
 life:diedOf a owl:DatatypeProperty ;
     rdfs:domain life:DeathRecord ;

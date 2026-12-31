@@ -145,6 +145,9 @@
     "blocks": {
       "@type": "@id"
     },
+    "bodyItself": {
+      "@type": "xsd:boolean"
+    },
     "bodyLimits": {
       "@type": "@id"
     },
@@ -157,8 +160,14 @@
     "bond": {
       "@type": "life:BondTurn"
     },
+    "bondTurns": {
+      "@type": "xsd:integer"
+    },
     "bonds": {
       "@type": "@id"
+    },
+    "bondsKeptDays": {
+      "@type": "xsd:double"
     },
     "boredom": {
       "@type": "@id"
@@ -349,6 +358,9 @@
     "didBetter": {
       "@type": "life:WhichOfTwo"
     },
+    "didWell": {
+      "@type": "xsd:double"
+    },
     "diedOf": {
       "@type": "xsd:integer"
     },
@@ -390,6 +402,9 @@
     },
     "duringStage": {
       "@type": "@id"
+    },
+    "easesHalfLifeDays": {
+      "@type": "xsd:double"
     },
     "eats": {
       "@type": "@id"
@@ -602,7 +617,7 @@
       "@type": "@id"
     },
     "grownFrom": {
-      "@type": "life:WhichOfTwo"
+      "@type": "life:VariantsGrownFrom"
     },
     "growsFrom": {
       "@type": "@id"
@@ -625,11 +640,17 @@
     "happensIn": {
       "@type": "@id"
     },
+    "hasDied": {
+      "@type": "xsd:boolean"
+    },
     "hatchedSecond": {
       "@type": "xsd:integer"
     },
     "hatchesWhen": {
       "@type": "@id"
+    },
+    "heardSecond": {
+      "@type": "xsd:integer"
     },
     "held": {
       "@type": "@id"
@@ -640,8 +661,8 @@
     "heldFor": {
       "@type": "@id"
     },
-    "heldNumber": {
-      "@type": "xsd:integer"
+    "heldIn": {
+      "@type": "@id"
     },
     "heldWith": {
       "@type": "@id"
@@ -672,6 +693,9 @@
     },
     "howMany": {
       "@type": "xsd:integer"
+    },
+    "howTheyDid": {
+      "@type": "@id"
     },
     "howWell": {
       "@type": "xsd:double"
@@ -1093,6 +1117,9 @@
     },
     "partner": {
       "@type": "@id"
+    },
+    "partnersAtOnce": {
+      "@type": "xsd:integer"
     },
     "partsSeen": {
       "@type": "@id"
@@ -1606,6 +1633,9 @@
     },
     "whereabouts": {
       "@type": "@id"
+    },
+    "whichSide": {
+      "@type": "life:WhichOfTwo"
     },
     "whose": {
       "@type": "@id"

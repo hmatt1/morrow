@@ -86,8 +86,17 @@ life:MutationShape a sh:NodeShape ;
 
 life:MutationSizeRule a sh:NodeShape ;
     sh:targetClass life:MutationDefinition ;
-    sh:message "Only a Shift and a Move go some way, so those need mutationSize and the others have none." ;
-    sh:xone ( [ sh:and ( [ sh:property [ sh:path life:does ; sh:hasValue "Shift"^^life:MutationKind ] ] [ sh:property [ sh:path life:mutationSize ; sh:minCount 1 ] ] ) ] [ sh:and ( [ sh:property [ sh:path life:does ; sh:hasValue "Move"^^life:MutationKind ] ] [ sh:property [ sh:path life:mutationSize ; sh:minCount 1 ] ] ) ] [ sh:and ( [ sh:property [ sh:path life:does ; sh:hasValue "Copy"^^life:MutationKind ] ] [ sh:property [ sh:path life:mutationSize ; sh:maxCount 0 ] ] ) ] [ sh:and ( [ sh:property [ sh:path life:does ; sh:hasValue "Lose"^^life:MutationKind ] ] [ sh:property [ sh:path life:mutationSize ; sh:maxCount 0 ] ] ) ] [ sh:and ( [ sh:property [ sh:path life:does ; sh:hasValue "Extend"^^life:MutationKind ] ] [ sh:property [ sh:path life:mutationSize ; sh:maxCount 0 ] ] ) ] ) .
+    sh:message "A Shift and a Move go some way, and a copied sprout sits some way from its original, so those need mutationSize, that of a Copy above 0. Nothing else has any." ;
+    sh:xone (
+        [ sh:or ( [ sh:property [ sh:path life:does ; sh:hasValue "Shift"^^life:MutationKind ] ] [ sh:property [ sh:path life:does ; sh:hasValue "Move"^^life:MutationKind ] ] ) ;
+          sh:property [ sh:path life:mutationSize ; sh:minCount 1 ] ]
+        [ sh:property [ sh:path life:does ; sh:hasValue "Copy"^^life:MutationKind ] ; sh:property [ sh:path life:appliesTo ; sh:hasValue "Sprouts"^^life:Material ] ;
+          sh:property [ sh:path life:mutationSize ; sh:minCount 1 ; sh:minExclusive 0.0 ] ]
+        [ sh:property [ sh:path life:does ; sh:hasValue "Copy"^^life:MutationKind ] ; sh:property [ sh:path life:appliesTo ; sh:hasValue "Alleles"^^life:Material ] ;
+          sh:property [ sh:path life:mutationSize ; sh:maxCount 0 ] ]
+        [ sh:or ( [ sh:property [ sh:path life:does ; sh:hasValue "Lose"^^life:MutationKind ] ] [ sh:property [ sh:path life:does ; sh:hasValue "Extend"^^life:MutationKind ] ] ) ;
+          sh:property [ sh:path life:mutationSize ; sh:maxCount 0 ] ]
+    ) .
 
 life:MutationMaterialRule a sh:NodeShape ;
     sh:targetClass life:MutationDefinition ;

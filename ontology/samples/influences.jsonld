@@ -30,9 +30,10 @@
     },
     {
       "@id": "life:Influence_EnergyOnWidth", "@type": "InfluenceDefinition",
-      "summary": "Food to spare makes every part a little broader.",
+      "summary": "Food to spare makes the body itself a little broader, and no part on it.",
       "cause": "life:State_Energy", "effect": "life:Channel_Width", "strength": 0.01, "strengthPer": "life:Timescale_Day",
       "responseCurve": "Linear",
+      "where": [{ "bodyItself": true }],
       "onlyWhen": [{ "quantity": "life:State_Energy", "atLeast": 0.6 }]
     },
     {
@@ -143,6 +144,13 @@
       "summary": "Being held does it good, at any age.",
       "cause": "life:Signal_GentleTouch", "effect": "life:Trait_Vigor", "strength": 0.01, "strengthPer": "life:Timescale_Hour",
       "responseCurve": "Saturating"
+    },
+    {
+      "@id": "life:Influence_PartnerCompanyOnVigor", "@type": "InfluenceDefinition",
+      "summary": "Whoever has a partner around keeps well, and so lives a little longer.",
+      "cause": "life:Signal_Company", "effect": "life:Trait_Vigor", "strength": 0.01, "strengthPer": "life:Timescale_Hour",
+      "responseCurve": "Linear",
+      "scaledBy": [{ "quantity": "life:Reading_Partnership", "about": "Partner", "curve": "Saturating" }]
     },
     {
       "@id": "life:Influence_ColdAirOnOldBones", "@type": "InfluenceDefinition",
@@ -406,6 +414,12 @@
       "responseCurve": "Linear"
     },
     {
+      "@id": "life:Influence_TouchOnDelight", "@type": "InfluenceDefinition",
+      "summary": "Being held is nice, also for somebody whom nothing upsets. So a contented creature comes to like whoever holds it.",
+      "cause": "life:Signal_GentleTouch", "effect": "life:State_Delight", "strength": 0.01, "strengthPer": "life:Timescale_Minute",
+      "responseCurve": "Linear"
+    },
+    {
       "@id": "life:Influence_ExertionOnDelight", "@type": "InfluenceDefinition",
       "summary": "Romping about is fun.",
       "cause": "life:Signal_Exertion", "effect": "life:State_Delight", "strength": 0.02, "strengthPer": "life:Timescale_Minute",
@@ -418,30 +432,36 @@
       "responseCurve": "Steep"
     },
     {
-      "@id": "life:Influence_ReunionOnSulking", "@type": "InfluenceDefinition",
-      "summary": "When somebody it has missed is there for it again, it sulks at first. So it holds that against them, and against nobody else.",
-      "cause": "life:Signal_Company", "effect": "life:State_Sulking", "strength": 0.08, "strengthPer": "life:Timescale_Minute",
+      "@id": "life:Influence_ReunionOnReassurance", "@type": "InfluenceDefinition",
+      "summary": "When somebody it has missed is there for it again, it isn't sure of them at first, whoever of the two came up to whom. So it holds that against them, and against nobody else.",
+      "cause": "life:Signal_Company", "effect": "life:State_Reassurance", "strength": -0.045, "strengthPer": "life:Timescale_Minute",
       "responseCurve": "Linear",
-      "scaledBy": [{ "quantity": "life:Reading_Missing", "about": "Doer", "curve": "Steep" }]
+      "scaledBy": [{ "quantity": "life:Reading_Missing", "about": "Partner", "curve": "Steep" }]
     },
     {
-      "@id": "life:Influence_TouchOnSulking", "@type": "InfluenceDefinition",
-      "summary": "Being held takes the sulking away, whoever does it.",
-      "cause": "life:Signal_GentleTouch", "effect": "life:State_Sulking", "strength": -0.05, "strengthPer": "life:Timescale_Minute",
+      "@id": "life:Influence_TouchOnReassurance", "@type": "InfluenceDefinition",
+      "summary": "Being held reassures it, whoever does it.",
+      "cause": "life:Signal_GentleTouch", "effect": "life:State_Reassurance", "strength": 0.003, "strengthPer": "life:Timescale_Minute",
       "responseCurve": "Linear"
     },
     {
-      "@id": "life:Influence_NoveltyOnSulking", "@type": "InfluenceDefinition",
-      "summary": "It forgets to sulk while it plays.",
-      "cause": "life:Signal_Novelty", "effect": "life:State_Sulking", "strength": -0.04, "strengthPer": "life:Timescale_Minute",
+      "@id": "life:Influence_NoveltyOnReassurance", "@type": "InfluenceDefinition",
+      "summary": "So does being played with.",
+      "cause": "life:Signal_Novelty", "effect": "life:State_Reassurance", "strength": 0.01, "strengthPer": "life:Timescale_Minute",
       "responseCurve": "Linear"
+    },
+    {
+      "@id": "life:Influence_ReassuranceOnSulking", "@type": "InfluenceDefinition",
+      "summary": "While it isn't sure of somebody it sulks, and once it is again that passes.",
+      "cause": "life:State_Reassurance", "effect": "life:State_Sulking", "strength": -0.1, "strengthPer": "life:Timescale_Minute",
+      "responseCurve": "Centered"
     },
     {
       "@id": "life:Influence_PartnerCompanyOnStress", "@type": "InfluenceDefinition",
-      "summary": "A partner being there for it calms it, the more so the longer they have been one.",
+      "summary": "A partner being there for it calms it, the more so the longer they have been one, whichever of them began.",
       "cause": "life:Signal_Company", "effect": "life:State_Stress", "strength": -0.02, "strengthPer": "life:Timescale_Minute",
       "responseCurve": "Linear",
-      "scaledBy": [{ "quantity": "life:Reading_Partnership", "about": "Doer", "curve": "Saturating" }]
+      "scaledBy": [{ "quantity": "life:Reading_Partnership", "about": "Partner", "curve": "Saturating" }]
     },
     {
       "@id": "life:Influence_WinningOnDelight", "@type": "InfluenceDefinition",
@@ -450,9 +470,9 @@
       "responseCurve": "Linear"
     },
     {
-      "@id": "life:Influence_BeingBeatenOnStress", "@type": "InfluenceDefinition",
-      "summary": "Whoever is easily upset minds coming in behind, for a little while.",
-      "cause": "life:Signal_BeingBeaten", "effect": "life:State_Stress", "strength": 0.02, "strengthPer": "life:Timescale_Minute",
+      "@id": "life:Influence_BeingBeatenOnSulking", "@type": "InfluenceDefinition",
+      "summary": "Whoever is easily upset sulks a little about coming in behind. That can be seen, and is held against nobody.",
+      "cause": "life:Signal_BeingBeaten", "effect": "life:State_Sulking", "strength": 0.1, "strengthPer": "life:Timescale_Minute",
       "responseCurve": "Linear",
       "scaledBy": [{ "quantity": "life:Gene_StressReactivity" }]
     },

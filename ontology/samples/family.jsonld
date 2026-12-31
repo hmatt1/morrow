@@ -96,13 +96,12 @@
       "bond": "Begins", "notWithin": 3,
       "onlyWhen": [
         { "expects": "life:Dimension_Fun", "about": "Other", "firsthand": true, "atLeast": 0.4 },
-        { "noneOf": [{ "circumstance": "life:Circumstance_NotGrown" }, { "circumstance": "life:Circumstance_HasPartner" }] }
+        { "noneOf": [{ "circumstance": "life:Circumstance_NotGrown" }] }
       ],
       "declinedWhen": [
         {
           "anyOf": [
-            { "expects": "life:Dimension_Fun", "about": "Doer", "firsthand": true, "below": 0.4 },
-            { "circumstance": "life:Circumstance_NotGrown" }, { "circumstance": "life:Circumstance_HasPartner" }
+            { "expects": "life:Dimension_Fun", "about": "Doer", "firsthand": true, "below": 0.4 }, { "circumstance": "life:Circumstance_NotGrown" }
           ]
         }
       ],
@@ -155,7 +154,7 @@
     {
       "@id": "life:WarningSign_Limping", "@type": "WarningSignDefinition",
       "summary": "A wound that is getting worse.",
-      "playerSees": "It drags a leg and hides its side.", "playerHint": "It is badly hurt. Dress its wounds, and keep it away from whoever did it."
+      "playerSees": "It drags one foot and hides its side.", "playerHint": "It is badly hurt. Dress its wounds, and keep it away from whoever did it."
     },
     {
       "@id": "life:Illness_Wounds", "@type": "IllnessDefinition",

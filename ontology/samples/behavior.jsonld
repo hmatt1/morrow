@@ -35,14 +35,14 @@
     {
       "@id": "life:Dimension_Constant", "@type": "DimensionDefinition",
       "summary": "Whether somebody stays around. It is held against one person and forgiven one person, and says nothing about anybody else.",
-      "learnsFrom": "life:State_Sulking", "goodWhen": "Falls", "credits": "Partner", "evidenceForHalf": 0.5, "fadesHalfLifeDays": 15, "kindShare": 0
+      "learnsFrom": "life:State_Reassurance", "goodWhen": "Rises", "credits": "Partner", "evidenceForHalf": 0.1, "fadesHalfLifeDays": 7, "kindShare": 0
     },
     {
       "@id": "life:Dimension_Praised", "@type": "DimensionDefinition",
-      "summary": "Whether something it shows is met with delight right afterwards. So it finds out which sign goes with what, and with whom.",
+      "summary": "Whether what it does because of a sign is met with kind words, a treat or a game right afterwards, by whom it did it for. So it finds out which sign goes with what, and with whom. Anything it can do can become a trick that way.",
       "learnsFrom": "life:State_Delight", "goodWhen": "Rises", "credits": ["Partner", "Answer"], "evidenceForHalf": 0.4,
       "fadesHalfLifeDays": 60, "kindShare": 0.4, "watchingShare": 0.4,
-      "delay": { "signal": "life:Signal_Performing", "hours": 0.05, "creditHalfLifeHours": 0.02, "uneventful": 0 }
+      "delay": { "hours": 0.05, "creditHalfLifeHours": 0.02, "uneventful": 0 }
     },
 
     {
@@ -205,11 +205,10 @@
     },
     {
       "@id": "life:Action_RunToMeet", "@type": "ActionDefinition",
-      "summary": "It runs up to somebody it has missed, at home or on a visit, and nudges them again and again.",
+      "summary": "It runs up to somebody it has missed, at home or on a visit, and nudges them again and again. By that alone nobody has been with it yet.",
       "performedBy": "Creature", "involves": "Other", "otherIs": ["Hatched", "Caretaker", "Guest"], "shortestSeconds": 10, "longestSeconds": 60,
       "emits": [
-        { "signal": "life:Signal_Novelty", "level": 0.5, "to": "Doer" },
-        { "signal": "life:Signal_Company", "level": 0.6, "to": "Doer" },
+        { "signal": "life:Signal_Exertion", "level": 0.2, "to": "Doer" },
         { "signal": "life:Signal_Company", "level": 0.6, "to": "Other" }
       ],
       "appeal": [{ "weight": 2, "scaledBy": [{ "quantity": "life:Reading_Missing", "about": "Other" }] }]
@@ -274,7 +273,8 @@
       ],
       "appeal": [
         { "weight": 0.2, "scaledBy": [{ "quantity": "life:State_Energy" }, { "quantity": "life:State_Tiredness", "inverted": true }] }
-      ]
+      ],
+      "hopes": [{ "seeks": "life:Dimension_Fun" }]
     },
     {
       "@id": "life:Action_Climb", "@type": "ActionDefinition",
@@ -330,7 +330,6 @@
       "performedBy": "Creature", "involves": "Other", "otherIs": ["Hatched", "Caretaker", "Guest"], "shortestSeconds": 5, "longestSeconds": 20, "effort": 0.1,
       "emits": [
         { "signal": "life:Signal_Tumbling", "level": 1, "to": "Doer" },
-        { "signal": "life:Signal_Performing", "level": 1, "to": "Doer" },
         { "signal": "life:Signal_Exertion", "level": 0.4, "to": "Doer" },
         { "signal": "life:Signal_TumblingSeen", "level": 1, "to": "Other", "scaledBy": [{ "quantity": "life:Trait_Tumbling", "of": "Doer" }] },
         { "signal": "life:Signal_TumblingSeen", "level": 1, "to": "Bystanders", "scaledBy": [{ "quantity": "life:Trait_Tumbling", "of": "Doer" }] },

@@ -127,7 +127,7 @@ life:contest a owl:ObjectProperty ;
 life:bond a owl:DatatypeProperty ;
     rdfs:domain life:ActionDefinition ;
     rdfs:range life:BondTurn ;
-    rdfs:comment "What it does to the bond between its Doer and its Other once it is Completed. Both must want it: the Doer by its onlyWhen, and the Other by not declining. On a visit each home answers for its own. A bond also ends when one of the two dies. Without this it changes nothing between them." .
+    rdfs:comment "What it does to the bond between its Doer and its Other once it is Completed. Both must want it: the Doer by its onlyWhen, and the Other by not declining. On a visit each home answers for its own. What Begins one is never done by somebody who has as many partners as the world's partnersAtOnce, nor with somebody who has. A bond is also over when one of the two dies, or when they do nothing together for bondsKeptDays. Without this it changes nothing between them." .
 
 life:answeredWithinSeconds a owl:DatatypeProperty ;
     rdfs:domain life:ActionDefinition ;
@@ -205,7 +205,7 @@ life:watchingShare a owl:DatatypeProperty ;
     rdfs:domain life:DimensionDefinition ;
     rdfs:range xsd:double ;
     life:unit life:Level ; life:moreMeans "more is learned by watching" ;
-    rdfs:comment "What a creature learns about the same cues from noticing what a push did to another, as a share of having felt it. Only when the state is visible, and the other's level moved that way overall in the step." .
+    rdfs:comment "What a creature learns about the same cues from noticing what a push did to another, as a share of having felt it. Only when the state is visible, and the other's level moved that way overall in the step. With a delay it learns about what the other has traces of: so whoever sees a trick praised learns which sign that was an answer to." .
 
 life:watchingScaledBy a owl:ObjectProperty ;
     rdfs:domain life:DimensionDefinition ;
@@ -215,7 +215,7 @@ life:watchingScaledBy a owl:ObjectProperty ;
 life:delay a owl:ObjectProperty ;
     rdfs:domain life:DimensionDefinition ;
     rdfs:range life:Delay ;
-    rdfs:comment "When it is there, credit goes to the traces of an earlier signal and not to what took part in the push." .
+    rdfs:comment "When it is there, credit goes to the traces of what was before, and not to what took part in the push." .
 
 life:DriveDefinition a owl:Class ;
     rdfs:subClassOf life:Definition ;
@@ -332,12 +332,12 @@ life:weight a owl:DatatypeProperty ;
 
 life:Hope a owl:Class ;
     rdfs:subClassOf life:Part ;
-    rdfs:comment "How an action can meet a need. For a drive that seeks the same dimension, it counts for the action as far as its roles in from, the action itself and, when there has just been a sign, the action as an answer to that are expected to be good. Two comforts beat one, but never count for more than the whole need." .
+    rdfs:comment "How an action can meet a need. For a drive that seeks the same dimension, it counts for the action as far as its roles in from, the action itself and, when there has just been a sign, the action as an answer to that are expected to be good. Two comforts beat one, but never count for more than the whole need. No action has to say that it could be a trick: as an answer to a sign every one counts for whoever seeks a dimension that credits an Answer, one done alone included." .
 
 life:from a owl:DatatypeProperty ;
     rdfs:domain life:Hope ;
     rdfs:range life:RoleBesidesDoer ;
-    rdfs:comment "The roles it is hoped for from." .
+    rdfs:comment "The roles it is hoped for from. Without any it is hoped for from doing it, as of an action done alone." .
 
 life:seeks a owl:ObjectProperty ;
     rdfs:domain [ a owl:Class ; owl:unionOf ( life:Hope life:DriveDefinition ) ] ;
@@ -346,7 +346,7 @@ life:seeks a owl:ObjectProperty ;
 
 life:Delay a owl:Class ;
     rdfs:subClassOf life:Part ;
-    rdfs:comment "That an outcome is felt long after its cause. The credit goes to the traces of a signal, more to a stronger and to a more recent one. Without a trace nothing is learned." .
+    rdfs:comment "That an outcome is felt after its cause is over. The credit goes to the traces of a signal, more to a stronger and to a more recent one. Without a signal the traces are what whoever learns did as an answer to a sign, whatever that was. Then only what came of it from the one it was done for counts: from whoever gave the sign, or was its partner in the answer. So nothing it does ever praises itself. Without a trace nothing is learned." .
 
 life:hours a owl:DatatypeProperty ;
     rdfs:domain life:Delay ;

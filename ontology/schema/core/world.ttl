@@ -85,10 +85,16 @@ life:action a owl:ObjectProperty ;
     rdfs:comment "The action it is about. An intent without one only wants to stop what its agent is doing." .
 
 life:startSecond a owl:DatatypeProperty ;
-    rdfs:domain [ a owl:Class ; owl:unionOf ( life:HappeningUnderWay life:Activity life:Visit life:Experience life:Bond ) ] ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:HappeningUnderWay life:Activity life:Occurrence life:Visit life:Experience life:Bond ) ] ;
     rdfs:range xsd:integer ;
     life:unit life:Seconds ; life:moreMeans "it started later" ;
-    rdfs:comment "When it started." .
+    rdfs:comment "When it started. An occurrence that never did has none. With it anybody can tell afterwards who was there and awake as something began, such as a sign." .
+
+life:localDay a owl:DatatypeProperty ;
+    life:optional true ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Hatching life:Relation life:DeathRecord life:Passing ) ] ;
+    rdfs:range xsd:string ;
+    rdfs:comment "The local date there was as it happened, or as this world heard of it: the year, the month and the day with dashes between them. It is saved as it is then, because nobody can tell later where its player was. Birthdays and all other days that come round are counted from it. Of a relation it is the day of metSecond." .
 
 life:endSecond a owl:DatatypeProperty ;
     rdfs:domain [ a owl:Class ; owl:unionOf ( life:HappeningUnderWay life:Activity life:AfterEffect ) ] ;
@@ -208,7 +214,7 @@ life:receiver a owl:ObjectProperty ;
 
 life:Occurrence a owl:Class ;
     rdfs:subClassOf life:Record ;
-    rdfs:comment "One action or happening that is over, or that never started." .
+    rdfs:comment "One action or happening that is over, or that never started. Whoever was in the same place as it began, and wasn't doing anything that dulls noticing, has noticed it." .
 
 life:event a owl:ObjectProperty ;
     rdfs:domain [ a owl:Class ; owl:unionOf ( life:Occurrence life:Experience ) ] ;
@@ -431,11 +437,11 @@ life:Calendar a owl:Class ;
 
 life:held a owl:ObjectProperty ;
     life:storedAs "OwnEntity" ;
-    life:identifiedBy ( life:happening life:heldFor life:heldWith ) ;
+    life:identifiedBy ( life:happening life:heldIn life:heldFor life:heldWith ) ;
     life:keptForGood true ;
     rdfs:domain life:Calendar ;
     rdfs:range life:HeldOccasion ;
-    rdfs:comment "How far each has come. There is one for each happening that comesOn a date, and for each creature and whoever it remembers one for each that is about somebody." .
+    rdfs:comment "How far each has come. There is one for each happening that comesOn a date, or one for each place when it reaches a Place, and for each creature and whoever it remembers one for each that is about somebody." .
 
 life:HeldOccasion a owl:Class ;
     rdfs:subClassOf life:Record ;
@@ -451,11 +457,15 @@ life:heldWith a owl:ObjectProperty ;
     rdfs:range life:Someone ;
     rdfs:comment "Whom that one met or lost on that day. Missing when nobody else has to do with it." .
 
-life:heldNumber a owl:DatatypeProperty ;
+life:heldIn a owl:ObjectProperty ;
     rdfs:domain life:HeldOccasion ;
-    rdfs:range xsd:integer ;
-    life:unit life:Count ; life:moreMeans "it has come round more often" ;
-    rdfs:comment "Which was the last: the year for one that comes on a date, and otherwise how many times it has come round. It only ever goes up, however the clock is set." .
+    rdfs:range life:Place ;
+    rdfs:comment "Which place it came to, when it comes to every place by itself. Missing when it is everywhere at once, or about somebody." .
+
+life:heldDay a owl:DatatypeProperty ;
+    rdfs:domain life:HeldOccasion ;
+    rdfs:range xsd:string ;
+    rdfs:comment "The local date on which it last fell, whether it was held or passed over: the year, the month and the day with dashes between them. No day up to this one ever counts again, however the clock is set and however often it is to come from now on. It never goes back." .
 
 life:AfterEffects a owl:Class ;
     rdfs:subClassOf life:Component ;

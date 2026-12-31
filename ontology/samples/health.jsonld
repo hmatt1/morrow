@@ -17,7 +17,7 @@
     {
       "@id": "life:WarningSign_Sneezing", "@type": "WarningSignDefinition",
       "summary": "A cold running its course.",
-      "playerSees": "It sneezes, and its nose runs.", "playerHint": "It has a cold, and others can catch it. Medicine will help."
+      "playerSees": "It sneezes again and again, and each time all of it jumps.", "playerHint": "It has a cold, and others can catch it. Medicine will help."
     },
     {
       "@id": "life:WarningSign_Fading", "@type": "WarningSignDefinition",

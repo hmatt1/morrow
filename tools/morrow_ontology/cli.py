@@ -46,6 +46,7 @@ STAGES: list[tuple[str, list[Check]]] = [
         "Contracts",
         [
             structure.check_systems,
+            structure.check_systems_know_enough,
             structure.check_eggs_are_safe,
             structure.check_only_pethood_protects,
             structure.check_illnesses_reach_whom_they_are_for,

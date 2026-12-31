@@ -202,7 +202,7 @@ life:DeathRecordShape a sh:NodeShape ;
     sh:targetClass life:DeathRecord ;
     sh:closed true ;
     sh:ignoredProperties ( rdf:type ) ;
-    sh:property life:SecondField ;
+    sh:property life:SecondField , life:LocalDayField ;
     sh:property [ sh:path life:ofOldAge ; sh:datatype xsd:boolean ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:diedOf ; sh:datatype xsd:integer ; sh:maxCount 1 ] .
 
@@ -224,6 +224,16 @@ life:OldAgeShape a sh:NodeShape ;
     sh:property [ sh:path life:fullLifeDays ; sh:datatype xsd:double ; sh:minCount 1 ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:longerBy ; sh:class life:MoreLife ] ;
     sh:property [ sh:path life:nearDays ; sh:datatype xsd:double ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:OnlyWhatLastsRule a sh:NodeShape ;
+    sh:targetClass life:MoreLife ;
+    life:enforces life:Game5 ;
+    sh:message "Only what somebody inherited and what they have become over a long time gives them more days: genes and traits, and never less of one. Nothing a bite or a bad day changes brings an end nearer." ;
+    sh:and (
+        [ sh:property [ sh:path ( life:scaledBy life:quantity ) ; sh:or ( [ sh:class life:GeneDefinition ] [ sh:class life:TraitDefinition ] ) ] ]
+        [ sh:property [ sh:path ( life:scaledBy life:expects ) ; sh:maxCount 0 ] ]
+        [ sh:not [ sh:property [ sh:path ( life:scaledBy life:inverted ) ; sh:hasValue true ] ] ]
+    ) .
 
 life:MoreLifeShape a sh:NodeShape ;
     sh:targetClass life:MoreLife ;

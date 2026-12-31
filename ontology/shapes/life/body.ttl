@@ -134,6 +134,12 @@ life:RegionTestShape a sh:NodeShape ;
     sh:ignoredProperties ( rdf:type ) ;
     sh:property [ sh:path life:growsFrom ; sh:class life:RegionDefinition ; sh:minCount 1 ; sh:maxCount 1 ] .
 
+life:ItselfTestShape a sh:NodeShape ;
+    sh:targetClass life:ItselfTest ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property [ sh:path life:bodyItself ; sh:datatype xsd:boolean ; sh:minCount 1 ; sh:maxCount 1 ] .
+
 # =============================================================================
 # Readings
 # =============================================================================
@@ -191,7 +197,16 @@ life:BetweenTwoShape a sh:NodeShape ;
     sh:closed true ;
     sh:ignoredProperties ( rdf:type ) ;
     sh:property [ sh:path life:tie ; sh:datatype life:Tie ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:easesHalfLifeDays ; sh:datatype xsd:double ; sh:minExclusive 0.0 ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:caredFor ; sh:class life:DimensionDefinition ; sh:maxCount 1 ] .
+
+life:LongingEasesRule a sh:NodeShape ;
+    sh:targetClass life:BetweenTwo ;
+    sh:message "Nobody misses anybody for ever, so a tie that is Apart says in easesHalfLifeDays how that eases. No other tie has it." ;
+    sh:xone (
+        [ sh:property [ sh:path life:tie ; sh:hasValue "Apart"^^life:Tie ] ; sh:property [ sh:path life:easesHalfLifeDays ; sh:minCount 1 ] ]
+        [ sh:not [ sh:property [ sh:path life:tie ; sh:hasValue "Apart"^^life:Tie ] ] ; sh:property [ sh:path life:easesHalfLifeDays ; sh:maxCount 0 ] ]
+    ) .
 
 life:RatioShape a sh:NodeShape ;
     sh:targetClass life:Ratio ;
@@ -231,7 +246,7 @@ life:ScaffoldShape a sh:NodeShape ;
     sh:closed true ;
     sh:ignoredProperties ( rdf:type ) ;
     sh:property life:BlockField ;
-    sh:property [ sh:path life:grownFrom ; sh:datatype life:WhichOfTwo ; sh:minCount 1 ; sh:maxCount 1 ] .
+    sh:property [ sh:path life:grownFrom ; sh:datatype life:VariantsGrownFrom ; sh:minCount 1 ; sh:maxCount 1 ] .
 
 life:CommittedMeasureShape a sh:NodeShape ;
     sh:targetClass life:CommittedMeasure ;

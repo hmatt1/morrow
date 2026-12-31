@@ -150,7 +150,7 @@ life:chancePerHour a owl:DatatypeProperty ;
 life:comesOn a owl:ObjectProperty ;
     rdfs:domain life:HappeningDefinition ;
     rdfs:range life:Occasion ;
-    rdfs:comment "The days it comes on, by local time, instead of by chance. It begins as such a day does and comes exactly once for each, whatever the clock does and whether or not the phone was on. When a day is passed over, by travel or because its onlyWhen didn't pass, it can still come the day after, and then no more. What was before the world, or before the game had it, is never made up for." .
+    rdfs:comment "The days it comes on, by local time, instead of by chance. It begins as such a day does and comes exactly once for each, whatever the clock does, however often it is to come, and whether or not the phone was on. When a day is passed over, by travel or because its onlyWhen didn't pass, it can still come the day after, and then no more. What was before the world, or before the game had it, is never made up for." .
 
 life:Occasion a owl:Class ;
     rdfs:subClassOf life:Part ;
@@ -159,7 +159,7 @@ life:Occasion a owl:Class ;
 life:DateOfYear a owl:Class ;
     rdfs:subClassOf life:Occasion ;
     life:recognizedBy life:onDate ;
-    rdfs:comment "One day in every year, the same for the whole world, such as a holiday." .
+    rdfs:comment "One day in every year, the same for the whole world, such as a holiday. A happening that reaches a Place comes to every place on it, once each." .
 
 life:onDate a owl:DatatypeProperty ;
     rdfs:domain life:DateOfYear ;
@@ -169,7 +169,7 @@ life:onDate a owl:DatatypeProperty ;
 life:Anniversary a owl:Class ;
     rdfs:subClassOf life:Occasion ;
     life:recognizedBy life:dayOf ;
-    rdfs:comment "A day that comes round for one creature because of what happened to it then. That one is the Doer of it, and Self in its tests. For Met and Lost, whoever that was with is the Other, wherever they are. They take no part in it and get no credit for it. It comes only while the creature lives." .
+    rdfs:comment "A day that comes round for one creature because of what happened to it then. That one is the Doer of it, and Self in its tests. For Met and Lost, whoever that was with is the Other, wherever they are. They take no part in it and get no credit for it. It is counted from the local date there was as it happened, so it moves with nobody who travels. That day itself is none: the first comes everyMonths after it. It comes only while the creature lives." .
 
 life:dayOf a owl:DatatypeProperty ;
     rdfs:domain life:Anniversary ;
@@ -274,6 +274,18 @@ life:experiencesKeptHours a owl:DatatypeProperty ;
     rdfs:range xsd:double ;
     life:unit life:Hours ; life:moreMeans "a creature keeps the whole of its days for longer" ;
     rdfs:comment "How long a creature keeps every experience, for whatever reason it may be kept after that." .
+
+life:partnersAtOnce a owl:DatatypeProperty ;
+    rdfs:domain life:WorldRulesDefinition ;
+    rdfs:range xsd:integer ;
+    life:unit life:Count ; life:moreMeans "somebody can have more partners at a time" ;
+    rdfs:comment "How many partners a creature can have at once. Whoever has that many begins no other bond. When a home is told of one that would be one too many, the bond its own creature has by then stays, and the other has ended, in both homes." .
+
+life:bondsKeptDays a owl:DatatypeProperty ;
+    rdfs:domain life:WorldRulesDefinition ;
+    rdfs:range xsd:double ;
+    life:unit life:Days ; life:moreMeans "partners who don't meet stay partners for longer" ;
+    rdfs:comment "How long two stay partners who do nothing together any more. After that the bond has ended by itself, for each of them, and nobody decided it. What was is remembered." .
 
 life:sightingsKept a owl:DatatypeProperty ;
     rdfs:domain life:WorldRulesDefinition ;

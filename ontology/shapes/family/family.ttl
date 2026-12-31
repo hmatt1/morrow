@@ -158,14 +158,23 @@ life:SharedEventShape a sh:NodeShape ;
     sh:closed true ;
     sh:ignoredProperties ( rdf:type ) ;
     sh:property life:EventNumberField ;
-    sh:property life:HowWellField ;
+    sh:property [ sh:path life:howTheyDid ; sh:class life:SideDid ] ;
     sh:property life:LastedSecondsField ;
     sh:property [ sh:path life:played ; sh:class life:ActionDefinition ; sh:minCount 1 ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:didBetter ; sh:datatype life:WhichOfTwo ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:bondTurns ; sh:datatype xsd:integer ; sh:minInclusive 1 ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:withThing ; sh:datatype xsd:integer ; sh:minInclusive 1 ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:doneBy ; sh:datatype life:WhichOfTwo ; sh:minCount 1 ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:secondsIn ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:outcome ; sh:datatype life:Outcome ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:SideDidShape a sh:NodeShape ;
+    sh:targetClass life:SideDid ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:HowWellField ;
+    sh:property [ sh:path life:whichSide ; sh:datatype life:WhichOfTwo ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:didWell ; sh:datatype xsd:double ; sh:maxCount 1 ] .
 
 life:VisitThingShape a sh:NodeShape ;
     sh:targetClass life:VisitThing ;
@@ -191,6 +200,15 @@ life:ThingBroughtShape a sh:NodeShape ;
     sh:ignoredProperties ( rdf:type ) ;
     sh:property life:VisitKeyField , life:BringsAlongField ;
     sh:property [ sh:path life:ourThing ; sh:class life:Thing ; sh:maxCount 1 ] .
+
+life:BondToldShape a sh:NodeShape ;
+    sh:targetClass life:BondTold ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property [ sh:path life:bondOf ; sh:datatype xsd:string ; sh:minLength 1 ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:bondWith ; sh:datatype xsd:string ; sh:minLength 1 ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:bondTurns ; sh:datatype xsd:integer ; sh:minInclusive 1 ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:hasDied ; sh:datatype xsd:boolean ; sh:maxCount 1 ] .
 
 life:VisitEndsShape a sh:NodeShape ;
     sh:targetClass life:VisitEnds ;

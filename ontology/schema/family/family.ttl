@@ -134,6 +134,18 @@ life:seenSecond a owl:DatatypeProperty ;
     life:unit life:Seconds ; life:moreMeans "it was met more recently" ;
     rdfs:comment "When that was. Missing while lastSeen is." .
 
+life:Passing a owl:Class ;
+    rdfs:subClassOf life:Component ;
+    life:ownedBy life:Outsider ;
+    rdfs:comment "That somebody from elsewhere has died, as far as this world has heard. Another home only says so of somebody who was a partner here. When they come on a visit after all, from a copy of their world in which they live, it is taken back." .
+
+life:heardSecond a owl:DatatypeProperty ;
+    life:optional true ;
+    rdfs:domain life:Passing ;
+    rdfs:range xsd:integer ;
+    life:unit life:Seconds ; life:moreMeans "it was heard more recently" ;
+    rdfs:comment "When this world heard it. Missing while it hasn't." .
+
 life:Appearance a owl:Class ;
     rdfs:subClassOf life:Record ;
     rdfs:comment "What could be seen of somebody at one moment: enough to draw it, and nothing it knows or carries." .

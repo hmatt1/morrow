@@ -58,7 +58,7 @@ life:BlockDefinition a owl:Class ;
 life:scaffoldExpression a owl:DatatypeProperty ;
     rdfs:domain life:BlockDefinition ;
     rdfs:range life:ScaffoldExpression ;
-    rdfs:comment "Which of a creature's two variants of the block its body grows from. The sprouts of the two are never mixed. The other variant stays in the genome, and can come back in a descendant. A block whose sprouts nobody has can leave it out." .
+    rdfs:comment "What a creature's body grows from when its two variants of the block differ: one of them, or both when it is the body itself. Whatever doesn't show stays in the genome, and can come back in a descendant. A block whose sprouts nobody has can leave it out." .
 
 # =============================================================================
 # What a founder begins with
@@ -134,7 +134,7 @@ life:quality a owl:ObjectProperty ;
 life:onRegion a owl:ObjectProperty ;
     rdfs:domain [ a owl:Class ; owl:unionOf ( life:FoundingSprout life:Sprout life:BodyPart ) ] ;
     rdfs:range life:RegionDefinition ;
-    rdfs:comment "The region of the core it is attached to. Either this or onSprout. On a core without that region it stays in the genome and doesn't grow. With neither it is the body itself: how the core is shaped, holds itself and is colored. A species has one such sprout at most, and it is never mirrored, copied, lost or grown on." .
+    rdfs:comment "The region of the core it is attached to. Either this or onSprout. On a core without that region it stays in the genome and doesn't grow. With neither it is the body itself: how the core is shaped, holds itself and is colored. A species has one such sprout at most, in the same block and at the same address as in any other, and it is never mirrored, copied, lost or grown on." .
 
 life:onSprout a owl:DatatypeProperty ;
     rdfs:domain [ a owl:Class ; owl:unionOf ( life:FoundingSprout life:Sprout life:BodyPart ) ] ;
@@ -206,7 +206,7 @@ life:mutationSize a owl:DatatypeProperty ;
     rdfs:domain life:MutationDefinition ;
     rdfs:range xsd:double ;
     life:unit life:Level ; life:moreMeans "what changes changes further" ;
-    rdfs:comment "The furthest it can take a level, or each coordinate of a sprout's place, up or down. When several happen to the same one they are added up first. Only a Shift and a Move have one." .
+    rdfs:comment "The furthest it can take a level, or each coordinate of a sprout's place, up or down, and how far from its original a copied sprout can sit. When several happen to the same one they are added up first. A Shift and a Move have one, and so has a Copy of Sprouts." .
 
 # =============================================================================
 # A saved genome

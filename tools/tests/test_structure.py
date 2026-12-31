@@ -625,8 +625,10 @@ BODIES = {
         back(lambda bud: bud.update(onSprout="bud")), "foundsSprouts[0]: A sprout or part is attached to one thing"
     ),
     "a sprout on nothing": Case(back(lambda bud: bud.pop("onRegion")), "foundsSprouts[0]: A sprout or part is attached to one thing"),
-    "a shift of no size": Case(add_mutation(does="Shift", appliesTo="Alleles"), "Mutation_New: Only a Shift and a Move go some way"),
-    "a copy of some size": Case(add_mutation(does="Copy", appliesTo="Alleles", mutationSize=0.1), "Mutation_New: Only a Shift and a Move"),
+    "a shift of no size": Case(add_mutation(does="Shift", appliesTo="Alleles"), "Mutation_New: A Shift and a Move go some way"),
+    "a copy of some size": Case(
+        add_mutation(does="Copy", appliesTo="Alleles", mutationSize=0.1), "Mutation_New: A Shift and a Move go some way"
+    ),
     "a gene that moves": Case(add_mutation(does="Move", appliesTo="Alleles", mutationSize=0.1), "Mutation_New: Only a sprout is attached"),
     "a gene that branches": Case(add_mutation(does="Extend", appliesTo="Alleles"), "Mutation_New: Only a sprout is attached anywhere"),
     "a gene in a sprout": Case(
@@ -816,6 +818,12 @@ LOOKS = {
     ),
     "a look that a part can cover": Case(
         lambda c: c.set("Expression_Tired", region=CROWN), "State_Tiredness could be there and not show on Species_Morrow"
+    ),
+    # A core has a shape, and its feet can be out of sight. A feeling may show there alone, and what kills may not.
+    "a deadly wound that only the feet show": Case(
+        lambda c: c.remove("Expression_Swaying"),
+        "WarningSign_Limping could be there and not show on Species_Morrow: give it an expression of the whole creature",
+        "check_everything_shows",
     ),
     "an illness nobody can see": Case(
         lambda c: c.remove("Expression_Shivering"), "WarningSign_Shivering could be there and not show on Species_Morrow"

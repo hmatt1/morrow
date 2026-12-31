@@ -39,7 +39,7 @@ FREE = """
     fadesHalfLifeDays kindShare lastingShare watchingShare boredomStep boredomHalfLifeHours weight howMany hours creditHalfLifeHours
     uneventful deepestBranching additionsPerPassing founderMean founderSpread joinsAt leaningCounts mutationChance mutationSize
     whenNone notWithin mostInWorld along around leaning turned answeredWithinSeconds
-    luck mostRivals everyMonths fullLifeDays moreDays nearDays
+    luck mostRivals everyMonths fullLifeDays moreDays nearDays partnersAtOnce bondsKeptDays easesHalfLifeDays
 """.split()
 
 # What can't be scaled one way, and why. The first two are a rule of the game. The rest is what the definitions say of themselves: that
@@ -221,7 +221,6 @@ HONEST = {
     "an illness of eggs that its systems know of": lambda c: (
         c.lift("Game10"),
         c.set("Illness_Cold", during="Both"),
-        c.set("Expression_Sneezing", region=None),
         c.set("State_Infection", during="Both"),
         c.set("Influence_ColdAirOnInfection", during="Both"),
         c.set("System_Sickening", during="Both"),

@@ -86,7 +86,6 @@
                 { "quality": "life:Channel_Length", "founderMean": 0.4, "founderSpread": 0.3 },
                 { "quality": "life:Channel_Width", "founderMean": 0.5, "founderSpread": 0.3 },
                 { "quality": "life:Channel_Bend", "founderMean": 0.2, "founderSpread": 0.2 },
-                { "quality": "life:Channel_Down", "founderMean": 0.4, "founderSpread": 0.3 },
                 { "quality": "life:Channel_Hue", "founderMean": 0.5, "founderSpread": 0.5 }
               ]
             }
@@ -162,8 +161,8 @@
     { "@id": "life:Block_Habits", "@type": "BlockDefinition", "summary": "When it is awake, what it likes to eat, how quickly it picks up a trick and how old it can get." },
     {
       "@id": "life:Block_Core", "@type": "BlockDefinition",
-      "summary": "The body itself: how tall, broad and wound it is, how upright it stands, its down and its color. It is that of one parent or the other.",
-      "scaffoldExpression": "Fuller"
+      "summary": "The body itself: how tall, broad and wound it is, how upright it stands, and its color. It takes after both parents, each time halfway between the two. How large all of it is, and how thick its coat, are traits of their own.",
+      "scaffoldExpression": "Blended"
     },
     {
       "@id": "life:Block_Face", "@type": "BlockDefinition",
@@ -179,12 +178,12 @@
 
     {
       "@id": "life:Channel_Length", "@type": "GrowthChannelDefinition",
-      "summary": "How long a part is.",
+      "summary": "How long a part is, or how tall the body itself is for its breadth.",
       "primitive": "Length", "developsDuring": "life:Window_PartGrowth", "startingLevel": 0.05, "halfLifeHours": 240
     },
     {
       "@id": "life:Channel_Width", "@type": "GrowthChannelDefinition",
-      "summary": "How broad a part is.",
+      "summary": "How broad a part is, or the body itself for its height.",
       "primitive": "Width", "developsDuring": "life:Window_PartGrowth", "startingLevel": 0.1, "halfLifeHours": 240
     },
     {
@@ -199,7 +198,7 @@
     },
     {
       "@id": "life:Channel_Down", "@type": "GrowthChannelDefinition",
-      "summary": "How thick the down on a part is. It thickens in the cold for as long as it lives, on a part that went that way.",
+      "summary": "How thick the down on a part is. That of the body itself is its coat, a trait. It thickens in the cold for as long as it lives, on a part that went that way.",
       "primitive": "Cover", "developsDuring": "life:Window_Lifelong", "startingLevel": 0, "halfLifeHours": 480
     },
     {
@@ -259,7 +258,7 @@
       "does": "Shift", "appliesTo": "Sprouts", "onlyTo": "life:Channel_Hue", "mutationChance": 0.2, "mutationSize": 0.3
     },
     { "@id": "life:Mutation_SproutMove", "@type": "MutationDefinition", "summary": "A part sits or points a little differently.", "does": "Move", "appliesTo": "Sprouts", "mutationChance": 0.05, "mutationSize": 0.1 },
-    { "@id": "life:Mutation_SproutCopy", "@type": "MutationDefinition", "summary": "There is another part beside one.", "does": "Copy", "appliesTo": "Sprouts", "mutationChance": 0.02 },
+    { "@id": "life:Mutation_SproutCopy", "@type": "MutationDefinition", "summary": "There is another part beside one.", "does": "Copy", "appliesTo": "Sprouts", "mutationChance": 0.02, "mutationSize": 0.08 },
     { "@id": "life:Mutation_SproutExtend", "@type": "MutationDefinition", "summary": "A part branches, with another at its end.", "does": "Extend", "appliesTo": "Sprouts", "mutationChance": 0.02 },
     { "@id": "life:Mutation_SproutLoss", "@type": "MutationDefinition", "summary": "A part that nothing grows on is left out.", "does": "Lose", "appliesTo": "Sprouts", "mutationChance": 0.01 },
 
@@ -301,18 +300,13 @@
     },
     {
       "@id": "life:Reading_Missing", "@type": "ReadingDefinition",
-      "summary": "How much it misses somebody: the longer they did nothing together, and the more it has come to rely on them.",
-      "reckonedFrom": { "tie": "Apart", "caredFor": "life:Dimension_Comforting" }, "fullAt": 3
+      "summary": "How much it misses somebody: the longer they did nothing together, and the more it has come to like being with them. When they don't come back that eases over the months.",
+      "reckonedFrom": { "tie": "Apart", "caredFor": "life:Dimension_Fun", "easesHalfLifeDays": 30 }, "fullAt": 6
     },
     {
       "@id": "life:Reading_Partnership", "@type": "ReadingDefinition",
       "summary": "For how long it has had a partner.",
       "reckonedFrom": { "tie": "Partners" }, "fullAt": 30
-    },
-    {
-      "@id": "life:Circumstance_HasPartner", "@type": "CircumstanceDefinition",
-      "summary": "It has a partner, wherever that lives.",
-      "onlyWhen": [{ "quantity": "life:Reading_Partnership", "atLeast": 0 }]
     },
     {
       "@id": "life:Circumstance_NotGrown", "@type": "CircumstanceDefinition",

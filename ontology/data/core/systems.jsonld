@@ -5,15 +5,15 @@
       "@id": "life:System_Receiving", "@type": "System",
       "summary": "Applies this second's inputs in order: what the player asks, and what other phones tell.",
       "systemStatus": "Planned", "phase": "Boundary", "order": 10, "runsFor": "life:World",
-      "sourcePath": "Sources/LifeSimulation/Receiving.swift", "reads": ["life:Origin", "life:Crowd", "life:Branch", "life:Death", "life:CurrentActivity", "life:Hatching", "life:Genome", "life:TraitLevels", "life:Body", "life:CommittedBody", "life:Impressions", "life:Exposures", "life:Occurrences", "life:Relations"],
-      "writes": ["life:Clock", "life:PendingInputs", "life:Identity", "life:Lineage", "life:LastSeen", "life:CreatureKind", "life:ThingKind", "life:PlaceKind", "life:Beginning", "life:StateLevels", "life:Whereabouts", "life:Gone", "life:CurrentIntent", "life:Ailments", "life:LastDays", "life:Pethood", "life:PetName", "life:Portraits", "life:HomeKind", "life:HomePolicy", "life:PartOfHome", "life:Reservations", "life:Deliveries", "life:Visits", "life:Offers", "life:Pairings", "life:Settled", "life:Emergencies", "life:Passages"]
+      "sourcePath": "Sources/LifeSimulation/Receiving.swift", "reads": ["life:Origin", "life:Crowd", "life:Branch", "life:Death", "life:CurrentActivity", "life:Hatching", "life:Genome", "life:TraitLevels", "life:Body", "life:CommittedBody", "life:Impressions", "life:Exposures", "life:Occurrences"],
+      "writes": ["life:Relations", "life:Passing", "life:Clock", "life:PendingInputs", "life:Identity", "life:Lineage", "life:LastSeen", "life:CreatureKind", "life:ThingKind", "life:PlaceKind", "life:Beginning", "life:StateLevels", "life:Whereabouts", "life:Gone", "life:CurrentIntent", "life:Ailments", "life:LastDays", "life:Pethood", "life:PetName", "life:Portraits", "life:HomeKind", "life:HomePolicy", "life:PartOfHome", "life:Reservations", "life:Deliveries", "life:Visits", "life:Offers", "life:Pairings", "life:Settled", "life:Emergencies", "life:Passages"]
     },
     {
       "@id": "life:System_Resolving", "@type": "System",
       "summary": "Ends what is over, lets out whoever is in something that is gone, settles what everyone wants to do, and moves, makes and uses up things.",
       "systemStatus": "Planned", "phase": "Boundary", "order": 30, "runsFor": "life:World",
       "sourcePath": "Sources/LifeSimulation/Resolving.swift",
-      "reads": ["life:Clock", "life:CreatureKind", "life:PlaceKind", "life:Beginning", "life:Hatching", "life:Genome", "life:TraitLevels", "life:Body", "life:CommittedBody", "life:Impressions", "life:Exposures", "life:Death", "life:Ailments", "life:PartOfHome", "life:Reservations", "life:Crowd", "life:LastSeen", "life:Relations"],
+      "reads": ["life:Clock", "life:CreatureKind", "life:PlaceKind", "life:Beginning", "life:Hatching", "life:Genome", "life:TraitLevels", "life:Body", "life:CommittedBody", "life:Impressions", "life:Exposures", "life:Death", "life:Passing", "life:Ailments", "life:PartOfHome", "life:Reservations", "life:Crowd", "life:LastSeen", "life:Relations", "life:Identity", "life:Lineage"],
       "writes": ["life:ThingKind", "life:StateLevels", "life:Whereabouts", "life:Gone", "life:CurrentIntent", "life:CurrentActivity", "life:AfterEffects", "life:Occurrences", "life:Sightings", "life:Emergencies", "life:Visits", "life:Passages"],
       "usesChance": true
     },
@@ -22,7 +22,7 @@
       "summary": "Starts and ends happenings with what they make, birthdays and holidays among them, then works out every exposure for the coming step.",
       "systemStatus": "Planned", "phase": "Boundary", "order": 60, "runsFor": "life:World",
       "sourcePath": "Sources/LifeSimulation/Surrounding.swift",
-      "reads": ["life:Origin", "life:Clock", "life:CreatureKind", "life:PlaceKind", "life:Beginning", "life:Hatching", "life:Genome", "life:TraitLevels", "life:Body", "life:CommittedBody", "life:Impressions", "life:Gone", "life:Death", "life:CurrentActivity", "life:AfterEffects", "life:Ailments", "life:Emergencies", "life:Visits", "life:PartOfHome", "life:Reservations", "life:Crowd", "life:LastSeen", "life:Passages", "life:Relations"],
+      "reads": ["life:Origin", "life:Clock", "life:CreatureKind", "life:PlaceKind", "life:Beginning", "life:Hatching", "life:Genome", "life:TraitLevels", "life:Body", "life:CommittedBody", "life:Impressions", "life:Gone", "life:Death", "life:Passing", "life:CurrentActivity", "life:AfterEffects", "life:Ailments", "life:Emergencies", "life:Visits", "life:PartOfHome", "life:Reservations", "life:Crowd", "life:LastSeen", "life:Passages", "life:Relations"],
       "writes": ["life:HappeningsUnderWay", "life:Calendar", "life:Occurrences", "life:Exposures", "life:ThingKind", "life:StateLevels", "life:Whereabouts"], "usesChance": true
     },
     {

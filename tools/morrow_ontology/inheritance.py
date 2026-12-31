@@ -44,6 +44,9 @@ def block_problems(o: Ontology, block: Entry) -> Iterator[str]:
         yield f"{where} has two occurrences at {address}, and an address belongs to one"
     if found and o.entry(block["block"])["scaffoldExpression"] is None:
         yield f"{where} has sprouts, so {block['block']} must say in scaffoldExpression which of two variants a body grows from"
+    if found and o.entry(block["block"])["scaffoldExpression"] == "Blended" and not all(map(is_core, found.values())):
+        part = next(sprout for sprout in block[sprouts] if not is_core(sprout))
+        yield f"{part.label} is in {block['block']}, which is Blended, but only the body itself can grow from both its parents' variants"
     for sprout in block[sprouts]:
         for quality in repeated(level["quality"] for level in sprout[levels]):
             yield f"{sprout.label} gives {quality} twice"
@@ -55,6 +58,9 @@ def block_problems(o: Ontology, block: Entry) -> Iterator[str]:
             yield f"{sprout.label} is attached to itself, in a circle"
         if is_core(sprout) and (ways := [one["quality"] for one in sprout[levels] if o.is_kind_of(one["quality"], "DirectionDefinition")]):
             yield f"{sprout.label} is the body itself, which goes no way, but it leans to {ways[0]}"
+        source = found.get(sprout.get("copiedFrom") or "")
+        if source is not None and all(sprout[key] == source[key] for key in ("onRegion", "onSprout", "along", "around")):
+            yield f"{sprout.label} sits exactly where {source['address']} does, but a copy sits beside what it was made from"
 
 
 def line_of(sprout: Entry, others: Mapping[str, Entry]) -> list[Entry]:
@@ -84,6 +90,39 @@ def root(sprout: Entry, others: Mapping[str, Entry]) -> Entry:
 def is_twice(sprout: Entry, others: Mapping[str, Entry]) -> bool:
     """Whether its part is there on both sides, because it is mirrored or something it is on is."""
     return any(one["mirrored"] for one in line_of(sprout, others))
+
+
+def shorter_way(one: float, other: float) -> float:
+    """How far it is from one place on a circle to another by the shorter way: below 0 when that goes back past the beginning."""
+    return (other - one + 0.5) % 1.0 - 0.5
+
+
+def round_channels(o: Ontology) -> set[str]:
+    """The channels that measure a place on a circle."""
+    round_ones = {str(name) for name in o.schema.objects(LIFE.Primitive, LIFE.goesRound)}
+    return {channel.name for channel in o.all("GrowthChannelDefinition") if channel["primitive"] in round_ones}
+
+
+def halfway(o: Ontology, one: Entry, other: Entry) -> dict[str, float]:
+    """What the body itself grows toward when it takes after both parents: for each measure what lies halfway between their two sprouts,
+    and how it leans and turns. What only one of them speaks of goes by that one."""
+    says = [
+        {
+            "leaning": sprout["leaning"],
+            "turned": sprout["turned"],
+            **{level["quality"]: level["level"] for level in sprout["inheritedLevels"]},
+        }
+        for sprout in (one, other)
+    ]
+    goes_round = {"turned", *round_channels(o)}
+
+    def between(name: str) -> float:
+        first, second = (each.get(name, says[1 - i].get(name)) for i, each in enumerate(says))
+        # Measured from the lower one, so that it comes to the same whichever parent is named first.
+        low, high = sorted((first, second))
+        return (low + shorter_way(low, high) / 2) % 1.0 if name in goes_round else (low + high) / 2
+
+    return {name: between(name) for name in {**says[0], **says[1]}}
 
 
 def means(occurrence: Entry) -> str:
@@ -131,7 +170,23 @@ def check_founders(o: Ontology) -> list[str]:
         if not unreadable:
             problems += [f"{at(o, species.name)} {problem}" for problem in misfits(o, species)]
         problems += [at(o, problem) for problem in other_meanings(blocks, meant)]
-    return problems
+    return problems + bodies_apart(o)
+
+
+def bodies_apart(o: Ontology) -> list[str]:
+    """Where two species have the body itself in different blocks, or at different addresses. Any two can have young together, and a child
+    of such two would inherit two bodies, or none."""
+    found: dict[tuple[str, str], str] = {}
+    for species in o.all("SpeciesDefinition"):
+        for block in species["foundsWith"]:
+            for sprout in (one for one in block["foundsSprouts"] if is_core(one)):
+                found.setdefault((block["block"], sprout["address"]), sprout.label)
+    (first, *others) = found or [None]
+    return [
+        f"{at(o, found[place])} is the body itself at {' '.join(place)}, but {found[first]} has it at {' '.join(first)}: any two can have "
+        "young together, so all species have it in one place"
+        for place in others
+    ]
 
 
 def misfits(o: Ontology, species: Entry) -> Iterator[str]:
@@ -157,8 +212,7 @@ def misfits(o: Ontology, species: Entry) -> Iterator[str]:
 
 def check_circles_of_color(o: Ontology) -> list[str]:
     """Nothing reckons with how much there is of a measure that goes round, or shares it out: at the end of a circle is its beginning."""
-    round_ones = {str(name) for name in o.schema.objects(LIFE.Primitive, LIFE.goesRound)}
-    channels = {channel.name for channel in o.all("GrowthChannelDefinition") if channel["primitive"] in round_ones}
+    round_ones, channels = {str(name) for name in o.schema.objects(LIFE.Primitive, LIFE.goesRound)}, round_channels(o)
     used = [(r.label, name) for r in o.all("ReadingDefinition") for name in r["reckonedFrom"].get("multiplies") or ()]
     used += [(use.label, use["channel"]) for a in o.all("AllocationDefinition") for use in a["uses"]]
     why = "but that is a place on a circle, and there is no more or less of one"
@@ -406,7 +460,7 @@ def body_problems(o: Ontology, i: Holder) -> Iterator[str]:
         if block not in grown:
             yield f"{part.label} is there, but scaffolds doesn't say which of its two variants of {block} it grows from"
         else:
-            yield from ungrown(i, part, grown[block])
+            yield from ungrown(o, i, part, grown[block])
         for key, name in (("measures", "channel"), ("evidence", "direction")):
             yield from (f"{part.label}.{key} gives {twice} twice" for twice in repeated(one[name] for one in part[key]))
     for name in ("committedMeasures", "committedDirections", "committedJoins"):
@@ -446,8 +500,25 @@ def in_circle(part: Entry, parts: dict[PartKey, Entry]) -> bool:
     return False
 
 
-def ungrown(i: Holder, part: Entry, grown_from: str) -> Iterator[str]:
-    """Whether the variant a body grows from has the sprout of a part, attached as it is and there as often."""
+def ungrown(o: Ontology, i: Holder, part: Entry, grown_from: str) -> Iterator[str]:
+    """Whether the variant a body grows from has the sprout of a part, attached as it is and there as often. The body itself can grow from
+    both, and then it leans halfway between them."""
+    if grown_from == "Both":
+        sets = [i.has(name) for name in ("firstSet", "secondSet")]
+        found = [
+            next((s for b in one["blocks"] if b["block"] == part["block"] for s in b["sprouts"] if s["address"] == part["address"]), None)
+            for one in sets
+            if one
+        ]
+        if not is_core(part):
+            yield f"{part.label} grows from both variants of {part['block']}, but only the body itself ever does"
+        elif len(found) == 2 and None in found:
+            yield f"{part.label} grows from both variants of {part['block']}, but only one of its sets has {part['address']}"
+        elif len(found) == 2:
+            wanted = halfway(o, *found)
+            off = [name for name in ("leaning", "turned") if abs(shorter_way(part[name], wanted[name])) > NEARLY]
+            yield from (f"{part.label}.{name} is {part[name]:g}, but halfway between its two sets is {wanted[name]:g}" for name in off)
+        return
     inherited = i.has({"First": "firstSet", "Second": "secondSet"}[grown_from])
     block = next((one for one in inherited["blocks"] if one["block"] == part["block"]), None) if inherited else None
     if inherited is None:

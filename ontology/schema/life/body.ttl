@@ -7,8 +7,9 @@
 #
 # A body is a core with parts on it. Which regions a core has belongs to the species, and no mutation reaches that. Each part grows from one
 # sprout of the genome. So does the shape of the core itself: it is the first part, the one that is attached to nothing and is never lost.
-# How tall, broad and wound it is, how it holds itself, its down and its color are inherited, grow and settle like those of any part. They
-# are looks and nothing else: no reading counts it, it competes with nothing, and it never decides what a creature can do or have done for it.
+# How tall, broad and wound it is, how it holds itself and its color are inherited, grow and settle like those of any part, and only it can
+# take after both parents at once. They are looks and nothing else: no reading counts it, it competes with nothing, and it never decides what
+# a creature can do or have done for it. They are proportions: how large all of a creature is, is one quantity of its own and not in here.
 #
 # Nothing here has a name for what comes of it: whether a part is a wing, a tail, an eye or a tooth is in how it has grown, and what it is
 # good for is worked out by a reading. Nor does anything say whether somebody is cute or frightening. That is for whoever looks.
@@ -209,6 +210,16 @@ life:RegionTest a owl:Class ;
     life:recognizedBy life:growsFrom ;
     rdfs:comment "Passes when the part is attached to this region, or to a part that passes." .
 
+life:ItselfTest a owl:Class ;
+    rdfs:subClassOf life:PartTest ;
+    life:recognizedBy life:bodyItself ;
+    rdfs:comment "Passes when it is the body itself, or when it is a part on that, whichever is asked for. So a push can shape a body and leave its eyes alone." .
+
+life:bodyItself a owl:DatatypeProperty ;
+    rdfs:domain life:ItselfTest ;
+    rdfs:range xsd:boolean ;
+    rdfs:comment "True: only the body itself, which is attached to nothing. False: only the parts on it." .
+
 life:wentToward a owl:ObjectProperty ;
     rdfs:domain life:DirectionTest ;
     rdfs:range life:DirectionDefinition ;
@@ -289,7 +300,7 @@ life:Scaffolds a owl:Class ;
     rdfs:subClassOf life:Component ;
     life:ownedBy life:Creature ;
     life:writeOnce true ;
-    rdfs:comment "What its body is built on, and which of its two inherited variants of each block it grows from. That was decided once, as the body began, and isn't worked out again by later rules. What its parts go on growing toward is read there." .
+    rdfs:comment "What its body is built on, and which of its two inherited variants of each block it grows from, or both. That was decided once, as the body began, and isn't worked out again by later rules. What its parts go on growing toward is read there." .
 
 life:scaffolds a owl:ObjectProperty ;
     life:storedAs "Whole" ;
@@ -302,12 +313,12 @@ life:scaffolds a owl:ObjectProperty ;
 
 life:Scaffold a owl:Class ;
     rdfs:subClassOf life:Record ;
-    rdfs:comment "Which variant of one block a body grows from." .
+    rdfs:comment "What one block of a body grows from." .
 
 life:grownFrom a owl:DatatypeProperty ;
     rdfs:domain life:Scaffold ;
-    rdfs:range life:WhichOfTwo ;
-    rdfs:comment "The set it is in: First is firstSet, and Second is secondSet." .
+    rdfs:range life:VariantsGrownFrom ;
+    rdfs:comment "Which of the two." .
 
 life:CommittedBody a owl:Class ;
     rdfs:subClassOf life:Component ;

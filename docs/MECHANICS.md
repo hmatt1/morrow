@@ -2,7 +2,7 @@
 
 How far the ontology can describe 108 mechanics from genetic evolution games. A subagent running Gemini judged each one from the schema, and again
 once genomes, bodies, eggs, homes, trade-offs and groups were built (2026-12-31). The rows that tricks, partners, contests and the color of
-a body change were brought up to date after that. None of this has been simulated.
+a body change were brought up to date after that, and once more after two reviews. None of this has been simulated.
 
 These are ideas, not plans. The page isn't generated, so it goes out of date as the ontology changes.
 
@@ -44,7 +44,7 @@ These are ideas, not plans. The page isn't generated, so it goes out of date as 
 | Evolvable mutation rates | Partly | `MutationDefinition.scaledBy` reads the parent's genes, as `Gene_Mutability` does. Stress can't change it, on purpose, and `mutationSize` is the same for all. | Medium |
 | Cell-by-cell blueprint growth | Reshape | Would replace a creature with parts by cells that build one. | Low |
 | True common ancestry | Reshape | Would need one founder for all, splitting instead of parents, and species that branch. | Low |
-| Automatic hybridization | Partly | Any two species can have young, by the blocks they carry. The young one is of one parent's species, with that core and temper. | High |
+| Automatic hybridization | Partly | Any two species can have young, by the blocks they carry, and the shape of its body itself is between theirs. The young one is of one parent's species, with the regions and the temper of that. | High |
 | Recipe-based breeding | Addition | Would need recipes that turn two parents into a given species. | Against its rules |
 | Fitness validation | Not the ontology's job | A check on bodies that are built by hand. Here limits keep every body one that can live. | Low |
 
@@ -77,11 +77,11 @@ These are ideas, not plans. The page isn't generated, so it goes out of date as 
 | Emergent pack hunting | Partly | `Feeding.reachScaledBy` can ask how large the hunter's group is, so packs can pay. Several who act together on one, each in a role, and carcasses are missing. | Against its rules |
 | Food stockpiling | Supported | `ThingIntoTool` and `ThingToPlace` put things away, and a `HeadCount` of what a box holds says when there is enough. | Medium |
 | Grabbing and throwing | Partly | Things are held, handed over, put down and put into others. Throwing, and moving somebody who died, are missing. | Medium |
-| Direct agent training | Supported | What a caretaker does can be a sign, and what a pet does within `answeredWithinSeconds` answers it. A dimension that credits the `Answer` learns which sign asks for what, of one person or of anybody. Practice builds up a trait. | High |
+| Direct agent training | Supported | What a caretaker does can be a sign, and what a pet does within `answeredWithinSeconds` answers it. A dimension that credits the `Answer` learns which sign asks for what, of one person or of anybody, by what comes of it from them. Anything a pet can do can become a trick, and others learn it by watching. Practice builds up a trait. | High |
 | Digging and denning | Supported | An action `makes` a hollow thing with a state that decays, and it is Gone when that is over. | Medium |
 | Hygiene systems | Supported | Actions can make waste, head counts see how much lies about, and an illness can come of it. Untried. | High |
-| Territory fights | Partly | A `Contest` settles who does better, and whoever comes in behind can be upset by it. That a place belongs to somebody, and packs, are missing. No contest may bring anybody nearer to what kills. | Low |
-| Rare social rituals | Supported | `onlyWhen` can combine a stage, a body, a season and what each expects of the other, and `declinedWhen` asks the other. `Action_PromiseEachOther` does, and makes the two partners. Holidays and birthdays come by themselves. | High |
+| Territory fights | Partly | A `Contest` settles who does better, and whoever comes in behind can sulk about it, but thinks no worse of whoever won. That a place belongs to somebody, and packs, are missing. No contest may bring anybody nearer to what kills. | Low |
+| Rare social rituals | Supported | `onlyWhen` can combine a stage, a body, a season and what each expects of the other, and `declinedWhen` asks the other. `Action_PromiseEachOther` does, and makes the two partners, in two homes as in one, until they part, one dies or they have long been apart. Holidays and birthdays come by themselves. | High |
 | Seasonal migration | Supported | `WayOfLifeDefinition.roams`, scaled by what a season does to a body, through open passages. Among several ways the choice is chance. | Low |
 | Emergent shelter building | Supported | `Action_BuildNest`, and `Making.usesUp` for what is made of two other things. | Medium |
 
@@ -154,7 +154,7 @@ These are ideas, not plans. The page isn't generated, so it goes out of date as 
 | Multi-stage scaling | Reshape | Requires multiple incompatible simulation scales and civilization/space eras beyond individual `LifeStageDefinition`s. | Low |
 | Micro-to-macro bridges | Reshape | Requires particle automata scaling into 3D survival worlds, replacing the entity and spatial model. | Low |
 | Headless batch runs | Not the ontology's job | CLI runner tool; deterministic `Origin`, `Input`s, and `Story` files already hold everything needed with zero rendering coupling. | High |
-| Sandbox-to-arena competition | Not the ontology's job | A mode outside it. Two pets from two worlds can be in one contest on a visit, and both phones keep who did better. More than two worlds at once are missing. | Medium |
+| Sandbox-to-arena competition | Not the ontology's job | A mode outside it. Two pets from two worlds can be in one contest on a visit, each player playing for their own, and both phones work out the same winner. More than two worlds at once are missing. | Medium |
 
 ## 9. Observation, Data, and Exploration (12)
 

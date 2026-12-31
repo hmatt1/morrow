@@ -120,7 +120,7 @@ life:badLasting a owl:DatatypeProperty ;
 
 life:Trace a owl:Class ;
     rdfs:subClassOf life:Record ;
-    rdfs:comment "One cause whose outcome may still come, such as a meal. There is only one of what has somebody or something to credit: broth from a spoon leaves none, and takes no blame from an apple." .
+    rdfs:comment "One cause whose outcome may still come, such as a meal, or something it did because of a sign. There is only one of what has somebody or something to credit: broth from a spoon leaves none, and takes no blame from an apple." .
 
 life:cues a owl:ObjectProperty ;
     rdfs:domain life:Trace ;
@@ -131,7 +131,7 @@ life:dose a owl:DatatypeProperty ;
     rdfs:domain life:Trace ;
     rdfs:range xsd:double ;
     life:unit life:Seconds ; life:moreMeans "it gets more of the credit" ;
-    rdfs:comment "How much of the signal there has been so far, as seconds of it at full level." .
+    rdfs:comment "How much of the signal there has been so far, as seconds of it at full level. Of an answer to a sign, how many seconds it took." .
 
 life:firstSecond a owl:DatatypeProperty ;
     rdfs:domain life:Trace ;
@@ -164,7 +164,7 @@ life:seenIn a owl:ObjectProperty ;
 
 life:Relation a owl:Class ;
     rdfs:subClassOf life:Record ;
-    rdfs:comment "What there has been between a creature and one other it has done something with. It only says when. What the creature thinks of them is in its impressions, and how much it misses them is worked out from both." .
+    rdfs:comment "What there has been between a creature and one other it has done something with. It only says when. With a caretaker that is what the caretaker did: whoever nudges somebody that isn't playing hasn't been with them. What the creature thinks of them is in its impressions, and how much it misses them is worked out from both." .
 
 life:withWhom a owl:ObjectProperty ;
     rdfs:domain life:Relation ;
@@ -181,16 +181,22 @@ life:togetherSecond a owl:DatatypeProperty ;
     rdfs:domain life:Relation ;
     rdfs:range xsd:integer ;
     life:unit life:Seconds ; life:moreMeans "they have been apart for less long" ;
-    rdfs:comment "When what they last did together was over. It is only written then, so while they do something it still says since when they had been apart. Being in one place is nothing done together, and whether the app was open says nothing about it." .
+    rdfs:comment "When what they last did together was over: with a caretaker, what that caretaker last did with it. It is only written then, so while they do something it still says since when they had been apart. Being in one place is nothing done together, and whether the app was open says nothing about it." .
 
 life:bonds a owl:ObjectProperty ;
     rdfs:domain life:Relation ;
     rdfs:range life:Bond ;
-    rdfs:comment "Every time they were partners. Only the last can still last." .
+    rdfs:comment "Every time they were partners. Only the last can still last, and it does while bondTurns is odd and both live." .
+
+life:bondTurns a owl:DatatypeProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Relation life:SharedEvent life:BondTold ) ] ;
+    rdfs:range xsd:integer ;
+    life:unit life:Count ; life:moreMeans "it is what came later between the two" ;
+    rdfs:comment "How many times two have become partners or ceased to be, together: odd while they are, even while they aren't. Each beginning and each end makes it one more. Of two homes that say something different the one that says more is right, whatever got lost, came late or was forgotten, so nobody has to know in which order anything was said. An event of a visit that begins or ends a bond says what it comes to by that: the next number above what either home had that is odd for a beginning, or even for an end. Missing while two never were partners." .
 
 life:Bond a owl:Class ;
     rdfs:subClassOf life:Record ;
-    rdfs:comment "One time that two were partners, from when they both said so until they parted or one of them died. It is remembered after that." .
+    rdfs:comment "One time that two were partners. It has an endedSecond when they parted or stopped meeting. That it is over because one of them died follows from that death, and is written nowhere else. It is remembered after that." .
 
 # =============================================================================
 # What it has been through, as a record

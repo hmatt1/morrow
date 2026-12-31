@@ -6,7 +6,8 @@
 # The pieces definitions are made of. A part is typed by the field it is in. Where that field takes several classes, each
 # class has one field that only it has (recognizedBy).
 #
-# Roles, the same everywhere: Doer (an Agent), Other (an Agent), Thing, Tool (another Thing) and Place. Self is the entity a rule is about: in an
+# Roles, the same everywhere: Doer (an Agent), Other (an Agent), Thing, Tool (another Thing) and Place. Partner is whichever of Doer and Other Self
+# is with. Self is the entity a rule is about: in an
 # influence, a drive or a temper the entity itself; in an action the Doer, but in its declinedWhen the Other, and Place is where the Doer is unless the action involves one; in a kind of
 # thing or place, that thing or place; in an illness the ill creature; in a happening its place, but in an Anniversary the creature it is about.
 
@@ -94,13 +95,13 @@ life:expects a owl:ObjectProperty ;
 life:about a owl:DatatypeProperty ;
     rdfs:domain [ a owl:Class ; owl:unionOf ( life:ExpectationTest life:ExpectationFactor life:QuantityTest life:QuantityFactor ) ] ;
     rdfs:range life:Role ;
-    rdfs:comment "Whom or what it is expected of. With a quantity it is only for a reading of what is between two: toward whom Self has it." .
+    rdfs:comment "Whom or what it is expected of. With a quantity it is only for a reading of what is between two: toward whom Self has it. Partner says so whoever of the two began." .
 
 life:firsthand a owl:DatatypeProperty ;
     life:defaultsTo false ;
     rdfs:domain [ a owl:Class ; owl:unionOf ( life:ExpectationTest life:ExpectationFactor life:ExpectationObservation ) ] ;
     rdfs:range xsd:boolean ;
-    rdfs:comment "Whether only what Self has lived through with that very individual as its partner counts: nothing it expects of its kind, nothing it has watched, and nothing in which the individual was no partner. Only the Doer or the Other can be one." .
+    rdfs:comment "Whether only what Self has lived through with that very individual as its partner counts: nothing it expects of its kind, nothing it has watched, and nothing in which the individual was no partner. Only the Doer or the Other can be one, and Partner is always one of these." .
 
 life:circumstance a owl:ObjectProperty ;
     rdfs:domain life:CircumstanceTest ;
@@ -199,7 +200,7 @@ life:afterSeconds a owl:DatatypeProperty ;
 life:signal a owl:ObjectProperty ;
     rdfs:domain [ a owl:Class ; owl:unionOf ( life:Emission life:Delay life:CycleDefinition life:Exposure life:AfterEffect life:Trace ) ] ;
     rdfs:range life:SignalDefinition ;
-    rdfs:comment "The signal it is about: the one given, or in a delay the one whose traces take the credit." .
+    rdfs:comment "The signal it is about: the one given, or in a delay the one whose traces take the credit. A delay without one, and a trace of such, is about answers to signs." .
 
 life:level a owl:DatatypeProperty ;
     rdfs:domain [ a owl:Class ; owl:unionOf ( life:Emission life:StartingState life:Exposure life:AfterEffect life:Allele life:InheritedLevel life:Measure life:CommittedMeasure life:SeenLevel ) ] ;

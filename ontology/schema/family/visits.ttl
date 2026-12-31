@@ -154,7 +154,27 @@ life:withThing a owl:DatatypeProperty ;
 life:didBetter a owl:DatatypeProperty ;
     rdfs:domain life:SharedEvent ;
     rdfs:range life:WhichOfTwo ;
-    rdfs:comment "Which of the two did better, when what they played is a contest and it was Completed. Each phone works out how well its own pet did, and they agree on nothing but this." .
+    rdfs:comment "Which of the two did better, when what they played is a contest and it was Completed. Each phone works that out for itself from howTheyDid, by the commonRules and with a chance made of the visit, the event and the side, so both come to the same and neither has to believe the other." .
+
+life:howTheyDid a owl:ObjectProperty ;
+    rdfs:domain life:SharedEvent ;
+    rdfs:range life:SideDid ;
+    rdfs:comment "How each of the two did in it, as its own home told, once it was over. One at most for each side. Without any nobody played it as a game." .
+
+life:SideDid a owl:Class ;
+    rdfs:subClassOf life:Record ;
+    rdfs:comment "How one of the two did in something they played on a visit. Its own home says so, and says nothing else of what is behind it." .
+
+life:whichSide a owl:DatatypeProperty ;
+    rdfs:domain life:SideDid ;
+    rdfs:range life:WhichOfTwo ;
+    rdfs:comment "Which of the two." .
+
+life:didWell a owl:DatatypeProperty ;
+    rdfs:domain life:SideDid ;
+    rdfs:range xsd:double ;
+    life:unit life:Level ; life:moreMeans "it is more likely to have done better" ;
+    rdfs:comment "Of a contest: how well it did by itself, before luck has its share. That is all its scaledBy together, as they were for that pet when it was over." .
 
 life:eventNumber a owl:DatatypeProperty ;
     rdfs:domain [ a owl:Class ; owl:unionOf ( life:SharedEvent life:Activity ) ] ;
@@ -243,7 +263,7 @@ life:Unfamiliar life:ownedBy life:ThingAbroad .
 life:Meet a owl:Class ;
     rdfs:subClassOf life:Message ;
     life:recognizedBy life:introduces ;
-    rdfs:comment "A visit begins. Whoever has no Outsider here with their key yet gets one, and so do ancestors nobody here has heard of. Somebody met before is the same one, whatever they are called or look like now. The same visit again does nothing, and neither does one with another run of the app. This home then sends every approval again that it ever gave the guest's home." .
+    rdfs:comment "A visit begins. Whoever has no Outsider here with their key yet gets one, and so do ancestors nobody here has heard of. Somebody met before is the same one, whatever they are called or look like now. The same visit again does nothing, and neither does one with another run of the app. This home then sends every approval again that it ever gave the guest's home, and says with BondTold how it is between every two of the two homes who ever were partners. Whoever comes lives, whatever was told of them before." .
 
 life:introduces a owl:ObjectProperty ;
     rdfs:domain life:Meet ;
@@ -269,6 +289,27 @@ life:ourThing a owl:ObjectProperty ;
     rdfs:domain life:ThingBrought ;
     rdfs:range life:Thing ;
     rdfs:comment "Which thing of this world it is. Missing when the guest brought it. It stays where it is." .
+
+life:BondTold a owl:Class ;
+    rdfs:subClassOf life:Message ;
+    life:recognizedBy life:bondOf ;
+    rdfs:comment "How it is by now between one of the other home's and one of ours who ever were partners, whoever of them is on this visit. Whenever two homes Meet each says it of all such two. It takes the place of nothing that both agreed on: it is for whoever never heard of that, or has forgotten it. It counts when its bondTurns is higher than what is known here, and otherwise it does nothing, so it can come twice, late or in any order." .
+
+life:bondOf a owl:DatatypeProperty ;
+    rdfs:domain life:BondTold ;
+    rdfs:range xsd:string ;
+    rdfs:comment "The key of the one who lives where this comes from." .
+
+life:bondWith a owl:DatatypeProperty ;
+    rdfs:domain life:BondTold ;
+    rdfs:range xsd:string ;
+    rdfs:comment "The key of the one who lives here." .
+
+life:hasDied a owl:DatatypeProperty ;
+    life:defaultsTo false ;
+    rdfs:domain life:BondTold ;
+    rdfs:range xsd:boolean ;
+    rdfs:comment "That the one it tells of has died." .
 
 life:VisitEnds a owl:Class ;
     rdfs:subClassOf life:Message ;

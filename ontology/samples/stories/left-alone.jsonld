@@ -3,21 +3,21 @@
   "@graph": [
     {
       "@id": "life:Story_LeftAlone", "@type": "Story",
-      "tells": "Every evening Pip's owner holds it, and then so does Rowan. Then both are away for nearly a week, and somebody else feeds it. It can be seen that Pip misses them. When they are back it sulks at each of them, and not at whoever fed it. Its owner holds it again every evening from then on, and Rowan only that once. A week later Pip has forgiven its owner, and Rowan less.",
+      "tells": "Every evening for a month Pip's owner holds it, and then so does Rowan. Then both are away for nearly a week, and somebody else feeds it. It can be seen that Pip misses them. When they are back it sulks at each of them, and not at whoever fed it. Its owner holds it again every evening from then on, and Rowan only that once. A week later Pip has forgiven its owner, and Rowan less.",
       "repeats": [
         {
           "input": {
-            "inputId": "owner-holds-pip", "second": 3520800, "sequence": 1,
+            "inputId": "owner-holds-pip", "second": 1706400, "sequence": 1,
             "payload": { "action": "life:Action_Cuddle", "participants": { "doer": "life:Owner", "other": "life:Pip" } }
           },
-          "everySeconds": 86400, "times": 9
+          "everySeconds": 86400, "times": 30
         },
         {
           "input": {
-            "inputId": "rowan-holds-pip", "second": 3524400, "sequence": 1,
+            "inputId": "rowan-holds-pip", "second": 1710000, "sequence": 1,
             "payload": { "action": "life:Action_Cuddle", "participants": { "doer": "life:Rowan", "other": "life:Pip" } }
           },
-          "everySeconds": 86400, "times": 9
+          "everySeconds": 86400, "times": 30
         },
         {
           "input": {
@@ -60,7 +60,7 @@
         }
       ]
     },
-    { "@id": "life:ThisWorld", "@type": "World", "lastBoundary": 3456000 },
+    { "@id": "life:ThisWorld", "@type": "World", "lastBoundary": 1641600 },
     { "@id": "life:Cottage", "@type": "Home", "homeKind": "life:HomeKind_Cottage" },
     { "@id": "life:Room", "@type": "Place", "placeKind": "life:PlaceKind_Room", "home": "life:Cottage" },
     { "@id": "life:Owner", "@type": "Caretaker", "whereabouts": { "inPlace": "life:Room" } },
