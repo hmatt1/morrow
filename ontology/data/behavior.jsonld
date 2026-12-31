@@ -1,0 +1,32 @@
+{
+  "@context": "../context.jsonld",
+  "@graph": [
+    { "@id": "life:Requirement_StrongEnoughToClimb", "@type": "RequirementDefinition", "summary": "Enough strength to pull itself up.", "requiredQuantity": "life:Trait_MuscleStrength", "minimumLevel": 0.3 },
+    { "@id": "life:Requirement_HasFins", "@type": "RequirementDefinition", "summary": "A back bud that became fins.", "requiredQuantity": "life:Fate_GlidingFins", "minimumLevel": 1.0 },
+
+    { "@id": "life:Capability_Climbing", "@type": "CapabilityDefinition", "summary": "Getting up onto things.", "hasRequirement": "life:Requirement_StrongEnoughToClimb" },
+    { "@id": "life:Capability_Gliding", "@type": "CapabilityDefinition", "summary": "Sailing down from high places.", "hasRequirement": ["life:Requirement_StrongEnoughToClimb", "life:Requirement_HasFins"] },
+
+    { "@id": "life:Affordance_Edible", "@type": "AffordanceDefinition", "summary": "It can be eaten." },
+    { "@id": "life:Affordance_Soft", "@type": "AffordanceDefinition", "summary": "It can be curled up in or wrapped around something." },
+    { "@id": "life:Affordance_Hollow", "@type": "AffordanceDefinition", "summary": "There is room inside for a small creature." },
+    { "@id": "life:Affordance_Climbable", "@type": "AffordanceDefinition", "summary": "It is high, and holds a creature's weight." },
+    { "@id": "life:Affordance_Rollable", "@type": "AffordanceDefinition", "summary": "It rolls when pushed." },
+
+    { "@id": "life:Object_Apple", "@type": "ObjectDefinition", "summary": "A red apple.", "offersAffordance": ["life:Affordance_Edible", "life:Affordance_Rollable"] },
+    { "@id": "life:Object_Blanket", "@type": "ObjectDefinition", "summary": "A knitted blanket.", "offersAffordance": "life:Affordance_Soft" },
+    { "@id": "life:Object_CardboardBox", "@type": "ObjectDefinition", "summary": "A cardboard box, better than any bed.", "offersAffordance": ["life:Affordance_Hollow", "life:Affordance_Climbable"] },
+
+    { "@id": "life:Action_Feed", "@type": "ActionDefinition", "summary": "The caretaker gives it something to eat.", "performedBy": "Caretaker", "needsAffordance": "life:Affordance_Edible", "producesSignal": "life:Signal_Nourishment" },
+    { "@id": "life:Action_Cuddle", "@type": "ActionDefinition", "summary": "The caretaker holds it.", "performedBy": "Caretaker", "producesSignal": ["life:Signal_GentleTouch", "life:Signal_Shelter"] },
+    { "@id": "life:Action_WrapUp", "@type": "ActionDefinition", "summary": "The caretaker wraps it in something soft.", "performedBy": "Caretaker", "needsAffordance": "life:Affordance_Soft", "producesSignal": "life:Signal_Shelter" },
+
+    { "@id": "life:Action_Eat", "@type": "ActionDefinition", "summary": "It finds food and eats it.", "performedBy": "Creature", "needsAffordance": "life:Affordance_Edible", "producesSignal": "life:Signal_Nourishment" },
+    { "@id": "life:Action_Investigate", "@type": "ActionDefinition", "summary": "It sniffs and prods at something.", "performedBy": "Creature", "producesSignal": "life:Signal_Novelty" },
+    { "@id": "life:Action_Push", "@type": "ActionDefinition", "summary": "It pushes something along and chases it.", "performedBy": "Creature", "needsAffordance": "life:Affordance_Rollable", "producesSignal": "life:Signal_Exertion" },
+    { "@id": "life:Action_Hop", "@type": "ActionDefinition", "summary": "It leaps about.", "performedBy": "Creature", "producesSignal": ["life:Signal_Exertion", "life:Signal_AirTime"] },
+    { "@id": "life:Action_Hide", "@type": "ActionDefinition", "summary": "It gets inside something and stays there.", "performedBy": "Creature", "needsAffordance": "life:Affordance_Hollow", "producesSignal": "life:Signal_Shelter" },
+    { "@id": "life:Action_Climb", "@type": "ActionDefinition", "summary": "It climbs onto something high.", "performedBy": "Creature", "needsAffordance": "life:Affordance_Climbable", "needsCapability": "life:Capability_Climbing", "producesSignal": ["life:Signal_Exertion", "life:Signal_Balancing"] },
+    { "@id": "life:Action_Glide", "@type": "ActionDefinition", "summary": "It leaps from something high and sails down.", "performedBy": "Creature", "needsAffordance": "life:Affordance_Climbable", "needsCapability": "life:Capability_Gliding", "producesSignal": "life:Signal_AirTime" }
+  ]
+}

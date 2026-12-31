@@ -1,0 +1,157 @@
+{
+  "@context": {
+    "@vocab": "https://github.com/hmatt1/morrow/ontology#",
+    "actsEvery": {
+      "@type": "@id"
+    },
+    "ageInDays": {
+      "@type": "xsd:double"
+    },
+    "ambientSignals": {
+      "@type": "xsd:double"
+    },
+    "bornAt": {
+      "@type": "xsd:double"
+    },
+    "careDependency": {
+      "@type": "xsd:double"
+    },
+    "caretakerAction": {
+      "@type": "@id"
+    },
+    "cause": {
+      "@type": "@id"
+    },
+    "closesAtDay": {
+      "@type": "xsd:double"
+    },
+    "comesFromSurroundings": {
+      "@type": "xsd:boolean"
+    },
+    "committedFates": {
+      "@type": "@id"
+    },
+    "committedTraitLevels": {
+      "@type": "xsd:double"
+    },
+    "conditionHours": {
+      "@type": "xsd:double"
+    },
+    "creatureAction": {
+      "@type": "@id"
+    },
+    "deathAgeInDays": {
+      "@type": "xsd:double"
+    },
+    "developsDuring": {
+      "@type": "@id"
+    },
+    "drivenByState": {
+      "@type": "@id"
+    },
+    "effect": {
+      "@type": "@id"
+    },
+    "endsAtDay": {
+      "@type": "xsd:double"
+    },
+    "fatalAfterHours": {
+      "@type": "xsd:double"
+    },
+    "fateLevels": {
+      "@type": "xsd:double"
+    },
+    "fateOf": {
+      "@type": "@id"
+    },
+    "firstAlleles": {
+      "@type": "xsd:double"
+    },
+    "halfLifeHours": {
+      "@type": "xsd:double"
+    },
+    "hasRequirement": {
+      "@type": "@id"
+    },
+    "hasWarningSign": {
+      "@type": "@id"
+    },
+    "life": "https://github.com/hmatt1/morrow/ontology#",
+    "minimumLevel": {
+      "@type": "xsd:double"
+    },
+    "mutationChance": {
+      "@type": "xsd:double"
+    },
+    "needsAffordance": {
+      "@type": "@id"
+    },
+    "needsCapability": {
+      "@type": "@id"
+    },
+    "offersAffordance": {
+      "@type": "@id"
+    },
+    "opensAtDay": {
+      "@type": "xsd:double"
+    },
+    "order": {
+      "@type": "xsd:integer"
+    },
+    "plasticityAfterClosing": {
+      "@type": "xsd:double"
+    },
+    "producesSignal": {
+      "@type": "@id"
+    },
+    "readsComponent": {
+      "@type": "@id"
+    },
+    "relievedByAction": {
+      "@type": "@id"
+    },
+    "requiredQuantity": {
+      "@type": "@id"
+    },
+    "restingLevel": {
+      "@type": "xsd:double"
+    },
+    "runsEvery": {
+      "@type": "@id"
+    },
+    "secondAlleles": {
+      "@type": "xsd:double"
+    },
+    "seed": {
+      "@type": "xsd:integer"
+    },
+    "setsInAt": {
+      "@type": "xsd:double"
+    },
+    "signalLevels": {
+      "@type": "xsd:double"
+    },
+    "startingLevel": {
+      "@type": "xsd:double"
+    },
+    "startsAtDay": {
+      "@type": "xsd:double"
+    },
+    "stateLevels": {
+      "@type": "xsd:double"
+    },
+    "stepSeconds": {
+      "@type": "xsd:integer"
+    },
+    "strength": {
+      "@type": "xsd:double"
+    },
+    "traitLevels": {
+      "@type": "xsd:double"
+    },
+    "writesComponent": {
+      "@type": "@id"
+    },
+    "xsd": "http://www.w3.org/2001/XMLSchema#"
+  }
+}

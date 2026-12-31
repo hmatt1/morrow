@@ -1,0 +1,38 @@
+{
+  "@context": "../context.jsonld",
+  "@graph": [
+    { "@id": "life:Gene_BodyGrowth", "@type": "GeneDefinition", "summary": "How large its body tends to grow.", "geneExpression": "Blended", "mutationChance": 0.01 },
+    { "@id": "life:Gene_EarGrowth", "@type": "GeneDefinition", "summary": "How long its ears tend to grow.", "geneExpression": "HigherWins", "mutationChance": 0.02 },
+    { "@id": "life:Gene_MuscleGrowth", "@type": "GeneDefinition", "summary": "How readily it builds muscle.", "geneExpression": "Blended", "mutationChance": 0.01 },
+    { "@id": "life:Gene_BackBalance", "@type": "GeneDefinition", "summary": "How strongly its back bud leans toward a tail.", "geneExpression": "HigherWins", "mutationChance": 0.02 },
+    { "@id": "life:Gene_BackGliding", "@type": "GeneDefinition", "summary": "How strongly its back bud leans toward fins. Both copies must be high to show, so it can skip generations.", "geneExpression": "LowerWins", "mutationChance": 0.03 },
+    { "@id": "life:Gene_BackInsulation", "@type": "GeneDefinition", "summary": "How strongly its back bud leans toward a ruff.", "geneExpression": "Blended", "mutationChance": 0.02 },
+    { "@id": "life:Gene_NoveltySeeking", "@type": "GeneDefinition", "summary": "How rewarding it finds the unfamiliar.", "geneExpression": "Blended", "mutationChance": 0.01 },
+    { "@id": "life:Gene_Sociability", "@type": "GeneDefinition", "summary": "How much it wants company.", "geneExpression": "Blended", "mutationChance": 0.01 },
+    { "@id": "life:Gene_StressReactivity", "@type": "GeneDefinition", "summary": "How easily it is upset.", "geneExpression": "Blended", "mutationChance": 0.01 },
+
+    { "@id": "life:Signal_Nourishment", "@type": "SignalDefinition", "summary": "Food going down.", "comesFromSurroundings": false },
+    { "@id": "life:Signal_GentleTouch", "@type": "SignalDefinition", "summary": "Being held or stroked kindly.", "comesFromSurroundings": false },
+    { "@id": "life:Signal_Novelty", "@type": "SignalDefinition", "summary": "Meeting something it doesn't understand yet.", "comesFromSurroundings": false },
+    { "@id": "life:Signal_Exertion", "@type": "SignalDefinition", "summary": "Working its muscles.", "comesFromSurroundings": false },
+    { "@id": "life:Signal_Balancing", "@type": "SignalDefinition", "summary": "Keeping its footing on something narrow or high.", "comesFromSurroundings": false },
+    { "@id": "life:Signal_AirTime", "@type": "SignalDefinition", "summary": "Being off the ground.", "comesFromSurroundings": false },
+    { "@id": "life:Signal_Shelter", "@type": "SignalDefinition", "summary": "Being covered, hidden or wrapped up.", "comesFromSurroundings": false },
+    { "@id": "life:Signal_ColdAir", "@type": "SignalDefinition", "summary": "Cold air around it.", "comesFromSurroundings": true },
+
+    { "@id": "life:State_Energy", "@type": "StateDefinition", "summary": "The food reserves it has left.", "startingLevel": 0.8, "restingLevel": 0.0, "halfLifeHours": 36 },
+    { "@id": "life:State_Warmth", "@type": "StateDefinition", "summary": "How warm its body is.", "startingLevel": 0.6, "restingLevel": 0.6, "halfLifeHours": 1 },
+    { "@id": "life:State_Stress", "@type": "StateDefinition", "summary": "How upset it is.", "startingLevel": 0.3, "restingLevel": 0.1, "halfLifeHours": 3 },
+
+    { "@id": "life:Trait_BodySize", "@type": "TraitDefinition", "summary": "How large it is.", "startingLevel": 0.1, "developsDuring": "life:Window_BodyGrowth", "playerSees": "It takes up more of its bed than it used to." },
+    { "@id": "life:Trait_EarLength", "@type": "TraitDefinition", "summary": "How long its ears are.", "startingLevel": 0.2, "developsDuring": "life:Window_EarGrowth", "playerSees": "Two bumps on its head become ears, short or long enough to trip over." },
+    { "@id": "life:Trait_MuscleStrength", "@type": "TraitDefinition", "summary": "How strong it is.", "startingLevel": 0.1, "developsDuring": "life:Window_Lifelong", "playerSees": "It pulls itself up onto things it used to slide off." },
+    { "@id": "life:Trait_Curiosity", "@type": "TraitDefinition", "summary": "How drawn it is to the unfamiliar.", "startingLevel": 0.5, "developsDuring": "life:Window_Temperament", "playerSees": "It goes up to new things instead of watching them from its bed." },
+    { "@id": "life:Trait_Trust", "@type": "TraitDefinition", "summary": "How far it relies on its caretaker.", "startingLevel": 0.4, "developsDuring": "life:Window_EarlyBond", "playerSees": "When something frightens it, it runs toward you and not away." },
+
+    { "@id": "life:Primordium_BackBud", "@type": "PrimordiumDefinition", "summary": "The soft bump on a newborn's back.", "developsDuring": "life:Window_BackBud" },
+    { "@id": "life:Fate_BalancingTail", "@type": "FateDefinition", "summary": "A long tail that keeps it steady up high.", "fateOf": "life:Primordium_BackBud" },
+    { "@id": "life:Fate_GlidingFins", "@type": "FateDefinition", "summary": "A pair of fins that carry it through the air.", "fateOf": "life:Primordium_BackBud" },
+    { "@id": "life:Fate_InsulatingRuff", "@type": "FateDefinition", "summary": "A thick ruff that keeps out the cold.", "fateOf": "life:Primordium_BackBud" }
+  ]
+}

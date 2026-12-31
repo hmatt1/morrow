@@ -1,0 +1,41 @@
+{
+  "@context": "../context.jsonld",
+  "@graph": [
+    { "@id": "life:Influence_GeneOnBodySize", "@type": "InfluenceDefinition", "summary": "Some creatures are born to be large.", "cause": "life:Gene_BodyGrowth", "effect": "life:Trait_BodySize", "strength": 0.01, "responseCurve": "Centered", "actsEvery": "life:Timescale_Day" },
+    { "@id": "life:Influence_EnergyOnBodySize", "@type": "InfluenceDefinition", "summary": "A well-fed body grows.", "cause": "life:State_Energy", "effect": "life:Trait_BodySize", "strength": 0.012, "responseCurve": "Saturating", "actsEvery": "life:Timescale_Day" },
+
+    { "@id": "life:Influence_GeneOnEarLength", "@type": "InfluenceDefinition", "summary": "Ears follow the family.", "cause": "life:Gene_EarGrowth", "effect": "life:Trait_EarLength", "strength": 0.03, "responseCurve": "Centered", "actsEvery": "life:Timescale_Day" },
+    { "@id": "life:Influence_EnergyOnEarLength", "@type": "InfluenceDefinition", "summary": "Ears only grow on spare food.", "cause": "life:State_Energy", "effect": "life:Trait_EarLength", "strength": 0.015, "responseCurve": "Linear", "actsEvery": "life:Timescale_Day" },
+
+    { "@id": "life:Influence_GeneOnMuscleStrength", "@type": "InfluenceDefinition", "summary": "Some creatures build muscle easily.", "cause": "life:Gene_MuscleGrowth", "effect": "life:Trait_MuscleStrength", "strength": 0.005, "responseCurve": "Centered", "actsEvery": "life:Timescale_Day" },
+    { "@id": "life:Influence_ExertionOnMuscleStrength", "@type": "InfluenceDefinition", "summary": "Muscles grow with use.", "cause": "life:Signal_Exertion", "effect": "life:Trait_MuscleStrength", "strength": 0.004, "responseCurve": "Saturating", "actsEvery": "life:Timescale_Hour" },
+
+    { "@id": "life:Influence_GeneOnCuriosity", "@type": "InfluenceDefinition", "summary": "Some creatures are born inquisitive.", "cause": "life:Gene_NoveltySeeking", "effect": "life:Trait_Curiosity", "strength": 0.012, "responseCurve": "Centered", "actsEvery": "life:Timescale_Day" },
+    { "@id": "life:Influence_NoveltyOnCuriosity", "@type": "InfluenceDefinition", "summary": "Meeting new things makes it look for more.", "cause": "life:Signal_Novelty", "effect": "life:Trait_Curiosity", "strength": 0.02, "responseCurve": "Saturating", "actsEvery": "life:Timescale_Hour" },
+    { "@id": "life:Influence_StressOnCuriosity", "@type": "InfluenceDefinition", "summary": "An upset creature learns to stay away from new things.", "cause": "life:State_Stress", "effect": "life:Trait_Curiosity", "strength": -0.015, "responseCurve": "Linear", "actsEvery": "life:Timescale_Day" },
+
+    { "@id": "life:Influence_GeneOnTrust", "@type": "InfluenceDefinition", "summary": "Some creatures warm to others easily.", "cause": "life:Gene_Sociability", "effect": "life:Trait_Trust", "strength": 0.01, "responseCurve": "Centered", "actsEvery": "life:Timescale_Day" },
+    { "@id": "life:Influence_TouchOnTrust", "@type": "InfluenceDefinition", "summary": "Kindness builds trust.", "cause": "life:Signal_GentleTouch", "effect": "life:Trait_Trust", "strength": 0.03, "responseCurve": "Saturating", "actsEvery": "life:Timescale_Hour" },
+    { "@id": "life:Influence_StressOnTrust", "@type": "InfluenceDefinition", "summary": "A creature left upset stops expecting help.", "cause": "life:State_Stress", "effect": "life:Trait_Trust", "strength": -0.02, "responseCurve": "Linear", "actsEvery": "life:Timescale_Day" },
+    { "@id": "life:Influence_TrustOnStress", "@type": "InfluenceDefinition", "summary": "A creature that trusts is harder to upset.", "cause": "life:Trait_Trust", "effect": "life:State_Stress", "strength": -0.03, "responseCurve": "Saturating", "actsEvery": "life:Timescale_Hour", "reinforcesBecause": "Security and distress should each feed themselves, so the first weeks matter. Stress drifts back to rest, so neither runs away." },
+
+    { "@id": "life:Influence_GeneOnStress", "@type": "InfluenceDefinition", "summary": "Some creatures are easily upset.", "cause": "life:Gene_StressReactivity", "effect": "life:State_Stress", "strength": 0.02, "responseCurve": "Centered", "actsEvery": "life:Timescale_Hour" },
+    { "@id": "life:Influence_EnergyOnStress", "@type": "InfluenceDefinition", "summary": "A hungry creature frets, and a full one settles.", "cause": "life:State_Energy", "effect": "life:State_Stress", "strength": -0.03, "responseCurve": "Centered", "actsEvery": "life:Timescale_Hour" },
+    { "@id": "life:Influence_TouchOnStress", "@type": "InfluenceDefinition", "summary": "Being held calms it.", "cause": "life:Signal_GentleTouch", "effect": "life:State_Stress", "strength": -0.04, "responseCurve": "Linear", "actsEvery": "life:Timescale_Minute" },
+    { "@id": "life:Influence_ShelterOnStress", "@type": "InfluenceDefinition", "summary": "Hiding away calms it, more slowly than being held.", "cause": "life:Signal_Shelter", "effect": "life:State_Stress", "strength": -0.01, "responseCurve": "Linear", "actsEvery": "life:Timescale_Minute" },
+
+    { "@id": "life:Influence_NourishmentOnEnergy", "@type": "InfluenceDefinition", "summary": "Food fills its reserves.", "cause": "life:Signal_Nourishment", "effect": "life:State_Energy", "strength": 0.15, "responseCurve": "Linear", "actsEvery": "life:Timescale_Minute" },
+    { "@id": "life:Influence_ExertionOnEnergy", "@type": "InfluenceDefinition", "summary": "Hard work uses its reserves.", "cause": "life:Signal_Exertion", "effect": "life:State_Energy", "strength": -0.05, "responseCurve": "Linear", "actsEvery": "life:Timescale_Hour" },
+
+    { "@id": "life:Influence_ColdAirOnWarmth", "@type": "InfluenceDefinition", "summary": "Cold air chills it.", "cause": "life:Signal_ColdAir", "effect": "life:State_Warmth", "strength": -0.4, "responseCurve": "Linear", "actsEvery": "life:Timescale_Hour" },
+    { "@id": "life:Influence_ShelterOnWarmth", "@type": "InfluenceDefinition", "summary": "Being covered warms it.", "cause": "life:Signal_Shelter", "effect": "life:State_Warmth", "strength": 0.02, "responseCurve": "Linear", "actsEvery": "life:Timescale_Minute" },
+    { "@id": "life:Influence_RuffOnWarmth", "@type": "InfluenceDefinition", "summary": "A ruff holds heat in.", "cause": "life:Fate_InsulatingRuff", "effect": "life:State_Warmth", "strength": 0.15, "responseCurve": "Linear", "actsEvery": "life:Timescale_Hour" },
+
+    { "@id": "life:Influence_GeneOnTail", "@type": "InfluenceDefinition", "summary": "Some families tend to tails.", "cause": "life:Gene_BackBalance", "effect": "life:Fate_BalancingTail", "strength": 0.04, "responseCurve": "Linear", "actsEvery": "life:Timescale_Day" },
+    { "@id": "life:Influence_BalancingOnTail", "@type": "InfluenceDefinition", "summary": "A young creature that climbs grows something to balance with.", "cause": "life:Signal_Balancing", "effect": "life:Fate_BalancingTail", "strength": 0.05, "responseCurve": "Saturating", "actsEvery": "life:Timescale_Hour" },
+    { "@id": "life:Influence_GeneOnFins", "@type": "InfluenceDefinition", "summary": "A few families tend to fins.", "cause": "life:Gene_BackGliding", "effect": "life:Fate_GlidingFins", "strength": 0.04, "responseCurve": "Linear", "actsEvery": "life:Timescale_Day" },
+    { "@id": "life:Influence_AirTimeOnFins", "@type": "InfluenceDefinition", "summary": "A young creature that is always leaping grows something to glide on.", "cause": "life:Signal_AirTime", "effect": "life:Fate_GlidingFins", "strength": 0.08, "responseCurve": "Saturating", "actsEvery": "life:Timescale_Hour" },
+    { "@id": "life:Influence_GeneOnRuff", "@type": "InfluenceDefinition", "summary": "Some families tend to ruffs.", "cause": "life:Gene_BackInsulation", "effect": "life:Fate_InsulatingRuff", "strength": 0.04, "responseCurve": "Linear", "actsEvery": "life:Timescale_Day" },
+    { "@id": "life:Influence_ColdAirOnRuff", "@type": "InfluenceDefinition", "summary": "A young creature that is often cold grows something to keep warm.", "cause": "life:Signal_ColdAir", "effect": "life:Fate_InsulatingRuff", "strength": 0.01, "responseCurve": "Saturating", "actsEvery": "life:Timescale_Hour" }
+  ]
+}

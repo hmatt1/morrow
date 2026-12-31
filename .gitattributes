@@ -1,0 +1,4 @@
+* text=auto eol=lf
+Sources/LifeOntology/Generated/* linguist-generated
+ATLAS.md linguist-generated
+ontology/context.jsonld linguist-generated

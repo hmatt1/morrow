@@ -1,0 +1,171 @@
+@prefix life: <https://github.com/hmatt1/morrow/ontology#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# =============================================================================
+# Set by the app
+# =============================================================================
+
+life:Origin a owl:Class ;
+    rdfs:subClassOf life:Component ;
+    life:isInput true ;
+    rdfs:comment "Where a creature's life starts from." .
+
+life:seed a owl:DatatypeProperty ;
+    rdfs:domain life:Origin ;
+    rdfs:range xsd:integer ;
+    rdfs:comment "What every chance event in its life is drawn from, so the same seed and the same care replay the same life." .
+
+life:bornAt a owl:DatatypeProperty ;
+    rdfs:domain life:Origin ;
+    rdfs:range xsd:double ;
+    rdfs:comment "When it was born, in seconds since 1970." .
+
+life:Surroundings a owl:Class ;
+    rdfs:subClassOf life:Component ;
+    life:isInput true ;
+    rdfs:comment "What the environment is doing to the creature." .
+
+life:ambientSignals a owl:DatatypeProperty ;
+    life:keyedBy life:SignalDefinition ;
+    rdfs:domain life:Surroundings ;
+    rdfs:range xsd:double ;
+    rdfs:comment "The level of each signal that comes from the surroundings." .
+
+life:Care a owl:Class ;
+    rdfs:subClassOf life:Component ;
+    life:isInput true ;
+    rdfs:comment "What the caretaker is doing." .
+
+life:caretakerAction a owl:ObjectProperty ;
+    rdfs:domain life:Care ;
+    rdfs:range life:ActionDefinition ;
+    rdfs:comment "The action under way, if any." .
+
+# =============================================================================
+# Fixed for life
+# =============================================================================
+
+life:Genome a owl:Class ;
+    rdfs:subClassOf life:Component ;
+    life:writeOnce true ;
+    rdfs:comment "The two copies of every gene the creature was conceived with." .
+
+life:firstAlleles a owl:DatatypeProperty ;
+    life:keyedBy life:GeneDefinition ;
+    rdfs:domain life:Genome ;
+    rdfs:range xsd:double ;
+    rdfs:comment "The copy of each gene from one parent." .
+
+life:secondAlleles a owl:DatatypeProperty ;
+    life:keyedBy life:GeneDefinition ;
+    rdfs:domain life:Genome ;
+    rdfs:range xsd:double ;
+    rdfs:comment "The copy of each gene from the other parent." .
+
+life:CommittedTraits a owl:Class ;
+    rdfs:subClassOf life:Component ;
+    life:writeOnce true ;
+    rdfs:comment "Every trait whose Irreversible window has closed." .
+
+life:committedTraitLevels a owl:DatatypeProperty ;
+    life:keyedBy life:TraitDefinition ;
+    rdfs:domain life:CommittedTraits ;
+    rdfs:range xsd:double ;
+    rdfs:comment "The level each one will have for the rest of the creature's life." .
+
+life:CommittedFates a owl:Class ;
+    rdfs:subClassOf life:Component ;
+    life:writeOnce true ;
+    rdfs:comment "What each primordium has become." .
+
+life:committedFates a owl:ObjectProperty ;
+    life:keyedBy life:PrimordiumDefinition ;
+    rdfs:domain life:CommittedFates ;
+    rdfs:range life:FateDefinition ;
+    rdfs:comment "The fate that won, for each primordium whose window has closed." .
+
+life:Death a owl:Class ;
+    rdfs:subClassOf life:Component ;
+    life:writeOnce true ;
+    rdfs:comment "How the creature's life ended. Empty while it is alive." .
+
+life:deathAgeInDays a owl:DatatypeProperty ;
+    life:keyedBy life:ConditionDefinition ;
+    rdfs:domain life:Death ;
+    rdfs:range xsd:double ;
+    rdfs:comment "Its age when it died, under the condition it died of." .
+
+# =============================================================================
+# Changing throughout life
+# =============================================================================
+
+life:LifeClock a owl:Class ;
+    rdfs:subClassOf life:Component ;
+    rdfs:comment "How long the creature has lived." .
+
+life:ageInDays a owl:DatatypeProperty ;
+    rdfs:domain life:LifeClock ;
+    rdfs:range xsd:double ;
+    rdfs:comment "Real days since birth." .
+
+life:Experience a owl:Class ;
+    rdfs:subClassOf life:Component ;
+    rdfs:comment "What the creature is experiencing, from its surroundings, its caretaker and itself." .
+
+life:signalLevels a owl:DatatypeProperty ;
+    life:keyedBy life:SignalDefinition ;
+    rdfs:domain life:Experience ;
+    rdfs:range xsd:double ;
+    rdfs:comment "The average level of each signal over the last minute, so a system that runs every minute misses nothing between its steps." .
+
+life:StateLevels a owl:Class ;
+    rdfs:subClassOf life:Component ;
+    rdfs:comment "The creature's physical and emotional state." .
+
+life:stateLevels a owl:DatatypeProperty ;
+    life:keyedBy life:StateDefinition ;
+    rdfs:domain life:StateLevels ;
+    rdfs:range xsd:double ;
+    rdfs:comment "The level of each state." .
+
+life:TraitLevels a owl:Class ;
+    rdfs:subClassOf life:Component ;
+    rdfs:comment "How far each trait has developed." .
+
+life:traitLevels a owl:DatatypeProperty ;
+    life:keyedBy life:TraitDefinition ;
+    life:lockedBy life:committedTraitLevels ;
+    rdfs:domain life:TraitLevels ;
+    rdfs:range xsd:double ;
+    rdfs:comment "The level of each trait." .
+
+life:FateLevels a owl:Class ;
+    rdfs:subClassOf life:Component ;
+    rdfs:comment "How strongly undecided tissue leans toward each of its fates." .
+
+life:fateLevels a owl:DatatypeProperty ;
+    life:keyedBy life:FateDefinition ;
+    rdfs:domain life:FateLevels ;
+    rdfs:range xsd:double ;
+    rdfs:comment "The level of each fate." .
+
+life:Behavior a owl:Class ;
+    rdfs:subClassOf life:Component ;
+    rdfs:comment "What the creature has decided to do." .
+
+life:creatureAction a owl:ObjectProperty ;
+    rdfs:domain life:Behavior ;
+    rdfs:range life:ActionDefinition ;
+    rdfs:comment "The action under way, if any." .
+
+life:Health a owl:Class ;
+    rdfs:subClassOf life:Component ;
+    rdfs:comment "What the creature is suffering from." .
+
+life:conditionHours a owl:DatatypeProperty ;
+    life:keyedBy life:ConditionDefinition ;
+    rdfs:domain life:Health ;
+    rdfs:range xsd:double ;
+    rdfs:comment "The hours each condition has lasted." .

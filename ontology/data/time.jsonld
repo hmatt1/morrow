@@ -1,0 +1,23 @@
+{
+  "@context": "../context.jsonld",
+  "@graph": [
+    { "@id": "life:Timescale_Second", "@type": "TimescaleDefinition", "summary": "Noticing, reacting and choosing what to do.", "stepSeconds": 1 },
+    { "@id": "life:Timescale_Minute", "@type": "TimescaleDefinition", "summary": "Eating, warming up and calming down.", "stepSeconds": 60 },
+    { "@id": "life:Timescale_Hour", "@type": "TimescaleDefinition", "summary": "Mood, tiredness and the wear of a long day.", "stepSeconds": 3600 },
+    { "@id": "life:Timescale_Day", "@type": "TimescaleDefinition", "summary": "Growth of body and character.", "stepSeconds": 86400 },
+
+    { "@id": "life:LifeStage_Newborn", "@type": "LifeStageDefinition", "summary": "The first day: it can do almost nothing for itself.", "startsAtDay": 0, "endsAtDay": 1, "careDependency": 1.0 },
+    { "@id": "life:LifeStage_Infant", "@type": "LifeStageDefinition", "summary": "The first week: bonding, first preferences and coordination.", "startsAtDay": 1, "endsAtDay": 7, "careDependency": 0.9 },
+    { "@id": "life:LifeStage_Juvenile", "@type": "LifeStageDefinition", "summary": "The first month: exploring, learning and a personality showing.", "startsAtDay": 7, "endsAtDay": 28, "careDependency": 0.6 },
+    { "@id": "life:LifeStage_Adolescent", "@type": "LifeStageDefinition", "summary": "Up to three months: independence and the last big changes of body.", "startsAtDay": 28, "endsAtDay": 90, "careDependency": 0.3 },
+    { "@id": "life:LifeStage_Adult", "@type": "LifeStageDefinition", "summary": "Most of its life: hobbies, relationships and habits of its own.", "startsAtDay": 90, "endsAtDay": 900, "careDependency": 0.1 },
+    { "@id": "life:LifeStage_Elder", "@type": "LifeStageDefinition", "summary": "Old age: slower, wiser and needing help again.", "startsAtDay": 900, "careDependency": 0.4 },
+
+    { "@id": "life:Window_BackBud", "@type": "WindowDefinition", "summary": "When the bud on its back can still become anything.", "opensAtDay": 1, "closesAtDay": 14, "plasticityCurve": "Constant", "afterClosing": "Irreversible" },
+    { "@id": "life:Window_EarGrowth", "@type": "WindowDefinition", "summary": "When its ears grow, fastest at first.", "opensAtDay": 1, "closesAtDay": 28, "plasticityCurve": "Falling", "afterClosing": "Irreversible" },
+    { "@id": "life:Window_BodyGrowth", "@type": "WindowDefinition", "summary": "When its body grows, fastest in the middle.", "opensAtDay": 0, "closesAtDay": 90, "plasticityCurve": "Peaked", "afterClosing": "Irreversible" },
+    { "@id": "life:Window_EarlyBond", "@type": "WindowDefinition", "summary": "When it learns whether others can be relied on.", "opensAtDay": 0, "closesAtDay": 28, "plasticityCurve": "Falling", "afterClosing": "Resistant", "plasticityAfterClosing": 0.15 },
+    { "@id": "life:Window_Temperament", "@type": "WindowDefinition", "summary": "When its character takes shape.", "opensAtDay": 1, "closesAtDay": 60, "plasticityCurve": "Falling", "afterClosing": "Resistant", "plasticityAfterClosing": 0.1 },
+    { "@id": "life:Window_Lifelong", "@type": "WindowDefinition", "summary": "For what never stops adapting.", "opensAtDay": 0, "plasticityCurve": "Constant", "afterClosing": "Flexible" }
+  ]
+}
