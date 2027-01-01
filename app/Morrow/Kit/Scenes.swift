@@ -5,7 +5,7 @@ import MorrowCore
 
 @MainActor final class Scenes {
     private let device: any MTLDevice, library: any MTLLibrary, format, depthFormat: MTLPixelFormat
-    private var here: Here?, looks: [Look: any MTLRenderPipelineState] = [:], screen: (color: any MTLTexture, depth: any MTLTexture)?
+    private var here: Here?, looks: [Look: any MTLRenderPipelineState] = [:], screen: (color: any MTLTexture, depth: any MTLTexture)?, shape: (any MTLTexture)?
     /// What is different in every picture, one for each that is on its way: what the shaders are told, the lists, and the frame for the mirror.
     private var moving: [(any MTLBuffer)?], now: Now?
     private let solid, clear: any MTLDepthStencilState
@@ -17,9 +17,9 @@ import MorrowCore
 
     private struct Drawn { let corners, indices: any MTLBuffer, count: Int }
     private struct Kind { let shapes: [Drawn], plants: any MTLBuffer }
-    private struct Here { let pieces: [Piece], meshes: [Drawn], kinds: [Kind], lamps: Bool }
+    private struct Here { let pieces: [Piece], meshes: [Drawn], kinds: [Kind], lamps: Bool, always: [(buffer: any MTLBuffer, rows: Int)], chart: (any MTLTexture)? }
     /// Where in `moving` what lies for this picture.
-    private struct Now { let buffer: any MTLBuffer, told: Int, lists: [(at: Int, rows: Int)], mirror: Int, other: Int?, plants: [[Planting.Range]] }
+    private struct Now { let buffer: any MTLBuffer, told: Int, lists: [(at: Int, rows: Int)], mirror: Int, other, outline: Int?, plants: [[Planting.Range]], hides: Set<String> }
     private struct Look: Hashable { let corner: String, color: String?, samples: Int, lamps, clear, soft: Bool }
 
     init(_ device: any MTLDevice, _ library: any MTLLibrary, _ format: MTLPixelFormat, _ depthFormat: MTLPixelFormat, atOnce: Int) throws {
@@ -42,7 +42,22 @@ import MorrowCore
         here = Here(pieces: s.pieces, meshes: try s.meshes.map { try drawn($0.vertices, $0.indices) }, kinds: try s.growths.map { g in
             guard let b = device.makeBuffer(length: max(1, g.capacity) * MemoryLayout<F4>.stride, options: .storageModeShared) else { throw Renderer.Trouble("no memory for plants") }
             return Kind(shapes: try g.shapes.map { try drawn($0.corners, $0.indices) }, plants: b)
-        }, lamps: p.lamps)
+        }, lamps: p.lamps, always: try s.always.map { (try buffer($0), $0.count) }, chart: try s.chart.map { c in
+            let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .rgba16Float, width: c.size, height: c.size, mipmapped: true); d.mipmapLevelCount = c.levels.count; d.usage = .shaderRead; d.storageMode = .shared
+            guard let t = device.makeTexture(descriptor: d) else { throw Renderer.Trouble("no texture for a setting") }; t.label = "its own"
+            for (i, l) in c.levels.enumerated() { let n = max(1, c.size >> i); l.withUnsafeBytes { t.replace(region: MTLRegionMake2D(0, 0, n, n), mipmapLevel: i, withBytes: $0.baseAddress!, bytesPerRow: n * 8) } }; return t
+        })
+    }
+    /// A pass for the outline of whoever lives here, and the frame for it. Nil if nobody asks for it.
+    func outline(_ commands: any MTLCommandBuffer) throws -> (any MTLRenderCommandEncoder, frame: any MTLBuffer, at: Int)? {
+        guard let now, let at = now.outline else { return nil }
+        if shape == nil {
+            let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: depthFormat, width: 1024, height: 1024, mipmapped: false); d.usage = [.renderTarget, .shaderRead]; d.storageMode = .private
+            shape = device.makeTexture(descriptor: d); shape?.label = "outline"
+        }
+        let d = MTLRenderPassDescriptor(), a = d.depthAttachment!; a.texture = shape; a.loadAction = .clear; a.clearDepth = 1; a.storeAction = .store
+        guard shape != nil, let e = commands.makeRenderCommandEncoder(descriptor: d) else { throw Renderer.Trouble("no pass for the outline") }
+        e.label = "outline"; e.setDepthStencilState(solid); e.setCullMode(.none); return (e, now.buffer, at)
     }
     /// The frame with somebody in it who is only of stone.
     var other: (any MTLBuffer, Int)? { now.flatMap { n in n.other.map { (n.buffer, $0) } } }
@@ -51,14 +66,14 @@ import MorrowCore
         now = nil; guard let here, let d = p.setting else { return }
         for (k, fresh) in zip(here.kinds, d.fresh) { for f in fresh { f.plants.withUnsafeBytes { k.plants.contents().advanced(by: f.start * MemoryLayout<F4>.stride).copyMemory(from: $0.baseAddress!, byteCount: $0.count) } } }
         var end = 0; func room(_ bytes: Int) -> Int { defer { end += (bytes + 255) & ~255 }; return end } // the simulator wants steps of 256
-        let row = MemoryLayout<F4>.stride, told = room(d.told.count * row), lists = d.lists.map { (at: room($0.count * row), rows: $0.count) }, mirror = room(MemoryLayout<Frame>.stride), other = d.other.map { _ in room(MemoryLayout<Frame>.stride) }
+        let row = MemoryLayout<F4>.stride, told = room(d.told.count * row), lists = d.lists.map { (at: room($0.count * row), rows: $0.count) }, mirror = room(MemoryLayout<Frame>.stride), other = d.other.map { _ in room(MemoryLayout<Frame>.stride) }, outline = d.outline.map { _ in room(MemoryLayout<Frame>.stride) }
         if (moving[turn]?.length ?? 0) < end { moving[turn] = device.makeBuffer(length: end * 2, options: .storageModeShared) }
         guard let b = moving[turn] else { throw Renderer.Trouble("no memory for what moves") }
         func put(_ l: [F4], _ at: Int) { if !l.isEmpty { l.withUnsafeBytes { b.contents().advanced(by: at).copyMemory(from: $0.baseAddress!, byteCount: $0.count) } } }
         put(d.told, told); for (l, w) in zip(d.lists, lists) { put(l, w.at) }
         if let m = d.mirror { withUnsafeBytes(of: m) { b.contents().advanced(by: mirror).copyMemory(from: $0.baseAddress!, byteCount: $0.count) } }
-        if let o = d.other, let other { withUnsafeBytes(of: o) { b.contents().advanced(by: other).copyMemory(from: $0.baseAddress!, byteCount: $0.count) } }
-        now = Now(buffer: b, told: told, lists: lists, mirror: mirror, other: other, plants: d.plants)
+        for (o, at) in [(d.other, other), (d.outline, outline)] { if let o, let at { withUnsafeBytes(of: o) { b.contents().advanced(by: at).copyMemory(from: $0.baseAddress!, byteCount: $0.count) } } }
+        now = Now(buffer: b, told: told, lists: lists, mirror: mirror, other: other, outline: outline, plants: d.plants, hides: d.hides)
     }
 
     // The mirror: the same picture from below the water, of what stands in it, at less than half its size and with one sample.
@@ -101,9 +116,10 @@ import MorrowCore
     func paint(_ e: any MTLRenderCommandEncoder, samples: Int, mirrored: Bool = false) throws {
         guard let here, let now else { return }
         e.setVertexBuffer(now.buffer, offset: now.told, index: 4); e.setFragmentBuffer(now.buffer, offset: now.told, index: 4); if !mirrored, let screen { e.setFragmentTexture(screen.color, index: 7) }
+        if let c = here.chart { e.setVertexTexture(c, index: 10); e.setFragmentTexture(c, index: 10) }; if let shape { e.setFragmentTexture(shape, index: 9) }
         for last in [false, true] {
             e.setDepthStencilState(last ? clear : solid)
-            for p in here.pieces where p.way.clear == last && (!mirrored || p.mirrored) {
+            for p in here.pieces where p.way.clear == last && (!mirrored || p.mirrored) && !now.hides.contains(p.way.color) {
                 e.setRenderPipelineState(try look(p.way.corner, p.way.color, samples: samples, lamps: here.lamps, clear: last, soft: p.way.soft)); e.setCullMode(p.way.both ? .none : .back); draw(p, here, now, e, nearest: mirrored)
             }
         }
@@ -115,6 +131,8 @@ import MorrowCore
         case .each(let i, let list, let rows):
             let m = here.meshes[i], l = now.lists[list]; guard l.rows >= rows else { return }
             e.setVertexBuffer(m.corners, offset: 0, index: 0); e.setVertexBuffer(now.buffer, offset: l.at, index: 2); draw(m, l.rows / rows)
+        case .always(let i, let list, let rows):
+            let m = here.meshes[i], l = here.always[list]; e.setVertexBuffer(m.corners, offset: 0, index: 0); e.setVertexBuffer(l.buffer, offset: 0, index: 2); draw(m, l.rows / rows)
         case .plants(let i):
             let k = here.kinds[i]; e.setVertexBuffer(k.plants, offset: 0, index: 2); var shape = -1
             for r in now.plants[i] where !nearest || r.shape == 0 {

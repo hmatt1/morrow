@@ -1,0 +1,199 @@
+{
+ "id": "high",
+ "name": "High meadow",
+ "word": {
+  "says": "Cloud",
+  "aloud": "Let the cloud come up",
+  "act": "Action_CallTheCloud"
+ },
+ "lines": {
+  "": [
+   "is higher than the weather",
+   "is on top of everything, and knows"
+  ],
+  "PlaceKind_MeadowEdge": [
+   "looks over the edge. Clouds",
+   "thinks somebody lives over there"
+  ],
+  "Action_GreetTheGiant": [
+   "has met somebody as large as a hill",
+   "is being very polite to itself"
+  ],
+  "Action_Wander": [
+   "walks as far as there is"
+  ],
+  "Action_Investigate": [
+   "has counted this flower before"
+  ],
+  "Action_Paddle": [
+   "drinks what the cloud left"
+  ],
+  "Action_Sleep": [
+   "sleeps above the weather"
+  ],
+  "Action_RunToMeet": [
+   "came the whole way. It wasn’t far"
+  ],
+  "Action_ComeWhenCalled": [
+   "came the whole way. It wasn’t far"
+  ],
+  "Action_Hop": [
+   "is as high as anybody can jump"
+  ],
+  "Action_Eat": [
+   "eats the yellow ones first"
+  ],
+  "Action_Hide": [
+   "is in the cloud. Nobody can see it there"
+  ],
+  "WarningSign_Cowering": [
+   "is in the cloud. Nobody can see it there"
+  ]
+ },
+ "hours": [
+  {
+   "colors": {
+    "sky": "#4b94d0",
+    "high": "#72b6dd",
+    "mid": "#8fc8dc",
+    "low": "#dcefe6",
+    "far": "#bcdcea",
+    "cloud": "#fffdf2",
+    "cloud2": "#a9c9ec",
+    "deep": "#7fa9dc",
+    "ground": "#b6d45a",
+    "ground2": "#3f8f78",
+    "flash": "#e6ee90",
+    "root": "#a6ca57",
+    "root2": "#347d70",
+    "rock": "#f3cfa8",
+    "rock2": "#9a6f9c",
+    "rock3": "#e6ad8e",
+    "rock4": "#7f5a90",
+    "petal": "#ff5d84",
+    "petal2": "#c22f6c",
+    "gold": "#ffd23e",
+    "gold2": "#e08a3a",
+    "pale": "#fffbe8",
+    "pale2": "#b3b6e6",
+    "heart": "#fff3b0",
+    "disc": "#fffdee",
+    "water": "#2f78ac",
+    "water2": "#a8dcea",
+    "halo": "#ffe08a",
+    "halo2": "#ff9a8e",
+    "big": "#7d9fd8",
+    "big2": "#5f83c6",
+    "veil": "#a8c4e0"
+   },
+   "numbers": {
+    "dim": 0,
+    "moon": 0,
+    "sea": 0.6,
+    "mist": 0,
+    "giant": 0
+   }
+  },
+  {
+   "colors": {
+    "sky": "#7d7dc6",
+    "high": "#b88cc6",
+    "mid": "#f08a86",
+    "low": "#ffdc98",
+    "far": "#eea795",
+    "cloud": "#ffdcae",
+    "cloud2": "#a86a9c",
+    "deep": "#7a5296",
+    "ground": "#f2bb6c",
+    "ground2": "#6a5c9a",
+    "flash": "#ffd98a",
+    "root": "#edb166",
+    "root2": "#625694",
+    "rock": "#ffb083",
+    "rock2": "#7b4683",
+    "rock3": "#f79d7a",
+    "rock4": "#643a78",
+    "petal": "#ff5470",
+    "petal2": "#8e2c66",
+    "gold": "#ffd24a",
+    "gold2": "#c0604a",
+    "pale": "#fff2d6",
+    "pale2": "#a486bc",
+    "heart": "#fff0b0",
+    "disc": "#fff3c8",
+    "water": "#4a4a8e",
+    "water2": "#ffb89a",
+    "halo": "#fff0a8",
+    "halo2": "#ff8a7a",
+    "big": "#6f4088",
+    "big2": "#552d70",
+    "veil": "#c0a0b8"
+   },
+   "numbers": {
+    "dim": 0.4,
+    "moon": 0.3,
+    "sea": 0.34,
+    "mist": 0,
+    "giant": 0
+   }
+  },
+  {
+   "colors": {
+    "sky": "#0b1434",
+    "high": "#12224c",
+    "mid": "#1b3a68",
+    "low": "#3a6a8c",
+    "far": "#2c5578",
+    "cloud": "#b4cfe2",
+    "cloud2": "#37598e",
+    "deep": "#223f74",
+    "ground": "#4f9a8e",
+    "ground2": "#1b4560",
+    "flash": "#a8dcc0",
+    "root": "#3f8482",
+    "root2": "#173c56",
+    "rock": "#7f8fb8",
+    "rock2": "#2a345f",
+    "rock3": "#6a79a6",
+    "rock4": "#222b54",
+    "petal": "#e0649a",
+    "petal2": "#7a3c80",
+    "gold": "#f2d880",
+    "gold2": "#7c80a8",
+    "pale": "#f0f6ee",
+    "pale2": "#6f8cb8",
+    "heart": "#fff0b8",
+    "disc": "#fff1c2",
+    "water": "#0e2450",
+    "water2": "#8fc0d4",
+    "halo": "#fff0b8",
+    "halo2": "#d88ab0",
+    "big": "#2c4a80",
+    "big2": "#1a3266",
+    "veil": "#8fb2d4"
+   },
+   "numbers": {
+    "dim": 1,
+    "moon": 1,
+    "sea": 0.2,
+    "mist": 0,
+    "giant": 0
+   }
+  }
+ ],
+ "air": [26, 0.0062, 6],
+ "cloudy": 0,
+ "lamps": false,
+ "wind": {
+  "angle": 0.15,
+  "strength": 0.2,
+  "speed": 4.6,
+  "scale": 0.34
+ },
+ "sun": [
+  [-0.62, 0.5, 0.6],
+  [-0.72, 0.24, 0.62],
+  [0.05, 0.108, -0.98]
+ ],
+ "shade": [0, 0]
+}

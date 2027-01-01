@@ -170,6 +170,9 @@ struct Load: Sendable {
         try creatures.take(things, turn: turn)
         if p.shade { try cast(p, .still, into: shade, here, frame, commands) }
         try cast(p, .living, into: own, here, frame, commands)
+        if let (e, other, at) = try scenes.outline(commands) { // the same shadow, as if we were the sun: whoever lives here, and nothing they have
+            defer { e.endEncoding() }; e.setVertexBuffer(other, offset: at, index: 1); try creatures.cast(e); if p.items.contains(where: { $0.surface == .body }) { e.setRenderPipelineState(try look("body_shadow", nil)); drawBody(e) }
+        }
         if let (e, mirrored, at) = try scenes.mirror(commands, p, width: to.width, height: to.height) { // whoever moves is in it, and what the country says
             defer { e.endEncoding() }; try fill(e, p, p.items.filter { $0.shadow == .living }, here, mirrored, at, samples: 1); try scenes.paint(e, samples: 1, mirrored: true)
         }

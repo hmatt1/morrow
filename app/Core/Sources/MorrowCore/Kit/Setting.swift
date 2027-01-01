@@ -11,7 +11,7 @@ import Foundation
 
 enum Countries {
     /// Those with a file of their own. Only Wind country is older (Place.swift).
-    static let all: [(id: String, make: @Sendable (Country) -> Place)] = [("marsh", { .marsh($0) }), ("heath", { .heath($0) }), ("canyon", { .canyon($0) })]
+    static let all: [(id: String, make: @Sendable (Country) -> Place)] = [("marsh", { .marsh($0) }), ("heath", { .heath($0) }), ("canyon", { .canyon($0) }), ("high", { .high($0) }), ("bones", { .bones($0) })]
 
     /// What is said there: its word, and its own lines by the ontology's names for what somebody does or feels.
     struct Said: Codable, Sendable { struct Word: Codable, Sendable { let says, aloud: String }; let word: Word, lines: [String: [String]] }
@@ -33,6 +33,36 @@ extension Country {
     }
 }
 
+extension Country {
+    /// And a number of its own.
+    func number(_ name: String, _ hour: Double) -> Double {
+        let last = Double(hours.count - 1), i = min(hours.count - 2, Int(hour * last)); return mix(hours[i].numbers[name] ?? 0, hours[i + 1].numbers[name] ?? 0, hour * last - Double(i))
+    }
+}
+
+/// A picture of a country's own that its shaders read, as 10: square, without a seam, four numbers a place, and every smaller one of it down to a single place.
+public struct Chart: Sendable {
+    public let size: Int
+    /// In halves of a float, as graphics cards have them.
+    public let levels: [[UInt16]]
+    init(_ size: Int, _ d: [Float]) {
+        self.size = size; var l = [d], n = size
+        while n > 1 { // each place of the next one is the middle of four
+            let m = n / 2, w = l[l.count - 1]; var s = [Float](repeating: 0, count: m * m * 4)
+            for j in 0..<m { for i in 0..<m { for c in 0..<4 { let a = (j * 2 * n + i * 2) * 4 + c, b = a + n * 4; s[(j * m + i) * 4 + c] = (w[a] + w[a + 4] + w[b] + w[b + 4]) / 4 } } }
+            l.append(s); n = m
+        }
+        levels = l.map { $0.map(Self.half) }
+    }
+    /// The nearest half to a number.
+    static func half(_ x: Float) -> UInt16 {
+        let b = x.bitPattern, sign = UInt16((b >> 16) & 0x8000), e = Int((b >> 23) & 255) - 112, m = (b & 0x7fffff) | 0x800000
+        if e >= 31 { return sign | 0x7c00 }; if e < -10 { return sign }
+        let shift = UInt32(e > 0 ? 13 : 14 - e), rest = m & ((1 << shift) - 1), middle = UInt32(1) << (shift - 1); var h = m >> shift; if rest > middle || (rest == middle && h & 1 == 1) { h += 1 }
+        return sign | UInt16(e > 0 ? (UInt32(e - 1) << 10) + h : h)
+    }
+}
+
 /// How something is drawn: the names of functions in Morrow/*.metal.
 public struct Way: Sendable, Hashable {
     public let corner, color: String, shadow: String?
@@ -45,8 +75,9 @@ public struct Way: Sendable, Hashable {
 
 /// Something to be drawn in a setting.
 public struct Piece: Sendable {
-    /// A mesh once; the nth kind of plants; or a mesh for each entry of the picture's nth list, which has so many rows an entry.
-    public enum Of: Sendable { case mesh(Int), plants(Int), each(mesh: Int, list: Int, rows: Int) }
+    /// A mesh once; the nth kind of plants; or a mesh for each entry of the picture's nth list, which has so many rows an entry. always: of the setting's nth
+    /// list, which never changes.
+    public enum Of: Sendable { case mesh(Int), plants(Int), each(mesh: Int, list: Int, rows: Int), always(mesh: Int, list: Int, rows: Int) }
     public let way: Way, of: Of, shadow: Item.Shadow
     /// Still water shows it. Of plants only the nearest kind.
     public let mirrored: Bool
@@ -63,7 +94,12 @@ struct Around: Sendable {
     /// How far before their middle their nose is.
     var nose = 0.55
     var asleep: Bool { doing == "Action_Sleep" }
+    /// From where we look: a heading, from them to us.
+    var us: Double { atan2(eye.back.x, eye.back.z) }
 }
+
+/// What a country leaves on its ground by itself, besides the footprints there are everywhere: worn along a way, pressed down, or all that is worn gone.
+enum Tread: Sendable { case wear([(Double, Double)], Double), press(Double, Double, Double, Double), forget }
 
 /// What happens in a country, and nowhere else. Arithmetic alone: it says what is to be seen, and never what somebody does about it.
 protocol Scenery: Sendable {
@@ -85,11 +121,17 @@ protocol Scenery: Sendable {
     var sight: V3? { get }
     /// Where somebody of the same shape stands who is only an echo (Kit/Echo.swift).
     var echo: Echo.Stand? { get }
+    /// What it leaves on the ground since this was last asked.
+    mutating func tread() -> [Tread]
+    /// Its word was said so many seconds ago, by the clock, and nobody has looked since.
+    mutating func resume(after seconds: Double)
 }
 extension Scenery {
     var news: String? { nil }
     var sight: V3? { nil }
     var echo: Echo.Stand? { nil }
+    mutating func tread() -> [Tread] { [] }
+    mutating func resume(after seconds: Double) {}
     func spot(_ place: String) -> Place.Corner? { nil }
     func under(_ near: (V3) -> Double, _ on: Spot?) -> Int? { nil }
     mutating func touch(_ thing: Int, _ a: Around) -> Bool { false }
@@ -97,6 +139,8 @@ extension Scenery {
 
 public struct Setting: Sendable {
     public internal(set) var meshes: [Mesh] = [], growths: [Growth] = [], pieces: [Piece] = []
+    /// Lists that never change, and a picture of its own.
+    public internal(set) var always: [[F4]] = [], chart: Chart?
     /// How high the water stands that mirrors all this, if there is some.
     var mirror: Double?
     /// How much further the camera looks down there, and how high it has to see over what grows, as a share of what it is elsewhere.
@@ -120,6 +164,10 @@ public struct Setting: Sendable {
         public var mirror: Frame?
         /// And with somebody of stone in it (Echo.swift).
         public var other: Frame?
+        /// And with `to_own` as an eye instead of the sun: the outline of whoever lives here, as a shadow map that the country's shaders read as 9.
+        public var outline: Frame?
+        /// What isn't to be seen now, by the function that colors it.
+        public var hides: Set<String> = []
     }
     mutating func draw(_ a: Around, _ c: Country, _ m: Moment?, _ f: inout Frame) -> Drawn {
         var d = Drawn()

@@ -62,13 +62,14 @@ public struct World: Sendable {
         self.place = place; self.hour = hour; wantedHour = hour
         wind = Wind(place.country.wind); tracks = place.tracks; planting = place.planting
         if place.setting == nil { air = Air() }; cloth = place.line.map { Cloth(from: $0.0, to: $0.1) }
-        setting = place.setting; follow.over *= setting?.over ?? 1
+        setting = place.setting; follow.over *= setting?.over ?? 1; _ = tracks.taken() // as it is from the beginning the graphics card has it already
     }
     /// Stands still at that moment.
     public init(_ place: Place, _ m: Moment) {
         self.init(place, hour: m.hour); moment = m; air = nil; cloth = nil; planting.near = 0 // the web version has no closer blades
         for _ in 0...Int((m.seconds * 60).rounded()) { wind.step(1 / 60); t += 1 / 60 }
         for i in stride(from: 0, to: m.pressed.count, by: 2) { tracks.set(m.pressed[i], UInt8(m.pressed[i + 1])) }
+        for w in m.here?["worn"] ?? [] { tracks.wear(at: Int(w[0]), UInt8(w[1])) }
         wind.push = m.push.map { SIMD4($0) }; cast.props = [.init(kind: "Ball", at: V3(m.ball), turn: Turn(SIMD4(m.turn)), size: m.radius)]; follow.show(m)
         setting?.scenery.stand(m.here ?? [:])
     }
@@ -105,7 +106,10 @@ public struct World: Sendable {
         follow.look(c.lens, drift: calm ? 0 : 0.14); follow.pitch += setting?.tilt ?? 0
         follow.step(dt, .init(at: c.focus, speed: c.speed, heading: c.heading), place.land, near: c.lens.near, side: c.lens.side, instant: first); first = false; follow.move(c.lens.aside)
         let a = around(dt); setting?.scenery.step(a)
+        for t in setting?.scenery.tread() ?? [] { switch t { case .wear(let way, let r): tracks.wear(way, r); case .press(let x, let z, let r, let how): tracks.press(x, z, r, how); case .forget: tracks.forget() } }
     }
+    /// The country's word was said so long ago, by the clock.
+    mutating func resume(after seconds: Double) { setting?.scenery.resume(after: seconds) }
     private func around(_ dt: Double = 0) -> Around {
         var a = Around(wind: wind, land: place.land); a.size = cast.tall; a.dt = dt; a.t = t; a.hour = hour; a.eye = follow.eye; a.at = cast.focus; a.speed = cast.speed; a.heading = cast.heading; a.doing = cast.doing; a.fear = cast.afraid; a.nose = cast.nose; a.ball = cast.props.first { $0.kind == "Ball" }?.at; return a
     }

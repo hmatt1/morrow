@@ -73,3 +73,17 @@ inline float rings_at(constant float4 *ring, float2 p, float far) {
     }
     return k;
 }
+
+// The sky, for a country that has one of its own: a piece of three corners with `sky_corner` (Shaders.metal), which hands over this.
+
+struct InSky { float4 position [[position]]; float3 way; };
+/// A few stars, when it is dark.
+inline half3 stars_in(constant Frame &f, half3 c, float3 v) {
+    float2 at = float2(atan2(v.x, v.z) * 46.0f, v.y * 60.0f), g = floor(at), u = at - g - 0.5f;
+    return mix(c, color(f.hour.disc), half(step(0.965f, chance(g)) * ramp(0.13f, 0.1f, length(u + (float2(chance(g + 3.0f), chance(g + 5.0f)) - 0.5f) * 0.6f)) * step(f.band_disc_pale_go.x, v.y) * 0.8f * ramp(0.45f, 0.8f, f.hour.dim_moon_heat.x)));
+}
+/// Its bands, without sun, moon and stars. a: how soft their edges are.
+inline half3 bands_at(constant Frame &f, float3 v, float a) {
+    float band = f.band_disc_pale_go.x, y = v.y + 0.012f * sin(v.x * 7.0f);
+    half3 c = mix(color(f.hour.sky), color(f.hour.high), half(ramp(band * 1.76f + a, band * 1.76f - a, y))); c = mix(c, color(f.hour.mid), half(ramp(band + a, band - a, y))); return mix(c, color(f.hour.low), half(ramp(band * 0.44f + a, band * 0.44f - a, y)));
+}

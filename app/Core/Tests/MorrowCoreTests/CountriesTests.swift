@@ -84,7 +84,7 @@ private func numbers(_ v: F4) -> [Double] { [Double(v.x), Double(v.y), Double(v.
         func has(_ kind: String, _ n: String) -> Bool { all.range(of: "\(kind) \\w+ \(n)\\(", options: .regularExpression) != nil }
         for p in s.pieces { #expect(has("vertex", p.way.corner), "\(p.way)"); #expect(has("fragment", p.way.color), "\(p.way)"); if let n = p.way.shadow { #expect(has("vertex", n), "\(p.way)") }; #expect(p.shadow == .none || p.way.shadow != nil, "\(p.way) throws a shadow, but doesn't say how") }
         var world = World(made[id]!, hour: 0.5); let d = world.picture(0.46).setting!
-        for p in s.pieces { switch p.of { case .mesh(let m): #expect(s.meshes.indices.contains(m)); case .plants(let g): #expect(s.growths.indices.contains(g)); case .each(let m, let l, let rows): #expect(s.meshes.indices.contains(m) && d.lists[l].count % rows == 0) } }
+        for p in s.pieces { switch p.of { case .always(let m, let l, let rows): #expect(s.meshes.indices.contains(m) && s.always[l].count % rows == 0); case .mesh(let m): #expect(s.meshes.indices.contains(m)); case .plants(let g): #expect(s.growths.indices.contains(g)); case .each(let m, let l, let rows): #expect(s.meshes.indices.contains(m) && d.lists[l].count % rows == 0) } }
     }
 
     /// Somebody lives there for twenty minutes: on the ground, in the picture, with sky above, and with words.

@@ -31,8 +31,10 @@ public struct Encounter: Sendable {
     public init(_ world: World, _ seen: Seen, kept: Kept = Kept(), words: Words = .all, figure make: @escaping Maker = { StandInFigure($0) }) {
         self.world = world; self.words = words; self.make = make; telling = Telling(kept)
         let s = world.place.spots["PlaceKind_Clearing"]!, b = world.free(s.x - 1.5, s.z + 0.9, Self.ballSize); ball = V3(b.x, world.place.land.y(b.x, b.z) + Self.ballSize, b.z)
-        figure = make(seen.beings.first ?? Being(id: 0, name: nil, stage: "", hatched: nil, place: "")); figure.put(s.x, s.z, heading: 0.6, world.place.land); drawn = seen.beings.first?.id; self.seen = seen; begin()
+        figure = make(seen.beings.first ?? Being(id: 0, name: nil, stage: "", hatched: nil, place: "")); figure.put(s.x, s.z, heading: 0.6, world.place.land); drawn = seen.beings.first?.id; self.seen = seen; resume(); begin()
     }
+    /// What is left of the last time the country's word was said, after nobody has looked for a while.
+    private mutating func resume() { if let s = kept.said[world.place.country.id] { world.resume(after: Double(seen.now - s)) } }
 
     /// Whoever this is about: the first of whom nobody has taken leave.
     public var who: Being? { seen.beings.first { !telling.kept.parted.contains($0.id) } }
@@ -59,7 +61,7 @@ public struct Encounter: Sendable {
     // Life says.
 
     public mutating func tell(_ s: Seen) {
-        let was = who; seen = s
+        let was = who, before = seen.now; seen = s; if s.now - before > 30 { resume() }
         if let o = s.outcomes.last, o.end == .completed, s.now - o.at < 2, Self.comes.contains(o.action) || o.action == "Action_Tumble" || o.action == "Action_PlayCatch" { pleased = t }
         if let a = who?.activity, a.answers != nil, a.id != doing { feelings.append(.answered) }
         if who?.id != drawn { renew() } else if who?.activity?.id != doing || who?.place != was?.place || (who?.hatched == nil) != (was?.hatched == nil) { begin() }
@@ -257,7 +259,7 @@ public struct Encounter: Sendable {
     private mutating func touched(_ thing: Int, _ now: Second) -> [Request] {
         guard world.touch(thing) else { return [] }; handOpen = false; let own = world.place.country.word.act; said = (own, t); return [.act(own, other: who?.id, at: now, spot: Spot(at.x, at.z))]
     }
-    private mutating func happens(_ way: Double?, _ now: Second) -> [Request] { handOpen = false; let own = world.place.country.word.act; said = (own, t); world.happen(at: at, way: way); return [.act(own, other: who?.id, at: now, spot: Spot(at.x, at.z))] }
+    private mutating func happens(_ way: Double?, _ now: Second) -> [Request] { handOpen = false; let own = world.place.country.word.act; said = (own, t); telling.kept.said[world.place.country.id] = now; world.happen(at: at, way: way); return [.act(own, other: who?.id, at: now, spot: Spot(at.x, at.z))] }
     /// What a hand has felt since this was last asked.
     public mutating func felt() -> [Felt] { defer { feelings = [] }; return feelings }
     /// It has a name now, or somebody will think of one later.
