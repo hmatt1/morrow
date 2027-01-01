@@ -58,6 +58,7 @@
     { "@id": "life:Signal_ColdAir", "@type": "SignalDefinition", "summary": "Cold air around it." },
     { "@id": "life:Signal_Heat", "@type": "SignalDefinition", "summary": "Warmth from something hot nearby." },
     { "@id": "life:Signal_Lamplight", "@type": "SignalDefinition", "summary": "Light that isn't from the sky." },
+    { "@id": "life:Signal_Rain", "@type": "SignalDefinition", "summary": "Rain coming down on it, or snow." },
     { "@id": "life:Signal_Thunderclap", "@type": "SignalDefinition", "summary": "Thunder overhead." },
     { "@id": "life:Signal_Germs", "@type": "SignalDefinition", "summary": "Someone near being contagious." },
     { "@id": "life:Signal_BeingEaten", "@type": "SignalDefinition", "summary": "A thing being bitten off." },
@@ -78,6 +79,12 @@
       "playerSees": "Its belly has fallen in, and it follows whatever you hold in your hand."
     },
     { "@id": "life:State_Warmth", "@type": "StateDefinition", "summary": "How warm its body is, or the egg it is in.", "describes": "Creature", "during": "Both", "startingLevel": 0.6, "restingLevel": 0.6, "halfLifeHours": 1 },
+    {
+      "@id": "life:State_Wetness", "@type": "StateDefinition",
+      "summary": "How wet it is. Under a roof it is dry again within a few hours.",
+      "describes": "Creature", "startingLevel": 0, "restingLevel": 0, "halfLifeHours": 1, "visible": true,
+      "playerSees": "It drips, and shakes itself so that the drops fly."
+    },
     { "@id": "life:State_Incubation", "@type": "StateDefinition", "summary": "How far it is on the way to hatching. That comes by itself, and warmth brings it on.", "describes": "Creature", "during": "Egg", "startingLevel": 0, "restingLevel": 1, "halfLifeHours": 20 },
     {
       "@id": "life:State_Tiredness", "@type": "StateDefinition",

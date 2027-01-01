@@ -15,7 +15,7 @@ from conftest import real
 from morrow_ontology.inheritance import room_for
 from morrow_ontology.model import Entry
 
-COORDINATES = ("along", "around", "leaning", "turned")
+COORDINATES = ("along", "around", "leaning", "turned", "rolled")
 ORIGIN = "alder/1/2/c0+birch/1/2/77/origin/1"
 
 

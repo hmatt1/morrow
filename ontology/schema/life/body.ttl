@@ -7,8 +7,8 @@
 #
 # A body is a core with parts on it. Which regions a core has belongs to the species, and no mutation reaches that. Each part grows from one
 # sprout of the genome. So does the shape of the core itself: it is the first part, the one that is attached to nothing and is never lost.
-# How tall, broad and wound it is, how it holds itself and its color are inherited, grow and settle like those of any part, and only it can
-# take after both parents at once. They are looks and nothing else: no reading counts it, it competes with nothing, and it never decides what
+# How tall, broad and wound it is, how large its head and how long its neck, how it holds itself, its color and its marks are inherited,
+# grow and settle like those of any part, and only it can take after both parents at once. They are looks and nothing else: no reading counts it, it competes with nothing, and it never decides what
 # a creature can do or have done for it. They are proportions: how large all of a creature is, is one quantity of its own and not in here.
 #
 # Nothing here has a name for what comes of it: whether a part is a wing, a tail, an eye or a tooth is in how it has grown, and what it is

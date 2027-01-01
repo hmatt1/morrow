@@ -1,0 +1,147 @@
+# The iPhone app in app/. Only runs when started by hand.
+#   gh workflow run ios.yml --ref app                    tests the core, builds the app, starts it in the simulator, takes pictures
+#   gh workflow run ios.yml --ref app -f upload=true     builds it for the iPhone and sends it to TestFlight
+# GitHub only offers to start a workflow that is on the main branch as well. What it is called and who signs it: app/App.xcconfig.
+name: iPhone
+
+on:
+  workflow_dispatch:
+    inputs:
+      upload:
+        description: Send it to TestFlight
+        type: boolean
+        default: false
+
+concurrency: iphone
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: xcode-27          # Apple only takes apps built with this one or a later one from April 2027
+    timeout-minutes: 45
+    env:
+      XCODEGEN: 2.49.1
+      XCODEGEN_SHA: 85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Make the project
+        run: |
+          set -o pipefail
+          XCODE=$(xcodebuild -version); echo "$XCODE"
+          grep -qE "Xcode (2[7-9]|[3-9][0-9])" <<< "$XCODE" || { echo "::error::This Mac has an older Xcode than 27"; exit 1; }
+          # The compiler for shaders is a part of its own since Xcode 26
+          xcrun metal --version || { xcodebuild -downloadComponent MetalToolchain; xcrun metal --version; }
+          curl -sSfL -o "$RUNNER_TEMP/xcodegen.zip" "https://github.com/yonaskolb/XcodeGen/releases/download/$XCODEGEN/xcodegen.zip"
+          echo "$XCODEGEN_SHA  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
+          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
+          "$RUNNER_TEMP/xcodegen/bin/xcodegen" --spec app/project.yml
+          plutil -lint app/Morrow.xcodeproj/project.pbxproj app/Morrow/Info.plist app/Morrow/PrivacyInfo.xcprivacy
+          setting() { sed -n "s/^$1 = //p" app/App.xcconfig; }
+          for name in PRODUCT_BUNDLE_IDENTIFIER PROFILE_NAME DEVELOPMENT_TEAM PRODUCT_NAME; do
+            [ -n "$(setting $name)" ] || { echo "$name isn't in app/App.xcconfig"; exit 1; }
+            echo "$name=$(setting $name)" >> "$GITHUB_ENV"
+          done
+
+      - name: Test what has no screen
+        run: swift test --package-path app/Core
+
+      - name: Start it in the simulator
+        if: ${{ !inputs.upload }}
+        timeout-minutes: 25
+        run: |
+          set -o pipefail
+          xcodebuild -project app/Morrow.xcodeproj -scheme Morrow -configuration Release \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=arm64 ONLY_ACTIVE_ARCH=YES \
+            CODE_SIGNING_ALLOWED=NO > build.log 2>&1 || { grep -E "error:|FAILED" build.log | sort -u | head -60; tail -30 build.log; exit 1; }
+          grep -E "/(app|Core)/.*warning:" build.log | sort -u | head -40 || true
+          APP="build/Build/Products/Release-iphonesimulator/$PRODUCT_NAME.app"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleDisplayName" -c "Print :MinimumOSVersion" -c "Print :DTSDKName" "$APP/Info.plist"
+          ls "$APP"; test -f "$APP/default.metallib"; test -f "$APP/PrivacyInfo.xcprivacy"; test -f "$APP/Assets.car"
+          PHONE=$(xcrun simctl list devices available | grep -E '^ +iPhone [0-9]+ ' | tail -1 | grep -oE '[0-9A-F-]{36}')
+          xcrun simctl boot "$PHONE"; xcrun simctl bootstatus "$PHONE" -b > /dev/null
+          xcrun simctl install "$PHONE" "$APP"
+          ID="$PRODUCT_BUNDLE_IDENTIFIER"; mkdir -p pictures/moments
+          crashes() { find ~/Library/Logs/DiagnosticReports -name "$PRODUCT_NAME*" -exec head -80 {} \; ; }
+
+          # The moments, for app/tools/web.mjs against
+          xcrun simctl launch --stdout="$PWD/pictures/moments.txt" --stderr="$PWD/pictures/moments-errors.txt" "$PHONE" "$ID" -moments
+          for _ in $(seq 90); do grep -qE 'moments (done|failed)' pictures/moments.txt && break; sleep 2; done
+          cat pictures/moments.txt pictures/moments-errors.txt
+          cp "$(xcrun simctl get_app_container "$PHONE" "$ID" data)"/Documents/moments/*.png pictures/moments/ || true
+          grep -q 'moments done' pictures/moments.txt || { crashes; exit 1; }
+
+          # And the app as it lives. A simulator says nothing about speed
+          show() { # name, then what the app is started with
+            NAME=$1; shift
+            xcrun simctl launch --terminate-running-process --stdout="$PWD/pictures/$NAME.txt" --stderr="$PWD/pictures/$NAME.txt" "$PHONE" "$ID" "$@"
+            for i in 1 2 3; do sleep 5; xcrun simctl io "$PHONE" screenshot "pictures/$NAME-$i.png"; done
+            xcrun simctl spawn "$PHONE" launchctl list | grep "$ID" || { echo "It isn't running any more"; cat "pictures/$NAME.txt"; crashes; exit 1; }
+          }
+          show wind
+          show dusk -hour 0.5 -bare
+          show heath -country heath -hour 1
+          xcrun simctl terminate "$PHONE" "$ID"; xcrun simctl io "$PHONE" screenshot pictures/icon.png
+      - uses: actions/upload-artifact@v4
+        if: ${{ !inputs.upload && !cancelled() }}
+        with: { name: pictures, path: pictures, if-no-files-found: ignore, retention-days: 7 }
+
+      - name: Send it to TestFlight
+        if: inputs.upload
+        env:
+          CERT: ${{ secrets.IOS_DIST_CERT_P12_BASE64 }}
+          CERT_PASSWORD: ${{ secrets.IOS_DIST_CERT_PASSWORD }}
+          PROFILE: ${{ secrets.IOS_PROFILE_APP_BASE64 }}
+          KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APPSTORE_ISSUER_ID }}
+          KEY: ${{ secrets.APPSTORE_P8_KEY }}
+          KEY_FILE: ${{ vars.APPSTORE_KEY_FILE || 'AuthKey' }}       # ApiKey if it is the key of a person, not of the team
+        run: |
+          set -o pipefail
+          for name in CERT CERT_PASSWORD PROFILE KEY_ID ISSUER_ID KEY; do
+            [ -n "${!name}" ] || { echo "The secret for $name is missing: see tools/ios/setup-signing.py"; exit 1; }
+          done
+          LOGIN=(--api-key "$KEY_ID" --api-issuer "$ISSUER_ID")
+          mkdir -p ~/.appstoreconnect/private_keys
+          printf '%s\n' "$KEY" | tr -d '\r' > ~/.appstoreconnect/private_keys/"${KEY_FILE}_$KEY_ID.p8"
+          # Before anything slow: does the key work, and is there an app to upload to?
+          xcrun altool --list-apps "${LOGIN[@]}" > apps.txt 2>&1 || { cat apps.txt; exit 1; }
+          grep -qF "$PRODUCT_BUNDLE_IDENTIFIER" apps.txt || { echo "::error::The app isn't in App Store Connect yet: create it there with the bundle id $PRODUCT_BUNDLE_IDENTIFIER"; exit 1; }
+
+          # The Mac is thrown away afterwards, and with it this keychain
+          KEYCHAIN="$RUNNER_TEMP/signing.keychain-db"; PASSWORD=$(uuidgen)
+          security create-keychain -p "$PASSWORD" "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p "$PASSWORD" "$KEYCHAIN"
+          printf '%s' "$CERT" | openssl base64 -d -A > "$RUNNER_TEMP/cert.p12"
+          security import "$RUNNER_TEMP/cert.p12" -k "$KEYCHAIN" -P "$CERT_PASSWORD" -T /usr/bin/codesign -T /usr/bin/security
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$PASSWORD" "$KEYCHAIN" > /dev/null
+          security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
+          printf '%s' "$PROFILE" | openssl base64 -d -A > "$RUNNER_TEMP/app.mobileprovision"
+          UUID=$(/usr/libexec/PlistBuddy -c 'Print :UUID' /dev/stdin <<< "$(security cms -D -i "$RUNNER_TEMP/app.mobileprovision")")
+          for dir in "$HOME/Library/MobileDevice/Provisioning Profiles" "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"; do
+            mkdir -p "$dir"; cp "$RUNNER_TEMP/app.mobileprovision" "$dir/$UUID.mobileprovision"
+          done
+
+          # TestFlight shows this number, and each upload needs a higher one
+          xcodebuild archive -project app/Morrow.xcodeproj -scheme Morrow -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath app.xcarchive CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" > build.log 2>&1 \
+            || { grep -E "error:|FAILED" build.log | sort -u | head -60; tail -30 build.log; exit 1; }
+          test -f "app.xcarchive/Products/Applications/$PRODUCT_NAME.app/default.metallib"
+          cat > export.plist <<END
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+            <key>teamID</key><string>$DEVELOPMENT_TEAM</string>
+            <key>signingStyle</key><string>manual</string>
+            <key>signingCertificate</key><string>Apple Distribution</string>
+            <key>provisioningProfiles</key><dict><key>$PRODUCT_BUNDLE_IDENTIFIER</key><string>$PROFILE_NAME</string></dict>
+          </dict></plist>
+          END
+          xcodebuild -exportArchive -archivePath app.xcarchive -exportOptionsPlist export.plist -exportPath export
+          xcrun altool --upload-app -t ios -f export/*.ipa "${LOGIN[@]}"
+          echo "Build $GITHUB_RUN_NUMBER is on its way to TestFlight" >> "$GITHUB_STEP_SUMMARY"

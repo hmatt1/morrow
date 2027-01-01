@@ -94,10 +94,10 @@ life:onlyIfNamed a owl:DatatypeProperty ;
     rdfs:comment "Of a state that describes a Creature: whether only a species that names it in startsWith has it, such as how wet the skin of a swimmer is. Otherwise every species has it that doesn't say anything else." .
 
 life:startingLevel a owl:DatatypeProperty ;
-    rdfs:domain [ a owl:Class ; owl:unionOf ( life:StateDefinition life:TraitDefinition life:GrowthChannelDefinition ) ] ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:StateDefinition life:TraitDefinition life:GrowthChannelDefinition life:FoundingLevel life:InheritedLevel ) ] ;
     rdfs:range xsd:double ;
     life:unit life:Level ; life:moreMeans "a new one starts higher" ;
-    rdfs:comment "Its level in a new creature, or in each part that has the channel. A thing's or place's kind gives its own instead." .
+    rdfs:comment "Its level in a new creature, or in each part that has the channel. A thing's or place's kind gives its own instead, and so can one level of a sprout for its own part: the eyes of a newborn are large from the first day. Only a channel's level can, because a direction has no start of that kind." .
 
 life:restingLevel a owl:DatatypeProperty ;
     rdfs:domain [ a owl:Class ; owl:unionOf ( life:StateDefinition life:TraitDefinition ) ] ;

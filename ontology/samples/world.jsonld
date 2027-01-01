@@ -113,7 +113,8 @@
       "emits": [
         { "signal": "life:Signal_Daylight", "level": 1, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_Daylight" }] },
         { "signal": "life:Signal_ColdAir", "level": 1, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_Winter" }, { "quantity": "life:State_Openness" }] },
-        { "signal": "life:Signal_ColdAir", "level": 0.6, "to": "Next", "scaledBy": [{ "quantity": "life:Signal_Winter" }, { "quantity": "life:State_Openness" }] }
+        { "signal": "life:Signal_ColdAir", "level": 0.6, "to": "Next", "scaledBy": [{ "quantity": "life:Signal_Winter" }, { "quantity": "life:State_Openness" }] },
+        { "signal": "life:Signal_Rain", "level": 1, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_Rain" }, { "quantity": "life:State_Openness" }] }
       ]
     },
     {
@@ -123,7 +124,8 @@
       "startsWith": [{ "state": "life:State_Openness", "level": 0.9 }, { "state": "life:State_Water", "level": 1 }],
       "emits": [
         { "signal": "life:Signal_Daylight", "level": 1, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_Daylight" }] },
-        { "signal": "life:Signal_ColdAir", "level": 1, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_Winter" }, { "quantity": "life:State_Openness" }] }
+        { "signal": "life:Signal_ColdAir", "level": 1, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_Winter" }, { "quantity": "life:State_Openness" }] },
+        { "signal": "life:Signal_Rain", "level": 1, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_Rain" }, { "quantity": "life:State_Openness" }] }
       ]
     },
     {
@@ -132,7 +134,8 @@
       "startsWith": [{ "state": "life:State_Openness", "level": 0.5 }, { "state": "life:State_Fruiting", "level": 1 }],
       "emits": [
         { "signal": "life:Signal_Daylight", "level": 0.5, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_Daylight" }] },
-        { "signal": "life:Signal_ColdAir", "level": 1, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_Winter" }, { "quantity": "life:State_Openness" }] }
+        { "signal": "life:Signal_ColdAir", "level": 1, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_Winter" }, { "quantity": "life:State_Openness" }] },
+        { "signal": "life:Signal_Rain", "level": 1, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_Rain" }, { "quantity": "life:State_Openness" }] }
       ]
     },
     {
@@ -158,7 +161,8 @@
       "startsWith": [{ "state": "life:State_Openness", "level": 1 }],
       "emits": [
         { "signal": "life:Signal_Daylight", "level": 1, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_Daylight" }] },
-        { "signal": "life:Signal_ColdAir", "level": 0.6, "to": "Inside", "scaledBy": [{ "quantity": "life:State_Openness" }] }
+        { "signal": "life:Signal_ColdAir", "level": 0.6, "to": "Inside", "scaledBy": [{ "quantity": "life:State_Openness" }] },
+        { "signal": "life:Signal_Rain", "level": 1, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_Rain" }, { "quantity": "life:State_Openness" }] }
       ]
     },
     {
@@ -183,7 +187,8 @@
       "emits": [
         { "signal": "life:Signal_Daylight", "level": 1, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_Daylight" }] },
         { "signal": "life:Signal_ColdAir", "level": 1, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_Winter" }, { "quantity": "life:State_Openness" }] },
-        { "signal": "life:Signal_ColdAir", "level": 0.6, "to": "Next", "scaledBy": [{ "quantity": "life:Signal_Winter" }, { "quantity": "life:State_Openness" }] }
+        { "signal": "life:Signal_ColdAir", "level": 0.6, "to": "Next", "scaledBy": [{ "quantity": "life:Signal_Winter" }, { "quantity": "life:State_Openness" }] },
+        { "signal": "life:Signal_Rain", "level": 1, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_Rain" }, { "quantity": "life:State_Openness" }] }
       ]
     },
     {
@@ -211,11 +216,17 @@
       "makes": [{ "madeKind": "life:ThingKind_Minnow", "goesTo": "Place", "at": "Start", "howMany": 3 }]
     },
     {
+      "@id": "life:Happening_Rain", "@type": "HappeningDefinition",
+      "summary": "Rain for one to five hours, about every other day, wherever the sky is open. In deep winter it is snow.",
+      "chancePerHour": 0.03, "shortestSeconds": 3600, "longestSeconds": 18000, "reaches": "World",
+      "emits": [{ "signal": "life:Signal_Rain", "level": 0.5, "to": "Places" }]
+    },
+    {
       "@id": "life:Happening_Thunder", "@type": "HappeningDefinition",
-      "summary": "A thunderstorm, for up to twenty minutes. It never comes in deep winter.",
+      "summary": "A thunderstorm with a downpour, for up to twenty minutes. It never comes in deep winter.",
       "onlyWhen": [{ "quantity": "life:Signal_Winter", "below": 0.5 }],
       "chancePerHour": 0.01, "shortestSeconds": 120, "longestSeconds": 1200, "reaches": "World",
-      "emits": [{ "signal": "life:Signal_Thunderclap", "level": 1, "to": "Everyone" }]
+      "emits": [{ "signal": "life:Signal_Thunderclap", "level": 1, "to": "Everyone" }, { "signal": "life:Signal_Rain", "level": 1, "to": "Places" }]
     }
   ]
 }

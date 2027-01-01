@@ -421,7 +421,7 @@ BRANCH = "fen/1/2/07+ivy/1/2/19/origin/1/First/Mutation_SproutExtend/bud"
 def carrier(told: dict[str, dict], grown_from: str, *addresses: str) -> None:
     """The child of Fern has a body. Its first set has a branch on the bud, and its second doesn't."""
     places = {sprout["address"]: sprout for sprout in told["ChildOfFern"]["firstSet"]["blocks"][0]["sprouts"]}
-    where = ("onRegion", "onSprout", "along", "around", "leaning", "turned")
+    where = ("onRegion", "onSprout", "along", "around", "leaning", "turned", "rolled")
     told["ChildOfFern"].update(
         scaffolds=[{"block": "life:Block_Back", "grownFrom": grown_from}],
         bodyParts=[
@@ -804,7 +804,7 @@ def test_every_story_the_rules_were_made_for_is_told() -> None:
     assert problems == []
     names = {"Blanket", "Watching", "Apple", "LastApple", "Grandchild", "Touch", "TimeAway"}
     names |= {"Friend", "Stranger", "OneSided", "LostConnection", "RestoredPhone", "Twins", "TwoEggs", "Wing", "Stove", "Door"}
-    names |= {"Siblings", "SecondPair", "FirstWinter", "SameFear", "NoEars", "SharedBall", "Faces", "WellFed"}
+    names |= {"Siblings", "SecondPair", "FirstWinter", "SameFear", "NoEars", "SharedBall", "Faces", "WellFed", "Rain"}
     names |= {"RaisedHand", "OldTricks", "LeftAlone", "Promise", "Race", "RaceWithAFriend", "Birthday", "Midwinter", "LongLife", "EyedEars"}
     assert {f"Story_{name}" for name in names} == {story.name for story in told}
 

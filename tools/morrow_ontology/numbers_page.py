@@ -35,11 +35,18 @@ COMES_TO = [
         "it blames them until three to four days of visits have made up for it, whatever they do on these. No single evening does",
     ),
     ("only ever feeds it, also from its first day on", "it stays alive, and can be seen to look out for company"),
-    ("lets it have young with friends' pets", "a child looks more like its parents than like others"),
+    (
+        "leaves it outside in the rain, or in a storm",
+        "it gets wet and cold and goes in by itself. Some are frightened by thunder, and nobody falls ill of any of it",
+    ),
+    (
+        "lets it have young with friends' pets",
+        "a child looks more like its parents than like others, also by its coat alone, and most have as many legs as one of the two",
+    ),
     (
         "goes on with that family",
-        "after five generations it is clearly another one, and after twenty nobody has seen the like. After a hundred it still "
-        "changes, and has not grown wilder",
+        "after five generations it is clearly another one, and after twenty nobody has seen the like, on no legs or on ten. After a "
+        "hundred it still changes, and has not grown wilder",
     ),
     ("has only seven friends to do that with", "there is always somebody who isn't too closely related, for as long as they care to go on"),
 ]
@@ -83,6 +90,18 @@ def ends(o: Ontology) -> Iterator[str]:
     for day in (h for h in o.all("HappeningDefinition") if h["comesOn"]):
         if months := day["comesOn"].get("everyMonths"):
             yield f"**{plain(day.name).capitalize()}**, every {'month' if months == 1 else counted(months, 'month')}. {day['summary']}"
+
+
+def weather(o: Ontology) -> Iterator[str]:
+    """What comes by chance over the whole world, and how often that is in all, when nothing else keeps it away."""
+    for h in (h for h in o.all("HappeningDefinition") if h["chancePerHour"] and h["reaches"] == "World"):
+        shortest, longest = (h[key] / 60 for key in ("shortestSeconds", "longestSeconds"))
+        unit, size = ("hour", 60) if shortest >= 60 else ("minute", 1)
+        apart = (1 / h["chancePerHour"] + (shortest + longest) / 120) / 24
+        yield (
+            f"**{plain(h.name).capitalize()}** comes about every {counted(round(apart, 1), 'day')} and lasts {shortest / size:g} to "
+            f"{counted(longest / size, unit)}. {h['summary']}"
+        )
 
 
 def danger(o: Ontology) -> str:
@@ -176,6 +195,7 @@ def generate(o: Ontology) -> str:
         bullets(bonds(o)),
         "## Where they live",
         homes(o),
+        bullets(weather(o)),
         "## What becomes of a family",
         families(o),
         bullets(limits(o)),

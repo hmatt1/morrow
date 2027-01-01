@@ -1,0 +1,409 @@
+{
+  "@context": "../../context.jsonld",
+  "@graph": [
+    {
+      "@id": "life:Story_Rain", "@type": "Story",
+      "tells": "Teasel has a long neck and six thin legs. Its sibling Bryony has the same stripes and no legs at all, and slides along on its belly. Bryony was bitten the day before, and that it is hurt can be seen on it as on anybody. It begins to rain while both are out in the clearing. Both are soon wet, and that can be seen too. In some life Teasel goes into the den by itself, and in some life so does Bryony.",
+      "must": [
+        { "bodyOf": "life:Bryony", "showing": "life:State_Injury", "atSecond": 4924860 },
+        {
+          "more": { "levelOf": "life:State_Wetness", "whose": "life:Teasel", "atSecond": 4926600 },
+          "less": { "levelOf": "life:State_Wetness", "whose": "life:Teasel", "atSecond": 4924800 }
+        },
+        {
+          "more": { "levelOf": "life:State_Wetness", "whose": "life:Bryony", "atSecond": 4926600 },
+          "less": { "levelOf": "life:State_Wetness", "whose": "life:Bryony", "atSecond": 4924800 }
+        },
+        { "bodyOf": "life:Bryony", "showing": "life:State_Wetness", "atSecond": 4926600 },
+        {
+          "inSomeWorld": [
+            {
+              "takesPlace": "life:Action_SeekShelter", "endingAs": "Completed", "fromSecond": 4924860, "bySecond": 4939200,
+              "involving": { "doer": "life:Teasel", "place": "life:Den" }
+            }
+          ]
+        },
+        {
+          "inSomeWorld": [
+            {
+              "takesPlace": "life:Action_SeekShelter", "endingAs": "Completed", "fromSecond": 4924860, "bySecond": 4939200,
+              "involving": { "doer": "life:Bryony", "place": "life:Den" }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "@id": "life:ThisWorld", "@type": "World", "lastBoundary": 4924800, "worldKey": "alder", "branch": "1",
+      "happeningsUnderWay": [{ "serial": 90, "happening": "life:Happening_Rain", "startSecond": 4924800, "endSecond": 4939200 }],
+      "passages": [{ "passageKind": "life:PassageKind_Burrow", "onePlace": "life:Clearing", "otherPlace": "life:Den", "openness": 0.1 }]
+    },
+    { "@id": "life:Wilds", "@type": "Home", "homeKind": "life:HomeKind_Wilds", "key": "alder/1/2" },
+    { "@id": "life:Clearing", "@type": "Place", "placeKind": "life:PlaceKind_Clearing", "home": "life:Wilds" },
+    { "@id": "life:Den", "@type": "Place", "placeKind": "life:PlaceKind_Den", "home": "life:Wilds" },
+    {
+      "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
+      "whereabouts": { "inPlace": "life:Den" }, "key": "alder/1/5"
+    },
+    { "@id": "life:Bramble", "@type": "Outsider", "key": "birch/1/5", "geneticOrigin": "birch/1/5", "descent": { "foundedIn": "birch" } },
+    {
+      "@id": "life:Teasel", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 2592000, "hatchedSecond": 2721600,
+      "whereabouts": { "inPlace": "life:Clearing" }, "key": "alder/1/2/c0+birch/1/2/77/child/1", "geneticOrigin": "alder/1/2/c0+birch/1/2/77/origin/1",
+      "descent": { "firstParent": "life:Pip", "secondParent": "life:Bramble" },
+      "firstSet": {
+        "blocks": [
+          {
+            "block": "life:Block_Core",
+            "sprouts": [
+              {
+                "address": "body", "leaning": 0.8, "turned": 0,
+                "inheritedLevels": [
+                  { "quality": "life:Channel_Length", "level": 0.6 }, { "quality": "life:Channel_Width", "level": 0.4 },
+                  { "quality": "life:Channel_Hue", "level": 0.3 }, { "quality": "life:Channel_Pattern", "level": 0.7 },
+                  { "quality": "life:Channel_Marking", "level": 0.1 }, { "quality": "life:Channel_MarkHue", "level": 0.9 },
+                  { "quality": "life:Channel_Head", "level": 0.3 }, { "quality": "life:Channel_Neck", "level": 0.8 }
+                ]
+              }
+            ]
+          },
+          {
+            "block": "life:Block_Face",
+            "sprouts": [
+              {
+                "address": "eye", "onRegion": "life:Region_Brow",
+                "along": 0.5, "around": 0.12, "leaning": 0.5, "turned": 0.2, "mirrored": true,
+                "inheritedLevels": [
+                  { "quality": "life:Channel_Width", "level": 0.5, "startingLevel": 0.6 },
+                  { "quality": "life:Channel_Seeing", "level": 0.9, "startingLevel": 0.9 }, { "quality": "life:Channel_Pupil", "level": 0.1 },
+                  { "quality": "life:Channel_White", "level": 0.3 }
+                ]
+              }
+            ]
+          },
+          {
+            "block": "life:Block_Legs",
+            "sprouts": [
+              {
+                "address": "hind-leg", "onRegion": "life:Region_Underside",
+                "along": 0.15, "around": 0.15, "leaning": 0.1, "turned": 0.25, "mirrored": true,
+                "inheritedLevels": [
+                  { "quality": "life:Channel_Length", "level": 0.5 }, { "quality": "life:Channel_Width", "level": 0.2 },
+                  { "quality": "life:Channel_Bend", "level": 0.6 }, { "quality": "life:Channel_Hue", "level": 0.9 },
+                  { "quality": "life:Channel_Lightness", "level": 0.2 }
+                ]
+              },
+              {
+                "address": "alder/1/2/c0+birch/1/2/77/origin/1/First/Mutation_SproutCopy/hind-leg", "onRegion": "life:Region_Underside",
+                "along": 0.21, "around": 0.1, "leaning": 0.1, "turned": 0.25, "mirrored": true, "copiedFrom": "hind-leg",
+                "inheritedLevels": [
+                  { "quality": "life:Channel_Length", "level": 0.5 }, { "quality": "life:Channel_Width", "level": 0.2 },
+                  { "quality": "life:Channel_Bend", "level": 0.6 }, { "quality": "life:Channel_Hue", "level": 0.9 },
+                  { "quality": "life:Channel_Lightness", "level": 0.2 }
+                ]
+              },
+              {
+                "address": "fore-leg", "onRegion": "life:Region_Underside",
+                "along": 0.85, "around": 0.15, "leaning": 0.1, "turned": 0.25, "rolled": 0.5, "mirrored": true,
+                "inheritedLevels": [
+                  { "quality": "life:Channel_Length", "level": 0.5 }, { "quality": "life:Channel_Width", "level": 0.2 },
+                  { "quality": "life:Channel_Bend", "level": 0.6 }, { "quality": "life:Channel_Hue", "level": 0.9 },
+                  { "quality": "life:Channel_Lightness", "level": 0.2 }
+                ]
+              },
+              {
+                "address": "nub", "onRegion": "life:Region_Underside",
+                "along": 0.5, "around": 0, "leaning": 0, "turned": 0,
+                "inheritedLevels": [
+                  { "quality": "life:Channel_Length", "level": 0 }, { "quality": "life:Channel_Width", "level": 0.2 }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "secondSet": {
+        "blocks": [
+          {
+            "block": "life:Block_Core",
+            "sprouts": [
+              {
+                "address": "body", "leaning": 0.8, "turned": 0,
+                "inheritedLevels": [
+                  { "quality": "life:Channel_Length", "level": 0.6 }, { "quality": "life:Channel_Width", "level": 0.4 },
+                  { "quality": "life:Channel_Hue", "level": 0.3 }, { "quality": "life:Channel_Pattern", "level": 0.7 },
+                  { "quality": "life:Channel_Marking", "level": 0.1 }, { "quality": "life:Channel_MarkHue", "level": 0.9 },
+                  { "quality": "life:Channel_Head", "level": 0.3 }, { "quality": "life:Channel_Neck", "level": 0.8 }
+                ]
+              }
+            ]
+          },
+          {
+            "block": "life:Block_Face",
+            "sprouts": [
+              {
+                "address": "eye", "onRegion": "life:Region_Brow",
+                "along": 0.5, "around": 0.12, "leaning": 0.5, "turned": 0.2, "mirrored": true,
+                "inheritedLevels": [
+                  { "quality": "life:Channel_Width", "level": 0.5, "startingLevel": 0.6 },
+                  { "quality": "life:Channel_Seeing", "level": 0.9, "startingLevel": 0.9 }, { "quality": "life:Channel_Pupil", "level": 0.1 },
+                  { "quality": "life:Channel_White", "level": 0.3 }
+                ]
+              }
+            ]
+          },
+          {
+            "block": "life:Block_Legs",
+            "sprouts": [
+              {
+                "address": "hind-leg", "onRegion": "life:Region_Underside",
+                "along": 0.15, "around": 0.15, "leaning": 0.1, "turned": 0.25, "mirrored": true,
+                "inheritedLevels": [
+                  { "quality": "life:Channel_Length", "level": 0.5 }, { "quality": "life:Channel_Width", "level": 0.2 },
+                  { "quality": "life:Channel_Bend", "level": 0.6 }, { "quality": "life:Channel_Hue", "level": 0.9 },
+                  { "quality": "life:Channel_Lightness", "level": 0.2 }
+                ]
+              },
+              {
+                "address": "fore-leg", "onRegion": "life:Region_Underside",
+                "along": 0.85, "around": 0.15, "leaning": 0.1, "turned": 0.25, "rolled": 0.5, "mirrored": true,
+                "inheritedLevels": [
+                  { "quality": "life:Channel_Length", "level": 0.5 }, { "quality": "life:Channel_Width", "level": 0.2 },
+                  { "quality": "life:Channel_Bend", "level": 0.6 }, { "quality": "life:Channel_Hue", "level": 0.9 },
+                  { "quality": "life:Channel_Lightness", "level": 0.2 }
+                ]
+              },
+              {
+                "address": "nub", "onRegion": "life:Region_Underside",
+                "along": 0.5, "around": 0, "leaning": 0, "turned": 0,
+                "inheritedLevels": [
+                  { "quality": "life:Channel_Length", "level": 0 }, { "quality": "life:Channel_Width", "level": 0.2 }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "scaffolds": [
+        { "block": "life:Block_Core", "grownFrom": "Both" }, { "block": "life:Block_Face", "grownFrom": "First" }, { "block": "life:Block_Legs", "grownFrom": "First" }
+      ],
+      "bodyParts": [
+        {
+          "block": "life:Block_Core", "address": "body", "onSide": "Middle", "leaning": 0.8, "turned": 0,
+          "measures": [
+            { "channel": "life:Channel_Length", "level": 0.6 }, { "channel": "life:Channel_Width", "level": 0.4 },
+            { "channel": "life:Channel_Hue", "level": 0.3 }, { "channel": "life:Channel_Pattern", "level": 0.7 },
+            { "channel": "life:Channel_Marking", "level": 0.1 }, { "channel": "life:Channel_MarkHue", "level": 0.9 },
+            { "channel": "life:Channel_Head", "level": 0.3 }, { "channel": "life:Channel_Neck", "level": 0.8 }
+          ]
+        },
+        {
+          "block": "life:Block_Face", "address": "eye", "onSide": "Original",
+          "onRegion": "life:Region_Brow", "along": 0.5, "around": 0.12, "leaning": 0.5, "turned": 0.2,
+          "measures": [
+            { "channel": "life:Channel_Width", "level": 0.5 }, { "channel": "life:Channel_Seeing", "level": 0.9 },
+            { "channel": "life:Channel_Pupil", "level": 0.1 }, { "channel": "life:Channel_White", "level": 0.3 }
+          ]
+        },
+        {
+          "block": "life:Block_Face", "address": "eye", "onSide": "Mirrored",
+          "onRegion": "life:Region_Brow", "along": 0.5, "around": 0.12, "leaning": 0.5, "turned": 0.2,
+          "measures": [
+            { "channel": "life:Channel_Width", "level": 0.5 }, { "channel": "life:Channel_Seeing", "level": 0.9 },
+            { "channel": "life:Channel_Pupil", "level": 0.1 }, { "channel": "life:Channel_White", "level": 0.3 }
+          ]
+        },
+        {
+          "block": "life:Block_Legs", "address": "hind-leg", "onSide": "Original",
+          "onRegion": "life:Region_Underside", "along": 0.15, "around": 0.15, "leaning": 0.1, "turned": 0.25,
+          "measures": [
+            { "channel": "life:Channel_Length", "level": 0.5 }, { "channel": "life:Channel_Width", "level": 0.2 },
+            { "channel": "life:Channel_Bend", "level": 0.6 }, { "channel": "life:Channel_Hue", "level": 0.9 },
+            { "channel": "life:Channel_Lightness", "level": 0.2 }
+          ]
+        },
+        {
+          "block": "life:Block_Legs", "address": "hind-leg", "onSide": "Mirrored",
+          "onRegion": "life:Region_Underside", "along": 0.15, "around": 0.15, "leaning": 0.1, "turned": 0.25,
+          "measures": [
+            { "channel": "life:Channel_Length", "level": 0.5 }, { "channel": "life:Channel_Width", "level": 0.2 },
+            { "channel": "life:Channel_Bend", "level": 0.6 }, { "channel": "life:Channel_Hue", "level": 0.9 },
+            { "channel": "life:Channel_Lightness", "level": 0.2 }
+          ]
+        },
+        {
+          "block": "life:Block_Legs", "address": "alder/1/2/c0+birch/1/2/77/origin/1/First/Mutation_SproutCopy/hind-leg", "onSide": "Original",
+          "onRegion": "life:Region_Underside", "along": 0.21, "around": 0.1, "leaning": 0.1, "turned": 0.25,
+          "measures": [
+            { "channel": "life:Channel_Length", "level": 0.5 }, { "channel": "life:Channel_Width", "level": 0.2 },
+            { "channel": "life:Channel_Bend", "level": 0.6 }, { "channel": "life:Channel_Hue", "level": 0.9 },
+            { "channel": "life:Channel_Lightness", "level": 0.2 }
+          ]
+        },
+        {
+          "block": "life:Block_Legs", "address": "alder/1/2/c0+birch/1/2/77/origin/1/First/Mutation_SproutCopy/hind-leg", "onSide": "Mirrored",
+          "onRegion": "life:Region_Underside", "along": 0.21, "around": 0.1, "leaning": 0.1, "turned": 0.25,
+          "measures": [
+            { "channel": "life:Channel_Length", "level": 0.5 }, { "channel": "life:Channel_Width", "level": 0.2 },
+            { "channel": "life:Channel_Bend", "level": 0.6 }, { "channel": "life:Channel_Hue", "level": 0.9 },
+            { "channel": "life:Channel_Lightness", "level": 0.2 }
+          ]
+        },
+        {
+          "block": "life:Block_Legs", "address": "fore-leg", "onSide": "Original",
+          "onRegion": "life:Region_Underside", "along": 0.85, "around": 0.15, "leaning": 0.1, "turned": 0.25, "rolled": 0.5,
+          "measures": [
+            { "channel": "life:Channel_Length", "level": 0.5 }, { "channel": "life:Channel_Width", "level": 0.2 },
+            { "channel": "life:Channel_Bend", "level": 0.6 }, { "channel": "life:Channel_Hue", "level": 0.9 },
+            { "channel": "life:Channel_Lightness", "level": 0.2 }
+          ]
+        },
+        {
+          "block": "life:Block_Legs", "address": "fore-leg", "onSide": "Mirrored",
+          "onRegion": "life:Region_Underside", "along": 0.85, "around": 0.15, "leaning": 0.1, "turned": 0.25, "rolled": 0.5,
+          "measures": [
+            { "channel": "life:Channel_Length", "level": 0.5 }, { "channel": "life:Channel_Width", "level": 0.2 },
+            { "channel": "life:Channel_Bend", "level": 0.6 }, { "channel": "life:Channel_Hue", "level": 0.9 },
+            { "channel": "life:Channel_Lightness", "level": 0.2 }
+          ]
+        },
+        {
+          "block": "life:Block_Legs", "address": "nub", "onSide": "Middle",
+          "onRegion": "life:Region_Underside", "along": 0.5, "around": 0, "leaning": 0, "turned": 0,
+          "measures": [
+            { "channel": "life:Channel_Length", "level": 0 }, { "channel": "life:Channel_Width", "level": 0.2 }
+          ]
+        }
+      ]
+    },
+    {
+      "@id": "life:Bryony", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 2592000, "hatchedSecond": 2721600,
+      "whereabouts": { "inPlace": "life:Clearing" }, "key": "alder/1/2/9a+birch/1/2/e3/child/1", "geneticOrigin": "alder/1/2/9a+birch/1/2/e3/origin/1",
+      "descent": { "firstParent": "life:Pip", "secondParent": "life:Bramble" }, "stateLevels": { "life:State_Injury": 0.7 },
+      "firstSet": {
+        "blocks": [
+          {
+            "block": "life:Block_Core",
+            "sprouts": [
+              {
+                "address": "body", "leaning": 0.9, "turned": 0,
+                "inheritedLevels": [
+                  { "quality": "life:Channel_Length", "level": 0.9 }, { "quality": "life:Channel_Width", "level": 0.3 },
+                  { "quality": "life:Channel_Hue", "level": 0.4 }, { "quality": "life:Channel_Pattern", "level": 0.7 },
+                  { "quality": "life:Channel_Marking", "level": 0.2 }, { "quality": "life:Channel_MarkHue", "level": 0.9 },
+                  { "quality": "life:Channel_Head", "level": 0.4 }, { "quality": "life:Channel_Neck", "level": 0 }
+                ]
+              }
+            ]
+          },
+          {
+            "block": "life:Block_Face",
+            "sprouts": [
+              {
+                "address": "eye", "onRegion": "life:Region_Brow",
+                "along": 0.5, "around": 0.12, "leaning": 0.5, "turned": 0.2, "mirrored": true,
+                "inheritedLevels": [
+                  { "quality": "life:Channel_Width", "level": 0.5, "startingLevel": 0.6 },
+                  { "quality": "life:Channel_Seeing", "level": 0.9, "startingLevel": 0.9 }, { "quality": "life:Channel_Pupil", "level": 0.1 },
+                  { "quality": "life:Channel_White", "level": 0.3 }
+                ]
+              }
+            ]
+          },
+          {
+            "block": "life:Block_Legs",
+            "sprouts": [
+              {
+                "address": "nub", "onRegion": "life:Region_Underside",
+                "along": 0.5, "around": 0, "leaning": 0, "turned": 0,
+                "inheritedLevels": [
+                  { "quality": "life:Channel_Length", "level": 0 }, { "quality": "life:Channel_Width", "level": 0.9 }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "secondSet": {
+        "blocks": [
+          {
+            "block": "life:Block_Core",
+            "sprouts": [
+              {
+                "address": "body", "leaning": 0.9, "turned": 0,
+                "inheritedLevels": [
+                  { "quality": "life:Channel_Length", "level": 0.9 }, { "quality": "life:Channel_Width", "level": 0.3 },
+                  { "quality": "life:Channel_Hue", "level": 0.4 }, { "quality": "life:Channel_Pattern", "level": 0.7 },
+                  { "quality": "life:Channel_Marking", "level": 0.2 }, { "quality": "life:Channel_MarkHue", "level": 0.9 },
+                  { "quality": "life:Channel_Head", "level": 0.4 }, { "quality": "life:Channel_Neck", "level": 0 }
+                ]
+              }
+            ]
+          },
+          {
+            "block": "life:Block_Face",
+            "sprouts": [
+              {
+                "address": "eye", "onRegion": "life:Region_Brow",
+                "along": 0.5, "around": 0.12, "leaning": 0.5, "turned": 0.2, "mirrored": true,
+                "inheritedLevels": [
+                  { "quality": "life:Channel_Width", "level": 0.5, "startingLevel": 0.6 },
+                  { "quality": "life:Channel_Seeing", "level": 0.9, "startingLevel": 0.9 }, { "quality": "life:Channel_Pupil", "level": 0.1 },
+                  { "quality": "life:Channel_White", "level": 0.3 }
+                ]
+              }
+            ]
+          },
+          {
+            "block": "life:Block_Legs",
+            "sprouts": [
+              {
+                "address": "nub", "onRegion": "life:Region_Underside",
+                "along": 0.5, "around": 0, "leaning": 0, "turned": 0,
+                "inheritedLevels": [
+                  { "quality": "life:Channel_Length", "level": 0 }, { "quality": "life:Channel_Width", "level": 0.9 }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "scaffolds": [
+        { "block": "life:Block_Core", "grownFrom": "Both" }, { "block": "life:Block_Face", "grownFrom": "First" }, { "block": "life:Block_Legs", "grownFrom": "First" }
+      ],
+      "bodyParts": [
+        {
+          "block": "life:Block_Core", "address": "body", "onSide": "Middle", "leaning": 0.9, "turned": 0,
+          "measures": [
+            { "channel": "life:Channel_Length", "level": 0.9 }, { "channel": "life:Channel_Width", "level": 0.3 },
+            { "channel": "life:Channel_Hue", "level": 0.4 }, { "channel": "life:Channel_Pattern", "level": 0.7 },
+            { "channel": "life:Channel_Marking", "level": 0.2 }, { "channel": "life:Channel_MarkHue", "level": 0.9 },
+            { "channel": "life:Channel_Head", "level": 0.4 }, { "channel": "life:Channel_Neck", "level": 0 }
+          ]
+        },
+        {
+          "block": "life:Block_Face", "address": "eye", "onSide": "Original",
+          "onRegion": "life:Region_Brow", "along": 0.5, "around": 0.12, "leaning": 0.5, "turned": 0.2,
+          "measures": [
+            { "channel": "life:Channel_Width", "level": 0.5 }, { "channel": "life:Channel_Seeing", "level": 0.9 },
+            { "channel": "life:Channel_Pupil", "level": 0.1 }, { "channel": "life:Channel_White", "level": 0.3 }
+          ]
+        },
+        {
+          "block": "life:Block_Face", "address": "eye", "onSide": "Mirrored",
+          "onRegion": "life:Region_Brow", "along": 0.5, "around": 0.12, "leaning": 0.5, "turned": 0.2,
+          "measures": [
+            { "channel": "life:Channel_Width", "level": 0.5 }, { "channel": "life:Channel_Seeing", "level": 0.9 },
+            { "channel": "life:Channel_Pupil", "level": 0.1 }, { "channel": "life:Channel_White", "level": 0.3 }
+          ]
+        },
+        {
+          "block": "life:Block_Legs", "address": "nub", "onSide": "Middle",
+          "onRegion": "life:Region_Underside", "along": 0.5, "around": 0, "leaning": 0, "turned": 0,
+          "measures": [
+            { "channel": "life:Channel_Length", "level": 0 }, { "channel": "life:Channel_Width", "level": 0.9 }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -81,6 +81,18 @@
       "responseCurve": "Linear", "during": "Egg"
     },
     {
+      "@id": "life:Influence_RainOnMarking", "@type": "InfluenceDefinition",
+      "summary": "Rain that falls on an egg makes its marks run together.",
+      "cause": "life:Signal_Rain", "effect": "life:Channel_Marking", "strength": 0.05, "strengthPer": "life:Timescale_Hour",
+      "responseCurve": "Linear", "during": "Egg"
+    },
+    {
+      "@id": "life:Influence_WarmthOnMarkHue", "@type": "InfluenceDefinition",
+      "summary": "The color of its marks goes round with that beneath, by how warm the egg is kept.",
+      "cause": "life:State_Warmth", "effect": "life:Channel_MarkHue", "strength": 0.4, "strengthPer": "life:Timescale_Day",
+      "responseCurve": "Centered", "during": "Egg"
+    },
+    {
       "@id": "life:Influence_DaylightOnGlow", "@type": "InfluenceDefinition",
       "summary": "In bright light nobody needs to glow, and an egg that lies there loses some of it.",
       "cause": "life:Signal_Daylight", "effect": "life:Channel_Glow", "strength": -0.2, "strengthPer": "life:Timescale_Day",
@@ -114,6 +126,30 @@
       "@id": "life:Influence_DaylightOnSeeing", "@type": "InfluenceDefinition",
       "summary": "In bright light less of an eye is needed, and in the dim it goes on growing.",
       "cause": "life:Signal_Daylight", "effect": "life:Channel_Seeing", "strength": -0.0086, "strengthPer": "life:Timescale_Hour",
+      "responseCurve": "Linear"
+    },
+    {
+      "@id": "life:Influence_DaylightOnPupil", "@type": "InfluenceDefinition",
+      "summary": "In bright light a pupil grows narrow.",
+      "cause": "life:Signal_Daylight", "effect": "life:Channel_Pupil", "strength": -0.01, "strengthPer": "life:Timescale_Hour",
+      "responseCurve": "Linear"
+    },
+    {
+      "@id": "life:Influence_CompanyOnWhite", "@type": "InfluenceDefinition",
+      "summary": "Whoever grows up among others comes to have more white in its eyes.",
+      "cause": "life:State_Company", "effect": "life:Channel_White", "strength": 0.04, "strengthPer": "life:Timescale_Day",
+      "responseCurve": "Linear"
+    },
+    {
+      "@id": "life:Influence_NoveltyOnHead", "@type": "InfluenceDefinition",
+      "summary": "Whoever meets a lot that is new keeps a large head.",
+      "cause": "life:Signal_Novelty", "effect": "life:Channel_Head", "strength": 0.025, "strengthPer": "life:Timescale_Hour",
+      "responseCurve": "Linear"
+    },
+    {
+      "@id": "life:Influence_DaylightOnNeck", "@type": "InfluenceDefinition",
+      "summary": "Whoever grows up in the light stretches toward it.",
+      "cause": "life:Signal_Daylight", "effect": "life:Channel_Neck", "strength": 0.05, "strengthPer": "life:Timescale_Day",
       "responseCurve": "Linear"
     },
     {
@@ -291,6 +327,18 @@
       "onlyWhen": [{ "quantity": "life:Reading_Insulation", "atLeast": 0.25 }]
     },
     {
+      "@id": "life:Influence_RainOnWetness", "@type": "InfluenceDefinition",
+      "summary": "Rain soaks it within the hour, and a downpour sooner.",
+      "cause": "life:Signal_Rain", "effect": "life:State_Wetness", "strength": 0.05, "strengthPer": "life:Timescale_Minute",
+      "responseCurve": "Linear"
+    },
+    {
+      "@id": "life:Influence_WetnessOnWarmth", "@type": "InfluenceDefinition",
+      "summary": "Whoever is wet grows cold, also in summer, until it is dry again.",
+      "cause": "life:State_Wetness", "effect": "life:State_Warmth", "strength": -0.15, "strengthPer": "life:Timescale_Hour",
+      "responseCurve": "Linear"
+    },
+    {
       "@id": "life:Influence_CoverOnWarmth", "@type": "InfluenceDefinition",
       "summary": "Being covered warms it.",
       "cause": "life:Signal_Cover", "effect": "life:State_Warmth", "strength": 0.02, "strengthPer": "life:Timescale_Minute",
@@ -389,10 +437,10 @@
     },
     {
       "@id": "life:Influence_ThunderOnStress", "@type": "InfluenceDefinition",
-      "summary": "Thunder frightens it, less when it is covered.",
-      "cause": "life:Signal_Thunderclap", "effect": "life:State_Stress", "strength": 0.04, "strengthPer": "life:Timescale_Minute",
+      "summary": "Thunder frightens whoever is easily upset, less when it is covered. By itself it makes nobody ill.",
+      "cause": "life:Signal_Thunderclap", "effect": "life:State_Stress", "strength": 0.02, "strengthPer": "life:Timescale_Minute",
       "responseCurve": "Linear",
-      "scaledBy": [{ "quantity": "life:Signal_Cover", "inverted": true }]
+      "scaledBy": [{ "quantity": "life:Gene_StressReactivity" }, { "quantity": "life:Signal_Cover", "inverted": true }]
     },
     {
       "@id": "life:Influence_BitterTasteOnStress", "@type": "InfluenceDefinition",

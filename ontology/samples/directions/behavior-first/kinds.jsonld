@@ -17,7 +17,8 @@
       "startsWith": [{ "state": "life:State_Openness", "level": 1 }],
       "emits": [
         { "signal": "life:Signal_Daylight", "level": 1, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_Daylight" }] },
-        { "signal": "life:Signal_ColdAir", "level": 0.5, "to": "Inside", "scaledBy": [{ "quantity": "life:State_Openness" }] }
+        { "signal": "life:Signal_ColdAir", "level": 0.5, "to": "Inside", "scaledBy": [{ "quantity": "life:State_Openness" }] },
+        { "signal": "life:Signal_Rain", "level": 1, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_Rain" }, { "quantity": "life:State_Openness" }] }
       ]
     },
     {
@@ -26,7 +27,8 @@
       "startsWith": [{ "state": "life:State_Openness", "level": 0.5 }],
       "emits": [
         { "signal": "life:Signal_Daylight", "level": 0.7, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_Daylight" }] },
-        { "signal": "life:Signal_ColdAir", "level": 0.8, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_Winter" }, { "quantity": "life:State_Openness" }] }
+        { "signal": "life:Signal_ColdAir", "level": 0.8, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_Winter" }, { "quantity": "life:State_Openness" }] },
+        { "signal": "life:Signal_Rain", "level": 1, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_Rain" }, { "quantity": "life:State_Openness" }] }
       ]
     },
     { "@id": "life:PassageKind_Pass", "@type": "PassageKindDefinition", "summary": "A pass that is under snow until somebody clears it.", "startsOpen": 0, "travelSeconds": 3600 },

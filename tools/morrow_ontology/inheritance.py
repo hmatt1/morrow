@@ -260,6 +260,14 @@ def inherited(o: Ontology) -> dict[str, tuple[float, float]]:
     return found
 
 
+def own_starts(o: Ontology) -> dict[str, set[float]]:
+    """Where a channel begins in parts whose sprout says so itself, over all founders. Whoever inherits such a sprout has it from there."""
+    found: dict[str, set[float]] = {}
+    for level in (level for sprout, _ in founding(o) for level in sprout["foundsLevels"] if level["startingLevel"] is not None):
+        found.setdefault(level["quality"], set()).add(level["startingLevel"])
+    return found
+
+
 # What makes one sprout more, and what of it can put one on another
 ADDS, DEEPENS = ("Copy", "Extend", "Graft"), ("Extend", "Graft")
 

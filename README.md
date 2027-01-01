@@ -1,6 +1,6 @@
-# Morrow
+# Small Strange Beasts
 
-A virtual pet for iPhone that really grows up. (Morrow is a working title.)
+A virtual pet for iPhone that really grows up. (Morrow is the name of the project.)
 
 You raise a small creature. Its genes give it leanings, and what happens to it decides what becomes of them. A bump on its back
 stretches, spreads or thickens in its first days, and stays that way for life. It learns whom and what to trust, one person and one
@@ -14,13 +14,15 @@ It is free and open source, with nothing to buy.
 ## Where it stands
 
 This repository holds the **ontology**: the definitions of everything a life is made of, the rules they must obey, and the tool that
-checks them. There is no simulation yet, no drawing and no app. What is here shows what the game can describe, not that it happens.
+checks them. What is here shows what the
+game can describe, not that it happens: there is no simulation in it yet. How it is to look can be tried in the browser, as a
+[release](https://github.com/hmatt1/morrow/releases/tag/world-1), and the iPhone app has begun in [`app/`](app/README.md) with a test of its grass.
 
 | | |
 | --- | --- |
 | Built | Needs, moods, illness and fair death. Learning, memory of individuals, choosing. Things, places, weather and seasons. Permanent identities, genes that build bodies part by part, abilities that come from the body. Friends' pets, eggs from friendship, families and homes. Connected places. Trade-offs in growth, bodies and faces of any shape, and how feelings show on them. Tricks and practice, birthdays and holidays, missing someone, partners, friendly contests, and old age. How it all maps to an entity component system.<br>As a module that can be left out: populations of animals and plants that live, feed and evolve as groups |
 | Only a model so far | How two phones agree on an egg, on partners and on who won a race. The first was played through a million random stories, and none of it yet on two phones |
-| Next | A first simulation of one life, and how the creatures look in 3D |
+| Next | A first simulation of one life, and the look in Swift and Metal |
 
 The numbers are those of the game as it is planned, in [docs/NUMBERS.md](docs/NUMBERS.md) by what a player would notice. They have been worked through on paper and in small models, and nobody has played them yet. The creatures, objects and stories are samples.
 

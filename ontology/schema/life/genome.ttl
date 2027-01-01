@@ -120,7 +120,7 @@ life:foundsLevels a owl:ObjectProperty ;
 
 life:FoundingLevel a owl:Class ;
     rdfs:subClassOf life:Part ;
-    rdfs:comment "One inherited level of a founder's sprout, as it is drawn." .
+    rdfs:comment "One inherited level of a founder's sprout, as it is drawn. With a startingLevel that measure begins there in its part, whatever the channel says, and so it does in everybody who inherits it." .
 
 life:quality a owl:ObjectProperty ;
     rdfs:domain [ a owl:Class ; owl:unionOf ( life:FoundingLevel life:InheritedLevel ) ] ;
@@ -165,6 +165,13 @@ life:turned a owl:DatatypeProperty ;
     life:unit life:Turn ; life:moreMeans "it leans further round" ;
     rdfs:comment "To which side it leans, from the upper side at 0." .
 
+life:rolled a owl:DatatypeProperty ;
+    life:defaultsTo 0.0 ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:FoundingSprout life:Sprout life:BodyPart ) ] ;
+    rdfs:range xsd:double ;
+    life:unit life:Turn ; life:moreMeans "it is rolled further round" ;
+    rdfs:comment "Which side of it is up: how far it is rolled round the way it goes, after it has leaned. At 0 its upper side is the one that leaning left there, at a quarter it stands on its edge, and at a half it is upside down. So it says which way a curved part curves, and whether a flat one lies or stands. The body itself has none." .
+
 life:mirrored a owl:DatatypeProperty ;
     life:defaultsTo false ;
     rdfs:domain [ a owl:Class ; owl:unionOf ( life:FoundingSprout life:Sprout ) ] ;
@@ -206,7 +213,7 @@ life:mutationSize a owl:DatatypeProperty ;
     rdfs:domain life:MutationDefinition ;
     rdfs:range xsd:double ;
     life:unit life:Level ; life:moreMeans "what changes changes further" ;
-    rdfs:comment "The furthest it can take a level, or each coordinate of a sprout's place, up or down, and how far from its original a copied sprout can sit. When several happen to the same one they are added up first. A Shift and a Move have one, and so have a Copy of Sprouts and a Graft, which sits so far from what it is beside." .
+    rdfs:comment "The furthest it can take a level, or each coordinate of where a sprout sits and how it is turned, up or down, and how far from its original a copied sprout can sit. When several happen to the same one they are added up first. A Shift and a Move have one, and so have a Copy of Sprouts and a Graft, which sits so far from what it is beside." .
 
 # =============================================================================
 # A saved genome
@@ -280,7 +287,7 @@ life:inheritedLevels a owl:ObjectProperty ;
 
 life:InheritedLevel a owl:Class ;
     rdfs:subClassOf life:Record ;
-    rdfs:comment "How much of one channel a sprout's part grows toward, or how strongly it leans one way." .
+    rdfs:comment "How much of one channel a sprout's part grows toward, or how strongly it leans one way. A startingLevel in it goes along wherever that is passed on, copied or grafted, and nothing that can happen on the way changes it." .
 
 # =============================================================================
 # What this version doesn't know

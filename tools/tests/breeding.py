@@ -25,10 +25,10 @@ from morrow_ontology.inheritance import has_skin, room_for, round_channels, shor
 from morrow_ontology.model import LIFE, Entry, Ontology, Reader, load, parse_json
 from morrow_ontology.population import shown
 
-COORDINATES = ("along", "around", "leaning", "turned")
-ROUND = ("around", "turned")
+COORDINATES = ("along", "around", "leaning", "turned", "rolled")
+ROUND = ("around", "turned", "rolled")
 ADDS = ("Copy", "Extend", "Graft")
-type Sprout = dict  # as it is saved, but with its levels by name
+type Sprout = dict  # as it is saved, but with its levels by name, and where those begin that say so themselves
 type Block = dict[str, dict[str, dict]]  # "alleles" and "sprouts", each by address
 type GeneSet = dict[str, Block]
 
@@ -36,9 +36,9 @@ type GeneSet = dict[str, Block]
 @dataclass
 class Pet:
     key: str
-    first: GeneSet
-    second: GeneSet
-    parents: tuple[Pet, ...] = ()
+    first: GeneSet = field(repr=False)  # a family would print every one of its forebears, as often as it has them
+    second: GeneSet = field(repr=False)
+    parents: tuple[Pet, ...] = field(default=(), repr=False)
     generation: int = 0
 
 
@@ -129,7 +129,11 @@ class Breeder:
                 self.kinds[s["address"]] = s["address"]
                 sprouts[s["address"]] = {
                     **{key: s[key] for key in ("address", "onRegion", "onSprout", "mirrored", *COORDINATES)},
+                    **({"rolled": None} if s["onRegion"] is None and s["onSprout"] is None else {}),  # the body itself has no such side
                     "levels": {level["quality"]: self.drawn(level) for level in s["foundsLevels"]},
+                    "starts": {
+                        level["quality"]: level["startingLevel"] for level in s["foundsLevels"] if level["startingLevel"] is not None
+                    },
                     "copiedFrom": None,
                     "copiedFromBlock": None,
                 }
@@ -297,7 +301,7 @@ class Breeder:
                 left_out += 1
                 continue
             region = line(sprout, sprouts)[-1]["onRegion"]
-            shown_parts.append(Part(self.kinds[address], region, deep, pair, self.grown(sprout["levels"], self.of(pet, address))))
+            shown_parts.append(Part(self.kinds[address], region, deep, pair, self.grown(sprout, self.of(pet, address))))
         return Body(itself, shown_parts, left_out, full, self.share(shown_parts))
 
     def of(self, pet: Pet, what: str) -> random.Random:
@@ -307,9 +311,9 @@ class Breeder:
     def halfway(self, name: str, one: float, other: float) -> float:
         return (one + shorter_way(one, other) / 2) % 1.0 if name in self.circles else (one + other) / 2
 
-    def grown(self, levels: dict[str, float], chance: random.Random) -> dict[str, float]:
+    def grown(self, sprout: Sprout, chance: random.Random) -> dict[str, float]:
         """How far each measure gets by itself: all the way it has time for, or only until its part went another way."""
-        o = self.o
+        o, levels, starts = self.o, sprout["levels"], sprout["starts"]
         ways = {name: level for name, level in levels.items() if o.is_kind_of(name, "DirectionDefinition")}
         went = chance.choice([name for name, level in ways.items() if level == max(ways.values())]) if ways else None
         grown = {}
@@ -320,7 +324,7 @@ class Breeder:
             if went and name not in o.entry(went)["favors"] and window["countsFrom"] == "Hatching":
                 until = min(until or 99, o.entry(o.entry(went)["developsDuring"])["closesAtDay"])
             hours = 24 * ((until or 30) - window["opensAtDay"]) * (0.5 if window["plasticityCurve"] != "Constant" else 1)
-            begins = channel["startingLevel"]
+            begins = starts.get(name, channel["startingLevel"])
             way = shorter_way(begins, levels[name]) if name in self.circles else levels[name] - begins
             grown[name] = (begins + way * (1 - 2 ** (-hours / channel["halfLifeHours"]))) % 1.0000001
         return grown
@@ -344,7 +348,10 @@ class Breeder:
         """A set as a save has it, read by the build."""
 
         def sprout(one: Sprout) -> dict:
-            levels = [{"quality": f"life:{name}", "level": level} for name, level in one["levels"].items()]
+            levels = [
+                {"quality": f"life:{name}", "level": level, **({"startingLevel": one["starts"][name]} if name in one["starts"] else {})}
+                for name, level in one["levels"].items()
+            ]
             links = {key: f"life:{one[key]}" for key in ("onRegion", "copiedFromBlock") if one[key]}
             rest = {key: one[key] for key in ("address", "onSprout", "copiedFrom", *COORDINATES) if one[key] is not None}
             return {**rest, **links, **({"mirrored": True} if one["mirrored"] else {}), "inheritedLevels": levels}

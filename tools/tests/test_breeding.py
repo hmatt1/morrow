@@ -7,13 +7,14 @@ or crumbles into dust, and whoever comes of it has the one body that everything 
 from __future__ import annotations
 
 import copy
+import itertools
 import random
 from statistics import mean
 
 import pytest
-from breeding import Breeder, Row, circle, grafts_from, row, unlike
+from breeding import Body, Breeder, Pet, Row, circle, grafts_from, row, unlike
 from conftest import ROOT, real
-from morrow_ontology.inheritance import is_core
+from morrow_ontology.inheritance import is_core, shorter_way
 from morrow_ontology.kinship import differences
 from morrow_ontology.model import Ontology, load
 
@@ -53,9 +54,12 @@ def test_nobody_gets_stuck_at_a_limit_or_crumbles_into_dust(families: list[dict[
 
 
 def test_a_family_wanders_and_does_not_grow_for_ever(families: list[dict[int, Row]]) -> None:
-    """A hundred generations are years of play. They are as wild as after twenty, and nobody has turned into a bare lump either."""
+    """A hundred generations are years of play. They are as wild as after twenty, and nobody has turned into a bare lump either. All of it
+    by how many parts founders begin with, because each block they bring gains and loses by itself."""
+    begin = mean(rows[0].parts for rows in families)
     for g in (20, 100):
-        assert 20 < mean(rows[g].parts for rows in families) < 40 < max(rows[g].most_parts for rows in families)
+        most = max(rows[g].most_parts for rows in families)
+        assert 5 / 3 * begin < mean(rows[g].parts for rows in families) < 10 / 3 * begin < most
     assert all(rows[g].bare < 0.05 for rows in families for g in rows)
 
 
@@ -76,6 +80,84 @@ def test_what_keeps_families_from_filling_up_is_that_parts_get_lost() -> None:
     breeder = Breeder(o, 7)
     *_, last = circle(breeder, 24, 60)
     assert row(breeder, 60, last).full > 0.5
+
+
+# ---- What one sees first ----
+
+COAT = ("Channel_Hue", "Channel_Lightness", "Channel_Pattern", "Channel_Marking", "Channel_MarkHue")
+
+
+def coats_apart(one: Body, other: Body, circles: set[str]) -> float:
+    """How unlike two coats are: their color, how light that is, how much they are marked, with what, and in which color."""
+    far = [2 * abs(shorter_way(one.itself[n], other.itself[n])) if n in circles else abs(one.itself[n] - other.itself[n]) for n in COAT]
+    return sum(far) / len(far)
+
+
+def legs(body: Body) -> int:
+    """How many it goes about on: what sits on its underside and is long enough to be more than a bump."""
+    least = next(test["atLeast"] for test in real().entry("Reading_Footholds")["reckonedFrom"]["where"] if test.get("channel"))
+    there = [part for part in body.parts if (part.region, part.deep) == ("Region_Underside", 1)]
+    return sum(2 if part.twice else 1 for part in there if part.measures["Channel_Length"] >= least)
+
+
+@pytest.fixture(scope="module")
+def generations() -> list[tuple[Breeder, list[tuple[Pet, Body, list[Body]]]]]:
+    """The fifth and the twentieth generation of three circles of friends, each with its body and those of its parents."""
+    found = []
+    for seed in range(CIRCLES):
+        breeder = Breeder(real(), seed)
+        for pets in itertools.islice(circle(breeder, 40, 20), 5, None, 15):
+            found.append((breeder, [(pet, breeder.body(pet), [breeder.body(one) for one in pet.parents]) for pet in pets if pet.parents]))
+    return found
+
+
+def test_a_family_is_known_by_its_coat(generations: list) -> None:
+    for breeder, pets in generations:
+        own = mean(coats_apart(body, one, breeder.circles) for _, body, parents in pets for one in parents)
+        others = mean(coats_apart(pets[i][1], pets[i - 1][1], breeder.circles) for i in range(len(pets)))
+        assert own < 0.85 * others
+
+
+def test_most_have_as_many_legs_as_one_of_their_parents(generations: list) -> None:
+    for _, pets in generations:
+        like_parents = mean(legs(body) in map(legs, parents) for _, body, parents in pets)
+        like_others = mean(legs(pets[i][1]) in (legs(pets[i - 1][1]), legs(pets[i - 2][1])) for i in range(len(pets)))
+        assert like_parents > 0.5 and like_parents > like_others
+
+
+def test_legs_are_inherited_copied_and_lost_like_any_part(generations: list) -> None:
+    """Every founder has four. Within twenty generations there are families on many, on two, on one and on none."""
+    breeder = Breeder(real(), 0)
+    assert {legs(breeder.body(breeder.founder())) for _ in range(30)} == {4}
+    seen = {legs(body) for _, pets in generations for _, body, _ in pets}
+    assert {0, 1, 2, 4, 6} <= seen and max(seen) >= 8
+    assert any(
+        "Region_Crown" == part.region and "leg" in part.kind for _, pets in generations for _, body, _ in pets for part in body.parts
+    )
+
+
+def test_which_side_is_up_wanders_and_the_body_itself_has_none(generations: list) -> None:
+    last = [
+        one for _, pets in generations[1::2] for pet, _, _ in pets for inherited in (pet.first, pet.second) for one in inherited.items()
+    ]
+    rolled = [sprout["rolled"] for name, block in last if name != "Block_Core" for sprout in block["sprouts"].values()]
+    assert all(0 <= one < 1 for one in rolled) and 0.05 < mean(one != 0 for one in rolled) < 0.95
+    assert all(sprout["rolled"] is None for name, block in last if name == "Block_Core" for sprout in block["sprouts"].values())
+
+
+def test_where_a_measure_starts_goes_along_and_never_changes(generations: list) -> None:
+    """So an eye is large from the first day also on a wing, and however small a family's eyes have become."""
+    breeder = Breeder(real(), 2)
+    begins = {s["address"]: s["starts"] for block in breeder.founded().values() for s in block["sprouts"].values()}
+    assert begins["eye"] and not begins["bud"]
+    for bred, pets in generations:
+        sprouts = [s for pet, _, _ in pets for one in (pet.first, pet.second) for block in one.values() for s in block["sprouts"].values()]
+        assert all(s["starts"] == begins[bred.kinds[s["address"]]] for s in sprouts)
+    parent = breeder.founder()
+    child = copy.deepcopy(parent.first)
+    child["Block_Face"]["sprouts"]["eye"]["starts"]["Channel_Width"] = 0.1
+    (face,), (before,) = ([b for b in breeder.saved(one)["blocks"] if b["block"] == "Block_Face"] for one in (child, parent.first))
+    assert any("Channel_Width from 0.1" in problem for problem in differences(face, before, TERMS)), "and nobody can claim that it did"
 
 
 # ---- Who is too close ----
@@ -164,7 +246,7 @@ def test_no_loss_leaves_a_block_without_sprouts() -> None:
 def test_two_phones_draw_the_same_graft_however_they_store_a_set() -> None:
     chance, inherited = random.Random(4), Breeder(real(), 2).founded()
     order = grafts_from(inherited)
-    assert order == sorted(order) and ("Block_Core", "body") not in order and len(order) == 8
+    assert order == sorted(order) and ("Block_Core", "body") not in order and len(order) == 11
     for _ in range(20):
         blocks = [
             (name, {**block, "sprouts": dict(chance.sample(list(block["sprouts"].items()), len(block["sprouts"])))})

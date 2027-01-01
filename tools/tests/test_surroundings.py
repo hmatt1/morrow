@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import itertools
 import json
 import math
 from collections.abc import Callable
 
 import pytest
 from conftest import ROOT, Case, Copy, real
+from lives import Home
 from living import DAY, HOUR, MINUTE, Room
 from morrow_ontology.causality import CREATURES, creditor, reach
 from morrow_ontology.model import Entry
@@ -171,7 +173,20 @@ def brush_with(tool: str, thing: str | None = None) -> Callable[[dict[str, dict]
     return lambda told: told["Story"].setdefault("inputs", []).append(asks(4000, action="life:Action_BrushCoat", participants=people))
 
 
+def last_seen(**seen: str) -> Callable[[dict[str, dict]], object]:
+    """Where Pip last saw something or somebody, in the story of the blanket."""
+    return lambda told: told["Pip"].update(sightings=[{"lastSecond": 60, **{key: f"life:{name}" for key, name in seen.items()}}])
+
+
 TOLD = {
+    "a thing and somebody in one sighting": Case(
+        told_as("blanket", last_seen(seenThing="FirstBlanket", seenSomeone="Owner", seenIn="Den")),
+        "Pip.sightings[0]: A sighting is of a thing or of somebody, and never of both",
+    ),
+    "a sighting of nobody": Case(told_as("blanket", last_seen(seenIn="Den")), "A sighting is of a thing or of somebody, and never of both"),
+    "somebody who went into a blanket": Case(
+        told_as("blanket", last_seen(seenSomeone="Owner", seenIn="FirstBlanket")), "Pip.sightings[0].seenIn"
+    ),
     "a door from a room to itself": Case(
         told_as("door", lambda told: told["ThisWorld"]["passages"].append(passage("Garden", "Garden"))),
         "ThisWorld.passages[2]: A passage joins two places, and not one with itself",
@@ -310,6 +325,7 @@ HONEST = {
             arrivals=[{"newcomer": "life:Attic", "broughtBy": f"at-{JANUARY + 20}"}],
         ),
     ),
+    "somebody who was seen going": told_as("blanket", last_seen(seenSomeone="Owner", seenIn="Den")),
     "a brush in a story": told_as(
         "blanket",
         lambda told: [
@@ -488,3 +504,152 @@ def test_a_pet_that_goes_in_when_it_is_cold_gets_through_the_winter() -> None:
     wren.levels["Trait_CoatThickness"] = 0.0
     left_out.rest(left_out.now + DAY)
     assert "Illness_Hypothermia" in dict(wren.fell_ill), "and whoever couldn't get in would be in danger"
+
+
+# ---- Rain and storms ----
+
+ROOFED = {place.name for place in real().all("PlaceKindDefinition") if "Affordance_Sheltering" in place["offersAffordance"]}
+
+
+def worst_weather(there: Room, days: float) -> None:
+    """Far worse than chance ever brings: a long rain every eight hours and the longest storm every twelve, where there can be any."""
+    for name, every, after in (("Happening_Rain", 8, 0), ("Happening_Thunder", 12, 1)):
+        happening = real().entry(name)
+        for number in range(math.ceil(days * 24 / every)):
+            begins = there.now + (number * every + after) * HOUR
+            levels = there.cycles(begins)
+            if all(levels[test["quantity"]] < test["below"] for test in happening["onlyWhen"]):
+                there.skies.append((name, begins, begins + happening["longestSeconds"]))
+
+
+def test_rain_falls_where_the_sky_is_open_and_under_no_roof() -> None:
+    falls = {}
+    for place in real().all("PlaceKindDefinition"):
+        room = Room(real(), place=place.name, skies=[("Happening_Rain", 0, HOUR)])
+        falls[place.name] = max((felt.level for felt in room.weather() if felt.signal == "Signal_Rain"), default=0.0)
+        room.skies.clear()
+        room.now += 1
+        assert not any(felt.level for felt in room.weather() if felt.signal == "Signal_Rain"), "and only while it rains"
+    assert ROOFED == {name for name, level in falls.items() if level == 0} >= {"PlaceKind_Den", "PlaceKind_Room"}
+    assert falls["PlaceKind_Clearing"] > falls["PlaceKind_Thicket"] > 0
+
+
+def test_rain_makes_wet_and_cold_and_both_pass_under_a_roof() -> None:
+    """In July. Two hours of it on one that stays out, one in the den, and then both in the den."""
+    room = Room(real(), now=10 * HOUR, new_year=195, skies=[("Happening_Rain", 10 * HOUR, 12 * HOUR)])
+    out, inside = room.add("Pip"), room.add("Moss")
+    out.place, inside.place = "PlaceKind_Clearing", "PlaceKind_Den"
+    room.rest(12 * HOUR)
+    assert out.levels["State_Wetness"] > 0.6 > 0 == inside.levels["State_Wetness"]
+    assert real().entry("Illness_Hypothermia")["setsInWhen"][0]["below"] < out.levels["State_Warmth"] < inside.levels["State_Warmth"] - 0.1
+    out.place = "PlaceKind_Den"
+    room.rest(18 * HOUR)
+    assert out.levels["State_Wetness"] < 0.05 and out.levels["State_Warmth"] == pytest.approx(inside.levels["State_Warmth"], abs=0.02)
+
+
+def indoors(rain: bool, seed: int) -> float:
+    """What share of an afternoon in June, from half an hour on, Pip spends under a roof."""
+    there = Home(real(), now=13 * HOUR, home="HomeKind_Wilds", new_year=165, seed=seed)
+    pip, seen = there.join("Pip", 20, "PlaceKind_Clearing"), []
+    there.skies = [("Happening_Rain", there.now, there.now + 4 * HOUR)] if rain else []
+    for _ in range(21):
+        there.until(there.now + 10 * MINUTE)
+        seen.append(pip.place in ROOFED)
+    return sum(seen[3:]) / len(seen[3:])
+
+
+def test_a_pet_goes_in_when_it_rains() -> None:
+    """Nobody has to bring it in, and nobody has taught it that."""
+    wet, dry = (sum(indoors(rain, seed) for seed in range(8)) / 8 for rain in (True, False))
+    assert wet > 0.5 and wet > dry + 0.2
+
+
+def test_thunder_frightens_some_and_makes_nobody_ill() -> None:
+    upset = {}
+    for nerves in (0.1, 1.0):
+        room = Room(real(), now=10 * HOUR, new_year=195, place="PlaceKind_Clearing")
+        worst_weather(room, 0.5)
+        pip, most_upset = room.add("Pip"), 0.0
+        pip.genes, pip.levels["State_Stress"] = {"Gene_StressReactivity": nerves}, 0.1
+        while room.now < 16 * HOUR:
+            room.rest(room.now + 5 * MINUTE)
+            most_upset = max(most_upset, pip.levels["State_Stress"])
+        upset[nerves] = most_upset
+        assert "Illness_Distress" not in dict(pip.fell_ill)
+    assert upset[1.0] > upset[0.1] + 0.25
+
+
+WHEN = {"January": 14, "April": 110, "July": 195, "October": 285}
+
+
+@pytest.mark.parametrize("new_year", WHEN.values(), ids=WHEN.keys())
+@pytest.mark.parametrize(
+    ("home", "place"), [(home.name, place) for home in real().all("HomeKindDefinition") for place in home["opensWith"]]
+)
+def test_nobody_falls_ill_of_the_wildest_night_wherever_it_lay_down(home: str, place: str, new_year: float) -> None:
+    """Rain, or snow, for most of it and two storms, while its player sleeps. Newborn or grown, thin coated or not, calm or easily upset."""
+    for age, coat, nerves in itertools.product((0, 30), (0.0, 0.7), (0.5, 1.0)):
+        there = Home(real(), now=22 * HOUR, home=home, new_year=new_year, seed=age)
+        pip = there.join("Pip", age, place, StressReactivity=nerves)
+        pip.levels |= {"Trait_CoatThickness": coat, "State_Tiredness": 0.7}
+        worst_weather(there, 9 / 24)
+        there.begin(real().entry("Action_Sleep"), {"Doer": "Pip"}, 8 * HOUR)
+        there.until(there.now + 9 * HOUR)
+        assert pip.fell_ill == [], (age, coat, nerves)
+
+
+@pytest.mark.parametrize("new_year", WHEN.values(), ids=WHEN.keys())
+@pytest.mark.parametrize("home", ["HomeKind_Wilds", "HomeKind_Heights", "HomeKind_Cottage"])
+def test_two_stormy_weeks_hurt_nobody_who_is_looked_after(home: str, new_year: float) -> None:
+    """From its first day on, with somebody who looks in twice a day for three minutes."""
+    there = Home(real(), now=7 * HOUR, home=home, new_year=new_year, seed=3)
+    for name, nerves in (("Pip", 0.5), ("Moss", 1.0)):
+        there.join(name, 0, StressReactivity=nerves)
+    worst_weather(there, 14)
+    acts = (("SpoonFeed", 1.5), ("Cuddle", 1.5))
+    there.days(14, lambda day: [(7.5, acts, "Owner"), (19, acts, "Owner")])
+    for pet in there.pets.values():
+        assert pet.fell_ill == [] and pet.levels["State_Stress"] < 0.5
+        assert pet.levels["Trait_Trustfulness"] >= real().entry("Trait_Trustfulness")["startingLevel"], "and it trusts them no less for it"
+
+
+def test_rain_comes_every_other_day_or_so_and_storms_twice_a_week_at_most() -> None:
+    """By chance, over ten years, and no storm in the depth of winter."""
+    room = Room(real())
+    room.foretell(3650, seed=1)
+    rain, storms = ([one for one in room.skies if one[0] == name] for name in ("Happening_Rain", "Happening_Thunder"))
+    assert 0.4 < len(rain) / 3650 < 1 and 0.05 < len(storms) / 3650 < 2 / 7
+    assert all(room.cycles(begins)["Signal_Winter"] < 0.5 for _, begins, _ in storms)
+    assert all(ends <= begins for (_, _, ends), (_, begins, _) in zip(rain, rain[1:])), "one at a time"
+
+
+# ---- Where somebody went ----
+
+
+def test_it_knows_where_somebody_went_and_not_where_they_have_gone_since() -> None:
+    there = Home(real(), now=10 * HOUR, home="HomeKind_Wilds", new_year=165)
+    for name in ("Pip", "Moss", "Wren"):
+        there.join(name, 20, "PlaceKind_Clearing")
+    sleep, wander = real().entry("Action_Sleep"), real().entry("Action_Wander")
+
+    def goes(where: str) -> None:
+        there.begin(wander, {"Doer": "Moss"}, MINUTE, where)
+        for _ in range(3):
+            there.step(20)
+        there.end()
+
+    there.step(20)
+    there.begin(sleep, {"Doer": "Wren"}, HOUR)
+    goes("PlaceKind_Thicket")
+    goes("PlaceKind_StreamBank")
+    assert there.sighted["Pip", "Moss"][0] == "PlaceKind_Thicket", "it saw them go that way"
+    assert there.sighted["Wren", "Moss"][0] == "PlaceKind_Clearing", "and who slept still thinks them where they were"
+    goes("PlaceKind_Clearing")
+    assert there.sighted["Pip", "Moss"] == ("PlaceKind_Clearing", there.now), "until they are back"
+
+
+def test_nobody_is_found_by_where_they_went() -> None:
+    """It is there to look out to. What is known of somebody is never forgotten for all the things it sees."""
+    sightings = real().classes["Sightings"].fields["sightings"]
+    assert sightings.identified_by == ("seenThing", "seenSomeone") and sightings.bound.never_forgets == "Someone"
+    assert "nobody is found by it" in sightings.comment

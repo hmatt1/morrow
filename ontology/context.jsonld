@@ -1310,6 +1310,9 @@
     "roamsTogether": {
       "@type": "xsd:boolean"
     },
+    "rolled": {
+      "@type": "xsd:double"
+    },
     "rulesOut": {
       "@type": "@id"
     },
@@ -1360,6 +1363,9 @@
     },
     "seenSecond": {
       "@type": "xsd:integer"
+    },
+    "seenSomeone": {
+      "@type": "@id"
     },
     "seenThing": {
       "@type": "@id"

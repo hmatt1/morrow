@@ -1,8 +1,8 @@
 """Plays whole lives in a home, on top of living.py: pets that choose for themselves by section 10 of docs/SIMULATION.md, and players who
 come at their hours, do what they always do, and see what there is to see.
 
-What it leaves out: bodies and what grows on them, things that wear out or lie about, happenings, signs, and that something new makes a pet
-think again. So it can show where the numbers lose a pet or its trust, and never prove that they don't.
+What it leaves out: bodies and what grows on them, things that wear out or lie about, happenings but for rain and storms, signs, and that
+something new makes a pet think again. So it can show where the numbers lose a pet or its trust, and never prove that they don't.
 """
 
 from __future__ import annotations
@@ -45,6 +45,9 @@ class Home(Room):
     declined: list[tuple[str, str, float]] = field(default_factory=list)
     did: list[tuple[float, str, str]] = field(default_factory=list)  # when, who and what, of all that was begun
     stands: str | None = None  # where the caretakers are: where they last were with somebody
+    sighted: dict[tuple[str, str], tuple[str | None, float]] = field(
+        default_factory=dict
+    )  # by pet and whom: where it saw them, and until when
 
     def __post_init__(self) -> None:
         super().__post_init__()
@@ -200,8 +203,25 @@ class Home(Room):
                     self.choose(pet)
             due = [one.ends for one in self.under_way] + [ends for _, _, ends in self.after]
             waking = [one.since + one.action["shortestSeconds"] for one in self.under_way if one.action["endsWhen"]]
-            self.step(min([LONGEST, end - self.now, *(when - self.now for when in (*due, *waking) if when > self.now + 1e-6)]))
+            self.step(
+                min([LONGEST, end - self.now, *self.turns(), *(when - self.now for when in (*due, *waking) if when > self.now + 1e-6)])
+            )
             self.bury()
+
+    def step(self, seconds: float) -> None:
+        began = self.now
+        super().step(seconds)
+        self.look(began)
+
+    def look(self, began: float) -> None:
+        """Learning: whom each has before its eyes, and where whoever was there until now has gone. Nobody asleep sees anybody go."""
+        where = {**dict.fromkeys(self.caretakers, self.stands), **{pet.name: pet.place for pet in self.pets.values()}}
+        for pet in (pet for pet in self.pets.values() if pet.notices == 1):
+            for whom, place in where.items():
+                if whom != pet.name and place == pet.place:
+                    self.sighted[pet.name, whom] = (place, self.now)
+                elif self.sighted.get((pet.name, whom), (None, -1))[1] == began:
+                    self.sighted[pet.name, whom] = (place, began)
 
     def bury(self) -> None:
         """Dying: of an ailment that can kill, and only once its player has seen that and had the time there is."""

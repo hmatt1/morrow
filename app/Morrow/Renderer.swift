@@ -1,0 +1,219 @@
+// Draws a `Picture` with Metal. It knows passes, pipelines and memory, and nothing of what happens in the world.
+//
+// Passes, in this order, all in one command buffer, so that its GPU time is the whole truth:
+//   1  new footprints into their texture
+//   2  the country's shadow map, only when the light or the place has moved
+//   3  the small shadow map of whoever lives there, in every picture
+//   4  the picture, in one pass from beginning to end: solid things, sky, clouds. Its samples and its depth never leave the GPU's tiles
+import CoreGraphics
+import Metal
+import MorrowCore
+import QuartzCore
+
+/// A place with everything that takes long, made beside the main thread.
+struct Load: Sendable {
+    let place: Place
+    fileprivate let land: [Float16], cracks: [UInt8], plates: [Float]
+    nonisolated init(_ id: String) {
+        place = Place.make(id); land = place.land.slopes().map { Float16($0) }; cracks = place.crust?.map() ?? []; plates = place.crust?.points() ?? []
+    }
+}
+
+@MainActor final class Renderer {
+    struct Trouble: Error, CustomStringConvertible { let description: String; init(_ d: String) { description = d } }
+    /// Pictures on their way to the screen at the same time.
+    static let atOnce = 3
+    private static let format = MTLPixelFormat.bgra8Unorm, depthFormat = MTLPixelFormat.depth32Float
+
+    let device: any MTLDevice
+    private let queue: any MTLCommandQueue, library: any MTLLibrary, solid: any MTLDepthStencilState, behind: any MTLDepthStencilState
+    private let noise: any MTLTexture, shade: any MTLTexture, own: any MTLTexture
+    /// For each picture on its way: what the shaders are told, and new footprints.
+    private let told: [any MTLBuffer], steps: [any MTLBuffer]
+    private var turn = 0, here: Here?, looks: [String: any MTLRenderPipelineState] = [:], screen: Screen?
+
+    private struct Drawn { let corners: any MTLBuffer, indices: any MTLBuffer, count: Int }
+    /// What lies in memory for the place we are in.
+    private struct Here { let lamps: Bool, meshes: [Drawn], shapes: [Drawn], plants, clouds: any MTLBuffer, balls: Int, land, tracks: any MTLTexture, cracks, plates: (any MTLTexture)? }
+    /// What one picture is drawn into before it is a picture.
+    private struct Screen { let width, height, samples: Int, color, depth: any MTLTexture, spare: (any MTLTexture)? }
+
+    init() throws {
+        guard let device = MTLCreateSystemDefaultDevice(), let queue = device.makeCommandQueue(), let library = device.makeDefaultLibrary() else { throw Trouble("There is no Metal here") }
+        self.device = device; self.queue = queue; self.library = library
+        func depth(_ write: Bool) throws -> any MTLDepthStencilState {
+            let d = MTLDepthStencilDescriptor(); d.depthCompareFunction = .lessEqual; d.isDepthWriteEnabled = write
+            guard let s = device.makeDepthStencilState(descriptor: d) else { throw Trouble("no depth state") }; return s
+        }
+        solid = try depth(true); behind = try depth(false)
+        noise = try Self.texture(device, .r16Float, 256, 256, noisePicture().map { Float16($0) })
+        func map(_ size: Int, _ name: String) throws -> any MTLTexture { try Self.empty(device, Self.depthFormat, size, size, [.renderTarget, .shaderRead], .private, name: name) }
+        shade = try map(World.shadeSize, "shadow of the country"); own = try map(World.ownSize, "shadow of who lives there")
+        func buffers(_ length: Int) throws -> [any MTLBuffer] { try (0..<Self.atOnce).map { _ in guard let b = device.makeBuffer(length: length, options: .storageModeShared) else { throw Trouble("no memory") }; return b } }
+        told = try buffers(MemoryLayout<Frame>.stride); steps = try buffers(Tracks.n * Tracks.n * 2)
+    }
+
+    // Memory.
+
+    private static func empty(_ device: any MTLDevice, _ format: MTLPixelFormat, _ w: Int, _ h: Int, _ usage: MTLTextureUsage, _ mode: MTLStorageMode, samples: Int = 1, mips: Bool = false, name: String) throws -> any MTLTexture {
+        let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: format, width: w, height: h, mipmapped: mips)
+        d.usage = usage; d.storageMode = mode; if samples > 1 { d.textureType = .type2DMultisample; d.sampleCount = samples }
+        guard let t = device.makeTexture(descriptor: d) else { throw Trouble("no texture for the \(name)") }
+        t.label = name; return t
+    }
+    private static func texture<T>(_ device: any MTLDevice, _ format: MTLPixelFormat, _ w: Int, _ h: Int, _ data: [T], mips: Bool = false, name: String = "data") throws -> any MTLTexture {
+        let t = try empty(device, format, w, h, .shaderRead, .shared, mips: mips, name: name)
+        data.withUnsafeBytes { t.replace(region: MTLRegionMake2D(0, 0, w, h), mipmapLevel: 0, withBytes: $0.baseAddress!, bytesPerRow: $0.count / h) }
+        return t
+    }
+    private func buffer<T>(_ data: [T]) throws -> any MTLBuffer {
+        guard let b = data.withUnsafeBytes({ device.makeBuffer(bytes: $0.baseAddress!, length: $0.count, options: .storageModeShared) }) else { throw Trouble("no memory") }
+        return b
+    }
+
+    /// Goes to a place. What was there before is let go as soon as no picture needs it.
+    func go(to load: Load) throws {
+        let p = load.place, n = p.land.n, size = Crust.texels
+        let cracks = load.cracks.isEmpty ? nil : try Self.texture(device, .rg8Unorm, size, size, load.cracks, mips: true, name: "cracks")
+        if let cracks, let c = queue.makeCommandBuffer(), let b = c.makeBlitCommandEncoder() { b.generateMipmaps(for: cracks); b.endEncoding(); c.commit() }
+        guard let plants = device.makeBuffer(length: max(1, p.planting.capacity) * MemoryLayout<F4>.stride, options: .storageModeShared) else { throw Trouble("no memory for plants") }
+        here = Here(lamps: p.crust != nil,
+            meshes: try p.meshes.map { Drawn(corners: try buffer($0.vertices), indices: try buffer($0.indices), count: $0.indices.count) },
+            shapes: try p.shapes.map { Drawn(corners: try buffer($0.corners), indices: try buffer($0.indices), count: $0.indices.count) },
+            plants: plants, clouds: try buffer(p.clouds.flatMap { [$0.0, $0.1] }), balls: p.clouds.count,
+            land: try Self.texture(device, .rgba16Float, n, n, load.land, name: "land"), tracks: try Self.texture(device, .rg8Unorm, Tracks.n, Tracks.n, p.tracks.bytes, name: "tracks"),
+            cracks: cracks, plates: load.plates.isEmpty ? nil : try Self.texture(device, .rgba32Float, Crust.n, Crust.n, load.plates, name: "plates"))
+    }
+
+    /// How many samples this GPU can take for so many that are wanted. The simulator has no 2.
+    func samples(_ wanted: Int) -> Int {
+        #if targetEnvironment(simulator)
+        return 4
+        #else
+        return device.supportsTextureSampleCount(wanted) ? wanted : 4
+        #endif
+    }
+    private func screen(_ w: Int, _ h: Int, _ samples: Int, spare: Bool) throws -> Screen {
+        if let s = screen, s.width == w, s.height == h, s.samples == samples, !spare || s.spare != nil { return s }
+        #if targetEnvironment(simulator)
+        let mode = MTLStorageMode.private // it knows no memoryless
+        #else
+        let mode = MTLStorageMode.memoryless
+        #endif
+        let s = Screen(width: w, height: h, samples: samples, color: try Self.empty(device, Self.format, w, h, .renderTarget, mode, samples: samples, name: "samples of color"),
+            depth: try Self.empty(device, Self.depthFormat, w, h, .renderTarget, mode, samples: samples, name: "samples of depth"),
+            spare: spare ? try Self.empty(device, Self.format, w, h, .renderTarget, .private, name: "pictures nobody sees") : nil)
+        screen = s; return s
+    }
+
+    // Pipelines. Each is made once, when it is first needed.
+
+    private func look(_ corner: String, _ color: String?, samples: Int = 1, lamps: Bool = false, coverage: Bool = false) throws -> any MTLRenderPipelineState {
+        let name = "\(corner) \(color ?? "") \(samples) \(lamps)"; if let p = looks[name] { return p }
+        let values = MTLFunctionConstantValues(); var on = lamps; values.setConstantValue(&on, type: .bool, index: 0)
+        let d = MTLRenderPipelineDescriptor(); d.label = name
+        d.vertexFunction = try library.makeFunction(name: corner, constantValues: values); d.depthAttachmentPixelFormat = Self.depthFormat; d.rasterSampleCount = samples
+        if let color { d.fragmentFunction = try library.makeFunction(name: color, constantValues: values); d.colorAttachments[0].pixelFormat = Self.format; d.isAlphaToCoverageEnabled = coverage }
+        let p = try device.makeRenderPipelineState(descriptor: d); looks[name] = p; return p
+    }
+    private func look(_ s: Surface, _ samples: Int, _ lamps: Bool) throws -> any MTLRenderPipelineState {
+        let (corner, color) = switch s {
+        case .windGround: ("land_corner", "wind_ground")
+        case .heathGround: ("land_corner", "heath_ground")
+        case .ridge: ("land_corner", "ridge")
+        case .paper: ("paper_corner", "paper")
+        case .crown: ("crown_corner", "crown")
+        case .water: ("land_corner", "water")
+        case .ball: ("ball_corner", "ball")
+        case .grass: ("grass_corner", "grass")
+        case .sky: ("sky_corner", "sky")
+        case .clouds: ("cloud_corner", "cloud")
+        }
+        return try look(corner, color, samples: samples, lamps: lamps, coverage: s == .clouds)
+    }
+
+    // A picture.
+
+    /// Everything for one picture, into `to`. blades: the share of the grass that is drawn. work: how many times over all of it is done,
+    /// to see what a slower phone would make of it; only the last one is seen.
+    func draw(_ p: Picture, to: any MTLTexture, samples: Int, blades: Double = 1, work: Int = 1) throws -> any MTLCommandBuffer {
+        guard let here else { throw Trouble("nowhere") }
+        guard let commands = queue.makeCommandBuffer() else { throw Trouble("no command buffer") }
+        let samples = self.samples(samples), s = try screen(to.width, to.height, samples, spare: work > 1)
+        turn = (turn + 1) % Self.atOnce; let frame = told[turn]
+        withUnsafeBytes(of: p.frame) { frame.contents().copyMemory(from: $0.baseAddress!, byteCount: $0.count) }
+        for f in p.fresh { f.plants.withUnsafeBytes { here.plants.contents().advanced(by: f.start * MemoryLayout<F4>.stride).copyMemory(from: $0.baseAddress!, byteCount: $0.count) } }
+        if let t = p.tracks, let blit = commands.makeBlitCommandEncoder() {
+            t.bytes.withUnsafeBytes { steps[turn].contents().copyMemory(from: $0.baseAddress!, byteCount: $0.count) }
+            blit.copy(from: steps[turn], sourceOffset: 0, sourceBytesPerRow: t.width * 2, sourceBytesPerImage: t.width * t.height * 2, sourceSize: MTLSizeMake(t.width, t.height, 1),
+                to: here.tracks, destinationSlice: 0, destinationLevel: 0, destinationOrigin: MTLOriginMake(t.x, t.y, 0))
+            blit.endEncoding()
+        }
+        if p.shade { try cast(p, .still, into: shade, here, frame, commands) }
+        for i in 1...max(1, work) {
+            try cast(p, .living, into: own, here, frame, commands)
+            try paint(p, into: i == max(1, work) ? to : s.spare ?? to, s, here, frame, commands, blades)
+        }
+        return commands
+    }
+
+    private func cast(_ p: Picture, _ who: Item.Shadow, into map: any MTLTexture, _ here: Here, _ frame: any MTLBuffer, _ commands: any MTLCommandBuffer) throws {
+        let d = MTLRenderPassDescriptor(), a = d.depthAttachment!; a.texture = map; a.loadAction = .clear; a.clearDepth = 1; a.storeAction = .store
+        guard let e = commands.makeRenderCommandEncoder(descriptor: d) else { throw Trouble("no shadow pass") }
+        defer { e.endEncoding() }
+        e.label = map.label; e.setDepthStencilState(solid); e.setCullMode(.none); e.setVertexBuffer(frame, offset: 0, index: 1)
+        for item in p.items where item.shadow == who {
+            guard let m = item.mesh.map({ here.meshes[$0] }) else { continue }
+            e.setRenderPipelineState(try look(item.surface == .ball ? "ball_shadow" : item.surface == .crown ? "crown_shadow" : "paper_shadow", nil))
+            e.setVertexBuffer(m.corners, offset: 0, index: 0); e.drawIndexedPrimitives(type: .triangle, indexCount: m.count, indexType: .uint32, indexBuffer: m.indices, indexBufferOffset: 0)
+        }
+    }
+
+    private func paint(_ p: Picture, into to: any MTLTexture, _ s: Screen, _ here: Here, _ frame: any MTLBuffer, _ commands: any MTLCommandBuffer, _ blades: Double) throws {
+        let d = MTLRenderPassDescriptor(), c = d.colorAttachments[0]!, z = d.depthAttachment!
+        c.texture = s.color; c.resolveTexture = to; c.loadAction = .clear; c.storeAction = .multisampleResolve
+        z.texture = s.depth; z.loadAction = .clear; z.clearDepth = 1; z.storeAction = .dontCare
+        guard let e = commands.makeRenderCommandEncoder(descriptor: d) else { throw Trouble("no pass for the picture") }
+        defer { e.endEncoding() }
+        e.label = "picture"; e.setFrontFacing(.counterClockwise); e.setVertexBuffer(frame, offset: 0, index: 1); e.setFragmentBuffer(frame, offset: 0, index: 1)
+        for (i, t) in [noise, here.land, here.tracks].enumerated() { e.setVertexTexture(t, index: i); e.setFragmentTexture(t, index: i) }
+        for (i, t) in ([shade, own, here.cracks, here.plates] as [(any MTLTexture)?]).enumerated() where t != nil { e.setFragmentTexture(t, index: i + 3) }
+        for item in p.items {
+            e.setRenderPipelineState(try look(item.surface, s.samples, here.lamps)); e.setDepthStencilState(item.surface == .sky ? behind : solid)
+            switch item.surface {
+            case .sky:
+                e.setCullMode(.none); e.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
+            case .clouds:
+                e.setCullMode(.none); e.setVertexBuffer(here.clouds, offset: 0, index: 2); e.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4, instanceCount: here.balls)
+            case .grass:
+                e.setCullMode(.none); e.setVertexBuffer(here.plants, offset: 0, index: 2); var lod = -1
+                // Plants of a square stand there by chance, so any first part of them is spread as evenly as all of them.
+                for r in p.plants {
+                    let m = here.shapes[r.lod], count = Int((Double(r.count) * blades).rounded(.up)); guard count > 0 else { continue }
+                    if r.lod != lod { lod = r.lod; e.setVertexBuffer(m.corners, offset: 0, index: 0) }
+                    var first = UInt32(r.start); e.setVertexBytes(&first, length: 4, index: 3)
+                    e.drawIndexedPrimitives(type: .triangle, indexCount: m.count, indexType: .uint32, indexBuffer: m.indices, indexBufferOffset: 0, instanceCount: count)
+                }
+            default:
+                guard let m = item.mesh.map({ here.meshes[$0] }) else { continue }
+                e.setCullMode(item.surface == .ridge ? .none : .back); e.setVertexBuffer(m.corners, offset: 0, index: 0)
+                e.drawIndexedPrimitives(type: .triangle, indexCount: m.count, indexType: .uint32, indexBuffer: m.indices, indexBufferOffset: 0)
+            }
+        }
+    }
+
+    /// One picture as an image, for comparing. Waits until it is done.
+    func image(_ p: Picture, width w: Int, height h: Int) throws -> CGImage {
+        let to = try Self.empty(device, Self.format, w, h, .renderTarget, .private, name: "image"), row = w * 4
+        let commands = try draw(p, to: to, samples: 4)
+        guard let out = device.makeBuffer(length: row * h, options: .storageModeShared), let blit = commands.makeBlitCommandEncoder() else { throw Trouble("no memory for an image") }
+        blit.copy(from: to, sourceSlice: 0, sourceLevel: 0, sourceOrigin: MTLOriginMake(0, 0, 0), sourceSize: MTLSizeMake(w, h, 1), to: out, destinationOffset: 0, destinationBytesPerRow: row, destinationBytesPerImage: row * h)
+        blit.endEncoding(); commands.commit(); commands.waitUntilCompleted()
+        if let e = commands.error { throw e }
+        let data = Data(bytes: out.contents(), count: row * h) as CFData
+        guard let space = CGColorSpace(name: CGColorSpace.sRGB), let from = CGDataProvider(data: data),
+              let image = CGImage(width: w, height: h, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: row, space: space, bitmapInfo: CGBitmapInfo(rawValue: CGBitmapInfo.byteOrder32Little.rawValue | CGImageAlphaInfo.noneSkipFirst.rawValue),
+                                  provider: from, decode: nil, shouldInterpolate: false, intent: .defaultIntent) else { throw Trouble("no image") }
+        return image
+    }
+}

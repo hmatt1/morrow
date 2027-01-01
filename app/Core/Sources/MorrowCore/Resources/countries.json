@@ -1,0 +1,224 @@
+[
+ {
+  "id": "wind",
+  "name": "Wind country",
+  "hours": [
+   {
+    "colors": {
+     "sky": "#7fcfcb",
+     "low": "#d3ead0",
+     "far": "#b5dfd2",
+     "cloud": "#fff6dc",
+     "cloud2": "#f3b596",
+     "ground": "#e2d568",
+     "ground2": "#5ba27b",
+     "flash": "#fff3b0",
+     "root": "#a8bb4d",
+     "root2": "#3f8468",
+     "disc": "#fffbe6",
+     "water": "#4fb3b8",
+     "water2": "#8fd6d0",
+     "veil": "#9cc4d2"
+    },
+    "numbers": {
+     "dim": 0,
+     "moon": 0
+    }
+   },
+   {
+    "colors": {
+     "sky": "#e98f6d",
+     "low": "#ffd59a",
+     "far": "#eba48c",
+     "cloud": "#ffe2b0",
+     "cloud2": "#c75b6a",
+     "ground": "#eea257",
+     "ground2": "#6a5273",
+     "flash": "#ffd79a",
+     "root": "#c9735a",
+     "root2": "#46405f",
+     "disc": "#ffe9b8",
+     "water": "#b5605c",
+     "water2": "#f0a47c",
+     "veil": "#c79aa0"
+    },
+    "numbers": {
+     "dim": 0.4,
+     "moon": 0.3
+    }
+   },
+   {
+    "colors": {
+     "sky": "#123a45",
+     "low": "#2c6668",
+     "far": "#1f5459",
+     "cloud": "#cfe3c6",
+     "cloud2": "#33686c",
+     "ground": "#5fae95",
+     "ground2": "#17474f",
+     "flash": "#cdeec6",
+     "root": "#337a70",
+     "root2": "#103a43",
+     "disc": "#ffeebb",
+     "water": "#0d313b",
+     "water2": "#8cc9b6",
+     "veil": "#8fb9c8"
+    },
+    "numbers": {
+     "dim": 1,
+     "moon": 1
+    }
+   }
+  ],
+  "air": [16, 0.0125, 7],
+  "cloudy": 1,
+  "lamps": false,
+  "wind": {
+   "angle": 0.25,
+   "strength": 0.34,
+   "speed": 3.4,
+   "scale": 0.13
+  },
+  "sun": [
+   [-0.6, 0.6, 0.5],
+   [-0.8, 0.2, -0.5],
+   [0.2, 0.205, -0.96]
+  ],
+  "shade": [-15, -4]
+ },
+ {
+  "id": "heath",
+  "name": "Ember heath",
+  "hours": [
+   {
+    "colors": {
+     "sky": "#c9ccd6",
+     "high": "#dbd6d8",
+     "mid": "#ecdfd6",
+     "low": "#fbeedb",
+     "far": "#d9c6c8",
+     "cloud": "#fff8ea",
+     "cloud2": "#cdb4bd",
+     "ground": "#5a4b66",
+     "ground2": "#2b2339",
+     "flash": "#ffb3ac",
+     "root": "#4b3d57",
+     "root2": "#231c30",
+     "disc": "#fffdf0",
+     "water": "#4b3d57",
+     "water2": "#fbeedb",
+     "stone": "#8d7a8e",
+     "stone2": "#4a3c56",
+     "crack": "#171221",
+     "ember": "#c8453c",
+     "gold": "#ff9a4c",
+     "bell": "#e2375f",
+     "bell2": "#8a1f4d",
+     "stem": "#5d5a52",
+     "stem2": "#2d2a38",
+     "slab": "#6b5b76",
+     "slab2": "#2f263e",
+     "steam": "#fffaf0",
+     "steam2": "#e4d3d5",
+     "veil": "#b9a4b8"
+    },
+    "numbers": {
+     "dim": 0,
+     "moon": 0,
+     "heat": 0.1
+    }
+   },
+   {
+    "colors": {
+     "sky": "#3d4766",
+     "high": "#6b5a78",
+     "mid": "#b56a72",
+     "low": "#ffae6a",
+     "far": "#96606f",
+     "cloud": "#a8667c",
+     "cloud2": "#6d4e70",
+     "ground": "#4b3856",
+     "ground2": "#221a30",
+     "flash": "#ff9d8a",
+     "root": "#3e2d49",
+     "root2": "#1b1428",
+     "disc": "#ffdf9e",
+     "water": "#3e2d49",
+     "water2": "#ffae6a",
+     "stone": "#86657a",
+     "stone2": "#3c2c49",
+     "crack": "#150e1e",
+     "ember": "#e5502f",
+     "gold": "#ffb04e",
+     "bell": "#c42a55",
+     "bell2": "#5e1842",
+     "stem": "#4c3f4c",
+     "stem2": "#21192c",
+     "slab": "#70506a",
+     "slab2": "#271c35",
+     "steam": "#f0b294",
+     "steam2": "#a8707f",
+     "veil": "#c79aa8"
+    },
+    "numbers": {
+     "dim": 0.4,
+     "moon": 0.2,
+     "heat": 0.55
+    }
+   },
+   {
+    "colors": {
+     "sky": "#17132a",
+     "high": "#211a38",
+     "mid": "#352344",
+     "low": "#96455a",
+     "far": "#6b4064",
+     "cloud": "#4a3760",
+     "cloud2": "#2b2041",
+     "ground": "#3f3357",
+     "ground2": "#161122",
+     "flash": "#ff8d86",
+     "root": "#302641",
+     "root2": "#110d1b",
+     "disc": "#ffe3c0",
+     "water": "#302641",
+     "water2": "#5d2b4b",
+     "stone": "#6d5a7c",
+     "stone2": "#2a2139",
+     "crack": "#0c0814",
+     "ember": "#f2542d",
+     "gold": "#ffc25a",
+     "bell": "#9c2a58",
+     "bell2": "#431535",
+     "stem": "#3a3044",
+     "stem2": "#171222",
+     "slab": "#4b3d61",
+     "slab2": "#171126",
+     "steam": "#866a8c",
+     "steam2": "#604a6b",
+     "veil": "#9f92b8"
+    },
+    "numbers": {
+     "dim": 1,
+     "moon": 1,
+     "heat": 1
+    }
+   }
+  ],
+  "air": [5.9, 0.064, 6],
+  "cloudy": 0.9,
+  "lamps": true,
+  "wind": {
+   "angle": 0.2,
+   "strength": 0.2,
+   "speed": 2,
+   "scale": 0.14
+  },
+  "sun": [
+   [-0.62, 0.55, 0.45],
+   [-0.88, 0.26, -0.2],
+   [0.42, 0.4, -0.8]
+  ],
+  "shade": [-15, -4]
+ }
+]

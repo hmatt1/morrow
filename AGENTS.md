@@ -1,7 +1,8 @@
 # AGENTS.md
 
-Morrow is a virtual pet for iPhone: a deep simulation of a life under a very simple game. For now this repository is **only the
-ontology**. Don't write Swift, a simulation or an app until the owner asks.
+Morrow is a virtual pet for iPhone: a deep simulation of a life under a very simple game. To players it is
+**Small Strange Beasts**. The **ontology** comes first: what can happen and what it means is only ever decided there. `app/` is the native
+iPhone app in Swift and Metal, begun with a test of its drawing: see `app/README.md`.
 
 Read `docs/RULES.md` before changing anything: it binds every change, and the rules of the game change only with the owner. `ATLAS.md` says
 how it hangs together and how to add something. Look names up in `docs/REFERENCE.md` before searching.

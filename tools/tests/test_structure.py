@@ -322,11 +322,11 @@ COMPONENTS = {
         "Traces.traces is a list, so it must say how it is bounded",
     ),
     "a list whose records look alike": Case(
-        lambda c: c.edit("schema", "    life:identifiedBy ( life:seenThing ) ;\n", ""),
+        lambda c: c.edit("schema", "    life:identifiedBy ( life:seenThing life:seenSomeone ) ;\n", ""),
         "must say in identifiedBy what tells its records apart",
     ),
     "a list told apart by what isn't there": Case(
-        lambda c: c.edit("schema", "( life:seenThing )", "( life:serial )"),
+        lambda c: c.edit("schema", "( life:seenThing life:seenSomeone )", "( life:serial )"),
         "Sightings.sightings names serial, which is not a field of Sighting",
     ),
     "a list that forgets anything": Case(
@@ -688,7 +688,7 @@ BODIES = {
         lambda c: c.edit("samples/bodies.jsonld", '"region": "life:Region_Belly"', '"region": "life:Region_Face"'),
         "Core_Morrow has Region_Face twice",
     ),
-    "founders with too many parts": Case(limit(mostParts=3), "Species_Morrow begins with 12 parts, but mostParts is 3"),
+    "founders with too many parts": Case(limit(mostParts=3), "Species_Morrow begins with 17 parts, but mostParts is 3"),
     "founders that carry too much": Case(limit(mostOccurrences=3), "has 4 occurrences in Block_Frame, but mostOccurrences is 3"),
     "founders that branch too far": Case(
         lambda c: (branch(c, "tip", "bud"), limit(deepestBranching=1)(c)), "has tip deeper than deepestBranching allows, which is 1"
