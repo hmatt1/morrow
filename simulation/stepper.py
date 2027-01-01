@@ -169,6 +169,8 @@ class Life:
             due.append(one["endSecond"])
         for one in t["AfterEffects"][WORLD].values():
             due.append(one["endSecond"])
+        if t["Visits"][WORLD]["playing"]:
+            due.append(t["Visits"][WORLD]["playing"]["endSecond"])
         for agent in (*world.ids("Caretaker"), *world.alive("Creature")):
             doing, wants = t["CurrentActivity"][agent], t["CurrentIntent"][agent]
             if doing:

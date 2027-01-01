@@ -75,8 +75,12 @@ def taken_by(look: Look, thing: int) -> set[int]:
 
 
 def occupied_by(look: Look, who: int) -> dict[str, Any] | None:
-    """What somebody is doing with a creature that takes all of it: being held, fed or romped with."""
+    """What somebody is doing with a creature that takes all of it: being held, fed or romped with. What it does on a visit does as well,
+    whatever that is and whoever began it."""
     t, world = look.t, look.h.world
+    playing = look.h.singleton("Visits")["playing"]
+    if playing and who in (playing["participants"]["doer"], playing["participants"]["other"]):
+        return playing
     for agent in (*world.ids("Caretaker"), *world.alive("Creature")):
         doing = [t["CurrentActivity"][agent]] if t["CurrentActivity"][agent] else []
         if world.classes[agent] == "Caretaker":
@@ -142,6 +146,7 @@ class Resolving:
     def run(self) -> None:
         self.end_what_is_over()
         self.take_out_what_is_gone()
+        self.play()
         self.settle()
         self.take_out_what_is_gone()  # and what was used up as something began
 
@@ -159,9 +164,11 @@ class Resolving:
 
     def end_what_is_over(self) -> None:
         for agent, activity, emergency in self.under_way():
+            self.end_playing(activity["serial"])
             verdict = self.verdict(agent, activity, emergency)
             if verdict:
                 self.end(agent, activity, emergency, *verdict)
+        self.end_playing()
         for _, activity, emergency in self.under_way():
             if emergency and activity["startSecond"] == self.second:
                 self.interrupt(activity["participants"]["other"])
@@ -280,9 +287,16 @@ class Resolving:
         self.h.put("Occurrences", serial, record)
 
     def leave_behind(
-        self, e: Entry, agent: int, activity: dict[str, Any], here: int | None, standings: list[dict[str, int]] | None
+        self,
+        e: Entry,
+        agent: int,
+        activity: dict[str, Any],
+        here: int | None,
+        standings: list[dict[str, int]] | None,
+        only: tuple[int | None, ...] | None = None,
     ) -> None:
-        """What goes on after something was Completed, with its receiver, its level and its participants fixed now."""
+        """What goes on after something was Completed, with its receiver, its level and its participants fixed now. After a visit that is
+        `only` for our own."""
         roles = {**activity["participants"], "place": activity["participants"].get("place") or here}
         for emission in e["emits"]:
             if emission["afterSeconds"] is None:
@@ -297,6 +311,8 @@ class Resolving:
                 near = [who for who in self.h.world.alive("Creature") if self.h.place_of(who) == here]
                 reached = receivers(emission["to"], roles, near)
             for who, seen in sorted(reached, key=lambda one: one[0]):
+                if only is not None and who not in only:
+                    continue
                 if self.h.world.classes[who] not in ("Creature", "Thing", "Place") or self.t["Gone"].get(who) is not None:
                     continue
                 serial = self.h.serial()
@@ -325,6 +341,78 @@ class Resolving:
             well = self.look.product(self.rules.factors(contest["scaledBy"]), who, roles, played)
             did.append(((1.0 - contest["luck"]) * well + contest["luck"] * chance, self.h.chance(who, "equals", activity["serial"]), who))
         return [{"contestant": who, "rank": rank + 1} for rank, (_, _, who) in enumerate(sorted(did, reverse=True))]
+
+    # ---- On a visit ----
+
+    def play(self) -> None:
+        """Begins what comes next of all that was agreed on (section 12, When it is played). Nothing of it is asked again."""
+        while self.h.singleton("Visits")["playing"] is None and (found := self.next_to_play()) is not None:
+            visit, event, thing = found
+            pet, e = visit["ourPet"], self.book[event["played"]]
+            self.write_visit({**visit, "eventsPlayed": visit["eventsPlayed"] + 1})
+            two = (pet, visit["guest"]) if event["doneBy"] == visit["ourSide"] else (visit["guest"], pet)
+            roles = {"doer": two[0], "other": two[1], **({} if thing is None else {"thing": thing})}
+            # Only how our own player did. What the friend's did is for the other world.
+            did = next((one.get("howWell") for one in event.get("howTheyDid") or () if one["whichSide"] == visit["ourSide"]), None)
+            activity = {"action": e["@name"], "participants": roles, "howWell": did}
+            activity |= {"visitKey": visit["visitKey"], "eventNumber": event["eventNumber"]}
+            if self.t["Death"][pet] is not None:
+                self.note(e, roles, "Interrupted", self.second, here=self.h.place_of(pet))
+            elif event["outcome"] in ("Completed", "Interrupted") and event["lastedSeconds"] > 0:
+                self.interrupt(pet)
+                activity |= {"serial": self.h.serial(), "startSecond": self.second, "endSecond": self.second + event["lastedSeconds"]}
+                self.h.write("Visits", WORLD, {**self.h.singleton("Visits"), "playing": activity})
+            else:
+                self.played(activity, event["outcome"], self.second)
+
+    def next_to_play(self) -> tuple[dict[str, Any], dict[str, Any], int | None] | None:
+        """Of the visits in the order in which they began, the next event of the first that has it here, and what it was done with."""
+        for visit in sorted(self.h.singleton("Visits")["visits"].values(), key=lambda one: one["serial"]):
+            if len(visit["events"]) <= visit["eventsPlayed"]:
+                continue
+            event = next((one for one in visit["events"] if one["eventNumber"] == visit["eventsPlayed"] + 1), None)
+            if event is None:
+                continue
+            number = event.get("withThing")
+            thing = next((one["takenFor"] for one in visit["thingsBrought"] if one["bringsAlong"]["thingNumber"] == number), None)
+            if number is None or thing is not None:
+                return visit, event, thing
+        return None
+
+    def write_visit(self, visit: dict[str, Any]) -> None:
+        all_of_them = self.h.singleton("Visits")
+        self.h.write("Visits", WORLD, {**all_of_them, "visits": {**all_of_them["visits"], visit["visitKey"]: visit}})
+
+    def end_playing(self, before: int | None = None) -> None:
+        """Ends what is played on a visit when its time is over, as both agreed that it ended, or right there when our pet has died.
+        `before` is the serial of something else that is looked at next."""
+        visits = self.h.singleton("Visits")
+        playing = visits["playing"]
+        if playing is None or (before is not None and playing["serial"] > before):
+            return
+        visit = visits["visits"][playing["visitKey"]]
+        died = self.t["Death"][visit["ourPet"]]
+        if died is None and self.second < playing["endSecond"]:
+            return
+        self.h.write("Visits", WORLD, {**visits, "playing": None})
+        if died is not None:
+            self.played(playing, "Interrupted", died["second"])
+        else:
+            event = next(one for one in visit["events"] if one["eventNumber"] == playing["eventNumber"])
+            self.played(playing, event["outcome"], self.second)
+
+    def played(self, activity: dict[str, Any], outcome: str, second: int) -> None:
+        """What comes of something that was done on a visit, as far as it is anything to this world."""
+        visit = self.h.singleton("Visits")["visits"][activity["visitKey"]]
+        event = next(one for one in visit["events"] if one["eventNumber"] == activity["eventNumber"])
+        e, roles, pet, standings = self.book[activity["action"]], activity["participants"], visit["ourPet"], None
+        here = self.h.place_of(pet)  # a guest is nowhere, so it was where ours is
+        if outcome == "Completed":
+            if event.get("didBetter"):
+                order = (pet, visit["guest"]) if event["didBetter"] == visit["ourSide"] else (visit["guest"], pet)
+                standings = [{"contestant": who, "rank": rank} for rank, who in enumerate(order, 1)]
+            self.leave_behind(e, roles["doer"], activity, here, standings, (pet, roles.get("thing")))
+        self.note(e, roles, outcome, second, activity.get("startSecond"), here, activity.get("serial"), standings)
 
     # ---- What is gone ----
 
@@ -462,7 +550,7 @@ class Resolving:
             doing, held = self.t["CurrentActivity"][who], occupied_by(look, who)
             asleep = doing and self.book[doing["action"]]["dullsNoticing"] > 0.0
             declines = e["declinedWhen"] and look.passes(self.rules.tests(e["declinedWhen"]), who, {**roles, "other": who})
-            if not asleep and not declines and not (held and self.book[held["action"]]["emergency"]):
+            if not asleep and not declines and not (held and (self.book[held["action"]]["emergency"] or held.get("visitKey"))):
                 able.append(who)
         if len(able) > e["contest"]["mostRivals"]:
             able = sorted(able, key=lambda who: self.h.chance(who, "joins", agent))[: e["contest"]["mostRivals"]]

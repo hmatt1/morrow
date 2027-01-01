@@ -1,6 +1,6 @@
-"""A visit as a world takes it down: who comes, what is shared, what they did and when it was over, in whatever order it gets here.
+"""A visit as a world takes it down, plays it and remembers it, in whatever order it is told of.
 
-The histories are the second and third of `app/Friends`' own example. What is played of them, and bonds, are left out until that is built.
+The histories are the second and third of `app/Friends`' own example. Bonds are left out until they are built.
 """
 
 from __future__ import annotations
@@ -15,8 +15,10 @@ from simulation import golden
 from simulation.numbers import HOUR
 from simulation.players import App, habits
 from simulation.receiving import waiting_inputs
+from simulation.rules import Look
 from simulation.sealing import said
 from simulation.stepper import Life, rules_of
+from simulation.stories import handle_for, tell
 from simulation.world import WORLD, packed
 
 CASES = json.loads(golden.AGREED.read_text(encoding="utf-8"))["cases"]
@@ -27,9 +29,9 @@ VISIT = "alder-7c+birch-19"
 class Phone:
     """A world with one pet and its ball, and what its app tells it. Everybody from elsewhere is named by key."""
 
-    def __init__(self) -> None:
-        app = App.begin(rules_of(), 7, START)
-        self.life, (self.pet,) = app.life, app.pets()
+    def __init__(self, pets: int = 1, debug: bool = False) -> None:
+        app = App.begin(rules_of(), 7, START, pets, debug=debug)
+        self.life, (self.pet, *self.others) = app.life, app.pets()
         self.place = self.life.world.place_of(self.pet)
         self.ball = next(one for one in self.life.world.ids("Thing") if self.t["ThingKind"][one] == "ThingKind_Ball")
 
@@ -86,49 +88,92 @@ def thing(number: int, **more: Any) -> dict[str, Any]:
 
 @pytest.mark.parametrize("case", [1, 2])
 def test_the_histories_of_the_example(case: int) -> None:
-    """After every input: who is known, how they were last seen, and each visit, but for how far it has been played."""
+    """After every input: who is known and how they were last seen, each visit and how far it has been played, what goes on and what our pet
+    and its ball get of that, what has come of it, and how it is between the two."""
     phone = Phone()
-    began, serials = phone.life.now - CASES[case]["steps"][0]["second"] + 60, []
-    abroad: dict[int, str] = {}
+    t, pet, ball = phone.t, phone.pet, phone.ball
+    first = CASES[case]["steps"][0]["second"]
+    phone.life.advance(600)
+    began = 660 - first
+    names = {pet: "alder/1/5", ball: "our ball"}
+
+    def named(roles: dict[str, Any]) -> dict[str, str]:
+        return {role: names.get(who) or t["Identity"][who] for role, who in roles.items()}
+
+    def since(one: dict[str, Any]) -> dict[str, Any]:
+        """Seconds as the example counts them, and no serials: in a world all sorts of things have those."""
+        return {
+            name: value - began if name.endswith("Second") or name == "second" else value for name, value in one.items() if name != "serial"
+        }
+
+    def goes_on(playing: dict[str, Any] | None) -> dict[str, Any] | None:
+        if playing is None:
+            return None
+        gets = {}
+        for who in (pet, ball):
+            mine = {one["signal"]: one["level"] for one in t["Exposures"][who] if one["source"] == playing["serial"]}
+            gets |= {names[who]: pytest.approx(mine)} if mine else {}
+        return packed({**since(playing), "participants": named(playing["participants"])}) | {"receives": gets}
 
     def looks() -> dict[str, Any]:
-        t = phone.t
-        visits = []
+        visits, guests = [], phone.life.world.ids("Outsider")
         for one in sorted(t["Visits"][WORLD]["visits"].values(), key=lambda one: one["serial"]):
-            serials.append(one["serial"])
             for brought in one["thingsBrought"]:
-                if brought["takenFor"] != phone.ball:
-                    assert phone.life.world.classes[brought["takenFor"]] == "ThingAbroad"
-                    assert t["ThingKind"][brought["takenFor"]] == brought["bringsAlong"]["broughtKind"]
-                    abroad[brought["takenFor"]] = f"a ThingAbroad for thing {brought['bringsAlong']['thingNumber']} of {one['visitKey']}"
-            things = [{**b, "takenFor": {phone.ball: "our ball", **abroad}[b["takenFor"]]} for b in one["thingsBrought"]]
-            named = {"ourPet": "alder/1/5", "guest": t["Identity"][one["guest"]], "ourHomeKey": "alder/1/2", "happensIn": "the clearing"}
-            since = {name: one[name] - began for name in ("startSecond", "endedSecond") if one.get(name) is not None}
-            whole = packed({**one, **named, **since, "thingsBrought": things})
-            visits.append({name: value for name, value in whole.items() if name not in ("serial", "eventsPlayed")})
+                number, taken = brought["bringsAlong"]["thingNumber"], brought["takenFor"]
+                if taken != ball:
+                    assert phone.life.world.classes[taken] == "ThingAbroad"
+                    assert t["ThingKind"][taken] == brought["bringsAlong"]["broughtKind"]
+                    names[taken] = f"a ThingAbroad for thing {number} of {one['visitKey']}"
+            things = [{**b, "takenFor": names[b["takenFor"]]} for b in one["thingsBrought"]]
+            who = {"ourPet": "alder/1/5", "guest": t["Identity"][one["guest"]], "ourHomeKey": "alder/1/2", "happensIn": "the clearing"}
+            visits.append(packed({**since({k: v for k, v in one.items() if v is not None}), **who, "thingsBrought": things}))
         outsiders = {}
-        for one in phone.life.world.ids("Outsider"):
-            lineage, seen = t["Lineage"][one], t["LastSeen"][one]
+        for one in guests:
+            lineage, seen, passing = t["Lineage"][one], t["LastSeen"][one], t["Passing"][one]["heardSecond"]
             outsiders[t["Identity"][one]] = {
                 "Lineage": said({**lineage["descent"], "geneticOrigin": lineage["geneticOrigin"], "disputed": lineage["disputed"]}),
-                "LastSeen": packed({**seen, "seenSecond": seen["seenSecond"] - began}),
+                "LastSeen": packed(since(seen)),
+                **({} if passing is None else {"Passing": passing - began}),
             }
-        return {"Visits": visits, "Outsider": outsiders, "waiting": phone.waiting()}
+        of_it = [one for one in t["Occurrences"][WORLD].values() if {*one["participants"].values()} & {*guests}]
+        after = [one for one in t["AfterEffects"][WORLD].values() if {*one["participants"].values()} & {*guests}]
+        return {
+            "waiting": phone.waiting(),
+            "Visits": {"playing": goes_on(t["Visits"][WORLD]["playing"]), "visits": visits},
+            "Outsider": outsiders,
+            "Occurrences": [
+                packed({k: v for k, v in since({n: x for n, x in one.items() if x is not None}).items() if k != "happensIn"})
+                | {"participants": named(one["participants"])}
+                | (
+                    {"standings": [{**s, "contestant": named({"": s["contestant"]})[""]} for s in one["standings"]]}
+                    if one["standings"]
+                    else {}
+                )
+                for one in of_it
+            ],
+            "AfterEffects": [
+                {"signal": one["signal"], "level": one["level"], "receiver": names[one["receiver"]], "endSecond": one["endSecond"] - began}
+                for one in after
+            ],
+            "Relations": {
+                t["Identity"][who]: {k: v for k, v in since(two).items() if k not in ("withWhom", "localDay")}
+                for who, two in t["Relations"][pet].items()
+                if who in guests
+            },
+        }
 
     def told(then: dict[str, Any]) -> dict[str, Any]:
-        """The same of the example."""
-        found = {name: then[name] for name in ("waiting", "Outsider") if name in then}
-        if "Outsider" in found:
-            found["Outsider"] = {key: {n: v for n, v in one.items() if n != "Passing"} for key, one in found["Outsider"].items()}
-        if "Visits" in then:
-            left_out = ("serial", "eventsPlayed")
-            found["Visits"] = [
-                {n: [{k: v for k, v in b.items()} for b in v] if n == "thingsBrought" else v for n, v in one.items() if n not in left_out}
-                for one in then["Visits"]["visits"]
-            ]
+        found = {name: then[name] for name in then if name not in ("Pairings", "Settled", "Deliveries", "Creature")}
+        if "Visits" in found:
+            found["Visits"] = {
+                **found["Visits"],
+                "visits": [{k: v for k, v in o.items() if k != "serial"} for o in found["Visits"]["visits"]],
+            }
         return found
 
-    expected = looks()
+    kept = int(rules_of().world["occurrencesKeptHours"] * HOUR)
+    bonds = case == 2  # they aren't built yet, so nothing that they write is looked at
+    expected, happened = looks(), []
     for step in CASES[case]["steps"]:
         second, payload = began + step["second"], step.get("payload")
         while second - phone.life.now > 20 * HOUR:  # nobody is away here. It is only a long time
@@ -138,17 +183,15 @@ def test_the_histories_of_the_example(case: int) -> None:
         elif payload and "bondOf" not in payload:
             phone.life.ask(phone.told(payload), second)
         phone.life.advance(second + 1)
-        then = told(step["then"])
-        if payload and "bondOf" in payload or case == 2 and "waiting" in then:
-            then.pop("waiting", None)
-        expected = {**expected, **then}
-        found = looks()
-        if case == 1:
-            assert found["waiting"] == expected["waiting"], step["why"]
-        assert {name: without_nothing(found[name]) for name in ("Visits", "Outsider")} == {
-            name: without_nothing(expected[name]) for name in ("Visits", "Outsider")
-        }, step["why"]
-    assert len(set(serials)) == len(looks()["Visits"]) == (2 if case == 1 else 4)
+        expected, found = {**expected, **told(step["then"])}, looks()
+        for one in found["Occurrences"]:
+            if one not in happened:
+                happened.append(one)
+        lasting = [one for one in expected["Occurrences"] if one["second"] >= step["second"] - kept]
+        assert without_nothing(found["Occurrences"]) == without_nothing(lasting), step["why"]
+        for name in ("Visits", "AfterEffects", *(() if bonds else ("waiting", "Relations", "Outsider"))):
+            assert without_nothing(found[name]) == without_nothing(expected[name]), (name, step["why"])
+    assert happened == expected["Occurrences"] and len(happened) == (8 if case == 1 else 1)
 
 
 def without_nothing(value: Any) -> Any:
@@ -264,6 +307,195 @@ def test_as_the_app_starts_whatever_was_under_way_is_over() -> None:
     assert phone.visit()["endedSecond"] == second and phone.visit("new")["endedSecond"] is None
 
 
+# ---- What it is to our pet ----
+
+
+def romps(phone: Phone, seconds: int = 300, number: int = 1, **more: Any) -> dict[str, Any]:
+    """Begins a romp with the guest, and says what is played then."""
+    if not phone.t["Visits"][WORLD]["visits"]:
+        phone.ask(meet())
+    phone.ask(event(number, lastedSeconds=seconds, **more))
+    return phone.t["Visits"][WORLD]["playing"]
+
+
+def does(phone: Phone, who: int, action: str, seconds: int, **roles: int) -> dict[str, Any]:
+    """Somebody is in the middle of something, whatever they want."""
+    now = phone.life.now
+    one = {"action": action, "participants": {"doer": who, **roles}, "startSecond": now, "endSecond": now + seconds}
+    phone.t["CurrentActivity"][who] = {"serial": phone.life.world.serial(), **one}
+    return phone.t["CurrentActivity"][who]
+
+
+def test_it_is_as_if_somebody_at_home_had_been_there() -> None:
+    """The same romp with somebody of the same kind who lives here: what it is given and what it makes of that is the same."""
+    found = []
+    for visits in (True, False):
+        phone = Phone(pets=2)
+        other = phone.others[0]
+        phone.ask(meet() if visits else {"names": other, "petName": "Bramble"})
+        began = phone.life.now + 1
+        if visits:
+            phone.ask(event(1, lastedSeconds=300))
+            other = phone.visit()["guest"]
+        else:
+            for who in (phone.pet, other):
+                phone.t["CurrentActivity"][who] = phone.t["CurrentIntent"][who] = None
+            phone.life.step(began)
+            phone.t["Relations"][phone.pet] = {}  # they haven't met before either
+            does(phone, phone.pet, "Action_Romp", 300, other=other)
+            phone.life.step(began)  # what reaches whom is worked out with it
+        t, pet = phone.t, phone.pet
+        gives = {one["signal"]: one["level"] for one in t["Exposures"][pet] if one["emitter"] == "Action_Romp"}
+        phone.life.step(began + 60)  # one step, before those at home think of something else
+        two = t["Relations"][pet][other]
+        known = {(k[1], k[2], k[3]): one["goodFading"] for k, one in t["Impressions"][pet].items() if k[0] == other and k[2] == "Lived"}
+        kind = {k[1] for k in t["Impressions"][pet] if k[0] == "Species_Morrow"}
+        shared = [
+            one for one in t["Experiences"][pet]["sharedExperiences"].values() if one["partner"] == other and one["event"] == "Action_Romp"
+        ]
+        knows = t["Familiarity"][pet][other]["known"]
+        found.append((gives, {k: two[k] - began for k in ("metSecond", "togetherSecond", "apartSecond")}, set(known), kind, len(shared)))
+        assert known and kind and knows > 0.0 and all(key[2] for key in known), "it was with them, and that is what it knows"
+    assert found[0] == found[1] and found[0][0]["Signal_Company"] == 0.5
+
+
+def test_it_remembers_who_was_there_where_and_what_they_did() -> None:
+    phone = Phone()
+    playing = romps(phone, 120)
+    guest = phone.visit()["guest"]
+    phone.life.advance(phone.life.now + 10 * 60)
+    t, pet = phone.t, phone.pet
+    assert t["Visits"][WORLD]["playing"] is None and guest in t["Relations"][pet]
+    (one,) = [one for one in t["Experiences"][pet]["sharedExperiences"].values() if one["partner"] == guest]
+    assert one["serial"] == playing["serial"] and one["event"] == "Action_Romp" and one["lastedSeconds"] == 120 and one["did"]
+    look = Look(rules_of(), handle_for(phone.life, "System_Deciding", phone.life.now), phone.life.now)
+    fun = rules_of().dimensions["Dimension_Fun"]
+    assert look.expects(pet, fun, guest) > look.expects(pet, fun, "Species_Morrow") * fun.kind_share > 0.0, "and it was fun"
+    phone.ask({"endsVisit": VISIT})
+    left = phone.life.now
+    phone.life.advance(left + HOUR)
+    seen = t["Sightings"][pet][None, guest]
+    assert seen["seenIn"] == phone.place and left <= seen["lastSecond"] <= left + 60, "where they said goodbye"
+
+
+def test_the_story_of_a_friend_comes_about() -> None:
+    """A month later somebody comes with another name. It is the same one, and our pet expects fun of it."""
+    for seed in (1, 2, 3):
+        assert all(tell("friend", seed).values())
+
+
+def test_a_guest_has_only_what_it_showed() -> None:
+    phone = Phone()
+    looks = {"species": "Species_Morrow", "seenLevels": [{"quantity": "Trait_Tumbling", "level": 0.9}]}
+    phone.ask(meet(looks=looks))
+    phone.ask(thing(2, bringsAlong={"thingNumber": 2, "broughtKind": "ThingKind_Ball", "broughtBySide": "Second", "seenLevels": []}))
+    guest = phone.visit()["guest"]
+    look = Look(rules_of(), handle_for(phone.life, "System_Resolving", phone.life.now), phone.life.now)
+    assert look.quantity(guest, "Trait_Tumbling") == 0.9 and look.kind_of(guest) == "Species_Morrow"
+    others = ("Trait_MuscleStrength", "State_Tiredness", "Gene_Sociability", "Signal_Company", "Reading_Household", "Reading_Partnership")
+    assert all(look.quantity(guest, name) is None for name in others if name in rules_of().sort)
+    abroad = phone.visit()["thingsBrought"][0]["takenFor"]
+    assert look.kind_of(abroad) == "ThingKind_Ball" and look.quantity(abroad, "State_Intact") is None
+
+
+# ---- L1: what it was doing ----
+
+
+def test_what_it_was_doing_ends_and_it_wants_nothing_until_it_is_over() -> None:
+    phone = Phone(pets=2)
+    phone.ask(meet())
+    t, pet, other = phone.t, phone.pet, phone.others[0]
+    did = does(phone, pet, "Action_Wander", 900, place=phone.place)
+    does(phone, other, "Action_Romp", 900, other=pet)
+    playing = romps(phone, 300)
+    ended = t["Occurrences"][WORLD]
+    assert ended[did["serial"]]["outcome"] == "Interrupted" and ended[did["serial"]]["second"] == playing["startSecond"]
+    assert t["CurrentActivity"][other] is None, "nor does anybody here go on with it"
+    assert did["serial"] < playing["serial"]
+    while phone.life.now < playing["endSecond"]:
+        assert t["CurrentActivity"][pet] is None and t["CurrentIntent"][pet] is None
+        phone.life.step(phone.life.next_boundary())
+    phone.life.advance(phone.life.now + 1200)
+    assert any(one["participants"]["doer"] == pet and one["second"] > playing["endSecond"] for one in ended.values()), "then it does again"
+
+
+def test_a_player_can_hold_it_all_the_same_and_both_go_on() -> None:
+    phone = Phone()
+    playing = romps(phone, 300)
+    owner = phone.life.world.ids("Caretaker")[0]
+    phone.ask({"action": "Action_Cuddle", "participants": {"doer": owner, "other": phone.pet}}, 5)
+    assert phone.t["CurrentActivity"][owner] and phone.t["Visits"][WORLD]["playing"] == playing
+    phone.life.advance(playing["endSecond"] + 1)
+    assert phone.t["Occurrences"][WORLD][playing["serial"]]["outcome"] == "Completed"
+
+
+# ---- L2: it has died ----
+
+
+def dies(phone: Phone) -> None:
+    phone.t["Death"][phone.pet] = {"second": phone.life.now, "localDay": "2026-04-01", "ofOldAge": True}
+    phone.life.world.changed("Death", phone.pet)
+
+
+def test_whoever_dies_in_the_middle_ends_it_right_there_and_what_comes_after_has_come_to_nothing() -> None:
+    phone = Phone()
+    playing = romps(phone, 600)
+    died = phone.life.now
+    dies(phone)
+    phone.ask(event(2), 30)
+    first, second = [one for one in phone.t["Occurrences"][WORLD].values() if one["event"] == "Action_Romp"]
+    assert first["serial"] == playing["serial"] and (first["outcome"], first["second"]) == ("Interrupted", died)
+    assert second["outcome"] == "Interrupted" and second["startSecond"] is None
+    assert phone.visit()["eventsPlayed"] == 2 and phone.t["Visits"][WORLD]["playing"] is None
+
+
+# ---- L3: nobody else has a part in it ----
+
+
+def test_nobody_else_here_notices_anything_of_a_visit() -> None:
+    phone = Phone(pets=2)
+    other = phone.others[0]
+    phone.life.world.t["Whereabouts"][other] = {"inPlace": phone.place}
+    phone.life.world.changed("Whereabouts", other)
+    playing = romps(phone, 300, played="Action_Tumble")
+    guest = phone.visit()["guest"]
+    for number in (2, 3):
+        romps(phone, 300, number)
+    got = []
+    while phone.t["Visits"][WORLD]["playing"] or phone.visit()["eventsPlayed"] < 3:
+        phone.life.step(phone.life.next_boundary())
+        got += [one for one in phone.t["Exposures"][other] if guest in one["participants"].values()]
+    phone.life.advance(phone.life.now + 120)
+    t = phone.t
+    assert got == [] and guest not in t["Familiarity"][other] and guest not in t["Relations"][other]
+    assert not any(key[0] == guest for key in t["Impressions"][other]) and (None, guest) not in t["Sightings"][other]
+    for one in t["Experiences"][other]["lateExperiences"].values():
+        assert guest not in one["participants"].values() and one["serial"] != playing["serial"]
+
+
+# ---- Toys ----
+
+
+def test_our_ball_wears_out_as_at_home_and_theirs_is_nobodys_here() -> None:
+    phone = Phone()
+    phone.ask(meet())
+    phone.ask(thing(1, ourThing="our ball"))
+    phone.ask(thing(2))
+    intact = phone.t["StateLevels"][phone.ball]["State_Intact"]
+    phone.life.advance(phone.life.now + 600)
+    by_itself = intact - phone.t["StateLevels"][phone.ball]["State_Intact"]
+    before, abroad = phone.t["StateLevels"][phone.ball]["State_Intact"], phone.visit()["thingsBrought"][1]["takenFor"]
+    romps(phone, 600, played="Action_ChaseTogether", withThing=1)
+    phone.life.advance(phone.life.now + 660)
+    after = phone.t["StateLevels"][phone.ball]["State_Intact"]
+    assert before - after > by_itself
+    romps(phone, 60, 2, played="Action_ChaseTogether", withThing=2)
+    phone.life.advance(phone.life.now + 120)
+    t = phone.t
+    assert abroad in t["Familiarity"][phone.pet] and any(key[0] == abroad for key in t["Impressions"][phone.pet])
+    assert abroad not in t["StateLevels"] and abroad not in t["Whereabouts"]
+
+
 # ---- Saved ----
 
 
@@ -282,8 +514,14 @@ def test_it_is_the_same_saved_in_between_and_stored_in_any_order() -> None:
 
 
 def test_nothing_is_read_or_written_that_is_not_declared() -> None:
-    phone = Phone()
-    phone.life.debug = True
-    for payload in TOLD:
-        phone.ask(payload)
-    assert waiting_inputs(phone.life.world, rules_of())[0] == []
+    texts = []
+    for debug in (False, True):
+        phone = Phone(pets=2, debug=debug)
+        for payload in TOLD:
+            phone.ask(payload, 20)
+        phone.ask(event(4, played="Action_Race", didBetter="Second", doneBy="Second", lastedSeconds=60))
+        phone.ask(event(5, played="Action_Tumble", seenLevels=[{"quantity": "Trait_Tumbling", "level": 0.7}], doneBy="Second"))
+        phone.life.advance(phone.life.now + 20 * 60)
+        assert waiting_inputs(phone.life.world, rules_of())[0] == [] and phone.visit()["eventsPlayed"] == 5
+        texts.append(phone.life.world.text())
+    assert texts[0] == texts[1]
