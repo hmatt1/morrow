@@ -47,7 +47,9 @@ public struct Outcome: Codable, Sendable, Equatable {
 public struct Seen: Codable, Sendable, Equatable {
     public static let caretaker: ID = 0
     public var now: Second, beings: [Being], things: [Thing], outcomes: [Outcome]
-    public init(now: Second, beings: [Being] = [], things: [Thing] = [], outcomes: [Outcome] = []) { self.now = now; self.beings = beings; self.things = things; self.outcomes = outcomes }
+    /// Receipts: which requests have been applied lately, whatever came of them. One that isn't among them by the end of its second is asked again.
+    public var applied: [UUID]
+    public init(now: Second, beings: [Being] = [], things: [Thing] = [], outcomes: [Outcome] = [], applied: [UUID] = []) { self.now = now; self.beings = beings; self.things = things; self.outcomes = outcomes; self.applied = applied }
 }
 
 // What can be asked.
@@ -85,6 +87,7 @@ public protocol Life: Sendable {
     init(saved: Data) throws
     func saved() throws -> Data
     var seen: Seen { get }
+    /// Once applied, the same id does nothing. Until then it may be asked again.
     mutating func ask(_ r: Request)
     /// Lives until just before that second. Going back in time does nothing.
     mutating func live(until: Second)
@@ -92,9 +95,18 @@ public protocol Life: Sendable {
 
 /// Keeps a life beside the main thread, so that catching up on a week never holds up a picture.
 public actor Keeper {
-    private var life: any Life
+    private var life: any Life, open: [(request: Request, tries: Int)] = []
+    /// Requests that were never applied, however often they were asked. There must be none, and whoever sees one should say so aloud.
+    public private(set) var lost: [Request] = []
     public init(_ life: any Life) { self.life = life }
-    public func ask(_ r: Request) { life.ask(r) }
-    public func live(until s: Second) -> Seen { life.live(until: s); return life.seen }
+    public func ask(_ r: Request) { open.append((r, 1)); life.ask(r) }
+    /// Nothing a player asked for gets lost silently: what has no receipt once its second is over is asked again.
+    public func live(until s: Second) -> Seen {
+        life.live(until: s); let seen = life.seen; var still: [(request: Request, tries: Int)] = []
+        for o in open where !seen.applied.contains(o.request.id) {
+            if o.request.at >= s { still.append(o) } else if o.tries < 5 { life.ask(o.request); still.append((o.request, o.tries + 1)) } else { lost.append(o.request) }
+        }
+        open = still; return seen
+    }
     public func saved() throws -> Data { try life.saved() }
 }

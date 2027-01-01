@@ -4,7 +4,7 @@ import Foundation
 
 public struct StandIn: Life, Codable {
     public private(set) var seen: Seen
-    private var chance = 11, next = 100, asked: [Request] = [], known: Set<UUID> = [], full = 0.55, quietUntil: Second = 0
+    private var chance = 11, next = 100, asked: [Request] = [], full = 0.55, quietUntil: Second = 0
 
     public init(now: Second) {
         let day: Second = 86400
@@ -17,7 +17,10 @@ public struct StandIn: Life, Codable {
     public init(saved: Data) throws { self = try JSONDecoder().decode(StandIn.self, from: saved) }
     public func saved() throws -> Data { try JSONEncoder().encode(self) }
 
-    public mutating func ask(_ r: Request) { if known.insert(r.id).inserted { asked.append(r); asked.sort { $0.at < $1.at } } }
+    public mutating func ask(_ r: Request) {
+        if seen.applied.contains(r.id) || asked.contains(where: { $0.id == r.id }) { return }
+        asked.insert(r, at: asked.firstIndex { $0.at > r.at } ?? asked.count)
+    }
 
     public mutating func live(until: Second) {
         if until - seen.now > 7200 { rest(until - 7200) }
@@ -31,8 +34,9 @@ public struct StandIn: Life, Codable {
 
     private mutating func second() {
         let now = seen.now
-        for r in asked where r.at <= now { take(r) }
-        asked.removeAll { $0.at <= now }
+        // Each is taken out as it is done. Never look for them twice, once to do them and once to forget them: what the two disagree on is lost.
+        while let r = asked.first, r.at <= now { asked.removeFirst(); take(r); seen.applied.append(r.id) }
+        if seen.applied.count > 500 { seen.applied.removeFirst(100) }
         if let a = seen.beings[0].activity, a.ends <= now { over(a, .completed) }
         full = max(0, full - 1 / 9000)
         let sleeps = seen.beings[0].activity?.action == "Action_Sleep"
@@ -53,17 +57,17 @@ public struct StandIn: Life, Codable {
     }
     private mutating func decide() {
         let r = draw(), long = draw(); let tired = seen.beings[0].states["State_Tiredness"] ?? 0
-        func go(_ place: String) { seen.beings[0].place = "PlaceKind_" + place }
         if r < tired * tired * 0.9 { go("Den"); begin("Action_Sleep", 90 + 120 * long); return }
         switch r {
         case ..<0.3: go("Clearing"); quietUntil = seen.now + Second(9 + 12 * long) // it stands, and looks
-        case ..<0.55: go(draw() < 0.75 ? "Clearing" : "Thicket"); begin("Action_Wander", 12 + 14 * long)
+        case ..<0.55: let far = draw() >= 0.75; go(far ? "Thicket" : "Clearing"); begin("Action_Wander", 12 + 14 * long)
         case ..<0.72: begin("Action_Investigate", 9 + 9 * long)
         case ..<0.84: go("Clearing"); begin("Action_Eat", 14 + 10 * long)
         case ..<0.92: go("StreamBank"); begin("Action_Paddle", 34 + 14 * long)
         default: begin("Action_Hop", 5 + 4 * long)
         }
     }
+    private mutating func go(_ place: String) { seen.beings[0].place = "PlaceKind_" + place }
     private mutating func hold() { if let a = seen.beings[0].activity { over(a, .interrupted) }; quietUntil = seen.now + 7 }
     private mutating func decline(_ a: Act) { let n = id(); seen.outcomes.append(Outcome(id: n, action: a.rawValue, other: 1, at: seen.now, end: .declined)) }
 

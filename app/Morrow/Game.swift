@@ -116,7 +116,7 @@ struct Choices: Codable, Equatable {
         talking = true; let letters = outbox, until = now; outbox = []
         Task {
             for r in letters { await keeper.ask(r) }
-            let s = await keeper.live(until: until); lived = until; talking = false; seen = s; scene?.tell(s); tellWords()
+            let s = await keeper.live(until: until); for r in await keeper.lost { print("LOST, and that must never be: \(r)") }; lived = until; talking = false; seen = s; scene?.tell(s); tellWords()
         }
     }
 

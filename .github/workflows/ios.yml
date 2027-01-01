@@ -28,6 +28,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Make the project
+        id: project
         run: |
           set -o pipefail
           XCODE=$(xcodebuild -version); echo "$XCODE"
@@ -46,10 +47,11 @@ jobs:
           done
 
       - name: Test what has no screen
-        run: swift test --package-path app/Core
+        run: swift --version && swift test --package-path app/Core
 
+      # Pictures also when a test fails: one wants to see them all the more then. Nothing is sent to TestFlight in that case
       - name: Start it in the simulator
-        if: ${{ !inputs.upload }}
+        if: ${{ !inputs.upload && !cancelled() && steps.project.outcome == 'success' }}
         timeout-minutes: 25
         run: |
           set -o pipefail

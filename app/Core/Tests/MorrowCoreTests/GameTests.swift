@@ -16,9 +16,48 @@ private func acts(_ r: [Request]) -> [Act] { r.compactMap { if case .act(let a, 
         let all = try ["behavior", "health", "family"].flatMap { try JSONDecoder().decode(File.self, from: Data(contentsOf: samples.appending(path: $0 + ".jsonld"))).graph }.filter { $0.by == "Caretaker" }.map { $0.id.replacingOccurrences(of: "life:", with: "") }
         for a in Act.allCases { #expect(all.contains(a.rawValue) != Act.notInTheOntology.contains(a), "\(a.rawValue)") }
     }
+    /// What happened, second by second: said whenever one of these fails, because it may only fail somewhere else.
+    private func told(_ l: StandIn) -> Comment {
+        let a = l.seen.beings[0].activity
+        return "now +\(l.seen.now - now), \(a.map { "\($0.action) \($0.id) from +\($0.began - now) to +\($0.ends - now)" } ?? "nothing"), over: \(l.seen.outcomes.map { "\($0.action) \($0.id) \($0.end) at +\($0.at - now)" }), applied \(l.seen.applied.count)"
+    }
+    private func cuddle(at s: Second) -> Request { Request(.act(.cuddle, other: 1, thing: nil, howWell: nil), at: now + s) }
+    /// It is the same on its way out of an array, a copy and a file as it was when it was made.
+    @Test func aRequestIsntChangedOnItsWay() throws {
+        for r in [cuddle(at: 1), Request(.stop(.cuddle), at: now + 1), Request(.name(1, "Pip"), at: now + 1), Request(.act(.playCatch, other: nil, thing: "ThingKind_Ball", howWell: 0.4), at: now + 2, spot: Spot(1, 2))] {
+            let out = [r, r].sorted { $0.at < $1.at }[1]; #expect(out == r && out.at == r.at && out.id == r.id); #expect(try JSONDecoder().decode(Request.self, from: JSONEncoder().encode(r)) == r)
+        }
+        guard case .act(let a, let o, let t, let w) = cuddle(at: 1).what else { Issue.record("it isn't an act: \(cuddle(at: 1))"); return }; #expect(a == .cuddle && o == 1 && t == nil && w == nil)
+    }
+    @Test func aRequestIsTakenInItsSecond() {
+        var l = StandIn(now: now); let r = cuddle(at: 1); l.ask(r); l.live(until: now + 1); #expect(l.seen.applied.isEmpty, told(l))
+        l.live(until: now + 2); #expect(l.seen.applied == [r.id], told(l)); #expect(l.seen.beings[0].activity?.action == "Action_Cuddle", told(l)); #expect(l.seen.beings[0].activity?.began == now + 1, told(l))
+        l.live(until: now + 3); #expect(l.seen.beings[0].activity?.action == "Action_Cuddle", told(l))
+    }
+    /// When the app was open changes nothing: many seconds at once are the same as one after the other.
+    @Test func livingAtOnceIsTheSame() {
+        for first in [0, 1, 7, 30] as [Second] {
+            var a = StandIn(now: now), b = a; for (i, act) in [Act.call, .cuddle, .feed, .praise].enumerated() { let r = Request(.act(act, other: 1, thing: nil, howWell: nil), at: now + first + Second(i * 9)); a.ask(r); b.ask(r) }
+            a.live(until: now + 90); for s in 1...90 { b.live(until: now + Second(s)) }; #expect(a.seen == b.seen, told(a)); #expect(a.seen.applied.count == 4, told(b))
+        }
+    }
     @Test func theSameRequestTwiceDoesNothing() {
-        var l = StandIn(now: now); let r = Request(.act(.cuddle, other: 1, thing: nil, howWell: nil), at: now + 1); l.ask(r); l.live(until: now + 3); let a = l.seen.beings[0].activity; #expect(a?.action == "Action_Cuddle")
-        l.ask(r); l.live(until: now + 6); #expect(l.seen.beings[0].activity?.id == a?.id)
+        var l = StandIn(now: now); let r = cuddle(at: 1); l.ask(r); l.ask(r); l.live(until: now + 3); let a = l.seen.beings[0].activity; #expect(a?.action == "Action_Cuddle", told(l))
+        l.ask(r); l.live(until: now + 6); #expect(l.seen.beings[0].activity?.id == a?.id, told(l)); #expect(l.seen.applied == [r.id], told(l))
+    }
+    /// The worst that can happen here is that something asked for is gone and nobody notices.
+    @Test func nothingIsLostSilently() async {
+        struct Forgets: Life {
+            var seen: Seen, times: Int, box: [Request] = []
+            init(saved: Data) { seen = Seen(now: now); times = 0 }
+            init(_ n: Int) { seen = Seen(now: now); times = n }
+            func saved() -> Data { Data() }
+            mutating func ask(_ r: Request) { if times > 0 { times -= 1 } else { box.append(r) } }
+            mutating func live(until s: Second) { seen.now = max(seen.now, s); for r in box { seen.applied.append(r.id) }; box = [] }
+        }
+        let r = cuddle(at: 1), once = Keeper(Forgets(1)), always = Keeper(Forgets(999)); await once.ask(r); await always.ask(r)
+        #expect(await once.live(until: now + 2).applied.isEmpty); #expect(await once.live(until: now + 3).applied == [r.id]); #expect(await once.live(until: now + 4).applied == [r.id])
+        for s in 2...9 { _ = await always.live(until: now + Second(s)) }; #expect(await always.lost == [r]); #expect(await once.lost.isEmpty)
     }
     @Test func goesOnFromWhatWasSaved() throws {
         var l = StandIn(now: now); l.live(until: now + 500); var m = try StandIn(saved: l.saved()); #expect(m.seen == l.seen); l.live(until: now + 900); m.live(until: now + 900); #expect(m.seen == l.seen)
