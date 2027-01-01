@@ -1,0 +1,129 @@
+// The look itself, for every shader: two tones and one hard edge between them, one light, shadows, air in steps, one wind. No outline, no
+// gradient. The shared half of wild/kit/paint.js, shadow.js and wind.js of the web version.
+//
+// Positions are float, colors are half: they are light, not what a screen wants, until `done`.
+#pragma once
+#include <metal_stdlib>
+using namespace metal;
+
+// Both structs lie in memory as in Core/Sources/MorrowCore/Frame.swift, where each name is explained. A test compares the two files.
+struct Hour {
+    float4 sky, high, mid, low, far, cloud, cloud2, disc;
+    float4 ground, ground2, root, root2, flash, ridge, ridge2;
+    float4 water, water2, veil;
+    float4 stone, stone2, crack, ember, gold;
+    float4 dim_moon_heat;
+};
+struct Frame {
+    Hour hour;
+    float4x4 to_picture, to_shade, to_own;
+    float4 eye_time, ahead, across, upward;
+    float4 sun;
+    float4 air_clouds;
+    float4 drift_world_fear;
+    float4 seen;
+    float4 shade_own;
+    float4 band_disc_pale_go;
+    float4 center;
+    float4 wind, wind_moved;
+    float4 gust[3], gust_way[3];
+    float4 push[6];
+    float4 lamp[6], lamp_color[6];
+    float4 warm[5], wave[2], calm;
+    float4 ball, ball_turn;
+};
+/// A corner of a mesh: `Vertex` in Shapes.swift.
+struct Corner { packed_float3 at, normal, lit, dim; };
+
+/// Whether the country has small lights. Without them nobody pays for them.
+constant bool has_lamps [[function_constant(0)]];
+
+constexpr sampler wrapped(filter::linear, address::repeat);
+constexpr sampler once(filter::linear, address::clamp_to_edge);
+constexpr sampler against(filter::linear, address::clamp_to_edge, compare_func::less_equal);
+
+inline half3 color(float4 c) { return half3(c.xyz); }
+/// smoothstep that may also fall: a > b is allowed here, and isn't in Metal's own.
+inline float ramp(float a, float b, float x) { float t = saturate((x - a) / (b - a)); return t * t * (3.0f - 2.0f * t); }
+/// 0 below zero and 1 above, as sharp as one pixel.
+inline float edge(float x) { float a = fwidth(x) * 0.75f + 1e-4f; return ramp(-a, a, x); }
+/// Chance of a place, 0..1, of whole numbers only: `hash` in Motion.swift comes to the same.
+inline float chance(float2 p) {
+    uint2 q = uint2(int2(floor(p * 256.0f + 0.5f))) * uint2(1597334677u, 3812015801u);
+    uint n = (q.x ^ q.y) * 1597334677u; n ^= n >> 15; n *= 2246822519u;
+    return float(n >> 8) / 16777216.0f;
+}
+/// Smooth noise, 0..1, kept in a picture: asking it costs a tenth of working it out.
+inline float soft(texture2d<float> noise, float2 p) { return noise.sample(wrapped, p / 64.0f + 0.5f / 256.0f, level(0.0f)).x; }
+
+/// Shadows of clouds, as large as fields, going with the wind. Over .56 the sun doesn't come there.
+inline float cloudy(constant Frame &f, texture2d<float> noise, float2 p) {
+    float2 q = (p - f.drift_world_fear.xy) * 0.028f;
+    return soft(noise, q) * 0.68f + soft(noise, q * 2.3f + 7.0f) * 0.32f + f.drift_world_fear.w * 0.12f - (1.0f - f.air_clouds.w);
+}
+inline float open_sky(constant Frame &f, texture2d<float> noise, float2 p) {
+    float n = cloudy(f, noise, p), a = min(fwidth(n), 0.02f) + 1e-4f; return ramp(0.56f + a, 0.56f - a, n);
+}
+/// 1 in the light of one shadow map, 0 behind something.
+inline float lit_in(depth2d<float> map, constant float4x4 &to, float2 r, float3 p, float3 n) {
+    float3 q = (to * float4(p + n * r.x * r.y * 2.6f, 1.0f)).xyz; float2 uv = float2(q.x, -q.y) * 0.5f + 0.5f, e = min(uv, 1.0f - uv);
+    if (min(e.x, e.y) < 0.01f || q.z > 1.0f) return 1.0f;
+    return ramp(0.25f, 0.75f, map.sample_compare(against, uv, q.z - 0.0012f, level(0.0f)));
+}
+inline float shaded(constant Frame &f, depth2d<float> shade, depth2d<float> own, float3 p, float3 n) {
+    return min(lit_in(shade, f.to_shade, f.shade_own.xy, p, n), lit_in(own, f.to_own, f.shade_own.zw, p, n));
+}
+/// 1 in the light, 0 out of it. at: where on the form the edge between the two runs, -1..1.
+inline float tone(constant Frame &f, texture2d<float> noise, depth2d<float> shade, depth2d<float> own, float3 p, float3 n, float at) {
+    float3 s = f.sun.xyz;
+    return edge(dot(n, s) - at) * step(0.5f, shaded(f, shade, own, p, n)) * open_sky(f, noise, p.xz + s.xz * (-p.y / max(s.y, 0.2f)));
+}
+/// What the night does to something with a color of its own; t is its tone.
+inline half3 night(constant Frame &f, half3 c, float t) { return mix(c, c * color(f.hour.veil) * 1.12h, half(f.hour.dim_moon_heat.x * (0.72f + 0.1f * t))); }
+/// Small lights: each has a rim, like a circle of paper.
+inline half3 lamps(constant Frame &f, half3 c, float3 p, float3 n) {
+    if (!has_lamps) return c;
+    float px = length(p - f.eye_time.xyz) * 0.0006f;
+    for (int i = 0; i < 6; i++) {
+        float4 l = f.lamp[i]; float3 v = l.xyz - p; float d = dot(v, v); if (d > l.w * l.w || l.w <= 0.0f) continue;
+        d = sqrt(d); half3 tint = color(f.lamp_color[i]);
+        float k = ramp(0.0f, px * 2.0f, l.w - d) * ramp(-0.02f, 0.02f, dot(n, v) / d + 0.15f);
+        c = mix(c, c * 1.4h + tint * (0.025h + 0.3h * dot(c, half3(0.33h))), half(k * 0.75f));
+        k *= ramp(-px, px, 0.55f * l.w - d); c = mix(c, c * 1.15h + tint * 0.1h, half(k * 0.8f));
+    }
+    return c;
+}
+/// What is far goes toward one color, in steps, so that hill stands behind hill.
+inline half3 away(constant Frame &f, half3 c, float3 p) {
+    float4 a = f.air_clouds; float k = 1.0f - exp(-max(length(p - f.eye_time.xyz) - a.x, 0.0f) * a.y);
+    return mix(c, color(f.hour.far), half(floor(k * a.z + 0.5f) / a.z * 0.94f));
+}
+/// From light to what a screen wants. The picture is bgra8Unorm, without _srgb, so that edges mix as they do in the web version.
+inline half4 done(half3 c) { return half4(mix(c * 12.92h, 1.055h * pow(max(c, half3(0.0h)), half3(1.0h / 2.4h)) - 0.055h, step(half3(0.0031308h), c)), 1.0h); }
+
+/// The wind at a place: what `Wind.at` in Swift says, too.
+inline float2 wind_at(constant Frame &f, float2 p) {
+    float2 q = (p - f.wind_moved.xy) * f.wind.w, i = floor(q), u = q - i; u = u * u * (3.0f - 2.0f * u);
+    float n = mix(mix(chance(i), chance(i + float2(1.0f, 0.0f)), u.x), mix(chance(i + float2(0.0f, 1.0f)), chance(i + float2(1.0f, 1.0f)), u.x), u.y);
+    float2 w = f.wind.xy * f.wind.z * (0.35f + 1.3f * n * n);
+    for (int k = 0; k < 3; k++) {
+        float4 g = f.gust[k]; if (g.w <= 0.0f) continue;
+        float2 v = p - g.xy, d = f.gust_way[k].xy; float a = dot(v, d), s = (a - g.z) / 2.6f, o = dot(v, float2(-d.y, d.x)) / (3.0f + a * 0.25f);
+        w += d * g.w * exp(-s * s * (s > 0.0f ? 3.0f : 0.35f)) * exp(-o * o) * step(-2.0f, a);
+    }
+    return w;
+}
+/// Bends a plant. p: a point of it from its root, h 0..1 how high on it that is, w the wind at its root, give how soft it is.
+inline float3 bend(constant Frame &f, float3 root, float3 p, float h, float2 w, float give) {
+    float r = chance(root.xz) * 6.28f, t = f.wind_moved.z;
+    float2 d = w * (1.0f + 0.22f * sin(t * (3.2f + r * 0.3f) + r)) + float2(sin(t * 1.7f + r), cos(t * 1.3f + r * 1.7f)) * 0.035f;
+    d *= give * h * h;
+    for (int i = 0; i < 6; i++) {
+        float4 q = f.push[i]; if (q.w <= 0.0f) continue;
+        float3 v = root + p - q.xyz; v.y *= 0.6f; float l = length(v);
+        if (l < q.w * 1.6f) { float k = 1.0f - l / (q.w * 1.6f); d += normalize(v.xz + 1e-3f) * k * k * q.w * 1.5f * min(1.0f, give * 1.4f) * ramp(0.0f, 0.35f, h); }
+    }
+    float len = length(p) + 1e-4f; float3 o = p + float3(d.x, 0.0f, d.y) * len;
+    o.y -= dot(d, d) * len * 0.42f * h; // a bent stem doesn't grow longer
+    return root + o;
+}

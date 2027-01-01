@@ -1,0 +1,18 @@
+# What the app knows without a screen, tested on Linux. Only when that changes, and apart from ci.yml, which the ontology needs alone.
+name: App core
+
+on:
+  push:
+    paths: ["app/Core/**", "app/Morrow/Look.h", ".github/workflows/app-core.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  core:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift --version && swift test --package-path app/Core

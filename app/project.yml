@@ -1,0 +1,16 @@
+# The Xcode project, made of this by XcodeGen: `xcodegen` in this folder. Morrow.xcodeproj itself isn't kept.
+# What the app is called and how it is signed is in App.xcconfig.
+name: Morrow
+options:
+  deploymentTarget: { iOS: "18.0" }
+  settingPresets: project # the target's settings are all in App.xcconfig
+packages:
+  MorrowCore: { path: Core }
+targets:
+  Morrow:
+    type: application
+    platform: iOS
+    sources: [Morrow]
+    configFiles: { Debug: App.xcconfig, Release: App.xcconfig }
+    dependencies: [{ package: MorrowCore }]
+    scheme: {}
