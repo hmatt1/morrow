@@ -28,6 +28,8 @@ struct High: Scenery {
     /// The cloud: how long it still stays, how far it has risen and how quickly, and how much of the large one there is.
     private(set) var left = 0.0, up = 0.0, giant = 0.0
     private var quick = 0.0, go = (x: 0.0, z: 0.0), rings = Rings(), birds: Flock, motes = Motes(14, fall: 0.02, reach: 5, high: 2), drip = 0.4, looksOver = false, sees: V3?
+    /// Whether life says that the clouds have risen. Nil: it hasn't said anything yet.
+    private var risen: Bool?
     /// As it was in the web version, for one moment.
     private var still: [String: [Double]]?
 
@@ -39,9 +41,9 @@ struct High: Scenery {
         rings.stand(here["rings"] ?? []); birds.stand(here["birds"] ?? []); motes.stand(here["motes"] ?? [])
     }
     mutating func step(_ a: Around) {
-        let dt = a.dt, want = max(left > 0 ? 1 : 0, a.fear > 0.5 ? 0.86 : 0.2 * (a.cradle?.held ?? 0)); left = max(0, left - dt); quick += ((want - up) * 1.3 - quick * 1.9) * dt; up = clamp(up + quick * dt, 0, 1.05); if up < 0.003, want == 0 { up = 0 }
+        let dt = a.dt, want = max(left > 0 || risen == true ? 1 : 0, a.fear > 0.5 ? 0.86 : 0.2 * (a.cradle?.held ?? 0)); left = max(0, left - dt); quick += ((want - up) * 1.3 - quick * 1.9) * dt; up = clamp(up + quick * dt, 0, 1.05); if up < 0.003, want == 0 { up = 0 }
         // It looks over the edge when somebody holds an egg. Whoever is afraid is only hidden: then there is nobody else in it.
-        let see = left > 1.5 && a.fear < 0.25 && up > 0.72; giant += ((see ? 1 : 0) - giant) * (1 - exp(-dt * (see ? 1.1 : 2.4))); if giant < 0.01 { giant = 0 }
+        let see = (left > 1.5 || risen == true) && a.fear < 0.25 && up > 0.72; giant += ((see ? 1 : 0) - giant) * (1 - exp(-dt * (see ? 1.1 : 2.4))); if giant < 0.01 { giant = 0 }
         go.x += a.wind.way.x * dt * 0.34; go.z += a.wind.way.z * dt * 0.34; birds.step(a); motes.step(a); rings.step(dt); drip -= dt
         if drip < 0 {
             drip = 0.46; func ring(_ x: Double, _ z: Double, _ k: Double) { if (x - Self.pool.x) * (x - Self.pool.x) + (z - Self.pool.z) * (z - Self.pool.z) < 0.49 { rings.add(x, z, k) } }
@@ -50,6 +52,8 @@ struct High: Scenery {
         looksOver = a.doing == nil && a.speed < 0.1 && Self.inside(a.at.x, a.at.z) < 2.3; let us = a.us; sees = giant > 0.5 ? V3(a.at.x - sin(us) * 10, a.at.y + a.size * 2, a.at.z - cos(us) * 10) : looksOver ? V3(a.at.x - sin(us) * 30, a.at.y, a.at.z - cos(us) * 30) : nil
     }
     mutating func happen(at p: V3, way: Double?, _ a: Around) { left = 15 }
+    /// It rises and stays for as long as life says. If it was there before anybody looked, it is there already.
+    mutating func hear(_ signal: String, _ level: Double) { guard signal == "Signal_Cloud" else { return }; let now = level > 0.1; if now, risen == nil { up = 1 }; risen = now }
     /// To meet somebody as large as a hill, or to look over the edge.
     var news: String? { giant > 0.5 ? "Action_GreetTheGiant" : looksOver ? "PlaceKind_MeadowEdge" : nil }
     var sight: V3? { sees }

@@ -38,8 +38,8 @@ struct Load: Sendable {
     /// And what has another shape each time: first the cloth, then seeds, then birds.
     private let moving: [any MTLBuffer]
     private static let seedsAt = 12288, birdsAt = 14336, movingLength = 16384
-    /// What only one country has.
-    private let scenes: Scenes
+    /// What only one country has, and what comes there and goes, with the weather.
+    private let scenes: Scenes, guests: Scenes
     /// Whoever lives there.
     let creatures: CreatureRenderer
     /// For pictures that are compared: so much snow lies on whoever is there, whatever the country says.
@@ -66,7 +66,7 @@ struct Load: Sendable {
         func buffers(_ length: Int) throws -> [any MTLBuffer] { try (0...Self.atOnce).map { _ in guard let b = device.makeBuffer(length: length, options: .storageModeShared) else { throw Trouble("no memory") }; return b } }
         // One more than are on their way at once, for a picture that is drawn beside them, such as a portrait.
         told = try buffers(Self.wideAt + MemoryLayout<Frame>.stride); steps = try buffers(Tracks.n * Tracks.n * 2); moving = try buffers(Self.movingLength)
-        scenes = try Scenes(device, library, Self.format, Self.depthFormat, atOnce: Self.atOnce + 1)
+        scenes = try Scenes(device, library, Self.format, Self.depthFormat, atOnce: Self.atOnce + 1); guests = try Scenes(device, library, Self.format, Self.depthFormat, atOnce: Self.atOnce + 1, guests: true)
         creatures = try CreatureRenderer(device, library, Self.format, Self.depthFormat, atOnce: Self.atOnce + 1)
     }
 
@@ -94,7 +94,7 @@ struct Load: Sendable {
         let cracks = load.cracks.isEmpty ? nil : try Self.texture(device, .rg8Unorm, size, size, load.cracks, mips: true, name: "cracks")
         if let cracks, let c = queue.makeCommandBuffer(), let b = c.makeBlitCommandEncoder() { b.generateMipmaps(for: cracks); b.endEncoding(); c.commit() }
         guard let plants = device.makeBuffer(length: max(1, p.planting.capacity) * MemoryLayout<F4>.stride, options: .storageModeShared) else { throw Trouble("no memory for plants") }
-        creatures.white = 0; try scenes.go(to: p); let high = World.shadeSize + (p.setting?.far == nil ? 0 : World.farSize); if shade.height != high { shade = try Self.empty(device, Self.depthFormat, World.shadeSize, high, [.renderTarget, .shaderRead], .private, name: "shadow of the country") }
+        creatures.white = 0; try scenes.go(to: p); try guests.go(to: p); let high = World.shadeSize + (p.setting?.far == nil ? 0 : World.farSize); if shade.height != high { shade = try Self.empty(device, Self.depthFormat, World.shadeSize, high, [.renderTarget, .shaderRead], .private, name: "shadow of the country") }
         here = Here(lamps: p.lamps,
             meshes: try p.meshes.map { Drawn(corners: try buffer($0.vertices), indices: try buffer($0.indices), count: $0.indices.count) },
             shapes: try p.shapes.map { Drawn(corners: try buffer($0.corners), indices: try buffer($0.indices), count: $0.indices.count) },
@@ -163,7 +163,7 @@ struct Load: Sendable {
                 to: here.tracks, destinationSlice: 0, destinationLevel: 0, destinationOrigin: MTLOriginMake(t.x, t.y, 0))
             blit.endEncoding()
         }
-        try scenes.take(p, turn: turn, commands); if let d = p.setting { creatures.white = max(d.white, white) }
+        try scenes.take(p, turn: turn, commands); try guests.take(p, turn: turn, commands); if let d = p.setting { creatures.white = max(d.white, white) }
         try creatures.take(things, turn: turn)
         if p.shade { try cast(p, .still, into: shade, here, frame, commands) }
         try cast(p, .living, into: own, here, frame, commands)
@@ -171,7 +171,7 @@ struct Load: Sendable {
             defer { e.endEncoding() }; e.setVertexBuffer(other, offset: at, index: 1); try creatures.cast(e)
         }
         if let (e, mirrored, at) = try scenes.mirror(commands, p, width: to.width, height: to.height) { // whoever moves is in it, and what the country says
-            defer { e.endEncoding() }; try fill(e, p, p.items.filter { $0.shadow == .living }, here, mirrored, at, samples: 1); try scenes.paint(e, samples: 1, mirrored: true)
+            defer { e.endEncoding() }; try fill(e, p, p.items.filter { $0.shadow == .living }, here, mirrored, at, samples: 1); try guests.paint(e, samples: 1, mirrored: true); try scenes.paint(e, samples: 1, mirrored: true)
         }
         try paint(p, into: to, s, here, frame, commands, clear: clear)
         return commands
@@ -190,7 +190,7 @@ struct Load: Sendable {
     }
     /// All that throws a shadow of this kind.
     private func throwing(_ p: Picture, _ who: Item.Shadow, _ here: Here, _ e: any MTLRenderCommandEncoder) throws {
-        try scenes.cast(who, e)
+        try scenes.cast(who, e); try guests.cast(who, e)
         if who == .living { try creatures.cast(e) }
         for item in p.items where item.shadow == who {
             guard let m = item.mesh.map({ here.meshes[$0] }) else { continue }
@@ -209,7 +209,7 @@ struct Load: Sendable {
         defer { e.endEncoding() }
         e.label = "picture"; try fill(e, p, p.items, here, frame, 0, samples: Self.samples)
         if let (other, at) = scenes.other { bind(e, here, other, at); e.setDepthStencilState(solid); try creatures.paint(e, samples: Self.samples, lamps: here.lamps, stone: true); bind(e, here, frame, 0) }
-        try scenes.paint(e, samples: Self.samples)
+        try guests.paint(e, samples: Self.samples); try scenes.paint(e, samples: Self.samples)
         bind(e, here, frame, 0); e.setDepthStencilState(solid); try creatures.paintClear(e, samples: Self.samples, lamps: here.lamps)
     }
     /// What every shader looks at.

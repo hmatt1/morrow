@@ -22,7 +22,11 @@ import MorrowCore
     private struct Now { let buffer: any MTLBuffer, told: Int, lists: [(at: Int, rows: Int)], mirror: Int, other, outline: Int?, plants: [[Planting.Range]], hides: Set<String> }
     private struct Look: Hashable { let corner: String, color: String?, samples: Int, lamps, clear, soft: Bool }
 
-    init(_ device: any MTLDevice, _ library: any MTLLibrary, _ format: MTLPixelFormat, _ depthFormat: MTLPixelFormat, atOnce: Int) throws {
+    /// It draws what has come there and the weather, and not the country.
+    private let guests: Bool
+
+    init(_ device: any MTLDevice, _ library: any MTLLibrary, _ format: MTLPixelFormat, _ depthFormat: MTLPixelFormat, atOnce: Int, guests: Bool = false) throws {
+        self.guests = guests
         self.device = device; self.library = library; self.format = format; self.depthFormat = depthFormat; moving = Array(repeating: nil, count: atOnce)
         func depth(_ write: Bool) throws -> any MTLDepthStencilState {
             let d = MTLDepthStencilDescriptor(); d.depthCompareFunction = .lessEqual; d.isDepthWriteEnabled = write
@@ -37,7 +41,7 @@ import MorrowCore
         guard let b = data.withUnsafeBytes({ device.makeBuffer(bytes: $0.baseAddress!, length: $0.count, options: .storageModeShared) }) else { throw Renderer.Trouble("no memory for a setting") }; return b
     }
     func go(to p: Place) throws {
-        here = nil; now = nil; sheet = nil; guard let s = p.setting else { return }
+        here = nil; now = nil; sheet = nil; guard let s = guests ? p.there() : p.setting else { return }
         if s.sheet { let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .r8Unorm, width: Sheet.n, height: Sheet.n, mipmapped: true); d.usage = .shaderRead; d.storageMode = .private; sheet = device.makeTexture(descriptor: d); sheet?.label = "lines on the ground" }
         func drawn<T>(_ c: [T], _ i: [UInt32]) throws -> Drawn { Drawn(corners: try buffer(c), indices: try buffer(i), count: i.count) }
         here = Here(pieces: s.pieces, meshes: try s.meshes.map { try drawn($0.vertices, $0.indices) }, kinds: try s.growths.map { g in
@@ -64,7 +68,7 @@ import MorrowCore
     var other: (any MTLBuffer, Int)? { now.flatMap { n in n.other.map { (n.buffer, $0) } } }
     /// Puts everything for one picture where the graphics card can read it. turn: which of those that are on their way at once.
     func take(_ p: Picture, turn: Int, _ commands: any MTLCommandBuffer) throws {
-        now = nil; guard let here, let d = p.setting else { return }
+        now = nil; guard let here, let d = guests ? p.guests : p.setting else { return }
         if let sheet, !d.sheet.isEmpty, let all = device.makeBuffer(length: d.sheet.reduce(0) { $0 + $1.bytes.count }, options: .storageModeShared), let blit = commands.makeBlitCommandEncoder() {
             var at = 0; for q in d.sheet { // new lines on the ground, in each of its sizes
                 q.bytes.withUnsafeBytes { all.contents().advanced(by: at).copyMemory(from: $0.baseAddress!, byteCount: $0.count) }
