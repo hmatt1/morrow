@@ -23,7 +23,8 @@ public struct Cast: Sendable {
     public init() {}
     /// How the camera looks. near: how far off it is. rise: how much higher than whom it looks at. side: from where, a heading. aside: how far the
     /// eye has moved to its right, so that nobody is cut off. sky: how far it may look further up so that there is sky in the picture.
-    struct Lens: Sendable { var near = 7.4, pitch = 0.07, slack = 0.52, lead = 0.38, rise = 0.8, side = 0.0, aside = 0.0, sky = 0.23 }
+    /// still: somebody is held, and it doesn't go round them.
+    struct Lens: Sendable { var near = 7.4, pitch = 0.07, slack = 0.52, lead = 0.38, rise = 0.8, side = 0.0, aside = 0.0, sky = 0.23, still = false }
     struct Prop: Sendable { var kind: String, at: V3, turn = Turn(), size: Double }
     /// The middle of whom we look at, how wide they are for the grass before them, and how far the small shadow map reaches.
     var focus = V3.zero, speed = 0.0, heading = 0.0, wide = 0.48, reach = 1.1
@@ -91,6 +92,10 @@ public struct World: Sendable {
     public mutating func nearer(_ k: Double) { follow.nearer(k) }
     /// The camera doesn't drift by itself, for whoever gets dizzy.
     public var calm = false
+    /// From where it is looked at now, or will be at once: a heading. And whether the camera would go round if there were a reason (Camera.swift).
+    func side(_ wanted: Double) -> Double { first ? wanted : follow.yaw }
+    var mayTurn: Bool { first || follow.isFree }
+    var isNew: Bool { first }
     /// The shadow map has been used for another picture, and has to be drawn again.
     public mutating func shadeIsGone() { shadeAt = nil; farAt = nil }
     /// The camera goes there at once, and doesn't follow.
@@ -124,8 +129,8 @@ public struct World: Sendable {
         let land = place.land; air?.step(dt, land, wind, round: c.focus, size: c.tall, back: c.back, mood: c.mood, hour: hour)
         // Only while somebody can see it: nobody knows how a cloth hangs that nobody looks at.
         if c.hangs, let l = place.line { let q = follow.seen((l.0 + l.1) / 2), w = wind.at(l.0.x, l.0.z); if q.far > 0, q.x > -0.3, q.x < 1.3 { cloth?.step(dt, wind: (w.x * 9, w.z * 9 + 0.6 * sin(t * 1.7))) } }
-        follow.look(c.lens, drift: calm ? 0 : 0.14); follow.pitch += setting?.tilt ?? 0
-        follow.step(dt, .init(at: c.focus, speed: c.speed, heading: c.heading), place.land, near: c.lens.near, side: c.lens.side, instant: first); first = false; follow.move(c.lens.aside)
+        follow.look(c.lens, drift: calm ? 0 : 0.14, tilt: setting?.tilt ?? 0, dt, instant: first)
+        follow.step(dt, .init(at: c.focus, speed: c.speed, heading: c.heading), place.land, near: c.lens.near, side: c.lens.side, still: c.lens.still, instant: first); first = false; follow.move(c.lens.aside)
         let a = around(dt); setting?.scenery.step(a); there.step(a)
         for g in there.weather.gusts { wind.gust(x: g.x, z: g.z, dx: g.dx, dz: g.dz, power: g.power) }; for p in there.presses { tracks.press(p.x, p.y, p.z, 1) }
         for t in setting?.scenery.tread() ?? [] { switch t { case .wear(let way, let r): tracks.wear(way, r); case .press(let x, let z, let r, let how): tracks.press(x, z, r, how); case .forget: tracks.forget() } }

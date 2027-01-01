@@ -14,6 +14,8 @@ import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url)), app = resolve(here, '../..'), dir = join(tmpdir(), 'soft-' + basename(resolve(app, '..')));
+/** Where all of it is built. */
+export const place = dir;
 const write = (f, s) => { mkdirSync(dirname(f), { recursive: true }); if (!existsSync(f) || readFileSync(f, 'utf8') !== s) writeFileSync(f, s); }; // the same again isn't compiled again
 const files = (d, end) => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(join(d, e.name), end) : e.name.endsWith(end) ? [join(d, e.name)] : [])), slash = (p) => p.replaceAll('\\', '/');
 
