@@ -71,13 +71,15 @@ from .model import (
     expand,
     name_of,
     named_in,
+    once,
     parse_json,
     shown,
     with_rule,
 )
 from .occasions import day_problems, is_about_somebody, odd_days
 from .population import ABOUT_GROUPS, asking_problems, check_no_pet_was_skipped, size_problems, start_problems, what_following_brings
-from .structure import SECONDS_IN_A_DAY, lacks, old_age_of, reached, shape_problems
+from .structure import SECONDS_IN_A_DAY, Holding, lacks, old_age_of, reached, refusals, refuses
+from .structure import told as told_of
 
 STORIES = f"{SAMPLES}/stories"
 SECONDS_IN_AN_HOUR = 60 * 60
@@ -385,20 +387,21 @@ def apart(graph: Graph, story: Story) -> Graph:
 
 # The stories that were read and the shapes had nothing against. All that reading one and its shapes ask of a definition it names is of
 # which class that is. So a story needn't be read again while it, the schema, the shapes, the rules and those classes are the same.
-type Written = tuple[Graph, Graph, frozenset[str], frozenset[tuple[str, str | None]], str, bytes]
+# What the shapes refuse nothing of is so whatever rules are lifted. Otherwise the rules that held belong to it.
+type Written = tuple[Graph, Graph, frozenset[tuple[str, str | None]], str, bytes, Holding]
 SOUND: dict[Written, Story] = {}
 
 
-def as_written(o: Ontology, path: Path) -> Written:
-    written = path.read_bytes()
+def as_written(o: Ontology, path: Path, written: bytes, holding: Holding = None) -> Written:
     named = {name.decode() for name in re.findall(rb"life:(\w+)", written)}
     classes = frozenset((name, o.entries[name].cls.name if name in o.entries else None) for name in named)
-    return o.schema, o.shapes, o.holding(), classes, path.relative_to(o.root).as_posix(), written
+    return o.schema, o.shapes, classes, path.relative_to(o.root).as_posix(), written, holding
 
 
 def read_all(o: Ontology) -> tuple[list[Story], list[str]]:
     """Every story, held to the shapes together: those of the samples, and those of the direction laid over them."""
-    paths = [path for path in sorted((o.root / "ontology" / STORIES).glob("*.jsonld")) if not named_in(path) & o.without.skips]
+    written = {path: path.read_bytes() for path in sorted((o.root / "ontology" / STORIES).glob("*.jsonld"))}
+    paths = [path for path in written if not o.without.skips or not named_in(written[path]) & o.without.skips]
     if o.direction:
         paths += sorted((o.root / "ontology" / SAMPLES / DIRECTIONS / o.direction / "stories").glob("*.jsonld"))
     if not paths:
@@ -408,8 +411,8 @@ def read_all(o: Ontology) -> tuple[list[Story], list[str]]:
     told = Graph()
     new: dict[Written, Story] = {}
     for path in paths:
-        known, graph = as_written(o, path), None
-        if (story := SOUND.get(known)) is None:
+        known, graph = as_written(o, path, written[path] if path in written else path.read_bytes()), None
+        if (story := SOUND.get(known) or SOUND.get((*known[:-1], o.holding()))) is None:
             story, graph, wrong = read(o, path)
             problems += wrong
         if story is None:
@@ -425,11 +428,12 @@ def read_all(o: Ontology) -> tuple[list[Story], list[str]]:
         classes = Graph()
         classes += ((LIFE[entry.name], RDF.type, entry.cls.uri) for entry in o.entries.values())
         # The definitions are there for the stories to refer to. They have passed these shapes already.
-        for problem in shape_problems(o, told, beside=classes):
+        results = refusals(o, told, beside=classes)
+        for problem in told_of(o, results):
             story = next((s for s in stories.values() if problem.startswith(s.name)), None)
             problems.append(f"{story.file}: {problem}" if story else problem)
         if not problems:
-            SOUND.update(new)
+            SOUND.update({(*known[:-1], o.holding()): story for known, story in new.items()} if refuses(results) else new)
     return list(stories.values()), problems
 
 
@@ -459,7 +463,7 @@ def check_start(o: Ontology, story: Story) -> Iterator[str]:
         yield from start_problems(o, story, world)
         yield from odd_relations(o, story, world)
         yield from odd_days(o, story, world)
-    yield from other_meanings(genomes(story), dict(meant_by_founders(o)))
+    yield from other_meanings(genomes(story), dict(meant_by_founders(o)))  # a copy of its own, to which it adds
     yield from other_qualities(o, story)
     yield from told_twice(((pairing["pairingKey"], pairing) for pairing in said_anywhere(story)), "the one pairing")
     yield from told_twice(((side["offerKey"], side) for side in said_anywhere(story, "Contribution")), "the one offer")
@@ -467,23 +471,32 @@ def check_start(o: Ontology, story: Story) -> Iterator[str]:
     yield from told_twice(brought_anywhere(story), "the one thing")
 
 
-def meant_by_founders(o: Ontology) -> Iterator[tuple[tuple[str, str], tuple[str, str]]]:
+@once
+def meant_by_founders(o: Ontology) -> dict[tuple[str, str], tuple[str, str]]:
     """What founders have at each address, by block and address, and where that is written."""
-    for sort in o.all("SpeciesDefinition") + o.all("LineDefinition"):
-        for block in sort["foundsWith"]:
-            yield from (
-                ((block["block"], one["address"]), (means(one), one.label)) for one in block["foundsAlleles"] + block["foundsSprouts"]
-            )
+    return {
+        (block["block"], one["address"]): (means(one), one.label)
+        for sort in o.all("SpeciesDefinition") + o.all("LineDefinition")
+        for block in sort["foundsWith"]
+        for one in block["foundsAlleles"] + block["foundsSprouts"]
+    }
 
 
-def other_qualities(o: Ontology, story: Story) -> Iterator[str]:
-    """Where a sprout speaks of a channel or direction that what it comes from doesn't. No mutation adds or takes away one of these, so
-    whatever a founder's sprout has there is all that any descendant's can. What a story leaves out of a sprout is only untold."""
+@once
+def spoken_of_by_founders(o: Ontology) -> dict[tuple[str, str], set[str]]:
+    """Every channel and direction that a founder's sprout has a level for, by block and address."""
     founders: dict[tuple[str, str], set[str]] = {}
     for sort in o.all("SpeciesDefinition") + o.all("LineDefinition"):
         for block in sort["foundsWith"]:
             for sprout in block["foundsSprouts"]:
                 founders.setdefault((block["block"], sprout["address"]), set()).update(qualities(sprout))
+    return founders
+
+
+def other_qualities(o: Ontology, story: Story) -> Iterator[str]:
+    """Where a sprout speaks of a channel or direction that what it comes from doesn't. No mutation adds or takes away one of these, so
+    whatever a founder's sprout has there is all that any descendant's can. What a story leaves out of a sprout is only untold."""
+    founders = spoken_of_by_founders(o)
     for block in genomes(story):
         there = {sprout["address"]: sprout for sprout in block["sprouts"]}
         for sprout in there.values():

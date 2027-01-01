@@ -47,9 +47,10 @@ import hashlib
 import json
 import math
 import re
-from collections.abc import Callable, Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator, Mapping
 from dataclasses import dataclass, field, replace
 from pathlib import Path
+from types import MappingProxyType
 from typing import Any
 
 from rdflib import OWL, RDF, RDFS, SH, XSD, Graph, Literal, Namespace, URIRef
@@ -95,6 +96,24 @@ def label_of(node: Node) -> str:
 def related_classes(schema: Graph, cls: Node, above: bool) -> frozenset[Node]:
     """A class with everything it is a kind of, or every kind of it. Nothing changes a schema once it is read, so each is asked once."""
     return frozenset(schema.transitive_objects(cls, RDFS.subClassOf) if above else schema.transitive_subjects(RDFS.subClassOf, cls))
+
+
+def once[**P, T](work: Callable[P, T]) -> Callable[P, T]:
+    """Works something out once for each ontology and for what is asked of it. It must go by nothing but what was read, and nobody may
+    change what it gives. While entries are still being read, each new one has everything asked again."""
+
+    @functools.wraps(work)
+    def known(*about: P.args, **more: P.kwargs) -> T:
+        o: Any = about[0]
+        if o._known_of != len(o.entries):
+            o._known.clear()
+            o._known_of = len(o.entries)
+        asked = (work, *about[1:], *more.items()) if more else (work, *about[1:])
+        if (answer := o._known.get(asked, REFUSED)) is REFUSED:
+            answer = o._known[asked] = work(*about, **more)
+        return answer
+
+    return known
 
 
 def expand(written: object) -> URIRef | None:
@@ -273,15 +292,27 @@ class Entry:
 
     cls: Class
     uri: URIRef
-    values: dict[str, Any]
+    values: Mapping[str, Any]
 
-    @property
+    @functools.cached_property
     def name(self) -> str:
         return name_of(self.uri)
 
-    @property
+    @functools.cached_property
     def label(self) -> str:
         return label_of(self.uri)
+
+    @functools.cached_property
+    def print(self) -> str:
+        """A fingerprint of all it says, wherever that is written."""
+
+        def told(value: Any) -> Any:
+            if isinstance(value, Entry):
+                return value.print
+            return [told(item) for item in value] if isinstance(value, tuple) else (type(value).__name__, value)
+
+        said = [(name, told(value)) for name, value in sorted(self.values.items())]
+        return hashlib.sha256(repr((self.cls.name, said)).encode()).hexdigest()
 
     def __getitem__(self, name: str) -> Any:
         described = self.cls.fields[name]
@@ -295,15 +326,36 @@ class Entry:
 
     def walk(self) -> Iterator[Entry]:
         """This, and every part or record inside it."""
-        yield self
-        for value in self.values.values():
-            for item in value if isinstance(value, tuple) else (value,):
-                if isinstance(item, Entry):
-                    yield from item.walk()
+        return iter(self._inside)
+
+    @functools.cached_property
+    def _inside(self) -> tuple[Entry, ...]:
+        values = (item for value in self.values.values() for item in (value if isinstance(value, tuple) else (value,)))
+        return self, *(part for item in values if isinstance(item, Entry) for part in item._inside)
 
 
 # The last vocabulary that was worked out, by its schema and shapes. Nothing changes a graph, a class or a unit once it is read.
 VOCABULARIES: dict[tuple[Graph, Graph], tuple[dict[str, Unit], dict[str, Class], dict[str, EntityClass]]] = {}
+
+
+# The triples of an entry and everything in it, by whom each is about.
+type Said = dict[Node, list[tuple[Node, Node, Node]]]
+
+
+class Notes:
+    """Takes down triples as a graph would. A graph that can be asked takes far longer to fill."""
+
+    def __init__(self) -> None:
+        self.said: Said = {}
+
+    def add(self, triple: tuple[Node, Node, Node]) -> None:
+        self.said.setdefault(triple[0], []).append(triple)
+
+
+# Entries that could be read, by the schema and shapes they were read by and all that is written of each. Nobody can change one, so whoever
+# reads the same gets the same. The ones nobody asked for in a long time are forgotten.
+ENTRIES: dict[tuple[Graph, Graph, str], tuple[Entry, Said]] = {}
+MOST_ENTRIES = 3000
 
 
 @dataclass(frozen=True)
@@ -320,7 +372,7 @@ class Ontology:
     root: Path
     schema: Graph
     shapes: Graph
-    data: Graph = field(default_factory=Graph)
+    said: Said = field(default_factory=dict, repr=False)  # every triple of the data
     units: dict[str, Unit] = field(default_factory=dict)
     classes: dict[str, Class] = field(default_factory=dict)
     entities: dict[str, EntityClass] = field(default_factory=dict)
@@ -339,6 +391,8 @@ class Ontology:
     _listed: dict[str, tuple[int, list[Entry]]] = field(
         default_factory=dict, repr=False
     )  # by class: how many entries there were, and its own
+    _known: dict[tuple[Any, ...], Any] = field(default_factory=dict, repr=False)  # see `once`
+    _known_of: int = field(default=-1, repr=False)  # how many entries there were then
 
     def __post_init__(self) -> None:
         # Working out the classes takes longer than anything else here, and the same schema and shapes always give the same.
@@ -358,12 +412,22 @@ class Ontology:
         VOCABULARIES.clear()
         VOCABULARIES[self.schema, self.shapes] = self.units, self.classes, self.entities
 
+    @functools.cached_property
+    def data(self) -> Graph:
+        """The data as a graph."""
+        graph = Graph()
+        for triple in (triple for triples in self.said.values() for triple in triples):
+            graph.add(triple)
+        return graph
+
     # ---- Asking about classes and entries ----
 
+    @once
     def kinds_of(self, name: str) -> list[Class]:
         """Every class with fields that is a kind of this one, itself included, in name order."""
         return [self.classes[name_of(uri)] for uri in self.leaves(LIFE[name]) if name_of(uri) in self.classes]
 
+    @once
     def is_kind_of(self, name: str, ancestor: str) -> bool:
         """Whether an entry, by its name, is of this class or a kind of it."""
         entry = self.entries.get(name)
@@ -567,13 +631,31 @@ class JsonObject(dict):
     repeated: tuple[str, ...] = ()
 
 
+class WrittenTwice(JsonObject):
+    """One in which a key was written twice. It never looks like one in which that wasn't."""
+
+    def __repr__(self) -> str:
+        return f"{super().__repr__()} with {self.repeated} twice"
+
+
 def parse_json(text: str) -> Any:
     def keep(pairs: list[tuple[str, Any]]) -> JsonObject:
-        node, keys = JsonObject(pairs), [key for key, _ in pairs]
-        node.repeated = tuple(sorted({key for key in keys if keys.count(key) > 1}))
+        node = JsonObject(pairs)
+        if len(node) < len(pairs):
+            keys = [key for key, _ in pairs]
+            node = WrittenTwice(pairs)
+            node.repeated = tuple(sorted({key for key in keys if keys.count(key) > 1}))
         return node
 
     return json.loads(text, object_pairs_hook=keep)
+
+
+@functools.lru_cache(maxsize=128)
+def parse_entries(written: bytes) -> tuple[Any, tuple[str, ...]]:
+    """What a data file holds, and each of its entries as text. Nobody changes either."""
+    document = parse_json(written.decode("utf-8"))
+    nodes = document.get("@graph") if isinstance(document, JsonObject) else None
+    return document, tuple(map(repr, nodes)) if isinstance(nodes, list) else ()
 
 
 def shown(value: object) -> str:
@@ -592,11 +674,11 @@ class Reader:
     from ontology/, which is also what its @context is found from.
     """
 
-    def __init__(self, ontology: Ontology, file: str, graph: Graph | None = None) -> None:
+    def __init__(self, ontology: Ontology, file: str) -> None:
         self.o = ontology
         self.file = file
         self.context = "../" * file.count("/") + CONTEXT
-        self.graph = Graph() if graph is None else graph
+        self.graph: Graph | Notes = Graph()
         self.problems: list[str] = []
         self.left_out: frozenset[str] = frozenset()  # what a direction removes or has its own of, so that the one in this file isn't read
 
@@ -606,15 +688,34 @@ class Reader:
     def read_definitions(self, written: bytes) -> list[Entry]:
         """Every entry of a data file."""
         try:
-            document = parse_json(written.decode("utf-8"))
+            document, texts = parse_entries(written)
         except (ValueError, RecursionError) as error:
             raise OntologyError(f"{self.file}: this isn't valid JSON: {error}") from error
         in_form = isinstance(document, JsonObject) and set(document) == {"@context", "@graph"} and not document.repeated
         if not in_form or document["@context"] != self.context or not isinstance(document["@graph"], list) or not document["@graph"]:
             raise OntologyError(f'{self.file}: must hold only "@context": "{self.context}" and "@graph" with a list of entries')
-        nodes = [(f"@graph[{index}]", node) for index, node in enumerate(document["@graph"])]
-        read = [self.read_definition(node, where) for where, node in nodes if not self.is_left_out(node)]
+        nodes = enumerate(zip(document["@graph"], texts))
+        read = [self.read_once(node, text, f"@graph[{index}]") for index, (node, text) in nodes if not self.is_left_out(node)]
         return [entry for entry in read if entry is not None]
+
+    def read_once(self, node: object, text: str, where: str) -> Entry | None:
+        """An entry of a data file, in the one order its lists have. What was read before with nothing wrong is the same again."""
+        written = self.o.schema, self.o.shapes, text
+        if (known := ENTRIES.pop(written, None)) is not None:
+            ENTRIES[written] = known
+        else:
+            notes, before = Notes(), len(self.problems)
+            self.graph = notes
+            if (entry := self.read_definition(node, where)) is None:
+                return None
+            known = put_in_order(self.o, entry), notes.said
+            if len(self.problems) == before:
+                ENTRIES[written] = known
+                if len(ENTRIES) > MOST_ENTRIES:
+                    del ENTRIES[next(iter(ENTRIES))]
+        for about, triples in known[1].items():
+            self.o.said.setdefault(about, []).extend(triples)
+        return known[0]
 
     def is_left_out(self, node: object) -> bool:
         uri = expand(node.get("@id")) if isinstance(node, JsonObject) else None
@@ -648,7 +749,7 @@ class Reader:
                 value = self.read_field(described, written, uri, f"{where}.{key}")
                 if value is not REFUSED:
                     values[key] = value
-        return Entry(cls, uri, values)
+        return Entry(cls, uri, MappingProxyType(values))
 
     def read_field(self, f: Field, written: object, subject: URIRef, where: str) -> Any:
         if written is None:
@@ -777,19 +878,23 @@ def text_of(told: Any) -> str:
     return json.dumps(told, sort_keys=True, ensure_ascii=False)
 
 
-def put_in_order(o: Ontology, entry: Entry) -> None:
-    """Puts every list of a definition in the one order there is: by what each item is in the export, as text, letter by letter. Two that
+def put_in_order(o: Ontology, entry: Entry) -> Entry:
+    """A definition with every list in the one order there is: by what each item is in the export, as text, letter by letter. Two that
     live the same life go through it in that order, and so they multiply, draw and give ids alike."""
+    values = {}
     for name, value in entry.values.items():
         f = entry.cls.fields[name]
-        for item in value if isinstance(value, tuple) else (value,):
-            if isinstance(item, Entry):
-                put_in_order(o, item)
+        if isinstance(value, tuple):
+            value = tuple(put_in_order(o, item) if isinstance(item, Entry) else item for item in value)
+        elif isinstance(value, Entry):
+            value = put_in_order(o, value)
         if f.many and len(value) > 1:
             keys = [text_of(as_told(o, item)) if isinstance(item, Entry) else str(item) for item in value]
             if f.kind == "nested" and len(o.kinds_of(f.range)) > 1:
                 keys = [text_of({"kind": item.cls.name, **as_told(o, item)}) for item in value]
-            entry.values[name] = tuple(item for _, item in sorted(zip(keys, value), key=lambda pair: pair[0]))
+            value = tuple(item for _, item in sorted(zip(keys, value), key=lambda pair: pair[0]))
+        values[name] = value
+    return Entry(entry.cls, entry.uri, MappingProxyType(values))
 
 
 # ---- Loading ----
@@ -807,8 +912,12 @@ def data_context(schema: Graph) -> dict[str, Any]:
     return dict(sorted(context.items()))
 
 
-def read_turtle(folder: Path, pattern: str = "**/*.ttl") -> Graph:
-    return parse_turtle(tuple((path.name, path.read_text(encoding="utf-8")) for path in sorted(folder.glob(pattern))))
+def text_in(written: bytes) -> str:
+    return written.decode("utf-8").replace("\r\n", "\n")
+
+
+def read_turtle(files: Iterable[tuple[Path, bytes]]) -> Graph:
+    return parse_turtle(tuple((path.name, text_in(written)) for path, written in files))
 
 
 @functools.lru_cache(maxsize=8)
@@ -883,8 +992,10 @@ def read_manifest(o: Ontology, path: Path) -> LeftOut:
     names = {key: frozenset(name.removeprefix("life:") for name in written.get(key, ())) for key in ("removes", "skips", "lifts")}
     samples, folder = o.root / "ontology" / SAMPLES, o.root / "ontology"
     there = {
-        "removes": {name for file in data_files(folder, True) if file.parent == samples for name in named_in(file)},
-        "skips": {name for file in (samples / "stories").glob("*.jsonld") for name in named_in(file) if name.startswith("Story_")},
+        "removes": {name for file in data_files(folder, True) if file.parent == samples for name in named_in(file.read_bytes())},
+        "skips": {
+            name for file in (samples / "stories").glob("*.jsonld") for name in named_in(file.read_bytes()) if name.startswith("Story_")
+        },
         "lifts": {label for label, rule in o.rules.items() if o.rule_groups[rule.group].can_be_lifted},
     }
     says = {"removes": "is no sample", "skips": "is no story among the samples", "lifts": "is no rule that can be lifted"}
@@ -920,25 +1031,27 @@ def with_what_only_they_need(o: Ontology, removed: frozenset[str]) -> frozenset[
     return frozenset(gone)
 
 
-def named_in(path: Path) -> set[str]:
+def named_in(written: bytes) -> set[str]:
     """The name of every entry of a file, without looking at anything else in it."""
-    return set(re.findall(r'"@id":\s*"life:(\w+)"', path.read_text(encoding="utf-8")))
+    return set(re.findall(r'"@id":\s*"life:(\w+)"', text_in(written)))
 
 
 def load(root: Path, samples: bool = True, direction: str | None = None) -> Ontology:
     """Loads everything under root/ontology, or everything but the samples, or the samples with a direction laid over them."""
     folder = root / "ontology"
-    o = Ontology(root, read_turtle(folder / "schema"), read_turtle(folder / "shapes"), direction=direction)
-    for path in sorted((folder / "schema").glob("*/*.ttl")):
-        declared = re.findall(r"^life:([A-Z]\w*) a owl:Class", path.read_text(encoding="utf-8"), re.MULTILINE)
-        o.folders |= dict.fromkeys(declared, path.parent.name)
-    read_rules(o, read_turtle(folder, "rules.ttl"))
+    schema, shapes = ([(path, path.read_bytes()) for path in sorted((folder / kind).glob("**/*.ttl"))] for kind in ("schema", "shapes"))
+    rules = [(path, path.read_bytes()) for path in folder.glob("rules.ttl")]
+    o = Ontology(root, read_turtle(schema), read_turtle(shapes), direction=direction)
+    for path, written in schema:
+        if path.parent.parent == folder / "schema":
+            o.folders |= dict.fromkeys(re.findall(r"^life:([A-Z]\w*) a owl:Class", text_in(written), re.MULTILINE), path.parent.name)
+    read_rules(o, read_turtle(rules))
     o.retired = read_names(folder / "retired.txt")
     o.released = dict(line.split(maxsplit=1) for line in read_names(folder / "released.txt") if " " in line)
     paths = data_files(folder, samples, direction)
     if not paths:
         raise OntologyError(f"no data files in {folder / 'data'}")
-    turtle = [*sorted(folder.glob("schema/**/*.ttl")), *sorted(folder.glob("shapes/**/*.ttl")), folder / "rules.ttl"]
+    data = [(path, path.read_bytes()) for path in paths]
     over = folder / SAMPLES / DIRECTIONS / (direction or "")
     if direction:
         o.without = read_manifest(o, over / MANIFEST)
@@ -946,19 +1059,18 @@ def load(root: Path, samples: bool = True, direction: str | None = None) -> Onto
             o.without = replace(o.without, removes=with_what_only_they_need(load(root), o.without.removes))
     left_out = map(sorted, (o.without.removes, o.without.skips, o.without.lifts))
     print_of = hashlib.sha256(repr((o.retired, o.released, *left_out)).encode())
-    for path in [*turtle, *paths]:
-        print_of.update(repr((path.relative_to(folder).as_posix(), path.read_bytes())).encode())
+    for path, written in [*schema, *shapes, *rules, *data]:
+        print_of.update(repr((path.relative_to(folder).as_posix(), written)).encode())
     o.written = print_of.hexdigest()
-    for path in paths:
-        reader = Reader(o, path.relative_to(folder).as_posix(), o.data)
+    for path, written in data:
+        reader = Reader(o, path.relative_to(folder).as_posix())
         if direction and path.parent == folder / SAMPLES:
             own = over.relative_to(folder).as_posix() + "/"
             reader.left_out = o.without.removes | {name for name, file in o.files.items() if file.startswith(own)}
-        for entry in reader.read_definitions(path.read_bytes()):
+        for entry in reader.read_definitions(written):
             if entry.name in o.entries:
                 reader.note(entry.name, f"is declared twice, here and in {o.files[entry.name]}")
                 continue
-            put_in_order(o, entry)
             o.entries[entry.name] = entry
             o.files[entry.name] = reader.file
         o.load_problems += reader.problems
