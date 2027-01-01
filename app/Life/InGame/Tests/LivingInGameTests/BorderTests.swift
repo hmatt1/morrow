@@ -57,6 +57,22 @@ private func begun(pets: Int = 1, seed: Int = 5) throws -> Lived { try Lived(now
     #expect(seen.applied.count == Act.allCases.count)
 }
 
+/// Calling, and the word of the country they live in, do something real. That of another country comes to nothing, and is never lost without a word.
+@Test func callingAndTheCountrysWord() throws {
+    var l = try begun()
+    let pet = l.seen.beings[0].id, own = Place.make("wind").country.word.act, other = Act(rawValue: "Action_CallAWave")
+    l.ask(.comes(at: now + 5)); l.ask(.act(.call, other: pet, at: now + 10)); l.ask(.act(own, other: pet, at: now + 60)); l.ask(.act(other, other: pet, at: now + 100))
+    var ends: [String: Outcome.End] = [:], gust = 0.0
+    for s in 1...130 { l.live(until: now + Second(s)); for o in l.seen.outcomes { ends[o.action] = o.end }; gust = max(gust, l.seen.level("Signal_Gust")) }
+    #expect(ends["Action_Call"] == .completed && ends[own.rawValue] == .completed && ends[other.rawValue] == .failed && gust > 0.5, "\(ends) \(gust)")
+    #expect(l.seen.applied.count == 4 && l.seen.beings[0].line?.hasPrefix("Line_") == true)
+}
+
+/// Every country's word in the game is the one that its home has in life.
+@Test func theWordsAreThoseOfLife() throws {
+    for c in Country.all { #expect(Lived.callsUp(in: c.id) == c.word.act.rawValue, "\(c.id)") }
+}
+
 /// What the widget and the notifications live by: a copy goes on for three days, and nobody is the worse for it.
 @Test func whatWouldBe() async throws {
     let l = try begun(), k = Keeper(l), ahead = await k.ahead()
@@ -126,7 +142,7 @@ private func begun(pets: Int = 1, seed: Int = 5) throws -> Lived { try Lived(now
     var l = try begun(), kinds = Set<String>(), light: [Double] = []
     for h in 1...(24 * 12) { l.live(until: now + Second(h) * 3600); kinds.formUnion(l.seen.happenings.map(\.kind)); light.append(l.seen.cycles["Signal_Daylight"] ?? -1) }
     #expect(kinds.contains("Happening_Rain") && light.allSatisfy { $0 >= 0 && $0 <= 1 } && light.max()! > 0.95 && light.min()! < 0.05, "\(kinds) \(light.min()!) \(light.max()!)")
-    #expect(l.seen.cycles["Signal_Tide"] == nil, "there is no sea here")
+    #expect(l.seen.cycles["Signal_Tide"] != nil && l.seen.cycles["Signal_NobodyKnows"] == nil, "the sea has its hours wherever one lives")
 }
 
 /// A country asks how much of something there is, and where, and needs to know nothing of what it comes from.

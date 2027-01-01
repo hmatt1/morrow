@@ -18,6 +18,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import random
 import struct
 import sys
@@ -35,7 +36,7 @@ from simulation.book import read  # noqa: E402
 from simulation.diary import Diary  # noqa: E402
 from simulation.feeling import last_date, last_month  # noqa: E402
 from simulation.numbers import DAY, HOUR, MINUTE  # noqa: E402
-from simulation.players import App, Player, habits  # noqa: E402
+from simulation.players import App, Player, habits, home_called  # noqa: E402
 from simulation.rules import date_of, day_of  # noqa: E402
 from simulation.stepper import Life, new_world, rules_of  # noqa: E402
 from simulation.stories import FOLDER as STORIES  # noqa: E402
@@ -49,10 +50,18 @@ PLAYED: dict[str, dict[str, Any]] = {
     "gentle": {"player": "gentle", "seed": 7, "date": "2026-04-01", "days": 6},
     "two-in-winter": {"player": "playful", "seed": 11, "date": "2026-12-19", "days": 5, "pets": 2},
     "nobody-comes": {"player": "nobody", "seed": 3, "date": "2026-08-20", "days": 12},
-    "burrow": {"player": "cuddler", "seed": 21, "date": "2026-10-10", "days": 5, "pets": 3, "home": "HomeKind_Burrow"},
-    "heights": {"player": "weekends", "seed": 5, "date": "2027-01-15", "days": 5, "pets": 2, "home": "HomeKind_Heights"},
-    "cottage": {"player": "trainer", "seed": 9, "date": "2026-06-15", "days": 5, "pets": 1, "home": "HomeKind_Cottage"},
-    "crowd": {"player": "playful", "seed": 13, "date": "2026-07-01", "days": 3, "pets": 8, "home": "HomeKind_Cottage"},
+    "tide": {"player": "caller", "seed": 5, "date": "2026-07-10", "days": 6, "pets": 2, "home": "tide"},
+    "marsh": {"player": "cuddler", "seed": 21, "date": "2026-10-10", "days": 4, "pets": 3, "home": "marsh"},
+    "canyon": {"player": "caller", "seed": 6, "date": "2026-08-03", "days": 5, "home": "canyon"},
+    "snow": {"player": "weekends", "seed": 5, "date": "2027-01-15", "days": 5, "pets": 2, "home": "snow"},
+    "wood": {"player": "trainer", "seed": 14, "date": "2026-09-20", "days": 5, "home": "wood"},
+    "heath": {"player": "playful", "seed": 15, "date": "2026-11-05", "days": 4, "pets": 2, "home": "heath"},
+    "rain": {"player": "caller", "seed": 16, "date": "2026-06-01", "days": 5, "home": "rain"},
+    "bones": {"player": "caller", "seed": 8, "date": "2026-10-03", "days": 7, "home": "bones"},
+    "high": {"player": "caller", "seed": 18, "date": "2026-05-25", "days": 5, "pets": 2, "home": "high"},
+    "cottage": {"player": "trainer", "seed": 9, "date": "2026-06-15", "days": 5, "pets": 1, "home": "cottage"},
+    # The ninth is turned away: there is room for eight.
+    "crowd": {"player": "playful", "seed": 13, "date": "2026-07-01", "days": 2, "pets": 9, "home": "cottage"},
     "it-starves": {"player": "watcher", "seed": 4, "date": "2026-05-05", "days": 9},
     "somebody-else": {"player": "holiday", "seed": 17, "date": "2026-09-01", "days": 16},
     "storms": {"player": "forgetful", "seed": 31, "date": "2026-05-20", "days": 20},
@@ -73,12 +82,17 @@ TOLD = {
     "apple": 1,
     "birthday": 1,
     "blanket": 3,
+    "called": 1,
     "door": 1,
     "eyed-ears": 1,
+    "giant": 1,
+    "high-water": 1,
+    "lanterns": 1,
     "last-apple": 1,
     "left-alone": 1,
     "midwinter": 2,
     "old-tricks": 1,
+    "one-day-flowers": 1,
     "race": 2,
     "raised-hand": 1,
     "second-pair": 1,
@@ -93,6 +107,7 @@ TOLD = {
 }
 LONGEST = 6 * DAY  # of a story. What comes later is there in the lives that are played
 SPECIAL = ("everything-asked",)
+AT_ONCE = int(os.environ.get("AT_ONCE", "0")) or None  # how many lives are lived side by side: as many as there are processors
 DIARIES = (
     "gentle",
     "two-in-winter",
@@ -102,6 +117,9 @@ DIARIES = (
     "everything-asked",
     "taught",
     "waited-for",
+    "tide",
+    "bones",
+    "high",
 )  # whose diaries are recorded as well
 
 
@@ -140,9 +158,7 @@ def origin(app: App) -> dict[str, Any]:
 
 def played(how: dict[str, Any]) -> dict[str, Any]:
     rules = rules_of(read(direction=how.get("direction")))
-    start = {**habits()["start"], "createdAt": day_of(how["date"]) * DAY + 8 * HOUR}
-    if "home" in how:
-        start |= {"home": how["home"], "in": rules.book[how["home"]]["opensWith"][0]}
+    start = {**habits()["start"], "createdAt": day_of(how["date"]) * DAY + 8 * HOUR, **home_called(rules, how.get("home"))}
     app = App.begin(rules, how["seed"], start, how.get("pets", 1), Player.helpers(how["player"]))
     asked = begun(app)
     listening(app.life, asked)
@@ -153,19 +169,6 @@ def played(how: dict[str, Any]) -> dict[str, Any]:
     return {**origin(app), **way, "inputs": asked, "moments": [m for m in moments if m <= app.life.now], "closes": how.get("closes", [])}
 
 
-def real_numbers(value: Any, name: str = "") -> Any:
-    """A save in which every number is of the sort its field has in the schema. Stories are written by hand and say 0 where 0.0 is meant,
-    and Python carries that along. It changes no life, only how the number is written."""
-    if isinstance(value, dict):
-        return {key: real_numbers(one, name if name in REAL else key) for key, one in value.items()}
-    if isinstance(value, list):
-        return [real_numbers(one, name) for one in value]
-    return float(value) if name in REAL and isinstance(value, int) and not isinstance(value, bool) else value
-
-
-REAL = {field for c in rules_of().book.classes.values() for field, f in c["fields"].items() if f["range"] == "double"}
-
-
 class Enough(Exception):
     pass
 
@@ -173,7 +176,10 @@ class Enough(Exception):
 def told(name: str, seed: int) -> dict[str, Any]:
     """One life of a story of the ontology. It begins as a save, and so can begin anywhere in a life, also as an egg."""
     telling = Telling(json.loads((STORIES / f"{name}.jsonld").read_text(encoding="utf-8")), rules_of(), seed)
-    begins, asked = real_numbers(json.loads(telling.life.world.text())), []
+    begins, asked = json.loads(telling.life.world.text()), []
+    # A story leaves out who takes part in a happening that goes on already when nobody does. A world that was lived always says so.
+    for one in begins["components"]["HappeningsUnderWay"]["0"]["happeningsUnderWay"]:
+        one.setdefault("participants", {})
     listening(telling.life, asked)
     first = telling.life.now
 
@@ -224,8 +230,8 @@ def everything_asked() -> dict[str, Any]:
         (40, {"addsThing": "ThingKind_Apple", "location": {"inPlace": world.place_of(pet)}}),
         (41, {"addsThing": "ThingKind_Ball", "location": {"heldBy": second}}),
         (50, {"establishes": "HomeKind_Cottage"}),
-        (51, {"establishes": "HomeKind_Burrow"}),
-        (52, {"establishes": "HomeKind_Burrow"}),
+        (51, {"establishes": "HomeKind_Tide"}),
+        (52, {"establishes": "HomeKind_Tide"}),
         (55, {"addsPlace": "PlaceKind_Snowfield", "toHome": home}),
         (60, {"newPolicy": "HomePolicy_Family", "toHome": home}),
         (61, {"founds": "Species_Morrow", "location": {"inPlace": places[0]}}),
@@ -260,6 +266,23 @@ def everything_asked() -> dict[str, Any]:
         (262.1, {"goes": other}),
         (300, {"comes": pet, "location": {"inPlace": places[0]}}),
         (301, {"comes": other, "location": {"inPlace": places[0]}}),
+        # Calling, and what a country can be asked for: here, where that is another country's, and by somebody who isn't there.
+        (305, {"action": "Action_Call", "participants": who}),
+        (306, {"comes": owner, "location": {"inPlace": places[2]}}),
+        (306, {"action": "Action_CallTheWind", "participants": {"doer": owner}}),
+        (307, {"action": "Action_CallAWave", "participants": {"doer": owner}}),
+        # Who asks to let go has let go, also if nothing comes of what they ask for in the same second, or of what comes after that.
+        (310, {"action": "Action_Cuddle", "participants": who}),
+        (311, {"stops": owner}),
+        (311, {"action": "Action_PlayCatch", "participants": {**who, "thing": ball}}),
+        (313, {"action": "Action_Cuddle", "participants": who}),
+        (314, {"stops": owner}),
+        (314, {"action": "Action_RaiseHand", "participants": who}),
+        (314, {"action": "Action_Praise", "participants": who}),
+        # Somebody goes to another while they hold one.
+        (316, {"action": "Action_Cuddle", "participants": who}),
+        (317, {"comes": owner, "location": {"inPlace": places[0]}}),
+        (317.5, {"comes": owner, "location": {"inPlace": places[3]}}),
         (700, {"localOffset": -7200}),
         (900, {"action": "Action_Cuddle", "participants": {"doer": owner, "other": second}}),
     ):
@@ -271,7 +294,7 @@ def everything_asked() -> dict[str, Any]:
     cottage = next(p for p in world.ids("Place") if app.t["PlaceKind"][p] == "PlaceKind_Room")
     app.ask({"movesCreature": second, "location": {"inPlace": cottage}}, 72 * MINUTE)
     app.ask({"arrivesIn": cottage}, 73 * MINUTE)
-    moments = [1, 2, *range(10 * MINUTE, 320 * MINUTE, 10 * MINUTE), DAY // 2, DAY, 2 * DAY]
+    moments = [1, 2, *range(10 * MINUTE, 330 * MINUTE, 10 * MINUTE), DAY // 2, DAY, 2 * DAY]
     app.life.advance(2 * DAY + 1)
     return {**origin(app), "inputs": asked, "moments": moments, "closes": [41 * MINUTE, 97 * MINUTE + 9]}
 
@@ -447,7 +470,7 @@ def main() -> None:
     parser.add_argument("what", nargs="*")
     args = parser.parse_args()
     if args.does == "write":
-        with ProcessPoolExecutor() as pool:
+        with ProcessPoolExecutor(AT_ONCE) as pool:
             for line in pool.map(write, args.what or lives()):
                 print(line, flush=True)
         return
@@ -455,7 +478,7 @@ def main() -> None:
         print(numbers())
         return
     if args.does == "diary":
-        with ProcessPoolExecutor() as pool:
+        with ProcessPoolExecutor(AT_ONCE) as pool:
             for line in pool.map(diaries, args.what or DIARIES):
                 print(line, flush=True)
         return

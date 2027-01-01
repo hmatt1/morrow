@@ -44,7 +44,7 @@ final class Mind {
         if let doing = me.doing, rules.action(doing.action).dulls > 0.0 { return false }
         for one in world.underWay where one.start == second && (one.place == nobody || one.place == here) && !rules.happening(one.happening).emits.isEmpty { return true }
         // Somebody has just come, and it hears or sees that anywhere at home.
-        for c in world.caretakers where c.came == second { let at = world.place(of: c.at); if at == here || world.ways(from: here).contains(where: { $0.place == at }) { return true } }
+        for c in world.caretakers where c.came == second { let at = world.place(of: c.at); if at == here || look.ways(from: here).contains(where: { $0.place == at }) { return true } }
         for (agent, one) in whatOthersDo() where one.start == second && world.place(of: agent) == here {
             if one.roles.other == me.id || rules.action(one.action).answered >= 0 { return true }
         }
@@ -84,7 +84,7 @@ final class Mind {
     /// Everything it could do, one after another. What somebody else is using it can't.
     func candidates(inUseToo: Bool = false, _ could: (Candidate) -> Void) {
         let share = species.travel.isEmpty ? 1.0 : look.product(species.travel, me.id), mine = me.id
-        let far = world.ways(from: here).map { (place: $0.place, seconds: $0.seconds == 0 ? 0 : max(1, ceiling(Double($0.seconds) * share)), offers: rules.kind(look.kind($0.place)).offers) }
+        let far = look.ways(from: here).map { (place: $0.place, seconds: $0.seconds == 0 ? 0 : max(1, ceiling(Double($0.seconds) * share)), offers: rules.kind(look.kind($0.place)).offers) }
         func way(to place: EntityID) -> Int? { far.first { $0.place == place }?.seconds }
         let others = world.living.filter { $0 !== me }.map { (who: $0.id, at: world.place(of: $0.at)) } + world.caretakers.map { (who: $0.id, at: world.place(of: $0.at)) }
         world.seeWhoIsWhere()
@@ -125,10 +125,10 @@ final class Mind {
     }
 
     private func canBeOther(_ e: Action, _ who: EntityID) -> Bool {
-        guard world.creature(who) != nil else { return e.otherIs.contains(.caretaker) }
+        guard let other = world.creature(who) else { return e.otherIs.contains(.caretaker) }
         if !look.isKindOfOther(e, who) || (e.occupiesOther && look.occupied(who) != nil) { return false }
-        // Whether the other one has room for a partner, or is ill with something this makes worse, it only finds out as it tries.
-        return e.bond != .begins || (look.hasRoomForAPartner(me) && !look.areKin(me.id, who, e.notWithin))
+        // Whether the other one is ill with something this makes worse it only finds out as it tries.
+        return e.bond != .begins || (look.hasRoomForAPartner(me) && look.hasRoomForAPartner(other) && !look.areKin(me.id, who, e.notWithin))
     }
 
     // ---- How much it is drawn to it ----

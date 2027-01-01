@@ -43,6 +43,13 @@ extension Look {
         world.creature(other)?.ailments.contains { $0.saw != nil && $0.ended == nil && rules.illness($0.illness).withheld.contains(e.def) } ?? false
     }
 
+    /// Whether nobody can do something because of somebody it would make worse: its Other, or whoever is near.
+    func worsens(_ e: Action, _ doer: EntityID, _ other: EntityID, _ here: EntityID) -> Bool {
+        if !rules.withheld.contains(e.def) { return false }
+        for c in world.living where c.id == other || (c.id != doer && here != nobody && world.place(of: c.at) == here) { if isWithheld(e, c.id) { return true } }
+        return false
+    }
+
     /// Whether two share a key or a genetic origin that few generations back, or whether that isn't known (section 12, Kinship).
     func areKin(_ one: EntityID, _ other: EntityID, _ within: Int) -> Bool {
         func line(_ who: EntityID) -> Set<String>? {
@@ -65,28 +72,50 @@ extension Look {
     func hasRoomForAPartner(_ c: Creature) -> Bool { c.relations.filter { bond($0) != nil }.count < rules.world.partners }
 }
 
-extension World {
+extension Look {
+    /// Whether a kind of way is there just now, such as a bar of sand that the sea covers. Else it counts as shut (section 5). It goes by the clock at
+    /// this second, and not by what has reached anybody.
+    func isThere(_ way: Def) -> Bool {
+        guard let at = rules.tides.firstIndex(of: way) else { return true }
+        if world.tides.second != second || world.tides.offset != world.offset {
+            let count = rules.signals.count, were = Array(UnsafeBufferPointer(start: world.cycles, count: count)), listened = listens
+            world.cycles.update(repeating: 0.0, count: count)
+            for c in rules.cycles { world.cycles[c.signal] = world.strength(of: c, at: second) }
+            listens = true
+            let there = rules.tides.map { passes(rules.passage($0).onlyWhen, nobody) }
+            listens = listened
+            world.cycles.update(from: were, count: count)
+            if there != world.tides.there { world.waysFrom = [:] }
+            world.tides = (second, world.offset, there)
+        }
+        return world.tides.there[at]
+    }
+
     /// Every place of the same home that can be got to, and the seconds that takes before anybody's own way of going counts.
     func ways(from here: EntityID) -> [(place: EntityID, seconds: Int)] {
-        if let kept = waysFrom[here] { return kept }
-        let home = place(here)?.home, mine = places.filter { $0.home == home }.map(\.id)
-        let passages = passages.filter { mine.contains($0.one) }
+        if let tide = rules.tides.first { _ = isThere(tide) }
+        if let kept = world.waysFrom[here] { return kept }
+        let home = world.place(here)?.home, mine = world.places.filter { $0.home == home }.map(\.id)
+        var passages = world.passages.filter { mine.contains($0.one) }
         var far: [EntityID: Int] = [here: 0]
         if passages.isEmpty { for p in mine where p != here { far[p] = rules.world.travel } }
+        passages.removeAll { !($0.openness > 0.0 && isThere($0.kind)) }
         var nearer = !passages.isEmpty
         while nearer {
             nearer = false
-            for p in passages where p.openness > 0.0 {
+            for p in passages {
                 for (a, b) in [(p.one, p.other), (p.other, p.one)] {
                     if let start = far[a], start + rules.passage(p.kind).seconds < far[b] ?? .max { far[b] = start + rules.passage(p.kind).seconds; nearer = true }
                 }
             }
         }
         let found = far.sorted { $0.key < $1.key }.map { (place: $0.key, seconds: $0.value) }
-        waysFrom[here] = found
+        world.waysFrom[here] = found
         return found
     }
+}
 
+extension World {
     func lineage(_ id: EntityID) -> (key: String, origin: String?, descent: JSON, disputed: Bool)? {
         if let c = creature(id) { return (c.key ?? "", c.origin, c.descent, c.disputed ?? false) }
         guard let s = find(id), let told = s.kept["Lineage"] else { return nil }
@@ -101,6 +130,7 @@ struct Resolving {
         endWhatIsOver()
         takeOutWhatIsGone()
         settle()
+        takeOutWhatIsGone()  // and what was used up as something began
     }
 
     // ---- Ending ----
@@ -142,12 +172,11 @@ struct Resolving {
         }
         if second >= activity.end { return (.completed, second) }
         let here = place(of: agent, roles)
-        if !emergency && world.place(of: agent) == nobody {
-            // A caretaker who has gone. It is Completed if it has lasted long enough, as if they had stopped.
-            return (second - activity.start >= look.lasts(e, agent, roles).least ? .completed : .interrupted, second)
+        if !emergency && (world.place(of: agent) == nobody || [other, roles.thing, roles.tool].contains { $0 != nobody && world.place(of: $0) != here }) {
+            // A caretaker who has gone, or gone to somebody else, has let go: that is as if they had stopped.
+            return (world.isCaretaker(agent) && second - activity.start >= look.lasts(e, agent, roles).least ? .completed : .interrupted, second)
         }
-        if !emergency { for id in [other, roles.thing, roles.tool] where id != nobody && world.place(of: id) != here { return (.interrupted, second) } }
-        if world.creature(other) != nil && !e.emergency && look.isWithheld(e, other) { return (.interrupted, second) }
+        if look.worsens(e, agent, other, here) { return (.interrupted, second) }
         if !e.endsWhen.isEmpty && second - activity.start >= look.lasts(e, agent, roles).least {
             if look.passes(e.endsWhen, agent, roles.place != nobody ? roles : roles.at(here)) { return (.completed, second) }
         }
@@ -201,6 +230,7 @@ struct Resolving {
         for i in e.emits where rules.emissions[i].after >= 0 {
             let emission = rules.emissions[i], after = emission.after
             guard let level = look.given(emission, agent, roles, activity.howWell) else { continue }
+            var reached: [(who: EntityID, seen: Roles)] = []
             func leave(_ who: EntityID, _ seen: Roles) {
                 guard let one = world.receptive(who), !(one.sort == .thing && world.thing(who)!.gone != nil) else { return }
                 world.afterEffects.append(AfterEffect(serial: world.serial(), signal: emission.signal, level: level, receiver: who, action: e.def, roles: seen, end: second + after, dimensions: emission.dimensions))
@@ -209,9 +239,11 @@ struct Resolving {
                 for one in standings ?? [] where (one.rank == 1) == (emission.to == .best) {
                     var seen = roles
                     if world.rivals(roles).contains(one.who) { seen.other = one.who }
-                    leave(one.who, seen)
+                    reached.append((one.who, seen))
                 }
-            } else { world.receivers(emission.to, roles, world.living.filter { world.place(of: $0.at) == here }, leave) }
+            } else { world.receivers(emission.to, roles, world.living.filter { world.place(of: $0.at) == here }) { reached.append(($0, $1)) } }
+            // By the ids of whom it gets to, and of two alike the first stays first.
+            for (_, one) in reached.enumerated().sorted(by: { ($0.element.who, $0.offset) < ($1.element.who, $1.offset) }) { leave(one.who, one.seen) }
         }
     }
 
@@ -268,7 +300,8 @@ struct Resolving {
             due.sort { ($0.uses ? 0 : 1, $0.chance, $0.agent) < ($1.uses ? 0 : 1, $1.chance, $1.agent) }
         }
         for (_, _, agent, intent) in due {
-            guard intent.action != none else { stop(agent); continue }
+            if intent.stopsFirst || intent.action == none { stop(agent) }  // whatever becomes of what they want next
+            guard intent.action != none else { continue }
             let e = rules.action(intent.action)
             if !goesThere(agent, intent.roles) { note(e, intent.roles, .failed) } else if let obstacle = obstacle(agent, e, intent.roles) { note(e, intent.roles, obstacle) } else { begin(agent, e, intent) }
         }
@@ -280,7 +313,7 @@ struct Resolving {
         guard let c = world.creature(agent), thing != nobody, world.place(of: thing) != here else { return true }
         func forget() -> Bool { c.sightings.removeAll { $0.what == thing }; return false }  // it isn't where it was thought to be
         guard let seen = c.sightings.first(where: { $0.what == thing }), seen.place != here else { return forget() }
-        if !world.ways(from: here).contains(where: { $0.place == seen.place }) { return false }  // the way was shut meanwhile
+        if !look.ways(from: here).contains(where: { $0.place == seen.place }) { return false }  // the way was shut meanwhile
         stop(agent)
         leaves(agent, Roles(), false)
         world.put(agent, .inPlace(seen.place))
@@ -293,7 +326,7 @@ struct Resolving {
         if let creature, !e.during.holds(creature.phase) { return .failed }
         if e.involves.contains(where: { roles[$0] == nobody }) { return .failed }
         let other = roles.other, place = roles.place
-        func canGetTo(_ there: EntityID) -> Bool { world.ways(from: here).contains { $0.place == there } }
+        func canGetTo(_ there: EntityID) -> Bool { look.ways(from: here).contains { $0.place == there } }
         if other != nobody {
             let lives = world.isCaretaker(other) || world.creature(other).map { $0.death == nil } ?? false
             if other == agent || !lives || !look.isKindOfOther(e, other) { return .failed }
@@ -309,8 +342,8 @@ struct Resolving {
         } else if place != nobody && place != here && creature != nil && !canGetTo(place) { return .failed }
         let at = place != nobody ? place : here
         if !look.affords(at, e.placeNeeds) || !look.passes(e.onlyWhen, agent, roles.at(at)) { return .failed }
+        if look.worsens(e, agent, other, other != nobody ? world.place(of: other) : at) { return .failed }
         guard let whom = world.creature(other) else { return nil }
-        if look.isWithheld(e, other) { return .failed }
         // Only a player can take somebody out of another's arms (section 6).
         if creature != nil && e.occupiesOther && look.occupied(other) != nil { return .failed }
         if e.bond == .begins, let creature, !(look.hasRoomForAPartner(creature) && look.hasRoomForAPartner(whom)) || look.areKin(agent, other, e.notWithin) { return .failed }

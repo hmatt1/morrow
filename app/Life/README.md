@@ -38,8 +38,9 @@ code is what Python names as well: the systems, the components, and the kinds of
 | --- | --- | --- |
 | `69c29e3` | The first simulation, and its three golden lives | the same |
 | `689cba1` | The same simulation with a later ontology | was the same. Its recorded lives have given way to those of `36a1460` |
-| `36a1460` on branch `simulation` | Entry 2 of `simulation/CHANGES.md`, the ten decisions of `alive.md` | **the same:** every life in `Tests/LivingTests/Golden`, and the three golden lives of that commit |
-| `be2903b`, `109a0ac`, `770e85f` on `main` | The ten countries, lines of founders, calling; one order of lists; the egg in the grass | not taken over: waits until Python has them |
+| `36a1460` on branch `simulation` | Entry 2 of `simulation/CHANGES.md`, the ten decisions of `alive.md` | was the same, and has given way to `920c346` |
+| `920c346` on branch `simulation` | Entry 3: the ten countries, lines of founders, calling, and one order of lists | **the same:** every life in `Tests/LivingTests/Golden`, and the five golden lives of that commit |
+| `770e85f` on `main` | The egg in the grass | not taken over: it comes as entry 4, as soon as Python has it |
 
 To take a change over: read what changed in `simulation/`, and do the same in the file beside it in the table above. Then
 
@@ -50,8 +51,8 @@ To take a change over: read what changed in `simulation/`, and do the same in th
 
 If a life comes out otherwise, `golden.py steps` and `lived --steps` find the second, and `golden.py differ` finds the number.
 
-**The files here are those of `36a1460`,** and neither the ontology nor the `simulation/` beside them is: they are written in a checkout of that commit. So don't run these here until
-both have been joined with the ten countries, lines and calling. Then `orders.json`, `Book.ordered` and `order` in `export_rules.py` go (FINDINGS.md, B).
+**The files here are those of `920c346`,** and as long as neither the ontology nor the `simulation/` beside them is, they are written in a checkout of that commit. Nothing else is needed: the
+definitions are the export and nothing but that.
 
 `calm.json` is the ontology's direction of that name: which definitions there are not in a world where nobody falls ill and nobody dies. The script
 makes sure that it does nothing but leave something out.
@@ -62,15 +63,15 @@ A recorded life is what a world began with (or a save to go on from), every inpu
 text has everybody with all they have, and each number with all its digits, letter for letter as Python writes it. So one print that is equal says
 that everything is.
 
-- **36 lives** are in `Golden/`: four kinds of home, one, two, three and eight pets, illness, hunger until death, storms, two weeks without anybody, a whole
-  life of 190 days, 20 of the ontology's stories from their saves on (two with eggs), three weeks in a calm world, one with a player who teaches it something, one in which it gets to know when somebody comes and then waits in vain, and one in which a player asks for
-  everything there is to ask for.
+- **48 lives** are in `Golden/`: each of the ten countries and the cottage, one, two, three and eight pets and a ninth who is turned away, illness, hunger until death, storms, two weeks without
+  anybody, a whole life of 190 days, 24 of the ontology's stories from their saves on, three weeks in a calm world, one with a player who teaches it something, one in which it gets to know when
+  somebody comes and then waits in vain, four with somebody who calls it and asks for what there is only in that country, and one in which a player asks for everything there is to ask for.
 - Each is lived twice in the tests: in one go, and saved and opened again at up to nine seconds in between.
-- **The diaries** of eight of them are compared word for word, also across saves.
+- **The diaries** of eleven of them are compared word for word, also across saves.
 - **The arithmetic** is compared with 2717 numbers of Python's, by their bits.
 
 In a debug build the tests leave out the eight longest lives, unless `ALL_LIVES` is set, and on Windows a release build finds no tests at all. `lived` in
-release lives all 36:
+release lives all 48:
 
     swift run -c release --package-path app/Life lived Sources/Definitions/Resources/rules.json Tests/LivingTests/Golden/*.json
 
@@ -83,15 +84,39 @@ On a Ryzen 9 9950X that others were using at the same time. Nothing was measured
 | | One pet | Three pets |
 | --- | --- | --- |
 | A second, and all there is to see then | 0.1 ms | 0.5 ms |
-| A week away, after a month of life | 0.20 s | 1.7 s |
+| A week away, after a month of life | 0.16 s | four pets: 0.6 s |
 | Three days ahead, hour by hour, for the widget | 0.12 s | 1.2 s |
-| A save, written / opened | 5 ms / 14 ms, 0.6 MB | 32 ms / 74 ms, 3.8 MB |
 
-These are the best of several runs. With every core busy the same has taken four times as long. `lived rules.json --app 30` measures this again. The definitions are ready in 6 to 30 ms, once. Python takes about 0.9 s for a day of one pet.
+These are the best of several runs, and were measured while every core was busy. `lived rules.json --app 30` measures them again. The definitions are ready in 6 to 30 ms, once. Python takes about 0.9 s for a
+day of one pet.
 
 It is fast because of how things are held and not because anything is left out: names are numbers, tests and factors are flat rows, and what is hot of
 a pet is in plain memory with one owner (`Memory.swift`). **Whoever touches that memory has to free it there, and nobody may keep a pointer into a list
 that can grow.** That went wrong once, and only showed after 98 days of one life. So `a-whole-life` stays among the tests.
+
+## On a phone
+
+Measured on this PC in processor time. A phone is some times slower, and nobody has measured there.
+
+| | In memory | Save | Written | Read |
+| --- | --- | --- | --- | --- |
+| One pet, day 10 / 60 / 160 | 0.5 / 2.4 / 5.7 MB | 0.4 / 0.9 / 1.4 MB | 3 / 10 / 19 ms | 6 / 22 / 44 ms |
+| Four pets, day 10 / 60 / 160 | 5.8 / 8.1 / 12.3 MB | 6.2 / 6.7 / 6.5 MB | 55 / 63 / 66 ms | 97 / 111 / 123 ms |
+
+- **Stack.** Threads beside the main one have 512 KB on a phone. Living, looking ahead, saving, loading and a whole year need 16 to 56 KB, in debug and optimized. All tests here pass with 128 KB, and one of them always
+  lives in a thread with 256 KB.
+- **The app's own core needs more than that in debug.** A scene with a grown creature takes 532 KB there, so its tests overflow the stack of such a thread (`c00000fd` here with 512 KB, 93 of 93 with 1 MB). That is what
+  crashes on the Mac. Optimized all of them pass with 320 KB and not with 256. So test `app/Core` with `-Xswiftc -O`, as the others are. The largest frames are in `app/Beasts`: `Beast.bring` has 181 KB.
+- **Where a week goes.** A third of it went to those who only look on: the diary asked for the words of every trait after every step. Now they look when something can have changed, and the same week of four pets takes 0.80 s instead of 0.97. What is left is life itself: Learning
+  a third, Deciding a third, and a fifth of all is Swift counting who holds what. There is more to be had there.
+- **Memory** still grows by 35 KB a day, because what is gone keeps its id and kind for good (simulation/FINDINGS.md, B). It was 50.
+
+**Not done yet,** and known from reading the code only:
+
+- **Broken saves.** The file has a check for all of it, so a cut or a changed byte is noticed there (`Save.Trouble.notWhole`). That it never crashes has not been tried at random, neither on the file nor on a world inside of it.
+- **A save from a newer version is passed over,** and the app goes on from an older one. After three more saves, or some days, the newer one is deleted (`Saves.read` and `write` in `app/Core`). It should stop there and say so.
+- **Clocks.** Nobody asks before a long absence (FINDINGS.md, C4). So a clock that is three years ahead for a minute makes a creature three years older for good, and once it is right again life stands still for three years.
+- **Summer time** begins for it when the app is opened the next time, and not in its night. And `TimeZone.current` is asked once as a life is opened: whoever flies while the app is asleep keeps the old time until it is started anew.
 
 ## Saves
 
@@ -119,7 +144,10 @@ to the tests.
 - **What a country needs to know:** `seen.level("Signal_Rain", in: place)` is how much of a signal there is, 0 to 1, wherever it comes from: the hour or the year (`cycles`), what goes on by itself
   (`happenings`, each with its place, when it ends, and what it `gives`), or what stands there (`heard`, by place). Without a place it is the most there is in any. Nests, berries and toys are `things`, each
   with what can be seen of it (`states`).
-- `Being.line` is ready for the name of a founder's line, such as `Line_Whisk`, and nil until the rules here have lines.
+- **Calling and a country's own word.** `Action_Call` reaches the one it is for, and it comes, or turns its head. What a country `callsUp` is granted only where that is the country they live in:
+  the player stands where the pet is, or else in the nearest place that has it, because there is no wind in a den. Another country's word comes back as `Failed`. `Lived.callsUp(in:)` says which it is,
+  and a test holds the words of the app against it.
+- `Being.line` is the name of a founder's line, such as `Line_Umber`. The household remembers it, because a world doesn't.
 - How an egg from a friend could come to live here is thought out in [VISITS.md](VISITS.md).
 
 **To see it live, without a phone:**

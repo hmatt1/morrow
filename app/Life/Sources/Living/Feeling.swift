@@ -270,13 +270,19 @@ struct Surrounding {
     }
 
     private func fromPlace(_ place: Place) {
+        // What the kind of its home gives off is given here as if the kind of this place did, and after that (section 11, A climate).
+        if place.climate == nil { place.climate = (world.find(place.home) as? Home).map { ($0.kind, rules.home($0.kind).emits) } ?? (none, 0..<0) }
+        fromPlace(place, place.kind, rules.kind(place.kind).emits)
+        fromPlace(place, place.climate!.emitter, place.climate!.emits)
+    }
+    private func fromPlace(_ place: Place, _ emitter: Def, _ emits: EmissionList) {
         let roles = Roles(place: place.id)
-        for i in rules.kind(place.kind).emits {
+        for i in emits {
             let e = rules.emissions[i]
             guard let level = look.given(e, place.id, roles) else { continue }
-            let exposure = Exposure(signal: e.signal, source: place.id, level: level, emitter: place.kind, dimensions: e.dimensions, roles: roles)
+            let exposure = Exposure(signal: e.signal, source: place.id, level: level, emitter: emitter, dimensions: e.dimensions, roles: roles)
             if e.to == .inside { give(exposure, 1.0, to: place); continue }
-            for p in world.passages where p.one == place.id || p.other == place.id { give(exposure, p.openness, to: world.place(p.one == place.id ? p.other : p.one)!) }
+            for p in world.passages where (p.one == place.id || p.other == place.id) && look.isThere(p.kind) { give(exposure, p.openness, to: world.place(p.one == place.id ? p.other : p.one)!) }
         }
     }
     private func give(_ exposure: Exposure, _ share: Double, to other: Place) {
@@ -487,7 +493,10 @@ extension World {
     func strength(of c: Cycle, at second: Int) -> Double {
         let seconds = createdAt + second + offset, today = floorDivide(seconds, day), into = seconds - today * day
         var share = Double(into) / Double(day)
-        if c.yearly {
+        if !c.everyHours.isNaN {  // it keeps a time of its own, as the sea does
+            share = Double(seconds) / (c.everyHours * Double(hour))
+            share -= share.rounded(.down)
+        } else if c.yearly {
             let year = date(of: today).year, first = dayNumber(CalendarDate(year: year, month: 1, day: 1)), days = dayNumber(CalendarDate(year: year + 1, month: 1, day: 1)) - first
             share = (Double(today - first) + share) / Double(days)
         }

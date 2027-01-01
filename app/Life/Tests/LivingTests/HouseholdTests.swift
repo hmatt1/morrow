@@ -83,6 +83,54 @@ private func doing(_ home: Household) throws -> String? { try JSON(reading: home
     #expect(try home.isSomebodyThere && since(home) == 7000)
 }
 
+/// Threads beside the main one have 512 KB of stack on a phone, and life is lived on those. It needs about a tenth of that, and has to do with half.
+@Test func aSmallStackIsEnough() throws {
+    final class Held: @unchecked Sendable { var seen = 0, trouble: (any Error)?; let done = DispatchSemaphore(value: 0) }
+    let held = Held(), thread = Thread {
+        do {
+            let home = try begun(pets: 2)
+            home.live(until: day0 + 90_000)
+            let again = try Household(rules, texts, saved: home.saved)
+            again.live(until: again.now + 3600)
+            held.seen = again.shown.beings.compactMap { again.body(of: $0.id) }.count
+        } catch { held.trouble = error }
+        held.done.signal()
+    }
+    thread.stackSize = 256 * 1024
+    thread.start(); held.done.wait()
+    #expect(held.trouble == nil && held.seen == 2)
+}
+
+/// Calling it, and asking for what there is only in this country.
+@Test func calling() throws {
+    let home = try begun(), pet = home.shown.beings[0].id
+    func ends(_ act: String) -> String? { home.shown.outcomes.last { $0.action == act }?.end }
+    home.ask(goes("bye", at: 50)); home.ask(act("call", "Action_Call", at: 100, other: pet))
+    home.live(until: day0 + 110)
+    #expect(ends("Action_Call") == "Completed" && home.isSomebodyThere)
+    home.ask(act("wind", "Action_CallTheWind", at: 200, other: pet))
+    home.live(until: day0 + 203)
+    let blows = home.shown.heard.values.map { $0["Signal_Gust"] ?? 0 }.max() ?? 0
+    home.live(until: day0 + 230)
+    #expect(ends("Action_CallTheWind") == "Completed" && home.shown.applied.contains("wind") && blows > 0.5, "\(home.shown.outcomes) \(blows)")
+    // There is no sea here to ask.
+    home.ask(act("wave", "Action_CallAWave", at: 300, other: pet))
+    home.live(until: day0 + 302)
+    #expect(ends("Action_CallAWave") == "Failed" && home.shown.applied.contains("wave"))
+}
+
+/// A founder comes of one of the lines there are in its country, and that is still known later.
+@Test func whatLineItIsOf() throws {
+    var found: Set<String> = []
+    for seed in 1...12 {
+        let home = try begun(seed), line = try #require(home.shown.beings[0].line)
+        #expect(line.hasPrefix("Line_"))
+        found.insert(line)
+        if seed < 3 { #expect(try Household(rules, texts, saved: home.saved).shown.beings[0].line == line) }
+    }
+    #expect(found.count > 1 && found.count <= 6, "\(found)")
+}
+
 /// An app that is closed from outside never says that anybody goes. Whoever opens it again finds that they had.
 @Test func closedWithoutAWord() throws {
     let home = try begun(), pet = home.shown.beings[0].id

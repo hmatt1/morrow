@@ -178,6 +178,7 @@ extension World {
                 out.name("participants"); save(one.roles, &out); out.name("settleSecond"); out.put(one.settles)
                 if one.sign != none { out.name("sign"); out.put(name(one.sign)) }
                 if one.signer != nobody { out.name("signer"); out.put(one.signer) }
+                if one.stopsFirst { out.name("stopsFirst"); out.put(true) }
             }
         }
     }
