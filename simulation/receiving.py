@@ -1,5 +1,4 @@
-"""Receiving: what is asked of a world from outside (sections 5, 6, 8 and 11). What a player asks for is built, and no message of
-another phone."""
+"""Receiving: what is asked of a world from outside (sections 5, 6, 8 and 11). What comes from a friend's world is in friends.py."""
 
 from __future__ import annotations
 
@@ -7,12 +6,13 @@ import math
 from typing import Any
 
 from .feeling import begin_thing
+from .friends import Friends
 from .numbers import HOUR
 from .rules import Look, Rules, seconds_in
 from .world import NOTHING, WORLD, Handle, World
 
 
-class Receiving:
+class Receiving(Friends):
     def __init__(self, h: Handle, rules: Rules, second: int) -> None:
         self.h, self.t, self.rules, self.book, self.second = h, h.t, rules, rules.book, second
 

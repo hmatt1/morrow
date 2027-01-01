@@ -7,6 +7,7 @@ from typing import Any
 
 from .book import Book, Entry
 from .feeling import Pushes, pushes_on
+from .friends import inherited
 from .numbers import DAY, HOUR, LN2, clamp, drawn, exp2, move, shorter_way, triangle
 from .rules import Look, PartKey, Roles, Rules, above, date_of, gathered, is_core, local_day, part_passes, seconds_in
 from .world import NOTHING, WORLD, Handle
@@ -223,11 +224,14 @@ def starting(h: Handle, rules: Rules, second: int) -> None:
     origin = lineage.get("geneticOrigin") or t["Identity"][me]
     genome = t["Genome"][me]
     if genome.get("firstSet") is None:
-        if not is_founder:
-            raise NotImplementedError("a child's genome comes from its pairing, and pairings aren't built yet")
-        home = t["HomeKind"][t["PartOfHome"][h.place_of(me)]]
-        line = line_of(rules, species, home, lambda what: h.chance(me, what))
-        genome = founders_genome(species, lambda *about: h.chance(me, "founder", *about), line)
+        if is_founder:
+            home = t["HomeKind"][t["PartOfHome"][h.place_of(me)]]
+            line = line_of(rules, species, home, lambda what: h.chance(me, what))
+            genome = founders_genome(species, lambda *about: h.chance(me, "founder", *about), line)
+        else:  # a child was given all of it as its homes agreed, and nothing is drawn
+            genome = inherited(h.singleton("Pairings"), t["Identity"][me])
+            if genome is None:
+                raise ValueError(f"{t['Identity'][me]} has parents, and nobody here has approved what it has from them")
         h.write("Genome", me, genome)
     since = t["Hatching"][me]["hatchedSecond"]
     if since is None and not species["hatchesWhen"]:

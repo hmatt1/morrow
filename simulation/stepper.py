@@ -17,7 +17,7 @@ from .learning import learning
 from .numbers import HOUR
 from .receiving import receiving, waiting_inputs
 from .rules import Look, Rules
-from .world import NOTHING, WORLD, Handle, Undeclared, World, prints
+from .world import NOTHING, WORLD, Handle, Undeclared, World, as_declared, prints, unpacked
 
 # What runs under each name the ontology has for a system. One that isn't here isn't built yet: see README.md.
 SYSTEMS: dict[str, Callable[..., None]] = {
@@ -73,7 +73,8 @@ class Life:
         before = pending["refusesBefore"]
         if input_id in pending["pendingInputs"] or (before is not None and second < before):
             return
-        one = {"inputId": input_id, "second": second, "sequence": sequence, "payload": payload}
+        as_held = unpacked(as_declared(self.rules.book, self.rules.book.classes["Input"]["fields"]["payload"], payload))
+        one = {"inputId": input_id, "second": second, "sequence": sequence, "payload": as_held}
         pending["pendingInputs"] = {**pending["pendingInputs"], input_id: one}
 
     def advance(self, until: int) -> bool:

@@ -13,6 +13,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+from .book import ROOT
 from .numbers import DAY, HOUR
 from .players import DATA, App, Player, habits, home_called
 from .rules import day_of
@@ -22,6 +23,8 @@ from .world import WORLD, World
 
 FOLDER = Path(__file__).resolve().parent / "golden"
 LIVES: dict[str, dict[str, Any]] = json.loads((DATA / "recorded.json").read_text(encoding="utf-8"))
+# The pairing of app/Friends' own example. Its home and this one keep the same egg, and only recording needs the file.
+AGREED = ROOT / "app/Friends/Tests/MorrowFriendsTests/Golden/life.json"
 SHOWN = ("StateLevels", "TraitLevels", "Whereabouts", "CurrentActivity", "CurrentIntent", "Clock")
 
 
@@ -38,12 +41,29 @@ def moments(began: int, days: int) -> list[int]:
     return [began + after for after in (1, 60, 600, HOUR, 6 * HOUR, *(day * DAY for day in range(1, days + 1)))]
 
 
+def told(name: str) -> dict[str, Any]:
+    """A story of `data/`. What it calls `agreed` is what two homes agreed on, and after a `/` a genome in our side of that."""
+    written = json.loads((DATA / f"{name}.jsonld").read_text(encoding="utf-8"))
+    pairing = json.loads(AGREED.read_text(encoding="utf-8"))["cases"][0]["pairings"]["agreed"]
+    means = {"agreed": pairing, **{f"agreed/{which}": pairing["firstSide"][which] for which in ("firstSet", "secondSet")}}
+
+    def said(value: Any) -> Any:
+        if isinstance(value, dict):
+            return {key: said(one) for key, one in value.items()}
+        return [said(one) for one in value] if isinstance(value, list) else means.get(value, value) if isinstance(value, str) else value
+
+    return said(written)
+
+
+def telling(name: str) -> Telling:
+    return Telling(told(LIVES[name]["story"]), rules_of(), LIVES[name]["seed"])
+
+
 def begun(name: str) -> App:
     """How one of the lives begins: with an egg somebody finds, as a story does, or with whoever is set down somewhere."""
     how, rules = LIVES[name], rules_of()
     if how.get("story"):
-        story = json.loads((DATA / f"{how['story']}.jsonld").read_text(encoding="utf-8"))
-        return App(Telling(story, rules, how["seed"]).life)
+        return App(telling(name).life)
     start = {**habits()["start"], "createdAt": day_of(how["date"]) * DAY + 8 * HOUR, **home_called(rules, how.get("home"))}
     if how.get("finds"):
         return App.find(rules, how["seed"], start, Player.helpers(how["player"]))
@@ -51,8 +71,10 @@ def begun(name: str) -> App:
 
 
 def record(name: str) -> dict[str, Any]:
-    """Lives one of the lives with its player, and keeps what was asked and what came of it."""
-    how, app = LIVES[name], begun(name)
+    """Lives one of the lives with its player, or else as its story asks, and keeps what was asked and what came of it."""
+    how = LIVES[name]
+    story = telling(name) if how.get("story") else None
+    app = App(story.life) if story else begun(name)
     begins = None if how.get("finds") else json.loads(app.life.world.text())
     asked = [dict(one) for one in app.life.world.t["PendingInputs"][WORLD]["pendingInputs"].values()] if begins is None else []
     ask = app.life.ask
@@ -62,7 +84,10 @@ def record(name: str) -> dict[str, Any]:
         ask(payload, second, sequence, input_id)
 
     app.life.ask = listen  # type: ignore[method-assign]
-    Player(app, how["player"], how["seed"], again=how.get("again", False)).live(how["days"])
+    if how["player"]:
+        Player(app, how["player"], how["seed"], again=how.get("again", False)).live(how["days"])
+    elif story:
+        story.live()
     inputs = [{k: one[k] for k in ("inputId", "second", "sequence", "payload")} for one in asked]
     origin = app.life.world.t["Origin"][WORLD]
     golden = {"about": how, "rulebook": rulebook_print(), "origin": origin, "begins": begins, "inputs": inputs}

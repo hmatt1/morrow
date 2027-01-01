@@ -16,7 +16,7 @@ It falls into two parts, and the first is of use without the second:
 
 ## Who does what
 
-- **`Home`** (MorrowFriends) goes on speaking with the other phone, and holds the whole table of section 12. It lies in the same save as the world, and begins with the world's own `worldKey` and `secret`.
+- **`Home`** (MorrowFriends) goes on speaking with the other phone, and holds the whole table of section 12. It lies in the same save as the world, and begins with the world's own `worldKey` and `secret`. The secret is a text there, and the key of the seal is that text in UTF-8.
 - **The world** gets what has come of that as inputs, and nothing else. It never speaks with anybody, and asks `Home` for nothing. So its life can be replayed from its inputs alone.
 - **Saved once, then told.** What `Hosting` asks with `.save` is one save of both, `Home` and the world with its new inputs. Only after that the next `.say` goes out (section 6).
 - **Not twice, whoever asks.** Each input is known by its own key and does nothing the second time. So after a crash all of them can be given again.
@@ -38,13 +38,13 @@ It falls into two parts, and the first is of use without the second:
 | Anything else | nothing. (A `Home` also says no to the other phone, if it holds together. A world has nobody to say it to) |
 
 **`ClaimEgg`** does something when all of this holds, and otherwise nothing, and nobody hears why:
-the child is in a pairing we have, `forHome` is **our side's** `homeKey`; our offer is Final and not Withdrawn; it isn't in `Deliveries`; the policy of that home lets it in, unless a place is kept for it in `Reservations`. Then, in this order:
+the child is in a pairing we have, `forHome` is **our side's** `homeKey`; our offer is Final and not Withdrawn; it isn't in `Deliveries`; the policy of that home lets it in, unless a place is kept for it in `Reservations`. Then it writes this. The egg gets its id first, as its home is asked with it in there. After it come the Outsiders, by key:
 
 | Writes | Of | What |
 | --- | --- | --- |
-| `Identity`, `Lineage` | a new `Outsider` for each of the `lineages` of **both** sides whom nobody here has | The key, and what is told of it. Whoever is here already learns: see `Meet` |
 | `Identity` | the new `Creature` | `childKey`. Not a key of our own with a serial |
-| `Lineage` | | `firstParent`, `secondParent`: whoever has those keys here, a Creature or an Outsider. First is the parent of `firstSide`, whosever that is. `geneticOrigin` as in the pairing |
+| `Identity`, `Lineage` | a new `Outsider` for each of the `lineages` of **both** sides whom nobody here has, and for each parent named there | The key, and what is told of it. Whoever is here already learns: see `Meet` |
+| `Lineage` | the egg | `firstParent`, `secondParent`: whoever has those keys here, a Creature or an Outsider. First is the parent of `firstSide`, whosever that is. `geneticOrigin` as in the pairing |
 | `CreatureKind`, `Pethood`, `Beginning`, `Whereabouts` | | The `species` of the child, which can be that of either parent. True. This second. The `location` |
 | `Deliveries` | the home | `{childKey, child, claimedSecond}` |
 | `Reservations` | the home | Ours goes |

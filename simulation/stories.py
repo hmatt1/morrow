@@ -88,7 +88,7 @@ class Telling:
             "seed": self.seed,
             "createdAt": t["Origin"][WORLD]["createdAt"] or SPRING,
             "worldKey": t["Origin"][WORLD]["worldKey"] or "story",
-            "secret": "story",
+            "secret": t["Origin"][WORLD]["secret"] or "story",
             "rulesVersion": t["Origin"][WORLD]["rulesVersion"] or 1,
         }
         t["Branch"][WORLD] = {"branch": t["Branch"][WORLD]["branch"] or "1", "run": "1"}
@@ -238,7 +238,9 @@ class Telling:
             self.ahead(second)
             together.sort(key=lambda one: (one["sequence"], one["inputId"]))
             expected = self.name_newcomers(together, arrivals)
-            finds = [arrivals[one["inputId"]] for one in together if "founds" in one["payload"] and one["inputId"] in arrivals]
+            finds = [
+                arrivals[one["inputId"]] for one in together if one["inputId"] in arrivals and {"founds", "claimsChild"} & {*one["payload"]}
+            ]
             there = set(self.life.world.ids("Creature"))
             for one in together:
                 self.life.ask(self.named(one["payload"]), second, one["sequence"], one["inputId"])
@@ -247,7 +249,7 @@ class Telling:
                 wrong = [eid for eid, sort in expected.items() if self.life.world.classes.get(eid) != sort]
                 if wrong:
                     raise AssertionError(f"{self.story['@id']}: whoever came at second {second} got other ids than expected")
-            for name in finds:  # where the egg lies is drawn, and so nobody can know its id before it is there
+            for name in finds:  # where an egg lies is drawn, or others came before it: nobody can know its id before it is there
                 self.ahead(second + 1)
                 self.ids[name] = next(iter(set(self.life.world.ids("Creature")) - there), -1)
         if self.twin:
