@@ -64,6 +64,7 @@ inline float soft(texture2d<float> noise, float2 p) { return noise.sample(wrappe
 
 /// Shadows of clouds, as large as fields, going with the wind. Over .56 the sun doesn't come there.
 inline float cloudy(constant Frame &f, texture2d<float> noise, float2 p) {
+    if (f.air_clouds.w < 0.4f) return 0.0f; // so few that it never comes over .56: most countries have none, and needn't ask
     float2 q = (p - f.drift_world_fear.xy) * 0.028f;
     return soft(noise, q) * 0.68f + soft(noise, q * 2.3f + 7.0f) * 0.32f + f.drift_world_fear.w * 0.12f - (1.0f - f.air_clouds.w);
 }

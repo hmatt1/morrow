@@ -70,6 +70,7 @@ public struct World: Sendable {
         for _ in 0...Int((m.seconds * 60).rounded()) { wind.step(1 / 60); t += 1 / 60 }
         for i in stride(from: 0, to: m.pressed.count, by: 2) { tracks.set(m.pressed[i], UInt8(m.pressed[i + 1])) }
         for w in m.here?["worn"] ?? [] { tracks.wear(at: Int(w[0]), UInt8(w[1])) }
+        tracks.all()
         wind.push = m.push.map { SIMD4($0) }; cast.props = [.init(kind: "Ball", at: V3(m.ball), turn: Turn(SIMD4(m.turn)), size: m.radius)]; follow.show(m)
         setting?.scenery.stand(m.here ?? [:])
     }
@@ -121,6 +122,7 @@ public struct World: Sendable {
     }
     /// What goes on there that whoever lives there may notice: a line, somewhere to look, and an echo.
     var news: String? { setting?.scenery.news }
+    var sounds: Own { (setting?.scenery as? any Sounding)?.sounds ?? Own() }
     var sight: V3? { setting?.scenery.sight }
     var echo: Echo.Stand? { setting?.scenery.echo }
     /// Where one of the ontology's places is now.

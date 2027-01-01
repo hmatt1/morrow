@@ -1,4 +1,4 @@
-// What is heard and felt. The sound itself is made in the core (Bed), sample by sample; here it is only brought to the loudspeaker. The ring switch
+// What is heard and felt. The sound itself is made in the core (Sounds), sample by sample; here it is only brought to the loudspeaker. The ring switch
 // turns it off, and music that somebody listens to goes on.
 import AVFoundation
 import MorrowCore
@@ -6,16 +6,16 @@ import Synchronization
 import UIKit
 
 /// What the game says and the loudspeaker's own thread reads. That thread never waits: if the game is writing just then, it goes on with what it knew.
-private final class Told: Sendable { let air = Mutex(Bed.Air()) }
+private final class Told: Sendable { let now = Mutex(Hearing()) }
 /// Only the loudspeaker's thread ever touches it.
-private final class Player: @unchecked Sendable { var bed: Bed; init(_ rate: Double) { bed = Bed(rate: rate) } }
+private final class Player: @unchecked Sendable { var sounds: Soundscape; init(_ rate: Double) { sounds = Soundscape(rate: rate) } }
 
 @MainActor final class Sound {
     private let told = Told()
     private var engine: AVAudioEngine?, wanted = false, changed: (any NSObjectProtocol)?
 
     /// What there is to hear now. Nothing at all if nobody wants it.
-    func tell(_ a: Bed.Air) { told.air.withLock { $0 = a } }
+    func tell(_ h: Hearing) { told.now.withLock { $0 = h } }
 
     func play(_ on: Bool) {
         wanted = on
@@ -41,10 +41,10 @@ private final class Player: @unchecked Sendable { var bed: Bed; init(_ rate: Dou
     private nonisolated static func source(_ told: Told, _ format: AVAudioFormat, _ rate: Double) -> AVAudioSourceNode {
         let player = Player(rate)
         return AVAudioSourceNode(format: format) { @Sendable _, _, n, list in
-            if let a = told.air.withLockIfAvailable({ $0 }) { player.bed.air = a }
+            if let h = told.now.withLockIfAvailable({ $0 }) { player.sounds.hearing = h }
             let b = UnsafeMutableAudioBufferListPointer(list)
             guard b.count >= 2, let l = b[0].mData?.assumingMemoryBound(to: Float.self), let r = b[1].mData?.assumingMemoryBound(to: Float.self) else { return noErr }
-            player.bed.render(l, r, Int(n)); return noErr
+            player.sounds.render(l, r, Int(n)); return noErr
         }
     }
 }

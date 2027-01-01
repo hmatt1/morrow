@@ -172,6 +172,9 @@ public struct Encounter: Sendable {
         a.wind = clamp(g, 0, 1.4); a.grass = clamp(figure.speed * 0.45) + (who?.activity?.action == "Action_Hop" ? 0.4 : 0); a.light = 1 - world.hour; return a
     }
 
+    /// The same for the loudspeaker: where that is, and what goes on there.
+    public var hears: Hearing { var h = Hearing(); h.place = Soundscape.place(world.place.country.id); h.air = heard; h.own = world.sounds; return h }
+
     /// A picture beside the life that goes on: how it looked then, doing that, from nearer. Without an action, the place alone. After it has been drawn,
     /// the world has to be told `shadeIsGone`.
     public func portrait(_ action: String?, place: String, hour: Double, aspect: Double, alone: Bool = false) -> Picture {
@@ -328,7 +331,7 @@ public struct Encounter: Sendable {
         }
         guard let b else { return Line() }
         if let s = Words.first.first(where: b.signs.contains), p.has("help." + s) { let h = p["help." + s]; return Line(name: n, says: h[0] + ".", small: h[1]) }
-        return Line(name: n, says: words.line(b, country: world.place.country.id, outcome: seen.outcomes.last.flatMap { seen.now - $0.at < 7 ? $0 : nil }, said: listening ? said?.act : nil, news: world.news) + ".", small: p.age(b, now: seen.now).components(separatedBy: ". ")[0])
+        return Line(name: n, says: words.line(b, of: b.line, country: world.place.country.id, outcome: seen.outcomes.last.flatMap { seen.now - $0.at < 7 ? $0 : nil }, said: listening ? said?.act : nil, news: world.news) + ".", small: p.age(b, now: seen.now).components(separatedBy: ". ")[0])
     }
 }
 

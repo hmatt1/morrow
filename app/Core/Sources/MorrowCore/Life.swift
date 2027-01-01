@@ -32,6 +32,8 @@ public struct Activity: Codable, Sendable, Equatable {
 public struct Being: Codable, Sendable, Equatable, Identifiable {
     public let id: EntityID
     public var name: String?, stage: String, hatched: Second?, place: String
+    /// Of which line of the ontology it is ("Line_Umber"). None if its parents are of two.
+    public var line: String? // whose line it is
     /// What it is doing, and what its caretaker is doing with it. Only one of the two goes on.
     public var activity: Activity?
     /// Only visible states, 0 to 1, and warning signs.

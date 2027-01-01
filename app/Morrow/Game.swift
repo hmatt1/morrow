@@ -188,7 +188,7 @@ final class Mailbox: Sendable {
             guard var s = scene else { return }
             scene = nil // taken out, not copied: two of them would mean copying all footprints in every picture
             for _ in 0..<steps { s.step(gone / Double(steps)) }
-            let p = s.picture(layer.drawableSize.width / layer.drawableSize.height); scene = s; sound.tell(s.heard); shine(s)
+            let p = s.picture(layer.drawableSize.width / layer.drawableSize.height); scene = s; sound.tell(s.hears); shine(s)
             guard let drawable = layer.nextDrawable() else { return }
             let commands = try renderer.draw(p, to: drawable.texture), box = mailbox
             commands.addCompletedHandler { @Sendable c in box.done(c.status == .completed ? nil : c.error.map { "\($0)" }) }

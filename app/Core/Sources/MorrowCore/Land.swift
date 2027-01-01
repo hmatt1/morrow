@@ -109,6 +109,8 @@ public struct Tracks: Sendable {
         for (k, w) in found { wear(at: k, UInt8(max(Double(bytes[k * 2 + 1]), min(1, w * 1.6) * 255))) }
     }
     mutating func wear(at i: Int, _ worn: UInt8) { bytes[i * 2 + 1] = worn; touch(i) }
+    /// Whoever draws this may still have the tracks of another world that was here before.
+    mutating func all() { dirty = (0, 0, Self.n - 1, Self.n - 1) }
     /// Nobody has ever gone there.
     mutating func forget() { for i in 0..<(Self.n * Self.n) where bytes[i * 2 + 1] > 0 { wear(at: i, 0) } }
     mutating func step(_ dt: Double) {
