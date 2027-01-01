@@ -116,9 +116,13 @@ public struct StandIn: Life, Codable {
     private mutating func take(_ r: Request) {
         if seen.beings.isEmpty || seen.beings[0].death != nil { return }
         if r.kind == .saw { for i in seen.beings[0].ails.indices where seen.beings[0].ails[i].illness == r.illness { seen.beings[0].ails[i].seen = true }; return }
+        if [.lifts, .lays, .gives].contains(r.kind), let i = seen.things.firstIndex(where: { $0.id == r.which }) {
+            if let now = seen.beings[0].activity, now.thing == r.which { over(now, .interrupted) }
+            seen.things[i].heldBy = r.kind == .lifts ? Seen.caretaker : r.kind == .gives ? r.other : nil; if let p = r.place { seen.things[i].place = p }; return
+        }
         guard let a = r.act else { if let n = r.name { seen.beings[0].name = n }; return }
         switch r.kind {
-        case .name, .comes, .goes, .saw, .finds: break
+        case .name, .comes, .goes, .saw, .finds, .lifts, .lays, .gives: break
         case .stop: if let now = seen.beings[0].activity, now.action == a.rawValue { over(now, seen.now - now.began >= 20 ? .completed : .interrupted) }
         case .act:
             let asleep = seen.beings[0].activity?.action == "Action_Sleep"

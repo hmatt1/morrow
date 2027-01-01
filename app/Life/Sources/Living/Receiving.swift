@@ -92,7 +92,7 @@ struct Receiving {
         case .act(let action, let roles, let howWell): act(rules.action(action), roles, howWell)
         case .stop(let agent): stop(agent)
         case .addThing(let kind, let at): world.beginThing(kind, at)
-        case .moveThing(let thing, let at): if world.thing(thing).map({ $0.gone == nil }) ?? false, !goesIntoItself(thing, at) { carry(thing, at) }
+        case .moveThing(let thing, let at): if world.thing(thing).map({ $0.gone == nil }) ?? false, !goesIntoItself(thing, at), carry(thing, at) { takenOff(thing, at.holder) }
         case .removeThing(let thing): if let one = world.thing(thing), one.gone == nil { world.setAside(one, second) }
         case .addPlace(let kind, let home): openPlace(kind, home)
         case .addPassage(let kind, let one, let other): if let a = world.place(one), let b = world.place(other), a.home == b.home { join(kind, one, other) }
@@ -108,6 +108,11 @@ struct Receiving {
         case .confirmAbsence: break  // nothing to do in here: the stepper looks for it before it crosses a long gap
         case .warningSeen(let key, let illness, let onset): warningSeen(key, illness, onset)
         }
+    }
+
+    /// What was given to somebody with an act, and is taken from them by hand, doesn't go on doing what that act left behind. FINDINGS:taken-off
+    private func takenOff(_ thing: EntityID, _ holder: EntityID) {
+        world.afterEffects.removeAll { $0.roles.thing == thing && $0.receiver != holder && $0.receiver == $0.roles.other && rules.action($0.action).moves == .thingToOther }
     }
 
     private func key(_ serial: EntityID) -> String { "\(world.worldKey)/\(world.branch)/\(serial)" }

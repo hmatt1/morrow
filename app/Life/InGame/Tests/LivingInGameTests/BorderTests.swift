@@ -187,3 +187,68 @@ private func hold(_ l: inout Lived) {
     berlin.live(until: now + 86_400); auckland.live(until: now + 86_400)
     #expect(berlin.seen.beings != auckland.seen.beings)
 }
+
+/// What one can do is known beforehand, what came of it afterwards, each by its request. And a finger takes the blanket off again.
+@Test func askedBeforehandAndAnswered() throws {
+    var l = try begun(); l.live(until: now + 600)
+    let b = l.seen.beings[0], blanket = try #require(l.seen.things.first { $0.kind == "ThingKind_Blanket" }), wrap = try #require(b.offer(.wrapUp, thing: blanket.kind))
+    #expect(wrap.end == nil && wrap.which == blanket.id && b.offer(.warmEgg) == nil && b.wrapped.isEmpty)
+    #expect(Set(b.offers.map(\.act)).isSuperset(of: Act.allCases.filter { $0 != .warmEgg }), "every act there is, but for that with an egg")
+    let on = Request.act(.wrapUp, other: b.id, thing: blanket.kind, which: blanket.id, at: now + 601), enough = Request.stop(.wrapUp, other: b.id, at: now + 621)
+    l.ask(on); l.ask(enough); l.live(until: now + 610)
+    let going = try #require(l.seen.answers.first { $0.id == on.id })
+    #expect(going.kind == .act && going.act == .wrapUp && going.end == nil && going.activity == l.seen.beings[0].activity?.id && going.thing == blanket.id)
+    l.live(until: now + 700)
+    #expect(l.seen.beings[0].wrapped == [.init(thing: blanket.id, act: .wrapUp, until: now + 621 + 1800)] && l.seen.beings[0].offer(.wrapUp, thing: blanket.kind)?.makesSense == false)
+    let off = Request.lays(blanket.id, at: now + 701); l.ask(off); l.live(until: now + 703)
+    #expect(l.seen.applied.contains(off.id) && l.seen.answers.first { $0.id == off.id }?.end == .completed)
+    #expect(l.seen.beings[0].wrapped.isEmpty && l.seen.things.first { $0.id == blanket.id }?.heldBy == nil)
+    #expect(try JSONDecoder().decode(Seen.self, from: JSONEncoder().encode(l.seen)) == l.seen)
+}
+
+/// How long a touch waits for an answer, by the clock. A finger comes at any moment of a second. What was asked for is lived at once if the app lives the second
+/// it is in, and no later one sees another life by it: each request keeps its second.
+@Test func aTouchIsAnsweredAtOnce() throws {
+    var waits: [String: [Double]] = [:], kept = 0, made = 0
+    for name in ["gentle", "called"] { for i in 0..<40 {
+        var was = try begun(name)
+        let at = was.seen.now + 1800 + Second(i) * 97, part = Double(i % 10) / 10 + 0.05  // the finger comes at `at` and a part of a second
+        was.live(until: at); var soon = was
+        let pet = was.seen.beings[0].id, call = Request.act(.call, other: pet, at: at), before = was.seen.beings[0].activity?.id
+        was.ask(call); soon.ask(call)
+        // As it was: a second is lived when it is over.
+        func answers(_ b: Being) -> Bool { b.activity?.answers == "Action_Call" && b.activity?.id != before }
+        for s in 1...3 { was.live(until: at + Second(s)); if answers(was.seen.beings[0]) { waits["was", default: []].append(Double(s) - part); break } }
+        // And as it can be: the second it is in is lived as soon as something is asked for, and what it has made up its mind to do is seen.
+        soon.live(until: at + 1)
+        #expect(soon.seen.applied.contains(call.id))
+        let next = soon.seen.beings[0].next
+        for s in 1...3 { soon.live(until: at + Second(s)); if answers(soon.seen.beings[0]) { waits["act", default: []].append(Double(s) - part); if next?.answers != nil { waits["mind", default: []].append(0) }; break } }
+        if let next, next.answers != nil { made += 1; soon.live(until: next.began + 1); if soon.seen.beings[0].activity?.action == next.action { kept += 1 } else { print("seen doing: came to nothing:", next.action, next.began - at, soon.seen.beings[0].activity?.action ?? "-", soon.seen.outcomes.suffix(2).map { "\($0.action) \($0.end)" }) } }
+        was.live(until: at + 600); soon.live(until: at + 600)
+        let same = try was.saved() == soon.saved()
+        #expect(was.seen == soon.seen && same, "the very same life")
+    } }
+    func said(_ a: [Double]?) -> String { let s = (a ?? []).sorted(); return s.isEmpty ? "-" : String(format: "%.2f to %.2f s, %d times", s[0], s.last!, s.count) }
+    print("seen doing: answers to a call until now \(said(waits["was"])); known beforehand \(waits["mind"]?.count ?? 0) times, and \(kept) of \(made) came to be")
+    #expect(made > 10 && kept * 10 >= made * 9 && waits["mind"]?.count == waits["was"]?.count)
+}
+
+/// The same with the app's own way of talking to life, at every twentieth of a second, and fingers that come alone or several within a second.
+@Test func aFingerAndAClock() async throws {
+    for soon in [false, true] {
+        let life = try begun(), pet = life.seen.beings[0].id, k = Keeper(life), zero = Double(life.seen.now) + 600
+        var lived = life.seen.now, open: [(id: Ticket, at: Double, alone: Bool)] = [], alone: [Double] = [], quick: [Double] = [], last = -9.0, ahead = 0.0
+        for tick in 0..<12_000 {
+            let clock = zero + Double(tick) * 0.05, now = Second(clock); var letters: [Request] = []
+            if tick % 97 == 0 || (tick % 485 > 388 && tick % 7 == 0) { let r = tick % 2 == 0 ? Request.act(.praise, other: pet, at: now) : .act(.raiseHand, other: pet, at: now); letters = [r]; open.append((r.id, clock, clock - last > 2)); last = clock }
+            if letters.isEmpty && now <= lived { continue }
+            for r in letters { await k.ask(r) }
+            let seen = await k.catchUp(until: soon ? k.soon(now) : now); lived = now; ahead = max(ahead, Double(seen.now) - clock)
+            open.removeAll { o in guard seen.applied.contains(o.id) else { return false }; if o.alone { alone.append(clock - o.at) } else { quick.append(clock - o.at) }; return true }
+        }
+        print(String(format: "seen doing: %@: a touch alone is lived after %.2f s at most, one of several after %.2f s at most. Life is %.2f s ahead at most. %d and %d of them", soon ? "the second it is in" : "only what is over", alone.max()!, quick.max()!, ahead, alone.count, quick.count))
+        #expect(await k.lost.isEmpty && open.count < 2 && alone.count > 50 && quick.count > 50)
+        if soon { #expect(alone.max()! == 0 && quick.max()! < 1 && ahead <= 2) }
+    }
+}

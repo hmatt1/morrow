@@ -19,10 +19,13 @@ extension Look {
     func isTaken(_ thing: EntityID, except me: EntityID) -> Bool {
         func uses(_ one: Activity?) -> Bool { guard let one, one.roles.thing == thing || one.roles.tool == thing else { return false }; return rules.action(one.action).exclusive }
         for c in world.living where c.id != me && uses(c.doing) { return true }
-        for c in world.caretakers where c.id != me && uses(c.doing) { return true }
+        for c in world.caretakers where c.id != me && (uses(c.doing) || isInHand(thing, of: c.id)) { return true }
         return false
     }
+    /// Whether a caretaker has picked it up. Nobody else can use it then. FINDINGS:in-hand
+    private func isInHand(_ thing: EntityID, of who: EntityID) -> Bool { thing != nobody && world.thing(thing)?.at.holder == who }
     func uses(_ agent: EntityID, _ thing: EntityID) -> Bool {
+        if world.isCaretaker(agent) && isInHand(thing, of: agent) { return true }
         guard let one = world.creature(agent)?.doing ?? world.caretaker(agent)?.doing, thing != nobody, one.roles.thing == thing || one.roles.tool == thing else { return false }
         return rules.action(one.action).exclusive
     }

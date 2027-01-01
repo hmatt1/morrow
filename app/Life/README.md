@@ -11,6 +11,7 @@ code is what Python names as well: the systems, the components, and the kinds of
 | Where | What | In Python |
 | --- | --- | --- |
 | `Sources/Living/Household.swift` | **Begin here.** What the game holds in its hand: a world, its diaries, wishes and receipts, a save. `Shown` is what there is to see | `players.py`, App |
+| `Answers.swift` | What one can do right now and why not, what came of it, and things moved by hand | nothing: only for showing |
 | `Looks.swift` | How somebody looks, and how they looked at each age | nothing yet: Portraying isn't built |
 | `Stepper.swift` | The seconds at which something can begin or end, and the order of the systems | `stepper.py` |
 | `Receiving.swift`, `Acting.swift` | Inputs; Starting and Resolving | `receiving.py`, `acting.py` |
@@ -141,6 +142,16 @@ to the tests.
 - **Ahead:** a copy lives on for three days (`Keeper.ahead`). Lives are values: whoever goes on gets a household of its own.
 - **Things:** a request can name the kind (`thing`) or the very one (`which`). Without `which` life takes the one its pet loves most, one that lies where
   it is, or a new one. A new one is there one second later, and the act begins then.
+- **Beforehand:** `Being.offers` has every act one could do with it at this moment, each with every kind of thing that is good for it. `end` says that it would be declined or fail, `why` for what reason, in names of the ontology. Without an `end`
+  it can be done, and a `why` says that there is no use in it: it is asleep and sees no sign, it has that blanket already, it isn't cold. `makesSense` is both. It goes by the very tests by which life then decides, and a test asks for everything
+  that is offered and holds it to its word. An act that isn't there, such as warming somebody who has hatched, can't be done at all.
+- **Afterwards:** `Seen.answers` has every request by its ticket from its second on, and for a minute after it was over: the activity it became, how it ended and why, what it has done to somebody so far (`came`), what they have learned (`learned`:
+  that an apple fills, that you calm them, that lying down when a hand goes up is praised), until when it goes on doing them good, and what anybody has done since with a thing that was laid down (`did`). `isSeen`: that state can be seen.
+- **Moved by hand:** `Request.lifts`, `lays` and `gives` move any thing. In the hand it is held by `Seen.caretaker`, and nobody else can use it. One hand has one thing: what was in it is laid down where it is. A place is meant by its kind in the
+  country the thing is in, and of several the nearest. Whoever was busy with the thing stops, and whoever sits in it is carried along. Whoever goes lays it down. A ball that is thrown is `lays` where it lands, or `playCatch` with `which` if they play.
+- **Who has the blanket:** `Being.wrapped` says so. It lies on somebody from the end of `wrapUp` until half an hour later or until a hand takes it, whatever `heldBy` says: a pet puts out of its hands within seconds what it doesn't need for
+  what it does next.
+- **How soon:** a request keeps its second. `Keeper.soon` lives that second at once, and `Being.next` is what somebody has made up their mind to do, a second before they do it (section 6) or for as long as they take to get there.
 - **What is done with it** is only its `activity` if that takes its hands. Whoever is praised, or sees a raised hand, goes on with their own.
 - **Days:** one `Experience` a day, with all lines of the diary. What the diary has no words for stays out of it.
 - **Coming and going.** Whoever plays is there from a world's first second. `comes` puts them where one comes into that country, `goes` takes them out of it, and whatever they were doing ends. While they are

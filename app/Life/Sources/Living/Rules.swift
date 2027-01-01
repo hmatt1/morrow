@@ -58,6 +58,8 @@ struct Test {
     var starts = 0, ends = Int.max, since = Since.hatching
     var dimension = 0, firsthand = false, wanted = false
     var list: TestList = 0..<0
+    /// The stage or the circumstance, for whoever has to say why.
+    var def: Def = none
 }
 
 struct Factor {
@@ -605,14 +607,14 @@ public final class Rules: @unchecked Sendable {
                 if let most = e["atMost"].number { t.most = most; t.hasMost = true }
             case "StageTest":
                 let stage = book[def(e["duringStage"])]
-                t.kind = .stage; t.since = since(stage["countsFrom"]); t.starts = secondsIn(stage["startsAtDay"].number ?? 0); t.ends = stage["endsAtDay"].number.map(secondsIn) ?? Int.max
+                t.kind = .stage; t.def = def(e["duringStage"]); t.since = since(stage["countsFrom"]); t.starts = secondsIn(stage["startsAtDay"].number ?? 0); t.ends = stage["endsAtDay"].number.map(secondsIn) ?? Int.max
             case "LastDaysTest": t.kind = .lastDays; t.wanted = e["nearItsEnd"].flag ?? true
             case "ExpectationTest": t.kind = .expects; t.dimension = dimension(e["expects"]); t.about = role(e["about"]); t.firsthand = e["firsthand"].flag ?? false
             case "CircumstanceTest":
                 t.kind = .circumstance
                 let d = def(e["circumstance"])
                 if circumstances[d] == nil { circumstances[d] = 0..<0; circumstances[d] = tests(book[d]["onlyWhen"]) }
-                t.list = circumstances[d]!
+                t.list = circumstances[d]!; t.def = d
             case "AnyOfTest": t.kind = .anyOf; t.list = tests(e["anyOf"])
             case "NoneOfTest": t.kind = .noneOf; t.list = tests(e["noneOf"])
             default: wrong("there is no test \(e["@class"].text ?? "?")")
