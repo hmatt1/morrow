@@ -1,0 +1,459 @@
+"""Records lives that the Swift package has to live again, and helps to find out where it doesn't.
+
+    uv run python app/Life/tools/golden.py write                 records all of them anew (after a change to the ontology or to simulation/)
+    uv run python app/Life/tools/golden.py write gentle blanket  only these
+    uv run python app/Life/tools/golden.py diary                 and what Python writes into the diaries of some
+    uv run python app/Life/tools/golden.py numbers               what the arithmetic comes to, for the tests of it
+    uv run python app/Life/tools/golden.py at gentle 5400        Python's whole save at that second
+    uv run python app/Life/tools/golden.py steps gentle 600      a print of the save at every boundary up to there
+    uv run python app/Life/tools/golden.py differ gentle 5400 swift.json    where Swift's save at that second is another
+
+A life is what the world began with, or a save it goes on from, and every input there was. What came of it is a print (SHA-256) of the
+whole save at chosen seconds. The text that is printed has every component of everybody, and every number with all its digits. So one print
+says that all of it is the same, to the last bit.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import random
+import struct
+import sys
+import time
+from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
+from typing import Any
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from export_rules import RESOURCES  # noqa: E402
+
+from simulation import numbers as n  # noqa: E402
+from simulation.diary import Diary  # noqa: E402
+from simulation.feeling import last_date, last_month  # noqa: E402
+from simulation.numbers import DAY, HOUR, MINUTE  # noqa: E402
+from simulation.players import App, Player, habits  # noqa: E402
+from simulation.rules import date_of, day_of  # noqa: E402
+from simulation.stepper import Life, new_world, rules_of  # noqa: E402
+from simulation.stories import FOLDER as STORIES  # noqa: E402
+from simulation.stories import Telling  # noqa: E402
+from simulation.world import WORLD  # noqa: E402
+
+FOLDER = Path(__file__).resolve().parents[1] / "Tests" / "LivingTests" / "Golden"
+
+# Who comes, to whom, where and when. `closes`: the app is closed at these seconds and the world goes on from its save.
+PLAYED: dict[str, dict[str, Any]] = {
+    "gentle": {"player": "gentle", "seed": 7, "date": "2026-04-01", "days": 6},
+    "two-in-winter": {"player": "playful", "seed": 11, "date": "2026-12-19", "days": 5, "pets": 2},
+    "nobody-comes": {"player": "nobody", "seed": 3, "date": "2026-08-20", "days": 12},
+    "burrow": {"player": "cuddler", "seed": 21, "date": "2026-10-10", "days": 5, "pets": 3, "home": "HomeKind_Burrow"},
+    "heights": {"player": "weekends", "seed": 5, "date": "2027-01-15", "days": 5, "pets": 2, "home": "HomeKind_Heights"},
+    "cottage": {"player": "trainer", "seed": 9, "date": "2026-06-15", "days": 5, "pets": 1, "home": "HomeKind_Cottage"},
+    "crowd": {"player": "playful", "seed": 13, "date": "2026-07-01", "days": 3, "pets": 8, "home": "HomeKind_Cottage"},
+    "it-starves": {"player": "watcher", "seed": 4, "date": "2026-05-05", "days": 9},
+    "somebody-else": {"player": "holiday", "seed": 17, "date": "2026-09-01", "days": 16},
+    "storms": {"player": "forgetful", "seed": 31, "date": "2026-05-20", "days": 20},
+    "a-whole-life": {"player": "cuddler", "seed": 2, "date": "2026-03-01", "days": 190, "every": 10},
+    "closed-often": {
+        "player": "gentle",
+        "seed": 8,
+        "date": "2026-04-01",
+        "days": 4,
+        "pets": 2,
+        "closes": [3, 631, 7200, 30001, 90000, 170017, 260000, 300123],
+    },
+}
+TOLD = {
+    "apple": 1,
+    "birthday": 1,
+    "blanket": 3,
+    "door": 1,
+    "eyed-ears": 1,
+    "last-apple": 1,
+    "left-alone": 1,
+    "midwinter": 2,
+    "old-tricks": 1,
+    "race": 2,
+    "raised-hand": 1,
+    "second-pair": 1,
+    "siblings": 1,
+    "stove": 1,
+    "time-away": 1,
+    "touch": 1,
+    "two-eggs": 2,
+    "watching": 2,
+    "well-fed": 1,
+    "wing": 1,
+}
+LONGEST = 6 * DAY  # of a story. What comes later is there in the lives that are played
+SPECIAL = ("everything-asked",)
+DIARIES = ("gentle", "two-in-winter", "it-starves", "somebody-else", "storms", "everything-asked")  # whose diaries are recorded as well
+
+
+def lives() -> list[str]:
+    return [*PLAYED, *TOLD, *SPECIAL]
+
+
+def print_of(life: Life) -> str:
+    return hashlib.sha256(life.world.text().encode()).hexdigest()
+
+
+def rules_print() -> str:
+    """Of the definitions the Swift package has. Run export_rules.py before this if the ontology has changed."""
+    return json.loads((RESOURCES / "rules.json").read_text(encoding="utf-8"))["fingerprint"]
+
+
+def listening(life: Life, asked: list[dict[str, Any]]) -> None:
+    """Writes down whatever is asked of a life from now on."""
+    ask = life.ask
+
+    def listen(payload: dict[str, Any], second: int, sequence: int = 0, input_id: str | None = None) -> None:
+        asked.append({"inputId": input_id, "second": second, "sequence": sequence, "payload": payload})
+        ask(payload, second, sequence, input_id)
+
+    life.ask = listen  # type: ignore[method-assign]
+
+
+def begun(app: App) -> list[dict[str, Any]]:
+    pending = app.life.world.t["PendingInputs"][WORLD]["pendingInputs"].values()
+    return [{k: one[k] for k in ("inputId", "second", "sequence", "payload")} for one in pending]
+
+
+def origin(app: App) -> dict[str, Any]:
+    return {"origin": app.life.world.t["Origin"][WORLD], "offset": 0}
+
+
+def played(how: dict[str, Any]) -> dict[str, Any]:
+    rules = rules_of()
+    start = {**habits()["start"], "createdAt": day_of(how["date"]) * DAY + 8 * HOUR}
+    if "home" in how:
+        start |= {"home": how["home"], "in": rules.book[how["home"]]["opensWith"][0]}
+    app = App.begin(rules, how["seed"], start, how.get("pets", 1), Player.helpers(how["player"]))
+    asked = begun(app)
+    listening(app.life, asked)
+    Player(app, how["player"], how["seed"]).live(how["days"])
+    days = range(1, how["days"] + 1, how.get("every", 1))
+    moments = [1, 60, 600, HOUR, 6 * HOUR, 6 * HOUR + 1234, *(day * DAY + shift for day in days for shift in (0, 40000))]
+    return {**origin(app), "inputs": asked, "moments": [m for m in moments if m <= app.life.now], "closes": how.get("closes", [])}
+
+
+def real_numbers(value: Any, name: str = "") -> Any:
+    """A save in which every number is of the sort its field has in the schema. Stories are written by hand and say 0 where 0.0 is meant,
+    and Python carries that along. It changes no life, only how the number is written."""
+    if isinstance(value, dict):
+        return {key: real_numbers(one, name if name in REAL else key) for key, one in value.items()}
+    if isinstance(value, list):
+        return [real_numbers(one, name) for one in value]
+    return float(value) if name in REAL and isinstance(value, int) and not isinstance(value, bool) else value
+
+
+REAL = {field for c in rules_of().book.classes.values() for field, f in c["fields"].items() if f["range"] == "double"}
+
+
+class Enough(Exception):
+    pass
+
+
+def told(name: str, seed: int) -> dict[str, Any]:
+    """One life of a story of the ontology. It begins as a save, and so can begin anywhere in a life, also as an egg."""
+    telling = Telling(json.loads((STORIES / f"{name}.jsonld").read_text(encoding="utf-8")), rules_of(), seed)
+    begins, asked = real_numbers(json.loads(telling.life.world.text())), []
+    listening(telling.life, asked)
+    first = telling.life.now
+
+    def until_enough(life: Life) -> None:
+        if life.now > first + LONGEST:
+            raise Enough
+
+    telling.life.watchers.append(until_enough)
+    try:
+        telling.live()
+    except Enough:
+        pass
+    last = min(telling.life.now, first + LONGEST)
+    asked = [one for one in asked if one["second"] <= last]
+    far = last - first
+    moments = sorted({first + 1, first + 60, *(first + far * part // 12 for part in range(1, 13))})
+    return {
+        "begins": begins,
+        "inputs": asked,
+        "moments": [m for m in moments if m <= last],
+        "closes": [first + far // 3, first + far // 2 + 7],
+    }
+
+
+def everything_asked() -> dict[str, Any]:
+    """A day in which a player asks for every sort of thing there is, also for what comes to nothing."""
+    rules = rules_of()
+    start = {**habits()["start"], "createdAt": day_of("2026-04-01") * DAY + 8 * HOUR}
+    app = App.begin(rules, 7, start, 2, 2)
+    asked = begun(app)
+    listening(app.life, asked)
+    world, (owner, other), (pet, second) = app.life.world, app.life.world.ids("Caretaker"), app.pets()
+    things = {app.t["ThingKind"][thing]: thing for thing in world.alive("Thing")}
+    ball, blanket, box = (things[f"ThingKind_{name}"] for name in ("Ball", "Blanket", "CardboardBox"))
+    places, home = world.ids("Place"), world.ids("Home")[0]
+    who = {"doer": owner, "other": pet}
+    for minute, payload in (
+        (10, {"action": "Action_SpoonFeed", "participants": who}),
+        (10, {"action": "Action_HoldClose", "participants": {"doer": other, "other": second}}),
+        (15, {"action": "Action_PlayCatch", "participants": {**who, "thing": ball}, "howWell": 0.8}),
+        (19, {"stops": owner}),
+        (20, {"action": "Action_GiveMedicine", "participants": {**who, "doer": other}}),
+        (21, {"action": "Action_WrapUp", "participants": {**who, "thing": blanket}}),
+        (27, {"stops": owner}),
+        (30, {"movesCreature": pet, "location": {"insideThing": box}}),
+        (33, {"movesThing": box, "location": {"inPlace": places[2]}}),
+        (34, {"movesThing": box, "location": {"insideThing": box}}),
+        (40, {"addsThing": "ThingKind_Apple", "location": {"inPlace": world.place_of(pet)}}),
+        (41, {"addsThing": "ThingKind_Ball", "location": {"heldBy": second}}),
+        (50, {"establishes": "HomeKind_Cottage"}),
+        (51, {"establishes": "HomeKind_Burrow"}),
+        (52, {"establishes": "HomeKind_Burrow"}),
+        (55, {"addsPlace": "PlaceKind_Snowfield", "toHome": home}),
+        (60, {"newPolicy": "HomePolicy_Family", "toHome": home}),
+        (61, {"founds": "Species_Morrow", "location": {"inPlace": places[0]}}),
+        (65, {"action": "Action_CallRace", "participants": who, "howWell": 0.6}),
+        (66, {"action": "Action_BrushCoat", "participants": who}),
+        (70, {"action": "Action_BrushCoat", "participants": {**who, "tool": ball}}),
+        (75, {"addsThing": "ThingKind_Brush", "location": {"inPlace": places[1]}}),
+        (80, {"names": second, "petName": 'Käfer "the" Ж 🐞\n'}),
+        (95, {"action": "Action_RaiseHand", "participants": who}),
+        (97, {"movesCreature": pet, "location": {"inPlace": places[1]}}),
+        (100, {"seenOn": app.t["Identity"][pet], "illness": "Illness_Cold", "onsetSecond": 5}),
+        (130, {"localOffset": 3600}),
+        (150, {"action": "Action_Cuddle", "participants": who}),
+        (200, {"removesThing": ball}),
+        (201, {"action": "Action_PlayCatch", "participants": {**who, "thing": ball}}),
+        (210, {"action": "Action_DressWounds", "participants": {**who, "other": second}}),
+        (700, {"localOffset": -7200}),
+        (900, {"action": "Action_Cuddle", "participants": {"doer": owner, "other": second}}),
+    ):
+        app.ask(payload, minute * MINUTE + 7)
+    app.life.advance(70 * MINUTE)
+    # A place and a passage whose ids are only known by now.
+    snow = world.ids("Place")[-1]
+    app.ask({"addsPassage": "PassageKind_Path", "onePlace": snow, "otherPlace": places[0]}, 71 * MINUTE)
+    cottage = next(p for p in world.ids("Place") if app.t["PlaceKind"][p] == "PlaceKind_Room")
+    app.ask({"movesCreature": second, "location": {"inPlace": cottage}}, 72 * MINUTE)
+    app.ask({"arrivesIn": cottage}, 73 * MINUTE)
+    moments = [1, 2, *range(10 * MINUTE, 240 * MINUTE, 10 * MINUTE), DAY // 2, DAY, 2 * DAY]
+    app.life.advance(2 * DAY + 1)
+    return {**origin(app), "inputs": asked, "moments": moments, "closes": [41 * MINUTE, 97 * MINUTE + 9]}
+
+
+def diaries(name: str) -> str:
+    """What Python writes into the diary of each pet of a recorded life. It is the same words in the same order, or something is another."""
+    golden = recorded(name)
+    watching: list[Diary] = []
+    moments = [one["second"] for one in golden["moments"]]
+    # The diary begins where a player's app does: once everybody has come, and a second after that has a name.
+    for _ in lived(golden, [1, *moments], False, watching=watching):
+        pass
+    days = {str(one.pet): one.days for one in watching}
+    FOLDER.mkdir(parents=True, exist_ok=True)
+    (FOLDER / f"{name}.diary.json").write_text(
+        json.dumps(days, sort_keys=True, indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n"
+    )
+    return f"{name}: {sum(len(one) for one in days.values())} days of a diary"
+
+
+def first_part(name: str) -> dict[str, Any]:
+    if name in PLAYED:
+        return {"about": PLAYED[name], **played(PLAYED[name])}
+    if name in TOLD:
+        return {"about": {"story": name, "seed": TOLD[name]}, **told(name, TOLD[name])}
+    return {"about": {"scripted": name}, **everything_asked()}
+
+
+def go_on(saved: dict[str, Any], mend: bool = True) -> Life:
+    """A life from its save. Python forgets how to find what a pet remembers of things elsewhere, because a sighting is told apart
+    by two fields by now and simulation/learning.py still goes by one. With `mend` that is put right from outside, and
+    otherwise it fails. FINDINGS:sightings-after-a-save
+    """
+    life = Life.go_on(saved, rules_of())
+    for who, table in life.world.t["Sightings"].items() if mend else ():
+        life.world.t["Sightings"][who] = {key[0] if isinstance(key, tuple) else key: one for key, one in table.items()}
+    return life
+
+
+def lived(golden: dict[str, Any], moments: list[int], closing: bool, mend: bool = True, watching: list[Diary] | None = None) -> Any:
+    """The same inputs, without anybody who looks. At each of the moments the life."""
+    rules = rules_of()
+    if "begins" in golden:
+        life = go_on(golden["begins"], mend)
+    else:
+        begins = golden["origin"]
+        life = new_world(rules, begins["seed"], begins["createdAt"], golden["offset"], begins["worldKey"])
+    gap = int(rules.world["longestTrustedAbsence"] * HOUR)
+    closes = sorted(golden["closes"]) if closing else []
+    waiting = sorted(golden["inputs"], key=lambda one: (one["second"], one["sequence"]))
+
+    def ahead(until: int) -> None:
+        nonlocal life
+        while closes and closes[0] < until:
+            life.advance(closes.pop(0))
+            life = go_on(json.loads(life.world.text()), mend)
+        while (life.now or 0) + gap < until:
+            life.advance(life.now + gap)
+        life.advance(until)
+
+    for moment in moments:
+        while waiting and waiting[0]["second"] <= moment:
+            one = waiting.pop(0)
+            ahead(one["second"])
+            life.ask(one["payload"], one["second"], one["sequence"], one["inputId"])
+        ahead(moment + 1)
+        if watching is not None and not watching:
+            watching += [Diary(life, pet) for pet in life.world.alive("Creature")]
+        yield moment, life
+
+
+def write(name: str) -> str:
+    began = time.perf_counter()
+    golden = first_part(name)
+    closed: str | None = None
+    if golden["closes"]:
+        # With the app closed in between it has to be the same life in Python, too. Where it isn't, that is for FINDINGS.md.
+        try:
+            open_ones = [print_of(life) for _, life in lived(golden, golden["moments"], False)]
+            closed_ones = [print_of(life) for _, life in lived(golden, golden["moments"], True)]
+            if open_ones != closed_ones:
+                raise AssertionError(f"{name} comes out otherwise when the app is closed")
+            for _ in lived(golden, golden["moments"], True, mend=False):
+                pass
+        except (KeyError, TypeError) as error:
+            closed = f"Python fails after the app was closed: {type(error).__name__}: {error}"
+    found = [{"second": moment, "print": print_of(life)} for moment, life in lived(golden, golden["moments"], False)]
+    whole = {**golden, "rules": rules_print(), "moments": found}
+    FOLDER.mkdir(parents=True, exist_ok=True)
+    (FOLDER / f"{name}.json").write_text(json.dumps(whole, sort_keys=True, separators=(",", ":")) + "\n", encoding="utf-8", newline="\n")
+    took = f"{time.perf_counter() - began:.0f} s{'. ' + closed if closed else ''}"
+    return f"{name}: {len(golden['inputs'])} inputs, {len(found)} moments, {took}"
+
+
+def recorded(name: str) -> dict[str, Any]:
+    path = Path(name) if name.endswith(".json") else FOLDER / f"{name}.json"
+    golden = json.loads(path.read_text(encoding="utf-8"))
+    return {"offset": 0, "closes": [], **golden}
+
+
+def numbers() -> str:
+    """What the arithmetic comes to here, for the tests of it there. Every number as its bits."""
+    chance = random.Random(1)
+
+    def bits(x: float) -> str:
+        return struct.pack(">d", x).hex()
+
+    def table(does: Any, given: list[float]) -> list[list[str]]:
+        return [[bits(x), bits(does(x))] for x in given]
+
+    some = [chance.uniform(0, 1) for _ in range(300)]
+    texts = [
+        0.0,
+        1.0,
+        0.1,
+        1e-4,
+        1e-5,
+        12345678.9,
+        5e-324,
+        1.7976931348623157e308,
+        1e15,
+        1e16,
+        123456789012345680.0,
+        2.0**53,
+        1e22,
+        -0.5,
+        -1e-7,
+    ]
+    texts += [chance.uniform(-1, 1) * 10.0 ** chance.randint(-30, 25) for _ in range(400)]
+    days = [-1, 0, 59, 11016, 19782, 20544, 20908, *(chance.randint(0, 80000) for _ in range(100))]
+    months = [(day_of("2026-01-31"), 1, day_of(f"2026-{m:02}-{d:02}")) for m in range(2, 13) for d in (1, 27, 28)]
+    months += [(day_of("2024-02-29"), 12, chance.randint(19782, 23000)) for _ in range(30)]
+    dates = [
+        ("12-21", day_of("2026-12-20")),
+        ("12-21", day_of("2026-12-21")),
+        ("02-29", day_of("2027-03-01")),
+        ("02-29", day_of("2028-03-01")),
+    ]
+    found = {
+        "exp2": table(
+            n.exp2, [0.0, -1070.0, -1071.0, -1060.3, -1030.7, 0.5, -0.5, *(chance.uniform(-60, 4) for _ in range(300)), *(-x for x in some)]
+        ),
+        "ln": table(n.ln, [1.0, 0.5, 2.0, 1e-300, 5e-324, 1e300, *some, *(x * 1e-9 for x in some)]),
+        "turn_cos": table(n.turn_cos, [0.0, 0.125, 0.25, 0.375, 0.5, 0.75, 1.0, *(chance.uniform(-3, 3) for _ in range(300))]),
+        "triangle": table(n.triangle, some),
+        "gumbel": table(n.gumbel, [0.5 / 2**52, 1 - 0.5 / 2**52, *some]),
+        "drawn": [
+            [list(a), bits(n.drawn(*a))]
+            for a in (
+                (7, "System_Deciding", 61, 9, "chooses", "Action_Hop", 0, 0, 0, 0),
+                ("Ünïcode 🐞", -5, ""),
+                ("x" * 300, 1),
+                ("a" * 55,),
+                ("a" * 56,),
+                ("a" * 64,),
+            )
+        ],
+        "texts": [[bits(x), repr(x)] for x in texts],
+        "days": [[d, date_of(d).isoformat()] for d in days],
+        "months": [[a, e, t, last_month(date_of(a).isoformat(), e, t)] for a, e, t in months],
+        "dates": [[*map(int, d.split("-")), t, last_date(d, t)] for d, t in dates],
+    }
+    (FOLDER / "numbers.json").write_text(json.dumps(found, separators=(",", ":")) + "\n", encoding="utf-8", newline="\n")
+    return f"{sum(len(one) for one in found.values())} numbers"
+
+
+def differences(was: Any, now: Any, where: str = "") -> Any:
+    if isinstance(was, dict) and isinstance(now, dict):
+        for key in sorted({*was, *now}):
+            if key not in was or key not in now:
+                yield f"{where}/{key}: only in {'Python' if key in was else 'Swift'}: {str(was.get(key, now.get(key)))[:200]}"
+            else:
+                yield from differences(was[key], now[key], f"{where}/{key}")
+    elif isinstance(was, list) and isinstance(now, list):
+        if len(was) != len(now):
+            yield f"{where}: {len(was)} in Python and {len(now)} in Swift"
+        for i, (a, b) in enumerate(zip(was, now)):
+            yield from differences(a, b, f"{where}[{i}]")
+    elif was != now or type(was) is not type(now):
+        yield f"{where}: {was!r} in Python and {now!r} in Swift"
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("does", choices=("write", "at", "steps", "differ", "diary", "numbers"))
+    parser.add_argument("what", nargs="*")
+    args = parser.parse_args()
+    if args.does == "write":
+        with ProcessPoolExecutor() as pool:
+            for line in pool.map(write, args.what or lives()):
+                print(line, flush=True)
+        return
+    if args.does == "numbers":
+        print(numbers())
+        return
+    if args.does == "diary":
+        with ProcessPoolExecutor() as pool:
+            for line in pool.map(diaries, args.what or DIARIES):
+                print(line, flush=True)
+        return
+    golden, second = recorded(args.what[0]), int(args.what[1])
+    if args.does == "steps":
+        first = golden["begins"]["components"]["Clock"]["0"]["lastBoundary"] if "begins" in golden else 0
+        for moment, life in lived(golden, list(range(first, second + 1)), False):
+            if life.now == moment:
+                print(moment, print_of(life))
+        return
+    _, life = next(iter(lived(golden, [second], False)))
+    if args.does == "at":
+        sys.stdout.buffer.write(life.world.text().encode())
+        return
+    found = list(differences(life.save(), json.loads(Path(args.what[2]).read_bytes())))
+    print("\n".join(found[:40]) or "the same")
+
+
+if __name__ == "__main__":
+    main()
