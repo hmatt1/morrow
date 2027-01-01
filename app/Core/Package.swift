@@ -8,6 +8,6 @@ let package = Package(
     products: [.library(name: "MorrowCore", targets: ["MorrowCore"])],
     targets: [
         .target(name: "MorrowCore", resources: [.process("Resources")]),
-        .testTarget(name: "MorrowCoreTests", dependencies: ["MorrowCore"], resources: [.process("numbers.json")]),
+        .testTarget(name: "MorrowCoreTests", dependencies: ["MorrowCore"], resources: [.process("numbers.json"), .process("Numbers")]),
     ]
 )

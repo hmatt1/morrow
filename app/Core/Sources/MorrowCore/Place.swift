@@ -8,7 +8,7 @@ public struct Country: Codable, Sendable {
     public let id, name: String, word: Own
     let hours: [Look], air: [Double], cloudy: Double, lamps: Bool, wind: Wind.Kind, sun: [[Double]], shade: [Double]
 
-    public static let all: [Country] = read("countries")
+    public static let all: [Country] = read("countries") + Countries.more
     static func named(_ id: String) -> Country { all.first { $0.id == id } ?? all[0] }
     static func read<T: Decodable>(_ name: String) -> T {
         do { return try JSONDecoder().decode(T.self, from: Data(contentsOf: Bundle.module.url(forResource: name, withExtension: "json")!)) } catch { fatalError("\(name).json: \(error)") }
@@ -55,6 +55,8 @@ public struct Place: Sendable {
     public internal(set) var tracks: Tracks
     /// How high its water stands, if it has some, and between which two places on a bough its blanket hangs.
     var water: Double?, line: (V3, V3)?
+    /// What only this country has (Kit/Setting.swift).
+    public internal(set) var setting: Setting?
     /// What nobody goes through: x, z, radius.
     var blocks: [V3] = []
     var center = (0.0, 0.0), sky = (0.0, 0.0), band = 0.17, disc = 1.0, pale = 0.14, side = 0.0
@@ -62,9 +64,9 @@ public struct Place: Sendable {
     /// Tests ask for the crust of the heath alone.
     public static func make(_ id: String) -> Place {
         let c = Country.named(id)
-        return c.id == "heath" ? heath(c) : wind(c)
+        return Countries.all.first { $0.id == id }?.make(c) ?? (c.id == "heath" ? heath(c) : wind(c))
     }
-    private init(_ c: Country, _ land: Land, _ crust: Crust? = nil) { country = c; self.land = land; self.crust = crust; tracks = Tracks(size: land.size) }
+    init(_ c: Country, _ land: Land, _ crust: Crust? = nil) { country = c; self.land = land; self.crust = crust; tracks = Tracks(size: land.size) }
 
     private mutating func add(_ s: Surface, _ m: Mesh, shadow: Item.Shadow = .none) { solid.append(Item(s, meshes.count, shadow: shadow)); meshes.append(m) }
 

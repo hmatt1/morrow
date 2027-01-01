@@ -10,7 +10,7 @@ private func acts(_ r: [Request]) -> [Act] { r.compactMap { $0.kind == .act ? $0
 @Suite struct Border {
     /// Every act is one of the ontology's for a caretaker, but for those the ontology doesn't have yet.
     @Test func actsAreTheOntologys() throws {
-        let soon = ["Action_Call", "Action_CallTheWind", "Action_WarmAStone"] // written already, and on their way into this branch
+        let soon = ["Action_Call", "Action_CallTheWind", "Action_WarmAStone", "Action_CallTheLights"] // written already, and on their way into this branch
         struct Action: Decodable { let id: String, by: String?; enum CodingKeys: String, CodingKey { case id = "@id", by = "performedBy" } }
         struct File: Decodable { let graph: [Action]; enum CodingKeys: String, CodingKey { case graph = "@graph" } }
         let samples = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../../../ontology/samples")

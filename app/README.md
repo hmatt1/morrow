@@ -77,6 +77,22 @@ pictures and the numbers of the tests, all together.
 Other launch arguments for pictures: `-hour .5`, `-do call,touch,give`, `-page days`, `-words`. With one of them nothing is read from what was saved, and
 nothing written.
 
+**A country is a file of its own.** Wind country and the heath's ground came first and are in `Place.swift`; every other one is asked for by its id and
+brings all it needs, and nothing else knows of it:
+
+| Where | What |
+| --- | --- |
+| `Core/Sources/MorrowCore/Countries/<Name>.swift` | Its land, plants, places, and what happens there: a `Scenery`, which answers to fear and to its word |
+| `Resources/country-<id>.json`, `moments-<id>.json` | Colors by the hour, its word, its lines; its moments. Written by `tools/countries.mjs` |
+| `Morrow/Countries/<Name>.metal` | How its own things look. What it is told besides the frame is one struct, in Swift and in Metal alike |
+| `Countries.all` in `Kit/Setting.swift` | One line |
+| `Core/Sources/MorrowCore/Kit`, `Morrow/Kit` | What several share: plants of any shape (`Growth`), still water that mirrors (`Pond`), lights with a will and motes (`Lights`), and `Scenes`, which draws all of it |
+
+A piece of a country names the functions that draw it, so the renderer needs no new case. `CountriesTests.swift` tests each country there is by itself.
+
+    node app/tools/countries.mjs data <folder of the web version> marsh       # its data, numbers and pictures
+    node app/tools/countries.mjs against <folder of the web version> pictures/moments marsh
+
 **When the phone gets warm** or saves its battery, `Pace.swift` takes away pixels first and then pictures a second. Nobody is told.
 
 **Letters:** Fraunces, under the SIL Open Font License (`Morrow/Fonts/OFL.txt`), cut by `tools/ios/fonts.py`.

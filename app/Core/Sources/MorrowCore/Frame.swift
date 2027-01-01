@@ -75,6 +75,8 @@ public struct Picture: Sendable {
     public var fresh: [Planting.Fresh] = [], tracks: Tracks.Patch?
     /// What has another shape in every picture: the corners of a cloth, where the seeds are, and three rows for each bird.
     public var cloth: [Vertex] = [], seeds: [F4] = [], birds: [F4] = []
+    /// What only this country has (Kit/Setting.swift).
+    public var setting: Setting.Drawn?
     /// The country's shadow map is drawn again only when the light or the place has moved.
     public var shade = false
 }
