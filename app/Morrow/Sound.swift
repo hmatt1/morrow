@@ -60,6 +60,7 @@ private final class Player: @unchecked Sendable { var sounds: Soundscape; init(_
         case .stroked: soft.impactOccurred(intensity: 0.35)
         case .called: light.impactOccurred(intensity: 0.45)
         case .knocked: light.impactOccurred(intensity: 0.8)
+        case .refused: soft.impactOccurred(intensity: 0.5) // once, and dull
         case .answered: // two beats, like a heart
             soft.impactOccurred(intensity: 0.55); Task { try? await Task.sleep(for: .milliseconds(130)); soft.impactOccurred(intensity: 0.9) }
         }

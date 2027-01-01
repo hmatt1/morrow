@@ -194,10 +194,12 @@ final class Mailbox: Sendable {
     /// Somebody is there: the words come back, and stay for a while.
     func touchedNow() { quietSince = max(quietSince, CACurrentMediaTime()); if !shown { shown = true } }
 
-    func down(_ t: Hands.Touch, at time: Double, in size: CGSize) { touchedNow(); if choices.touch { feeling.ready() }; guard let s = scene else { return }; act(hands.down(t, at: time, under: s.under(t.x / size.width, t.y / size.height, finger: 26 / size.height))) }
-    func moved(_ t: Hands.Touch, at time: Double) { touchedNow(); act(hands.moved(t, at: time)) }
-    func up(_ id: Int, at time: Double, height: Double) { act(hands.up(id, at: time, height: height)) }
-    func taken() { act(hands.taken()) }
+    func down(_ t: Hands.Touch, at time: Double, in size: CGSize) { touchedNow(); if choices.touch { feeling.ready() }; guard let s = scene else { return }; let d = hands.down(t, at: time, under: s.under(t.x / size.width, t.y / size.height, finger: 26 / size.height)); point(t, size); act(d) }
+    func moved(_ t: Hands.Touch, at time: Double) { touchedNow(); if let s = view?.bounds.size { point(t, s) }; act(hands.moved(t, at: time)) }
+    func up(_ id: Int, at time: Double, height: Double) { act(hands.up(id, at: time, height: height)); if hands.quiet { scene?.pointsNowhere() } }
+    func taken() { act(hands.taken()); scene?.pointsNowhere() }
+    /// Where the finger is, for whoever feels it there.
+    private func point(_ t: Hands.Touch, _ s: CGSize) { if s.height > 0 { scene?.point(t.x / s.width, t.y / s.height) } }
 
     /// A word at the lower edge, or from VoiceOver, which reaches all of them.
     func say(_ w: Word) {

@@ -24,6 +24,22 @@ import MorrowStandIn
         var (l, s) = scene(); for r in s.act(.give(.blanket), now: now) { l.ask(r) }; for i in 1...8 { l.live(until: now + Second(i)); s.tell(l.seen); for _ in 0..<30 { s.step(1 / 30) } }
         let b = try #require(blanket(s)), f = s.figure!; #expect(s.who?.activity?.action == "Action_WrapUp" && hypot(b.x - f.at.x, b.z - f.at.z) < 0.5 && b.y > f.at.y + 0.1, "\(b - f.at)")
     }
+    /// A hand on it is where the finger is, and it pushes its head up into that. Nobody looks for it in the grass.
+    @Test(arguments: ["known", "hatched"], [true, false]) func itLeansIntoTheHand(_ who: String, _ byFinger: Bool) throws {
+        var (l, s) = scene("wind", who); let f = s.figure!, high = f.headHigh, n = s.world.follow.seen(f.at + V3(sin(f.heading) * f.front * 0.5, f.tall * 0.6, cos(f.heading) * f.front * 0.5))
+        if byFinger { s.point(n.x, n.y); #expect(s.under(n.x, n.y) == .somebody) }; for r in s.act(.touch, now: now) { l.ask(r) }; var least = 9.0, far = 0.0
+        for i in 1...9 { l.live(until: now + Second(i)); s.tell(l.seen); for _ in 0..<30 { s.step(1 / 30); let f = s.figure!, h = s.palm!; least = min(least, f.headHigh); far = max(far, f.balls.map { length(V3($0.x, $0.y, $0.z) - h) - $0.w }.min()!) } }
+        #expect(s.who?.activity?.action == "Action_Cuddle" && least > high * 0.6, "its head was at \(least) of \(high)"); #expect(far < 0.35 * f.tall, "the hand was \(far) off it")
+        let f2 = s.figure!, e = s.world.eye.at - f2.at, off = atan2(e.x, e.z) - f2.heading; #expect(cos(off) > -0.15, "it has its back to us")
+        for r in s.act(.letGo, now: now + 9) { l.ask(r) }; s.pointsNowhere(); s.step(1 / 30); #expect(s.palm == nil)
+    }
+    /// Whoever is full turns away from the apple. That lies in the grass afterwards, and is there for as long as one looks.
+    @Test func aNoIsSeen() throws {
+        var (l, s) = scene("wind", "full"); _ = s.felt(); for r in s.act(.give(.fruit), now: now) { l.ask(r) }; var away = 0.0, felt: [Felt] = []
+        func live(_ a: Int, _ b: Int) { for i in a...b { l.live(until: now + Second(i)); s.tell(l.seen); felt += s.felt(); for _ in 0..<30 { s.step(1 / 30); if let k = s.apple, i < 5 { let f = s.figure!, q = atan2(k.x - f.at.x, k.z - f.at.z) - f.heading; away = max(away, abs(atan2(sin(q), cos(q)))) } } } }
+        live(1, 4); #expect(s.who?.activity?.action == "Action_Feed" && felt.filter { $0 == .refused }.count == 1, "\(felt)"); #expect(away > 0.7, "it only turned by \(away)"); #expect(s.apple!.y > s.figure!.at.y + 0.2)
+        live(5, 30); let k = try #require(s.apple); #expect(k.y - s.world.place.land.y(k.x, k.z) < 0.2 && s.who?.activity?.action != "Action_Feed")
+    }
     /// What is given is held out before its face, lower than its head, and it eats from there. It gets less, and then it is gone.
     @Test(arguments: ["known", "hatched"]) func itEatsFromTheHand(_ who: String) throws {
         var (l, s) = scene("wind", who); for r in s.act(.give(.fruit), now: now) { l.ask(r) }; var sizes: [Float] = []; let high = s.figure!.head.y
