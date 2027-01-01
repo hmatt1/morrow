@@ -187,7 +187,7 @@ private func acts(_ r: [Request]) -> [Act] { r.compactMap { $0.kind == .act ? $0
     @Test func goodbyes() {
         var (_, s) = lived("gone"); #expect(s.chapter == .gone(old: true)); var l = s.line; #expect(l.says == "Pip fell asleep, and didn\u{2019}t wake up any more." && l.small == "It had a hundred and thirty-one days, and you were there." && l.after.count == 1); #expect(s.offers() == [.days, .leave] && s.act(.touch, now: now).isEmpty && s.act(.call(nil), now: now).isEmpty); #expect(!s.picture(0.46).items.contains { $0.surface == .body })
         _ = s.act(.part, now: now); #expect(s.chapter == .empty && s.kept.parted == [1] && s.line == .init() && s.offers().isEmpty); s.step(1 / 60); _ = s.picture(0.46)
-        var next = StandIn(now: now, as: "egg").seen; next.beings[0] = Being(id: 2, name: nil, stage: "LifeStage_FreshEgg", hatched: nil, place: "PlaceKind_Clearing"); s.tell(next); #expect(says(s, "next"))
+        var next = StandIn(now: now, as: "egg").seen; next.beings[0] = Being(id: 2, name: nil, stage: "LifeStage_FreshEgg", hatched: nil, place: "PlaceKind_Clearing"); s.tell(next); #expect(s.line.says == Beginning.of("wind").next[0])
         l = lived("early").1.line; #expect(l.says == "Pip has died." && l.small.hasSuffix("It had nine days.") && l.small.contains("cold") && l.after.count == 2)
         #expect(says(lived("old").1, "old.near") && lived("old").1.offers().contains(.call)); #expect(says(lived("evening").1, "old.evening"))
     }

@@ -68,6 +68,8 @@ struct Around: Sendable {
     var feet: [SIMD4<Double>] = []
     /// Where on their back something would sit or land, and how glad and how low they are, 0 to 1.
     var back = V3.zero, glad = 0.0, low = 0.0
+    /// An egg that is held or opens, or a goodbye.
+    var cradle: Cradle?
     var asleep: Bool { doing == "Action_Sleep" }
     /// From where we look: a heading, from them to us.
     var us: Double { atan2(eye.back.x, eye.back.z) }
@@ -80,6 +82,10 @@ protocol Scenery: Sendable {
     mutating func step(_ a: Around)
     /// What its word calls up, round a place. way: 1 to the right, -1 to the left, if a finger went across.
     mutating func happen(at p: V3, way: Double?, _ a: Around)
+    /// Somebody comes out of an egg there. If it says nothing else, that is its word.
+    mutating func born(at p: V3, _ a: Around)
+    /// How high its water stands at a place, if it has some.
+    func water(_ x: Double, _ z: Double) -> Double?
     /// What its shaders are told, its lists, and its small lights.
     func tell(_ a: Around, _ c: Country, _ d: inout Setting.Drawn, _ f: inout Frame)
     /// Where one of its places is now, if that isn't always the same.
@@ -94,6 +100,8 @@ protocol Scenery: Sendable {
     mutating func hear(_ signal: String, _ level: Double)
 }
 extension Scenery {
+    mutating func born(at p: V3, _ a: Around) { happen(at: p, way: nil, a) }
+    func water(_ x: Double, _ z: Double) -> Double? { nil }
     func spot(_ place: String) -> Place.Corner? { nil }
     func washes(_ land: Land) -> ((Double, Double) -> Double)? { nil }
     var mirrors: Double? { nil }

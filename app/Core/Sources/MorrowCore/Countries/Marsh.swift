@@ -19,7 +19,7 @@ struct Marsh: Scenery {
     }
     private(set) var flowers: [Flower], lights: Lights, motes = Motes(16, fall: 0.01, reach: 6, high: 2.2), rings = Rings()
     /// How long the lights still gather because somebody called them, and until the next ring where somebody walks or drinks.
-    private var gather = 0.0, drip = 0.4, ball: V3?, still = false
+    private var gather = 0.0, drip = 0.4, ball: V3?, still = false, eggs = 0.0
 
     init(_ flowers: [Flower], _ chance: inout Chance) { self.flowers = flowers; lights = Lights(34, size: 0.026, speed: 1.3, &chance) }
 
@@ -29,22 +29,23 @@ struct Marsh: Scenery {
     }
 
     mutating func step(_ a: Around) {
-        let dt = a.dt, dark = a.hour, afraid = a.fear > 0.35, n = flowers.count; gather = max(0, gather - dt)
+        let dt = a.dt, dark = a.hour, afraid = a.fear > 0.35, n = flowers.count, held = a.cradle?.held ?? 0, every = (a.cradle?.bright ?? 0) > 0.05, near = every ? Array(flowers.indices) : held > 0.3 ? flowers.indices.sorted { length(flowers[$0].top - a.at) < length(flowers[$1].top - a.at) }.prefix(2).map { $0 } : []; gather = max(0, gather - dt)
         for i in flowers.indices {
-            var f = flowers[i]; f.quick += (((dark > f.mood && a.fear <= 0.4 ? 1 : 0) - f.open) * 5 - f.quick * 3.6) * dt; f.open = clamp(f.open + f.quick * dt, 0, 1.04)
+            var f = flowers[i]; f.quick += ((((dark > f.mood || near.contains(i)) && a.fear <= 0.4 ? 1 : 0) - f.open) * 5 - f.quick * 3.6) * dt; f.open = clamp(f.open + f.quick * dt, 0, 1.04)
             let home = stride(from: i, to: lights.list.count, by: n).filter { length(lights.list[$0].p - f.top) < 1 }.count; f.lit += (min(1, Double(home) / 2) * f.open - f.lit) * (1 - exp(-dt * 2))
             let w = a.wind.at(f.top.x, f.top.z), k = Double(i); f.turn = Flower.turned(f.rest + V3(0.03 * sin(a.t * 0.8 + k) + w.z * 0.25, 0, 0.03 * sin(a.t * 0.7 + k * 2) - w.x * 0.25)); flowers[i] = f
         }
-        let all = flowers, s = a.size, called = gather > 0
+        let all = flowers, s = a.size, called = gather > 0 || held > 0.3, shell = a.cradle?.born.map { $0 > 3 } ?? false, half = Beginning.of("marsh").goes!; eggs = max(held, a.cradle?.bright ?? 0)
         lights.step(a, goal: { i in
             let home = all[i % n]
             // One of them is always there, whatever happens.
             if i == 0 { return .init(at: V3(a.at.x + 0.1, a.at.y + s * (afraid ? 0.55 : 0.8), a.at.z + 0.15), r: afraid ? 0.16 : s * 0.7) }
+            if i == 1, shell { return .init(at: V3(half[0], 0.13, half[1]), r: 0.05) } // one of them has moved into half a shell
             if home.open < 0.35 { return .init(at: home.top + V3(0, home.size * 0.3, 0), r: 0.05) }
             if afraid { return .init(at: home.top + V3(0, 0.05, 0), r: 0.06) }
             if i % 3 == 0 || called || a.asleep { return .init(at: V3(a.at.x, a.at.y + s * (a.asleep ? 0.55 : 0.35), a.at.z), r: s * (0.75 + Double(i % 5) * 0.14) + 0.25) }
             return .init(at: home.top + V3(0, 0.12, 0), r: home.size * 1.5 + 0.15)
-        }, on: { i in i == 0 ? smooth(0.3, 0.45, dark) : all[i % n].open < 0.3 || a.fear > 0.4 ? 0 : 1 })
+        }, on: { i in i == 0 ? max(held, smooth(0.3, 0.45, dark)) : i == 1 && shell ? 1 : all[i % n].open < 0.3 || a.fear > 0.4 ? 0 : 1 })
         motes.step(a); rings.step(dt); touch(a)
     }
     /// Where its feet, its nose or the ball touch the water, there are rings.
@@ -57,6 +58,7 @@ struct Marsh: Scenery {
         if let b = a.ball, let was = ball, was.y > 0.3, b.y <= 0.3, b.y < was.y { ring(b.x, b.z, 0.6) }
         ball = a.ball
     }
+    func water(_ x: Double, _ z: Double) -> Double? { 0 }
     /// They all come. Flowers that are still shut stir, and the water says where.
     mutating func happen(at p: V3, way: Double?, _ a: Around) {
         gather = 9; for i in flowers.indices where a.hour <= flowers[i].mood { flowers[i].quick += 2 }
@@ -64,13 +66,13 @@ struct Marsh: Scenery {
     }
 
     func tell(_ a: Around, _ c: Country, _ d: inout Setting.Drawn, _ f: inout Frame) {
-        func color(_ n: String) -> V3 { c.color(n, a.hour) }; let heart = color("heart"), disc = color("disc"), dark = still ? 1 : smooth(0.3, 0.5, a.hour)
+        func color(_ n: String) -> V3 { c.color(n, a.hour) }; let heart = color("heart"), disc = color("disc"), dark = still ? 1 : max(eggs, smooth(0.3, 0.5, a.hour))
         let pond = Pond(wind: 0.32, clear: 1, glow: disc + (heart - disc) * 0.35, rings, a.eye, 0)
         d.told = Setting.rows(MarshTold(pond: pond, petal: row(color("petal"), 1), petal2: row(color("petal2"), 1), heart: row(heart, 1), reed: row(color("reed"), 1), reed2: row(color("reed2"), 1), head: row(color("head"), 1)))
         d.lists = [flowers.flatMap { [row($0.top, $0.open), F4($0.turn.v), F4(Float($0.size), Float($0.lit * dark), 0, 0)] }, lights.drawn(heart), motes.drawn(color("flash"), a.eye.at)]
         // The nearest flowers are lamps, too, and so is the light that stays: what is near them gets a rim of light.
         let round = V3(a.at.x, 0, a.at.z), near = flowers.sorted { length($0.top - round) < length($1.top - round) }.prefix(4), one = lights.list[0]
-        f.lamps(near.map { SIMD4($0.top.x, $0.top.y + 0.1, $0.top.z, $0.lit * dark * (1.1 + $0.size * 1.6)) } + [SIMD4(one.p.x, one.p.y, one.p.z, one.on * smooth(0.3, 0.5, a.hour) * (0.7 + a.size * 0.7))], [V3](repeating: heart, count: 5), pools: true)
+        f.lamps(near.map { SIMD4($0.top.x, $0.top.y + 0.1, $0.top.z, $0.lit * dark * (1.1 + $0.size * 1.6)) } + [SIMD4(one.p.x, one.p.y, one.p.z, one.on * max(eggs, smooth(0.3, 0.5, a.hour)) * (0.7 + a.size * 0.7))], [V3](repeating: heart, count: 5), pools: true)
     }
 }
 

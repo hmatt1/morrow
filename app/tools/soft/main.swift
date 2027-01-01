@@ -1,4 +1,4 @@
-// soft.exe <scenes.json> <folder> [gifts | lives | faces]: draws them with the app's own code (app/Morrow/CreatureMoments.swift). soft.mjs makes PNGs of what comes out.
+// soft.exe <scenes.json> <folder> [gifts | lives | faces | beginnings]: draws them with the app's own code (app/Morrow/CreatureMoments.swift). soft.mjs makes PNGs of what comes out.
 import CoreGraphics
 import Foundation
 import Metal
@@ -35,7 +35,48 @@ struct Face: Decodable {
     }
 }
 
+/// An egg as the game has it: found, held, opening; or the place where somebody lay (app/tools/beginnings.mjs). The game's own `Encounter` says where it lies, from where
+/// one sees it and what the country does. Only who is drawn comes from app/Beasts.
+struct Start: Decodable {
+    let name, country, who: String, hour: Double, held, open: Double?, gone: Bool?
+    /// Somebody who takes up room and isn't drawn by the country's renderer.
+    struct Nobody: Figure {
+        var lies: SIMD2<Double>?, at = V3.zero, heading = 0.0, tall = 0.45, front = 0.3, behind = -0.3, aside = 0.25; var speed: Double { 0 }; var going: Bool { false }; var back: V3 { at + V3(0, tall, 0) }
+        var limbs: [SIMD4<Double>] { [SIMD4(at.x, at.y + 0.2, at.z, 0.26)] }; var colors: [(lit: Tint, dim: Tint)] { [] }
+        mutating func put(_ x: Double, _ z: Double, heading h: Double, _ land: Land) { let x = lies?.x ?? x, z = lies?.y ?? z; at = V3(x, land.y(x, z), z); heading = h }
+        mutating func go(_ x: Double, _ z: Double, quick: Bool, near: Double, face: Double?) {}; mutating func stop() {}; mutating func turn(_ h: Double) {}; mutating func step(_ dt: Double, _ s: Showing, in world: World) {}; func show(_ c: inout Cast) {}
+    }
+    @MainActor func draw(_ load: Load, _ renderer: Renderer) throws -> CGImage {
+        let place = load.place, ground = MorrowBeasts.Ground { place.land.y($0, $1) }, c = renderer.creatures, b = Beginning.of(country), body = MorrowBeasts.Body.samples.first { $0.id == who }!; try renderer.go(to: load)
+        var life = StandIn(now: 1_800_000_000, as: gone == true ? "gone" : "ripe").seen; life.things = []; life.beings[0].place = b.place; if gone != true { life.beings[0].stage = "LifeStage_FreshEgg" }
+        var kept = Kept(); if gone != true { kept.awaited = [life.beings[0].id] }
+        var game = Encounter(World(place, hour: hour), life, kept: kept, figure: { _ in Nobody(lies: gone == true ? SIMD2(b.x, b.z) : nil) }), things: [CreatureRenderer.Thing] = []
+        func live(_ s: Double, _ also: (Double) -> Void = { _ in }) { for _ in 0..<Int(s * 60) { game.step(1 / 60); also(1 / 60) } }
+        if gone == true {
+            // Curled up as it slept: that is where it all comes up.
+            let g = Grown(body); var beast = Beast(g, ground); beast.put(b.x, b.z, heading: b.heading, ground); for i in 1...480 { var n = Now(.nap, feel: [.tiredness: 1]); n.age = Double(i) / 60; beast.step(1 / 60, n.age, n, ground) }
+            var cells = Set<SIMD2<Int>>(); let line = g.solid.corners.filter { $0.weights.x > 0.9 }.compactMap { k -> SIMD3<Double>? in let m = beast.seen.bones[Int(k.bones.x)], p = SIMD4<Float>(k.x, k.y, k.z, 1), y = Double((m.y * p).sum()) - ground.y(b.x, b.z); return y < g.broad * 2.2 ? SIMD3(Double((m.x * p).sum()), Double((m.z * p).sum()), max(0.1, g.broad * 0.5)) : nil }.filter { cells.insert(SIMD2(Int(($0.x * 9).rounded(.down)), Int(($0.y * 9).rounded(.down)))).inserted }; live(14)
+            return try renderer.image(game.picture(1179.0 / 2556), [.flowers(try c.shape(FlowerMesh(Egg(body), along: line, high: FlowerMesh.high(g), country: country, ground)))], width: 1179, height: 2556)
+        }
+        var egg = Egg(body, ripe: open == nil ? 0.7 : 1), t = 0.0; egg.put(game.figure.at.x, game.figure.at.z, heading: b.heading, ground); let whole = try c.shape(ShellMesh(egg)); live(6)
+        if let held { _ = game.act(.touch, now: life.now); live(held) { t += $0; egg.step($0, t, ground) } }
+        guard let open else { for i in 1...60 { egg.step(1 / 60, Double(i) / 60, ground) }; return try renderer.image(game.picture(1179.0 / 2556), [.shell(whole, EggRows(egg))], width: 1179, height: 2556) }
+        life.beings[0].hatched = life.now; life.beings[0].stage = "LifeStage_Newborn"; game.tell(life); _ = game.act(.knock, now: life.now); _ = game.act(.knock, now: life.now)
+        let three = ShellMesh.pieces(egg), left = try c.shape(three.left), right = try c.shape(three.right), cap = try c.shape(three.cap), g = Grown(body, day: 0), head = g.headBone, goes = b.goes.map { SIMD2($0[0], $0[1]) }
+        var h = Hatching(egg, toward: SIMD3(game.world.eye.at.x, 0, game.world.eye.at.z), goes: goes), young = Beast(g, ground); young.put(h.at.x, h.at.z, heading: h.heading, ground)
+        live(open) { dt in
+            if let y = h.young { var n = Now(y.doing, feel: [.curious: 1, .delight: y.joy], see: SIMD3(game.world.eye.at.x, game.world.eye.at.y, game.world.eye.at.z)); n.age = y.age; young.step(dt, h.age, n, ground) }
+            h.step(dt, head: young.seen.bones.isEmpty ? nil : (young.seen.bones[head], g.look.head), ground, water: goes.flatMap { game.world.water($0.x, $0.y) })
+        }
+        things = h.parts.map { p in .shell(p.part == .whole ? whole : p.part == .left ? left : p.part == .right ? right : cap, p.rows) }; if h.moment != .cracks { things.append(.somebody(try c.body(of: g), Sight(young.seen, g.look))) }
+        return try renderer.image(game.picture(1179.0 / 2556), things, width: 1179, height: 2556)
+    }
+}
+
 do {
+    if arguments.contains("beginnings") {
+        let renderer = try Renderer(); var load: Load?; for s in try JSONDecoder().decode([Start].self, from: Data(contentsOf: URL(fileURLWithPath: arguments[1]))) { if load?.place.country.id != s.country { load = Load(s.country) }; let i = try s.draw(load!, renderer); try i.bytes.write(to: URL(fileURLWithPath: arguments[2]).appendingPathComponent(s.name + ".bgra")); say("picture \(s.name) \(i.width) \(i.height)") }; exit(0)
+    }
     if arguments.contains("faces") { let stills = try Stills(MTLCreateSystemDefaultDevice()!); for f in try JSONDecoder().decode([Face].self, from: Data(contentsOf: URL(fileURLWithPath: arguments[1]))) { let i = try f.draw(stills); try i.bytes.write(to: URL(fileURLWithPath: arguments[2]).appendingPathComponent(f.name + ".bgra")); say("picture \(f.name) \(i.width) \(i.height)") }; exit(0) }
     if arguments.contains("lives") { try JSONDecoder().decode(Lives.self, from: Data(contentsOf: URL(fileURLWithPath: arguments[1]))).draw { image, name in try image.bytes.write(to: URL(fileURLWithPath: arguments[2]).appendingPathComponent(name + ".bgra")); say("picture \(name) \(image.width) \(image.height)") }; exit(0) }
     try CreatureMoments.draw(URL(fileURLWithPath: arguments[1]), bare: true, say: say) { image, name in

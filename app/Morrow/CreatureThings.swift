@@ -86,16 +86,18 @@ struct Hatching: Sendable {
     private(set) var age = 0.0
     private(set) var parts: [(part: Part, rows: EggRows)] = []
     let at: SIMD3<Double>, heading: Double
+    /// Where its right half goes, if it doesn't stay where it falls: x, z. It rolls there, and floats if there is water.
+    private let goes: SIMD2<Double>?
     private var egg: Egg, rx = Swing(0, 1.7, 0.13), rz = Swing(0, 1.7, 0.13), hop = Swing(0, 3, 0.4), fall = Swing(0, 1.1, 0.5), hat: (p: SIMD3<Double>, v: SIMD3<Double>, turned: Double)?
     var moment: Moment { age < 2.2 ? .cracks : age < 4.2 ? .out : .there }
 
-    init(_ egg: Egg, toward eye: SIMD3<Double>) { self.egg = egg; at = egg.at; heading = atan2(eye.x - egg.at.x, eye.z - egg.at.z) + 0.25 }
+    init(_ egg: Egg, toward eye: SIMD3<Double>, goes: SIMD2<Double>? = nil) { self.egg = egg; self.goes = goes; at = egg.at; heading = atan2(eye.x - egg.at.x, eye.z - egg.at.z) + 0.25 }
 
     /// What the newborn does, and for how long already. Nil before it is there.
     var young: (doing: Doing?, age: Double, joy: Double)? { let s = age - 2.2; if s < 0 { return nil }; return s < 1.9 ? (nil, s, 0) : s < 3.3 ? (.shake, s - 1.9, 0) : s < 6.2 ? (nil, s - 3.3, 0) : (.greet, s - 3.3, 0.5) }
 
-    /// head: where the newborn's head has gone from how it is at rest, as a bone has it, with its middle at rest and its radius.
-    mutating func step(_ dt: Double, head: (bone: Rows, middle: SIMD4<Float>)?, _ ground: Ground) {
+    /// water: how high it stands where that half goes. head: where the newborn's head has gone from how it is at rest, as a bone has it, with its middle at rest and its radius.
+    mutating func step(_ dt: Double, head: (bone: Rows, middle: SIMD4<Float>)?, _ ground: Ground, water: Double? = nil) {
         let was = age; age += dt; let h = Double(egg.shell.high) * Self.swell
         if age < 2.2 {
             let q = age / 2.2, beat = { (t: Double) in Int(t * (2 + q * 5)) }
@@ -106,7 +108,11 @@ struct Hatching: Sendable {
         }
         let s = age - 2.2, f = min(1.2, max(0, fall.step(dt, to: 1))), turn = heading - 0.1, c = cos(turn), q = sin(turn); parts = []
         for (part, side) in [(Part.left, 1.0), (.right, -1)] {
-            let d = side * f * h * 0.62, x = at.x + c * d + q * f * h * 0.1, z = at.z - q * d + c * f * h * 0.1
+            let d = side * f * h * 0.62; var x = at.x + c * d + q * f * h * 0.1, z = at.z - q * d + c * f * h * 0.1
+            if side < 0, let goes { // over its back, and out
+                let t = min(1, max(0, (s - 0.5) / 2.6)), k = t * t * (3 - 2 * t); x += (goes.x - x) * k; z += (goes.y - z) * k; let g = ground.y(x, z), on = max(g, water ?? g), floats = on > g + 0.02 ? 1.0 : 0
+                let y = on + h * (floats > 0 ? -0.14 + 0.012 * sin(s * 1.7) : 0.02 - 0.05 * f) + h * 0.1 * sin(.pi * t); parts.append((part, EggRows(egg.shell, Placing(at: SIMD3(x, y, z)) * Placing(turnY: turn + 1.9 * k + 0.12 * floats * sin(s * 0.5)) * Placing(turnZ: f * (0.5 + 0.25 * k) + 0.05 * floats * sin(s * 1.3)) * Placing(scale: Self.swell), crack: 0))); continue
+            }
             parts.append((part, EggRows(egg.shell, Placing(at: SIMD3(x, ground.y(x, z) + h * (0.02 - 0.05 * f), z)) * Placing(turnY: turn) * Placing(turnZ: -side * f * 0.5) * Placing(scale: Self.swell), crack: 0)))
         }
         let low = Placing(at: SIMD3(0, -ShellMesh.rim * h, 0)) * Placing(scale: Self.swell)

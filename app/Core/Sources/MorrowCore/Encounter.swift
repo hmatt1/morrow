@@ -34,6 +34,9 @@ public struct Encounter: Sendable {
     public var who: Being? { seen.beings.first { !telling.kept.parted.contains($0.id) } }
     public var kept: Kept { telling.kept }
     private var at: V3 { figure.at }
+    /// Where an egg lies in this country, and whether whoever this is about is still in theirs, as far as anybody has seen.
+    private var beginning: Beginning { .of(world.place.country.id) }
+    private var unborn: Bool { who.map { $0.hatched == nil || telling.kept.awaited.contains($0.id) && (telling.breaking ?? 0) < Chapter.seen } ?? true }
     private var asleep: Bool { who?.activity?.action == "Action_Sleep" || who?.death != nil }
     private func thing(_ kind: String) -> Thing? { seen.things.first { $0.kind == "ThingKind_" + kind } }
     private var blanketHangs: Bool { world.place.line != nil && thing("Blanket").map { $0.heldBy == nil && $0.place == "PlaceKind_Den" } == true }
@@ -67,7 +70,7 @@ public struct Encounter: Sendable {
     /// It has begun something else: where does one go for that, in this country?
     private mutating func begin() {
         _ = telling.chapter(who, touched: false)
-        let b = who, a = b?.activity; doing = a?.id; still = 0; if b?.hatched == nil || b?.death != nil { goal = nil; figure.stop(); return }
+        let b = who, a = b?.activity; doing = a?.id; still = 0; if b?.hatched == nil || b?.death != nil { goal = nil; figure.stop(); if let b, b.hatched == nil, b.place == beginning.place { figure.put(beginning.x, beginning.z, heading: beginning.heading, world.place.land) }; return }
         func round(_ far: Double, _ place: Place.Corner) -> Goal { let a = chance.next(0, 6.283), d = far * chance.next(0.35, 1), q = world.free(place.x + cos(a) * d, place.z + sin(a) * d, 0.5); return Goal(x: q.x, z: q.z, near: 0.1, run: false, face: place.face) }
         let place = world.spot(b?.place ?? "") ?? world.spot("PlaceKind_Clearing")!
         switch a?.action {
@@ -88,7 +91,7 @@ public struct Encounter: Sendable {
     private var listening: Bool { said.map { t - $0.at < 6 } ?? false }
 
     public mutating func step(_ dt: Double) {
-        t += dt; telling.step(dt, who); let land = world.place.land, a = who?.activity?.action, was = at, egg = who?.hatched == nil, gone = who?.death != nil
+        let shut = telling.breaking ?? 0 < Chapter.falls; t += dt; telling.step(dt, who); if shut, let s = telling.breaking, s >= Chapter.falls { touched = false; world.born(at: at) }; let land = world.place.land, a = who?.activity?.action, was = at, egg = who?.hatched == nil, gone = who?.death != nil
         if a == "Action_PlayCatch" || a == "Action_Push", !egg, !gone {
             figure.go(ball.x, ball.z, quick: true, near: 0.55, face: nil)
             let dx = ball.x - at.x, dz = ball.z - at.z; if (dx * dx + dz * dz).squareRoot() < 0.62, rolls.x * rolls.x + rolls.z * rolls.z < 0.5 { rolls = V3(sin(figure.heading + 0.5) * 2.6, 2.2, cos(figure.heading + 0.5) * 2.6) }
@@ -107,11 +110,11 @@ public struct Encounter: Sendable {
         if sip < 0 { sip = 0.46; if a == "Action_Paddle", !figure.going, still > 0.4 { world.ring(at.x + ahead.x * figure.front, at.z + ahead.z * figure.front, 1) } else if figure.speed > 0.2 { world.ring(at.x, at.z, 0.6) } }
 
         // The camera, and what the grass makes way for.
-        let f = figure, low = egg || asleep; var c = Cast(); c.focus = at + V3(0, low ? 0.25 : 0.45, 0) + ahead * (low ? 0 : (f.front + f.behind) * 0.4); c.speed = f.speed; c.heading = h; c.wide = 0.5; c.reach = 1.9
+        let f = figure, low = unborn || asleep; var c = Cast(); c.cradle = unborn || gone || telling.breaking != nil ? Cradle(held: warmth, born: telling.breaking.flatMap { $0 < Chapter.falls ? nil : $0 - Chapter.falls }, gone: gone) : nil; c.focus = at + V3(0, low ? 0.25 : 0.45, 0) + ahead * (low ? 0 : (f.front + f.behind) * 0.4); c.speed = f.speed; c.heading = h; c.wide = 0.5; c.reach = 1.9
         // So far off that all of it is in the picture, from its nose to its tail, however it stands.
         let e = world.eye, close = touched || (t < near && f.speed < 0.3), across = max(close ? 0 : 0.9, abs(ahead.x * e.right.x + ahead.z * e.right.z)), span = low ? 1 : (f.front - f.behind) * across + f.aside * 2 * (1 - across) + 0.5, need = span / (2 * e.half * e.aspect * 0.88)
         let side = world.spot(who?.place ?? "")?.side ?? world.place.side
-        c.lens = egg ? .init(near: touched ? 2.5 : 2.8, pitch: 0.075, slack: 0.3, lead: 0, rise: 0.34, side: world.place.side) : .init(near: gone ? 5.4 : max(need, close ? 5.6 : asleep ? 6.4 : 7.4), pitch: close ? 0.055 : 0.07, slack: 0.52, lead: 0.38, rise: close ? 0.5 : 0.8, side: side)
+        c.lens = unborn ? beginning.lens(touched: touched, open: telling.breaking != nil) : .init(near: gone ? 5.4 : max(need, close ? 5.6 : asleep ? 6.4 : 7.4), pitch: close ? 0.055 : 0.07, slack: 0.52, lead: 0.38, rise: close ? 0.5 : 0.8, side: side)
         aside(dt, low: low); c.lens.aside = aside
         f.show(&c); if who == nil || gone { c.body = nil }
         c.mood = mood; c.tall = f.tall; c.back = f.back; c.hangs = blanketHangs; c.doing = a; c.afraid = a == "Action_Hide" ? 1 : mood.fear
@@ -299,13 +302,13 @@ public struct Encounter: Sendable {
         let p = Pages.words; func two(_ k: String, _ n: String = "") -> Line { Line(says: p.one(k, n), small: p[k].count > 1 ? p[k][1] : "") }
         let b = who, n = b?.name ?? p.one("nobody")
         switch chapter {
-        case .egg(let e): return e == .found && !kept.parted.isEmpty ? two("next") : two("egg." + e.rawValue)
+        case .egg(let e): guard e == .found else { return two("egg." + e.rawValue) }; let l = kept.parted.isEmpty ? beginning.found : beginning.next; return Line(says: l[0], small: l[1])
         case .ripe(let k): return two(k > 0 ? "egg.back" : "egg.knocks")
         case .hatching(let s): return s < Chapter.falls ? two("egg.cracks") : Line()
         case .there: return two("egg.out")
         case .old: if b?.signs.allSatisfy({ $0 == "WarningSign_Fading" }) == true { return two("old.near", n) }
         case .evening: return two("old.evening", n)
-        case .gone: let g = p.goodbye(b!); return Line(says: g.says, small: g.small, after: g.after, long: true)
+        case .gone: let g = p.goodbye(b!); return Line(says: g.says, small: g.small, after: b!.death?.illness == nil ? beginning.stays : g.after, long: true)
         case .empty: return Line()
         case .living: break
         }
