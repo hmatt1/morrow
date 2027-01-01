@@ -191,11 +191,11 @@ def test_calling_all_day_hurts_nobody_and_replaces_nothing(country: str, new_yea
 
 
 @functools.cache
-def grown_up_in(country: str, new_year: float, days: int = 14, alone: bool = False) -> tuple[Home, dict[str, float]]:
+def grown_up_in(country: str, new_year: float, days: int = 14, alone: bool = False, seed: int = 3) -> tuple[Home, dict[str, float]]:
     """So long from the first day on, with whatever weather there is and a player who comes twice a day for three minutes. And how much of
     each signal reached the first of the two on average."""
-    there = Home(real(), now=7 * HOUR, home=home(country), new_year=new_year, seed=3)
-    there.foretell(days + 1, seed=3)
+    there = Home(real(), now=7 * HOUR, home=home(country), new_year=new_year, seed=seed)
+    there.foretell(days + 1, seed=seed)
     pip, felt, step = there.join("Pip"), dict[str, float](), there.step
     if not alone:
         there.join("Moss", StressReactivity=0.9)
@@ -231,8 +231,10 @@ def test_a_missed_day_is_no_harder_in_one_than_in_another(country: str) -> None:
 
 
 def over_the_year(country: str, what: str) -> float:
-    """What a trait comes to, or how much of a signal there was, on average of lives that began in winter and in summer."""
-    lives = [grown_up_in(country, SEASONS[season], days=8, alone=True) for season in ("January", "July")]
+    """What a trait comes to, or how much of a signal there was, on average of lives that began in winter and in summer. One life says
+    little: where somebody happens to wander is as much of it as the country."""
+    begun = [(season, seed) for season in ("January", "July") for seed in range(3)]
+    lives = [grown_up_in(country, SEASONS[season], days=8, alone=True, seed=seed) for season, seed in begun]
     return mean(there.pets["Pip"].levels[what] if what.startswith("Trait_") else felt.get(what, 0.0) for there, felt in lives)
 
 
@@ -262,8 +264,10 @@ def test_whoever_is_cut_off_by_the_sea_is_well_all_the_same() -> None:
     while "PlaceKind_TidalFlats" not in there.in_reach("PlaceKind_SeaArch"):
         there.until(there.now + 10 * MINUTE)
         assert pip.place == "PlaceKind_SeaArch" and pip.fell_ill == []
-    there.until(there.now + 5 * HOUR)
-    assert any(place != "PlaceKind_SeaArch" for (who, _), (place, _) in there.sighted.items() if who == "Pip") or pip.place
+    bar_is_back = there.now
+    while pip.place == "PlaceKind_SeaArch" and there.now < bar_is_back + DAY:
+        there.until(there.now + 10 * MINUTE)
+    assert pip.place != "PlaceKind_SeaArch" and pip.fell_ill == [], "it gets back as soon as it wants to"
 
 
 # ---- What the build refuses, and what it must accept ----

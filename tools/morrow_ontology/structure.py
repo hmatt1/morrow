@@ -1104,6 +1104,7 @@ def check_systems_know_enough(o: Ontology) -> list[str]:
             must_know(
                 s, ("Whereabouts", "PartOfHome", "HomeKind"), f"draws founders, and {lines[0].name} is found in one kind of home only"
             )
+            must_know(s, ("Whereabouts",), "draws founders, who can begin inside a thing or held by somebody", ("sees",))
         if climates and "Exposures" in s["writes"]:
             must_know(s, ("HomeKind", "PartOfHome"), f"works out what reaches whom, and {climates[0]} gives something in all its places")
         if at_times and "Passages" in s["reads"]:

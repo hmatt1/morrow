@@ -19,6 +19,7 @@ What there is, from ontology/data, and from ontology/samples unless it is loaded
 - An `Entry` is read like a dictionary: `influence["strength"]`. A reference is the other's name ("Gene_EarGrowth", or "Genome"
   for a component), a choice its name ("Linear"), a part another `Entry`, a list a tuple and a table a dictionary by name.
   A field that was left out gives its default, `()` for a list, and otherwise None. A field the class doesn't have is a KeyError.
+  In which order a list was written means nothing. Whoever reads one gets it in the one order that the export has too (`as_told`).
 - `entry.walk()` goes through an entry and every part inside it, however deep. `entry.label` says where it is, as in
   "Influence_TouchOnStress.scaledBy[0]", and `entry.cls.name` what it is.
 
@@ -748,6 +749,49 @@ class Reader:
         return self.read_object(options[0], written, inside, where), inside
 
 
+# ---- One order ----
+
+
+def identified(name: str | None) -> str | None:
+    """A name as it is written in the data."""
+    return None if name is None else f"life:{name}"
+
+
+def as_told(o: Ontology, entry: Entry, **instead: Any) -> dict[str, Any]:
+    """An entry or a part as the export has it: every field, whether it was written or not, and its `kind` where it could be of several
+    classes. What is given `instead` takes the place of a field."""
+
+    def one(f: Field, value: Any) -> Any:
+        if f.kind == "nested" and value is not None:
+            return ({"kind": value.cls.name} if len(o.kinds_of(f.range)) > 1 else {}) | as_told(o, value)
+        return identified(value) if f.kind == "reference" else value
+
+    found = {}
+    for name, f in entry.cls.fields.items():
+        value = instead.get(name, entry[name])
+        found[name] = [one(f, item) for item in value] if f.many else one(f, value)
+    return found
+
+
+def text_of(told: Any) -> str:
+    return json.dumps(told, sort_keys=True, ensure_ascii=False)
+
+
+def put_in_order(o: Ontology, entry: Entry) -> None:
+    """Puts every list of a definition in the one order there is: by what each item is in the export, as text, letter by letter. Two that
+    live the same life go through it in that order, and so they multiply, draw and give ids alike."""
+    for name, value in entry.values.items():
+        f = entry.cls.fields[name]
+        for item in value if isinstance(value, tuple) else (value,):
+            if isinstance(item, Entry):
+                put_in_order(o, item)
+        if f.many and len(value) > 1:
+            keys = [text_of(as_told(o, item)) if isinstance(item, Entry) else str(item) for item in value]
+            if f.kind == "nested" and len(o.kinds_of(f.range)) > 1:
+                keys = [text_of({"kind": item.cls.name, **as_told(o, item)}) for item in value]
+            entry.values[name] = tuple(item for _, item in sorted(zip(keys, value), key=lambda pair: pair[0]))
+
+
 # ---- Loading ----
 
 
@@ -914,6 +958,7 @@ def load(root: Path, samples: bool = True, direction: str | None = None) -> Onto
             if entry.name in o.entries:
                 reader.note(entry.name, f"is declared twice, here and in {o.files[entry.name]}")
                 continue
+            put_in_order(o, entry)
             o.entries[entry.name] = entry
             o.files[entry.name] = reader.file
         o.load_problems += reader.problems

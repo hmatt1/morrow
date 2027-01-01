@@ -54,6 +54,9 @@ class Home(Room):
         super().__post_init__()
         self.chance = random.Random(self.seed)
         self.places = list(self.o.entry(self.home)["opensWith"])
+        # Where whoever comes to live here begins, if nobody says: where there is a roof, or else in the first place by name.
+        sheltering = [place for place in self.places if "Affordance_Sheltering" in self.o.entry(place)["offersAffordance"]]
+        self.den = (sheltering or self.places)[0]
         self.worse = functools.cache(
             lambda ill: set(withheld(self.o, self.o.entry(ill))) if self.o.entry(ill)["fatalAfterHours"] else set()
         )
@@ -63,7 +66,7 @@ class Home(Room):
 
     def join(self, name: str, age_days: float = 0.0, place: str | None = None, **genes: float) -> Pet:
         pet = self.add(name, age_days)
-        pet.genes, pet.place = {f"Gene_{gene}": level for gene, level in genes.items()}, place or self.places[0]
+        pet.genes, pet.place = {f"Gene_{gene}": level for gene, level in genes.items()}, place or self.den
         self.stands = self.stands or pet.place
         self.at_home = {"Hatched": len(self.pets), "Places": len(self.places)}
         return pet

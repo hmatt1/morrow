@@ -26,6 +26,13 @@ from morrow_ontology.inheritance import has_skin, room_for, round_channels, shor
 from morrow_ontology.model import LIFE, Entry, Ontology, Reader, load, parse_json
 from morrow_ontology.population import shown
 
+
+def line_drawn(o: Ontology, species: str, home_kind: str, u: float) -> str | None:
+    """Which line a founder comes of (section 7, Lines)."""
+    found = [line.name for line in o.all("LineDefinition") if line["ofSpecies"] == species and line["foundIn"] == home_kind]
+    return sorted(found)[int(u * len(found))] if found else None
+
+
 COORDINATES = ("along", "around", "leaning", "turned", "rolled")
 ROUND = ("around", "turned", "rolled")
 ADDS = ("Copy", "Extend", "Graft")

@@ -8,11 +8,15 @@ It is for reading by code that knows no state, action or country by name. A new 
 
 ## What it promises
 
-- **The same ontology gives the same bytes.** Lists are sorted by what is in them, because no list of a definition means anything by its
-  order. Definitions are sorted by `id` and systems by `order`.
+- **The same ontology gives the same bytes.** In which order a list was written means nothing. Here each has the one order there is: that of
+  its items as they stand here, as text, letter by letter. Definitions are in the order of their `id`, and systems in that of `order`.
+- **Go through a list in this order** wherever one is needed: to multiply, to add up, to draw, and to give ids. Another order is another
+  life (section 6 of [SIMULATION.md](SIMULATION.md)).
 - **Every field is always there.** What was left out has its default, a list that has nothing is `[]`, and anything else is `null`. A type
   that ends in `?` below is the only kind that can be `null`.
 - **Ids are as they are written:** `life:State_Energy`. Whatever an `ID` names is in the file too, and has its `id`.
+- **What the build works out is in it.** `IllnessDefinition.withheld`: what nobody can begin with somebody, or near them, once
+  its player has seen that they have it. `GrowthChannelDefinition.goesRound`: whether 1 is 0 again. Neither stands in any definition.
 - **A line is whole.** `LineDefinition.foundsWith` has each block its founders carry, also those it takes from its species.
 - **The module for groups isn't in it,** so the file is the same with and without `population`.
 - It is only written when the build finds nothing wrong.
@@ -25,8 +29,9 @@ It is for reading by code that knows no state, action or country by name. A new 
 | `rulesVersion` | Int: what a world keeps as its `rulesVersion`. By hand, in `ontology/version.txt` |
 | `fingerprint` | String: the same for the same contents, and another one for any others |
 | `units` | A list of `Unit`: what a number can be |
-| `entities` | A list of `Entity`: what a world is made of |
-| `components` | A list of `Component`: what is saved of each, as far as it takes to read the systems |
+| `entities` | A list of `Entity`: what a world is made of, and which of `Agent` and `Someone` each is |
+| `components` | A list of `Component`: what is saved of each. `setsAside`: nothing runs any more for whoever has one |
+| `records` | A list of `Record`: what stands in the fields of components, inputs and messages |
 | `systems` | A list of `System`, in the order they run in |
 | `definitions` | An object with a list for each class below, by its name. A class nothing is of has an empty one |
 
@@ -66,8 +71,11 @@ enum Test: Decodable {
 In brackets: the unit of a number, or what an `ID` names. What each means is in [REFERENCE.md](REFERENCE.md).
 
 - **Unit**: `id` ID, `highest` Double?, `lowest` Double?, `notZero` Bool, `summary` String
-- **Entity**: `id` ID, `summary` String
-- **Component**: `id` ID, `ownedBy` [ID] (Entity), `summary` String, `writeOnce` Bool
+- **Entity**: `id` ID, `isA` [String], `summary` String
+- **Component**: `fields` [Kept], `id` ID, `ownedBy` [ID] (Entity), `setsAside` Bool, `summary` String, `writeOnce` Bool
+- **Record**: `fields` [Kept], `id` ID, `summary` String
+- **Kept**, a field of one of these: `holds` String (number, text, flag, choice, reference or nested), `identifiedBy` [String], `kept` Bound?, `keyedBy` String?, `many` Bool, `name` String, `of` String, `required` Bool
+- **Bound**, how a list is kept from growing: `forgetsLowest` [String], `how` String, `limit` String? (the field of `WorldRulesDefinition` with the number), `neverForgets` String? (one of what an entity `isA`)
 
 ### Systems
 
@@ -87,11 +95,11 @@ In brackets: the unit of a number, or what an `ID` names. What each means is in 
 - **DriveDefinition**: `id` ID, `during` LifePhase, `keptFor` String?, `scaledBy` [Factor], `seeks` ID (DimensionDefinition), `summary` String
 - **ExpressionDefinition**: `id` ID, `gesture` Gesture, `inverted` Bool, `keptFor` String?, `region` ID? (RegionDefinition), `shows` ID (Showable), `summary` String, `where` [PartTest]
 - **GeneDefinition**: `id` ID, `combining` Combining, `geneExpression` GeneExpression, `keptFor` String?, `knownSince` Int (Count), `summary` String, `unmatched` Unmatched
-- **GrowthChannelDefinition**: `id` ID, `developsDuring` ID (WindowDefinition), `halfLifeHours` Double (Hours), `joinsAt` Double? (Level), `keptFor` String?, `knownSince` Int (Count), `primitive` Primitive, `startingLevel` Double (Level), `summary` String
+- **GrowthChannelDefinition**: `id` ID, `developsDuring` ID (WindowDefinition), `goesRound` Bool, `halfLifeHours` Double (Hours), `joinsAt` Double? (Level), `keptFor` String?, `knownSince` Int (Count), `primitive` Primitive, `startingLevel` Double (Level), `summary` String
 - **HappeningDefinition**: `id` ID, `chancePerHour` Double? (Probability), `comesOn` Occasion?, `emits` [Emission], `keptFor` String?, `longestSeconds` Int (Seconds), `makes` [Making], `onlyWhen` [Test], `reaches` Reach, `shortestSeconds` Int (Seconds), `summary` String
 - **HomeKindDefinition**: `id` ID, `callsUp` ID? (ActionDefinition), `callsUpWord` String?, `emits` [Emission], `keptFor` String?, `mostInWorld` Int (Count), `opensPassages` [OpeningPassage], `opensWith` [ID] (PlaceKindDefinition), `policy` ID (HomePolicyDefinition), `summary` String
 - **HomePolicyDefinition**: `id` ID, `admitWhen` [Test], `keptFor` String?, `summary` String
-- **IllnessDefinition**: `id` ID, `clearsWhen` [Test], `during` LifePhase, `emits` [Emission], `fatalAfterHours` Double? (Hours), `keptFor` String?, `relievedBy` [ID] (ActionDefinition), `rescueHours` Double? (Hours), `setsInWhen` [Test], `summary` String, `warningSign` [ID] (WarningSignDefinition)
+- **IllnessDefinition**: `id` ID, `clearsWhen` [Test], `during` LifePhase, `emits` [Emission], `fatalAfterHours` Double? (Hours), `keptFor` String?, `relievedBy` [ID] (ActionDefinition), `rescueHours` Double? (Hours), `setsInWhen` [Test], `summary` String, `warningSign` [ID] (WarningSignDefinition), `withheld` [ID] (ActionDefinition)
 - **InfluenceDefinition**: `id` ID, `cause` ID (Quantity), `during` LifePhase, `effect` ID (Changeable), `keptFor` String?, `onlyWhen` [Test], `reinforcesBecause` String?, `responseCurve` Curve, `scaledBy` [Factor], `strength` Double (Strength), `strengthPer` ID (TimescaleDefinition), `summary` String, `where` [PartTest]
 - **LifeStageDefinition**: `id` ID, `countsFrom` AgeStart, `endsAtDay` Double? (Days), `keptFor` String?, `startsAtDay` Double (Days), `summary` String
 - **LineDefinition**: `id` ID, `foundIn` ID (HomeKindDefinition), `foundsWith` [FoundingBlock], `keptFor` String?, `ofSpecies` ID (SpeciesDefinition), `summary` String

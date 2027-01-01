@@ -176,7 +176,7 @@ flowchart LR
 | 60 | `Surrounding` | Starts and ends happenings with what they make, birthdays and holidays among them, then works out every exposure for the coming step. | the world, once |
 | 70 | `Deciding` | Chooses what a creature wants to do next. | every creature, eggs too |
 | 80 | `Physiology` | Moves a creature's states, and notes what each push did. | every creature, eggs too |
-| 90 | `Wearing` | Moves the states of things and places, and marks a thing that is used up as Gone. | every thing and place |
+| 90 | `Wearing` | Moves the states of things and places, and marks a thing that is used up as Gone. | every place and thing |
 | 100 | `Development` | Grows a creature's traits and the parts of its body, and gathers evidence for the ways those could go. | every creature, eggs too |
 | 110 | `Committing` | Makes permanent what its Irreversible windows close on: traits, and in each part its measures, the way it went and what it joined. | every creature, eggs too |
 | 120 | `Hatching` | Lets an egg hatch once it is ready, and gives it the states that only the hatched have. | every egg |

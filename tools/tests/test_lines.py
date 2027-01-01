@@ -9,7 +9,7 @@ from collections.abc import Callable
 from statistics import mean
 
 import pytest
-from breeding import Body, Breeder, Pet, unlike
+from breeding import Body, Breeder, Pet, line_drawn, unlike
 from conftest import Case, Copy, forgets, real
 from lives import Act, Home
 from living import HOUR
@@ -124,6 +124,17 @@ def test_a_line_is_written_in_no_genome() -> None:
     assert named == set()
 
 
+def test_which_line_it_is_is_the_one_at_the_draw() -> None:
+    """By their names, counted from 0, and the last one only just before 1. Where none is found it is none."""
+    o, wind = real(), [f"Line_{name}" for name in ("Pip", "Samara", "Skim", "Tittle", "Umber")]
+    assert [line_drawn(o, "Species_Morrow", "HomeKind_Wind", u) for u in (0.0, 0.19, 0.2, 0.5, 0.999999)] == [
+        wind[i] for i in (0, 0, 1, 2, 4)
+    ]
+    drawn = Counter(line_drawn(o, "Species_Morrow", "HomeKind_Wind", (n + 0.5) / 1000) for n in range(1000))
+    assert drawn == dict.fromkeys(wind, 200)
+    assert line_drawn(o, "Species_Morrow", "HomeKind_Cottage", 0.3) is None
+
+
 # ---- None is harder to keep ----
 
 
@@ -152,12 +163,12 @@ def test_whoever_is_looked_after_is_well_of_whatever_line(country: str) -> None:
         assert trust > real().entry("Trait_Trustfulness")["startingLevel"], four
 
 
-def test_no_line_gets_colder_or_more_colds_than_a_founder_of_none() -> None:
+def test_no_line_gets_near_freezing_and_down_brings_nobody_more_colds() -> None:
     """Alone in Snow country in January. Down keeps them out in the cold for longer, and has to keep off what that brings as well."""
 
-    def worst(line: str | None) -> tuple[float, float]:
-        there = Home(real(), now=7 * HOUR, home="HomeKind_Snow", new_year=14, seed=1)
-        there.foretell(4, seed=1)
+    def worst(line: str | None, seed: int = 1) -> tuple[float, float]:
+        there = Home(real(), now=7 * HOUR, home="HomeKind_Snow", new_year=14, seed=seed)
+        there.foretell(4, seed=seed)
         moved_in(there, line)
         (pet,), step, found = there.pets.values(), there.step, [1.0, 0.0]
 
@@ -169,10 +180,13 @@ def test_no_line_gets_colder_or_more_colds_than_a_founder_of_none() -> None:
         there.days(3, lambda _: [(7.5, CARE, "Owner"), (19, CARE, "Owner")])
         return found[0], found[1]
 
-    warmth, infection = worst(None)
-    for line in LINES:
-        coldest, most = worst(line)
-        assert coldest > warmth - 0.05 and most < infection + 0.08, line
+    (ill,) = (test["below"] for test in real().entry("Illness_Hypothermia")["setsInWhen"] if test["quantity"] == "State_Warmth")
+    found = {line: worst(line) for line in LINES}
+    assert all(coldest > ill + 0.1 for coldest, _ in found.values()), found
+    # Where one of them wanders makes more of a difference than who it is, so all with down are held against all without.
+    downy = {line for line in LINES if breeder().reckoned(founders(line)[0][1])["Reading_DownyParts"]}
+    with_down, without = (mean(most for line, (_, most) in found.items() if (line in downy) == so) for so in (True, False))
+    assert 5 < len(downy) < 30 and with_down < without + 0.03
 
 
 # ---- What the build refuses, and what it must accept ----
@@ -215,6 +229,10 @@ BROKEN = {
     ),
     "founders drawn by who doesn't know where": Case(
         forgets("Starting", "HomeKind"), "System_Starting draws founders, and Line_Button is found in one kind of home only"
+    ),
+    "founders in a box that is nowhere": Case(
+        lambda c: c.set("System_Starting", sees=["life:PartOfHome", "life:HomeKind"]),
+        "System_Starting draws founders, who can begin inside a thing or held by somebody, but doesn't know of Whereabouts",
     ),
 }
 

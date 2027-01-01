@@ -53,9 +53,9 @@ No number says these by itself. They are what the numbers come to when days are 
 | Danger | What there is to see | Comes with | What helps | Kills |
 | --- | --- | --- | --- | --- |
 | **cold** | It sneezes again and again, and each time all of it jumps. | infection at least 0.3 | give medicine | never |
-| **distress** | It keeps to a corner and flinches. | stress at least 0.7 | wrap up, hide | never |
-| **hypothermia** | It trembles and pulls itself in small. | warmth below 0.2 | hold close, wrap up, cuddle, hide | after 36 hours, and never within 24 hours of its player seeing it |
-| **starvation** | It lies still, and nothing makes it get up. | energy below 0.15, which it gets to by itself in 55 hours | spoon feed, feed, eat | after 48 hours, and never within 48 hours of its player seeing it |
+| **distress** | It keeps to a corner and flinches. | stress at least 0.7 | hide, wrap up | never |
+| **hypothermia** | It trembles and pulls itself in small. | warmth below 0.2 | cuddle, hide, hold close, wrap up | after 36 hours, and never within 24 hours of its player seeing it |
+| **starvation** | It lies still, and nothing makes it get up. | energy below 0.15, which it gets to by itself in 55 hours | eat, feed, spoon feed | after 48 hours, and never within 48 hours of its player seeing it |
 | **upset stomach** | It lies curled around its belly. | nausea at least 0.4 | give medicine | never |
 | **wounds** | It drags one foot and hides its side. | injury at least 0.6 | dress wounds | after 48 hours, and never within 36 hours of its player seeing it |
 
@@ -74,17 +74,17 @@ No number says these by itself. They are what the numbers come to when days are 
 
 | Home | Its places | Its word | Who is found there | Most in a world | Whom it takes in |
 | --- | --- | --- | --- | --- | --- |
-| **bones** | dunes, rib hall, last pool, salt thorns, skull hollow | Rain | forfex, tithe, vesper | 1 | Eight live in one home at most. Long before that they get on each other's nerves. |
-| **canyon** | ledge, seep pool, stone steps, thorn garden, overhang | Echo | cobble, hark, hollin | 1 | Eight live in one home at most. Long before that they get on each other's nerves. |
-| **cottage** | room, garden |  |  | 2 | Eight live in one home at most. Long before that they get on each other's nerves. |
-| **heath** | black plates, heather bank, warm stones, steam pool, tilted slab | Warmth | topple, trestle, whisk | 1 | Eight live in one home at most. Long before that they get on each other's nerves. |
-| **high** | flower meadow, cloud pool, meadow edge, crag | Cloud | choir, dander, pall | 1 | Eight live in one home at most. Long before that they get on each other's nerves. |
-| **marsh** | moss island, black water, lantern flowers, reed nest | Lights | eddy, lull, weir | 1 | Eight live in one home at most. Long before that they get on each other's nerves. |
-| **rain** | terraces, paddies, big leaf, dry mound | Rain | casement, pendle, tatter, winkle | 1 | Eight live in one home at most. Long before that they get on each other's nerves. |
-| **snow** | snowfield, ice hole, firs, snow hollow | Sky | huddle, tuffet, wane | 1 | Eight live in one home at most. Long before that they get on each other's nerves. |
-| **tide** | tidal flats, tide pools, dry rock, sea arch | Tide | dollop, fathom, lateen, tarry | 1 | Eight live in one home at most. Long before that they get on each other's nerves. |
-| **wind** | clearing, tarn, thicket, den | Wind | pip, samara, skim, tittle, umber | 1 | Eight live in one home at most. Long before that they get on each other's nerves. |
-| **wood** | glade, fern hall, root arch, rill, under roots | Light | button, fiddle, inkcap, shingle, troop | 1 | Eight live in one home at most. Long before that they get on each other's nerves. |
+| **bones** | dunes, last pool, rib hall, salt thorns, skull hollow | Rain | forfex, tithe, vesper | 1 | Eight live in one home at most. Long before that they get on each other's nerves. |
+| **canyon** | ledge, overhang, seep pool, stone steps, thorn garden | Echo | cobble, hark, hollin | 1 | Eight live in one home at most. Long before that they get on each other's nerves. |
+| **cottage** | garden, room |  |  | 2 | Eight live in one home at most. Long before that they get on each other's nerves. |
+| **heath** | black plates, heather bank, steam pool, tilted slab, warm stones | Warmth | topple, trestle, whisk | 1 | Eight live in one home at most. Long before that they get on each other's nerves. |
+| **high** | cloud pool, crag, flower meadow, meadow edge | Cloud | choir, dander, pall | 1 | Eight live in one home at most. Long before that they get on each other's nerves. |
+| **marsh** | black water, lantern flowers, moss island, reed nest | Lights | eddy, lull, weir | 1 | Eight live in one home at most. Long before that they get on each other's nerves. |
+| **rain** | big leaf, dry mound, paddies, terraces | Rain | casement, pendle, tatter, winkle | 1 | Eight live in one home at most. Long before that they get on each other's nerves. |
+| **snow** | firs, ice hole, snow hollow, snowfield | Sky | huddle, tuffet, wane | 1 | Eight live in one home at most. Long before that they get on each other's nerves. |
+| **tide** | dry rock, sea arch, tidal flats, tide pools | Tide | dollop, fathom, lateen, tarry | 1 | Eight live in one home at most. Long before that they get on each other's nerves. |
+| **wind** | clearing, den, tarn, thicket | Wind | pip, samara, skim, tittle, umber | 1 | Eight live in one home at most. Long before that they get on each other's nerves. |
+| **wood** | fern hall, glade, rill, root arch, under roots | Light | button, fiddle, inkcap, shingle, troop | 1 | Eight live in one home at most. Long before that they get on each other's nerves. |
 
 - **Cloud rises** comes about every 0.4 days and lasts 10 to 60 minutes. The clouds rise for up to an hour, about twice a day. Most countries lie below them and notice nothing.
 - **Rain** comes about every 1.5 days and lasts 1 to 5 hours. Rain for one to five hours, about every other day, wherever the sky is open. In deep winter it is snow.
