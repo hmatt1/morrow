@@ -14,6 +14,8 @@ struct Marsh: Scenery {
         /// How dark it has to be for it to open. Each has its own mind about that.
         let mood: Double
         var open = 0.0, quick = 0.0, lit = 0.0, turn: Turn
+        /// How long it still stays shut because somebody touched it.
+        var shut = 0.0
         init(top: V3, rest: V3, size: Double, mood: Double) { self.top = top; self.rest = rest; self.size = size; self.mood = mood; turn = Self.turned(rest) }
         static func turned(_ v: V3) -> Turn { Turn(axis: V3(0, 1, 0), angle: v.y) * Turn(axis: V3(1, 0, 0), angle: v.x) * Turn(axis: V3(0, 0, 1), angle: v.z) }
     }
@@ -31,7 +33,7 @@ struct Marsh: Scenery {
     mutating func step(_ a: Around) {
         let dt = a.dt, dark = a.hour, afraid = a.fear > 0.35, n = flowers.count; gather = max(0, gather - dt)
         for i in flowers.indices {
-            var f = flowers[i]; f.quick += (((dark > f.mood && a.fear <= 0.4 ? 1 : 0) - f.open) * 5 - f.quick * 3.6) * dt; f.open = clamp(f.open + f.quick * dt, 0, 1.04)
+            var f = flowers[i]; f.shut = max(0, f.shut - dt); f.quick += (((dark > f.mood && f.shut == 0 && a.fear <= 0.4 ? 1 : 0) - f.open) * 5 - f.quick * 3.6) * dt; f.open = clamp(f.open + f.quick * dt, 0, 1.04)
             let home = stride(from: i, to: lights.list.count, by: n).filter { length(lights.list[$0].p - f.top) < 1 }.count; f.lit += (min(1, Double(home) / 2) * f.open - f.lit) * (1 - exp(-dt * 2))
             let w = a.wind.at(f.top.x, f.top.z), k = Double(i); f.turn = Flower.turned(f.rest + V3(0.03 * sin(a.t * 0.8 + k) + w.z * 0.25, 0, 0.03 * sin(a.t * 0.7 + k * 2) - w.x * 0.25)); flowers[i] = f
         }
@@ -52,14 +54,17 @@ struct Marsh: Scenery {
         func ring(_ x: Double, _ z: Double, _ k: Double) { if a.land.y(x, z) < -0.005 { rings.add(x, z, k) } }
         drip -= a.dt
         if drip < 0 {
-            drip = 0.46; if a.speed > 0.2 { ring(a.at.x, a.at.z, 0.65) } else if a.doing == "Action_Paddle" { ring(a.at.x + sin(a.heading) * 0.55, a.at.z + cos(a.heading) * 0.55, 0.8) }
+            drip = 0.46; if a.speed > 0.2 { ring(a.at.x, a.at.z, 0.65) } else if a.doing == "Action_Paddle" { ring(a.at.x + sin(a.heading) * a.nose, a.at.z + cos(a.heading) * a.nose, 0.8) }
         }
         if let b = a.ball, let was = ball, was.y > 0.3, b.y <= 0.3, b.y < was.y { ring(b.x, b.z, 0.6) }
         ball = a.ball
     }
+    /// A flower that is touched shuts for a while, and its lights go in. Touched again, it opens.
+    func under(_ near: (V3) -> Double, _ on: Spot?) -> Int? { flowers.firstIndex { near($0.top) < 34 } }
+    mutating func touch(_ thing: Int, _ a: Around) -> Bool { flowers[thing].shut = flowers[thing].shut > 0 ? 0 : 5; return false }
     /// They all come. Flowers that are still shut stir, and the water says where.
     mutating func happen(at p: V3, way: Double?, _ a: Around) {
-        gather = 9; for i in flowers.indices where a.hour <= flowers[i].mood { flowers[i].quick += 2 }
+        gather = 9; for i in flowers.indices { flowers[i].shut = 0 }; for i in flowers.indices where a.hour <= flowers[i].mood { flowers[i].quick += 2 }
         lights.lift(1.2); for i in 0..<3 { let k = Double(i); rings.add(p.x + sin(k * 2) * 0.4, p.z + cos(k * 2) * 0.4, 1.2 + k * 0.4) }
     }
 

@@ -10,8 +10,8 @@
 import Foundation
 
 enum Countries {
-    /// Those with a file of their own. Wind country and the heath's ground are older (Place.swift).
-    static let all: [(id: String, make: @Sendable (Country) -> Place)] = [("marsh", { .marsh($0) })]
+    /// Those with a file of their own. Only Wind country is older (Place.swift).
+    static let all: [(id: String, make: @Sendable (Country) -> Place)] = [("marsh", { .marsh($0) }), ("heath", { .heath($0) }), ("canyon", { .canyon($0) })]
 
     /// What is said there: its word, and its own lines by the ontology's names for what somebody does or feels.
     struct Said: Codable, Sendable { struct Word: Codable, Sendable { let says, aloud: String }; let word: Word, lines: [String: [String]] }
@@ -38,7 +38,9 @@ public struct Way: Sendable, Hashable {
     public let corner, color: String, shadow: String?
     /// both: it is seen from both sides. clear: it is mixed with what is behind it and hides nothing, so it comes last.
     public let both, clear: Bool
-    init(_ corner: String, _ color: String, shadow: String? = nil, both: Bool = false, clear: Bool = false) { self.corner = corner; self.color = color; self.shadow = shadow; self.both = both; self.clear = clear }
+    /// Its color says how much of each pixel it covers, and it may say its own depth, as clouds do: for balls of steam, each a square that knows it is round.
+    public let soft: Bool
+    init(_ corner: String, _ color: String, shadow: String? = nil, both: Bool = false, clear: Bool = false, soft: Bool = false) { self.corner = corner; self.color = color; self.shadow = shadow; self.both = both; self.clear = clear; self.soft = soft }
 }
 
 /// Something to be drawn in a setting.
@@ -58,6 +60,8 @@ struct Around: Sendable {
     /// Whom we look at: their middle, about how tall they are, how they go, how afraid they are (0 to 1), and what they do, by its name in the ontology.
     var at = V3.zero, size = 0.7, speed = 0.0, heading = 0.0, fear = 0.0, doing: String?
     var ball: V3?
+    /// How far before their middle their nose is.
+    var nose = 0.55
     var asleep: Bool { doing == "Action_Sleep" }
 }
 
@@ -70,6 +74,25 @@ protocol Scenery: Sendable {
     mutating func happen(at p: V3, way: Double?, _ a: Around)
     /// What its shaders are told, its lists, and its small lights.
     func tell(_ a: Around, _ c: Country, _ d: inout Setting.Drawn, _ f: inout Frame)
+    /// Where one of its places is now, if that isn't always the same.
+    func spot(_ place: String) -> Place.Corner?
+    /// Which of its own things lies under a finger. near: how far that is from a place in the world, in points. on: where on the land it is.
+    func under(_ near: (V3) -> Double, _ on: Spot?) -> Int?
+    /// That one has been touched. True: this was its word, said to this one thing, and life is told.
+    mutating func touch(_ thing: Int, _ a: Around) -> Bool
+    /// What is happening just now that is worth a line of its own, by its name in the ontology, and where somebody would look then.
+    var news: String? { get }
+    var sight: V3? { get }
+    /// Where somebody of the same shape stands who is only an echo (Kit/Echo.swift).
+    var echo: Echo.Stand? { get }
+}
+extension Scenery {
+    var news: String? { nil }
+    var sight: V3? { nil }
+    var echo: Echo.Stand? { nil }
+    func spot(_ place: String) -> Place.Corner? { nil }
+    func under(_ near: (V3) -> Double, _ on: Spot?) -> Int? { nil }
+    mutating func touch(_ thing: Int, _ a: Around) -> Bool { false }
 }
 
 public struct Setting: Sendable {
@@ -78,6 +101,8 @@ public struct Setting: Sendable {
     var mirror: Double?
     /// How much further the camera looks down there, and how high it has to see over what grows, as a share of what it is elsewhere.
     var tilt = 0.0, over = 1.0
+    /// How far off things still throw shadows, beside the sharp ones near by. Nil if nobody would see that: it costs a second map.
+    public internal(set) var far: Double?
     /// What happens here. In a list of one: kept as it is, a value of any type makes `World`, which holds it, one that Swift treats as a whole, and then
     /// one part of it can't be changed by another ("overlapping accesses").
     private var one: [any Scenery]
@@ -93,6 +118,8 @@ public struct Setting: Sendable {
         public var plants: [[Planting.Range]] = [], fresh: [[Planting.Fresh]] = []
         /// The frame again, as it is seen from below the water.
         public var mirror: Frame?
+        /// And with somebody of stone in it (Echo.swift).
+        public var other: Frame?
     }
     mutating func draw(_ a: Around, _ c: Country, _ m: Moment?, _ f: inout Frame) -> Drawn {
         var d = Drawn()
@@ -121,9 +148,9 @@ extension Place {
     /// Whether there are small lights, which cost something.
     public var lamps: Bool { country.lamps }
     /// What every place has: the things somebody can have, the sky, and how a setting says where it is.
-    init(_ c: Country, _ land: Land, _ s: Setting, heal: Double = 9) {
-        self.init(c, land); setting = s; tracks = Tracks(size: land.size, heal: heal)
+    init(_ c: Country, _ land: Land, _ s: Setting, heal: Double = 9, crust: Crust? = nil, clouds heaps: [(F4, F4)] = []) {
+        self.init(c, land, crust); setting = s; tracks = Tracks(size: land.size, heal: heal)
         for (kind, mesh) in Mesh.things { props[kind] = meshes.count; meshes.append(mesh) }
-        after = [Item(.sky)]; clouds = [(.zero, .zero)] // none of them is drawn, but the graphics card takes no empty list
+        after = [Item(.sky)] + (heaps.isEmpty ? [] : [Item(.clouds)]); clouds = heaps.isEmpty ? [(.zero, .zero)] : heaps // without any, the graphics card still takes no empty list
     }
 }

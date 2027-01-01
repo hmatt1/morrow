@@ -63,3 +63,13 @@ inline half3 sky_at(constant Frame &f, float3 v, float a, float disc) {
 }
 /// From what was drawn for a screen back to light.
 inline half3 undone(half3 c) { return mix(c / 12.92h, pow((c + 0.055h) / 1.055h, half3(2.4h)), step(half3(0.04045h), c)); }
+/// 0 to 1 where one of these rings is, at a place on water that is so far off: for water that doesn't mirror.
+inline float rings_at(constant float4 *ring, float2 p, float far) {
+    float k = 0.0f;
+    for (int i = 0; i < 10; i++) {
+        float4 R = ring[i]; if (R.z > 2.6f || R.w < 0.01f) continue;
+        float l = length(p - R.xy), quick = sqrt(R.w), wide = (0.02f + 0.018f * R.w) * (1.0f + far * 0.035f);
+        k = max(k, max(step(abs(l - R.z * 0.62f * quick), wide * max(0.0f, 1.0f - R.z / 2.6f)), step(abs(l - R.z * 0.36f * quick), wide * 0.7f * max(0.0f, 1.0f - R.z / 1.7f))));
+    }
+    return k;
+}

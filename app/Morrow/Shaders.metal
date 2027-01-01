@@ -2,7 +2,7 @@
 //
 // Buffers: 0 corners, 1 the frame, 2 plants or clouds, 3 what is different from call to call.
 // Textures: 0 noise, 1 land (height and slopes), 2 tracks (pressed, worn), 3 shadow of the country, 4 shadow of who lives there, 5 and 6 the
-// heath's cracks and plates.
+// heath's cracks and plates (Countries/Heath.metal).
 // Nothing uses discard: an iPhone finds out by itself what is in front, and discard would spoil that. Only clouds say their own depth.
 #include "Look.h"
 
@@ -25,49 +25,6 @@ fragment half4 wind_ground(OnLand in [[stage_in]], constant Frame &f [[buffer(1)
     half e = half(min(1.0f, step(0.42f + 0.25f * soft(noise, p.xz * 5.0f), worn) + step(p.y, -1.35f + 0.16f * soft(noise, p.xz * 2.0f))));
     a = mix(a, earth, e); b = mix(b, earth2, e);
     float t = tone(f, noise, shade, own, p, n, mix(0.3f, 0.1f, f.hour.dim_moon_heat.y));
-    return done(away(f, lamps(f, mix(b, a, half(t)), p, n), p));
-}
-
-/// How far to the nearest crack, and the plate's own chance: baked, and worked out exactly close to a crack, where the map alone makes beads.
-inline float2 crack_at(texture2d<float> plates, float2 p, float2 baked) {
-    if (baked.x > 0.25f) return baked;
-    float2 g = (p / 60.0f + 0.5f) * 26.0f, r[9], m = 0.0f; int2 b = int2(floor(g)); float l = 9.0f, id = 0.0f, d = 9.0f;
-    for (int i = 0; i < 9; i++) {
-        int2 c = b + int2(i % 3 - 1, i / 3 - 1), w = ((c % 26) + 26) % 26; float4 t = plates.read(uint2(w), 0);
-        r[i] = t.xy + float2(c - w) - g; float q = dot(r[i], r[i]); if (q < l) { l = q; m = r[i]; id = t.z; }
-    }
-    for (int i = 0; i < 9; i++) { float2 v = r[i] - m; if (dot(v, v) > 1e-5f) d = min(d, dot(0.5f * (m + r[i]), normalize(v))); }
-    return float2(d * (60.0f / 26.0f), id);
-}
-/// How much the ground glows at a place.
-inline float heat(constant Frame &f, texture2d<float> noise, float2 p) {
-    float time = f.eye_time.w, glow = f.hour.dim_moon_heat.z, n = soft(noise, p * 0.33f + float2(time * 0.03f, 7.0f)) * 0.7f + soft(noise, p * 0.9f - float2(3.0f, time * 0.05f)) * 0.3f;
-    float h = glow * ramp(0.5f, 0.74f, n) * 0.9f;
-    for (int i = 0; i < 5; i++) { float4 s = f.warm[i]; if (s.w < 0.02f) continue; float2 v = p - s.xy; h += glow * s.w * 1.1f * exp(-dot(v, v) / (s.z * s.z * 3.4f)); }
-    for (int i = 0; i < 2; i++) { float4 w = f.wave[i]; if (w.w < 0.02f) continue; float d = (length(p - w.xy) - w.z) / 1.1f; h += w.w * exp(-d * d * (d > 0.0f ? 3.0f : 0.6f)); }
-    float own = ramp(f.calm.z + 0.5f, f.calm.z, length(p - f.calm.xy)); return mix(h, own * max(h, 0.56f), f.calm.w);
-}
-
-fragment half4 heath_ground(OnLand in [[stage_in]], constant Frame &f [[buffer(1)]], texture2d<float> noise [[texture(0)]], depth2d<float> shade [[texture(3)]],
-                            depth2d<float> own [[texture(4)]], texture2d<float> cracks [[texture(5)]], texture2d<float> plates [[texture(6)]]) {
-    constexpr sampler far_off(filter::linear, mip_filter::linear, address::repeat, max_anisotropy(4));
-    float3 p = in.at, n = normalize(in.normal); float2 q = p.xz, qx = dfdx(q), qy = dfdy(q); float d = length(p - f.eye_time.xyz);
-    float2 k = crack_at(plates, q, cracks.sample(far_off, q / 60.0f + 0.5f).xy); half s = half(step(0.55f, k.y));
-    half3 a = mix(color(f.hour.ground), color(f.hour.root), s), b = mix(color(f.hour.ground2), color(f.hour.root2), s), ember = color(f.hour.ember), st = color(f.hour.stone), st2 = color(f.hour.stone2);
-    float dc = k.x + 0.012f * (soft(noise, q * 5.0f) - 0.5f), h = heat(f, noise, q);
-    for (int i = 0; i < 5; i++) { // flat stones to sleep on. What fwidth would say is worked out by hand, since it isn't defined inside a branch
-        float4 S = f.warm[i]; float2 v = q - S.xy; float r = length(v); if (r > S.z + 0.295f) continue;
-        float l = r + 0.09f * (soft(noise, q * 2.2f + float(i) * 5.0f) - 0.5f); if (l >= S.z + 0.25f) continue;
-        v /= max(r, 1e-4f);
-        float w = (abs(dot(v, qx)) + abs(dot(v, qy))) * 0.75f + 1e-4f, on = ramp(-w, w, S.z - l), hot = on * S.w * ramp(-w, w, l - S.z * 0.74f);
-        dc = mix(min(dc, l - S.z), 9.0f, on); h = max(h, S.w * 1.3f);
-        a = mix(mix(a, st, half(on)), mix(st, ember, 0.55h), half(hot)); b = mix(mix(b, st2, half(on)), mix(st2, ember, 0.55h), half(hot));
-    }
-    float wide = (0.009f + 0.0021f * min(d, 16.0f)) * (1.0f + 1.15f * min(h, 1.3f)) + d * 0.0003f; half rim = half(edge(wide * (1.0f + 0.75f * h) - dc) * step(0.12f, h));
-    a = mix(a, mix(a, ember, 0.42h), rim); b = mix(b, mix(b, ember, 0.36h), rim);
-    half in_crack = half(edge(wide - dc)); half3 fire = mix(color(f.hour.crack), ember, half(ramp(0.1f, 0.34f, h)));
-    fire = mix(fire, color(f.hour.gold), half(edge(wide * 0.5f - dc) * ramp(0.5f, 0.62f, h))); a = mix(a, fire, in_crack); b = mix(b, fire, in_crack);
-    float t = tone(f, noise, shade, own, p, n, 0.16f);
     return done(away(f, lamps(f, mix(b, a, half(t)), p, n), p));
 }
 
@@ -181,7 +138,8 @@ fragment half4 body(OnSkin in [[stage_in]], bool front [[front_facing]], constan
     float q = atan2(m.x, max(m.z + 0.6f, 0.02f)) / 0.301f, mouth = edge(0.061f * (1.1f - 0.5f * abs(q)) - abs(m.y + 0.34f - 0.181f * (q * q - 0.35f))) * step(abs(q), 1.0f) * step(-0.9f, m.z);
     a = mix(mix(a, ink, half(nose)), ink * 0.5h, half(mouth)); b = mix(mix(b, ink * 0.6h, half(nose)), ink * 0.4h, half(mouth));
     float t = tone(f, noise, shade, own, p, n, 0.08f); half3 eyes = eye_color(f, h.xy, in.lit, in.dim, night(f, mix(in.dim2, in.lit2, half(t)), t));
-    return done(away(f, lamps(f, noise, eye ? eyes : night(f, mix(b, a, half(t)), t), p, n), p));
+    half3 c = eye ? eyes : night(f, mix(b, a, half(t)), t); c = mix(c, mix(color(f.statue2), color(f.statue), half(t)), half(f.statue2.w));
+    return done(away(f, lamps(f, noise, c, p, n), p));
 }
 
 // Shadows: the same corners, no color.

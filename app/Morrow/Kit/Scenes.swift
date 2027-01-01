@@ -19,8 +19,8 @@ import MorrowCore
     private struct Kind { let shapes: [Drawn], plants: any MTLBuffer }
     private struct Here { let pieces: [Piece], meshes: [Drawn], kinds: [Kind], lamps: Bool }
     /// Where in `moving` what lies for this picture.
-    private struct Now { let buffer: any MTLBuffer, told: Int, lists: [(at: Int, rows: Int)], mirror: Int, plants: [[Planting.Range]] }
-    private struct Look: Hashable { let corner: String, color: String?, samples: Int, lamps, clear: Bool }
+    private struct Now { let buffer: any MTLBuffer, told: Int, lists: [(at: Int, rows: Int)], mirror: Int, other: Int?, plants: [[Planting.Range]] }
+    private struct Look: Hashable { let corner: String, color: String?, samples: Int, lamps, clear, soft: Bool }
 
     init(_ device: any MTLDevice, _ library: any MTLLibrary, _ format: MTLPixelFormat, _ depthFormat: MTLPixelFormat, atOnce: Int) throws {
         self.device = device; self.library = library; self.format = format; self.depthFormat = depthFormat; moving = Array(repeating: nil, count: atOnce)
@@ -44,18 +44,21 @@ import MorrowCore
             return Kind(shapes: try g.shapes.map { try drawn($0.corners, $0.indices) }, plants: b)
         }, lamps: p.lamps)
     }
+    /// The frame with somebody in it who is only of stone.
+    var other: (any MTLBuffer, Int)? { now.flatMap { n in n.other.map { (n.buffer, $0) } } }
     /// Puts everything for one picture where the graphics card can read it. turn: which of those that are on their way at once.
     func take(_ p: Picture, turn: Int) throws {
         now = nil; guard let here, let d = p.setting else { return }
         for (k, fresh) in zip(here.kinds, d.fresh) { for f in fresh { f.plants.withUnsafeBytes { k.plants.contents().advanced(by: f.start * MemoryLayout<F4>.stride).copyMemory(from: $0.baseAddress!, byteCount: $0.count) } } }
         var end = 0; func room(_ bytes: Int) -> Int { defer { end += (bytes + 255) & ~255 }; return end } // the simulator wants steps of 256
-        let row = MemoryLayout<F4>.stride, told = room(d.told.count * row), lists = d.lists.map { (at: room($0.count * row), rows: $0.count) }, mirror = room(MemoryLayout<Frame>.stride)
+        let row = MemoryLayout<F4>.stride, told = room(d.told.count * row), lists = d.lists.map { (at: room($0.count * row), rows: $0.count) }, mirror = room(MemoryLayout<Frame>.stride), other = d.other.map { _ in room(MemoryLayout<Frame>.stride) }
         if (moving[turn]?.length ?? 0) < end { moving[turn] = device.makeBuffer(length: end * 2, options: .storageModeShared) }
         guard let b = moving[turn] else { throw Renderer.Trouble("no memory for what moves") }
         func put(_ l: [F4], _ at: Int) { if !l.isEmpty { l.withUnsafeBytes { b.contents().advanced(by: at).copyMemory(from: $0.baseAddress!, byteCount: $0.count) } } }
         put(d.told, told); for (l, w) in zip(d.lists, lists) { put(l, w.at) }
         if let m = d.mirror { withUnsafeBytes(of: m) { b.contents().advanced(by: mirror).copyMemory(from: $0.baseAddress!, byteCount: $0.count) } }
-        now = Now(buffer: b, told: told, lists: lists, mirror: mirror, plants: d.plants)
+        if let o = d.other, let other { withUnsafeBytes(of: o) { b.contents().advanced(by: other).copyMemory(from: $0.baseAddress!, byteCount: $0.count) } }
+        now = Now(buffer: b, told: told, lists: lists, mirror: mirror, other: other, plants: d.plants)
     }
 
     // The mirror: the same picture from below the water, of what stands in it, at less than half its size and with one sample.
@@ -79,10 +82,10 @@ import MorrowCore
 
     // Drawing.
 
-    private func look(_ corner: String, _ color: String?, samples: Int, lamps: Bool, clear: Bool) throws -> any MTLRenderPipelineState {
-        let k = Look(corner: corner, color: color, samples: samples, lamps: lamps, clear: clear); if let p = looks[k] { return p }
+    private func look(_ corner: String, _ color: String?, samples: Int, lamps: Bool, clear: Bool, soft: Bool = false) throws -> any MTLRenderPipelineState {
+        let k = Look(corner: corner, color: color, samples: samples, lamps: lamps, clear: clear, soft: soft); if let p = looks[k] { return p }
         let values = MTLFunctionConstantValues(); var on = lamps; values.setConstantValue(&on, type: .bool, index: 0)
-        let d = MTLRenderPipelineDescriptor(); d.label = corner + " " + (color ?? ""); d.vertexFunction = try library.makeFunction(name: corner, constantValues: values); d.depthAttachmentPixelFormat = depthFormat; d.rasterSampleCount = samples
+        let d = MTLRenderPipelineDescriptor(); d.label = corner + " " + (color ?? ""); d.vertexFunction = try library.makeFunction(name: corner, constantValues: values); d.depthAttachmentPixelFormat = depthFormat; d.rasterSampleCount = samples; d.isAlphaToCoverageEnabled = soft
         if let color {
             d.fragmentFunction = try library.makeFunction(name: color, constantValues: values); let c = d.colorAttachments[0]!; c.pixelFormat = format
             if clear { c.isBlendingEnabled = true; c.sourceRGBBlendFactor = .sourceAlpha; c.destinationRGBBlendFactor = .oneMinusSourceAlpha; c.sourceAlphaBlendFactor = .one; c.destinationAlphaBlendFactor = .oneMinusSourceAlpha }
@@ -101,7 +104,7 @@ import MorrowCore
         for last in [false, true] {
             e.setDepthStencilState(last ? clear : solid)
             for p in here.pieces where p.way.clear == last && (!mirrored || p.mirrored) {
-                e.setRenderPipelineState(try look(p.way.corner, p.way.color, samples: samples, lamps: here.lamps, clear: last)); e.setCullMode(p.way.both ? .none : .back); draw(p, here, now, e, nearest: mirrored)
+                e.setRenderPipelineState(try look(p.way.corner, p.way.color, samples: samples, lamps: here.lamps, clear: last, soft: p.way.soft)); e.setCullMode(p.way.both ? .none : .back); draw(p, here, now, e, nearest: mirrored)
             }
         }
     }

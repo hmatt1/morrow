@@ -71,7 +71,7 @@ done yet goes along. Whoever changes how a save is written raises `Save.version`
 
 **Here:** `swift test --package-path app/Core`, on any system with Swift 6.
 
-**Does it still look the same?** The app draws five moments of the web version with the same seed, hour and second (launch argument
+**Does it still look the same?** The app draws three moments of Wind country in the web version, and some of every other country (see below), with the same seed, hour and second (launch argument
 `-moments`). They have the names of `golden.mjs`, but no creature stands in them yet. So they are compared with the web version without its
 creature:
 
@@ -106,7 +106,7 @@ Other launch arguments for pictures: `-hour .5`, `-do call,touch,give`, `-page d
 `-as egg`: somebody at another moment (`StandIn(now:as:)` has all of them). With one of them nothing is read from what was saved, and
 nothing written.
 
-**A country is a file of its own.** Wind country and the heath's ground came first and are in `Place.swift`; every other one is asked for by its id and
+**A country is a file of its own.** Only Wind country came before that, and is in `Place.swift`; every other one is asked for by its id and
 brings all it needs, and nothing else knows of it:
 
 | Where | What |
@@ -121,6 +121,9 @@ A piece of a country names the functions that draw it, so the renderer needs no 
 
     node app/tools/countries.mjs data <folder of the web version> marsh       # its data, numbers and pictures
     node app/tools/countries.mjs against <folder of the web version> pictures/moments marsh
+
+A country can also have things of its own that a finger may touch (`under` and `touch` in its `Scenery`: a flower shuts, a stone gets warm), something worth a
+line just now (`news`), and an `echo`: a second `Figure` by the same maker, which does everything later and is of stone (`Kit/Echo.swift`).
 
 **When the phone gets warm** or saves its battery, `Pace.swift` takes away pixels first and then pictures a second. Nobody is told.
 

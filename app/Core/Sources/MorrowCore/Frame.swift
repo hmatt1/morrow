@@ -46,18 +46,21 @@ public struct Frame: Sendable {
     public var push = (F4.zero, F4.zero, F4.zero, F4.zero, F4.zero, F4.zero)
     /// Small lights: where and how far they reach, and their color.
     public var lamp = (F4.zero, F4.zero, F4.zero, F4.zero, F4.zero, F4.zero), lamp_color = (F4.zero, F4.zero, F4.zero, F4.zero, F4.zero, F4.zero)
-    /// The heath: its flat stones with how warm they are, two waves of warmth, and the calm round somebody afraid.
-    public var warm = (F4.zero, F4.zero, F4.zero, F4.zero, F4.zero), wave = (F4.zero, F4.zero), calm = F4.zero
     /// Things that move: where they are and how large, and their turns. A ball, an apple, a blanket.
     public var prop = (F4.zero, F4.zero, F4.zero, F4.zero, F4.zero, F4.zero), prop_turn = (F4.zero, F4.zero, F4.zero, F4.zero, F4.zero, F4.zero)
     /// Rings on the water: x, z, how old, how strong.
     public var ring = (F4.zero, F4.zero, F4.zero, F4.zero, F4.zero, F4.zero, F4.zero, F4.zero, F4.zero, F4.zero)
     /// Somebody: where they stand and which way they face, and between which two poses they are, how far, and how open their eyes are.
     public var body = F4.zero, body_pose = F4.zero
+    /// Into the country's wide shadow map, for what lies further off than the sharp one reaches; 1 / its size, its reach, and a 1 if there is one. Both lie in one
+    /// texture, the wide one below the other.
+    public var to_far = Columns(), far_shade = F4.zero
+    /// Somebody who is only of stone: their two tones, and in the second how much of their own colors is gone. 0: they are alive.
+    public var statue = F4.zero, statue2 = F4.zero
 }
 
 /// A kind of surface: each has one way to be drawn.
-public enum Surface: Int, Sendable, CaseIterable { case windGround, heathGround, ridge, paper, crown, water, ball, grass, sky, clouds, prop, body, cloth, seeds, birds }
+public enum Surface: Int, Sendable, CaseIterable { case windGround, ridge, paper, crown, water, ball, grass, sky, clouds, prop, body, cloth, seeds, birds }
 
 /// Something to be drawn. What it is made of lies in the place's `meshes`; plants, sky and clouds have none.
 public struct Item: Sendable {

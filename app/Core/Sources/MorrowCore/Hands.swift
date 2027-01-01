@@ -34,6 +34,8 @@ public enum Deed: Sendable, Equatable {
     case throwBall(Double, Double), rollBall
     /// The country's own word. With the way a finger went across the land, if one did.
     case happen(Double?)
+    /// One of the country's own things was touched: a flower, a stone (`Scenery.under`).
+    case own(Int)
     /// Knocking back on an egg, and taking leave of somebody who has died.
     case knock, part
 
@@ -50,7 +52,7 @@ public enum Deed: Sendable, Equatable {
         case .praise: .praise
         case .give(.ball), .throwBall, .rollBall: .ball
         case .give: .give
-        case .happen: .happen
+        case .happen, .own: .happen
         case .knock: .knock
         case .part: .part
         }
@@ -58,7 +60,7 @@ public enum Deed: Sendable, Equatable {
 }
 
 /// What lies under a finger.
-public enum Under: Sendable, Equatable { case somebody, ball, ground(Spot), sky }
+public enum Under: Sendable, Equatable { case somebody, ball, own(Int), ground(Spot), sky }
 
 public struct Hands: Sendable {
     public struct Touch: Sendable { public var id: Int, x, y: Double; public init(_ id: Int, _ x: Double, _ y: Double) { self.id = id; self.x = x; self.y = y } }
@@ -117,6 +119,7 @@ public struct Hands: Sendable {
         case .waiting:
             switch under {
             case .ground(let s): return [.call(s)]
+            case .own(let n): return [.own(n)]
             case .somebody: return [.touch, .letGo]
             case .ball: return [.rollBall]
             case .sky: return []

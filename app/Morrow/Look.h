@@ -29,10 +29,11 @@ struct Frame {
     float4 gust[3], gust_way[3];
     float4 push[6];
     float4 lamp[6], lamp_color[6];
-    float4 warm[5], wave[2], calm;
     float4 prop[6], prop_turn[6];
     float4 ring[10];
     float4 body, body_pose;
+    float4x4 to_far; float4 far_shade;
+    float4 statue, statue2;
 };
 /// A corner of a mesh: `Vertex` in Shapes.swift.
 struct Corner { packed_float3 at, normal, lit, dim; };
@@ -75,8 +76,17 @@ inline float lit_in(depth2d<float> map, constant float4x4 &to, float2 r, float3 
     if (min(e.x, e.y) < 0.01f || q.z > 1.0f) return 1.0f;
     return ramp(0.25f, 0.75f, map.sample_compare(against, uv, q.z - 0.0012f, level(0.0f)));
 }
+/// The same in the country's shadow. Where it is kept twice, near by the sharp map counts, and further off the wide one, which lies below it in the same
+/// texture (1536 and 1024 high) and needs more room between a thing and its own shadow.
+inline float lit_by(constant Frame &f, depth2d<float> map, float3 p, float3 n) {
+    if (f.far_shade.z < 0.5f) return lit_in(map, f.to_shade, f.shade_own.xy, p, n);
+    float3 q = (f.to_shade * float4(p, 1.0f)).xyz; bool near = max(abs(q.x), abs(q.y)) < 0.975f; float2 r = near ? f.shade_own.xy : f.far_shade.xy; p += n * r.x * r.y * 2.6f;
+    if (near) q = (f.to_shade * float4(p, 1.0f)).xyz; else q = (f.to_far * float4(p + f.sun.xyz * r.y * 0.006f, 1.0f)).xyz;
+    float2 uv = float2(q.x, -q.y) * 0.5f + 0.5f, e = min(uv, 1.0f - uv); if (min(e.x, e.y) < 0.01f || q.z > 1.0f) return 1.0f;
+    uv = near ? uv * float2(1.0f, 0.6f) : float2(uv.x * 2.0f / 3.0f, 0.6f + uv.y * 0.4f); return ramp(0.25f, 0.75f, map.sample_compare(against, uv, q.z - 0.0012f, level(0.0f)));
+}
 inline float shaded(constant Frame &f, depth2d<float> shade, depth2d<float> own, float3 p, float3 n) {
-    return min(lit_in(shade, f.to_shade, f.shade_own.xy, p, n), lit_in(own, f.to_own, f.shade_own.zw, p, n));
+    return min(lit_by(f, shade, p, n), lit_in(own, f.to_own, f.shade_own.zw, p, n));
 }
 /// 1 in the light, 0 out of it. at: where on the form the edge between the two runs, -1..1.
 inline float tone(constant Frame &f, texture2d<float> noise, depth2d<float> shade, depth2d<float> own, float3 p, float3 n, float at) {
