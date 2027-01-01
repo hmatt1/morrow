@@ -1,18 +1,21 @@
 """A visit as a world takes it down, plays it and remembers it, in whatever order it is told of.
 
-The histories are the second and third of `app/Friends`' own example. Bonds are left out until they are built.
+The histories are the second and third of `app/Friends`' own example.
 """
 
 from __future__ import annotations
 
+import itertools
 import json
 import random
 from typing import Any
 
 import pytest
 
-from simulation import golden
-from simulation.numbers import HOUR
+from simulation import golden, stepper
+from simulation.acting import has_room_for_a_partner, related
+from simulation.feeling import Surrounding
+from simulation.numbers import DAY, HOUR
 from simulation.players import App, habits
 from simulation.receiving import waiting_inputs
 from simulation.rules import Look
@@ -24,6 +27,7 @@ from simulation.world import WORLD, packed
 CASES = json.loads(golden.AGREED.read_text(encoding="utf-8"))["cases"]
 START = {**habits()["start"], "createdAt": 1775030400}
 VISIT = "alder-7c+birch-19"
+BRAMBLE = "birch/1/5"
 
 
 class Phone:
@@ -42,6 +46,7 @@ class Phone:
     def told(self, payload: dict[str, Any], run: str = "1") -> dict[str, Any]:
         """What the example tells, with the ids of this world."""
         ids = {"ourPet": self.pet, "happensIn": self.place, "ourThing": self.ball, "ourRun": {"run-1": run}.get(payload.get("ourRun", ""))}
+        ids["bondWith"] = {"alder/1/5": self.t["Identity"][self.pet]}.get(payload.get("bondWith", ""))
         mine = {name: ids[name] or payload[name] for name in ids if name in payload}
         return json.loads(json.dumps({**payload, **mine}))
 
@@ -87,9 +92,11 @@ def thing(number: int, **more: Any) -> dict[str, Any]:
 
 
 @pytest.mark.parametrize("case", [1, 2])
-def test_the_histories_of_the_example(case: int) -> None:
+def test_the_histories_of_the_example(case: int, monkeypatch: pytest.MonkeyPatch) -> None:
     """After every input: who is known and how they were last seen, each visit and how far it has been played, what goes on and what our pet
     and its ball get of that, what has come of it, and how it is between the two."""
+    # The example has nobody in it who wants anything by themselves. That would end a step in between.
+    monkeypatch.setitem(stepper.SYSTEMS, "System_Deciding", lambda *_: None)
     phone = Phone()
     t, pet, ball = phone.t, phone.pet, phone.ball
     first = CASES[case]["steps"][0]["second"]
@@ -156,7 +163,10 @@ def test_the_histories_of_the_example(case: int) -> None:
                 for one in after
             ],
             "Relations": {
-                t["Identity"][who]: {k: v for k, v in since(two).items() if k not in ("withWhom", "localDay")}
+                t["Identity"][who]: {
+                    **{k: v for k, v in since(two).items() if k not in ("withWhom", "localDay")},
+                    "bonds": [since(bond) for bond in two.get("bonds") or ()],
+                }
                 for who, two in t["Relations"][pet].items()
                 if who in guests
             },
@@ -172,24 +182,27 @@ def test_the_histories_of_the_example(case: int) -> None:
         return found
 
     kept = int(rules_of().world["occurrencesKeptHours"] * HOUR)
-    bonds = case == 2  # they aren't built yet, so nothing that they write is looked at
     expected, happened = looks(), []
-    for step in CASES[case]["steps"]:
+    steps = CASES[case]["steps"]
+    for number, step in enumerate(steps):
         second, payload = began + step["second"], step.get("payload")
         while second - phone.life.now > 20 * HOUR:  # nobody is away here. It is only a long time
             phone.life.step(phone.life.now + 20 * HOUR)
         if "goesOnInRun" in step:
             phone.life.begin_run(step["goesOnInRun"], second)
-        elif payload and "bondOf" not in payload:
-            phone.life.ask(phone.told(payload), second)
+        elif payload:
+            phone.life.ask(phone.told(payload), second, number)
+        expected = {**expected, **told(step["then"])}
+        if step["second"] in [one["second"] for one in steps[number + 1 : number + 2]]:
+            continue  # all of one second is asked at once
         phone.life.advance(second + 1)
-        expected, found = {**expected, **told(step["then"])}, looks()
+        found = looks()
         for one in found["Occurrences"]:
             if one not in happened:
                 happened.append(one)
         lasting = [one for one in expected["Occurrences"] if one["second"] >= step["second"] - kept]
         assert without_nothing(found["Occurrences"]) == without_nothing(lasting), step["why"]
-        for name in ("Visits", "AfterEffects", *(() if bonds else ("waiting", "Relations", "Outsider"))):
+        for name in ("Visits", "AfterEffects", "waiting", "Relations", "Outsider"):
             assert without_nothing(found[name]) == without_nothing(expected[name]), (name, step["why"])
     assert happened == expected["Occurrences"] and len(happened) == (8 if case == 1 else 1)
 
@@ -473,6 +486,144 @@ def test_nobody_else_here_notices_anything_of_a_visit() -> None:
         assert guest not in one["participants"].values() and one["serial"] != playing["serial"]
 
 
+# ---- Partners in two homes ----
+
+
+def told(theirs: str = BRAMBLE, turns: int = 1, visit: str = VISIT, **more: Any) -> dict[str, Any]:
+    return {"visitKey": visit, "bondOf": theirs, "bondWith": "alder/1/5", "bondTurns": turns, **more}
+
+
+def promise(phone: Phone, number: int = 1, turns: int = 1, **more: Any) -> dict[str, Any]:
+    """The two promise themselves to each other on a visit, and how it is between them then."""
+    romps(phone, 30, number, played="Action_PromiseEachOther", bondTurns=turns, **more)
+    phone.life.advance(phone.life.now + 120)
+    return between(phone)
+
+
+def between(phone: Phone, key: str = BRAMBLE) -> dict[str, Any]:
+    return phone.t["Relations"][phone.pet][phone.who(key)]
+
+
+def look_of(phone: Phone) -> Look:
+    return Look(rules_of(), handle_for(phone.life, "System_Resolving", phone.life.now), phone.life.now)
+
+
+def are_partners(phone: Phone, key: str = BRAMBLE) -> bool:
+    return look_of(phone).bond_of(phone.pet, phone.who(key)) is not None
+
+
+def test_a_promise_begins_it_and_a_parting_ends_it_with_the_turn_that_was_agreed() -> None:
+    phone = Phone()
+    two = promise(phone, turns=3)
+    (bond,) = two["bonds"]
+    assert two["bondTurns"] == 3 and are_partners(phone) and not has_room_for_a_partner(look_of(phone), phone.pet)
+    phone.ask(event(2, played="Action_PartWays", lastedSeconds=5, bondTurns=4))
+    phone.life.advance(phone.life.now + 120)
+    (over,) = between(phone)["bonds"]
+    assert between(phone)["bondTurns"] == 4 and over["startSecond"] == bond["startSecond"] < over["endedSecond"] and not are_partners(phone)
+
+
+@pytest.mark.parametrize("more", [{"outcome": "Interrupted"}, {"outcome": "Declined", "lastedSeconds": 0}])
+def test_only_a_promise_that_was_completed_is_one(more: dict[str, Any]) -> None:
+    phone = Phone()
+    phone.ask(meet())
+    phone.ask(event(1, played="Action_PromiseEachOther", bondTurns=1, **more))
+    phone.life.advance(phone.life.now + 120)
+    assert all(not two.get("bondTurns") for two in phone.t["Relations"][phone.pet].values())
+
+
+def test_whatever_order_it_is_told_in_the_highest_turn_counts() -> None:
+    found = []
+    for turns in itertools.permutations((1, 2, 3)):
+        phone = Phone()
+        phone.ask(meet())
+        for one in turns:
+            phone.ask(told(turns=one))
+        found.append((between(phone)["bondTurns"], are_partners(phone)))
+    assert set(found) == {(3, True)}
+
+
+def test_told_of_a_bond_that_was_never_here_begins_it_now_and_its_end_is_only_a_number() -> None:
+    phone = Phone()
+    phone.ask(meet())
+    romps(phone, 60)
+    phone.life.advance(phone.life.now + 2 * HOUR)
+    phone.ask(told(turns=1))
+    now, two = phone.life.now, between(phone)
+    assert two["bonds"] == [{"startSecond": now}] and two["togetherSecond"] == two["apartSecond"] == now > two["metSecond"]
+    other = Phone()
+    other.ask(meet())
+    other.ask(told(turns=2))
+    assert between(other)["bondTurns"] == 2 and not between(other).get("bonds")
+
+
+def test_one_too_many_is_over_at_once_and_the_one_it_has_stays() -> None:
+    phone = Phone()
+    promise(phone)
+    phone.ask(meet("another", key="cedar/1/5", lineages=[{"key": "cedar/1/5", "foundedIn": "cedar"}]))
+    phone.ask(told("cedar/1/5", 1, "another"))
+    two = between(phone, "cedar/1/5")
+    assert two["bondTurns"] == 2 and two["bonds"][0]["startSecond"] == two["bonds"][0]["endedSecond"]
+    assert are_partners(phone) and not are_partners(phone, "cedar/1/5")
+
+
+@pytest.mark.parametrize("kin", [True, False, None])
+def test_a_close_relative_is_none_and_not_knowing_is_no_reason(kin: bool | None) -> None:
+    phone = Phone()
+    mine = phone.t["Identity"][phone.pet]
+    parents = {True: {"firstParentKey": mine, "secondParentKey": "birch/1/5"}, False: {"foundedIn": "birch"}, None: {}}[kin]
+    phone.ask(meet(key="birch/1/9", lineages=[{"key": "birch/1/9", "geneticOrigin": "birch/o", **parents}]))
+    assert related(look_of(phone), phone.pet, phone.who("birch/1/9"), 2) is kin
+    phone.ask(told("birch/1/9"))
+    assert are_partners(phone, "birch/1/9") == (kin is not True)
+
+
+def test_a_death_elsewhere_sets_it_free_and_whoever_comes_after_that_lives() -> None:
+    phone = Phone(pets=2)
+    promise(phone)
+    phone.ask(meet("sister", key="birch/1/9", lineages=[{"key": "birch/1/9", "foundedIn": "birch"}]))
+    phone.ask(told(turns=1, visit="sister", hasDied=True))
+    died = phone.t["Passing"][phone.who(BRAMBLE)]
+    assert died == {"heardSecond": phone.life.now, "localDay": "2026-04-01"}
+    assert between(phone)["bondTurns"] == 1, "nobody writes the end that a death is"
+    assert not are_partners(phone) and has_room_for_a_partner(look_of(phone), phone.pet)
+    surrounds = Surrounding(handle_for(phone.life, "System_Surrounding", phone.life.now), rules_of(), phone.life.now)
+    assert ("2026-04-01", phone.who(BRAMBLE)) in surrounds.days_of(phone.pet, "Lost"), "and that is the day on which it is remembered"
+    phone.ask(meet("alive"))
+    assert are_partners(phone), "it has come, so it lives"
+    for visit in (VISIT, "sister"):
+        phone.ask(told(turns=1, visit=visit, hasDied=True))
+    assert are_partners(phone), "an old word"
+    phone.ask(told(turns=1, visit="alive", hasDied=True))
+    assert are_partners(phone), "and so is one of the visit on which it came"
+
+
+def test_it_ends_by_time_once_they_have_had_nothing_of_each_other_for_so_long() -> None:
+    """After exactly `bondsKeptDays`, and not before (L4)."""
+    phone = Phone()
+    together = promise(phone)["togetherSecond"]
+    ends = together + int(rules_of().world["bondsKeptDays"] * DAY)
+    while phone.life.now < ends - 20 * HOUR:
+        phone.life.step(phone.life.now + 20 * HOUR)
+    phone.life.step(ends - 1)
+    assert are_partners(phone)
+    phone.life.step(ends)
+    assert between(phone)["bondTurns"] == 2 and between(phone)["bonds"][0]["endedSecond"] == ends
+
+
+def test_told_of_somebody_nobody_knows_and_of_a_pet_that_is_not_here() -> None:
+    phone = Phone()
+    phone.ask(meet())
+    phone.ask(told("birch/1/77"))
+    unknown, now = phone.who("birch/1/77"), phone.life.now
+    assert phone.t["Lineage"][unknown]["descent"] is None and are_partners(phone, "birch/1/77")
+    assert between(phone, "birch/1/77")["metSecond"] == now and between(phone, "birch/1/77")["localDay"] == "2026-04-01"
+    there = set(phone.life.world.classes)
+    phone.ask({**told("birch/1/78"), "bondWith": "nobody"})
+    phone.ask(told(phone.t["Identity"][phone.pet]))
+    assert set(phone.life.world.classes) == there
+
+
 # ---- Toys ----
 
 
@@ -520,8 +671,15 @@ def test_nothing_is_read_or_written_that_is_not_declared() -> None:
         for payload in TOLD:
             phone.ask(payload, 20)
         phone.ask(event(4, played="Action_Race", didBetter="Second", doneBy="Second", lastedSeconds=60))
+        phone.ask(told(turns=1))
+        phone.ask(told("birch/1/9", 1, hasDied=True))
         phone.ask(event(5, played="Action_Tumble", seenLevels=[{"quantity": "Trait_Tumbling", "level": 0.7}], doneBy="Second"))
+        phone.ask(event(6, played="Action_PartWays", lastedSeconds=5, bondTurns=2))
         phone.life.advance(phone.life.now + 20 * 60)
-        assert waiting_inputs(phone.life.world, rules_of())[0] == [] and phone.visit()["eventsPlayed"] == 5
+        assert (
+            waiting_inputs(phone.life.world, rules_of())[0] == []
+            and phone.visit()["eventsPlayed"] == 6
+            and between(phone)["bondTurns"] == 2
+        )
         texts.append(phone.life.world.text())
     assert texts[0] == texts[1]

@@ -10,7 +10,9 @@ from __future__ import annotations
 from collections.abc import Iterable
 from typing import Any
 
+from .acting import comes_to, related
 from .friends import Friends
+from .rules import Look, date_of, local_day
 from .world import WORLD
 
 
@@ -103,6 +105,39 @@ class Visiting(Friends):
             looks = self.t["LastSeen"][guest]["lastSeen"]
             levels = dict(sorted({**(looks.get("seenLevels") or {}), **p["seenLevels"]}.items()))
             self.h.write("LastSeen", guest, {"lastSeen": {**looks, "seenLevels": levels}, "seenSecond": self.second})
+
+    def BondTold(self, p: dict[str, Any]) -> None:
+        """How it is by now between one of theirs and one of ours who ever were partners (section 9, Partners in two homes). That one has
+        died is one thing, and what the two are to each other another."""
+        visit, identity = self.visits()[p["visitKey"]], self.t["Identity"]
+        ours = {identity[one]: one for one in self.h.world.ids("Creature")}
+        pet = ours.get(p["bondWith"])
+        if pet is None or p["bondOf"] in ours:
+            return
+        theirs = self.get_to_know([], [p["bondOf"]])[p["bondOf"]]
+        today = date_of(local_day(self.h.singleton("Origin"), self.h.singleton("Clock")["localOffset"], self.second)).isoformat()
+        came_since = any(one["guest"] == theirs and one["serial"] >= visit["serial"] for one in self.visits().values())
+        if p.get("hasDied") and not came_since and self.t["Passing"][theirs]["heardSecond"] is None:
+            self.h.write("Passing", theirs, {"heardSecond": self.second, "localDay": today})
+        relations = self.t["Relations"][pet]
+        met = {"withWhom": theirs, "localDay": today, **dict.fromkeys(("metSecond", "togetherSecond", "apartSecond"), self.second)}
+        two, turns = relations.get(theirs) or met, p["bondTurns"]
+        before = two.get("bondTurns") or 0
+        if turns <= before:
+            return
+        if turns % 2 and not before % 2:
+            two = {**two, "togetherSecond": self.second, "apartSecond": self.second}
+        two = comes_to(two, turns, self.second)
+        if turns % 2 and self.t["Death"][pet] is None and self.is_one_too_many(pet, theirs):
+            two = comes_to(two, turns + 1, self.second)  # the one it has by now stays. `Home` says so to the other home
+        self.h.write("Relations", pet, dict(sorted({**relations, theirs: two}.items())))
+
+    def is_one_too_many(self, pet: int, theirs: int) -> bool:
+        """Whether a bond that another home tells of can't be: because of another partner, or as the two are known to be close relatives."""
+        look = Look(self.rules, self.h, self.second)
+        others = [who for who in self.t["Relations"][pet] if who != theirs and look.bond_of(pet, who)]
+        within = [e["notWithin"] or 0 for e in self.book.all("ActionDefinition") if e["bond"] == "Begins"]
+        return len(others) >= self.rules.world["partnersAtOnce"] or related(look, pet, theirs, max(within, default=0)) is True
 
     def VisitEnds(self, p: dict[str, Any]) -> None:
         visit = self.visits()[p["endsVisit"]]

@@ -113,24 +113,40 @@ def worsens(look: Look, e: Entry, doer: int, other: int | None, where: int | Non
 
 
 def are_kin(look: Look, one: int, other: int, within: int) -> bool:
-    """Whether two share a key or a genetic origin that few generations back, or whether that isn't known (section 12, Kinship)."""
+    """Whether two are kin, or whether that isn't known, which counts like it."""
+    return related(look, one, other, within) is not False
 
-    def line(who: int) -> set[str] | None:
-        found, generation = set(), [who]
-        for _ in range(within + 1):
+
+def related(look: Look, one: int, other: int, within: int) -> bool | None:
+    """Whether two share a key or a genetic origin that few generations back, or None when that isn't known (section 12, Kinship). Whose
+    parents the last of them are makes no difference any more, and whoever is disputed has none that are known."""
+
+    def line(who: int) -> tuple[set[str], bool]:
+        found, known, generation = set(), True, [who]
+        for back in range(within + 1):
             before = []
             for each in generation:
                 lineage = look.t["Lineage"][each]
-                descent = lineage.get("descent")
-                if descent is None or lineage.get("geneticOrigin") is None or lineage.get("disputed"):
-                    return None
-                found |= {look.t["Identity"][each], lineage["geneticOrigin"]}
-                before += [descent[name] for name in ("firstParent", "secondParent") if descent.get(name) is not None]
+                origin, descent = lineage.get("geneticOrigin"), None if lineage.get("disputed") else lineage.get("descent")
+                found |= {look.t["Identity"][each], origin} - {None}
+                known = known and origin is not None and not lineage.get("disputed") and (descent is not None or back == within)
+                before += [descent[name] for name in ("firstParent", "secondParent") if (descent or NOTHING).get(name) is not None]
             generation = before
-        return found
+        return found, known
 
     mine, theirs = line(one), line(other)
-    return mine is None or theirs is None or bool(mine & theirs)
+    return True if mine[0] & theirs[0] else False if mine[1] and theirs[1] else None
+
+
+def comes_to(two: dict[str, Any], turns: int, second: int) -> dict[str, Any]:
+    """What is between two once a bond of theirs has come to that turn (section 9, Which turn it is). One that lasts goes on when the number
+    is odd again, and when it is even and none lasts there is only the number."""
+    bonds, lasts = list(two.get("bonds") or ()), (two.get("bondTurns") or 0) % 2 == 1
+    if turns % 2 and not lasts:
+        bonds.append({"startSecond": second})
+    elif not turns % 2 and lasts:
+        bonds[-1] = {**bonds[-1], "endedSecond": second}
+    return {**two, "bondTurns": turns, **({"bonds": bonds} if bonds else {})}
 
 
 def has_room_for_a_partner(look: Look, who: int) -> bool:

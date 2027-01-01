@@ -146,10 +146,10 @@ class Surrounding:
             return [(hatched["localDay"], None)] if hatched["hatchedSecond"] is not None else []
         found = []
         for whom, two in sorted(self.t["Relations"][who].items()):
-            died = self.t["Death"].get(whom)
+            died = self.t["Death"].get(whom) or self.t["Passing"].get(whom)  # the day on which that was heard
             if what == "Met":
                 found.append((two["localDay"], whom))
-            elif died is not None:
+            elif died is not None and died["localDay"] is not None:
                 found.append((died["localDay"], whom))
         return found
 

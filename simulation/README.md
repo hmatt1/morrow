@@ -45,8 +45,8 @@ Each system gets only what the ontology says it reads, sees and writes. With `de
 
 ## What isn't there yet
 
-- Friends, but for an egg that two homes have agreed on. What is done on a visit is lived and remembered, but two who promise themselves to each other on a visit don't become partners yet. `BondTold`, and
-  offers between phones, raise.
+- Friends, but for an egg that two homes have agreed on, and all that is done and told on a visit. `Home` in app/Friends settles the offers between two phones, and
+  `OfferArrives`, `Refusal`, `Consent` and `Withdraw` raise here.
 - Portraits, and the expressions: whoever draws a pet will read those.
 - What a living pet gets from newer rules, and what an older save lacks.
 - Groups of wild ones.
