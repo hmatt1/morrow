@@ -108,7 +108,28 @@ struct Start: Decodable {
     }
 }
 
+/// What somebody does, moment by moment, and where on the screen that is: for app/CLEAR.md, which is drawn over it. Nobody lives here: each step says what life says.
+struct Deeds: Decodable {
+    /// yours: the activity is ours, with them. declined: life has just said no to that act. seconds: how long it goes on before the picture.
+    struct Step: Decodable { let name, place, action, deed, declined: String?, yours, open: Bool?, thing: Int?, states: [String: Double]?, signs: [String]?, seconds: Double? }
+    let country: String?, hour: Double?, who: String?, steps: [Step]
+    @MainActor func draw(_ save: (CGImage, String) throws -> Void) throws {
+        let load = Load(country ?? "wind"), renderer = try Renderer(), bodies = Bodies(); try renderer.go(to: load); let life = StandIn(now: 1_800_000_000, as: who ?? "pip"); var seen = life.seen, n = 100, left = 0.0
+        var s = Encounter(World(load.place, hour: hour ?? 0), seen); s.grow(by: life)
+        func live(_ t: Double) { for _ in 0..<Int((t * 60).rounded()) { s.step(1 / 60); left += 1 / 60; if left >= 1 { left -= 1; seen.now += 1; s.tell(seen) } } }
+        for q in steps {
+            n += 1; if let d = q.deed { let deed: Deed? = switch d { case "call": .call(nil); case "touch": .touch; case "letGo": .letGo; case "knock": .knock; case "wind": .happen(1); case "hand": .raiseHand; case "praise": .praise; case "ball": .rollBall; default: Gift(rawValue: d).map { .give($0) } }; if let deed { _ = s.act(deed, now: seen.now) } }
+            if let o = q.open { s.open(o) }; if let p = q.place { seen.beings[0].place = p }; if let x = q.states { seen.beings[0].states.merge(x) { $1 } }; if let g = q.signs { seen.beings[0].signs = g }
+            if let a = q.action { seen.beings[0].activity = a.isEmpty ? nil : Activity(id: n, action: a, doer: q.yours == true ? Seen.caretaker : 1, other: q.yours == true ? 1 : nil, thing: q.thing, began: seen.now, ends: seen.now + 24) }
+            if let d = q.declined { seen.beings[0].activity = nil; seen.outcomes.append(Outcome(id: n, action: d, other: 1, at: seen.now, end: .declined)) }; s.tell(seen); live(q.seconds ?? 0)
+            guard let name = q.name else { continue }; try save(renderer.image(s.picture(393.0 / 852), try bodies.things(s.parts, renderer.creatures), width: 786, height: 1704), name)
+            if let f = s.figure { func at(_ p: V3) -> String { let q = s.seen(p); return String(format: "[%.4f,%.4f]", q.x, q.y) }; let up = V3(0, f.tall * 0.5, 0); say("at \(name) {\"feet\":\(at(f.at)),\"head\":\(at(f.head)),\"middle\":\(at(f.at + up)),\"ball\":\(s.ballAt.map(at) ?? "null"),\"small\":\"\(s.line.says)\"}") }
+        }
+    }
+}
+
 do {
+    if arguments.contains("deeds") { for d in try JSONDecoder().decode([Deeds].self, from: Data(contentsOf: URL(fileURLWithPath: arguments[1]))) { try d.draw { i, n in try i.bytes.write(to: URL(fileURLWithPath: arguments[2]).appendingPathComponent(n + ".bgra")); say("picture \(n) \(i.width) \(i.height)") } }; exit(0) }
     if arguments.contains("beginnings") {
         let renderer = try Renderer(); var load: Load?; for s in try JSONDecoder().decode([Start].self, from: Data(contentsOf: URL(fileURLWithPath: arguments[1]))) { if load?.place.country.id != s.country { load = Load(s.country) }; let i = try s.draw(load!, renderer); try i.bytes.write(to: URL(fileURLWithPath: arguments[2]).appendingPathComponent(s.name + ".bgra")); say("picture \(s.name) \(i.width) \(i.height)") }; exit(0)
     }
