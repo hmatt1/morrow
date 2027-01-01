@@ -463,7 +463,7 @@ def families(breeder: ByThePage, friends: int, generations: int) -> Iterator[tup
     """A circle of friends, each with one pet to a generation. Whoever finds nobody still has theirs with the next one."""
     o, seed = breeder.o, breeder.seed
     within_ = o.entry("Pairing_Friends")["notWithin"]
-    now = [breeder.founder() for _ in range(friends)]
+    now = breeder.friends(friends)
     for i, pet in enumerate(now):
         pet.key = f"w{i}/1/5"
     yield 0, {}, list(now)

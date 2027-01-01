@@ -152,16 +152,16 @@ It was over on the screen already, so a life feels it a little later than one ha
 
 `endsVisit`: if the visit has no `endedSecond`, it is now. Nothing else. What was agreed on and hasn't been played yet is played all the same.
 
-## What the page leaves open
+## What the page left open
 
-It can be built the way it is proposed here. None of it changes anything that is saved, but for the last.
+**Decided, as it is proposed here.** The text for the page is in [FINDINGS.md](FINDINGS.md), part C.
 
-| | Question | Proposed |
+| | Question | What holds |
 | --- | --- | --- |
 | L1 | What becomes of what our pet is doing as an event begins? | It ends as if an action with `occupiesOther` began, and our pet decides nothing while `playing` is there. For the seconds it lasts |
 | L2 | Our pet has died or is in an emergency when it is its turn | Dead: the event counts as played, and comes to an `Occurrence` that is Interrupted. In an emergency: both go on |
 | L3 | Does somebody else who lives here see it? | No. What is emitted to Bystanders or a Place stays away, or a guest would leave traces that the page doesn't speak of |
-| L4 | `bondsKeptDays`: over after exactly so many days, or after more? | After exactly so many, as `learning.py` has it. `Home` takes more (`Bonds.pass`). At worst the two are a step apart, and the higher number makes up for that |
+| L4 | `bondsKeptDays`: over after exactly so many days, or after more? | After exactly so many, as `learning.py` has it. `Home` and `test_partners.py` do the same by now |
 | L5 | Does `Home` go on keeping bonds, once `Relations` does? | Yes, until `Home.says` can read them from the world. They come from the same inputs. But it has to be told of time together: `home.together(...)` with both seconds after each step with company, or its bonds end too early |
 
 ## What the examples hold
@@ -182,8 +182,8 @@ It can be built the way it is proposed here. None of it changes anything that is
 
 **Some numbers from them,** to begin with:
 
-- Case 1. Our world is `w4`, its secret the bytes 00 to 1f. Our seal of that pairing is `d44efb000d4177b4b3be27e7545a25a9ffdad3fb7fbbb9db3387382e6f82e8de`. The egg at second 480 is `w4/1/2/1-1-4+w5/1/2/1-1-5/child/1`, and `Gene_Webbing` in its
-  `firstSet` is 0.36045139192930836.
+- Case 1. Our world is `w2`, its secret the bytes 00 to 1f. Our seal of that pairing is `6f2ef058d575bad05c6ac8c6f1c77445615b4f86c76dc9935dcf518371d1975a`. The egg at second 480 is `w2/1/2/1-1-2+w7/1/2/1-1-7/child/1`, and `Gene_Webbing` in its
+  `firstSet` is 0.2510742836616259.
 - Case 2, a romp of 600 seconds from 2592060: our pet gets Company 0.5, Exertion 0.4 and Novelty 0.6 (nobody played, so `howWellOr` counts) until 2592660.
 - A chase in which our player did 0.8: Novelty 0.8, and our ball gets RoughPlay 1. With a ball of theirs no thing gets anything.
 - A race, with 0.45 for the First and 0.52 for the Second: **the First did better**, by luck. Ranks 1 and 2, and Winning 1.0 for 120 seconds.

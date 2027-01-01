@@ -5,20 +5,18 @@ import MorrowFriends
 import SwiftUI
 import UIKit
 
-/// On the page of the family, under everybody: a friend's beast could be next.
+/// On the page of the family, right under its title: below everybody nobody would find it.
 struct CallAFriend: View {
     let d: Dig
     var body: some View {
         if let b = d.game.being, d.game.visit.canCall(b) {
             let t = VisitWords.standard
-            Layer(color: Color(d.soil.layer(3)), seed: 17, wide: d.wide) {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(t.one("family")).font(.line(21)).lineSpacing(3)
-                    Text(t.aloud("family")).font(.line(17)).lineSpacing(3).foregroundStyle(Color(d.soil.faint))
-                }.padding(.top, 20)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(t.one("family")).font(.line(21)).lineSpacing(3)
+                Text(t.aloud("family")).font(.line(17)).lineSpacing(3).foregroundStyle(Color(d.soil.faint))
                 Button { withAnimation(.spring(response: 0.42, dampingFraction: 0.95)) { d.game.page = nil }; d.game.visit.call(b) } label: { Text(t.one("word.call")).font(.word(23)).frame(minHeight: 50) }
-                    .buttonStyle(.plain).padding(.top, 8).accessibilityLabel(t.aloud("word.call"))
-            }
+                    .buttonStyle(.plain).accessibilityLabel(t.aloud("word.call"))
+            }.padding(.bottom, 14)
         }
     }
 }

@@ -798,6 +798,7 @@ def _only_stretch(c: Copy) -> None:
                 gone = ("life:Direction_Spread", "life:Direction_Cover")
                 sprout["foundsLevels"] = [level for level in sprout["foundsLevels"] if level["quality"] not in gone]
 
+    c.drop_lines()
     c.found(forget)
     c.set("Influence_AirTimeOnJoining", where=None)
     c.remove("Direction_Spread", "Direction_Cover", "Influence_AirTimeOnSpread", "Influence_ColdAirOnCover")

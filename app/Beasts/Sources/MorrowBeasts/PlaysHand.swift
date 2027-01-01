@@ -1,0 +1,119 @@
+// What your hand does to somebody. Nobody ever sees the hand: one sees that it is there by what the creature does. `Performance.hand` is where the
+// finger is, or the food, the spoon, the brush.
+import Foundation
+
+extension Beast {
+    /// Where the hand is. If nobody says, before its face on the side of whoever it is.
+    private func hand(_ c: Cue) -> V3 { c.p.hand ?? front + (c.p.other.map { way(rig.pos, $0.at) } ?? ahead) * (0.3 * c.S) }
+
+    /// It leans into the finger wherever that is, and follows when it goes. Who is wary shrinks first, and only bit by bit lets it happen.
+    mutating func cuddle(_ c: inout Cue) {
+        let S = c.S, m = c.m, h = hand(c), patience = 9 * max(0, m.wary - 0.25), w = smooth(patience * 0.5, patience + 1.2, performing.total), to = way(rig.mid, h), side = dot(to, left), high = clamp((h.y - rig.mid.y) / (0.6 * S)), atHead = smooth(1.3, 0.5, length(h - rig.head) / (rig.P.headR + 0.5 * S)), shy = 1 - w, slow = sin(c.s * 1.5); c.brave = 0.3 + 0.5 * w
+        // Not yet sure: away from it, low, one eye on it.
+        c.lean = to * (S * (0.17 * w - 0.16 * shy * m.wary)); c.set([.crouch: 0.3 * w + 0.55 * shy * m.wary, .tuck: 0.35 * w * m.trusting, .flatten: 0.9 * shy * m.wary, .raise: 0.15 * w, .wag: 0.45 * w * m.trusting, .droop: 0.25 * w, .tall: 0.35 * w * high, .arch: 0.28 * w * high * (1 - atHead) * (rig.P.long ? 0 : 1), .headUp: 0.2 * w + 0.35 * w * high * atHead - 0.4 * shy * m.wary, .tilt: -0.4 * side * w * atHead + 0.1 * slow * w, .bend: 0.35 * side * w * (1 - atHead), .roll: 0.16 * side * w])
+        c.see = atHead > 0.5 && w > 0.5 ? nil : h; c.tremble = 0.7 * shy * m.wary; c.shut = mix(0, 0.96 + 0.1 * slow, w); c.smile = mix(-0.4, 1, w); c.deep = 0.5 * w; c.worry = 0.8 * shy * m.wary
+        // It rubs its head along the finger, and with its feet it treads.
+        if atHead > 0.3 { c.nose = w > 0.5 && !rig.P.one ? h - UP * (rig.P.headR * 0.5) : nil; c.jab = V3(0.1 * sin(c.s * 2.3), 0.28 * sin(c.s * 1.7), 0.2 * sin(c.s * 1.7 + 0.8)) * w }
+        if spareFoot && m.trusting > 0.45 && w > 0.9 && c.s > 3 { c.paws = [1.0, -1].map { s in let u = max(0, sin(c.s * 3.4 + (s > 0 ? 0 : .pi))); return .init(side: s, at: paw(s) + UP * (0.13 * S * u) + ahead * (0.05 * S * u), much: 0.9) } }
+        // Was that all? It nudges the hand.
+        if c.p.hand == nil && c.p.other != nil { let u = c.round(2.6), n = smooth(1.3, 1.45, u) * (1 - smooth(1.55, 1.9, u)) * w; c.thrust += to * (n * S * 0.16); c.jab.x -= 0.3 * n; c.see = c.p.other?.head; c.shut = 0.25 * w; if u > 2 { c.add(.tilt, 0.25) } }
+        if c.ends { let k = smooth(2.5, 0.8, c.p.left ?? 0); c.shut = mix(c.shut ?? 0, 0.1, k); c.see = c.p.other?.head }
+    }
+    /// Where one of its front feet stands.
+    func paw(_ s: Double) -> V3 { let j = rig.spare(s), p = j.map { rig.legs[$0].w } ?? rig.pos; return p }
+
+    /// It doesn't want that. It flinches, turns away, and looks back over its shoulder.
+    mutating func turnAway(_ c: inout Cue) {
+        let S = c.S, h = hand(c), from = way(h, rig.mid), f = c.pulse(0, 0.08, 0.3, 0.9); c.brave = 0.4; c.tremble = 0.5 * c.m.wary; if c.stage < 1 { if c.at(0.02) && c.m.wary > 0.5 { leap(0.1 * S * (1 - rig.P.heavy)) }; if c.s < 0.35 { back(c.dt * S * 1.4 * (0.4 + c.m.wary)) }; c.lean = from * (S * 0.2); c.thrust += from * (f * S * 0.12); c.see = h; c.set([.crouch: 0.5, .flatten: 1, .headUp: -0.25, .raise: 0]); c.shut = f; c.worry = 1; if c.s > 0.8 { c.go(1) }; return }
+        // A little way off, with its back to it.
+        let u = c.round(4.4), peek = smooth(2.5, 2.8, u) * (1 - smooth(3.6, 3.9, u)), off = atan2(from.x, from.z) + 0.5 * performing.side; if c.s < 3, gap(rig.pos, performing.home) < 0.9 * S { _ = walk(onto: performing.home + from * S, facing: off, speed: 0.7) } else { turn(to: off) }
+        c.lean = from * (S * 0.08); c.set([.away: -performing.side * 0.35 * (1 - peek) * (rig.P.one ? 1 : 0.6), .crouch: 0.4 + 0.2 * c.m.wary, .flatten: 0.85, .headUp: -0.25 + 0.3 * peek, .look: peek, .droop: 0.5, .wag: 0]); c.see = c.p.other?.head ?? h; c.smile = -0.5; c.worry = 0.6
+    }
+
+    /// Held against somebody: small, its face hidden in them. The shaking gets less, and it breathes slowly.
+    mutating func holdClose(_ c: inout Cue) {
+        let S = c.S, to = c.p.other.map { way(rig.pos, $0.at) } ?? ahead, k = smooth(0, 1.6, c.s), calm = smooth(4, 26, performing.total), u = c.round(9), peek = smooth(6, 6.6, u) * (1 - smooth(8, 8.5, u)) * calm; if c.p.other != nil && !rig.P.long { turn(to: atan2(to.x, to.z)) }; c.brave = 0.4 + 0.5 * calm
+        c.lean = to * (S * 0.2 * k); c.set([.crouch: 0.85 * k, .tuck: 0.9 * k, .curl: 0.22 * k * (rig.P.long ? 2.6 : 1), .wrap: 0.6 * k, .flatten: 0.5 * (1 - calm), .headUp: mix(-0.35, 0.5, peek) * k, .nod: 0.35 * k * (1 - peek), .tilt: 0.3 * performing.side * k, .look: peek, .droop: 0.35, .raise: 0]); c.see = c.p.other?.head; c.tremble = 1.6 * (1 - calm) * max(0.2, c.m.wary); c.shut = mix(0.9, 0.2, peek) * k; c.deep = 0.7 * calm; c.smile = mix(0, 0.7, calm)
+        if c.each(6.5, 5) { c.thrust += to * (0.06 * S) }; if c.ends { c.set([.headUp: 0.4, .look: 1, .nod: 0]); c.shut = 0.15 }
+    }
+
+    /// Something soft comes down over it. It looks up at it, wriggles until its head is out, and sinks into it.
+    mutating func wrapUp(_ c: inout Cue, _ st: inout [Stuff]) {
+        let i = thing(c, st).flatMap { st[$0].cloth != nil ? $0 : nil }, S = c.S, warm = smooth(2, 14, performing.total); c.brave = 0.5 + 0.3 * warm; c.tremble = 1.3 * (1 - warm) * max(0.3, c.m.wary)
+        switch c.stage {
+        case -1: if let i { st[i].cloth!.spread(over: rig.mid, along: ahead, high: highest - rig.mid.y + 0.25 * S, 1); drape(i, &st) }; c.go(2)
+        case 0: rig.stop(); let u = smooth(0, 1.3, c.s); if let i { st[i].cloth!.pins = []; st[i].held = true; st[i].cloth!.spread(over: rig.mid - ahead * (rig.P.long ? 0.2 * S : 0.1 * S), along: ahead, high: highest - rig.mid.y + S * mix(0.9, 0.3, u), 1 - exp(-c.dt * 9)) }; c.see = rig.mid + UP * (2 * S); c.set([.headUp: 0.5 * (1 - u), .crouch: 0.15 + 0.5 * u, .flatten: 0.5 * u, .raise: 0]); if c.s > 1.3 { if let i { drape(i, &st) }; c.go(1) }
+        case 1: let u = c.pulse(0.2, 0.4, 1.1, 1.5); c.set([.crouch: 0.6, .tuck: 0.5, .sway: 1.6 * u, .headUp: 0.1 + 0.4 * u, .flatten: 0.5 * (1 - u), .raise: 0]); c.jab.y = 0.35 * sin(c.s * 11) * u; c.shut = 0.6 * u; c.see = c.p.other?.head; if c.s > 1.7 { c.go(2) }
+        default: let u = c.round(8), up = smooth(4.6, 5.2, u) * (1 - smooth(7, 7.6, u)); c.set([.crouch: 0.95, .tuck: 1, .curl: 0.18 * (rig.P.long ? 2.2 : 1), .wrap: 0.3, .headUp: mix(-0.05, 0.4, up), .tilt: 0.2 * performing.side * up, .look: up, .flatten: 0.25, .droop: 0.4, .raise: 0]); c.see = c.p.other?.head; c.shut = mix(mix(0.3, 0.85, warm), 0.15, up); c.smile = 0.3 + 0.6 * warm; c.deep = 0.5 * warm; let w = smooth(3, 3.3, u) * (1 - smooth(3.7, 4, u)); c.add(.sway, 0.8 * w)
+        }
+    }
+
+    /// From the hand. It smells it, takes a bite so carefully that nobody is hurt, and chews. Who is wary stretches as far as it gets with its feet where they are, and is back with it at once.
+    mutating func feed(_ c: inout Cue, _ st: inout [Stuff]) {
+        let S = c.S, m = c.m, h = hand(c), i = thing(c, st), to = way(rig.pos, h), T = 2.7 / c.k, u = c.round(T) / T; if let i { st[i].at = h; st[i].held = true }; c.brave = 0.75; c.see = h; let most = min(S * (0.16 + 0.24 * m.wary), max(0, dot(h - front + performing.thrust, to) - (i.map { st[$0].size } ?? 0) * 0.7)), bite = h + UP * (rig.P.headR * 0.12)
+        switch c.stage {
+        case -1: c.go(2)
+        case 0: c.set([.headUp: 0.35, .raise: 0.8 * m.eager, .flatten: 0.7 * m.wary, .crouch: 0.35 * m.wary]); c.jab.x = -0.08 * c.beat(3.4); if c.s > 0.6 + m.wary, walk(to: h, before: gap(rig.pos, front) * (m.wary > 0.5 ? 1.15 : 0.95) + 0.16 * S, speed: mix(0.5, 1.1, m.eager) * c.k) || c.s > 9 { c.go(1) }
+        case 1: c.nose = bite; c.thrust += to * most; c.jab.x = 0.07 * sin(c.s * 25); c.set([.headUp: 0, .flatten: 0.7 * m.wary, .crouch: 0.3 * m.wary, .raise: 0.4 * m.eager]); if c.s > 0.8 + 1.4 * m.wary { c.go(2) }
+        case 2:
+            let near = smooth(0, 0.2, u) * (1 - smooth(0.3, 0.42, u)), chew = smooth(0.4, 0.48, u) * (1 - smooth(0.8, 0.86, u)); c.nose = near > 0.1 || m.wary < 0.5 ? bite : nil; c.thrust += to * (most * mix(1 - 0.5 * m.wary, 1, near) * (near > 0.1 || m.wary < 0.5 ? 1 : -0.3))
+            if c.each(T, 0.27 * T) { performing.happened.append(.bite); if let i { st[i].much = max(0, st[i].much - T / max(T, min(40, c.p.left ?? 16) - 1.5)) } }; if c.each(T, 0.84 * T) { performing.happened.append(.swallow) }; if chew > 0.5 && c.each(0.3) { performing.happened.append(.chew) }
+            c.open = max(0.6 * smooth(0.1, 0.2, u) * (1 - smooth(0.26, 0.31, u)), chew * (0.1 + 0.18 * max(0, sin(c.s * 21)))); c.jab.x = 0.11 * chew * sin(c.s * 21) - 0.15 * near; c.jab.z = 0.08 * chew * sin(c.s * 10.5); if u > 0.78 { c.gulp = (u - 0.78) / 0.22 }; if chew > 0.5 { c.see = c.p.other?.head }
+            c.set([.headUp: 0.15, .flatten: 0.7 * m.wary, .crouch: 0.15 + 0.3 * m.wary, .tuck: 0.25 * m.trusting, .raise: 0.4 * m.eager, .wag: 0.7 * m.eager * m.trusting]); c.shut = 0.45 * chew * m.trusting; if !hasMouth { c.add(.sway, 0.8 * near) }; if let i, st[i].much <= 0.01 || (c.ends && u < 0.05) { st[i].much = 0; c.go(3) } else if i == nil && c.ends && u < 0.05 { c.go(3) }
+        default: // It looks whether there is more, licks the hand, and looks up.
+            let lick = c.beat(1.7); if m.wary < 0.5 && c.s < 2.2 { c.nose = h; c.jab.x = -0.2 * lick; c.open = 0.25 * lick; c.thrust += to * (most * 0.8) }; c.see = c.s < 2.2 ? h : c.p.other?.head; c.set([.headUp: 0.3, .wag: 0.8 * m.trusting, .tilt: 0.25 * smooth(2.2, 2.6, c.s), .raise: 0.4]); c.smile = 0.9
+        }
+    }
+    /// It is full, or doesn't trust it. Its mouth stays shut, its head goes aside, and if the hand stays it pushes that away.
+    mutating func refuse(_ c: inout Cue, _ st: inout [Stuff]) {
+        let h = hand(c), S = c.S, u = c.round(4.2), away = smooth(0.7, 1.1, u) * (1 - smooth(3.3, 3.7, u)), nudge = smooth(3.55, 3.7, u) * (1 - smooth(3.75, 4, u)), s = performing.side, side = dot(way(rig.pos, h), left) > 0 ? -1.0 : 1; if let i = thing(c, st) { st[i].at = h + way(rig.pos, h) * (0.1 * S * nudge); st[i].held = true }; _ = s
+        c.see = h; c.jab.y = 0.85 * side * away * (rig.P.one ? 0.6 : 1); c.jab.x = 0.06 * sin(c.s * 24) * (1 - smooth(0.5, 0.7, u)) - 0.15 * away; c.lean = way(h, rig.mid) * (0.14 * S * away); c.set([.look: 1 - away, .away: -0.25 * side * away * (rig.P.one ? 2 : 1), .headUp: 0.25 * away, .flatten: 0.55 * away + 0.3 * c.m.wary, .crouch: 0.15 + 0.2 * c.m.wary, .droop: 0.4, .wag: 0]); c.thrust += way(rig.pos, h) * (nudge * 0.22 * S); c.open = 0; c.smile = -0.7; c.shut = 0.5 * away
+    }
+
+    /// Too weak for a bowl. It lies; its head comes up to the spoon, it drinks, one sees it go down, and its head sinks again.
+    mutating func spoon(_ c: inout Cue) {
+        let T = 4.6, u = c.round(T), h = hand(c), up = smooth(0.1, 1.1, u) * (1 - smooth(2.9, 4, u)) * (1 - 0.25 * c.m.tired), sip = smooth(0.95, 1.2, u) * (1 - smooth(1.7, 1.9, u)), better = smooth(0, 40, performing.total); c.brave = 0.35 + 0.4 * better
+        c.set([.crouch: rig.P.long ? mix(1, 0.25, up) : 1, .tuck: 0.8, .curl: 0, .lie: rig.P.one ? 0 : 0.35 * (1 - better), .headUp: mix(-0.6, 0.3, up), .nod: 0.15 * (1 - up) - 0.12 * smooth(1.9, 2.3, u) * (1 - smooth(2.6, 2.9, u)), .droop: 0.9 - 0.4 * better, .raise: 0, .wag: 0.25 * better, .look: 0.4 + 0.6 * up]); if up > 0.3 { c.nose = h }; c.thrust += way(rig.pos, h) * (0.08 * c.S * up); c.jab.x = 0.07 * sin(c.s * 15) * sip
+        c.see = u < 2 ? h : c.p.other?.head; c.open = 0.35 * sip * (0.6 + 0.4 * sin(c.s * 15)); c.shut = mix(0.65, 0.2, up) + 0.3 * smooth(1.9, 2.1, u) * (1 - smooth(2.6, 2.8, u)); c.gulp = u > 1.9 && u < 3 ? (u - 1.9) / 1.1 : nil; if c.each(T, 1.95) { performing.happened.append(.swallow) }; c.smile = 0.1 + 0.4 * better
+    }
+
+    /// It smells it, and knows. Then it is down, and then comes the face: everything shut, tongue out, and a shudder from front to back.
+    mutating func medicine(_ c: inout Cue) {
+        let S = c.S, h = hand(c), from = way(h, rig.mid); c.see = h; c.brave = 0.5
+        switch c.stage {
+        case -1: c.go(4)
+        case 0: c.nose = c.s < 0.8 ? h : nil; c.jab.x = 0.07 * sin(c.s * 25) * (1 - smooth(0.6, 0.8, c.s)); let no = smooth(0.8, 1.1, c.s); c.jab.y = 0.5 * performing.side * no; c.lean = from * (0.2 * S * no); c.set([.flatten: 0.8 * no, .crouch: 0.3 * no, .headUp: -0.15 * no]); c.shut = 0.4 * no; c.smile = -0.8; c.worry = no; if c.s > 1.7 + c.m.wary { c.go(1) }
+        case 1: c.nose = h; c.lean = from * (0.05 * S); c.open = 0.8 * c.pulse(0.3, 0.6, 1.1, 1.25); c.shut = 0.9 * smooth(0.2, 0.5, c.s); c.set([.flatten: 0.9, .crouch: 0.3, .headUp: 0.25]); if c.s > 1.2 { c.go(2) }
+        case 2: c.set([.headUp: 0.6, .nod: -0.2, .flatten: 0.9, .crouch: 0.3]); c.gulp = min(1, c.s / 0.8); c.shut = 0.95; c.open = 0; if c.at(0.1) { performing.happened.append(.swallow) }; if c.s > 0.9 { c.go(3) }
+        case 3: // Ugh.
+            let k = smooth(0, 0.12, c.s), q = c.pulse(0.35, 0.5, 1.5, 1.9); c.set([.headUp: -0.45, .nod: 0.25, .flatten: 1, .crouch: 0.45, .arch: rig.P.long ? 0 : 0.5 * k, .sway: 2.2 * q, .raise: 0]); c.jab.y = 0.5 * sin(c.s * 23) * q; c.jab.z = 0.35 * sin(c.s * 23 + 1) * q; c.open = 1.1 * k * (1 - 0.5 * q); c.shut = 1; c.smile = -1; c.tremble = 1.5 * q; if c.s > 2.1 { c.go(4) }
+        default: // And you gave it that. It licks the taste away.
+            let u = c.round(3.4); c.see = c.p.other?.head; c.set([.headUp: -0.35, .flatten: 0.6 * (1 - smooth(4, 9, c.s)), .crouch: 0.35, .tilt: -0.2 * performing.side, .droop: 0.6]); c.open = 0.4 * smooth(0.3, 0.45, u) * (1 - smooth(0.55, 0.7, u)) + 0.4 * smooth(0.9, 1.05, u) * (1 - smooth(1.15, 1.3, u)); c.shut = 0.3; c.smile = mix(-0.9, 0.1, smooth(4, 10, c.s)); c.worry = 1 - smooth(3, 8, c.s); let f = smooth(1.9, 2, u) * (1 - smooth(2.3, 2.5, u)) * (1 - smooth(6, 12, c.s)); c.add(.sway, 1.2 * f)
+        }
+    }
+
+    /// Long strokes from its neck to its rump. Its back comes up under the brush, all of it goes along, and after some it turns its other side to it.
+    mutating func brush(_ c: inout Cue) {
+        let S = c.S, m = c.m, T = 1.9, u = c.round(T) / T, w = smooth(6 * max(0, m.wary - 0.3), 6 * max(0, m.wary - 0.3) + 2, performing.total), s = performing.side, along = c.p.hand.map { clamp(0.5 - dot($0 - rig.mid, ahead) / max(0.1, rig.P.L)) } ?? smooth(0.05, 0.75, u), on = c.p.hand == nil ? smooth(0, 0.1, u) * (1 - smooth(0.75, 0.9, u)) : 1; c.brave = 0.3 + 0.5 * w; if c.stage < 1 { performing.mark.y = rig.heading; c.go(1) }
+        c.lean = left * (s * 0.14 * S * w * on) + ahead * (0.1 * S * (along - 0.5) * w * on); c.set([.arch: rig.P.long ? 0 : 0.35 * on * w * sin(.pi * along), .pitch: 0.34 * (along - 0.35) * on * w, .tall: 0.4 * on * w, .crouch: 0.5 * (1 - w) * m.wary + 0.06, .roll: 0.14 * s * on * w, .headUp: 0.35 * w * (1 - along) - 0.15 * along * w, .tilt: 0.3 * s * w, .flatten: 0.8 * (1 - w) * m.wary, .raise: 0.2 + 0.5 * smooth(0.5, 1, along) * w, .wag: 0.3 * w, .droop: 0.2, .bend: rig.P.long ? 0.3 * s * w * on : 0.12 * s * w]); c.shut = (0.86 + 0.14 * on) * w; c.smile = mix(-0.3, 1, w); c.deep = 0.4 * w; c.see = w < 0.5 ? hand(c) : nil
+        if on > 0.5 && along > 0.55 && spareFoot && w > 0.9 { c.jab.y = 0.1 * sin(c.s * 18) * smooth(0.55, 0.8, along) }; if c.s > 11.5 && !c.ends { performing.mark.y = angle(rig.heading + .pi * 0.8); performing.side *= -1; c.go(2) }; if c.stage == 2 && !turn(to: performing.mark.y) { c.set([.arch: 0, .pitch: 0]); c.shut = 0.2 } else if c.stage == 2 && c.s > 0.5 { c.go(3) }
+    }
+
+    /// It holds out what hurts, and looks the other way. At every touch it winces, and pulls it back a little. Then it tries whether it holds.
+    mutating func dress(_ c: inout Cue) {
+        let S = c.S, u = c.round(3.1), wince = smooth(1, 1.06, u) * (1 - smooth(1.2, 1.9, u)), h = hand(c), used = smooth(0, 30, performing.total), hurts = wince * mix(1, 0.45, used), s = -1.0; c.brave = 0.45
+        c.set([.crouch: rig.P.long ? 0.3 : 0.55, .tuck: 0.3, .flatten: 0.55 + 0.45 * hurts, .headUp: -0.1 + 0.35 * hurts, .droop: 0.6, .raise: 0, .tilt: 0.25, .away: 0, .look: 0.7]); c.jab.y = (rig.P.one ? 0.3 : 0.55) * (u < 0.9 ? 0.2 : 1) * (u < 2.5 ? 1 : 0.2); c.lean = way(h, rig.mid) * (0.1 * S * hurts); c.see = u > 2.4 ? c.p.other?.head : h; c.shut = max(0.25, hurts); c.open = 0.4 * hurts; c.smile = -0.6; c.worry = 1; c.tremble = 0.5 + 0.9 * hurts
+        if spareFoot { c.paws = [.init(side: s, at: rig.pos + ahead * (rig.P.L * 0.5 * rig.P.leaning + S * (0.38 - 0.18 * hurts)) + left * (s * rig.P.R) + UP * (S * (0.16 + 0.12 * hurts)), much: c.ends ? 0 : 1)] } else { c.add(.bend, -0.5); c.thrust -= ahead * (0.08 * S * hurts) }
+        if c.ends { c.set([.crouch: 0.25, .headUp: 0.2, .flatten: 0.2]); c.see = c.p.other?.head; c.smile = 0.3; c.worry = 0; c.open = 0; c.jab.y = 0 }
+    }
+
+    /// It grows. Who doesn't trust praise ducks under it, and looks up from there.
+    mutating func praised(_ c: inout Cue) {
+        let k = smooth(0, 0.5, c.s), m = c.m, shy = m.wary * (1 - m.trusting); if let o = c.p.other { face(o.at); c.see = o.head }; c.set([.tall: 0.9 * k * (1 - shy), .headUp: 0.8 * k * (1 - shy) - 0.2 * shy, .raise: 0.9 * k * (1 - shy), .wag: k * (1 - 0.6 * shy), .sway: 0.5 * k * m.eager, .tilt: 0.25 * sin(c.s * 2.2), .crouch: 0.45 * shy, .flatten: 0.4 * shy]); c.smile = 1; c.open = 0.35 * (1 - shy); c.shut = 0.35 * c.beat(0.45)
+        if c.each(1.5, 0.6) && m.eager > 0.35 && m.tired < 0.7 && !rig.P.legless { leap(0.26 * c.S * (1 - 0.85 * rig.P.heavy)) }; if rig.P.legless { c.add(.tall, 0.6 * c.beat(0.7)); c.add(.bend, 0.35 * sin(c.s * 4.4)) }
+    }
+    /// A hand goes up. It looks at it and holds still: glad and stretching up to it, or small, until it knows what that means.
+    mutating func raisedHand(_ c: inout Cue) {
+        let m = c.m, h = c.p.hand ?? c.p.other.map { $0.head + UP * c.S } ?? rig.head + (ahead + UP) * c.S, k = smooth(0, 0.3, c.s), w = smooth(0.35, 0.75, m.wary); c.see = h; if let o = c.p.other { face(o.at) }; c.set([.headUp: mix(0.9, -0.35, w) * k, .tall: 0.7 * (1 - w) * k, .crouch: 0.75 * w * k, .flatten: w * k, .raise: (1 - w) * k, .pitch: rig.P.long ? 0 : -0.35 * (1 - w) * k * m.eager, .wag: 0.4 * (1 - w)]); c.tremble = w; c.shut = 0; c.worry = w; c.brave = 0.4; c.lean = way(h, rig.mid) * (0.15 * c.S * w * k); if w < 0.4 && c.s > 0.5 && spareFoot { c.paws = [.init(side: performing.side, at: front + ahead * (0.1 * c.S) + UP * (0.1 * c.S), much: 0.8 * m.eager)] }
+    }
+}

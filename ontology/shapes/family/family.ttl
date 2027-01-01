@@ -79,8 +79,19 @@ life:HomeKindShape a sh:NodeShape ;
     sh:property life:KeptForField ;
     sh:property [ sh:path life:opensWith ; sh:class life:PlaceKindDefinition ; sh:minCount 1 ] ;
     sh:property [ sh:path life:opensPassages ; sh:class life:OpeningPassage ] ;
+    sh:property [ sh:path life:emits ; sh:class life:Emission ] ;
+    sh:property [ sh:path life:callsUp ; sh:class life:ActionDefinition ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:callsUpWord ; sh:datatype xsd:string ; sh:pattern "^[^\\d\\s%]{2,12}$" ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:policy ; sh:class life:HomePolicyDefinition ; sh:minCount 1 ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:mostInWorld ; sh:datatype xsd:integer ; sh:minInclusive 1 ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:CallsUpRule a sh:NodeShape ;
+    sh:targetClass life:HomeKindDefinition ;
+    sh:message "What can be called up in a home and the word for it only mean something together: give both or neither." ;
+    sh:or (
+        [ sh:property [ sh:path life:callsUp ; sh:minCount 1 ] ; sh:property [ sh:path life:callsUpWord ; sh:minCount 1 ] ]
+        [ sh:property [ sh:path life:callsUp ; sh:maxCount 0 ] ; sh:property [ sh:path life:callsUpWord ; sh:maxCount 0 ] ]
+    ) .
 
 life:OpeningPassageShape a sh:NodeShape ;
     sh:targetClass life:OpeningPassage ;

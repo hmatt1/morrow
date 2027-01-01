@@ -5,14 +5,14 @@ public enum Rehearsal: String, Sendable, CaseIterable {
     case calling, long, forbidden, signs, many, theirs, ours, coming, here, romp, chase, race, tumble, won, nest, asked, half, full, agreed, egg, nothing, away
     case parted, lost, owed, nobody, older, newer, disturbed
 
-    /// Ours at that moment. Nil if it never came to it, which would be a mistake.
-    public func play(_ pet: Hosting.Pet, with friend: Hosting.Pet) -> Hosting? {
+    /// Ours at that moment. Nil if it never came to it, which would be a mistake. mind: of ours (0) and of the friend's (1), and both have to be eager.
+    public func play(_ pet: Hosting.Pet, with friend: Hosting.Pet, mind: (Int) -> any Mind) -> Hosting? {
         /// Both pets are of the same two parents, when nothing is to come of them.
         func home(_ world: String, _ pet: Hosting.Pet) -> Home {
             let kin = self == .nothing ? Lineage(key: pet.parent.key, parents: ("rowan/1/1", "rowan/1/2"), geneticOrigin: "\(world)/origin") : Lineage(key: pet.parent.key, foundedIn: world)
             var home = Home(worldKey: world, secret: Sha256.digest(Array(world.utf8)), run: "\(world)-rehearses", lineages: [kin]); home.ours = [pet.parent.key]; return home
         }
-        var us = Hosting(home("ours", pet), pet: pet, mind: StandInMind(seed: 3, isEager: true), clock: 1_000_000), them = Hosting(home("theirs", friend), pet: friend, mind: StandInMind(seed: 4, isEager: true), clock: 2_000_000)
+        var us = Hosting(home("ours", pet), pet: pet, mind: mind(0), clock: 1_000_000), them = Hosting(home("theirs", friend), pet: friend, mind: mind(1), clock: 2_000_000)
         var toThem: [Message] = [], toUs: [Message] = [], now = 0.0, isDeaf = false
         func said(_ asks: [Hosting.Ask]) -> [Message] { asks.flatMap { ask -> [Message] in if case .say(let some) = ask { some.compactMap { try? Message(told: Json(reading: $0.json.canonical), by: .standard) } } else { [] } } }
         func tell() {

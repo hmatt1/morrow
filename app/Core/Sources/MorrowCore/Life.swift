@@ -1,4 +1,4 @@
-// The border between the game and life. Life (a package of its own, later) decides everything that happens. The game sees components and sends
+// The border between the game and life. Life (app/Life, by way of app/Life/InGame) decides everything that happens. The game sees components and sends
 // requests, and that is all that passes: no formula, no threshold and no "if it likes that" on this side.
 //
 // Names are those of the ontology without their prefix ("Action_Cuddle", "State_Hunger"), and stay words here. So something new in the
@@ -15,6 +15,7 @@ public typealias EntityID = Int
 public struct Ticket: Codable, Sendable, Hashable {
     public let a, b: UInt64
     public init() { a = .random(in: .min ... .max); b = .random(in: .min ... .max) }
+    public init(a: UInt64, b: UInt64) { self.a = a; self.b = b }
 }
 
 // What there is to see: components of section 16, as far as anybody can see or is told of them.
@@ -58,12 +59,15 @@ public struct Being: Codable, Sendable, Equatable, Identifiable {
     /// It has died: of an illness, or else of old age. accompanied: whether its player was there that evening, if that is known.
     public struct Death: Codable, Sendable, Equatable { public let at: Second, illness: String?, accompanied: Bool?; public init(at: Second, illness: String?, accompanied: Bool? = nil) { self.at = at; self.illness = illness; self.accompanied = accompanied } }
     public var death: Death?
+    /// The line it is a founder of, such as `Line_Whisk`. Nil for whoever has parents, and as long as life knows of no lines.
+    public var line: String?
     public var nearItsEnd: Bool { ails.contains { $0.illness == nil } }
     public init(id: EntityID, name: String?, stage: String, hatched: Second?, place: String, activity: Activity? = nil, states: [String: Double] = [:], signs: [String] = [], traits: [String: Double] = [:], experiences: [Experience] = []) {
         self.id = id; self.name = name; self.stage = stage; self.hatched = hatched; self.place = place; self.activity = activity; self.states = states; self.signs = signs; self.traits = traits; self.experiences = experiences
     }
 }
-public struct Thing: Codable, Sendable, Equatable, Identifiable { public let id: EntityID, kind: String; public var place: String, heldBy: EntityID?; public init(id: EntityID, kind: String, place: String, heldBy: EntityID? = nil) { self.id = id; self.kind = kind; self.place = place; self.heldBy = heldBy } }
+/// states: what can be seen of it, 0 to 1, such as how whole it still is.
+public struct Thing: Codable, Sendable, Equatable, Identifiable { public let id: EntityID, kind: String; public var place: String, heldBy: EntityID?, states: [String: Double] = [:]; public init(id: EntityID, kind: String, place: String, heldBy: EntityID? = nil) { self.id = id; self.kind = kind; self.place = place; self.heldBy = heldBy } }
 /// Somebody of the family, wherever they live and whether or not they still do.
 public struct Kin: Codable, Sendable, Equatable, Identifiable {
     public let id: EntityID, name: String?, parents: [EntityID], born: Second
@@ -72,12 +76,21 @@ public struct Kin: Codable, Sendable, Equatable, Identifiable {
     public var country: String?, with: String?, says: String?
     public init(id: EntityID, name: String?, parents: [EntityID] = [], born: Second, died: Bool = false, country: String? = nil, with: String? = nil, says: String? = nil) { self.id = id; self.name = name; self.parents = parents; self.born = born; self.died = died; self.country = country; self.with = with; self.says = says }
 }
+extension Seen {
+    /// What there is to see of it in one country. Where somebody lives the family says; home is where everybody else does.
+    public func there(_ country: String, home: String = "wind") -> Seen { var s = self; s.beings = beings.filter { b in (family.first { $0.id == b.id }?.country ?? home) == country }; return s }
+    /// Whether somebody of ours lives there, so that one can go and see them.
+    public func lives(in country: String, home: String = "wind") -> Bool { !there(country, home: home).beings.isEmpty }
+}
 /// Something asked for that is over, or never began.
 public struct Outcome: Codable, Sendable, Equatable {
     public enum End: String, Codable, Sendable { case completed = "Completed", interrupted = "Interrupted", declined = "Declined", failed = "Failed" }
     public let id: EntityID, action: String, other: EntityID?, at: Second, end: End
     public init(id: EntityID, action: String, other: EntityID?, at: Second, end: End) { self.id = id; self.action = action; self.other = other; self.at = at; self.end = end }
 }
+
+/// What goes on by itself, such as rain, thunder or minnows. place: where, or empty if it is everywhere. gives: each signal that it gives, and how strongly.
+public struct Happening: Codable, Sendable, Equatable, Identifiable { public let id: EntityID, kind, place: String, began: Second, ends: Second, gives: [String: Double]; public init(id: EntityID, kind: String, place: String, began: Second, ends: Second, gives: [String: Double] = [:]) { self.id = id; self.kind = kind; self.place = place; self.began = began; self.ends = ends; self.gives = gives } }
 
 /// Everything there is to see at one second.
 public struct Seen: Codable, Sendable, Equatable {
@@ -87,6 +100,17 @@ public struct Seen: Codable, Sendable, Equatable {
     public var applied: [Ticket]
     /// Everybody of the family, those who live here included.
     public var family: [Kin] = []
+    public var happenings: [Happening] = []
+    /// How strong everything is that comes and goes by itself, 0 to 1, by what it gives: `Signal_Daylight`, and where there is a sea `Signal_Tide`. Whoever draws a
+    /// country asks for it by name, and does without if it isn't there.
+    public var cycles: [String: Double] = [:]
+    /// By place what there is there now, and how strongly, 0 to 1: `Signal_Rain`, `Signal_Cover`. From whatever gives most of it.
+    public var heard: [String: [String: Double]] = [:]
+    /// How much of something there is in a place, or without one the most there is in any: what comes round by itself, what goes on there, and what else gives it.
+    public func level(_ signal: String, in place: String? = nil) -> Double {
+        let here = place.map { [heard[$0]?[signal] ?? 0] } ?? heard.values.map { $0[signal] ?? 0 }, goesOn = happenings.filter { $0.place.isEmpty || place == nil || $0.place == place }.map { $0.gives[signal] ?? 0 }
+        return max(cycles[signal] ?? 0, here.max() ?? 0, goesOn.max() ?? 0)
+    }
     public init(now: Second, beings: [Being] = [], things: [Thing] = [], outcomes: [Outcome] = [], applied: [Ticket] = []) { self.now = now; self.beings = beings; self.things = things; self.outcomes = outcomes; self.applied = applied }
 }
 
@@ -144,9 +168,14 @@ public struct Request: Codable, Sendable, Equatable, Identifiable {
 
 /// Whoever lives the lives. What it saves is its own affair; the game only keeps the bytes.
 public protocol Life: Sendable {
+    /// A world that begins. calm: the ontology's direction of that name, in which nobody falls ill and nobody dies. It stays so for as long as that world goes on.
+    init(now: Second, calm: Bool)
     init(saved: Data) throws
     func saved() throws -> Data
     var seen: Seen { get }
+    /// What somebody looks like, whether they live here or are only in the family: at that second of their life, or without one now, or as they last were. Nil: life
+    /// doesn't know. Asked only when a body is to be grown, so it needn't be quick: see Form in Figure.swift.
+    func form(of id: EntityID, at: Second?) -> Form?
     /// Once applied, the same id does nothing. Until then it may be asked again.
     mutating func ask(_ r: Request)
     /// Lives until just before that second. Going back in time does nothing.
@@ -165,6 +194,7 @@ public actor Keeper {
         var l = life; for r in waiting { l.ask(r) }
         self.life = l; open = waiting.map { Open(request: $0, asked: l.seen.now) }
     }
+    public func form(of id: EntityID, at s: Second? = nil) -> Form? { life.form(of: id, at: s) }
     public func ask(_ r: Request) { open.append(Open(request: r, asked: life.seen.now)); life.ask(r) }
     /// Nothing a player asked for gets lost silently: what has no receipt once life has lived through its second is asked again. While life stands
     /// still, because somebody has set the clock back, it only waits.
@@ -175,6 +205,13 @@ public actor Keeper {
         }
         open = still; return seen
     }
+    /// The same after somebody was away for long, a day at a time. In between there is time for others who ask something here.
+    public func catchUp(until s: Second, piece: Second = 86400) async -> Seen {
+        while s - life.seen.now > piece { let was = life.seen.now; _ = live(until: was + piece); if life.seen.now == was { break }; await Task.yield() }
+        return live(until: s)
+    }
+    /// How life goes on if nobody comes: now, and then every hour. A copy lives it, and nothing of that is kept (Outside.swift).
+    public func ahead(hours: Int = 72) -> [Seen] { var l = life; let now = l.seen.now; return [l.seen] + (1...hours).map { h in l.live(until: now + Second(h) * 3600); return l.seen } }
     /// One save, with what still waits.
     public func save(in folder: URL, country: String, choices: Choices, kept: Kept = Kept()) throws {
         try Saves.write(Save(written: life.seen.now, country: country, choices: choices, kept: kept, waiting: open.map(\.request), life: [UInt8](life.saved())), in: folder)

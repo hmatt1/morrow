@@ -92,14 +92,14 @@
       ]
     },
     { "@id": "life:PipsWorld", "@type": "World", "lastBoundary": 2592000, "worldKey": "alder", "branch": "1" },
-    { "@id": "life:PipsWilds", "@type": "Home", "homeKind": "life:HomeKind_Wilds", "key": "alder/1/2" },
+    { "@id": "life:PipsWilds", "@type": "Home", "homeKind": "life:HomeKind_Wind", "key": "alder/1/2" },
     { "@id": "life:PipsClearing", "@type": "Place", "placeKind": "life:PlaceKind_Clearing", "home": "life:PipsWilds" },
     {
       "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
       "whereabouts": { "inPlace": "life:PipsClearing" }, "traitLevels": { "life:Trait_MuscleStrength": 0.5 }, "key": "alder/1/5"
     },
     { "@id": "life:BramblesWorld", "@type": "World", "lastBoundary": 5184000, "worldKey": "birch", "branch": "1" },
-    { "@id": "life:BramblesWilds", "@type": "Home", "homeKind": "life:HomeKind_Wilds", "key": "birch/1/2" },
+    { "@id": "life:BramblesWilds", "@type": "Home", "homeKind": "life:HomeKind_Wind", "key": "birch/1/2" },
     { "@id": "life:BramblesClearing", "@type": "Place", "placeKind": "life:PlaceKind_Clearing", "home": "life:BramblesWilds" },
     {
       "@id": "life:Bramble", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,

@@ -205,6 +205,9 @@
     "bySecond": {
       "@type": "xsd:integer"
     },
+    "callsUp": {
+      "@type": "@id"
+    },
     "caredFor": {
       "@type": "@id"
     },
@@ -466,6 +469,9 @@
     "eventsPlayed": {
       "@type": "xsd:integer"
     },
+    "everyHours": {
+      "@type": "xsd:double"
+    },
     "everyMonths": {
       "@type": "xsd:integer"
     },
@@ -545,6 +551,9 @@
       "@type": "@id"
     },
     "followsOne": {
+      "@type": "@id"
+    },
+    "foundIn": {
       "@type": "@id"
     },
     "founderMean": {
@@ -1033,6 +1042,9 @@
     },
     "ofOldAge": {
       "@type": "xsd:boolean"
+    },
+    "ofSpecies": {
+      "@type": "@id"
     },
     "offer": {
       "@type": "@id"

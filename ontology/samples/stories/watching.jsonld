@@ -53,7 +53,7 @@
     },
 
     { "@id": "life:ThisWorld", "@type": "World", "lastBoundary": 1036800 },
-    { "@id": "life:Wilds", "@type": "Home", "homeKind": "life:HomeKind_Wilds" },
+    { "@id": "life:Wilds", "@type": "Home", "homeKind": "life:HomeKind_Wind" },
     { "@id": "life:Den", "@type": "Place", "placeKind": "life:PlaceKind_Den", "home": "life:Wilds" },
     { "@id": "life:Box", "@type": "Thing", "thingKind": "life:ThingKind_CardboardBox", "whereabouts": { "inPlace": "life:Den" } },
     {

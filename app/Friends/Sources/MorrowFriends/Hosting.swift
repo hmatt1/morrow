@@ -2,7 +2,7 @@
 // there is to do, in its order. Then there is what somebody would see and read. It is a value without a screen and without a radio, so whole visits
 // are played in the tests by the very code that the app runs (HostingTests.swift). What a player goes through is in README.md.
 
-/// What only life can say about our pet during a visit. `StandInMind` says it until app/Life does.
+/// What only life can say about our pet during a visit.
 public protocol Mind: Sendable {
     /// What it would like to do with its guest, now that the two are at nothing. Nil: nothing just now.
     mutating func wants() -> String?
@@ -15,28 +15,6 @@ public protocol Mind: Sendable {
     mutating func lived(_ event: SharedEvent)
     /// Whether all holds that the way of pairing asks of our pet and what it thinks of its guest.
     var wouldHaveYoung: Bool { get }
-}
-
-/// Stands in for life, as StandIn.swift does in the app. None of its numbers mean anything. Each of its pets likes its guest sooner or later.
-public struct StandInMind: Mind, Equatable {
-    private var chance: UInt64, romps = 0, done = 0
-    /// For a picture or a trial: everything goes quickly, and nobody ever says no.
-    private let isEager: Bool
-    /// It does nothing new any more, so that a moment stays.
-    public var isStill = false
-    public init(seed: UInt64, isEager: Bool = false) { chance = seed; self.isEager = isEager }
-    private mutating func draw() -> Double { chance = chance &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407; return Double(chance >> 33) / 2_147_483_648 }
-
-    public mutating func wants() -> String? {
-        if isStill { return nil }
-        if romps == 0 { return "Action_Romp" }
-        return ["Action_ChaseTogether", "Action_Race", "Action_Romp", "Action_Tumble"][isEager ? done % 4 : Int(draw() * 4)]
-    }
-    public mutating func joins(_ action: String) -> Bool { isEager || done < 2 || draw() < 0.8 }
-    public mutating func lasts(_ action: String) -> Int { if isStill { return 100_000 }; return isEager ? 3 : action == "Action_Tumble" ? 6 : action == "Action_Race" ? 14 : 20 + Int(draw() * 20) }
-    public mutating func doesWell(_ action: String) -> Double { 0.3 + 0.6 * draw() }
-    public mutating func lived(_ event: SharedEvent) { if event.outcome == .completed { done += 1; if event.played == "Action_Romp" { romps += 1 } } }
-    public var wouldHaveYoung: Bool { romps > 0 && done > 1 }
 }
 
 public struct Hosting: Sendable {

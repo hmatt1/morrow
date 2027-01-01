@@ -5,6 +5,7 @@
 // A sign is read by a child at arm's length, and compared with one on another phone. So each is known by its outline alone, without its color.
 import Foundation
 import MorrowBeasts
+import MorrowCore
 import MorrowFriends
 
 /// Shapes out of soft pieces, each about 1 high, standing on 0 and looking along +z.

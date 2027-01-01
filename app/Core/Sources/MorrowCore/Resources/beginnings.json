@@ -1,0 +1,72 @@
+{
+ "wind": {
+  "place": "PlaceKind_Clearing", "x": 0.4, "z": -1.2, "heading": 0.6, "side": -0.3, "near": 2.9, "pitch": 0.06, "rise": 0.42,
+  "found": ["There is an egg in the long grass.", "Nobody is with it."],
+  "next": ["An egg lies in the long grass.", "It can wait. Nobody has to come after anybody."],
+  "stays": ["Flowers have come up where it lay. They stay."],
+  "before": "Before {name} there was an egg in the long grass. Nobody knows whose."
+ },
+ "tide": {
+  "place": "PlaceKind_DryRock", "x": -2.55, "z": -2.75, "heading": 0.5, "side": 0.1, "near": 2.9, "pitch": 0.06, "rise": 0.42, "goes": [-2.0, -6.6],
+  "found": ["There is an egg on the one dry rock.", "So far the sea has gone round it."],
+  "next": ["An egg lies on the one dry rock.", "It can wait. Nobody has to come after anybody."],
+  "stays": ["Shells lie where it lay. The sea leaves them there."],
+  "before": "Before {name} there was an egg on the one dry rock. Nobody knows whose."
+ },
+ "marsh": {
+  "place": "PlaceKind_MossIsland", "x": -1.3, "z": -1.1, "heading": 0.7, "side": 0.12, "near": 2.9, "pitch": 0.06, "rise": 0.42, "goes": [-0.9, -3.4],
+  "found": ["There is an egg on the moss.", "The water is being very quiet about it."],
+  "next": ["An egg lies on the moss.", "It can wait. Nobody has to come after anybody."],
+  "stays": ["Small lanterns have come up where it lay. They stay."],
+  "before": "Before {name} there was an egg on the moss. Nobody knows whose."
+ },
+ "canyon": {
+  "place": "PlaceKind_Ledge", "x": 0.1, "z": -0.5, "heading": 0.6, "side": 0.02, "near": 2.9, "pitch": 0.05, "rise": 0.42,
+  "found": ["There is an egg on the ledge.", "It is a long way down. It hasn’t looked."],
+  "next": ["An egg lies on the ledge.", "It can wait. Nobody has to come after anybody."],
+  "stays": ["The stone has taken its colors, where it lay."],
+  "before": "Before {name} there was an egg on the ledge. Nobody knows whose."
+ },
+ "snow": {
+  "place": "PlaceKind_Firs", "x": -1.7, "z": -3.5, "heading": 0.6, "side": 0.1, "near": 2.9, "pitch": 0.06, "rise": 0.42,
+  "found": ["There is an egg under the firs.", "The snow has left some room for it."],
+  "next": ["An egg lies under the firs.", "It can wait. Nobody has to come after anybody."],
+  "stays": ["Flowers of frost have come up where it lay. They stay."],
+  "before": "Before {name} there was an egg under the firs. Nobody knows whose."
+ },
+ "wood": {
+  "place": "PlaceKind_Glade", "x": 0.0, "z": -0.8, "heading": 0.6, "side": 0.05, "near": 2.9, "pitch": 0.06, "rise": 0.42,
+  "found": ["There is an egg where the light comes down.", "The trees say it isn’t theirs."],
+  "next": ["An egg lies where the light comes down.", "It can wait. Nobody has to come after anybody."],
+  "stays": ["Toadstools have come up where it lay. The light stays with them."],
+  "before": "Before {name} there was an egg where the light comes down. Nobody knows whose."
+ },
+ "heath": {
+  "place": "PlaceKind_HeatherBank", "x": -3.1, "z": -1.5, "heading": 0.6, "side": 0.06, "near": 2.9, "pitch": 0.06, "rise": 0.42,
+  "found": ["There is an egg in the red heather.", "The ground is warm. That isn’t quite enough."],
+  "next": ["An egg lies in the red heather.", "It can wait. Nobody has to come after anybody."],
+  "stays": ["Heather has come up where it lay. No other is that color."],
+  "before": "Before {name} there was an egg in the red heather. Nobody knows whose."
+ },
+ "rain": {
+  "place": "PlaceKind_DryMound", "x": -0.85, "z": -1.3, "heading": 0.6, "side": 0.1, "near": 2.9, "pitch": 0.06, "rise": 0.42, "goes": [-0.3, -2.6],
+  "found": ["There is an egg on the only dry spot.", "Everybody else here likes it wet."],
+  "next": ["An egg lies on the only dry spot.", "It can wait. Nobody has to come after anybody."],
+  "stays": ["Leaves have come up where it lay. It is dry under them."],
+  "before": "Before {name} there was an egg on the only dry spot. Nobody knows whose."
+ },
+ "bones": {
+  "place": "PlaceKind_RibHall", "x": -0.6, "z": -6.9, "heading": 0.6, "side": 0.06, "near": 2.9, "pitch": 0.05, "rise": 0.42,
+  "found": ["There is an egg between the great ribs.", "It isn’t theirs. They are much too old."],
+  "next": ["An egg lies between the great ribs.", "It can wait. Nobody has to come after anybody."],
+  "stays": ["Roses of stone have come up where it lay. They need no rain."],
+  "before": "Before {name} there was an egg between the great ribs. Nobody knows whose."
+ },
+ "high": {
+  "place": "PlaceKind_FlowerMeadow", "x": -0.35, "z": -1.75, "heading": 0.6, "side": 0.04, "near": 2.9, "pitch": 0.06, "rise": 0.42,
+  "found": ["There is an egg up here, among the flowers.", "Nobody knows how it got up."],
+  "next": ["An egg lies up here, among the flowers.", "It can wait. Nobody has to come after anybody."],
+  "stays": ["Small flowers have come up where it lay, close together."],
+  "before": "Before {name} there was an egg among the flowers. Nobody knows whose."
+ }
+}

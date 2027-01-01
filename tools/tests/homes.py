@@ -892,7 +892,7 @@ def play_many(seeds: range) -> tuple[list[str], Counter[str]]:
 
 def main(stories: int) -> None:
     wrong, came, at_once = [], Counter[str](), 2000
-    with ProcessPoolExecutor(os.cpu_count()) as pool:
+    with ProcessPoolExecutor(min(6, os.cpu_count() or 1)) as pool:
         for failed, what in pool.map(play_many, (range(i, min(i + at_once, stories)) for i in range(0, stories, at_once))):
             wrong += failed
             came.update(what)

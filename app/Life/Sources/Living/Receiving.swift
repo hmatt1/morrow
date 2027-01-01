@@ -1,0 +1,220 @@
+// simulation/receiving.py: what is asked of a world from outside (sections 5, 6, 8 and 11). What a player asks for is built, and no message of
+// another phone.
+
+/// What is asked. Each sort is recognized by the one field that only it has.
+enum Payload {
+    case act(action: Def, roles: Roles, howWell: Double?), stop(EntityID)
+    case addThing(Def, Where), moveThing(EntityID, Where), removeThing(EntityID)
+    case addPlace(Def, home: EntityID), addPassage(Def, one: EntityID, other: EntityID), establishHome(Def), changePolicy(Def, home: EntityID)
+    case addCaretaker(EntityID), comes(EntityID, Where), goes(EntityID), found(Def, Where), moveCreature(EntityID, Where), namePet(EntityID, String)
+    case clockOffset(Int), confirmAbsence(Int), warningSeen(key: String, illness: Def, onset: Int)
+}
+
+/// One thing that is asked, as it came and as it is understood.
+struct Input { var id: String; var second: Int; var sequence: Int; var asked: JSON; var payload: Payload; var applied: Int? = nil }
+
+extension Payload {
+    init(reading p: JSON, by rules: Rules) throws {
+        let book = rules.book
+        func def(_ name: String, _ className: String) throws -> Def {
+            guard let text = p[name].text, let d = book.find(text), book[d]["@class"].text == className else { throw Unreadable("\(name) is no \(className)") }
+            return d
+        }
+        func id(_ name: String) throws -> EntityID { guard let n = p[name].int, n > 0 else { throw Unreadable("\(name) says nobody") }; return n }
+        func place() throws -> Where { guard let at = Where(reading: p["location"]) else { throw Unreadable("the location says nothing") }; return at }
+        let asked = p.record
+        if asked["action"] != nil {
+            guard let roles = Roles(reading: p["participants"]) else { throw Unreadable("nobody takes part") }
+            self = .act(action: try def("action", "ActionDefinition"), roles: roles, howWell: p["howWell"].number)
+        } else if asked["stops"] != nil { self = .stop(try id("stops"))
+        } else if asked["addsThing"] != nil { self = .addThing(try def("addsThing", "ThingKindDefinition"), try place())
+        } else if asked["movesThing"] != nil { self = .moveThing(try id("movesThing"), try place())
+        } else if asked["removesThing"] != nil { self = .removeThing(try id("removesThing"))
+        } else if asked["addsPlace"] != nil { self = .addPlace(try def("addsPlace", "PlaceKindDefinition"), home: try id("toHome"))
+        } else if asked["addsPassage"] != nil { self = .addPassage(try def("addsPassage", "PassageKindDefinition"), one: try id("onePlace"), other: try id("otherPlace"))
+        } else if asked["establishes"] != nil { self = .establishHome(try def("establishes", "HomeKindDefinition"))
+        } else if asked["newPolicy"] != nil { self = .changePolicy(try def("newPolicy", "HomePolicyDefinition"), home: try id("toHome"))
+        } else if asked["arrivesIn"] != nil { self = .addCaretaker(try id("arrivesIn"))
+        } else if asked["comes"] != nil { self = .comes(try id("comes"), try place())
+        } else if asked["goes"] != nil { self = .goes(try id("goes"))
+        } else if asked["founds"] != nil { self = .found(try def("founds", "SpeciesDefinition"), try place())
+        } else if asked["movesCreature"] != nil { self = .moveCreature(try id("movesCreature"), try place())
+        } else if asked["names"] != nil { self = .namePet(try id("names"), p["petName"].text ?? "")
+        } else if let offset = p["localOffset"].int { self = .clockOffset(offset)
+        } else if let until = p["awayUntil"].int { self = .confirmAbsence(until)
+        } else if let key = p["seenOn"].text, let onset = p["onsetSecond"].int { self = .warningSeen(key: key, illness: p["illness"].isNull ? none : try def("illness", "IllnessDefinition"), onset: onset)
+        } else { throw Unreadable("this isn't built yet: \(asked.keys.sorted().joined(separator: ", "))") }
+    }
+}
+
+extension Where {
+    init?(reading p: JSON) {
+        if let n = p["inPlace"].int { self = .inPlace(n) } else if let n = p["insideThing"].int { self = .inside(n) } else if let n = p["heldBy"].int { self = .heldBy(n) } else { return nil }
+    }
+}
+extension Roles {
+    init?(reading p: JSON) {
+        guard case .record = p else { return nil }
+        self.init(doer: p["doer"].int ?? nobody, other: p["other"].int ?? nobody, thing: p["thing"].int ?? nobody, tool: p["tool"].int ?? nobody, place: p["place"].int ?? nobody)
+    }
+}
+
+extension World {
+    /// When each input that hasn't been applied yet is to be, and from when on there is one to forget.
+    func waitingInputs() -> (seconds: [Int], forgets: Int) {
+        if let waiting { return waiting }
+        let oldest = inputs.map { $0.applied == nil || $0.applied == 0 ? $0.second : $0.applied! }.min() ?? 1 << 62
+        waiting = (inputs.filter { $0.applied == nil }.map(\.second), oldest + floored(rules.world.inputsKept * Double(hour)) + 1)
+        return waiting!
+    }
+}
+
+struct Receiving {
+    let world: World, rules: Rules, look: Look, second: Int
+
+    func run() {
+        let (waiting, forgets) = world.waitingInputs()
+        if second < forgets && !waiting.contains(where: { $0 <= second }) { return }
+        let due = world.inputs.filter { $0.applied == nil && $0.second <= second }.sorted { ($0.second, $0.sequence) != ($1.second, $1.sequence) ? ($0.second, $0.sequence) < ($1.second, $1.sequence) : before($0.id, $1.id) }
+        for one in due {
+            if let refuses = world.refusesBefore, one.second < refuses { world.inputs.removeAll { $0.id == one.id }; continue }
+            apply(one.payload)
+            if let at = world.inputs.firstIndex(where: { $0.id == one.id }) { world.inputs[at].applied = second }
+        }
+        let oldest = second - floored(rules.world.inputsKept * Double(hour))
+        func isOld(_ one: Input) -> Bool { (one.applied == nil || one.applied == 0 ? one.second : one.applied!) < oldest }
+        if world.inputs.contains(where: isOld) { world.inputs.removeAll(where: isOld); world.refusesBefore = max(world.refusesBefore ?? 0, oldest) }
+        world.waiting = nil
+    }
+
+    private func apply(_ payload: Payload) {
+        switch payload {
+        case .act(let action, let roles, let howWell): act(rules.action(action), roles, howWell)
+        case .stop(let agent): stop(agent)
+        case .addThing(let kind, let at): world.beginThing(kind, at)
+        case .moveThing(let thing, let at): if world.thing(thing).map({ $0.gone == nil }) ?? false, !goesIntoItself(thing, at) { carry(thing, at) }
+        case .removeThing(let thing): if let one = world.thing(thing), one.gone == nil { world.setAside(one, second) }
+        case .addPlace(let kind, let home): openPlace(kind, home)
+        case .addPassage(let kind, let one, let other): if let a = world.place(one), let b = world.place(other), a.home == b.home { join(kind, one, other) }
+        case .establishHome(let kind): establish(rules.home(kind))
+        case .changePolicy(let policy, let home): (world.find(home) as? Home)?.policy = policy
+        case .addCaretaker(let place): let one = Caretaker(world.serial()); one.at = .inPlace(place); one.came = second; world.add(one)
+        case .comes(let who, let at): if let one = world.caretaker(who), world.place(at.place) != nil { isThere(one, at.place) }
+        case .goes(let who): if let one = world.caretaker(who), one.came != nil { one.came = nil; one.intent = nil; world.put(who, .nowhere) }
+        case .found(let species, let at): found(species, at)
+        case .moveCreature(let who, let at): if let c = world.creature(who), c.death == nil, !goesIntoItself(who, at), carry(who, at) { stop(who) }
+        case .namePet(let who, let name): world.creature(who)?.name = name
+        case .clockOffset(let offset): world.offset = offset
+        case .confirmAbsence: break  // nothing to do in here: the stepper looks for it before it crosses a long gap
+        case .warningSeen(let key, let illness, let onset): warningSeen(key, illness, onset)
+        }
+    }
+
+    private func key(_ serial: EntityID) -> String { "\(world.worldKey)/\(world.branch)/\(serial)" }
+
+    // ---- Doing ----
+
+    private func act(_ e: Action, _ roles: Roles, _ howWell: Double?) {
+        guard !e.byCreature, let doer = world.caretaker(roles.doer) else { return }
+        atHand(doer, roles)
+        if doer.at == .nowhere { return }  // whoever has gone does nothing here, unless it is with somebody: then they have come
+        if !e.emergency { doer.intent = Intent(action: e.def, roles: roles, settles: second, howWell: howWell); return }
+        guard let other = world.creature(roles.other), other.death == nil, other.hatched != nil else { return }
+        doer.emergencies.append(Activity(serial: world.serial(), action: e.def, roles: roles, start: second, end: second + e.longest, howWell: howWell))
+    }
+
+    /// Puts a caretaker where whoever they do something with is, and what they do it with into their hands (section 8).
+    private func atHand(_ doer: Caretaker, _ roles: Roles) {
+        func lives(_ id: EntityID) -> Bool { world.creature(id).map { $0.death == nil } ?? world.thing(id).map { $0.gone == nil } ?? false }
+        guard let first = [roles.other, roles.thing].first(where: lives) else { return }
+        let here = world.place(of: first)
+        isThere(doer, here)
+        for thing in [roles.thing, roles.tool] where lives(thing) && world.place(of: thing) != here && !somebodyIn(thing) { world.put(thing, .inPlace(here)) }
+    }
+    /// A caretaker is in a place from now on. If they weren't there at all they have come. Whoever goes is nowhere: Resolving ends what they were
+    /// doing, and nobody can begin anything with them.
+    private func isThere(_ one: Caretaker, _ place: EntityID) {
+        if one.came == nil { one.came = second }
+        if world.place(of: one.id) != place { world.put(one.id, .inPlace(place)) }
+    }
+    private func somebodyIn(_ thing: EntityID) -> Bool { world.living.contains { world.containers($0.id).contains(thing) } }
+
+    /// An intent without an action only wants to stop.
+    private func stop(_ agent: EntityID) {
+        let intent = Intent(action: none, roles: Roles(doer: agent), settles: second)
+        if let c = world.creature(agent) { c.intent = intent } else { world.caretaker(agent)?.intent = intent }
+    }
+
+    // ---- Things and places ----
+
+    private func goesIntoItself(_ id: EntityID, _ to: Where) -> Bool {
+        var at = to
+        while true {
+            let inside = at.thing != nobody ? at.thing : at.holder
+            if inside == nobody { return false }
+            if inside == id { return true }
+            at = world.whereabouts(inside)
+        }
+    }
+
+    @discardableResult private func openPlace(_ kind: Def, _ home: EntityID) -> EntityID {
+        let place = Place(world.serial(), rules)
+        place.kind = kind; place.home = home
+        world.start(place)
+        world.add(place)
+        return place.id
+    }
+    private func join(_ kind: Def, _ one: EntityID, _ other: EntityID) {
+        let low = min(one, other), high = max(one, other)
+        if low == high || world.passages.contains(where: { $0.one == low && $0.other == high }) { return }
+        world.passages.append(Passage(one: low, other: high, kind: kind, openness: rules.passage(kind).open))
+        world.passages.sort { ($0.one, $0.other) < ($1.one, $1.other) }
+    }
+    private func establish(_ kind: HomeRule) {
+        if world.homes.filter({ $0.kind == kind.def }).count >= kind.most { return }
+        let home = Home(world.serial())
+        home.kind = kind.def; home.key = key(home.id)
+        world.add(home)
+        var places: [Def: EntityID] = [:]
+        for place in kind.opens { places[place] = openPlace(place, home.id) }
+        for way in kind.passages { join(way.kind, places[way.one]!, places[way.other]!) }
+    }
+
+    // ---- Whoever lives there ----
+
+    private func found(_ species: Def, _ at: Where) {
+        if world.now != nil { return }  // nobody without parents joins a world after its first second
+        let c = Creature(world.serial(), rules)
+        c.kind = species; c.at = at; c.began = second; c.key = key(c.id); c.origin = c.key
+        c.descent = .record(["foundedIn": .text(world.worldKey)]); c.isPet = true
+        world.add(c)
+        // Python would end here with an error, because its world can't forget anybody. FINDINGS:forget
+        if let place = world.place(world.place(of: at)), !letsIn(place.home) { world.forget(c) }
+    }
+    /// Whether a home's policy passes, with everybody where they have just been put.
+    private func letsIn(_ home: EntityID) -> Bool {
+        guard let home = world.find(home) as? Home else { return true }
+        return look.passes(rules.policy(home.policy != none ? home.policy : rules.home(home.kind).policy), home.id)
+    }
+
+    /// Puts somebody or something somewhere, with all in it. Nothing moves if that takes somebody to a home that won't have them.
+    @discardableResult private func carry(_ id: EntityID, _ to: Where) -> Bool {
+        let was = world.whereabouts(id)
+        let along = world.living.filter { $0.id == id || world.containers($0.id).contains(id) || $0.at.holder == id }
+        func homes() -> [EntityID] { along.map { world.place(world.place(of: $0.id))?.home ?? nobody } }
+        let lived = homes()
+        world.put(id, to)
+        for home in Set(zip(homes(), lived).filter { $0 != $1 }.map(\.0)).sorted() where !letsIn(home) { world.put(id, was); return false }
+        return true
+    }
+
+    // ---- What was seen ----
+
+    /// Counts only for the very ailment, or end of a life, that it names by who it is about, with what and since when.
+    private func warningSeen(_ key: String, _ illness: Def, _ onset: Int) {
+        for c in world.creatures where c.key == key {
+            if illness == none { if c.near == onset && c.nearSeen == nil { c.nearSeen = second }; continue }
+            if let at = c.ailments.firstIndex(where: { $0.illness == illness && $0.onset == onset }), c.ailments[at].saw == nil { c.ailments[at].saw = second }
+        }
+    }
+}

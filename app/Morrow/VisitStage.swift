@@ -1,7 +1,8 @@
 // A visit as it is seen: signs come up in the grass, somebody walks in from the edge of the land, the two do what their phones have agreed on, a nest
 // comes about between them, and the guest goes home and looks back once. What happens is decided by `Hosting`. Here it only gets a place.
 //
-// It tells `Encounter` through `Beside` where ours is to go, moves the guest itself, and hands everything else over to be drawn:
+// The guest is one of those in the `Encounter`, which draws them and holds them in the picture. The stage says through `Beside` what the two are to do,
+// and hands over what else there is to be drawn:
 //
 //     stage.step(dt, hosting, &encounter)        before every step of the encounter
 //     try stage.things(renderer.creatures)       for the picture after it
@@ -12,34 +13,35 @@ import MorrowFriends
 
 @MainActor final class VisitStage {
     typealias V = SIMD3<Double>
+    /// The number of whoever is here on a visit. Life gives none below 0.
+    static let guest: EntityID = -1
     /// Something a finger can touch: the signs of one phone, or the nest. Where it is in the picture, 0..1 from its left and its top, and how large.
     struct Target: Equatable { enum What: Equatable { case signs(Int), nest }; let what: What; var x, y, wide, high: Double }
 
-    /// Somebody from elsewhere, alive, and how far they reach from where they stand: ahead, behind, to each side and up. They can be much larger than ours.
-    private struct Guest {
-        var beast: Beast, drawn: CreatureRenderer.Body?, t = 0.0, doing: Doing?, since = 0.0, rests = false; let front, behind, aside, tall: Double
-        init(_ b: Beast) { beast = b; var lo = SIMD3<Float>.zero, hi = SIMD3<Float>.zero; for c in b.grown.solid.corners { lo = pointwiseMin(lo, SIMD3(c.x, c.y, c.z)); hi = pointwiseMax(hi, SIMD3(c.x, c.y, c.z)) }; front = Double(hi.z); behind = Double(-lo.z); aside = Double(max(hi.x, -lo.x)); tall = Double(hi.y) }
-        /// Two balls that hold it, for the camera and for the grass.
-        var balls: [SIMD4<Double>] { let a = V(sin(beast.heading), 0, cos(beast.heading)), r = min(aside, tall * 0.5) * 0.8; return [front - r * 0.6, r * 0.6 - behind].map { let p = beast.at + a * $0; return SIMD4(p.x, beast.at.y + tall * 0.4, p.z, r) } }
-    }
+    /// How far somebody reaches from where they stand: ahead with their nose (horns can go much further), behind, to each side and up. A guest can be much larger than ours.
+    private struct Reach { var front = 0.5, behind = 0.5, aside = 0.25, tall = 0.5; init() {}; init(_ f: Figure) { front = min(f.front, f.reach + 0.15); behind = -f.behind; aside = max(f.right, -f.left); tall = f.tall } }
     private enum Way { case comes, stays, leaves, left }
     private struct Row { let signs: [String], id: Int; var grown = 0.0, wanted = true, isTouched = false, hasTouched = false, since = 0.0, place = 0 }
+    /// One of the small things in between, and since when.
+    private struct Small { var doing: Doing?, since = 0.0; mutating func age(_ d: Doing?, _ t: Double) -> Double { if d != doing { doing = d; since = t }; return d == .play || d == .bow ? t.truncatingRemainder(dividingBy: 2.5) : t - since } }
 
-    private var guest: Guest?, way = Way.comes, t = 0.0, since = 0.0, rows: [Row] = [], done = 0.0, sat = 0.0, looked = 0.0, from = V.zero, act: (name: String, since: Double)?, eggs: [Egg] = []
+    /// The guest as they came, and ours, each as they stood then: who bows or jumps doesn't need another place for that.
+    private var guest: Reach?, ours = Reach(), its = Small(), my = Small(), acting: String?, begun = 0.0
+    private var way = Way.comes, t = 0.0, since = 0.0, rows: [Row] = [], done = 0.0, sat = 0.0, looked = 0.0, from = V.zero, eggs: [Egg] = []
     private var shapes: [String: (key: Int, shape: CreatureRenderer.Shape)] = [:], clays: [String: Clay] = [:]
     /// Nobody walks in: whoever is there is there already. For pictures.
     private let isSettled: Bool
     init(isSettled: Bool = false) { self.isSettled = isSettled }
 
-    /// Whoever comes has been grown beside the main thread. Only the first one counts.
-    func comes(_ g: Grown, _ scene: Encounter) {
-        guard guest == nil else { return }
-        let land = scene.world.place.land, ground = Ground { land.y($0, $1) }, o = place(scene); var b = Beast(g, ground, seed: 21), who = Guest(b); let large = isSettled && who.tall > scene.figure.tall * 1.7, p = large ? spot(o, 0.4, -0.45 - who.front) : isSettled ? spot(o, g.size * 0.9 + 0.5, -0.4) : spot(o, 3.3 + who.front, -1.2), from = scene.clear(p.x, p.z, 0.6)
-        b.put(from.x, from.z, heading: o.side - (large ? 0.3 : isSettled ? 0.9 : 1.57), ground); who.beast = b; guest = who; way = isSettled ? .stays : .comes; since = t
+    /// Whoever comes is one of those who are there from now on, and seen as soon as they have a body. Only the first one counts.
+    func comes(_ name: String?, _ scene: inout Encounter) {
+        guard scene.guests.isEmpty else { return }
+        let o = place(scene), p = isSettled ? spot(o, 0.5, -2.1) : spot(o, 4.6, -1.2), at = scene.clear(p.x, p.z, 0.6); var c = Beside.Cue(); c.from = (at.x, at.z, o.side - (isSettled ? 0.4 : 1.57)); var b = scene.beside ?? Beside(); b.cues[Self.guest] = c; scene.beside = b
+        scene.guests = [Being(id: Self.guest, name: name, stage: "LifeStage_Adult", hatched: scene.seen.now - 60 * 86400, place: "PlaceKind_Clearing")]; guest = nil; way = isSettled ? .stays : .comes; since = t
     }
     /// Eggs that lie in the nest, by now or from a visit before this one.
     func lies(_ eggs: [MorrowBeasts.Body], _ scene: Encounter) {
-        let land = scene.world.place.land, ground = Ground { land.y($0, $1) }, n = nest(scene)
+        let land = scene.world.place.land, ground = Ground { land.y($0, $1) }, n = nest(scene); shapes = shapes.filter { !$0.key.hasPrefix("egg") }
         self.eggs = eggs.suffix(3).enumerated().map { i, l in var e = Egg(l, ripe: 0.7, seed: UInt32(7 + i)); let a = Double(i) * 2.1, d = eggs.count > 1 ? 0.17 : 0; e.put(n.x + cos(a) * d, n.z + sin(a) * d, heading: 0.5 + a, ground); return e }
         if !eggs.isEmpty { done = max(done, 1) }
     }
@@ -60,104 +62,103 @@ import MorrowFriends
     // ---- From one moment to the next ----
 
     func step(_ dt: Double, _ hosting: Hosting?, _ scene: inout Encounter) {
-        t += dt; let o = place(scene), land = scene.world.place.land, ground = Ground { land.y($0, $1) }, n = nest(scene); var b = Beside(); let was = scene.beside != nil
-        defer { if b.action != act?.name { act = b.action.map { ($0, t) } }; b.age = act.map { t - $0.since } ?? 0; scene.beside = hosting == nil && isOver ? nil : b }
+        t += dt; let o = place(scene), land = scene.world.place.land, ground = Ground { land.y($0, $1) }, n = nest(scene), host = scene.who?.id; var b = Beside(), me = Beside.Cue(), it = Beside.Cue(); let was = scene.beside != nil
+        // Without a visit it is an ordinary day, and the nest only lies there.
+        defer {
+            if let host { b.cues[host] = me }; if !scene.guests.isEmpty { b.cues[Self.guest] = it }; let isOn = hosting != nil || !scene.guests.isEmpty || !isOver; scene.beside = isOn ? b : nil
+        }
         for i in eggs.indices { eggs[i].step(dt, t, ground) }
         signs(dt, hosting, &b, scene, o)
         // The nest comes about straw by straw, and when somebody takes their word back it falls apart again.
         let straw: Double = switch hosting?.nest ?? .none { case .none: hosting?.isOwed == true ? 1 : 0; case .begun, .full: 0.24; case .theirs, .ours: 0.6; case .agreed, .egg: 1 }, wanted = eggs.isEmpty ? straw : 1
         done += min(max(wanted - done, -dt * 0.9), dt * (isSettled && !was ? 99 : 0.22)); if done > 0.02 { b.press.append((n.x, n.z, Self.nestWide * 1.5)); b.push.append(SIMD4(n.x, n.y + 0.1, n.z, Self.nestWide * 1.25)) }
 
-        guard hosting != nil || guest != nil else { return }
-        guard var g = guest else {
+        guard hosting != nil || !scene.guests.isEmpty else { return }
+        guard let they = scene.figure(of: Self.guest), let ourOwn = scene.figure else {
             // Nobody has come yet. Ours stands a little way back, and looks out to where somebody could come from.
-            let at = hosting?.part == .signs ? spot(o, -0.55, -1.15 - 1.45 * Double(max(0, rows.count - 1))) : spot(o, 0, -0.3); b.go = (at.x, at.z, false); b.face = o.side + (sin(t * 0.35) > 0.55 ? 0.3 : 1.15); b.see = o.edge + V(0, 1, 0); return
+            if hosting == nil { scene.guests = [] }; it.from = scene.beside?.cues[Self.guest]?.from
+            let at = hosting?.part == .signs ? spot(o, -0.55, -1.15 - 1.45 * Double(max(0, rows.count - 1))) : spot(o, 0, -0.3); me.go = (at.x, at.z, 0.85); me.face = o.side + (sin(t * 0.35) > 0.55 ? 0.3 : 1.15); me.see = o.edge + V(0, 1, 0); return
         }
-        g.t += dt; if way == .stays || way == .comes, hosting?.part.isOver ?? (way == .stays) { way = .leaves; since = t; from = g.beast.at }
-        let host = scene.figure, mine = V(host.at.x, 0, host.at.z), theirs = V(g.beast.at.x, 0, g.beast.at.z), gap = max(host.front, 0.5) + g.front + 0.25, small = g.tall > host.tall * 1.7, back = max(0.1, g.aside * 0.8) + (done > 0.05 ? 0.25 : 0)
+        if guest == nil { guest = Reach(they); ours = Reach(ourOwn); since = t }; let g = guest!
+        if way == .stays || way == .comes, hosting?.part.isOver ?? true { way = .leaves; since = t; from = they.at }
+        let mine = V(ourOwn.at.x, 0, ourOwn.at.z), theirs = V(they.at.x, 0, they.at.z), gap = max(ours.front, 0.5) + g.front + 0.25, small = g.tall > ours.tall * 1.7, back = max(0.1, g.aside * 0.8) + (done > 0.05 ? 0.25 : 0)
         // Somebody large stands behind ours and looks at us over it, and ours has the grass before it for itself. Seen from the side it would hide ours, and be wider than the picture.
-        let deep = g.front + 0.75, over = spot(o, 0.4, 0.3 - deep)
-        var feel = Feelings(), doing: Doing?, see: V? = host.at + V(0, host.tall * 0.8, 0), nose: V?; b.see = g.beast.head
+        let deep = g.front + 0.75, over = spot(o, 0.4, 0.3 - deep), eye = scene.world.eye.at
+        /// The small things the two do in between.
+        var what: Doing?, mineToo: Doing?; it.see = ourOwn.head; me.see = they.head
         func toward(_ a: V, _ c: V) -> Double { atan2(c.x - a.x, c.z - a.z) }
+        func off(_ a: Double) -> Double { abs(atan2(sin(a - they.heading), cos(a - they.heading))) }
         /// Half to the other, and half to us.
         func half(_ a: Double) -> Double { a + atan2(sin(o.side - a), cos(o.side - a)) * 0.34 }
-        /// Goes there. Whoever has come to their place stays until it is somewhere else, and only turns: sent there again and again one would run round it.
-        func send(_ p: V, _ quick: Double, _ face: Double?) {
-            let q = scene.clear(p.x, p.z, g.beast.room + 0.1), far = hypot(q.x - theirs.x, q.z - theirs.z); if quick > 1.5 || far > 0.8 { g.rests = false } else if far < 0.35 { g.rests = true }
-            if !g.rests { if quick <= 1.5 || far > 0.3 { g.beast.go(q.x, q.z, speed: quick, near: 0.25, face: face) } } else if !g.beast.going, let face, abs(atan2(sin(face - g.beast.heading), cos(face - g.beast.heading))) > 0.3 { g.beast.go(theirs.x, theirs.z, speed: 0.5, near: 0.6, face: face) }
-        }
-        func stand(_ right: Double = 0) {
-            if small { let l = spot(o, -0.45, 0.3); b.go = (l.x, l.z, false); b.face = o.side + 0.95; send(over, 0.8, half(toward(theirs, mine))); return }
-            let l = spot(o, right - gap / 2, -back * 0.3), r = spot(o, right + gap / 2, -back); b.go = (l.x, l.z, false); b.face = half(toward(mine, theirs)); send(r, 0.8, half(toward(theirs, mine)))
+        func lead(_ p: V, _ quick: Double, _ face: Double?) { me.go = (p.x, p.z, quick); me.face = face }
+        func send(_ p: V, _ quick: Double, _ face: Double?) { let q = scene.clear(p.x, p.z, they.room + 0.1); it.go = (q.x, q.z, quick); it.face = face }
+        func stand() {
+            if small { lead(spot(o, -0.45, 0.3), 0.85, o.side + 0.95); send(over, 0.8, half(toward(theirs, mine))) } else { lead(spot(o, -gap / 2, -back * 0.3), 0.85, half(toward(mine, theirs))); send(spot(o, gap / 2, -back), 0.8, half(toward(theirs, mine))) }
         }
 
         switch way {
-        case .left: guest = g; return
+        case .left: scene.guests = []; return
         case .comes:
             // It walks in and stops on the way to take it all in. Ours looks up, and then goes to meet it.
-            let s = t - since, r = small ? over : spot(o, gap / 2, -back), stops = looked < 2.4 && hypot(theirs.x - r.x, theirs.z - r.z) < 1.7; if stops { looked += dt; g.beast.stop(); doing = .sniff; see = nil } else { send(r, min(1.5, 0.9 / min(1, g.tall)), half(toward(theirs, mine))) }
-            let l = small ? spot(o, -0.45, 0.3) : spot(o, -gap / 2, 0); b.go = (l.x, l.z, false); b.face = toward(mine, theirs); feel[.curious] = 1; if looked >= 2.4, !stops, !g.beast.going || s > 16 { way = .stays; since = t }
+            let s = t - since, r = small ? over : spot(o, gap / 2, -back), stops = looked < 2.4 && hypot(theirs.x - r.x, theirs.z - r.z) < 1.7; if stops { looked += dt; what = .sniff; it.see = nil } else { send(r, min(1.5, 0.9 / min(1, g.tall)), half(toward(theirs, mine))) }
+            lead(small ? spot(o, -0.45, 0.3) : spot(o, -gap / 2, 0), 0.85, toward(mine, theirs)); it.feel[.curious] = 1; me.feel[.curious] = 1; b.waits = 2.3 + g.front; if looked >= 2.4, !stops, !they.going || s > 16 { way = .stays; since = t }
         case .leaves:
             // Home the way it came. After a few steps it stops, turns half round and looks back, at ours and then at us. Whatever came between them, it does.
-            let s = t - since, far = hypot(theirs.x - o.x, theirs.z - o.z), e = o.edge; b.face = toward(mine, theirs); feel[.delight] = 0.2; if hosting?.isOwed == true { b.see = n }
-            if hosting?.part == .over(.parted), s < 1.4 { doing = .greet } else if sat < 2.8, hypot(theirs.x - from.x, theirs.z - from.z) > 0.7 || sat > 0 {
-                let a = o.side + (small ? 0.3 : 0.75), turned = abs(atan2(sin(a - g.beast.heading), cos(a - g.beast.heading))) < 0.5; sat += dt * (turned ? 1 : 0.3); doing = turned ? .greet : nil; if sat > 1.5 { see = scene.world.eye.at }; if abs(atan2(sin(a - g.beast.heading), cos(a - g.beast.heading))) > 0.3 { if !g.beast.going || sat <= dt { g.beast.go(theirs.x, theirs.z, speed: 0.6, near: 0.8, face: a) } } else { g.beast.stop() }
-            } else { send(e + o.right * 2, min(1.5, 1 / min(1, g.tall)), nil); see = nil }
+            let s = t - since, far = hypot(theirs.x - o.x, theirs.z - o.z), e = o.edge; me.face = toward(mine, theirs); it.feel[.delight] = 0.2; if hosting?.isOwed == true { me.see = n }; if sat < 2.8 { b.waits = 99 }
+            if hosting?.part == .over(.parted), s < 1.4 { what = .greet; mineToo = .greet } else if sat < 2.8, sat > 0 || hypot(theirs.x - from.x, theirs.z - from.z) > 0.7 {
+                let a = o.side + (small ? 0.3 : 0.75), turned = off(a) < 0.5; sat += dt * (turned ? 1 : 0.3); it.face = a; what = turned ? .greet : nil; if sat > 1.5 { it.see = eye }
+            } else { send(e + o.right * 2, min(1.5, 1 / min(1, g.tall)), nil); it.see = nil }
             if hypot(theirs.x - e.x, theirs.z - e.z) < 0.8 || far > 4.4 + g.behind || s > 22 { way = .left }
         case .stays where hosting?.isAway == true:
-            stand(); g.beast.outlook = o.side + 1.9; feel[.longing] = 1; see = nil
+            stand(); it.outlook = o.side + 1.9; it.feel[.longing] = 1; it.see = nil
         case .stays:
-            g.beast.outlook = nil; let action = hosting?.doing?.begun.wish.action, age = action == nil ? t - since : t - g.since
+            let wish = hosting?.doing?.begun.wish, action = wish?.action, wasOurs = wish?.doneBy == hosting?.side; if action != acting { acting = action; begun = t }; let age = t - begun
+            func joy(_ x: Double) { it.feel[.delight] = x; me.feel[.delight] = x }
             switch action {
             case "Action_Tumble":
                 // One goes over and lies there with its feet in the air, and then the other. Whoever isn't at it looks on.
-                let T = small ? 4.2 : 3.2, u = age.truncatingRemainder(dividingBy: T * 2), isOurs = (u < T) == (hosting?.doing?.begun.wish.doneBy == hosting?.side), v = u.truncatingRemainder(dividingBy: T); feel[.delight] = 1; stand()
-                let lies = v > 0.7 && v < T - 0.6, what: Doing = v < 0.7 ? .bow : lies ? .nap : .play; b.action = isOurs ? (v < 0.7 || !lies ? "Action_Hop" : "Action_Sleep") : nil; doing = isOurs ? .greet : what; if !isOurs, lies { feel[.trusting] = 1; see = nil }
+                let T = small ? 4.2 : 3.2, u = age.truncatingRemainder(dividingBy: T * 2), isOurs = (u < T) == wasOurs, v = u.truncatingRemainder(dividingBy: T), lies = v > 0.7 && v < T - 0.6, d: Doing = v < 0.7 ? .bow : lies ? .nap : .play; joy(1); stand(); me.action = "Action_Tumble"; what = isOurs ? .greet : d; mineToo = isOurs ? d : .greet
+                if lies { if isOurs { me.feel[.trusting] = 1; me.see = nil } else { it.feel[.trusting] = 1; it.see = nil } }
             case "Action_Romp":
                 // By turns one jumps and the other ducks, and then it goes round and round.
-                let u = age.truncatingRemainder(dividingBy: 12.5), isOurs = (Int(u / 2.5) + (hosting?.doing?.begun.wish.doneBy == hosting?.side ? 0 : 1)) % 2 == 0; feel[.delight] = 1
+                let u = age.truncatingRemainder(dividingBy: 12.5), isOurs = (Int(u / 2.5) + (wasOurs ? 0 : 1)) % 2 == 0; joy(1); me.action = "Action_Romp"
                 if u > 5, small {
                     // Somebody small runs to and fro before somebody large, who turns with it and can’t decide.
-                    let a = (u - 5) * 1.7, p = spot(o, -sin(a) * 1.25, 0.25 + 0.25 * cos(a * 2)); b.go = (p.x, p.z, true); b.action = "Action_Romp"; send(over, 0.8, toward(theirs, mine)); doing = Int(u / 1.25) % 3 == 0 ? .bow : .play
+                    let a = (u - 5) * 1.7; lead(spot(o, -sin(a) * 1.25, 0.25 + 0.25 * cos(a * 2)), 1.9, nil); send(over, 0.8, toward(theirs, mine)); what = Int(u / 1.25) % 3 == 0 ? .bow : .play
                 } else if u > 5 {
-                    let a = u * 1.3 * (Int(age / 12.5) % 2 == 0 ? 1 : -1), r = max(0.95, gap * 0.6), p = spot(o, cos(a) * r, sin(a) * r), q = spot(o, -cos(a) * r, -sin(a) * r); b.go = (p.x, p.z, true); send(q, 2.1, nil); b.action = "Action_Romp"; see = nil
-                } else { stand(); b.action = isOurs ? "Action_Hop" : "Action_Romp"; doing = isOurs ? .bow : .play }
+                    let a = u * 1.3 * (Int(age / 12.5) % 2 == 0 ? 1 : -1), r = max(0.95, gap * 0.6); lead(spot(o, cos(a) * r, sin(a) * r), 1.9, nil); send(spot(o, -cos(a) * r, -sin(a) * r), 2.1, nil); it.see = nil
+                } else { stand(); mineToo = isOurs ? .play : .bow; what = isOurs ? .bow : .play }
             case "Action_ChaseTogether":
-                let c = scene.ball; b.also.append(SIMD4(c.x, c.y, c.z, 0.3))
-                if small { // behind the ball and behind ours, whichever of them is further back
-                    let m = V(o.x, 0, o.z), f = min((V(c.x, 0, c.z) - m).dot(o.near), (mine - m).dot(o.near)), q = spot(o, (V(c.x, 0, c.z) - m).dot(o.right) * 0.7 + 0.3, f - deep); b.action = "Action_ChaseTogether"; send(q, 1.9, toward(theirs, V(c.x, 0, c.z))); see = c; feel[.delight] = 0.9; if !g.beast.going { doing = .play }; break
-                }
-                let away = o.right * (0.3 + g.front * 0.7) - o.near * (0.35 + g.aside), d = scene.clear(c.x + away.x, c.z + away.z, 0.3); b.action = "Action_ChaseTogether"; send(V(d.x, 0, d.z), 1.9, toward(theirs, V(c.x, 0, c.z))); see = c; feel[.delight] = 0.9; if !g.beast.going { doing = .play }
+                // Ours goes after the ball by itself. Somebody large stays behind both, whichever of them is further back.
+                let c = scene.ballAt ?? spot(o, 0, 0.6), m = V(o.x, 0, o.z), flat = V(c.x, 0, c.z); b.also.append(SIMD4(c.x, c.y, c.z, 0.3)); me.action = "Action_ChaseTogether"; it.see = c; me.see = c; joy(0.9); what = .play
+                if small { send(spot(o, (flat - m).dot(o.right) * 0.7 + 0.3, min((flat - m).dot(o.near), (mine - m).dot(o.near)) - deep), 1.9, toward(theirs, flat)) } else { let p = flat + o.right * (0.3 + g.front * 0.7) - o.near * (0.35 + g.aside), d = scene.clear(p.x, p.z, 0.3); send(V(d.x, 0, d.z), 1.9, toward(theirs, flat)) }
             case "Action_Race":
-                // There and back, side by side.
-                // Somebody large is broad from the side, so with them it goes away from us and comes back.
-                let u = age.truncatingRemainder(dividingBy: 7), to = u < 3.5 ? 2.6 : -2.6, d = u < 2.6 ? -2.4 : 0.3, p = small ? spot(o, -0.7, d) : spot(o, to + 0.3, 0.6), q = small ? spot(o, 0.45 + g.beast.room * 0.8, d - 0.7) : spot(o, to + (to > 0 ? 1.2 : -1.2), -0.1 - g.aside); b.go = (p.x, p.z, true); b.action = "Action_Race"; send(q, 2.3, nil); see = nil; feel[.delight] = 1
-            case .some: stand(); b.action = "Action_Hop"; doing = .play; feel[.delight] = 0.8
+                // There and back, side by side. Somebody large is broad from the side, so with them it goes away from us and comes back.
+                let u = age.truncatingRemainder(dividingBy: 7), to = u < 3.5 ? 2.6 : -2.6, d = u < 2.6 ? -2.4 : 0.3; me.action = "Action_Race"; joy(1); it.see = nil
+                lead(small ? spot(o, -0.7, d) : spot(o, to + 0.3, 0.6), 1.9, nil); send(small ? spot(o, 0.45 + they.room * 0.8, d - 0.7) : spot(o, to + (to > 0 ? 1.2 : -1.2), -0.1 - g.aside), 2.3, nil)
+            case .some(let other): stand(); me.action = other; what = .play; mineToo = .play; joy(0.8)
             case nil:
-                let nest = hosting?.nest ?? .none, c = (t - since).truncatingRemainder(dividingBy: 9); feel[.curious] = 0.9
+                let nest = hosting?.nest ?? .none, c = (t - since).truncatingRemainder(dividingBy: 9); it.feel[.curious] = 0.9
                 if case .won(let isOurs) = hosting?.moment?.what {
                     // Whoever was there first jumps about in front and looks at us. The other lies in the grass and has to get its breath back.
-                    let first = spot(o, -0.1, 0.15), last = small ? over : spot(o, gap * 0.8, -0.9 - g.aside * 0.5), mid = spot(o, -0.55, 0.3); feel[.delight] = isOurs ? 0.2 : 1; feel[.tiredness] = isOurs ? 0.7 : 0; b.hidesBall = true
-                    let l = isOurs ? first : small ? mid : spot(o, -gap * 0.8, -0.8), r = isOurs || small ? last : first; b.go = (l.x, l.z, false); b.face = isOurs ? o.side + 0.35 : toward(mine, theirs); b.action = isOurs ? "Action_Hop" : "Action_Sleep"; send(r, 1.2, isOurs ? half(toward(theirs, mine)) : o.side - 0.2); doing = isOurs ? .mind : .play; if isOurs { b.see = scene.world.eye.at } else { see = scene.world.eye.at }; break
+                    let first = spot(o, -0.1, 0.15), last = small ? over : spot(o, gap * 0.8, -0.9 - g.aside * 0.5); it.feel[.delight] = isOurs ? 0.2 : 1; it.feel[.tiredness] = isOurs ? 0.7 : 0; me.feel[.delight] = isOurs ? 1 : 0.2; me.feel[.tiredness] = isOurs ? 0 : 0.7; b.hidesBall = true
+                    lead(isOurs ? first : small ? spot(o, -0.55, 0.3) : spot(o, -gap * 0.8, -0.8), 0.85, isOurs ? o.side + 0.35 : small ? o.side + 0.95 : half(toward(mine, theirs))); send(isOurs || small ? last : first, 1.2, isOurs ? half(toward(theirs, mine)) : o.side - 0.2)
+                    what = isOurs ? .mind : .play; mineToo = isOurs ? .play : .mind; if isOurs { me.see = eye } else { it.see = eye }; break
                 }
-                if nest == .none { stand() } // one order at a time, or it goes to and fro
-                if nest != .none {
-                    // Both look at what lies between them. Somebody large doesn't put its nose to it: its head would hide all of it. While there is something to be done, ours goes on with it.
-                    b.see = n; see = n; nose = n + V(0, 0.3, 0); b.hidesBall = true; doing = c < 5.5 && !small ? .drink : .watch; if nest == .begun, done < 0.2 || c > 6 { b.action = "Action_Investigate" }
-                    if nest == .egg { nose = n + V(0, 0.55, 0); if c >= 5.5 { doing = .greet; see = scene.world.eye.at } }
-                    // Each stands so far off that its nose just comes to the straw. Somebody large stands behind it and looks at us over it, the others to its right.
-                    let l = host.front * 0.92 + Self.nestWide * 0.75, r = g.beast.reach + Self.nestWide * 0.7, aslant = small ? 0.3 : 0.85, p = V(n.x, 0, n.z) - o.right * l - o.near * 0.12, q = V(n.x, 0, n.z) + o.right * (r * sin(aslant) + (small ? 0.25 : 0)) - o.near * (r * cos(aslant) + 0.1)
-                    b.go = (p.x, p.z, false); b.face = toward(mine, n); send(q, 0.8, toward(theirs, n)); b.close = (V(n.x, n.y + 0.3, n.z), (nest == .egg ? 4.2 : 4.6) + min(2.2, max(0, g.tall - host.tall) * 0.9), 0.85 + min(0.5, max(0, g.tall - host.tall) * 0.25)); b.pitch = 0.07 // the sky stays free for what is said
-                } else if c > 6.4 { doing = .greet; see = scene.world.eye.at } else if c < 2.2 { doing = .sniff } else { doing = .watch }
+                if nest == .none { stand(); if c > 6.4 { what = .greet; it.see = eye } else { what = c < 2.2 ? .sniff : .watch }; break }
+                // Both look at what lies between them. Somebody large doesn't put its nose to it: its head would hide all of it. While there is something to be done, ours goes on with it.
+                me.see = n; it.see = n; it.nose = n + V(0, nest == .egg ? 0.55 : 0.3, 0); me.nose = it.nose; b.hidesBall = true; what = c < 5.5 && !small ? .drink : .watch; if nest == .begun, done < 0.2 || c > 6 { me.action = "Action_Investigate"; mineToo = .drink } else { mineToo = .watch }
+                if nest == .egg, c >= 5.5 { what = .greet; it.see = eye }
+                // Each stands so far off that its nose just comes to the straw. Somebody large stands behind it and looks at us over it, the others to its right.
+                let m = V(n.x, 0, n.z), l = ours.front * 0.92 + Self.nestWide * 0.75, r = they.reach + Self.nestWide * 0.7, aslant = small ? 0.3 : 0.85, taller = max(0, g.tall - ours.tall)
+                lead(m - o.right * l - o.near * 0.12, 0.85, toward(mine, n)); send(m + o.right * (r * sin(aslant) + (small ? 0.25 : 0)) - o.near * (r * cos(aslant) + 0.1), 0.8, toward(theirs, n))
+                b.close = (V(n.x, n.y + 0.3, n.z), (nest == .egg ? 4.2 : 4.6) + min(2.2, taller * 0.9), 0.85 + min(0.5, taller * 0.25)); b.pitch = 0.07 // the sky stays free for what is said
             }
         }
-        if doing != g.doing { g.doing = doing; g.since = way == .stays && hosting?.doing != nil ? g.since : t }
-        for l in hosting?.shows.levels ?? [] { if let f = Components.shown[l.quantity] { feel[f] = max(feel[f], l.level) } }; for s in hosting?.shows.signs ?? [] { if let f = Components.shown[s] { feel[f] = 1 } }
-        var now = Now(g.beast.going ? nil : doing, feel: feel, see: see, nose: nose, blocks: []); now.age = max(0, doing == .play || doing == .bow ? t.truncatingRemainder(dividingBy: 2.5) : t - g.since); g.beast.step(dt, t, now, ground)
-        // What the picture has to hold, unless somebody is still at its edge or already there again.
-        let p = g.beast.at; if hypot(p.x - o.x, p.z - o.z) < (way == .comes ? 2.3 + g.front : 4.2) || (way == .leaves && sat < 2.8) { b.also += g.balls }; if done > 0.05 { b.also.append(SIMD4(n.x, n.y, n.z, 0.4)) }
-        b.push += g.balls.map { SIMD4($0.x, p.y + 0.3, $0.z, $0.w) }; for h in g.beast.seen.heard { if case .step(let x, _, let z) = h { b.press.append((Double(x), Double(z), 0.16)) } }
-        guest = g
+        it.doing = what; it.age = its.age(what, t); me.doing = mineToo; me.age = my.age(mineToo, t)
+        // How they feel their own phone says, once a second. What of it can be seen is drawn as for everybody.
+        let levels = Dictionary((hosting?.shows.levels ?? []).map { ($0.quantity, $0.level) }) { max($0, $1) }, signs = hosting?.shows.signs ?? []; if hosting != nil, var l = scene.guests.first, l.states != levels || l.signs != signs { l.states = levels; l.signs = signs; scene.guests = [l] }
+        if done > 0.05 { b.also.append(SIMD4(n.x, n.y, n.z, 0.4)) }
     }
 
     // ---- Signs ----
@@ -173,7 +174,7 @@ import MorrowFriends
         b.hidesBall = true
         // As near as all of them fit in, a little way above the thumbs that are to touch them.
         let first = at(rows.min { $0.place < $1.place }!, 1, o, scene), last = at(rows.max { $0.place < $1.place }!, 1, o, scene), m = (first + last) / 2, n = Double((rows.map(\.place).max() ?? 0) + 1)
-        b.close = (V(m.x, m.y + 0.2, m.z), 4.9 + 1.5 * (n - 1), 0.62 + 0.1 * (n - 1)); b.pitch = n > 1 ? 0.42 : 0.16
+        b.close = (V(m.x, m.y + 0.2, m.z), 5.7 + 1.5 * (n - 1), 0.62 + 0.1 * (n - 1)); b.pitch = n > 1 ? 0.42 : 0.16
         for r in rows {
             for i in 0..<3 { let p = at(r, i, o, scene); b.press.append((p.x, p.z, 0.36)); b.push.append(SIMD4(p.x, p.y + 0.12, p.z, 0.34)); b.also.append(SIMD4(p.x, p.y + 0.2, p.z, 0.32)) }
             // The friend has been there: their steps come in from the edge, one after another, and end before what they touched.
@@ -199,7 +200,6 @@ import MorrowFriends
 
     func things(_ creatures: CreatureRenderer, _ scene: Encounter) throws -> [CreatureRenderer.Thing] {
         var all: [CreatureRenderer.Thing] = []; let o = place(scene)
-        if var g = guest, way != .left { if g.drawn == nil { g.drawn = try creatures.body(of: g.beast.grown, few: true); guest = g }; if g.t > 0 { all.append(.somebody(g.drawn!, Sight(g.beast.seen, g.beast.grown.look))) } }
         /// The same shape as long as its key is the same. Only what moves is made anew.
         func shape(_ name: String, _ key: Int, _ make: () -> FlowerMesh) throws { if shapes[name]?.key != key { shapes[name] = (key, try creatures.shape(make())) }; all.append(.flowers(shapes[name]!.shape)) }
         for r in rows { for (i, s) in r.signs.enumerated() {

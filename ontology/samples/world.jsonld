@@ -107,65 +107,6 @@
     { "@id": "life:PassageKind_Path", "@type": "PassageKindDefinition", "summary": "A trodden path that is always open.", "startsOpen": 1, "travelSeconds": 30 },
     { "@id": "life:PassageKind_Burrow", "@type": "PassageKindDefinition", "summary": "A narrow way in under the roots. Little gets through but whoever lives there.", "startsOpen": 0.1, "travelSeconds": 10 },
     {
-      "@id": "life:PlaceKind_Clearing", "@type": "PlaceKindDefinition",
-      "summary": "A clearing with long grass and flowers, open to all weather.",
-      "startsWith": [{ "state": "life:State_Openness", "level": 1 }, { "state": "life:State_Flowers", "level": 1 }],
-      "emits": [
-        { "signal": "life:Signal_Daylight", "level": 1, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_Daylight" }] },
-        { "signal": "life:Signal_ColdAir", "level": 1, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_Winter" }, { "quantity": "life:State_Openness" }] },
-        { "signal": "life:Signal_ColdAir", "level": 0.6, "to": "Next", "scaledBy": [{ "quantity": "life:Signal_Winter" }, { "quantity": "life:State_Openness" }] },
-        { "signal": "life:Signal_Rain", "level": 1, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_Rain" }, { "quantity": "life:State_Openness" }] }
-      ]
-    },
-    {
-      "@id": "life:PlaceKind_StreamBank", "@type": "PlaceKindDefinition",
-      "summary": "The bank of a shallow stream, with smooth stones to lie on in the sun.",
-      "offersAffordance": "life:Affordance_Shallow",
-      "startsWith": [{ "state": "life:State_Openness", "level": 0.9 }, { "state": "life:State_Water", "level": 1 }],
-      "emits": [
-        { "signal": "life:Signal_Daylight", "level": 1, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_Daylight" }] },
-        { "signal": "life:Signal_ColdAir", "level": 1, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_Winter" }, { "quantity": "life:State_Openness" }] },
-        { "signal": "life:Signal_Rain", "level": 1, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_Rain" }, { "quantity": "life:State_Openness" }] }
-      ]
-    },
-    {
-      "@id": "life:PlaceKind_Thicket", "@type": "PlaceKindDefinition",
-      "summary": "Bushes and low trees that keep off the wind. In late summer it is full of berries.",
-      "startsWith": [{ "state": "life:State_Openness", "level": 0.5 }, { "state": "life:State_Fruiting", "level": 1 }],
-      "emits": [
-        { "signal": "life:Signal_Daylight", "level": 0.5, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_Daylight" }] },
-        { "signal": "life:Signal_ColdAir", "level": 1, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_Winter" }, { "quantity": "life:State_Openness" }] },
-        { "signal": "life:Signal_Rain", "level": 1, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_Rain" }, { "quantity": "life:State_Openness" }] }
-      ]
-    },
-    {
-      "@id": "life:PlaceKind_Den", "@type": "PlaceKindDefinition",
-      "summary": "A dry hollow under the roots of an old tree. It is dim in there, and hardly any weather gets in.",
-      "offersAffordance": "life:Affordance_Sheltering",
-      "startsWith": [{ "state": "life:State_Openness", "level": 0.05 }],
-      "emits": [
-        { "signal": "life:Signal_Daylight", "level": 0.1, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_Daylight" }] },
-        { "signal": "life:Signal_ColdAir", "level": 1, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_Winter" }, { "quantity": "life:State_Openness" }] }
-      ]
-    },
-    {
-      "@id": "life:PlaceKind_Chamber", "@type": "PlaceKindDefinition",
-      "summary": "A second hollow behind the first, lined with dry leaves. It is dark in there and always mild.",
-      "offersAffordance": "life:Affordance_Sheltering",
-      "startsWith": [{ "state": "life:State_Openness", "level": 0.05 }],
-      "emits": [{ "signal": "life:Signal_ColdAir", "level": 1, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_Winter" }, { "quantity": "life:State_Openness" }] }]
-    },
-    {
-      "@id": "life:PlaceKind_Snowfield", "@type": "PlaceKindDefinition",
-      "summary": "Snow that never melts. It is cold there all year.",
-      "startsWith": [{ "state": "life:State_Openness", "level": 1 }],
-      "emits": [
-        { "signal": "life:Signal_Daylight", "level": 1, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_Daylight" }] },
-        { "signal": "life:Signal_ColdAir", "level": 0.6, "to": "Inside", "scaledBy": [{ "quantity": "life:State_Openness" }] },
-        { "signal": "life:Signal_Rain", "level": 1, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_Rain" }, { "quantity": "life:State_Openness" }] }
-      ]
-    },
-    {
       "@id": "life:PassageKind_Door", "@type": "PassageKindDefinition",
       "summary": "A wooden door. It is shut until somebody opens it.",
       "startsOpen": 0, "travelSeconds": 5

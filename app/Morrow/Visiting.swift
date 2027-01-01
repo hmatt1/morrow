@@ -11,6 +11,23 @@ import MorrowFriends
 import MorrowNearby
 import Observation
 
+/// What only life can say for a visit: who of ours meets the guest, with its genes and looks, in which world; what goes on in its mind (chance, and whether
+/// everything is to go quickly); and who grows from an egg that two have agreed on.
+struct VisitLife {
+    let pet: @MainActor (Being, String) -> Hosting.Pet, mind: @MainActor (UInt64, Bool) -> any Mind, grows: @MainActor (Offspring) -> MorrowBeasts.Body
+    /// Nil as long as app/Life can't say it. Then nobody can be called, and nobody is made up for it on a phone.
+    @MainActor static var own: VisitLife? {
+        #if targetEnvironment(simulator)
+        // Whoever lives here is Pip, and tells of itself as Pip, or as the one after `-looks`.
+        VisitLife(
+            pet: { b, world in let body = Visiting.argument("looks"); return StandInFamily.pet(body ?? "pip", world: world, number: b.id, called: body.map { StandInFamily.body($0).name } ?? b.name) },
+            mind: { StandInMind(seed: $0, isEager: $1) }, grows: { StandInFamily.grows(from: $0) })
+        #else
+        nil
+        #endif
+    }
+}
+
 @MainActor @Observable final class Visiting {
     /// What stands in the sky in place of the day's line, and the words at the lower edge that belong to the visit. Nil and none: an ordinary day.
     private(set) var line: Encounter.Line?
@@ -32,9 +49,9 @@ import Observation
     @ObservationIgnored private var seed = UInt64.random(in: 1 ... .max)
     /// What is asked for is done one after the other, also when something has to be written first.
     @ObservationIgnored private var work: Task<Void, Never>?
-    @ObservationIgnored private var grown: Grown?
-    @ObservationIgnored private var isGrowing = false
-    @ObservationIgnored private var lain = -1
+    /// How whoever comes looks. Who grows a body of it is the game, as for everybody.
+    @ObservationIgnored private var form: Form?
+    @ObservationIgnored private var lain = (eggs: -1, country: "")
     @ObservationIgnored private var t = 0.0
     @ObservationIgnored private var next = 0.0
     @ObservationIgnored private var over: Double?
@@ -50,27 +67,33 @@ import Observation
 
     /// folder: where what is kept lies, or nil if nothing is to be read or written.
     func begin(_ being: Being?, folder: URL?) {
+        #if targetEnvironment(simulator)
         let asked = Self.argument("visit")
-        if let asked, let moment = Rehearsal(rawValue: asked), let being {
+        #else
+        let asked: String? = nil
+        #endif
+        #if targetEnvironment(simulator)
+        if let asked, let life = VisitLife.own, let moment = Rehearsal(rawValue: asked), let being {
             isStill = true; isOn = true; stage = VisitStage(isSettled: moment != .coming)
-            hosting = moment.play(Self.pet(being, in: "ours"), with: Hosting.Pet(Self.parent("umber", key: "theirs/1/1"), homeKey: "theirs/1/0", branch: "1", looks: StandInFamily.looks(StandInFamily.body("umber"), called: "Umber")))
+            hosting = moment.play(life.pet(being, "ours"), with: StandInFamily.friend, mind: { life.mind(UInt64(3 + $0), true) })
             kept = hosting.map { Shelved(home: $0.home, eggs: $0.eggs) }; return
         }
+        #endif
         isAuto = asked == "meet"; guard let folder, asked == nil else { kept = .new(); if isAuto, let being { call(being) }; return }
         let shelf = Shelf(folder); self.shelf = shelf
         Task { do { var one = try await shelf.read() ?? .new(); one.goOn(at: Self.now); kept = one } catch { print("what was kept of friends can't be read: \(error)") } }
     }
     /// Whether anybody can be called: somebody is there who can meet them, and what has been agreed on before is known.
-    func canCall(_ being: Being?) -> Bool { !isOn && kept != nil && being.map { $0.hatched != nil && $0.death == nil } == true }
+    func canCall(_ being: Being?) -> Bool { !isOn && kept != nil && VisitLife.own != nil && being.map { $0.hatched != nil && $0.death == nil } == true }
 
     /// The player would like to meet a friend who sits beside them. The iPhone's own question comes now, the first time, and not before.
     func call(_ being: Being) {
-        guard canCall(being), var kept else { return }
-        let pet = Self.pet(being, in: kept.home.worldKey)
+        guard canCall(being), let life = VisitLife.own, var kept else { return }
+        let pet = life.pet(being, kept.home.worldKey)
         if !kept.home.ours.contains(pet.parent.key) { kept.home.ours.append(pet.parent.key); kept.home.learn([Lineage(key: pet.parent.key, foundedIn: kept.home.worldKey)]); self.kept = kept }
         var patience = Patience(); if isAuto { patience.looking = 3600; patience.signs = 3600 } // another simulator can take minutes to get up
-        let radio = Nearby(patience: patience); nearby = radio; began = Date(); isOn = true; over = nil; unsaved = false; grown = nil; isGrowing = false; seed &+= 1
-        var h = Hosting(kept.home, pet: pet, mind: StandInMind(seed: seed, isEager: isAuto), clock: Self.now); let asks = h.pass(to: t, clock: Self.now) + h.call(); hosting = h; run(asks); tell()
+        let radio = Nearby(patience: patience); nearby = radio; began = Date(); isOn = true; over = nil; unsaved = false; form = nil; seed &+= 1
+        var h = Hosting(kept.home, pet: pet, mind: life.mind(seed, isAuto), clock: Self.now); let asks = h.pass(to: t, clock: Self.now) + h.call(); hosting = h; run(asks); tell()
         Task { [weak self] in
             for await news in radio.news {
                 guard let self, self.nearby === radio else { return }
@@ -79,14 +102,7 @@ import Observation
         }
     }
     private static var now: MorrowFriends.Moment { Int(Date().timeIntervalSince1970) }
-    private static func argument(_ n: String) -> String? { let a = ProcessInfo.processInfo.arguments; return a.firstIndex(of: "-" + n).flatMap { $0 + 1 < a.count ? a[$0 + 1] : nil } }
-
-    // Until app/Life knows genes: whoever lives here is Pip, and tells of itself as Pip.
-    private static func parent(_ body: String, key: String) -> Parent { let g = StandInFamily.genes(StandInFamily.body(body)); return Parent(key: key, species: "Species_Morrow", firstSet: g, secondSet: g) }
-    private static func pet(_ b: Being, in world: String) -> Hosting.Pet {
-        let body = argument("looks") ?? "pip", name = argument("looks") == nil ? b.name : StandInFamily.body(body).name
-        return Hosting.Pet(parent(body, key: "\(world)/1/\(b.id)"), homeKey: "\(world)/1/0", branch: "1", looks: StandInFamily.looks(StandInFamily.body(body), called: name))
-    }
+    static func argument(_ n: String) -> String? { let a = ProcessInfo.processInfo.arguments; return a.firstIndex(of: "-" + n).flatMap { $0 + 1 < a.count ? a[$0 + 1] : nil } }
 
     // ---- What the player does ----
 
@@ -147,14 +163,10 @@ import Observation
     func step(_ dt: Double, _ scene: inout Encounter) {
         t += dt; if kept == nil && hosting == nil { return }
         // Eggs lie there until life takes them, also those of visits before this one.
-        if let eggs = kept?.eggs, eggs.count != lain { lain = eggs.count; stage.lies(eggs.map { StandInFamily.grows(from: $0) }, scene) }
-        if let g = grown { grown = nil; stage.comes(g, scene) }
+        if let eggs = kept?.eggs, lain != (eggs.count, scene.world.place.country.id) { lain = (eggs.count, scene.world.place.country.id); if let life = VisitLife.own { stage.lies(eggs.map(life.grows), scene) } }
         stage.step(dt, hosting, &scene); guard isOn, t >= next else { return }; next = t + 0.25
 
-        if let guest = hosting?.guest, !isGrowing {
-            isGrowing = true; let looks = guest.looks
-            Task { grown = await Task.detached(priority: .userInitiated) { Grown(Likeness(guest: looks), detail: CreatureRenderer.detail(company: 2)) }.value }
-        }
+        if let guest = hosting?.guest, form == nil { form = Form(Likeness(guest: guest.looks)); stage.comes(guest.name, &scene); hasNews = true }
         if !isStill, var h = hosting {
             if let b = scene.who { h.ours = (b.states.sorted { $0.key < $1.key }.map { SeenLevel($0.key, $0.value) }, b.signs) }
             let asks = h.pass(to: t, clock: Self.now); hosting = h; run(asks); if isAuto { plays() }
@@ -162,12 +174,13 @@ import Observation
         }
         tell(scene.who?.name); let l = stage.targets(hosting, scene); if l.count != targets.count || zip(l, targets).contains(where: { $0.what != $1.what || abs($0.x - $1.x) + abs($0.y - $1.y) + abs($0.wide - $1.wide) > 0.006 }) { targets = l }
     }
-    /// For the picture after it.
+    func form(of id: EntityID) -> Form? { id == VisitStage.guest ? form : nil }
+    /// For the picture after it: signs, and the nest. Whoever is there is drawn with everybody else.
     func things(_ creatures: CreatureRenderer, _ scene: Encounter) -> [CreatureRenderer.Thing] { do { return try stage.things(creatures, scene) } catch { print("a visit can't be drawn: \(error)"); return [] } }
     /// Whether anything that is said has changed since this was last asked.
     func news() -> Bool { defer { hasNews = false }; return hasNews }
 
-    private func ends() { hosting = nil; nearby = nil; isOn = false; isAlone = false; line = nil; words = []; targets = []; over = nil; stage.clears(); hasNews = true }
+    private func ends() { hosting = nil; nearby = nil; isOn = false; isAlone = false; line = nil; words = []; targets = []; over = nil; form = nil; stage.clears(); hasNews = true }
     @ObservationIgnored private var name: String?
     private func tell(_ name: String? = nil) {
         if let name { self.name = name }; guard let h = hosting else { return }

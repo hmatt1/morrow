@@ -3,11 +3,16 @@ name: Beasts
 
 on:
   push:
+    branches: [main, game]     # where everything comes together; another branch by hand
     paths: ["app/Beasts/**", "ontology/samples/**", ".github/workflows/beasts.yml"]
   workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  group: beasts-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   beasts:

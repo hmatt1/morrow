@@ -2,6 +2,7 @@
 import Foundation
 import Testing
 @testable import MorrowFriends
+import MorrowStandInMind
 
 /// A phone as the app is one: whatever `Hosting` asks for is done in its order, and a save is what there is after the app has ended.
 private final class Player: Phone {
@@ -208,4 +209,9 @@ private func says(yes p: Player, _ air: Air) { air.run(p.run(p.hosting.consent()
         for word in VisitWord.allCases { #expect(!word.says.isEmpty && word.aloud != word.says) }
         #expect(words.line("arrives", name: nil, guest: "{name}{guest}" + String(repeating: "x", count: 60)).says == "nameguestxxxxxxxx\u{2026} has come.")
     }
+}
+
+private extension Rehearsal {
+    /// With two who stand in, and never say no.
+    func play(_ pet: Hosting.Pet, with friend: Hosting.Pet) -> Hosting? { play(pet, with: friend) { StandInMind(seed: UInt64(3 + $0), isEager: true) } }
 }

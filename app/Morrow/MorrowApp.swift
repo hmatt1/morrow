@@ -3,20 +3,27 @@ import MorrowCore
 import SwiftUI
 import UIKit
 
-/// Launch arguments, for the pictures the workflow takes: -moments, or -hour .5 -do touch,give -page days -deep 600 -words -as egg. With one of them nothing is read from
+/// Launch arguments, for the pictures the workflow takes: -moments, -outside (the widgets), or -hour .5 -do touch,give -page days -deep 600 -words -as egg -country marsh. With one of them nothing is read from
 /// what was saved and nothing written, so that each picture begins alike.
 enum Asked {
     private static let all = ProcessInfo.processInfo.arguments
     static func has(_ n: String) -> Bool { all.contains("-" + n) }
-    static var anything: Bool { ["hour", "do", "page", "words", "as", "visit"].contains(where: has) }
+    static var anything: Bool { ["hour", "do", "page", "words", "as", "country", "visit"].contains(where: has) }
     static func value(_ n: String) -> String? { all.firstIndex(of: "-" + n).flatMap { $0 + 1 < all.count ? all[$0 + 1] : nil } }
 }
 
 @main struct MorrowApp: App {
     var body: some Scene {
         WindowGroup {
-            if Asked.has("creatures") { Color.black.ignoresSafeArea().task { await CreatureMoments.take() } } else if Asked.has("moments") { Color.black.ignoresSafeArea().task { await Game.takeMoments() } } else { Play() }
+            if Asked.has("creatures") { Color.black.ignoresSafeArea().task { await CreatureMoments.take() } } else if Asked.has("moments") { Color.black.ignoresSafeArea().task { await Game.takeMoments() } } else { play }
         }
+    }
+    @ViewBuilder private var play: some View {
+        #if targetEnvironment(simulator)
+        if Asked.has("outside") { Faces() } else { Play() }
+        #else
+        Play()
+        #endif
     }
 }
 
@@ -31,11 +38,13 @@ struct Play: View {
     @Environment(\.colorSchemeContrast) private var contrast
 
     private var ink: Ink { Ink(game.hour) }
-    private var shown: Bool { game.ready && game.shown && game.page == nil && !game.naming }
+    private var shown: Bool { game.ready && game.shown && game.page == nil && !game.naming && !game.asking }
     private var giving: Bool { game.page == nil && game.offers.contains(.back) }
     private var strong: Bool { contrast == .increased || game.choices.clear }
     /// How far somebody has dug down on a page.
     @State private var dug: CGFloat = 0
+    /// How far down the words in the sky reach, in points.
+    @State private var reach: CGFloat = 170
     /// How often the ground has been pulled up: each time one begins at the top.
     @State private var times = 0
 
@@ -60,9 +69,13 @@ struct Play: View {
                         .ignoresSafeArea().offset(y: up ? 0 : 460).allowsHitTesting(up).accessibilityHidden(!up)
                     if let t = game.trouble { Text(t).font(.line(17)).foregroundStyle(ink.sky).padding(30).frame(maxHeight: .infinity) }
                 }
+                .onChange(of: [reach, high, game.naming ? 1 : 0], initial: true) { _, _ in game.wordsReach = min(0.6, game.naming ? (space.safeAreaInsets.top + 190 + 150) / high : reach / high) } // while it gets a name, the picture stands 150 higher
             }.ignoresSafeArea(.keyboard)
             if game.naming { Naming(game: game, ink: ink).transition(.opacity) }
+            if game.asking { Beginning(game: game, ink: ink).transition(.opacity) }
+            if game.leaving { Color(game.soil.earth).ignoresSafeArea().transition(.opacity).accessibilityHidden(true) }
         }
+        .animation(.easeInOut(duration: 0.4), value: game.leaving).animation(.easeInOut(duration: 0.6), value: game.asking)
         .animation(.easeInOut(duration: 0.35), value: game.naming)
         .statusBarHidden().persistentSystemOverlays(.hidden).defersSystemGestures(on: .bottom)
         .task {
@@ -89,6 +102,9 @@ struct Play: View {
                 if !l.small.isEmpty { Text(l.small).font(self.strong ? .word(16) : .line(16)).lineSpacing(2) }
             }
             .multilineTextAlignment(.leading).foregroundStyle(ink.sky).frame(maxWidth: 330, alignment: .leading)
+            // The camera keeps dark leaves from here. If some are here all the same, there is sky between them and the words.
+            .background { RoundedRectangle(cornerRadius: 40).fill(ink.halo).padding(-14).blur(radius: 16).opacity(0.9 * game.dark).animation(.easeInOut(duration: 0.8), value: game.dark) }
+            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { reach = $0 }
             .shadow(color: round, radius: 1.5).shadow(color: round, radius: 5).shadow(color: round, radius: strong ? 6 : 14)
             .contentTransition(.opacity).animation(.easeInOut(duration: 0.5), value: l)
         }
@@ -118,10 +134,10 @@ struct Play: View {
             VisitWordsToTouch(visit: game.visit)
         }
     }
-    /// A hand on an egg: light with a rim, like every small light in this world.
+    /// A hand on an egg: light with a rim, like every small light in this world, and the egg is in the middle of it.
     private func light(_ size: CGSize, _ high: CGFloat, _ above: CGFloat) -> some View {
         let g = game.glow
-        return ZStack { Circle().fill(Color(hex: "#ffe082").opacity(0.22)).frame(width: 264, height: 264); Circle().fill(Color(hex: "#ffecaa").opacity(0.26)).frame(width: 168, height: 168) }
+        return ZStack { Circle().fill(Color(hex: "#ffe082").opacity(0.22)).frame(width: 384, height: 384); Circle().fill(Color(hex: "#ffecaa").opacity(0.26)).frame(width: 300, height: 300) }
             .scaleEffect(0.62 + 0.38 * g.z).opacity(min(1, g.z * 2)).position(x: g.x * size.width, y: g.y * high - above).allowsHitTesting(false).accessibilityHidden(true)
     }
     private var foot: some View {
@@ -144,6 +160,7 @@ struct Play: View {
             case "knock": game.say(.knock)
             case "name": game.say(.nameIt)
             case "leave": game.say(.leave)
+            case "marsh": game.go(to: "marsh")
             default: if d.hasPrefix("page:"), let p = Page(rawValue: String(d.dropFirst(5))) { open(p) }
             }
             try? await Task.sleep(for: .seconds(2))

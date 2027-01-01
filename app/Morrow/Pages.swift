@@ -3,6 +3,7 @@
 // comes from life; what it doesn't know yet isn't there.
 import MorrowCore
 import SwiftUI
+import UIKit
 
 enum Page: String, CaseIterable, Identifiable {
     case who, days, family, elsewhere, settings
@@ -38,7 +39,8 @@ struct Underground: View {
                     case .elsewhere: ElsewherePage(d: d, close: close)
                     case .settings: AsYouLikeIt(d: d, game: game)
                     } }
-                    Color(d.soil.deep).frame(height: 130)
+                    // And on below that, for whoever pulls further than there is anything.
+                    Color.clear.frame(height: 130).background(alignment: .top) { Color(d.soil.deep).frame(height: 1400) }
                 }.background(Color(d.soil.earth))
             }
         }
@@ -96,7 +98,7 @@ private struct WhoItIs: View {
                 if !close.isEmpty { den(close) }
                 if !can.isEmpty { Layer(color: Color(d.soil.layer(2)), seed: 6, wide: d.wide) { Heading(says: t.one("who.can")); VStack(alignment: .leading, spacing: 12) { ForEach(can, id: \.self) { Text($0).say() } } } }
                 Layer(color: Color(d.soil.layer(4)), seed: 11, wide: d.wide) {
-                    let have = grew.filter { d.game.canDraw($0.0, of: b) }
+                    let have = grew.suffix(4)
                     if have.count > 1 {
                         Heading(says: t.one("who.grew"))
                         HStack(alignment: .bottom, spacing: 0) {
@@ -139,7 +141,7 @@ private struct ItsDays: View {
                 ForEach(Array(all.enumerated()), id: \.offset) { i, e in
                     let w = ([322, 300, 330, 286, 304, 292, 318] as [CGFloat])[i % 7], left = i % 2 == 0
                     Layer(color: Color(d.soil.layer(i + 1)), seed: i * 3 + 2, wide: d.wide) {
-                        Paper(game: d.game, shot: .day(e.0, hour: d.game.light(at: e.0.at)), wide: w, high: (w * 0.68).rounded(), seed: i + 3, soil: d.soil, says: e.says).frame(maxWidth: .infinity, alignment: left ? .leading : .trailing).padding(.leading, left ? -6 : 0).padding(.top, 16)
+                        Paper(game: d.game, shot: .day(e.0, of: d.game.being!, hour: d.game.light(at: e.0.at)), wide: w, high: (w * 0.68).rounded(), seed: i + 3, soil: d.soil, says: e.says).frame(maxWidth: .infinity, alignment: left ? .leading : .trailing).padding(.leading, left ? -6 : 0).padding(.top, 16)
                         Text(e.when).font(.name(18)).padding(.top, 12).padding(.bottom, 3); Text(e.says).say()
                     }
                     .overlay(alignment: i % 3 == 1 ? .topLeading : .topTrailing) { if i % 3 == 1 { Stone(wide: 34, high: 20, seed: i, soil: d.soil).offset(x: 12, y: 40) } else if i % 3 == 2 { Stone(wide: 44, high: 26, seed: i + 2, soil: d.soil).offset(x: 20, y: 120) } }
@@ -172,10 +174,10 @@ private struct TheFamily: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             let t = d.text, family = d.game.seen.family, r = Roots(family)
-            Layer(color: .clear, seed: nil, wide: d.wide) { Title(says: t.one("family.title")); if family.count > 1 { Text(t.one("family.line")).quiet(d) } }.zIndex(1)
+            Layer(color: .clear, seed: nil, wide: d.wide) { Title(says: t.one("family.title")); CallAFriend(d: d); if family.count > 1 { Text(t.one("family.line")).quiet(d) } }.zIndex(1)
             if family.count < 2 {
                 Layer(color: Color(d.soil.layer(0)), seed: nil, wide: d.wide) {
-                    if let b = d.game.being, b.hatched != nil { Nest(rx: 92, ry: 84, seed: 31, soil: d.soil) { Drawn(game: d.game, shot: .body(b.id), fits: true) }.frame(maxWidth: .infinity).padding(.vertical, 14).accessibilityHidden(true) }
+                    if let b = d.game.being, b.hatched != nil { Nest(rx: 92, ry: 84, seed: 31, soil: d.soil) { Drawn(game: d.game, shot: .body(b.id, now: d.game.seen.now), fits: true) }.frame(maxWidth: .infinity).padding(.vertical, 14).accessibilityHidden(true) }
                     VStack(alignment: .leading, spacing: 12) { ForEach(t["family.alone"], id: \.self) { Text($0.replacingOccurrences(of: "{name}", with: d.name)).say() } }
                 }
             } else {
@@ -186,14 +188,13 @@ private struct TheFamily: View {
                     if let y = r.seats.first { Cutout(Earth.root([150, -150], [y.x, y.y - 50], from: 10, to: 30)).fill(Color(d.soil.tunnel)) }
                     ForEach(Array(r.seats.enumerated()), id: \.element.kin.id) { i, s in seat(s, i) }
                 }.frame(width: 393, height: r.high, alignment: .topLeading).offset(x: d.middle(0)).frame(maxWidth: .infinity, alignment: .leading)
-                Layer(color: Color(d.soil.layer(0)), seed: nil, wide: d.wide) { if let f = oldest(family) { Text(t.one("family.before", f)).quiet(d, 16).frame(maxWidth: 260, alignment: .leading).padding(.leading, 60) } }
+                Layer(color: Color(d.soil.layer(0)), seed: nil, wide: d.wide) { if let f = oldest(family), let n = f.name { Text(Beginning.of(f.country ?? d.game.country).before.replacingOccurrences(of: "{name}", with: n)).quiet(d, 16).frame(maxWidth: 260, alignment: .leading).padding(.leading, 60) } }
                 if family.contains(where: \.died) { Layer(color: Color(d.soil.layer(4)), seed: 14, wide: d.wide) { Text(t.one("family.asleep")).quiet(d).padding(.top, 18) } }
             }
-            CallAFriend(d: d)
         }
     }
     /// The first one here, if nobody knows who came before.
-    private func oldest(_ f: [Kin]) -> String? { f.filter { $0.parents.isEmpty && $0.with == nil }.min { $0.born < $1.born }?.name }
+    private func oldest(_ f: [Kin]) -> Kin? { f.filter { $0.parents.isEmpty && $0.with == nil }.min { $0.born < $1.born } }
     private func says(_ k: Kin) -> String {
         let t = d.text; if let s = k.says { return s }
         if let w = k.with { return t.one(k.died ? "family.lived" : "family.with", w) }
@@ -202,7 +203,7 @@ private struct TheFamily: View {
     @ViewBuilder private func seat(_ s: Roots.Seat, _ i: Int) -> some View {
         let ry = s.wide * 0.93, w = s.wide * 2 + 16, h = ry * 2 + 16, left = s.x < 200
         let says = VStack(alignment: s.alone && !left ? .trailing : .leading, spacing: 1) { Text(s.kin.name ?? d.text.one("nobody")).font(.name(20)); Text(says(s.kin)).font(.line(15.5)).lineSpacing(2).foregroundStyle(Color(d.soil.faint)) }.multilineTextAlignment(s.alone && !left ? .trailing : .leading)
-        Nest(rx: s.wide, ry: ry, seed: 31 + i, soil: d.soil) { Drawn(game: d.game, shot: .body(s.kin.id), fits: true) }.offset(x: s.x - w / 2, y: s.y - h / 2).accessibilityHidden(true)
+        Nest(rx: s.wide, ry: ry, seed: 31 + i, soil: d.soil) { Drawn(game: d.game, shot: .body(s.kin.id, died: s.kin.died, now: d.game.seen.now), fits: true) }.offset(x: s.x - w / 2, y: s.y - h / 2).accessibilityHidden(true)
         if s.alone { says.frame(width: 150, alignment: left ? .leading : .trailing).offset(x: left ? s.x + w / 2 + 4 : s.x - w / 2 - 154, y: s.y - 34) } else { says.frame(width: 170, alignment: .leading).offset(x: s.x - w / 2 + 8, y: s.y + h / 2 + 2) }
     }
 }
@@ -227,19 +228,20 @@ private struct ElsewherePage: View {
         }
     }
     @ViewBuilder private func hole(_ e: Elsewhere, _ i: Int) -> some View {
-        let here = e.id == d.game.country, left = i % 2 == 0, lives = living(e.id)
-        let pic = Nest(rx: 74, ry: 68, seed: 50 + i, soil: d.soil, sits: false) { if here { Drawn(game: d.game, shot: .place(hour: d.game.hour)) } else { Strip(country: e, seed: UInt32(i + 1)) } }
+        let here = e.id == d.game.country, left = i % 2 == 0, lives = living(e.id), open = !here && e.isThere && lives != nil && !d.game.visit.isOn // nobody leaves while a guest is there
+        let pic = Nest(rx: 74, ry: 68, seed: 50 + i, soil: d.soil, sits: false) { if here { Drawn(game: d.game, shot: .place(hour: d.game.hour)) } else if e.isThere { Drawn(game: d.game, shot: .country(e.id)) } else { Strip(country: e, seed: UInt32(i + 1)) } }
         let says = VStack(alignment: left ? .leading : .trailing, spacing: 2) {
-            Text(e.name).font(.name(21)); Text(here ? d.text.one("elsewhere.here") : e.line).font(.line(16)).lineSpacing(2).foregroundStyle(Color(d.soil.faint)); if let lives { Text(lives).font(.line(16)) }
+            Text(e.name).font(.name(21)); Text(here ? d.text.one("elsewhere.here") : e.line).font(.line(16)).lineSpacing(2).foregroundStyle(Color(d.soil.faint)); if let lives { Text(lives).font(.line(16)) }; if open { Text(d.text.one("elsewhere.go")).font(.word(18)).padding(.top, 2) }
         }.multilineTextAlignment(left ? .leading : .trailing).minimumScaleFactor(0.6).frame(maxWidth: .infinity, alignment: left ? .leading : .trailing)
-        HStack(spacing: 10) { if left { pic; says } else { says; pic } }.padding(.leading, left ? 26 : 20).padding(.trailing, left ? 20 : 26).contentShape(Rectangle()).onTapGesture { if here { close() } }.accessibilityElement(children: .combine)
+        HStack(spacing: 10) { if left { pic; says } else { says; pic } }.padding(.leading, left ? 26 : 20).padding(.trailing, left ? 20 : 26).contentShape(Rectangle()).onTapGesture { if here { close() } else if open { go(e.id) } }.accessibilityElement(children: .combine).accessibilityAddTraits(here || open ? .isButton : [])
     }
+    private func go(_ id: String) { d.game.go(to: id); close() }
     private func living(_ id: String) -> String? {
         let n = d.game.seen.family.filter { $0.country == id && !$0.died }.compactMap(\.name); guard let last = n.last else { return nil }
         return n.count == 1 ? d.text.one("elsewhere.lives", last) : d.text.one("elsewhere.live", n.dropLast().joined(separator: ", ") + " and " + last)
     }
 }
-/// A country as far as the app can't draw it yet: its sky and three lines of its land, in its own colors.
+/// A country that the app can't draw yet: its sky and three lines of its land, in its own colors.
 private struct Strip: View {
     let country: Elsewhere, seed: UInt32
     var body: some View {
@@ -269,7 +271,9 @@ private struct AsYouLikeIt: View {
             Layer(color: Color(d.soil.layer(0)), seed: nil, wide: d.wide) {
                 Title(says: t.one("settings.title")).padding(.bottom, 20)
                 if game.unsaved { Text(t.one("settings.unsaved")).say().padding(.bottom, 16) }
-                say("sound", 3, $game.choices.sound); say("touch", 4, $game.choices.touch); say("wordsStay", 6, $game.choices.wordsStay); say("allWords", 7, $game.choices.allWords); say("calm", 8, $game.choices.calm); say("clear", 9, $game.choices.clear)
+                say("sound", 3, $game.choices.sound); say("touch", 4, $game.choices.touch); say("mayCall", 5, $game.choices.mayCall)
+                if game.muted, game.choices.mayCall { Button { if let u = URL(string: UIApplication.openNotificationSettingsURLString) { UIApplication.shared.open(u) } } label: { Text(t.one("settings.mayCall.not")).quiet(d, 16).multilineTextAlignment(.leading).frame(maxWidth: 270, minHeight: 44, alignment: .leading) }.buttonStyle(.plain) }
+                say("wordsStay", 6, $game.choices.wordsStay); say("allWords", 7, $game.choices.allWords); say("calm", 8, $game.choices.calm); say("clear", 9, $game.choices.clear)
             }
             Layer(color: Color(d.soil.layer(2)), seed: 8, wide: d.wide) {
                 VStack(alignment: .leading, spacing: 10) { ForEach(t["settings.foot"], id: \.self) { Text($0).quiet(d) } }.padding(.top, 26)

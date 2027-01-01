@@ -1,0 +1,30 @@
+{
+ "of": "20b93d9451f29a7f71f73e6eca47b45e73d1e6d8e50d371a2e7b43d74b1590b8",
+ "fingerprint": "0aed06bbf71284e176fecaeefbbf80196fa5d8ea644138f96b25ff43730f205f",
+ "without": [
+  "life:Expression_Cowering",
+  "life:Expression_Fading",
+  "life:Expression_Limping",
+  "life:Expression_Listless",
+  "life:Expression_Queasy",
+  "life:Expression_Shivering",
+  "life:Expression_Sneezing",
+  "life:Expression_Swaying",
+  "life:Illness_Cold",
+  "life:Illness_Distress",
+  "life:Illness_Hypothermia",
+  "life:Illness_Starvation",
+  "life:Illness_UpsetStomach",
+  "life:Illness_Wounds",
+  "life:Influence_GermsOnInfection",
+  "life:OldAge_Morrow",
+  "life:Signal_Germs",
+  "life:WarningSign_Cowering",
+  "life:WarningSign_Fading",
+  "life:WarningSign_Limping",
+  "life:WarningSign_Listless",
+  "life:WarningSign_Queasy",
+  "life:WarningSign_Shivering",
+  "life:WarningSign_Sneezing"
+ ]
+}

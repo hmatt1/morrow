@@ -8,6 +8,7 @@ not.
 
 from __future__ import annotations
 
+import functools
 import math
 from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import dataclass
@@ -156,34 +157,46 @@ def other_meanings(blocks: Iterable[Entry], known: dict[tuple[str, str], tuple[s
 # ---- Founders ----
 
 
+def sorts_of_founder(o: Ontology) -> Iterator[tuple[Entry, Entry, tuple[Entry, ...]]]:
+    """Every sort there is: where it is written, its species, and all the blocks it begins with. What a line gives takes the place of the
+    same block of its species."""
+    for species in o.all("SpeciesDefinition"):
+        yield species, species, species["foundsWith"]
+    for line in o.all("LineDefinition"):
+        species, own = o.entry(line["ofSpecies"]), {block["block"] for block in line["foundsWith"]}
+        yield line, species, line["foundsWith"] + tuple(block for block in species["foundsWith"] if block["block"] not in own)
+
+
 def check_founders(o: Ontology) -> list[str]:
-    """What founders carry can be read, fits the limits and the core of their species, and means the same in every species."""
+    """What founders carry can be read, fits the limits and the core of their species, and means the same in every species and line."""
     problems = []
     meant: dict[tuple[str, str], tuple[str, str]] = {}
     for core in o.all("CoreDefinition"):
         for region in repeated(place["region"] for place in core["coreRegions"]):
             problems.append(f"{at(o, core.name)} has {region} twice")
-    for species in o.all("SpeciesDefinition"):
-        blocks = species["foundsWith"]
-        problems += [f"{at(o, species.name)}.foundsWith gives {name} twice" for name in repeated(block["block"] for block in blocks)]
-        unreadable = [problem for block in blocks for problem in block_problems(o, block)]
+    for sort, species, blocks in sorts_of_founder(o):
+        own = sort["foundsWith"]
+        problems += [f"{at(o, sort.name)}.foundsWith gives {name} twice" for name in repeated(block["block"] for block in own)]
+        unreadable = [problem for block in own for problem in block_problems(o, block)]
         problems += [f"{at(o, problem)}" for problem in unreadable]
         itself = [sprout for block in blocks for sprout in block["foundsSprouts"] if is_core(sprout)]
         problems += [f"{at(o, extra.label)} is the body itself, but {itself[0].label} is already" for extra in itself[1:]]
+        if not itself and any(is_core(sprout) for block in species["foundsWith"] for sprout in block["foundsSprouts"]):
+            problems.append(f"{at(o, sort.name)} leaves out the body itself, which its species has")
         if itself and species["core"] is None:
             problems.append(f"{at(o, itself[0].label)} is the body itself, but {species.name} has no core for it to shape")
         if not unreadable:
-            problems += [f"{at(o, species.name)} {problem}" for problem in misfits(o, species)]
-        problems += [at(o, problem) for problem in other_meanings(blocks, meant)]
+            problems += [f"{at(o, sort.name)} {problem}" for problem in misfits(o, species, blocks)]
+        problems += [at(o, problem) for problem in other_meanings(own, meant)]
     return problems + bodies_apart(o)
 
 
 def bodies_apart(o: Ontology) -> list[str]:
-    """Where two species have the body itself in different blocks, or at different addresses. Any two can have young together, and a child
-    of such two would inherit two bodies, or none."""
+    """Where two species or lines have the body itself in different blocks, or at different addresses. Any two can have young together, and
+    a child of such two would inherit two bodies, or none."""
     found: dict[tuple[str, str], str] = {}
-    for species in o.all("SpeciesDefinition"):
-        for block in species["foundsWith"]:
+    for sort, _, _ in sorts_of_founder(o):
+        for block in sort["foundsWith"]:
             for sprout in (one for one in block["foundsSprouts"] if is_core(one)):
                 found.setdefault((block["block"], sprout["address"]), sprout.label)
     (first, *others) = found or [None]
@@ -194,14 +207,14 @@ def bodies_apart(o: Ontology) -> list[str]:
     ]
 
 
-def misfits(o: Ontology, species: Entry) -> Iterator[str]:
+def misfits(o: Ontology, species: Entry, blocks: tuple[Entry, ...]) -> Iterator[str]:
     """Where founders already go past the limits of their species, or grow where its core lets nothing grow."""
-    if not species["foundsWith"]:
-        return  # then it has no parts, and needs no limits
     limits, parts = species["bodyLimits"], 0
+    if not blocks or limits is None:
+        return  # then it has no parts, and needs no limits, or a shape says that it needs some
     core = o.entry(species["core"]) if species["core"] else None
     open_regions = {place["region"] for place in core["coreRegions"] if place["takesParts"]} if core else set()
-    for block in species["foundsWith"]:
+    for block in blocks:
         others = {sprout["address"]: sprout for sprout in block["foundsSprouts"]}
         if (held := len(block["foundsAlleles"]) + len(others)) > limits["mostOccurrences"]:
             yield f"has {held} occurrences in {block['block']}, but mostOccurrences is {limits['mostOccurrences']}"
@@ -237,8 +250,8 @@ def check_mutations(o: Ontology) -> list[str]:
 
 def founding(o: Ontology) -> Iterator[tuple[Entry, dict[str, Entry]]]:
     """Every sprout some founder begins with, and all those of its block."""
-    for species in o.all("SpeciesDefinition"):
-        for block in species["foundsWith"]:
+    for sort, _, _ in sorts_of_founder(o):
+        for block in sort["foundsWith"]:
             others = {sprout["address"]: sprout for sprout in block["foundsSprouts"]}
             yield from ((sprout, others) for sprout in others.values())
 
@@ -302,7 +315,7 @@ def check_directions(o: Ontology) -> list[str]:
 
 @dataclass(frozen=True)
 class Room:
-    """What the limits leave for one block, over all species that have it, since any two can have young together."""
+    """What the limits leave for one block, over all species and lines that have it, since any two can have young together."""
 
     regions: frozenset[str]  # where its sprouts begin. A new one only ever comes beside or on one of its block, so there are no others
     sprouts: int  # the most a founder has
@@ -312,26 +325,36 @@ class Room:
     sided: bool  # whether all that can join are, so that none is in the middle where both sides could. What is there twice stays so
 
 
+@functools.lru_cache(maxsize=4096)
+def room_of(block: Entry, joining: frozenset[str]) -> Room | None:
+    """What founders have in one block. This is asked again and again, and nothing changes a block once it is read."""
+    others = {sprout["address"]: sprout for sprout in block["foundsSprouts"] if not is_core(sprout)}
+    if not others:
+        return None
+    joiners = [is_twice(s, others) for s in others.values() if joining & {level["quality"] for level in s["foundsLevels"]}]
+    return Room(
+        frozenset(root(sprout, others)["onRegion"] for sprout in others.values()),
+        len(others),
+        len(joiners),
+        max(depth(sprout, others) or 0 for sprout in others.values()),
+        any(is_twice(sprout, others) for sprout in others.values()),
+        all(joiners),
+    )
+
+
 def rooms(o: Ontology) -> dict[str, Room]:
     found: dict[str, Room] = {}
-    joining = {channel.name for channel in o.all("GrowthChannelDefinition") if channel["primitive"] == "Joining"}
-    for species in o.all("SpeciesDefinition"):
-        for block in species["foundsWith"]:
-            others = {sprout["address"]: sprout for sprout in block["foundsSprouts"] if not is_core(sprout)}
-            if not others:
-                continue
-            twice = [is_twice(sprout, others) for sprout in others.values()]
-            regions = frozenset(root(sprout, others)["onRegion"] for sprout in others.values())
-            joiners = [is_twice(s, others) for s in others.values() if joining & {level["quality"] for level in s["foundsLevels"]}]
-            deepest = max(depth(sprout, others) or 0 for sprout in others.values())
-            before = found.get(block["block"], Room(frozenset(), 0, 0, 0, False, True))
+    joining = frozenset(channel.name for channel in o.all("GrowthChannelDefinition") if channel["primitive"] == "Joining")
+    for block in (block for sort in o.all("SpeciesDefinition") + o.all("LineDefinition") for block in sort["foundsWith"]):
+        if (room := room_of(block, joining)) is not None:
+            before = found.get(block["block"], room)
             found[block["block"]] = Room(
-                before.regions | regions,
-                max(before.sprouts, len(others)),
-                max(before.joiners, len(joiners)),
-                max(before.deepest, deepest),
-                before.twice or any(twice),
-                before.sided and all(joiners),
+                before.regions | room.regions,
+                max(before.sprouts, room.sprouts),
+                max(before.joiners, room.joiners),
+                max(before.deepest, room.deepest),
+                before.twice or room.twice,
+                before.sided and room.sided,
             )
     return found
 

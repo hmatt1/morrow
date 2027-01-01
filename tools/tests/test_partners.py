@@ -128,8 +128,8 @@ class House:
 
     def a_day_passes(self, now: int) -> None:
         kept = real().entry("WorldRules_Standard")["bondsKeptDays"]
-        for between in (between for between in self.bonds.values() if between.partners and now - between.together > kept):
-            between.cut_short = between.cut_short or now - (between.bonds[-1][0] or 0) <= kept
+        for between in (between for between in self.bonds.values() if between.partners and now - between.together >= kept):
+            between.cut_short = between.cut_short or now - (between.bonds[-1][0] or 0) < kept
             between.comes_to(between.turns + 1, now)
 
 
@@ -343,9 +343,9 @@ def test_whoever_found_somebody_else_meanwhile_keeps_that_one_in_both_homes() ->
 
 def test_somebody_whose_partner_never_comes_back_is_free_again_by_time_alone() -> None:
     house, kept = partners(("a", "a1", "b1")).houses["a"], real().entry("WorldRules_Standard")["bondsKeptDays"]
-    house.a_day_passes(int(kept))
+    house.a_day_passes(int(kept) - 1)
     assert house.partners_of("a1") == ["b1"]
-    house.a_day_passes(int(kept) + 1)
+    house.a_day_passes(int(kept))
     assert house.free("a1") and house.of("a1", "b1").turns == 2, "and that there was one is remembered"
     asked = {name for cls in real().kinds_of("Request") for name in cls.fields}
     assert not asked & {"bondTurns", "bonds", "hasDied"}, "no player ever ends one"

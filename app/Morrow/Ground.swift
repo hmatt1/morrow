@@ -3,27 +3,6 @@
 import MorrowCore
 import SwiftUI
 
-extension Color { nonisolated init(_ t: Tint) { self.init(red: Double(t.r) / 255, green: Double(t.g) / 255, blue: Double(t.b) / 255) } }
-
-/// A shape of the core.
-struct Cutout: Shape {
-    let outline: Outline
-    init(_ o: Outline) { outline = o }
-    nonisolated func path(in r: CGRect) -> Path {
-        func at(_ p: Outline.P) -> CGPoint { CGPoint(x: r.minX + p.x, y: r.minY + p.y) }
-        var q = Path()
-        for s in outline.steps {
-            switch s {
-            case .move(let p): q.move(to: at(p))
-            case .line(let p): q.addLine(to: at(p))
-            case .quad(let p, let a): q.addQuadCurve(to: at(p), control: at(a))
-            case .curve(let p, let a, let b): q.addCurve(to: at(p), control1: at(a), control2: at(b))
-            case .close: q.closeSubpath()
-            }
-        }
-        return q
-    }
-}
 
 /// The upper edge of the ground, as the country cuts it: 76 high, in three cuts.
 struct EdgeOfGround: View {

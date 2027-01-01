@@ -1,0 +1,256 @@
+"""Players with habits. Each comes at their hours, looks at what there is to see, helps whoever is ill and does what they always do.
+
+A player sees what the game shows and nothing else: states that are visible, once they are plain, warning signs, what is lying about,
+and whether somebody sleeps. Who they are is written in `data/players.json`, and all they do goes through inputs like those of the app.
+"""
+
+from __future__ import annotations
+
+import json
+from functools import lru_cache
+from pathlib import Path
+from typing import Any
+
+from .numbers import DAY, HOUR, MINUTE, drawn
+from .rules import Rules, date_of
+from .stepper import Life, new_world
+from .world import WORLD
+
+DATA = Path(__file__).resolve().parent / "data"
+PLAIN = 0.35  # from what level on a gesture can't be missed
+
+
+@lru_cache(maxsize=1)
+def habits() -> dict[str, Any]:
+    return json.loads((DATA / "players.json").read_text(encoding="utf-8"))
+
+
+class App:
+    """A world on a phone: what its player sees of it and what they can ask for."""
+
+    def __init__(self, life: Life) -> None:
+        self.life, self.book, self.t = life, life.rules.book, life.world.t
+        self.sequence = 0
+
+    # ---- Beginning ----
+
+    @classmethod
+    def begin(cls, rules: Rules, seed: int, start: dict[str, Any], pets: int = 1, caretakers: int = 1, debug: bool = False) -> App:
+        """A new world with a home, its places, caretakers, pets and a few things.
+
+        Everything of a world's first second is asked at once, and what is put somewhere has to name where. So the app has to know the ids
+        that are given in that second before they are. They are handed out in order: the home, then its places. FINDINGS:first-ids
+        """
+        life = new_world(rules, seed, start["createdAt"], start.get("localOffset", 0))
+        life.debug = debug
+        app, kind = cls(life), rules.book[start["home"]]
+        places = {name: 2 + i for i, name in enumerate(kind["opensWith"])}
+        app.ask({"establishes": kind["@name"]}, 0)
+        for _ in range(caretakers):
+            app.ask({"arrivesIn": places[start["in"]]}, 0)
+        for _ in range(pets):
+            app.ask({"founds": start["species"], "location": {"inPlace": places[start["in"]]}}, 0)
+        for thing in start["things"]:
+            app.ask({"addsThing": thing, "location": {"inPlace": places[start["in"]]}}, 0)
+        life.advance(1)
+        for number, pet in enumerate(app.pets()):
+            app.ask({"names": pet, "petName": start["names"][number % len(start["names"])]}, 1)
+        life.advance(2)
+        return app
+
+    def ask(self, payload: dict[str, Any], second: int) -> None:
+        self.sequence += 1
+        self.life.ask(payload, second, self.sequence, f"app-{self.sequence}")
+
+    @property
+    def now(self) -> int:
+        return self.life.now or 0
+
+    # ---- Seeing ----
+
+    def pets(self) -> list[int]:
+        return self.life.world.alive("Creature")
+
+    def shows(self, pet: int, state: str) -> bool:
+        """Whether a visible state is plain to see."""
+        return bool(self.book[state]["visible"]) and self.t["StateLevels"][pet].get(state, 0.0) >= PLAIN
+
+    def is_ill(self, pet: int) -> list[dict[str, Any]]:
+        """What it shows a warning sign of."""
+        return [one for one in self.t["Ailments"][pet].values() if one.get("endedSecond") is None]
+
+    def things(self, kind: str | None = None, affords: str | None = None) -> list[int]:
+        found = []
+        for thing in self.life.world.alive("Thing"):
+            name = self.t["ThingKind"][thing]
+            if (kind is None or name == kind) and (affords is None or affords in self.book[name]["offersAffordance"]):
+                found.append(thing)
+        return found
+
+
+class Player:
+    """Somebody with a habit."""
+
+    @staticmethod
+    def helpers(name: str) -> int:
+        """How many caretakers a world with this player has: one more if somebody else feeds the pet now and then."""
+        return 2 if "sitter" in habits()["players"].get(name, {}) else 1
+
+    def __init__(self, app: App, name: str, seed: int) -> None:
+        self.app, self.life, self.book, self.seed = app, app.life, app.book, seed
+        everybody = habits()["players"]
+        if name not in everybody:
+            raise KeyError(f"there is no player called {name}. There are {', '.join(sorted(everybody))}")
+        self.name, self.habit = name, everybody[name]
+        self.who = app.life.world.ids("Caretaker")
+        self.visits = 0
+        # Days are counted by the calendar: day 0 is the one on which the world began, whatever the hour.
+        self.first_day, self.into_day = divmod(self.app.t["Origin"][WORLD]["createdAt"] + self.app.t["Clock"][WORLD]["localOffset"], DAY)
+        self.next_day = (self.app.now + self.into_day) // DAY
+
+    def chance(self, day: int, *about: object) -> float:
+        return drawn("player", self.name, self.seed, day, *about)
+
+    def plans(self, day: int) -> list[tuple[int, dict[str, Any], int]]:
+        """When somebody comes on a day, what they do then and who it is."""
+        found, habit = [], self.habit
+        away = any(one["from"] <= day < one["until"] for one in habit.get("away", ()))
+        weekday = date_of(self.first_day + day).weekday()
+        for number, visit in enumerate(habit["visits"]):
+            if away or weekday not in visit.get("weekdays", range(7)) or day < visit.get("fromDay", 0):
+                continue
+            if self.chance(day, number, "forgets") < habit.get("forgets", 0.0) or self.chance(day, "whole day") < habit.get(
+                "forgetsDays", 0.0
+            ):
+                continue
+            late = (self.chance(day, number, "late") * 2 - 1) * habit.get("lateMinutes", 0) * MINUTE
+            found.append((int(visit["hour"] * HOUR + late), visit, self.who[visit.get("caretaker", 0)]))
+        for visit in habit.get("sitter", {}).get("visits", ()):
+            there = away or (not found and habit["sitter"].get("whenNobodyComes", False))
+            if there:
+                found.append((int(visit["hour"] * HOUR), visit, self.who[-1]))
+        return sorted(found, key=lambda one: one[0])
+
+    def live(self, days: int, after_day: Any = None) -> None:
+        """So many days of a world with this player."""
+        first = self.next_day
+        for day in range(first, first + days):
+            self.next_day, starts = day + 1, day * DAY - self.into_day
+            for seconds, visit, who in self.plans(day):
+                at = starts + seconds
+                if at > self.app.now + 1:
+                    self.go_on(at)
+                    self.visit(visit, who)
+            self.go_on(starts + DAY + 1)  # up to midnight and that itself
+            if after_day:
+                after_day(day)
+            if not self.app.pets():
+                return
+
+    def go_on(self, until: int) -> None:
+        if not self.life.advance(until):
+            self.app.ask({"awayUntil": until}, self.app.now + 1)
+            self.life.advance(until)
+
+    # ---- A visit ----
+
+    def visit(self, visit: dict[str, Any], who: int) -> None:
+        self.visits += 1
+        for pet in self.app.pets():
+            self.see_warnings(pet)
+            if visit.get("helps", True):
+                self.help(pet, who)
+            for step in visit["does"]:
+                if pet in self.app.pets():
+                    self.do(step, pet, who)
+
+    def see_warnings(self, pet: int) -> None:
+        t, now = self.app.t, self.app.now + 1
+        key = t["Identity"][pet]
+        for one in self.app.is_ill(pet):
+            if one.get("playerSawSecond") is None:
+                self.app.ask({"seenOn": key, "illness": one["illness"], "onsetSecond": one["onsetSecond"]}, now)
+        last = t["LastDays"][pet]
+        if last["nearSecond"] is not None and last["nearSeenSecond"] is None:
+            self.app.ask({"seenOn": key, "onsetSecond": last["nearSecond"]}, now)
+        self.life.advance(now + 1)
+
+    def help(self, pet: int, who: int) -> None:
+        """Does for each thing it is ill with the first that helps and that can be done: that is what the hint of its warning says."""
+        for one in self.app.is_ill(pet):
+            for name in self.book[one["illness"]]["relievedBy"]:
+                e = self.book[name]
+                if e["performedBy"] != "Caretaker":
+                    continue
+                wants = {"act": name, "minutes": e["longestSeconds"] / MINUTE if e["emergency"] else min(5, e["longestSeconds"] / MINUTE)}
+                if "Thing" in e["involves"]:
+                    there = self.app.things(affords=e["needsAffordance"][0]) if e["needsAffordance"] else self.app.things()
+                    if not there:
+                        continue
+                    wants["thing"] = there[0]
+                self.do(wants, pet, who)
+                break
+
+    def do(self, step: dict[str, Any], pet: int, who: int) -> None:
+        """One thing a player does, if they see a reason to."""
+        app, now = self.app, self.app.now + 1
+        if step.get("ifShows") and not any(app.shows(pet, state) for state in step["ifShows"]):
+            return
+        if step.get("unlessShows") and any(app.shows(pet, state) for state in step["unlessShows"]):
+            return
+        if step.get("sometimes") is not None and self.chance(now // DAY, now, step.get("act", "")) >= step["sometimes"]:
+            return
+        if step.get("leaves"):
+            # Something to find, unless enough of it is lying about.
+            if len(app.things(kind=step["leaves"])) < step.get("upTo", 1):
+                app.ask({"addsThing": step["leaves"], "location": {"inPlace": self.life.world.place_of(pet)}}, now)
+                self.life.advance(now + 1)
+            return
+        if step.get("praisesIfItDid"):
+            self.praise(step, pet, who)
+            return
+        e, people = self.book[step["act"]], {"doer": who, "other": pet}
+        for role in ("thing", "tool"):
+            if role in step:
+                thing = step[role] if isinstance(step[role], int) else self.fetch(step[role], pet)
+                people[role] = thing
+        now = self.app.now + 1
+        payload = {"action": e["@name"], "participants": people}
+        if "howWell" in step:
+            low, high = step["howWell"]
+            payload["howWell"] = low + (high - low) * self.chance(now // DAY, now, "plays")
+        app.ask(payload, now)
+        lasts = max(e["shortestSeconds"], int(step.get("minutes", 1) * MINUTE))
+        self.life.advance(now + 1)
+        if not self.is_busy(who, e["@name"]):
+            return  # it was turned away, or is over already
+        if lasts < e["longestSeconds"] and not e["emergency"]:
+            app.ask({"stops": who}, now + lasts)
+        self.life.advance(now + lasts + 1)
+
+    def is_busy(self, who: int, action: str) -> bool:
+        doing = self.app.t["CurrentActivity"][who]
+        return bool(doing) and doing["action"] == action or any(one["action"] == action for one in self.app.t["Emergencies"][who].values())
+
+    def fetch(self, kind: str, pet: int) -> int:
+        """Something to do it with. A player who has none gets one."""
+        there = self.app.things(kind=kind)
+        if not there:
+            now = self.app.now + 1
+            self.app.ask({"addsThing": kind, "location": {"inPlace": self.life.world.place_of(pet)}}, now)
+            self.life.advance(now + 1)
+            there = self.app.things(kind=kind)
+        return there[0]
+
+    def praise(self, step: dict[str, Any], pet: int, who: int) -> None:
+        """Raises a hand, waits for what it does, and is glad if it is what they hoped for."""
+        now = self.app.now + 1
+        self.app.ask({"action": step["act"], "participants": {"doer": who, "other": pet}}, now)
+        for wait in range(2, 24, 2):
+            self.life.advance(now + wait)
+            doing = self.app.t["CurrentActivity"][pet]
+            if doing and doing["startSecond"] > now:
+                if doing["action"] == step["praisesIfItDid"]:
+                    self.app.ask({"action": step["with"], "participants": {"doer": who, "other": pet}}, self.app.now + 1)
+                    self.life.advance(self.app.now + 15)
+                return

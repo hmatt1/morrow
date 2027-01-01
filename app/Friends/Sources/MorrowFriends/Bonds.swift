@@ -99,7 +99,7 @@ public struct Bonds: Codable, Sendable, Equatable {
 
     /// A bond is over by time when two have had nothing of each other for so long.
     public mutating func pass(to now: Moment, keptSeconds: Moment) {
-        for i in between.indices where between[i].turns % 2 == 1 && now - between[i].togetherSecond > keptSeconds { between[i].comes(to: between[i].turns + 1, at: now) }
+        for i in between.indices where between[i].turns % 2 == 1 && now - between[i].togetherSecond >= keptSeconds { between[i].comes(to: between[i].turns + 1, at: now) }
     }
 
     private mutating func place(_ ours: String, _ other: String, of world: String?, at now: Moment) -> Int {

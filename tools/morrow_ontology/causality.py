@@ -14,6 +14,7 @@ added. An egg counts as another kind than a creature that has hatched, and whate
 
 from __future__ import annotations
 
+import functools
 import itertools
 import math
 from collections.abc import Iterable, Iterator
@@ -21,7 +22,7 @@ from dataclasses import dataclass, field, replace
 
 import networkx
 
-from .inheritance import NEARLY, crowded_out, founding, inherited, most, own_starts, repeated, root, share_needed
+from .inheritance import NEARLY, crowded_out, founding, inherited, most, own_starts, repeated, root, share_needed, sorts_of_founder
 from .model import LIFE, Check, Entry, Ontology, enforces
 from .structure import STANDING, at, behind, owner_of, parts_in, reached, scopes
 
@@ -271,9 +272,14 @@ class Reach:
     def owner(self, kind: str) -> str:
         return "Creature" if kind in CREATURES else "Home" if kind in self.homes else self.sort(kind)
 
+    @functools.cached_property
+    def begun(self) -> set[str | None]:
+        """The regions founders' parts begin on, and None for a body with a shape of its own."""
+        return {root(sprout, others)["onRegion"] for sprout, others in founding(self.o)}
+
     def where_never(self, tests: Iterable[Entry], kind: str, undecided: bool = False) -> str | None:
         """Why no part of any body can pass all of these, or None when one can."""
-        begun = {root(sprout, others)["onRegion"] for sprout, others in founding(self.o)}
+        begun = self.begun
         gone = {test["wentToward"] for test in tests if test.get("wentToward")}
         regions = {test["growsFrom"] for test in tests if test.get("growsFrom")}
         itself = {test["bodyItself"] for test in tests if test.get("bodyItself") is not None}
@@ -471,7 +477,7 @@ class Reach:
     # ---- Growing ----
 
     def _start(self) -> None:
-        self.carried = {allele["gene"] for s in self.o.all("SpeciesDefinition") for b in s["foundsWith"] for allele in b["foundsAlleles"]}
+        self.carried = {allele["gene"] for s, _, _ in sorts_of_founder(self.o) for b in s["foundsWith"] for allele in b["foundsAlleles"]}
         named = {start["state"] for species in self.o.all("SpeciesDefinition") for start in species["startsWith"]}
         for quantity in self.o.all("StateDefinition") + self.o.all("TraitDefinition"):
             if quantity.get("describes") in (None, "Creature") and (quantity.name in named or not quantity.get("onlyIfNamed")):
@@ -520,7 +526,9 @@ class Reach:
         if d.cls.name == "ThingKindDefinition":
             return [Scene({**place, "Thing": ("Thing", d.name), "Self": ("Thing", d.name)}) for place in places]
         if d.cls.name == "PlaceKindDefinition":
-            return [Scene({"Place": ("Place", d.name), "Self": ("Place", d.name)})]
+            return [self._place(d.name)]
+        if d.cls.name == "HomeKindDefinition":  # a player can add others, whose climate is the same
+            return [self._place(place) for place in d["opensWith"]]
         # An illness, or a way of life, which is for all who have hatched.
         return [Scene({"Doer": ("Doer", kind), "Self": ("Doer", kind)}) for kind in PHASES[d.get("during") or "Hatched"]]
 
@@ -546,7 +554,7 @@ class Reach:
 
     def asks_where(self, action: Entry) -> bool:
         """Whether anything about an action depends on the place its doer is in."""
-        if action["placeNeedsAffordance"]:
+        if action["placeNeedsAffordance"] or any(emission["to"] == "Place" for emission in action["emits"]):
             return True
         parts = reached(self.o, tuple(part for name in scopes(self.o, action) for part in parts_in(action, name)))
         return any("Place" in (part.get("of"), part.get("about")) for part in parts)
@@ -578,9 +586,14 @@ class Reach:
                     uses = expectations_in(self.o, (*emission["onlyWhen"], *emission["scaledBy"]))
                     receivers = [receiver for one in self.somewhere(d, scene) for receiver in self._receivers(emission["to"], one)]
                     found += [Exposure(emission["signal"], d.name, emission["to"], receiver, uses) for receiver in receivers]
-        self.exposures = found
+        self.exposures = found if self.place_matters else list({self._wherever(e): e for e in reversed(found)}.values())[::-1]
         self.received = {(e.scene.kind("Self"), e.signal) for e in found}
         self._meet()
+
+    def _wherever(self, e: Exposure) -> tuple[object, ...]:
+        """An exposure without the place it is felt in, unless that is what feels it. As long as nothing asks, one stands for all."""
+        others = tuple((role, who) for role, who in sorted(e.scene.who.items()) if role != "Place" or e.scene.who["Self"][0] == "Place")
+        return e.signal, e.emitter, e.to, e.uses, e.scene.body, others
 
     def _meet(self) -> None:
         """Whose company a creature can ever have, and whose partner it can become."""
@@ -1276,12 +1289,14 @@ def worsens(o: Ontology, action: Entry, illness: Entry, role: str = "Other") -> 
 
 def withheld(o: Ontology, illness: Entry) -> list[str]:
     """What nobody can do to a creature once its player has seen that it has something that can kill: whatever pushes that the wrong way.
+    That counts whoever is near as well as whom it is done to, so nobody calls up a rain over somebody who is dangerously cold.
     No illness names it, so a new game never means a change to an illness. What relieves it stays allowed, and so does every emergency."""
     if illness["fatalAfterHours"] is None:
         return []
-    others = [a for a in o.all("ActionDefinition") if "Other" in a["involves"] and not a["emergency"] and reach(o).done[a.name]]
+    others = [a for a in o.all("ActionDefinition") if not a["emergency"] and reach(o).done[a.name]]
     relieving = {name for name in illness["relievedBy"] if helps(o, o.entry(name), illness)}
-    return [action.name for action in others if action.name not in relieving and worsens(o, action, illness)]
+    others = [action for action in others if action.name not in relieving]
+    return [action.name for action in others if any(worsens(o, action, illness, role) for role in ("Other", "Bystanders"))]
 
 
 @enforces("Game 5")
@@ -1572,6 +1587,7 @@ COUNT_BY_THEMSELVES = {
     "HomePolicyDefinition",
     "IllnessDefinition",
     "InfluenceDefinition",
+    "LineDefinition",
     "MutationDefinition",
     "OldAgeDefinition",
     "PairingDefinition",
@@ -1613,6 +1629,18 @@ def used(o: Ontology) -> set[str]:
     return found
 
 
+def check_homes_call_up(o: Ontology) -> list[str]:
+    """What a player can call up in a home is something a player does, and there is a place in it where that can be done."""
+    problems = []
+    for home in (home for home in o.all("HomeKindDefinition") if home["callsUp"] is not None):
+        action, places = o.entry(home["callsUp"]), set(home["opensWith"])
+        if action["performedBy"] != "Caretaker":
+            problems.append(f"{at(o, home.name)}.callsUp is {action.name}, but that is nothing a player does")
+        elif not any(scene.kind("Place") in {*places, None} for scene in reach(o).done.get(action.name, ())):
+            problems.append(f"{at(o, home.name)}.callsUp is {action.name}, but that can be done in none of its places")
+    return problems
+
+
 @enforces("Ontology 8")
 def check_nothing_is_unused(o: Ontology) -> list[str]:
     """Every definition is used by something, or says in keptFor what will use it."""
@@ -1651,6 +1679,7 @@ CHECKS: list[Check] = [
     check_eggs_can_hatch,
     check_beyond_founders,
     check_tradeoffs,
+    check_homes_call_up,
     check_nothing_is_unused,
 ]
 

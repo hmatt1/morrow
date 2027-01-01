@@ -1,0 +1,3 @@
+# The version of the rules, which every world keeps as its rulesVersion and every export has. Raise it with each release that changes anything
+# in here, and never lower it.
+1

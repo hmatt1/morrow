@@ -1,0 +1,39 @@
+{
+  "@context": "../../context.jsonld",
+  "@graph": [
+    {
+      "@id": "life:Story_Lanterns", "@type": "Story",
+      "tells": "One family lives in two countries. Pip is in the Lantern marsh and Wren in Wind country, each alone, and nobody has come to either for days. It is late in the evening, and both are upset. Where Pip is the flowers open and their lights come to it. In some life it is calmer than Wren half an hour later. But lights are no company: by then Pip has had as little of that as ever.",
+      "must": [
+        {
+          "inSomeWorld": [
+            {
+              "more": { "levelOf": "life:State_Stress", "whose": "life:Wren", "atSecond": 1813800 },
+              "less": { "levelOf": "life:State_Stress", "whose": "life:Pip", "atSecond": 1813800 }
+            }
+          ]
+        },
+        {
+          "more": { "levelOf": "life:State_Company", "whose": "life:Pip", "atSecond": 1812000 },
+          "less": { "levelOf": "life:State_Company", "whose": "life:Pip", "atSecond": 1813800 }
+        }
+      ]
+    },
+    {
+      "@id": "life:ThisWorld", "@type": "World", "lastBoundary": 1812000, "createdAt": 1782864000,
+      "happeningsUnderWay": [{ "serial": 90, "happening": "life:Happening_LightsComeOut", "happensIn": "life:Flowers", "startSecond": 1812000, "endSecond": 1815600 }]
+    },
+    { "@id": "life:Marsh", "@type": "Home", "homeKind": "life:HomeKind_Marsh" },
+    { "@id": "life:Flowers", "@type": "Place", "placeKind": "life:PlaceKind_LanternFlowers", "home": "life:Marsh" },
+    { "@id": "life:WindCountry", "@type": "Home", "homeKind": "life:HomeKind_Wind" },
+    { "@id": "life:Clearing", "@type": "Place", "placeKind": "life:PlaceKind_Clearing", "home": "life:WindCountry" },
+    {
+      "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
+      "whereabouts": { "inPlace": "life:Flowers" }, "stateLevels": { "life:State_Company": 0.1, "life:State_Stress": 0.6 }
+    },
+    {
+      "@id": "life:Wren", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
+      "whereabouts": { "inPlace": "life:Clearing" }, "stateLevels": { "life:State_Company": 0.1, "life:State_Stress": 0.6 }
+    }
+  ]
+}

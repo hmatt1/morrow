@@ -24,6 +24,8 @@ struct Blades: Sendable {
             let q = i0 + UInt32(m * 2); indices += [q, q + 1, q + 2]
         }
     }
+    /// The same blades, lying over outwards: 0 not at all, 1 flat.
+    func lying(_ k: Double) -> Blades { var b = self; for i in b.corners.indices { let h = b.corners[i].w * Float(k); b.corners[i].y *= 1 - 0.62 * h; b.corners[i].x *= 1 + 1.5 * h; b.corners[i].z *= 1 + 1.5 * h }; return b }
 }
 
 public struct Planting: Sendable {
@@ -37,6 +39,8 @@ public struct Planting: Sendable {
 
     static let square = 3.2
     let lods: [Lod], seed: UInt32
+    /// How tall and how thick it grows at this time of the year, as a share of how it was drawn, and how far it has lain down.
+    var tall = 1.0, dense = 1.0, flat = 0.0
     /// The nearest plants once more, with more joints, for squares whose middle is nearer than that: what bends there is seen from close by.
     let close: Blades?
     var near: Double
@@ -50,7 +54,7 @@ public struct Planting: Sendable {
     }
     private static func most(_ l: Lod) -> Int { Int((l.per * square * square).rounded(.up)) }
     /// One for each step of detail, and the close one last.
-    var shapes: [Blades] { lods.map(\.shape) + (close.map { [$0] } ?? []) }
+    var shapes: [Blades] { (lods.map(\.shape) + (close.map { [$0] } ?? [])).map { flat > 0 ? $0.lying(flat) : $0 } }
     /// How many plants the buffer has to hold, four floats each.
     public var capacity: Int { lods.reduce(0) { $0 + Self.most($1) * $1.kept } }
 
@@ -63,8 +67,8 @@ public struct Planting: Sendable {
         while q < n {
             if q > n - 1, r.next() > n.truncatingRemainder(dividingBy: 1) { break }
             let x = (Double(k.i) + r.next()) * Self.square, z = (Double(k.j) + r.next()) * Self.square, turn = r.next(), size = r.next()
-            _ = r.next() // whether it grows here; in Wind country it always does, and the land makes it small
-            out.append(SIMD4(Float(x), Float(z), Float(turn), Float(0.62 + 0.75 * size))); q += 1
+            let e = r.next(); q += 1 // whether it grows here; in Wind country it always does but in winter, and the land makes it small
+            if e < dense { out.append(SIMD4(Float(x), Float(z), Float(turn), Float((0.62 + 0.75 * size) * tall))) }
         }
         return out
     }

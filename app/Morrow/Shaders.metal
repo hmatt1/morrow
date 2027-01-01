@@ -2,7 +2,7 @@
 //
 // Buffers: 0 corners, 1 the frame, 2 plants or clouds, 3 what is different from call to call.
 // Textures: 0 noise, 1 land (height and slopes), 2 tracks (pressed, worn), 3 shadow of the country, 4 shadow of who lives there, 5 and 6 the
-// heath's cracks and plates.
+// heath's cracks and plates (Countries/Heath.metal).
 // Nothing uses discard: an iPhone finds out by itself what is in front, and discard would spoil that. Only clouds say their own depth.
 #include "Look.h"
 
@@ -25,49 +25,6 @@ fragment half4 wind_ground(OnLand in [[stage_in]], constant Frame &f [[buffer(1)
     half e = half(min(1.0f, step(0.42f + 0.25f * soft(noise, p.xz * 5.0f), worn) + step(p.y, -1.35f + 0.16f * soft(noise, p.xz * 2.0f))));
     a = mix(a, earth, e); b = mix(b, earth2, e);
     float t = tone(f, noise, shade, own, p, n, mix(0.3f, 0.1f, f.hour.dim_moon_heat.y));
-    return done(away(f, lamps(f, mix(b, a, half(t)), p, n), p));
-}
-
-/// How far to the nearest crack, and the plate's own chance: baked, and worked out exactly close to a crack, where the map alone makes beads.
-inline float2 crack_at(texture2d<float> plates, float2 p, float2 baked) {
-    if (baked.x > 0.25f) return baked;
-    float2 g = (p / 60.0f + 0.5f) * 26.0f, r[9], m = 0.0f; int2 b = int2(floor(g)); float l = 9.0f, id = 0.0f, d = 9.0f;
-    for (int i = 0; i < 9; i++) {
-        int2 c = b + int2(i % 3 - 1, i / 3 - 1), w = ((c % 26) + 26) % 26; float4 t = plates.read(uint2(w), 0);
-        r[i] = t.xy + float2(c - w) - g; float q = dot(r[i], r[i]); if (q < l) { l = q; m = r[i]; id = t.z; }
-    }
-    for (int i = 0; i < 9; i++) { float2 v = r[i] - m; if (dot(v, v) > 1e-5f) d = min(d, dot(0.5f * (m + r[i]), normalize(v))); }
-    return float2(d * (60.0f / 26.0f), id);
-}
-/// How much the ground glows at a place.
-inline float heat(constant Frame &f, texture2d<float> noise, float2 p) {
-    float time = f.eye_time.w, glow = f.hour.dim_moon_heat.z, n = soft(noise, p * 0.33f + float2(time * 0.03f, 7.0f)) * 0.7f + soft(noise, p * 0.9f - float2(3.0f, time * 0.05f)) * 0.3f;
-    float h = glow * ramp(0.5f, 0.74f, n) * 0.9f;
-    for (int i = 0; i < 5; i++) { float4 s = f.warm[i]; if (s.w < 0.02f) continue; float2 v = p - s.xy; h += glow * s.w * 1.1f * exp(-dot(v, v) / (s.z * s.z * 3.4f)); }
-    for (int i = 0; i < 2; i++) { float4 w = f.wave[i]; if (w.w < 0.02f) continue; float d = (length(p - w.xy) - w.z) / 1.1f; h += w.w * exp(-d * d * (d > 0.0f ? 3.0f : 0.6f)); }
-    float own = ramp(f.calm.z + 0.5f, f.calm.z, length(p - f.calm.xy)); return mix(h, own * max(h, 0.56f), f.calm.w);
-}
-
-fragment half4 heath_ground(OnLand in [[stage_in]], constant Frame &f [[buffer(1)]], texture2d<float> noise [[texture(0)]], depth2d<float> shade [[texture(3)]],
-                            depth2d<float> own [[texture(4)]], texture2d<float> cracks [[texture(5)]], texture2d<float> plates [[texture(6)]]) {
-    constexpr sampler far_off(filter::linear, mip_filter::linear, address::repeat, max_anisotropy(4));
-    float3 p = in.at, n = normalize(in.normal); float2 q = p.xz, qx = dfdx(q), qy = dfdy(q); float d = length(p - f.eye_time.xyz);
-    float2 k = crack_at(plates, q, cracks.sample(far_off, q / 60.0f + 0.5f).xy); half s = half(step(0.55f, k.y));
-    half3 a = mix(color(f.hour.ground), color(f.hour.root), s), b = mix(color(f.hour.ground2), color(f.hour.root2), s), ember = color(f.hour.ember), st = color(f.hour.stone), st2 = color(f.hour.stone2);
-    float dc = k.x + 0.012f * (soft(noise, q * 5.0f) - 0.5f), h = heat(f, noise, q);
-    for (int i = 0; i < 5; i++) { // flat stones to sleep on. What fwidth would say is worked out by hand, since it isn't defined inside a branch
-        float4 S = f.warm[i]; float2 v = q - S.xy; float r = length(v); if (r > S.z + 0.295f) continue;
-        float l = r + 0.09f * (soft(noise, q * 2.2f + float(i) * 5.0f) - 0.5f); if (l >= S.z + 0.25f) continue;
-        v /= max(r, 1e-4f);
-        float w = (abs(dot(v, qx)) + abs(dot(v, qy))) * 0.75f + 1e-4f, on = ramp(-w, w, S.z - l), hot = on * S.w * ramp(-w, w, l - S.z * 0.74f);
-        dc = mix(min(dc, l - S.z), 9.0f, on); h = max(h, S.w * 1.3f);
-        a = mix(mix(a, st, half(on)), mix(st, ember, 0.55h), half(hot)); b = mix(mix(b, st2, half(on)), mix(st2, ember, 0.55h), half(hot));
-    }
-    float wide = (0.009f + 0.0021f * min(d, 16.0f)) * (1.0f + 1.15f * min(h, 1.3f)) + d * 0.0003f; half rim = half(edge(wide * (1.0f + 0.75f * h) - dc) * step(0.12f, h));
-    a = mix(a, mix(a, ember, 0.42h), rim); b = mix(b, mix(b, ember, 0.36h), rim);
-    half in_crack = half(edge(wide - dc)); half3 fire = mix(color(f.hour.crack), ember, half(ramp(0.1f, 0.34f, h)));
-    fire = mix(fire, color(f.hour.gold), half(edge(wide * 0.5f - dc) * ramp(0.5f, 0.62f, h))); a = mix(a, fire, in_crack); b = mix(b, fire, in_crack);
-    float t = tone(f, noise, shade, own, p, n, 0.16f);
     return done(away(f, lamps(f, mix(b, a, half(t)), p, n), p));
 }
 
@@ -100,7 +57,7 @@ vertex OnPaper crown_corner(const device Corner *corners [[buffer(0)]], constant
 
 /// at: where the edge between the tones lies on the form.
 inline half4 paper_color(constant Frame &f, texture2d<float> noise, depth2d<float> shade, depth2d<float> own, float3 p, float3 n, half3 a, half3 b, float at) {
-    float t = tone(f, noise, shade, own, p, n, at); return done(away(f, lamps(f, noise, night(f, mix(b, a, half(t)), t), p, n), p));
+    float t = tone(f, noise, shade, own, p, n, at); return done(away(f, noise, lamps(f, noise, night(f, mix(b, a, half(t)), t), p, n), p));
 }
 fragment half4 paper(OnPaper in [[stage_in]], constant Frame &f [[buffer(1)]], texture2d<float> noise [[texture(0)]], depth2d<float> shade [[texture(3)]], depth2d<float> own [[texture(4)]]) {
     return paper_color(f, noise, shade, own, in.at, normalize(in.normal), in.lit, in.dim, 0.1f);
@@ -151,45 +108,11 @@ vertex InAir bird_corner(const device Corner *corners [[buffer(0)]], constant Fr
 }
 fragment half4 bird(InAir in [[stage_in]], constant Frame &f [[buffer(1)]]) { return done(color(f.hour.root2) * 0.42h); }
 
-// Somebody. For now a stand-in in a few still poses; what is drawn on the skin here is what Pip needs: a marked tip and socks, a nose, a mouth, eyes.
-
-struct OnSkin { float4 position [[position]]; float3 at, normal, head; half3 lit, dim; half3 lit2 [[flat]]; half3 dim2 [[flat]]; float inside; };
-inline float3 faced(constant Frame &f, float3 v) { float c = cos(f.body.w), s = sin(f.body.w); return float3(v.x * c + v.z * s, v.y, v.z * c - v.x * s); }
-/// many: how many corners a pose has.
-inline float3 body_at(constant Frame &f, const device Pose *poses, uint many, uint id) {
-    return faced(f, mix(float3(half3(poses[uint(f.body_pose.x) * many + id].at)), float3(half3(poses[uint(f.body_pose.y) * many + id].at)), f.body_pose.z)) + f.body.xyz;
-}
-vertex OnSkin body_corner(const device Skin *skin [[buffer(0)]], constant Frame &f [[buffer(1)]], const device Pose *poses [[buffer(2)]], constant uint &many [[buffer(3)]], uint id [[vertex_id]]) {
-    Skin k = skin[id]; OnSkin o; o.at = body_at(f, poses, many, id);
-    o.normal = faced(f, mix(float3(char3(poses[uint(f.body_pose.x) * many + id].normal)), float3(char3(poses[uint(f.body_pose.y) * many + id].normal)), f.body_pose.z));
-    o.lit = half3(k.lit); o.dim = half3(k.dim); o.lit2 = half3(k.lit2); o.dim2 = half3(k.dim2); o.head = float3(half3(k.head)); o.inside = float(k.inside); o.position = f.to_picture * float4(o.at, 1.0f); return o;
-}
-/// An eye: q where on it, seen from the front. It has a lid, a dark pupil in its color and two lights in it, and no shadow falls on it.
-inline half3 eye_color(constant Frame &f, float2 q, half3 iris, half3 around, half3 skin) {
-    float open = f.body_pose.w, up = mix(-0.25f, 1.15f, open) - 0.22f * q.x * q.x, low = -1.15f + 0.28f * q.x * q.x, seen = edge(up - q.y) * edge(q.y - low), r = length(q * float2(1.0f, 0.92f));
-    half3 c = mix(around, iris, half(edge(0.74f - r))); c = mix(c, iris * 0.5h, half(edge(0.53f - r))); c = mix(c, c * half3(0.62h, 0.55h, 0.7h), half(edge(q.y - up + 0.24f) * 0.8f)); c = night(f, c, 0.9f);
-    half3 spark = half3(1.0h, 0.96h, 0.86h); c = mix(c, spark, half(edge(0.2f - length(q - float2(-0.27f, 0.33f))))); c = mix(c, mix(c, spark, 0.45h), half(edge(0.09f - length(q - float2(0.26f, -0.3f)))));
-    float line = edge(0.075f + 0.05f * (1.0f - open) - abs(q.y - up)) * step(abs(q.x), 0.97f) + edge(length(q) - 0.955f) * seen;
-    return mix(mix(skin, c, half(seen)), half3(0.035h, 0.018h, 0.045h), half(saturate(line)));
-}
-fragment half4 body(OnSkin in [[stage_in]], bool front [[front_facing]], constant Frame &f [[buffer(1)]], texture2d<float> noise [[texture(0)]], depth2d<float> shade [[texture(3)]], depth2d<float> own [[texture(4)]]) {
-    float3 p = in.at, n = normalize(in.normal), h = in.head; if (!front) n = -n;
-    bool eye = in.inside > 5.0f; float k = edge(in.inside), ahead = step(0.05f, h.z); half3 a = in.lit, b = in.dim, ink = half3(0.0176h, 0.013h, 0.0295h);
-    a = mix(a, in.lit2, half(k)); b = mix(b, in.dim2, half(k));
-    float blush = edge(0.17f - length(float2(abs(h.x) - 0.66f, h.y + 0.3f))) * ahead; a = mix(a, mix(a, half3(1.0h, 0.42h, 0.34h), 0.5h), half(blush)); b = mix(b, mix(b, half3(0.8h, 0.2h, 0.3h), 0.4h), half(blush));
-    float3 m = (h - float3(0.0f, -0.526f, 1.396f)) / 0.254f; float2 e = float2(m.x / 0.46f, (m.y - 0.42f) / 0.33f); float nose = edge(1.0f - dot(e, e)) * step(0.0f, m.z);
-    float q = atan2(m.x, max(m.z + 0.6f, 0.02f)) / 0.301f, mouth = edge(0.061f * (1.1f - 0.5f * abs(q)) - abs(m.y + 0.34f - 0.181f * (q * q - 0.35f))) * step(abs(q), 1.0f) * step(-0.9f, m.z);
-    a = mix(mix(a, ink, half(nose)), ink * 0.5h, half(mouth)); b = mix(mix(b, ink * 0.6h, half(nose)), ink * 0.4h, half(mouth));
-    float t = tone(f, noise, shade, own, p, n, 0.08f); half3 eyes = eye_color(f, h.xy, in.lit, in.dim, night(f, mix(in.dim2, in.lit2, half(t)), t));
-    return done(away(f, lamps(f, noise, eye ? eyes : night(f, mix(b, a, half(t)), t), p, n), p));
-}
-
 // Shadows: the same corners, no color.
 
 vertex float4 paper_shadow(const device Corner *corners [[buffer(0)]], constant Frame &f [[buffer(1)]], uint id [[vertex_id]]) { return f.to_shade * float4(float3(corners[id].at), 1.0f); }
 vertex float4 crown_shadow(const device Corner *corners [[buffer(0)]], constant Frame &f [[buffer(1)]], uint id [[vertex_id]]) { return f.to_shade * float4(crown_at(f, corners[id]), 1.0f); }
 vertex float4 prop_shadow(const device Corner *corners [[buffer(0)]], constant Frame &f [[buffer(1)]], constant uint &slot [[buffer(3)]], uint id [[vertex_id]]) { return f.to_own * float4(prop_at(f, slot, corners[id]), 1.0f); }
-vertex float4 body_shadow(constant Frame &f [[buffer(1)]], const device Pose *poses [[buffer(2)]], constant uint &many [[buffer(3)]], uint id [[vertex_id]]) { return f.to_own * float4(body_at(f, poses, many, id), 1.0f); }
 
 // Still water, in two tones, with the wind drawn on it. The ground hides what of it lies under the land.
 

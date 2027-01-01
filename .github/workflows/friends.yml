@@ -3,11 +3,16 @@ name: Friends
 
 on:
   push:
+    branches: [main, game]     # where everything comes together; another branch by hand
     paths: ["app/Friends/**", "ontology/samples/**", ".github/workflows/friends.yml"]
   workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  group: friends-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   friends:
@@ -15,4 +20,8 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
-      - run: swift --version && swift test -Xswiftc -O --package-path app/Friends
+      # Some tests read rubbish, and their names have it too: that cuts a log short, so only what matters is printed, and it has to say that they ran
+      - run: |
+          swift --version
+          swift test -Xswiftc -O --package-path app/Friends > tests.txt 2>&1 || { tr -cd '\11\12\40-\176' < tests.txt | grep -vE 'started\.$| passed after ' | tail -80; exit 1; }
+          tr -cd '\11\12\40-\176' < tests.txt | grep -E 'Test run with [1-9][0-9]+ tests .*passed'

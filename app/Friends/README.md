@@ -66,10 +66,10 @@ moments without a friend: `-visit romp` in the app, and `node app/tools/visit.mj
 | | |
 | --- | --- |
 | `Hosting` | Decides. A value without a screen: news and touches go in, and out come `Ask`s, to be done one after the other. At `save`, `home` has to be on the disk before the next one |
-| `Mind` | What only life can say: what our pet wants, whether it joins in, whether it would have young. **Until app/Life is there, `StandInMind` says it** |
+| `Mind` | What only life can say: what our pet wants, whether it joins in, whether it would have young. **Until app/Life says it, `StandInMind` does, and only in tests and in the simulator** (a target of its own, `MorrowStandInMind`) |
 | `Shelf` | The file it all lies in, until life saves it with the world |
 | `app/Morrow/Visiting.swift` | Brings radio, `Hosting`, `Shelf` and the land together |
-| `app/Morrow/VisitStage.swift`, `VisitShapes.swift` | What one sees: signs, footprints, guest, nest, eggs. Through `Beside` in MorrowCore it tells `Encounter` where ours is to go |
+| `app/Morrow/VisitStage.swift`, `VisitShapes.swift` | What one sees: signs, footprints, guest, nest, eggs. The guest is one of those in the `Encounter` (`guests`). Through `Beside` in MorrowCore the stage gives each of the two a cue: what to do, and where |
 | `app/Morrow/VisitLooks.swift` | An Appearance as a body to be drawn. Below that, looks, genes and eggs that stand in for app/Life |
 | `app/Morrow/VisitViews.swift` | The words, and what makes signs and nest something to touch, also for VoiceOver |
 

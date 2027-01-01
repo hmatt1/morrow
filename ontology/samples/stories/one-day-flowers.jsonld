@@ -1,0 +1,38 @@
+{
+  "@context": "../../context.jsonld",
+  "@graph": [
+    {
+      "@id": "life:Story_OneDayFlowers", "@type": "Story",
+      "tells": "Pip lives in the Bone desert, and one summer morning its owner asks for rain there. A short warm one comes down on the sand, and Pip is wet and none the worse for it. In some life there are flowers on the dunes before it is dark. In Wind country, where the same family has a home too, nobody has ever seen those.",
+      "inputs": [
+        {
+          "inputId": "rain", "second": 1756860, "sequence": 1,
+          "payload": { "action": "life:Action_CallTheRain", "participants": { "doer": "life:Owner" } }
+        }
+      ],
+      "must": [
+        {
+          "inSomeWorld": [
+            {
+              "takesPlace": "life:Happening_DesertBlooms", "endingAs": "Completed", "involving": { "place": "life:Dunes" },
+              "fromSecond": 1756920, "bySecond": 1792800
+            }
+          ]
+        }
+      ],
+      "mustNever": [
+        { "takesPlace": "life:Happening_DesertBlooms", "involving": { "place": "life:Clearing" }, "fromSecond": 1756801, "bySecond": 1843200 }
+      ]
+    },
+    { "@id": "life:ThisWorld", "@type": "World", "lastBoundary": 1756800, "createdAt": 1782864000 },
+    { "@id": "life:BoneDesert", "@type": "Home", "homeKind": "life:HomeKind_Bones" },
+    { "@id": "life:Dunes", "@type": "Place", "placeKind": "life:PlaceKind_Dunes", "home": "life:BoneDesert" },
+    { "@id": "life:WindCountry", "@type": "Home", "homeKind": "life:HomeKind_Wind" },
+    { "@id": "life:Clearing", "@type": "Place", "placeKind": "life:PlaceKind_Clearing", "home": "life:WindCountry" },
+    { "@id": "life:Owner", "@type": "Caretaker", "whereabouts": { "inPlace": "life:Dunes" } },
+    {
+      "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
+      "whereabouts": { "inPlace": "life:Dunes" }
+    }
+  ]
+}

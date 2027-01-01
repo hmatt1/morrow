@@ -7,6 +7,7 @@ import CoreGraphics
 import Foundation
 import Metal
 import MorrowBeasts
+import struct MorrowBeasts.Seen
 import MorrowCore
 
 @MainActor enum CreatureMoments {
@@ -26,7 +27,7 @@ import MorrowCore
             if load?.place.country.id != s.moment.country { load = Load(s.moment.country) }
             try renderer.go(to: load!) // every time, or the footprints of the last one are still there
             let place = load!.place, ground = Ground { place.land.y($0, $1) }, things = try things(in: s, renderer.creatures, ground), p = picture(s, place), high = Int((1179 / s.moment.aspect).rounded())
-            renderer.creatures.white = s.white ?? 0
+            renderer.white = s.white ?? 0; renderer.creatures.white = renderer.white
             try save(renderer.image(p, things, width: 1179, height: high), s.name); if bare { try save(renderer.image(p, width: 1179, height: high), s.name + "-without") }
             say("creature \(s.name)")
         }

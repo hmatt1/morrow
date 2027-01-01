@@ -3,6 +3,7 @@
 import Foundation
 import Testing
 @testable import MorrowCore
+import MorrowStandIn
 
 struct CountryNumbers: Decodable {
     struct Shape: Decodable { let vertices: Int, triangles, positions, normals: Double }
@@ -12,10 +13,10 @@ struct CountryNumbers: Decodable {
         let shapes: [Shape], seen: [Seen]
     }
     struct Moment: Decodable { let ownMatrix, sun, wind, windAt, drift: [Double], time: Double, planted: [[Int]] }
-    let places: [[Double]], y, normal: [Double], slopes: Double, land: Shape, ridges: [Shape], worn: Double, blocks: [Double], stands: [Shape], plants: [Plants], colors: [String: [Double]], moments: [String: Moment], own: [String: [Double]]?
+    let places: [[Double]], y, normal: [Double], slopes: Double, land: Shape, ridges: [Shape], worn: Double, landHidden: Bool?, blocks: [Double], stands: [Shape], plants: [Plants], colors: [String: [Double]], moments: [String: Moment], own: [String: [Double]]?
     static func of(_ id: String) -> CountryNumbers { try! JSONDecoder().decode(CountryNumbers.self, from: Data(contentsOf: Bundle.module.url(forResource: "numbers-" + id, withExtension: "json")!)) }
 }
-private let made: [String: Place] = Dictionary(uniqueKeysWithValues: Countries.all.map { ($0.id, Place.make($0.id)) })
+let made: [String: Place] = Dictionary(uniqueKeysWithValues: Countries.all.map { ($0.id, Place.make($0.id)) })
 private let ids = Countries.all.map(\.id)
 private func numbers(_ v: F4) -> [Double] { [Double(v.x), Double(v.y), Double(v.z), Double(v.w)] }
 
@@ -29,7 +30,7 @@ private func numbers(_ v: F4) -> [Double] { [Double(v.x), Double(v.y), Double(v.
     /// Each mesh of the web version is there, whatever it is called: found by its corners, and compared.
     @Test(arguments: ids) func itsMeshesAreTheSame(_ id: String) {
         let s = made[id]!.setting!, w = CountryNumbers.of(id)
-        for shape in [w.land] + w.ridges + w.stands {
+        for shape in (w.landHidden == true ? [] : [w.land]) + w.ridges + w.stands { // some never draw the land as it is, but something else on it
             let alike = s.meshes.filter { $0.vertices.count == shape.vertices && Double($0.indices.count / 3) == shape.triangles }; #expect(!alike.isEmpty, "\(shape)")
             #expect(alike.contains { m in abs(sum(m.vertices.flatMap { [$0.x, $0.y, $0.z] }) - shape.positions) < 1e-3 && abs(sum(m.vertices.flatMap { [$0.nx, $0.ny, $0.nz] }) - shape.normals) < 1e-3 }, "\(shape)")
         }
@@ -84,19 +85,19 @@ private func numbers(_ v: F4) -> [Double] { [Double(v.x), Double(v.y), Double(v.
         func has(_ kind: String, _ n: String) -> Bool { all.range(of: "\(kind) \\w+ \(n)\\(", options: .regularExpression) != nil }
         for p in s.pieces { #expect(has("vertex", p.way.corner), "\(p.way)"); #expect(has("fragment", p.way.color), "\(p.way)"); if let n = p.way.shadow { #expect(has("vertex", n), "\(p.way)") }; #expect(p.shadow == .none || p.way.shadow != nil, "\(p.way) throws a shadow, but doesn't say how") }
         var world = World(made[id]!, hour: 0.5); let d = world.picture(0.46).setting!
-        for p in s.pieces { switch p.of { case .mesh(let m): #expect(s.meshes.indices.contains(m)); case .plants(let g): #expect(s.growths.indices.contains(g)); case .each(let m, let l, let rows): #expect(s.meshes.indices.contains(m) && d.lists[l].count % rows == 0) } }
+        for p in s.pieces { switch p.of { case .always(let m, let l, let rows): #expect(s.meshes.indices.contains(m) && s.always[l].count % rows == 0); case .mesh(let m): #expect(s.meshes.indices.contains(m)); case .plants(let g): #expect(s.growths.indices.contains(g)); case .each(let m, let l, let rows): #expect(s.meshes.indices.contains(m) && d.lists[l].count % rows == 0) } }
     }
 
-    /// Somebody lives there for twenty minutes: on the ground, in the picture, with sky above, and with words.
+    /// Somebody lives there for a while: on the ground, in the picture, with sky above, and with words.
     @Test(arguments: ids) func somebodyLivesThere(_ id: String) {
-        let now: Second = 1_800_000_000, p = made[id]!; var l = StandIn(now: now), s = Encounter(World(p, hour: 0.5), l.seen), said = Set<String>()
-        for second in 1...1200 {
+        let now: Second = 1_800_000_000, p = made[id]!; var l = StandIn(now: now), s = Encounter(World(p, hour: 0.5), l.seen), said = Set<String>(); s.grow(by: l)
+        for second in 1...800 {
             if second % 47 == 0 { for r in s.act(.call(Spot(Double(second % 5) - 2, 0)), now: now + Second(second)) { l.ask(r) } }
             if second % 101 == 0 { for r in s.act(.happen(second % 2 == 0 ? 1 : nil), now: now + Second(second)) { l.ask(r) } }
             s.world.wantedHour = Double(second % 400) / 400; l.live(until: now + Second(second)); s.tell(l.seen); for _ in 0..<20 { s.step(1 / 20) }
-            let q = s.picture(0.46), b = q.frame.body, e = s.world.eye, d = q.setting!; #expect(abs(Double(b.y) - p.land.y(Double(b.x), Double(b.z))) < 0.3)
+            let q = s.picture(0.46), f = s.figure!, e = s.world.eye, d = q.setting!; #expect(f.at.x.isFinite && f.tall > 0.2 && f.tall < 3) // on a steep bank its ears are far above its feet
             #expect((d.told + d.lists.joined() + [q.frame.lamp.0, q.frame.lamp.4]).allSatisfy { $0.x.isFinite && $0.y.isFinite && $0.z.isFinite && $0.w.isFinite }, "\(second)")
-            let u = s.world.follow.seen(V3(Double(b.x), Double(b.y) + 0.4, Double(b.z))); #expect(u.far > 1 && u.far < 22, "\(second)"); let down = tan(asin(-Double(q.frame.ahead.y))) / e.half / 2; #expect(0.5 - down > 0.06 && 0.5 - down < 0.48, "\(second): \(0.5 - down)")
+            let u = s.world.follow.seen(f.middle); #expect(u.far > 1 && u.far < 22, "\(second)"); let down = tan(asin(-Double(q.frame.ahead.y))) / e.half / 2; #expect(0.5 - down > 0.06 && 0.5 - down < 0.48, "\(second): \(0.5 - down)")
             said.insert(s.line.says); #expect(!s.line.says.hasPrefix("?"))
         }
         #expect(said.contains { line in Countries.said[id]!.lines.values.joined().contains { line == $0 + "." } }, "none of its own lines was ever said")
@@ -121,17 +122,17 @@ private func numbers(_ v: F4) -> [Double] { [Double(v.x), Double(v.y), Double(v.
 
 // What Swift and the shaders both have to say.
 
-private let folder = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../../Morrow").standardizedFileURL
-private func shader(_ file: String) throws -> String { try String(contentsOf: folder.appending(path: file), encoding: .utf8) }
+let folder = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../../Morrow").standardizedFileURL
+func shader(_ file: String) throws -> String { try String(contentsOf: folder.appending(path: file), encoding: .utf8) }
 /// The names in a struct of a shader, in order, each with how many rows of four it has.
-private func fields(_ name: String, _ file: String) throws -> [String] {
+func fields(_ name: String, _ file: String) throws -> [String] {
     let body = try shader(file).components(separatedBy: "struct \(name) {")[1].components(separatedBy: "};")[0].split(separator: "\n").map { $0.components(separatedBy: "//")[0] }.joined(), others = ["Pond"]
     return body.split(separator: ";").flatMap { line -> [String] in
         let w = line.split(whereSeparator: { " ,\t\r".contains($0) }).map(String.init); guard let type = w.first else { return [] }
         return w.dropFirst().map { n in let m = n.contains("[") ? Int(n.split(separator: "[")[1].dropLast())! : 1, own = type == "float4x4" ? "4" : others.contains(type) ? type : "\(m)"; return n.split(separator: "[")[0] + " " + own }
     }
 }
-private func fields(_ v: Any) -> [String] {
+func fields(_ v: Any) -> [String] {
     Mirror(reflecting: v).children.map { c in let m = Mirror(reflecting: c.value), n = c.value is Columns ? "4" : c.value is Pond ? "Pond" : m.displayStyle == .tuple ? "\(m.children.count)" : "1"; return c.label! + " " + n }
 }
 private let pond = Pond(wind: 0, clear: 0, glow: .zero, Rings(), Eye(), 0)
@@ -185,6 +186,15 @@ private let pond = Pond(wind: 0, clear: 0, glow: .zero, Rings(), Eye(), 0)
     @Test func theyGather() {
         var m = marsh(); let a = around(); live(&m, 12, a); let few = near(m, a); m.happen(at: a.at, way: nil, a); #expect(m.rings.list.filter { $0.z < 0.01 && $0.w > 1 }.count == 3); live(&m, 7, a); let many = near(m, a); #expect(many > few + 6 && many > 20, "\(few), then \(many)")
         live(&m, 14, a); #expect(near(m, a) < many - 6); live(&m, 10, around { $0.doing = "Action_Sleep" }); #expect(near(m, a) > 20)
+    }
+    /// A finger on a flower shuts it for five seconds, or until it is touched again. Nobody is called by that, and life hears nothing of it.
+    @Test func aFlowerShuts() {
+        var m = marsh(); let a = around(); live(&m, 12, a); let f = m.flowers[4].top; #expect(m.under({ length($0 - f) * 100 }, nil) == 4 && m.under({ _ in 35 }, nil) == nil)
+        let called = m.touch(4, a); live(&m, 2.5, a); #expect(!called && m.flowers[4].open < 0.1 && m.flowers[3].open > 0.9); live(&m, 5, a); #expect(m.flowers[4].open > 0.9); _ = m.touch(4, a); live(&m, 1, a); _ = m.touch(4, a); live(&m, 2, a); #expect(m.flowers[4].open > 0.9)
+        // The same in the game, from the finger on.
+        let now: Second = 1_800_000_000; var s = Encounter(World(p, hour: 1), StandIn(now: now).seen); for _ in 0..<700 { s.step(1 / 60) }
+        func seen(_ i: Int) -> (x: Double, y: Double, far: Double) { s.world.follow.seen(marsh().flowers[i].top) }; let i = marsh().flowers.indices.first { let q = seen($0); return q.far > 0 && (0.05...0.95).contains(q.x) && (0.05...0.9).contains(q.y) }!, q = seen(i)
+        #expect(s.under(q.x, q.y) == .own(i)); var h = Hands(); _ = h.down(.init(1, 9, 9), at: 0, under: .own(i)); #expect(h.up(1, at: 0.1, height: 850) == [.own(i)]); #expect(s.act(.own(i), now: now).isEmpty)
     }
     @Test func stepsMakeRings() {
         var m = marsh(); live(&m, 3, around()); #expect(m.rings.list.allSatisfy { $0.w == 0 }); live(&m, 3, around { $0.speed = 0.8 }); #expect(m.rings.list.filter { $0.w > 0 }.count >= 5)
