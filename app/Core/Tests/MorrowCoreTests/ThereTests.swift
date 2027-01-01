@@ -124,6 +124,10 @@ import Testing
         let a = around("heath", hour: 0.5); var h = country("heath", Heath.self); h.hear("Signal_Heat", 0.5); live(&h, 4, a); #expect(h.hot == 0); h.hear("Signal_Heat", 0.1); live(&h, 4, a); #expect(h.hot == 0) // it was warm before, and the land itself always is a little
         h.hear("Signal_Heat", 0.5); live(&h, 4, a); let to = h.hot; #expect(to != 0 && h.warm[to] > 0.9); for _ in 0..<5 { h.hear("Signal_Heat", 0.5); live(&h, 2, a) }; #expect(h.hot == to); let p = h.spot("PlaceKind_WarmStones")!; #expect(p.x == Heath.stones[to].x)
     }
+    @Test func theSunFindsAHole() {
+        let a = around("wood", hour: 0); var w = country("wood", Wood.self); w.hear("Signal_Sunshaft", 0); live(&w, 2, a); let was = w.goal; w.hear("Signal_Sunshaft", 0.9); live(&w, 8, a); let to = w.goal; #expect(hypot(to.x - was.x, to.z - was.z) > 0.8 && hypot(w.shafts[0].x - to.x, w.shafts[0].z - to.z) < 0.4 && w.spot("PlaceKind_Glade")!.x == to.x)
+        for _ in 0..<30 { w.hear("Signal_Sunshaft", 0.9); live(&w, 2, a); #expect(w.shafts.allSatisfy { $0.on == 1 }) }; #expect(w.goal == to); var open = country("wood", Wood.self); let from = open.goal; open.hear("Signal_Sunshaft", 0.9); live(&open, 3, a); #expect(open.goal == from)
+    }
     @Test func theCloudRises() {
         let a = around("high", hour: 0); var h = country("high", High.self); h.hear("Signal_Cloud", 0); live(&h, 3, a); #expect(h.up == 0); h.hear("Signal_Cloud", 0.9); live(&h, 1, a); #expect(h.up > 0.05 && h.up < 0.9); live(&h, 30, a); #expect(h.up > 0.95 && h.giant > 0.9 && h.news == "Action_GreetTheGiant"); h.hear("Signal_Cloud", 0); live(&h, 12, a); #expect(h.up == 0 && h.giant == 0)
         var was = country("high", High.self); was.hear("Signal_Cloud", 0.9); #expect(was.up == 1)
