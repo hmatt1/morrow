@@ -296,7 +296,7 @@ public struct Encounter: Sendable {
         let f = actors[i].figure!, a = b.activity?.action ?? "", me = i == 0 && who != nil
         let w = world.wind.at(f.at.x, f.at.z), j = partner(i, b), awaited = telling.kept.awaited.contains(b.id); var s = Showing(being: b, now: clock); s.since = actors[i].since; s.wind = [w.x, w.z]; s.shut = awaited
         if me { s.touched = touched; s.listening = listening; s.breaking = telling.breaking; if s.breaking != nil, let g = beginning.goes { s.water = world.water(g[0], g[1]) } }
-        s.cue = cue(b); s.acts = s.cue?.go == nil; let with = j.flatMap { actors[$0].figure?.other }; s.other = s.cue != nil && !s.acts ? nil : with ?? .init(at: actors[i].you, head: world.eye.at, player: true)
+        s.cue = cue(b); s.acts = s.cue?.go == nil; s.spot = s.cue?.spot; let with = j.flatMap { actors[$0].figure?.other }; s.other = s.cue != nil && !s.acts ? nil : with ?? .init(at: actors[i].you, head: world.eye.at, player: true)
         s.see = s.cue.map { s.touched || s.listening ? world.eye.at : $0.see } ?? with?.head ?? (s.touched || s.listening || awaited || Self.comes.contains(a) || b.activity?.doer == MorrowCore.Seen.caretaker ? world.eye.at : world.sight)
         // A frown comes later. Now its eyes are open, and on us.
         if isNew(b) { s.being.signs = []; s.being.states = ["State_Delight": max(0.6, b.states["State_Delight"] ?? 0)]; s.see = world.eye.at }

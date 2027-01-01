@@ -153,16 +153,18 @@ extension Clay {
     static let print: Clay = {
         var m = Clay(); let c = Two(0x3f8468, 0x245c50); m.ball(V(0, 0.03, -0.12), V(0.3, 0.05, 0.3), c, fine: 9); for (x, z) in [(-0.27, 0.27), (0, 0.38), (0.27, 0.27)] { m.ball(V(x, 0.03, z), V(0.105, 0.05, 0.14), c, fine: 7) }; return m
     }()
-    /// Straw that somebody has scraped together: round an empty middle, 1 from there to its rim. done: how much of it there is, 0 to 1.
+    /// Straw that somebody has scraped together: a bowl, its rim at 1. done: how much of it there is, 0 to 1.
     static func nest(_ done: Double) -> Clay {
-        var m = Clay(), r = MorrowBeasts.Chance(11); let colors = [straw, cream, straw, apricot, leaf]
-        for i in 0..<15 { let a = r.next(0, 6.283), d = 0.75 * r.next().squareRoot(), b = r.next(0, 3.14), l = r.next(0.25, 0.45), y = r.next(0.02, 0.07), p = V(cos(a) * d, y, sin(a) * d), w = V(cos(b) * l, 0, sin(b) * l); if Double(i) / 15 < done * 1.4 { m.straw(p - w, p + V(0, 0.05, 0), p + w, 0.035, colors[i % 5]) } }
-        for _ in 0..<150 {
-            let from = r.next(0, 6.283), long = r.next(0.45, 1.15), up = r.next(), out = 0.8 + 0.24 * sin(up * 2.6) + r.next(-0.1, 0.1), y = 0.04 + 0.3 * up, tilt = r.next(-0.1, 0.12), stray = r.next() < 0.12 ? 0.16 : 0.03, c = colors[Int(r.next() * 5) % 5]
-            // It is begun on one side, and the last gap is closed in front, where one sees it.
-            if abs(atan2(sin(from + long / 2 + .pi / 2), cos(from + long / 2 + .pi / 2))) > done * 3.4 { continue }
+        var m = Clay(), r = MorrowBeasts.Chance(11); let old = Two(0xe9b04e, 0x9c5a3c), colors = [straw, old, cream, straw, old, straw, cream, straw, old, straw, leaf]
+        // What lies in its middle, this way and that, and the more of it there is the less grass comes through.
+        for i in 0..<46 { let a = r.next(0, 6.283), d = 0.62 * r.next().squareRoot(), b = r.next(0, 3.14), l = r.next(0.2, 0.4), y = r.next(0.03, 0.09), p = V(cos(a) * d, y, sin(a) * d), w = V(cos(b) * l, 0, sin(b) * l); if Double(i) / 46 < done * 1.3 { m.straw(p - w, p + V(0, 0.04, 0), p + w, 0.026, colors[i % 11]) } }
+        // Its wall: layer upon layer, each a little further out, and every straw a little askew. Some stick out.
+        let many = 330; for i in 0..<many {
+            let up = Double(i) / Double(many), from = r.next(0, 6.283), long = r.next(0.35, 0.95), thick = r.next(-1, 1), out = 0.7 + 0.2 * up.squareRoot() + 0.13 * thick * (1 - 0.35 * up), y = 0.03 + 0.4 * up * (1 - 0.25 * thick * thick), tilt = r.next(-0.07, 0.09), stray = r.next() < 0.1 ? r.next(0.08, 0.24) : 0.015, c = colors[Int(r.next() * 11) % 11]
+            // It is begun at the back, grows to both sides, and the last gap is closed in front, where one sees it.
+            let gone = abs(atan2(sin(from + long / 2 + .pi / 2), cos(from + long / 2 + .pi / 2))); if gone > done * 3.5 || (done < 0.9 && up > 0.35 + 0.9 * done - gone * 0.16) { continue }
             func at(_ a: Double, _ o: Double, _ h: Double) -> V { V(cos(a) * o, max(0.02, h), sin(a) * o) }
-            m.straw(at(from, out + stray, y - tilt), at(from + long / 2, out / cos(long / 2), y + 0.02), at(from + long, out + stray * 0.6, y + tilt), 0.033, c)
+            m.straw(at(from, out + stray, y - tilt), at(from + long / 2, out / cos(long / 2), y + 0.02), at(from + long, out + stray * 0.4, y + tilt), r.next(0.02, 0.031), c)
         }
         return m
     }

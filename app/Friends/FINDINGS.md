@@ -55,3 +55,45 @@ Over a million stories `homes.py` and this count the same of everything, down to
 - After an egg the two went on playing within a second, and nobody could have read that there was one.
 - `@ObservationIgnored` takes one variable a line.
 - A ball that lies beside three signs is a fourth one.
+
+### B6. What the first two simulators and the pictures showed
+
+- **They never looked at the same time.** The second simulator took five minutes to start, and a friend is waited for for five. Nothing was wrong with the radio: on the same Mac the test over real Bonjour passed.
+- **A listener or browser that fails was never begun again,** also on a phone. Now that is tried every two seconds for as long as anybody is looked for.
+- **Two orders in one picture** make a creature run to and fro: whoever moves the guest gives it one.
+- **A large guest beside ours hides it,** and is broader than the picture. So it stands behind, looks at us, and ours plays before it. A race with it goes away from us and back.
+- **Who longs looks out over the land,** whatever else it is told to look at. So a guest who looks back doesn't long yet.
+- **Two signs alike in a row** confuse whoever compares them with another phone. Now there are three different ones, and 3,360 rows instead of 4,096. In a full room with six phones to be seen at once two rows are the same once in
+  224 times, before it was once in 273; then the wrong touch meets nobody. The messages have version 2 since then, so an older build hears that it is older and never shows other signs.
+
+## C. For the page: what a visit does in a life
+
+L1 to L5 of LIFE.md are decided. This is the text as it is to stand in `docs/SIMULATION.md`, section 12, in the first list, right after the point "What is played is `Visits.playing`". Nothing there has to go for it.
+
+```markdown
+- **When it is played.** An event is told once it is over on both phones, and each world lives through it then. At a boundary, after Receiving, and as long as nothing is `playing`,
+  Resolving takes the next: of the visits by their `serial`, the first whose event number `eventsPlayed` + 1 is here, with what it was done with. It is an activity from now for
+  `lastedSeconds`. One that was Declined or Failed, or lasted 0 seconds, is an ended `Occurrence` at once, and the next is looked at in the same boundary. Nothing is asked again that both
+  phones have asked: no `onlyWhen`, no `declinedWhen`, no chance, and no duration is drawn.
+  - **What our pet is doing ends as it begins,** Interrupted or Completed as if an action with `occupiesOther` began. While something is `playing` Deciding writes no intent for it.
+  - **Our pet has died:** the event counts as played, and is an `Occurrence` that was Interrupted, without a `startSecond`. If it dies in the middle, it ends right there. An emergency goes on beside it.
+  - **Nobody else has a part in it.** Our pet gets what the action emits to its role, and our own thing what it emits to Thing. What goes to Bystanders or a Place is given to nobody, and
+    whoever else lives here notices nothing of it.
+  - **The guest is nowhere.** Where the place of a participant is asked for, it is that of our pet.
+- **Together on a visit** is together as at home, and is written by Learning in the same way. A bond that an event comes to (`bondTurns`) is written as the event is over, and never as it
+  begins. It ends by time once `bondsKeptDays` have gone by, at the first step whose end is that second or later, in every world by the same rule.
+```
+
+What followed from that in here: `Home` and `tools/tests/test_partners.py` ended a bond only after more than `bondsKeptDays`; now after exactly so many, as `learning.py` has it. What was L5 isn't for the page, since it says nothing
+of `Home`: it goes on keeping bonds of its own until `Home.says` can read them from the world, and is told of time together (`home.together`). That stands in LIFE.md.
+
+## D. For app/Beasts
+
+Romp, tumble, chase and race are acted out by app/Beasts, on a visit as at home. `VisitStage` only says where the two stand as it begins, where a race ends (`Cue.spot`) and for how much longer it goes on (`Cue.left`), and how one looks at it.
+Drawn with Umber, Whisk and Eddy beside Pip, one of them isn't hidden for long in any, but for this:
+
+- **`Action_ChaseTogether` with somebody large.** Both push the same ball, each round the place where it stood. Somebody as large as Umber then stands over it, and for seconds neither ball nor the small one is to be seen. On a visit the large one is
+  therefore only sent after the ball from behind (`VisitStage`, `if small`), and doesn't push it. At home two of such different size would still hide each other. What is missing: who is much larger than `other` waits until the small one has pushed,
+  and comes to the ball from the side away from `spot`, where the one who looks is.
+- **`Action_Race` with somebody large** runs across the picture, with ours in the nearer lane. Away from us and back, as with everybody else, somebody who needs so much room to turn comes across the other lane, and ours is behind it at the end.
+- **Who wins a race** isn't known before it is over (`didBetter` is worked out then), so `Performance.won` stays nil and both come in together. Who it was one sees right after, on the stage.

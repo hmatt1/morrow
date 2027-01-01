@@ -37,7 +37,7 @@ struct VisitLife {
     private(set) var touched = 0
     /// Somebody is called for, or here, or still on their way home.
     private(set) var isOn = false
-    /// Nobody is here yet: the day's own words wait.
+    /// Nobody is here yet, or the nest asks something: the day's own words wait.
     private(set) var isAlone = false
 
     @ObservationIgnored private var hosting: Hosting?
@@ -61,6 +61,7 @@ struct VisitLife {
     @ObservationIgnored private var isStill = false
     @ObservationIgnored private var isAuto = false
     @ObservationIgnored private var said: [String] = []
+    @ObservationIgnored private var began = Date()
 
     // ---- The game begins ----
 
@@ -90,12 +91,13 @@ struct VisitLife {
         guard canCall(being), let life = VisitLife.own, var kept else { return }
         let pet = life.pet(being, kept.home.worldKey)
         if !kept.home.ours.contains(pet.parent.key) { kept.home.ours.append(pet.parent.key); kept.home.learn([Lineage(key: pet.parent.key, foundedIn: kept.home.worldKey)]); self.kept = kept }
-        let radio = Nearby(); nearby = radio; isOn = true; over = nil; unsaved = false; form = nil; seed &+= 1
+        var patience = Patience(); if isAuto { patience.looking = 3600; patience.signs = 3600 } // another simulator can take minutes to get up
+        let radio = Nearby(patience: patience); nearby = radio; began = Date(); isOn = true; over = nil; unsaved = false; form = nil; seed &+= 1
         var h = Hosting(kept.home, pet: pet, mind: life.mind(seed, isAuto), clock: Self.now); let asks = h.pass(to: t, clock: Self.now) + h.call(); hosting = h; run(asks); tell()
         Task { [weak self] in
             for await news in radio.news {
                 guard let self, self.nearby === radio else { return }
-                switch news { case .isNotAllowed(let no): self.hosting?.isNotAllowed(no); self.tell(); case .meeting(let one): self.with { $0.hear(one) } }
+                switch news { case .isNotAllowed(let no): self.hosting?.isNotAllowed(no); self.tell(); case .notes(let what): if self.isAuto { Self.tell("radio after \(String(format: "%.1f", Date().timeIntervalSince(self.began))) s: \(what)") }; case .meeting(let one): self.with { $0.hear(one) } }
             }
         }
     }
@@ -183,16 +185,19 @@ struct VisitLife {
     private func tell(_ name: String? = nil) {
         if let name { self.name = name }; guard let h = hosting else { return }
         let w = unsaved ? VisitWords.standard.line("unsaved", name: self.name, guest: h.guest?.name) : VisitWords.standard.line(h, name: self.name), l = Encounter.Line(says: w.says, small: w.small), all = VisitWord.all(h)
-        let alone: Bool = switch h.part { case .calling, .signs, .coming: true; default: false }
+        // Also while the nest asks something: then there is one thing to decide, and nothing else to be touched.
+        let alone: Bool = switch h.part { case .calling, .signs, .coming: true; default: h.doing == nil && !h.isAway && [.begun, .theirs, .ours].contains(h.nest) }
         if l != line { line = l; hasNews = true }; if all != words { words = all; hasNews = true }; if alone != isAlone { isAlone = alone; hasNews = true }
     }
 
     // ---- Two simulators on one Mac ----
 
+    /// At once, and not when a buffer is full.
+    private static func tell(_ s: String) { FileHandle.standardOutput.write(Data(("visit: " + s + "\n").utf8)) }
     /// Does what two children would do, and says so, each thing once.
     private func plays() {
         guard let h = hosting else { return }
-        func note(_ s: String) { if !said.contains(s) { said.append(s); FileHandle.standardOutput.write(Data(("visit: " + s + "\n").utf8)) } }
+        func note(_ s: String) { if !said.contains(s) { said.append(s); Self.tell(s) } }
         if h.isNotAllowed { note("not allowed") }
         switch h.part {
         case .calling: note("calls")

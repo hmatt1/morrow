@@ -14,6 +14,8 @@ public actor Nearby {
         case meeting(Meeting.News)
         /// The player has said no to the local network, now or long ago. Only Settings can change that. `false` once it works after all.
         case isNotAllowed(Bool)
+        /// What listener, browser and calls come to, in words, for whoever looks for a mistake. Never for a player.
+        case notes(String)
     }
 
     /// What happens, in its order. For one reader.
@@ -33,6 +35,8 @@ public actor Nearby {
     private static let rings = 8.0
     private var lines: [Meeting.Line: NWConnection] = [:], last = 0
     private var isNotAllowed = false
+    /// The name we are to be found under, as long as we look, and not before when something that failed is begun again.
+    private var lookingAs: String?, next = 0.0
     private let began = ContinuousClock.now
     /// For tests without Bonjour: who listens at which port of this very machine.
     private let isOnOneMachine: Bool
@@ -90,37 +94,63 @@ public actor Nearby {
         tcp.connectionTimeout = Int(Self.rings)
         tcp.connectionDropTime = 10
         let all = NWParameters(tls: nil, tcp: tcp)
+        #if targetEnvironment(simulator)
+        all.includePeerToPeer = false // it has no Wi-Fi of its own, and goes over the network of the Mac
+        #else
         all.includePeerToPeer = !isOnOneMachine
+        #endif
         all.prohibitedInterfaceTypes = [.cellular]
         return all
     }
 
     private func look(as name: String) {
         stopLooking()
+        lookingAs = name
         startClock()
-        guard let listener = try? NWListener(using: parameters()) else { return }
+        note("looks as \(name)")
+        begin()
+    }
+    /// Whatever isn't there yet, or has failed: a phone that comes out of a pocket can find both gone.
+    private func begin() {
+        guard let name = lookingAs else { return }
+        next = now + 2
+        if listener == nil { listen(as: name) }
+        if browser == nil, !isOnOneMachine { browse() }
+    }
+
+    private func listen(as name: String) {
+        let listener: NWListener
+        do { listener = try NWListener(using: parameters()) } catch { return note("no listener: \(error)") }
         // The name of the phone is nobody's business: a number from true chance, another one each time.
         if !isOnOneMachine { listener.service = NWListener.Service(name: name, type: Self.service) }
         listener.newConnectionHandler = { [weak self] connection in self?.assumeIsolated { $0.take(connection, calling: nil) } }
+        listener.serviceRegistrationUpdateHandler = { [weak self] change in self?.assumeIsolated { $0.note("listener, in Bonjour: \(change)") } }
         listener.stateUpdateHandler = { [weak self, weak listener] state in
             self?.assumeIsolated { me in
+                guard let listener, me.listener === listener else { return }
+                me.note("listener \(state), port \(listener.port.map { "\($0)" } ?? "none")")
                 switch state {
-                case .ready: if me.isOnOneMachine, let port = listener?.port { Self.machine.listens(name, port) } else { me.allowed(true) }
+                case .ready: if me.isOnOneMachine, let port = listener.port { Self.machine.listens(name, port) } else { me.allowed(true) }
                 case .waiting(let error): me.noticed(error)
-                case .failed(let error): me.noticed(error); me.listener = nil
+                case .failed(let error): me.noticed(error); listener.cancel(); me.listener = nil
                 default: break
                 }
             }
         }
-        listener.start(queue: queue)
         self.listener = listener
-        if isOnOneMachine { return }
+        listener.start(queue: queue)
+    }
+
+    private func browse() {
         let browser = NWBrowser(for: .bonjour(type: Self.service, domain: nil), using: parameters())
-        browser.stateUpdateHandler = { [weak self] state in
+        browser.stateUpdateHandler = { [weak self, weak browser] state in
             self?.assumeIsolated { me in
+                guard let browser, me.browser === browser else { return }
+                me.note("browser \(state)")
                 switch state {
                 case .ready: me.allowed(true)
-                case .waiting(let error), .failed(let error): me.noticed(error)
+                case .waiting(let error): me.noticed(error)
+                case .failed(let error): me.noticed(error); browser.cancel(); me.browser = nil
                 default: break
                 }
             }
@@ -129,16 +159,18 @@ public actor Nearby {
             self?.assumeIsolated { me in
                 me.ends = [:]
                 // If a name was taken Bonjour has added something to it. Ours are always 24 letters long.
-                for case .service(let name, _, _, _) in results.map(\.endpoint) { me.ends[String(name.prefix(24))] = results.first { $0.endpoint.isNamed(name) }?.endpoint }
+                for result in results { if case .service(let name, _, _, _) = result.endpoint { me.ends[String(name.prefix(24))] = result.endpoint } }
+                me.note("found " + (results.isEmpty ? "nobody" : results.map { "\($0.endpoint) over \($0.interfaces.map(\.name).sorted())" }.sorted().joined(separator: ", ")))
                 me.run(me.meeting.found(Array(me.ends.keys), at: me.now))
             }
         }
-        browser.start(queue: queue)
         self.browser = browser
+        browser.start(queue: queue)
     }
 
     /// As soon as the friend is there: looking for others slows down what the two tell each other.
     private func stopLooking() {
+        lookingAs = nil
         listener?.cancel(); listener = nil
         browser?.cancel(); browser = nil
         for one in calls.values { one.connection.cancel() }
@@ -165,6 +197,7 @@ public actor Nearby {
         connection.stateUpdateHandler = { [weak self, weak connection] state in
             self?.assumeIsolated { me in
                 guard let connection else { return }
+                me.note("line \(line) \(name == nil ? "from" : "to") \(connection.endpoint): \(state)")
                 switch state {
                 case .ready:
                     if let name { guard me.calls[name]?.connection === connection else { return connection.cancel() }; me.calls[name] = nil }
@@ -205,6 +238,7 @@ public actor Nearby {
         timer.setEventHandler { [weak self] in
             self?.assumeIsolated { me in
                 if me.isOnOneMachine { me.run(me.meeting.found(Self.machine.names, at: me.now)) }
+                if me.lookingAs != nil, me.now >= me.next { me.begin() }
                 me.run(me.meeting.tick(at: me.now))
             }
         }
@@ -212,6 +246,7 @@ public actor Nearby {
         clock = timer
     }
 
+    private func note(_ what: String) { tell.yield(.notes(what)) }
     /// There is no way to ask whether the player allows it. It shows as this error while looking (TN3179).
     private func noticed(_ error: NWError) { if case .dns(let code) = error, code == -65570 { allowed(false) } }
     private func allowed(_ isAllowed: Bool) {
@@ -219,10 +254,6 @@ public actor Nearby {
         isNotAllowed = !isAllowed
         tell.yield(.isNotAllowed(isNotAllowed))
     }
-}
-
-extension NWEndpoint {
-    fileprivate func isNamed(_ name: String) -> Bool { if case .service(name, _, _, _) = self { true } else { false } }
 }
 
 /// Stands in for Bonjour where two meet on one machine.

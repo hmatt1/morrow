@@ -172,12 +172,12 @@ extension Home {
         var a = home()
         _ = visited("v1", &a, at: 0)
         _ = a.hear(told("v1", 1), at: 0)
-        a.passTime(to: 21 * day)
+        a.passTime(to: 21 * day - 1)
         #expect(a.bonds.partners(of: "a1", dead: []) == ["b1"])
         a.together("a1", "b1", at: 20 * day, apartSecond: 19 * day)
-        a.passTime(to: 41 * day)
+        a.passTime(to: 41 * day - 1)
         #expect(a.bonds.partners(of: "a1", dead: []) == ["b1"])
-        a.passTime(to: 41 * day + 1)
+        a.passTime(to: 41 * day)
         #expect(a.bonds.partners(of: "a1", dead: []) == [] && a.bonds.turns("a1", "b1") == 2)
     }
     @Test func nobodyIsToldOfAPetThatIsntThere() {

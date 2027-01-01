@@ -57,6 +57,8 @@ public struct Hosting: Sendable {
     public private(set) var isAway = false
     /// What the two are at, and since when.
     public private(set) var doing: (begun: Begun, since: Double)?
+    /// For how many more seconds ours is at it, by what it has in mind now. The other one can stop sooner.
+    public var goesOnFor: Double? { doing.map { max(0, Double(until) - (time - $0.since)) } }
     public private(set) var moment: (what: Glimpse, since: Double)?
     /// Eggs that began on this visit, for life to take.
     public private(set) var eggs: [Offspring] = []

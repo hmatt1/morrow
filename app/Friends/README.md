@@ -9,6 +9,7 @@ like each other, and if both players say yes there is an egg in each home. No ac
 | ... `Hosting` in there | A whole visit as the app goes through it: what comes in from the radio and the player, what is to be done, and what one sees and reads | the same |
 | `Sources/MorrowNearby` | The radio: Network framework, and CryptoKit for the locks. Empty everywhere else | iOS 18, macOS 15 |
 | `tools/golden.py` | Takes the rules from the ontology, and writes what the tests compare with | `uv run python app/Friends/tools/golden.py` |
+| [LIFE.md](LIFE.md), `tools/life.py` | What a life gets from a visit and what it makes of it, with examples for both simulations | the same |
 
 What was found wrong or unclear on the page is in [FINDINGS.md](FINDINGS.md).
 
@@ -21,17 +22,17 @@ Nobody sees a list of devices, a code to type or a dialog of ours. Everything ha
 | 1 | The creature looks out to the edge of the land | "Is somebody there? Your friend has to call, too." | Both call for a friend, on the page of the family: **Call a friend** |
 | 2 | The very first time the iPhone asks whether the game may find devices nearby | The iPhone's own question, with our line in it (below) | Touch **Allow** |
 | 3 | Three signs in the grass: a moon, a snail, a leaf. The friend's phone has them, too | "Does your friend see the same three? Then touch them, both of you." | Look at both screens, and touch |
-| 4 | Footprints come in from the edge, up to the signs. They are the friend's hand, if that was quicker | "Somebody has been at these three." | Nothing |
+| 4 | Footprints come in from the edge, up to the signs. They are the friend's hand, if that was quicker | "Somebody has touched these three. Was it your friend? Then touch them, too." | Nothing |
 | 5 | **The friend's creature walks in**, looks round and sniffs. Yours goes to meet it, or hides first | Its name, once | Watch. Everything else works as always |
 | 6 | They romp, chase a ball, race. Each does what it likes, and can say no | | Throw the ball, cheer, or just look |
-| 7 | When the two have come to like each other, one of them begins to scrape together a nest | "They could have an egg. Would you like that?" | Lay a finger on the nest, or don't |
-| 8 | The nest waits, half done, until the friend's finger is there, too. Then it is whole on both screens | "Your friend would like it, too." / "Waiting for your friend." | |
+| 7 | When the two have come to like each other, one of them begins to scrape together a nest | "There would be room for an egg in it." | Lay a finger on the nest, or don't |
+| 8 | The nest waits, half done, until the friend's finger is there, too. Then it is whole on both screens | "The other half is for you." / "Half a nest. It waits for your friend." | |
 | 9 | An egg lies in it. There is one in the other home as well: a brother or a sister | | |
 | 10 | The friend's creature goes home the way it came, and looks back once. Yours looks after it | | **Goodbye**, or just put the phone away |
 
 **Somebody else is near, too?** Then there are several rows of signs. Each pair of phones has its own, so the right ones are those on the friend's phone.
 
-**Why the signs.** They are how both know that it is them, and nobody in between: out of 4,096 rows somebody would have to guess the right one. They
+**Why the signs.** They are how both know that it is them, and nobody in between: out of 3,360 rows somebody would have to guess the right one. No sign stands twice in a row. They
 are things a child has a word for, and can be told apart without colors: `Signs.all`. With VoiceOver they are read out ("moon, snail, leaf"), and
 the friends can say them to each other.
 
@@ -46,16 +47,16 @@ Our line for it: "Your friend sits beside you, and their beast would like to com
 | 2, and the player said no | `isNotAllowed(true)`. Only the iPhone's Settings can change that | "Your iPhone doesn't let us look for your friend. You can allow it in Settings, under Local Network." with a way there |
 | 3, one touches the wrong signs | Nothing was told of anybody. That row goes and comes back with other signs | Another row |
 | 3, one of them goes away | That row is gone after some seconds | The signs fade |
-| 3, one has an older game | `over(.friendsIsOlder)` or `over(.oursIsOlder)` | "Your friend needs the new version of the game first." / "You need ..." |
+| 3, one has an older game | `over(.friendsIsOlder)` or `over(.oursIsOlder)` | "Your friend's game is older than yours. It has to catch up first." / "Your friend has a newer game than you." |
 | 5 to 9, a call, the home button, a pocket | `away`. The visit goes on for two minutes as if nothing had been. Then `back`, and everything that was said meanwhile gets there | The guest sits down and looks out over the land. It gets up again when they are back |
 | 5 to 9, for longer, or the app ended | `over(.lost)`. That visit is over for good. Another one begins with new signs | The guest goes home |
 | 6, in the middle of a game | It didn't happen, unless both had agreed on it already. At worst one of the two remembers one romp more | They stop |
 | 8, only one has said yes | That yes ends with the visit. Nobody has an egg, and no place stays taken | The nest is gone. Next time they can try again |
-| 8, just as both say yes | Once one home has written down that both agreed, neither loses its egg. Whoever hasn't heard yet hears it the next time the two meet, also months later, and on another phone with the old save | "Your friend's phone has to tell yours. Meet again, and it will be there." |
+| 8, just as both say yes | Once one home has written down that both agreed, neither loses its egg. Whoever hasn't heard yet hears it the next time the two meet, also months later, and on another phone with the old save | "The egg is still on its way. Meet once more." The nest stays as long as that stands there |
 | 8, and it takes too long | The player can give up their own yes: the finger off the nest (`withdraw`). Only a yes that isn't final can be taken back | The nest falls apart |
 | 8, and there is no room at home | Nothing is told to the friend, and their yes goes on waiting. With room again one can still say yes in the same visit | "There is no room for another at home yet." |
 | 9, and the home has filled up meanwhile | Only after going on from an old save. The egg waits, as long as it takes | "There is an egg for you, as soon as there is room." |
-| anywhere, somebody plays tricks | `over(.disturbed)` | "Something was wrong there. Try again." |
+| anywhere, somebody plays tricks | `over(.disturbed)` | "Something came between them. One can call again." |
 
 What is really said is in `Sources/MorrowFriends/Resources/visit.json`; the sentences in these tables say what it is about. `Rehearsal` can play a visit up to each of these
 moments without a friend: `-visit romp` in the app, and `node app/tools/visit.mjs` for pictures of the land on a PC.
@@ -72,7 +73,7 @@ moments without a friend: `-visit romp` in the app, and `node app/tools/visit.mj
 | `app/Morrow/VisitLooks.swift` | An Appearance as a body to be drawn. Below that, looks, genes and eggs that stand in for app/Life |
 | `app/Morrow/VisitViews.swift` | The words, and what makes signs and nest something to touch, also for VoiceOver |
 
-When app/Life comes it has to bring: its own `Mind`; a `Hosting.Pet` with the real genome, looks and room; `Home` in its own save, and with it the end of `Shelf`; and it has to take
+**What a life has to do with all this is in [LIFE.md](LIFE.md).** When app/Life comes it has to bring: its own `Mind`; a `Hosting.Pet` with the real genome, looks and room; `Home` in its own save, and with it the end of `Shelf`; and it has to take
 `Hosting.eggs`, and play `home.nextToPlay()` instead of `Mind.lived`. `StandInMind`, `StandInFamily` and `Shelf` go then.
 
 ## What is called, and when
@@ -87,6 +88,7 @@ When app/Life comes it has to bring: its own `Mind`; a `Hosting.Pet` with the re
 
 | `news` | What to do |
 | --- | --- |
+| `.notes(text)` | Nothing. It is for whoever looks for a mistake |
 | `.isNotAllowed(true)` | Say so, and how to change it. `false`: it works after all |
 | `.meeting(.signs(found))` | Draw a row for each of `found`, by `signs.three`. `hasTouched` is the friend's hand. At a touch: `nearby.touch(found)` |
 | `.meeting(.met)` | `nearby.say([.arrives(Arrival(introduces: home.introduce(pet, looks: ...), ..., part: <16 bytes from true chance, as hex>))])` |
@@ -173,7 +175,9 @@ allowed to look around its network (programs started from Terminal are):
     NEARBY=1 swift test --package-path app/Friends --filter MorrowNearbyTests
 
 **Two simulators on one Mac** find each other like two phones, because they share its network. `gh workflow run ios.yml -f meet=true` lets two of them do that, until there is an egg
-in each, and puts one of them away for a moment (`-visit meet`). There is no
+in each, and puts one of them away for a moment (`-visit meet`). With `-f pictures=false` it is about half an hour shorter. Both have to be up before either
+calls: starting a simulator can take minutes, and a friend is waited for no longer than five. What listener, browser and calls come to is in `meet-a.txt` and `meet-b.txt` among the pictures, as
+`visit: radio after … s: …` (`News.notes`), and what the Mac itself sees of it in `meet-mac.txt`. If they never meet there are both screens and the systems' own logs as well. There is no
 peer-to-peer Wi-Fi there, and the iPhone's question never comes ([TN3179](https://developer.apple.com/documentation/technotes/tn3179-understanding-local-network-privacy)).
 
 **What only two real phones can show:**

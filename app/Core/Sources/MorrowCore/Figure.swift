@@ -139,7 +139,7 @@ public struct Figure: Sendable {
     /// Turns that way where it stands.
     mutating func turn(_ h: Double) { guard !turning, !going, abs(atan2(sin(h - heading), cos(h - heading))) > 0.3, !alive.isEmpty else { return }; turning = true; alive[0].go(at.x, at.z, speed: 0.5, near: 1, face: h) }
     /// How far before it its nose comes to the ground.
-    var reach: Double { beast?.reach ?? 0.6 }
+    public var reach: Double { beast?.reach ?? 0.6 }
     /// How much room it needs to each side.
     public var room: Double { out ? beast?.room ?? 0.3 : 0.25 }
     public var head: V3 { out ? beast?.head ?? at : at + V3(0, tall * 0.7, 0) }

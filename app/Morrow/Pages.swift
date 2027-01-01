@@ -174,7 +174,7 @@ private struct TheFamily: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             let t = d.text, family = d.game.seen.family, r = Roots(family)
-            Layer(color: .clear, seed: nil, wide: d.wide) { Title(says: t.one("family.title")); if family.count > 1 { Text(t.one("family.line")).quiet(d) } }.zIndex(1)
+            Layer(color: .clear, seed: nil, wide: d.wide) { Title(says: t.one("family.title")); CallAFriend(d: d); if family.count > 1 { Text(t.one("family.line")).quiet(d) } }.zIndex(1)
             if family.count < 2 {
                 Layer(color: Color(d.soil.layer(0)), seed: nil, wide: d.wide) {
                     if let b = d.game.being, b.hatched != nil { Nest(rx: 92, ry: 84, seed: 31, soil: d.soil) { Drawn(game: d.game, shot: .body(b.id, now: d.game.seen.now), fits: true) }.frame(maxWidth: .infinity).padding(.vertical, 14).accessibilityHidden(true) }
@@ -191,7 +191,6 @@ private struct TheFamily: View {
                 Layer(color: Color(d.soil.layer(0)), seed: nil, wide: d.wide) { if let f = oldest(family), let n = f.name { Text(Beginning.of(f.country ?? d.game.country).before.replacingOccurrences(of: "{name}", with: n)).quiet(d, 16).frame(maxWidth: 260, alignment: .leading).padding(.leading, 60) } }
                 if family.contains(where: \.died) { Layer(color: Color(d.soil.layer(4)), seed: 14, wide: d.wide) { Text(t.one("family.asleep")).quiet(d).padding(.top, 18) } }
             }
-            CallAFriend(d: d)
         }
     }
     /// The first one here, if nobody knows who came before.

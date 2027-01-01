@@ -11,6 +11,8 @@ public struct Beside: Sendable {
         public var action: String?, with: EntityID?, thing: EntityID?
         /// Whether it does that itself, or the other one does it with it.
         public var itself = true
+        /// The place that belongs to it, such as the end of a race, and for how many more seconds it goes on, if anybody knows.
+        public var spot: V3?, left: Double?
         /// Where it is to be and how fast it goes there, and which way it looks then.
         public var go: (x: Double, z: Double, speed: Double)?, face: Double?
         /// What it looks at and where its nose is, and which way it looks out for somebody.
@@ -26,6 +28,11 @@ public struct Beside: Sendable {
     public var also: [SIMD4<Double>] = []
     /// How much from above all of it is seen, if not as always.
     public var pitch: Double?
+    /// Something small is what it is all about, and the camera goes there: to what, from how far off, and how much higher the eye looks. Then nobody
+    /// else has to be in the picture as a whole.
+    public var close: (at: V3, far: Double, rise: Double)?
+    /// Whoever comes or goes is waited for as soon as they are this near to the middle of the clearing, and no longer. Ours always is.
+    public var waits = 4.2
     /// The ball isn't drawn: signs are compared, and it could be taken for one.
     public var hidesBall = false
     /// What moves plants aside, and what presses them down, as in `Cast`.
@@ -35,7 +42,7 @@ public struct Beside: Sendable {
     /// Somebody as they are in this: what they do is what they are told here.
     func played(_ b: Being, _ now: Second) -> Being {
         guard let c = cues[b.id], b.hatched != nil, b.death == nil else { return b }
-        var b = b; b.activity = c.action.map { MorrowCore.Activity(id: -1 - $0.utf8.reduce(0) { ($0 &* 31 &+ Int($1)) & 0xffff }, action: $0, doer: c.itself ? b.id : c.with ?? b.id, other: c.itself ? c.with : b.id, thing: c.thing, began: now, ends: now + 99) }; return b
+        var b = b; b.activity = c.action.map { MorrowCore.Activity(id: -1 - $0.utf8.reduce(0) { ($0 &* 31 &+ Int($1)) & 0xffff }, action: $0, doer: c.itself ? b.id : c.with ?? b.id, other: c.itself ? c.with : b.id, thing: c.thing, began: now, ends: now + Second(max(0, c.left ?? 99).rounded())) }; return b
     }
 }
 
@@ -45,7 +52,8 @@ extension Feelings {
 }
 extension Figure {
     mutating func follow(_ c: Beside.Cue) {
-        if let g = c.go, hypot(g.x - at.x, g.z - at.z) > 0.3 { go(g.x, g.z, speed: g.speed, near: 0.15, face: c.face); return }
+        // Somebody broad can't turn on the spot. Sent to a point they would run round it, so for them it is enough to be about there.
+        let least = max(0.3, room * 0.9); if let g = c.go, hypot(g.x - at.x, g.z - at.z) > least { go(g.x, g.z, speed: g.speed, near: least > 0.3 ? least * 0.9 : 0.15, face: c.face); return }
         if going { stop() }; if let f = c.face { turn(f) }
     }
 }
@@ -60,8 +68,11 @@ extension Encounter {
 
     /// The camera goes back as far as it has to, so that all of it is in the picture. Whoever is still at its edge, or there again, isn't waited for.
     func hold(_ b: Beside, _ c: inout Cast) {
+        if let k = b.close {
+            c.focus = k.at; c.wide = 1; c.reach = 2.4; c.speed = 0; c.lens = .init(near: k.far, pitch: b.pitch ?? 0.12, slack: 0.05, lead: 0, rise: k.rise, side: world.place.side, aside: 0); return
+        }
         let e = world.eye, o = clearing, all = b.also + crowd.enumerated().flatMap { i, f -> [SIMD4<Double>] in
-            if i == 0 { return [SIMD4(f.at.x, f.at.y + f.tall * 0.4, f.at.z, max(f.front, -f.behind) * 0.9)] }; if hypot(f.at.x - o.x, f.at.z - o.z) > 4.2 { return [] }
+            if i == 0 { return [SIMD4(f.at.x, f.at.y + f.tall * 0.4, f.at.z, max(f.front, -f.behind) * 0.9)] }; if hypot(f.at.x - o.x, f.at.z - o.z) > b.waits { return [] }
             let r = min((f.right - f.left) / 2, f.tall * 0.5) * 0.8; return [f.front - r * 0.6, f.behind + r * 0.6].map { SIMD4(f.at.x + sin(f.heading) * $0, f.at.y + f.tall * 0.4, f.at.z + cos(f.heading) * $0, r) }
         }
         func far(_ way: V3) -> (Double, Double) { let l = all.map { dot(V3($0.x, $0.y, $0.z), way) }; return (zip(l, all).map { $0 - $1.w }.min()!, zip(l, all).map { $0 + $1.w }.max()!) }

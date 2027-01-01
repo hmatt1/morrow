@@ -84,6 +84,15 @@ public struct Home: Codable, Sendable, Equatable {
             .filter { child in !deliveries.contains { $0.childKey == child.childKey } }
     }
 
+    /// What a life has to be told of an egg, before it may ask for it (LIFE.md): the whole pairing, the other home's seal and our own. With these any save of
+    /// this world takes it, also one that has never heard of it. Nil as long as it isn't final.
+    public func approval(of childKey: String) -> (approves: Pairing, seal: String, returnsSeal: String)? {
+        guard let pairing = pairings.first(where: { $0.child(of: our($0).homeKey)?.childKey == childKey }),
+            let theirs = settled.first(where: { $0.offerKey == our(pairing).offerKey && $0.became == .final })?.seal
+        else { return nil }
+        return (pairing, theirs, pairing.seal(with: secret))
+    }
+
     /// Whether two can have young together: by what both bring and nothing else, because that is what stays for anybody to look at, and by all
     /// that is known here by now. And whether everything they carry can be read.
     private func fits(_ one: Offer, _ other: Offer, _ book: Book) -> Bool {
