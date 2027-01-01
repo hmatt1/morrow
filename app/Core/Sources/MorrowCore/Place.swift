@@ -152,7 +152,7 @@ public struct Place: Sendable {
 
     /// Solid things first, then the sky behind them, then clouds, which say their own depth.
     private mutating func finish(_ list: [[Double]], grass: Bool) {
-        for (kind, mesh) in Mesh.things + [("Cloth", .sheet(Cloth.n)), ("Seed", .seed), ("Bird", .bird), ("Sitting", .sitting), ("Egg", .egg)] { props[kind] = meshes.count; meshes.append(mesh) }
+        for (kind, mesh) in Mesh.things + Mesh.gifts + [("Cloth", .sheet(Cloth.n)), ("Seed", .seed), ("Bird", .bird), ("Sitting", .sitting), ("Egg", .egg)] { props[kind] = meshes.count; meshes.append(mesh) }
         if grass { after.append(Item(.grass)) }
         after += [Item(.sky), Item(.clouds)]
         // Heaps of balls with a flat floor. Each: where round us, how far, how high, how broad, how tall.

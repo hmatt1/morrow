@@ -39,6 +39,8 @@ struct Load: Sendable {
     private let body: (skin: any MTLBuffer, poses: any MTLBuffer, indices: any MTLBuffer, count: Int, many: Int)
     /// What only one country has.
     private let scenes: Scenes
+    /// Whoever lives there.
+    let creatures: CreatureRenderer
     private var turn = 0, here: Here?, looks: [String: any MTLRenderPipelineState] = [:], screen: Screen?
 
     private struct Drawn { let corners: any MTLBuffer, indices: any MTLBuffer, count: Int }
@@ -64,6 +66,7 @@ struct Load: Sendable {
         // One more than are on their way at once, for a picture that is drawn beside them, such as a portrait.
         told = try buffers(MemoryLayout<Frame>.stride); steps = try buffers(Tracks.n * Tracks.n * 2); moving = try buffers(Self.movingLength)
         scenes = try Scenes(device, library, Self.format, Self.depthFormat, atOnce: Self.atOnce + 1)
+        creatures = try CreatureRenderer(device, library, Self.format, Self.depthFormat, atOnce: Self.atOnce + 1)
     }
 
     // Memory.
@@ -144,8 +147,8 @@ struct Load: Sendable {
 
     // A picture.
 
-    /// Everything for one picture, into `to`.
-    func draw(_ p: Picture, to: any MTLTexture, clear: Bool = false) throws -> any MTLCommandBuffer {
+    /// Everything for one picture, into `to`. things: who is there, and what belongs to them.
+    func draw(_ p: Picture, _ things: [CreatureRenderer.Thing] = [], to: any MTLTexture, clear: Bool = false) throws -> any MTLCommandBuffer {
         guard let here else { throw Trouble("nowhere") }
         guard let commands = queue.makeCommandBuffer() else { throw Trouble("no command buffer") }
         let s = try screen(to.width, to.height)
@@ -161,6 +164,7 @@ struct Load: Sendable {
             blit.endEncoding()
         }
         try scenes.take(p, turn: turn)
+        try creatures.take(things, turn: turn)
         if p.shade { try cast(p, .still, into: shade, here, frame, commands) }
         try cast(p, .living, into: own, here, frame, commands)
         if let (e, mirrored, at) = try scenes.mirror(commands, p, width: to.width, height: to.height) { // whoever moves is in it, and what the country says
@@ -176,6 +180,7 @@ struct Load: Sendable {
         defer { e.endEncoding() }
         e.label = map.label; e.setDepthStencilState(solid); e.setCullMode(.none); e.setVertexBuffer(frame, offset: 0, index: 1)
         try scenes.cast(who, e)
+        if who == .living { try creatures.cast(e) }
         for item in p.items where item.shadow == who {
             if item.surface == .body { e.setRenderPipelineState(try look("body_shadow", nil)); drawBody(e); continue }
             guard let m = item.mesh.map({ here.meshes[$0] }) else { continue }
@@ -198,12 +203,17 @@ struct Load: Sendable {
         guard let e = commands.makeRenderCommandEncoder(descriptor: d) else { throw Trouble("no pass for the picture") }
         defer { e.endEncoding() }
         e.label = "picture"; try fill(e, p, p.items, here, frame, 0, samples: Self.samples); try scenes.paint(e, samples: Self.samples)
+        bind(e, here, frame, 0); e.setDepthStencilState(solid); try creatures.paintClear(e, samples: Self.samples, lamps: here.lamps)
     }
-    /// Draws these things, as they are seen in the frame that lies there.
-    private func fill(_ e: any MTLRenderCommandEncoder, _ p: Picture, _ items: [Item], _ here: Here, _ frame: any MTLBuffer, _ at: Int, samples: Int) throws {
+    /// What every shader looks at.
+    private func bind(_ e: any MTLRenderCommandEncoder, _ here: Here, _ frame: any MTLBuffer, _ at: Int) {
         e.setFrontFacing(.counterClockwise); e.setVertexBuffer(frame, offset: at, index: 1); e.setFragmentBuffer(frame, offset: at, index: 1)
         for (i, t) in [noise, here.land, here.tracks].enumerated() { e.setVertexTexture(t, index: i); e.setFragmentTexture(t, index: i) }
         for (i, t) in ([shade, own, here.cracks, here.plates] as [(any MTLTexture)?]).enumerated() where t != nil { e.setFragmentTexture(t, index: i + 3) }
+    }
+    /// Draws these things, as they are seen in the frame that lies there.
+    private func fill(_ e: any MTLRenderCommandEncoder, _ p: Picture, _ items: [Item], _ here: Here, _ frame: any MTLBuffer, _ at: Int, samples: Int) throws {
+        bind(e, here, frame, at); e.setDepthStencilState(solid); try creatures.paint(e, samples: samples, lamps: here.lamps)
         for item in items {
             e.setRenderPipelineState(try look(item.surface, here.lamps, samples)); e.setDepthStencilState(item.surface == .sky ? behind : solid)
             switch item.surface {
@@ -235,9 +245,9 @@ struct Load: Sendable {
     }
 
     /// One picture as an image. Waits until it is done. clear: where nothing is drawn one sees through.
-    func image(_ p: Picture, width w: Int, height h: Int, clear: Bool = false) throws -> CGImage {
+    func image(_ p: Picture, _ things: [CreatureRenderer.Thing] = [], width w: Int, height h: Int, clear: Bool = false) throws -> CGImage {
         let to = try Self.empty(device, Self.format, w, h, .renderTarget, .private, name: "image"), row = w * 4
-        let commands = try draw(p, to: to, clear: clear)
+        let commands = try draw(p, things, to: to, clear: clear)
         guard let out = device.makeBuffer(length: row * h, options: .storageModeShared), let blit = commands.makeBlitCommandEncoder() else { throw Trouble("no memory for an image") }
         blit.copy(from: to, sourceSlice: 0, sourceLevel: 0, sourceOrigin: MTLOriginMake(0, 0, 0), sourceSize: MTLSizeMake(w, h, 1), to: out, destinationOffset: 0, destinationBytesPerRow: row, destinationBytesPerImage: row * h)
         blit.endEncoding(); commands.commit(); commands.waitUntilCompleted()
