@@ -3,9 +3,35 @@
 Newest first. Each entry says what changes in the rules (`docs/SIMULATION.md` is the specification, and has all of it), in the data (read from the
 ontology, so nothing to do but read it) and in the code. Where nothing is said of code, none changed. The golden lives are for the newest entry.
 
+## 8. Partners in two homes (January 1)
+
+The last piece of part B of [app/Friends/LIFE.md](../app/Friends/LIFE.md): `BondTold`, and what a promise or a parting on a visit comes to. Section 9 (Partners in two homes) has the rules, and none has changed. No older golden life has either.
+
+**Receiving** (`visiting.BondTold`), in this order:
+
+1. Nothing at all if no Creature here, living or dead, has the key `bondWith`, or if one has the key `bondOf`.
+2. Whoever has the key `bondOf` nowhere here begins as an Outsider, also when nothing else comes of it.
+3. `hasDied`: `Passing` is now with today's local date, if it is empty and that one is the guest of no visit whose `serial` is that of this visit or higher.
+4. `bondTurns`, if higher than in our pet's Relation (none counts as 0). Without a Relation one begins, in which `metSecond`, `togetherSecond` and `apartSecond` are now. Odd, and none lasts: one begins now, and both seconds of being together are now. Even, and one lasts: it ends now. Else only the number is written, and a Relation
+   that never had a bond has no `bonds`. (`acting.comes_to`)
+5. Odd, and our pet lives: if it has `partnersAtOnce` others by now (who live, as far as is known), or the two are **known** to be kin within the highest `notWithin` of all actions that Begin a bond, it comes to the next number in the same second. That kinship isn't known is no reason. The other home hears of it from `Home`.
+
+**Learning** (`keep_company`)
+
+- With an Outsider it isn't the next number that counts but the one that was agreed on: the highest `bondTurns` among the events that were played with that guest, Completed, and of an action with the same `bond`, without the one that is `playing`. It is written if it is higher. Several that are over in one step go by their number.
+  Else it is as at home: the bond begins or ends at the start of the step, and a beginning is time together.
+- A bond ends by time for somebody elsewhere as for anybody, and not while either is known to be dead. That end is a death's.
+
+**Whether both live** (`rules.has_died`) is asked of `Death` and of `Passing`. So whoever hears of its partner's death is free in that second, and if the partner comes after all the bond lasts as it did. **The day of a loss** is for somebody elsewhere the `localDay` in `Passing`. (`feeling.days_of`)
+
+**Kinship** (`acting.related`) is now as in section 12 and in `tools/morrow_ontology/kinship.py`: it was too strict. Of the last generation that counts nobody asks any more who its parents are, and whoever is disputed has none that are known. Two who share somebody are kin even if something else isn't known. Among founders and their children it makes no difference.
+
+**Golden lives.** New is `partners-elsewhere`: a promise; somebody whose home tells of one partner too many; a child of Linnet's that is told of as its partner, before that visit begins; a death; an old partner nobody here has heard of; the one who had died comes alive, with an old word of the death after it, and the two part. An older bond with
+somebody else ends by time. Nobody planned that Pip and Linnet promise themselves to each other soon after Pip has heard of the death. They do by themselves, and the rules allow it then.
+
 ## 7. A visit is played, and remembered (January 1)
 
-The second piece of part B of [app/Friends/LIFE.md](../app/Friends/LIFE.md): what is under `VisitEvent` there, with L1 to L3. **Bonds come next:** until then a promise on a visit is played and leaves no bond, and `BondTold` raises. No older golden life has changed.
+The second piece of part B of [app/Friends/LIFE.md](../app/Friends/LIFE.md): what is under `VisitEvent` there, with L1 to L3. Bonds are in 8. No older golden life has changed.
 
 **When** (`stepper.next_boundary`): `endSecond` of `Visits.playing` is due like that of any activity.
 

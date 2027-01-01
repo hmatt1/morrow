@@ -658,9 +658,13 @@ class Look:
     def bond_of(self, who: int, toward: int) -> dict[str, Any] | None:
         """The bond that two have right now: the last one, while the number of turns is odd and both live."""
         two = (self.t["Relations"].get(who) or NOTHING).get(toward)
-        if two is None or not (two.get("bondTurns") or 0) % 2 or self.t["Death"].get(toward) is not None:
+        if two is None or not (two.get("bondTurns") or 0) % 2 or self.has_died(toward):
             return None
         return two["bonds"][-1]
+
+    def has_died(self, whom: int) -> bool:
+        """Whether somebody has, as far as anybody here knows: of whoever lives elsewhere only their home can say so."""
+        return self.t["Death"].get(whom) is not None or (self.t["Passing"].get(whom) or NOTHING).get("heardSecond") is not None
 
     def _heads(self, who: int, made: Entry) -> float | None:
         world, t = self.h.world, self.t

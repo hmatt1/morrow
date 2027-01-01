@@ -106,7 +106,7 @@ Then whatever waited for this visit is taken in, in the order in which it came.
 | odd | It goes on as it is | One begins now. `togetherSecond` and `apartSecond` are now, too |
 | even | It ends now | Only the number |
 
-If that makes one partner more than `partnersAtOnce`, or the two are close relatives by what is known here, it ends at once with the next number, and the other home has to hear that. `Home` does both. Whoever nobody here has heard of becomes
+If that makes one partner more than `partnersAtOnce`, or the two are known to be close relatives (not knowing is no reason), it ends at once with the next number, and the other home has to hear that. `Home` does both. Whoever nobody here has heard of becomes
 an Outsider with a key and nothing else, and a `Relation` in which every second is now. If `bondWith` isn't here, nothing happens.
 
 ### 3. `ThingBrought`
