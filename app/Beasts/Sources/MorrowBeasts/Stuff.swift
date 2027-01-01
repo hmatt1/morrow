@@ -41,6 +41,9 @@ public struct Stuff: Sendable {
 
     /// From its mesh, which is about as large as 1, to the world. Food gets smaller as it is eaten. Not for cloth, which has its corners.
     public var place: Rows { Rows(Bone(at: at, turned, size * (kind == .food ? much > 0.01 ? mix(0.35, 1, much) : 0 : 1))) }
+    /// The same in two: how it is turned (x, y, z, w), and how large it is by now.
+    public var turn: SIMD4<Double> { turned.v }
+    public var shown: Double { size * (kind == .food ? much > 0.01 ? mix(0.35, 1, much) : 0 : 1) }
     /// How high it is at a place, for whoever stands on it.
     func top(_ x: Double, _ z: Double, _ ground: Ground) -> Double { let d = hypot(x - at.x, z - at.z), g = ground.y(x, z); return d > size * 1.3 ? g : max(g, mix(g, ground.y(at.x, at.z) + high, smooth(size * 1.18, size * 0.86, d))) }
 

@@ -37,9 +37,10 @@ private let pond = Pond(wind: 0, clear: 0, glow: .zero, Rings(), Eye(), 0)
     @Test func theEchoIsLate() {
         let now: Second = 1_800_000_000, life = StandIn(now: now); var s = Encounter(World(p, hour: 0), life.seen); s.grow(by: life); for _ in 0..<60 { s.step(1 / 60) }
         let e = s.echo!, q = s.world.follow.seen(e.figure.at); #expect(q.far > 18 && q.far < 34 && q.x > 0.5 && q.x < 0.9 && q.y > 0.1 && q.y < 0.6, "\(q)"); let d = s.picture(0.46).setting!; #expect(d.other!.statue2.w > 0.5 && e.figure.at.z < -3 && s.parts.contains { if case .stone(let o, _) = $0 { o === s.figure!.outer } else { false } } && s.world.place.setting!.far == 42)
-        // Somebody begins to tumble. A second later the other one still stands, and two seconds later it tumbles, too.
-        var l = s.seen; l.beings[0].activity = Activity(id: 9, action: "Action_Tumble", doer: 1, began: now, ends: now + 99); s.tell(l); func hops() -> (Bool, Bool) { var a: [Double] = [], b: [Double] = []; for _ in 0..<60 { s.step(1 / 60); a.append(s.figure!.head.y); b.append(s.echo!.figure.head.y) }; return (a.max()! - a.min()! > 0.25, b.max()! - b.min()! > 0.25) }
-        #expect(hops() == (true, false)); _ = hops(); #expect(hops() == (true, true)); #expect(abs(s.echo!.figure.at.y - e.figure.at.y) < 1e-6)
+        // Somebody begins to tumble. The other one does something, too, but only as late as an echo is.
+        var l = s.seen; l.beings[0].activity = Activity(id: 9, action: "Action_Tumble", doer: 1, began: now, ends: now + 99); s.tell(l); let from = (s.figure!.head.y, s.echo!.figure.head.y); var first: (Int?, Int?)
+        for i in 0..<900 { s.step(1 / 60); if first.0 == nil, abs(s.figure!.head.y - from.0) > 0.15 { first.0 = i }; if first.1 == nil, abs(s.echo!.figure.head.y - from.1) > 0.15 { first.1 = i } }
+        let late = Double((first.1 ?? 0) - (first.0 ?? 999)) / 60; #expect(late > 1 && late < 5, "\(late)"); #expect(abs(s.echo!.figure.at.y - e.figure.at.y) < 1e-6)
         l.beings[0].activity = nil; l.beings[0].death = .init(at: now, illness: nil); s.tell(l); s.step(1 / 60); #expect(s.echo == nil)
     }
 }

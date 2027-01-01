@@ -228,7 +228,7 @@ extension Place {
     /// What every place has: the things somebody can have, the sky, and how a setting says where it is.
     init(_ c: Country, _ land: Land, _ s: Setting, heal: Double = 9, crust: Crust? = nil, clouds heaps: [(F4, F4)] = []) {
         self.init(c, land, crust); setting = s; tracks = Tracks(size: land.size, heal: heal)
-        for (kind, mesh) in Mesh.things + Mesh.gifts { props[kind] = meshes.count; meshes.append(mesh) }
+        for (kind, mesh) in Mesh.things + Mesh.gifts + [("Cloth", .sheet(Cloth.n))] { props[kind] = meshes.count; meshes.append(mesh) }
         after = [Item(.sky)] + (heaps.isEmpty ? [] : [Item(.clouds)]); clouds = heaps.isEmpty ? [(.zero, .zero)] : heaps // without any, the graphics card still takes no empty list
     }
 }
