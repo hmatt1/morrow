@@ -1,0 +1,28 @@
+# The mind (app/Life) on Linux: the same lives as in Python, to the last bit, and how the app asks it.
+name: Life
+
+on:
+  push:
+    paths: ["app/Life/**", "app/Core/**", "app/Beasts/**", ".github/workflows/life.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: life-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  life:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      # That they ran is asked of their own words, since a log can be cut short
+      - run: |
+          swift --version
+          for p in app/Life app/Life/InGame; do
+            ALL_LIVES=1 swift test -Xswiftc -O --package-path $p > tests.txt 2>&1 || { tr -cd '\11\12\40-\176' < tests.txt | grep -vE 'started\.$| passed after ' | tail -80; exit 1; }
+            tr -cd '\11\12\40-\176' < tests.txt | grep -E 'Test run with [1-9][0-9]* tests .*passed'
+          done
