@@ -2,6 +2,7 @@
 #   gh workflow run ios.yml --ref app                    tests the core, builds the app, starts it in the simulator, takes pictures
 #   gh workflow run ios.yml --ref app -f upload=true     builds it for the iPhone and sends it to TestFlight
 #   gh workflow run ios.yml --ref app -f meet=true       the first, and then two simulators find each other, and there is an egg in each
+#   ... -f meet=true -f pictures=false                   only that, in half an hour less
 # GitHub only offers to start a workflow that is on the main branch as well. What it is called and who signs it: app/App.xcconfig.
 name: iPhone
 
@@ -16,10 +17,10 @@ on:
         description: Let two simulators find each other
         type: boolean
         default: false
-      watched:
-        description: Run the core's tests a second time with somebody watching over memory (half an hour; before a release)
+      pictures:
+        description: Take all pictures
         type: boolean
-        default: false
+        default: true
 
 concurrency: iphone-${{ inputs.upload && 'upload' || github.ref }}     # branches needn't wait for each other, only uploads do
 
@@ -29,7 +30,7 @@ permissions:
 jobs:
   build:
     runs-on: xcode-27          # Apple only takes apps built with this one or a later one from April 2027
-    timeout-minutes: 90
+    timeout-minutes: 150
     env:
       XCODEGEN: 2.49.1
       XCODEGEN_SHA: 85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b
@@ -64,11 +65,23 @@ jobs:
             echo "$name=$(setting $name)" >> "$GITHUB_ENV"
           done
 
+      # First of all, since only a Mac can say whether the screens compile. An upload stops here as well
+      - name: Build it for the simulator
+        id: built
+        timeout-minutes: 20
+        run: |
+          set -o pipefail
+          xcodebuild -project app/Morrow.xcodeproj -scheme Morrow -configuration Release \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=arm64 ONLY_ACTIVE_ARCH=YES \
+            CODE_SIGNING_ALLOWED=NO > build.log 2>&1 || { grep -E "error:|FAILED" build.log | sort -u | head -60; tail -30 build.log; exit 1; }
+          grep -E "/(app|Core)/.*warning:" build.log | sort -u | head -40 || true
+
       - name: Test what has no screen
+        if: ${{ !cancelled() && steps.project.outcome == 'success' }}
         run: |
           swift --version
           # Once as it is, and once with somebody watching over memory, which costs about half a minute: what a Mac does there, no other system shows
-          WATCHED=(swift test --package-path app/Core --scratch-path "$RUNNER_TEMP/asan" --sanitize=address --skip thereIsRoomBesideTheMainThread) # which needs more stack itself
+          WATCHED=(swift test --package-path app/Core --scratch-path "$RUNNER_TEMP/asan" --sanitize=address)
           # Where it broke: the reports of our tests alone, since Apple's own tools fall over here too
           broke() {
             sleep 8; for f in $(ls -t ~/Library/Logs/DiagnosticReports/*.ips 2>/dev/null); do python3 - "$f" <<'END' || true
@@ -84,7 +97,7 @@ jobs:
             done
           }
           BAD=0; swift test --package-path app/Core || { BAD=1; broke; rm -f ~/Library/Logs/DiagnosticReports/*.ips; }
-          [ "${{ inputs.watched }}" != true ] || time "${WATCHED[@]}" > watched.txt 2>&1 || { BAD=1; grep -vE '^\[|started\.$|passed after' watched.txt | head -90 || true; tail -5 watched.txt; broke; }
+          time "${WATCHED[@]}" > watched.txt 2>&1 || { BAD=1; grep -vE '^\[|started\.$|passed after' watched.txt | head -90 || true; tail -5 watched.txt; broke; }
           exit $BAD
 
       - name: Test friends' visits
@@ -99,14 +112,10 @@ jobs:
 
       # Pictures also when a test fails: one wants to see them all the more then. Nothing is sent to TestFlight in that case
       - name: Start it in the simulator
-        if: ${{ !inputs.upload && !cancelled() && steps.project.outcome == 'success' }}
-        timeout-minutes: 50
+        if: ${{ inputs.pictures && !inputs.upload && !cancelled() && steps.built.outcome == 'success' }}
+        timeout-minutes: 60
         run: |
           set -o pipefail
-          xcodebuild -project app/Morrow.xcodeproj -scheme Morrow -configuration Release \
-            -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=arm64 ONLY_ACTIVE_ARCH=YES \
-            CODE_SIGNING_ALLOWED=NO > build.log 2>&1 || { grep -E "error:|FAILED" build.log | sort -u | head -60; tail -30 build.log; exit 1; }
-          grep -E "/(app|Core)/.*warning:" build.log | sort -u | head -40 || true
           APP="build/Build/Products/Release-iphonesimulator/$PRODUCT_NAME.app"
           /usr/libexec/PlistBuddy -c "Print :CFBundleDisplayName" -c "Print :MinimumOSVersion" -c "Print :DTSDKName" "$APP/Info.plist"
           ls "$APP" "$APP"/PlugIns/*; test -f "$APP/PlugIns/BeastsWidget.appex/BeastsLine.ttf"; test -f "$APP/default.metallib"; test -f "$APP/PrivacyInfo.xcprivacy"; test -f "$APP/Assets.car"
@@ -173,30 +182,57 @@ jobs:
           xcrun simctl ui "$PHONE" content_size large; xcrun simctl ui "$PHONE" increase_contrast disabled
           xcrun simctl terminate "$PHONE" "$ID"; xcrun simctl io "$PHONE" screenshot pictures/icon.png
 
-      # Two phones side by side, as far as one Mac can be that: both call for a friend, touch the same signs, and say yes to the nest (Visiting.swift, -visit meet)
+      # Two phones side by side, as far as one Mac can be that: both call for a friend, touch the same signs, and say yes to the nest (Visiting.swift, -visit meet).
+      # Starting the second simulator has taken eight minutes, and the app in it five. So both are up and have run the app once before anybody calls, they
+      # call at the same time, and wait for an hour. What the radio comes to is in meet-a.txt and meet-b.txt, and what this Mac sees of it in meet-mac.txt
       - name: Two simulators find each other
-        if: ${{ inputs.meet && !inputs.upload && !cancelled() && steps.project.outcome == 'success' }}
-        timeout-minutes: 20
+        if: ${{ inputs.meet && !inputs.upload && !cancelled() && steps.built.outcome == 'success' }}
+        timeout-minutes: 75
         run: |
           set -o pipefail
-          APP="build/Build/Products/Release-iphonesimulator/$PRODUCT_NAME.app"; ID="$PRODUCT_BUNDLE_IDENTIFIER"; test -d "$APP"; mkdir -p pictures
+          APP="build/Build/Products/Release-iphonesimulator/$PRODUCT_NAME.app"; ID="$PRODUCT_BUNDLE_IDENTIFIER"; mkdir -p pictures
+          say() { echo "after $SECONDS s: $*"; }
+          /usr/libexec/PlistBuddy -c "Print :NSBonjourServices:0" -c "Print :NSLocalNetworkUsageDescription" "$APP/Info.plist"
           PHONES=($(xcrun simctl list devices available | grep -E '^ +iPhone [0-9]+ ' | tail -2 | grep -oE '[0-9A-F-]{36}')); [ "${#PHONES[@]}" = 2 ]
           NAMES=(a b); LOOKS=(umber eddy)
-          for i in 0 1; do xcrun simctl boot "${PHONES[$i]}" 2>/dev/null || true; xcrun simctl bootstatus "${PHONES[$i]}" -b > /dev/null; xcrun simctl install "${PHONES[$i]}" "$APP"; done
+          look() { for i in 0 1; do xcrun simctl io "${PHONES[$i]}" screenshot "pictures/meet-${NAMES[$i]}-$1.png" > /dev/null 2>&1 || true; done; }
+          start() { # which of the two, then what the app is started with
+            local i=$1; shift; xcrun simctl launch --terminate-running-process --stdout="$PWD/pictures/meet-${NAMES[$i]}.txt" --stderr="$PWD/pictures/meet-${NAMES[$i]}-errors.txt" "${PHONES[$i]}" "$ID" "$@"
+          }
+          ended() { # whatever it was: how both screens look, what both said, and what the systems of both say about their network
+            local status=$?; [ $status = 0 ] && return; say "it failed"; look failed
+            for f in pictures/meet-a.txt pictures/meet-b.txt pictures/meet-a-errors.txt pictures/meet-b-errors.txt pictures/meet-mac.txt; do echo "== $f"; tail -n 60 "$f" || true; done
+            for i in 0 1; do xcrun simctl spawn "${PHONES[$i]}" launchctl list | grep "$ID" || echo "the app isn't running in ${NAMES[$i]}"
+              xcrun simctl spawn "${PHONES[$i]}" log show --last 15m --style compact --predicate "process == \"$PRODUCT_NAME\" OR process == \"mDNSResponder\"" 2> /dev/null | grep -iE 'bonjour|strange|policy|denied|nw_listener|nw_browser|error' | tail -n 400 > "pictures/meet-${NAMES[$i]}-log.txt" || true
+            done; exit $status
+          }
+          trap ended EXIT
+          for i in 0 1; do xcrun simctl boot "${PHONES[$i]}" 2> /dev/null || true; xcrun simctl bootstatus "${PHONES[$i]}" -b > /dev/null; say "${NAMES[$i]} is up"; xcrun simctl install "${PHONES[$i]}" "$APP"; done
+          for i in 0 1; do start $i -hour 0; for _ in $(seq 120); do grep -qx began "pictures/meet-${NAMES[$i]}.txt" && break; sleep 2; done; say "${NAMES[$i]} has run it once"; done
+          sleep 20
+          # What this Mac itself sees in Bonjour, meanwhile
+          dns-sd -B _strange-beasts._tcp > pictures/meet-mac.txt 2>&1 & MAC=$!
+          start 0 -visit meet -looks "${LOOKS[0]}" & A=$!; start 1 -visit meet -looks "${LOOKS[1]}" & B=$!; wait $A; wait $B; say "both call"
+
           both() { grep -q "^visit: $1" pictures/meet-a.txt && grep -q "^visit: $1" pictures/meet-b.txt; }
-          until_() { for _ in $(seq "$2"); do both "$1" && return 0; sleep 1; done; echo "::error::They never came to: $1"; tail -n 50 pictures/meet-?.txt; return 1; }
-          look() { for i in 0 1; do xcrun simctl io "${PHONES[$i]}" screenshot "pictures/meet-${NAMES[$i]}-$1.png"; done; }
-          for i in 0 1; do xcrun simctl launch --terminate-running-process --stdout="$PWD/pictures/meet-${NAMES[$i]}.txt" --stderr="$PWD/pictures/meet-${NAMES[$i]}-errors.txt" "${PHONES[$i]}" "$ID" -visit meet -looks "${LOOKS[$i]}"; done
-          until_ signs 60; look signs; until_ 'here is' 60; sleep 8; look here; until_ egg 240; sleep 4; look egg
+          until_() { # what both have to come to, and after how many seconds that won't come any more
+            local end=$((SECONDS + $2)) told=$SECONDS
+            until both "$1"; do
+              if grep -q '^visit: over' pictures/meet-a.txt pictures/meet-b.txt || [ $SECONDS -ge $end ]; then echo "::error::They never came to: $1"; return 1; fi
+              if [ $((SECONDS - told)) -ge 60 ]; then told=$SECONDS; say "waits for: $1"; tail -qn 1 pictures/meet-a.txt pictures/meet-b.txt; fi; sleep 2
+            done; say "both came to: $1"
+          }
+          until_ signs 900; look signs; kill $MAC || true; until_ 'here is' 300; sleep 10; look here; until_ egg 1200; sleep 6; look egg
           cat pictures/meet-a.txt pictures/meet-b.txt
           # The same three signs on both, and two children of one pairing
           said() { sed -n "s/^visit: $1 //p" "pictures/meet-$2.txt" | head -1; }
           [ "$(said signs a)" = "$(said signs b)" ]
-          A=$(said egg a); B=$(said egg b); [ "${A%/child/*}" = "${B%/child/*}" ] && [ "$A" != "$B" ]
-          # One of them is put away for a moment, and comes back
-          xcrun simctl launch "${PHONES[0]}" com.apple.Preferences; sleep 12; grep -q '^visit: away' pictures/meet-b.txt; xcrun simctl io "${PHONES[1]}" screenshot pictures/meet-b-away.png
-          xcrun simctl launch "${PHONES[0]}" "$ID"; for _ in $(seq 30); do grep -q '^visit: back' pictures/meet-b.txt && break; sleep 1; done; grep -q '^visit: back' pictures/meet-b.txt
-          echo "Two simulators met, and there is an egg in each" >> "$GITHUB_STEP_SUMMARY"
+          X=$(said egg a); Y=$(said egg b); [ "${X%/child/*}" = "${Y%/child/*}" ]; [ "$X" != "$Y" ]
+          # One of them is put away for a moment, and comes back. The other one says so
+          sees() { for _ in $(seq 60); do grep -q "^visit: $1" pictures/meet-b.txt && return 0; sleep 1; done; echo "::error::The other one never saw: $1"; return 1; }
+          xcrun simctl launch "${PHONES[0]}" com.apple.Preferences; sees away; xcrun simctl io "${PHONES[1]}" screenshot pictures/meet-b-away.png
+          xcrun simctl launch "${PHONES[0]}" "$ID"; sees back
+          say "done"; echo "Two simulators met, and there is an egg in each" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: ${{ !inputs.upload && !cancelled() }}
         with: { name: pictures, path: pictures, if-no-files-found: ignore, retention-days: 7 }
