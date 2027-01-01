@@ -63,7 +63,7 @@ public enum VisitWord: String, Sendable, CaseIterable {
         switch h.part {
         case .calling: h.isNotAllowed ? [.settings, .stop] : [.stop]
         case .signs, .coming: [.stop]
-        case .here: ([.begun, .theirs].contains(h.nest) && !h.isAway ? [.nest] : h.nest == .full && h.pet.hasRoom ? [.nest] : h.nest == .ours ? [.off] : []) + [.goodbye]
+        case .here: h.doing != nil || h.isAway ? [.goodbye] : ([.begun, .theirs].contains(h.nest) ? [.nest] : h.nest == .full && h.pet.hasRoom ? [.nest] : h.nest == .ours ? [.off] : []) + [.goodbye]
         case .over: []
         }
     }

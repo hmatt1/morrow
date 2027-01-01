@@ -4,7 +4,7 @@
 // 1. Each phone makes a key for this one connection, and says a print of it before it has seen the other's (Hello).
 // 2. Then each shows its key (Reveal). One that doesn't fit its print ends the connection.
 // 3. Out of all that was said both work out the same three signs. Somebody in between would have to show each of the two another key, and has
-//    committed to those before it knew theirs. So the signs on the two screens would differ, but for one time in 4,096.
+//    committed to those before it knew theirs. So the signs on the two screens would differ, but for one time in 3,360.
 // 4. Both players see that the signs are the same, and touch them. Until then nothing was told of anybody.
 
 /// Locks for one connection, made anew for each. Both directions have their own, and each message can be opened once, in its order.
@@ -21,14 +21,16 @@ public protocol Locks: Sendable {
     func secret() throws -> [UInt8]
 }
 
-/// Three signs that both phones show. Two that belong together show the same ones in the same order.
+/// Three signs that both phones show, all different. Two that belong together show the same ones in the same order.
 public struct Signs: Hashable, Sendable, CustomStringConvertible {
     /// What can be drawn: sixteen things a child can tell apart without colors, and has a word for.
     public static let all = ["sun", "moon", "star", "cloud", "leaf", "flower", "mushroom", "acorn", "shell", "feather", "egg", "drop", "snail", "bee", "fish", "flame"]
     public let three: [String]
     init(of said: [UInt8]) {
         let print = Sha256.digest(Array("beasts signs".utf8) + said)
-        three = [print[0] >> 4, print[0] & 15, print[1] >> 4].map { Signs.all[Int($0)] }
+        // Each is taken from those that are left, by four bytes of its own: so each of the 3,360 rows there are comes as often as any other.
+        var left = Signs.all
+        three = (0..<3).map { i in left.remove(at: Int(print[i * 4..<i * 4 + 4].reduce(UInt32(0)) { $0 << 8 | UInt32($1) } % UInt32(left.count))) }
     }
     public var description: String { three.joined(separator: ", ") }
 }
@@ -36,7 +38,8 @@ public struct Signs: Hashable, Sendable, CustomStringConvertible {
 /// The first two things said on a connection, for anybody to read: nothing in them is about anybody.
 struct Hello: Equatable, Sendable {
     /// The oldest and the newest version of these messages that is understood. Anything that changes what is above has another name altogether.
-    static let oldest = 1, newest = 1
+    /// 2: three signs are never the same. Whoever has the first one hears that it is older, and never sees other signs than its friend.
+    static let oldest = 2, newest = 2
     var oldest = Hello.oldest, newest = Hello.newest
     /// What this phone calls itself for as long as it looks for a friend. Drawn from true chance.
     let name: String

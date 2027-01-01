@@ -1,6 +1,6 @@
 // Moments of a friend's visit, drawn on a PC with the app's own renderer (tools/soft) and the app's own VisitStage: what lies in the land, without words.
 //
-//   node app/tools/visit.mjs [out folder] [romp,nest,egg@8,all-signs] [hour]     `@8`: after so many seconds of it. all-signs: the sixteen signs in one picture
+//   node app/tools/visit.mjs [out folder] [romp,nest,egg@8,all-signs] [hour]     `@8`: after so many seconds of it, and `@8@eddy`: with another guest. all-signs: the sixteen signs in one picture
 //
 // SWIFT and SDKROOT as for soft.mjs. LOOKS is the folder of the web version, whose `sharp` writes the PNGs. One picture takes about ten seconds.
 import { execFileSync } from 'node:child_process';

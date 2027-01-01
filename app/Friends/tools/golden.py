@@ -7,6 +7,7 @@
 - `Golden/breeding.json`: families over many generations, bred here by section 7 of docs/SIMULATION.md with a chance that says what
   each draw is for. Every child is judged by the build's own code (`kinship.py`), which knows nothing of how it was made, and the
   families have to look like those of tools/tests/breeding.py. Otherwise nothing is written.
+- `Golden/life.json`: what a life gets from a visit and what becomes of it, told by life.py. LIFE.md says what it is for.
 - `Golden/stories.json`: the random stories of tools/tests/homes.py and tools/tests/test_partners.py, by a print of what happened.
 """
 
@@ -29,6 +30,7 @@ sys.path.insert(0, str(ROOT / "tools/tests"))
 
 import breeding  # noqa: E402
 import homes  # noqa: E402
+import life  # noqa: E402
 import test_partners as partners  # noqa: E402
 from morrow_ontology.inheritance import round_channels  # noqa: E402
 from morrow_ontology.kinship import pairing_problems  # noqa: E402
@@ -450,6 +452,13 @@ def judged(o: Ontology, pairing: dict[str, Any]) -> list[str]:
 SECRET = bytes(range(32))
 
 
+def golden_life(o: Ontology, pairing: dict[str, Any]) -> dict[str, Any]:
+    def seal(one: dict[str, Any], secret: bytes) -> str:
+        return hmac.new(secret, canonical(one).encode(), hashlib.sha256).hexdigest()
+
+    return {"cases": list(life.cases(o, pairing, SECRET, seal, lambda one: not judged(o, one)))}
+
+
 def families(breeder: ByThePage, friends: int, generations: int) -> Iterator[tuple[int, dict[str, Any], list[breeding.Pet]]]:
     """A circle of friends, each with one pet to a generation. Whoever finds nobody still has theirs with the next one."""
     o, seed = breeder.o, breeder.seed
@@ -595,7 +604,9 @@ def chance_samples() -> list[dict[str, Any]]:
 def files() -> Iterator[tuple[Path, str]]:
     o = load(ROOT)
     yield RULES, json.dumps({"rules": [rules(o)], "forms": dict(sorted(forms(o).items()))}, indent=1, sort_keys=True) + "\n"
-    yield GOLDEN / "breeding.json", json.dumps(golden_breeding(o), separators=(",", ":"), sort_keys=True) + "\n"
+    bred = golden_breeding(o)
+    yield GOLDEN / "breeding.json", json.dumps(bred, separators=(",", ":"), sort_keys=True) + "\n"
+    yield GOLDEN / "life.json", json.dumps(golden_life(o, bred["whole"][0]), separators=(",", ":"), sort_keys=True) + "\n"
     yield GOLDEN / "stories.json", json.dumps({**golden_stories(2000, 400), "chance": chance_samples()}, indent=0, sort_keys=True) + "\n"
 
 

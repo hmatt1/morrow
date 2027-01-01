@@ -55,3 +55,17 @@ Over a million stories `homes.py` and this count the same of everything, down to
 - After an egg the two went on playing within a second, and nobody could have read that there was one.
 - `@ObservationIgnored` takes one variable a line.
 - A ball that lies beside three signs is a fourth one.
+
+### B6. What the first two simulators and the pictures showed
+
+- **They never looked at the same time.** The second simulator took five minutes to start, and a friend is waited for for five. Nothing was wrong with the radio: on the same Mac the test over real Bonjour passed.
+- **A listener or browser that fails was never begun again,** also on a phone. Now that is tried every two seconds for as long as anybody is looked for.
+- **Two orders in one picture** make a creature run to and fro: whoever moves the guest gives it one.
+- **A large guest beside ours hides it,** and is broader than the picture. So it stands behind, looks at us, and ours plays before it. A race with it goes away from us and back.
+- **Who longs looks out over the land,** whatever else it is told to look at. So a guest who looks back doesn't long yet.
+- **Two signs alike in a row** confuse whoever compares them with another phone. Now there are three different ones, and 3,360 rows instead of 4,096. In a full room with six phones to be seen at once two rows are the same once in
+  224 times, before it was once in 273; then the wrong touch meets nobody. The messages have version 2 since then, so an older build hears that it is older and never shows other signs.
+
+## C. What LIFE.md proposes
+
+Five things the page leaves open about a visit in a life, and how they could be: L1 to L5 in [LIFE.md](LIFE.md). Nothing of that is on the page yet.

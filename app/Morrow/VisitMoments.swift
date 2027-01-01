@@ -15,7 +15,7 @@ import MorrowFriends
             try renderer.go(to: load); var scene = Encounter(World(load.place, hour: hour), StandIn(now: 1_700_000_000).seen); scene.world.calm = true
             if name == "all-signs" { try save(all(renderer, &scene, aspect, width, high), name); say("visit \(name)"); continue }
             let parts = name.split(separator: "@"), seconds = parts.count > 1 ? Double(parts[1]) ?? 4 : 4
-            guard let moment = Rehearsal(rawValue: String(parts[0])), let hosting = moment.play(pet(pip, "ours", "Pip"), with: pet(umber, "theirs", "Umber")) else { throw CreatureRenderer.Trouble("\(name) never comes") }
+            let who = parts.count > 2 ? StandInFamily.body(String(parts[2])) : umber; guard let moment = Rehearsal(rawValue: String(parts[0])), let hosting = moment.play(pet(pip, "ours", "Pip"), with: pet(who, "theirs", who.name)) else { throw CreatureRenderer.Trouble("\(name) never comes") }
             let stage = VisitStage(isSettled: moment != .coming); if let guest = hosting.guest { stage.comes(Grown(Likeness(guest: guest.looks), detail: CreatureRenderer.detail(company: 2)), scene) }; if !hosting.eggs.isEmpty { stage.lies(hosting.eggs.map { StandInFamily.grows(from: $0) }, scene) }
             // The first one says how broad the picture is, and the plants that came with it are still wanted.
             let first = scene.picture(aspect); for _ in 0..<Int(seconds * 30) { stage.step(1 / 30, hosting, &scene); scene.step(1 / 30) }

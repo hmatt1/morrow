@@ -58,7 +58,7 @@ import Testing
                 let out = x.received(Meeting.frame(Hello(name: name, print: Hello.print(of: locks.publicKey)).json.canonical), on: line, at: 0)
                 let key = [UInt8](hex: frames(out)[0]["key"]!.asText!)!, other = theirs["name"]!.asText!
                 _ = x.received(Meeting.frame(Json.record(["key": .text(locks.publicKey.hex)]).canonical), on: line, at: 0)
-                let said = Sha256.digest(Array("beasts 1".utf8) + Array((name < other ? name + other : other + name).utf8) + (locks.publicKey.lexicographicallyPrecedes(key) ? locks.publicKey + key : key + locks.publicKey))
+                let said = Sha256.digest(Array("beasts 2".utf8) + Array((name < other ? name + other : other + name).utf8) + (locks.publicKey.lexicographicallyPrecedes(key) ? locks.publicKey + key : key + locks.publicKey))
                 let opens = try locks.meet(key, said: said)
                 for case .tell(.signs(let found)) in x.received(Meeting.frame(Json.record(["opens": .text(opens.hex)]).canonical), on: line, at: 0) { return found.first?.signs }
                 return nil
@@ -69,7 +69,16 @@ import Testing
             let one = try #require(try greet(&a, 1, &toA, b.name)), other = try #require(try greet(&b, 1, &toB, a.name))
             same += one == other ? 1 : 0
         }
-        #expect(same <= 2, "one in 4,096")
+        #expect(same <= 2, "one in 3,360")
+    }
+
+    /// A child compares them with another phone: two suns in one row would only confuse. Every phone has to come to the same out of the same.
+    @Test func noSignStandsTwiceInARow() {
+        var seen: [Signs: Int] = [:]
+        for i in 0..<20_000 { seen[Signs(of: [UInt8(i >> 8), UInt8(i & 255)]), default: 0] += 1 }
+        #expect(seen.keys.allSatisfy { Set($0.three).count == 3 })
+        #expect(seen.count > 3_300 && seen.values.max()! < 24, "all 3,360 rows there are, and none much more often")
+        #expect(Signs(of: [7]).three == ["mushroom", "moon", "sun"] && Signs(of: [14]).three == ["drop", "leaf", "cloud"])
     }
 
     /// Whoever is in between could hear which signs would show, go away, and try again until they fit. Nobody gets to try that often.
@@ -96,13 +105,13 @@ import Testing
     }
 
     @Test func whoHasAnotherVersionHearsWhichOneIsOlder() {
-        for (oldest, newest, end) in [(0, 0, Meeting.End.friendsIsOlder), (2, 3, .oursIsOlder)] {
+        for (oldest, newest, end) in [(Hello.oldest - 1, Hello.oldest - 1, Meeting.End.friendsIsOlder), (Hello.newest + 1, Hello.newest + 2, .oursIsOlder)] {
             var a = Meeting(name: newName()) { PretendLocks() }
             _ = a.look(at: 0)
             _ = a.connected(1, isCalledByUs: false, at: 0)
-            let hello = Json.object(["beasts": .number(Double(max(1, oldest))), "to": .number(Double(max(1, newest))), "name": .text(newName()), "print": .text(String(repeating: "a", count: 64))])
+            let hello = Json.object(["beasts": .number(Double(oldest)), "to": .number(Double(newest)), "name": .text(newName()), "print": .text(String(repeating: "a", count: 64))])
             let out = a.received(Meeting.frame(hello.canonical), on: 1, at: 0)
-            if oldest > 0 { #expect(out.contains(.tell(.over(end)))) }
+            #expect(out.contains(.tell(.over(end))))
         }
     }
 

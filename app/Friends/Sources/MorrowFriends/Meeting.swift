@@ -283,7 +283,7 @@ public struct Meeting: Sendable {
             guard let key = [UInt8](hex: try j.text("key")), key.count == 32, Hello.print(of: key) == hello.print else { throw Malformed("that isn't the key it spoke of") }
             // All that either said, in an order that is the same for both.
             let ours = open[line]!.locks.publicKey, isFirst = ours.lexicographicallyPrecedes(key)
-            let said = Sha256.digest(Array("beasts 1".utf8) + Array((name < hello.name ? name + hello.name : hello.name + name).utf8) + (isFirst ? ours + key : key + ours))
+            let said = Sha256.digest(Array("beasts 2".utf8) + Array((name < hello.name ? name + hello.name : hello.name + name).utf8) + (isFirst ? ours + key : key + ours))
             let opens = try open[line]!.locks.meet(key, said: said)
             open[line]!.said = said
             return [.send(line, Meeting.frame(Json.record(["opens": .text(opens.hex)]).canonical))]
