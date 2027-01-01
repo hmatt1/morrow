@@ -12,7 +12,7 @@ on:
         type: boolean
         default: false
 
-concurrency: iphone
+concurrency: iphone-${{ inputs.upload && 'upload' || github.ref }}     # branches needn't wait for each other, only uploads do
 
 permissions:
   contents: read
