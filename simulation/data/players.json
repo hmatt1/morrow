@@ -1,8 +1,8 @@
 {
   "about": "Who plays, and how a world begins. A player comes at their hours, looks round for half a minute, does these things one after another, looks on for looksOn minutes (one, if it says nothing) and goes. ifShows means only when that is plain to see, and unlessShows only when it isn't. Minutes are how long they do it. Weekdays count from Monday at 0.",
   "start": {
-    "home": "HomeKind_Wilds",
-    "in": "PlaceKind_Den",
+    "home": "HomeKind_Wind",
+    "under": "Affordance_Sheltering",
     "species": "Species_Morrow",
     "things": ["ThingKind_Ball", "ThingKind_Blanket", "ThingKind_CardboardBox"],
     "names": ["Pip", "Moss", "Wren", "Fern", "Linnet", "Sorrel", "Nix", "Rue"]
@@ -179,6 +179,26 @@
         { "hour": 19.25, "does": [{ "act": "Action_SpoonFeed", "minutes": 2 }, { "act": "Action_Cuddle", "minutes": 2 }] }
       ],
       "sitter": { "visits": [{ "hour": 8.0, "does": [{ "act": "Action_SpoonFeed", "minutes": 2 }] }, { "hour": 19.0, "does": [{ "act": "Action_SpoonFeed", "minutes": 2 }] }] }
+    },
+    "caller": {
+      "summary": "Comes twice a day, calls it, and holds it when it is there. Then asks for what there is only in that country.",
+      "lateMinutes": 45,
+      "visits": [
+        {
+          "hour": 8.25,
+          "does": [
+            { "act": "Action_Call", "minutes": 0.05, "waits": 8 }, { "act": "Action_Cuddle", "minutes": 1.5 }, { "act": "Action_SpoonFeed", "minutes": 2 },
+            { "callsUp": true }
+          ]
+        },
+        {
+          "hour": 18.75,
+          "does": [
+            { "act": "Action_Call", "minutes": 0.05, "waits": 8 }, { "act": "Action_Cuddle", "minutes": 2 }, { "act": "Action_SpoonFeed", "minutes": 2 },
+            { "callsUp": true }, { "callsUp": true }
+          ]
+        }
+      ]
     },
     "nobody": { "summary": "Nobody ever comes.", "visits": [] },
     "watcher": {

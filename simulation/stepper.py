@@ -190,13 +190,13 @@ class Life:
             if by is not None:
                 found.append(by)
         for (dimension, _), one in t["Traces"][creature].items():
-            delay = self.rules.dimensions[dimension].delay
-            hours = delay["hours"]
+            d = self.rules.dimensions[dimension]
+            delay, seconds = d.delay, self.rules.pays_off(d, one)
             if delay["scaledBy"]:
                 system = {"@name": "the stepper", "runsFor": ["World"], "readsAtStart": [], "reads": [], "writes": [], "sees": []}
                 look = Look(self.rules, Handle(self.world, system, NOTHING, now, False), now)
-                hours *= look.product(self.rules.factors(delay["scaledBy"]), creature)
-            found.append(one["lastSecond"] + math.ceil(hours * HOUR))
+                seconds *= look.product(self.rules.factors(delay["scaledBy"]), creature)
+            found.append(one["lastSecond"] + math.ceil(seconds))
         return found
 
     # ---- Saving ----

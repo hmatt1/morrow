@@ -28,11 +28,14 @@ def gives(signal: str, to: str, *scaled_by: str, **fields: object) -> dict:
     return {"signal": f"life:{signal}", "level": 0.5, "to": to, **factors, **fields}
 
 
+COUNTRIES = [home.name for home in real().all("HomeKindDefinition") if home.name != "HomeKind_Cottage"]
+
+
 def only_doors(life: Copy) -> None:
-    """There are no paths, so homes in the wild have none that they open with."""
-    for home in ("Wilds", "Heights", "Burrow"):
-        life.set(f"HomeKind_{home}", opensPassages=None)
-    life.remove("PassageKind_Path", "PassageKind_Burrow")
+    """There are no paths, so the countries have none that they open with."""
+    for home in COUNTRIES:
+        life.set(home, opensPassages=None)
+    life.remove("PassageKind_Path", "PassageKind_Burrow", "PassageKind_Sandbar")
 
 
 def passage(one: str, other: str, openness: float = 1) -> dict:
@@ -374,11 +377,11 @@ def test_a_brushed_pet_credits_the_brush_and_who_held_it() -> None:
         assert (creditor(scene, "Tool"), creditor(scene, "Partner")) == ("Tool", "Doer")
 
 
-# ---- The wild home ----
+# ---- The first home. The other countries are in test_countries.py ----
 
 
 def wild_places() -> list[Entry]:
-    return [real().entry(name) for name in real().entry("HomeKind_Wilds")["opensWith"]]
+    return [real().entry(name) for name in real().entry("HomeKind_Wind")["opensWith"]]
 
 
 def test_the_first_home_is_wild_country_with_all_it_takes() -> None:
@@ -388,8 +391,8 @@ def test_the_first_home_is_wild_country_with_all_it_takes() -> None:
     assert {"Affordance_Sheltering", "Affordance_Shallow"} <= affords
     starts = {start["state"] for place in wild_places() for start in place["startsWith"]}
     assert {"State_Fruiting", "State_Flowers", "State_Water"} <= starts
-    assert 4 <= len(wild_places()) <= 5 and len(o.entry("HomeKind_Wilds")["opensPassages"]) >= len(wild_places()) - 1
-    wild = [s for s in read_all(o)[0] if any(i.kind == "HomeKind_Wilds" for i in s.cast.values())]
+    assert 4 <= len(wild_places()) <= 6 and len(o.entry("HomeKind_Wind")["opensPassages"]) >= len(wild_places()) - 1
+    wild = [s for s in read_all(o)[0] if any(i.kind == "HomeKind_Wind" for i in s.cast.values())]
     indoors = [s for s in read_all(o)[0] if any(i.kind == "HomeKind_Cottage" for i in s.cast.values())]
     assert len(wild) > 20 and len(indoors) >= 2, "most stories are told there, and some in a cottage"
 
@@ -406,12 +409,11 @@ def test_each_direction_has_the_homes_the_page_and_its_own_words_say() -> None:
         limits = {test["atMost"] for home in homes.values() for test in o.entry(home["policy"])["admitWhen"]}
         assert limits == ({int(most)} if most != "any" else set()), name
         assert ("Influence_CrowdingOnStress" in o.entries) == crowd.startswith("yes"), name
-        others = set() if elsewhere == "none" else set(elsewhere.split(", "))
-        assert set(homes) == {"wilds", "cottage"} | others and homes["wilds"]["mostInWorld"] == 1 and homes["cottage"]["mostInWorld"] == 2
+        others = set() if elsewhere == "none" else {one.removeprefix("HomeKind_").lower() for one in COUNTRIES} - {"wind"}
+        assert elsewhere in ("none", "the other nine") and len(others) in (0, 9), name
+        assert set(homes) == {"wind", "cottage"} | others and homes["wind"]["mostInWorld"] == 1 and homes["cottage"]["mostInWorld"] == 2
         says = json.loads((ROOT / f"ontology/samples/directions/{direction}/direction.json").read_text())["summary"] if direction else ""
-        assert not direction or (
-            "wilds" in says and "two cottages" in says and all((one in says) == (one in others) for one in ("burrow", "heights"))
-        )
+        assert not direction or ("two cottages" in says and ("ten countries" in says) == bool(others) == ("only Wind country" not in says))
 
 
 def test_the_den_keeps_the_winter_out() -> None:
@@ -447,7 +449,7 @@ def test_small_life_comes_and_goes_where_it_belongs_and_by_the_season() -> None:
     assert not found("Happening_BerriesFall", january) and not found("Happening_BerriesFall", may)
     assert found("Happening_ButterfliesCome", may) == ["PlaceKind_Clearing"]
     assert not found("Happening_ButterfliesCome", january) and not found("Happening_ButterfliesCome", may, hour=1)
-    assert found("Happening_MinnowsCome", january) == found("Happening_MinnowsCome", may) == ["PlaceKind_StreamBank"]
+    assert found("Happening_MinnowsCome", january) == found("Happening_MinnowsCome", may) == ["PlaceKind_Tarn"]
 
 
 @pytest.mark.parametrize("kind", ["ThingKind_Butterfly", "ThingKind_Minnow"])
@@ -485,23 +487,25 @@ def test_nobody_can_live_on_what_falls_from_the_bushes() -> None:
 
 
 def test_a_pet_that_goes_in_when_it_is_cold_gets_through_the_winter() -> None:
-    """In the clearing in the middle of January, as a baby with a thin coat. What draws it to its den is there from the beginning."""
+    """Where it is coldest, out in the snow in the middle of January, as a baby with a thin coat. What draws it to its den is there from the
+    beginning."""
     o = real()
     seeks = o.entry("Action_SeekShelter")
-    room = Room(o, now=7 * HOUR, place="PlaceKind_Clearing", new_year=14)
+    room = Room(o, now=7 * HOUR, place="PlaceKind_Snowfield", new_year=14)
     pip, inside = room.add("Pip", 0), 0
     pip.levels["Trait_CoatThickness"] = 0.0
     for hour in range(24 * 6):
         cold = pip.passes(seeks["onlyWhen"])
         inside += cold
-        room.place = "PlaceKind_Den" if cold else "PlaceKind_Clearing"
+        room.place = "PlaceKind_SnowHollow" if cold else "PlaceKind_Snowfield"
         if hour % 12 == 1:
             room.do("SpoonFeed", "Owner", real().entry("Action_SpoonFeed")["longestSeconds"], other="Pip")
         room.rest(room.now + HOUR)
     assert 10 < inside < 24 * 6 and "Illness_Hypothermia" not in dict(pip.fell_ill)
-    left_out = Room(o, now=7 * HOUR, place="PlaceKind_Clearing", new_year=14)
+    left_out = Room(o, now=7 * HOUR, place="PlaceKind_Snowfield", new_year=14)
     wren = left_out.add("Wren", 0)
-    wren.levels["Trait_CoatThickness"] = 0.0
+    wren.levels |= {"Trait_CoatThickness": 0.0, "State_Wetness": 1.0}
+    left_out.skies.append(("Happening_Rain", left_out.now, left_out.now + DAY))
     left_out.rest(left_out.now + DAY)
     assert "Illness_Hypothermia" in dict(wren.fell_ill), "and whoever couldn't get in would be in danger"
 
@@ -530,7 +534,9 @@ def test_rain_falls_where_the_sky_is_open_and_under_no_roof() -> None:
         room.skies.clear()
         room.now += 1
         assert not any(felt.level for felt in room.weather() if felt.signal == "Signal_Rain"), "and only while it rains"
-    assert ROOFED == {name for name, level in falls.items() if level == 0} >= {"PlaceKind_Den", "PlaceKind_Room"}
+    assert ROOFED <= {name for name, level in falls.items() if level == 0} and ROOFED >= {"PlaceKind_Den", "PlaceKind_Room"}
+    dry = {name for name in falls if name not in ROOFED and not falls[name]}
+    assert {home.name for home in real().all("HomeKindDefinition") if set(home["opensWith"]) & dry} == {"HomeKind_Bones", "HomeKind_High"}
     assert falls["PlaceKind_Clearing"] > falls["PlaceKind_Thicket"] > 0
 
 
@@ -549,7 +555,7 @@ def test_rain_makes_wet_and_cold_and_both_pass_under_a_roof() -> None:
 
 def indoors(rain: bool, seed: int) -> float:
     """What share of an afternoon in June, from half an hour on, Pip spends under a roof."""
-    there = Home(real(), now=13 * HOUR, home="HomeKind_Wilds", new_year=165, seed=seed)
+    there = Home(real(), now=13 * HOUR, home="HomeKind_Wind", new_year=165, seed=seed)
     pip, seen = there.join("Pip", 20, "PlaceKind_Clearing"), []
     there.skies = [("Happening_Rain", there.now, there.now + 4 * HOUR)] if rain else []
     for _ in range(21):
@@ -599,7 +605,7 @@ def test_nobody_falls_ill_of_the_wildest_night_wherever_it_lay_down(home: str, p
 
 
 @pytest.mark.parametrize("new_year", WHEN.values(), ids=WHEN.keys())
-@pytest.mark.parametrize("home", ["HomeKind_Wilds", "HomeKind_Heights", "HomeKind_Cottage"])
+@pytest.mark.parametrize("home", ["HomeKind_Wind", "HomeKind_Snow", "HomeKind_Cottage"])
 def test_two_stormy_weeks_hurt_nobody_who_is_looked_after(home: str, new_year: float) -> None:
     """From its first day on, with somebody who looks in twice a day for three minutes."""
     there = Home(real(), now=7 * HOUR, home=home, new_year=new_year, seed=3)
@@ -627,7 +633,7 @@ def test_rain_comes_every_other_day_or_so_and_storms_twice_a_week_at_most() -> N
 
 
 def test_it_knows_where_somebody_went_and_not_where_they_have_gone_since() -> None:
-    there = Home(real(), now=10 * HOUR, home="HomeKind_Wilds", new_year=165)
+    there = Home(real(), now=10 * HOUR, home="HomeKind_Wind", new_year=165)
     for name in ("Pip", "Moss", "Wren"):
         there.join(name, 20, "PlaceKind_Clearing")
     sleep, wander = real().entry("Action_Sleep"), real().entry("Action_Wander")
@@ -641,7 +647,7 @@ def test_it_knows_where_somebody_went_and_not_where_they_have_gone_since() -> No
     there.step(20)
     there.begin(sleep, {"Doer": "Wren"}, HOUR)
     goes("PlaceKind_Thicket")
-    goes("PlaceKind_StreamBank")
+    goes("PlaceKind_Tarn")
     assert there.sighted["Pip", "Moss"][0] == "PlaceKind_Thicket", "it saw them go that way"
     assert there.sighted["Wren", "Moss"][0] == "PlaceKind_Clearing", "and who slept still thinks them where they were"
     goes("PlaceKind_Clearing")

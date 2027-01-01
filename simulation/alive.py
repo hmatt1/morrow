@@ -9,7 +9,7 @@ from typing import Any
 
 from .many import PLAIN, Measure, lived
 from .numbers import DAY, HOUR, MINUTE
-from .players import DATA, App, Player, habits
+from .players import DATA, App, Player, habits, home_called
 from .rules import day_of
 from .stepper import Life, rules_of
 from .world import WORLD
@@ -155,7 +155,7 @@ class Alive(Measure):
 
 def one_alive(job: dict[str, Any]) -> dict[str, float]:
     rules = rules_of()
-    start = {**habits()["start"], "createdAt": day_of(job["date"]) * DAY + 8 * HOUR}
+    start = {**habits()["start"], "createdAt": day_of(job["date"]) * DAY + 8 * HOUR, **home_called(rules, job.get("home"))}
     app = App.begin(rules, job["seed"], start, 1, Player.helpers(job["player"]))
     player = Player(app, job["player"], job["seed"])
     alive = Alive(app.life, player, app.pets()[0])
@@ -176,8 +176,8 @@ def middle(values: list[float]) -> tuple[float, float, float]:
     return tuple(good[min(len(good) - 1, int(share * len(good)))] for share in (0.1, 0.5, 0.9)) if good else (float("nan"),) * 3
 
 
-def run_alive(players: list[str], lives: int, days: int, threads: int, date: str, seed: int) -> None:
-    jobs = [{"player": p, "seed": seed + n, "days": days, "date": date} for p in players for n in range(lives)]
+def run_alive(players: list[str], lives: int, days: int, threads: int, date: str, seed: int, home: str | None = None) -> None:
+    jobs = [{"player": p, "seed": seed + n, "days": days, "date": date, "home": home} for p in players for n in range(lives)]
     rows = list(lived(jobs, threads, one_alive))
     by = {p: [row for job, row in zip(jobs, rows) if job["player"] == p] for p in players}
     print(f"{days} days from {date}, {lives} lives each: a tenth, the middle, nine tenths\n")

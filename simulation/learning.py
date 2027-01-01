@@ -54,7 +54,9 @@ class Learning:
     # ---- Small things ----
 
     def grow_weary(self, over: list[dict[str, Any]]) -> None:
+        # Only of what it does. A birthday has it for its doer too, and nobody gets weary of those.
         over = [one for one in over if one.get("startSecond") is not None and one["second"] == self.start]
+        over = [one for one in over if self.book[one["event"]]["@class"] == "ActionDefinition"]
         if not over:
             return
         weary = self.t["Weariness"][self.me]
@@ -172,15 +174,15 @@ class Learning:
             one = {"dimension": d.name, "source": source, "cues": cues, "dose": 0.0, "firstSecond": self.start, "badOutcome": False, **more}
         self.traces[d.name, source] = {**one, "dose": one["dose"] + dose, "lastSecond": self.end}
 
-    def back(self, d: Dimension) -> float:
-        """How many seconds back it looks for a cause."""
-        return d.delay["hours"] * HOUR * self.look.product(self.rules.factors(d.delay["scaledBy"]), self.me)
+    def back(self, d: Dimension, trace: dict[str, Any]) -> float:
+        """How many seconds back it looks for a cause such as this."""
+        return self.rules.pays_off(d, trace) * self.look.product(self.rules.factors(d.delay["scaledBy"]), self.me)
 
     def close_traces(self) -> None:
         """A trace whose hours have run out without anything bad was uneventful, and that speaks for what it was of."""
         for key, one in sorted(self.traces.items()):
             d = self.rules.dimensions[key[0]]
-            if self.end < one["lastSecond"] + self.back(d):
+            if self.end < one["lastSecond"] + self.back(d, one):
                 continue
             if d.delay["inVain"] and not one.get("cameOfIt") and one.get("sign"):
                 # Nobody was glad of that answer.
@@ -251,8 +253,8 @@ class Learning:
 
     def credit_traces(self, d: Dimension, whose: int, exposure: dict[str, Any], good: float, traces: Any, how: str) -> None:
         """What comes later goes to what was before it, more to what was stronger and less long ago."""
-        back, answers = self.back(d), d.delay["signal"] is None
-        found = [one for key, one in sorted(traces.items()) if key[0] == d.name and self.end - one["lastSecond"] <= back]
+        answers = d.delay["signal"] is None
+        found = [one for key, one in sorted(traces.items()) if key[0] == d.name and self.end - one["lastSecond"] <= self.back(d, one)]
         if answers:
             giver = exposure["participants"].get("doer")
             found = [one for one in found if giver is not None and giver != whose and giver in (one.get("partner"), one.get("signer"))]

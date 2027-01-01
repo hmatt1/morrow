@@ -25,6 +25,16 @@ def habits() -> dict[str, Any]:
     return json.loads((DATA / "players.json").read_text(encoding="utf-8"))
 
 
+def home_called(rules: Rules, name: str | None) -> dict[str, str]:
+    """What a world begins with for a kind of home by the end of its name, such as tide."""
+    if not name:
+        return {}
+    kinds = {h["@name"].split("_", 1)[1].lower(): h["@name"] for h in rules.book.all("HomeKindDefinition")}
+    if name.lower() not in kinds:
+        raise KeyError(f"there is no home called {name}. There are {', '.join(kinds)}")
+    return {"home": kinds[name.lower()]}
+
+
 class App:
     """A world on a phone: what its player sees of it and what they can ask for."""
 
@@ -39,19 +49,23 @@ class App:
         """A new world with a home, its places, caretakers, pets and a few things.
 
         Everything of a world's first second is asked at once, and what is put somewhere has to name where. So the app has to know the ids
-        that are given in that second before they are. They are handed out in order: the home, then its places. FINDINGS:first-ids
+        that are given in that second before they are. They are handed out in order:
+        the home, then its places by the names of their kinds (section 6, What is made first).
         """
         life = new_world(rules, seed, start["createdAt"], start.get("localOffset", 0))
         life.debug = debug
         app, kind = cls(life), rules.book[start["home"]]
         places = {name: 2 + i for i, name in enumerate(kind["opensWith"])}
+        # Whoever begins there begins under a roof, unless it is said where.
+        roofs = [name for name in places if start["under"] in rules.book[name]["offersAffordance"]]
+        first = places[start.get("in") or (roofs or list(places))[0]]
         app.ask({"establishes": kind["@name"]}, 0)
         for _ in range(caretakers):
-            app.ask({"arrivesIn": places[start["in"]]}, 0)
+            app.ask({"arrivesIn": first}, 0)
         for _ in range(pets):
-            app.ask({"founds": start["species"], "location": {"inPlace": places[start["in"]]}}, 0)
+            app.ask({"founds": start["species"], "location": {"inPlace": first}}, 0)
         for thing in start["things"]:
-            app.ask({"addsThing": thing, "location": {"inPlace": places[start["in"]]}}, 0)
+            app.ask({"addsThing": thing, "location": {"inPlace": first}}, 0)
         life.advance(1)
         for number, pet in enumerate(app.pets()):
             app.ask({"names": pet, "petName": start["names"][number % len(start["names"])]}, 1)
@@ -186,11 +200,22 @@ class Player:
         if seconds <= 0:
             return
         now = self.app.now + 1
+        called_up = {home["callsUp"] for home in self.book.all("HomeKindDefinition")}
         for e in self.book.all("ActionDefinition"):
-            if e["performedBy"] == "Caretaker" and not e["involves"]:
+            if e["performedBy"] == "Caretaker" and not e["involves"] and e["@name"] not in called_up:
                 self.app.ask({"action": e["@name"], "participants": {"doer": who}}, now)
                 break
         self.life.advance(now + seconds)
+
+    def call_up(self, pet: int, who: int) -> None:
+        """Asks for what there is only in this country, where the pet is."""
+        place, now, t = self.life.world.place_of(pet), self.app.now + 1, self.app.t
+        what = self.book[t["HomeKind"][t["PartOfHome"][place]]]["callsUp"]
+        if what is None:
+            return
+        self.app.ask({"comes": who, "location": {"inPlace": place}}, now)
+        self.app.ask({"action": what, "participants": {"doer": who}}, now)
+        self.life.advance(now + self.book[what]["longestSeconds"] + 1)
 
     def see_warnings(self, pet: int) -> None:
         t, now = self.app.t, self.app.now + 1
@@ -234,6 +259,9 @@ class Player:
                 app.ask({"addsThing": step["leaves"], "location": {"inPlace": self.life.world.place_of(pet)}}, now)
                 self.life.advance(now + 1)
             return
+        if step.get("callsUp"):
+            self.call_up(pet, who)
+            return
         if step.get("praisesIfItDid"):
             self.praise(step, pet, who)
             return
@@ -254,7 +282,7 @@ class Player:
             return  # it was turned away, or is over already
         if lasts < e["longestSeconds"] and not e["emergency"]:
             app.ask({"stops": who}, now + lasts)
-        self.life.advance(now + lasts + 1)
+        self.life.advance(now + lasts + 1 + step.get("waits", 0))
 
     def is_busy(self, who: int, action: str) -> bool:
         doing = self.app.t["CurrentActivity"][who]

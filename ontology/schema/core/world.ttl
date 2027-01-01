@@ -183,7 +183,7 @@ life:openness a owl:DatatypeProperty ;
     rdfs:domain life:Passage ;
     rdfs:range xsd:double ;
     life:unit life:Level ; life:moreMeans "more of what is given Next gets through" ;
-    rdfs:comment "How open it is now. At 0 it is shut: nothing gets through, and nobody goes that way by themselves. It stays as it is until somebody does something that leaves it open or shut." .
+    rdfs:comment "How open it is now. At 0 it is shut: nothing gets through, and nobody goes that way by themselves. It stays as it is until somebody does something that leaves it open or shut. What its kind asks in onlyWhen comes on top of that." .
 
 # =============================================================================
 # What happens and what is done
@@ -243,7 +243,7 @@ life:Exposure a owl:Class ;
 life:emitter a owl:ObjectProperty ;
     rdfs:domain life:Exposure ;
     rdfs:range life:Emitter ;
-    rdfs:comment "The definition that gives the signal off: the source's, or the cycle that gave it to a place." .
+    rdfs:comment "The definition that gives the signal off: the source's, the cycle that gave it to a place, or the kind of home that the place it comes from is in." .
 
 # =============================================================================
 # Entities

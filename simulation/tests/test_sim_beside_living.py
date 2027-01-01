@@ -51,7 +51,7 @@ def test_a_visit_comes_to_the_same(ontology: Any, name: str) -> None:
     known = {key: dict(one) for key, one in app.t["Impressions"][pet].items()}
     assert app.life.now == began
 
-    room = Room(ontology, now=began, place="PlaceKind_Den", home="HomeKind_Wilds", new_year=90.0, at_home={"Hatched": 1, "Places": 4})
+    room = Room(ontology, now=began, place="PlaceKind_Den", home="HomeKind_Wind", new_year=90.0, at_home={"Hatched": 1, "Places": 4})
     small: Pet = room.add("Pip", began / DAY)
     small.genes = dict(rules_of().shown(app.t["Genome"][pet]))
     small.levels = {**small.levels, **app.t["StateLevels"][pet], **app.t["TraitLevels"][pet]}

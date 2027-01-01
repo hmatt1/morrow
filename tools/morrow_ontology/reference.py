@@ -175,6 +175,21 @@ def founder_table(o: Ontology) -> str:
     return table(["Species", "Block", "Genes", "Sprouts", "What grows of two variants"], rows)
 
 
+def line_table(o: Ontology) -> str:
+    """What each line is and how many sprouts it has in each block. Their levels would be longer than all the rest of this page."""
+    lines = o.all("LineDefinition")
+    blocks = [
+        block.name
+        for block in o.all("BlockDefinition")
+        if any(b["block"] == block.name and b["foundsSprouts"] for x in lines for b in x["foundsWith"])
+    ]
+    rows = []
+    for line in lines:
+        held = {block["block"]: str(len(block["foundsSprouts"])) for block in line["foundsWith"]}
+        rows.append([f"`{line.name}`", line["summary"], plain(line["foundIn"]), *(held.get(block, "as its species") for block in blocks)])
+    return table(["Line", "What it is", "Found in", *(f"Sprouts in {plain(block)}" for block in blocks)], rows)
+
+
 def reading_table(o: Ontology) -> str:
     rows = []
     for reading in o.all("ReadingDefinition"):
@@ -452,7 +467,15 @@ def definitions(o: Ontology, groups: bool = False) -> list[str]:
     for node in sorted(nodes(o, *data_files(o.root / "ontology", samples=True)), key=lambda node: node["@id"]):
         found.setdefault(node["@type"], []).append(node)
     classes = [cls for cls in o.of_root("Definition") if of_groups(o, cls.name) == groups]
-    return [part for cls in classes for part in class_parts(o, cls, found.get(cls.name, []))]
+    return [
+        part
+        for cls in classes
+        for part in (
+            [*class_parts(o, cls, []), line_table(o)]
+            if cls.name == "LineDefinition" and o.all(cls.name)
+            else class_parts(o, cls, found.get(cls.name, []))
+        )
+    ]
 
 
 def parts_table(o: Ontology, groups: bool = False) -> list[str]:
@@ -520,8 +543,17 @@ def in_other_words(o: Ontology) -> list[str]:
     return [
         *influences(o),
         "### What it is born with",
-        "What every founder carries, by the blocks that are passed on whole. How strong each of these is differs from one to another.",
+        "What a founder of no line carries, by blocks that are passed on whole. How strong each is differs from one to another.",
         founder_table(o),
+        *(
+            [
+                "Most founders come of a line. What it gives takes the place of the same block above. Which one is drawn by chance from "
+                "those found where it begins.",
+                line_table(o),
+            ]
+            if o.all("LineDefinition")
+            else []
+        ),
         "### What follows from a body",
         "Nothing here is saved or named in a genome. It is worked out from what has grown, so two different bodies can come to the same.",
         reading_table(o),

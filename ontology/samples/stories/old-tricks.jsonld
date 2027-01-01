@@ -84,7 +84,7 @@
       ]
     },
     { "@id": "life:ThisWorld", "@type": "World", "lastBoundary": 8208000, "worldKey": "alder", "branch": "1" },
-    { "@id": "life:Wilds", "@type": "Home", "homeKind": "life:HomeKind_Wilds", "key": "alder/1/2" },
+    { "@id": "life:Wilds", "@type": "Home", "homeKind": "life:HomeKind_Wind", "key": "alder/1/2" },
     { "@id": "life:Clearing", "@type": "Place", "placeKind": "life:PlaceKind_Clearing", "home": "life:Wilds" },
     { "@id": "life:Thicket", "@type": "Place", "placeKind": "life:PlaceKind_Thicket", "home": "life:Wilds" },
     { "@id": "life:Owner", "@type": "Caretaker", "whereabouts": { "inPlace": "life:Clearing" } },

@@ -211,6 +211,9 @@
     "bySecond": {
       "@type": "xsd:integer"
     },
+    "callsUp": {
+      "@type": "@id"
+    },
     "cameOfIt": {
       "@type": "xsd:boolean"
     },
@@ -487,6 +490,9 @@
     "eventsPlayed": {
       "@type": "xsd:integer"
     },
+    "everyHours": {
+      "@type": "xsd:double"
+    },
     "everyMonths": {
       "@type": "xsd:integer"
     },
@@ -572,6 +578,9 @@
       "@type": "@id"
     },
     "followsOne": {
+      "@type": "@id"
+    },
+    "foundIn": {
       "@type": "@id"
     },
     "founderMean": {
@@ -1085,6 +1094,9 @@
     "ofOldAge": {
       "@type": "xsd:boolean"
     },
+    "ofSpecies": {
+      "@type": "@id"
+    },
     "offer": {
       "@type": "@id"
     },
@@ -1207,6 +1219,9 @@
     },
     "payload": {
       "@type": "@id"
+    },
+    "paysOffWithinSeconds": {
+      "@type": "xsd:integer"
     },
     "peaksAt": {
       "@type": "xsd:double"
@@ -1558,6 +1573,9 @@
     },
     "stops": {
       "@type": "@id"
+    },
+    "stopsFirst": {
+      "@type": "xsd:boolean"
     },
     "strength": {
       "@type": "xsd:double"

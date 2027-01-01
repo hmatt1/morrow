@@ -3,6 +3,56 @@
 Newest first. Each entry says what changes in the rules (`docs/SIMULATION.md` is the specification, and has all of it), in the data (read from the
 ontology, so nothing to do but read it) and in the code. Where nothing is said of code, none changed. The golden lives are for the newest entry.
 
+## 3. Ten countries (January 1, joined with main at 109a0ac)
+
+**Every list is read in the export's order** (main's `put_in_order`, which Python's book goes through as well). So `orders.json` can go, and every golden life is new.
+
+**Receiving**
+
+- **Turned away.** Whoever is founded in a home that won't have them is forgotten: no entity and no component is left, and their id is never given again. (`world.forget`)
+- **Letting go holds.** `Intent` has a new field `stopsFirst`. An Act (no emergency) that replaces an intent without an action, or one that has `stopsFirst`, in `CurrentIntent` gets it. (`receiving.Act`)
+
+**Starting**
+
+- **Lines.** As section 7 has it: the lines of its species found in the kind of its home, by name; with n of them the one at floor(u x n), u drawn for (System_Starting, second, creature, `line`). No draw
+  without any. What the line has in `foundsWith` takes the place of the same block. The draws for the genome are as they were. (`growing.line_of`, `founders_genome`)
+
+**Resolving**
+
+- As an intent with `stopsFirst` is settled, what its agent is doing is stopped first, before it is looked at whether the new one can begin.
+- A caretaker who isn't in the place of whoever or whatever an activity involves has let go: Completed after `shortestSeconds`, else Interrupted. It was always Interrupted. (`acting.verdict`)
+- **Withheld counts for whoever is near,** as the export says: for the Other, and for every living creature but the doer in the place where it is done (that of the Other, or else the Place, or else the doer's).
+  Failed if it is to begin, Interrupted if it goes on, for a creature's actions as well. (`acting.worsens`)
+- **A way that isn't there** (`onlyWhen` of its kind) counts as shut. The cycles are worked out from the clock at the second it is, and not read from exposures, which are those of the step before. (`rules.is_there`, `cycles`)
+- After-effects begin by the ids of their receivers, for a contest as well, and no longer by rank or with the Other first. This is what section 6, "What is made first", says. All else in it is as the code did it.
+- What is used up at Start is taken out of the world in the same second: what is gone is looked for once more after the intents.
+
+**Surrounding**
+
+- **Climates.** After what the kind of a place gives, what the kind of its home gives, with the same Self, roles and source. The `emitter` is the home's kind. Of one signal the higher level stays, and of two alike the first, which is the place's.
+  What is given Next goes only through ways that are there.
+- **`everyHours`:** q = (createdAt + t + localOffset) / (3600 x everyHours), and the share is q - floor(q).
+
+**Deciding**
+
+- Who wants a partner sees whether the other has one already (`sees` Relations), and doesn't ask.
+
+**Learning**
+
+- **For how long something can be what came of an answer:** the `paysOffWithinSeconds` of its sign, if it has one, instead of the delay's `hours` x 3600 (x the delay's `scaledBy`, either way). It counts where traces are credited, where they close, and for the boundary
+  at which they do. `Action_Call` has 120, a raised hand none. (`rules.pays_off`, `learning.back`, `stepper.due_of`)
+- Nobody gets weary of a happening they are the doer of, such as a birthday. `Weariness` has actions only.
+
+**Data.** Warmth, lights and clouds calm by how upset it is, as cover does. Gusts, the giant and the sky draw less and last longer. Loneliness shows a little sooner. `Action_Call` pays off within two minutes.
+
+**For the app.** Being there idle is the caretaker's action that involves nobody and that no kind of home names in `callsUp`. In this ontology it is no longer the only one that involves nobody.
+
+**Stories.** An inclination with a sign is looked at as if that had just been given, so what the sign gives its Other reaches it (`Action_Call` gives `Signal_BeingCalled`). Numbers of a story are doubles wherever the schema says double. "high-water" begins ten minutes later, when
+the bar has gone under.
+
+**What `app/Life/FINDINGS.md` found:** A1 (sightings after a save) was settled by entry 2, where sightings go by (thing, somebody) everywhere, and has a test now. A2, A3, A5 and A8 are in this entry. A4 (`rolled`, and where a sprout starts) and A6 (words for rain) came with entry 2.
+A7: the golden lives are new.
+
 ## 2. Alive: the ten decisions (January 1)
 
 In the order in which a step goes through them. Names in brackets are where it is in the Python code.

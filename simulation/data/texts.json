@@ -14,18 +14,92 @@
     "ThingKind_Lamp": "the lamp",
     "ThingKind_Stove": "the stove",
     "PlaceKind_Clearing": "the clearing",
-    "PlaceKind_StreamBank": "the stream",
     "PlaceKind_Thicket": "the thicket",
     "PlaceKind_Den": "the den",
-    "PlaceKind_Chamber": "the back chamber",
     "PlaceKind_Snowfield": "the snow",
     "PlaceKind_Room": "the room",
-    "PlaceKind_Garden": "the garden"
+    "PlaceKind_Garden": "the garden",
+    "PlaceKind_Tarn": "the small lake",
+    "PlaceKind_TidalFlats": "the flats",
+    "PlaceKind_TidePools": "the pools",
+    "PlaceKind_DryRock": "the dry rock",
+    "PlaceKind_SeaArch": "the great arch",
+    "PlaceKind_MossIsland": "the moss island",
+    "PlaceKind_BlackWater": "the black water",
+    "PlaceKind_LanternFlowers": "the pale flowers",
+    "PlaceKind_ReedNest": "the hollow in the reeds",
+    "PlaceKind_Ledge": "the ledge",
+    "PlaceKind_SeepPool": "the green pool",
+    "PlaceKind_StoneSteps": "the stone steps",
+    "PlaceKind_ThornGarden": "the thorns",
+    "PlaceKind_Overhang": "the hole at the back of the ledge",
+    "PlaceKind_IceHole": "the hole in the ice",
+    "PlaceKind_Firs": "the firs",
+    "PlaceKind_SnowHollow": "the snow hollow",
+    "PlaceKind_Glade": "the glade",
+    "PlaceKind_FernHall": "the ferns",
+    "PlaceKind_RootArch": "the big root",
+    "PlaceKind_Rill": "the rill",
+    "PlaceKind_UnderRoots": "the room under the roots",
+    "PlaceKind_BlackPlates": "the black plates",
+    "PlaceKind_WarmStones": "the round stones",
+    "PlaceKind_HeatherBank": "the heather",
+    "PlaceKind_SteamPool": "the steaming pool",
+    "PlaceKind_TiltedSlab": "the corner under the slab",
+    "PlaceKind_Terraces": "the terraces",
+    "PlaceKind_Paddies": "the wet steps",
+    "PlaceKind_BigLeaf": "the big leaf",
+    "PlaceKind_DryMound": "the hole in the mound",
+    "PlaceKind_Dunes": "the dunes",
+    "PlaceKind_RibHall": "the ribs",
+    "PlaceKind_SaltThorns": "the gray thorns",
+    "PlaceKind_LastPool": "the last pool",
+    "PlaceKind_SkullHollow": "the round room of bone",
+    "PlaceKind_FlowerMeadow": "the meadow",
+    "PlaceKind_MeadowEdge": "the edge",
+    "PlaceKind_CloudPool": "the blue pool",
+    "PlaceKind_Crag": "the crack in the crag",
+    "ThingKind_Seeds": "the seeds",
+    "ThingKind_Mussels": "the mussels",
+    "ThingKind_ThornFruit": "the red fruit",
+    "ThingKind_DesertFlower": "a flower",
+    "ThingKind_Bird": "a small bird",
+    "ThingKind_Crab": "a crab",
+    "ThingKind_Lizard": "a lizard"
   },
-  "many": ["ThingKind_Berries"],
+  "many": ["ThingKind_Berries", "ThingKind_Seeds", "ThingKind_Mussels"],
   "where": {
-    "PlaceKind_StreamBank": "by the stream",
-    "PlaceKind_Snowfield": "out in the snow"
+    "PlaceKind_Snowfield": "out in the snow",
+    "PlaceKind_Tarn": "by the small lake",
+    "PlaceKind_TidalFlats": "out on the flats",
+    "PlaceKind_TidePools": "between the pools",
+    "PlaceKind_DryRock": "in the dry rock",
+    "PlaceKind_SeaArch": "under the great arch",
+    "PlaceKind_MossIsland": "on the moss island",
+    "PlaceKind_BlackWater": "in the black water",
+    "PlaceKind_LanternFlowers": "between the pale flowers",
+    "PlaceKind_Ledge": "on the ledge",
+    "PlaceKind_SeepPool": "by the green pool",
+    "PlaceKind_StoneSteps": "on the stone steps",
+    "PlaceKind_ThornGarden": "between the thorns",
+    "PlaceKind_IceHole": "by the hole in the ice",
+    "PlaceKind_Firs": "under the firs",
+    "PlaceKind_FernHall": "under the ferns",
+    "PlaceKind_RootArch": "by the big root",
+    "PlaceKind_Rill": "by the rill",
+    "PlaceKind_BlackPlates": "on the black plates",
+    "PlaceKind_WarmStones": "on the round stones",
+    "PlaceKind_SteamPool": "by the steaming pool",
+    "PlaceKind_Terraces": "on the terraces",
+    "PlaceKind_Paddies": "on the wet steps",
+    "PlaceKind_BigLeaf": "under the big leaf",
+    "PlaceKind_Dunes": "on the dunes",
+    "PlaceKind_RibHall": "between the ribs",
+    "PlaceKind_SaltThorns": "by the gray thorns",
+    "PlaceKind_LastPool": "by the last pool",
+    "PlaceKind_FlowerMeadow": "in the meadow",
+    "PlaceKind_MeadowEdge": "at the edge",
+    "PlaceKind_CloudPool": "by the blue pool"
   },
   "parts": [
     [5, "At night"],
@@ -55,7 +129,29 @@
     "Action_LookOn": -3,
     "Action_KeepAway": 0.3,
     "Happening_Rain": -0.3,
-    "Action_RunToMeet": 0.1
+    "Action_RunToMeet": 0.1,
+    "Happening_Gusts": -0.9,
+    "Happening_LightsComeOut": -0.4,
+    "Happening_ThirdVoice": -0.1,
+    "Happening_SkyLights": 0.4,
+    "Happening_ShaftOfLight": -0.6,
+    "Happening_StoneWarms": -0.5,
+    "Happening_AfternoonRain": -0.4,
+    "Happening_DesertRain": 0.6,
+    "Happening_DesertBlooms": 0.8,
+    "Happening_CloudRises": -0.2,
+    "Happening_SeedsFall": -0.4,
+    "Happening_SeaLeavesFood": -0.2,
+    "Happening_BirdsCome": -0.5,
+    "Happening_CrabsCome": -0.5,
+    "Happening_LizardsCome": -0.4,
+    "Action_KeepWatch": -0.3,
+    "Action_Scramble": -0.1,
+    "Action_TurnItsHead": -0.5,
+    "Action_Call": -3,
+    "Action_Bask": -0.2,
+    "Action_GreetTheGiant": 0.3,
+    "Action_AnswerTheSky": 0.3
   },
   "did": {
     "Action_Hop": [
@@ -95,7 +191,7 @@
     "Action_Climb": [
       "{pet} is on top of {thing}. It is very high up here.",
       "{pet} climbs onto {thing} and looks at everything.",
-      "Up on {thing}. The view is mostly grass.",
+      "Up on {thing}. So that is what it looks like from above.",
       "{pet} is the tallest it has ever been. It stands on {thing}."
     ],
     "Action_Glide": ["{pet} jumps off {thing} and stays up a little too long.", "For a moment {pet} isn't on anything."],
@@ -108,10 +204,10 @@
       "{pet} had {thing}, in a way, for a moment."
     ],
     "Action_Paddle": [
-      "{pet} stands in the stream and hits the water. It deserved that.",
+      "{pet} stands {where} and hits the water. It deserved that.",
       "{pet} gets its feet wet, on purpose.",
-      "{pet} splashes. The stream goes on.",
-      "{pet} looks for the bottom of the stream with one foot."
+      "{pet} splashes. The water goes back to where it was.",
+      "{pet} looks for the bottom with one foot. It is there."
     ],
     "Action_Eat": [
       "{pet} eats {thing}.",
@@ -121,8 +217,7 @@
     "Action_BuildNest": [
       "{pet} scrapes leaves together until they are a nest.",
       "{pet} builds a nest {where}. It is a little crooked. It is perfect.",
-      "Fluff, leaves, more leaves. A nest.",
-      "The old nest has blown away. {pet} makes another, just there."
+      "Fluff, leaves, more leaves. A nest."
     ],
     "Action_SeekShelter": [
       "{pet} goes into {place} and curls up.",
@@ -228,7 +323,7 @@
       "{pet} lies {where} until the shade has moved.",
       "Nothing to do, and {pet} does it thoroughly.",
       "{pet} lies on one side, and then on the other.",
-      "{pet} watches the grass. The grass wins."
+      "{pet} watches nothing in particular. Nothing wins."
     ],
     "Action_Nap": [
       "{pet} nods off {where}, only for a moment.",
@@ -248,7 +343,74 @@
       "{other} {is} there. {pet} is over here. That can stay so for now."
     ],
     "Action_GreetGuest": ["{pet} nudges {other}. And again. And again."],
-    "Action_LookOn": ["{who} sit there and watch."]
+    "Action_LookOn": ["{who} sit there and watch."],
+    "Action_KeepWatch": [
+      "{pet} sits {where} and looks after the country.",
+      "{pet} looks as far as one can, and then a little further.",
+      "Somebody has to keep an eye on the horizon. {pet} does.",
+      "{pet} sits {where}. All of it out there is still there."
+    ],
+    "Action_Scramble": [
+      "{pet} goes up where there is no way up, and then has to think.",
+      "{pet} climbs about {where}. One foot has an opinion of its own.",
+      "{pet} holds on with everything it has.",
+      "Up, a little to the side, and down again. {pet} calls that a path."
+    ],
+    "Action_GoWithTheWind": [
+      "{pet} jumps, and the wind takes it along for a bit.",
+      "A gust, and {pet} is over there.",
+      "{pet} waits for the wind and leaps. They go together for three steps.",
+      "{pet} has wind in everything."
+    ],
+    "Action_CallOut": [
+      "{pet} says something to the other side. The other side says it too.",
+      "{pet} calls, and listens to who that is.",
+      "{pet} has the last word. Then the canyon has it.",
+      "{pet} asks, and is asked the same."
+    ],
+    "Action_AnswerTheSky": [
+      "{pet} looks up and says something. It is between the two of them.",
+      "The sky moves. {pet} answers.",
+      "{pet} tells the lights how it was today."
+    ],
+    "Action_Bask": [
+      "{pet} has found the warm spot, and that is that.",
+      "{pet} lies where it is warm. It won't be moved.",
+      "{pet} is a flat thing in a warm place.",
+      "{pet} warms one side, and then the other."
+    ],
+    "Action_BatheInRain": [
+      "{pet} stays out in the warm rain and jumps at it.",
+      "{pet} catches rain. It has nearly all of it.",
+      "It rains warm, and {pet} is in the middle of it, on purpose."
+    ],
+    "Action_GreetTheGiant": [
+      "In the cloud stands somebody as large as a hill. {pet} says hello. They do too.",
+      "{pet} bows to somebody very large. They bow back.",
+      "{pet} has met the big one in the cloud again. They get on."
+    ],
+    "Action_ComeWhenCalled": [
+      "{other} call, and {pet} comes.",
+      "{other} call. {pet} was on its way anyway.",
+      "{pet} hears that it is meant, and comes running."
+    ],
+    "Action_TurnItsHead": [
+      "{other} call. {pet} turns its head. That has to do.",
+      "{pet} has heard {other}. It says so with one ear."
+    ],
+    "Action_Call": ["{who} call {pet}."],
+    "Action_CallTheWind": ["{who} ask for wind, and there it is."],
+    "Action_CallAWave": ["{who} ask for the sea. It sends one wave."],
+    "Action_CallTheLights": ["{who} wake the lights, and they come and have a look at {pet}."],
+    "Action_WakeTheEcho": ["{who} call into the canyon. The canyon calls back."],
+    "Action_StirTheSky": ["{who} pass a hand over the sky, and it moves."],
+    "Action_SendTheLight": ["{who} send the one shaft of sun over to {pet}."],
+    "Action_WarmAStone": ["{who} warm a stone for {pet}."],
+    "Action_CallTheRain": ["{who} ask for rain. A short warm one comes, just here."],
+    "Action_CallTheCloud": ["{who} beckon to a cloud, and it takes everything with it for a moment."]
+  },
+  "did before": {
+    "Action_BuildNest": ["The old nest has blown away. {pet} makes another.", "{pet} builds a nest again. It is getting better at the corners."]
   },
   "missed": {
     "Action_ChaseOff": [
@@ -334,9 +496,9 @@
       "It thunders. {pet} counts its feet. All there.",
       "Something up there has fallen over. It goes on for a while."
     ],
-    "Happening_ButterfliesCome": ["There are butterflies in the clearing.", "Two butterflies, and neither asked {pet}."],
+    "Happening_ButterfliesCome": ["There are butterflies {where}.", "Two butterflies, and neither asked {pet}."],
     "Happening_MinnowsCome": ["Small fish stand in the shallows.", "There are minnows. They pretend to be water."],
-    "Happening_BerriesFall": ["Some berries have come down in the thicket."],
+    "Happening_BerriesFall": ["Some berries have come down {where}.", "The berries are ripe enough to fall by themselves."],
     "Happening_Birthday": ["It is {pet}'s day. It doesn't know why everybody is so nice, but it agrees."],
     "Happening_Midwinter": ["The longest night. There are lights everywhere, and {pet} looks at each of them."],
     "Happening_DayTheyMet": ["Today is the day {pet} met somebody it has come to like."],
@@ -346,6 +508,52 @@
       "It rains, and everything smells of more.",
       "It rains on {pet} from above, and a little from below.",
       "Rain all over the country. Each drop has to go somewhere."
+    ],
+    "Happening_SeedsFall": ["Seeds have come down {where}.", "Something small falls down {where}. Seeds."],
+    "Happening_SeaLeavesFood": ["The sea has gone, and has left something behind.", "The sea went out and forgot some mussels."],
+    "Happening_ThornFruitRipens": ["A red fruit has let go of its thorns."],
+    "Happening_BirdsCome": [
+      "Small birds hop about {where}, and every one of them is busy.",
+      "Two birds. They talk about {pet}."
+    ],
+    "Happening_CrabsCome": [
+      "Crabs go by, sideways, as if that were the front.",
+      "Small crabs have come to see what the sea has left."
+    ],
+    "Happening_LizardsCome": ["There is a twig {where}. The twig blinks.", "A lizard lies in the sun and is a twig."],
+    "Happening_Gusts": [
+      "Wind. Everything that isn't heavy is somewhere else now.",
+      "The wind goes over {pet} from front to back.",
+      "It blows, and {pet} leans on it."
+    ],
+    "Happening_LightsComeOut": [
+      "The flowers have opened, and the lights come out of them.",
+      "Small lights go round {pet}, once each.",
+      "It got dark, and then it didn't quite."
+    ],
+    "Happening_ThirdVoice": [
+      "A voice comes up the canyon. It was nobody here.",
+      "Somebody down there has answered. Nobody had asked."
+    ],
+    "Happening_SkyLights": [
+      "At night the sky moves.",
+      "The sky is up late too, and dances.",
+      "Tonight the lights come down so low that {pet} ducks."
+    ],
+    "Happening_ShaftOfLight": [
+      "The sun has found the hole in the leaves, and stands {where}.",
+      "One piece of sun has come down. {pet} is in it."
+    ],
+    "Happening_StoneWarms": ["One of the stones is warm today. {pet} knows which.", "It is warm from below."],
+    "Happening_AfternoonRain": ["The afternoon rain is here, and it is warm.", "It rains on this step, and not on that one."],
+    "Happening_DesertRain": [
+      "It rains in the desert. That happens.",
+      "Rain on the sand. For a while everything smells of stone."
+    ],
+    "Happening_DesertBlooms": ["Where it was wet there are flowers now. They have until tomorrow.", "The sand has flowers."],
+    "Happening_CloudRises": [
+      "The clouds come up over the edge, and everything is gone. {pet} is still there.",
+      "Cloud all round. {pet} can see its own feet, and not all of those."
     ]
   },
   "warned": "{sees}",

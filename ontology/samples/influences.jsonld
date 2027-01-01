@@ -388,10 +388,10 @@
     },
     {
       "@id": "life:Influence_HeatOnStress", "@type": "InfluenceDefinition",
-      "summary": "Getting warm calms it, the more the colder it is.",
-      "cause": "life:Signal_Heat", "effect": "life:State_Stress", "strength": -0.03, "strengthPer": "life:Timescale_Minute",
+      "summary": "Getting warm calms it, the more the colder and the more upset it is.",
+      "cause": "life:Signal_Heat", "effect": "life:State_Stress", "strength": -0.08, "strengthPer": "life:Timescale_Minute",
       "responseCurve": "Linear",
-      "scaledBy": [{ "quantity": "life:State_Warmth", "inverted": true }]
+      "scaledBy": [{ "quantity": "life:State_Warmth", "inverted": true }, { "quantity": "life:State_Stress", "curve": "Saturating" }]
     },
     {
       "@id": "life:Influence_CompanyOnCompany", "@type": "InfluenceDefinition",
@@ -608,7 +608,7 @@
     {
       "@id": "life:Influence_CompanyOnLonging", "@type": "InfluenceDefinition",
       "summary": "Whoever hardly ever has company looks out for some, also when it has never known any better.",
-      "cause": "life:State_Company", "effect": "life:State_Longing", "strength": -0.09, "strengthPer": "life:Timescale_Hour",
+      "cause": "life:State_Company", "effect": "life:State_Longing", "strength": -0.1, "strengthPer": "life:Timescale_Hour",
       "responseCurve": "Centered"
     },
     {
@@ -671,6 +671,28 @@
       "responseCurve": "Linear"
     },
     {
+      "@id": "life:Influence_ExpectingOnAttentiveness", "@type": "InfluenceDefinition",
+      "summary": "Each call wears some of its attention away. After five in a row it hardly looks up.",
+      "cause": "life:Signal_Expecting", "effect": "life:State_Attentiveness", "strength": -0.12, "strengthPer": "life:Timescale_Minute",
+      "responseCurve": "Linear"
+    },
+    {
+      "@id": "life:Influence_ExpectingOnDelight", "@type": "InfluenceDefinition",
+      "summary": "To be called and then get nothing is a small letdown, as long as it still minds. Whoever is held, played with or talked to meanwhile feels none of that.",
+      "cause": "life:Signal_Expecting", "effect": "life:State_Delight", "strength": -0.015, "strengthPer": "life:Timescale_Minute",
+      "responseCurve": "Linear",
+      "scaledBy": [
+        { "quantity": "life:State_Attentiveness" }, { "quantity": "life:Signal_Company", "curve": "Saturating", "inverted": true },
+        { "quantity": "life:Signal_Nourishment", "curve": "Saturating", "inverted": true }
+      ]
+    },
+    {
+      "@id": "life:Influence_BitterTasteOnDelight", "@type": "InfluenceDefinition",
+      "summary": "Nobody likes the taste of medicine. So whoever is called for that thinks twice the next time.",
+      "cause": "life:Signal_BitterTaste", "effect": "life:State_Delight", "strength": -0.03, "strengthPer": "life:Timescale_Minute",
+      "responseCurve": "Linear"
+    },
+    {
       "@id": "life:Influence_SweetTasteOnDelight", "@type": "InfluenceDefinition",
       "summary": "Sweet food delights a creature with a sweet tooth.",
       "cause": "life:Signal_SweetTaste", "effect": "life:State_Delight", "strength": 0.6, "strengthPer": "life:Timescale_Minute",
@@ -706,10 +728,14 @@
     },
     {
       "@id": "life:Influence_ColdAirOnInfection", "@type": "InfluenceDefinition",
-      "summary": "Long hours in the cold bring one on, less through a thick coat and in a creature that is immune.",
+      "summary": "Long hours in the cold bring one on, less through a thick coat, under down and in a creature that is immune.",
       "cause": "life:Signal_ColdAir", "effect": "life:State_Infection", "strength": 0.04, "strengthPer": "life:Timescale_Hour",
       "responseCurve": "Linear",
-      "scaledBy": [{ "quantity": "life:Trait_CoatThickness", "inverted": true }, { "quantity": "life:State_Immunity", "inverted": true }]
+      "scaledBy": [
+        { "quantity": "life:Trait_CoatThickness", "inverted": true },
+        { "quantity": "life:Reading_Insulation", "curve": "Saturating", "inverted": true },
+        { "quantity": "life:State_Immunity", "inverted": true }
+      ]
     },
     {
       "@id": "life:Influence_MedicineOnInfection", "@type": "InfluenceDefinition",

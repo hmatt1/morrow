@@ -38,27 +38,43 @@ Each of the ten decisions:
    That counts from the day on which more than half of its answers of three days were the trick.
 10. **Nests** fall apart after about a week, and there is never a second one at a place.
 
+### In the ten countries
+
+The middle of six lives in each, thirty days from the middle of May, with somebody gentle. `uv run morrow alive --home tide` is one of them.
+
+| | wind | tide | marsh | canyon | snow | wood | heath | rain | bones | high |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| mean stress | 0.06 | 0.06 | 0.05 | 0.04 | 0.06 | 0.04 | 0.03 | 0.06 | 0.04 | 0.06 |
+| stress at nothing at all | 0% | 0% | 0% | 0% | 0% | 0% | 0% | 0% | 0% | 0% |
+| comfort expected of its player | +0.58 | +0.61 | +0.61 | +0.56 | +0.58 | +0.56 | +0.48 | +0.58 | +0.54 | +0.60 |
+| sniffs a day | 7 | 7 | 8 | 7 | 7 | 7 | 7 | 7 | 8 | 7 |
+| delighted, times a day | 0.4 | 0.7 | 0.6 | 0.5 | 0.5 | 0.4 | 0.4 | 0.9 | 0.5 | 1.5 |
+| asleep between ten and five | 77% | 76% | 74% | 76% | 78% | 74% | 74% | 74% | 80% | 76% |
+| greets its player | 78% | 76% | 72% | 84% | 76% | 84% | 76% | 89% | 78% | 70% |
+| the same thing in any hour, at most | 5 | 6 | 6 | 5 | 5 | 5 | 6 | 5 | 5 | 5 |
+| a trick, with a trainer: the day | 15 | 19 | 17 | 13 | 16 | 24 | 14 | 18 | 19 | 25 |
+
+Measured just before the last three numbers changed (gusts draw a little more again, climbing is learned a little faster, a call pays off within two minutes), and not since. Nobody there fell ill of what can kill. Three things had to be put right for that: the warm ground of the heath and the desert calmed all day and pressed stress to nothing in the heath 61% of the time, and the comfort of its player was
+worth +0.14; now warmth, lights and clouds calm by how upset it is, as cover does. A gust, the giant and the sky were done up to eleven times an hour. And looking out for company with somebody who only feeds it sat on the very edge of what
+can be seen.
+
 ### What is left of it
 
 - **Somebody gentle who seldom wraps it up** doesn't get to see the blanket: 0 times in the middle, 22 in the luckiest tenth. With the cuddler it is 12 times a month in the middle, but there are lives without. Whether
   that is most lives over 120 days is for the next part of the work.
 - **Two days of one player are still alike.** What makes one day differ from another is the next part of the work, "Lives worth watching" in alive.md.
-- **A third one among partners** asks for ever: `Deciding` sees neither that another has a partner nor what another is ill with. It needs `Relations` of others.
 
 ## B. The page
 
 Settled on the page since: arithmetic and the order of sums, which function chance is, how a hand gets to a pet and that somebody can be gone, that whoever is held decides nothing, when a creature
-decides again, weariness of what has just ended, waiting after being turned away, cycles, sightings, its own place, and what curiosity is about.
+decides again, weariness of what has just ended, waiting after being turned away, cycles, sightings, its own place, what curiosity is about, what is made first (which also says how an app knows the ids of a
+world's first second), and that letting go holds.
 
-Still open. What is built is what is recommended, unless it says otherwise here. For the first three the code says `FINDINGS:` and the name.
+Still open. What is built is what is recommended, unless it says otherwise here. For the first two the code says `FINDINGS:` and the name.
 
-- **`first-ids`**: `Found` is only possible in a world's first second, and has to say where: in a place that an input of the same second makes, and whose id nobody has seen yet. Here the app counts on ids being given in
-  order (the home, then its places). Recommended: the page says so, or an input may name what another one brings by its `inputId`.
 - **`joined-share`**: how much skin there is to share goes by how many parts a body has, "settled as the body begins". But a Count counts joined parts as one, so the day two sheets join there would be less for both. Here joins don't
   count for that.
 - **`rounding`**: `apartSecond` is a whole number, and what company makes up for isn't always. Here it is rounded to the nearest.
-- **`stop-and-ask`**: everybody has one intent. Who lets go of one and asks to hold another in the same second has asked last for the second, and if that one turns away the first is still held. Recommended: what was
-  stopped stays stopped.
 - **Everything that ever was.** What is gone keeps its id and kind for good. Butterflies and minnows come by the dozen, so after a life of 168 days there are some 3,000 that were. Recommended: what no memory, trace or occurrence names goes
   altogether.
 - **Distance costs nothing.** A pet crosses its home for anything. There is no number for it.

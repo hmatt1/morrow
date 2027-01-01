@@ -351,7 +351,7 @@ def storage_problems(c: Component, f: Field, ways: tuple[str, ...]) -> Iterator[
 # ---- What is held by there being no way to write it ----
 
 # What a creature is made of and grows by, with everything of its kind. Something unknown could be any of it.
-MAKINGS = ("Heritable", "BlockDefinition", "RegionDefinition", "MutationDefinition", "Unknown")
+MAKINGS = ("Heritable", "BlockDefinition", "RegionDefinition", "MutationDefinition", "LineDefinition", "Unknown")
 
 # What a pet has inherited, become and been part of. None of it is ever set twice.
 FOR_GOOD = ("Identity", "Lineage", "Pethood", "Genome", "Scaffolds", "CommittedTraits", "CommittedBody", "Portraits")
@@ -369,8 +369,8 @@ def held_in(o: Ontology, cls: Class, seen: frozenset[str] = frozenset()) -> Iter
 
 @enforces("Game 13", by="Schema")
 def check_player_never_designs(o: Ontology) -> list[str]:
-    """No input a player can give has a field that could name a gene, a sprout, a channel, a direction, a part of a body or a level of
-    one. A founder is asked for by its species alone, and a child comes from what two homes agreed on."""
+    """No input a player can give has a field that could name a line, a gene, a sprout, a channel, a direction, a part of a body or a
+    level of one. A founder is asked for by its species alone, and a child comes from what two homes agreed on."""
     makings = {cls for name in MAKINGS for cls in o.descendants(LIFE[name])}
     told = {cls.name for name in ("Request", "Message") for cls in o.kinds_of(name)}
     unclear = [payload.name for payload in o.kinds_of("Payload") if payload.name not in told]
@@ -549,8 +549,8 @@ def check_samples_stay_apart(o: Ontology) -> list[str]:
 def check_retired(o: Ontology) -> list[str]:
     """A name that a living pet's save may still hold is never given to something new."""
     names = {name: at(o, name) for name in o.entries}
-    for species in o.all("SpeciesDefinition"):
-        for block in species["foundsWith"]:
+    for sort in o.all("SpeciesDefinition") + o.all("LineDefinition"):
+        for block in sort["foundsWith"]:
             for occurrence in block["foundsAlleles"] + block["foundsSprouts"]:
                 name = f"{block['block']}/{occurrence['address']}"
                 names[name] = f"{at(o, occurrence.label)}: {name}"
@@ -561,7 +561,7 @@ def check_retired(o: Ontology) -> list[str]:
 
 # The last schema its shapes had nothing against, so that it isn't checked again for every change of data.
 SOUND: set[tuple[Graph, Graph, frozenset[str]]] = set()
-# Every definition the shapes had nothing against, with what it says and what those it names say. A shape looks no further than that.
+# Every definition and part the shapes had nothing against, by what it says and what those it names say. A shape looks no further than that.
 SOUND_ENTRIES: set[tuple[Hashable, ...]] = set()
 
 
@@ -611,17 +611,56 @@ def check_schema_shapes(o: Ontology) -> list[str]:
     return []
 
 
+# What leads from a shape to those within it.
+WITHIN = (SH.property, SH.node, SH["not"], SH["or"], SH["and"], SH.xone, SH.qualifiedValueShape, RDF.first, RDF.rest)
+
+
+@functools.lru_cache(maxsize=8)
+def steps_of_shapes(shapes: Graph) -> dict[Node, int]:
+    """By class: how many steps its shapes look from whatever is of it, by one path within another."""
+
+    def steps(shape: Node, seen: frozenset[Node] = frozenset()) -> int:
+        path = shapes.value(shape, SH.path)
+        own = 0 if path is None else 1 if isinstance(path, URIRef) else max(1, sum(1 for _ in shapes.items(path)))
+        inner = (one for way in WITHIN for one in shapes.objects(shape, way) if one not in seen)
+        return own + max((steps(one, seen | {shape}) for one in inner), default=0)
+
+    found: dict[Node, int] = {}
+    for shape, cls in shapes.subject_objects(SH.targetClass):
+        found[cls] = max(found.get(cls, 0), steps(shape))
+    return found
+
+
 def check_shapes(o: Ontology) -> list[str]:
-    """Every definition that hasn't passed before, or that names one that has changed."""
+    """Every definition and every part that hasn't passed before, or that names a definition that has changed. Most parts name
+    little, so a change to a species doesn't have all its lines looked at again down to the last level."""
     says = {name: plain(entry) for name, entry in o.entries.items()}
-    keys = {}
+    under = o.schema, o.shapes, o.holding()
+    keys: dict[URIRef, tuple[Hashable, ...]] = {}
+
+    def look(entry: Entry, name: str | None) -> set[str]:
+        """Gives an entry or a part its key, and everything in it its own. Says whom all of that names."""
+        named = {one for f in entry.cls.fields.values() if f.kind == "reference" for one in parts_in(entry, f.name)}
+        for value in entry.values.values():
+            for inner in value if isinstance(value, tuple) else (value,):
+                if isinstance(inner, Entry):
+                    named |= look(inner, None)
+        what = says[name] if name else plain(entry)
+        keys[entry.uri] = (*under, name, what, *((one, says.get(one)) for one in sorted(named)))
+        return named
+
     for name, entry in o.entries.items():
-        named = {one for part in entry.walk() for f in part.cls.fields.values() if f.kind == "reference" for one in parts_in(part, f.name)}
-        keys[name] = (o.schema, o.shapes, o.holding(), name, says[name], *((one, says.get(one)) for one in sorted(named)))
-    new = {name for name, key in keys.items() if key not in SOUND_ENTRIES}
-    nodes = {node for node in o.data.subjects() if isinstance(node, URIRef) and name_of(node).split("/")[0] in new}
-    # A shape within a shape can look at what a node names, and pyshacl lets whatever it isn't told to look at pass there without a word.
-    nodes |= {named for node in nodes for named in o.data.objects(node) if isinstance(named, URIRef)}
+        look(entry, name)
+    new = {node for node, key in keys.items() if key not in SOUND_ENTRIES}
+    nodes = {node for node in o.data.subjects() if node in new or (isinstance(node, URIRef) and node not in keys)}
+    # A shape within a shape looks at what a node has or names, and pyshacl lets whatever it isn't told to look at pass there without a
+    # word. So all that the shapes of a node get to is looked at with it, also what has passed by itself or somewhere else.
+    steps = steps_of_shapes(o.shapes)
+    for node in tuple(nodes):
+        near = {node}
+        for _ in range(max((steps.get(above, 0) for cls in o.data.objects(node, RDF.type) for above in o.ancestors(cls)), default=0)):
+            near = {inner for one in near for inner in o.data.objects(one) if isinstance(inner, URIRef)}
+            nodes |= near
     problems = shape_problems(o, o.data, focus=sorted(nodes)) if new else []
     if not problems:
         SOUND_ENTRIES.update(keys.values())
@@ -936,8 +975,8 @@ def check_body_can_be_seen(o: Ontology) -> list[str]:
     """Nobody can see through the body itself, whatever it inherits, or no warning could be seen on it. No sprout ever gains a channel, so
     it is enough that no founder's has one for that."""
     problems = []
-    for species in o.all("SpeciesDefinition"):
-        for sprout in (s for block in species["foundsWith"] for s in block["foundsSprouts"]):
+    for sort in o.all("SpeciesDefinition") + o.all("LineDefinition"):
+        for sprout in (s for block in sort["foundsWith"] for s in block["foundsSprouts"]):
             if sprout["onRegion"] is None and sprout["onSprout"] is None:
                 clear = [one["quality"] for one in sprout["foundsLevels"] if o.entry(one["quality"]).get("primitive") == "Clearness"]
                 problems += [f"{at(o, sprout.label)} is the body itself and has {name}, so it could be clear as glass" for name in clear]
@@ -1057,8 +1096,20 @@ def check_systems_know_enough(o: Ontology) -> list[str]:
                 must_know(s, ("LastDays",), f"looks at {asks[0]}")
     kin = [action.name for action in o.all("ActionDefinition") if action["notWithin"] is not None]
     watched = [d.name for d in o.all("DimensionDefinition") if d["delay"] and d["watchingShare"] > 0]
+    lines = o.all("LineDefinition")
+    climates = [home.name for home in o.all("HomeKindDefinition") if home["emits"]]
+    at_times = [kind.name for kind in o.all("PassageKindDefinition") if kind["onlyWhen"]]
     for s in o.systems():
         one_by_one = "Creature" in s["runsFor"]
+        if lines and "Genome" in s["writes"] and one_by_one and not s["sparesPets"]:
+            must_know(
+                s, ("Whereabouts", "PartOfHome", "HomeKind"), f"draws founders, and {lines[0].name} is found in one kind of home only"
+            )
+            must_know(s, ("Whereabouts",), "draws founders, who can begin inside a thing or held by somebody", ("sees",))
+        if climates and "Exposures" in s["writes"]:
+            must_know(s, ("HomeKind", "PartOfHome"), f"works out what reaches whom, and {climates[0]} gives something in all its places")
+        if at_times and "Passages" in s["reads"]:
+            must_know(s, ("Origin", "Clock"), f"goes by passages, and {at_times[0]} is only there at times")
         if kin and "CurrentActivity" in s["writes"]:
             must_know(s, ("Lineage", "Identity"), f"settles whether two do {kin[0]}, which close relatives never do")
         if kin and "CurrentIntent" in s["writes"] and one_by_one:
@@ -1153,8 +1204,10 @@ def scopes(o: Ontology, d: Entry) -> dict[str, Scope]:
     if kind == "ThingKindDefinition":
         itself = dict.fromkeys(("goneWhen", "letsThroughScaledBy"), Scope(alone, False, why))
         return {"emits": Scope(alone | {"Thing", "Place"}, False, why), **itself}
-    if kind == "PlaceKindDefinition":
+    if kind in ("PlaceKindDefinition", "HomeKindDefinition"):  # what a home gives in a place is as if the place did
         return {"emits": Scope(alone | {"Place"}, False, why)}
+    if kind == "PassageKindDefinition":
+        return {"onlyWhen": Scope(alone, False, why)}
     if kind == "IllnessDefinition":
         return {"emits": Scope(alone | {"Doer"}, True, why), **dict.fromkeys(("setsInWhen", "clearsWhen"), Scope(alone, True, why))}
     if kind == "OldAgeDefinition":
@@ -1211,6 +1264,7 @@ EMITS_TO = {
     "HappeningDefinition": {"Everyone", "Things", "Places"},
     "ThingKindDefinition": {"Inside", "Holder", "Around"},
     "PlaceKindDefinition": {"Inside", "Next"},
+    "HomeKindDefinition": {"Inside"},
     "IllnessDefinition": {"Bystanders"},
     "WayOfLifeDefinition": {"Doer"},
 }
@@ -1238,7 +1292,10 @@ def check_participants(o: Ontology) -> list[str]:
                 problems.append(f"{at(o, emission.label)} is to {emission['to']}, but a {d.cls.name} can only emit to {allowed}")
     for action in o.all("ActionDefinition"):
         involved = {"Doer", *action["involves"]}
-        needs = [(e.label, {e["to"]} - {"Bystanders", *STANDING}) for e in action["emits"] if e["to"] in EMITS_TO["ActionDefinition"]]
+        # Whatever is done is done in some place, so that one can always be given something.
+        needs = [
+            (e.label, {e["to"]} - {"Bystanders", "Place", *STANDING}) for e in action["emits"] if e["to"] in EMITS_TO["ActionDefinition"]
+        ]
         for emission in (e for e in action["emits"] if e["to"] in STANDING):
             where = f"{at(o, emission.label)} is to the {emission['to']}, but"
             if action["contest"] is None:
@@ -1280,17 +1337,21 @@ def check_influences(o: Ontology) -> list[str]:
 
 
 def check_signal_order(o: Ontology) -> list[str]:
-    """What gives off signals reads only those given before it: cycles first, then happenings, then places. So nothing waits on itself.
-    A signal it reads is never one that places also get later in the same moment, or it would have to wait for that."""
+    """What gives off signals reads only those given before it: cycles first, then happenings, then places and the homes they are in. So
+    nothing waits on itself. A signal it reads is never one that places get later in the same moment too, or it would have to wait.
+    And whether there is a way from one place to the next goes by cycles alone, because that is asked before anything is given off."""
     cycles = {cycle["signal"] for cycle in o.all("CycleDefinition")}
     happenings = {emission["signal"] for happening in o.all("HappeningDefinition") for emission in happening["emits"]}
-    readable = {"HappeningDefinition": ("cycles", cycles), "PlaceKindDefinition": ("cycles and happenings", cycles | happenings)}
+    readable = {"HappeningDefinition": ("cycles", cycles), "PassageKindDefinition": ("cycles", cycles)}
+    readable |= dict.fromkeys(("PlaceKindDefinition", "HomeKindDefinition"), ("cycles and happenings", cycles | happenings))
     after_places = given_to_places(o, "ThingKindDefinition", "ActionDefinition")
-    later = {"HappeningDefinition": given_to_places(o, "HappeningDefinition") | after_places, "PlaceKindDefinition": after_places}
+    later = {"HappeningDefinition": given_to_places(o, "HappeningDefinition") | after_places}
+    later |= dict.fromkeys(("PlaceKindDefinition", "HomeKindDefinition"), after_places)
+    later["PassageKindDefinition"] = later["HappeningDefinition"]
     problems = []
-    for d in o.all("Emitter"):
+    for d in o.all("Emitter") + o.all("PassageKindDefinition"):
         says, allowed = readable.get(d.cls.name, ("nothing", set()))
-        parts = parts_in(d, "emits") + (d["onlyWhen"] if d.cls.name == "HappeningDefinition" else ())
+        parts = (d.get("emits") or ()) + (d["onlyWhen"] if d.cls.name in ("HappeningDefinition", "PassageKindDefinition") else ())
         for part in reached(o, parts + (d.get("letsThroughScaledBy") or ())):
             quantity = part.get("quantity")
             if not quantity:
@@ -1305,10 +1366,13 @@ def check_signal_order(o: Ontology) -> list[str]:
                     f"{at(o, part.label)} reads {signal}, but {giver} gives that to places too, and only after {d.name} has read it: "
                     "let one of them have a signal of its own"
                 )
-            elif d.get("reaches") == "World" and quantity not in allowed:
-                problems.append(
-                    f"{at(o, part.label)} reads {quantity}, but {d.name} reaches the World, so it can only read signals of cycles"
+            elif (d.get("reaches") == "World" or d.cls.name == "PassageKindDefinition") and quantity not in allowed:
+                why = (
+                    f"{d.name} reaches the World, so it"
+                    if d.get("reaches")
+                    else f"{d.name} is between two places and has nothing itself, so it"
                 )
+                problems.append(f"{at(o, part.label)} reads {quantity}, but {why} can only read signals of cycles")
     return problems
 
 

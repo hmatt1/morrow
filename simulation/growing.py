@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Any
 
 from .book import Book, Entry
@@ -16,17 +17,25 @@ SETS = {"First": "firstSet", "Second": "secondSet"}
 # ---- What is inherited ----
 
 
-def founders_genome(species: Entry, draw: Any) -> dict[str, Any]:
-    """Two sets, each drawn by itself (section 7, Founders). `draw` gives a number for whatever it is asked for."""
+def line_of(rules: Rules, species: Entry, home_kind: str, chance: Callable[[str], float]) -> Entry | None:
+    """The line a founder comes of: one of those of its species that are found in such a home, each as likely as another.
+    Section 7, Lines."""
+    lines = [e for e in rules.book.all("LineDefinition") if e["ofSpecies"] == species["@name"] and e["foundIn"] == home_kind]
+    return lines[int(chance("line") * len(lines))] if lines else None
+
+
+def founders_genome(species: Entry, draw: Any, line: Entry | None = None) -> dict[str, Any]:
+    """Two sets, each drawn by itself (section 7, Founders). `draw` gives a number for whatever it is asked for. What a line gives takes the
+    place of the same block of its species, whole."""
 
     def level(given: Entry, *about: str) -> float:
         return clamp(given["founderMean"] + given["founderSpread"] * triangle(draw(*about)))
 
+    founds = {block["block"]: block for one in (species, line) if one for block in one["foundsWith"]}
     genome = {}
     for which in SETS.values():
         blocks = []
-        for block in sorted(species["foundsWith"], key=lambda b: b["block"]):
-            name = block["block"]
+        for name, block in sorted(founds.items()):
             alleles = [
                 {"address": a["address"], "gene": a["gene"], "level": level(a, which, name, a["address"], a["gene"])}
                 for a in sorted(block["foundsAlleles"], key=lambda a: a["address"])
@@ -216,7 +225,9 @@ def starting(h: Handle, rules: Rules, second: int) -> None:
     if genome.get("firstSet") is None:
         if not is_founder:
             raise NotImplementedError("a child's genome comes from its pairing, and pairings aren't built yet")
-        genome = founders_genome(species, lambda *about: h.chance(me, "founder", *about))
+        home = t["HomeKind"][t["PartOfHome"][h.place_of(me)]]
+        line = line_of(rules, species, home, lambda what: h.chance(me, what))
+        genome = founders_genome(species, lambda *about: h.chance(me, "founder", *about), line)
         h.write("Genome", me, genome)
     hatched = is_founder or not species["hatchesWhen"]
     if hatched and t["Hatching"][me]["hatchedSecond"] is None:

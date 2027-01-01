@@ -77,7 +77,7 @@
     },
 
     { "@id": "life:ThisWorld", "@type": "World", "lastBoundary": 3600 },
-    { "@id": "life:Wilds", "@type": "Home", "homeKind": "life:HomeKind_Wilds" },
+    { "@id": "life:Wilds", "@type": "Home", "homeKind": "life:HomeKind_Wind" },
     { "@id": "life:Den", "@type": "Place", "placeKind": "life:PlaceKind_Den", "home": "life:Wilds" },
     { "@id": "life:Owner", "@type": "Caretaker", "whereabouts": { "inPlace": "life:Den" } },
     { "@id": "life:Vet", "@type": "Caretaker", "whereabouts": { "inPlace": "life:Den" } },

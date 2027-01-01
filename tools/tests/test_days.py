@@ -154,15 +154,15 @@ def quarrels(there: Home) -> list[float]:
 
 
 @pytest.mark.parametrize("seed", range(2))
-@pytest.mark.parametrize(("home", "pets"), [("HomeKind_Burrow", 2), ("HomeKind_Wilds", 1), ("HomeKind_Wilds", 6), ("HomeKind_Cottage", 3)])
+@pytest.mark.parametrize(("home", "pets"), [("HomeKind_Cottage", 2), ("HomeKind_Wind", 1), ("HomeKind_Wind", 6), ("HomeKind_Cottage", 3)])
 def test_a_missed_day_makes_nobody_ill_however_much_they_run_about(home: str, pets: int, seed: int) -> None:
-    """Also six in the wild. Two in the burrow don't even quarrel then."""
+    """Also six in the wild. Two in the cottage don't even quarrel then."""
     there = household(home, pets, seed=seed)
     assert [pet.fell_ill for pet in there.pets.values()] == [[]] * pets
     assert pets > 2 or not quarrels(there)
 
 
-@pytest.mark.parametrize(("home", "pets"), [("HomeKind_Burrow", 4), ("HomeKind_Wilds", 8)])
+@pytest.mark.parametrize(("home", "pets"), [("HomeKind_Cottage", 4), ("HomeKind_Wind", 8)])
 def test_a_crowd_gets_on_its_nerves_and_quarrels_come_before_wounds(home: str, pets: int) -> None:
     """With good care that can be seen and nothing worse. Once a day is missed they quarrel, long before the first is badly hurt. Fewer of
     them in the same places are calm again."""
@@ -184,7 +184,7 @@ MEAL, HUG, GAME = meal(), ("Cuddle", 2), ("PlayCatch", 2)
 
 def life(days: int, *acts: tuple[str, float], hours: tuple[float, ...] = (7.5, 19), helps: bool = True, **genes: float) -> tuple[Home, Pet]:
     """A life in the wild from its first day on, which began late in the autumn."""
-    there = Home(real(), now=7 * HOUR, home="HomeKind_Wilds", new_year=330, seed=4)
+    there = Home(real(), now=7 * HOUR, home="HomeKind_Wind", new_year=330, seed=4)
     pip = there.join("Pip", **genes)
     for number in range(days):
         for hour in hours:

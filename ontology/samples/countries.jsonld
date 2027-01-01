@@ -1,0 +1,927 @@
+{
+  "@context": "../context.jsonld",
+  "@graph": [
+    { "@id": "life:State_OpenSky", "@type": "StateDefinition", "summary": "How much sky there is above it, for light and for whatever falls from there.", "describes": "Place", "startingLevel": 0 },
+    { "@id": "life:State_Seeding", "@type": "StateDefinition", "summary": "How much grows there that bears seeds or nuts.", "describes": "Place", "startingLevel": 0 },
+    { "@id": "life:State_Thorny", "@type": "StateDefinition", "summary": "How many hard plants with thorns stand there, in stone that takes the sun.", "describes": "Place", "startingLevel": 0 },
+    { "@id": "life:State_Tidal", "@type": "StateDefinition", "summary": "How far the sea comes over it and leaves it again.", "describes": "Place", "startingLevel": 0 },
+    { "@id": "life:State_Windswept", "@type": "StateDefinition", "summary": "How freely the wind comes over it.", "describes": "Place", "startingLevel": 0 },
+    { "@id": "life:State_Lanterns", "@type": "StateDefinition", "summary": "How many of the pale flowers there are that small lights sleep in by day.", "describes": "Place", "startingLevel": 0 },
+    { "@id": "life:State_Echoing", "@type": "StateDefinition", "summary": "How clearly a voice comes back there.", "describes": "Place", "startingLevel": 0 },
+    { "@id": "life:State_WideSky", "@type": "StateDefinition", "summary": "How far the night sky can be seen from it, and how dark it is there.", "describes": "Place", "startingLevel": 0 },
+    { "@id": "life:State_Lightfall", "@type": "StateDefinition", "summary": "How well the sun finds its way down to it between the leaves.", "describes": "Place", "startingLevel": 0 },
+    { "@id": "life:State_Embers", "@type": "StateDefinition", "summary": "How near the fire is that still burns below.", "describes": "Place", "startingLevel": 0 },
+    { "@id": "life:State_Cloudburst", "@type": "StateDefinition", "summary": "How readily a warm rain comes down just there.", "describes": "Place", "startingLevel": 0 },
+    { "@id": "life:State_SleepingSeeds", "@type": "StateDefinition", "summary": "How many seeds lie in the sand and wait for rain.", "describes": "Place", "startingLevel": 0 },
+    { "@id": "life:State_Dampness", "@type": "StateDefinition", "summary": "How damp the ground is after a warm rain. That is over in a day.", "describes": "Place", "startingLevel": 0, "restingLevel": 0, "halfLifeHours": 8 },
+    { "@id": "life:State_CloudSea", "@type": "StateDefinition", "summary": "How near the clouds lie below it, ready to come up over the edge.", "describes": "Place", "startingLevel": 0 },
+
+    { "@id": "life:Affordance_Lookout", "@type": "AffordanceDefinition", "summary": "One can see a long way from it." },
+    { "@id": "life:Affordance_Steep", "@type": "AffordanceDefinition", "summary": "It goes up in steps and ledges, for whoever can hold on." },
+
+    { "@id": "life:Signal_Tide", "@type": "SignalDefinition", "summary": "How high the sea stands." },
+    { "@id": "life:Signal_HeatOfDay", "@type": "SignalDefinition", "summary": "How far the day has warmed up." },
+    { "@id": "life:Signal_Gust", "@type": "SignalDefinition", "summary": "A gust of wind that takes along whatever isn't heavy." },
+    { "@id": "life:Signal_Surf", "@type": "SignalDefinition", "summary": "Sea water running up round its feet, or its belly." },
+    { "@id": "life:Signal_Fireflies", "@type": "SignalDefinition", "summary": "Small warm lights that gather round it in the dark." },
+    { "@id": "life:Signal_Echo", "@type": "SignalDefinition", "summary": "A voice that comes back." },
+    { "@id": "life:Signal_SkyLights", "@type": "SignalDefinition", "summary": "Lights or stars that move in the night sky and come down low." },
+    { "@id": "life:Signal_Sunshaft", "@type": "SignalDefinition", "summary": "One shaft of sun, just where it is." },
+    { "@id": "life:Signal_WarmRain", "@type": "SignalDefinition", "summary": "A short rain that isn't cold." },
+    { "@id": "life:Signal_Cloud", "@type": "SignalDefinition", "summary": "Cloud all round it, so that nobody sees it and it sees nobody." },
+
+    { "@id": "life:Cycle_Tide", "@type": "CycleDefinition", "summary": "The sea, which comes in and goes out about twice a day, and a little later each time.", "signal": "life:Signal_Tide", "everyHours": 12.42, "peaksAt": 0.3 },
+    { "@id": "life:Cycle_HeatOfDay", "@type": "CycleDefinition", "summary": "The warmth of the day, at its height in the afternoon, and least before dawn.", "signal": "life:Signal_HeatOfDay", "period": "Day", "peaksAt": 0.63 },
+
+    {
+      "@id": "life:PassageKind_Sandbar", "@type": "PassageKindDefinition",
+      "summary": "A bar of sand that is there while the sea is out. When it comes in there is no way across, until it goes out again.",
+      "startsOpen": 1, "travelSeconds": 60, "onlyWhen": [{ "quantity": "life:Signal_Tide", "below": 0.4 }]
+    },
+
+    {
+      "@id": "life:HomeKind_Wind", "@type": "HomeKindDefinition",
+      "summary": "Wind country, and the first home there is: grass, and far too much sky. Its winters are mild, and nothing there is ever too much for anybody.",
+      "opensWith": ["life:PlaceKind_Clearing", "life:PlaceKind_Tarn", "life:PlaceKind_Thicket", "life:PlaceKind_Den"],
+      "opensPassages": [
+        { "passageKind": "life:PassageKind_Path", "oneEnd": "life:PlaceKind_Clearing", "otherEnd": "life:PlaceKind_Tarn" },
+        { "passageKind": "life:PassageKind_Path", "oneEnd": "life:PlaceKind_Clearing", "otherEnd": "life:PlaceKind_Thicket" },
+        { "passageKind": "life:PassageKind_Path", "oneEnd": "life:PlaceKind_Tarn", "otherEnd": "life:PlaceKind_Thicket" },
+        { "passageKind": "life:PassageKind_Burrow", "oneEnd": "life:PlaceKind_Clearing", "otherEnd": "life:PlaceKind_Den" }
+      ],
+      "policy": "life:HomePolicy_Family", "mostInWorld": 1,
+      "callsUp": "life:Action_CallTheWind", "callsUpWord": "Wind",
+      "emits": [
+        { "signal": "life:Signal_Daylight", "level": 1, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_Daylight" }, { "quantity": "life:State_OpenSky" }] },
+        { "signal": "life:Signal_ColdAir", "level": 0.7, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_Winter" }, { "quantity": "life:State_Openness" }] },
+        { "signal": "life:Signal_Rain", "level": 1, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_Rain" }, { "quantity": "life:State_OpenSky" }] }
+      ]
+    },
+    {
+      "@id": "life:PlaceKind_Clearing", "@type": "PlaceKindDefinition",
+      "summary": "A clearing in the long grass on top of a hill, with flowers. One sees the weather from there long before it comes, and the wind gets there first.",
+      "offersAffordance": "life:Affordance_Lookout",
+      "startsWith": [
+        { "state": "life:State_Openness", "level": 1 }, { "state": "life:State_OpenSky", "level": 1 }, { "state": "life:State_Flowers", "level": 1 },
+        { "state": "life:State_Windswept", "level": 1 }
+      ]
+    },
+    {
+      "@id": "life:PlaceKind_Tarn", "@type": "PlaceKindDefinition",
+      "summary": "The bank of a small lake between the hills, with smooth stones to lie on in the sun.",
+      "offersAffordance": "life:Affordance_Shallow",
+      "startsWith": [
+        { "state": "life:State_Openness", "level": 0.9 }, { "state": "life:State_OpenSky", "level": 0.9 }, { "state": "life:State_Water", "level": 1 },
+        { "state": "life:State_Windswept", "level": 0.7 }
+      ]
+    },
+    {
+      "@id": "life:PlaceKind_Thicket", "@type": "PlaceKindDefinition",
+      "summary": "Bushes in the lee of a hill, where the wind doesn't get. In late summer they are full of berries.",
+      "startsWith": [{ "state": "life:State_Openness", "level": 0.5 }, { "state": "life:State_OpenSky", "level": 0.5 }, { "state": "life:State_Fruiting", "level": 1 }]
+    },
+    {
+      "@id": "life:PlaceKind_Den", "@type": "PlaceKindDefinition",
+      "summary": "A dry hollow under the roots of the one bent tree. It is dark in there, and hardly any weather gets in.",
+      "offersAffordance": "life:Affordance_Sheltering",
+      "startsWith": [{ "state": "life:State_Openness", "level": 0.05 }]
+    },
+
+    {
+      "@id": "life:HomeKind_Tide", "@type": "HomeKindDefinition",
+      "summary": "Tidelands: the floor of the sea, lent out about twice a day. The sea keeps the winters mild, and takes one of the paths away each time it comes in.",
+      "opensWith": ["life:PlaceKind_TidalFlats", "life:PlaceKind_TidePools", "life:PlaceKind_DryRock", "life:PlaceKind_SeaArch"],
+      "opensPassages": [
+        { "passageKind": "life:PassageKind_Path", "oneEnd": "life:PlaceKind_TidalFlats", "otherEnd": "life:PlaceKind_TidePools" },
+        { "passageKind": "life:PassageKind_Path", "oneEnd": "life:PlaceKind_TidalFlats", "otherEnd": "life:PlaceKind_DryRock" },
+        { "passageKind": "life:PassageKind_Path", "oneEnd": "life:PlaceKind_TidePools", "otherEnd": "life:PlaceKind_DryRock" },
+        { "passageKind": "life:PassageKind_Sandbar", "oneEnd": "life:PlaceKind_TidalFlats", "otherEnd": "life:PlaceKind_SeaArch" }
+      ],
+      "policy": "life:HomePolicy_Family", "mostInWorld": 1,
+      "callsUp": "life:Action_CallAWave", "callsUpWord": "Tide",
+      "emits": [
+        { "signal": "life:Signal_Daylight", "level": 1, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_Daylight" }, { "quantity": "life:State_OpenSky" }] },
+        { "signal": "life:Signal_ColdAir", "level": 0.5, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_Winter" }, { "quantity": "life:State_Openness" }] },
+        { "signal": "life:Signal_Rain", "level": 0.8, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_Rain" }, { "quantity": "life:State_OpenSky" }] },
+        { "signal": "life:Signal_Surf", "level": 1, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_Tide", "curve": "Steep" }, { "quantity": "life:State_Tidal" }] }
+      ]
+    },
+    {
+      "@id": "life:PlaceKind_TidalFlats", "@type": "PlaceKindDefinition",
+      "summary": "Wet sand like a mirror, as far as one can see. When the sea comes in it is the sea.",
+      "offersAffordance": ["life:Affordance_Lookout", "life:Affordance_Shallow"],
+      "startsWith": [{ "state": "life:State_Openness", "level": 1 }, { "state": "life:State_OpenSky", "level": 1 }, { "state": "life:State_Tidal", "level": 1 }]
+    },
+    {
+      "@id": "life:PlaceKind_TidePools", "@type": "PlaceKindDefinition",
+      "summary": "Pools between rocks that the sea leaves full, with somebody looking out of each.",
+      "offersAffordance": "life:Affordance_Shallow",
+      "startsWith": [
+        { "state": "life:State_Openness", "level": 0.8 }, { "state": "life:State_OpenSky", "level": 0.9 }, { "state": "life:State_Tidal", "level": 0.5 },
+        { "state": "life:State_Water", "level": 1 }
+      ]
+    },
+    {
+      "@id": "life:PlaceKind_DryRock", "@type": "PlaceKindDefinition",
+      "summary": "The one rock that the sea never covers, with a dry hole in it.",
+      "offersAffordance": "life:Affordance_Sheltering",
+      "startsWith": [{ "state": "life:State_Openness", "level": 0.05 }]
+    },
+    {
+      "@id": "life:PlaceKind_SeaArch", "@type": "PlaceKindDefinition",
+      "summary": "Under a great arch of rock, far out. It is dry there at any tide, but the way back is only there when the sea is out.",
+      "offersAffordance": ["life:Affordance_Sheltering", "life:Affordance_Lookout", "life:Affordance_Steep"],
+      "startsWith": [{ "state": "life:State_Openness", "level": 0.2 }],
+      "emits": [{ "signal": "life:Signal_Daylight", "level": 0.5, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_Daylight" }] }]
+    },
+
+    {
+      "@id": "life:HomeKind_Marsh", "@type": "HomeKindDefinition",
+      "summary": "Lantern marsh: black water, reeds and a low sun. In the dark small lights come out of the flowers, and go to whoever is alone.",
+      "opensWith": ["life:PlaceKind_MossIsland", "life:PlaceKind_BlackWater", "life:PlaceKind_LanternFlowers", "life:PlaceKind_ReedNest"],
+      "opensPassages": [
+        { "passageKind": "life:PassageKind_Path", "oneEnd": "life:PlaceKind_MossIsland", "otherEnd": "life:PlaceKind_BlackWater" },
+        { "passageKind": "life:PassageKind_Path", "oneEnd": "life:PlaceKind_BlackWater", "otherEnd": "life:PlaceKind_LanternFlowers" },
+        { "passageKind": "life:PassageKind_Path", "oneEnd": "life:PlaceKind_MossIsland", "otherEnd": "life:PlaceKind_LanternFlowers" },
+        { "passageKind": "life:PassageKind_Burrow", "oneEnd": "life:PlaceKind_MossIsland", "otherEnd": "life:PlaceKind_ReedNest" }
+      ],
+      "policy": "life:HomePolicy_Family", "mostInWorld": 1,
+      "callsUp": "life:Action_CallTheLights", "callsUpWord": "Lights",
+      "emits": [
+        { "signal": "life:Signal_Daylight", "level": 0.6, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_Daylight" }, { "quantity": "life:State_OpenSky" }] },
+        { "signal": "life:Signal_ColdAir", "level": 0.35, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_Winter" }, { "quantity": "life:State_Openness" }] },
+        { "signal": "life:Signal_Rain", "level": 0.8, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_Rain" }, { "quantity": "life:State_OpenSky" }] }
+      ]
+    },
+    {
+      "@id": "life:PlaceKind_MossIsland", "@type": "PlaceKindDefinition",
+      "summary": "A small island of moss with reeds round it. One can look out over the water, and reeds drop their seeds there.",
+      "offersAffordance": "life:Affordance_Lookout",
+      "startsWith": [{ "state": "life:State_Openness", "level": 0.8 }, { "state": "life:State_OpenSky", "level": 1 }, { "state": "life:State_Seeding", "level": 1 }]
+    },
+    {
+      "@id": "life:PlaceKind_BlackWater", "@type": "PlaceKindDefinition",
+      "summary": "Black water that is no deeper than a knee. Every step in it makes a ring.",
+      "offersAffordance": "life:Affordance_Shallow",
+      "startsWith": [{ "state": "life:State_Openness", "level": 0.8 }, { "state": "life:State_OpenSky", "level": 1 }, { "state": "life:State_Water", "level": 1 }]
+    },
+    {
+      "@id": "life:PlaceKind_LanternFlowers", "@type": "PlaceKindDefinition",
+      "summary": "Where the big pale flowers stand. They open at dusk, and the lights that slept in them come out.",
+      "startsWith": [
+        { "state": "life:State_Openness", "level": 0.7 }, { "state": "life:State_OpenSky", "level": 0.8 }, { "state": "life:State_Flowers", "level": 1 },
+        { "state": "life:State_Lanterns", "level": 1 }
+      ]
+    },
+    {
+      "@id": "life:PlaceKind_ReedNest", "@type": "PlaceKindDefinition",
+      "summary": "A dry hollow deep in the reeds, with a roof of them.",
+      "offersAffordance": "life:Affordance_Sheltering",
+      "startsWith": [{ "state": "life:State_Openness", "level": 0.05 }]
+    },
+
+    {
+      "@id": "life:HomeKind_Canyon", "@type": "HomeKindDefinition",
+      "summary": "Red canyon: a ledge halfway up, with bands of stone above and below. Whatever is said there, somebody says it again.",
+      "opensWith": ["life:PlaceKind_Ledge", "life:PlaceKind_SeepPool", "life:PlaceKind_StoneSteps", "life:PlaceKind_ThornGarden", "life:PlaceKind_Overhang"],
+      "opensPassages": [
+        { "passageKind": "life:PassageKind_Path", "oneEnd": "life:PlaceKind_Ledge", "otherEnd": "life:PlaceKind_SeepPool" },
+        { "passageKind": "life:PassageKind_Path", "oneEnd": "life:PlaceKind_Ledge", "otherEnd": "life:PlaceKind_StoneSteps" },
+        { "passageKind": "life:PassageKind_Path", "oneEnd": "life:PlaceKind_StoneSteps", "otherEnd": "life:PlaceKind_ThornGarden" },
+        { "passageKind": "life:PassageKind_Path", "oneEnd": "life:PlaceKind_SeepPool", "otherEnd": "life:PlaceKind_ThornGarden" },
+        { "passageKind": "life:PassageKind_Burrow", "oneEnd": "life:PlaceKind_Ledge", "otherEnd": "life:PlaceKind_Overhang" }
+      ],
+      "policy": "life:HomePolicy_Family", "mostInWorld": 1,
+      "callsUp": "life:Action_WakeTheEcho", "callsUpWord": "Echo",
+      "emits": [
+        { "signal": "life:Signal_Daylight", "level": 0.7, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_Daylight" }, { "quantity": "life:State_OpenSky" }] },
+        { "signal": "life:Signal_ColdAir", "level": 0.35, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_Winter" }, { "quantity": "life:State_Openness" }] },
+        { "signal": "life:Signal_Rain", "level": 0.2, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_Rain" }, { "quantity": "life:State_OpenSky" }] }
+      ]
+    },
+    {
+      "@id": "life:PlaceKind_Ledge", "@type": "PlaceKindDefinition",
+      "summary": "A ledge over the river, which is a long way down. A voice runs along the stone from there, and comes back.",
+      "offersAffordance": "life:Affordance_Lookout",
+      "startsWith": [{ "state": "life:State_Openness", "level": 0.9 }, { "state": "life:State_OpenSky", "level": 1 }, { "state": "life:State_Echoing", "level": 1 }]
+    },
+    {
+      "@id": "life:PlaceKind_SeepPool", "@type": "PlaceKindDefinition",
+      "summary": "A small green pool of what the stone has let go of.",
+      "offersAffordance": "life:Affordance_Shallow",
+      "startsWith": [{ "state": "life:State_Openness", "level": 0.6 }, { "state": "life:State_OpenSky", "level": 0.6 }, { "state": "life:State_Water", "level": 1 }]
+    },
+    {
+      "@id": "life:PlaceKind_StoneSteps", "@type": "PlaceKindDefinition",
+      "summary": "Bands of stone one above another, like stairs for somebody larger.",
+      "offersAffordance": ["life:Affordance_Steep", "life:Affordance_Lookout"],
+      "startsWith": [{ "state": "life:State_Openness", "level": 0.9 }, { "state": "life:State_OpenSky", "level": 1 }, { "state": "life:State_Echoing", "level": 0.6 }]
+    },
+    {
+      "@id": "life:PlaceKind_ThornGarden", "@type": "PlaceKindDefinition",
+      "summary": "A few hard plants in the sun, all blades and thorns. In summer they bear red fruit.",
+      "startsWith": [{ "state": "life:State_Openness", "level": 0.8 }, { "state": "life:State_OpenSky", "level": 1 }, { "state": "life:State_Thorny", "level": 1 }]
+    },
+    {
+      "@id": "life:PlaceKind_Overhang", "@type": "PlaceKindDefinition",
+      "summary": "A dry hole under an overhang, at the back of the ledge.",
+      "offersAffordance": "life:Affordance_Sheltering",
+      "startsWith": [{ "state": "life:State_Openness", "level": 0.05 }]
+    },
+
+    {
+      "@id": "life:HomeKind_Snow", "@type": "HomeKindDefinition",
+      "summary": "Snow country: a white valley with a frozen river, and lights in the sky at night. It is cold there all year, so whoever grows up there grows a thick coat, and goes in to sleep.",
+      "opensWith": ["life:PlaceKind_Snowfield", "life:PlaceKind_IceHole", "life:PlaceKind_Firs", "life:PlaceKind_SnowHollow"],
+      "opensPassages": [
+        { "passageKind": "life:PassageKind_Path", "oneEnd": "life:PlaceKind_Snowfield", "otherEnd": "life:PlaceKind_IceHole" },
+        { "passageKind": "life:PassageKind_Path", "oneEnd": "life:PlaceKind_Snowfield", "otherEnd": "life:PlaceKind_Firs" },
+        { "passageKind": "life:PassageKind_Burrow", "oneEnd": "life:PlaceKind_Snowfield", "otherEnd": "life:PlaceKind_SnowHollow" },
+        { "passageKind": "life:PassageKind_Burrow", "oneEnd": "life:PlaceKind_Firs", "otherEnd": "life:PlaceKind_SnowHollow" }
+      ],
+      "policy": "life:HomePolicy_Family", "mostInWorld": 1,
+      "callsUp": "life:Action_StirTheSky", "callsUpWord": "Sky",
+      "emits": [
+        { "signal": "life:Signal_Daylight", "level": 0.8, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_Daylight" }, { "quantity": "life:State_OpenSky" }] },
+        { "signal": "life:Signal_ColdAir", "level": 0.55, "to": "Inside", "scaledBy": [{ "quantity": "life:State_Openness" }] },
+        { "signal": "life:Signal_ColdAir", "level": 0.75, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_Winter" }, { "quantity": "life:State_Openness" }] },
+        { "signal": "life:Signal_Rain", "level": 0.6, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_Rain" }, { "quantity": "life:State_OpenSky" }] },
+        { "signal": "life:Signal_SkyLights", "level": 1, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_SkyLights" }, { "quantity": "life:State_OpenSky" }] }
+      ]
+    },
+    {
+      "@id": "life:PlaceKind_Snowfield", "@type": "PlaceKindDefinition",
+      "summary": "Snow that never melts, under all of the sky. Everybody leaves a line in it, until it snows again.",
+      "offersAffordance": "life:Affordance_Lookout",
+      "startsWith": [{ "state": "life:State_Openness", "level": 1 }, { "state": "life:State_OpenSky", "level": 1 }, { "state": "life:State_WideSky", "level": 1 }]
+    },
+    {
+      "@id": "life:PlaceKind_IceHole", "@type": "PlaceKindDefinition",
+      "summary": "A round black hole in the ice of the river, where there is water all winter.",
+      "startsWith": [
+        { "state": "life:State_Openness", "level": 0.9 }, { "state": "life:State_OpenSky", "level": 1 }, { "state": "life:State_WideSky", "level": 1 },
+        { "state": "life:State_Water", "level": 1 }
+      ]
+    },
+    {
+      "@id": "life:PlaceKind_Firs", "@type": "PlaceKindDefinition",
+      "summary": "Dark firs that carry too much snow. Small birds sit in them and drop seeds.",
+      "startsWith": [{ "state": "life:State_Openness", "level": 0.5 }, { "state": "life:State_OpenSky", "level": 0.4 }, { "state": "life:State_Seeding", "level": 1 }]
+    },
+    {
+      "@id": "life:PlaceKind_SnowHollow", "@type": "PlaceKindDefinition",
+      "summary": "A hole in the snow, lined with what fell from the firs. Snow keeps the cold out better than anything.",
+      "offersAffordance": "life:Affordance_Sheltering",
+      "startsWith": [{ "state": "life:State_Openness", "level": 0.05 }]
+    },
+
+    {
+      "@id": "life:HomeKind_Wood", "@type": "HomeKindDefinition",
+      "summary": "Giant wood: trunks wider than a house, ferns as high as one, and hardly any sky. Little weather gets down there, and little light but for one shaft.",
+      "opensWith": ["life:PlaceKind_Glade", "life:PlaceKind_FernHall", "life:PlaceKind_RootArch", "life:PlaceKind_Rill", "life:PlaceKind_UnderRoots"],
+      "opensPassages": [
+        { "passageKind": "life:PassageKind_Path", "oneEnd": "life:PlaceKind_Glade", "otherEnd": "life:PlaceKind_FernHall" },
+        { "passageKind": "life:PassageKind_Path", "oneEnd": "life:PlaceKind_Glade", "otherEnd": "life:PlaceKind_RootArch" },
+        { "passageKind": "life:PassageKind_Path", "oneEnd": "life:PlaceKind_FernHall", "otherEnd": "life:PlaceKind_Rill" },
+        { "passageKind": "life:PassageKind_Path", "oneEnd": "life:PlaceKind_RootArch", "otherEnd": "life:PlaceKind_Rill" },
+        { "passageKind": "life:PassageKind_Burrow", "oneEnd": "life:PlaceKind_RootArch", "otherEnd": "life:PlaceKind_UnderRoots" }
+      ],
+      "policy": "life:HomePolicy_Family", "mostInWorld": 1,
+      "callsUp": "life:Action_SendTheLight", "callsUpWord": "Light",
+      "emits": [
+        { "signal": "life:Signal_Daylight", "level": 1, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_Daylight" }, { "quantity": "life:State_OpenSky" }] },
+        { "signal": "life:Signal_ColdAir", "level": 0.7, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_Winter" }, { "quantity": "life:State_Openness" }] },
+        { "signal": "life:Signal_Rain", "level": 1, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_Rain" }, { "quantity": "life:State_OpenSky" }] }
+      ]
+    },
+    {
+      "@id": "life:PlaceKind_Glade", "@type": "PlaceKindDefinition",
+      "summary": "A green floor between the trunks, where one shaft of sun comes down through a hole in the leaves and wanders.",
+      "startsWith": [{ "state": "life:State_Openness", "level": 0.4 }, { "state": "life:State_OpenSky", "level": 0.3 }, { "state": "life:State_Lightfall", "level": 1 }]
+    },
+    {
+      "@id": "life:PlaceKind_FernHall", "@type": "PlaceKindDefinition",
+      "summary": "Under ferns as high as a house. Nuts fall there from far above.",
+      "startsWith": [{ "state": "life:State_Openness", "level": 0.3 }, { "state": "life:State_OpenSky", "level": 0.15 }, { "state": "life:State_Seeding", "level": 1 }]
+    },
+    {
+      "@id": "life:PlaceKind_RootArch", "@type": "PlaceKindDefinition",
+      "summary": "A root that has let go of the ground and stands there like a gate. From the top of it one sees over the ferns.",
+      "offersAffordance": ["life:Affordance_Steep", "life:Affordance_Lookout"],
+      "startsWith": [{ "state": "life:State_Openness", "level": 0.4 }, { "state": "life:State_OpenSky", "level": 0.2 }]
+    },
+    {
+      "@id": "life:PlaceKind_Rill", "@type": "PlaceKindDefinition",
+      "summary": "A thin stream that finds its way between the roots.",
+      "offersAffordance": "life:Affordance_Shallow",
+      "startsWith": [{ "state": "life:State_Openness", "level": 0.3 }, { "state": "life:State_OpenSky", "level": 0.2 }, { "state": "life:State_Water", "level": 1 }]
+    },
+    {
+      "@id": "life:PlaceKind_UnderRoots", "@type": "PlaceKindDefinition",
+      "summary": "A dry room under the largest of the trunks.",
+      "offersAffordance": "life:Affordance_Sheltering",
+      "startsWith": [{ "state": "life:State_Openness", "level": 0.05 }]
+    },
+
+    {
+      "@id": "life:HomeKind_Heath", "@type": "HomeKindDefinition",
+      "summary": "Ember heath: black ground that is still warm in places, and red heather along its cracks. The fire below hasn't gone out, so no winter there is a hard one.",
+      "opensWith": ["life:PlaceKind_BlackPlates", "life:PlaceKind_HeatherBank", "life:PlaceKind_WarmStones", "life:PlaceKind_SteamPool", "life:PlaceKind_TiltedSlab"],
+      "opensPassages": [
+        { "passageKind": "life:PassageKind_Path", "oneEnd": "life:PlaceKind_BlackPlates", "otherEnd": "life:PlaceKind_HeatherBank" },
+        { "passageKind": "life:PassageKind_Path", "oneEnd": "life:PlaceKind_BlackPlates", "otherEnd": "life:PlaceKind_WarmStones" },
+        { "passageKind": "life:PassageKind_Path", "oneEnd": "life:PlaceKind_HeatherBank", "otherEnd": "life:PlaceKind_SteamPool" },
+        { "passageKind": "life:PassageKind_Path", "oneEnd": "life:PlaceKind_WarmStones", "otherEnd": "life:PlaceKind_SteamPool" },
+        { "passageKind": "life:PassageKind_Burrow", "oneEnd": "life:PlaceKind_WarmStones", "otherEnd": "life:PlaceKind_TiltedSlab" }
+      ],
+      "policy": "life:HomePolicy_Family", "mostInWorld": 1,
+      "callsUp": "life:Action_WarmAStone", "callsUpWord": "Warmth",
+      "emits": [
+        { "signal": "life:Signal_Daylight", "level": 0.7, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_Daylight" }, { "quantity": "life:State_OpenSky" }] },
+        { "signal": "life:Signal_ColdAir", "level": 0.25, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_Winter" }, { "quantity": "life:State_Openness" }] },
+        { "signal": "life:Signal_Rain", "level": 0.6, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_Rain" }, { "quantity": "life:State_OpenSky" }] },
+        { "signal": "life:Signal_Heat", "level": 0.1, "to": "Inside" }
+      ]
+    },
+    {
+      "@id": "life:PlaceKind_BlackPlates", "@type": "PlaceKindDefinition",
+      "summary": "Black plates of ground under a wide sky, broken like a dish.",
+      "offersAffordance": "life:Affordance_Lookout",
+      "startsWith": [{ "state": "life:State_Openness", "level": 1 }, { "state": "life:State_OpenSky", "level": 1 }]
+    },
+    {
+      "@id": "life:PlaceKind_HeatherBank", "@type": "PlaceKindDefinition",
+      "summary": "Red heather, thick where it is warm below. Late in summer there are dark berries in it.",
+      "startsWith": [
+        { "state": "life:State_Openness", "level": 0.7 }, { "state": "life:State_OpenSky", "level": 1 }, { "state": "life:State_Flowers", "level": 1 },
+        { "state": "life:State_Fruiting", "level": 1 }
+      ]
+    },
+    {
+      "@id": "life:PlaceKind_WarmStones", "@type": "PlaceKindDefinition",
+      "summary": "Flat round stones over the fire. Now one of them is warm and now another, and whoever lives there knows which.",
+      "startsWith": [{ "state": "life:State_Openness", "level": 0.8 }, { "state": "life:State_OpenSky", "level": 1 }, { "state": "life:State_Embers", "level": 1 }]
+    },
+    {
+      "@id": "life:PlaceKind_SteamPool", "@type": "PlaceKindDefinition",
+      "summary": "A pool of old rain that steams in the morning.",
+      "offersAffordance": "life:Affordance_Shallow",
+      "startsWith": [{ "state": "life:State_Openness", "level": 0.7 }, { "state": "life:State_OpenSky", "level": 0.9 }, { "state": "life:State_Water", "level": 1 }]
+    },
+    {
+      "@id": "life:PlaceKind_TiltedSlab", "@type": "PlaceKindDefinition",
+      "summary": "A dry corner under a plate that stands on its edge.",
+      "offersAffordance": "life:Affordance_Sheltering",
+      "startsWith": [{ "state": "life:State_Openness", "level": 0.05 }]
+    },
+
+    {
+      "@id": "life:HomeKind_Rain", "@type": "HomeKindDefinition",
+      "summary": "Rain terraces: steps of still water one above another, and leaves as large as roofs. It is never cold there, and a warm rain comes on most afternoons.",
+      "opensWith": ["life:PlaceKind_Terraces", "life:PlaceKind_Paddies", "life:PlaceKind_BigLeaf", "life:PlaceKind_DryMound"],
+      "opensPassages": [
+        { "passageKind": "life:PassageKind_Path", "oneEnd": "life:PlaceKind_Terraces", "otherEnd": "life:PlaceKind_Paddies" },
+        { "passageKind": "life:PassageKind_Path", "oneEnd": "life:PlaceKind_Terraces", "otherEnd": "life:PlaceKind_BigLeaf" },
+        { "passageKind": "life:PassageKind_Path", "oneEnd": "life:PlaceKind_Paddies", "otherEnd": "life:PlaceKind_BigLeaf" },
+        { "passageKind": "life:PassageKind_Burrow", "oneEnd": "life:PlaceKind_Terraces", "otherEnd": "life:PlaceKind_DryMound" }
+      ],
+      "policy": "life:HomePolicy_Family", "mostInWorld": 1,
+      "callsUp": "life:Action_CallTheRain", "callsUpWord": "Rain",
+      "emits": [
+        { "signal": "life:Signal_Daylight", "level": 0.7, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_Daylight" }, { "quantity": "life:State_OpenSky" }] },
+        { "signal": "life:Signal_ColdAir", "level": 0.15, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_Winter" }, { "quantity": "life:State_Openness" }] },
+        { "signal": "life:Signal_Rain", "level": 0.4, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_Rain" }, { "quantity": "life:State_OpenSky" }] }
+      ]
+    },
+    {
+      "@id": "life:PlaceKind_Terraces", "@type": "PlaceKindDefinition",
+      "summary": "Steps of still water, and on every one a strip of sky.",
+      "offersAffordance": ["life:Affordance_Shallow", "life:Affordance_Lookout"],
+      "startsWith": [
+        { "state": "life:State_Openness", "level": 1 }, { "state": "life:State_OpenSky", "level": 1 }, { "state": "life:State_Water", "level": 1 },
+        { "state": "life:State_Cloudburst", "level": 1 }
+      ]
+    },
+    {
+      "@id": "life:PlaceKind_Paddies", "@type": "PlaceKindDefinition",
+      "summary": "Steps where something like rice grows in the water.",
+      "offersAffordance": "life:Affordance_Shallow",
+      "startsWith": [
+        { "state": "life:State_Openness", "level": 0.9 }, { "state": "life:State_OpenSky", "level": 1 }, { "state": "life:State_Water", "level": 1 },
+        { "state": "life:State_Seeding", "level": 1 }, { "state": "life:State_Cloudburst", "level": 1 }
+      ]
+    },
+    {
+      "@id": "life:PlaceKind_BigLeaf", "@type": "PlaceKindDefinition",
+      "summary": "Under a leaf that is large enough for a few. The rain taps on it.",
+      "offersAffordance": "life:Affordance_Sheltering",
+      "startsWith": [{ "state": "life:State_Openness", "level": 0.6 }],
+      "emits": [{ "signal": "life:Signal_Daylight", "level": 0.5, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_Daylight" }] }]
+    },
+    {
+      "@id": "life:PlaceKind_DryMound", "@type": "PlaceKindDefinition",
+      "summary": "A hole in a mound that stands out of the water.",
+      "offersAffordance": "life:Affordance_Sheltering",
+      "startsWith": [{ "state": "life:State_Openness", "level": 0.05 }]
+    },
+
+    {
+      "@id": "life:HomeKind_Bones", "@type": "HomeKindDefinition",
+      "summary": "Bone desert: pale dunes, and the ribs of something enormous. The days are warm and the nights cool. There are flowers for one day after rain, and on some nights the stars bend down.",
+      "opensWith": ["life:PlaceKind_Dunes", "life:PlaceKind_RibHall", "life:PlaceKind_LastPool", "life:PlaceKind_SaltThorns", "life:PlaceKind_SkullHollow"],
+      "opensPassages": [
+        { "passageKind": "life:PassageKind_Path", "oneEnd": "life:PlaceKind_Dunes", "otherEnd": "life:PlaceKind_RibHall" },
+        { "passageKind": "life:PassageKind_Path", "oneEnd": "life:PlaceKind_Dunes", "otherEnd": "life:PlaceKind_LastPool" },
+        { "passageKind": "life:PassageKind_Path", "oneEnd": "life:PlaceKind_RibHall", "otherEnd": "life:PlaceKind_LastPool" },
+        { "passageKind": "life:PassageKind_Path", "oneEnd": "life:PlaceKind_LastPool", "otherEnd": "life:PlaceKind_SaltThorns" },
+        { "passageKind": "life:PassageKind_Burrow", "oneEnd": "life:PlaceKind_RibHall", "otherEnd": "life:PlaceKind_SkullHollow" }
+      ],
+      "policy": "life:HomePolicy_Family", "mostInWorld": 1,
+      "callsUp": "life:Action_CallTheRain", "callsUpWord": "Rain",
+      "emits": [
+        { "signal": "life:Signal_Daylight", "level": 1, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_Daylight" }, { "quantity": "life:State_OpenSky" }] },
+        { "signal": "life:Signal_ColdAir", "level": 0.45, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_HeatOfDay", "inverted": true }, { "quantity": "life:State_Openness" }] },
+        { "signal": "life:Signal_Heat", "level": 0.12, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_HeatOfDay" }, { "quantity": "life:State_Openness" }] },
+        { "signal": "life:Signal_SkyLights", "level": 0.8, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_SkyLights" }, { "quantity": "life:State_OpenSky" }] }
+      ]
+    },
+    {
+      "@id": "life:PlaceKind_Dunes", "@type": "PlaceKindDefinition",
+      "summary": "Pale dunes with an edge like a knife. Seeds lie in the sand for years and wait for rain.",
+      "offersAffordance": "life:Affordance_Lookout",
+      "startsWith": [
+        { "state": "life:State_Openness", "level": 1 }, { "state": "life:State_OpenSky", "level": 1 }, { "state": "life:State_SleepingSeeds", "level": 1 },
+        { "state": "life:State_Dampness", "level": 0 }, { "state": "life:State_Cloudburst", "level": 1 }, { "state": "life:State_WideSky", "level": 1 }
+      ]
+    },
+    {
+      "@id": "life:PlaceKind_RibHall", "@type": "PlaceKindDefinition",
+      "summary": "Ribs that stand like the pillars of a hall that never had a roof.",
+      "offersAffordance": ["life:Affordance_Lookout", "life:Affordance_Steep"],
+      "startsWith": [
+        { "state": "life:State_Openness", "level": 0.8 }, { "state": "life:State_OpenSky", "level": 0.9 }, { "state": "life:State_SleepingSeeds", "level": 1 },
+        { "state": "life:State_Dampness", "level": 0 }, { "state": "life:State_Cloudburst", "level": 1 }, { "state": "life:State_WideSky", "level": 1 }
+      ]
+    },
+    {
+      "@id": "life:PlaceKind_LastPool", "@type": "PlaceKindDefinition",
+      "summary": "A small pool that the last rain forgot, and that never quite dries up.",
+      "offersAffordance": "life:Affordance_Shallow",
+      "startsWith": [{ "state": "life:State_Openness", "level": 0.8 }, { "state": "life:State_OpenSky", "level": 1 }, { "state": "life:State_Water", "level": 1 }]
+    },
+    {
+      "@id": "life:PlaceKind_SaltThorns", "@type": "PlaceKindDefinition",
+      "summary": "Gray thorn bushes at the foot of a dune. In summer they bear a red fruit that is mostly water.",
+      "startsWith": [{ "state": "life:State_Openness", "level": 0.7 }, { "state": "life:State_OpenSky", "level": 0.9 }, { "state": "life:State_Thorny", "level": 1 }]
+    },
+    {
+      "@id": "life:PlaceKind_SkullHollow", "@type": "PlaceKindDefinition",
+      "summary": "A round room of bone that keeps some of the day's warmth, and some of the night's cool.",
+      "offersAffordance": "life:Affordance_Sheltering",
+      "startsWith": [{ "state": "life:State_Openness", "level": 0.05 }]
+    },
+
+    {
+      "@id": "life:HomeKind_High", "@type": "HomeKindDefinition",
+      "summary": "High meadow: an island of rock with flowers on it, above the weather. It never rains there. Clouds come up over the edge instead. The air is cool all year.",
+      "opensWith": ["life:PlaceKind_FlowerMeadow", "life:PlaceKind_CloudPool", "life:PlaceKind_MeadowEdge", "life:PlaceKind_Crag"],
+      "opensPassages": [
+        { "passageKind": "life:PassageKind_Path", "oneEnd": "life:PlaceKind_FlowerMeadow", "otherEnd": "life:PlaceKind_CloudPool" },
+        { "passageKind": "life:PassageKind_Path", "oneEnd": "life:PlaceKind_FlowerMeadow", "otherEnd": "life:PlaceKind_MeadowEdge" },
+        { "passageKind": "life:PassageKind_Path", "oneEnd": "life:PlaceKind_CloudPool", "otherEnd": "life:PlaceKind_MeadowEdge" },
+        { "passageKind": "life:PassageKind_Burrow", "oneEnd": "life:PlaceKind_FlowerMeadow", "otherEnd": "life:PlaceKind_Crag" }
+      ],
+      "policy": "life:HomePolicy_Family", "mostInWorld": 1,
+      "callsUp": "life:Action_CallTheCloud", "callsUpWord": "Cloud",
+      "emits": [
+        { "signal": "life:Signal_Daylight", "level": 1, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_Daylight" }, { "quantity": "life:State_OpenSky" }] },
+        { "signal": "life:Signal_ColdAir", "level": 0.2, "to": "Inside", "scaledBy": [{ "quantity": "life:State_Openness" }] },
+        { "signal": "life:Signal_ColdAir", "level": 0.5, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_Winter" }, { "quantity": "life:State_Openness" }] },
+        { "signal": "life:Signal_Cloud", "level": 1, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_Cloud" }, { "quantity": "life:State_CloudSea" }] }
+      ]
+    },
+    {
+      "@id": "life:PlaceKind_FlowerMeadow", "@type": "PlaceKindDefinition",
+      "summary": "Short grass with small bright flowers. Early in autumn there are berries between them.",
+      "startsWith": [
+        { "state": "life:State_Openness", "level": 0.9 }, { "state": "life:State_OpenSky", "level": 1 }, { "state": "life:State_Flowers", "level": 1 },
+        { "state": "life:State_Fruiting", "level": 1 }, { "state": "life:State_CloudSea", "level": 1 }
+      ]
+    },
+    {
+      "@id": "life:PlaceKind_CloudPool", "@type": "PlaceKindDefinition",
+      "summary": "A blue pool of what the clouds have left.",
+      "offersAffordance": "life:Affordance_Shallow",
+      "startsWith": [
+        { "state": "life:State_Openness", "level": 0.9 }, { "state": "life:State_OpenSky", "level": 1 }, { "state": "life:State_Water", "level": 1 },
+        { "state": "life:State_CloudSea", "level": 1 }
+      ]
+    },
+    {
+      "@id": "life:PlaceKind_MeadowEdge", "@type": "PlaceKindDefinition",
+      "summary": "Where the meadow ends, and then there is nothing for a long way down but a white sea and other islands.",
+      "offersAffordance": ["life:Affordance_Lookout", "life:Affordance_Steep"],
+      "startsWith": [
+        { "state": "life:State_Openness", "level": 1 }, { "state": "life:State_OpenSky", "level": 1 }, { "state": "life:State_Windswept", "level": 0.4 },
+        { "state": "life:State_CloudSea", "level": 1 }
+      ]
+    },
+    {
+      "@id": "life:PlaceKind_Crag", "@type": "PlaceKindDefinition",
+      "summary": "A dry crack in the one crag of the meadow.",
+      "offersAffordance": "life:Affordance_Sheltering",
+      "startsWith": [{ "state": "life:State_Openness", "level": 0.05 }]
+    },
+
+    {
+      "@id": "life:ThingKind_Seeds", "@type": "ThingKindDefinition",
+      "summary": "A few seeds or nuts that have fallen to the ground. They taste of something, and are no more than a bite.",
+      "offersAffordance": "life:Affordance_Edible",
+      "startsWith": [{ "state": "life:State_Intact", "level": 0.2 }, { "state": "life:State_Savoriness", "level": 0.5 }, { "state": "life:State_Rot", "level": 0 }],
+      "goneWhen": [{ "anyOf": [{ "quantity": "life:State_Intact", "below": 0.05 }, { "quantity": "life:State_Rot", "atLeast": 0.9 }] }]
+    },
+    {
+      "@id": "life:ThingKind_Mussels", "@type": "ThingKindDefinition",
+      "summary": "A few small mussels that the sea has left. They are savory, and no more than a bite.",
+      "offersAffordance": "life:Affordance_Edible",
+      "startsWith": [{ "state": "life:State_Intact", "level": 0.2 }, { "state": "life:State_Savoriness", "level": 0.9 }, { "state": "life:State_Rot", "level": 0 }],
+      "goneWhen": [{ "anyOf": [{ "quantity": "life:State_Intact", "below": 0.05 }, { "quantity": "life:State_Rot", "atLeast": 0.9 }] }]
+    },
+    {
+      "@id": "life:ThingKind_ThornFruit", "@type": "ThingKindDefinition",
+      "summary": "A red fruit with a few spines. It is sweet, and no more than a bite.",
+      "offersAffordance": "life:Affordance_Edible",
+      "startsWith": [{ "state": "life:State_Intact", "level": 0.2 }, { "state": "life:State_Sweetness", "level": 0.7 }, { "state": "life:State_Rot", "level": 0 }],
+      "goneWhen": [{ "anyOf": [{ "quantity": "life:State_Intact", "below": 0.05 }, { "quantity": "life:State_Rot", "atLeast": 0.9 }] }]
+    },
+    {
+      "@id": "life:ThingKind_DesertFlower", "@type": "ThingKindDefinition",
+      "summary": "A flower for one day. It comes up where the sand has been wet, and then it is gone.",
+      "startsWith": [{ "state": "life:State_Rot", "level": 0 }],
+      "goneWhen": [{ "quantity": "life:State_Rot", "atLeast": 0.3 }]
+    },
+    {
+      "@id": "life:ThingKind_Bird", "@type": "ThingKindDefinition",
+      "summary": "A small round bird that hops about after seeds.",
+      "offersAffordance": "life:Affordance_Skittish",
+      "startsWith": [{ "state": "life:State_Restlessness", "level": 0 }],
+      "goneWhen": [{ "quantity": "life:State_Restlessness", "atLeast": 0.6 }]
+    },
+    {
+      "@id": "life:ThingKind_Crab", "@type": "ThingKindDefinition",
+      "summary": "A crab no larger than a thumb. It runs sideways.",
+      "offersAffordance": "life:Affordance_Skittish",
+      "startsWith": [{ "state": "life:State_Restlessness", "level": 0 }],
+      "goneWhen": [{ "quantity": "life:State_Restlessness", "atLeast": 0.6 }]
+    },
+    {
+      "@id": "life:ThingKind_Lizard", "@type": "ThingKindDefinition",
+      "summary": "A lizard that lies in the sun like a twig, until somebody comes.",
+      "offersAffordance": "life:Affordance_Skittish",
+      "startsWith": [{ "state": "life:State_Restlessness", "level": 0 }],
+      "goneWhen": [{ "quantity": "life:State_Restlessness", "atLeast": 0.6 }]
+    },
+
+    {
+      "@id": "life:Happening_SeedsFall", "@type": "HappeningDefinition",
+      "summary": "From autumn until spring some seeds or nuts fall wherever there is something that bears them, about once a day.",
+      "onlyWhen": [{ "quantity": "life:State_Seeding", "atLeast": 0.05 }, { "quantity": "life:Signal_Winter", "atLeast": 0.3 }],
+      "chancePerHour": 0.04, "shortestSeconds": 60, "longestSeconds": 120, "reaches": "Place",
+      "makes": [{ "madeKind": "life:ThingKind_Seeds", "goesTo": "Place", "at": "Start", "howMany": 1 }]
+    },
+    {
+      "@id": "life:Happening_SeaLeavesFood", "@type": "HappeningDefinition",
+      "summary": "When the sea has gone out there is sometimes something to eat where it was, all year round.",
+      "onlyWhen": [{ "quantity": "life:State_Tidal", "atLeast": 0.05 }, { "quantity": "life:Signal_Tide", "below": 0.3 }],
+      "chancePerHour": 0.06, "shortestSeconds": 60, "longestSeconds": 120, "reaches": "Place",
+      "makes": [{ "madeKind": "life:ThingKind_Mussels", "goesTo": "Place", "at": "Start", "howMany": 1 }]
+    },
+    {
+      "@id": "life:Happening_ThornFruitRipens", "@type": "HappeningDefinition",
+      "summary": "In the warm months a ripe fruit drops from the thorns, about once a day.",
+      "onlyWhen": [{ "quantity": "life:State_Thorny", "atLeast": 0.05 }, { "quantity": "life:Signal_Winter", "below": 0.3 }],
+      "chancePerHour": 0.04, "shortestSeconds": 60, "longestSeconds": 120, "reaches": "Place",
+      "makes": [{ "madeKind": "life:ThingKind_ThornFruit", "goesTo": "Place", "at": "Start", "howMany": 1 }]
+    },
+    {
+      "@id": "life:Happening_BirdsCome", "@type": "HappeningDefinition",
+      "summary": "By day small birds come to where seeds are, all year round.",
+      "onlyWhen": [{ "quantity": "life:State_Seeding", "atLeast": 0.05 }, { "quantity": "life:Signal_Daylight", "atLeast": 0.3 }],
+      "chancePerHour": 0.2, "shortestSeconds": 60, "longestSeconds": 300, "reaches": "Place",
+      "makes": [{ "madeKind": "life:ThingKind_Bird", "goesTo": "Place", "at": "Start", "howMany": 2 }]
+    },
+    {
+      "@id": "life:Happening_CrabsCome", "@type": "HappeningDefinition",
+      "summary": "When the sea is out small crabs come and see what it has left.",
+      "onlyWhen": [{ "quantity": "life:State_Tidal", "atLeast": 0.05 }, { "quantity": "life:Signal_Tide", "below": 0.5 }],
+      "chancePerHour": 0.2, "shortestSeconds": 60, "longestSeconds": 300, "reaches": "Place",
+      "makes": [{ "madeKind": "life:ThingKind_Crab", "goesTo": "Place", "at": "Start", "howMany": 2 }]
+    },
+    {
+      "@id": "life:Happening_LizardsCome", "@type": "HappeningDefinition",
+      "summary": "On bright days in the warm half of the year a lizard comes out to lie between the thorns.",
+      "onlyWhen": [
+        { "quantity": "life:State_Thorny", "atLeast": 0.05 }, { "quantity": "life:Signal_Winter", "below": 0.4 }, { "quantity": "life:Signal_Daylight", "atLeast": 0.6 }
+      ],
+      "chancePerHour": 0.2, "shortestSeconds": 60, "longestSeconds": 300, "reaches": "Place",
+      "makes": [{ "madeKind": "life:ThingKind_Lizard", "goesTo": "Place", "at": "Start", "howMany": 1 }]
+    },
+
+    {
+      "@id": "life:Happening_Gusts", "@type": "HappeningDefinition",
+      "summary": "Some minutes of strong wind, every few hours, wherever the wind comes freely.",
+      "onlyWhen": [{ "quantity": "life:State_Windswept", "atLeast": 0.05 }],
+      "chancePerHour": 0.5, "shortestSeconds": 300, "longestSeconds": 1200, "reaches": "Place",
+      "emits": [{ "signal": "life:Signal_Gust", "level": 0.8, "to": "Everyone", "scaledBy": [{ "quantity": "life:State_Windswept" }] }]
+    },
+    {
+      "@id": "life:Happening_LightsComeOut", "@type": "HappeningDefinition",
+      "summary": "When it gets dark the lights come out of the flowers, for up to an hour at a time, and go to whoever is there.",
+      "onlyWhen": [{ "quantity": "life:State_Lanterns", "atLeast": 0.05 }, { "quantity": "life:Signal_Daylight", "below": 0.35 }],
+      "chancePerHour": 0.7, "shortestSeconds": 900, "longestSeconds": 3600, "reaches": "Place",
+      "emits": [{ "signal": "life:Signal_Fireflies", "level": 0.8, "to": "Everyone" }]
+    },
+    {
+      "@id": "life:Happening_ThirdVoice", "@type": "HappeningDefinition",
+      "summary": "Now and then a voice comes up the canyon that isn't an echo, and nobody knows whose it is.",
+      "onlyWhen": [{ "quantity": "life:State_Echoing", "atLeast": 0.05 }],
+      "chancePerHour": 0.1, "shortestSeconds": 5, "longestSeconds": 30, "reaches": "Place",
+      "emits": [{ "signal": "life:Signal_Echo", "level": 0.8, "to": "Everyone" }]
+    },
+    {
+      "@id": "life:Happening_SkyLights", "@type": "HappeningDefinition",
+      "summary": "On some nights the sky itself moves, for up to two hours. Only some countries are dark and wide enough to see it: in the snow it is green lights, and over the desert the stars bend down.",
+      "onlyWhen": [{ "quantity": "life:Signal_Daylight", "below": 0.1 }],
+      "chancePerHour": 0.1, "shortestSeconds": 1800, "longestSeconds": 7200, "reaches": "World",
+      "emits": [{ "signal": "life:Signal_SkyLights", "level": 0.9, "to": "Places" }]
+    },
+    {
+      "@id": "life:Happening_ShaftOfLight", "@type": "HappeningDefinition",
+      "summary": "By day the sun finds a hole in the leaves, and stands in it for up to an hour.",
+      "onlyWhen": [{ "quantity": "life:State_Lightfall", "atLeast": 0.05 }, { "quantity": "life:Signal_Daylight", "atLeast": 0.4 }],
+      "chancePerHour": 0.6, "shortestSeconds": 600, "longestSeconds": 3600, "reaches": "Place",
+      "emits": [{ "signal": "life:Signal_Sunshaft", "level": 0.9, "to": "Everyone" }]
+    },
+    {
+      "@id": "life:Happening_StoneWarms", "@type": "HappeningDefinition",
+      "summary": "One of the stones gets warm from below, by day or by night, and stays so for an hour or more.",
+      "onlyWhen": [{ "quantity": "life:State_Embers", "atLeast": 0.05 }],
+      "chancePerHour": 0.2, "shortestSeconds": 3600, "longestSeconds": 10800, "reaches": "Place",
+      "emits": [{ "signal": "life:Signal_Heat", "level": 0.5, "to": "Everyone" }]
+    },
+    {
+      "@id": "life:Happening_AfternoonRain", "@type": "HappeningDefinition",
+      "summary": "On most afternoons a warm rain comes down on the steps, here and then there, and is over within the hour or so.",
+      "onlyWhen": [
+        { "quantity": "life:State_Cloudburst", "atLeast": 0.05 }, { "quantity": "life:State_Water", "atLeast": 0.05 }, { "quantity": "life:Signal_HeatOfDay", "atLeast": 0.9 }
+      ],
+      "chancePerHour": 0.6, "shortestSeconds": 1200, "longestSeconds": 4800, "reaches": "Place",
+      "emits": [{ "signal": "life:Signal_WarmRain", "level": 0.8, "to": "Everyone" }]
+    },
+    {
+      "@id": "life:Happening_DesertRain", "@type": "HappeningDefinition",
+      "summary": "About once a week a short warm rain falls on the sand.",
+      "onlyWhen": [{ "quantity": "life:State_SleepingSeeds", "atLeast": 0.05 }],
+      "chancePerHour": 0.006, "shortestSeconds": 600, "longestSeconds": 1800, "reaches": "Place",
+      "emits": [{ "signal": "life:Signal_WarmRain", "level": 0.8, "to": "Everyone" }, { "signal": "life:Signal_WarmRain", "level": 1, "to": "Places" }]
+    },
+    {
+      "@id": "life:Happening_DesertBlooms", "@type": "HappeningDefinition",
+      "summary": "Where the sand is damp flowers come up, within hours and for one day.",
+      "onlyWhen": [
+        { "quantity": "life:State_SleepingSeeds", "atLeast": 0.05 }, { "quantity": "life:State_Dampness", "atLeast": 0.2 }, { "quantity": "life:Signal_Daylight", "atLeast": 0.2 }
+      ],
+      "chancePerHour": 0.5, "shortestSeconds": 600, "longestSeconds": 3600, "reaches": "Place",
+      "makes": [{ "madeKind": "life:ThingKind_DesertFlower", "goesTo": "Place", "at": "Start", "howMany": 3 }]
+    },
+    {
+      "@id": "life:Happening_CloudRises", "@type": "HappeningDefinition",
+      "summary": "The clouds rise for up to an hour, about twice a day. Most countries lie below them and notice nothing.",
+      "chancePerHour": 0.1, "shortestSeconds": 600, "longestSeconds": 3600, "reaches": "World",
+      "emits": [{ "signal": "life:Signal_Cloud", "level": 0.9, "to": "Places" }]
+    },
+
+    {
+      "@id": "life:Trait_Climbing", "@type": "TraitDefinition",
+      "summary": "How surely it climbs. It gets better by keeping its footing on something steep, and is lost again over weeks without that.",
+      "aspect": "Body", "developsDuring": "life:Window_Lifelong", "startingLevel": 0.05, "restingLevel": 0.05, "halfLifeHours": 240,
+      "playerSees": "It goes up where there was no way up last week, and doesn't look down."
+    },
+    {
+      "@id": "life:Influence_BalancingOnClimbing", "@type": "InfluenceDefinition",
+      "summary": "Climbing makes it better at climbing, the more so the nimbler it is.",
+      "cause": "life:Signal_Balancing", "effect": "life:Trait_Climbing", "strength": 0.13, "strengthPer": "life:Timescale_Hour",
+      "responseCurve": "Linear", "scaledBy": [{ "quantity": "life:Gene_Nimbleness", "curve": "Saturating" }]
+    },
+    {
+      "@id": "life:Influence_GustOnDelight", "@type": "InfluenceDefinition",
+      "summary": "Wind in its coat is fun, for whoever likes what is new.",
+      "cause": "life:Signal_Gust", "effect": "life:State_Delight", "strength": 0.02, "strengthPer": "life:Timescale_Minute",
+      "responseCurve": "Linear", "scaledBy": [{ "quantity": "life:Trait_Curiosity" }]
+    },
+    {
+      "@id": "life:Influence_SurfOnWetness", "@type": "InfluenceDefinition",
+      "summary": "The sea is wet. Whoever stands in it goes where it is dry sooner or later.",
+      "cause": "life:Signal_Surf", "effect": "life:State_Wetness", "strength": 0.03, "strengthPer": "life:Timescale_Minute", "responseCurve": "Linear"
+    },
+    {
+      "@id": "life:Influence_SurfOnDelight", "@type": "InfluenceDefinition",
+      "summary": "A wave that comes up and runs away again is fun, for whoever likes what is new.",
+      "cause": "life:Signal_Surf", "effect": "life:State_Delight", "strength": 0.03, "strengthPer": "life:Timescale_Minute",
+      "responseCurve": "Linear", "scaledBy": [{ "quantity": "life:Trait_Curiosity" }]
+    },
+    {
+      "@id": "life:Influence_FirefliesOnStress", "@type": "InfluenceDefinition",
+      "summary": "Small lights that keep watch calm it, the more so the more upset it is and the less company it has had. They are no company themselves.",
+      "cause": "life:Signal_Fireflies", "effect": "life:State_Stress", "strength": -0.02, "strengthPer": "life:Timescale_Minute",
+      "responseCurve": "Linear", "scaledBy": [{ "quantity": "life:State_Company", "inverted": true }, { "quantity": "life:State_Stress", "curve": "Saturating" }]
+    },
+    {
+      "@id": "life:Influence_FirefliesOnTrustfulness", "@type": "InfluenceDefinition",
+      "summary": "Whoever grows up with somebody around by day and lights that keep watch by night comes to expect well of everybody. For one that is left alone they do nothing of the kind.",
+      "cause": "life:Signal_Fireflies", "effect": "life:Trait_Trustfulness", "strength": 0.1, "strengthPer": "life:Timescale_Hour",
+      "responseCurve": "Linear", "scaledBy": [{ "quantity": "life:State_Company" }, { "quantity": "life:Trait_Trustfulness", "inverted": true }]
+    },
+    {
+      "@id": "life:Influence_EchoOnDelight", "@type": "InfluenceDefinition",
+      "summary": "To be answered is fun, by whomever, for whoever likes what is new.",
+      "cause": "life:Signal_Echo", "effect": "life:State_Delight", "strength": 0.1, "strengthPer": "life:Timescale_Minute",
+      "responseCurve": "Linear", "scaledBy": [{ "quantity": "life:Trait_Curiosity" }]
+    },
+    {
+      "@id": "life:Influence_SkyLightsOnDelight", "@type": "InfluenceDefinition",
+      "summary": "It is nice to lie there and look up.",
+      "cause": "life:Signal_SkyLights", "effect": "life:State_Delight", "strength": 0.01, "strengthPer": "life:Timescale_Minute", "responseCurve": "Linear"
+    },
+    {
+      "@id": "life:Influence_SunshaftOnDelight", "@type": "InfluenceDefinition",
+      "summary": "In a dark wood there is nothing nicer than the one place where the sun is.",
+      "cause": "life:Signal_Sunshaft", "effect": "life:State_Delight", "strength": 0.01, "strengthPer": "life:Timescale_Minute", "responseCurve": "Linear"
+    },
+    {
+      "@id": "life:Influence_SunshaftOnWarmth", "@type": "InfluenceDefinition",
+      "summary": "The sun warms it a little.",
+      "cause": "life:Signal_Sunshaft", "effect": "life:State_Warmth", "strength": 0.004, "strengthPer": "life:Timescale_Minute", "responseCurve": "Linear"
+    },
+    {
+      "@id": "life:Influence_WarmRainOnWetness", "@type": "InfluenceDefinition",
+      "summary": "A warm rain soaks it like any other, and it has to get dry again.",
+      "cause": "life:Signal_WarmRain", "effect": "life:State_Wetness", "strength": 0.05, "strengthPer": "life:Timescale_Minute", "responseCurve": "Linear"
+    },
+    {
+      "@id": "life:Influence_WarmRainOnDelight", "@type": "InfluenceDefinition",
+      "summary": "Some have waited for it all day. Those are the ones who like what is new.",
+      "cause": "life:Signal_WarmRain", "effect": "life:State_Delight", "strength": 0.03, "strengthPer": "life:Timescale_Minute",
+      "responseCurve": "Linear", "scaledBy": [{ "quantity": "life:Trait_Curiosity" }]
+    },
+    {
+      "@id": "life:Influence_WarmRainOnDampness", "@type": "InfluenceDefinition",
+      "summary": "A warm rain makes the ground damp within minutes.",
+      "cause": "life:Signal_WarmRain", "effect": "life:State_Dampness", "strength": 0.3, "strengthPer": "life:Timescale_Minute", "responseCurve": "Linear"
+    },
+    {
+      "@id": "life:Influence_CloudOnStress", "@type": "InfluenceDefinition",
+      "summary": "Where nobody can see it, it has less to be afraid of.",
+      "cause": "life:Signal_Cloud", "effect": "life:State_Stress", "strength": -0.02, "strengthPer": "life:Timescale_Minute", "responseCurve": "Linear",
+      "scaledBy": [{ "quantity": "life:State_Stress", "curve": "Saturating" }]
+    },
+
+    {
+      "@id": "life:Action_KeepWatch", "@type": "ActionDefinition",
+      "summary": "It sits where it can see a long way, and looks out over its country.",
+      "performedBy": "Creature", "placeNeedsAffordance": "life:Affordance_Lookout", "shortestSeconds": 60, "longestSeconds": 900,
+      "emits": [{ "signal": "life:Signal_Novelty", "level": 0.1, "to": "Doer" }],
+      "appeal": [{ "weight": 0.3 }]
+    },
+    {
+      "@id": "life:Action_Scramble", "@type": "ActionDefinition",
+      "summary": "It climbs about on rock or roots. That is less work once it is good at it, with something to balance with, and with more to hold on with.",
+      "performedBy": "Creature", "placeNeedsAffordance": "life:Affordance_Steep", "shortestSeconds": 60, "longestSeconds": 900, "effort": 0.1,
+      "effortScaledBy": [
+        { "quantity": "life:Trait_Climbing", "inverted": true }, { "quantity": "life:Reading_Counterweight", "inverted": true },
+        { "quantity": "life:Reading_Footholds", "inverted": true }
+      ],
+      "onlyWhen": [{ "quantity": "life:Trait_MuscleStrength", "atLeast": 0.15 }],
+      "emits": [{ "signal": "life:Signal_Exertion", "level": 0.5, "to": "Doer" }, { "signal": "life:Signal_Balancing", "level": 0.6, "to": "Doer" }],
+      "appeal": [{ "weight": 0.3, "scaledBy": [{ "quantity": "life:State_Energy" }, { "quantity": "life:Trait_Curiosity" }] }],
+      "hopes": [{ "seeks": "life:Dimension_Fun" }]
+    },
+    {
+      "@id": "life:Action_GoWithTheWind", "@type": "ActionDefinition",
+      "summary": "It leaps with a gust and lets that take it along.",
+      "performedBy": "Creature", "shortestSeconds": 60, "longestSeconds": 400, "effort": 0.1,
+      "onlyWhen": [{ "quantity": "life:Signal_Gust", "atLeast": 0.2 }],
+      "emits": [{ "signal": "life:Signal_Exertion", "level": 0.4, "to": "Doer" }, { "signal": "life:Signal_AirTime", "level": 0.9, "to": "Doer" }],
+      "appeal": [{ "weight": 1, "scaledBy": [{ "quantity": "life:State_Energy" }] }],
+      "hopes": [{ "seeks": "life:Dimension_Fun" }]
+    },
+    {
+      "@id": "life:Action_CallOut", "@type": "ActionDefinition",
+      "summary": "It calls out to the other side and listens to who answers. Whoever is afraid keeps quiet.",
+      "performedBy": "Creature", "shortestSeconds": 5, "longestSeconds": 20,
+      "onlyWhen": [{ "quantity": "life:State_Echoing", "of": "Place", "atLeast": 0.05 }, { "quantity": "life:State_Stress", "below": 0.5 }],
+      "emits": [{ "signal": "life:Signal_Echo", "level": 1, "to": "Doer" }, { "signal": "life:Signal_Echo", "level": 0.6, "to": "Bystanders" }],
+      "appeal": [{ "weight": 0.4, "scaledBy": [{ "quantity": "life:Trait_Curiosity" }] }],
+      "hopes": [{ "seeks": "life:Dimension_Fun" }]
+    },
+    {
+      "@id": "life:Action_AnswerTheSky", "@type": "ActionDefinition",
+      "summary": "It looks up at the lights and says something to them.",
+      "performedBy": "Creature", "shortestSeconds": 30, "longestSeconds": 180,
+      "onlyWhen": [{ "quantity": "life:Signal_SkyLights", "atLeast": 0.2 }],
+      "emits": [{ "signal": "life:Signal_Novelty", "level": 0.8, "to": "Doer" }],
+      "appeal": [{ "weight": 0.45 }],
+      "hopes": [{ "seeks": "life:Dimension_Fun" }]
+    },
+    {
+      "@id": "life:Action_Bask", "@type": "ActionDefinition",
+      "summary": "It lies down where it is warm, curled up, and does nothing else.",
+      "performedBy": "Creature", "shortestSeconds": 300, "longestSeconds": 1800,
+      "onlyWhen": [{ "anyOf": [{ "quantity": "life:Signal_Sunshaft", "atLeast": 0.2 }, { "quantity": "life:Signal_Heat", "atLeast": 0.2 }] }],
+      "emits": [{ "signal": "life:Signal_Cover", "level": 0.2, "to": "Doer" }],
+      "appeal": [{ "weight": 0.5 }, { "weight": 0.5, "scaledBy": [{ "quantity": "life:State_Warmth", "inverted": true }] }]
+    },
+    {
+      "@id": "life:Action_BatheInRain", "@type": "ActionDefinition",
+      "summary": "It stays out in the warm rain and jumps about in it.",
+      "performedBy": "Creature", "shortestSeconds": 60, "longestSeconds": 600, "effort": 0.1,
+      "onlyWhen": [{ "quantity": "life:Signal_WarmRain", "atLeast": 0.2 }],
+      "emits": [{ "signal": "life:Signal_Exertion", "level": 0.4, "to": "Doer" }, { "signal": "life:Signal_Novelty", "level": 0.4, "to": "Doer" }],
+      "appeal": [{ "weight": 1, "scaledBy": [{ "quantity": "life:Trait_Curiosity", "curve": "Steep" }] }],
+      "hopes": [{ "seeks": "life:Dimension_Fun" }]
+    },
+    {
+      "@id": "life:Action_GreetTheGiant", "@type": "ActionDefinition",
+      "summary": "In the cloud it meets somebody as large as a hill, who does all that it does, and is polite to them. Whoever is afraid sees nobody, and nobody sees it.",
+      "performedBy": "Creature", "shortestSeconds": 60, "longestSeconds": 300,
+      "onlyWhen": [{ "quantity": "life:Signal_Cloud", "atLeast": 0.2 }, { "quantity": "life:State_Stress", "below": 0.4 }],
+      "emits": [{ "signal": "life:Signal_Novelty", "level": 1, "to": "Doer" }],
+      "appeal": [{ "weight": 0.5, "scaledBy": [{ "quantity": "life:Trait_Curiosity" }] }],
+      "hopes": [{ "seeks": "life:Dimension_Fun" }]
+    },
+
+    {
+      "@id": "life:Action_CallTheWind", "@type": "ActionDefinition",
+      "summary": "Somebody asks for wind, and a gust comes over the hill.",
+      "performedBy": "Caretaker", "shortestSeconds": 5, "longestSeconds": 20,
+      "onlyWhen": [{ "quantity": "life:State_Windswept", "of": "Place", "atLeast": 0.05 }],
+      "emits": [{ "signal": "life:Signal_Gust", "level": 0.8, "to": "Bystanders" }]
+    },
+    {
+      "@id": "life:Action_CallAWave", "@type": "ActionDefinition",
+      "summary": "Somebody asks for the sea, and one wave comes up over the sand and runs back. The tide itself listens to nobody.",
+      "performedBy": "Caretaker", "shortestSeconds": 5, "longestSeconds": 20,
+      "onlyWhen": [{ "quantity": "life:State_Tidal", "of": "Place", "atLeast": 0.05 }],
+      "emits": [{ "signal": "life:Signal_Surf", "level": 0.4, "to": "Bystanders" }]
+    },
+    {
+      "@id": "life:Action_CallTheLights", "@type": "ActionDefinition",
+      "summary": "Somebody wakes the lights in the flowers, and they gather round whoever is there.",
+      "performedBy": "Caretaker", "shortestSeconds": 10, "longestSeconds": 60,
+      "onlyWhen": [{ "quantity": "life:State_Lanterns", "of": "Place", "atLeast": 0.05 }],
+      "emits": [{ "signal": "life:Signal_Fireflies", "level": 0.8, "to": "Bystanders" }]
+    },
+    {
+      "@id": "life:Action_WakeTheEcho", "@type": "ActionDefinition",
+      "summary": "Somebody calls into the canyon, and the canyon says it again.",
+      "performedBy": "Caretaker", "shortestSeconds": 2, "longestSeconds": 10,
+      "onlyWhen": [{ "quantity": "life:State_Echoing", "of": "Place", "atLeast": 0.05 }],
+      "emits": [{ "signal": "life:Signal_Echo", "level": 0.8, "to": "Bystanders" }]
+    },
+    {
+      "@id": "life:Action_StirTheSky", "@type": "ActionDefinition",
+      "summary": "Somebody passes a hand over the sky, and for a moment it moves.",
+      "performedBy": "Caretaker", "shortestSeconds": 10, "longestSeconds": 60,
+      "onlyWhen": [{ "quantity": "life:State_WideSky", "of": "Place", "atLeast": 0.05 }],
+      "emits": [{ "signal": "life:Signal_SkyLights", "level": 0.8, "to": "Bystanders" }]
+    },
+    {
+      "@id": "life:Action_SendTheLight", "@type": "ActionDefinition",
+      "summary": "Somebody says where the light goes, and the shaft of sun moves there.",
+      "performedBy": "Caretaker", "shortestSeconds": 5, "longestSeconds": 120,
+      "onlyWhen": [{ "quantity": "life:State_Lightfall", "of": "Place", "atLeast": 0.05 }],
+      "emits": [{ "signal": "life:Signal_Sunshaft", "level": 0.9, "to": "Bystanders" }]
+    },
+    {
+      "@id": "life:Action_WarmAStone", "@type": "ActionDefinition",
+      "summary": "Somebody touches the cracks, and warmth runs through them and ends in one of the stones.",
+      "performedBy": "Caretaker", "shortestSeconds": 5, "longestSeconds": 120,
+      "onlyWhen": [{ "quantity": "life:State_Embers", "of": "Place", "atLeast": 0.05 }],
+      "emits": [{ "signal": "life:Signal_Heat", "level": 0.5, "to": "Bystanders" }]
+    },
+    {
+      "@id": "life:Action_CallTheRain", "@type": "ActionDefinition",
+      "summary": "Somebody asks for rain, and a short warm one comes down just there.",
+      "performedBy": "Caretaker", "shortestSeconds": 10, "longestSeconds": 60,
+      "onlyWhen": [{ "quantity": "life:State_Cloudburst", "of": "Place", "atLeast": 0.05 }],
+      "emits": [{ "signal": "life:Signal_WarmRain", "level": 0.8, "to": "Bystanders" }, { "signal": "life:Signal_WarmRain", "level": 1, "to": "Place" }]
+    },
+    {
+      "@id": "life:Action_CallTheCloud", "@type": "ActionDefinition",
+      "summary": "Somebody beckons to the clouds, and one comes up over the edge and takes everything with it for a moment.",
+      "performedBy": "Caretaker", "shortestSeconds": 10, "longestSeconds": 60,
+      "onlyWhen": [{ "quantity": "life:State_CloudSea", "of": "Place", "atLeast": 0.05 }],
+      "emits": [{ "signal": "life:Signal_Cloud", "level": 0.9, "to": "Bystanders" }]
+    }
+  ]
+}

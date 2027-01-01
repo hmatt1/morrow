@@ -48,6 +48,11 @@ life:settleSecond a owl:DatatypeProperty ;
     life:unit life:Seconds ; life:moreMeans "it is settled later" ;
     rdfs:comment "When it is to be settled. That makes a boundary. For a doer that has to travel first, it is when it arrives." .
 
+life:stopsFirst a owl:DatatypeProperty ;
+    rdfs:domain life:Intent ;
+    rdfs:range xsd:boolean ;
+    rdfs:comment "Whether its agent asked to stop first, in the same second. Then what they were doing has ended, whatever becomes of this. Missing and false mean the same." .
+
 life:Activity a owl:Class ;
     rdfs:subClassOf life:Record , life:Source ;
     rdfs:comment "One action from its start to its end." .

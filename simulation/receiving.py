@@ -59,11 +59,11 @@ class Receiving:
         if self.h.place_of(doer) is None:
             return  # whoever has gone does nothing here, unless it is with somebody: then they have come
         if not e["emergency"]:
-            self.h.write(
-                "CurrentIntent",
-                doer,
-                {"action": e["@name"], "participants": roles, "settleSecond": self.second, "howWell": p.get("howWell")},
-            )
+            # Who has just asked to let go has let go, also if nothing comes of what they ask for now.
+            before = self.t["CurrentIntent"][doer]
+            stops_first = bool(before) and (before.get("stopsFirst") or before.get("action") is None)
+            intent = {"action": e["@name"], "participants": roles, "settleSecond": self.second, "howWell": p.get("howWell")}
+            self.h.write("CurrentIntent", doer, {**intent, "stopsFirst": True if stops_first else None})
             return
         if (
             roles.get("other") not in self.h.world.alive("Creature")

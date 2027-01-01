@@ -189,9 +189,9 @@ life:inverted a owl:DatatypeProperty ;
 # =============================================================================
 
 life:onlyWhen a owl:ObjectProperty ;
-    rdfs:domain [ a owl:Class ; owl:unionOf ( life:InfluenceDefinition life:CircumstanceDefinition life:HappeningDefinition life:ActionDefinition life:Emission life:OldAgeDefinition ) ] ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:InfluenceDefinition life:CircumstanceDefinition life:HappeningDefinition life:ActionDefinition life:Emission life:OldAgeDefinition life:PassageKindDefinition ) ] ;
     rdfs:range life:Test ;
-    rdfs:comment "It applies only while every one of these passes. Without any it always applies. An action's are looked at when it is about to start. A creature's own body, place and state are read as they are then. Those of old age say how gently a life ends, such as asleep, and until they pass it goes on." .
+    rdfs:comment "It applies only while every one of these passes. Without any it always applies. An action's are looked at when it is about to start. Those of a kind of passage can read only the signals of cycles, and are looked at whenever somebody would go through it. A creature's own body, place and state are read as they are then. Those of old age say how gently a life ends, such as asleep, and until they pass it goes on." .
 
 life:scaledBy a owl:ObjectProperty ;
     rdfs:domain [ a owl:Class ; owl:unionOf ( life:InfluenceDefinition life:DriveDefinition life:Emission life:Pull life:ReadingDefinition life:MutationDefinition life:DimensionDefinition life:Delay life:Contest life:MoreLife ) ] ;
@@ -209,7 +209,7 @@ life:Emission a owl:Class ;
 life:to a owl:DatatypeProperty ;
     rdfs:domain life:Emission ;
     rdfs:range life:Audience ;
-    rdfs:comment "Who receives it. An action gives to its Doer, Other, Thing, Tool or Place, or to Bystanders; a happening to Everyone, Things or Places, and an Anniversary to its Doer too; a thing to Inside, its Holder or Around; a place to Inside or Next; an illness to Bystanders." .
+    rdfs:comment "Who receives it. An action gives to its Doer, Other, Thing, Tool or Place, or to Bystanders; a happening to Everyone, Things or Places, and an Anniversary to its Doer too; a thing to Inside, its Holder or Around; a place to Inside or Next; a home to Inside, which is whoever is in one of its places; an illness to Bystanders." .
 
 life:afterSeconds a owl:DatatypeProperty ;
     rdfs:domain life:Emission ;

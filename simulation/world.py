@@ -113,6 +113,18 @@ class World:
         self.notes.pop("there", None)
         return eid
 
+    def forget(self, eid: int) -> None:
+        """Takes back somebody who was never there: whoever is turned away in the second in which they came. Their id isn't given again."""
+        del self.classes[eid]
+        for table in self.t.values():
+            table.pop(eid, None)
+        self._ids.clear()
+        self._alive.clear()
+        self._places.clear()
+        self.counted.clear()
+        self.left.discard(eid)
+        self.notes.pop("there", None)
+
     def ids(self, class_name: str) -> list[int]:
         """All entities of a class in the order of their ids, whatever has become of them."""
         if class_name not in self._ids:
@@ -203,6 +215,19 @@ class World:
         if f["bound"]["how"] == "keepsHours":  # these stand in the order they ended, or else began
             found.sort(key=lambda item: item[1]["second"] if "second" in item[1] else item[1]["startSecond"])
         return Known(dict(found)) if "asPartner" in by else dict(found)
+
+
+def as_declared(book: Book, f: dict[str, Any], value: Any) -> Any:
+    """A value as the schema has it: where that says double, 0 is 0.0. Somebody who writes a story needn't think of that."""
+    if isinstance(value, list):
+        return [as_declared(book, f, one) for one in value]
+    if f["keyedBy"]:
+        return {name: float(one) if f["range"] == "double" else one for name, one in value.items()}
+    if f["kind"] == "nested" and isinstance(value, dict):
+        classes = [book.classes[name] for name in book.data["kindsOf"].get(f["range"], [f["range"]]) if name in book.classes]
+        fields = {name: field for c in classes for name, field in c["fields"].items()}
+        return {name: as_declared(book, fields[name], one) if name in fields else one for name, one in value.items()}
+    return float(value) if f["range"] == "double" and isinstance(value, int) else value
 
 
 def identity(record: dict[str, Any], by: list[str]) -> Any:

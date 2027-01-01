@@ -13,17 +13,13 @@ from pathlib import Path
 from typing import Any
 
 from .numbers import DAY, HOUR
-from .players import App, Player, habits
+from .players import DATA, App, Player, habits, home_called
 from .rules import day_of
 from .stepper import Life, new_world, rules_of
 from .world import WORLD, World
 
 FOLDER = Path(__file__).resolve().parent / "golden"
-LIVES = {
-    "gentle-spring": {"player": "gentle", "seed": 7, "date": "2026-04-01", "days": 3, "pets": 1},
-    "two-in-winter": {"player": "playful", "seed": 11, "date": "2026-12-19", "days": 2, "pets": 2},
-    "nobody-comes": {"player": "nobody", "seed": 3, "date": "2026-08-20", "days": 4, "pets": 1},
-}
+LIVES: dict[str, dict[str, Any]] = json.loads((DATA / "recorded.json").read_text(encoding="utf-8"))
 SHOWN = ("StateLevels", "TraitLevels", "Whereabouts", "CurrentActivity", "CurrentIntent", "Clock")
 
 
@@ -43,7 +39,7 @@ def moments(days: int) -> list[int]:
 def record(name: str) -> dict[str, Any]:
     """Lives one of the lives with its player, and keeps what was asked and what came of it."""
     how, rules = LIVES[name], rules_of()
-    start = {**habits()["start"], "createdAt": day_of(how["date"]) * DAY + 8 * HOUR}
+    start = {**habits()["start"], "createdAt": day_of(how["date"]) * DAY + 8 * HOUR, **home_called(rules, how.get("home"))}
     app = App.begin(rules, how["seed"], start, how["pets"], Player.helpers(how["player"]))
     asked: list[dict[str, Any]] = [dict(one) for one in app.life.world.t["PendingInputs"][WORLD]["pendingInputs"].values()]
     ask = app.life.ask

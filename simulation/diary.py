@@ -38,6 +38,7 @@ class Diary:
         self.says = texts()
         self.visible = [s["@name"] for s in self.book.all("StateDefinition") if s["visible"] and s["describes"] == "Creature"]
         self.days: list[tuple[str, list[str]]] = []
+        self.reached: set[int] = set()  # the happenings of which something has got to it, by serial
         self.events: list[dict[str, Any]] = []  # what took place today that is worth a thought
         self.signs: list[tuple[int, str]] = []  # what else there was to see today: when, and what
         self.noted: deque[int] = deque(maxlen=400)
@@ -91,6 +92,10 @@ class Diary:
             self.began.setdefault(one["serial"], seen)
             if one.get("sign"):
                 self.signs_given[one["serial"]] = one["sign"], one["signer"]
+        got = {one["signal"] for one in self.t["Exposures"][pet] if one["level"] > 0.05}
+        for serial, one in self.t["HappeningsUnderWay"][WORLD].items():
+            if serial not in self.reached and any(e["signal"] in got for e in self.book[one["happening"]]["emits"]):
+                self.reached.add(serial)
         for who in self.life.world.ids("Caretaker"):
             since = self.t["Presence"][who]
             if since is not None and self.there.get(who) != since:
@@ -120,6 +125,8 @@ class Diary:
         here = self.life.world.place_of(me)
         if not a_part and not (happening and one.get("happensIn") in (None, here)):
             return
+        if happening and not a_part and self.book[one["event"]]["emits"] and one["serial"] not in self.reached:
+            return  # it was somewhere else, or nothing of it got in
         kinds = self.t["ThingKind"]
         felt = {name: seen.get(name, 0.0) - level for name, level in before.items() if name in seen}
         what = {**one, "felt": felt, "before": before, "after": seen, "thing": kinds.get(roles.get("thing")), "happening": happening}
@@ -179,9 +186,9 @@ class Diary:
         if level is None:
             return
         far = level - trait["startingLevel"]
-        for way, text in (("high", trait["playerSees"] or trait["playerSeesHigh"]), ("low", trait["playerSeesLow"])):
+        for way, text in (("up", trait["playerSees"] or trait["playerSeesHigh"]), ("down", trait["playerSeesLow"])):
             key = f"{trait['@name']} {way}"
-            if text and (far if way == "high" else -far) >= 0.2 and key not in self.told:
+            if text and (far if way == "up" else -far) >= 0.2 and key not in self.told:
                 self.told[key] = now
                 self.signs.append((now, text))
 
@@ -224,7 +231,7 @@ class Diary:
         roles, event = what["participants"], self.book[what["event"]]
         doer, other = roles.get("doer"), roles.get("other")
         if what["happening"]:
-            return self.one_of(self.says["happened"].get(what["event"], [event["summary"]]))
+            return self.one_of(self.says["happened"].get(what["event"], [event["summary"]]), **self.place_names(what["place"]))
         people = self.life.world.ids("Caretaker")
         whom = other if doer == self.pet else doer
         names = {
@@ -246,6 +253,8 @@ class Diary:
         if sort == "did" and doer == self.pet and (told := self.as_an_answer(what, names)):
             return told
         options = self.says[sort].get(what["event"]) or self.says[sort].get("any") or [event["summary"]]
+        if sort == "did" and not what["new"]:
+            options = [*options, *self.says["did before"].get(what["event"], ())]
         text = self.one_of(options, **names)
         if sort == "did" and (reaction := self.reaction(what, names)):
             text = f"{text} {reaction}"

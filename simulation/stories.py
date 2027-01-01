@@ -19,7 +19,7 @@ from .growing import founders_genome, grown_body, grown_traits, settled_body, st
 from .numbers import DAY, HOUR, drawn
 from .rules import Look, Rules, date_of, local_day, part_passes, seconds_in
 from .stepper import Life, rules_of
-from .world import NOTHING, WORLD, Handle, World
+from .world import NOTHING, WORLD, Handle, World, as_declared
 
 FOLDER = ROOT / "ontology" / "samples" / "stories"
 SPRING = 1775001600  # the first of April 2026. A story that says nothing of when it happens doesn't depend on it
@@ -122,7 +122,7 @@ class Telling:
             f = self.book.components[component]["fields"][prop]
             # One of something can be written without the list around it.
             value = [value] if f["many"] and not f["keyedBy"] and not isinstance(value, list) else value
-            held = world._loaded(f, self.named(value))
+            held = world._loaded(f, as_declared(self.book, f, self.named(value)))
             if len(self.book.components[component]["fields"]) == 1:
                 world.t[component][eid] = held
             else:
@@ -253,8 +253,8 @@ class Telling:
         }
 
     def name_newcomers(self, together: list[dict[str, Any]], arrivals: dict[str, str]) -> dict[int, str]:
-        """Gives whoever comes in this second the id it will get, since what is asked in the same second can already speak of it. Nothing on
-        the page says how an app would know that. FINDINGS:first-ids"""
+        """Gives whoever comes in this second the id it will get, since what is asked in the same second can already speak of it. Section 6,
+        What is made first, says which."""
         serial, expected = self.life.world.t["Clock"][WORLD]["nextSerial"], {}
         for one in together:
             sort = "Thing" if "addsThing" in one["payload"] else "Caretaker" if "arrivesIn" in one["payload"] else None
@@ -346,13 +346,21 @@ class Telling:
 
     def drawn_to(self, part: dict[str, Any], second: int) -> float:
         who = part["mindOf"]
-        mind = Mind(handle_for(self.life, "System_Deciding", second), self.rules, second, who)
         wanted = {"doer": who, **part.get("involving", {})}
-        sign = (part["sign"], part["signer"]) if part.get("sign") else None
-        for e, roles, _ in mind.candidates(in_use_too=True):  # what it would do if it chose, also when a thing is in use right then
-            if e["@name"] == part["inclinationTo"] and all(roles.get(k) == v for k, v in wanted.items()):
-                return mind.inclination(e, roles, sign)
-        return float("-inf")  # what it can't do draws it least of all
+        sign, exposures = (part["sign"], part["signer"]) if part.get("sign") else None, self.life.world.t["Exposures"]
+        kept = exposures[who]
+        if sign:  # as if that had just been given, with all it gives whoever it is for
+            about = {"emitter": sign[0], "participants": {"doer": sign[1], "other": who}, "dimensionsUsed": [], "source": 0}
+            gives = [e for e in self.book[sign[0]]["emits"] if e["to"] == "Other" and e["afterSeconds"] is None]
+            exposures[who] = [*kept, *({"signal": e["signal"], "level": e["level"], **about} for e in gives)]
+        try:
+            mind = Mind(handle_for(self.life, "System_Deciding", second), self.rules, second, who)
+            for e, roles, _ in mind.candidates(in_use_too=True):  # what it would do if it chose, also when a thing is in use right then
+                if e["@name"] == part["inclinationTo"] and all(roles.get(k) == v for k, v in wanted.items()):
+                    return mind.inclination(e, roles, sign)
+            return float("-inf")  # what it can't do draws it least of all
+        finally:
+            exposures[who] = kept
 
     def holds(self, claim: dict[str, Any], seen: dict[tuple[str, int], Any]) -> bool:
         if "sameWhenClosedAt" in claim:

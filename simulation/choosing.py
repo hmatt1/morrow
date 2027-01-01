@@ -174,8 +174,11 @@ class Mind:
             return "Caretaker" in e["otherIs"]
         if look.phase(who) not in e["otherIs"] or (e["occupiesOther"] and occupied_by(look, who)):
             return False
-        # Whether the other one has room for a partner, or is ill with something this makes worse, it only finds out as it tries.
-        return e["bond"] != "Begins" or (has_room_for_a_partner(look, self.me) and not are_kin(look, self.me, who, e["notWithin"] or 0))
+        # Whether the other one is ill with something this makes worse it only finds out as it tries.
+        if e["bond"] != "Begins":
+            return True
+        room = has_room_for_a_partner(look, self.me) and has_room_for_a_partner(look, who)
+        return room and not are_kin(look, self.me, who, e["notWithin"] or 0)
 
     # ---- How much it is drawn to it ----
 

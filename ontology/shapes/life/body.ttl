@@ -20,6 +20,15 @@ life:SpeciesShape a sh:NodeShape ;
     sh:property [ sh:path life:travelScaledBy ; sh:class life:Factor ] ;
     sh:property [ sh:path life:temper ; sh:class life:TemperDefinition ; sh:maxCount 1 ] .
 
+life:LineShape a sh:NodeShape ;
+    sh:targetClass life:LineDefinition ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:SummaryField , life:KeptForField ;
+    sh:property [ sh:path life:ofSpecies ; sh:class life:SpeciesDefinition ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:foundIn ; sh:class life:HomeKindDefinition ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:foundsWith ; sh:class life:FoundingBlock ; sh:minCount 1 ] .
+
 life:FounderLimitsRule a sh:NodeShape ;
     sh:targetClass life:SpeciesDefinition ;
     sh:message "A species whose founders carry anything needs bodyLimits, or nothing would keep a family's genomes and bodies in bounds." ;

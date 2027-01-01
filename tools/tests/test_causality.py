@@ -59,6 +59,7 @@ HAPPENS = {
         lambda c: (
             c.set("Influence_ExertionOnMuscleStrength", cause="life:Signal_Balancing"),
             c.set("Influence_GeneOnMuscleStrength", strength=-0.003, responseCurve="Linear"),
+            c.set("Action_Scramble", onlyWhen=[level("Trait_MuscleStrength", atLeast=0.3)]),
         ),
         "Action_Climb can never be done: nothing can raise Trait_MuscleStrength to 0.3",
     ),
@@ -141,7 +142,7 @@ DEVELOPS = {
         "check_character_can_change",
     ),
     "a character only the airy can change": Case(
-        lambda c: c.set("Influence_CompanyOnTrustfulness", onlyWhen=[AIRY]),
+        lambda c: [c.set(f"Influence_{name}OnTrustfulness", onlyWhen=[AIRY]) for name in ("Company", "Fireflies")],
         "with a plain body, nothing that happens to a creature pushes it up",
         "check_character_can_change",
     ),
@@ -246,7 +247,9 @@ UNUSED = {
         "check_nothing_is_unused",
     ),
     "a signal nobody feels": Case(
-        lambda c: c.remove("Influence_BitterTasteOnStress"), "Signal_BitterTaste does nothing", "check_nothing_is_unused"
+        lambda c: c.remove("Influence_BitterTasteOnStress", "Influence_BitterTasteOnDelight"),
+        "Signal_BitterTaste does nothing",
+        "check_nothing_is_unused",
     ),
     "a state nobody notices": Case(
         lambda c: (
@@ -319,7 +322,8 @@ BODIES = {
         "Circumstance_BroadWinged is meant to be beyondFounders",
     ),
     "a wing no family can grow": Case(
-        limits(additionsPerPassing=0), "Action_Soar can never be done: nothing can raise Reading_BroadestSurface to 0.78"
+        lambda c: (c.drop_lines(), limits(additionsPerPassing=0)(c)),
+        "Action_Soar can never be done: nothing can raise Reading_BroadestSurface to 0.78",
     ),
     "a wing nobody can use": Case(lambda c: c.remove("Action_Soar"), "Circumstance_BroadWinged does nothing", "check_nothing_is_unused"),
     "a reading nobody reads": Case(
@@ -398,7 +402,7 @@ TRADEOFFS = {
         lambda c: c.set(BOTH, onlyWhen=[{"anyOf": [SAIL, level("Trait_BodySize", atLeast=0.5)]}, DOWN]),
         "so there is room for everything at once",
     ),
-    "a trade-off between a thing and itself": Case(lambda c: c.set(BOTH, onlyWhen=[DOWN]), "needs only 0.64 of it"),
+    "a trade-off between a thing and itself": Case(lambda c: c.set(BOTH, onlyWhen=[DOWN]), "needs only 0.44 of it"),
     "a trade-off between what nothing reads": Case(
         lambda c: (
             c.add(

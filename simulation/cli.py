@@ -10,7 +10,7 @@ from typing import Any
 
 from .diary import Diary
 from .numbers import DAY, HOUR, MINUTE
-from .players import App, Player, habits
+from .players import App, Player, habits, home_called
 from .rules import day_of
 from .stepper import Life, rules_of
 from .world import WORLD
@@ -18,14 +18,9 @@ from .world import WORLD
 
 def begin(args: argparse.Namespace, seed: int, player: str) -> tuple[App, Player]:
     rules = rules_of()
-    start = {**habits()["start"], "createdAt": day_of(args.date) * DAY + 8 * HOUR}
-    if getattr(args, "home", None):
-        kind = next((h for h in rules.book.all("HomeKindDefinition") if h["@name"].lower().endswith("_" + args.home.lower())), None)
-        if kind is None:
-            sys.exit(f"there is no home called {args.home}")
-        start |= {"home": kind["@name"], "in": kind["opensWith"][0]}
-    app = App.begin(rules, seed, start, args.pets, Player.helpers(player))
     try:
+        start = {**habits()["start"], "createdAt": day_of(args.date) * DAY + 8 * HOUR, **home_called(rules, args.home)}
+        app = App.begin(rules, seed, start, args.pets, Player.helpers(player))
         return app, Player(app, player, seed)
     except KeyError as error:
         sys.exit(str(error.args[0]))
@@ -108,7 +103,7 @@ def many(args: argparse.Namespace) -> None:
 def alive(args: argparse.Namespace) -> None:
     from .alive import run_alive
 
-    run_alive(args.players, args.lives, args.days, args.threads, args.date, args.seed)
+    run_alive(args.players, args.lives, args.days, args.threads, args.date, args.seed, args.home)
 
 
 def golden(args: argparse.Namespace) -> None:
@@ -132,7 +127,7 @@ def main() -> int:
 
     def whose_life(sub: argparse.ArgumentParser) -> None:
         sub.add_argument("--date", default="2026-04-01", help="the day it begins, which decides the season")
-        sub.add_argument("--home", help="the kind of home: wilds, burrow, heights or cottage")
+        sub.add_argument("--home", help="the kind of home: wind, tide, marsh, canyon, snow, wood, heath, rain, bones, high or cottage")
         sub.add_argument("--pets", type=int, default=1)
 
     one = command("live", live, "Live a life and read its diary.")
@@ -165,6 +160,7 @@ def main() -> int:
     how.add_argument("--threads", type=int, default=0)
     how.add_argument("--seed", type=int, default=1)
     how.add_argument("--date", default="2026-05-15")
+    how.add_argument("--home", help="the kind of home, such as tide")
 
     told = command("stories", stories, "Live the stories of the ontology with many seeds and see whether they come about.")
     told.add_argument("names", nargs="*", help="such as blanket. Without any, all of them")

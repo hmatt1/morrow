@@ -35,22 +35,26 @@ FREE = """
     lastsSeconds startsOpen travelSeconds chancePerHour peaksAt longestStepSeconds intentSettlesAfterSeconds
     happeningChanceEverySeconds retryAfterSeconds occurrencesKeptHours inputsKeptHours impressionsKept firstExperiencesKept
     sharedExperiencesKept experiencesKeptHours sightingsKept longestTrustedAbsence atMost howWellOr afterSeconds level startingLevel
-    restingLevel halfLifeHours plasticityAfterClosing strength fatalAfterHours leavesOpen effort dullsNoticing evidenceForHalf
+    halfLifeHours plasticityAfterClosing strength fatalAfterHours leavesOpen effort dullsNoticing evidenceForHalf
     fadesHalfLifeDays kindShare lastingShare watchingShare boredomStep boredomHalfLifeHours weight howMany hours creditHalfLifeHours
-    uneventful deepestBranching additionsPerPassing founderMean founderSpread joinsAt leaningCounts mutationChance mutationSize
+    uneventful additionsPerPassing founderMean founderSpread joinsAt leaningCounts mutationChance mutationSize
     acquaintancesKept halfKnownAfterHours newAgainHalfLifeDays kindsKnownShare watchedKnownShare visitStep visitHalfLifeDays
-    comingLastsSeconds contentForHours inVain furtherShare whenNone notWithin mostInWorld along around leaning turned answeredWithinSeconds
-    luck mostRivals everyMonths makesUpForHours fullLifeDays moreDays nearDays partnersAtOnce bondsKeptDays easesHalfLifeDays
+    comingLastsSeconds contentForHours inVain furtherShare whenNone notWithin mostInWorld along around leaning turned rolled
+    answeredWithinSeconds paysOffWithinSeconds luck mostRivals everyMonths everyHours
+    makesUpForHours fullLifeDays moreDays nearDays partnersAtOnce
+    bondsKeptDays easesHalfLifeDays
 """.split()
 
 # What can't be scaled one way, and why. The first two are a rule of the game. The rest is what the definitions say of themselves: that
 # founders have the parts they have, that nobody has all of two things that share one skin, and that a wing is beyond founders and still
-# something that a family can come to.
+# something that a family can come to. A flower for one day has to wilt.
 HELD: dict[tuple[tuple[str, ...], float], str] = {
     (("rescueHours",), 0.1): "A player always has at least 24 hours to act after seeing a warning. ",
     (("goodbyeDays",), 0.1): "A player always has at least three days with a pet after seeing that its life is nearing its end.",
     (("mostOccurrences",), 0.1): "Species_Morrow has 4 occurrences in Block_Frame, but mostOccurrences is",
     (("mostParts",), 0.1): "Species_Morrow begins with 17 parts, but mostParts is",
+    (("deepestBranching",), 0.1): "deeper than deepestBranching allows, which is 1",
+    (("restingLevel",), 0.1): "ThingKind_DesertFlower.goneWhen can never pass: nothing can raise State_Rot to 0.3",
     (("takes",), 10): "Circumstance_AllSailAndAllDown.onlyWhen[0] can't even pass by itself",
     (("takes",), 0.1): "so there is room for everything at once",
     (("fullAt",), 10): "Influence_DownOnWarmth can never push anything: nothing can raise Reading_Insulation",
@@ -153,7 +157,7 @@ REPORTED: dict[str, tuple[Callable[[Copy], object], str]] = {
     ),
     "a body from before anything was shared": (
         told_as("first-winter", lambda told: [one["measures"][2].update(level=1) for one in told["Linnet"]["bodyParts"][4:]]),
-        "Linnet.bodyParts take 1.27 times what there is, by what today's Allocation_Skin.uses take",
+        "Linnet.bodyParts take 1.32 times what there is, by what today's Allocation_Skin.uses take",
     ),
     "parts that joined more easily once": (
         lambda c: (c.set("Channel_Joining", joinsAt=0.9), c.retell("blanket", lambda told: told["Pip"].update(joined_body()))),
@@ -256,7 +260,7 @@ BROKEN: dict[str, Case] = {
     ),
     "bodies with no room for the wing": Case(
         # A family that never gains a sprout has no more on its back than a founder, however many parts there could be.
-        limits(additionsPerPassing=0),
+        lambda c: (c.drop_lines(), limits(additionsPerPassing=0)(c)),
         "Action_Soar can never be done: nothing can raise Reading_BroadestSurface to 0.78",
     ),
     "an illness that clears where it sets in": Case(

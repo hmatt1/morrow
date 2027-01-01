@@ -9,11 +9,12 @@ from __future__ import annotations
 import math
 from collections.abc import Callable, Iterable
 from datetime import date
+from functools import lru_cache
 from typing import Any
 
 from .book import Book, Entry
-from .numbers import CURVES, DAY, HOUR, LN2, exp2
-from .world import NOTHING
+from .numbers import CURVES, DAY, HOUR, LN2, exp2, turn_cos
+from .world import NOTHING, WORLD
 
 Roles = dict[str, Any]
 TestFn = Callable[["Look", int, Roles], bool]
@@ -158,6 +159,7 @@ class Rules:
         self.states = {e["@name"]: State(e) for e in book.all("StateDefinition")}
         self.kinds = {e["@name"]: Kind(self, e) for name in ("ThingKindDefinition", "PlaceKindDefinition") for e in book.all(name)}
         self.old_age = {name: e for e in book.all("OldAgeDefinition") for name in e["comesTo"]}
+        self.withheld = frozenset(name for names in book.data["withheld"].values() for name in names)  # what any illness can forbid
 
     def _ages(self) -> dict[str, list[int]]:
         """Every age in seconds at which a stage or a window begins or ends, by where it is counted from. Each makes a boundary."""
@@ -217,6 +219,12 @@ class Rules:
         if id(e) not in self._tests:  # the book holds on to every part, so no id is ever given twice
             self._tests[id(e)] = getattr(self, f"_{e['@class']}")(e)
         return self._tests[id(e)]
+
+    def pays_off(self, d: Dimension, trace: dict[str, Any]) -> float:
+        """For how many seconds something that follows can still be what came of it, before anybody's own pace counts. A sign can say so
+        itself: whoever is called expects something for longer than whoever sees a hand go up (section 9, Delays)."""
+        own = self.book[trace["sign"]]["paysOffWithinSeconds"] if trace.get("sign") else None
+        return d.delay["hours"] * HOUR if own is None else float(own)
 
     def factor(self, e: Entry) -> FactorFn:
         if id(e) not in self._factors:
@@ -431,6 +439,37 @@ class Look:
         self.signals: dict[int, dict[str, float]] | None = None  # while exposures are only being worked out: what reached each place by now
         # Who and what is where seldom changes, so heads are counted again only when it has. In debug mode they always are, by whoever asks.
         self._counted: dict[Any, float | None] = {} if h.debug else h.world.counted
+
+    # ---- By the clock ----
+
+    def cycles(self) -> dict[str, float]:
+        """By signal, how strong each cycle is by local time: at full at its peak, and smoothly down to nothing half a period away
+        (section 5)."""
+        seconds = self.h.singleton("Origin")["createdAt"] + self.second + self.h.singleton("Clock")["localOffset"]
+        day, into = divmod(seconds, DAY)
+        found = {}
+        for c in self.book.all("CycleDefinition"):
+            if c["everyHours"] is not None:  # it keeps a time of its own, as the sea does
+                share = seconds / (c["everyHours"] * HOUR)
+                share -= math.floor(share)
+            else:
+                share = into / DAY
+                if c["period"] == "Year":
+                    first, days = year_of(day)
+                    share = (day - first + share) / days
+            found[c["signal"]] = (1.0 + turn_cos(share - c["peaksAt"])) / 2.0
+        return found
+
+    def is_there(self, passage_kind: str) -> bool:
+        """Whether a kind of way is there just now, such as a bar of sand that the sea covers. Else it counts as shut (section 5)."""
+        tests = self.rules.tests(self.book[passage_kind]["onlyWhen"])
+        if not tests:
+            return True
+        kept, self.signals = self.signals, {WORLD: self.cycles()}
+        try:
+            return self.passes(tests, WORLD)
+        finally:
+            self.signals = kept
 
     # ---- Who ----
 
@@ -790,6 +829,14 @@ def gathered(body: dict[PartKey, Any], committed: dict[str, Any], made: Entry) -
 def local_day(origin: dict[str, Any], offset: int, second: int) -> int:
     """The local day at a second, counted from the first of January 1970 (section 5)."""
     return (origin["createdAt"] + second + offset) // DAY
+
+
+@lru_cache(maxsize=4096)
+def year_of(day: int) -> tuple[int, int]:
+    """The first day of the year a day is in, and how many days that year has."""
+    year = date_of(day).year
+    first = day_of(f"{year:04}-01-01")
+    return first, day_of(f"{year + 1:04}-01-01") - first
 
 
 def date_of(day: int) -> date:

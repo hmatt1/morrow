@@ -101,6 +101,10 @@ class Copy:
         change({block["block"].removeprefix("life:Block_"): block for block in species["foundsWith"]})
         self.set("Species_Morrow", foundsWith=species["foundsWith"])
 
+    def drop_lines(self) -> None:
+        """Takes out the lines founders come of, so that every founder is as its species says."""
+        (self.root / "ontology/samples/lines.jsonld").unlink(missing_ok=True)
+
     def retune(self, change: Callable[[dict], object]) -> None:
         """Changes every entry of the data."""
         for path in data_files(self.root / "ontology", samples=True):
@@ -111,7 +115,8 @@ class Copy:
 
     def pin(self) -> None:
         """Sets the numbers that decide who has room for the wing and who is old enough for young to what they were when the stories were
-        written. What a test says of these must not depend on what they are tuned to by now."""
+        written, and has founders come of no line. What a test says of these must not depend on what they are tuned to by now."""
+        self.drop_lines()
         limits = {"mostParts": 24, "deepestBranching": 4, "mostOccurrences": 12, "additionsPerPassing": 1}
         self.set("Species_Morrow", bodyLimits=limits)
         self.set("Reading_BroadestSurface", fullAt=4)

@@ -35,6 +35,7 @@ life:ActionShape a sh:NodeShape ;
     sh:property [ sh:path life:contest ; sh:class life:Contest ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:bond ; sh:datatype life:BondTurn ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:answeredWithinSeconds ; sh:datatype xsd:integer ; sh:minInclusive 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:paysOffWithinSeconds ; sh:datatype xsd:integer ; sh:minInclusive 1 ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:appeal ; sh:class life:Pull ] ;
     sh:property [ sh:path life:hopes ; sh:class life:Hope ] .
 
@@ -290,6 +291,7 @@ life:IntentShape a sh:NodeShape ;
     sh:ignoredProperties ( rdf:type ) ;
     sh:property life:ParticipantsField , life:HowWellField , life:SignField , life:SignerField ;
     sh:property [ sh:path life:action ; sh:class life:ActionDefinition ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:stopsFirst ; sh:datatype xsd:boolean ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:settleSecond ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ] .
 
 life:ActivityShape a sh:NodeShape ;

@@ -8,7 +8,7 @@ from functools import lru_cache
 from typing import Any
 
 from .book import Entry
-from .numbers import DAY, HOUR, LN2, between, exp2, ln, move, turn_cos
+from .numbers import HOUR, LN2, between, exp2, ln, move
 from .rules import Influence, Look, Plan, Roles, Rules, date_of, day_of, local_day
 from .world import NOTHING, WORLD, Handle
 
@@ -54,22 +54,12 @@ class Surrounding:
 
     def run(self) -> None:
         places = self.h.world.ids("Place")
-        cycles = {c["signal"]: self.cycle(c) for c in self.book.all("CycleDefinition")}
+        cycles = self.look.cycles()
         self.look.signals = {where: dict(cycles) for where in (WORLD, *places)}
         self.end_happenings()
         self.hold_occasions()
         self.begin_by_chance()
         self.expose(cycles)
-
-    def cycle(self, c: Entry) -> float:
-        """How strong a cycle is by local time: at full at its peak, and smoothly down to nothing half a period away. Section 5."""
-        seconds = self.origin["createdAt"] + self.second + self.clock["localOffset"]
-        day, into = divmod(seconds, DAY)
-        share = into / DAY
-        if c["period"] == "Year":
-            first, days = year_of(day)
-            share = (day - first + share) / days
-        return (1.0 + turn_cos(share - c["peaksAt"])) / 2.0
 
     # ---- Happenings ----
 
@@ -293,9 +283,10 @@ class Surrounding:
 
     def from_place(self, place: int, to: tuple[dict[int, Any], dict[int, Any]], *where: dict[int, list[int]]) -> None:
         living, there, inside = where
-        kind = self.book[self.t["PlaceKind"][place]]
         roles = {"place": place}
-        for e in kind["emits"]:
+        # What the kind of its home gives off is given here as if the kind of this place did, and after that (section 11, A climate).
+        kinds = [self.t["PlaceKind"][place], self.t["HomeKind"][self.t["PartOfHome"][place]]]
+        for emitter, e in [(name, e) for name in kinds for e in self.book[name]["emits"]]:
             level = given(self.look, self.rules, e, place, roles)
             if level is None:
                 continue
@@ -305,13 +296,14 @@ class Surrounding:
                 reached = [(place, 1.0)]
             else:
                 passages = self.h.singleton("Passages").items()
-                reached = [(key[1] if key[0] == place else key[0], one["openness"]) for key, one in passages if place in key]
+                joined = [(key, one) for key, one in passages if place in key and self.look.is_there(one["passageKind"])]
+                reached = [(key[1] if key[0] == place else key[0], one["openness"]) for key, one in joined]
             for other, share in reached:
                 for given_there, those in zip(to, (living, there)):
-                    note_down(given_there[other], signal, level * share, place, kind["@name"], roles, dims)
+                    note_down(given_there[other], signal, level * share, place, emitter, roles, dims)
                     for who in those[other] if inside else ():
                         if who in inside:
-                            self.reach(who, signal, level * share * self.through(inside[who], []), place, kind["@name"], roles, dims)
+                            self.reach(who, signal, level * share * self.through(inside[who], []), place, emitter, roles, dims)
 
     def from_activity(self, agent: int, activity: dict[str, Any], living: dict[int, list[int]]) -> None:
         e = self.book[activity["action"]]
@@ -389,14 +381,6 @@ def receivers(to: str, roles: Roles, there: list[int]) -> list[tuple[int, Roles]
 def log2_of_rest(chance: float) -> float:
     """The logarithm to the base of 2 of the chance that something doesn't happen."""
     return -2000.0 if chance >= 1.0 else ln(1.0 - chance) / LN2
-
-
-@lru_cache(maxsize=4096)
-def year_of(day: int) -> tuple[int, int]:
-    """The first day of the year a day is in, and how many days that year has."""
-    year = date_of(day).year
-    first = day_of(f"{year:04}-01-01")
-    return first, day_of(f"{year + 1:04}-01-01") - first
 
 
 @lru_cache(maxsize=4096)

@@ -23,7 +23,7 @@
       "mustNever": [{ "takesPlace": "life:Happening_Midwinter", "endingAs": "Completed", "fromSecond": 5097600, "bySecond": 12960000 }]
     },
     { "@id": "life:ThisWorld", "@type": "World", "lastBoundary": 4665600, "createdAt": 1793145600, "localOffset": -39600 },
-    { "@id": "life:Wilds", "@type": "Home", "homeKind": "life:HomeKind_Wilds" },
+    { "@id": "life:Wilds", "@type": "Home", "homeKind": "life:HomeKind_Wind" },
     { "@id": "life:Clearing", "@type": "Place", "placeKind": "life:PlaceKind_Clearing", "home": "life:Wilds" },
     {
       "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,

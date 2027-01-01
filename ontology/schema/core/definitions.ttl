@@ -107,7 +107,7 @@ life:PassageKindDefinition a owl:Class ;
     rdfs:subClassOf life:Definition ;
     life:idPrefix "PassageKind" ;
     life:forTheLiving "Nothing until there is one in their world." ;
-    rdfs:comment "A kind of way between two places, such as a door." .
+    rdfs:comment "A kind of way between two places, such as a door. One with an onlyWhen is there only while that passes, such as a bar of sand that the sea covers. Else it counts as shut, for whoever goes and for what is given Next, and how open it was left stays as it is." .
 
 life:startsOpen a owl:DatatypeProperty ;
     rdfs:domain life:PassageKindDefinition ;
@@ -118,7 +118,7 @@ life:startsOpen a owl:DatatypeProperty ;
 life:emits a owl:ObjectProperty ;
     rdfs:domain life:Emitter ;
     rdfs:range life:Emission ;
-    rdfs:comment "The signals it gives off. Within a boundary cycles give theirs first, then happenings, then places, then everything else. So a happening's emissions and tests can read only the signals of cycles, a place's only those of cycles and happenings, and no other emission can read signals. A signal that a happening or a place reads is never one that something gives to places only after that, or it would have to wait." .
+    rdfs:comment "The signals it gives off. Within a boundary cycles give theirs first, then happenings, then places with what their home gives in them, then everything else. So a happening's emissions and tests can read only the signals of cycles, those of a place or a home only those of cycles and happenings, and no other emission can read signals. A signal that a happening, a place or a home reads is never one that something gives to places only after that, or it would have to wait." .
 
 # =============================================================================
 # What happens by itself
@@ -133,7 +133,13 @@ life:CycleDefinition a owl:Class ;
 life:period a owl:DatatypeProperty ;
     rdfs:domain life:CycleDefinition ;
     rdfs:range life:Period ;
-    rdfs:comment "How often it comes round." .
+    rdfs:comment "How often it comes round, when that is by the calendar. Either this or everyHours." .
+
+life:everyHours a owl:DatatypeProperty ;
+    rdfs:domain life:CycleDefinition ;
+    rdfs:range xsd:double ;
+    life:unit life:Hours ; life:moreMeans "it comes round less often" ;
+    rdfs:comment "How many hours lie from one peak to the next, when it keeps a time of its own, as the sea does. They are counted from the same moment as the world's createdAt is, by local time, so it is the same in every world at once, and comes at another hour each day. Either this or period." .
 
 life:peaksAt a owl:DatatypeProperty ;
     rdfs:domain life:CycleDefinition ;

@@ -1,4 +1,5 @@
-"""The command line: `morrow-ontology build` checks the ontology and writes the generated files, `check` only checks."""
+"""The command line: `morrow-ontology build` checks the ontology and writes the generated files, `check` only checks, and `export`
+writes all there is as one JSON file."""
 
 from __future__ import annotations
 
@@ -9,7 +10,7 @@ from pathlib import Path
 
 from rdflib import Graph
 
-from . import atlas, causality, inheritance, numbers_page, occasions, population, reference, rules_page, stories, structure
+from . import atlas, causality, exporting, inheritance, numbers_page, occasions, population, reference, rules_page, stories, structure
 from .model import Check, Ontology, OntologyError, data_context, directions, load
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -109,14 +110,38 @@ def generate(o: Ontology) -> dict[str, str]:
     """Every generated file, by its path from the root."""
     context = json.dumps({"@context": data_context(o.schema)}, indent=2) + "\n"
     pages = {"ATLAS.md": atlas.generate(o), "docs/REFERENCE.md": reference.generate(o), "docs/RULES.md": rules_page.generate(o)}
-    pages["docs/NUMBERS.md"] = numbers_page.generate(o)
+    pages |= {"docs/NUMBERS.md": numbers_page.generate(o), "docs/EXPORT.md": exporting.page(o)}
     return {"ontology/context.jsonld": context, **pages}
+
+
+def export(path: Path) -> int:
+    """Writes the export to a file, unless something is wrong with what would be in it."""
+    try:
+        o = load(ROOT)
+        problems = find_problems(o)
+        text = "" if problems else exporting.export(o)
+    except OntologyError as error:
+        problems = [str(error)]
+    if problems:
+        print(f"[FAIL] {len(problems)} problem(s), so nothing was written:", file=sys.stderr)
+        print("\n".join(f"  - {problem}" for problem in problems), file=sys.stderr)
+        return 1
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8", newline="\n")
+    print(f"  wrote {path} ({len(text.encode()) / 1e6:.1f} MB)")
+    return 0
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(prog="morrow-ontology", description=__doc__)
-    parser.add_argument("command", choices=["build", "check"], help="check also fails when a generated file is out of date")
-    command = parser.parse_args().command
+    commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("build", help="check everything and write the generated files")
+    commands.add_parser("check", help="only check, which also fails when a generated file is out of date")
+    commands.add_parser("export", help="write every definition and system as one JSON file").add_argument("file", type=Path)
+    given = parser.parse_args()
+    command = given.command
+    if command == "export":
+        return export(given.file)
 
     try:
         o, bare = load(ROOT), load(ROOT, samples=False)
