@@ -5,14 +5,14 @@
       "tells": "Pall and Linnet live in the Giant wood, where no more than eight may be. Six places are kept for eggs of other visits, which nobody has asked for yet. Pall had a visit, and two homes have agreed on two eggs. There is no room for the one that is theirs until Linnet moves to the cottage. Then it lies there and is held for an evening. The next day it hatches, as its parent sits with it, and is fed and held like any other. What they agreed on is that of app/Friends' own example.",
       "arrivals": [{ "broughtBy": "claimed", "newcomer": "life:Egg" }],
       "inputs": [
-        {"@type": "Input", "inputId": "told-without-our-seal", "second": 3456120, "sequence": 1, "payload": {"approves": "agreed", "seal": "80438bbcb0e8cd90b6ed23bb70466727e69adea4cf7a70f4dba4efe84b61ad13"}},
-        {"@type": "Input", "inputId": "told", "second": 3456240, "sequence": 1, "payload": {"approves": "agreed", "seal": "80438bbcb0e8cd90b6ed23bb70466727e69adea4cf7a70f4dba4efe84b61ad13", "returnsSeal": "6f2ef058d575bad05c6ac8c6f1c77445615b4f86c76dc9935dcf518371d1975a"}},
-        {"@type": "Input", "inputId": "claimed-in-vain", "second": 3456240, "sequence": 2, "payload": {"claimsChild": "w2/1/2/1-1-2+w7/1/2/1-1-7/child/1", "location": {"inPlace": "life:Glade"}}},
-        {"@type": "Input", "inputId": "told-again", "second": 3456300, "sequence": 1, "payload": {"approves": "agreed", "seal": "80438bbcb0e8cd90b6ed23bb70466727e69adea4cf7a70f4dba4efe84b61ad13", "returnsSeal": "6f2ef058d575bad05c6ac8c6f1c77445615b4f86c76dc9935dcf518371d1975a"}},
-        {"@type": "Input", "inputId": "the-other-one", "second": 3456360, "sequence": 1, "payload": {"claimsChild": "w2/1/2/1-1-2+w7/1/2/1-1-7/child/2", "location": {"inPlace": "life:Glade"}}},
+        {"@type": "Input", "inputId": "told-without-our-seal", "second": 3456120, "sequence": 1, "payload": {"approves": "agreed", "seal": "agreed/seal"}},
+        {"@type": "Input", "inputId": "told", "second": 3456240, "sequence": 1, "payload": {"approves": "agreed", "seal": "agreed/seal", "returnsSeal": "agreed/returnsSeal"}},
+        {"@type": "Input", "inputId": "claimed-in-vain", "second": 3456240, "sequence": 2, "payload": {"claimsChild": "agreed/ours", "location": {"inPlace": "life:Glade"}}},
+        {"@type": "Input", "inputId": "told-again", "second": 3456300, "sequence": 1, "payload": {"approves": "agreed", "seal": "agreed/seal", "returnsSeal": "agreed/returnsSeal"}},
+        {"@type": "Input", "inputId": "the-other-one", "second": 3456360, "sequence": 1, "payload": {"claimsChild": "agreed/theirs", "location": {"inPlace": "life:Glade"}}},
         {"@type": "Input", "inputId": "room-is-made", "second": 3459600, "sequence": 1, "payload": {"movesCreature": "life:Linnet", "location": {"inPlace": "life:Room"}}},
-        {"@type": "Input", "inputId": "claimed", "second": 3459660, "sequence": 1, "payload": {"claimsChild": "w2/1/2/1-1-2+w7/1/2/1-1-7/child/1", "location": {"inPlace": "life:Glade"}}},
-        {"@type": "Input", "inputId": "claimed-again", "second": 3459720, "sequence": 1, "payload": {"claimsChild": "w2/1/2/1-1-2+w7/1/2/1-1-7/child/1", "location": {"inPlace": "life:Glade"}}},
+        {"@type": "Input", "inputId": "claimed", "second": 3459660, "sequence": 1, "payload": {"claimsChild": "agreed/ours", "location": {"inPlace": "life:Glade"}}},
+        {"@type": "Input", "inputId": "claimed-again", "second": 3459720, "sequence": 1, "payload": {"claimsChild": "agreed/ours", "location": {"inPlace": "life:Glade"}}},
         {"@type": "Input", "inputId": "comes-1", "second": 3499200, "sequence": 1, "payload": {"comes": "life:Owner", "location": {"inPlace": "life:Glade"}}},
         {"@type": "Input", "inputId": "holds-it-1", "second": 3499230, "sequence": 1, "payload": {"action": "life:Action_WarmEgg", "participants": {"doer": "life:Owner", "other": "life:Egg"}}},
         {"@type": "Input", "inputId": "lets-go-1", "second": 3499800, "sequence": 1, "payload": {"stops": "life:Owner"}},
@@ -25,18 +25,18 @@
         {"@type": "Input", "inputId": "goes-2", "second": 3586500, "sequence": 1, "payload": {"goes": "life:Owner"}}
       ]
     },
-    {"@id": "life:ThisWorld", "@type": "World", "lastBoundary": 3456000, "createdAt": 1767254400, "worldKey": "w2", "secret": "\u0000\u0001\u0002\u0003\u0004\u0005\u0006\u0007\b\t\n\u000b\f\r\u000e\u000f\u0010\u0011\u0012\u0013\u0014\u0015\u0016\u0017\u0018\u0019\u001a\u001b\u001c\u001d\u001e\u001f", "passages": [{"passageKind": "life:PassageKind_Path", "onePlace": "life:Glade", "otherPlace": "life:FernHall", "openness": 1}, {"passageKind": "life:PassageKind_Path", "onePlace": "life:Glade", "otherPlace": "life:RootArch", "openness": 1}, {"passageKind": "life:PassageKind_Path", "onePlace": "life:FernHall", "otherPlace": "life:Rill", "openness": 1}, {"passageKind": "life:PassageKind_Path", "onePlace": "life:RootArch", "otherPlace": "life:Rill", "openness": 1}, {"passageKind": "life:PassageKind_Burrow", "onePlace": "life:RootArch", "otherPlace": "life:UnderRoots", "openness": 1}, {"passageKind": "life:PassageKind_Path", "onePlace": "life:Room", "otherPlace": "life:Garden", "openness": 1}]},
-    {"@id": "life:Wood", "@type": "Home", "homeKind": "life:HomeKind_Wood", "key": "w2/1/2", "reservations": [{"offerKey": "w2/1/2/1-1-12"}, {"offerKey": "w2/1/2/1-1-13"}, {"offerKey": "w2/1/2/1-1-14"}, {"offerKey": "w2/1/2/1-1-15"}, {"offerKey": "w2/1/2/1-1-16"}, {"offerKey": "w2/1/2/1-1-17"}]},
+    {"@id": "life:ThisWorld", "@type": "World", "lastBoundary": 3456000, "createdAt": 1767254400, "worldKey": "agreed/worldKey", "secret": "\u0000\u0001\u0002\u0003\u0004\u0005\u0006\u0007\b\t\n\u000b\f\r\u000e\u000f\u0010\u0011\u0012\u0013\u0014\u0015\u0016\u0017\u0018\u0019\u001a\u001b\u001c\u001d\u001e\u001f", "passages": [{"passageKind": "life:PassageKind_Path", "onePlace": "life:Glade", "otherPlace": "life:FernHall", "openness": 1}, {"passageKind": "life:PassageKind_Path", "onePlace": "life:Glade", "otherPlace": "life:RootArch", "openness": 1}, {"passageKind": "life:PassageKind_Path", "onePlace": "life:FernHall", "otherPlace": "life:Rill", "openness": 1}, {"passageKind": "life:PassageKind_Path", "onePlace": "life:RootArch", "otherPlace": "life:Rill", "openness": 1}, {"passageKind": "life:PassageKind_Burrow", "onePlace": "life:RootArch", "otherPlace": "life:UnderRoots", "openness": 1}, {"passageKind": "life:PassageKind_Path", "onePlace": "life:Room", "otherPlace": "life:Garden", "openness": 1}]},
+    {"@id": "life:Wood", "@type": "Home", "homeKind": "life:HomeKind_Wood", "key": "agreed/homeKey", "reservations": [{"offerKey": "agreed/worldKey/1/2/1-1-12"}, {"offerKey": "agreed/worldKey/1/2/1-1-13"}, {"offerKey": "agreed/worldKey/1/2/1-1-14"}, {"offerKey": "agreed/worldKey/1/2/1-1-15"}, {"offerKey": "agreed/worldKey/1/2/1-1-16"}, {"offerKey": "agreed/worldKey/1/2/1-1-17"}]},
     {"@id": "life:Glade", "@type": "Place", "placeKind": "life:PlaceKind_Glade", "home": "life:Wood"},
     {"@id": "life:FernHall", "@type": "Place", "placeKind": "life:PlaceKind_FernHall", "home": "life:Wood"},
     {"@id": "life:RootArch", "@type": "Place", "placeKind": "life:PlaceKind_RootArch", "home": "life:Wood"},
     {"@id": "life:Rill", "@type": "Place", "placeKind": "life:PlaceKind_Rill", "home": "life:Wood"},
     {"@id": "life:UnderRoots", "@type": "Place", "placeKind": "life:PlaceKind_UnderRoots", "home": "life:Wood"},
-    {"@id": "life:Cottage", "@type": "Home", "homeKind": "life:HomeKind_Cottage", "key": "w2/1/3"},
+    {"@id": "life:Cottage", "@type": "Home", "homeKind": "life:HomeKind_Cottage", "key": "agreed/worldKey/1/3"},
     {"@id": "life:Room", "@type": "Place", "placeKind": "life:PlaceKind_Room", "home": "life:Cottage"},
     {"@id": "life:Garden", "@type": "Place", "placeKind": "life:PlaceKind_Garden", "home": "life:Cottage"},
     {"@id": "life:Owner", "@type": "Caretaker"},
-    {"@id": "life:Pall", "@type": "Creature", "species": "life:Species_Morrow", "key": "w2/1/5", "geneticOrigin": "w2/1/5", "descent": {"foundedIn": "w2"}, "whereabouts": {"inPlace": "life:Glade"}, "petName": "Pall", "beganSecond": -86400, "hatchedSecond": 0, "firstSet": "agreed/firstSet", "secondSet": "agreed/secondSet"},
-    {"@id": "life:Linnet", "@type": "Creature", "species": "life:Species_Morrow", "key": "w2/1/11", "geneticOrigin": "w2/1/11", "descent": {"foundedIn": "w2"}, "whereabouts": {"inPlace": "life:RootArch"}, "petName": "Linnet", "beganSecond": -86400, "hatchedSecond": 0}
+    {"@id": "life:Pall", "@type": "Creature", "species": "life:Species_Morrow", "key": "agreed/parentKey", "geneticOrigin": "agreed/parentKey", "descent": {"foundedIn": "agreed/worldKey"}, "whereabouts": {"inPlace": "life:Glade"}, "petName": "Pall", "beganSecond": -86400, "hatchedSecond": 0, "firstSet": "agreed/firstSet", "secondSet": "agreed/secondSet"},
+    {"@id": "life:Linnet", "@type": "Creature", "species": "life:Species_Morrow", "key": "agreed/worldKey/1/11", "geneticOrigin": "agreed/worldKey/1/11", "descent": {"foundedIn": "agreed/worldKey"}, "whereabouts": {"inPlace": "life:RootArch"}, "petName": "Linnet", "beganSecond": -86400, "hatchedSecond": 0}
   ]
 }

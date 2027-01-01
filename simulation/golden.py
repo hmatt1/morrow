@@ -42,15 +42,21 @@ def moments(began: int, days: int) -> list[int]:
 
 
 def told(name: str) -> dict[str, Any]:
-    """A story of `data/`. What it calls `agreed` is what two homes agreed on, and after a `/` a genome in our side of that."""
+    """A story of `data/`. What it calls `agreed` is what two homes agreed on. After a `/` comes something of our side of that, one of
+    the two seals under it, or the key of our child or theirs. After our `worldKey` a key can go on."""
     written = json.loads((DATA / f"{name}.jsonld").read_text(encoding="utf-8"))
-    pairing = json.loads(AGREED.read_text(encoding="utf-8"))["cases"][0]["pairings"]["agreed"]
-    means = {"agreed": pairing, **{f"agreed/{which}": pairing["firstSide"][which] for which in ("firstSet", "secondSet")}}
+    example = json.loads(AGREED.read_text(encoding="utf-8"))["cases"][0]
+    pairing, yes = example["pairings"]["agreed"], next(one["payload"] for one in example["steps"] if one["then"])
+    ours = pairing["firstSide"]
+    means = {"agreed": pairing, **{f"agreed/{name}": one for name, one in {**ours, **yes}.items()}}
+    means |= {f"agreed/{'ours' if one['forHome'] == ours['homeKey'] else 'theirs'}": one["childKey"] for one in pairing["children"]}
 
     def said(value: Any) -> Any:
         if isinstance(value, dict):
             return {key: said(one) for key, one in value.items()}
-        return [said(one) for one in value] if isinstance(value, list) else means.get(value, value) if isinstance(value, str) else value
+        if isinstance(value, str) and value not in means:
+            return value.replace("agreed/worldKey/", f"{ours['worldKey']}/")
+        return [said(one) for one in value] if isinstance(value, list) else means[value] if isinstance(value, str) else value
 
     return said(written)
 

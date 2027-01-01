@@ -26,8 +26,14 @@ from .numbers import drawn
 WORLD = 0
 
 # Lists of a name and a number inside records, which are dictionaries while a world runs.
-AS_TABLES = {"measures": ("channel", "level"), "evidence": ("direction", "gathered"), "inheritedLevels": ("quality", "level")}
-# Lists inside records that have no order of their own, by what tells their entries apart. They are saved in that order.
+AS_TABLES = {
+    "measures": ("channel", "level"),
+    "evidence": ("direction", "gathered"),
+    "inheritedLevels": ("quality", "level"),
+    "seenLevels": ("quantity", "level"),
+}
+# Lists inside records that have no order of their own, by what tells their entries apart. They are saved in that order, and plain names
+# letter by letter. What is sealed is in that order, too (section 12).
 IN_ANY_ORDER = {
     "did": ("influence", "feltBy"),
     "standings": ("rank",),
@@ -35,6 +41,16 @@ IN_ANY_ORDER = {
     "alleles": ("address",),
     "sprouts": ("address",),
     "blocks": ("block",),
+    "events": ("eventNumber",),
+    "howTheyDid": ("whichSide",),
+    "thingsBrought": ("bringsAlong.thingNumber",),
+    "lineages": ("key",),
+    "showsPortraits": ("occasion", "stage"),
+    "signsSeen": (),
+    "partsSeen": ("block", "address", "onSide"),
+    "committedDirections": ("block", "address", "onSide"),
+    "committedJoins": ("block", "address", "onSide", "joinedBlock", "joinedAddress", "joinedSide"),
+    "unknowns": ("unknownIn", "unknownName", "content"),
 }
 NOTHING: dict[Any, Any] = {}
 
@@ -241,6 +257,13 @@ def rank(value: Any) -> Any:
     return (0, 0, "") if value is None else (2, 0, value) if isinstance(value, str) else (1, value, "")
 
 
+def inside(record: Any, path: str) -> Any:
+    """A field of a record, or after a dot one of the record in that field."""
+    for name in path.split("."):
+        record = (record or NOTHING).get(name)
+    return record
+
+
 def packed(record: dict[str, Any]) -> dict[str, Any]:
     """A record as it is saved: nothing that is missing, and lists of records where the schema has lists."""
     out: dict[str, Any] = {}
@@ -260,7 +283,7 @@ def packed(record: dict[str, Any]) -> dict[str, Any]:
         elif isinstance(value, (list, tuple)):
             out[name] = [packed(item) if isinstance(item, dict) else item for item in value]
             if name in IN_ANY_ORDER:
-                out[name].sort(key=lambda item, by=IN_ANY_ORDER[name]: [rank(item.get(k)) for k in by])
+                out[name].sort(key=lambda item, by=IN_ANY_ORDER[name]: [rank(inside(item, k)) for k in by] if by else rank(item))
         else:
             out[name] = value
     return out

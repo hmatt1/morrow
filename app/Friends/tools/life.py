@@ -309,7 +309,9 @@ class World:
 
     def visit_ends(self, p: Record) -> None:
         visit = self.visits.get(p["endsVisit"])
-        if visit and "endedSecond" not in visit:
+        if visit is None:
+            self.waiting.append(p)
+        elif "endedSecond" not in visit:
             visit["endedSecond"] = self.now
 
     def goes_on(self, second: int, run: str) -> None:
