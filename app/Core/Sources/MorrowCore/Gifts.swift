@@ -5,7 +5,7 @@ import Foundation
 
 extension Mesh {
     /// By the kind a thing has in the ontology, and by the gift for what is none.
-    static let gifts: [(String, Mesh)] = [("ThingKind_Apple", apple), ("ThingKind_Cheese", cheese), ("ThingKind_Blanket", blanket), ("ThingKind_Brush", brush), ("Gift_medicine", medicine), ("Gift_broth", broth), ("Gift_dressing", dressing), ("Gift_warmth", hand)]
+    static let gifts: [(String, Mesh)] = [("ThingKind_Apple", apple), ("ThingKind_Cheese", cheese), ("ThingKind_Blanket", blanket), ("ThingKind_Brush", brush), ("Gift_medicine", medicine), ("Gift_broth", broth), ("Gift_dressing", dressing), ("Gift_warmth", hand), ("ThingKind_CardboardBox", cardboard)]
 
     // How they are put together. Each part is made about 1 wide, as in the web version, and all of it is made larger at the end.
 
@@ -64,6 +64,13 @@ extension Mesh {
             l.append(slab(8, -w / 2, w / 2, deep: 0.36, low: { wave($0) - 0.056 }, high: { wave($0) + 0.056 }).two(c.0, c.1, at: V3(x, y, 0))); l.append(stick(0.056, 0.056, 0.74, around: 12).two(c.0, c.1).set(V3((i % 2 == 1 ? 1 : -1) * w * 0.5, y, 0), turn: V3(.pi / 2, 0, 0)))
         }
         return done(l)
+    }
+    /// A box that somebody has opened at the front as well: three walls, and what was the fourth lies before it. It opens toward z, and is as high as it is wide.
+    private static var cardboard: Mesh {
+        func sheet(_ a: V3, _ b: V3, _ c: V3, _ d: V3) -> [Mesh] { [leaf([a, b, c, d]).two("#e0a762", "#9a5b42"), leaf([d, c, b, a]).two("#c98c50", "#74423e")] }
+        let w = 0.5, h = 0.5, back = V3(0, 0, -w), up = V3(0, h, 0), x = V3(w, 0, 0), z = V3(0, 0, w); var l = sheet(back + x, back - x, back - x + up, back + x + up) + sheet(back - x, z - x, z - x + up, back - x + up) + sheet(z + x, back + x, back + x + up, z + x + up)
+        l += sheet(z - x + V3(0, 0.012, 0), back - x + V3(0, 0.012, 0), back + x + V3(0, 0.012, 0), z + x + V3(0, 0.012, 0)) + sheet(z + x + V3(0, 0.02, 0), z - x + V3(0, 0.02, 0), V3(-w * 0.94, 0.035, w * 1.9), V3(w * 0.94, 0.035, w * 1.9))
+        for (a, b, o) in [(back + x + up, back - x + up, V3(0, -0.06, -0.24)), (back - x + up, z - x + up, V3(-0.2, 0.1, 0)), (z + x + up, back + x + up, V3(0.22, -0.02, 0))] { let m = (b - a) * 0.05; l += sheet(a, b, b + o - m, a + o + m) }; return done(l)
     }
     private static var brush: Mesh {
         done([sphere(0.5, 22, 15).two("#f7983a", "#a1423c", at: V3(0, 0.42, 0), size: V3(1.05, 0.24, 0.5)), slab(20, -0.42, 0.42, deep: 0.18, low: { -0.15 + 0.03 * sin($0 * 31) }, high: { _ in 0.15 }, widen: { $0 < 0.5 ? 1.07 : 1 }).two("#fff0d0", "#d99a86", at: V3(0, 0.18, 0))])

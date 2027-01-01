@@ -197,10 +197,10 @@ final class Mailbox: Sendable {
 
     func down(_ t: Hands.Touch, at time: Double, in size: CGSize) { touchedNow(); if choices.touch { feeling.ready() }; guard let s = scene else { return }; let d = hands.down(t, at: time, under: s.under(t.x / size.width, t.y / size.height, finger: 26 / size.height)); point(t, size); act(d); if hands.fingerCount == 1 { egg(.down(t.x / size.width, t.y / size.height)) } else { egg(.up) } }
     func moved(_ t: Hands.Touch, at time: Double) { touchedNow(); if let s = view?.bounds.size { point(t, s) }; act(hands.moved(t, at: time)); if hands.fingerCount == 1, let s = view?.bounds.size, s.height > 0 { egg(.moved(t.x / s.width, t.y / s.height)) } }
-    func up(_ id: Int, at time: Double, height: Double) { egg(.up); act(hands.up(id, at: time, height: height)); if hands.quiet { scene?.pointsNowhere() } }
-    func taken() { egg(.up); act(hands.taken()); scene?.pointsNowhere() }
+    func up(_ id: Int, at time: Double, height: Double) { egg(.up); act(hands.up(id, at: time, height: height)); if hands.quiet { scene?.pointsNowhere(); scene?.finger(at: nil) } }
+    func taken() { egg(.up); act(hands.taken()); scene?.pointsNowhere(); scene?.finger(at: nil) }
     /// Where the finger is, for whoever feels it there.
-    private func point(_ t: Hands.Touch, _ s: CGSize) { if s.height > 0 { scene?.point(t.x / s.width, t.y / s.height) } }
+    private func point(_ t: Hands.Touch, _ s: CGSize) { if s.height > 0 { scene?.point(t.x / s.width, t.y / s.height); scene?.finger(at: hands.fingerCount == 1 ? (t.x / s.width, t.y / s.height) : nil) } }
     /// An egg answers the finger itself, at once, before anybody knows what that is going to be (Eggs.swift).
     private func egg(_ f: OnEgg) { if scene?.egg(f) == true { feel() } }
 

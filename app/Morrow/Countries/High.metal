@@ -24,6 +24,7 @@ fragment half4 high_ground(OnThing in [[stage_in]], constant Frame &f [[buffer(1
     half s = half(step(0.48f, soft(noise, p.xz * float2(1.7f, 0.8f)) * 0.6f + soft(noise, p.xz * float2(4.6f, 2.0f) + 3.0f) * 0.4f)); half3 a = mix(color(f.hour.root), color(f.hour.ground), s), b = mix(color(f.hour.root2), color(f.hour.ground2), s);
     bool bare = tracks.sample(once, p.xz / f.drift_world_fear.z + 0.5f).y >= 0.5f; if (!bare && within <= 0.66f) bare = within <= 0.16f + 0.5f * soft(noise, p.xz * 1.7f);
     if (bare) { half pebble = half(step(0.74f, soft(noise, p.xz * 5.0f))); a = mix(color(m.rock), color(m.rock3), pebble); b = mix(color(m.rock2), color(m.rock4), pebble); }
+    half hand = half(step(0.34f, finger_on(f, p.xz, 1.5f) - 0.14f * soft(noise, p.xz * 9.0f))); a = mix(a, mix(a, color(f.hour.root2), 0.72h), hand); b = mix(b, color(f.hour.root2) * 0.6h, hand);
     return two_tones(f, noise, shade, own, p, normalize(in.normal), a, b, dim < 0.2f ? 0.3f : dim < 0.7f ? 0.12f : -0.03f);
 }
 

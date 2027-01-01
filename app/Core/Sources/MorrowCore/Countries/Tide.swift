@@ -95,10 +95,11 @@ struct Tide: Scenery {
     /// Where its feet or its nose touch the water, or only the wet sand, there are rings.
     private mutating func touch(_ a: Around) {
         drip -= a.dt; guard drip < 0 else { return }; drip = 0.46
-        func ring(_ x: Double, _ z: Double, _ k: Double) { let y = a.land.y(x, z), wet = surface(x, z) > y; if wet || y < film { rings.add(x, z, k * (wet ? 1 : 0.35)) } }
+        func ring(_ x: Double, _ z: Double, _ k: Double) { _ = self.ring(x, z, k, a.land) }
         if a.speed > 0.2 { ring(a.at.x, a.at.z, 0.6) } else if a.doing == "Action_Paddle" { ring(a.at.x + sin(a.heading) * 0.55, a.at.z + cos(a.heading) * 0.55, 0.8) }
     }
     /// One wave comes up over the sand, and runs back.
+    mutating func ring(_ x: Double, _ z: Double, _ k: Double, _ land: Land) -> Bool { let y = land.y(x, z), wet = surface(x, z) > y; guard wet || y < film else { return false }; rings.add(x, z, k * (wet ? 1 : 0.35)); return true }
     mutating func happen(at p: V3, way: Double?, _ a: Around) { turn(Self.full, 15); rings.add(p.x, p.z, 1.1) }
     /// Where the flats are now: while the sea is on them, one is on the rock that stays dry.
     func spot(_ place: String) -> Place.Corner? {

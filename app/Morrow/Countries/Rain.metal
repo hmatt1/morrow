@@ -104,7 +104,7 @@ fragment half4 rim(OnSprout in [[stage_in]], constant Frame &f [[buffer(1)]], te
 struct OnRice { float4 position [[position]]; float3 at; float high; };
 vertex OnRice rice_corner(const device Corner *corners [[buffer(0)]], constant Frame &f [[buffer(1)]], const device float4 *plants [[buffer(2)]], uint id [[vertex_id]], uint i [[instance_id]]) {
     float4 r = plants[i]; Corner k = corners[id]; float a = r.x * 31.0f + r.z * 17.0f, c = cos(a), s = sin(a); float3 p = float3(k.at) * (r.w * mix(0.25f, 1.0f, ramp(1.0f, 3.2f, length(r.xz - f.eye_time.xz)))); p = float3(p.x * c + p.z * s, p.y, p.z * c - p.x * s);
-    OnRice o; o.high = float3(k.lit).x; o.at = bend(f, r.xyz, p, o.high, wind_at(f, r.xz), 1.2f); o.position = f.to_picture * float4(o.at, 1.0f); return o;
+    OnRice o; o.high = float3(k.lit).x; o.at = bend(f, r.xyz, p, o.high, wind_at(f, r.xz) + finger_at(f, r.xz).xy, 1.2f); o.position = f.to_picture * float4(o.at, 1.0f); return o;
 }
 fragment half4 rice(OnRice in [[stage_in]], constant Frame &f [[buffer(1)]], constant RainTold &w [[buffer(4)]], texture2d<float> noise [[texture(0)]], depth2d<float> shade [[texture(3)]], depth2d<float> own [[texture(4)]]) {
     half t = half(step(0.5f, shaded(f, shade, own, in.at, float3(0.0f, 1.0f, 0.0f))) * open_sky(f, noise, in.at.xz + f.sun.xz * (-in.at.y / max(f.sun.y, 0.2f)))), low = half(step(in.high, 0.42f)); return done(away(f, noise, mix(mix(color(w.rice2), color(w.bank2), low), mix(color(w.rice), color(w.bank), low), t), in.at));

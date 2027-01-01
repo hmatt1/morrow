@@ -7,6 +7,10 @@ import Foundation
 /// sea stands, 0 to 1. count: how often somebody has called; who did it last: 0 whoever lives there, 1 the echo, 2 the third voice.
 public struct Own: Sendable, Equatable {
     public var much, level: Double, count, who: Int
+    /// Weather, which comes to every country: how hard it rains and snows, 0 to 1, and how often the sky has turned light from lightning.
+    public var rain = 0.0, snow = 0.0, claps = 0
+    /// A finger: how often it has come down, on what (`Turf.Kind`), and how much it brushes along, 0 to 1.
+    public var taps = 0, soil = 0, brush = 0.0
     public init(much: Double = 0, level: Double = 0.5, count: Int = 0, who: Int = 0) { self.much = much; self.level = level; self.count = count; self.who = who }
 }
 /// Scenery that has something to be heard. Whoever doesn't say so sounds as its list says, and nothing happens in it.
@@ -43,6 +47,7 @@ public struct Soundscape: Sendable {
     private static let most = 40, streams = 6, insects = 5, tones = 6, singers = 8
 
     private let rate: Double, recipes = Recipe.all
+    private var skies: Skies, fingers: Fingers
     private var bed: Bed, egg: EggSound, dice: UInt64 = 0x2545_f491_4f6c_dd1d, t = 0.0, tick = 0
     /// Which one plays, how much of it, and how long it has been on its way out.
     private var playing = -1, loud = 0.0, leaving = 0.0
@@ -54,7 +59,7 @@ public struct Soundscape: Sendable {
     private var backL: [Double], backR: [Double], headL = 0, headR = 0, softL = 0.0, softR = 0.0
 
     public init(rate: Double) {
-        self.rate = rate; bed = Bed(rate: rate); egg = EggSound(rate: rate); let n = Int(rate * 1.3); backL = [Double](repeating: 0, count: n); backR = backL; now.loud = 0
+        self.rate = rate; bed = Bed(rate: rate); egg = EggSound(rate: rate); skies = Skies(rate: rate); fingers = Fingers(rate: rate); let n = Int(rate * 1.3); backL = [Double](repeating: 0, count: n); backR = backL; now.loud = 0
     }
 
     private mutating func chance() -> Double { dice ^= dice << 13; dice ^= dice >> 7; dice ^= dice << 17; return Double(dice >> 11) / 9_007_199_254_740_992 }
@@ -67,11 +72,12 @@ public struct Soundscape: Sendable {
         if playing < 0 { playing = want; begin() }
         if want != playing { leaving += Double(n) / rate; if leaving > 1.5 { playing = want; leaving = 0; begin() } } else { leaving = 0 }
         let stays = want == playing ? hearing.air.loud : 0
-        if playing == 0 { bed.air = hearing.air; bed.air.loud = stays; bed.render(left, right, n) } else { play(recipes[playing - 1], left, right, n, stays) }
+        if playing == 0 { bed.air = hearing.air; bed.air.loud = stays; bed.air.light *= 1 - Skies.hush * skies.wet; bed.render(left, right, n) } else { play(recipes[playing - 1], left, right, n, stays) }
+        skies.add(left, right, n, hearing.own, loud: stays); fingers.add(left, right, n, hearing.own, loud: stays)
         egg.render(left, right, n, hearing.egg, loud: stays)
     }
     private mutating func begin() {
-        loud = 0; calls = -1; hum = 0; for i in flow.indices { flow[i] = Stream() }; for i in insect.indices { insect[i].loud = 0 }; for i in notes.indices { notes[i].on = false }; for i in backL.indices { backL[i] = 0; backR[i] = 0 }
+        skies.begin(playing); loud = 0; calls = -1; hum = 0; for i in flow.indices { flow[i] = Stream() }; for i in insect.indices { insect[i].loud = 0 }; for i in notes.indices { notes[i].on = false }; for i in backL.indices { backL[i] = 0; backR[i] = 0 }
         guard playing > 0 else { return }; let s = recipes[playing - 1].singers; for i in 0..<min(s.count, Self.singers) { next[i] = t + chance() * s[i].every.upperBound * 0.5 }
     }
 
@@ -127,12 +133,12 @@ public struct Soundscape: Sendable {
         }
         for i in 0..<min(r.insects.count, Self.insects) { // a few strokes, and then a rest
             let s = r.insects[i], c = (t * s.often + Double(i) * 0.31 + 0.1 * sin(t * 0.23 + Double(i) * 5)).truncatingRemainder(dividingBy: 1), sings = sin(t * s.rests + Double(i) * 1.7) > s.shy, stroke = c < s.part ? sin(.pi * c / s.part * Double(s.strokes)) : 0
-            insect[i].to = sings ? s.loud * stroke * stroke * max(0, 1 - day * (1 - s.day)) * (1 - much * r.hushes) : 0
+            insect[i].to = sings ? s.loud * stroke * stroke * max(0, 1 - day * (1 - s.day)) * (1 - much * r.hushes) * (1 - Skies.hush * skies.wet) : 0
         }
         humTo = r.hum.isEmpty ? 0 : (r.humLoud.0 + r.humLoud.1 * much) * (0.75 + 0.25 * sin(t * 0.31) * sin(t * 0.113))
         for i in 0..<min(r.singers.count, Self.singers) where t > next[i] {
             let s = r.singers[i], much_ = s.much * much, hour = s.night + (s.day - s.night) * day, often = s.always * hour + much_; guard often > 0.05 else { next[i] = t + 0.2; continue } // not its hour: it waits, and is there at once when it is
-            next[i] = t + chance(s.every) / min(often, 4); if chance() < min(1, often * 1.5) { sing(s, hush: 1 - much * r.hushes * (s.much > 0 ? 0 : 1)) }
+            next[i] = t + chance(s.every) / min(often, 4); if chance() < min(1, often * 1.5) { sing(s, hush: (1 - much * r.hushes * (s.much > 0 ? 0 : 1)) * (s.song.lives ? 1 - Skies.hush * skies.wet : 1)) }
         }
         if calls < 0 { calls = hearing.own.count }
         if hearing.own.count != calls { calls = hearing.own.count; if r.calls { call(hearing.own.who) } }

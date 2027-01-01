@@ -41,6 +41,18 @@ import Testing
         // Who was called before one came isn't heard once more.
         let before = take("canyon") { _, h in h.own.count = 12 }; #expect(before.most < calls.most / 1.2)
     }
+    /// Weather is heard in every country: rain where some gets down, nothing of its own where it snows, and thunder everywhere, after its light and once each time.
+    @Test(arguments: ["wind"] + ids) func weather(_ id: String) {
+        let calm = take(id, 8), sky = Sky.all[Soundscape.place(id)], rains = take(id, 8) { _, h in h.own.rain = 1 }; if sky.falls.isEmpty { #expect(rains.all < calm.all * 1.35, "\(id) \(calm.all) \(rains.all)") } else { #expect(rains.all > calm.all * 1.15 && rains.most < 0.5, "\(id) \(calm.all) \(rains.all) \(rains.most)") }
+        #expect(take(id, 8) { _, h in h.own.snow = 1 }.all < calm.all * 1.05)
+        let clap = take(id, 14) { t, h in h.own.claps = t > 0 ? 1 : 0 }, still = take(id, 14); func part(_ q: Taken, _ a: Double, _ b: Double) -> Double { let s = q.samples[Int(a * 24000)..<Int(b * 24000)]; return (s.reduce(0) { $0 + Double($1) * Double($1) } / Double(s.count)).squareRoot() }
+        let from = sky.thunder.after.lowerBound, loud = part(clap, from, from + 5), quiet = part(still, from, from + 5); #expect(loud > quiet * 1.3 && clap.most < 0.8 && clap.step < 0.4, "\(id) \(quiet) \(loud) \(clap.most) \(clap.step)"); #expect(clap.samples[0..<Int(from * 24000)] == still.samples[0..<Int(from * 24000)], "\(id)"); #expect(part(clap, 13, 14) < part(still, 13, 14) * 1.2 + 0.002)
+        // What was before one came isn't heard.
+        #expect(take(id, 6) { _, h in h.own.claps = 7 }.samples == take(id, 6).samples)
+    }
+    @Test(arguments: [8000.0, 11025, 16000, 44100, 48000]) func weatherForAnyHeadphones(_ rate: Double) {
+        let n = Int(rate / 50); var l = [Float](repeating: 0, count: n), r = l; for id in ["wind"] + Self.ids { var s = Soundscape(rate: rate), most: Float = 0; s.hearing.place = Soundscape.place(id); for i in 0..<300 { s.hearing.own.rain = 1; s.hearing.own.claps = i / 60; s.render(&l, &r, n); for v in l + r { most = max(most, v.isFinite ? abs(v) : 99) } }; #expect(most > 0.005 && most < 0.85, "\(id) \(most)") }
+    }
     /// From one to another it goes through silence, without a jump.
     @Test func fromOneToAnother() {
         let q = take("marsh", 9) { t, h in h.place = Soundscape.place(t < 2 ? "marsh" : t < 5 ? "heath" : "wind") }, at = Int(3.45 * 24000); #expect(q.step < 0.2 && q.samples[at..<(at + 1200)].allSatisfy { abs($0) < 0.004 }); #expect(q.samples.suffix(24000).contains { abs($0) > 0.01 })

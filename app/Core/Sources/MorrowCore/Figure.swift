@@ -148,6 +148,8 @@ public struct Figure: Sendable {
     /// How much room it needs to each side.
     public var room: Double { out ? beast?.room ?? 0.3 : 0.25 }
     public var head: V3 { out ? beast?.head ?? at : at + V3(0, tall * 0.7, 0) }
+    /// From the middle of its head to its edge.
+    var headSize: Double { beast.map { Double($0.seen.head.w) } ?? tall * 0.3 }
 
     /// things: what it does something with may be moved by it. Who holds a thing says where that is.
     mutating func step(_ dt: Double, _ s: Showing, _ things: inout [Stuff]) {

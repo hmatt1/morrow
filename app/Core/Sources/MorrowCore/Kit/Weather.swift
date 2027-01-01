@@ -46,9 +46,11 @@ struct Weather: Sendable {
         guard climate.rain != .own else { return }; switch signal { case "Signal_Rain": said.wet = level; case "Signal_Thunderclap": said.thunder = level; case "Signal_Winter": said.winter = level; case "Signal_Gust": said.gust = level; default: return }
         let wet = said.wet, thunder = said.thunder, cold = said.winter >= Nature.all.winter, here = wet * home.rain * home.sky, gust = said.gust * home.windy
         let falls = !dry, few = climate.rain == .dries ? 3.2 : climate.rain == .drips ? 2.2 : 1.0, snows = cold && climate.snow != .never
-        want.snow = snows && falls ? min(1, here * 1.9 * few) : 0; want.rain = falls && !snows ? min(1, here * 1.4 * few) : 0; want.storm = thunder > 0 ? max(dry ? 0.8 : 0, min(1, home.rain * home.sky * 1.2)) : 0
+        want.snow = snows && falls ? min(1, here * 1.9 * few) : 0; want.rain = falls && !snows ? min(1, here * 1.4 * few) : 0; want.storm = thunder > 0 ? max(dry ? 0.8 : 0.6, min(1, home.rain * home.sky * 1.2)) : 0 // one sees and hears it everywhere, also where little of its rain gets
         want.dark = climate.rain == .never ? (thunder > 0 ? 0.55 : 0) : climate.rain == .below ? (thunder > 0 ? 1 : wet > 0 ? 0.6 : 0) : thunder > 0 ? max(0.5, min(1, here * 1.3)) : snows && here > 0 ? 0.25 : here > 0 ? 0.25 + 0.6 * min(0.5, here) : 0; want.windy = max(gust, thunder > 0 ? 0.9 * (climate.rain == .drips ? 0.4 : 1) : 0)
     }
+    /// What of it is to be heard (Sounds/Skies.swift). Countries with weather of their own say that themselves.
+    func sound(_ o: inout Own) { guard climate.rain != .own else { return }; o.rain = rain; o.snow = snow; o.claps = claps }
     /// At once, for a picture of it.
     mutating func settle() { for _ in 0..<160 { ease(0.1) }; white = climate.snow == .lies && snow > 0.2 ? 0.85 : 0 }
     private mutating func ease(_ dt: Double) {

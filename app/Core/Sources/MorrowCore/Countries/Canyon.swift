@@ -44,7 +44,7 @@ struct Canyon: Scenery {
     private(set) var said = (count: 0, who: 0)
     /// Where the tower stands: x, how much higher than it was built, z.
     private(set) var stands: V3?
-    private var next = 0, soon: [(left: Double, what: What)] = [], quiet = 0.0, calling = false, motes = Motes(14, fall: 0, reach: 6, high: 3.4, floor: -1), birds: Flock, chance: Chance, drip = 0.4, heard = false
+    private var next = 0, soon: [(left: Double, what: What)] = [], quiet = 0.0, calling = false, motes = Motes(14, fall: 0, reach: 6, high: 3.4, floor: -1), birds: Flock, chance: Chance, drip = 0.4, heard = false, mine = 0.0
 
     init(_ r: inout Chance) { birds = Flock(7, high: (-2.6, 1.4), away: 26, &r); chance = r }
 
@@ -63,7 +63,7 @@ struct Canyon: Scenery {
     private mutating func call() { for t in [0.55, 1.35] { soon.append((t, .call)); soon.append((t + 2.4, .answer)) } }
 
     mutating func step(_ a: Around) {
-        let dt = a.dt; if stands == nil { stands = Self.tower(from: a.eye, length(a.eye.at - a.at)) }
+        let dt = a.dt; mine = max(0, mine - dt); if stands == nil { stands = Self.tower(from: a.eye, length(a.eye.at - a.at)) }
         let other = top(stands!) + V3(0, a.size * 0.9, 0), mouth = a.at + V3(sin(a.heading) * a.nose * 0.8, a.size * 0.25, cos(a.heading) * a.nose * 0.8), calm = a.fear < 0.35
         for i in voices.indices where voices[i].much > 0 { voices[i].age += dt; voices[i].far += (voices[i].quick + voices[i].more * voices[i].age * 2) * dt; if voices[i].far > voices[i].reach { voices[i].much = 0 } }
         for i in soon.indices { soon[i].left -= dt }; let now = soon.filter { $0.left <= 0 }; soon.removeAll { $0.left <= 0 }; third = max(0, third - dt)
@@ -83,15 +83,16 @@ struct Canyon: Scenery {
         if a.fear > 0.6 { quiet += dt; if quiet > 2.2 { quiet = -5.5; self.calls += 1; soon.append((0.6, .other)) } } else { quiet = 0 }
         rings.step(dt); motes.step(a); birds.step(a); drip -= dt
         if drip < 0 {
-            drip = 0.46; func ring(_ x: Double, _ z: Double, _ k: Double) { if a.land.y(x, z) < Self.level - 0.01 { rings.add(x, z, k) } }
+            drip = 0.46; func ring(_ x: Double, _ z: Double, _ k: Double) { _ = self.ring(x, z, k, a.land) }
             if a.speed > 0.2 { ring(a.at.x, a.at.z, 0.4) } else if a.doing == "Action_Paddle" { ring(a.at.x + sin(a.heading) * a.nose, a.at.z + cos(a.heading) * a.nose, 0.5) }
         }
     }
     private mutating func wait(_ s: Double) { for (i, t) in [0, 0.9, 2.4].enumerated() { soon.append((s + t, .third(first: i == 0))) } }
-    /// Life says that there is a voice: then it is the third one, and nobody has called.
-    mutating func hear(_ signal: String, _ level: Double) { guard signal == "Signal_Echo" else { return }; if level > 0.1, !heard { wait(0.6) }; heard = level > 0.1 }
+    /// Life says that there is a voice: then it is the third one, and nobody has called. mine: somebody has just called, and life only says that as well.
+    mutating func hear(_ signal: String, _ level: Double) { guard signal == "Signal_Echo" else { return }; if level > 0.1, !heard, mine <= 0 { wait(0.6) }; heard = level > 0.1 }
     /// Somebody calls, the other one answers, and this time the third one surely does. But whoever is afraid says nothing, and the other one calls at once.
-    mutating func happen(at p: V3, way: Double?, _ a: Around) { if a.fear < 0.35 { call(); wait(7.6) } else { quiet = 9 } }
+    mutating func ring(_ x: Double, _ z: Double, _ k: Double, _ land: Land) -> Bool { guard land.y(x, z) < Self.level - 0.01 else { return false }; rings.add(x, z, k); return true }
+    mutating func happen(at p: V3, way: Double?, _ a: Around) { mine = 6; if a.fear < 0.35 { call(); wait(7.6) } else { quiet = 9 } }
 
     /// How far off it stands depends on how near we are, for the picture is always as wide as whoever lives here. As high as the eye, or a little lower.
     static func tower(from e: Eye, _ near: Double) -> V3 {

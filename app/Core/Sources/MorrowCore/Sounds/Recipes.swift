@@ -16,7 +16,11 @@ struct Recipe: Sendable {
     /// A cricket: its pitch, how often a second it begins, how much of that time it sings and in how many strokes; how slowly it takes rests and how long they
     /// are (-1: none); how much of it is left by day.
     struct Insect: Sendable { var pitch: Double, often: Double, part = 0.35, strokes = 3, loud: Double, right: Double, rests = 0.07, shy = -0.3, day = 0.0 }
-    enum Song: Sendable { case drip, bubble, frog, tap, crack, ice, pebbles, creak, knocks, owl, flute, lark, cry, bee, glass }
+    enum Song: Sendable {
+        case drip, bubble, frog, tap, crack, ice, pebbles, creak, knocks, owl, flute, lark, cry, bee, glass
+        /// Somebody sings it who would rather not in the rain. Frogs would.
+        var lives: Bool { [.knocks, .owl, .flute, .lark, .cry, .bee].contains(self) }
+    }
     /// Somebody or something that is heard now and then. pitch and how far that varies; every: seconds; always: 0 if it only comes with what happens there.
     struct Singer: Sendable { var song: Song, pitch: Double, about = 0.12, every: ClosedRange<Double>, loud: Double, always = 1.0, day = 1.0, night = 1.0, much = 0.0, back = 0.3 }
     /// What the land throws back: after how long on each side, how much, how often again, and how dull it has become (1: not at all).
@@ -89,8 +93,8 @@ struct Recipe: Sendable {
 // What of each country's happening is heard.
 
 extension Tide: Sounding { var sounds: Own { Own(level: clamp((level - Self.out) / (Self.full - Self.out))) } }
-extension Snow: Sounding { var sounds: Own { Own(much: clamp(heard)) } }
-extension Rain: Sounding { var sounds: Own { Own(much: clamp(hard)) } }
+extension Snow: Sounding { var sounds: Own { var o = Own(much: clamp(heard)); o.snow = clamp(falls); return o } }
+extension Rain: Sounding { var sounds: Own { var o = Own(much: clamp(hard)); o.claps = claps; return o } }
 extension Marsh: Sounding { var sounds: Own { Own(much: gathers ? 1 : 0) } }
 extension Canyon: Sounding { var sounds: Own { Own(much: third > 0 ? 1 : 0, count: said.count, who: said.who) } }
 extension Heath: Sounding { var sounds: Own { Own(much: clamp(waves.map(\.w).max() ?? 0)) } }

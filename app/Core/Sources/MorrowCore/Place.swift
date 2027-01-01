@@ -48,6 +48,8 @@ public struct Place: Sendable {
     public internal(set) var props: [String: Int] = [:]
     /// Where in this country the places of the ontology are: x, z, and for some which way to face and from where to look.
     struct Corner: Sendable { var x, z: Double, face: Double?, side: Double?, r: Double }
+    /// Triangles of what stands round its places, three corners each: what may be between us and whoever is there.
+    var hiders: [V3] = []
     var spots: [String: Corner] = ["PlaceKind_Clearing": .init(x: 0, z: -1, face: nil, side: nil, r: 2)]
     /// Two rows of four for each ball of a cloud: where its cloud is, and the ball in it.
     public internal(set) var clouds: [(F4, F4)] = []
@@ -71,7 +73,7 @@ public struct Place: Sendable {
     public static func make(_ id: String, _ year: Year? = nil) -> Place { let p = made(id); return year.map { p.at($0) } ?? p }
     private static func made(_ id: String) -> Place {
         let c = Country.named(id)
-        return Countries.all.first { $0.id == id }?.make(c) ?? wind(c)
+        return (Countries.all.first { $0.id == id }?.make(c) ?? wind(c)).withHiders()
     }
     init(_ c: Country, _ land: Land, _ crust: Crust? = nil) { country = c; self.land = land; self.crust = crust; tracks = Tracks(size: land.size) }
 

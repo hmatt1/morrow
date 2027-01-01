@@ -28,6 +28,8 @@ struct Wood: Scenery {
     private var x = Spring(0, hz: 0.5, damp: 1), z = Spring(-0.8, hz: 0.5, damp: 1), side = 1.0, drip = 0.4, chance = Chance(11), beams: [F4]?
     /// Whether life says that the sun has found a hole in the leaves (nil: it hasn't said anything yet), whether it just has, and how clear the sky over them is for that.
     private var found: Bool?, due = false, clear = 0.0
+    /// For so long what life says may only be what a hand has done.
+    private var mine = 0.0
     private let curtains: [Curtain], blocks: [V3], motes: [F4], level: Double
 
     init(_ curtains: [Curtain], blocks: [V3], level: Double, _ chance: inout Chance) {
@@ -39,9 +41,9 @@ struct Wood: Scenery {
     }
 
     /// The light goes to another place by itself, and as long as it stands there no cloud goes over the others. If that was so before anybody looked, it is there already.
-    mutating func hear(_ signal: String, _ level: Double) { guard signal == "Signal_Sunshaft" else { return }; let now = level > 0.1; due = now && found == false; found = now }
+    mutating func hear(_ signal: String, _ level: Double) { guard signal == "Signal_Sunshaft" else { return }; let now = level > 0.1; if now, found == false, mine <= 0 { due = true }; found = now }
     mutating func step(_ a: Around) {
-        if due { due = false; happen(at: a.at, way: nil, a) }; clear = clamp(clear + (found == true ? a.dt : -a.dt) / 4)
+        mine = max(0, mine - a.dt); if due { due = false; happen(at: a.at, way: nil, a); mine = 0 }; clear = clamp(clear + (found == true ? a.dt : -a.dt) / 4)
         let held = a.cradle?.held ?? 0, bright = a.cradle?.bright ?? 0; if a.cradle != nil { goal = (a.at.x, a.at.z) }
         // Afraid: the light is behind it, and one sees only that somebody is there.
         let dt = a.dt, fear = smooth(0.25, 0.7, a.fear), r = clamp(0.75 + a.size * 0.95, 1, 2.3), c = cos(a.us), s = sin(a.us); var to = goal
@@ -63,18 +65,19 @@ struct Wood: Scenery {
     }
     /// Where its feet, its nose or the ball touch the water, there are rings.
     private mutating func touch(_ a: Around) {
-        drip -= a.dt; guard drip < 0 else { return }; drip = 0.46; func ring(_ x: Double, _ z: Double, _ k: Double) { if a.land.y(x, z) < level { rings.add(x, z, k) } }
+        drip -= a.dt; guard drip < 0 else { return }; drip = 0.46; func ring(_ x: Double, _ z: Double, _ k: Double) { _ = self.ring(x, z, k, a.land) }
         if a.speed > 0.2 { ring(a.at.x, a.at.z, 0.5) } else if a.doing == "Action_Paddle" { ring(a.at.x + sin(a.heading) * 0.55, a.at.z + cos(a.heading) * 0.55, 0.5) }
     }
     /// The light goes a few steps to one side, and further off or nearer, but never out of the wood, and never to where nobody could lie.
     mutating func happen(at p: V3, way: Double?, _ a: Around) {
-        side = way ?? -side; let d = 1.3 + a.size * 1.1, f = -0.5 - 0.5 * chance.next(), c = cos(a.us), s = sin(a.us), r = a.size * 0.45 + 0.15
+        mine = 6; side = way ?? -side; let d = 1.3 + a.size * 1.1, f = -0.5 - 0.5 * chance.next(), c = cos(a.us), s = sin(a.us), r = a.size * 0.45 + 0.15
         var x = clamp(goal.x + c * side * d + s * d * f, -4, 4), z = clamp(goal.z - s * side * d + c * d * f, -6, 4.5)
         for _ in 0..<6 { for b in blocks { let dx = x - b.x, dz = z - b.y, l = max(1e-6, (dx * dx + dz * dz).squareRoot()), m = b.z + r; if l < m { x = b.x + dx / l * m; z = b.y + dz / l * m } } }
         goal = (x, z)
     }
     mutating func born(at p: V3, _ a: Around) {}
     func water(_ x: Double, _ z: Double) -> Double? { level }
+    mutating func ring(_ x: Double, _ z: Double, _ k: Double, _ land: Land) -> Bool { guard land.y(x, z) < level else { return false }; rings.add(x, z, k); return true }
     /// The glade is where the light is.
     func spot(_ name: String) -> Place.Corner? { ["PlaceKind_Glade", "PlaceKind_Clearing"].contains(name) ? .init(x: goal.x, z: goal.z, face: nil, side: nil, r: shafts[0].r * 0.6) : nil }
 

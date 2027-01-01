@@ -93,6 +93,8 @@ struct Around: Sendable {
     var ball: V3?
     /// How far before their middle their nose is.
     var nose = 0.55
+    /// Where their head is and how large, if that is known, and how far all of them reaches from their middle.
+    var head: SIMD4<Double>?, reach = 1.1
     /// What of them is near the ground or moves plants aside: x, y, z, how wide. Feet are among them.
     var feet: [SIMD4<Double>] = []
     /// Where on their back something would sit or land, and how glad and how low they are, 0 to 1.
@@ -118,6 +120,10 @@ protocol Scenery: Sendable {
     mutating func born(at p: V3, _ a: Around)
     /// How high its water stands at a place, if it has some.
     func water(_ x: Double, _ z: Double) -> Double?
+    /// Something has touched it there. It knows where its water is, and says whether there are rings now.
+    mutating func ring(_ x: Double, _ z: Double, _ strength: Double, _ land: Land) -> Bool
+    /// A finger has drawn from one place to another, so wide, or has only come down there.
+    mutating func line(_ from: V3, _ to: V3, _ wide: Double)
     /// What its shaders are told, its lists, and its small lights.
     func tell(_ a: Around, _ c: Country, _ d: inout Setting.Drawn, _ f: inout Frame)
     /// Where one of its places is now, if that isn't always the same.
@@ -147,6 +153,8 @@ protocol Scenery: Sendable {
 extension Scenery {
     mutating func born(at p: V3, _ a: Around) { happen(at: p, way: nil, a) }
     func water(_ x: Double, _ z: Double) -> Double? { nil }
+    mutating func ring(_ x: Double, _ z: Double, _ strength: Double, _ land: Land) -> Bool { false }
+    mutating func line(_ from: V3, _ to: V3, _ wide: Double) {}
     func washes(_ land: Land) -> ((Double, Double) -> Double)? { nil }
     var mirrors: Double? { nil }
     var news: String? { nil }
