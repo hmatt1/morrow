@@ -186,11 +186,11 @@ struct Load: Sendable {
             case .clouds:
                 e.setCullMode(.none); e.setVertexBuffer(here.clouds, offset: 0, index: 2); e.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4, instanceCount: here.balls)
             case .grass:
-                e.setCullMode(.none); e.setVertexBuffer(here.plants, offset: 0, index: 2); var lod = -1
+                e.setCullMode(.none); e.setVertexBuffer(here.plants, offset: 0, index: 2); var shape = -1
                 // Plants of a square stand there by chance, so any first part of them is spread as evenly as all of them.
                 for r in p.plants {
-                    let m = here.shapes[r.lod], count = Int((Double(r.count) * blades).rounded(.up)); guard count > 0 else { continue }
-                    if r.lod != lod { lod = r.lod; e.setVertexBuffer(m.corners, offset: 0, index: 0) }
+                    let m = here.shapes[r.shape], count = Int((Double(r.count) * blades).rounded(.up)); guard count > 0 else { continue }
+                    if r.shape != shape { shape = r.shape; e.setVertexBuffer(m.corners, offset: 0, index: 0) }
                     var first = UInt32(r.start); e.setVertexBytes(&first, length: 4, index: 3)
                     e.drawIndexedPrimitives(type: .triangle, indexCount: m.count, indexType: .uint32, indexBuffer: m.indices, indexBufferOffset: 0, instanceCount: count)
                 }

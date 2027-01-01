@@ -115,15 +115,21 @@ inline float2 wind_at(constant Frame &f, float2 p) {
 }
 /// Bends a plant. p: a point of it from its root, h 0..1 how high on it that is, w the wind at its root, give how soft it is.
 inline float3 bend(constant Frame &f, float3 root, float3 p, float h, float2 w, float give) {
+    // A light wind bends it as in the web version. That makes a blade longer the more it bends, and breaks it at one joint in a gust. So a
+    // strong one bends it along an arc: as long as before, turned a little more at every joint, and never into the ground.
     float r = chance(root.xz) * 6.28f, t = f.wind_moved.z;
-    float2 d = w * (1.0f + 0.22f * sin(t * (3.2f + r * 0.3f) + r)) + float2(sin(t * 1.7f + r), cos(t * 1.3f + r * 1.7f)) * 0.035f;
-    d *= give * h * h;
+    float2 sway = (w * (1.0f + 0.22f * sin(t * (3.2f + r * 0.3f) + r)) + float2(sin(t * 1.7f + r), cos(t * 1.3f + r * 1.7f)) * 0.035f) * give, aside = float2(0.0f);
     for (int i = 0; i < 6; i++) {
         float4 q = f.push[i]; if (q.w <= 0.0f) continue;
         float3 v = root + p - q.xyz; v.y *= 0.6f; float l = length(v);
-        if (l < q.w * 1.6f) { float k = 1.0f - l / (q.w * 1.6f); d += normalize(v.xz + 1e-3f) * k * k * q.w * 1.5f * min(1.0f, give * 1.4f) * ramp(0.0f, 0.35f, h); }
+        if (l < q.w * 1.6f) { float k = 1.0f - l / (q.w * 1.6f); aside += normalize(v.xz + 1e-3f) * k * k * q.w * 1.5f * min(1.0f, give * 1.4f) * ramp(0.0f, 0.35f, h); }
     }
-    float len = length(p) + 1e-4f; float3 o = p + float3(d.x, 0.0f, d.y) * len;
-    o.y -= dot(d, d) * len * 0.42f * h; // a bent stem doesn't grow longer
-    return root + o;
+    float len = length(p) + 1e-4f; float2 d = sway * h * h + aside; float3 light = p + float3(d.x, 0.0f, d.y) * len;
+    light.y -= dot(d, d) * len * 0.42f * h;
+    float2 all = sway + aside; float much = length(all), strong = ramp(0.5f, 0.9f, much); if (strong <= 0.0f) return root + light;
+    // Where a point of an arc lies, seen from its root: turned by half of what the arc has turned until there, and nearer by sin(a) / a.
+    float3 up = p / len, lying = normalize(float3(all.x / much, 0.1f, all.y / much)); float between = acos(clamp(dot(up, lying), -1.0f, 1.0f));
+    float a = min(0.95f * (1.0f - exp(-2.06f * much)) * h, between), s = max(sin(between), 1e-3f);
+    float3 arc = (up * sin(between - a) + lying * sin(a)) * (len / s * (a > 1e-3f ? sin(a) / a : 1.0f));
+    return root + mix(light, arc, strong);
 }

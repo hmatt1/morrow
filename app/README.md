@@ -51,10 +51,15 @@ XcodeGen and not a project written by hand: nobody here has a Mac to open one wi
     gh run download <id> -n pictures -D pictures
     node app/tools/web.mjs against <folder of the web version> pictures/moments
 
-Under 1% of pixels may be off, and under 400 within an area. Wind country's grass may come to a little more along its edges, because an iPhone
-samples them at other points. `off-*.png` shows where.
+That forgives a pixel of edge, because every graphics card samples edges at other points, and nothing else. What counts and how much of it may be is
+at the top of `web.mjs`. `off-*.png` shows where. The pictures of the web version are kept in `tools/moments`: there the camera follows the
+creature, so its moments change whenever somebody changes a creature.
 
-**When the web version changes:** `node app/tools/web.mjs data <folder>` writes the colors, the moments and the numbers of the tests anew.
+**When the web version changes:** `node app/tools/web.mjs data <folder>` writes colors, moments, their pictures and the numbers of the tests anew,
+all together.
+
+**Where the app differs on purpose:** in a gust the web version makes blades of grass up to four times as long and breaks them at one joint. Here
+a strong wind bends them in an arc (`bend` in `Look.h`), and the nearest have twice as many joints. The moments are drawn without those.
 
 **Left out on purpose,** until they are needed: creatures, weather, rings on the water, seeds, birds, the cloth, and on the heath everything but
 ground, hills and sky.

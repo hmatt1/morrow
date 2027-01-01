@@ -35,7 +35,7 @@ public struct World: Sendable {
     }
     /// Stands still at that moment.
     public init(_ place: Place, _ m: Moment) {
-        self.init(place, hour: m.hour); moment = m
+        self.init(place, hour: m.hour); moment = m; planting.near = 0 // the web version has no closer blades
         for _ in 0...Int((m.seconds * 60).rounded()) { wind.step(1 / 60); t += 1 / 60 }
         for i in stride(from: 0, to: m.pressed.count, by: 2) { tracks.set(m.pressed[i], UInt8(m.pressed[i + 1])) }
         wind.push = m.push.map { SIMD4($0) }; ball = V3(m.ball); turn = Turn(SIMD4(m.turn)); follow.show(m)

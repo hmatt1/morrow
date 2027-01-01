@@ -39,8 +39,8 @@ public struct Place: Sendable {
     public internal(set) var meshes: [Mesh] = [], items: [Item] = []
     /// Two rows of four for each ball of a cloud: where its cloud is, and the ball in it.
     public internal(set) var clouds: [(F4, F4)] = []
-    /// The shapes of plants, one for each step of detail.
-    public var shapes: [(corners: [F4], indices: [UInt32])] { planting.lods.map { ($0.shape.corners, $0.shape.indices) } }
+    /// The shapes of plants: `Planting.Range` says which.
+    public var shapes: [(corners: [F4], indices: [UInt32])] { planting.shapes.map { ($0.corners, $0.indices) } }
     public internal(set) var planting = Planting([])
     public internal(set) var tracks: Tracks
     /// What nobody goes through: x, z, radius.
@@ -68,8 +68,9 @@ public struct Place: Sendable {
             return mix(tarn.level - 0.75 + 0.05 * d, h, smooth(3.6, 7.6, d + 0.7 * hills(x * 0.3, z * 0.3, 2)))
         }
         var p = Place(c, land); p.center = (13, -7); p.sky = p.center; p.side = -0.08
-        p.walk = [(-4.6, -3.2), (-2, -1.6), (0.4, -1.2), (2.6, -2), (3.4, -2.6), (6, -5.6), (9, -8.6)]
-        p.tracks.wear(p.walk, 0.3); p.tracks.wear([(8.4, -8.4), (10, -8.9)], 1.2); p.tracks.wear([(-4.9, -3.2), (-4.3, -3.2)], 0.85)
+        // The ball keeps to the hill. Further on the camera would look through stones and then down on the tarn, and on the other side into the tree.
+        p.walk = [(-2.6, -1.95), (-2, -1.6), (0.4, -1.2), (1.7, -1.67)]
+        p.tracks.wear([(-4.6, -3.2), (-2, -1.6), (0.4, -1.2), (2.6, -2), (3.4, -2.6), (6, -5.6), (9, -8.6)], 0.3); p.tracks.wear([(8.4, -8.4), (10, -8.9)], 1.2); p.tracks.wear([(-4.9, -3.2), (-4.3, -3.2)], 0.85)
 
         p.add(.windGround, land.mesh(rings: 104, around: 168, far: 86, center: p.center))
         for (r, h, s) in [(104.0, 9.0, 1.0), (140, 15, 4), (190, 23, 8)] { p.add(.ridge, .ridge(r: r, center: p.center) { _, x, z in h * (0.62 + hills(x * 2.6 + s, z * 2.6 - s, 3) * 1.15) }) }
@@ -104,7 +105,7 @@ public struct Place: Sendable {
             .init(shape: Blades(n: 6, bend: 3), to: 7.2, per: 37, kept: 64),
             .init(shape: Blades(n: 6, bend: 1, wide: 0.042, seed: 5), to: 18, per: 16, kept: 160),
             .init(shape: Blades(n: 5, bend: 1, wide: 0.07, spread: 0.3, long: (0.8, 1.5), seed: 9), to: 46, per: 4.2, kept: 400),
-        ])
+        ], close: Blades(n: 6, bend: 6), near: 4.5)
         p.finish([[-0.2, 330, 62, 62, 46], [0.34, 380, 104, 58, 36], [-0.62, 350, 84, 70, 46], [1.1, 340, 60, 70, 46], [2.0, 360, 70, 80, 52], [3.0, 330, 66, 74, 50], [4.1, 350, 80, 80, 50], [5.0, 340, 62, 70, 46],
             [0.06, 440, 40, 90, 24], [-0.42, 440, 34, 70, 22], [0.62, 430, 44, 80, 26]], grass: true)
         return p

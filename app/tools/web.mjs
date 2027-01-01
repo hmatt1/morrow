@@ -1,20 +1,30 @@
 // What the app takes from the web version, and how the two are compared. It only reads there.
 //
-//   node app/tools/web.mjs data <looks>                         countries.json and moments.json for the app, numbers.json for the tests
-//   node app/tools/web.mjs pictures <looks> <folder>            the moments as the web version draws them, without what Step 1 leaves out
-//   node app/tools/web.mjs against <looks> <folder> [<web>]     pictures from the app (the artifact of ios.yml) against those
+//   node app/tools/web.mjs data <looks>                 countries.json and moments.json for the app, numbers.json for the tests, and the
+//                                                       moments as pictures into app/tools/moments, without what Step 1 leaves out
+//   node app/tools/web.mjs against <looks> <folder>     pictures from the app (the artifact of ios.yml) against those
 //
 // <looks> is the folder of the web version, with its node_modules. Step 1 has no creature, so golden.mjs --against finds a hole where it
-// stands. Here the web version is asked for the same moments without creature, seeds, birds, cloth, heather, slabs and steam, and the
-// measure is that of golden.mjs: pixels off by more than 8 of 255, how many of them lie within an area, and the rest at a sixth.
+// stands. Here the web version is asked for the same moments without creature, seeds, birds, cloth, heather, slabs and steam. The pictures are
+// kept and not taken anew each time: in the web version camera and wind follow the creature, so whenever somebody changes a creature, its
+// moments are others. Only `data` may renew them, all together.
+//
+// Cards place their samples differently, so along an edge a pixel may be any mixture of what lies beside it. That is forgiven, and nothing else:
+//   beyond an edge   a pixel counts if it isn't between the darkest and the lightest of the nine around it in the other picture, give or take 8
+//                    of 255. Asked both ways, so that something thin that is missing counts as well. Moving by one pixel is forgiven, by two not
+//   places           squares of 24 by 24 pixels in which more than a quarter counts
+//   color            by how much the average colors of these squares differ, in the middle of all
+// Two graphics cards that are both right, NVIDIA and AMD, come to 0.08 % and 3 places in the grass (a tuft can stand exactly between light and
+// shadow), and to 0.0003 % and none on the heath. Moving the sky by 4 pixels or making one place lighter by 10 is found everywhere. One
+// tuft in the wrong place may not be.
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-const [verb, where, folder, web] = process.argv.slice(2), app = dirname(dirname(fileURLToPath(import.meta.url)));
-if (!['data', 'pictures', 'against'].includes(verb) || !where || (verb !== 'data' && !folder)) { console.log(readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(0, 11).join('\n')); process.exit(2); }
+const [verb, where, folder] = process.argv.slice(2), app = dirname(dirname(fileURLToPath(import.meta.url))), kept = join(app, 'tools', 'moments');
+if (!['data', 'against'].includes(verb) || !where || (verb === 'against' && !folder)) { console.log(readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(0, 24).join('\n')); process.exit(2); }
 const looks = resolve(where), need = createRequire(join(looks, 'package.json')), W = 1179, H = 2556;
 /** country, who the camera looks at, hour, seconds, more: names as in golden.mjs. */
 const MOMENTS = [['wind', 'pip', 0, 6], ['wind', 'umber', 0.5, 6], ['wind', 'hark', 1, 6, 'mood=afraid'], ['heath', 'whisk', 0, 6], ['heath', 'trestle', 1, 6]];
@@ -49,27 +59,24 @@ async function moments(f) {
     }
   } finally { await b.close(); }
 }
-const take = async (to) => { mkdirSync(to, { recursive: true }); await moments(async (n, p) => { await p.screenshot({ type: 'png', path: join(to, n + '.png') }); console.log(n); }); };
-
-if (verb === 'pictures') await take(resolve(folder));
 
 if (verb === 'against') {
-  const sharp = need('sharp'), from = resolve(folder), own = !web, to = own ? join(tmpdir(), `morrow-web-${process.pid}`) : resolve(web); if (own) await take(to); let bad = 0;
+  const sharp = need('sharp'), from = resolve(folder), T = 24, LIMITS = { wind: [0.7, 6, 1], heath: [0.05, 0, 1] }; let bad = 0;
   for (const m of MOMENTS) {
     const f = join(from, name(m) + '.png'); if (!existsSync(f)) { console.log(`MISSING ${name(m)}`); bad++; continue; }
-    const [x, y] = await Promise.all([join(to, name(m) + '.png'), f].map((b) => sharp(b).resize(W, H, { fit: 'fill' }).removeAlpha().raw().toBuffer())), far = new Uint8Array(W * H); let n = 0, within = 0, most = 0;
-    for (let k = 0, j = 0; k < W * H; k++, j += 3) if (Math.max(Math.abs(x[j] - y[j]), Math.abs(x[j + 1] - y[j + 1]), Math.abs(x[j + 2] - y[j + 2])) > 8) { far[k] = 255; n++; }
-    for (let q = 2; q < H - 2; q++) for (let i = 2, k = q * W + 2; i < W - 2; i++, k++) if (far[k] && far[k - 1] && far[k + 1] && far[k - W] && far[k + W] && far[k - 2] && far[k + 2] && far[k - 2 * W] && far[k + 2 * W]) within++;
-    const [u, v] = await Promise.all([x, y].map((b) => sharp(b, { raw: { width: W, height: H, channels: 3 } }).resize(197, 426).raw().toBuffer())); for (let j = 0; j < u.length; j++) most = Math.max(most, Math.abs(u[j] - v[j]));
-    const off = (n / W / H) * 100, ok = off < 1 && within < 400; if (!ok) bad++;
-    console.log(`${ok ? 'ok   ' : 'LOOK '} ${name(m).padEnd(30)} ${off.toFixed(3).padStart(7)} % off   ${String(within).padStart(6)} within an area   ${String(most).padStart(3)} at a sixth`);
+    const [x, y] = await Promise.all([join(kept, name(m) + '.png'), f].map((b) => sharp(b).resize(W, H, { fit: 'fill' }).removeAlpha().raw().toBuffer())), far = new Uint8Array(W * H), tiles = []; let n = 0;
+    const beyond = (a, b, k) => { for (let c = 0; c < 3; c++) { let lo = 255, hi = 0; for (let q = -1; q < 2; q++) for (let i = -1; i < 2; i++) { const v = b[(k + q * W + i) * 3 + c]; if (v < lo) lo = v; if (v > hi) hi = v; } const v = a[k * 3 + c]; if (v < lo - 8 || v > hi + 8) return true; } return false; };
+    for (let q = 1; q < H - 1; q++) for (let i = 1, k = q * W + 1; i < W - 1; i++, k++) if (beyond(x, y, k) || beyond(y, x, k)) { far[k] = 255; n++; }
+    let places = 0; for (let q = 0; q + T <= H; q += T) for (let i = 0; i + T <= W; i += T) { let c = 0; const s = [0, 0, 0]; for (let r = q; r < q + T; r++) for (let k = r * W + i; k < r * W + i + T; k++) { if (far[k]) c++; for (let j = 0; j < 3; j++) s[j] += y[k * 3 + j] - x[k * 3 + j]; } if (c > (T * T) / 4) places++; tiles.push(Math.max(...s.map(Math.abs)) / T / T); }
+    const off = (n / W / H) * 100, color = tiles.sort((a, b) => a - b)[tiles.length >> 1], most = LIMITS[m[0]], ok = off < most[0] && places <= most[1] && color < most[2]; if (!ok) bad++;
+    console.log(`${ok ? 'ok   ' : 'LOOK '} ${name(m).padEnd(27)} ${off.toFixed(4).padStart(8)} % beyond an edge (${most[0]})   ${String(places).padStart(3)} places (${most[1]})   color ${color.toFixed(2)} (${most[2]})`);
     await sharp(far, { raw: { width: W, height: H, channels: 1 } }).png().toFile(join(from, 'off-' + name(m) + '.png'));
   }
-  if (own) rmSync(to, { recursive: true }); console.log(bad ? `${bad} to look at; off-*.png in ${from} says where` : 'fine'); process.exitCode = bad ? 1 : 0;
+  console.log(bad ? `${bad} to look at; off-*.png in ${from} says where` : 'fine'); process.exitCode = bad ? 1 : 0;
 }
 
 if (verb === 'data') {
-  const { build } = need('esbuild'), resources = join(app, 'Core', 'Sources', 'MorrowCore', 'Resources'), tests = join(app, 'Core', 'Tests', 'MorrowCoreTests'); for (const d of [resources, tests]) mkdirSync(d, { recursive: true });
+  const { build } = need('esbuild'), resources = join(app, 'Core', 'Sources', 'MorrowCore', 'Resources'), tests = join(app, 'Core', 'Tests', 'MorrowCoreTests'); for (const d of [resources, tests, kept]) mkdirSync(d, { recursive: true });
   const out = await build({ stdin: { contents: `export { default as wind } from './wild/countries/wind/index.js'; export { default as heath } from './wild/countries/heath/index.js'; export { Paint } from './wild/kit/paint.js'; export { Wind, hash } from './wild/kit/wind.js'; export { random, wander, Spring } from './base/motion.js'; export { rough, hills } from './base/land.js'; export { Follow } from './base/follow.js'; export { blades } from './wild/kit/plants.js'; export * as THREE from 'three';`, resolveDir: looks }, bundle: true, format: 'esm', platform: 'node', write: false, logLevel: 'error' });
   const tmp = join(tmpdir(), `morrow-web-${process.pid}.mjs`); writeFileSync(tmp, out.outputFiles[0].text); const A = await import(pathToFileURL(tmp).href); rmSync(tmp); const { THREE } = A;
   // The two countries as data, as wild/tools/apart.mjs writes them, but only what the app reads.
@@ -107,7 +114,7 @@ if (verb === 'data') {
       return { eye: v(cam.position), right: [e[0], e[1], e[2]], up: [e[4], e[5], e[6]], back: [e[8], e[9], e[10]], fov: cam.fov, aspect: cam.aspect, air: U.uAir.value.x, seen: v(U.uSeen.value), fearing: U.uFearing.value, push: k.wind.uniforms.uPush.value.map(v), ball: v(ball.position), turn: v(ball.quaternion), radius: ball.geometry.boundingSphere?.radius ?? (ball.geometry.computeBoundingSphere(), ball.geometry.boundingSphere.radius), shade: { at: center(U.uShadeM.value), half: U.uShadeR.value.y }, own: { at: center(U.uOwnM.value), half: U.uOwnR.value.y }, lamps: U.uLamp.value.map(v), lampColors: U.uLampC.value.map(v), pressed, warm: S ? S.uStone.value.map((q) => q.w) : [], waves: S ? S.uWave.value.map(v) : [], calm: S ? v(S.uCalm.value) : [], follow: see.o, size: pet.size, shadeMatrix: v(U.uShadeM.value), ownMatrix: v(U.uOwnM.value), sun, wind: v(k.wind.uniforms.uWind.value), windAt: v(k.wind.moved), drift: v(U.uDrift.value), time: U.uTime.value, planted: k.plants.map((q) => q.lods.map((l) => l.g.instanceCount))[0] ?? [] };
     }), deep = (o) => (typeof o === 'number' ? r(o) : Array.isArray(o) ? o.map(deep) : o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).map(([a, b]) => [a, deep(b)])) : o);
     const { follow, size, shadeMatrix, ownMatrix, sun, wind, windAt, drift, time, planted, ...state } = deep(m); void follow; void size;
-    M.push({ name: n, country: c, hour, seconds, ...state }); (N.moments ??= {})[n] = { shadeMatrix, ownMatrix, sun, wind, windAt, drift, time, planted }; console.log(n, 'near', JSON.stringify(follow), 'size', size);
+    M.push({ name: n, country: c, hour, seconds, ...state }); (N.moments ??= {})[n] = { shadeMatrix, ownMatrix, sun, wind, windAt, drift, time, planted }; await p.screenshot({ type: 'png', path: join(kept, n + '.png') }); console.log(n);
   });
-  writeFileSync(join(resources, 'moments.json'), json(M)); writeFileSync(join(tests, 'numbers.json'), json(N)); console.log('written: countries.json, moments.json, numbers.json');
+  writeFileSync(join(resources, 'moments.json'), json(M)); writeFileSync(join(tests, 'numbers.json'), json(N)); console.log('written: countries.json, moments.json, numbers.json and the pictures in ' + kept);
 }

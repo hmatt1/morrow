@@ -80,6 +80,11 @@ func four(_ v: [F4]) -> [Float] { v.flatMap { [$0.x, $0.y, $0.z, $0.w] } }
             same([sum(s.corners.flatMap { [$0.x, $0.y, $0.z] }), sum(s.corners.map(\.w))], [w.positions, w.high])
         }
     }
+    /// The close blades stand exactly where the others do, only with more joints.
+    @Test func closeBladesAreTheSame() {
+        let few = wind.shapes[0].corners, many = wind.shapes[3].corners; #expect(few.count == 6 * 7 && many.count == 6 * 13)
+        for b in 0..<6 { for (i, j) in [(0, 0), (1, 1), (2, 4), (3, 5), (4, 8), (5, 9), (6, 12)] { let d = few[b * 7 + i] - many[b * 13 + j]; #expect((d * d).sum() < 1e-10) } }
+    }
     @Test func squares() {
         for w in web.wind.planted! {
             var eye = Eye(); eye.look(from: V3(w.eye[0], w.eye[1], w.eye[2]), to: V3(w.eye[3], w.eye[4], w.eye[5])); eye.fov = w.fov; eye.aspect = w.aspect
@@ -135,7 +140,7 @@ func four(_ v: [F4]) -> [Float] { v.flatMap { [$0.x, $0.y, $0.z, $0.w] } }
             let w = web.moments[m.name]!, place = m.country == "wind" ? wind : heath; var world = World(place, m); let p = world.picture(m.aspect), f = p.frame
             func d(_ v: F4) -> [Double] { [Double(v.x), Double(v.y), Double(v.z), Double(v.w)] }
             same(d(f.wind), w.wind); same(Array(d(f.wind_moved).prefix(2)), w.windAt); same(Array(d(f.drift_world_fear).prefix(2)), w.drift); same(Array(d(f.sun).prefix(3)), w.sun); same([Double(f.eye_time.w)], [w.time])
-            if m.country == "wind" { #expect((0..<3).map { l in p.plants.filter { $0.lod == l }.reduce(0) { $0 + $1.count } } == w.planted) }
+            if m.country == "wind" { #expect((0..<3).map { l in p.plants.filter { $0.shape == l }.reduce(0) { $0 + $1.count } } == w.planted) }
             for (mine, theirs) in [(f.to_shade, w.shadeMatrix), (f.to_own, w.ownMatrix)] { // the same, but for OpenGL's depth from -1 to 1
                 for (i, c) in [mine.a, mine.b, mine.c, mine.d].enumerated() { let t = theirs[(i * 4)..<(i * 4 + 4)].map { $0 }; same([Double(c.x), Double(c.y), Double(c.z)], [t[0], t[1], t[2] * 0.5 + t[3] * 0.5], 1e-4) }
             }
@@ -149,7 +154,26 @@ func four(_ v: [F4]) -> [Float] { v.flatMap { [$0.x, $0.y, $0.z, $0.w] } }
                 far = max(far, Double(abs(b.x - start.x))); #expect(b.x.isFinite && abs(Double(b.y) - place.land.y(Double(b.x), Double(b.z)) - World.radius) < 1e-4)
                 let e = V3(Double(p.frame.eye_time.x), Double(p.frame.eye_time.y), Double(p.frame.eye_time.z)); #expect(length(e - V3(Double(b.x), Double(b.y), Double(b.z))) < 9)
             }
-            #expect(far > 4 && shades < 20); #expect(w.picture(0.46).items.map(\.surface).suffix(2) == [.sky, .clouds])
+            #expect(far > 3 && shades < 20); #expect(w.picture(0.46).items.map(\.surface).suffix(2) == [.sky, .clouds])
+        }
+    }
+}
+
+/// A test that stands for the game has to look like it: sky and hills above, and nothing between us and the ball.
+@Test func theCameraSeesSkyHillsAndTheBall() {
+    for place in [wind, heath] {
+        var w = World(place)
+        for i in 0..<(90 * 60) {
+            w.step(1 / 60); guard i % 30 == 0 else { continue }
+            let f = w.picture(0.46).frame, eye = V3(Double(f.eye_time.x), Double(f.eye_time.y), Double(f.eye_time.z)), ball = V3(Double(f.ball.x), Double(f.ball.y), Double(f.ball.z))
+            let ahead = V3(Double(f.ahead.x), Double(f.ahead.y), Double(f.ahead.z)), half = length(V3(Double(f.upward.x), Double(f.upward.y), Double(f.upward.z)))
+            // Where the horizon lies, 0 at the top of the picture and 1 at the bottom.
+            let horizon = 0.5 - tan(asin(-ahead.y)) / half / 2
+            #expect(horizon > 0.25 && horizon < 0.45, "\(place.country.id) after \(i / 60) s: \(horizon)")
+            for b in place.blocks {
+                let dx = ball.x - eye.x, dz = ball.z - eye.z, k = clamp(((b.x - eye.x) * dx + (b.y - eye.z) * dz) / (dx * dx + dz * dz), 0, 0.95)
+                let x = eye.x + dx * k - b.x, z = eye.z + dz * k - b.y; #expect((x * x + z * z).squareRoot() > b.z, "\(place.country.id) after \(i / 60) s: a thing at \(b.x), \(b.y)")
+            }
         }
     }
 }
