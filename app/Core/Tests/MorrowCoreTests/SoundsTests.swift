@@ -25,10 +25,10 @@ import Testing
         let most = take(id, 6) { t, h in h.air.wind = 1.3; h.air.grass = 1; h.own.much = 1; h.own.level = 1; h.own.count = Int(max(0, t)); h.own.who = Int(max(0, t)) % 3 }; #expect(most.most < 0.8 && most.step < 0.6 && most.all < 0.16, "\(id) \(most.all) \(most.most) \(most.step)")
         #expect(take(id, 1) { _, h in h.air.loud = 0 }.most < 1e-4)
     }
-    /// Headphones may want fewer samples a second, and a filter that is set too high for them would run away.
-    @Test(arguments: [16000.0, 22050, 44100, 48000]) func forAnyHeadphones(_ rate: Double) {
+    /// Headphones may want fewer samples a second, and a filter that is set too high for them would run away. Wind country's own sound as well.
+    @Test(arguments: [8000.0, 11025, 16000, 22050, 24000, 32000, 44100, 48000]) func forAnyHeadphones(_ rate: Double) {
         let n = Int(rate / 50); var l = [Float](repeating: 0, count: n), r = l
-        for id in Self.ids { var s = Soundscape(rate: rate), most: Float = 0; s.hearing.place = Soundscape.place(id); s.hearing.air.wind = 1.3; s.hearing.air.grass = 1; s.hearing.own = Own(much: 1, level: 1); for _ in 0..<150 { s.render(&l, &r, n); for v in l { most = max(most, v.isFinite ? abs(v) : 99) } }; #expect(most > 0.02 && most < 0.8, "\(id) \(most)") }
+        for id in ["wind"] + Self.ids { var s = Soundscape(rate: rate), most: Float = 0; s.hearing.place = Soundscape.place(id); s.hearing.air.wind = 1.3; s.hearing.air.grass = 1; s.hearing.own = Own(much: 1, level: 1); for _ in 0..<150 { s.render(&l, &r, n); for v in l { most = max(most, v.isFinite ? abs(v) : 99) } }; #expect(most > 0.02 && most < 0.8, "\(id) \(most)") }
     }
     /// The same wind as in the grass, and steps where somebody goes.
     @Test(arguments: ids) func itGoesByTheWind(_ id: String) { let calm = take(id) { _, h in h.air.wind = 0.1 }, gust = take(id) { _, h in h.air.wind = 1.1 }, walks = take(id) { _, h in h.air.wind = 0.1; h.air.grass = 1 }; #expect(gust.all > calm.all * 1.25, "\(id) \(calm.all) \(gust.all)"); #expect(walks.all > calm.all * 1.02, "\(id) \(calm.all) \(walks.all)") }
