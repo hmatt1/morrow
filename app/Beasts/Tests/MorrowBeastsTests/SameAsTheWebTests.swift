@@ -76,7 +76,7 @@ func planned(_ b: Body, _ day: Double?) -> Plan { let ref = Plan(b); guard let d
         same(levels(mine.levels), levels(theirs.levels), "the body itself"); for (p, q) in zip(mine.parts, theirs.parts) { #expect(p.id == q.id); same(levels(p.levels), levels(q.levels), p.id) }
     }
     @Test(arguments: cases) func plan(_ c: Case) {
-        var P = planned(MorrowBeastsTests.body(c), c.day); _ = P.build(); let w = steps["bodies"][c.name]["plan"]
+        let P = planned(MorrowBeastsTests.body(c), c.day); _ = P.build(); let w = steps["bodies"][c.name]["plan"]
         for (k, v) in [("S", P.S), ("R", P.R), ("L", P.L), ("a", P.a), ("heavy", P.heavy), ("tall", P.tall), ("NT", Double(P.NT)), ("NN", Double(P.NN)), ("N", Double(P.N)), ("H", P.H), ("anchor", P.anchor), ("headR", P.headR)] { same(v, w[k], k) }
         #expect(P.kind.rawValue == w["kind"].text); for (k, v) in [("long", P.long), ("low", P.low), ("legless", P.legless), ("one", P.one), ("flies", P.flies), ("told", P.told)] { #expect(v == w[k].yes, "\(k)") }
         same(P.e, w["e"].l, "e"); same(P.len, w["len"].l, "len"); same(P.r, w["r"].l, "r"); same(xyz(P.rest.p), flat(w["spine"]), "spine"); same(P.headC, w["headC"], "headC"); same(P.mouthAt, w["mouthAt"], "mouthAt")
@@ -119,7 +119,7 @@ func planned(_ b: Body, _ day: Double?) -> Plan { let ref = Plan(b); guard let d
     @Test(arguments: Body.samples.map(\.id)) func everybody(_ id: String) {
         let b = Body.samples.first { $0.id == id }!
         for (name, day) in [(id, nil), (id + ", newborn", 0)] as [(String, Double?)] {
-            var P = planned(b, day); let m = P.build(), w = numbers[name]; #expect(P.kind.rawValue == w["kind"].text, "\(name)")
+            let P = planned(b, day); let m = P.build(), w = numbers[name]; #expect(P.kind.rawValue == w["kind"].text, "\(name)")
             same([P.S, Double(P.bones), Double(P.pool[P.parts].filter(\.drawn).count), Double(P.eyes.count), Double(m.solid.n + m.clear.n), Double(m.solid.ix.count + m.clear.ix.count) / 3], ["size", "bones", "drawn", "eyes", "vertices", "triangles"].map { w[$0].v }, name)
             same(sum(xyz(m.solid.at)), w["positions"], name + " positions"); same(sum(xyz(m.solid.out)), w["normals"], name + " normals")
         }

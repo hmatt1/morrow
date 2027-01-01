@@ -49,7 +49,7 @@ public struct Likeness: Sendable, Equatable {
 }
 
 extension Grown {
-    public init(_ l: Likeness, detail: Double = 1) { let day = l.day ?? 0, age = Age(day: day), who = Plan(l.toward); self.init(Plan(l.body, age: age, ref: age.grown ? nil : who), detail: detail) }
+    public convenience init(_ l: Likeness, detail: Double = 1) { let day = l.day ?? 0, age = Age(day: day), who = Plan(l.toward); self.init(Plan(l.body, age: age, ref: age.grown ? nil : who), detail: detail) }
 }
 extension Egg {
     public init(_ l: Likeness, seed: UInt32 = 7) { self.init(l.toward, ripe: l.ripe, seed: seed) }
@@ -137,6 +137,8 @@ public struct Activity: Sendable, Equatable {
         "Action_Paddle": (.play, .watch), "Action_ChaseOff": (.bow, .watch), "Action_Push": (.play, .watch), "Action_Hop": (.play, .watch), "Action_Glide": (.gust, .watch), "Action_Soar": (.gust, .watch), "Action_Tumble": (.play, .watch),
         // With others.
         "Action_SnuggleUp": (.nuzzle, .nuzzle), "Action_RunToMeet": (.greet, .greet), "Action_BringForComfort": (.nuzzle, .nuzzle), "Action_Romp": (.play, .bow), "Action_ChaseTogether": (.play, .play), "Action_Race": (nil, nil), "Action_PromiseEachOther": (.nap, .nap), "Action_PartWays": (.watch, .watch), "Action_Quarrel": (.bow, .watch),
+        // What fills a day. Whoever plays may only look on.
+        "Action_LookOut": (.watch, .watch), "Action_Nap": (.nap, .watch), "Action_LieAbout": (.mind, .watch), "Action_KeepAway": (.watch, .watch), "Action_GreetGuest": (.greet, .greet), "Action_LookOn": (nil, nil),
         // The countries' own.
         "Action_ComeWhenCalled": (.greet, .watch), "Action_TurnItsHead": (.watch, .watch), "Action_KeepWatch": (.watch, .watch), "Action_Scramble": (nil, .watch), "Action_GoWithTheWind": (.gust, .watch), "Action_CallOut": (.watch, .watch), "Action_AnswerTheSky": (.watch, .watch), "Action_Bask": (.nap, .watch), "Action_BatheInRain": (.play, .watch), "Action_GreetTheGiant": (.bow, .watch),
         "Action_Call": (nil, .watch), "Action_CallTheWind": (nil, .watch), "Action_CallAWave": (nil, .watch), "Action_CallTheLights": (nil, .watch), "Action_WakeTheEcho": (nil, .watch), "Action_StirTheSky": (nil, .watch), "Action_SendTheLight": (nil, .watch), "Action_WarmAStone": (nil, .watch), "Action_CallTheRain": (nil, .watch), "Action_CallTheCloud": (nil, .watch),

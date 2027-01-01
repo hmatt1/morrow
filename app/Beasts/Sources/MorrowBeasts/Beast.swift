@@ -6,7 +6,8 @@
 //     beast.step(dt, t, now, ground); draw(grown, beast.seen)         // every picture
 import Foundation
 
-public struct Grown: Sendable {
+/// A class, because it is large and never changes.
+public final class Grown: Sendable {
     let plan: Plan, inverse: [Bone]
     /// What one sees of it, and what one sees through.
     public let solid: Mesh, clear: Mesh?
@@ -21,12 +22,12 @@ public struct Grown: Sendable {
     public var triangles: Int { (solid.indices.count + (clear?.indices.count ?? 0) + hair.indices.count + webs.indices.count + clearWebs.indices.count) / 3 }
 
     /// day: how many days ago it hatched; nil for who it is when grown. detail: 0.5 is a third of the triangles, for when there are several.
-    public init(_ body: Body, day: Double? = nil, detail: Double = 1) {
+    public convenience init(_ body: Body, day: Double? = nil, detail: Double = 1) {
         let who = Plan(body), age = day.map { Age(day: $0) } ?? Age(); self.init(age.grown ? who : Plan(MorrowBeasts.grown(body, day: day!, ref: who), age: age, ref: who), detail: detail)
     }
 
     init(_ P: Plan, detail: Double = 1) {
-        var P = P; P.detail = detail; let m = P.build(), flat = Ground { _, _ in 0 }; var rand = Chance(7), pieces = m.solid.pieces + m.clear.pieces; let rig = Rig(P, flat, &rand); plan = P; inverse = rig.inverse
+        P.detail = detail; let m = P.build(), flat = Ground { _, _ in 0 }; var rand = Chance(7), pieces = m.solid.pieces + m.clear.pieces; let rig = Rig(P, flat, &rand); plan = P; inverse = rig.inverse
         solid = m.solid.mesh(from: 0); clear = m.clear.n > 0 ? m.clear.mesh(from: m.solid.pieces.count) : nil
         func piece(_ p: Piece) -> UInt32 { if let i = pieces.lastIndex(of: p) { return UInt32(i) }; pieces.append(p); return UInt32(pieces.count - 1) }
         var h = Ribbons(); if let hair = Hair(P) {
@@ -53,6 +54,7 @@ public struct Ribbons: Sendable {
 
 public struct Beast: Sendable {
     public private(set) var grown: Grown
+    private let byAddress = ByAddress()
     var rig: Rig, senses: Senses, hair: Hair?, webs: [Web], rand: Chance
     var breath = Breath(), blinks: Blinks, glances = Glances(), wide = Spring(1, hz: 3, damp: 0.55), mouth = Spring(0, hz: 3, damp: 0.7), smile = Spring(0.3, hz: 2, damp: 0.8)
     var poked = 99.0, touched = false, shut = 0.0, breathed = 0.0, was = 0.0, fell = false, puffs: [Cloud] = [], skin = SkinNow(), performing = Performing()
@@ -65,6 +67,8 @@ public struct Beast: Sendable {
 
     public init(_ grown: Grown, _ ground: Ground, seed: UInt32 = 7) {
         let P = grown.plan; self.grown = grown; var r = Chance(seed); rig = Rig(P, ground, &r); hair = Hair(P); webs = Web.between(rig); blinks = Blinks(&r, eyes: max(1, P.eyes.count)); rand = r; senses = Senses(Chance(3), heavy: P.heavy)
+        // Its own moments, or a whole family would yawn at the same second.
+        performing.chance = Chance(seed &* 2_654_435_761 ^ UInt32(truncatingIfNeeded: (P.S + P.R * 7.3).bitPattern >> 20))
         let parts = P.pool[P.parts]; fierce = parts.contains { $0.region == .muzzle && $0.hardness > 0.5 && $0.length > 0.2 }; sheets = parts.contains { $0.region == .back && $0.way == .spread }
     }
 
