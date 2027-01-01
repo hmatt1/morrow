@@ -17,7 +17,7 @@ struct Leaf: View {
                 ForEach(Array(l.enumerated()), id: \.element) { i, g in
                     Button { give(g) } label: {
                         VStack(spacing: 1) {
-                            if game.canDraw(g) { Drawn(game: game, shot: .gift(g), fits: true).frame(width: 92, height: 92).offset(y: flies == g ? -210 : 0).scaleEffect(flies == g ? 0.5 : 1).opacity(flies == g ? 0 : 1) } else { Color.clear.frame(width: 92, height: 50) }
+                            Drawn(game: game, shot: .gift(g), fits: true).frame(width: 92, height: 92).offset(y: flies == g ? -210 : 0).scaleEffect(flies == g ? 0.5 : 1).opacity(flies == g ? 0 : 1)
                             Text(Words.all.word(.gift(g), in: game.country)).font(.word(18)).lineLimit(1).minimumScaleFactor(0.5)
                         }.frame(width: 92).frame(minHeight: 120, alignment: .top).contentShape(Rectangle())
                     }.buttonStyle(.plain).offset(y: (CGFloat(i) - CGFloat(l.count - 1) / 2) * 3).accessibilityLabel(Words.all.aloud(.gift(g), in: game.country))
@@ -47,6 +47,25 @@ private struct LeafCut: Shape {
             }
             p.closeSubpath()
         }
+    }
+}
+
+/// The one question, before anybody is there: whether lives end here. Two answers, and neither of them is the better one.
+struct Beginning: View {
+    let game: Game, ink: Ink
+    var body: some View {
+        let t = Pages.words, ask = t["start.ask"]
+        VStack(alignment: .leading, spacing: 0) {
+            Text(ask.first ?? "").font(.name(27)).accessibilityAddTraits(.isHeader); Text(ask.last ?? "").font(.line(21)).lineSpacing(4).padding(.top, 10).frame(maxWidth: 340, alignment: .leading)
+            Spacer(minLength: 20)
+            VStack(alignment: .leading, spacing: 18) {
+                answer(t["start.whole"], false); answer(t["start.calm"], true); Text(t.one("start.stays")).font(.line(16))
+            }.foregroundStyle(ink.paper).shadow(color: ink.foot.opacity(0.6), radius: 4).frame(maxWidth: .infinity, alignment: .leading).padding(.top, 60).padding(.bottom, 14).background(LinearGradient(colors: [ink.foot.opacity(0), ink.foot.opacity(0.85)], startPoint: .top, endPoint: .bottom).padding(.horizontal, -26).ignoresSafeArea())
+        }
+        .foregroundStyle(ink.sky).shadow(color: ink.halo, radius: 2).shadow(color: ink.halo, radius: 8).padding(.horizontal, 26).padding(.top, 14)
+    }
+    private func answer(_ l: [String], _ calm: Bool) -> some View {
+        Button { game.begin(calm: calm) } label: { VStack(alignment: .leading, spacing: 2) { Text(l.first ?? "").font(.name(25)); Text(l.last ?? "").font(.line(18)) }.multilineTextAlignment(.leading).frame(maxWidth: .infinity, minHeight: 56, alignment: .leading).contentShape(Rectangle()) }.buttonStyle(.plain).accessibilityElement(children: .combine).accessibilityAddTraits(.isButton)
     }
 }
 

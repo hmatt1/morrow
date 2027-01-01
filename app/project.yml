@@ -11,7 +11,14 @@ targets:
   Morrow:
     type: application
     platform: iOS
-    sources: [Morrow]
+    sources: [Morrow, Shared]
     configFiles: { Debug: App.xcconfig, Release: App.xcconfig }
-    dependencies: [{ package: MorrowCore }, { package: MorrowBeasts }]
+    dependencies: [{ package: MorrowCore }, { package: MorrowBeasts }, { target: BeastsWidget }]
     scheme: {}
+  # What is seen of it on the home screen. It reads what the app has put down in the folder of their group, and nothing else.
+  BeastsWidget:
+    type: app-extension
+    platform: iOS
+    sources: [Widget, Shared, { path: Morrow/Fonts, excludes: [OFL.txt] }]
+    configFiles: { Debug: Widget/Widget.xcconfig, Release: Widget/Widget.xcconfig }
+    dependencies: [{ package: MorrowCore }]

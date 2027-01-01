@@ -72,7 +72,7 @@ import MorrowCore
             screen = (try texture(format, [.renderTarget, .shaderRead], .private, "mirror"), try texture(depthFormat, .renderTarget, Self.passing, "depth of the mirror"))
         }
         let d = MTLRenderPassDescriptor(), c = d.colorAttachments[0]!, z = d.depthAttachment!
-        c.texture = screen!.color; c.loadAction = .clear; c.clearColor = MTLClearColorMake(0, 0, 0, 0); c.storeAction = .store; z.texture = screen!.depth; z.loadAction = .clear; z.clearDepth = 1; z.storeAction = .dontCare
+        c.texture = screen!.color; c.loadAction = .clear; c.clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0); c.storeAction = .store; z.texture = screen!.depth; z.loadAction = .clear; z.clearDepth = 1; z.storeAction = .dontCare
         guard let e = commands.makeRenderCommandEncoder(descriptor: d) else { throw Renderer.Trouble("no pass for the mirror") }
         e.label = "mirror"; return (e, now.buffer, now.mirror)
     }

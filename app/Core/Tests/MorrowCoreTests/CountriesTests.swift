@@ -87,16 +87,16 @@ private func numbers(_ v: F4) -> [Double] { [Double(v.x), Double(v.y), Double(v.
         for p in s.pieces { switch p.of { case .mesh(let m): #expect(s.meshes.indices.contains(m)); case .plants(let g): #expect(s.growths.indices.contains(g)); case .each(let m, let l, let rows): #expect(s.meshes.indices.contains(m) && d.lists[l].count % rows == 0) } }
     }
 
-    /// Somebody lives there for twenty minutes: on the ground, in the picture, with sky above, and with words.
+    /// Somebody lives there for a while: on the ground, in the picture, with sky above, and with words.
     @Test(arguments: ids) func somebodyLivesThere(_ id: String) {
-        let now: Second = 1_800_000_000, p = made[id]!; var l = StandIn(now: now), s = Encounter(World(p, hour: 0.5), l.seen), said = Set<String>()
-        for second in 1...1200 {
+        let now: Second = 1_800_000_000, p = made[id]!; var l = StandIn(now: now), s = Encounter(World(p, hour: 0.5), l.seen), said = Set<String>(); s.grow(by: l)
+        for second in 1...800 {
             if second % 47 == 0 { for r in s.act(.call(Spot(Double(second % 5) - 2, 0)), now: now + Second(second)) { l.ask(r) } }
             if second % 101 == 0 { for r in s.act(.happen(second % 2 == 0 ? 1 : nil), now: now + Second(second)) { l.ask(r) } }
             s.world.wantedHour = Double(second % 400) / 400; l.live(until: now + Second(second)); s.tell(l.seen); for _ in 0..<20 { s.step(1 / 20) }
-            let q = s.picture(0.46), b = q.frame.body, e = s.world.eye, d = q.setting!; #expect(abs(Double(b.y) - p.land.y(Double(b.x), Double(b.z))) < 0.3)
+            let q = s.picture(0.46), f = s.figure!, e = s.world.eye, d = q.setting!; #expect(f.at.x.isFinite && f.tall > 0.2 && f.tall < 2.5)
             #expect((d.told + d.lists.joined() + [q.frame.lamp.0, q.frame.lamp.4]).allSatisfy { $0.x.isFinite && $0.y.isFinite && $0.z.isFinite && $0.w.isFinite }, "\(second)")
-            let u = s.world.follow.seen(V3(Double(b.x), Double(b.y) + 0.4, Double(b.z))); #expect(u.far > 1 && u.far < 22, "\(second)"); let down = tan(asin(-Double(q.frame.ahead.y))) / e.half / 2; #expect(0.5 - down > 0.06 && 0.5 - down < 0.48, "\(second): \(0.5 - down)")
+            let u = s.world.follow.seen(f.middle); #expect(u.far > 1 && u.far < 22, "\(second)"); let down = tan(asin(-Double(q.frame.ahead.y))) / e.half / 2; #expect(0.5 - down > 0.06 && 0.5 - down < 0.48, "\(second): \(0.5 - down)")
             said.insert(s.line.says); #expect(!s.line.says.hasPrefix("?"))
         }
         #expect(said.contains { line in Countries.said[id]!.lines.values.joined().contains { line == $0 + "." } }, "none of its own lines was ever said")

@@ -20,14 +20,12 @@ public struct Moment: Codable, Sendable {
 public struct Cast: Sendable {
     public init() {}
     /// How the camera looks. near: how far off it is. rise: how much higher than whom it looks at. side: from where, a heading. aside: how far the
-    /// eye has moved to its right, so that nobody is cut off.
-    struct Lens: Sendable { var near = 7.4, pitch = 0.07, slack = 0.52, lead = 0.38, rise = 0.8, side = 0.0, aside = 0.0 }
-    /// Somebody, between two of their poses. lid: how open the eyes are. hop: how high off the ground.
-    struct Body: Sendable { var at = V3.zero, heading = 0.0, from = 0, to = 0, blend = 0.0, lid = 1.0, hop = 0.0 }
+    /// eye has moved to its right, so that nobody is cut off. sky: how far it may look further up so that there is sky in the picture.
+    struct Lens: Sendable { var near = 7.4, pitch = 0.07, slack = 0.52, lead = 0.38, rise = 0.8, side = 0.0, aside = 0.0, sky = 0.23 }
     struct Prop: Sendable { var kind: String, at: V3, turn = Turn(), size: Double }
     /// The middle of whom we look at, how wide they are for the grass before them, and how far the small shadow map reaches.
     var focus = V3.zero, speed = 0.0, heading = 0.0, wide = 0.48, reach = 1.1
-    var lens = Lens(), body: Body?, props: [Prop] = []
+    var lens = Lens(), props: [Prop] = []
     /// What moves plants aside, and what presses them down: x, z, how wide.
     var push: [SIMD4<Double>] = [], press: [(Double, Double, Double)] = []
     /// How they feel, how tall they are, and where on their back a bird would sit.
@@ -67,7 +65,7 @@ public struct World: Sendable {
         self.init(place, hour: m.hour); moment = m; air = nil; cloth = nil; planting.near = 0 // the web version has no closer blades
         for _ in 0...Int((m.seconds * 60).rounded()) { wind.step(1 / 60); t += 1 / 60 }
         for i in stride(from: 0, to: m.pressed.count, by: 2) { tracks.set(m.pressed[i], UInt8(m.pressed[i + 1])) }
-        wind.push = m.push.map { SIMD4($0) }; cast.props = [.init(kind: "Ball", at: V3(m.ball), turn: Turn(SIMD4(m.turn)), size: m.radius)]; follow.show(m)
+        wind.push = m.push.map { SIMD4($0) }; cast.props = [.init(kind: "ThingKind_Ball", at: V3(m.ball), turn: Turn(SIMD4(m.turn)), size: m.radius)]; follow.show(m)
         setting?.scenery.stand(m.here ?? [:])
     }
 
@@ -84,8 +82,6 @@ public struct World: Sendable {
     mutating func ring(_ x: Double, _ z: Double, _ strength: Double) {
         guard let w = place.water, place.land.y(x, z) < w else { return }; rings[nextRing % 10] = [x, z, 0, strength]; nextRing += 1
     }
-    /// The eye stays where it has been put.
-    private var fixed = false
     /// It is that hour at once.
     mutating func at(_ h: Double) { hour = h; wantedHour = h }
     public var eye: Eye { follow.eye }
@@ -106,7 +102,7 @@ public struct World: Sendable {
         let a = around(dt); setting?.scenery.step(a)
     }
     private func around(_ dt: Double = 0) -> Around {
-        var a = Around(wind: wind, land: place.land); a.dt = dt; a.t = t; a.hour = hour; a.eye = follow.eye; a.at = cast.focus; a.speed = cast.speed; a.heading = cast.heading; a.doing = cast.doing; a.fear = cast.afraid; a.ball = cast.props.first { $0.kind == "Ball" }?.at; return a
+        var a = Around(wind: wind, land: place.land); a.dt = dt; a.t = t; a.hour = hour; a.eye = follow.eye; a.at = cast.focus; a.speed = cast.speed; a.heading = cast.heading; a.doing = cast.doing; a.fear = cast.afraid; if moment == nil { a.size = cast.tall }; a.ball = cast.props.first { $0.kind == "ThingKind_Ball" }?.at; return a
     }
     /// Out of the way of stones, trees and water.
     func free(_ x: Double, _ z: Double, _ r: Double) -> (x: Double, z: Double) {
@@ -132,9 +128,13 @@ public struct World: Sendable {
         for i in 0..<5 { warm[i] += ((i == hot ? 1 : 0) - warm[i]) * (1 - exp(-dt * (i == hot ? 1.6 : 0.5))) }
     }
 
+    /// The country alone, as somebody sees it who has just come: for a picture of it.
+    public mutating func still(_ aspect: Double) -> Picture {
+        let s = place.spots["PlaceKind_Clearing"]!; fit(aspect); var c = Cast(); c.focus = V3(s.x, place.land.y(s.x, s.z) + 0.5, s.z); c.lens = .init(near: 6.5, rise: 0.9, side: place.side); calm = true; for _ in 0..<60 { step(1 / 30, c) }; var p = picture(aspect); p.shade = true; return p
+    }
     /// What is to be drawn now, for a picture of this breadth over its height.
     public mutating func picture(_ aspect: Double) -> Picture {
-        if moment == nil, !fixed { follow.fit(aspect) }
+        if moment == nil { follow.fit(aspect) }
         if colors?.hour != hour { colors = (hour, place.country.at(hour)) }
         let eye = follow.eye, c = place.country, sun = c.sun(hour); var p = Picture(), f = Frame()
         let hung = moment == nil && cast.hangs ? cloth : nil
@@ -163,24 +163,15 @@ public struct World: Sendable {
         if let air { p.birds = air.drawnBirds(hour); p.seeds = air.drawnSeeds(eye.at); if !p.birds.isEmpty { items.append(Item(.birds, place.props["Bird"])) }; items.append(Item(.seeds, place.props["Seed"])) }
         return items
     }
-    /// Something by itself, lit by day, with nothing round it: for the hand and for portraits. middle and high: what of it is in the picture.
-    func cutout(_ c: Cast, middle: V3, high: Double, yaw: Double, pitch: Double, aspect: Double) -> Picture {
-        var w = self; w.hour = 0; w.wantedHour = 0; w.colors = nil; w.cast = c; w.cast.focus = middle; w.cast.reach = high; w.air = nil; w.cloth = nil; w.shadeAt = nil; w.fixed = true
-        var e = Eye(); let a = yaw + w.place.side, d = high / 2 / tan(8 * .pi / 180); e.look(from: middle + V3(sin(a) * cos(pitch), sin(pitch), cos(a) * cos(pitch)) * d, to: middle); e.fov = 16; e.aspect = aspect; w.follow.put(e)
-        var p = w.picture(aspect); p.items.removeAll { $0.shadow != .living }; p.plants = []; p.fresh = []; p.tracks = nil; p.shade = true; p.frame.air_clouds.x = 9999; p.frame.air_clouds.w = 0; return p
-    }
     /// Those in the cast, as the shaders want them, and the list of what to draw for them.
     private func props(_ f: inout Frame) -> [Item] {
         var at = [F4](repeating: .zero, count: Cast.most), turn = [F4](repeating: [0, 0, 0, 1], count: Cast.most), items: [Item] = []
         let bird = air?.sat.map { Cast.Prop(kind: "Sitting", at: $0, turn: air!.looks(cast.heading), size: 1) }
         for (i, p) in (cast.props.prefix(Cast.most - 1) + (bird.map { [$0] } ?? [])).enumerated() {
             guard let mesh = place.props[p.kind] else { continue }
-            at[i] = four(p.at, p.size); turn[i] = F4(p.turn.v); items.append(Item(p.kind == "Ball" ? .ball : .prop, mesh, shadow: .living, slot: i))
+            at[i] = four(p.at, p.size); turn[i] = F4(p.turn.v); items.append(Item(p.kind == "ThingKind_Ball" ? .ball : .prop, mesh, shadow: .living, slot: i))
         }
         f.prop = (at[0], at[1], at[2], at[3], at[4], at[5]); f.prop_turn = (turn[0], turn[1], turn[2], turn[3], turn[4], turn[5])
-        if let b = cast.body {
-            f.body = four(b.at + V3(0, b.hop, 0), b.heading); f.body_pose = F4(Float(b.from), Float(b.to), Float(b.blend), Float(b.lid)); items.append(Item(.body, shadow: .living))
-        }
         return items
     }
     private func four(_ v: V3, _ w: Double) -> F4 { F4(Float(v.x), Float(v.y), Float(v.z), Float(w)) }

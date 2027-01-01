@@ -35,8 +35,6 @@ struct Load: Sendable {
     /// And what has another shape each time: first the cloth, then seeds, then birds.
     private let moving: [any MTLBuffer]
     private static let seedsAt = 12288, birdsAt = 14336, movingLength = 16384
-    /// Somebody, who is the same in every country.
-    private let body: (skin: any MTLBuffer, poses: any MTLBuffer, indices: any MTLBuffer, count: Int, many: Int)
     /// What only one country has.
     private let scenes: Scenes
     /// Whoever lives there.
@@ -61,8 +59,6 @@ struct Load: Sendable {
         func map(_ size: Int, _ name: String) throws -> any MTLTexture { try Self.empty(device, Self.depthFormat, size, size, [.renderTarget, .shaderRead], .private, name: name) }
         shade = try map(World.shadeSize, "shadow of the country"); own = try map(World.ownSize, "shadow of who lives there")
         func buffers(_ length: Int) throws -> [any MTLBuffer] { try (0...Self.atOnce).map { _ in guard let b = device.makeBuffer(length: length, options: .storageModeShared) else { throw Trouble("no memory") }; return b } }
-        func kept(_ d: [UInt8]) throws -> any MTLBuffer { guard let b = d.withUnsafeBytes({ device.makeBuffer(bytes: $0.baseAddress!, length: $0.count, options: .storageModeShared) }) else { throw Trouble("no memory") }; return b }
-        let pip = StandInBody.pip; body = (try kept(pip.still), try kept(pip.moving), try kept(pip.index), pip.indices, pip.corners)
         // One more than are on their way at once, for a picture that is drawn beside them, such as a portrait.
         told = try buffers(MemoryLayout<Frame>.stride); steps = try buffers(Tracks.n * Tracks.n * 2); moving = try buffers(Self.movingLength)
         scenes = try Scenes(device, library, Self.format, Self.depthFormat, atOnce: Self.atOnce + 1)
@@ -134,7 +130,6 @@ struct Load: Sendable {
         case .water: ("land_corner", "water")
         case .ball: ("ball_corner", "ball")
         case .prop: ("prop_corner", "paper")
-        case .body: ("body_corner", "body")
         case .cloth: ("cloth_corner", "cloth")
         case .seeds: ("seed_corner", "seed")
         case .birds: ("bird_corner", "bird")
@@ -182,7 +177,6 @@ struct Load: Sendable {
         try scenes.cast(who, e)
         if who == .living { try creatures.cast(e) }
         for item in p.items where item.shadow == who {
-            if item.surface == .body { e.setRenderPipelineState(try look("body_shadow", nil)); drawBody(e); continue }
             guard let m = item.mesh.map({ here.meshes[$0] }) else { continue }
             var slot = UInt32(item.slot); e.setVertexBytes(&slot, length: 4, index: 3)
             e.setRenderPipelineState(try look(item.surface == .ball || item.surface == .prop ? "prop_shadow" : item.surface == .crown ? "crown_shadow" : "paper_shadow", nil))
@@ -190,14 +184,9 @@ struct Load: Sendable {
         }
     }
 
-    private func drawBody(_ e: any MTLRenderCommandEncoder) {
-        var many = UInt32(body.many); e.setVertexBytes(&many, length: 4, index: 3); e.setVertexBuffer(body.skin, offset: 0, index: 0); e.setVertexBuffer(body.poses, offset: 0, index: 2)
-        e.drawIndexedPrimitives(type: .triangle, indexCount: body.count, indexType: .uint16, indexBuffer: body.indices, indexBufferOffset: 0)
-    }
-
     private func paint(_ p: Picture, into to: any MTLTexture, _ s: Screen, _ here: Here, _ frame: any MTLBuffer, _ commands: any MTLCommandBuffer, clear: Bool) throws {
         let d = MTLRenderPassDescriptor(), c = d.colorAttachments[0]!, z = d.depthAttachment!
-        c.clearColor = MTLClearColorMake(0, 0, 0, clear ? 0 : 1)
+        c.clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: clear ? 0 : 1)
         c.texture = s.color; c.resolveTexture = to; c.loadAction = .clear; c.storeAction = .multisampleResolve
         z.texture = s.depth; z.loadAction = .clear; z.clearDepth = 1; z.storeAction = .dontCare
         guard let e = commands.makeRenderCommandEncoder(descriptor: d) else { throw Trouble("no pass for the picture") }
@@ -229,8 +218,6 @@ struct Load: Sendable {
                     var first = UInt32(r.start); e.setVertexBytes(&first, length: 4, index: 3)
                     e.drawIndexedPrimitives(type: .triangle, indexCount: m.count, indexType: .uint32, indexBuffer: m.indices, indexBufferOffset: 0, instanceCount: r.count)
                 }
-            case .body:
-                e.setCullMode(.none); drawBody(e)
             case .cloth, .seeds, .birds:
                 guard let m = item.mesh.map({ here.meshes[$0] }) else { continue }
                 e.setCullMode(.none); e.setVertexBuffer(item.surface == .cloth ? moving[turn] : m.corners, offset: 0, index: 0); if item.surface != .cloth { e.setVertexBuffer(moving[turn], offset: item.surface == .seeds ? Self.seedsAt : Self.birdsAt, index: 2) }

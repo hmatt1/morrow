@@ -52,12 +52,10 @@ public struct Frame: Sendable {
     public var prop = (F4.zero, F4.zero, F4.zero, F4.zero, F4.zero, F4.zero), prop_turn = (F4.zero, F4.zero, F4.zero, F4.zero, F4.zero, F4.zero)
     /// Rings on the water: x, z, how old, how strong.
     public var ring = (F4.zero, F4.zero, F4.zero, F4.zero, F4.zero, F4.zero, F4.zero, F4.zero, F4.zero, F4.zero)
-    /// Somebody: where they stand and which way they face, and between which two poses they are, how far, and how open their eyes are.
-    public var body = F4.zero, body_pose = F4.zero
 }
 
 /// A kind of surface: each has one way to be drawn.
-public enum Surface: Int, Sendable, CaseIterable { case windGround, heathGround, ridge, paper, crown, water, ball, grass, sky, clouds, prop, body, cloth, seeds, birds }
+public enum Surface: Int, Sendable, CaseIterable { case windGround, heathGround, ridge, paper, crown, water, ball, grass, sky, clouds, prop, cloth, seeds, birds }
 
 /// Something to be drawn. What it is made of lies in the place's `meshes`; plants, sky and clouds have none.
 public struct Item: Sendable {

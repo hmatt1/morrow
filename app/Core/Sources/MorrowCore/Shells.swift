@@ -1,28 +1,28 @@
 // What belongs to somebody and isn't their body: the egg and its shell in three pieces, how it hatches, and the flowers that come up where somebody
-// lay. Plain lists of numbers and plain arithmetic, without Metal; wild/pages/scene.js of the web version. CreatureRenderer draws them.
+// lay. Plain lists of numbers and plain arithmetic; wild/pages/scene.js of the web version. Morrow/CreatureRenderer.swift draws them.
 import Foundation
 import MorrowBeasts
 
 /// As the shaders read it: 32 bytes. inside: 1 on the pale inside of a shell.
-struct ShellCorner: Sendable { var x: Float, y: Float, z: Float, inside: Float, nx: Float, ny: Float, nz: Float, spare: Float = 0 }
-struct ShellMesh: Sendable { var corners: [ShellCorner] = [], indices: [UInt32] = [] }
+public struct ShellCorner: Sendable { public var x: Float, y: Float, z: Float, inside: Float, nx: Float, ny: Float, nz: Float, spare: Float = 0 }
+public struct ShellMesh: Sendable { public var corners: [ShellCorner] = [], indices: [UInt32] = [] }
 /// As the shaders read it: 52 bytes. high: how far up its stalk, for the wind.
-struct FlowerCorner: Sendable { var x: Float, y: Float, z: Float, nx: Float, ny: Float, nz: Float, r: Float, g: Float, b: Float, r2: Float, g2: Float, b2: Float, high: Float }
-struct FlowerMesh: Sendable { var corners: [FlowerCorner] = [], indices: [UInt32] = [] }
+public struct FlowerCorner: Sendable { public var x: Float, y: Float, z: Float, nx: Float, ny: Float, nz: Float, r: Float, g: Float, b: Float, r2: Float, g2: Float, b2: Float, high: Float }
+public struct FlowerMesh: Sendable { public var corners: [FlowerCorner] = [], indices: [UInt32] = [] }
 
 /// An egg, or a piece of it, in this picture: 144 bytes.
-struct EggRows: Sendable {
-    var x: SIMD4<Float>, y: SIMD4<Float>, z: SIMD4<Float>, lit: SIMD4<Float>, dim: SIMD4<Float>, blot: SIMD4<Float>, blotDim: SIMD4<Float>, high_seed_much_crack: SIMD4<Float>, more = SIMD4<Float>.zero
+public struct EggRows: Sendable {
+    public var x: SIMD4<Float>, y: SIMD4<Float>, z: SIMD4<Float>, lit: SIMD4<Float>, dim: SIMD4<Float>, blot: SIMD4<Float>, blotDim: SIMD4<Float>, high_seed_much_crack: SIMD4<Float>, more = SIMD4<Float>.zero
     init(_ s: Egg.Shell, _ m: Placing, crack: Float? = nil) {
         func row(_ i: Int) -> SIMD4<Float> { SIMD4(Float(m.x[i]), Float(m.y[i]), Float(m.z[i]), Float(m.at[i])) }
         x = row(0); y = row(1); z = row(2); lit = s.lit; dim = s.dim; blot = s.blot; blotDim = s.blotDim; high_seed_much_crack = SIMD4(s.high, s.seed, s.much, crack ?? s.crack)
     }
     /// An egg as it lies there.
-    init(_ e: Egg, swell: Double = 1, crack: Float? = nil) { self.init(e.shell, Placing(e.place) * Placing(scale: swell), crack: crack) }
+    public init(_ e: Egg, swell: Double = 1, crack: Float? = nil) { self.init(e.shell, Placing(e.place) * Placing(scale: swell), crack: crack) }
 }
 
 /// Three ways and a place: what turns, scales and moves.
-struct Placing: Sendable {
+public struct Placing: Sendable {
     typealias V = SIMD3<Double>
     var x = V(1, 0, 0), y = V(0, 1, 0), z = V(0, 0, 1), at = V.zero
     init() {}
@@ -36,11 +36,10 @@ struct Placing: Sendable {
     static func * (a: Placing, b: Placing) -> Placing { var o = Placing(); o.x = a.turn(b.x); o.y = a.turn(b.y); o.z = a.turn(b.z); o.at = a.turn(b.at) + a.at; return o }
 }
 
-private func cross(_ a: Placing.V, _ b: Placing.V) -> Placing.V { Placing.V(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x) }
 private func unit(_ v: Placing.V) -> Placing.V { let l = (v * v).sum().squareRoot(); return l > 0 ? v / l : v }
 
 extension ShellMesh {
-    init(_ e: Egg) { corners = e.corners.map { ShellCorner(x: $0.x, y: $0.y, z: $0.z, inside: 0, nx: $0.nx, ny: $0.ny, nz: $0.nz) }; indices = e.indices }
+    public init(_ e: Egg) { corners = e.corners.map { ShellCorner(x: $0.x, y: $0.y, z: $0.z, inside: 0, nx: $0.nx, ny: $0.ny, nz: $0.nz) }; indices = e.indices }
     /// How high the crack runs, -1 to 1, and its teeth.
     private static let crack = 0.58 * 2 - 1
     private static func tooth(_ a: Double) -> Double { let t = a * 2.4; return 0.07 * (abs(t - t.rounded(.down) - 0.5) * 4 - 1) }
@@ -48,7 +47,7 @@ extension ShellMesh {
     static let rim = (crack + 1) / 2
 
     /// Its shell in three, cut along the crack: both halves of what is below it, and the cap. All three lie as they lie in the egg.
-    static func pieces(_ e: Egg) -> (left: ShellMesh, right: ShellMesh, cap: ShellMesh) { (piece(e, 0, .pi, 18, cap: false), piece(e, .pi, .pi, 18, cap: false), piece(e, 0, .pi * 2, 36, cap: true)) }
+    public static func pieces(_ e: Egg) -> (left: ShellMesh, right: ShellMesh, cap: ShellMesh) { (piece(e, 0, .pi, 18, cap: false), piece(e, .pi, .pi, 18, cap: false), piece(e, 0, .pi * 2, 36, cap: true)) }
     private static func piece(_ e: Egg, _ from: Double, _ arc: Double, _ N: Int, cap: Bool) -> ShellMesh {
         let h = Double(e.shell.high), w = h * 0.39, M = 8; var m = ShellMesh(), p: [Placing.V] = []
         for inner in [1.0, 0.93] { for j in 0...M { for i in 0...N {
@@ -78,24 +77,24 @@ private struct Swing: Sendable {
 ///     h.step(dt, head: seen of the newborn, ground)             // every picture. The newborn is there from `.out` on, at `h.at`, heading `h.heading`
 ///     h.young                                                   // what it does then, and for how long it has: for `Now`
 ///     h.parts                                                   // what is to be drawn: the whole egg, or its three pieces
-struct Hatching: Sendable {
-    enum Moment: Sendable { case cracks, out, there }
-    enum Part: Sendable { case whole, left, right, cap }
+public struct Hatching: Sendable {
+    public enum Moment: Sendable { case cracks, out, there }
+    public enum Part: Sendable { case whole, left, right, cap }
     /// A fluffy newborn is larger than its egg, so the egg is drawn a little larger while it opens.
     static let swell = 1.2
-    private(set) var age = 0.0
-    private(set) var parts: [(part: Part, rows: EggRows)] = []
-    let at: SIMD3<Double>, heading: Double
+    public private(set) var age = 0.0
+    public private(set) var parts: [(part: Part, rows: EggRows)] = []
+    public let at: SIMD3<Double>, heading: Double
     private var egg: Egg, rx = Swing(0, 1.7, 0.13), rz = Swing(0, 1.7, 0.13), hop = Swing(0, 3, 0.4), fall = Swing(0, 1.1, 0.5), hat: (p: SIMD3<Double>, v: SIMD3<Double>, turned: Double)?
-    var moment: Moment { age < 2.2 ? .cracks : age < 4.2 ? .out : .there }
+    public var moment: Moment { age < 2.2 ? .cracks : age < 4.2 ? .out : .there }
 
-    init(_ egg: Egg, toward eye: SIMD3<Double>) { self.egg = egg; at = egg.at; heading = atan2(eye.x - egg.at.x, eye.z - egg.at.z) + 0.25 }
+    public init(_ egg: Egg, toward eye: SIMD3<Double>) { self.egg = egg; at = egg.at; heading = atan2(eye.x - egg.at.x, eye.z - egg.at.z) + 0.25 }
 
     /// What the newborn does, and for how long already. Nil before it is there.
-    var young: (doing: Doing?, age: Double, joy: Double)? { let s = age - 2.2; if s < 0 { return nil }; return s < 1.9 ? (nil, s, 0) : s < 3.3 ? (.shake, s - 1.9, 0) : s < 6.2 ? (nil, s - 3.3, 0) : (.greet, s - 3.3, 0.5) }
+    public var young: (doing: Doing?, age: Double, joy: Double)? { let s = age - 2.2; if s < 0 { return nil }; return s < 1.9 ? (nil, s, 0) : s < 3.3 ? (.shake, s - 1.9, 0) : s < 6.2 ? (nil, s - 3.3, 0) : (.greet, s - 3.3, 0.5) }
 
     /// head: where the newborn's head has gone from how it is at rest, as a bone has it, with its middle at rest and its radius.
-    mutating func step(_ dt: Double, head: (bone: Rows, middle: SIMD4<Float>)?, _ ground: Ground) {
+    public mutating func step(_ dt: Double, head: (bone: Rows, middle: SIMD4<Float>)?, _ ground: Ground) {
         let was = age; age += dt; let h = Double(egg.shell.high) * Self.swell
         if age < 2.2 {
             let q = age / 2.2, beat = { (t: Double) in Int(t * (2 + q * 5)) }
@@ -122,14 +121,14 @@ struct Hatching: Sendable {
 
 extension Grown {
     /// Which bone carries the head: the one that holds alone what lies farthest in it.
-    var headBone: Int { solid.corners.max { $0.head * $0.weights.x < $1.head * $1.weights.x }.map { Int($0.bones.x) } ?? 0 }
+    public var headBone: Int { solid.corners.max { $0.head * $0.weights.x < $1.head * $1.weights.x }.map { Int($0.bones.x) } ?? 0 }
 }
 
 extension FlowerMesh {
     /// Flowers in the two colors somebody had, thick where it lay and thinner round it. line: its outline as it slept, as x, z and how broad.
     /// The egg it once was knows its two colors. The same seed gives the same flowers, so they stay as they are. high: see below.
-    init(_ egg: Egg, along line: [SIMD3<Double>], high: Double = 1, many: Int = 120, seed: UInt32 = 5, _ ground: Ground) {
-        var r = Chance(seed); let e = egg.shell, stalk = (light(0x7fae4c), light(0x2f6f5c)), pale = (light(0xfff1cf), light(0xe2a88e)), gold = (light(0xffd25a), light(0xd9713c))
+    public init(_ egg: Egg, along line: [SIMD3<Double>], high: Double = 1, many: Int = 120, seed: UInt32 = 5, _ ground: Ground) {
+        var r = MorrowBeasts.Chance(seed); let e = egg.shell, stalk = (light(0x7fae4c), light(0x2f6f5c)), pale = (light(0xfff1cf), light(0xe2a88e)), gold = (light(0xffd25a), light(0xd9713c))
         typealias V = SIMD3<Double>; typealias Two = (SIMD3<Float>, SIMD3<Float>)
         func rgb(_ c: SIMD4<Float>) -> SIMD3<Float> { SIMD3(c.x, c.y, c.z) }
         let colors: [Two] = [(rgb(e.lit), rgb(e.dim)), (rgb(e.blot), rgb(e.blotDim))]; var all: [FlowerCorner] = []
@@ -154,7 +153,7 @@ extension FlowerMesh {
 }
 extension FlowerMesh {
     /// Smaller flowers for somebody small, so that they don't hide where it lay: 1 is for somebody as large as Umber.
-    static func high(_ g: Grown) -> Double { min(1, max(0.45, g.size / 1.1)) }
+    public static func high(_ g: Grown) -> Double { min(1, max(0.45, g.size / 1.1)) }
 }
 /// A color as light.
 private func light(_ rgb: UInt32) -> SIMD3<Float> { func c(_ s: UInt32) -> Float { let x = Double((rgb >> s) & 255) / 255; return Float(x < 0.04045 ? x / 12.92 : pow((x + 0.055) / 1.055, 2.4)) }; return SIMD3(c(16), c(8), c(0)) }

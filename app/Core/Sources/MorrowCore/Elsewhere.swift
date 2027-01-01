@@ -5,4 +5,6 @@ public struct Elsewhere: Codable, Sendable, Identifiable {
     /// Its colors at the hour when it is best seen.
     public let colors: [String: String]
     public static let all: [Elsewhere] = Country.read("elsewhere")
+    /// It is there, and not only its colors: one can look into it and go there.
+    public var isThere: Bool { Countries.whole.contains(id) }
 }

@@ -1,5 +1,5 @@
 // What lies in the hand, as shapes: few planes, two tones, nothing printed on them. Soft is round, hard is cut in planes. wild/pages/things.js of
-// the web version. They take the place of the first drafts in Shapes.swift, and are as large and lie as those do: about 2 wide, fruit and cheese round
+// the web version. They are about 2 wide, fruit and cheese round
 // their middle, and everything else standing on 0. The ball is drawn by its own shader, and isn't here.
 import Foundation
 

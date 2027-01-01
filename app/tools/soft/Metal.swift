@@ -81,14 +81,16 @@ struct NotThere: Error, CustomStringConvertible { let description: String }
 final class Memory: MTLBuffer { let length: Int, p: UnsafeMutableRawPointer; var label: String?; init(_ n: Int) { must(n > 0, "a buffer of no length"); length = n; p = .allocate(byteCount: n, alignment: 256); memset(p, 0, n) }; deinit { p.deallocate() }; func contents() -> UnsafeMutableRawPointer { p } }
 final class Picture: MTLTexture {
     let width, height, samples, levels: Int, pixelFormat: MTLPixelFormat, mode: MTLStorageMode, usage: MTLTextureUsage; var label: String?
-    /// Colors as bytes, depths and everything that is read as floats.
+    /// Colors as bytes, depths and everything that is read as floats. What is drawn and then read has both (`readable`).
     let bytes: UnsafeMutablePointer<UInt8>?, floats: [UnsafeMutablePointer<Float>], seen: UnsafeMutablePointer<SoftPicture>
     init(_ d: MTLTextureDescriptor) {
         width = d.width; height = d.height; samples = d.sampleCount; levels = d.mipmapLevelCount; pixelFormat = d.pixelFormat; mode = d.storageMode; usage = d.usage; let n = width * height * samples, isColor = d.pixelFormat == .bgra8Unorm
         bytes = isColor ? .allocate(capacity: n * 4) : nil; seen = .allocate(capacity: 1); var s = SoftPicture(); s.w = Int32(d.width); s.h = Int32(d.height); s.levels = Int32(d.mipmapLevelCount); var l: [UnsafeMutablePointer<Float>] = []
-        if !isColor { for k in 0..<levels { let m = max(1, width >> k) * max(1, height >> k) * samples * (d.pixelFormat == .depth32Float ? 1 : 4), q = UnsafeMutablePointer<Float>.allocate(capacity: m); q.initialize(repeating: 0, count: m); l.append(q); withUnsafeMutableBytes(of: &s.level) { $0.bindMemory(to: UnsafePointer<Float>?.self)[k] = UnsafePointer(q) } } }
+        if !isColor || (d.usage.contains(.shaderRead) && samples == 1) { for k in 0..<levels { let m = max(1, width >> k) * max(1, height >> k) * samples * (d.pixelFormat == .depth32Float ? 1 : 4), q = UnsafeMutablePointer<Float>.allocate(capacity: m); q.initialize(repeating: 0, count: m); l.append(q); withUnsafeMutableBytes(of: &s.level) { $0.bindMemory(to: UnsafePointer<Float>?.self)[k] = UnsafePointer(q) } } }
         floats = l; seen.initialize(to: s)
     }
+    /// It has been drawn: now it can be read as well.
+    func readable() { guard let b = bytes, let f = floats.first else { return }; for i in 0..<(width * height) { f[i * 4] = Float(b[i * 4 + 2]) / 255; f[i * 4 + 1] = Float(b[i * 4 + 1]) / 255; f[i * 4 + 2] = Float(b[i * 4]) / 255; f[i * 4 + 3] = Float(b[i * 4 + 3]) / 255 } }
     deinit { bytes?.deallocate(); floats.forEach { $0.deallocate() }; seen.deallocate() }
     func put(_ from: UnsafeRawPointer, _ row: Int, _ r: MTLRegion, _ level: Int) {
         let w = max(1, width >> level), to = floats[level]; var line = [Float](repeating: 0, count: r.size.width * 4)
@@ -161,7 +163,7 @@ final class Painter: MTLRenderCommandEncoder {
     func pushDebugGroup(_: String) {}
     func popDebugGroup() {}
     func endEncoding() {
-        must(!over, "a pass that ends twice"); over = true
+        must(!over, "a pass that ends twice"); over = true; color?.readable()
         guard let c = color, let to = pass.colorAttachments[0]!.resolveTexture as! Picture? else { return }
         must(pass.colorAttachments[0]!.storeAction == .multisampleResolve, "nothing is resolved"); must(to.width == c.width && to.height == c.height, "resolved into another size")
         let a = c.bytes!, b = to.bytes!, s = samples; for i in 0..<(c.width * c.height) { for j in 0..<4 { var v = s / 2; for k in 0..<s { v += Int(a[(i * s + k) * 4 + j]) }; b[i * 4 + j] = UInt8(v / s) } }

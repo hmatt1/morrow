@@ -59,6 +59,8 @@ public struct Place: Sendable {
     public internal(set) var setting: Setting?
     /// What nobody goes through: x, z, radius.
     var blocks: [V3] = []
+    /// Dark leaves that hang high: where, and how far they reach to each side and up. Words in the sky can't be read before them.
+    var crown: [(at: V3, wide: Double, high: Double)] = []
     var center = (0.0, 0.0), sky = (0.0, 0.0), band = 0.17, disc = 1.0, pale = 0.14, side = 0.0
 
     /// Tests ask for the crust of the heath alone.
@@ -112,6 +114,7 @@ public struct Place: Sendable {
         let crown: [(t: Double, x: Double, y: Double, z: Double, r: Double)] = [(1, 0.3, 0.2, 0, 0.95), (1, 1.35, 0.1, 0.3, 0.85), (0.85, 0.9, 0.45, -0.5, 0.8), (1, 2.3, -0.12, 0.05, 0.62),
             (0.72, 2.3, 0.45, 0.7, 0.62), (0.72, 3, 0.42, 0.75, 0.42), (0.9, -0.35, 0.35, 0.35, 0.62), (0.44, 2, 0.42, 0.1, 0.42)]
         p.add(.crown, .together(crown.map { Mesh.sphere(1, 18, 12).two("#2f9a7c", "#1b5a63", at: bend($0.t) + V3($0.x, $0.y, $0.z), turnZ: 0.1, size: V3($0.r * 1.5, $0.r * 0.62, $0.r * 0.95)) }), shadow: .still)
+        p.crown = crown.map { (bend($0.t) + V3($0.x, $0.y, $0.z), $0.r * 1.5, $0.r * 0.75) }
         p.add(.water, .disc(r: 11, at: V3(tarn.x, tarn.level, tarn.z))); p.water = tarn.level
         p.line = (bend(0.42) + V3(0.95, 0.02, -0.1), bend(0.44) + V3(1.95, 0.12, 0.1))
 
@@ -152,7 +155,7 @@ public struct Place: Sendable {
 
     /// Solid things first, then the sky behind them, then clouds, which say their own depth.
     private mutating func finish(_ list: [[Double]], grass: Bool) {
-        for (kind, mesh) in Mesh.things + Mesh.gifts + [("Cloth", .sheet(Cloth.n)), ("Seed", .seed), ("Bird", .bird), ("Sitting", .sitting), ("Egg", .egg)] { props[kind] = meshes.count; meshes.append(mesh) }
+        for (kind, mesh) in Mesh.things + Mesh.gifts + [("Cloth", .sheet(Cloth.n)), ("Seed", .seed), ("Bird", .bird), ("Sitting", .sitting)] { props[kind] = meshes.count; meshes.append(mesh) }
         if grass { after.append(Item(.grass)) }
         after += [Item(.sky), Item(.clouds)]
         // Heaps of balls with a flat floor. Each: where round us, how far, how high, how broad, how tall.
