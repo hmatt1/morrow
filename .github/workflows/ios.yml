@@ -29,6 +29,8 @@ jobs:
 
       - name: Make the project
         id: project
+        env:
+          PROFILE: ${{ inputs.upload && secrets.IOS_PROFILE_APP_BASE64 || '' }}
         run: |
           set -o pipefail
           XCODE=$(xcodebuild -version); echo "$XCODE"
@@ -38,6 +40,13 @@ jobs:
           curl -sSfL -o "$RUNNER_TEMP/xcodegen.zip" "https://github.com/yonaskolb/XcodeGen/releases/download/$XCODEGEN/xcodegen.zip"
           echo "$XCODEGEN_SHA  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
           unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
+          # The widget needs the group that it shares with the app, which only its owner can make at Apple. Without it in the profile the app goes alone
+          GROUP=$(sed -n 's/^APP_GROUP = //p' app/App.xcconfig); echo "WIDGET=yes" >> "$GITHUB_ENV"
+          if [ -n "$PROFILE" ] && ! printf '%s' "$PROFILE" | openssl base64 -d -A | LC_ALL=C grep -qaF "<string>$GROUP</string>"; then
+            echo "::warning::Apple doesn't know $GROUP yet, so this build has no widget"; echo "WIDGET=no" >> "$GITHUB_ENV"
+            sed -i '' 's/, { target: BeastsWidget }//' app/project.yml; ! grep -q 'target: BeastsWidget' app/project.yml
+            sed -i '' '/^CODE_SIGN_ENTITLEMENTS = /d' app/App.xcconfig
+          fi
           "$RUNNER_TEMP/xcodegen/bin/xcodegen" --spec app/project.yml
           plutil -lint app/Morrow.xcodeproj/project.pbxproj app/Morrow/Info.plist app/Morrow/PrivacyInfo.xcprivacy app/Morrow/Morrow.entitlements app/Widget/Info.plist app/Widget/Widget.entitlements
           setting() { sed -n "s/^$1 = //p" app/App.xcconfig; }
@@ -188,6 +197,7 @@ jobs:
             -archivePath app.xcarchive CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" > build.log 2>&1 \
             || { grep -E "error:|FAILED" build.log | sort -u | head -60; tail -30 build.log; exit 1; }
           test -f "app.xcarchive/Products/Applications/$PRODUCT_NAME.app/default.metallib"
+          [ "$WIDGET" = no ] || test -d "app.xcarchive/Products/Applications/$PRODUCT_NAME.app/PlugIns"
           # Nobody who only stands in goes to a phone: the owner gets a game, and not a mock-up. The finished app itself is asked who is in it
           IN="app.xcarchive/Products/Applications/$PRODUCT_NAME.app/$PRODUCT_NAME"
           LC_ALL=C grep -qa Household "$IN" || { echo "::error::There is no life in it (app/Life), or nobody can tell by its names any more"; exit 1; }
