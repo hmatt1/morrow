@@ -1,0 +1,290 @@
+"""Deciding: what a creature wants to do next (section 10)."""
+
+from __future__ import annotations
+
+import math
+from typing import Any
+
+from .acting import affords, are_kin, goes_to_other, has_room_for_a_partner, occupied_by, taken_by, ways_from
+from .book import Entry
+from .numbers import HOUR, exp2, gumbel
+from .rules import Look, Roles, Rules
+from .world import NOTHING, Handle
+
+
+class Mind:
+    """One creature as it thinks about what to do."""
+
+    def __init__(self, h: Handle, rules: Rules, second: int, me: int) -> None:
+        self.h, self.t, self.rules, self.book, self.second, self.me = h, h.t, rules, rules.book, second, me
+        self.look = Look(rules, h, second)
+        species = self.book[self.t["CreatureKind"][me]]
+        self.species, self.temper = species, self.book[species["temper"]] if species["temper"] else None
+        self.here = h.place_of(me)
+        self._pulls: dict[str, float] = {}
+        self._wants: dict[str, float] | None = None
+        self._known: dict[Any, tuple[float, float]] = {}
+
+    # ---- Whether it thinks at all ----
+
+    def thinks_now(self) -> bool:
+        if self.temper is None or self.t["CurrentIntent"][self.me]:
+            return False
+        if occupied_by(self.look, self.me):
+            return False  # whoever is held, fed or romped with has no hands free. FINDINGS:held
+        doing = self.t["CurrentActivity"][self.me]
+        began = self.something_began(doing)
+        if doing:
+            return began
+        return began or not self.waits()
+
+    def waits(self) -> bool:
+        """After something that Failed it waits before it tries again, and so it does when it was turned away. FINDINGS:retry"""
+        after = self.rules.world["retryAfterSeconds"]
+        for one in reversed(self.h.singleton("Occurrences").values()):
+            if one["second"] <= self.second - after:
+                return False
+            if one.get("startSecond") is None and one["participants"].get("doer") == self.me:
+                return True
+            if one.get("startSecond") is not None and one["participants"].get("doer") == self.me:
+                return False
+        return False
+
+    def something_began(self, doing: dict[str, Any] | None) -> bool:
+        """Whether something has just begun that it notices and that concerns it: done to it, a sign, or a happening. What others do by
+        themselves is none of its business, or two in one place would never let each other finish anything. FINDINGS:noticing-begin"""
+        if doing and self.book[doing["action"]]["dullsNoticing"] > 0.0:
+            return False
+        for one in self.h.singleton("HappeningsUnderWay").values():
+            if one["startSecond"] == self.second and one.get("happensIn") in (None, self.here) and self.book[one["happening"]]["emits"]:
+                return True
+        for agent, one in self.what_others_do():
+            if one["startSecond"] != self.second or self.h.place_of(agent) != self.here:
+                continue
+            if one["participants"].get("other") == self.me or self.book[one["action"]]["answeredWithinSeconds"] is not None:
+                return True
+        return False
+
+    def what_others_do(self) -> list[tuple[int, dict[str, Any]]]:
+        others = [who for who in (*self.h.world.alive("Creature"), *self.h.world.ids("Caretaker")) if who != self.me]
+        return [(who, self.t["CurrentActivity"][who]) for who in others if self.t["CurrentActivity"][who]]
+
+    # ---- Signs ----
+
+    def sign(self) -> tuple[str, int] | None:
+        """The latest sign it noticed that can still be answered, and who gave it (section 8, A sign)."""
+        found: list[tuple[int, int, str, int]] = []
+        for agent, one in self.what_others_do():
+            if self.noticed(one["action"], one["startSecond"], one["participants"], self.h.place_of(agent)):
+                found.append((one["startSecond"], one["serial"], one["action"], agent))
+        for one in reversed(self.h.singleton("Occurrences").values()):
+            if one["second"] < self.second - self.longest_sign():
+                break
+            if one.get("startSecond") is not None and self.noticed(
+                one["event"], one["startSecond"], one["participants"], one.get("happensIn")
+            ):
+                found.append((one["startSecond"], one["serial"], one["event"], one["participants"]["doer"]))
+        if not found:
+            return None
+        _, _, action, agent = max(found)
+        return action, agent
+
+    def longest_sign(self) -> int:
+        return max((a["answeredWithinSeconds"] or 0 for who in self.rules.actions.values() for a in who), default=0)
+
+    def noticed(self, action: str, start: int, roles: Roles, where: int | None) -> bool:
+        within = self.book[action].get("answeredWithinSeconds")
+        if within is None or start < self.second - within or roles.get("doer") == self.me:
+            return False
+        if where != self.here and roles.get("other") != self.me:
+            return False
+        for one in self.h.singleton("Occurrences").values() if start < self.second else ():
+            if (
+                one["participants"].get("doer") == self.me
+                and one.get("startSecond") is not None
+                and one["startSecond"] <= start < one["second"]
+            ):
+                if self.book[one["event"]].get("dullsNoticing"):
+                    return False
+        doing = self.t["CurrentActivity"][self.me]
+        return not (doing and doing["startSecond"] <= start and self.book[doing["action"]]["dullsNoticing"])
+
+    # ---- What it could do ----
+
+    def candidates(self, in_use_too: bool = False) -> list[tuple[Entry, Roles, int]]:
+        """Everything it could do, with whom and what, and how long it takes to get there. What somebody else is using it can't."""
+        look, t, world = self.look, self.t, self.h.world
+        ways = ways_from(look, self.rules, self.here)
+        share = look.product(self.rules.factors(self.species["travelScaledBy"]), self.me) if self.species["travelScaledBy"] else 1.0
+        far = {place: max(1, math.ceil(seconds * share)) if seconds else 0 for place, seconds in ways.items()}
+        others = [(who, self.h.place_of(who)) for who in (*world.alive("Creature"), *world.ids("Caretaker")) if who != self.me]
+        things = [thing for thing in world.alive("Thing") if self.h.place_of(thing) == self.here]
+        mine = {thing for thing in things if (t["Whereabouts"][thing] or NOTHING).get("heldBy") == self.me}
+        taken = set() if in_use_too else {thing for thing in things if thing not in mine and taken_by(look, thing) - {self.me}}
+        free = [thing for thing in things if thing not in taken]
+        # A thing that it remembers somewhere else. Whether that is still there it can't know.
+        elsewhere = [(thing, one["seenIn"]) for thing, one in sorted(t["Sightings"][self.me].items()) if one["seenIn"] != self.here]
+        elsewhere = [(thing, place) for thing, place in elsewhere if place in far]
+        phase, found = look.phase(self.me), []
+        for e in self.rules.actions["Creature"]:
+            if e["during"] not in (phase, "Both"):
+                continue
+            takes = e["involves"]
+            options: list[tuple[Roles, int]] = [({"doer": self.me}, 0)]
+            if "Other" in takes:
+                comes = goes_to_other(e)
+                allowed = [(who, far[at]) for who, at in others if (at == self.here or (comes and at in far)) and self.can_be_other(e, who)]
+                options = [({**roles, "other": who}, seconds) for roles, _ in options for who, seconds in allowed]
+            if "Thing" in takes and options:
+                wanted = e["needsAffordance"]
+                fit = [(thing, 0) for thing in free if affords(look, thing, wanted)]
+                if "Other" not in takes and "Tool" not in takes:
+                    fit += [(thing, far[place]) for thing, place in elsewhere if affords(look, thing, wanted)]
+                options = [({**roles, "thing": thing}, seconds) for roles, _ in options for thing, seconds in fit]
+            if "Tool" in takes and options:
+                fit = [(tool, 0) for tool in free if affords(look, tool, e["toolNeedsAffordance"])]
+                options = [
+                    ({**roles, "tool": tool}, seconds) for roles, seconds in options for tool, _ in fit if roles.get("thing") != tool
+                ]
+            if "Place" in takes and options:
+                there = [(place, seconds) for place, seconds in far.items() if affords(look, place, e["placeNeedsAffordance"])]
+                if e["leavesOpen"] is not None:
+                    there = [
+                        (other if one == self.here else one, 0) for one, other in self.h.singleton("Passages") if self.here in (one, other)
+                    ]
+                elif not e["placeNeedsAffordance"]:
+                    # Going somewhere is going somewhere else, unless it is for what the place offers. FINDINGS:own-place
+                    there = [(place, seconds) for place, seconds in there if place != self.here]
+                options = [({**roles, "place": place}, seconds) for roles, _ in options for place, seconds in there]
+            elif options and not affords(look, self.here, e["placeNeedsAffordance"]):
+                continue
+            tests = self.rules.tests(e["onlyWhen"])
+            for roles, seconds in options:
+                if not tests or look.passes(tests, self.me, {**roles, "place": roles.get("place") or self.here}):
+                    found.append((e, roles, seconds))
+        return found
+
+    def can_be_other(self, e: Entry, who: int) -> bool:
+        look = self.look
+        if look.classes[who] == "Caretaker":
+            return "Caretaker" in e["otherIs"]
+        if look.phase(who) not in e["otherIs"] or (e["occupiesOther"] and occupied_by(look, who)):
+            return False
+        # Whether the other one has room for a partner, or is ill with something this makes worse, it only finds out as it tries.
+        return e["bond"] != "Begins" or (has_room_for_a_partner(look, self.me) and not are_kin(look, self.me, who, e["notWithin"] or 0))
+
+    # ---- How much it is drawn to it ----
+
+    def pull(self, which: str) -> float:
+        """One of the four parts of its temper."""
+        if which not in self._pulls:
+            part = self.temper[which]
+            self._pulls[which] = part["weight"] * self.look.product(self.rules.factors(part["scaledBy"]), self.me)
+        return self._pulls[which]
+
+    def wants(self) -> dict[str, float]:
+        """By dimension: how strongly each drive that seeks it pulls. Several that seek the same are added up."""
+        if self._wants is None:
+            self._wants, phase = {}, self.look.phase(self.me)
+            for drive in self.book.all("DriveDefinition"):
+                if drive["during"] in (phase, "Both"):
+                    arousal = self.look.product(self.rules.factors(drive["scaledBy"]), self.me)
+                    self._wants[drive["seeks"]] = self._wants.get(drive["seeks"], 0.0) + arousal
+        return self._wants
+
+    def sure(self, cue: Any) -> tuple[float, float]:
+        """The worst that it expects of something in any dimension, and how well it knows it."""
+        if cue not in self._known:
+            worst = best = 0.0
+            about, kind = self.t["Impressions"][self.me].about, self.look.kind_of(cue) if isinstance(cue, int) else None
+            for d in self.rules.dimensions.values():
+                if (cue, d.name) in about or (kind, d.name) in about:
+                    worst = max(worst, -self.look.expects(self.me, d, cue))
+                    best = max(best, self.look.sure(self.me, d, cue)[1])
+            self._known[cue] = worst, best
+        return self._known[cue]
+
+    def weariness(self, action: str) -> float:
+        """How weary it is of something by now. What ended at this very boundary counts already, though Learning only writes it down at the
+        end of the step: otherwise nothing it has just done would ever bore it as it chooses. FINDINGS:weariness"""
+        level, last = self.t["Weariness"][self.me]["wearinessLevels"].get(action, 0.0), None
+        if level:
+            last = self.t["Weariness"][self.me]["wearinessSeconds"][action]
+            level *= exp2((last - self.second) / (self.temper["boredomHalfLifeHours"] * HOUR))
+        for one in reversed(self.h.singleton("Occurrences").values()):
+            if one["second"] < self.second:
+                break
+            if one["event"] == action and one["participants"].get("doer") == self.me and one.get("startSecond") is not None:
+                level += (1.0 - level) * self.temper["boredomStep"]
+        return level
+
+    def inclination(self, e: Entry, roles: Roles, sign: tuple[str, int] | None = None) -> float:
+        """How much it is drawn to do something, leaving chance aside."""
+        look, rules, me = self.look, self.rules, self.me
+        seen = {**roles, "place": roles.get("place") or self.here}
+        total = 0.0
+        for pull in e["appeal"]:
+            total += pull["weight"] * look.product(rules.factors(pull["scaledBy"]), me, seen)
+        wants, hoped = self.wants(), set()
+        for hope in e["hopes"]:
+            arousal = wants.get(hope["seeks"], 0.0)
+            hoped.add(hope["seeks"])
+            if arousal:
+                total += arousal * self.together(e, hope["seeks"], [roles.get(role.lower()) for role in hope["from"]], sign, True)
+        if sign:
+            # To a sign everything it can do could be the answer.
+            for d in rules.dimensions.values():
+                if "Answer" in d.credits and d.name not in hoped and wants.get(d.name):
+                    total += wants[d.name] * self.together(e, d.name, [], sign, False)
+        taking_part = [roles[role.lower()] for role in e["involves"] if roles.get(role.lower()) is not None]
+        if taking_part:
+            total -= self.pull("caution") * max(self.sure(cue)[0] for cue in taking_part)
+        # It is curious about whoever and whatever takes part that it could get to know, or else about doing it. FINDINGS:curiosity
+        knowable = [roles[role.lower()] for role in e["involves"] if role in rules.creditable and roles.get(role.lower()) is not None]
+        total += self.pull("curiosity") * (1.0 - max(self.sure(cue)[1] for cue in knowable or [e["@name"]]))
+        total -= self.pull("boredom") * self.weariness(e["@name"])
+        if e["effort"]:
+            total -= e["effort"] * look.product(rules.factors(e["effortScaledBy"]), me, seen)
+        return total
+
+    def together(self, e: Entry, dimension: str, cues: list[Any], sign: tuple[str, int] | None, itself: bool) -> float:
+        """What it hopes for from all of these together: two comforts beat one, and never add up past the whole need."""
+        d, rest = self.rules.dimensions[dimension], 1.0
+        for cue in [*(cue for cue in cues if cue is not None), *([e["@name"]] if itself else [])]:
+            rest *= 1.0 - max(0.0, self.look.expects(self.me, d, cue))
+        if sign and "Answer" in d.credits:
+            rest *= 1.0 - max(0.0, self.look.expects_of_answer(self.me, d, e["@name"], *sign))
+        return 1.0 - rest
+
+    def choose(self) -> dict[str, Any] | None:
+        """The intent it comes to, or None when there is nothing it could do, or it would rather go on."""
+        sign, best = self.sign(), None
+        noise = self.pull("noise")
+        for e, roles, seconds in self.candidates():
+            about = [roles.get(role) or 0 for role in ("other", "thing", "tool", "place")]
+            luck = gumbel(self.h.chance(self.me, "chooses", e["@name"], *about)) if noise else 0.0
+            score = self.inclination(e, roles, sign) + noise * luck
+            key = (score, e["@name"], about)
+            if best is None or key > best[0]:
+                best = (key, e, roles, seconds)
+        if best is None:
+            return None
+        _, e, roles, seconds = best
+        doing = self.t["CurrentActivity"][self.me]
+        if doing and doing["action"] == e["@name"] and all(doing["participants"].get(k) == v for k, v in roles.items()):
+            return None
+        return {
+            "action": e["@name"],
+            "participants": roles,
+            "settleSecond": self.second + self.rules.world["intentSettlesAfterSeconds"] + seconds,
+            "sign": sign[0] if sign else None,
+            "signer": sign[1] if sign else None,
+        }
+
+
+def deciding(h: Handle, rules: Rules, second: int) -> None:
+    mind = Mind(h, rules, second, h.me)
+    if mind.thinks_now():
+        intent = mind.choose()
+        if intent:
+            h.write("CurrentIntent", h.me, intent)
