@@ -54,8 +54,10 @@ Words go when nobody touches anything, and come back with the next touch. Settin
 | `tools/skin.mjs`, `tools/soft/` | The same for creatures, and the app's renderer on a PC without a Mac |
 | `tools/web.mjs` | Takes data and numbers from the web version, and compares pictures with it |
 
-**Somebody stands in.** Until `app/Life` is there, `StandIn.swift` lives a made-up life. Its body is a real one, of those that were drawn for the web version.
-All of that file goes when the real life comes. Until then the workflow refuses to send a build to TestFlight.
+**Whoever lives there is real:** `Lived` in `app/Life/InGame`, a life by the rules of the ontology. `app/Life/README.md` says how, and how to watch two weeks of one on a PC.
+
+**Somebody stands in** only for pictures and tests: `StandIn` in `Core/Sources/MorrowStandIn`, with a made-up life. The app has that file in the simulator alone. `App.xcconfig`
+leaves it out of what is built for a phone, and the workflow looks into the finished app, whether there is a life in it and nobody made up, before it sends anything.
 
 **One trap.** No type of our own is called `ID`, here or in `app/Life`, `app/Beasts` and `app/Friends`: inside everything `Identifiable`, `ID` already means the
 type of *its* id. Debug builds compile each file apart, and so one file took a request to be 32 bytes long and the next one 40. Nothing complained; ids
@@ -99,6 +101,7 @@ scene (`alive-*`, `hatch-*`, `flowers`), the picture is compared with this PC.
     node app/tools/skin.mjs draw wind-pip                    # draws and compares; beside-*.png in <temp>/skin shows web, app and where they differ
     node app/tools/skin.mjs things                           # eggs, hatching, flowers, gifts, portraits
     node app/tools/game.mjs <folder> known:touch evening~0.5 starving:give egg@marsh   # the game itself in any moment, without words, in two seconds
+    node app/tools/game.mjs <folder> life 14 5               # two weeks of a real life with somebody who plays, in one minute
 
 It can't say how fast anything is, whether Apple's compiler takes every line, or which functions an older chip lacks: for that there is Apple's feature table.
 "23180 times four neighbors didn't ask the same, last in skin" is meant to be: at the rim of a face (see `near_head`). In another shader it is a mistake.
@@ -111,7 +114,7 @@ TestFlight needs a second profile, in the secret `IOS_PROFILE_WIDGET_BASE64`, an
 **The first start** asks one question: whether lives end here. The answer decides which world life begins with (`calm` in `ontology/samples/directions`).
 
 Other launch arguments for pictures: `-country marsh`, `-outside` (the widgets), `-hour .5`, `-do call,touch,give`, `-page days`, `-deep 600` (how far down), `-words`, and
-`-as egg`: somebody at another moment (`StandIn(now:as:)` has all of them). With one of them nothing is read from what was saved, and
+`-as egg`: somebody at another moment (`StandIn(now:as:)` has all of them). They only work in the simulator. With one of them nothing is read from what was saved, and
 nothing written.
 
 **A country is a file of its own.** Wind country and the heath's ground came first and are in `Place.swift`; every other one is asked for by its id and

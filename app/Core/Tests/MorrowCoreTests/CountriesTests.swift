@@ -3,6 +3,7 @@
 import Foundation
 import Testing
 @testable import MorrowCore
+import MorrowStandIn
 
 struct CountryNumbers: Decodable {
     struct Shape: Decodable { let vertices: Int, triangles, positions, normals: Double }

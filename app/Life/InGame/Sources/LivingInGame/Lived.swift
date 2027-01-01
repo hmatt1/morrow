@@ -3,6 +3,8 @@
 import Definitions
 import Foundation
 import Living
+// Only what a body is told by: both packages have a Life, an Activity and a Seen of their own.
+import struct MorrowBeasts.Components
 import MorrowCore
 
 public struct Lived: Life {
@@ -14,16 +16,22 @@ public struct Lived: Life {
 
     private init(_ home: Household, _ zone: TimeZone) { held = Held(home); self.zone = zone; seen = Seen(home.shown) }
 
-    /// Somebody new, in a new world. Seed and keys come from true chance, which is never the seed's (SIMULATION.md section 1).
-    public init(now: Second, pets: Int = 1, zone: TimeZone = .current) throws {
-        func key() -> String { (0..<2).map { _ in String(UInt64.random(in: .min ... .max), radix: 36) }.joined() }
-        let begins = Beginning(seed: Int.random(in: 0..<1 << 53), createdAt: Int(now), offset: Lived.offset(zone, now), worldKey: key(), secret: key() + key(), branch: key(), run: key())
-        self.init(try Household(Definitions.rules.get(), Definitions.texts.get(), Definitions.start.get(), begins, pets: pets), zone)
+    public init(now: Second, calm: Bool) {
+        do { try self.init(now: now, calm: calm, zone: .current) } catch { fatalError("nobody can live by the definitions in this app: \(error)") }
+    }
+    /// Somebody new, in a new world. Seed and keys come from true chance, which is never the seed's (SIMULATION.md section 1). Only whoever wants the same
+    /// life again gives a seed.
+    public init(now: Second, calm: Bool = false, pets: Int = 1, zone: TimeZone, seed: Int? = nil) throws {
+        func key(_ n: Int) -> String { seed.map { "\($0)-\(n)" } ?? (0..<n).map { _ in String(UInt64.random(in: .min ... .max), radix: 36) }.joined() }
+        let begins = Beginning(seed: seed ?? Int.random(in: 0..<1 << 53), createdAt: Int(now), offset: Lived.offset(zone, now), worldKey: key(2), secret: key(4), branch: key(1), run: key(1))
+        self.init(try Household(Definitions.rules(isCalm: calm), Definitions.texts.get(), Definitions.start.get(), begins, pets: pets, isCalm: calm), zone)
     }
     public init(saved: Data) throws { try self.init(saved: saved, zone: .current) }
+    /// What can't be read is told in the game's own words, so that it looks for an older save, and begins nothing new over it.
     public init(saved: Data, zone: TimeZone) throws {
-        self.init(try Household(Definitions.rules.get(), Definitions.texts.get(), saved: [UInt8](saved), run: String(UInt64.random(in: .min ... .max), radix: 36)), zone)
+        do { self.init(try Lived.opened([UInt8](saved), run: String(UInt64.random(in: .min ... .max), radix: 36)), zone) } catch Household.Trouble.newer(let form) { throw Save.Trouble.newer(form) } catch { print("a life can't be read: \(error)"); throw Save.Trouble.notWhole }
     }
+    private static func opened(_ saved: [UInt8], run: String? = nil, isCopy: Bool = false) throws -> Household { try Household({ try Definitions.rules(isCalm: $0) }, Definitions.texts.get(), saved: saved, run: run, isCopy: isCopy) }
     public func saved() throws -> Data { Data(held.home.saved) }
 
     public mutating func ask(_ r: Request) { own(); held.home.ask(Wish(r)) }
@@ -36,22 +44,11 @@ public struct Lived: Life {
     }
     private mutating func own() {
         if isKnownUniquelyReferenced(&held) { return }
-        guard let rules = try? Definitions.rules.get(), let texts = try? Definitions.texts.get(), let copy = try? Household(rules, texts, saved: held.home.saved) else { fatalError("a household can't read its own save") }
-        held = Held(copy)
+        do { held = Held(try Lived.opened(held.home.saved, isCopy: true)) } catch { fatalError("a household can't read its own save: \(error)") }
     }
     private static func offset(_ zone: TimeZone, _ at: Second) -> Int { zone.secondsFromGMT(for: Date(timeIntervalSince1970: TimeInterval(at))) }
 
-    // What the border has no place for yet. See app/Life/FINDINGS.md, C.
-
-    /// The body of a being, for whoever draws it: what `Components` of app/Beasts asks for.
-    public func body(of being: EntityID) -> ShownBody? { held.home.body(of: being) }
-
-    /// What comes if nobody does anything, for the widget and for notifications: how everything looks every so many seconds, and each warning there
-    /// would be. Whatever was foretold counts for nothing once somebody has done something, so it has to be asked for anew after that.
-    public func forecast(until: Second, every seconds: Second = 3600) throws -> (glimpses: [Seen], warnings: [(at: Second, being: EntityID, name: String?, ails: Being.Ailing, sees: String, hint: String)]) {
-        let ahead = try held.home.forecast(until: Int(until), every: Int(seconds))
-        return (ahead.glimpses.map { Seen($0) }, ahead.warnings.map { (Second($0.at), $0.being, $0.name, Being.Ailing(illness: $0.illness, sign: $0.sign, since: Second($0.at)), $0.sees, $0.hint) })
-    }
+    public func form(of id: EntityID, at: Second?) -> Form? { held.home.body(of: id, at: at.map { Int($0) }).map { Form(Components($0), at: Double($0.at)) } }
 }
 
 // What there is to see.
@@ -61,6 +58,8 @@ extension Seen {
         self.init(now: Second(s.now), beings: s.beings.map { Being($0) }, things: s.things.map { Thing(id: $0.id, kind: $0.kind, place: $0.place, heldBy: $0.heldBy) },
                   outcomes: s.outcomes.compactMap { o in Outcome.End(rawValue: o.end).map { Outcome(id: o.id, action: o.action, other: o.other, at: Second(o.at), end: $0) } }, applied: s.applied.compactMap { Ticket($0) })
         family = s.family.map { Kin(id: $0.id, name: $0.name, parents: $0.parents, born: Second($0.born), died: $0.died) }
+        happenings = s.happenings.map { Happening(id: $0.id, kind: $0.kind, place: $0.place, began: Second($0.began), ends: Second($0.ends)) }
+        cycles = s.cycles
     }
 }
 extension Being {
@@ -71,7 +70,24 @@ extension Being {
         ails = b.ails.map { Ailing(illness: $0.illness, sign: $0.sign, since: Second($0.since), seen: $0.seen) }
         close = b.close.map { Close($0.what, when: $0.when) }
         tricks = b.tricks.map { Trick(sign: $0.sign, answer: $0.answer) }
-        death = b.death.map { Death(at: Second($0.at), illness: $0.illness) }
+        looks = b.looks.map { Look(at: Second($0.at), stage: $0.stage) }
+        death = b.death.map { Death(at: Second($0.at), illness: $0.illness, accompanied: $0.accompanied) }
+    }
+}
+extension Components {
+    /// The names are the ontology's on both sides.
+    init(_ b: ShownBody) {
+        func which(_ w: ShownBody.Which) -> Which { Which(w.block, w.address, Side(rawValue: w.side) ?? .middle) }
+        self.init()
+        began = Double(b.began); hatched = b.hatched.map(Double.init); traits = b.traits
+        parts = b.parts.map { p in
+            var q = Part(which(p.which))
+            q.region = p.region; q.sprout = p.sprout; q.along = p.along ?? 0; q.around = p.around ?? 0; q.leaning = p.leaning; q.turned = p.turned; q.rolled = p.rolled ?? 0; q.measures = p.measures; q.evidence = p.evidence
+            return q
+        }
+        for p in b.parts { if !p.settled.isEmpty { settled[which(p.which)] = p.settled }; if let way = p.went { went[which(p.which)] = way } }
+        joins = b.joins.map { Join(which($0.one), which($0.other)) }
+        sprouts = b.sprouts.mapValues { $0.mapValues { $0.mapValues { Level($0.level, starts: $0.starts) } } }
     }
 }
 
@@ -85,10 +101,5 @@ extension Wish {
 }
 extension Ticket {
     var text: String { "\(a)-\(b)" }
-    /// The border can only draw new tickets, so one that was saved is read the way Swift reads it.
-    init?(_ text: String) {
-        let parts = text.split(separator: "-").compactMap { UInt64($0) }
-        guard parts.count == 2, let one = try? JSONDecoder().decode(Ticket.self, from: Data("{\"a\":\(parts[0]),\"b\":\(parts[1])}".utf8)) else { return nil }
-        self = one
-    }
+    init?(_ text: String) { let parts = text.split(separator: "-").compactMap { UInt64($0) }; guard parts.count == 2 else { return nil }; self.init(a: parts[0], b: parts[1]) }
 }

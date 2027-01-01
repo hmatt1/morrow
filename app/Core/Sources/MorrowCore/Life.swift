@@ -1,4 +1,4 @@
-// The border between the game and life. Life (a package of its own, later) decides everything that happens. The game sees components and sends
+// The border between the game and life. Life (app/Life, by way of app/Life/InGame) decides everything that happens. The game sees components and sends
 // requests, and that is all that passes: no formula, no threshold and no "if it likes that" on this side.
 //
 // Names are those of the ontology without their prefix ("Action_Cuddle", "State_Hunger"), and stay words here. So something new in the
@@ -15,6 +15,7 @@ public typealias EntityID = Int
 public struct Ticket: Codable, Sendable, Hashable {
     public let a, b: UInt64
     public init() { a = .random(in: .min ... .max); b = .random(in: .min ... .max) }
+    public init(a: UInt64, b: UInt64) { self.a = a; self.b = b }
 }
 
 // What there is to see: components of section 16, as far as anybody can see or is told of them.
@@ -85,6 +86,9 @@ public struct Outcome: Codable, Sendable, Equatable {
     public init(id: EntityID, action: String, other: EntityID?, at: Second, end: End) { self.id = id; self.action = action; self.other = other; self.at = at; self.end = end }
 }
 
+/// What goes on by itself, such as rain, thunder or minnows. place: where, or empty if it is everywhere.
+public struct Happening: Codable, Sendable, Equatable, Identifiable { public let id: EntityID, kind, place: String, began: Second, ends: Second; public init(id: EntityID, kind: String, place: String, began: Second, ends: Second) { self.id = id; self.kind = kind; self.place = place; self.began = began; self.ends = ends } }
+
 /// Everything there is to see at one second.
 public struct Seen: Codable, Sendable, Equatable {
     public static let caretaker: EntityID = 0
@@ -93,6 +97,10 @@ public struct Seen: Codable, Sendable, Equatable {
     public var applied: [Ticket]
     /// Everybody of the family, those who live here included.
     public var family: [Kin] = []
+    public var happenings: [Happening] = []
+    /// How strong everything is that comes and goes by itself, 0 to 1, by what it gives: `Signal_Daylight`, and where there is a sea `Signal_Tide`. Whoever draws a
+    /// country asks for it by name, and does without if it isn't there.
+    public var cycles: [String: Double] = [:]
     public init(now: Second, beings: [Being] = [], things: [Thing] = [], outcomes: [Outcome] = [], applied: [Ticket] = []) { self.now = now; self.beings = beings; self.things = things; self.outcomes = outcomes; self.applied = applied }
 }
 
@@ -186,6 +194,11 @@ public actor Keeper {
             if seen.now <= max(o.request.at, o.asked) { still.append(o) } else if o.tries < 5 { life.ask(o.request); o.tries += 1; o.asked = seen.now; still.append(o) } else { lost.append(o.request) }
         }
         open = still; return seen
+    }
+    /// The same after somebody was away for long, a day at a time. In between there is time for others who ask something here.
+    public func catchUp(until s: Second, piece: Second = 86400) async -> Seen {
+        while s - life.seen.now > piece { let was = life.seen.now; _ = live(until: was + piece); if life.seen.now == was { break }; await Task.yield() }
+        return live(until: s)
     }
     /// How life goes on if nobody comes: now, and then every hour. A copy lives it, and nothing of that is kept (Outside.swift).
     public func ahead(hours: Int = 72) -> [Seen] { var l = life; let now = l.seen.now; return [l.seen] + (1...hours).map { h in l.live(until: now + Second(h) * 3600); return l.seen } }

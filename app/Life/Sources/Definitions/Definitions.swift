@@ -9,6 +9,9 @@ public enum Definitions {
     }
     /// Made ready once, because everybody lives by the same.
     public static let rules = Result { try Rules(Book(reading: read("rules"), orders: read("orders"))) }
+    /// Those of a world in which nobody falls ill and nobody dies.
+    public static let calmRules = Result { try Rules(Book(reading: read("rules"), orders: read("orders"), direction: read("calm"))) }
+    public static func rules(isCalm: Bool) throws -> Rules { try (isCalm ? calmRules : rules).get() }
     public static let texts = Result { try Texts(reading: read("texts")) }
     public static let start = Result { try NewWorld(reading: read("start")) }
 }

@@ -79,24 +79,13 @@ struct Surrounding {
     func run() {
         let count = rules.signals.count
         world.cycles.update(repeating: 0.0, count: count)
-        for c in rules.cycles { world.cycles[c.signal] = cycle(c) }
+        for c in rules.cycles { world.cycles[c.signal] = world.strength(of: c, at: second) }
         for place in world.places { place.heard.update(from: world.cycles, count: count) }
         look.listens = true; look.second = second
         endHappenings()
         holdOccasions()
         beginByChance()
         expose()
-    }
-
-    /// How strong a cycle is by local time: at full at its peak, and smoothly down to nothing half a period away. FINDINGS:cycles
-    private func cycle(_ c: Cycle) -> Double {
-        let seconds = world.createdAt + second + world.offset, today = floorDivide(seconds, day), into = seconds - today * day
-        var share = Double(into) / Double(day)
-        if c.yearly {
-            let year = date(of: today).year, first = dayNumber(CalendarDate(year: year, month: 1, day: 1)), days = dayNumber(CalendarDate(year: year + 1, month: 1, day: 1)) - first
-            share = (Double(today - first) + share) / Double(days)
-        }
-        return (1.0 + turnCos(share - c.peak)) / 2.0
     }
 
     // ---- Happenings ----
@@ -489,5 +478,18 @@ extension Stepper {
         look.second = end; look.only = (one.id, next)
         defer { look.second = start; look.only = nil }
         return look.passes(kind.goneWhen, one.id, Roles(thing: one.id))
+    }
+}
+
+extension World {
+    /// How strong a cycle is by local time: at full at its peak, and smoothly down to nothing half a period away. FINDINGS:cycles
+    func strength(of c: Cycle, at second: Int) -> Double {
+        let seconds = createdAt + second + offset, today = floorDivide(seconds, day), into = seconds - today * day
+        var share = Double(into) / Double(day)
+        if c.yearly {
+            let year = date(of: today).year, first = dayNumber(CalendarDate(year: year, month: 1, day: 1)), days = dayNumber(CalendarDate(year: year + 1, month: 1, day: 1)) - first
+            share = (Double(today - first) + share) / Double(days)
+        }
+        return (1.0 + turnCos(share - c.peak)) / 2.0
     }
 }

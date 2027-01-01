@@ -12,8 +12,8 @@ public struct Form: Sendable, Equatable {
     public let day: Double?, ripe: Double
     /// As life has it, by the ontology's own components.
     public init(_ c: Components, at second: Double) { let l = c.likeness(at: second); of = .life(l); day = l.day; ripe = l.ripe }
-    /// One of the 42 that were drawn for the web version, for whoever has no life yet.
-    init?(drawn id: String, day: Double?, ripe: Double = 1) { guard let b = MorrowBeasts.Body.samples.first(where: { $0.id == id }) else { return nil }; of = .drawn(b); self.day = day; self.ripe = ripe }
+    /// One of the 42 that were drawn for the web version, for whoever only stands in (MorrowStandIn).
+    public init?(drawn id: String, day: Double?, ripe: Double = 1) { guard let b = MorrowBeasts.Body.samples.first(where: { $0.id == id }) else { return nil }; of = .drawn(b); self.day = day; self.ripe = ripe }
     fileprivate func grown(_ detail: Double) -> Grown { switch of { case .life(let l): Grown(l, detail: detail); case .drawn(let b): Grown(b, day: day, detail: detail) } }
     fileprivate var egg: Egg { switch of { case .life(let l): Egg(l); case .drawn(let b): Egg(b, ripe: ripe) } }
 }

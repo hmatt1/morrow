@@ -20,13 +20,15 @@ public final class Book: @unchecked Sendable {
     /// The fingerprint of the definitions, to say by which somebody lived.
     public let print: String
 
-    /// `orders` is where Python still goes through a list in another order than the export's (tools/export_rules.py).
-    public init(reading bytes: [UInt8], orders: [UInt8]? = nil) throws {
-        let all = try JSON(reading: bytes), how = try orders.map { try JSON(reading: $0) } ?? .null
+    /// `orders` is where Python still goes through a list in another order than the export's. `direction` is one of ontology/samples/directions: these
+    /// definitions without some of them (tools/export_rules.py writes both).
+    public init(reading bytes: [UInt8], orders: [UInt8]? = nil, direction: [UInt8]? = nil) throws {
+        let all = try JSON(reading: bytes), how = try orders.map { try JSON(reading: $0) } ?? .null, way = try direction.map { try JSON(reading: $0) } ?? .null
         guard all["form"].int == Self.form else { throw Unreadable("these definitions have a form that nobody here can read") }
-        guard let print = all["fingerprint"].text, how.isNull || how["of"].text == print else { throw Unreadable("these orders are of other definitions") }
+        guard let print = all["fingerprint"].text, how.isNull || how["of"].text == print, way.isNull || way["of"].text == print else { throw Unreadable("these files are of other definitions") }
+        let without = Set(way["without"].texts)
         var found: [String: (className: String, entry: JSON)] = [:]
-        func take(_ one: JSON, _ className: String) { if let id = one["id"].text { let name = Book.name(id); found[name] = (className, Book.plain(Book.ordered(one, how["orders"][name]), className)) } }
+        func take(_ one: JSON, _ className: String) { if let id = one["id"].text, !without.contains(id) { let name = Book.name(id); found[name] = (className, Book.plain(Book.ordered(one, how["orders"][name]), className)) } }
         for (className, some) in all["definitions"].record { for one in some.list { take(one, className) } }
         for one in all["systems"].list { take(one, "System") }
         names = found.keys.sorted(by: before)
@@ -43,7 +45,7 @@ public final class Book: @unchecked Sendable {
         }
         self.classes = classes
         someone = Set(all["entities"].list.filter { $0["isA"].texts.contains("Someone") }.map { Book.name($0["id"].text ?? "") })
-        self.print = print
+        self.print = way["fingerprint"].text ?? print
         guard !entries.isEmpty, !classes.isEmpty, !someone.isEmpty else { throw Unreadable("these are not all definitions there are") }
     }
 

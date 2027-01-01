@@ -2,6 +2,7 @@
 import Foundation
 import Testing
 @testable import MorrowCore
+import MorrowStandIn
 
 private let now: Second = 1_800_000_000
 private func scene(_ life: StandIn = StandIn(now: now)) -> Encounter { var s = Encounter(World(wind), life.seen); s.grow(by: life); for _ in 0..<60 { s.step(1 / 60) }; _ = s.picture(0.46); return s }

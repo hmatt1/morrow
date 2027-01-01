@@ -36,6 +36,8 @@ public final class Diary {
         public var second: Int; public var event: String?; public var place: String?
         /// The part of the day, where that is another than in the line before, and what is said.
         public var part: String?; public var says: String
+        /// There are no words for it, and so it says what the ontology says to whoever builds. Nobody who plays is to read that.
+        public var isSummary = false
         /// As it is written in the diary.
         public var text: String { part.map { "\($0): \(says)" } ?? says }
     }
@@ -163,7 +165,8 @@ public final class Diary {
         if id == nobody { return "nobody" }
         if world.isCaretaker(id) { return id == world.caretakers.first?.id ? "you" : "somebody else" }
         let called = world.creature(id)?.name ?? ""
-        return called.isEmpty ? "another" : called
+        // Python calls whoever has no name another one, also the one whose diary it is. FINDINGS:no-name-yet
+        return called.isEmpty ? id == pet ? "somebody" : "another" : called
     }
     private func called(_ kind: String?) -> String {
         guard let kind else { return "something" }
@@ -192,9 +195,9 @@ public final class Diary {
         return out
     }
 
-    private func tell(_ what: Event) -> String {
+    private func tell(_ what: Event) -> (says: String, isSummary: Bool) {
         let summary = rules.book.find(what.event).flatMap { rules.book[$0]["summary"].text } ?? ""
-        if what.isHappening { return oneOf(texts.options("happened", what.event) ?? [summary]) }
+        if what.isHappening { let all = texts.options("happened", what.event); return (oneOf(all ?? [summary]), all == nil) }
         let people = world.caretakers.first?.id ?? -1, whom = what.doer == pet ? what.other : what.doer, thing = called(what.thing)
         let names = [
             ("other", name(of: whom)), ("has", whom == people ? "have" : "has"), ("is", whom == people ? "are" : "is"), ("others", whom == people ? "your" : "\(name(of: whom))'s"), ("whom", name(of: whom)),
@@ -204,9 +207,9 @@ public final class Diary {
         var sort = what.outcome == .failed ? "missed" : what.outcome == .declined ? "declined" : "did"
         if sort == "did" && what.alone && texts.options("alone", what.event) != nil { sort = "alone" }
         func some(_ name: String) -> [String]? { texts.options(sort, name).flatMap { $0.isEmpty ? nil : $0 } }
-        let text = oneOf(some(what.event) ?? some("any") ?? [summary], names)
-        if sort == "did" { let reaction = reaction(what, names); if !reaction.isEmpty { return "\(text) \(reaction)" } }
-        return text
+        let all = some(what.event) ?? some("any"), text = oneOf(all ?? [summary], names)
+        if sort == "did" { let reaction = reaction(what, names); if !reaction.isEmpty { return ("\(text) \(reaction)", all == nil) } }
+        return (text, all == nil)
     }
 
     /// How far each of what can be seen changed meanwhile, where both is known.
@@ -256,18 +259,18 @@ public final class Diary {
             } else if chosen.contains(where: { $0.event == what.event }) { continue }
             chosen.append(what)
         }
-        var lines: [(second: Int, event: String?, place: String?, says: String)] = chosen.map { ($0.start == nil || $0.start == 0 ? $0.second : $0.start!, $0.event, $0.place, tell($0)) }
-        lines += signs.map { ($0.second, nil, nil, $0.text) }
+        var lines: [(second: Int, event: String?, place: String?, says: String, isSummary: Bool)] = chosen.map { let told = tell($0); return ($0.start == nil || $0.start == 0 ? $0.second : $0.start!, $0.event, $0.place, told.says, told.isSummary) }
+        lines += signs.map { ($0.second, nil, nil, $0.text, false) }
         // How it was is only worth a word when that isn't how it usually is.
         let unusual = showed.all.filter { $0.count >= 3 * hour }.map { (name: $0.name, by: Double($0.count) / (Double(hour) + usual[$0.name, default: 0.0])) }
         if let first = unusual.enumerated().min(by: { $0.element.by != $1.element.by ? $0.element.by > $1.element.by : $0.offset < $1.offset })?.element, first.by > 1.6, lines.count < most, !died, let options = texts.options("shows", first.name) {
-            lines.append((now, nil, nil, oneOf(options)))
+            lines.append((now, nil, nil, oneOf(options), false))
         }
         for name in Set(usual.keys).union(showed.all.map(\.name)) { usual[name] = 0.8 * usual[name, default: 0.0] + 0.2 * Double(showed[name]) }
         var written: [Line] = [], part = ""
         for (_, line) in lines.enumerated().sorted(by: { ($0.element.second, $0.offset) < ($1.element.second, $1.offset) }) {
             let when = partOfDay(min(line.second, now - 1))
-            written.append(Line(second: line.second, event: line.event, place: line.place, part: when != part ? when : nil, says: line.says))
+            written.append(Line(second: line.second, event: line.event, place: line.place, part: when != part ? when : nil, says: line.says, isSummary: line.isSummary))
             part = when
         }
         func add(_ says: String) { written.append(Line(second: now - 1, event: nil, place: nil, part: nil, says: says)) }
@@ -308,7 +311,7 @@ public final class Diary {
         func word(_ s: String?) -> JSON { s.map(JSON.text) ?? .null }
         return .record([
             "pet": .int(pet), "day": .int(day), "last": .int(last), "company": .flag(company), "stage": word(stage),
-            "days": .list(days.map { d in .record(["date": .text(d.date), "lines": .list(d.lines.map { .record(["second": .int($0.second), "event": word($0.event), "place": word($0.place), "part": word($0.part), "says": .text($0.says)]) })]) }),
+            "days": .list(days.map { d in .record(["date": .text(d.date), "lines": .list(d.lines.map { .record(["second": .int($0.second), "event": word($0.event), "place": word($0.place), "part": word($0.part), "says": .text($0.says), "isSummary": .flag($0.isSummary)]) })]) }),
             "events": .list(events.map { e in
                 .record(["serial": .int(e.serial), "event": .text(e.event), "outcome": .text(e.outcome.rawValue), "doer": .int(e.doer), "other": .int(e.other), "start": maybe(e.start), "second": .int(e.second), "thing": word(e.thing), "place": word(e.place),
                          "isHappening": .flag(e.isHappening), "alone": .flag(e.alone), "new": .flag(e.new), "before": levels(e.before), "after": levels(e.after)])
@@ -326,7 +329,7 @@ public final class Diary {
         let names = visible.map { life.rules.book.names[life.rules.states[$0].def] }
         func levels(_ r: JSON) -> [Double] { names.map { r[$0].number ?? .nan } }
         day = saved["day"].int ?? 0; last = saved["last"].int ?? 0; company = saved["company"].flag ?? false; stage = saved["stage"].text
-        days = saved["days"].list.map { d in Day(date: d["date"].text ?? "", lines: d["lines"].list.map { Line(second: $0["second"].int ?? 0, event: $0["event"].text, place: $0["place"].text, part: $0["part"].text, says: $0["says"].text ?? "") }) }
+        days = saved["days"].list.map { d in Day(date: d["date"].text ?? "", lines: d["lines"].list.map { Line(second: $0["second"].int ?? 0, event: $0["event"].text, place: $0["place"].text, part: $0["part"].text, says: $0["says"].text ?? "", isSummary: $0["isSummary"].flag ?? false) }) }
         events = saved["events"].list.map { e in
             Event(serial: e["serial"].int ?? 0, event: e["event"].text ?? "", outcome: Outcome(rawValue: e["outcome"].text ?? "") ?? .completed, doer: e["doer"].int ?? 0, other: e["other"].int ?? 0, start: e["start"].int, second: e["second"].int ?? 0,
                   thing: e["thing"].text, place: e["place"].text, isHappening: e["isHappening"].flag ?? false, alone: e["alone"].flag ?? false, new: e["new"].flag ?? false, before: levels(e["before"]), after: levels(e["after"]))

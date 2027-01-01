@@ -1,4 +1,5 @@
-// What the game holds in its hand: a world, the diaries of its pets, what was asked and not done yet, and the receipts. All of it is one save.
+// What the game holds in its hand: a world, the diaries of its pets, how they once looked, what was asked and not done yet, and the receipts. All of it
+// is one save.
 //
 // Seconds here are those since 1970, as the game counts them. Inside a world they are counted from its beginning.
 
@@ -45,9 +46,7 @@ public final class Household {
 
     public let life: Stepper
     private let texts: Texts
-    private var diaries: [Diary] = []
-    /// A forecast writes no diary.
-    private var writes = true
+    private var diaries: [Diary] = [], daysTold: [EntityID: (count: Int, all: [Shown.Experience])] = [:]
     /// What was asked for and isn't done yet, in the order in which it takes effect, and which was done when.
     private var waiting: [Wish] = [], receipts: [(id: String, at: Int)] = []
     /// What came to nothing before a world could hear of it: an act that nobody knows.
@@ -55,17 +54,22 @@ public final class Household {
     private var sequence = 0
     /// Lived up to here, and not this second itself.
     public private(set) var now: Int
-    /// Whether somebody is there. Life doesn't ask for it yet. FINDINGS:comes-and-goes
+    /// Whether somebody is there, and when they last were. A world doesn't ask for it yet. FINDINGS:comes-and-goes
     public private(set) var isSomebodyThere = false
+    private(set) var lastThere: Int?
+    /// Whether this is a world in which nobody falls ill and nobody dies. It stays so for as long as it goes on.
+    public let isCalm: Bool
+    /// By creature: how it looked at times, which of its looks was the last that was kept, and, if it has died, whether somebody was there that evening.
+    var portraits: [EntityID: [Portrait]] = [:], looked: [EntityID: String] = [:], accompanied: [EntityID: Bool] = [:]
 
-    private var world: World { life.world }
+    var world: World { life.world }
     private var rules: Rules { life.rules }
 
     // ---- Beginning ----
 
     /// A new world with a home, somebody who looks after it, a pet or several, and a few things.
-    public init(_ rules: Rules, _ texts: Texts, _ start: NewWorld, _ beginning: Beginning, pets: Int = 1) throws {
-        life = Stepper(rules, beginning); self.texts = texts; now = beginning.createdAt
+    public init(_ rules: Rules, _ texts: Texts, _ start: NewWorld, _ beginning: Beginning, pets: Int = 1, isCalm: Bool = false) throws {
+        life = Stepper(rules, beginning); self.texts = texts; now = beginning.createdAt; self.isCalm = isCalm
         guard let home = rules.book.find(start.home), let species = rules.book.find(start.species), rules.book[home]["@class"].text == "HomeKindDefinition", rules.book[species]["@class"].text == "SpeciesDefinition",
               let at = rules.home(home).opens.firstIndex(where: { rules.book.names[$0] == start.at }) else { throw Unreadable("a world can't begin like this") }
         // Everything of a world's first second is asked at once, and what is put somewhere has to name where. Ids are given in order: the home, then
@@ -75,31 +79,44 @@ public final class Household {
         try ask(["arrivesIn": place], at: 0)
         for _ in 0..<pets { try ask(["founds": .text(start.species), "location": there], at: 0) }
         for thing in start.things { try ask(["addsThing": .text(thing), "location": there], at: 0) }
+        life.watchers.append { [unowned self] _ in watchLooks() }
         live(until: beginning.createdAt + 1)
     }
 
-    /// Goes on from a save. `run` is drawn anew from true chance each time (section 6).
-    public init(_ rules: Rules, _ texts: Texts, saved: [UInt8], run: String? = nil) throws {
+    public convenience init(_ rules: Rules, _ texts: Texts, saved: [UInt8], run: String? = nil, isCopy: Bool = false) throws { try self.init({ _ in rules }, texts, saved: saved, run: run, isCopy: isCopy) }
+    /// Goes on from a save, by the rules of a calm world or not, as it began. `run` is drawn anew from true chance each time (section 6).
+    public init(_ rulesOf: (_ isCalm: Bool) throws -> Rules, _ texts: Texts, saved: [UInt8], run: String? = nil, isCopy: Bool = false) throws {
         let all = try JSON(reading: saved), form = all["form"].int ?? 1
         if form > Self.form { throw Trouble.newer(form) }
+        isCalm = all["isCalm"].flag ?? false
+        let rules = try rulesOf(isCalm)
         // Under the very same rules nobody can lack anything, nor have anything that nobody knows.
         let isOfTheseRules = all["rules"].text == rules.book.print
         life = try Stepper(rules, saved: all["world"], isOfTheseRules: isOfTheseRules); self.texts = texts
         now = all["now"].int ?? 0
         if let run { life.world.run = run }
         if !isOfTheseRules { life.world.catchUp() }
-        sequence = all["sequence"].int ?? 0; isSomebodyThere = all["isSomebodyThere"].flag ?? false
+        sequence = all["sequence"].int ?? 0; isSomebodyThere = all["isSomebodyThere"].flag ?? false; lastThere = all["lastThere"].int
+        // Whoever was there as it was saved and never said that they go is gone all the same: the app was closed from outside, or fell over.
+        if isSomebodyThere && !isCopy { isSomebodyThere = false; lastThere = now }
+        func each<T>(_ name: String, _ read: (JSON) -> T?) -> [EntityID: T] { Dictionary(uniqueKeysWithValues: all[name].record.compactMap { id, one in Int(id).flatMap { id in read(one).map { (id, $0) } } }) }
+        portraits = each("portraits") { $0.list.map { Portrait($0) } }; looked = each("looked", \.text); accompanied = each("accompanied", \.flag)
         waiting = all["waiting"].list.compactMap { Wish($0) }
         receipts = all["receipts"].list.map { ($0.list.first?.text ?? "", $0.list.last?.int ?? 0) }
         for one in all["diaries"].list { write(Diary(life, texts, saved: one)) }
-        welcome()
+        life.watchers.append { [unowned self] _ in watchLooks() }
+        welcome(); watchLooks()
     }
 
     public var saved: [UInt8] {
+        func each<T>(_ all: [EntityID: T], _ put: (T) -> JSON) -> JSON { .record(Dictionary(uniqueKeysWithValues: all.map { (String($0.key), put($0.value)) })) }
         var out = Written()
         out.record { out in
+            out.name("accompanied"); out.put(each(accompanied, JSON.flag))
             out.name("diaries"); out.list(diaries) { $0.put($1.saved) }
-            out.name("form"); out.put(Self.form); out.name("isSomebodyThere"); out.put(isSomebodyThere); out.name("now"); out.put(now)
+            out.name("form"); out.put(Self.form); out.name("isCalm"); out.put(isCalm); out.name("isSomebodyThere"); out.put(isSomebodyThere)
+            if let lastThere { out.name("lastThere"); out.put(lastThere) }
+            out.name("looked"); out.put(each(looked, JSON.text)); out.name("now"); out.put(now); out.name("portraits"); out.put(each(portraits) { .list($0.map(\.saved)) })
             out.name("receipts"); out.list(receipts) { $0.put(.list([.text($1.id), .int($1.at)])) }
             out.name("rules"); out.put(rules.book.print); out.name("sequence"); out.put(sequence)
             out.name("waiting"); out.list(waiting) { $0.put($1.saved) }
@@ -147,13 +164,13 @@ public final class Household {
         welcome()
     }
     /// Whoever has come gets a diary.
-    private func welcome() { if writes { for c in world.living where !diaries.contains(where: { $0.pet == c.id }) { write(Diary(life, of: c.id, texts)) } } }
+    private func welcome() { for c in world.living where !diaries.contains(where: { $0.pet == c.id }) { write(Diary(life, of: c.id, texts)) } }
     private func write(_ diary: Diary) { diaries.append(diary); life.write(diary) }
 
     private func apply(_ wish: Wish, at second: Int) {
         switch wish.kind {
-        case .comes: isSomebodyThere = true
-        case .goes: isSomebodyThere = false
+        case .comes: isSomebodyThere = true; lastThere = second + world.createdAt
+        case .goes: isSomebodyThere = false; lastThere = second + world.createdAt
         case .name: if let other = wish.other, world.creature(other) != nil { try? ask(["names": .int(other), "petName": .text(wish.name ?? "")], at: second) }
         case .saw:
             guard let other = wish.other, let key = world.creature(other)?.key, let since = wish.since else { return }
@@ -212,7 +229,9 @@ public final class Household {
         return Shown(now: now, beings: (world.living + dead).map { being($0, look) },
                      things: world.there.map { Shown.Thing(id: $0.id, kind: rules.book.names[$0.kind], place: placeName(world.place(of: $0.at)), heldBy: $0.at.holder == nobody ? nil : mine($0.at.holder)) },
                      outcomes: (outcomes + refused).sorted { $0.at < $1.at }, applied: receipts.suffix(500).map(\.id),
-                     family: world.creatures.map { c in Shown.Kin(id: c.id, name: c.name, parents: ["firstParent", "secondParent"].compactMap { c.descent[$0].int }, born: (c.hatched ?? c.began ?? 0) + zero, died: c.death != nil) })
+                     family: world.creatures.map { c in Shown.Kin(id: c.id, name: c.name, parents: ["firstParent", "secondParent"].compactMap { c.descent[$0].int }, born: (c.hatched ?? c.began ?? 0) + zero, died: c.death != nil) },
+                     happenings: world.underWay.sorted { $0.serial < $1.serial }.map { Shown.Happening(id: $0.serial, kind: rules.book.names[$0.happening], place: placeName($0.place), began: $0.start + zero, ends: $0.end + zero) },
+                     cycles: Dictionary(rules.cycles.map { (rules.book.names[rules.signals[$0.signal]], world.strength(of: $0, at: world.now ?? 0)) }) { max($0, $1) })
     }
     /// The one who plays is nobody's number out there.
     private func mine(_ id: EntityID) -> Int { id == world.caretakers.first?.id ? Shown.player : id }
@@ -230,23 +249,38 @@ public final class Household {
         if let near = c.near {
             for (i, sign) in (rules.species(c.kind).oldAge?.signs ?? []).enumerated() { b.signs.append(names[sign]); if i == 0 { b.ails.append(.init(illness: nil, sign: names[sign], since: near + zero, seen: c.nearSeen != nil)) } }
         }
-        if let death = c.death { b.death = .init(at: death.second + zero, illness: death.of.flatMap { of in c.ailments.first { $0.serial == of } }.map { names[$0.illness] }) }
+        if let death = c.death { b.death = .init(at: death.second + zero, illness: death.of.flatMap { of in c.ailments.first { $0.serial == of } }.map { names[$0.illness] }, accompanied: accompanied[c.id]) }
         if let hatched = c.hatched { b.experiences.append(.init(at: hatched + zero, event: "Hatched", place: "", says: nil)) }
-        for day in diaries.first(where: { $0.pet == c.id })?.days ?? [] { for line in day.lines { b.experiences.append(.init(at: line.second + zero, event: line.event ?? "", place: line.place ?? "", says: line.says)) } }
-        b.close = close(c, look); b.tricks = tricks(c, look)
+        b.experiences += itsDays(c.id)
+        b.close = close(c, look); b.tricks = tricks(c, look); b.looks = looks(c)
         return b
     }
 
-    private func stage(_ c: Creature) -> String {
+    /// A day is one thing to look back on: all that is said of it, and of what took place on it something that it did or was given for a picture. Days that are
+    /// over never change, so each is put together once.
+    private func itsDays(_ pet: EntityID) -> [Shown.Experience] {
+        let days = diaries.first { $0.pet == pet }?.days ?? []
+        var (count, all) = daysTold[pet] ?? (0, [])
+        for day in days.dropFirst(count) {
+            let lines = day.lines.filter { !$0.isSummary }
+            guard let shows = lines.first(where: { $0.event.flatMap(rules.book.find).map { rules.actionAt($0) >= 0 } ?? false }) ?? lines.first else { continue }
+            all.append(.init(at: shows.second + world.createdAt, event: shows.event ?? "", place: shows.place ?? "", says: lines.map(\.text).joined(separator: "\n")))
+        }
+        count = days.count; daysTold[pet] = (count, all)
+        return all
+    }
+
+    func stage(_ c: Creature) -> String {
         let since: Since = c.hatched == nil ? .beginning : .hatching, age = (c.death?.second ?? world.now ?? 0) - (c.hatched ?? c.began ?? 0)
         return rules.stages.last { $0.since == since && age >= $0.starts && age < $0.ends }.map { rules.book.names[$0.def] } ?? ""
     }
 
-    /// What is done with it goes before what it does.
+    /// What is done with it goes before what it does, but only if that takes its hands: somebody who is praised, or sees a raised hand, goes on with their own.
     private func activity(_ c: Creature) -> Shown.Activity? {
         func isWith(_ one: Activity) -> Bool { world.isWith(one.roles, c.id) }
         let of = world.caretakers.first { ($0.emergencies + [$0.doing].compactMap { $0 }).contains(where: isWith) }
-        guard let one = of.flatMap({ $0.emergencies.first(where: isWith) ?? $0.doing }) ?? look(occupied: c) ?? c.doing else { return nil }
+        let with = of.flatMap { $0.emergencies.first(where: isWith) ?? $0.doing }
+        guard let one = with.flatMap({ c.hatched == nil || rules.action($0.action).occupiesOther ? $0 : nil }) ?? look(occupied: c) ?? c.doing else { return nil }
         let zero = world.createdAt
         return Shown.Activity(id: one.serial, action: rules.book.names[one.action], doer: mine(one.roles.doer), other: one.roles.other == nobody ? nil : mine(one.roles.other), thing: one.roles.thing != nobody ? one.roles.thing : one.roles.tool != nobody ? one.roles.tool : nil,
                               began: one.start + zero, ends: one.end + zero, answers: one.sign == none ? nil : rules.book.names[one.sign])
@@ -289,34 +323,6 @@ public final class Household {
     /// The days of a pet as its diary has them.
     public func diary(of pet: Int) -> [Diary.Day] { diaries.first { $0.pet == pet }?.days ?? [] }
 
-    // ---- What would be ----
-
-    /// What comes if nobody does anything: how it looks every so many seconds, and each warning there would be (section 6). It is lived by a copy and
-    /// thrown away. Only whoever asks right before something is shown may take it for true.
-    public func forecast(until end: Int, every seconds: Int) throws -> Forecast {
-        let copy = try Household(rules, texts, saved: saved)
-        copy.diaries = []; copy.life.watchers = []; copy.writes = false
-        var found = Forecast(glimpses: [], warnings: [])
-        var known = Set(shown.beings.flatMap { b in b.ails.map { "\(b.id) \($0.illness ?? "") \($0.since)" } })
-        for at in stride(from: now + seconds, through: end, by: seconds) {
-            copy.live(until: at)
-            let seen = copy.shown
-            for b in seen.beings where b.death == nil {
-                for a in b.ails where known.insert("\(b.id) \(a.illness ?? "") \(a.since)").inserted {
-                    let e = rules.book.find(a.sign).map { rules.book[$0] } ?? .null
-                    found.warnings.append(.init(at: a.since, being: b.id, name: b.name, illness: a.illness, sign: a.sign, sees: e["playerSees"].text ?? "", hint: e["playerHint"].text ?? ""))
-                }
-            }
-            found.glimpses.append(seen)
-        }
-        return found
-    }
-}
-
-public struct Forecast: Sendable {
-    /// A warning says who is ill, with what and since when. If that never comes true, having seen it counts for nothing.
-    public struct Warning: Sendable, Equatable { public var at: Int; public var being: Int; public var name: String?; public var illness: String?; public var sign: String; public var sees: String; public var hint: String }
-    public var glimpses: [Shown], warnings: [Warning]
 }
 
 /// Everything there is to see at one second. Names are the ontology's, such as `Action_Cuddle`.
@@ -327,51 +333,21 @@ public struct Shown: Sendable, Equatable {
     public struct Ailing: Sendable, Equatable { public var illness: String?; public var sign: String; public var since: Int; public var seen: Bool }
     public struct Close: Sendable, Equatable { public var what: String; public var when: String? }
     public struct Trick: Sendable, Equatable { public var sign: String, answer: String }
-    public struct Death: Sendable, Equatable { public var at: Int; public var illness: String? }
+    /// accompanied: whether somebody was there that evening, if it is known whether anybody ever is.
+    public struct Death: Sendable, Equatable { public var at: Int; public var illness: String?; public var accompanied: Bool? }
+    public struct Look: Sendable, Equatable { public var at: Int, stage: String }
+    /// Rain, thunder, minnows: what goes on by itself. Without a place it is everywhere.
+    public struct Happening: Sendable, Equatable { public var id: Int, kind: String, place: String, began: Int, ends: Int }
     public struct Being: Sendable, Equatable {
         public var id: Int; public var name: String?; public var stage: String; public var hatched: Int?; public var place: String
         public var activity: Activity?; public var states: [String: Double] = [:]; public var signs: [String] = []; public var traits: [String: Double] = [:]; public var experiences: [Experience] = []
-        public var ails: [Ailing] = []; public var close: [Close] = []; public var tricks: [Trick] = []; public var death: Death?
+        public var ails: [Ailing] = []; public var close: [Close] = []; public var tricks: [Trick] = []; public var looks: [Look] = []; public var death: Death?
     }
     public struct Thing: Sendable, Equatable { public var id: Int; public var kind: String; public var place: String; public var heldBy: Int? }
     public struct Outcome: Sendable, Equatable { public var id: Int; public var action: String; public var other: Int?; public var at: Int; public var end: String }
     public struct Kin: Sendable, Equatable { public var id: Int; public var name: String?; public var parents: [Int]; public var born: Int; public var died: Bool }
-    public var now: Int, beings: [Being], things: [Thing], outcomes: [Outcome], applied: [String], family: [Kin]
+    public var now: Int, beings: [Being], things: [Thing], outcomes: [Outcome], applied: [String], family: [Kin], happenings: [Happening]
+    /// How strong everything is that comes and goes with the hour, the moon or the year, 0 to 1, by what it gives: `Signal_Daylight`.
+    public var cycles: [String: Double]
 }
 
-// ---- Bodies, for whoever draws them ----
-
-/// The body of a creature as it is now and as its genes would have it: all that `Components` of app/Beasts asks for. The border has no place for it
-/// yet. FINDINGS:bodies-at-the-border
-public struct ShownBody: Sendable, Equatable {
-    public struct Which: Sendable, Hashable { public var block: String, address: String, side: String }
-    public struct Part: Sendable, Equatable {
-        public var which: Which; public var region: String?; public var sprout: String?; public var along: Double?; public var around: Double?; public var leaning: Double; public var turned: Double; public var rolled: Double?
-        public var measures: [String: Double], evidence: [String: Double]
-        /// What can't change any more of it, and which way it went.
-        public var settled: [String: Double]; public var went: String?
-    }
-    public struct Level: Sendable, Equatable { public var level: Double; public var starts: Double? }
-    public struct Join: Sendable, Equatable { public var one: Which, other: Which }
-    public var began: Int; public var hatched: Int?; public var core: String; public var parts: [Part]; public var joins: [Join]
-    /// By block and address what a part grows toward, by channel or direction.
-    public var sprouts: [String: [String: [String: Level]]]
-}
-
-extension Household {
-    public func body(of id: Int) -> ShownBody? {
-        guard let c = world.creature(id), let body = c.body, let genome = c.genome else { return nil }
-        let names = rules.book.names, width = rules.channels.count, ways = rules.directions.count, parts = body.frame.parts, settled = c.committed
-        func name(_ d: Def) -> String? { d == none ? nil : names[d] }
-        func which(_ i: Int) -> ShownBody.Which { .init(block: names[parts[i].block], address: parts[i].address, side: parts[i].side) }
-        func levels(_ range: Range<Int>, _ level: (Int) -> Double, _ def: (Int) -> Def) -> [String: Double] { Dictionary(uniqueKeysWithValues: range.filter { !level($0).isNaN }.map { (names[def($0)], level($0)) }) }
-        var sprouts: [String: [String: [String: ShownBody.Level]]] = [:]
-        for (block, from) in c.scaffolds { for s in rules.sprouts(genome, block, from) { sprouts[names[block], default: [:]][s.address] = Dictionary(uniqueKeysWithValues: s.levels.map { (names[$0.quality], .init(level: $0.level, starts: $0.starts)) }) } }
-        return ShownBody(began: (c.began ?? 0) + world.createdAt, hatched: c.hatched.map { $0 + world.createdAt }, core: name(c.core) ?? "", parts: parts.indices.map { i in
-            let p = parts[i]
-            return .init(which: which(i), region: name(p.region), sprout: p.on, along: p.along, around: p.around, leaning: p.leaning, turned: p.turned, rolled: p.rolled,
-                         measures: levels(0..<width, { body.measures[i * width + $0] }, { self.rules.channels[$0].def }), evidence: levels(0..<ways, { body.evidence[i * ways + $0] }, { self.rules.directions[$0].def }),
-                         settled: settled.measures.isEmpty ? [:] : levels(0..<width, { settled.measures[i * width + $0] }, { self.rules.channels[$0].def }), went: settled.directions.isEmpty || settled.directions[i] == none ? nil : names[rules.directions[settled.directions[i]].def])
-        }, joins: settled.joins.map { .init(one: which($0.one), other: which($0.other)) }, sprouts: sprouts)
-    }
-}

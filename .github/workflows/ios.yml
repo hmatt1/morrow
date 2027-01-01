@@ -163,8 +163,6 @@ jobs:
           LOGIN=(--api-key "$KEY_ID" --api-issuer "$ISSUER_ID")
           mkdir -p ~/.appstoreconnect/private_keys
           printf '%s\n' "$KEY" | tr -d '\r' > ~/.appstoreconnect/private_keys/"${KEY_FILE}_$KEY_ID.p8"
-          # Nobody who only stands in goes to a phone: the owner gets a game, and not a mock-up
-          ! grep -q 'StandIn(' app/Morrow/Game.swift || { echo "::error::The life in it is still a made-up one (StandIn.swift). Builds with that stay in the simulator"; exit 1; }
           # Before anything slow: does the key work, and is there an app to upload to?
           xcrun altool --list-apps "${LOGIN[@]}" > apps.txt 2>&1 || { cat apps.txt; exit 1; }
           grep -qF "$PRODUCT_BUNDLE_IDENTIFIER" apps.txt || { echo "::error::The app isn't in App Store Connect yet: create it there with the bundle id $PRODUCT_BUNDLE_IDENTIFIER"; exit 1; }
@@ -191,6 +189,10 @@ jobs:
             -archivePath app.xcarchive CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" > build.log 2>&1 \
             || { grep -E "error:|FAILED" build.log | sort -u | head -60; tail -30 build.log; exit 1; }
           test -f "app.xcarchive/Products/Applications/$PRODUCT_NAME.app/default.metallib"
+          # Nobody who only stands in goes to a phone: the owner gets a game, and not a mock-up. The finished app itself is asked who is in it
+          IN="app.xcarchive/Products/Applications/$PRODUCT_NAME.app/$PRODUCT_NAME"
+          LC_ALL=C grep -qa Household "$IN" || { echo "::error::There is no life in it (app/Life), or nobody can tell by its names any more"; exit 1; }
+          ! LC_ALL=C grep -qa StandIn "$IN" || { echo "::error::Somebody made up is in it (StandIn.swift). Builds with that stay in the simulator"; exit 1; }
           cat > export.plist <<END
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
