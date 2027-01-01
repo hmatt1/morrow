@@ -16,7 +16,7 @@
  "Action_Romp": ["Round and round they go.", "Nobody remembers who was after whom."],
  "Action_ChaseTogether": ["They are both after the ball.", "The ball doesn’t mind."],
  "Action_Race": ["They run. Nobody has said where to.", ""],
- "Action_Tumble": ["One of them goes over, and then the other.", ""],
+ "Action_Tumble": ["Look, one of them goes right over.", "The other can hardly sit still."],
  "other": ["{name} and {guest} are up to something.", ""],
  "declines.ours": ["{name} would rather not.", ""],
  "declines.theirs": ["{guest} would rather not.", ""],

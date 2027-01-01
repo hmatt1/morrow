@@ -43,8 +43,8 @@ final class Learning {
 
     private func growWeary() {
         for one in ended.filter({ $0.roles.doer == me.id && $0.start != nil && $0.second == start }).sorted(by: { $0.serial < $1.serial }) {
-            // Also of a birthday, whose doer it is: so Python does. FINDINGS:weary-of-birthdays
-            guard let at = rules.events.firstIndex(of: one.event) else { continue }
+            // Only of what it does. A birthday has it for its doer too, and nobody gets weary of those.
+            guard rules.actionAt(one.event) >= 0, let at = rules.events.firstIndex(of: one.event) else { continue }
             if me.weary.isEmpty { me.weary = [Double](repeating: .nan, count: rules.events.count); me.wearySince = [Int](repeating: 0, count: rules.events.count) }
             let level = me.weary[at].isNaN ? 0.0 : me.weary[at] * exp2(Double(me.wearySince[at] - start) / (temper.halfLifeHours * Double(hour)))
             me.weary[at] = level + (1.0 - level) * temper.step
@@ -158,8 +158,8 @@ final class Learning {
         traces[at].last = end
     }
 
-    /// How many seconds back it looks for a cause.
-    private func back(_ delay: Dimension.Delay) -> Double { delay.hours * Double(hour) * look.product(delay.scaled, me.id) }
+    /// How many seconds back it looks for a cause such as this.
+    private func back(_ delay: Dimension.Delay, _ trace: Trace) -> Double { rules.paysOff(trace) * look.product(delay.scaled, me.id) }
 
     /// A trace whose hours have run out without anything bad was uneventful, and that speaks for what it was of.
     private func closeTraces() {
@@ -167,7 +167,7 @@ final class Learning {
         var gone: [(Int, EntityID)] = []
         for one in traces.sorted(by: { ($0.dimension, $0.source) < ($1.dimension, $1.source) }) {
             let d = rules.dimensions[one.dimension], delay = d.delay!
-            if Double(end) < Double(one.last) + back(delay) { continue }
+            if Double(end) < Double(one.last) + back(delay, one) { continue }
             if delay.inVain != 0.0 && !one.came && one.sign != none {
                 // Nobody was glad of that answer.
                 let bad = -delay.inVain * look.product(d.scaled, me.id)
@@ -227,8 +227,8 @@ final class Learning {
 
     /// What comes later goes to what was before it, more to what was stronger and less long ago.
     private func creditTraces(_ at: Int, _ delay: Dimension.Delay, _ whose: Creature, _ exposure: Exposure, _ good: Double, _ lived: Bool) {
-        let back = back(delay), answers = delay.signal == none, giver = exposure.roles.doer
-        var found = (whose === me ? traces : whose.traces).filter { $0.dimension == at && Double(end - $0.last) <= back }
+        let answers = delay.signal == none, giver = exposure.roles.doer
+        var found = (whose === me ? traces : whose.traces).filter { $0.dimension == at && Double(end - $0.last) <= back(delay, $0) }
         found.sort { $0.source < $1.source }
         if answers { found.removeAll { giver == nobody || giver == whose.id || (giver != $0.partner && giver != $0.signer) } }
         if !lived { found.removeAll { !wasThere(whose, $0) } }

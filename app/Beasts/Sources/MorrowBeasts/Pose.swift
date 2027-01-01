@@ -70,5 +70,11 @@ struct More: Sendable, Equatable {
     struct Paw: Sendable, Equatable { var side: Double, at: V3, much: Double }
     /// Somebody acts: its neck gathers speed and slows down on its way, however long it is.
     var acts = false
+    /// How far it is stretched out in the air, legs and all.
+    var flight = 0.0
+    /// Something lies over its back, and everything on that is pressed flat, however hard it is.
+    var pressed = 0.0
+    /// What somebody long coils up round, or on, and how far out at most.
+    var coilAt: V3?, coilWide = 9.0
     static let none = More()
 }

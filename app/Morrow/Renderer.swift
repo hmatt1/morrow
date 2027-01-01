@@ -195,8 +195,8 @@ struct Load: Sendable {
         for item in p.items where item.shadow == who {
             guard let m = item.mesh.map({ here.meshes[$0] }) else { continue }
             var slot = UInt32(item.slot); e.setVertexBytes(&slot, length: 4, index: 3)
-            e.setRenderPipelineState(try look(item.surface == .ball || item.surface == .prop ? "prop_shadow" : item.surface == .crown ? "crown_shadow" : "paper_shadow", nil))
-            e.setVertexBuffer(m.corners, offset: 0, index: 0); e.drawIndexedPrimitives(type: .triangle, indexCount: m.count, indexType: .uint32, indexBuffer: m.indices, indexBufferOffset: 0)
+            e.setRenderPipelineState(try look(item.surface == .ball || item.surface == .prop ? "prop_shadow" : item.surface == .crown ? "crown_shadow" : item.surface == .cloth ? "cloth_shadow" : "paper_shadow", nil))
+            e.setVertexBuffer(item.surface == .cloth ? moving[turn] : m.corners, offset: 0, index: 0); e.drawIndexedPrimitives(type: .triangle, indexCount: m.count, indexType: .uint32, indexBuffer: m.indices, indexBufferOffset: 0)
         }
     }
 

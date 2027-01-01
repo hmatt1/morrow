@@ -41,6 +41,9 @@ public struct Stuff: Sendable {
 
     /// From its mesh, which is about as large as 1, to the world. Food gets smaller as it is eaten. Not for cloth, which has its corners.
     public var place: Rows { Rows(Bone(at: at, turned, size * (kind == .food ? much > 0.01 ? mix(0.35, 1, much) : 0 : 1))) }
+    /// The same in two: how it is turned (x, y, z, w), and how large it is by now.
+    public var turn: SIMD4<Double> { turned.v }
+    public var shown: Double { size * (kind == .food ? much > 0.01 ? mix(0.35, 1, much) : 0 : 1) }
     /// How high it is at a place, for whoever stands on it.
     func top(_ x: Double, _ z: Double, _ ground: Ground) -> Double { let d = hypot(x - at.x, z - at.z), g = ground.y(x, z); return d > size * 1.3 ? g : max(g, mix(g, ground.y(at.x, at.z) + high, smooth(size * 1.18, size * 0.86, d))) }
 
@@ -65,6 +68,11 @@ public struct Stuff: Sendable {
     }
 }
 
+extension Grown {
+    /// How large a blanket is that fits it, from its middle to its edge: it reaches from its neck over its rump and down both its sides. For `Stuff(…, .cloth, size:)`.
+    public var blanket: Double { let P = plan, all = P.len[..<P.NT].reduce(0, +), round = P.R * (P.pool[P.parts].contains { $0.plate } ? 1.5 : 1.15); return P.long ? max(0.5 * size, round * 2.8) : max(0.5 * size, round * 1.95, all * 0.62) }
+}
+
 extension Bone { init(at p: V3, _ q: Quat, _ s: Double) { self.init(x: q.apply(V3(s, 0, 0)), y: q.apply(V3(0, s, 0)), z: q.apply(V3(0, 0, s)), at: p) } }
 
 /// A square of cloth that is dragged, dropped, lain on and worn. base/cloth.js of the web version, and more at home on a body.
@@ -80,6 +88,8 @@ public struct Cloth: Sendable {
     /// Which points somebody holds, and where.
     var pins: [(i: Int, at: V3)] = []
     private var rest = 0.0
+    /// Hands have it, so that it catches on nobody.
+    private var lifted = false
 
     init(size: Double, at: V3, turned a: Double, _ ground: Ground) {
         d = size / Double(Self.n - 1); p = []; let c = cos(a), s = sin(a), m = Double(Self.n - 1) / 2
@@ -96,7 +106,7 @@ public struct Cloth: Sendable {
     func nearest(_ q: V3, edge: Bool = false) -> Int { let n = Self.n; return p.indices.filter { !edge || $0 % n == 0 || $0 % n == n - 1 || $0 / n == 0 || $0 / n == n - 1 }.min { let a = p[$0] - q, b = p[$1] - q; return dot(a, a) < dot(b, b) }! }
 
     mutating func step(_ dt: Double, wind: SIMD2<Double>, balls: [SIMD4<Double>], _ ground: Ground) {
-        let n = Self.n, thick = d * 0.16, near = balls.filter { b in let c = V3(b.x, b.y, b.z), q = c - middle; return dot(q, q) < (b.w + d * Double(n)) * (b.w + d * Double(n)) }; if pins.isEmpty && rest > 1.5 && near.isEmpty { return }
+        let balls = lifted ? [] : balls; lifted = false; let n = Self.n, thick = d * 0.16, near = balls.filter { b in let c = V3(b.x, b.y, b.z), q = c - middle; return dot(q, q) < (b.w + d * Double(n)) * (b.w + d * Double(n)) }; if pins.isEmpty && rest > 1.5 && near.isEmpty { return }
         let h = min(dt, 1 / 30) / 3, most = d * 0.9; var moved = 0.0, floor = p.map { ground.y($0.x, $0.z) + 0.012 }
         for _ in 0..<3 {
             for k in p.indices {
@@ -110,7 +120,7 @@ public struct Cloth: Sendable {
                 } }
                 for k in p.indices {
                     // Who steps on it stands on it, and doesn't push it along.
-                    let lies = p[k].y - floor[k] < thick * 1.6; for b in near { let c = V3(b.x, b.y, b.z), v = p[k] - c; if lies && v.y < 0 { continue }; let r = b.w + thick, q = dot(v, v); if q < r * r { p[k] = c + v * (r / (q + 1e-9).squareRoot()); /* it holds while it is slow, and slides once it is quick */ o[k] = lerp(o[k], p[k], mix(0.96, 0.4, smooth(0.004, 0.03, length(p[k] - o[k]) / d))) } }
+                    let lies = p[k].y - floor[k] < thick * 1.6; for b in near { let c = V3(b.x, b.y, b.z), v = p[k] - c; if lies && v.y < 0 { continue }; let r = b.w + thick, q = dot(v, v); if q < r * r { if pins.isEmpty && v.y < 0 && p[k].y - floor[k] < b.w * 0.6 { /* a crease under a belly is pressed flat, and not pushed along before it */ p[k].y = max(floor[k], p[k].y - 2 * h); o[k] = p[k]; continue }; p[k] = c + v * (r / (q + 1e-9).squareRoot()); /* it holds while it is slow, and slides once it is quick */ o[k] = lerp(o[k], p[k], mix(0.96, 0.4, smooth(0.004, 0.03, length(p[k] - o[k]) / d))) } }
                     if p[k].y < floor[k] { p[k].y = floor[k] }
                 }
                 for q in pins { p[q.i] = q.at }
@@ -124,6 +134,6 @@ public struct Cloth: Sendable {
     mutating func toss(to q: V3, high: Double) { let up = (16 * high).squareRoot(), T = up / 4, air = 2.7, d = q - middle, v = V3(d.x, 0, d.z) * (air / (1 - exp(-air * T))) + UP * (up + 2.5 * T); for k in p.indices { o[k] = p[k] - v / 180 }; rest = 0 }
     /// Takes it up and lets it hang in the air over somebody, as hands do that wrap somebody up.
     mutating func spread(over c: V3, along f: V3, high: Double, _ k: Double) {
-        let n = Self.n, m = Double(n - 1) / 2, x = cross(UP, f); for q in p.indices { let u = (Double(q % n) - m) * d * 0.96, v = (Double(q / n) - m) * d * 0.96, to = c + x * u + f * v + UP * (high - 0.25 * (u * u + v * v) / (d * Double(n))); p[q] = lerp(p[q], to, k); o[q] = p[q] }; rest = 0
+        let n = Self.n, m = Double(n - 1) / 2, x = cross(UP, f); for q in p.indices { let u = (Double(q % n) - m) * d * 0.96, v = (Double(q / n) - m) * d * 0.96, to = c + x * u + f * v + UP * (high - 0.25 * (u * u + v * v) / (d * Double(n))); p[q] = lerp(p[q], to, k); o[q] = p[q] }; rest = 0; lifted = true
     }
 }

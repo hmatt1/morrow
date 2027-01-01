@@ -31,11 +31,12 @@ public struct Wish: Sendable, Equatable {
 
 /// With what a new world begins. `tools/export_rules.py` writes it from `simulation/data/players.json`.
 public struct NewWorld: Sendable {
-    let home: String, at: String, species: String, things: [String]
+    /// `under`: whoever begins there begins in a place that offers this, if there is one.
+    let home: String, under: String, species: String, things: [String]
     public init(reading bytes: [UInt8]) throws {
         let all = try JSON(reading: bytes)
-        guard let home = all["home"].text, let at = all["in"].text, let species = all["species"].text else { throw Unreadable("nothing says how a world begins") }
-        self.home = home; self.at = at; self.species = species; things = all["things"].texts
+        guard let home = all["home"].text, let under = all["under"].text, let species = all["species"].text else { throw Unreadable("nothing says how a world begins") }
+        self.home = home; self.under = under; self.species = species; things = all["things"].texts
     }
 }
 
@@ -61,19 +62,23 @@ public final class Household {
     public let isCalm: Bool
     /// By creature: how it looked at times, which of its looks was the last that was kept, and, if it has died, whether somebody was there that evening.
     var portraits: [EntityID: [Portrait]] = [:], looked: [EntityID: String] = [:], accompanied: [EntityID: Bool] = [:]
+    /// By founder the line it comes of. It is drawn as it begins, and a world doesn't say afterwards which it was.
+    private var lines: [EntityID: String] = [:]
 
     var world: World { life.world }
-    private var rules: Rules { life.rules }
+    var rules: Rules { life.rules }
+    /// When there can be somebody again whose looks have to be kept.
+    var looksAgain = (second: Int.min, memories: -1)
 
     // ---- Beginning ----
 
     /// A new world with a home, somebody who looks after it, a pet or several, and a few things.
     public init(_ rules: Rules, _ texts: Texts, _ start: NewWorld, _ beginning: Beginning, pets: Int = 1, isCalm: Bool = false) throws {
         life = Stepper(rules, beginning); self.texts = texts; now = beginning.createdAt; self.isCalm = isCalm
-        guard let home = rules.book.find(start.home), let species = rules.book.find(start.species), rules.book[home]["@class"].text == "HomeKindDefinition", rules.book[species]["@class"].text == "SpeciesDefinition",
-              let at = rules.home(home).opens.firstIndex(where: { rules.book.names[$0] == start.at }) else { throw Unreadable("a world can't begin like this") }
+        guard let home = rules.book.find(start.home), let species = rules.book.find(start.species), rules.book[home]["@class"].text == "HomeKindDefinition", rules.book[species]["@class"].text == "SpeciesDefinition" else { throw Unreadable("a world can't begin like this") }
+        let at = rules.home(home).opens.firstIndex { rules.book[$0]["offersAffordance"].texts.contains(start.under) } ?? 0
         // Everything of a world's first second is asked at once, and what is put somewhere has to name where. Ids are given in order: the home, then
-        // its places. FINDINGS:first-ids in simulation/FINDINGS.md
+        // its places by their names (section 6, What is made first).
         let place: JSON = .int(2 + at), there: JSON = .record(["inPlace": place])
         try ask(["establishes": .text(start.home)], at: 0)
         try ask(["arrivesIn": place], at: 0)
@@ -99,7 +104,7 @@ public final class Household {
         if !isOfTheseRules { life.world.catchUp() }
         sequence = all["sequence"].int ?? 0; isSomebodyThere = all["isSomebodyThere"].flag ?? false; lastThere = all["lastThere"].int
         func each<T>(_ name: String, _ read: (JSON) -> T?) -> [EntityID: T] { Dictionary(uniqueKeysWithValues: all[name].record.compactMap { id, one in Int(id).flatMap { id in read(one).map { (id, $0) } } }) }
-        portraits = each("portraits") { $0.list.map { Portrait($0) } }; looked = each("looked", \.text); accompanied = each("accompanied", \.flag)
+        portraits = each("portraits") { $0.list.map { Portrait($0) } }; looked = each("looked", \.text); accompanied = each("accompanied", \.flag); lines = each("lines", \.text)
         waiting = all["waiting"].list.compactMap { Wish($0) }
         receipts = all["receipts"].list.map { ($0.list.first?.text ?? "", $0.list.last?.int ?? 0) }
         for one in all["diaries"].list { write(Diary(life, texts, saved: one)) }
@@ -119,6 +124,7 @@ public final class Household {
             out.name("diaries"); out.list(diaries) { $0.put($1.saved) }
             out.name("form"); out.put(Self.form); out.name("isCalm"); out.put(isCalm); out.name("isSomebodyThere"); out.put(isSomebodyThere)
             if let lastThere { out.name("lastThere"); out.put(lastThere) }
+            out.name("lines"); out.put(each(lines, JSON.text))
             out.name("looked"); out.put(each(looked, JSON.text)); out.name("now"); out.put(now); out.name("portraits"); out.put(each(portraits) { .list($0.map(\.saved)) })
             out.name("receipts"); out.list(receipts) { $0.put(.list([.text($1.id), .int($1.at)])) }
             out.name("rules"); out.put(rules.book.print); out.name("sequence"); out.put(sequence)
@@ -167,7 +173,12 @@ public final class Household {
         welcome()
     }
     /// Whoever has come gets a diary.
-    private func welcome() { for c in world.living where !diaries.contains(where: { $0.pet == c.id }) { write(Diary(life, of: c.id, texts)) } }
+    private func welcome() {
+        for c in world.living where !diaries.contains(where: { $0.pet == c.id }) {
+            write(Diary(life, of: c.id, texts))
+            if c.line != none { lines[c.id] = rules.book.names[c.line] }
+        }
+    }
     private func write(_ diary: Diary) { diaries.append(diary); life.write(diary) }
 
     // ---- Coming and going ----
@@ -210,6 +221,7 @@ public final class Household {
         func refuse() { refused.append(Shown.Outcome(id: -sequence - receipts.count, action: wish.act ?? "", other: wish.other, at: second + world.createdAt, end: Outcome.failed.rawValue)) }
         guard let doer = world.caretakers.first, let pet, let def = wish.act.flatMap(rules.book.find), rules.actionAt(def) >= 0, !rules.action(def).byCreature else { refuse(); return }
         let e = rules.action(def)
+        if e.involves.isEmpty { callUp(def, pet, wish, at: second, refuse); return }
         var people: [String: JSON] = ["doer": .int(doer.id), "other": .int(pet.id)], at = second
         for (role, takes, needs) in [("thing", e.takesThing, e.needs), ("tool", e.takesTool, e.toolNeeds)] where takes {
             guard let (thing, when) = find(wish, pet, needs, at: at) else { refuse(); return }
@@ -218,6 +230,19 @@ public final class Household {
         var payload: [String: JSON] = ["action": .text(rules.book.names[def]), "participants": .record(people)]
         if let howWell = wish.howWell { payload["howWell"] = .number(clamp(howWell)) }
         try? ask(payload, at: at)
+    }
+
+    /// What there is only in one country. Whoever asks for it gets it only in the country it belongs to, and there where it can be: where the pet is, or else
+    /// in the nearest place that has it. There is no wind in a den.
+    private func callUp(_ def: Def, _ pet: Creature, _ wish: Wish, at second: Int, _ refuse: () -> Void) {
+        let here = world.place(of: pet.at)
+        guard let you = world.caretakers.first, let home = world.find(world.place(here)?.home ?? nobody) as? Home, rules.home(home.kind).callsUp == def else { refuse(); return }
+        let look = Look(world, [], world.now ?? 0), e = rules.action(def), near = look.ways(from: here).sorted { ($0.seconds, $0.place) < ($1.seconds, $1.place) }.map(\.place)
+        let there = ([here] + near).first { look.affords($0, e.placeNeeds) && look.passes(e.onlyWhen, you.id, Roles(doer: you.id, place: $0)) } ?? here
+        try? ask(["comes": .int(you.id), "location": .record(["inPlace": .int(there)])], at: second)
+        var payload: [String: JSON] = ["action": .text(rules.book.names[def]), "participants": .record(["doer": .int(you.id)])]
+        if let howWell = wish.howWell { payload["howWell"] = .number(clamp(howWell)) }
+        try? ask(payload, at: second)
     }
 
     /// What something is done with: the very one that was touched, or of those that are good for it the one the pet loves most, one that lies where it
@@ -252,7 +277,7 @@ public final class Household {
                      outcomes: (outcomes + refused).sorted { $0.at < $1.at }, applied: receipts.suffix(500).map(\.id),
                      family: world.creatures.map { c in Shown.Kin(id: c.id, name: c.name, parents: ["firstParent", "secondParent"].compactMap { c.descent[$0].int }, born: (c.hatched ?? c.began ?? 0) + zero, died: c.death != nil) },
                      happenings: world.underWay.sorted { $0.serial < $1.serial }.map { Shown.Happening(id: $0.serial, kind: rules.book.names[$0.happening], place: placeName($0.place), began: $0.start + zero, ends: $0.end + zero, gives: gives($0, look)) },
-                     heard: Dictionary(world.places.map { (placeName($0.id), heard($0)) }) { $0.merging($1) { max($0, $1) } },
+                     heard: Dictionary(world.places.map { (placeName($0.id), heard($0, look)) }) { $0.merging($1) { max($0, $1) } },
                      cycles: Dictionary(rules.cycles.map { (rules.book.names[rules.signals[$0.signal]], world.strength(of: $0, at: world.now ?? 0)) }) { max($0, $1) })
     }
     /// What can be seen of a thing: how whole it is, or how much of a nest is left.
@@ -266,8 +291,18 @@ public final class Household {
         }
         return found
     }
-    /// What reaches a place, by signal, each as strong as it is from whatever gives most of it.
-    private func heard(_ place: Place) -> [String: Double] { Dictionary(place.exposures.map { (rules.book.names[rules.signals[$0.signal]], $0.level) }) { max($0, $1) } }
+    /// What reaches a place, by signal, each as strong as it is from whatever gives most of it. What somebody calls up there, such as a gust, reaches only
+    /// whoever is near, and is there all the same.
+    private func heard(_ place: Place, _ look: Look) -> [String: Double] {
+        var found: [String: Double] = [:]
+        func note(_ signal: Int, _ level: Double) { let name = rules.book.names[rules.signals[signal]]; found[name] = max(found[name] ?? 0.0, level) }
+        for one in place.exposures { note(one.signal, one.level) }
+        for c in world.caretakers where world.place(of: c.at) == place.id {
+            guard let doing = c.doing, rules.action(doing.action).involves.isEmpty else { continue }
+            for i in rules.action(doing.action).emits where rules.emissions[i].after < 0 { if let level = look.given(rules.emissions[i], c.id, doing.roles.at(place.id), doing.howWell) { note(rules.emissions[i].signal, level) } }
+        }
+        return found
+    }
     /// The one who plays is nobody's number out there.
     private func mine(_ id: EntityID) -> Int { id == world.caretakers.first?.id ? Shown.player : id }
     private func placeName(_ id: EntityID) -> String { world.place(id).map { rules.book.names[$0.kind] } ?? "" }
@@ -287,7 +322,7 @@ public final class Household {
         if let death = c.death { b.death = .init(at: death.second + zero, illness: death.of.flatMap { of in c.ailments.first { $0.serial == of } }.map { names[$0.illness] }, accompanied: accompanied[c.id]) }
         if let hatched = c.hatched { b.experiences.append(.init(at: hatched + zero, event: "Hatched", place: "", says: nil)) }
         b.experiences += itsDays(c.id)
-        b.close = close(c, look); b.tricks = tricks(c, look); b.looks = looks(c)
+        b.close = close(c, look); b.tricks = tricks(c, look); b.looks = looks(c); b.line = lines[c.id]
         return b
     }
 
@@ -378,6 +413,8 @@ public struct Shown: Sendable, Equatable {
         public var id: Int; public var name: String?; public var stage: String; public var hatched: Int?; public var place: String
         public var activity: Activity?; public var states: [String: Double] = [:]; public var signs: [String] = []; public var traits: [String: Double] = [:]; public var experiences: [Experience] = []
         public var ails: [Ailing] = []; public var close: [Close] = []; public var tricks: [Trick] = []; public var looks: [Look] = []; public var death: Death?
+        /// The line it was founded of, such as `Line_Whisk`.
+        public var line: String?
     }
     public struct Thing: Sendable, Equatable { public var id: Int; public var kind: String; public var place: String; public var heldBy: Int?; public var states: [String: Double] }
     public struct Outcome: Sendable, Equatable { public var id: Int; public var action: String; public var other: Int?; public var at: Int; public var end: String }

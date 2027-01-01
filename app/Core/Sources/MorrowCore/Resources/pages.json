@@ -36,6 +36,7 @@
  "close.ThingKind_Nest": ["Its nest"],
  "close.ThingKind_CardboardBox": ["The box"],
  "close.PlaceKind_StreamBank": ["The tarn"],
+ "close.PlaceKind_Tarn": ["The tarn"],
  "close.PlaceKind_Den": ["The place under the tree"],
  "close.PlaceKind_Thicket": ["The bushes"],
  "close.PlaceKind_Clearing": ["The long grass"],

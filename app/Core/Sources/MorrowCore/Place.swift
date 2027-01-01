@@ -89,7 +89,7 @@ public struct Place: Sendable {
             return mix(tarn.level - 0.75 + 0.05 * d, h, smooth(3.6, 7.6, d + 0.7 * hills(x * 0.3, z * 0.3, 2)))
         }
         var p = Place(c, land); p.center = (13, -7); p.sky = p.center; p.side = -0.08
-        p.spots = ["PlaceKind_Clearing": .init(x: 0.4, z: -1.2, face: nil, side: nil, r: 3.2), "PlaceKind_StreamBank": .init(x: 8.84, z: -8.23, face: 1.98, side: 2.8, r: 0),
+        p.spots = ["PlaceKind_Clearing": .init(x: 0.4, z: -1.2, face: nil, side: nil, r: 3.2), "PlaceKind_StreamBank": .init(x: 8.84, z: -8.23, face: 1.98, side: 2.8, r: 0), "PlaceKind_Tarn": .init(x: 8.84, z: -8.23, face: 1.98, side: 2.8, r: 0),
             "PlaceKind_Thicket": .init(x: -3.2, z: -2.4, face: nil, side: nil, r: 0.5), "PlaceKind_Den": .init(x: -4.6, z: -3.2, face: nil, side: nil, r: 0)]
         p.tracks.wear([(-4.6, -3.2), (-2, -1.6), (0.4, -1.2), (2.6, -2), (3.4, -2.6), (6, -5.6), (9, -8.6)], 0.3); p.tracks.wear([(8.4, -8.4), (10, -8.9)], 1.2); p.tracks.wear([(-4.9, -3.2), (-4.3, -3.2)], 0.85)
 

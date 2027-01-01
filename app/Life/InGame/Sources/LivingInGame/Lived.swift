@@ -46,6 +46,8 @@ public struct Lived: Life {
         if isKnownUniquelyReferenced(&held) { return }
         do { held = Held(try Lived.opened(held.home.saved, isCopy: true)) } catch { fatalError("a household can't read its own save: \(error)") }
     }
+    /// What whoever plays can ask for only in this country, as its home has it in the ontology. `wind` is `HomeKind_Wind` there.
+    public static func callsUp(in country: String) -> String? { try? Definitions.rules(isCalm: false).callsUp(in: "HomeKind_" + country.prefix(1).uppercased() + country.dropFirst()) }
     private static func offset(_ zone: TimeZone, _ at: Second) -> Int { zone.secondsFromGMT(for: Date(timeIntervalSince1970: TimeInterval(at))) }
 
     public func form(of id: EntityID, at: Second?) -> Form? { held.home.body(of: id, at: at.map { Int($0) }).map { Form(Components($0), at: Double($0.at)) } }
@@ -72,6 +74,7 @@ extension Being {
         tricks = b.tricks.map { Trick(sign: $0.sign, answer: $0.answer) }
         looks = b.looks.map { Look(at: Second($0.at), stage: $0.stage) }
         death = b.death.map { Death(at: Second($0.at), illness: $0.illness, accompanied: $0.accompanied) }
+        line = b.line
     }
 }
 extension Components {

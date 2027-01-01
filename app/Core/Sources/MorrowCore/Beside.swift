@@ -8,7 +8,11 @@ public struct Beside: Sendable {
     /// What one of them is to do now, in place of what life says.
     public struct Cue: Sendable {
         /// By its name in the ontology, and with whom. Nil: nothing that has a name there.
-        public var action: String?, with: EntityID?
+        public var action: String?, with: EntityID?, thing: EntityID?
+        /// Whether it does that itself, or the other one does it with it.
+        public var itself = true
+        /// The place that belongs to it, such as the end of a race, and for how many more seconds it goes on, if anybody knows.
+        public var spot: V3?, left: Double?
         /// Where it is to be and how fast it goes there, and which way it looks then.
         public var go: (x: Double, z: Double, speed: Double)?, face: Double?
         /// What it looks at and where its nose is, and which way it looks out for somebody.
@@ -38,7 +42,7 @@ public struct Beside: Sendable {
     /// Somebody as they are in this: what they do is what they are told here.
     func played(_ b: Being, _ now: Second) -> Being {
         guard let c = cues[b.id], b.hatched != nil, b.death == nil else { return b }
-        var b = b; b.activity = c.action.map { Activity(id: -1 - $0.utf8.reduce(0) { ($0 &* 31 &+ Int($1)) & 0xffff }, action: $0, doer: b.id, other: c.with, began: now, ends: now + 99) }; return b
+        var b = b; b.activity = c.action.map { MorrowCore.Activity(id: -1 - $0.utf8.reduce(0) { ($0 &* 31 &+ Int($1)) & 0xffff }, action: $0, doer: c.itself ? b.id : c.with ?? b.id, other: c.itself ? c.with : b.id, thing: c.thing, began: now, ends: now + Second(max(0, c.left ?? 99).rounded())) }; return b
     }
 }
 

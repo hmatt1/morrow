@@ -43,14 +43,14 @@ extension Beast {
         switch c.stage {
         case -1: if let i { st[i].cloth!.spread(over: rig.mid, along: ahead, high: highest - rig.mid.y + 0.25 * S, 1); drape(i, &st) }; c.go(2)
         case 0: rig.stop(); let u = smooth(0, 1.3, c.s); if let i { st[i].cloth!.pins = []; st[i].held = true; st[i].cloth!.spread(over: rig.mid - ahead * (rig.P.long ? 0.2 * S : 0.1 * S), along: ahead, high: highest - rig.mid.y + S * mix(0.9, 0.3, u), 1 - exp(-c.dt * 9)) }; c.see = rig.mid + UP * (2 * S); c.set([.headUp: 0.5 * (1 - u), .crouch: 0.15 + 0.5 * u, .flatten: 0.5 * u, .raise: 0]); if c.s > 1.3 { if let i { drape(i, &st) }; c.go(1) }
-        case 1: let u = c.pulse(0.2, 0.4, 1.1, 1.5); c.set([.crouch: 0.6, .tuck: 0.5, .sway: 1.6 * u, .headUp: 0.1 + 0.4 * u, .flatten: 0.5 * (1 - u), .raise: 0]); c.jab.y = 0.35 * sin(c.s * 11) * u; c.shut = 0.6 * u; c.see = c.p.other?.head; if c.s > 1.7 { c.go(2) }
-        default: let u = c.round(8), up = smooth(4.6, 5.2, u) * (1 - smooth(7, 7.6, u)); c.set([.crouch: 0.95, .tuck: 1, .curl: 0.18 * (rig.P.long ? 2.2 : 1), .wrap: 0.3, .headUp: mix(-0.05, 0.4, up), .tilt: 0.2 * performing.side * up, .look: up, .flatten: 0.25, .droop: 0.4, .raise: 0]); c.see = c.p.other?.head; c.shut = mix(mix(0.3, 0.85, warm), 0.15, up); c.smile = 0.3 + 0.6 * warm; c.deep = 0.5 * warm; let w = smooth(3, 3.3, u) * (1 - smooth(3.7, 4, u)); c.add(.sway, 0.8 * w)
+        case 1: let u = c.pulse(0.2, 0.4, 1.1, 1.5); c.set([.crouch: 0.6, .tuck: 0.5, .sway: 1.6 * u, .headUp: 0.1 + 0.4 * u, .flatten: 1, .raise: 0]); c.jab.y = 0.35 * sin(c.s * 11) * u; c.shut = 0.6 * u; c.see = c.p.other?.head; if c.s > 1.7 { c.go(2) }
+        default: let u = c.round(8), up = smooth(4.6, 5.2, u) * (1 - smooth(7, 7.6, u)); c.set([.crouch: 0.95, .tuck: 1, .lie: rig.P.one || rig.P.long ? 0 : 0.5 * smooth(0, 1.5, c.s), .curl: 0.18 * (rig.P.long ? 2.2 : 1), .wrap: 0.3, .headUp: mix(-0.05, 0.4, up), .tilt: 0.2 * performing.side * up, .look: up, .flatten: 1, .droop: 0.4, .raise: 0]); c.see = c.p.other?.head; c.shut = mix(mix(0.3, 0.85, warm), 0.15, up); c.smile = 0.5 + 0.4 * warm; c.deep = 0.5 * warm; let w = smooth(3, 3.3, u) * (1 - smooth(3.7, 4, u)); c.add(.sway, 0.8 * w)
         }
     }
 
     /// From the hand. It smells it, takes a bite so carefully that nobody is hurt, and chews. Who is wary stretches as far as it gets with its feet where they are, and is back with it at once.
     mutating func feed(_ c: inout Cue, _ st: inout [Stuff]) {
-        let S = c.S, m = c.m, h = hand(c), i = thing(c, st), to = way(rig.pos, h), T = 2.7 / c.k, u = c.round(T) / T; if let i { st[i].at = h; st[i].held = true }; c.brave = 0.75; c.see = h; let most = min(S * (0.16 + 0.24 * m.wary), max(0, dot(h - front + performing.thrust, to) - (i.map { st[$0].size } ?? 0) * 0.7)), bite = h + UP * (rig.P.headR * 0.12)
+        let S = c.S, m = c.m, h = hand(c), i = thing(c, st), to = way(rig.pos, h), T = 2.7 / c.k, u = c.round(T) / T; if let i { st[i].at = h; st[i].held = true }; c.brave = 0.75; c.see = h; let most = min(S * (0.16 + 0.24 * m.wary), max(0, dot(h - front + performing.thrust, to) - (i.map { st[$0].size } ?? 0) * 0.7)), bite = h
         switch c.stage {
         case -1: c.go(2)
         case 0: c.set([.headUp: 0.35, .raise: 0.8 * m.eager, .flatten: 0.7 * m.wary, .crouch: 0.35 * m.wary]); c.jab.x = -0.08 * c.beat(3.4); if c.s > 0.6 + m.wary, walk(to: h, before: gap(rig.pos, front) * (m.wary > 0.5 ? 1.15 : 0.95) + 0.16 * S, speed: mix(0.5, 1.1, m.eager) * c.k) || c.s > 9 { c.go(1) }
@@ -64,17 +64,20 @@ extension Beast {
             let lick = c.beat(1.7); if m.wary < 0.5 && c.s < 2.2 { c.nose = h; c.jab.x = -0.2 * lick; c.open = 0.25 * lick; c.thrust += to * (most * 0.8) }; c.see = c.s < 2.2 ? h : c.p.other?.head; c.set([.headUp: 0.3, .wag: 0.8 * m.trusting, .tilt: 0.25 * smooth(2.2, 2.6, c.s), .raise: 0.4]); c.smile = 0.9
         }
     }
-    /// It is full, or doesn't trust it. Its mouth stays shut, its head goes aside, and if the hand stays it pushes that away.
+    /// It is full, or doesn't trust it. All of it turns away, shoulder first, its mouth shut, and it looks back once whether that is still there. If the hand stays, it pushes that away.
     mutating func refuse(_ c: inout Cue, _ st: inout [Stuff]) {
-        let h = hand(c), S = c.S, u = c.round(4.2), away = smooth(0.7, 1.1, u) * (1 - smooth(3.3, 3.7, u)), nudge = smooth(3.55, 3.7, u) * (1 - smooth(3.75, 4, u)), s = performing.side, side = dot(way(rig.pos, h), left) > 0 ? -1.0 : 1; if let i = thing(c, st) { st[i].at = h + way(rig.pos, h) * (0.1 * S * nudge); st[i].held = true }; _ = s
-        c.see = h; c.jab.y = 0.85 * side * away * (rig.P.one ? 0.6 : 1); c.jab.x = 0.06 * sin(c.s * 24) * (1 - smooth(0.5, 0.7, u)) - 0.15 * away; c.lean = way(h, rig.mid) * (0.14 * S * away); c.set([.look: 1 - away, .away: -0.25 * side * away * (rig.P.one ? 2 : 1), .headUp: 0.25 * away, .flatten: 0.55 * away + 0.3 * c.m.wary, .crouch: 0.15 + 0.2 * c.m.wary, .droop: 0.4, .wag: 0]); c.thrust += way(rig.pos, h) * (nudge * 0.22 * S); c.open = 0; c.smile = -0.7; c.shut = 0.5 * away
+        let h = hand(c), S = c.S, to = way(rig.pos, h), u = c.round(5.2), smells = smooth(0, 0.15, c.s) * (1 - smooth(0.5, 0.7, c.s)), back = c.s > 2 ? smooth(3, 3.3, u) * (1 - smooth(4, 4.3, u)) : 0, away = smooth(0.6, 1.1, c.s) * (1 - 0.75 * back), nudge = c.s > 2 ? smooth(4.4, 4.55, u) * (1 - smooth(4.6, 4.9, u)) : 0; if c.stage < 1 { performing.mark.y = atan2(to.x, to.z); c.go(1) }
+        if let i = thing(c, st) { st[i].at = h + to * (0.12 * S * nudge); st[i].held = true }; let s = performing.side; if performing.total > 0.6 { turn(to: performing.mark.y + 1.25 * s) }
+        c.brave = 0.6; c.see = smells > 0.1 || back > 0.3 ? h : nil; c.jab.x = 0.06 * sin(c.s * 24) * smells - 0.12 * away; c.jab.y = 0.35 * s * away * (1 - nudge) - 0.9 * s * nudge; c.lean = to * (-0.16 * S * away)
+        c.set([.look: max(smells, back), .away: 0.35 * s * away * (rig.P.one ? 1 : 0.6), .bend: 0.3 * s * away, .headUp: 0.25 * away, .flatten: 0.9 * away, .crouch: 0.15 + 0.25 * c.m.wary, .raise: 0, .droop: 0.45, .wag: 0]); c.thrust -= ahead * (0.05 * S * away); c.open = 0; c.smile = -0.9; c.worry = 0.4; c.shut = 0.35 * away * (1 - back)
     }
 
     /// Too weak for a bowl. It lies; its head comes up to the spoon, it drinks, one sees it go down, and its head sinks again.
     mutating func spoon(_ c: inout Cue) {
         let T = 4.6, u = c.round(T), h = hand(c), up = smooth(0.1, 1.1, u) * (1 - smooth(2.9, 4, u)) * (1 - 0.25 * c.m.tired), sip = smooth(0.95, 1.2, u) * (1 - smooth(1.7, 1.9, u)), better = smooth(0, 40, performing.total); c.brave = 0.35 + 0.4 * better
-        c.set([.crouch: rig.P.long ? mix(1, 0.25, up) : 1, .tuck: 0.8, .curl: 0, .lie: rig.P.one ? 0 : 0.35 * (1 - better), .headUp: mix(-0.6, 0.3, up), .nod: 0.15 * (1 - up) - 0.12 * smooth(1.9, 2.3, u) * (1 - smooth(2.6, 2.9, u)), .droop: 0.9 - 0.4 * better, .raise: 0, .wag: 0.25 * better, .look: 0.4 + 0.6 * up]); if up > 0.3 { c.nose = h }; c.thrust += way(rig.pos, h) * (0.08 * c.S * up); c.jab.x = 0.07 * sin(c.s * 15) * sip
-        c.see = u < 2 ? h : c.p.other?.head; c.open = 0.35 * sip * (0.6 + 0.4 * sin(c.s * 15)); c.shut = mix(0.65, 0.2, up) + 0.3 * smooth(1.9, 2.1, u) * (1 - smooth(2.6, 2.8, u)); c.gulp = u > 1.9 && u < 3 ? (u - 1.9) / 1.1 : nil; if c.each(T, 1.95) { performing.happened.append(.swallow) }; c.smile = 0.1 + 0.4 * better
+        c.set([.crouch: rig.P.long ? mix(1, 0.72, up) : 1, .tuck: 0.9, .curl: 0, .lie: rig.P.one ? 0 : mix(0.9, 0.45, better), .headUp: mix(-0.75, -0.15, up), .nod: 0.15 * (1 - up) - 0.12 * smooth(1.9, 2.3, u) * (1 - smooth(2.6, 2.9, u)), .droop: 0.9 - 0.4 * better, .raise: 0, .wag: 0.25 * better, .look: 0.45]); let spoon = V3(h.x, min(h.y, rig.pos.y + rig.P.headR * 1.2 + 0.3 * c.S), h.z); if up > 0.3 { c.nose = spoon }; c.thrust += way(rig.pos, h) * (0.06 * c.S * up); c.jab.x = 0.07 * sin(c.s * 15) * sip
+        // Its eyes follow the spoon, and its head isn't thrown back for that.
+        c.see = u < 2 || c.p.other == nil ? spoon : lerp(spoon, c.p.other!.head, 0.35); c.open = 0.35 * sip * (0.6 + 0.4 * sin(c.s * 15)); c.shut = mix(0.65, 0.2, up) + 0.3 * smooth(1.9, 2.1, u) * (1 - smooth(2.6, 2.8, u)); c.gulp = u > 1.9 && u < 3 ? (u - 1.9) / 1.1 : nil; if c.each(T, 1.95) { performing.happened.append(.swallow) }; c.smile = 0.1 + 0.4 * better
     }
 
     /// It smells it, and knows. Then it is down, and then comes the face: everything shut, tongue out, and a shudder from front to back.
@@ -101,9 +104,11 @@ extension Beast {
 
     /// It holds out what hurts, and looks the other way. At every touch it winces, and pulls it back a little. Then it tries whether it holds.
     mutating func dress(_ c: inout Cue) {
-        let S = c.S, u = c.round(3.1), wince = smooth(1, 1.06, u) * (1 - smooth(1.2, 1.9, u)), h = hand(c), used = smooth(0, 30, performing.total), hurts = wince * mix(1, 0.45, used), s = -1.0; c.brave = 0.45
-        c.set([.crouch: rig.P.long ? 0.3 : 0.55, .tuck: 0.3, .flatten: 0.55 + 0.45 * hurts, .headUp: -0.1 + 0.35 * hurts, .droop: 0.6, .raise: 0, .tilt: 0.25, .away: 0, .look: 0.7]); c.jab.y = (rig.P.one ? 0.3 : 0.55) * (u < 0.9 ? 0.2 : 1) * (u < 2.5 ? 1 : 0.2); c.lean = way(h, rig.mid) * (0.1 * S * hurts); c.see = u > 2.4 ? c.p.other?.head : h; c.shut = max(0.25, hurts); c.open = 0.4 * hurts; c.smile = -0.6; c.worry = 1; c.tremble = 0.5 + 0.9 * hurts
-        if spareFoot { c.paws = [.init(side: s, at: rig.pos + ahead * (rig.P.L * 0.5 * rig.P.leaning + S * (0.38 - 0.18 * hurts)) + left * (s * rig.P.R) + UP * (S * (0.16 + 0.12 * hurts)), much: c.ends ? 0 : 1)] } else { c.add(.bend, -0.5); c.thrust -= ahead * (0.08 * S * hurts) }
+        let S = c.S, u = c.round(3.1), wince = smooth(1, 1.06, u) * (1 - smooth(1.2, 1.9, u)), h = hand(c), used = smooth(0, 30, performing.total), hurts = wince * mix(1, 0.45, used), s = -1.0, to = way(rig.pos, h); c.brave = 0.45; if !rig.P.long && c.s < 2.5 { turn(to: atan2(to.z, -to.x) + 0.55) }
+        c.set([.crouch: rig.P.long ? 0.3 : 0.55, .tuck: 0.3, .flatten: 0.55 + 0.45 * hurts, .headUp: -0.1 + 0.35 * hurts, .droop: 0.6, .raise: 0, .tilt: 0.25, .away: 0, .look: 0.7]); c.jab.y = (rig.P.one ? 0.3 : 0.6) * (u < 0.9 ? 0.15 : 1) * (u < 2.5 ? 1 : 0.15); c.lean = way(h, rig.mid) * (0.1 * S * hurts); c.see = u > 2.4 ? c.p.other?.head : h; c.shut = max(0.25, hurts); c.open = 0.4 * hurts; c.smile = -0.6; c.worry = 1; c.tremble = 0.5 + 0.9 * hurts
+        if let j = rig.spare(s), !rig.P.long, rig.legs[j].all < rig.P.R * 1.1 { // a short leg comes out from under it, low, and no higher than its belly
+            c.paws = [.init(side: s, at: rig.legs[j].home + left * (s * (rig.P.R * 1.3 - 0.25 * S * hurts)) - ahead * (0.12 * S), much: c.ends ? 0 : 1)]; c.add(.roll, 0.22 * -s)
+        } else if spareFoot { c.paws = [.init(side: s, at: rig.pos + ahead * (rig.P.L * 0.5 * rig.P.leaning + S * 0.06) + left * (s * (rig.P.R * 1.15 + S * (0.46 - 0.2 * hurts))) + UP * (S * (0.12 + 0.1 * hurts)), much: c.ends ? 0 : 1)] } else { c.add(.bend, -0.5); c.thrust -= ahead * (0.08 * S * hurts) }
         if c.ends { c.set([.crouch: 0.25, .headUp: 0.2, .flatten: 0.2]); c.see = c.p.other?.head; c.smile = 0.3; c.worry = 0; c.open = 0; c.jab.y = 0 }
     }
 

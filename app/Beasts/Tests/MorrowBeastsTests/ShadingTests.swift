@@ -12,7 +12,7 @@ private let shading = J.read("shading")
         #expect(MemoryLayout<Rows>.stride == 48 && MemoryLayout<PieceRows>.stride == 80 && MemoryLayout<SkinRows>.stride == 192 && MemoryLayout<EyeLook>.stride == 64 && MemoryLayout<EyeNow>.stride == 96 && MemoryLayout<Seen.Place>.stride == 24 && MemoryLayout<Ribbons.Corner>.stride == 12 && MemoryLayout<Egg.Corner>.stride == 24 && MemoryLayout<Egg.Shell>.stride == 80)
     }
     @Test(arguments: shading["bodies"].list.indices) func pixels(_ n: Int) {
-        let w = shading["bodies"][n], id = w["who"].text!, name = id + (w["age"].isNone ? ", grown" : ", newborn"), b = Body.samples.first { $0.id == id } ?? bodies["far descendant, grown"]!, P = Grown(b, day: w["age"].isNone ? nil : w["age"].v).plan; var Q = P; let g = Q.build().solid, look = Look(Q); var seen = 0
+        let w = shading["bodies"][n], id = w["who"].text!, name = id + (w["age"].isNone ? ", grown" : ", newborn"), b = Body.samples.first { $0.id == id } ?? bodies["far descendant, grown"]!, P = Grown(b, day: w["age"].isNone ? nil : w["age"].v).plan; let Q = P; let g = Q.build().solid, look = Look(Q); var seen = 0
         func hour(_ v: J) -> (dim: Double, veil: V3) { let h = shading["hours"][Int(v.v)]; return (h["dim"].v, V3(h["veil"][0].v, h["veil"][1].v, h["veil"][2].v)) }
         for v in w["points"].list {
             let i = Int(v["corner"].v), feel = v["feel"].text!, t = v["t"].v, (dim, veil) = hour(v["night"]); var p = Pixel(g.pieces[g.piece[i]]), now = SkinNow()

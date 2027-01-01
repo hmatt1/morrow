@@ -36,8 +36,8 @@ private func components(_ b: Body, day: Double, toward goal: Bool = true) -> Com
     return c
 }
 
-/// The countries' actions, which come with the next ontology. Once they are in it, this can go.
-private let coming: Set<String> = Set(["ComeWhenCalled", "TurnItsHead", "KeepWatch", "Scramble", "GoWithTheWind", "CallOut", "AnswerTheSky", "Bask", "BatheInRain", "GreetTheGiant", "Call", "CallTheWind", "CallAWave", "CallTheLights", "WakeTheEcho", "StirTheSky", "SendTheLight", "WarmAStone", "CallTheRain", "CallTheCloud"].map { "Action_" + $0 })
+/// Actions of the branch `simulation`, whose ontology isn't here yet. Once it is, this can go.
+private let coming: Set<String> = ["Action_LookOut", "Action_Nap", "Action_LieAbout", "Action_KeepAway", "Action_GreetGuest", "Action_LookOn"]
 
 @Suite struct Bridge {
     /// Whatever the ontology says can be seen has a word here, and nothing here is a name it doesn't have.
@@ -49,7 +49,7 @@ private let coming: Set<String> = Set(["ComeWhenCalled", "TurnItsHead", "KeepWat
         for s in Components.shown where s.key.hasPrefix("WarningSign") { #expect(s.value.warns, "\(s.key)") }
     }
     @Test func everyActionAndEveryMeasureHasAWord() {
-        let actions = defined("ActionDefinition").map { name($0) }; #expect(actions.count > 30); for a in actions { #expect(Activity.looks[a] != nil, "nobody draws \(a)") }; for a in Activity.looks.keys { #expect(actions.contains(a) || coming.contains(a), "there is no \(a)") }; #expect(coming.allSatisfy(actions.contains) || !coming.contains(where: actions.contains), "some of the countries' actions are here and some aren't")
+        let actions = defined("ActionDefinition").map { name($0) }; #expect(actions.count > 30); for a in actions { #expect(Activity.looks[a] != nil, "nobody draws \(a)") }; for a in Activity.looks.keys { #expect(actions.contains(a) || coming.contains(a), "there is no \(a)") }
         // And each has a play, on whoever does it and on whoever it is done with.
         for a in actions + Performance.idles { for itself in [true, false] { var b = Beast(Grown(Body.samples[0], detail: 0.5), flatLand), n = Now(); n.performance = Performance(a, itself: itself); b.step(1 / 60, 0, n, flatLand); #expect(!b.performing.strange, "nobody plays \(a)") } }
         for c in defined("GrowthChannelDefinition") { let n = name(c).dropFirst(8), w = n.prefix(1).lowercased() + n.dropFirst(); #expect(Body.Channel(rawValue: w) != nil, "nobody draws \(n)") }; for d in defined("DirectionDefinition") { #expect(Body.Way(rawValue: name(d).dropFirst(10).lowercased()) != nil) }

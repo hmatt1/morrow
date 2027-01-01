@@ -198,7 +198,7 @@ private struct TheFamily: View {
     private func says(_ k: Kin) -> String {
         let t = d.text; if let s = k.says { return s }
         if let w = k.with { return t.one(k.died ? "family.lived" : "family.with", w) }
-        return k.name == oldest(d.game.seen.family) ? t.one("family.first") : ""
+        return k.id == oldest(d.game.seen.family)?.id ? t.one("family.first") : ""
     }
     @ViewBuilder private func seat(_ s: Roots.Seat, _ i: Int) -> some View {
         let ry = s.wide * 0.93, w = s.wide * 2 + 16, h = ry * 2 + 16, left = s.x < 200

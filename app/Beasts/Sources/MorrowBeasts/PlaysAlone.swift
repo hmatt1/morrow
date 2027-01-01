@@ -20,8 +20,8 @@ extension Beast {
             let yawn = c.pulse(0.3, 0.8, 1.5, 2); if c.at(0.01) { performing.mark.y = rig.heading }; if !rig.P.long && c.m.tired < 0.9 && c.s > 0.6 { let u = smooth(0.6, 3.1, c.s); turn(to: performing.mark.y + performing.side * (rig.P.heavy < 0.5 ? 2 * .pi * u : 0.9 * sin(.pi * u))) }; c.set([.headUp: 0.35 * yawn - 0.3, .droop: 0.5, .raise: 0, .bend: 0.35 * performing.side, .crouch: 0.15, .nod: -0.15 * yawn, .look: 0.2]); c.open = 1.2 * yawn; c.shut = 0.35 + 0.6 * yawn; if c.s > (rig.P.long ? 2.2 : 3.6) { rig.stop(); c.go(1) }
         case 1: curlUp(&c, awake: 0); let u = c.pulse(1.2, 1.5, 1.9, 2.3); c.add(.sway, 0.6 * u); if c.s > 3.4 { c.go(2) }
         case 2: // Night is deeper than a nap: lower, slower, and on its back, if nothing worries it.
-            performing.s = max(performing.s, 3.4); curlUp(&c, awake: 0); let T = long ? 47.0 : 31, u = c.round(T), dream = smooth(12, 12.5, u) * (1 - smooth(15, 15.5, u)), turn = smooth(24, 24.4, u) * (1 - smooth(25, 25.5, u)), back = long && c.m.trusting > 0.6 && c.m.wary < 0.3 ? smooth(25, 27, u) * (1 - smooth(43, 45, u)) : 0
-            if back > 0 { c.set([.over: back, .lie: rig.P.one ? 0 : 0.8 * back, .curl: curlMost * (1 - back), .tuck: 1 - back, .wrap: 0.8 * (1 - back), .flatten: 0.5 * (1 - back)]) }; c.add(.sway, 0.9 * turn); c.jab.x = 0.07 * dream * sin(c.s * 17) * max(0, sin(c.s * 2.1)); c.thrust += ahead * (0.02 * c.S * dream * sin(c.s * 23)); c.open = 0.1 * dream * c.beat(4) + (long ? 0.08 : 0); c.add(.raise, 0.3 * dream * c.beat(1.3)); if spareFoot && dream > 0.1 && back < 0.5 { c.paws = [.init(side: performing.side, at: paw(performing.side) + ahead * (0.1 * c.S * sin(c.s * 19)) + UP * (0.05 * c.S), much: 0.7 * dream)] }
+            performing.s = max(performing.s, 3.4); curlUp(&c, awake: 0); let T = long ? 47.0 : 31, u = c.round(T), dream = smooth(12, 12.5, u) * (1 - smooth(15, 15.5, u)), turn = smooth(24, 24.4, u) * (1 - smooth(25, 25.5, u)), back = long && rolls && c.m.trusting > 0.6 && c.m.wary < 0.3 ? smooth(25, 27, u) * (1 - smooth(43, 45, u)) : 0
+            if back > 0 { c.set([.over: 0.72 * back, .lie: rig.P.one ? 0 : 0.55 * back, .bend: 0.35 * performing.side * back, .tilt: 0.3 * performing.side * back, .curl: curlMost * (1 - back), .tuck: 1 - back, .wrap: 0.8 * (1 - back), .flatten: 0.5 * (1 - back)]) }; c.add(.sway, 0.9 * turn); c.jab.x = 0.07 * dream * sin(c.s * 17) * max(0, sin(c.s * 2.1)); c.thrust += ahead * (0.02 * c.S * dream * sin(c.s * 23)); c.open = 0.1 * dream * c.beat(4) + (long ? 0.08 : 0); c.add(.raise, 0.3 * dream * c.beat(1.3)); if spareFoot && dream > 0.1 && back < 0.5 { c.paws = [.init(side: performing.side, at: paw(performing.side) + ahead * (0.1 * c.S * sin(c.s * 19)) + UP * (0.05 * c.S), much: 0.7 * dream)] }
             if (c.p.left ?? 99) < 7 { c.go(3) }
         default: wake(&c)
         }
@@ -34,8 +34,8 @@ extension Beast {
     /// Where the sun falls it lies down flat, lets everything go, turns over after a while, and does nothing else.
     mutating func bask(_ c: inout Cue) {
         c.smile = 1; if c.stage < 1 { c.see = c.p.spot; c.set([.headUp: 0.2, .raise: 0.3, .droop: 0.2]); if c.stage < 0 { c.go(1) } else if c.p.spot.map({ walk(onto: $0, speed: 0.6 * c.k) }) ?? true, c.s > 0.5 { c.go(1) } else if c.s > 15 { c.go(1) }; return }
-        rig.stop(); let k = smooth(0, 2.4, c.s), T = 26.0, u = c.round(T), over = smooth(9, 11, u) * (1 - smooth(21, 23, u)) * (1 - c.m.wary), out = smooth(4, 4.8, u) * (1 - smooth(6, 7, u)), one = rig.P.one
-        c.set([.crouch: k, .lie: one ? 0 : 0.85 * k, .splay: 0.75 * k * (1 - over), .over: 0.95 * over, .fell: 0, .spread: 0.6 * k, .reach: 0.5 * out, .droop: 0.75 * k, .headUp: -0.5 * k, .tilt: 0.25 * k * performing.side, .flatten: 0, .raise: 0.35 * out, .wag: 0.12 * c.beat(0.2), .look: 1 - k, .curl: 0, .tuck: 0, .bend: rig.P.long ? 0.3 * sin(c.s * 0.25) : 0]); c.shut = 0.95 * k; c.deep = 0.9 * k; c.open = 0.5 * out; if c.each(T, 6.5) { performing.happened.append(.sigh) }; if c.ends { c.set([.headUp: 0.4, .lie: 0, .over: 0]); c.shut = 0.3 }
+        rig.stop(); let k = smooth(0, 2.4, c.s), T = 26.0, u = c.round(T), turned = smooth(9, 11, u) * (1 - smooth(21, 23, u)) * (1 - c.m.wary), over = rolls ? turned : 0, out = smooth(4, 4.8, u) * (1 - smooth(6, 7, u)), one = rig.P.one
+        c.set([.crouch: k, .lie: one ? 0 : 0.85 * k, .splay: 0.75 * k * (1 - over), .over: 0.72 * over, .bend: rig.P.long ? 0.3 * sin(c.s * 0.25) : 0.4 * performing.side * over, .fell: 0, .spread: 0.6 * k, .reach: 0.5 * out, .droop: 0.75 * k, .headUp: -0.5 * k, .tilt: 0.25 * k * performing.side, .flatten: 0, .raise: 0.35 * out, .wag: 0.12 * c.beat(0.2), .look: 1 - k, .curl: 0, .tuck: 0]); if !rolls && !rig.P.legless { c.add(.roll, 0.35 * performing.side * turned); if spareFoot { c.paws = [.init(side: -performing.side, at: paw(-performing.side) + left * (-performing.side * 0.3 * c.S) + ahead * (0.2 * c.S), much: turned)] } }; c.shut = 0.95 * k; c.deep = 0.9 * k; c.open = 0.5 * out; if c.each(T, 6.5) { performing.happened.append(.sigh) }; if c.ends { c.set([.headUp: 0.4, .lie: 0, .over: 0]); c.shut = 0.3 }
     }
 
     /// Out of the weather: there quickly and low, a shake, round, and small. From in there it looks out at it.
@@ -43,9 +43,9 @@ extension Beast {
         let to = c.p.spot ?? performing.home
         switch c.stage {
         case -1: c.go(2)
-        case 0: c.see = to; c.set([.headUp: -0.35, .crouch: 0.3, .flatten: 0.9, .droop: 0.3, .raise: 0]); c.shut = 0.35; if walk(onto: to, speed: 1.5 * c.k) || c.s > 20 { c.go(1) }
-        case 1: let u = c.pulse(0.2, 0.4, 1.2, 1.5); c.set([.sway: 2.4 * u, .crouch: 0.2, .headUp: 0.1]); c.jab.y = 0.35 * sin(c.s * 24) * u; c.shut = 0.8 * u; if c.s > 1.7 { if c.at(1.75) { performing.mark.y = rig.heading + .pi * 0.9 }; if turn(to: performing.mark.y) || c.s > 4 { c.go(2) } }
-        default: if c.ends { c.set([.headUp: 0.5, .crouch: 0.5]); c.see = rig.pos + ahead * 4; return }; curlUp(&c, awake: 1 - 0.8 * smooth(20, 40, c.s)); c.tremble = max(c.tremble, 0.8 * (1 - smooth(8, 30, c.s)))
+        case 0: c.see = to; c.set([.headUp: -0.35, .crouch: 0.3, .flatten: 0.9, .droop: 0.3, .raise: 0]); c.shut = 0.2; c.worry = 0.8; if walk(onto: to, speed: 1.5 * c.k) || c.s > 20 { c.go(1) }
+        case 1: let u = c.pulse(0.2, 0.4, 1.2, 1.5); c.set([.sway: 2.4 * u, .crouch: 0.2, .headUp: 0.1]); c.jab.y = 0.35 * sin(c.s * 24) * u; c.shut = 0.8 * u; if c.s > 1.7 { if c.at(1.75) { performing.mark.y = rig.heading + .pi * 0.9 }; if turn(to: performing.mark.y) || c.s > 4 { c.go(2) } }; c.worry = 0.7
+        default: if c.ends { c.set([.headUp: 0.5, .crouch: 0.5]); c.see = rig.pos + ahead * 4; return }; curlUp(&c, awake: 1 - 0.8 * smooth(20, 40, c.s)); c.worry = max(c.worry, 0.8 * (1 - smooth(15, 35, c.s))); c.tremble = max(c.tremble, 0.8 * (1 - smooth(8, 30, c.s)))
         }
     }
 
@@ -59,7 +59,7 @@ extension Beast {
     /// On rock, or over roots: one foot goes ahead and feels for hold, then the rest follows. A hop over the gap.
     mutating func scramble(_ c: inout Cue) {
         let S = c.S, m = c.m, T = mix(3.6, 2.3, m.skill), u = c.round(T), feel = smooth(0, 0.25, u) * (1 - smooth(1, 1.25, u)); if c.stage <= 0 || (c.stage == 1 && c.each(T, T - 0.02)) { let a = atan2(performing.home.x - rig.pos.x, performing.home.z - rig.pos.z), far = gap(rig.pos, performing.home) > 2 * S; performing.mark = rig.pos + V3(sin(far ? a : rig.heading + performing.chance.next(-1, 1)), 0, cos(far ? a : rig.heading + performing.chance.next(-1, 1))) * (1.3 * S); if c.stage <= 0 { c.go(1) } }
-        c.see = performing.mark; c.set([.crouch: 0.4, .spread: 0.6, .headUp: -0.2, .reach: 0.5 * feel, .pitch: -0.25 * smooth(1, 1.3, u) * (1 - smooth(1.8, 2.2, u)), .raise: 0.35, .wag: 0.25 * sin(c.s * 2), .roll: 0.1 * sin(c.s * 2.3) * (1.4 - m.skill)]); if u < 1.1 { if c.ends { rig.stop() } else { turn(to: atan2(performing.mark.x - rig.pos.x, performing.mark.z - rig.pos.z)) }; if spareFoot { c.paws = [.init(side: performing.side, at: paw(performing.side) + ahead * (0.35 * S * feel) + UP * (S * (0.12 + 0.07 * sin(u * 9))), much: feel)] } else { c.thrust += ahead * (0.18 * S * feel) } } else if !c.ends { _ = walk(onto: performing.mark, speed: mix(0.6, 1.1, m.skill) * c.k); if c.each(T, 1.25) && m.skill > 0.45 && !rig.P.legless { leap(0.18 * S * (1 - 0.8 * rig.P.heavy)) } }; if c.each(T) { performing.side *= -1; performing.happened.append(.scrape) }
+        c.see = performing.mark; let pull = smooth(0.9, 1.25, u) * (1 - smooth(1.6, 2.1, u)); c.down = feel > 0.3 ? rig.pos + ahead * (rig.nosing + 0.2 * S) + UP * (0.25 * S + rig.P.headR * 0.8) : nil; c.thrust += UP * (0.12 * S * pull); c.set([.crouch: 0.55 - 0.45 * pull, .spread: 0.9, .headUp: -0.2 + 0.5 * pull, .reach: 0.7 * feel + 0.5 * pull, .pitch: rig.P.long ? 0 : 0.2 * feel - 0.6 * pull, .raise: 0.35, .wag: 0.35 * sin(c.s * 2), .roll: 0.16 * sin(c.s * 2.3) * (1.5 - m.skill)]); if u < 1.1 { if c.ends { rig.stop() } else { turn(to: atan2(performing.mark.x - rig.pos.x, performing.mark.z - rig.pos.z)) }; if spareFoot { c.paws = [.init(side: performing.side, at: paw(performing.side) + ahead * (0.45 * S * feel) + left * (performing.side * 0.12 * S) + UP * (S * (0.28 + 0.1 * sin(u * 9))), much: feel)] } else { c.thrust += ahead * (0.18 * S * feel) } } else if !c.ends { _ = walk(onto: performing.mark, speed: mix(0.6, 1.1, m.skill) * c.k); if c.each(T, 1.25) && m.skill > 0.45 && !rig.P.legless { leap(0.18 * S * (1 - 0.8 * rig.P.heavy)) } }; if c.each(T) { performing.side *= -1; performing.happened.append(.scrape) }
         // A foot slips.
         if m.skill < 0.5 { let v = c.round(T * 3), q = smooth(1.7, 1.78, v) * (1 - smooth(1.95, 2.5, v)); c.thrust -= UP * (0.14 * S * q); c.add(.roll, 0.35 * performing.side * q); c.worry = q }
     }
@@ -77,17 +77,25 @@ extension Beast {
         let T = 13.0, u = c.round(T); c.smile = 1; if c.stage <= 0 { c.go(1) }; if u < 5 { let v = c.round(1.7), snap = smooth(1.1, 1.2, v) * (1 - smooth(1.3, 1.5, v)); rig.stop(); c.see = rig.head + UP * 4 + ahead; c.set([.headUp: 1, .nod: -0.4, .tall: 0.5, .spread: 0.7, .raise: 0.5, .tilt: 0.25 * sin(c.s * 1.3), .sway: 0.35, .wag: 0.8, .look: 0.2, .flatten: 0]); c.open = 1.1 * (1 - snap); c.shut = 0.6; c.jab.x = -0.2 * snap; if c.at(1.15) || c.at(2.85) { performing.happened.append(.bite) } } else if u < 11 { hopAbout(&c); c.add(.flatten, 0); if performing.knees > 0.24 && c.each(0.2) { performing.happened.append(.splash) } } else { let k = smooth(11, 11.3, u) * (1 - smooth(12.3, 12.7, u)); rig.stop(); c.set([.sway: 2.4 * k, .spread: 0.6, .raise: 0.5, .crouch: 0.15]); c.jab.y = 0.4 * sin(c.s * 24) * k; c.shut = 0.9 * k }
     }
 
+    /// Water goes up there, in drops.
+    mutating func splash(_ at: V3, _ much: Double) {
+        performing.happened.append(.splash); let S = rig.P.S; for i in 0..<9 where puffs.count < 26 { let a = Double(i) * 0.7 + performing.chance.next(-0.3, 0.3), out = performing.chance.next(0.5, 1.4) * S.squareRoot() * much; puffs.append(Cloud(p: at, v: V3(sin(a) * out, performing.chance.next(1.3, 2.5) * S.squareRoot() * much, cos(a) * out), size: S * performing.chance.next(0.035, 0.085), life: 0.62, falls: true)) }
+    }
     /// Shallow water. In with one foot first, out again, and then with all of it: it slaps the water, and jumps after the drops.
     mutating func paddle(_ c: inout Cue) {
         let S = c.S, m = c.m, at = c.p.spot ?? performing.home; c.smile = 1
         switch c.stage {
         case -1: c.go(2)
         case 0: c.see = at; c.set([.headUp: 0.1, .raise: 0.5]); if walk(onto: at, speed: 0.9 * c.k) || c.s > 12 { c.go(1) }
-        case 1: let d = c.pulse(0.3, 0.6, 0.8, 1.1); c.down = rig.pos + ahead * (rig.nosing * 0.9) + UP * (0.2 * S); c.see = rig.pos + ahead * S; c.set([.look: 0.3, .crouch: 0.15, .raise: 0.4]); if spareFoot { c.paws = [.init(side: performing.side, at: paw(performing.side) + ahead * (0.3 * S) + UP * (S * mix(0.25, 0.0, d)), much: 1 - smooth(1.3, 1.6, c.s))] } else { c.thrust += ahead * (0.15 * S * d) }; if c.at(0.6) { performing.happened.append(.splash) }; if c.s > 1.6 + m.wary { c.go(2) }
+        case 1: // A foot, held up high; in; and out again, quickly. Is it cold?
+            let d = c.pulse(0.45, 0.6, 0.75, 0.85), back = c.pulse(0.75, 0.85, 1.2, 1.6); c.see = rig.pos + ahead * (1.1 * S); c.set([.crouch: 0.1, .raise: 0.9, .headUp: 0.35, .tilt: 0.25 * performing.side, .pitch: rig.P.long ? 0 : -0.15, .flatten: back]); c.thrust -= ahead * (0.14 * S * back); if spareFoot { c.paws = [.init(side: performing.side, at: paw(performing.side) + ahead * (0.3 * S) + UP * (S * mix(0.42, 0.0, d)), much: 1 - smooth(1.3, 1.6, c.s))] } else { c.thrust += ahead * (0.15 * S * d) }; if c.at(0.6) { splash(rig.pos + ahead * (rig.P.L * 0.5 + 0.3 * S), 0.6) }; if c.s > 1.6 + m.wary { c.go(2) }
         default: let T = 8.5, u = c.round(T); if c.ends { let k = smooth(0, 0.3, 2.5 - (c.p.left ?? 0)); c.set([.sway: 2.2 * k]); return }
             if u < 3.6 { // Slap, slap.
-                rig.stop(); let hz = mix(1.5, 2.4, m.eager), a = (c.s * hz).truncatingRemainder(dividingBy: 1), up = sin(.pi * a); c.see = rig.pos + ahead * S + UP * (0.5 * S * up); c.set([.headUp: 0.2 + 0.2 * up, .pitch: -0.25, .raise: 0.9, .wag: 0.9, .crouch: 0.15, .sway: 0.4]); c.open = 0.45; c.shut = 0.5 * (1 - up); if spareFoot { let s = Int(c.s * hz) % 2 == 0 ? 1.0 : -1; c.paws = [.init(side: s, at: rig.pos + ahead * (rig.P.L * 0.5 * rig.P.leaning + 0.35 * S) + left * (s * rig.P.R * 0.6) + UP * (0.5 * S * up), much: 1)] } else { c.thrust += UP * (0.1 * S * up) - ahead * (0.05 * S * up); c.jab.x = 0.5 * (1 - up) - 0.2; c.add(.headUp, 0.5 * up) }; if c.each(1 / hz) { performing.happened.append(.splash) }
-            } else { let v = u - 3.6, a = performing.mark.y; if v < c.dt { performing.mark.y = rig.heading + performing.chance.next(1.5, 3) }; let far = gap(rig.pos, at) > 1.4 * S, to = far ? at : rig.pos + V3(sin(a), 0, cos(a)) * S; if c.each(0.7) { rig.go(to.x, to.z, speed: 0.95 * c.k, near: 0.1); performing.happened.append(.splash); if !rig.P.legless { leap(0.2 * S * (1 - 0.85 * rig.P.heavy)) } }; c.set([.headUp: 0.35, .raise: 0.9, .wag: 0.8]); c.open = 0.4 }
+                // All of its front goes up, and comes down flat with both feet at once.
+                rig.stop(); let T1 = mix(1.15, 0.8, m.eager), a = c.round(T1) / T1, up = smooth(0, 0.4, a) * (1 - smooth(0.55, 0.68, a)), hit = smooth(0.6, 0.68, a) * (1 - smooth(0.78, 1, a)), front = rig.pos + ahead * (rig.P.L * 0.5 * rig.P.leaning + 0.35 * S)
+                c.see = rig.pos + ahead * S + UP * (0.9 * S * up); c.set([.headUp: 0.1 + 0.6 * up, .pitch: rig.P.long ? 0 : 0.25 * hit - 0.75 * up, .tall: 0.8 * up, .raise: 0.9, .wag: 0.9, .crouch: 0.05 + 0.5 * hit, .sway: 0.2]); c.jab.x = 0.3 * hit; c.open = 0.5; c.shut = 0.9 * hit
+                if spareFoot { c.paws = [1.0, -1].map { .init(side: $0, at: front + left * ($0 * rig.P.R * 0.6) + UP * (0.75 * S * up), much: 1) } }; if c.each(T1, 0.66 * T1) { splash(rig.P.long ? self.front : front, 1) }
+            } else { let v = u - 3.6, a = performing.mark.y; if v < c.dt { performing.mark.y = rig.heading + performing.chance.next(1.5, 3) }; let far = gap(rig.pos, at) > 1.4 * S, to = far ? at : rig.pos + V3(sin(a), 0, cos(a)) * S; if c.each(0.7) { rig.go(to.x, to.z, speed: 0.95 * c.k, near: 0.1); splash(rig.pos + ahead * (0.3 * S), 0.7); if !rig.P.legless { leap(0.2 * S * (1 - 0.85 * rig.P.heavy)) } }; c.set([.headUp: 0.35, .raise: 0.9, .wag: 0.8]); c.open = 0.4 }
         }
     }
     /// Its nose to the water, small quick sips, and a drop that runs off as it looks up.
@@ -125,7 +133,9 @@ extension Beast {
     /// It fills itself, and all of it goes into one call. Then it holds quite still and listens.
     mutating func callOut(_ c: inout Cue, sky: Bool) {
         let S = c.S, T = sky ? 6.5 : 5.2, u = c.round(T), fill = smooth(0.2, 0.9, u) * (1 - smooth(0.95, 1.1, u)), cry = smooth(0.95, 1.08, u) * (1 - smooth(sky ? 2.5 : 1.5, sky ? 3 : 1.8, u)), again = sky ? 0 : smooth(1.95, 2.05, u) * (1 - smooth(2.3, 2.6, u)), call = max(cry, again), hear = smooth(2.9, 3.2, u) * (1 - smooth(T - 0.4, T, u)), at = sky ? rig.head + UP * (6 * S) + ahead * (2.5 * S) : c.p.spot ?? rig.pos + ahead * (12 * S); if c.stage <= 0 { c.go(1) }; if !sky { face(at) }; rig.fellSide = rig.fellSide; c.see = at + (sky ? .zero : UP * (S * 1.5))
-        c.set([.headUp: (sky ? 0.8 : 0.3) + 0.5 * call - 0.35 * fill, .nod: sky ? -0.35 : -0.25 * call, .tall: 0.3 + 0.7 * call, .crouch: 0.28 * fill, .pitch: rig.P.long ? 0 : 0.2 * fill - (sky ? 0.3 : 0.2) * call, .raise: 0.4 + 0.3 * call + 0.3 * hear, .spread: 0.6 * call, .tilt: 0.34 * performing.side * hear, .sway: sky ? 0.35 * cry : 0, .bend: sky ? 0.25 * sin(c.s * 0.9) : 0, .arch: rig.P.long ? 0 : 0.3 * fill]); c.open = 1.05 * call; c.shut = 0.5 * call; c.smile = 0.5; c.deep = 1.6 * fill; c.thrust += UP * (0.06 * S * call) + ahead * (0.07 * S * call * (sky ? 0 : 1)); c.tremble = 0.45 * call
+        // First it gets small and round, its head drawn in. Then all of it goes up and out, as if the call pulled it along.
+        let head = sky ? 0.8 + 0.5 * call - 0.5 * fill : 0.1 + 0.95 * call - 0.9 * fill, nod = sky ? -0.35 : 0.3 * fill - 0.35 * call, pitch = rig.P.long ? 0 : sky ? 0.2 * fill - 0.3 * call : 0.25 * fill - 0.38 * call
+        c.chest = 1.1 * fill + 0.55 * call; c.set([.headUp: head, .nod: nod, .tall: 0.2 + 1.0 * call, .crouch: 0.6 * fill, .pitch: pitch, .flatten: 0.9 * fill, .raise: 0.4 + 0.3 * call + 0.3 * hear, .spread: 0.6 * call, .tilt: 0.34 * performing.side * hear, .sway: sky ? 0.35 * cry : 0, .bend: sky ? 0.25 * sin(c.s * 0.9) : 0, .arch: rig.P.long ? 0 : 0.3 * fill]); c.open = 1.5 * call; c.shut = 0.9 * max(call, 0.6 * fill); c.smile = 0.5 + 0.5 * call; c.deep = 1.6 * fill; let out: Double = sky ? 0 : S * (0.26 * call - 0.16 * fill); c.thrust += UP * (0.06 * S * call); c.thrust += ahead * out; c.jab.x += 0.05 * sin(c.s * 38) * call; c.tremble = 0.7 * call
         if c.each(T, 1) || (!sky && c.each(T, 2)) { performing.happened.append(.call) }; if u > T - c.dt * 1.5 { performing.side *= -1 }
     }
 
@@ -134,24 +144,40 @@ extension Beast {
         let S = c.S, u = c.round(9), at = c.p.spot ?? performing.home + V3(sin(rig.heading), 0, cos(rig.heading)) * (10 * S), bow = smooth(3.4, 4.4, u) * (1 - smooth(5.6, 6.8, u)), up = smooth(0.3, 2.2, u) * (1 - bow); face(at); rig.stop(); c.see = V3(at.x, rig.pos.y + S * mix(1.5, 12, up), at.z); c.set([.headUp: 1.1 * up, .nod: -0.3 * up + 0.3 * bow, .tall: 0.5 * up, .pitch: rig.P.long ? 0 : 0.62 * bow - 0.15 * up, .reach: 0.5 * bow, .crouch: 0.4 * bow + 0.1, .flatten: 0.5 * bow, .raise: 0.5 * up, .wag: 0, .spread: 0.5 * bow, .look: 1 - bow]); if bow > 0.4 { c.down = rig.pos + ahead * rig.nosing + UP * (0.15 * S) }; c.shut = 0.8 * bow; c.open = 0.25 * up; c.smile = 0.4; c.deep = 0.6
     }
 
-    /// It waits for the gust, low; then it leaps, and the wind has it. Where that lets it down it looks as if it had meant to go there.
+    /// It waits for the gust, low. Who has something that holds air leaps, and the wind has it; where that lets it down it looks as if it had meant to go there.
+    /// Who hasn't leans into the wind until that is strong enough, and then goes with it in one long leap and runs on.
     mutating func withTheWind(_ c: inout Cue) {
-        let S = c.S, h = rig.P.heavy, to = c.p.spot.map { way(rig.pos, $0) } ?? V3(sin(performing.mark.y), 0, cos(performing.mark.y)), air = mix(2.1, 0.7, h); if c.stage <= 0 { performing.mark.y = rig.heading; c.go(1) }; c.smile = 1
+        let S = c.S, h = rig.P.heavy, to = c.p.spot.map { way(rig.pos, $0) } ?? V3(sin(performing.mark.y), 0, cos(performing.mark.y)), air = airy ? mix(2.1, 1.1, h) : mix(0.62, 0.45, h); if c.stage <= 0 { performing.mark.y = rig.heading; c.go(1) }; c.smile = 1
         switch c.stage {
+        case ...1 where !airy: // Against it: low, leaning far into it, everything on it blown back, and it gives a little again and again.
+            turn(to: atan2(-to.x, -to.z) + 0.5 * performing.side); let k = smooth(0.2, 0.9, c.s), gust = 0.5 + 0.5 * sin(c.s * 2.3) + 0.2 * sin(c.s * 5.1); c.see = rig.pos - to * (4 * S); c.lean = to * (-0.3 * S * k * (0.6 + 0.4 * gust)); c.set([.crouch: 0.45 * k, .pitch: rig.P.long ? 0 : 0.25 * k, .headUp: -0.2 * k, .flatten: 1 * k, .raise: 0, .spread: 0.5 * k, .reach: 0.25 * k, .roll: 0.1 * sin(c.s * 4.7) * k, .droop: 0]); c.shut = 0.5 * k; if c.s > 4 { c.go(c.ends ? 4 : 5) }
         case ...1: turn(to: atan2(to.x, to.z)); let k = smooth(0.3, 1, c.s); c.see = rig.pos + to * (4 * S) + UP * S; c.set([.crouch: 0.6 * k, .headUp: 0.4, .raise: 0.8, .spread: 0.4 * k, .sway: 0.4 * k, .pitch: 0.15 * k]); c.shut = 0.3; if c.s > 1.5 { c.go(c.ends ? 3 : 2) }
-        case 2: let v = c.s / air; c.afloat = S * mix(1.5, 0.3, h) * sin(.pi * clamp(v)) * (1 + 0.1 * sin(c.s * 5)); rig.slide(c.dt * S * mix(2.2, 1.6, h) * sin(.pi * clamp(v * 0.9 + 0.05))); sailing(&c, 1, tilt: sin(c.s * 2.6)); c.open = 0.5; if v >= 1 { performing.knees = 0.6; performing.happened.append(.thump); c.go(3) }
+        case 5: let there = turn(to: atan2(to.x, to.z)); c.see = rig.pos + to * (4 * S); c.set([.crouch: 0.55, .pitch: rig.P.long ? 0 : 0.2, .headUp: 0.2, .raise: 0.4, .sway: 0.5]); if (there && c.s > 0.5) || c.s > 2.5 { c.go(2) }
+        case 2 where !airy: bound(&c, c.s, in: air, far: 2.1, high: 0.42); if c.s >= air { performing.tries += 1; c.go(performing.tries % 3 == 0 ? 3 : 6) }
+        case 6: rig.slide(c.dt * S * 2.4 * (1 - 0.5 * h)); c.set([.headUp: 0.1, .flatten: 0.5, .crouch: 0.3, .wag: 0.5]); c.open = 0.4; c.see = rig.pos + ahead * (4 * S); if c.s > 0.4 { c.go(2) }
+        case 2: let v = c.s / air; c.afloat = S * mix(1.5, 0.45, h) * sin(.pi * clamp(v)) * (1 + 0.1 * sin(c.s * 5)); rig.slide(c.dt * S * mix(2.2, 1.6, h) * sin(.pi * clamp(v * 0.9 + 0.05))); sailing(&c, 1, tilt: sin(c.s * 2.6)); c.add(.pitch, 0.35 * smooth(0.5, 1, v) - 0.3 * (1 - smooth(0, 0.4, v))); c.open = 0.5; if v >= 1 { performing.knees = 0.6; performing.happened.append(.thump); c.go(3) }
         default: c.set([.headUp: 0.5, .raise: 0.9, .wag: 0.9, .tall: 0.3]); if c.s < 0.5 { rig.slide(c.dt * S * 0.9 * (1 - c.s / 0.5)); c.add(.pitch, 0.3) }; c.see = c.p.other?.head; c.add(.sway, 1.6 * c.pulse(0.7, 0.9, 1.3, 1.6)); if c.s > 2 && !c.ends { performing.mark.y += gap(rig.pos, performing.home) > 3 * S ? .pi : 0.3; c.go(1) }
         }
     }
-    /// Up, in circles that grow. Everything that holds air is out. When the time is over it has gone where it wanted, and comes down there.
+    /// Up, in circles that grow, its wings beating as it climbs and still as it glides. When the time is over it has gone where it wanted, and comes down there.
+    /// Without anything that holds air nobody flies: it runs there, in long leaps with the wind.
     mutating func soar(_ c: inout Cue) {
-        let S = c.S, left = c.p.left ?? 99, high = S * 2.6; c.smile = 0.9
+        let S = c.S, left = c.p.left ?? 99, high = S * 2.6; if !airy { leapAlong(&c); return }; c.smile = 0.9
         switch c.stage {
         case -1: c.go(1)
         case 0: let k = smooth(0.2, 0.9, c.s); c.see = rig.head + UP * (3 * S) + ahead * (2 * S); c.set([.crouch: 0.65 * k, .headUp: 0.6, .raise: 0.9, .spread: 0.5 * k, .fly: 0.25 * k * c.beat(1.6)]); if c.s > 1.5 { c.go(1) }
-        case 1: let u = smooth(0, 5, c.s); c.afloat = high * u * (1 + 0.1 * sin(c.s * 1.1)); sailing(&c, 1, tilt: 0.7 * sin(c.s * 0.7)); let to = c.p.spot, a = c.s * 0.5; if c.each(0.5, 0.01) { let p = (to ?? performing.home) + V3(sin(a), 0, cos(a)) * (2.6 * S); rig.go(p.x, p.z, speed: 1.3, near: 0.2) }; c.add(.pitch, -0.25 * (1 - u)); if left < 5 { c.go(2) }
-        case 2: if c.s < c.dt * 1.5 { performing.mark.y = performing.lift }; let u = smooth(0, 3.2, c.s); c.afloat = performing.mark.y * (1 - u); sailing(&c, 1 - 0.3 * u, tilt: 0.3 * sin(c.s)); c.add(.pitch, -0.2 * u); if let p = c.p.spot { _ = walk(onto: p, speed: 1.1) }; if u >= 1 { performing.knees = 0.5; performing.happened.append(.thump); c.go(3) }
+        case 1: let u = smooth(0, 5, c.s), turns = clamp(rig.turning * 0.9, -1, 1); c.afloat = high * u * (1 + 0.1 * sin(c.s * 1.1)); sailing(&c, 1, tilt: turns); let to = c.p.spot, a = c.s * 0.5; if c.each(0.5, 0.01) { let p = (to ?? performing.home) + V3(sin(a), 0, cos(a)) * (2.6 * S); rig.go(p.x, p.z, speed: 1.3, near: 0.2) }; c.add(.pitch, -0.45 * (1 - u) + 0.1 * sin(c.s * 0.8)); if left < 5 { c.go(2) }
+        case 2: if c.s < c.dt * 1.5 { performing.mark.y = performing.lift }; let u = smooth(0, 3.2, c.s); c.afloat = performing.mark.y * (1 - u); sailing(&c, 1 - 0.3 * u, tilt: 0.3 * sin(c.s)); c.flight = 1 - smooth(0.6, 0.95, u); c.add(.pitch, 0.25 * (1 - u) - 0.45 * smooth(0.6, 0.95, u)); if let p = c.p.spot { _ = walk(onto: p, speed: 1.1) }; if u >= 1 { performing.knees = 0.5; performing.happened.append(.thump); c.go(3) }
         default: c.set([.headUp: 0.5, .raise: 0.6, .sway: 1.4 * c.pulse(0.6, 0.8, 1.2, 1.5)])
+        }
+    }
+    /// There in long leaps, one after another, and a few steps in between.
+    private mutating func leapAlong(_ c: inout Cue) {
+        let S = c.S, air = mix(0.62, 0.45, rig.P.heavy), to = c.p.spot ?? performing.home + V3(sin(performing.mark.y), 0, cos(performing.mark.y)) * (6 * S), near = gap(rig.pos, to) < 2 * S; if c.stage <= 0 { performing.mark.y = rig.heading; c.go(1) }; c.smile = 1
+        switch c.stage {
+        case ...1: c.see = to; c.set([.headUp: 0.15, .flatten: 0.4, .raise: 0.2, .wag: 0.4]); c.open = 0.4; if near { performing.mark.y += .pi; if walk(onto: to, speed: 0.9) || c.s > 4 { c.go(3) }; return }; _ = walk(onto: to, speed: 1.6, near: 0.4); if c.s > 0.9 && abs(angle(atan2(to.x - rig.pos.x, to.z - rig.pos.z) - rig.heading)) < 0.6 { c.go(2) }
+        case 2: bound(&c, c.s, in: air, far: 1.9, high: 0.45); if c.s >= air { c.go(1) }
+        default: c.pant = 0.7; c.set([.headUp: 0.5, .raise: 0.6, .wag: 0.6]); c.see = rig.pos + ahead * (4 * S) + UP * S; if c.p.spot == nil && c.s > 2.5 { c.go(1) }
         }
     }
 

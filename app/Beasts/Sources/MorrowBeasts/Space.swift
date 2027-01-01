@@ -53,3 +53,8 @@ public struct Bone: Sendable, Equatable {
         return Bone(x: V3(r0.x, r1.x, r2.x), y: V3(r0.y, r1.y, r2.y), z: V3(r0.z, r1.z, r2.z), at: V3(-dot(r0, at), -dot(r1, at), -dot(r2, at)))
     }
 }
+
+/// Put into a large struct it makes the compiler hand that on by its address. Without it a debug build loads the whole of it for every small thing that
+/// is asked of it, and each of these copies has its own place in the frame: one play took 190 KB of stack like that, and Apple gives a thread 512.
+/// What makes the difference is that nobody knows how large an `any` is before the program runs. There is never anything in it.
+struct ByAddress: Sendable { private let nothing: (any Sendable)? = nil }

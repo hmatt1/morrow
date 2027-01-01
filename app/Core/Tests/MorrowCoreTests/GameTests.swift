@@ -161,7 +161,7 @@ private func acts(_ r: [Request]) -> [Act] { r.compactMap { $0.kind == .act ? $0
         for second in 1...400 where !came {
             if second % 20 == 0 { for r in s.act(.call(Spot(1.4, 0.6)), now: now + Second(second)) { l.ask(r) } }
             l.live(until: now + Second(second)); s.tell(l.seen); for _ in 0..<60 { s.step(1 / 60) }
-            let b = s.figure!.at; came = abs(b.x - 1.4) < 0.5 && abs(b.z - 0.6) < 0.5 && s.offers().contains(.touch)
+            let b = s.figure!.at; came = hypot(b.x - 1.4, b.z - 0.6) < s.figure!.front + 0.5 && s.offers().contains(.touch) // with its nose where the finger was
         }
         #expect(came)
     }
@@ -227,7 +227,7 @@ private func acts(_ r: [Request]) -> [Act] { r.compactMap { $0.kind == .act ? $0
         var (_, s) = lived("gone"); #expect(s.chapter == .gone(old: true)); var l = s.line; #expect(l.says == "Pip fell asleep, and didn\u{2019}t wake up any more." && l.small == "It had a hundred and thirty-one days, and you were there." && l.after.count == 1); #expect(s.offers() == [.days, .leave] && s.act(.touch, now: now).isEmpty && s.act(.call(nil), now: now).isEmpty); guard case .flowers(_, let f)? = s.parts.first else { Issue.record("no flowers"); return }; #expect(s.parts.count == 1 && f.mesh.corners.count > 10000 && f.mesh.corners.allSatisfy { abs(Double($0.x) - s.figure!.at.x) < 2.5 && abs(Double($0.z) - s.figure!.at.z) < 2.5 })
         _ = s.act(.part, now: now); #expect(s.chapter == .empty && s.kept.parted == [1] && s.line == .init() && s.offers().isEmpty); s.step(1 / 60); _ = s.picture(0.46)
         var next = StandIn(now: now, as: "egg").seen; next.beings[0] = Being(id: 2, name: nil, stage: "LifeStage_FreshEgg", hatched: nil, place: "PlaceKind_Clearing"); s.tell(next); #expect(s.line.says == Beginning.of("wind").next[0])
-        let (_, lost) = lived("early"); #expect(lost.parts.isEmpty && !lost.world.picture0().items.contains { $0.surface == .cloth }) // no flowers, and its blanket lies there
+        let (_, lost) = lived("early"); let cloth = lost.world.picture0().cloth, land = wind.land; #expect(lost.parts.isEmpty && !cloth.isEmpty && cloth.allSatisfy { Double($0.y) - land.y(Double($0.x), Double($0.z)) < 0.25 }) // no flowers, and its blanket lies there
         l = lost.line; #expect(l.says == "Pip has died." && l.small.hasSuffix("It had nine days.") && l.small.contains("cold") && l.after.count == 2)
         #expect(says(lived("old").1, "old.near") && lived("old").1.offers().contains(.call)); #expect(says(lived("evening").1, "old.evening"))
     }
@@ -266,8 +266,13 @@ private func acts(_ r: [Request]) -> [Act] { r.compactMap { $0.kind == .act ? $0
         let all = try JSONDecoder().decode([String: [String]].self, from: Data(contentsOf: URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../Sources/MorrowCore/Resources/pages.json"))); #expect(all.count > 90); for (k, l) in all { for s in l { #expect(!s.isEmpty && s.rangeOfCharacter(from: .decimalDigits) == nil && !s.contains("!") && !s.contains("'"), "\(k)") } }
         for a in ["Illness_Hypothermia", "Illness_Starvation", "Illness_Wounds"] { #expect(p.has("gone." + a) && p.has("know." + a)) }
         // Whatever the app asks for by name is there.
-        let app = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../../Morrow"), key = try Regex("(?:words\\[|one\\(|p\\[|text\\()\"([a-z]+(?:\\.[A-Za-z]+)*)\"", as: (Substring, Substring).self)
-        for f in try FileManager.default.contentsOfDirectory(at: app, includingPropertiesForKeys: nil) where f.lastPathComponent.hasSuffix(".swift") { for m in try String(contentsOf: f, encoding: .utf8).matches(of: key) { #expect(p.has(String(m.output.1)), "\(f.lastPathComponent): \(m.output.1)") } }
+        let app = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../../Morrow").standardizedFileURL, key = try Regex("(?:words\\[|one\\(|p\\[|text\\()\"([a-z]+(?:\\.[A-Za-z]+)*)\"", as: (Substring, Substring).self)
+        // The visit has words of its own. Whoever only stands in says nothing to anybody.
+        let visit = try JSONDecoder().decode([String: [String]].self, from: Data(contentsOf: app.appending(path: "../Friends/Sources/MorrowFriends/Resources/visit.json"))); var asked = 0
+        for f in try FileManager.default.contentsOfDirectory(atPath: app.path(percentEncoded: false)).map({ app.appending(path: $0) }) where f.pathExtension == "swift" && !f.lastPathComponent.hasPrefix("StandIn") {
+            for m in try String(contentsOf: f, encoding: .utf8).matches(of: key) { let k = String(m.output.1); asked += 1; #expect(p.has(k) || (f.lastPathComponent.hasPrefix("Visit") && visit[k] != nil), "\(f.lastPathComponent): \(k)") }
+        }
+        #expect(asked > 20, "only \(asked) texts were looked for")
     }
 }
 

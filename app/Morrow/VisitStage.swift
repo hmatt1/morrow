@@ -26,7 +26,7 @@ import MorrowFriends
     private struct Small { var doing: Doing?, since = 0.0; mutating func age(_ d: Doing?, _ t: Double) -> Double { if d != doing { doing = d; since = t }; return d == .play || d == .bow ? t.truncatingRemainder(dividingBy: 2.5) : t - since } }
 
     /// The guest as they came, and ours, each as they stood then: who bows or jumps doesn't need another place for that.
-    private var guest: Reach?, ours = Reach(), its = Small(), my = Small(), acting: String?, begun = 0.0
+    private var guest: Reach?, ours = Reach(), its = Small(), my = Small(), acting: String?, begun = 0.0, isSet = false
     private var way = Way.comes, t = 0.0, since = 0.0, rows: [Row] = [], done = 0.0, sat = 0.0, looked = 0.0, from = V.zero, eggs: [Egg] = []
     private var shapes: [String: (key: Int, shape: CreatureRenderer.Shape)] = [:], clays: [String: Clay] = [:]
     /// Nobody walks in: whoever is there is there already. For pictures.
@@ -112,31 +112,19 @@ import MorrowFriends
         case .stays where hosting?.isAway == true:
             stand(); it.outlook = o.side + 1.9; it.feel[.longing] = 1; it.see = nil
         case .stays:
-            let wish = hosting?.doing?.begun.wish, action = wish?.action, wasOurs = wish?.doneBy == hosting?.side; if action != acting { acting = action; begun = t }; let age = t - begun
-            func joy(_ x: Double) { it.feel[.delight] = x; me.feel[.delight] = x }
+            let wish = hosting?.doing?.begun.wish, action = wish?.action; if action != acting { acting = action; begun = t; isSet = false }
             switch action {
-            case "Action_Tumble":
-                // One goes over and lies there with its feet in the air, and then the other. Whoever isn't at it looks on.
-                let T = small ? 4.2 : 3.2, u = age.truncatingRemainder(dividingBy: T * 2), isOurs = (u < T) == wasOurs, v = u.truncatingRemainder(dividingBy: T), lies = v > 0.7 && v < T - 0.6, d: Doing = v < 0.7 ? .bow : lies ? .nap : .play; joy(1); stand(); me.action = "Action_Tumble"; what = isOurs ? .greet : d; mineToo = isOurs ? d : .greet
-                if lies { if isOurs { me.feel[.trusting] = 1; me.see = nil } else { it.feel[.trusting] = 1; it.see = nil } }
-            case "Action_Romp":
-                // By turns one jumps and the other ducks, and then it goes round and round.
-                let u = age.truncatingRemainder(dividingBy: 12.5), isOurs = (Int(u / 2.5) + (wasOurs ? 0 : 1)) % 2 == 0; joy(1); me.action = "Action_Romp"
-                if u > 5, small {
-                    // Somebody small runs to and fro before somebody large, who turns with it and can’t decide.
-                    let a = (u - 5) * 1.7; lead(spot(o, -sin(a) * 1.25, 0.25 + 0.25 * cos(a * 2)), 1.9, nil); send(over, 0.8, toward(theirs, mine)); what = Int(u / 1.25) % 3 == 0 ? .bow : .play
-                } else if u > 5 {
-                    let a = u * 1.3 * (Int(age / 12.5) % 2 == 0 ? 1 : -1), r = max(0.95, gap * 0.6); lead(spot(o, cos(a) * r, sin(a) * r), 1.9, nil); send(spot(o, -cos(a) * r, -sin(a) * r), 2.1, nil); it.see = nil
-                } else { stand(); mineToo = isOurs ? .play : .bow; what = isOurs ? .bow : .play }
-            case "Action_ChaseTogether":
-                // Ours goes after the ball by itself. Somebody large stays behind both, whichever of them is further back.
-                let c = scene.ballAt ?? spot(o, 0, 0.6), m = V(o.x, 0, o.z), flat = V(c.x, 0, c.z); b.also.append(SIMD4(c.x, c.y, c.z, 0.3)); me.action = "Action_ChaseTogether"; it.see = c; me.see = c; joy(0.9); what = .play
-                if small { send(spot(o, (flat - m).dot(o.right) * 0.7 + 0.3, min((flat - m).dot(o.near), (mine - m).dot(o.near)) - deep), 1.9, toward(theirs, flat)) } else { let p = flat + o.right * (0.3 + g.front * 0.7) - o.near * (0.35 + g.aside), d = scene.clear(p.x, p.z, 0.3); send(V(d.x, 0, d.z), 1.9, toward(theirs, flat)) }
-            case "Action_Race":
-                // There and back, side by side. Somebody large is broad from the side, so with them it goes away from us and comes back.
-                let u = age.truncatingRemainder(dividingBy: 7), to = u < 3.5 ? 2.6 : -2.6, d = u < 2.6 ? -2.4 : 0.3; me.action = "Action_Race"; joy(1); it.see = nil
-                lead(small ? spot(o, -0.7, d) : spot(o, to + 0.3, 0.6), 1.9, nil); send(small ? spot(o, 0.45 + they.room * 0.8, d - 0.7) : spot(o, to + (to > 0 ? 1.2 : -1.2), -0.1 - g.aside), 2.3, nil)
-            case .some(let other): stand(); me.action = other; what = .play; mineToo = .play; joy(0.8)
+            case let action?:
+                // Both act it out, each its own part, and go where it takes them (app/Beasts, DRAWING.md). Here is only said where it begins, and that is what it is played
+                // round: with somebody large behind ours. Whoever is still elsewhere goes there first, but nobody waits long for that.
+                if !isSet { stand(); isSet = t - begun > 2.5 || (!they.going && !ourOwn.going && [(me.go, mine), (it.go, theirs)].allSatisfy { g, at in g.map { hypot($0.x - at.x, $0.z - at.z) < 0.9 } ?? true }) }
+                guard isSet else { what = .watch; mineToo = .watch; break }
+                let isOurs = wish?.doneBy == hosting?.side; me.go = nil; it.go = nil; me.face = nil; it.face = nil; me.action = action; it.action = action; me.with = Self.guest; it.with = host; me.itself = isOurs; it.itself = !isOurs; me.left = isSettled ? (action == "Action_Race" ? max(0, 16 - (t - begun)) : nil) : hosting?.goesOnFor; it.left = me.left // in a still nothing ever ends, but for a race that is half of it
+                // Away from us and back: side by side nobody runs before the other, and one sees who comes first. Somebody large runs behind ours anyway, across the picture.
+                if action == "Action_Race", !small { let end = spot(o, 0.4, -3.9); me.spot = end; it.spot = end; b.waits = 7 }
+                guard action == "Action_ChaseTogether", let c = scene.ballAt else { break }; me.thing = scene.ballId; it.thing = scene.ballId; b.also.append(SIMD4(c.x, c.y, c.z, 0.3))
+                // Both push one ball, and somebody large who stands over it hides it and ours. So they are after it from behind, whichever of the two is further back.
+                if small { let m = V(o.x, 0, o.z), flat = V(c.x, 0, c.z); send(spot(o, (flat - m).dot(o.right) * 0.7 + 0.3, min((flat - m).dot(o.near), (mine - m).dot(o.near)) - deep), 1.9, toward(theirs, flat)); it.see = c; it.feel[.delight] = 0.9; what = .play }
             case nil:
                 let nest = hosting?.nest ?? .none, c = (t - since).truncatingRemainder(dividingBy: 9); it.feel[.curious] = 0.9
                 if case .won(let isOurs) = hosting?.moment?.what {

@@ -2,6 +2,7 @@
 // draws it. Or a `Moment`: one picture with fixed seed, hour and second, as the web version takes it (wild/tools/golden.mjs there).
 import Foundation
 import struct MorrowBeasts.Boxed
+import struct MorrowBeasts.Seen
 
 /// Where camera, lights and whoever pushes the grass were in the web version, at one moment. What follows from time alone isn't in it: wind,
 /// clouds, colors and sun are worked out here, and have to come to the same.
@@ -27,6 +28,8 @@ public struct Cast: Sendable {
     /// The middle of whom we look at, how wide they are for the grass before them, and how far the small shadow map reaches.
     var focus = V3.zero, speed = 0.0, heading = 0.0, wide = 0.48, reach = 1.1
     var lens = Lens(), props: [Prop] = []
+    /// A cloth that lies there, or that somebody has: its corners, row by row (`Cloth.n` a row). Empty if there is none.
+    var cloth: [MorrowBeasts.Seen.Place] = []
     /// What moves plants aside, and what presses them down: x, z, how wide.
     var push: [SIMD4<Double>] = [], press: [(Double, Double, Double)] = []
     /// How they feel, how tall they are, and where on their back a bird would sit.
@@ -189,10 +192,12 @@ public struct World: Sendable {
         p.frame.to_shade = shade; p.frame.to_own = Columns(Self.cast(whose, sun, own, Self.ownSize))
         p.frame.shade_own = F4(1 / Float(Self.shadeSize), Float(half), 1 / Float(Self.ownSize), Float(own))
     }
+    private static let sheet = Mesh.sheet(Cloth.n).vertices
     /// What the air carries, and the blanket in it.
     private func carried(_ eye: Eye, _ cloth: Cloth?, _ p: inout Picture) -> [Item] {
         var items: [Item] = []
-        if let cloth { p.cloth = cloth.corners; items.append(Item(.cloth, place.props["Cloth"])) }
+        if !cast.cloth.isEmpty { p.cloth = zip(Self.sheet, cast.cloth).map { v, c in var v = v; v.p = V3(Double(c.x), Double(c.y), Double(c.z)); v.n = V3(Double(c.nx), Double(c.ny), Double(c.nz)); return v } } else if let cloth { p.cloth = cloth.corners }
+        if !p.cloth.isEmpty { items.append(Item(.cloth, place.props["Cloth"], shadow: .living)) }
         if let air { p.birds = air.drawnBirds(hour); p.seeds = air.drawnSeeds(eye.at); if !p.birds.isEmpty { items.append(Item(.birds, place.props["Bird"])) }; items.append(Item(.seeds, place.props["Seed"])) }
         return items
     }

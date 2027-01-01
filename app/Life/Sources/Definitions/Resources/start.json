@@ -1,6 +1,6 @@
 {
- "home": "HomeKind_Wilds",
- "in": "PlaceKind_Den",
+ "home": "HomeKind_Wind",
+ "under": "Affordance_Sheltering",
  "species": "Species_Morrow",
  "things": [
   "ThingKind_Ball",

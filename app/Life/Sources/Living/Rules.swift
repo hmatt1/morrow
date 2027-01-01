@@ -162,6 +162,8 @@ struct Action {
     var appeal: PullList; var hopes: Range<Int>; var bond: BondChange; var notWithin: Int; var contest: Contest?
     /// For how many seconds it can be answered, or -1 if it is no sign.
     var answered: Int
+    /// For how many seconds something that follows can be what came of an answer to it, or -1 if it is as with any other sign.
+    var paysOff: Int
     var takesOther: Bool, takesThing: Bool, takesTool: Bool, takesPlace: Bool, goesToOther: Bool
     /// Whether it hopes for something of a place. Then its own is as good as any.
     var hopesForPlace: Bool
@@ -182,7 +184,7 @@ struct Action {
         effort = e["effort"].number ?? 0; effortScaled = r.factors(e["effortScaledBy"]); durationScaled = r.factors(e["durationScaledBy"])
         dulls = e["dullsNoticing"].number ?? 0; emergency = e["emergency"].flag ?? false
         appeal = r.pulls(e["appeal"]); hopes = r.hopes(e["hopes"])
-        answered = e["answeredWithinSeconds"].int ?? -1; bond = e["bond"].isNull ? .none : e["bond"].text == "Begins" ? .begins : .ends; notWithin = e["notWithin"].int ?? 0
+        answered = e["answeredWithinSeconds"].int ?? -1; paysOff = e["paysOffWithinSeconds"].int ?? -1; bond = e["bond"].isNull ? .none : e["bond"].text == "Begins" ? .begins : .ends; notWithin = e["notWithin"].int ?? 0
         contest = e["contest"].isNull ? nil : Contest(luck: e["contest"]["luck"].number ?? 0, mostRivals: e["contest"]["mostRivals"].int ?? 0, scaled: r.factors(e["contest"]["scaledBy"]))
         takesOther = roles.contains(.other); takesThing = roles.contains(.thing); takesTool = roles.contains(.tool); takesPlace = roles.contains(.place)
         goesToOther = moves == .doerToOther
@@ -229,10 +231,23 @@ struct Temper {
     var visitDays: Double, visitStep: Double, comingLasts: Int, contentHours: Double
 }
 struct Species { var def: Def; var temper: Temper?; var travel: FactorList; var hatches: TestList; var core: Def; var mostParts: Int; var startsWith: [(state: Int, level: Double)]; var oldAge: OldAge? }
-struct Cycle { var def: Def, signal: Int, yearly: Bool, peak: Double }
+/// everyHours: a period of its own, as the sea has. Not a number for what goes by the day or the year.
+struct Cycle { var def: Def, signal: Int, yearly: Bool, peak: Double, everyHours: Double }
 struct Stage { var def: Def, since: Since, starts: Int, ends: Int }
-struct HomeRule { var def: Def, most: Int, opens: [Def], passages: [(kind: Def, one: Def, other: Def)], policy: Def }
-struct PassageRule { var open: Double, seconds: Int }
+extension Rules {
+    /// From which age and until which one nobody's stage changes.
+    func stays(_ since: Since, _ age: Int) -> (from: Int, until: Int) {
+        var from = Int.min, until = Int.max
+        for one in stages where one.since == since { for edge in [one.starts, one.ends] { if edge <= age { from = max(from, edge) } else { until = min(until, edge) } } }
+        return (from, until)
+    }
+}
+/// emits: its climate. callsUp: what whoever plays can ask for only there, or none.
+struct HomeRule { var def: Def, most: Int, opens: [Def], passages: [(kind: Def, one: Def, other: Def)], policy: Def, emits: EmissionList, callsUp: Def }
+/// onlyWhen: whether there is such a way at all just now.
+struct PassageRule { var open: Double, seconds: Int, onlyWhen: TestList }
+/// A family of founders that is only found in one kind of home.
+struct FounderLine { var def: Def, species: Def, home: Def }
 
 /// The numbers of every world.
 struct WorldRules {
@@ -289,6 +304,11 @@ public final class Rules: @unchecked Sendable {
     /// By kind and signal: whether that could change anything in one of it.
     private let pushed: Fixed<Bool>
     private let homes: [Def: HomeRule], passages: [Def: PassageRule], policies: [Def: TestList]
+    /// The kinds of ways that come and go by themselves.
+    let tides: [Def]
+    let lines: [FounderLine]
+    /// Whatever some illness forbids.
+    let withheld: Set<Def>
 
     /// Every age in seconds at which a stage or a window begins or ends, by where it is counted from. Each makes a boundary.
     let agesFromBeginning: [Int], agesFromHatching: [Int]
@@ -311,6 +331,8 @@ public final class Rules: @unchecked Sendable {
     func home(_ d: Def) -> HomeRule { homes[d]! }
     func passage(_ d: Def) -> PassageRule { passages[d]! }
     func policy(_ d: Def) -> TestList { policies[d]! }
+    /// By the name of a kind of home what whoever plays can ask for only there.
+    public func callsUp(in home: String) -> String? { book.find(home).flatMap { homes[$0] }.flatMap { $0.callsUp == none ? nil : book.names[$0.callsUp] } }
     /// Whether a state is one that anybody can see.
     public func isVisible(_ state: String) -> Bool { book.find(state).map { book[$0]["visible"].flag ?? false } ?? false }
 
@@ -414,7 +436,8 @@ public final class Rules: @unchecked Sendable {
         let actions = book.all("ActionDefinition").enumerated().map { Action(r, def: $1, at: $0) }
         self.actions = Fixed(actions)
         ofCreatures = actions.filter(\.byCreature).map(\.at)
-        looksOn = actions.first { !$0.byCreature && $0.involves.isEmpty }?.def
+        let calledUp = Set(book.all("HomeKindDefinition").compactMap { book[$0]["callsUp"].text.flatMap(book.find) })
+        looksOn = actions.first { !$0.byCreature && $0.involves.isEmpty && !calledUp.contains($0.def) }?.def
         afterwards = Fixed(actions.flatMap { a in (0..<count).map { s in a.emits.allSatisfy { r.emissionRows[$0].signal != s || r.emissionRows[$0].after >= 0 } } })
         longestSign = max(0, actions.map(\.answered).max() ?? 0)
         let happenings = book.all("HappeningDefinition").map { Happening(r, def: $0, every: every) }
@@ -426,7 +449,8 @@ public final class Rules: @unchecked Sendable {
                            rescue: e["rescueHours"].number ?? 0, relief: Set(e["relievedBy"].texts.compactMap(book.find)), withheld: Set(e["withheld"].texts.compactMap(book.find)),
                            signs: e["warningSign"].texts.compactMap(book.find))
         }
-        cycles = book.all("CycleDefinition").map { Cycle(def: $0, signal: r.at(.signal, book[$0]["signal"]), yearly: book[$0]["period"].text == "Year", peak: book[$0]["peaksAt"].number ?? 0) }
+        withheld = illnesses.reduce([]) { $0.union($1.withheld) }
+        cycles = book.all("CycleDefinition").map { Cycle(def: $0, signal: r.at(.signal, book[$0]["signal"]), yearly: book[$0]["period"].text == "Year", peak: book[$0]["peaksAt"].number ?? 0, everyHours: book[$0]["everyHours"].number ?? .nan) }
 
         let things = onThings, places = onPlaces
         let kinds = (book.all("ThingKindDefinition") + book.all("PlaceKindDefinition")).map { d -> Kind in
@@ -466,9 +490,12 @@ public final class Rules: @unchecked Sendable {
         self.species = species
         homes = Dictionary(uniqueKeysWithValues: book.all("HomeKindDefinition").map { d in
             let e = book[d]
-            return (d, HomeRule(def: d, most: e["mostInWorld"].int ?? 1, opens: e["opensWith"].list.map(r.def), passages: e["opensPassages"].list.map { (r.def($0["passageKind"]), r.def($0["oneEnd"]), r.def($0["otherEnd"])) }, policy: r.def(e["policy"])))
+            return (d, HomeRule(def: d, most: e["mostInWorld"].int ?? 1, opens: e["opensWith"].list.map(r.def), passages: e["opensPassages"].list.map { (r.def($0["passageKind"]), r.def($0["oneEnd"]), r.def($0["otherEnd"])) }, policy: r.def(e["policy"]),
+                                emits: r.emissions(e["emits"]), callsUp: e["callsUp"].isNull ? none : r.def(e["callsUp"])))
         })
-        passages = Dictionary(uniqueKeysWithValues: book.all("PassageKindDefinition").map { ($0, PassageRule(open: book[$0]["startsOpen"].number ?? 1, seconds: book[$0]["travelSeconds"].int ?? 0)) })
+        passages = Dictionary(uniqueKeysWithValues: book.all("PassageKindDefinition").map { ($0, PassageRule(open: book[$0]["startsOpen"].number ?? 1, seconds: book[$0]["travelSeconds"].int ?? 0, onlyWhen: r.tests(book[$0]["onlyWhen"]))) })
+        tides = passages.filter { !$0.value.onlyWhen.isEmpty }.map(\.key).sorted()
+        lines = book.all("LineDefinition").map { FounderLine(def: $0, species: r.def(book[$0]["ofSpecies"]), home: r.def(book[$0]["foundIn"])) }
         policies = Dictionary(uniqueKeysWithValues: book.all("HomePolicyDefinition").map { ($0, r.tests(book[$0]["admitWhen"])) })
 
         func rank(_ all: [Def]) -> [Int] { var found = [Int](repeating: none, count: book.names.count); for (i, d) in all.enumerated() { found[d] = i }; return found }
@@ -487,6 +514,12 @@ public final class Rules: @unchecked Sendable {
         hopes = Fixed(r.hopeRows); starts = Fixed(r.startRows); uses = Fixed(r.useRows); numbers = Fixed(r.numberRows)
         guard dimensions.count <= 64 else { throw Unreadable("there are more than 64 dimensions") }
         guard r.problems.isEmpty else { throw Unreadable("these definitions can't be lived by: " + r.problems.prefix(5).joined(separator: "; ")) }
+    }
+
+    /// For how many seconds something that follows can still be what came of it, before anybody's own pace counts (section 9, Delays).
+    func paysOff(_ trace: Trace) -> Double {
+        if trace.sign != none { let own = action(trace.sign).paysOff; if own >= 0 { return Double(own) } }
+        return dimensions[trace.dimension].delay!.hours * Double(hour)
     }
 
     /// How open development is at an age in seconds (section 7).

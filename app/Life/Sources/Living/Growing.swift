@@ -3,14 +3,17 @@
 
 // ---- What is inherited ----
 
-/// Two sets, each drawn by itself (section 7, Founders). `draw` gives a number for whatever it is asked for.
-func foundersGenome(_ book: Book, _ species: Def, _ draw: (String, String, String, String) -> Double) -> Genome {
+/// Two sets, each drawn by itself (section 7, Founders). `draw` gives a number for whatever it is asked for. What a line gives takes the place of the
+/// same block of its species, whole.
+func foundersGenome(_ book: Book, _ species: Def, _ line: Def, _ draw: (String, String, String, String) -> Double) -> Genome {
     func level(_ given: JSON, _ set: String, _ block: String, _ address: String, _ of: String) -> Double {
         clamp((given["founderMean"].number ?? 0) + (given["founderSpread"].number ?? 0) * triangle(draw(set, block, address, of)))
     }
     func sorted(_ all: JSON, by key: String) -> [JSON] { all.list.sorted { before($0[key].text ?? "", $1[key].text ?? "") } }
+    var founds = book[species]["foundsWith"].list
+    for own in line == none ? [] : book[line]["foundsWith"].list { founds.removeAll { $0["block"] == own["block"] }; founds.append(own) }
     let sets = ["firstSet", "secondSet"].map { set in
-        GeneSet(blocks: sorted(book[species]["foundsWith"], by: "block").map { block in
+        GeneSet(blocks: sorted(.list(founds), by: "block").map { block in
             let name = block["block"].text ?? ""
             let alleles = sorted(block["foundsAlleles"], by: "address").map { a in
                 Allele(address: a["address"].text ?? "", gene: book.find(a["gene"].text ?? "") ?? none, level: level(a, set, name, a["address"].text ?? "", a["gene"].text ?? ""))
@@ -204,7 +207,10 @@ extension Stepper {
             let species = rules.species(c.kind), isFounder = !c.descent["foundedIn"].isNull, origin = c.origin ?? c.key ?? ""
             if c.genome == nil {
                 precondition(isFounder, "a child's genome comes from its pairing, and pairings aren't built yet")
-                let genome = foundersGenome(rules.book, c.kind) { self.world.chance(.starting, second, c.id, "founder", .word($0), .word($1), .word($2), .word($3)) }
+                // It comes of one of the lines that are found in such a home, each as likely as another (section 7, Lines).
+                let home = (world.find(world.place(world.place(of: c.at))?.home ?? nobody) as? Home)?.kind ?? none, lines = rules.lines.filter { $0.species == c.kind && $0.home == home }
+                if !lines.isEmpty { c.line = lines[whole(world.chance(.starting, second, c.id, "line") * Double(lines.count))].def }
+                let genome = foundersGenome(rules.book, c.kind, c.line) { self.world.chance(.starting, second, c.id, "founder", .word($0), .word($1), .word($2), .word($3)) }
                 c.genome = genome
             }
             c.isNew = false

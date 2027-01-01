@@ -133,13 +133,15 @@ public final class Stepper {
             for one in c.ailments { if let by = rules.deadline(one, isPet: c.isPet != false) { due(by) } }
             if c.traces.isEmpty { continue }
             let look = Look(world, [], now)
-            var hours: (dimension: Int, hours: Double) = (none, 0)
+            /// Its own pace, which is the same for all of a dimension.
+            var pace: (dimension: Int, share: Double?) = (none, nil)
             for one in c.traces {
-                if hours.dimension != one.dimension {
-                    let delay = rules.dimensions[one.dimension].delay!
-                    hours = (one.dimension, delay.scaled.isEmpty ? delay.hours : delay.hours * look.product(delay.scaled, c.id))
+                if pace.dimension != one.dimension {
+                    let scaled = rules.dimensions[one.dimension].delay!.scaled
+                    pace = (one.dimension, scaled.isEmpty ? nil : look.product(scaled, c.id))
                 }
-                due(one.last + ceiling(hours.hours * Double(hour)))
+                let seconds = rules.paysOff(one)
+                due(one.last + ceiling(pace.share.map { seconds * $0 } ?? seconds))
             }
         }
         return soonest

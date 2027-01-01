@@ -65,6 +65,7 @@ struct Leg: Sendable {
 
 /// One thing that has grown on somebody.
 struct Part: Sendable {
+    private let byAddress = ByAddress()
     /// `kind` is which part of the body it is: both of a mirrored one are of one kind.
     var id = "", kind = 0, side = 0.0, region = Region.back, under = false
     /// What it grows on, in `pool`, how far along that, and how many there are below it.

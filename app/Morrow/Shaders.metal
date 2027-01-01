@@ -110,6 +110,8 @@ fragment half4 bird(InAir in [[stage_in]], constant Frame &f [[buffer(1)]]) { re
 
 // Shadows: the same corners, no color.
 
+/// A cloth that somebody has or that lies there, for the small map. Its corners are new in every picture.
+vertex float4 cloth_shadow(const device Corner *corners [[buffer(0)]], constant Frame &f [[buffer(1)]], uint id [[vertex_id]]) { return f.to_own * float4(float3(corners[id].at), 1.0f); }
 vertex float4 paper_shadow(const device Corner *corners [[buffer(0)]], constant Frame &f [[buffer(1)]], uint id [[vertex_id]]) { return f.to_shade * float4(float3(corners[id].at), 1.0f); }
 vertex float4 crown_shadow(const device Corner *corners [[buffer(0)]], constant Frame &f [[buffer(1)]], uint id [[vertex_id]]) { return f.to_shade * float4(crown_at(f, corners[id]), 1.0f); }
 vertex float4 prop_shadow(const device Corner *corners [[buffer(0)]], constant Frame &f [[buffer(1)]], constant uint &slot [[buffer(3)]], uint id [[vertex_id]]) { return f.to_own * float4(prop_at(f, slot, corners[id]), 1.0f); }

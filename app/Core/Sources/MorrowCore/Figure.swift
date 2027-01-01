@@ -73,13 +73,6 @@ private extension Tint {
     init(light c: SIMD4<Float>) { func s(_ x: Float) -> UInt32 { let x = Double(x), v = x <= 0.0031308 ? x * 12.92 : 1.055 * pow(x, 1 / 2.4) - 0.055; return UInt32((clamp(v) * 255).rounded()) }; self.init("#" + String(0x1000000 | s(c.x) << 16 | s(c.y) << 8 | s(c.z), radix: 16).dropFirst()) }
 }
 
-/// Something that lies there, or that somebody has: `Beasts` may move it while somebody does something with it.
-public struct Laid: Sendable {
-    /// Which thing of life it is. Nil: it has just been given, and life doesn't count it as one.
-    public var id: EntityID?, kind: String
-    public var at: V3, turn = Turn(), size: Double
-}
-
 /// What somebody shows in this picture: what life says of them, and what is going on round them.
 struct Showing {
     var being: Being, now: Double
@@ -91,8 +84,12 @@ struct Showing {
     var touched = false, listening = false, shut = false, breaking: Double?
     /// How high the water stands where half its shell goes, if that goes anywhere (Beginning.swift).
     var water: Double?
-    /// Where the head of whoever they do it with is, and with which thing.
-    var other: V3?, thing: Laid?
+    /// Whom they do it with, and with which thing (`Stuff.id`).
+    var other: Performance.Other?, thing: Int?
+    /// The place that belongs to it, such as the water, and where a hand is that holds something out.
+    var spot: V3?, hand: V3?
+    /// It is acted out (DRAWING.md). Otherwise it is only shown where they stand.
+    var acts = true
     /// What they are to do while somebody is on a visit.
     var cue: Beside.Cue?
     /// What they have to walk round: x, z, how wide.
@@ -148,7 +145,7 @@ public struct Figure: Sendable {
     public var head: V3 { out ? beast?.head ?? at : at + V3(0, tall * 0.7, 0) }
 
     /// things: what it does something with may be moved by it. Who holds a thing says where that is.
-    mutating func step(_ dt: Double, _ s: Showing, _ things: inout [Laid]) {
+    mutating func step(_ dt: Double, _ s: Showing, _ things: inout [Stuff]) {
         t += dt; steps = []; let b = s.being
         // Flowers come up for whoever has lived a whole life. For whoever died too early there is no comfort that isn't true.
         if let d = b.death { out = false; lost = d.illness != nil; if !lost, flowers == nil, !alive.isEmpty { flowers = Flowers(bloom()) }; measure(); return }
@@ -164,16 +161,24 @@ public struct Figure: Sendable {
         var n: Now
         if let y = opens.first?.young, s.shut { n = Now(y.doing, age: y.age, feel: [.curious: 1, .delight: y.joy], see: s.see, wind: s.wind) } else {
             // What it does is only to be seen where it does it. Until then it walks, and whoever does nothing stands there and looks, if there is something to look at.
-            let doing = b.activity.flatMap { a in s.since.map { MorrowBeasts.Activity(a.action, from: s.now - $0, to: max(Double(a.ends), s.now), itself: a.doer == b.id) } }
-            n = Now(f, doing, at: s.now, see: s.see, nose: nose(s), wind: s.wind); if doing == nil, s.since != nil, s.listening || s.touched { n.doing = .watch }; if s.listening { n.feel[.curious] = 1 }
+            let doing = b.activity.flatMap { a in s.since.map { MorrowBeasts.Activity(a.action, from: s.now - $0, to: max(Double(a.ends), s.now), itself: a.doer == b.id) } }, acts = s.acts && doing != nil && Self.acts(b.activity!.action)
+            n = acts ? Now(f, acting: doing, at: s.now, other: s.other, thing: s.thing, spot: s.spot, hand: s.hand, see: s.see, wind: s.wind) : Now(f, doing, at: s.now, see: s.see, nose: nose(s, things), wind: s.wind); if doing == nil, s.since != nil, s.listening || s.touched { n.doing = .watch }; if s.listening { n.feel[.curious] = 1 }
         }
         if let c = s.cue { n.feel = n.feel.most(c.feel); if let d = c.doing { n.doing = going ? nil : d; n.age = c.age }; if let p = c.nose { n.nose = p } }; alive[0].outlook = s.cue?.outlook
-        n.blocks = s.blocks.map { Block(x: $0.x, z: $0.y, r: $0.z) }; alive[0].step(dt, t, n, ground)
+        n.blocks = s.blocks.map { Block(x: $0.x, z: $0.y, r: $0.z) }; alive[0].step(dt, t, n, ground, &things)
         let p = alive[0].at; at = V3(p.x, land.y(p.x, p.z), p.z); heading = alive[0].heading; if turning, !alive[0].going { turning = false }; for case .step(let x, let y, let z) in alive[0].seen.heard { steps.append(V3(Double(x), Double(y), Double(z))) }; measure()
     }
+    /// Whoever wanders only walks, and where to is for the land to say.
+    static func acts(_ action: String) -> Bool { action != "Action_Wander" }
+    /// As somebody else sees it who does something with it.
+    var other: Performance.Other { if out, let b = beast { return .init(b) }; return .init(at: at, head: at + V3(0, tall * 0.7, 0), heading: heading, large: tall, small: true) }
+    /// What of it cloth lies on and a ball runs into.
+    var balls: [SIMD4<Double>] { out ? beast?.balls ?? [] : [] }
+    /// How high its head is as it stands. A hand that gives something comes a little lower.
+    var headHigh: Double { max(0.1, head.y - at.y) }
     /// Where its nose is to be: at what it eats, at whom it is with, or in the grass before it.
-    private func nose(_ s: Showing) -> V3? {
-        if let o = s.other { return o }; if let t = s.thing { return t.at }; if s.being.activity?.doer == Seen.caretaker { return nil }
+    private func nose(_ s: Showing, _ things: [Stuff]) -> V3? {
+        if let o = s.other { return o.head }; if let t = s.thing, let o = things.first(where: { $0.id == t }) { return o.at }; if s.being.activity?.doer == Seen.caretaker { return nil }
         let x = at.x + sin(heading) * reach, z = at.z + cos(heading) * reach; return V3(x, land.y(x, z) + 0.03, z)
     }
     /// Where half its shell goes, if it opens where this country has its first egg.

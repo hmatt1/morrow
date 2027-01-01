@@ -89,6 +89,11 @@ of `Home`: it goes on keeping bonds of its own until `Home.says` can read them f
 
 ## D. For app/Beasts
 
-**A tumble on an ordinary day.** On a visit our pet and the guest both go over: duck, lie on their back with their feet in the air, jump up. `VisitStage` does that with cues, out of what there is: `.bow` for 0.7 seconds, then `.nap`
-with `.trusting` at 1, then `.play` for 0.6; 3.2 seconds in all, and 4.2 for somebody large. At home `Action_Tumble` is only `.play` in `Bridge.swift`, so there it hops. The same there would be right, best as a `Doing` of its own: a nap shuts its eyes,
-and somebody heavy needs longer to lie down than to get up. Once there is one, `VisitStage` takes it, too.
+Romp, tumble, chase and race are acted out by app/Beasts, on a visit as at home. `VisitStage` only says where the two stand as it begins, where a race ends (`Cue.spot`) and for how much longer it goes on (`Cue.left`), and how one looks at it.
+Drawn with Umber, Whisk and Eddy beside Pip, one of them isn't hidden for long in any, but for this:
+
+- **`Action_ChaseTogether` with somebody large.** Both push the same ball, each round the place where it stood. Somebody as large as Umber then stands over it, and for seconds neither ball nor the small one is to be seen. On a visit the large one is
+  therefore only sent after the ball from behind (`VisitStage`, `if small`), and doesn't push it. At home two of such different size would still hide each other. What is missing: who is much larger than `other` waits until the small one has pushed,
+  and comes to the ball from the side away from `spot`, where the one who looks is.
+- **`Action_Race` with somebody large** runs across the picture, with ours in the nearer lane. Away from us and back, as with everybody else, somebody who needs so much room to turn comes across the other lane, and ours is behind it at the end.
+- **Who wins a race** isn't known before it is over (`didBetter` is worked out then), so `Performance.won` stays nil and both come in together. Who it was one sees right after, on the stage.
