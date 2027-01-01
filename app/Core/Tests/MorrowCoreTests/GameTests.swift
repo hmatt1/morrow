@@ -334,6 +334,19 @@ private func acts(_ r: [Request]) -> [Act] { r.compactMap { $0.kind == .act ? $0
         // The clock has been set back: the newest is still the one that was written last.
         try Saves.write(save(now - 900_000, "back"), in: f); #expect(try Saves.read(in: f) { $0 }?.life == Array("back".utf8))
     }
+    /// An app that is older than a save lets it lie and says so, whoever finds out: the head, or life. It doesn't go on from one before it either.
+    @Test func aNewerOneIsKept() throws {
+        let f = folder(); defer { try? FileManager.default.removeItem(at: f) }; for i in 0..<3 { try Saves.write(save(now + Second(i), "old \(i)"), in: f) }
+        #expect(throws: Save.Trouble.newer(7)) { try Saves.read(in: f) { s -> Save in if s.life == Array("old 2".utf8) { throw Save.Trouble.newer(7) }; return s } } // life is newer
+        let later = f.appending(path: "save-4-\(now / 86400)"), bytes = Data(Self.newer.utf8); try bytes.write(to: later)
+        #expect(throws: Save.Trouble.newer(2)) { try Saves.read(in: f) { $0 } }
+        // The one after it is broken: that is passed over, and the newer one still isn't.
+        try Data("beasts half of".utf8).write(to: f.appending(path: "save-5-\(now / 86400)")); #expect(throws: Save.Trouble.newer(2)) { try Saves.read(in: f) { $0 } }
+        // And whatever is written in that folder all the same, for weeks: it stays, byte for byte.
+        for i in 0..<60 { try Saves.write(save(now + Second(i) * 40000, "\(i)"), in: f) }; #expect(try Data(contentsOf: later) == bytes)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: f.path).count <= 8)
+    }
+    private static let newer = { let head = "{\"version\":2,\"somethingElse\":[1]}\nlife", h = head.utf8.reduce(UInt64(0xcbf2_9ce4_8422_2325)) { ($0 ^ UInt64($1)) &* 0x100_0000_01b3 }, s = String(h, radix: 16); return "beasts " + String(repeating: "0", count: 16 - s.count) + s + "\n" + head }()
     /// A save of every version there ever was. Never change one; add one when the version goes up.
     @Test func olderOnesOpen() throws {
         let one = "beasts f81caf0e615f56ff\n{\"choices\":{\"calm\":true},\"country\":\"wind\",\"version\":1,\"waiting\":[{\"act\":\"Action_Cuddle\",\"at\":1800000000,\"id\":{\"a\":18446744073709551615,\"b\":7},\"kind\":\"act\",\"other\":1}],\"written\":1800000000}\nlife"
