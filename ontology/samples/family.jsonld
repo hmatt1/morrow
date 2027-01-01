@@ -2,32 +2,6 @@
   "@context": "../context.jsonld",
   "@graph": [
     {
-      "@id": "life:HomeKind_Wilds", "@type": "HomeKindDefinition",
-      "summary": "A stretch of wild country, and the first home there is: a clearing, the bank of a stream, a thicket and a den, joined by paths.",
-      "opensWith": ["life:PlaceKind_Clearing", "life:PlaceKind_StreamBank", "life:PlaceKind_Thicket", "life:PlaceKind_Den"],
-      "opensPassages": [
-        { "passageKind": "life:PassageKind_Path", "oneEnd": "life:PlaceKind_Clearing", "otherEnd": "life:PlaceKind_StreamBank" },
-        { "passageKind": "life:PassageKind_Path", "oneEnd": "life:PlaceKind_Clearing", "otherEnd": "life:PlaceKind_Thicket" },
-        { "passageKind": "life:PassageKind_Path", "oneEnd": "life:PlaceKind_StreamBank", "otherEnd": "life:PlaceKind_Thicket" },
-        { "passageKind": "life:PassageKind_Burrow", "oneEnd": "life:PlaceKind_Clearing", "otherEnd": "life:PlaceKind_Den" }
-      ],
-      "policy": "life:HomePolicy_Family", "mostInWorld": 1
-    },
-    {
-      "@id": "life:HomeKind_Heights", "@type": "HomeKindDefinition",
-      "summary": "A cave high up in the snow. Whoever grows up there grows thick down.",
-      "opensWith": ["life:PlaceKind_Den", "life:PlaceKind_Snowfield"],
-      "opensPassages": [{ "passageKind": "life:PassageKind_Burrow", "oneEnd": "life:PlaceKind_Den", "otherEnd": "life:PlaceKind_Snowfield" }],
-      "policy": "life:HomePolicy_Family", "mostInWorld": 1
-    },
-    {
-      "@id": "life:HomeKind_Burrow", "@type": "HomeKindDefinition",
-      "summary": "A warm hole in the ground with two chambers, where hardly any weather gets in.",
-      "opensWith": ["life:PlaceKind_Den", "life:PlaceKind_Chamber"],
-      "opensPassages": [{ "passageKind": "life:PassageKind_Burrow", "oneEnd": "life:PlaceKind_Den", "otherEnd": "life:PlaceKind_Chamber" }],
-      "policy": "life:HomePolicy_Family", "mostInWorld": 1
-    },
-    {
       "@id": "life:HomeKind_Cottage", "@type": "HomeKindDefinition",
       "summary": "A small house with a garden, for whoever would rather have their pets indoors. There can be two of them.",
       "opensWith": ["life:PlaceKind_Room", "life:PlaceKind_Garden"], "policy": "life:HomePolicy_Family", "mostInWorld": 2

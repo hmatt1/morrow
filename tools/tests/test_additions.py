@@ -792,7 +792,7 @@ BROKEN: dict[str, Case] = {
     ),
     "asking a place for what it hasn't": Case(
         lambda c: c.set("Action_Hop", onlyWhen=[of("State_Intact", "Place", atLeast=0.5)]),
-        "Action_Hop can never be done: PlaceKind_Chamber has no State_Intact",
+        "Action_Hop can never be done: PlaceKind_BigLeaf has no State_Intact",
     ),
     "a storm that hands something over": Case(
         lambda c: c.set("Happening_Thunder", makes=[{"madeKind": "life:ThingKind_Nest", "goesTo": "Doer", "at": "Start", "howMany": 1}]),
@@ -818,6 +818,7 @@ BROKEN: dict[str, Case] = {
     "a tail longer than bodies can branch": Case(
         lambda c: (
             ADDITIONS["a tail that is one day long enough to hang by"].lay(c),
+            c.drop_lines(),
             c.set(
                 "Species_Morrow",
                 bodyLimits={"mostParts": 24, "deepestBranching": 1, "mostOccurrences": 12, "additionsPerPassing": 1},

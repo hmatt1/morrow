@@ -233,7 +233,7 @@ life:PassageKindShape a sh:NodeShape ;
     sh:targetClass life:PassageKindDefinition ;
     sh:closed true ;
     sh:ignoredProperties ( rdf:type ) ;
-    sh:property life:SummaryField , life:KeptForField , life:TravelSecondsField ;
+    sh:property life:SummaryField , life:KeptForField , life:TravelSecondsField , life:OnlyWhenField ;
     sh:property [ sh:path life:startsOpen ; sh:datatype xsd:double ; sh:minCount 1 ; sh:maxCount 1 ] .
 
 life:ThingStatesRule a sh:NodeShape ;
@@ -281,8 +281,14 @@ life:CycleShape a sh:NodeShape ;
     sh:closed true ;
     sh:ignoredProperties ( rdf:type ) ;
     sh:property life:SummaryField , life:KeptForField , life:SignalField ;
-    sh:property [ sh:path life:period ; sh:datatype life:Period ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:period ; sh:datatype life:Period ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:everyHours ; sh:datatype xsd:double ; sh:minExclusive 0.0 ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:peaksAt ; sh:datatype xsd:double ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:HowOftenRule a sh:NodeShape ;
+    sh:targetClass life:CycleDefinition ;
+    sh:message "A cycle goes by the calendar or keeps a time of its own: give period or everyHours, and not both." ;
+    sh:xone ( [ sh:property [ sh:path life:period ; sh:minCount 1 ] ] [ sh:property [ sh:path life:everyHours ; sh:minCount 1 ] ] ) .
 
 life:HappeningShape a sh:NodeShape ;
     sh:targetClass life:HappeningDefinition ;

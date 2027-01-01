@@ -120,7 +120,7 @@ def joins(*ends: str) -> Callable[[Copy], object]:
         {"passageKind": "life:PassageKind_Path", "oneEnd": f"life:PlaceKind_{one}", "otherEnd": f"life:PlaceKind_{other}"}
         for one, other in zip(ends[::2], ends[1::2])
     ]
-    return lambda life: life.set("HomeKind_Wilds", opensPassages=paths)
+    return lambda life: life.set("HomeKind_Wind", opensPassages=paths)
 
 
 HOMES = {
@@ -149,15 +149,15 @@ HOMES = {
     ),
     "a path to a place it hasn't": Case(
         joins("Clearing", "Snowfield"),
-        "HomeKind_Wilds opens with a passage between PlaceKind_Clearing and PlaceKind_Snowfield, but not with both",
+        "HomeKind_Wind opens with a passage between PlaceKind_Clearing and PlaceKind_Snowfield, but not with both",
     ),
     "a path from a place to itself": Case(joins("Den", "Den"), "but not with both as two of its places"),
     "two places that are joined twice": Case(
-        joins("Clearing", "Den", "Den", "Clearing"), "HomeKind_Wilds joins PlaceKind_Clearing and PlaceKind_Den twice"
+        joins("Clearing", "Den", "Den", "Clearing"), "HomeKind_Wind joins PlaceKind_Clearing and PlaceKind_Den twice"
     ),
     "a stream that nobody can get to": Case(
         joins("Clearing", "Den", "Clearing", "Thicket"),
-        "has passages, but none that leads to PlaceKind_StreamBank, so nobody could ever go there",
+        "has passages, but none that leads to PlaceKind_Tarn, so nobody could ever go there",
     ),
     "a home with no places": Case(lambda c: c.set("HomeKind_Cottage", opensWith=None), "HomeKind_Cottage.opensWith"),
 }
@@ -267,6 +267,11 @@ HELD = {
     "a founder made to order": Case(
         lambda c: c.append("schema/core/inputs.ttl", request("withGene", "Found", "GeneDefinition")),
         "Found.withGene could hold a GeneDefinition, but a player shapes a pet and never designs one (rule: Game 13)",
+        "check_player_never_designs",
+    ),
+    "a founder of a line of one's choice": Case(
+        lambda c: c.append("schema/core/inputs.ttl", request("ofLine", "Found", "LineDefinition")),
+        "Found.ofLine could hold a LineDefinition, but a player shapes a pet and never designs one (rule: Game 13)",
         "check_player_never_designs",
     ),
     "an input of nobody in particular": Case(
@@ -1803,7 +1808,7 @@ def test_the_directions_differ_in_what_they_do() -> None:
         o = real(name)
         limited = any(home["admitWhen"] for home in o.all("HomePolicyDefinition"))
         crowded = any(i["cause"] == "Reading_Crowding" and i.name in reach(o).acting for i in o.all("InfluenceDefinition"))
-        return limited, crowded, any("PlaceKind_Snowfield" in home["opensWith"] for home in o.all("HomeKindDefinition"))
+        return limited, crowded, any(home.name == "HomeKind_Snow" for home in o.all("HomeKindDefinition"))
 
     assert {name: does(name) for name in (None, *DIRECTIONS)} == {
         None: (True, True, True),
@@ -1857,12 +1862,12 @@ def test_a_crowd_brings_quarrels_and_spreading_out_ends_them() -> None:
     """A few more hardly count. Long before the most a home lets in they go for each other, and half of them in another home don't."""
     o = real()
     quarrels = o.entry("Action_Quarrel")["onlyWhen"][0]["atLeast"]
-    places, most = len(o.entry("HomeKind_Wilds")["opensWith"]), o.entry("HomePolicy_Family")["admitWhen"][0]["atMost"]
+    places, most = len(o.entry("HomeKind_Wind")["opensWith"]), o.entry("HomePolicy_Family")["admitWhen"][0]["atMost"]
     upset = [rests_at(pets, places) for pets in range(1, most + 1)]
     assert upset == sorted(upset) and upset[2] < 0.3, "three get on well"
     assert upset[most // 2 - 1] < quarrels < upset[most - 2], "and before the home is full they quarrel"
     assert rests_at(most // 2, places) < 0.4, "half of them somewhere else, and there is peace"
-    others = [home for home in o.all("HomeKindDefinition") if home.name != "HomeKind_Wilds"]
+    others = [home for home in o.all("HomeKindDefinition") if home.name != "HomeKind_Wind"]
     assert sum(home["mostInWorld"] for home in others) >= 3, "there is room to spread out"
 
 

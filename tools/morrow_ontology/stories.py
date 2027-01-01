@@ -467,8 +467,8 @@ def check_start(o: Ontology, story: Story) -> Iterator[str]:
 
 def meant_by_founders(o: Ontology) -> Iterator[tuple[tuple[str, str], tuple[str, str]]]:
     """What founders have at each address, by block and address, and where that is written."""
-    for species in o.all("SpeciesDefinition"):
-        for block in species["foundsWith"]:
+    for sort in o.all("SpeciesDefinition") + o.all("LineDefinition"):
+        for block in sort["foundsWith"]:
             yield from (
                 ((block["block"], one["address"]), (means(one), one.label)) for one in block["foundsAlleles"] + block["foundsSprouts"]
             )
@@ -478,8 +478,8 @@ def other_qualities(o: Ontology, story: Story) -> Iterator[str]:
     """Where a sprout speaks of a channel or direction that what it comes from doesn't. No mutation adds or takes away one of these, so
     whatever a founder's sprout has there is all that any descendant's can. What a story leaves out of a sprout is only untold."""
     founders: dict[tuple[str, str], set[str]] = {}
-    for species in o.all("SpeciesDefinition"):
-        for block in species["foundsWith"]:
+    for sort in o.all("SpeciesDefinition") + o.all("LineDefinition"):
+        for block in sort["foundsWith"]:
             for sprout in block["foundsSprouts"]:
                 founders.setdefault((block["block"], sprout["address"]), set()).update(qualities(sprout))
     for block in genomes(story):

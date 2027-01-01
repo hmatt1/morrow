@@ -174,7 +174,7 @@
       ]
     },
     { "@id": "life:PipsWorld", "@type": "World", "lastBoundary": 2592000, "worldKey": "alder", "branch": "2", "run": "run-2" },
-    { "@id": "life:PipsWilds", "@type": "Home", "homeKind": "life:HomeKind_Wilds", "key": "alder/1/2" },
+    { "@id": "life:PipsWilds", "@type": "Home", "homeKind": "life:HomeKind_Wind", "key": "alder/1/2" },
     { "@id": "life:PipsClearing", "@type": "Place", "placeKind": "life:PlaceKind_Clearing", "home": "life:PipsWilds" },
     {
       "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
@@ -233,7 +233,7 @@
       "settled": [{ "offerKey": "birch/1/2/77", "became": "Final", "second": 2592002, "seal": "sealed by the other" }]
     },
     {
-      "@id": "life:BramblesWilds", "@type": "Home", "homeKind": "life:HomeKind_Wilds", "key": "birch/1/2",
+      "@id": "life:BramblesWilds", "@type": "Home", "homeKind": "life:HomeKind_Wind", "key": "birch/1/2",
       "deliveries": [{ "childKey": "alder/1/2/c0+birch/1/2/77/child/2", "claimedSecond": 2592060, "child": "life:BramblesChild" }]
     },
     { "@id": "life:BramblesClearing", "@type": "Place", "placeKind": "life:PlaceKind_Clearing", "home": "life:BramblesWilds" },

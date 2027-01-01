@@ -254,13 +254,18 @@ HONEST = {
     ),
     "a kind whose body is as whoever draws it has it": lambda c: (
         without("Core")(c),
+        c.drop_lines(),
         fed(None)(c),
         c.remove("Influence_NoveltyOnHead", "Influence_DaylightOnNeck", "Channel_Head", "Channel_Neck"),
     ),
     "a kind without legs": lambda c: (
         without("Legs")(c),
+        c.drop_lines(),
         c.set("Species_Morrow", travelScaledBy=None),
-        c.set("Action_Climb", effortScaledBy=[{"quantity": "life:Reading_Counterweight", "inverted": True}]),
+        *(
+            c.set(f"Action_{name}", effortScaledBy=[{"quantity": "life:Reading_Counterweight", "inverted": True}])
+            for name in ("Climb", "Scramble")
+        ),
         c.remove("Reading_Stride", "Reading_Footholds"),
     ),
     "founders with horns that curve forward": lambda c: c.found(lambda blocks: blocks["Crown"]["foundsSprouts"][1].update(rolled=0.5)),
@@ -294,7 +299,7 @@ def test_the_build_accepts(life: Copy, change: Callable[[Copy], object]) -> None
 def test_the_body_itself_is_no_part_that_anything_counts() -> None:
     """It takes no room from the parts, leaves the wing where it was, and no reading is the higher for it."""
     o = real()
-    assert "Block_Core" not in rooms(o) and rooms(o)["Block_Face"].sprouts == 4
+    assert "Block_Core" not in rooms(o) and rooms(o)["Block_Face"].sprouts == 5
     assert most(o, o.entry("Reading_BroadestSurface"), 2) < 0.78 * 4 <= most(o, o.entry("Reading_BroadestSurface"), 3)
     for name in ("BodyMeasure", "AllocationDefinition"):
         assert "body itself" in o.comment(LIFE[name]), name
@@ -552,9 +557,19 @@ def test_no_number_of_legs_is_a_lack() -> None:
     by_legs = {r.name for r in o.all("ReadingDefinition") if "Region_Underside" in said_in(r)}
     assert by_legs == {"Reading_Stride", "Reading_Footholds"}
     there = on_legs({"Region_Underside", "Block_Legs"})
-    assert there == {"Species_Morrow": {"foundsWith"}, "Core_Morrow": {"coreRegions"}, **{name: {"reckonedFrom"} for name in by_legs}}
-    assert on_legs(by_legs) == {"Species_Morrow": {"travelScaledBy"}, "Action_Climb": {"effortScaledBy"}}
-    asked = [*o.entry("Species_Morrow")["travelScaledBy"], *o.entry("Action_Climb")["effortScaledBy"]]
+    lines = {line.name: {"foundsWith"} for line in o.all("LineDefinition")}
+    assert there == lines | {
+        "Species_Morrow": {"foundsWith"},
+        "Core_Morrow": {"coreRegions"},
+        **{name: {"reckonedFrom"} for name in by_legs},
+    }
+    assert on_legs(by_legs) == {
+        "Species_Morrow": {"travelScaledBy"},
+        "Action_Climb": {"effortScaledBy"},
+        "Action_Scramble": {"effortScaledBy"},
+    }
+    climbing = [factor for name in ("Climb", "Scramble") for factor in o.entry(f"Action_{name}")["effortScaledBy"]]
+    asked = [*o.entry("Species_Morrow")["travelScaledBy"], *climbing]
     assert all(factor["inverted"] for factor in asked if factor["quantity"] in by_legs), "nothing of them is nothing off"
 
 
@@ -613,7 +628,7 @@ def begins_at(sprout: Entry) -> dict[str, float]:
 
 
 def test_a_newborn_is_mostly_head_with_large_eyes_and_no_legs_yet() -> None:
-    founders = {sprout["address"]: sprout for sprout, _ in founding(real())}
+    founders = {s["address"]: s for block in real().entry("Species_Morrow")["foundsWith"] for s in block["foundsSprouts"]}
     starts = {address: begins_at(sprout) for address, sprout in founders.items()}
     means = {address: {one["quality"]: one["founderMean"] for one in sprout["foundsLevels"]} for address, sprout in founders.items()}
     assert starts["body"]["Channel_Head"] == 1 > 2 * means["body"]["Channel_Head"] and starts["body"]["Channel_Neck"] == 0

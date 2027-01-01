@@ -13,10 +13,10 @@
 # =============================================================================
 
 life:HomeKindDefinition a owl:Class ;
-    rdfs:subClassOf life:Definition ;
+    rdfs:subClassOf life:Definition , life:Emitter ;
     life:idPrefix "HomeKind" ;
     life:forTheLiving "Nothing until there is one in their world." ;
-    rdfs:comment "A kind of home: the places it opens with, and who is let in at first." .
+    rdfs:comment "A kind of home: the places it opens with, who is let in at first, and its climate. What it emits is given in every one of its places as if the kind of that place said so too, with Self being the place: so what all of them share, such as its winter and its light, is said once, and each place says by its own states how much of that gets in. A place that is added to it later has the same climate." .
 
 life:opensWith a owl:ObjectProperty ;
     rdfs:domain life:HomeKindDefinition ;
@@ -52,6 +52,16 @@ life:mostInWorld a owl:DatatypeProperty ;
     rdfs:range xsd:integer ;
     life:unit life:Count ; life:moreMeans "a world can have more homes" ;
     rdfs:comment "How many homes of this kind one world can have. EstablishHome does nothing once there are as many. Homes there are already stay when this gets smaller." .
+
+life:callsUp a owl:ObjectProperty ;
+    rdfs:domain life:HomeKindDefinition ;
+    rdfs:range life:ActionDefinition ;
+    rdfs:comment "What a player can call up in a home of this kind, and can't in most others: a caretaker's action that can be done in one of its places. Always together with callsUpWord. So whoever shows a home needs to know none of them by name." .
+
+life:callsUpWord a owl:DatatypeProperty ;
+    rdfs:domain life:HomeKindDefinition ;
+    rdfs:range xsd:string ;
+    rdfs:comment "The one word that stands for that on the screen." .
 
 life:HomePolicyDefinition a owl:Class ;
     rdfs:subClassOf life:Definition ;

@@ -373,7 +373,7 @@
       ]
     },
     {
-      "@id": "life:PipsWilds", "@type": "Home", "homeKind": "life:HomeKind_Wilds", "key": "alder/1/2",
+      "@id": "life:PipsWilds", "@type": "Home", "homeKind": "life:HomeKind_Wind", "key": "alder/1/2",
       "reservations": [{ "offerKey": "alder/1/2/c0" }]
     },
     { "@id": "life:PipsClearing", "@type": "Place", "placeKind": "life:PlaceKind_Clearing", "home": "life:PipsWilds" },
@@ -445,7 +445,7 @@
       ]
     },
     {
-      "@id": "life:BramblesWilds", "@type": "Home", "homeKind": "life:HomeKind_Wilds", "key": "birch/1/2",
+      "@id": "life:BramblesWilds", "@type": "Home", "homeKind": "life:HomeKind_Wind", "key": "birch/1/2",
       "reservations": [{ "offerKey": "birch/1/2/77" }]
     },
     { "@id": "life:BramblesClearing", "@type": "Place", "placeKind": "life:PlaceKind_Clearing", "home": "life:BramblesWilds" },

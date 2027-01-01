@@ -19,7 +19,9 @@ how it hangs together and how to add something. Look names up in `docs/REFERENCE
 | Change the build | `tools/morrow_ontology`: `model.py` reads, `structure.py` checks form, `inheritance.py` genomes, bodies and what competes in them, `kinship.py` who is related, `agreeing.py` what two homes agreed on, `population.py` groups, `occasions.py` birthdays and holidays, `numbers_page.py` what a player would notice, `causality.py` what can ever happen |
 
 - Never edit `ATLAS.md`, `docs/NUMBERS.md`, `docs/REFERENCE.md`, `docs/RULES.md` or `ontology/context.jsonld`. They are written by `uv run morrow-ontology build`.
-- The simulation will be an entity component system. Whatever is saved says how it is held (`storedAs`), and every system what it reads and writes.
+- The simulation is an entity component system. Whatever is saved says how it is held (`storedAs`), and every system what it reads and writes.
+- There are two simulations, and they live the same lives: one in Python in `simulation` that tries rules out (`uv run morrow`), and one in Swift in `app/Life` for the phone, which reads what
+  `uv run morrow-ontology export <file>` writes (`docs/EXPORT.md`). A rule is decided here, then done in Python, then in Swift. Raise `ontology/version.txt` by hand when rules change after a release.
 - `population` is a module: nothing outside its folders may name it, and everything builds without it. What protects a pet comes from its `Pethood` alone.
 - Systems are numbered in tens, so that a module's can go between.
 - What only this game forbids is a Game rule, never something the vocabulary can't say. Taking such a rule out of `rules.ttl` lifts it, and nothing else has to change.

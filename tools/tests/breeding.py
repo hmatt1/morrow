@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import itertools
 import json
+import math
 import random
 from collections import Counter
 from collections.abc import Iterator, Sequence
@@ -21,7 +22,7 @@ from dataclasses import dataclass, field
 from statistics import mean, median
 
 from morrow_ontology.cli import ROOT
-from morrow_ontology.inheritance import has_skin, room_for, round_channels, shorter_way
+from morrow_ontology.inheritance import has_skin, room_for, round_channels, shorter_way, sorts_of_founder
 from morrow_ontology.model import LIFE, Entry, Ontology, Reader, load, parse_json
 from morrow_ontology.population import shown
 
@@ -40,6 +41,7 @@ class Pet:
     second: GeneSet = field(repr=False)
     parents: tuple[Pet, ...] = field(default=(), repr=False)
     generation: int = 0
+    line: str | None = None  # of a founder, which one it was drawn from. Nothing that comes after asks
 
 
 @dataclass(frozen=True)
@@ -49,6 +51,7 @@ class Part:
     deep: int
     twice: bool
     measures: dict[str, float]
+    went: str | None = None  # the direction it took, if it had one to take
 
     @property
     def size(self) -> float:
@@ -106,20 +109,30 @@ class Breeder:
         self.limits = self.species["bodyLimits"]
         self.mutations = self.o.all("MutationDefinition")
         self.circles = round_channels(self.o)
+        self.sorts = {sort.name: blocks for sort, _, blocks in sorts_of_founder(self.o)}
+        self.lines = [line.name for line in self.o.all("LineDefinition")]
         self.serial = 0
 
     # ---- Founders ----
 
-    def founder(self) -> Pet:
+    def founder(self, line: str | None = None) -> Pet:
+        """A founder of a line, or of none, with just what its species says."""
         self.serial += 1
-        return Pet(f"founder/{self.serial}", self.founded(), self.founded())
+        return Pet(f"founder/{self.serial}", self.founded(line), self.founded(line), line=line)
+
+    def friends(self, count: int) -> list[Pet]:
+        """A founder for each of so many friends, of as many lines as there are."""
+        drawn: list[str | None] = []
+        while len(drawn) < count:
+            drawn += self.chance.sample(self.lines, len(self.lines)) or [None]
+        return [self.founder(line) for line in drawn[:count]]
 
     def drawn(self, given: Entry) -> float:
         return min(1.0, max(0.0, given["founderMean"] + given["founderSpread"] * self.chance.triangular(-1, 1, 0)))
 
-    def founded(self) -> GeneSet:
+    def founded(self, line: str | None = None) -> GeneSet:
         found: GeneSet = {}
-        for block in self.species["foundsWith"]:
+        for block in self.sorts[line or self.species.name]:
             alleles = {
                 a["address"]: {"address": a["address"], "gene": a["gene"], "level": self.drawn(a), "copiedFrom": None}
                 for a in block["foundsAlleles"]
@@ -301,7 +314,7 @@ class Breeder:
                 left_out += 1
                 continue
             region = line(sprout, sprouts)[-1]["onRegion"]
-            shown_parts.append(Part(self.kinds[address], region, deep, pair, self.grown(sprout, self.of(pet, address))))
+            shown_parts.append(Part(self.kinds[address], region, deep, pair, *self.grown(sprout, self.of(pet, address))))
         return Body(itself, shown_parts, left_out, full, self.share(shown_parts))
 
     def of(self, pet: Pet, what: str) -> random.Random:
@@ -311,8 +324,8 @@ class Breeder:
     def halfway(self, name: str, one: float, other: float) -> float:
         return (one + shorter_way(one, other) / 2) % 1.0 if name in self.circles else (one + other) / 2
 
-    def grown(self, sprout: Sprout, chance: random.Random) -> dict[str, float]:
-        """How far each measure gets by itself: all the way it has time for, or only until its part went another way."""
+    def grown(self, sprout: Sprout, chance: random.Random) -> tuple[dict[str, float], str | None]:
+        """How far each measure gets by itself: all the way it has time for, or only until its part went another way. And which way."""
         o, levels, starts = self.o, sprout["levels"], sprout["starts"]
         ways = {name: level for name, level in levels.items() if o.is_kind_of(name, "DirectionDefinition")}
         went = chance.choice([name for name, level in ways.items() if level == max(ways.values())]) if ways else None
@@ -327,7 +340,30 @@ class Breeder:
             begins = starts.get(name, channel["startingLevel"])
             way = shorter_way(begins, levels[name]) if name in self.circles else levels[name] - begins
             grown[name] = (begins + way * (1 - 2 ** (-hours / channel["halfLifeHours"]))) % 1.0000001
-        return grown
+        return grown, went
+
+    def reckoned(self, body: Body) -> dict[str, float]:
+        """What each reading of parts comes to by itself, before it is made a level. What goes by lines of parts is left out."""
+        found = {}
+        for reading in self.o.all("ReadingDefinition"):
+            how = reading["reckonedFrom"]
+            if how.cls.name != "BodyMeasure" or how["gathers"] == "Longest":
+                continue
+            there = [part for part in body.parts if all(self.fits(part, test) for test in how["where"])]
+            each = [math.prod(part.measures.get(name, 0.0) for name in how["multiplies"]) for part in there]
+            if how["gathers"] == "Largest":
+                found[reading.name] = max(each, default=0.0)
+            else:
+                found[reading.name] = sum(much * (2 if part.twice else 1) for part, much in zip(there, each))
+        return found
+
+    def fits(self, part: Part, test: Entry) -> bool:
+        if test.cls.name == "RegionTest":
+            return part.region == test["growsFrom"]
+        if test.cls.name == "DirectionTest":
+            return part.went == test["wentToward"]
+        level = part.measures.get(test["channel"])
+        return level is not None and (test["atLeast"] or 0) <= level < (test["below"] or math.inf)
 
     def share(self, parts: list[Part]) -> float:
         """What competes gets as much less as there is too little of. Says how much of what was to grow there is."""
@@ -441,7 +477,7 @@ class Row:
     to_founders: float  # how unlike the likest of the founders it descends from
     parts: float
     most_parts: int
-    bare: float  # the portion of bodies with less than half of the parts that a founder has
+    bare: float  # the portion of bodies with fewer parts than any founder has
     new: float  # the portion of parts that are somewhere no founder has any of that kind
     size: float  # of a part in the middle, by size
     small: float  # the portion of bodies whose parts are nearly all tiny
@@ -451,7 +487,7 @@ class Row:
 def circle(breeder: Breeder, friends: int, generations: int) -> Iterator[list[Pet]]:
     """A circle of friends, each with one pet to a generation. Any two whose pets aren't close relatives have young, in no order, and each
     of them gets one. Whoever finds nobody still has their pet with the next generation. It ends where nobody can have young any more."""
-    close, now = breeder.o.entry("Pairing_Friends")["notWithin"], [breeder.founder() for _ in range(friends)]
+    close, now = breeder.o.entry("Pairing_Friends")["notWithin"], breeder.friends(friends)
     yield now
     for _ in range(generations):
         known, young = [forebears(pet, close) for pet in now], {}
@@ -465,7 +501,7 @@ def circle(breeder: Breeder, friends: int, generations: int) -> Iterator[list[Pe
 
 
 def row(breeder: Breeder, generation: int, pets: list[Pet]) -> Row:
-    at_home = {(s["address"], s["onRegion"]) for block in breeder.species["foundsWith"] for s in block["foundsSprouts"]}
+    at_home = {(part.kind, part.region) for sort in breeder.sorts for part in breeder.body(breeder.founder(sort)).parts}
     bodies = [breeder.body(pet) for pet in pets]
     parents, strangers, founders = [], [], []
     for i, (pet, body) in enumerate(zip(pets, bodies)):
@@ -473,7 +509,10 @@ def row(breeder: Breeder, generation: int, pets: list[Pet]) -> Row:
         if pet.parents:
             parents.append(unlike(body, [breeder.body(parent) for parent in pet.parents], breeder.circles))
             founders.append(min(unlike(body, [breeder.body(one)], breeder.circles) for one in beginnings(pet)[:16]))
-    parts, founded = [part for body in bodies for part in body.parts], breeder.body(breeder.founder()).count
+    parts, founded = (
+        [part for body in bodies for part in body.parts],
+        min(breeder.body(breeder.founder(sort)).count for sort in breeder.sorts),
+    )
     return Row(
         generation,
         mean(parents) if parents else 0.0,
@@ -481,7 +520,7 @@ def row(breeder: Breeder, generation: int, pets: list[Pet]) -> Row:
         mean(founders) if founders else 0.0,
         mean(body.count for body in bodies),
         max(body.count for body in bodies),
-        mean(body.count < founded / 2 for body in bodies),
+        mean(body.count < founded for body in bodies),
         mean((part.kind, part.region) not in at_home for part in parts) if parts else 0.0,
         median(part.size for part in parts) if parts else 0.0,
         mean(bool(body.parts) and sum(part.size < 0.15 for part in body.parts) > 0.8 * len(body.parts) for body in bodies),

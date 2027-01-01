@@ -1,0 +1,37 @@
+{
+  "@context": "../../context.jsonld",
+  "@graph": [
+    {
+      "@id": "life:Story_Giant", "@type": "Story",
+      "tells": "In the High meadow the clouds come up over the edge and take everything. Moss is out there and in good spirits, and in some life it meets somebody in the cloud who is as large as a hill, and greets them. Pip is out there too, and badly frightened. It sees nobody, and nobody sees it.",
+      "must": [
+        {
+          "inSomeWorld": [
+            {
+              "takesPlace": "life:Action_GreetTheGiant", "endingAs": "Completed", "involving": { "doer": "life:Moss" },
+              "fromSecond": 1770001, "bySecond": 1773600
+            }
+          ]
+        }
+      ],
+      "mustNever": [
+        { "takesPlace": "life:Action_GreetTheGiant", "involving": { "doer": "life:Pip" }, "fromSecond": 1770001, "bySecond": 1770600 }
+      ]
+    },
+    {
+      "@id": "life:ThisWorld", "@type": "World", "lastBoundary": 1770000, "createdAt": 1782864000,
+      "happeningsUnderWay": [{ "serial": 90, "happening": "life:Happening_CloudRises", "startSecond": 1770000, "endSecond": 1773600 }]
+    },
+    { "@id": "life:HighMeadow", "@type": "Home", "homeKind": "life:HomeKind_High" },
+    { "@id": "life:Meadow", "@type": "Place", "placeKind": "life:PlaceKind_FlowerMeadow", "home": "life:HighMeadow" },
+    { "@id": "life:Edge", "@type": "Place", "placeKind": "life:PlaceKind_MeadowEdge", "home": "life:HighMeadow" },
+    {
+      "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
+      "whereabouts": { "inPlace": "life:Meadow" }, "stateLevels": { "life:State_Stress": 0.9 }
+    },
+    {
+      "@id": "life:Moss", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
+      "whereabouts": { "inPlace": "life:Edge" }, "stateLevels": { "life:State_Stress": 0.1 }
+    }
+  ]
+}

@@ -1,0 +1,68 @@
+{
+  "@context": "../../context.jsonld",
+  "@graph": [
+    {
+      "@id": "life:Story_Called", "@type": "Story",
+      "tells": "Every afternoon Pip's owner calls it, and holds it when it comes. The vet calls it every afternoon too, and then there is medicine. Nobody has told Pip what being called means. In some life it is more drawn to come to its owner after two weeks than to the vet, though both say the same word.",
+      "repeats": [
+        {
+          "input": {
+            "inputId": "owner-calls", "second": 1778400, "sequence": 1,
+            "payload": { "action": "life:Action_Call", "participants": { "doer": "life:Owner", "other": "life:Pip" } }
+          },
+          "everySeconds": 86400, "times": 14
+        },
+        {
+          "input": {
+            "inputId": "owner-holds-it", "second": 1778430, "sequence": 1,
+            "payload": { "action": "life:Action_Cuddle", "participants": { "doer": "life:Owner", "other": "life:Pip" } }
+          },
+          "everySeconds": 86400, "times": 14
+        },
+        {
+          "input": {
+            "inputId": "vet-calls", "second": 1792800, "sequence": 1,
+            "payload": { "action": "life:Action_Call", "participants": { "doer": "life:Vet", "other": "life:Pip" } }
+          },
+          "everySeconds": 86400, "times": 14
+        },
+        {
+          "input": {
+            "inputId": "medicine", "second": 1792830, "sequence": 1,
+            "payload": { "action": "life:Action_GiveMedicine", "participants": { "doer": "life:Vet", "other": "life:Pip" } }
+          },
+          "everySeconds": 86400, "times": 14
+        }
+      ],
+      "must": [
+        {
+          "inSomeWorld": [
+            {
+              "takesPlace": "life:Action_ComeWhenCalled", "endingAs": "Completed", "involving": { "doer": "life:Pip", "other": "life:Owner" },
+              "fromSecond": 1778400, "bySecond": 2937600
+            },
+            {
+              "more": {
+                "inclinationTo": "life:Action_ComeWhenCalled", "mindOf": "life:Pip", "involving": { "other": "life:Owner" }, "sign": "life:Action_Call",
+                "signer": "life:Owner", "atSecond": 2937600
+              },
+              "less": {
+                "inclinationTo": "life:Action_ComeWhenCalled", "mindOf": "life:Pip", "involving": { "other": "life:Vet" }, "sign": "life:Action_Call",
+                "signer": "life:Vet", "atSecond": 2937600
+              }
+            }
+          ]
+        }
+      ]
+    },
+    { "@id": "life:ThisWorld", "@type": "World", "lastBoundary": 1728000 },
+    { "@id": "life:WindCountry", "@type": "Home", "homeKind": "life:HomeKind_Wind" },
+    { "@id": "life:Clearing", "@type": "Place", "placeKind": "life:PlaceKind_Clearing", "home": "life:WindCountry" },
+    { "@id": "life:Owner", "@type": "Caretaker", "whereabouts": { "inPlace": "life:Clearing" } },
+    { "@id": "life:Vet", "@type": "Caretaker", "whereabouts": { "inPlace": "life:Clearing" } },
+    {
+      "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
+      "whereabouts": { "inPlace": "life:Clearing" }
+    }
+  ]
+}
