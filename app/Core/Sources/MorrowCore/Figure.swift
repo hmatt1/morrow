@@ -86,8 +86,10 @@ struct Showing {
     var water: Double?
     /// Whom they do it with, and with which thing (`Stuff.id`).
     var other: Performance.Other?, thing: Int?
-    /// The place that belongs to it, such as the water, and where a hand is that holds something out.
+    /// The place that belongs to it, such as the water, and where a hand is that is on them or holds something out.
     var spot: V3?, hand: V3?
+    /// It is asked, and won't.
+    var declined = false
     /// It is acted out (DRAWING.md). Otherwise it is only shown where they stand.
     var acts = true
     /// What they are to do while somebody is on a visit.
@@ -169,7 +171,7 @@ public struct Figure: Sendable {
         if let y = opens.first?.young, s.shut { n = Now(y.doing, age: y.age, feel: [.curious: 1, .delight: y.joy], see: s.see, wind: s.wind) } else {
             // What it does is only to be seen where it does it. Until then it walks, and whoever does nothing stands there and looks, if there is something to look at.
             let doing = b.activity.flatMap { a in s.since.map { MorrowBeasts.Activity(a.action, from: s.now - $0, to: max(Double(a.ends), s.now), itself: a.doer == b.id) } }, acts = s.acts && doing != nil && Self.acts(b.activity!.action)
-            n = acts ? Now(f, acting: doing, at: s.now, other: s.other, thing: s.thing, spot: s.spot, hand: s.hand, see: s.see, wind: s.wind) : Now(f, doing, at: s.now, see: s.see, nose: nose(s, things), wind: s.wind); if doing == nil, s.since != nil, s.listening || s.touched { n.doing = .watch }; if s.listening { n.feel[.curious] = 1 }
+            n = acts ? Now(f, acting: doing, at: s.now, other: s.other, thing: s.thing, spot: s.spot, hand: s.hand, declined: s.declined, see: s.see, wind: s.wind) : Now(f, doing, at: s.now, see: s.see, nose: nose(s, things), wind: s.wind); if doing == nil, s.since != nil, s.listening || s.touched { n.doing = .watch }; if s.listening { n.feel[.curious] = 1 }
         }
         if let c = s.cue { n.feel = n.feel.most(c.feel); if let d = c.doing { n.doing = going ? nil : d; n.age = c.age }; if let p = c.nose { n.nose = p } }; alive[0].outlook = s.cue?.outlook
         n.blocks = s.blocks.map { Block(x: $0.x, z: $0.y, r: $0.z) }; alive[0].step(dt, t, n, ground, &things)
@@ -181,6 +183,14 @@ public struct Figure: Sendable {
     var other: Performance.Other { if out, let b = beast { return .init(b) }; return .init(at: at, head: at + V3(0, tall * 0.7, 0), heading: heading, large: tall, small: true) }
     /// What of it cloth lies on and a ball runs into.
     var balls: [SIMD4<Double>] { out ? beast?.balls ?? [] : [] }
+    /// Where on it a finger is that points there from the eye. If it misses them, where they are nearest to that.
+    func skin(_ eye: V3, _ ray: V3) -> V3 {
+        var on: (far: Double, at: V3)?, by: (off: Double, at: V3)?
+        for b in balls {
+            let c = V3(b.x, b.y, b.z), t = dot(c - eye, ray), q = eye + ray * t, d = length(q - c); if d < b.w { let far = t - (b.w * b.w - d * d).squareRoot(); if on == nil || far < on!.far { on = (far, eye + ray * far) } } else if by == nil || d - b.w < by!.off { by = (d - b.w, c + (q - c) * (b.w / d)) }
+        }
+        return on?.at ?? by?.at ?? at
+    }
     /// From how far off it leaps at something, beside how far its nose reaches.
     var leaps: Double { max(0, (beast?.leapsFrom ?? 1.5) - reach) }
     /// How high its head is as it stands. A hand that gives something comes a little lower.

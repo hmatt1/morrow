@@ -39,9 +39,10 @@ public struct StandIn: Life, Codable {
         case "gone": b.hatched = now - 131 * day - 7200; b.death = .init(at: now - 3600, illness: nil, accompanied: true)
         case "early": b.hatched = now - 9 * day - 7200; b.death = .init(at: now - 3600, illness: "Illness_Hypothermia")
         case "company": b.hatched = now - 41 * day - 99; b.stage = "LifeStage_Adult"; seen.beings.append(Being(id: 9, name: "Freckle", stage: "LifeStage_Juvenile", hatched: now - 2 * day, place: b.place, states: ["State_Delight": 0.4]))
+        case "full": full = 1; quietUntil = now + 20; posed = false
         default: posed = false
         }
-        if what == "known" || what == "family" {
+        if ["known", "family", "full"].contains(what) {
             b.hatched = now - 41 * day - 99; b.stage = "LifeStage_Adult"; b.close = [.init("ThingKind_Blanket", when: "Happening_Thunder"), .init("PlaceKind_StreamBank", when: "State_Tiredness"), .init(Being.Close.you)]
             b.tricks = [.init(sign: "Action_RaiseHand", answer: "Action_Tumble"), .init(sign: "Action_Call", answer: "Action_ComeWhenCalled")]; b.looks = [.init(at: now - 42 * day, stage: "LifeStage_FreshEgg"), .init(at: now - 41 * day - 99, stage: "LifeStage_Newborn"), .init(at: now - 36 * day, stage: "LifeStage_Juvenile"), .init(at: now, stage: "LifeStage_Adult")]
             seen.family = [Kin(id: 1, name: "Pip", born: now - 41 * day, country: "wind"), Kin(id: 7, name: "Umber", born: now - 200 * day, died: true, with: "Mira"), Kin(id: 5, name: "Rusty", parents: [1, 7], born: now - 20 * day, country: "wind", says: "Pip\u{2019}s ears again, and Umber\u{2019}s coat."), Kin(id: 6, name: "Eddy", born: now - 30 * day, with: "Jona"), Kin(id: 9, name: "Freckle", parents: [5, 6], born: now - 2 * day, country: "marsh", says: "Pip\u{2019}s ears, and Eddy\u{2019}s tail.")]

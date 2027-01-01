@@ -60,6 +60,7 @@ private final class Player: @unchecked Sendable { var sounds: Soundscape; init(_
         case .stroked: soft.impactOccurred(intensity: 0.35)
         case .called: light.impactOccurred(intensity: 0.45)
         case .knocked: light.impactOccurred(intensity: 0.8)
+        case .refused: soft.impactOccurred(intensity: 0.5) // once, and dull
         case .egg(let n): // the shell is dry, a knock from inside comes out to the hand, and whoever turns over in there or has a heart is soft
             switch n.kind {
             case .tap: light.impactOccurred(intensity: 0.35 + 0.35 * n.loud)
