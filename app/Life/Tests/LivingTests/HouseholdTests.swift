@@ -397,3 +397,161 @@ private func text(_ value: JSON) -> [UInt8] { var out = Written(); out.put(value
     #expect(now.states["State_Delight"] != nil && now.traits["Trait_Curiosity"] != nil)
     #expect(now.states["State_Hunger"] == home.shown.beings[0].states["State_Hunger"], "and what it had it keeps")
 }
+
+// ---- What one can do, and what came of it ----
+
+private func change(_ home: Household, _ path: [String], _ to: (JSON) -> JSON) throws -> Household {
+    try Household(rules, texts, saved: text(changed(try JSON(reading: home.saved), path, to)), isCopy: true)
+}
+private func level(_ home: Household, _ state: String, _ to: Double) throws -> Household { try change(home, ["world", "components", "StateLevels", String(home.shown.beings[0].id), "stateLevels"]) { all in .record(all.record.merging([state: .number(to)]) { $1 }) } }
+private func offer(_ home: Household, _ act: String, _ thing: String? = nil) throws -> Shown.Offered { try #require(home.shown.beings[0].offers.first { $0.act == act && (thing == nil || $0.thing == thing) }) }
+private func answer(_ home: Household, _ id: String) throws -> Shown.Answered { try #require(home.shown.answers.first { $0.id == id }) }
+/// How strongly what covers it is what somebody wrapped it up in, or the blanket itself. Its box covers it too.
+private func cover(_ home: Household) throws -> Double { try JSON(reading: home.saved)["world"]["components"]["Exposures"][String(home.shown.beings[0].id)]["exposures"].list.filter { $0["signal"].text == "Signal_Cover" && ["Action_WrapUp", "ThingKind_Blanket"].contains($0["emitter"].text) }.compactMap { $0["level"].number }.max() ?? 0 }
+
+@Test func whatIsOfferedComesTrue() throws {
+    // Whatever is offered is asked for, each in a life of its own from the same second: it ends at once just as was said, and for the same reason.
+    var tried = 0, refused: Set<String> = []
+    for (seed, energy, asleep) in [(1, 0.2, false), (2, 0.99, false), (3, 0.5, true)] {
+        var home = try begun(seed); home.live(until: day0 + (asleep ? 15 * 3600 : 900))
+        home = try level(home, "State_Energy", energy)
+        home.live(until: home.now + 2)
+        let pet = home.shown.beings[0]
+        #expect(!pet.offers.isEmpty && Set(pet.offers.map(\.act)).contains("Action_Feed"))
+        for o in pet.offers {
+            let one = try Household(rules, texts, saved: home.saved, isCopy: true)
+            one.ask(Wish(id: "it", at: one.now, kind: .act, act: o.act, other: pet.id, thing: o.thing, which: o.which)); one.live(until: one.now + 4)
+            let a = try answer(one, "it"); tried += 1
+            if let end = o.end { refused.insert("\(o.act) \(o.why)"); #expect(a.end == end && a.why == o.why && a.activity == nil, "\(o.act) \(o.thing ?? ""): said \(end) \(o.why), was \(a.end ?? "-") \(a.why)") }
+            else { #expect(a.activity != nil && a.end != "Declined" && a.end != "Failed", "\(o.act) \(o.thing ?? ""): \(a)") }
+        }
+    }
+    print("offered:", tried, "refused:", refused.sorted())
+    #expect(refused.contains { $0.hasPrefix("Action_Feed") && $0.contains("State_Energy") })
+}
+
+@Test func whyItDoesNotEat() throws {
+    let full = try level(try begun(), "State_Energy", 0.99); full.live(until: full.now + 1)
+    #expect(try offer(full, "Action_Feed", "ThingKind_Apple").why == ["State_Energy"] && offer(full, "Action_Feed", "ThingKind_Apple").end == "Declined")
+    let hungry = try level(try begun(), "State_Energy", 0.3); hungry.live(until: hungry.now + 1)
+    let apple = try offer(hungry, "Action_Feed", "ThingKind_Apple")
+    #expect(apple.end == nil && apple.why.isEmpty && apple.brings.contains { $0.state == "State_Energy" && $0.by > 0 })
+    hungry.ask(Wish(id: "eat", at: hungry.now + 1, kind: .act, act: "Action_Feed", other: hungry.shown.beings[0].id, thing: "ThingKind_Apple")); hungry.live(until: hungry.now + 100)
+    let eaten = try answer(hungry, "eat")
+    #expect(eaten.end != nil && eaten.came.contains { $0.state == "State_Energy" && $0.by > 0 } && !eaten.learned.isEmpty, "\(eaten)")
+}
+
+@Test func theBlanketComesOffAgain() throws {
+    for (seed, wait) in [(1, 0), (2, 0), (3, 300), (4, 1000)] {
+        let home = try begun(seed), pet = home.shown.beings[0].id; home.live(until: day0 + 3000)
+        #expect(home.shown.beings[0].wrapped.isEmpty)
+        let asked = home.now + 1
+        home.ask(Wish(id: "wrap", at: asked, kind: .act, act: "Action_WrapUp", other: pet, thing: "ThingKind_Blanket")); home.ask(Wish(id: "done", at: asked + 20, kind: .stop, act: "Action_WrapUp", other: pet))
+        home.live(until: asked + 22)
+        let on = try #require(home.shown.beings[0].wrapped.first), blanket = try #require(home.shown.things.first { $0.id == on.thing })
+        #expect(try blanket.kind == "ThingKind_Blanket" && cover(home) >= 0.8 && answer(home, "wrap").until == on.until && on.until == asked + 20 + 1800)
+        #expect(try offer(home, "Action_WrapUp", "ThingKind_Blanket").why == ["Whereabouts"], "it has it already")
+        home.live(until: home.now + wait)
+        #expect(try home.shown.beings[0].wrapped.map(\.thing) == [on.thing] && cover(home) >= 0.8, "it stays on, whatever it has in its hands")
+        // A finger takes it off.
+        home.ask(Wish(id: "off", at: home.now + 1, kind: seed % 2 == 0 ? .lays : .lifts, other: seed % 2 == 0 ? nil : pet, which: on.thing)); home.live(until: home.now + 3)
+        #expect(try answer(home, "off").end == "Completed" && home.shown.beings[0].wrapped.isEmpty && home.shown.things.first { $0.id == on.thing }?.heldBy != pet)
+        let left = try cover(home)
+        #expect(left == 0, "and it is no longer warm of it: \(left)")
+        #expect(try !offer(home, "Action_WrapUp", "ThingKind_Blanket").why.contains("Whereabouts"))
+    }
+    let home = try begun(); home.ask(Wish(id: "nothing", at: home.now + 1, kind: .lifts, other: home.shown.beings[0].id, which: 999_999)); home.live(until: home.now + 3)
+    #expect(try answer(home, "nothing").end == "Failed" && answer(home, "nothing").why == ["Thing"])
+}
+
+@Test func anAnswerOutlivesASave() throws {
+    let home = try begun(), pet = home.shown.beings[0].id
+    home.ask(act("hold", "Action_Cuddle", at: 100, other: pet)); home.live(until: day0 + 130)
+    let going = try answer(home, "hold")
+    #expect(going.activity != nil && going.end == nil && going.ends != nil && !going.came.isEmpty, "what it does so far: \(going)")
+    let again = try Household(rules, texts, saved: home.saved, isCopy: true)
+    #expect(again.shown == home.shown)
+    for one in [home, again] { one.ask(Wish(id: "enough", at: day0 + 400, kind: .stop, act: "Action_Cuddle", other: pet)); one.live(until: day0 + 410) }
+    let held = try answer(home, "hold")
+    #expect(try held == answer(again, "hold"))
+    #expect(held.end == "Completed" && !held.came.isEmpty, "\(held)")
+    print("held:", held)
+    home.live(until: day0 + 500)
+    #expect(home.shown.answers.isEmpty)
+}
+
+@Test func onlyWhatIsTrueIsSaid() throws {
+    let home = try level(try begun(), "State_Energy", 0.4), pet = home.shown.beings[0].id; home.live(until: day0 + 900)
+    func does(_ id: String, _ act: String, _ thing: String? = nil, for seconds: Int) throws -> Shown.Answered {
+        let from = home.now + 1
+        home.ask(Wish(id: id, at: from, kind: .act, act: act, other: pet, thing: thing)); home.ask(Wish(id: id + ".", at: from + seconds, kind: .stop, act: act, other: pet)); home.live(until: from + seconds + 7)
+        return try answer(home, id)
+    }
+    // Nobody brings a nest, but one that somebody has built is there. And only somebody ill needs medicine.
+    #expect(home.shown.beings[0].offers.allSatisfy { $0.thing != "ThingKind_Nest" || $0.which != nil })
+    #expect(try offer(home, "Action_GiveMedicine").why == ["State_Infection", "State_Nausea"], "neither is amiss")
+    #expect(try offer(home, "Action_SpoonFeed").why == ["Ailments"])
+    let fed = try does("feed", "Action_Feed", "ThingKind_Apple", for: 70)
+    #expect(fed.until == nil && fed.came.first.map { $0.state == "State_Energy" && $0.isGood == true && !$0.isSeen } == true, "a fresh apple does nothing later: \(fed)")
+    let held = try does("hold", "Action_Cuddle", for: 300)
+    #expect(held.came.contains { $0.state == "State_Stress" && $0.by < 0 && $0.isGood == true && $0.isSeen } && held.learned.contains { $0.about == "You" && $0.by > 0 }, "\(held)")
+    _ = try does("sign", "Action_RaiseHand", for: 5)
+    let praised = try does("praise", "Action_Praise", for: 5)
+    #expect(praised.learned.contains { $0.after == "Action_RaiseHand" && $0.about.hasPrefix("Action_") && $0.by > 0 }, "a trick: \(praised)")
+    let wrapped = try does("wrap", "Action_WrapUp", "ThingKind_Blanket", for: 20)
+    #expect(wrapped.until != nil && !wrapped.learned.contains { $0.after != nil }, "that a sign came to nothing isn't the blanket's doing: \(wrapped)")
+}
+
+@Test func somebodyIllNeedsIt() throws {
+    let home = try begun(), pet = home.shown.beings[0].id; home.live(until: day0 + 900)
+    let now = home.now - day0 - 1
+    let ill = try change(home, ["world", "components", "Ailments", String(pet)]) { _ in .record(["ailments": .list([.record(["serial": .int(900_000), "illness": .text("Illness_UpsetStomach"), "onsetSecond": .int(now - 60), "playerSawSecond": .int(now - 30)])])]) }
+    let help = try offer(ill, "Action_GiveMedicine")
+    #expect(help.why.isEmpty && help.end == nil && help.relieves == ["Illness_UpsetStomach"], "\(help) \(ill.shown.beings[0].ails)")
+}
+
+@Test func anyThingIsMovedByHand() throws {
+    let home = try begun(), pet = home.shown.beings[0].id; home.live(until: day0 + 900)
+    func thing(_ kind: String) throws -> Shown.Thing { try #require(home.shown.things.first { $0.kind == kind }) }
+    func asks(_ id: String, _ kind: Wish.Kind, _ which: Int, to other: Int? = nil, in place: String? = nil) throws -> Shown.Answered {
+        home.ask(Wish(id: id, at: home.now + 1, kind: kind, other: other, which: which, place: place)); home.live(until: home.now + 3)
+        return try answer(home, id)
+    }
+    let ball = try thing("ThingKind_Ball").id, box = try thing("ThingKind_CardboardBox").id
+    #expect(try asks("up", .lifts, ball).end == "Completed" && thing("ThingKind_Ball").heldBy == Shown.player)
+    // It stays in the hand, and nobody else gets it, whatever they would like.
+    for _ in 0..<600 {
+        home.live(until: home.now + 1)
+        #expect(home.shown.beings[0].activity?.thing != ball)
+    }
+    #expect(try thing("ThingKind_Ball").heldBy == Shown.player)
+    // One hand has one thing in it.
+    #expect(try asks("box", .lifts, box).end == "Completed" && thing("ThingKind_CardboardBox").heldBy == Shown.player && thing("ThingKind_Ball").heldBy == nil)
+    let places = Array(Set(home.shown.heard.keys)).sorted(), there = try #require(places.first { $0 != home.shown.beings[0].place && $0.hasPrefix("PlaceKind_") })
+    #expect(try asks("down", .lays, box, in: there).end == "Completed" && thing("ThingKind_CardboardBox").place == there && thing("ThingKind_CardboardBox").heldBy == nil)
+    #expect(try asks("arms", .gives, ball, to: pet).end == "Completed")
+    // Nobody can lay anything down in a country they aren't in, nor take from somebody what they don't have.
+    #expect(try asks("nowhere", .lays, ball, in: "PlaceKind_Nonsense").why == ["PlaceKind_Nonsense"])
+    #expect(try asks("not hers", .lifts, box, to: pet).why == ["Whereabouts"])
+    // Who goes takes nothing along, and who is torn away neither.
+    #expect(try asks("again", .lifts, ball).end == "Completed")
+    let torn = try Household(rules, texts, saved: home.saved); torn.live(until: torn.now + 3)
+    #expect(torn.shown.things.first { $0.id == ball }.map { $0.heldBy == nil && $0.place != "" } == true)
+    home.ask(goes("bye", at: home.now - day0 + 1)); home.live(until: home.now + 4)
+    #expect(try thing("ThingKind_Ball").heldBy == nil && thing("ThingKind_Ball").place.hasPrefix("PlaceKind_"))
+}
+
+@Test func itIsTakenFromWhoeverUsesIt() throws {
+    let home = try begun(), pet = home.shown.beings[0].id
+    while home.now < day0 + 7200, !["Action_Push", "Action_Investigate"].contains(home.shown.beings[0].activity?.action) || home.shown.beings[0].activity?.thing == nil { home.live(until: home.now + 1) }
+    let doing = try #require(home.shown.beings[0].activity), its = try #require(doing.thing)
+    home.ask(Wish(id: "mine", at: home.now, kind: .lifts, which: its)); home.live(until: home.now + 2)
+    #expect(home.shown.beings[0].activity?.id != doing.id && home.shown.things.first { $0.id == its }?.heldBy == Shown.player, "\(pet) had \(doing)")
+    // And what is in the hand can be used from there. Afterwards it isn't in it any more.
+    let ball = try #require(home.shown.things.first { $0.kind == "ThingKind_Ball" }).id
+    home.ask(Wish(id: "ball", at: home.now, kind: .lifts, which: ball)); home.ask(Wish(id: "play", at: home.now + 3, kind: .act, act: "Action_PlayCatch", other: pet, which: ball)); home.ask(Wish(id: "enough", at: home.now + 30, kind: .stop, act: "Action_PlayCatch", other: pet))
+    home.live(until: home.now + 10)
+    #expect(home.shown.beings[0].activity?.action == "Action_PlayCatch" && home.shown.beings[0].activity?.thing == ball)
+    home.live(until: home.now + 25)
+    #expect(try answer(home, "play").end == "Completed" && home.shown.things.first { $0.id == ball }?.heldBy != Shown.player)
+}

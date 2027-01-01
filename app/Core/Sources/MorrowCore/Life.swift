@@ -61,6 +61,15 @@ public struct Being: Codable, Sendable, Equatable, Identifiable {
     public var death: Death?
     /// The line it is a founder of, such as `Line_Whisk`. Nil for whoever has parents, and as long as life knows of no lines.
     public var line: String?
+    /// What it has made up its mind to do, such as to come when it is called, and from when on it will be its `activity`: a second before that, or for as long as it
+    /// takes to get there. Whoever draws can begin with it at once. It has no id yet, and now and then it comes to nothing.
+    public var next: Activity?
+    /// What one could do with it at this moment, each with every kind of thing that is good for it.
+    public var offers: [Offered] = []
+    public func offer(_ a: Act, thing: String? = nil) -> Offered? { offers.first { $0.act == a && (thing == nil || $0.thing == thing) } }
+    /// What lies on it and warms it, such as its blanket, and until when. It is on it for just as long, whatever it has in its hands.
+    public struct Wrapped: Codable, Sendable, Equatable { public let thing: EntityID, act: Act, until: Second; public init(thing: EntityID, act: Act, until: Second) { self.thing = thing; self.act = act; self.until = until } }
+    public var wrapped: [Wrapped] = []
     public var nearItsEnd: Bool { ails.contains { $0.illness == nil } }
     public init(id: EntityID, name: String?, stage: String, hatched: Second?, place: String, activity: Activity? = nil, states: [String: Double] = [:], signs: [String] = [], traits: [String: Double] = [:], experiences: [Experience] = []) {
         self.id = id; self.name = name; self.stage = stage; self.hatched = hatched; self.place = place; self.activity = activity; self.states = states; self.signs = signs; self.traits = traits; self.experiences = experiences
@@ -95,6 +104,50 @@ public struct Outcome: Codable, Sendable, Equatable {
     public init(id: EntityID, action: String, other: EntityID?, at: Second, end: End) { self.id = id; self.action = action; self.other = other; self.at = at; self.end = end }
 }
 
+/// Something that changes or has changed about somebody: a state, and by how much. isGood: whether that is for the better. Nil: nobody can say. isSeen: it is
+/// one of those in `Being.states`. Warmth isn't: one can say that it gets warm, but there is no level of it to show.
+public struct Change: Codable, Sendable, Equatable { public let state: String, by: Double, isGood: Bool?, isSeen: Bool; public init(state: String, by: Double, isGood: Bool? = nil, isSeen: Bool = true) { self.state = state; self.by = by; self.isGood = isGood; self.isSeen = isSeen } }
+/// What it expects more of since, or less. about: `you`, a kind of thing or an action. after: the sign that the action answered.
+public struct Learned: Codable, Sendable, Equatable { public static let you = Being.Close.you; public let about, dimension: String, by: Double, after: String?; public init(about: String, dimension: String, by: Double, after: String? = nil) { self.about = about; self.dimension = dimension; self.by = by; self.after = after } }
+
+/// Something one could do with somebody right now, and what would come of it. Life says it beforehand, by the same rules by which it then happens.
+public struct Offered: Codable, Sendable, Equatable {
+    /// thing: the kind it is done with. which: the one that life would take. Without that one there would be a new one.
+    public let act: Act, thing: String?, which: EntityID?
+    /// Declined or failed: it would come to nothing. Nil: it can be done.
+    public var end: Outcome.End?
+    /// Why it would come to nothing, or, where it can be done, why there is no use in it: it sleeps through a sign, or has the blanket already. Names of the
+    /// ontology, such as `State_Energy`, `Circumstance_SuspectsFood` or `Action_Sleep`, and of components: `Creature` (nobody is there), `Whereabouts` (it has it), `Ailments` (it isn't ill).
+    public var why: [String] = []
+    /// What it would be taken out of.
+    public var stops: String?
+    /// What would change about it, most of all first, if it went on for as long as it can. Nothing of what is full already.
+    public var brings: [Change] = []
+    /// Which of its illnesses it helps against.
+    public var relieves: [String] = []
+    /// Only a sign: what comes of it is its own to do.
+    public var isSign = false
+    /// It can be done, and isn't in vain.
+    public var makesSense: Bool { end == nil && why.isEmpty }
+    public init(act: Act, thing: String? = nil, which: EntityID? = nil) { self.act = act; self.thing = thing; self.which = which }
+}
+/// What became of one request, from the second in which it takes effect until a minute after it was over.
+public struct Answered: Codable, Sendable, Equatable, Identifiable {
+    public let id: Ticket, kind: Request.Kind, act: Act?, other: EntityID?, thing: EntityID?, at: Second
+    /// The activity that it is, and until when that would go on.
+    public var activity: EntityID?, ends: Second?
+    /// How it ended, and when. Nil: it goes on, or is about to begin.
+    public var end: Outcome.End?, over: Second?
+    /// Why it came to nothing, as in `Offered`. stops: what it was taken out of.
+    public var why: [String] = [], stops: String?
+    /// What it has done to it so far, and what it has learned by it. until: it goes on doing it good by itself till then, as a blanket or medicine does.
+    public var came: [Change] = [], learned: [Learned] = [], until: Second?
+    /// After a thing was laid down or given to somebody: what anybody has done with it since, by themselves, and when they began.
+    public struct Did: Codable, Sendable, Equatable { public let who: EntityID, act: String, at: Second; public init(who: EntityID, act: String, at: Second) { self.who = who; self.act = act; self.at = at } }
+    public var did: [Did] = []
+    public init(id: Ticket, kind: Request.Kind, act: Act? = nil, other: EntityID? = nil, thing: EntityID? = nil, at: Second) { self.id = id; self.kind = kind; self.act = act; self.other = other; self.thing = thing; self.at = at }
+}
+
 /// What goes on by itself, such as rain, thunder or minnows. place: where, or empty if it is everywhere. gives: each signal that it gives, and how strongly.
 public struct Happening: Codable, Sendable, Equatable, Identifiable { public let id: EntityID, kind, place: String, began: Second, ends: Second, gives: [String: Double]; public init(id: EntityID, kind: String, place: String, began: Second, ends: Second, gives: [String: Double] = [:]) { self.id = id; self.kind = kind; self.place = place; self.began = began; self.ends = ends; self.gives = gives } }
 
@@ -104,6 +157,8 @@ public struct Seen: Codable, Sendable, Equatable {
     public var now: Second, beings: [Being], things: [Thing], outcomes: [Outcome]
     /// Receipts: which requests have been applied lately, whatever came of them. One that isn't among them by the end of its second is asked again.
     public var applied: [Ticket]
+    /// What became of what was asked for, each by its request.
+    public var answers: [Answered] = []
     /// Everybody of the family, those who live here included.
     public var family: [Kin] = []
     public var happenings: [Happening] = []
@@ -145,7 +200,8 @@ public struct Request: Codable, Sendable, Equatable, Identifiable {
     /// comes, goes: somebody has opened the app and is there, and has left it. saw: somebody has had a warning before their eyes (WarningSeen in
     /// SIMULATION.md). Nobody can die of what nobody has seen, so this has to be true.
     /// finds: whoever has nobody any more looks for another egg. In which country it lies is drawn, and nobody can ask for one.
-    public enum Kind: String, Codable, Sendable { case act, stop, name, comes, goes, saw, finds }
+    /// lifts, lays, gives: a thing is moved by hand, whatever it is and wherever it was. What is taken off somebody warms them no more.
+    public enum Kind: String, Codable, Sendable { case act, stop, name, comes, goes, saw, finds, lifts, lays, gives }
     public let id: Ticket, at: Second, kind: Kind
     /// What is done or stopped. Nil if it gets a name.
     public let act: Act?
@@ -155,6 +211,8 @@ public struct Request: Codable, Sendable, Equatable, Identifiable {
     public let name: String?, spot: Spot?
     /// Of a warning: the illness, or nil for a long life that is near its end, and since when.
     public let illness: String?, since: Second?
+    /// The kind of place where a thing is laid down, such as `PlaceKind_Den`, in the country it is in.
+    public var place: String?
 
     public static func act(_ a: Act, other: EntityID?, thing: String? = nil, which: EntityID? = nil, howWell: Double? = nil, at: Second, spot: Spot? = nil) -> Request {
         Request(id: Ticket(), at: at, kind: .act, act: a, other: other, thing: thing, which: which, howWell: howWell, name: nil, spot: spot, illness: nil, since: nil)
@@ -168,6 +226,16 @@ public struct Request: Codable, Sendable, Equatable, Identifiable {
     public static func comes(at: Second) -> Request { bare(.comes, nil, at) }
     public static func goes(at: Second) -> Request { bare(.goes, nil, at) }
     public static func finds(at: Second) -> Request { bare(.finds, nil, at) }
+    /// Into the hand: `Seen.caretaker` has it then, and nobody else can use it. from: whoever has it, or on whom it lies. Whoever was busy with it stops. It is laid
+    /// down where it is if something else is picked up or done, or if whoever plays goes.
+    public static func lifts(_ thing: EntityID, from other: EntityID? = nil, at: Second, spot: Spot? = nil) -> Request { moved(.lifts, thing, other, nil, at, spot) }
+    /// Down in a place, out of the hand or without having been in it. Without a place it lies where it is: so a blanket comes off somebody.
+    public static func lays(_ thing: EntityID, in place: String? = nil, at: Second, spot: Spot? = nil) -> Request { moved(.lays, thing, nil, place, at, spot) }
+    /// Into somebody's arms. That is only holding: a blanket warms them little that way, and nobody eats because of it. For that there are `wrapUp` and `feed`.
+    public static func gives(_ thing: EntityID, to other: EntityID, at: Second, spot: Spot? = nil) -> Request { moved(.gives, thing, other, nil, at, spot) }
+    private static func moved(_ k: Kind, _ thing: EntityID, _ other: EntityID?, _ place: String?, _ at: Second, _ spot: Spot?) -> Request {
+        Request(id: Ticket(), at: at, kind: k, act: nil, other: other, thing: nil, which: thing, howWell: nil, name: nil, spot: spot, illness: nil, since: nil, place: place)
+    }
     public static func saw(_ a: Being.Ailing, of other: EntityID, at: Second) -> Request { bare(.saw, other, at, a.illness, a.since) }
     private static func bare(_ k: Kind, _ other: EntityID?, _ at: Second, _ illness: String? = nil, _ since: Second? = nil) -> Request {
         Request(id: Ticket(), at: at, kind: k, act: nil, other: other, thing: nil, which: nil, howWell: nil, name: nil, spot: nil, illness: illness, since: since)
@@ -213,6 +281,9 @@ public actor Keeper {
         }
         open = still; return seen
     }
+    /// How far to live at that moment, so that a touch is answered at once: if something is open, the second it is in is lived right away and not when it is over. Of
+    /// several touches within one second the next takes the next second. Further ahead of the clock than that life never gets.
+    public func soon(_ now: Second) -> Second { open.isEmpty ? now : min(max(now, life.seen.now) + 1, now + 2) }
     /// The same after somebody was away for long, a day at a time. In between there is time for others who ask something here.
     public func catchUp(until s: Second, piece: Second = 86400) async -> Seen {
         while s - life.seen.now > piece { let was = life.seen.now; _ = live(until: was + piece); if life.seen.now == was { break }; await Task.yield() }

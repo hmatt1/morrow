@@ -61,14 +61,24 @@ extension Seen {
     init(_ s: Shown) {
         self.init(now: Second(s.now), beings: s.beings.map { Being($0) }, things: s.things.map { var t = Thing(id: $0.id, kind: $0.kind, place: $0.place, heldBy: $0.heldBy); t.states = $0.states; return t },
                   outcomes: s.outcomes.compactMap { o in Outcome.End(rawValue: o.end).map { Outcome(id: o.id, action: o.action, other: o.other, at: Second(o.at), end: $0) } }, applied: s.applied.compactMap { Ticket($0) })
+        answers = s.answers.compactMap { a in
+            guard let id = Ticket(a.id), let kind = Request.Kind(rawValue: a.kind) else { return nil }
+            var b = Answered(id: id, kind: kind, act: a.act.map(Act.init), other: a.other, thing: a.thing, at: Second(a.at))
+            b.activity = a.activity; b.ends = a.ends.map(Second.init); b.end = a.end.flatMap(Outcome.End.init); b.over = a.over.map(Second.init); b.why = a.why; b.stops = a.stops
+            b.came = a.came.map { Change($0) }; b.learned = a.learned.map { Learned(about: $0.about, dimension: $0.dimension, by: $0.by, after: $0.after) }; b.until = a.until.map(Second.init)
+            b.did = a.did.map { Answered.Did(who: $0.who, act: $0.act, at: Second($0.at)) }
+            return b
+        }
         family = s.family.map { Kin(id: $0.id, name: $0.name, parents: $0.parents, born: Second($0.born), died: $0.died, country: $0.home.map(Lived.country)) }
         happenings = s.happenings.map { Happening(id: $0.id, kind: $0.kind, place: $0.place, began: Second($0.began), ends: Second($0.ends), gives: $0.gives) }
         cycles = s.cycles; heard = s.heard
     }
 }
+extension Change { init(_ c: Shown.Change) { self.init(state: c.state, by: c.by, isGood: c.isGood, isSeen: c.isSeen) } }
 extension Being {
     init(_ b: Shown.Being) {
-        let doing = b.activity.map { Activity(id: $0.id, action: $0.action, doer: $0.doer, other: $0.other, thing: $0.thing, began: Second($0.began), ends: Second($0.ends), answers: $0.answers) }
+        func told(_ a: Shown.Activity) -> Activity { Activity(id: a.id, action: a.action, doer: a.doer, other: a.other, thing: a.thing, began: Second(a.began), ends: Second(a.ends), answers: a.answers) }
+        let doing = b.activity.map(told)
         self.init(id: b.id, name: b.name, stage: b.stage, hatched: b.hatched.map(Second.init), place: b.place, activity: doing, states: b.states, signs: b.signs, traits: b.traits,
                   experiences: b.experiences.map { Experience(at: Second($0.at), event: $0.event, place: $0.place, says: $0.says) })
         ails = b.ails.map { Ailing(illness: $0.illness, sign: $0.sign, since: Second($0.since), seen: $0.seen) }
@@ -77,6 +87,13 @@ extension Being {
         looks = b.looks.map { Look(at: Second($0.at), stage: $0.stage) }
         death = b.death.map { Death(at: Second($0.at), illness: $0.illness, accompanied: $0.accompanied) }
         line = b.line
+        next = b.next.map(told)
+        offers = b.offers.map { o in
+            var q = Offered(act: Act(rawValue: o.act), thing: o.thing, which: o.which)
+            q.end = o.end.flatMap(Outcome.End.init); q.why = o.why; q.stops = o.stops; q.brings = o.brings.map { Change($0) }; q.relieves = o.relieves; q.isSign = o.isSign
+            return q
+        }
+        wrapped = b.wrapped.map { Wrapped(thing: $0.thing, act: Act(rawValue: $0.act), until: Second($0.until)) }
     }
 }
 extension Components {
@@ -100,8 +117,8 @@ extension Components {
 
 extension Wish {
     init(_ r: Request) {
-        let kind: Kind = switch r.kind { case .act: .act; case .stop: .stop; case .name: .name; case .comes: .comes; case .goes: .goes; case .saw: .saw; case .finds: .finds }
-        self.init(id: r.id.text, at: Int(r.at), kind: kind, act: r.act?.rawValue, other: r.other, thing: r.thing, which: r.which, howWell: r.howWell, name: r.name, illness: r.illness, since: r.since.map { Int($0) })
+        let kind: Kind = switch r.kind { case .act: .act; case .stop: .stop; case .name: .name; case .comes: .comes; case .goes: .goes; case .saw: .saw; case .finds: .finds; case .lifts: .lifts; case .lays: .lays; case .gives: .gives }
+        self.init(id: r.id.text, at: Int(r.at), kind: kind, act: r.act?.rawValue, other: r.other, thing: r.thing, which: r.which, howWell: r.howWell, name: r.name, illness: r.illness, since: r.since.map { Int($0) }, place: r.place)
     }
 }
 extension Ticket {
