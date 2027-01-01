@@ -8,7 +8,7 @@ final class StageView: UIView {
     override class var layerClass: AnyClass { CAMetalLayer.self }
     var metal: CAMetalLayer { layer as! CAMetalLayer }
     private let game: Game
-    private var link: CADisplayLink?, pace = Pace(), ids: [ObjectIdentifier: Int] = [:], next = 0
+    private var link: CADisplayLink?, pace = Pace(), ids: [ObjectIdentifier: Int] = [:], nextFinger = 0
 
     init(_ game: Game) {
         self.game = game; super.init(frame: .zero); game.view = self
@@ -35,7 +35,7 @@ final class StageView: UIView {
     // Fingers. Their times are those of the display link, seconds since the phone was started.
 
     private func touch(_ t: UITouch) -> Hands.Touch { let p = t.location(in: self); return Hands.Touch(ids[ObjectIdentifier(t)] ?? 0, p.x, p.y) }
-    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) { for t in touches { next += 1; ids[ObjectIdentifier(t)] = next; game.down(touch(t), at: t.timestamp, in: bounds.size) } }
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) { for t in touches { nextFinger += 1; ids[ObjectIdentifier(t)] = nextFinger; game.down(touch(t), at: t.timestamp, in: bounds.size) } }
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) { for t in touches { game.moved(touch(t), at: t.timestamp) } }
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) { for t in touches { if let id = ids.removeValue(forKey: ObjectIdentifier(t)) { game.up(id, at: t.timestamp, height: bounds.height) } } }
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) { ids = [:]; game.taken() }

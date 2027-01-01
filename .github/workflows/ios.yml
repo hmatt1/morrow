@@ -47,7 +47,23 @@ jobs:
           done
 
       - name: Test what has no screen
-        run: swift --version && swift test --package-path app/Core
+        run: |
+          swift --version
+          swift test --package-path app/Core && exit 0
+          # It says more the second time: where it broke, and what was touched that mustn't be
+          sleep 8; for f in $(ls -t ~/Library/Logs/DiagnosticReports/*.ips 2>/dev/null | head -2); do
+            echo "== $f"; python3 - "$f" <<'END' || true
+          import json, sys
+          lines = open(sys.argv[1]).read().split("\n", 1); r = json.loads(lines[1]); images = r.get("usedImages", [])
+          print(r.get("exception"), r.get("vmRegionInfo", "")[:600])
+          for t in r["threads"]:
+              if t.get("triggered"):
+                  f = t["frames"]; print(len(f), "frames")
+                  for x in f[:45] + f[-8:]: print("  ", images[x["imageIndex"]].get("name"), x.get("symbol", hex(x["imageOffset"])), x.get("sourceFile", ""), x.get("sourceLine", ""))
+          END
+          done
+          swift test --package-path app/Core --scratch-path "$RUNNER_TEMP/asan" --sanitize=address 2>&1 | grep -vE '^\[|started\.$|passed after' | head -90 || true
+          exit 1
 
       # Pictures also when a test fails: one wants to see them all the more then. Nothing is sent to TestFlight in that case
       - name: Start it in the simulator
