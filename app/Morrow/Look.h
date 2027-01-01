@@ -31,6 +31,7 @@ struct Frame {
     float4 lamp[6], lamp_color[6];
     float4 warm[5], wave[2], calm;
     float4 prop[6], prop_turn[6];
+    float4 ring[10];
     float4 body, body_pose;
 };
 /// A corner of a mesh: `Vertex` in Shapes.swift.

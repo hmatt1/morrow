@@ -31,6 +31,9 @@ struct Load: Sendable {
     private let noise: any MTLTexture, shade: any MTLTexture, own: any MTLTexture
     /// For each picture on its way: what the shaders are told, and new footprints.
     private let told: [any MTLBuffer], steps: [any MTLBuffer]
+    /// And what has another shape each time: first the cloth, then seeds, then birds.
+    private let moving: [any MTLBuffer]
+    private static let seedsAt = 12288, birdsAt = 14336, movingLength = 16384
     /// Somebody, who is the same in every country.
     private let body: (skin: any MTLBuffer, poses: any MTLBuffer, indices: any MTLBuffer, count: Int, many: Int)
     private var turn = 0, here: Here?, looks: [String: any MTLRenderPipelineState] = [:], screen: Screen?
@@ -53,10 +56,10 @@ struct Load: Sendable {
         func map(_ size: Int, _ name: String) throws -> any MTLTexture { try Self.empty(device, Self.depthFormat, size, size, [.renderTarget, .shaderRead], .private, name: name) }
         shade = try map(World.shadeSize, "shadow of the country"); own = try map(World.ownSize, "shadow of who lives there")
         func buffers(_ length: Int) throws -> [any MTLBuffer] { try (0...Self.atOnce).map { _ in guard let b = device.makeBuffer(length: length, options: .storageModeShared) else { throw Trouble("no memory") }; return b } }
-        func kept(_ d: Data) throws -> any MTLBuffer { guard let b = d.withUnsafeBytes({ device.makeBuffer(bytes: $0.baseAddress!, length: $0.count, options: .storageModeShared) }) else { throw Trouble("no memory") }; return b }
+        func kept(_ d: [UInt8]) throws -> any MTLBuffer { guard let b = d.withUnsafeBytes({ device.makeBuffer(bytes: $0.baseAddress!, length: $0.count, options: .storageModeShared) }) else { throw Trouble("no memory") }; return b }
         let pip = StandInBody.pip; body = (try kept(pip.still), try kept(pip.moving), try kept(pip.index), pip.indices, pip.corners)
         // One more than are on their way at once, for a picture that is drawn beside them, such as a portrait.
-        told = try buffers(MemoryLayout<Frame>.stride); steps = try buffers(Tracks.n * Tracks.n * 2)
+        told = try buffers(MemoryLayout<Frame>.stride); steps = try buffers(Tracks.n * Tracks.n * 2); moving = try buffers(Self.movingLength)
     }
 
     // Memory.
@@ -124,6 +127,9 @@ struct Load: Sendable {
         case .ball: ("ball_corner", "ball")
         case .prop: ("prop_corner", "paper")
         case .body: ("body_corner", "body")
+        case .cloth: ("cloth_corner", "cloth")
+        case .seeds: ("seed_corner", "seed")
+        case .birds: ("bird_corner", "bird")
         case .grass: ("grass_corner", "grass")
         case .sky: ("sky_corner", "sky")
         case .clouds: ("cloud_corner", "cloud")
@@ -140,6 +146,8 @@ struct Load: Sendable {
         let s = try screen(to.width, to.height)
         turn = (turn + 1) % told.count; let frame = told[turn]
         withUnsafeBytes(of: p.frame) { frame.contents().copyMemory(from: $0.baseAddress!, byteCount: $0.count) }
+        func move<T>(_ l: [T], to at: Int, most: Int) { l.withUnsafeBytes { moving[turn].contents().advanced(by: at).copyMemory(from: $0.baseAddress ?? UnsafeRawPointer(bitPattern: 16)!, byteCount: min(most, $0.count)) } }
+        move(p.cloth, to: 0, most: Self.seedsAt); move(p.seeds, to: Self.seedsAt, most: Self.birdsAt - Self.seedsAt); move(p.birds, to: Self.birdsAt, most: Self.movingLength - Self.birdsAt)
         for f in p.fresh { f.plants.withUnsafeBytes { here.plants.contents().advanced(by: f.start * MemoryLayout<F4>.stride).copyMemory(from: $0.baseAddress!, byteCount: $0.count) } }
         if let t = p.tracks, let blit = commands.makeBlitCommandEncoder() {
             t.bytes.withUnsafeBytes { steps[turn].contents().copyMemory(from: $0.baseAddress!, byteCount: $0.count) }
@@ -198,6 +206,10 @@ struct Load: Sendable {
                 }
             case .body:
                 e.setCullMode(.none); drawBody(e)
+            case .cloth, .seeds, .birds:
+                guard let m = item.mesh.map({ here.meshes[$0] }) else { continue }
+                e.setCullMode(.none); e.setVertexBuffer(item.surface == .cloth ? moving[turn] : m.corners, offset: 0, index: 0); if item.surface != .cloth { e.setVertexBuffer(moving[turn], offset: item.surface == .seeds ? Self.seedsAt : Self.birdsAt, index: 2) }
+                e.drawIndexedPrimitives(type: .triangle, indexCount: m.count, indexType: .uint32, indexBuffer: m.indices, indexBufferOffset: 0, instanceCount: item.surface == .cloth ? 1 : item.surface == .seeds ? p.seeds.count : p.birds.count / 3)
             default:
                 var slot = UInt32(item.slot); e.setVertexBytes(&slot, length: 4, index: 3)
                 guard let m = item.mesh.map({ here.meshes[$0] }) else { continue }

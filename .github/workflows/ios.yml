@@ -49,8 +49,13 @@ jobs:
       - name: Test what has no screen
         run: |
           swift --version
-          swift test --package-path app/Core && exit 0
-          # It says more the second time: where it broke, and what was touched that mustn't be
+          # Once as it is, and once with somebody watching over memory, which costs about half a minute: what a Mac does there, no other system shows
+          WATCHED=(swift test --package-path app/Core --scratch-path "$RUNNER_TEMP/asan" --sanitize=address)
+          if swift test --package-path app/Core; then
+            time "${WATCHED[@]}" > watched.txt 2>&1 && exit 0
+            grep -vE '^\[|started\.$|passed after' watched.txt | head -90 || true; exit 1
+          fi
+          # Where it broke, and what was touched that mustn't be
           sleep 8; for f in $(ls -t ~/Library/Logs/DiagnosticReports/*.ips 2>/dev/null | head -2); do
             echo "== $f"; python3 - "$f" <<'END' || true
           import json, sys
@@ -62,7 +67,7 @@ jobs:
                   for x in f[:45] + f[-8:]: print("  ", images[x["imageIndex"]].get("name"), x.get("symbol", hex(x["imageOffset"])), x.get("sourceFile", ""), x.get("sourceLine", ""))
           END
           done
-          swift test --package-path app/Core --scratch-path "$RUNNER_TEMP/asan" --sanitize=address 2>&1 | grep -vE '^\[|started\.$|passed after' | head -90 || true
+          "${WATCHED[@]}" 2>&1 | grep -vE '^\[|started\.$|passed after' | head -90 || true
           exit 1
 
       # Pictures also when a test fails: one wants to see them all the more then. Nothing is sent to TestFlight in that case
@@ -98,10 +103,14 @@ jobs:
             for i in 1 2; do sleep 6; xcrun simctl io "$PHONE" screenshot "pictures/$NAME-$i.png"; done
             xcrun simctl spawn "$PHONE" launchctl list | grep "$ID" || { echo "It isn't running any more"; cat "pictures/$NAME.txt"; crashes; exit 1; }
           }
-          show day
+          # As it is for a player: it begins, is closed, goes on from there, and its light is that of the clock
+          show begins; sleep 3; xcrun simctl terminate "$PHONE" "$ID"; grep -qx 'began' pictures/begins.txt
+          show goes-on; grep -qE '^went on after [0-9]+ seconds' pictures/goes-on.txt; grep -hE 'LOST|not saved|no sound' pictures/begins.txt pictures/goes-on.txt && exit 1
+          show day -hour 0
           show dusk -hour 0.5 -do touch
           show night -hour 1 -do call
           show give -do give
+          show drinks -do fruit,wind
           show words -words -do fruit
           for p in who days family elsewhere settings; do show "page-$p" -page "$p"; done
           show page-dusk -hour 0.5 -page who

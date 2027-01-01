@@ -3,10 +3,13 @@ import Foundation
 
 public struct Country: Codable, Sendable {
     public struct Look: Codable, Sendable { let colors: [String: String], numbers: [String: Double] }
-    public let id, name: String
+    /// Its own word at the lower edge, what VoiceOver says for it, and which of the caretaker's actions that is in the ontology.
+    public struct Own: Codable, Sendable { public let says, aloud: String, act: Act }
+    public let id, name: String, word: Own
     let hours: [Look], air: [Double], cloudy: Double, lamps: Bool, wind: Wind.Kind, sun: [[Double]], shade: [Double]
 
     public static let all: [Country] = read("countries")
+    static func named(_ id: String) -> Country { all.first { $0.id == id } ?? all[0] }
     static func read<T: Decodable>(_ name: String) -> T {
         do { return try JSONDecoder().decode(T.self, from: Data(contentsOf: Bundle.module.url(forResource: name, withExtension: "json")!)) } catch { fatalError("\(name).json: \(error)") }
     }
@@ -50,13 +53,15 @@ public struct Place: Sendable {
     public var shapes: [(corners: [F4], indices: [UInt32])] { planting.shapes.map { ($0.corners, $0.indices) } }
     public internal(set) var planting = Planting([])
     public internal(set) var tracks: Tracks
+    /// How high its water stands, if it has some, and between which two places on a bough its blanket hangs.
+    var water: Double?, line: (V3, V3)?
     /// What nobody goes through: x, z, radius.
     var blocks: [V3] = []
     var center = (0.0, 0.0), sky = (0.0, 0.0), band = 0.17, disc = 1.0, pale = 0.14, side = 0.0
 
     /// Tests ask for the crust of the heath alone.
     public static func make(_ id: String) -> Place {
-        let c = Country.all.first { $0.id == id } ?? Country.all[0]
+        let c = Country.named(id)
         return c.id == "heath" ? heath(c) : wind(c)
     }
     private init(_ c: Country, _ land: Land, _ crust: Crust? = nil) { country = c; self.land = land; self.crust = crust; tracks = Tracks(size: land.size) }
@@ -105,7 +110,8 @@ public struct Place: Sendable {
         let crown: [(t: Double, x: Double, y: Double, z: Double, r: Double)] = [(1, 0.3, 0.2, 0, 0.95), (1, 1.35, 0.1, 0.3, 0.85), (0.85, 0.9, 0.45, -0.5, 0.8), (1, 2.3, -0.12, 0.05, 0.62),
             (0.72, 2.3, 0.45, 0.7, 0.62), (0.72, 3, 0.42, 0.75, 0.42), (0.9, -0.35, 0.35, 0.35, 0.62), (0.44, 2, 0.42, 0.1, 0.42)]
         p.add(.crown, .together(crown.map { Mesh.sphere(1, 18, 12).two("#2f9a7c", "#1b5a63", at: bend($0.t) + V3($0.x, $0.y, $0.z), turnZ: 0.1, size: V3($0.r * 1.5, $0.r * 0.62, $0.r * 0.95)) }), shadow: .still)
-        p.add(.water, .disc(r: 11, at: V3(tarn.x, tarn.level, tarn.z)))
+        p.add(.water, .disc(r: 11, at: V3(tarn.x, tarn.level, tarn.z))); p.water = tarn.level
+        p.line = (bend(0.42) + V3(0.95, 0.02, -0.1), bend(0.44) + V3(1.95, 0.12, 0.1))
 
         // Grass: whole tufts near by, then fewer blades of one triangle each.
         p.planting = Planting([
@@ -144,7 +150,7 @@ public struct Place: Sendable {
 
     /// Solid things first, then the sky behind them, then clouds, which say their own depth.
     private mutating func finish(_ list: [[Double]], grass: Bool) {
-        for (kind, mesh) in Mesh.things { props[kind] = meshes.count; meshes.append(mesh) }
+        for (kind, mesh) in Mesh.things + [("Cloth", .sheet(Cloth.n)), ("Seed", .seed), ("Bird", .bird), ("Sitting", .sitting)] { props[kind] = meshes.count; meshes.append(mesh) }
         if grass { after.append(Item(.grass)) }
         after += [Item(.sky), Item(.clouds)]
         // Heaps of balls with a flat floor. Each: where round us, how far, how high, how broad, how tall.

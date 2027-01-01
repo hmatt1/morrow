@@ -28,7 +28,7 @@ public enum Deed: Sendable, Equatable {
     case call(Spot?)
     case touch, stroke(Double), letGo, raiseHand, praise
     case give(Gift)
-    /// The way of a flick across the screen, in its heights a second. Without one it is rolled to where somebody is.
+    /// The ball that was touched. The way of a flick across the screen, in its heights a second; without one it is rolled to where somebody is.
     case throwBall(Double, Double), rollBall
     /// The country's own word. With the way a finger went across the land, if one did.
     case happen(Double?)
@@ -137,7 +137,6 @@ public enum Word: Hashable, Sendable {
         case .hand: .raiseHand
         case .praise: .praise
         case .country: .happen(nil)
-        case .gift(.ball): .rollBall
         case .gift(let g): .give(g)
         case .left: .look(points, 0)
         case .right: .look(-points, 0)

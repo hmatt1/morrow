@@ -2,6 +2,7 @@
  {
   "id": "wind",
   "name": "Wind country",
+  "word": {"says": "Wind", "aloud": "Send a gust of wind", "act": "Action_CallTheWind"},
   "hours": [
    {
     "colors": {
@@ -89,6 +90,7 @@
  {
   "id": "heath",
   "name": "Ember heath",
+  "word": {"says": "Warmth", "aloud": "Send warmth through the ground", "act": "Action_WarmAStone"},
   "hours": [
    {
     "colors": {

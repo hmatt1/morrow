@@ -16,16 +16,6 @@ final class Mailbox: Sendable {
     func fetch() -> Mail { mail.withLock { m in defer { m.seen = []; m.trouble = nil }; return m } }
 }
 
-/// What somebody has chosen on the page of settings. What the phone says already (text size, contrast, less motion, VoiceOver) isn't asked again.
-struct Choices: Codable, Equatable {
-    /// Every word there is, all the time, for whoever would rather not use gestures.
-    var allWords = false
-    /// Words stay when nobody touches anything.
-    var wordsStay = false
-    /// The camera doesn't drift.
-    var calm = false
-}
-
 @MainActor @Observable final class Game {
     /// What is written in the sky and at the lower edge.
     private(set) var name = ""
@@ -36,8 +26,12 @@ struct Choices: Codable, Equatable {
     private(set) var ready = false
     private(set) var trouble: String?
     private(set) var country = "wind"
-    /// 0 day, .5 dusk, 1 night.
-    private(set) var hour: Double
+    /// What writing and pages go by: 0 day, .5 dusk or dawn, 1 night. The world itself goes from one to the next all the time.
+    private(set) var hour = 0.0
+    /// How far down on the screen its feet are, 0..1, for the pages: the country is lifted until it stands on the edge of the earth.
+    private(set) var feet = 0.7
+    /// It couldn't be written down. Said on the page of settings until it can again.
+    private(set) var unsaved = false
     private(set) var seen = Seen(now: 0)
     /// Pictures for the pages, by what they show. Each is drawn between two pictures of the world.
     private(set) var pictures: [String: UIImage] = [:]
@@ -57,34 +51,63 @@ struct Choices: Codable, Equatable {
     @ObservationIgnored private var last: CFTimeInterval?
     @ObservationIgnored private var lastSeen: CFTimeInterval?
     @ObservationIgnored private var quietSince = CACurrentMediaTime()
+    /// Always that hour, for pictures. Such a game neither reads nor writes what is saved.
+    @ObservationIgnored private let fixed: Double?
+    @ObservationIgnored private let rehearsal: Bool
+    @ObservationIgnored private var daylight = Daylight(zone: TimeZone.current.identifier, offset: TimeZone.current.secondsFromGMT())
+    /// Life never goes back. If somebody sets the clock back, it goes on from where it was, and this is how far ahead of the clock it is.
+    @ObservationIgnored private var ahead: Second = 0
+    /// When it is to be saved, and whether that is going on.
+    @ObservationIgnored private var saveAt = 0.0
+    @ObservationIgnored private var saving = false
+    @ObservationIgnored private let sound = Sound()
+    @ObservationIgnored private let feeling = Feeling()
     @ObservationIgnored private var second = (began: 0.0, came: 0, missed: 0)
     @ObservationIgnored private var wanted: [Shot] = []
     @ObservationIgnored weak var view: StageView?
 
-    init(hour: Double) {
-        self.hour = hour
+    init(hour: Double?, rehearsal: Bool) {
+        fixed = hour; self.rehearsal = rehearsal
         do { renderer = try Renderer() } catch { trouble = "\(error)" }
     }
-    private var now: Second { Second(Date().timeIntervalSince1970) }
+    private var clock: Second { Second(Date().timeIntervalSince1970) }
+    private var now: Second { clock + ahead }
+    private static var folder: URL { URL.applicationSupportDirectory.appending(path: "Saves") }
 
-    /// Goes to a country, with whoever lives there.
+    /// Goes on from what was saved, or begins. Whoever lives there has lived all the time in between, so that comes first, beside the main thread.
     func begin() {
-        guard keeper == nil else { return }
-        let life = StandIn(now: now), id = country; keeper = Keeper(life); seen = life.seen
+        guard keeper == nil, renderer != nil, !beginning else { return }
+        beginning = true; let clock = clock, rehearsal = rehearsal, folder = Self.folder
         Task {
-            let l = await Task.detached(priority: .userInitiated) { Load(id) }.value
-            do { try renderer?.go(to: l) } catch { trouble = "\(error)"; return }
-            scene = Encounter(World(l.place, hour: hour), seen); apply(); tellWords(); ready = true; quietSince = CACurrentMediaTime() + 3
+            do {
+                let (k, s, save, l) = try await Task.detached(priority: .userInitiated) { () async throws -> (Keeper, Seen, Save?, Load) in
+                    let found = rehearsal ? nil : try Saves.read(in: folder) { ($0, try StandIn(saved: Data($0.life))) }, life = found?.1 ?? StandIn(now: clock)
+                    let k = Keeper(life, waiting: found?.0.waiting ?? []), s = await k.live(until: max(clock, life.seen.now)); return (k, s, found?.0, Load(found?.0.country ?? "wind"))
+                }.value
+                if let save { country = save.country; choices = save.choices; Self.tell("went on after \(clock - save.written) seconds") } else { Self.tell("began") }
+                try renderer?.go(to: l); keeper = k; seen = s; ahead = max(0, s.now - self.clock); lived = s.now
+                scene = Encounter(World(l.place, hour: sky), s); hour = Self.near(sky); saveAt = CACurrentMediaTime() + 1
+                ready = true; apply(); quietSince = CACurrentMediaTime() + 3
+            } catch { beginning = false; trouble = error is Save.Trouble || error is DecodingError ? "What was saved here can\u{2019}t be read. Nothing has been deleted." : "\(error)" }
         }
     }
-    private func apply() { scene?.world.calm = choices.calm || UIAccessibility.isReduceMotionEnabled; tellWords() }
+    @ObservationIgnored private var beginning = false
+    /// How light it is outside now.
+    private var sky: Double { fixed ?? daylight.hour(clock) }
+    private static func near(_ h: Double) -> Double { h < 0.3 ? 0 : h < 0.75 ? 0.5 : 1 }
+    /// How light it was then, for a picture of that day.
+    func light(at s: Second) -> Double { Self.near(daylight.hour(s)) }
+    private func apply() {
+        scene?.world.calm = choices.calm || UIAccessibility.isReduceMotionEnabled; sound.play(choices.sound && ready && !away); saveAt = min(saveAt, CACurrentMediaTime() + 2); tellWords()
+    }
+    private func stand() { if let f = scene?.feet, abs(f - feet) > 0.008 { feet = f } }
 
     // Hands.
 
     /// Somebody is there: the words come back, and stay for a while.
     func touchedNow() { quietSince = max(quietSince, CACurrentMediaTime()); if !shown { shown = true } }
 
-    func down(_ t: Hands.Touch, at time: Double, in size: CGSize) { touchedNow(); guard let s = scene else { return }; act(hands.down(t, at: time, under: s.under(t.x / size.width, t.y / size.height, finger: 26 / size.height))) }
+    func down(_ t: Hands.Touch, at time: Double, in size: CGSize) { touchedNow(); if choices.touch { feeling.ready() }; guard let s = scene else { return }; act(hands.down(t, at: time, under: s.under(t.x / size.width, t.y / size.height, finger: 26 / size.height))) }
     func moved(_ t: Hands.Touch, at time: Double) { touchedNow(); act(hands.moved(t, at: time)) }
     func up(_ id: Int, at time: Double, height: Double) { act(hands.up(id, at: time, height: height)) }
     func taken() { act(hands.taken()) }
@@ -102,23 +125,33 @@ struct Choices: Codable, Equatable {
     private func act(_ deeds: [Deed]) {
         guard !deeds.isEmpty, scene != nil else { return }
         for d in deeds { outbox += scene!.act(d, now: now) }
-        tellWords()
+        feel(); tellWords()
     }
+    private func feel() { guard let f = scene?.felt() else { return }; if choices.touch, page == nil { for x in f { feeling.feel(x) } } }
     func call(it name: String) {
         let n = name.trimmingCharacters(in: .whitespacesAndNewlines); guard !n.isEmpty, let b = seen.beings.first else { return }
-        outbox.append(Request(.name(b.id, String(n.prefix(24))), at: now))
+        outbox.append(.name(String(n.prefix(24)), for: b.id, at: now))
     }
 
     // Life, beside the main thread. One talk at a time, so that what was asked first arrives first.
 
     private func talk() {
         guard !talking, let keeper, !outbox.isEmpty || now > lived else { return }
-        talking = true; let letters = outbox, until = now; outbox = []
+        talking = true; let letters = outbox, until = now; outbox = []; if !letters.isEmpty { saveAt = min(saveAt, CACurrentMediaTime() + 2) }
         Task {
             for r in letters { await keeper.ask(r) }
-            let s = await keeper.live(until: until); for r in await keeper.lost { print("LOST, and that must never be: \(r)") }; lived = until; talking = false; seen = s; scene?.tell(s); tellWords()
+            let s = await keeper.live(until: until); for r in await keeper.lost { print("LOST, and that must never be: \(r)") }; lived = until; talking = false; seen = s; scene?.tell(s); feel(); tellWords()
         }
     }
+
+    // Saving, on the keeper's own thread: soon after anything was asked for, once a minute, and before the app goes away.
+
+    private func save() async {
+        guard let keeper, !rehearsal else { return }
+        saveAt = CACurrentMediaTime() + 60; do { try await keeper.save(in: Self.folder, country: country, choices: choices); if unsaved { unsaved = false } } catch { print("not saved: \(error)"); unsaved = true; saveAt = CACurrentMediaTime() + 10 }
+    }
+    /// The phone needs memory: what can be made again is let go, and what can't is written down.
+    func scarce() { if page == nil { pictures = [:] }; Task { await save() } }
 
     // A picture.
 
@@ -126,12 +159,14 @@ struct Choices: Codable, Equatable {
         guard scene != nil, let renderer, layer.drawableSize.width > 0 else { return }
         count(time); act(hands.wait(until: time)); talk()
         guard mailbox.onTheWay < Renderer.atOnce else { return } // the GPU isn't done: this picture is left out
-        let dt = min(max(time - (last ?? time - 1 / 60), 1 / 240), 1 / 20); last = time
+        // Late pictures don't make the world slower: it is lived in several steps then. Only a long gap is left out.
+        let gone = min(max(time - (last ?? time - 1 / 60), 1 / 240), 0.5), steps = Int((gone * 20).rounded(.up)); last = time
         do {
             if !wanted.isEmpty { try take(wanted.removeFirst(), renderer) }
             guard var s = scene else { return }
             scene = nil // taken out, not copied: two of them would mean copying all footprints in every picture
-            s.step(dt); let p = s.picture(layer.drawableSize.width / layer.drawableSize.height); scene = s
+            for _ in 0..<steps { s.step(gone / Double(steps)) }
+            let p = s.picture(layer.drawableSize.width / layer.drawableSize.height); scene = s; sound.tell(s.heard)
             guard let drawable = layer.nextDrawable() else { return }
             let commands = try renderer.draw(p, to: drawable.texture), box = mailbox
             commands.addCompletedHandler { @Sendable c in box.done(c.status == .completed ? nil : c.error.map { "\($0)" }) }
@@ -155,6 +190,8 @@ struct Choices: Codable, Equatable {
         let stay = choices.wordsStay || choices.allWords || page != nil || scene?.handOpen == true || UIAccessibility.isVoiceOverRunning || UIAccessibility.isSwitchControlRunning || !hands.quiet
         if stay { quietSince = time }
         let s = time - quietSince < 9; if s != shown { shown = s }
+        let light = sky; scene?.world.wantedHour = light; if Self.near(light) != hour { hour = Self.near(light) }; stand()
+        if time >= saveAt, !saving { saving = true; Task { await save(); saving = false } }
     }
     private static var warmth: Warmth {
         switch ProcessInfo.processInfo.thermalState { case .nominal: .cool; case .fair: .warm; case .serious: .hot; case .critical: .tooHot; @unknown default: .tooHot }
@@ -167,8 +204,17 @@ struct Choices: Codable, Equatable {
         view?.speak(name + " " + says, s.offers(all: true).map { ($0, Words.all.aloud($0, in: country)) })
     }
 
-    func left() { taken(); view?.pause(true) }
-    func back() { _ = mailbox.fetch(); last = nil; lastSeen = nil; second = (CACurrentMediaTime(), 0, 0); touchedNow(); view?.pause(false) }
+    /// The app goes away, and perhaps for good: everything is asked and written down before the phone lets it sleep.
+    func left() {
+        guard !away else { return }
+        away = true; taken(); view?.pause(true); sound.play(false)
+        let job = UIApplication.shared.beginBackgroundTask(expirationHandler: nil), letters = outbox, until = now; outbox = []
+        Task { if let keeper { for r in letters { await keeper.ask(r) }; seen = await keeper.live(until: until); lived = max(lived, until); scene?.tell(seen); await save() }; UIApplication.shared.endBackgroundTask(job) }
+    }
+    @ObservationIgnored private var away = false
+    func back() {
+        away = false; daylight = Daylight(zone: TimeZone.current.identifier, offset: TimeZone.current.secondsFromGMT()); if keeper != nil { ahead = max(0, lived - clock) }; sound.play(choices.sound && ready); _ = mailbox.fetch(); last = nil; lastSeen = nil; second = (CACurrentMediaTime(), 0, 0); touchedNow(); view?.pause(false)
+    }
 
     // Pictures for the pages.
 

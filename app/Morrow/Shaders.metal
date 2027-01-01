@@ -122,6 +122,35 @@ fragment half4 ball(OnBall in [[stage_in]], constant Frame &f [[buffer(1)]], tex
     return paper_color(f, noise, shade, own, in.at, normalize(in.normal), mix(half3(1.0h, 0.92h, 0.74h), half3(0.95h, 0.45h, 0.1h), s), mix(half3(0.8h, 0.45h, 0.37h), half3(0.6h, 0.16h, 0.13h), s), 0.12f);
 }
 
+// A blanket, hung out to air. In place of a color each corner says where on the cloth it is.
+
+struct OnCloth { float4 position [[position]]; float3 at, normal; float2 u; };
+vertex OnCloth cloth_corner(const device Corner *corners [[buffer(0)]], constant Frame &f [[buffer(1)]], uint id [[vertex_id]]) {
+    Corner c = corners[id]; OnCloth o; o.at = float3(c.at); o.normal = float3(c.normal); o.u = float3(c.lit).xy; o.position = f.to_picture * float4(o.at, 1.0f); return o;
+}
+fragment half4 cloth(OnCloth in [[stage_in]], bool front [[front_facing]], constant Frame &f [[buffer(1)]], texture2d<float> noise [[texture(0)]], depth2d<float> shade [[texture(3)]], depth2d<float> own [[texture(4)]]) {
+    float3 n = normalize(in.normal); if (!front) n = -n;
+    half s = half(step(0.5f, fract(in.u.y * 4.0f + 0.25f))); half3 a = mix(half3(1.0h, 0.92h, 0.74h), half3(0.76h, 0.045h, 0.13h), s), b = mix(half3(0.8h, 0.45h, 0.37h), half3(0.35h, 0.014h, 0.1h), s);
+    if (abs(in.u.x - 0.5f) > 0.455f || abs(in.u.y - 0.5f) > 0.455f) { a = half3(0.95h, 0.62h, 0.16h); b = half3(0.62h, 0.25h, 0.13h); }
+    return paper_color(f, noise, shade, own, in.at, n, a, b, -0.05f);
+}
+
+// What the air carries: dots that go with the wind, and a few birds of two folds.
+
+struct InAir { float4 position [[position]]; float3 at; };
+/// seeds: where, and how large.
+vertex InAir seed_corner(const device Corner *corners [[buffer(0)]], constant Frame &f [[buffer(1)]], const device float4 *seeds [[buffer(2)]], uint id [[vertex_id]], uint i [[instance_id]]) {
+    InAir o; o.at = float3(corners[id].at) * seeds[i].w + seeds[i].xyz; o.position = f.to_picture * float4(o.at, 1.0f); return o;
+}
+fragment half4 seed(InAir in [[stage_in]], constant Frame &f [[buffer(1)]]) { return done(away(f, color(f.hour.cloud), in.at)); }
+/// birds: three rows each. Where, and how far its wings are open; its turn; how large, which one, and how much it beats them.
+vertex InAir bird_corner(const device Corner *corners [[buffer(0)]], constant Frame &f [[buffer(1)]], const device float4 *birds [[buffer(2)]], uint id [[vertex_id]], uint i [[instance_id]]) {
+    float4 a = birds[i * 3], q = birds[i * 3 + 1], b = birds[i * 3 + 2]; float3 p = float3(corners[id].at);
+    p.y += abs(p.x) * (0.55f * sin(f.eye_time.w * (11.0f + b.y) + b.y * 3.0f) + 0.15f) * b.z; p = p * float3(a.w, 1.0f, 1.0f) * b.x;
+    InAir o; o.at = turned(q, p) + a.xyz; o.position = f.to_picture * float4(o.at, 1.0f); return o;
+}
+fragment half4 bird(InAir in [[stage_in]], constant Frame &f [[buffer(1)]]) { return done(color(f.hour.root2) * 0.42h); }
+
 // Somebody. For now a stand-in in a few still poses; what is drawn on the skin here is what Pip needs: a marked tip and socks, a nose, a mouth, eyes.
 
 struct OnSkin { float4 position [[position]]; float3 at, normal, head; half3 lit, dim; half3 lit2 [[flat]]; half3 dim2 [[flat]]; float inside; };
@@ -170,6 +199,13 @@ fragment half4 water(OnLand in [[stage_in]], constant Frame &f [[buffer(1)]], te
     float light = max(step(0.64f, w), step(deep, 0.02f + 0.012f * sin(f.eye_time.w * 1.6f + p.x * 2.0f)));
     half3 c = mix(color(f.hour.water), color(f.hour.water2), half(light)); float3 v = reflect(normalize(p - f.eye_time.xyz), float3(0.0f, 1.0f, 0.0f));
     c = mix(c, color(f.hour.disc), half(step(0.975f - 0.03f * w, dot(v, f.sun.xyz)) * step(0.45f, w)));
+    float far = length(p - f.eye_time.xyz), ring = 0.0f;
+    for (int i = 0; i < 10; i++) { // two rings that widen and get thinner, wherever something has touched it
+        float4 R = f.ring[i]; if (R.z > 2.6f || R.w < 0.01f) continue;
+        float l = length(p.xz - R.xy), quick = sqrt(R.w), wide = (0.02f + 0.018f * R.w) * (1.0f + far * 0.035f);
+        ring = max(ring, max(step(abs(l - R.z * 0.62f * quick), wide * max(0.0f, 1.0f - R.z / 2.6f)), step(abs(l - R.z * 0.36f * quick), wide * 0.7f * max(0.0f, 1.0f - R.z / 1.7f))));
+    }
+    c = mix(c, color(f.hour.water2), half(ring));
     return done(away(f, lamps(f, c, p, float3(0.0f, 1.0f, 0.0f)), p));
 }
 

@@ -1,0 +1,66 @@
+// What is heard and felt. The sound itself is made in the core (Bed), sample by sample; here it is only brought to the loudspeaker. The ring switch
+// turns it off, and music that somebody listens to goes on.
+import AVFoundation
+import MorrowCore
+import Synchronization
+import UIKit
+
+/// What the game says and the loudspeaker's own thread reads. That thread never waits: if the game is writing just then, it goes on with what it knew.
+private final class Told: Sendable { let air = Mutex(Bed.Air()) }
+/// Only the loudspeaker's thread ever touches it.
+private final class Player: @unchecked Sendable { var bed: Bed; init(_ rate: Double) { bed = Bed(rate: rate) } }
+
+@MainActor final class Sound {
+    private let told = Told()
+    private var engine: AVAudioEngine?, wanted = false, changed: (any NSObjectProtocol)?
+
+    /// What there is to hear now. Nothing at all if nobody wants it.
+    func tell(_ a: Bed.Air) { told.air.withLock { $0 = a } }
+
+    func play(_ on: Bool) {
+        wanted = on
+        if on { start() } else { engine?.stop(); engine = nil }
+    }
+    private func start() {
+        guard engine == nil || engine?.isRunning == false else { return }
+        let session = AVAudioSession.sharedInstance()
+        do {
+            // Ambient: it obeys the ring switch, mixes with other sound, and stops when the app goes away.
+            try session.setCategory(.ambient); try session.setActive(true)
+            let rate = session.sampleRate > 0 ? session.sampleRate : 48000, e = AVAudioEngine()
+            guard let format = AVAudioFormat(standardFormatWithSampleRate: rate, channels: 2) else { return }
+            let source = Self.source(told, format, rate); e.attach(source); e.connect(source, to: e.mainMixerNode, format: format); e.prepare(); try e.start(); engine = e
+            if let changed { NotificationCenter.default.removeObserver(changed) }
+            // Headphones come and go, and then it has to begin anew.
+            changed = NotificationCenter.default.addObserver(forName: .AVAudioEngineConfigurationChange, object: e, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { guard let self, self.wanted else { return }; self.engine = nil; self.start() }
+            }
+        } catch { print("no sound: \(error)"); engine = nil }
+    }
+    /// Made outside the main actor: the block runs on a thread of its own, and Swift would stop the app if it took it for one of the main thread's.
+    private nonisolated static func source(_ told: Told, _ format: AVAudioFormat, _ rate: Double) -> AVAudioSourceNode {
+        let player = Player(rate)
+        return AVAudioSourceNode(format: format) { @Sendable _, _, n, list in
+            if let a = told.air.withLockIfAvailable({ $0 }) { player.bed.air = a }
+            let b = UnsafeMutableAudioBufferListPointer(list)
+            guard b.count >= 2, let l = b[0].mData?.assumingMemoryBound(to: Float.self), let r = b[1].mData?.assumingMemoryBound(to: Float.self) else { return noErr }
+            player.bed.render(l, r, Int(n)); return noErr
+        }
+    }
+}
+
+/// What a hand feels. The phone itself knows whether somebody wants that at all.
+@MainActor final class Feeling {
+    private let soft = UIImpactFeedbackGenerator(style: .soft), light = UIImpactFeedbackGenerator(style: .light)
+    /// A finger has come down: the motor wakes up, so that it isn't late.
+    func ready() { soft.prepare(); light.prepare() }
+    func feel(_ f: Felt) {
+        switch f {
+        case .touched: soft.impactOccurred(intensity: 0.75)
+        case .stroked: soft.impactOccurred(intensity: 0.35)
+        case .called: light.impactOccurred(intensity: 0.45)
+        case .answered: // two beats, like a heart
+            soft.impactOccurred(intensity: 0.55); Task { try? await Task.sleep(for: .milliseconds(130)); soft.impactOccurred(intensity: 0.9) }
+        }
+    }
+}

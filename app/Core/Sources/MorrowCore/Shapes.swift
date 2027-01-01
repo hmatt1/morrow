@@ -67,9 +67,9 @@ public struct Mesh: Sendable {
         } }
         m.smoothNormals(); return m
     }
-    /// Somewhere, turned about z or y, in two colors, and every corner by itself, so that parts can be put into one list.
-    func two(_ lit: String, _ dim: String, at: V3 = .zero, turnY: Double = 0, turnZ: Double = 0, size: V3 = .one) -> Mesh {
-        let a = light(lit), b = light(dim), turn = Turn(axis: V3(0, 1, 0), angle: turnY) * Turn(axis: V3(0, 0, 1), angle: turnZ); var m = Mesh()
+    /// Somewhere, turned about z, y or x, in two colors, and every corner by itself, so that parts can be put into one list.
+    func two(_ lit: String, _ dim: String, at: V3 = .zero, turnX: Double = 0, turnY: Double = 0, turnZ: Double = 0, size: V3 = .one) -> Mesh {
+        let a = light(lit), b = light(dim), turn = Turn(axis: V3(1, 0, 0), angle: turnX) * Turn(axis: V3(0, 1, 0), angle: turnY) * Turn(axis: V3(0, 0, 1), angle: turnZ); var m = Mesh()
         m.vertices = indices.map { i in
             var v = vertices[Int(i)]
             v.p = turn.apply(v.p * size) + at; v.n = normalize(turn.apply(v.n / size))

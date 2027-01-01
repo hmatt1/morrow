@@ -30,7 +30,7 @@ public struct StandIn: Life, Codable {
     private mutating func rest(_ to: Second) { seen.now = to; seen.beings[0].activity = nil; full = 0.35 }
 
     private mutating func draw() -> Double { chance &+= 1; var c = Chance(UInt32(truncatingIfNeeded: chance &* 7919)); _ = c.next(); return c.next() }
-    private mutating func id() -> ID { next += 1; return next }
+    private mutating func id() -> EntityID { next += 1; return next }
 
     private mutating func second() {
         let now = seen.now
@@ -51,7 +51,7 @@ public struct StandIn: Life, Codable {
         if a.action == "Action_Feed", end == .completed { full = min(1, full + 0.35) }
         if end == .completed, ["Action_RunToMeet", "Action_PlayCatch", "Action_Cuddle", "Action_Tumble"].contains(a.action) { nudge("State_Delight", 0.35) }
     }
-    private mutating func begin(_ action: String, _ seconds: Double, doer: ID = 1, thing: ID? = nil, answers: String? = nil) {
+    private mutating func begin(_ action: String, _ seconds: Double, doer: EntityID = 1, thing: EntityID? = nil, answers: String? = nil) {
         if let a = seen.beings[0].activity { over(a, .interrupted) }
         let n = id(); seen.beings[0].activity = Activity(id: n, action: action, doer: doer, other: doer == 1 ? nil : 1, thing: thing, began: seen.now, ends: seen.now + Second(seconds), answers: answers)
     }
@@ -72,10 +72,11 @@ public struct StandIn: Life, Codable {
     private mutating func decline(_ a: Act) { let n = id(); seen.outcomes.append(Outcome(id: n, action: a.rawValue, other: 1, at: seen.now, end: .declined)) }
 
     private mutating func take(_ r: Request) {
-        switch r.what {
-        case .name(_, let n): seen.beings[0].name = n
-        case .stop(let a): if let now = seen.beings[0].activity, now.action == a.rawValue { over(now, seen.now - now.began >= 20 ? .completed : .interrupted) }
-        case .act(let a, _, _, let well):
+        guard let a = r.act else { if let n = r.name { seen.beings[0].name = n }; return }
+        switch r.kind {
+        case .name: break
+        case .stop: if let now = seen.beings[0].activity, now.action == a.rawValue { over(now, seen.now - now.began >= 20 ? .completed : .interrupted) }
+        case .act:
             let asleep = seen.beings[0].activity?.action == "Action_Sleep"
             switch a {
             case .call: if !asleep { if draw() < 0.85 { seen.beings[0].place = "PlaceKind_Clearing"; begin("Action_RunToMeet", 14, answers: a.rawValue) } else { hold() } }
@@ -84,10 +85,10 @@ public struct StandIn: Life, Codable {
             case .cuddle: begin(a.rawValue, 1800, doer: Seen.caretaker)
             case .feed, .spoonFeed: if full > 0.9 { decline(a) } else { begin(a.rawValue, 24, doer: Seen.caretaker) }
             case .wrapUp: begin(a.rawValue, 40, doer: Seen.caretaker, thing: 3)
-            case .playCatch: begin(a.rawValue, 30 + 30 * (well ?? 0.4), doer: Seen.caretaker, thing: 2)
-            case .countrysWord: if !asleep { begin("Action_Hop", 6, answers: a.rawValue) }
+            case .playCatch: begin(a.rawValue, 30 + 30 * (r.howWell ?? 0.4), doer: Seen.caretaker, thing: 2)
             case .giveMedicine: if seen.beings[0].signs.isEmpty { decline(a) } else { begin(a.rawValue, 20, doer: Seen.caretaker) }
             case .brush, .dressWounds, .holdClose: begin(a.rawValue, 30, doer: Seen.caretaker)
+            default: if !asleep { begin("Action_GoWithTheWind", 7, answers: a.rawValue) } // the country's own
             }
         }
     }
@@ -98,13 +99,16 @@ public struct StandInBody: Sendable {
     public enum Pose: Int, Sendable { case stand, look, down, sleep, glad }
     public let corners: Int, indices: Int, poses: Int
     let strideFrom: Int, strides: Int, long, tall: Double
+    /// How far it reaches before and behind the place where it stands.
+    let front, behind: Double
     /// For the graphics card as they are: 32 bytes a corner, 2 an index, and 10 for each corner in each pose.
-    public let still, index, moving: Data
+    public let still, index, moving: [UInt8]
     public static let pip: StandInBody = {
-        guard let d = try? Data(contentsOf: Bundle.module.url(forResource: "standin", withExtension: "bin")!) else { fatalError("standin.bin") }
-        func whole(_ i: Int) -> Int { Int(d.subdata(in: (i * 4)..<(i * 4 + 4)).withUnsafeBytes { $0.loadUnaligned(as: UInt32.self) }) }
-        func real(_ i: Int) -> Double { Double(d.subdata(in: (i * 4)..<(i * 4 + 4)).withUnsafeBytes { $0.loadUnaligned(as: Float.self) }) }
-        let c = whole(0), i = whole(1), p = whole(2), s = whole(3), a = 24, b = a + c * 32, e = b + i * 2
-        return StandInBody(corners: c, indices: i, poses: p, strideFrom: p - s, strides: s, long: real(4), tall: real(5), still: d.subdata(in: a..<b), index: d.subdata(in: b..<e), moving: d.subdata(in: e..<(e + c * p * 10)))
+        guard let d = (try? Data(contentsOf: Bundle.module.url(forResource: "standin", withExtension: "bin")!)).map({ [UInt8]($0) }) else { fatalError("standin.bin") }
+        func whole(_ i: Int) -> Int { Int(d.withUnsafeBytes { $0.loadUnaligned(fromByteOffset: i * 4, as: UInt32.self) }) }
+        func real(_ i: Int) -> Double { Double(d.withUnsafeBytes { $0.loadUnaligned(fromByteOffset: i * 4, as: Float.self) }) }
+        func half(_ i: Int) -> Double { let u = Int(d[i]) | Int(d[i + 1]) << 8, e = (u >> 10) & 31, m = Double(u & 1023) / 1024; return (u >> 15 == 1 ? -1 : 1) * (e == 0 ? m * exp2(-14) : (1 + m) * exp2(Double(e - 15))) }
+        let c = whole(0), i = whole(1), p = whole(2), s = whole(3), a = 24, b = a + c * 32, e = b + i * 2, along = (0..<c).map { half(e + $0 * 10 + 4) }
+        return StandInBody(corners: c, indices: i, poses: p, strideFrom: p - s, strides: s, long: real(4), tall: real(5), front: along.max()!, behind: along.min()!, still: Array(d[a..<b]), index: Array(d[b..<e]), moving: Array(d[e..<(e + c * p * 10)]))
     }()
 }

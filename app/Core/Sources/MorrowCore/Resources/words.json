@@ -10,6 +10,8 @@
   "Action_Hop": ["can’t keep it in", "has too much of something in its legs"],
   "Action_Climb": ["has seen something from up there"],
   "Action_Hide": ["isn’t here"],
+  "Action_ComeWhenCalled": ["came all this way for you"],
+  "Action_GoWithTheWind": ["goes where the wind goes"],
   "Action_RunToMeet": ["came all this way for you"],
   "Action_Tumble": ["has gone round once, for you"],
   "Action_BuildNest": ["is moving house, straw by straw"],
@@ -92,11 +94,10 @@
  },
  "words": {
   "call": "Call", "touch": "Touch", "letGo": "Let go", "hand": "Hand", "praise": "Praise", "give": "Give", "back": "Keep it", "left": "Left", "right": "Right", "nearer": "Nearer", "farther": "Farther",
-  "wind": "Wind", "heath": "Warmth",
   "fruit": "Fruit", "cheese": "Cheese", "ball": "Ball", "blanket": "Blanket", "brush": "Brush", "medicine": "Medicine", "broth": "Broth", "dressing": "Bandage", "warmth": "Hold close"
  },
  "aloud": {
   "call": "Call it", "touch": "Touch it, and keep your hand there", "letGo": "Take your hand away", "hand": "Raise a hand, and wait what it does", "praise": "Tell it how good that was", "give": "See what there is to give", "back": "Keep it, and close your hand",
-  "left": "Look to the left", "right": "Look to the right", "nearer": "Come nearer", "farther": "Step back", "wind": "Send a gust of wind", "heath": "Send warmth through the ground", "ball": "Roll the ball to it"
+  "left": "Look to the left", "right": "Look to the right", "nearer": "Come nearer", "farther": "Step back", "ball": "Roll the ball to it"
  }
 }

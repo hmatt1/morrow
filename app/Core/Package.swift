@@ -1,5 +1,5 @@
 // swift-tools-version: 6.0
-// What the app knows without a screen: chance, land, wind, planting, the camera, and how a run is judged. Runs and is tested anywhere.
+// What the app knows without a screen: the border to life, hands and words, land, wind, light, camera, sound, saves. Runs and is tested anywhere.
 import PackageDescription
 
 let package = Package(

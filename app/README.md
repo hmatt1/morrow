@@ -32,17 +32,28 @@ Words go when nobody touches anything, and come back with the next touch. Settin
 | `Life.swift` | **The border to life.** Components come in (`Seen`), requests go out (`Request`), and whoever lives the lives conforms to `Life` |
 | `Hands.swift` | Touches become deeds. A word and VoiceOver become the same deeds |
 | `Encounter.swift` | The game in the middle: components become who stands where and how, deeds become requests. It decides nothing about life |
-| `Words.swift`, `Resources/words.json` | Everything that is said, by the names of the ontology |
-| `World.swift`, `Place.swift` | A country: land, light, wind, grass, camera |
+| `Words.swift`, `Resources/words.json` | Everything that is said, by the names of the ontology. A country's own word and act are in `countries.json` |
+| `Saves.swift` | What is kept: one file each, whole or not at all, the last few of them, and every older version opens |
+| `World.swift`, `Place.swift`, `Air.swift` | A country: land, light, wind, grass, camera, and what the air carries: seeds, birds, a blanket |
+| `Daylight.swift` | Day and night as they are outside, from the clock and the time zone alone. Nobody is asked where they are |
+| `Bed.swift` | What one hears, made of numbers |
 | `Frame.swift` | What passes to the graphics card: `Picture`, a list of what is to be drawn, and `Hour`, all colors of the hour |
 | `Morrow/Look.h`, `Shaders.metal`, `Renderer.swift` | The look, and how a `Picture` is drawn |
 | `Morrow/Game.swift`, `StageView.swift` | The screen's life: fingers in, requests out, a picture sixty times a second |
+| `Morrow/Sound.swift` | Brings that to the loudspeaker, and what a hand feels to the hand |
 | `Morrow/MorrowApp.swift`, `Pages.swift`, `Ink.swift` | The words in the sky, the quiet pages under the grass, type and color |
 | `tools/web.mjs` | Takes data and numbers from the web version, and compares pictures with it |
 
 **Somebody stands in.** Until `app/Life` and `app/Beasts` are there, `StandIn.swift` lives a made-up life, and its body is Pip from the web version in
 a few still poses (`standin.bin`, by `tools/standin.mjs`). All of that goes when the real ones come. Until then the workflow refuses to send
 a build to TestFlight.
+
+**One trap.** No type of our own is called `ID`, here or in `app/Life`, `app/Beasts` and `app/Friends`: inside everything `Identifiable`, `ID` already means the
+type of *its* id. Debug builds compile each file apart, and so one file took a request to be 32 bytes long and the next one 40. Nothing complained; ids
+were cut in half, and a cuddle became a tumble. Numbers of beings and things are an `EntityID`.
+
+**Saved** is soon after anything was asked for, once a minute, and when the app goes away: `Application Support/Saves`. What was asked for and not
+done yet goes along. Whoever changes how a save is written raises `Save.version`, and adds one of the new ones to the test `olderOnesOpen`.
 
 **On GitHub** (there is no Mac here):
 
@@ -63,7 +74,8 @@ at the top of `web.mjs`. `off-*.png` shows where. The pictures of the web versio
 creature, so its moments change whenever somebody changes a creature. `node app/tools/web.mjs data <folder>` renews colors, moments, their
 pictures and the numbers of the tests, all together.
 
-Other launch arguments for pictures: `-hour .5`, `-do call,touch,give`, `-page days`, `-words`.
+Other launch arguments for pictures: `-hour .5`, `-do call,touch,give`, `-page days`, `-words`. With one of them nothing is read from what was saved, and
+nothing written.
 
 **When the phone gets warm** or saves its battery, `Pace.swift` takes away pixels first and then pictures a second. Nobody is told.
 

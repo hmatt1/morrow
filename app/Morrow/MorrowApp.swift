@@ -1,11 +1,14 @@
 // The screen: the world from edge to edge, words in its sky, a few to touch at its lower edge, and the earth that can be pulled up from below.
 import MorrowCore
 import SwiftUI
+import UIKit
 
-/// Launch arguments, for the pictures the workflow takes: -moments, or -hour .5 -do touch,give -page days -words.
+/// Launch arguments, for the pictures the workflow takes: -moments, or -hour .5 -do touch,give -page days -words. With one of them nothing is read from
+/// what was saved and nothing written, so that each picture begins alike.
 enum Asked {
     private static let all = ProcessInfo.processInfo.arguments
     static func has(_ n: String) -> Bool { all.contains("-" + n) }
+    static var anything: Bool { ["hour", "do", "page", "words"].contains(where: has) }
     static func value(_ n: String) -> String? { all.firstIndex(of: "-" + n).flatMap { $0 + 1 < all.count ? all[$0 + 1] : nil } }
 }
 
@@ -18,7 +21,7 @@ enum Asked {
 }
 
 struct Play: View {
-    @State private var game = Game(hour: Asked.value("hour").flatMap(Double.init) ?? 0)
+    @State private var game = Game(hour: Asked.value("hour").flatMap(Double.init) ?? (Asked.anything ? 0 : nil), rehearsal: Asked.anything)
     /// How far a finger has pulled the earth up or down, in points.
     @State private var pulled: CGFloat = 0
     /// The page that is seen while it goes away, too.
@@ -32,10 +35,12 @@ struct Play: View {
 
     var body: some View {
         GeometryReader { space in
-            let high = space.size.height + space.safeAreaInsets.top + space.safeAreaInsets.bottom, top = space.safeAreaInsets.top + 86
+            let high: CGFloat = space.size.height + space.safeAreaInsets.top + space.safeAreaInsets.bottom, top: CGFloat = max(space.safeAreaInsets.top + 110, 198)
+            // Whoever pulls at the lower edge pulls the ground up, and the country comes with it: the beast stands on the edge, and goes on living.
+            let lift = min(460, max(120, game.feet * high - top - 50))
             ZStack(alignment: .top) {
                 ink.halo.ignoresSafeArea()
-                Stage(game: game).ignoresSafeArea()
+                Stage(game: game).ignoresSafeArea().offset(y: game.page == nil ? max(-lift, min(0, pulled)) : min(0, pulled - lift)).animation(still ? nil : .easeInOut(duration: 0.9), value: game.feet)
                 foot.opacity(shown ? 1 : 0).animation(.easeInOut(duration: 0.9), value: shown)
                 VStack(spacing: 0) { sky; Spacer(minLength: 0) }.opacity(shown ? 1 : 0).animation(.easeInOut(duration: game.page == nil ? 0.9 : 0.25), value: shown)
                 VStack(spacing: 0) { Spacer(minLength: 0); hand.opacity(shown ? 1 : 0).animation(.easeInOut(duration: 0.5), value: shown) }
@@ -43,7 +48,7 @@ struct Play: View {
                     Color.clear.contentShape(Rectangle()).frame(height: top).ignoresSafeArea().onTapGesture { close() }.accessibilityHidden(true)
                 }
                 Pages(game: game, page: game.page ?? last, ink: ink, close: close, pulled: { pulled = max(0, $0) }, let_go: { if $0 > 110 { close() } else { settle() } })
-                    .frame(height: high - top + 40).offset(y: (game.page == nil ? high + 60 + min(0, pulled) : top + max(0, pulled)) - space.safeAreaInsets.top)
+                    .frame(height: high - top + 40).offset(y: (game.page == nil ? high + 2 + min(0, pulled) : top + max(0, pulled)) - space.safeAreaInsets.top)
                     .opacity(game.page == nil && pulled == 0 && still ? 0 : 1).accessibilityHidden(game.page == nil)
                 if let t = game.trouble { Text(t).font(.line(17)).foregroundStyle(ink.sky).padding(30).frame(maxHeight: .infinity) }
             }
@@ -53,7 +58,8 @@ struct Play: View {
             if Asked.has("words") { game.choices.allWords = true }
             game.begin(); await rehearse()
         }
-        .onChange(of: phase) { _, now in if now == .active { game.back() } else { game.left() } }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didReceiveMemoryWarningNotification)) { _ in game.scarce() }
+        .onChange(of: phase) { _, now in if now == .active { game.back() } else if now == .background || now == .inactive { game.left() } }
         .onChange(of: game.page) { _, now in if let now { last = now } }
     }
 

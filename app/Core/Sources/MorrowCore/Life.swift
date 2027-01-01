@@ -7,22 +7,30 @@ import Foundation
 
 /// Whole seconds since 1970, as the world of SIMULATION.md section 6 counts them from its own beginning.
 public typealias Second = Int64
-public typealias ID = Int
+/// The number of a being, a thing or an activity. Never call a type of the core `ID`: inside everything `Identifiable` that is already the name of the
+/// type of its own id, and files that are compiled apart took the one or the other (README.md, "One trap").
+public typealias EntityID = Int
+
+/// The id of a request: 128 bits of chance.
+public struct Ticket: Codable, Sendable, Hashable {
+    public let a, b: UInt64
+    public init() { a = .random(in: .min ... .max); b = .random(in: .min ... .max) }
+}
 
 // What there is to see: components of section 16, as far as anybody can see or is told of them.
 
 public struct Activity: Codable, Sendable, Equatable {
-    public let id: ID, action: String
+    public let id: EntityID, action: String
     /// Who does it. The caretaker is `Seen.caretaker`.
-    public let doer: ID, other: ID?, thing: ID?, began: Second, ends: Second
+    public let doer: EntityID, other: EntityID?, thing: EntityID?, began: Second, ends: Second
     /// The sign it answers, if it does.
     public var answers: String?
-    public init(id: ID, action: String, doer: ID, other: ID? = nil, thing: ID? = nil, began: Second, ends: Second, answers: String? = nil) {
+    public init(id: EntityID, action: String, doer: EntityID, other: EntityID? = nil, thing: EntityID? = nil, began: Second, ends: Second, answers: String? = nil) {
         self.id = id; self.action = action; self.doer = doer; self.other = other; self.thing = thing; self.began = began; self.ends = ends; self.answers = answers
     }
 }
 public struct Being: Codable, Sendable, Equatable, Identifiable {
-    public let id: ID
+    public let id: EntityID
     public var name: String?, stage: String, hatched: Second?, place: String
     /// What it is doing, and what its caretaker is doing with it. Only one of the two goes on.
     public var activity: Activity?
@@ -31,37 +39,38 @@ public struct Being: Codable, Sendable, Equatable, Identifiable {
     /// What has happened to it, the latest last.
     public var experiences: [Experience]
     public struct Experience: Codable, Sendable, Equatable { public let at: Second, event: String, place: String; public init(at: Second, event: String, place: String) { self.at = at; self.event = event; self.place = place } }
-    public init(id: ID, name: String?, stage: String, hatched: Second?, place: String, activity: Activity? = nil, states: [String: Double] = [:], signs: [String] = [], traits: [String: Double] = [:], experiences: [Experience] = []) {
+    public init(id: EntityID, name: String?, stage: String, hatched: Second?, place: String, activity: Activity? = nil, states: [String: Double] = [:], signs: [String] = [], traits: [String: Double] = [:], experiences: [Experience] = []) {
         self.id = id; self.name = name; self.stage = stage; self.hatched = hatched; self.place = place; self.activity = activity; self.states = states; self.signs = signs; self.traits = traits; self.experiences = experiences
     }
 }
-public struct Thing: Codable, Sendable, Equatable, Identifiable { public let id: ID, kind: String; public var place: String, heldBy: ID?; public init(id: ID, kind: String, place: String, heldBy: ID? = nil) { self.id = id; self.kind = kind; self.place = place; self.heldBy = heldBy } }
+public struct Thing: Codable, Sendable, Equatable, Identifiable { public let id: EntityID, kind: String; public var place: String, heldBy: EntityID?; public init(id: EntityID, kind: String, place: String, heldBy: EntityID? = nil) { self.id = id; self.kind = kind; self.place = place; self.heldBy = heldBy } }
 /// Something asked for that is over, or never began.
 public struct Outcome: Codable, Sendable, Equatable {
     public enum End: String, Codable, Sendable { case completed = "Completed", interrupted = "Interrupted", declined = "Declined", failed = "Failed" }
-    public let id: ID, action: String, other: ID?, at: Second, end: End
-    public init(id: ID, action: String, other: ID?, at: Second, end: End) { self.id = id; self.action = action; self.other = other; self.at = at; self.end = end }
+    public let id: EntityID, action: String, other: EntityID?, at: Second, end: End
+    public init(id: EntityID, action: String, other: EntityID?, at: Second, end: End) { self.id = id; self.action = action; self.other = other; self.at = at; self.end = end }
 }
 
 /// Everything there is to see at one second.
 public struct Seen: Codable, Sendable, Equatable {
-    public static let caretaker: ID = 0
+    public static let caretaker: EntityID = 0
     public var now: Second, beings: [Being], things: [Thing], outcomes: [Outcome]
     /// Receipts: which requests have been applied lately, whatever came of them. One that isn't among them by the end of its second is asked again.
-    public var applied: [UUID]
-    public init(now: Second, beings: [Being] = [], things: [Thing] = [], outcomes: [Outcome] = [], applied: [UUID] = []) { self.now = now; self.beings = beings; self.things = things; self.outcomes = outcomes; self.applied = applied }
+    public var applied: [Ticket]
+    public init(now: Second, beings: [Being] = [], things: [Thing] = [], outcomes: [Outcome] = [], applied: [Ticket] = []) { self.now = now; self.beings = beings; self.things = things; self.outcomes = outcomes; self.applied = applied }
 }
 
 // What can be asked.
 
-/// What a caretaker can do. A test holds these names against ontology/samples/behavior.jsonld.
-public enum Act: String, Codable, Sendable, CaseIterable {
-    case raiseHand = "Action_RaiseHand", praise = "Action_Praise", cuddle = "Action_Cuddle", feed = "Action_Feed", wrapUp = "Action_WrapUp"
-    case giveMedicine = "Action_GiveMedicine", brush = "Action_BrushCoat", playCatch = "Action_PlayCatch"
-    case spoonFeed = "Action_SpoonFeed", dressWounds = "Action_DressWounds", holdClose = "Action_HoldClose"
-    /// Calling, as a sign of its own, and the country's own word. The plan of the game has both, and the ontology doesn't yet.
-    case call = "Action_Call", countrysWord = "Action_CountrysWord"
-    static let notInTheOntology: [Act] = [.call, .countrysWord]
+/// What a caretaker can do. A test holds these names against ontology/samples. Any other name is as good: each country has an act of its own,
+/// and its data says which.
+public struct Act: RawRepresentable, Codable, Sendable, Hashable, CaseIterable {
+    public let rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+    private init(_ n: String) { rawValue = "Action_" + n }
+    public static let call = Act("Call"), raiseHand = Act("RaiseHand"), praise = Act("Praise"), cuddle = Act("Cuddle"), feed = Act("Feed"), wrapUp = Act("WrapUp"), playCatch = Act("PlayCatch")
+    public static let giveMedicine = Act("GiveMedicine"), brush = Act("BrushCoat"), spoonFeed = Act("SpoonFeed"), dressWounds = Act("DressWounds"), holdClose = Act("HoldClose")
+    public static let allCases = [call, raiseHand, praise, cuddle, feed, wrapUp, playCatch, giveMedicine, brush, spoonFeed, dressWounds, holdClose]
 }
 
 /// Where on the ground a finger was. Life knows only places such as the stream bank; where in it is for whoever draws.
@@ -71,15 +80,26 @@ public struct Spot: Codable, Sendable, Equatable {
 }
 
 /// One thing a player asks for (section 6, Inputs): the same id twice does nothing, and it takes effect at its second or the next that is left.
+/// Flat, so that it reads the same in a save for years.
 public struct Request: Codable, Sendable, Equatable, Identifiable {
-    public enum What: Codable, Sendable, Equatable {
-        /// thing: the kind it is done with. One that lies there is taken, and else a new one.
-        case act(Act, other: ID?, thing: String?, howWell: Double?)
-        case stop(Act)
-        case name(ID, String)
+    public enum Kind: String, Codable, Sendable { case act, stop, name }
+    public let id: Ticket, at: Second, kind: Kind
+    /// What is done or stopped. Nil if it gets a name.
+    public let act: Act?
+    /// Whom it is for. thing: the kind it is done with. which: the very one that was touched. Without it life takes one that lies there, the one in reach
+    /// or the one it loves; whether there can be a new one is life's to say.
+    public let other: EntityID?, thing: String?, which: EntityID?, howWell: Double?
+    public let name: String?, spot: Spot?
+
+    public static func act(_ a: Act, other: EntityID?, thing: String? = nil, which: EntityID? = nil, howWell: Double? = nil, at: Second, spot: Spot? = nil) -> Request {
+        Request(id: Ticket(), at: at, kind: .act, act: a, other: other, thing: thing, which: which, howWell: howWell, name: nil, spot: spot)
     }
-    public let id: UUID, at: Second, what: What, spot: Spot?
-    public init(_ what: What, at: Second, spot: Spot? = nil, id: UUID = UUID()) { self.id = id; self.at = at; self.what = what; self.spot = spot }
+    public static func stop(_ a: Act, other: EntityID?, at: Second, spot: Spot? = nil) -> Request {
+        Request(id: Ticket(), at: at, kind: .stop, act: a, other: other, thing: nil, which: nil, howWell: nil, name: nil, spot: spot)
+    }
+    public static func name(_ n: String, for other: EntityID, at: Second) -> Request {
+        Request(id: Ticket(), at: at, kind: .name, act: nil, other: other, thing: nil, which: nil, howWell: nil, name: n, spot: nil)
+    }
 }
 
 /// Whoever lives the lives. What it saves is its own affair; the game only keeps the bytes.
@@ -95,18 +115,28 @@ public protocol Life: Sendable {
 
 /// Keeps a life beside the main thread, so that catching up on a week never holds up a picture.
 public actor Keeper {
-    private var life: any Life, open: [(request: Request, tries: Int)] = []
+    /// A request without a receipt yet: how often it was asked, and how far life had come then.
+    private struct Open { let request: Request; var tries = 1, asked: Second }
+    private var life: any Life, open: [Open] = []
     /// Requests that were never applied, however often they were asked. There must be none, and whoever sees one should say so aloud.
     public private(set) var lost: [Request] = []
-    public init(_ life: any Life) { self.life = life }
-    public func ask(_ r: Request) { open.append((r, 1)); life.ask(r) }
-    /// Nothing a player asked for gets lost silently: what has no receipt once its second is over is asked again.
+    /// waiting: what had been asked for and not been applied when it was saved.
+    public init(_ life: any Life, waiting: [Request] = []) {
+        var l = life; for r in waiting { l.ask(r) }
+        self.life = l; open = waiting.map { Open(request: $0, asked: l.seen.now) }
+    }
+    public func ask(_ r: Request) { open.append(Open(request: r, asked: life.seen.now)); life.ask(r) }
+    /// Nothing a player asked for gets lost silently: what has no receipt once life has lived through its second is asked again. While life stands
+    /// still, because somebody has set the clock back, it only waits.
     public func live(until s: Second) -> Seen {
-        life.live(until: s); let seen = life.seen; var still: [(request: Request, tries: Int)] = []
-        for o in open where !seen.applied.contains(o.request.id) {
-            if o.request.at >= s { still.append(o) } else if o.tries < 5 { life.ask(o.request); still.append((o.request, o.tries + 1)) } else { lost.append(o.request) }
+        life.live(until: s); let seen = life.seen; var still: [Open] = []
+        for var o in open where !seen.applied.contains(o.request.id) {
+            if seen.now <= max(o.request.at, o.asked) { still.append(o) } else if o.tries < 5 { life.ask(o.request); o.tries += 1; o.asked = seen.now; still.append(o) } else { lost.append(o.request) }
         }
         open = still; return seen
     }
-    public func saved() throws -> Data { try life.saved() }
+    /// One save, with what still waits.
+    public func save(in folder: URL, country: String, choices: Choices) throws {
+        try Saves.write(Save(written: life.seen.now, country: country, choices: choices, waiting: open.map(\.request), life: [UInt8](life.saved())), in: folder)
+    }
 }

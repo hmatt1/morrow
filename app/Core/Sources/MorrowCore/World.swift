@@ -26,6 +26,10 @@ public struct Cast: Sendable {
     var lens = Lens(), body: Body?, props: [Prop] = []
     /// What moves plants aside, and what presses them down: x, z, how wide.
     var push: [SIMD4<Double>] = [], press: [(Double, Double, Double)] = []
+    /// How they feel, how tall they are, and where on their back a bird would sit.
+    var mood = Mood(), tall = 1.0, back = V3.zero
+    /// The blanket hangs on the tree, and nobody has it.
+    var hangs = false
     /// At most so many props are drawn.
     static let most = 6
 }
@@ -39,16 +43,20 @@ public struct World: Sendable {
     private(set) var hour: Double, t = 0.0, wind: Wind, follow = Follow()
     private var tracks: Tracks, planting: Planting, moment: Moment?, first = true, cast = Cast(), chance = Chance(7)
     private var colors: (hour: Double, is: Hour)?, shadeAt: V3?, shadeSun = V3.zero, shade = Columns()
+    /// Rings on the water, and who they come from next. Seeds and birds, and the blanket while it hangs there.
+    private(set) var rings = [SIMD4<Double>](repeating: [0, 0, 9, 0], count: 10), nextRing = 0, air: Air?
+    var cloth: Cloth?
     /// The heath's warmth: how warm each stone is, which one is hot, and waves that run there: x, z, how far they have come, how strong.
     private var warm = [0.8, 0, 0, 0, 0], hot = 0, due: (to: Int, left: Double)?, waves = [SIMD4<Double>(0, 0, 99, 0), SIMD4<Double>(0, 0, 99, 0)], nextWave = 0
 
     public init(_ place: Place, hour: Double = 0) {
         self.place = place; self.hour = hour; wantedHour = hour
         wind = Wind(place.country.wind); tracks = place.tracks; planting = place.planting
+        if place.crust == nil { air = Air() }; cloth = place.line.map { Cloth(from: $0.0, to: $0.1) }
     }
     /// Stands still at that moment.
     public init(_ place: Place, _ m: Moment) {
-        self.init(place, hour: m.hour); moment = m; planting.near = 0 // the web version has no closer blades
+        self.init(place, hour: m.hour); moment = m; air = nil; cloth = nil; planting.near = 0 // the web version has no closer blades
         for _ in 0...Int((m.seconds * 60).rounded()) { wind.step(1 / 60); t += 1 / 60 }
         for i in stride(from: 0, to: m.pressed.count, by: 2) { tracks.set(m.pressed[i], UInt8(m.pressed[i + 1])) }
         wind.push = m.push.map { SIMD4($0) }; cast.props = [.init(kind: "Ball", at: V3(m.ball), turn: Turn(SIMD4(m.turn)), size: m.radius)]; follow.show(m)
@@ -63,15 +71,25 @@ public struct World: Sendable {
     public mutating func shadeIsGone() { shadeAt = nil }
     /// The camera goes there at once, and doesn't follow.
     mutating func again() { first = true }
+    /// Something has touched the water there. Nothing happens where there is none.
+    mutating func ring(_ x: Double, _ z: Double, _ strength: Double) {
+        guard let w = place.water, place.land.y(x, z) < w else { return }; rings[nextRing % 10] = [x, z, 0, strength]; nextRing += 1
+    }
     /// It is that hour at once.
     mutating func at(_ h: Double) { hour = h; wantedHour = h }
     public var eye: Eye { follow.eye }
+    /// For a picture of another breadth.
+    mutating func fit(_ aspect: Double) { follow.fit(aspect) }
 
     public mutating func step(_ dt: Double, _ c: Cast) {
         cast = c; t += dt; hour += clamp(wantedHour - hour, -dt / 3, dt / 3); wind.step(dt)
         for p in c.press { tracks.press(p.0, p.1, p.2, 0.8) }
         tracks.step(dt); wind.push = c.push
         if place.crust != nil { glow(dt) }
+        for i in rings.indices { rings[i].z += dt }
+        air?.step(dt, place.land, wind, round: c.focus, size: c.tall, back: c.back, mood: c.mood, hour: hour)
+        // Only while somebody can see it: nobody knows how a cloth hangs that nobody looks at.
+        if c.hangs, let l = place.line { let q = follow.seen((l.0 + l.1) / 2), w = wind.at(l.0.x, l.0.z); if q.far > 0, q.x > -0.3, q.x < 1.3 { cloth?.step(dt, wind: (w.x * 9, w.z * 9 + 0.6 * sin(t * 1.7))) } }
         follow.look(c.lens, drift: calm ? 0 : 0.14)
         follow.step(dt, .init(at: c.focus, speed: c.speed, heading: c.heading), place.land, near: c.lens.near, side: c.lens.side, instant: first); first = false
     }
@@ -103,11 +121,12 @@ public struct World: Sendable {
         if moment == nil { follow.fit(aspect) }
         if colors?.hour != hour { colors = (hour, place.country.at(hour)) }
         let eye = follow.eye, c = place.country, sun = c.sun(hour); var p = Picture(), f = Frame()
-        let who = cast.focus; p.items = place.solid + props(&f) + place.after; p.plants = planting.look(eye, place.land); p.fresh = planting.taken(); p.tracks = tracks.taken()
+        let hung = moment == nil && cast.hangs ? cloth : nil
+        let who = cast.focus; p.items = place.solid + props(&f) + carried(eye, hung, &p) + place.after; p.plants = planting.look(eye, place.land); p.fresh = planting.taken(); p.tracks = tracks.taken()
         f.hour = colors!.is; f.to_picture = Columns(eye.matrix); f.eye_time = four(eye.at, t); f.sun = four(sun, 0)
         f.ahead = four(eye.back * -1, 0); f.across = four(eye.right * eye.half * eye.aspect, 0); f.upward = four(eye.up * eye.half, 0)
         f.air_clouds = F4(Float(moment?.air ?? c.air[0]), Float(c.air[1]), Float(c.air[2]), Float(c.cloudy))
-        f.drift_world_fear = F4(Float(wind.moved.x * 1.3 + c.shade[0]), Float(wind.moved.z * 1.3 + c.shade[1]), Float(place.land.size), Float(moment?.fearing ?? 0))
+        f.drift_world_fear = F4(Float(wind.moved.x * 1.3 + c.shade[0]), Float(wind.moved.z * 1.3 + c.shade[1]), Float(place.land.size), Float(moment?.fearing ?? cast.mood.fear))
         f.seen = moment.map { F4(SIMD4<Double>($0.seen)) } ?? F4(Float(who.x), Float(who.z), Float(cast.wide), 0.45)
         f.band_disc_pale_go = F4(Float(place.band), Float(place.disc), Float(place.pale), Float(t * 0.0014 + wind.moved.x * 0.0004 + hour * 0.47))
         f.center = F4(Float(place.sky.0), 0, Float(place.sky.1), 0); wind.tell(&f)
@@ -117,12 +136,21 @@ public struct World: Sendable {
         f.to_shade = shade; f.to_own = Columns(Self.cast(whose, sun, own, Self.ownSize))
         f.shade_own = F4(1 / Float(Self.shadeSize), Float(half), 1 / Float(Self.ownSize), Float(own))
         if place.crust != nil { glows(&f) }
+        if moment == nil { let r = rings.map { F4($0) }; f.ring = (r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7], r[8], r[9]) }
         p.frame = f; return p
+    }
+    /// What the air carries, and the blanket in it.
+    private func carried(_ eye: Eye, _ cloth: Cloth?, _ p: inout Picture) -> [Item] {
+        var items: [Item] = []
+        if let cloth { p.cloth = cloth.corners; items.append(Item(.cloth, place.props["Cloth"])) }
+        if let air { p.birds = air.drawnBirds(hour); p.seeds = air.drawnSeeds(eye.at); if !p.birds.isEmpty { items.append(Item(.birds, place.props["Bird"])) }; items.append(Item(.seeds, place.props["Seed"])) }
+        return items
     }
     /// Those in the cast, as the shaders want them, and the list of what to draw for them.
     private func props(_ f: inout Frame) -> [Item] {
         var at = [F4](repeating: .zero, count: Cast.most), turn = [F4](repeating: [0, 0, 0, 1], count: Cast.most), items: [Item] = []
-        for (i, p) in cast.props.prefix(Cast.most).enumerated() {
+        let bird = air?.sat.map { Cast.Prop(kind: "Sitting", at: $0, turn: air!.looks(cast.heading), size: 1) }
+        for (i, p) in (cast.props.prefix(Cast.most - 1) + (bird.map { [$0] } ?? [])).enumerated() {
             guard let mesh = place.props[p.kind] else { continue }
             at[i] = four(p.at, p.size); turn[i] = F4(p.turn.v); items.append(Item(p.kind == "Ball" ? .ball : .prop, mesh, shadow: .living, slot: i))
         }
