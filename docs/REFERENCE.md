@@ -401,7 +401,7 @@ Most founders come of a line. What it gives takes the place of the same block ab
 | `Line_Hark` | Has no eyes, and heard you. | canyon | 6 | 1 | 1 | 2 | 2 |
 | `Line_Hollin` | Tall and slow, with a face somewhere in its hair. | canyon | 1 | 1 | 2 | 2 | 1 |
 | `Line_Huddle` | One large and four small, and all of them are it. | snow | 7 | 1 | 1 | 2 | 2 |
-| `Line_Inkcap` | A ring of toadstools, and they have all turned round. | wood | 10 | 1 | 1 | 0 | 2 |
+| `Line_Inkcap` | A ring of toadstools, and they have all turned round. | wood | 10 | 1 | 1 | 1 | 2 |
 | `Line_Lateen` | Mostly sail, with somebody under it. | tide | 5 | 1 | 1 | 2 | 1 |
 | `Line_Lull` | A flower that walks, and looks out of itself. | marsh | 1 | 1 | 5 | 1 | 1 |
 | `Line_Pall` | Wide above, and far too much leg below. | high | 2 | 1 | 1 | 1 | 2 |
@@ -1263,7 +1263,7 @@ One quantity pushing on another of the same entity, or on its parts. Only emissi
 | `Influence_FirefliesOnStress` | Small lights that keep watch calm it, the more so the less company it has had. They are no company themselves. | `{"cause": "life:Signal_Fireflies", "effect": "life:State_Stress", "strength": -0.01, "strengthPer": "life:Timescale_Minute", "responseCurve": "Linear", "scaledBy": [{"quantity": "life:State_Company", "inverted": true}]}` |
 | `Influence_FirefliesOnTrustfulness` | Whoever grows up with somebody around by day and lights that keep watch by night comes to expect well of everybody. For one that is left alone they do nothing of the kind. | `{"cause": "life:Signal_Fireflies", "effect": "life:Trait_Trustfulness", "strength": 0.1, "strengthPer": "life:Timescale_Hour", "responseCurve": "Linear", "scaledBy": [{"quantity": "life:State_Company"}, {"quantity": "life:Trait_Trustfulness", "inverted": true}]}` |
 | `Influence_GeneOnBodySize` | Some creatures are born to be large, and some small. | `{"cause": "life:Gene_BodyGrowth", "effect": "life:Trait_BodySize", "strength": 0.07, "strengthPer": "life:Timescale_Day", "responseCurve": "Centered"}` |
-| `Influence_GeneOnCoatThickness` | Thick coats run in families. | `{"cause": "life:Gene_CoatGrowth", "effect": "life:Trait_CoatThickness", "strength": 0.024, "strengthPer": "life:Timescale_Day", "responseCurve": "Centered"}` |
+| `Influence_GeneOnCoatThickness` | Thick coats run in families. | `{"cause": "life:Gene_CoatGrowth", "effect": "life:Trait_CoatThickness", "strength": 0.08, "strengthPer": "life:Timescale_Day", "responseCurve": "Centered"}` |
 | `Influence_GeneOnCuriosity` | Some creatures are born inquisitive. That shows as they grow up. From then on it is what they live through that counts. | `{"cause": "life:Gene_NoveltySeeking", "effect": "life:Trait_Curiosity", "strength": 0.08, "strengthPer": "life:Timescale_Day", "responseCurve": "Centered", "onlyWhen": [{"circumstance": "life:Circumstance_NotGrown"}]}` |
 | `Influence_GeneOnEarLength` | Ears follow the family, but only grow on spare food. | `{"cause": "life:Gene_EarGrowth", "effect": "life:Channel_Length", "strength": 0.17, "strengthPer": "life:Timescale_Day", "responseCurve": "Linear", "where": [{"growsFrom": "life:Region_Crown"}], "onlyWhen": [{"quantity": "life:State_Energy", "atLeast": 0.6}]}` |
 | `Influence_GeneOnJoining` | In some families skin grows between the parts. | `{"cause": "life:Gene_Webbing", "effect": "life:Channel_Joining", "strength": 0.21, "strengthPer": "life:Timescale_Day", "responseCurve": "Linear"}` |
@@ -1377,7 +1377,7 @@ Founders who are plainly of one kind and yet not the same, such as those who are
 | `Line_Hark` | Has no eyes, and heard you. | canyon | 6 | 1 | 1 | 2 | 2 |
 | `Line_Hollin` | Tall and slow, with a face somewhere in its hair. | canyon | 1 | 1 | 2 | 2 | 1 |
 | `Line_Huddle` | One large and four small, and all of them are it. | snow | 7 | 1 | 1 | 2 | 2 |
-| `Line_Inkcap` | A ring of toadstools, and they have all turned round. | wood | 10 | 1 | 1 | 0 | 2 |
+| `Line_Inkcap` | A ring of toadstools, and they have all turned round. | wood | 10 | 1 | 1 | 1 | 2 |
 | `Line_Lateen` | Mostly sail, with somebody under it. | tide | 5 | 1 | 1 | 2 | 1 |
 | `Line_Lull` | A flower that walks, and looks out of itself. | marsh | 1 | 1 | 5 | 1 | 1 |
 | `Line_Pall` | Wide above, and far too much leg below. | high | 2 | 1 | 1 | 1 | 2 |

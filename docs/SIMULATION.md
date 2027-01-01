@@ -554,7 +554,9 @@ A body is the species' core with parts on it. No mutation touches the regions of
   counts as two and fits in whole or not at all. With the first that doesn't fit in mostParts it ends. After that no part comes or goes.
   The saved body is the truth and is never grown again.
 - **Measures.** A part has the channels its sprout names, each from the `startingLevel` which that level of its sprout gives, or else from its
-  channel's. So a newborn's eyes are wide from its first day, and no leg is. A start goes along with its sprout wherever that is passed on,
+  channel's. So a newborn's eyes are wide from its first day, and no leg is. **Whoever hatches has a face:** in one and the same
+  block every line has eyes in the middle of its head that begin wide (a Width of 0.45 to 0.7), or without eyes a mouth that begins as a broad
+  smile, and nothing else there begins larger than a nub. What is eerie about somebody comes as it grows. A start goes along with its sprout wherever that is passed on,
   copied or grafted, and no mutation changes it. A measure moves as a state does (section 6), with the sprout's level as its rest, the
   channel's half-life, and the pushes on it. Only the time is cut: h x plasticity instead of h.
 - **Directions.** A part whose sprout names none goes none: it has no evidence, and nothing of it is suppressed. In any other evidence
@@ -1356,7 +1358,8 @@ A write-once component with several writers (Death, Gone, Hatching, Portraits, T
   by one that something teaches: inverted, one that nobody can ever have would always count in full.
 - Inheritance: addresses unique in a block, and the same thing in every species, every line and every genome of a story; a line has the body
   itself where its species has it; sprouts attached to
-  something, without circles; founders within their limits and on regions that take parts; one window for all directions. Where a sprout's
+  something, without circles; founders within their limits and on regions that take parts; a face for whoever hatches, of any line and after any number of
+  generations as long as no mutation takes it; one window for all directions. Where a sprout's
   measures start is as it was in whatever it comes from.
 - Life: Character never locks, and something can push it each way after its window; nature and nurture for body traits, channels and
   directions; eggs can hatch with only what reaches an egg; no unreachable action, circumstance, reading or signal; every relief directly

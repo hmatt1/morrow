@@ -69,6 +69,7 @@ STAGES: list[tuple[str, list[Check]]] = [
             occasions.check_dates,
             structure.check_ages,
             inheritance.check_founders,
+            inheritance.check_newborns_have_a_face,
             inheritance.check_mutations,
             inheritance.check_shared_among,
             inheritance.check_circles_of_color,

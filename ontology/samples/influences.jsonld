@@ -228,7 +228,7 @@
     {
       "@id": "life:Influence_GeneOnCoatThickness", "@type": "InfluenceDefinition",
       "summary": "Thick coats run in families.",
-      "cause": "life:Gene_CoatGrowth", "effect": "life:Trait_CoatThickness", "strength": 0.024, "strengthPer": "life:Timescale_Day",
+      "cause": "life:Gene_CoatGrowth", "effect": "life:Trait_CoatThickness", "strength": 0.08, "strengthPer": "life:Timescale_Day",
       "responseCurve": "Centered"
     },
     {
