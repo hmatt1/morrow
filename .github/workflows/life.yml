@@ -3,6 +3,7 @@ name: Life
 
 on:
   push:
+    branches: [main, game]     # where everything comes together; another branch by hand
     paths: ["app/Life/**", "app/Core/**", "app/Beasts/**", ".github/workflows/life.yml"]
   workflow_dispatch:
 

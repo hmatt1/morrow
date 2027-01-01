@@ -41,6 +41,6 @@ private final class Depth: @unchecked Sendable {
             default: var w = World(Place.make("wood"), hour: 0.5); _ = w.still(1)
             }
         }
-        print("STACK", what, kb, "KB"); fflush(stdout); #expect(kb < Self.most, "\(what) takes \(kb) KB")
+        print("STACK", what, kb, "KB"); fflush(nil); #expect(kb < Self.most, "\(what) takes \(kb) KB")
     }
 }

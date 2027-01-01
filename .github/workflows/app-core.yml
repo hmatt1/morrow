@@ -3,11 +3,16 @@ name: App core
 
 on:
   push:
+    branches: [main, game]     # where everything comes together; another branch by hand
     paths: ["app/Core/**", "app/Morrow/Look.h", "ontology/samples/*.jsonld", ".github/workflows/app-core.yml"]
   workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  group: app-core-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   core:

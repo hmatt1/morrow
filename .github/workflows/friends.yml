@@ -3,11 +3,16 @@ name: Friends
 
 on:
   push:
+    branches: [main, game]     # where everything comes together; another branch by hand
     paths: ["app/Friends/**", "ontology/samples/**", ".github/workflows/friends.yml"]
   workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  group: friends-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   friends:
