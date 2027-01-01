@@ -94,6 +94,24 @@ struct Canyon: Scenery {
     mutating func ring(_ x: Double, _ z: Double, _ k: Double, _ land: Land) -> Bool { guard land.y(x, z) < Self.level - 0.01 else { return false }; rings.add(x, z, k); return true }
     mutating func happen(at p: V3, way: Double?, _ a: Around) { mine = 6; if a.fear < 0.35 { call(); wait(7.6) } else { quiet = 9 } }
 
+    /// Nothing but stone as far as one sees: whatever isn't ledge, river or sky is a wall, or the tower.
+    func wall(_ o: V3, _ d: V3) -> V3? {
+        var t = 1.0; while t < 230 {
+            let q = o + d * t, l = Self.across(Self.left, q.z), e = Self.across(Self.edge, q.z); if q.y < Self.floor { return nil }
+            if let s = stands, hypot(q.x - s.x, q.z - s.z) < 1.1, q.y < s.y + 1.5 { return q }
+            if q.y < 0, q.x > l, q.x < e, q.y > -0.6 { return nil }; if q.x < l || q.x > Self.across(Self.right, q.z) || q.x < e && q.y < 0 { return o + d * (t - 0.3) }
+            t += max(0.25, t * 0.015)
+        }
+        return nil
+    }
+    /// One knocks at it. That runs along the stone, comes back from the other side, and then somebody else has heard it, too.
+    mutating func down(_ p: V3, on: Beneath, _ a: Around) {
+        guard on == .wall else { return }; say(p, nil, much: 1, quick: 8, more: 1.4); mine = 8; soon.removeAll { if case .other = $0.what { true } else { false } }; soon.append((0.95, .other))
+        if third <= 0, !soon.contains(where: { if case .third = $0.what { true } else { false } }) { wait(2.7) }
+    }
+    /// What there was to do was done when the finger came down. Life is told that somebody has called.
+    mutating func touch(_ thing: Int, _ a: Around) -> Bool { thing == World.wall }
+
     /// How far off it stands depends on how near we are, for the picture is always as wide as whoever lives here. As high as the eye, or a little lower.
     static func tower(from e: Eye, _ near: Double) -> V3 {
         let d = min(34, near * 2.1 + 11), tip = atan2(e.back.y, (e.back.x * e.back.x + e.back.z * e.back.z).squareRoot())

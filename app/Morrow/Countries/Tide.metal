@@ -6,6 +6,7 @@
 struct TideTold {
     float4x4 to_mirror;
     float4 sea;
+    float4 lap;
     float4 pool[4];
     float4 dry, off;
     float4 moon;
@@ -75,11 +76,14 @@ fragment half4 shore(OnShore in [[stage_in]], constant Frame &f [[buffer(1)]], c
     float2 P = in.at.xz, uv = P / f.drift_world_fear.z + 0.5f; float4 L = land.sample(once, uv); float press = tracks.sample(once, uv).x, time = f.eye_time.w; float3 n = normalize(in.normal), from = normalize(f.eye_time.xyz - in.at);
     Shore s; s.p = P; s.n0 = soft(noise, P * float2(0.8f, 2.1f)); s.n1 = soft(noise, P * float2(2.6f, 6.0f) + 9.0f); s.high = L.x; s.steep = max(length(L.yz), 0.010f); s.far = length(in.at - f.eye_time.xyz); s.level = surface_at(w, P); s.pool = s.level > w.sea.x + 0.0001f;
     if (!s.pool) s.level += 0.010f * sin(time * 0.75f + P.y * 0.4f + s.n0 * 5.0f) + 0.004f * sin(time * 1.9f + P.x * 0.7f);
+    // One wave that comes up to a finger: a sheet of water over the sand, thinner toward its edge, and where it has been the sand stays wet for a while.
+    float curve = 0.26f * (s.n0 - 0.5f) - 0.07f * min((P.x - w.lap.x) * (P.x - w.lap.x), 40.0f) - P.y; bool low_ = L.x < 0.15f, lapped = low_ && w.lap.z + curve > 0.0f;
+    if (w.lap.w > 0.0f && low_ && w.lap.y + curve > 0.0f) s.level = max(s.level, L.x + (0.004f + 0.05f * ramp(0.0f, 1.7f, w.lap.y + curve)) * w.lap.w);
     // Sand: pale where it is dry, and striped by the water that has run over it.
     half3 root = color(f.hour.root), root2 = color(f.hour.root2); float stripes = step(0.66f, soft(noise, P * float2(0.9f, 5.5f)) * 0.65f + soft(noise, P * float2(2.4f, 12.0f) + 3.0f) * 0.35f) * step(s.far, 13.0f), damp = step(s.high, w.sea.y + 0.035f + 0.03f * s.n0);
     half3 a = mix(color(f.hour.ground), color(f.hour.flash), half(step(0.1f + 0.05f * s.n0, s.high) * step(s.high, 0.9f))), b = mix(color(f.hour.ground2), root2, half(damp)); a = mix(a, root, half(max(damp, stripes * 0.55f))); a = mix(a, mix(root, root2, 0.55h), half(step(0.34f, press)));
     float rim = 9.0f; for (int i = 0; i < 4; i++) rim = min(rim, abs(length((P - w.pool[i].xy) * float2(1.0f, 1.1f)) / w.pool[i].z - 1.1f));
-    bool stony = rim <= 0.17f + 0.12f * (s.n0 - 0.5f) && s.high <= 0.16f, wet = s.level > s.high, film = !stony && s.high + 0.012f * (s.n1 - 0.5f) <= w.sea.y && press <= 0.3f;
+    bool stony = rim <= 0.17f + 0.12f * (s.n0 - 0.5f) && s.high <= 0.16f, wet = s.level > s.high, film = !stony && (lapped || s.high + 0.012f * (s.n1 - 0.5f) <= w.sea.y) && press <= 0.3f;
     if (stony) { half low = half(step(s.high, s.level + 0.05f)); a = mix(color(w.rock), color(w.weed), low); b = mix(color(w.rock2), color(w.weed2), low); }
     float soften = fwidth(from.y) + 0.002f, graze = ramp(0.34f, 0.05f, from.y); float2 push = float2((step(0.58f, s.n1) - 0.5f) * 0.012f + L.y * 0.05f, 0.0f);
     if (wet) { a = water_color(f, w, noise, mirror, s, in.at, graze, push, soften); b = mix(a, color(f.hour.water) * 0.8h, 0.42h); }

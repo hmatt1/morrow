@@ -19,7 +19,7 @@ import Testing
     }
     /// Shapes of whole triangles, not too many, with marks the shader knows. `There.tell` has room for so many kinds.
     @Test(arguments: ids) func howItIsCut(_ id: String) {
-        let d = Dwelling.of(id); #expect(d.guests.count <= There.sets - 3)
+        let d = Dwelling.of(id); #expect(d.guests.count + (d.heads.isEmpty ? 0 : 1) <= There.sets - 3)
         for g in d.guests { let m = g.mesh; #expect(m.indices.count % 3 == 0 && m.indices.count / 3 < 2200 && !m.indices.isEmpty, "\(g.kind) \(m.indices.count / 3)"); #expect(m.vertices.allSatisfy { $0.x.isFinite && $0.ny.isFinite && length($0.p) < 3 && $0.r >= 0 && $0.r <= 4 && $0.b >= 0 && $0.b <= 6 }, "\(g.kind)"); #expect(g.tones.count == 3 && g.idea.split(separator: " ").count <= 12) }
         var t = there(id); t.tell([], anew: true); let p = made[id] ?? Self.wind; var drawn = Setting.Drawn(), f = Frame(); if made[id] != nil || id == "wind" { t.tell(around(id), p.country, &drawn, &f); #expect(drawn.told.count == 6 + There.sets * There.tones * 2 && drawn.lists.count + Finger(d.soil).lists().count == p.there().pieces.count) }
     }
@@ -119,7 +119,8 @@ import Testing
     /// A portrait shows a day of its own, and not the rain of this one.
     @Test func portraitsHaveNoWeather() {
         let (e, _) = scene("wind", "PlaceKind_Clearing") { $0.happenings = [gives("Happening_Rain", "", "Signal_Rain", 0.5)]; $0.things.append(Thing(id: 50, kind: "ThingKind_Butterfly", place: "PlaceKind_Clearing")) }; var now = e; #expect(now.picture(0.46).guests!.lists.filter { !$0.isEmpty }.count >= 2)
-        #expect(e.portrait(nil, place: "PlaceKind_Clearing", hour: 0, aspect: 1).0.guests!.lists.allSatisfy { $0.isEmpty })
+        // Only the seed heads are there, which belong to the country: the last list before the two of a finger.
+        let l = e.portrait(nil, place: "PlaceKind_Clearing", hour: 0, aspect: 1).0.guests!.lists; #expect(l.indices.allSatisfy { l[$0].isEmpty != ($0 == l.count - 3) })
     }
     /// Rain that was there before anybody looked is there at once, and its sky over the country; later rain comes slowly, and goes.
     @Test func itRains() {

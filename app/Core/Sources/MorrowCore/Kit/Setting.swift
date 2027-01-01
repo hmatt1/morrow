@@ -109,6 +109,9 @@ struct Around: Sendable {
 /// What a country leaves on its ground by itself, besides the footprints there are everywhere: worn along a way, pressed down, or all that is worn gone.
 enum Tread: Sendable { case wear([(Double, Double)], Double), press(Double, Double, Double, Double), forget }
 
+/// What a finger has come down on.
+enum Beneath: Sendable { case ground, water, wall }
+
 /// What happens in a country, and nowhere else. Arithmetic alone: it says what is to be seen, and never what somebody does about it.
 protocol Scenery: Sendable {
     /// As it was in one moment of the web version: what chance and a creature had brought about by then.
@@ -122,6 +125,10 @@ protocol Scenery: Sendable {
     func water(_ x: Double, _ z: Double) -> Double?
     /// Something has touched it there. It knows where its water is, and says whether there are rings now.
     mutating func ring(_ x: Double, _ z: Double, _ strength: Double, _ land: Land) -> Bool
+    /// A finger has come down there, and the country does what only it does. At once: nobody has asked life yet.
+    mutating func down(_ p: V3, on: Beneath, _ a: Around)
+    /// Where somebody looks at what stands upright in it and isn't land, such as the walls of a canyon: from a place along a way. Nil if the land or the sky is before it.
+    func wall(_ from: V3, _ way: V3) -> V3?
     /// A finger has drawn from one place to another, so wide, or has only come down there.
     mutating func line(_ from: V3, _ to: V3, _ wide: Double)
     /// What its shaders are told, its lists, and its small lights.
@@ -155,6 +162,8 @@ extension Scenery {
     func water(_ x: Double, _ z: Double) -> Double? { nil }
     mutating func ring(_ x: Double, _ z: Double, _ strength: Double, _ land: Land) -> Bool { false }
     mutating func line(_ from: V3, _ to: V3, _ wide: Double) {}
+    mutating func down(_ p: V3, on: Beneath, _ a: Around) {}
+    func wall(_ from: V3, _ way: V3) -> V3? { nil }
     func washes(_ land: Land) -> ((Double, Double) -> Double)? { nil }
     var mirrors: Double? { nil }
     var news: String? { nil }

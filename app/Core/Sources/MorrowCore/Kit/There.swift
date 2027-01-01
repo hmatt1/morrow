@@ -70,6 +70,8 @@ struct Dwelling: Sendable {
     /// Grass or moss grows there, and makes way for what lies in it.
     var grows = false
     var climate = Climate()
+    /// Seed heads that stand there: x, z, and how tall.
+    var heads: [(x: Double, z: Double, size: Double)] = []
     /// What its ground gives to a finger.
     var soil: Turf { .of(id) }
 
@@ -107,7 +109,7 @@ struct There: Scenery {
         /// How much larger or smaller than usual it is: a nest is made by whoever lives there, and as large as they are. 0: nobody has looked yet.
         var fits = 0.0
     }
-    private(set) var all: [Visit] = [], weather: Weather
+    private(set) var all: [Visit] = [], weather: Weather, heads: Heads
     let dwelling: Dwelling
     private let land: Land, corners: [String: Place.Corner], blocks: [V3], side: Double
     /// The places that are in this country. Life tells of all ten at once.
@@ -117,7 +119,7 @@ struct There: Scenery {
 
     /// Whether one sees from where one looks there what lies at a place, or rock is before it.
     private let sees: @Sendable (V3, V3) -> Bool
-    init(_ d: Dwelling, _ p: Place) { sees = { a, b in p.hides(a, [b]) == 0 }; dwelling = d; land = p.land; corners = p.spots; blocks = p.blocks; side = p.side; weather = Weather(d)
+    init(_ d: Dwelling, _ p: Place) { sees = { a, b in p.hides(a, [b]) == 0 }; dwelling = d; land = p.land; corners = p.spots; blocks = p.blocks; side = p.side; weather = Weather(d); heads = Heads(d.heads, p.land)
         let own = Nature.all.homes[d.id].map { Set($0.places.keys) } ?? [], others = Set(Nature.all.homes.values.flatMap(\.places.keys)); places = own.union(Set(p.spots.keys).subtracting(others))
     }
 
@@ -179,6 +181,12 @@ struct There: Scenery {
         return ground(best, g)
     }
 
+    func under(_ near: (V3) -> Double, _ on: Spot?) -> Int? { heads.under(near) }
+    mutating func touch(_ thing: Int, _ a: Around) -> Bool { heads.told(thing) }
+    /// A finger bursts one. Nil: there was nothing on it any more.
+    mutating func burst(_ i: Int, _ way: V3) -> V3? { guard heads.all[i].full else { return nil }; let p = heads.all[i].top; heads.burst(i, way, by: true); return p }
+    mutating func flown() -> [(at: V3, way: V3)] { heads.taken() }
+
     /// The weather is there at once, for a picture of it.
     mutating func settle() { weather.settle() }
 
@@ -187,7 +195,7 @@ struct There: Scenery {
     mutating func stand(_ here: [String: [[Double]]]) {}
     mutating func happen(at p: V3, way: Double?, _ a: Around) {}
     mutating func step(_ a: Around) {
-        t += a.dt; for i in rings.indices { rings[i].z += a.dt }; weather.step(a, land, dwelling); nose = a.at + V3(sin(a.heading), 0, cos(a.heading)) * a.nose
+        t += a.dt; for i in rings.indices { rings[i].z += a.dt }; weather.step(a, land, dwelling); heads.step(a); nose = a.at + V3(sin(a.heading), 0, cos(a.heading)) * a.nose
         for i in all.indices {
             var v = all[i]; let g = dwelling.guests[v.kind], near = length(V3(nose.x - v.at.x, 0, nose.z - v.at.z)); v.age += a.dt; v.since += a.dt; if v.fits == 0 { v.fits = g.living == .built ? clamp(a.size * 1.3, 0.5, 1.25) : 1 }
             // Somebody who comes running is the same to it as somebody who leaps.
@@ -314,10 +322,11 @@ struct There: Scenery {
         func pair(_ s: (String, String), _ glow: Double) -> [F4] { [s.0, s.1].map { $0.hasPrefix("#") ? row(weather.tint(light($0), hour: a.hour), glow) : row(c.color($0, a.hour), glow > 0 ? glow : 0.3) } }
         var tones = [F4](repeating: .zero, count: Self.sets * Self.tones * 2); func put(_ i: Int, _ l: [(String, String)], _ glows: Set<Int>) { for (k, s) in l.enumerated() { let p = pair(s, glows.contains(k) ? 1 : 0); tones[(i * Self.tones + k) * 2] = p[0]; tones[(i * Self.tones + k) * 2 + 1] = p[1] } }
         let ink = [("#201a2e", "#201a2e"), ("#fff8ea", "#fff8ea")]; for (i, g) in dwelling.guests.enumerated() { put(i, g.tones + ink, g.glows.union([3, 4])) }
+        if !dwelling.heads.isEmpty { put(dwelling.guests.count, Heads.tones, []) }
         if let b = dwelling.climate.carries { put(Self.sets - 2, b.tones, []) }; let soil = dwelling.soil; put(Self.sets - 3, soil.tones + [("cloud", "water2")], soil.glows ? [0, 1] : [])
         d.told = weather.told(a, c) + tones; d.lists = dwelling.guests.indices.map { k in all.filter { $0.kind == k && $0.shows > 0.001 }.flatMap { rows($0, Double(k)) } }
         d.lists.append(rings.filter { $0.z < 1.6 && $0.w > 0 }.flatMap { r in let y = dwelling.water(r.x, r.y) ?? land.y(r.x, r.y); return [row(V3(r.x, y + 0.012, r.y), 0.08 + r.z * 0.34 * r.w), F4(0, 0, 0, 1), .zero, F4(Float(Self.sets - 1), 1, 0, 0)] })
-        d.lists += weather.lists(a); weather.change(&f, a)
+        d.lists += weather.lists(a); weather.change(&f, a); if !dwelling.heads.isEmpty { d.lists.append(heads.rows(dwelling.guests.count, a.eye.at)) }
     }
     /// Four rows each: where and how large; its turn; its joints; which tones are its own.
     private func rows(_ v: Visit, _ k: Double) -> [F4] {
@@ -333,7 +342,7 @@ extension Place {
         let d = Dwelling.of(country.id); var s = Setting(There(d, self)), lists = 0
         func each(_ m: Mesh, _ w: Way, shadow: Item.Shadow = .none, mirrored: Bool = false) { s.pieces.append(Piece(w, .each(mesh: s.meshes.count, list: lists, rows: 4), shadow: shadow, mirrored: mirrored)); s.meshes.append(m); lists += 1 }
         for g in d.guests { each(g.mesh, There.way, shadow: g.living == .swims ? .none : .living, mirrored: g.living != .swims) }
-        each(.hoop, There.way); Weather.pieces(d, each); Finger.pieces(each); return s
+        each(.hoop, There.way); Weather.pieces(d, each); if !d.heads.isEmpty { each(.clock, There.way) }; Finger.pieces(each); return s
     }
 }
 extension Mesh {

@@ -9,8 +9,8 @@ public struct Own: Sendable, Equatable {
     public var much, level: Double, count, who: Int
     /// Weather, which comes to every country: how hard it rains and snows, 0 to 1, and how often the sky has turned light from lightning.
     public var rain = 0.0, snow = 0.0, claps = 0
-    /// A finger: how often it has come down, on what (`Turf.Kind`), and how much it brushes along, 0 to 1.
-    public var taps = 0, soil = 0, brush = 0.0
+    /// A finger: how often it has come down and on what the last time, on what it is now (`Turf.Kind`), and how much it brushes along there, 0 to 1.
+    public var taps = 0, struck = 0, soil = 0, brush = 0.0
     public init(much: Double = 0, level: Double = 0.5, count: Int = 0, who: Int = 0) { self.much = much; self.level = level; self.count = count; self.who = who }
 }
 /// Scenery that has something to be heard. Whoever doesn't say so sounds as its list says, and nothing happens in it.
