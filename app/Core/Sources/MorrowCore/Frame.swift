@@ -48,18 +48,21 @@ public struct Frame: Sendable {
     public var lamp = (F4.zero, F4.zero, F4.zero, F4.zero, F4.zero, F4.zero), lamp_color = (F4.zero, F4.zero, F4.zero, F4.zero, F4.zero, F4.zero)
     /// The heath: its flat stones with how warm they are, two waves of warmth, and the calm round somebody afraid.
     public var warm = (F4.zero, F4.zero, F4.zero, F4.zero, F4.zero), wave = (F4.zero, F4.zero), calm = F4.zero
-    /// The ball: where it is and how large, and its turn.
-    public var ball = F4.zero, ball_turn = F4(0, 0, 0, 1)
+    /// Things that move: where they are and how large, and their turns. A ball, an apple, a blanket.
+    public var prop = (F4.zero, F4.zero, F4.zero, F4.zero, F4.zero, F4.zero), prop_turn = (F4.zero, F4.zero, F4.zero, F4.zero, F4.zero, F4.zero)
+    /// Somebody: where they stand and which way they face, and between which two poses they are, how far, and how open their eyes are.
+    public var body = F4.zero, body_pose = F4.zero
 }
 
 /// A kind of surface: each has one way to be drawn.
-public enum Surface: Int, Sendable, CaseIterable { case windGround, heathGround, ridge, paper, crown, water, ball, grass, sky, clouds }
+public enum Surface: Int, Sendable, CaseIterable { case windGround, heathGround, ridge, paper, crown, water, ball, grass, sky, clouds, prop, body }
 
 /// Something to be drawn. What it is made of lies in the place's `meshes`; plants, sky and clouds have none.
 public struct Item: Sendable {
     public enum Shadow: Sendable { case none, still, living }
-    public let surface: Surface, mesh: Int?, shadow: Shadow
-    init(_ surface: Surface, _ mesh: Int? = nil, shadow: Shadow = .none) { self.surface = surface; self.mesh = mesh; self.shadow = shadow }
+    /// slot: which of the frame's props it is.
+    public let surface: Surface, mesh: Int?, shadow: Shadow, slot: Int
+    init(_ surface: Surface, _ mesh: Int? = nil, shadow: Shadow = .none, slot: Int = 0) { self.surface = surface; self.mesh = mesh; self.shadow = shadow; self.slot = slot }
 }
 
 /// One picture, ready to be drawn by whoever can.

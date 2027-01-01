@@ -2,6 +2,7 @@
 //
 //   node app/tools/web.mjs data <looks>                 countries.json and moments.json for the app, numbers.json for the tests, and the
 //                                                       moments as pictures into app/tools/moments, without what Step 1 leaves out
+//   node app/tools/web.mjs elsewhere <looks>            only elsewhere.json: what the page of the other countries shows of each
 //   node app/tools/web.mjs against <looks> <folder>     pictures from the app (the artifact of ios.yml) against those
 //
 // <looks> is the folder of the web version, with its node_modules. Step 1 has no creature, so golden.mjs --against finds a hole where it
@@ -24,7 +25,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const [verb, where, folder] = process.argv.slice(2), app = dirname(dirname(fileURLToPath(import.meta.url))), kept = join(app, 'tools', 'moments');
-if (!['data', 'against'].includes(verb) || !where || (verb === 'against' && !folder)) { console.log(readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(0, 24).join('\n')); process.exit(2); }
+if (!['data', 'elsewhere', 'against'].includes(verb) || !where || (verb === 'against' && !folder)) { console.log(readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(0, 24).join('\n')); process.exit(2); }
 const looks = resolve(where), need = createRequire(join(looks, 'package.json')), W = 1179, H = 2556;
 /** country, who the camera looks at, hour, seconds, more: names as in golden.mjs. */
 const MOMENTS = [['wind', 'pip', 0, 6], ['wind', 'umber', 0.5, 6], ['wind', 'hark', 1, 6, 'mood=afraid'], ['heath', 'whisk', 0, 6], ['heath', 'trestle', 1, 6]];
@@ -75,8 +76,14 @@ if (verb === 'against') {
   console.log(bad ? `${bad} to look at; off-*.png in ${from} says where` : 'fine'); process.exitCode = bad ? 1 : 0;
 }
 
+const resources = join(app, 'Core', 'Sources', 'MorrowCore', 'Resources');
+if (verb === 'data' || verb === 'elsewhere') {
+  const all = JSON.parse(readFileSync(join(looks, 'wild', 'data', 'countries.json'), 'utf8')), still = (v) => (v && typeof v === 'object' && 'changes' in v ? v.changes : v);
+  writeFileSync(join(resources, 'elsewhere.json'), json(all.map((c) => { const h = [c.hours.day, c.hours.dusk, c.hours.night][Math.round((c.hour ?? 0) * 2)]; return { id: c.id, name: c.name, line: still(c.line), colors: Object.fromEntries(['sky', 'low', 'far', 'ground', 'ground2', 'disc', 'cloud'].map((n) => [n, h[n]])) }; })));
+}
+
 if (verb === 'data') {
-  const { build } = need('esbuild'), resources = join(app, 'Core', 'Sources', 'MorrowCore', 'Resources'), tests = join(app, 'Core', 'Tests', 'MorrowCoreTests'); for (const d of [resources, tests, kept]) mkdirSync(d, { recursive: true });
+  const { build } = need('esbuild'), tests = join(app, 'Core', 'Tests', 'MorrowCoreTests'); for (const d of [resources, tests, kept]) mkdirSync(d, { recursive: true });
   const out = await build({ stdin: { contents: `export { default as wind } from './wild/countries/wind/index.js'; export { default as heath } from './wild/countries/heath/index.js'; export { Paint } from './wild/kit/paint.js'; export { Wind, hash } from './wild/kit/wind.js'; export { random, wander, Spring } from './base/motion.js'; export { rough, hills } from './base/land.js'; export { Follow } from './base/follow.js'; export { blades } from './wild/kit/plants.js'; export * as THREE from 'three';`, resolveDir: looks }, bundle: true, format: 'esm', platform: 'node', write: false, logLevel: 'error' });
   const tmp = join(tmpdir(), `morrow-web-${process.pid}.mjs`); writeFileSync(tmp, out.outputFiles[0].text); const A = await import(pathToFileURL(tmp).href); rmSync(tmp); const { THREE } = A;
   // The two countries as data, as wild/tools/apart.mjs writes them, but only what the app reads.

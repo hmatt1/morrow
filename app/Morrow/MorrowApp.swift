@@ -1,8 +1,8 @@
-// The screen of the test app. Words lie over the picture, small, and a tap hides them.
+// The screen: the world from edge to edge, words in its sky, a few to touch at its lower edge, and the earth that can be pulled up from below.
 import MorrowCore
 import SwiftUI
 
-/// Launch arguments, for the workflow: -moments, or -country heath -hour 1 -bare.
+/// Launch arguments, for the pictures the workflow takes: -moments, or -hour .5 -do touch,give -page days -words.
 enum Asked {
     private static let all = ProcessInfo.processInfo.arguments
     static func has(_ n: String) -> Bool { all.contains("-" + n) }
@@ -17,126 +17,101 @@ enum Asked {
     }
 }
 
-private struct Stage: UIViewRepresentable {
-    let game: Game
-    func makeUIView(context: Context) -> StageView { StageView(game) }
-    func updateUIView(_ view: StageView, context: Context) {}
-}
-
 struct Play: View {
-    @State private var game = Game()
-    @State private var sheet: Sheet?
+    @State private var game = Game(hour: Asked.value("hour").flatMap(Double.init) ?? 0)
+    /// How far a finger has pulled the earth up or down, in points.
+    @State private var pulled: CGFloat = 0
+    /// The page that is seen while it goes away, too.
+    @State private var last = Page.who
     @Environment(\.scenePhase) private var phase
-    enum Sheet: String, Identifiable { case change, results, slower; var id: String { rawValue } }
+    @Environment(\.accessibilityReduceMotion) private var still
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    private var ink: Ink { Ink(game.hour) }
+    private var shown: Bool { game.ready && game.shown && game.page == nil }
 
     var body: some View {
-        ZStack {
-            Stage(game: game).ignoresSafeArea()
-            if let t = game.trouble { Text(t).padding().background(.thinMaterial).padding() }
-            if !game.bare || game.loading { words }
-            if let r = game.run { waiting(r) }
-        }
-        .foregroundStyle(ink).statusBarHidden().persistentSystemOverlays(.hidden)
-        .task {
-            var c = Choice(); if let v = Asked.value("country") { c.country = v }; if let v = Asked.value("hour").flatMap(Double.init) { c.hour = v }
-            game.begin(c); if Asked.has("bare") { game.bare = true }
-        }
-        .onChange(of: phase) { _, now in if now == .active { game.back() } else if now == .background || game.run == nil { game.left() } }
-        .onChange(of: game.results.first?.id) { _, now in if now != nil { sheet = .results } }
-        .onChange(of: game.slowerWords) { _, now in if now != nil { sheet = .slower } }
-        .sheet(item: $sheet) { s in
-            NavigationStack {
-                switch s {
-                case .change: Change(game: game)
-                case .results: Results(results: game.results)
-                case .slower: Said(title: "A slower phone", words: game.slowerWords ?? "")
+        GeometryReader { space in
+            let high = space.size.height + space.safeAreaInsets.top + space.safeAreaInsets.bottom, top = space.safeAreaInsets.top + 86
+            ZStack(alignment: .top) {
+                ink.halo.ignoresSafeArea()
+                Stage(game: game).ignoresSafeArea()
+                foot.opacity(shown ? 1 : 0).animation(.easeInOut(duration: 0.9), value: shown)
+                VStack(spacing: 0) { sky; Spacer(minLength: 0) }.opacity(shown ? 1 : 0).animation(.easeInOut(duration: game.page == nil ? 0.9 : 0.25), value: shown)
+                VStack(spacing: 0) { Spacer(minLength: 0); hand.opacity(shown ? 1 : 0).animation(.easeInOut(duration: 0.5), value: shown) }
+                if game.page != nil { // the strip of world above the earth: a touch there goes back to it
+                    Color.clear.contentShape(Rectangle()).frame(height: top).ignoresSafeArea().onTapGesture { close() }.accessibilityHidden(true)
                 }
-            }.presentationDetents(s == .change ? [.medium, .large] : [.large])
-        }
-    }
-    private var ink: Color { game.choice.hour < 0.3 ? Color(red: 0.07, green: 0.25, blue: 0.28) : game.choice.hour < 0.75 ? Color(red: 0.29, green: 0.12, blue: 0.2) : Color(red: 1, green: 0.93, blue: 0.73) }
-
-    private var words: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(game.loading ? "The grass is growing." : game.slower.map { "As if it were \($0.work) pictures. \(Slower.each * 3 - $0.spent) s left." } ?? "Tap to hide this.").font(.system(size: 21, design: .serif).italic())
-            Text(game.numbers).font(.system(size: 14, design: .serif)).monospacedDigit()
-            Spacer()
-            HStack {
-                word("Ten minutes") { game.start() }
-                word("Slower phone") { game.startSlower() }
-                word("Change") { sheet = .change }
-                word("Results") { sheet = .results }
-            }.foregroundStyle(Color(red: 1, green: 0.96, blue: 0.86)).shadow(color: .black.opacity(0.55), radius: 3)
-        }.padding(.horizontal, 22).padding(.vertical, 8)
-    }
-    private func word(_ t: String, _ f: @escaping () -> Void) -> some View {
-        Button(action: f) { Text(t).font(.system(size: 17, design: .serif).italic()).frame(maxWidth: .infinity, minHeight: 48).contentShape(Rectangle()) }.disabled(game.loading || game.slower != nil)
-    }
-    private func waiting(_ r: Run) -> some View {
-        VStack {
-            Text("\(r.left / 60):\(String(format: "%02d", r.left % 60)) left. Let it lie there, unplugged.").font(.system(size: 15, design: .serif).italic()).monospacedDigit()
-            Spacer()
-            word("Stop") { game.stop() }.foregroundStyle(Color(red: 1, green: 0.96, blue: 0.86)).shadow(color: .black.opacity(0.55), radius: 3)
-        }.padding(.horizontal, 22).padding(.vertical, 8)
-    }
-}
-
-/// The means at hand if it is too warm.
-private struct Change: View {
-    @Bindable var game: Game
-    @Environment(\.dismiss) private var dismiss
-    var body: some View {
-        Form {
-            Section("Where and when") {
-                pick("Country", $game.choice.country, [("Wind country", "wind"), ("Ember heath, ground only", "heath")])
-                pick("Hour", $game.choice.hour, [("Day", 0), ("Dusk", 0.5), ("Night", 1)])
+                Pages(game: game, page: game.page ?? last, ink: ink, close: close, pulled: { pulled = max(0, $0) }, let_go: { if $0 > 110 { close() } else { settle() } })
+                    .frame(height: high - top + 40).offset(y: (game.page == nil ? high + 60 + min(0, pulled) : top + max(0, pulled)) - space.safeAreaInsets.top)
+                    .opacity(game.page == nil && pulled == 0 && still ? 0 : 1).accessibilityHidden(game.page == nil)
+                if let t = game.trouble { Text(t).font(.line(17)).foregroundStyle(ink.sky).padding(30).frame(maxHeight: .infinity) }
             }
-            Section("If it gets too warm") {
-                pick("Grass", $game.choice.blades, [("All of it", 100), ("70%", 70), ("50%", 50), ("35%", 35)])
-                pick("Sharpness", $game.choice.sharpness, [("Every pixel", 100), ("85%", 85), ("70%", 70), ("50%", 50)])
-                pick("Frames a second", $game.choice.rate, [("60", 60), ("30", 30)])
-                pick("Samples at edges", $game.choice.samples, [("4", 4), ("2", 2)])
-            }
-            Button(game.choice.country == "heath" ? "Send a wave of warmth" : "Send a gust of wind") { game.happen(); dismiss() }
-        }.navigationTitle("Change").navigationBarTitleDisplayMode(.inline).toolbar { Button("Done") { dismiss() } }
-    }
-    private func pick<V: Hashable>(_ title: String, _ to: Binding<V>, _ list: [(String, V)]) -> some View {
-        Picker(title, selection: to) { ForEach(list, id: \.1) { Text($0.0).tag($0.1) } }
-    }
-}
-
-private struct Results: View {
-    let results: [Result]
-    @Environment(\.dismiss) private var dismiss
-    var body: some View {
-        List(results) { r in
-            VStack(alignment: .leading, spacing: 10) {
-                Text(r.title).font(.system(size: 22, design: .serif).italic())
-                Text(r.date.formatted(date: .abbreviated, time: .shortened)).foregroundStyle(.secondary)
-                Text(r.words); Send(words: r.words)
-            }.padding(.vertical, 6)
         }
-        .overlay { if results.isEmpty { ContentUnavailableView("Nothing yet", systemImage: "leaf", description: Text("Start the ten minutes, and what comes out is kept here.")) } }
-        .navigationTitle("Results").navigationBarTitleDisplayMode(.inline).toolbar { Button("Done") { dismiss() } }
+        .statusBarHidden().persistentSystemOverlays(.hidden).defersSystemGestures(on: .bottom)
+        .task {
+            if Asked.has("words") { game.choices.allWords = true }
+            game.begin(); await rehearse()
+        }
+        .onChange(of: phase) { _, now in if now == .active { game.back() } else { game.left() } }
+        .onChange(of: game.page) { _, now in if let now { last = now } }
     }
-}
 
-private struct Said: View {
-    let title, words: String
-    @Environment(\.dismiss) private var dismiss
-    var body: some View {
-        ScrollView { VStack(alignment: .leading, spacing: 16) { Text(words); Send(words: words) }.padding().frame(maxWidth: .infinity, alignment: .leading) }
-            .navigationTitle(title).navigationBarTitleDisplayMode(.inline).toolbar { Button("Done") { dismiss() } }
+    private func open(_ p: Page) { withAnimation(still ? nil : .spring(response: 0.5, dampingFraction: 0.88)) { game.page = p; pulled = 0 } }
+    private func close() { withAnimation(still ? nil : .spring(response: 0.42, dampingFraction: 0.95)) { game.page = nil; pulled = 0 } }
+    private func settle() { withAnimation(still ? nil : .spring(response: 0.35, dampingFraction: 0.9)) { pulled = 0 } }
+
+    /// Its name and what it does. Touching that opens who it is, as pulling up does.
+    private var sky: some View {
+        var line = AttributedString(game.name), rest = AttributedString(" " + game.says); line.swiftUI.font = Font.name(); rest.swiftUI.font = Font.line(); line.append(rest)
+        let strong = contrast == .increased || ink.night, round = strong ? ink.halo : ink.halo.opacity(0.75)
+        return Button { open(.who) } label: {
+            VStack(alignment: .leading, spacing: 5) {
+                Text(line).lineSpacing(3)
+                Text(game.small).font(.line(16))
+            }
+            .multilineTextAlignment(.leading).foregroundStyle(ink.sky).frame(maxWidth: 330, alignment: .leading)
+            .shadow(color: round, radius: 1.5).shadow(color: round, radius: 5).shadow(color: round, radius: strong ? 6 : 14)
+            .contentTransition(.opacity).animation(.easeInOut(duration: 0.5), value: game.says)
+        }
+        .buttonStyle(.plain).disabled(!shown).accessibilityHidden(true)
+        .frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 26).padding(.trailing, 24).padding(.top, 10)
     }
-}
 
-private struct Send: View {
-    let words: String
-    @State private var copied = false
-    var body: some View {
-        HStack(spacing: 24) {
-            Button(copied ? "Copied" : "Copy") { UIPasteboard.general.string = words; copied = true }
-            ShareLink("Share", item: words)
-        }.buttonStyle(.borderless).frame(minHeight: 44)
+    /// The few words at the lower edge, and below them the place from which the earth is pulled up.
+    private var hand: some View {
+        Rows(across: 6) {
+            ForEach(game.offers, id: \.self) { w in
+                Button { game.say(w) } label: { Text(Words.all.word(w, in: game.country)).font(.word()).fixedSize() }
+                    .buttonStyle(WordStyle()).accessibilityLabel(Words.all.aloud(w, in: game.country)).transition(.opacity)
+            }
+        }
+        .foregroundStyle(ink.paper).shadow(color: ink.foot.opacity(0.6), radius: 4)
+        .padding(.horizontal, 12).padding(.top, 14).padding(.bottom, 4).frame(maxWidth: .infinity).contentShape(Rectangle())
+        .animation(.easeInOut(duration: 0.25), value: game.offers)
+        .simultaneousGesture(DragGesture(minimumDistance: 12).onChanged { game.touchedNow(); pulled = min(0, $0.translation.height) }
+            .onEnded { if $0.predictedEndTranslation.height < -140 { open(.who) } else { settle() } })
+        .disabled(!shown)
+    }
+    private var foot: some View {
+        VStack { Spacer(); LinearGradient(colors: [ink.foot.opacity(0), ink.foot.opacity(contrast == .increased ? 0.95 : 0.72)], startPoint: .top, endPoint: .bottom).frame(height: 180) }.ignoresSafeArea().allowsHitTesting(false)
+    }
+
+    /// Does what the workflow wants to have pictures of.
+    private func rehearse() async {
+        guard let all = Asked.value("do") ?? Asked.value("page").map({ "page:" + $0 }) else { return }
+        try? await Task.sleep(for: .seconds(4))
+        for d in all.split(separator: ",") {
+            switch d {
+            case "call": game.say(.call)
+            case "touch": game.say(.touch)
+            case "give": game.say(.give)
+            case "wind": game.say(.country)
+            case "ball": game.say(.gift(.ball))
+            case "fruit": game.say(.gift(.fruit))
+            default: if d.hasPrefix("page:"), let p = Page(rawValue: String(d.dropFirst(5))) { open(p) }
+            }
+            try? await Task.sleep(for: .seconds(2))
+        }
     }
 }

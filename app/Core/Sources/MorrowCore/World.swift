@@ -14,67 +14,81 @@ public struct Moment: Codable, Sendable {
     public static let all: [Moment] = Country.read("moments")
 }
 
+/// Who and what is there, and how it is looked at. `World` draws it, and moves grass and camera by it. It never asks who that is.
+public struct Cast: Sendable {
+    /// How the camera looks. near: how far off it is. rise: how much higher than whom it looks at. side: from where, a heading.
+    struct Lens: Sendable { var near = 7.4, pitch = 0.07, slack = 0.52, lead = 0.38, rise = 0.8, side = 0.0 }
+    /// Somebody, between two of their poses. lid: how open the eyes are. hop: how high off the ground.
+    struct Body: Sendable { var at = V3.zero, heading = 0.0, from = 0, to = 0, blend = 0.0, lid = 1.0, hop = 0.0 }
+    struct Prop: Sendable { var kind: String, at: V3, turn = Turn(), size: Double }
+    /// The middle of whom we look at, how wide they are for the grass before them, and how far the small shadow map reaches.
+    var focus = V3.zero, speed = 0.0, heading = 0.0, wide = 0.48, reach = 1.1
+    var lens = Lens(), body: Body?, props: [Prop] = []
+    /// What moves plants aside, and what presses them down: x, z, how wide.
+    var push: [SIMD4<Double>] = [], press: [(Double, Double, Double)] = []
+    /// At most so many props are drawn.
+    static let most = 6
+}
+
+/// A country at a moment: its light, its wind, its grass, and the camera.
 public struct World: Sendable {
     public static let shadeSize = 1536, ownSize = 768
     public let place: Place
     /// 0 day, .5 dusk, 1 night. Goes there slowly.
     public var wantedHour: Double
-    private var hour: Double, t = 0.0, wind: Wind, tracks: Tracks, planting: Planting, follow = Follow(), moment: Moment?, first = true
+    private(set) var hour: Double, t = 0.0, wind: Wind, follow = Follow()
+    private var tracks: Tracks, planting: Planting, moment: Moment?, first = true, cast = Cast(), chance = Chance(7)
     private var colors: (hour: Double, is: Hour)?, shadeAt: V3?, shadeSun = V3.zero, shade = Columns()
-    private let path: Path
-    private var ball = V3.zero, turn = Turn(), speed = 0.0, heading = 0.0, next = 6.0, chance = Chance(7)
-    static let radius = 0.34
     /// The heath's warmth: how warm each stone is, which one is hot, and waves that run there: x, z, how far they have come, how strong.
     private var warm = [0.8, 0, 0, 0, 0], hot = 0, due: (to: Int, left: Double)?, waves = [SIMD4<Double>(0, 0, 99, 0), SIMD4<Double>(0, 0, 99, 0)], nextWave = 0
 
-    /// Lives on by itself.
     public init(_ place: Place, hour: Double = 0) {
         self.place = place; self.hour = hour; wantedHour = hour
-        wind = Wind(place.country.wind); tracks = place.tracks; planting = place.planting; path = Path(place.walk)
-        ball = stand(path.at(0))
+        wind = Wind(place.country.wind); tracks = place.tracks; planting = place.planting
     }
     /// Stands still at that moment.
     public init(_ place: Place, _ m: Moment) {
         self.init(place, hour: m.hour); moment = m; planting.near = 0 // the web version has no closer blades
         for _ in 0...Int((m.seconds * 60).rounded()) { wind.step(1 / 60); t += 1 / 60 }
         for i in stride(from: 0, to: m.pressed.count, by: 2) { tracks.set(m.pressed[i], UInt8(m.pressed[i + 1])) }
-        wind.push = m.push.map { SIMD4($0) }; ball = V3(m.ball); turn = Turn(SIMD4(m.turn)); follow.show(m)
+        wind.push = m.push.map { SIMD4($0) }; cast.props = [.init(kind: "Ball", at: V3(m.ball), turn: Turn(SIMD4(m.turn)), size: m.radius)]; follow.show(m)
     }
 
-    /// A finger turns the camera, in points.
+    /// A finger turns the camera, in points. Two bring it nearer.
     public mutating func drag(_ dx: Double, _ dy: Double) { follow.drag(dx, dy) }
+    public mutating func nearer(_ k: Double) { follow.nearer(k) }
+    /// The camera doesn't drift by itself, for whoever gets dizzy.
+    public var calm = false
+    /// The shadow map has been used for another picture, and has to be drawn again.
+    public mutating func shadeIsGone() { shadeAt = nil }
+    /// The camera goes there at once, and doesn't follow.
+    mutating func again() { first = true }
+    /// It is that hour at once.
+    mutating func at(_ h: Double) { hour = h; wantedHour = h }
+    public var eye: Eye { follow.eye }
 
-    public mutating func step(_ dt: Double) {
-        t += dt; hour += clamp(wantedHour - hour, -dt / 3, dt / 3); wind.step(dt)
-        // There and back along the path, slowly at both ends.
-        let T = path.length / 0.62, was = ball, p = path.at(path.length / 2 * (1 - cos(.pi * t / T)))
-        ball = stand(p)
-        let v = (ball - was) / dt, flat = (v.x * v.x + v.z * v.z).squareRoot(); speed = flat
-        if flat > 0.02, !first { heading = atan2(v.x, v.z); turn = Turn(axis: V3(v.z / flat, 0, -v.x / flat), angle: flat * dt / Self.radius) * turn }
-        tracks.press(ball.x, ball.z, 0.42, 0.8); tracks.step(dt)
-        // As much as a creature on four feet pushes aside.
-        let feet = [(-0.16, 0.24), (0.16, 0.24), (-0.16, -0.24), (0.16, -0.24)].map { s, l in
-            let x = ball.x + cos(heading) * s + sin(heading) * l, z = ball.z - sin(heading) * s + cos(heading) * l
-            return SIMD4(x, place.land.y(x, z) + 0.1, z, 0.12)
-        }
-        wind.push = [SIMD4(ball.x, ball.y - 0.1, ball.z, Self.radius * 1.5)] + feet
-        next -= dt; if next < 0 { next = 9; happen() }
+    public mutating func step(_ dt: Double, _ c: Cast) {
+        cast = c; t += dt; hour += clamp(wantedHour - hour, -dt / 3, dt / 3); wind.step(dt)
+        for p in c.press { tracks.press(p.0, p.1, p.2, 0.8) }
+        tracks.step(dt); wind.push = c.push
         if place.crust != nil { glow(dt) }
-        follow.step(dt, .init(at: ball + V3(0, 0.15, 0), speed: speed, heading: heading), place.land, near: 5.2, side: place.side, instant: first); first = false
+        follow.look(c.lens, drift: calm ? 0 : 0.14)
+        follow.step(dt, .init(at: c.focus, speed: c.speed, heading: c.heading), place.land, near: c.lens.near, side: c.lens.side, instant: first); first = false
     }
-    private func stand(_ p: (x: Double, z: Double)) -> V3 {
-        var x = p.x, z = p.z
-        for b in place.blocks { let dx = x - b.x, dz = z - b.y, d = (dx * dx + dz * dz).squareRoot(), r = b.z + Self.radius; if d < r, d > 0 { x = b.x + dx / d * r; z = b.y + dz / d * r } }
-        return V3(x, place.land.y(x, z) + Self.radius, z)
+    /// Out of the way of stones, trees and water.
+    func free(_ x: Double, _ z: Double, _ r: Double) -> (x: Double, z: Double) {
+        var x = x, z = z
+        for b in place.blocks { let dx = x - b.x, dz = z - b.y, d = (dx * dx + dz * dz).squareRoot(), q = b.z + r; if d < q, d > 0 { x = b.x + dx / d * q; z = b.y + dz / d * q } }
+        return (x, z)
     }
-    /// What happens only there: a gust over the grass, or a wave of warmth through the cracks.
-    public mutating func happen() {
+    /// What happens only there, round a place: a gust over the grass, or a wave of warmth through the cracks. way: 1 to the right, -1 to the left.
+    public mutating func happen(at p: V3, way: Double? = nil) {
         if place.crust == nil {
-            let a = wind.kind.angle + chance.next(-0.7, 0.7), c = (cos(a), sin(a))
-            wind.gust(x: ball.x - c.0 * 5, z: ball.z - c.1 * 5, dx: c.0, dz: c.1, power: 1.2)
+            let side = follow.yawNow, a = way.map { $0 > 0 ? -side + 0.15 : .pi - side - 0.15 } ?? wind.kind.angle + chance.next(-0.7, 0.7), c = (cos(a), sin(a))
+            wind.gust(x: p.x - c.0 * 5, z: p.z - c.1 * 5, dx: c.0, dz: c.1, power: 1.2)
         } else {
-            let to = (hot + 1 + Int(chance.next() * 4)) % 5, s = Place.stones[to], dx = s.x - ball.x, dz = s.y - ball.z
-            waves[nextWave % 2] = SIMD4(ball.x, ball.z, 0, 1.25); nextWave += 1
+            let to = (hot + 1 + Int(chance.next() * 4)) % 5, s = Place.stones[to], dx = s.x - p.x, dz = s.y - p.z
+            waves[nextWave % 2] = SIMD4(p.x, p.z, 0, 1.25); nextWave += 1
             due = (to, (dx * dx + dz * dz).squareRoot() / 3.2 + 0.25)
         }
     }
@@ -89,22 +103,34 @@ public struct World: Sendable {
         if moment == nil { follow.fit(aspect) }
         if colors?.hour != hour { colors = (hour, place.country.at(hour)) }
         let eye = follow.eye, c = place.country, sun = c.sun(hour); var p = Picture(), f = Frame()
-        p.items = place.items; p.plants = planting.look(eye, place.land); p.fresh = planting.taken(); p.tracks = tracks.taken()
+        let who = cast.focus; p.items = place.solid + props(&f) + place.after; p.plants = planting.look(eye, place.land); p.fresh = planting.taken(); p.tracks = tracks.taken()
         f.hour = colors!.is; f.to_picture = Columns(eye.matrix); f.eye_time = four(eye.at, t); f.sun = four(sun, 0)
         f.ahead = four(eye.back * -1, 0); f.across = four(eye.right * eye.half * eye.aspect, 0); f.upward = four(eye.up * eye.half, 0)
         f.air_clouds = F4(Float(moment?.air ?? c.air[0]), Float(c.air[1]), Float(c.air[2]), Float(c.cloudy))
         f.drift_world_fear = F4(Float(wind.moved.x * 1.3 + c.shade[0]), Float(wind.moved.z * 1.3 + c.shade[1]), Float(place.land.size), Float(moment?.fearing ?? 0))
-        f.seen = moment.map { F4(SIMD4<Double>($0.seen)) } ?? F4(Float(ball.x), Float(ball.z), Float(Self.radius * 1.2 + 0.2), 0.45)
+        f.seen = moment.map { F4(SIMD4<Double>($0.seen)) } ?? F4(Float(who.x), Float(who.z), Float(cast.wide), 0.45)
         f.band_disc_pale_go = F4(Float(place.band), Float(place.disc), Float(place.pale), Float(t * 0.0014 + wind.moved.x * 0.0004 + hour * 0.47))
         f.center = F4(Float(place.sky.0), 0, Float(place.sky.1), 0); wind.tell(&f)
-        f.ball = four(ball, moment?.radius ?? Self.radius); f.ball_turn = F4(turn.v)
 
-        let half = moment?.shade.half ?? 9.6, look = moment.map { V3($0.shade.at) } ?? V3(ball.x, place.land.y(ball.x, ball.z), ball.z), own = moment?.own.half ?? 1.1, who = moment.map { V3($0.own.at) } ?? ball
+        let half = moment?.shade.half ?? 9.6, look = moment.map { V3($0.shade.at) } ?? V3(who.x, place.land.y(who.x, who.z), who.z), own = moment?.own.half ?? cast.reach, whose = moment.map { V3($0.own.at) } ?? who
         if shadeAt == nil || length(look - shadeAt!) > half * 0.22 || length(sun - shadeSun) > 0.006 { shadeAt = look; shadeSun = sun; shade = Columns(Self.cast(look, sun, half, Self.shadeSize)); p.shade = true }
-        f.to_shade = shade; f.to_own = Columns(Self.cast(who, sun, own, Self.ownSize))
+        f.to_shade = shade; f.to_own = Columns(Self.cast(whose, sun, own, Self.ownSize))
         f.shade_own = F4(1 / Float(Self.shadeSize), Float(half), 1 / Float(Self.ownSize), Float(own))
         if place.crust != nil { glows(&f) }
         p.frame = f; return p
+    }
+    /// Those in the cast, as the shaders want them, and the list of what to draw for them.
+    private func props(_ f: inout Frame) -> [Item] {
+        var at = [F4](repeating: .zero, count: Cast.most), turn = [F4](repeating: [0, 0, 0, 1], count: Cast.most), items: [Item] = []
+        for (i, p) in cast.props.prefix(Cast.most).enumerated() {
+            guard let mesh = place.props[p.kind] else { continue }
+            at[i] = four(p.at, p.size); turn[i] = F4(p.turn.v); items.append(Item(p.kind == "Ball" ? .ball : .prop, mesh, shadow: .living, slot: i))
+        }
+        f.prop = (at[0], at[1], at[2], at[3], at[4], at[5]); f.prop_turn = (turn[0], turn[1], turn[2], turn[3], turn[4], turn[5])
+        if let b = cast.body {
+            f.body = four(b.at + V3(0, b.hop, 0), b.heading); f.body_pose = F4(Float(b.from), Float(b.to), Float(b.blend), Float(b.lid)); items.append(Item(.body, shadow: .living))
+        }
+        return items
     }
     private func four(_ v: V3, _ w: Double) -> F4 { F4(Float(v.x), Float(v.y), Float(v.z), Float(w)) }
 
@@ -117,12 +143,12 @@ public struct World: Sendable {
             for i in 0..<2 { w[i] = F4(SIMD4<Double>(m.waves[i])) }
             f.calm = F4(SIMD4<Double>(m.calm))
         } else {
-            let q = 0.25 + 0.75 * hour, glow = smooth(0.25, 0.8, hour), s = Place.stones[hot], near = place.crust!.near(ball.x, ball.z)
+            let q = 0.25 + 0.75 * hour, glow = smooth(0.25, 0.8, hour), s = Place.stones[hot], near = place.crust!.near(cast.focus.x, cast.focus.z)
             for i in 0..<5 { stones[i] = four(Place.stones[i], warm[i] * (i == hot ? q : 1) * (0.9 + 0.1 * sin(t * 0.9))); tint[i] = f.hour.ember }
             lamps[0] = four(V3(s.x, place.land.y(s.x, s.y) - 0.5, s.y), glow * warm[hot] * s.z * 1.7)
             for (i, c) in near.prefix(4).enumerated() { lamps[i + 1] = four(V3(c.x, place.land.y(c.x, c.y) - 0.3, c.y), glow * 0.85 * (1 - smooth(1.1, 2.38, c.z))) }
             for i in 0..<2 { w[i] = F4(waves[i]); if waves[i].z > 26 { w[i].w = 0 } }
-            f.calm = F4(Float(ball.x), Float(ball.z), 1.1, 0)
+            f.calm = F4(Float(cast.focus.x), Float(cast.focus.z), 1.1, 0)
         }
         f.lamp = (lamps[0], lamps[1], lamps[2], lamps[3], lamps[4], lamps[5]); f.lamp_color = (tint[0], tint[1], tint[2], tint[3], tint[4], tint[5])
         f.warm = (stones[0], stones[1], stones[2], stones[3], stones[4]); f.wave = (w[0], w[1])
@@ -143,25 +169,5 @@ extension Follow {
     /// Exactly there.
     mutating func show(_ m: Moment) {
         var e = Eye(); e.at = V3(m.eye); e.right = V3(m.right); e.up = V3(m.up); e.back = V3(m.back); e.fov = m.fov; e.aspect = m.aspect; put(e)
-    }
-}
-
-/// A line from point to point, walked by its length, with round corners.
-struct Path: Sendable {
-    let points: [(Double, Double)], ends: [Double]
-    var length: Double { ends.last ?? 0 }
-    init(_ p: [(Double, Double)]) {
-        points = p; var s = [0.0]
-        for (a, b) in zip(p, p.dropFirst()) { s.append(s.last! + ((b.0 - a.0) * (b.0 - a.0) + (b.1 - a.1) * (b.1 - a.1)).squareRoot()) }
-        ends = s
-    }
-    private func sharp(_ s: Double) -> (Double, Double) {
-        let s = clamp(s, 0, length), i = max(1, ends.firstIndex { $0 >= s } ?? points.count - 1), k = (s - ends[i - 1]) / (ends[i] - ends[i - 1]), a = points[i - 1], b = points[i]
-        return (mix(a.0, b.0, k), mix(a.1, b.1, k))
-    }
-    func at(_ s: Double) -> (x: Double, z: Double) {
-        var x = 0.0, z = 0.0
-        for i in -4...4 { let p = sharp(s + Double(i) * 0.15); x += p.0 / 9; z += p.1 / 9 }
-        return (x, z)
     }
 }

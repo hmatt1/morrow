@@ -37,6 +37,17 @@ public struct Land: Sendable {
     public func normal(_ x: Double, _ z: Double, _ e: Double = 0.25) -> V3 {
         normalize(V3(y(x - e, z) - y(x + e, z), 2 * e, y(x, z - e) - y(x, z + e)))
     }
+    /// Where somebody looks at the ground, from a place along a way, or nil if that is the sky.
+    func hit(_ o: V3, _ d: V3, far: Double = 90) -> V3? {
+        var t = 0.5, was = 0.0
+        func under(_ t: Double) -> Double { o.y + d.y * t - y(o.x + d.x * t, o.z + d.z * t) }
+        while t < far {
+            let h = under(t)
+            if h < 0 { for _ in 0..<12 { let m = (was + t) / 2; if under(m) < 0 { t = m } else { was = m } }; let p = o + d * t; return V3(p.x, y(p.x, p.z), p.z) }
+            was = t; t += max(0.12, h * 0.5)
+        }
+        return nil
+    }
     /// For shaders, four numbers a point: height, slope along x, slope along z, and 1.
     public func slopes() -> [Float] {
         var t = [Float](repeating: 1, count: n * n * 4); let e = size / Double(n - 1) * 2

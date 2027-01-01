@@ -1,0 +1,102 @@
+{
+ "doing": {
+  "": ["keeps an eye on things", "stands. It is good at that", "is thinking about something round"],
+  "Action_Wander": ["is on its way somewhere", "has somewhere to be, and isn’t late"],
+  "Action_Investigate": ["has smelled something", "knows that smell from somewhere"],
+  "Action_Eat": ["is eating, no hurry", "has found something in the grass"],
+  "Action_Paddle": ["drinks a little of the sky", "has one foot in the sky"],
+  "Action_Sleep": ["is asleep, and further away than it looks", "sleeps inside its own tail"],
+  "Action_SeekShelter": ["has gone where the wind doesn’t"],
+  "Action_Hop": ["can’t keep it in", "has too much of something in its legs"],
+  "Action_Climb": ["has seen something from up there"],
+  "Action_Hide": ["isn’t here"],
+  "Action_RunToMeet": ["came all this way for you"],
+  "Action_Tumble": ["has gone round once, for you"],
+  "Action_BuildNest": ["is moving house, straw by straw"],
+  "Action_BringForComfort": ["has brought you something to hold"],
+  "Action_Cuddle": ["leans into your hand", "is warmer than it looks"],
+  "Action_HoldClose": ["has your warmth now"],
+  "Action_Feed": ["eats out of your hand", "chews, and looks at you"],
+  "Action_SpoonFeed": ["takes it, sip by sip"],
+  "Action_WrapUp": ["is mostly blanket"],
+  "Action_BrushCoat": ["holds very still for this"],
+  "Action_PlayCatch": ["is after the ball, or the wind", "nearly had it"],
+  "Action_GiveMedicine": ["has swallowed it. It won’t forget that"],
+  "Action_DressWounds": ["holds still, and breathes"]
+ },
+ "here": {
+  "wind": {
+   "": ["keeps an eye on the weather", "stands. It is good at that"],
+   "Action_Investigate": ["smells rain, two hills off"],
+   "Action_Wander": ["goes where the path goes", "is looking for the end of the grass"]
+  },
+  "heath": {
+   "": ["watches the ground breathe", "keeps its feet on the warm side"],
+   "Action_Investigate": ["has smelled something burning. As usual"],
+   "Action_Sleep": ["sleeps on the warm one"],
+   "Action_Wander": ["walks where it is warm"]
+  }
+ },
+ "feels": {
+  "WarningSign_Listless": "is too weak to get up, it is that hungry",
+  "WarningSign_Shivering": "is freezing, to the very ends",
+  "WarningSign_Limping": "is hurt, and pretends it isn’t",
+  "WarningSign_Queasy": "is lying round its belly",
+  "WarningSign_Sneezing": "has sneezed. And again",
+  "WarningSign_Cowering": "has folded itself away",
+  "WarningSign_Fading": "has grown pale, and would like you near",
+  "State_Injury": "doesn’t like that foot today",
+  "State_Hunger": "is looking at your hands",
+  "State_Nausea": "doesn’t want any, thank you",
+  "State_Stress": "is making itself small",
+  "State_Sulking": "is looking the other way",
+  "State_Longing": "is looking where somebody went",
+  "State_Wetness": "is getting wet, one hair at a time",
+  "State_Tiredness": "is not asleep. Is not asleep"
+ },
+ "declined": {
+  "": "would rather not",
+  "Action_Feed": "has had enough. It looks at it, though",
+  "Action_SpoonFeed": "has had enough",
+  "Action_Cuddle": "isn’t ready for hands",
+  "Action_GiveMedicine": "doesn’t need that, and knows it"
+ },
+ "heard": { "Action_Call": "has heard you", "Action_RaiseHand": "looks at your hand", "Action_Praise": "has understood every word" },
+ "become": {
+  "Trait_Curiosity": ["Watches new things from a way off until it is sure of them.", "Goes up to new things before you have put them down."],
+  "Trait_Trustfulness": ["Keeps its distance at first, and chooses its friends with care.", "Comes up to anyone, and falls asleep where it likes."],
+  "Trait_MuscleStrength": ["Slides off most things it climbs.", "Pulls itself up onto things it used to slide off."],
+  "Trait_CoatThickness": ["Wears its summer coat.", "Looks rounder than it is. That is the coat."]
+ },
+ "days": {
+  "Hatched": "Came out of its egg, looked at you, and sat down.",
+  "Action_WrapUp": "Was given the blanket. Hasn’t given it back.",
+  "Action_Eat": "Found out about berries.",
+  "Happening_Rain": "It rained for the first time. It stood in it, and thought.",
+  "Happening_Thunder": "The sky fell down, and then it didn’t.",
+  "Action_Call": "Came when it was called.",
+  "Action_PlayCatch": "Had the ball. Nearly.",
+  "Action_Paddle": "Put one foot into the tarn, and then the others.",
+  "Action_Tumble": "Went round once, and landed on its feet."
+ },
+ "places": {
+  "PlaceKind_Clearing": "in the long grass",
+  "PlaceKind_StreamBank": "by the water",
+  "PlaceKind_Thicket": "where the bushes are",
+  "PlaceKind_Den": "under the tree"
+ },
+ "stages": {
+  "LifeStage_FreshEgg": "an egg, since today",
+  "LifeStage_RipeEgg": "an egg, not for long",
+  "LifeStage_Elder": "very old"
+ },
+ "words": {
+  "call": "Call", "touch": "Touch", "letGo": "Let go", "hand": "Hand", "praise": "Praise", "give": "Give", "back": "Keep it", "left": "Left", "right": "Right", "nearer": "Nearer", "farther": "Farther",
+  "wind": "Wind", "heath": "Warmth",
+  "fruit": "Fruit", "cheese": "Cheese", "ball": "Ball", "blanket": "Blanket", "brush": "Brush", "medicine": "Medicine", "broth": "Broth", "dressing": "Bandage", "warmth": "Hold close"
+ },
+ "aloud": {
+  "call": "Call it", "touch": "Touch it, and keep your hand there", "letGo": "Take your hand away", "hand": "Raise a hand, and wait what it does", "praise": "Tell it how good that was", "give": "See what there is to give", "back": "Keep it, and close your hand",
+  "left": "Look to the left", "right": "Look to the right", "nearer": "Come nearer", "farther": "Step back", "wind": "Send a gust of wind", "heath": "Send warmth through the ground", "ball": "Roll the ball to it"
+ }
+}

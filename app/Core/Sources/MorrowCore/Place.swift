@@ -36,7 +36,14 @@ public struct Country: Codable, Sendable {
 /// Everything about a country that stays as it is. Takes a while to make, so make it beside the main thread.
 public struct Place: Sendable {
     public let country: Country, land: Land, crust: Crust?
-    public internal(set) var meshes: [Mesh] = [], items: [Item] = []
+    public internal(set) var meshes: [Mesh] = []
+    /// What is drawn here always: first solid things, and after whoever is there what can't hide them.
+    public internal(set) var solid: [Item] = [], after: [Item] = []
+    /// Meshes of things that come and go, by their kind in the ontology.
+    public internal(set) var props: [String: Int] = [:]
+    /// Where in this country the places of the ontology are: x, z, and for some which way to face and from where to look.
+    struct Corner: Sendable { var x, z: Double, face: Double?, side: Double?, r: Double }
+    var spots: [String: Corner] = ["PlaceKind_Clearing": .init(x: 0, z: -1, face: nil, side: nil, r: 2)]
     /// Two rows of four for each ball of a cloud: where its cloud is, and the ball in it.
     public internal(set) var clouds: [(F4, F4)] = []
     /// The shapes of plants: `Planting.Range` says which.
@@ -45,7 +52,7 @@ public struct Place: Sendable {
     public internal(set) var tracks: Tracks
     /// What nobody goes through: x, z, radius.
     var blocks: [V3] = []
-    var center = (0.0, 0.0), sky = (0.0, 0.0), band = 0.17, disc = 1.0, pale = 0.14, walk: [(Double, Double)] = [], side = 0.0
+    var center = (0.0, 0.0), sky = (0.0, 0.0), band = 0.17, disc = 1.0, pale = 0.14, side = 0.0
 
     /// Tests ask for the crust of the heath alone.
     public static func make(_ id: String) -> Place {
@@ -54,7 +61,7 @@ public struct Place: Sendable {
     }
     private init(_ c: Country, _ land: Land, _ crust: Crust? = nil) { country = c; self.land = land; self.crust = crust; tracks = Tracks(size: land.size) }
 
-    private mutating func add(_ s: Surface, _ m: Mesh, shadow: Item.Shadow = .none) { items.append(Item(s, meshes.count, shadow: shadow)); meshes.append(m) }
+    private mutating func add(_ s: Surface, _ m: Mesh, shadow: Item.Shadow = .none) { solid.append(Item(s, meshes.count, shadow: shadow)); meshes.append(m) }
 
     // 1 Wind country.
     static let tarn = (x: 14.0, z: -11.0, level: -1.55)
@@ -68,8 +75,8 @@ public struct Place: Sendable {
             return mix(tarn.level - 0.75 + 0.05 * d, h, smooth(3.6, 7.6, d + 0.7 * hills(x * 0.3, z * 0.3, 2)))
         }
         var p = Place(c, land); p.center = (13, -7); p.sky = p.center; p.side = -0.08
-        // The ball keeps to the hill. Further on the camera would look through stones and then down on the tarn, and on the other side into the tree.
-        p.walk = [(-2.6, -1.95), (-2, -1.6), (0.4, -1.2), (1.7, -1.67)]
+        p.spots = ["PlaceKind_Clearing": .init(x: 0.4, z: -1.2, face: nil, side: nil, r: 3.2), "PlaceKind_StreamBank": .init(x: 8.84, z: -8.23, face: 1.98, side: 2.8, r: 0),
+            "PlaceKind_Thicket": .init(x: -3.2, z: -2.4, face: nil, side: nil, r: 0.5), "PlaceKind_Den": .init(x: -4.6, z: -3.2, face: nil, side: nil, r: 0)]
         p.tracks.wear([(-4.6, -3.2), (-2, -1.6), (0.4, -1.2), (2.6, -2), (3.4, -2.6), (6, -5.6), (9, -8.6)], 0.3); p.tracks.wear([(8.4, -8.4), (10, -8.9)], 1.2); p.tracks.wear([(-4.9, -3.2), (-4.3, -3.2)], 0.85)
 
         p.add(.windGround, land.mesh(rings: 104, around: 168, far: 86, center: p.center))
@@ -124,7 +131,6 @@ public struct Place: Sendable {
             return 0.13 * (q.id - 0.5) * smooth(0.02, 0.3, q.d) - 0.05 * (1 - smooth(0, 0.16, q.d)) + 0.35 * hills(x * 0.07 + 3, z * 0.07, 2) + dome(x, z) + far * 1.2 * hills(x * 0.05, z * 0.05 + 8, 2)
         }
         var p = Place(c, land, crust); p.center = (0, -4); p.band = 0.15; p.disc = 1.5; p.pale = 0.2; p.side = 0.06
-        p.walk = [(-3.6, -1.3), (-1.4, -0.9), (0.6, -0.9), (2.4, -1.5), (4.2, -2.4)]
         p.add(.heathGround, land.mesh(rings: 110, around: 150, far: 59, center: p.center))
         for (r, h, s) in [(62.0, 2.2, 2.0), (88, 4.5, 5)] {
             p.add(.ridge, .ridge(r: r, center: p.center, foot: -6, steps: 260) { f, _, _ in
@@ -138,9 +144,9 @@ public struct Place: Sendable {
 
     /// Solid things first, then the sky behind them, then clouds, which say their own depth.
     private mutating func finish(_ list: [[Double]], grass: Bool) {
-        add(.ball, .sphere(1, 20, 14), shadow: .living)
-        if grass { items.append(Item(.grass)) }
-        items += [Item(.sky), Item(.clouds)]
+        for (kind, mesh) in Mesh.things { props[kind] = meshes.count; meshes.append(mesh) }
+        if grass { after.append(Item(.grass)) }
+        after += [Item(.sky), Item(.clouds)]
         // Heaps of balls with a flat floor. Each: where round us, how far, how high, how broad, how tall.
         var r = Chance(7)
         for q in list {

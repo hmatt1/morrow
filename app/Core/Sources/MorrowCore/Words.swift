@@ -1,0 +1,60 @@
+// What is said, and how it is put together from what there is to see. The words themselves are in Resources/words.json, in the voice of the look:
+// plain, on its side, ten words at most, never a number and never what to do.
+import Foundation
+
+public struct Words: Codable, Sendable {
+    let doing: [String: [String]], here: [String: [String: [String]]], feels: [String: String], declined: [String: String], heard: [String: String], become: [String: [String]], days: [String: String], places: [String: String], stages: [String: String]
+    let words: [String: String], aloud: [String: String]
+    public static let all: Words = Country.read("words")
+
+    /// What is worth saying before what it does, the gravest first.
+    static let first = ["WarningSign_Listless", "WarningSign_Limping", "WarningSign_Shivering", "WarningSign_Queasy", "WarningSign_Cowering", "WarningSign_Sneezing", "WarningSign_Fading"]
+    static let then = ["State_Injury", "State_Nausea", "State_Hunger", "State_Stress", "State_Sulking", "State_Longing", "State_Wetness", "State_Tiredness"]
+
+    /// The line in the sky, after the name and before the full stop. said: what was just asked, if nothing has come of it yet.
+    func line(_ b: Being, country: String, outcome: Outcome?, said: Act?) -> String {
+        if let o = outcome, o.end == .declined { return declined[o.action] ?? declined[""]! }
+        if let s = Self.first.first(where: b.signs.contains), let w = feels[s] { return w }
+        if b.activity == nil, let s = said, let w = heard[s.rawValue] { return w }
+        if b.activity == nil || b.activity?.action == "Action_Wander", let s = Self.then.first(where: { (b.states[$0] ?? 0) > 0.6 }), let w = feels[s] { return w }
+        let a = b.activity?.action ?? "", own = here[country]?[a] ?? [], all = own + (doing[a] ?? [])
+        // The same words as long as it does the same.
+        let n = b.activity?.id ?? Int(truncatingIfNeeded: (b.hatched ?? 0) / 97)
+        return all.isEmpty ? doing[""]![0] : all[abs(n) % all.count]
+    }
+    /// How old, in words.
+    public func age(_ b: Being, now: Second) -> String {
+        if let s = stages[b.stage] { return s }
+        guard let h = b.hatched else { return stages["LifeStage_FreshEgg"]! }
+        let days = Int((now - h) / 86400); return days < 1 ? "hatched today" : days == 1 ? "one day old" : Self.number(days) + " days old"
+    }
+    /// How long ago, in words.
+    public func ago(_ t: Second, now: Second) -> String {
+        let d = Int((now - t) / 86400)
+        switch d { case ..<1: return "Today"; case 1: return "Yesterday"; default: return Self.number(d).prefix(1).uppercased() + Self.number(d).dropFirst() + " days ago" }
+    }
+    static func number(_ n: Int) -> String {
+        let small = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"], tens = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"]
+        if n < 20 { return small[max(0, n)] }
+        if n < 100 { return tens[n / 10] + (n % 10 > 0 ? "-" + small[n % 10] : "") }
+        return n < 200 ? "a hundred" + (n % 100 > 0 ? " and " + number(n % 100) : "") : "many hundred"
+    }
+    /// What it has become, one sentence for each trait that leans to one side.
+    public func become(_ b: Being) -> [String] {
+        ["Trait_Curiosity", "Trait_Trustfulness", "Trait_MuscleStrength", "Trait_CoatThickness"].compactMap { t in
+            guard let l = b.traits[t], let w = become[t], abs(l - 0.5) > 0.1 else { return nil }; return w[l > 0.5 ? 1 : 0]
+        }
+    }
+    public func place(_ p: String) -> String { places[p] ?? "somewhere" }
+    public func day(_ e: Being.Experience) -> String? { days[e.event] }
+
+    private static func key(_ w: Word, _ country: String) -> String {
+        switch w {
+        case .call: "call"; case .touch: "touch"; case .letGo: "letGo"; case .hand: "hand"; case .praise: "praise"; case .give: "give"; case .back: "back"
+        case .left: "left"; case .right: "right"; case .nearer: "nearer"; case .farther: "farther"; case .country: country; case .gift(let g): g.rawValue
+        }
+    }
+    /// The word on the screen, and what VoiceOver says for it.
+    public func word(_ w: Word, in country: String) -> String { words[Self.key(w, country)] ?? "?" }
+    public func aloud(_ w: Word, in country: String) -> String { let k = Self.key(w, country); return aloud[k] ?? "Give " + (words[k] ?? "").lowercased() }
+}

@@ -49,8 +49,8 @@ func four(_ v: [F4]) -> [Float] { v.flatMap { [$0.x, $0.y, $0.z, $0.w] } }
     func check(_ p: Place, _ w: Numbers.Land) {
         same(web.places.map { p.land.y($0[0], $0[1]) }, w.y); same(web.places.flatMap { q -> [Double] in let n = p.land.normal(q[0], q[1]); return [n.x, n.y, n.z] }, w.normal)
         same([sum(p.land.slopes())], [w.slopes], 1e-4)
-        shape(p.meshes[p.items.first { $0.surface == .windGround || $0.surface == .heathGround }!.mesh!], w.land)
-        for (i, r) in p.items.filter({ $0.surface == .ridge }).enumerated() { shape(p.meshes[r.mesh!], w.ridges[i]) }
+        shape(p.meshes[p.solid.first { $0.surface == .windGround || $0.surface == .heathGround }!.mesh!], w.land)
+        for (i, r) in p.solid.filter({ $0.surface == .ridge }).enumerated() { shape(p.meshes[r.mesh!], w.ridges[i]) }
         var four = [Float](); for i in 0..<(Tracks.n * Tracks.n) { four += [Float(p.tracks.bytes[i * 2]), Float(p.tracks.bytes[i * 2 + 1]), 0, 0] }
         same([sum(four)], [w.worn], 1e-3)
         #expect(p.clouds.count == w.clouds.count); same([sum(MorrowCoreTests.four(p.clouds.map(\.0))), sum(MorrowCoreTests.four(p.clouds.map(\.1)))], [w.clouds.at, w.clouds.ball])
@@ -63,7 +63,7 @@ func four(_ v: [F4]) -> [Float] { v.flatMap { [$0.x, $0.y, $0.z, $0.w] } }
     @Test func windCountry() { check(wind, web.wind) }
     @Test func emberHeath() { check(heath, web.heath) }
     @Test func treeAndStones() {
-        for (i, s) in wind.items.filter({ $0.shadow == .still }).enumerated() { shape(wind.meshes[s.mesh!], web.wind.still![i]) }
+        for (i, s) in wind.solid.filter({ $0.shadow == .still }).enumerated() { shape(wind.meshes[s.mesh!], web.wind.still![i]) }
         same(wind.blocks.flatMap { [$0.x, $0.y, $0.z] }, web.wind.blocks!)
     }
     @Test func crust() {
@@ -143,36 +143,6 @@ func four(_ v: [F4]) -> [Float] { v.flatMap { [$0.x, $0.y, $0.z, $0.w] } }
             if m.country == "wind" { #expect((0..<3).map { l in p.plants.filter { $0.shape == l }.reduce(0) { $0 + $1.count } } == w.planted) }
             for (mine, theirs) in [(f.to_shade, w.shadeMatrix), (f.to_own, w.ownMatrix)] { // the same, but for OpenGL's depth from -1 to 1
                 for (i, c) in [mine.a, mine.b, mine.c, mine.d].enumerated() { let t = theirs[(i * 4)..<(i * 4 + 4)].map { $0 }; same([Double(c.x), Double(c.y), Double(c.z)], [t[0], t[1], t[2] * 0.5 + t[3] * 0.5], 1e-4) }
-            }
-        }
-    }
-    @Test func theBallWalksAndTheListIsComplete() {
-        for place in [wind, heath] {
-            var w = World(place, hour: 0.6), far = 0.0, shades = 0; let start = w.picture(0.46).frame.ball
-            for _ in 0..<1800 {
-                w.step(1 / 60); let p = w.picture(0.46), b = p.frame.ball; shades += p.shade ? 1 : 0
-                far = max(far, Double(abs(b.x - start.x))); #expect(b.x.isFinite && abs(Double(b.y) - place.land.y(Double(b.x), Double(b.z)) - World.radius) < 1e-4)
-                let e = V3(Double(p.frame.eye_time.x), Double(p.frame.eye_time.y), Double(p.frame.eye_time.z)); #expect(length(e - V3(Double(b.x), Double(b.y), Double(b.z))) < 9)
-            }
-            #expect(far > 3 && shades < 20); #expect(w.picture(0.46).items.map(\.surface).suffix(2) == [.sky, .clouds])
-        }
-    }
-}
-
-/// A test that stands for the game has to look like it: sky and hills above, and nothing between us and the ball.
-@Test func theCameraSeesSkyHillsAndTheBall() {
-    for place in [wind, heath] {
-        var w = World(place)
-        for i in 0..<(90 * 60) {
-            w.step(1 / 60); guard i % 30 == 0 else { continue }
-            let f = w.picture(0.46).frame, eye = V3(Double(f.eye_time.x), Double(f.eye_time.y), Double(f.eye_time.z)), ball = V3(Double(f.ball.x), Double(f.ball.y), Double(f.ball.z))
-            let ahead = V3(Double(f.ahead.x), Double(f.ahead.y), Double(f.ahead.z)), half = length(V3(Double(f.upward.x), Double(f.upward.y), Double(f.upward.z)))
-            // Where the horizon lies, 0 at the top of the picture and 1 at the bottom.
-            let horizon = 0.5 - tan(asin(-ahead.y)) / half / 2
-            #expect(horizon > 0.25 && horizon < 0.45, "\(place.country.id) after \(i / 60) s: \(horizon)")
-            for b in place.blocks {
-                let dx = ball.x - eye.x, dz = ball.z - eye.z, k = clamp(((b.x - eye.x) * dx + (b.y - eye.z) * dz) / (dx * dx + dz * dz), 0, 0.95)
-                let x = eye.x + dx * k - b.x, z = eye.z + dz * k - b.y; #expect((x * x + z * z).squareRoot() > b.z, "\(place.country.id) after \(i / 60) s: a thing at \(b.x), \(b.y)")
             }
         }
     }

@@ -1,145 +1,188 @@
-// One screen's life: a world that goes on, a renderer that draws it, and what is measured on the way.
+// The game on the screen: hands go in, requests go out to life, what life shows comes back, and a picture of it is drawn sixty times a second.
 import MorrowCore
 import Observation
 import QuartzCore
 import Synchronization
 import UIKit
 
-/// What can be changed on the screen: the means at hand if it gets too warm.
-struct Choice: Equatable {
-    var country = "wind", hour = 0.0
-    /// Percent of the grass, and percent of the screen's breadth and height in pixels.
-    var blades = 100, sharpness = 100
-    var rate = 60, samples = 4
-}
-
 /// What Metal says when a picture is done and when it is seen. It says so on threads of its own, so it is put down here and fetched once a picture.
 final class Mailbox: Sendable {
-    struct Mail: Sendable { var gpu: [Double] = [], seen: [Double] = [], onTheWay = 0, trouble: String? }
+    struct Mail: Sendable { var seen: [Double] = [], onTheWay = 0, trouble: String? }
     private let mail = Mutex(Mail())
     var onTheWay: Int { mail.withLock { $0.onTheWay } }
     func sent() { mail.withLock { $0.onTheWay += 1 } }
-    func done(_ ms: Double, trouble: String?) { mail.withLock { $0.onTheWay -= 1; if let trouble { $0.trouble = trouble } else { $0.gpu.append(ms) } } }
+    func done(_ trouble: String?) { mail.withLock { $0.onTheWay -= 1; if let trouble { $0.trouble = trouble } } }
     func seen(at t: Double) { mail.withLock { $0.seen.append(t) } }
-    func fetch() -> Mail { mail.withLock { m in defer { m.gpu = []; m.seen = []; m.trouble = nil }; return m } }
+    func fetch() -> Mail { mail.withLock { m in defer { m.seen = []; m.trouble = nil }; return m } }
+}
+
+/// What somebody has chosen on the page of settings. What the phone says already (text size, contrast, less motion, VoiceOver) isn't asked again.
+struct Choices: Codable, Equatable {
+    /// Every word there is, all the time, for whoever would rather not use gestures.
+    var allWords = false
+    /// Words stay when nobody touches anything.
+    var wordsStay = false
+    /// The camera doesn't drift.
+    var calm = false
 }
 
 @MainActor @Observable final class Game {
-    var choice = Choice() { didSet { if choice != oldValue { changed(from: oldValue) } } }
-    /// Words and numbers on the screen, or only the picture.
-    var bare = false
-    private(set) var numbers = ""
+    /// What is written in the sky and at the lower edge.
+    private(set) var name = ""
+    private(set) var says = ""
+    private(set) var small = ""
+    private(set) var offers: [Word] = []
+    private(set) var shown = true
+    private(set) var ready = false
     private(set) var trouble: String?
-    private(set) var loading = true
-    private(set) var run: Run?
-    private(set) var slower: Slower?
-    private(set) var slowerWords: String?
-    private(set) var results: [Result] = Saved.read()
+    private(set) var country = "wind"
+    /// 0 day, .5 dusk, 1 night.
+    private(set) var hour: Double
+    private(set) var seen = Seen(now: 0)
+    /// Pictures for the pages, by what they show. Each is drawn between two pictures of the world.
+    private(set) var pictures: [String: UIImage] = [:]
+    /// Which page is open, if one is.
+    var page: Page? { didSet { if page != oldValue { touchedNow() } } }
+    var choices = Choices() { didSet { if choices != oldValue { apply() } } }
 
-    /// What the count of pictures needs from one to the next.
-    private struct Count { var last: CFTimeInterval?, seen: CFTimeInterval?, second = Span(), began: CFTimeInterval = 0, recent: [Span] = [] }
-    @ObservationIgnored private var world: World?
+    @ObservationIgnored private var scene: Encounter?
     @ObservationIgnored private var renderer: Renderer?
     @ObservationIgnored private let mailbox = Mailbox()
-    @ObservationIgnored private var so = Count()
+    @ObservationIgnored private var keeper: Keeper?
+    @ObservationIgnored private var hands = Hands()
+    @ObservationIgnored private var pace = Pace()
+    @ObservationIgnored private var outbox: [Request] = []
+    @ObservationIgnored private var talking = false
+    @ObservationIgnored private var lived: Second = 0
+    @ObservationIgnored private var last: CFTimeInterval?
+    @ObservationIgnored private var lastSeen: CFTimeInterval?
+    @ObservationIgnored private var quietSince = CACurrentMediaTime()
+    @ObservationIgnored private var second = (began: 0.0, came: 0, missed: 0)
+    @ObservationIgnored private var wanted: [Shot] = []
     @ObservationIgnored weak var view: StageView?
 
-    init() {
-        UIDevice.current.isBatteryMonitoringEnabled = true
+    init(hour: Double) {
+        self.hour = hour
         do { renderer = try Renderer() } catch { trouble = "\(error)" }
     }
+    private var now: Second { Second(Date().timeIntervalSince1970) }
 
-    func begin(_ c: Choice) { choice = c; if world == nil { load() } }
-    private func load() {
-        loading = true; let id = choice.country
+    /// Goes to a country, with whoever lives there.
+    func begin() {
+        guard keeper == nil else { return }
+        let life = StandIn(now: now), id = country; keeper = Keeper(life); seen = life.seen
         Task {
             let l = await Task.detached(priority: .userInitiated) { Load(id) }.value
-            guard id == choice.country else { return }
-            do { try renderer?.go(to: l); world = World(l.place, hour: choice.hour) } catch { trouble = "\(error)" }
-            loading = false; fresh()
+            do { try renderer?.go(to: l) } catch { trouble = "\(error)"; return }
+            scene = Encounter(World(l.place, hour: hour), seen); apply(); tellWords(); ready = true; quietSince = CACurrentMediaTime() + 3
         }
     }
-    private func changed(from old: Choice) {
-        if choice.country != old.country { stop(); load() }
-        world?.wantedHour = choice.hour; view?.apply(choice); so.recent = []; fresh()
-    }
-    /// Begins to count anew, so that a pause isn't taken for a picture that came late.
-    private func fresh() { _ = mailbox.fetch(); so.last = nil; so.seen = nil; so.second = Span(); so.began = 0 }
+    private func apply() { scene?.world.calm = choices.calm || UIAccessibility.isReduceMotionEnabled; tellWords() }
 
-    func drag(_ dx: Double, _ dy: Double) { world?.drag(dx, dy) }
-    func happen() { world?.happen() }
+    // Hands.
+
+    /// Somebody is there: the words come back, and stay for a while.
+    func touchedNow() { quietSince = max(quietSince, CACurrentMediaTime()); if !shown { shown = true } }
+
+    func down(_ t: Hands.Touch, at time: Double, in size: CGSize) { touchedNow(); guard let s = scene else { return }; act(hands.down(t, at: time, under: s.under(t.x / size.width, t.y / size.height, finger: 26 / size.height))) }
+    func moved(_ t: Hands.Touch, at time: Double) { touchedNow(); act(hands.moved(t, at: time)) }
+    func up(_ id: Int, at time: Double, height: Double) { act(hands.up(id, at: time, height: height)) }
+    func taken() { act(hands.taken()) }
+
+    /// A word at the lower edge, or from VoiceOver, which reaches all of them.
+    func say(_ w: Word) {
+        touchedNow()
+        switch w {
+        case .give: scene?.open(true)
+        case .back: scene?.open(false)
+        default: if let d = w.deed() { act([d]) }
+        }
+        tellWords()
+    }
+    private func act(_ deeds: [Deed]) {
+        guard !deeds.isEmpty, scene != nil else { return }
+        for d in deeds { outbox += scene!.act(d, now: now) }
+        tellWords()
+    }
+    func call(it name: String) {
+        let n = name.trimmingCharacters(in: .whitespacesAndNewlines); guard !n.isEmpty, let b = seen.beings.first else { return }
+        outbox.append(Request(.name(b.id, String(n.prefix(24))), at: now))
+    }
+
+    // Life, beside the main thread. One talk at a time, so that what was asked first arrives first.
+
+    private func talk() {
+        guard !talking, let keeper, !outbox.isEmpty || now > lived else { return }
+        talking = true; let letters = outbox, until = now; outbox = []
+        Task {
+            for r in letters { await keeper.ask(r) }
+            let s = await keeper.live(until: until); lived = until; talking = false; seen = s; scene?.tell(s); tellWords()
+        }
+    }
 
     // A picture.
 
-    func tick(_ now: CFTimeInterval, _ layer: CAMetalLayer) {
-        guard world != nil, let renderer, layer.drawableSize.width > 0 else { return }
-        count(now)
-        guard mailbox.onTheWay < Renderer.atOnce else { return } // the GPU isn't done: this picture is left out, and counted as missed
-        let dt = min(now - (so.last ?? now - 1 / 60), 1 / 20); so.last = now
-        guard var w = world else { return }
-        world = nil // taken out, not copied: two of them would mean copying all footprints in every picture
-        w.step(max(dt, 1 / 240)); let p = w.picture(layer.drawableSize.width / layer.drawableSize.height); world = w
+    func tick(_ time: CFTimeInterval, _ layer: CAMetalLayer) {
+        guard scene != nil, let renderer, layer.drawableSize.width > 0 else { return }
+        count(time); act(hands.wait(until: time)); talk()
+        guard mailbox.onTheWay < Renderer.atOnce else { return } // the GPU isn't done: this picture is left out
+        let dt = min(max(time - (last ?? time - 1 / 60), 1 / 240), 1 / 20); last = time
         do {
+            if !wanted.isEmpty { try take(wanted.removeFirst(), renderer) }
+            guard var s = scene else { return }
+            scene = nil // taken out, not copied: two of them would mean copying all footprints in every picture
+            s.step(dt); let p = s.picture(layer.drawableSize.width / layer.drawableSize.height); scene = s
             guard let drawable = layer.nextDrawable() else { return }
-            let commands = try renderer.draw(p, to: drawable.texture, samples: choice.samples, blades: Double(choice.blades) / 100, work: slower?.work ?? 1), box = mailbox
-            commands.addCompletedHandler { @Sendable c in box.done((c.gpuEndTime - c.gpuStartTime) * 1000, trouble: c.status == .completed ? nil : "The graphics chip gave up: \(c.error.map { "\($0)" } ?? "no reason")") }
+            let commands = try renderer.draw(p, to: drawable.texture), box = mailbox
+            commands.addCompletedHandler { @Sendable c in box.done(c.status == .completed ? nil : c.error.map { "\($0)" }) }
             #if !targetEnvironment(simulator)
             drawable.addPresentedHandler { @Sendable d in box.seen(at: d.presentedTime) }
-            #else
-            box.seen(at: now) // the simulator doesn't say when a picture is seen
             #endif
             box.sent(); commands.present(drawable); commands.commit()
         } catch { trouble = "\(error)" }
     }
 
-    private func count(_ now: CFTimeInterval) {
-        let m = mailbox.fetch(); if let t = m.trouble { trouble = t }
-        for g in m.gpu { so.second.gpu.add(g) }
-        for t in m.seen.sorted() where t > 0 { if let l = so.seen, t > l { so.second.stood(t - l, rate: choice.rate) }; so.seen = max(so.seen ?? t, t) }
-        if so.began == 0 { so.began = now }
-        guard now - so.began >= 1 else { return }
-        so.second.warmth = Self.warmth; let s = so.second; so.second = Span(); so.began = now
-        so.recent.append(s); if so.recent.count > 5 { so.recent.removeFirst() }
-        var all = Span(); for r in so.recent { all.add(r) }
-        numbers = String(format: "GPU %.1f ms, slowest 5%% %.1f\n%d of %d frames, %@\n%@", all.gpu.at(0.5), all.gpu.at(0.95), Int((Double(all.shown) / Double(so.recent.count)).rounded()), choice.rate, s.warmth.words, layerSize)
-        if var r = run { r.second(s, charging: Self.charging, saving: ProcessInfo.processInfo.isLowPowerModeEnabled); run = r; if r.done { finish() } }
-        if var q = slower { q.second(s); slower = q; if q.done { slowerWords = q.words(rate: choice.rate); slower = nil; so.recent = []; quiet() } }
+    /// Once a second: is the phone warm, or late? And have the words been there for long enough?
+    private func count(_ time: CFTimeInterval) {
+        let m = mailbox.fetch(); if let t = m.trouble { print("the graphics chip: \(t)") }
+        for t in m.seen.sorted() where t > 0 {
+            if let l = lastSeen, t > l { second.came += 1; second.missed += max(0, Int(((t - l) * Double(pace.rate)).rounded()) - 1) }
+            lastSeen = max(lastSeen ?? t, t)
+        }
+        guard time - second.began >= 1 else { return }
+        let all = second.came + second.missed, was = pace; if all > 10 { pace.second(Self.warmth, saving: ProcessInfo.processInfo.isLowPowerModeEnabled, kept: Double(second.came) / Double(all)) }
+        second = (time, 0, 0); if pace != was { view?.apply(pace) }
+        let stay = choices.wordsStay || choices.allWords || page != nil || scene?.handOpen == true || UIAccessibility.isVoiceOverRunning || UIAccessibility.isSwitchControlRunning || !hands.quiet
+        if stay { quietSince = time }
+        let s = time - quietSince < 9; if s != shown { shown = s }
     }
-
-    // The two measurements.
-
-    func start() { stop(); so.recent = []; bare = true; fresh(); run = Run(setup); quiet() }
-    func startSlower() { stop(); so.recent = []; slowerWords = nil; fresh(); slower = Slower(); quiet() }
-    /// Ends what runs, by hand or because the app was left. What was measured until then is kept, and says that it was broken off.
-    func stop() { if run != nil { finish() }; slower = nil; quiet() }
-    private func finish() {
-        guard let r = run else { return }
-        run = nil; bare = false; quiet(); guard r.spent > 0 else { return }
-        results.insert(r.result(at: Date()), at: 0); results = Array(results.prefix(20)); Saved.write(results)
-    }
-    /// A run mustn't end because the screen goes dark.
-    private func quiet() { UIApplication.shared.isIdleTimerDisabled = run != nil || slower != nil }
-    func left() { stop(); view?.pause(true) }
-    func back() { fresh(); view?.pause(false) }
-
-    private var layerSize: String { view.map { "\(Int($0.metal.drawableSize.width)) × \(Int($0.metal.drawableSize.height))" } ?? "" }
-    private var setup: Setup {
-        var s = Setup(), u = utsname(); uname(&u)
-        s.phone = withUnsafeBytes(of: u.machine) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) }
-        s.system = UIDevice.current.systemVersion; s.build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "?"
-        s.country = choice.country; s.size = layerSize; s.rate = choice.rate; s.samples = renderer?.samples(choice.samples) ?? choice.samples; s.blades = choice.blades; s.sharpness = choice.sharpness
-        s.brightness = Int(((view?.window?.windowScene?.screen.brightness ?? 0) * 100).rounded()); s.charging = Self.charging; s.saving = ProcessInfo.processInfo.isLowPowerModeEnabled
-        return s
-    }
-    private static var charging: Bool { [.charging, .full].contains(UIDevice.current.batteryState) }
     private static var warmth: Warmth {
         switch ProcessInfo.processInfo.thermalState { case .nominal: .cool; case .fair: .warm; case .serious: .hot; case .critical: .tooHot; @unknown default: .tooHot }
     }
+    /// Only what has changed, so that nothing is laid out again for nothing.
+    private func tellWords() {
+        guard let s = scene, let l = s.line else { return }
+        if l.name != name { name = l.name }; if l.says != says { says = l.says }; if l.small != small { small = l.small }
+        let all = choices.allWords || UIAccessibility.isSwitchControlRunning, o = s.offers(all: all); if o != offers { offers = o }
+        view?.speak(name + " " + says, s.offers(all: true).map { ($0, Words.all.aloud($0, in: country)) })
+    }
 
-    // Pictures for comparing with the web version: `-moments`, and the app ends when they are there.
+    func left() { taken(); view?.pause(true) }
+    func back() { _ = mailbox.fetch(); last = nil; lastSeen = nil; second = (CACurrentMediaTime(), 0, 0); touchedNow(); view?.pause(false) }
+
+    // Pictures for the pages.
+
+    struct Shot: Equatable { let key: String, action: String?, place: String, hour: Double, wide: Int, high: Int }
+    func want(_ s: Shot) { if pictures[s.key] == nil, !wanted.contains(s) { wanted.append(s) } }
+    private func take(_ s: Shot, _ renderer: Renderer) throws {
+        guard let scene, pictures[s.key] == nil else { return }
+        pictures[s.key] = UIImage(cgImage: try renderer.image(scene.portrait(s.action, place: s.place, hour: s.hour, aspect: Double(s.wide) / Double(s.high)), width: s.wide, height: s.high)); self.scene?.world.shadeIsGone()
+    }
+
+    // For the workflow: pictures that can be compared with the web version (`-moments`), after which the app ends.
 
     /// At once, and not when a buffer is full, so that it is there even if the app falls over.
-    private static func say(_ s: String) { FileHandle.standardOutput.write(Data((s + "\n").utf8)) }
+    private static func tell(_ s: String) { FileHandle.standardOutput.write(Data((s + "\n").utf8)) }
     static func takeMoments() async {
         let to = URL.documentsDirectory.appending(path: "moments")
         do {
@@ -150,52 +193,9 @@ final class Mailbox: Sendable {
                 guard let load else { continue }
                 var w = World(load.place, m); let p = w.picture(m.aspect), image = try renderer.image(p, width: width, height: Int((Double(width) / m.aspect).rounded()))
                 guard let png = UIImage(cgImage: image).pngData() else { throw Renderer.Trouble("no png") }
-                try png.write(to: to.appending(path: m.name + ".png")); say("moment \(m.name)")
+                try png.write(to: to.appending(path: m.name + ".png")); tell("moment \(m.name)")
             }
-            say("moments done"); exit(0)
-        } catch { say("moments failed: \(error)"); exit(1) }
+            tell("moments done"); exit(0)
+        } catch { tell("moments failed: \(error)"); exit(1) }
     }
-}
-
-/// The last runs, in a file of the app's own.
-private enum Saved {
-    static var file: URL { URL.applicationSupportDirectory.appending(path: "runs.json") }
-    static func read() -> [Result] { (try? JSONDecoder().decode([Result].self, from: Data(contentsOf: file))) ?? [] }
-    static func write(_ r: [Result]) {
-        try? FileManager.default.createDirectory(at: URL.applicationSupportDirectory, withIntermediateDirectories: true)
-        try? JSONEncoder().encode(r).write(to: file, options: .atomic)
-    }
-}
-
-/// The picture itself. A finger turns the camera, a tap hides the words or brings them back.
-final class StageView: UIView {
-    override class var layerClass: AnyClass { CAMetalLayer.self }
-    var metal: CAMetalLayer { layer as! CAMetalLayer }
-    private let game: Game
-    private var link: CADisplayLink?, choice = Choice()
-
-    init(_ game: Game) {
-        self.game = game; super.init(frame: .zero); game.view = self
-        metal.device = MTLCreateSystemDefaultDevice(); metal.pixelFormat = .bgra8Unorm; metal.framebufferOnly = true; metal.maximumDrawableCount = Renderer.atOnce; metal.isOpaque = true
-        metal.colorspace = CGColorSpace(name: CGColorSpace.sRGB)
-        addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tap))); addGestureRecognizer(UIPanGestureRecognizer(target: self, action: #selector(pan)))
-        isAccessibilityElement = true; accessibilityLabel = "A ball walking through the grass"; apply(game.choice)
-    }
-    required init?(coder: NSCoder) { nil }
-
-    override func didMoveToWindow() {
-        super.didMoveToWindow(); link?.invalidate(); link = nil
-        guard window != nil else { return }
-        let l = CADisplayLink(target: self, selector: #selector(tick)); l.add(to: .main, forMode: .common); link = l; apply(choice)
-    }
-    override func layoutSubviews() { super.layoutSubviews(); fit() }
-    private func fit() {
-        let scale = (window?.windowScene?.screen.nativeScale ?? 3) * Double(choice.sharpness) / 100
-        contentScaleFactor = scale; metal.drawableSize = CGSize(width: (bounds.width * scale).rounded(), height: (bounds.height * scale).rounded())
-    }
-    func apply(_ c: Choice) { choice = c; let r = Float(c.rate); link?.preferredFrameRateRange = CAFrameRateRange(minimum: r, maximum: r, preferred: r); fit() }
-    func pause(_ p: Bool) { link?.isPaused = p }
-    @objc private func tick(_ l: CADisplayLink) { game.tick(l.timestamp, metal) }
-    @objc private func tap() { if game.run == nil { game.bare.toggle() } }
-    @objc private func pan(_ g: UIPanGestureRecognizer) { let t = g.translation(in: self); g.setTranslation(.zero, in: self); game.drag(t.x, t.y) }
 }

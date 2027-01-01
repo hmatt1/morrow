@@ -3,7 +3,7 @@ name: App core
 
 on:
   push:
-    paths: ["app/Core/**", "app/Morrow/Look.h", ".github/workflows/app-core.yml"]
+    paths: ["app/Core/**", "app/Morrow/Look.h", "ontology/samples/*.jsonld", ".github/workflows/app-core.yml"]
   workflow_dispatch:
 
 permissions:

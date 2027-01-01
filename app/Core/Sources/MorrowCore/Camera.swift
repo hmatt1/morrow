@@ -42,10 +42,19 @@ struct Follow: Sendable {
     var pitch = 0.07, slack = 0.35, lead = 0.25, rise = 0.55, low = -0.12, high = 0.8, hold = 6.0, drift = 0.14, clear = 0.7, over = 0.8
     private(set) var eye = Eye(), yawNow = 0.0
     private var at = V3.zero, goal = V3.zero, sx = Spring(0, hz: 0.34, damp: 1), sy = Spring(0, hz: 0.34, damp: 1), sz = Spring(0, hz: 0.34, damp: 1), d = Spring(6, hz: 0.16, damp: 1), yaw = Spring(0, hz: 0.12, damp: 1)
-    private var turned = 0.0, tipped = 0.0, idle = 99.0, going = false, t = 0.0, lift: Double?
+    private var zoom = 1.0, zoomTo = 1.0, turned = 0.0, tipped = 0.0, idle = 99.0, going = false, t = 0.0, lift: Double?
 
     mutating func fit(_ aspect: Double) { eye.fit(aspect) }
     mutating func put(_ e: Eye) { eye = e }
+    mutating func nearer(_ k: Double) { zoomTo = clamp(zoomTo * k, 0.5, 1.5); idle = 0 }
+    mutating func look(_ l: Cast.Lens, drift: Double) { pitch = l.pitch; slack = l.slack; lead = l.lead; rise = l.rise; self.drift = drift }
+    /// What lies a way down through the picture: 0..1 from its left and from its top.
+    func ray(_ x: Double, _ y: Double) -> V3 { normalize(eye.back * -1 + eye.right * ((2 * x - 1) * eye.half * eye.aspect) + eye.up * ((1 - 2 * y) * eye.half)) }
+    /// Where in the picture something is, and how far off.
+    func seen(_ p: V3) -> (x: Double, y: Double, far: Double) {
+        let v = p - eye.at, d = -dot(v, eye.back); guard d > 0.1 else { return (-9, -9, d) }
+        return (dot(v, eye.right) / (d * eye.half * eye.aspect) / 2 + 0.5, 0.5 - dot(v, eye.up) / (d * eye.half) / 2, d)
+    }
     mutating func drag(_ dx: Double, _ dy: Double) { turned -= dx * 0.0062; tipped = clamp(tipped + dy * 0.0036, low - pitch, high - pitch); idle = 0 }
 
     mutating func step(_ dt: Double, _ who: Who, _ land: Land, near: Double, side: Double, instant: Bool) {
@@ -61,10 +70,11 @@ struct Follow: Sendable {
         let bx = who.at.x - at.x, bz = who.at.z - at.z, behind = (bx * bx + bz * bz).squareRoot()
         let hz = toward(sx.hz, mix(0.34, 1.15, clamp((behind - slack * 1.2) / (slack * 1.6 + 0.5))), 3, dt); sx.hz = hz; sy.hz = hz; sz.hz = hz
         at = V3(sx.step(dt, goal.x), sy.step(dt, goal.y), sz.step(dt, goal.z))
-        if idle > hold { turned = toward(turned, 0, 0.35, dt); tipped = toward(tipped, 0, 0.35, dt) }
+        if idle > hold { turned = toward(turned, 0, 0.35, dt); tipped = toward(tipped, 0, 0.35, dt); zoomTo = toward(zoomTo, 1, 0.1, dt) }
+        zoom = toward(zoom, zoomTo, 6, dt)
         let k = side - yaw.to; yaw.to += atan2(sin(k), cos(k))
         yawNow = yaw.step(dt) + turned + drift * wander(t * 0.05, 7)
-        let p = clamp(pitch + tipped + drift * 0.25 * wander(t * 0.06, 8), low, high), size = d.step(dt, near), y = at.y + rise
+        let p = clamp(pitch + tipped + drift * 0.25 * wander(t * 0.06, 8), low, high), size = d.step(dt, near) * zoom, y = at.y + rise
         var e = V3(at.x + sin(yawNow) * cos(p) * size, y + sin(p) * size, at.z + cos(yawNow) * cos(p) * size)
         if over > 0 { // nothing between us and it
             var need = e.y
@@ -78,5 +88,8 @@ struct Follow: Sendable {
         }
         e.y = max(e.y, land.y(e.x, e.z) + clear)
         eye.look(from: e, to: V3(at.x, y, at.z))
+        // There is always sky: where the land makes the camera stand high, it looks further up, and whoever lives here stands lower in the picture.
+        let down = asin(clamp(eye.back.y, -1, 1)), most = 0.29
+        if down > most, abs(tipped) < 0.01 { let a = min(down - most, 0.23), b = eye.back, u = eye.up; eye.back = b * cos(a) - u * sin(a); eye.up = u * cos(a) + b * sin(a) }
     }
 }

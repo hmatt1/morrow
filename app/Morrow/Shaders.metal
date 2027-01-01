@@ -92,7 +92,8 @@ inline float3 crown_at(constant Frame &f, Corner c) {
     return p + float3(c.normal) * 0.13f * sin(q.x * 2.1f + q.z) * sin(q.y * 2.9f + q.x) * sin(q.z * 2.3f);
 }
 inline float3 turned(float4 q, float3 v) { float3 t = 2.0f * cross(q.xyz, v); return v + q.w * t + cross(q.xyz, t); }
-inline float3 ball_at(constant Frame &f, Corner c) { return turned(f.ball_turn, float3(c.at)) * f.ball.w + f.ball.xyz; }
+/// Things that move. slot: which of the frame's props it is.
+inline float3 prop_at(constant Frame &f, uint slot, Corner c) { return turned(f.prop_turn[slot], float3(c.at)) * f.prop[slot].w + f.prop[slot].xyz; }
 
 vertex OnPaper paper_corner(const device Corner *corners [[buffer(0)]], constant Frame &f [[buffer(1)]], uint id [[vertex_id]]) { return paper_at(f, corners[id], float3(corners[id].at)); }
 vertex OnPaper crown_corner(const device Corner *corners [[buffer(0)]], constant Frame &f [[buffer(1)]], uint id [[vertex_id]]) { return paper_at(f, corners[id], crown_at(f, corners[id])); }
@@ -108,20 +109,58 @@ fragment half4 crown(OnPaper in [[stage_in]], constant Frame &f [[buffer(1)]], t
     return paper_color(f, noise, shade, own, in.at, normalize(in.normal), in.lit, in.dim, 0.12f);
 }
 
+vertex OnPaper prop_corner(const device Corner *corners [[buffer(0)]], constant Frame &f [[buffer(1)]], constant uint &slot [[buffer(3)]], uint id [[vertex_id]]) {
+    Corner c = corners[id]; OnPaper o = paper_at(f, c, prop_at(f, slot, c)); o.normal = turned(f.prop_turn[slot], float3(c.normal)); return o;
+}
+
 struct OnBall { float4 position [[position]]; float3 at, normal; float high; };
-vertex OnBall ball_corner(const device Corner *corners [[buffer(0)]], constant Frame &f [[buffer(1)]], uint id [[vertex_id]]) {
-    Corner c = corners[id]; OnBall o; o.at = ball_at(f, c); o.normal = turned(f.ball_turn, float3(c.normal)); o.high = float3(c.at).y; o.position = f.to_picture * float4(o.at, 1.0f); return o;
+vertex OnBall ball_corner(const device Corner *corners [[buffer(0)]], constant Frame &f [[buffer(1)]], constant uint &slot [[buffer(3)]], uint id [[vertex_id]]) {
+    Corner c = corners[id]; OnBall o; o.at = prop_at(f, slot, c); o.normal = turned(f.prop_turn[slot], float3(c.normal)); o.high = float3(c.at).y; o.position = f.to_picture * float4(o.at, 1.0f); return o;
 }
 fragment half4 ball(OnBall in [[stage_in]], constant Frame &f [[buffer(1)]], texture2d<float> noise [[texture(0)]], depth2d<float> shade [[texture(3)]], depth2d<float> own [[texture(4)]]) {
     half s = half(step(0.32f, abs(in.high)));
     return paper_color(f, noise, shade, own, in.at, normalize(in.normal), mix(half3(1.0h, 0.92h, 0.74h), half3(0.95h, 0.45h, 0.1h), s), mix(half3(0.8h, 0.45h, 0.37h), half3(0.6h, 0.16h, 0.13h), s), 0.12f);
 }
 
+// Somebody. For now a stand-in in a few still poses; what is drawn on the skin here is what Pip needs: a marked tip and socks, a nose, a mouth, eyes.
+
+struct OnSkin { float4 position [[position]]; float3 at, normal, head; half3 lit, dim; half3 lit2 [[flat]]; half3 dim2 [[flat]]; float inside; };
+inline float3 faced(constant Frame &f, float3 v) { float c = cos(f.body.w), s = sin(f.body.w); return float3(v.x * c + v.z * s, v.y, v.z * c - v.x * s); }
+/// many: how many corners a pose has.
+inline float3 body_at(constant Frame &f, const device Pose *poses, uint many, uint id) {
+    return faced(f, mix(float3(half3(poses[uint(f.body_pose.x) * many + id].at)), float3(half3(poses[uint(f.body_pose.y) * many + id].at)), f.body_pose.z)) + f.body.xyz;
+}
+vertex OnSkin body_corner(const device Skin *skin [[buffer(0)]], constant Frame &f [[buffer(1)]], const device Pose *poses [[buffer(2)]], constant uint &many [[buffer(3)]], uint id [[vertex_id]]) {
+    Skin k = skin[id]; OnSkin o; o.at = body_at(f, poses, many, id);
+    o.normal = faced(f, mix(float3(char3(poses[uint(f.body_pose.x) * many + id].normal)), float3(char3(poses[uint(f.body_pose.y) * many + id].normal)), f.body_pose.z));
+    o.lit = half3(k.lit); o.dim = half3(k.dim); o.lit2 = half3(k.lit2); o.dim2 = half3(k.dim2); o.head = float3(half3(k.head)); o.inside = float(k.inside); o.position = f.to_picture * float4(o.at, 1.0f); return o;
+}
+/// An eye: q where on it, seen from the front. It has a lid, a dark pupil in its color and two lights in it, and no shadow falls on it.
+inline half3 eye_color(constant Frame &f, float2 q, half3 iris, half3 around, half3 skin) {
+    float open = f.body_pose.w, up = mix(-0.25f, 1.15f, open) - 0.22f * q.x * q.x, low = -1.15f + 0.28f * q.x * q.x, seen = edge(up - q.y) * edge(q.y - low), r = length(q * float2(1.0f, 0.92f));
+    half3 c = mix(around, iris, half(edge(0.74f - r))); c = mix(c, iris * 0.5h, half(edge(0.53f - r))); c = mix(c, c * half3(0.62h, 0.55h, 0.7h), half(edge(q.y - up + 0.24f) * 0.8f)); c = night(f, c, 0.9f);
+    half3 spark = half3(1.0h, 0.96h, 0.86h); c = mix(c, spark, half(edge(0.2f - length(q - float2(-0.27f, 0.33f))))); c = mix(c, mix(c, spark, 0.45h), half(edge(0.09f - length(q - float2(0.26f, -0.3f)))));
+    float line = edge(0.075f + 0.05f * (1.0f - open) - abs(q.y - up)) * step(abs(q.x), 0.97f) + edge(length(q) - 0.955f) * seen;
+    return mix(mix(skin, c, half(seen)), half3(0.035h, 0.018h, 0.045h), half(saturate(line)));
+}
+fragment half4 body(OnSkin in [[stage_in]], bool front [[front_facing]], constant Frame &f [[buffer(1)]], texture2d<float> noise [[texture(0)]], depth2d<float> shade [[texture(3)]], depth2d<float> own [[texture(4)]]) {
+    float3 p = in.at, n = normalize(in.normal), h = in.head; if (!front) n = -n;
+    bool eye = in.inside > 5.0f; float k = edge(in.inside), ahead = step(0.05f, h.z); half3 a = in.lit, b = in.dim, ink = half3(0.0176h, 0.013h, 0.0295h);
+    a = mix(a, in.lit2, half(k)); b = mix(b, in.dim2, half(k));
+    float blush = edge(0.17f - length(float2(abs(h.x) - 0.66f, h.y + 0.3f))) * ahead; a = mix(a, mix(a, half3(1.0h, 0.42h, 0.34h), 0.5h), half(blush)); b = mix(b, mix(b, half3(0.8h, 0.2h, 0.3h), 0.4h), half(blush));
+    float3 m = (h - float3(0.0f, -0.526f, 1.396f)) / 0.254f; float2 e = float2(m.x / 0.46f, (m.y - 0.42f) / 0.33f); float nose = edge(1.0f - dot(e, e)) * step(0.0f, m.z);
+    float q = atan2(m.x, max(m.z + 0.6f, 0.02f)) / 0.301f, mouth = edge(0.061f * (1.1f - 0.5f * abs(q)) - abs(m.y + 0.34f - 0.181f * (q * q - 0.35f))) * step(abs(q), 1.0f) * step(-0.9f, m.z);
+    a = mix(mix(a, ink, half(nose)), ink * 0.5h, half(mouth)); b = mix(mix(b, ink * 0.6h, half(nose)), ink * 0.4h, half(mouth));
+    float t = tone(f, noise, shade, own, p, n, 0.08f); half3 eyes = eye_color(f, h.xy, in.lit, in.dim, night(f, mix(in.dim2, in.lit2, half(t)), t));
+    return done(away(f, lamps(f, eye ? eyes : night(f, mix(b, a, half(t)), t), p, n), p));
+}
+
 // Shadows: the same corners, no color.
 
 vertex float4 paper_shadow(const device Corner *corners [[buffer(0)]], constant Frame &f [[buffer(1)]], uint id [[vertex_id]]) { return f.to_shade * float4(float3(corners[id].at), 1.0f); }
 vertex float4 crown_shadow(const device Corner *corners [[buffer(0)]], constant Frame &f [[buffer(1)]], uint id [[vertex_id]]) { return f.to_shade * float4(crown_at(f, corners[id]), 1.0f); }
-vertex float4 ball_shadow(const device Corner *corners [[buffer(0)]], constant Frame &f [[buffer(1)]], uint id [[vertex_id]]) { return f.to_own * float4(ball_at(f, corners[id]), 1.0f); }
+vertex float4 prop_shadow(const device Corner *corners [[buffer(0)]], constant Frame &f [[buffer(1)]], constant uint &slot [[buffer(3)]], uint id [[vertex_id]]) { return f.to_own * float4(prop_at(f, slot, corners[id]), 1.0f); }
+vertex float4 body_shadow(constant Frame &f [[buffer(1)]], const device Pose *poses [[buffer(2)]], constant uint &many [[buffer(3)]], uint id [[vertex_id]]) { return f.to_own * float4(body_at(f, poses, many, id), 1.0f); }
 
 // Still water, in two tones, with the wind drawn on it. The ground hides what of it lies under the land.
 
@@ -177,7 +216,7 @@ fragment half4 sky(InSky in [[stage_in]], constant Frame &f [[buffer(1)]]) {
     half3 c = color(f.hour.sky), disc = color(f.hour.disc);
     c = mix(c, color(f.hour.high), half(ramp(band * 1.76f + a, band * 1.76f - a, y))); c = mix(c, color(f.hour.mid), half(ramp(band + a, band - a, y)));
     c = mix(c, color(f.hour.low), half(ramp(band * 0.44f + a, band * 0.44f - a, y)));
-    float s = acos(clamp(dot(v, f.sun.xyz), -1.0f, 1.0f)), e = fwidth(s), R = mix(0.055f, 0.068f, f.hour.dim_moon_heat.y) * f.band_disc_pale_go.y;
+    float s = acos(clamp(dot(v, f.sun.xyz), -1.0f, 1.0f)), e = min(fwidth(s), 0.01f), R = mix(0.055f, 0.068f, f.hour.dim_moon_heat.y) * f.band_disc_pale_go.y;
     c = mix(c, mix(c, disc, 0.16h), half(ramp(R * 1.7f + e, R * 1.7f - e, s))); c = mix(c, disc, half(ramp(R + e, R - e, s)));
     float dark = ramp(0.45f, 0.8f, f.hour.dim_moon_heat.x);
     if (dark > 0.0f) {
