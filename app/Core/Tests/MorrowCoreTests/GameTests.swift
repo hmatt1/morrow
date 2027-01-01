@@ -266,8 +266,13 @@ private func acts(_ r: [Request]) -> [Act] { r.compactMap { $0.kind == .act ? $0
         let all = try JSONDecoder().decode([String: [String]].self, from: Data(contentsOf: URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../Sources/MorrowCore/Resources/pages.json"))); #expect(all.count > 90); for (k, l) in all { for s in l { #expect(!s.isEmpty && s.rangeOfCharacter(from: .decimalDigits) == nil && !s.contains("!") && !s.contains("'"), "\(k)") } }
         for a in ["Illness_Hypothermia", "Illness_Starvation", "Illness_Wounds"] { #expect(p.has("gone." + a) && p.has("know." + a)) }
         // Whatever the app asks for by name is there.
-        let app = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../../Morrow"), key = try Regex("(?:words\\[|one\\(|p\\[|text\\()\"([a-z]+(?:\\.[A-Za-z]+)*)\"", as: (Substring, Substring).self)
-        for f in try FileManager.default.contentsOfDirectory(at: app, includingPropertiesForKeys: nil) where f.lastPathComponent.hasSuffix(".swift") { for m in try String(contentsOf: f, encoding: .utf8).matches(of: key) { #expect(p.has(String(m.output.1)), "\(f.lastPathComponent): \(m.output.1)") } }
+        let app = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../../Morrow").standardizedFileURL, key = try Regex("(?:words\\[|one\\(|p\\[|text\\()\"([a-z]+(?:\\.[A-Za-z]+)*)\"", as: (Substring, Substring).self)
+        // The visit has words of its own. Whoever only stands in says nothing to anybody.
+        let visit = try JSONDecoder().decode([String: [String]].self, from: Data(contentsOf: app.appending(path: "../Friends/Sources/MorrowFriends/Resources/visit.json"))); var asked = 0
+        for f in try FileManager.default.contentsOfDirectory(atPath: app.path(percentEncoded: false)).map({ app.appending(path: $0) }) where f.pathExtension == "swift" && !f.lastPathComponent.hasPrefix("StandIn") {
+            for m in try String(contentsOf: f, encoding: .utf8).matches(of: key) { let k = String(m.output.1); asked += 1; #expect(p.has(k) || (f.lastPathComponent.hasPrefix("Visit") && visit[k] != nil), "\(f.lastPathComponent): \(k)") }
+        }
+        #expect(asked > 20, "only \(asked) texts were looked for")
     }
 }
 
