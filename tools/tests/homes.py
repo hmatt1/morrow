@@ -233,6 +233,11 @@ class Home:
         """Otherwise it was damaged, and who knows what it said."""
         return told == self.work_out(*told.sides)
 
+    def is_the_guests(self, theirs: Offer) -> bool:
+        """Nobody makes an offer for anybody else. The homes here never lie, so no story needs this: test_agreement.py has those who do."""
+        visit = self.visits[theirs.visit]
+        return theirs.home == visit.friend != self.name and theirs.parent == visit.guest
+
     def is_ours(self, seal: Seal | None, told: Pairing) -> bool:
         """Whether this home has sealed that very pairing, in whatever copy of it."""
         return seal == Seal(self.name, told)
@@ -304,7 +309,7 @@ class Home:
     def on_OfferArrives(self, theirs: Offer) -> Iterator[Message]:
         if theirs.visit not in self.visits:
             self.waiting.append((self.hour, Message("OfferArrives", self.name, theirs)))
-        elif not self.visits[theirs.visit].under_way or self.is_spent(theirs):
+        elif not self.visits[theirs.visit].under_way or self.is_spent(theirs) or not self.is_the_guests(theirs):
             pass
         elif self.state(theirs.visit) in ("Approved", "Final"):
             yield from self.refuse(theirs)
@@ -321,7 +326,7 @@ class Home:
             if told == self.pairings[told.key]:
                 self.make_final(told, seal)
         elif ours.key in self.offers:
-            if self.is_what_we_would_write(told):
+            if self.is_what_we_would_write(told) and self.is_the_guests(theirs):
                 if self.look_at(ours, theirs):
                     self.make_final(told, seal)
                     yield self.our_yes(told)
@@ -361,7 +366,7 @@ class Home:
         visit = self.visits.get(request.about)
         if visit is None or not visit.under_way or self.state(request.about) != "Open":
             return
-        if not self.has_room() or visit.pet not in self.pets:
+        if not self.has_room() or visit.pet not in self.pets or visit.friend == self.name:
             return
         theirs = self.theirs(request.about)
         brings = (visit.pet, self.pets[visit.pet], self.lineages_of(visit.pet))
@@ -389,6 +394,9 @@ class Home:
                     self.delivered.add(child.key)
                     self.eggs.append(child)
                     self.residents.add(child.key)
+                    for side in pairing.sides:
+                        for key, known in side.lineages:
+                            learn(self.knows, key, known)
         yield from ()
 
     def ask_AddThing(self, request: Request) -> Iterator[Message]:

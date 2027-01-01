@@ -436,8 +436,10 @@ A genome is two sets, one from each parent. A set has blocks, at most one varian
 
 - **Addresses.** An occurrence's full address is its block and its address there. The same one means the same inherited thing, in any
   world and any species: the same gene, or a sprout on the same thing and on as many sides. It never depends on who carries it or on a
-  place in a list. A founder's are written in its species or its line. A new one is geneticOrigin / which set / mutation / address of its source, so
-  what came about separately never shares one. That of a graft has the block of its source before that address. Addresses are compared whole.
+  place in a list. A founder's are written in its species or its line. A new one is a print of where it comes from: the first 32 letters, in hex, of the
+  SHA-256 of genetic origin, which set, mutation, block of its source and address of its source, put together as for a draw (see below). So
+  what came about separately never shares one, and it is as long after a hundred generations as after one, however often a copy is copied.
+  Addresses are compared whole. In a story of the ontology one can be written out instead, for whoever reads it.
 - **Showing.** Two alleles at one address give their mean (Blended), the higher (HigherWins) or the lower (LowerWins). An unmatched one
   is paired with itself (Alone) or with 0 (AgainstNothing). Over all addresses of a gene: the sum, at most 1 (Added), or the highest
   (Highest).
@@ -487,6 +489,27 @@ A genome is two sets, one from each parent. A set has blocks, at most one varian
   founders of different lines.
 - **Every draw says exactly what it is for:** genetic origin / set / mutation / block / address / which level or coordinate / whether, how far, or
   which first, and for a graft by which one, and beside or on. Which variant of a block is passed on has origin / set / block. So no two are ever the same draw, and twins get the same.
+- **How it is drawn.** Two phones have to come to the same last bit, so this is exact. A draw u is above 0 and below 1. Its parts are written one after another
+  with the character U+001F between, as UTF-8. The first 52 bits of the SHA-256 of that, plus a half, divided by 2^52, are u. Names are without `life:`.
+
+  | Drawn | Its parts |
+  | --- | --- |
+  | Which variant of a block | origin, set, block, `which variant`. The first set's if u is below a half |
+  | Whether a mutation happens | origin, set, mutation, block, address, target, `whether`. It does if u is below its chance |
+  | How far, and what comes first | the same with `how far` or `which first` at the end. For a graft also `by which` and `beside or on`: beside if below a half |
+  | A child's species | origin, `species`. The first parent's if below a half |
+  | Luck in a contest on a visit (section 12) | `visitKey`, the number of the event, the side |
+
+  The set is `First` or `Second`. The target is the channel or direction for a Shift in a sprout, the coordinate for how far something moves or sits beside its source, and
+  otherwise `all of it`.
+- **From a draw to a number.** How far is (2u - 1) x mutationSize. Between half of it and all of it, either way, is x = 2u - 1, and then mutationSize x (x + 1) / 2, or mutationSize x (x - 1) / 2
+  when x is below 0. Going round is x - floor(x), and 0 should that come to 1. What falls on one level is added up in the order of the names of the mutations, and a gene that
+  shows at several addresses in the order of its blocks and then its addresses.
+- **All that is added is in one order,** genes that are copied among them, by the draw each has for what comes first. What is added is a copy of its source as that is after 1.
+  `additionsPerPassing` counts sprouts alone.
+- **To compare with.** For the origin `alder/1/2/c0+birch/1/2/77/origin/1` and its set `First`: which variant of `Block_Back` is 0.9386144351491755. Whether `Mutation_SproutMove` happens to its `bud` is
+  0.9787557861760384. How far that would go `along` is 0.13669863218663114, which for a mutationSize of 0.1 is -0.07266027356267378. The child's species is 0.7844547137918388. And what
+  `Mutation_SproutExtend` adds to that bud is at `dd90fbf800224535212a32137919ff82`.
 
 ### Growing a body
 
@@ -933,7 +956,8 @@ and the player can join more of its places.
 ## 12. Friends
 
 **A visit.** Each phone runs only its own pet. `Meet` opens a visit under a `visitKey` made of a part from each phone, and brings the friend's
-`Introduction`: its key, looks, portraits it cares to show, and lineage as far back as is known. Whoever has no Outsider with that key yet gets
+`Introduction`: its key, looks, portraits it cares to show, and lineage, as far back as is known and a message can carry (the app tells eight
+generations, and takes no more than 600 people). Whoever has no Outsider with that key yet gets
 one. It also says of which world and which copy of that the friend comes (`theirWorldKey`, `theirBranch`), because no other key says so, and which
 run of our own app the visit is with (`ourRun`). A Meet for another run does nothing.
 
@@ -942,6 +966,10 @@ run of our own app the visit is with (`ourRun`). A Meet for another run does not
 - While it lasts, our pet decides as always, and may want something with the guest. That isn't settled here. The app asks the other phone, and
   what both agree happened gets to each world as a `VisitEvent`. What is in `shares` is the same on both, letter for letter, and numbered. What
   only this phone saw of the guest comes beside it and goes to `LastSeen`.
+- **Who writes it down.** The First gives all numbers, of events and of things that are brought. If both pets ask for something at once, the First's goes first, and what
+  the Second's asked for has come to nothing. Each phone tells how it ended for its own pet. It was Completed if it was for both, and Interrupted otherwise, and it lasted as
+  long as the shorter of the two says. The Second works out the same event by itself, and takes the First's only if it is that, letter for letter.
+- **Without rules in common** two can play and not pair. Then `commonRules` is the older of the newest each of them has.
 - Receiving puts what both agreed on into the visit's `events`, whenever it comes, also after the visit is over. The same number again does
   nothing. `eventsPlayed` says how many of them have been begun: the rest wait, each until those before it are here and over.
 - What is played is `Visits.playing`. It names its visit and event, so a world that was saved in the middle knows what to go on with. A world
@@ -962,6 +990,8 @@ run of our own app the visit is with (`ourRun`). A Meet for another run does not
   more than the other, and when it was the ball's owner who never heard, that ball is worn a little less than it was played with.
 - `VisitEnds` closes it, whether they parted or lost each other. So does going on from a save (section 6). A visit is over for good: another
   one has another key, of which each phone draws its part.
+- **Lost for a moment isn't lost.** When a phone is put away or out of reach, the visit goes on for two minutes, as long as both apps go on in the run they
+  were in. What one tells the other in a visit is numbered, and told again once they are back, so nothing is lost in between. Only after that does the app say `VisitEnds`.
 
 **Kinship.** From each of the two go back `notWithin` generations, itself being generation 0. If the two sets share a key or a genetic origin,
 they are kin. If a parent or an origin in there is unknown, that isn't known, and counts like kin.
@@ -1028,12 +1058,15 @@ agreed, whatever else is noted. A child can be claimed when its offer is Final a
 | - and their offer is here | now Approved; takes a place; sends our yes | - | - | - |
 | - and their offer is here, but the two may be kin | noted as Ended; theirs waits | - | - | - |
 | - but our pet won't, or there is no room | nothing | - | - | - |
+| - but the guest is from another copy of our own world | nothing | - | - | - |
 | `OfferArrives`: another offer of theirs | theirs waits | now Approved; sends our yes | refuses theirs | refuses theirs |
 | - but the two may be kin | theirs waits | now Open; noted as Ended; frees its place; theirs waits | refuses theirs | refuses theirs |
 | - that is in something we approved | - | - | nothing | nothing |
+| - that isn't the guest's own | nothing | nothing | nothing | nothing |
 | `ApprovalArrives`: their yes to what we approved | - | - | now Final; noted as Final | nothing |
 | - to our open offer | - | now Final; noted as Final; sends our yes, with their seal | - | - |
 | - to our open offer, but the two may be kin | - | now Open; noted as Ended; frees its place; refuses theirs | - | - |
+| - to our open offer, with one that isn't the guest's own | - | nothing | - | - |
 | - to either of these, but not letter for letter | - | nothing | nothing | nothing |
 | - to anything else, and it brings our own seal back | noted as Final | noted as Final | noted as Final | noted as Final |
 | - to anything else | refuses theirs | refuses theirs | refuses theirs | refuses theirs |
@@ -1045,9 +1078,12 @@ agreed, whatever else is noted. A child can be claimed when its offer is Final a
 | - and its place was given back | - | - | - | the egg begins |
 | - and its place was given back, and there is no room | - | - | - | nothing |
 | - but the player had given it up | - | - | - | nothing |
-| `Meet`: another visit of that home begins | nothing | nothing | sends our yes | sends our yes, with their seal |
+| `Meet`: another visit from that world begins | nothing | nothing | sends our yes | sends our yes, with their seal |
 | - with another run of our app, or another copy | nothing | nothing | nothing | nothing |
 
+- **The guest's own.** An offer in a visit is for the two who are in it. So it counts for nothing unless its parent, home and world are those of the guest, and its key
+  begins with the key of that home. The same goes for the other's offer in a yes to ours. Nobody can offer somebody else's pet, or under a key that looks like ours.
+- **Two copies of one world** can meet and play, and never pair, whoever of them it is: both would be the same home, and nobody could say which of the two a child is for.
 - **Looking at two offers.** As a home is to say its yes it asks whether the two are kin, whether every genome can be read, and whether both name
   the same rules. About kin it asks twice, and both have to say no: by what the two offers bring and nothing else, because that is what stays
   for anybody to look at, and by all it has learned up to now. From its yes on nothing it learns counts any more. The pairing is worked out
@@ -1056,12 +1092,17 @@ agreed, whatever else is noted. A child can be claimed when its offer is Final a
 - **Letter for letter.** An offer key stands for one offer. What comes back with ours in it is compared with what we saved, and the pairing is
   worked out again. If anything differs it counts for nothing, as if it had been lost. Who has forgotten the offer goes by the seal, which
   fits that very pairing and no other. Then nothing else is asked, not even whether the parent is known: a save can be older than that pet.
-  It doesn't come back by this. The child has it as a parent all the same, an Outsider with that key if nobody here has it.
+  It doesn't come back by this. The child has it as a parent all the same, an Outsider with that key if nobody here has it. And as an egg is claimed, its home
+  learns the lineages that are in the pairing, because of whoever lives here all of it is known.
 - **The seal** is HMAC-SHA-256 with the `secret` as its key, over the pairing as canonical JSON (RFC 8785) by the names in this ontology,
   records that have no order sorted by what identifies them, and nothing written that says no more than leaving it out would. It is
   worked out from the pairing as it was saved, under its own `rulesVersion`, and never saved by who made it. The other's seal goes into the
   Settlement that notes Final. Whether it is right only the other can tell, and a wrong one harms nobody but whoever sent it. In a story of
   the ontology a seal is only a word, and counts as right.
+  - Names are without `life:`. Left out is `mirrored`, `disputed` and `hasDied` when they are false, `rolled` at 0, and every list with nothing in it. This may never change,
+    or homes no longer know their own yeses.
+  - To compare with: the pairing in the story `lost-connection`, sealed with the secret of 32 bytes 00, 01, 02 to 1f, is
+    `9036620e71a6dc871547438ee3e88dbccf3d78bf4f0e5e1dcb9c9b86a8cbe636`.
 - **An offer lasts as long as its visit.** One that ended is never approved later, also when the player had never taken it back: a phone that
   went on from an older save couldn't tell that apart from one that was. When the phones lose each other just as both say yes, it can be
   that one home has approved and the other never heard. That comes to nothing as they meet again, and the players say yes again.
@@ -1077,12 +1118,13 @@ agreed, whatever else is noted. A child can be claimed when its offer is Final a
   nothing is told. The friend's offer goes on waiting, and they can try again in the same visit. A no said too soon could arrive after both
   have agreed and take the place of an egg. So a home says no only to what can never come to anything here any more: to an offer in a visit
   in which it has approved another, and to a yes with an offer of its own that is over.
-- **Said again.** Whenever two homes `Meet`, on whatever visit, each says every yes again that it ever gave the other, also to what its own player
-  gave up, and to what was refused: that no may have come from a phone that had forgotten. So nobody ever has to ask.
+- **Said again.** Whenever two worlds `Meet`, on whatever visit and with a pet of whichever home, each says every yes again that it ever gave a home of the other, also to what
+  its own player gave up, and to what was refused: that no may have come from a phone that had forgotten. So nobody ever has to ask. What is between two partners (`BondTold`)
+  is told by world in the same way, because nobody saves in which home of its world somebody lives.
 - **Places.** Only `Consent` takes a place, and it asks the policy. What becomes Final after its place was given back has none, and takes none. Its
   child can be claimed as soon as the policy lets it in, however late, and is never counted before that.
 - An offer that gets here before its visit has begun waits in `PendingInputs`. Of several that wait for the player the one that was made last
-  counts, by its `secondsIn`, whichever arrives last.
+  counts, by its `secondsIn`, whichever arrives last. Of two made in one second it is the one that arrives last.
 
 What that comes to when things go wrong:
 
@@ -1110,7 +1152,8 @@ the wait and a save the clutter. No promise needs it, so those are held by their
   every version it still pairs under. Without one in common two can play but not pair.
 - **What only one of them knows** counts as unknown on both. Before anything is drawn, whatever came after the common rules (`knownSince`) is
   written as `Unknown`, also by the phone that knows it. So both leave alone the same blocks and write the same pairing. If such a
-  block would have to be chosen for a body to grow, a genome can't be read safely.
+  block would have to be chosen for a body to grow, a genome can't be read safely. So whoever would have to write something as `Unknown` that is in a block which bodies grow
+  from makes no offer, and an `Unknown` in such a block makes a genome unreadable. A phone that lacks the whole block can't tell, and needn't: the other one can.
 - With both in one home there is one offer from each parent, for each of which the player says yes, and one approval, at once, without a visit.
   Only rules Game 8 and Game 9 stand against that.
 - We check form and limits. A changed app can still lie about its own pet. It can't say yes for another player.

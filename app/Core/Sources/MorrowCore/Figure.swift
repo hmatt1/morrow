@@ -12,6 +12,8 @@ public struct Form: Sendable, Equatable {
     public let day: Double?, ripe: Double
     /// As life has it, by the ontology's own components.
     public init(_ c: Components, at second: Double) { let l = c.likeness(at: second); of = .life(l); day = l.day; ripe = l.ripe }
+    /// Somebody from elsewhere, as their own phone shows them.
+    public init(_ l: Likeness) { of = .life(l); day = l.day; ripe = l.ripe }
     /// One of the 42 that were drawn for the web version, for whoever only stands in (MorrowStandIn).
     public init?(drawn id: String, day: Double?, ripe: Double = 1) { guard let b = MorrowBeasts.Body.samples.first(where: { $0.id == id }) else { return nil }; of = .drawn(b); self.day = day; self.ripe = ripe }
     fileprivate func grown(_ detail: Double) -> Grown { switch of { case .life(let l): Grown(l, detail: detail); case .drawn(let b): Grown(b, day: day, detail: detail) } }
@@ -89,13 +91,15 @@ struct Showing {
     var touched = false, listening = false, shut = false, breaking: Double?
     /// Where the head of whoever they do it with is, and with which thing.
     var other: V3?, thing: Laid?
+    /// What they are to do while somebody is on a visit.
+    var cue: Beside.Cue?
     /// What they have to walk round: x, z, how wide.
     var blocks: [V3] = []
 }
 
 public struct Figure: Sendable {
     /// What there is to be drawn.
-    public enum Part: Sendable { case body(Outer, MorrowBeasts.Seen), shell(Outer, Hatching.Part, EggRows), flowers(Outer, Flowers) }
+    public enum Part: Sendable { case body(Outer, MorrowBeasts.Seen), stone(Outer, MorrowBeasts.Seen), shell(Outer, Hatching.Part, EggRows), flowers(Outer, Flowers) }
     /// The flowers where somebody lay. They are made once, and stay.
     public final class Flowers: Sendable { public let mesh: FlowerMesh; init(_ m: FlowerMesh) { mesh = m } }
 
@@ -130,15 +134,16 @@ public struct Figure: Sendable {
         if alive.isEmpty { alive = [Beast(g, ground)]; alive[0].put(at.x, at.z, heading: heading, ground) } else { alive[0].become(g, ground) }
     }
     /// Goes there. quick: it runs. face: which way to look then.
-    mutating func go(_ x: Double, _ z: Double, quick: Bool, near: Double, face: Double?) { turning = false; if !alive.isEmpty { alive[0].go(x, z, speed: quick ? 1.9 : 0.85, near: near, face: face) } }
+    mutating func go(_ x: Double, _ z: Double, quick: Bool, near: Double, face: Double?) { go(x, z, speed: quick ? 1.9 : 0.85, near: near, face: face) }
+    mutating func go(_ x: Double, _ z: Double, speed: Double, near: Double, face: Double?) { turning = false; if !alive.isEmpty { alive[0].go(x, z, speed: speed, near: near, face: face) } }
     mutating func stop() { turning = false; if !alive.isEmpty { alive[0].stop() } }
     /// Turns that way where it stands.
     mutating func turn(_ h: Double) { guard !turning, !going, abs(atan2(sin(h - heading), cos(h - heading))) > 0.3, !alive.isEmpty else { return }; turning = true; alive[0].go(at.x, at.z, speed: 0.5, near: 1, face: h) }
     /// How far before it its nose comes to the ground.
     var reach: Double { beast?.reach ?? 0.6 }
     /// How much room it needs to each side.
-    var room: Double { out ? beast?.room ?? 0.3 : 0.25 }
-    var head: V3 { out ? beast?.head ?? at : at + V3(0, tall * 0.7, 0) }
+    public var room: Double { out ? beast?.room ?? 0.3 : 0.25 }
+    public var head: V3 { out ? beast?.head ?? at : at + V3(0, tall * 0.7, 0) }
 
     /// things: what it does something with may be moved by it. Who holds a thing says where that is.
     mutating func step(_ dt: Double, _ s: Showing, _ things: inout [Laid]) {
@@ -160,6 +165,7 @@ public struct Figure: Sendable {
             let doing = b.activity.flatMap { a in s.since.map { MorrowBeasts.Activity(a.action, from: s.now - $0, to: max(Double(a.ends), s.now), itself: a.doer == b.id) } }
             n = Now(f, doing, at: s.now, see: s.see, nose: nose(s), wind: s.wind); if doing == nil, s.since != nil, s.listening || s.touched { n.doing = .watch }; if s.listening { n.feel[.curious] = 1 }
         }
+        if let c = s.cue { n.feel = n.feel.most(c.feel); if let d = c.doing { n.doing = going ? nil : d; n.age = c.age }; if let p = c.nose { n.nose = p } }; alive[0].outlook = s.cue?.outlook
         n.blocks = s.blocks.map { Block(x: $0.x, z: $0.y, r: $0.z) }; alive[0].step(dt, t, n, ground)
         let p = alive[0].at; at = V3(p.x, land.y(p.x, p.z), p.z); heading = alive[0].heading; if turning, !alive[0].going { turning = false }; for case .step(let x, let y, let z) in alive[0].seen.heard { steps.append(V3(Double(x), Double(y), Double(z))) }; measure()
     }

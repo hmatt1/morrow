@@ -37,11 +37,19 @@ public struct Growth: Sendable {
     let lods: [Lod], square: Double, seed: UInt32
     /// How readily it grows at a place, 0 to 1.
     private let keep: @Sendable (Double, Double) -> Double
+    /// Or exactly here, and nowhere else: what stands in each square.
+    private var set: [SIMD2<Int>: [F4]]?
     private var spots: [Key: Spot] = [:], empty: [[Int]], now = 0, fresh: [Planting.Fresh] = []
 
     init(_ lods: [Lod], square: Double = 3.2, seed: UInt32 = 3, keep: @escaping @Sendable (Double, Double) -> Double) {
         self.lods = lods; self.square = square; self.seed = seed; self.keep = keep; var start = 0
         empty = lods.map { l in let most = Self.most(l, square); defer { start += most * l.kept }; return (0..<l.kept).reversed().map { start + $0 * most } }
+    }
+    /// Plants that stand just where one says: x, z, size, turn 0..1. per has to allow for as many as stand in one square.
+    init(_ lods: [Lod], square: Double = 3.2, at list: [(x: Double, z: Double, size: Double, turn: Double)]) {
+        self.init(lods, square: square) { _, _ in 0 }; var by: [SIMD2<Int>: [F4]] = [:]
+        for p in list { by[[Int((p.x / square).rounded(.down)), Int((p.z / square).rounded(.down))], default: []].append(F4(Float(p.x), Float(p.z), Float(p.turn), Float(p.size))) }
+        set = by; precondition(by.values.allSatisfy { l in lods.allSatisfy { l.count <= Self.most($0, square) } }, "more plants in a square than there is room for")
     }
     private static func most(_ l: Lod, _ s: Double) -> Int { Int((l.per * s * s).rounded(.up)) }
     public var shapes: [Sprout] { lods.map(\.shape) }
@@ -50,6 +58,7 @@ public struct Growth: Sendable {
 
     /// What grows in a square: x, z, turn 0..1, size.
     func plant(_ k: Key) -> [F4] {
+        if let set { return set[[k.i, k.j]] ?? [] }
         func whole(_ a: Int, _ b: Int) -> UInt32 { UInt32(truncatingIfNeeded: a &* b) }
         var r = Chance(whole(k.i, 73_856_093) ^ whole(k.j, 19_349_663) ^ whole(k.lod, 83_492_791) ^ seed), out: [F4] = [], q = 0.0; let n = lods[k.lod].per * square * square
         while q < n {

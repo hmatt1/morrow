@@ -47,7 +47,7 @@ public struct Home: Codable, Sendable, Equatable {
     public private(set) var offers: [Offer] = []
     public private(set) var pairings: [Pairing] = [], settled: [Settlement] = []
     public private(set) var reservations: [Reservation] = [], deliveries: [Delivery] = []
-    public internal(set) var lineages: Lineages
+    public private(set) var lineages: Lineages
     public private(set) var bonds = Bonds()
     /// What got here before its visit began.
     private var early: [Early] = []
@@ -131,14 +131,14 @@ public struct Home: Codable, Sendable, Equatable {
 
     // ---- What comes ----
 
-    /// `Meet`: a visit begins. Every yes that home was ever given is said again, and how it is between every two who ever were partners.
+    /// `Meet`: a visit begins. Every yes that world was ever given is said again, and how it is between every two who ever were partners.
     public mutating func begin(_ meet: Meet, at now: Moment, by book: Book = .standard) -> [Said] {
         guard meet.ourRun == run, visit(meet.visitKey) == nil else { return [] }
         let visit = Visit(meet, serial: (visits.last?.serial ?? 0) + 1, at: now)
         visits.append(visit)
         lineages.learn(meet.introduces.lineages)
         bonds.comes(visit.guest, on: visit.serial)
-        var answers = pairings.filter { $0.besides(worldKey).homeKey == meet.theirHomeKey }.map(ourYes)
+        var answers = pairings.filter { $0.besides(worldKey).worldKey == meet.theirWorldKey }.map(ourYes)
         if visit.theirWorldKey != worldKey { answers += bonds.says(to: visit.theirWorldKey, on: visit.visitKey, dead: Set(dead)).map(Said.bond) }
         let waited = early.filter { $0.visitKey == meet.visitKey }
         early.removeAll { $0.visitKey == meet.visitKey }

@@ -1,0 +1,168 @@
+{
+ "id": "wood",
+ "name": "Giant wood",
+ "word": {
+  "says": "Light",
+  "aloud": "Send the light somewhere else",
+  "act": "Action_SendTheLight"
+ },
+ "lines": {
+  "": [
+   "keeps an eye on the light",
+   "stands in it. That is all"
+  ],
+  "Action_Wander": [
+   "goes where it is green"
+  ],
+  "Action_Investigate": [
+   "has found last year"
+  ],
+  "Action_Eat": [
+   "eats the small ferns. Not the large ones"
+  ],
+  "Action_Sleep": [
+   "lies in the light. In all of it",
+   "sleeps where it is warm"
+  ],
+  "Action_Hop": [
+   "is after the dust"
+  ],
+  "Action_RunToMeet": [
+   "comes out of the light, for you"
+  ],
+  "Action_ComeWhenCalled": [
+   "comes out of the light, for you"
+  ],
+  "Action_PlayCatch": [
+   "is after the ball, and the dark"
+  ],
+  "Action_Hide": [
+   "is where the light is not"
+  ],
+  "WarningSign_Cowering": [
+   "is where the light is not"
+  ]
+ },
+ "hours": [
+  {
+   "colors": {
+    "sky": "#8fc18d",
+    "high": "#a6ce95",
+    "mid": "#c6dc9e",
+    "low": "#e8ee9f",
+    "far": "#a9cf9a",
+    "cloud": "#fff3c0",
+    "cloud2": "#5f9a78",
+    "ground": "#d3dc62",
+    "ground2": "#2c6b58",
+    "flash": "#f2ee9a",
+    "root": "#a9c552",
+    "root2": "#235a50",
+    "disc": "#fff8d0",
+    "water": "#2c6b62",
+    "water2": "#a9d6b0",
+    "bark": "#f0b56c",
+    "bark2": "#3b4f5e",
+    "rill": "#d98a5a",
+    "rill2": "#31414f",
+    "fern": "#9ecb4e",
+    "fern2": "#1f5f52",
+    "cap": "#ffe9b4",
+    "cap2": "#93b59a",
+    "beam": "#fff3b0",
+    "roof": "#4a8570",
+    "veil": "#9cc4b2"
+   },
+   "numbers": {
+    "dim": 0,
+    "moon": 0,
+    "air": 0.2
+   }
+  },
+  {
+   "colors": {
+    "sky": "#b6606c",
+    "high": "#cb7670",
+    "mid": "#e69577",
+    "low": "#ffb980",
+    "far": "#d07c78",
+    "cloud": "#ffd9a0",
+    "cloud2": "#8a4a68",
+    "ground": "#f0a25c",
+    "ground2": "#4f3a5a",
+    "flash": "#ffd08a",
+    "root": "#d97a50",
+    "root2": "#43304f",
+    "disc": "#ffe6ac",
+    "water": "#5b3a5a",
+    "water2": "#f0a078",
+    "bark": "#ff9a62",
+    "bark2": "#4a2d4c",
+    "rill": "#d9604e",
+    "rill2": "#3d2442",
+    "fern": "#e59a4c",
+    "fern2": "#4a3a5e",
+    "cap": "#ffdca6",
+    "cap2": "#8f5f78",
+    "beam": "#ffc07c",
+    "roof": "#7a3f58",
+    "veil": "#c79aa8"
+   },
+   "numbers": {
+    "dim": 0.4,
+    "moon": 0.3,
+    "air": 0.24
+   }
+  },
+  {
+   "colors": {
+    "sky": "#1d4d57",
+    "high": "#23585f",
+    "mid": "#2f6c6e",
+    "low": "#438581",
+    "far": "#245a60",
+    "cloud": "#cfe8cf",
+    "cloud2": "#2b5560",
+    "ground": "#86cdb0",
+    "ground2": "#143a48",
+    "flash": "#d4f4cc",
+    "root": "#5fae9c",
+    "root2": "#10303f",
+    "disc": "#f4ffd8",
+    "water": "#0d2c38",
+    "water2": "#8cc9b6",
+    "bark": "#9cd0c0",
+    "bark2": "#15303f",
+    "rill": "#6aa8a4",
+    "rill2": "#102734",
+    "fern": "#63b394",
+    "fern2": "#103a44",
+    "cap": "#eafad8",
+    "cap2": "#3f7a78",
+    "beam": "#c8f0d0",
+    "roof": "#123442",
+    "veil": "#8fb9c8"
+   },
+   "numbers": {
+    "dim": 1,
+    "moon": 1,
+    "air": 0.2
+   }
+  }
+ ],
+ "air": [10.5, 0.055, 6],
+ "cloudy": 1,
+ "lamps": false,
+ "wind": {
+  "angle": 0.3,
+  "strength": 0.07,
+  "speed": 1,
+  "scale": 0.16
+ },
+ "sun": [
+  [-0.52, 0.8, 0.27],
+  [-0.78, 0.5, 0.2],
+  [0.56, 0.74, -0.16]
+ ],
+ "shade": [0, 0]
+}

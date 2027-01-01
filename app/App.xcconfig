@@ -28,7 +28,7 @@ LD_RUNPATH_SEARCH_PATHS = $(inherited) @executable_path/Frameworks
 SWIFT_VERSION = 6.0
 
 // Whoever only stands in for life, for pictures in the simulator, isn't built for a phone. ios.yml looks into the finished app whether that is so.
-EXCLUDED_SOURCE_FILE_NAMES[sdk=iphoneos*] = StandIn.swift
+EXCLUDED_SOURCE_FILE_NAMES[sdk=iphoneos*] = StandIn.swift StandInMind.swift StandInFamily.swift VisitMoments.swift
 
 // Only the app and its widget are signed, and only for a phone.
 CODE_SIGN_ENTITLEMENTS = Morrow/Morrow.entitlements

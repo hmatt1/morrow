@@ -288,7 +288,7 @@ class ByThePage(breeding.Breeder):
         for _, _, name, address, m in sorted(added, key=lambda one: one[:4]):
             if m["appliesTo"] == "Alleles":
                 if self.held(now[name]) < limits["mostOccurrences"]:
-                    new = f"{origin}/{which}/{m.name}/{address}"
+                    new = breeding.new_address(origin, which, m.name, name, address)
                     now[name]["alleles"][new] = {**now[name]["alleles"][address], "address": new, "copiedFrom": address}
                 continue
             source, there, size = now[name]["sprouts"][address], name, m["mutationSize"]
@@ -313,7 +313,7 @@ class ByThePage(breeding.Breeder):
                     new |= {c: chance(m, name, address, c, "how far") for c in ("along", "around")}
                 new["copiedFromBlock"] = name if there != name else None
             into = now[there]
-            new["address"] = f"{origin}/{which}/{m.name}/{name + '/' if m['does'] == 'Graft' else ''}{address}"
+            new["address"] = breeding.new_address(origin, which, m.name, name, address)
             deep = len(breeding.line(new, {**into["sprouts"], new["address"]: new}))
             room = gained[there] < limits["additionsPerPassing"] and self.held(into) < limits["mostOccurrences"]
             if room and deep <= limits["deepestBranching"]:

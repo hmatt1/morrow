@@ -14,7 +14,7 @@ private func acts(_ r: [Request]) -> [Act] { r.compactMap { $0.kind == .act ? $0
 @Suite struct Border {
     /// Every act is one of the ontology's for a caretaker, but for those the ontology doesn't have yet.
     @Test func actsAreTheOntologys() throws {
-        let soon = ["Action_Call", "Action_CallTheWind", "Action_WarmAStone", "Action_CallTheLights"] // written already, and on their way into this branch
+        let soon = ["Action_Call", "Action_CallTheWind", "Action_WarmAStone", "Action_CallTheLights", "Action_SendTheLight", "Action_CallAWave", "Action_StirTheSky", "Action_CallTheRain", "Action_WakeTheEcho", "Action_CallTheCloud"] // written already, and on their way into this branch
         struct Action: Decodable { let id: String, by: String?; enum CodingKeys: String, CodingKey { case id = "@id", by = "performedBy" } }
         struct File: Decodable { let graph: [Action]; enum CodingKeys: String, CodingKey { case graph = "@graph" } }
         let samples = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../../../ontology/samples")
@@ -194,7 +194,7 @@ private func acts(_ r: [Request]) -> [Act] { r.compactMap { $0.kind == .act ? $0
         let b = s.parts.compactMap { p -> SIMD4<Float>? in if case .body(_, let b) = p { b.middle } else { nil } }; #expect(b.count == 2); let d = b[0] - b[1], far = (d.x * d.x + d.z * d.z).squareRoot(); #expect(far > 0.3 && far < 4, "\(far)"); s.guests = []; s.step(1 / 30); #expect(s.parts.count == 1)
     }
     /// Everybody is where they live, and only there.
-    @Test func everybodyHasACountry() { let s = all.seen; #expect(s.there("wind").beings.map(\.id) == [1] && s.there("marsh").beings.map(\.id) == [9] && s.lives(in: "marsh") && !s.lives(in: "snow")); #expect(StandIn(now: now).seen.there("marsh", home: "marsh").beings.count == 1 && !StandIn(now: now).seen.lives(in: "marsh")); #expect(Elsewhere.all.filter(\.isThere).map(\.id).sorted() == ["marsh", "wind"]) }
+    @Test func everybodyHasACountry() { let s = all.seen; #expect(s.there("wind").beings.map(\.id) == [1] && s.there("marsh").beings.map(\.id) == [9] && s.lives(in: "marsh") && !s.lives(in: "snow")); #expect(StandIn(now: now).seen.there("marsh", home: "marsh").beings.count == 1 && !StandIn(now: now).seen.lives(in: "marsh")); #expect(Set(Elsewhere.all.filter(\.isThere).map(\.id)) == Countries.whole && Countries.whole.isSuperset(of: ["marsh", "wind"])) }
     /// A newborn is small, somebody old is as large as it was, and after half an hour one sees that it has grown.
     @Test func itGrows() {
         func tall(_ day: Double) -> Double { var l = all.seen; l.beings = [being(1)]; var s = Encounter(World(wind), l, bodies: [1: Outer(Form(drawn: "pip", day: day)!)]); for _ in 0..<60 { s.step(1 / 30) }; return s.figure!.tall }

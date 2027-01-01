@@ -11,6 +11,8 @@ struct Passing {
         drawn(origin, which, m.name, block, address, target, asked)
     }
     private static let whole = "all of it"
+    /// Where something is that a mutation adds: a print of where it comes from, 32 letters long in any generation.
+    private func newAddress(_ m: Rules.Mutation, _ block: String, _ source: String) -> String { String(Sha256.digest(of: [origin, which, m.name, block, source]).hex.prefix(32)) }
     /// Up or down, by as much as `size` at most.
     private func far(_ u: Double, _ size: Double) -> Double { (u * 2 - 1) * size }
     private func within(_ x: Double) -> Double { min(1, max(0, x)) }
@@ -109,14 +111,14 @@ struct Passing {
             if m.appliesTo == "Alleles" {
                 guard now[one.block].held < limits.mostOccurrences else { continue }
                 var new = now[one.block].alleles.first { $0.address == one.address }!
-                new.address = "\(origin)/\(which)/\(m.name)/\(one.address)"
+                new.address = newAddress(m, name, one.address)
                 new.copiedFrom = one.address
                 now[one.block].alleles.append(new)
                 continue
             }
             let source = now[one.block].sprout(one.address)!, isPair = now[one.block].isTwice(source)
             var new = source, into = one.block
-            new.address = "\(origin)/\(which)/\(m.name)/\(m.does == "Graft" ? "\(name)/" : "")\(one.address)"
+            new.address = newAddress(m, name, one.address)
             new.copiedFrom = one.address
             new.copiedFromBlock = nil
             func beside(_ other: Sprout) {

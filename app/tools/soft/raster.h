@@ -11,6 +11,7 @@ typedef struct {
     int corner, pixel; // which shaders; pixel -1: only depth
     const void *corner_buffer[16], *pixel_buffer[16]; const SoftPicture *corner_picture[16], *pixel_picture[16]; bool constants[16];
     int w, h, samples; uint8_t *color; float *depth; bool write_depth, coverage, mixes, front_is_ccw; int cull; // 0 nothing, 1 fronts, 2 backs
+    double view[4]; int cut[4]; // where in it the picture lies: x, y, breadth, height; and what of it may be drawn on
     bool strip; int first, count, instances; const void *indices; int index_size; // 0, 2 or 4
 } SoftCall;
 

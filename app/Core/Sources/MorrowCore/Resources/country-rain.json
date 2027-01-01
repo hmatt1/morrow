@@ -1,0 +1,207 @@
+{
+ "id": "rain",
+ "name": "Rain terraces",
+ "word": {
+  "says": "Rain",
+  "aloud": "Ask for some rain",
+  "act": "Action_CallTheRain"
+ },
+ "lines": {
+  "": [
+   "counts the steps. They go on",
+   "looks down at the sky, one step below"
+  ],
+  "Action_Sleep": [
+   "sleeps. Something drips"
+  ],
+  "Action_Hide": [
+   "has gone in. There is no door"
+  ],
+  "WarningSign_Cowering": [
+   "has gone in. There is no door"
+  ],
+  "Action_Wander": [
+   "breaks the sky, and lets it mend",
+   "wades through an afternoon"
+  ],
+  "Action_Paddle": [
+   "drinks what the step above let go"
+  ],
+  "Action_Investigate": [
+   "has smelled rain. It is late"
+  ],
+  "Action_Eat": [
+   "eats a salad with a view"
+  ],
+  "Action_RunToMeet": [
+   "comes, and the sky makes way"
+  ],
+  "Action_ComeWhenCalled": [
+   "comes, and the sky makes way"
+  ],
+  "Action_Hop": [
+   "has found out about puddles"
+  ],
+  "Action_BatheInRain": [
+   "has waited for this all day",
+   "is exactly as wet as it likes"
+  ],
+  "Happening_AfternoonRain": [
+   "watches it rain",
+   "is between two drops",
+   "is waiting. So is the rain"
+  ]
+ },
+ "hours": [
+  {
+   "colors": {
+    "sky": "#a9a8d6",
+    "high": "#c3bce0",
+    "mid": "#ecd3dc",
+    "low": "#fdf0d0",
+    "far": "#d5d6e0",
+    "rsky": "#7f8fc0",
+    "rhigh": "#9dabd0",
+    "rmid": "#b7c6d8",
+    "rlow": "#d2e0d8",
+    "rfar": "#a5b9c6",
+    "cloud": "#fff6e4",
+    "cloud2": "#c9b4d6",
+    "disc": "#fffbe6",
+    "ground": "#d9dd72",
+    "ground2": "#5e9a78",
+    "flash": "#f4efa4",
+    "root": "#9cc255",
+    "root2": "#3b7f74",
+    "bank": "#77b355",
+    "bank2": "#246a68",
+    "mist": "#e6e3e8",
+    "water": "#8ea6cf",
+    "water2": "#f4eef4",
+    "leaf": "#3fa564",
+    "leaf2": "#155a62",
+    "vein": "#a9d873",
+    "vein2": "#2f8273",
+    "under": "#b6dc62",
+    "under2": "#3c9468",
+    "rice": "#c9e06a",
+    "rice2": "#4b9a74",
+    "stem": "#a8556e",
+    "stem2": "#5b2f5c",
+    "rain": "#f7fbff",
+    "frog": "#ffc93c",
+    "frog2": "#d4683c",
+    "veil": "#a8c4cc"
+   },
+   "numbers": {
+    "dim": 0,
+    "moon": 0
+   }
+  },
+  {
+   "colors": {
+    "sky": "#6a559c",
+    "high": "#b36a9e",
+    "mid": "#f0907f",
+    "low": "#ffd489",
+    "far": "#c98a9a",
+    "rsky": "#4a4580",
+    "rhigh": "#6d5a94",
+    "rmid": "#9d7ba2",
+    "rlow": "#d3a3a6",
+    "rfar": "#93759c",
+    "cloud": "#ffd9a8",
+    "cloud2": "#8a4a78",
+    "disc": "#fff0c4",
+    "ground": "#e3a45e",
+    "ground2": "#6a5480",
+    "flash": "#ffd68e",
+    "root": "#b87f5a",
+    "root2": "#48406e",
+    "bank": "#a77a58",
+    "bank2": "#3c3566",
+    "mist": "#eba794",
+    "water": "#6f5f9e",
+    "water2": "#ffd9b4",
+    "leaf": "#4f8f74",
+    "leaf2": "#2a3562",
+    "vein": "#e0a86a",
+    "vein2": "#54507e",
+    "under": "#d9a25a",
+    "under2": "#6a5a78",
+    "rice": "#e0ad62",
+    "rice2": "#6a5a84",
+    "stem": "#a8486a",
+    "stem2": "#4a2456",
+    "rain": "#ffe9da",
+    "frog": "#ffc04a",
+    "frog2": "#b8484e",
+    "veil": "#c4a2b4"
+   },
+   "numbers": {
+    "dim": 0.4,
+    "moon": 0.3
+   }
+  },
+  {
+   "colors": {
+    "sky": "#151b40",
+    "high": "#1d2c56",
+    "mid": "#27466c",
+    "low": "#3b7086",
+    "far": "#264a66",
+    "rsky": "#10162f",
+    "rhigh": "#172442",
+    "rmid": "#1f3752",
+    "rlow": "#2b5265",
+    "rfar": "#1e3a52",
+    "cloud": "#bcd6c2",
+    "cloud2": "#2b5560",
+    "disc": "#fff0c0",
+    "ground": "#6fae92",
+    "ground2": "#1d4157",
+    "flash": "#b6dcb0",
+    "root": "#3f7c78",
+    "root2": "#153049",
+    "bank": "#3a7574",
+    "bank2": "#122a44",
+    "mist": "#2f5a74",
+    "water": "#152444",
+    "water2": "#8fc0c4",
+    "leaf": "#3a8a78",
+    "leaf2": "#122c48",
+    "vein": "#8cc79a",
+    "vein2": "#22506a",
+    "under": "#4f9a80",
+    "under2": "#173850",
+    "rice": "#6aa88c",
+    "rice2": "#1c4058",
+    "stem": "#6a4a78",
+    "stem2": "#241c44",
+    "rain": "#c4e4e4",
+    "frog": "#e8c668",
+    "frog2": "#6a4a62",
+    "veil": "#8fa9d0"
+   },
+   "numbers": {
+    "dim": 1,
+    "moon": 1
+   }
+  }
+ ],
+ "air": [13, 0.021, 7],
+ "cloudy": 0.94,
+ "lamps": false,
+ "wind": {
+  "angle": 0.4,
+  "strength": 0.15,
+  "speed": 1.3,
+  "scale": 0.12
+ },
+ "sun": [
+  [-0.62, 0.62, 0.42],
+  [-0.86, 0.34, 0.12],
+  [-0.42, 0.42, -0.6]
+ ],
+ "shade": [0, 0]
+}

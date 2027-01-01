@@ -2,20 +2,20 @@
 //
 //     STORIES=1000000 swift test -Xswiftc -O --package-path app/Friends --filter manyStories
 //
-// With LIKE_THE_MODEL=1 what it counts is what `uv run python tools/tests/homes.py 1000000` counts.
+// What it counts is what `uv run python tools/tests/homes.py 1000000` counts.
 import Foundation
 import Testing
 @testable import MorrowFriends
 
 /// Plays stories on all cores there are, and gives back what went wrong and what came of them.
-private func play(_ seeds: Range<Int>, flaw: Flaw = .never, isLikeTheModel: Bool = false) async -> (wrong: [Int: String], came: [String: Int]) {
+private func play(_ seeds: Range<Int>, flaw: Flaw = .never) async -> (wrong: [Int: String], came: [String: Int]) {
     let each = 250
     return await withTaskGroup(of: ([Int: String], [String: Int]).self) { group in
         for first in stride(from: seeds.lowerBound, to: seeds.upperBound, by: each) {
             group.addTask {
                 var wrong: [Int: String] = [:], came: [String: Int] = [:]
                 for seed in first..<min(first + each, seeds.upperBound) {
-                    let (failed, story) = Story.play(seed, flaw: flaw, isLikeTheModel: isLikeTheModel)
+                    let (failed, story) = Story.play(seed, flaw: flaw)
                     wrong[seed] = failed
                     came.merge(story.came, uniquingKeysWith: +)
                 }
@@ -55,7 +55,7 @@ private func play(_ seeds: Range<Int>, flaw: Flaw = .never, isLikeTheModel: Bool
 
     @Test func manyStories() async {
         let stories = ProcessInfo.processInfo.environment["STORIES"].flatMap(Int.init) ?? 6000
-        let (wrong, came) = await play(0..<stories, isLikeTheModel: ProcessInfo.processInfo.environment["LIKE_THE_MODEL"] != nil)
+        let (wrong, came) = await play(0..<stories)
         #expect(wrong.isEmpty, "\(wrong.count) went wrong, such as \(wrong.min { $0.key < $1.key }.map { "\($0.key): \($0.value)" } ?? "")")
         #expect(came["eggs that came", default: 0] > stories / 3 && came["phones restored", default: 0] > stories / 4)
         print("\(stories) stories:", came.sorted { $0.value > $1.value }.map { "\($0.value) \($0.key)" }.joined(separator: ", "))
@@ -81,9 +81,11 @@ private func play(_ seeds: Range<Int>, flaw: Flaw = .never, isLikeTheModel: Bool
 private struct Cell {
     var home = Home(worldKey: "A", secret: secret("A"), run: "now", lineages: [founder("p2")])
 
-    static func meet(_ key: String, run: String = "now") -> Meet {
-        Meet(visitKey: key, ourPet: "p2", ourSide: .first, ourHomeKey: "A/1/2", ourRun: run, introduces: Introduction(key: "p1", lineages: [], looks: nothingToSee), theirWorldKey: "B", theirBranch: "1", theirHomeKey: "B/1/2", commonRules: 1, canPair: true)
+    static func meet(_ key: String, run: String = "now", from world: String = "B") -> Meet {
+        Meet(visitKey: key, ourPet: "p2", ourSide: .first, ourHomeKey: "A/1/2", ourRun: run, introduces: Introduction(key: "p1", lineages: [], looks: nothingToSee), theirWorldKey: world, theirBranch: "2", theirHomeKey: "\(world)/1/2", commonRules: 1, canPair: true)
     }
+    /// Another pet of the same home, that isn't on this visit.
+    static func somebodyElses(_ key: String) -> Offer { var o = offer(key); o.brings.parentKey = "p0"; o.brings.lineages = [founder("p0")]; return o }
     static func offer(_ key: String, isKin: Bool = false, visit: String = "v") -> Offer {
         let from = isKin ? Lineage(key: "p1", parents: ("p2", "x"), geneticOrigin: "p1") : founder("p1"), p = parent("p1")
         return Offer(Contribution(offerKey: "B/1/2/\(key)", parentKey: "p1", homeKey: "B/1/2", worldKey: "B", species: p.species, lineages: [from], firstSet: p.firstSet, secondSet: p.secondSet), inVisit: visit, pairedBy: "Pairing_Friends", rulesVersion: 1, secondsIn: 5)
@@ -135,12 +137,15 @@ private struct Cell {
         ("- and their offer is here", { c, _ in c.consent("a2") }),
         ("- and their offer is here, but the two may be kin", { c, _ in c.consent("a2") }),
         ("- but our pet won't, or there is no room", { c, _ in c.consent("a2", hasRoom: false) + c.home.consent(in: "v", offerPart: "a3", parent: nil, hasRoom: true, at: 9, by: plain) }),
+        ("- but the guest is from another copy of our own world", { c, _ in c.consent("a2") }),
         ("`OfferArrives`: another offer of theirs", { c, _ in c.home.hear(.offer(Cell.offer("b2")), at: 9, by: plain) }),
         ("- but the two may be kin", { c, _ in c.home.hear(.offer(Cell.offer("b2", isKin: true)), at: 9, by: plain) }),
         ("- that is in something we approved", { c, _ in c.home.hear(.offer(Cell.offer("b1")), at: 9, by: plain) }),
+        ("- that isn't the guest's own", { c, _ in c.home.hear(.offer(Cell.somebodyElses("b2")), at: 9, by: plain) }),
         ("`ApprovalArrives`: their yes to what we approved", { c, _ in c.hear(c.home.pairings[0]) }),
         ("- to our open offer", { c, _ in c.hear(Cell.pairing("a1", c.asOurs("b1"))) }),
         ("- to our open offer, but the two may be kin", { c, _ in c.hear(Cell.pairing("a1", c.asOurs("b1", isKin: true))) }),
+        ("- to our open offer, with one that isn't the guest's own", { c, _ in c.hear(Cell.pairing("a1", Cell.somebodyElses("b1"))) }),
         ("- to either of these, but not letter for letter", { c, _ in var p = Cell.pairing("a1", Cell.offer("b1")); p.children[0].firstSet = genes("other"); return c.hear(p) }),
         ("- to anything else, and it brings our own seal back", { c, _ in c.hear(Cell.forgotten, returns: Cell.forgotten.seal(with: secret("A"))) }),
         ("- to anything else", { c, _ in c.hear(Cell.forgotten, returns: Cell.pairing("a8", Cell.offer("b9", visit: "u")).seal(with: secret("A"))) }),
@@ -152,7 +157,7 @@ private struct Cell {
         ("- and its place was given back", { c, egg in egg = c.home.claim("B/1/2/b1+A/1/2/a1/child/2", hasRoom: true, at: 9); return [] }),
         ("- and its place was given back, and there is no room", { c, egg in egg = c.home.claim("B/1/2/b1+A/1/2/a1/child/2", hasRoom: false, at: 9); return [] }),
         ("- but the player had given it up", { c, egg in egg = c.home.claim("B/1/2/b1+A/1/2/a1/child/2", hasRoom: true, at: 9); return [] }),
-        ("`Meet`: another visit of that home begins", { c, _ in c.home.begin(Cell.meet("w"), at: 9, by: plain) }),
+        ("`Meet`: another visit from that world begins", { c, _ in c.home.begin(Cell.meet("w"), at: 9, by: plain) }),
         ("- with another run of our app, or another copy", { c, _ in c.home.begin(Cell.meet("w", run: "before"), at: 9, by: plain) }),
     ]
 
@@ -176,6 +181,10 @@ private struct Cell {
                 if row[0].hasPrefix("- and their offer is here") { _ = c.home.hear(.offer(Cell.offer("b2", isKin: row[0].hasSuffix("kin"))), at: 1, by: plain) }
                 if row[0] == "`VisitEnds`", state == .open { _ = c.home.hear(.offer(Cell.offer("b1")), at: 1, by: plain) }
                 if row[0].hasPrefix("- and its place was given back") { c.home = givenBack() }
+                if row[0].hasSuffix("copy of our own world") {
+                    c.home = Home(worldKey: "A", secret: secret("A"), run: "now", lineages: [founder("p2")])
+                    _ = c.home.begin(Cell.meet("v", from: "A"), at: 0, by: plain)
+                }
                 if row[0] == "- but the player had given it up" { c = Cell(.approved); c.home.withdraw("A/1/2/a1", at: 1); _ = c.hear(c.home.pairings[0]) }
                 // Their offer that waited already counts as news in the first rows, as in the words of the page
                 let before = row[0].hasSuffix("offer is here, but the two may be kin") ? Cell(state).home : c.home
@@ -190,6 +199,19 @@ private struct Cell {
         }
         #expect(tried == page.reduce(0) { $0 + $1[1...].count { $0 != "-" } } && tried > 60)
     }
+    /// What the page gives to compare with: draws, an address, and a seal.
+    @Test func theExamplesAreSo() throws {
+        let page = try String(contentsOf: repository.appending(path: "docs/SIMULATION.md"), encoding: .utf8).replacingOccurrences(of: "\r\n", with: "\n")
+        let here = page.components(separatedBy: "- **To compare with.** For the origin")[1].components(separatedBy: "\n\n")[0]
+        let origin = "alder/1/2/c0+birch/1/2/77/origin/1", u = drawn(origin, "First", "Mutation_SproutMove", "Block_Back", "bud", "along", "how far")
+        for x in [drawn(origin, "First", "Block_Back", "which variant"), drawn(origin, "First", "Mutation_SproutMove", "Block_Back", "bud", "all of it", "whether"), u, (u * 2 - 1) * 0.1, drawn(origin, "species")] { #expect(here.contains("\(x)")) }
+        #expect(here.contains(Sha256.digest(of: [origin, "First", "Mutation_SproutExtend", "Block_Back", "bud"]).hex.prefix(32)))
+        let story = try String(contentsOf: repository.appending(path: "ontology/samples/stories/lost-connection.jsonld"), encoding: .utf8).replacingOccurrences(of: "life:", with: "")
+        func find(_ j: Json) -> Json? { if case .object(let fields) = j { fields["approves"] ?? fields.values.lazy.compactMap(find).first } else { j.asList?.lazy.compactMap(find).first } }
+        let pairing = try Pairing(told: #require(find(Json(reading: Array(story.utf8)))), by: .standard)
+        #expect(page.contains("`\(pairing.seal(with: Array(0..<32)))`"))
+    }
+
     /// Final, and its place was given back: a phone that had forgotten had said no before their yes came.
     private func givenBack() -> Home {
         var c = Cell(.approved)

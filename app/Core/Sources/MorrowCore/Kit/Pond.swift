@@ -35,18 +35,18 @@ extension Eye {
         var e = self; let at = V3(at.x, 2 * level - self.at.y, self.at.z), way = back * -1; e.look(from: at, to: at + V3(way.x, -way.y, way.z)); return e
     }
     /// Into the picture, with the surface of the water instead of what is right before the lens as the nearest there is: nothing below it is drawn.
-    func matrix(above level: Double) -> Matrix {
+    func matrix(above level: Double, by: Double = 0.01) -> Matrix {
         // The plane as the eye sees it, and the corner of the picture that is furthest behind it, which stays as far as it was.
-        let c = SIMD4(right.y, up.y, back.y, at.y - level + 0.01), f = 1 / half, q = SIMD4((c.x < 0 ? -1 : 1) * half * aspect, (c.y < 0 ? -1 : 1) * half, -1, 1 / Self.far), s = c / (c * q).sum()
+        let c = SIMD4(right.y, up.y, back.y, at.y - level + by), f = 1 / half, q = SIMD4((c.x < 0 ? -1 : 1) * half * aspect, (c.y < 0 ? -1 : 1) * half, -1, 1 / Self.far), s = c / (c * q).sum()
         return Matrix([f / aspect, 0, s.x, 0], [0, f, s.y, 0], [0, 0, s.z, -1], [0, 0, s.w, 0]) * .view(eye: at, right: right, up: up, back: back)
     }
 }
 
 extension Frame {
-    /// The same for the eye below the water.
-    func mirrored(_ eye: Eye, _ level: Double) -> Frame {
+    /// The same for the eye below the water. by: how far below its surface things still count.
+    func mirrored(_ eye: Eye, _ level: Double, by: Double = 0.01) -> Frame {
         let e = eye.below(level); var f = self
-        f.to_picture = Columns(e.matrix(above: level)); f.eye_time = row(e.at, Double(eye_time.w))
+        f.to_picture = Columns(e.matrix(above: level, by: by)); f.eye_time = row(e.at, Double(eye_time.w))
         f.ahead = row(e.back * -1, 0); f.across = row(e.right * e.half * e.aspect, 0); f.upward = row(e.up * e.half, 0); return f
     }
 }

@@ -49,7 +49,7 @@ public struct Likeness: Sendable, Equatable {
 }
 
 extension Grown {
-    public init(_ l: Likeness, detail: Double = 1) { let day = l.day ?? 0, age = Age(day: day), who = Plan(l.toward); self.init(Plan(l.body, age: age, ref: age.grown ? nil : who), detail: detail) }
+    public convenience init(_ l: Likeness, detail: Double = 1) { let day = l.day ?? 0, age = Age(day: day), who = Plan(l.toward); self.init(Plan(l.body, age: age, ref: age.grown ? nil : who), detail: detail) }
 }
 extension Egg {
     public init(_ l: Likeness, seed: UInt32 = 7) { self.init(l.toward, ripe: l.ripe, seed: seed) }

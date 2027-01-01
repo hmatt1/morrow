@@ -77,20 +77,25 @@ extern "C" void soft_draw(const SoftCall *c) {
 
     const int W = c->w, H = c->h, S = c->samples, tx = (W + SIDE - 1) / SIDE, ty = (H + SIDE - 1) / SIDE; static std::vector<Tri> tris; static std::vector<std::vector<int>> bins; static std::vector<char *> cut; tris.clear(); bins.resize(std::max(bins.size(), size_t(tx * ty))); for (auto &b : bins) b.clear(); for (char *p : cut) _aligned_free(p); cut.clear();
     auto setup = [&](const char *const v[3]) {
-        Tri t; double X[3], Y[3], Z[3]; for (int i = 0; i < 3; i++) { const float *p = (const float *)v[i]; double w = 1.0 / p[3]; X[i] = (p[0] * w * 0.5 + 0.5) * W; Y[i] = (0.5 - p[1] * w * 0.5) * H; Z[i] = p[2] * w; t.w[i] = float(w); t.v[i] = v[i]; if (!(std::abs(X[i]) < 1e6 && std::abs(Y[i]) < 1e6)) return; t.x[i] = llround(X[i] * SUB); t.y[i] = llround(Y[i] * SUB); }
+        Tri t; double X[3], Y[3], Z[3]; for (int i = 0; i < 3; i++) { const float *p = (const float *)v[i]; double w = 1.0 / p[3]; X[i] = (p[0] * w * 0.5 + 0.5) * c->view[2] + c->view[0]; Y[i] = (0.5 - p[1] * w * 0.5) * c->view[3] + c->view[1]; Z[i] = p[2] * w; t.w[i] = float(w); t.v[i] = v[i]; if (!(std::abs(X[i]) < 1e6 && std::abs(Y[i]) < 1e6)) return; t.x[i] = llround(X[i] * SUB); t.y[i] = llround(Y[i] * SUB); }
         long long a = (t.x[1] - t.x[0]) * (t.y[2] - t.y[0]) - (t.x[2] - t.x[0]) * (t.y[1] - t.y[0]); if (!a) return; bool ccw = a < 0; t.front = ccw == c->front_is_ccw; if ((c->cull == 2 && !t.front) || (c->cull == 1 && t.front)) return;
         if (a < 0) { std::swap(t.x[1], t.x[2]); std::swap(t.y[1], t.y[2]); std::swap(Z[1], Z[2]); std::swap(t.w[1], t.w[2]); std::swap(t.v[1], t.v[2]); a = -a; } t.area = double(a);
         double ax = double(t.x[1] - t.x[0]) / SUB, ay = double(t.y[1] - t.y[0]) / SUB, bx = double(t.x[2] - t.x[0]) / SUB, by = double(t.y[2] - t.y[0]) / SUB, d = ax * by - bx * ay, za = Z[1] - Z[0], zb = Z[2] - Z[0]; t.zx = (za * by - zb * ay) / d; t.zy = (zb * ax - za * bx) / d; t.z0 = Z[0] - t.zx * (double(t.x[0]) / SUB) - t.zy * (double(t.y[0]) / SUB);
         auto lo = [](long long a, long long b, long long c) { return std::min(a, std::min(b, c)); }; auto hi = [](long long a, long long b, long long c) { return std::max(a, std::max(b, c)); };
-        t.lx = int(std::max(0LL, lo(t.x[0], t.x[1], t.x[2]) >> 8)); t.hx = int(std::min((long long)W - 1, hi(t.x[0], t.x[1], t.x[2]) >> 8)); t.ly = int(std::max(0LL, lo(t.y[0], t.y[1], t.y[2]) >> 8)); t.hy = int(std::min((long long)H - 1, hi(t.y[0], t.y[1], t.y[2]) >> 8)); if (t.lx > t.hx || t.ly > t.hy) return;
+        t.lx = int(std::max((long long)c->cut[0], lo(t.x[0], t.x[1], t.x[2]) >> 8)); t.hx = int(std::min((long long)c->cut[0] + c->cut[2] - 1, hi(t.x[0], t.x[1], t.x[2]) >> 8)); t.ly = int(std::max((long long)c->cut[1], lo(t.y[0], t.y[1], t.y[2]) >> 8)); t.hy = int(std::min((long long)c->cut[1] + c->cut[3] - 1, hi(t.y[0], t.y[1], t.y[2]) >> 8)); if (t.lx > t.hx || t.ly > t.hy) return;
         int n = int(tris.size()); tris.push_back(t); for (int j = t.ly / SIDE; j <= t.hy / SIDE; j++) for (int i = t.lx / SIDE; i <= t.hx / SIDE; i++) bins[j * tx + i].push_back(n);
     };
     const int N = c->strip ? c->count - 2 : c->count / 3;
     for (int k = 0; k < c->instances; k++) for (int i = 0; i < N; i++) {
         const char *v[3]; for (int j = 0; j < 3; j++) { int o = c->strip ? i + (i & 1 ? (j == 0 ? 1 : j == 1 ? 0 : 2) : j) : i * 3 + j; v[j] = V + (size_t(k) * each + index(o)) * stride; }
-        int out = 0; for (int j = 0; j < 3; j++) { const float *p = (const float *)v[j]; if (!(p[2] >= 0 && p[3] > 1e-6f)) out++; } if (out == 3) continue; if (!out) { setup(v); continue; }
-        // What reaches behind the lens is cut there.
-        std::vector<const char *> poly; for (int j = 0; j < 3; j++) { const char *a = v[j], *b = v[(j + 1) % 3]; const float *p = (const float *)a, *q = (const float *)b; if (p[2] >= 0) poly.push_back(a); if ((p[2] >= 0) != (q[2] >= 0)) { float s = p[2] / (p[2] - q[2]); char *o = (char *)_aligned_malloc(stride, 16); cut.push_back(o); memcpy(o, v[0], vs->size); if (fs && fs->between) fs->between(a, b, b, 1 - s, s, 0, o); float *r = (float *)o; for (int e = 0; e < 4; e++) r[e] = p[e] + (q[e] - p[e]) * s; r[2] = std::max(r[2], 0.0f); poly.push_back(o); } }
+        // What reaches behind the lens is cut there, and what reaches far beyond the picture's sides is cut, too: each is how far a corner is within.
+        auto within = [](const float *p, int side) { return side == 0 ? p[2] : 100 * p[3] + (side == 1 ? p[0] : side == 2 ? -p[0] : side == 3 ? p[1] : -p[1]); };
+        bool all_in = true; for (int j = 0; j < 3; j++) for (int side = 0; side < 5; side++) if (!(within((const float *)v[j], side) >= 0)) all_in = false; if (all_in && ((const float *)v[0])[3] > 1e-6f) { setup(v); continue; }
+        std::vector<const char *> poly(v, v + 3);
+        for (int side = 0; side < 5 && poly.size() > 2; side++) {
+            std::vector<const char *> left; for (size_t j = 0; j < poly.size(); j++) { const char *a = poly[j], *b = poly[(j + 1) % poly.size()]; const float *p = (const float *)a, *q = (const float *)b; float da = within(p, side), db = within(q, side); if (da >= 0) left.push_back(a); if ((da >= 0) != (db >= 0)) { float s = da / (da - db); char *o = (char *)_aligned_malloc(stride, 16); cut.push_back(o); memcpy(o, v[0], vs->size); if (fs && fs->between) fs->between(a, b, b, 1 - s, s, 0, o); float *r = (float *)o; for (int e = 0; e < 4; e++) r[e] = p[e] + (q[e] - p[e]) * s; r[2] = std::max(r[2], 0.0f); left.push_back(o); } }
+            poly.swap(left);
+        }
         for (size_t j = 2; j < poly.size(); j++) { const char *t[3] = {poly[0], poly[j - 1], poly[j]}; setup(t); }
     }
 

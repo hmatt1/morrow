@@ -42,7 +42,7 @@ template <class T, int N, class... A> inline vec<T, N> make(A... a) {
 #define SOFT_ONE(name, expr) inline float name(float x) { return expr; } inline half name(half y) { float x = y; return half(expr); } \
     template <class T, int N> inline vec<T, N> name(vec<T, N> v) { for (int i = 0; i < N; i++) v[i] = name(v[i]); return v; }
 SOFT_ONE(floor, __builtin_floorf(x)) SOFT_ONE(ceil, __builtin_ceilf(x)) SOFT_ONE(round, __builtin_roundf(x)) SOFT_ONE(abs, __builtin_fabsf(x)) SOFT_ONE(sqrt, __builtin_sqrtf(x)) SOFT_ONE(sin, __builtin_sinf(x)) SOFT_ONE(cos, __builtin_cosf(x))
-SOFT_ONE(acos, __builtin_acosf(x)) SOFT_ONE(asin, __builtin_asinf(x)) SOFT_ONE(atan, __builtin_atanf(x)) SOFT_ONE(exp, __builtin_expf(x)) SOFT_ONE(log, __builtin_logf(x)) SOFT_ONE(fract, x - __builtin_floorf(x)) SOFT_ONE(saturate, x < 0.0f ? 0.0f : x > 1.0f ? 1.0f : x) SOFT_ONE(sign, float(x > 0) - float(x < 0))
+SOFT_ONE(acos, __builtin_acosf(x)) SOFT_ONE(asin, __builtin_asinf(x)) SOFT_ONE(atan, __builtin_atanf(x)) SOFT_ONE(exp, __builtin_expf(x)) SOFT_ONE(log, __builtin_logf(x)) SOFT_ONE(log2, __builtin_log2f(x)) SOFT_ONE(fract, x - __builtin_floorf(x)) SOFT_ONE(saturate, x < 0.0f ? 0.0f : x > 1.0f ? 1.0f : x) SOFT_ONE(sign, float(x > 0) - float(x < 0))
 #define SOFT_TWO(name, expr) inline float name(float x, float y) { return expr; } inline half name(half a, half b) { float x = a, y = b; return half(expr); } \
     template <class T, int N> inline vec<T, N> name(vec<T, N> a, vec<T, N> b) { for (int i = 0; i < N; i++) a[i] = name(a[i], b[i]); return a; }
 SOFT_TWO(min, y < x ? y : x) SOFT_TWO(max, x < y ? y : x) SOFT_TWO(pow, __builtin_powf(x, y)) SOFT_TWO(atan2, __builtin_atan2f(x, y)) SOFT_TWO(step, y < x ? 0.0f : 1.0f) SOFT_TWO(fmod, __builtin_fmodf(x, y))
@@ -94,7 +94,7 @@ template <class T> struct texture2d {
     vec<T, 4> at(const sampler &s, float2 uv, int l) const {
         int w = max(1, image->w >> l), h = max(1, image->h >> l); float x = s.k == coord::pixel ? uv.x : uv.x * w, y = s.k == coord::pixel ? uv.y : uv.y * h;
         if (s.f == filter::nearest) return texel(soft_wrap(int(__builtin_floorf(x)), w, s.a), soft_wrap(int(__builtin_floorf(y)), h, s.a), l);
-        x -= 0.5f; y -= 0.5f; int i = int(__builtin_floorf(x)), j = int(__builtin_floorf(y)); T u = T(x - i), v = T(y - j); int i0 = soft_wrap(i, w, s.a), i1 = soft_wrap(i + 1, w, s.a), j0 = soft_wrap(j, h, s.a), j1 = soft_wrap(j + 1, h, s.a);
+        x -= 0.5f; y -= 0.5f; int i = int(__builtin_floorf(x)), j = int(__builtin_floorf(y)); T u = T(__builtin_floorf((x - i) * 256 + 0.5f) / 256), v = T(__builtin_floorf((y - j) * 256 + 0.5f) / 256); /* graphics chips mix in steps of a 256th */ int i0 = soft_wrap(i, w, s.a), i1 = soft_wrap(i + 1, w, s.a), j0 = soft_wrap(j, h, s.a), j1 = soft_wrap(j + 1, h, s.a);
         return mix(mix(texel(i0, j0, l), texel(i1, j0, l), u), mix(texel(i0, j1, l), texel(i1, j1, l), u), v);
     }
     vec<T, 4> sample(const sampler &s, float2 uv, level l) const { if (s.m == mip_filter::none) return at(s, uv, 0); float q = clamp(l.v, 0.0f, float(image->levels - 1)); int i = int(q); return i + 1 < image->levels ? mix(at(s, uv, i), at(s, uv, i + 1), T(q - i)) : at(s, uv, i); }

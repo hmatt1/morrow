@@ -24,6 +24,12 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_strange-beasts._tcp</string>
+	</array>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Your friend sits beside you, and their beast would like to come over. For that, this phone has to look for theirs. Nothing goes anywhere else.</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIAppFonts</key>
