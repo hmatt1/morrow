@@ -49,14 +49,14 @@
   "before": "Before {name} there was an egg in the red heather. Nobody knows whose."
  },
  "rain": {
-  "place": "PlaceKind_DryMound", "x": -0.85, "z": -1.3, "heading": 0.6, "side": 0.1, "near": 2.9, "pitch": 0.06, "rise": 0.42, "goes": [-0.3, -2.6],
+  "place": "PlaceKind_DryMound", "x": -0.85, "z": -1.3, "heading": 0.6, "side": -0.1, "near": 2.9, "pitch": 0.06, "rise": 0.42, "goes": [-0.3, -2.6],
   "found": ["There is an egg on the only dry spot.", "Everybody else here likes it wet."],
   "next": ["An egg lies on the only dry spot.", "It can wait. Nobody has to come after anybody."],
   "stays": ["Leaves have come up where it lay. It is dry under them."],
   "before": "Before {name} there was an egg on the only dry spot. Nobody knows whose."
  },
  "bones": {
-  "place": "PlaceKind_RibHall", "x": -0.6, "z": -6.9, "heading": 0.6, "side": 0.06, "near": 2.9, "pitch": 0.05, "rise": 0.42,
+  "place": "PlaceKind_RibHall", "x": -1.25, "z": -6.6, "heading": 0.6, "side": 0.06, "near": 2.9, "pitch": 0.05, "rise": 0.42,
   "found": ["There is an egg between the great ribs.", "It isn’t theirs. They are much too old."],
   "next": ["An egg lies between the great ribs.", "It can wait. Nobody has to come after anybody."],
   "stays": ["Roses of stone have come up where it lay. They need no rain."],

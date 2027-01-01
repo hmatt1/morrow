@@ -38,16 +38,21 @@ struct Snow: Scenery {
     /// How much falls now: now and then a flake, always.
     private var falling: Double { max(falls, 0.035, 0.16 * held) }
     private var held = 0.0, room = 0.0, swept = 0.0
+    /// What life says: how hard it snows, and whether the sky moves. Until its lights answer again, and whether anybody has looked yet.
+    private var snows = 0.0, moves = false, again = 0.0, begun = false
 
     mutating func step(_ a: Around) {
-        let dt = a.dt; left = max(0, left - dt); falls += ((left > 0 ? 1 : 0) - falls) * (1 - exp(-dt * (left > 0 ? 0.9 : 0.5))); if falls < 0.004 { falls = 0 }
+        let dt = a.dt, much = left > 0 ? 1 : snows; begun = true; left = max(0, left - dt); falls += (much - falls) * (1 - exp(-dt * (much > falls ? 0.9 : 0.5))); if falls < 0.004 { falls = 0 }
         // What has fallen lies on whoever stands there, too, and goes again.
-        white = clamp(white + dt * (falls > 0.35 ? 0.13 * falls : -0.03), 0, 0.85)
+        // Where it snows for hours they stay who they are: it lies on them, and they aren't under it.
+        white = clamp(white + dt * (falls > 0.35 && (left > 0 || snows == 0 || white < 0.5) ? 0.13 * falls : -0.03), 0, 0.85)
         trail.step(a, &sheet); if falls > 0.35 || sheet.filled > 0 { sheet.fill(dt * 0.2 * max(falls, 0.5)) }
         held = a.cradle?.held ?? 0; if let c = a.cradle { let r = c.gone ? a.size * 0.75 : 0.34 + 0.34 * max(c.held, c.born == nil ? 0 : 1); if sheet.filled < swept { swept = 0 }; if r > room + 0.02 || c.gone && sheet.filled > swept + 0.25 { room = r; swept = sheet.filled; sheet.put(a.at.x, a.at.z, 0.4, .hollow, r, r * 0.9, 1) } } else { room = 0 }
         let w = a.wind.at(a.at.x, a.at.z); go += V3(w.x * 2.4, -(0.5 + 0.5 * falling), w.z * 2.4) * dt
         breathe(a); rings.step(dt); touch(a)
         // The sky has been asked: the color runs out from above them, stays, and goes.
+        // On a night when the sky moves by itself it answers now and then, and nobody has to ask.
+        if moves, a.hour > Self.night, song == 0 { again -= dt; if again < 0 { far = 0; song = 7; again = chance.next(22, 40) } }
         song = max(0, song - dt); if song > 0 { far = min(1, far + dt * 0.34) }; heard += ((song > 0 ? 1 : 0) - heard) * (1 - exp(-dt * 1.1)); if heard < 0.005, song == 0 { heard = 0; far = 0 }
     }
     /// One sees them breathe, slower the larger they are and quicker when they run, and not at all while they are afraid: it holds its breath.
@@ -62,7 +67,15 @@ struct Snow: Scenery {
     private mutating func touch(_ a: Around) {
         drip -= a.dt; guard drip < 0 else { return }; drip = 0.9; let x = a.at.x + sin(a.heading) * a.nose, z = a.at.z + cos(a.heading) * a.nose; if a.doing == "Action_Paddle", a.land.y(x, z) < level { rings.add(x, z, 0.5) }
     }
-    mutating func happen(at p: V3, way: Double?, _ a: Around) { if a.hour > Self.night { if song == 0 { far = 0 }; song = 7 } else { left = 8 } }
+    mutating func happen(at p: V3, way: Double?, _ a: Around) { if a.hour > Self.night { if song == 0 { far = 0 }; song = 7; again = 22 } else { left = 8 } }
+    /// It is cold there all year, so whatever rain life speaks of is snow, and a storm of it takes the sky away. Whoever comes while it snows finds it snowing.
+    mutating func hear(_ signal: String, _ level: Double) {
+        switch signal {
+        case "Signal_Rain": snows = level > 0.05 ? clamp(level * 1.15, 0.45, 1) : 0; if !begun { falls = snows; white = snows > 0 ? 0.4 : 0 }
+        case "Signal_SkyLights": let now = level > 0.1; if now, !moves { again = max(0, again - 20) }; moves = now
+        default: break
+        }
+    }
     mutating func drawing() -> [Sheet.Patch] { sheet.taken() }
     /// What is worth a line of its own just now.
     var news: String? { song > 1.5 ? "Happening_SkyLights" : nil }
