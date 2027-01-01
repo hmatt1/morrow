@@ -1,0 +1,18 @@
+# Two phones meeting (app/Friends), tested on Linux: the table of section 12, seals, breeding and the meeting without its radio.
+name: Friends
+
+on:
+  push:
+    paths: ["app/Friends/**", "ontology/samples/**", ".github/workflows/friends.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  friends:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift --version && swift test -Xswiftc -O --package-path app/Friends
