@@ -35,6 +35,8 @@ public struct Growth: Sendable {
     private struct Spot { let start, count: Int; var seen: Int }
 
     let lods: [Lod], square: Double, seed: UInt32
+    /// How tall and how thick it grows at this time of the year, as a share of how it was drawn.
+    var tall = 1.0, dense = 1.0
     /// How readily it grows at a place, 0 to 1.
     private let keep: @Sendable (Double, Double) -> Double
     /// Or exactly here, and nowhere else: what stands in each square.
@@ -58,13 +60,13 @@ public struct Growth: Sendable {
 
     /// What grows in a square: x, z, turn 0..1, size.
     func plant(_ k: Key) -> [F4] {
-        if let set { return set[[k.i, k.j]] ?? [] }
+        if let set { return (set[[k.i, k.j]] ?? []).map { F4($0.x, $0.y, $0.z, $0.w * Float(tall)) } }
         func whole(_ a: Int, _ b: Int) -> UInt32 { UInt32(truncatingIfNeeded: a &* b) }
         var r = Chance(whole(k.i, 73_856_093) ^ whole(k.j, 19_349_663) ^ whole(k.lod, 83_492_791) ^ seed), out: [F4] = [], q = 0.0; let n = lods[k.lod].per * square * square
         while q < n {
             if q > n - 1, r.next() > n.truncatingRemainder(dividingBy: 1) { break }
             let x = (Double(k.i) + r.next()) * square, z = (Double(k.j) + r.next()) * square, turn = r.next(), size = r.next(), e = r.next(); q += 1
-            if e < keep(x, z) { out.append(F4(Float(x), Float(z), Float(turn), Float(0.62 + 0.75 * size))) }
+            if e < keep(x, z) * dense { out.append(F4(Float(x), Float(z), Float(turn), Float((0.62 + 0.75 * size) * tall))) }
         }
         return out
     }

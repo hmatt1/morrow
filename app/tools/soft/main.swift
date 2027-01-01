@@ -1,4 +1,4 @@
-// soft.exe <scenes.json> <folder> [gifts | lives | faces]: draws them with the app's own code (app/Morrow/CreatureMoments.swift). soft.mjs makes PNGs of what comes out.
+// soft.exe <scenes.json> <folder> [gifts | lives | faces | beginnings]: draws them with the app's own code (app/Morrow/CreatureMoments.swift). soft.mjs makes PNGs of what comes out.
 import CoreGraphics
 import Foundation
 import Metal
@@ -92,7 +92,23 @@ struct Face: Decodable {
     }
 }
 
+/// An egg as the game has it: found, held, opening; or the place where somebody lay (app/tools/beginnings.mjs). All of it is the game's own `Encounter`.
+struct Start: Decodable {
+    let name, country, who: String, hour: Double, held, open: Double?, gone: Bool?
+    @MainActor func draw(_ load: Load, _ renderer: Renderer) throws -> CGImage {
+        var life = StandIn(now: 1_800_000_000, as: gone == true ? "gone" : "egg").seen; life.things = []; life.beings[0].place = Beginning.of(country).place; try renderer.go(to: load)
+        var s = Encounter(World(load.place, hour: hour), life); func live(_ t: Double) { for _ in 0..<Int(t * 60) { s.step(1 / 60) } }
+        func grow() { for n in s.needs { s.grown(Outer(Form(drawn: who, day: life.beings[0].hatched == nil ? nil : n.lies ? 131 : 0, ripe: open == nil ? 0.7 : 1)!, few: n.few, hatches: n.hatches, lies: n.lies), for: n.id) } }
+        grow(); live(6); if let held { _ = s.act(.touch, now: life.now); live(held) }
+        if let open { life.beings[0].hatched = life.now; life.beings[0].stage = "LifeStage_Newborn"; s.tell(life); grow(); _ = s.act(.knock, now: life.now); _ = s.act(.knock, now: life.now); live(open) }
+        var p = s.picture(1179.0 / 2556); p.shade = true; return try renderer.image(p, try Bodies().things(s.parts, renderer.creatures), width: 1179, height: 2556)
+    }
+}
+
 do {
+    if arguments.contains("beginnings") {
+        let renderer = try Renderer(); var load: Load?; for s in try JSONDecoder().decode([Start].self, from: Data(contentsOf: URL(fileURLWithPath: arguments[1]))) { if load?.place.country.id != s.country { load = Load(s.country) }; let i = try s.draw(load!, renderer); try i.bytes.write(to: URL(fileURLWithPath: arguments[2]).appendingPathComponent(s.name + ".bgra")); say("picture \(s.name) \(i.width) \(i.height)") }; exit(0)
+    }
     if arguments[1] == "life" { try await life(arguments[2], Int(arguments[3]) ?? 14, arguments.count > 4 ? Int(arguments[4]) ?? 5 : 5, arguments.count > 5 ? arguments[5] : ""); exit(0) }
     if arguments[1] == "game" { try game(arguments[2], Array(arguments.dropFirst(3))); exit(0) }
     if arguments[1] == "widgets" { try widgets(arguments[2]); exit(0) }

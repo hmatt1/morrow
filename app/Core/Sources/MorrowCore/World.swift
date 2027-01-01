@@ -35,6 +35,8 @@ public struct Cast: Sendable {
     var hangs = false
     /// What they do, by its name in the ontology, and how afraid they are, 0 to 1: a country may answer to that.
     var doing: String?, afraid = 0.0
+    /// An egg that is held or opens, or a goodbye (Beginning.swift).
+    var cradle: Cradle?
     /// How far before their middle their nose is.
     var nose = 0.55
     /// Somebody of the same shape is there who is only of stone.
@@ -98,7 +100,7 @@ public struct World: Sendable {
     mutating func fit(_ aspect: Double) { follow.fit(aspect) }
 
     public mutating func step(_ dt: Double, _ c: Cast) {
-        cast = c; t += dt; hour += clamp(wantedHour - hour, -dt / 3, dt / 3); wind.step(dt)
+        cast = c; t += dt; hour += clamp(wantedHour - hour, -dt / 3, dt / 3); wind.hush = c.cradle?.held ?? 0; wind.step(dt)
         for p in c.press { tracks.press(p.0, p.1, p.2, 0.8) }
         if let w = setting?.scenery.washes(place.land) { tracks.fade(dt, w) }
         tracks.step(dt); wind.push = c.push
@@ -114,8 +116,12 @@ public struct World: Sendable {
     /// The country's word was said so long ago, by the clock.
     mutating func resume(after seconds: Double) { setting?.scenery.resume(after: seconds) }
     private func around(_ dt: Double = 0) -> Around {
-        var a = Around(wind: wind, land: place.land); a.size = cast.tall; a.feet = cast.push; a.back = cast.back; a.glad = cast.mood.glad; a.low = cast.mood.low; a.dt = dt; a.t = t; a.hour = hour; a.eye = follow.eye; a.at = cast.focus; a.speed = cast.speed; a.heading = cast.heading; a.doing = cast.doing; a.fear = cast.afraid; a.nose = cast.nose; a.ball = cast.props.first { $0.kind == "ThingKind_Ball" }?.at; return a
+        var a = Around(wind: wind, land: place.land); a.size = cast.tall; a.feet = cast.push; a.back = cast.back; a.glad = cast.mood.glad; a.low = cast.mood.low; a.dt = dt; a.t = t; a.hour = hour; a.eye = follow.eye; a.at = cast.focus; a.speed = cast.speed; a.heading = cast.heading; a.doing = cast.doing; a.fear = cast.afraid; a.nose = cast.nose; a.ball = cast.props.first { $0.kind == "ThingKind_Ball" }?.at; a.cradle = cast.cradle; return a
     }
+    /// The shell has broken there, and the country says its own word by itself.
+    mutating func born(at p: V3) { guard setting != nil else { happen(at: p); return }; let a = around(); setting!.scenery.born(at: p, a) }
+    /// How high the water stands at a place, if there is some in this country.
+    public func water(_ x: Double, _ z: Double) -> Double? { setting?.scenery.water(x, z) ?? place.water }
     /// Out of the way of stones, trees and water.
     func free(_ x: Double, _ z: Double, _ r: Double) -> (x: Double, z: Double) {
         var x = x, z = z
@@ -129,6 +135,8 @@ public struct World: Sendable {
     var echo: Echo.Stand? { setting?.scenery.echo }
     /// What life says of this country: a signal of the ontology, and how much of it there is, 0 to 1.
     public mutating func hear(_ signal: String, _ level: Double) { setting?.scenery.hear(signal, level) }
+    /// What goes on there, for tests.
+    var theScenery: (any Scenery)? { setting?.scenery }
     /// Where one of the ontology's places is now.
     func spot(_ place: String) -> Place.Corner? { setting?.scenery.spot(place) ?? self.place.spots[place] }
     /// Something of the country's own that lies under a finger, and what comes of touching it: whether its word was said by that.

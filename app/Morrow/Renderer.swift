@@ -15,8 +15,8 @@ import QuartzCore
 struct Load: Sendable {
     let place: Place
     fileprivate let land: [Float16], cracks: [UInt8], plates: [Float]
-    nonisolated init(_ id: String) {
-        place = Place.make(id); land = place.land.slopes().map { Float16($0) }; cracks = place.crust?.map() ?? []; plates = place.crust?.points() ?? []
+    nonisolated init(_ id: String, _ year: Year? = nil) {
+        place = Place.make(id, year); land = place.land.slopes().map { Float16($0) }; cracks = place.crust?.map() ?? []; plates = place.crust?.points() ?? []
     }
 }
 

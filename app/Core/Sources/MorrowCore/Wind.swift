@@ -13,6 +13,8 @@ public struct Wind: Sendable {
     public private(set) var way = (x: 1.0, z: 0.0), moved = (x: 0.0, z: 0.0)
     /// What moves plants aside: x, y, z, radius.
     public var push: [SIMD4<Double>] = []
+    /// How much it holds its breath, 0 to 1: while somebody holds an egg.
+    var hush = 0.0
 
     public init(_ kind: Kind) { self.kind = kind }
 
@@ -25,7 +27,7 @@ public struct Wind: Sendable {
     public mutating func step(_ dt: Double) {
         t += dt
         let a = kind.angle + 0.35 * wander(t * 0.07, 3)
-        now = kind.strength * (0.75 + 0.45 * wander(t * 0.13, 5))
+        now = kind.strength * (0.75 + 0.45 * wander(t * 0.13, 5)) * (1 - 0.8 * hush)
         way = (cos(a), sin(a))
         moved.x += way.x * dt * kind.speed; moved.z += way.z * dt * kind.speed
         for i in gusts.indices { gusts[i].age += dt }

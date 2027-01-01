@@ -96,7 +96,7 @@ struct Rain: Scenery {
     mutating func step(_ a: Around) {
         let dt = a.dt, e = 1 - exp(-dt * 1.6); left = max(0, left - dt); since = raining ? since + dt : 0; doing = a.doing; size = a.size
         go = clamp(go + (raining ? dt / 4.2 : -dt / 6)); hard = clamp(hard + dt * (raining ? (since > 1.2 ? 0.5 : 0) : -0.35)); gray += ((raining ? 1 : 0) - gray) * (1 - exp(-dt * 0.8))
-        fear += (smooth(0.3, 0.7, a.fear) - fear) * e; low += ((a.low > 0.45 ? 1 : 0) - low) * e; glad += ((a.fear > 0.3 ? 0 : max(a.glad, a.doing == "Action_Hop" ? 1 : 0)) - glad) * e
+        fear += (smooth(0.3, 0.7, a.fear) - fear) * e; low += ((a.low > 0.45 || (a.cradle?.held ?? 0) > 0.5 ? 1 : 0) - low) * e; glad += ((a.fear > 0.3 ? 0 : max(a.glad, a.doing == "Action_Hop" ? 1 : 0)) - glad) * e
         let y = Steps.water(a.at.x, a.at.z); plane = abs(plane - y) < 0.02 ? y : toward(plane, y, 9, dt)
         nod(a); hop(a); fall(a); motes.step(a); rings.step(dt); touch(a)
     }
@@ -153,6 +153,7 @@ struct Rain: Scenery {
         return .init(x: f.middle.x + sin(f.yaw) * f.reach * 0.1, z: f.middle.z + cos(f.yaw) * f.reach * 0.1, face: nil, side: nil, r: 0.1)
     }
     var mirrors: Double? { plane }
+    func water(_ x: Double, _ z: Double) -> Double? { Steps.water(x, z) }
     /// What is worth a line of its own just now.
     var news: String? { hard > 0.35 ? "Happening_AfternoonRain" : nil }
 

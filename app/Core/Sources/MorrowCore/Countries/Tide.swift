@@ -49,7 +49,9 @@ struct Tide: Scenery {
     /// It comes in or goes out. The last bit of a way takes as long as a third of all of it.
     private mutating func turn(_ to: Double, _ time: Double) { from = level; self.to = to; gone = 0; self.time = time * max(0.35, abs(to - level) / (Self.full - Self.out)); hold = .infinity }
     /// Where the sea stands by itself, between low and high water, as life says it. Until it does, it is out.
-    var low: Double { mix(Self.out, Self.full, tide) }
+    var low: Double { max(mix(Self.out, Self.full, tide), mix(Self.out, -0.03, looks)) }
+    /// How far it has come to look at an egg that somebody holds.
+    private var looks = 0.0
     private var told = false
     mutating func hear(_ signal: String, _ much: Double) { guard signal == "Signal_Tide" else { return }; tide = clamp(much); if !told { told = true; level = low; from = low; to = low } }
     var comes: Bool { gone < 1 ? to > from : level < low - 1e-3 }
@@ -58,7 +60,7 @@ struct Tide: Scenery {
 
     mutating func step(_ a: Around) {
         let dt = a.dt
-        if gone < 1 { gone = min(1, gone + dt / time); let s = gone; level = mix(from, to, s * s * (3 - 2 * s) * 0.45 + s * 0.55); if gone >= 1 { hold = to > low ? 12 : .infinity } } else if hold < .infinity { hold -= dt; if hold < 0 { turn(low, 17) } } else { level += clamp(low - level, -0.01 * dt, 0.01 * dt) }
+        if gone < 1 { gone = min(1, gone + dt / time); let s = gone; level = mix(from, to, s * s * (3 - 2 * s) * 0.45 + s * 0.55); if gone >= 1 { hold = to > low ? 12 : .infinity } } else if hold < .infinity { hold -= dt; if hold < 0 { turn(low, 17) } } else { level += clamp(low - level, -0.01 * dt, (0.01 + 0.03 * looks) * dt) }; looks = a.cradle?.held ?? 0
         film = max(-0.03, level + 0.012, film - dt * 0.0075)
         // The mirror lies where whoever we look at stands, if that is wet.
         let g = a.land.y(a.at.x, a.at.z); mirror = toward(mirror, max(level, g < film + 0.03 ? g : -0.06), 7.7, dt)
@@ -105,6 +107,7 @@ struct Tide: Scenery {
     /// The sea takes the tracks with it.
     func washes(_ land: Land) -> ((Double, Double) -> Double)? { level > -0.2 ? { [level] x, z in land.y(x, z) < level ? 5 : 0 } : nil }
     var mirrors: Double? { mirror }
+    func water(_ x: Double, _ z: Double) -> Double? { surface(x, z) }
 
     func tell(_ a: Around, _ c: Country, _ d: inout Setting.Drawn, _ f: inout Frame) {
         func color(_ n: String) -> F4 { row(c.color(n, a.hour), 1) }; let r = rings.list.map { F4($0) }, p = Self.pools.map { F4(Float($0.x), Float($0.z), Float($0.r), Float($0.y)) }, up = smooth(0, 1, (level - Self.out) / (Self.full - Self.out)), el = mix(0.058, 0.118, up), az = -0.06 - 0.02 * up

@@ -37,11 +37,12 @@ struct Wood: Scenery {
     }
 
     mutating func step(_ a: Around) {
+        let held = a.cradle?.held ?? 0, bright = a.cradle?.bright ?? 0; if a.cradle != nil { goal = (a.at.x, a.at.z) }
         // Afraid: the light is behind it, and one sees only that somebody is there.
         let dt = a.dt, fear = smooth(0.25, 0.7, a.fear), r = clamp(0.75 + a.size * 0.95, 1, 2.3), c = cos(a.us), s = sin(a.us); var to = goal
         if fear > 0 { let d = (r * 1.25 + a.size * 0.4 + 0.25) * fear; to = (mix(to.x, a.at.x - s * d + c * d * 0.2, fear), mix(to.z, a.at.z - c * d, fear)) }
-        shafts[0].x = x.step(dt, to.x + 0.1 * wander(a.t * 0.08, 3)); shafts[0].z = z.step(dt, to.z + 0.1 * wander(a.t * 0.07, 4)); shafts[0].r = r * (1 + 0.05 * sin(a.t * 0.4))
-        for i in 1..<4 { shafts[i].on = smooth(-0.75, -0.35, wander(a.t * 0.045, Double(i) * 7 + 1)) } // clouds go over the others
+        shafts[0].x = x.step(dt, to.x + 0.1 * wander(a.t * 0.08, 3)); shafts[0].z = z.step(dt, to.z + 0.1 * wander(a.t * 0.07, 4)); shafts[0].r = r * (1 + 0.05 * sin(a.t * 0.4)) * (1 - 0.25 * held) * (1 + 0.9 * bright)
+        for i in 1..<4 { shafts[i].on = max(bright, smooth(-0.75, -0.35, wander(a.t * 0.045, Double(i) * 7 + 1))) } // clouds go over the others
         open(a); rings.step(dt); touch(a)
     }
     /// What is between us and whoever we look at opens like a curtain with holes.
@@ -67,6 +68,8 @@ struct Wood: Scenery {
         for _ in 0..<6 { for b in blocks { let dx = x - b.x, dz = z - b.y, l = max(1e-6, (dx * dx + dz * dz).squareRoot()), m = b.z + r; if l < m { x = b.x + dx / l * m; z = b.y + dz / l * m } } }
         goal = (x, z)
     }
+    mutating func born(at p: V3, _ a: Around) {}
+    func water(_ x: Double, _ z: Double) -> Double? { level }
     /// The glade is where the light is.
     func spot(_ name: String) -> Place.Corner? { ["PlaceKind_Glade", "PlaceKind_Clearing"].contains(name) ? .init(x: goal.x, z: goal.z, face: nil, side: nil, r: shafts[0].r * 0.6) : nil }
 

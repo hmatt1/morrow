@@ -58,7 +58,7 @@ struct Canyon: Scenery {
     var news: String? { third > 0 && third < 4 ? "Happening_ThirdVoice" : nil }
     var sight: V3? { third > 0 && third < 3.6 ? V3(-6, 0, -60) : nil }
 
-    private mutating func say(_ p: V3, _ who: Int, much: Double = 1, quick: Double = 9, more: Double = 1.6, reach: Double = 95) { said = (said.count + 1, who); voices[next] = Voice(at: p, far: 0.2, much: much, quick: quick, more: more, reach: reach); next = (next + 1) % 4 }
+    private mutating func say(_ p: V3, _ who: Int?, much: Double = 1, quick: Double = 9, more: Double = 1.6, reach: Double = 95) { if let who { said = (said.count + 1, who) }; voices[next] = Voice(at: p, far: 0.2, much: much, quick: quick, more: more, reach: reach); next = (next + 1) % 4 }
     /// Twice, as one calls into a canyon. The other one answers when it has heard it.
     private mutating func call() { for t in [0.55, 1.35] { soon.append((t, .call)); soon.append((t + 2.4, .answer)) } }
 
@@ -75,6 +75,8 @@ struct Canyon: Scenery {
             case .third(let first): if first { third = 6 }; say(V3(-6, -4, -74), 2, much: 1.6, quick: 16, more: 2, reach: 130)
             }
         }
+        // An egg that somebody holds says something, too. One sees it in the stone, and doesn't hear it.
+        if let h = a.cradle?.held, h > 0.5, Int(a.t / 3.5) != Int((a.t - dt) / 3.5) { say(a.at, nil, much: 0.7, quick: 5, more: 0.6) }
         // Whoever lives here may call by themselves, and now and then a third one has heard both.
         let calls = a.doing == "Action_CallOut"; if calls, !calling { call(); if chance.next() < 0.45 { wait(7.6) } }; calling = calls
         // Afraid, one says nothing. The other one does.

@@ -8,7 +8,7 @@
  "egg.found": ["There is an egg in the long grass.", "Nobody is with it."],
  "egg.held": ["It is getting warm.", "Keep your hand there."],
  "egg.turned": ["Something has turned over in there.", "It likes the warm side."],
- "egg.later": ["It is asleep in there.", "It needs a day or two. Look in on it, and hold it a little."],
+ "egg.later": ["It is asleep in there.", "It won’t come out while it is cold."],
  "egg.knocks": ["Somebody has knocked.", "From the inside."],
  "egg.back": ["It has knocked back.", "You understand each other."],
  "egg.cracks": ["There is a crack.", "It wasn’t you."],

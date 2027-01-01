@@ -97,6 +97,8 @@ struct Around: Sendable {
     var feet: [SIMD4<Double>] = []
     /// Where on their back something would sit or land, and how glad and how low they are, 0 to 1.
     var back = V3.zero, glad = 0.0, low = 0.0
+    /// An egg that is held or opens, or a goodbye.
+    var cradle: Cradle?
     var asleep: Bool { doing == "Action_Sleep" }
     /// From where we look: a heading, from them to us.
     var us: Double { atan2(eye.back.x, eye.back.z) }
@@ -112,6 +114,10 @@ protocol Scenery: Sendable {
     mutating func step(_ a: Around)
     /// What its word calls up, round a place. way: 1 to the right, -1 to the left, if a finger went across.
     mutating func happen(at p: V3, way: Double?, _ a: Around)
+    /// Somebody comes out of an egg there. If it says nothing else, that is its word.
+    mutating func born(at p: V3, _ a: Around)
+    /// How high its water stands at a place, if it has some.
+    func water(_ x: Double, _ z: Double) -> Double?
     /// What its shaders are told, its lists, and its small lights.
     func tell(_ a: Around, _ c: Country, _ d: inout Setting.Drawn, _ f: inout Frame)
     /// Where one of its places is now, if that isn't always the same.
@@ -139,6 +145,8 @@ protocol Scenery: Sendable {
     mutating func resume(after seconds: Double)
 }
 extension Scenery {
+    mutating func born(at p: V3, _ a: Around) { happen(at: p, way: nil, a) }
+    func water(_ x: Double, _ z: Double) -> Double? { nil }
     func washes(_ land: Land) -> ((Double, Double) -> Double)? { nil }
     var mirrors: Double? { nil }
     var news: String? { nil }
@@ -165,6 +173,8 @@ public struct Setting: Sendable {
     public internal(set) var far: Double?
     /// Whether its ground remembers who has been there.
     public internal(set) var sheet = false
+    /// What time of the year it is, if the place was made for one.
+    var year: Year?
     /// What happens here. In a list of one: kept as it is, a value of any type makes `World`, which holds it, one that Swift treats as a whole, and then
     /// one part of it can't be changed by another ("overlapping accesses").
     private var one: [any Scenery]
@@ -192,7 +202,7 @@ public struct Setting: Sendable {
     mutating func draw(_ a: Around, _ c: Country, _ m: Moment?, _ f: inout Frame) -> Drawn {
         var d = Drawn()
         for i in growths.indices { d.plants.append(growths[i].look(a.eye, a.land)); d.fresh.append(growths[i].taken()) }
-        scenery.tell(a, c, &d, &f); d.sheet = scenery.drawing()
+        scenery.tell(a, c, &d, &f); year?.dress(&d, a, c); d.sheet = scenery.drawing()
         if let m { f.lamps(m.lamps.map { SIMD4($0) }, m.lampColors.map { V3($0) }, pools: f.lamp_color.0.w > 0) }
         if let level = scenery.mirrors { d.mirror = f.mirrored(a.eye, level, by: 0.02) } else if let level = mirror { d.mirror = f.mirrored(a.eye, level) }
         return d

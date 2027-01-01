@@ -1,0 +1,89 @@
+{
+ "wind": {
+  "drawn": 0.54, "idea": "The grass turns pale and lies down, and while the sun is low there is frost on it. In spring it stands up again, green and short.",
+  "marks": [
+   { "at": 0.04, "sun": 0.62, "plants": [[0.66, 0.84, 0.85]], "colors": { "ground": "#e6dfc6", "ground2": "#8ea7b4", "root": "#cfc49c", "root2": "#708c9c", "flash": "#fbf6e6", "far": "#cadfe2", "sky": "#96c7da", "low": "#ece9dc", "cloud2": "#cdbcd4", "water": "#6aa6ba", "water2": "#c4dfe4" }, "dusk": { "ground": "#ecdde0", "ground2": "#7a84ae", "root": "#d8cfdc", "root2": "#5c6494" } },
+   { "at": 0.27, "sun": 0.9, "plants": [[0.7, 0.95, 0]], "colors": { "ground": "#aed65e", "ground2": "#3f9a72", "root": "#88c250", "root2": "#2f8064", "flash": "#f0fbc0", "far": "#b9e3cc", "sky": "#7ccbd8", "low": "#def1d6", "cloud2": "#efb4b8" } },
+   { "at": 0.79, "sun": 0.8, "plants": [[0.92, 0.94, 0.45]], "colors": { "ground": "#eed9a0", "ground2": "#84988e", "root": "#d0b878", "root2": "#647e80", "flash": "#fff6da", "far": "#c8d8cc", "sky": "#88c0cc", "low": "#f2e6cc", "cloud2": "#eaa898", "water": "#5a9fae" } }
+  ]
+ },
+ "tide": {
+  "drawn": 0.5, "idea": "Nothing grows there to speak of. It is the light that changes, silver, then clear, then amber, and birds from elsewhere pass over in spring and in autumn.", "own": [0],
+  "marks": [
+   { "at": 0.04, "sun": 0.6, "own": [0], "colors": { "sky": "#a6c0d2", "high": "#c8d5de", "mid": "#e4dee4", "low": "#f3eae2", "far": "#d4d9e0", "cloud2": "#c4b8ce", "ground": "#e6d8c4", "ground2": "#9a98b6", "flash": "#f6f0e6", "film": "#d6e4ea", "root": "#c2ae9e", "root2": "#7c809e", "cap": "#d8c8bc", "water": "#4b8096", "water2": "#a4c4cc", "weed": "#56705e", "kelp": "#a98a50", "rock": "#627890" } },
+   { "at": 0.27, "sun": 0.95, "own": [0.75], "colors": { "sky": "#78c2d4", "high": "#a8dcda", "mid": "#def0dc", "low": "#fbf4d2", "far": "#cde6da", "cloud2": "#dcc2d0", "ground": "#f7deb0", "ground2": "#a594b2", "film": "#c2eee6", "root2": "#7f74a0", "water": "#36a2a4", "water2": "#8adaca", "weed": "#56a45c", "weed2": "#24604e", "kelp": "#c6bc3e", "kelp2": "#70683a" } },
+   { "at": 0.36, "own": [0], "colors": { "sky": "#7cc0d3", "high": "#acdad8", "mid": "#e6ead6", "low": "#fcf1d2", "water": "#38a0a4", "water2": "#88d6c8", "weed": "#4c9462", "kelp": "#d0b03c" } },
+   { "at": 0.66, "own": [0], "colors": { "sky": "#8ab8cc", "high": "#bdcfd4", "mid": "#f2d6c0", "low": "#feddb8", "ground": "#f3cc94", "kelp": "#d88e36" } },
+   { "at": 0.79, "sun": 0.78, "own": [1], "colors": { "sky": "#8fb0c8", "high": "#cac6ce", "mid": "#f5cdac", "low": "#ffd79a", "far": "#e8c6b2", "cloud2": "#df9c8a", "ground": "#f2c284", "ground2": "#a8708a", "flash": "#ffe4b4", "film": "#dad4c8", "root": "#d09464", "root2": "#85587a", "water": "#427c90", "water2": "#a2bcae", "weed": "#74704e", "weed2": "#3e4450", "kelp": "#d27a30" } },
+   { "at": 0.9, "sun": 0.66, "own": [0], "colors": { "sky": "#9ab8ce", "high": "#c9ced8", "mid": "#ecd6ca", "low": "#f9e1be", "ground": "#ebcca6", "ground2": "#a184a0", "water": "#477e94", "kelp": "#bd8240", "weed": "#647056" } }
+  ]
+ },
+ "marsh": {
+  "drawn": 0.62, "idea": "Its flowers come and go. In winter they are buds that have shut, among bleached reeds, and the lights sleep in them.", "own": [1, 1],
+  "marks": [
+   { "at": 0.04, "sun": 0.68, "own": [0.4, 0.05], "plants": [[0.84, 0.7], [0.6, 0.7]], "colors": { "ground": "#a4a690", "ground2": "#566c74", "root": "#7e8c82", "root2": "#3a4e5a", "reed": "#d2c4a0", "reed2": "#7a8288", "head": "#705c56", "flash": "#f0ebda", "sky": "#c2d2d8", "high": "#d5dddd", "mid": "#e7e5de", "low": "#f2ecde", "far": "#d2dada", "cloud2": "#c4c6c8", "water": "#3e5866", "water2": "#b9cfd4", "petal": "#b8ac96", "petal2": "#7c7674", "heart": "#d8b878" } },
+   { "at": 0.29, "sun": 0.95, "own": [0.55, 0.25], "plants": [[0.56, 0.9], [1.05, 1]], "colors": { "ground": "#8ebc62", "ground2": "#3c7c64", "root": "#62a05a", "root2": "#2a6456", "reed": "#9ccb5a", "reed2": "#40865e", "head": "#7a6240", "flash": "#e2f4a2", "sky": "#b8dcd8", "high": "#cee8d4", "mid": "#e4f0cc", "low": "#f5f3cc", "far": "#c8e4cc", "cloud2": "#bcd2ac", "water": "#2e6266", "petal": "#cfe48e", "petal2": "#72a468" } },
+   { "at": 0.45, "own": [0.9, 0.8], "plants": [[0.92, 1], [1, 1]], "colors": { "ground": "#92b466", "ground2": "#447870", "reed": "#a4bc5e", "reed2": "#4a8062", "petal": "#f2e8d2", "petal2": "#c4a898" } },
+   { "at": 0.82, "sun": 0.82, "own": [0.7, 0.35], "plants": [[0.98, 0.95], [0.85, 0.9]], "colors": { "ground": "#b0935a", "ground2": "#636860", "root": "#84784c", "root2": "#41504e", "reed": "#d6a052", "reed2": "#7c5c54", "head": "#5c3230", "flash": "#f2dca0", "sky": "#c6c8c0", "high": "#dacfbc", "mid": "#efd6b2", "low": "#f9dfb4", "far": "#dacaac", "cloud2": "#cfa688", "water": "#3c4c4e", "petal": "#dcc08c", "petal2": "#9c7a5c", "heart": "#d99a46" } }
+  ]
+ },
+ "wood": {
+  "drawn": 0.46, "idea": "The roof lets go of its leaves, and for some weeks they come down through the light. Then there is more light than wood. In spring everything is almost yellow with green.", "own": [0],
+  "marks": [
+   { "at": 0.04, "sun": 0.8, "own": [0.06], "plants": [[0.8], [0.62, 0.6], [0.5, 0.45], [0.55]], "colors": { "fern": "#a89c74", "fern2": "#4a5c60", "ground": "#c6c6a4", "ground2": "#45626a", "root": "#9c9c78", "root2": "#345058", "roof": "#64848c", "sky": "#a2bcba", "high": "#b6cbc2", "mid": "#cfd9c8", "low": "#e6e8d2", "far": "#b4c8c2", "cloud2": "#7c98a0", "flash": "#eceed6", "bark": "#dab896", "bark2": "#435566", "rill": "#b88c70", "water": "#3c6470", "water2": "#bcd2cc", "beam": "#f6f2d8" } },
+   { "at": 0.27, "own": [0], "plants": [[0.82], [0.75, 1], [1.25, 1.6], [0.1]], "colors": { "fern": "#c6e05a", "fern2": "#2f7c56", "ground": "#dfea7c", "ground2": "#347e60", "root": "#b6d058", "root2": "#286454", "roof": "#6cae6c", "sky": "#aedc98", "high": "#c2e49c", "mid": "#daeeaa", "low": "#f1f7b2", "far": "#c0e0a4", "cloud2": "#74b47c", "flash": "#f9fab8" } },
+   { "at": 0.64, "own": [0.08], "plants": [[1], [1, 1], [0.9, 0.9], [1.2]], "colors": { "fern": "#aabf4c", "roof": "#5f8460", "ground": "#d8d060" } },
+   { "at": 0.8, "sun": 0.9, "own": [1], "plants": [[0.96], [0.9, 0.9], [0.7, 0.6], [1.45]], "colors": { "fern": "#dd8f3a", "fern2": "#7c4640", "ground": "#ecb24c", "ground2": "#645644", "root": "#cc8a40", "root2": "#4c423e", "roof": "#a8663a", "sky": "#cda868", "high": "#dcba74", "mid": "#eccd86", "low": "#f9df9c", "far": "#d4ac76", "cloud2": "#a4754e", "flash": "#ffe090", "water": "#56584e", "water2": "#dcbc84" } },
+   { "at": 0.92, "sun": 0.84, "own": [0.2], "plants": [[0.86], [0.72, 0.7], [0.55, 0.5], [0.9]], "colors": { "fern": "#bc8a56", "fern2": "#5f5050", "ground": "#d2b680", "ground2": "#525c5a", "root": "#ae8a5c", "root2": "#3e484a", "roof": "#827a68", "sky": "#b4b294", "high": "#c6c49e", "mid": "#dbd2a8", "low": "#eee4b8", "far": "#c2ba9c" } }
+  ]
+ },
+ "snow": {
+  "drawn": 0.04, "idea": "It is winter there all year, and for some weeks it has forgotten to be: the river is open, and where the snow is thin there is grass.",
+  "marks": [
+   { "at": 0.29, "sun": 1.2, "plants": [[1.05, 1.5]], "colors": { "ice": "#70c2cc", "ice2": "#3c8cb2", "crack": "#e6faf2", "straw": "#dcb856", "straw2": "#8a7058", "flash": "#f8e690", "sky": "#6cbede", "high": "#9ed8e2", "low": "#fdf3d4", "ground2": "#a6cbea", "fir": "#348474" } },
+   { "at": 0.54, "sun": 1.5, "plants": [[1.35, 3.4]], "colors": { "ice": "#2f8aa4", "ice2": "#1f6088", "crack": "#a8e2e2", "straw": "#a0c44e", "straw2": "#4c8260", "flash": "#eaf492", "fir": "#3c9670", "fir2": "#1c5e58", "bark": "#b0705a", "rock": "#9a8c98", "rock2": "#565a86", "sky": "#5cbce2", "high": "#98dae6", "mid": "#d4f0e4", "low": "#fff6d8", "far": "#a4d6ea", "ground": "#fffaea", "ground2": "#b2d6ea", "peak2": "#92b6dc" } },
+   { "at": 0.79, "sun": 1.15, "plants": [[1.2, 2.2]], "colors": { "ice": "#5caabc", "ice2": "#347a9e", "straw": "#e47e3a", "straw2": "#9a464c", "flash": "#ffc470", "fir": "#387a74", "sky": "#78acce", "high": "#abccdc", "mid": "#e2dcd6", "low": "#ffe4be", "far": "#b4c6e2", "ground2": "#a2b6e2" } }
+  ]
+ },
+ "heath": {
+  "drawn": 0.56, "idea": "Red for some weeks, and rust after them. In winter there is rime on the black, and one sees by day, too, that the fire hasn't gone out.",
+  "marks": [
+   { "at": 0.04, "sun": 0.72, "plants": [[0.84, 0.85]], "numbers": { "heat": 0.34 }, "colors": { "ground": "#77758c", "ground2": "#37344e", "root": "#5f5d76", "root2": "#2a2942", "slab": "#8a8a9e", "slab2": "#3e3e58", "stone": "#a8a2b0", "stone2": "#57506c", "bell": "#8c6864", "bell2": "#4c3a4a", "stem": "#6c6668", "flash": "#e2dae0", "sky": "#d2d8e2", "high": "#e0e3e9", "mid": "#ebe8ea", "low": "#f6f0ea", "far": "#dcdae2", "cloud2": "#c6c0d0" } },
+   { "at": 0.29, "sun": 0.95, "plants": [[0.78, 0.95]], "numbers": { "heat": 0.14 }, "colors": { "bell": "#8cba58", "bell2": "#3c6a4e", "stem": "#728a50", "stem2": "#2e4a3c", "flash": "#d6ea9c", "ground": "#5c5466", "sky": "#c4d2dc", "high": "#d8e0dc", "mid": "#eae6d8", "low": "#faf2dc", "far": "#d2d0cc" } },
+   { "at": 0.44, "plants": [[0.9, 1]], "colors": { "bell": "#a4905c", "bell2": "#5a4a48", "stem": "#6a7a50", "flash": "#eed0a0" } },
+   { "at": 0.79, "sun": 0.85, "plants": [[0.98, 1]], "numbers": { "heat": 0.16 }, "colors": { "bell": "#8e5038", "bell2": "#4e2c34", "stem": "#64503f", "stem2": "#33262e", "flash": "#d49a66", "sky": "#c6c2cc", "high": "#d8ccce", "mid": "#eed6c6", "low": "#fce4c4", "far": "#d8bcb6" } }
+  ]
+ },
+ "canyon": {
+  "drawn": 0.56, "idea": "Stone has no year. But the one tree has, and the river, which is high and green with snow from somewhere else in spring, and for a few weeks after that the ledge is green as well.",
+  "marks": [
+   { "at": 0.04, "sun": 0.66, "plants": [[0.6, 0.6]], "colors": { "leaf": "#b49c8c", "leaf2": "#64587a", "sky": "#3c88a8", "high": "#6caabc", "mid": "#b2d0cc", "low": "#f3e6d0", "far": "#e8bcac", "ground": "#f4d0aa", "ground2": "#9a6490", "root": "#eab894", "root2": "#86568a", "flash": "#fbeedc", "rock": "#e27458", "rock2": "#744480", "pale": "#f4caa6", "pale2": "#9a6694", "deep": "#bc4c3e", "water": "#3c9cae", "water2": "#cce8e2" } },
+   { "at": 0.29, "sun": 0.95, "plants": [[1.35, 2.4]], "colors": { "leaf": "#94d060", "leaf2": "#2e7c5c", "flash": "#def29a", "root": "#eec07c", "root2": "#85565c", "ground": "#fcce90", "water": "#4cb488", "water2": "#d2f2cc", "sky": "#1f8a9e", "mid": "#96d0b6", "low": "#f5ebbc" } },
+   { "at": 0.79, "sun": 0.84, "plants": [[0.9, 0.9]], "colors": { "leaf": "#eaaa36", "leaf2": "#9a5038", "sky": "#267a98", "mid": "#a0c4b0", "low": "#f9dca4", "flash": "#ffe4a8", "water": "#3a8c94" } }
+  ]
+ },
+ "rain": {
+  "drawn": 0.52, "idea": "It is never cold there. What changes is the rice: water with the sky in it, then green, then gold, then stubble.", "own": [1],
+  "marks": [
+   { "at": 0.04, "sun": 0.85, "own": [0.28], "plants": [[0.8, 0.85]], "colors": { "rice": "#dcc48c", "rice2": "#a08c78", "ground": "#d2c890", "ground2": "#7c9484", "flash": "#f2ecc8", "root": "#aeae74", "root2": "#56767a", "bank": "#a09c70", "bank2": "#506a6c", "sky": "#b4b8da", "high": "#cacce2", "mid": "#e6dce4", "low": "#f6eee0", "far": "#d8dce4", "mist": "#eeecee", "water": "#92acd0", "leaf": "#3c9868" } },
+   { "at": 0.27, "own": [0.4], "plants": [[0.85, 1]], "colors": { "rice": "#c6f070", "rice2": "#48a870", "ground": "#c2e26e", "ground2": "#4a9c78", "flash": "#f0f8ac", "root": "#88ca5a", "root2": "#328270", "bank": "#8c9a5e", "bank2": "#4a6a5c", "sky": "#a2b4dc", "high": "#bccce4", "mid": "#e4dce2", "low": "#fbf4d8", "water": "#a2c0de", "water2": "#fafaf4", "leaf": "#5cbc62", "vein": "#c4e67c" } },
+   { "at": 0.79, "sun": 0.92, "own": [1.16], "plants": [[1, 1]], "colors": { "rice": "#f4c444", "rice2": "#b0703a", "ground": "#e9c65c", "ground2": "#8c825c", "flash": "#ffe69a", "root": "#c4a64a", "root2": "#5e6a58", "bank": "#a4a04e", "bank2": "#4c6054", "sky": "#b2a4cc", "high": "#ccb6d2", "mid": "#f0cec8", "low": "#ffe4b4", "far": "#dcccd2", "under": "#ccd060" } },
+   { "at": 0.85, "own": [0.34], "plants": [[0.9, 0.9]], "colors": { "rice": "#dcb668", "rice2": "#98785a", "ground": "#d6c870", "ground2": "#748870", "flash": "#f6eab0", "root": "#b0aa5a", "bank": "#98a05a", "mid": "#ecd6d6", "low": "#fae8ca" } }
+  ]
+ },
+ "bones": {
+  "drawn": 0.54, "idea": "It has hardly any year, and that is what it has. In winter the shadows are a little longer and a little bluer. Flowers ask for rain there, and not for the month.",
+  "marks": [
+   { "at": 0.04, "sun": 0.84, "colors": { "ground2": "#a8b2e2", "root2": "#949ed2", "sky": "#8ac4da", "low": "#f8f1da", "far": "#e2dade", "bone2": "#8896cc" } }
+  ]
+ },
+ "high": {
+  "drawn": 0.54, "idea": "Above the weather the year is in the flowers: violet ones first, out of short grass, then all at once, then russet. In winter nothing but rime and a great deal of light.",
+  "marks": [
+   { "at": 0.04, "sun": 0.66, "plants": [[0.5, 0.75], [0.3, 0]], "colors": { "ground": "#e4e4d2", "ground2": "#829cbc", "root": "#c8cdbc", "root2": "#6682a4", "flash": "#fcfbf4", "rock": "#e8ccbe", "rock2": "#8c78a8", "petal": "#d4bcc8", "petal2": "#8886ac", "sky": "#5c9cd2", "high": "#90c2e2", "mid": "#b4d6e6", "low": "#ecf0ea", "far": "#cbdfee" } },
+   { "at": 0.27, "sun": 0.95, "plants": [[0.6, 0.95], [0.62, 0.9]], "colors": { "ground": "#c4ca68", "ground2": "#5a8a72", "root": "#a4b85c", "root2": "#467060", "flash": "#ecf0a0", "petal": "#a86ce2", "petal2": "#6038a4", "gold": "#fff0a0", "gold2": "#d4ac54", "pale": "#f0e4ff", "pale2": "#a294d8", "heart": "#ffc23e", "sky": "#4f9eda", "low": "#e4f2e8" } },
+   { "at": 0.4, "plants": [[0.85, 1], [0.8, 1]], "colors": { "ground": "#b2da5c", "petal": "#d868b8", "petal2": "#9a348c" } },
+   { "at": 0.79, "sun": 0.85, "plants": [[0.92, 1], [0.72, 0.16]], "colors": { "ground": "#cc6a48", "ground2": "#74405c", "root": "#dc9450", "root2": "#7c5260", "flash": "#f4bc80", "petal": "#a83648", "petal2": "#6c2448", "pale": "#efdcb4", "pale2": "#b0949c", "sky": "#4c8ec6", "high": "#7ab2d4", "mid": "#a8c6d0", "low": "#f4e6ca", "far": "#cad6dc" } }
+  ]
+ }
+}

@@ -44,7 +44,7 @@ struct Bones: Scenery {
     mutating func resume(after s: Double) { age = max(s, 0) }
 
     mutating func step(_ a: Around) {
-        let dt = a.dt, was = age; age += dt; dark = smooth(0.55, 0.85, a.hour); mid = a.at; sky.step(dt, dark, rain: fall, afraid: a.fear); rings.step(dt); motes.step(a); drip -= dt
+        let dt = a.dt, was = age; age += dt; dark = smooth(0.55, 0.85, a.hour); mid = a.at; sky.step(dt, dark, rain: fall, afraid: max(a.fear, a.cradle?.held ?? 0)); rings.step(dt); motes.step(a); drip -= dt
         // Where somebody goes something stays. Nobody sees it until it rains. When the flowers go, that goes, too.
         let p = V3(a.at.x, 0, a.at.z); if let t = trail { let l = length(p - t); if l > 2 { trail = p } else if l > 0.3 { treads.append(.wear([(t.x, t.z), (p.x, p.z)], 0.34)); trail = p } } else { trail = p }
         if was <= Self.day, age > Self.day { treads.append(.forget) }; if age < 60, a.asleep || a.fear > 0.5 { treads.append(.press(a.at.x, a.at.z, 0.9, 0.5)) }

@@ -38,7 +38,9 @@ public struct Country: Codable, Sendable {
 
 /// Everything about a country that stays as it is. Takes a while to make, so make it beside the main thread.
 public struct Place: Sendable {
-    public let country: Country, land: Land, crust: Crust?
+    /// As it is at this time of the year (Kit/Year.swift).
+    public internal(set) var country: Country
+    public let land: Land, crust: Crust?
     public internal(set) var meshes: [Mesh] = []
     /// What is drawn here always: first solid things, and after whoever is there what can't hide them.
     public internal(set) var solid: [Item] = [], after: [Item] = []
@@ -65,7 +67,9 @@ public struct Place: Sendable {
     var hold: (@Sendable (_ x: Double, _ z: Double, _ r: Double) -> (x: Double, z: Double))?
     var center = (0.0, 0.0), sky = (0.0, 0.0), band = 0.17, disc = 1.0, pale = 0.14, side = 0.0
 
-    public static func make(_ id: String) -> Place {
+    /// year: as it is then. Without one it is as it was drawn.
+    public static func make(_ id: String, _ year: Year? = nil) -> Place { let p = made(id); return year.map { p.at($0) } ?? p }
+    private static func made(_ id: String) -> Place {
         let c = Country.named(id)
         return Countries.all.first { $0.id == id }?.make(c) ?? wind(c)
     }

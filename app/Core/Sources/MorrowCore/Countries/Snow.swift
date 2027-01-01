@@ -36,13 +36,15 @@ struct Snow: Scenery {
         if let f = here["filled"]?.first?.first, f > sheet.filled { sheet.fill(f - sheet.filled) }; if let s = here["song"]?.first { tint = V3(s) }
     }
     /// How much falls now: now and then a flake, always.
-    private var falling: Double { max(falls, 0.035) }
+    private var falling: Double { max(falls, 0.035, 0.16 * held) }
+    private var held = 0.0, room = 0.0, swept = 0.0
 
     mutating func step(_ a: Around) {
         let dt = a.dt; left = max(0, left - dt); falls += ((left > 0 ? 1 : 0) - falls) * (1 - exp(-dt * (left > 0 ? 0.9 : 0.5))); if falls < 0.004 { falls = 0 }
         // What has fallen lies on whoever stands there, too, and goes again.
         white = clamp(white + dt * (falls > 0.35 ? 0.13 * falls : -0.03), 0, 0.85)
         trail.step(a, &sheet); if falls > 0.35 || sheet.filled > 0 { sheet.fill(dt * 0.2 * max(falls, 0.5)) }
+        held = a.cradle?.held ?? 0; if let c = a.cradle { let r = c.gone ? a.size * 0.75 : 0.34 + 0.34 * max(c.held, c.born == nil ? 0 : 1); if sheet.filled < swept { swept = 0 }; if r > room + 0.02 || c.gone && sheet.filled > swept + 0.25 { room = r; swept = sheet.filled; sheet.put(a.at.x, a.at.z, 0.4, .hollow, r, r * 0.9, 1) } } else { room = 0 }
         let w = a.wind.at(a.at.x, a.at.z); go += V3(w.x * 2.4, -(0.5 + 0.5 * falling), w.z * 2.4) * dt
         breathe(a); rings.step(dt); touch(a)
         // The sky has been asked: the color runs out from above them, stays, and goes.

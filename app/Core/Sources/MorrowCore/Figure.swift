@@ -89,6 +89,8 @@ struct Showing {
     var see: V3?, wind = SIMD2<Double>.zero
     /// A hand is on them. They have just been spoken to. Nobody has seen them come out of their egg yet; if they are coming out, for so many seconds.
     var touched = false, listening = false, shut = false, breaking: Double?
+    /// How high the water stands where half its shell goes, if that goes anywhere (Beginning.swift).
+    var water: Double?
     /// Where the head of whoever they do it with is, and with which thing.
     var other: V3?, thing: Laid?
     /// What they are to do while somebody is on a visit.
@@ -109,7 +111,7 @@ public struct Figure: Sendable {
     private var alive: [Beast] = [], eggs: [Egg], opens: [Hatching] = []
     private var beast: Beast? { _read { yield alive.first } }
     private var flowers: Flowers?, lost = false, t = 0.0, turning = false, touched = false
-    private let ground: Ground, land: Land
+    private let ground: Ground, land: Land, country: String
     /// Where it stands, which way it faces, and how fast it is.
     public private(set) var at = V3.zero
     public private(set) var heading = 0.0
@@ -124,7 +126,7 @@ public struct Figure: Sendable {
     private(set) var steps: [V3] = []
 
     init(_ o: Outer, _ x: Double, _ z: Double, heading: Double, in world: World) {
-        out = o.grown != nil && o.pieces == nil && o.lay.isEmpty; let l = world.place.land; var g = Ground { l.y($0, $1) }; if let w = world.place.water ?? world.place.setting?.mirror { g.water = { _, _ in w } }; outer = o; land = l; ground = g; eggs = [o.egg]; if let b = o.grown { alive = [Beast(b, g)] }; put(x, z, heading: heading)
+        out = o.grown != nil && o.pieces == nil && o.lay.isEmpty; let l = world.place.land; var g = Ground { l.y($0, $1) }; if let w = world.place.water ?? world.place.setting?.mirror { g.water = { _, _ in w } }; outer = o; land = l; country = world.place.country.id; ground = g; eggs = [o.egg]; if let b = o.grown { alive = [Beast(b, g)] }; put(x, z, heading: heading)
     }
     /// Here, from one moment to the next.
     mutating func put(_ x: Double, _ z: Double, heading h: Double) { at = V3(x, land.y(x, z), z); heading = h; turning = false; eggs[0].put(x, z, heading: h, ground); if !alive.isEmpty { alive[0].put(x, z, heading: h, ground) }; measure() }
@@ -153,10 +155,10 @@ public struct Figure: Sendable {
         var f = Components(); f.states = b.states; f.signs = Set(b.signs); f.traits = b.traits
         if s.touched, !touched { eggs[0].touch(); if out { alive[0].touch() } }; touched = s.touched
         out = b.hatched != nil && !alive.isEmpty && (!s.shut || (s.breaking ?? 0) >= Chapter.falls)
-        if s.breaking != nil, opens.isEmpty, let e = s.see { opens = [Hatching(eggs[0], toward: e)] }
+        if s.breaking != nil, opens.isEmpty, let e = s.see { opens = [Hatching(eggs[0], toward: e, goes: goes)] }
         if !opens.isEmpty {
             let was = opens[0].moment == .cracks, h = opens[0]; var head: (bone: Rows, middle: SIMD4<Float>)?; if out, let g = outer.grown, !alive[0].seen.bones.isEmpty { head = (alive[0].seen.bones[outer.headBone], g.look.head) }
-            opens[0].step(dt, head: head, ground); if was, opens[0].moment != .cracks, !alive.isEmpty { alive[0].put(h.at.x, h.at.z, heading: h.heading, ground) }
+            opens[0].step(dt, head: head, ground, water: s.water); if was, opens[0].moment != .cracks, !alive.isEmpty { alive[0].put(h.at.x, h.at.z, heading: h.heading, ground) }
         }
         guard out else { if opens.isEmpty { eggs[0].step(dt, t, feel: f.feelings, ground) }; measure(); return }
         var n: Now
@@ -174,8 +176,10 @@ public struct Figure: Sendable {
         if let o = s.other { return o }; if let t = s.thing { return t.at }; if s.being.activity?.doer == Seen.caretaker { return nil }
         let x = at.x + sin(heading) * reach, z = at.z + cos(heading) * reach; return V3(x, land.y(x, z) + 0.03, z)
     }
-    /// Flowers come up where it lay.
-    private func bloom() -> FlowerMesh { let c = cos(heading), s = sin(heading); return FlowerMesh(outer.egg, along: outer.lay.map { SIMD3(at.x + $0.x * c + $0.y * s, at.z - $0.x * s + $0.y * c, $0.z) }, high: outer.flowers, ground) }
+    /// Where half its shell goes, if it opens where this country has its first egg.
+    private var goes: SIMD2<Double>? { let b = Beginning.of(country); return abs(at.x - b.x) + abs(at.z - b.z) < 0.1 ? b.goes.map { SIMD2($0[0], $0[1]) } : nil }
+    /// Flowers come up where it lay, or what there is in place of them in that country (Remains.swift).
+    private func bloom() -> FlowerMesh { let c = cos(heading), s = sin(heading); return FlowerMesh(outer.egg, along: outer.lay.map { SIMD3(at.x + $0.x * c + $0.y * s, at.z - $0.x * s + $0.y * c, $0.z) }, high: outer.flowers, country: country, ground) }
 
     private mutating func measure() {
         if flowers != nil || lost { let l = outer.lay; front = l.map { $0.y + $0.z }.max() ?? 0.5; behind = l.map { $0.y - $0.z }.min() ?? -0.5; right = l.map { $0.x + $0.z }.max() ?? 0.5; left = l.map { $0.x - $0.z }.min() ?? -0.5; tall = 0.8 * outer.flowers; return }
