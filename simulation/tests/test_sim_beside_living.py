@@ -32,8 +32,8 @@ def ontology() -> Any:
 VISITS = {
     "being held, upset": ("Action_Cuddle", 300, {"State_Stress": 0.8, "State_Company": 0.3, "State_Energy": 0.4}),
     "being held, and full of everything": ("Action_Cuddle", 300, {"State_Stress": 0.02, "State_Company": 0.99, "State_Energy": 0.99}),
-    "a meal": ("Action_SpoonFeed", 240, {"State_Stress": 0.5, "State_Energy": 0.2, "State_Nausea": 0.3}),
-    "medicine": ("Action_GiveMedicine", 60, {"State_Stress": 0.5, "State_Infection": 0.4, "State_Tiredness": 0.8}),
+    "a meal": ("Action_SpoonFeed", 20, {"State_Stress": 0.5, "State_Energy": 0.2, "State_Nausea": 0.3}),
+    "medicine": ("Action_GiveMedicine", 20, {"State_Stress": 0.5, "State_Infection": 0.4, "State_Tiredness": 0.8}),
 }
 
 
@@ -56,11 +56,11 @@ def test_a_visit_comes_to_the_same(ontology: Any, name: str) -> None:
     small.genes = dict(rules_of().shown(app.t["Genome"][pet]))
     small.levels = {**small.levels, **app.t["StateLevels"][pet], **app.t["TraitLevels"][pet]}
 
-    app.life.advance(began + seconds - 1)  # up to the last step but one, so that nobody has begun anything else
-    full = seconds - 60
-    room.do(action.removeprefix("Action_"), "Owner", full, other="Pip")
+    app.ask({"stops": owner}, began + seconds)
+    app.life.advance(began + seconds + 1)
+    room.do(action.removeprefix("Action_"), "Owner", seconds, other="Pip")
     mine = {**app.t["StateLevels"][pet], **app.t["TraitLevels"][pet]}
-    assert app.life.now == began + full
+    assert app.life.now == began + seconds
     for quantity, level in mine.items():
         assert level == pytest.approx(small.levels[quantity], abs=NEAR), quantity
 

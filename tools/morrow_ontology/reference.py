@@ -76,6 +76,8 @@ def factor_in_words(factor: Entry) -> str:
     more = "less" if factor["inverted"] else "more"
     if factor.cls.name == "HowWellFactor":
         return f"{more} the better it is done"
+    if factor.cls.name == "NewnessFactor":
+        return f"{more} the newer its {factor['newness'].lower()} is to it"
     if factor.cls.name == "QuantityFactor":
         return f"{more} with {plain(factor['quantity'])}{whose(factor['of'])}{toward(factor)}"
     said = f"{more} the {'better' if factor['side'] == 'Good' else 'worse'} it expects {plain(factor['expects'])}{whose(factor['about'])}"
@@ -189,7 +191,9 @@ def reading_table(o: Ontology) -> str:
             says = f"its age in days, from {reckoned['ageSince']}"
         elif reckoned.cls.name == "BetweenTwo":
             days = {"Known": "since two first did something together", "Apart": "since two last did something together"}
-            says = f"the days {(days | {'Partners': 'that two have been partners'})[reckoned['tie']]}"
+            awaited = "how used it is to somebody coming about now, by the hours at which they came so far"
+            lasted = (days | {"Partners": "that two have been partners"}).get(reckoned["tie"])
+            says = f"the days {lasted}" if lasted else awaited
             says += f", as far as it expects {plain(reckoned['caredFor'])} of the other" if reckoned["caredFor"] else ""
             says += (
                 f", easing by half every {counted(reckoned['easesHalfLifeDays'], 'day')} after that"

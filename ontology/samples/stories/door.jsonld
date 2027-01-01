@@ -3,7 +3,7 @@
   "@graph": [
     {
       "@id": "life:Story_Door", "@type": "Story",
-      "tells": "It is January, and the doors from two rooms to the garden have been left open. In one room is Pip, in the other Moss. Somebody shuts the door in Moss's room and stays there. An hour later Pip, with its door still open, is colder than Moss.",
+      "tells": "It is a night in January, and the doors from two rooms to the garden have been left open. In one room Pip has just gone to sleep, in the other Moss. Somebody shuts the door in Moss's room and stays there. An hour later Pip, with its door still open, is colder than Moss.",
       "inputs": [
         {
           "inputId": "shut-it", "second": 2592010, "sequence": 1,
@@ -36,11 +36,13 @@
     { "@id": "life:Owner", "@type": "Caretaker", "whereabouts": { "inPlace": "life:MosssRoom" } },
     {
       "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
-      "whereabouts": { "inPlace": "life:PipsRoom" }
+      "whereabouts": { "inPlace": "life:PipsRoom" }, "stateLevels": { "life:State_Tiredness": 0.8 },
+      "currentActivity": { "action": "life:Action_Sleep", "serial": 60, "startSecond": 2591400, "endSecond": 2620200, "participants": { "doer": "life:Pip", "place": "life:PipsRoom" } }
     },
     {
       "@id": "life:Moss", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
-      "whereabouts": { "inPlace": "life:MosssRoom" }
+      "whereabouts": { "inPlace": "life:MosssRoom" }, "stateLevels": { "life:State_Tiredness": 0.8 },
+      "currentActivity": { "action": "life:Action_Sleep", "serial": 61, "startSecond": 2591400, "endSecond": 2620200, "participants": { "doer": "life:Moss", "place": "life:MosssRoom" } }
     }
   ]
 }

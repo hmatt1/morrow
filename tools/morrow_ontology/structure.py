@@ -1027,6 +1027,7 @@ def needed_for(o: Ontology, parts: tuple[Entry, ...]) -> Iterator[tuple[str, str
             elif entry.cls.name == "ReadingDefinition":
                 found |= {*reckonings.get(entry["reckonedFrom"].cls.name, ())}
                 found |= {"Impressions"} if entry["reckonedFrom"].get("caredFor") else set()
+        found |= {"Familiarity", "CreatureKind", "Clock"} if part.get("newness") else set()
         found |= {"Clock", "Beginning", "Hatching"} if part.get("duringStage") else set()
         found |= {"LastDays"} if part.get("nearItsEnd") is not None else set()
         # What is expected of somebody new comes from their kind, and that of a guest is in what its home showed.
@@ -1194,9 +1195,9 @@ def check_roles(o: Ontology) -> list[str]:
         for name, scope in scopes(o, d).items():
             for part in reached(o, parts_in(d, name)):
                 where = f"{at(o, part.label)}" + ("" if part.label.startswith(d.name) else f", used by {d.name}")
-                for role in (role for role in (part.get("of"), part.get("about")) if role and role not in scope.roles):
+                for role in (role for role in (part.get("of"), part.get("about"), part.get("newness")) if role and role not in scope.roles):
                     problems.append(f"{where} speaks of a {role}, but {scope.why}")
-                minds = ("expects", "nearItsEnd", *(() if scope.ages else ("duringStage",)))
+                minds = ("expects", "newness", "nearItsEnd", *(() if scope.ages else ("duringStage",)))
                 asks_a_mind = next((key for key in minds if part.get(key) is not None), None)
                 if asks_a_mind and not scope.minded:
                     problems.append(f"{where} asks what only a creature has ({asks_a_mind}), but Self isn't one there")

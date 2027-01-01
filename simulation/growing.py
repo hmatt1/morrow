@@ -33,11 +33,12 @@ def founders_genome(species: Entry, draw: Any) -> dict[str, Any]:
             ]
             sprouts = [
                 {
-                    **{k: s[k] for k in ("address", "onRegion", "onSprout", "along", "around", "leaning", "turned", "mirrored")},
+                    **{k: s[k] for k in ("address", "onRegion", "onSprout", "along", "around", "leaning", "turned", "rolled", "mirrored")},
                     "inheritedLevels": {
                         one["quality"]: level(one, which, name, s["address"], one["quality"])
                         for one in sorted(s["foundsLevels"], key=lambda one: one["quality"])
                     },
+                    "startsAt": {one["quality"]: one["startingLevel"] for one in s["foundsLevels"] if one["startingLevel"] is not None},
                 }
                 for s in sorted(block["foundsSprouts"], key=lambda s: s["address"])
             ]
@@ -70,6 +71,7 @@ def halfway(book: Book, one: dict[str, Any], other: dict[str, Any]) -> dict[str,
         "leaning": between(one["leaning"], other["leaning"], False),
         "turned": between(one["turned"], other["turned"], True),
         "inheritedLevels": levels,
+        "startsAt": {**(other.get("startsAt") or {}), **(one.get("startsAt") or {})},
     }
 
 
@@ -138,14 +140,14 @@ def begun_body(rules: Rules, species: Entry, genome: dict[str, Any], origin: str
             count += 2 if twice else 1
             if count > species["bodyLimits"]["mostParts"]:
                 break
-        levels = sprout["inheritedLevels"]
+        levels, starts = sprout["inheritedLevels"], sprout.get("startsAt") or NOTHING
         for side in ("Original", "Mirrored") if twice else ("Middle",):
             body[block, address, side] = {
                 "block": block,
                 "address": address,
                 "onSide": side,
-                **{k: sprout.get(k) for k in ("onRegion", "onSprout", "along", "around", "leaning", "turned")},
-                "measures": {q: book[q]["startingLevel"] for q in sorted(levels) if rules.sort[q] == "Channel"},
+                **{k: sprout.get(k) for k in ("onRegion", "onSprout", "along", "around", "leaning", "turned", "rolled")},
+                "measures": {q: starts.get(q, book[q]["startingLevel"]) for q in sorted(levels) if rules.sort[q] == "Channel"},
                 "evidence": {q: levels[q] * book[q]["leaningCounts"] for q in sorted(levels) if rules.sort[q] == "Direction"},
             }
     # What parts start with is shared out like any growth, from nothing.

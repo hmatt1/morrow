@@ -5,7 +5,7 @@
       "@id": "life:WorldRules_Standard", "@type": "WorldRulesDefinition",
       "summary": "The numbers of every world.",
       "longestStepSeconds": 60, "happeningChanceEverySeconds": 60, "intentSettlesAfterSeconds": 1, "retryAfterSeconds": 60, "travelSeconds": 20, "longestTrustedAbsence": 168, "partnersAtOnce": 1, "bondsKeptDays": 21,
-      "occurrencesKeptHours": 48, "inputsKeptHours": 72, "impressionsKept": 500, "sightingsKept": 100,
+      "occurrencesKeptHours": 48, "inputsKeptHours": 72, "impressionsKept": 500, "sightingsKept": 100, "acquaintancesKept": 300,
       "firstExperiencesKept": 200, "sharedExperiencesKept": 300, "experiencesKeptHours": 72
     }
   ]

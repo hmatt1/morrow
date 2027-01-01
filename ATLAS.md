@@ -139,7 +139,7 @@ Everybody and everything there can be in a world is one of these. The world is a
 
 | Entity | What it is | Its kind is a |
 | --- | --- | --- |
-| `Caretaker` | A player, as the creatures know them: somebody who watches, comes near and comes to be trusted or not. They don't have to live there. Always in the world, wherever the app put them, whether or not the app is open. | none |
+| `Caretaker` | A player, as the creatures know them: somebody who watches, comes near and comes to be trusted or not. They don't have to live there. They come and go, and that they do are inputs like all others. While they are gone they are nowhere, and still known, missed or awaited. | none |
 | `Creature` | One living being that lives here, or one that has died. Until it hatches it is an egg, and it is the same creature throughout. The dead stay in the world, so their genomes remain. | `SpeciesDefinition` |
 | `Home` | One household: the places that belong together, and whoever lives in them. A resident's home is the home of the place it is in, so moving to a place of another home moves both at once. By itself a creature only goes between places of its own home, and by the passages between them if it has any. A guest isn't a resident. | `HomeKindDefinition` |
 | `Outsider` | Someone who lives in another world, as this one knows them. There is one for each key, kept for good. Creatures can remember it, it can be a parent, and in a visit it has a part in what the two do. Nothing that is done here can feed, hurt or move it. An ancestor nobody here ever met has one too. | `SpeciesDefinition` |
@@ -215,9 +215,11 @@ One of several such pictures: what pushes how a creature is doing. A solid line 
 ```mermaid
 flowchart LR
   Gene_StressReactivity([stress reactivity])
+  Reading_Age[(age)]
   Reading_Crowding[(crowding)]
   Reading_Missing[(missing)]
   Signal_AffectionSeen[/affection seen/]
+  Signal_Bedding[/bedding/]
   Signal_BeingBeaten[/being beaten/]
   Signal_BitterTaste[/bitter taste/]
   Signal_Blow[/blow/]
@@ -227,6 +229,7 @@ flowchart LR
   Signal_Daylight[/daylight/]
   Signal_Exertion[/exertion/]
   Signal_Festivity[/festivity/]
+  Signal_Frolic[/frolic/]
   Signal_GentleTouch[/gentle touch/]
   Signal_Germs[/germs/]
   Signal_Heat[/heat/]
@@ -257,13 +260,16 @@ flowchart LR
   State_Stress((stress))
   State_Sulking((sulking))
   State_Tiredness((tiredness))
+  State_Verve((verve))
   State_Warmth((warmth))
   State_Wetness((wetness))
   Trait_Trustfulness[trustfulness]
   Gene_StressReactivity ==> State_Stress
+  Reading_Age -.-> State_Verve
   Reading_Crowding --> State_Stress
   Reading_Missing --> State_Longing
   Signal_AffectionSeen --> State_Stress
+  Signal_Bedding -.-> State_Tiredness
   Signal_BeingBeaten --> State_Sulking
   Signal_BitterTaste --> State_Stress
   Signal_Blow --> State_Injury
@@ -271,8 +277,10 @@ flowchart LR
   Signal_ColdAir --> State_Infection
   Signal_ColdAir --> State_Stress
   Signal_ColdAir --> State_Warmth
+  Signal_ColdAir -.-> State_Verve
   Signal_ColdAir -.-> State_Warmth
   Signal_Company --> State_Company
+  Signal_Company --> State_Delight
   Signal_Company --> State_Reassurance
   Signal_Company -.-> State_Reassurance
   Signal_Company -.-> State_Stress
@@ -284,6 +292,7 @@ flowchart LR
   Signal_Exertion --> State_Tiredness
   Signal_Exertion -.-> State_Energy
   Signal_Festivity --> State_Delight
+  Signal_Frolic --> State_Delight
   Signal_GentleTouch --> State_Delight
   Signal_GentleTouch --> State_Stress
   Signal_GentleTouch -.-> State_Stress
@@ -309,10 +318,15 @@ flowchart LR
   State_Company ==> State_Stress
   State_Energy ==> State_Hunger
   State_Energy ==> State_Stress
+  State_Hunger -.-> State_Verve
   State_Infection --> State_Immunity
   State_Infection --> State_Tiredness
+  State_Infection -.-> State_Verve
+  State_Injury -.-> State_Verve
   State_Nausea --> State_Stress
+  State_Nausea -.-> State_Verve
   State_Reassurance ==> State_Sulking
+  State_Tiredness -.-> State_Verve
   State_Wetness -.-> State_Warmth
   Trait_Trustfulness -.-> State_Stress
 ```
@@ -323,10 +337,10 @@ What the rules must be able to bring about, though nothing in them names it. The
 
 | Story | What happens |
 | --- | --- |
-| [apple](ontology/samples/stories/apple.jsonld) | Pip is fed a rotten apple and is sick for hours. The next day it refuses a fresh one. After two days without any food it eats an apple all the same, is fine, and thinks a little better of apples, though not yet as well as before it was ever sick. |
+| [apple](ontology/samples/stories/apple.jsonld) | Pip is fed a rotten apple and is sick for hours. The next day it refuses a fresh one. After three days without any food it eats an apple all the same, is fine, and thinks a little better of apples, though not yet as well as before it was ever sick. |
 | [birthday](ontology/samples/stories/birthday.jsonld) | Pip hatched on the first of January. On the first of February its player's phone is switched off, from the evening before until the morning after. Pip has its birthday all the same. The day after that its player flies far to the west, where it is still the first of February. There is no second birthday until March. |
 | [blanket](ontology/samples/stories/blanket.jsonld) | For its first five days Pip needs medicine. Every evening the vet makes it swallow something nasty, and then its owner wraps it in the same blanket until it is calm again. Weeks later, grown up, it meets the vet and the medicine once more. It wants to take that very blanket to its owner, more than another just like it. |
-| [door](ontology/samples/stories/door.jsonld) | It is January, and the doors from two rooms to the garden have been left open. In one room is Pip, in the other Moss. Somebody shuts the door in Moss's room and stays there. An hour later Pip, with its door still open, is colder than Moss. |
+| [door](ontology/samples/stories/door.jsonld) | It is a night in January, and the doors from two rooms to the garden have been left open. In one room Pip has just gone to sleep, in the other Moss. Somebody shuts the door in Moss's room and stays there. An hour later Pip, with its door still open, is colder than Moss. |
 | [eyed ears](ontology/samples/stories/eyed-ears.jsonld) | Nobody in Nettle's family ever had an eye anywhere but in their face. As Nettle was conceived the instruction for one turned up on its ears as well, so each of them has an eye on it. In some life those grow to be eyes as good as any, and see more than the spot on its brow that could have become one. |
 | [faces](ontology/samples/stories/faces.jsonld) | Nix is squat and downy and has seven eyes. Its sibling Moth is long and bare, winds along the ground, and has none at all, only a mouth. Neither has slept for a long time, and that can be seen on both. Then somebody holds Moth, and it is calmer for that, like anybody. |
 | [first winter](ontology/samples/stories/first-winter.jsonld) | As a baby Linnet was always leaping, and what was on its back spread out into thin sheets for good. Its sibling Wren climbed instead. Now it is December, and both are out in the clearing with ears that are just alike. Down goes on growing all their lives, and the cold brings it on in both. But Linnet has little left to grow it with, so Wren's ears come to be the thicker ones. |
@@ -338,13 +352,13 @@ What the rules must be able to bring about, though nothing in them names it. The
 | [lost connection](ontology/samples/stories/lost-connection.jsonld) | Pip and Bramble are to have young, and both homes have said yes. At that moment the phones lose each other: Bramble's has Pip's yes, and Pip's never gets Bramble's. Bramble's egg comes at once. Three weeks later, with a newer version of the game on Pip's phone, they meet again and the yes gets through, even twice. Pip's egg comes then, the very one that was agreed on, and only once. |
 | [midwinter](ontology/samples/stories/midwinter.jsonld) | Half an hour before midnight on the twentieth of December Pip's player crosses the date line, to where the twenty-second has just begun. For them there is no twenty-first. The feast of the longest night comes for Pip and Moss all the same, and only once. In some life both are the merrier for it. |
 | [no ears](ontology/samples/stories/no-ears.jsonld) | In Moth's family the ears got lost, all but a crest that is hardly there, and the eyes too. It has been out in the snow for too long and is dangerously cold. It has no ears to hang, no tail to tuck in and no eyes to look up with, and still its player can see that it is ill. |
-| [old tricks](ontology/samples/stories/old-tricks.jsonld) | Moss is old, and all its life it has rolled over head first whenever its owner raised a hand. Every day Pip, who is young, sees it do that and sees it praised. Its sibling Wren is always off in the thicket and never does. In some life Pip can do it better than Wren after two weeks, and is more drawn to do it when their owner raises a hand. |
+| [old tricks](ontology/samples/stories/old-tricks.jsonld) | Nobody here goes hungry. Moss is old, and all its life it has rolled over head first whenever its owner raised a hand. Every day Pip, who is young, sees it do that and sees it praised. Its sibling Wren is always off in the thicket and never does. In some life Pip can do it better than Wren after two weeks, and is more drawn to do it when their owner raises a hand. |
 | [one sided](ontology/samples/stories/one-sided.jsonld) | Pip plays with Thistle, and then with Bramble, on two phones held together. Pip and Thistle are both delighted, and each comes to like the other. Bramble expects well of everyone, and has seen how much fun others have with Pip. But it is so tired that the very same kind of play teaches it nothing about Pip itself. So Pip's home offers an egg, and Bramble's doesn't. There is none in either home, and neither player is told why. |
 | [promise](ontology/samples/stories/promise.jsonld) | Bramble comes to visit, and the two romp until both are out of breath. Then they lie down side by side, and just then the phones lose each other. Bramble's home knows that the two are partners, and Pip's never heard it. A week later they meet again, and as they do Bramble's home says so. From then on both know. Pip and its grown child Wren can come to be just as fond of each other in the weeks after, but they never become that. |
 | [race with a friend](ontology/samples/stories/race-with-a-friend.jsonld) | Bramble comes to visit, and Pip dares it to a race, each on its own phone. Bramble comes in first. Its player ran it as a game and did well, and Pip's player only watched. Both phones hear how well each of the two did, and both come to the same. Bramble comes to think well of racing for that. It is only a race: nobody is hurt. |
 | [race](ontology/samples/stories/race.jsonld) | On a fine morning their owner calls four pets together for a race, and cheers for Moss. Pip is by far the strongest. In some life Pip comes in first, and in some life Moss does all the same. Whoever it is, exactly one of the four is first. |
 | [rain](ontology/samples/stories/rain.jsonld) | Teasel has a long neck and six thin legs. Its sibling Bryony has the same stripes and no legs at all, and slides along on its belly. Bryony was bitten the day before, and that it is hurt can be seen on it as on anybody. It begins to rain while both are out in the clearing. Both are soon wet, and that can be seen too. In some life Teasel goes into the den by itself, and in some life so does Bryony. |
-| [raised hand](ontology/samples/stories/raised-hand.jsonld) | Every afternoon Pip's owner raises a hand, and is glad when Pip rolls over head first. A stranger raises a hand every afternoon as well, and then does nothing. In some life Pip comes to do its trick when its owner asks for it, and would rather do that than show it to the stranger. |
+| [raised hand](ontology/samples/stories/raised-hand.jsonld) | Pip has breakfast and supper every day. Every afternoon its owner raises a hand, and is glad when Pip rolls over head first. A stranger raises a hand every afternoon as well, and then does nothing. In some life Pip comes to do its trick when its owner asks for it, and would rather do that than show it to the stranger. |
 | [restored phone](ontology/samples/stories/restored-phone.jsonld) | Pip and Bramble met, both homes said yes, and Bramble's egg came. Then Pip's phone fell into a lake. On a new one Pip's world goes on from a save that is older than all that: it has never heard of Bramble. When the two meet again Bramble's home gives back the seal of Pip's own yes, and by that the world knows that it had agreed. The egg that was agreed on comes to Pip after all, the very same, and only once. |
 | [same fear](ontology/samples/stories/same-fear.jsonld) | Pip has two ears and two bumps on its back. Moth has no ears at all, and four broad sheets that nobody has seen the like of. Both are given something nasty to swallow. Both are frightened, and it can be seen on either of them. |
 | [second pair](ontology/samples/stories/second-pair.jsonld) | Sorrel has a pair of sheets on its back. As its sibling Tansy was conceived the instruction for them was copied on both sides, so Tansy has two pairs. That isn't twice as much for nothing. The second pair brings less than it takes, so in some life each of Tansy's sheets stays rounder than Sorrel's. And it doesn't get Tansy round what nobody can have. |

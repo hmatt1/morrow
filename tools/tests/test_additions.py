@@ -761,7 +761,11 @@ def without(quantity: str, name: str) -> Callable[[Copy], object]:
 
 BROKEN: dict[str, Case] = {
     "an emergency that wakes whoever has to sleep": Case(
-        fever(relievedBy=["life:Action_Sleep", "life:Action_HoldClose"]),
+        lambda c: (
+            fever(relievedBy=["life:Action_Sleep", "life:Action_HoldClose"])(c),
+            # Held for as long as somebody holds it, with nothing that lasts.
+            c.set("Action_HoldClose", emits=[gives("Signal_Cover", "Other", 0.9)]),
+        ),
         "Illness_DustFever can kill, but Action_HoldClose breaks off what it would need, so a pet could wait in vain",
         "check_every_pet_can_be_saved",
     ),

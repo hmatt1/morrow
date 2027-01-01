@@ -3,7 +3,7 @@
   "@graph": [
     {
       "@id": "life:Story_Apple", "@type": "Story",
-      "tells": "Pip is fed a rotten apple and is sick for hours. The next day it refuses a fresh one. After two days without any food it eats an apple all the same, is fine, and thinks a little better of apples, though not yet as well as before it was ever sick.",
+      "tells": "Pip is fed a rotten apple and is sick for hours. The next day it refuses a fresh one. After three days without any food it eats an apple all the same, is fine, and thinks a little better of apples, though not yet as well as before it was ever sick.",
       "inputs": [
         {
           "inputId": "rotten-meal", "second": 172860, "sequence": 1,
@@ -24,11 +24,11 @@
         { "inputId": "apple-taken-away", "second": 259260, "sequence": 1, "payload": { "removesThing": "life:FreshApple" } },
         { "inputId": "cheese-taken-away", "second": 259260, "sequence": 2, "payload": { "removesThing": "life:Cheese" } },
         {
-          "inputId": "late-apple", "second": 432000, "sequence": 1,
+          "inputId": "late-apple", "second": 475200, "sequence": 1,
           "payload": { "addsThing": "life:ThingKind_Apple", "location": { "inPlace": "life:Clearing" } }
         },
         {
-          "inputId": "offer-late-apple", "second": 432000, "sequence": 2,
+          "inputId": "offer-late-apple", "second": 475200, "sequence": 2,
           "payload": { "action": "life:Action_Feed", "participants": { "doer": "life:Owner", "other": "life:Pip", "thing": "life:LateApple" } }
         }
       ],
@@ -51,16 +51,16 @@
           "involving": { "other": "life:Pip", "thing": "life:FreshApple" }
         },
         {
-          "more": { "inclinationTo": "life:Action_Eat", "mindOf": "life:Pip", "atSecond": 432000, "involving": { "thing": "life:LateApple" } },
+          "more": { "inclinationTo": "life:Action_Eat", "mindOf": "life:Pip", "atSecond": 475200, "involving": { "thing": "life:LateApple" } },
           "less": { "inclinationTo": "life:Action_Eat", "mindOf": "life:Pip", "atSecond": 259200, "involving": { "thing": "life:FreshApple" } }
         },
         {
-          "takesPlace": "life:Action_Feed", "endingAs": "Completed", "fromSecond": 432000, "bySecond": 432600,
+          "takesPlace": "life:Action_Feed", "endingAs": "Completed", "fromSecond": 475200, "bySecond": 475800,
           "involving": { "other": "life:Pip", "thing": "life:LateApple" }
         },
         {
           "more": { "expectationIn": "life:Dimension_Safe", "mindOf": "life:Pip", "expectedOf": "life:ThingKind_Apple", "atSecond": 604800 },
-          "less": { "expectationIn": "life:Dimension_Safe", "mindOf": "life:Pip", "expectedOf": "life:ThingKind_Apple", "atSecond": 432000 }
+          "less": { "expectationIn": "life:Dimension_Safe", "mindOf": "life:Pip", "expectedOf": "life:ThingKind_Apple", "atSecond": 475200 }
         },
         {
           "more": { "expectationIn": "life:Dimension_Safe", "mindOf": "life:Pip", "expectedOf": "life:ThingKind_Apple", "atSecond": 172800 },
@@ -69,7 +69,7 @@
       ],
       "mustNever": [
         {
-          "takesPlace": "life:Action_Feed", "endingAs": "Declined", "fromSecond": 432000, "bySecond": 432600,
+          "takesPlace": "life:Action_Feed", "endingAs": "Declined", "fromSecond": 475200, "bySecond": 475800,
           "involving": { "other": "life:Pip", "thing": "life:LateApple" }
         }
       ]
@@ -86,7 +86,7 @@
     },
     {
       "@id": "life:RottenApple", "@type": "Thing", "thingKind": "life:ThingKind_Apple", "whereabouts": { "inPlace": "life:Clearing" },
-      "stateLevels": { "life:State_Rot": 1 }
+      "stateLevels": { "life:State_Rot": 0.9 }
     }
   ]
 }

@@ -1,5 +1,5 @@
 {
-  "about": "Who plays, and how a world begins. A player comes at their hours and does these things one after another. ifShows means only when that is plain to see, and unlessShows only when it isn't. Minutes are how long they do it. Weekdays count from Monday at 0.",
+  "about": "Who plays, and how a world begins. A player comes at their hours, looks round for half a minute, does these things one after another, looks on for looksOn minutes (one, if it says nothing) and goes. ifShows means only when that is plain to see, and unlessShows only when it isn't. Minutes are how long they do it. Weekdays count from Monday at 0.",
   "start": {
     "home": "HomeKind_Wilds",
     "in": "PlaceKind_Den",

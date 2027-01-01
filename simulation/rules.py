@@ -348,6 +348,16 @@ class Rules:
 
         return how_well
 
+    def _NewnessFactor(self, e: Entry) -> FactorFn:
+        role, curve, inverted = e["newness"], CURVES[e["curve"]], e["inverted"]
+
+        def new(look: Look, who: int, roles: Roles, how: float | None) -> float:
+            whom = look.seat(role, who, roles)
+            x = curve(0.0 if whom is None else look.newness(who, whom))
+            return 1.0 - x if inverted else x
+
+        return new
+
     # ---- Genes ----
 
     def shown(self, genome: dict[str, Any]) -> dict[str, float]:
@@ -539,10 +549,53 @@ class Look:
         two = (self.t["Relations"].get(who) or NOTHING).get(toward)
         if two is None:
             return None
+        if tie == "Awaited":
+            return self._awaited(who, toward, two)
         if tie == "Partners":
             lasting = self.bond_of(who, toward)
             return None if lasting is None else (self.second - lasting["startSecond"]) / DAY
         return max(0, self.second - two["metSecond" if tie == "Known" else "apartSecond"]) / DAY
+
+    def _awaited(self, who: int, toward: int, two: dict[str, Any]) -> float | None:
+        """How used somebody is to a caretaker coming about now (section 9, When they come): at the hour it is or the next, and half as much
+        an hour later. Not once it has had their company for now, nor when they have been there for a while."""
+        if self.classes.get(toward) != "Caretaker":
+            return None
+        came, temper = self.t["Presence"][toward], self.temper(who)
+        if came is not None and self.second - came > temper["comingLastsSeconds"]:
+            return 0.0
+        if self.second - two["togetherSecond"] < temper["contentForHours"] * HOUR:
+            return 0.0
+        now = self.hour_of(self.second)
+        most = 0.0
+        for one in two.get("visitHours") or ():
+            share = {0: 1.0, 1: 1.0, 23: 0.5}.get((one["hour"] - now) % 24, 0.0)
+            if share:
+                level = one["awaited"] * exp2((one["lastSecond"] - self.second) / (temper["visitHalfLifeDays"] * DAY))
+                most = max(most, share * level)
+        return most
+
+    def hour_of(self, second: int) -> int:
+        """The hour of the day by local time."""
+        origin, clock = self.h.singleton("Origin"), self.h.singleton("Clock")
+        return (origin["createdAt"] + clock["localOffset"] + second) % DAY // HOUR
+
+    def temper(self, who: int) -> Entry:
+        return self.book[self.book[self.t["CreatureKind"][who]]["temper"]]
+
+    # ---- What it knows ----
+
+    def knows(self, who: int, cue: Any) -> float:
+        """How well somebody knows one individual, kind or action by now."""
+        one = self.t["Familiarity"][who].get(cue)
+        if one is None:
+            return 0.0
+        return one["known"] * exp2((one["lastSecond"] - self.second) / (self.temper(who)["newAgainHalfLifeDays"] * DAY))
+
+    def newness(self, who: int, cue: Any) -> float:
+        """How new somebody or something is to a creature (section 9, Knowing). Another one of a kind it knows is never quite new."""
+        new, kind = 1.0 - self.knows(who, cue), self.kind_of(cue) if isinstance(cue, int) else None
+        return new if kind is None else new * (1.0 - self.temper(who)["kindsKnownShare"] * self.knows(who, kind))
 
     def bond_of(self, who: int, toward: int) -> dict[str, Any] | None:
         """The bond that two have right now: the last one, while the number of turns is odd and both live."""

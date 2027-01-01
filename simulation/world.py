@@ -31,6 +31,7 @@ AS_TABLES = {"measures": ("channel", "level"), "evidence": ("direction", "gather
 IN_ANY_ORDER = {
     "did": ("influence", "feltBy"),
     "standings": ("rank",),
+    "visitHours": ("hour",),
     "alleles": ("address",),
     "sprouts": ("address",),
     "blocks": ("block",),
@@ -221,9 +222,14 @@ def packed(record: dict[str, Any]) -> dict[str, Any]:
     for name, value in record.items():
         if value is None:
             continue
+        if name == "startsAt":  # goes with the inherited level it is of
+            continue
         if name in AS_TABLES:
             key, number = AS_TABLES[name]
             out[name] = [{key: k, number: v} for k, v in sorted(value.items())]
+            for one in out[name] if name == "inheritedLevels" else ():
+                if one[key] in (record.get("startsAt") or NOTHING):
+                    one["startingLevel"] = record["startsAt"][one[key]]
         elif isinstance(value, dict):
             out[name] = packed(value)
         elif isinstance(value, (list, tuple)):
@@ -241,6 +247,8 @@ def unpacked(record: dict[str, Any]) -> dict[str, Any]:
         if name in AS_TABLES:
             key, number = AS_TABLES[name]
             out[name] = {item[key]: item[number] for item in sorted(value, key=lambda item, key=key: item[key])}
+            if name == "inheritedLevels":
+                out["startsAt"] = {item[key]: item["startingLevel"] for item in value if "startingLevel" in item}
         elif isinstance(value, dict):
             out[name] = unpacked(value)
         elif isinstance(value, list):

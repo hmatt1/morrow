@@ -807,7 +807,9 @@ def test_each_of_two_credits_the_other_and_a_bystander_has_no_partner() -> None:
     leaning = [e for e in can.exposures if e.emitter == "Action_SnuggleUp" and e.signal == "Signal_Company"]
     found = {(e.to, e.scene.kind("Other")): creditor(e.scene, "Partner") for e in leaning}
     assert found["Doer", "Creature"] == "Other" and found["Other", "Creature"] == "Doer"
-    assert ("Doer", "Caretaker") not in found, "whoever leans against somebody who isn't playing is with nobody, and has no company of it"
+    assert found["Doer", "Caretaker"] is None, (
+        "whoever leans against somebody who only looks on is with nobody, whatever little company that is"
+    )
     watching = next(e.scene for e in can.exposures if e.signal == "Signal_AffectionSeen")
     assert (creditor(watching, "Partner"), creditor(watching, "Doer"), creditor(watching, "Other")) == (None, "Doer", "Other")
 

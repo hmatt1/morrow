@@ -47,6 +47,8 @@
     { "@id": "life:Signal_Company", "@type": "SignalDefinition", "summary": "Someone being there for it.", "makesUpForHours": 48 },
     { "@id": "life:Signal_AffectionSeen", "@type": "SignalDefinition", "summary": "Seeing someone be tender with somebody else." },
     { "@id": "life:Signal_Novelty", "@type": "SignalDefinition", "summary": "Meeting something it doesn't understand yet." },
+    { "@id": "life:Signal_Frolic", "@type": "SignalDefinition", "summary": "A game that goes well." },
+    { "@id": "life:Signal_Bedding", "@type": "SignalDefinition", "summary": "Something soft underneath to lie on." },
     { "@id": "life:Signal_Exertion", "@type": "SignalDefinition", "summary": "Working its muscles." },
     { "@id": "life:Signal_Balancing", "@type": "SignalDefinition", "summary": "Keeping its footing on something narrow or high." },
     { "@id": "life:Signal_AirTime", "@type": "SignalDefinition", "summary": "Being off the ground." },
@@ -93,6 +95,11 @@
       "playerSees": "Its head sinks lower and lower, and it moves more and more slowly."
     },
     {
+      "@id": "life:State_Verve", "@type": "StateDefinition",
+      "summary": "What strength it has today. Hunger, wounds, illness, cold, tiredness and great age take it, and it comes back by itself within hours. It doesn't show by itself: it shows in what it does and for how long.",
+      "describes": "Creature", "startingLevel": 0.8, "restingLevel": 1, "halfLifeHours": 2
+    },
+    {
       "@id": "life:State_Stress", "@type": "StateDefinition",
       "summary": "How upset it is.",
       "describes": "Creature", "startingLevel": 0.3, "restingLevel": 0.1, "halfLifeHours": 3, "visible": true,
@@ -105,8 +112,8 @@
     },
     {
       "@id": "life:State_Delight", "@type": "StateDefinition",
-      "summary": "How much fun it is having.",
-      "describes": "Creature", "startingLevel": 0.2, "restingLevel": 0.2, "halfLifeHours": 0.5, "visible": true,
+      "summary": "How glad it is just now. That is for what is better than it expected, and passes within minutes.",
+      "describes": "Creature", "startingLevel": 0.05, "restingLevel": 0.05, "halfLifeHours": 0.1, "visible": true,
       "playerSees": "It wiggles all over."
     },
     {
@@ -139,6 +146,7 @@
     { "@id": "life:State_Sweetness", "@type": "StateDefinition", "summary": "How sweet it tastes.", "describes": "Thing", "startingLevel": 0 },
     { "@id": "life:State_Savoriness", "@type": "StateDefinition", "summary": "How savory it tastes.", "describes": "Thing", "startingLevel": 0 },
     { "@id": "life:State_Rot", "@type": "StateDefinition", "summary": "How far it has spoiled. Something fresh is halfway there after two days.", "describes": "Thing", "startingLevel": 0, "restingLevel": 1, "halfLifeHours": 48 },
+    { "@id": "life:State_Snugness", "@type": "StateDefinition", "summary": "How well it still holds together. By itself it falls apart.", "describes": "Thing", "startingLevel": 1, "restingLevel": 0, "halfLifeHours": 110, "visible": true, "playerSees": "Its edges have sunk in, and the wind takes bits of it." },
     { "@id": "life:State_Gaps", "@type": "StateDefinition", "summary": "How much gets through its walls.", "describes": "Thing", "startingLevel": 0 },
     { "@id": "life:State_Restlessness", "@type": "StateDefinition", "summary": "How near it is to being off. It leaves within the hour by itself, and at once when somebody gets too near.", "describes": "Thing", "startingLevel": 0, "restingLevel": 1, "halfLifeHours": 0.5 },
     { "@id": "life:State_Fruiting", "@type": "StateDefinition", "summary": "How much grows there that bears fruit.", "describes": "Place", "startingLevel": 0 },

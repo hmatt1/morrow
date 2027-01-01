@@ -75,6 +75,24 @@ BROKEN: dict[str, Case] = {
         ),
         "a dimension that credits an Answer has a delay that names no signal",
     ),
+    "a meal that was in vain": Case(
+        lambda c: c.set(
+            "Dimension_Safe",
+            delay={"signal": "life:Signal_Nourishment", "hours": 8, "creditHalfLifeHours": 2, "uneventful": 0.09, "inVain": 0.1},
+        ),
+        "Only an answer to a sign can be in vain",
+    ),
+    "something new to a box": Case(
+        lambda c: c.set(
+            "ThingKind_CardboardBox",
+            emits=[{"signal": "life:Signal_Cover", "level": 0.8, "to": "Inside", "scaledBy": [{"newness": "Thing"}]}],
+        ),
+        "asks what only a creature has (newness), but Self isn't one there",
+    ),
+    "the newness of somebody who isn't there": Case(
+        lambda c: c.set("Action_Hop", appeal=[{"weight": 1, "scaledBy": [{"newness": "Other"}]}]),
+        "speaks of a Other, but the action doesn't involve one",
+    ),
     "food that makes nobody sick in particular": Case(
         lambda c: c.set("Dimension_Safe", delay={"hours": 8, "creditHalfLifeHours": 2, "uneventful": 0.09}),
         "a dimension that credits an Answer has a delay that names no signal, and only such a one has",
@@ -326,7 +344,7 @@ def test_nobody_learns_a_trick_in_their_sleep() -> None:
         for _ in range(10):
             pets["Pip"].doing = "Action_Sleep" if asleep else None
             asked(room, "Moss")
-        felt.append(pets["Pip"].expects_of_answer(PRAISED, "Action_Tumble", (HAND, "Owner")))
+        felt.append(pets["Pip"].evidence(PRAISED, "Action_Tumble", sign=(HAND, "Owner"))[0])
     awake, sleeping = felt
     assert awake > 3 * sleeping
 

@@ -103,10 +103,14 @@ class Player:
             raise KeyError(f"there is no player called {name}. There are {', '.join(sorted(everybody))}")
         self.name, self.habit = name, everybody[name]
         self.who = app.life.world.ids("Caretaker")
-        self.visits = 0
+        self.visits = self.spent = 0  # how often somebody came, and for how many seconds in all
         # Days are counted by the calendar: day 0 is the one on which the world began, whatever the hour.
         self.first_day, self.into_day = divmod(self.app.t["Origin"][WORLD]["createdAt"] + self.app.t["Clock"][WORLD]["localOffset"], DAY)
         self.next_day = (self.app.now + self.into_day) // DAY
+        self.came: list[tuple[int, int]] = []  # when somebody came, and who
+        # Everybody is there as a world begins. Nobody stays for long.
+        for who in self.who:
+            self.app.ask({"goes": who}, self.app.now + (5 * MINUTE if who == self.who[0] and self.habit["visits"] else 1))
 
     def chance(self, day: int, *about: object) -> float:
         return drawn("player", self.name, self.seed, day, *about)
@@ -156,6 +160,8 @@ class Player:
 
     def visit(self, visit: dict[str, Any], who: int) -> None:
         self.visits += 1
+        came = self.app.now + 1
+        self.come(who, came)
         for pet in self.app.pets():
             self.see_warnings(pet)
             if visit.get("helps", True):
@@ -163,6 +169,28 @@ class Player:
             for step in visit["does"]:
                 if pet in self.app.pets():
                     self.do(step, pet, who)
+        self.look_on(who, int(visit.get("looksOn", 1) * MINUTE))
+        self.app.ask({"goes": who}, self.app.now + 1)
+        self.life.advance(self.app.now + 2)
+        self.spent += self.app.now - came
+
+    def come(self, who: int, now: int) -> None:
+        """Opens the app: somebody stands where one comes into that country, and waits whether anybody comes."""
+        self.came.append((now, who))
+        entrance = self.life.world.ids("Place")[0]
+        self.app.ask({"comes": who, "location": {"inPlace": entrance}}, now)
+        self.look_on(who, 30)
+
+    def look_on(self, who: int, seconds: int) -> None:
+        """Is there and does nothing, which is a little company. The app asks for that whenever a hand has nothing to do."""
+        if seconds <= 0:
+            return
+        now = self.app.now + 1
+        for e in self.book.all("ActionDefinition"):
+            if e["performedBy"] == "Caretaker" and not e["involves"]:
+                self.app.ask({"action": e["@name"], "participants": {"doer": who}}, now)
+                break
+        self.life.advance(now + seconds)
 
     def see_warnings(self, pet: int) -> None:
         t, now = self.app.t, self.app.now + 1
@@ -220,7 +248,7 @@ class Player:
             low, high = step["howWell"]
             payload["howWell"] = low + (high - low) * self.chance(now // DAY, now, "plays")
         app.ask(payload, now)
-        lasts = max(e["shortestSeconds"], int(step.get("minutes", 1) * MINUTE))
+        lasts = min(e["longestSeconds"], max(e["shortestSeconds"], int(step.get("minutes", 1) * MINUTE)))
         self.life.advance(now + 1)
         if not self.is_busy(who, e["@name"]):
             return  # it was turned away, or is over already
@@ -253,4 +281,5 @@ class Player:
                 if doing["action"] == step["praisesIfItDid"]:
                     self.app.ask({"action": step["with"], "participants": {"doer": who, "other": pet}}, self.app.now + 1)
                     self.life.advance(self.app.now + 15)
-                return
+                break
+        self.life.advance(self.app.now + 16)  # nothing else follows at once, or it would seem to be for that

@@ -62,7 +62,7 @@ class Surrounding:
         self.expose(cycles)
 
     def cycle(self, c: Entry) -> float:
-        """How strong a cycle is by local time: at full at its peak, and smoothly down to nothing half a period away. FINDINGS:cycles"""
+        """How strong a cycle is by local time: at full at its peak, and smoothly down to nothing half a period away. Section 5."""
         seconds = self.origin["createdAt"] + self.second + self.clock["localOffset"]
         day, into = divmod(seconds, DAY)
         share = into / DAY
@@ -316,7 +316,10 @@ class Surrounding:
     def from_activity(self, agent: int, activity: dict[str, Any], living: dict[int, list[int]]) -> None:
         e = self.book[activity["action"]]
         taking_part = activity["participants"]
-        here = taking_part.get("place") or self.h.place_of(agent)
+        at = self.h.place_of(agent)
+        if at is None:  # an emergency goes on by itself when whoever began it has gone
+            at = self.h.place_of(taking_part["other"])
+        here = taking_part.get("place") or at
         roles = {**taking_part, "place": here}
         for emission in e["emits"]:
             if emission["afterSeconds"] is not None:
@@ -325,7 +328,7 @@ class Surrounding:
             if level is None:
                 continue
             dims = self.rules.used_in(emission)
-            for who, seen in receivers(emission["to"], roles, living[self.h.place_of(agent)]):
+            for who, seen in receivers(emission["to"], roles, living[at]):
                 if self.h.world.classes[who] in ("Creature", "Thing", "Place"):
                     self.reach(who, emission["signal"], level, activity["serial"], e["@name"], seen, dims)
 

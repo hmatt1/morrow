@@ -91,7 +91,17 @@ life:AddPassage a owl:Class ;
 life:AddCaretaker a owl:Class ;
     rdfs:subClassOf life:Request ;
     life:recognizedBy life:arrivesIn ;
-    rdfs:comment "A new caretaker joins the world." .
+    rdfs:comment "A new caretaker joins the world, and is there from then on until they go." .
+
+life:ComeHere a owl:Class ;
+    rdfs:subClassOf life:Request ;
+    life:recognizedBy life:comes ;
+    rdfs:comment "A caretaker comes, as the app is opened, and is there for everybody to see. Whoever is there already only goes to another place. Doing something with somebody brings a caretaker there as well, without this." .
+
+life:GoAway a owl:Class ;
+    rdfs:subClassOf life:Request ;
+    life:recognizedBy life:goes ;
+    rdfs:comment "A caretaker goes, as the app is closed. Until they come again they are nowhere: nobody can lean against them, and nobody finds them. What they were doing is over, but an emergency goes on by itself." .
 
 life:Found a owl:Class ;
     rdfs:subClassOf life:Request ;
@@ -133,6 +143,16 @@ life:ConfirmAbsence a owl:Class ;
     life:recognizedBy life:awayUntil ;
     rdfs:comment "The player confirms that they really were away for longer than the world's longestTrustedAbsence." .
 
+life:comes a owl:ObjectProperty ;
+    rdfs:domain life:ComeHere ;
+    rdfs:range life:Caretaker ;
+    rdfs:comment "Who comes." .
+
+life:goes a owl:ObjectProperty ;
+    rdfs:domain life:GoAway ;
+    rdfs:range life:Caretaker ;
+    rdfs:comment "Who goes." .
+
 life:stops a owl:ObjectProperty ;
     rdfs:domain life:Stop ;
     rdfs:range life:Caretaker ;
@@ -144,7 +164,7 @@ life:addsThing a owl:ObjectProperty ;
     rdfs:comment "The kind of thing that appears." .
 
 life:location a owl:ObjectProperty ;
-    rdfs:domain [ a owl:Class ; owl:unionOf ( life:AddThing life:MoveThing life:Found life:MoveCreature life:ClaimEgg ) ] ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:AddThing life:MoveThing life:Found life:MoveCreature life:ClaimEgg life:ComeHere ) ] ;
     rdfs:range life:Location ;
     rdfs:comment "Where it is put." .
 

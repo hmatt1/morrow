@@ -56,6 +56,8 @@ class Receiving:
         if e["performedBy"] != "Caretaker" or self.h.world.classes.get(doer) != "Caretaker":
             return
         self.at_hand(e, doer, roles)
+        if self.h.place_of(doer) is None:
+            return  # whoever has gone does nothing here, unless it is with somebody: then they have come
         if not e["emergency"]:
             self.h.write(
                 "CurrentIntent",
@@ -82,19 +84,37 @@ class Receiving:
         """Puts a caretaker where whoever they do something with is, and what they do it with into their hands.
 
         The page says that the app puts a caretaker somewhere, and that what a player moves by hand goes anywhere, but no input says where
-        a caretaker is. So asking for something says it. FINDINGS:caretakers
+        a caretaker is. So asking for something says it. Section 8.
         """
         alive = {eid for name in ("Creature", "Thing") for eid in self.h.world.alive(name)}
         first = next((roles[role] for role in ("other", "thing") if roles.get(role) in alive), None)
         if first is None:
             return
         here = self.h.place_of(first)
-        if self.h.place_of(doer) != here:
-            self.h.write("Whereabouts", doer, {"inPlace": here})
+        self.be_there(doer, here)
         for role in ("thing", "tool"):
             thing = roles.get(role)
             if thing in alive and self.h.place_of(thing) != here and not self.somebody_in(thing):
                 self.h.write("Whereabouts", thing, {"inPlace": here})
+
+    def be_there(self, who: int, place: int) -> None:
+        """A caretaker is in a place from now on. If they weren't there at all they have come."""
+        if self.t["Presence"][who] is None:
+            self.h.write("Presence", who, self.second)
+        if self.h.place_of(who) != place:
+            self.h.write("Whereabouts", who, {"inPlace": place})
+
+    def ComeHere(self, p: dict[str, Any]) -> None:
+        if self.h.world.classes.get(p["comes"]) == "Caretaker" and p["location"].get("inPlace"):
+            self.be_there(p["comes"], p["location"]["inPlace"])
+
+    def GoAway(self, p: dict[str, Any]) -> None:
+        """Whoever goes is nowhere. Resolving ends what they were doing, and nobody can begin anything with them."""
+        who = p["goes"]
+        if self.h.world.classes.get(who) == "Caretaker" and self.t["Presence"][who] is not None:
+            self.h.write("Presence", who, None)
+            self.h.write("Whereabouts", who, None)
+            self.h.write("CurrentIntent", who, None)
 
     def somebody_in(self, thing: int) -> bool:
         look = Look(self.rules, self.h, self.second)
@@ -170,7 +190,9 @@ class Receiving:
     # ---- Whoever lives there ----
 
     def AddCaretaker(self, p: dict[str, Any]) -> None:
-        self.h.write("Whereabouts", self.h.world.bring("Caretaker"), {"inPlace": p["arrivesIn"]})
+        who = self.h.world.bring("Caretaker")
+        self.h.write("Presence", who, self.second)
+        self.h.write("Whereabouts", who, {"inPlace": p["arrivesIn"]})
 
     def Found(self, p: dict[str, Any]) -> None:
         if self.h.singleton("Clock")["lastBoundary"] is not None:

@@ -103,6 +103,8 @@ class Telling:
                 t["StateLevels"][eid] = dict(sorted(levels.items()))
             elif name == "Home" and t["Identity"][eid] is None:
                 t["Identity"][eid] = f"story/1/{eid}"
+            elif name == "Caretaker":
+                t["Presence"][eid] = None if t["Whereabouts"][eid] is None else 0  # whoever a story puts somewhere is there all along
             elif name == "Creature":
                 self.fill_in(life, eid, began)
         life.step(began)  # the first half of its last boundary is finished as it begins
@@ -423,8 +425,14 @@ def filled(told: dict[str, Any], untold: dict[str, Any]) -> dict[str, Any]:
                 continue
             alleles = {a["address"]: a for a in block["alleles"]} | {a["address"]: a for a in own.get("alleles") or ()}
             usual = {s["address"]: s["inheritedLevels"] for s in block["sprouts"]}
+            starts = {s["address"]: s.get("startsAt") or {} for s in block["sprouts"]}
             sprouts = [
-                {"mirrored": False, **s, "inheritedLevels": dict(sorted({**usual.get(s["address"], {}), **s["inheritedLevels"]}.items()))}
+                {
+                    "mirrored": False,
+                    **s,
+                    "inheritedLevels": dict(sorted({**usual.get(s["address"], {}), **s["inheritedLevels"]}.items())),
+                    "startsAt": {**starts.get(s["address"], {}), **(s.get("startsAt") or {})},
+                }
                 for s in own.get("sprouts") or block["sprouts"]
             ]
             blocks.append({**own, "alleles": [alleles[k] for k in sorted(alleles)], "sprouts": sorted(sprouts, key=lambda s: s["address"])})

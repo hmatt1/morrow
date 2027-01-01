@@ -270,6 +270,7 @@ life:WorldRulesShape a sh:NodeShape ;
     sh:property [ sh:path life:experiencesKeptHours ; sh:datatype xsd:double ; sh:minCount 1 ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:partnersAtOnce ; sh:datatype xsd:integer ; sh:minInclusive 1 ; sh:minCount 1 ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:bondsKeptDays ; sh:datatype xsd:double ; sh:minExclusive 0.0 ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:acquaintancesKept ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:sightingsKept ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ] .
 
 # =============================================================================
@@ -416,6 +417,13 @@ life:HowWellFactorShape a sh:NodeShape ;
     sh:ignoredProperties ( rdf:type ) ;
     sh:property life:CurveField , life:InvertedField ;
     sh:property [ sh:path life:howWellOr ; sh:datatype xsd:double ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:NewnessFactorShape a sh:NodeShape ;
+    sh:targetClass life:NewnessFactor ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:CurveField , life:InvertedField ;
+    sh:property [ sh:path life:newness ; sh:datatype life:Role ; sh:minCount 1 ; sh:maxCount 1 ] .
 
 life:EmissionShape a sh:NodeShape ;
     sh:targetClass life:Emission ;
@@ -570,6 +578,19 @@ life:StopShape a sh:NodeShape ;
     sh:closed true ;
     sh:ignoredProperties ( rdf:type ) ;
     sh:property [ sh:path life:stops ; sh:class life:Caretaker ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:ComeHereShape a sh:NodeShape ;
+    sh:targetClass life:ComeHere ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:LocationField ;
+    sh:property [ sh:path life:comes ; sh:class life:Caretaker ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:GoAwayShape a sh:NodeShape ;
+    sh:targetClass life:GoAway ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property [ sh:path life:goes ; sh:class life:Caretaker ; sh:minCount 1 ; sh:maxCount 1 ] .
 
 life:AddThingShape a sh:NodeShape ;
     sh:targetClass life:AddThing ;

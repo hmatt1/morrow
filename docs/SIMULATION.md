@@ -176,7 +176,7 @@ A **PartTest** asks something of one part of a body: `channel` with `atLeast` an
 region (it or what it is on begins there). `where` is a list of them that must all pass.
 
 A **Factor** is a number from 0 to 1: a `quantity`, `howWellOr` (how well an action was done, or this when nobody played it as a game; only
-in what that action emits), or `expects` + `about` with `side` Good or Bad (the size of a good expectation, 0 if it is bad, or the reverse,
+in what that action emits), `newness` of a role (how new that one is to Self, by section 9; 0 when nobody has the role), or `expects` + `about` with `side` Good or Bad (the size of a good expectation, 0 if it is bad, or the reverse,
 and `firsthand` as above), through a `curve` (Linear, or Saturating 1-(1-x)^2, or Steep x^2), optionally `inverted` (1 minus the result). A
 list called `scaledBy` is their product, 1 if empty.
 
@@ -241,7 +241,7 @@ one chance every `happeningChanceEverySeconds` c when it isn't already under way
 moment, so a busy world has no more thunder than a quiet one. One that reaches the World is drawn once, not per place, and its tests may
 read only cycle signals. What it `makes` is put in its place, or in every place when it reaches the World, by Surrounding as it starts or
 ends: autumn leaves piles of leaves. `CycleDefinition` (daylight, winter): gives one signal to every place from local time: `period` Day or Year,
-`peaksAt` (share of the period), smooth between 0 and 1. The local time offset is an input. Places pass their signals to who is inside
+`peaksAt` (share of the period), (1 + cos(2 pi (share - `peaksAt`))) / 2 with the share of the local day or of the local year, which has the days it has. The local time offset is an input. Places pass their signals to who is inside
 through ordinary emissions, scaled by the place's own states.
 
 **Rain and storms** are happenings like any other, and nothing in here is made for them. In the samples they come over the whole world by
@@ -317,7 +317,7 @@ trace deadline, ailment deadline, or an intent to settle. A **step** [s, t) goes
 | 4 | Dying | Creature, hatched | Section 13, and keeps a last portrait |
 | 5 | Portraying | Creature | A portrait when a stage begins at t, or it hatched |
 | 6 | Surrounding | World | Section 5: happenings, then every exposure for the coming step |
-| 7 | Deciding | Creature | When idle, interrupted, or something it noticed began; also when `endsWhen` passes. Writes an intent |
+| 7 | Deciding | Creature | When idle, or when something began that concerns it (Deciding again, below). Writes an intent |
 
 **Across the step, once its end is reached.**
 
@@ -340,13 +340,42 @@ trace deadline, ailment deadline, or an intent to settle. A **step** [s, t) goes
   delivered, and whoever begins, with all that Starting gives them. So an app that dies in the middle finds the world as it was before, with the
   inputs still to come. There is never a delivery without its egg, nor an egg without its delivery. **Nothing is told to another phone but
   what is saved already.** If the app dies between the two, that is as if the message had been lost.
-- An intent from Deciding is settled at a boundary one second later. After a Failed one, the creature decides again no sooner
-  than the next whole minute, unless something new begins.
+- An intent from Deciding is settled at a boundary `intentSettlesAfterSeconds` later. After one that Failed or was Declined, the creature decides
+  again no sooner than `retryAfterSeconds` after that, unless something begins that concerns it.
+- **Deciding again.** A creature that is doing something goes on with it, unless at this very boundary one of these began and it does nothing that
+  dulls noticing: something was done to it, somebody gave a sign in its place, a happening that gives something off reached its place, or a
+  caretaker came, anywhere in its home that a way leads to. What others do by themselves never makes it think again, or two in one place would never let
+  each other finish anything. If what it then wants most is what it is doing already, with the same ones, it goes on with that.
+- **Whoever is held decides nothing:** a creature that is the Other, or a rival, of something that `occupiesOther` waits until that is over. Only a
+  caretaker can begin something that `occupiesOther` with one that is held already. Another creature that tries has Failed.
+- **What reads a level at a boundary reads it as it is by then.** In one thing that isn't enough: weariness of what has just ended is only written at the
+  end of the coming step, so Deciding adds it itself for whatever of its own ended at this boundary (section 10).
 - Thresholds (tests) are looked at only when their system runs. Crossing one mid-step makes no boundary. That is the rule, not
   an approximation to be corrected. Only deadlines make boundaries.
 - Windows and stages are half-open [opens, closes). Their ages are counted from Beginning or from Hatching as each says in `countsFrom`, and
   one that isn't a whole number of seconds counts as the nearest that is. Dead creatures are skipped by everything, and so is what they were
   doing: it gives nothing off any more.
+
+**Arithmetic.** One bit more or less is enough for another choice and so for another life. So whatever lives a world uses + - * / and the square root on
+64-bit floats, which are the same everywhere, and works out everything else from these in this way and no other:
+- 2^x is 0 below -1070. Otherwise n = floor(x + 0.5), r = (x - n) x 0.6931471805599453, p = 1, and then for k from 14 down to 1: p = 1 + r x (1/k) x p. It is p x 2^n,
+  which is exact.
+- ln x: x = m x 2^e with m at least 0.5 and below 1. If m is below 0.7071067811865476, m is doubled and e is one less. s = (m - 1) / (m + 1), q = s x s, t = 0, and then
+  for every odd k from 25 down to 1: t = t x q + 1/k. It is 2 x s x t + e x 0.6931471805599453.
+- The cosine of a turns: a is taken to between -0.5 and 0.5 by a - floor(a + 0.5), and made positive. Above 0.25 it is 0.5 - a, and the sign is turned. Up to 0.125 it is the
+  series of the cosine from its term with n = 20 down to 2: t = 1 - q x t / (n x (n - 1)), q being the square of a x 6.283185307179586, n even. Above that it is the series of
+  the sine of 0.25 - a in the same way, from n = 21 down to 3, times that angle.
+- **Floats are added one after another,** each sum rounded, in the order that is written. The pushes on one state or trait: first those whose cause is no signal, by the name of the
+  influence; then exposure by exposure, by the name of the signal and then the id or serial of what gives it, and for each of these by the name of the influence. Names
+  are compared letter by letter.
+
+**Chance.** A draw is a number u with 0 < u < 1 that depends on nothing but what it is drawn for: the world's seed, the name of the system, the second, the entity, what it is for, and
+whatever tells it from others of that kind. All of that is written as text with the character U+001F between, and hashed with SHA-256. The first 52 bits of
+that as a whole number, plus one half, divided by 2^52, is u. What each draw is for and by what, as it is written there, is in `simulation/`, where each is a call of `chance`, and in
+the golden lives. A whole number from a to b is a + floor(u x (b - a + 1)).
+
+**Ids** and serials come from one counter, in the order in which things are brought about: a home, then its places in the order of `opensWith`, then whatever the next
+input brings. So an app knows in the first second what id something will have.
 
 **Inputs** are records: id, second, sequence number, payload. The same id twice does nothing. All inputs of one second are applied
 together, so the second still being lived is never processed: advancing to now stops before it. An input for a second already done takes
@@ -362,7 +391,7 @@ effect at the earliest one that isn't. If the device clock goes back, the world 
   keys: a visit, the number of an event, an offer, a pairing, or two partners with which turn of theirs it is and in which visit that was said.
 - A message that needs something that isn't here yet waits among the pending inputs, for as long as those are kept.
 - A world in which nothing has been lived has no `lastBoundary`. Its first inputs are those of second 0.
-- **Requests**, from the player: Act, Stop, AddThing, MoveThing, RemoveThing, AddPlace, AddPassage, AddCaretaker, EstablishHome, ChangePolicy,
+- **Requests**, from the player: Act, Stop, ComeHere, GoAway, AddThing, MoveThing, RemoveThing, AddPlace, AddPassage, AddCaretaker, EstablishHome, ChangePolicy,
   MoveCreature, NamePet, Found (only in the world's first second), Consent, Withdraw, ClaimEgg, ClockOffset, WarningSeen, ConfirmAbsence
   (needed before the world crosses a gap longer than `longestTrustedAbsence`). None can name what a creature inherits or how it is to grow.
 - **Messages**, from another phone: Meet, ThingBrought, VisitEvent, BondTold, VisitEnds, OfferArrives, ApprovalArrives, Refusal. No player
@@ -577,7 +606,8 @@ A `ReadingDefinition` is worked out when asked, never saved and never pushed. It
 - **What is between two** (`tie`): the days since they first (Known) or last (Apart) did something together, or that they have been partners
   (Partners), from `Relations`. With `caredFor` its level, and not the days, is multiplied by the good that is expected of the other in that
   dimension, firsthand, or by 0 if none is. So time brings it up, and how far it can come is how much they care. Toward somebody it has
-  never done anything with, or who is no partner now, there is no such reading. So `atLeast` 0 asks whether there is one. A tie that is
+  never done anything with, or who is no partner now, there is no such reading. Awaited is no number of days: it is how used Self is to that caretaker
+  coming about now (section 9, When they come). So `atLeast` 0 asks whether there is one. A tie that is
   Apart eases again: past R = fullAt its level is also multiplied by 2^(-(days - fullAt) / `easesHalfLifeDays`).
 
 Its level is min(1, R / fullAt) x scaledBy. `atMost` looks at R. Gliding is such a reading, so two different bodies can both glide.
@@ -604,7 +634,10 @@ was doing), `declinedWhen` (tests, Self is Other), `moves` (part), `makes` (part
 **Life of an action:** an `Intent` (what an agent wants) is settled by Resolving into an `Activity` or an ended `Occurrence`.
 - Claims on the same thing at once are ordered by who already uses it, then a seeded draw. The rest Failed. A thing is
   reserved while an exclusive activity names it; that isn't stored anywhere else.
-- Starting checks that participants are there and alive, affordance and `onlyWhen`. In reach means in the same place. For a thing
+- **A player's hand reaches whoever it is for.** When a caretaker is asked to do something, Receiving puts them in the place of its Other, or else of its Thing, and
+  puts the Thing and the Tool there too, unless somebody is inside. That is as if they had come (below), if they weren't there.
+- Starting checks that participants are there and alive, affordance and `onlyWhen`. In reach means in the same place. What a creature's action
+  `moves` DoerToOther goes to an Other anywhere in its home that a way leads to, and is there as it starts. For a thing
   remembered elsewhere, the doer first goes there. If it isn't there: Failed, and it forgets that sighting. A Tool must be with the doer or
   in the place where it is done, and is another thing than the Thing.
 - **Going somewhere** takes the World's `travelSeconds` in a home without passages. In one that has any, it takes the shortest way through
@@ -612,7 +645,10 @@ was doing), `declinedWhen` (tests, Self is Other), `moves` (part), `makes` (part
   meanwhile: Failed. What a player moves by hand goes anywhere.
 - `leavesOpen`: at Completion, the passage between the place the doer is in and its Place gets this `openness`. Nobody has to go to that
   Place for it. Without such a passage: Failed.
-- A creature's end is drawn between the two durations at the start. A caretaker's is its Stop, or the longest.
+- **Its own place** is one a creature can choose for an action that involves a Place only if that needs something of the place or hopes for something from it: one can
+  sleep or look out where one is. Going somewhere for its own sake is going somewhere else.
+- A creature's end is drawn between the two durations at the start. If the action has `endsWhen` it is the longest: then it goes on for as long as there is
+  reason to. A caretaker's is its Stop, or the longest.
 - **Completed:** its time was up, the doer chose to stop or `endsWhen` passed after `shortestSeconds`, or it used up the thing.
   **Interrupted:** any earlier or outside ending, also when its doer or Other dies or is no longer what it is for by `during` or `otherIs`.
   **Declined** and **Failed:** it never started. After-effects follow Completed only. What it emitted while going on counts either way.
@@ -658,12 +694,18 @@ was doing), `declinedWhen` (tests, Self is Other), `moves` (part), `makes` (part
   whichever of them asks and however often, and neither has to believe the other. If the two come out equal, the First did better. No phone
   ever learns more of the other's pet than these two numbers.
 - **Emergencies** are for saving a life. Receiving begins one at once, wherever the creature is and whatever it is doing, and keeps it in the
-  caretaker's `Emergencies`, beside their one activity. It takes its longest time, and nothing anybody does ends it sooner. So a caretaker
+  caretaker's `Emergencies`, beside their one activity. It takes its longest time, and nothing anybody does ends it sooner, also when they go. So a caretaker
   can have any number under way.
+- **Care takes as long as a hand takes:** a meal, medicine, a dressing and wrapping it up are done within seconds, and what is still to be done then goes on by itself in their
+  after-effects. What is done for its own sake, such as holding, playing and brushing, lasts for as long as the player goes on.
 - What names `Guest` can be done with somebody from another world, and only in a visit. It involves the two alone, and at most a thing that one of
   them brought.
-- The caretaker is always in the world, wherever the app put it. Whether the app is open is not part of the simulation. What a
-  pet brings while nobody is looking is lying there when they come back.
+- **Caretakers come and go,** and that they do are inputs like all others, so a life stays the same however often it is lived again. `ComeHere` puts one into a
+  place, and `cameSecond` of its `Presence` is now, unless they were there already. `GoAway` takes both away: they are nowhere, what they wanted is dropped, and what they were
+  doing ends at that boundary, Completed if it has lasted for `shortestSeconds`. Nobody can choose, reach or lean against somebody who is nowhere. They are still known, missed and awaited.
+  What a pet brings while nobody is looking is lying there when they come back.
+- **Being there and only watching** is an action like any other, which involves nobody: the app asks for it whenever somebody is there and their hands are idle. In the samples it is
+  a little company for whoever is near and nothing more, and it never costs anything.
 
 **Gone.** Whatever ends a thing only marks it: Wearing when it is eaten up or worn out, Receiving when the player takes it away, Resolving
 when something is made of it. Resolving does the rest, always in this order: what used it up is Completed, with all that this needs of it,
@@ -674,7 +716,7 @@ whereabouts. It keeps its id and kind for good. It can't be found, used or moved
 
 `DimensionDefinition` (Comforting, Nourishing, Safe, Fun): `learnsFrom` a state, `goodWhen` it Rises or Falls, `credits` (roles, Action, or
 `Partner`), `evidenceForHalf` K (above 0), `fadesHalfLifeDays`, `kindShare` g, `lastingShare` with `imprintsDuring` a window,
-`watchingShare`, and optionally a `delay` part: a `signal` (none for answers), `hours`, `uneventful` (Evidence). New evidence is multiplied by the
+`watchingShare`, and optionally a `delay` part: a `signal` (none for answers), `hours`, `uneventful` (Evidence), and for answers `inVain` (Evidence). New evidence is multiplied by the
 dimension's `scaledBy`, what is watched also by `watchingScaledBy`, and `hours` by the delay's `scaledBy`, all read from the learner at the
 start of the step. So how quickly someone learns can be inherited, grow and tire. What it learned can't be inherited.
 
@@ -712,6 +754,9 @@ happening.
   and once in full for that action and sign whoever gives it, as for a kind. Both are impressions with the action as their cue. What is
   expected of an answer is e(this signer) + (1 - c(this signer)) g e(anybody). Who didn't answer a sign has learned nothing about it.
   Impressions without a sign say nothing about answers, nor the other way round.
+  - **In vain.** A trace of an answer notes as `cameOfIt` that any credit went to it. When its hours run out without that, it gives `inVain` bad evidence, once, to that action, sign and
+    signer, and to the same whoever gives the sign. So what nobody is glad of is tried less, and something else gets its turn. The hours of an answer are seconds: what comes of it
+    comes at once, or a hug a minute later would speak for whatever it happened to do as the hand went up.
   - **What counts is what came of it from whom it was done for:** a push from an exposure whose Doer gave that sign, or was the partner in the
     answer. So kind words, a treat or a game right afterwards speak for the trick. That rolling about is fun by itself doesn't, and
     neither does the kindness of somebody who hadn't asked. A trick never praises itself.
@@ -727,6 +772,16 @@ happening.
   nothing of the trick.
 - **Noticing:** in the same place, and not dulled by its own activity (`dullsNoticing` scales evidence). Signals still act on a
   sleeping body.
+- **Knowing** (`Acquaintance`, in `Familiarity`): how well a creature knows each individual, kind and action it has to do with. That says nothing of whether it likes them, and is no
+  expectation. In each step Learning gathers, with a share s: the place it is in (1); everybody and everything that takes part in what it does, and that action (1); the same of what is done to it while that goes
+  on (1); and of what it sees somebody in its place do (`watchedKnownShare`); and the kind of each of them. Of several shares the highest counts. Then
+  known = 1 - (1 - known by now) x 2^(-s x (1 - its `dullsNoticing`) x seconds / `halfKnownAfterHours`). What is known halves every `newAgainHalfLifeDays`. With more than `acquaintancesKept`, those it
+  knows least go.
+- **Newness** of an individual is (1 - known(it)) x (1 - `kindsKnownShare` x known(its kind)), and of an action or a kind 1 - known. So a tenth butterfly is hardly new, and what somebody else has been seen to use is
+  known a little. Content makes what it gives smaller by it: what is well known gives no `Signal_Novelty`, however often one sniffs at it.
+- **When they come.** As a caretaker comes of whom it has a `Relation`, and it does nothing that dulls noticing, Learning writes that into `visitHours`: for the hour of the local day at
+  which the step began, awaited = a + (1 - a) x `visitStep`, a being what there was, halved every `visitHalfLifeDays`. The reading Awaited toward them is the highest of: what there is for the hour it is now, for the next hour, and half of
+  what there is for the hour before. It is 0 for `contentForHours` after it last had their company, and once they have been there for more than `comingLastsSeconds`. So whoever always comes in the evening is waited for toward evening.
 - **`Experience`** (record): one action or happening as the creature lived or watched it, with what each push did in all, kept apart by
   influence and, when it was watched, by whose state it was (`feltBy`): two who romp don't feel the same. It goes into each list that has a
   reason for it: the first of its event, those with a partner, and everything lately. Each list has its own number in the world's rules, and
@@ -763,7 +818,8 @@ What is saved is when: the creature's opinion of them is in its impressions.
   this page and the samples' numbers, with visits of three to five minutes twice a day: after five or six days away it shows at once, no
   single act makes up for it, a few days of ordinary visits do, and whoever fed it meanwhile is blamed for nothing. One missed day is felt
   and held against nobody.
-- **The app being closed is nothing** a creature knows of. What counts is how long it had none of somebody's company, whoever's phone was open.
+- **That somebody isn't there** a creature knows, and it may wait for them. But nothing is ever held against anybody for that: what counts there is only how long it had none of
+  their company, whoever's phone was open.
 - **Partners.** An action whose `bond` Begins makes its Doer and Other partners once Completed, and one that Ends parts them. The Doer wants
   it by `onlyWhen`, and the Other by not declining, so neither ever happens to one alone. What Begins one is Failed when either has as many
   partners as `partnersAtOnce` already. Every bond there was stays in the record. Whether eggs need one is for the pairing to say.
@@ -816,24 +872,32 @@ An action's `appeal` is a list of Factor + `weight`: reflexes and what newborns 
 parts saying how it can meet a need: `seeks` a dimension, `from` roles. Asking for comfort hopes for Comforting from Thing
 and Other. Nothing says which thing.
 
-Score of an action with particular participants, all within reach or remembered:
+How much it is drawn to an action with particular participants, all within reach or remembered:
 
   appeal + sum over drives with a matching hope: a x together(v)
   - caution x the worst bad expectation, of any dimension, among its participants
-  + curiosity x (1 - its best confidence)  - boredom x its weariness of the action
-  - effort + noise x G
+  + curiosity x u  - boredom x its weariness of the action x (1 - the good it expects of it as an answer)
+  - effort
+
+**Luck is drawn once for each action,** and then among what it could be done with. Each candidate gets noise x G, drawn for the action and its participants, and of each action the
+candidate with the highest sum is kept. Then each action gets another noise x G, drawn for the action alone, added to how much it is drawn to the candidate that was kept, without that one's first luck. The highest wins. So
+ten things to sniff at make sniffing no likelier than one does, and distance costs nothing but time.
+
+**Curiosity** is for what it has hardly ever done: u is the newness of the action (section 9) or, when there is a sign to answer, 1 - its confidence in the action as an answer
+to that, if that is more. What it is done with makes no difference, so an unknown box is never better to hide in than one that has helped only because it is unknown. Curiosity about a thing is an action
+of its own, finding out about it, whose `appeal` reads the newness of the thing.
 
 v are the good expectations of the roles in `from`, if any, of the action itself and, if there is a sign to answer, of the action as an answer to
 it. To a sign every action has a hope for each dimension that credits an Answer, whether it says so or not: if it doesn't, v is the action
-as an answer alone. together(v) = 1 - product of (1 - v), so two comforts beat one but never add past 1. Bad expectations are not multiplied by the drive,
+as an answer alone. An answer of which nothing came speaks against itself: a x its bad expectation is taken off. together(v) = 1 - product of (1 - v), so two comforts beat one but never add past 1. Bad expectations are not multiplied by the drive,
 so hunger never makes a pet refuse food harder. G is a draw keyed by the candidate (-ln(-ln u)), which makes it a weighted choice, not
 always the best. These four are parts of a `TemperDefinition` named by the species, each a `weight` and `scaledBy` factors, so traits set
 them. Weariness of an action goes from w to w + (1 - w) x `boredomStep` each time it ends, and halves every `boredomHalfLifeHours`. An
 unlearned action still happens, from appeal and curiosity. A species without a temper has no mind: it never chooses, expects or learns, and
-has no Character traits. An action already under way is only reconsidered when something noticed begins or `endsWhen` passes.
+has no Character traits. When an action already under way is reconsidered is in section 6. Content must gate asking for comfort on some expectation of the thing.
 
-Checked with a throwaway script: comforted ten early nights in blanket 1, at day 97 and frightened, a pet picks "bring
-blanket 1" 63%, "bring blanket 2" 17%, "go to caretaker" 11%. Content must gate asking on some expectation of the thing.
+**Nothing much is an action too.** There has to be something that costs nothing and gives nothing, such as lying about, or a creature would always be busy. What takes strength has an `effort` that
+grows as strength fails (`effortScaledBy`), and lasts less long then (`durationScaledBy`). So who is hungry, hurt, ill or old shows it in what it does.
 
 ## 11. Homes
 
@@ -1127,6 +1191,8 @@ it is in what is written once. This is all of it, and whoever adds something tha
 - an `apartSecond`: its `togetherSecond`
 - the `serial` of a visit: the next ones there are, by `startSecond` and then by `visitKey`
 - a `Sighting` of somebody: none, until it sees them again
+- `Presence` of a caretaker who is somewhere: now
+- `Familiarity` and `visitHours`: none. Everything is new to it once more, and nobody is waited for until they have come a few times
 
 What a save or a friend holds that this version lacks is kept as `Unknown`: its name, the rules it was made under, and its content letter
 for letter. It isn't read, changed, guessed at or counted as absent. Once a version knows the name, it reads the content where it is.
@@ -1209,7 +1275,8 @@ same gesture, the strongest counts. What a gesture looks like is for whoever dra
 | Body | Creature | list of parts by block, address and side, keptForGood: where it is, measures, evidence | Starting, Development |
 | CommittedTraits | Creature | table; write-once | Committing |
 | CommittedBody | Creature | lists by part: measures, directions, joins; write-once | Committing |
-| Whereabouts | Creature, Caretaker, Thing | one of in, inside, held | Receiving, Resolving, Surrounding (things made) |
+| Whereabouts | Creature, Caretaker, Thing | one of in, inside, held; missing for a caretaker who has gone | Receiving, Resolving, Surrounding (things made) |
+| Presence | Caretaker | since when they are there, missing while they aren't | Receiving |
 | Gone | Thing | second; write-once | Wearing; Receiving (RemoveThing); Resolving (what something is made of) |
 | Crowd | Place | how many live there whom no creature stands for, hatched and eggs | a module, if there is one |
 | Unfamiliar | every entity | list of Unknown, untilEnded: what this version lacks the words for | whatever reads a save |
@@ -1220,10 +1287,11 @@ same gesture, the strongest counts. What a gesture looks like is for whoever dra
 | PushEffects | Creature | list: state, exposure if any, influence, amount, dimensions used; replacedEachStep | Physiology |
 | Impressions | Creature | list, keepsAtMost, never forgetting Someone | Learning |
 | Experiences | Creature | three lists: first of each event and shared, keepsAtMost; late, keepsHours | Learning |
-| Relations | Creature | list by who the other is, keptForGood: when they met and on what local date, when they last did something together, every bond, and how many turns that has taken | Learning, Receiving (what another home tells) |
+| Relations | Creature | list by who the other is, keptForGood: when they met and on what local date, when they last did something together, every bond, how many turns that has taken, and of a caretaker at which hours they come | Learning, Receiving (what another home tells) |
 | Traces | Creature | list, untilEnded | Learning |
 | Sightings | Creature | list by thing or by whom it is of, keepsAtMost, never forgetting Someone | Learning, Resolving |
 | Weariness | Creature | table by action: level, last second | Learning |
+| Familiarity | Creature | list by whom or what it knows, keepsAtMost: how well, last second | Learning |
 | Ailments | Creature | list by illness and onset, untilEnded | Sickening, Receiving |
 | LastDays | Creature | since when the end of its life is near, and when its player saw that; both missing until then | Aging, Receiving |
 | Death | Creature | optional record: when, on what local date, and of which ailment or of old age; write-once | Dying |

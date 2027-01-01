@@ -299,6 +299,12 @@ life:sightingsKept a owl:DatatypeProperty ;
     life:unit life:Count ; life:moreMeans "a creature remembers where more things are" ;
     rdfs:comment "Of how many things a creature remembers where they were." .
 
+life:acquaintancesKept a owl:DatatypeProperty ;
+    rdfs:domain life:WorldRulesDefinition ;
+    rdfs:range xsd:integer ;
+    life:unit life:Count ; life:moreMeans "fewer things become new again only because there were so many" ;
+    rdfs:comment "Of how many things, places, creatures, kinds and actions a creature remembers how well it knows them. Those it knows least go first, and are new to it again." .
+
 life:longestTrustedAbsence a owl:DatatypeProperty ;
     rdfs:domain life:WorldRulesDefinition ;
     rdfs:range xsd:double ;

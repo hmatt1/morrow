@@ -237,7 +237,43 @@ life:caution a owl:ObjectProperty ;
 life:curiosity a owl:ObjectProperty ;
     rdfs:domain life:TemperDefinition ;
     rdfs:range life:Pull ;
-    rdfs:comment "How much not being sure counts for an action." .
+    rdfs:comment "How much it counts for an action that it is new to do it. Which thing it is done with makes no difference here: an unknown box is never better to hide in than one that has helped, only because it is unknown. What draws a creature to an unknown thing is the action of finding out about that, which reads its newness." .
+
+life:halfKnownAfterHours a owl:DatatypeProperty ;
+    rdfs:domain life:TemperDefinition ;
+    rdfs:range xsd:double ;
+    life:unit life:Hours ; life:moreMeans "things stay new for longer" ;
+    rdfs:comment "After how many hours of having to do with something a creature half knows it. As many more halve what is left." .
+
+life:newAgainHalfLifeDays a owl:DatatypeProperty ;
+    rdfs:domain life:TemperDefinition ;
+    rdfs:range xsd:double ;
+    life:unit life:Days ; life:moreMeans "what it knew stays known for longer" ;
+    rdfs:comment "The days in which half of knowing something is lost, when it has nothing to do with it." .
+
+life:kindsKnownShare a owl:DatatypeProperty ;
+    rdfs:domain life:TemperDefinition ;
+    rdfs:range xsd:double ;
+    life:unit life:Level ; life:moreMeans "another one of a kind is less new" ;
+    rdfs:comment "How far knowing a kind makes one of that kind known that it has never met." .
+
+life:watchedKnownShare a owl:DatatypeProperty ;
+    rdfs:domain life:TemperDefinition ;
+    rdfs:range xsd:double ;
+    life:unit life:Level ; life:moreMeans "it gets to know more by watching" ;
+    rdfs:comment "How much a minute of watching somebody else have to do with something counts, as a share of a minute of its own." .
+
+life:visitStep a owl:DatatypeProperty ;
+    rdfs:domain life:TemperDefinition ;
+    rdfs:range xsd:double ;
+    life:unit life:Level ; life:moreMeans "it waits for somebody at their hour after fewer visits" ;
+    rdfs:comment "How much of what is left to full awaiting somebody at an hour of the day grows each time they come at it." .
+
+life:visitHalfLifeDays a owl:DatatypeProperty ;
+    rdfs:domain life:TemperDefinition ;
+    rdfs:range xsd:double ;
+    life:unit life:Days ; life:moreMeans "it goes on waiting at an old hour for longer" ;
+    rdfs:comment "The days in which awaiting somebody at an hour halves when they don't come at it." .
 
 life:boredom a owl:ObjectProperty ;
     rdfs:domain life:TemperDefinition ;
@@ -359,6 +395,25 @@ life:creditHalfLifeHours a owl:DatatypeProperty ;
     rdfs:range xsd:double ;
     life:unit life:Hours ; life:moreMeans "older causes get more of the credit, and the latest less" ;
     rdfs:comment "The hours in which a trace comes to count half as much." .
+
+life:comingLastsSeconds a owl:DatatypeProperty ;
+    rdfs:domain life:TemperDefinition ;
+    rdfs:range xsd:integer ;
+    life:unit life:Seconds ; life:moreMeans "somebody who has come is greeted for longer" ;
+    rdfs:comment "For how long after a caretaker came they still count as coming. After that nobody awaits them any more, because they are there." .
+
+life:contentForHours a owl:DatatypeProperty ;
+    rdfs:domain life:TemperDefinition ;
+    rdfs:range xsd:double ;
+    life:unit life:Hours ; life:moreMeans "it waits for them again later" ;
+    rdfs:comment "For how long after it had somebody's company a creature doesn't wait for them to come." .
+
+life:inVain a owl:DatatypeProperty ;
+    rdfs:domain life:Delay ;
+    rdfs:range xsd:double ;
+    life:defaultsTo 0.0 ;
+    life:unit life:Evidence ; life:moreMeans "a creature gives up sooner on an answer that nobody is glad of" ;
+    rdfs:comment "Only of answers to signs: the bad evidence for that answer, once, when its hours pass and nothing came of it from whoever gave the sign. So what nobody cares for isn't tried for ever, and something else is." .
 
 life:uneventful a owl:DatatypeProperty ;
     rdfs:domain life:Delay ;

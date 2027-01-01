@@ -46,7 +46,7 @@
       "whereabouts": { "inPlace": "life:Clearing" },
       "stateLevels": { "life:State_Stress": 0.4 },
       "impressions": {
-        "cue": "life:Owner", "dimension": "life:Dimension_Comforting", "how": "Lived", "asPartner": true, "goodFading": 0, "goodLasting": 0, "badFading": 0.45, "badLasting": 0,
+        "cue": "life:Owner", "dimension": "life:Dimension_Comforting", "how": "Lived", "asPartner": true, "goodFading": 0, "goodLasting": 0, "badFading": 0.35, "badLasting": 0,
         "lastSecond": 172800
       }
     }

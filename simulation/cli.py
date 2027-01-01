@@ -105,6 +105,12 @@ def many(args: argparse.Namespace) -> None:
     run_lives(args.players, args.lives, args.days, args.threads, args.date, args.seed, args.home, args.pets)
 
 
+def alive(args: argparse.Namespace) -> None:
+    from .alive import run_alive
+
+    run_alive(args.players, args.lives, args.days, args.threads, args.date, args.seed)
+
+
 def golden(args: argparse.Namespace) -> None:
     from .golden import check, write
 
@@ -151,6 +157,14 @@ def main() -> int:
     lot.add_argument("--threads", type=int, default=0)
     lot.add_argument("--seed", type=int, default=1, help="the first of the seeds")
     whose_life(lot)
+
+    how = command("alive", alive, "Live many lives at once and say how alive they are: nights, comfort, delight, tricks, sameness.")
+    how.add_argument("--players", nargs="*", default=["gentle", "playful", "cuddler", "trainer"], help=players)
+    how.add_argument("--lives", type=int, default=14)
+    how.add_argument("--days", type=int, default=30)
+    how.add_argument("--threads", type=int, default=0)
+    how.add_argument("--seed", type=int, default=1)
+    how.add_argument("--date", default="2026-05-15")
 
     told = command("stories", stories, "Live the stories of the ontology with many seeds and see whether they come about.")
     told.add_argument("names", nargs="*", help="such as blanket. Without any, all of them")

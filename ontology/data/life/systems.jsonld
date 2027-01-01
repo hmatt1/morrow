@@ -23,8 +23,8 @@
       "summary": "Moves a creature's states, and notes what each push did.",
       "systemStatus": "Planned", "phase": "Step", "order": 80, "runsFor": "life:Creature", "during": "Both",
       "sourcePath": "Sources/LifeSimulation/Physiology.swift",
-      "reads": ["life:LastDays", "life:Clock", "life:CreatureKind", "life:Beginning", "life:Hatching", "life:Genome", "life:TraitLevels", "life:Body", "life:CommittedBody", "life:Impressions", "life:Exposures", "life:Whereabouts", "life:Visits", "life:Relations"],
-      "sees": ["life:CreatureKind", "life:ThingKind", "life:PlaceKind", "life:Genome", "life:StateLevels", "life:TraitLevels", "life:Body", "life:CommittedBody", "life:Beginning", "life:Hatching", "life:Whereabouts", "life:Gone", "life:Death", "life:Passing", "life:PartOfHome", "life:Reservations", "life:Crowd", "life:LastSeen"],
+      "reads": ["life:Origin", "life:Familiarity", "life:LastDays", "life:Clock", "life:CreatureKind", "life:Beginning", "life:Hatching", "life:Genome", "life:TraitLevels", "life:Body", "life:CommittedBody", "life:Impressions", "life:Exposures", "life:Whereabouts", "life:Visits", "life:Relations"],
+      "sees": ["life:Presence", "life:CreatureKind", "life:ThingKind", "life:PlaceKind", "life:Genome", "life:StateLevels", "life:TraitLevels", "life:Body", "life:CommittedBody", "life:Beginning", "life:Hatching", "life:Whereabouts", "life:Gone", "life:Death", "life:Passing", "life:PartOfHome", "life:Reservations", "life:Crowd", "life:LastSeen"],
       "writes": ["life:StateLevels", "life:PushEffects"]
     },
     {
@@ -32,9 +32,9 @@
       "summary": "Grows a creature's traits and the parts of its body, and gathers evidence for the ways those could go.",
       "systemStatus": "Planned", "phase": "Step", "order": 100, "runsFor": "life:Creature", "during": "Both",
       "sourcePath": "Sources/LifeSimulation/Development.swift",
-      "reads": ["life:LastDays", "life:Clock", "life:CreatureKind", "life:Beginning", "life:Hatching", "life:Genome", "life:Scaffolds", "life:CommittedTraits", "life:CommittedBody", "life:Impressions", "life:Exposures", "life:Whereabouts", "life:Visits", "life:Relations"],
+      "reads": ["life:Origin", "life:Familiarity", "life:LastDays", "life:Clock", "life:CreatureKind", "life:Beginning", "life:Hatching", "life:Genome", "life:Scaffolds", "life:CommittedTraits", "life:CommittedBody", "life:Impressions", "life:Exposures", "life:Whereabouts", "life:Visits", "life:Relations"],
       "readsAtStart": ["life:StateLevels"],
-      "sees": ["life:CreatureKind", "life:ThingKind", "life:PlaceKind", "life:Genome", "life:StateLevels", "life:TraitLevels", "life:Body", "life:CommittedBody", "life:Beginning", "life:Hatching", "life:Whereabouts", "life:Gone", "life:Death", "life:Passing", "life:PartOfHome", "life:Reservations", "life:Crowd", "life:LastSeen"],
+      "sees": ["life:Presence", "life:CreatureKind", "life:ThingKind", "life:PlaceKind", "life:Genome", "life:StateLevels", "life:TraitLevels", "life:Body", "life:CommittedBody", "life:Beginning", "life:Hatching", "life:Whereabouts", "life:Gone", "life:Death", "life:Passing", "life:PartOfHome", "life:Reservations", "life:Crowd", "life:LastSeen"],
       "writes": ["life:TraitLevels", "life:Body"]
     },
     {
@@ -67,8 +67,8 @@
       "summary": "Begins and ends the ailments of a creature that has hatched.",
       "systemStatus": "Planned", "phase": "Step", "order": 130, "runsFor": "life:Creature", "during": "Hatched",
       "sourcePath": "Sources/LifeSimulation/Sickening.swift",
-      "reads": ["life:Clock", "life:CreatureKind", "life:Beginning", "life:Hatching", "life:Genome", "life:StateLevels", "life:TraitLevels", "life:Body", "life:CommittedBody", "life:Exposures", "life:Impressions", "life:Whereabouts", "life:Visits", "life:Relations"],
-      "sees": ["life:CreatureKind", "life:LastSeen", "life:ThingKind", "life:Hatching", "life:Whereabouts", "life:Gone", "life:Death", "life:Passing", "life:PartOfHome", "life:Reservations", "life:Crowd"],
+      "reads": ["life:Origin", "life:Clock", "life:CreatureKind", "life:Beginning", "life:Hatching", "life:Genome", "life:StateLevels", "life:TraitLevels", "life:Body", "life:CommittedBody", "life:Exposures", "life:Impressions", "life:Whereabouts", "life:Visits", "life:Relations"],
+      "sees": ["life:Presence", "life:CreatureKind", "life:LastSeen", "life:ThingKind", "life:Hatching", "life:Whereabouts", "life:Gone", "life:Death", "life:Passing", "life:PartOfHome", "life:Reservations", "life:Crowd"],
       "writes": ["life:Ailments"]
     }
   ]
