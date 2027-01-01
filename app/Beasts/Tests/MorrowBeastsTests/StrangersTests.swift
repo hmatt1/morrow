@@ -72,6 +72,14 @@ func live(_ data: Body, day: Double?, detail: Double) throws {
         func f(_ x: Double) -> String { String(format: "%7.2f", x) }
         print("\(f(t)) ms to grow, \(f(half)) ms for company, \(f(frame)) ms a picture, \(g.triangles) triangles, \(g.solid.corners.count + (g.clear?.corners.count ?? 0)) corners, \(g.plan.bones) bones, \(g.pieces.count) pieces, \(g.look.eyes.count) eyes, \(beast.hair?.locks.count ?? 0) locks: \(what)"); return t
     }
+    /// Acting, and a blanket.
+    @Test func acting() {
+        for id in ["pip", "eddy", "umber"] {
+            let g = Grown(Body.samples.first { $0.id == id }!), flat = Ground { _, _ in 0 }; var b = Beast(g, flat), s = [Stuff(1, .cloth, at: V3(1, 0, 1), size: 0.4, flat)], t = 0.0
+            func one(_ act: Bool) { t += 1 / 60; var n = Now(); if act { n.performance = Performance("Action_BringForComfort", age: t.truncatingRemainder(dividingBy: 12), thing: 1, other: .init(at: V3(-1, 0, 2), head: V3(-1, 1, 3), player: true)) }; b.step(1 / 60, t, n, flat, &s) }
+            let old = ms(301) { one(false) }, new = ms(301) { one(true) }, cloth = ms(301) { Stuff.step(&s, 1 / 60, t, bodies: b.balls, flat) }; print("ms a step of \(id): \(old), acting \(new), its blanket \(cloth)")
+        }
+    }
     @Test func growing() {
         for id in ["pip", "cobble", "umber", "shingle"] { let b = Body.samples.first { $0.id == id }!; _ = row("\(id), newborn", b, 0); _ = row("\(id), grown", b, nil) }
         for (what, day) in [("newborn", 0), ("grown", nil)] as [(String, Double?)] { let t = Body.samples.map { b in ms(3) { _ = Grown(b, day: day) } }.sorted(); print("all 42, \(what): \(t[21]) ms in the middle, \(t[41]) ms at most") }

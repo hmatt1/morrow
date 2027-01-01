@@ -18,6 +18,9 @@ Somebody's looks without a screen: from a body and a state to a mesh, a pose and
 | `Hair` | Its coat, and skin between parts | `maker/hair.js`, `maker/skin.js` |
 | `Seen`, `Shading` | What a renderer gets; what its shaders do, as plain functions | `maker/creature.js`, `maker/skin.js`, `maker/puff.js` |
 | `Beast` | Holds all of that together | `maker/creature.js` |
+| `Performing` | What acting needs: who is in it and how it is done, holding things, leaping, tumbling, tripping, going somewhere | |
+| `Plays`, `PlaysThings`, `PlaysHand`, `PlaysOthers`, `PlaysAlone` | **Every action of the game acted out**, in stages. The first has the list and the blanket | |
+| `Stuff` | The things themselves: a blanket that is real cloth, balls that roll, food, boxes | `base/cloth.js`, in part |
 | `Bridge` | **Where life and looks meet**: takes a creature by the ontology's own names | |
 | `Egg`, `Company`, `Life` | Somebody who hasn't hatched; several together; small wishes in between | `maker/egg.js`, `kit/company.js`, `base/life.js` |
 
@@ -31,9 +34,19 @@ Somebody's looks without a screen: from a body and a state to a mesh, a pose and
 - **What it grows toward** decides what its legs and its colors are. So a leg is one before it is long enough, and nobody changes color while growing. Of a guest nobody knows that, and it is drawn as it is.
 - **A test reads the ontology.** As soon as something can be seen there, done there or measured there that has no word here, it fails.
 
+## Acting
+
+`Now(components, acting: activity, at: second, …)` acts an action out; [DRAWING.md](DRAWING.md) says how to call it. To add one, or to change how one looks:
+
+- A play is a function in one of the `Plays` files: a `switch` over its stages, each of which asks for a pose, a look, a place for its nose or its front feet (`Cue`). `c.go(3)` goes to the next stage. Stage -1 is for whoever looks in when it has been going on for a while.
+- It asks for things any body can do. What a body doesn't have is left out by the rig, so say it with all of the body first, and with the face last.
+- What it feels shows through: fear makes it tremble and go low, hunger keeps its waist. `c.brave` says how far it overcomes that.
+- Everything asked eases in by itself: poses by springs, `jab` and `thrust` in hundredths of a second, neck and coil no faster than one can see. So nothing has to be done about being broken off.
+- Nothing of this touches somebody who doesn't act. Then the old path runs, and its numbers are still held against the web version.
+
 ## Trying it
 
-    swift test --package-path app/Beasts                                               # everything, and 96 strangers
+    swift test -Xswiftc -O --package-path app/Beasts                                    # everything, and 96 strangers. Without -O it takes minutes
     STRANGERS=2000 swift test -Xswiftc -O --package-path app/Beasts --filter Strangers  # 2,000 of them, 8 and 20 generations on
     TIMES=1 STRANGERS=2000 swift test -Xswiftc -O --package-path app/Beasts --filter Times   # how long growing takes
 
