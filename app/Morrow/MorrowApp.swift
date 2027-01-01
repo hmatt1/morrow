@@ -72,7 +72,7 @@ struct Play: View {
                 .onChange(of: [reach, high, game.naming ? 1 : 0], initial: true) { _, _ in game.wordsReach = min(0.6, game.naming ? (space.safeAreaInsets.top + 190 + 150) / high : reach / high) } // while it gets a name, the picture stands 150 higher
             }.ignoresSafeArea(.keyboard)
             if game.naming { Naming(game: game, ink: ink).transition(.opacity) }
-            if game.asking { Beginning(game: game, ink: ink).transition(.opacity) }
+            if game.asking { FirstQuestion(game: game, ink: ink).transition(.opacity) }
             if game.leaving { Color(game.soil.earth).ignoresSafeArea().transition(.opacity).accessibilityHidden(true) }
         }
         .animation(.easeInOut(duration: 0.4), value: game.leaving).animation(.easeInOut(duration: 0.6), value: game.asking)
