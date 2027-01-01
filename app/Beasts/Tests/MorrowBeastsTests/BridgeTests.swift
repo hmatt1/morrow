@@ -82,10 +82,23 @@ private let coming: Set<String> = ["Action_LookOut", "Action_Nap", "Action_LieAb
     }
     /// Nobody knows what a guest grows toward. It is drawn as it is.
     @Test func aGuest() { let b = Body.samples[0], c = components(b, day: 1, toward: false), l = c.likeness(at: 86400); for (k, x) in c.parts[1].measures { #expect(l.toward.parts[0].levels[Body.Channel(rawValue: k.dropFirst(13).prefix(1).lowercased() + k.dropFirst(14))!] == x) }; let g = Grown(l); #expect(g.plan.told && g.solid.corners.count > 1000) }
-    /// What food and warmth have made of it stays, also where its genes say otherwise.
+    /// What food and warmth have made of it stays, also where its genes say otherwise. How it is built goes by its genes.
     @Test func lifeDecides() {
         var c = components(Body.samples[0], day: 20); let w = c.parts[1].which; c.settled[w] = ["life:Channel_Length": 0.9]; c.parts[1].measures["life:Channel_Length"] = 0.9; if w.side == .original { c.parts[2].measures["life:Channel_Length"] = 0.9; c.settled[c.parts[2].which] = ["life:Channel_Length": 0.9] }
-        let l = c.likeness(at: 20 * 86400); #expect(l.body.parts[0].levels[.length] == 0.9 && l.toward.parts[0].levels[.length] == 0.9)
+        let l = c.likeness(at: 20 * 86400); #expect(l.body.parts[0].levels[.length] == 0.9 && l.toward.parts[0].levels[.length] == Body.samples[0].parts[0].levels[.length])
+    }
+    /// Nobody lies until day 10 and stands on the next, because a little less has come of it than could have: for its whole life it is built in one way, and has one set of colors.
+    @Test(arguments: Body.samples.map(\.id)) func builtOnce(_ id: String) {
+        let b = Body.samples.first { $0.id == id }!, g = b.levels[.width] ?? 0.5
+        // As it is, and as near as can be to where one build becomes another, with a tenth less of all that grows.
+        for a in [Double?.none, 4.45, 1.66] {
+            var b = b; if let a { b.levels[.length] = clamp((log(a) - 0.25 + 1.3 * g) / 2.5) }; var built: Set<[Bool]> = [], legs: Set<Int> = [], colors: Set<[Double]> = []
+            for day in [0.1, 3, 9.9, 10.1, 11.9, 12.1, 40, 110] {
+                var c = components(b, day: day); for i in c.parts.indices { for k in ["life:Channel_Length", "life:Channel_Width"] { if let x = c.parts[i].measures[k] { c.parts[i].measures[k] = x * mix(1, 0.9, clamp(day / 10)); if day >= 10 { c.settled[c.parts[i].which, default: [:]][k] = x * 0.9 } } } }
+                let p = Grown(c.likeness(at: day * 86400), detail: 0.5).plan; built.insert([p.long, p.one, p.legless, p.told]); legs.insert(p.legs.count); colors.insert(([p.paint.body, p.paint.second] + p.pool.flatMap { [$0.paint, $0.mark] }).flatMap { [$0.c.x, $0.c.y, $0.c.z] })
+            }
+            #expect(built.count == 1 && legs.count == 1 && colors.count == 1, "\(id) \(a ?? 0): \(built) \(legs)")
+        }
     }
     /// Of a pair of which each went its own way, each is a part of its own, and so is what sits on them.
     @Test func aPairThatCameApart() {

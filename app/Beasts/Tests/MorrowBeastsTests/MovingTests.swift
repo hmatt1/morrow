@@ -11,6 +11,9 @@ func four(_ v: F4) -> [Double] { [Double(v.x), Double(v.y), Double(v.z), Double(
 /// All sixteen numbers of a bone, column by column.
 func sixteen(_ b: Bone) -> [Double] { [b.x.x, b.x.y, b.x.z, 0, b.y.x, b.y.y, b.y.z, 0, b.z.x, b.z.y, b.z.z, 0, b.at.x, b.at.y, b.at.z, 1] }
 
+/// Its lids as the web version has them: there none leans so as not to look like a scowl (NewbornTests.swift).
+func lids(_ b: Beast) -> Double { sum(b.seen.eyes.flatMap { e in var l = four(e.lid); l[1] -= Double(b.level(e)); return l }) }
+
 /// Everything about one moment against what the web version said of it.
 func same(_ b: Beast, _ asked: Asked, _ w: J, _ n: String, off: Double) {
     let r = b.rig, s = b.seen; var names = Dictionary(uniqueKeysWithValues: Move.allCases.map { ($0.name, asked.pose[$0]) }); names["up"] = asked.pose.up
@@ -19,7 +22,7 @@ func same(_ b: Beast, _ asked: Asked, _ w: J, _ n: String, off: Double) {
     same(r.pos, w["place"], n + "place", off); same([r.heading, r.speed, r.phase, r.up], [w["heading"].v, w["speed"].v, w["phase"].v, w["up"].v], n + "heading, speed, phase, up", off)
     same(xyz(r.spine), flat(w["spine"]), n + "spine", off); same(r.head, w["head"], n + "head", off); same([r.headQ.v.x, r.headQ.v.y, r.headQ.v.z, r.headQ.v.w], w["head turned"].l, n + "head turned", off); same(xyz(r.legs.map(\.w)), flat(w["feet"]), n + "feet", off)
     same(xyz(r.bones.map(\.at)), flat(w["bones, where"]), n + "bones", off); same(sum(r.bones.flatMap(sixteen)), w["bones, all of them"], n + "all of the bones", off); same(xyz(r.hanging.map { $0.pts.last! }), flat(w["tips"]), n + "tips", off)
-    if s.eyes.isEmpty { #expect(w["eyes"].isNone) } else { let e = w["eyes"]; same([sum(s.eyes.flatMap { four($0.lid) }), sum(s.eyes.flatMap { four($0.gaze) }), sum(s.eyes.flatMap { four($0.at).prefix(3) })], [e["lid"].v, e["gaze"].v, e["at"].v], n + "eyes", off) }
+    if s.eyes.isEmpty { #expect(w["eyes"].isNone) } else { let e = w["eyes"]; same([lids(b), sum(s.eyes.flatMap { four($0.gaze) }), sum(s.eyes.flatMap { four($0.at).prefix(3) })], [e["lid"].v, e["gaze"].v, e["at"].v], n + "eyes", off) }
     same([Double(s.skin.mouth.x), Double(s.skin.mouth.y), Double(s.skin.mouth.z), 0], w["mouth"].l, n + "mouth"); same([Double(s.skin.fade), Double(s.skin.cold), Double(s.skin.ribs)], [w["painted"]["fade"].v, w["painted"]["cold"].v, w["painted"]["ribs"].v], n + "painted")
     if let h = b.hair { same(sum(h.p.map(Double.init)), w["hair"], n + "hair", off) } else { #expect(w["hair"].isNone) }
     if b.webs.isEmpty { #expect(w["webs"].isNone) } else { same(sum(places(s.webs + s.clearWebs)), w["webs"], n + "webs", off) }
@@ -46,7 +49,7 @@ func same(_ b: Beast, _ asked: Asked, _ w: J, _ n: String, off: Double) {
     /// All 42, grown and newborn, walk over hills for six seconds and grow hungry on the way.
     @Test(arguments: Body.samples.map(\.id)) func everybody(_ id: String) {
         let data = Body.samples.first { $0.id == id }!, land = Heights.hilly
-        for (name, day) in [(id, nil), (id + ", newborn", 0)] as [(String, Double?)] {
+        for (name, day) in [(id, nil), (id + ", newborn", 0)] as [(String, Double?)] where day == nil || !ownNewborn(data) {
             let P = Grown(data, day: day).plan, w = numbers[name]; var rand = Chance(7), r = Rig(P, land, &rand), sense = Senses(Chance(3), heavy: P.heavy); r.put(0, 0, heading: 0.6, land); r.go(1.5, 2, speed: 0.9)
             same([Double(r.legs.count), Double(P.locks().count)], [w["legs"].v, w["locks"].v], name)
             for i in 1...360 {

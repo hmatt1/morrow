@@ -40,7 +40,7 @@ private struct Act {
         same(sum(Move.allCases.map { asked.pose[$0] } + [asked.pose.up]), w["asked"], n + "asked"); same([asked.breath, asked.tremble, asked.slow], w["rest"].l, n + "breath, tremble, slow")
         same(sum(b.rig.bones.flatMap(MorrowBeastsTests.sixteen)), w["bones"], n + "bones", 5e-4); same(b.rig.head, w["head"], n + "head"); same(b.rig.mid, w["mid"], n + "middle")
         same([k.fade, k.green, k.cold, k.sneeze, k.ribs, k.torn, k.sore, k.soreLeg, k.snow].map(Double.init), w["paint"].l, n + "paint"); same(sum(sixteen(k.wound)), w["wound"], n + "wounds", 5e-4); same([Double(k.mouth.x), Double(k.mouth.y), Double(k.mouth.z), 0], w["mouth"].l, n + "mouth")
-        if !s.eyes.isEmpty { same([sum(s.eyes.flatMap { four($0.lid) }), sum(s.eyes.flatMap { four($0.gaze) })] + [\EyeNow.x, \.y, \.z, \.at].map { p in sum(s.eyes.flatMap { four($0[keyPath: p]).prefix(3) }) }, w["eyes"].l, n + "eyes") }
+        if !s.eyes.isEmpty { same([lids(b), sum(s.eyes.flatMap { four($0.gaze) })] + [\EyeNow.x, \.y, \.z, \.at].map { p in sum(s.eyes.flatMap { four($0[keyPath: p]).prefix(3) }) }, w["eyes"].l, n + "eyes") }
         same([Double(s.puffs.count), sum(s.puffs.flatMap(four))], w["puffs"].l, n + "puffs")
         if let h = b.hair { same([sum(h.p.map(Double.init)), sum(h.at.flatMap { [Double($0.x), Double($0.y), Double($0.z)] }), sum(h.out.flatMap { [Double($0.x), Double($0.y), Double($0.z)] })], w["hair"].l, n + "hair", 5e-4) } else { #expect(w["hair"].isNone) }
         if !b.webs.isEmpty { same([sum(b.webs.flatMap { $0.at.flatMap { [Double($0.x), Double($0.y), Double($0.z)] } }), sum(b.webs.flatMap { $0.out.flatMap { [Double($0.x), Double($0.y), Double($0.z)] } })], w["webs"].l, n + "webs", 5e-4) }

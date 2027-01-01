@@ -198,6 +198,13 @@ extension Beast {
         s.puffs = puffs.map { let k = $0.t / $0.life; return F4($0.p, $0.size * min(1, k * 5 + 0.25) * (1 - max(0, k - 0.55) / 0.45)) }
     }
 
+    /// How far a lid leans so that it is level, and a little more than that, for whoever looks at its face a little from above. An eye looks to its side, and the far end of its lid is farther back, so it is seen higher up: a lid
+    /// that is level on its head is a scowl, and the more so the deeper that is bowed. Who has its eyes open shows nothing of that, so only lids that are half shut lean, and all of a newborn's.
+    func level(_ e: EyeNow) -> Float {
+        let h = rig.headM, down = clamp(asin(clamp(-h.z.y, -1, 1)) + 0.26, 0, 0.9), up = h.y * cos(down) - h.z * sin(down), much = max(smooth(0.97, 0.8, Double(e.lid.x)), rig.P.age.young); if much == 0 { return 0 }
+        func along(_ v: F4) -> Double { dot(V3(Double(v.x), Double(v.y), Double(v.z)), up) }; let y = along(e.y); return y < 1e-6 ? 0 : Float(clamp(-1.25 * along(e.x) / y, -0.8, 0.8) * much)
+    }
+
     private mutating func look(_ dt: Double, _ t: Double, _ m: Mood) -> [EyeNow] {
         let P = rig.P, many = P.eyes.count > 4, h = rig.headM; glances.step(dt, &rand, nervous: m.fear); shut = toward(shut, m.shut, 6, dt); blinks.step(dt, &rand, rate: 12); let w = wide.step(dt, 0.9 + 0.12 * m.fear + (poked < 0.5 ? 0.15 : 0))
         return P.eyes.enumerated().map { i, e in
@@ -209,7 +216,8 @@ extension Beast {
             }
             let deep = e.stalk ? 0.9 : 0.42 + q.length * 0.8, close = max(m.hurt * (s < 0 ? 0.97 : s > 0 ? 0.12 : 0.5), 0) + clamp(shut * (1 - m.fear) + (many && i >= 2 ? m.fear * 0.92 : 0)), slant = s * (-0.24 * max(m.fear, m.worry) - 0.1 * m.joy - 0.12 * m.tired + (fierce ? 0.2 : 0))
             let open = clamp(min(1.05, w) * blinks.open[i % blinks.open.count] * (1 - close * 0.92)), glad = m.joy * (1 - m.fear) * (0.75 + 0.25 * sin(t * 0.9)), eye = m.looking ? .zero : glances.eye
-            return EyeNow(x: F4(x * e.r, 0), y: F4(y * (e.r * 1.1), 0), z: F4(z * (e.r * deep), 0), at: F4(at, 1), lid: F4(Float(open), Float(slant), Float(clamp(close * 0.75)), Float(glad)), gaze: F4(Float(eye.x * 0.6), Float(eye.y * 0.4), Float(mix(1, 0.72, m.fear) + 0.08 * m.joy), 0))
+            var now = EyeNow(x: F4(x * e.r, 0), y: F4(y * (e.r * 1.1), 0), z: F4(z * (e.r * deep), 0), at: F4(at, 1), lid: F4(Float(open), Float(slant), Float(clamp(close * 0.75)), Float(glad)), gaze: F4(Float(eye.x * 0.6), Float(eye.y * 0.4), Float(mix(1, 0.72, m.fear) + 0.08 * m.joy), 0))
+            now.lid.y += level(now); return now
         }
     }
 }
