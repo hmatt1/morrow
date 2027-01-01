@@ -68,7 +68,7 @@ final class Mailbox: Sendable {
     @ObservationIgnored private var stills: Stills?
     /// Somebody is being grown, beside the main thread. And whoever is there as a guest, by what they look like.
     @ObservationIgnored private var growing = false
-    @ObservationIgnored private var guests: [EntityID: Form] = [:]
+    @ObservationIgnored private var guests: [EntityID: MorrowCore.Form] = [:]
     @ObservationIgnored private let mailbox = Mailbox()
     @ObservationIgnored private var keeper: Keeper?
     @ObservationIgnored private var hands = Hands()
@@ -164,7 +164,7 @@ final class Mailbox: Sendable {
         Task { let form = if let guest { guest } else { await keeper.form(of: n.id) }; if let form { let o = await Task.detached(priority: .userInitiated) { Outer(form, few: n.few, hatches: n.hatches, lies: n.lies) }.value; scene?.grown(o, for: n.id) }; growing = false }
     }
     /// Somebody from elsewhere is there, or nobody any more. What they do here, whoever brings them has to say: again each time it is something else.
-    func visited(by all: [(being: Being, form: Form)]) { guests = Dictionary(all.map { ($0.being.id, $0.form) }) { $1 }; scene?.guests = all.map(\.being); grow() }
+    func visited(by all: [(being: Being, form: MorrowCore.Form)]) { guests = Dictionary(all.map { ($0.being.id, $0.form) }) { $1 }; scene?.guests = all.map(\.being); grow() }
 
     // Hands.
 

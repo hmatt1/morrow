@@ -51,24 +51,23 @@ jobs:
           swift --version
           # Once as it is, and once with somebody watching over memory, which costs about half a minute: what a Mac does there, no other system shows
           WATCHED=(swift test --package-path app/Core --scratch-path "$RUNNER_TEMP/asan" --sanitize=address)
-          if swift test --package-path app/Core; then
-            time "${WATCHED[@]}" > watched.txt 2>&1 && exit 0
-            grep -vE '^\[|started\.$|passed after' watched.txt | head -90 || true; exit 1
-          fi
-          # Where it broke, and what was touched that mustn't be
-          sleep 8; for f in $(ls -t ~/Library/Logs/DiagnosticReports/*.ips 2>/dev/null | head -2); do
-            echo "== $f"; python3 - "$f" <<'END' || true
+          # Where it broke: the reports of our tests alone, since Apple's own tools fall over here too
+          broke() {
+            sleep 8; for f in $(ls -t ~/Library/Logs/DiagnosticReports/*.ips 2>/dev/null); do python3 - "$f" <<'END' || true
           import json, sys
           lines = open(sys.argv[1]).read().split("\n", 1); r = json.loads(lines[1]); images = r.get("usedImages", [])
-          print(r.get("exception"), r.get("vmRegionInfo", "")[:600])
-          for t in r["threads"]:
-              if t.get("triggered"):
-                  f = t["frames"]; print(len(f), "frames")
-                  for x in f[:45] + f[-8:]: print("  ", images[x["imageIndex"]].get("name"), x.get("symbol", hex(x["imageOffset"])), x.get("sourceFile", ""), x.get("sourceLine", ""))
+          if any("MorrowCoreTests" in (i.get("name") or "") for i in images):
+              print("==", sys.argv[1]); print(r.get("exception"), r.get("termination"), r.get("asi"), r.get("vmRegionInfo", "")[:600])
+              for t in r["threads"]:
+                  if t.get("triggered"):
+                      f = t["frames"]; print(len(f), "frames")
+                      for x in f[:45] + f[-8:]: print("  ", images[x["imageIndex"]].get("name"), x.get("symbol", hex(x["imageOffset"])), x.get("sourceFile", ""), x.get("sourceLine", ""))
           END
-          done
-          "${WATCHED[@]}" 2>&1 | grep -vE '^\[|started\.$|passed after' | head -90 || true
-          exit 1
+            done
+          }
+          BAD=0; swift test --package-path app/Core || { BAD=1; broke; rm -f ~/Library/Logs/DiagnosticReports/*.ips; }
+          time "${WATCHED[@]}" > watched.txt 2>&1 || { BAD=1; grep -vE '^\[|started\.$|passed after' watched.txt | head -90 || true; tail -5 watched.txt; broke; }
+          exit $BAD
 
       # Pictures also when a test fails: one wants to see them all the more then. Nothing is sent to TestFlight in that case
       - name: Start it in the simulator
