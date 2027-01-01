@@ -8,12 +8,14 @@ text there is told by its own words in the ontology. It only looks: a life is th
 from __future__ import annotations
 
 import json
+import math
 from collections import Counter, deque
 from datetime import date
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
+from .marks import Marks
 from .numbers import DAY, HOUR, drawn
 from .rules import date_of, seconds_in
 from .stepper import Life
@@ -22,12 +24,19 @@ from .world import WORLD
 TEXTS = Path(__file__).resolve().parent / "data" / "texts.json"
 SEEN = 0.35  # a gesture that is less than this isn't plain to see
 WORTH_TELLING = 1.0
+ORDINARY = Path(__file__).resolve().parent / "data" / "ordinary.json"
 CHANGED = 0.12  # how far something has to change, while it can be seen, for somebody to notice
 
 
 @lru_cache(maxsize=1)
 def texts() -> dict[str, Any]:
     return json.loads(TEXTS.read_text(encoding="utf-8"))
+
+
+@lru_cache(maxsize=1)
+def ordinary() -> dict[str, dict[str, float]]:
+    """By home kind: how often a week anybody at all does something there. `morrow ordinary` measures it."""
+    return json.loads(ORDINARY.read_text(encoding="utf-8")) if ORDINARY.exists() else {}
 
 
 class Diary:
@@ -38,6 +47,8 @@ class Diary:
         self.says = texts()
         self.visible = [s["@name"] for s in self.book.all("StateDefinition") if s["visible"] and s["describes"] == "Creature"]
         self.days: list[tuple[str, list[str]]] = []
+        self.sorts: list[list[str]] = []  # by day, what sort of thing each line tells: to see how often there is something new
+        self.marks: list[str] = []  # what is only true of this one, as it was told
         self.reached: set[int] = set()  # the happenings of which something has got to it, by serial
         self.events: list[dict[str, Any]] = []  # what took place today that is worth a thought
         self.signs: list[tuple[int, str]] = []  # what else there was to see today: when, and what
@@ -54,6 +65,10 @@ class Diary:
         self.ailing: set[tuple[str, int]] = set()
         self.told: dict[str, int] = {}
         self.stage: str | None = None
+        self.lately: Counter[str] = Counter()  # how often a week it does what, by the last few weeks
+        homes = self.t["HomeKind"]
+        self.ordinary = ordinary().get(next((homes[home] for home in life.world.ids("Home")), ""), {})
+        self.habit = Marks(self)
         self.company = False
         self.there: dict[int, int] = {}  # which caretakers are there, and since when
         self.came = False  # whether anybody has come today
@@ -108,12 +123,14 @@ class Diary:
             if since is not None and self.there.get(who) != since:
                 self.there[who] = since
                 self.somebody_came(who, now)
+                self.habit.came = now
         for serial, one in reversed(self.t["Occurrences"][WORLD].items()):
             if one["second"] < now:
                 break
             if serial not in self.noted:
                 self.noted.append(serial)
                 self.take_down(one, seen)
+        self.habit.watch(now)
         self.look_for_signs(now)
 
     last = 0
@@ -145,6 +162,8 @@ class Diary:
         if self.looks_out(one):
             self.waited.append(what)
         self.events.append(what)
+        part = self.part_of_day(one.get("startSecond") or one["second"])
+        self.habit.took_place(what, part)
         other = roles.get("doer")
         self.company = self.company or (other in self.life.world.ids("Caretaker") and one["outcome"] != "Failed")
 
@@ -219,19 +238,19 @@ class Diary:
             return "nobody"
         if self.life.world.classes[eid] == "Caretaker":
             return you if eid == self.life.world.ids("Caretaker")[0] else "somebody else"
-        return self.t["PetName"].get(eid) or "another"
+        return self.t["PetName"].get(eid) or ("somebody" if eid == self.pet else "another")
 
     def called(self, kind: str | None) -> str:
         if kind is None:
             return "something"
         return self.says["names"].get(kind) or "the " + kind.split("_", 1)[-1].lower()
 
-    def fill(self, text: str, **names: str) -> str:
+    def fill(self, text: str, large: bool = True, **names: str) -> str:
         names = {"pet": self.name_of(self.pet), **names}
         for key, value in names.items():
             text = text.replace("{" + key + "}", value)
         # Whatever a sentence begins with is written large.
-        out, large = [], True
+        out = []
         for letter in text:
             out.append(letter.upper() if large and letter.isalpha() else letter)
             large = letter in ".!?" or (large and not letter.isalpha())
@@ -303,6 +322,10 @@ class Diary:
         often = self.ever[self.sort_of(what)]
         worth = 3.0 if what["new"] else 1.6 / (1.0 + often / 6.0)
         worth += self.says["weight"].get(what["event"], 0.0)
+        if what["participants"].get("doer") == self.pet:
+            worth += 0.8 * self.its_own(what["event"])
+        if sum(text in self.said for text in self.says["did"].get(what["event"], ())) == len(self.says["did"].get(what["event"], ())):
+            worth -= 0.6  # everything there is to say about it has been said lately
         if what["participants"].get("other") is not None:
             worth += 0.5
         felt = max((abs(far) for name, far in what["felt"].items() if self.is_telling(what, name)), default=0.0)
@@ -311,10 +334,18 @@ class Diary:
             worth *= 0.5
         return worth + 0.5 * drawn(self.t["Origin"][WORLD]["seed"], "diary", what["serial"])
 
-    def part_of_day(self, second: int) -> str:
+    def its_own(self, event: str) -> float:
+        """How much more than others it does that, in doublings: below 0 when it is less. What others do is known by country."""
+        if event not in self.ordinary or not self.lately:
+            return 0.0
+        return max(-1.0, min(1.5, math.log2((self.lately[event] + 3.0) / (self.ordinary[event] + 3.0))))
+
+    def hour_of(self, second: int) -> int:
         origin, clock = self.t["Origin"][WORLD], self.t["Clock"][WORLD]
-        hour = (origin["createdAt"] + clock["localOffset"] + second) % DAY / HOUR
-        return next(name for until, name in self.says["parts"] if hour < until)
+        return (origin["createdAt"] + clock["localOffset"] + second) % DAY // HOUR
+
+    def part_of_day(self, second: int) -> str:
+        return next(name for until, name in self.says["parts"] if self.hour_of(second) < until)
 
     def close_day(self) -> None:
         """Writes down a day that is over: the few things worth it, in the order they came. A day with little in it is a short one."""
@@ -336,6 +367,8 @@ class Diary:
         origin, clock = self.t["Origin"][WORLD], self.t["Clock"][WORLD]
         midnight = self.day * DAY - origin["createdAt"] - clock["localOffset"]
         lines = [(max(midnight, what.get("startSecond") or what["second"]), self.tell(what)) for what in chosen] + self.signs
+        sorts = [" ".join(str(what[key]) for key in ("event", "outcome", "thing", "new")) for what in chosen]
+        sorts += [f"sign {text}" for _, text in self.signs]
         # How it was is only worth a word when that isn't how it usually is.
         unusual = {name: seconds / (HOUR + self.usual.get(name, 0.0)) for name, seconds in self.showed.items() if seconds >= 3 * HOUR}
         for name in sorted(unusual, key=lambda name: -unusual[name])[:1]:
@@ -357,9 +390,14 @@ class Diary:
             waited = self.says["together"]["waited in vain"] if self.waited else None
             names = self.place_names(self.waited[-1]["place"]) if self.waited else {}
             written.append(self.one_of(waited or self.says["nobody_came"], **names))
-        written += self.habits() if "died" not in self.told and not egg else []
+        if "died" not in self.told and not egg:
+            weekly = self.habits()
+            own = self.habit.new_one(self.day)
+            written += [own] if own else weekly
+            sorts += [f"mark {own}"] if own else []
         if written:
             self.days.append((date_of(self.day).isoformat(), written))
+            self.sorts.append(sorts)
         self.events, self.signs, self.company, self.came = [], [], False, False
         self.waited.clear()
         self.showed.clear()
@@ -377,7 +415,11 @@ class Diary:
         if len(self.days) % 7 != 6:
             return []
         found, says = [], self.says["habits"]
-        mostly = next((event for event, _ in self.did.most_common() if event in says["most"]), None)
+        for event in {*self.lately, *self.did}:
+            self.lately[event] = 0.5 * self.lately[event] + 0.5 * self.did[event] if self.lately[event] else self.did[event]
+        # Not what it did most, as that is much the same for everybody, but what it did more than others do.
+        by_own = sorted((event for event in says["most"] if self.did[event] >= 5), key=lambda e: (-self.its_own(e), e))
+        mostly = by_own[0] if by_own and self.its_own(by_own[0]) >= 0.25 else None
         if mostly:
             found.append(self.one_of(says["most"][mostly]))
         total = sum(self.slept.values())

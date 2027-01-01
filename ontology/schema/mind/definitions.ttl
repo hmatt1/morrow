@@ -135,6 +135,12 @@ life:answeredWithinSeconds a owl:DatatypeProperty ;
     life:unit life:Seconds ; life:moreMeans "a creature can take longer to answer" ;
     rdfs:comment "That it can be taken for a sign, and for how long after it began. Whatever a creature that noticed it begins to do by then is its answer. Nothing says what it is a sign for. Each creature finds that out by what came of its answers, and from watching others give theirs. Without this nobody takes it for a sign of anything." .
 
+life:breedsCustoms a owl:DatatypeProperty ;
+    life:defaultsTo false ;
+    rdfs:domain life:Event ;
+    rdfs:range xsd:boolean ;
+    rdfs:comment "That what a creature does first after this can become a custom: after an action it did or that was done to it has ended, and after a happening it notices has begun." .
+
 life:paysOffWithinSeconds a owl:DatatypeProperty ;
     rdfs:domain life:ActionDefinition ;
     rdfs:range xsd:integer ;
@@ -280,6 +286,23 @@ life:visitHalfLifeDays a owl:DatatypeProperty ;
     rdfs:range xsd:double ;
     life:unit life:Days ; life:moreMeans "it goes on waiting at an old hour for longer" ;
     rdfs:comment "The days in which awaiting somebody at an hour halves when they don't come at it." .
+
+life:custom a owl:ObjectProperty ;
+    rdfs:domain life:TemperDefinition ;
+    rdfs:range life:Pull ;
+    rdfs:comment "How much being in the way of doing something first after what has just been counts for it." .
+
+life:customStep a owl:DatatypeProperty ;
+    rdfs:domain life:TemperDefinition ;
+    rdfs:range xsd:double ;
+    life:unit life:Level ; life:moreMeans "a custom is there after fewer times, and gone after fewer" ;
+    rdfs:comment "How much of what is left to a full custom is gained when that is done first again, and how much of every other custom after the same thing is lost." .
+
+life:customWithinSeconds a owl:DatatypeProperty ;
+    rdfs:domain life:TemperDefinition ;
+    rdfs:range xsd:integer ;
+    life:unit life:Seconds ; life:moreMeans "what is done longer after something still counts as done after it" ;
+    rdfs:comment "How long after something the first thing that a creature decides to do still belongs to it." .
 
 life:boredom a owl:ObjectProperty ;
     rdfs:domain life:TemperDefinition ;

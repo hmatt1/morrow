@@ -25,6 +25,9 @@
     "admitWhen": {
       "@type": "@id"
     },
+    "after": {
+      "@type": "@id"
+    },
     "afterClosing": {
       "@type": "life:AfterClosing"
     },
@@ -190,6 +193,9 @@
     "breeds": {
       "@type": "@id"
     },
+    "breedsCustoms": {
+      "@type": "xsd:boolean"
+    },
     "breedsWhen": {
       "@type": "@id"
     },
@@ -354,6 +360,21 @@
     },
     "curve": {
       "@type": "life:Curve"
+    },
+    "custom": {
+      "@type": "@id"
+    },
+    "customLevel": {
+      "@type": "xsd:double"
+    },
+    "customStep": {
+      "@type": "xsd:double"
+    },
+    "customWithinSeconds": {
+      "@type": "xsd:integer"
+    },
+    "customs": {
+      "@type": "@id"
     },
     "dayOf": {
       "@type": "life:DayOf"
@@ -552,6 +573,9 @@
     },
     "feltSeconds": {
       "@type": "xsd:double"
+    },
+    "firstAfter": {
+      "@type": "@id"
     },
     "firstExperiences": {
       "@type": "@id"
@@ -1096,6 +1120,9 @@
     },
     "of": {
       "@type": "life:RoleOrSelf"
+    },
+    "ofLine": {
+      "@type": "@id"
     },
     "ofOldAge": {
       "@type": "xsd:boolean"

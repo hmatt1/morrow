@@ -492,6 +492,7 @@ class Resolving:
             "endSecond": self.second + takes,
             "sign": intent.get("sign"),
             "signer": intent.get("signer"),
+            "firstAfter": intent.get("firstAfter"),
             "howWell": intent.get("howWell"),
         }
         self.h.write("CurrentActivity", agent, activity)

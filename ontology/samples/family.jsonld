@@ -197,7 +197,7 @@
       "emits": [{ "signal": "life:Signal_WoundCare", "level": 1, "to": "Other", "afterSeconds": 28800 }]
     },
     {
-      "@id": "life:Action_SpoonFeed", "@type": "ActionDefinition",
+      "@id": "life:Action_SpoonFeed", "@type": "ActionDefinition", "breedsCustoms": true,
       "summary": "Somebody feeds it broth from a spoon, a few sips. There is always some, and that little is enough for half a day.",
       "performedBy": "Caretaker", "involves": "Other", "otherIs": "Hatched", "emergency": true, "shortestSeconds": 10, "longestSeconds": 20, "occupiesOther": true,
       "emits": [{ "signal": "life:Signal_Nourishment", "level": 1, "to": "Other" }, { "signal": "life:Signal_Company", "level": 0.6, "to": "Other" }]

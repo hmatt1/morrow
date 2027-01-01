@@ -133,6 +133,8 @@ life:LocalDayField sh:path life:localDay ; sh:datatype xsd:string ; sh:pattern "
 life:HappeningField sh:path life:happening ; sh:class life:HappeningDefinition ; sh:minCount 1 ; sh:maxCount 1 .
 life:StandingsField sh:path life:standings ; sh:class life:Standing .
 life:SignField sh:path life:sign ; sh:class life:ActionDefinition ; sh:maxCount 1 .
+life:FirstAfterField sh:path life:firstAfter ; sh:class life:Event ; sh:maxCount 1 .
+life:BreedsCustomsField sh:path life:breedsCustoms ; sh:datatype xsd:boolean ; sh:maxCount 1 .
 life:SignerField sh:path life:signer ; sh:class life:Someone ; sh:maxCount 1 .
 life:ChannelField sh:path life:channel ; sh:class life:GrowthChannelDefinition ; sh:minCount 1 ; sh:maxCount 1 .
 life:DirectionField sh:path life:direction ; sh:class life:DirectionDefinition ; sh:minCount 1 ; sh:maxCount 1 .
@@ -295,7 +297,7 @@ life:HappeningShape a sh:NodeShape ;
     sh:targetClass life:HappeningDefinition ;
     sh:closed true ;
     sh:ignoredProperties ( rdf:type ) ;
-    sh:property life:SummaryField , life:KeptForField , life:OnlyWhenField , life:ShortestSecondsField , life:LongestSecondsField , life:EmitsField , life:MakesField ;
+    sh:property life:SummaryField , life:KeptForField , life:OnlyWhenField , life:ShortestSecondsField , life:LongestSecondsField , life:EmitsField , life:MakesField , life:BreedsCustomsField ;
     sh:property [ sh:path life:chancePerHour ; sh:datatype xsd:double ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:comesOn ; sh:class life:Occasion ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:reaches ; sh:datatype life:Reach ; sh:minCount 1 ; sh:maxCount 1 ] .

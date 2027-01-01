@@ -120,6 +120,26 @@ shut. In "touch" Moss remembers a little less harm, or it wouldn't be held at al
 
 The promises about families and young aren't checked, because eggs from elsewhere aren't built.
 
+## E. Lives worth watching: where that stands
+
+`uv run morrow apart` asks a blind reader: after one week each of two diaries without names, whose is this other week? Both lived in the same country under the same weather. It goes by words alone. The first week of a life doesn't count.
+The aim is nine in ten.
+
+| | before (8 worlds, 28 days) | with customs and tastes (6 worlds, 42 days) |
+| --- | --- | --- |
+| the same player, other genes | 47%, which is a coin | 69% |
+| the same genes, other players | 84% | 78% |
+| days with something not told for two weeks | 45 to 54% | 50 to 57% |
+| habits that a diary could name | none | 6 to 9 a life |
+| ... that at most one in four others in the same world has | none | 4 to 6 a life |
+
+- **What was missing was in the mind, and not in the texts.** What a pet did first in the morning, in thunder or after being held was drawn anew each time. So there was nothing to tell. Now it gets into the way of it (CHANGES, 5).
+  Among 18 pets in Wind country with the same kind of player there were ten different things done first after being held.
+- The two columns aren't measured in the same way (the days differ), so the 84% and 78% may be the same. Two gentle sorts of players are hardest to tell apart (gentle and caller 57%), and both of them do nearly the same.
+- All pets go with the wind when it gets up, so that is nobody's own.
+- There was a taste for hiding by nerves as well, and the numbers above were measured with it. It was taken out: a very nervous pet hid for 53% of its time and was calmer for it than one of middling nerves. `ordinary.json` was measured with it too, so it has hiding a little too high.
+- Still open: the same few lines for playing and tumbling come back every other day, and a habit is told in nearly the same words each time.
+
 ## How this was measured
 
 - Everything is the real thing, `App` and `Player` in `players.py`, with a different seed for each life. Nothing is averaged before it is lived.

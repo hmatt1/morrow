@@ -9,6 +9,7 @@ from .numbers import DAY, HOUR, MINUTE, exp2
 from .rules import Dimension, Look, Roles, Rules, date_of, local_day
 from .world import Handle
 
+HARDLY_A_CUSTOM = 0.01  # below that it is dropped
 Credit = list[tuple[Any, float]]  # how much was good of it, or bad below 0, for each cue
 
 
@@ -27,6 +28,7 @@ class Learning:
     def run(self) -> None:
         over = [one for one in self.just_ended() if one["participants"].get("doer") == self.me]
         self.grow_weary(over)
+        self.get_into_the_way()
         self.see_things()
         self.get_to_know()
         self.traces: dict[tuple[str, int], dict[str, Any]] = dict(self.t["Traces"][self.me])
@@ -69,6 +71,23 @@ class Learning:
         self.h.write(
             "Weariness", self.me, {"wearinessLevels": dict(sorted(levels.items())), "wearinessSeconds": dict(sorted(seconds.items()))}
         )
+
+    def get_into_the_way(self) -> None:
+        """What it has just begun as the first thing after something is a little more of a custom then, and all else a little less."""
+        doing = self.doing
+        if not doing or doing["startSecond"] != self.start or not doing.get("firstAfter"):
+            return
+        customs, now = dict(self.t["Customs"][self.me]), (doing["firstAfter"], doing["action"])
+        step = self.temper["customStep"]
+        customs.setdefault(now, {"after": now[0], "action": now[1], "customLevel": 0.0})
+        for key, one in list(customs.items()):
+            if key[0] == now[0]:
+                level = one["customLevel"] * (1.0 - step) + (step if key == now else 0.0)
+                if level < HARDLY_A_CUSTOM:
+                    del customs[key]
+                else:
+                    customs[key] = {**one, "customLevel": level}
+        self.h.write("Customs", self.me, customs)
 
     def see_things(self) -> None:
         """Where it last noticed each thing and everybody. What it remembers to be here and sees is gone it no longer looks for."""

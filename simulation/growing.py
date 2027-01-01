@@ -229,6 +229,8 @@ def starting(h: Handle, rules: Rules, second: int) -> None:
         line = line_of(rules, species, home, lambda what: h.chance(me, what))
         genome = founders_genome(species, lambda *about: h.chance(me, "founder", *about), line)
         h.write("Genome", me, genome)
+        if line:
+            h.write("Lineage", me, {**lineage, "ofLine": line["@name"]})
     since = t["Hatching"][me]["hatchedSecond"]
     if since is None and not species["hatchesWhen"]:
         since = second

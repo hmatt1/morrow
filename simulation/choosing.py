@@ -224,7 +224,30 @@ class Mind:
                 level += (1.0 - level) * self.temper["boredomStep"]
         return level
 
-    def inclination(self, e: Entry, roles: Roles, sign: tuple[str, int] | None = None) -> float:
+    def first_after(self) -> str | None:
+        """What it would do its next thing after, if that is something customs grow from and it has begun nothing since (section 10)."""
+        since, found = self.second - self.temper["customWithinSeconds"], []
+        doing = self.t["CurrentActivity"][self.me]
+        began = doing["startSecond"] if doing else since
+        for one in reversed(self.h.singleton("Occurrences").values()):
+            if one["second"] < since:
+                break
+            roles = one["participants"]
+            if one.get("startSecond") is None or self.me not in (roles.get("doer"), roles.get("other")):
+                continue
+            if self.book[one["event"]]["@class"] != "ActionDefinition":
+                continue
+            if roles["doer"] == self.me:
+                began = max(began, one["startSecond"])
+            if self.book[one["event"]]["breedsCustoms"]:
+                found.append((one["second"], one["serial"], one["event"]))
+        for serial, one in self.h.singleton("HappeningsUnderWay").items():
+            if one.get("happensIn") in (None, self.here) and self.book[one["happening"]]["breedsCustoms"]:
+                found.append((one["startSecond"], serial, one["happening"]))
+        second, _, event = max(found, default=(-1, 0, None))
+        return event if event and second >= max(since, began) else None
+
+    def inclination(self, e: Entry, roles: Roles, sign: tuple[str, int] | None = None, first_after: str | None = None) -> float:
         """How much it is drawn to do something, leaving chance aside."""
         look, rules, me = self.look, self.rules, self.me
         seen = {**roles, "place": roles.get("place") or self.here}
@@ -261,6 +284,8 @@ class Mind:
                 if "Answer" in d.credits:
                     bored *= 1.0 - max(0.0, look.expects_of_answer(me, d, e["@name"], *sign))
         total -= self.pull("boredom") * bored
+        if first_after and (custom := self.t["Customs"][me].get((first_after, e["@name"]))):
+            total += self.pull("custom") * custom["customLevel"]
         if e["effort"]:
             total -= e["effort"] * look.product(rules.factors(e["effortScaledBy"]), me, seen)
         return total
@@ -280,10 +305,11 @@ class Mind:
         Luck is drawn twice: for each action among all it could be done with, and then among the actions, each with the best of these. So
         ten things to sniff at make sniffing no likelier than one does."""
         sign, noise = self.sign(), self.pull("noise")
+        first_after = None if sign else self.first_after()
         of_each: dict[str, Any] = {}
         for e, roles, seconds in self.candidates():
             about = [roles.get(role) or 0 for role in ("other", "thing", "tool", "place")]
-            drawn_to = self.inclination(e, roles, sign)
+            drawn_to = self.inclination(e, roles, sign, first_after)
             luck = gumbel(self.h.chance(self.me, "chooses", e["@name"], *about)) if noise else 0.0
             key = (drawn_to + noise * luck, about)
             if e["@name"] not in of_each or key > of_each[e["@name"]][0]:
@@ -306,6 +332,7 @@ class Mind:
             "settleSecond": self.second + self.rules.world["intentSettlesAfterSeconds"] + seconds,
             "sign": sign[0] if sign else None,
             "signer": sign[1] if sign else None,
+            "firstAfter": first_after,
         }
 
 

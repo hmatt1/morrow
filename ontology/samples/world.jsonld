@@ -3,11 +3,12 @@
   "@graph": [
     {
       "@id": "life:Temper_Morrow", "@type": "TemperDefinition",
-      "summary": "It avoids what went wrong before, more so when it expects little of others, and tries what it has never done as far as it is curious. It knows a thing after a quarter of an hour, and has half forgotten it after two weeks.",
+      "summary": "It avoids what went wrong before, more so when it expects little of others, and tries what it has never done as far as it is curious. It knows a thing after a quarter of an hour, and has half forgotten it after two weeks. What it did first after something a few times it does again.",
       "caution": { "weight": 2, "scaledBy": [{ "quantity": "life:Trait_Trustfulness", "inverted": true }] },
       "curiosity": { "weight": 0.6, "scaledBy": [{ "quantity": "life:Trait_Curiosity" }] },
       "boredom": { "weight": 0.8 },
       "noise": { "weight": 0.25 },
+      "custom": { "weight": 1.8 }, "customStep": 0.35, "customWithinSeconds": 600,
       "boredomStep": 0.4, "boredomHalfLifeHours": 3,
       "halfKnownAfterHours": 0.1, "newAgainHalfLifeDays": 14, "kindsKnownShare": 0.8, "watchedKnownShare": 0.5,
       "visitStep": 0.3, "visitHalfLifeDays": 5, "comingLastsSeconds": 60, "contentForHours": 3
@@ -162,13 +163,13 @@
       "makes": [{ "madeKind": "life:ThingKind_Minnow", "goesTo": "Place", "at": "Start", "howMany": 3 }]
     },
     {
-      "@id": "life:Happening_Rain", "@type": "HappeningDefinition",
+      "@id": "life:Happening_Rain", "@type": "HappeningDefinition", "breedsCustoms": true,
       "summary": "Rain for one to five hours, about every other day, wherever the sky is open. In deep winter it is snow.",
       "chancePerHour": 0.03, "shortestSeconds": 3600, "longestSeconds": 18000, "reaches": "World",
       "emits": [{ "signal": "life:Signal_Rain", "level": 0.5, "to": "Places" }]
     },
     {
-      "@id": "life:Happening_Thunder", "@type": "HappeningDefinition",
+      "@id": "life:Happening_Thunder", "@type": "HappeningDefinition", "breedsCustoms": true,
       "summary": "A thunderstorm with a downpour, for up to twenty minutes. It never comes in deep winter.",
       "onlyWhen": [{ "quantity": "life:Signal_Winter", "below": 0.5 }],
       "chancePerHour": 0.01, "shortestSeconds": 120, "longestSeconds": 1200, "reaches": "World",

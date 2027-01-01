@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 import time
 from pathlib import Path
@@ -119,6 +120,19 @@ def alive(args: argparse.Namespace) -> None:
     run_alive(args.players, args.lives, args.days, args.threads, args.date, args.seed, args.home)
 
 
+def apart(args: argparse.Namespace) -> None:
+    from .watching import run_apart
+
+    run_apart(args.worlds, args.days, args.threads, args.seed, args.players)
+
+
+def ordinary(args: argparse.Namespace) -> None:
+    from .diary import ORDINARY
+    from .watching import measure_ordinary
+
+    ORDINARY.write_text(json.dumps(measure_ordinary(args.lives, args.days, args.threads), indent=2) + "\n", encoding="utf-8", newline="\n")
+
+
 def golden(args: argparse.Namespace) -> None:
     from .golden import check, write
 
@@ -177,6 +191,18 @@ def main() -> int:
     how.add_argument("--seed", type=int, default=1)
     how.add_argument("--date", default="2026-05-15")
     how.add_argument("--home", help="the kind of home, such as tide")
+
+    read = command("apart", apart, "Have a blind reader tell diaries apart, and see how alike the days of a life are.")
+    read.add_argument("--players", nargs="*", default=["gentle", "playful", "cuddler", "trainer", "caller"], help=players)
+    read.add_argument("--worlds", type=int, default=10)
+    read.add_argument("--days", type=int, default=28)
+    read.add_argument("--threads", type=int, default=0)
+    read.add_argument("--seed", type=int, default=1)
+
+    usual = command("ordinary", ordinary, "Measure what an ordinary pet does in a week, which a diary goes by. After rules change.")
+    usual.add_argument("--lives", type=int, default=6, help="in each country")
+    usual.add_argument("--days", type=int, default=28)
+    usual.add_argument("--threads", type=int, default=0)
 
     told = command("stories", stories, "Live the stories of the ontology with many seeds and see whether they come about.")
     told.add_argument("names", nargs="*", help="such as blanket. Without any, all of them")

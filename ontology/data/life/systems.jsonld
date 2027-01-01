@@ -6,9 +6,9 @@
       "summary": "Gives whoever has just begun its starting levels and its body, and whoever lives already what newer rules add. A founder's genome is drawn, and its egg is as far along as one that has lain there for a while. A child's comes from its pairing. Whoever has nothing to wait for has hatched.",
       "systemStatus": "Planned", "phase": "Boundary", "order": 20, "runsFor": "life:Creature", "during": "Both",
       "sourcePath": "Sources/LifeSimulation/Starting.swift",
-      "reads": ["life:Origin", "life:Clock", "life:CreatureKind", "life:Lineage", "life:Beginning", "life:Identity", "life:Pairings", "life:Whereabouts"],
+      "reads": ["life:Origin", "life:Clock", "life:CreatureKind", "life:Beginning", "life:Identity", "life:Pairings", "life:Whereabouts"],
       "sees": ["life:Whereabouts", "life:PartOfHome", "life:HomeKind"],
-      "writes": ["life:Genome", "life:Hatching", "life:StateLevels", "life:TraitLevels", "life:Scaffolds", "life:Body"], "usesChance": true
+      "writes": ["life:Lineage", "life:Genome", "life:Hatching", "life:StateLevels", "life:TraitLevels", "life:Scaffolds", "life:Body"], "usesChance": true
     },
     {
       "@id": "life:System_Dying", "@type": "System",

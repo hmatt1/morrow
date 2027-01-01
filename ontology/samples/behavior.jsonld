@@ -118,7 +118,7 @@
       ]
     },
     {
-      "@id": "life:Action_Cuddle", "@type": "ActionDefinition",
+      "@id": "life:Action_Cuddle", "@type": "ActionDefinition", "breedsCustoms": true,
       "summary": "Somebody comes near, and it lets them hold it. Only a creature that badly fears them turns away.",
       "performedBy": "Caretaker", "involves": "Other", "otherIs": "Hatched", "shortestSeconds": 5, "longestSeconds": 1800, "occupiesOther": true,
       "declinedWhen": [{ "expects": "life:Dimension_Comforting", "about": "Doer", "below": -0.6 }],
@@ -177,7 +177,7 @@
       "emits": [{ "signal": "life:Signal_Cover", "level": 1, "to": "Other" }, { "signal": "life:Signal_BodyHeat", "level": 1, "to": "Other" }]
     },
     {
-      "@id": "life:Action_PlayCatch", "@type": "ActionDefinition",
+      "@id": "life:Action_PlayCatch", "@type": "ActionDefinition", "breedsCustoms": true,
       "summary": "Somebody rolls something to it, and it chases that. The better the throws, the more fun it is.",
       "performedBy": "Caretaker", "involves": ["Other", "Thing"], "otherIs": "Hatched", "needsAffordance": "life:Affordance_Rollable",
       "shortestSeconds": 10, "longestSeconds": 900, "occupiesOther": true,
@@ -205,7 +205,7 @@
       "hopes": [{ "seeks": "life:Dimension_Nourishing", "from": "Thing" }, { "seeks": "life:Dimension_Fun", "from": "Thing" }]
     },
     {
-      "@id": "life:Action_Sleep", "@type": "ActionDefinition",
+      "@id": "life:Action_Sleep", "@type": "ActionDefinition", "breedsCustoms": true,
       "summary": "It goes to where it sleeps best and sleeps until it is rested: at night, by day, or some of both, as it runs in its family. It notices little meanwhile, but wakes when it gets cold, very hungry or frightened.",
       "performedBy": "Creature", "involves": "Place", "shortestSeconds": 1200, "longestSeconds": 36000, "dullsNoticing": 0.9, "effort": 2.6,
       "onlyWhen": [{ "quantity": "life:State_Tiredness", "atLeast": 0.2 }],
@@ -268,6 +268,7 @@
       "summary": "It lies there and looks about. Nothing comes of it, and whoever is weak or old does hardly anything else.",
       "performedBy": "Creature", "shortestSeconds": 300, "longestSeconds": 2400, "staysInside": true,
       "appeal": [
+        { "weight": 2.5, "scaledBy": [{ "quantity": "life:Gene_NoveltySeeking", "inverted": true }, { "quantity": "life:Gene_NoveltySeeking", "inverted": true }, { "quantity": "life:Gene_NoveltySeeking", "inverted": true }, { "quantity": "life:Gene_NoveltySeeking", "inverted": true }] },
         { "weight": 0.3 }, { "weight": 1.5, "scaledBy": [{ "quantity": "life:State_Verve", "curve": "Saturating", "inverted": true }] },
         { "weight": 0.3, "scaledBy": [{ "quantity": "life:Signal_Daylight", "curve": "Steep" }] }
       ]
@@ -284,7 +285,7 @@
         { "signal": "life:Signal_Company", "level": 1, "to": "Other" },
         { "signal": "life:Signal_Cover", "level": 0.3, "to": "Other" }, { "signal": "life:Signal_BodyHeat", "level": 0.5, "to": "Other" }
       ],
-      "appeal": [{ "weight": 0.4, "scaledBy": [{ "quantity": "life:State_Company", "inverted": true }] }],
+      "appeal": [{ "weight": 2.5, "scaledBy": [{ "quantity": "life:Gene_Sociability", "curve": "Steep" }, { "quantity": "life:Gene_Sociability", "curve": "Steep" }] }, { "weight": 0.4, "scaledBy": [{ "quantity": "life:State_Company", "inverted": true }] }],
       "hopes": [{ "seeks": "life:Dimension_Comforting", "from": "Other" }]
     },
     {
@@ -371,7 +372,7 @@
       "moves": { "what": "DoerToPlace", "at": "Start" },
       "durationScaledBy": [{ "quantity": "life:State_Verve", "curve": "Saturating" }],
       "emits": [{ "signal": "life:Signal_Novelty", "level": 0.5, "to": "Doer", "scaledBy": [{ "newness": "Place" }] }],
-      "appeal": [{ "weight": 0.3, "scaledBy": [{ "quantity": "life:Trait_Curiosity" }] }, { "weight": 0.8, "scaledBy": [{ "quantity": "life:Trait_Curiosity" }, { "newness": "Place" }] }]
+      "appeal": [{ "weight": 0.4, "scaledBy": [{ "quantity": "life:Gene_BodyGrowth" }] }, { "weight": 0.3, "scaledBy": [{ "quantity": "life:Trait_Curiosity" }] }, { "weight": 0.8, "scaledBy": [{ "quantity": "life:Trait_Curiosity" }, { "newness": "Place" }] }]
     },
     {
       "@id": "life:Action_SeekShelter", "@type": "ActionDefinition",
@@ -399,7 +400,7 @@
       "performedBy": "Creature", "placeNeedsAffordance": "life:Affordance_Shallow", "shortestSeconds": 60, "longestSeconds": 600, "effort": 1.2, "effortScaledBy": [{ "quantity": "life:State_Verve", "curve": "Saturating", "inverted": true }],
       "durationScaledBy": [{ "quantity": "life:State_Verve", "curve": "Saturating" }],
       "emits": [{ "signal": "life:Signal_Exertion", "level": 0.4, "to": "Doer" }, { "signal": "life:Signal_Frolic", "level": 0.15, "to": "Doer" }],
-      "appeal": [{ "weight": 0.2, "scaledBy": [{ "quantity": "life:State_Energy" }, { "quantity": "life:Trait_Curiosity" }] }],
+      "appeal": [{ "weight": 2, "scaledBy": [{ "quantity": "life:Gene_Webbing", "curve": "Steep" }] }, { "weight": 0.2, "scaledBy": [{ "quantity": "life:State_Energy" }, { "quantity": "life:Trait_Curiosity" }] }],
       "hopes": [{ "seeks": "life:Dimension_Fun" }]
     },
     {
@@ -413,7 +414,7 @@
         { "signal": "life:Signal_Novelty", "level": 0.6, "to": "Doer", "scaledBy": [{ "newness": "Thing" }] },
         { "signal": "life:Signal_Startle", "level": 1, "to": "Thing" }
       ],
-      "appeal": [{ "weight": 0.3, "scaledBy": [{ "quantity": "life:Trait_Curiosity" }] }],
+      "appeal": [{ "weight": 2.5, "scaledBy": [{ "quantity": "life:Gene_NoveltySeeking", "curve": "Steep" }, { "quantity": "life:Gene_NoveltySeeking", "curve": "Steep" }] }, { "weight": 0.3, "scaledBy": [{ "quantity": "life:Trait_Curiosity" }] }],
       "hopes": [{ "seeks": "life:Dimension_Fun", "from": "Thing" }]
     },
     {
@@ -426,7 +427,8 @@
         { "signal": "life:Signal_Exertion", "level": 0.4, "to": "Doer" },
         { "signal": "life:Signal_RoughPlay", "level": 1, "to": "Thing" }
       ],
-      "hopes": [{ "seeks": "life:Dimension_Fun", "from": "Thing" }]
+      "hopes": [{ "seeks": "life:Dimension_Fun", "from": "Thing" }],
+      "appeal": [{ "weight": 2.5, "scaledBy": [{ "quantity": "life:Gene_MuscleGrowth", "curve": "Steep" }, { "quantity": "life:Gene_MuscleGrowth", "curve": "Steep" }] }]
     },
     {
       "@id": "life:Action_Hop", "@type": "ActionDefinition",
@@ -438,6 +440,7 @@
         { "signal": "life:Signal_AirTime", "level": 0.6, "to": "Doer" }
       ],
       "appeal": [
+        { "weight": 0.15, "scaledBy": [{ "quantity": "life:Gene_BodyGrowth", "inverted": true }] },
         { "weight": 0.2, "scaledBy": [{ "quantity": "life:State_Energy" }, { "quantity": "life:State_Tiredness", "inverted": true }] }
       ],
       "hopes": [{ "seeks": "life:Dimension_Fun" }]
@@ -454,7 +457,7 @@
         { "signal": "life:Signal_Exertion", "level": 0.5, "to": "Doer" },
         { "signal": "life:Signal_Balancing", "level": 0.6, "to": "Doer" }
       ],
-      "appeal": [{ "weight": 0.2, "scaledBy": [{ "quantity": "life:Trait_Curiosity" }] }],
+      "appeal": [{ "weight": 2.5, "scaledBy": [{ "quantity": "life:Gene_Nimbleness", "curve": "Steep" }, { "quantity": "life:Gene_Nimbleness", "curve": "Steep" }] }, { "weight": 0.2, "scaledBy": [{ "quantity": "life:Trait_Curiosity" }] }],
       "hopes": [{ "seeks": "life:Dimension_Fun", "from": "Thing" }]
     },
     {

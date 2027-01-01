@@ -11,6 +11,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
+from .growing import founders_genome, line_of
 from .numbers import DAY, HOUR, MINUTE, drawn
 from .receiving import Receiving
 from .rules import Rules, date_of, local_day
@@ -84,6 +85,12 @@ class App:
             pet = hands.begin_founder(start["species"], first)
             world.t["Hatching"][pet] = {"hatchedSecond": 0, "localDay": today}
             world.changed("Hatching", pet)
+            if start.get("genes"):  # somebody else in the very same world
+                species = rules.book[start["species"]]
+                line = line_of(rules, species, kind["@name"], lambda what, pet=pet: drawn("other genes", start["genes"], seed, pet, what))
+                genome = founders_genome(species, lambda *about, pet=pet: drawn("other genes", start["genes"], seed, pet, *about), line)
+                world.t["Genome"][pet] = genome
+                world.t["Lineage"][pet] = {**world.t["Lineage"][pet], "ofLine": line["@name"] if line else None}
         for thing in start["things"]:
             hands.AddThing({"addsThing": thing, "location": {"inPlace": first}})
         life.advance(1)

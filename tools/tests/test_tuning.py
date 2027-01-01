@@ -39,6 +39,7 @@ FREE = """
     fadesHalfLifeDays kindShare lastingShare watchingShare boredomStep boredomHalfLifeHours weight howMany hours creditHalfLifeHours
     uneventful additionsPerPassing founderMean founderSpread joinsAt leaningCounts mutationChance mutationSize
     acquaintancesKept halfKnownAfterHours newAgainHalfLifeDays kindsKnownShare watchedKnownShare visitStep visitHalfLifeDays
+    customStep customWithinSeconds
     comingLastsSeconds contentForHours inVain foundAtDay furtherShare whenNone notWithin mostInWorld leaning turned rolled
     answeredWithinSeconds paysOffWithinSeconds luck mostRivals everyMonths everyHours
     makesUpForHours fullLifeDays moreDays nearDays partnersAtOnce

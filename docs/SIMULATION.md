@@ -479,7 +479,7 @@ A genome is two sets, one from each parent. A set has blocks, at most one varian
     moved in the very second in which they are found comes of the home they were moved to, and whoever is inside a thing or held by somebody then of
     the one that those are in.
   - What the line gives in `foundsWith` takes the place of the same block of its species, whole. All else is its species'.
-  - Which line it was is saved nowhere: nothing ever asks, and whoever descends from two lines has blocks of both. Nobody asks for a line
+  - Which line it was is kept in its `Lineage` (`ofLine`), for whoever shows where it comes from. No rule goes by it, and whoever descends from two lines has blocks of both. Nobody asks for a line
     either (Game 13).
 - **Founders.** Each of the two sets is drawn by itself: founderMean + founderSpread x t, t from a triangle on -1 to 1 peaked at 0, clamped.
   So two of one line are plainly of a kind and never the same. Two lines give different addresses, so their parts are matched with nothing:
@@ -940,6 +940,7 @@ and Other. Nothing says which thing.
 How much it is drawn to an action with particular participants, all within reach or remembered:
 
   appeal + sum over drives with a matching hope: a x together(v)
+  + custom x how much of a custom the action is after what has just been
   - caution x the worst bad expectation, of any dimension, among its participants
   + curiosity x u  - boredom x its weariness of the action x (1 - the good it expects of it as an answer)
   - effort
@@ -956,10 +957,16 @@ v are the good expectations of the roles in `from`, if any, of the action itself
 it. To a sign every action has a hope for each dimension that credits an Answer, whether it says so or not: if it doesn't, v is the action
 as an answer alone. An answer of which nothing came speaks against itself: a x its bad expectation is taken off. together(v) = 1 - product of (1 - v), so two comforts beat one but never add past 1. Bad expectations are not multiplied by the drive,
 so hunger never makes a pet refuse food harder. G is a draw keyed by the candidate (-ln(-ln u)), which makes it a weighted choice, not
-always the best. These four are parts of a `TemperDefinition` named by the species, each a `weight` and `scaledBy` factors, so traits set
+always the best. These five are parts of a `TemperDefinition` named by the species, each a `weight` and `scaledBy` factors, so traits set
 them. Weariness of an action goes from w to w + (1 - w) x `boredomStep` each time it ends, and halves every `boredomHalfLifeHours`. An
 unlearned action still happens, from appeal and curiosity. A species without a temper has no mind: it never chooses, expects or learns, and
 has no Character traits. When an action already under way is reconsidered is in section 6. Content must gate asking for comfort on some expectation of the thing.
+
+**Customs.** What a creature does first in the morning, when it thunders or when it has been held soon has a reason in what it did then before. Some events say that customs grow after them (`breedsCustoms`). As it
+decides, what it does something `firstAfter` is the latest of these that is at most `customWithinSeconds` ago, unless it has begun something since or there is a sign to answer: an action it did or that was done to it (from when that ended), or a
+happening under way that is everywhere or where it is (from when that began). Of several in one second it is the one with the highest serial. The intent takes that along, and the activity after it. In the first step of such an activity its custom c (after,
+action) goes to c + (1 - c) x `customStep`, and every other custom after the same event to c x (1 - `customStep`). Below 0.01 it is dropped. Nothing else changes them, so a custom doesn't fade while there is no occasion for it. With whom or what it does that isn't part
+of it. So the first times are chance, taste and what a player made of them, and what came of it stays.
 
 **Nothing much is an action too.** There has to be something that costs nothing and gives nothing, such as lying about, or a creature would always be busy. What takes strength has an `effort` that
 grows as strength fails (`effortScaledBy`), and lasts less long then (`durationScaledBy`). So who is hungry, hurt, ill or old shows it in what it does.
@@ -1285,6 +1292,7 @@ it is in what is written once. This is all of it, and whoever adds something tha
 - the `serial` of a visit: the next ones there are, by `startSecond` and then by `visitKey`
 - a `Sighting` of somebody: none, until it sees them again
 - `Presence` of a caretaker who is somewhere: now
+- `Customs`: none. It gets into new ones
 - `Familiarity` and `visitHours`: none. Everything is new to it once more, and nobody is waited for until they have come a few times
 
 What a save or a friend holds that this version lacks is kept as `Unknown`: its name, the rules it was made under, and its content letter
@@ -1354,7 +1362,7 @@ same gesture, the strongest counts. What a gesture looks like is for whoever dra
 | Identity | Creature, Outsider, Home | key; write-once | Receiving |
 | Pethood | Creature | whether it is a pet; write-once. What that governs is in section 1 | Receiving |
 | PetName | Creature | optional name | Receiving |
-| Lineage | Creature, Outsider | genetic origin; founder, two parents, or missing when unknown; whether it is disputed; write-once | Receiving |
+| Lineage | Creature, Outsider | genetic origin; founder, two parents, or missing when unknown; whether it is disputed; a founder's line; write-once | Receiving, Starting (the line) |
 | LastSeen | Outsider | optional record: name, species, body, visible states and traits when last met; and when that was | Receiving |
 | Passing | Outsider | optional second: when this world heard that it has died, and the local date then | Receiving |
 | Portraits | Creature, Outsider | list by occasion and stage, keptForGood: age, looks; write-once | Portraying, Dying, Receiving (guests) |
@@ -1384,6 +1392,7 @@ same gesture, the strongest counts. What a gesture looks like is for whoever dra
 | Traces | Creature | list, untilEnded | Learning |
 | Sightings | Creature | list by thing or by whom it is of, keepsAtMost, never forgetting Someone | Learning, Resolving |
 | Weariness | Creature | table by action: level, last second | Learning |
+| Customs | Creature | list by what it comes after and what is done then, untilEnded: how much of a custom | Learning |
 | Familiarity | Creature | list by whom or what it knows, keepsAtMost: how well, last second | Learning |
 | Ailments | Creature | list by illness and onset, untilEnded | Sickening, Receiving |
 | LastDays | Creature | since when the end of its life is near, and when its player saw that; both missing until then | Aging, Receiving |

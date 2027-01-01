@@ -3,6 +3,42 @@
 Newest first. Each entry says what changes in the rules (`docs/SIMULATION.md` is the specification, and has all of it), in the data (read from the
 ontology, so nothing to do but read it) and in the code. Where nothing is said of code, none changed. The golden lives are for the newest entry.
 
+## 5. Lives worth watching (January 1)
+
+Sections 7 (Founders) and 10 (Customs) say all of it.
+
+**Starting**
+
+- `Lineage` has a new field `ofLine`, the line of a founder. Starting writes it together with the genome, if there is a line, and leaves what else is in `Lineage` as it is. (`growing.starting`)
+
+**Deciding**
+
+- **Customs.** `Intent` and `Activity` have a new field `firstAfter`, null when there is nothing. It is worked out once as somebody chooses, and is null when there is a sign to answer. (`choosing.first_after`)
+  - s is the second it chooses in, w the temper's `customWithinSeconds`. `began` is `startSecond` of what it is doing, or s - w when it does nothing.
+  - Go through the occurrences back to s - w, that one included. Look only at actions with a `startSecond` in which it is Doer or Other. Of its own, `began` is at least their `startSecond`. Those whose definition has `breedsCustoms` are candidates with (`second`, `serial`).
+  - Each happening under way with `breedsCustoms` that is everywhere or in its place is a candidate with (`startSecond`, serial).
+  - The highest candidate counts if its second is at least max(s - w, `began`).
+- How much it is drawn to an action is, after the boredom has been taken off and before the effort is, more by the pull `custom` x `customLevel` of its custom (`firstAfter`, action), if it has one.
+- The intent keeps it, and so does the activity that comes of it. (`acting.begin`)
+
+**Learning**
+
+- New component `Customs`, a list by `after` and `action` with `customLevel`. Right after weariness: if what it is doing has `startSecond` at the start of this step and a `firstAfter`, every custom after the same event goes to level x (1 - `customStep`), and that of this action (from 0 if there was none) has
+  `customStep` added after that. Below 0.01 it is dropped. (`learning.get_into_the_way`)
+
+**Data**
+
+- The temper has `custom`, `customStep` and `customWithinSeconds`; actions and happenings have `breedsCustoms`. Thirteen of them have it set.
+- **Tastes:** twelve actions have one more pull in `appeal`, by a gene. So two in the same place at the same time don't do the same. Order matters for the last bit: read the list as it is exported.
+
+**The diary** (only for whoever tells it; no life goes by it)
+
+- It tells what has become a custom, with since when that is so, and now and then that it is so again: `marks.py`, and `marks`, `does` and `since` in `texts.json`.
+- What is told of a day goes by how much more of something a pet does than is usual in its country (`data/ordinary.json`, measured with `morrow ordinary`), and so does the line about its week.
+- Somebody without a name yet is "somebody" in its own diary.
+
+**Stories:** a happening that is under way as a story begins has `participants`, if empty. Both as `app/Life` had asked.
+
 ## 4. An egg in the grass (January 1, joined with main at 2739cd7)
 
 Sections 7 (Eggs) and 11 (An egg in the grass) say all of it. Here is how it is built, and what they leave to be chosen.
