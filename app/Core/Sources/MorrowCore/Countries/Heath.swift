@@ -33,6 +33,8 @@ struct Heath: Scenery {
     /// How hard each vent blows. The last two are the mountain and the bowl, and always the same.
     private(set) var force = [Double](repeating: 1, count: vents.count + 2), sip = SIMD4<Double>(0, 0, 9, 0), calm = SIMD4<Double>(0, 0, 1.1, 0)
     private var nextWave = 0, drip = 0.4, chance: Chance, sparks = Motes(34, fall: -0.16, reach: 6, high: 2.4)
+    /// Whether life says that one of them is getting warm. Nil: it hasn't said anything yet.
+    private var heat: Bool?
     private let crust: Crust
     /// Every ball of steam: where it comes out, and when, how large, from which vent, and which way it leans.
     private let puffs: [(at: F4, when: Float, size: Float, vent: Int, lean: Float)]
@@ -82,10 +84,13 @@ struct Heath: Scenery {
         waves[nextWave % 2] = SIMD4(x, z, 0, 1.25); nextWave += 1; due = (i, length(V3(x - Self.stones[i].x, 0, z - Self.stones[i].y)) / 3.2 + 0.25)
     }
     /// Out from there, and into one of the two nearest stones that isn't warm yet.
-    mutating func happen(at p: V3, way: Double?, _ a: Around) {
-        func off(_ i: Int) -> Double { let s = Self.stones[i]; return (s.x - p.x) * (s.x - p.x) + (s.y - p.z) * (s.y - p.z) }
-        let l = Self.stones.indices.filter { $0 != hot }.sorted { off($0) < off($1) }; go(from: p.x, p.z, to: l[Int(chance.next() * 2)])
+    mutating func happen(at p: V3, way: Double?, _ a: Around) { on(from: p.x, p.z) }
+    private mutating func on(from x: Double, _ z: Double) {
+        func off(_ i: Int) -> Double { let s = Self.stones[i]; return (s.x - x) * (s.x - x) + (s.y - z) * (s.y - z) }
+        let l = Self.stones.indices.filter { $0 != hot }.sorted { off($0) < off($1) }; go(from: x, z, to: l[Int(chance.next() * 2)])
     }
+    /// A stone gets warm by itself: the warmth goes on from where it was. If that was so before anybody looked, it is there already. The land alone is never so warm.
+    mutating func hear(_ signal: String, _ level: Double) { guard signal == "Signal_Heat" else { return }; let now = level > 0.3; if now, heat == false { on(from: Self.stones[hot].x, Self.stones[hot].y) }; heat = now }
     /// Which one is the warm one a finger may say.
     func under(_ near: (V3) -> Double, _ on: Spot?) -> Int? { on.flatMap { o in Self.stones.firstIndex { (o.x - $0.x) * (o.x - $0.x) + (o.z - $0.y) * (o.z - $0.y) < $0.z * $0.z } } }
     mutating func touch(_ thing: Int, _ a: Around) -> Bool { go(from: a.at.x, a.at.z, to: thing); return true }

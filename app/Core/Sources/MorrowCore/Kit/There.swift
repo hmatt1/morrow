@@ -4,8 +4,8 @@
 //
 //   Dwelling.of("marsh")       the list for a country: what each kind of thing looks like there, its water, its weather
 //   Place.there()              all of it as a `Setting`, drawn like one, in every country, whether or not it has a setting of its own
-//   there.tell(goings)         what life says: things, happenings, cycles, and what somebody does with which thing
-//   there.spot(of: id)         where a thing is, so that whoever goes there to eat eats it
+//   world.tell(seen)           what life says: the things that are here, and how much there is of each signal, for the weather and for the country itself
+//   world.thing(id)            where one of them is, so that whoever goes there to eat eats it; world.leap(at: id) makes it get away
 //
 // A country's own animals are in Countries/<Country>There.swift, and its weather is played by Weather.swift.
 import Foundation
@@ -71,7 +71,6 @@ struct Dwelling: Sendable {
 
 /// What the ontology says of all this (Resources/there.json, by tools/there.mjs).
 struct Nature: Decodable, Sendable {
-    struct Gives: Decodable, Sendable { let signal: String, level: Double }
     struct Spot: Decodable, Sendable { let sky, windy: Double, kinds: [String] }
     struct Home: Decodable, Sendable {
         let rain: Double, places: [String: Spot]
@@ -80,23 +79,8 @@ struct Nature: Decodable, Sendable {
         var windy: Double { places.values.map(\.windy).max() ?? 0 }
     }
     /// From how much winter on rain is snow.
-    let winter: Double, happenings: [String: [Gives]], homes: [String: Home]
+    let winter: Double, homes: [String: Home]
     static let all: Nature = Country.read("there")
-}
-
-/// What life says, as far as it is about this.
-public struct Goings: Sendable, Equatable {
-    /// Something that goes on by itself. level: how strong it is, 0 to 1, if life says so, and else it is as strong as the ontology has it.
-    public struct Going: Sendable, Equatable { public var kind, place: String, level: Double?; public init(_ kind: String, place: String = "", level: Double? = nil) { self.kind = kind; self.place = place; self.level = level } }
-    /// Somebody does something with a thing. done: how far along they are, 0 to 1.
-    public struct Deed: Sendable, Equatable { public var action: String, thing: EntityID, done: Double; public init(_ action: String, thing: EntityID, done: Double = 0) { self.action = action; self.thing = thing; self.done = done } }
-    public var things: [Thing] = [], going: [Going] = [], cycles: [String: Double] = [:], deeds: [Deed] = []
-    public init() {}
-
-    /// What each signal comes to, for a country that listens to it: the strongest of what gives it, and the cycles.
-    func signals() -> [String: Double] {
-        var l = cycles; for g in going { for s in Nature.all.happenings[g.kind] ?? [] { l[s.signal] = max(l[s.signal] ?? 0, g.level ?? s.level) } }; return l
-    }
 }
 
 struct There: Scenery {
@@ -108,25 +92,44 @@ struct There: Scenery {
         var home: V3, at: V3, to: V3, from: V3, v = V3.zero, heading = 0.0, pitch = 0.0
         var mood = Mood.comes, age = 0.0, since = 0.0, next = 0.0, chance: Chance
         /// How much is left of it, how much of it is to be seen, and the numbers of its joints.
-        var left = 1.0, shows = 0.0, move = SIMD4<Double>.zero, along = 0.0
+        var left = 1.0, whole = 1.0, shows = 0.0, move = SIMD4<Double>.zero, along = 0.0
     }
     private(set) var all: [Visit] = [], weather: Weather
     let dwelling: Dwelling
     private let land: Land, corners: [String: Place.Corner], blocks: [V3], side: Double
-    private var goings = Goings(), met = false, t = 0.0, rings = [SIMD4<Double>](repeating: [0, 0, 9, 0], count: 8), nextRing = 0, nose = V3.zero
+    /// The places that are in this country. Life tells of all ten at once.
+    private let places: Set<String>
+    private(set) var met = false
+    private var known: Set<String> = [], t = 0.0, rings = [SIMD4<Double>](repeating: [0, 0, 9, 0], count: 8), nextRing = 0, nose = V3.zero
 
-    init(_ d: Dwelling, _ p: Place) { dwelling = d; land = p.land; corners = p.spots; blocks = p.blocks; side = p.side; weather = Weather(d) }
+    init(_ d: Dwelling, _ p: Place) { dwelling = d; land = p.land; corners = p.spots; blocks = p.blocks; side = p.side; weather = Weather(d)
+        let own = Nature.all.homes[d.id].map { Set($0.places.keys) } ?? [], others = Set(Nature.all.homes.values.flatMap(\.places.keys)); places = own.union(Set(p.spots.keys).subtracting(others))
+    }
 
     // What life says.
 
-    mutating func tell(_ g: Goings) {
-        let was = Set(all.map(\.id)); goings = g; weather.tell(g); let here = g.things.filter { $0.heldBy == nil }
-        for t in here where !was.contains(t.id) { if let k = dwelling.guests.firstIndex(where: { $0.kind == t.kind }) { all.append(visit(t, k, new: met)) } }
+    /// anew: nobody has looked for a while, and whoever came meanwhile is there, or gone again.
+    mutating func tell(_ things: [Thing], anew: Bool) {
+        let here = things.filter { $0.heldBy == nil && places.contains($0.place) }; if anew { all.removeAll { v in v.mood == .left || v.mood == .goes || !here.contains { $0.id == v.id } } }
+        for t in here { if let i = all.firstIndex(where: { $0.id == t.id }) { all[i].whole = t.states["State_Intact"] ?? 1 } else if let k = dwelling.guests.firstIndex(where: { $0.kind == t.kind }) { all.append(visit(t, k, new: !anew)) } }
         for i in all.indices where all[i].mood != .left && all[i].mood != .goes && !here.contains(where: { $0.id == all[i].id }) { var v = all[i]; go(&v); all[i] = v }
         met = true
     }
+    /// How much there is here of each signal: of what there is now, and nothing of what there was. In the same order every time.
+    mutating func signals(_ s: Seen) -> [(String, Double)] {
+        let now = Set(s.cycles.keys).union(s.happenings.filter { $0.place.isEmpty || places.contains($0.place) }.flatMap(\.gives.keys)).union(s.heard.filter { places.contains($0.key) }.flatMap(\.value.keys)), all = now.union(known); known = now
+        return all.sorted().map { n in (n, places.reduce(s.level(n, in: "")) { max($0, s.level(n, in: $1)) }) }
+    }
+    mutating func hear(_ signal: String, _ level: Double) { weather.hear(signal, level) }
+    /// As if nobody had told anything.
+    mutating func clear() { all = []; weather = Weather(dwelling); met = false; known = []; for i in rings.indices { rings[i].w = 0 } }
+
+    private func there(_ thing: EntityID) -> Visit? { all.first { $0.id == thing && $0.mood != .left && $0.mood != .goes } }
     /// Where it is, if it is there: to eat it, to look at it, or to leap at it.
-    func spot(of thing: EntityID) -> Spot? { all.first { $0.id == thing && $0.mood != .left }.map { Spot($0.at.x, $0.at.z) } }
+    func laid(_ thing: EntityID) -> Laid? { there(thing).map { let g = dwelling.guests[$0.kind]; return Laid(id: $0.id, kind: g.kind, at: $0.at, turn: Turn(axis: V3(0, 1, 0), angle: $0.heading), size: g.size) } }
+    func sits(_ thing: EntityID) -> Bool { there(thing)?.mood == .stays }
+    /// Whether nobody would stand there.
+    func deep(_ x: Double, _ z: Double) -> Bool { dwelling.water(x, z).map { $0 - land.y(x, z) > 0.18 } ?? false }
     /// What lies on the ground or stands on it, for the plants there to make way: x, z, how wide.
     var presses: [V3] { !dwelling.grows ? [] : all.filter { [.lies, .built, .basks, .hops].contains(dwelling.guests[$0.kind].living) && $0.mood != .goes && $0.shows > 0.3 }.map { V3($0.at.x, $0.at.z, dwelling.guests[$0.kind].size * 1.5 + 0.06) } }
     /// Somebody leaps at it. It is never there any more when they land.
@@ -136,7 +139,7 @@ struct There: Scenery {
 
     private func visit(_ thing: Thing, _ k: Int, new: Bool) -> Visit {
         var r = Chance(UInt32(truncatingIfNeeded: thing.id &* 2_654_435_761) ^ 77); _ = r.next(); let g = dwelling.guests[k], home = place(g, thing.place, &r)
-        var v = Visit(id: thing.id, kind: k, place: thing.place, home: home, at: home, to: home, from: home, chance: r); v.heading = v.chance.next(0, 6.283); v.next = v.chance.next(1, 4); v.along = v.chance.next(0, 9)
+        var v = Visit(id: thing.id, kind: k, place: thing.place, home: home, at: home, to: home, from: home, chance: r); v.heading = v.chance.next(0, 6.283); v.next = v.chance.next(1, 4); v.along = v.chance.next(0, 9); v.whole = thing.states["State_Intact"] ?? 1; if !new { v.left = v.whole }
         // Who was there before anybody looked is there, and doesn't arrive.
         guard new else { v.mood = .stays; v.shows = 1; v.age = 99; v.since = 99; if g.living == .blooms { v.move.w = 1 }; return v }
         switch g.living {
@@ -169,11 +172,11 @@ struct There: Scenery {
     mutating func step(_ a: Around) {
         t += a.dt; for i in rings.indices { rings[i].z += a.dt }; weather.step(a, land, dwelling); nose = a.at + V3(sin(a.heading), 0, cos(a.heading)) * a.nose
         for i in all.indices {
-            var v = all[i]; let g = dwelling.guests[v.kind], deed = goings.deeds.first { $0.thing == v.id }, near = length(V3(nose.x - v.at.x, 0, nose.z - v.at.z)); v.age += a.dt; v.since += a.dt
-            // Somebody leaps at it, or comes running: that is the same to it.
-            if v.mood == .stays, near < (deed?.action == "Action_ChaseOff" ? 0.8 : a.speed > 0.35 ? 0.34 : 0) { flee(&v) }
+            var v = all[i]; let g = dwelling.guests[v.kind], near = length(V3(nose.x - v.at.x, 0, nose.z - v.at.z)); v.age += a.dt; v.since += a.dt
+            // Somebody who comes running is the same to it as somebody who leaps.
+            if v.mood == .stays, a.speed > 0.35, near < 0.34 { flee(&v) }
             switch g.living {
-            case .lies: lie(&v, g, a, deed)
+            case .lies: lie(&v, g, a)
             case .flies: fly(&v, g, a)
             case .swims: swim(&v, g, a)
             case .hops: hop(&v, g, a)
@@ -210,12 +213,12 @@ struct There: Scenery {
     private func ground(_ p: V3, _ g: Guest) -> V3 { V3(p.x, max(land.y(p.x, p.z), dwelling.water(p.x, p.z) ?? -99) + g.high, p.z) }
     private func look(_ v: inout Visit, _ d: V3, _ quick: Double, _ dt: Double) { guard d.x * d.x + d.z * d.z > 1e-6 else { return }; let want = atan2(d.x, d.z); v.heading += atan2(sin(want - v.heading), cos(want - v.heading)) * (1 - exp(-quick * dt)) }
 
-    private func lie(_ v: inout Visit, _ g: Guest, _ a: Around, _ d: Goings.Deed?) {
+    private func lie(_ v: inout Visit, _ g: Guest, _ a: Around) {
         if v.mood == .left { v.left = max(0, v.left - a.dt * 1.6); v.shows = 1 - smooth(60, 64, v.since); v.at.y = v.home.y - 0.1 * smooth(58, 64, v.since); return }
         v.shows = min(1, v.shows + a.dt * 5); if v.mood == .comes {
             let s = v.since, h = !g.falls ? 0 : s < 0.55 ? 1.5 * (1 - (s / 0.55) * (s / 0.55)) : s < 0.85 ? 0.16 * sin((s - 0.55) / 0.3 * .pi) : 0; v.at.y = v.home.y + h; v.pitch = h * 2; if s > 0.9 { begin(&v, .stays); v.at.y = v.home.y; v.pitch = 0 }
         }
-        if let d, d.action == "Action_Eat" || d.action == "Action_Feed" { v.left = min(v.left, 1 - 0.85 * clamp(d.done)) }
+        v.left = toward(v.left, v.whole, 3, a.dt) // as much of it as life says is left
     }
     private mutating func fly(_ v: inout Visit, _ g: Guest, _ a: Around) {
         let dt = a.dt, w = a.wind.at(v.at.x, v.at.z); v.shows = v.mood == .goes ? 1 - smooth(5, 8, length(v.at - v.from)) : 1
@@ -313,10 +316,6 @@ extension Place {
         for g in d.guests { each(g.mesh, There.way, shadow: g.living == .swims ? .none : .living, mirrored: g.living != .swims) }
         each(.hoop, There.way); Weather.pieces(d, each); return s
     }
-}
-extension Setting {
-    /// For whoever has the setting and wants to tell it something.
-    var there: There? { get { scenery as? There } set { if let n = newValue { scenery = n } } }
 }
 extension Mesh {
     /// A ring on the water, of paper.

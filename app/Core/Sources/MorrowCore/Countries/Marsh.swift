@@ -21,10 +21,11 @@ struct Marsh: Scenery {
     }
     private(set) var flowers: [Flower], lights: Lights, motes = Motes(16, fall: 0.01, reach: 6, high: 2.2), rings = Rings()
     /// How long the lights still gather because somebody called them, and until the next ring where somebody walks or drinks.
-    private var gather = 0.0, drip = 0.4, ball: V3?, still = false
+    private var gather = 0.0, drip = 0.4, ball: V3?, still = false, out = false
 
-    /// Somebody has called the lights, and they come.
-    var gathers: Bool { gather > 0 }
+    /// Somebody has called the lights, or life says that they are out, and they come.
+    var gathers: Bool { gather > 0 || out }
+    mutating func hear(_ signal: String, _ level: Double) { if signal == "Signal_Fireflies" { out = level > 0.1 } }
 
     init(_ flowers: [Flower], _ chance: inout Chance) { self.flowers = flowers; lights = Lights(34, size: 0.026, speed: 1.3, &chance) }
 
@@ -40,7 +41,7 @@ struct Marsh: Scenery {
             let home = stride(from: i, to: lights.list.count, by: n).filter { length(lights.list[$0].p - f.top) < 1 }.count; f.lit += (min(1, Double(home) / 2) * f.open - f.lit) * (1 - exp(-dt * 2))
             let w = a.wind.at(f.top.x, f.top.z), k = Double(i); f.turn = Flower.turned(f.rest + V3(0.03 * sin(a.t * 0.8 + k) + w.z * 0.25, 0, 0.03 * sin(a.t * 0.7 + k * 2) - w.x * 0.25)); flowers[i] = f
         }
-        let all = flowers, s = a.size, called = gather > 0
+        let all = flowers, s = a.size, called = gathers
         lights.step(a, goal: { i in
             let home = all[i % n]
             // One of them is always there, whatever happens.

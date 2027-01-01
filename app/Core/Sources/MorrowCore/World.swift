@@ -52,6 +52,9 @@ public struct World: Sendable {
     private(set) var hour: Double, t = 0.0, wind: Wind
     @Boxed private(set) var follow = Follow()
     private var setting: Setting?
+    /// What comes here and goes, and the weather (Kit/There.swift), and the country under this sky.
+    @Boxed private var there: There
+    @Boxed private var under: (mark: SIMD3<Int>, country: Country?) = (.zero, nil)
     private var tracks: Tracks, planting: Planting, first = true, chance = Chance(7)
     @Boxed private var moment: Moment? = nil
     @Boxed private var cast = Cast()
@@ -63,7 +66,7 @@ public struct World: Sendable {
 
     public init(_ place: Place, hour: Double = 0) {
         _place = Boxed(wrappedValue: place); self.hour = hour; wantedHour = hour
-        wind = Wind(place.country.wind); tracks = place.tracks; planting = place.planting
+        _there = Boxed(wrappedValue: There(.of(place.country.id), place)); wind = Wind(place.country.wind); tracks = place.tracks; planting = place.planting
         if place.setting == nil { air = Air() }; cloth = place.line.map { Cloth(from: $0.0, to: $0.1) }
         setting = place.setting; follow.over *= setting?.over ?? 1; _ = tracks.taken() // as it is from the beginning the graphics card has it already
     }
@@ -94,6 +97,16 @@ public struct World: Sendable {
     /// It is that hour at once.
     mutating func at(_ h: Double) { hour = h; wantedHour = h }
     public var eye: Eye { follow.eye }
+    /// What life says of this country: which things are here, and how much there is of each signal. anew: nobody has looked for a while, so nothing arrives, it is there.
+    mutating func tell(_ s: Seen, anew: Bool = false) { let first = anew || !there.met; there.tell(s.things, anew: first); for (n, l) in there.signals(s) { hear(n, l) }; if first { there.settle() } }
+    /// One of those things, if it is to be seen, whether it sits still, and somebody who leaps at it.
+    func thing(_ id: EntityID) -> Laid? { there.laid(id) }
+    func sits(_ id: EntityID) -> Bool { there.sits(id) }
+    mutating func leap(at id: EntityID) { there.leap(at: id) }
+    /// Where somebody stands who wants to be so far off something: not in deep water, and not in a stone.
+    func beside(_ p: V3, _ way: V3, _ far: Double) -> Spot { var f = far; while f < far + 3, there.deep(p.x + way.x * f, p.z + way.z * f) { f += 0.1 }; let q = free(p.x + way.x * f, p.z + way.z * f, 0.2); return Spot(q.x, q.z) }
+    /// As on any day: nothing has come, and there is no weather.
+    mutating func plain() { there.clear() }
     /// For a picture of another breadth.
     mutating func fit(_ aspect: Double) { follow.fit(aspect) }
 
@@ -108,7 +121,8 @@ public struct World: Sendable {
         if c.hangs, let l = place.line { let q = follow.seen((l.0 + l.1) / 2), w = wind.at(l.0.x, l.0.z); if q.far > 0, q.x > -0.3, q.x < 1.3 { cloth?.step(dt, wind: (w.x * 9, w.z * 9 + 0.6 * sin(t * 1.7))) } }
         follow.look(c.lens, drift: calm ? 0 : 0.14); follow.pitch += setting?.tilt ?? 0
         follow.step(dt, .init(at: c.focus, speed: c.speed, heading: c.heading), place.land, near: c.lens.near, side: c.lens.side, instant: first); first = false; follow.move(c.lens.aside)
-        let a = around(dt); setting?.scenery.step(a)
+        let a = around(dt); setting?.scenery.step(a); there.step(a)
+        for g in there.weather.gusts { wind.gust(x: g.x, z: g.z, dx: g.dx, dz: g.dz, power: g.power) }; for p in there.presses { tracks.press(p.x, p.y, p.z, 1) }
         for t in setting?.scenery.tread() ?? [] { switch t { case .wear(let way, let r): tracks.wear(way, r); case .press(let x, let z, let r, let how): tracks.press(x, z, r, how); case .forget: tracks.forget() } }
     }
     /// The country's word was said so long ago, by the clock.
@@ -125,10 +139,10 @@ public struct World: Sendable {
     /// What goes on there that whoever lives there may notice: a line, somewhere to look, and an echo.
     var news: String? { setting?.scenery.news }
     var sounds: Own { (setting?.scenery as? any Sounding)?.sounds ?? Own() }
-    var sight: V3? { setting?.scenery.sight }
+    var sight: V3? { setting?.scenery.sight ?? there.sight }
     var echo: Echo.Stand? { setting?.scenery.echo }
     /// What life says of this country: a signal of the ontology, and how much of it there is, 0 to 1.
-    public mutating func hear(_ signal: String, _ level: Double) { setting?.scenery.hear(signal, level) }
+    public mutating func hear(_ signal: String, _ level: Double) { setting?.scenery.hear(signal, level); there.hear(signal, level) }
     /// Where one of the ontology's places is now.
     func spot(_ place: String) -> Place.Corner? { setting?.scenery.spot(place) ?? self.place.spots[place] }
     /// Something of the country's own that lies under a finger, and what comes of touching it: whether its word was said by that.
@@ -148,12 +162,14 @@ public struct World: Sendable {
     /// What is to be drawn now, for a picture of this breadth over its height.
     public mutating func picture(_ aspect: Double) -> Picture {
         if moment == nil { follow.fit(aspect) }
-        if colors?.hour != hour { colors = (hour, place.country.at(hour)) }
+        let sky = there.weather; if sky.mark != under.mark { under = (sky.mark, sky.mark == .zero ? nil : sky.over(place.country)); colors = nil }
+        if colors?.hour != hour { colors = (hour, (under.country ?? place.country).at(hour)) }
         var p = Picture(); things(&p); light(&p.frame); shadows(&p); own(&p); return p
     }
     // In parts, so that none of them needs much room for itself: see Boxed.swift.
     private mutating func own(_ p: inout Picture) {
-        let a = around(), c = place.country, m = moment; p.setting = setting?.draw(a, c, m, &p.frame); guard cast.stone, let e = echo else { return }
+        let a = around(), c = under.country ?? place.country, m = moment; p.setting = setting?.draw(a, c, m, &p.frame)
+        if m == nil { var d = Setting.Drawn(); there.tell(a, c, &d, &p.frame); p.guests = d }; guard cast.stone, let e = echo else { return }
         var stone = p.frame; stone.statue = four(c.color(e.lit, hour), 1); stone.statue2 = four(c.color(e.dim, hour), 0.88); p.setting?.other = stone
     }
     private mutating func things(_ p: inout Picture) {

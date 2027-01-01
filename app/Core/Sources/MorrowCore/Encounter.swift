@@ -55,7 +55,7 @@ public struct Encounter: Sendable {
 
     /// bodies: whoever has been grown already. `needs` says who is still missing.
     public init(_ world: World, _ seen: Seen, kept: Kept = Kept(), words: Words = .all, bodies: [EntityID: Outer] = [:]) {
-        worlds = [world]; self.words = words; telling = Telling(kept); self.seen = seen; clock = Double(seen.now); gather(); _ = telling.chapter(who, touched: false); resume()
+        worlds = [world]; self.words = words; telling = Telling(kept); self.seen = seen; clock = Double(seen.now); self.world.tell(seen, anew: true); gather(); _ = telling.chapter(who, touched: false); resume()
         for i in actors.indices { begin(i) }; for (id, o) in bodies { grown(o, for: id) }
     }
     /// What is left of the last time the country's word was said, after nobody has looked for a while.
@@ -109,7 +109,7 @@ public struct Encounter: Sendable {
     // Life says.
 
     public mutating func tell(_ s: Seen) {
-        let was = who, before = seen.now; seen = s; if abs(clock - Double(s.now)) > 2 { clock = Double(s.now) }; let b = who; if s.now - before > 30 { resume() }
+        let was = who, before = seen.now; seen = s; if abs(clock - Double(s.now)) > 2 { clock = Double(s.now) }; let b = who; world.tell(s, anew: s.now - before > 30); if s.now - before > 30 { resume() }
         if let o = s.outcomes.last, o.end == .completed, s.now - o.at < 2, Self.comes.contains(o.action) || o.action == "Action_Tumble" || o.action == "Action_PlayCatch" { pleased = t }
         if let a = b?.activity, a.answers != nil, a.id != actors.first?.doing { feelings.append(.answered) }
         gather(); _ = telling.chapter(b, touched: false); if b?.id != was?.id { touched = false; near = 0; echoes = [] }
@@ -182,7 +182,7 @@ public struct Encounter: Sendable {
             let q = world.free(x, z, 0.5); return Goal(x: q.x, z: q.z, near: 0.1, run: false, face: place.face)
         }
         let place = world.spot(b.place) ?? world.spot("PlaceKind_Clearing")!; var goal: Goal?; actors[i].lay = V3(place.x, 0, place.z)
-        if let a, let j = partner(i, b) {
+        if let w = wild(b) { goal = beside(w, i, b) } else if let a, let j = partner(i, b) {
             // With somebody: whoever does it goes there, and the other one waits and looks.
             if a.doer == b.id {
                 let o = self.place(actors[j]), dx = from.x - o.x, dz = from.z - o.z, l = max(0.01, (dx * dx + dz * dz).squareRoot()), far = (actors[j].figure?.front ?? 0.5) * 0.6 + (actors[i].figure?.reach ?? 0.5), q = world.free(o.x + dx / l * far, o.z + dz / l * far, 0.2)
@@ -206,6 +206,21 @@ public struct Encounter: Sendable {
     private func slant(_ b: Being) -> Double { (world.spot(b.place)?.side ?? world.place.side) + 0.2 }
     /// Who else of those who are there is in what somebody does.
     private func partner(_ i: Int, _ b: Being) -> Int? { b.activity.flatMap { a in actors.firstIndex { $0.id == (a.doer == b.id ? a.other : a.doer) } }.flatMap { $0 == i ? nil : $0 } }
+    /// What has come there by itself and somebody does something with: berries, a butterfly. Of guests nobody here knows what they mean.
+    private func wild(_ b: Being) -> Laid? { b.activity.flatMap { a in a.doer == b.id && !guests.contains { $0.id == b.id } ? a.thing : nil }.flatMap { world.thing($0) } }
+    /// So near that its nose is there, or as far off as one leaps, and from the bank of any water. Whoever eats doesn't do it with their back to us.
+    private func beside(_ w: Laid, _ i: Int, _ b: Being) -> Goal {
+        let p = place(actors[i]), d = V3(p.x - w.at.x, 0, p.z - w.at.z), l = length(d), y = world.spot(b.place)?.side ?? world.place.side, us = V3(sin(y), 0, cos(y)); var way = l > 0.01 ? d / l : V3(0, 0, 1)
+        if b.activity?.action == "Action_Eat", dot(way, us) > 0.1 { let s = V3(us.z, 0, -us.x); way = normalize(s * (dot(way, s) < 0 ? -1 : 1) - us * 0.25) }
+        let q = world.beside(w.at, way, (actors[i].figure?.reach ?? 0.5) + (b.activity?.action == Self.leaps ? 0.9 : 0)); return Goal(x: q.x, z: q.z, near: 0.1, run: false, face: atan2(w.at.x - q.x, w.at.z - q.z))
+    }
+    private static let leaps = "Action_ChaseOff"
+    /// It goes after that if it has moved. Whoever wants to leap holds still first, and then it is gone; once it sits again, it is crept up to again.
+    private mutating func follow(_ w: Laid, _ i: Int, _ b: Being) {
+        guard let f = actors[i].figure, !f.going, let id = w.id else { return }; if !world.sits(id) { actors[i].figure!.turn(atan2(w.at.x - f.at.x, w.at.z - f.at.z)); return }
+        let g = beside(w, i, b); if length(V3(g.x - f.at.x, 0, g.z - f.at.z)) > 0.35 { begin(i); return }
+        guard b.activity?.action == Self.leaps, actors[i].since ?? 0 > 1.5 else { return }; let d = V3(f.at.x - w.at.x, 0, f.at.z - w.at.z), q = world.beside(w.at, d / max(length(d), 0.01), 0.3); world.leap(at: id); actors[i].figure!.go(q.x, q.z, speed: 2.6, near: 0.1, face: nil)
+    }
     private mutating func send(_ i: Int) { if let g = actors[i].goal { actors[i].figure?.go(g.x, g.z, quick: g.run, near: g.near, face: g.face) } else { actors[i].figure?.stop() } }
 
     // A picture.
@@ -252,6 +267,7 @@ public struct Encounter: Sendable {
             let p = things[k].at, d = length(V3(p.x - f.at.x, 0, p.z - f.at.z)), touch = max(0.35, f.front + 0.12)
             if d > touch { actors[i].figure!.go(p.x, p.z, quick: true, near: touch * 0.9, face: nil) } else if rolls.x * rolls.x + rolls.z * rolls.z < 0.5 { rolls = V3(sin(f.heading + 0.5) * 2.6, 2.2, cos(f.heading + 0.5) * 2.6) }
         } else if let c = cue(b) { actors[i].figure!.follow(c); if actors[i].doing != b.activity?.id { actors[i].doing = b.activity?.id; actors[i].since = nil }; actors[i].since = (actors[i].since ?? 0) + dt; return
+        } else if out, let w = wild(b) { follow(w, i, b)
         } else if out, !f.going {
             // Whoever wanders stands for a moment where they have come to, and then goes on, for as long as life lets them.
             // And the place itself may have moved, as the warm stone does. Whoever sleeps stays where they are.
@@ -267,7 +283,8 @@ public struct Encounter: Sendable {
         if me { s.touched = touched; s.listening = listening; s.breaking = telling.breaking }
         s.cue = cue(b); s.other = s.cue == nil ? j.flatMap { actors[$0].figure?.head } : nil; s.see = s.cue.map { s.touched || s.listening ? world.eye.at : $0.see } ?? s.other ?? (s.touched || s.listening || awaited || Self.comes.contains(a) || b.activity?.doer == Seen.caretaker ? world.eye.at : world.sight)
         // What it is done with: the very thing that life says, or what has just been given and lies before it.
-        s.thing = b.activity?.thing.flatMap { id in things.first { $0.id == id } } ?? (me ? given?.thing : nil)
+        s.thing = b.activity?.thing.flatMap { id in things.first { $0.id == id } } ?? wild(b) ?? (me ? given?.thing : nil)
+        if s.cue == nil, s.other == nil, !s.touched, !s.listening, let w = wild(b) { s.see = w.at }
         s.blocks = world.place.blocks + actors.enumerated().filter { $0.offset != i && $0.offset != j && (s.cue == nil || beside?.cues[$0.element.id] == nil) }.compactMap { $0.element.figure.map { V3($0.at.x, $0.at.z, $0.room) } }
         return s
     }
@@ -369,7 +386,7 @@ public struct Encounter: Sendable {
     /// flowers too if that is what there is, and with so much of its lower edge covered, 0 to 1.
     public func portrait(_ action: String?, place: String, hour: Double, aspect: Double, body: Outer? = nil, alone: Bool = false, signs: [String] = [], low: Double? = nil) -> (Picture, [Figure.Part]) {
         guard var b = who else { return (Picture(), []) }
-        var s = self; s.beside = nil; s.world.at(hour); s.world.fit(aspect); s.touched = false; s.said = nil; s.given = nil; s.near = -1; s.aside = 0; s.round = 0; s.wordsReach = 0; s.handOpen = false; s.actors = []; s.echoes = []; s.world.nearer(alone ? 0.9 : low == nil ? 0.72 : signs.isEmpty && action == nil && b.death == nil ? 0.8 : 1)
+        var s = self; s.beside = nil; s.world.plain(); s.world.at(hour); s.world.fit(aspect); s.touched = false; s.said = nil; s.given = nil; s.near = -1; s.aside = 0; s.round = 0; s.wordsReach = 0; s.handOpen = false; s.actors = []; s.echoes = []; s.world.nearer(alone ? 0.9 : low == nil ? 0.72 : signs.isEmpty && action == nil && b.death == nil ? 0.8 : 1)
         b.place = place; b.activity = action.map { Activity(id: abs($0.hashed), action: $0, doer: b.id, began: seen.now, ends: seen.now + 99) }; b.signs = signs; if low == nil { b.death = nil; b.hatched = b.hatched ?? 0 }; s.low = low; s.telling = Telling(low == nil ? Kept() : telling.kept); s.chance = Chance(UInt32((action ?? place).hashed))
         let p = s.world.spot(place) ?? s.world.spot("PlaceKind_Clearing")!
         if alone { // what there is to be seen of it: the blanket on its bough, the water and not its bank, and else the place itself

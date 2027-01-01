@@ -1,42 +1,5 @@
 {
  "winter": 0.5,
- "happenings": {
-  "Happening_Gusts": [
-   { "signal": "Signal_Gust", "level": 0.8 }
-  ],
-  "Happening_LightsComeOut": [
-   { "signal": "Signal_Fireflies", "level": 0.8 }
-  ],
-  "Happening_ThirdVoice": [
-   { "signal": "Signal_Echo", "level": 0.8 }
-  ],
-  "Happening_SkyLights": [
-   { "signal": "Signal_SkyLights", "level": 0.9 }
-  ],
-  "Happening_ShaftOfLight": [
-   { "signal": "Signal_Sunshaft", "level": 0.9 }
-  ],
-  "Happening_StoneWarms": [
-   { "signal": "Signal_Heat", "level": 0.5 }
-  ],
-  "Happening_AfternoonRain": [
-   { "signal": "Signal_WarmRain", "level": 0.8 }
-  ],
-  "Happening_DesertRain": [
-   { "signal": "Signal_WarmRain", "level": 0.8 },
-   { "signal": "Signal_WarmRain", "level": 1 }
-  ],
-  "Happening_CloudRises": [
-   { "signal": "Signal_Cloud", "level": 0.9 }
-  ],
-  "Happening_Rain": [
-   { "signal": "Signal_Rain", "level": 0.5 }
-  ],
-  "Happening_Thunder": [
-   { "signal": "Signal_Thunderclap", "level": 1 },
-   { "signal": "Signal_Rain", "level": 1 }
-  ]
- },
  "homes": {
   "wind": {
    "rain": 1,
