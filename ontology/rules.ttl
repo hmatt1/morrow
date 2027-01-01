@@ -55,7 +55,7 @@ life:Game7 a life:Rule ;
 
 life:Game8 a life:Rule ;
     life:group life:Game ; life:number 8 ;
-    life:statement "A pet's egg comes only from play with a friend's pet, when both have come to like each other. There is no other way to get one." ;
+    life:statement "Whoever has no pet and no egg can find an egg in the grass: at the very beginning, and again once nobody lives with them any more. Every other egg comes only from play with a friend's pet, when both have come to like each other. There is no other way to get one." ;
     life:enforcedBy "Shape" , "Check" .
 
 life:Game9 a life:Rule ;

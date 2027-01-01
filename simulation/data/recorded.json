@@ -3,5 +3,7 @@
   "two-in-winter": {"player": "playful", "seed": 11, "date": "2026-12-19", "days": 2, "pets": 2},
   "nobody-comes": {"player": "nobody", "seed": 3, "date": "2026-08-20", "days": 4, "pets": 1},
   "called-by-the-sea": {"player": "caller", "seed": 5, "date": "2026-07-10", "days": 2, "pets": 2, "home": "tide"},
-  "rain-in-the-desert": {"player": "caller", "seed": 8, "date": "2026-10-03", "days": 2, "pets": 1, "home": "bones"}
+  "rain-in-the-desert": {"player": "caller", "seed": 8, "date": "2026-10-03", "days": 2, "pets": 1, "home": "bones"},
+  "egg-in-the-grass": {"player": "gentle", "seed": 3, "date": "2026-06-10", "days": 2, "finds": true},
+  "goodbye-and-another-egg": {"player": "gentle", "seed": 2, "days": 7, "story": "goodbye", "again": true}
 }

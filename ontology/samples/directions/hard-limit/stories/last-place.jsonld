@@ -103,7 +103,7 @@
     { "@id": "life:OtherCottage", "@type": "Home", "homeKind": "life:HomeKind_Cottage", "key": "alder/1/9" },
     { "@id": "life:OtherRoom", "@type": "Place", "placeKind": "life:PlaceKind_Room", "home": "life:OtherCottage" },
     {
-      "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
+      "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": -86400, "hatchedSecond": 0,
       "whereabouts": { "inPlace": "life:Room" }, "key": "alder/1/5",
       "impressions": [
         {
@@ -113,11 +113,11 @@
       ]
     },
     {
-      "@id": "life:Moss", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
+      "@id": "life:Moss", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": -86400, "hatchedSecond": 0,
       "whereabouts": { "inPlace": "life:Room" }, "key": "alder/1/6"
     },
     {
-      "@id": "life:Fern", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
+      "@id": "life:Fern", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": -86400, "hatchedSecond": 0,
       "whereabouts": { "inPlace": "life:OtherRoom" }, "key": "alder/1/12"
     },
     { "@id": "life:Bramble", "@type": "Outsider", "key": "birch/1/5", "geneticOrigin": "birch/1/5", "descent": { "foundedIn": "birch" } },

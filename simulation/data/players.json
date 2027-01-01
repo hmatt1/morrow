@@ -3,6 +3,9 @@
   "start": {
     "home": "HomeKind_Wind",
     "under": "Affordance_Sheltering",
+    "warms": { "act": "Action_WarmEgg", "minutes": 12 },
+    "anotherAfterDays": 3,
+    "anotherAtHour": 17,
     "species": "Species_Morrow",
     "things": ["ThingKind_Ball", "ThingKind_Blanket", "ThingKind_CardboardBox"],
     "names": ["Pip", "Moss", "Wren", "Fern", "Linnet", "Sorrel", "Nix", "Rue"]

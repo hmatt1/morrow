@@ -484,7 +484,7 @@ A_STORY = """{
     { "@id": "life:Clearing", "@type": "Place", "placeKind": "life:PlaceKind_Clearing", "home": "life:Wilds" },
     { "@id": "life:Drum", "@type": "Thing", "thingKind": "life:ThingKind_Drum", "whereabouts": { "inPlace": "life:Clearing" } },
     {
-      "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
+      "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": -86400, "hatchedSecond": 0,
       "whereabouts": { "inPlace": "life:Clearing" }
     }
   ]

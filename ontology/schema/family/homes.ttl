@@ -28,6 +28,11 @@ life:opensPassages a owl:ObjectProperty ;
     rdfs:range life:OpeningPassage ;
     rdfs:comment "How the places a new one opens with hang together, each two at most once. Without any there is no passage, and whoever lives there goes from each place to any other. More can be added." .
 
+life:eggLiesIn a owl:ObjectProperty ;
+    rdfs:domain life:HomeKindDefinition ;
+    rdfs:range life:PlaceKindDefinition ;
+    rdfs:comment "Which of its places an egg lies in when somebody who has no pet finds one in such a home. Without it none is ever found there." .
+
 life:OpeningPassage a owl:Class ;
     rdfs:subClassOf life:Part ;
     rdfs:comment "A passage between two of the places a new home opens with. It is made with them, as open as its kind startsOpen." .

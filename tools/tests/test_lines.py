@@ -249,7 +249,7 @@ def another_line(c: Copy) -> None:
         "Line_Colossus",
         "LineDefinition",
         ofSpecies="life:Species_Morrow",
-        foundIn="life:HomeKind_Cottage",
+        foundIn="life:HomeKind_Wind",
         foundsWith=[{"block": "life:Block_Frame", "foundsAlleles": frame}],
     )
 

@@ -642,7 +642,6 @@ life:FoundShape a sh:NodeShape ;
     sh:targetClass life:Found ;
     sh:closed true ;
     sh:ignoredProperties ( rdf:type ) ;
-    sh:property life:LocationField ;
     sh:property [ sh:path life:founds ; sh:class life:SpeciesDefinition ; sh:minCount 1 ; sh:maxCount 1 ] .
 
 life:EstablishHomeShape a sh:NodeShape ;

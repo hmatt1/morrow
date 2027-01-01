@@ -27,7 +27,7 @@
     { "@id": "life:PipsWilds", "@type": "Home", "homeKind": "life:HomeKind_Wind", "key": "alder/1/2" },
     { "@id": "life:PipsClearing", "@type": "Place", "placeKind": "life:PlaceKind_Clearing", "home": "life:PipsWilds" },
     {
-      "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
+      "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": -86400, "hatchedSecond": 0,
       "whereabouts": { "inPlace": "life:PipsClearing" }, "key": "alder/1/5"
     },
     { "@id": "life:BrambleAbroad", "@type": "Outsider", "key": "birch/1/5", "geneticOrigin": "birch/1/5", "descent": { "foundedIn": "birch" } },
@@ -76,7 +76,7 @@
     { "@id": "life:BramblesWilds", "@type": "Home", "homeKind": "life:HomeKind_Wind", "key": "birch/1/2" },
     { "@id": "life:BramblesDen", "@type": "Place", "placeKind": "life:PlaceKind_Den", "home": "life:BramblesWilds" },
     {
-      "@id": "life:Bramble", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
+      "@id": "life:Bramble", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": -86400, "hatchedSecond": 0,
       "whereabouts": { "inPlace": "life:BramblesDen" }, "key": "birch/1/5"
     },
     { "@id": "life:PipAbroad", "@type": "Outsider", "key": "alder/1/5", "geneticOrigin": "alder/1/5", "descent": { "foundedIn": "alder" } },

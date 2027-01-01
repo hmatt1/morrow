@@ -62,12 +62,19 @@ class Diary:
         self.signs_given: dict[int, tuple[str, int]] = {}  # by what it did: the sign that was an answer to, and who gave it
         self.bed: str | None = None
         self.day = self.today()
+        self.was_egg = self.is_egg()
+        if self.was_egg:
+            kind = self.t["PlaceKind"][life.world.place_of(pet)]
+            self.signs.append((life.now or 0, self.one_of(self.says["egg"]["found"], **self.place_names(kind))))
         life.watchers.append(self.watch)
         self.watch(life)
 
     def today(self) -> int:
         origin, clock = self.t["Origin"][WORLD], self.t["Clock"][WORLD]
         return (origin["createdAt"] + (self.life.now or 0) + clock["localOffset"]) // DAY
+
+    def is_egg(self) -> bool:
+        return self.t["Hatching"][self.pet]["hatchedSecond"] is None
 
     # ---- Watching ----
 
@@ -122,6 +129,8 @@ class Diary:
         before = self.began.pop(one["serial"], seen)
         a_part = me in (roles.get("doer"), roles.get("other"), *(roles.get("rivals") or ()))
         happening = self.book[one["event"]]["@class"] == "HappeningDefinition"
+        if happening and self.is_egg():
+            return  # an egg sees nothing of that
         here = self.life.world.place_of(me)
         if not a_part and not (happening and one.get("happensIn") in (None, here)):
             return
@@ -171,8 +180,9 @@ class Diary:
             if hatched is not None and stage["countsFrom"] == "Hatching" and now - hatched >= seconds_in(stage["startsAtDay"]):
                 ends = stage["endsAtDay"]
                 if (ends is None or now - hatched < seconds_in(ends)) and stage["@name"] != self.stage:
-                    self.stage = stage["@name"]
-                    self.signs.append((now, self.one_of(self.says["grown"].get(stage["@name"], [stage["summary"]]))))
+                    first, self.stage = self.stage is None and self.was_egg, stage["@name"]
+                    says = self.says["egg"]["hatches"] if first else self.says["grown"].get(stage["@name"], [stage["summary"]])
+                    self.signs.append((now, self.one_of(says)))
         if self.t["LastDays"][self.pet]["nearSecond"] is not None and "near" not in self.told:
             self.told["near"] = now
             sign = self.book[self.life.rules.old_age[self.t["CreatureKind"][self.pet]]["warningSign"][0]]
@@ -338,13 +348,16 @@ class Diary:
             now = self.part_of_day(min(second, (self.life.now or 0) - 1))
             written.append(f"{now}: {text}" if now != part else text)
             part = now
-        if not chosen and not self.signs and "died" not in self.told:
+        egg = self.is_egg()
+        if egg and not written:
+            written.append(self.one_of(self.says["egg"]["waits"]))
+        if not egg and not chosen and not self.signs and "died" not in self.told:
             written.append(self.one_of(self.says["quiet"]))
-        if not self.company and people and "died" not in self.told:
+        if not egg and not self.company and people and "died" not in self.told:
             waited = self.says["together"]["waited in vain"] if self.waited else None
             names = self.place_names(self.waited[-1]["place"]) if self.waited else {}
             written.append(self.one_of(waited or self.says["nobody_came"], **names))
-        written += self.habits() if "died" not in self.told else []
+        written += self.habits() if "died" not in self.told and not egg else []
         if written:
             self.days.append((date_of(self.day).isoformat(), written))
         self.events, self.signs, self.company, self.came = [], [], False, False

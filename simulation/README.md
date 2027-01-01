@@ -10,9 +10,9 @@ Another `--seed` is another pet with another life. The same seed is always the v
 
 | To | Do |
 | :--- | :--- |
-| Read a life | `uv run morrow live --days 14 --player gentle --seed 7` |
+| Read a life, from the egg on | `uv run morrow live --days 14 --player gentle --seed 7` |
 | See who can look after it | `uv run morrow live --help`, or `data/players.json` |
-| Have several pets, in another home, in winter | add `--pets 3 --home snow --date 2026-12-20` |
+| Choose the country, or have several pets, in winter | add `--pets 3 --home snow --date 2026-12-20` |
 | Watch one day minute by minute, with the numbers | `uv run morrow watch --day 20 --player gentle --seed 7` |
 | See whether the promises of `docs/NUMBERS.md` hold | `uv run morrow many --lives 20` |
 | See what pets of some players do all day | `uv run morrow many --players gentle playful --lives 20 --days 40` |

@@ -59,7 +59,14 @@ life:bodyLimits a owl:ObjectProperty ;
 life:hatchesWhen a owl:ObjectProperty ;
     rdfs:domain life:SpeciesDefinition ;
     rdfs:range life:Test ;
-    rdfs:comment "Its eggs hatch once every one of these passes. Without any it has no eggs: whoever begins has hatched as they begin." .
+    rdfs:comment "Its eggs hatch once every one of these passes, those of founders too. A signal counts as it reached the egg through the step that has just ended. Without any it has no eggs: whoever begins has hatched as they begin." .
+
+life:foundAtDay a owl:DatatypeProperty ;
+    rdfs:domain life:SpeciesDefinition ;
+    rdfs:range xsd:double ;
+    life:unit life:Days ; life:moreMeans "a founder's egg is further along when it is found" ;
+    life:defaultsTo 0.0 ;
+    rdfs:comment "How long the egg of a founder has lain there already when somebody finds it. It is as far along as it would be by itself after that time, with nothing that reached it." .
 
 life:travelScaledBy a owl:ObjectProperty ;
     rdfs:domain life:SpeciesDefinition ;

@@ -26,12 +26,12 @@
     { "@id": "life:Clearing", "@type": "Place", "placeKind": "life:PlaceKind_Clearing", "home": "life:Wilds" },
     { "@id": "life:LastApple", "@type": "Thing", "thingKind": "life:ThingKind_Apple", "whereabouts": { "inPlace": "life:Clearing" } },
     {
-      "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
+      "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": -86400, "hatchedSecond": 0,
       "whereabouts": { "inPlace": "life:Clearing" },
       "currentIntent": { "action": "life:Action_Eat", "participants": { "doer": "life:Pip", "thing": "life:LastApple" }, "settleSecond": 172801 }
     },
     {
-      "@id": "life:Moss", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
+      "@id": "life:Moss", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": -86400, "hatchedSecond": 0,
       "whereabouts": { "inPlace": "life:Clearing" },
       "currentIntent": { "action": "life:Action_Eat", "participants": { "doer": "life:Moss", "thing": "life:LastApple" }, "settleSecond": 172801 }
     }

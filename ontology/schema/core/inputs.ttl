@@ -106,7 +106,7 @@ life:GoAway a owl:Class ;
 life:Found a owl:Class ;
     rdfs:subClassOf life:Request ;
     life:recognizedBy life:founds ;
-    rdfs:comment "A founder begins, already hatched. That is only possible in the world's first second: nobody without parents joins a world later. Its home must let it in." .
+    rdfs:comment "Somebody who has no pet finds an egg. It does nothing while any pet lives in this world, in whichever home, an egg included. In which country the egg lies is drawn, and so is who is in it: nothing here can ask for either. A home of that kind is used as it is, and if there is none yet it opens." .
 
 life:EstablishHome a owl:Class ;
     rdfs:subClassOf life:Request ;
@@ -164,7 +164,7 @@ life:addsThing a owl:ObjectProperty ;
     rdfs:comment "The kind of thing that appears." .
 
 life:location a owl:ObjectProperty ;
-    rdfs:domain [ a owl:Class ; owl:unionOf ( life:AddThing life:MoveThing life:Found life:MoveCreature life:ClaimEgg life:ComeHere ) ] ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:AddThing life:MoveThing life:MoveCreature life:ClaimEgg life:ComeHere ) ] ;
     rdfs:range life:Location ;
     rdfs:comment "Where it is put." .
 

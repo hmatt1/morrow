@@ -19,19 +19,19 @@
     { "@id": "life:Meadow", "@type": "Place", "placeKind": "life:PlaceKind_Meadow", "home": "life:Land" },
     { "@id": "life:Herd", "@type": "Population", "livesBy": "life:WayOfLife_Browsing", "whereabouts": { "inPlace": "life:Meadow" } },
     {
-      "@id": "life:Old", "@type": "Cohort", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0, "partOf": "life:Herd",
+      "@id": "life:Old", "@type": "Cohort", "species": "life:Species_Morrow", "beganSecond": -86400, "hatchedSecond": 0, "partOf": "life:Herd",
       "lives": 4, "stateLevels": { "life:State_Energy": 0.1 }
     },
     {
-      "@id": "life:Young", "@type": "Cohort", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0, "partOf": "life:Herd",
+      "@id": "life:Young", "@type": "Cohort", "species": "life:Species_Morrow", "beganSecond": -86400, "hatchedSecond": 0, "partOf": "life:Herd",
       "lives": 7, "stateLevels": { "life:State_Energy": 0.2 }
     },
     {
-      "@id": "life:Hazel", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
+      "@id": "life:Hazel", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": -86400, "hatchedSecond": 0,
       "whereabouts": { "inPlace": "life:Meadow" }, "isPet": false, "partOf": "life:Herd", "stateLevels": { "life:State_Energy": 0.1 }
     },
     {
-      "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
+      "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": -86400, "hatchedSecond": 0,
       "whereabouts": { "inPlace": "life:Meadow" }, "stateLevels": { "life:State_Energy": 0.1 }
     }
   ]

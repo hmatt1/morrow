@@ -3,6 +3,36 @@
 Newest first. Each entry says what changes in the rules (`docs/SIMULATION.md` is the specification, and has all of it), in the data (read from the
 ontology, so nothing to do but read it) and in the code. Where nothing is said of code, none changed. The golden lives are for the newest entry.
 
+## 4. An egg in the grass (January 1, joined with main at 2739cd7)
+
+Sections 7 (Eggs) and 11 (An egg in the grass) say all of it. Here is how it is built, and what they leave to be chosen.
+
+**Receiving**
+
+- **`Found`** has only `founds`. It does nothing while anybody lives there whose `Pethood` isn't false, an egg included. Else: the kinds of home with `eggLiesIn`, by name; u drawn for (System_Receiving, second, world, `country`); the one at floor(u x n). The home of that
+  kind with the lowest id, or one that opens as by EstablishHome (home, places by kind, passages). In it the place of the kind `eggLiesIn` with the lowest id; a home that hasn't got one any more brings nothing. Then the egg gets the next id. If the home doesn't let it in, it is forgotten
+  as before. (`receiving.Found`, `begin_founder`)
+- `beganSecond` is the second minus `foundAtDay` in seconds (the nearest whole one), so it can be negative. `Hatching` stays empty. It is possible at any second, no longer only in the first.
+
+**Starting**
+
+- A founder is an egg like anybody, unless its species has nothing in `hatchesWhen` or `Hatching` is there already (stories, and worlds that are set up). Until now every founder had hatched.
+- **What a day by itself would have brought,** with d the seconds from `beganSecond` to now, for a founder alone:
+  - an egg's states: one step of d seconds of Physiology with no push. Who has hatched already has its states as they begin;
+  - the body: one step of d seconds of Development with no push, sharing (section 7, What competes) and going round included. A window that counts from Hatching is shut; one from Beginning is as open as at the age d / 2. For who has hatched already d goes from `beganSecond` to
+    `hatchedSecond`. Traits stay as they begin. (`growing.after_lying`, `body_after_lying`)
+
+**Committing**
+
+- In a founder's first step, which is the one that starts `foundAtDay` after it began, a window of Beginning that closed at any age up to then closes as well. In the samples there is none.
+
+**Hatching** is as it was: `hatchesWhen` is looked at at the end of a step with the exposures of that step, so `Signal_BodyHeat` counts while somebody is there. What is done with the egg is Interrupted at the same boundary, because its Other is no Egg any more.
+
+**Golden lives** have a new field `begins`. It is a save when the world was set up as those of stories are, and then the inputs go on from there; it is null when a world begins with nothing but its inputs, as in `egg-in-the-grass`. The moments are counted from the last boundary of `begins`. New are `egg-in-the-grass` (found,
+held, hatched) and `goodbye-and-another-egg` (somebody very old dies, and three days later there is an egg in another country).
+
+**For the app.** Ask `Found` in second 0, read where the egg lies, and bring somebody there in the next second. Whoever wants to hold it asks `Action_WarmEgg` and stops as it hatches, or lets it run: it ends by itself.
+
 ## 3. Ten countries (January 1, joined with main at 109a0ac)
 
 **Every list is read in the export's order** (main's `put_in_order`, which Python's book goes through as well). So `orders.json` can go, and every golden life is new.

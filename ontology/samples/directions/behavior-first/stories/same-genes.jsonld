@@ -13,7 +13,7 @@
     { "@id": "life:WestVale", "@type": "Place", "placeKind": "life:PlaceKind_Vale", "home": "life:Land" },
     { "@id": "life:East", "@type": "Population", "livesBy": "life:WayOfLife_Treetops", "whereabouts": { "inPlace": "life:EastVale" } },
     {
-      "@id": "life:EastLives", "@type": "Cohort", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0, "partOf": "life:East",
+      "@id": "life:EastLives", "@type": "Cohort", "species": "life:Species_Morrow", "beganSecond": -86400, "hatchedSecond": 0, "partOf": "life:East",
       "lives": 10,
       "firstSet": {
         "blocks": [
@@ -30,7 +30,7 @@
     },
     { "@id": "life:West", "@type": "Population", "livesBy": "life:WayOfLife_Treetops", "whereabouts": { "inPlace": "life:WestVale" } },
     {
-      "@id": "life:WestLives", "@type": "Cohort", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0, "partOf": "life:West",
+      "@id": "life:WestLives", "@type": "Cohort", "species": "life:Species_Morrow", "beganSecond": -86400, "hatchedSecond": 0, "partOf": "life:West",
       "lives": 10,
       "firstSet": {
         "blocks": [{ "block": "life:Block_Upland", "alleles": [{ "address": "hardiness", "gene": "life:Gene_Hardiness", "level": 1 }] }]

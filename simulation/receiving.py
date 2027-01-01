@@ -8,7 +8,7 @@ from typing import Any
 
 from .feeling import begin_thing
 from .numbers import HOUR
-from .rules import Look, Rules
+from .rules import Look, Rules, seconds_in
 from .world import NOTHING, WORLD, Handle, World
 
 
@@ -175,14 +175,17 @@ class Receiving:
 
     def EstablishHome(self, p: dict[str, Any]) -> None:
         kind = self.book[p["establishes"]]
-        if sum(1 for home in self.h.world.ids("Home") if self.t["HomeKind"][home] == kind["@name"]) >= kind["mostInWorld"]:
-            return
+        if sum(1 for home in self.h.world.ids("Home") if self.t["HomeKind"][home] == kind["@name"]) < kind["mostInWorld"]:
+            self.establish(kind)
+
+    def establish(self, kind: dict[str, Any]) -> int:
         home = self.h.world.bring("Home")
         self.h.write("HomeKind", home, kind["@name"])
         self.h.write("Identity", home, self.key(home))
         places = {place: self.open_place(place, home) for place in kind["opensWith"]}
         for way in kind["opensPassages"]:
             self.join(way["passageKind"], places[way["oneEnd"]], places[way["otherEnd"]])
+        return home
 
     def ChangePolicy(self, p: dict[str, Any]) -> None:
         self.h.write("HomePolicy", p["toHome"], p["newPolicy"])
@@ -195,21 +198,36 @@ class Receiving:
         self.h.write("Whereabouts", who, {"inPlace": p["arrivesIn"]})
 
     def Found(self, p: dict[str, Any]) -> None:
-        if self.h.singleton("Clock")["lastBoundary"] is not None:
-            return  # nobody without parents joins a world after its first second
+        """Whoever has nobody finds an egg, in a country that is drawn (section 11, An egg in the grass)."""
+        if any(self.t["Pethood"][one] is not False for one in self.h.world.alive("Creature")):
+            return
+        kinds = [e for e in self.book.all("HomeKindDefinition") if e["eggLiesIn"]]
+        if not kinds:
+            return
+        kind = kinds[int(self.h.chance(WORLD, "country") * len(kinds))]
+        home = next((one for one in self.h.world.ids("Home") if self.t["HomeKind"][one] == kind["@name"]), None)
+        home = self.establish(kind) if home is None else home
+        lies_in = (one for one in self.h.world.ids("Place") if self.t["PartOfHome"][one] == home)
+        place = next((one for one in lies_in if self.t["PlaceKind"][one] == kind["eggLiesIn"]), None)
+        if place is None:
+            return  # it is a home that has lost that place, or never had it
+        creature = self.begin_founder(p["founds"], place)
+        if not self.lets_in(home):
+            self.h.world.forget(creature)
+
+    def begin_founder(self, kind: str, place: int) -> int:
+        """Somebody without parents begins. Their egg has lain there already for as long as their species says (section 7, Eggs)."""
         creature = self.h.world.bring("Creature")
         key = self.key(creature)
-        self.h.write("CreatureKind", creature, p["founds"])
-        self.h.write("Whereabouts", creature, dict(p["location"]))
-        self.h.write("Beginning", creature, self.second)
+        self.h.write("CreatureKind", creature, kind)
+        self.h.write("Whereabouts", creature, {"inPlace": place})
+        self.h.write("Beginning", creature, self.second - seconds_in(self.book[kind]["foundAtDay"]))
         self.h.write("Identity", creature, key)
         self.h.write(
             "Lineage", creature, {"descent": {"foundedIn": self.t["Origin"][WORLD]["worldKey"]}, "geneticOrigin": key, "disputed": None}
         )
         self.h.write("Pethood", creature, True)
-        home = self.t["PartOfHome"][self.h.place_of(creature)]
-        if not self.lets_in(home):
-            self.h.world.forget(creature)
+        return creature
 
     def lets_in(self, home: int) -> bool:
         """Whether a home's policy passes, with everybody where they have just been put."""

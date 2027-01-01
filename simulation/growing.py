@@ -229,15 +229,44 @@ def starting(h: Handle, rules: Rules, second: int) -> None:
         line = line_of(rules, species, home, lambda what: h.chance(me, what))
         genome = founders_genome(species, lambda *about: h.chance(me, "founder", *about), line)
         h.write("Genome", me, genome)
-    hatched = is_founder or not species["hatchesWhen"]
-    if hatched and t["Hatching"][me]["hatchedSecond"] is None:
+    since = t["Hatching"][me]["hatchedSecond"]
+    if since is None and not species["hatchesWhen"]:
+        since = second
         day = date_of(local_day(h.singleton("Origin"), h.singleton("Clock")["localOffset"], second)).isoformat()
         h.write("Hatching", me, {"hatchedSecond": second, "localDay": day})
-    h.write("StateLevels", me, starting_states(rules.book, species, "Hatched" if hatched else "Egg"))
+    # How long a founder's egg had lain there by itself when it was found, or until it hatched.
+    lain = (second if since is None else since) - t["Beginning"][me] if is_founder else 0
+    states = starting_states(rules.book, species, "Egg" if since is None else "Hatched")
+    h.write("StateLevels", me, after_lying(rules, states, lain) if since is None else states)
     h.write("TraitLevels", me, starting_traits(rules.book, species))
     scaffolds, body = begun_body(rules, species, genome, origin)
+    if lain and body:
+        body = body_after_lying(rules, genome, scaffolds["scaffolds"], body, lain)
     h.write("Scaffolds", me, scaffolds)
     h.write("Body", me, body)
+
+
+def after_lying(rules: Rules, levels: dict[str, float], seconds: int) -> dict[str, float]:
+    """The states of an egg that has lain there by itself: one single step in which nothing pushed (section 7, Eggs)."""
+    states = rules.states
+    return {
+        name: clamp(move(x, states[name].rest, states[name].half, 0.0, seconds, states[name].step(seconds)[0]))
+        for name, x in levels.items()
+    }
+
+
+def body_after_lying(
+    rules: Rules, genome: dict[str, Any], scaffolds: dict[str, Any], body: dict[PartKey, dict[str, Any]], seconds: int
+) -> dict[PartKey, dict[str, Any]]:
+    """And its body after that step. Only what develops from the beginning on can have moved: nothing has hatched yet."""
+    book, goals = rules.book, sprouts_of(rules.book, genome, scaffolds)
+    growing = [(key, channels_of(book, part, goals[key[0]][key[1]]["inheritedLevels"]), False) for key, part in body.items()]
+
+    def open_for(quality: str) -> float:
+        window = book[book[quality]["developsDuring"]]
+        return rules.plasticity(window, seconds / 2.0) if window["countsFrom"] == "Beginning" else 0.0
+
+    return grown_parts(rules, body, growing, lambda key, quality: 0.0, open_for, seconds)
 
 
 # ---- Development ----
@@ -288,6 +317,11 @@ def grown_traits(rules: Rules, look: Look, me: int, found: Pushes, seconds: int)
     return after
 
 
+def channels_of(book: Book, part: dict[str, Any], levels: dict[str, float]) -> list[tuple[str, float, float, bool]]:
+    """Each channel of a part with what it grows toward, its half-life in seconds and whether it goes round."""
+    return [(c, levels[c], book[c]["halfLifeHours"] * HOUR, goes_round(book, c)) for c in part["measures"]]
+
+
 def still_growing(look: Look, me: int) -> list[tuple[PartKey, list[tuple[str, float, float, bool]], bool]]:
     """What in a body can still change: of each part its channels that aren't settled, each with what it grows toward, how fast, and whether
     it goes round, and whether the part is still to go some way. It stays so until something more is settled."""
@@ -299,10 +333,7 @@ def still_growing(look: Look, me: int) -> list[tuple[PartKey, list[tuple[str, fl
     goals = sprouts_of(book, look.t["Genome"][me], look.t["Scaffolds"][me]["scaffolds"])
     found = []
     for key, part in body.items():
-        levels = goals[key[0]][key[1]]["inheritedLevels"]
-        channels = [
-            (c, levels[c], book[c]["halfLifeHours"] * HOUR, goes_round(book, c)) for c in part["measures"] if (*key, c) not in settled
-        ]
+        channels = [one for one in channels_of(book, part, goals[key[0]][key[1]]["inheritedLevels"]) if (*key, one[0]) not in settled]
         undecided = bool(part["evidence"]) and key not in went
         if channels or undecided:
             found.append((key, channels, undecided))
@@ -315,7 +346,6 @@ def grown_body(rules: Rules, look: Look, me: int, found: Pushes, seconds: int) -
     book, body, committed = rules.book, look.t["Body"][me], look.t["CommittedBody"][me]
     growing = still_growing(look, me)
     opens: dict[str, float] = {}
-    lefts: dict[tuple[float, float], float] = {}
 
     def force_on(key: PartKey, quality: str) -> float:
         force = 0.0
@@ -330,6 +360,20 @@ def grown_body(rules: Rules, look: Look, me: int, found: Pushes, seconds: int) -
             opens[window] = openness(rules, look, me, window, seconds)
         return opens[window]
 
+    return grown_parts(rules, body, growing, force_on, open_for, seconds)
+
+
+def grown_parts(
+    rules: Rules,
+    body: dict[PartKey, dict[str, Any]],
+    growing: list[tuple[PartKey, list[tuple[str, float, float, bool]], bool]],
+    force_on: Callable[[PartKey, str], float],
+    open_for: Callable[[str], float],
+    seconds: int,
+) -> dict[PartKey, dict[str, Any]]:
+    """Every part of a body after a step, by how hard something pushes each of its qualities and how open that is."""
+    book = rules.book
+    lefts: dict[tuple[float, float], float] = {}
     changes: dict[PartKey, dict[str, float]] = {}
     evidence: dict[PartKey, dict[str, float]] = {}
     for key, channels, undecided in growing:
@@ -377,7 +421,14 @@ def grown_body(rules: Rules, look: Look, me: int, found: Pushes, seconds: int) -
 def committing(h: Handle, rules: Rules, start: int, end: int) -> None:
     look, me, book = Look(rules, h, end), h.me, rules.book
     begins = {since: look.age_start(me, since) for since in ("Beginning", "Hatching")}
-    if not any(began is not None and start - began < age <= end - began for since, began in begins.items() for age in rules.settles[since]):
+    # A founder's egg had lain there before anybody found it. What closed in that time closes now, in the first step there is of it.
+    lain = seconds_in(book[h.t["CreatureKind"][me]]["foundAtDay"]) if "foundedIn" in (h.t["Lineage"][me].get("descent") or NOTHING) else 0
+    before = {
+        since: -1 if lain and since == "Beginning" and start - began == lain else start - began
+        for since, began in begins.items()
+        if began is not None
+    }
+    if not any(passed < age <= end - begins[since] for since, passed in before.items() for age in rules.settles[since]):
         return
 
     def closed(window: str, by: int) -> bool:

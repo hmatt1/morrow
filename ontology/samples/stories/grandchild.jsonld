@@ -41,7 +41,7 @@
     { "@id": "life:FernsClearing", "@type": "Place", "placeKind": "life:PlaceKind_Clearing", "home": "life:FernsWilds" },
     {
       "@id": "life:Fern", "@type": "Creature",
-      "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0, "whereabouts": { "inPlace": "life:FernsClearing" }, "key": "fen/1/5"
+      "species": "life:Species_Morrow", "beganSecond": -86400, "hatchedSecond": 0, "whereabouts": { "inPlace": "life:FernsClearing" }, "key": "fen/1/5"
     },
     { "@id": "life:FernsFriend", "@type": "Outsider", "key": "ivy/1/5", "geneticOrigin": "ivy/1/5", "descent": { "foundedIn": "ivy" } },
     {
@@ -170,7 +170,7 @@
     { "@id": "life:SedgesClearing", "@type": "Place", "placeKind": "life:PlaceKind_Clearing", "home": "life:SedgesWilds" },
     {
       "@id": "life:Sedge", "@type": "Creature",
-      "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0, "whereabouts": { "inPlace": "life:SedgesClearing" }, "key": "sage/1/5"
+      "species": "life:Species_Morrow", "beganSecond": -86400, "hatchedSecond": 0, "whereabouts": { "inPlace": "life:SedgesClearing" }, "key": "sage/1/5"
     },
     { "@id": "life:SedgesFriend", "@type": "Outsider", "key": "moor/1/5", "geneticOrigin": "moor/1/5", "descent": { "foundedIn": "moor" } },
     {

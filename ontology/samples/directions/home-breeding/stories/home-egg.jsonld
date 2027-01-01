@@ -29,11 +29,11 @@
     { "@id": "life:Room", "@type": "Place", "placeKind": "life:PlaceKind_Room", "home": "life:Cottage" },
     {
       "@id": "life:Pip", "@type": "Creature",
-      "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0, "whereabouts": { "inPlace": "life:Room" }, "key": "alder/1/5"
+      "species": "life:Species_Morrow", "beganSecond": -86400, "hatchedSecond": 0, "whereabouts": { "inPlace": "life:Room" }, "key": "alder/1/5"
     },
     {
       "@id": "life:Moss", "@type": "Creature",
-      "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0, "whereabouts": { "inPlace": "life:Room" }, "key": "alder/1/6"
+      "species": "life:Species_Morrow", "beganSecond": -86400, "hatchedSecond": 0, "whereabouts": { "inPlace": "life:Room" }, "key": "alder/1/6"
     },
     {
       "@id": "life:Sprout", "@type": "Creature",

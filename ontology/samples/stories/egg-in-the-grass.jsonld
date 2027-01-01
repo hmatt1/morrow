@@ -1,0 +1,40 @@
+{
+  "@context": "../../context.jsonld",
+  "@graph": [
+    {
+      "@id": "life:Story_EggInTheGrass", "@type": "Story",
+      "tells": "Fern has lived a long life in the Tidelands, and has died. Some weeks later its player would like somebody to be there again, and finds an egg in the grass, in whichever country it may be. Then they have no time for three days. The egg just lies there and waits. On the fourth day they hold it in both hands, and in some life it is up and about within the hour.",
+      "inputs": [
+        { "inputId": "another-egg", "second": 14083200, "sequence": 1, "payload": { "founds": "life:Species_Morrow" } },
+        {
+          "inputId": "warm-hands", "second": 14342400, "sequence": 1,
+          "payload": { "action": "life:Action_WarmEgg", "participants": { "doer": "life:Owner", "other": "life:Newcomer" } }
+        }
+      ],
+      "arrivals": [{ "newcomer": "life:Newcomer", "broughtBy": "another-egg" }],
+      "must": [
+        {
+          "inSomeWorld": [
+            {
+              "takesPlace": "life:Action_Hop", "endingAs": "Completed", "involving": { "doer": "life:Newcomer" },
+              "fromSecond": 14342400, "bySecond": 14346000
+            }
+          ]
+        }
+      ],
+      "mustNever": [
+        { "takesPlace": "life:Action_Hop", "involving": { "doer": "life:Newcomer" }, "fromSecond": 14083200, "bySecond": 14342400 },
+        { "dies": "life:Newcomer", "bySecond": 14428800 }
+      ]
+    },
+    { "@id": "life:ThisWorld", "@type": "World", "lastBoundary": 14083000, "createdAt": 1767225600 },
+    { "@id": "life:Tidelands", "@type": "Home", "homeKind": "life:HomeKind_Tide" },
+    { "@id": "life:DryRock", "@type": "Place", "placeKind": "life:PlaceKind_DryRock", "home": "life:Tidelands" },
+    { "@id": "life:Owner", "@type": "Caretaker", "whereabouts": { "inPlace": "life:DryRock" } },
+    {
+      "@id": "life:Fern", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": -86400, "hatchedSecond": 0,
+      "whereabouts": { "inPlace": "life:DryRock" }, "nearSecond": 9676800, "nearSeenSecond": 9700000,
+      "death": { "second": 11664000, "localDay": "2026-05-16", "ofOldAge": true }
+    }
+  ]
+}

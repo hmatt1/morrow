@@ -57,11 +57,11 @@
     { "@id": "life:Den", "@type": "Place", "placeKind": "life:PlaceKind_Den", "home": "life:Wilds" },
     { "@id": "life:Box", "@type": "Thing", "thingKind": "life:ThingKind_CardboardBox", "whereabouts": { "inPlace": "life:Den" } },
     {
-      "@id": "life:Moss", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
+      "@id": "life:Moss", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": -86400, "hatchedSecond": 0,
       "whereabouts": { "inPlace": "life:Den" },
       "stateLevels": { "life:State_Stress": 0.9 },
       "currentIntent": { "action": "life:Action_Hide", "participants": { "doer": "life:Moss", "thing": "life:Box" }, "settleSecond": 1036801 }
     },
-    { "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 864000, "hatchedSecond": 864000, "whereabouts": { "inPlace": "life:Den" } }
+    { "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 777600, "hatchedSecond": 864000, "whereabouts": { "inPlace": "life:Den" } }
   ]
 }

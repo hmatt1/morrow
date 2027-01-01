@@ -58,6 +58,7 @@ The rules must be able to produce these, without content that names them:
 43. **Giant.** In the clouds one meets somebody as large as a hill. One that is afraid meets nobody.
 44. **One-day flowers.** Rain that somebody asks for makes flowers in the desert, and nowhere else.
 45. **Called.** Two people call a pet by the same word. One holds it then, and the other has medicine. It comes to learn which is which.
+46. **The egg in the grass.** After the last pet has died somebody finds another egg. It waits for three days, and hatches in their hands.
 
 A story can be told in several worlds, each with its own clock. Each says who is in it, what gets there, what is lost on the way and when its
 rules change. 36 to 39 are told with a direction (section 11) laid over the samples. Those of whole groups are in section 18.
@@ -106,7 +107,7 @@ each other or agree on names everyone by key.
 
   | | A pet | Anybody else who lives here |
   | --- | --- | --- |
-  | Begins | As a founder, or from an egg agreed on with a friend | Out of a group (section 18) |
+  | Begins | From an egg found by somebody who has nobody, or from one agreed on with a friend | Out of a group (section 18) |
   | As an egg | Never falls ill, never dies | Isn't handed to Sickening or Dying either, but shares its group's luck |
   | Dies | Only of an ailment, and only after its player saw the warning and had time, or of old age, seen from afar (section 13) | Of either without anybody having seen it, or as any life of its group can |
   | Has young | Only with a friend's pet that is no close relative (section 12). `Consent` does nothing for anybody else | With others of its group |
@@ -325,7 +326,7 @@ trace deadline, ailment deadline, or an intent to settle. A **step** [s, t) goes
 | # | System | runsFor | Does |
 | --- | --- | --- | --- |
 | 1 | Receiving | World | Applies this second's inputs in order, one after another (sections 11 and 12) |
-| 2 | Starting | Creature | One just begun: starting levels, body, a founder's genome by its species and a line of the home it begins in, a child's genome from its pairing. It hatches at once if it has nothing to wait for. One that lives already: what newer rules add (section 14) |
+| 2 | Starting | Creature | One just begun: starting levels, body, a founder's genome by its species and a line of the home it begins in, a child's genome from its pairing. A founder's egg is as far along as one that has lain there for a while. It hatches at once if its species has nothing to wait for. One that lives already: what newer rules add (section 14) |
 | 3 | Resolving | World | Ends what is over, also when somebody in it has died or is no longer what it is for; then lets out whoever is in things that are gone and takes those out; settles intents, starts activities, moves things |
 | 4 | Dying | Creature, hatched | Section 13, and keeps a last portrait |
 | 5 | Portraying | Creature | A portrait when a stage begins at t, or it hatched |
@@ -405,7 +406,7 @@ effect at the earliest one that isn't. If the device clock goes back, the world 
 - A message that needs something that isn't here yet waits among the pending inputs, for as long as those are kept.
 - A world in which nothing has been lived has no `lastBoundary`. Its first inputs are those of second 0.
 - **Requests**, from the player: Act, Stop, ComeHere, GoAway, AddThing, MoveThing, RemoveThing, AddPlace, AddPassage, AddCaretaker, EstablishHome, ChangePolicy,
-  MoveCreature, NamePet, Found (only in the world's first second), Consent, Withdraw, ClaimEgg, ClockOffset, WarningSeen, ConfirmAbsence
+  MoveCreature, NamePet, Found (only while no pet lives in the world, section 11), Consent, Withdraw, ClaimEgg, ClockOffset, WarningSeen, ConfirmAbsence
   (needed before the world crosses a gap longer than `longestTrustedAbsence`). None can name what a creature inherits or how it is to grow.
 - **Messages**, from another phone: Meet, ThingBrought, VisitEvent, BondTold, VisitEnds, OfferArrives, ApprovalArrives, Refusal. No player
   writes one.
@@ -431,7 +432,8 @@ position is never used, and neither is the order in which anything is stored or 
   export ([EXPORT.md](EXPORT.md)), and the build reads every list in it.
 - **Receiving** does each input whole before the next: by second, then by sequence, then by id. An EstablishHome brings the home, then its
   places by the names of their kinds, one of each, and then joins its passages. Those have no id: two places are what tells one from another, and
-  no two are ever joined twice. So whoever asks for several things in a world's first second can count on which id each will get.
+  no two are ever joined twice. So whoever asks for several things in a world's first second can count on which id each will get. A Found
+  brings the home first, in just that way, if there is none of its kind yet, and then the egg.
 - **Surrounding** first ends what is over, by serial. Then come the days that come round: by the name of the happening, then by the id of the
   place or creature it is held for, then of whom it is about. Then what comes by chance: by name, then by the id of the place. Each that begins
   takes its serial before anything it makes.
@@ -474,7 +476,7 @@ A genome is two sets, one from each parent. A set has blocks, at most one varian
   their names, letter by letter. With n of them and a draw u it is the one at floor(u x n), counted from 0. The draw is one of Starting for this
   creature, with the purpose `line`, and has nothing to do with those for its genome. Where no line is found nothing is drawn, and it has what its species says.
   - Its home is that of the place it is in as Starting gives it its genome. By then all inputs of that second have been applied. So whoever is
-    moved in the very second in which they begin comes of the home they were moved to, and whoever begins inside a thing or held by somebody of
+    moved in the very second in which they are found comes of the home they were moved to, and whoever is inside a thing or held by somebody then of
     the one that those are in.
   - What the line gives in `foundsWith` takes the place of the same block of its species, whole. All else is its species'.
   - Which line it was is saved nowhere: nothing ever asks, and whoever descends from two lines has blocks of both. Nobody asks for a line
@@ -655,8 +657,17 @@ Its level is min(1, R / fullAt) x scaledBy. `atMost` looks at R. Gliding is such
 
 ### Eggs
 
-An egg is a creature that hasn't hatched: one identity throughout. A founder has hatched as it begins, and so has anybody whose species says
+An egg is a creature that hasn't hatched: one identity throughout. Everybody begins as one, founders too, but for whoever is of a species that says
 nothing in `hatchesWhen`. A child's egg begins when it gets here, so nothing of its life is missed.
+- **A founder's had lain there already** for its species' `foundAtDay`, d days: its `beganSecond` is that much before the second in which it is
+  found, and below 0 in a world's first second. Starting gives it what it would have come to by itself. Its states and the measures of its body are as they would
+  be after one single step of d days from how they begin, in which nothing pushed: x' = r + (x - r) 2^(-h/H), h being that time in
+  hours, times the plasticity in the middle of it for what has a window. What has no rest stays as it begins. What a window closed on in that
+  time is settled, at the first Committing.
+- **No egg hatches without somebody close.** In the samples `hatchesWhen` asks for a day, for `Incubation`, and for a signal that only hands or
+  somebody lying against it give. The first two come by themselves. So an egg waits for as long as it has to, and nothing bad comes to it.
+  One in the grass never hatches while its player is away, because nobody else lives there. A friend's can, if another pet lies against it. One that has lain there for a day takes a few minutes in somebody's hands, in one go or several.
+- In `hatchesWhen` a signal counts as it reached the egg through the step that has just ended.
 - What has `during` Egg or Both applies to it, and nothing else. An action reaches it only if `otherIs` names Egg.
 - When `hatchesWhen` passes it hatches at the end of that step. What somebody was doing with it as an egg ends right then, at the same
   boundary and before anything more comes of it. States for one phase only are dropped, or begin at their starting level.
@@ -982,6 +993,17 @@ and the player can join more of its places.
   for that direction alone. Whatever only a removed sample needs goes with it: with an illness its warning sign, how that shows, and the
   germs only it gives off. `calm` is a game without illness, in which nobody dies. `home-breeding` lifts Game 8 and 9: any two grown pets of
   one home can have an egg.
+- **An egg in the grass** (Game 8). Whoever has nobody finds one: `Found` works while no pet lives in the world, in whichever home, an egg
+  included. Otherwise it does nothing. Whoever is no pet doesn't count, and neither does a child that is promised and hasn't come yet. It is so in a
+  world's very first second, and again once the last one has died, whenever its player asks.
+  - **Where it lies is drawn,** and no input can say it. Of the kinds of home that say where an egg lies in them (`eggLiesIn`), by their names, letter by
+    letter, it is the one at floor(u x n), counted from 0, for n of them and a draw u. The draw is one of Receiving for the world, with the purpose `country`.
+  - If there is a home of that kind, it is that one with all that is in it, and of several the one with the lowest id. If there is none it opens, as by
+    an EstablishHome. What homes there are already makes no difference to the draw.
+  - It lies in the place of the kind `eggLiesIn` in that home, and of several in the one with the lowest id. The home has to let it in
+    like anybody else, or nothing comes of it. Its player can carry it elsewhere, like any egg.
+  - Who is in it is drawn by Starting, by the home it lies in (section 7, Lines).
+  - So an app begins a world with a Found and nothing else, reads where the egg lies, and brings its caretaker there in the next second.
 - **A climate** is what a `HomeKindDefinition` emits. It is given `Inside` every place of the home, as if the kind of that place emitted it, with
   Self being the place. The kind of the place gives first and that of the home after it, so of two at the same level the place's is
   the `emitter`. So a winter is said once for a whole country, and each place says by its own states how much of it gets in: `Openness`
@@ -1336,7 +1358,7 @@ same gesture, the strongest counts. What a gesture looks like is for whoever dra
 | Portraits | Creature, Outsider | list by occasion and stage, keptForGood: age, looks; write-once | Portraying, Dying, Receiving (guests) |
 | CreatureKind, ThingKind, PlaceKind | each, and ThingAbroad | its kind; write-once | Receiving; Resolving and Surrounding (things made) |
 | Beginning | Creature | second; write-once | Receiving |
-| Hatching | Creature | second and local date, missing while it is an egg; write-once | Starting (whoever waits for nothing), Hatching |
+| Hatching | Creature | second and local date, missing while it is an egg; write-once | Starting (whoever is of a species that waits for nothing), Hatching |
 | Genome | Creature | two sets of blocks; write-once | Starting |
 | StateLevels | Creature, Thing, Place | table by state | Receiving, Resolving and Surrounding (things, places), Starting, Physiology, Wearing, Hatching |
 | TraitLevels | Creature | table | Starting, Development |

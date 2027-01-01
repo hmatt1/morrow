@@ -159,17 +159,6 @@ def test_it_goes_on_from_a_save_with_things_remembered_elsewhere() -> None:
     assert lives[0] == lives[1]
 
 
-def test_whoever_comes_to_a_full_home_is_turned_away() -> None:
-    """A2 over there. The ninth gets no place, and its number is given to nobody else."""
-    app = begun("wind", 3, pets=10)
-    assert len(app.pets()) == 8
-    given = app.life.world.ids("Creature")
-    things = app.life.world.ids("Thing")
-    assert min(things) == max(given) + 3, "two came and went"
-    app.life.advance(2 * HOUR)
-    assert json.loads(app.life.world.text())["entities"].keys() >= {str(c) for c in given}
-
-
 def test_nobody_gets_weary_of_birthdays() -> None:
     app = begun("wind", 3, things=[])
     app.life.advance(40 * HOUR)

@@ -238,6 +238,8 @@ class Telling:
             self.ahead(second)
             together.sort(key=lambda one: (one["sequence"], one["inputId"]))
             expected = self.name_newcomers(together, arrivals)
+            finds = [arrivals[one["inputId"]] for one in together if "founds" in one["payload"] and one["inputId"] in arrivals]
+            there = set(self.life.world.ids("Creature"))
             for one in together:
                 self.life.ask(self.named(one["payload"]), second, one["sequence"], one["inputId"])
             if expected:
@@ -245,6 +247,9 @@ class Telling:
                 wrong = [eid for eid, sort in expected.items() if self.life.world.classes.get(eid) != sort]
                 if wrong:
                     raise AssertionError(f"{self.story['@id']}: whoever came at second {second} got other ids than expected")
+            for name in finds:  # where the egg lies is drawn, and so nobody can know its id before it is there
+                self.ahead(second + 1)
+                self.ids[name] = next(iter(set(self.life.world.ids("Creature")) - there), -1)
         if self.twin:
             return {}
         return {

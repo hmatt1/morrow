@@ -12,9 +12,10 @@ from pathlib import Path
 from typing import Any
 
 from .numbers import DAY, HOUR, MINUTE, drawn
-from .rules import Rules, date_of
+from .receiving import Receiving
+from .rules import Rules, date_of, local_day
 from .stepper import Life, new_world
-from .world import WORLD
+from .world import NOTHING, WORLD, Handle
 
 DATA = Path(__file__).resolve().parent / "data"
 PLAIN = 0.35  # from what level on a gesture can't be missed
@@ -45,27 +46,46 @@ class App:
     # ---- Beginning ----
 
     @classmethod
-    def begin(cls, rules: Rules, seed: int, start: dict[str, Any], pets: int = 1, caretakers: int = 1, debug: bool = False) -> App:
-        """A new world with a home, its places, caretakers, pets and a few things.
-
-        Everything of a world's first second is asked at once, and what is put somewhere has to name where. So the app has to know the ids
-        that are given in that second before they are. They are handed out in order:
-        the home, then its places by the names of their kinds (section 6, What is made first).
-        """
+    def find(cls, rules: Rules, seed: int, start: dict[str, Any], caretakers: int = 1, debug: bool = False) -> App:
+        """A new world as an app begins it: somebody finds an egg, and nobody can say in which country. Whoever it is stands beside it a
+        second later, with a few things, and knows what it will be called."""
         life = new_world(rules, seed, start["createdAt"], start.get("localOffset", 0))
         life.debug = debug
-        app, kind = cls(life), rules.book[start["home"]]
-        places = {name: 2 + i for i, name in enumerate(kind["opensWith"])}
+        app = cls(life)
+        app.ask({"founds": start["species"]}, 0)
+        life.advance(1)
+        (egg,) = app.pets()
+        here = life.world.place_of(egg)
+        for _ in range(caretakers):
+            app.ask({"arrivesIn": here}, 1)
+        for thing in start["things"]:
+            app.ask({"addsThing": thing, "location": {"inPlace": here}}, 1)
+        app.ask({"names": egg, "petName": start["names"][0]}, 1)
+        life.advance(2)
+        return app
+
+    @classmethod
+    def begin(cls, rules: Rules, seed: int, start: dict[str, Any], pets: int = 1, caretakers: int = 1, debug: bool = False) -> App:
+        """A world that is set up, as those of stories are: a home of some kind, with as many pets as one likes, who have all hatched just
+        now. No app can ask for that. It is for whoever wants to compare lives."""
+        life = new_world(rules, seed, start["createdAt"], start.get("localOffset", 0))
+        life.debug = debug
+        app, kind, world = cls(life), rules.book[start["home"]], life.world
+        hands = Receiving(Handle(world, rules.book["System_Receiving"], NOTHING, 0, False), rules, 0)
+        home = hands.establish(kind)
+        places = {world.t["PlaceKind"][place]: place for place in world.ids("Place") if world.t["PartOfHome"][place] == home}
         # Whoever begins there begins under a roof, unless it is said where.
         roofs = [name for name in places if start["under"] in rules.book[name]["offersAffordance"]]
         first = places[start.get("in") or (roofs or list(places))[0]]
-        app.ask({"establishes": kind["@name"]}, 0)
         for _ in range(caretakers):
-            app.ask({"arrivesIn": first}, 0)
+            hands.AddCaretaker({"arrivesIn": first})
+        today = date_of(local_day(world.t["Origin"][WORLD], start.get("localOffset", 0), 0)).isoformat()
         for _ in range(pets):
-            app.ask({"founds": start["species"], "location": {"inPlace": first}}, 0)
+            pet = hands.begin_founder(start["species"], first)
+            world.t["Hatching"][pet] = {"hatchedSecond": 0, "localDay": today}
+            world.changed("Hatching", pet)
         for thing in start["things"]:
-            app.ask({"addsThing": thing, "location": {"inPlace": first}}, 0)
+            hands.AddThing({"addsThing": thing, "location": {"inPlace": first}})
         life.advance(1)
         for number, pet in enumerate(app.pets()):
             app.ask({"names": pet, "petName": start["names"][number % len(start["names"])]}, 1)
@@ -84,6 +104,9 @@ class App:
 
     def pets(self) -> list[int]:
         return self.life.world.alive("Creature")
+
+    def is_egg(self, pet: int) -> bool:
+        return self.t["Hatching"][pet]["hatchedSecond"] is None
 
     def shows(self, pet: int, state: str) -> bool:
         """Whether a visible state is plain to see."""
@@ -110,8 +133,9 @@ class Player:
         """How many caretakers a world with this player has: one more if somebody else feeds the pet now and then."""
         return 2 if "sitter" in habits()["players"].get(name, {}) else 1
 
-    def __init__(self, app: App, name: str, seed: int) -> None:
-        self.app, self.life, self.book, self.seed = app, app.life, app.book, seed
+    def __init__(self, app: App, name: str, seed: int, again: bool = False) -> None:
+        """`again`: whether they look for another egg once nobody lives there any more."""
+        self.app, self.life, self.book, self.seed, self.again = app, app.life, app.book, seed, again
         everybody = habits()["players"]
         if name not in everybody:
             raise KeyError(f"there is no player called {name}. There are {', '.join(sorted(everybody))}")
@@ -122,6 +146,8 @@ class Player:
         self.first_day, self.into_day = divmod(self.app.t["Origin"][WORLD]["createdAt"] + self.app.t["Clock"][WORLD]["localOffset"], DAY)
         self.next_day = (self.app.now + self.into_day) // DAY
         self.came: list[tuple[int, int]] = []  # when somebody came, and who
+        if self.habit["visits"]:
+            self.hold_eggs(self.who[0])  # whoever has just found one doesn't go before it has hatched
         # Everybody is there as a world begins. Nobody stays for long.
         for who in self.who:
             self.app.ask({"goes": who}, self.app.now + (5 * MINUTE if who == self.who[0] and self.habit["visits"] else 1))
@@ -154,7 +180,9 @@ class Player:
         first = self.next_day
         for day in range(first, first + days):
             self.next_day, starts = day + 1, day * DAY - self.into_day
-            for seconds, visit, who in self.plans(day):
+            if self.again and not self.app.pets():
+                self.look_for_another(day, starts)
+            for seconds, visit, who in self.plans(day) if self.app.pets() else ():
                 at = starts + seconds
                 if at > self.app.now + 1:
                     self.go_on(at)
@@ -162,8 +190,39 @@ class Player:
             self.go_on(starts + DAY + 1)  # up to midnight and that itself
             if after_day:
                 after_day(day)
-            if not self.app.pets():
+            if not self.app.pets() and not self.again:
                 return
+
+    def look_for_another(self, day: int, starts: int) -> None:
+        """Some days after a goodbye somebody finds another egg, and holds it."""
+        t, wait = self.app.t, habits()["start"]["anotherAfterDays"]
+        last = max(one["second"] for one in t["Death"].values() if one is not None)
+        if day < (last + self.into_day) // DAY + wait:
+            return
+        self.go_on(starts + int(habits()["start"]["anotherAtHour"] * HOUR))
+        now, names = self.app.now + 1, habits()["start"]["names"]
+        self.app.ask({"founds": habits()["start"]["species"]}, now)
+        self.life.advance(now + 1)
+        (egg,) = self.app.pets()
+        self.app.ask({"names": egg, "petName": names[(len(self.life.world.ids("Creature")) - 1) % len(names)]}, now + 1)
+        self.come(self.who[0], now + 1)
+        self.hold_eggs(self.who[0])
+        self.app.ask({"goes": self.who[0]}, self.app.now + 1)
+        self.life.advance(self.app.now + 2)
+
+    def hold_eggs(self, who: int) -> None:
+        """Holds each egg there is in both hands until it hatches, or for as long as there is time."""
+        does = habits()["start"]["warms"]
+        for egg in [one for one in self.app.pets() if self.app.is_egg(one)]:
+            now = self.app.now + 1
+            ends = now + int(does["minutes"] * MINUTE)
+            self.app.ask({"action": does["act"], "participants": {"doer": who, "other": egg}}, now)
+            while self.app.is_egg(egg) and now < ends:
+                now = min(ends, now + 20)
+                self.life.advance(now + 1)
+            if self.app.is_egg(egg):
+                self.app.ask({"stops": who}, now + 1)
+                self.life.advance(now + 2)
 
     def go_on(self, until: int) -> None:
         if not self.life.advance(until):
@@ -176,7 +235,9 @@ class Player:
         self.visits += 1
         came = self.app.now + 1
         self.come(who, came)
-        for pet in self.app.pets():
+        if visit.get("helps", True):
+            self.hold_eggs(who)
+        for pet in [one for one in self.app.pets() if not self.app.is_egg(one)]:
             self.see_warnings(pet)
             if visit.get("helps", True):
                 self.help(pet, who)
@@ -191,7 +252,9 @@ class Player:
     def come(self, who: int, now: int) -> None:
         """Opens the app: somebody stands where one comes into that country, and waits whether anybody comes."""
         self.came.append((now, who))
-        entrance = self.life.world.ids("Place")[0]
+        t, world = self.app.t, self.life.world
+        home = next((t["PartOfHome"][world.place_of(pet)] for pet in self.app.pets()), None)  # in the country somebody lives in
+        entrance = next(place for place in world.ids("Place") if home in (None, t["PartOfHome"][place]))
         self.app.ask({"comes": who, "location": {"inPlace": entrance}}, now)
         self.look_on(who, 30)
 

@@ -344,6 +344,11 @@
     ],
     "Action_GreetGuest": ["{pet} nudges {other}. And again. And again."],
     "Action_LookOn": ["{who} sit there and watch."],
+    "Action_WarmEgg": [
+      "{who} hold the egg in both hands. Something in there turns round.",
+      "{who} hold the egg until the hands are warm and the egg is too.",
+      "{who} sit there with an egg. It is heavier than it looks."
+    ],
     "Action_KeepWatch": [
       "{pet} sits {where} and looks after the country.",
       "{pet} looks as far as one can, and then a little further.",
@@ -408,6 +413,24 @@
     "Action_WarmAStone": ["{who} warm a stone for {pet}."],
     "Action_CallTheRain": ["{who} ask for rain. A short warm one comes, just here."],
     "Action_CallTheCloud": ["{who} beckon to a cloud, and it takes everything with it for a moment."]
+  },
+  "egg": {
+    "found": [
+      "There is an egg {where}. Nobody knows whose.",
+      "An egg lies {where}. It looks as if it had been waiting.",
+      "Somebody has left an egg {where}, or it came by itself."
+    ],
+    "waits": [
+      "The egg lies there and waits.",
+      "The egg is still there. It doesn't mind.",
+      "An egg has time.",
+      "Nothing to see but an egg."
+    ],
+    "hatches": [
+      "A crack, and then a foot. {pet} is there.",
+      "The egg has opened, and {pet} looks out of it as if it had been everybody else who was late.",
+      "It knocks from inside. Then there is {pet}, all wet and very new."
+    ]
   },
   "did before": {
     "Action_BuildNest": ["The old nest has blown away. {pet} makes another.", "{pet} builds a nest again. It is getting better at the corners."]

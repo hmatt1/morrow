@@ -103,11 +103,16 @@ class Pet:
     place: str | None = None  # what kind of place it is in, when that isn't the room's
     reached: list[Felt] | None = None  # what reaches it in the step that is being lived
     known: dict[str, tuple[float, float]] = field(default_factory=dict)  # by whom or what: how well, and since when
+    egg_since: float | None = None  # an egg that hasn't hatched: when it began
 
     def __post_init__(self) -> None:
         o = self.room.o
         for q in o.all("StateDefinition") + o.all("TraitDefinition"):
-            if q.get("describes") in (None, "Creature") and q.get("during") != "Egg":
+            if q.get("describes") in (None, "Creature") and q.get("during") in (
+                None,
+                "Both",
+                "Hatched" if self.egg_since is None else "Egg",
+            ):
                 self.levels.setdefault(q.name, q["startingLevel"])
 
     # ---- Reading ----
@@ -224,8 +229,11 @@ class Pet:
         if test.get("circumstance"):
             return self.passes(self.room.o.entry(test["circumstance"])["onlyWhen"], felt)
         if test.get("duringStage"):
-            stage, age = self.room.o.entry(test["duringStage"]), (self.room.now - self.hatched) / DAY
-            return stage["countsFrom"] == "Hatching" and stage["startsAtDay"] <= age < (stage["endsAtDay"] or math.inf)
+            stage, began = self.room.o.entry(test["duringStage"]), self.hatched if self.egg_since is None else self.egg_since
+            counts_from = "Hatching" if self.egg_since is None else "Beginning"
+            return stage["countsFrom"] == counts_from and stage["startsAtDay"] <= (self.room.now - began) / DAY < (
+                stage["endsAtDay"] or math.inf
+            )
         if test.get("nearItsEnd") is not None:
             return not test["nearItsEnd"]  # nobody in here grows that old
         who = self.seat(test["about"], felt) if test["about"] else None
@@ -279,7 +287,7 @@ class Pet:
         """Physiology and Development: every push of a step, from how all was as it began."""
         o, self.before, self.reached = self.room.o, dict(self.levels), self.room.reaching(self)
         found: dict[str, list[tuple[Entry, Felt | None, float]]] = {}
-        for influence in self.room.influences:
+        for influence in self.room.influences if self.egg_since is None else self.room.on_eggs:
             signal = self.room.is_a(influence["cause"], "SignalDefinition")
             for felt in [one for one in self.reached if one.signal == influence["cause"]] if signal else [None]:
                 level = felt.level if felt else self.level(influence["cause"])
@@ -309,6 +317,18 @@ class Pet:
             self.pushes += [Push(i, felt, amount * (kept if (amount > 0) == (now > moved[name]) else 1.0)) for i, felt, amount in did]
         self.levels, self.reached = moved, None
 
+    def hatch(self, felt: list[Felt]) -> None:
+        """Hatching: at the end of a step, if all that its species waits for is so. What is only for eggs goes, and what is only for the
+        hatched begins."""
+        self.reached = felt
+        ready = all(self.passes(species["hatchesWhen"]) for species in self.room.all("SpeciesDefinition"))
+        self.reached = None
+        if ready:
+            before, self.levels = self.levels, {}
+            self.egg_since, self.hatched = None, self.room.now
+            self.__post_init__()
+            self.levels |= {name: level for name, level in before.items() if name in self.levels}
+
     def sicken(self) -> None:
         """Sickening: what it has clears, or else what could set in does."""
         for illness in self.room.all("IllnessDefinition"):
@@ -337,7 +357,7 @@ class Pet:
             self.credit(dimension, self, quick, "Lived")
             for other in (other for other in self.room.pets.values() if other is not self and self.room.are_near(self, other)):
                 state, felt = self.room.o.entry(dimension["learnsFrom"]), next((p.felt for p in other.pushes if p.felt), None)
-                if state["visible"] and dimension["watchingShare"] and felt:
+                if state["visible"] and dimension["watchingShare"] and felt and state.name in other.before:  # an egg shows nothing
                     whom = Pet.scaled(self, dimension["watchingScaledBy"], felt)
                     self.credit(dimension, other, quick * dimension["watchingShare"] * whom * self.notices, "Watched")
 
@@ -448,6 +468,8 @@ class Room:
         states = [i for i in self.o.all("InfluenceDefinition") if i["during"] != "Egg" and not i["where"]]
         kinds = ("StateDefinition", "TraitDefinition")
         self.influences = [i for i in states if any(self.o.is_kind_of(i["effect"], kind) for kind in kinds)]
+        on_eggs = [i for i in self.o.all("InfluenceDefinition") if i["during"] != "Hatched" and not i["where"]]
+        self.on_eggs = [i for i in on_eggs if any(self.o.is_kind_of(i["effect"], kind) for kind in kinds)]
         # What is asked again and again and never changes.
         self.all, self.is_a = functools.cache(self.o.all), functools.cache(self.o.is_kind_of)
         self.sky: tuple[float, dict[str | None, list[Felt]]] = (-1.0, {})
@@ -456,6 +478,16 @@ class Room:
     def add(self, name: str, age_days: float = 30.0) -> Pet:
         self.pets[name] = Pet(self, name, self.now - age_days * DAY)
         return self.pets[name]
+
+    def find_egg(self, name: str, species: str = "Species_Morrow") -> Pet:
+        """Somebody who has nobody finds an egg (section 7, Eggs). It is as one that has lain there by itself for a while."""
+        lain = self.o.entry(species)["foundAtDay"] * DAY
+        egg = self.pets[name] = Pet(self, name, math.inf, egg_since=self.now - lain)
+        for state in map(self.o.entry, [state for state in egg.levels if self.o.is_kind_of(state, "StateDefinition")]):
+            if state["restingLevel"] is not None:
+                left = 0.5 ** (lain / (state["halfLifeHours"] * HOUR))
+                egg.levels[state.name] = state["restingLevel"] + (state["startingLevel"] - state["restingLevel"]) * left
+        return egg
 
     def reaching(self, pet: Pet) -> list[Felt]:
         lasting = [felt for name, felt, ends in self.after if name == pet.name and ends > self.now]
@@ -656,10 +688,13 @@ class Room:
         for pet in self.pets.values():
             pet.feel(seconds)
         self.now += seconds
-        for pet in self.pets.values():
+        for egg in [pet for pet in self.pets.values() if pet.egg_since is not None]:
+            egg.hatch(felt[egg.name])
+        hatched = [pet for pet in self.pets.values() if pet.egg_since is None and pet.hatched < self.now]
+        for pet in hatched:
             pet.keep_company(felt[pet.name], seconds)
             pet.get_to_know(felt[pet.name], seconds)
-        for pet in self.pets.values():
+        for pet in hatched:
             pet.sicken()
             pet.learn()
         self.after = [one for one in self.after if one[2] > self.now + 1e-6]
