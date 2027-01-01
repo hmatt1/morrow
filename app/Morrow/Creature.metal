@@ -223,21 +223,41 @@ fragment half4 puff(OnPuff in [[stage_in]], constant Frame &f [[buffer(1)]]) {
 // An egg, whole or in pieces. Its pieces are cut out of the same shape, so the same blots lie on them; inside it is pale.
 
 struct ShellCorner { packed_float3 rest; float inside; packed_float3 normal; float spare; };
-/// shell: Egg.Shell of Beasts. more: how much snow lies here.
+/// shell: Egg.Shell of Beasts. more: how much snow lies here; how much light a hand gives it, how far whoever is in there has come, and which way they lie (Eggs.swift).
 struct EggRows { Rows place; float4 lit, dim, blot, blot_dim, high_seed_much_crack, more; };
 struct OnEgg { float4 position [[position]]; float3 at, normal, rest; float inside [[flat]]; };
 vertex OnEgg egg_corner(const device ShellCorner *corners [[buffer(0)]], constant Frame &f [[buffer(1)]], constant EggRows &e [[buffer(2)]], uint id [[vertex_id]]) {
     ShellCorner c = corners[id]; OnEgg o; o.rest = float3(c.rest); o.at = moved(e.place, float4(o.rest, 1.0f)); o.normal = moved(e.place, float4(float3(c.normal), 0.0f)); o.inside = c.inside; o.position = f.to_picture * float4(o.at, 1.0f); return o;
 }
 vertex float4 egg_shadow(const device ShellCorner *corners [[buffer(0)]], constant Frame &f [[buffer(1)]], constant EggRows &e [[buffer(2)]], uint id [[vertex_id]]) { return f.to_own * float4(moved(e.place, float4(float3(corners[id].rest), 1.0f)), 1.0f); }
+/// Who is in there, as one sees them against the light: curled up, the head tucked in and the tail round it. x: below 0 within them; y: below 0 in their eye, which is
+/// shut until they are ready. p: from the middle of the egg, in shares of its height. At first it is a bean with a head.
+inline float2 curled(float2 p, float far, float way) {
+    float s = mix(0.095f, 0.245f, far), c = cos(way * 0.6f), n = sin(way * 0.6f), R = s * 0.74f, A = mix(2.3f, 4.7f, far); float2 q = p - float2(0.0f, -0.055f); q = float2(c * q.x + n * q.y, c * q.y - n * q.x);
+    float2 head = R * float2(0.86f, -0.51f); float a = atan2(q.y, q.x) + 0.53f; a = a < 0.0f ? a + 6.28318f : a; float u = a / A, r = length(q);
+    float back = abs(r - R) - s * (u < 1.0f ? mix(0.5f, 0.17f, u * u) + 0.13f * sin(u * 5.2f) * step(u, 0.6f) : -9.0f), end = A - 0.53f, d = min(back, length(q - R * float2(cos(end), sin(end))) - s * 0.17f);
+    d = min(d, length((q - head) * float2(0.94f, 1.0f)) - s * 0.6f);
+    if (far > 0.45f) { float2 e = q - head - s * float2(0.42f, 0.5f); e = float2(0.6f * e.x + 0.8f * e.y, 0.6f * e.y - 0.8f * e.x); d = min(d, (length(e * float2(0.55f, 1.35f)) - s * 0.3f * ramp(0.45f, 0.7f, far))); }
+    float2 v = q - head - s * float2(0.05f, 0.02f); float eye = far < 0.35f ? 1.0f : far > 0.97f ? length(v) - s * 0.13f : max(abs(length(v) - s * 0.2f) - s * 0.045f, v.y);
+    return float2(d, eye);
+}
 fragment half4 egg(OnEgg in [[stage_in]], bool front [[front_facing]], constant Frame &f [[buffer(1)]], constant EggRows &e [[buffer(2)]], texture2d<float> noise [[texture(0)]], depth2d<float> shade [[texture(3)]], depth2d<float> own [[texture(4)]]) {
     float3 n = normalize(in.normal), q = in.rest / e.high_seed_much_crack.x; if (!front) n = -n;
     float u = atan2(q.x, q.z), seed = e.high_seed_much_crack.y, crack = e.high_seed_much_crack.w;
     float blot = soft(noise, float2(u * 1.1f + seed, q.y * 3.4f + seed)) * 0.7f + soft(noise, float2(u * 2.3f - seed, q.y * 7.0f)) * 0.3f, k = max(edge(e.high_seed_much_crack.z - blot), edge(q.y - 0.82f + 0.05f * sin(u * 5.0f + seed)));
     Tones t; t.a = color(e.lit); t.b = color(e.dim); t = over(t, color(e.blot), color(e.blot_dim), k);
-    float z = 0.58f + 0.035f * (abs(fract(u * 2.4f) - 0.5f) * 4.0f - 1.0f); t = over(t, half3(0.04h, 0.015h, 0.05h), half3(0.02h, 0.008h, 0.03h), edge(0.006f + 0.014f * crack - abs(q.y - z)) * step(abs(u), 3.3f * crack) * step(0.02f, crack));
+    float z = 0.58f + 0.035f * (abs(fract(u * 2.4f) - 0.5f) * 4.0f - 1.0f); float torn = edge(0.006f + 0.014f * crack - abs(q.y - z)) * step(abs(u), 3.3f * crack) * step(0.02f, crack); half glows = e.more.z > 0.0f && dot(t.a, half3(0.3h, 0.6h, 0.1h)) < 0.08h ? 1.0h : 0.0h; // on a dark shell nobody would see it, so there light comes out of it
+    t = over(t, mix(half3(0.04h, 0.015h, 0.05h), half3(1.0h, 0.62h, 0.2h), glows), mix(half3(0.02h, 0.008h, 0.03h), half3(0.95h, 0.4h, 0.1h), glows), torn);
     if (in.inside > 0.5f) { t.a = half3(1.0h, 0.9h, 0.74h); t.b = half3(0.74h, 0.42h, 0.36h); }
     float l = tone(f, noise, shade, own, in.at, n, 0.08f); half3 c = night(f, mix(t.b, t.a, half(l)), l);
+    // Held, it lets light through, as far as the hand has come, and in it is whoever is there, in the deepest color they have.
+    if (e.more.y > 0.01f && in.inside < 0.5f) {
+        float high = e.high_seed_much_crack.x; float3 back = normalize(cross(f.across.xyz, f.upward.xyz)), up = normalize(moved(e.place, float4(0.0f, 1.0f, 0.0f, 0.0f))); up = normalize(up - back * dot(up, back));
+        float3 d = (in.at - moved(e.place, float4(0.0f, high * 0.5f, 0.0f, 1.0f))) / high; float2 p = float2(dot(d, cross(up, back)), dot(d, up)); float y = p.y * 2.0f, g = length(float2(p.x / (0.39f * (1.0f - 0.17f * y - 0.05f * y * y)), y));
+        half3 x = color(e.dim), z = color(e.blot_dim), who = (dot(x, half3(0.3h, 0.6h, 0.1h)) < dot(z, half3(0.3h, 0.6h, 0.1h)) ? x : z) * 0.5h + half3(0.02h, 0.002h, 0.015h), warm = mix(half3(0.95h, 0.4h, 0.1h), half3(1.0h, 0.62h, 0.2h), half(l)); float2 in_there = curled(p, e.more.z, e.more.w);
+        half them = half(edge(-in_there.x)); warm = mix(mix(mix(warm, who, them), warm, half(edge(-in_there.y))), mix(half3(0.04h, 0.015h, 0.05h), warm, them), half(torn));
+        c = mix(c, warm, half(edge(e.more.y * 0.86f - g)));
+    }
     if (e.more.x > 0.02f) c = snowed(f, c, n.y * (0.8f + 0.3f * soft(noise, in.at.xz * 5.0f)), l, e.more.x);
     return done(away(f, noise, lamps(f, noise, c, in.at, n), in.at));
 }

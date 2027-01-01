@@ -18,7 +18,7 @@ Pictures, from touch to answer: `morrow-game-pictures/touch/1-twelve.png`. This 
 
 | | One does | At once | Then the creature | Felt, heard | So far |
 | --- | --- | --- | --- | --- | --- |
-| 1 | Taps the egg | It tips 15 degrees away from the finger and rocks back, three times, less each time | 0.55 s later it knocks twice from inside, and the egg hops | tap, then two knocks | There, but so weak that one doesn't see it: kick 3.4 and 5 instead of 1.6 (tried). Away from the finger is new |
+| 1 | Taps the egg | It tips 15 degrees away from the finger and rocks back, three times, less each time | 0.4 to 1.1 s later it knocks from inside, sooner and oftener the further it has come, and the egg hops | tap, then the knocks | **Built:** `Eggs.swift`. Held, one sees who is in there and feels a heart; pulled, it rocks |
 | 2 | Strokes it | It gives way a little under the finger | Pushes its head up into the hand, its eyes close, it follows the hand, and looks for it when it goes | soft hum at each stroke, a purr | Tried: it only has to be told where the hand is. Until now it looks for it in the grass |
 | 3 | Picks up the ball | It lifts out of the grass to the finger, its shadow stays below it | Eyes, then head, then front feet go along. Carried behind it, it turns round | light tick | Tried, but for the turning |
 | 4 | Throws the ball | It leaves as fast as the finger was, turns, bounces | Runs after it, grabs it, brings it back and lays it down before us | tick, thud at each bounce | There: `fetch` |

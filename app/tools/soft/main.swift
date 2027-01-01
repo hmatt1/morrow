@@ -95,13 +95,17 @@ struct Face: Decodable {
 
 /// An egg as the game has it: found, held, opening; or the place where somebody lay (app/tools/beginnings.mjs). All of it is the game's own `Encounter`.
 struct Start: Decodable {
-    /// food: so many seconds after it has been given some, when it has a name.
-    let name, country, who: String, hour: Double, held, open: Double?, gone: Bool?, food: Double?
+    /// food: so many seconds after it has been given some, when it has a name. far: how far the egg has come, 0 to 1. tap: so many seconds after a finger tapped it at its
+    /// left. rock: how far it is pulled, in shares of the picture's breadth; and then `swing` seconds after it has been let go of.
+    let name, country, who: String, hour: Double, held, open: Double?, gone: Bool?, food, far, tap, rock, swing: Double?
     @MainActor func draw(_ load: Load, _ renderer: Renderer) throws -> CGImage {
-        var life = StandIn(now: 1_800_000_000, as: gone == true ? "gone" : "egg").seen; life.things = []; life.beings[0].place = Beginning.of(country).place; try renderer.go(to: load)
+        var life = StandIn(now: 1_800_000_000, as: gone == true ? "gone" : "egg").seen; life.things = []; life.beings[0].place = Beginning.of(country).place; if let far { life.beings[0].states["State_Incubation"] = far }; try renderer.go(to: load)
         var s = Encounter(World(load.place, hour: hour), life); func live(_ t: Double) { for _ in 0..<Int(t * 60) { s.step(1 / 60) } }
-        func grow() { for n in s.needs { s.grown(Outer(Form(drawn: who, day: life.beings[0].hatched == nil ? nil : n.lies ? 131 : 0, ripe: open == nil ? 0.7 : 1)!, few: n.few, hatches: n.hatches, lies: n.lies), for: n.id) } }
-        grow(); live(6); if let held { _ = s.act(.touch, now: life.now); live(held) }
+        func grow() { for n in s.needs { s.grown(Outer(Form(drawn: who, day: life.beings[0].hatched == nil ? nil : n.lies ? 131 : 0, ripe: open == nil ? far.map { 0.55 + 0.45 * $0 } ?? 0.7 : 1)!, few: n.few, hatches: n.hatches, lies: n.lies), for: n.id) } }
+        grow(); live(6); if tap != nil || rock != nil, let f = s.figure {
+            let p = s.seen(f.at + V3(0, f.tall * 0.6, 0)); s.egg(.down(p.x - (tap == nil ? 0 : 0.06), p.y)); if let tap { live(min(tap, 0.08)); s.egg(.up); live(max(0, tap - 0.08)) }
+            if let rock { live(0.5); _ = s.act(.touch, now: life.now); for i in 1...30 { s.egg(.moved(p.x + rock * Double(i) / 30, p.y)); live(1.0 / 60) }; live(0.6); if let swing { s.egg(.up); _ = s.act(.letGo, now: life.now); live(swing) } }
+        }; if let held { _ = s.act(.touch, now: life.now); live(held) }
         if let open { life.beings[0].hatched = life.now; life.beings[0].stage = "LifeStage_Newborn"; s.tell(life); grow(); _ = s.act(.knock, now: life.now); _ = s.act(.knock, now: life.now); live(open) }
         if let food { s.met(); _ = s.act(.give(.fruit), now: life.now); life.beings[0].activity = MorrowCore.Activity(id: 7, action: "Action_Feed", doer: MorrowCore.Seen.caretaker, other: life.beings[0].id, began: life.now, ends: life.now + 30); s.tell(life); live(food) }
         var p = s.picture(1179.0 / 2556); p.shade = true; return try renderer.image(p, try Bodies().things(s.parts, renderer.creatures), width: 1179, height: 2556)

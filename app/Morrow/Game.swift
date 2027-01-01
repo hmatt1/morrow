@@ -194,10 +194,12 @@ final class Mailbox: Sendable {
     /// Somebody is there: the words come back, and stay for a while.
     func touchedNow() { quietSince = max(quietSince, CACurrentMediaTime()); if !shown { shown = true } }
 
-    func down(_ t: Hands.Touch, at time: Double, in size: CGSize) { touchedNow(); if choices.touch { feeling.ready() }; guard let s = scene else { return }; act(hands.down(t, at: time, under: s.under(t.x / size.width, t.y / size.height, finger: 26 / size.height))) }
-    func moved(_ t: Hands.Touch, at time: Double) { touchedNow(); act(hands.moved(t, at: time)) }
-    func up(_ id: Int, at time: Double, height: Double) { act(hands.up(id, at: time, height: height)) }
-    func taken() { act(hands.taken()) }
+    func down(_ t: Hands.Touch, at time: Double, in size: CGSize) { touchedNow(); if choices.touch { feeling.ready() }; guard let s = scene else { return }; act(hands.down(t, at: time, under: s.under(t.x / size.width, t.y / size.height, finger: 26 / size.height))); if hands.fingerCount == 1 { egg(.down(t.x / size.width, t.y / size.height)) } else { egg(.up) } }
+    func moved(_ t: Hands.Touch, at time: Double) { touchedNow(); act(hands.moved(t, at: time)); if hands.fingerCount == 1, let s = view?.bounds.size, s.height > 0 { egg(.moved(t.x / s.width, t.y / s.height)) } }
+    func up(_ id: Int, at time: Double, height: Double) { egg(.up); act(hands.up(id, at: time, height: height)) }
+    func taken() { egg(.up); act(hands.taken()) }
+    /// An egg answers the finger itself, at once, before anybody knows what that is going to be (Eggs.swift).
+    private func egg(_ f: OnEgg) { if scene?.egg(f) == true { feel() } }
 
     /// A word at the lower edge, or from VoiceOver, which reaches all of them.
     func say(_ w: Word) {
@@ -261,7 +263,7 @@ final class Mailbox: Sendable {
             if !wanted.isEmpty { try take(wanted.removeFirst(), renderer) }
             guard var s = scene else { return }
             scene = nil // taken out, not copied: two of them would mean copying all footprints in every picture
-            for _ in 0..<steps { visit.step(gone / Double(steps), &s); s.step(gone / Double(steps)) }
+            for _ in 0..<steps { visit.step(gone / Double(steps), &s); s.step(gone / Double(steps)) }; defer { feel() } // somebody knocks from the inside, or a heart beats
             let p = s.picture(layer.drawableSize.width / layer.drawableSize.height); scene = s; sound.tell(s.hears); shine(s)
             guard let drawable = layer.nextDrawable() else { return }
             let commands = try renderer.draw(p, try bodies.things(s.parts, renderer.creatures) + visit.things(renderer.creatures, s), to: drawable.texture), box = mailbox; if visit.news() { grow(); tellWords() }

@@ -105,7 +105,7 @@ public struct Figure: Sendable {
     public private(set) var outer: Outer
     /// In lists of one, and of none as long as there is only an egg: they are large, and so they are passed on without being copied. Threads beside the main
     /// one have little room for what isn't in a list.
-    private var alive: [Beast] = [], eggs: [Egg], opens: [Hatching] = []
+    private var alive: [Beast] = [], eggs: [LiveEgg], opens: [Hatching] = []
     private var beast: Beast? { _read { yield alive.first } }
     private var flowers: Flowers?, lost = false, t = 0.0, turning = false, touched = false
     private let ground: Ground, land: Land, country: String
@@ -113,6 +113,9 @@ public struct Figure: Sendable {
     public private(set) var at = V3.zero
     public private(set) var heading = 0.0
     public var speed: Double { out ? beast?.speed ?? 0 : 0 }
+    /// Its egg, as long as it is in there and nothing has broken (Eggs.swift).
+    var egg: LiveEgg? { _read { yield out || lost || flowers != nil || !opens.isEmpty ? nil : eggs[0] } }
+    mutating func onEgg(_ what: (inout LiveEgg) -> Void) { if egg != nil { what(&eggs[0]) } }
     /// On its way somewhere.
     public var going: Bool { out && !turning && beast?.going == true }
     /// How far it reaches now, as it stands or lies: ahead of its place and behind it, to its right and its left, and up.
@@ -123,13 +126,13 @@ public struct Figure: Sendable {
     private(set) var steps: [V3] = []
 
     init(_ o: Outer, _ x: Double, _ z: Double, heading: Double, in world: World) {
-        out = o.grown != nil && o.pieces == nil && o.lay.isEmpty; let l = world.place.land; var g = Ground { l.y($0, $1) }; if let w = world.place.water ?? world.place.setting?.mirror { g.water = { _, _ in w } }; outer = o; land = l; country = world.place.country.id; ground = g; eggs = [o.egg]; if let b = o.grown { alive = [Beast(b, g)] }; put(x, z, heading: heading)
+        out = o.grown != nil && o.pieces == nil && o.lay.isEmpty; let l = world.place.land; var g = Ground { l.y($0, $1) }; if let w = world.place.water ?? world.place.setting?.mirror { g.water = { _, _ in w } }; outer = o; land = l; country = world.place.country.id; ground = g; eggs = [LiveEgg(o.egg)]; if let b = o.grown { alive = [Beast(b, g)] }; put(x, z, heading: heading)
     }
     /// Here, from one moment to the next.
     mutating func put(_ x: Double, _ z: Double, heading h: Double) { at = V3(x, land.y(x, z), z); heading = h; turning = false; eggs[0].put(x, z, heading: h, ground); if !alive.isEmpty { alive[0].put(x, z, heading: h, ground) }; measure() }
     /// It has grown, or has come to light: it goes on where it is, in its new body.
     mutating func become(_ o: Outer) {
-        outer = o; eggs = [o.egg]; eggs[0].put(at.x, at.z, heading: heading, ground); guard let g = o.grown else { alive = []; return }
+        outer = o; eggs[0].become(o.egg, heading: heading, ground); guard let g = o.grown else { alive = []; return }
         if alive.isEmpty { alive = [Beast(g, ground)]; alive[0].put(at.x, at.z, heading: heading, ground) } else { alive[0].become(g, ground) }
     }
     /// Goes there. quick: it runs. face: which way to look then.
@@ -150,14 +153,18 @@ public struct Figure: Sendable {
         // Flowers come up for whoever has lived a whole life. For whoever died too early there is no comfort that isn't true.
         if let d = b.death { out = false; lost = d.illness != nil; if !lost, flowers == nil, !alive.isEmpty { flowers = Flowers(bloom()) }; measure(); return }
         var f = Components(); f.states = b.states; f.signs = Set(b.signs); f.traits = b.traits
-        if s.touched, !touched { eggs[0].touch(); if out { alive[0].touch() } }; touched = s.touched
+        if s.touched, !touched { if !out { eggs[0].tapped(from: nil, eye: s.see ?? at + V3(0, 1, 4)) }; if out { alive[0].touch() } }; touched = s.touched
         out = b.hatched != nil && !alive.isEmpty && (!s.shut || (s.breaking ?? 0) >= Chapter.falls)
         if s.breaking != nil, opens.isEmpty, let e = s.see { opens = [Hatching(eggs[0], toward: e, goes: goes)] }
         if !opens.isEmpty {
             let was = opens[0].moment == .cracks, h = opens[0]; var head: (bone: Rows, middle: SIMD4<Float>)?; if out, let g = outer.grown, !alive[0].seen.bones.isEmpty { head = (alive[0].seen.bones[outer.headBone], g.look.head) }
             opens[0].step(dt, head: head, ground, water: s.water); if was, opens[0].moment != .cracks, !alive.isEmpty { alive[0].put(h.at.x, h.at.z, heading: h.heading, ground) }
         }
-        guard out else { if opens.isEmpty { eggs[0].step(dt, t, feel: f.feelings, ground) }; measure(); return }
+        guard out else {
+            // How far it has come only life knows. As long as it doesn't say, by how long it has been there.
+            if opens.isEmpty { eggs[0].held = s.touched; eggs[0].ready = b.hatched != nil || b.stage == "LifeStage_RipeEgg" && b.states["State_Incubation"] == nil; eggs[0].far = eggs[0].ready ? 1 : clamp(b.states["State_Incubation"] ?? (outer.form.ripe - 0.55) / 0.45); eggs[0].step(dt, shivering: f.feelings[.shivering], ground) }
+            measure(); return
+        }
         var n: Now
         if let y = opens.first?.young, s.shut { n = Now(y.doing, age: y.age, feel: [.curious: 1, .delight: y.joy], see: s.see, wind: s.wind) } else {
             // What it does is only to be seen where it does it. Until then it walks, and whoever does nothing stands there and looks, if there is something to look at.
@@ -214,7 +221,7 @@ public struct Figure: Sendable {
 
     public var parts: [Part] {
         if lost { return [] }; if let f = flowers { return [.flowers(outer, f)] }
-        var l: [Part] = opens.first.map { h in h.parts.map { .shell(outer, $0.part, $0.rows) } } ?? (out ? [] : [.shell(outer, .whole, EggRows(eggs[0]))])
+        var l: [Part] = opens.first.map { h in h.parts.map { .shell(outer, $0.part, $0.rows) } } ?? (out ? [] : [.shell(outer, .whole, eggs[0].rows)])
         if out, let b = beast, !b.seen.bones.isEmpty { l.append(.body(outer, b.seen)) }; return l
     }
 
