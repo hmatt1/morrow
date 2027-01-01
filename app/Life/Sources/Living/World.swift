@@ -54,11 +54,18 @@ struct Occasion: Hashable { var happening: Def, place: EntityID, who: EntityID, 
 struct Ailment: Equatable { var serial: EntityID; var illness: Def; var onset: Int; var saw: Int? = nil; var ended: Int? = nil }
 struct DeathRecord { var second: Int; var day: Int?; var of: EntityID?; var ofOldAge: Bool }
 struct Bond { var start: Int; var ended: Int? = nil }
-struct Relation { var whom: EntityID; var met: Int; var together: Int; var apart: Int; var day: Int?; var bonds: [Bond]? = nil; var turns: Int? = nil }
-struct Sighting { var thing: EntityID, place: EntityID, last: Int }
+struct Relation { var whom: EntityID; var met: Int; var together: Int; var apart: Int; var day: Int?; var bonds: [Bond]? = nil; var turns: Int? = nil
+    /// At which hours of the day they have come so far, and how used it is to that, by hour.
+    var visits: [VisitHour]? = nil
+}
+struct VisitHour { var hour: Int, awaited: Double, last: Int }
+/// Where a thing was last noticed, or somebody.
+struct Sighting { var what: EntityID, place: EntityID, last: Int }
 struct Trace {
     var dimension: Int, source: EntityID, cues: [Cue], dose: Double, first: Int, last: Int, bad: Bool
     var signal = none, action: Def = none, sign: Def = none, signer = nobody, partner = nobody
+    /// Something came of that answer, good or bad.
+    var came = false
 }
 struct Felt { var state: Int, influence: Def, amount: Double, dimensions: Dimensions, by: EntityID }
 /// One action or happening as somebody lived or watched it. It can be in several lists and is one.
@@ -161,7 +168,7 @@ struct Row {
     /// What has reached it by now, while exposures are only being worked out.
     var incoming = Heap<Exposure>(8)
     /// What each push of this step did to a creature, and what that has come to expect.
-    var effects: Heap<PushEffect>, known: Known
+    var effects: Heap<PushEffect>, known: Known, familiar = Familiars()
     /// The dimensions that could learn something from those.
     var teaches: Dimensions = 0
     /// By reading: what it came to, and for which body or which count of heads that was.
@@ -183,15 +190,15 @@ struct Row {
         if isBare { return }
         free()
         (states, statesBefore, statesNext) = (Row.nothing, Row.nothing, Row.nothing)
-        exposures = Heap(1); incoming = Heap(1); effects = Heap(1); known = Known(1)
+        exposures = Heap(1); incoming = Heap(1); effects = Heap(1); known = Known(1); familiar = Familiars()
         isBare = true
     }
     /// Levels of which none is there, for all that are bare. It is never written to.
     nonisolated(unsafe) private static let nothing = levels(4096)
     func free() {
-        if isBare { exposures.free(); incoming.free(); effects.free(); known.free(); return }
+        if isBare { exposures.free(); incoming.free(); effects.free(); known.free(); familiar.free(); return }
         for room in [states, statesBefore, statesNext, traits, traitsBefore, traitsNext, shown] { room.deallocate() }
-        exposures.free(); incoming.free(); effects.free(); known.free(); readings.deallocate()
+        exposures.free(); incoming.free(); effects.free(); known.free(); familiar.free(); readings.deallocate()
     }
 }
 /// Those that can be reached by signals and have levels.
@@ -220,7 +227,9 @@ final class Creature: Receptive {
     var death: DeathRecord?, near: Int?, nearSeen: Int?
     var intent: Intent?, doing: Activity?
     var first: [Experience] = [], shared: [Experience] = [], late = Lately()
-    var relations: [Relation] = [], traces: [Trace] = [], sightings: [Sighting] = []
+    var relations: [Relation] = [], traces: [Trace] = []
+    /// Of things and of somebody, each by id.
+    var sightings: [Sighting] = [], seen: [Sighting] = []
     /// By event (`Rules.events`): how weary it is of it, and since when.
     var weary: [Double] = [], wearySince: [Int] = []
     var ailments: [Ailment] = []
@@ -248,6 +257,8 @@ final class Place: Receptive {
 }
 final class Caretaker: Entity {
     var at = Where.nowhere, intent: Intent?, doing: Activity?, emergencies: [Activity] = []
+    /// Since when they are there (`Presence`). Nothing while they aren't: then they are nowhere.
+    var came: Int?
     init(_ id: EntityID) { super.init(id, .caretaker) }
 }
 final class Home: Entity {
@@ -334,6 +345,27 @@ struct Known {
         all.swapOut(at)
     }
     func free() { all.free(); answers.free(); plain.free() }
+}
+
+/// How well somebody knows whoever and whatever they have to do with, by what that is (section 9, Knowing).
+struct Familiars {
+    struct One { var cue: Cue, known: Double, last: Int }
+    private(set) var all: Heap<One>
+    private var places = Table()
+    init() { all = Heap(4) }
+    @inline(__always) func find(_ cue: Cue) -> Int { places[UInt64(cue)] }
+    mutating func put(_ one: One) {
+        let at = find(one.cue)
+        if at != none { all[at] = one } else { places[UInt64(one.cue)] = all.count; all.append(one) }
+    }
+    /// The last one takes its place, so whoever forgets several begins with the last.
+    mutating func forget(_ at: Int) {
+        let last = all.count - 1, moved = all[last]
+        places.remove(UInt64(all[at].cue))
+        if at != last { places[UInt64(moved.cue)] = at }
+        all.swapOut(at)
+    }
+    func free() { all.free(); places.free() }
 }
 
 // ---- The world ----
@@ -465,6 +497,8 @@ final class World {
         }
     }
     func place(of id: EntityID) -> EntityID { place(of: whereabouts(id)) }
+    /// The hour of the day by local time.
+    func hourOfDay(_ second: Int) -> Int { let at = createdAt + offset + second; return (at - floorDivide(at, 86_400) * 86_400) / 3600 }
     /// The things somebody or something is inside of, from the innermost out. Whatever is held is where its holder is.
     func containers(_ id: EntityID) -> [EntityID] {
         var found: [EntityID] = [], at = whereabouts(id)

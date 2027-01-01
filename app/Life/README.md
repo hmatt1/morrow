@@ -37,9 +37,9 @@ code is what Python names as well: the systems, the components, and the kinds of
 | Commit | What of it | Here |
 | --- | --- | --- |
 | `69c29e3` | The first simulation, and its three golden lives | the same |
-| `689cba1` | The same simulation with the ontology of this branch | the same: every life in `Tests/LivingTests/Golden` |
-| `simulation/CHANGES.md` on branch `simulation`, entry 2 (the ten decisions of `alive.md`) | | not taken over: waits until it is settled |
-| The ten countries, lines of founders, calling (`be2903b`) | | not taken over: waits until Python has them |
+| `689cba1` | The same simulation with a later ontology | was the same. Its recorded lives have given way to those of `36a1460` |
+| `36a1460` on branch `simulation` | Entry 2 of `simulation/CHANGES.md`, the ten decisions of `alive.md` | **the same:** every life in `Tests/LivingTests/Golden`, and the three golden lives of that commit |
+| `be2903b`, `109a0ac`, `770e85f` on `main` | The ten countries, lines of founders, calling; one order of lists; the egg in the grass | not taken over: waits until Python has them |
 
 To take a change over: read what changed in `simulation/`, and do the same in the file beside it in the table above. Then
 
@@ -50,8 +50,8 @@ To take a change over: read what changed in `simulation/`, and do the same in th
 
 If a life comes out otherwise, `golden.py steps` and `lived --steps` find the second, and `golden.py differ` finds the number.
 
-**The files here are those of `689cba1`,** and the ontology beside them is newer by now: ten countries, lines, calling. So don't run these until Python's
-simulation has been brought up to that as well. Then `orders.json`, `Book.ordered` and `order` in `export_rules.py` go (FINDINGS.md, B).
+**The files here are those of `36a1460`,** and neither the ontology nor the `simulation/` beside them is: they are written in a checkout of that commit. So don't run these here until
+both have been joined with the ten countries, lines and calling. Then `orders.json`, `Book.ordered` and `order` in `export_rules.py` go (FINDINGS.md, B).
 
 `calm.json` is the ontology's direction of that name: which definitions there are not in a world where nobody falls ill and nobody dies. The script
 makes sure that it does nothing but leave something out.
@@ -62,14 +62,15 @@ A recorded life is what a world began with (or a save to go on from), every inpu
 text has everybody with all they have, and each number with all its digits, letter for letter as Python writes it. So one print that is equal says
 that everything is.
 
-- **34 lives** are in `Golden/`: four kinds of home, one, two, three and eight pets, illness, hunger until death, storms, two weeks without anybody, a whole
-  life of 190 days, 20 of the ontology's stories from their saves on (two with eggs), three weeks in a calm world, and one in which a player asks for everything there is to ask for.
+- **36 lives** are in `Golden/`: four kinds of home, one, two, three and eight pets, illness, hunger until death, storms, two weeks without anybody, a whole
+  life of 190 days, 20 of the ontology's stories from their saves on (two with eggs), three weeks in a calm world, one with a player who teaches it something, one in which it gets to know when somebody comes and then waits in vain, and one in which a player asks for
+  everything there is to ask for.
 - Each is lived twice in the tests: in one go, and saved and opened again at up to nine seconds in between.
-- **The diaries** of five of them are compared word for word, also across saves.
+- **The diaries** of eight of them are compared word for word, also across saves.
 - **The arithmetic** is compared with 2717 numbers of Python's, by their bits.
 
 In a debug build the tests leave out the eight longest lives, unless `ALL_LIVES` is set, and on Windows a release build finds no tests at all. `lived` in
-release lives all 34:
+release lives all 36:
 
     swift run -c release --package-path app/Life lived Sources/Definitions/Resources/rules.json Tests/LivingTests/Golden/*.json
 
@@ -81,10 +82,10 @@ On a Ryzen 9 9950X that others were using at the same time. Nothing was measured
 
 | | One pet | Three pets |
 | --- | --- | --- |
-| A second, and all there is to see then | 0.2 ms | 0.7 ms |
-| A week away, after a month of life | 0.22 s | 1.9 s |
-| Three days ahead, hour by hour, for the widget | 0.26 s | 1.3 s |
-| A save, written / opened | 12 ms / 30 ms, 0.9 MB | 60 ms / 150 ms, 4.4 MB |
+| A second, and all there is to see then | 0.1 ms | 0.5 ms |
+| A week away, after a month of life | 0.20 s | 1.7 s |
+| Three days ahead, hour by hour, for the widget | 0.12 s | 1.2 s |
+| A save, written / opened | 5 ms / 14 ms, 0.6 MB | 32 ms / 74 ms, 3.8 MB |
 
 These are the best of several runs. With every core busy the same has taken four times as long. `lived rules.json --app 30` measures this again. The definitions are ready in 6 to 30 ms, once. Python takes about 0.9 s for a day of one pet.
 
@@ -111,8 +112,15 @@ to the tests.
 - **Things:** a request can name the kind (`thing`) or the very one (`which`). Without `which` life takes the one its pet loves most, one that lies where
   it is, or a new one. A new one is there one second later, and the act begins then.
 - **What is done with it** is only its `activity` if that takes its hands. Whoever is praised, or sees a raised hand, goes on with their own.
-- **Days:** one `Experience` a day, with all lines of the diary. What the diary has no words for stays out of it (FINDINGS.md, A6).
-- `Seen.happenings` has what goes on by itself, and `Seen.cycles` how strong daylight, winter or a tide are, by the signal they give. A country asks by name.
+- **Days:** one `Experience` a day, with all lines of the diary. What the diary has no words for stays out of it.
+- **Coming and going.** Whoever plays is there from a world's first second. `comes` puts them where one comes into that country, `goes` takes them out of it, and whatever they were doing ends. While they are
+  there with idle hands they look on, which is a little company; the household asks for that by itself. Whoever does something without having come has come. And when a save is opened in which somebody is
+  still there, the app had been closed from outside, and they go in its first second. A copy (`isCopy`) goes on with them there. So ask for `goes` before looking ahead.
+- **What a country needs to know:** `seen.level("Signal_Rain", in: place)` is how much of a signal there is, 0 to 1, wherever it comes from: the hour or the year (`cycles`), what goes on by itself
+  (`happenings`, each with its place, when it ends, and what it `gives`), or what stands there (`heard`, by place). Without a place it is the most there is in any. Nests, berries and toys are `things`, each
+  with what can be seen of it (`states`).
+- `Being.line` is ready for the name of a founder's line, such as `Line_Whisk`, and nil until the rules here have lines.
+- How an egg from a friend could come to live here is thought out in [VISITS.md](VISITS.md).
 
 **To see it live, without a phone:**
 

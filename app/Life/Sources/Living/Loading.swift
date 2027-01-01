@@ -162,6 +162,8 @@ extension World {
                 c.at = at(); c.intent = try read("CurrentIntent").intent(take("CurrentIntent")["currentIntent"])
                 let doing = take("CurrentActivity")["currentActivity"]
                 c.doing = doing.isNull ? nil : try read("CurrentActivity").activity(doing)
+                // An older save doesn't say since when somebody who is there has been. Since now, then (section 14).
+                c.came = take("Presence")["cameSecond"].int ?? (c.at == .nowhere ? nil : now)
                 c.emergencies = try take("Emergencies")["emergencies"].list.map { try read("Emergencies").activity($0) }.sorted { $0.serial < $1.serial }
                 one = c
             case "Home":
@@ -245,15 +247,20 @@ extension World {
         r = read("Relations")
         c.relations = try take("Relations")["relations"].list.map { two in
             Relation(whom: try r.int(two, "withWhom"), met: try r.int(two, "metSecond"), together: try r.int(two, "togetherSecond"), apart: try two["apartSecond"].int ?? r.int(two, "togetherSecond"), day: r.day(two, "localDay") ?? dayOf(two["metSecond"].int ?? 0),
-                     bonds: two["bonds"].isNull ? nil : try two["bonds"].list.map { Bond(start: try r.int($0, "startSecond"), ended: $0["endedSecond"].int) }, turns: two["bondTurns"].int)
+                     bonds: two["bonds"].isNull ? nil : try two["bonds"].list.map { Bond(start: try r.int($0, "startSecond"), ended: $0["endedSecond"].int) }, turns: two["bondTurns"].int,
+                     visits: two["visitHours"].isNull ? nil : try two["visitHours"].list.map { VisitHour(hour: try r.int($0, "hour"), awaited: try r.number($0, "awaited"), last: try r.int($0, "lastSecond")) }.sorted { $0.hour < $1.hour })
         }.sorted { $0.whom < $1.whom }
         r = read("Traces")
         c.traces = try take("Traces")["traces"].list.map { one in
             Trace(dimension: try r.dimension(one), source: try r.int(one, "source"), cues: try one["cues"].list.map { try r.cue($0) }, dose: try r.number(one, "dose"), first: try r.int(one, "firstSecond"), last: try r.int(one, "lastSecond"), bad: one["badOutcome"].flag ?? false,
-                  signal: one["signal"].isNull ? none : try r.signal(one), action: try r.maybeDef(one, "action") ?? none, sign: try r.maybeDef(one, "sign") ?? none, signer: r.id(one, "signer"), partner: r.id(one, "partner"))
+                  signal: one["signal"].isNull ? none : try r.signal(one), action: try r.maybeDef(one, "action") ?? none, sign: try r.maybeDef(one, "sign") ?? none, signer: r.id(one, "signer"), partner: r.id(one, "partner"), came: one["cameOfIt"].flag ?? false)
         }.sorted { ($0.dimension, $0.source) < ($1.dimension, $1.source) }
         r = read("Sightings")
-        c.sightings = try take("Sightings")["sightings"].list.filter { !$0["seenThing"].isNull }.map { Sighting(thing: try r.int($0, "seenThing"), place: try r.int($0, "seenIn"), last: try r.int($0, "lastSecond")) }.sorted { $0.thing < $1.thing }
+        let sightings = take("Sightings")["sightings"].list
+        func seen(_ name: String) throws -> [Sighting] { try sightings.filter { !$0[name].isNull }.map { Sighting(what: try r.int($0, name), place: try r.int($0, "seenIn"), last: try r.int($0, "lastSecond")) }.sorted { $0.what < $1.what } }
+        c.sightings = try seen("seenThing"); c.seen = try seen("seenSomeone")
+        r = read("Familiarity")
+        for one in try take("Familiarity")["familiarity"].list.map({ Familiars.One(cue: try r.cue($0["familiarWith"]), known: try r.number($0, "known"), last: try r.int($0, "lastSecond")) }) { c.row.pointee.familiar.put(one) }
         let weary = take("Weariness")
         if !weary["wearinessLevels"].record.isEmpty {
             c.weary = try read("Weariness").levels(weary["wearinessLevels"], rules.events)

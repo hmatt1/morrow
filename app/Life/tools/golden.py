@@ -58,6 +58,8 @@ PLAYED: dict[str, dict[str, Any]] = {
     "storms": {"player": "forgetful", "seed": 31, "date": "2026-05-20", "days": 20},
     "a-whole-life": {"player": "cuddler", "seed": 2, "date": "2026-03-01", "days": 190, "every": 10},
     "calm": {"player": "forgetful", "seed": 19, "date": "2026-11-01", "days": 24, "every": 3, "direction": "calm"},
+    "taught": {"player": "trainer", "seed": 9, "date": "2026-05-15", "days": 21, "every": 3},
+    "waited-for": {"player": "brief", "seed": 12, "date": "2026-09-10", "days": 16, "every": 3, "closes": [400000, 800123]},
     "closed-often": {
         "player": "gentle",
         "seed": 8,
@@ -91,7 +93,16 @@ TOLD = {
 }
 LONGEST = 6 * DAY  # of a story. What comes later is there in the lives that are played
 SPECIAL = ("everything-asked",)
-DIARIES = ("gentle", "two-in-winter", "it-starves", "somebody-else", "storms", "everything-asked")  # whose diaries are recorded as well
+DIARIES = (
+    "gentle",
+    "two-in-winter",
+    "it-starves",
+    "somebody-else",
+    "storms",
+    "everything-asked",
+    "taught",
+    "waited-for",
+)  # whose diaries are recorded as well
 
 
 def lives() -> list[str]:
@@ -231,10 +242,28 @@ def everything_asked() -> dict[str, Any]:
         (200, {"removesThing": ball}),
         (201, {"action": "Action_PlayCatch", "participants": {**who, "thing": ball}}),
         (210, {"action": "Action_DressWounds", "participants": {**who, "other": second}}),
+        # They come and go: idle, in the middle of something, with an emergency under way, and twice over.
+        (230, {"action": "Action_LookOn", "participants": {"doer": owner}}),
+        (232, {"goes": owner}),
+        (233, {"goes": owner}),
+        (234, {"action": "Action_LookOn", "participants": {"doer": owner}}),
+        (236, {"comes": owner, "location": {"inPlace": places[1]}}),
+        (238, {"comes": owner, "location": {"inPlace": places[2]}}),
+        (239, {"comes": owner, "location": {"heldBy": pet}}),
+        (240, {"action": "Action_Cuddle", "participants": who}),
+        (240.2, {"goes": owner}),
+        (245, {"action": "Action_Cuddle", "participants": who}),
+        (247, {"goes": owner}),
+        (250, {"action": "Action_HoldClose", "participants": who}),
+        (251, {"goes": owner}),
+        (262, {"action": "Action_RaiseHand", "participants": {**who, "doer": other}}),
+        (262.1, {"goes": other}),
+        (300, {"comes": pet, "location": {"inPlace": places[0]}}),
+        (301, {"comes": other, "location": {"inPlace": places[0]}}),
         (700, {"localOffset": -7200}),
         (900, {"action": "Action_Cuddle", "participants": {"doer": owner, "other": second}}),
     ):
-        app.ask(payload, minute * MINUTE + 7)
+        app.ask(payload, int(minute * MINUTE) + 7)
     app.life.advance(70 * MINUTE)
     # A place and a passage whose ids are only known by now.
     snow = world.ids("Place")[-1]
@@ -242,7 +271,7 @@ def everything_asked() -> dict[str, Any]:
     cottage = next(p for p in world.ids("Place") if app.t["PlaceKind"][p] == "PlaceKind_Room")
     app.ask({"movesCreature": second, "location": {"inPlace": cottage}}, 72 * MINUTE)
     app.ask({"arrivesIn": cottage}, 73 * MINUTE)
-    moments = [1, 2, *range(10 * MINUTE, 240 * MINUTE, 10 * MINUTE), DAY // 2, DAY, 2 * DAY]
+    moments = [1, 2, *range(10 * MINUTE, 320 * MINUTE, 10 * MINUTE), DAY // 2, DAY, 2 * DAY]
     app.life.advance(2 * DAY + 1)
     return {**origin(app), "inputs": asked, "moments": moments, "closes": [41 * MINUTE, 97 * MINUTE + 9]}
 
@@ -271,22 +300,11 @@ def first_part(name: str) -> dict[str, Any]:
     return {"about": {"scripted": name}, **everything_asked()}
 
 
-def go_on(saved: dict[str, Any], mend: bool = True) -> Life:
-    """A life from its save. Python forgets how to find what a pet remembers of things elsewhere, because a sighting is told apart
-    by two fields by now and simulation/learning.py still goes by one. With `mend` that is put right from outside, and
-    otherwise it fails. FINDINGS:sightings-after-a-save
-    """
-    life = Life.go_on(saved, rules_of())
-    for who, table in life.world.t["Sightings"].items() if mend else ():
-        life.world.t["Sightings"][who] = {key[0] if isinstance(key, tuple) else key: one for key, one in table.items()}
-    return life
-
-
-def lived(golden: dict[str, Any], moments: list[int], closing: bool, mend: bool = True, watching: list[Diary] | None = None) -> Any:
+def lived(golden: dict[str, Any], moments: list[int], closing: bool, watching: list[Diary] | None = None) -> Any:
     """The same inputs, without anybody who looks. At each of the moments the life."""
     rules = rules_of(read(direction=golden.get("direction")))
     if "begins" in golden:
-        life = go_on(golden["begins"], mend)
+        life = Life.go_on(golden["begins"], rules)
     else:
         begins = golden["origin"]
         life = new_world(rules, begins["seed"], begins["createdAt"], golden["offset"], begins["worldKey"])
@@ -298,7 +316,7 @@ def lived(golden: dict[str, Any], moments: list[int], closing: bool, mend: bool 
         nonlocal life
         while closes and closes[0] < until:
             life.advance(closes.pop(0))
-            life = go_on(json.loads(life.world.text()), mend)
+            life = Life.go_on(json.loads(life.world.text()), rules)
         while (life.now or 0) + gap < until:
             life.advance(life.now + gap)
         life.advance(until)
@@ -324,9 +342,7 @@ def write(name: str) -> str:
             open_ones = [print_of(life) for _, life in lived(golden, golden["moments"], False)]
             closed_ones = [print_of(life) for _, life in lived(golden, golden["moments"], True)]
             if open_ones != closed_ones:
-                raise AssertionError(f"{name} comes out otherwise when the app is closed")
-            for _ in lived(golden, golden["moments"], True, mend=False):
-                pass
+                closed = "It comes out otherwise when the app is closed"
         except (KeyError, TypeError) as error:
             closed = f"Python fails after the app was closed: {type(error).__name__}: {error}"
     found = [{"second": moment, "print": print_of(life)} for moment, life in lived(golden, golden["moments"], False)]

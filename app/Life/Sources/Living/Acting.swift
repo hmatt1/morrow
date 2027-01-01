@@ -141,7 +141,11 @@ struct Resolving {
             return (used ? .completed : .interrupted, second)
         }
         if second >= activity.end { return (.completed, second) }
-        let here = world.place(of: agent)
+        let here = place(of: agent, roles)
+        if !emergency && world.place(of: agent) == nobody {
+            // A caretaker who has gone. It is Completed if it has lasted long enough, as if they had stopped.
+            return (second - activity.start >= look.lasts(e, agent, roles).least ? .completed : .interrupted, second)
+        }
         if !emergency { for id in [other, roles.thing, roles.tool] where id != nobody && world.place(of: id) != here { return (.interrupted, second) } }
         if world.creature(other) != nil && !e.emergency && look.isWithheld(e, other) { return (.interrupted, second) }
         if !e.endsWhen.isEmpty && second - activity.start >= look.lasts(e, agent, roles).least {
@@ -150,8 +154,14 @@ struct Resolving {
         return nil
     }
 
+    /// Where something is done: where its doer is or, when that is a caretaker who has gone, where it was done to somebody.
+    private func place(of agent: EntityID, _ roles: Roles) -> EntityID {
+        for here in [world.place(of: agent), world.place(of: roles.other), world.place(of: roles.thing)] where here != nobody { return here }
+        return roles.place
+    }
+
     private func end(_ agent: EntityID, _ activity: Activity, _ emergency: Bool, _ outcome: Outcome, _ when: Int) {
-        let e = rules.action(activity.action), roles = activity.roles, here = world.place(of: agent)
+        let e = rules.action(activity.action), roles = activity.roles, here = place(of: agent, roles)
         if emergency { world.caretaker(agent)!.emergencies.removeAll { $0.serial == activity.serial } } else if let c = world.creature(agent) { c.doing = nil } else { world.caretaker(agent)!.doing = nil }
         var standings: [Standing]?
         if outcome == .completed {
@@ -268,8 +278,8 @@ struct Resolving {
     private func goesThere(_ agent: EntityID, _ roles: Roles) -> Bool {
         let thing = roles.thing, here = world.place(of: agent)
         guard let c = world.creature(agent), thing != nobody, world.place(of: thing) != here else { return true }
-        func forget() -> Bool { c.sightings.removeAll { $0.thing == thing }; return false }  // it isn't where it was thought to be
-        guard let seen = c.sightings.first(where: { $0.thing == thing }), seen.place != here else { return forget() }
+        func forget() -> Bool { c.sightings.removeAll { $0.what == thing }; return false }  // it isn't where it was thought to be
+        guard let seen = c.sightings.first(where: { $0.what == thing }), seen.place != here else { return forget() }
         if !world.ways(from: here).contains(where: { $0.place == seen.place }) { return false }  // the way was shut meanwhile
         stop(agent)
         leaves(agent, Roles(), false)
@@ -301,7 +311,7 @@ struct Resolving {
         if !look.affords(at, e.placeNeeds) || !look.passes(e.onlyWhen, agent, roles.at(at)) { return .failed }
         guard let whom = world.creature(other) else { return nil }
         if look.isWithheld(e, other) { return .failed }
-        // Only a player can take somebody out of another's arms. FINDINGS:held
+        // Only a player can take somebody out of another's arms (section 6).
         if creature != nil && e.occupiesOther && look.occupied(other) != nil { return .failed }
         if e.bond == .begins, let creature, !(look.hasRoomForAPartner(creature) && look.hasRoomForAPartner(whom)) || look.areKin(agent, other, e.notWithin) { return .failed }
         if !e.declinedWhen.isEmpty && look.passes(e.declinedWhen, other, roles.at(at)) { return .declined }
@@ -333,7 +343,8 @@ struct Resolving {
         leaves(agent, roles, e.staysInside)
         if e.moves != .nothing && e.movesAtStart { move(e, agent, roles) }
         let (shortest, longest) = look.lasts(e, agent, roles), creature = world.creature(agent)
-        let takes = creature != nil ? between(world.chance(.resolving, second, agent, "lasts", .word(rules.book.names[e.def])), shortest, longest) : longest
+        // What ends when there is a reason to goes on until then.
+        let takes = creature != nil && e.endsWhen.isEmpty ? between(world.chance(.resolving, second, agent, "lasts", .word(rules.book.names[e.def])), shortest, longest) : longest
         let activity = Activity(serial: world.serial(), action: e.def, roles: roles, start: second, end: second + takes, sign: intent.sign, signer: intent.signer, howWell: intent.howWell)
         if let creature { creature.doing = activity } else { world.caretaker(agent)!.doing = activity }
         make(e, agent, roles, atStart: true)

@@ -289,7 +289,8 @@ struct Surrounding {
     }
 
     private func fromActivity(_ agent: EntityID, _ activity: Activity) {
-        let e = rules.action(activity.action), here = world.place(of: agent)
+        // An emergency goes on by itself when whoever began it has gone.
+        let e = rules.action(activity.action), at = world.place(of: agent), here = at != nobody ? at : world.place(of: activity.roles.other)
         let roles = activity.roles.place != nobody ? activity.roles : activity.roles.at(here)
         for i in e.emits where rules.emissions[i].after < 0 {
             let emission = rules.emissions[i]
@@ -482,7 +483,7 @@ extension Stepper {
 }
 
 extension World {
-    /// How strong a cycle is by local time: at full at its peak, and smoothly down to nothing half a period away. FINDINGS:cycles
+    /// How strong a cycle is by local time: at full at its peak, and smoothly down to nothing half a period away (section 5).
     func strength(of c: Cycle, at second: Int) -> Double {
         let seconds = createdAt + second + offset, today = floorDivide(seconds, day), into = seconds - today * day
         var share = Double(into) / Double(day)

@@ -55,15 +55,19 @@ public final class Diary {
     /// Something that took place today and is worth a thought. Levels are those of `visible`, and not a number where it has no such state.
     private struct Event {
         var serial: EntityID; var event: String; var outcome: Outcome; var doer: EntityID; var other: EntityID; var start: Int?; var second: Int; var thing: String?; var place: String?
-        var isHappening: Bool, alone: Bool, new: Bool, before: [Double], after: [Double]
+        var isHappening: Bool, new: Bool, before: [Double], after: [Double]
         var sort: String { event + (outcome == .completed || outcome == .interrupted ? "+" : "-") }
     }
     private unowned let life: Stepper
     private let rules: Rules, texts: Texts, most: Int, visible: [Int]
     private var events: [Event] = [], signs: [(second: Int, text: String)] = []
     private var noted: [EntityID] = [], began: [EntityID: [Double]] = [:]
-    private var showed = Tally(), ever: [String: Int] = [:], did = Tally(), slept = Tally(), usual: [String: Double] = [:]
-    private var said: [String] = [], ailing: Set<String> = [], told: Set<String> = [], stage: String?, company = false, wasThere: [EntityID: Int] = [:]
+    private var showed = Tally(), ever: [String: Int] = [:], did = Tally(), slept = Tally(), tricks = Tally(), usual: [String: Double] = [:]
+    private var said: [String] = [], ailing: Set<String> = [], told: Set<String> = [], stage: String?, company = false
+    /// Which caretakers are there, and since when; how often somebody has come whom it was waiting for; and today's looking out for them.
+    private var there: [EntityID: Int] = [:], welcomes = 0, waited: [(second: Int, place: String?)] = []
+    /// By what it did: who gave the sign that was an answer to. And where it slept lately.
+    private var answered: [EntityID: EntityID] = [:], bed: String?
     private var day = 0, last = 0
 
     private var world: World { life.world }
@@ -92,9 +96,10 @@ public final class Diary {
         for (i, level) in seen.enumerated() where level >= Self.seenFrom { showed.add(name(rules.states[visible[i]].def), now - last) }
         last = now
         func begins(_ serial: EntityID) { if began[serial] == nil { began[serial] = seen } }
-        for a in world.living { if let doing = a.doing { begins(doing.serial) } }
+        for a in world.living { if let doing = a.doing { begins(doing.serial); if a === c && doing.sign != none { answered[doing.serial] = doing.signer } } }
         for a in world.caretakers { if let doing = a.doing { begins(doing.serial) }; for one in a.emergencies { begins(one.serial) } }
         for one in world.underWay { begins(one.serial) }
+        for a in world.caretakers { if let since = a.came, there[a.id] != since { there[a.id] = since; somebodyCame(a.id, now) } }
         for one in world.occurrences.items.reversed() {
             if one.second < now { break }
             if noted.contains(one.serial) { continue }
@@ -107,20 +112,28 @@ public final class Diary {
 
     private func takeDown(_ one: Occurrence, _ seen: [Double]) {
         let roles = one.roles, before = began.removeValue(forKey: one.serial) ?? seen
-        if world.isCaretaker(roles.doer) { wasThere[roles.doer] = one.second }
         let isHappening = rules.isHappening(one.event), here = world.place(of: pet)
         if roles.doer != pet && !world.isWith(roles, pet) && !(isHappening && (one.place == nobody || one.place == here)) { return }
         func kind(_ id: EntityID) -> String? { let d = world.row(id)?.pointee.kind ?? none; return d == none ? nil : name(d) }
         var what = Event(serial: one.serial, event: name(one.event), outcome: one.outcome, doer: roles.doer, other: roles.other, start: one.start, second: one.second, thing: world.thing(roles.thing) == nil ? nil : kind(roles.thing),
-                         place: kind(roles.place != nobody ? roles.place : one.place), isHappening: isHappening, alone: isGone(roles.other, one.second), new: false, before: before, after: seen)
+                         place: kind(roles.place != nobody ? roles.place : one.place), isHappening: isHappening, new: false, before: before, after: seen)
         what.new = ever[what.sort, default: 0] == 0
         ever[what.sort, default: 0] += 1
+        // It looks out for somebody.
+        if roles.doer == pet && texts.all["looking out"].texts.contains(what.event) { waited.append((what.second, what.place)) }
         events.append(what)
         company = company || (world.isCaretaker(roles.doer) && one.outcome != .failed)
     }
 
-    /// Whether somebody is a caretaker who hasn't been there for hours. To the world they still stand where they were last.
-    private func isGone(_ whom: EntityID, _ second: Int) -> Bool { world.isCaretaker(whom) && second - wasThere[whom, default: 0] > 2 * hour }
+    /// Whoever it has been looking out for lately has come.
+    private func somebodyCame(_ who: EntityID, _ now: Int) {
+        guard let last = waited.last(where: { Double(now - $0.second) < 1.5 * Double(hour) }), who == world.caretakers.first?.id else { return }
+        // Somebody who is waited for every day has read that often enough.
+        welcomes += 1
+        if drawn(.number(world.seed), "diary", "waited", .number(now)) < 1.5 / Double(welcomes) { signs.append((now, oneOf(texts.all["together"]["waited and came"].texts, placeNames(last.place)))) }
+        waited = []
+    }
+    private func placeNames(_ kind: String?) -> [(String, String)] { let place = called(kind); return [("place", place), ("where", kind.flatMap { texts.all["where"][$0].text } ?? "in " + place)] }
 
     private func lookForSigns(_ c: Creature, _ now: Int) {
         func warn(_ sign: Def?) -> String { let e = sign.map { rules.book[$0] } ?? .null; return (e["playerSees"].text ?? "") + " " + (e["playerHint"].text ?? "") }
@@ -198,18 +211,27 @@ public final class Diary {
     private func tell(_ what: Event) -> (says: String, isSummary: Bool) {
         let summary = rules.book.find(what.event).flatMap { rules.book[$0]["summary"].text } ?? ""
         if what.isHappening { let all = texts.options("happened", what.event); return (oneOf(all ?? [summary]), all == nil) }
-        let people = world.caretakers.first?.id ?? -1, whom = what.doer == pet ? what.other : what.doer, thing = called(what.thing)
+        let people = world.caretakers.first?.id ?? -1, whom = what.doer == pet ? what.other : what.doer, thing = called(what.thing), isMany = what.thing.map { texts.all["many"].texts.contains($0) } ?? false
         let names = [
             ("other", name(of: whom)), ("has", whom == people ? "have" : "has"), ("is", whom == people ? "are" : "is"), ("others", whom == people ? "your" : "\(name(of: whom))'s"), ("whom", name(of: whom)),
             ("who", what.doer == people ? "you" : "others"), ("whose", what.doer == people ? "your" : "somebody's"), ("thing", thing), ("thing_bare", thing.split(separator: " ", maxSplits: 1, omittingEmptySubsequences: false).last.map(String.init) ?? thing),
-            ("place", called(what.place)), ("where", what.place.flatMap { texts.all["where"][$0].text } ?? "in " + called(what.place)),
-        ]
-        var sort = what.outcome == .failed ? "missed" : what.outcome == .declined ? "declined" : "did"
-        if sort == "did" && what.alone && texts.options("alone", what.event) != nil { sort = "alone" }
+            ("was", isMany ? "were" : "was"), ("it_can", isMany ? "they can" : "it can"), ("far", called(what.place)),
+        ] + placeNames(what.place)
+        let sort = what.outcome == .failed ? "missed" : what.outcome == .declined ? "declined" : "did"
+        if sort == "did" && what.doer == pet, let told = asAnAnswer(what, names) { return (told, false) }
         func some(_ name: String) -> [String]? { texts.options(sort, name).flatMap { $0.isEmpty ? nil : $0 } }
         let all = some(what.event) ?? some("any"), text = oneOf(all ?? [summary], names)
         if sort == "did" { let reaction = reaction(what, names); if !reaction.isEmpty { return ("\(text) \(reaction)", all == nil) } }
         return (text, all == nil)
+    }
+
+    /// What it did because somebody raised a hand, if there is something to say of that as its trick.
+    private func asAnAnswer(_ what: Event, _ names: [(String, String)]) -> String? {
+        guard let signer = answered.removeValue(forKey: what.serial), signer == world.caretakers.first?.id else { return nil }
+        let kind = texts.all["together"]["trick \(what.event)"]
+        if kind.isNull { return nil }
+        tricks.add(what.event)
+        return oneOf(kind[tricks[what.event] == 1 ? "first" : "again"].texts, names)
     }
 
     /// How far each of what can be seen changed meanwhile, where both is known.
@@ -259,7 +281,8 @@ public final class Diary {
             } else if chosen.contains(where: { $0.event == what.event }) { continue }
             chosen.append(what)
         }
-        var lines: [(second: Int, event: String?, place: String?, says: String, isSummary: Bool)] = chosen.map { let told = tell($0); return ($0.start == nil || $0.start == 0 ? $0.second : $0.start!, $0.event, $0.place, told.says, told.isSummary) }
+        let midnight = day * 86_400 - world.createdAt - world.offset
+        var lines: [(second: Int, event: String?, place: String?, says: String, isSummary: Bool)] = chosen.map { let told = tell($0); return (max(midnight, $0.start == nil || $0.start == 0 ? $0.second : $0.start!), $0.event, $0.place, told.says, told.isSummary) }
         lines += signs.map { ($0.second, nil, nil, $0.text, false) }
         // How it was is only worth a word when that isn't how it usually is.
         let unusual = showed.all.filter { $0.count >= 3 * hour }.map { (name: $0.name, by: Double($0.count) / (Double(hour) + usual[$0.name, default: 0.0])) }
@@ -275,10 +298,11 @@ public final class Diary {
         }
         func add(_ says: String) { written.append(Line(second: now - 1, event: nil, place: nil, part: nil, says: says)) }
         if chosen.isEmpty && signs.isEmpty && !died { add(oneOf(texts.all["quiet"].texts)) }
-        if !company && !world.caretakers.isEmpty && !died { add(oneOf(texts.all["nobody_came"].texts)) }
+        if !company && !world.caretakers.isEmpty && !died { add(oneOf((waited.isEmpty ? texts.all["nobody_came"] : texts.all["together"]["waited in vain"]).texts, waited.last.map { placeNames($0.place) } ?? [])) }
         if !died { for one in habits() { add(one) } }
         if !written.isEmpty { days.append(Day(date: Living.written(day: day), lines: written)) }
-        events = []; signs = []; company = false
+        for what in events { answered[what.serial] = nil }
+        events = []; signs = []; company = false; waited = []
         showed = Tally()
     }
 
@@ -286,14 +310,21 @@ public final class Diary {
     private func habits() -> [String] {
         for what in events where what.doer == pet {
             guard let start = what.start else { continue }
-            if let d = rules.book.find(what.event), rules.actionAt(d) >= 0, rules.action(d).dulls != 0.0 { slept.add(called(what.place), what.second - start) } else { did.add(what.event) }
+            if let d = rules.book.find(what.event), rules.actionAt(d) >= 0, rules.action(d).dulls != 0.0 { slept.add(what.place ?? "", what.second - start) } else { did.add(what.event) }
         }
         if days.count % 7 != 6 { return [] }
         var found: [String] = []
         let says = texts.all["habits"]
         if let mostly = did.mostFirst.first(where: { !says["most"][$0.name].isNull })?.name { found.append(oneOf(says["most"][mostly].texts)) }
         let total = slept.all.reduce(0) { $0 + $1.count }
-        if let (place, seconds) = slept.mostFirst.first, Double(seconds) > 0.7 * Double(total) { found.append(oneOf(says["slept_in"].texts, [("where", place)])) }
+        if let (place, seconds) = slept.mostFirst.first, Double(seconds) > 0.7 * Double(total), place != bed {
+            let names = placeNames(place.isEmpty ? nil : place)
+            if let bed {
+                let before = placeNames(bed.isEmpty ? nil : bed)
+                found.append(oneOf(says["moved"].texts, [("before", before[1].1), ("before_bare", before[0].1), ("bare", names[0].1)] + names))
+            } else { found.append(oneOf(says["slept_in"].texts, names)) }
+            bed = place
+        }
         for one in says["lots"].list {
             guard let kind = one["kind"].text.flatMap(rules.book.find) else { continue }
             if world.there.filter({ $0.kind == kind }).count >= 6 { found.append(oneOf(one["says"].texts)) }
@@ -309,16 +340,18 @@ public final class Diary {
     public var saved: JSON {
         func maybe(_ n: Int?) -> JSON { n.map(JSON.int) ?? .null }
         func word(_ s: String?) -> JSON { s.map(JSON.text) ?? .null }
+        func ids(_ all: [EntityID: Int]) -> JSON { .record(Dictionary(uniqueKeysWithValues: all.map { (String($0.key), .int($0.value)) })) }
         return .record([
             "pet": .int(pet), "day": .int(day), "last": .int(last), "company": .flag(company), "stage": word(stage),
             "days": .list(days.map { d in .record(["date": .text(d.date), "lines": .list(d.lines.map { .record(["second": .int($0.second), "event": word($0.event), "place": word($0.place), "part": word($0.part), "says": .text($0.says), "isSummary": .flag($0.isSummary)]) })]) }),
             "events": .list(events.map { e in
                 .record(["serial": .int(e.serial), "event": .text(e.event), "outcome": .text(e.outcome.rawValue), "doer": .int(e.doer), "other": .int(e.other), "start": maybe(e.start), "second": .int(e.second), "thing": word(e.thing), "place": word(e.place),
-                         "isHappening": .flag(e.isHappening), "alone": .flag(e.alone), "new": .flag(e.new), "before": levels(e.before), "after": levels(e.after)])
+                         "isHappening": .flag(e.isHappening), "new": .flag(e.new), "before": levels(e.before), "after": levels(e.after)])
             }),
             "signs": .list(signs.map { .list([.int($0.second), .text($0.text)]) }), "noted": .list(noted.map(JSON.int)), "began": .record(Dictionary(uniqueKeysWithValues: began.map { (String($0.key), levels($0.value)) })),
             "showed": showed.saved, "did": did.saved, "slept": slept.saved, "ever": .record(ever.mapValues(JSON.int)), "usual": .record(usual.mapValues(JSON.number)), "said": .list(said.map(JSON.text)),
-            "ailing": .list(ailing.sorted().map(JSON.text)), "told": .list(told.sorted().map(JSON.text)), "wasThere": .record(Dictionary(uniqueKeysWithValues: wasThere.map { (String($0.key), .int($0.value)) })),
+            "ailing": .list(ailing.sorted().map(JSON.text)), "told": .list(told.sorted().map(JSON.text)), "there": ids(there), "answered": ids(answered), "welcomes": .int(welcomes), "tricks": tricks.saved, "bed": word(bed),
+            "waited": .list(waited.map { .list([.int($0.second), word($0.place)]) }),
         ])
     }
 
@@ -332,7 +365,7 @@ public final class Diary {
         days = saved["days"].list.map { d in Day(date: d["date"].text ?? "", lines: d["lines"].list.map { Line(second: $0["second"].int ?? 0, event: $0["event"].text, place: $0["place"].text, part: $0["part"].text, says: $0["says"].text ?? "", isSummary: $0["isSummary"].flag ?? false) }) }
         events = saved["events"].list.map { e in
             Event(serial: e["serial"].int ?? 0, event: e["event"].text ?? "", outcome: Outcome(rawValue: e["outcome"].text ?? "") ?? .completed, doer: e["doer"].int ?? 0, other: e["other"].int ?? 0, start: e["start"].int, second: e["second"].int ?? 0,
-                  thing: e["thing"].text, place: e["place"].text, isHappening: e["isHappening"].flag ?? false, alone: e["alone"].flag ?? false, new: e["new"].flag ?? false, before: levels(e["before"]), after: levels(e["after"]))
+                  thing: e["thing"].text, place: e["place"].text, isHappening: e["isHappening"].flag ?? false, new: e["new"].flag ?? false, before: levels(e["before"]), after: levels(e["after"]))
         }
         signs = saved["signs"].list.map { ($0.list.first?.int ?? 0, $0.list.last?.text ?? "") }
         noted = saved["noted"].list.compactMap(\.int)
@@ -340,7 +373,9 @@ public final class Diary {
         showed = Tally(saved["showed"]); did = Tally(saved["did"]); slept = Tally(saved["slept"])
         ever = saved["ever"].record.compactMapValues(\.int); usual = saved["usual"].record.compactMapValues(\.number); said = saved["said"].texts
         ailing = Set(saved["ailing"].texts); told = Set(saved["told"].texts)
-        for (id, second) in saved["wasThere"].record { if let id = Int(id) { wasThere[id] = second.int } }
+        func ids(_ name: String) -> [EntityID: Int] { Dictionary(uniqueKeysWithValues: saved[name].record.compactMap { id, n in Int(id).flatMap { id in n.int.map { (id, $0) } } }) }
+        there = ids("there"); answered = ids("answered"); welcomes = saved["welcomes"].int ?? 0; tricks = Tally(saved["tricks"]); bed = saved["bed"].text
+        waited = saved["waited"].list.map { ($0.list.first?.int ?? 0, $0.list.last?.text) }
     }
 }
 

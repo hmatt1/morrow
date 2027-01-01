@@ -55,11 +55,11 @@ public struct Lived: Life {
 
 extension Seen {
     init(_ s: Shown) {
-        self.init(now: Second(s.now), beings: s.beings.map { Being($0) }, things: s.things.map { Thing(id: $0.id, kind: $0.kind, place: $0.place, heldBy: $0.heldBy) },
+        self.init(now: Second(s.now), beings: s.beings.map { Being($0) }, things: s.things.map { var t = Thing(id: $0.id, kind: $0.kind, place: $0.place, heldBy: $0.heldBy); t.states = $0.states; return t },
                   outcomes: s.outcomes.compactMap { o in Outcome.End(rawValue: o.end).map { Outcome(id: o.id, action: o.action, other: o.other, at: Second(o.at), end: $0) } }, applied: s.applied.compactMap { Ticket($0) })
         family = s.family.map { Kin(id: $0.id, name: $0.name, parents: $0.parents, born: Second($0.born), died: $0.died) }
-        happenings = s.happenings.map { Happening(id: $0.id, kind: $0.kind, place: $0.place, began: Second($0.began), ends: Second($0.ends)) }
-        cycles = s.cycles
+        happenings = s.happenings.map { Happening(id: $0.id, kind: $0.kind, place: $0.place, began: Second($0.began), ends: Second($0.ends), gives: $0.gives) }
+        cycles = s.cycles; heard = s.heard
     }
 }
 extension Being {

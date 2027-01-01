@@ -61,7 +61,7 @@ struct Test {
 }
 
 struct Factor {
-    enum Kind: UInt8 { case quantity, expects, howWell }
+    enum Kind: UInt8 { case quantity, expects, howWell, newness }
     var kind: Kind
     var quantity = Quantity(sort: .state, at: 0)
     var of = RoleList.Place.itself, about = RoleList.Place.itself
@@ -101,7 +101,8 @@ struct Dimension {
     /// A window, or -1.
     var lasting: Double, window: Int, watching: Double, scaled: FactorList, watched: FactorList, creditsAnswer: Bool
     /// What is credited only later, to the traces of a signal, or of answers when that is -1.
-    struct Delay { var signal: Int, hours: Double, scaled: FactorList, creditHalf: Double, uneventful: Double }
+    /// inVain: what speaks against an answer that nothing came of.
+    struct Delay { var signal: Int, hours: Double, scaled: FactorList, creditHalf: Double, uneventful: Double, inVain: Double }
     var delay: Delay?
 }
 
@@ -119,7 +120,7 @@ struct Allocation { var uses: Range<Int>; var among: Int?; var further: Double }
 struct Use { var channel: Int, takes: Double }
 struct Gene { var def: Def, expression: String, alone: Bool, added: Bool }
 
-enum Tie: String { case known = "Known", apart = "Apart", partners = "Partners" }
+enum Tie: String { case known = "Known", apart = "Apart", partners = "Partners", awaited = "Awaited" }
 enum Gathers: String { case sum = "Sum", largest = "Largest", count = "Count", longest = "Longest" }
 enum Within: String { case place = "Place", home = "Home", thing = "Thing" }
 struct Counted: OptionSet {
@@ -162,10 +163,10 @@ struct Action {
     /// For how many seconds it can be answered, or -1 if it is no sign.
     var answered: Int
     var takesOther: Bool, takesThing: Bool, takesTool: Bool, takesPlace: Bool, goesToOther: Bool
-    /// Of its roles those that somebody could get to know.
-    var knowable: RoleList
+    /// Whether it hopes for something of a place. Then its own is as good as any.
+    var hopesForPlace: Bool
 
-    init(_ r: Rules.Making, def: Def, at: Int, creditable: Set<Role>) {
+    init(_ r: Rules.Making, def: Def, at: Int) {
         let e = r.book[def], roles = e["involves"].texts.compactMap(Role.init)
         self.def = def; self.at = at
         byCreature = e["performedBy"].text == "Creature"; during = r.during(e["during"])
@@ -185,7 +186,7 @@ struct Action {
         contest = e["contest"].isNull ? nil : Contest(luck: e["contest"]["luck"].number ?? 0, mostRivals: e["contest"]["mostRivals"].int ?? 0, scaled: r.factors(e["contest"]["scaledBy"]))
         takesOther = roles.contains(.other); takesThing = roles.contains(.thing); takesTool = roles.contains(.tool); takesPlace = roles.contains(.place)
         goesToOther = moves == .doerToOther
-        knowable = RoleList(roles.filter(creditable.contains))
+        hopesForPlace = e["hopes"].list.contains { $0["from"].texts.contains("Place") }
     }
 }
 
@@ -220,7 +221,13 @@ struct Happening {
 
 struct Illness { var def: Def; var during: During; var sets: TestList; var clears: TestList; var emits: EmissionList; var fatalAfter: Double?; var rescue: Double; var relief: Set<Def>; var withheld: Set<Def>; var signs: [Def] }
 struct OldAge { var def: Def, full: Double, goodbye: Double, near: Double, longer: PullList, onlyWhen: TestList, signs: [Def] }
-struct Temper { var boredom: Pull, caution: Pull, curiosity: Pull, noise: Pull, step: Double, halfLifeHours: Double }
+struct Temper {
+    var boredom: Pull, caution: Pull, curiosity: Pull, noise: Pull, step: Double, halfLifeHours: Double
+    /// How fast it gets to know something and has forgotten it again, and what it has of seeing it with others, or of knowing another of its kind.
+    var halfKnownHours: Double, newAgainDays: Double, watchedShare: Double, kindsShare: Double
+    /// How it gets used to the hour at which somebody comes, and when it doesn't wait for them.
+    var visitDays: Double, visitStep: Double, comingLasts: Int, contentHours: Double
+}
 struct Species { var def: Def; var temper: Temper?; var travel: FactorList; var hatches: TestList; var core: Def; var mostParts: Int; var startsWith: [(state: Int, level: Double)]; var oldAge: OldAge? }
 struct Cycle { var def: Def, signal: Int, yearly: Bool, peak: Double }
 struct Stage { var def: Def, since: Since, starts: Int, ends: Int }
@@ -230,14 +237,14 @@ struct PassageRule { var open: Double, seconds: Int }
 /// The numbers of every world.
 struct WorldRules {
     let stepSeconds: Int, chanceEvery: Int, absence: Double, inputsKept: Double, occurrencesKept: Double, experiencesKept: Double
-    let firstKept: Int, sharedKept: Int, impressionsKept: Int, sightingsKept: Int, bondsKept: Double, partners: Int, retry: Int, settles: Int, travel: Int
+    let firstKept: Int, sharedKept: Int, impressionsKept: Int, sightingsKept: Int, acquaintancesKept: Int, bondsKept: Double, partners: Int, retry: Int, settles: Int, travel: Int
     init(_ e: JSON) throws {
         func whole(_ n: String) throws -> Int { guard let x = e[n].int else { throw Unreadable("the rules of every world lack \(n)") }; return x }
         func number(_ n: String) throws -> Double { guard let x = e[n].number else { throw Unreadable("the rules of every world lack \(n)") }; return x }
         stepSeconds = try whole("longestStepSeconds"); chanceEvery = try whole("happeningChanceEverySeconds"); absence = try number("longestTrustedAbsence")
         inputsKept = try number("inputsKeptHours"); occurrencesKept = try number("occurrencesKeptHours"); experiencesKept = try number("experiencesKeptHours")
         firstKept = try whole("firstExperiencesKept"); sharedKept = try whole("sharedExperiencesKept"); impressionsKept = try whole("impressionsKept")
-        sightingsKept = try whole("sightingsKept"); bondsKept = try number("bondsKeptDays"); partners = try whole("partnersAtOnce")
+        sightingsKept = try whole("sightingsKept"); acquaintancesKept = try whole("acquaintancesKept"); bondsKept = try number("bondsKeptDays"); partners = try whole("partnersAtOnce")
         retry = try whole("retryAfterSeconds"); settles = try whole("intentSettlesAfterSeconds"); travel = try whole("travelSeconds")
     }
 }
@@ -270,6 +277,8 @@ public final class Rules: @unchecked Sendable {
     let onStates: Plan, onThings: Plan, onPlaces: Plan, onTraits: Plan, onParts: Plan
 
     let actions: Fixed<Action>, ofCreatures: [Int], longestSign: Int
+    /// What a caretaker does who does nothing with anybody, if there is such a thing.
+    let looksOn: Def?
     /// By action and signal: whether that only comes of what the action leaves behind, and not of doing it.
     private let afterwards: Fixed<Bool>
     func comesAfterwards(_ action: Int, _ signal: Int) -> Bool { afterwards[action * signals.count + signal] }
@@ -375,7 +384,7 @@ public final class Rules: @unchecked Sendable {
                              fades: (e["fadesHalfLifeDays"].number ?? 1) * Double(day), kindShare: e["kindShare"].number ?? 0, lasting: e["lastingShare"].number ?? 0,
                              window: e["imprintsDuring"].isNull ? none : r.window(e["imprintsDuring"]), watching: e["watchingShare"].number ?? 0, scaled: r.factors(e["scaledBy"]), watched: r.factors(e["watchingScaledBy"]), creditsAnswer: e["credits"].texts.contains("Answer"),
                              delay: late.isNull ? nil : Dimension.Delay(signal: late["signal"].isNull ? none : r.at(.signal, late["signal"]), hours: late["hours"].number ?? 0, scaled: r.factors(late["scaledBy"]),
-                                                                        creditHalf: (late["creditHalfLifeHours"].number ?? 1) * Double(hour), uneventful: late["uneventful"].number ?? 0))
+                                                                        creditHalf: (late["creditHalfLifeHours"].number ?? 1) * Double(hour), uneventful: late["uneventful"].number ?? 0, inVain: late["inVain"].number ?? 0))
         }
         self.dimensions = Fixed(dimensions)
         var learn = [Dimensions](repeating: 0, count: states.count)
@@ -402,12 +411,10 @@ public final class Rules: @unchecked Sendable {
         onParts = plan { $1 == .channel || $1 == .direction }
         influences = Fixed(rows)
 
-        // The roles that some dimension can learn something about.
-        var creditable = Set(r.dimensions.flatMap { book[$0]["credits"].texts.compactMap(Role.init) })
-        if creditable.contains(.partner) { creditable.insert(.other) }
-        let actions = book.all("ActionDefinition").enumerated().map { Action(r, def: $1, at: $0, creditable: creditable) }
+        let actions = book.all("ActionDefinition").enumerated().map { Action(r, def: $1, at: $0) }
         self.actions = Fixed(actions)
         ofCreatures = actions.filter(\.byCreature).map(\.at)
+        looksOn = actions.first { !$0.byCreature && $0.involves.isEmpty }?.def
         afterwards = Fixed(actions.flatMap { a in (0..<count).map { s in a.emits.allSatisfy { r.emissionRows[$0].signal != s || r.emissionRows[$0].after >= 0 } } })
         longestSign = max(0, actions.map(\.answered).max() ?? 0)
         let happenings = book.all("HappeningDefinition").map { Happening(r, def: $0, every: every) }
@@ -449,7 +456,9 @@ public final class Rules: @unchecked Sendable {
             var temper: Temper?
             if let name = e["temper"].text, let at = book.find(name) {
                 let t = book[at]
-                temper = Temper(boredom: r.pull(t["boredom"]), caution: r.pull(t["caution"]), curiosity: r.pull(t["curiosity"]), noise: r.pull(t["noise"]), step: t["boredomStep"].number ?? 0, halfLifeHours: t["boredomHalfLifeHours"].number ?? 1)
+                temper = Temper(boredom: r.pull(t["boredom"]), caution: r.pull(t["caution"]), curiosity: r.pull(t["curiosity"]), noise: r.pull(t["noise"]), step: t["boredomStep"].number ?? 0, halfLifeHours: t["boredomHalfLifeHours"].number ?? 1,
+                                halfKnownHours: t["halfKnownAfterHours"].number ?? 1, newAgainDays: t["newAgainHalfLifeDays"].number ?? 1, watchedShare: t["watchedKnownShare"].number ?? 0, kindsShare: t["kindsKnownShare"].number ?? 0,
+                                visitDays: t["visitHalfLifeDays"].number ?? 1, visitStep: t["visitStep"].number ?? 0, comingLasts: t["comingLastsSeconds"].int ?? 0, contentHours: t["contentForHours"].number ?? 0)
             }
             return Species(def: d, temper: temper, travel: r.factors(e["travelScaledBy"]), hatches: r.tests(e["hatchesWhen"]), core: e["core"].text.flatMap(book.find) ?? none, mostParts: e["bodyLimits"]["mostParts"].int ?? 0,
                            startsWith: e["startsWith"].list.map { (r.at(.state, $0["state"]), $0["level"].number ?? 0) }, oldAge: ages[book.names[d]])
@@ -579,6 +588,7 @@ public final class Rules: @unchecked Sendable {
                 case "QuantityFactor": f.quantity = quantity(e["quantity"]); f.of = role(e["of"]); f.about = role(e["about"])
                 case "ExpectationFactor": f.kind = .expects; f.dimension = dimension(e["expects"]); f.about = role(e["about"]); f.firsthand = e["firsthand"].flag ?? false; f.side = e["side"].text == "Good" ? 1.0 : -1.0
                 case "HowWellFactor": f.kind = .howWell; f.otherwise = e["howWellOr"].number ?? 0
+                case "NewnessFactor": f.kind = .newness; f.about = role(e["newness"])
                 default: wrong("there is no factor \(e["@class"].text ?? "?")")
                 }
                 factorRows.append(f)

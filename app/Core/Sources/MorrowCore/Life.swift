@@ -59,12 +59,15 @@ public struct Being: Codable, Sendable, Equatable, Identifiable {
     /// It has died: of an illness, or else of old age. accompanied: whether its player was there that evening, if that is known.
     public struct Death: Codable, Sendable, Equatable { public let at: Second, illness: String?, accompanied: Bool?; public init(at: Second, illness: String?, accompanied: Bool? = nil) { self.at = at; self.illness = illness; self.accompanied = accompanied } }
     public var death: Death?
+    /// The line it is a founder of, such as `Line_Whisk`. Nil for whoever has parents, and as long as life knows of no lines.
+    public var line: String?
     public var nearItsEnd: Bool { ails.contains { $0.illness == nil } }
     public init(id: EntityID, name: String?, stage: String, hatched: Second?, place: String, activity: Activity? = nil, states: [String: Double] = [:], signs: [String] = [], traits: [String: Double] = [:], experiences: [Experience] = []) {
         self.id = id; self.name = name; self.stage = stage; self.hatched = hatched; self.place = place; self.activity = activity; self.states = states; self.signs = signs; self.traits = traits; self.experiences = experiences
     }
 }
-public struct Thing: Codable, Sendable, Equatable, Identifiable { public let id: EntityID, kind: String; public var place: String, heldBy: EntityID?; public init(id: EntityID, kind: String, place: String, heldBy: EntityID? = nil) { self.id = id; self.kind = kind; self.place = place; self.heldBy = heldBy } }
+/// states: what can be seen of it, 0 to 1, such as how whole it still is.
+public struct Thing: Codable, Sendable, Equatable, Identifiable { public let id: EntityID, kind: String; public var place: String, heldBy: EntityID?, states: [String: Double] = [:]; public init(id: EntityID, kind: String, place: String, heldBy: EntityID? = nil) { self.id = id; self.kind = kind; self.place = place; self.heldBy = heldBy } }
 /// Somebody of the family, wherever they live and whether or not they still do.
 public struct Kin: Codable, Sendable, Equatable, Identifiable {
     public let id: EntityID, name: String?, parents: [EntityID], born: Second
@@ -86,8 +89,8 @@ public struct Outcome: Codable, Sendable, Equatable {
     public init(id: EntityID, action: String, other: EntityID?, at: Second, end: End) { self.id = id; self.action = action; self.other = other; self.at = at; self.end = end }
 }
 
-/// What goes on by itself, such as rain, thunder or minnows. place: where, or empty if it is everywhere.
-public struct Happening: Codable, Sendable, Equatable, Identifiable { public let id: EntityID, kind, place: String, began: Second, ends: Second; public init(id: EntityID, kind: String, place: String, began: Second, ends: Second) { self.id = id; self.kind = kind; self.place = place; self.began = began; self.ends = ends } }
+/// What goes on by itself, such as rain, thunder or minnows. place: where, or empty if it is everywhere. gives: each signal that it gives, and how strongly.
+public struct Happening: Codable, Sendable, Equatable, Identifiable { public let id: EntityID, kind, place: String, began: Second, ends: Second, gives: [String: Double]; public init(id: EntityID, kind: String, place: String, began: Second, ends: Second, gives: [String: Double] = [:]) { self.id = id; self.kind = kind; self.place = place; self.began = began; self.ends = ends; self.gives = gives } }
 
 /// Everything there is to see at one second.
 public struct Seen: Codable, Sendable, Equatable {
@@ -101,6 +104,13 @@ public struct Seen: Codable, Sendable, Equatable {
     /// How strong everything is that comes and goes by itself, 0 to 1, by what it gives: `Signal_Daylight`, and where there is a sea `Signal_Tide`. Whoever draws a
     /// country asks for it by name, and does without if it isn't there.
     public var cycles: [String: Double] = [:]
+    /// By place what there is there now, and how strongly, 0 to 1: `Signal_Rain`, `Signal_Cover`. From whatever gives most of it.
+    public var heard: [String: [String: Double]] = [:]
+    /// How much of something there is in a place, or without one the most there is in any: what comes round by itself, what goes on there, and what else gives it.
+    public func level(_ signal: String, in place: String? = nil) -> Double {
+        let here = place.map { [heard[$0]?[signal] ?? 0] } ?? heard.values.map { $0[signal] ?? 0 }, goesOn = happenings.filter { $0.place.isEmpty || place == nil || $0.place == place }.map { $0.gives[signal] ?? 0 }
+        return max(cycles[signal] ?? 0, here.max() ?? 0, goesOn.max() ?? 0)
+    }
     public init(now: Second, beings: [Being] = [], things: [Thing] = [], outcomes: [Outcome] = [], applied: [Ticket] = []) { self.now = now; self.beings = beings; self.things = things; self.outcomes = outcomes; self.applied = applied }
 }
 
