@@ -25,6 +25,7 @@ inline float2 crack_at(texture2d<float> plates, float2 p, float2 baked, float of
 inline float warmed(constant Frame &f, constant HeathTold &m, float2 p, float h) {
     float glow = f.hour.dim_moon_heat.z;
     for (int i = 0; i < 5; i++) { float4 s = m.stone[i]; if (s.w < 0.02f) continue; float2 v = p - s.xy; h += glow * s.w * 1.1f * exp(-dot(v, v) / (s.z * s.z * 3.4f)); }
+    h += 1.15f * finger_on(f, p, 7.0f); // it comes up to a finger
     for (int i = 0; i < 2; i++) { float4 w = m.wave[i]; if (w.w < 0.02f) continue; float d = (length(p - w.xy) - w.z) / 1.1f; h += w.w * exp(-d * d * (d > 0.0f ? 3.0f : 0.6f)); }
     float own = ramp(m.calm.z + 0.5f, m.calm.z, length(p - m.calm.xy)); return mix(h, own * max(h, 0.56f), m.calm.w);
 }

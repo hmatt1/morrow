@@ -23,7 +23,7 @@ fragment half4 wind_ground(OnLand in [[stage_in]], constant Frame &f [[buffer(1)
     a = mix(mix(a, r, tick), r, near); b = mix(mix(b, r2, tick), r2, near);
     half3 earth = mix(half3(0.62h, 0.5h, 0.16h), half3(0.13h, 0.33h, 0.3h), dim), earth2 = mix(half3(0.13h, 0.33h, 0.2h), half3(0.02h, 0.09h, 0.1h), dim);
     half e = half(min(1.0f, step(0.42f + 0.25f * soft(noise, p.xz * 5.0f), worn) + step(p.y, -1.35f + 0.16f * soft(noise, p.xz * 2.0f))));
-    a = mix(a, earth, e); b = mix(b, earth2, e);
+    a = mix(a, earth, e); b = mix(b, earth2, e); half hand = half(step(0.34f, finger_on(f, p.xz, 1.5f) - 0.14f * soft(noise, p.xz * 9.0f))); a = mix(a, mix(r, r2, 0.72h), hand); b = mix(b, r2 * 0.6h, hand); // one sees down between the blades
     float t = tone(f, noise, shade, own, p, n, mix(0.3f, 0.1f, f.hour.dim_moon_heat.y));
     return done(away(f, lamps(f, mix(b, a, half(t)), p, n), p));
 }
@@ -145,6 +145,7 @@ vertex OnPlant grass_corner(const device float4 *shape [[buffer(0)]], constant F
     float4 L = land.sample(once, uv, level(0.0f)), T = tracks.sample(once, uv, level(0.0f)); float3 root = float3(q.x, L.x, q.y);
     // Short on paths, where somebody has just walked, and by the water.
     float s = 0.52f * plant.w * (1.0f - 0.84f * T.y) * (1.0f - 0.66f * T.x) * ramp(-1.62f, -1.42f, L.x) * mix(0.32f, 1.0f, ramp(-1.35f, -0.35f, L.x)) * (0.75f + 0.6f * soft(noise, q * 0.13f));
+    float3 hand = finger_at(f, q); float2 w = wind_at(f, q) + hand.xy; s *= 1.0f - 0.6f * hand.z;
     s *= mix(0.2f, 1.0f, ramp(1.0f, 4.0f, length(q - f.eye_time.xz))); // nothing right before the lens
     float4 who = f.seen;
     if (who.w > 0.0f) { // it lies down before whoever is looked at
@@ -152,7 +153,6 @@ vertex OnPlant grass_corner(const device float4 *shape [[buffer(0)]], constant F
         s *= 1.0f - (0.8f * min(who.w, 1.0f) + 0.17f * saturate(who.w - 1.0f)) * ramp(-0.35f, 0.25f, al) * ramp(who.z * 6.0f, who.z * 1.8f, al) * ramp(who.z * 1.6f + al * 0.12f, who.z * 0.8f, of);
     }
     float a = plant.z * 6.283f, c = cos(a), n = sin(a); float3 p = corner.xyz * s; p = float3(p.x * c + p.z * n, p.y, p.z * c - p.x * n);
-    float2 w = wind_at(f, q);
     OnPlant o; o.at = bend(f, root, p, corner.w, w, 1.15f); o.position = f.to_picture * float4(o.at, 1.0f); o.high = corner.w; o.windy = length(w);
     o.normal = normalize(float3(-L.y, 1.0f, -L.z)); o.own_chance = fract(plant.z * 7.13f); o.clouded = cloudy(f, noise, q); return o;
 }

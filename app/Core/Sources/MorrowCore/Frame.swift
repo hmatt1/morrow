@@ -60,6 +60,10 @@ public struct Frame: Sendable {
     public var to_far = Columns(), far_shade = F4.zero
     /// Somebody who is only of stone: their two tones, and in the second how much of their own colors is gone. 0: they are alive.
     public var statue = F4.zero, statue2 = F4.zero
+    /// A finger on the land (Kit/Finger.swift). A circle round all it does: x, z, how wide, 0 if it does nothing. The places it has been at: x, z, how wide, below 0
+    /// where a way begins, and how far plants are bent there. Rings that run outward through them: x, z, how far, how strong; and how wide each of them is.
+    public var touched = F4.zero, mark = (F4.zero, F4.zero, F4.zero, F4.zero, F4.zero, F4.zero, F4.zero, F4.zero, F4.zero, F4.zero, F4.zero, F4.zero)
+    public var burst = (F4.zero, F4.zero, F4.zero), burst_wide = F4.zero
 }
 
 /// A kind of surface: each has one way to be drawn.

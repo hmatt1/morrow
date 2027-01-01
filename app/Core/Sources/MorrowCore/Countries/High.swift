@@ -46,11 +46,12 @@ struct High: Scenery {
         let see = (left > 1.5 || risen == true) && a.fear < 0.25 && up > 0.72; giant += ((see ? 1 : 0) - giant) * (1 - exp(-dt * (see ? 1.1 : 2.4))); if giant < 0.01 { giant = 0 }
         go.x += a.wind.way.x * dt * 0.34; go.z += a.wind.way.z * dt * 0.34; birds.step(a); motes.step(a); rings.step(dt); drip -= dt
         if drip < 0 {
-            drip = 0.46; func ring(_ x: Double, _ z: Double, _ k: Double) { if (x - Self.pool.x) * (x - Self.pool.x) + (z - Self.pool.z) * (z - Self.pool.z) < 0.49 { rings.add(x, z, k) } }
+            drip = 0.46; func ring(_ x: Double, _ z: Double, _ k: Double) { _ = self.ring(x, z, k, a.land) }
             if a.speed > 0.2 { ring(a.at.x, a.at.z, 0.6) } else if a.doing == "Action_Paddle" { ring(a.at.x + sin(a.heading) * a.nose, a.at.z + cos(a.heading) * a.nose, 0.5) }
         }
         looksOver = a.doing == nil && a.speed < 0.1 && Self.inside(a.at.x, a.at.z) < 2.3; let us = a.us; sees = giant > 0.5 ? V3(a.at.x - sin(us) * 10, a.at.y + a.size * 2, a.at.z - cos(us) * 10) : looksOver ? V3(a.at.x - sin(us) * 30, a.at.y, a.at.z - cos(us) * 30) : nil
     }
+    mutating func ring(_ x: Double, _ z: Double, _ k: Double, _ land: Land) -> Bool { guard (x - Self.pool.x) * (x - Self.pool.x) + (z - Self.pool.z) * (z - Self.pool.z) < 0.49 else { return false }; rings.add(x, z, k); return true }
     mutating func happen(at p: V3, way: Double?, _ a: Around) { left = 15 }
     /// It rises and stays for as long as life says. If it was there before anybody looked, it is there already.
     mutating func hear(_ signal: String, _ level: Double) { guard signal == "Signal_Cloud" else { return }; let now = level > 0.1; if now, risen == nil { up = 1 }; risen = now }
@@ -67,8 +68,14 @@ struct High: Scenery {
         if m >= 0.97 { d.hides = ["high_away"]; f.center.y = -9999 } // and the clouds of the sky go far down
         // The large one. Its picture is so broad that whoever it is has room in it from nose to tail, and stands in the cloud almost three times as large.
         let wide = max(1.2, a.size * 2.6, a.nose * 4), ahead = V3(sin(a.heading), 0, cos(a.heading)), head = a.at + ahead * (a.nose * 0.75), at = a.at + (head - a.at) * 0.45, y0 = a.land.y(a.at.x, a.at.z); var g = still?["giant"].map { F4(SIMD4($0)) }, r = still?["right"].map { F4(SIMD4($0)) }, h = still?["head"].map { F4(SIMD4($0)) }
+        var mid = at, broad = wide
+        if g == nil, let q = a.head { // as it is: all of it is in the picture of it, and its head is in ours, below the words, however long they are
+            let to = V3(q.x, q.y, q.z), D = length(a.eye.at - a.at) + (1.5 + s * 1.5) * 1.1, c = a.eye.at - a.eye.back * D, high = a.eye.half * D, off = high * a.eye.aspect; mid = a.at; broad = max(1.2, a.reach * 2)
+            let k = clamp((c.y + high * 0.5 - y0) / max(0.1, to.y - y0), 1.5, 2.8), x = dot(to - mid, right), from = dot(mid, right), view = dot(c, right), goal = clamp(from + x * k, view - off * 0.36, view + off * 0.36)
+            g = row(V3(mid.x, y0 - 0.1, mid.z) + right * (goal - x * k - from), broad * k); r = row(right, 0); h = F4(Float(x / broad), Float((to.y - y0 + 0.02) / broad), Float(max(0.06, min(q.w * 1.3, off * 0.33 / k)) / broad), 0) // the rings are never broader than the picture
+        }
         if g == nil { g = row(V3(at.x, y0 - 0.1, at.z) + right * (s * 0.45), wide * 2.8); r = row(right, 0); h = F4(Float(dot(head - at, right) / wide), Float(a.size * 0.66 / wide), Float(max(0.1, 0.3 * s / wide * 1.35)), 0) }
-        if giant > 0.01 { var o = f; o.to_own = Columns(.outline(at: V3(at.x, y0 - 0.02, at.z), right: right, back: back, size: wide)); d.outline = o }
+        if giant > 0.01 { var o = f; o.to_own = Columns(.outline(at: V3(mid.x, y0 - 0.02, mid.z), right: right, back: back, size: broad)); d.outline = o }
         d.told = Setting.rows(HighTold(pond: Pond(wind: 0.5, clear: 0, glow: c.color("water2", a.hour), rings, a.eye, 0), sea_mist_giant: F4(Float(c.number("sea", a.hour)), Float(m), Float(giant), 0), go: F4(Float(go.x), Float(go.z), 0, 0),
             back: F4(0, 0, Float(still?["back"]?[2] ?? 1.5 + s * 1.5), Float(still?["back"]?[3] ?? 1.6 + s * 3.4)), giant: g!, right: r!, head: h!, rock: color("rock"), rock2: color("rock2"), rock3: color("rock3"), rock4: color("rock4"), petal: color("petal"), petal2: color("petal2"),
             gold: color("gold"), gold2: color("gold2"), pale: color("pale"), pale2: color("pale2"), heart: color("heart"), deep: color("deep"), halo: color("halo"), halo2: color("halo2"), big: color("big"), big2: color("big2")))

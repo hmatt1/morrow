@@ -92,6 +92,7 @@ struct Rain: Scenery {
     /// A storm, and how light the sky is from its lightning. As in every other country (Weather.swift) it turns light once and doesn't flicker, and never more often
     /// than every seven seconds.
     private var thunder = false, storm = 0.0, after = 9.0, strike = 3.0
+    private(set) var claps = 0
     var flash: Double { storm * smooth(0, 0.05, after) * (1 - smooth(0.16, 0.5, after)) }
     private var much: Double { left > 0 || said ? 1 : wet }
     var raining: Bool { much > 0 }
@@ -109,7 +110,7 @@ struct Rain: Scenery {
         go = clamp(go + (raining ? dt / 4.2 : -dt / 6)); hard = hard < to ? min(to, hard + dt * 0.5) : max(to, hard - dt * 0.35); gray += ((raining ? 1 : 0) - gray) * (1 - exp(-dt * 0.8))
         fear += (smooth(0.3, 0.7, a.fear) - fear) * e; low += ((a.low > 0.45 || (a.cradle?.held ?? 0) > 0.5 ? 1 : 0) - low) * e; glad += ((a.fear > 0.3 ? 0 : max(a.glad, a.doing == "Action_Hop" ? 1 : 0)) - glad) * e
         let y = Steps.water(a.at.x, a.at.z); plane = abs(plane - y) < 0.02 ? y : toward(plane, y, 9, dt)
-        storm = abs((thunder ? 1 : 0) - storm) < 0.002 ? (thunder ? 1 : 0) : toward(storm, thunder ? 1 : 0, 0.5, dt); after += dt; if storm > 0.55 { strike -= dt; if strike < 0 { after = 0; strike = chance.next(7, 13) } } else { strike = max(strike, 2) }
+        storm = abs((thunder ? 1 : 0) - storm) < 0.002 ? (thunder ? 1 : 0) : toward(storm, thunder ? 1 : 0, 0.5, dt); after += dt; if storm > 0.55 { strike -= dt; if strike < 0 { after = 0; claps += 1; strike = chance.next(7, 13) } } else { strike = max(strike, 2) }
         nod(a); hop(a); fall(a); motes.step(a); rings.step(dt); touch(a)
     }
     /// Each leaf holds so much rain, then it nods, and empties itself on whoever stands before it.
@@ -166,6 +167,8 @@ struct Rain: Scenery {
     }
     var mirrors: Double? { plane }
     func water(_ x: Double, _ z: Double) -> Double? { Steps.water(x, z) }
+    /// Its own rings are only on the step that mirrors.
+    mutating func ring(_ x: Double, _ z: Double, _ k: Double, _ land: Land) -> Bool { let w = Steps.water(x, z); guard w > land.y(x, z) + 0.005, abs(w - plane) < 0.03 else { return false }; rings.add(x, z, k); return true }
     /// What is worth a line of its own just now.
     var news: String? { warm && hard > 0.35 ? "Happening_AfternoonRain" : nil }
 

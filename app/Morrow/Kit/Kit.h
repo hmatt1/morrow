@@ -30,7 +30,8 @@ inline Ground ground_at(constant Frame &f, texture2d<float> land, texture2d<floa
 /// A corner of a plant. plant: x, z, turn 0..1, size. corner: from its root, with its height and part in one number (`Sprout` in Growth.swift). size: how
 /// large it has become at this place. give: how soft it is. lane: it is so high that it also makes way at the sides of whoever is looked at.
 inline OnSprout sprout(constant Frame &f, texture2d<float> noise, Ground g, float4 plant, float4 corner, float size, float give, bool lane) {
-    float s = size * mix(0.2f, 1.0f, ramp(1.0f, 4.0f, length(g.q - f.eye_time.xz))); // nothing right before the lens
+    float3 hand = finger_at(f, g.q); float2 w = wind_at(f, g.q) + hand.xy;
+    float s = size * (1.0f - 0.5f * hand.z) * mix(0.2f, 1.0f, ramp(1.0f, 4.0f, length(g.q - f.eye_time.xz))); // nothing right before the lens
     float4 who = f.seen;
     if (who.w > 0.0f) { // it lies down before whoever is looked at
         float2 w = normalize(f.eye_time.xz - who.xy), v = g.q - who.xy; float al = dot(v, w), of = abs(dot(v, float2(-w.y, w.x)));
@@ -38,7 +39,6 @@ inline OnSprout sprout(constant Frame &f, texture2d<float> noise, Ground g, floa
         if (lane) s *= 1.0f - ramp(who.z * 0.3f, who.z * 0.9f, al) * ramp(who.z * 1.5f + 0.3f, who.z * 1.1f, of);
     }
     float part = floor(corner.w * 0.25f), high = corner.w - part * 4.0f, a = plant.z * 6.283f, c = cos(a), n = sin(a); float3 p = corner.xyz * s; p = float3(p.x * c + p.z * n, p.y, p.z * c - p.x * n);
-    float2 w = wind_at(f, g.q);
     OnSprout o; o.at = bend(f, g.root, p, high, w, give); o.position = f.to_picture * float4(o.at, 1.0f); o.high = high; o.kind = part / 64.0f; o.windy = length(w);
     o.normal = normalize(float3(-g.land.y, 1.0f, -g.land.z)); o.own_chance = fract(plant.z * 7.13f); o.clouded = cloudy(f, noise, g.q); return o;
 }

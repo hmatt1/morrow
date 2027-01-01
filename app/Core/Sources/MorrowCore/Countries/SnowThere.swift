@@ -1,9 +1,10 @@
-// What comes to Snow country: a face in the ice hole, what the firs let go of, and a nest in the snow. Its weather is its own (Snow.swift).
+// What comes to Snow country: a face in the ice hole, a snowball with a beak, what the firs let go of, and a nest in the snow. Its weather is its own (Snow.swift).
 import Foundation
 
 extension Dwelling {
     static let snow = Dwelling(id: "snow", guests: [
         Guest(kind: "ThingKind_Minnow", idea: "a face that comes up to see whether it is still winter", living: .swims, mesh: .face, size: 0.228, tones: [("#bfe6ee", "#5a8cc4"), ("#fff6ea", "#a9c4ea"), ("#ff9c86", "#b0608c")], high: 0.02),
+        Guest(kind: "ThingKind_Bird", idea: "a snowball with a beak", living: .hops, mesh: .snowball, size: 0.26, tones: [("#fffaf2", "#a4c0ee"), ("#f09a3e", "#a8505e"), ("#d6e6fa", "#86a6de")]),
         Guest(kind: "ThingKind_Seeds", idea: "they came down turning, and are still a little dizzy", living: .lies, mesh: .firSeeds, size: 0.216, tones: [("#a8604e", "#5c3352"), ("#e8b878", "#a0687c"), ("#8a5064", "#48305a")]),
         Guest(kind: "ThingKind_Nest", idea: "fir twigs, with the cold left outside", living: .built, mesh: .firNest, size: 0.45, tones: [("#2f7a78", "#1c4468"), ("#3f9080", "#225672"), ("#fffaf2", "#a4c0ee")]),
     ], pools: ["PlaceKind_IceHole": hole, "PlaceKind_StreamBank": hole], beds: ["PlaceKind_Firs": (-1.6, -3.4, 0.5)], climate: Climate(rain: .own, snow: .never))
@@ -14,6 +15,11 @@ extension Mesh {
     fileprivate static let face: Mesh = {
         var l = [egg(V3(0, -0.12, 0), V3(0.74, 0.34, 0.7), 14, 8).cut(0, soft: true), egg(V3(0, 0.0, -0.06), V3(0.56, 0.27, 0.48), 12, 7).cut(1, soft: true), pod([(-0.14, 0, 0.03, 0.03), (0, -0.01, 0.06, 0.05), (0.14, 0, 0.03, 0.03)], around: 6).set(V3(0, 0.2, -0.28), y: .pi / 2).cut(3, soft: true)]
         for s in [-1.0, 1] { l += eye(V3(s * 0.26, 0.22, 0.08), 0.13, out: V3(s * 0.1, 1, 0.1)); l.append(egg(V3(s * 0.4, 0.14, -0.16), V3(0.1, 0.05, 0.08), 8, 5).cut(2, soft: true)); l.append(leaf([V3(s * 0.62, -0.05, 0.1), V3(s * 1.05, 0.1, 0.22), V3(s * 1.1, 0.12, -0.08), V3(s * 0.66, -0.05, -0.16)]).cut(0, .wing, s * 1.2, at: V3(s * 0.62, -0.05, 0))) }; return one(l)
+    }()
+    /// One takes it for the snow until the snow hops.
+    fileprivate static let snowball: Mesh = {
+        var l = [egg(V3(0, 0.5, 0), V3(0.5, 0.47, 0.5), 14, 9).cut(0, soft: true), thorn(V3(0, 0.56, 0.44), V3(0, 0.5, 0.74), 0.085, end: 0.005, 4).cut(1, .nod, -0.25, at: V3(0, 0.56, 0.44)), leaf([V3(-0.1, 0.42, -0.44), V3(-0.13, 0.66, -0.82), V3(0.13, 0.66, -0.82), V3(0.1, 0.42, -0.44)]).cut(2), egg(V3(0.05, 0.99, 0.04), V3(0.16, 0.07, 0.14), 7, 4).cut(0, soft: true)]
+        for s in [-1.0, 1] { l += eye(V3(s * 0.2, 0.66, 0.4), 0.065, out: V3(s * 0.4, 0.1, 1)); l.append(thorn(V3(s * 0.15, 0.1, 0), V3(s * 0.17, 0, 0.08), 0.04, end: 0.03).cut(1)); l.append(thorn(V3(s * 0.17, 0.02, 0), V3(s * 0.2, 0.01, 0.28), 0.045).cut(1)); l.append(leaf([V3(s * 0.46, 0.66, 0.08), V3(s * 0.62, 0.34, -0.3), V3(s * 0.5, 0.3, 0)]).cut(2, .wing, s * 1.5, at: V3(s * 0.44, 0.66, 0))) }; return one(l)
     }()
     /// A seed and one wing each. Eaten, the wings are left, which are no good to anybody now.
     fileprivate static let firSeeds: Mesh = {

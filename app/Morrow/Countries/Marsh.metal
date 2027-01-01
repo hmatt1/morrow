@@ -8,6 +8,7 @@ struct MarshTold { Pond pond; float4 petal, petal2, heart, reed, reed2, head; };
 fragment half4 marsh_ground(OnThing in [[stage_in]], constant Frame &f [[buffer(1)]], texture2d<float> noise [[texture(0)]], texture2d<float> tracks [[texture(2)]], depth2d<float> shade [[texture(3)]], depth2d<float> own [[texture(4)]]) {
     float3 p = in.at; half s = half(step(0.55f, soft(noise, p.xz * float2(3.0f, 1.1f)))), wet = half(step(p.y, 0.035f + 0.02f * soft(noise, p.xz * 4.0f))), worn = half(step(0.5f, tracks.sample(once, p.xz / f.drift_world_fear.z + 0.5f).y));
     half3 dark = color(f.hour.root2), a = mix(color(f.hour.ground), color(f.hour.root), s), b = mix(color(f.hour.ground2), dark, s);
+    wet = max(wet, half(step(0.34f, finger_on(f, p.xz, 1.3f)))); // water comes up where a finger presses
     a = mix(mix(a, dark, wet), dark, worn); b = mix(b, dark * 0.7h, wet);
     return two_tones(f, noise, shade, own, p, normalize(in.normal), a, b, 0.2f);
 }

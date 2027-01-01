@@ -67,6 +67,12 @@ struct Snow: Scenery {
     private mutating func touch(_ a: Around) {
         drip -= a.dt; guard drip < 0 else { return }; drip = 0.9; let x = a.at.x + sin(a.heading) * a.nose, z = a.at.z + cos(a.heading) * a.nose; if a.doing == "Action_Paddle", a.land.y(x, z) < level { rings.add(x, z, 0.5) }
     }
+    mutating func ring(_ x: Double, _ z: Double, _ k: Double, _ land: Land) -> Bool { guard land.y(x, z) < level else { return false }; rings.add(x, z, k); return true }
+    /// It keeps a finger's line as it keeps everybody's.
+    mutating func line(_ from: V3, _ to: V3, _ wide: Double) {
+        let w = clamp(wide * 0.42, 0.07, 0.2), dx = to.x - from.x, dz = to.z - from.z, l = hypot(dx, dz); guard l > 0 else { sheet.put(to.x, to.z, 0, .hole, w * 1.15, w * 1.15); return }
+        let n = max(1, Int((l / (w * 0.5)).rounded(.up))); for i in 1...n { let t = Double(i) / Double(n); sheet.put(from.x + dx * t, from.z + dz * t, atan2(dx, dz), .pad, w, w) }
+    }
     mutating func happen(at p: V3, way: Double?, _ a: Around) { if a.hour > Self.night { if song == 0 { far = 0 }; song = 7; again = 22 } else { left = 8 } }
     /// It is cold there all year, so whatever rain life speaks of is snow, and a storm of it takes the sky away. Whoever comes while it snows finds it snowing.
     mutating func hear(_ signal: String, _ level: Double) {

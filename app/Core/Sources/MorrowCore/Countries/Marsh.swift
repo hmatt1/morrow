@@ -56,7 +56,7 @@ struct Marsh: Scenery {
     }
     /// Where its feet, its nose or the ball touch the water, there are rings.
     private mutating func touch(_ a: Around) {
-        func ring(_ x: Double, _ z: Double, _ k: Double) { if a.land.y(x, z) < -0.005 { rings.add(x, z, k) } }
+        func ring(_ x: Double, _ z: Double, _ k: Double) { _ = self.ring(x, z, k, a.land) }
         drip -= a.dt
         if drip < 0 {
             drip = 0.46; if a.speed > 0.2 { ring(a.at.x, a.at.z, 0.65) } else if a.doing == "Action_Paddle" { ring(a.at.x + sin(a.heading) * a.nose, a.at.z + cos(a.heading) * a.nose, 0.8) }
@@ -65,6 +65,7 @@ struct Marsh: Scenery {
         ball = a.ball
     }
     func water(_ x: Double, _ z: Double) -> Double? { 0 }
+    mutating func ring(_ x: Double, _ z: Double, _ k: Double, _ land: Land) -> Bool { guard land.y(x, z) < -0.005 else { return false }; rings.add(x, z, k); return true }
     /// A flower that is touched shuts for a while, and its lights go in. Touched again, it opens.
     func under(_ near: (V3) -> Double, _ on: Spot?) -> Int? { flowers.firstIndex { near($0.top) < 34 } }
     mutating func touch(_ thing: Int, _ a: Around) -> Bool { flowers[thing].shut = flowers[thing].shut > 0 ? 0 : 5; return false }

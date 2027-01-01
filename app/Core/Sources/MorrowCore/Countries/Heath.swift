@@ -35,6 +35,8 @@ struct Heath: Scenery {
     private var nextWave = 0, drip = 0.4, chance: Chance, sparks = Motes(34, fall: -0.16, reach: 6, high: 2.4)
     /// Whether life says that one of them is getting warm. Nil: it hasn't said anything yet.
     private var heat: Bool?
+    /// For so long what life says may only be what a hand has done.
+    private var mine = 0.0
     private let crust: Crust
     /// Every ball of steam: where it comes out, and when, how large, from which vent, and which way it leans.
     private let puffs: [(at: F4, when: Float, size: Float, vent: Int, lean: Float)]
@@ -53,7 +55,7 @@ struct Heath: Scenery {
     }
 
     mutating func step(_ a: Around) {
-        let dt = a.dt, fear = smooth(0.25, 0.7, a.fear); func far(_ x: Double, _ z: Double) -> Double { (x * x + z * z).squareRoot() }
+        let dt = a.dt, fear = smooth(0.25, 0.7, a.fear); mine = max(0, mine - dt); func far(_ x: Double, _ z: Double) -> Double { (x * x + z * z).squareRoot() }
         for i in waves.indices { waves[i].z += dt * 3.2; waves[i].w *= exp(-dt * 0.24) }
         calm = SIMD4(a.at.x, a.at.z, max(1.1, a.size * 1.25), max(fear, 0.85 * (a.cradle?.held ?? 0))) // and it keeps watch over an egg in somebody's hand
         if let d = due { due = d.left < dt ? nil : (d.to, d.left - dt); if due == nil { hot = d.to } }
@@ -84,16 +86,17 @@ struct Heath: Scenery {
         waves[nextWave % 2] = SIMD4(x, z, 0, 1.25); nextWave += 1; due = (i, length(V3(x - Self.stones[i].x, 0, z - Self.stones[i].y)) / 3.2 + 0.25)
     }
     /// Out from there, and into one of the two nearest stones that isn't warm yet.
-    mutating func happen(at p: V3, way: Double?, _ a: Around) { on(from: p.x, p.z) }
+    mutating func happen(at p: V3, way: Double?, _ a: Around) { mine = 6; on(from: p.x, p.z) }
     private mutating func on(from x: Double, _ z: Double) {
         func off(_ i: Int) -> Double { let s = Self.stones[i]; return (s.x - x) * (s.x - x) + (s.y - z) * (s.y - z) }
         let l = Self.stones.indices.filter { $0 != hot }.sorted { off($0) < off($1) }; go(from: x, z, to: l[Int(chance.next() * 2)])
     }
     /// A stone gets warm by itself: the warmth goes on from where it was. If that was so before anybody looked, it is there already. The land alone is never so warm.
-    mutating func hear(_ signal: String, _ level: Double) { guard signal == "Signal_Heat" else { return }; let now = level > 0.3; if now, heat == false { on(from: Self.stones[hot].x, Self.stones[hot].y) }; heat = now }
+    mutating func hear(_ signal: String, _ level: Double) { guard signal == "Signal_Heat" else { return }; let now = level > 0.3; if now, heat == false, mine <= 0 { on(from: Self.stones[hot].x, Self.stones[hot].y) }; heat = now }
     /// Which one is the warm one a finger may say.
     func under(_ near: (V3) -> Double, _ on: Spot?) -> Int? { on.flatMap { o in Self.stones.firstIndex { (o.x - $0.x) * (o.x - $0.x) + (o.z - $0.y) * (o.z - $0.y) < $0.z * $0.z } } }
-    mutating func touch(_ thing: Int, _ a: Around) -> Bool { go(from: a.at.x, a.at.z, to: thing); return true }
+    mutating func ring(_ x: Double, _ z: Double, _ strength: Double, _ land: Land) -> Bool { guard hypot(x - Self.bowl.x, z - Self.bowl.z) < 0.32 else { return false }; sip = SIMD4(x, z, 0, 0); return true }
+    mutating func touch(_ thing: Int, _ a: Around) -> Bool { mine = 6; go(from: a.at.x, a.at.z, to: thing); return true }
     func spot(_ place: String) -> Place.Corner? { place == "PlaceKind_WarmStones" || place == "PlaceKind_Den" ? .init(x: Self.stones[hot].x, z: Self.stones[hot].y, face: nil, side: nil, r: 0) : nil }
 
     func tell(_ a: Around, _ c: Country, _ d: inout Setting.Drawn, _ f: inout Frame) {

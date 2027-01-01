@@ -8,7 +8,7 @@ extension Dwelling {
         Guest(kind: "ThingKind_Berries", idea: "dark, with a spark in each", living: .lies, mesh: .sparkBerries, size: 0.176, tones: [("#33244a", "#150e24"), ("#ffa24a", "#ffa24a"), ("#9a8a6a", "#4a3c4c")], glows: [1]),
         Guest(kind: "ThingKind_Nest", idea: "heather, and it is warm from below", living: .built, mesh: .heatherNest, size: 0.45, tones: [("#5d5a52", "#2d2a38"), ("#e2375f", "#8a1f4d"), ("#ffb3ac", "#b04a68")]),
     ], pools: ["PlaceKind_SteamPool": bowl, "PlaceKind_StreamBank": bowl], beds: ["PlaceKind_HeatherBank": (-2.75, -1.35, 0.5)], climate: Climate(rain: .steams, snow: .melts, carries: .init(mesh: .flake, size: 0.075, tones: [("slab", "crack")])))
-    private static let bowl = Pool(x: Heath.bowl.x, z: Heath.bowl.z, r: 0.26, level: 0.2)
+    private static let bowl = Pool(x: Heath.bowl.x, z: Heath.bowl.z, r: 0.26, level: 0.2, bowl: true)
 }
 extension Mesh {
     /// Four burnt corners of something, and an edge of each that still glows.

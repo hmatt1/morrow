@@ -10,7 +10,8 @@ inline float comes(constant Frame &f, texture2d<float> noise, float3 p) { return
 
 fragment half4 wood_ground(OnThing in [[stage_in]], constant Frame &f [[buffer(1)]], texture2d<float> noise [[texture(0)]], depth2d<float> shade [[texture(3)]], depth2d<float> own [[texture(4)]]) {
     half s = half(step(0.54f, soft(noise, in.at.xz * float2(0.9f, 1.3f))));
-    return two_tones(f, noise, shade, own, in.at, normalize(in.normal), mix(color(f.hour.ground), color(f.hour.root), s), mix(color(f.hour.ground2), color(f.hour.root2), s), 0.3f);
+    half d = half(step(0.34f, finger_on(f, in.at.xz, 1.3f) - 0.16f * soft(noise, in.at.xz * 9.0f))); // moss that has been pressed is dark for a moment
+    return two_tones(f, noise, shade, own, in.at, normalize(in.normal), mix(mix(color(f.hour.ground), color(f.hour.root), s), color(f.hour.root2), d * 0.75h), mix(mix(color(f.hour.ground2), color(f.hour.root2), s), color(f.hour.root2) * 0.7h, d), 0.3f);
 }
 /// Trunks so far off that they are only dark.
 fragment half4 wood_far(OnThing in [[stage_in]], constant Frame &f [[buffer(1)]], constant WoodTold &w [[buffer(4)]], texture2d<float> noise [[texture(0)]]) { return done(away(f, noise, color(w.bark2), in.at)); }

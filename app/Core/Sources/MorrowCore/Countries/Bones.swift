@@ -25,6 +25,8 @@ struct Bones: Scenery {
     private var trail: V3?, treads: [Tread] = [], chance: Chance, motes = Motes(18, fall: 0.02, reach: 7, high: 1.6), drip = 0.4, dark = 0.0, mid = V3.zero
     /// Whether life says that it rains, and that the stars come down. due: it has begun to, or had before anybody looked, and how long ago that is to look.
     private var rains: Bool?, stars = false, due: Double?
+    /// For so long what life says may only be what a hand has done.
+    private var mine = 0.0
     /// As it was in the web version, for one moment: how wet, how far open, how hard it rained, and how high the cloud was.
     private var still: [Double]?
     private let ribs: [F4]
@@ -46,23 +48,24 @@ struct Bones: Scenery {
     mutating func resume(after s: Double) { age = max(s, 0) }
 
     mutating func step(_ a: Around) {
-        if let d = due { due = nil; happen(at: a.at, way: nil, a); age = d }
+        mine = max(0, mine - a.dt); if let d = due { due = nil; happen(at: a.at, way: nil, a); age = d; mine = 0 }
         let dt = a.dt, was = age; age += dt; if rains == true { age = min(age, Self.pours) } // as long as it rains it is the middle of the rain
          dark = smooth(0.55, 0.85, a.hour); mid = a.at; sky.step(dt, dark, rain: fall, afraid: stars ? 1 : max(a.fear, a.cradle?.held ?? 0)); rings.step(dt); motes.step(a); drip -= dt
         // Where somebody goes something stays. Nobody sees it until it rains. When the flowers go, that goes, too.
         let p = V3(a.at.x, 0, a.at.z); if let t = trail { let l = length(p - t); if l > 2 { trail = p } else if l > 0.3 { treads.append(.wear([(t.x, t.z), (p.x, p.z)], 0.34)); trail = p } } else { trail = p }
         if was <= Self.day, age > Self.day { treads.append(.forget) }; if age < 60, a.asleep || a.fear > 0.5 { treads.append(.press(a.at.x, a.at.z, 0.9, 0.5)) }
         if drip < 0 {
-            drip = 0.46; func ring(_ x: Double, _ z: Double, _ k: Double) { if a.land.y(x, z) < Self.level - 0.01 { rings.add(x, z, k) } }
+            drip = 0.46; func ring(_ x: Double, _ z: Double, _ k: Double) { _ = self.ring(x, z, k, a.land) }
             if a.speed > 0.2 { ring(a.at.x, a.at.z, 0.4) } else if a.doing == "Action_Paddle" { ring(a.at.x + sin(a.heading) * a.nose, a.at.z + cos(a.heading) * a.nose, 0.6) }
         }
     }
+    mutating func ring(_ x: Double, _ z: Double, _ k: Double, _ land: Land) -> Bool { guard land.y(x, z) < Self.level - 0.01 else { return false }; rings.add(x, z, k); return true }
     mutating func happen(at p: V3, way: Double?, _ a: Around) {
-        age = 0; shining = (0..<5).map { _ in let b = chance.next(0, 6.283), r = chance.next(0.9, 3.4), x = p.x + cos(b) * r, z = p.z + sin(b) * r - 0.6; return V3(x, a.land.y(x, z) + 0.28, z) }
+        mine = 6; age = 0; shining = (0..<5).map { _ in let b = chance.next(0, 6.283), r = chance.next(0.9, 3.4), x = p.x + cos(b) * r, z = p.z + sin(b) * r - 0.6; return V3(x, a.land.y(x, z) + 0.28, z) }
     }
     private static let pours = 6.0
     mutating func hear(_ signal: String, _ level: Double) {
-        if signal == "Signal_SkyLights" { stars = level > 0.1 }; guard signal == "Signal_WarmRain" else { return }; let now = level > 0.1; if now, rains != true { due = rains == nil ? Self.pours : 0 }; rains = now
+        if signal == "Signal_SkyLights" { stars = level > 0.1 }; guard signal == "Signal_WarmRain" else { return }; let now = level > 0.1; if now, rains != true, mine <= 0 { due = rains == nil ? Self.pours : 0 }; rains = now
     }
     mutating func tread() -> [Tread] { defer { treads = [] }; return treads }
     var news: String? { age > 1 && age < 9 ? "Action_BatheInRain" : nil }

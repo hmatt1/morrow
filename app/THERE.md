@@ -22,27 +22,41 @@ What the countries listen to: the marsh `Signal_Fireflies`, the canyon `Signal_E
 | Tide | crab, minnow, mussels, nest |
 | Marsh | butterfly, minnow, bird, seeds, nest |
 | Canyon | minnow, lizard, thorn fruit, nest |
-| Snow | minnow, seeds, nest |
-| Wood | bird, seeds, nest |
+| Snow | minnow, bird, seeds, nest |
+| Wood | minnow, bird, seeds, nest |
 | Heath | butterfly, minnow, berries, nest |
-| Rain | minnow, nest |
+| Rain | minnow, bird, seeds, nest |
 | Bones | minnow, lizard, thorn fruit, desert flower, nest |
 | High | butterfly, minnow, berries, nest |
 
 Weather for the eight without their own: it falls (Wind, Tide, Marsh), dries up on its way (Canyon), drips from the leaves (Wood), steams (Heath), is seen from above (High), or is only dry thunder (Bones). Snow lies in Wind and Marsh.
 
-## Taken out, because nobody has seen it right
+An apple, a cheese, a brush and a cardboard box that life speaks of are real things in `Encounter.things`, in every country. The box is as large as whoever lives there needs it, and so is a nest (`Visit.fits`), which lies beside or behind them. Neither a box nor a nest nor what lies there is put where rock hides it, and the camera looks for a side from which neither rock nor box is before the creature (`Hidden.swift`).
 
-- **Wood, minnow** (last year's leaf): never to be seen. It swam below the stream; its level is set right now (0), but it hasn't been drawn since.
-- **Snow, bird** (a snowball with a beak): no picture of it was usable.
-- **Rain, bird** (under a leaf of its own) **and seeds** (nine grains): stood under water. They should stand on it now, which hasn't been looked at closely.
-- **What a gust takes along** in Tide, Canyon, Wood, Bones and High: not to be made out. Wind, Marsh and Heath have theirs.
+Rain, snow and thunder are heard: one list for each country in `Sounds/Skies.swift`, over what is heard there anyway. Who sings falls silent in the rain.
+
+**Taken out**, because it couldn't be made out: what a gust takes along in Tide, Canyon, Wood, Bones and High. Wind, Marsh and Heath have theirs.
+
+## A finger on the land
+
+`Encounter.finger(at:)` is all there is to call: where a finger is in the picture (0 to 1 from its left and its top), with every touch; `nil` when it is gone. If it comes down on somebody, on the ball or in the sky, nothing comes of it here. Else the land answers in the next step, whatever `Hands` makes of the same finger and whatever life says later.
+
+| Part | What it does |
+| --- | --- |
+| `World.meets` | where the finger meets the land or the water. As long as it doesn't move it stays on its place, also when the picture goes along with somebody |
+| `Finger` (Kit/Finger.swift) | the places it has been at, a ring that runs outward from where it came down, and what flies up. Plants part at once, stay so for a second and close within another |
+| `finger_at` in Look.h | bends everything that is drawn with `sprout`, the grass and the rice. Outside of a circle round the finger it costs one comparison a corner |
+| `finger_on` in Look.h | how much it lies on the ground itself: dark between the blades, wet in the marsh, a print in moss, warmth that comes up through the heath's cracks |
+| `Scenery.ring`, `Scenery.line` | water touched at a place, and a line drawn: each country knows where its water is, and snow keeps the line. In Tide, Bones and Canyon it is pressed into `Tracks` |
+| `Turf.of(country)` | what flies up there, and which sound it has (Sounds/Fingers.swift) |
+| `World.fingered` | where it is, or was up to 2.2 s ago: whoever lives there looks there, before life says anything |
 
 ## Open
 
-- With the artist: Snow country's `Signal_SkyLights`, and ordinary rain and snow there and on the terraces, which have weather of their own.
+
 - On the heath one stone always glows, also while life gives no `Signal_Heat`. What life says only makes the warmth go on to another one. That is meant to be so, and the light in the wood is the same.
-- Rain and thunder can't be heard, and there is no line for them.
+- There is no line for rain or thunder.
+- The finger's shaders have been compiled and drawn on a PC only. What they cost on a phone isn't known.
 - Nobody has looked at any of it moving, on a Mac, or on a phone.
 
 ## What it costs

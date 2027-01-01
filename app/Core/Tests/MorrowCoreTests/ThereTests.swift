@@ -7,8 +7,7 @@ import Testing
 
 @Suite struct WhatIsThere {
     private static let ids = Dwelling.all.map(\.id), wind = Place.make("wind")
-    /// What can come there by the ontology and has no look yet. THERE.md says why. Whoever draws one of them takes it out here.
-    private static let waiting = ["wood": ["ThingKind_Minnow"], "snow": ["ThingKind_Bird"], "rain": ["ThingKind_Bird", "ThingKind_Seeds"]]
+
     private func there(_ id: String) -> There { There(Dwelling.of(id), made[id] ?? Self.wind) }
     private func around(_ id: String, _ at: V3 = V3(30, 0, 30)) -> Around { let p = made[id] ?? Self.wind; var w = Wind(p.country.wind); w.step(1 / 60); var a = Around(wind: w, land: p.land); a.dt = 1 / 60; a.at = at; a.nose = 0; return a }
     private func live(_ t: inout There, _ seconds: Double, _ a: Around) { var a = a; for i in 0..<Int(seconds * 60) { a.t = Double(i) / 60; t.step(a) } }
@@ -16,13 +15,13 @@ import Testing
 
     /// Whatever the ontology sends there has a look, and a nest has one everywhere.
     @Test(arguments: ids) func whatCanComeCanBeSeen(_ id: String) {
-        let can = Set(Nature.all.homes[id]!.places.values.flatMap(\.kinds)).union(["ThingKind_Nest"]), has = Set(Dwelling.of(id).guests.map(\.kind)); #expect(can.subtracting(has) == Set(Self.waiting[id] ?? [])); #expect(has.subtracting(can).isEmpty)
+        let can = Set(Nature.all.homes[id]!.places.values.flatMap(\.kinds)).union(["ThingKind_Nest"]), has = Set(Dwelling.of(id).guests.map(\.kind)); #expect(can == has)
     }
     /// Shapes of whole triangles, not too many, with marks the shader knows. `There.tell` has room for so many kinds.
     @Test(arguments: ids) func howItIsCut(_ id: String) {
-        let d = Dwelling.of(id); #expect(d.guests.count <= There.sets - 2)
+        let d = Dwelling.of(id); #expect(d.guests.count <= There.sets - 3)
         for g in d.guests { let m = g.mesh; #expect(m.indices.count % 3 == 0 && m.indices.count / 3 < 2200 && !m.indices.isEmpty, "\(g.kind) \(m.indices.count / 3)"); #expect(m.vertices.allSatisfy { $0.x.isFinite && $0.ny.isFinite && length($0.p) < 3 && $0.r >= 0 && $0.r <= 4 && $0.b >= 0 && $0.b <= 6 }, "\(g.kind)"); #expect(g.tones.count == 3 && g.idea.split(separator: " ").count <= 12) }
-        var t = there(id); t.tell([], anew: true); let p = made[id] ?? Self.wind; var drawn = Setting.Drawn(), f = Frame(); if made[id] != nil || id == "wind" { t.tell(around(id), p.country, &drawn, &f); #expect(drawn.told.count == 6 + There.sets * There.tones * 2 && drawn.lists.count == p.there().pieces.count) }
+        var t = there(id); t.tell([], anew: true); let p = made[id] ?? Self.wind; var drawn = Setting.Drawn(), f = Frame(); if made[id] != nil || id == "wind" { t.tell(around(id), p.country, &drawn, &f); #expect(drawn.told.count == 6 + There.sets * There.tones * 2 && drawn.lists.count + Finger(d.soil).lists().count == p.there().pieces.count) }
     }
     /// Who was there before is there. Who comes later arrives. What is eaten gets less, leaves something, and then that goes as well.
     @Test func berriesAreEaten() {
@@ -90,6 +89,28 @@ import Testing
         var sat = true, quick = false, gone = 0, leaps = 0, near = 9.0, was = e.figure!.at; live(&e, &s, 45) { e in let sits = e.world.sits(50), at = e.figure!.at, runs = !e.figure!.going && hypot(at.x - was.x, at.z - was.z) * 30 > 0.25; was = at; /* through the air, and not on its feet */ if runs, !quick { leaps += 1 }; quick = runs; if sat, !sits, let f = e.figure, let w = e.world.thing(50) { gone += 1; near = min(near, length(V3(f.at.x - w.at.x, 0, f.at.z - w.at.z)) - f.reach) }; sat = sits }
         #expect(gone >= 2 && near < 1.9 && (c.2 != "ThingKind_Butterfly" || leaps >= 2), "\(c) \(gone) times, \(leaps) leaps, from \(near)")
     }
+    /// What every home has: an apple that somebody has dropped and a box to hide in lie there, at a place of this country, and it goes to them, pushes the one and gets into the other.
+    @Test(arguments: [("wind", "PlaceKind_Clearing"), ("canyon", "PlaceKind_Ledge"), ("rain", "PlaceKind_DryMound"), ("high", "PlaceKind_FlowerMeadow")]) func whatEveryHomeHas(_ c: (String, String)) {
+        var (e, s) = scene(c.0, c.1) { $0.things = [Thing(id: 60, kind: "ThingKind_CardboardBox", place: c.1), Thing(id: 61, kind: "ThingKind_Apple", place: c.1), Thing(id: 62, kind: "ThingKind_Apple", place: c.0 == "wind" ? "PlaceKind_TidalFlats" : "PlaceKind_Tarn")] }; live(&e, &s, 2); let p = e.picture(0.46), items = p.items.filter { $0.surface == .prop }.count; #expect(items == 2, "\(c) \(items)")
+        let f = e.figure!, had = e.lying(60)!, apple = e.lying(61)!; #expect(had.size > f.room * 1.5 && length(V3(had.at.x - f.at.x, 0, had.at.z - f.at.z)) > had.size)
+        s.beings[0].activity = Activity(id: 9, action: "Action_Hide", doer: 1, thing: 60, began: s.now, ends: s.now + 60); live(&e, &s, 24); let g = e.figure!; #expect(hypot(g.at.x - had.at.x, g.at.z - had.at.z) < had.size, "\(c) \(hypot(g.at.x - had.at.x, g.at.z - had.at.z)) \(had.size)"); #expect(e.lying(60)!.at == had.at)
+        s.beings[0].activity = Activity(id: 10, action: "Action_Push", doer: 1, thing: 61, began: s.now, ends: s.now + 60); live(&e, &s, 24); #expect(length(e.lying(61)!.at - apple.at) > 0.1, "\(c)"); s.beings[0].activity = nil; s.things[1].states["State_Intact"] = 0.4; live(&e, &s, 1); #expect(e.lying(61)!.much == 0.4); s.things.removeAll { $0.id == 61 }; live(&e, &s, 1); #expect(e.lying(61) == nil)
+    }
+    /// What a hand holds out lies nowhere yet. What is left of it afterwards does.
+    @Test func whatIsHeldOutDoesntLieThere() {
+        var (e, s) = scene("wind", "PlaceKind_Clearing"); _ = e.act(.give(.fruit), now: s.now); s.things.append(Thing(id: 61, kind: "ThingKind_Apple", place: "PlaceKind_Clearing")); s.beings[0].activity = Activity(id: 9, action: "Action_Feed", doer: 0, other: 1, thing: 61, began: s.now, ends: s.now + 30); live(&e, &s, 3); #expect(e.lying(61) == nil); s.beings[0].activity = nil; live(&e, &s, 2); let w = e.lying(61)!; #expect(length(V3(w.at.x - e.figure!.at.x, 0, w.at.z - e.figure!.at.z)) < 1.5)
+    }
+    /// Wherever somebody small is, no rock and no snow stands before them for long: the eye goes round it.
+    @Test(arguments: ["high", "snow", "canyon", "tide", "bones"]) func nothingStandsBefore(_ id: String) {
+        let small = Outer(Form(drawn: "pip", day: 1)!); for p in Nature.all.homes[id]!.places.keys.sorted() {
+            var s = StandIn(now: Self.now).seen; s.beings[0].place = p; var e = Encounter(World(made[id]!), s, bodies: [1: small]); var hid = 0, n = 0; live(&e, &s, 16) { e in n += 1; if n > 240, e.hiddenNow > 0.4 { hid += 1 } }; #expect(hid < 60, "\(id) \(p): \(hid) of \(n - 240)")
+        }
+    }
+    /// A nest is as large as whoever lives there, and not between us and them.
+    @Test func nestsFit() {
+        func nest(_ day: Double) -> (Double, Double) { let s = { var s = StandIn(now: Self.now).seen; s.things = [Thing(id: 60, kind: "ThingKind_Nest", place: "PlaceKind_Clearing")]; return s }(); var e = Encounter(World(Self.wind), s, bodies: [1: Outer(Form(drawn: "pip", day: day)!)]), t = s; live(&e, &t, 1); let w = e.world.thing(60)!, c = Self.wind.spots["PlaceKind_Clearing"]!; return (w.size, (w.at.x - c.x) * sin(Self.wind.side) + (w.at.z - c.z) * cos(Self.wind.side)) }
+        let small = nest(0.3), large = nest(40); #expect(small.0 < large.0 * 0.7 && small.1 < 0.35, "\(small) \(large)")
+    }
     /// What lies where somebody is isn't a toy of whoever visits: the numbers of things are of another life there.
     @Test func guestsMeanOtherThings() {
         var (e, s) = scene("wind", "PlaceKind_Clearing") { $0.things.append(Thing(id: 50, kind: "ThingKind_Butterfly", place: "PlaceKind_Clearing")) }; var g = Being(id: 77, name: nil, stage: "LifeStage_Adult", hatched: Self.now - 86400 * 30, place: "PlaceKind_Clearing"); g.activity = Activity(id: 4, action: "Action_ChaseOff", doer: 77, thing: 50, began: Self.now, ends: Self.now + 60); e.guests = [g]; e.grown(Self.pip, for: 77)
@@ -136,6 +157,22 @@ import Testing
         let day = around("bones", hour: 0), night = around("bones", hour: 1); var b = country("bones", Bones.self); b.hear("Signal_WarmRain", 0); live(&b, 1, day); #expect(b.fall == 0); b.hear("Signal_WarmRain", 1); live(&b, 3, day); #expect(b.fall > 0.9)
         live(&b, 60, day); #expect(b.fall > 0.9 && b.news == "Action_BatheInRain"); b.hear("Signal_WarmRain", 0); live(&b, 10, day); #expect(b.fall == 0 && b.bloom > 0.85)
         var was = country("bones", Bones.self); was.hear("Signal_WarmRain", 1); live(&was, 0.1, day); #expect(was.fall > 0.9); var n = country("bones", Bones.self); live(&n, 10, night); #expect(n.sky.bow < 0.01); n.hear("Signal_SkyLights", 0.9); live(&n, 15, night); #expect(n.sky.bow > 0.95); n.hear("Signal_SkyLights", 0); live(&n, 20, night); #expect(n.sky.bow < 0.05)
+    }
+    /// A hand has done it, and a moment later life says that, too: nothing happens twice. What life says by itself after that is new again.
+    @Test func whatAHandDoesHappensOnce() {
+        let day = around("heath", hour: 0.5); var h = country("heath", Heath.self); h.hear("Signal_Heat", 0.1); live(&h, 1, day); _ = h.touch(3, day); h.hear("Signal_Heat", 0.1); live(&h, 2, day); h.hear("Signal_Heat", 0.5); live(&h, 6, day); #expect(h.hot == 3); h.hear("Signal_Heat", 0.1); live(&h, 3, day); h.hear("Signal_Heat", 0.5); live(&h, 5, day); #expect(h.hot != 3)
+        let w0 = around("wood", hour: 0); var w = country("wood", Wood.self); w.hear("Signal_Sunshaft", 0); live(&w, 1, w0); w.happen(at: w0.at, way: 1, w0); let goal = w.goal; w.hear("Signal_Sunshaft", 0); live(&w, 2, w0); w.hear("Signal_Sunshaft", 0.9); live(&w, 8, w0); #expect(w.goal == goal)
+        let c0 = around("canyon", hour: 0.5); var c = country("canyon", Canyon.self); c.hear("Signal_Echo", 0); live(&c, 1, c0); c.happen(at: c0.at, way: nil, c0); live(&c, 1, c0); c.hear("Signal_Echo", 0.8); live(&c, 14, c0); #expect(c.said.count == 7) // twice, twice the answer, and the third one's three
+        let b0 = around("bones", hour: 0); var b = country("bones", Bones.self); b.hear("Signal_WarmRain", 0); live(&b, 1, b0); b.happen(at: b0.at, way: nil, b0); live(&b, 3, b0); let age = b.age; b.hear("Signal_WarmRain", 0.8); live(&b, 1, b0); #expect(b.age > age)
+    }
+    /// The large one in the cloud: all of it is in its own picture, and its face is in ours, however long they are.
+    @Test(arguments: ["pip", "eddy", "umber", "weir", "casement"]) func theGiantHasAFace(_ who: String) {
+        for (day, far) in [(Double?(40), 0.1), (0.2, 0.1)] {
+            var s = StandIn(now: Self.now).seen; s.beings[0].place = "PlaceKind_FlowerMeadow"; s.happenings = [gives("Happening_CloudRises", "", "Signal_Cloud", 0.9)]; var e = Encounter(World(made["high"]!), s, bodies: [1: Outer(Form(drawn: who, day: day)!)]); live(&e, &s, 8)
+            let eye = e.world.eye, p = e.picture(0.4615).setting!, told = p.told, g = told.withUnsafeBytes { $0.load(fromByteOffset: MemoryLayout<HighTold>.offset(of: \.giant)!, as: F4.self) }, r = told.withUnsafeBytes { $0.load(fromByteOffset: MemoryLayout<HighTold>.offset(of: \.right)!, as: F4.self) }, h = told.withUnsafeBytes { $0.load(fromByteOffset: MemoryLayout<HighTold>.offset(of: \.head)!, as: F4.self) }
+            let right = V3(Double(r.x), 0, Double(r.z)), face = V3(Double(g.x), Double(g.y), Double(g.z)) + right * Double(h.x * g.w) + V3(0, Double(h.y * g.w), 0) - V3(eye.back.x, 0, eye.back.z) * 2.5, d = face - eye.at, deep = -dot(d, eye.back), x = dot(d, eye.right) / (deep * eye.half * eye.aspect), y = dot(d, eye.up) / (deep * eye.half)
+            #expect(abs(x) < 0.75 && y > -0.3 && y < 0.75, "\(who) \(day ?? -1): \(x) \(y)"); let f = e.figure!; #expect(abs(Double(h.x)) < 0.5 && Double(h.y) > 0 && Double(h.y) < 1, "\(who)"); let wide = dot(f.head - f.middle, right) / (Double(h.x) + 1e-9); #expect(abs(wide) < 1e9 && g.w > Float(f.tall * (1.5 + far)), "\(who)")
+        }
     }
     /// And all the way from what life says.
     @Test(arguments: [("marsh", "PlaceKind_LanternFlowers", "Happening_LightsComeOut", "Signal_Fireflies", 0.8), ("canyon", "PlaceKind_StoneSteps", "Happening_ThirdVoice", "Signal_Echo", 0.8), ("bones", "PlaceKind_Dunes", "Happening_DesertRain", "Signal_WarmRain", 1), ("high", "", "Happening_CloudRises", "Signal_Cloud", 0.9)]) func lifeIsHeardThere(_ c: (String, String, String, String, Double)) {

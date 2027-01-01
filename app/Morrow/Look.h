@@ -34,6 +34,8 @@ struct Frame {
     float4 shaft[4], roof;
     float4x4 to_far; float4 far_shade;
     float4 statue, statue2;
+    float4 touched, mark[12];
+    float4 burst[3], burst_wide;
 };
 /// A corner of a mesh: `Vertex` in Shapes.swift.
 struct Corner { packed_float3 at, normal, lit, dim; };
@@ -161,6 +163,33 @@ inline float2 wind_at(constant Frame &f, float2 p) {
         w += d * g.w * exp(-s * s * (s > 0.0f ? 3.0f : 0.35f)) * exp(-o * o) * step(-2.0f, a);
     }
     return w;
+}
+/// How a finger bends what grows at a place, as a wind would: it parts along the finger's way, and a ring runs outward from where that came down, behind which it
+/// springs back. Kit/Finger.swift says where. The third number: how much of it is pressed flat, 0 to 1.
+inline float3 finger_at(constant Frame &f, float2 p) {
+    float2 w = float2(0.0f), c = p - f.touched.xy; if (dot(c, c) >= f.touched.z * f.touched.z) return float3(0.0f);
+    float most = 0.0f, flat_ = 0.0f;
+    for (int i = 0; i < 12; i++) {
+        float4 m = f.mark[i]; if (m.z == 0.0f) break;
+        float2 v = p - m.xy; float s = m.w, wide = abs(m.z);
+        if (i > 0 && m.z > 0.0f) { float2 d = f.mark[i - 1].xy - m.xy; float k = saturate(dot(v, d) / max(dot(d, d), 1e-6f)); v -= d * k; s = mix(s, f.mark[i - 1].w, k); }
+        float l = length(v), q = s * ramp(wide * 1.5f, wide * 0.5f, l); if (abs(q) > abs(most)) { most = q; w = v / max(l, 1e-4f) * q * 2.1f; }; flat_ = max(flat_, s * ramp(wide * 1.15f, wide * 0.55f, l));
+    }
+    for (int i = 0; i < 3; i++) {
+        float4 b = f.burst[i]; if (b.w <= 0.0f) continue;
+        float2 v = p - b.xy; float l = length(v), q = (l - b.z) / f.burst_wide[i]; w += v / max(l, 1e-4f) * b.w * (exp(-q * q * (q > 0.0f ? 2.5f : 1.0f)) - 0.4f * exp(-(q + 2.1f) * (q + 2.1f)));
+    }
+    return float3(w, flat_);
+}
+/// How much a finger lies on the ground itself at a place, 0 to 1. wide: how much further than its own width.
+inline float finger_on(constant Frame &f, float2 p, float wide) {
+    float2 c = p - f.touched.xy; float k = 0.0f; if (dot(c, c) >= f.touched.z * f.touched.z) return k;
+    for (int i = 0; i < 12; i++) {
+        float4 m = f.mark[i]; if (m.z == 0.0f) break;
+        float2 v = p - m.xy; float s = m.w; if (i > 0 && m.z > 0.0f) { float2 d = f.mark[i - 1].xy - m.xy; float t = saturate(dot(v, d) / max(dot(d, d), 1e-6f)); v -= d * t; s = mix(s, f.mark[i - 1].w, t); }
+        k = max(k, s * ramp(abs(m.z) * wide, 0.0f, length(v)));
+    }
+    return k;
 }
 /// Bends a plant. p: a point of it from its root, h 0..1 how high on it that is, w the wind at its root, give how soft it is.
 inline float3 bend(constant Frame &f, float3 root, float3 p, float h, float2 w, float give) {

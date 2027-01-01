@@ -8,7 +8,7 @@ extension Dwelling {
         Guest(kind: "ThingKind_Berries", idea: "pale blue, each with its flower still on", living: .lies, mesh: .paleBerries, size: 0.176, tones: [("#a8c8f4", "#5a72b8"), ("#fffbe8", "#b3b6e6"), ("#7fb04a", "#347d70")]),
         Guest(kind: "ThingKind_Nest", idea: "a wreath, for nobody in particular", living: .built, mesh: .wreath, size: 0.44, tones: [("#a6ca57", "#347d70"), ("petal", "petal2"), ("pale", "pale2")]),
     ], pools: ["PlaceKind_CloudPool": pool, "PlaceKind_StreamBank": pool], beds: ["PlaceKind_FlowerMeadow": (0.25, -0.35, 0.95)], grows: true, climate: Climate(rain: .below, snow: .never, only: ["cloud2", "deep", "cloud", "big", "big2"]))
-    private static let pool = Pool(x: High.pool.x, z: High.pool.z, r: 0.34, level: 0.28)
+    private static let pool = Pool(x: High.pool.x, z: High.pool.z, r: 0.34, level: 0.28, wide: 2)
 }
 extension Mesh {
     /// Among the others it is one of them. Then it claps its petals, and goes to stand somewhere else.
