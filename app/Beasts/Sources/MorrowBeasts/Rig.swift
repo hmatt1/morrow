@@ -42,6 +42,10 @@ struct Rig: Sendable {
     /// It rolls up into a ball; there is a ring of sheets round its head that can close.
     let many: Bool, ball: Bool, ring: Bool, side: Double, least: Double, back: [Double], stride: SIMD2<Double>, lift: Double, ds: Double
     private(set) var noseReach = 0.0
+    /// How far it reaches ahead of its place, standing: to its nose or to the front of its head.
+    private(set) var foremost = 0.0
+    /// How far before it things are that its nose gets to. Who is round and has no neck is in its own way.
+    var nosing: Double { P.one ? max(noseReach, foremost * 0.96) : noseReach }
 
     var pos = V3.zero, heading = 0.0
     private(set) var speed = 0.0, vel = V3.zero, turning = 0.0, goal: Goal?, phase = 0.0, gait = 0.0, up = 0.0, stuck = 0.0
@@ -53,7 +57,10 @@ struct Rig: Sendable {
     /// Where its spine is, and the axes of its pieces. How thin each is now.
     private(set) var spine: [V3], T: [V3], D: [V3], X: [V3], thin: [Double], head: V3, headM = Bone(), headQ = Quat(), mid = V3.zero
     private(set) var bones: [Bone], legs: [Foot] = [], hanging: [Hanging] = []
+    private var bowing = 0.0
     private var trail: [V3] = [], gone = 0.0, coil: (c: V3, a: Double)?
+    /// How far it leans by now, in a performance.
+    private var leans = [Spring](repeating: Spring(0, hz: 2.4, damp: 0.62), count: 3)
     /// Feet that have come down in this step.
     private(set) var landed: [V3] = []
 
@@ -103,6 +110,7 @@ struct Rig: Sendable {
         ball = P.a < 1.6 || (P.a < 2.3 && all.contains(where: \.plate)) || (P.a < 3.7 && petals.contains { $0.width > 0.4 }); ring = petals.count > 3
         put(0, 0, ground)
         setSpine(1, 0, ground); let t = T[P.N - 1], s = spine[P.N], l = P.headR * 0.5 + (P.snout?.long ?? 0) + P.headR * 0.5; noseReach = hypot(s.x - pos.x, s.z - pos.z) + l * hypot(t.x, t.z); setSpine(0, 0, ground)
+        let c = spine[P.N] + T[P.N - 1] * headAt.x + D[P.N - 1] * headAt.y; foremost = max(noseReach, hypot(c.x - pos.x, c.z - pos.z) + P.headR * 0.95)
     }
 
     /// Stands it here, from one moment to the next.
@@ -120,6 +128,14 @@ struct Rig: Sendable {
     /// Sends it there. `speed` 1 is as it likes to walk; `face` is which way it is to look then.
     mutating func go(_ x: Double, _ z: Double, speed: Double = 0.8, near: Double = 0.15, face: Double? = nil) { goal = Goal(x: x, z: z, speed: speed * run * 0.62, near: max(near, wide * 0.4), face: face); stuck = 0 }
     mutating func stop() { goal = nil }
+    /// Ahead by so much without a step: it slides, leaps or rolls.
+    mutating func slide(_ d: Double) {
+        // In pieces shorter than those of its trail, or two places of that would be the same and have no way between them.
+        let n = P.long ? max(1, Int((abs(d) / (ds * 0.8)).rounded(.up))) : 1, d = d / Double(n)
+        for _ in 0..<n { pos.x += sin(heading) * d; pos.z += cos(heading) * d; if P.long { gone += d; while gone - trail[0].z > ds { trail.insert(V3(pos.x, pos.z, trail[0].z + ds), at: 0); trail.removeLast() } } }
+    }
+    /// How fast it goes when it is sent with speed 1.
+    var pace: Double { run * 0.62 }
 
     private mutating func walk(_ dt: Double, _ t: Double, _ slow: Double, _ blocks: [Block], _ ground: Ground) {
         var want = 0.0, face: Double?; let top = turnMost
@@ -150,7 +166,10 @@ struct Rig: Sendable {
     private func past(_ d: Double) -> V3 {
         let s = gone - d, i = min(trail.count - 2, max(0, Int(((trail[0].z - s) / ds).rounded(.down)))), p = trail[i], q = trail[i + 1], gap = p.z - q.z, k = clamp((p.z - s) / (gap == 0 ? 1 : gap)), dx = p.x - q.x, dz = p.y - q.y, l0 = hypot(dx, dz), l = l0 == 0 ? 1 : l0
         var x = mix(p.x, q.x, k), z = mix(p.y, q.y, k); if d < -p.z || (i == 0 && s > p.z) { let g = gone - p.z, e = clamp((s - p.z) / (g == 0 ? 1 : g)); x = mix(p.x, pos.x, e); z = mix(p.y, pos.z, e) }
-        let w = (P.legless ? P.R * mix(1.1, 2.6, P.bend) : P.R * 0.7 * P.bend) * smooth(0, P.R * 7, d), o = sin(s * (1 / (P.R * mix(4.4, 2.7, P.bend)))) * w; return V3(x + (dz / l) * o, 0, z - (dx / l) * o)
+        let w = (P.legless ? P.R * mix(1.1, 2.6, P.bend) : P.R * 0.7 * P.bend) * smooth(0, P.R * 7, d), o = sin(s * (1 / (P.R * mix(4.4, 2.7, P.bend)))) * w; var nx = dz / l, nz = -dx / l
+        // Where it has turned on the spot its trail has a corner. There it winds less, and by the way the trail goes over a longer piece, so that nothing of it is thrown over.
+        var ax = 0.0, az = 0.0, m = 0.0; for j in max(0, i - 5)...min(trail.count - 2, i + 5) { let ex = trail[j].x - trail[j + 1].x, ez = trail[j].y - trail[j + 1].y, e = hypot(ex, ez); m += 1; if e > 0 { ax += ex / e; az += ez / e } }; let even = hypot(ax, az) / m, bent = smooth(0.94, 0.75, even); if bent > 0 { nx = mix(nx, az / m, bent); nz = mix(nz, -ax / m, bent) }
+        return V3(x + nx * o, 0, z + nz * o)
     }
 
     /// Lays its spine. down: how far it bends to something with its nose.
@@ -249,10 +268,16 @@ struct Rig: Sendable {
         var k = 0.0
         if let at = ask.noseAt {
             var lo = 0.0, hi = 1.15; for _ in 0..<7 { k = (lo + hi) / 2; setSpine(k, t, ground); if spine[N].y + T[N - 1].y * P.headR * 0.5 - P.headR * 0.55 - (P.snout?.long ?? 0) * 0.55 > at.y { lo = k } else { hi = k } }; k = min(k, ask.most)
+        } else if let at = ask.more.nose { // also up to it
+            var lo = -0.9, hi = 1.15; for _ in 0..<7 { k = (lo + hi) / 2; setSpine(k, t, ground); if spine[N].y + T[N - 1].y * P.headR * 0.5 - P.headR * 0.25 > at.y { lo = k } else { hi = k } }
         }
-        bow = toward(bow, k, mix(7, 3, heavy), dt); setSpine(bow, t, ground); step(feet: dt, ground)
+        if ask.more.acts { let most = mix(3.4, 1.7, heavy) * clamp(1.1 / max(0.1, P.len[P.NT...].reduce(0, +) + P.headR), 0.45, 1); bowing = toward(bowing, clamp((k - bow) * 9, -most, most), 20, dt); bow += bowing * dt } else { bowing = 0; bow = toward(bow, k, mix(7, 3, heavy), dt) }; setSpine(bow, t, ground); step(feet: dt, ground)
         if ask.tremble != 0 { for i in 0...N { let n = Double(i); spine[i].x += sin(t * 61 + n) * ask.tremble * S * 0.008; spine[i].z += cos(t * 53 + n * 2) * ask.tremble * S * 0.006 } }
         if jolt > 0.02 { let y = sin(min(1, jolt) * 3.1) * S * 0.16; for i in spine.indices { spine[i].y += y } }
+        let more = ask.more; if more != .none || leans.contains(where: { abs($0.x) > 1e-5 }) {
+            let l = V3(leans[0].step(dt, more.lean.x), leans[1].step(dt, more.lean.y), leans[2].step(dt, more.lean.z)) + more.thrust; for i in 0...N { spine[i] += l * mix(0.33, 1, smooth(0, 1, Double(i) / Double(N))) }
+            if more.hoop > 0 && P.long { makeHoop(more, ground) }
+        }
 
         let sg = p[.sway] * sin(t * mix(9, 4, heavy))
         for i in 0..<N {
@@ -265,15 +290,41 @@ struct Rig: Sendable {
             headQ = Quat(nod: face[1].x * (1 - cu) + down, turn: tw + face[0].x * (1 - cu * 0.8) + aside + p[.bend] * 0.2, tilt: p[.tilt] + lean.x * 0.5 + sg * 0.12 - p[.fell] * (P.one ? 1.15 : 0.95) * fellSide); head = spine[N] + T[n] * headAt.x + D[n] * headAt.y
             // It lies on the ground and not in it. With its nose to something it may come nearer.
             let least = ground.y(head.x, head.z) + P.headR * mix(0.55, 0.88, clamp(max(p[.crouch], cu, p[.fell]) * 1.4)); if head.y < least && swim <= 0.3 { head.y = least }; headM = Bone(at: head, headQ); bones[N] = headM
+            if more.jab != .zero { headQ = headQ * Quat(nod: more.jab.x, turn: more.jab.y, tilt: more.jab.z); headM = Bone(at: head, headQ); bones[N] = headM }
+            if more.hoop > 0 && P.long { let k = more.hoop, z = normalize(lerp(headM.z, T[n], k)), y = normalize(lerp(headM.y, D[n], k) - z * dot(lerp(headM.y, D[n], k), z)); headM = Bone(at: lerp(head, spine[N] + T[n] * headAt.x + D[n] * headAt.y, k), cross(y, z), y, z); head = headM.at; bones[N] = headM } else if more.flip != 0 { flip(more.flip, ground) }
         }
+        flipped = P.long ? more.hoop : clamp(2 * (1 - cos(more.flip)))
+        paws = more.paws
         setLegs(t, ground); for i in hanging.indices { hang(i, dt, t, ask.wind, ground) }
         var m = 0.0; mid = .zero; for i in Swift.stride(from: 0, through: N, by: P.long ? 1 : 2) { mid += spine[i]; m += 1 }; mid = lerp(mid / m, head, P.long ? 0.42 : 0.4)
+    }
+
+    /// How far over it is, and where its front feet are to be.
+    private var flipped = 0.0, paws: [More.Paw] = []
+
+    /// All of it head over heels, and then down until it touches the ground.
+    private mutating func flip(_ a: Double, _ ground: Ground) {
+        let f = V3(sin(heading), 0, cos(heading)), q = Quat(axis: cross(UP, f), angle: a), c = spine.reduce(V3.zero, +) / Double(spine.count)
+        func over(_ p: V3) -> V3 { c + q.apply(p - c) }
+        for i in spine.indices { spine[i] = over(spine[i]) }; for i in 0..<P.N { T[i] = q.apply(T[i]); D[i] = q.apply(D[i]); X[i] = q.apply(X[i]); let b = bones[i]; bones[i] = Bone(x: q.apply(b.x), y: q.apply(b.y), z: q.apply(b.z), at: over(b.at)) }
+        headQ = q * headQ; head = over(head); var low = head.y - P.headR * 0.95 - ground.y(head.x, head.z); for i in spine.indices { low = min(low, spine[i].y - P.r[i] * 0.97 - ground.y(spine[i].x, spine[i].z)) }
+        // Upright it stands on its legs, and only on its way over on itself.
+        let down = V3(0, (up - low) * smooth(0, 0.5, 1 - cos(a)), 0); for i in spine.indices { spine[i] += down }; for i in 0..<P.N { bones[i].at += down }; head += down; headM = Bone(at: head, headQ); bones[P.N] = headM
+    }
+    /// Somebody long takes its own tail, and rolls like a wheel. Its back is outside.
+    private mutating func makeHoop(_ m: More, _ ground: Ground) {
+        let N = P.N, far = P.len.reduce(0, +), R = far * 1.06 / (2 * .pi), f = V3(sin(heading), 0, cos(heading)), k = m.hoop, c = V3(pos.x, ground.y(pos.x, pos.z) + R + P.r[P.NT / 2] + up, pos.z) - f * (R * 0.4); var d = 0.0, out: [V3] = []
+        for i in 0...N { let a = m.flip - 0.6 - (far - d) / R, o = f * sin(a) + UP * cos(a); out.append(o); spine[i] = lerp(spine[i], c + o * R, k); if i < N { d += P.len[i] } }
+        for i in 0..<N { let t = normalize(spine[i + 1] - spine[i]), o = lerp(D[i], normalize(out[i] + out[i + 1]), k), y = normalize(o - t * dot(o, t)); T[i] = t; D[i] = y; X[i] = cross(y, t); bones[i] = Bone(at: spine[i], X[i], y, t) }
     }
 
     /// Where a joint is between two places, a and b long from them, bent toward `pole`. Shortens d to what it can reach.
     private func joint(_ hip: V3, _ d: V3, _ dd: Double, _ a: Double, _ b: Double, toward pole: V3) -> (at: V3, per: V3) {
         let x = clamp((a * a - b * b + dd * dd) / (dd == 0 ? 1 : 2 * dd), -a, a), y = max(0, a * a - x * x).squareRoot(), per = normalize(pole - d * dot(pole, d)); return (hip + d * x + per * y, per)
     }
+
+    /// Which leg it has to spare on that side: one of the foremost. Nobody lifts the only one it stands on.
+    func spare(_ side: Double) -> Int? { let l = legs.indices.filter { (side == 0 || legs[$0].s == side) && legs[$0].s != 0 }; return legs.count < 2 ? nil : l.max { legs[$0].i < legs[$1].i } }
 
     private mutating func setLegs(_ t: Double, _ ground: Ground) {
         let p = v, tuck = p[.tuck], fell = p[.fell], fly = smooth(0.1, 0.6, p[.fly]), still = (1 - tuck) * (1 - p[.splay]) * (1 - fell)
@@ -292,6 +343,8 @@ struct Rig: Sendable {
             if signs.glad != 0 && up > 0.02 && !P.long && l.limb == nil { let g = clamp(up / (P.S * 0.6)) * signs.glad; foot = lerp(foot, hip + UP * (-all * 0.5) + F * (all * (few ? 0.25 * l.s : l.front ? 0.72 : -0.72)) + O * (all * (few ? 0.6 : 0.2)), g) }
             if fell > 0.01 { var c = hip + D[n] * (-all * 0.84) + F * (all * (later ? 0.3 : -0.3)); c.y = max(c.y - all * 0.1, ground.y(c.x, c.z) + 0.02); foot = lerp(foot, c, fell) }
             if p[.over] > 0.01 { foot = lerp(foot, hip + D[n] * (-all * 0.5) + F * (sin(t * 1.3 + Double(l.i) * 2 + l.s) * all * 0.08), smooth(0.4, 0.9, p[.over])) }
+            if flipped > 0 { foot = lerp(foot, hip + D[n] * (-all * 0.52) + T[n] * (all * (later ? 0.16 : -0.16)), smooth(0, 0.35, flipped)) }
+            if !paws.isEmpty, let w = paws.first(where: { $0.side == 0 || $0.side == l.s }), j == spare(w.side) { foot = lerp(foot, w.at, w.much) }
             /// From the hip to there, no further than it reaches.
             func reach(_ to: inout V3, _ most: Double) -> (d: V3, dd: Double) { var d = to - hip, dd = length(d); if dd > most { d *= most / dd; dd = most; to = hip + d }; return (dd == 0 ? d : d / dd, dd) }
 

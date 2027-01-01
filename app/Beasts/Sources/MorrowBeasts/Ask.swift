@@ -22,6 +22,8 @@ public struct Now: Sendable {
     public var wind = SIMD2<Double>.zero
     /// What it has to walk round.
     public var blocks: [Block] = []
+    /// What it does, acted out. Then `doing` isn't asked.
+    public var performance: Performance?
     public init(_ doing: Doing? = nil, age: Double = 0, left: Double = 9, feel: Feelings = [:], see: V3? = nil, nose: V3? = nil, wind: SIMD2<Double> = .zero, blocks: [Block] = []) { self.doing = doing; self.age = age; self.left = left; self.feel = feel; self.see = see; self.nose = nose; self.wind = wind; self.blocks = blocks }
 }
 

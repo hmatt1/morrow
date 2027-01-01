@@ -55,7 +55,7 @@ public struct Beast: Sendable {
     public private(set) var grown: Grown
     var rig: Rig, senses: Senses, hair: Hair?, webs: [Web], rand: Chance
     var breath = Breath(), blinks: Blinks, glances = Glances(), wide = Spring(1, hz: 3, damp: 0.55), mouth = Spring(0, hz: 3, damp: 0.7), smile = Spring(0.3, hz: 2, damp: 0.8)
-    var poked = 99.0, touched = false, shut = 0.0, breathed = 0.0, was = 0.0, fell = false, puffs: [Cloud] = [], skin = SkinNow()
+    var poked = 99.0, touched = false, shut = 0.0, breathed = 0.0, was = 0.0, fell = false, puffs: [Cloud] = [], skin = SkinNow(), performing = Performing()
     /// It has teeth to show. It has sheets to lie under.
     let fierce: Bool, sheets: Bool
     /// Where it looks out to when it longs for somebody, as a heading. Nil: it picks a way, and always the same.
@@ -91,11 +91,11 @@ public struct Beast: Sendable {
     public var room: Double { rig.wide }
 
     public mutating func step(_ dt: Double, _ t: Double, _ now: Now, _ ground: Ground) {
-        let (asked, mood) = ask(dt, t, now, ground); rig.step(dt, t, asked, ground); show(dt, t, now, asked.signs, mood, ground)
+        var none: [Stuff] = []; step(dt, t, now, ground, &none)
     }
 
     /// It has grown. Goes on where it stands and as it feels, in its new body.
     public mutating func become(_ g: Grown, _ ground: Ground) {
-        var b = Beast(g, ground); b.rig.put(rig.pos.x, rig.pos.z, heading: rig.heading, ground); b.rig.goOn(from: rig); b.senses = senses; b.breath = breath; b.wide = wide; b.mouth = mouth; b.smile = smile; b.poked = poked; b.shut = shut; b.was = was; b.fell = fell; b.puffs = puffs; b.skin = skin; b.outlook = outlook; self = b
+        var b = Beast(g, ground); b.rig.put(rig.pos.x, rig.pos.z, heading: rig.heading, ground); b.rig.goOn(from: rig); b.senses = senses; b.breath = breath; b.wide = wide; b.mouth = mouth; b.smile = smile; b.poked = poked; b.shut = shut; b.was = was; b.fell = fell; b.puffs = puffs; b.skin = skin; b.outlook = outlook; b.performing = performing; self = b
     }
 }

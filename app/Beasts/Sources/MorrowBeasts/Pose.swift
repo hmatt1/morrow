@@ -51,4 +51,24 @@ struct Asked: Sendable {
     var pose = Pose(), look: V3?, noseAt: V3?, blocks: [Block] = [], breath = 0.0, wind = SIMD2<Double>.zero, tremble = 0.0, slow = 1.0, signs = Signs()
     /// How deep it can bend to what it puts its nose to.
     var most = 9.0
+    /// What a performance asks for besides (Performing.swift).
+    var more = More()
+}
+
+/// What only a performance asks of a body. As long as all of it is nothing, the rig comes to the numbers of the web version.
+struct More: Sendable, Equatable {
+    /// Where its nose is to be, also if that is higher than its head.
+    var nose: V3?
+    /// How far all of it leans over, on its feet; softly, and at once. Its front goes all of the way, its rump a third.
+    var lean = V3.zero, thrust = V3.zero
+    /// What its head does at once: nod, turn and tilt.
+    var jab = V3.zero
+    /// How far it has gone head over heels, as an angle, and how far somebody long has made itself into a hoop for that.
+    var flip = 0.0, hoop = 0.0
+    /// How far its front feet have gone somewhere: its left and its right one, or the only one it has to spare.
+    var paws: [Paw] = []
+    struct Paw: Sendable, Equatable { var side: Double, at: V3, much: Double }
+    /// Somebody acts: its neck gathers speed and slows down on its way, however long it is.
+    var acts = false
+    static let none = More()
 }

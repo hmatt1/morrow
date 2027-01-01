@@ -107,6 +107,19 @@ extension Components {
     public static let character: [String: (high: Feeling, low: Feeling)] = ["Trait_Curiosity": (.bold, .careful), "Trait_Trustfulness": (.trusting, .reserved)]
 }
 
+/// How somebody does what it does comes from what it is and feels, and never from its name.
+extension Components {
+    /// Which trait says how good it is at something.
+    public static let skills: [String: String] = ["Action_Tumble": "Trait_Tumbling", "Action_Climb": "Trait_Climbing", "Action_Scramble": "Trait_Climbing", "Action_Glide": "Trait_Climbing"]
+    /// trust: how far it trusts whoever is in it, 0 to 1, if the game knows that. Otherwise its character says it.
+    public func manner(for action: String, at second: Double, trust: Double? = nil) -> Manner {
+        let f = feelings; func trait(_ n: String, _ or: Double = 0.5) -> Double { let x = traits["life:" + n] ?? traits[n] ?? or; return x.isFinite ? clamp(x) : or }; func w(_ n: Feeling) -> Double { smooth(0.15, 0.85, f[n]) }
+        let day = hatched.map { max(0, second - $0) / 86400 } ?? 40, ill = max(w(.listless), w(.queasy), w(.fading), 0.6 * w(.nausea)); var m = Manner(); m.trusting = clamp(trust ?? trait("Trait_Trustfulness")); m.tired = max(w(.tiredness), 0.8 * ill)
+        m.wary = clamp(max(0.9 * w(.stress), w(.cowering), 1.1 * (0.5 - m.trusting) * 1.6)); m.eager = clamp(0.25 + 0.35 * trait("Trait_Vigor") + 0.15 * trait("Trait_Curiosity") + 0.3 * w(.delight) - 0.4 * w(.sulking) - 0.35 * m.tired - 0.2 * m.wary)
+        m.hurt = max(w(.injury), w(.limping)); m.strong = trait("Trait_MuscleStrength") * (1 - 0.4 * ill); m.sure = clamp(mix(0.08, 1, smooth(0, 24, day)) * (1 - 0.35 * ill)); m.skill = Self.skills[bare(action)].map { trait($0, 0.1) } ?? mix(0.2, 0.8, m.sure); return m
+    }
+}
+
 /// What a creature is doing, by the game's own name for it.
 public struct Activity: Sendable, Equatable {
     public var action: String, startSecond: Double, endSecond: Double?
@@ -124,8 +137,11 @@ public struct Activity: Sendable, Equatable {
         "Action_Paddle": (.play, .watch), "Action_ChaseOff": (.bow, .watch), "Action_Push": (.play, .watch), "Action_Hop": (.play, .watch), "Action_Glide": (.gust, .watch), "Action_Soar": (.gust, .watch), "Action_Tumble": (.play, .watch),
         // With others.
         "Action_SnuggleUp": (.nuzzle, .nuzzle), "Action_RunToMeet": (.greet, .greet), "Action_BringForComfort": (.nuzzle, .nuzzle), "Action_Romp": (.play, .bow), "Action_ChaseTogether": (.play, .play), "Action_Race": (nil, nil), "Action_PromiseEachOther": (.nap, .nap), "Action_PartWays": (.watch, .watch), "Action_Quarrel": (.bow, .watch),
+        // The countries' own.
+        "Action_ComeWhenCalled": (.greet, .watch), "Action_TurnItsHead": (.watch, .watch), "Action_KeepWatch": (.watch, .watch), "Action_Scramble": (nil, .watch), "Action_GoWithTheWind": (.gust, .watch), "Action_CallOut": (.watch, .watch), "Action_AnswerTheSky": (.watch, .watch), "Action_Bask": (.nap, .watch), "Action_BatheInRain": (.play, .watch), "Action_GreetTheGiant": (.bow, .watch),
+        "Action_Call": (nil, .watch), "Action_CallTheWind": (nil, .watch), "Action_CallAWave": (nil, .watch), "Action_CallTheLights": (nil, .watch), "Action_WakeTheEcho": (nil, .watch), "Action_StirTheSky": (nil, .watch), "Action_SendTheLight": (nil, .watch), "Action_WarmAStone": (nil, .watch), "Action_CallTheRain": (nil, .watch), "Action_CallTheCloud": (nil, .watch),
     ]
-    /// What nobody has drawn yet is looked at.
+    /// Without a stage: what nobody has drawn yet is looked at.
     public var doing: Doing? { Self.looks[action].map { itself ? $0.itself : $0.with } ?? .watch }
 }
 
@@ -135,6 +151,14 @@ extension Now {
         self.init(activity?.doing, age: activity.map { max(0, second - $0.startSecond) } ?? 0, left: activity?.endSecond.map { max(0, $0 - second) } ?? 9, feel: c.feelings, see: see, nose: nose, wind: wind, blocks: blocks)
         // Who is wet shakes it off, from time to time and if nothing else is to be done.
         let c = second.truncatingRemainder(dividingBy: 6); if feel[.flattened] > 0.3 && (doing == nil || doing == .watch) && c < 1.3 { doing = .shake; age = c; left = 1.3 - c }
+    }
+}
+
+extension Now {
+    /// The same acted out, with who and what is in it: see "Things" and "Acting it out" in DRAWING.md. Step with `beast.step(dt, t, now, ground, &stuff)`. What isn't known may be left out.
+    public init(_ c: Components, acting activity: Activity?, at second: Double, other: Performance.Other? = nil, thing: Int? = nil, spot: V3? = nil, hand: V3? = nil, declined: Bool = false, won: Bool? = nil, trust: Double? = nil, see: V3? = nil, wind: SIMD2<Double> = .zero, blocks: [Block] = []) {
+        self.init(c, activity, at: second, see: see, wind: wind, blocks: blocks)
+        if let a = activity { performance = Performance(a.action, itself: a.itself, declined: declined, age: max(0, second - a.startSecond), left: a.endSecond.map { max(0, $0 - second) }, manner: c.manner(for: a.action, at: second, trust: trust), thing: thing, other: other, spot: spot, hand: hand, won: won) }
     }
 }
 

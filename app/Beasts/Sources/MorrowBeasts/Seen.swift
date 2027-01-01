@@ -120,7 +120,11 @@ public struct SkinRows: Sendable {
 struct Cloud: Sendable { var p: V3, v: V3, size: Double, life: Double, t = 0.0 }
 
 /// What can be heard of it, or felt in the hand.
-public enum Heard: Sendable, Equatable { case touch, breath, sigh, sneeze, step(x: Float, y: Float, z: Float) }
+public enum Heard: Sendable, Equatable {
+    case touch, breath, sigh, sneeze, step(x: Float, y: Float, z: Float)
+    /// In a performance: it bites, chews, swallows; it calls out; it comes down from a leap, splashes, scrapes the ground, and snaps at somebody.
+    case bite, chew, swallow, call, thump, splash, scrape, snap
+}
 
 /// Everything about somebody that is different in every picture.
 public struct Seen: Sendable {
