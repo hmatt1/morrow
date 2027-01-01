@@ -270,7 +270,9 @@ HONEST = {
     ),
     "founders with horns that curve forward": lambda c: c.found(lambda blocks: blocks["Crown"]["foundsSprouts"][1].update(rolled=0.5)),
     "founders that lie flat on the ground": core(lambda body: body.update(leaning=1)),
-    "founders with one eye": face(lambda sprouts: sprouts.pop(0)),
+    "founders with one eye": face(
+        lambda sprouts: sprouts.append({**sprouts.pop(0), "address": "one-eye", "mirrored": False, "along": 0.95, "around": 0})
+    ),
     "founders with eyes all over their back": lambda c: c.found(
         lambda blocks: blocks["Back"]["foundsSprouts"][0]["foundsLevels"].append(
             {"quality": "life:Channel_Seeing", "founderMean": 0.8, "founderSpread": 0.2}
@@ -648,8 +650,8 @@ def test_marks_lie_on_a_line_and_their_color_on_a_circle() -> None:
     child = halfway(real(), itself_with(banded), itself_with(patched))
     assert child["Channel_Marking"] == pytest.approx(0.5) and apart(child["Channel_MarkHue"], 0.05) < 1e-9
     o = real()
-    marked = [{one["quality"] for one in sprout["foundsLevels"]} for sprout, _ in founding(o)]
-    assert all({"Channel_Marking", "Channel_MarkHue"} <= has for has in marked if "Channel_Pattern" in has), "whatever has marks says which"
+    marked = [{one["quality"] for one in sprout["foundsLevels"]} for sprout, _ in founding(o) if is_core(sprout)]
+    assert all({"Channel_Marking", "Channel_MarkHue"} <= has for has in marked), "a body says which marks are its own"
 
 
 # ---- Which side of a part is up ----
