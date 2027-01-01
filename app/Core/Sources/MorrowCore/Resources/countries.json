@@ -2,6 +2,7 @@
  {
   "id": "wind",
   "name": "Wind country",
+  "word": {"says": "Wind", "aloud": "Send a gust of wind", "act": "Action_CallTheWind"},
   "hours": [
    {
     "colors": {
@@ -83,141 +84,6 @@
    [-0.6, 0.6, 0.5],
    [-0.8, 0.2, -0.5],
    [0.2, 0.205, -0.96]
-  ],
-  "shade": [-15, -4]
- },
- {
-  "id": "heath",
-  "name": "Ember heath",
-  "hours": [
-   {
-    "colors": {
-     "sky": "#c9ccd6",
-     "high": "#dbd6d8",
-     "mid": "#ecdfd6",
-     "low": "#fbeedb",
-     "far": "#d9c6c8",
-     "cloud": "#fff8ea",
-     "cloud2": "#cdb4bd",
-     "ground": "#5a4b66",
-     "ground2": "#2b2339",
-     "flash": "#ffb3ac",
-     "root": "#4b3d57",
-     "root2": "#231c30",
-     "disc": "#fffdf0",
-     "water": "#4b3d57",
-     "water2": "#fbeedb",
-     "stone": "#8d7a8e",
-     "stone2": "#4a3c56",
-     "crack": "#171221",
-     "ember": "#c8453c",
-     "gold": "#ff9a4c",
-     "bell": "#e2375f",
-     "bell2": "#8a1f4d",
-     "stem": "#5d5a52",
-     "stem2": "#2d2a38",
-     "slab": "#6b5b76",
-     "slab2": "#2f263e",
-     "steam": "#fffaf0",
-     "steam2": "#e4d3d5",
-     "veil": "#b9a4b8"
-    },
-    "numbers": {
-     "dim": 0,
-     "moon": 0,
-     "heat": 0.1
-    }
-   },
-   {
-    "colors": {
-     "sky": "#3d4766",
-     "high": "#6b5a78",
-     "mid": "#b56a72",
-     "low": "#ffae6a",
-     "far": "#96606f",
-     "cloud": "#a8667c",
-     "cloud2": "#6d4e70",
-     "ground": "#4b3856",
-     "ground2": "#221a30",
-     "flash": "#ff9d8a",
-     "root": "#3e2d49",
-     "root2": "#1b1428",
-     "disc": "#ffdf9e",
-     "water": "#3e2d49",
-     "water2": "#ffae6a",
-     "stone": "#86657a",
-     "stone2": "#3c2c49",
-     "crack": "#150e1e",
-     "ember": "#e5502f",
-     "gold": "#ffb04e",
-     "bell": "#c42a55",
-     "bell2": "#5e1842",
-     "stem": "#4c3f4c",
-     "stem2": "#21192c",
-     "slab": "#70506a",
-     "slab2": "#271c35",
-     "steam": "#f0b294",
-     "steam2": "#a8707f",
-     "veil": "#c79aa8"
-    },
-    "numbers": {
-     "dim": 0.4,
-     "moon": 0.2,
-     "heat": 0.55
-    }
-   },
-   {
-    "colors": {
-     "sky": "#17132a",
-     "high": "#211a38",
-     "mid": "#352344",
-     "low": "#96455a",
-     "far": "#6b4064",
-     "cloud": "#4a3760",
-     "cloud2": "#2b2041",
-     "ground": "#3f3357",
-     "ground2": "#161122",
-     "flash": "#ff8d86",
-     "root": "#302641",
-     "root2": "#110d1b",
-     "disc": "#ffe3c0",
-     "water": "#302641",
-     "water2": "#5d2b4b",
-     "stone": "#6d5a7c",
-     "stone2": "#2a2139",
-     "crack": "#0c0814",
-     "ember": "#f2542d",
-     "gold": "#ffc25a",
-     "bell": "#9c2a58",
-     "bell2": "#431535",
-     "stem": "#3a3044",
-     "stem2": "#171222",
-     "slab": "#4b3d61",
-     "slab2": "#171126",
-     "steam": "#866a8c",
-     "steam2": "#604a6b",
-     "veil": "#9f92b8"
-    },
-    "numbers": {
-     "dim": 1,
-     "moon": 1,
-     "heat": 1
-    }
-   }
-  ],
-  "air": [5.9, 0.064, 6],
-  "cloudy": 0.9,
-  "lamps": true,
-  "wind": {
-   "angle": 0.2,
-   "strength": 0.2,
-   "speed": 2,
-   "scale": 0.14
-  },
-  "sun": [
-   [-0.62, 0.55, 0.45],
-   [-0.88, 0.26, -0.2],
-   [0.42, 0.4, -0.8]
   ],
   "shade": [-15, -4]
  }

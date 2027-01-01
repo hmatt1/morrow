@@ -3,7 +3,7 @@
   "@graph": [
     {
       "@id": "life:Story_TwoEggs", "@type": "Story",
-      "tells": "Two eggs came in the same week of January, one of Pip's and one of Moss's, each with a friend from elsewhere. One is held in somebody's hands for half an hour, again and again. The other lies out in the clearing and is never touched. The warm one is ready sooner, and what hatches from it can have other colors for that. But the cool one doesn't die of it, and never could.",
+      "tells": "Two eggs came in the same week of January, one of Pip's and one of Moss's, each with a friend from elsewhere. One is held in somebody's hands for half an hour, again and again. The other lies out in the clearing and is never touched. The warm one is ready sooner, and what hatches from it can have other colors for that. But the cool one doesn't die of it, and never could. Pip and Moss live in the cottage, so nobody lies down beside it either.",
       "repeats": [
         {
           "input": {
@@ -37,14 +37,16 @@
     { "@id": "life:Wilds", "@type": "Home", "homeKind": "life:HomeKind_Wind", "key": "alder/1/2" },
     { "@id": "life:Den", "@type": "Place", "placeKind": "life:PlaceKind_Den", "home": "life:Wilds" },
     { "@id": "life:Clearing", "@type": "Place", "placeKind": "life:PlaceKind_Clearing", "home": "life:Wilds" },
+    { "@id": "life:Cottage", "@type": "Home", "homeKind": "life:HomeKind_Cottage", "key": "alder/1/9" },
+    { "@id": "life:Room", "@type": "Place", "placeKind": "life:PlaceKind_Room", "home": "life:Cottage" },
     { "@id": "life:Owner", "@type": "Caretaker", "whereabouts": { "inPlace": "life:Den" } },
     {
       "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": -86400, "hatchedSecond": 0,
-      "whereabouts": { "inPlace": "life:Den" }, "key": "alder/1/5"
+      "whereabouts": { "inPlace": "life:Room" }, "key": "alder/1/5"
     },
     {
       "@id": "life:Moss", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": -86400, "hatchedSecond": 0,
-      "whereabouts": { "inPlace": "life:Den" }, "key": "alder/1/6"
+      "whereabouts": { "inPlace": "life:Room" }, "key": "alder/1/6"
     },
     { "@id": "life:Bramble", "@type": "Outsider", "key": "birch/1/5", "geneticOrigin": "birch/1/5", "descent": { "foundedIn": "birch" } },
     { "@id": "life:Clover", "@type": "Outsider", "key": "cedar/1/7", "geneticOrigin": "cedar/1/7", "descent": { "foundedIn": "cedar" } },

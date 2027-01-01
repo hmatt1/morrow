@@ -1,0 +1,19 @@
+{
+  "bringForComfort": "Action_BringForComfort",
+  "comforting": "Dimension_Comforting",
+  "delight": "State_Delight",
+  "distress": "Illness_Distress",
+  "exertion": "Signal_Exertion",
+  "fun": "Dimension_Fun",
+  "hunger": "State_Hunger",
+  "infection": "State_Infection",
+  "injury": "State_Injury",
+  "investigate": "Action_Investigate",
+  "lookOut": "Action_LookOut",
+  "nest": "ThingKind_Nest",
+  "runToMeet": "Action_RunToMeet",
+  "snuggleUp": "Action_SnuggleUp",
+  "stress": "State_Stress",
+  "stressReactivity": "Gene_StressReactivity",
+  "tumble": "Action_Tumble"
+}

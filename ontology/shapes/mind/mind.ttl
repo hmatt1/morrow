@@ -34,7 +34,9 @@ life:ActionShape a sh:NodeShape ;
     sh:property life:NotWithinField ;
     sh:property [ sh:path life:contest ; sh:class life:Contest ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:bond ; sh:datatype life:BondTurn ; sh:maxCount 1 ] ;
+    sh:property life:BreedsCustomsField ;
     sh:property [ sh:path life:answeredWithinSeconds ; sh:datatype xsd:integer ; sh:minInclusive 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:paysOffWithinSeconds ; sh:datatype xsd:integer ; sh:minInclusive 1 ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:appeal ; sh:class life:Pull ] ;
     sh:property [ sh:path life:hopes ; sh:class life:Hope ] .
 
@@ -200,7 +202,18 @@ life:TemperShape a sh:NodeShape ;
     sh:property [ sh:path life:curiosity ; sh:class life:Pull ; sh:minCount 1 ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:boredom ; sh:class life:Pull ; sh:minCount 1 ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:noise ; sh:class life:Pull ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:custom ; sh:class life:Pull ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:customStep ; sh:datatype xsd:double ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:customWithinSeconds ; sh:datatype xsd:integer ; sh:minInclusive 1 ; sh:minCount 1 ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:boredomStep ; sh:datatype xsd:double ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:halfKnownAfterHours ; sh:datatype xsd:double ; sh:minExclusive 0.0 ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:newAgainHalfLifeDays ; sh:datatype xsd:double ; sh:minExclusive 0.0 ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:kindsKnownShare ; sh:datatype xsd:double ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:watchedKnownShare ; sh:datatype xsd:double ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:visitStep ; sh:datatype xsd:double ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:comingLastsSeconds ; sh:datatype xsd:integer ; sh:minInclusive 1 ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:contentForHours ; sh:datatype xsd:double ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:visitHalfLifeDays ; sh:datatype xsd:double ; sh:minExclusive 0.0 ; sh:minCount 1 ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:boredomHalfLifeHours ; sh:datatype xsd:double ; sh:minExclusive 0.0 ; sh:minCount 1 ; sh:maxCount 1 ] .
 
 # =============================================================================
@@ -264,7 +277,13 @@ life:DelayShape a sh:NodeShape ;
     sh:property [ sh:path life:signal ; sh:class life:SignalDefinition ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:hours ; sh:datatype xsd:double ; sh:minExclusive 0.0 ; sh:minCount 1 ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:creditHalfLifeHours ; sh:datatype xsd:double ; sh:minExclusive 0.0 ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:inVain ; sh:datatype xsd:double ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:uneventful ; sh:datatype xsd:double ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:InVainRule a sh:NodeShape ;
+    sh:targetClass life:Delay ;
+    sh:message "Only an answer to a sign can be in vain, so a delay that names a signal has no inVain." ;
+    sh:or ( [ sh:property [ sh:path life:inVain ; sh:maxCount 0 ] ] [ sh:property [ sh:path life:signal ; sh:maxCount 0 ] ] ) .
 
 # =============================================================================
 # Records
@@ -274,15 +293,16 @@ life:IntentShape a sh:NodeShape ;
     sh:targetClass life:Intent ;
     sh:closed true ;
     sh:ignoredProperties ( rdf:type ) ;
-    sh:property life:ParticipantsField , life:HowWellField , life:SignField , life:SignerField ;
+    sh:property life:ParticipantsField , life:HowWellField , life:SignField , life:SignerField , life:FirstAfterField ;
     sh:property [ sh:path life:action ; sh:class life:ActionDefinition ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:stopsFirst ; sh:datatype xsd:boolean ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:settleSecond ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ] .
 
 life:ActivityShape a sh:NodeShape ;
     sh:targetClass life:Activity ;
     sh:closed true ;
     sh:ignoredProperties ( rdf:type ) ;
-    sh:property life:SerialField , life:ActionField , life:ParticipantsField , life:StartSecondField , life:EndSecondField , life:HowWellField , life:SignField , life:SignerField ;
+    sh:property life:SerialField , life:ActionField , life:ParticipantsField , life:StartSecondField , life:EndSecondField , life:HowWellField , life:SignField , life:SignerField , life:FirstAfterField ;
     sh:property [ sh:path life:visitKey ; sh:datatype xsd:string ; sh:minLength 1 ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:eventNumber ; sh:datatype xsd:integer ; sh:minInclusive 1 ; sh:maxCount 1 ] .
 
@@ -337,6 +357,14 @@ life:AnswerRule a sh:NodeShape ;
         [ sh:property [ sh:path life:sign ; sh:minCount 1 ] ; sh:property [ sh:path life:cue ; sh:class life:ActionDefinition ] ]
     ) .
 
+life:CustomShape a sh:NodeShape ;
+    sh:targetClass life:Custom ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:ActionField ;
+    sh:property [ sh:path life:after ; sh:class life:Event ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:customLevel ; sh:datatype xsd:double ; sh:minCount 1 ; sh:maxCount 1 ] .
+
 life:ExperienceShape a sh:NodeShape ;
     sh:targetClass life:Experience ;
     sh:closed true ;
@@ -370,6 +398,7 @@ life:TraceShape a sh:NodeShape ;
     sh:property [ sh:path life:cues ; sh:class life:Cue ] ;
     sh:property [ sh:path life:dose ; sh:datatype xsd:double ; sh:minCount 1 ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:firstSecond ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:cameOfIt ; sh:datatype xsd:boolean ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:badOutcome ; sh:datatype xsd:boolean ; sh:minCount 1 ; sh:maxCount 1 ] .
 
 life:RelationShape a sh:NodeShape ;
@@ -382,7 +411,24 @@ life:RelationShape a sh:NodeShape ;
     sh:property [ sh:path life:togetherSecond ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:apartSecond ; sh:datatype xsd:integer ; sh:lessThanOrEquals life:togetherSecond ; sh:minCount 1 ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:bondTurns ; sh:datatype xsd:integer ; sh:minInclusive 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:visitHours ; sh:class life:VisitHour ] ;
     sh:property [ sh:path life:bonds ; sh:class life:Bond ] .
+
+life:VisitHourShape a sh:NodeShape ;
+    sh:targetClass life:VisitHour ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:LastSecondField ;
+    sh:property [ sh:path life:hour ; sh:datatype xsd:integer ; sh:maxInclusive 23 ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:awaited ; sh:datatype xsd:double ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:AcquaintanceShape a sh:NodeShape ;
+    sh:targetClass life:Acquaintance ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property life:LastSecondField ;
+    sh:property [ sh:path life:familiarWith ; sh:class life:Cue ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:known ; sh:datatype xsd:double ; sh:minCount 1 ; sh:maxCount 1 ] .
 
 life:BondShape a sh:NodeShape ;
     sh:targetClass life:Bond ;

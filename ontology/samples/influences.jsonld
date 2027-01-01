@@ -119,7 +119,7 @@
     {
       "@id": "life:Influence_NourishmentOnOpening", "@type": "InfluenceDefinition",
       "summary": "A mouth that is fed often grows wide.",
-      "cause": "life:Signal_Nourishment", "effect": "life:Channel_Opening", "strength": 1, "strengthPer": "life:Timescale_Hour",
+      "cause": "life:Signal_Nourishment", "effect": "life:Channel_Opening", "strength": 2.5, "strengthPer": "life:Timescale_Hour",
       "responseCurve": "Linear"
     },
     {
@@ -143,7 +143,7 @@
     {
       "@id": "life:Influence_NoveltyOnHead", "@type": "InfluenceDefinition",
       "summary": "Whoever meets a lot that is new keeps a large head.",
-      "cause": "life:Signal_Novelty", "effect": "life:Channel_Head", "strength": 0.025, "strengthPer": "life:Timescale_Hour",
+      "cause": "life:Signal_Novelty", "effect": "life:Channel_Head", "strength": 0.25, "strengthPer": "life:Timescale_Hour",
       "responseCurve": "Linear"
     },
     {
@@ -248,7 +248,7 @@
     {
       "@id": "life:Influence_NoveltyOnCuriosity", "@type": "InfluenceDefinition",
       "summary": "Meeting new things makes it look for more.",
-      "cause": "life:Signal_Novelty", "effect": "life:Trait_Curiosity", "strength": 0.03, "strengthPer": "life:Timescale_Hour",
+      "cause": "life:Signal_Novelty", "effect": "life:Trait_Curiosity", "strength": 0.3, "strengthPer": "life:Timescale_Hour",
       "responseCurve": "Saturating",
       "scaledBy": [{ "quantity": "life:Trait_Curiosity", "inverted": true }]
     },
@@ -302,8 +302,8 @@
 
     {
       "@id": "life:Influence_NourishmentOnEnergy", "@type": "InfluenceDefinition",
-      "summary": "Food fills its reserves. Two minutes of it are enough for half a day.",
-      "cause": "life:Signal_Nourishment", "effect": "life:State_Energy", "strength": 0.6, "strengthPer": "life:Timescale_Minute",
+      "summary": "Food fills its reserves. Twenty seconds of a proper meal are enough for half a day.",
+      "cause": "life:Signal_Nourishment", "effect": "life:State_Energy", "strength": 1.5, "strengthPer": "life:Timescale_Minute",
       "responseCurve": "Linear"
     },
     {
@@ -311,6 +311,42 @@
       "summary": "Once less than half of its reserves is left it can be seen that it is hungry.",
       "cause": "life:State_Energy", "effect": "life:State_Hunger", "strength": -1.5, "strengthPer": "life:Timescale_Hour",
       "responseCurve": "Centered"
+    },
+    {
+      "@id": "life:Influence_HungerOnVerve", "@type": "InfluenceDefinition",
+      "summary": "A hungry creature saves its strength, and a starving one has none.",
+      "cause": "life:State_Hunger", "effect": "life:State_Verve", "strength": -0.35, "strengthPer": "life:Timescale_Hour", "responseCurve": "Steep"
+    },
+    {
+      "@id": "life:Influence_InjuryOnVerve", "@type": "InfluenceDefinition",
+      "summary": "Whoever is hurt goes easy.",
+      "cause": "life:State_Injury", "effect": "life:State_Verve", "strength": -0.45, "strengthPer": "life:Timescale_Hour", "responseCurve": "Linear"
+    },
+    {
+      "@id": "life:Influence_InfectionOnVerve", "@type": "InfluenceDefinition",
+      "summary": "A cold makes it weak.",
+      "cause": "life:State_Infection", "effect": "life:State_Verve", "strength": -1, "strengthPer": "life:Timescale_Hour", "responseCurve": "Steep"
+    },
+    {
+      "@id": "life:Influence_NauseaOnVerve", "@type": "InfluenceDefinition",
+      "summary": "Whoever feels sick wants to lie down.",
+      "cause": "life:State_Nausea", "effect": "life:State_Verve", "strength": -0.4, "strengthPer": "life:Timescale_Hour", "responseCurve": "Linear"
+    },
+    {
+      "@id": "life:Influence_TirednessOnVerve", "@type": "InfluenceDefinition",
+      "summary": "Tired, it does less, and more slowly.",
+      "cause": "life:State_Tiredness", "effect": "life:State_Verve", "strength": -0.25, "strengthPer": "life:Timescale_Hour", "responseCurve": "Steep"
+    },
+    {
+      "@id": "life:Influence_ColdAirOnVerve", "@type": "InfluenceDefinition",
+      "summary": "In the cold it keeps still, less so with a thick coat.",
+      "cause": "life:Signal_ColdAir", "effect": "life:State_Verve", "strength": -0.1, "strengthPer": "life:Timescale_Hour", "responseCurve": "Linear",
+      "scaledBy": [{ "quantity": "life:Trait_CoatThickness", "inverted": true }]
+    },
+    {
+      "@id": "life:Influence_AgeOnVerve", "@type": "InfluenceDefinition",
+      "summary": "With the years everything takes it longer.",
+      "cause": "life:Reading_Age", "effect": "life:State_Verve", "strength": -0.7, "strengthPer": "life:Timescale_Hour", "responseCurve": "Steep"
     },
     {
       "@id": "life:Influence_ExertionOnEnergy", "@type": "InfluenceDefinition",
@@ -358,10 +394,10 @@
     },
     {
       "@id": "life:Influence_HeatOnStress", "@type": "InfluenceDefinition",
-      "summary": "Getting warm calms it, the more the colder it is.",
-      "cause": "life:Signal_Heat", "effect": "life:State_Stress", "strength": -0.03, "strengthPer": "life:Timescale_Minute",
+      "summary": "Getting warm calms it, the more the colder and the more upset it is.",
+      "cause": "life:Signal_Heat", "effect": "life:State_Stress", "strength": -0.08, "strengthPer": "life:Timescale_Minute",
       "responseCurve": "Linear",
-      "scaledBy": [{ "quantity": "life:State_Warmth", "inverted": true }]
+      "scaledBy": [{ "quantity": "life:State_Warmth", "inverted": true }, { "quantity": "life:State_Stress", "curve": "Saturating" }]
     },
     {
       "@id": "life:Influence_CompanyOnCompany", "@type": "InfluenceDefinition",
@@ -372,9 +408,16 @@
 
     {
       "@id": "life:Influence_SlumberOnTiredness", "@type": "InfluenceDefinition",
-      "summary": "Sleep takes its tiredness away, over about six hours when it is very tired.",
-      "cause": "life:Signal_Slumber", "effect": "life:State_Tiredness", "strength": -0.15, "strengthPer": "life:Timescale_Hour",
+      "summary": "Sleep takes its tiredness away, over a whole night after a whole day.",
+      "cause": "life:Signal_Slumber", "effect": "life:State_Tiredness", "strength": -0.082, "strengthPer": "life:Timescale_Hour",
       "responseCurve": "Linear"
+    },
+    {
+      "@id": "life:Influence_BeddingOnTiredness", "@type": "InfluenceDefinition",
+      "summary": "Whoever sleeps on something soft is rested a little sooner.",
+      "cause": "life:Signal_Bedding", "effect": "life:State_Tiredness", "strength": -0.015, "strengthPer": "life:Timescale_Hour",
+      "responseCurve": "Linear",
+      "onlyWhen": [{ "quantity": "life:Signal_Slumber", "atLeast": 0.5 }]
     },
     {
       "@id": "life:Influence_ExertionOnTiredness", "@type": "InfluenceDefinition",
@@ -413,20 +456,40 @@
     {
       "@id": "life:Influence_GeneOnStress", "@type": "InfluenceDefinition",
       "summary": "Some creatures are easily upset.",
-      "cause": "life:Gene_StressReactivity", "effect": "life:State_Stress", "strength": 0.02, "strengthPer": "life:Timescale_Hour",
+      "cause": "life:Gene_StressReactivity", "effect": "life:State_Stress", "strength": 0.045, "strengthPer": "life:Timescale_Hour",
       "responseCurve": "Centered"
     },
     {
       "@id": "life:Influence_EnergyOnStress", "@type": "InfluenceDefinition",
-      "summary": "A hungry creature frets, and a full one settles.",
+      "summary": "A hungry creature frets.",
       "cause": "life:State_Energy", "effect": "life:State_Stress", "strength": -0.1, "strengthPer": "life:Timescale_Hour",
-      "responseCurve": "Centered"
+      "responseCurve": "Centered",
+      "onlyWhen": [{ "quantity": "life:State_Energy", "below": 0.5 }]
+    },
+    {
+      "@id": "life:Influence_FullnessOnStress", "@type": "InfluenceDefinition",
+      "summary": "A full creature settles sooner, the more so the more upset it is. That never makes it calmer than calm.",
+      "cause": "life:State_Energy", "effect": "life:State_Stress", "strength": -0.1, "strengthPer": "life:Timescale_Hour",
+      "responseCurve": "Centered",
+      "onlyWhen": [{ "quantity": "life:State_Energy", "atLeast": 0.5 }, { "quantity": "life:State_Stress", "atLeast": 0.1 }],
+      "scaledBy": [{ "quantity": "life:State_Stress" }],
+      "reinforcesBecause": "The calmer it is, the less there is left to calm. That is what makes calm a place to come to rest in and not a wall to be pressed against."
     },
     {
       "@id": "life:Influence_CompanyOnStress", "@type": "InfluenceDefinition",
-      "summary": "A lonely creature frets, and one with friends settles.",
+      "summary": "A lonely creature frets.",
       "cause": "life:State_Company", "effect": "life:State_Stress", "strength": -0.08, "strengthPer": "life:Timescale_Hour",
-      "responseCurve": "Centered"
+      "responseCurve": "Centered",
+      "onlyWhen": [{ "quantity": "life:State_Company", "below": 0.5 }]
+    },
+    {
+      "@id": "life:Influence_FriendsOnStress", "@type": "InfluenceDefinition",
+      "summary": "One with friends settles sooner, the more so the more upset it is. That never makes it calmer than calm.",
+      "cause": "life:State_Company", "effect": "life:State_Stress", "strength": -0.08, "strengthPer": "life:Timescale_Hour",
+      "responseCurve": "Centered",
+      "onlyWhen": [{ "quantity": "life:State_Company", "atLeast": 0.5 }, { "quantity": "life:State_Stress", "atLeast": 0.1 }],
+      "scaledBy": [{ "quantity": "life:State_Stress" }],
+      "reinforcesBecause": "The calmer it is, the less there is left to calm. That is what makes calm a place to come to rest in and not a wall to be pressed against."
     },
     {
       "@id": "life:Influence_NauseaOnStress", "@type": "InfluenceDefinition",
@@ -436,9 +499,10 @@
     },
     {
       "@id": "life:Influence_TrustfulnessOnStress", "@type": "InfluenceDefinition",
-      "summary": "A creature that expects well of others is harder to upset.",
+      "summary": "A creature that expects well of others is harder to upset, and no calmer than others when nothing is wrong.",
       "cause": "life:Trait_Trustfulness", "effect": "life:State_Stress", "strength": -0.03, "strengthPer": "life:Timescale_Hour",
       "responseCurve": "Saturating",
+      "onlyWhen": [{ "quantity": "life:State_Stress", "atLeast": 0.1 }],
       "reinforcesBecause": "Security and distress should each feed themselves, so that the first weeks matter. Stress drifts back to rest and trustfulness gets harder to change, so neither runs away."
     },
     {
@@ -451,7 +515,7 @@
     {
       "@id": "life:Influence_BitterTasteOnStress", "@type": "InfluenceDefinition",
       "summary": "It hates being made to swallow something nasty. That passes, and nobody is feared for nursing it through a cold.",
-      "cause": "life:Signal_BitterTaste", "effect": "life:State_Stress", "strength": 0.02, "strengthPer": "life:Timescale_Minute",
+      "cause": "life:Signal_BitterTaste", "effect": "life:State_Stress", "strength": 0.06, "strengthPer": "life:Timescale_Minute",
       "responseCurve": "Linear"
     },
     {
@@ -476,16 +540,17 @@
     },
     {
       "@id": "life:Influence_CoverOnStress", "@type": "InfluenceDefinition",
-      "summary": "Being covered calms it, more slowly than being held.",
-      "cause": "life:Signal_Cover", "effect": "life:State_Stress", "strength": -0.01, "strengthPer": "life:Timescale_Minute",
-      "responseCurve": "Linear"
+      "summary": "Being covered calms it, more slowly than being held, and the more the more upset it is.",
+      "cause": "life:Signal_Cover", "effect": "life:State_Stress", "strength": -0.025, "strengthPer": "life:Timescale_Minute",
+      "responseCurve": "Linear",
+      "scaledBy": [{ "quantity": "life:State_Stress", "curve": "Saturating" }]
     },
     {
       "@id": "life:Influence_LovedCoverOnStress", "@type": "InfluenceDefinition",
       "summary": "Something that has calmed it before calms it more than another just like it.",
-      "cause": "life:Signal_Cover", "effect": "life:State_Stress", "strength": -0.02, "strengthPer": "life:Timescale_Minute",
+      "cause": "life:Signal_Cover", "effect": "life:State_Stress", "strength": -0.04, "strengthPer": "life:Timescale_Minute",
       "responseCurve": "Linear",
-      "scaledBy": [{ "expects": "life:Dimension_Comforting", "about": "Thing", "side": "Good" }]
+      "scaledBy": [{ "expects": "life:Dimension_Comforting", "about": "Thing", "side": "Good" }, { "quantity": "life:State_Stress", "curve": "Saturating" }]
     },
     {
       "@id": "life:Influence_AffectionSeenOnStress", "@type": "InfluenceDefinition",
@@ -498,19 +563,46 @@
     {
       "@id": "life:Influence_NoveltyOnDelight", "@type": "InfluenceDefinition",
       "summary": "New things are fun.",
-      "cause": "life:Signal_Novelty", "effect": "life:State_Delight", "strength": 0.04, "strengthPer": "life:Timescale_Minute",
+      "cause": "life:Signal_Novelty", "effect": "life:State_Delight", "strength": 0.2, "strengthPer": "life:Timescale_Minute",
       "responseCurve": "Linear"
     },
     {
       "@id": "life:Influence_TouchOnDelight", "@type": "InfluenceDefinition",
       "summary": "Being held is nice, also for somebody whom nothing upsets. So a contented creature comes to like whoever holds it.",
-      "cause": "life:Signal_GentleTouch", "effect": "life:State_Delight", "strength": 0.03, "strengthPer": "life:Timescale_Minute",
+      "cause": "life:Signal_GentleTouch", "effect": "life:State_Delight", "strength": 0.06, "strengthPer": "life:Timescale_Minute",
       "responseCurve": "Linear"
+    },
+    {
+      "@id": "life:Influence_UnexpectedTouchOnDelight", "@type": "InfluenceDefinition",
+      "summary": "Being held by somebody of whom it didn't expect much good is better than it thought.",
+      "cause": "life:Signal_GentleTouch", "effect": "life:State_Delight", "strength": 0.15, "strengthPer": "life:Timescale_Minute",
+      "responseCurve": "Linear",
+      "scaledBy": [{ "expects": "life:Dimension_Fun", "about": "Doer", "side": "Good", "curve": "Saturating", "inverted": true }]
+    },
+    {
+      "@id": "life:Influence_FrolicOnDelight", "@type": "InfluenceDefinition",
+      "summary": "A game is fun, and a good one more so.",
+      "cause": "life:Signal_Frolic", "effect": "life:State_Delight", "strength": 0.14, "strengthPer": "life:Timescale_Minute",
+      "responseCurve": "Linear"
+    },
+    {
+      "@id": "life:Influence_UnexpectedFrolicOnDelight", "@type": "InfluenceDefinition",
+      "summary": "A game with somebody of whom it didn't expect one is the best of all.",
+      "cause": "life:Signal_Frolic", "effect": "life:State_Delight", "strength": 0.3, "strengthPer": "life:Timescale_Minute",
+      "responseCurve": "Steep",
+      "scaledBy": [{ "expects": "life:Dimension_Fun", "about": "Partner", "side": "Good", "inverted": true }]
+    },
+    {
+      "@id": "life:Influence_ReunionOnDelight", "@type": "InfluenceDefinition",
+      "summary": "Somebody it has missed is there for it again.",
+      "cause": "life:Signal_Company", "effect": "life:State_Delight", "strength": 3, "strengthPer": "life:Timescale_Minute",
+      "responseCurve": "Saturating",
+      "scaledBy": [{ "quantity": "life:Reading_Missing", "about": "Partner", "curve": "Steep" }]
     },
     {
       "@id": "life:Influence_ExertionOnDelight", "@type": "InfluenceDefinition",
       "summary": "Romping about is fun.",
-      "cause": "life:Signal_Exertion", "effect": "life:State_Delight", "strength": 0.02, "strengthPer": "life:Timescale_Minute",
+      "cause": "life:Signal_Exertion", "effect": "life:State_Delight", "strength": 0.015, "strengthPer": "life:Timescale_Minute",
       "responseCurve": "Linear"
     },
     {
@@ -522,7 +614,7 @@
     {
       "@id": "life:Influence_CompanyOnLonging", "@type": "InfluenceDefinition",
       "summary": "Whoever hardly ever has company looks out for some, also when it has never known any better.",
-      "cause": "life:State_Company", "effect": "life:State_Longing", "strength": -0.09, "strengthPer": "life:Timescale_Hour",
+      "cause": "life:State_Company", "effect": "life:State_Longing", "strength": -0.1, "strengthPer": "life:Timescale_Hour",
       "responseCurve": "Centered"
     },
     {
@@ -530,13 +622,13 @@
       "summary": "When somebody it has missed is there for it again, it isn't sure of them at first, whoever of the two came up to whom. So it holds that against them, and against nobody else.",
       "cause": "life:Signal_Company", "effect": "life:State_Reassurance", "strength": -1.2, "strengthPer": "life:Timescale_Minute",
       "responseCurve": "Linear",
-      "onlyWhen": [{ "quantity": "life:Reading_Missing", "about": "Partner", "atLeast": 0.25 }],
+      "onlyWhen": [{ "quantity": "life:Reading_Missing", "about": "Partner", "atLeast": 0.36 }],
       "scaledBy": [{ "quantity": "life:Reading_Missing", "about": "Partner", "curve": "Steep" }]
     },
     {
       "@id": "life:Influence_CompanyOnReassurance", "@type": "InfluenceDefinition",
       "summary": "Somebody being there for it reassures it, whether they hold it, play with it or talk to it. The first minutes of that count most.",
-      "cause": "life:Signal_Company", "effect": "life:State_Reassurance", "strength": 0.03, "strengthPer": "life:Timescale_Minute",
+      "cause": "life:Signal_Company", "effect": "life:State_Reassurance", "strength": 0.042, "strengthPer": "life:Timescale_Minute",
       "responseCurve": "Saturating",
       "scaledBy": [{ "quantity": "life:State_Reassurance", "curve": "Saturating", "inverted": true }]
     },
@@ -569,7 +661,7 @@
     {
       "@id": "life:Influence_FestivityOnDelight", "@type": "InfluenceDefinition",
       "summary": "A feast lifts its spirits, for as long as it lasts.",
-      "cause": "life:Signal_Festivity", "effect": "life:State_Delight", "strength": 0.6, "strengthPer": "life:Timescale_Hour",
+      "cause": "life:Signal_Festivity", "effect": "life:State_Delight", "strength": 1.5, "strengthPer": "life:Timescale_Hour",
       "responseCurve": "Linear"
     },
     {
@@ -581,7 +673,7 @@
     {
       "@id": "life:Influence_KindWordsOnDelight", "@type": "InfluenceDefinition",
       "summary": "Being praised delights it.",
-      "cause": "life:Signal_KindWords", "effect": "life:State_Delight", "strength": 0.15, "strengthPer": "life:Timescale_Minute",
+      "cause": "life:Signal_KindWords", "effect": "life:State_Delight", "strength": 1.2, "strengthPer": "life:Timescale_Minute",
       "responseCurve": "Linear"
     },
     {
@@ -609,14 +701,14 @@
     {
       "@id": "life:Influence_SweetTasteOnDelight", "@type": "InfluenceDefinition",
       "summary": "Sweet food delights a creature with a sweet tooth.",
-      "cause": "life:Signal_SweetTaste", "effect": "life:State_Delight", "strength": 0.1, "strengthPer": "life:Timescale_Minute",
+      "cause": "life:Signal_SweetTaste", "effect": "life:State_Delight", "strength": 0.6, "strengthPer": "life:Timescale_Minute",
       "responseCurve": "Linear",
       "scaledBy": [{ "quantity": "life:Gene_SweetTooth" }]
     },
     {
       "@id": "life:Influence_SavoryTasteOnDelight", "@type": "InfluenceDefinition",
       "summary": "Savory food delights a creature without one.",
-      "cause": "life:Signal_SavoryTaste", "effect": "life:State_Delight", "strength": 0.1, "strengthPer": "life:Timescale_Minute",
+      "cause": "life:Signal_SavoryTaste", "effect": "life:State_Delight", "strength": 0.6, "strengthPer": "life:Timescale_Minute",
       "responseCurve": "Linear",
       "scaledBy": [{ "quantity": "life:Gene_SweetTooth", "inverted": true }]
     },
@@ -672,8 +764,8 @@
     },
     {
       "@id": "life:Influence_BeingEatenOnIntact", "@type": "InfluenceDefinition",
-      "summary": "Food is gone after about two minutes of eating.",
-      "cause": "life:Signal_BeingEaten", "effect": "life:State_Intact", "strength": -0.5, "strengthPer": "life:Timescale_Minute",
+      "summary": "Food is gone after less than a minute of eating.",
+      "cause": "life:Signal_BeingEaten", "effect": "life:State_Intact", "strength": -1.25, "strengthPer": "life:Timescale_Minute",
       "responseCurve": "Linear"
     },
     {

@@ -66,8 +66,10 @@ No number says these by itself. They are what the numbers come to when days are 
 - What it expects of others in **comforting** fades by half in 10 days.
 - What it expects of others in **constant** fades by half in 0.7 days.
 - What it expects of others in **fun** fades by half in 10 days.
+- What it expects of others in **meeting** fades by half in 10 days.
 - What it expects of others in **nourishing** fades by half in 15 days.
 - What it expects of others in **praised** fades by half in 15 days.
+- What it expects of others in **restful** fades by half in 8 days.
 - What it expects of others in **safe** fades by half in 7 days.
 
 ## Where they live

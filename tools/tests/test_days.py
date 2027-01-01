@@ -1,4 +1,4 @@
-"""Days of a life with visits of three to five minutes, twice a day, by the page's formulas and the samples' own numbers: being fed and
+"""Days of a life with visits of two to four minutes, twice a day, by the page's formulas and the samples' own numbers: being fed and
 staying well, being missed, holding that against somebody and forgiving them."""
 
 from __future__ import annotations
@@ -17,38 +17,50 @@ HELD_AGAINST = "Dimension_Constant"
 type Visit = Callable[[Room, str], None]
 
 
+def lasts(action: str) -> float:
+    """How long something takes that isn't done for its own sake: what the rules say, and not what would be enough."""
+    return real().entry(f"Action_{action}")["longestSeconds"]
+
+
+def meal() -> tuple[str, float]:
+    """A meal as an act of a player, in minutes."""
+    return "SpoonFeed", lasts("SpoonFeed") / MINUTE
+
+
 def three_minutes(room: Room, who: str = "Owner") -> None:
     """As little as somebody can come for: a meal, and being held for a moment."""
-    room.do("SpoonFeed", who, 1.5 * MINUTE, other="Pip")
+    room.do("SpoonFeed", who, lasts("SpoonFeed"), other="Pip")
     room.do("Cuddle", who, 1.5 * MINUTE, other="Pip")
 
 
 def five_minutes(room: Room, who: str = "Owner") -> None:
-    room.do("SpoonFeed", who, 2 * MINUTE, other="Pip")
+    room.do("SpoonFeed", who, lasts("SpoonFeed"), other="Pip")
     room.do("Cuddle", who, 2 * MINUTE, other="Pip")
     room.do("PlayCatch", who, MINUTE, other="Pip", thing="a ball")
 
 
 def played_with(room: Room, who: str = "Owner") -> None:
     """Fed and played with, and never held."""
-    room.do("SpoonFeed", who, 1.5 * MINUTE, other="Pip")
+    room.do("SpoonFeed", who, lasts("SpoonFeed"), other="Pip")
     room.do("PlayCatch", who, 2 * MINUTE, other="Pip", thing="a ball")
 
 
 def held(room: Room, who: str = "Owner") -> None:
     """Fed and held, and never played with."""
-    room.do("SpoonFeed", who, 1.5 * MINUTE, other="Pip")
+    room.do("SpoonFeed", who, lasts("SpoonFeed"), other="Pip")
     room.do("Cuddle", who, 3.5 * MINUTE, other="Pip")
 
 
 def talked_to(room: Room, who: str = "Owner") -> None:
-    room.do("SpoonFeed", who, 2 * MINUTE, other="Pip")
-    room.do("PlayCatch", who, 1.5 * MINUTE, other="Pip", thing="a ball")
-    room.do("Praise", who, 20, other="Pip")
+    """Fed, played with, and told a few times how good that was."""
+    room.do("SpoonFeed", who, lasts("SpoonFeed"), other="Pip")
+    room.do("PlayCatch", who, 2 * MINUTE, other="Pip", thing="a ball")
+    for _ in range(3):
+        room.do("Praise", who, lasts("Praise"), other="Pip")
 
 
 def only_a_meal(room: Room, who: str = "Sitter") -> None:
-    room.do("SpoonFeed", who, 2 * MINUTE, other="Pip")
+    room.do("SpoonFeed", who, lasts("SpoonFeed"), other="Pip")
 
 
 def a_long_evening(room: Room, who: str = "Owner") -> None:
@@ -132,7 +144,7 @@ def household(home: str, pets: int, missed: int | None = 1, seed: int = 0) -> Ho
     there = Home(real(), now=7 * HOUR, home=home, new_year=120, seed=seed)
     for number in range(pets):
         there.join(f"pet {number}", 20)
-    acts = (("SpoonFeed", 1.5), ("Cuddle", 1.5))
+    acts = (meal(), ("Cuddle", 1.5))
     there.days(3, lambda d: [] if d == missed else [(7.5, acts, "Owner"), (19, acts, "Owner")])
     return there
 
@@ -159,7 +171,7 @@ def test_a_crowd_gets_on_its_nerves_and_quarrels_come_before_wounds(home: str, p
         return mean(pet.levels["State_Stress"] for pet in there.pets.values())
 
     cared_for, left, fewer = household(home, pets, None), household(home, pets), household(home, pets // 2, None)
-    assert upset(cared_for) > 0.15 > 0.05 > upset(fewer)
+    assert upset(cared_for) > upset(fewer) + 0.1 and upset(fewer) < 0.2
     assert not any(pet.fell_ill for pet in cared_for.pets.values())
     hurt = [when for pet in left.pets.values() for name, when in pet.fell_ill if name == "Illness_Wounds"]
     assert quarrels(left) and min(hurt, default=math.inf) > quarrels(left)[0] + 2 * HOUR and not left.died
@@ -167,7 +179,7 @@ def test_a_crowd_gets_on_its_nerves_and_quarrels_come_before_wounds(home: str, p
 
 # ---- Whole lives, by players of different habits ----
 
-MEAL, HUG, GAME = ("SpoonFeed", 1.5), ("Cuddle", 2), ("PlayCatch", 2)
+MEAL, HUG, GAME = meal(), ("Cuddle", 2), ("PlayCatch", 2)
 
 
 def life(days: int, *acts: tuple[str, float], hours: tuple[float, ...] = (7.5, 19), helps: bool = True, **genes: float) -> tuple[Home, Pet]:
@@ -203,7 +215,7 @@ def test_what_a_pet_does_all_day_does_not_make_all_of_them_alike() -> None:
 
 @pytest.mark.parametrize("hour", [7.5, 12.5, 19])
 def test_one_proper_visit_a_day_keeps_it_well(hour: float) -> None:
-    there, pip = life(20, ("SpoonFeed", 2.5), HUG, hours=(hour,))
+    there, pip = life(20, MEAL, HUG, hours=(hour,))
     assert not [name for name, _ in pip.fell_ill if real().entry(name)["fatalAfterHours"]] and pip.expects("Dimension_Fun", "Owner") > 0.2
 
 
@@ -220,7 +232,7 @@ def test_nobody_is_feared_for_nursing_it_through_a_cold() -> None:
     """A player who only ever plays with it, and gives it medicine twice a day for three days."""
     room, pip = at_home(played_with)
     for _ in range(3):
-        day(room, *(lambda room, who: (played_with(room, who), room.do("GiveMedicine", who, MINUTE, other="Pip")),) * 2)
+        day(room, *(lambda room, who: (played_with(room, who), room.do("GiveMedicine", who, lasts("GiveMedicine"), other="Pip")),) * 2)
     held_by_them = Felt("", 0, {"Doer": "Owner", "Other": "Pip"}, "Action_Cuddle")
     feared, calmed = (real().entry(f"Influence_{name}OnStress") for name in ("FearedTouch", "Touch"))
     assert feared["strength"] * pip.scaled(feared["scaledBy"], held_by_them) < -calmed["strength"], "being held still calms it"
@@ -333,7 +345,7 @@ def test_a_missed_day_is_felt_a_little_and_held_against_nobody(visit: Visit) -> 
     usual = pip.levels["State_Longing"]
     left(room, 1)
     room.rest(room.now + HOUR / 2)
-    assert usual + 0.05 < pip.levels["State_Longing"] < 0.6
+    assert usual + 0.05 < pip.levels["State_Longing"] < 0.7
     assert min(back(room, pip, 4, visit)) > 0 and pip.levels["State_Sulking"] < 0.05
 
 

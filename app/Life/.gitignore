@@ -1,0 +1,4 @@
+.build/
+__pycache__/
+# Swift's build on Windows writes this beside the package.
+/Info.plist

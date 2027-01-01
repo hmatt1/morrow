@@ -6,6 +6,10 @@ STORE_NAME = Small Strange Beasts
 DISPLAY_NAME = Beasts
 PRODUCT_BUNDLE_IDENTIFIER = com.hmatt1.morrow
 PROFILE_NAME = Morrow App Store
+// The widget is an app of its own to Apple, with its own profile. The folder that both share has the name of their group: entitlements and Info.plist take it from here.
+WIDGET_BUNDLE_IDENTIFIER = com.hmatt1.morrow.widget
+WIDGET_PROFILE_NAME = Morrow Widget App Store
+APP_GROUP = group.com.hmatt1.morrow
 DEVELOPMENT_TEAM = FHMS65N3XS
 
 // The number of the build comes from the workflow.
@@ -23,7 +27,11 @@ TARGETED_DEVICE_FAMILY = 1
 LD_RUNPATH_SEARCH_PATHS = $(inherited) @executable_path/Frameworks
 SWIFT_VERSION = 6.0
 
-// Only this target is signed, and only for a phone.
+// Whoever only stands in for life, for pictures in the simulator, isn't built for a phone. ios.yml looks into the finished app whether that is so.
+EXCLUDED_SOURCE_FILE_NAMES[sdk=iphoneos*] = StandIn.swift StandInMind.swift StandInFamily.swift VisitMoments.swift
+
+// Only the app and its widget are signed, and only for a phone.
+CODE_SIGN_ENTITLEMENTS = Morrow/Morrow.entitlements
 CODE_SIGN_STYLE = Manual
 CODE_SIGN_IDENTITY[sdk=iphoneos*] = Apple Distribution
 PROVISIONING_PROFILE_SPECIFIER[sdk=iphoneos*] = $(PROFILE_NAME)

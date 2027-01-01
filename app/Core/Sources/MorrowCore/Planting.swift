@@ -24,28 +24,37 @@ struct Blades: Sendable {
             let q = i0 + UInt32(m * 2); indices += [q, q + 1, q + 2]
         }
     }
+    /// The same blades, lying over outwards: 0 not at all, 1 flat.
+    func lying(_ k: Double) -> Blades { var b = self; for i in b.corners.indices { let h = b.corners[i].w * Float(k); b.corners[i].y *= 1 - 0.62 * h; b.corners[i].x *= 1 + 1.5 * h; b.corners[i].z *= 1 + 1.5 * h }; return b }
 }
 
 public struct Planting: Sendable {
     /// One step of detail: a shape, up to how far it is used, how many to a square unit, and how many squares are kept.
     struct Lod: Sendable { let shape: Blades, to: Double, per: Double, kept: Int }
-    /// Plants to be drawn with the shape of `lod`: `count` of them from `start` on in the buffer.
-    public struct Range: Sendable, Equatable { public let lod, start, count: Int }
+    /// Plants to be drawn with one of `shapes`: `count` of them from `start` on in the buffer.
+    public struct Range: Sendable, Equatable { public let shape, start, count: Int }
     public struct Fresh: Sendable { public let start: Int; public let plants: [SIMD4<Float>] }
     struct Key: Hashable { let lod, i, j: Int }
     private struct Place { var start: Int, count: Int, seen: Int }
 
     static let square = 3.2
     let lods: [Lod], seed: UInt32
+    /// How tall and how thick it grows at this time of the year, as a share of how it was drawn, and how far it has lain down.
+    var tall = 1.0, dense = 1.0, flat = 0.0
+    /// The nearest plants once more, with more joints, for squares whose middle is nearer than that: what bends there is seen from close by.
+    let close: Blades?
+    var near: Double
     private var places: [Key: Place] = [:], empty: [[Int]], now = 0
     /// Planted since the buffer was last written.
     private var fresh: [Fresh] = []
 
-    init(_ lods: [Lod], seed: UInt32 = 3) {
-        self.lods = lods; self.seed = seed; var start = 0
+    init(_ lods: [Lod], close: Blades? = nil, near: Double = 0, seed: UInt32 = 3) {
+        self.lods = lods; self.close = close; self.near = near; self.seed = seed; var start = 0
         empty = lods.map { l in let most = Self.most(l); defer { start += most * l.kept }; return (0..<l.kept).reversed().map { start + $0 * most } }
     }
     private static func most(_ l: Lod) -> Int { Int((l.per * square * square).rounded(.up)) }
+    /// One for each step of detail, and the close one last.
+    var shapes: [Blades] { (lods.map(\.shape) + (close.map { [$0] } ?? [])).map { flat > 0 ? $0.lying(flat) : $0 } }
     /// How many plants the buffer has to hold, four floats each.
     public var capacity: Int { lods.reduce(0) { $0 + Self.most($1) * $1.kept } }
 
@@ -58,8 +67,8 @@ public struct Planting: Sendable {
         while q < n {
             if q > n - 1, r.next() > n.truncatingRemainder(dividingBy: 1) { break }
             let x = (Double(k.i) + r.next()) * Self.square, z = (Double(k.j) + r.next()) * Self.square, turn = r.next(), size = r.next()
-            _ = r.next() // whether it grows here; in Wind country it always does, and the land makes it small
-            out.append(SIMD4(Float(x), Float(z), Float(turn), Float(0.62 + 0.75 * size))); q += 1
+            let e = r.next(); q += 1 // whether it grows here; in Wind country it always does but in winter, and the land makes it small
+            if e < dense { out.append(SIMD4(Float(x), Float(z), Float(turn), Float((0.62 + 0.75 * size) * tall))) }
         }
         return out
     }
@@ -88,7 +97,9 @@ public struct Planting: Sendable {
                 let start = empty[k.lod].removeLast(), plants = plant(k)
                 places[k] = Place(start: start, count: plants.count, seen: now); fresh.append(Fresh(start: start, plants: plants))
             }
-            places[k]!.seen = now; out.append(Range(lod: k.lod, start: places[k]!.start, count: places[k]!.count))
+            places[k]!.seen = now
+            let dx = (Double(k.i) + 0.5) * Self.square - eye.at.x, dz = (Double(k.j) + 0.5) * Self.square - eye.at.z, isClose = close != nil && k.lod == 0 && dx * dx + dz * dz < near * near
+            out.append(Range(shape: isClose ? lods.count : k.lod, start: places[k]!.start, count: places[k]!.count))
         }
         return out
     }

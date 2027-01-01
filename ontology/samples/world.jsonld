@@ -3,16 +3,20 @@
   "@graph": [
     {
       "@id": "life:Temper_Morrow", "@type": "TemperDefinition",
-      "summary": "It avoids what went wrong before, more so when it expects little of others, and tries what it doesn't know as far as it is curious.",
+      "summary": "It avoids what went wrong before, more so when it expects little of others, and tries what it has never done as far as it is curious. It knows a thing after a quarter of an hour, and has half forgotten it after two weeks. What it did first after something a few times it does again.",
       "caution": { "weight": 2, "scaledBy": [{ "quantity": "life:Trait_Trustfulness", "inverted": true }] },
       "curiosity": { "weight": 0.6, "scaledBy": [{ "quantity": "life:Trait_Curiosity" }] },
       "boredom": { "weight": 0.8 },
       "noise": { "weight": 0.25 },
-      "boredomStep": 0.3, "boredomHalfLifeHours": 3
+      "custom": { "weight": 1.8 }, "customStep": 0.35, "customWithinSeconds": 600,
+      "boredomStep": 0.4, "boredomHalfLifeHours": 3,
+      "halfKnownAfterHours": 0.1, "newAgainHalfLifeDays": 14, "kindsKnownShare": 0.8, "watchedKnownShare": 0.5,
+      "visitStep": 0.3, "visitHalfLifeDays": 5, "comingLastsSeconds": 60, "contentForHours": 3
     },
 
     { "@id": "life:Affordance_Edible", "@type": "AffordanceDefinition", "summary": "It can be eaten." },
     { "@id": "life:Affordance_Soft", "@type": "AffordanceDefinition", "summary": "It can be wrapped around something, or curled up in." },
+    { "@id": "life:Affordance_Bedding", "@type": "AffordanceDefinition", "summary": "It is a bed, and one is enough at a place." },
     { "@id": "life:Affordance_Hollow", "@type": "AffordanceDefinition", "summary": "There is room inside for a small creature." },
     { "@id": "life:Affordance_Climbable", "@type": "AffordanceDefinition", "summary": "It is high, and holds a creature's weight." },
     { "@id": "life:Affordance_Rollable", "@type": "AffordanceDefinition", "summary": "It rolls when pushed." },
@@ -30,7 +34,7 @@
         { "state": "life:State_Sweetness", "level": 0.9 },
         { "state": "life:State_Rot", "level": 0 }
       ],
-      "goneWhen": [{ "quantity": "life:State_Intact", "below": 0.05 }]
+      "goneWhen": [{ "anyOf": [{ "quantity": "life:State_Intact", "below": 0.05 }, { "quantity": "life:State_Rot", "atLeast": 0.99 }] }]
     },
     {
       "@id": "life:ThingKind_Berries", "@type": "ThingKindDefinition",
@@ -75,9 +79,11 @@
     },
     {
       "@id": "life:ThingKind_Nest", "@type": "ThingKindDefinition",
-      "summary": "A nest of leaves and fluff. It keeps an egg warm.",
-      "offersAffordance": "life:Affordance_Soft",
-      "emits": [{ "signal": "life:Signal_Cover", "level": 0.6, "to": "Inside" }]
+      "summary": "A nest of leaves and fluff. It is soft to sleep by, keeps an egg warm, and has fallen apart after a week or so.",
+      "offersAffordance": ["life:Affordance_Soft", "life:Affordance_Bedding"],
+      "startsWith": [{ "state": "life:State_Snugness", "level": 1 }],
+      "goneWhen": [{ "quantity": "life:State_Snugness", "below": 0.3 }],
+      "emits": [{ "signal": "life:Signal_Cover", "level": 0.6, "to": "Inside" }, { "signal": "life:Signal_Bedding", "level": 1, "to": "Around" }]
     },
     {
       "@id": "life:ThingKind_CardboardBox", "@type": "ThingKindDefinition",
@@ -157,13 +163,13 @@
       "makes": [{ "madeKind": "life:ThingKind_Minnow", "goesTo": "Place", "at": "Start", "howMany": 3 }]
     },
     {
-      "@id": "life:Happening_Rain", "@type": "HappeningDefinition",
+      "@id": "life:Happening_Rain", "@type": "HappeningDefinition", "breedsCustoms": true,
       "summary": "Rain for one to five hours, about every other day, wherever the sky is open. In deep winter it is snow.",
       "chancePerHour": 0.03, "shortestSeconds": 3600, "longestSeconds": 18000, "reaches": "World",
       "emits": [{ "signal": "life:Signal_Rain", "level": 0.5, "to": "Places" }]
     },
     {
-      "@id": "life:Happening_Thunder", "@type": "HappeningDefinition",
+      "@id": "life:Happening_Thunder", "@type": "HappeningDefinition", "breedsCustoms": true,
       "summary": "A thunderstorm with a downpour, for up to twenty minutes. It never comes in deep winter.",
       "onlyWhen": [{ "quantity": "life:Signal_Winter", "below": 0.5 }],
       "chancePerHour": 0.01, "shortestSeconds": 120, "longestSeconds": 1200, "reaches": "World",

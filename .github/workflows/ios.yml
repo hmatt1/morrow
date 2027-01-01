@@ -1,6 +1,8 @@
 # The iPhone app in app/. Only runs when started by hand.
 #   gh workflow run ios.yml --ref app                    tests the core, builds the app, starts it in the simulator, takes pictures
 #   gh workflow run ios.yml --ref app -f upload=true     builds it for the iPhone and sends it to TestFlight
+#   gh workflow run ios.yml --ref app -f meet=true       the first, and then two simulators find each other, and there is an egg in each
+#   ... -f meet=true -f pictures=false                   only that, in half an hour less
 # GitHub only offers to start a workflow that is on the main branch as well. What it is called and who signs it: app/App.xcconfig.
 name: iPhone
 
@@ -11,8 +13,20 @@ on:
         description: Send it to TestFlight
         type: boolean
         default: false
+      meet:
+        description: Let two simulators find each other
+        type: boolean
+        default: false
+      pictures:
+        description: Take all pictures
+        type: boolean
+        default: true
+      watched:
+        description: Run the core's tests a second time with somebody watching over memory (half an hour; before a release)
+        type: boolean
+        default: false
 
-concurrency: iphone
+concurrency: iphone-${{ inputs.upload && 'upload' || github.ref }}     # branches needn't wait for each other, only uploads do
 
 permissions:
   contents: read
@@ -20,7 +34,7 @@ permissions:
 jobs:
   build:
     runs-on: xcode-27          # Apple only takes apps built with this one or a later one from April 2027
-    timeout-minutes: 45
+    timeout-minutes: 150
     env:
       XCODEGEN: 2.49.1
       XCODEGEN_SHA: 85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b
@@ -28,6 +42,9 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Make the project
+        id: project
+        env:
+          PROFILE: ${{ inputs.upload && secrets.IOS_PROFILE_APP_BASE64 || '' }}
         run: |
           set -o pipefail
           XCODE=$(xcodebuild -version); echo "$XCODE"
@@ -37,29 +54,76 @@ jobs:
           curl -sSfL -o "$RUNNER_TEMP/xcodegen.zip" "https://github.com/yonaskolb/XcodeGen/releases/download/$XCODEGEN/xcodegen.zip"
           echo "$XCODEGEN_SHA  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
           unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
+          # The widget needs the group that it shares with the app, which only its owner can make at Apple. Without it in the profile the app goes alone
+          GROUP=$(sed -n 's/^APP_GROUP = //p' app/App.xcconfig); echo "WIDGET=yes" >> "$GITHUB_ENV"
+          if [ -n "$PROFILE" ] && ! printf '%s' "$PROFILE" | openssl base64 -d -A | LC_ALL=C grep -qaF "<string>$GROUP</string>"; then
+            echo "::warning::Apple doesn't know $GROUP yet, so this build has no widget"; echo "WIDGET=no" >> "$GITHUB_ENV"
+            sed -i '' 's/, { target: BeastsWidget }//' app/project.yml; ! grep -q 'target: BeastsWidget' app/project.yml
+            sed -i '' '/^CODE_SIGN_ENTITLEMENTS = /d' app/App.xcconfig
+          fi
           "$RUNNER_TEMP/xcodegen/bin/xcodegen" --spec app/project.yml
-          plutil -lint app/Morrow.xcodeproj/project.pbxproj app/Morrow/Info.plist app/Morrow/PrivacyInfo.xcprivacy
+          plutil -lint app/Morrow.xcodeproj/project.pbxproj app/Morrow/Info.plist app/Morrow/PrivacyInfo.xcprivacy app/Morrow/Morrow.entitlements app/Widget/Info.plist app/Widget/Widget.entitlements
           setting() { sed -n "s/^$1 = //p" app/App.xcconfig; }
-          for name in PRODUCT_BUNDLE_IDENTIFIER PROFILE_NAME DEVELOPMENT_TEAM PRODUCT_NAME; do
+          for name in PRODUCT_BUNDLE_IDENTIFIER PROFILE_NAME WIDGET_BUNDLE_IDENTIFIER WIDGET_PROFILE_NAME DEVELOPMENT_TEAM PRODUCT_NAME; do
             [ -n "$(setting $name)" ] || { echo "$name isn't in app/App.xcconfig"; exit 1; }
             echo "$name=$(setting $name)" >> "$GITHUB_ENV"
           done
 
-      - name: Test what has no screen
-        run: swift test --package-path app/Core
-
-      - name: Start it in the simulator
-        if: ${{ !inputs.upload }}
-        timeout-minutes: 25
+      # First of all, since only a Mac can say whether the screens compile. An upload stops here as well
+      - name: Build it for the simulator
+        id: built
+        timeout-minutes: 20
         run: |
           set -o pipefail
           xcodebuild -project app/Morrow.xcodeproj -scheme Morrow -configuration Release \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=arm64 ONLY_ACTIVE_ARCH=YES \
             CODE_SIGNING_ALLOWED=NO > build.log 2>&1 || { grep -E "error:|FAILED" build.log | sort -u | head -60; tail -30 build.log; exit 1; }
           grep -E "/(app|Core)/.*warning:" build.log | sort -u | head -40 || true
+
+      - name: Test what has no screen
+        if: ${{ !cancelled() && steps.project.outcome == 'success' }}
+        run: |
+          swift --version
+          # Optimized, which takes a minute instead of twelve. app-core.yml runs the same tests in a debug build on Linux, where one sees how much stack is needed.
+          # Once as it is, and once with somebody watching over memory, which costs about half a minute: what a Mac does there, no other system shows
+          WATCHED=(swift test --package-path app/Core --scratch-path "$RUNNER_TEMP/asan" --sanitize=address --skip thereIsRoomBesideTheMainThread) # which needs more stack itself
+          # Where it broke: the reports of our tests alone, since Apple's own tools fall over here too
+          broke() {
+            sleep 8; for f in $(ls -t ~/Library/Logs/DiagnosticReports/*.ips 2>/dev/null); do python3 - "$f" <<'END' || true
+          import json, sys
+          lines = open(sys.argv[1]).read().split("\n", 1); r = json.loads(lines[1]); images = r.get("usedImages", [])
+          if any("MorrowCoreTests" in (i.get("name") or "") for i in images):
+              print("==", sys.argv[1]); print(r.get("exception"), r.get("termination"), r.get("asi"), r.get("vmRegionInfo", "")[:600])
+              for t in r["threads"]:
+                  if t.get("triggered"):
+                      f = t["frames"]; print(len(f), "frames")
+                      for x in f[:45] + f[-8:]: print("  ", images[x["imageIndex"]].get("name"), x.get("symbol", hex(x["imageOffset"])), x.get("sourceFile", ""), x.get("sourceLine", ""))
+          END
+            done
+          }
+          BAD=0; swift test -Xswiftc -O --package-path app/Core || { BAD=1; broke; rm -f ~/Library/Logs/DiagnosticReports/*.ips; }
+          [ "${{ inputs.watched }}" != true ] || time "${WATCHED[@]}" > watched.txt 2>&1 || { BAD=1; grep -vE '^\[|started\.$|passed after' watched.txt | head -90 || true; tail -5 watched.txt; broke; }
+          exit $BAD
+
+      - name: Test friends' visits
+        if: ${{ !cancelled() && steps.project.outcome == 'success' }}
+        run: swift test -Xswiftc -O --package-path app/Friends --scratch-path "$RUNNER_TEMP/friends"
+
+      # Through Bonjour, as between two phones. Whoever may not look around the network of this Mac fails here, and then it says nothing about the app
+      - name: Let two find each other on this Mac
+        if: ${{ !inputs.upload && !cancelled() && steps.project.outcome == 'success' }}
+        timeout-minutes: 10
+        run: NEARBY=1 swift test -Xswiftc -O --package-path app/Friends --scratch-path "$RUNNER_TEMP/friends" --filter MorrowNearbyTests
+
+      # Pictures also when a test fails: one wants to see them all the more then. Nothing is sent to TestFlight in that case
+      - name: Start it in the simulator
+        if: ${{ inputs.pictures && !inputs.upload && !cancelled() && steps.built.outcome == 'success' }}
+        timeout-minutes: 60
+        run: |
+          set -o pipefail
           APP="build/Build/Products/Release-iphonesimulator/$PRODUCT_NAME.app"
           /usr/libexec/PlistBuddy -c "Print :CFBundleDisplayName" -c "Print :MinimumOSVersion" -c "Print :DTSDKName" "$APP/Info.plist"
-          ls "$APP"; test -f "$APP/default.metallib"; test -f "$APP/PrivacyInfo.xcprivacy"; test -f "$APP/Assets.car"
+          ls "$APP" "$APP"/PlugIns/*; test -f "$APP/PlugIns/BeastsWidget.appex/BeastsLine.ttf"; test -f "$APP/default.metallib"; test -f "$APP/PrivacyInfo.xcprivacy"; test -f "$APP/Assets.car"
           PHONE=$(xcrun simctl list devices available | grep -E '^ +iPhone [0-9]+ ' | tail -1 | grep -oE '[0-9A-F-]{36}')
           xcrun simctl boot "$PHONE"; xcrun simctl bootstatus "$PHONE" -b > /dev/null
           xcrun simctl install "$PHONE" "$APP"
@@ -73,17 +137,107 @@ jobs:
           cp "$(xcrun simctl get_app_container "$PHONE" "$ID" data)"/Documents/moments/*.png pictures/moments/ || true
           grep -q 'moments done' pictures/moments.txt || { crashes; exit 1; }
 
+          # Whoever lives there, for app/tools/skin.mjs against. The scenes aren't part of the app
+          DATA="$(xcrun simctl get_app_container "$PHONE" "$ID" data)/Documents"; mkdir -p "$DATA" pictures/creatures; cp app/tools/creatures.json "$DATA/"
+          xcrun simctl launch --terminate-running-process --stdout="$PWD/pictures/creatures.txt" --stderr="$PWD/pictures/creatures-errors.txt" "$PHONE" "$ID" -creatures
+          for _ in $(seq 120); do grep -qE 'creatures (done|failed)' pictures/creatures.txt && break; sleep 2; done
+          cat pictures/creatures.txt pictures/creatures-errors.txt; cp "$DATA"/creatures/*.png pictures/creatures/ || true
+          grep -q 'creatures done' pictures/creatures.txt || { crashes; exit 1; }
+
           # And the app as it lives. A simulator says nothing about speed
           show() { # name, then what the app is started with
             NAME=$1; shift
             xcrun simctl launch --terminate-running-process --stdout="$PWD/pictures/$NAME.txt" --stderr="$PWD/pictures/$NAME.txt" "$PHONE" "$ID" "$@"
-            for i in 1 2 3; do sleep 5; xcrun simctl io "$PHONE" screenshot "pictures/$NAME-$i.png"; done
+            for i in 1 2; do sleep 6; xcrun simctl io "$PHONE" screenshot "pictures/$NAME-$i.png"; done
             xcrun simctl spawn "$PHONE" launchctl list | grep "$ID" || { echo "It isn't running any more"; cat "pictures/$NAME.txt"; crashes; exit 1; }
           }
-          show wind
-          show dusk -hour 0.5 -bare
-          show heath -country heath -hour 1
+          once() { # the same, with one picture when everything has come to rest
+            NAME=$1; shift
+            xcrun simctl launch --terminate-running-process --stdout="$PWD/pictures/$NAME.txt" --stderr="$PWD/pictures/$NAME.txt" "$PHONE" "$ID" "$@"
+            sleep "${WAIT:-9}"; xcrun simctl io "$PHONE" screenshot "pictures/$NAME.png"
+            xcrun simctl spawn "$PHONE" launchctl list | grep "$ID" || { echo "It isn't running any more"; cat "pictures/$NAME.txt"; crashes; exit 1; }
+          }
+          # As it is for a player: it begins, is closed, goes on from there, and its light is that of the clock
+          once question; grep -qx 'asked' pictures/question.txt # the one question, and nothing is kept until it is answered
+          show begins -begin whole; sleep 3; xcrun simctl terminate "$PHONE" "$ID"; grep -qx 'began' pictures/begins.txt
+          show goes-on; grep -qE '^went on after [0-9]+ seconds' pictures/goes-on.txt; grep -hE 'LOST|not saved|no sound' pictures/begins.txt pictures/goes-on.txt && exit 1
+          show day -hour 0
+          show dusk -hour 0.5 -do touch
+          show night -hour 1 -do call
+          show give -do give
+          show drinks -do fruit,wind
+          show words -words -do fruit
+          # The pages in the ground, from the top and further down
+          for p in who days family elsewhere settings; do once "page-$p" -as family -page "$p"; once "page-$p-deep" -as family -page "$p" -deep 560; done
+          once page-who-deeper -as family -page who -deep 1100; once page-days-end -as family -page days -deep 9000
+          once marsh -country marsh -hour 0.8 -as known; WAIT=14 once marsh-gone-there -as family -hour 0.5 -do marsh
+          once widgets -outside; once page-alone -page family; once page-dusk -hour 0.5 -as known -page who; once page-night -hour 1 -page days
+          # The hand when somebody needs help, the beginning, and the goodbyes
+          once help-starving -as starving -do give; once help-freezing -hour 1 -as freezing -do give
+          once egg -as egg; WAIT=14 once egg-held -as egg -do hold; once egg-ripe -as ripe; once egg-knocks -as ripe -do knock; WAIT=12 once naming -as known -do name
+          once newborn -as hatched; once company -as company; once old -as old; once evening -hour 0.5 -as evening; once gone -as gone; once early -hour 0.5 -as early
+          # A friend's visit, at each of its moments (app/Friends/Sources/MorrowFriends/Rehearsal.swift), without a friend
+          once page-family-end -as family -page family -deep 1400
+          for v in calling long forbidden signs many theirs ours here romp chase race tumble won nest asked half full agreed egg nothing away lost owed nobody older newer disturbed; do WAIT=7 once "visit-$v" -visit "$v"; done
+          show visit-coming -visit coming; show visit-parted -visit parted
+          once visit-dusk -hour 0.5 -visit egg; once visit-night -hour 1 -visit signs; WAIT=7 once visit-words -words -visit nest
+          # As somebody sees it who needs large letters and strong contrast
+          xcrun simctl ui "$PHONE" content_size accessibility-large; xcrun simctl ui "$PHONE" increase_contrast enabled
+          show large; once large-who -as known -page who; once large-settings -page settings; once large-give -do give; once large-gone -as gone; once large-visit-long -visit long; once large-visit-nest -visit nest
+          xcrun simctl ui "$PHONE" content_size large; xcrun simctl ui "$PHONE" increase_contrast disabled
           xcrun simctl terminate "$PHONE" "$ID"; xcrun simctl io "$PHONE" screenshot pictures/icon.png
+
+      # Two phones side by side, as far as one Mac can be that: both call for a friend, touch the same signs, and say yes to the nest (Visiting.swift, -visit meet).
+      # Starting the second simulator has taken eight minutes, and the app in it five. So both are up and have run the app once before anybody calls, they
+      # call at the same time, and wait for an hour. What the radio comes to is in meet-a.txt and meet-b.txt, and what this Mac sees of it in meet-mac.txt
+      - name: Two simulators find each other
+        if: ${{ inputs.meet && !inputs.upload && !cancelled() && steps.built.outcome == 'success' }}
+        timeout-minutes: 75
+        run: |
+          set -o pipefail
+          APP="build/Build/Products/Release-iphonesimulator/$PRODUCT_NAME.app"; ID="$PRODUCT_BUNDLE_IDENTIFIER"; mkdir -p pictures
+          say() { echo "after $SECONDS s: $*"; }
+          /usr/libexec/PlistBuddy -c "Print :NSBonjourServices:0" -c "Print :NSLocalNetworkUsageDescription" "$APP/Info.plist"
+          PHONES=($(xcrun simctl list devices available | grep -E '^ +iPhone [0-9]+ ' | tail -2 | grep -oE '[0-9A-F-]{36}')); [ "${#PHONES[@]}" = 2 ]
+          NAMES=(a b); LOOKS=(umber eddy)
+          look() { for i in 0 1; do xcrun simctl io "${PHONES[$i]}" screenshot "pictures/meet-${NAMES[$i]}-$1.png" > /dev/null 2>&1 || true; done; }
+          start() { # which of the two, then what the app is started with
+            local i=$1; shift; xcrun simctl launch --terminate-running-process --stdout="$PWD/pictures/meet-${NAMES[$i]}.txt" --stderr="$PWD/pictures/meet-${NAMES[$i]}-errors.txt" "${PHONES[$i]}" "$ID" "$@"
+          }
+          ended() { # whatever it was: how both screens look, what both said, and what the systems of both say about their network
+            local status=$?; [ $status = 0 ] && return; say "it failed"; look failed
+            for f in pictures/meet-a.txt pictures/meet-b.txt pictures/meet-a-errors.txt pictures/meet-b-errors.txt pictures/meet-mac.txt; do echo "== $f"; tail -n 60 "$f" || true; done
+            for i in 0 1; do xcrun simctl spawn "${PHONES[$i]}" launchctl list | grep "$ID" || echo "the app isn't running in ${NAMES[$i]}"
+              xcrun simctl spawn "${PHONES[$i]}" log show --last 15m --style compact --predicate "process == \"$PRODUCT_NAME\" OR process == \"mDNSResponder\"" 2> /dev/null | grep -iE 'bonjour|strange|policy|denied|nw_listener|nw_browser|error' | tail -n 400 > "pictures/meet-${NAMES[$i]}-log.txt" || true
+            done; exit $status
+          }
+          trap ended EXIT
+          for i in 0 1; do xcrun simctl boot "${PHONES[$i]}" 2> /dev/null || true; xcrun simctl bootstatus "${PHONES[$i]}" -b > /dev/null; say "${NAMES[$i]} is up"; xcrun simctl install "${PHONES[$i]}" "$APP"; done
+          for i in 0 1; do start $i -hour 0; for _ in $(seq 120); do grep -qx began "pictures/meet-${NAMES[$i]}.txt" && break; sleep 2; done; say "${NAMES[$i]} has run it once"; done
+          sleep 20
+          # What this Mac itself sees in Bonjour, meanwhile
+          dns-sd -B _strange-beasts._tcp > pictures/meet-mac.txt 2>&1 & MAC=$!
+          start 0 -visit meet -looks "${LOOKS[0]}" & A=$!; start 1 -visit meet -looks "${LOOKS[1]}" & B=$!; wait $A; wait $B; say "both call"
+
+          both() { grep -q "^visit: $1" pictures/meet-a.txt && grep -q "^visit: $1" pictures/meet-b.txt; }
+          until_() { # what both have to come to, and after how many seconds that won't come any more
+            local end=$((SECONDS + $2)) told=$SECONDS
+            until both "$1"; do
+              if grep -q '^visit: over' pictures/meet-a.txt pictures/meet-b.txt || [ $SECONDS -ge $end ]; then echo "::error::They never came to: $1"; return 1; fi
+              if [ $((SECONDS - told)) -ge 60 ]; then told=$SECONDS; say "waits for: $1"; tail -qn 1 pictures/meet-a.txt pictures/meet-b.txt; fi; sleep 2
+            done; say "both came to: $1"
+          }
+          until_ signs 900; look signs; kill $MAC || true; until_ 'here is' 300; sleep 10; look here; until_ egg 1200; sleep 6; look egg
+          cat pictures/meet-a.txt pictures/meet-b.txt
+          # The same three signs on both, and two children of one pairing
+          said() { sed -n "s/^visit: $1 //p" "pictures/meet-$2.txt" | head -1; }
+          [ "$(said signs a)" = "$(said signs b)" ]
+          X=$(said egg a); Y=$(said egg b); [ "${X%/child/*}" = "${Y%/child/*}" ]; [ "$X" != "$Y" ]
+          # One of them is put away for a moment, and comes back. The other one says so
+          sees() { for _ in $(seq 60); do grep -q "^visit: $1" pictures/meet-b.txt && return 0; sleep 1; done; echo "::error::The other one never saw: $1"; return 1; }
+          xcrun simctl launch "${PHONES[0]}" com.apple.Preferences; sees away; xcrun simctl io "${PHONES[1]}" screenshot pictures/meet-b-away.png
+          xcrun simctl launch "${PHONES[0]}" "$ID"; sees back
+          say "done"; echo "Two simulators met, and there is an egg in each" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: ${{ !inputs.upload && !cancelled() }}
         with: { name: pictures, path: pictures, if-no-files-found: ignore, retention-days: 7 }
@@ -94,13 +248,14 @@ jobs:
           CERT: ${{ secrets.IOS_DIST_CERT_P12_BASE64 }}
           CERT_PASSWORD: ${{ secrets.IOS_DIST_CERT_PASSWORD }}
           PROFILE: ${{ secrets.IOS_PROFILE_APP_BASE64 }}
+          WIDGET_PROFILE: ${{ secrets.IOS_PROFILE_WIDGET_BASE64 }}
           KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
           ISSUER_ID: ${{ secrets.APPSTORE_ISSUER_ID }}
           KEY: ${{ secrets.APPSTORE_P8_KEY }}
           KEY_FILE: ${{ vars.APPSTORE_KEY_FILE || 'AuthKey' }}       # ApiKey if it is the key of a person, not of the team
         run: |
           set -o pipefail
-          for name in CERT CERT_PASSWORD PROFILE KEY_ID ISSUER_ID KEY; do
+          for name in CERT CERT_PASSWORD PROFILE WIDGET_PROFILE KEY_ID ISSUER_ID KEY; do
             [ -n "${!name}" ] || { echo "The secret for $name is missing: see tools/ios/setup-signing.py"; exit 1; }
           done
           LOGIN=(--api-key "$KEY_ID" --api-issuer "$ISSUER_ID")
@@ -119,10 +274,12 @@ jobs:
           security import "$RUNNER_TEMP/cert.p12" -k "$KEYCHAIN" -P "$CERT_PASSWORD" -T /usr/bin/codesign -T /usr/bin/security
           security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$PASSWORD" "$KEYCHAIN" > /dev/null
           security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
-          printf '%s' "$PROFILE" | openssl base64 -d -A > "$RUNNER_TEMP/app.mobileprovision"
-          UUID=$(/usr/libexec/PlistBuddy -c 'Print :UUID' /dev/stdin <<< "$(security cms -D -i "$RUNNER_TEMP/app.mobileprovision")")
-          for dir in "$HOME/Library/MobileDevice/Provisioning Profiles" "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"; do
-            mkdir -p "$dir"; cp "$RUNNER_TEMP/app.mobileprovision" "$dir/$UUID.mobileprovision"
+          for which in "$PROFILE" "$WIDGET_PROFILE"; do
+            printf '%s' "$which" | openssl base64 -d -A > "$RUNNER_TEMP/one.mobileprovision"
+            UUID=$(/usr/libexec/PlistBuddy -c 'Print :UUID' /dev/stdin <<< "$(security cms -D -i "$RUNNER_TEMP/one.mobileprovision")")
+            for dir in "$HOME/Library/MobileDevice/Provisioning Profiles" "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"; do
+              mkdir -p "$dir"; cp "$RUNNER_TEMP/one.mobileprovision" "$dir/$UUID.mobileprovision"
+            done
           done
 
           # TestFlight shows this number, and each upload needs a higher one
@@ -130,6 +287,11 @@ jobs:
             -archivePath app.xcarchive CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" > build.log 2>&1 \
             || { grep -E "error:|FAILED" build.log | sort -u | head -60; tail -30 build.log; exit 1; }
           test -f "app.xcarchive/Products/Applications/$PRODUCT_NAME.app/default.metallib"
+          [ "$WIDGET" = no ] || test -d "app.xcarchive/Products/Applications/$PRODUCT_NAME.app/PlugIns"
+          # Nobody who only stands in goes to a phone: the owner gets a game, and not a mock-up. The finished app itself is asked who is in it
+          IN="app.xcarchive/Products/Applications/$PRODUCT_NAME.app/$PRODUCT_NAME"
+          LC_ALL=C grep -qa Household "$IN" || { echo "::error::There is no life in it (app/Life), or nobody can tell by its names any more"; exit 1; }
+          ! LC_ALL=C grep -qa StandIn "$IN" || { echo "::error::Somebody made up is in it (StandIn.swift). Builds with that stay in the simulator"; exit 1; }
           cat > export.plist <<END
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -139,7 +301,7 @@ jobs:
             <key>teamID</key><string>$DEVELOPMENT_TEAM</string>
             <key>signingStyle</key><string>manual</string>
             <key>signingCertificate</key><string>Apple Distribution</string>
-            <key>provisioningProfiles</key><dict><key>$PRODUCT_BUNDLE_IDENTIFIER</key><string>$PROFILE_NAME</string></dict>
+            <key>provisioningProfiles</key><dict><key>$PRODUCT_BUNDLE_IDENTIFIER</key><string>$PROFILE_NAME</string><key>$WIDGET_BUNDLE_IDENTIFIER</key><string>$WIDGET_PROFILE_NAME</string></dict>
           </dict></plist>
           END
           xcodebuild -exportArchive -archivePath app.xcarchive -exportOptionsPlist export.plist -exportPath export

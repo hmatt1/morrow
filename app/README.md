@@ -1,27 +1,28 @@
 # The iPhone app
 
-In App Store Connect it is called **Small Strange Beasts**, under the icon **Beasts**, and in code Morrow. So far it is no game. It is a test
-that answers one question: **does the grass of Wind country hold 60 frames for ten minutes on a real iPhone, without the phone getting hot?**
+In App Store Connect it is called **Small Strange Beasts**, under the icon **Beasts**, and in code Morrow.
 
-## For the owner: getting it and using it
+## For the owner
 
-1. Get **TestFlight** from the App Store, on the iPhone. Sign in with the Apple account that is in App Store Connect.
-2. Once a build has been sent, it appears in TestFlight as Small Strange Beasts. Touch **Install**. Apple needs some minutes for each new build.
-3. Open **Beasts**. A ball walks through the grass. A finger turns the camera. A tap hides the words and brings them back.
+Get **TestFlight** from the App Store and sign in with the Apple account that is in App Store Connect. A new build appears there a few minutes
+after it was sent: touch **Install**, then open **Beasts**.
 
-**The ten minutes:**
-1. Unplug the phone, take it out of its case if you like, and turn Low Power Mode off. Leave the brightness as you always have it.
-2. Touch **Ten minutes** and let it lie there. It counts down, and the screen stays on. If you leave the app, the run is broken off and says so.
-3. At the end it says in words whether it passed. Touch **Copy** or **Share** and send it to whoever builds this. The last 20 runs are kept under **Results**.
+There is nothing to learn. Somebody lives there. What you can do:
 
-It has passed if, in every single minute, a picture took the graphics chip less than 10 ms, 99 of 100 pictures came in time, and iOS never
-called the phone hot.
+| With a finger | Or with a word at the lower edge |
+| --- | --- |
+| Drag to look around, two fingers to come nearer | |
+| Tap the ground: it is called there | Call |
+| Keep your hand on it, and stroke it | Touch, when it is near |
+| Hold a finger on the ground: a raised hand | Hand, when it is near |
+| Flick the ball | Give, Ball |
+| Swipe quickly across the land | Wind |
+| | Give: fruit, a blanket, and medicine when it needs some |
+| Hold the egg. Knock when it knocks | Hold it, Knock |
+| Pull up from the lower edge, or touch its name: who it is, its days, the family, elsewhere, settings | |
+| With a friend beside you: **Call a friend** on the page of the family, both of you. Then touch the three signs that both phones show, and, if you like, the nest | An egg |
 
-Then, if you have the patience:
-- **Slower phone** draws everything once, twice and three times over, 36 seconds in all, and says what that means for weaker phones, and
-  what it can't tell. Your phone is faster than those the game has to run on, so this matters.
-- **Change**: the same ten minutes on the **Ember heath**, whose ground is the most expensive there is.
-- If it didn't pass: **Change** has less grass, fewer pixels, 30 frames and 2 samples. Change one at a time and run again.
+Words go when nobody touches anything, and come back with the next touch. Settings can keep all of them there, also those for looking around.
 
 ## For whoever builds
 
@@ -29,36 +30,144 @@ Then, if you have the patience:
 | --- | --- |
 | `App.xcconfig` | Names, bundle id, profile, team: the one place. The workflow and `tools/ios/setup-signing.py` read it, too |
 | `project.yml` | The Xcode project. XcodeGen makes `Morrow.xcodeproj` of it, which isn't kept |
-| `Core/` | A Swift package without a screen: chance, land, wind, planting, camera, what happens (`World`), how a run is judged (`Measure`) |
-| `Core/Sources/MorrowCore/Frame.swift` | What passes from there to the graphics card: `Picture`, a list of what is to be drawn, and `Hour`, all colors of the hour |
-| `Morrow/Look.h`, `Shaders.metal` | The look: two tones, shadows, air, wind, and one pair of functions for each surface |
-| `Morrow/Renderer.swift` | Draws a `Picture`: passes, pipelines, memory. Knows nothing of what happens |
-| `Morrow/Game.swift`, `MorrowApp.swift` | One screen's life and what is measured on it; the words |
+| `Core/` | A Swift package without a screen, tested anywhere. In `Sources/MorrowCore`: |
+| `Life.swift` | **The border to life.** Components come in (`Seen`), requests go out (`Request`), and whoever lives the lives conforms to `Life` |
+| `Hands.swift` | Touches become deeds. A word and VoiceOver become the same deeds |
+| `Eggs.swift` | The egg in a hand: tapped, rocked, held, and how one tells from it how far it has come. Its sound as well |
+| `Figure.swift` | **Where a being becomes a drawing**, and the only place. Life says what somebody looks like (`Form`), `app/Beasts` grows a body of it (`Outer`, beside the main thread), and a `Figure` is that body alive. What life says it does is acted out there (`Beasts/DRAWING.md`), with the things in `Encounter.things`: whoever holds one moves it |
+| `Shells.swift` | Eggs, their shell and how they hatch, and the flowers of a goodbye |
+| `Chapter.swift`, `Resources/pages.json` | Egg, hatching, goodbye or an ordinary day, and what the pages say. Only what life knows is there |
+| `Earth.swift` | The shapes and colors of the ground: `earth.js` of the web version, line by line |
+| `Camera.swift` | How one looks at them, and the law of it: where a finger has turned it, it stays; by itself it goes round slowly, seldom and one way; whoever is held isn't circled; it never jumps. Everybody else only says from where they would like to look |
+| `Encounter.swift` | The game in the middle: components become who stands where and how, up to four of them, deeds become requests, and the camera goes where one sees best. It decides nothing about life |
+| `Words.swift`, `Resources/words.json` | Everything that is said, by the names of the ontology. A country's own word and act are in `countries.json` |
+| `Saves.swift` | What is kept: one file each, whole or not at all, the last few of them, and every older version opens |
+| `World.swift`, `Place.swift`, `Air.swift` | A country: land, light, wind, grass, camera, and what the air carries: seeds, birds, a blanket |
+| `Daylight.swift` | Day and night as they are outside, from the clock and the time zone alone. Nobody is asked where they are |
+| `Bed.swift` | What one hears, made of numbers |
+| `Frame.swift` | What passes to the graphics card: `Picture`, a list of what is to be drawn, and `Hour`, all colors of the hour |
+| `Morrow/Look.h`, `Shaders.metal`, `Renderer.swift` | The look, and how a `Picture` is drawn |
+| `Morrow/Creature.metal`, `CreatureRenderer.swift` | Whoever lives there, drawn from what `Beasts` hands over. How to call it is at the top of the Swift file |
+| `Morrow/Bodies.swift` | Puts bodies, shells and flowers of the game into memory once, and hands them to `CreatureRenderer` |
+| `Morrow/Stills.swift`, `Core/.../Gifts.swift` | Pictures of somebody, or of something one can give, on a clear ground: for pages, hand and widget |
+| `Morrow/Game.swift`, `StageView.swift` | The screen's life: fingers in, requests out, a picture sixty times a second |
+| `Morrow/Sound.swift` | Brings that to the loudspeaker, and what a hand feels to the hand |
+| `Morrow/MorrowApp.swift`, `Hand.swift`, `Ink.swift` | The words in the sky, the leaf with what there is to give, naming, type and color |
+| `Friends/`, `Morrow/Visit*.swift`, `Core/.../Beside.swift` | **A friend's visit:** how two phones meet and agree, and how it is seen. [Friends/README.md](Friends/README.md) |
+| `Morrow/Pages.swift`, `Ground.swift` | The quiet pages in the ground, and what they are built of. The model is `wild/pages/DESIGN.md` of the web version |
+| `tools/skin.mjs`, `tools/soft/` | The same for creatures, and the app's renderer on a PC without a Mac |
+| `Beginning.swift`, `Resources/beginnings.json` in `Core` | The first minute in each country: where the egg lies, how one sees it, what is said, where half its shell goes, what stays after a goodbye |
+| `Remains.swift` in `Core` | What comes up where somebody lay: in each country something else, always in their colors |
+| `tools/beginnings.mjs` | Draws all of that, and one sheet of it |
+| `store/listing.md` | What stands in the App Store, and what has to be true for it |
+| `../tools/ios/icon.py` | Draws the icon: day, dark, tinted. The owner has chosen it |
 | `tools/web.mjs` | Takes data and numbers from the web version, and compares pictures with it |
 
-XcodeGen and not a project written by hand: nobody here has a Mac to open one with, and 20 lines can be read and reviewed.
+**Whoever lives there is real:** `Lived` in `app/Life/InGame`, a life by the rules of the ontology. `app/Life/README.md` says how, and how to watch two weeks of one on a PC.
 
-**On GitHub** (there is no Mac here). `ios.yml` has to be on `main` as well, or GitHub doesn't offer to start it:
+**Somebody stands in** only for pictures and tests: `StandIn` in `Core/Sources/MorrowStandIn`, with a made-up life. The app has that file in the simulator alone. `App.xcconfig`
+leaves it out of what is built for a phone, and the workflow looks into the finished app, whether there is a life in it and nobody made up, before it sends anything.
+
+**On a visit nobody stands in on a phone either.** Life can't give away genes yet and has no mind for guests, so a friend can be called only in the simulator
+(`VisitLife.own` in `Morrow/Visiting.swift`). On a phone the page of the family doesn't offer it until app/Life fills that.
+
+**A small stack.** Everything beside the main thread has 512 KB on a phone, and when they are full the app is gone without a word. Windows and Linux give more, so it
+never shows there. What is large is a class (`Plan`, `Grown`, `Outer`) or lies in a list of one (`@Boxed`), and `StackTests.swift` measures what growing a body, living
+three days ahead and drawing take in a debug build: less than 320 KB each.
+
+**One trap.** No type of our own is called `ID`, here or in `app/Life`, `app/Beasts` and `app/Friends`: inside everything `Identifiable`, `ID` already means the
+type of *its* id. Debug builds compile each file apart, and so one file took a request to be 32 bytes long and the next one 40. Nothing complained; ids
+were cut in half, and a cuddle became a tumble. Numbers of beings and things are an `EntityID`.
+
+**Saved** is soon after anything was asked for, once a minute, and when the app goes away: `Application Support/Saves`. What was asked for and not
+done yet goes along. Whoever changes how a save is written raises `Save.version`, and adds one of the new ones to the test `olderOnesOpen`.
+
+**On GitHub** (there is no Mac here):
 
     gh workflow run ios.yml --ref app                    # tests, builds, starts it in the simulator: pictures in the artifact "pictures"
     gh workflow run ios.yml --ref app -f upload=true     # sends it to TestFlight
 
-**Here:** `swift test --package-path app/Core`, on any system with Swift 6. `app-core.yml` does that on Linux after each change to it.
+**Here:** `swift test --package-path app/Core`, on any system with Swift 6.
 
-**Does it still look the same?** The app draws five moments of the web version with the same seed, hour and second (launch argument
-`-moments`). They have the names of `golden.mjs`, but no creature stands in them yet. So compare them with the web version without its creature:
+**Does it still look the same?** The app draws three moments of Wind country in the web version, and some of every other country (see below), with the same seed, hour and second (launch argument
+`-moments`). They have the names of `golden.mjs`, but no creature stands in them yet. So they are compared with the web version without its
+creature:
 
     gh run download <id> -n pictures -D pictures
     node app/tools/web.mjs against <folder of the web version> pictures/moments
 
-Under 1% of pixels may be off, and under 400 within an area. Wind country's grass may come to a little more along its edges, because an iPhone
-samples them at other points. `off-*.png` shows where.
+That forgives a pixel of edge, because every graphics card samples edges at other points, and nothing else. What counts and how much of it may be is
+at the top of `web.mjs`. `off-*.png` shows where. The pictures of the web version are kept in `tools/moments`: there the camera follows the
+creature, so its moments change whenever somebody changes a creature. `node app/tools/web.mjs data <folder>` renews colors, moments, their
+pictures and the numbers of the tests, all together.
 
-**When the web version changes:** `node app/tools/web.mjs data <folder>` writes the colors, the moments and the numbers of the tests anew.
+**Whoever lives there** is compared the same way, by 24 scenes in `tools/creatures.json`. The workflow gives them to the simulator (`-creatures`), and
+they come back in the folder `creatures` of the same artifact:
 
-**Left out on purpose,** until they are needed: creatures, weather, rings on the water, seeds, birds, the cloth, and on the heath everything but
-ground, hills and sky.
+    node app/tools/skin.mjs against pictures/creatures       # LOOKS is the folder of the web version, if it isn't ../morrow-game-looks
 
-**What is measured.** GPU time is `gpuEndTime - gpuStartTime` of one command buffer that holds all passes. iOS runs the graphics chip slower when
-there is little to do, so a light picture can look more expensive than it is. Whether frames came in time is taken from when they were
-really shown (`presentedTime`). The simulator says nothing about either.
+It counts once more only where somebody can be seen: under 0.7 % beyond an edge, and at most one square of 24 by 24 pixels. Where the web version has no such
+scene (`alive-*`, `hatch-*`, `flowers`), the picture is compared with this PC.
+
+**Without a Mac.** `tools/soft` has a module named Metal for Windows, and a rasterizer with four samples a pixel. So `Renderer.swift`, `CreatureRenderer.swift` and all
+`.metal` files run here as they are, every country included:
+
+    $env:SWIFT = '<toolchain>\usr\bin'; $env:SDKROOT = '<...>\Windows.sdk'     # Swift 6.4 from swift.org; its clang is used as well
+    node app/tools/soft/soft.mjs build                       # does everything compile?
+    node app/tools/skin.mjs draw wind-pip                    # draws and compares; beside-*.png in <temp>/skin shows web, app and where they differ
+    node app/tools/skin.mjs things                           # eggs, hatching, flowers, gifts, portraits
+    node app/tools/game.mjs <folder> known:touch evening~0.5 starving:give egg@marsh   # the game itself in any moment, without words, in two seconds
+    node app/tools/game.mjs <folder> life 14 5               # two weeks of a real life with somebody who plays, in one minute
+
+It can't say how fast anything is, whether Apple's compiler takes every line, or which functions an older chip lacks: for that there is Apple's feature table.
+
+**Before every hand-over:** `node app/tools/check/check.mjs`. It reads all screens and the widget with the real compiler, as for a phone and as for the simulator, against
+stand-ins for Apple's modules. With `--quick` it takes some seconds. What the app uses anew of Apple's has to be added to the stand-ins.
+
+"23180 times four neighbors didn't ask the same, last in skin" is meant to be: at the rim of a face (see `near_head`). In another shader it is a mistake.
+
+**Outside of the game.** When somebody leaves, the app lets a copy of life go on for three days (`Keeper.ahead`) and puts down one small file with what the widget
+shows from hour to hour, and a picture for each thing in it (`Outside.swift`, `Outward.swift`). `Widget/` only reads that. Out of the same days come the
+notifications: only what can't wait, never at night, and never to fetch anybody back. All names that Apple has to know are in `App.xcconfig`. A build for
+TestFlight needs a second profile, in the secret `IOS_PROFILE_WIDGET_BASE64`, and the app group in both.
+
+**The first start** asks one question: whether lives end here. The answer decides which world life begins with (`calm` in `ontology/samples/directions`).
+
+Other launch arguments for pictures: `-country marsh`, `-outside` (the widgets), `-hour .5`, `-do call,touch,give`, `-page days`, `-deep 600` (how far down), `-words`, and
+`-as egg`: somebody at another moment (`StandIn(now:as:)` has all of them). They only work in the simulator. With one of them nothing is read from what was saved, and
+nothing written. `-visit romp` stands still at a moment of a friend's visit; all of them are in `Rehearsal.swift`. `node app/tools/visit.mjs` draws the same on a PC, without words.
+
+**A country is a file of its own.** Only Wind country came before that, and is in `Place.swift`; every other one is asked for by its id and
+brings all it needs, and nothing else knows of it:
+
+| Where | What |
+| --- | --- |
+| `Core/Sources/MorrowCore/Countries/<Name>.swift` | Its land, plants, places, and what happens there: a `Scenery`, which answers to fear and to its word |
+| `Resources/country-<id>.json`, `moments-<id>.json` | Colors by the hour, its word, its lines; its moments. Written by `tools/countries.mjs` |
+| `Morrow/Countries/<Name>.metal` | How its own things look. What it is told besides the frame is one struct, in Swift and in Metal alike |
+| `Countries.all` in `Kit/Setting.swift` | One line |
+| `Core/Sources/MorrowCore/Kit`, `Morrow/Kit` | What several share: plants of any shape (`Growth`), still water that mirrors (`Pond`), lights with a will and motes (`Lights`), birds far off (`Flock`), solids to put things together from (`Solids`), ground that remembers who has been there (`Sheet`), and `Scenes`, which draws all of it |
+
+A piece of a country names the functions that draw it, so the renderer needs no new case. `CountriesTests.swift` tests each country there is by itself.
+
+    node app/tools/countries.mjs data <folder of the web version> marsh       # its data, numbers and pictures
+    node app/tools/countries.mjs against <folder of the web version> pictures/moments marsh
+
+Both work on a PC without a Mac, too, with `SWIFT` and `SDKROOT` as below:
+
+    node app/tools/moments.mjs marsh --near                  # its moments, drawn and compared here; off-*.png and beside-*.png in <temp>/moments
+    node app/tools/lives.mjs marsh                           # how it lives: its word, somebody afraid, drinking, its places; one strip in <temp>/lives
+
+What a country may say besides what it looks like (`Scenery` in `Kit/Setting.swift`): `spot`, where one of its places is now, if it moves, as the glade goes
+along with the light; `washes`, where tracks go sooner, as under the sea; `mirrors`, how high its mirror lies, if that changes; `drawing`, new lines on its
+ground. And it may `hear` what life says of it, a signal of the ontology from 0 to 1: `world.hear("Signal_Tide", 0.4)` puts the sea between low and high water, and
+`Signal_WarmRain` lets it rain. What it does while somebody holds an egg (`Around.cradle`) and as one hatches (`born`, which is its word if it says nothing else) is its own, too. `Drawn.white` is how much snow lies on whoever is there. `far` in its `Setting` says how
+far off things still throw shadows: then the country's shadow map has a second, wide half, and no shader has to ask for it. Under a roof of leaves
+(`Frame.shaft`, `Frame.roof`) no sun comes down but through holes, and distance turns into the color of leaves, for every surface alike.
+
+A country can also have things of its own that a finger may touch (`under` and `touch` in its `Scenery`: a flower shuts, a stone gets warm), something worth a
+line just now (`news`), and an `echo`: a second `Figure` by the same maker, which does everything later and is of stone (`Kit/Echo.swift`).
+
+**When the phone gets warm** or saves its battery, `Pace.swift` takes away pixels first and then pictures a second. Nobody is told.
+
+**Letters:** Fraunces, under the SIL Open Font License (`Morrow/Fonts/OFL.txt`), cut by `tools/ios/fonts.py`.

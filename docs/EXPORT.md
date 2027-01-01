@@ -59,7 +59,7 @@ enum Test: Decodable {
 }
 ```
 
-- `Factor` is one of `ExpectationFactor`, `HowWellFactor`, `QuantityFactor`
+- `Factor` is one of `ExpectationFactor`, `HowWellFactor`, `NewnessFactor`, `QuantityFactor`
 - `Occasion` is one of `Anniversary`, `DateOfYear`
 - `PartTest` is one of `DirectionTest`, `ItselfTest`, `MeasureTest`, `RegionTest`
 - `Reckoning` is one of `Age`, `BetweenTwo`, `BodyMeasure`, `GroupSize`, `HeadCount`, `Ratio`, `ShareGot`
@@ -83,7 +83,7 @@ In brackets: the unit of a number, or what an `ID` names. What each means is in 
 
 ### Definitions
 
-- **ActionDefinition**: `id` ID, `answeredWithinSeconds` Int? (Seconds), `appeal` [Pull], `bond` BondTurn?, `contest` Contest?, `declinedWhen` [Test], `dullsNoticing` Double (Level), `durationScaledBy` [Factor], `during` LifePhase, `effort` Double (Weight), `effortScaledBy` [Factor], `emergency` Bool, `emits` [Emission], `endsWhen` [Test], `exclusive` Bool, `hopes` [Hope], `involves` [RoleBesidesDoer], `keptFor` String?, `leavesOpen` Double? (Level), `longestSeconds` Int (Seconds), `makes` [Making], `moves` Move?, `needsAffordance` [ID] (AffordanceDefinition), `notWithin` Int? (Count), `occupiesOther` Bool, `onlyWhen` [Test], `otherIs` [OtherKind], `performedBy` Performer, `placeNeedsAffordance` [ID] (AffordanceDefinition), `shortestSeconds` Int (Seconds), `staysInside` Bool, `summary` String, `toolNeedsAffordance` [ID] (AffordanceDefinition)
+- **ActionDefinition**: `id` ID, `answeredWithinSeconds` Int? (Seconds), `appeal` [Pull], `bond` BondTurn?, `breedsCustoms` Bool, `contest` Contest?, `declinedWhen` [Test], `dullsNoticing` Double (Level), `durationScaledBy` [Factor], `during` LifePhase, `effort` Double (Weight), `effortScaledBy` [Factor], `emergency` Bool, `emits` [Emission], `endsWhen` [Test], `exclusive` Bool, `hopes` [Hope], `involves` [RoleBesidesDoer], `keptFor` String?, `leavesOpen` Double? (Level), `longestSeconds` Int (Seconds), `makes` [Making], `moves` Move?, `needsAffordance` [ID] (AffordanceDefinition), `notWithin` Int? (Count), `occupiesOther` Bool, `onlyWhen` [Test], `otherIs` [OtherKind], `paysOffWithinSeconds` Int? (Seconds), `performedBy` Performer, `placeNeedsAffordance` [ID] (AffordanceDefinition), `shortestSeconds` Int (Seconds), `staysInside` Bool, `summary` String, `toolNeedsAffordance` [ID] (AffordanceDefinition)
 - **AffordanceDefinition**: `id` ID, `keptFor` String?, `summary` String
 - **AllocationDefinition**: `id` ID, `furtherShare` Double? (Level), `keptFor` String?, `rulesOut` [ID] (CircumstanceDefinition), `sharedAmong` ID? (ReadingDefinition), `summary` String, `uses` [GrowthUse]
 - **BlockDefinition**: `id` ID, `keptFor` String?, `knownSince` Int (Count), `scaffoldExpression` ScaffoldExpression?, `summary` String
@@ -96,7 +96,7 @@ In brackets: the unit of a number, or what an `ID` names. What each means is in 
 - **ExpressionDefinition**: `id` ID, `gesture` Gesture, `inverted` Bool, `keptFor` String?, `region` ID? (RegionDefinition), `shows` ID (Showable), `summary` String, `where` [PartTest]
 - **GeneDefinition**: `id` ID, `combining` Combining, `geneExpression` GeneExpression, `keptFor` String?, `knownSince` Int (Count), `summary` String, `unmatched` Unmatched
 - **GrowthChannelDefinition**: `id` ID, `developsDuring` ID (WindowDefinition), `goesRound` Bool, `halfLifeHours` Double (Hours), `joinsAt` Double? (Level), `keptFor` String?, `knownSince` Int (Count), `primitive` Primitive, `startingLevel` Double (Level), `summary` String
-- **HappeningDefinition**: `id` ID, `chancePerHour` Double? (Probability), `comesOn` Occasion?, `emits` [Emission], `keptFor` String?, `longestSeconds` Int (Seconds), `makes` [Making], `onlyWhen` [Test], `reaches` Reach, `shortestSeconds` Int (Seconds), `summary` String
+- **HappeningDefinition**: `id` ID, `breedsCustoms` Bool, `chancePerHour` Double? (Probability), `comesOn` Occasion?, `emits` [Emission], `keptFor` String?, `longestSeconds` Int (Seconds), `makes` [Making], `onlyWhen` [Test], `reaches` Reach, `shortestSeconds` Int (Seconds), `summary` String
 - **HomeKindDefinition**: `id` ID, `callsUp` ID? (ActionDefinition), `callsUpWord` String?, `eggLiesIn` ID? (PlaceKindDefinition), `emits` [Emission], `keptFor` String?, `mostInWorld` Int (Count), `opensPassages` [OpeningPassage], `opensWith` [ID] (PlaceKindDefinition), `policy` ID (HomePolicyDefinition), `summary` String
 - **HomePolicyDefinition**: `id` ID, `admitWhen` [Test], `keptFor` String?, `summary` String
 - **IllnessDefinition**: `id` ID, `clearsWhen` [Test], `during` LifePhase, `emits` [Emission], `fatalAfterHours` Double? (Hours), `keptFor` String?, `relievedBy` [ID] (ActionDefinition), `rescueHours` Double? (Hours), `setsInWhen` [Test], `summary` String, `warningSign` [ID] (WarningSignDefinition), `withheld` [ID] (ActionDefinition)
@@ -113,13 +113,13 @@ In brackets: the unit of a number, or what an `ID` names. What each means is in 
 - **SignalDefinition**: `id` ID, `keptFor` String?, `makesUpForHours` Double? (Hours), `summary` String
 - **SpeciesDefinition**: `id` ID, `bodyLimits` BodyLimits?, `core` ID? (CoreDefinition), `foundAtDay` Double (Days), `foundsWith` [FoundingBlock], `hatchesWhen` [Test], `keptFor` String?, `knownSince` Int (Count), `startsWith` [StartingState], `summary` String, `temper` ID? (TemperDefinition), `travelScaledBy` [Factor]
 - **StateDefinition**: `id` ID, `describes` Described, `during` LifePhase, `halfLifeHours` Double? (Hours), `keptFor` String?, `onlyIfNamed` Bool, `playerSees` String?, `restingLevel` Double? (Level), `startingLevel` Double (Level), `summary` String, `visible` Bool
-- **TemperDefinition**: `id` ID, `boredom` Pull, `boredomHalfLifeHours` Double (Hours), `boredomStep` Double (Level), `caution` Pull, `curiosity` Pull, `keptFor` String?, `noise` Pull, `summary` String
+- **TemperDefinition**: `id` ID, `boredom` Pull, `boredomHalfLifeHours` Double (Hours), `boredomStep` Double (Level), `caution` Pull, `comingLastsSeconds` Int (Seconds), `contentForHours` Double (Hours), `curiosity` Pull, `custom` Pull, `customStep` Double (Level), `customWithinSeconds` Int (Seconds), `halfKnownAfterHours` Double (Hours), `keptFor` String?, `kindsKnownShare` Double (Level), `newAgainHalfLifeDays` Double (Days), `noise` Pull, `summary` String, `visitHalfLifeDays` Double (Days), `visitStep` Double (Level), `watchedKnownShare` Double (Level)
 - **ThingKindDefinition**: `id` ID, `emits` [Emission], `goneWhen` [Test], `keptFor` String?, `letsThroughScaledBy` [Factor], `offersAffordance` [ID] (AffordanceDefinition), `startsWith` [StartingState], `summary` String
 - **TimescaleDefinition**: `id` ID, `keptFor` String?, `lastsSeconds` Int (Seconds), `summary` String
 - **TraitDefinition**: `id` ID, `aspect` Aspect, `developsDuring` ID (WindowDefinition), `halfLifeHours` Double? (Hours), `keptFor` String?, `playerSees` String?, `playerSeesHigh` String?, `playerSeesLow` String?, `restingLevel` Double? (Level), `startingLevel` Double (Level), `summary` String
 - **WarningSignDefinition**: `id` ID, `keptFor` String?, `playerHint` String, `playerSees` String?, `summary` String
 - **WindowDefinition**: `id` ID, `afterClosing` AfterClosing, `closesAtDay` Double? (Days), `countsFrom` AgeStart, `keptFor` String?, `opensAtDay` Double (Days), `plasticityAfterClosing` Double? (Level), `plasticityCurve` PlasticityCurve, `summary` String
-- **WorldRulesDefinition**: `id` ID, `bondsKeptDays` Double (Days), `experiencesKeptHours` Double (Hours), `firstExperiencesKept` Int (Count), `happeningChanceEverySeconds` Int (Seconds), `impressionsKept` Int (Count), `inputsKeptHours` Double (Hours), `intentSettlesAfterSeconds` Int (Seconds), `keptFor` String?, `longestStepSeconds` Int (Seconds), `longestTrustedAbsence` Double (Hours), `occurrencesKeptHours` Double (Hours), `partnersAtOnce` Int (Count), `retryAfterSeconds` Int (Seconds), `sharedExperiencesKept` Int (Count), `sightingsKept` Int (Count), `summary` String, `travelSeconds` Int (Seconds)
+- **WorldRulesDefinition**: `id` ID, `acquaintancesKept` Int (Count), `bondsKeptDays` Double (Days), `experiencesKeptHours` Double (Hours), `firstExperiencesKept` Int (Count), `happeningChanceEverySeconds` Int (Seconds), `impressionsKept` Int (Count), `inputsKeptHours` Double (Hours), `intentSettlesAfterSeconds` Int (Seconds), `keptFor` String?, `longestStepSeconds` Int (Seconds), `longestTrustedAbsence` Double (Hours), `occurrencesKeptHours` Double (Hours), `partnersAtOnce` Int (Count), `retryAfterSeconds` Int (Seconds), `sharedExperiencesKept` Int (Count), `sightingsKept` Int (Count), `summary` String, `travelSeconds` Int (Seconds)
 
 ### Parts
 
@@ -133,7 +133,7 @@ In brackets: the unit of a number, or what an `ID` names. What each means is in 
 - **Contest**: `luck` Double (Level), `mostRivals` Int (Count), `scaledBy` [Factor]
 - **CoreRegion**: `along` Double (Level), `around` Double (Turn), `leaning` Double (Level), `region` ID (RegionDefinition), `takesParts` Bool, `turned` Double (Turn)
 - **DateOfYear**: `onDate` String
-- **Delay**: `creditHalfLifeHours` Double (Hours), `hours` Double (Hours), `scaledBy` [Factor], `signal` ID? (SignalDefinition), `uneventful` Double (Evidence)
+- **Delay**: `creditHalfLifeHours` Double (Hours), `hours` Double (Hours), `inVain` Double (Evidence), `scaledBy` [Factor], `signal` ID? (SignalDefinition), `uneventful` Double (Evidence)
 - **DirectionTest**: `wentToward` ID (DirectionDefinition)
 - **Emission**: `afterSeconds` Int? (Seconds), `level` Double (Level), `onlyWhen` [Test], `scaledBy` [Factor], `signal` ID (SignalDefinition), `to` Audience
 - **ExpectationFactor**: `about` Role, `curve` Curve, `expects` ID (DimensionDefinition), `firsthand` Bool, `inverted` Bool, `side` Side
@@ -152,6 +152,7 @@ In brackets: the unit of a number, or what an `ID` names. What each means is in 
 - **MeasureTest**: `atLeast` Double? (Expectation), `below` Double? (Expectation), `channel` ID (GrowthChannelDefinition)
 - **MoreLife**: `moreDays` Double (Days), `scaledBy` [Factor]
 - **Move**: `at` Moment, `what` Movement
+- **NewnessFactor**: `curve` Curve, `inverted` Bool, `newness` Role
 - **NoneOfTest**: `noneOf` [SimpleTest]
 - **OpeningPassage**: `oneEnd` ID (PlaceKindDefinition), `otherEnd` ID (PlaceKindDefinition), `passageKind` ID (PassageKindDefinition)
 - **Pull**: `scaledBy` [Factor], `weight` Double (Weight)
@@ -201,5 +202,5 @@ In brackets: the unit of a number, or what an `ID` names. What each means is in 
 - **Side**: `Bad`, `Good`
 - **Surroundings**: `Home`, `Place`, `Thing`
 - **SystemStatus**: `Active`, `Planned`
-- **Tie**: `Apart`, `Known`, `Partners`
+- **Tie**: `Apart`, `Awaited`, `Known`, `Partners`
 - **Unmatched**: `AgainstNothing`, `Alone`

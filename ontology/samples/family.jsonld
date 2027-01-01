@@ -19,7 +19,8 @@
     {
       "@id": "life:Influence_CrowdingOnStress", "@type": "InfluenceDefinition",
       "summary": "A crowd at home wears on it. One for each place lives in peace, and two for each are too many.",
-      "cause": "life:Reading_Crowding", "effect": "life:State_Stress", "strength": 0.21, "strengthPer": "life:Timescale_Hour", "responseCurve": "Steep"
+      "cause": "life:Reading_Crowding", "effect": "life:State_Stress", "strength": 0.21, "strengthPer": "life:Timescale_Hour", "responseCurve": "Steep",
+      "onlyWhen": [{ "quantity": "life:Reading_Crowding", "atLeast": 0.6 }]
     },
     {
       "@id": "life:Reading_Crowding", "@type": "ReadingDefinition",
@@ -39,13 +40,14 @@
     {
       "@id": "life:Action_Romp", "@type": "ActionDefinition",
       "summary": "Two pets chase each other, at home or on a visit. Whoever has been hurt by the other won't. The better it is played, the more fun it is.",
-      "performedBy": "Creature", "involves": "Other", "otherIs": ["Hatched", "Guest"], "shortestSeconds": 60, "longestSeconds": 900, "occupiesOther": true, "effort": 0.1,
+      "performedBy": "Creature", "involves": "Other", "otherIs": ["Hatched", "Guest"], "shortestSeconds": 60, "longestSeconds": 900, "occupiesOther": true, "effort": 1.2, "effortScaledBy": [{ "quantity": "life:State_Verve", "curve": "Saturating", "inverted": true }],
       "declinedWhen": [{ "expects": "life:Dimension_Comforting", "about": "Doer", "below": -0.4 }],
+      "durationScaledBy": [{ "quantity": "life:State_Verve", "curve": "Saturating" }],
       "emits": [
         { "signal": "life:Signal_Exertion", "level": 0.4, "to": "Doer" },
         { "signal": "life:Signal_Exertion", "level": 0.4, "to": "Other" },
-        { "signal": "life:Signal_Novelty", "level": 1, "to": "Doer", "scaledBy": [{ "howWellOr": 0.6 }] },
-        { "signal": "life:Signal_Novelty", "level": 1, "to": "Other", "scaledBy": [{ "howWellOr": 0.6 }] },
+        { "signal": "life:Signal_Frolic", "level": 1, "to": "Doer", "scaledBy": [{ "howWellOr": 0.6 }] },
+        { "signal": "life:Signal_Frolic", "level": 1, "to": "Other", "scaledBy": [{ "howWellOr": 0.6 }] },
         { "signal": "life:Signal_Company", "level": 0.5, "to": "Doer" },
         { "signal": "life:Signal_Company", "level": 0.5, "to": "Other" }
       ],
@@ -56,13 +58,14 @@
       "@id": "life:Action_ChaseTogether", "@type": "ActionDefinition",
       "summary": "Two pets chase something that rolls, at home or on a visit, whoever's it is. Whoever has been hurt by the other won't.",
       "performedBy": "Creature", "involves": ["Other", "Thing"], "otherIs": ["Hatched", "Guest"], "needsAffordance": "life:Affordance_Rollable",
-      "shortestSeconds": 60, "longestSeconds": 900, "occupiesOther": true, "effort": 0.1,
+      "shortestSeconds": 60, "longestSeconds": 900, "occupiesOther": true, "effort": 1.2, "effortScaledBy": [{ "quantity": "life:State_Verve", "curve": "Saturating", "inverted": true }],
       "declinedWhen": [{ "expects": "life:Dimension_Comforting", "about": "Doer", "below": -0.4 }],
+      "durationScaledBy": [{ "quantity": "life:State_Verve", "curve": "Saturating" }],
       "emits": [
         { "signal": "life:Signal_Exertion", "level": 0.4, "to": "Doer" },
         { "signal": "life:Signal_Exertion", "level": 0.4, "to": "Other" },
-        { "signal": "life:Signal_Novelty", "level": 1, "to": "Doer", "scaledBy": [{ "howWellOr": 0.6 }] },
-        { "signal": "life:Signal_Novelty", "level": 1, "to": "Other", "scaledBy": [{ "howWellOr": 0.6 }] },
+        { "signal": "life:Signal_Frolic", "level": 1, "to": "Doer", "scaledBy": [{ "howWellOr": 0.6 }] },
+        { "signal": "life:Signal_Frolic", "level": 1, "to": "Other", "scaledBy": [{ "howWellOr": 0.6 }] },
         { "signal": "life:Signal_Company", "level": 0.3, "to": "Doer" },
         { "signal": "life:Signal_Company", "level": 0.3, "to": "Other" },
         { "signal": "life:Signal_RoughPlay", "level": 1, "to": "Thing" }
@@ -72,7 +75,7 @@
     {
       "@id": "life:Action_Race", "@type": "ActionDefinition",
       "summary": "Pets run to the end and back, at home or on a visit. The stronger and fresher does better, and so does one whose player cheers it on at the right moments. But not always.",
-      "performedBy": "Creature", "involves": "Other", "otherIs": ["Hatched", "Guest"], "shortestSeconds": 20, "longestSeconds": 90, "occupiesOther": true, "effort": 0.1,
+      "performedBy": "Creature", "involves": "Other", "otherIs": ["Hatched", "Guest"], "shortestSeconds": 20, "longestSeconds": 90, "occupiesOther": true, "effort": 1.2, "effortScaledBy": [{ "quantity": "life:State_Verve", "curve": "Saturating", "inverted": true }],
       "contest": {
         "mostRivals": 6, "luck": 0.3,
         "scaledBy": [
@@ -81,6 +84,7 @@
         ]
       },
       "declinedWhen": [{ "expects": "life:Dimension_Comforting", "about": "Doer", "below": -0.4 }],
+      "durationScaledBy": [{ "quantity": "life:State_Verve", "curve": "Saturating" }],
       "emits": [
         { "signal": "life:Signal_Exertion", "level": 0.8, "to": "Doer" },
         { "signal": "life:Signal_Exertion", "level": 0.8, "to": "Other" },
@@ -189,20 +193,20 @@
     {
       "@id": "life:Action_DressWounds", "@type": "ActionDefinition",
       "summary": "Somebody cleans and dresses its wounds. The dressing works for the next eight hours.",
-      "performedBy": "Caretaker", "involves": "Other", "otherIs": "Hatched", "emergency": true, "shortestSeconds": 30, "longestSeconds": 120, "occupiesOther": true,
+      "performedBy": "Caretaker", "involves": "Other", "otherIs": "Hatched", "emergency": true, "shortestSeconds": 10, "longestSeconds": 30, "occupiesOther": true,
       "emits": [{ "signal": "life:Signal_WoundCare", "level": 1, "to": "Other", "afterSeconds": 28800 }]
     },
     {
-      "@id": "life:Action_SpoonFeed", "@type": "ActionDefinition",
-      "summary": "Somebody feeds it broth from a spoon, sip by sip. There is always some.",
-      "performedBy": "Caretaker", "involves": "Other", "otherIs": "Hatched", "emergency": true, "shortestSeconds": 60, "longestSeconds": 240, "occupiesOther": true,
-      "emits": [{ "signal": "life:Signal_Nourishment", "level": 0.4, "to": "Other" }, { "signal": "life:Signal_Company", "level": 0.1, "to": "Other" }]
+      "@id": "life:Action_SpoonFeed", "@type": "ActionDefinition", "breedsCustoms": true,
+      "summary": "Somebody feeds it broth from a spoon, a few sips. There is always some, and that little is enough for half a day.",
+      "performedBy": "Caretaker", "involves": "Other", "otherIs": "Hatched", "emergency": true, "shortestSeconds": 10, "longestSeconds": 20, "occupiesOther": true,
+      "emits": [{ "signal": "life:Signal_Nourishment", "level": 1, "to": "Other" }, { "signal": "life:Signal_Company", "level": 0.6, "to": "Other" }]
     },
     {
       "@id": "life:Action_HoldClose", "@type": "ActionDefinition",
-      "summary": "Somebody warms it against their own body.",
-      "performedBy": "Caretaker", "involves": "Other", "otherIs": "Hatched", "emergency": true, "shortestSeconds": 300, "longestSeconds": 1800, "occupiesOther": true,
-      "emits": [{ "signal": "life:Signal_Cover", "level": 0.9, "to": "Other" }]
+      "summary": "Somebody warms it against their own body, until that goes on by itself. It stays warm from it for another half hour.",
+      "performedBy": "Caretaker", "involves": "Other", "otherIs": "Hatched", "emergency": true, "shortestSeconds": 20, "longestSeconds": 45, "occupiesOther": true,
+      "emits": [{ "signal": "life:Signal_Cover", "level": 0.9, "to": "Other", "afterSeconds": 1800 }]
     }
   ]
 }

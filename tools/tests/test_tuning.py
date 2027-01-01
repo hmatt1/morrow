@@ -38,8 +38,12 @@ FREE = """
     halfLifeHours plasticityAfterClosing strength fatalAfterHours leavesOpen effort dullsNoticing evidenceForHalf
     fadesHalfLifeDays kindShare lastingShare watchingShare boredomStep boredomHalfLifeHours weight howMany hours creditHalfLifeHours
     uneventful additionsPerPassing founderMean founderSpread joinsAt leaningCounts mutationChance mutationSize
-    foundAtDay furtherShare whenNone notWithin mostInWorld leaning turned rolled answeredWithinSeconds
-    luck mostRivals everyMonths everyHours makesUpForHours fullLifeDays moreDays nearDays partnersAtOnce bondsKeptDays easesHalfLifeDays
+    acquaintancesKept halfKnownAfterHours newAgainHalfLifeDays kindsKnownShare watchedKnownShare visitStep visitHalfLifeDays
+    customStep customWithinSeconds
+    comingLastsSeconds contentForHours inVain foundAtDay furtherShare whenNone notWithin mostInWorld leaning turned rolled
+    answeredWithinSeconds paysOffWithinSeconds luck mostRivals everyMonths everyHours
+    makesUpForHours fullLifeDays moreDays nearDays partnersAtOnce
+    bondsKeptDays easesHalfLifeDays
 """.split()
 
 # What can't be scaled one way, and why. The first two are a rule of the game. Where eyes sit and how wide they begin is a

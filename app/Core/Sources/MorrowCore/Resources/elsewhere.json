@@ -1,0 +1,142 @@
+[
+ {
+  "id": "wind",
+  "name": "Wind country",
+  "line": "Grass, and far too much sky.",
+  "colors": {
+   "sky": "#7fcfcb",
+   "low": "#d3ead0",
+   "far": "#b5dfd2",
+   "ground": "#e2d568",
+   "ground2": "#5ba27b",
+   "disc": "#fffbe6",
+   "cloud": "#fff6dc"
+  }
+ },
+ {
+  "id": "tide",
+  "name": "Tidelands",
+  "line": "The floor of the sea, lent out twice a day.",
+  "colors": {
+   "sky": "#86bcd2",
+   "low": "#fdebd0",
+   "far": "#dfe0d6",
+   "ground": "#f4d3a0",
+   "ground2": "#b88aa0",
+   "disc": "#fffbe6",
+   "cloud": "#fff6e4"
+  }
+ },
+ {
+  "id": "marsh",
+  "name": "Lantern marsh",
+  "line": "Black water, and lights that come to whoever is alone.",
+  "colors": {
+   "sky": "#54305f",
+   "low": "#ffcb8f",
+   "far": "#c05f7c",
+   "ground": "#7c4a5e",
+   "ground2": "#35233f",
+   "disc": "#fff0c4",
+   "cloud": "#ffd9a8"
+  }
+ },
+ {
+  "id": "canyon",
+  "name": "Red canyon",
+  "line": "Whatever you say here, somebody says it again.",
+  "colors": {
+   "sky": "#1d7f93",
+   "low": "#f6e3b4",
+   "far": "#eeb493",
+   "ground": "#ffc98a",
+   "ground2": "#a2527a",
+   "disc": "#fffbe6",
+   "cloud": "#fff1d2"
+  }
+ },
+ {
+  "id": "snow",
+  "name": "Snow country",
+  "line": "Everybody leaves a line. Then it snows.",
+  "colors": {
+   "sky": "#0d1c40",
+   "low": "#226072",
+   "far": "#1d4668",
+   "ground": "#a9d2dc",
+   "ground2": "#2c5688",
+   "disc": "#fff0c0",
+   "cloud": "#bcd8e0"
+  }
+ },
+ {
+  "id": "wood",
+  "name": "Giant wood",
+  "line": "One shaft of light, and somebody who wants it.",
+  "colors": {
+   "sky": "#8fc18d",
+   "low": "#e8ee9f",
+   "far": "#a9cf9a",
+   "ground": "#d3dc62",
+   "ground2": "#2c6b58",
+   "disc": "#fff8d0",
+   "cloud": "#fff3c0"
+  }
+ },
+ {
+  "id": "heath",
+  "name": "Ember heath",
+  "line": "Black ground that is still warm in places.",
+  "colors": {
+   "sky": "#17132a",
+   "low": "#96455a",
+   "far": "#6b4064",
+   "ground": "#3f3357",
+   "ground2": "#161122",
+   "disc": "#ffe3c0",
+   "cloud": "#4a3760"
+  }
+ },
+ {
+  "id": "rain",
+  "name": "Rain terraces",
+  "line": "A hill cut into steps, and sky on every one.",
+  "colors": {
+   "sky": "#a9a8d6",
+   "low": "#fdf0d0",
+   "far": "#d5d6e0",
+   "ground": "#d9dd72",
+   "ground2": "#5e9a78",
+   "disc": "#fffbe6",
+   "cloud": "#fff6e4"
+  }
+ },
+ {
+  "id": "bones",
+  "name": "Bone desert",
+  "line": "Something enormous lay down here. It is still somewhere about.",
+  "colors": {
+   "sky": "#10143a",
+   "low": "#3c5780",
+   "far": "#2b3c6a",
+   "ground": "#7f93c0",
+   "ground2": "#262c60",
+   "disc": "#fff3d0",
+   "cloud": "#cfd8ea"
+  }
+ },
+ {
+  "id": "high",
+  "name": "High meadow",
+  "line": "Flowers, and then nothing for a long way down.",
+  "colors": {
+   "sky": "#4b94d0",
+   "low": "#dcefe6",
+   "far": "#bcdcea",
+   "ground": "#b6d45a",
+   "ground2": "#3f8f78",
+   "disc": "#fffdee",
+   "cloud": "#fffdf2"
+  }
+ }
+]

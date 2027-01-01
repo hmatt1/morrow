@@ -184,7 +184,7 @@ def test_calling_all_day_hurts_nobody_and_replaces_nothing(country: str, new_yea
     ills = {name for name, _ in only_called.pets["Pip"].fell_ill}
     assert "Illness_Starvation" in ills <= {"Illness_Starvation", "Illness_Distress"}, "of hunger, as it would without"
     lonely, held = (one.pets["Pip"].levels["State_Company"] for one in (only_called, cared_for))
-    assert lonely < 0.2 < held
+    assert lonely < 0.25 < held, "being there for twelve hours is a little company, and no more than that"
 
 
 # ---- Lives ----

@@ -2,7 +2,7 @@
 //
 // Buffers: 0 corners, 1 the frame, 2 plants or clouds, 3 what is different from call to call.
 // Textures: 0 noise, 1 land (height and slopes), 2 tracks (pressed, worn), 3 shadow of the country, 4 shadow of who lives there, 5 and 6 the
-// heath's cracks and plates.
+// heath's cracks and plates (Countries/Heath.metal).
 // Nothing uses discard: an iPhone finds out by itself what is in front, and discard would spoil that. Only clouds say their own depth.
 #include "Look.h"
 
@@ -23,51 +23,8 @@ fragment half4 wind_ground(OnLand in [[stage_in]], constant Frame &f [[buffer(1)
     a = mix(mix(a, r, tick), r, near); b = mix(mix(b, r2, tick), r2, near);
     half3 earth = mix(half3(0.62h, 0.5h, 0.16h), half3(0.13h, 0.33h, 0.3h), dim), earth2 = mix(half3(0.13h, 0.33h, 0.2h), half3(0.02h, 0.09h, 0.1h), dim);
     half e = half(min(1.0f, step(0.42f + 0.25f * soft(noise, p.xz * 5.0f), worn) + step(p.y, -1.35f + 0.16f * soft(noise, p.xz * 2.0f))));
-    a = mix(a, earth, e); b = mix(b, earth2, e);
+    a = mix(a, earth, e); b = mix(b, earth2, e); half hand = half(step(0.34f, finger_on(f, p.xz, 1.5f) - 0.14f * soft(noise, p.xz * 9.0f))); a = mix(a, mix(r, r2, 0.72h), hand); b = mix(b, r2 * 0.6h, hand); // one sees down between the blades
     float t = tone(f, noise, shade, own, p, n, mix(0.3f, 0.1f, f.hour.dim_moon_heat.y));
-    return done(away(f, lamps(f, mix(b, a, half(t)), p, n), p));
-}
-
-/// How far to the nearest crack, and the plate's own chance: baked, and worked out exactly close to a crack, where the map alone makes beads.
-inline float2 crack_at(texture2d<float> plates, float2 p, float2 baked) {
-    if (baked.x > 0.25f) return baked;
-    float2 g = (p / 60.0f + 0.5f) * 26.0f, r[9], m = 0.0f; int2 b = int2(floor(g)); float l = 9.0f, id = 0.0f, d = 9.0f;
-    for (int i = 0; i < 9; i++) {
-        int2 c = b + int2(i % 3 - 1, i / 3 - 1), w = ((c % 26) + 26) % 26; float4 t = plates.read(uint2(w), 0);
-        r[i] = t.xy + float2(c - w) - g; float q = dot(r[i], r[i]); if (q < l) { l = q; m = r[i]; id = t.z; }
-    }
-    for (int i = 0; i < 9; i++) { float2 v = r[i] - m; if (dot(v, v) > 1e-5f) d = min(d, dot(0.5f * (m + r[i]), normalize(v))); }
-    return float2(d * (60.0f / 26.0f), id);
-}
-/// How much the ground glows at a place.
-inline float heat(constant Frame &f, texture2d<float> noise, float2 p) {
-    float time = f.eye_time.w, glow = f.hour.dim_moon_heat.z, n = soft(noise, p * 0.33f + float2(time * 0.03f, 7.0f)) * 0.7f + soft(noise, p * 0.9f - float2(3.0f, time * 0.05f)) * 0.3f;
-    float h = glow * ramp(0.5f, 0.74f, n) * 0.9f;
-    for (int i = 0; i < 5; i++) { float4 s = f.warm[i]; if (s.w < 0.02f) continue; float2 v = p - s.xy; h += glow * s.w * 1.1f * exp(-dot(v, v) / (s.z * s.z * 3.4f)); }
-    for (int i = 0; i < 2; i++) { float4 w = f.wave[i]; if (w.w < 0.02f) continue; float d = (length(p - w.xy) - w.z) / 1.1f; h += w.w * exp(-d * d * (d > 0.0f ? 3.0f : 0.6f)); }
-    float own = ramp(f.calm.z + 0.5f, f.calm.z, length(p - f.calm.xy)); return mix(h, own * max(h, 0.56f), f.calm.w);
-}
-
-fragment half4 heath_ground(OnLand in [[stage_in]], constant Frame &f [[buffer(1)]], texture2d<float> noise [[texture(0)]], depth2d<float> shade [[texture(3)]],
-                            depth2d<float> own [[texture(4)]], texture2d<float> cracks [[texture(5)]], texture2d<float> plates [[texture(6)]]) {
-    constexpr sampler far_off(filter::linear, mip_filter::linear, address::repeat, max_anisotropy(4));
-    float3 p = in.at, n = normalize(in.normal); float2 q = p.xz, qx = dfdx(q), qy = dfdy(q); float d = length(p - f.eye_time.xyz);
-    float2 k = crack_at(plates, q, cracks.sample(far_off, q / 60.0f + 0.5f).xy); half s = half(step(0.55f, k.y));
-    half3 a = mix(color(f.hour.ground), color(f.hour.root), s), b = mix(color(f.hour.ground2), color(f.hour.root2), s), ember = color(f.hour.ember), st = color(f.hour.stone), st2 = color(f.hour.stone2);
-    float dc = k.x + 0.012f * (soft(noise, q * 5.0f) - 0.5f), h = heat(f, noise, q);
-    for (int i = 0; i < 5; i++) { // flat stones to sleep on. What fwidth would say is worked out by hand, since it isn't defined inside a branch
-        float4 S = f.warm[i]; float2 v = q - S.xy; float r = length(v); if (r > S.z + 0.295f) continue;
-        float l = r + 0.09f * (soft(noise, q * 2.2f + float(i) * 5.0f) - 0.5f); if (l >= S.z + 0.25f) continue;
-        v /= max(r, 1e-4f);
-        float w = (abs(dot(v, qx)) + abs(dot(v, qy))) * 0.75f + 1e-4f, on = ramp(-w, w, S.z - l), hot = on * S.w * ramp(-w, w, l - S.z * 0.74f);
-        dc = mix(min(dc, l - S.z), 9.0f, on); h = max(h, S.w * 1.3f);
-        a = mix(mix(a, st, half(on)), mix(st, ember, 0.55h), half(hot)); b = mix(mix(b, st2, half(on)), mix(st2, ember, 0.55h), half(hot));
-    }
-    float wide = (0.009f + 0.0021f * min(d, 16.0f)) * (1.0f + 1.15f * min(h, 1.3f)) + d * 0.0003f; half rim = half(edge(wide * (1.0f + 0.75f * h) - dc) * step(0.12f, h));
-    a = mix(a, mix(a, ember, 0.42h), rim); b = mix(b, mix(b, ember, 0.36h), rim);
-    half in_crack = half(edge(wide - dc)); half3 fire = mix(color(f.hour.crack), ember, half(ramp(0.1f, 0.34f, h)));
-    fire = mix(fire, color(f.hour.gold), half(edge(wide * 0.5f - dc) * ramp(0.5f, 0.62f, h))); a = mix(a, fire, in_crack); b = mix(b, fire, in_crack);
-    float t = tone(f, noise, shade, own, p, n, 0.16f);
     return done(away(f, lamps(f, mix(b, a, half(t)), p, n), p));
 }
 
@@ -92,14 +49,15 @@ inline float3 crown_at(constant Frame &f, Corner c) {
     return p + float3(c.normal) * 0.13f * sin(q.x * 2.1f + q.z) * sin(q.y * 2.9f + q.x) * sin(q.z * 2.3f);
 }
 inline float3 turned(float4 q, float3 v) { float3 t = 2.0f * cross(q.xyz, v); return v + q.w * t + cross(q.xyz, t); }
-inline float3 ball_at(constant Frame &f, Corner c) { return turned(f.ball_turn, float3(c.at)) * f.ball.w + f.ball.xyz; }
+/// Things that move. slot: which of the frame's props it is.
+inline float3 prop_at(constant Frame &f, uint slot, Corner c) { return turned(f.prop_turn[slot], float3(c.at)) * f.prop[slot].w + f.prop[slot].xyz; }
 
 vertex OnPaper paper_corner(const device Corner *corners [[buffer(0)]], constant Frame &f [[buffer(1)]], uint id [[vertex_id]]) { return paper_at(f, corners[id], float3(corners[id].at)); }
 vertex OnPaper crown_corner(const device Corner *corners [[buffer(0)]], constant Frame &f [[buffer(1)]], uint id [[vertex_id]]) { return paper_at(f, corners[id], crown_at(f, corners[id])); }
 
 /// at: where the edge between the tones lies on the form.
 inline half4 paper_color(constant Frame &f, texture2d<float> noise, depth2d<float> shade, depth2d<float> own, float3 p, float3 n, half3 a, half3 b, float at) {
-    float t = tone(f, noise, shade, own, p, n, at); return done(away(f, lamps(f, night(f, mix(b, a, half(t)), t), p, n), p));
+    float t = tone(f, noise, shade, own, p, n, at); return done(away(f, noise, lamps(f, noise, night(f, mix(b, a, half(t)), t), p, n), p));
 }
 fragment half4 paper(OnPaper in [[stage_in]], constant Frame &f [[buffer(1)]], texture2d<float> noise [[texture(0)]], depth2d<float> shade [[texture(3)]], depth2d<float> own [[texture(4)]]) {
     return paper_color(f, noise, shade, own, in.at, normalize(in.normal), in.lit, in.dim, 0.1f);
@@ -108,20 +66,55 @@ fragment half4 crown(OnPaper in [[stage_in]], constant Frame &f [[buffer(1)]], t
     return paper_color(f, noise, shade, own, in.at, normalize(in.normal), in.lit, in.dim, 0.12f);
 }
 
+vertex OnPaper prop_corner(const device Corner *corners [[buffer(0)]], constant Frame &f [[buffer(1)]], constant uint &slot [[buffer(3)]], uint id [[vertex_id]]) {
+    Corner c = corners[id]; OnPaper o = paper_at(f, c, prop_at(f, slot, c)); o.normal = turned(f.prop_turn[slot], float3(c.normal)); return o;
+}
+
 struct OnBall { float4 position [[position]]; float3 at, normal; float high; };
-vertex OnBall ball_corner(const device Corner *corners [[buffer(0)]], constant Frame &f [[buffer(1)]], uint id [[vertex_id]]) {
-    Corner c = corners[id]; OnBall o; o.at = ball_at(f, c); o.normal = turned(f.ball_turn, float3(c.normal)); o.high = float3(c.at).y; o.position = f.to_picture * float4(o.at, 1.0f); return o;
+vertex OnBall ball_corner(const device Corner *corners [[buffer(0)]], constant Frame &f [[buffer(1)]], constant uint &slot [[buffer(3)]], uint id [[vertex_id]]) {
+    Corner c = corners[id]; OnBall o; o.at = prop_at(f, slot, c); o.normal = turned(f.prop_turn[slot], float3(c.normal)); o.high = float3(c.at).y; o.position = f.to_picture * float4(o.at, 1.0f); return o;
 }
 fragment half4 ball(OnBall in [[stage_in]], constant Frame &f [[buffer(1)]], texture2d<float> noise [[texture(0)]], depth2d<float> shade [[texture(3)]], depth2d<float> own [[texture(4)]]) {
     half s = half(step(0.32f, abs(in.high)));
     return paper_color(f, noise, shade, own, in.at, normalize(in.normal), mix(half3(1.0h, 0.92h, 0.74h), half3(0.95h, 0.45h, 0.1h), s), mix(half3(0.8h, 0.45h, 0.37h), half3(0.6h, 0.16h, 0.13h), s), 0.12f);
 }
 
+// A blanket, hung out to air. In place of a color each corner says where on the cloth it is.
+
+struct OnCloth { float4 position [[position]]; float3 at, normal; float2 u; };
+vertex OnCloth cloth_corner(const device Corner *corners [[buffer(0)]], constant Frame &f [[buffer(1)]], uint id [[vertex_id]]) {
+    Corner c = corners[id]; OnCloth o; o.at = float3(c.at); o.normal = float3(c.normal); o.u = float3(c.lit).xy; o.position = f.to_picture * float4(o.at, 1.0f); return o;
+}
+fragment half4 cloth(OnCloth in [[stage_in]], bool front [[front_facing]], constant Frame &f [[buffer(1)]], texture2d<float> noise [[texture(0)]], depth2d<float> shade [[texture(3)]], depth2d<float> own [[texture(4)]]) {
+    float3 n = normalize(in.normal); if (!front) n = -n;
+    half s = half(step(0.5f, fract(in.u.y * 4.0f + 0.25f))); half3 a = mix(half3(1.0h, 0.92h, 0.74h), half3(0.76h, 0.045h, 0.13h), s), b = mix(half3(0.8h, 0.45h, 0.37h), half3(0.35h, 0.014h, 0.1h), s);
+    if (abs(in.u.x - 0.5f) > 0.455f || abs(in.u.y - 0.5f) > 0.455f) { a = half3(0.95h, 0.62h, 0.16h); b = half3(0.62h, 0.25h, 0.13h); }
+    return paper_color(f, noise, shade, own, in.at, n, a, b, -0.05f);
+}
+
+// What the air carries: dots that go with the wind, and a few birds of two folds.
+
+struct InAir { float4 position [[position]]; float3 at; };
+/// seeds: where, and how large.
+vertex InAir seed_corner(const device Corner *corners [[buffer(0)]], constant Frame &f [[buffer(1)]], const device float4 *seeds [[buffer(2)]], uint id [[vertex_id]], uint i [[instance_id]]) {
+    InAir o; o.at = float3(corners[id].at) * seeds[i].w + seeds[i].xyz; o.position = f.to_picture * float4(o.at, 1.0f); return o;
+}
+fragment half4 seed(InAir in [[stage_in]], constant Frame &f [[buffer(1)]]) { return done(away(f, color(f.hour.cloud), in.at)); }
+/// birds: three rows each. Where, and how far its wings are open; its turn; how large, which one, and how much it beats them.
+vertex InAir bird_corner(const device Corner *corners [[buffer(0)]], constant Frame &f [[buffer(1)]], const device float4 *birds [[buffer(2)]], uint id [[vertex_id]], uint i [[instance_id]]) {
+    float4 a = birds[i * 3], q = birds[i * 3 + 1], b = birds[i * 3 + 2]; float3 p = float3(corners[id].at);
+    p.y += abs(p.x) * (0.55f * sin(f.eye_time.w * (11.0f + b.y) + b.y * 3.0f) + 0.15f) * b.z; p = p * float3(a.w, 1.0f, 1.0f) * b.x;
+    InAir o; o.at = turned(q, p) + a.xyz; o.position = f.to_picture * float4(o.at, 1.0f); return o;
+}
+fragment half4 bird(InAir in [[stage_in]], constant Frame &f [[buffer(1)]]) { return done(color(f.hour.root2) * 0.42h); }
+
 // Shadows: the same corners, no color.
 
+/// A cloth that somebody has or that lies there, for the small map. Its corners are new in every picture.
+vertex float4 cloth_shadow(const device Corner *corners [[buffer(0)]], constant Frame &f [[buffer(1)]], uint id [[vertex_id]]) { return f.to_own * float4(float3(corners[id].at), 1.0f); }
 vertex float4 paper_shadow(const device Corner *corners [[buffer(0)]], constant Frame &f [[buffer(1)]], uint id [[vertex_id]]) { return f.to_shade * float4(float3(corners[id].at), 1.0f); }
 vertex float4 crown_shadow(const device Corner *corners [[buffer(0)]], constant Frame &f [[buffer(1)]], uint id [[vertex_id]]) { return f.to_shade * float4(crown_at(f, corners[id]), 1.0f); }
-vertex float4 ball_shadow(const device Corner *corners [[buffer(0)]], constant Frame &f [[buffer(1)]], uint id [[vertex_id]]) { return f.to_own * float4(ball_at(f, corners[id]), 1.0f); }
+vertex float4 prop_shadow(const device Corner *corners [[buffer(0)]], constant Frame &f [[buffer(1)]], constant uint &slot [[buffer(3)]], uint id [[vertex_id]]) { return f.to_own * float4(prop_at(f, slot, corners[id]), 1.0f); }
 
 // Still water, in two tones, with the wind drawn on it. The ground hides what of it lies under the land.
 
@@ -131,6 +124,13 @@ fragment half4 water(OnLand in [[stage_in]], constant Frame &f [[buffer(1)]], te
     float light = max(step(0.64f, w), step(deep, 0.02f + 0.012f * sin(f.eye_time.w * 1.6f + p.x * 2.0f)));
     half3 c = mix(color(f.hour.water), color(f.hour.water2), half(light)); float3 v = reflect(normalize(p - f.eye_time.xyz), float3(0.0f, 1.0f, 0.0f));
     c = mix(c, color(f.hour.disc), half(step(0.975f - 0.03f * w, dot(v, f.sun.xyz)) * step(0.45f, w)));
+    float far = length(p - f.eye_time.xyz), ring = 0.0f;
+    for (int i = 0; i < 10; i++) { // two rings that widen and get thinner, wherever something has touched it
+        float4 R = f.ring[i]; if (R.z > 2.6f || R.w < 0.01f) continue;
+        float l = length(p.xz - R.xy), quick = sqrt(R.w), wide = (0.02f + 0.018f * R.w) * (1.0f + far * 0.035f);
+        ring = max(ring, max(step(abs(l - R.z * 0.62f * quick), wide * max(0.0f, 1.0f - R.z / 2.6f)), step(abs(l - R.z * 0.36f * quick), wide * 0.7f * max(0.0f, 1.0f - R.z / 1.7f))));
+    }
+    c = mix(c, color(f.hour.water2), half(ring));
     return done(away(f, lamps(f, c, p, float3(0.0f, 1.0f, 0.0f)), p));
 }
 
@@ -145,6 +145,7 @@ vertex OnPlant grass_corner(const device float4 *shape [[buffer(0)]], constant F
     float4 L = land.sample(once, uv, level(0.0f)), T = tracks.sample(once, uv, level(0.0f)); float3 root = float3(q.x, L.x, q.y);
     // Short on paths, where somebody has just walked, and by the water.
     float s = 0.52f * plant.w * (1.0f - 0.84f * T.y) * (1.0f - 0.66f * T.x) * ramp(-1.62f, -1.42f, L.x) * mix(0.32f, 1.0f, ramp(-1.35f, -0.35f, L.x)) * (0.75f + 0.6f * soft(noise, q * 0.13f));
+    float3 hand = finger_at(f, q); float2 w = wind_at(f, q) + hand.xy; s *= 1.0f - 0.6f * hand.z;
     s *= mix(0.2f, 1.0f, ramp(1.0f, 4.0f, length(q - f.eye_time.xz))); // nothing right before the lens
     float4 who = f.seen;
     if (who.w > 0.0f) { // it lies down before whoever is looked at
@@ -152,7 +153,6 @@ vertex OnPlant grass_corner(const device float4 *shape [[buffer(0)]], constant F
         s *= 1.0f - (0.8f * min(who.w, 1.0f) + 0.17f * saturate(who.w - 1.0f)) * ramp(-0.35f, 0.25f, al) * ramp(who.z * 6.0f, who.z * 1.8f, al) * ramp(who.z * 1.6f + al * 0.12f, who.z * 0.8f, of);
     }
     float a = plant.z * 6.283f, c = cos(a), n = sin(a); float3 p = corner.xyz * s; p = float3(p.x * c + p.z * n, p.y, p.z * c - p.x * n);
-    float2 w = wind_at(f, q);
     OnPlant o; o.at = bend(f, root, p, corner.w, w, 1.15f); o.position = f.to_picture * float4(o.at, 1.0f); o.high = corner.w; o.windy = length(w);
     o.normal = normalize(float3(-L.y, 1.0f, -L.z)); o.own_chance = fract(plant.z * 7.13f); o.clouded = cloudy(f, noise, q); return o;
 }
@@ -177,7 +177,7 @@ fragment half4 sky(InSky in [[stage_in]], constant Frame &f [[buffer(1)]]) {
     half3 c = color(f.hour.sky), disc = color(f.hour.disc);
     c = mix(c, color(f.hour.high), half(ramp(band * 1.76f + a, band * 1.76f - a, y))); c = mix(c, color(f.hour.mid), half(ramp(band + a, band - a, y)));
     c = mix(c, color(f.hour.low), half(ramp(band * 0.44f + a, band * 0.44f - a, y)));
-    float s = acos(clamp(dot(v, f.sun.xyz), -1.0f, 1.0f)), e = fwidth(s), R = mix(0.055f, 0.068f, f.hour.dim_moon_heat.y) * f.band_disc_pale_go.y;
+    float s = acos(clamp(dot(v, f.sun.xyz), -1.0f, 1.0f)), e = min(fwidth(s), 0.01f), R = mix(0.055f, 0.068f, f.hour.dim_moon_heat.y) * f.band_disc_pale_go.y;
     c = mix(c, mix(c, disc, 0.16h), half(ramp(R * 1.7f + e, R * 1.7f - e, s))); c = mix(c, disc, half(ramp(R + e, R - e, s)));
     float dark = ramp(0.45f, 0.8f, f.hour.dim_moon_heat.x);
     if (dark > 0.0f) {

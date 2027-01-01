@@ -1,0 +1,69 @@
+# What lives there
+
+Connected to real life: what `Seen` says is there appears in the country, and whoever lives there goes to it.
+
+| Who | Does what |
+| --- | --- |
+| `Encounter.tell` | passes all of `Seen` to `World.tell`. After nobody has looked for a while nothing arrives: it is there |
+| `World.tell` | keeps what is at a place of this country (life tells of all ten at once), and says each signal and its level by `hear`, to the weather and to the country. What is over is said once more, as 0 |
+| `Encounter.beside`, `stuff` | whoever does something with such a thing goes to it, from the bank and not with its back to us. Then it acts with the very thing (`Beasts/DRAWING.md`): `Action_Eat` bites into it, and `Action_ChaseOff` creeps up, leaps, looks under itself and then after it. With the leap the animal is gone (`World.leap(at:)`), and when it sits again it all begins anew |
+| `World.thing(id)` | where a thing is now, as a `Laid`, for whoever acts with it |
+| `State_Intact` | how much of it is left |
+
+What the countries listen to: the marsh `Signal_Fireflies`, the canyon `Signal_Echo`, the heath `Signal_Heat`, the wood `Signal_Sunshaft`, the high meadow `Signal_Cloud`, the desert `Signal_WarmRain` and `Signal_SkyLights`, and as before the tide `Signal_Tide` and the terraces `Signal_WarmRain`.
+
+`Dwelling.of(country)` is the list for a country, `Place.there()` makes it something to draw, `There` lets it live, `Weather` is rain, snow and gusts. What can come where is from the ontology (`there.json`, by `tools/there.mjs`), and a test holds the two together.
+
+## Stands
+
+| Country | What comes |
+| --- | --- |
+| Wind | butterfly, minnow, berries, nest |
+| Tide | crab, minnow, mussels, nest |
+| Marsh | butterfly, minnow, bird, seeds, nest |
+| Canyon | minnow, lizard, thorn fruit, nest |
+| Snow | minnow, bird, seeds, nest |
+| Wood | minnow, bird, seeds, nest |
+| Heath | butterfly, minnow, berries, nest |
+| Rain | minnow, bird, seeds, nest |
+| Bones | minnow, lizard, thorn fruit, desert flower, nest |
+| High | butterfly, minnow, berries, nest |
+
+Weather for the eight without their own: it falls (Wind, Tide, Marsh), dries up on its way (Canyon), drips from the leaves (Wood), steams (Heath), is seen from above (High), or is only dry thunder (Bones). Snow lies in Wind and Marsh.
+
+An apple, a cheese, a brush and a cardboard box that life speaks of are real things in `Encounter.things`, in every country. The box is as large as whoever lives there needs it, and so is a nest (`Visit.fits`), which lies beside or behind them. Neither a box nor a nest nor what lies there is put where rock hides it, and the camera looks for a side from which neither rock nor box is before the creature (`Hidden.swift`).
+
+Rain, snow and thunder are heard: one list for each country in `Sounds/Skies.swift`, over what is heard there anyway. Who sings falls silent in the rain.
+
+**Taken out**, because it couldn't be made out: what a gust takes along in Tide, Canyon, Wood, Bones and High. Wind, Marsh and Heath have theirs.
+
+## A finger on the land
+
+`Encounter.finger(at:)` is all there is to call: where a finger is in the picture (0 to 1 from its left and its top), with every touch; `nil` when it is gone. If it comes down on somebody, on the ball or in the sky, nothing comes of it here. Else the land answers in the next step, whatever `Hands` makes of the same finger and whatever life says later.
+
+| Part | What it does |
+| --- | --- |
+| `World.meets` | where the finger meets the land or the water. As long as it doesn't move it stays on its place, also when the picture goes along with somebody |
+| `Finger` (Kit/Finger.swift) | the places it has been at, a ring that runs outward from where it came down, and what flies up. Plants part at once, stay so for a second and close within another |
+| `finger_at` in Look.h | bends everything that is drawn with `sprout`, the grass and the rice. Outside of a circle round the finger it costs one comparison a corner |
+| `finger_on` in Look.h | how much it lies on the ground itself: dark between the blades, wet in the marsh, a print in moss, warmth that comes up through the heath's cracks |
+| `Scenery.ring`, `Scenery.line` | water touched at a place, and a line drawn: each country knows where its water is, and snow keeps the line. In Tide, Bones and Canyon it is pressed into `Tracks` |
+| `Turf.of(country)` | what flies up there, and which sound it has (Sounds/Fingers.swift) |
+| `World.fingered` | where it is, or was up to 2.2 s ago: whoever lives there looks there, before life says anything |
+
+## Open
+
+
+- On the heath one stone always glows, also while life gives no `Signal_Heat`. What life says only makes the warmth go on to another one. That is meant to be so, and the light in the wood is the same.
+- There is no line for rain or thunder.
+- The finger's shaders have been compiled and drawn on a PC only. What they cost on a phone isn't known.
+- Nobody has looked at any of it moving, on a Mac, or on a phone.
+
+## What it costs
+
+Counted in the PC's renderer at 1179 by 2556, everything that can come at once with a nest, and a thunderstorm:
+
+- At most 9,500 triangles in the picture (the heath, whose steam is balls) and 3,200 in the small shadow map. Wind country alone draws 203,000 in all passes.
+- At most 0.04 of a picture in shaded pixels, and 0.16 with twelve nests round somebody. Wind country alone shades 1.9.
+- In triangles and shaded pixels nothing that lives there, no weather and nothing that happens lifts a country above Wind country. The high meadow and the wood shade more than it on any day (2.2 and 2.3). The risen cloud hides more than it costs (2.2 pictures before, 1.2 with it), and the desert in the rain is at 1.8.
+- 0.04 ms more on a PC's processor for a step and a picture at the most. While the sky turns dark a single picture took 0.6 ms at the worst, and 0.3 without weather. These are not a phone's, and lightning by itself wasn't timed.

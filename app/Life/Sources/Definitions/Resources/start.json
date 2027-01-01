@@ -1,0 +1,8 @@
+{
+ "species": "Species_Morrow",
+ "things": [
+  "ThingKind_Ball",
+  "ThingKind_Blanket",
+  "ThingKind_CardboardBox"
+ ]
+}

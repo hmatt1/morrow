@@ -1,0 +1,216 @@
+{
+ "id": "snow",
+ "name": "Snow country",
+ "word": {
+  "says": "Sky",
+  "aloud": "Pass a hand over the sky",
+  "act": "Action_StirTheSky"
+ },
+ "lines": {
+  "": [
+   "breathes. One can see it",
+   "listens to nothing at all"
+  ],
+  "Action_Wander": [
+   "leaves a line. Only one like it"
+  ],
+  "Action_Investigate": [
+   "has found somebody else’s line"
+  ],
+  "Action_Paddle": [
+   "drinks from under the winter"
+  ],
+  "Action_Sleep": [
+   "sleeps in a hole its own size"
+  ],
+  "Action_RunToMeet": [
+   "came straight to you. Look at the line"
+  ],
+  "Action_ComeWhenCalled": [
+   "came straight to you. Look at the line"
+  ],
+  "Action_Hop": [
+   "has spoiled the snow. All of it"
+  ],
+  "Action_Hide": [
+   "holds its breath"
+  ],
+  "WarningSign_Cowering": [
+   "holds its breath"
+  ],
+  "Happening_SkyLights": [
+   "answers",
+   "says something to the sky. The sky heard"
+  ]
+ },
+ "hours": [
+  {
+   "colors": {
+    "sky": "#6fb4d6",
+    "high": "#9fd0de",
+    "mid": "#cfe6df",
+    "low": "#fdf0cf",
+    "far": "#a9d0ea",
+    "cloud": "#fffaf0",
+    "cloud2": "#a9c4ea",
+    "ground": "#fff8e8",
+    "ground2": "#9cbcec",
+    "print": "#5479c8",
+    "fir": "#2f7a78",
+    "fir2": "#1c4468",
+    "bark": "#a8604e",
+    "bark2": "#5c3352",
+    "rock": "#8a87a8",
+    "rock2": "#4a5688",
+    "ice": "#7cc4cf",
+    "ice2": "#4b8fb8",
+    "crack": "#d8f2ee",
+    "peak": "#fff3dc",
+    "peak2": "#86acde",
+    "straw": "#e8a94e",
+    "straw2": "#a8605e",
+    "flash": "#ffd98a",
+    "root": "#fff8e8",
+    "root2": "#9cbcec",
+    "disc": "#fffdf0",
+    "water": "#1d4a6e",
+    "water2": "#8ccbd6",
+    "puff": "#ffffff",
+    "puff2": "#a9c8f2",
+    "flake": "#ffffff",
+    "song": "#ffffff",
+    "lit": "#8ff0b8",
+    "lit2": "#3fae9a",
+    "lit3": "#2a6a88",
+    "veil": "#a8c4e0"
+   },
+   "numbers": {
+    "dim": 0,
+    "moon": 0,
+    "edge": 0.24,
+    "lights": 0,
+    "answer": 0,
+    "heard": 0,
+    "fall": 0,
+    "gray": 0
+   }
+  },
+  {
+   "colors": {
+    "sky": "#6c8ac8",
+    "high": "#9c92c8",
+    "mid": "#f0a3a0",
+    "low": "#ffe0a0",
+    "far": "#a79cc4",
+    "cloud": "#ffe3c0",
+    "cloud2": "#8a78b8",
+    "ground": "#ffcba4",
+    "ground2": "#6473c0",
+    "print": "#3d4894",
+    "fir": "#3a5c8a",
+    "fir2": "#2a2f66",
+    "bark": "#c05a58",
+    "bark2": "#4a2a5a",
+    "rock": "#a07a9a",
+    "rock2": "#3f3f7c",
+    "ice": "#8fa0d0",
+    "ice2": "#4a5ca6",
+    "crack": "#ffe0c0",
+    "peak": "#ffb793",
+    "peak2": "#7378bd",
+    "straw": "#ff9a52",
+    "straw2": "#7a3a66",
+    "flash": "#ffd08a",
+    "root": "#ffcba4",
+    "root2": "#6473c0",
+    "disc": "#fff0c4",
+    "water": "#232e68",
+    "water2": "#f0a8a0",
+    "puff": "#fff0d8",
+    "puff2": "#e8a8b0",
+    "flake": "#fff0e0",
+    "song": "#ffffff",
+    "lit": "#8ff0b8",
+    "lit2": "#3fae9a",
+    "lit3": "#3a5a90",
+    "veil": "#c0a0c0"
+   },
+   "numbers": {
+    "dim": 0.4,
+    "moon": 0.3,
+    "edge": 0.13,
+    "lights": 0,
+    "answer": 0,
+    "heard": 0,
+    "fall": 0,
+    "gray": 0
+   }
+  },
+  {
+   "colors": {
+    "sky": "#0d1c40",
+    "high": "#102a52",
+    "mid": "#163f62",
+    "low": "#226072",
+    "far": "#1d4668",
+    "cloud": "#bcd8e0",
+    "cloud2": "#2b5078",
+    "ground": "#a9d2dc",
+    "ground2": "#2c5688",
+    "print": "#1c3c6c",
+    "fir": "#1f5266",
+    "fir2": "#0e2344",
+    "bark": "#3a4470",
+    "bark2": "#161c3e",
+    "rock": "#3c5a80",
+    "rock2": "#16294e",
+    "ice": "#2a6484",
+    "ice2": "#123a5e",
+    "crack": "#8fd0d0",
+    "peak": "#7fb4c6",
+    "peak2": "#21486e",
+    "straw": "#5a7c94",
+    "straw2": "#1c365c",
+    "flash": "#b8e0d8",
+    "root": "#a9d2dc",
+    "root2": "#2c5688",
+    "disc": "#fff0c0",
+    "water": "#07142e",
+    "water2": "#5fa8b0",
+    "puff": "#e6f6ee",
+    "puff2": "#7fb0c4",
+    "flake": "#e6f6f0",
+    "song": "#ffffff",
+    "lit": "#a8f5b4",
+    "lit2": "#2a9488",
+    "lit3": "#175a72",
+    "veil": "#8fb9d8"
+   },
+   "numbers": {
+    "dim": 1,
+    "moon": 1,
+    "edge": 0.3,
+    "lights": 1,
+    "answer": 0,
+    "heard": 0,
+    "fall": 0,
+    "gray": 0
+   }
+  }
+ ],
+ "air": [15, 0.006, 6],
+ "cloudy": 0,
+ "lamps": false,
+ "wind": {
+  "angle": 0.4,
+  "strength": 0.09,
+  "speed": 1,
+  "scale": 0.12
+ },
+ "sun": [
+  [-0.78, 0.46, 0.4],
+  [-0.88, 0.25, 0.3],
+  [-0.72, 0.44, -0.56]
+ ],
+ "shade": [0, 0]
+}

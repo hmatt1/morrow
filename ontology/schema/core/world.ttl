@@ -80,7 +80,7 @@ life:participants a owl:ObjectProperty ;
     rdfs:comment "Who and what is involved." .
 
 life:action a owl:ObjectProperty ;
-    rdfs:domain [ a owl:Class ; owl:unionOf ( life:AfterEffect life:Intent life:Activity life:Act life:Trace ) ] ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:AfterEffect life:Intent life:Activity life:Act life:Trace life:Custom ) ] ;
     rdfs:range life:ActionDefinition ;
     rdfs:comment "The action it is about. An intent without one only wants to stop what its agent is doing. A trace has it when it is of an answer to a sign: that is what the credit goes to, also once the activity is over and forgotten." .
 
@@ -103,7 +103,7 @@ life:endSecond a owl:DatatypeProperty ;
     rdfs:comment "When it is due to end. That makes a boundary." .
 
 life:lastSecond a owl:DatatypeProperty ;
-    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Impression life:Trace life:Sighting ) ] ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Impression life:Trace life:Sighting life:Acquaintance life:VisitHour ) ] ;
     rdfs:range xsd:integer ;
     life:unit life:Seconds ; life:moreMeans "less has faded or changed since" ;
     rdfs:comment "When it last changed or was last noticed. What fades has faded since." .
@@ -259,7 +259,7 @@ life:Agent a owl:Class ;
 
 life:Caretaker a owl:Class ;
     rdfs:subClassOf life:Agent , life:Cue ;
-    rdfs:comment "A player, as the creatures know them: somebody who watches, comes near and comes to be trusted or not. They don't have to live there. Always in the world, wherever the app put them, whether or not the app is open." .
+    rdfs:comment "A player, as the creatures know them: somebody who watches, comes near and comes to be trusted or not. They don't have to live there. They come and go, and that they do are inputs like all others. While they are gone they are nowhere, and still known, missed or awaited." .
 
 life:Thing a owl:Class ;
     rdfs:subClassOf life:Entity , life:Cue , life:Source , life:Receiver , life:Something ;
@@ -534,7 +534,19 @@ life:whereabouts a owl:ObjectProperty ;
     life:optional true ;
     rdfs:domain life:Whereabouts ;
     rdfs:range life:Location ;
-    rdfs:comment "In a place, inside a thing, or held by an agent, with no loops. What is inside or held is also in the place that holds it all. Only a Gone thing is nowhere. Before anybody or anything goes, whoever and whatever is in it or held by it gets out into that place, so nobody is ever left nowhere." .
+    rdfs:comment "In a place, inside a thing, or held by an agent, with no loops. What is inside or held is also in the place that holds it all. Only a Gone thing is nowhere, and a caretaker who has gone. Before anybody or anything goes, whoever and whatever is in it or held by it gets out into that place, so nobody is ever left nowhere." .
+
+life:Presence a owl:Class ;
+    rdfs:subClassOf life:Component ;
+    life:ownedBy life:Caretaker ;
+    rdfs:comment "Whether a caretaker is there." .
+
+life:cameSecond a owl:DatatypeProperty ;
+    life:optional true ;
+    rdfs:domain life:Presence ;
+    rdfs:range xsd:integer ;
+    life:unit life:Seconds ; life:moreMeans "they came later" ;
+    rdfs:comment "Since when they have been there. Missing while they are gone." .
 
 life:Gone a owl:Class ;
     rdfs:subClassOf life:Component ;

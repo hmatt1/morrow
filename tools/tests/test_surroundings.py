@@ -499,7 +499,7 @@ def test_a_pet_that_goes_in_when_it_is_cold_gets_through_the_winter() -> None:
         inside += cold
         room.place = "PlaceKind_SnowHollow" if cold else "PlaceKind_Snowfield"
         if hour % 12 == 1:
-            room.do("SpoonFeed", "Owner", 2 * MINUTE, other="Pip")
+            room.do("SpoonFeed", "Owner", real().entry("Action_SpoonFeed")["longestSeconds"], other="Pip")
         room.rest(room.now + HOUR)
     assert 10 < inside < 24 * 6 and "Illness_Hypothermia" not in dict(pip.fell_ill)
     left_out = Room(o, now=7 * HOUR, place="PlaceKind_Snowfield", new_year=14)
@@ -612,7 +612,7 @@ def test_two_stormy_weeks_hurt_nobody_who_is_looked_after(home: str, new_year: f
     for name, nerves in (("Pip", 0.5), ("Moss", 1.0)):
         there.join(name, 0, StressReactivity=nerves)
     worst_weather(there, 14)
-    acts = (("SpoonFeed", 1.5), ("Cuddle", 1.5))
+    acts = (("SpoonFeed", real().entry("Action_SpoonFeed")["longestSeconds"] / MINUTE), ("Cuddle", 1.5))
     there.days(14, lambda day: [(7.5, acts, "Owner"), (19, acts, "Owner")])
     for pet in there.pets.values():
         assert pet.fell_ill == [] and pet.levels["State_Stress"] < 0.5

@@ -485,9 +485,19 @@
       "reckonedFrom": { "includes": "Things", "within": "Place" }, "fullAt": 20
     },
     {
+      "@id": "life:Reading_Beds", "@type": "ReadingDefinition",
+      "summary": "How many beds there are where it is.",
+      "reckonedFrom": { "includes": "Things", "within": "Place", "needsAffordance": "life:Affordance_Bedding" }, "fullAt": 4
+    },
+    {
       "@id": "life:Reading_Missing", "@type": "ReadingDefinition",
       "summary": "How much it misses somebody: the longer they did nothing together, and the more it has come to like being with them. When they don't come back that eases over the weeks.",
       "reckonedFrom": { "tie": "Apart", "caredFor": "life:Dimension_Fun", "easesHalfLifeDays": 10 }, "fullAt": 4
+    },
+    {
+      "@id": "life:Reading_Awaited", "@type": "ReadingDefinition",
+      "summary": "How much it is used to somebody coming about now, and glad of it.",
+      "reckonedFrom": { "tie": "Awaited", "caredFor": "life:Dimension_Fun" }, "fullAt": 0.8
     },
     {
       "@id": "life:Reading_Partnership", "@type": "ReadingDefinition",

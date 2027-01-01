@@ -3,8 +3,22 @@
   "@graph": [
     {
       "@id": "life:Story_RaisedHand", "@type": "Story",
-      "tells": "Every afternoon Pip's owner raises a hand, and is glad when Pip rolls over head first. A stranger raises a hand every afternoon as well, and then does nothing. In some life Pip comes to do its trick when its owner asks for it, and would rather do that than show it to the stranger.",
+      "tells": "Pip has breakfast and supper every day. Every afternoon its owner raises a hand, and is glad when Pip rolls over head first. A stranger raises a hand every afternoon as well, and then does nothing. In some life Pip comes to do its trick when its owner asks for it, and would rather do that than show it to the stranger.",
       "repeats": [
+        {
+          "input": {
+            "inputId": "breakfast-for-pip", "second": 1756800, "sequence": 1,
+            "payload": { "action": "life:Action_SpoonFeed", "participants": { "doer": "life:Owner", "other": "life:Pip" } }
+          },
+          "everySeconds": 86400, "times": 20
+        },
+        {
+          "input": {
+            "inputId": "supper-for-pip", "second": 1796400, "sequence": 1,
+            "payload": { "action": "life:Action_SpoonFeed", "participants": { "doer": "life:Owner", "other": "life:Pip" } }
+          },
+          "everySeconds": 86400, "times": 20
+        },
         {
           "input": {
             "inputId": "owner-raises-a-hand", "second": 1778400, "sequence": 1,
@@ -14,7 +28,7 @@
         },
         {
           "input": {
-            "inputId": "owner-is-glad", "second": 1778430, "sequence": 1,
+            "inputId": "owner-is-glad", "second": 1778406, "sequence": 1,
             "payload": { "action": "life:Action_Praise", "participants": { "doer": "life:Owner", "other": "life:Pip" } }
           },
           "everySeconds": 86400, "times": 20
