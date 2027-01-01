@@ -60,6 +60,13 @@ private final class Player: @unchecked Sendable { var sounds: Soundscape; init(_
         case .stroked: soft.impactOccurred(intensity: 0.35)
         case .called: light.impactOccurred(intensity: 0.45)
         case .knocked: light.impactOccurred(intensity: 0.8)
+        case .egg(let n): // the shell is dry, a knock from inside comes out to the hand, and whoever turns over in there or has a heart is soft
+            switch n.kind {
+            case .tap: light.impactOccurred(intensity: 0.35 + 0.35 * n.loud)
+            case .knock: light.impactOccurred(intensity: 0.45 + 0.55 * n.loud)
+            case .stir: soft.impactOccurred(intensity: 0.2 + 0.4 * n.loud)
+            case .beat: soft.impactOccurred(intensity: 0.15 + 0.45 * n.loud)
+            }
         case .answered: // two beats, like a heart
             soft.impactOccurred(intensity: 0.55); Task { try? await Task.sleep(for: .milliseconds(130)); soft.impactOccurred(intensity: 0.9) }
         }

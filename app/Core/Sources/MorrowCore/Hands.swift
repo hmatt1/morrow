@@ -72,6 +72,7 @@ public struct Hands: Sendable {
     private var fingers: [Int: Finger] = [:], doing = Doing.nothing, under = Under.sky, apart = 0.0
     public init() {}
     public var quiet: Bool { fingers.isEmpty }
+    public var fingerCount: Int { fingers.count }
 
     public mutating func down(_ touch: Touch, at t: Double, under u: Under) -> [Deed] {
         fingers[touch.id] = Finger(x0: touch.x, y0: touch.y, t0: t, x: touch.x, y: touch.y, t: t)

@@ -5,7 +5,7 @@ import Foundation
 import MorrowBeasts
 
 /// What a hand feels, if the phone can say so.
-public enum Felt: Sendable, Equatable { case touched, stroked, called, answered, knocked }
+public enum Felt: Sendable, Equatable { case touched, stroked, called, answered, knocked, egg(EggNote) }
 
 public struct Encounter: Sendable {
     /// So many at most are there at once, guests included.
@@ -46,7 +46,7 @@ public struct Encounter: Sendable {
     /// What was asked last and when, where a finger called to, whether a hand is on it, how long it stays near, and when it last did something for us.
     private var said: (act: Act, at: Double)?, calledTo: Spot?, touched = false, near = 0.0, pleased = -99.0, given: (at: Double, act: Act, hand: V3)?
     /// Until the next sip, how far a hand has stroked since it was last felt, and what there is to be felt.
-    private var sip = 0.5, stroked = 0.0, feelings: [Felt] = [], aside = 0.0, warmth = 0.0
+    private var sip = 0.5, stroked = 0.0, feelings: [Felt] = [], eggs = EggHeard(), aside = 0.0, warmth = 0.0
     /// How far down the picture words reach from its top, 0 to 1: nothing dark is to hang behind them. And how far round the camera has gone for that.
     public var wordsReach = 0.2
     private var round = 0.0, looked = 0.0, better = 0, low: Double?
@@ -255,7 +255,7 @@ public struct Encounter: Sendable {
     private var listening: Bool { said.map { t - $0.at < 6 } ?? false }
 
     public mutating func step(_ dt: Double) {
-        let shut = (telling.breaking ?? 0) < Chapter.falls; t += dt; clock = min(max(clock + dt, Double(seen.now)), Double(seen.now) + 1.5); telling.step(dt, who); if shut, let s = telling.breaking, s >= Chapter.falls { touched = false; world.born(at: at) }; if telling.breaking != nil, let b = who, born?.id != b.id { born = (b.id, t); near = t + 60 }; for (i, b) in here.enumerated() { act(i, b, dt) }
+        let shut = (telling.breaking ?? 0) < Chapter.falls; t += dt; clock = min(max(clock + dt, Double(seen.now)), Double(seen.now) + 1.5); telling.step(dt, who); if shut, let s = telling.breaking, s >= Chapter.falls { touched = false; world.born(at: at) }; if telling.breaking != nil, let b = who, born?.id != b.id { born = (b.id, t); near = t + 60 }; for (i, b) in here.enumerated() { act(i, b, dt) }; listen()
         if let g = given, !(who?.activity?.action == g.act.rawValue || t - g.at < 1.6) { given = nil; things.removeAll { $0.id == Self.gift } }
         let air = world.wind.at(at.x, at.z); Stuff.step(&things, dt, t, wind: [air.x, air.z], bodies: crowd.flatMap(\.balls), ground); blow(dt)
 
@@ -423,7 +423,7 @@ public struct Encounter: Sendable {
     }
 
     /// The same for the loudspeaker: where that is, and what goes on there.
-    public var hears: Hearing { var h = Hearing(); h.place = Soundscape.place(world.place.country.id); h.air = heard; h.own = world.sounds; return h }
+    public var hears: Hearing { var h = Hearing(); h.place = Soundscape.place(world.place.country.id); h.air = heard; h.own = world.sounds; h.egg = eggs; return h }
 
     /// A picture beside the life that goes on: how it looked then, doing that, from nearer. body: the one it had then. Without an action, the place alone.
     /// After it has been drawn, the world has to be told `shadeIsGone`. signs: what is wrong with it. low: for a picture outside of the game, as an egg or as
@@ -445,6 +445,24 @@ public struct Encounter: Sendable {
     }
 
     // Hands.
+
+    /// A finger on the egg, at once and as it is: what it means for life, `act` says later. False: there is no egg below it.
+    @discardableResult public mutating func egg(_ f: OnEgg) -> Bool {
+        guard actors.first?.figure?.egg != nil else { return false }
+        /// On the plane through the middle of the egg that faces us.
+        func there(_ x: Double, _ y: Double) -> V3 { let e = world.eye, d = world.follow.ray(x, y), m = at + V3(0, 0.5 * (figure?.tall ?? 0.6), 0); return e.at + d * (dot(m - e.at, e.back) / min(-0.01, dot(d, e.back))) }
+        switch f {
+        case .down(let x, let y): guard under(x, y) == .somebody else { return false }; let p = there(x, y), e = world.eye.at; actors[0].figure!.onEgg { $0.tapped(from: p, eye: e) }
+        case .moved(let x, let y): let p = there(x, y); actors[0].figure!.onEgg { $0.rocked(to: p) }
+        case .up: actors[0].figure!.onEgg { $0.letGo() }
+        }
+        listen(); return true
+    }
+    /// What there is to be heard of the egg, and to be felt.
+    private mutating func listen() {
+        guard actors.first?.figure?.egg != nil else { if eggs.rolls > 0 { eggs.rolls = 0 }; return }; var l: [EggNote] = [], rolls = 0.0
+        actors[0].figure!.onEgg { l = $0.take(); rolls = $0.rolls }; eggs.rolls = rolls; for n in l { eggs.add(n); if n.felt { feelings.append(.egg(n)) } }
+    }
 
     /// What lies there in the picture, 0..1 from its left and its top. finger: how large a fingertip is, as a share of the picture's height.
     public func under(_ x: Double, _ y: Double, finger: Double = 0.026) -> Under {

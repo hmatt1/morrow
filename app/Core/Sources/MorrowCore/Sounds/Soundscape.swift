@@ -15,7 +15,7 @@ protocol Sounding { var sounds: Own { get } }
 /// What the game says to the loudspeaker.
 public struct Hearing: Sendable, Equatable {
     /// Which country: `Soundscape.place(id)`.
-    public var place = 0, air = Bed.Air(), own = Own()
+    public var place = 0, air = Bed.Air(), own = Own(), egg = EggHeard()
     public init() {}
 }
 
@@ -43,7 +43,7 @@ public struct Soundscape: Sendable {
     private static let most = 40, streams = 6, insects = 5, tones = 6, singers = 8
 
     private let rate: Double, recipes = Recipe.all
-    private var bed: Bed, dice: UInt64 = 0x2545_f491_4f6c_dd1d, t = 0.0, tick = 0
+    private var bed: Bed, egg: EggSound, dice: UInt64 = 0x2545_f491_4f6c_dd1d, t = 0.0, tick = 0
     /// Which one plays, how much of it, and how long it has been on its way out.
     private var playing = -1, loud = 0.0, leaving = 0.0
     private var now = Bed.Air(), much = 0.0, level = 0.5, calls = -1
@@ -54,7 +54,7 @@ public struct Soundscape: Sendable {
     private var backL: [Double], backR: [Double], headL = 0, headR = 0, softL = 0.0, softR = 0.0
 
     public init(rate: Double) {
-        self.rate = rate; bed = Bed(rate: rate); let n = Int(rate * 1.3); backL = [Double](repeating: 0, count: n); backR = backL; now.loud = 0
+        self.rate = rate; bed = Bed(rate: rate); egg = EggSound(rate: rate); let n = Int(rate * 1.3); backL = [Double](repeating: 0, count: n); backR = backL; now.loud = 0
     }
 
     private mutating func chance() -> Double { dice ^= dice << 13; dice ^= dice >> 7; dice ^= dice << 17; return Double(dice >> 11) / 9_007_199_254_740_992 }
@@ -68,6 +68,7 @@ public struct Soundscape: Sendable {
         if want != playing { leaving += Double(n) / rate; if leaving > 1.5 { playing = want; leaving = 0; begin() } } else { leaving = 0 }
         let stays = want == playing ? hearing.air.loud : 0
         if playing == 0 { bed.air = hearing.air; bed.air.loud = stays; bed.render(left, right, n) } else { play(recipes[playing - 1], left, right, n, stays) }
+        egg.render(left, right, n, hearing.egg, loud: stays)
     }
     private mutating func begin() {
         loud = 0; calls = -1; hum = 0; for i in flow.indices { flow[i] = Stream() }; for i in insect.indices { insect[i].loud = 0 }; for i in notes.indices { notes[i].on = false }; for i in backL.indices { backL[i] = 0; backR[i] = 0 }

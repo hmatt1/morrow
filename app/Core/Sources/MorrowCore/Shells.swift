@@ -33,6 +33,8 @@ public struct Placing: Sendable {
     init(turnY a: Double) { x = V(cos(a), 0, -sin(a)); z = V(sin(a), 0, cos(a)) }
     init(turnZ a: Double) { x = V(cos(a), sin(a), 0); y = V(-sin(a), cos(a), 0) }
     init(turnX a: Double) { y = V(0, cos(a), sin(a)); z = V(0, -sin(a), cos(a)) }
+    /// Leaning by an angle, that way over the ground.
+    init(leaning w: V, _ a: Double) { let k = V(w.z, 0, -w.x), c = cos(a), s = sin(a); func t(_ v: V) -> V { v * c + MorrowCore.cross(k, v) * s + k * ((k * v).sum() * (1 - c)) }; x = t(x); y = t(y); z = t(z) }
     init(_ r: Rows) { func c(_ i: Int) -> V { V(Double(r.x[i]), Double(r.y[i]), Double(r.z[i])) }; x = c(0); y = c(1); z = c(2); at = c(3) }
     func turn(_ v: V) -> V { x * v.x + y * v.y + z * v.z }
     static func * (a: Placing, b: Placing) -> Placing { var o = Placing(); o.x = a.turn(b.x); o.y = a.turn(b.y); o.z = a.turn(b.z); o.at = a.turn(b.at) + a.at; return o }
@@ -89,10 +91,15 @@ public struct Hatching: Sendable {
     public let at: SIMD3<Double>, heading: Double
     /// Where its right half goes, if it doesn't stay where it falls: x, z. It rolls there, and floats if there is water.
     private let goes: SIMD2<Double>?
-    private var egg: Egg, rx = Swing(0, 1.7, 0.13), rz = Swing(0, 1.7, 0.13), hop = Swing(0, 3, 0.4), fall = Swing(0, 1.1, 0.5), hat: (p: SIMD3<Double>, v: SIMD3<Double>, turned: Double)?
+    private var egg: Egg, rx = Swing(0, 1.7, 0.13), rz = Swing(0, 1.7, 0.13), hop = Swing(0, 3, 0.4), fall = Swing(0, 1.1, 0.5), from = SIMD3<Double>.zero, more = SIMD4<Float>.zero, hat: (p: SIMD3<Double>, v: SIMD3<Double>, turned: Double)?
     public var moment: Moment { age < 2.2 ? .cracks : age < 4.2 ? .out : .there }
 
     public init(_ egg: Egg, toward eye: SIMD3<Double>, goes: SIMD2<Double>? = nil) { self.egg = egg; self.goes = goes; at = egg.at; heading = atan2(eye.x - egg.at.x, eye.z - egg.at.z) + 0.25 }
+    /// Whoever knocked back has just tapped it, so it opens out of that movement.
+    public init(_ live: LiveEgg, toward eye: SIMD3<Double>, goes: SIMD2<Double>? = nil) {
+        self.init(live.egg, toward: eye, goes: goes); let l = live.lean, c = cos(egg.heading), b = abs(c) > 0.2 ? -l.x / c : 0, a = l.z - b * sin(egg.heading), p = live.place.at, k = live.place.y * (Double(egg.shell.high) * 0.03)
+        rx = Swing(a, 1.7, 0.13); rz = Swing(b, 1.7, 0.13); from = SIMD3(p.x - at.x, 0, p.z - at.z) + SIMD3(k.x, 0, k.z); more = live.rows.more
+    }
 
     /// What the newborn does, and for how long already. Nil before it is there.
     public var young: (doing: Doing?, age: Double, joy: Double)? { let s = age - 2.2; if s < 0 { return nil }; return s < 1.9 ? (nil, s, 0) : s < 3.3 ? (.shake, s - 1.9, 0) : s < 6.2 ? (nil, s - 3.3, 0) : (.greet, s - 3.3, 0.5) }
@@ -104,8 +111,8 @@ public struct Hatching: Sendable {
             let q = age / 2.2, beat = { (t: Double) in Int(t * (2 + q * 5)) }
             if beat(was) != beat(age) { rx.v += (Int(age * 9) % 2 == 1 ? 1 : -1) * (0.8 + 1.6 * q); rz.v += (Int(age * 7) % 2 == 1 ? 1 : -1) * (0.7 + 1.4 * q); hop.v += 0.5 * q }
             let a = rx.step(dt, to: 0), b = rz.step(dt, to: 0), up = max(0, hop.step(dt, to: 0)), y = ground.y(at.x, at.z)
-            let place = Placing(at: SIMD3(at.x, y + up * h * 0.12 - h * 0.03, at.z)) * Placing(turnX: min(0.5, max(-0.5, a))) * Placing(turnY: egg.heading) * Placing(turnZ: min(0.5, max(-0.5, b))) * Placing(scale: Self.swell)
-            parts = [(.whole, EggRows(egg.shell, place, crack: Float(0.62 + q)))]; return
+            let still = exp(-age * 5), grown = 1 + (Self.swell - 1) * smooth(0, 1.2, age), place = Placing(at: SIMD3(at.x + from.x * still, y + up * h * 0.12 - h * 0.03, at.z + from.z * still)) * Placing(turnX: min(0.5, max(-0.5, a))) * Placing(turnY: egg.heading) * Placing(turnZ: min(0.5, max(-0.5, b))) * Placing(scale: grown)
+            var e = EggRows(egg.shell, place, crack: Float(0.62 + q)); e.more = more; e.more.y *= Float(exp(-age * 4)); parts = [(.whole, e)]; return
         }
         let s = age - 2.2, f = min(1.2, max(0, fall.step(dt, to: 1))), turn = heading - 0.1, c = cos(turn), q = sin(turn); parts = []
         for (part, side) in [(Part.left, 1.0), (.right, -1)] {
