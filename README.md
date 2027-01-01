@@ -1,6 +1,6 @@
-# Morrow
+# Small Strange Beasts
 
-A virtual pet for iPhone that really grows up. (Morrow is a working title.)
+A virtual pet for iPhone that really grows up. (Morrow is the name of the project.)
 
 You raise a small creature. Its genes give it leanings, and what happens to it decides what becomes of them. A bump on its back
 stretches, spreads or thickens in its first days, and stays that way for life. It learns whom and what to trust, one person and one
