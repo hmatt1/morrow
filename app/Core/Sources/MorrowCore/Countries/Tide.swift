@@ -31,7 +31,7 @@ struct Tide: Scenery {
 
     struct Crab: Sendable { var x, z: Double, home: (x: Double, z: Double), a, up, want, v, t, run, s, claws, far: Double }
     struct Fish: Sendable { var x, z, a, v, s: Double }
-    private(set) var level = out, film = -0.02, crabs: [Crab] = [], fish: [Fish] = [], rings = Rings()
+    private(set) var level = out, tide = 0.0, film = -0.02, crabs: [Crab] = [], fish: [Fish] = [], rings = Rings()
     private var from = out, to = out, gone = 0.0, time = 1.0, hold = Double.infinity, mirror = -0.05, moon: F4?, birds: Flock, drip = 0.4, shoal = (x: 0.0, z: -9.0, t: 0.0), chance: Chance, crabRows: [F4]?, fishRows: [F4]?
     private let kelp: [F4]
 
@@ -48,13 +48,17 @@ struct Tide: Scenery {
 
     /// It comes in or goes out. The last bit of a way takes as long as a third of all of it.
     private mutating func turn(_ to: Double, _ time: Double) { from = level; self.to = to; gone = 0; self.time = time * max(0.35, abs(to - level) / (Self.full - Self.out)); hold = .infinity }
-    var comes: Bool { gone < 1 && to == Self.full }
+    /// Where the sea stands by itself, between low and high water, as life says it. Until it does, it is out.
+    var low: Double { mix(Self.out, Self.full, tide) }
+    private var told = false
+    mutating func hear(_ signal: String, _ much: Double) { guard signal == "Signal_Tide" else { return }; tide = clamp(much); if !told { told = true; level = low; from = low; to = low } }
+    var comes: Bool { gone < 1 ? to > from : level < low - 1e-3 }
     /// How high the water stands at a place, in a pool or not.
     func surface(_ x: Double, _ z: Double) -> Double { Self.pools.reduce(level) { l, p in let a = x - p.x, b = z - p.z; return (a * a + b * b).squareRoot() < p.r * 1.06 ? max(l, p.y) : l } }
 
     mutating func step(_ a: Around) {
         let dt = a.dt
-        if gone < 1 { gone = min(1, gone + dt / time); let s = gone; level = mix(from, to, s * s * (3 - 2 * s) * 0.45 + s * 0.55); if gone >= 1 { hold = to == Self.full ? 12 : .infinity } } else { hold -= dt; if hold < 0 { turn(Self.out, 17) } }
+        if gone < 1 { gone = min(1, gone + dt / time); let s = gone; level = mix(from, to, s * s * (3 - 2 * s) * 0.45 + s * 0.55); if gone >= 1 { hold = to > low ? 12 : .infinity } } else if hold < .infinity { hold -= dt; if hold < 0 { turn(low, 17) } } else { level += clamp(low - level, -0.01 * dt, 0.01 * dt) }
         film = max(-0.03, level + 0.012, film - dt * 0.0075)
         // The mirror lies where whoever we look at stands, if that is wet.
         let g = a.land.y(a.at.x, a.at.z); mirror = toward(mirror, max(level, g < film + 0.03 ? g : -0.06), 7.7, dt)

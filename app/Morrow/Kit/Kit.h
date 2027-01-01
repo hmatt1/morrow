@@ -2,7 +2,8 @@
 // draws what, and Scenes.swift hands over what they ask for:
 //
 // Buffers: 0 corners, 1 the frame, 2 plants or the entries of a list, 3 where among the plants a square begins, 4 what the country tells its shaders.
-// Textures: 0 noise, 1 land (height and slopes), 2 tracks (pressed, worn), 3 shadow of the country, 4 shadow of who lives there, 7 the mirror.
+// Textures: 0 noise, 1 land (height and slopes), 2 tracks (pressed, worn), 3 shadow of the country, 4 shadow of who lives there, 7 the mirror, 8 the lines on
+// ground that remembers them (Sheet.swift).
 #pragma once
 #include "../Look.h"
 
@@ -72,6 +73,16 @@ inline float rings_at(constant float4 *ring, float2 p, float far) {
         k = max(k, max(step(abs(l - R.z * 0.62f * quick), wide * max(0.0f, 1.0f - R.z / 2.6f)), step(abs(l - R.z * 0.36f * quick), wide * 0.7f * max(0.0f, 1.0f - R.z / 1.7f))));
     }
     return k;
+}
+
+// Ground that remembers. where: what `Sheet.told` says: its middle, how wide it is, and how much has fallen into it since.
+
+constexpr sampler from_above(filter::linear, mip_filter::linear, address::clamp_to_edge);
+/// Which of its pictures, each half as large as the one before, a pixel needs. Not within a branch: it asks the neighbors.
+inline float sheet_level(float4 where, float2 p) { float2 x = dfdx(p), y = dfdy(p); return clamp(0.5f * log2(max(max(dot(x, x), dot(y, y)), 1e-12f)) + log2(2048.0f / where.z), 0.0f, 5.0f); }
+/// How deep it is pressed at a place, 0 to 1.
+inline float pressed(texture2d<float> sheet, float4 where, float2 p, float l) {
+    float2 q = (p - where.xy) / where.z + 0.5f, e = min(q, 1.0f - q); return min(e.x, e.y) < 0.004f ? 0.0f : max(0.0f, sheet.sample(from_above, q, level(l)).x - where.w);
 }
 
 // The sky, for a country that has one of its own: a piece of three corners with `sky_corner` (Shaders.metal), which hands over this.

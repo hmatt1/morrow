@@ -44,6 +44,8 @@ struct Load: Sendable {
     private let scenes: Scenes
     /// Whoever lives there.
     let creatures: CreatureRenderer
+    /// For pictures that are compared: so much snow lies on whoever is there, whatever the country says.
+    var white: Float = 0
     private var turn = 0, here: Here?, looks: [String: any MTLRenderPipelineState] = [:], screen: Screen?
 
     private struct Drawn { let corners: any MTLBuffer, indices: any MTLBuffer, count: Int }
@@ -96,7 +98,7 @@ struct Load: Sendable {
         let cracks = load.cracks.isEmpty ? nil : try Self.texture(device, .rg8Unorm, size, size, load.cracks, mips: true, name: "cracks")
         if let cracks, let c = queue.makeCommandBuffer(), let b = c.makeBlitCommandEncoder() { b.generateMipmaps(for: cracks); b.endEncoding(); c.commit() }
         guard let plants = device.makeBuffer(length: max(1, p.planting.capacity) * MemoryLayout<F4>.stride, options: .storageModeShared) else { throw Trouble("no memory for plants") }
-        try scenes.go(to: p); let high = World.shadeSize + (p.setting?.far == nil ? 0 : World.farSize); if shade.height != high { shade = try Self.empty(device, Self.depthFormat, World.shadeSize, high, [.renderTarget, .shaderRead], .private, name: "shadow of the country") }
+        creatures.white = 0; try scenes.go(to: p); let high = World.shadeSize + (p.setting?.far == nil ? 0 : World.farSize); if shade.height != high { shade = try Self.empty(device, Self.depthFormat, World.shadeSize, high, [.renderTarget, .shaderRead], .private, name: "shadow of the country") }
         here = Here(lamps: p.lamps,
             meshes: try p.meshes.map { Drawn(corners: try buffer($0.vertices), indices: try buffer($0.indices), count: $0.indices.count) },
             shapes: try p.shapes.map { Drawn(corners: try buffer($0.corners), indices: try buffer($0.indices), count: $0.indices.count) },
@@ -167,7 +169,7 @@ struct Load: Sendable {
                 to: here.tracks, destinationSlice: 0, destinationLevel: 0, destinationOrigin: MTLOriginMake(t.x, t.y, 0))
             blit.endEncoding()
         }
-        try scenes.take(p, turn: turn)
+        try scenes.take(p, turn: turn, commands); if let d = p.setting { creatures.white = max(d.white, white) }
         try creatures.take(things, turn: turn)
         if p.shade { try cast(p, .still, into: shade, here, frame, commands) }
         try cast(p, .living, into: own, here, frame, commands)

@@ -1,4 +1,4 @@
-// soft.exe <scenes.json> <folder> [gifts | lives]: draws them with the app's own code (app/Morrow/CreatureMoments.swift). soft.mjs makes PNGs of what comes out.
+// soft.exe <scenes.json> <folder> [gifts | lives | faces]: draws them with the app's own code (app/Morrow/CreatureMoments.swift). soft.mjs makes PNGs of what comes out.
 import CoreGraphics
 import Foundation
 import Metal
@@ -24,7 +24,19 @@ struct Lives: Decodable {
     }
 }
 
+/// Somebody's face on nothing, large: for the icon (app/tools/icon.mjs). from: from which side, 0 is from the front. reach: how many of its heads are in the picture each way.
+struct Face: Decodable {
+    let name, who: String, from, reach, size: Double, hour, up, aside: Double?, feel: [String: Double]?
+    @MainActor func draw(_ stills: Stills) throws -> CGImage {
+        let g = Grown(MorrowBeasts.Body.samples.first { $0.id == who }!), flat = MorrowBeasts.Ground { _, _ in 0 }; var b = Beast(g, flat), feelings = Feelings(); for (k, v) in feel ?? [:] { feelings[MorrowBeasts.Feeling(rawValue: k)!] = v }
+        for i in 1...240 { var n = Now(.watch, feel: feelings, see: SIMD3(sin(from) * 6, 1.3, cos(from) * 6)); n.age = Double(i) / 60; b.step(1 / 60, Double(i) / 60, n, flat) }
+        let s = Sight(b.seen, g.look), r = b.seen.bones[g.headBone], h = g.look.head, p = SIMD4<Float>(h.x, h.y, h.z, 1), at = SIMD3<Double>(Double((r.x * p).sum()), Double((r.y * p).sum()), Double((r.z * p).sum())), k = Double(h.w)
+        return try stills.picture(of: [.somebody(try stills.creatures.body(of: g), s)], in: (at + SIMD3(cos(from) * (aside ?? 0) * k, (up ?? 0) * k, -sin(from) * (aside ?? 0) * k), reach * k), heading: from + 0.6, size: Int(size), hour: hour ?? 0)
+    }
+}
+
 do {
+    if arguments.contains("faces") { let stills = try Stills(MTLCreateSystemDefaultDevice()!); for f in try JSONDecoder().decode([Face].self, from: Data(contentsOf: URL(fileURLWithPath: arguments[1]))) { let i = try f.draw(stills); try i.bytes.write(to: URL(fileURLWithPath: arguments[2]).appendingPathComponent(f.name + ".bgra")); say("picture \(f.name) \(i.width) \(i.height)") }; exit(0) }
     if arguments.contains("lives") { try JSONDecoder().decode(Lives.self, from: Data(contentsOf: URL(fileURLWithPath: arguments[1]))).draw { image, name in try image.bytes.write(to: URL(fileURLWithPath: arguments[2]).appendingPathComponent(name + ".bgra")); say("picture \(name) \(image.width) \(image.height)") }; exit(0) }
     try CreatureMoments.draw(URL(fileURLWithPath: arguments[1]), bare: true, say: say) { image, name in
         try image.bytes.write(to: URL(fileURLWithPath: arguments[2]).appendingPathComponent(name + ".bgra")); say("picture \(name) \(image.width) \(image.height)")

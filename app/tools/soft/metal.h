@@ -42,7 +42,7 @@ template <class T, int N, class... A> inline vec<T, N> make(A... a) {
 #define SOFT_ONE(name, expr) inline float name(float x) { return expr; } inline half name(half y) { float x = y; return half(expr); } \
     template <class T, int N> inline vec<T, N> name(vec<T, N> v) { for (int i = 0; i < N; i++) v[i] = name(v[i]); return v; }
 SOFT_ONE(floor, __builtin_floorf(x)) SOFT_ONE(ceil, __builtin_ceilf(x)) SOFT_ONE(round, __builtin_roundf(x)) SOFT_ONE(abs, __builtin_fabsf(x)) SOFT_ONE(sqrt, __builtin_sqrtf(x)) SOFT_ONE(sin, __builtin_sinf(x)) SOFT_ONE(cos, __builtin_cosf(x))
-SOFT_ONE(acos, __builtin_acosf(x)) SOFT_ONE(asin, __builtin_asinf(x)) SOFT_ONE(atan, __builtin_atanf(x)) SOFT_ONE(exp, __builtin_expf(x)) SOFT_ONE(log, __builtin_logf(x)) SOFT_ONE(fract, x - __builtin_floorf(x)) SOFT_ONE(saturate, x < 0.0f ? 0.0f : x > 1.0f ? 1.0f : x) SOFT_ONE(sign, float(x > 0) - float(x < 0))
+SOFT_ONE(acos, __builtin_acosf(x)) SOFT_ONE(asin, __builtin_asinf(x)) SOFT_ONE(atan, __builtin_atanf(x)) SOFT_ONE(exp, __builtin_expf(x)) SOFT_ONE(log, __builtin_logf(x)) SOFT_ONE(log2, __builtin_log2f(x)) SOFT_ONE(fract, x - __builtin_floorf(x)) SOFT_ONE(saturate, x < 0.0f ? 0.0f : x > 1.0f ? 1.0f : x) SOFT_ONE(sign, float(x > 0) - float(x < 0))
 #define SOFT_TWO(name, expr) inline float name(float x, float y) { return expr; } inline half name(half a, half b) { float x = a, y = b; return half(expr); } \
     template <class T, int N> inline vec<T, N> name(vec<T, N> a, vec<T, N> b) { for (int i = 0; i < N; i++) a[i] = name(a[i], b[i]); return a; }
 SOFT_TWO(min, y < x ? y : x) SOFT_TWO(max, x < y ? y : x) SOFT_TWO(pow, __builtin_powf(x, y)) SOFT_TWO(atan2, __builtin_atan2f(x, y)) SOFT_TWO(step, y < x ? 0.0f : 1.0f) SOFT_TWO(fmod, __builtin_fmodf(x, y))

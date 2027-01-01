@@ -5,7 +5,7 @@ import MorrowCore
 
 @MainActor final class Scenes {
     private let device: any MTLDevice, library: any MTLLibrary, format, depthFormat: MTLPixelFormat
-    private var here: Here?, looks: [Look: any MTLRenderPipelineState] = [:], screen: (color: any MTLTexture, depth: any MTLTexture)?
+    private var here: Here?, looks: [Look: any MTLRenderPipelineState] = [:], screen: (color: any MTLTexture, depth: any MTLTexture)?, sheet: (any MTLTexture)?
     /// What is different in every picture, one for each that is on its way: what the shaders are told, the lists, and the frame for the mirror.
     private var moving: [(any MTLBuffer)?], now: Now?
     private let solid, clear: any MTLDepthStencilState
@@ -37,7 +37,8 @@ import MorrowCore
         guard let b = data.withUnsafeBytes({ device.makeBuffer(bytes: $0.baseAddress!, length: $0.count, options: .storageModeShared) }) else { throw Renderer.Trouble("no memory for a setting") }; return b
     }
     func go(to p: Place) throws {
-        here = nil; now = nil; guard let s = p.setting else { return }
+        here = nil; now = nil; sheet = nil; guard let s = p.setting else { return }
+        if s.sheet { let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .r8Unorm, width: Sheet.n, height: Sheet.n, mipmapped: true); d.usage = .shaderRead; d.storageMode = .private; sheet = device.makeTexture(descriptor: d); sheet?.label = "lines on the ground" }
         func drawn<T>(_ c: [T], _ i: [UInt32]) throws -> Drawn { Drawn(corners: try buffer(c), indices: try buffer(i), count: i.count) }
         here = Here(pieces: s.pieces, meshes: try s.meshes.map { try drawn($0.vertices, $0.indices) }, kinds: try s.growths.map { g in
             guard let b = device.makeBuffer(length: max(1, g.capacity) * MemoryLayout<F4>.stride, options: .storageModeShared) else { throw Renderer.Trouble("no memory for plants") }
@@ -45,8 +46,15 @@ import MorrowCore
         }, lamps: p.lamps)
     }
     /// Puts everything for one picture where the graphics card can read it. turn: which of those that are on their way at once.
-    func take(_ p: Picture, turn: Int) throws {
+    func take(_ p: Picture, turn: Int, _ commands: any MTLCommandBuffer) throws {
         now = nil; guard let here, let d = p.setting else { return }
+        if let sheet, !d.sheet.isEmpty, let all = device.makeBuffer(length: d.sheet.reduce(0) { $0 + $1.bytes.count }, options: .storageModeShared), let blit = commands.makeBlitCommandEncoder() {
+            var at = 0; for q in d.sheet { // new lines on the ground, in each of its sizes
+                q.bytes.withUnsafeBytes { all.contents().advanced(by: at).copyMemory(from: $0.baseAddress!, byteCount: $0.count) }
+                blit.copy(from: all, sourceOffset: at, sourceBytesPerRow: q.width, sourceBytesPerImage: q.bytes.count, sourceSize: MTLSizeMake(q.width, q.height, 1), to: sheet, destinationSlice: 0, destinationLevel: q.level, destinationOrigin: MTLOriginMake(q.x, q.y, 0)); at += q.bytes.count
+            }
+            blit.endEncoding()
+        }
         for (k, fresh) in zip(here.kinds, d.fresh) { for f in fresh { f.plants.withUnsafeBytes { k.plants.contents().advanced(by: f.start * MemoryLayout<F4>.stride).copyMemory(from: $0.baseAddress!, byteCount: $0.count) } } }
         var end = 0; func room(_ bytes: Int) -> Int { defer { end += (bytes + 255) & ~255 }; return end } // the simulator wants steps of 256
         let row = MemoryLayout<F4>.stride, told = room(d.told.count * row), lists = d.lists.map { (at: room($0.count * row), rows: $0.count) }, mirror = room(MemoryLayout<Frame>.stride)
@@ -97,7 +105,7 @@ import MorrowCore
     /// All pieces, the clear ones last. What every surface needs is bound already. Call it after everything else that is solid.
     func paint(_ e: any MTLRenderCommandEncoder, samples: Int, mirrored: Bool = false) throws {
         guard let here, let now else { return }
-        e.setVertexBuffer(now.buffer, offset: now.told, index: 4); e.setFragmentBuffer(now.buffer, offset: now.told, index: 4); if !mirrored, let screen { e.setFragmentTexture(screen.color, index: 7) }
+        e.setVertexBuffer(now.buffer, offset: now.told, index: 4); e.setFragmentBuffer(now.buffer, offset: now.told, index: 4); if !mirrored, let screen { e.setFragmentTexture(screen.color, index: 7) }; if let sheet { e.setFragmentTexture(sheet, index: 8) }
         for last in [false, true] {
             e.setDepthStencilState(last ? clear : solid)
             for p in here.pieces where p.way.clear == last && (!mirrored || p.mirrored) {

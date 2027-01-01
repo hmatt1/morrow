@@ -11,7 +11,7 @@ import Foundation
 
 enum Countries {
     /// Those with a file of their own. Wind country and the heath's ground are older (Place.swift).
-    static let all: [(id: String, make: @Sendable (Country) -> Place)] = [("marsh", { .marsh($0) }), ("wood", { .wood($0) }), ("tide", { .tide($0) })]
+    static let all: [(id: String, make: @Sendable (Country) -> Place)] = [("marsh", { .marsh($0) }), ("wood", { .wood($0) }), ("tide", { .tide($0) }), ("snow", { .snow($0) }), ("rain", { .rain($0) })]
 
     /// What is said there: its word, and its own lines by the ontology's names for what somebody does or feels.
     struct Said: Codable, Sendable { struct Word: Codable, Sendable { let says, aloud: String }; let word: Word, lines: [String: [String]] }
@@ -62,6 +62,12 @@ struct Around: Sendable {
     /// Whom we look at: their middle, about how tall they are, how they go, how afraid they are (0 to 1), and what they do, by its name in the ontology.
     var at = V3.zero, size = 0.7, speed = 0.0, heading = 0.0, fear = 0.0, doing: String?
     var ball: V3?
+    /// How far before their middle their nose is.
+    var nose = 0.55
+    /// What of them is near the ground or moves plants aside: x, y, z, how wide. Feet are among them.
+    var feet: [SIMD4<Double>] = []
+    /// Where on their back something would sit or land, and how glad and how low they are, 0 to 1.
+    var back = V3.zero, glad = 0.0, low = 0.0
     var asleep: Bool { doing == "Action_Sleep" }
     /// From where we look: a heading, from them to us.
     var us: Double { atan2(eye.back.x, eye.back.z) }
@@ -82,11 +88,17 @@ protocol Scenery: Sendable {
     func washes(_ land: Land) -> ((Double, Double) -> Double)?
     /// How high the water stands that mirrors, where that changes.
     var mirrors: Double? { get }
+    /// What has changed in the picture of all lines on its ground, if it keeps one (Sheet.swift).
+    mutating func drawing() -> [Sheet.Patch]
+    /// What life says of this country, by the signal's name in the ontology, 0 to 1: how high the sea stands, or that a warm rain falls.
+    mutating func hear(_ signal: String, _ level: Double)
 }
 extension Scenery {
     func spot(_ place: String) -> Place.Corner? { nil }
     func washes(_ land: Land) -> ((Double, Double) -> Double)? { nil }
     var mirrors: Double? { nil }
+    mutating func drawing() -> [Sheet.Patch] { [] }
+    mutating func hear(_ signal: String, _ level: Double) {}
 }
 
 public struct Setting: Sendable {
@@ -97,6 +109,8 @@ public struct Setting: Sendable {
     var tilt = 0.0, over = 1.0
     /// How far off things still throw shadows, beside the sharp ones near by. Nil if nobody would see that: it costs a second map.
     public internal(set) var far: Double?
+    /// Whether its ground remembers who has been there.
+    public internal(set) var sheet = false
     /// What happens here. In a list of one: kept as it is, a value of any type makes `World`, which holds it, one that Swift treats as a whole, and then
     /// one part of it can't be changed by another ("overlapping accesses").
     private var one: [any Scenery]
@@ -112,11 +126,13 @@ public struct Setting: Sendable {
         public var plants: [[Planting.Range]] = [], fresh: [[Planting.Fresh]] = []
         /// The frame again, as it is seen from below the water.
         public var mirror: Frame?
+        /// New lines on its ground, and how much snow lies on whoever is there, 0 to 1.
+        public var sheet: [Sheet.Patch] = [], white: Float = 0
     }
     mutating func draw(_ a: Around, _ c: Country, _ m: Moment?, _ f: inout Frame) -> Drawn {
         var d = Drawn()
         for i in growths.indices { d.plants.append(growths[i].look(a.eye, a.land)); d.fresh.append(growths[i].taken()) }
-        scenery.tell(a, c, &d, &f)
+        scenery.tell(a, c, &d, &f); d.sheet = scenery.drawing()
         if let m { f.lamps(m.lamps.map { SIMD4($0) }, m.lampColors.map { V3($0) }, pools: f.lamp_color.0.w > 0) }
         if let level = scenery.mirrors { d.mirror = f.mirrored(a.eye, level, by: 0.02) } else if let level = mirror { d.mirror = f.mirrored(a.eye, level) }
         return d

@@ -107,7 +107,7 @@ public struct World: Sendable {
         let a = around(dt); setting?.scenery.step(a)
     }
     private func around(_ dt: Double = 0) -> Around {
-        var a = Around(wind: wind, land: place.land); a.size = cast.tall; a.dt = dt; a.t = t; a.hour = hour; a.eye = follow.eye; a.at = cast.focus; a.speed = cast.speed; a.heading = cast.heading; a.doing = cast.doing; a.fear = cast.afraid; a.ball = cast.props.first { $0.kind == "Ball" }?.at; return a
+        var a = Around(wind: wind, land: place.land); a.size = cast.tall; a.feet = cast.push; a.back = cast.back; a.glad = cast.mood.glad; a.low = cast.mood.low; a.dt = dt; a.t = t; a.hour = hour; a.eye = follow.eye; a.at = cast.focus; a.speed = cast.speed; a.heading = cast.heading; a.doing = cast.doing; a.fear = cast.afraid; a.ball = cast.props.first { $0.kind == "Ball" }?.at; return a
     }
     /// Out of the way of stones, trees and water.
     func free(_ x: Double, _ z: Double, _ r: Double) -> (x: Double, z: Double) {
@@ -115,6 +115,8 @@ public struct World: Sendable {
         for b in place.blocks { let dx = x - b.x, dz = z - b.y, d = (dx * dx + dz * dz).squareRoot(), q = b.z + r; if d < q, d > 0 { x = b.x + dx / d * q; z = b.y + dz / d * q } }
         return (x, z)
     }
+    /// What life says of this country: a signal of the ontology, and how much of it there is, 0 to 1.
+    public mutating func hear(_ signal: String, _ level: Double) { setting?.scenery.hear(signal, level) }
     /// Where one of the ontology's places is now.
     func spot(_ place: String) -> Place.Corner? { setting?.scenery.spot(place) ?? self.place.spots[place] }
     /// What happens only there, round a place: a gust over the grass, or a wave of warmth through the cracks. way: 1 to the right, -1 to the left.

@@ -25,6 +25,11 @@ import Testing
         // Asked again on its way out, it turns, and nothing jumps.
         s.happen(at: a.at, way: nil, a); live(&s, 32, a); let now = s.level; s.happen(at: a.at, way: nil, a); live(&s, 1, a); #expect(s.level > now && s.level < now + 0.1)
     }
+    /// The sea stands where life says, goes there slowly once somebody is there, and a wave comes from there and goes back to it.
+    @Test func itListensToLife() {
+        var s = tide(); let a = around(); s.hear("Signal_Tide", 0.5); #expect(abs(s.level - (Tide.out + Tide.full) / 2) < 1e-9); s.hear("Signal_WarmRain", 1); s.hear("Signal_Tide", 0.6); live(&s, 1, a); #expect(s.level < s.low && s.comes); live(&s, 30, a); #expect(abs(s.level - s.low) < 1e-6 && !s.comes)
+        let low = s.low; s.happen(at: a.at, way: nil, a); live(&s, 16, a); #expect(abs(s.level - Tide.full) < 1e-6); live(&s, 40, a); #expect(abs(s.level - low) < 1e-6)
+    }
     /// While the sea is over the flats, they are the one dry rock. The arch is dry at any tide.
     @Test func thereIsADryPlace() {
         var s = tide(); let a = around(); #expect(s.spot("PlaceKind_TidalFlats") == nil); s.happen(at: a.at, way: nil, a); live(&s, 16, a)

@@ -51,6 +51,7 @@ Words go when nobody touches anything, and come back with the next touch. Settin
 | `Morrow/MorrowApp.swift`, `Hand.swift`, `Ink.swift` | The words in the sky, the leaf with what there is to give, naming, type and color |
 | `Morrow/Pages.swift`, `Ground.swift` | The quiet pages in the ground, and what they are built of. The model is `wild/pages/DESIGN.md` of the web version |
 | `tools/skin.mjs`, `tools/soft/` | The same for creatures, and the app's renderer on a PC without a Mac |
+| `tools/icon.mjs` | Draws the icon with the app's renderer: day, dark, tinted |
 | `tools/web.mjs` | Takes data and numbers from the web version, and compares pictures with it |
 
 **Somebody stands in.** Until `app/Life` and `app/Beasts` are there, `StandIn.swift` lives a made-up life, and its body is Pip from the web version in
@@ -115,7 +116,7 @@ brings all it needs, and nothing else knows of it:
 | `Resources/country-<id>.json`, `moments-<id>.json` | Colors by the hour, its word, its lines; its moments. Written by `tools/countries.mjs` |
 | `Morrow/Countries/<Name>.metal` | How its own things look. What it is told besides the frame is one struct, in Swift and in Metal alike |
 | `Countries.all` in `Kit/Setting.swift` | One line |
-| `Core/Sources/MorrowCore/Kit`, `Morrow/Kit` | What several share: plants of any shape (`Growth`), still water that mirrors (`Pond`), lights with a will and motes (`Lights`), birds far off (`Flock`), solids to put things together from (`Solids`), and `Scenes`, which draws all of it |
+| `Core/Sources/MorrowCore/Kit`, `Morrow/Kit` | What several share: plants of any shape (`Growth`), still water that mirrors (`Pond`), lights with a will and motes (`Lights`), birds far off (`Flock`), solids to put things together from (`Solids`), ground that remembers who has been there (`Sheet`), and `Scenes`, which draws all of it |
 
 A piece of a country names the functions that draw it, so the renderer needs no new case. `CountriesTests.swift` tests each country there is by itself.
 
@@ -128,7 +129,9 @@ Both work on a PC without a Mac, too, with `SWIFT` and `SDKROOT` as below:
     node app/tools/lives.mjs marsh                           # how it lives: its word, somebody afraid, drinking, its places; one strip in <temp>/lives
 
 What a country may say besides what it looks like (`Scenery` in `Kit/Setting.swift`): `spot`, where one of its places is now, if it moves, as the glade goes
-along with the light; `washes`, where tracks go sooner, as under the sea; `mirrors`, how high its mirror lies, if that changes. `far` in its `Setting` says how
+along with the light; `washes`, where tracks go sooner, as under the sea; `mirrors`, how high its mirror lies, if that changes; `drawing`, new lines on its
+ground. And it may `hear` what life says of it, a signal of the ontology from 0 to 1: `world.hear("Signal_Tide", 0.4)` puts the sea between low and high water, and
+`Signal_WarmRain` lets it rain. `Drawn.white` is how much snow lies on whoever is there. `far` in its `Setting` says how
 far off things still throw shadows: then the country's shadow map has a second, wide half, and no shader has to ask for it. Under a roof of leaves
 (`Frame.shaft`, `Frame.roof`) no sun comes down but through holes, and distance turns into the color of leaves, for every surface alike.
 
