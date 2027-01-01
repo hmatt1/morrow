@@ -9,11 +9,12 @@ from datetime import date, timedelta
 from pathlib import Path
 
 import pytest
-from conftest import Case, Copy, real
+from conftest import ROOT, Case, Copy, real
 from morrow_ontology.causality import reach
 from morrow_ontology.model import Entry, load
 from morrow_ontology.occasions import begins_at, due, latest, local_date, nth
 from morrow_ontology.stories import outdated
+from morrow_ontology.structure import held_in
 
 DAY, HOUR = 86400, 3600
 NEW_YEAR = 1767225600  # 2026-01-01, midnight in Greenwich
@@ -268,8 +269,8 @@ def test_flying_west_passes_over_no_birthday() -> None:
         assert [day for _, day in world.came] == ([] if recounts else [date(2026, 4, 1)])
 
 
-def test_a_save_from_before_days_were_kept_takes_the_day_as_it_goes_on_and_keeps_that() -> None:
-    """Nobody knows any more where its player was then. So it goes by where they are as newer rules begin, once, and never recounts it."""
+def test_a_save_from_before_days_were_kept_takes_the_day_as_it_is_read_and_keeps_that() -> None:
+    """Nobody knows any more where its player was then. So it goes by where they are as the save is read, once, and never recounts it."""
     began = 59 * DAY + 1800
     world = World(occasion("Happening_Birthday"), -5 * HOUR, began=began)
     assert world.first == local_date(NEW_YEAR, began, -5 * HOUR) == date(2026, 2, 28), "a day off for whoever has moved since"
@@ -279,6 +280,17 @@ def test_a_save_from_before_days_were_kept_takes_the_day_as_it_goes_on_and_keeps
     assert [day for _, day in world.came] == [date(2026, 3, 28), date(2026, 4, 28)]
     for cls in ("Hatching", "Passing"):
         assert real().classes[cls].fields["localDay"].optional, cls
+
+
+def test_what_an_older_save_lacks_is_filled_in_as_it_is_read_and_by_no_system() -> None:
+    """Starting can't: it writes none of what these are in. And the page says it in one place, for whoever adds the next."""
+    o, page = real(), (ROOT / "docs/SIMULATION.md").read_text(encoding="utf-8")
+    dated = {c.name for c in o.components() for _, f in held_in(o, c) if f.name in ("localDay", "apartSecond")}
+    assert dated == {"Hatching", "Relations", "Death", "Passing"}
+    assert dated - {"Hatching"} == dated - set(o.entry("System_Starting")["writes"])
+    (told,) = (part for part in page.split("\n\n") if "didn't save yet" in part)
+    assert all(f"`{name}`" in told for name in ("localDay", "apartSecond", "serial")) and "No system does it" in told
+    assert "A save from before" not in page and page.count("Starting takes") == 1, "and that is which variants a body grows from"
 
 
 @pytest.mark.parametrize("months", [(1, 2), (2, 1), (1, 12), (12, 1), (3, 2)])

@@ -59,6 +59,7 @@ STAGES: list[tuple[str, list[Check]]] = [
             structure.check_visiting,
             structure.check_homes,
             structure.check_everything_shows,
+            structure.check_body_can_be_seen,
             structure.check_influences,
             structure.check_signal_order,
             structure.check_kinds,

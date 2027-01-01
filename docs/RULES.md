@@ -21,6 +21,7 @@ Decided by the owner. Change these only with the owner.
    - A shape: A Body trait needs playerSees alone. A Character trait needs playerSeesLow and playerSeesHigh, because neither end is the good one. (`TraitShowsRule`)
    - A shape: A warning sign needs playerSees, or it warns nobody. (`WarningShowsRule`)
    - A check: Every visible state, every warning sign and both ends of every Character trait show on any body there can be, also on one that nobody has seen yet: by a gesture of the whole creature, or of a region of its core that nothing can grow on. A warning sign always has one of the whole creature, because a core can be shaped so that some region of it is out of sight. (`check_everything_shows` in `structure.py`)
+   - A check: Nobody can see through the body itself, whatever it inherits, or no warning could be seen on it. No sprout ever gains a channel, so it is enough that no founder's has one for that. (`check_body_can_be_seen` in `structure.py`)
 2. **It is dynamic.** Lives differ because of what happened in them. No outcome is picked from a list of personalities.
    - Only a person can judge this.
 3. **Nature and nurture both matter, and work on each other.**
@@ -41,6 +42,7 @@ Decided by the owner. Change these only with the owner.
    - A shape: An illness needs at least one warning sign the player can see, and so does old age. (`WarningSignField`)
    - A check: Whatever can take a creature's life knows whether that is a pet. It goes by the ailments its player was warned of, or it spares every pet. So a pet is protected by being one, and nobody is by being followed. (`check_only_pethood_protects` in `structure.py`)
    - A check: For everything that can kill there is something the player can do about it that can help, and that the ill creature accepts. (`check_player_can_save` in `causality.py`)
+   - A check: Whoever notices less while it does something, as in its sleep, stops by itself wherever an illness that can kill sets in, if there is anything it can do about that. So nobody dies of a night. (`check_sleepers_wake` in `causality.py`)
    - A check: No world of any story has skipped ahead in which a pet lives: whatever befell it meanwhile would have come without a warning. (`check_no_pet_was_skipped` in `population.py`)
    - A check: In every story, whichever pet has died did so of one of its own ailments that can kill, whose warning its player had seen, and only after the time there always is to help. Or it died of old age, with no such ailment, once its player had seen that its end was near and had the days there always are. (`check_pets_die_fairly` in `stories.py`)
 6. **The player can grow a family.** A pet stays when its young hatch, and they live together.

@@ -85,6 +85,7 @@ def promised_before(told: dict[str, dict]) -> None:
     promise = {"eventNumber": 1, "played": "life:Action_PromiseEachOther", "doneBy": "First", "outcome": "Completed", "bondTurns": 1}
     visit = {
         "visitKey": "alder-01+dell-02",
+        "serial": 40,
         "ourPet": "life:Pip",
         "ourSide": "First",
         "guest": "life:Reed",
@@ -113,8 +114,7 @@ def deadly_longing(c: Copy) -> None:
 def touch_needs_trust(c: Copy) -> None:
     """Being held only reassures it from somebody who has never been away."""
     trusted = [{"expects": "life:Dimension_Constant", "about": "Doer", "side": "Good"}]
-    c.set("Influence_TouchOnReassurance", scaledBy=trusted)
-    c.remove("Influence_NoveltyOnReassurance")
+    c.set("Influence_CompanyOnReassurance", scaledBy=trusted)
 
 
 MISSING: dict[str, Case] = {
@@ -134,17 +134,20 @@ MISSING: dict[str, Case] = {
         lambda c: c.set("Drive_Comfort", scaledBy=[MISSED]), "Drive_Comfort.scaledBy[0] speaks of a Doer, but a Drive has none"
     ),
     "a grudge that nothing makes up for": Case(
-        lambda c: c.remove("Influence_TouchOnReassurance", "Influence_NoveltyOnReassurance"),
+        lambda c: c.remove("Influence_CompanyOnReassurance"),
         "Dimension_Constant holds it against somebody that they were away, but nothing a caretaker does makes up for it",
     ),
     "a grudge that only whoever was never away can make up for": Case(
         touch_needs_trust, "Dimension_Constant holds it against somebody that they were away, but nothing a caretaker does makes up for it"
     ),
     "a grudge for which it turns down what would make up for it": Case(
-        lambda c: [
-            c.set(f"Action_{name}", declinedWhen=[{"expects": "life:Dimension_Constant", "about": "Doer", "below": -0.2}])
-            for name in ("Cuddle", "BrushCoat", "PlayCatch")
-        ],
+        lambda c: (
+            [
+                c.set(f"Action_{name}", declinedWhen=[{"expects": "life:Dimension_Constant", "about": "Doer", "below": -0.2}])
+                for name in ("Cuddle", "BrushCoat", "PlayCatch", "Feed", "WrapUp", "Praise", "CallRace")
+            ],
+            c.set("Action_SpoonFeed", emits=[{"signal": "life:Signal_Nourishment", "level": 0.4, "to": "Other"}]),
+        ),
         "Dimension_Constant holds it against somebody that they were away, but nothing a caretaker does makes up for it",
     ),
     "dying of having been left": Case(
@@ -354,7 +357,11 @@ HONEST = {
     "a game in which nobody is ever missed": lambda c: (
         [(c.root / "ontology/samples/stories" / f"{file}.jsonld").unlink() for file in ("left-alone", "long-life")],
         c.remove("Reading_Missing", "Influence_MissingOnLonging", "Action_RunToMeet", "Dimension_Constant", "State_Reassurance"),
-        c.remove(*(f"Influence_{name}OnReassurance" for name in ("Reunion", "Touch", "Novelty")), "Influence_ReassuranceOnSulking"),
+        c.remove(
+            *(f"Influence_{name}OnReassurance" for name in ("Reunion", "Company")),
+            "Influence_ReassuranceOnSulking",
+            "Influence_CompanyOnLonging",
+        ),
         c.remove("State_Longing", "Expression_Longing", "Happening_DayOfLoss", "Influence_RemembranceOnLonging", "Signal_Remembrance"),
     ),
 }

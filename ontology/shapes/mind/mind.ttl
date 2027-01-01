@@ -367,7 +367,7 @@ life:TraceShape a sh:NodeShape ;
     sh:property life:DimensionField , life:SourceField , life:LastSecondField , life:PartnerField , life:SignField , life:SignerField ;
     sh:property [ sh:path life:signal ; sh:class life:SignalDefinition ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:action ; sh:class life:ActionDefinition ; sh:maxCount 1 ] ;
-    sh:property [ sh:path life:cues ; sh:class life:Cue ; sh:minCount 1 ] ;
+    sh:property [ sh:path life:cues ; sh:class life:Cue ] ;
     sh:property [ sh:path life:dose ; sh:datatype xsd:double ; sh:minCount 1 ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:firstSecond ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:badOutcome ; sh:datatype xsd:boolean ; sh:minCount 1 ; sh:maxCount 1 ] .
@@ -398,10 +398,10 @@ life:BondCountedRule a sh:NodeShape ;
 
 life:TraceOfSomethingRule a sh:NodeShape ;
     sh:targetClass life:Trace ;
-    sh:message "A trace is of a signal, or of an answer to a sign, and then it says which action that was: it has a signal, or a sign and an action, and never both." ;
+    sh:message "A trace is of a signal, or of an answer to a sign, and then it says which action that was: it has a signal, or a sign and an action, and never both. What a signal did is credited to its cues, and an answer has none: that gets the credit itself." ;
     sh:xone (
-        [ sh:property [ sh:path life:signal ; sh:minCount 1 ] ; sh:property [ sh:path life:sign ; sh:maxCount 0 ] ; sh:property [ sh:path life:action ; sh:maxCount 0 ] ]
-        [ sh:property [ sh:path life:signal ; sh:maxCount 0 ] ; sh:property [ sh:path life:sign ; sh:minCount 1 ] ; sh:property [ sh:path life:action ; sh:minCount 1 ] ]
+        [ sh:property [ sh:path life:signal ; sh:minCount 1 ] ; sh:property [ sh:path life:cues ; sh:minCount 1 ] ; sh:property [ sh:path life:sign ; sh:maxCount 0 ] ; sh:property [ sh:path life:action ; sh:maxCount 0 ] ]
+        [ sh:property [ sh:path life:signal ; sh:maxCount 0 ] ; sh:property [ sh:path life:cues ; sh:maxCount 0 ] ; sh:property [ sh:path life:sign ; sh:minCount 1 ] ; sh:property [ sh:path life:action ; sh:minCount 1 ] ]
     ) .
 
 life:SightingShape a sh:NodeShape ;

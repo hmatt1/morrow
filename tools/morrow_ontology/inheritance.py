@@ -58,6 +58,9 @@ def block_problems(o: Ontology, block: Entry) -> Iterator[str]:
             yield f"{sprout.label} is attached to itself, in a circle"
         if is_core(sprout) and (ways := [one["quality"] for one in sprout[levels] if o.is_kind_of(one["quality"], "DirectionDefinition")]):
             yield f"{sprout.label} is the body itself, which goes no way, but it leans to {ways[0]}"
+        if is_core(sprout) and block.cls.name == "Block":
+            clear = [one["quality"] for one in sprout[levels] if o.entry(one["quality"]).get("primitive") == "Clearness"]
+            yield from (f"{sprout.label} is the body itself and has {name}, so it could be clear as glass" for name in clear)
         if sprout.get("copiedFromBlock") == block["block"]:
             yield f"{sprout.label} says in copiedFromBlock what is only said of another block than its own"
         source = found.get(sprout.get("copiedFrom") or "") if not sprout.get("copiedFromBlock") else None

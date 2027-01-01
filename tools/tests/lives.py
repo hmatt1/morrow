@@ -1,0 +1,256 @@
+"""Plays whole lives in a home, on top of living.py: pets that choose for themselves by section 10 of docs/SIMULATION.md, and players who
+come at their hours, do what they always do, and see what there is to see.
+
+What it leaves out: bodies and what grows on them, things that wear out or lie about, happenings, signs, and that something new makes a pet
+think again. So it can show where the numbers lose a pet or its trust, and never prove that they don't.
+"""
+
+from __future__ import annotations
+
+import functools
+import math
+import random
+from collections.abc import Callable, Iterable
+from dataclasses import dataclass, field
+
+from living import DAY, HOUR, MINUTE, Felt, Pet, Room
+from morrow_ontology.causality import withheld
+from morrow_ontology.model import Entry
+
+LONGEST = 10 * MINUTE  # how long a step can be while nothing begins or ends
+type Act = tuple[str, float]  # an action of a caretaker, and for how many minutes
+
+
+@dataclass
+class Doing:
+    """One activity: who is in it, since when, until when, and what it gives to whom."""
+
+    action: Entry
+    people: dict[str, str]
+    since: float
+    ends: float
+    gives: list[tuple[str, Felt]] = field(default_factory=list)
+
+
+@dataclass
+class Home(Room):
+    """A home of some kind with all its places, whose pets go about their days. A box or a ball lies there for whoever wants one."""
+
+    seed: int = 0
+    things: dict[str, str] = field(default_factory=lambda: {"a ball": "ThingKind_Ball"})
+    under_way: list[Doing] = field(default_factory=list)
+    weary: dict[tuple[str, str], tuple[float, float]] = field(default_factory=dict)  # by pet and action: how much, and since when
+    seen: dict[tuple[str, str], float] = field(default_factory=dict)  # by pet and illness: when its player saw that
+    died: dict[str, tuple[str, float]] = field(default_factory=dict)
+    declined: list[tuple[str, str, float]] = field(default_factory=list)
+    did: list[tuple[float, str, str]] = field(default_factory=list)  # when, who and what, of all that was begun
+    stands: str | None = None  # where the caretakers are: where they last were with somebody
+
+    def __post_init__(self) -> None:
+        super().__post_init__()
+        self.chance = random.Random(self.seed)
+        self.places = list(self.o.entry(self.home)["opensWith"])
+        self.worse = functools.cache(
+            lambda ill: set(withheld(self.o, self.o.entry(ill))) if self.o.entry(ill)["fatalAfterHours"] else set()
+        )
+        self.acts = [a for a in self.o.all("ActionDefinition") if a["performedBy"] == "Creature"]
+        self.drives = self.o.all("DriveDefinition")
+        self.temper = self.o.entry(self.o.entry("Species_Morrow")["temper"])
+
+    def join(self, name: str, age_days: float = 0.0, place: str | None = None, **genes: float) -> Pet:
+        pet = self.add(name, age_days)
+        pet.genes, pet.place = {f"Gene_{gene}": level for gene, level in genes.items()}, place or self.places[0]
+        self.stands = self.stands or pet.place
+        self.at_home = {"Hatched": len(self.pets), "Places": len(self.places)}
+        return pet
+
+    # ---- Choosing (section 10) ----
+
+    def can(self, pet: Pet) -> Iterable[tuple[Entry, dict[str, str], str | None]]:
+        """Everything it could begin now: the action, with whom or what, and in what place that is, if it has one."""
+        for action in self.acts:
+            involves, place = action["involves"], None
+            others = [None]
+            if "Other" in involves:
+                comes = action["moves"] is not None and action["moves"]["what"] == "DoerToOther"
+                others = [p.name for p in self.pets.values() if p is not pet and "Hatched" in action["otherIs"]]
+                others = [one for one in others if (comes or self.pets[one].place == pet.place) and not self.held(one)]
+                others += sorted(self.caretakers) if "Caretaker" in action["otherIs"] else []
+            things = [None]
+            if "Thing" in involves:
+                things = [
+                    n for n, kind in self.things.items() if set(action["needsAffordance"]) <= set(self.o.entry(kind)["offersAffordance"])
+                ]
+            wants = set(action["placeNeedsAffordance"])
+            fits = [p for p in self.places if wants <= set(self.o.entry(p)["offersAffordance"])]
+            if "Place" not in involves:
+                if wants and pet.place not in fits:
+                    continue
+                fits = [None]
+            for other in others:
+                for thing in things:
+                    for place in fits:
+                        people = {"Doer": pet.name, "Other": other, "Thing": thing}
+                        people = {role: who for role, who in people.items() if who}
+                        felt = Felt("", 0, people, action.name)
+                        if pet.passes(action["onlyWhen"], felt) and not self.turned_down(action, people):
+                            yield action, people, place
+
+    def turned_down(self, action: Entry, people: dict[str, str]) -> bool:
+        """Whether the Other declines it, or has something that can kill and that this would make worse, and its player has seen that."""
+        other = self.pets.get(people.get("Other", ""))
+        if other and any((other.name, ill) in self.seen and action.name in self.worse(ill) for ill in other.ailments):
+            return True
+        return other is not None and bool(action["declinedWhen"]) and other.passes(action["declinedWhen"], Felt("", 0, people, action.name))
+
+    def score(self, pet: Pet, action: Entry, people: dict[str, str], place: str | None) -> float:
+        felt = Felt("", 0, people, action.name)
+        involved = [people[role] for role in ("Other", "Thing") if role in people] + ([place] if place else [])
+        score = sum(one["weight"] * pet.scaled(one["scaledBy"], felt) for one in action["appeal"])
+        for drive in self.drives:
+            for hope in (hope for hope in action["hopes"] if hope["seeks"] == drive["seeks"]):
+                good = [pet.expects(drive["seeks"], people[role]) for role in hope["from"] if role in people]
+                good.append(pet.expects(drive["seeks"], action.name))
+                score += pet.scaled(drive["scaledBy"]) * (1 - math.prod(1 - max(0.0, one) for one in good))
+        dimensions = [d.name for d in self.all("DimensionDefinition")]
+        worst = max((max(0.0, -pet.expects(d, one)) for d in dimensions for one in involved), default=0.0)
+        sure = max((pet.sure(d, one)[1] for d in dimensions for one in (*involved, action.name)), default=0.0)
+        tired, since = self.weary.get((pet.name, action.name), (0.0, self.now))
+        tired *= 0.5 ** ((self.now - since) / HOUR / self.temper["boredomHalfLifeHours"])
+        for name, much in (("caution", -worst), ("curiosity", 1 - sure), ("boredom", -tired)):
+            score += self.temper[name]["weight"] * pet.scaled(self.temper[name]["scaledBy"]) * much
+        noise = self.temper["noise"]["weight"] * -math.log(-math.log(self.chance.uniform(1e-9, 1 - 1e-9)))
+        return score - action["effort"] + noise
+
+    def choose(self, pet: Pet) -> None:
+        options = [(self.score(pet, *one), i, one) for i, one in enumerate(self.can(pet))]
+        if options:
+            _, _, (action, people, place) = max(options)
+            self.begin(action, people, self.chance.uniform(action["shortestSeconds"], action["longestSeconds"]), place)
+
+    # ---- Doing ----
+
+    def held(self, name: str) -> bool:
+        """Whether somebody who isn't its own doer keeps it busy, or nothing may interrupt what it is in."""
+        return any(one.people.get("Other") == name and one.action["occupiesOther"] for one in self.under_way)
+
+    def begin(self, action: Entry, people: dict[str, str], seconds: float, place: str | None = None) -> None:
+        self.end()
+        doer, other = self.pets.get(people["Doer"]), self.pets.get(people.get("Other", ""))
+        if other and action["occupiesOther"]:
+            self.under_way = [one for one in self.under_way if other.name not in (one.people["Doer"], one.people.get("Other"))]
+            other.doing = None
+        self.did.append((self.now, people["Doer"], action.name))
+        if doer:
+            doer.doing = action.name
+            moves = action["moves"]["what"] if action["moves"] else None
+            doer.place = {"DoerToPlace": place, "DoerToOther": other.place if other else self.stands}.get(moves, doer.place)
+        elif other:
+            self.stands = other.place
+        here = doer.place if doer else self.stands
+        near = [p.name for p in self.pets.values() if p.place == here and p.name not in people.values()]
+        doing, felt_after = Doing(action, people, self.now, self.now + seconds), []
+        for e in action["emits"]:
+            for name in near if e["to"] == "Bystanders" else [people.get(e["to"])] if people.get(e["to"]) in self.pets else []:
+                asked = doer or self.pets[name]
+                felt = Felt("", 0, people, action.name)
+                level = e["level"] * asked.scaled(e["scaledBy"], felt) * asked.passes(e["onlyWhen"], felt)
+                (felt_after if e["afterSeconds"] else doing.gives).append((name, Felt(e["signal"], level, people, action.name)))
+        doing.after = [
+            (name, felt, e["afterSeconds"]) for (name, felt), e in zip(felt_after, (e for e in action["emits"] if e["afterSeconds"]))
+        ]
+        self.under_way.append(doing)
+
+    def reaching(self, pet: Pet) -> list[Felt]:
+        given = [felt for one in self.under_way for name, felt in one.gives if name == pet.name]
+        for other in (p for p in self.pets.values() if p is not pet and p.place == pet.place):
+            for illness in map(self.o.entry, other.ailments):
+                given += [Felt(e["signal"], e["level"], {"Doer": other.name}, illness.name) for e in illness["emits"]]
+        return given + super().reaching(pet)
+
+    def over(self, one: Doing) -> bool:
+        doer = self.pets.get(one.people["Doer"])
+        early = (
+            doer
+            and one.action["endsWhen"]
+            and self.now >= one.since + one.action["shortestSeconds"]
+            and doer.passes(one.action["endsWhen"])
+        )
+        return self.now >= one.ends - 1e-6 or bool(early)
+
+    def end(self) -> None:
+        """Whatever is over is Completed, and what it leaves behind goes on working."""
+        for one in [one for one in self.under_way if self.over(one)]:
+            self.under_way.remove(one)
+            self.after += [(name, felt, self.now + after) for name, felt, after in one.after]
+            if (doer := self.pets.get(one.people["Doer"])) is not None:
+                doer.doing = None
+                tired, since = self.weary.get((doer.name, one.action.name), (0.0, self.now))
+                tired *= 0.5 ** ((self.now - since) / HOUR / self.temper["boredomHalfLifeHours"])
+                self.weary[doer.name, one.action.name] = (tired + (1 - tired) * self.temper["boredomStep"], self.now)
+
+    def until(self, end: float) -> None:
+        """Lets everybody live until then."""
+        while self.now < end - 1e-6:
+            self.end()
+            busy = {name for one in self.under_way for name in (one.people["Doer"], one.people.get("Other")) if name}
+            idle = [pet for pet in self.pets.values() if pet.name not in busy or (pet.doing is None and not self.held(pet.name))]
+            for pet in idle:
+                if not self.held(pet.name):
+                    self.choose(pet)
+            due = [one.ends for one in self.under_way] + [ends for _, _, ends in self.after]
+            waking = [one.since + one.action["shortestSeconds"] for one in self.under_way if one.action["endsWhen"]]
+            self.step(min([LONGEST, end - self.now, *(when - self.now for when in (*due, *waking) if when > self.now + 1e-6)]))
+            self.bury()
+
+    def bury(self) -> None:
+        """Dying: of an ailment that can kill, and only once its player has seen that and had the time there is."""
+        for pet in list(self.pets.values()):
+            for name, onset in pet.ailments.items():
+                illness, saw = self.o.entry(name), self.seen.get((pet.name, name), -math.inf)
+                if illness["fatalAfterHours"] is not None and saw >= onset:
+                    if self.now >= max(onset + illness["fatalAfterHours"] * HOUR, saw + illness["rescueHours"] * HOUR):
+                        self.died[pet.name] = (name, self.now)
+            if pet.name in self.died:
+                del self.pets[pet.name]
+                self.under_way = [one for one in self.under_way if pet.name not in one.people.values()]
+                self.at_home["Hatched"] = len(self.pets)
+
+    # ---- Players ----
+
+    def visit(self, acts: Iterable[Act], who: str = "Owner", helps: bool = True) -> None:
+        """Somebody comes, sees what there is to see of each pet, helps whoever is ill if they do, and then does what they came for."""
+        for name in list(self.pets):
+            first = []
+            for illness in map(self.o.entry, self.pets[name].ailments):
+                self.seen.setdefault((name, illness.name), self.now)
+                if self.seen[name, illness.name] < self.pets[name].ailments[illness.name]:
+                    self.seen[name, illness.name] = self.now
+                ways = [self.o.entry(way) for way in illness["relievedBy"]]
+                ways = [way for way in ways if way["performedBy"] == "Caretaker" and "Thing" not in way["involves"]]
+                first += [(way.name.removeprefix("Action_"), way["longestSeconds"] / MINUTE) for way in ways[:1]] if helps else []
+            for action, minutes in (*first, *acts):
+                if name in self.pets:
+                    self.act(action, minutes, name, who)
+
+    def act(self, action: str, minutes: float, name: str, who: str) -> None:
+        d = self.o.entry(f"Action_{action}")
+        people = {"Doer": who, "Other": name, **({"Thing": "a ball"} if "Thing" in d["involves"] else {})}
+        if self.turned_down(d, people):
+            self.declined.append((name, d.name, self.now))
+            return
+        self.begin(d, people, minutes * MINUTE)
+        self.until(self.now + minutes * MINUTE)
+
+    def days(
+        self, count: float, visits: Callable[[int], Iterable[tuple[float, Iterable[Act], str]]], each: Callable[[], object] | None = None
+    ) -> None:
+        """So many days. `visits` says of each by its number when somebody comes, at which hour, to do what, and who that is."""
+        first = self.now // DAY
+        for number in range(math.ceil(count)):
+            for hour, acts, who in visits(number):
+                self.until((first + number) * DAY + hour * HOUR)
+                self.visit(acts, who)
+            self.until((first + number + 1) * DAY)
+            if each:
+                each()

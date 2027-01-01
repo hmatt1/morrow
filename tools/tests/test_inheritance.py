@@ -77,25 +77,22 @@ def test_shifts_that_meet_are_added_up_before_the_level_is_kept_in_range() -> No
 # ---- No order decides what is lost ----
 
 
-def lose(on: dict[str, str | None], drawn: set[str], order: Iterable[str] | None = None) -> set[str]:
-    """What is left of a block once the losses that were drawn have happened. `on` says what each sprout is attached to. As the page has it,
-    all are looked at together. With an `order` they are taken out one by one, as two readers of the page before could each have done in
-    their own way."""
-    left = dict(on)
-    for sprout in order or ():
-        if sprout in drawn and sprout not in left.values():
-            del left[sprout]
-    if order is None:
-        left = {sprout: under for sprout, under in on.items() if sprout not in drawn or sprout in on.values()}
-    return set(left)
+def lose(on: dict[str, str | None], drawn: set[str], new: Iterable[str] = ()) -> set[str]:
+    """What is left of a block once the losses that were drawn have happened. `on` says what each sprout is attached to, those that are
+    `new` this time among them: nothing is drawn for these, and they go with what they are on."""
+
+    def stays(sprout: str | None) -> bool:
+        return sprout is None or ((sprout not in drawn or sprout in new) and stays(on[sprout]))
+
+    return {sprout for sprout in on if stays(sprout)}
 
 
-def test_losses_are_looked_at_together() -> None:
-    """Finding 9. A bud with a tip on it, and both are to be lost. Which one is looked at first used to decide whether anything is left."""
-    tree = {"bud": None, "tip": "bud"}
-    one_by_one = {frozenset(lose(tree, set(tree), order)) for order in itertools.permutations(tree)}
-    assert one_by_one == {frozenset(), frozenset({"bud"})}
-    assert lose(tree, set(tree)) == {"bud"}
+def test_what_is_lost_goes_with_all_that_is_on_it() -> None:
+    """Finding 9. A bud with a tip on it. Which one is looked at first makes no difference to whether anything is left."""
+    tree = {"bud": None, "tip": "bud", "ear": None}
+    assert lose(tree, {"bud"}) == lose(tree, {"bud", "tip"}) == {"ear"}
+    assert lose(tree, {"tip"}) == {"bud", "ear"}
+    assert lose({**tree, "new": "tip"}, {"tip"}, new=["new"]) == {"bud", "ear"}, "also with what has only just come there"
 
 
 def test_no_order_of_a_list_decides_what_is_lost() -> None:
@@ -103,7 +100,7 @@ def test_no_order_of_a_list_decides_what_is_lost() -> None:
     for _ in range(50):
         names = [f"s{i}" for i in range(8)]
         tree = {name: chance.choice([None, *names[:i]]) for i, name in enumerate(names)}
-        drawn = {name for name in names if chance.random() < 0.6}
+        drawn = {name for name in names if chance.random() < 0.3}
         shuffled = [dict(chance.sample(list(tree.items()), len(tree))) for _ in range(5)]
         left = lose(tree, drawn)
         assert all(lose(other, drawn) == left for other in shuffled)

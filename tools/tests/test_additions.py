@@ -792,7 +792,7 @@ BROKEN: dict[str, Case] = {
     ),
     "asking a place for what it hasn't": Case(
         lambda c: c.set("Action_Hop", onlyWhen=[of("State_Intact", "Place", atLeast=0.5)]),
-        "Action_Hop can never be done: PlaceKind_Clearing has no State_Intact",
+        "Action_Hop can never be done: PlaceKind_Chamber has no State_Intact",
     ),
     "a storm that hands something over": Case(
         lambda c: c.set("Happening_Thunder", makes=[{"madeKind": "life:ThingKind_Nest", "goesTo": "Doer", "at": "Start", "howMany": 1}]),

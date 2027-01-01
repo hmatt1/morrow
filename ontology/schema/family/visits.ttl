@@ -293,7 +293,7 @@ life:ourThing a owl:ObjectProperty ;
 life:BondTold a owl:Class ;
     rdfs:subClassOf life:Message ;
     life:recognizedBy life:bondOf ;
-    rdfs:comment "How it is by now between one of the other home's and one of ours who ever were partners, whoever of them is on this visit. Whenever two homes Meet each says it of all such two. It takes the place of nothing that both agreed on: it is for whoever never heard of that, or has forgotten it. It says two things that have nothing to do with each other. What the two are to each other counts when its bondTurns is higher than what is known here, and otherwise not. That one has died counts whatever the number is. So it can come twice, late or in any order. Whoever it names from elsewhere and nobody here has heard of gets an Outsider with that key and nothing else known of it. If it is ours that nobody here knows, as in a world that goes on from a save older than that pet, it does nothing: should that one ever come to live here, it is said again as they next meet." .
+    rdfs:comment "How it is by now between one of the other home's and one of ours who ever were partners, whoever of them is on this visit. Whenever two homes Meet each says it of all such two. It takes the place of nothing that both agreed on: it is for whoever never heard of that, or has forgotten it. It says two things that have nothing to do with each other. What the two are to each other counts when its bondTurns is higher than what is known here, and otherwise not. A bond that begins here by that begins now, and so does the time the two have been together. That one has died counts whatever the number is. So it can come twice, late or in any order. Whoever it names from elsewhere and nobody here has heard of gets an Outsider with that key and nothing else known of it. If it is ours that nobody here knows, as in a world that goes on from a save older than that pet, it does nothing: should that one ever come to live here, it is said again as they next meet." .
 
 life:bondOf a owl:DatatypeProperty ;
     rdfs:domain life:BondTold ;
@@ -309,7 +309,7 @@ life:hasDied a owl:DatatypeProperty ;
     life:defaultsTo false ;
     rdfs:domain life:BondTold ;
     rdfs:range xsd:boolean ;
-    rdfs:comment "That the one it tells of has died. This world takes that down once, in Passing, whatever bondTurns is. It does nothing when that one has come here alive on the visit in which this was said, or on any that began later: then somebody has gone on from an older save since, and it is an old word that comes late." .
+    rdfs:comment "That the one it tells of has died. This world takes that down once, in Passing, whatever bondTurns is. It does nothing when that one has come here alive on the visit in which this was said, or on any whose serial is higher: then somebody has gone on from an older save since, and it is an old word that comes late." .
 
 life:VisitEnds a owl:Class ;
     rdfs:subClassOf life:Message ;

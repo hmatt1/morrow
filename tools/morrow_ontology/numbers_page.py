@@ -18,18 +18,31 @@ changed there. What each one means is in the [reference](REFERENCE.md), and how 
 TOGETHER = """## What it comes to
 
 No number says these by itself. They are what the numbers come to when days are played by the page's formulas, in
-`tools/tests/test_days.py`, `test_surroundings.py` and `test_breeding.py`. If a change to a number breaks one of them, a test fails.
+`tools/tests/test_days.py`, `test_surroundings.py` and `test_breeding.py`. If a change to a number breaks one of them, a test fails."""
 
-| If a player... | then |
-| --- | --- |
-| looks in twice a day for three to five minutes | the pet is healthy, summer and winter, and comes to trust them |
-| misses one day | it is plainly hungry when they are back, not ill, and holds nothing against anybody |
-| stays away for two days, with nobody there | it falls ill. One meal saves it, and there is always at least a day to give it |
-| goes away for a weekend, with somebody to feed it | it sulks a little, and has forgotten that by the second or third visit |
-| goes away for five days, with somebody to feed it | it blames them until three to four days of visits have made up for it |
-| only ever feeds it | it stays alive, and misses company |
-| lets it have young with friends' pets | a child looks more like its parents than like others |
-| goes on with that family | after five generations it is clearly another one, and after twenty nobody has seen the like |"""
+COMES_TO = [
+    (
+        "looks in twice a day for three to five minutes, to feed it and hold it, play with it or talk to it",
+        "the pet is healthy, summer and winter, and comes to trust them",
+    ),
+    ("looks in once a day, for a proper meal and some company", "the pet is hungry by then, and well"),
+    ("sees that it is starving and doesn't feed it", "it dies two days later, however much they play with it"),
+    ("misses one day", "it is plainly hungry when they are back, not ill, and holds nothing against anybody"),
+    ("stays away for two days, with nobody there", "it falls ill. One meal saves it, and there is always at least a day to give it"),
+    ("goes away for a weekend, with somebody to feed it", "it sulks, and has forgotten that by the end of the second day"),
+    (
+        "goes away for five days, with somebody to feed it",
+        "it blames them until three to four days of visits have made up for it, whatever they do on these. No single evening does",
+    ),
+    ("only ever feeds it, also from its first day on", "it stays alive, and can be seen to look out for company"),
+    ("lets it have young with friends' pets", "a child looks more like its parents than like others"),
+    (
+        "goes on with that family",
+        "after five generations it is clearly another one, and after twenty nobody has seen the like. After a hundred it still "
+        "changes, and has not grown wilder",
+    ),
+    ("has only seven friends to do that with", "there is always somebody who isn't too closely related, for as long as they care to go on"),
+]
 
 
 def left_alone_for(o: Ontology, test: Entry) -> float | None:
@@ -95,7 +108,7 @@ def bonds(o: Ontology) -> Iterator[str]:
         yield f"**{plain(reading.name).capitalize()}** somebody {height}.{after}"
     for signal in (s for s in o.all("SignalDefinition") if s["makesUpForHours"]):
         yield (
-            f"An hour of **{plain(signal.name)}** at its fullest makes up for {counted(signal['makesUpForHours'], 'hour')} apart, and "
+            f"A minute of **{plain(signal.name)}** at its fullest makes up for {counted(signal['makesUpForHours'], 'hour')} apart, and "
             "less of it for as much less."
         )
     for dimension in o.all("DimensionDefinition"):
@@ -124,7 +137,19 @@ def families(o: Ontology) -> str:
     return table(["What can happen each time a parent passes something on", "How often"], rows)
 
 
+# Whom two share who are as closely related as this, by how many generations back that is.
+SHARING = {1: "a parent (brothers and sisters, half ones too)", 2: "a grandparent (cousins)", 3: "a great-grandparent (second cousins)"}
+
+
 def limits(o: Ontology) -> Iterator[str]:
+    ways = [(f"have an egg ({plain(p.name)})", p["notWithin"]) for p in o.all("PairingDefinition")]
+    ways += [(f"become partners ({plain(a.name)})", a["notWithin"]) for a in o.all("ActionDefinition") if a["bond"] == "Begins"]
+    for what, within in ((what, within) for what, within in ways if within):
+        shared = ", ".join(SHARING.get(back, f"anybody {back} generations back") for back in range(1, within + 1))
+        yield (
+            f"**Too close** to {what}: one who descends from the other within {counted(within, 'generation')}, and two who share {shared}. "
+            "Whoever is further apart can."
+        )
     for species in (s for s in o.all("SpeciesDefinition") if s["bodyLimits"]):
         most, name = species["bodyLimits"], plain(species.name)
         yield (
@@ -141,6 +166,7 @@ def generate(o: Ontology) -> str:
     parts = [
         INTRODUCTION,
         TOGETHER,
+        table(["If a player...", "then"], [list(row) for row in COMES_TO]),
         "## How long things take",
         life(o),
         bullets(ends(o)),

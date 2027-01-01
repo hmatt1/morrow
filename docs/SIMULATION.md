@@ -161,7 +161,7 @@ there.
 A **Test** is one of these parts, recognized by its key:
 - `quantity` with `atLeast` and/or `below`, and of a reading also `atMost`, which looks at its raw amount
 - `duringStage`
-- `nearItsEnd`, true or false: whether `nearSecond` is there (section 13)
+- `nearItsEnd`, true or false: whether `nearSecond` is there (section 13). Every system that looks at such a test reads `LastDays`
 - `expects` a Dimension of a role (`about`), with `atLeast` and/or `below` (Self's own expectation), and `firsthand` when only what it lived
   through with that very one as its partner counts. Only the Doer or the Other can have been that
 - `circumstance`: a named `CircumstanceDefinition`, whose `onlyWhen` is a list that must all pass
@@ -246,10 +246,8 @@ through ordinary emissions, scaled by the place's own states.
 any other.
 - The local day at second t is floor((createdAt + t + localOffset) / 86400), by the offset there is at t.
 - **The first day is saved as it is lived.** Whoever hatches, meets somebody, dies or hears of a death has the `localDay` there was then saved
-  with it. Everything that comes round is counted from that date, so it is the same wherever its player has gone since.
-- **A save from before that was kept** has no `localDay` for some of these. As such a world goes on under newer rules, Starting takes the day its
-  second fell on by the `localOffset` there is then, and saves that. It can be a day off for somebody who has moved since. From then on it
-  stays, like any other.
+  with it. Everything that comes round is counted from that date, so it is the same wherever its player has gone since. Section 14 says what a save
+  gets from before that was kept.
 - A date comes round once a year. An Anniversary comes every `everyMonths` on the day of the month of its first day. The first day itself is
   none: a birthday comes `everyMonths` after hatching at the soonest. In a month without that day it is the last one.
 - **What is kept** is `heldDay`, the local date on which it last fell. There is one for each date, or one for each place (`heldIn`) when the
@@ -414,23 +412,25 @@ alleles (a gene and a level) and sprouts (where a part is attached, how it is tu
      all of it, either way. `around` goes round. An `along` that would pass 0 or 1 goes as far the other way instead, so at the root of what
      it is on a copy sits further out, and at the tip further in. If that would pass the other end it sits at that end. So a copied part never
      sits exactly in its original. Extend adds one with the same levels at the far end of its source (`along` 1, not mirrored).
-     Graft adds one with the same levels by another sprout, which is drawn from all of the set but the body itself, and goes into the block of
-     that one. Half the time it is beside it, on the same thing and as far away as a copy, and otherwise on it, anywhere along and around. It is
+     Graft adds one with the same levels by another sprout, and goes into the block of that one. Which one is a draw u from all of the set as it
+     was received, without the body itself and without blocks that hold an Unknown: put in order by block and then by address, each compared
+     letter by letter, it is the one at floor(u x how many there are), counted from 0. Half the time it is beside it, on the same thing and as far away as a copy, and otherwise on it, anywhere along and around. It is
      mirrored if its source is there on both sides, or what it is beside is, but not where all that is on something is there twice anyway. So a
      pair stays a pair wherever it goes, and what was one can become two. `copiedFromBlock` says where it came from if that is another block.
      A block with an Unknown neither gives nor gets one.
      They come in the order of a draw each has for that. One that would go past additionsPerPassing, mostOccurrences or deepestBranching
      doesn't happen, and the next is looked at.
-  3. Lose is looked at for all at once, as the block is after 2 and before anything is taken out: whatever was there before the additions and
-     has nothing attached to it at that moment goes. So a bud whose tip is lost stays this time, whichever of the two is looked at first.
+  3. Lose is looked at for whatever was there before the additions, all at once. What is lost goes with all that is on it as the block is
+     after 2, also with what has only just come there. So it makes no difference which is looked at first. If that would leave a block that had
+     sprouts without any, none of them goes this time: from nothing nothing could ever grow there again.
 - **The body itself** is one of the sprouts: the one attached to nothing. Shift reaches it like any other, and Move only how it leans and
   turns. It is never copied, extended or lost, and nothing is drawn for that. So whatever a family comes to, there is always one body, and
   one only.
 - **Where parts can come to be.** A new sprout only ever comes beside or on one of its block. So a block never gets to a region that no founder
   has it on, and what a family can come to on one region is bounded by how much its own blocks gain (section 17).
-- **How families stay readable.** Each sprout can be gone again each time it is passed on, and a block gains one at most. So the more there are, the
-  more get lost, and families level off well below their limits. The samples' numbers are chosen for that, and
-  `uv run python tools/tests/breeding.py` shows what they come to after 1, 5 and 20 generations.
+- **How families stay readable.** Each sprout can be gone again each time it is passed on, with all that is on it, and a block gains one at most. So
+  the more there are, the more get lost, and families wander about well below their limits, now simpler and now wilder than their parents. The samples' numbers are chosen for that, and
+  `uv run python tools/tests/breeding.py` shows what they come to after 1, 5, 20 and 100 generations.
 - **Every draw says exactly what it is for:** genetic origin / set / mutation / block / address / which level or coordinate / whether, how far, or
   which first, and for a graft by which one, and beside or on. Which variant of a block is passed on has origin / set / block. So no two are ever the same draw, and twins get the same.
 
@@ -709,8 +709,9 @@ What is saved is when: the creature's opinion of them is in its impressions.
 - **It can always be made up for, and no kindness is lost.** The build refuses a grudge that nothing a caretaker does works against, or for
   which the creature turns that very thing down, and any illness that can kill and that being left could bring on or keep. A push that finds
   its state at the end already teaches nothing (section 6). So in the samples what is learned from is a state of its own that nobody sees
-  (reassurance). It rests in the middle and is back there within the hour, so it never gets to an end, and an evening counts for the same
-  on the sixth day as on the second, whoever else was there before. What shows, the sulking, follows from it. `test_days.py` plays that by
+  (reassurance). It rests in the middle and is back there within the hour, so an evening counts for the same on the sixth day as on the
+  second, whoever else was there before. Any company reassures it, and the first minutes of that most. So it makes little difference what
+  somebody comes for, and one long evening never does for days of visits. What shows, the sulking, follows from it. `test_days.py` plays that by
   this page and the samples' numbers, with visits of three to five minutes twice a day: after five or six days away it shows at once, no
   single act makes up for it, a few days of ordinary visits do, and whoever fed it meanwhile is blamed for nothing. One missed day is felt
   and held against nobody.
@@ -736,9 +737,11 @@ What is saved is when: the creature's opinion of them is in its impressions.
     twice, late or in another order, nor which of the two goes on from an older save: what came later is never undone by what was forgotten.
   - **A death counts whatever the number is,** and once: most often both know of the same turn, and only the death is news. It writes `Passing`
     if there is none yet. **It never takes somebody who has come here alive since.** A `Meet` takes an earlier word of its guest's death
-    back, and a word that was said on that visit, or on one that began here before it, does nothing any more, however late it comes.
-  - **A higher number is written by this home's own clock.** Odd, with no bond that lasts here: one begins now. Even: the one that lasts ends
-    now. Odd, and one lasts already: it goes on as it is, because that the two had parted and found each other again nobody here has lived
+    back, and a word that was said on that visit, or on one that was taken in here before it, does nothing any more, however late it comes.
+    Any other counts. Which visit came before which goes by their `serial`, because two can begin in one second.
+  - **A higher number is written by this home's own clock.** Odd, with no bond that lasts here: one begins now, and
+    their time together with it. `togetherSecond` and `apartSecond` are now, also when the two had met here before: else a bond would end by
+    time in the step in which it was heard of. Even: the one that lasts ends now. Odd, and one lasts already: it goes on as it is, because that the two had parted and found each other again nobody here has lived
     through, and nothing is taken from them. Even, and none lasts: only the number is taken, also when there was never a bond here at all.
     That the two were partners once is then known from the other home alone.
   - **Told of somebody nobody here knows,** as a world that goes on from an older save can be: whoever that is gets an `Outsider` with the key
@@ -799,9 +802,18 @@ and the player can join more of its places.
 - Never asked about: residents, a child whose place is reserved, and anyone at all when the policy changes. A child that is to come and has no
   place any more is asked about as it is claimed (section 12).
 - How large a family gets is only ever said in data. A **direction** is a folder of `ontology/samples/directions` laid over the samples: what it
-  declares takes the place of a sample of that name. The samples themselves are a mix: a limit far off, a reading of heads for each place that
-  pushes stress long before it, and other homes with other places to spread out to. `hard-limit` keeps a near limit and no crowding,
-  `crowding` only the crowd, `climates` only the homes, and `plain` none of the three.
+  declares takes the place of a sample of that name. The samples themselves are a mix of three ways, and four directions have one of them
+  or none:
+
+  | | Most in one home | A crowd wears on them | Homes in other climates |
+  | --- | --- | --- | --- |
+  | the samples | 8 | yes, by heads for each place | burrow, heights |
+  | `hard-limit` | 4 | no | none |
+  | `crowding` | any | yes, by heads for each place | none |
+  | `climates` | any | no | burrow, heights |
+  | `plain` | any | no | none |
+
+  In all of them there are the wilds, one of them, and up to two cottages.
 - A direction can also leave out. Its `direction.json` names the samples it `removes`, the stories it `skips` and the Game rules it `lifts`,
   for that direction alone. Whatever only a removed sample needs goes with it: with an illness its warning sign, how that shows, and the
   germs only it gives off. `calm` is a game without illness, in which nobody dies. `home-breeding` lifts Game 8 and 9: any two grown pets of
@@ -1059,6 +1071,13 @@ direction, a chance in parts that haven't decided. Whoever has no level yet for 
 soon as the world goes on under the new rules: a creature from Starting, and a thing or place, whose kind now `startsWith` more, from
 Wearing. Checking retired names, addresses of founders included, starts with the first release.
 
+**What an older version didn't save yet** is filled in as the save is read, once and before any system runs. No system does it, because most of
+it is in what is written once. This is all of it, and whoever adds something that is saved adds here what an older save gets:
+- a `localDay`: the day its second fell on, by the `localOffset` there is as the save is read. That can be a day off for somebody who has moved
+  since. From then on it stays, like any other
+- an `apartSecond`: its `togetherSecond`
+- the `serial` of a visit: the next ones there are, by `startSecond` and then by `visitKey`
+
 What a save or a friend holds that this version lacks is kept as `Unknown`: its name, the rules it was made under, and its content letter
 for letter. It isn't read, changed, guessed at or counted as absent. Once a version knows the name, it reads the content where it is.
 - **There is one way for all of it.** As a save is opened, whatever names something this version lacks goes whole into the `Unfamiliar` of
@@ -1093,7 +1112,7 @@ same gesture, the strongest counts. What a gesture looks like is for whoever dra
 - **It changes nothing.** No definition, component or system can name an expression. Another creature notices the visible state itself
   (section 9), whatever body that is on, and learns nothing from the gesture.
 - **Looks never hide it.** Whatever a part is like, clear, glowing or marked all over, whoever draws it leaves what the core shows to be seen: nothing on
-  a part covers the regions that take none. In the samples the body itself has no `Clearness`, so there is always a body to see it on.
+  a part covers the regions that take none. The body itself can't have a `Clearness`, which the build checks, so there is always a body to see it on.
 - A guest is drawn by the same expressions, from the visible states, traits and warning signs its home showed (`LastSeen`).
 
 ## 16. Components
@@ -1183,6 +1202,7 @@ A write-once component with several writers (Death, Gone, Hatching, Portraits, T
   after the time there always is. Whoever counts heads counts those too whom nobody follows.
 - Rescue: every fatal illness has an emergency that helps without what it interrupts; no emergency makes any worse in anyone, whatever body they
   have; whatever ends lives knows of all help that is under way or still at work.
+- Sleep: it ends by itself wherever something sets in that can kill, if its sleeper can do anything about that.
 - Illness: nobody can be in what it sets in at and what it clears at both, and whoever can have one is handed to the systems that give it.
 - Surroundings: nothing reads a signal that places get only later in the same moment; what goes Next has a kind of passage that something
   opens; in a story a passage joins two places of one home, once.

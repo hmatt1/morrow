@@ -7,16 +7,18 @@ or crumbles into dust, and whoever comes of it has the one body that everything 
 from __future__ import annotations
 
 import copy
+import random
+from statistics import mean
 
 import pytest
-from breeding import Breeder, Row, circle, row
+from breeding import Breeder, Row, circle, grafts_from, row, unlike
 from conftest import ROOT, real
 from morrow_ontology.inheritance import is_core
 from morrow_ontology.kinship import differences
 from morrow_ontology.model import Ontology, load
 
 CIRCLES = 3
-TERMS = {"offspring": "Siblings", "notWithin": 3, "additionsPerPassing": 1, "deepestBranching": 8, "mostOccurrences": 32}
+TERMS = {"offspring": "Siblings", "notWithin": 2, "additionsPerPassing": 1, "deepestBranching": 8, "mostOccurrences": 32}
 
 
 @pytest.fixture(scope="module")
@@ -25,7 +27,7 @@ def families() -> list[dict[int, Row]]:
     found = []
     for seed in range(CIRCLES):
         breeder = Breeder(real(), seed)
-        found.append({g: row(breeder, g, pets) for g, pets in enumerate(circle(breeder, 40, 20, 1)) if g in (0, 1, 5, 20)})
+        found.append({g: row(breeder, g, pets) for g, pets in enumerate(circle(breeder, 40, 100)) if g in (0, 1, 5, 20, 100)})
     return found
 
 
@@ -50,22 +52,49 @@ def test_nobody_gets_stuck_at_a_limit_or_crumbles_into_dust(families: list[dict[
         assert all(rows[g].small < 0.15 and rows[g].size > 0.12 for g in rows)
 
 
-@pytest.mark.parametrize(("loses", "stuck"), [(None, False), (0.0, True)])
-def test_sixty_generations_go_on_changing(loses: float | None, stuck: bool) -> None:
-    """More than two years of play. What keeps families from filling up is that parts get lost as well: without that all would be stuck."""
+def test_a_family_wanders_and_does_not_grow_for_ever(families: list[dict[int, Row]]) -> None:
+    """A hundred generations are years of play. They are as wild as after twenty, and nobody has turned into a bare lump either."""
+    for g in (20, 100):
+        assert 20 < mean(rows[g].parts for rows in families) < 40 < max(rows[g].most_parts for rows in families)
+    assert all(rows[g].bare < 0.05 for rows in families for g in rows)
+
+
+def test_at_a_hundred_generations_they_still_change_and_some_are_simpler_than_their_parents() -> None:
+    breeder = Breeder(real(), 7)
+    *_, before, last = (list(map(breeder.body, pets)) for g, pets in enumerate(circle(breeder, 24, 100)) if g in (0, 80, 100))
+    assert mean(min(unlike(body, [one], breeder.circles) for one in before) for body in last) > 0.25
+    breeder = Breeder(real(), 8)
+    *_, last = circle(breeder, 24, 100)
+    counts = [(breeder.body(pet).count, [breeder.body(parent).count for parent in pet.parents]) for pet in last]
+    assert 0.1 < mean(count < min(parents) for count, parents in counts) < 0.6
+    assert 0.05 < mean(count > max(parents) for count, parents in counts) < 0.6
+
+
+def test_what_keeps_families_from_filling_up_is_that_parts_get_lost() -> None:
     o = load(ROOT)
-    if loses is not None:
-        o.entry("Mutation_SproutLoss").values["mutationChance"] = loses
+    o.entry("Mutation_SproutLoss").values["mutationChance"] = 0.0
     breeder = Breeder(o, 7)
-    rows = {g: row(breeder, g, pets) for g, pets in enumerate(circle(breeder, 24, 60, 1)) if g in (40, 60)}
-    assert (rows[60].full > 0.5) == stuck and (stuck or rows[60].full < 0.1)
-    assert stuck or rows[60].to_founders > rows[40].to_founders - 0.05
+    *_, last = circle(breeder, 24, 60)
+    assert row(breeder, 60, last).full > 0.5
+
+
+# ---- Who is too close ----
+
+
+def test_eight_friends_go_on_for_twenty_generations_with_the_largest_number_that_lets_them() -> None:
+    """The next one would leave them with nobody to pair with, and then the circle ends and nothing hangs."""
+    o = load(ROOT)
+    pairing = o.entry("Pairing_Friends").values
+    assert pairing["notWithin"] == o.entry("Action_PromiseEachOther")["notWithin"] >= 1, "partners go by the same"
+    assert all(len(list(circle(Breeder(o, seed), 8, 20))) == 21 for seed in range(8))
+    pairing["notWithin"] += 1
+    assert all(len(list(circle(Breeder(o, seed), 8, 20))) < 8 for seed in range(8))
 
 
 def test_the_build_finds_nothing_wrong_with_any_child() -> None:
     """Breeding here and judging there were written apart, from the same page."""
     breeder, judged, grafted = Breeder(real(), 11), 0, 0
-    for pets in circle(breeder, 12, 14, 1):
+    for pets in circle(breeder, 12, 14):
         for pet in (pet for pet in pets if pet.parents):
             for inherited, parent in ((pet.first, pet.parents[0]), (pet.second, pet.parents[1])):
                 carried = [breeder.saved(parent.first), breeder.saved(parent.second)]
@@ -102,10 +131,54 @@ def test_a_graft_the_page_does_not_know_is_refused() -> None:
     assert "is made from nothing that was" in grafted(copiedFromBlock="Block_Crown")[0]
 
 
+def test_a_graft_comes_from_either_set_and_from_no_block_that_holds_something_unknown() -> None:
+    """The eye of one set can speak of more than that of the other, when only one of them comes from newer founders."""
+    breeder = Breeder(real(), 2)
+    parent = breeder.founder()
+    child = copy.deepcopy(parent.first)
+    eye = {**copy.deepcopy(parent.first["Block_Face"]["sprouts"]["eye"]), "address": "new", "copiedFrom": "eye"}
+    child["Block_Back"]["sprouts"]["new"] = {**eye, "copiedFromBlock": "Block_Face", "onRegion": None, "onSprout": "bud", "mirrored": False}
+    parent.second["Block_Face"]["sprouts"]["eye"]["levels"]["Channel_Bend"] = 0.5
+
+    def refused(*sets: dict) -> list[str]:
+        saved = [breeder.saved(one) for one in sets]
+        (back,) = (block for block in breeder.saved(child)["blocks"] if block["block"] == "Block_Back")
+        (before,) = (block for block in saved[0]["blocks"] if block["block"] == "Block_Back")
+        return list(differences(back, before, TERMS, saved))
+
+    assert refused(parent.first, parent.second) == refused(parent.second, parent.first) == []
+    strange = {**parent.first, "Block_Face": {**parent.first["Block_Face"], "unknowns": [{"unknownName": "Gene_Whistling"}]}}
+    assert "is made from nothing that was" in refused(strange)[0]
+
+
+def test_no_loss_leaves_a_block_without_sprouts() -> None:
+    """From nothing nothing could grow there again, and a family that had lost its last ears would never have any."""
+    breeder = Breeder(real(), 2)
+    parent = breeder.founder()
+    child = copy.deepcopy(parent.first)
+    child["Block_Crown"]["sprouts"].clear()
+    (crown,), (before,) = ([b for b in breeder.saved(one)["blocks"] if b["block"] == "Block_Crown"] for one in (child, parent.first))
+    assert any("no loss ever leaves none" in problem for problem in differences(crown, before, TERMS))
+
+
+def test_two_phones_draw_the_same_graft_however_they_store_a_set() -> None:
+    chance, inherited = random.Random(4), Breeder(real(), 2).founded()
+    order = grafts_from(inherited)
+    assert order == sorted(order) and ("Block_Core", "body") not in order and len(order) == 8
+    for _ in range(20):
+        blocks = [
+            (name, {**block, "sprouts": dict(chance.sample(list(block["sprouts"].items()), len(block["sprouts"])))})
+            for name, block in chance.sample(list(inherited.items()), len(inherited))
+        ]
+        assert grafts_from(dict(blocks)) == order
+    strange = {**inherited, "Block_Face": {**inherited["Block_Face"], "unknowns": [{"unknownName": "Gene_Whistling"}]}}
+    assert grafts_from(strange) == [one for one in order if one[0] != "Block_Face"]
+
+
 def test_parts_turn_up_elsewhere_by_grafts_alone() -> None:
     def seen(o: Ontology) -> float:
         breeder = Breeder(o, 3)
-        *_, last = circle(breeder, 24, 15, 1)
+        *_, last = circle(breeder, 24, 15)
         return row(breeder, 15, last).new
 
     without = load(ROOT)
@@ -116,7 +189,7 @@ def test_parts_turn_up_elsewhere_by_grafts_alone() -> None:
 def test_many_parts_are_no_reason_to_have_less_of_each() -> None:
     """A wild body has skin for nearly all it is to grow. What nobody can have is a body that is all sheets and all down."""
     breeder, wild = Breeder(real(), 5), []
-    for pets in circle(breeder, 30, 25, 1):
+    for pets in circle(breeder, 30, 25):
         for body in map(breeder.body, pets):
             skinned = [part for part in body.parts if "Channel_Flatness" in part.measures]
             many = sum(2 if part.twice else 1 for part in skinned)
@@ -134,7 +207,7 @@ def test_many_parts_are_no_reason_to_have_less_of_each() -> None:
 def test_everybody_has_the_one_body_that_all_can_be_read_on() -> None:
     """Whatever grows on it. And nothing that is inherited can make that body clear as glass, so no warning can fade with it."""
     breeder = Breeder(real(), 13)
-    *_, last = circle(breeder, 24, 20, 1)
+    *_, last = circle(breeder, 24, 20)
     for pet in last:
         assert all(
             [is_itself(one) for one in inherited["Block_Core"]["sprouts"].values()] == [True] for inherited in (pet.first, pet.second)

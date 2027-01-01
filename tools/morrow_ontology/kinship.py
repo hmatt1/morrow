@@ -188,7 +188,7 @@ def blocks_of(inherited: Entry) -> set[str]:
 
 def differences(block: Entry, before: Entry, terms: Entry, carried: Iterable[Entry] = ()) -> Iterator[str]:
     """What no mutation could have made of a block that was handed on, by a parent that carried these two sets. A graft can come from any
-    block of theirs. How far a level can shift is a matter of tuning, and isn't asked."""
+    block of either that holds nothing unknown. How far a level can shift is a matter of tuning, and isn't asked."""
     if block["unknowns"] or before["unknowns"]:
         if said(block) != said(before):
             yield "it holds something unknown, so it is passed on letter for letter"
@@ -196,14 +196,20 @@ def differences(block: Entry, before: Entry, terms: Entry, carried: Iterable[Ent
     was = {occurrence["address"]: occurrence for occurrence in before["alleles"] + before["sprouts"]}
     sprouts, new = {sprout["address"]: sprout for sprout in block["sprouts"]}, []
     there = {sprout["address"]: sprout for sprout in before["sprouts"] if not is_core(sprout)}
-    others = {(one["block"], s["address"]): (s, one) for inherited in carried for one in inherited["blocks"] for s in one["sprouts"]}
+    known = [one for inherited in carried for one in inherited["blocks"] if not one["unknowns"]]
+    others = [(one["block"], sprout, one) for one in known for sprout in one["sprouts"]]
     for lost in (one["address"] for one in before["sprouts"] if is_core(one) and one["address"] not in sprouts):
         yield f"{lost} is the body itself, and that is never lost"
+    if there and all(map(is_core, sprouts.values())):
+        yield f"nothing is left of its sprouts ({listed(sorted(there))}), and no loss ever leaves none"
     for occurrence in block["alleles"] + block["sprouts"]:
         address, old = occurrence["address"], was.get(occurrence["address"])
         source, among = old or was.get(occurrence["copiedFrom"] or ""), before
         if old is None and occurrence.get("copiedFromBlock"):
-            source, among = others.get((occurrence["copiedFromBlock"], occurrence["copiedFrom"]), (None, before))
+            wanted = (occurrence["copiedFromBlock"], occurrence["copiedFrom"])
+            found = [(sprout, one) for name, sprout, one in others if (name, sprout["address"]) == wanted]
+            alike = (one for one in found if nature(one[0]) == nature(occurrence))
+            source, among = next(alike, found[0] if found else (None, before))
         if source is None:
             yield f"{address} wasn't there, and is made from nothing that was"
         elif nature(occurrence) != nature(source):

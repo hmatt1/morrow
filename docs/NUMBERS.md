@@ -10,14 +10,17 @@ No number says these by itself. They are what the numbers come to when days are 
 
 | If a player... | then |
 | --- | --- |
-| looks in twice a day for three to five minutes | the pet is healthy, summer and winter, and comes to trust them |
+| looks in twice a day for three to five minutes, to feed it and hold it, play with it or talk to it | the pet is healthy, summer and winter, and comes to trust them |
+| looks in once a day, for a proper meal and some company | the pet is hungry by then, and well |
+| sees that it is starving and doesn't feed it | it dies two days later, however much they play with it |
 | misses one day | it is plainly hungry when they are back, not ill, and holds nothing against anybody |
 | stays away for two days, with nobody there | it falls ill. One meal saves it, and there is always at least a day to give it |
-| goes away for a weekend, with somebody to feed it | it sulks a little, and has forgotten that by the second or third visit |
-| goes away for five days, with somebody to feed it | it blames them until three to four days of visits have made up for it |
-| only ever feeds it | it stays alive, and misses company |
+| goes away for a weekend, with somebody to feed it | it sulks, and has forgotten that by the end of the second day |
+| goes away for five days, with somebody to feed it | it blames them until three to four days of visits have made up for it, whatever they do on these. No single evening does |
+| only ever feeds it, also from its first day on | it stays alive, and can be seen to look out for company |
 | lets it have young with friends' pets | a child looks more like its parents than like others |
-| goes on with that family | after five generations it is clearly another one, and after twenty nobody has seen the like |
+| goes on with that family | after five generations it is clearly another one, and after twenty nobody has seen the like. After a hundred it still changes, and has not grown wilder |
+| has only seven friends to do that with | there is always somebody who isn't too closely related, for as long as they care to go on |
 
 ## How long things take
 
@@ -51,16 +54,16 @@ No number says these by itself. They are what the numbers come to when days are 
 | **cold** | It sneezes again and again, and each time all of it jumps. | infection at least 0.3 | give medicine | never |
 | **distress** | It keeps to a corner and flinches. | stress at least 0.7 | wrap up, hide | never |
 | **hypothermia** | It trembles and pulls itself in small. | warmth below 0.2 | hold close, wrap up, cuddle, hide | after 36 hours, and never within 24 hours of its player seeing it |
-| **starvation** | It lies still, and nothing makes it get up. | energy below 0.15, which it gets to by itself in 49 hours | spoon feed, feed, eat | after 48 hours, and never within 48 hours of its player seeing it |
+| **starvation** | It lies still, and nothing makes it get up. | energy below 0.15, which it gets to by itself in 55 hours | spoon feed, feed, eat | after 48 hours, and never within 48 hours of its player seeing it |
 | **upset stomach** | It lies curled around its belly. | nausea at least 0.4 | give medicine | never |
 | **wounds** | It drags one foot and hides its side. | injury at least 0.6 | dress wounds | after 48 hours, and never within 36 hours of its player seeing it |
 
 ## Being missed and forgiven
 
 - **Missing** somebody is at its height after 4 days without them. From then on it halves every 10 days.
-- An hour of **company** at its fullest makes up for 24 hours apart, and less of it for as much less.
+- A minute of **company** at its fullest makes up for 48 hours apart, and less of it for as much less.
 - What it expects of others in **comforting** fades by half in 10 days.
-- What it expects of others in **constant** fades by half in 1 day.
+- What it expects of others in **constant** fades by half in 0.7 days.
 - What it expects of others in **fun** fades by half in 10 days.
 - What it expects of others in **nourishing** fades by half in 15 days.
 - What it expects of others in **praised** fades by half in 15 days.
@@ -70,7 +73,7 @@ No number says these by itself. They are what the numbers come to when days are 
 
 | Home | Its places | Most in a world | Whom it takes in |
 | --- | --- | --- | --- |
-| **burrow** | den | 1 | Eight live in one home at most. Long before that they get on each other's nerves. |
+| **burrow** | den, chamber | 1 | Eight live in one home at most. Long before that they get on each other's nerves. |
 | **cottage** | room, garden | 2 | Eight live in one home at most. Long before that they get on each other's nerves. |
 | **heights** | den, snowfield | 1 | Eight live in one home at most. Long before that they get on each other's nerves. |
 | **wilds** | clearing, stream bank, thicket, den | 1 | Eight live in one home at most. Long before that they get on each other's nerves. |
@@ -88,9 +91,11 @@ No number says these by itself. They are what the numbers come to when days are 
 | A part branches, with another at its end. | 1 in 20 for each part |
 | A part like one it has turns up somewhere else on its body: an eye on a wing, or an ear on its back. | 1 in 20 for each part |
 | Once in a while a part is to grow quite differently: a stub becomes a tail, or a flat ear a horn. | 1 in 100 for each measure of a part |
-| A part that nothing grows on is left out. | 1 in 10 for each part |
+| A part is left out, with all that is on it. | 1 in 15 for each part |
 | A part sits or points a little differently. | 1 in 20 for each part |
 | A part is to grow a little differently. | 1 in 12 for each measure of a part |
 | Once in a while a part turns up well away from where it was, or points another way. | 1 in 100 for each part |
 
+- **Too close** to have an egg (friends): one who descends from the other within 2 generations, and two who share a parent (brothers and sisters, half ones too), a grandparent (cousins). Whoever is further apart can.
+- **Too close** to become partners (promise each other): one who descends from the other within 2 generations, and two who share a parent (brothers and sisters, half ones too), a grandparent (cousins). Whoever is further apart can.
 - A body of the **morrow** kind can show 128 parts, up to 8 one on another. A block gains 1 at most each time it is passed on.

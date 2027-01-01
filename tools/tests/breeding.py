@@ -1,8 +1,10 @@
 """Breeds circles of friends over many generations, by section 7 of docs/SIMULATION.md and with the samples' own numbers.
 
-It is no simulation. Nobody lives here: whoever is born is grown, has young with somebody who is no close relative, and that is all. A body
-is what its genes make of it, without what a life would add. Nobody is chosen for looks either, as players would. What each passing on comes
-to is judged by the build's own code (`kinship.differences`), which knows nothing of how it was made here.
+It is no simulation. Nobody lives here: whoever is born is grown, and has young once with a friend's pet that is no close relative, by how
+far back the samples look. Each of the two homes gets one, and whoever finds nobody tries again with the next generation. What that leaves
+out: that friends don't all meet, have several pets at once and choose them, also for their looks, and that a pet likes one better than
+another. A body is what its genes make of it, without what a life would add. What each passing on comes to is judged by the build's own code
+(`kinship.differences`), which knows nothing of how it was made here.
 
 One thing is simpler than on the page: draws come one after another from one seed, and don't each say what they are for. That two phones
 come to the same by them is what test_inheritance.py is about.
@@ -10,6 +12,7 @@ come to the same by them is what test_inheritance.py is about.
 
 from __future__ import annotations
 
+import itertools
 import json
 import random
 from collections import Counter
@@ -82,6 +85,13 @@ def line(sprout: Sprout, others: dict[str, Sprout]) -> list[Sprout]:
 
 def twice(sprout: Sprout, others: dict[str, Sprout]) -> bool:
     return any(one["mirrored"] for one in line(sprout, others))
+
+
+def grafts_from(inherited: GeneSet) -> list[tuple[str, str]]:
+    """All that a graft can come beside or on, in the order in which it is drawn from: never the body itself, and nothing of a block that
+    holds something unknown."""
+    known = {name: block["sprouts"] for name, block in inherited.items() if not block.get("unknowns")}
+    return sorted((name, address) for name, sprouts in known.items() for address, one in sprouts.items() if not is_itself(one))
 
 
 @dataclass
@@ -212,7 +222,7 @@ class Breeder:
             for address, sprout in block["sprouts"].items()
             if not is_itself(sprout) and chance.random() < rate
         ]
-        places = [(name, address) for name, block in was.items() for address, one in block["sprouts"].items() if not is_itself(one)]
+        places = grafts_from(was)
         gained: Counter[str] = Counter()
         for _, m, name, address in sorted(drawn, key=lambda one: one[0]):
             source, there = now[name]["sprouts"][address], name
@@ -247,16 +257,20 @@ class Breeder:
         return len(block["alleles"]) + len(block["sprouts"])
 
     def lose(self, was: GeneSet, now: GeneSet, rates: dict[str, float]) -> None:
+        """What is lost goes with all that is on it by now, unless that would leave nothing of its block's sprouts."""
         for name, block in was.items():
-            under = {sprout["onSprout"] for sprout in now[name]["sprouts"].values()}
-            for to, held in block.items():
-                gone = [
+            sprouts = now[name]["sprouts"]
+            for to, held in (("alleles", block["alleles"]), ("sprouts", block["sprouts"])):
+                gone = {
                     address
                     for m, rate in self.happen(("Lose",), to.capitalize(), rates)
                     for address, one in held.items()
-                    if self.chance.random() < rate and (to == "alleles" or (address not in under and not is_itself(one)))
-                ]
-                for address in set(gone):
+                    if (to == "alleles" or not is_itself(one)) and self.chance.random() < rate
+                }
+                if to == "sprouts":
+                    gone = {address for address, one in sprouts.items() if gone & {under["address"] for under in line(one, sprouts)}}
+                    gone = set() if len(gone) == len(sprouts) else gone
+                for address in gone:
                     del now[name][to][address]
 
     # ---- Growing ----
@@ -271,9 +285,9 @@ class Breeder:
                 (one, other) = (next(iter(each["sprouts"].values()))["levels"] for each in both)
                 itself = {key: self.halfway(key, one[key], other[key]) for key in one}
             elif how is not None:
-                counts = [len(one["sprouts"]) for one in both]
-                pick = (max if how == "Fuller" else min)(counts)
-                sprouts = both[counts.index(pick)]["sprouts"]
+                pick = (max if how == "Fuller" else min)(len(one["sprouts"]) for one in both)
+                equals = [one["sprouts"] for one in both if len(one["sprouts"]) == pick]
+                sprouts = self.of(pet, name).choice(equals)
                 chosen += [(len(line(s, sprouts)), name, s["address"], s, sprouts) for s in sprouts.values()]
         shown_parts, room, left_out = [], self.limits["mostParts"], 0
         for deep, _, address, sprout, sprouts in sorted(chosen, key=lambda one: one[:3]):
@@ -283,17 +297,21 @@ class Breeder:
                 left_out += 1
                 continue
             region = line(sprout, sprouts)[-1]["onRegion"]
-            shown_parts.append(Part(self.kinds[address], region, deep, pair, self.grown(sprout["levels"])))
+            shown_parts.append(Part(self.kinds[address], region, deep, pair, self.grown(sprout["levels"], self.of(pet, address))))
         return Body(itself, shown_parts, left_out, full, self.share(shown_parts))
+
+    def of(self, pet: Pet, what: str) -> random.Random:
+        """What is left to chance as a body begins is drawn once and for good, from where it comes from."""
+        return random.Random(f"{self.seed}/{pet.key}/{what}")
 
     def halfway(self, name: str, one: float, other: float) -> float:
         return (one + shorter_way(one, other) / 2) % 1.0 if name in self.circles else (one + other) / 2
 
-    def grown(self, levels: dict[str, float]) -> dict[str, float]:
+    def grown(self, levels: dict[str, float], chance: random.Random) -> dict[str, float]:
         """How far each measure gets by itself: all the way it has time for, or only until its part went another way."""
         o = self.o
         ways = {name: level for name, level in levels.items() if o.is_kind_of(name, "DirectionDefinition")}
-        went = max(ways, key=ways.get) if ways else None
+        went = chance.choice([name for name, level in ways.items() if level == max(ways.values())]) if ways else None
         grown = {}
         for name in levels.keys() - ways.keys():
             channel = o.entry(name)
@@ -339,6 +357,7 @@ class Breeder:
                 "block": f"life:{name}",
                 **({"alleles": [allele(one) for one in block["alleles"].values()]} if block["alleles"] else {}),
                 **({"sprouts": [sprout(one) for one in block["sprouts"].values()]} if block["sprouts"] else {}),
+                **({"unknowns": [{**one, "rulesVersion": 9, "content": "{}"} for one in block["unknowns"]]} if "unknowns" in block else {}),
             }
             for name, block in inherited.items()
         ]
@@ -415,25 +434,26 @@ class Row:
     to_founders: float  # how unlike the likest of the founders it descends from
     parts: float
     most_parts: int
+    bare: float  # the portion of bodies with less than half of the parts that a founder has
     new: float  # the portion of parts that are somewhere no founder has any of that kind
     size: float  # of a part in the middle, by size
     small: float  # the portion of bodies whose parts are nearly all tiny
     full: float  # the portion of bodies that show all a body can, or have a block that holds all it can
 
 
-def circle(breeder: Breeder, friends: int, generations: int, close: int) -> Iterator[list[Pet]]:
-    """A circle of friends and all their pets' children, one generation after another. No two who share anybody within `close` generations
-    have young."""
-    chance, now = breeder.chance, [breeder.founder() for _ in range(friends)]
+def circle(breeder: Breeder, friends: int, generations: int) -> Iterator[list[Pet]]:
+    """A circle of friends, each with one pet to a generation. Any two whose pets aren't close relatives have young, in no order, and each
+    of them gets one. Whoever finds nobody still has their pet with the next generation. It ends where nobody can have young any more."""
+    close, now = breeder.o.entry("Pairing_Friends")["notWithin"], [breeder.founder() for _ in range(friends)]
     yield now
     for _ in range(generations):
-        known = {pet.key: forebears(pet, close) for pet in now}
-        young = []
-        while len(young) < friends:
-            one, other = chance.sample(now, 2)
-            if not known[one.key] & known[other.key]:
-                young.append(breeder.child(one, other))
-        now = young
+        known, young = [forebears(pet, close) for pet in now], {}
+        for one, other in itertools.combinations(breeder.chance.sample(range(friends), friends), 2):
+            if one not in young and other not in young and not known[one] & known[other]:
+                young |= {home: breeder.child(now[one], now[other]) for home in (one, other)}
+        if not young:
+            return
+        now = [young.get(home, pet) for home, pet in enumerate(now)]
         yield now
 
 
@@ -446,7 +466,7 @@ def row(breeder: Breeder, generation: int, pets: list[Pet]) -> Row:
         if pet.parents:
             parents.append(unlike(body, [breeder.body(parent) for parent in pet.parents], breeder.circles))
             founders.append(min(unlike(body, [breeder.body(one)], breeder.circles) for one in beginnings(pet)[:16]))
-    parts = [part for body in bodies for part in body.parts]
+    parts, founded = [part for body in bodies for part in body.parts], breeder.body(breeder.founder()).count
     return Row(
         generation,
         mean(parents) if parents else 0.0,
@@ -454,14 +474,15 @@ def row(breeder: Breeder, generation: int, pets: list[Pet]) -> Row:
         mean(founders) if founders else 0.0,
         mean(body.count for body in bodies),
         max(body.count for body in bodies),
-        mean((part.kind, part.region) not in at_home for part in parts),
-        median(part.size for part in parts),
-        mean(sum(part.size < 0.15 for part in body.parts) > 0.8 * len(body.parts) for body in bodies),
+        mean(body.count < founded / 2 for body in bodies),
+        mean((part.kind, part.region) not in at_home for part in parts) if parts else 0.0,
+        median(part.size for part in parts) if parts else 0.0,
+        mean(bool(body.parts) and sum(part.size < 0.15 for part in body.parts) > 0.8 * len(body.parts) for body in bodies),
         mean(body.left_out > 0 or body.full_blocks > 0 for body in bodies),
     )
 
 
-def table(circles: int = 5, friends: int = 40, at: tuple[int, ...] = (0, 1, 5, 20)) -> str:
+def table(circles: int = 5, friends: int = 40, at: tuple[int, ...] = (0, 1, 5, 20, 100)) -> str:
     """What families come to, in Markdown: one line for each circle of friends and generation."""
     lines = [
         "| Circle | Generation | Unlike its parents | Unlike two others | Unlike its founders | Parts (most) | In new places | Full |",
@@ -470,7 +491,7 @@ def table(circles: int = 5, friends: int = 40, at: tuple[int, ...] = (0, 1, 5, 2
     o = load(ROOT)
     for seed in range(circles):
         breeder = Breeder(o, seed)
-        for generation, pets in enumerate(circle(breeder, friends, max(at), 1)):
+        for generation, pets in enumerate(circle(breeder, friends, max(at))):
             if generation in at:
                 r = row(breeder, generation, pets)
                 shares = " | ".join(f"{share:.0%}" if generation else "" for share in (r.to_parents, r.to_strangers, r.to_founders))

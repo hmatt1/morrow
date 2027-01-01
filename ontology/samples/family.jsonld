@@ -22,8 +22,10 @@
     },
     {
       "@id": "life:HomeKind_Burrow", "@type": "HomeKindDefinition",
-      "summary": "A warm hole in the ground, where hardly any weather gets in.",
-      "opensWith": "life:PlaceKind_Den", "policy": "life:HomePolicy_Family", "mostInWorld": 1
+      "summary": "A warm hole in the ground with two chambers, where hardly any weather gets in.",
+      "opensWith": ["life:PlaceKind_Den", "life:PlaceKind_Chamber"],
+      "opensPassages": [{ "passageKind": "life:PassageKind_Burrow", "oneEnd": "life:PlaceKind_Den", "otherEnd": "life:PlaceKind_Chamber" }],
+      "policy": "life:HomePolicy_Family", "mostInWorld": 1
     },
     {
       "@id": "life:HomeKind_Cottage", "@type": "HomeKindDefinition",
@@ -42,20 +44,20 @@
     },
     {
       "@id": "life:Influence_CrowdingOnStress", "@type": "InfluenceDefinition",
-      "summary": "A crowd at home wears on it. A few more hardly count, and many do.",
-      "cause": "life:Reading_Crowding", "effect": "life:State_Stress", "strength": 0.2, "strengthPer": "life:Timescale_Hour", "responseCurve": "Steep"
+      "summary": "A crowd at home wears on it. One for each place lives in peace, and two for each are too many.",
+      "cause": "life:Reading_Crowding", "effect": "life:State_Stress", "strength": 0.21, "strengthPer": "life:Timescale_Hour", "responseCurve": "Steep"
     },
     {
       "@id": "life:Reading_Crowding", "@type": "ReadingDefinition",
       "summary": "How many pets there are at home for each place in it. Another place, or a pet that moves to another home, makes it less.",
-      "reckonedFrom": { "portion": "life:Reading_PetsAtHome", "over": "life:Reading_PlacesAtHome", "whenNone": 0 }, "fullAt": 2
+      "reckonedFrom": { "portion": "life:Reading_PetsAtHome", "over": "life:Reading_PlacesAtHome", "whenNone": 0 }, "fullAt": 1.75
     },
     { "@id": "life:Reading_PetsAtHome", "@type": "ReadingDefinition", "summary": "How many pets are about at home. Eggs crowd nobody.", "reckonedFrom": { "includes": "Hatched", "within": "Home" }, "fullAt": 12 },
     { "@id": "life:Reading_PlacesAtHome", "@type": "ReadingDefinition", "summary": "How many places a home has.", "reckonedFrom": { "includes": "Places", "within": "Home" }, "fullAt": 6 },
     {
       "@id": "life:Pairing_Friends", "@type": "PairingDefinition",
       "summary": "Two grown pets who have come to enjoy each other's company, after a romp, as long as neither is near the end of its life. Each home gets an egg of its own.",
-      "meetIn": "Visit", "play": "life:Action_Romp", "notWithin": 3, "offspring": "Siblings",
+      "meetIn": "Visit", "play": "life:Action_Romp", "notWithin": 2, "offspring": "Siblings",
       "liking": { "expects": "life:Dimension_Fun", "about": "Other", "firsthand": true, "atLeast": 0.2 },
       "alsoWhen": [{ "noneOf": [{ "circumstance": "life:Circumstance_NotGrown" }] }, { "nearItsEnd": false }]
     },
@@ -138,7 +140,7 @@
       "@id": "life:Action_PromiseEachOther", "@type": "ActionDefinition",
       "summary": "Two grown pets who are fond of each other lie down side by side and stay so for a while. From then on they are partners, wherever each of them lives.",
       "performedBy": "Creature", "involves": "Other", "otherIs": ["Hatched", "Guest"], "shortestSeconds": 60, "longestSeconds": 300, "occupiesOther": true,
-      "bond": "Begins", "notWithin": 3,
+      "bond": "Begins", "notWithin": 2,
       "onlyWhen": [
         { "expects": "life:Dimension_Fun", "about": "Other", "firsthand": true, "atLeast": 0.4 },
         { "noneOf": [{ "circumstance": "life:Circumstance_NotGrown" }] }
@@ -167,9 +169,9 @@
     },
     {
       "@id": "life:Action_Quarrel", "@type": "ActionDefinition",
-      "summary": "Badly upset, it snaps at somebody it lives with. The stronger it is, the more that hurts.",
+      "summary": "Upset, it snaps at somebody it lives with. That can be seen long before anybody is badly hurt. The stronger it is, the more that hurts.",
       "performedBy": "Creature", "involves": "Other", "otherIs": "Hatched", "shortestSeconds": 10, "longestSeconds": 60, "occupiesOther": true, "effort": 0.3,
-      "onlyWhen": [{ "quantity": "life:State_Stress", "atLeast": 0.6 }],
+      "onlyWhen": [{ "quantity": "life:State_Stress", "atLeast": 0.5 }],
       "emits": [{ "signal": "life:Signal_Blow", "level": 1, "to": "Other", "scaledBy": [{ "quantity": "life:Trait_MuscleStrength", "of": "Doer" }] }],
       "appeal": [{ "weight": 1.5, "scaledBy": [{ "quantity": "life:State_Stress", "curve": "Steep" }] }]
     },
@@ -184,12 +186,12 @@
     {
       "@id": "life:Influence_BlowOnInjury", "@type": "InfluenceDefinition",
       "summary": "A blow wounds it.",
-      "cause": "life:Signal_Blow", "effect": "life:State_Injury", "strength": 0.4, "strengthPer": "life:Timescale_Minute", "responseCurve": "Linear"
+      "cause": "life:Signal_Blow", "effect": "life:State_Injury", "strength": 0.2, "strengthPer": "life:Timescale_Minute", "responseCurve": "Linear"
     },
     {
       "@id": "life:Influence_BlowOnStress", "@type": "InfluenceDefinition",
       "summary": "Being hurt upsets it, so it learns whom to stay away from.",
-      "cause": "life:Signal_Blow", "effect": "life:State_Stress", "strength": 0.3, "strengthPer": "life:Timescale_Minute", "responseCurve": "Linear"
+      "cause": "life:Signal_Blow", "effect": "life:State_Stress", "strength": 0.1, "strengthPer": "life:Timescale_Minute", "responseCurve": "Linear"
     },
     {
       "@id": "life:Influence_WoundCareOnInjury", "@type": "InfluenceDefinition",

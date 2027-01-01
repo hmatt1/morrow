@@ -269,6 +269,7 @@ flowchart LR
   Signal_ColdAir --> State_Warmth
   Signal_ColdAir -.-> State_Warmth
   Signal_Company --> State_Company
+  Signal_Company --> State_Reassurance
   Signal_Company -.-> State_Reassurance
   Signal_Company -.-> State_Stress
   Signal_Cover --> State_Warmth
@@ -280,7 +281,6 @@ flowchart LR
   Signal_Exertion -.-> State_Energy
   Signal_Festivity --> State_Delight
   Signal_GentleTouch --> State_Delight
-  Signal_GentleTouch --> State_Reassurance
   Signal_GentleTouch --> State_Stress
   Signal_GentleTouch -.-> State_Stress
   Signal_Germs --> State_Infection
@@ -292,7 +292,6 @@ flowchart LR
   Signal_Medicine -.-> State_Nausea
   Signal_Nourishment --> State_Energy
   Signal_Novelty --> State_Delight
-  Signal_Novelty --> State_Reassurance
   Signal_Remembrance --> State_Longing
   Signal_SavoryTaste --> State_Delight
   Signal_Slumber -.-> State_Tiredness
@@ -301,6 +300,7 @@ flowchart LR
   Signal_Thunderclap --> State_Stress
   Signal_Winning --> State_Delight
   Signal_WoundCare -.-> State_Injury
+  State_Company ==> State_Longing
   State_Company ==> State_Stress
   State_Energy ==> State_Hunger
   State_Energy ==> State_Stress
@@ -331,7 +331,7 @@ What the rules must be able to bring about, though nothing in them names it. The
 | [long life](ontology/samples/stories/long-life.jsonld) | Fern is very old. Its colors have grown pale, and its player has seen that and understood. They have at least days together, whatever happens. In some life Fern falls asleep for good in the weeks after, and Moss, who was its partner and is still young, looks out for it. A month later, when that has eased, the day comes round and reminds it of Fern. Far away Rue is just as old, but its player hasn't looked at the game for weeks. Rue goes on living until they do. |
 | [lost connection](ontology/samples/stories/lost-connection.jsonld) | Pip and Bramble are to have young, and both homes have said yes. At that moment the phones lose each other: Bramble's has Pip's yes, and Pip's never gets Bramble's. Bramble's egg comes at once. Three weeks later, with a newer version of the game on Pip's phone, they meet again and the yes gets through, even twice. Pip's egg comes then, the very one that was agreed on, and only once. |
 | [midwinter](ontology/samples/stories/midwinter.jsonld) | Half an hour before midnight on the twentieth of December Pip's player crosses the date line, to where the twenty-second has just begun. For them there is no twenty-first. The feast of the longest night comes for Pip and Moss all the same, and only once. In some life both are the merrier for it. |
-| [no ears](ontology/samples/stories/no-ears.jsonld) | In Moth's family the ears got lost, and the eyes too. It has been out in the snow for too long and is dangerously cold. It has no ears to hang, no tail to tuck in and no eyes to look up with, and still its player can see that it is ill. |
+| [no ears](ontology/samples/stories/no-ears.jsonld) | In Moth's family the ears got lost, all but a crest that is hardly there, and the eyes too. It has been out in the snow for too long and is dangerously cold. It has no ears to hang, no tail to tuck in and no eyes to look up with, and still its player can see that it is ill. |
 | [old tricks](ontology/samples/stories/old-tricks.jsonld) | Moss is old, and all its life it has rolled over head first whenever its owner raised a hand. Every day Pip, who is young, sees it do that and sees it praised. Its sibling Wren is always off in the thicket and never does. In some life Pip can do it better than Wren after two weeks, and is more drawn to do it when their owner raises a hand. |
 | [one sided](ontology/samples/stories/one-sided.jsonld) | Pip plays with Thistle, and then with Bramble, on two phones held together. Pip and Thistle are both delighted, and each comes to like the other. Bramble expects well of everyone, and has seen how much fun others have with Pip. But it is so tired that the very same kind of play teaches it nothing about Pip itself. So Pip's home offers an egg, and Bramble's doesn't. There is none in either home, and neither player is told why. |
 | [promise](ontology/samples/stories/promise.jsonld) | Bramble comes to visit, and the two romp until both are out of breath. Then they lie down side by side, and just then the phones lose each other. Bramble's home knows that the two are partners, and Pip's never heard it. A week later they meet again, and as they do Bramble's home says so. From then on both know. Pip and its grown child Wren can come to be just as fond of each other in the weeks after, but they never become that. |
@@ -361,11 +361,11 @@ How a family is kept to size is a choice in data, and so is what sort of game th
 | --- | --- | --- |
 | **behavior first** | There is no pet. A player settles a kind of creature and decides nothing but how it lives. What becomes of its bodies is up to scarcity and chance, over as many years as they care to skip. A simulation would have to add the same as for the wild valley, and to cross years at once without losing what makes one family differ from another. Whether that ever comes to anything worth looking at, such as a kind that takes to the air, only running it can show. So does how many different genomes a world can hold. |  |
 | **calm** | A game without illness, in which nobody dies. | removes Illness_Starvation, Illness_Hypothermia, Illness_Distress, Illness_UpsetStomach, Illness_Cold, Illness_Wounds, OldAge_Morrow; skips Story_NoEars, Story_LongLife |
-| **climates** | Everyone is welcome, and nobody minds a crowd. There are homes in different climates to spread out to. | removes Influence_CrowdingOnStress, Reading_Household |
-| **crowding** | Everyone in the family is welcome. It is only the crowd itself that keeps a family small: many in few places get on each other's nerves, and quarrel. | removes Reading_Household |
-| **hard limit** | Four live in one home at most, and nobody minds a crowd. | removes Influence_CrowdingOnStress |
+| **climates** | Everyone is welcome, and nobody minds a crowd. What there is to choose is where they live: the wilds, two cottages, a mild burrow and the cold heights. | removes Influence_CrowdingOnStress, Reading_Household |
+| **crowding** | Everyone in the family is welcome. It is only the crowd itself that keeps a family small: many in few places get on each other's nerves, and quarrel. There are the wilds and two cottages to spread out to, and nothing in another climate. | removes Reading_Household, HomeKind_Burrow, HomeKind_Heights |
+| **hard limit** | Four live in one home at most, and nobody minds a crowd. There are the wilds and two cottages, and nothing in another climate. | removes Influence_CrowdingOnStress, HomeKind_Burrow, HomeKind_Heights |
 | **home breeding** | It declares friends. | skips Story_OneSided, Story_Stranger; lifts Game 8, Game 9 |
-| **plain** | One home in one climate, where everyone in the family is welcome and nobody minds a crowd. | removes Influence_CrowdingOnStress, Reading_Household, HomeKind_Burrow, HomeKind_Heights |
+| **plain** | Everyone in the family is welcome and nobody minds a crowd. There are the wilds and two cottages, all in one climate. | removes Influence_CrowdingOnStress, Reading_Household, HomeKind_Burrow, HomeKind_Heights |
 | **wild valley** | A pet lives in a valley among wild ones: briars, a herd that lives on them, and prowlers that live on the herd. Anybody of these can be followed for a while and let go again. The pet is a pet as ever. A simulation would have to add how a group lives through a day: what it feels and eats, who is caught, who dies and who has young, all by whole lives and by the readings of their bodies. It would have to find numbers with which all three last, which nothing here can promise, and somebody would have to draw a herd. |  |
 
 ## When there are groups

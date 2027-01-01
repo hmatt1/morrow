@@ -129,7 +129,7 @@ life:VisitShape a sh:NodeShape ;
     sh:targetClass life:Visit ;
     sh:closed true ;
     sh:ignoredProperties ( rdf:type ) ;
-    sh:property life:VisitKeyField ;
+    sh:property life:VisitKeyField , life:SerialField ;
     sh:property life:OurPetField , life:OurSideField ;
     sh:property life:TheirWorldKeyField , life:TheirBranchField , life:TheirHomeKeyField ;
     sh:property life:CommonRulesField ;

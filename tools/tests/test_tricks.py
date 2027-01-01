@@ -42,7 +42,6 @@ def answered(**changed: object) -> Callable[[Copy], object]:
         "dimension": "life:Dimension_Praised",
         "source": "life:Clearing",
         "action": "life:Action_Tumble",
-        "cues": "life:Action_Tumble",
     }
     asked = {"sign": "life:Action_RaiseHand", "signer": "life:Owner"}
     when = {"dose": 10, "firstSecond": 172700, "lastSecond": 172710, "badOutcome": False}
@@ -104,6 +103,10 @@ BROKEN: dict[str, Case] = {
         ),
         "A trace is of a signal, or of an answer to a sign",
     ),
+    "a meal of nothing in particular": Case(
+        answered(signal="life:Signal_Nourishment", sign=None, signer=None, action=None), "What a signal did is credited to its cues"
+    ),
+    "an answer with cues of its own": Case(answered(cues="life:Clearing"), "What a signal did is credited to its cues"),
     "an answer that doesn't say what was done": Case(answered(action=None), "and then it says which action that was"),
     "a meal that says which trick it was": Case(
         answered(signal="life:Signal_Nourishment", sign=None, signer=None), "it has a signal, or a sign and an action, and never both"

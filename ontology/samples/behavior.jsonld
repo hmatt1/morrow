@@ -35,12 +35,12 @@
     {
       "@id": "life:Dimension_Constant", "@type": "DimensionDefinition",
       "summary": "Whether somebody stays around. It is held against one person and forgiven one person, and says nothing about anybody else.",
-      "learnsFrom": "life:State_Reassurance", "goodWhen": "Rises", "credits": "Partner", "evidenceForHalf": 0.04, "fadesHalfLifeDays": 1, "kindShare": 0
+      "learnsFrom": "life:State_Reassurance", "goodWhen": "Rises", "credits": "Partner", "evidenceForHalf": 0.04, "fadesHalfLifeDays": 0.7, "kindShare": 0
     },
     {
       "@id": "life:Dimension_Praised", "@type": "DimensionDefinition",
       "summary": "Whether what it does because of a sign is met with kind words, a treat or a game right afterwards, by whom it did it for. So it finds out which sign goes with what, and with whom. Anything it can do can become a trick that way.",
-      "learnsFrom": "life:State_Delight", "goodWhen": "Rises", "credits": "Answer", "evidenceForHalf": 0.4,
+      "learnsFrom": "life:State_Delight", "goodWhen": "Rises", "credits": "Answer", "evidenceForHalf": 0.2,
       "fadesHalfLifeDays": 15, "kindShare": 0.4, "watchingShare": 0.4,
       "delay": { "hours": 0.05, "creditHalfLifeHours": 0.02, "uneventful": 0 }
     },
@@ -184,19 +184,27 @@
     },
     {
       "@id": "life:Action_Sleep", "@type": "ActionDefinition",
-      "summary": "It sleeps, for up to eight hours or until it is rested. It notices little meanwhile.",
-      "performedBy": "Creature", "shortestSeconds": 7200, "longestSeconds": 28800, "staysInside": true, "dullsNoticing": 0.9,
-      "endsWhen": [{ "quantity": "life:State_Tiredness", "below": 0.1 }],
+      "summary": "It sleeps, for up to eight hours or until it is rested. It notices little meanwhile, but wakes when it gets cold or very hungry.",
+      "performedBy": "Creature", "shortestSeconds": 1800, "longestSeconds": 28800, "staysInside": true, "dullsNoticing": 0.9,
+      "onlyWhen": [{ "quantity": "life:State_Tiredness", "atLeast": 0.3 }],
+      "endsWhen": [
+        {
+          "anyOf": [
+            { "quantity": "life:State_Tiredness", "below": 0.1 }, { "quantity": "life:State_Warmth", "below": 0.45 },
+            { "quantity": "life:State_Energy", "below": 0.2 }
+          ]
+        }
+      ],
       "emits": [{ "signal": "life:Signal_Slumber", "level": 1, "to": "Doer" }],
       "appeal": [{ "weight": 2, "scaledBy": [{ "quantity": "life:State_Tiredness", "curve": "Steep" }] }]
     },
     {
       "@id": "life:Action_SnuggleUp", "@type": "ActionDefinition",
-      "summary": "It goes to somebody, or to an egg, and leans against them.",
+      "summary": "It goes to somebody, or to an egg, and leans against them. That is company only of somebody who lives there: a player who isn't playing isn't there for it.",
       "performedBy": "Creature", "involves": "Other", "otherIs": ["Egg", "Hatched", "Caretaker"], "shortestSeconds": 60, "longestSeconds": 1200,
       "moves": { "what": "DoerToOther", "at": "Start" },
       "emits": [
-        { "signal": "life:Signal_Company", "level": 1, "to": "Doer" },
+        { "signal": "life:Signal_Company", "level": 1, "to": "Doer", "onlyWhen": [{ "quantity": "life:State_Warmth", "of": "Other", "atLeast": 0 }] },
         { "signal": "life:Signal_Company", "level": 1, "to": "Other" },
         { "signal": "life:Signal_Cover", "level": 0.3, "to": "Other" }
       ],
@@ -223,7 +231,9 @@
         { "expects": "life:Dimension_Comforting", "about": "Other", "atLeast": 0.05 }
       ],
       "moves": { "what": "ThingToOther", "at": "Completion" },
-      "emits": [{ "signal": "life:Signal_Company", "level": 0.5, "to": "Doer" }],
+      "emits": [
+        { "signal": "life:Signal_Company", "level": 0.5, "to": "Doer", "onlyWhen": [{ "quantity": "life:State_Warmth", "of": "Other", "atLeast": 0 }] }
+      ],
       "hopes": [{ "seeks": "life:Dimension_Comforting", "from": ["Other", "Thing"] }]
     },
     {

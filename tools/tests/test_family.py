@@ -401,7 +401,8 @@ def visited(told: dict[str, dict], *worlds: str, guest: str = "Bramble", world: 
     told[world].update(worldKey="alder", branch="1")
     told[world].setdefault("visits", [])
     told[world]["visits"] += [
-        {**fields, "visitKey": f"visit-{i}", "theirWorldKey": key, "theirHomeKey": f"{key}/1/2"} for i, key in enumerate(worlds)
+        {**fields, "visitKey": f"visit-{i}", "serial": 70 + i, "theirWorldKey": key, "theirHomeKey": f"{key}/1/2"}
+        for i, key in enumerate(worlds)
     ]
 
 
@@ -1203,7 +1204,7 @@ def is_a_lamp(brought: dict) -> None:
 
 def shared_before(told: dict[str, dict]) -> None:
     """The visit is over as the story begins, and the last chase is still to be played. Bramble's world knows the ball from it."""
-    fields = {"commonRules": 1, "theirBranch": "1", "startSecond": 5, "endedSecond": 1900, "eventsPlayed": 1}
+    fields = {"serial": 40, "commonRules": 1, "theirBranch": "1", "startSecond": 5, "endedSecond": 1900, "eventsPlayed": 1}
     for world, (name, pet, guest, room, own, their) in enumerate(
         (
             ("PipsWorld", "Pip", "B", "PipsClearing", "alder", "birch"),
@@ -1808,8 +1809,8 @@ def test_the_directions_differ_in_what_they_do() -> None:
         None: (True, True, True),
         "calm": (True, True, True),
         "climates": (False, False, True),
-        "crowding": (False, True, True),
-        "hard-limit": (True, False, True),
+        "crowding": (False, True, False),
+        "hard-limit": (True, False, False),
         "home-breeding": (True, True, True),
         "plain": (False, False, False),
     }
@@ -1858,8 +1859,8 @@ def test_a_crowd_brings_quarrels_and_spreading_out_ends_them() -> None:
     quarrels = o.entry("Action_Quarrel")["onlyWhen"][0]["atLeast"]
     places, most = len(o.entry("HomeKind_Wilds")["opensWith"]), o.entry("HomePolicy_Family")["admitWhen"][0]["atMost"]
     upset = [rests_at(pets, places) for pets in range(1, most + 1)]
-    assert upset == sorted(upset) and upset[2] < 0.25, "three get on well"
-    assert upset[most // 2] < quarrels < upset[most - 2], "and before the home is full they quarrel"
+    assert upset == sorted(upset) and upset[2] < 0.3, "three get on well"
+    assert upset[most // 2 - 1] < quarrels < upset[most - 2], "and before the home is full they quarrel"
     assert rests_at(most // 2, places) < 0.4, "half of them somewhere else, and there is peace"
     others = [home for home in o.all("HomeKindDefinition") if home.name != "HomeKind_Wilds"]
     assert sum(home["mostInWorld"] for home in others) >= 3, "there is room to spread out"

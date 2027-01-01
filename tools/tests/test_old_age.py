@@ -38,7 +38,14 @@ def on_a_visit(**ends: int) -> Callable[[Copy], object]:
 
     def change(told: dict[str, dict]) -> None:
         homes = {"ourHomeKey": told["RuesWilds"]["key"], "theirHomeKey": "cedar/1/2", "theirWorldKey": "cedar", "theirBranch": "1"}
-        visit = {"visitKey": "birch-01+cedar-02", "ourPet": "life:Rue", "ourSide": "First", "guest": "life:Bramble", "commonRules": 1}
+        visit = {
+            "visitKey": "birch-01+cedar-02",
+            "serial": 40,
+            "ourPet": "life:Rue",
+            "ourSide": "First",
+            "guest": "life:Bramble",
+            "commonRules": 1,
+        }
         when = {"happensIn": told["Rue"]["whereabouts"]["inPlace"], "startSecond": 149 * DAY - 600, "eventsPlayed": 0, **ends}
         world = told["RuesWorld"]
         world["visits"] = [{**homes, **visit, **when}]
@@ -147,6 +154,27 @@ BROKEN: dict[str, Case] = {
         lambda c: c.set("Illness_Cold", setsInWhen=[{"quantity": "life:State_Infection", "atLeast": 0.3}, {"nearItsEnd": True}]),
         "System_Sickening looks at Illness_Cold.setsInWhen[1], but doesn't know of LastDays",
         "check_systems_know_enough",
+    ),
+    "an action that asks for its age of somebody who can't tell": Case(
+        lambda c: (c.set("Action_Hop", onlyWhen=[{"nearItsEnd": False}]), forgets("Deciding", "LastDays")(c)),
+        "System_Deciding looks at Action_Hop.onlyWhen[0], but doesn't know of LastDays",
+        "check_systems_know_enough",
+    ),
+    "one that only asks as it is done": Case(
+        lambda c: (c.set("Action_Hop", endsWhen=[{"nearItsEnd": True}]), forgets("Resolving", "LastDays")(c)),
+        "System_Resolving looks at Action_Hop.endsWhen[0], but doesn't know of LastDays",
+    ),
+    "a push that asks for it by a circumstance": Case(
+        lambda c: (
+            c.add("Circumstance_Spent", "CircumstanceDefinition", onlyWhen=[{"nearItsEnd": True}]),
+            c.set("Influence_ColdAirOnOldBones", onlyWhen=[{"circumstance": "life:Circumstance_Spent"}]),
+            forgets("Physiology", "LastDays")(c),
+        ),
+        "System_Physiology looks at Circumstance_Spent.onlyWhen[0], but doesn't know of LastDays",
+    ),
+    "a happening that asks for it": Case(
+        lambda c: (c.set("Happening_Birthday", onlyWhen=[{"nearItsEnd": False}]), forgets("Surrounding", "LastDays")(c)),
+        "System_Surrounding looks at Happening_Birthday.onlyWhen[0], but doesn't know of LastDays",
     ),
     "an end that asks about somebody else": Case(
         age(onlyWhen=[SLEEP, {"expects": "life:Dimension_Comforting", "about": "Other", "atLeast": 0.1}]),
@@ -258,6 +286,12 @@ def without_old_age(life: Copy) -> None:
 
 
 HONEST = {
+    "anything at all that asks whether somebody is near their end": lambda c: (
+        c.set("Action_Hop", onlyWhen=[{"nearItsEnd": False}]),
+        c.set("Influence_ColdAirOnOldBones", onlyWhen=[{"nearItsEnd": True}]),
+        c.set("Influence_EnergyOnVigor", onlyWhen=[{"nearItsEnd": False}]),
+        c.set("Happening_Birthday", onlyWhen=[{"nearItsEnd": False}]),
+    ),
     "a pet whose friend had just left": on_a_visit(endedSecond=149 * DAY - 60),
     "a game in which nobody dies of age": without_old_age,
     "an end that waits for nothing": age(onlyWhen=None),

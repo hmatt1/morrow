@@ -314,7 +314,7 @@
       "@id": "life:PipsWorld", "@type": "World", "lastBoundary": 2592000, "worldKey": "alder", "branch": "1",
       "visits": [
         {
-          "visitKey": "alder-c0+birch-77", "ourPet": "life:Pip", "ourSide": "First", "guest": "life:BrambleAbroad", "ourHomeKey": "alder/1/2",
+          "visitKey": "alder-c0+birch-77", "serial": 60, "ourPet": "life:Pip", "ourSide": "First", "guest": "life:BrambleAbroad", "ourHomeKey": "alder/1/2",
           "theirWorldKey": "birch", "theirBranch": "1", "theirHomeKey": "birch/1/2", "commonRules": 1, "happensIn": "life:PipsClearing",
           "startSecond": 2588400,
           "events": [
@@ -386,7 +386,7 @@
       "@id": "life:BramblesWorld", "@type": "World", "lastBoundary": 2592000, "worldKey": "birch", "branch": "1",
       "visits": [
         {
-          "visitKey": "alder-c0+birch-77", "ourPet": "life:Bramble", "ourSide": "Second", "guest": "life:PipAbroad", "ourHomeKey": "birch/1/2",
+          "visitKey": "alder-c0+birch-77", "serial": 60, "ourPet": "life:Bramble", "ourSide": "Second", "guest": "life:PipAbroad", "ourHomeKey": "birch/1/2",
           "theirWorldKey": "alder", "theirBranch": "1", "theirHomeKey": "alder/1/2", "commonRules": 1, "happensIn": "life:BramblesClearing",
           "startSecond": 2588400,
           "events": [

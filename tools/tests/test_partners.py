@@ -30,23 +30,27 @@ class Between:
 
     turns: int = 0
     together: int = 0
+    apart: int = 0  # since when they have been without each other
     bonds: list[list[int | None]] = field(default_factory=list)
     fell: bool = False  # whether a number was ever taken back, which nobody would save
+    cut_short: bool = False  # whether a bond ended by time before that time was over
 
     @property
     def partners(self) -> bool:
         return self.turns % 2 == 1
 
-    def comes_to(self, turns: int, now: int) -> None:
+    def comes_to(self, turns: int, now: int, anew: bool = True) -> None:
         """A higher number is taken, by this home's own clock. A bond that lasts here goes on when the number is odd again: that it was
-        broken off and begun anew meanwhile nobody here has lived through."""
+        broken off and begun anew meanwhile nobody here has lived through. With one that begins here their time together begins `anew`."""
         lasts = bool(self.bonds) and self.bonds[-1][1] is None
         if turns % 2 and not lasts:
             self.bonds.append([now, None])
+            if anew:
+                self.together = self.apart = now
         elif not turns % 2 and lasts:
             self.bonds[-1][1] = now
         self.fell = self.fell or turns < self.turns
-        self.turns, self.together = turns, now
+        self.turns = turns
 
 
 # What the page asks for, to see that the model would notice when it is left out
@@ -55,6 +59,7 @@ RULES = {
     "a death counts whatever the number",
     "whoever comes lives",
     "an old word of a death does nothing",
+    "a bond it is told of begins anew",
 }
 
 
@@ -67,10 +72,8 @@ class House:
     bonds: dict[frozenset[str], Between] = field(default_factory=dict)
     outsiders: set[str] = field(default_factory=set)  # whom of elsewhere it has a record of
     dead: set[str] = field(default_factory=set)  # its own, and whom it has heard of
-    came: dict[str, int] = field(
-        default_factory=dict
-    )  # by somebody from elsewhere: the last visit on which they came, by when that began here
-    visits: dict[int, int] = field(default_factory=dict)  # by key: when it began here
+    came: dict[str, int] = field(default_factory=dict)  # by somebody from elsewhere: which is the last visit on which they came
+    visits: dict[int, int] = field(default_factory=dict)  # by key: its serial, as they were taken in here
     said: dict[str, int] = field(default_factory=dict)  # by whom it takes for dead of elsewhere: the visit in which that was said
     without: str | None = None
 
@@ -87,7 +90,7 @@ class House:
 
     def begins(self, visit: int, guest: str, now: int) -> None:
         """Meet: whoever comes lives, whatever was told of them before."""
-        self.visits.setdefault(visit, now)
+        self.visits.setdefault(visit, now if self.without == "visits go by their order and not by the second" else len(self.visits) + 1)
         self.outsiders.add(guest)
         self.came[guest] = max(self.came.get(guest, 0), self.visits[visit])
         if self.without != "whoever comes lives":
@@ -117,7 +120,7 @@ class House:
             self.said.setdefault(theirs, int(visit))
         if not counts and self.without != "the higher number counts":
             return None
-        between.comes_to(turns, now)
+        between.comes_to(turns, now, anew=self.without != "a bond it is told of begins anew")
         if between.partners and not self.free(ours, besides=theirs) and ours not in self.dead:
             between.comes_to(turns + 1, now)
             return next(one for one in self.says(theirs[0], int(visit)) if (one["bondOf"], one["bondWith"]) == (ours, theirs))
@@ -126,6 +129,7 @@ class House:
     def a_day_passes(self, now: int) -> None:
         kept = real().entry("WorldRules_Standard")["bondsKeptDays"]
         for between in (between for between in self.bonds.values() if between.partners and now - between.together > kept):
+            between.cut_short = between.cut_short or now - (between.bonds[-1][0] or 0) <= kept
             between.comes_to(between.turns + 1, now)
 
 
@@ -159,7 +163,6 @@ class Homes:
             return
         pets = who or (self.chance.choice(living[0]), self.chance.choice(living[1]))
         self.visits += 1
-        self.now += 1
         for name, guest in ((one, pets[1]), (other, pets[0])):
             self.houses[name].begins(self.visits, guest, self.now)
         for sender, to in ((one, other), (other, one)):
@@ -251,8 +254,10 @@ def wrongly_dead(told: Homes) -> list[tuple[str, str]]:
 
 
 def taken_back(told: Homes) -> list[str]:
-    """What a home holds by a word that something newer had made void: a number that fell, and the death of somebody who came here since."""
-    found = [f"{house.name}: {sorted(two)}" for house in told.houses.values() for two, between in house.bonds.items() if between.fell]
+    """What a home holds by a word that something newer had made void: a number that fell, a bond that was over as soon as it was heard of,
+    and the death of somebody who came here since."""
+    bonds = [(house.name, sorted(two), between) for house in told.houses.values() for two, between in house.bonds.items()]
+    found = [f"{name}: {two}" for name, two, between in bonds if between.fell or between.cut_short]
     for house in told.houses.values():
         found += [f"{house.name}: {pet}" for pet, visit in house.said.items() if house.came.get(pet, -1) >= house.visits[visit]]
     return found
@@ -389,6 +394,31 @@ def test_a_bond_with_somebody_this_world_has_forgotten_begins_anew_and_lasts() -
     theirs = told.houses["b"]
     assert "a1" in theirs.outsiders and theirs.partners_of("b1") == ["a1"]
     assert theirs.of("a1", "b1").bonds == [[told.now, None]] and theirs.of("a1", "b1").together == told.now
+
+
+def test_a_bond_one_is_told_of_begins_anew_also_when_the_two_had_met_before() -> None:
+    """They romped here long ago, and promised themselves to each other on a visit this home has forgotten. By the old days alone the bond
+    would be over in the very step in which it is heard of."""
+    for without in (None, "a bond it is told of begins anew"):
+        told = partners(("a", "a1", "b1"), without=without)
+        told.houses["b"].of("a1", "b1").together = 2
+        told.now = 40
+        told.meet("a", "b", surely=True, who=("a2", "b2"))
+        told.houses["b"].a_day_passes(told.now + 1)
+        assert told.houses["b"].partners_of("b1") == ([] if without else ["a1"])
+        here = told.houses["b"].of("a1", "b1")
+        assert without or here.together == here.apart == told.now
+
+
+def test_a_death_that_is_told_counts_also_when_another_visit_began_in_the_same_second() -> None:
+    """a1 comes, and then a2, whose home says that a1 has died. It isn't that old word of before a1 came."""
+    for without in (None, "visits go by their order and not by the second"):
+        told = partners(("a", "a1", "b1"), ("b", "a1", "b1"), without=without)
+        told.meet("a", "b", surely=True, who=("a1", "b1"))
+        told.houses["a"].dead.add("a1")
+        told.meet("a", "b", surely=True, who=("a2", "b1"))
+        assert told.houses["b"].free("b1") == (without is None)
+    assert "higher number was taken in later" in real().classes["Visit"].fields["serial"].comment
 
 
 def test_a_bond_that_was_over_before_anybody_here_heard_of_it_is_only_a_number() -> None:

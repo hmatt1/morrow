@@ -70,6 +70,15 @@ BROKEN: dict[str, Case] = {
         core(lambda body: body.update(mirrored=True)),
         "Only the body itself is attached to nothing. It has none of the four, and isn't mirrored",
     ),
+    "a body that is clear as glass": Case(
+        core(lambda body: body["foundsLevels"].append({"quality": "life:Channel_Clearness", "founderMean": 0, "founderSpread": 0.1})),
+        "foundsSprouts[0] is the body itself and has Channel_Clearness, so it could be clear as glass (rule: Game 1)",
+        "check_body_can_be_seen",
+    ),
+    "a body from elsewhere that is clear as glass": Case(
+        told(lambda moth: sprouts_of(moth, "Core")[0]["inheritedLevels"].append({"quality": "life:Channel_Clearness", "level": 0.9})),
+        "is the body itself and has Channel_Clearness, so it could be clear as glass",
+    ),
     "a body that sits somewhere on itself": Case(
         core(lambda body: body.update(along=0.5)), "foundsSprouts[0]: A sprout or part is attached to one thing"
     ),

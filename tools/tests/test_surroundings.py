@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+import json
 import math
 from collections.abc import Callable
 
 import pytest
-from conftest import Case, Copy, real
+from conftest import ROOT, Case, Copy, real
 from living import DAY, HOUR, MINUTE, Room
 from morrow_ontology.causality import CREATURES, creditor, reach
 from morrow_ontology.model import Entry
@@ -27,7 +28,7 @@ def gives(signal: str, to: str, *scaled_by: str, **fields: object) -> dict:
 
 def only_doors(life: Copy) -> None:
     """There are no paths, so homes in the wild have none that they open with."""
-    for home in ("Wilds", "Heights"):
+    for home in ("Wilds", "Heights", "Burrow"):
         life.set(f"HomeKind_{home}", opensPassages=None)
     life.remove("PassageKind_Path", "PassageKind_Burrow")
 
@@ -375,6 +376,26 @@ def test_the_first_home_is_wild_country_with_all_it_takes() -> None:
     wild = [s for s in read_all(o)[0] if any(i.kind == "HomeKind_Wilds" for i in s.cast.values())]
     indoors = [s for s in read_all(o)[0] if any(i.kind == "HomeKind_Cottage" for i in s.cast.values())]
     assert len(wild) > 20 and len(indoors) >= 2, "most stories are told there, and some in a cottage"
+
+
+def test_each_direction_has_the_homes_the_page_and_its_own_words_say() -> None:
+    page = (ROOT / "docs/SIMULATION.md").read_text(encoding="utf-8")
+    rows = [[cell.strip(" `") for cell in line.split("|")[1:-1]] for line in page.splitlines() if line.startswith("  | ")]
+    told = {row[0]: row[1:] for row in rows if row[0] in ("the samples", "hard-limit", "crowding", "climates", "plain")}
+    assert len(told) == 5
+    for name, (most, crowd, elsewhere) in told.items():
+        direction = None if name == "the samples" else name
+        o = real(direction)
+        homes = {home.name.removeprefix("HomeKind_").lower(): home for home in o.all("HomeKindDefinition")}
+        limits = {test["atMost"] for home in homes.values() for test in o.entry(home["policy"])["admitWhen"]}
+        assert limits == ({int(most)} if most != "any" else set()), name
+        assert ("Influence_CrowdingOnStress" in o.entries) == crowd.startswith("yes"), name
+        others = set() if elsewhere == "none" else set(elsewhere.split(", "))
+        assert set(homes) == {"wilds", "cottage"} | others and homes["wilds"]["mostInWorld"] == 1 and homes["cottage"]["mostInWorld"] == 2
+        says = json.loads((ROOT / f"ontology/samples/directions/{direction}/direction.json").read_text())["summary"] if direction else ""
+        assert not direction or (
+            "wilds" in says and "two cottages" in says and all((one in says) == (one in others) for one in ("burrow", "heights"))
+        )
 
 
 def test_the_den_keeps_the_winter_out() -> None:

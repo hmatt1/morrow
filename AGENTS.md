@@ -26,7 +26,7 @@ how it hangs together and how to add something. Look names up in `docs/REFERENCE
   `direction.json` can also leave samples out, skip stories and lift Game rules.
 - Every number has a unit and says what more of it means. Numbers and algorithms change often, so no check or story may depend on one.
 - How two phones agree is a table in `docs/SIMULATION.md`, section 12. `tools/tests/homes.py` plays it, and has no exceptions: if it fails, the table is wrong.
-- `tools/tests/living.py` plays days of a life by the formulas on that page and the samples' own numbers, `test_partners.py` bonds between two homes, and `breeding.py` families over generations. If either fails, look at the page or the samples first.
+- `tools/tests/living.py` plays days of a life by the formulas on that page and the samples' own numbers, `lives.py` whole lives of pets that choose for themselves, with players of many habits, `test_partners.py` bonds between two homes, and `breeding.py` families over generations. If either fails, look at the page or the samples first.
 - Every shape and check that holds a rule has a test that breaks it, and a graph check also has honest content it must accept.
 - Once something is released, its core goes into `ontology/released.txt` and never changes, and a name that goes away into `ontology/retired.txt`.
 - Nothing is released, so change the vocabulary freely and delete what is replaced. No compatibility code.

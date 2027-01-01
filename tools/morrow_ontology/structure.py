@@ -931,6 +931,19 @@ def check_everything_shows(o: Ontology) -> list[str]:
     return problems
 
 
+@enforces("Game 1")
+def check_body_can_be_seen(o: Ontology) -> list[str]:
+    """Nobody can see through the body itself, whatever it inherits, or no warning could be seen on it. No sprout ever gains a channel, so
+    it is enough that no founder's has one for that."""
+    problems = []
+    for species in o.all("SpeciesDefinition"):
+        for sprout in (s for block in species["foundsWith"] for s in block["foundsSprouts"]):
+            if sprout["onRegion"] is None and sprout["onSprout"] is None:
+                clear = [one["quality"] for one in sprout["foundsLevels"] if o.entry(one["quality"]).get("primitive") == "Clearness"]
+                problems += [f"{at(o, sprout.label)} is the body itself and has {name}, so it could be clear as glass" for name in clear]
+    return problems
+
+
 def reach_problems(s: Entry, components: dict[str, Component]) -> Iterator[str]:
     """What a system names that isn't its own to read or write. One that runs for the World reaches everything."""
     if "World" in s["runsFor"]:
@@ -978,6 +991,13 @@ def check_writers(o: Ontology) -> list[str]:
 READ_BY = {
     "OldAgeDefinition": {"longerBy": ("LastDays", "Death"), "onlyWhen": ("Death",)},
     "IllnessDefinition": {"setsInWhen": ("Ailments",), "clearsWhen": ("Ailments",)},
+}
+# Who looks at the tests of every other kind of definition that can ask something of a creature: whatever writes one of these as it does.
+LOOKS_AT = {
+    "PairingDefinition": ("Offers",),
+    "ActionDefinition": ("CurrentActivity", "CurrentIntent", "Exposures"),
+    "HappeningDefinition": ("HappeningsUnderWay", "Exposures"),
+    "InfluenceDefinition": ("PushEffects", "TraitLevels"),
 }
 # What nobody dies of age in the middle of: something it does itself or wants to, or a visit, and what others do with it or have asked for.
 OWN_COMPANY, OTHERS_COMPANY = ("CurrentActivity", "CurrentIntent", "Visits"), ("CurrentActivity", "CurrentIntent", "Emergencies")
@@ -1029,6 +1049,11 @@ def check_systems_know_enough(o: Ontology) -> list[str]:
             for s in (s for s in o.systems() if "Creature" in s["runsFor"] and set(writes) & set(s["writes"]) and not s["sparesPets"]):
                 for label, name in needed_for(o, parts_in(d, field)):
                     must_know(s, [name], f"looks at {label}")
+    for d in (d for name in LOOKS_AT if name in o.classes for d in o.all(name)):
+        asks = [part.label for part in reached(o, (d,)) if part.get("nearItsEnd") is not None]
+        for s in (s for s in o.systems() if asks and set(LOOKS_AT[d.cls.name]) & set(s["writes"]) and not s["sparesPets"]):
+            if d.cls.name != "InfluenceDefinition" or s["phase"] == "Step":  # as somebody begins nothing pushes it yet
+                must_know(s, ("LastDays",), f"looks at {asks[0]}")
     kin = [action.name for action in o.all("ActionDefinition") if action["notWithin"] is not None]
     watched = [d.name for d in o.all("DimensionDefinition") if d["delay"] and d["watchingShare"] > 0]
     for s in o.systems():

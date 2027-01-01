@@ -16,7 +16,7 @@ from morrow_ontology.structure import shape_problems
 from rdflib import RDFS, SH, BNode, Graph, Literal, URIRef
 from rdflib.collection import Collection
 
-SIZE, TOUCH = "Trait_BodySize", "Influence_TouchOnTrustfulness"
+SIZE, TOUCH = "Trait_BodySize", "Influence_CompanyOnTrustfulness"
 LONG = "https://github.com/hmatt1/morrow/ontology#"
 ENERGY = {"quantity": "life:State_Energy", "atLeast": 0.5}
 ADULT = {"duringStage": "life:LifeStage_Adult"}
@@ -73,7 +73,7 @@ INPUT = {
     ),
     # Numbers there are none of
     "not a number": Case(lambda c: c.set(SIZE, startingLevel=float("nan")), "Trait_BodySize.startingLevel is too large, or not a number"),
-    "infinity": Case(lambda c: c.set(TOUCH, strength=float("inf")), "Influence_TouchOnTrustfulness.strength is too large"),
+    "infinity": Case(lambda c: c.set(TOUCH, strength=float("inf")), "Influence_CompanyOnTrustfulness.strength is too large"),
     "infinity in disguise": Case(
         lambda c: c.renumber("samples/influences.jsonld", "strength", "1e999"),
         "Influence_GeneOnBodySize.strength is too large",
@@ -85,14 +85,14 @@ INPUT = {
     "a level above 1": Case(lambda c: c.set(SIZE, startingLevel=1.5), "Trait_BodySize.startingLevel is 1.5, but Level is never above 1"),
     "a negative weight": Case(lambda c: c.set("Action_Hop", effort=-1), "Action_Hop.effort is -1, but Weight is never below 0"),
     "an influence of no strength": Case(
-        lambda c: c.set(TOUCH, strength=0), "Influence_TouchOnTrustfulness.strength is 0, but Strength never is"
+        lambda c: c.set(TOUCH, strength=0), "Influence_CompanyOnTrustfulness.strength is 0, but Strength never is"
     ),
     # Nothing where something belongs
     "null": Case(
         lambda c: c.edit("samples/time.jsonld", '"lastsSeconds": 60', '"lastsSeconds": null'), "Timescale_Minute.lastsSeconds is null"
     ),
     "null in a list": Case(lambda c: c.set("Circumstance_SuspectsFood", onlyWhen=[None]), "Circumstance_SuspectsFood.onlyWhen[0] is null"),
-    "an empty list": Case(lambda c: c.set(TOUCH, scaledBy=[]), "Influence_TouchOnTrustfulness.scaledBy is an empty list"),
+    "an empty list": Case(lambda c: c.set(TOUCH, scaledBy=[]), "Influence_CompanyOnTrustfulness.scaledBy is an empty list"),
     "a list for one value": Case(lambda c: c.set(SIZE, startingLevel=[0.2]), "Trait_BodySize.startingLevel holds one value, not a list"),
     # Keys
     "a misspelled field": Case(lambda c: c.set(SIZE, startingLevle=0.2), "Trait_BodySize.startingLevle is not a field of TraitDefinition"),
@@ -111,7 +111,7 @@ INPUT = {
     "a nested context": Case(lambda c: c.set(SIZE, **{"@context": {"@vocab": "x"}}), "Trait_BodySize.@context isn't allowed here"),
     "a context in a part": Case(
         lambda c: c.set(TOUCH, onlyWhen=[{"@context": {}, **ENERGY}]),
-        "Influence_TouchOnTrustfulness.onlyWhen[0].@context isn't allowed here",
+        "Influence_CompanyOnTrustfulness.onlyWhen[0].@context isn't allowed here",
     ),
     "a part with a type of its own": Case(
         lambda c: c.set(TOUCH, onlyWhen=[{"@type": "QuantityTest", **ENERGY}]), "onlyWhen[0].@type isn't allowed here"
@@ -139,19 +139,19 @@ INPUT = {
     ),
     # Parts
     "a test of no known kind": Case(
-        lambda c: c.set(TOUCH, onlyWhen=[{"atLeast": 0.5}]), "Influence_TouchOnTrustfulness.onlyWhen[0] must have exactly one of"
+        lambda c: c.set(TOUCH, onlyWhen=[{"atLeast": 0.5}]), "Influence_CompanyOnTrustfulness.onlyWhen[0] must have exactly one of"
     ),
     "a test of two kinds": Case(
         lambda c: c.set(TOUCH, onlyWhen=[ENERGY, {"duringStage": "life:LifeStage_Adult", **ENERGY}]),
-        "influences.jsonld: Influence_TouchOnTrustfulness.onlyWhen[1] must have exactly one of",
+        "influences.jsonld: Influence_CompanyOnTrustfulness.onlyWhen[1] must have exactly one of",
     ),
     "a list in a list": Case(
         lambda c: c.set(TOUCH, onlyWhen=[{"anyOf": [{"noneOf": [ENERGY]}]}]),
-        "Influence_TouchOnTrustfulness.onlyWhen[0].anyOf[0] must have exactly one of",
+        "Influence_CompanyOnTrustfulness.onlyWhen[0].anyOf[0] must have exactly one of",
     ),
     "a mistake deep inside a part": Case(
         lambda c: c.set(TOUCH, onlyWhen=[{"anyOf": [ENERGY, {**ENERGY, "atLeast": "half"}]}]),
-        "influences.jsonld: Influence_TouchOnTrustfulness.onlyWhen[0].anyOf[1].atLeast must be a number",
+        "influences.jsonld: Influence_CompanyOnTrustfulness.onlyWhen[0].anyOf[1].atLeast must be a number",
     ),
     "a part that isn't one": Case(
         lambda c: c.set("Temper_Morrow", noise=0.25), "Temper_Morrow.noise must be an object with the fields of a Pull"
@@ -519,15 +519,15 @@ DATA = {
     ),
     "a reference to nothing": Case(lambda c: c.set(SIZE, developsDuring="life:Window_Nope"), "Trait_BodySize.developsDuring"),
     "a reference to the wrong thing": Case(lambda c: c.set(SIZE, developsDuring="life:Gene_EarGrowth"), "Trait_BodySize.developsDuring"),
-    "changing a gene": Case(lambda c: c.set(TOUCH, effect="life:Gene_Sociability"), "Influence_TouchOnTrustfulness.effect"),
+    "changing a gene": Case(lambda c: c.set(TOUCH, effect="life:Gene_Sociability"), "Influence_CompanyOnTrustfulness.effect"),
     "a test that tests nothing": Case(
         lambda c: c.set(TOUCH, onlyWhen=[{"quantity": "life:State_Energy"}]), "onlyWhen[0]: This test needs atLeast, below, or both"
     ),
     "a test nothing passes": Case(
-        lambda c: c.set(TOUCH, onlyWhen=[{**ENERGY, "below": 0.4}]), "Influence_TouchOnTrustfulness.onlyWhen[0].atLeast"
+        lambda c: c.set(TOUCH, onlyWhen=[{**ENERGY, "below": 0.4}]), "Influence_CompanyOnTrustfulness.onlyWhen[0].atLeast"
     ),
     "a level below 0 in a test": Case(
-        lambda c: c.set(TOUCH, onlyWhen=[{**ENERGY, "atLeast": -0.5}]), "Influence_TouchOnTrustfulness.onlyWhen[0].atLeast"
+        lambda c: c.set(TOUCH, onlyWhen=[{**ENERGY, "atLeast": -0.5}]), "Influence_CompanyOnTrustfulness.onlyWhen[0].atLeast"
     ),
     "a name without its prefix": Case(
         lambda c: c.add("Moment", "TimescaleDefinition", lastsSeconds=5), "Moment must be named life:Timescale_"

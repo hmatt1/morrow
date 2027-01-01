@@ -1284,6 +1284,23 @@ def withheld(o: Ontology, illness: Entry) -> list[str]:
     return [action.name for action in others if action.name not in relieving and worsens(o, action, illness)]
 
 
+@enforces("Game 5")
+def check_sleepers_wake(o: Ontology) -> list[str]:
+    """Whoever notices less while it does something, as in its sleep, stops by itself wherever an illness that can kill sets in, if there is
+    anything it can do about that. So nobody dies of a night."""
+    can, problems = reach(o), []
+    for illness in (i for i in o.all("IllnessDefinition") if i["fatalAfterHours"] is not None and i["during"] != "Egg"):
+        alone = {name for name in illness["relievedBy"] if o.entry(name)["performedBy"] == "Creature"}
+        for action in (a for a in o.all("ActionDefinition") if a["performedBy"] == "Creature" and a["dullsNoticing"]):
+            if not alone or action.name in alone:
+                continue
+            stays = list(ways(o, action["endsWhen"], so=False)) if action["endsWhen"] else [()]
+            options = [(*sets_in, *goes_on) for sets_in in ways(o, illness["setsInWhen"]) for goes_on in stays]
+            if any(can.first_obstacle(options, scene) is None for scene in can.done.get(action.name, ())):
+                problems.append(f"{at(o, action.name)} dulls noticing and can go on while {illness.name} sets in, which can kill")
+    return problems
+
+
 @enforces("Game 12")
 def check_every_pet_can_be_saved(o: Ontology) -> list[str]:
     """Whatever can kill has an emergency that can help against it by itself, so that any number of pets can be saved at once. And no
@@ -1624,6 +1641,7 @@ CHECKS: list[Check] = [
     check_reliefs,
     check_illnesses_last,
     check_player_can_save,
+    check_sleepers_wake,
     check_every_pet_can_be_saved,
     check_visits_do_no_harm,
     check_lives_can_end,

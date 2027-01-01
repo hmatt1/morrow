@@ -330,7 +330,7 @@
     { "@id": "life:Mutation_SproutCopy", "@type": "MutationDefinition", "summary": "There is another part beside one.", "does": "Copy", "appliesTo": "Sprouts", "mutationChance": 0.05, "mutationSize": 0.08 },
     { "@id": "life:Mutation_SproutExtend", "@type": "MutationDefinition", "summary": "A part branches, with another at its end.", "does": "Extend", "appliesTo": "Sprouts", "mutationChance": 0.05 },
     { "@id": "life:Mutation_SproutGraft", "@type": "MutationDefinition", "summary": "A part like one it has turns up somewhere else on its body: an eye on a wing, or an ear on its back.", "does": "Graft", "appliesTo": "Sprouts", "mutationChance": 0.05, "mutationSize": 0.08 },
-    { "@id": "life:Mutation_SproutLoss", "@type": "MutationDefinition", "summary": "A part that nothing grows on is left out.", "does": "Lose", "appliesTo": "Sprouts", "mutationChance": 0.1 },
+    { "@id": "life:Mutation_SproutLoss", "@type": "MutationDefinition", "summary": "A part is left out, with all that is on it.", "does": "Lose", "appliesTo": "Sprouts", "mutationChance": 0.065 },
 
     {
       "@id": "life:Reading_SkinnedParts", "@type": "ReadingDefinition",

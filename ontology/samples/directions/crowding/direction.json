@@ -1,6 +1,8 @@
 {
-  "summary": "Everyone in the family is welcome. It is only the crowd itself that keeps a family small: many in few places get on each other's nerves, and quarrel.",
+  "summary": "Everyone in the family is welcome. It is only the crowd itself that keeps a family small: many in few places get on each other's nerves, and quarrel. There are the wilds and two cottages to spread out to, and nothing in another climate.",
   "removes": [
-    "life:Reading_Household"
+    "life:Reading_Household",
+    "life:HomeKind_Burrow",
+    "life:HomeKind_Heights"
   ]
 }

@@ -141,7 +141,7 @@ DEVELOPS = {
         "check_character_can_change",
     ),
     "a character only the airy can change": Case(
-        lambda c: c.set("Influence_TouchOnTrustfulness", onlyWhen=[AIRY]),
+        lambda c: c.set("Influence_CompanyOnTrustfulness", onlyWhen=[AIRY]),
         "with a plain body, nothing that happens to a creature pushes it up",
         "check_character_can_change",
     ),
@@ -218,6 +218,18 @@ ILLNESS = {
         lambda c: (relieve(c, "Starvation", "Feed"), c.set("Action_Feed", declinedWhen=[level("State_Energy", below=0.9)])),
         "Illness_Starvation can kill, but Action_Feed never works while a creature has it",
         "check_player_can_save",
+    ),
+    "a sleep that ends only when rested": Case(
+        lambda c: c.set("Action_Sleep", endsWhen=[level("State_Tiredness", below=0.1)]),
+        "Action_Sleep dulls noticing and can go on while Illness_Hypothermia sets in, which can kill (rule: Game 5)",
+        "check_sleepers_wake",
+    ),
+    "a sleep that has to be slept out": Case(
+        lambda c: c.set("Action_Sleep", endsWhen=None), "Action_Sleep dulls noticing and can go on while Illness_Starvation sets in"
+    ),
+    "a sleep that ends when it is too late": Case(
+        lambda c: c.set("Action_Sleep", endsWhen=[{"anyOf": [level("State_Warmth", below=0.1), level("State_Energy", below=0.2)]}]),
+        "Action_Sleep dulls noticing and can go on while Illness_Hypothermia sets in",
     ),
     "food only for the well fed": Case(
         lambda c: (relieve(c, "Starvation", "Feed"), c.set("Action_Feed", onlyWhen=[level("State_Energy", of="Other", atLeast=0.5)])),
@@ -526,7 +538,7 @@ HONEST = {
     "length that is all inherited, but only on spare food": lambda c: c.remove("Influence_EnergyOnLength"),
     "a purely learned character": lambda c: (c.remove("Influence_GeneOnCuriosity", "Gene_NoveltySeeking"), c.found(_without_novelty)),
     "a character each body changes in its own way": lambda c: (
-        c.set("Influence_TouchOnTrustfulness", onlyWhen=[AIRY]),
+        c.set("Influence_CompanyOnTrustfulness", onlyWhen=[AIRY]),
         push(c, "NearnessOnTrustfulness", "Signal_Company", "Trait_Trustfulness", 0.01, onlyWhen=[{"noneOf": [AIRY]}]),
     ),
     "a character that changes by one thing when young and another when grown": lambda c: (
@@ -795,7 +807,7 @@ def test_each_of_two_credits_the_other_and_a_bystander_has_no_partner() -> None:
     leaning = [e for e in can.exposures if e.emitter == "Action_SnuggleUp" and e.signal == "Signal_Company"]
     found = {(e.to, e.scene.kind("Other")): creditor(e.scene, "Partner") for e in leaning}
     assert found["Doer", "Creature"] == "Other" and found["Other", "Creature"] == "Doer"
-    assert found["Doer", "Caretaker"] is None, "whoever leans against somebody who isn't playing is with nobody"
+    assert ("Doer", "Caretaker") not in found, "whoever leans against somebody who isn't playing is with nobody, and has no company of it"
     watching = next(e.scene for e in can.exposures if e.signal == "Signal_AffectionSeen")
     assert (creditor(watching, "Partner"), creditor(watching, "Doer"), creditor(watching, "Other")) == (None, "Doer", "Other")
 

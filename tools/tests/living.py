@@ -8,6 +8,7 @@ gone from here too.
 
 from __future__ import annotations
 
+import functools
 import math
 from collections.abc import Iterable
 from dataclasses import dataclass, field
@@ -80,7 +81,7 @@ class Between:
 
 @dataclass
 class Pet:
-    """One creature that has hatched. Its genes are all in the middle."""
+    """One creature that has hatched. Its genes are in the middle, but for those that are given."""
 
     room: Room
     name: str
@@ -95,6 +96,9 @@ class Pet:
     doing: str | None = None
     ailments: dict[str, float] = field(default_factory=dict)  # by illness: when it set in
     fell_ill: list[tuple[str, float]] = field(default_factory=list)  # every one it ever had, and when
+    genes: dict[str, float] = field(default_factory=dict)
+    place: str | None = None  # what kind of place it is in, when that isn't the room's
+    reached: list[Felt] | None = None  # what reaches it in the step that is being lived
 
     def __post_init__(self) -> None:
         o = self.room.o
@@ -118,11 +122,11 @@ class Pet:
     def level(self, name: str, toward: str | None = None, felt: Felt | None = None) -> float | None:
         """How much of a quantity it has, or None when it has no such thing."""
         o = self.room.o
-        if o.is_kind_of(name, "GeneDefinition"):
-            return 0.5
-        if o.is_kind_of(name, "SignalDefinition"):
-            return max((one.level for one in self.room.reaching(self) if one.signal == name), default=0.0)
-        if not o.is_kind_of(name, "ReadingDefinition"):
+        if self.room.is_a(name, "GeneDefinition"):
+            return self.genes.get(name, 0.5)
+        if self.room.is_a(name, "SignalDefinition"):
+            return max((one.level for one in (self.reached or self.room.reaching(self)) if one.signal == name), default=0.0)
+        if not self.room.is_a(name, "ReadingDefinition"):
             return self.levels.get(name)
         reading, reckoned = o.entry(name), o.entry(name)["reckonedFrom"]
         if reckoned.cls.name == "Age":
@@ -185,6 +189,9 @@ class Pet:
         who = self.seat(test["about"], felt) if test["about"] else None
         if test.get("expects"):
             level = self.expects(test["expects"], who, test["firsthand"]) if who else None
+        elif test["of"] != "Self":
+            other = self.room.pets.get(self.seat(test["of"], felt) or "")
+            level = other.level(test["quantity"]) if other else None
         else:
             level = self.level(test["quantity"], toward=who) if who or not test["about"] else None
         low, high = test["atLeast"], test["below"]
@@ -226,11 +233,11 @@ class Pet:
 
     def feel(self, seconds: float) -> None:
         """Physiology and Development: every push of a step, from how all was as it began."""
-        o, self.before = self.room.o, dict(self.levels)
+        o, self.before, self.reached = self.room.o, dict(self.levels), self.room.reaching(self)
         found: dict[str, list[tuple[Entry, Felt | None, float]]] = {}
         for influence in self.room.influences:
-            signal = o.is_kind_of(influence["cause"], "SignalDefinition")
-            for felt in [one for one in self.room.reaching(self) if one.signal == influence["cause"]] if signal else [None]:
+            signal = self.room.is_a(influence["cause"], "SignalDefinition")
+            for felt in [one for one in self.reached if one.signal == influence["cause"]] if signal else [None]:
                 level = felt.level if felt else self.level(influence["cause"])
                 if level is None or not self.passes(influence["onlyWhen"], felt):
                     continue
@@ -256,11 +263,11 @@ class Pet:
             toward = sum(amount for _, _, amount in did if (amount > 0) == (now > moved[name]))
             kept = 1 - (now - moved[name]) / toward if now != moved[name] and toward else 1.0
             self.pushes += [Push(i, felt, amount * (kept if (amount > 0) == (now > moved[name]) else 1.0)) for i, felt, amount in did]
-        self.levels = moved
+        self.levels, self.reached = moved, None
 
     def sicken(self) -> None:
         """Sickening: what it has clears, or else what could set in does."""
-        for illness in self.room.o.all("IllnessDefinition"):
+        for illness in self.room.all("IllnessDefinition"):
             if illness.name in self.ailments:
                 if self.passes(illness["clearsWhen"]):
                     del self.ailments[illness.name]
@@ -281,7 +288,7 @@ class Pet:
 
     def learn(self) -> None:
         """What the pushes on it, and on those it noticed, speak for."""
-        for dimension in self.room.o.all("DimensionDefinition"):
+        for dimension in self.room.all("DimensionDefinition"):
             quick = self.scaled(dimension["scaledBy"])
             self.credit(dimension, self, quick, "Lived")
             for other in (other for other in self.room.pets.values() if other is not self and self.room.are_near(self, other)):
@@ -371,11 +378,15 @@ class Room:
     place: str | None = None  # what kind of place it is. Without one there is no weather and no light
     new_year: float = 0.0  # how many days after the start of a year this began
     at_home: dict[str, int] = field(default_factory=dict)  # by what a head count of a home includes: how many there are
+    home: str | None = None  # what kind of home it is part of. Without one nothing comes in from next door
 
     def __post_init__(self) -> None:
         states = [i for i in self.o.all("InfluenceDefinition") if i["during"] != "Egg" and not i["where"]]
         kinds = ("StateDefinition", "TraitDefinition")
         self.influences = [i for i in states if any(self.o.is_kind_of(i["effect"], kind) for kind in kinds)]
+        # What is asked again and again and never changes.
+        self.all, self.is_a = functools.cache(self.o.all), functools.cache(self.o.is_kind_of)
+        self.sky: tuple[float, dict[str | None, list[Felt]]] = (-1.0, {})
 
     def add(self, name: str, age_days: float = 30.0) -> Pet:
         self.pets[name] = Pet(self, name, self.now - age_days * DAY)
@@ -383,14 +394,14 @@ class Room:
 
     def reaching(self, pet: Pet) -> list[Felt]:
         lasting = [felt for name, felt, ends in self.after if name == pet.name and ends > self.now]
-        return self.given.get(pet.name, []) + lasting + self.weather()
+        return self.given.get(pet.name, []) + lasting + self.weather(pet.place)
 
     def cycles(self) -> dict[str, float]:
         """What the time of day and of the year give to every place."""
         days = self.now / DAY + self.new_year
         return {
             c["signal"]: (1 + math.cos(2 * math.pi * (days / (365.25 if c["period"] == "Year" else 1) - c["peaksAt"]))) / 2
-            for c in self.o.all("CycleDefinition")
+            for c in self.all("CycleDefinition")
         }
 
     def amount(self, reading: Entry) -> float | None:
@@ -405,19 +416,33 @@ class Room:
 
     def are_near(self, watcher: Pet, other: Pet) -> bool:
         """Whether one notices what the other does: in the same place, and not dulled all the way by what it is doing itself."""
-        return watcher.notices > 0 and (watcher.name in self.elsewhere) == (other.name in self.elsewhere)
+        together = (watcher.name in self.elsewhere) == (other.name in self.elsewhere) and watcher.place == other.place
+        return watcher.notices > 0 and together
 
-    def weather(self) -> list[Felt]:
-        """What its place gives whoever is in it, by the time of day and of the year."""
-        if self.place is None:
+    def weather(self, place: str | None = None) -> list[Felt]:
+        """What a place gives whoever is in it, by the time of day and of the year, and what gets in from those next to it."""
+        place = place or self.place
+        if place is None:
             return []
-        kind = self.o.entry(self.place)
-        there = {start["state"]: start["level"] for start in kind["startsWith"]} | self.cycles()
-        return [
-            Felt(e["signal"], e["level"] * math.prod(there[f["quantity"]] for f in e["scaledBy"]), {}, kind.name)
-            for e in kind["emits"]
-            if e["to"] == "Inside"
-        ]
+        if self.sky[0] != self.now:
+            self.sky = (self.now, {})
+        if place in self.sky[1]:
+            return self.sky[1][place]
+        gives = [(place, "Inside", 1.0), *((other, "Next", openness) for other, openness in self.next_to(place))]
+        cycles, found = self.cycles(), []
+        for name, to, through in gives:
+            kind = self.o.entry(name)
+            there = {start["state"]: start["level"] for start in kind["startsWith"]} | cycles
+            for e in (e for e in kind["emits"] if e["to"] == to):
+                found.append(Felt(e["signal"], e["level"] * through * math.prod(there[f["quantity"]] for f in e["scaledBy"]), {}, name))
+        self.sky[1][place] = found
+        return found
+
+    def next_to(self, place: str) -> list[tuple[str, float]]:
+        """The places that a passage joins to one as a home opens, with how open that is."""
+        ways = self.o.entry(self.home)["opensPassages"] if self.home else ()
+        joined = [({one["oneEnd"], one["otherEnd"]}, self.o.entry(one["passageKind"])["startsOpen"]) for one in ways]
+        return [(next(iter(ends - {place})), openness) for ends, openness in joined if place in ends]
 
     def do(
         self,
@@ -449,8 +474,8 @@ class Room:
             return [name for name in ([other, *rivals] if to == "Other" else [people.get(to)]) if name in self.pets]
 
         def level(emission: Entry, name: str) -> float:
-            asked = self.pets.get(doer) or self.pets[name]  # what a caretaker does has nobody's body behind it
-            return emission["level"] * asked.scaled(emission["scaledBy"], Felt("", 0, receive(name), d.name), how_well)
+            asked, felt = self.pets.get(doer) or self.pets[name], Felt("", 0, receive(name), d.name)  # a caretaker has no body behind it
+            return emission["level"] * asked.scaled(emission["scaledBy"], felt, how_well) * asked.passes(emission["onlyWhen"], felt)
 
         given = [
             (name, Felt(e["signal"], level(e, name), receive(name), d.name), e["afterSeconds"])
@@ -489,14 +514,16 @@ class Room:
     def live(self, seconds: float, longest: float) -> None:
         end = self.now + seconds
         while self.now < end - 1e-6:
-            step = min([longest, end - self.now, *(ends - self.now for _, _, ends in self.after if ends > self.now)])
-            felt = {pet.name: self.reaching(pet) for pet in self.pets.values()}
-            for pet in self.pets.values():
-                pet.feel(step)
-            self.now += step
-            for pet in self.pets.values():
-                pet.keep_company(felt[pet.name], step)
-            for pet in self.pets.values():
-                pet.sicken()
-                pet.learn()
-            self.after = [one for one in self.after if one[2] > self.now + 1e-6]
+            self.step(min([longest, end - self.now, *(ends - self.now for _, _, ends in self.after if ends > self.now)]))
+
+    def step(self, seconds: float) -> None:
+        felt = {pet.name: self.reaching(pet) for pet in self.pets.values()}
+        for pet in self.pets.values():
+            pet.feel(seconds)
+        self.now += seconds
+        for pet in self.pets.values():
+            pet.keep_company(felt[pet.name], seconds)
+        for pet in self.pets.values():
+            pet.sicken()
+            pet.learn()
+        self.after = [one for one in self.after if one[2] > self.now + 1e-6]

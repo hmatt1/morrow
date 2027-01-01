@@ -1,6 +1,8 @@
 {
-  "summary": "Four live in one home at most, and nobody minds a crowd.",
+  "summary": "Four live in one home at most, and nobody minds a crowd. There are the wilds and two cottages, and nothing in another climate.",
   "removes": [
-    "life:Influence_CrowdingOnStress"
+    "life:Influence_CrowdingOnStress",
+    "life:HomeKind_Burrow",
+    "life:HomeKind_Heights"
   ]
 }

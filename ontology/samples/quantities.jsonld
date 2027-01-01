@@ -44,7 +44,7 @@
     { "@id": "life:Signal_Medicine", "@type": "SignalDefinition", "summary": "Medicine doing its work." },
     { "@id": "life:Signal_GentleTouch", "@type": "SignalDefinition", "summary": "Being held or stroked kindly." },
     { "@id": "life:Signal_Cover", "@type": "SignalDefinition", "summary": "Being covered, hidden or wrapped up." },
-    { "@id": "life:Signal_Company", "@type": "SignalDefinition", "summary": "Someone being there for it.", "makesUpForHours": 24 },
+    { "@id": "life:Signal_Company", "@type": "SignalDefinition", "summary": "Someone being there for it.", "makesUpForHours": 48 },
     { "@id": "life:Signal_AffectionSeen", "@type": "SignalDefinition", "summary": "Seeing someone be tender with somebody else." },
     { "@id": "life:Signal_Novelty", "@type": "SignalDefinition", "summary": "Meeting something it doesn't understand yet." },
     { "@id": "life:Signal_Exertion", "@type": "SignalDefinition", "summary": "Working its muscles." },
@@ -70,7 +70,7 @@
     { "@id": "life:Signal_KindWords", "@type": "SignalDefinition", "summary": "Being told in a warm voice how good that was." },
     { "@id": "life:Signal_RoughPlay", "@type": "SignalDefinition", "summary": "A thing being pushed, rolled and chewed." },
 
-    { "@id": "life:State_Energy", "@type": "StateDefinition", "summary": "The food reserves it has left. Without food they halve in eighteen hours.", "describes": "Creature", "startingLevel": 0.8, "restingLevel": 0, "halfLifeHours": 18 },
+    { "@id": "life:State_Energy", "@type": "StateDefinition", "summary": "The food reserves it has left. Without food they halve in twenty hours.", "describes": "Creature", "startingLevel": 0.8, "restingLevel": 0, "halfLifeHours": 20 },
     {
       "@id": "life:State_Hunger", "@type": "StateDefinition",
       "summary": "How hungry it looks. Nothing depends on it: it is there to be seen a day before hunger makes it ill, and gone soon after it has eaten.",
@@ -99,7 +99,7 @@
     {
       "@id": "life:State_Delight", "@type": "StateDefinition",
       "summary": "How much fun it is having.",
-      "describes": "Creature", "startingLevel": 0.2, "restingLevel": 0.2, "halfLifeHours": 2, "visible": true,
+      "describes": "Creature", "startingLevel": 0.2, "restingLevel": 0.2, "halfLifeHours": 0.5, "visible": true,
       "playerSees": "It wiggles all over."
     },
     {

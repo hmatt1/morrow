@@ -125,7 +125,7 @@ life:Trace a owl:Class ;
 life:cues a owl:ObjectProperty ;
     rdfs:domain life:Trace ;
     rdfs:range life:Cue ;
-    rdfs:comment "What the credit will go to." .
+    rdfs:comment "What the credit will go to. An answer to a sign has none: what gets the credit is its action, sign and signer." .
 
 life:dose a owl:DatatypeProperty ;
     rdfs:domain life:Trace ;

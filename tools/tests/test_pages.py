@@ -94,9 +94,10 @@ def test_the_reference_says_what_influences_what() -> None:
     page = reference.generate(load(ROOT))
     row = next(line for line in page.splitlines() if line.startswith("| **trustfulness**"))
     raised, lowered, alone = (cell.strip() for cell in row.split("|")[2:5])
-    assert (raised, lowered) == ("high sociability genes; gentle touch", "low sociability genes; stress")
+    assert raised.startswith("company (less with") and "; high sociability genes" in raised
+    assert lowered.startswith("low sociability genes") and lowered.endswith("; stress")
     assert alone.endswith("then harder to change")
-    assert "Signal_GentleTouch --> Trait_Trustfulness" in page and "State_Stress -.-> Trait_Trustfulness" in page
+    assert "Signal_Company --> Trait_Trustfulness" in page and "State_Stress -.-> Trait_Trustfulness" in page
     assert "Gene_Sociability ==> Trait_Trustfulness" in page
 
 
@@ -163,12 +164,21 @@ def test_the_numbers_follow_the_samples_and_nothing_else(life: Copy) -> None:
     page = numbers_page.generate(load(ROOT))
     assert "A full life is 120 days, and up to 180 with everything" in page and len(page.splitlines()) < 140
     life.set("OldAge_Morrow", fullLifeDays=90)
-    life.set("State_Energy", halfLifeHours=9)
+    life.set("State_Energy", halfLifeHours=load(ROOT).entry("State_Energy")["halfLifeHours"] / 2)
     changed = numbers_page.generate(load(life.root))
     assert "A full life is 90 days, and up to 150" in changed
     alone = [int(re.search(r"by itself in (\d+) hours", text)[1]) for text in (page, changed)]
     assert 40 < alone[0] < 60 and abs(alone[1] - alone[0] / 2) <= 1
     numbers_page.generate(load(ROOT, samples=False))
+    made_up = next(line for line in page.splitlines() if "**company**" in line)
+    assert made_up.startswith("- A minute of") and f"{load(ROOT).entry('Signal_Company')['makesUpForHours']:g} hours" in made_up
+
+
+def test_the_numbers_page_says_who_is_too_close(life: Copy) -> None:
+    assert "**Too close** to have an egg" in (page := numbers_page.generate(load(ROOT))) and "cousins" in page
+    life.set("Pairing_Friends", notWithin=1)
+    changed = numbers_page.generate(load(life.root))
+    assert "cousins" not in next(line for line in changed.splitlines() if "have an egg" in line and "Too close" in line)
 
 
 def test_every_test_the_numbers_page_leans_on_is_there() -> None:

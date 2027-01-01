@@ -3,7 +3,7 @@
   "@graph": [
     {
       "@id": "life:Story_NoEars", "@type": "Story",
-      "tells": "In Moth's family the ears got lost, and the eyes too. It has been out in the snow for too long and is dangerously cold. It has no ears to hang, no tail to tuck in and no eyes to look up with, and still its player can see that it is ill.",
+      "tells": "In Moth's family the ears got lost, all but a crest that is hardly there, and the eyes too. It has been out in the snow for too long and is dangerously cold. It has no ears to hang, no tail to tuck in and no eyes to look up with, and still its player can see that it is ill.",
       "must": [{ "bodyOf": "life:Moth", "showing": "life:WarningSign_Shivering", "atSecond": 3024120 }]
     },
     { "@id": "life:ThisWorld", "@type": "World", "lastBoundary": 3024000, "createdAt": 1761523200 },
@@ -55,7 +55,15 @@
               }
             ]
           },
-          { "block": "life:Block_Crown", "alleles": [{ "address": "ear-growth", "gene": "life:Gene_EarGrowth", "level": 0.5 }] }
+          {
+            "block": "life:Block_Crown", "alleles": [{ "address": "ear-growth", "gene": "life:Gene_EarGrowth", "level": 0.5 }],
+            "sprouts": [
+              {
+                "address": "crest", "onRegion": "life:Region_Crown", "along": 0.8, "around": 0, "leaning": 0.2, "turned": 0,
+                "inheritedLevels": [{ "quality": "life:Channel_Length", "level": 0 }]
+              }
+            ]
+          }
         ]
       },
       "secondSet": {
@@ -95,11 +103,23 @@
               }
             ]
           },
-          { "block": "life:Block_Crown", "alleles": [{ "address": "ear-growth", "gene": "life:Gene_EarGrowth", "level": 0.5 }] }
+          {
+            "block": "life:Block_Crown", "alleles": [{ "address": "ear-growth", "gene": "life:Gene_EarGrowth", "level": 0.5 }],
+            "sprouts": [
+              {
+                "address": "crest", "onRegion": "life:Region_Crown", "along": 0.8, "around": 0, "leaning": 0.2, "turned": 0,
+                "inheritedLevels": [{ "quality": "life:Channel_Length", "level": 0 }]
+              }
+            ]
+          }
         ]
       },
-      "scaffolds": [{ "block": "life:Block_Back", "grownFrom": "First" }, { "block": "life:Block_Face", "grownFrom": "First" }],
+      "scaffolds": [{ "block": "life:Block_Back", "grownFrom": "First" }, { "block": "life:Block_Face", "grownFrom": "First" }, { "block": "life:Block_Crown", "grownFrom": "First" }],
       "bodyParts": [
+        {
+          "block": "life:Block_Crown", "address": "crest", "onSide": "Middle", "onRegion": "life:Region_Crown", "along": 0.8, "around": 0,
+          "leaning": 0.2, "turned": 0, "measures": [{ "channel": "life:Channel_Length", "level": 0 }]
+        },
         {
           "block": "life:Block_Face", "address": "mouth", "onSide": "Middle", "onRegion": "life:Region_Muzzle", "along": 0.5, "around": 0,
           "leaning": 0.5, "turned": 0,

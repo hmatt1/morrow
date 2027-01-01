@@ -84,7 +84,7 @@
       ],
       "visits": [
         {
-          "visitKey": "alder-c0+birch-77", "ourPet": "life:Pip", "ourSide": "First", "guest": "life:Bramble", "ourHomeKey": "alder/1/2",
+          "visitKey": "alder-c0+birch-77", "serial": 60, "ourPet": "life:Pip", "ourSide": "First", "guest": "life:Bramble", "ourHomeKey": "alder/1/2",
           "theirWorldKey": "birch", "theirBranch": "1", "theirHomeKey": "birch/1/2", "commonRules": 1, "happensIn": "life:Room",
           "startSecond": 2588400,
           "events": [

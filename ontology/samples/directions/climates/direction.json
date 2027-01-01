@@ -1,5 +1,5 @@
 {
-  "summary": "Everyone is welcome, and nobody minds a crowd. There are homes in different climates to spread out to.",
+  "summary": "Everyone is welcome, and nobody minds a crowd. What there is to choose is where they live: the wilds, two cottages, a mild burrow and the cold heights.",
   "removes": [
     "life:Influence_CrowdingOnStress",
     "life:Reading_Household"

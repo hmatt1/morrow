@@ -146,6 +146,13 @@
       ]
     },
     {
+      "@id": "life:PlaceKind_Chamber", "@type": "PlaceKindDefinition",
+      "summary": "A second hollow behind the first, lined with dry leaves. It is dark in there and always mild.",
+      "offersAffordance": "life:Affordance_Sheltering",
+      "startsWith": [{ "state": "life:State_Openness", "level": 0.05 }],
+      "emits": [{ "signal": "life:Signal_ColdAir", "level": 1, "to": "Inside", "scaledBy": [{ "quantity": "life:Signal_Winter" }, { "quantity": "life:State_Openness" }] }]
+    },
+    {
       "@id": "life:PlaceKind_Snowfield", "@type": "PlaceKindDefinition",
       "summary": "Snow that never melts. It is cold there all year.",
       "startsWith": [{ "state": "life:State_Openness", "level": 1 }],
