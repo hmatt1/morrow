@@ -342,7 +342,10 @@ EGGS = {
         lambda c: c.set("Species_Morrow", hatchesWhen=[ADULT]), "hatchesWhen can never pass in an egg: there is no age at which it could"
     ),
     "an egg nothing brings on": Case(
-        lambda c: (c.remove("Influence_WarmthOnIncubation"), c.set("State_Incubation", restingLevel=None, halfLifeHours=None)),
+        lambda c: (
+            c.remove("Influence_WarmthOnIncubation", "Influence_BodyHeatOnIncubation"),
+            c.set("State_Incubation", restingLevel=None, halfLifeHours=None),
+        ),
         "Species_Morrow.hatchesWhen can never pass in an egg: nothing can raise State_Incubation to 0.8",
     ),
     "an egg brought on by what only the hatched feel": Case(

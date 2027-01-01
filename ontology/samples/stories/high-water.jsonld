@@ -33,7 +33,7 @@
     { "@id": "life:DryRock", "@type": "Place", "placeKind": "life:PlaceKind_DryRock", "home": "life:Tidelands" },
     { "@id": "life:Arch", "@type": "Place", "placeKind": "life:PlaceKind_SeaArch", "home": "life:Tidelands" },
     {
-      "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
+      "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": -86400, "hatchedSecond": 0,
       "whereabouts": { "inPlace": "life:Arch" }
     }
   ]

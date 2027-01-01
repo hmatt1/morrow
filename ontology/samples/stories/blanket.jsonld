@@ -81,7 +81,7 @@
     { "@id": "life:Den", "@type": "Place", "placeKind": "life:PlaceKind_Den", "home": "life:Wilds" },
     { "@id": "life:Owner", "@type": "Caretaker", "whereabouts": { "inPlace": "life:Den" } },
     { "@id": "life:Vet", "@type": "Caretaker", "whereabouts": { "inPlace": "life:Den" } },
-    { "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0, "whereabouts": { "inPlace": "life:Den" } },
+    { "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": -86400, "hatchedSecond": 0, "whereabouts": { "inPlace": "life:Den" } },
     { "@id": "life:FirstBlanket", "@type": "Thing", "thingKind": "life:ThingKind_Blanket", "whereabouts": { "inPlace": "life:Den" } }
   ]
 }

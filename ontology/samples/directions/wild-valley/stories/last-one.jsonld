@@ -23,7 +23,7 @@
     { "@id": "life:Wood", "@type": "Place", "placeKind": "life:PlaceKind_Wood", "home": "life:Land" },
     { "@id": "life:Herd", "@type": "Population", "livesBy": "life:WayOfLife_Browsing", "whereabouts": { "inPlace": "life:Wood" } },
     {
-      "@id": "life:LastLife", "@type": "Cohort", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0, "partOf": "life:Herd",
+      "@id": "life:LastLife", "@type": "Cohort", "species": "life:Species_Morrow", "beganSecond": -86400, "hatchedSecond": 0, "partOf": "life:Herd",
       "lives": 1
     }
   ]

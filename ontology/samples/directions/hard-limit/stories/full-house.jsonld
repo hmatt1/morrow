@@ -35,23 +35,23 @@
     { "@id": "life:OtherCottage", "@type": "Home", "homeKind": "life:HomeKind_Cottage", "key": "alder/1/9" },
     { "@id": "life:OtherRoom", "@type": "Place", "placeKind": "life:PlaceKind_Room", "home": "life:OtherCottage" },
     {
-      "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
+      "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": -86400, "hatchedSecond": 0,
       "whereabouts": { "inPlace": "life:Room" }
     },
     {
-      "@id": "life:Moss", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
+      "@id": "life:Moss", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": -86400, "hatchedSecond": 0,
       "whereabouts": { "inPlace": "life:Room" }
     },
     {
-      "@id": "life:Nettle", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
+      "@id": "life:Nettle", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": -86400, "hatchedSecond": 0,
       "whereabouts": { "inPlace": "life:Room" }
     },
     {
-      "@id": "life:Rue", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
+      "@id": "life:Rue", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": -86400, "hatchedSecond": 0,
       "whereabouts": { "inPlace": "life:Room" }
     },
     {
-      "@id": "life:Fern", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
+      "@id": "life:Fern", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": -86400, "hatchedSecond": 0,
       "whereabouts": { "insideThing": "life:Box" }
     },
     { "@id": "life:Box", "@type": "Thing", "thingKind": "life:ThingKind_CardboardBox", "whereabouts": { "insideThing": "life:Crate" } },

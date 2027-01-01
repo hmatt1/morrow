@@ -38,7 +38,7 @@ FREE = """
     halfLifeHours plasticityAfterClosing strength fatalAfterHours leavesOpen effort dullsNoticing evidenceForHalf
     fadesHalfLifeDays kindShare lastingShare watchingShare boredomStep boredomHalfLifeHours weight howMany hours creditHalfLifeHours
     uneventful additionsPerPassing founderMean founderSpread joinsAt leaningCounts mutationChance mutationSize
-    furtherShare whenNone notWithin mostInWorld along around leaning turned rolled answeredWithinSeconds
+    foundAtDay furtherShare whenNone notWithin mostInWorld along around leaning turned rolled answeredWithinSeconds
     luck mostRivals everyMonths everyHours makesUpForHours fullLifeDays moreDays nearDays partnersAtOnce bondsKeptDays easesHalfLifeDays
 """.split()
 

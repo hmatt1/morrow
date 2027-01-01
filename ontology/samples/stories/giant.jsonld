@@ -26,11 +26,11 @@
     { "@id": "life:Meadow", "@type": "Place", "placeKind": "life:PlaceKind_FlowerMeadow", "home": "life:HighMeadow" },
     { "@id": "life:Edge", "@type": "Place", "placeKind": "life:PlaceKind_MeadowEdge", "home": "life:HighMeadow" },
     {
-      "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
+      "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": -86400, "hatchedSecond": 0,
       "whereabouts": { "inPlace": "life:Meadow" }, "stateLevels": { "life:State_Stress": 0.9 }
     },
     {
-      "@id": "life:Moss", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
+      "@id": "life:Moss", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": -86400, "hatchedSecond": 0,
       "whereabouts": { "inPlace": "life:Edge" }, "stateLevels": { "life:State_Stress": 0.1 }
     }
   ]

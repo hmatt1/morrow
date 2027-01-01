@@ -3,7 +3,7 @@
   "@graph": [
     {
       "@id": "life:System_Starting", "@type": "System",
-      "summary": "Gives whoever has just begun its starting levels and its body, and whoever lives already what newer rules add. A founder's genome is drawn, and a child's comes from its pairing. Whoever has nothing to wait for has hatched.",
+      "summary": "Gives whoever has just begun its starting levels and its body, and whoever lives already what newer rules add. A founder's genome is drawn, and its egg is as far along as one that has lain there for a while. A child's comes from its pairing. Whoever has nothing to wait for has hatched.",
       "systemStatus": "Planned", "phase": "Boundary", "order": 20, "runsFor": "life:Creature", "during": "Both",
       "sourcePath": "Sources/LifeSimulation/Starting.swift",
       "reads": ["life:Origin", "life:Clock", "life:CreatureKind", "life:Lineage", "life:Beginning", "life:Identity", "life:Pairings", "life:Whereabouts"],

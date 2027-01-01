@@ -49,7 +49,7 @@ Decided by the owner. Change these only with the owner.
    - Only a person can judge this.
 7. **Free and open source.** Nothing is sold. *Why:* So nothing is held back or slowed down to sell it.
    - Only a person can judge this.
-8. **A pet's egg comes only from play with a friend's pet, when both have come to like each other.** There is no other way to get one.
+8. **Whoever has no pet and no egg can find an egg in the grass: at the very beginning, and again once nobody lives with them any more.** Every other egg comes only from play with a friend's pet, when both have come to like each other. There is no other way to get one.
    - A shape: Pets have an egg only with a friend's pet they visited: meetIn is only Visit, play names what they must have done together, and liking asks for something good of the Other, firsthand. (`FriendsOnlyRule`)
    - A check: In every story, whoever has an egg met on a visit: one parent lives here and the other in another world, by what that world says of itself, and what their homes agreed on says in which visit they met. (`check_pets_pair_with_friends` in `stories.py`)
 9. **Pets that are close relatives never have eggs together, and never become partners.**
@@ -68,7 +68,7 @@ Decided by the owner. Change these only with the owner.
    - A check: Whatever can end a pet's life knows of every help that is under way, and of what a help that is over still does. So no pet dies of what it was just treated for. (`check_help_counts_until_it_has_worked` in `structure.py`)
    - A check: Whatever can kill has an emergency that can help against it by itself, so that any number of pets can be saved at once. And no emergency makes anything worse that can kill, in whoever it reaches and whatever body they have. (`check_every_pet_can_be_saved` in `causality.py`)
 13. **The player never designs a pet.** They shape it through care, play and friendship.
-   - The schema: No input a player can give has a field that could name a line, a gene, a sprout, a channel, a direction, a part of a body or a level of one. A founder is asked for by its species alone, and a child comes from what two homes agreed on. (`check_player_never_designs` in `structure.py`)
+   - The schema: No input a player can give has a field that could name a line, a gene, a sprout, a channel, a direction, a part of a body or a level of one. An egg in the grass is asked for by its species alone, not even by where it is to lie, and a child comes from what two homes agreed on. (`check_player_never_designs` in `structure.py`)
 
 ## The ontology
 

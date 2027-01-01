@@ -23,7 +23,7 @@
     { "@id": "life:Clearing", "@type": "Place", "placeKind": "life:PlaceKind_Clearing", "home": "life:Wilds" },
     {
       "@id": "life:Fern", "@type": "Creature",
-      "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0, "whereabouts": { "inPlace": "life:Clearing" }, "key": "alder/1/5"
+      "species": "life:Species_Morrow", "beganSecond": -86400, "hatchedSecond": 0, "whereabouts": { "inPlace": "life:Clearing" }, "key": "alder/1/5"
     },
     {
       "@id": "life:FernsChild", "@type": "Creature",

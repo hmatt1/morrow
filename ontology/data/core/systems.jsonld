@@ -3,10 +3,10 @@
   "@graph": [
     {
       "@id": "life:System_Receiving", "@type": "System",
-      "summary": "Applies this second's inputs in order: what the player asks, and what other phones tell.",
+      "summary": "Applies this second's inputs in order: what the player asks, and what other phones tell. Draws in which country an egg is found.",
       "systemStatus": "Planned", "phase": "Boundary", "order": 10, "runsFor": "life:World",
       "sourcePath": "Sources/LifeSimulation/Receiving.swift", "reads": ["life:Origin", "life:Crowd", "life:Branch", "life:Death", "life:CurrentActivity", "life:Hatching", "life:Genome", "life:TraitLevels", "life:Body", "life:CommittedBody", "life:Impressions", "life:Exposures", "life:Occurrences"],
-      "writes": ["life:Relations", "life:Passing", "life:Clock", "life:PendingInputs", "life:Identity", "life:Lineage", "life:LastSeen", "life:CreatureKind", "life:ThingKind", "life:PlaceKind", "life:Beginning", "life:StateLevels", "life:Whereabouts", "life:Gone", "life:CurrentIntent", "life:Ailments", "life:LastDays", "life:Pethood", "life:PetName", "life:Portraits", "life:HomeKind", "life:HomePolicy", "life:PartOfHome", "life:Reservations", "life:Deliveries", "life:Visits", "life:Offers", "life:Pairings", "life:Settled", "life:Emergencies", "life:Passages"]
+      "writes": ["life:Relations", "life:Passing", "life:Clock", "life:PendingInputs", "life:Identity", "life:Lineage", "life:LastSeen", "life:CreatureKind", "life:ThingKind", "life:PlaceKind", "life:Beginning", "life:StateLevels", "life:Whereabouts", "life:Gone", "life:CurrentIntent", "life:Ailments", "life:LastDays", "life:Pethood", "life:PetName", "life:Portraits", "life:HomeKind", "life:HomePolicy", "life:PartOfHome", "life:Reservations", "life:Deliveries", "life:Visits", "life:Offers", "life:Pairings", "life:Settled", "life:Emergencies", "life:Passages"], "usesChance": true
     },
     {
       "@id": "life:System_Resolving", "@type": "System",

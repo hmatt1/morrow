@@ -56,33 +56,33 @@
     { "@id": "life:OtherRoom", "@type": "Place", "placeKind": "life:PlaceKind_Room", "home": "life:OtherCottage" },
     { "@id": "life:Owner", "@type": "Caretaker", "whereabouts": { "inPlace": "life:Room" } },
     {
-      "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
+      "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": -86400, "hatchedSecond": 0,
       "whereabouts": { "inPlace": "life:Room" }, "stateLevels": { "life:State_Injury": 0.8 },
       "ailments": [{ "serial": 71, "illness": "life:Illness_Wounds", "onsetSecond": 2588400 }], "key": "alder/1/5"
     },
     {
-      "@id": "life:Fern", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
+      "@id": "life:Fern", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": -86400, "hatchedSecond": 0,
       "whereabouts": { "inPlace": "life:Room" }, "stateLevels": { "life:State_Injury": 0.8 },
       "ailments": [{ "serial": 72, "illness": "life:Illness_Wounds", "onsetSecond": 2588400 }], "key": "alder/1/6"
     },
     {
-      "@id": "life:Moss", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
+      "@id": "life:Moss", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": -86400, "hatchedSecond": 0,
       "whereabouts": { "inPlace": "life:Room" }, "stateLevels": { "life:State_Stress": 0.8 }
     },
     {
-      "@id": "life:Nettle", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
+      "@id": "life:Nettle", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": -86400, "hatchedSecond": 0,
       "whereabouts": { "inPlace": "life:Room" }, "stateLevels": { "life:State_Stress": 0.8 }
     },
     {
-      "@id": "life:Rue", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
+      "@id": "life:Rue", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": -86400, "hatchedSecond": 0,
       "whereabouts": { "inPlace": "life:Room" }, "stateLevels": { "life:State_Stress": 0.8 }
     },
     {
-      "@id": "life:Tansy", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
+      "@id": "life:Tansy", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": -86400, "hatchedSecond": 0,
       "whereabouts": { "inPlace": "life:Room" }, "stateLevels": { "life:State_Stress": 0.8 }
     },
     {
-      "@id": "life:Sorrel", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
+      "@id": "life:Sorrel", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": -86400, "hatchedSecond": 0,
       "whereabouts": { "inPlace": "life:OtherRoom" }
     }
   ]

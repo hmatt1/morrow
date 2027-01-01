@@ -39,7 +39,7 @@
     { "@id": "life:Meadow", "@type": "Place", "placeKind": "life:PlaceKind_Meadow", "home": "life:Land" },
     { "@id": "life:Herd", "@type": "Population", "livesBy": "life:WayOfLife_Browsing", "whereabouts": { "inPlace": "life:Meadow" } },
     {
-      "@id": "life:Many", "@type": "Cohort", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0, "partOf": "life:Herd",
+      "@id": "life:Many", "@type": "Cohort", "species": "life:Species_Morrow", "beganSecond": -86400, "hatchedSecond": 0, "partOf": "life:Herd",
       "lives": 12
     }
   ]

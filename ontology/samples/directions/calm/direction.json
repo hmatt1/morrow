@@ -4,5 +4,5 @@
     "life:Illness_Starvation", "life:Illness_Hypothermia", "life:Illness_Distress", "life:Illness_UpsetStomach", "life:Illness_Cold",
     "life:Illness_Wounds", "life:OldAge_Morrow"
   ],
-  "skips": ["life:Story_NoEars", "life:Story_LongLife"]
+  "skips": ["life:Story_NoEars", "life:Story_LongLife", "life:Story_EggInTheGrass"]
 }

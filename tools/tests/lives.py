@@ -81,7 +81,8 @@ class Home(Room):
             if "Other" in involves:
                 comes = action["moves"] is not None and action["moves"]["what"] == "DoerToOther"
                 near = self.in_reach(pet.place) if comes else {pet.place}
-                others = [p.name for p in self.pets.values() if p is not pet and "Hatched" in action["otherIs"]]
+                fits = {False: "Hatched" in action["otherIs"], True: "Egg" in action["otherIs"]}
+                others = [p.name for p in self.pets.values() if p is not pet and fits[p.egg_since is not None]]
                 others = [one for one in others if self.pets[one].place in near and not self.held(one)]
                 others += sorted(self.caretakers) if "Caretaker" in action["otherIs"] else []
             things = [None]
@@ -218,7 +219,7 @@ class Home(Room):
             busy = {name for one in self.under_way for name in (one.people["Doer"], one.people.get("Other")) if name}
             idle = [pet for pet in self.pets.values() if pet.name not in busy or (pet.doing is None and not self.held(pet.name))]
             for pet in idle:
-                if not self.held(pet.name):
+                if not self.held(pet.name) and pet.egg_since is None:
                     self.choose(pet)
             due = [one.ends for one in self.under_way] + [ends for _, _, ends in self.after]
             waking = [one.since + one.action["shortestSeconds"] for one in self.under_way if one.action["endsWhen"]]

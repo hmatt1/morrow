@@ -594,7 +594,7 @@ def founded_anew(c: Copy) -> None:
         for name in ("Pip", "Cheese"):
             del told[name]
         told["ThisWorld"].pop("lastBoundary")
-        found = {"founds": "life:Species_Morrow", "location": {"inPlace": "life:Clearing"}}
+        found = {"founds": "life:Species_Morrow"}
         told["Story"].update(
             inputs=[{"inputId": "founding", "second": 0, "sequence": 1, "payload": found}],
             arrivals=[{"newcomer": "life:Pip", "broughtBy": "founding"}],

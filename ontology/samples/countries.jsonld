@@ -42,7 +42,7 @@
     {
       "@id": "life:HomeKind_Wind", "@type": "HomeKindDefinition",
       "summary": "Wind country, and the first home there is: grass, and far too much sky. Its winters are mild, and nothing there is ever too much for anybody.",
-      "opensWith": ["life:PlaceKind_Clearing", "life:PlaceKind_Tarn", "life:PlaceKind_Thicket", "life:PlaceKind_Den"],
+      "opensWith": ["life:PlaceKind_Clearing", "life:PlaceKind_Tarn", "life:PlaceKind_Thicket", "life:PlaceKind_Den"], "eggLiesIn": "life:PlaceKind_Clearing",
       "opensPassages": [
         { "passageKind": "life:PassageKind_Path", "oneEnd": "life:PlaceKind_Clearing", "otherEnd": "life:PlaceKind_Tarn" },
         { "passageKind": "life:PassageKind_Path", "oneEnd": "life:PlaceKind_Clearing", "otherEnd": "life:PlaceKind_Thicket" },
@@ -90,7 +90,7 @@
     {
       "@id": "life:HomeKind_Tide", "@type": "HomeKindDefinition",
       "summary": "Tidelands: the floor of the sea, lent out about twice a day. The sea keeps the winters mild, and takes one of the paths away each time it comes in.",
-      "opensWith": ["life:PlaceKind_TidalFlats", "life:PlaceKind_TidePools", "life:PlaceKind_DryRock", "life:PlaceKind_SeaArch"],
+      "opensWith": ["life:PlaceKind_TidalFlats", "life:PlaceKind_TidePools", "life:PlaceKind_DryRock", "life:PlaceKind_SeaArch"], "eggLiesIn": "life:PlaceKind_DryRock",
       "opensPassages": [
         { "passageKind": "life:PassageKind_Path", "oneEnd": "life:PlaceKind_TidalFlats", "otherEnd": "life:PlaceKind_TidePools" },
         { "passageKind": "life:PassageKind_Path", "oneEnd": "life:PlaceKind_TidalFlats", "otherEnd": "life:PlaceKind_DryRock" },
@@ -138,7 +138,7 @@
     {
       "@id": "life:HomeKind_Marsh", "@type": "HomeKindDefinition",
       "summary": "Lantern marsh: black water, reeds and a low sun. In the dark small lights come out of the flowers, and go to whoever is alone.",
-      "opensWith": ["life:PlaceKind_MossIsland", "life:PlaceKind_BlackWater", "life:PlaceKind_LanternFlowers", "life:PlaceKind_ReedNest"],
+      "opensWith": ["life:PlaceKind_MossIsland", "life:PlaceKind_BlackWater", "life:PlaceKind_LanternFlowers", "life:PlaceKind_ReedNest"], "eggLiesIn": "life:PlaceKind_MossIsland",
       "opensPassages": [
         { "passageKind": "life:PassageKind_Path", "oneEnd": "life:PlaceKind_MossIsland", "otherEnd": "life:PlaceKind_BlackWater" },
         { "passageKind": "life:PassageKind_Path", "oneEnd": "life:PlaceKind_BlackWater", "otherEnd": "life:PlaceKind_LanternFlowers" },
@@ -183,7 +183,7 @@
     {
       "@id": "life:HomeKind_Canyon", "@type": "HomeKindDefinition",
       "summary": "Red canyon: a ledge halfway up, with bands of stone above and below. Whatever is said there, somebody says it again.",
-      "opensWith": ["life:PlaceKind_Ledge", "life:PlaceKind_SeepPool", "life:PlaceKind_StoneSteps", "life:PlaceKind_ThornGarden", "life:PlaceKind_Overhang"],
+      "opensWith": ["life:PlaceKind_Ledge", "life:PlaceKind_SeepPool", "life:PlaceKind_StoneSteps", "life:PlaceKind_ThornGarden", "life:PlaceKind_Overhang"], "eggLiesIn": "life:PlaceKind_Ledge",
       "opensPassages": [
         { "passageKind": "life:PassageKind_Path", "oneEnd": "life:PlaceKind_Ledge", "otherEnd": "life:PlaceKind_SeepPool" },
         { "passageKind": "life:PassageKind_Path", "oneEnd": "life:PlaceKind_Ledge", "otherEnd": "life:PlaceKind_StoneSteps" },
@@ -232,7 +232,7 @@
     {
       "@id": "life:HomeKind_Snow", "@type": "HomeKindDefinition",
       "summary": "Snow country: a white valley with a frozen river, and lights in the sky at night. It is cold there all year, so whoever grows up there grows a thick coat, and goes in to sleep.",
-      "opensWith": ["life:PlaceKind_Snowfield", "life:PlaceKind_IceHole", "life:PlaceKind_Firs", "life:PlaceKind_SnowHollow"],
+      "opensWith": ["life:PlaceKind_Snowfield", "life:PlaceKind_IceHole", "life:PlaceKind_Firs", "life:PlaceKind_SnowHollow"], "eggLiesIn": "life:PlaceKind_Firs",
       "opensPassages": [
         { "passageKind": "life:PassageKind_Path", "oneEnd": "life:PlaceKind_Snowfield", "otherEnd": "life:PlaceKind_IceHole" },
         { "passageKind": "life:PassageKind_Path", "oneEnd": "life:PlaceKind_Snowfield", "otherEnd": "life:PlaceKind_Firs" },
@@ -278,7 +278,7 @@
     {
       "@id": "life:HomeKind_Wood", "@type": "HomeKindDefinition",
       "summary": "Giant wood: trunks wider than a house, ferns as high as one, and hardly any sky. Little weather gets down there, and little light but for one shaft.",
-      "opensWith": ["life:PlaceKind_Glade", "life:PlaceKind_FernHall", "life:PlaceKind_RootArch", "life:PlaceKind_Rill", "life:PlaceKind_UnderRoots"],
+      "opensWith": ["life:PlaceKind_Glade", "life:PlaceKind_FernHall", "life:PlaceKind_RootArch", "life:PlaceKind_Rill", "life:PlaceKind_UnderRoots"], "eggLiesIn": "life:PlaceKind_Glade",
       "opensPassages": [
         { "passageKind": "life:PassageKind_Path", "oneEnd": "life:PlaceKind_Glade", "otherEnd": "life:PlaceKind_FernHall" },
         { "passageKind": "life:PassageKind_Path", "oneEnd": "life:PlaceKind_Glade", "otherEnd": "life:PlaceKind_RootArch" },
@@ -326,7 +326,7 @@
     {
       "@id": "life:HomeKind_Heath", "@type": "HomeKindDefinition",
       "summary": "Ember heath: black ground that is still warm in places, and red heather along its cracks. The fire below hasn't gone out, so no winter there is a hard one.",
-      "opensWith": ["life:PlaceKind_BlackPlates", "life:PlaceKind_HeatherBank", "life:PlaceKind_WarmStones", "life:PlaceKind_SteamPool", "life:PlaceKind_TiltedSlab"],
+      "opensWith": ["life:PlaceKind_BlackPlates", "life:PlaceKind_HeatherBank", "life:PlaceKind_WarmStones", "life:PlaceKind_SteamPool", "life:PlaceKind_TiltedSlab"], "eggLiesIn": "life:PlaceKind_HeatherBank",
       "opensPassages": [
         { "passageKind": "life:PassageKind_Path", "oneEnd": "life:PlaceKind_BlackPlates", "otherEnd": "life:PlaceKind_HeatherBank" },
         { "passageKind": "life:PassageKind_Path", "oneEnd": "life:PlaceKind_BlackPlates", "otherEnd": "life:PlaceKind_WarmStones" },
@@ -378,7 +378,7 @@
     {
       "@id": "life:HomeKind_Rain", "@type": "HomeKindDefinition",
       "summary": "Rain terraces: steps of still water one above another, and leaves as large as roofs. It is never cold there, and a warm rain comes on most afternoons.",
-      "opensWith": ["life:PlaceKind_Terraces", "life:PlaceKind_Paddies", "life:PlaceKind_BigLeaf", "life:PlaceKind_DryMound"],
+      "opensWith": ["life:PlaceKind_Terraces", "life:PlaceKind_Paddies", "life:PlaceKind_BigLeaf", "life:PlaceKind_DryMound"], "eggLiesIn": "life:PlaceKind_DryMound",
       "opensPassages": [
         { "passageKind": "life:PassageKind_Path", "oneEnd": "life:PlaceKind_Terraces", "otherEnd": "life:PlaceKind_Paddies" },
         { "passageKind": "life:PassageKind_Path", "oneEnd": "life:PlaceKind_Terraces", "otherEnd": "life:PlaceKind_BigLeaf" },
@@ -428,7 +428,7 @@
     {
       "@id": "life:HomeKind_Bones", "@type": "HomeKindDefinition",
       "summary": "Bone desert: pale dunes, and the ribs of something enormous. The days are warm and the nights cool. There are flowers for one day after rain, and on some nights the stars bend down.",
-      "opensWith": ["life:PlaceKind_Dunes", "life:PlaceKind_RibHall", "life:PlaceKind_LastPool", "life:PlaceKind_SaltThorns", "life:PlaceKind_SkullHollow"],
+      "opensWith": ["life:PlaceKind_Dunes", "life:PlaceKind_RibHall", "life:PlaceKind_LastPool", "life:PlaceKind_SaltThorns", "life:PlaceKind_SkullHollow"], "eggLiesIn": "life:PlaceKind_RibHall",
       "opensPassages": [
         { "passageKind": "life:PassageKind_Path", "oneEnd": "life:PlaceKind_Dunes", "otherEnd": "life:PlaceKind_RibHall" },
         { "passageKind": "life:PassageKind_Path", "oneEnd": "life:PlaceKind_Dunes", "otherEnd": "life:PlaceKind_LastPool" },
@@ -484,7 +484,7 @@
     {
       "@id": "life:HomeKind_High", "@type": "HomeKindDefinition",
       "summary": "High meadow: an island of rock with flowers on it, above the weather. It never rains there. Clouds come up over the edge instead. The air is cool all year.",
-      "opensWith": ["life:PlaceKind_FlowerMeadow", "life:PlaceKind_CloudPool", "life:PlaceKind_MeadowEdge", "life:PlaceKind_Crag"],
+      "opensWith": ["life:PlaceKind_FlowerMeadow", "life:PlaceKind_CloudPool", "life:PlaceKind_MeadowEdge", "life:PlaceKind_Crag"], "eggLiesIn": "life:PlaceKind_FlowerMeadow",
       "opensPassages": [
         { "passageKind": "life:PassageKind_Path", "oneEnd": "life:PlaceKind_FlowerMeadow", "otherEnd": "life:PlaceKind_CloudPool" },
         { "passageKind": "life:PassageKind_Path", "oneEnd": "life:PlaceKind_FlowerMeadow", "otherEnd": "life:PlaceKind_MeadowEdge" },

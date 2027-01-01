@@ -326,7 +326,7 @@ def introduce(o: Ontology, graph: Graph, story: Story, entities: dict[str, tuple
             yield f"{arrival.label} brings {name}, but that is already the name of something else"
         else:
             cls, kind = BRINGS[payload.cls.name]
-            since, brings = given["second"] or 0, what_it_brings(story, world, payload)
+            since, brings = given["second"] or 0, what_it_brings(o, story, world, payload, given["second"] or 0)
             kind = payload[kind] if kind else brings.get("species") or brings.get("thingKind")
             story.cast[name] = Individual(name, cls, kind, since, brings={"beganSecond": since, **brings}, world=world.name)
             graph.add((LIFE[name], RDF.type, LIFE[cls]))
@@ -337,10 +337,12 @@ def introduce(o: Ontology, graph: Graph, story: Story, entities: dict[str, tuple
                 story.cast[gone] = replace(story.cast[gone], until=given["second"] or 0)
 
 
-def what_it_brings(story: Story, world: World, payload: Entry) -> dict[str, Any]:
-    """What is certain about somebody an input brings: a founder has hatched, a visitor says who it is, and a child is as was agreed."""
+def what_it_brings(o: Ontology, story: Story, world: World, payload: Entry, second: int) -> dict[str, Any]:
+    """What is certain about somebody an input brings: a founder's egg had lain there for a while, a visitor says who it is, and a child is
+    as was agreed."""
     if payload.cls.name == "Found":
-        return {"hatchedSecond": 0}
+        lain = o.entry(payload["founds"])["foundAtDay"] if o.is_kind_of(payload["founds"] or "", "SpeciesDefinition") else 0
+        return {"beganSecond": second - round(lain * SECONDS_IN_A_DAY), "isFounder": True}
     if payload.cls.name == "AddPlace":
         return {"home": payload["toHome"]}
     if payload.cls.name == "Settle":
@@ -647,8 +649,6 @@ def odd_lives(story: Story, i: Individual) -> Iterator[str]:
     ours = i.entity == "Creature" and (i.is_pet or i.has("partOf") is None)
     if ours and "Lineage" in i.components and (descent is None or not i.has("geneticOrigin")):
         yield f"{i.name} lives here, so all of its lineage is known: it needs both descent and geneticOrigin"
-    if ours and i.sort == "Egg" and (descent is None or descent.cls.name != "Parents"):
-        yield f"{i.name} is an egg, so it needs a descent with its two parents: founders have hatched as they begin"
     if i.name in ancestors(story, i):
         yield f"{i.name} descends from itself"
 
@@ -699,7 +699,7 @@ def known_in(story: Story, world: str, by: float = math.inf) -> dict[str, Known]
             learn(known, i.key, Known(origin, tuple(story.cast[name].key for name in named if name in story.cast), disputed))
         elif i.has("partOf") is not None:
             learn(known, i.key, Known(origin, None, disputed))  # out of a group, where nobody told who had whom
-        elif descent or (i.entity == "Creature" and i.since == -math.inf) or i.has("hatchedSecond") == 0:
+        elif descent or (i.entity == "Creature" and i.since == -math.inf) or i.has("isFounder"):
             learn(known, i.key, Known(origin or i.key, (), disputed))
         else:
             learn(known, i.key, Known(origin, None, disputed))
@@ -776,10 +776,28 @@ def check_pets_pair_with_friends(o: Ontology, story: Story) -> Iterator[str]:
                 came_from = {theirs for visit, guest, theirs in met if guest == key and (visit in visits or not visits)}
                 if own and came_from == {own}:
                     yield f"{where} is about {key}, who came on a visit from another copy of this very world, and not from a friend's"
+        yield from eggs_in_the_grass(story, world)
         born = [i for i in story.those_in(world.name, "Creature") if i.is_pet and i.has("geneticOrigin")]
         for origin in repeated(i.has("geneticOrigin") for i in born):
             twins = listed(i.name for i in born if i.has("geneticOrigin") == origin)
             yield f"{twins} are of one conception and both came to {world.name}, but the friend's home gets the other egg"
+
+
+def eggs_in_the_grass(story: Story, world: World) -> Iterator[str]:
+    """Every egg that has no parents is found by somebody who has nobody else: no pet and no egg, in any home of that world."""
+    pets = [i for i in story.those_in(world.name, "Creature") if i.is_pet and i.has("death") is None]
+    dies = {claim["dies"]: claim["bySecond"] for says, claim in story.claims() if says == "must" and claim.cls.name == "Dies"}
+
+    def with_them(second: float, but: str | None = None) -> str | None:
+        return next((i.name for i in pets if i.name != but and i.since < second and dies.get(i.name, math.inf) > second), None)
+
+    for i in (i for i in pets if i.since == -math.inf and i.sort == "Egg"):
+        descent = i.has("descent")
+        if (descent is None or descent.cls.name != "Parents") and (other := with_them(world.begins, i.name)):
+            yield f"{i.name} is an egg without parents, but {other} lives there too: only whoever has nobody finds an egg in the grass"
+    for given, second in world.sent():
+        if given["payload"].cls.name == "Found" and (other := with_them(second)):
+            yield f"{given.label} looks for an egg at {second}, but {other} lives there: only whoever has nobody finds one in the grass"
 
 
 @enforces("Game 9")
@@ -997,8 +1015,6 @@ def sendable(o: Ontology, story: Story, world: World) -> Iterator[str]:
         for part in given.walk():
             yield from strangers(story, world.name, part)
             yield from unseen(o, part)
-        if payload.cls.name == "Found" and given["second"] != 0:
-            yield f"{given.label} founds somebody at {given['second']}, but founders begin only in a world's first second"
         if payload.cls.name == "Act":
             yield from misfits(o, story, payload["action"], payload["participants"], payload.label, (given["second"],) * 2, "Caretaker")
             yield from rivals_problems(o, payload["action"], payload["participants"], payload.label)
@@ -1194,13 +1210,16 @@ def impossible_lives(o: Ontology, story: Story, i: Individual) -> Iterator[str]:
         if (taken := sum(takes.get(one["channel"], 0.0) * one["level"] for measures in grown for one in measures) / whole) > 1 + NEARLY:
             yield Outdated(f"{i.name}.bodyParts take {taken:.3g} times what there is, by what today's {allocation.name}.uses take")
     began, hatched, descent = i.has("beganSecond"), i.has("hatchedSecond"), i.has("descent")
-    if began is None or descent is None or descent.cls.name != "Parents":
+    if began is None:
         return
-    if hatched is not None and i.kind in o.entries:
-        ages = (0.0, (hatched - began) / SECONDS_IN_A_DAY)
+    if hatched is not None and i.entity == "Creature" and i.kind in o.entries:
+        ages = (0.0, (hatched - began + 1) / SECONDS_IN_A_DAY)  # the second in which it hatched counts as well
         waits = o.entry(i.kind)["hatchesWhen"]
         if can.obstacle(waits, Scene({"Self": ("Self", "Egg")}, ages=ages)):
-            yield Outdated(f"{i.name} hatched {ages[1]:g} days after it began, but by today's {stages_in(o, waits)} it can't have by then")
+            days = f"{(hatched - began) / SECONDS_IN_A_DAY:g} days after it began"
+            yield Outdated(f"{i.name} hatched {days}, but by today's {stages_in(o, waits)} it can't have by then")
+    if descent is None or descent.cls.name != "Parents":
+        return
     for parent in (story.cast[descent[key]] for key in ("firstParent", "secondParent")):
         if parent.entity != "Creature" or not i.is_pet:
             continue

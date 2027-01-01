@@ -427,6 +427,9 @@
     "effortScaledBy": {
       "@type": "@id"
     },
+    "eggLiesIn": {
+      "@type": "@id"
+    },
     "emergencies": {
       "@type": "@id"
     },
@@ -552,6 +555,9 @@
     },
     "followsOne": {
       "@type": "@id"
+    },
+    "foundAtDay": {
+      "@type": "xsd:double"
     },
     "foundIn": {
       "@type": "@id"

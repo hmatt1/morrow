@@ -16,18 +16,18 @@
     { "@id": "life:WestVale", "@type": "Place", "placeKind": "life:PlaceKind_Vale", "home": "life:Land" },
     { "@id": "life:Carriers", "@type": "Population", "livesBy": "life:WayOfLife_Treetops", "whereabouts": { "inPlace": "life:EastVale" } },
     {
-      "@id": "life:WithHalf", "@type": "Cohort", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0, "partOf": "life:Carriers",
+      "@id": "life:WithHalf", "@type": "Cohort", "species": "life:Species_Morrow", "beganSecond": -86400, "hatchedSecond": 0, "partOf": "life:Carriers",
       "lives": 4,
       "firstSet": { "blocks": [{ "block": "life:Block_Upland", "alleles": [{ "address": "thrift", "gene": "life:Gene_Thrift", "level": 1 }] }] },
       "secondSet": {}
     },
     {
-      "@id": "life:Without", "@type": "Cohort", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0, "partOf": "life:Carriers",
+      "@id": "life:Without", "@type": "Cohort", "species": "life:Species_Morrow", "beganSecond": -86400, "hatchedSecond": 0, "partOf": "life:Carriers",
       "lives": 16
     },
     { "@id": "life:Others", "@type": "Population", "livesBy": "life:WayOfLife_Treetops", "whereabouts": { "inPlace": "life:WestVale" } },
     {
-      "@id": "life:None", "@type": "Cohort", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0, "partOf": "life:Others",
+      "@id": "life:None", "@type": "Cohort", "species": "life:Species_Morrow", "beganSecond": -86400, "hatchedSecond": 0, "partOf": "life:Others",
       "lives": 20
     }
   ]

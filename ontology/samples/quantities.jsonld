@@ -44,6 +44,7 @@
     { "@id": "life:Signal_Medicine", "@type": "SignalDefinition", "summary": "Medicine doing its work." },
     { "@id": "life:Signal_GentleTouch", "@type": "SignalDefinition", "summary": "Being held or stroked kindly." },
     { "@id": "life:Signal_Cover", "@type": "SignalDefinition", "summary": "Being covered, hidden or wrapped up." },
+    { "@id": "life:Signal_BodyHeat", "@type": "SignalDefinition", "summary": "Somebody warm is close: a pair of hands round it, or a pet against it." },
     { "@id": "life:Signal_Company", "@type": "SignalDefinition", "summary": "Someone being there for it.", "makesUpForHours": 48 },
     { "@id": "life:Signal_AffectionSeen", "@type": "SignalDefinition", "summary": "Seeing someone be tender with somebody else." },
     { "@id": "life:Signal_Novelty", "@type": "SignalDefinition", "summary": "Meeting something it doesn't understand yet." },

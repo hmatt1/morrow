@@ -20,16 +20,16 @@
     { "@id": "life:LastOnes", "@type": "Stock", "thingKind": "life:ThingKind_Berries", "whereabouts": { "inPlace": "life:Meadow" }, "left": 1 },
     { "@id": "life:OneHerd", "@type": "Population", "livesBy": "life:WayOfLife_Browsing", "whereabouts": { "inPlace": "life:Meadow" } },
     {
-      "@id": "life:OneLeft", "@type": "Cohort", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0, "partOf": "life:OneHerd",
+      "@id": "life:OneLeft", "@type": "Cohort", "species": "life:Species_Morrow", "beganSecond": -86400, "hatchedSecond": 0, "partOf": "life:OneHerd",
       "lives": 1
     },
     { "@id": "life:OtherHerd", "@type": "Population", "livesBy": "life:WayOfLife_Browsing", "whereabouts": { "inPlace": "life:Meadow" } },
     {
-      "@id": "life:AnotherLeft", "@type": "Cohort", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
+      "@id": "life:AnotherLeft", "@type": "Cohort", "species": "life:Species_Morrow", "beganSecond": -86400, "hatchedSecond": 0,
       "partOf": "life:OtherHerd", "lives": 1
     },
     {
-      "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
+      "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": -86400, "hatchedSecond": 0,
       "whereabouts": { "inPlace": "life:Meadow" }
     }
   ]

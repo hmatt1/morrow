@@ -150,9 +150,9 @@
     },
     {
       "@id": "life:Action_WarmEgg", "@type": "ActionDefinition",
-      "summary": "Somebody holds an egg in both hands.",
+      "summary": "Somebody holds an egg in both hands. That brings it on within minutes, and no egg hatches without somebody close to it.",
       "performedBy": "Caretaker", "involves": "Other", "otherIs": "Egg", "shortestSeconds": 20, "longestSeconds": 1800,
-      "emits": [{ "signal": "life:Signal_Cover", "level": 1, "to": "Other" }]
+      "emits": [{ "signal": "life:Signal_Cover", "level": 1, "to": "Other" }, { "signal": "life:Signal_BodyHeat", "level": 1, "to": "Other" }]
     },
     {
       "@id": "life:Action_PlayCatch", "@type": "ActionDefinition",
@@ -206,7 +206,7 @@
       "emits": [
         { "signal": "life:Signal_Company", "level": 1, "to": "Doer", "onlyWhen": [{ "quantity": "life:State_Warmth", "of": "Other", "atLeast": 0 }] },
         { "signal": "life:Signal_Company", "level": 1, "to": "Other" },
-        { "signal": "life:Signal_Cover", "level": 0.3, "to": "Other" }
+        { "signal": "life:Signal_Cover", "level": 0.3, "to": "Other" }, { "signal": "life:Signal_BodyHeat", "level": 0.5, "to": "Other" }
       ],
       "appeal": [{ "weight": 0.4, "scaledBy": [{ "quantity": "life:State_Company", "inverted": true }] }],
       "hopes": [{ "seeks": "life:Dimension_Comforting", "from": "Other" }]
