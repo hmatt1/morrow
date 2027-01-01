@@ -3,6 +3,43 @@
 Newest first. Each entry says what changes in the rules (`docs/SIMULATION.md` is the specification, and has all of it), in the data (read from the
 ontology, so nothing to do but read it) and in the code. Where nothing is said of code, none changed. The golden lives are for the newest entry.
 
+## 5. An egg from a friend (January 1, on game at 6214b4b)
+
+Part A of [app/Friends/LIFE.md](../app/Friends/LIFE.md): `ApprovalArrives` and `ClaimEgg`. What each holds and writes is there. Here is how it is built, and what that page leaves open. The rules of section 12
+haven't changed, and neither have the older golden lives. Part B (visits) isn't built, and its inputs still raise.
+
+**The seal** (`sealing.py`)
+
+- The key of the HMAC is the `secret` of Origin **as the text it is, in UTF-8**. Nobody reads hex out of it. So `Home(secret:)` has to get `Array(secret.utf8)` of that very text, or no world knows its own yes again.
+- What is sealed is the pairing without what says nothing (section 12). Whether a field was left out or written as nothing makes no difference, to the seal and to whether two pairings are the same.
+
+**Receiving** (`friends.py`)
+
+- **Inputs are held as a save has them** from the moment they are asked for: where the schema says double, 0 is 0.0. (`stepper.ask`)
+- **`ApprovalArrives`** does nothing if neither side, or both, are of our own `worldKey`. A pairing that is here already needs no seal of ours: if it is the same, Final is noted if it wasn't.
+- **`ClaimEgg`**, in this order:
+  - It does nothing if the `location` isn't in the home the child is for: another home, a place, thing or somebody that doesn't exist, or a caretaker who isn't there.
+  - The place kept for our own offer goes. With it the egg comes in, whatever the policy says.
+  - **The egg gets the next id.** Without a kept place the policy is asked with it in there. If it isn't let in it is forgotten, as since 3: nothing is left, and its id is never given again.
+  - **Then the Outsiders, by key, letter by letter:** everybody in the `lineages` of both sides, **the parents named there**, and the two parents of the child, as far as nobody here has that key. Who is only named has a key and nothing else.
+  - Then what is told is learned, by key. What was known first stays, and what was missing is filled in. `disputed` for good if it is told as disputed, or if origin or parents differ from what is known. Parents the other way round are the same, and a
+    founder is a founder wherever it was founded. A founder told of without an origin is its own.
+  - Then `Lineage` of the egg, and `Deliveries`.
+
+**Starting**
+
+- Who has parents gets `firstSet` and `secondSet` from the pairing that has its key, and **nothing is drawn**, neither a line nor the genome. In `Genome` it is written out as for a founder: `mirrored` false, `rolled` 0.0 and empty `alleles` and `sprouts` are there. In `Pairings` it stays as it came.
+- What a day by itself would have brought is for founders alone. A child's egg begins at 0, and hatches like any other: a day at least, and then whoever sits with it.
+
+**Resolving, Deciding**
+
+- Kinship (`acting.are_kin`) goes from id to id, through Creatures and Outsiders alike.
+
+**Stories** can say the `secret` of their world. An input with `claimsChild` can bring a newcomer (`arrivals`), as `founds` does.
+
+**Golden lives.** New is `egg-from-a-friend`, with the pairing, the secret and the seals of the first case in `Golden/life.json` of app/Friends: told without our seal, told, claimed in vain because all eight places are taken, told again, the other
+home's child claimed, room made, claimed, claimed again. Somebody holds it for an evening. A day after it began its own parent snuggles up to it, and it hatches. `about.player` is null: its story asks for everything, and there is no player.
+
 ## 4. An egg in the grass (January 1, joined with main at 2739cd7)
 
 Sections 7 (Eggs) and 11 (An egg in the grass) say all of it. Here is how it is built, and what they leave to be chosen.

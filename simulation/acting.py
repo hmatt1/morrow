@@ -113,7 +113,6 @@ def are_kin(look: Look, one: int, other: int, within: int) -> bool:
 
     def line(who: int) -> set[str] | None:
         found, generation = set(), [who]
-        keys = {look.t["Identity"][c]: c for c in look.h.world.ids("Creature")}
         for _ in range(within + 1):
             before = []
             for each in generation:
@@ -122,7 +121,7 @@ def are_kin(look: Look, one: int, other: int, within: int) -> bool:
                 if descent is None or lineage.get("geneticOrigin") is None or lineage.get("disputed"):
                     return None
                 found |= {look.t["Identity"][each], lineage["geneticOrigin"]}
-                before += [keys.get(descent[name], descent[name]) for name in ("firstParent", "secondParent") if name in descent]
+                before += [descent[name] for name in ("firstParent", "secondParent") if descent.get(name) is not None]
             generation = before
         return found
 
