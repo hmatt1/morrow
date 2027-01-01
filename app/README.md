@@ -58,7 +58,7 @@ Words go when nobody touches anything, and come back with the next touch. Settin
 | `Remains.swift` in `Core` | What comes up where somebody lay: in each country something else, always in their colors |
 | `tools/beginnings.mjs` | Draws all of that, and one sheet of it |
 | `store/listing.md` | What stands in the App Store, and what has to be true for it |
-| `tools/icon.mjs` | Draws the icon with the app's renderer: day, dark, tinted |
+| `../tools/ios/icon.py` | Draws the icon: day, dark, tinted. The owner has chosen it |
 | `tools/web.mjs` | Takes data and numbers from the web version, and compares pictures with it |
 
 **Whoever lives there is real:** `Lived` in `app/Life/InGame`, a life by the rules of the ontology. `app/Life/README.md` says how, and how to watch two weeks of one on a PC.
