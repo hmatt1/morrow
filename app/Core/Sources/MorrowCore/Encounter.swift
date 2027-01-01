@@ -178,7 +178,7 @@ public struct Encounter: Sendable {
         let b = here[i], g = actors[i].goal.flatMap { $0.run ? nil : $0 }
         // Whoever comes to visit walks in from where they come from.
         if let p = cue(b)?.from { actors[i].figure = Figure(o, p.x, p.z, heading: p.heading, in: world); act(i, b, 1 / 30); return }
-        actors[i].figure = Figure(o, g?.x ?? actors[i].x, g?.z ?? actors[i].z, heading: g?.face ?? (b.signs.isEmpty && b.death == nil ? actors[i].heading : slant(b) - Double(i) * 0.6), in: world); if g == nil { send(i) }; for _ in 0..<60 { act(i, b, 1 / 30) }
+        actors[i].figure = Figure(o, g?.x ?? actors[i].x, g?.z ?? actors[i].z, heading: g?.face ?? (b.signs.isEmpty && b.death == nil ? actors[i].heading : slant(b) - Double(i) * 0.6), in: world); if g == nil { send(i) }; if b.activity != nil { actors[i].since = max(12, actors[i].since ?? 0) }; for _ in 0..<60 { act(i, b, 1 / 30) }
         // However large they are, there is room between them.
         if g == nil { for j in actors.indices where j != i { if let o = actors[j].figure, let f = actors[i].figure {
             let d = V3(f.at.x - o.at.x, 0, f.at.z - o.at.z), l = length(d), way = l > 0.01 ? d / l : V3(1, 0, 0), least = f.wide(way) + o.wide(way) + 0.25; if l < least { let q = world.free(o.at.x + way.x * least, o.at.z + way.z * least, 0.3); actors[i].figure!.put(q.x, q.z, heading: f.heading); act(i, b, 1 / 30) }
@@ -205,7 +205,7 @@ public struct Encounter: Sendable {
         }
         let place = world.spot(b.place) ?? world.spot("PlaceKind_Clearing")!; var goal: Goal?; actors[i].lay = V3(place.x, 0, place.z); let has = a?.thing.map { id in things.contains { $0.id == id } } == true
         // Whoever plays is on the ground before it, and stays there while that goes on.
-        let d = V3(sin(us(from)), 0, cos(us(from))) * 1.7, to = calledTo ?? Spot(from.x + d.x, from.z + d.z), you = dry(world.free(to.x, to.z, 0.5), from); actors[i].you = V3(you.x, world.place.land.y(you.x, you.z), you.z)
+        let d = V3(sin(us(from)), 0, cos(us(from))) * 1.7, to = calledTo ?? Spot(from.x + d.x, from.z + d.z), you = dry(world.free(to.x, to.z, 0.5), from, wide: a?.action == "Action_BringForComfort" ? 0.6 : 0); actors[i].you = V3(you.x, world.place.land.y(you.x, you.z), you.z)
         // With somebody, and with a thing, it finds its way by itself.
         if a != nil, partner(i, b) != nil {
         } else {
@@ -220,9 +220,12 @@ public struct Encounter: Sendable {
         }
         if i == 0 { calledTo = nil }; actors[i].goal = goal; send(i)
     }
-    /// As far towards there as the ground is dry: nobody lays a blanket into the water.
-    private func dry(_ p: (x: Double, z: Double), _ from: V3) -> (x: Double, z: Double) {
-        guard let w = world.place.water ?? world.place.setting?.mirror else { return p }; for k in [1, 0.8, 0.6, 0.4, 0.2] { let x = mix(from.x, p.x, k), z = mix(from.z, p.z, k); if world.place.land.y(x, z) > w + 0.02 { return (x, z) } }; return (from.x, from.z)
+    /// As far towards there as the ground is dry, or if it is wet here as well, the nearest place that isn't. wide: and so much round it, for a blanket.
+    private func dry(_ p: (x: Double, z: Double), _ from: V3, wide: Double = 0) -> (x: Double, z: Double) {
+        guard let w = world.place.water ?? world.place.setting?.mirror else { return p }; let land = world.place.land
+        func isDry(_ x: Double, _ z: Double) -> Bool { [(0.0, 0.0), (1, 0), (-1, 0), (0, 1), (0, -1)].allSatisfy { land.y(x + $0.0 * wide, z + $0.1 * wide) > w + 0.02 } }
+        for k in [1, 0.8, 0.6, 0.4, 0.2] { let x = mix(from.x, p.x, k), z = mix(from.z, p.z, k); if isDry(x, z) { return (x, z) } }; guard wide > 0 else { return (from.x, from.z) }
+        for r in 1...12 { for k in 0..<16 { let a = Double(k) * .pi / 8, q = world.free(from.x + sin(a) * Double(r) * 0.4, from.z + cos(a) * Double(r) * 0.4, 0.3); if isDry(q.x, q.z) { return q } } }; return (from.x, from.z)
     }
     /// Half to us, from where one looks there.
     private func slant(_ b: Being) -> Double { (world.spot(b.place)?.side ?? world.place.side) + 0.2 }
@@ -355,7 +358,7 @@ public struct Encounter: Sendable {
     /// there. And whoever lies there is seen from before and at a slant. From the side they would be long and low, and far off so that all of them is there.
     private func clear(_ side: Double) -> Double {
         guard let f = figure else { return 0 }
-        let lies = f.out && (f.lies != nil || asleep), e = world.eye; if !lies, world.place.crown.isEmpty { return 0 }
+        let lies = f.out && f.lies != nil, e = world.eye; if !lies, world.place.crown.isEmpty { return 0 }
         func cost(_ a: Double) -> Double {
             let y = side + a, q = framed(from: y); var c = abs(atan2(sin(a), cos(a))) * (lies ? 0.1 : 0.35) + abs(atan2(sin(a - round), cos(a - round))) * 0.12
             if lies { c += q.far * 0.2 + max(0, 0.3 - cos(f.heading - y)) * 4 }; if world.place.crown.isEmpty { return c }
