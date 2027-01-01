@@ -15,11 +15,13 @@ public struct Choices: Codable, Sendable, Equatable {
     /// The camera doesn't drift.
     public var calm = false
     public var sound = true, touch = true
+    /// It may send a notification, when something is wrong and can't wait. Stronger letters than the phone asks for.
+    public var mayCall = true, clear = false
     public init() {}
     /// What an older save doesn't know is as it is for somebody new.
     public init(from d: any Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self); func is_(_ k: CodingKeys, _ or: Bool) throws -> Bool { try c.decodeIfPresent(Bool.self, forKey: k) ?? or }
-        allWords = try is_(.allWords, false); wordsStay = try is_(.wordsStay, false); calm = try is_(.calm, false); sound = try is_(.sound, true); touch = try is_(.touch, true)
+        allWords = try is_(.allWords, false); wordsStay = try is_(.wordsStay, false); calm = try is_(.calm, false); sound = try is_(.sound, true); touch = try is_(.touch, true); mayCall = try is_(.mayCall, true); clear = try is_(.clear, false)
     }
 }
 
@@ -27,21 +29,21 @@ public struct Save: Sendable, Equatable {
     /// Goes up when the head is written in another way. Every app has to open all older ones: a test keeps one of each.
     public static let version = 1
     public enum Trouble: Error, Equatable { case notWhole, newer(Int) }
-    private struct Head: Codable { let version: Int, written: Second, country: String, choices: Choices, waiting: [Request] }
+    private struct Head: Codable { let version: Int, written: Second, country: String, choices: Choices, kept: Kept?, waiting: [Request] }
     private struct Version: Codable { let version: Int }
 
-    public var written: Second, country: String, choices: Choices, waiting: [Request], life: [UInt8]
-    public init(written: Second, country: String, choices: Choices, waiting: [Request], life: [UInt8]) { self.written = written; self.country = country; self.choices = choices; self.waiting = waiting; self.life = life }
+    public var written: Second, country: String, choices: Choices, kept: Kept, waiting: [Request], life: [UInt8]
+    public init(written: Second, country: String, choices: Choices, kept: Kept = Kept(), waiting: [Request], life: [UInt8]) { self.written = written; self.country = country; self.choices = choices; self.kept = kept; self.waiting = waiting; self.life = life }
 
     public func bytes() throws -> [UInt8] {
         let e = JSONEncoder(); e.outputFormatting = .sortedKeys
-        let rest = [UInt8](try e.encode(Head(version: Self.version, written: written, country: country, choices: choices, waiting: waiting))) + [10] + life
+        let rest = [UInt8](try e.encode(Head(version: Self.version, written: written, country: country, choices: choices, kept: kept, waiting: waiting))) + [10] + life
         return Array("beasts \(Self.check(rest[...]))\n".utf8) + rest
     }
     public init(_ all: [UInt8]) throws {
         guard all.count > 24, all[23] == 10, all[..<7].elementsEqual("beasts ".utf8), all[7..<23].elementsEqual(Self.check(all[24...]).utf8), let line = all[24...].firstIndex(of: 10) else { throw Trouble.notWhole }
         let head = Data(all[24..<line]), v = try JSONDecoder().decode(Version.self, from: head).version; if v > Self.version { throw Trouble.newer(v) }
-        let h = try JSONDecoder().decode(Head.self, from: head); self.init(written: h.written, country: h.country, choices: h.choices, waiting: h.waiting, life: Array(all[(line + 1)...]))
+        let h = try JSONDecoder().decode(Head.self, from: head); self.init(written: h.written, country: h.country, choices: h.choices, kept: h.kept ?? Kept(), waiting: h.waiting, life: Array(all[(line + 1)...]))
     }
     /// FNV-1a, 64 bits.
     private static func check(_ b: ArraySlice<UInt8>) -> String {

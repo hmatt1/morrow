@@ -46,8 +46,9 @@ struct Follow: Sendable {
 
     mutating func fit(_ aspect: Double) { eye.fit(aspect) }
     mutating func put(_ e: Eye) { eye = e }
+    mutating func move(_ x: Double) { eye.at += eye.right * x }
     mutating func nearer(_ k: Double) { zoomTo = clamp(zoomTo * k, 0.5, 1.5); idle = 0 }
-    mutating func look(_ l: Cast.Lens, drift: Double) { pitch = l.pitch; slack = l.slack; lead = l.lead; rise = l.rise; self.drift = drift }
+    mutating func look(_ l: Cast.Lens, drift: Double) { pitch = l.pitch; slack = l.slack; lead = l.lead; rise = l.rise; self.drift = drift; let k = min(1, l.near / 4.3); clear = 0.7 * k; over = 0.8 * pow(k, 1.6) } // near by, nothing much is in the way
     /// What lies a way down through the picture: 0..1 from its left and from its top.
     func ray(_ x: Double, _ y: Double) -> V3 { normalize(eye.back * -1 + eye.right * ((2 * x - 1) * eye.half * eye.aspect) + eye.up * ((1 - 2 * y) * eye.half)) }
     /// Where in the picture something is, and how far off.

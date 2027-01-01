@@ -59,6 +59,7 @@ private final class Player: @unchecked Sendable { var bed: Bed; init(_ rate: Dou
         case .touched: soft.impactOccurred(intensity: 0.75)
         case .stroked: soft.impactOccurred(intensity: 0.35)
         case .called: light.impactOccurred(intensity: 0.45)
+        case .knocked: light.impactOccurred(intensity: 0.8)
         case .answered: // two beats, like a heart
             soft.impactOccurred(intensity: 0.55); Task { try? await Task.sleep(for: .milliseconds(130)); soft.impactOccurred(intensity: 0.9) }
         }

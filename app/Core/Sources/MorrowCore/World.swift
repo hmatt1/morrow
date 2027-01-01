@@ -16,8 +16,10 @@ public struct Moment: Codable, Sendable {
 
 /// Who and what is there, and how it is looked at. `World` draws it, and moves grass and camera by it. It never asks who that is.
 public struct Cast: Sendable {
-    /// How the camera looks. near: how far off it is. rise: how much higher than whom it looks at. side: from where, a heading.
-    struct Lens: Sendable { var near = 7.4, pitch = 0.07, slack = 0.52, lead = 0.38, rise = 0.8, side = 0.0 }
+    public init() {}
+    /// How the camera looks. near: how far off it is. rise: how much higher than whom it looks at. side: from where, a heading. aside: how far the
+    /// eye has moved to its right, so that nobody is cut off.
+    struct Lens: Sendable { var near = 7.4, pitch = 0.07, slack = 0.52, lead = 0.38, rise = 0.8, side = 0.0, aside = 0.0 }
     /// Somebody, between two of their poses. lid: how open the eyes are. hop: how high off the ground.
     struct Body: Sendable { var at = V3.zero, heading = 0.0, from = 0, to = 0, blend = 0.0, lid = 1.0, hop = 0.0 }
     struct Prop: Sendable { var kind: String, at: V3, turn = Turn(), size: Double }
@@ -75,6 +77,8 @@ public struct World: Sendable {
     mutating func ring(_ x: Double, _ z: Double, _ strength: Double) {
         guard let w = place.water, place.land.y(x, z) < w else { return }; rings[nextRing % 10] = [x, z, 0, strength]; nextRing += 1
     }
+    /// The eye stays where it has been put.
+    private var fixed = false
     /// It is that hour at once.
     mutating func at(_ h: Double) { hour = h; wantedHour = h }
     public var eye: Eye { follow.eye }
@@ -91,7 +95,7 @@ public struct World: Sendable {
         // Only while somebody can see it: nobody knows how a cloth hangs that nobody looks at.
         if c.hangs, let l = place.line { let q = follow.seen((l.0 + l.1) / 2), w = wind.at(l.0.x, l.0.z); if q.far > 0, q.x > -0.3, q.x < 1.3 { cloth?.step(dt, wind: (w.x * 9, w.z * 9 + 0.6 * sin(t * 1.7))) } }
         follow.look(c.lens, drift: calm ? 0 : 0.14)
-        follow.step(dt, .init(at: c.focus, speed: c.speed, heading: c.heading), place.land, near: c.lens.near, side: c.lens.side, instant: first); first = false
+        follow.step(dt, .init(at: c.focus, speed: c.speed, heading: c.heading), place.land, near: c.lens.near, side: c.lens.side, instant: first); first = false; follow.move(c.lens.aside)
     }
     /// Out of the way of stones, trees and water.
     func free(_ x: Double, _ z: Double, _ r: Double) -> (x: Double, z: Double) {
@@ -118,7 +122,7 @@ public struct World: Sendable {
 
     /// What is to be drawn now, for a picture of this breadth over its height.
     public mutating func picture(_ aspect: Double) -> Picture {
-        if moment == nil { follow.fit(aspect) }
+        if moment == nil, !fixed { follow.fit(aspect) }
         if colors?.hour != hour { colors = (hour, place.country.at(hour)) }
         let eye = follow.eye, c = place.country, sun = c.sun(hour); var p = Picture(), f = Frame()
         let hung = moment == nil && cast.hangs ? cloth : nil
@@ -145,6 +149,12 @@ public struct World: Sendable {
         if let cloth { p.cloth = cloth.corners; items.append(Item(.cloth, place.props["Cloth"])) }
         if let air { p.birds = air.drawnBirds(hour); p.seeds = air.drawnSeeds(eye.at); if !p.birds.isEmpty { items.append(Item(.birds, place.props["Bird"])) }; items.append(Item(.seeds, place.props["Seed"])) }
         return items
+    }
+    /// Something by itself, lit by day, with nothing round it: for the hand and for portraits. middle and high: what of it is in the picture.
+    func cutout(_ c: Cast, middle: V3, high: Double, yaw: Double, pitch: Double, aspect: Double) -> Picture {
+        var w = self; w.hour = 0; w.wantedHour = 0; w.colors = nil; w.cast = c; w.cast.focus = middle; w.cast.reach = high; w.air = nil; w.cloth = nil; w.shadeAt = nil; w.fixed = true
+        var e = Eye(); let a = yaw + w.place.side, d = high / 2 / tan(8 * .pi / 180); e.look(from: middle + V3(sin(a) * cos(pitch), sin(pitch), cos(a) * cos(pitch)) * d, to: middle); e.fov = 16; e.aspect = aspect; w.follow.put(e)
+        var p = w.picture(aspect); p.items.removeAll { $0.shadow != .living }; p.plants = []; p.fresh = []; p.tracks = nil; p.shade = true; p.frame.air_clouds.x = 9999; p.frame.air_clouds.w = 0; return p
     }
     /// Those in the cast, as the shaders want them, and the list of what to draw for them.
     private func props(_ f: inout Frame) -> [Item] {

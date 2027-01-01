@@ -18,6 +18,7 @@ There is nothing to learn. Somebody lives there. What you can do:
 | Flick the ball | Give, Ball |
 | Swipe quickly across the land | Wind |
 | | Give: fruit, a blanket, and medicine when it needs some |
+| Hold the egg. Knock when it knocks | Hold it, Knock |
 | Pull up from the lower edge, or touch its name: who it is, its days, the family, elsewhere, settings | |
 
 Words go when nobody touches anything, and come back with the next touch. Settings can keep all of them there, also those for looking around.
@@ -31,6 +32,9 @@ Words go when nobody touches anything, and come back with the next touch. Settin
 | `Core/` | A Swift package without a screen, tested anywhere. In `Sources/MorrowCore`: |
 | `Life.swift` | **The border to life.** Components come in (`Seen`), requests go out (`Request`), and whoever lives the lives conforms to `Life` |
 | `Hands.swift` | Touches become deeds. A word and VoiceOver become the same deeds |
+| `Figure.swift` | **Where a being becomes a drawing**, and the only place. Until app/Beasts is there, `StandInFigure` in `StandIn.swift` |
+| `Chapter.swift`, `Resources/pages.json` | Egg, hatching, goodbye or an ordinary day, and what the pages say. Only what life knows is there |
+| `Earth.swift` | The shapes and colors of the ground: `earth.js` of the web version, line by line |
 | `Encounter.swift` | The game in the middle: components become who stands where and how, deeds become requests. It decides nothing about life |
 | `Words.swift`, `Resources/words.json` | Everything that is said, by the names of the ontology. A country's own word and act are in `countries.json` |
 | `Saves.swift` | What is kept: one file each, whole or not at all, the last few of them, and every older version opens |
@@ -41,7 +45,8 @@ Words go when nobody touches anything, and come back with the next touch. Settin
 | `Morrow/Look.h`, `Shaders.metal`, `Renderer.swift` | The look, and how a `Picture` is drawn |
 | `Morrow/Game.swift`, `StageView.swift` | The screen's life: fingers in, requests out, a picture sixty times a second |
 | `Morrow/Sound.swift` | Brings that to the loudspeaker, and what a hand feels to the hand |
-| `Morrow/MorrowApp.swift`, `Pages.swift`, `Ink.swift` | The words in the sky, the quiet pages under the grass, type and color |
+| `Morrow/MorrowApp.swift`, `Hand.swift`, `Ink.swift` | The words in the sky, the leaf with what there is to give, naming, type and color |
+| `Morrow/Pages.swift`, `Ground.swift` | The quiet pages in the ground, and what they are built of. The model is `wild/pages/DESIGN.md` of the web version |
 | `tools/web.mjs` | Takes data and numbers from the web version, and compares pictures with it |
 
 **Somebody stands in.** Until `app/Life` and `app/Beasts` are there, `StandIn.swift` lives a made-up life, and its body is Pip from the web version in
@@ -74,7 +79,8 @@ at the top of `web.mjs`. `off-*.png` shows where. The pictures of the web versio
 creature, so its moments change whenever somebody changes a creature. `node app/tools/web.mjs data <folder>` renews colors, moments, their
 pictures and the numbers of the tests, all together.
 
-Other launch arguments for pictures: `-hour .5`, `-do call,touch,give`, `-page days`, `-words`. With one of them nothing is read from what was saved, and
+Other launch arguments for pictures: `-hour .5`, `-do call,touch,give`, `-page days`, `-deep 600` (how far down), `-words`, and
+`-as egg`: somebody at another moment (`StandIn(now:as:)` has all of them). With one of them nothing is read from what was saved, and
 nothing written.
 
 **When the phone gets warm** or saves its battery, `Pace.swift` takes away pixels first and then pictures a second. Nobody is told.

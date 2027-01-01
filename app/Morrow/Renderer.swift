@@ -140,7 +140,7 @@ struct Load: Sendable {
     // A picture.
 
     /// Everything for one picture, into `to`.
-    func draw(_ p: Picture, to: any MTLTexture) throws -> any MTLCommandBuffer {
+    func draw(_ p: Picture, to: any MTLTexture, clear: Bool = false) throws -> any MTLCommandBuffer {
         guard let here else { throw Trouble("nowhere") }
         guard let commands = queue.makeCommandBuffer() else { throw Trouble("no command buffer") }
         let s = try screen(to.width, to.height)
@@ -157,7 +157,7 @@ struct Load: Sendable {
         }
         if p.shade { try cast(p, .still, into: shade, here, frame, commands) }
         try cast(p, .living, into: own, here, frame, commands)
-        try paint(p, into: to, s, here, frame, commands)
+        try paint(p, into: to, s, here, frame, commands, clear: clear)
         return commands
     }
 
@@ -180,8 +180,9 @@ struct Load: Sendable {
         e.drawIndexedPrimitives(type: .triangle, indexCount: body.count, indexType: .uint16, indexBuffer: body.indices, indexBufferOffset: 0)
     }
 
-    private func paint(_ p: Picture, into to: any MTLTexture, _ s: Screen, _ here: Here, _ frame: any MTLBuffer, _ commands: any MTLCommandBuffer) throws {
+    private func paint(_ p: Picture, into to: any MTLTexture, _ s: Screen, _ here: Here, _ frame: any MTLBuffer, _ commands: any MTLCommandBuffer, clear: Bool) throws {
         let d = MTLRenderPassDescriptor(), c = d.colorAttachments[0]!, z = d.depthAttachment!
+        c.clearColor = MTLClearColorMake(0, 0, 0, clear ? 0 : 1)
         c.texture = s.color; c.resolveTexture = to; c.loadAction = .clear; c.storeAction = .multisampleResolve
         z.texture = s.depth; z.loadAction = .clear; z.clearDepth = 1; z.storeAction = .dontCare
         guard let e = commands.makeRenderCommandEncoder(descriptor: d) else { throw Trouble("no pass for the picture") }
@@ -219,17 +220,17 @@ struct Load: Sendable {
         }
     }
 
-    /// One picture as an image, for comparing. Waits until it is done.
-    func image(_ p: Picture, width w: Int, height h: Int) throws -> CGImage {
+    /// One picture as an image. Waits until it is done. clear: where nothing is drawn one sees through.
+    func image(_ p: Picture, width w: Int, height h: Int, clear: Bool = false) throws -> CGImage {
         let to = try Self.empty(device, Self.format, w, h, .renderTarget, .private, name: "image"), row = w * 4
-        let commands = try draw(p, to: to)
+        let commands = try draw(p, to: to, clear: clear)
         guard let out = device.makeBuffer(length: row * h, options: .storageModeShared), let blit = commands.makeBlitCommandEncoder() else { throw Trouble("no memory for an image") }
         blit.copy(from: to, sourceSlice: 0, sourceLevel: 0, sourceOrigin: MTLOriginMake(0, 0, 0), sourceSize: MTLSizeMake(w, h, 1), to: out, destinationOffset: 0, destinationBytesPerRow: row, destinationBytesPerImage: row * h)
         blit.endEncoding(); commands.commit(); commands.waitUntilCompleted()
         if let e = commands.error { throw e }
         let data = Data(bytes: out.contents(), count: row * h) as CFData
         guard let space = CGColorSpace(name: CGColorSpace.sRGB), let from = CGDataProvider(data: data),
-              let image = CGImage(width: w, height: h, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: row, space: space, bitmapInfo: CGBitmapInfo(rawValue: CGBitmapInfo.byteOrder32Little.rawValue | CGImageAlphaInfo.noneSkipFirst.rawValue),
+              let image = CGImage(width: w, height: h, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: row, space: space, bitmapInfo: CGBitmapInfo(rawValue: CGBitmapInfo.byteOrder32Little.rawValue | (clear ? CGImageAlphaInfo.premultipliedFirst : .noneSkipFirst).rawValue),
                                   provider: from, decode: nil, shouldInterpolate: false, intent: .defaultIntent) else { throw Trouble("no image") }
         return image
     }

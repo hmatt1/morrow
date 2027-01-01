@@ -20,7 +20,7 @@ permissions:
 jobs:
   build:
     runs-on: xcode-27          # Apple only takes apps built with this one or a later one from April 2027
-    timeout-minutes: 45
+    timeout-minutes: 60
     env:
       XCODEGEN: 2.49.1
       XCODEGEN_SHA: 85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b
@@ -73,7 +73,7 @@ jobs:
       # Pictures also when a test fails: one wants to see them all the more then. Nothing is sent to TestFlight in that case
       - name: Start it in the simulator
         if: ${{ !inputs.upload && !cancelled() && steps.project.outcome == 'success' }}
-        timeout-minutes: 25
+        timeout-minutes: 40
         run: |
           set -o pipefail
           xcodebuild -project app/Morrow.xcodeproj -scheme Morrow -configuration Release \
@@ -103,6 +103,12 @@ jobs:
             for i in 1 2; do sleep 6; xcrun simctl io "$PHONE" screenshot "pictures/$NAME-$i.png"; done
             xcrun simctl spawn "$PHONE" launchctl list | grep "$ID" || { echo "It isn't running any more"; cat "pictures/$NAME.txt"; crashes; exit 1; }
           }
+          once() { # the same, with one picture when everything has come to rest
+            NAME=$1; shift
+            xcrun simctl launch --terminate-running-process --stdout="$PWD/pictures/$NAME.txt" --stderr="$PWD/pictures/$NAME.txt" "$PHONE" "$ID" "$@"
+            sleep "${WAIT:-9}"; xcrun simctl io "$PHONE" screenshot "pictures/$NAME.png"
+            xcrun simctl spawn "$PHONE" launchctl list | grep "$ID" || { echo "It isn't running any more"; cat "pictures/$NAME.txt"; crashes; exit 1; }
+          }
           # As it is for a player: it begins, is closed, goes on from there, and its light is that of the clock
           show begins; sleep 3; xcrun simctl terminate "$PHONE" "$ID"; grep -qx 'began' pictures/begins.txt
           show goes-on; grep -qE '^went on after [0-9]+ seconds' pictures/goes-on.txt; grep -hE 'LOST|not saved|no sound' pictures/begins.txt pictures/goes-on.txt && exit 1
@@ -112,11 +118,17 @@ jobs:
           show give -do give
           show drinks -do fruit,wind
           show words -words -do fruit
-          for p in who days family elsewhere settings; do show "page-$p" -page "$p"; done
-          show page-dusk -hour 0.5 -page who
+          # The pages in the ground, from the top and further down
+          for p in who days family elsewhere settings; do once "page-$p" -as family -page "$p"; once "page-$p-deep" -as family -page "$p" -deep 560; done
+          once page-who-deeper -as family -page who -deep 1100; once page-days-end -as family -page days -deep 9000
+          once page-alone -page family; once page-dusk -hour 0.5 -as known -page who; once page-night -hour 1 -page days
+          # The hand when somebody needs help, the beginning, and the goodbyes
+          once help-starving -as starving -do give; once help-freezing -hour 1 -as freezing -do give
+          once egg -as egg; WAIT=14 once egg-held -as egg -do hold; once egg-ripe -as ripe; once egg-knocks -as ripe -do knock; WAIT=12 once naming -as known -do name
+          once old -as old; once evening -hour 0.5 -as evening; once gone -as gone; once early -hour 0.5 -as early
           # As somebody sees it who needs large letters and strong contrast
           xcrun simctl ui "$PHONE" content_size accessibility-large; xcrun simctl ui "$PHONE" increase_contrast enabled
-          show large; show large-who -page who
+          show large; once large-who -as known -page who; once large-settings -page settings; once large-give -do give; once large-gone -as gone
           xcrun simctl ui "$PHONE" content_size large; xcrun simctl ui "$PHONE" increase_contrast disabled
           xcrun simctl terminate "$PHONE" "$ID"; xcrun simctl io "$PHONE" screenshot pictures/icon.png
       - uses: actions/upload-artifact@v4

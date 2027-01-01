@@ -65,10 +65,10 @@
  },
  "heard": { "Action_Call": "has heard you", "Action_RaiseHand": "looks at your hand", "Action_Praise": "has understood every word" },
  "become": {
-  "Trait_Curiosity": ["Watches new things from a way off until it is sure of them.", "Goes up to new things before you have put them down."],
-  "Trait_Trustfulness": ["Keeps its distance at first, and chooses its friends with care.", "Comes up to anyone, and falls asleep where it likes."],
-  "Trait_MuscleStrength": ["Slides off most things it climbs.", "Pulls itself up onto things it used to slide off."],
-  "Trait_CoatThickness": ["Wears its summer coat.", "Looks rounder than it is. That is the coat."]
+  "Trait_Curiosity": ["It looks first, for a long time, and then it goes.", "It runs first and looks later."],
+  "Trait_Trustfulness": ["It keeps its distance at first, and chooses its friends with care.", "It comes when you call. Then it acts as if it had been going there anyway."],
+  "Trait_MuscleStrength": ["It slides off most things it climbs.", "It is strong, for somebody you could lose in the grass."],
+  "Trait_CoatThickness": ["It wears its summer coat.", "It looks rounder than it is. That is the coat."]
  },
  "days": {
   "Hatched": "Came out of its egg, looked at you, and sat down.",
@@ -93,11 +93,11 @@
   "LifeStage_Elder": "very old"
  },
  "words": {
-  "call": "Call", "touch": "Touch", "letGo": "Let go", "hand": "Hand", "praise": "Praise", "give": "Give", "back": "Keep it", "left": "Left", "right": "Right", "nearer": "Nearer", "farther": "Farther",
-  "fruit": "Fruit", "cheese": "Cheese", "ball": "Ball", "blanket": "Blanket", "brush": "Brush", "medicine": "Medicine", "broth": "Broth", "dressing": "Bandage", "warmth": "Hold close"
+  "call": "Call", "touch": "Touch", "letGo": "Let go", "hand": "Hand", "praise": "Praise", "give": "Give", "back": "Back", "hold": "Hold it", "knock": "Knock", "nameIt": "Name it", "days": "Its days", "leave": "Leave", "left": "Left", "right": "Right", "nearer": "Nearer", "farther": "Farther",
+  "fruit": "Apple", "cheese": "Cheese", "ball": "Ball", "blanket": "Blanket", "brush": "Brush", "medicine": "Medicine", "broth": "Broth", "dressing": "Bandage", "warmth": "Hold it"
  },
  "aloud": {
-  "call": "Call it", "touch": "Touch it, and keep your hand there", "letGo": "Take your hand away", "hand": "Raise a hand, and wait what it does", "praise": "Tell it how good that was", "give": "See what there is to give", "back": "Keep it, and close your hand",
+  "call": "Call it", "touch": "Touch it, and keep your hand there", "letGo": "Take your hand away", "hand": "Raise a hand, and wait what it does", "praise": "Tell it how good that was", "give": "See what there is to give", "back": "Keep it, and close your hand", "hold": "Hold the egg, and keep your hand there", "knock": "Knock back", "nameIt": "Give it a name", "days": "See its days", "leave": "Take leave",
   "left": "Look to the left", "right": "Look to the right", "nearer": "Come nearer", "farther": "Step back", "ball": "Roll the ball to it"
  }
 }

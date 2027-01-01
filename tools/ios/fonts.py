@@ -16,7 +16,7 @@ from fontTools.varLib import instancer
 
 TO = Path(__file__).resolve().parents[2] / "app" / "Morrow" / "Fonts"
 # Name, weight, optical size: what somebody is called, what is said of it, the words to touch, and the title of a page
-CUTS = (("BeastsName", 560, 14), ("BeastsLine", 330, 14), ("BeastsWord", 430, 14), ("BeastsTitle", 380, 96))
+CUTS = (("BeastsName", 560, 14), ("BeastsLine", 330, 14), ("BeastsWord", 430, 14), ("BeastsTitle", 420, 14))
 
 
 def main():
