@@ -228,6 +228,8 @@ def starting(h: Handle, rules: Rules, second: int) -> None:
             home = t["HomeKind"][t["PartOfHome"][h.place_of(me)]]
             line = line_of(rules, species, home, lambda what: h.chance(me, what))
             genome = founders_genome(species, lambda *about: h.chance(me, "founder", *about), line)
+            if line:
+                h.write("Lineage", me, {**lineage, "ofLine": line["@name"]})
         else:  # a child was given all of it as its homes agreed, and nothing is drawn
             genome = inherited(h.singleton("Pairings"), t["Identity"][me])
             if genome is None:

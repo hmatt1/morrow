@@ -34,6 +34,11 @@ life:signer a owl:ObjectProperty ;
     rdfs:range life:Someone ;
     rdfs:comment "Who gave that sign. An impression without one is what is expected of answering it whoever gives it." .
 
+life:firstAfter a owl:ObjectProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:Intent life:Activity ) ] ;
+    rdfs:range life:Event ;
+    rdfs:comment "What its doer does this first after, if that is something customs grow from. Missing when there was nothing of the kind, and when it is an answer to a sign." .
+
 # =============================================================================
 # What it does, as records
 # =============================================================================
@@ -432,6 +437,34 @@ life:known a owl:DatatypeProperty ;
     rdfs:range xsd:double ;
     life:unit life:Level ; life:moreMeans "there is less to find out" ;
     rdfs:comment "How well it knew it when it last had to do with it. That has faded since." .
+
+life:Customs a owl:Class ;
+    rdfs:subClassOf life:Component ;
+    life:ownedBy life:Creature ;
+    rdfs:comment "What it has got into the way of doing first after something else. Nobody is born with any, so each has its own." .
+
+life:customs a owl:ObjectProperty ;
+    life:storedAs "OwnEntity" ;
+    life:identifiedBy ( life:after life:action ) ;
+    life:untilEnded true ;
+    rdfs:domain life:Customs ;
+    rdfs:range life:Custom ;
+    rdfs:comment "One for each thing it has done first after each of them. One that is hardly left any more is dropped." .
+
+life:Custom a owl:Class ;
+    rdfs:subClassOf life:Record ;
+    rdfs:comment "How much a creature is in the way of doing one thing first after another." .
+
+life:after a owl:ObjectProperty ;
+    rdfs:domain life:Custom ;
+    rdfs:range life:Event ;
+    rdfs:comment "What it comes after." .
+
+life:customLevel a owl:DatatypeProperty ;
+    rdfs:domain life:Custom ;
+    rdfs:range xsd:double ;
+    life:unit life:Level ; life:moreMeans "it does that first nearly every time" ;
+    rdfs:comment "How much of a custom that is. It only changes as something is done first after that again: this or something else." .
 
 life:Weariness a owl:Class ;
     rdfs:subClassOf life:Component ;

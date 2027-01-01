@@ -628,28 +628,28 @@
     },
 
     {
-      "@id": "life:Happening_Gusts", "@type": "HappeningDefinition",
+      "@id": "life:Happening_Gusts", "@type": "HappeningDefinition", "breedsCustoms": true,
       "summary": "Some minutes of strong wind, every few hours, wherever the wind comes freely.",
       "onlyWhen": [{ "quantity": "life:State_Windswept", "atLeast": 0.05 }],
       "chancePerHour": 0.5, "shortestSeconds": 300, "longestSeconds": 1200, "reaches": "Place",
       "emits": [{ "signal": "life:Signal_Gust", "level": 0.8, "to": "Everyone", "scaledBy": [{ "quantity": "life:State_Windswept" }] }]
     },
     {
-      "@id": "life:Happening_LightsComeOut", "@type": "HappeningDefinition",
+      "@id": "life:Happening_LightsComeOut", "@type": "HappeningDefinition", "breedsCustoms": true,
       "summary": "When it gets dark the lights come out of the flowers, for up to an hour at a time, and go to whoever is there.",
       "onlyWhen": [{ "quantity": "life:State_Lanterns", "atLeast": 0.05 }, { "quantity": "life:Signal_Daylight", "below": 0.35 }],
       "chancePerHour": 0.7, "shortestSeconds": 900, "longestSeconds": 3600, "reaches": "Place",
       "emits": [{ "signal": "life:Signal_Fireflies", "level": 0.8, "to": "Everyone" }]
     },
     {
-      "@id": "life:Happening_ThirdVoice", "@type": "HappeningDefinition",
+      "@id": "life:Happening_ThirdVoice", "@type": "HappeningDefinition", "breedsCustoms": true,
       "summary": "Now and then a voice comes up the canyon that isn't an echo, and nobody knows whose it is.",
       "onlyWhen": [{ "quantity": "life:State_Echoing", "atLeast": 0.05 }],
       "chancePerHour": 0.1, "shortestSeconds": 5, "longestSeconds": 30, "reaches": "Place",
       "emits": [{ "signal": "life:Signal_Echo", "level": 0.8, "to": "Everyone" }]
     },
     {
-      "@id": "life:Happening_SkyLights", "@type": "HappeningDefinition",
+      "@id": "life:Happening_SkyLights", "@type": "HappeningDefinition", "breedsCustoms": true,
       "summary": "On some nights the sky itself moves, for up to two hours. Only some countries are dark and wide enough to see it: in the snow it is green lights, and over the desert the stars bend down.",
       "onlyWhen": [{ "quantity": "life:Signal_Daylight", "below": 0.1 }],
       "chancePerHour": 0.1, "shortestSeconds": 1800, "longestSeconds": 7200, "reaches": "World",
@@ -670,7 +670,7 @@
       "emits": [{ "signal": "life:Signal_Heat", "level": 0.5, "to": "Everyone" }]
     },
     {
-      "@id": "life:Happening_AfternoonRain", "@type": "HappeningDefinition",
+      "@id": "life:Happening_AfternoonRain", "@type": "HappeningDefinition", "breedsCustoms": true,
       "summary": "On most afternoons a warm rain comes down on the steps, here and then there, and is over within the hour or so.",
       "onlyWhen": [
         { "quantity": "life:State_Cloudburst", "atLeast": 0.05 }, { "quantity": "life:State_Water", "atLeast": 0.05 }, { "quantity": "life:Signal_HeatOfDay", "atLeast": 0.9 }
@@ -679,7 +679,7 @@
       "emits": [{ "signal": "life:Signal_WarmRain", "level": 0.8, "to": "Everyone" }]
     },
     {
-      "@id": "life:Happening_DesertRain", "@type": "HappeningDefinition",
+      "@id": "life:Happening_DesertRain", "@type": "HappeningDefinition", "breedsCustoms": true,
       "summary": "About once a week a short warm rain falls on the sand.",
       "onlyWhen": [{ "quantity": "life:State_SleepingSeeds", "atLeast": 0.05 }],
       "chancePerHour": 0.006, "shortestSeconds": 600, "longestSeconds": 1800, "reaches": "Place",
@@ -695,7 +695,7 @@
       "makes": [{ "madeKind": "life:ThingKind_DesertFlower", "goesTo": "Place", "at": "Start", "howMany": 3 }]
     },
     {
-      "@id": "life:Happening_CloudRises", "@type": "HappeningDefinition",
+      "@id": "life:Happening_CloudRises", "@type": "HappeningDefinition", "breedsCustoms": true,
       "summary": "The clouds rise for up to an hour, about twice a day. Most countries lie below them and notice nothing.",
       "chancePerHour": 0.1, "shortestSeconds": 600, "longestSeconds": 3600, "reaches": "World",
       "emits": [{ "signal": "life:Signal_Cloud", "level": 0.9, "to": "Places" }]
@@ -791,7 +791,7 @@
       "summary": "It sits where it can see a long way, and looks out over its country.",
       "performedBy": "Creature", "placeNeedsAffordance": "life:Affordance_Lookout", "shortestSeconds": 60, "longestSeconds": 900,
       "emits": [{ "signal": "life:Signal_Novelty", "level": 0.1, "to": "Doer" }],
-      "appeal": [{ "weight": 0.3 }]
+      "appeal": [{ "weight": 2.5, "scaledBy": [{ "quantity": "life:Gene_Sociability", "inverted": true }, { "quantity": "life:Gene_Sociability", "inverted": true }, { "quantity": "life:Gene_Sociability", "inverted": true }, { "quantity": "life:Gene_Sociability", "inverted": true }] }, { "weight": 0.3 }]
     },
     {
       "@id": "life:Action_Scramble", "@type": "ActionDefinition",
@@ -803,7 +803,7 @@
       ],
       "onlyWhen": [{ "quantity": "life:Trait_MuscleStrength", "atLeast": 0.15 }],
       "emits": [{ "signal": "life:Signal_Exertion", "level": 0.5, "to": "Doer" }, { "signal": "life:Signal_Balancing", "level": 0.6, "to": "Doer" }],
-      "appeal": [{ "weight": 0.3, "scaledBy": [{ "quantity": "life:State_Energy" }, { "quantity": "life:Trait_Curiosity" }] }],
+      "appeal": [{ "weight": 2.5, "scaledBy": [{ "quantity": "life:Gene_Nimbleness", "curve": "Steep" }, { "quantity": "life:Gene_Nimbleness", "curve": "Steep" }] }, { "weight": 0.3, "scaledBy": [{ "quantity": "life:State_Energy" }, { "quantity": "life:Trait_Curiosity" }] }],
       "hopes": [{ "seeks": "life:Dimension_Fun" }]
     },
     {
@@ -839,7 +839,7 @@
       "performedBy": "Creature", "shortestSeconds": 300, "longestSeconds": 1800,
       "onlyWhen": [{ "anyOf": [{ "quantity": "life:Signal_Sunshaft", "atLeast": 0.2 }, { "quantity": "life:Signal_Heat", "atLeast": 0.2 }] }],
       "emits": [{ "signal": "life:Signal_Cover", "level": 0.2, "to": "Doer" }],
-      "appeal": [{ "weight": 0.5 }, { "weight": 0.5, "scaledBy": [{ "quantity": "life:State_Warmth", "inverted": true }] }]
+      "appeal": [{ "weight": 2.5, "scaledBy": [{ "quantity": "life:Gene_SweetTooth", "curve": "Steep" }, { "quantity": "life:Gene_SweetTooth", "curve": "Steep" }] }, { "weight": 0.5 }, { "weight": 0.5, "scaledBy": [{ "quantity": "life:State_Warmth", "inverted": true }] }]
     },
     {
       "@id": "life:Action_BatheInRain", "@type": "ActionDefinition",
@@ -847,7 +847,7 @@
       "performedBy": "Creature", "shortestSeconds": 60, "longestSeconds": 600, "effort": 0.1,
       "onlyWhen": [{ "quantity": "life:Signal_WarmRain", "atLeast": 0.2 }],
       "emits": [{ "signal": "life:Signal_Exertion", "level": 0.4, "to": "Doer" }, { "signal": "life:Signal_Novelty", "level": 0.4, "to": "Doer" }],
-      "appeal": [{ "weight": 1, "scaledBy": [{ "quantity": "life:Trait_Curiosity", "curve": "Steep" }] }],
+      "appeal": [{ "weight": 2, "scaledBy": [{ "quantity": "life:Gene_Webbing", "curve": "Steep" }] }, { "weight": 1, "scaledBy": [{ "quantity": "life:Trait_Curiosity", "curve": "Steep" }] }],
       "hopes": [{ "seeks": "life:Dimension_Fun" }]
     },
     {

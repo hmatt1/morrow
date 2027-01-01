@@ -101,14 +101,7 @@
     "PlaceKind_MeadowEdge": "at the edge",
     "PlaceKind_CloudPool": "by the blue pool"
   },
-  "parts": [
-    [5, "At night"],
-    [11, "In the morning"],
-    [14, "At noon"],
-    [18, "In the afternoon"],
-    [22, "In the evening"],
-    [24, "At night"]
-  ],
+  "parts": [[5, "At night"], [11, "In the morning"], [14, "At noon"], [18, "In the afternoon"], [22, "In the evening"], [24, "At night"]],
   "weight": {
     "Action_BringForComfort": 1.5,
     "Action_PromiseEachOther": 2,
@@ -262,10 +255,7 @@
       "{pet} takes {thing} and brings it to {other}.",
       "{pet} drags {thing} all the way to {other} and puts it down. It looks up."
     ],
-    "Action_Romp": [
-      "{pet} and {other} chase each other. It isn't clear who started.",
-      "{pet} and {other} romp about {where}."
-    ],
+    "Action_Romp": ["{pet} and {other} chase each other. It isn't clear who started.", "{pet} and {other} romp about {where}."],
     "Action_ChaseTogether": ["{pet} and {other} are after {thing}, both of them, in all directions."],
     "Action_Race": ["{pet} and {other} race to the end and back."],
     "Action_PromiseEachOther": ["{pet} and {other} lie down side by side and stay so for a long time."],
@@ -297,10 +287,7 @@
       "{thing}, and somewhere in it {pet}.",
       "{who} put {thing} around {pet}. It holds the corner with one foot."
     ],
-    "Action_GiveMedicine": [
-      "{who} give {pet} medicine. It won't forget that.",
-      "Medicine. {pet} makes a face with all of its body."
-    ],
+    "Action_GiveMedicine": ["{who} give {pet} medicine. It won't forget that.", "Medicine. {pet} makes a face with all of its body."],
     "Action_BrushCoat": ["{who} brush {pet}. It leans into it."],
     "Action_PlayCatch": [
       "{who} roll {thing}, and {pet} is after it.",
@@ -310,10 +297,7 @@
       "{thing} is fast today. {pet} is faster, twice."
     ],
     "Action_RaiseHand": ["{who} raise a hand."],
-    "Action_Praise": [
-      "{who} tell {pet} how good that was.",
-      "{who} say something nice. {pet} sits up a little straighter."
-    ],
+    "Action_Praise": ["{who} tell {pet} how good that was.", "{who} say something nice. {pet} sits up a little straighter."],
     "Action_HoldClose": ["{who} hold {pet} close until it is warm."],
     "Action_DressWounds": ["{who} clean its wounds and dress them. {pet} holds still."],
     "Action_CallRace": ["{who} call a race."],
@@ -399,10 +383,7 @@
       "{other} call. {pet} was on its way anyway.",
       "{pet} hears that it is meant, and comes running."
     ],
-    "Action_TurnItsHead": [
-      "{other} call. {pet} turns its head. That has to do.",
-      "{pet} has heard {other}. It says so with one ear."
-    ],
+    "Action_TurnItsHead": ["{other} call. {pet} turns its head. That has to do.", "{pet} has heard {other}. It says so with one ear."],
     "Action_Call": ["{who} call {pet}."],
     "Action_CallTheWind": ["{who} ask for wind, and there it is."],
     "Action_CallAWave": ["{who} ask for the sea. It sends one wave."],
@@ -433,13 +414,13 @@
     ]
   },
   "did before": {
-    "Action_BuildNest": ["The old nest has blown away. {pet} makes another.", "{pet} builds a nest again. It is getting better at the corners."]
+    "Action_BuildNest": [
+      "The old nest has blown away. {pet} makes another.",
+      "{pet} builds a nest again. It is getting better at the corners."
+    ]
   },
   "missed": {
-    "Action_ChaseOff": [
-      "{pet} goes back for {thing}. There is no {thing_bare}.",
-      "{pet} waits for {thing}. It waits quite a while."
-    ],
+    "Action_ChaseOff": ["{pet} goes back for {thing}. There is no {thing_bare}.", "{pet} waits for {thing}. It waits quite a while."],
     "Action_Investigate": ["{pet} looks for {thing} where it was. It isn't.", "{pet} stands where {thing} used to be."],
     "any": [
       "{pet} had something in mind. It didn't come to that.",
@@ -457,11 +438,7 @@
   },
   "felt": {
     "State_Stress": {
-      "down": [
-        "After a while it isn't so small any more.",
-        "It lets go, one foot after the other.",
-        "Then it breathes out."
-      ],
+      "down": ["After a while it isn't so small any more.", "It lets go, one foot after the other.", "Then it breathes out."],
       "up": ["It makes itself small.", "It didn't like that at all."]
     },
     "State_Delight": {
@@ -495,18 +472,12 @@
   },
   "shows": {
     "State_Stress": ["{pet} makes itself small today.", "{pet} keeps its ears flat and its back to the wall."],
-    "State_Hunger": [
-      "{pet}'s belly has fallen in. It follows every hand.",
-      "{pet} looks at you, and then at where food comes from."
-    ],
+    "State_Hunger": ["{pet}'s belly has fallen in. It follows every hand.", "{pet} looks at you, and then at where food comes from."],
     "State_Longing": [
       "{pet} stretches itself tall and looks out to where somebody last went.",
       "{pet} sits where you can see far. It is looking for somebody."
     ],
-    "State_Sulking": [
-      "{pet} lies flat and looks the other way.",
-      "{pet} isn't speaking to anybody. It stays within reach, though."
-    ],
+    "State_Sulking": ["{pet} lies flat and looks the other way.", "{pet} isn't speaking to anybody. It stays within reach, though."],
     "State_Nausea": ["{pet}'s face is pale, and it wants nothing to eat."],
     "State_Delight": ["{pet} wiggles all over, for hours."],
     "State_Injury": ["{pet} limps, and licks the same spot again and again."]
@@ -535,14 +506,8 @@
     "Happening_SeedsFall": ["Seeds have come down {where}.", "Something small falls down {where}. Seeds."],
     "Happening_SeaLeavesFood": ["The sea has gone, and has left something behind.", "The sea went out and forgot some mussels."],
     "Happening_ThornFruitRipens": ["A red fruit has let go of its thorns."],
-    "Happening_BirdsCome": [
-      "Small birds hop about {where}, and every one of them is busy.",
-      "Two birds. They talk about {pet}."
-    ],
-    "Happening_CrabsCome": [
-      "Crabs go by, sideways, as if that were the front.",
-      "Small crabs have come to see what the sea has left."
-    ],
+    "Happening_BirdsCome": ["Small birds hop about {where}, and every one of them is busy.", "Two birds. They talk about {pet}."],
+    "Happening_CrabsCome": ["Crabs go by, sideways, as if that were the front.", "Small crabs have come to see what the sea has left."],
     "Happening_LizardsCome": ["There is a twig {where}. The twig blinks.", "A lizard lies in the sun and is a twig."],
     "Happening_Gusts": [
       "Wind. Everything that isn't heavy is somewhere else now.",
@@ -554,10 +519,7 @@
       "Small lights go round {pet}, once each.",
       "It got dark, and then it didn't quite."
     ],
-    "Happening_ThirdVoice": [
-      "A voice comes up the canyon. It was nobody here.",
-      "Somebody down there has answered. Nobody had asked."
-    ],
+    "Happening_ThirdVoice": ["A voice comes up the canyon. It was nobody here.", "Somebody down there has answered. Nobody had asked."],
     "Happening_SkyLights": [
       "At night the sky moves.",
       "The sky is up late too, and dances.",
@@ -569,10 +531,7 @@
     ],
     "Happening_StoneWarms": ["One of the stones is warm today. {pet} knows which.", "It is warm from below."],
     "Happening_AfternoonRain": ["The afternoon rain is here, and it is warm.", "It rains on this step, and not on that one."],
-    "Happening_DesertRain": [
-      "It rains in the desert. That happens.",
-      "Rain on the sand. For a while everything smells of stone."
-    ],
+    "Happening_DesertRain": ["It rains in the desert. That happens.", "Rain on the sand. For a while everything smells of stone."],
     "Happening_DesertBlooms": ["Where it was wet there are flowers now. They have until tomorrow.", "The sand has flowers."],
     "Happening_CloudRises": [
       "The clouds come up over the edge, and everything is gone. {pet} is still there.",
@@ -604,11 +563,7 @@
     "{pet} listened for steps today. There were none.",
     "{pet} looked out today. Nobody came."
   ],
-  "quiet": [
-    "A day like a stone in the sun.",
-    "Nothing happened, and {pet} was there for all of it.",
-    "{pet} is grass. Only grass."
-  ],
+  "quiet": ["A day like a stone in the sun.", "Nothing happened, and {pet} was there for all of it.", "{pet} is grass. Only grass."],
   "habits": {
     "slept_in": ["It always sleeps {where} now.", "{pet} sleeps {where}. That is settled."],
     "most": {
@@ -616,30 +571,63 @@
         "This week {pet} looked into things. All of them. Some several times.",
         "{pet} has gone over everything there is again. It is all still there."
       ],
-      "Action_Hop": ["It was a week of hopping."],
-      "Action_Push": ["It was the ball's week."],
-      "Action_ChaseOff": ["{pet} spent the week nearly catching something."],
-      "Action_SnuggleUp": ["This week {pet} was mostly to be found leaning on somebody."],
-      "Action_Hide": ["Who was looking for {pet} this week looked in the box."],
-      "Action_Wander": ["{pet} was everywhere this week, one place after the other."],
-      "Action_Paddle": ["{pet} hasn't been dry all week."],
-      "Action_Climb": ["Most of this week {pet} saw from above."],
+      "Action_Hop": [
+        "It was a week of hopping.",
+        "{pet} hardly had a foot on the ground this week.",
+        "Wherever {pet} went this week, it hopped there."
+      ],
+      "Action_Push": [
+        "It was the ball's week.",
+        "{pet} and the ball had a lot to settle this week.",
+        "The ball has been everywhere this week, and {pet} always right behind it."
+      ],
+      "Action_ChaseOff": [
+        "{pet} spent the week nearly catching something.",
+        "Everything small and quick has had {pet} behind it this week."
+      ],
+      "Action_SnuggleUp": [
+        "This week {pet} was mostly to be found leaning on somebody.",
+        "{pet} wanted to be next to somebody this week, and was."
+      ],
+      "Action_Hide": [
+        "Who was looking for {pet} this week didn't find it at once.",
+        "This week {pet} mostly wasn't there. It was, but in something."
+      ],
+      "Action_Wander": [
+        "{pet} was everywhere this week, one place after the other.",
+        "{pet} has been on its way all week. It didn't say where."
+      ],
+      "Action_Paddle": ["{pet} hasn't been dry all week.", "Wherever there was water this week, {pet} stood in it."],
+      "Action_Climb": [
+        "Most of this week {pet} saw from above.",
+        "Whatever could be stood on this week, {pet} has stood on.",
+        "{pet} came down this week, but only to go up again."
+      ],
       "Action_Romp": ["It was a loud week."],
-      "Action_SeekShelter": ["This week {pet} stayed in."],
+      "Action_SeekShelter": ["This week {pet} stayed in.", "{pet} was mostly indoors this week, whatever the weather said."],
       "Action_LieAbout": [
         "It was a week of lying about.",
-        "This week {pet} mostly lay there. It seems to have been important."
+        "This week {pet} mostly lay there. It seems to have been important.",
+        "{pet} has had a slow week, and wouldn't have had any other."
       ],
-      "Action_LookOut": ["This week {pet} often sat where one sees who is coming."]
+      "Action_LookOut": ["This week {pet} often sat where one sees who is coming.", "{pet} has looked out a lot this week."],
+      "Action_Scramble": ["{pet} went up everything this week that goes up.", "It was a week on the walls."],
+      "Action_KeepWatch": [
+        "{pet} has kept an eye on all of it this week. Nothing got away.",
+        "This week {pet} sat and looked into the distance. The distance held still."
+      ],
+      "Action_Bask": ["{pet} has been warm all week, first from one side and then from the other."],
+      "Action_GoWithTheWind": ["{pet} let the wind decide this week."],
+      "Action_Glide": ["{pet} was seldom quite down this week."],
+      "Action_BatheInRain": ["{pet} hasn't missed any rain this week."],
+      "Action_CallOut": ["{pet} had a lot to talk over with the other side this week."],
+      "Action_Nap": ["{pet} slept this week in every place where one can also not sleep."]
     },
     "lots": {
       "ThingKind_Cheese": ["There is cheese everywhere. Nobody is in a hurry about it."],
       "ThingKind_Apple": ["The apples are piling up."]
     },
-    "moved": [
-      "It used to sleep {before}. Now it sleeps {where}.",
-      "{pet} has moved its bed, from {before_bare} to {bare}."
-    ]
+    "moved": ["It used to sleep {before}. Now it sleeps {where}.", "{pet} has moved its bed, from {before_bare} to {bare}."]
   },
   "looking out": ["Action_LookOut"],
   "together": {
@@ -663,5 +651,164 @@
         "You raise a hand. {pet} knows what that is for."
       ]
     }
+  },
+  "does": {
+    "Action_Hop": "hops about",
+    "Action_Investigate": "goes and looks at {thing}",
+    "Action_Wander": "goes off somewhere",
+    "Action_Hide": "goes into {thing}",
+    "Action_Push": "pushes {thing} about",
+    "Action_Climb": "climbs onto {thing}",
+    "Action_Glide": "jumps off {thing} and stays up",
+    "Action_Soar": "goes up into the air",
+    "Action_ChaseOff": "goes after {thing}",
+    "Action_Paddle": "gets its feet wet",
+    "Action_BuildNest": "builds a nest",
+    "Action_SeekShelter": "goes in under something",
+    "Action_SnuggleUp": "comes and leans on somebody",
+    "Action_BringForComfort": "fetches {thing} and brings it",
+    "Action_Romp": "starts to romp",
+    "Action_LieAbout": "lies down and looks at it all",
+    "Action_Nap": "nods off again",
+    "Action_LookOut": "sits down and looks out",
+    "Action_KeepWatch": "looks whether the country is still there",
+    "Action_Scramble": "goes up where there is no way up",
+    "Action_GoWithTheWind": "lets the wind take it along",
+    "Action_CallOut": "says something to the other side",
+    "Action_AnswerTheSky": "talks to the sky",
+    "Action_Bask": "goes to where it is warm",
+    "Action_BatheInRain": "stands out in the rain on purpose",
+    "Action_GreetTheGiant": "says hello to the big one in the cloud",
+    "Action_KeepAway": "moves a little further off",
+    "Action_RunToMeet": "runs to meet whoever it is",
+    "Action_Sleep": "goes back to sleep",
+    "Action_Tumble": "rolls over head first",
+    "Action_Eat": "eats {thing}",
+    "Action_SpoonFeed": "broth",
+    "Action_Feed": "something to eat",
+    "Action_Cuddle": "being held",
+    "Action_WrapUp": "the blanket",
+    "Action_PlayCatch": "the ball",
+    "Action_BrushCoat": "the brush",
+    "Action_Call": "its name, called",
+    "Action_Praise": "a kind word",
+    "Action_RaiseHand": "a raised hand"
+  },
+  "marks": {
+    "morning": {
+      "after": ["Action_Sleep"],
+      "atLeast": 6,
+      "share": 0.6,
+      "says": [
+        "The first thing {pet} does when it wakes up: it {does}.",
+        "{pet} wakes up, and then it {does}. Everything else comes after."
+      ],
+      "changed": ["Waking up is different now. {pet} {does} first."],
+      "again": ["{pet} wakes up and {does}, as always.", "{pet} wakes up. First it {does}, and then it sees."]
+    },
+    "thunder": {
+      "after": ["Happening_Thunder"],
+      "atLeast": 3,
+      "share": 0.6,
+      "says": ["When it thunders, {pet} {does}. One can rely on that.", "{pet} has worked out what to do about thunder: it {does}."],
+      "changed": ["About thunder {pet} has changed its mind. Now it {does}."],
+      "again": ["Thunder, and {pet} {does}. That is how it is done."]
+    },
+    "rain": {
+      "after": ["Happening_Rain", "Happening_AfternoonRain", "Happening_DesertRain"],
+      "atLeast": 4,
+      "share": 0.6,
+      "says": ["With the first drops {pet} {does}. It has always been like that.", "It only has to start raining, and {pet} {does}."],
+      "changed": ["Rain used to be something else. Now {pet} {does} when it comes."],
+      "again": ["The first drops. {pet} {does}, of course."]
+    },
+    "wind": {
+      "after": ["Happening_Gusts"],
+      "atLeast": 6,
+      "share": 0.6,
+      "says": ["When the wind gets up, {pet} {does}."],
+      "changed": ["When the wind gets up, {pet} {does} now."],
+      "again": ["Wind, and {pet} {does}. It hadn't waited for anything else."]
+    },
+    "hello": {
+      "after": ["you"],
+      "atLeast": 8,
+      "share": 0.55,
+      "says": [
+        "When you come, the first thing is {does}. That is how it goes here.",
+        "First {does}, then everything else: that is how the two of you do it."
+      ],
+      "changed": ["It used to begin with something else when you came. Now the first thing is {does}."]
+    },
+    "hour": {
+      "events": ["Action_LookOut"],
+      "atLeast": 10,
+      "share": 0.45,
+      "says": [
+        "There is an hour when {pet} can be found {where}, looking out: {part}.",
+        "{part}, {pet} sits {where} and looks out. It has its times."
+      ],
+      "changed": ["{pet} looks out {where} now, and {part}. That wasn't always so."]
+    },
+    "food": {
+      "events": ["Action_Eat", "Action_Feed"],
+      "gladder": "State_Delight",
+      "atLeast": 3,
+      "share": 0.06,
+      "says": [
+        "{pet} eats {other_thing} because it is there. For {thing} it gets up.",
+        "Of everything there is to eat {pet} is for {thing}. About {other_thing} it is polite."
+      ],
+      "changed": ["Lately it has to be {thing}."]
+    },
+    "held": {
+      "after": ["Action_Cuddle"],
+      "atLeast": 6,
+      "share": 0.5,
+      "says": [
+        "When it has been held, {pet} {does}. It seems to belong to it.",
+        "You let go of {pet}, and it {does}. It is so every time."
+      ],
+      "changed": ["After being held {pet} {does} now. It used to be something else."],
+      "again": ["You put {pet} down. It {does}, as it does then."]
+    },
+    "fed": {
+      "after": ["Action_SpoonFeed"],
+      "atLeast": 6,
+      "share": 0.5,
+      "says": [
+        "After the broth {pet} {does}. One could set a clock by it.",
+        "The spoon is licked, and {pet} {does}. That is the order of things."
+      ],
+      "changed": ["After the broth {pet} {does} now. The order of things has changed."],
+      "again": ["Broth, and after it {pet} {does}. In that order."]
+    },
+    "played": {
+      "after": ["Action_PlayCatch"],
+      "atLeast": 6,
+      "share": 0.5,
+      "says": ["When the ball has been put away, {pet} {does}. Always."],
+      "changed": ["After playing {pet} {does} now."],
+      "again": ["The ball lies still, and {pet} {does}. That is part of it."]
+    },
+    "sky": {
+      "after": ["Happening_SkyLights", "Happening_LightsComeOut"],
+      "atLeast": 5,
+      "share": 0.6,
+      "says": ["When the lights come out, {pet} {does}. Every night."],
+      "changed": ["When the lights come out, {pet} {does} now."],
+      "again": ["The lights are out, and {pet} {does}."]
+    },
+    "cloud": {
+      "after": ["Happening_CloudRises", "Happening_ThirdVoice"],
+      "atLeast": 5,
+      "share": 0.6,
+      "says": ["There is something that comes up from below now and then. {pet} {does} when it does."],
+      "changed": ["When something comes up from below, {pet} {does} now."]
+    }
+  },
+  "since": {
+    "first week": ["It has done that since its first week.", "It was so from the beginning."],
+    "month": ["That began in {month}.", "It has been so since {month}."]
   }
 }

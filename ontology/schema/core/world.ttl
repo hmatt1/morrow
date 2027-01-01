@@ -80,7 +80,7 @@ life:participants a owl:ObjectProperty ;
     rdfs:comment "Who and what is involved." .
 
 life:action a owl:ObjectProperty ;
-    rdfs:domain [ a owl:Class ; owl:unionOf ( life:AfterEffect life:Intent life:Activity life:Act life:Trace ) ] ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:AfterEffect life:Intent life:Activity life:Act life:Trace life:Custom ) ] ;
     rdfs:range life:ActionDefinition ;
     rdfs:comment "The action it is about. An intent without one only wants to stop what its agent is doing. A trace has it when it is of an answer to a sign: that is what the credit goes to, also once the activity is over and forgotten." .
 

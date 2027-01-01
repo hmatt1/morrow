@@ -92,6 +92,8 @@ class Telling:
             "rulesVersion": t["Origin"][WORLD]["rulesVersion"] or 1,
         }
         t["Branch"][WORLD] = {"branch": t["Branch"][WORLD]["branch"] or "1", "run": t["Branch"][WORLD]["run"] or self.its_run()}
+        # A happening has who takes part in it, also when that is nobody.
+        t["HappeningsUnderWay"][WORLD] = {serial: {"participants": {}, **one} for serial, one in t["HappeningsUnderWay"][WORLD].items()}
         serials = [len(self.told), *serials_in(world)]
         t["Clock"][WORLD] = {"lastBoundary": None, "localOffset": t["Clock"][WORLD]["localOffset"] or 0, "nextSerial": max(serials) + 1}
         life = Life(world, self.rules)

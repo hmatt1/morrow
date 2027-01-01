@@ -61,6 +61,7 @@ life:Lineage a owl:Class ;
     rdfs:subClassOf life:Component ;
     life:ownedBy life:Creature , life:Outsider ;
     life:writeOnce true ;
+    life:writersBecause "Whoever brings somebody says where they come from, and Starting adds the line of a founder as it draws that." ;
     rdfs:comment "Where somebody comes from. Of a pet that lives here all of it is known. Of anybody else a part can be missing, and be filled in once it is learned. What was learned first stays, also when it is disputed later." .
 
 life:geneticOrigin a owl:DatatypeProperty ;
@@ -74,6 +75,12 @@ life:disputed a owl:DatatypeProperty ;
     rdfs:domain [ a owl:Class ; owl:unionOf ( life:Lineage life:ToldLineage ) ] ;
     rdfs:range xsd:boolean ;
     rdfs:comment "That two histories have told different things about where it comes from. Missing until that happens, and never taken back, whatever is told later. It is told along with the lineage. From then on its ancestry counts as unknown, its genetic origin too, in whatever generation it is of somebody." .
+
+life:ofLine a owl:ObjectProperty ;
+    life:optional true ;
+    rdfs:domain life:Lineage ;
+    rdfs:range life:LineDefinition ;
+    rdfs:comment "Which line a founder is of, for whoever shows or tells where it comes from. No rule goes by it. Missing of whoever has parents, of one that is of no line, and when it isn't known here." .
 
 life:descent a owl:ObjectProperty ;
     life:storedAs "Whole" ;
