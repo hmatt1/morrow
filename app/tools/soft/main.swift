@@ -68,13 +68,13 @@ guard arguments.count > 2 else { say("soft <scenes.json> <folder>"); exit(2) }
 
 /// A country as it lives, with somebody who stands in: what app/tools/lives.mjs says step by step.
 struct Lives: Decodable {
-    struct Step: Decodable { let place, action, name: String?, signs: [String]?, hour, happen, seconds: Double? }
+    struct Step: Decodable { let place, action, name: String?, signs: [String]?, hour, happen, seconds: Double?, hear: [String: Double]? }
     let country: String, steps: [Step]
     @MainActor func draw(_ save: (CGImage, String) throws -> Void) throws {
         let load = Load(country), renderer = try Renderer(); try renderer.go(to: load); let life = StandIn(now: 1_800_000_000); var seen = life.seen, scene = Encounter(World(load.place, hour: steps.first?.hour ?? 0), seen), n = 100; scene.grow(by: life); let bodies = Bodies()
         for s in steps {
             var b = seen.beings[0]; if let p = s.place { b.place = p }; if let g = s.signs { b.signs = g }; n += 1; if s.place != nil || s.action != nil { b.activity = s.action.map { Activity(id: n, action: $0, doer: b.id, began: seen.now, ends: seen.now + 9999) } }
-            seen.beings[0] = b; if let h = s.hour { scene.world.wantedHour = h }; scene.tell(seen); if let w = s.happen { _ = scene.act(.happen(w), now: seen.now) }
+            seen.beings[0] = b; if let h = s.hour { scene.world.wantedHour = h }; scene.tell(seen); for (n, l) in s.hear ?? [:] { scene.world.hear(n, l) }; if let w = s.happen { _ = scene.act(.happen(w), now: seen.now) }
             for _ in 0..<Int((s.seconds ?? 0) * 60) { scene.step(1 / 60) }
             if let name = s.name { try save(renderer.image(scene.picture(1179.0 / 2556), try bodies.things(scene.parts, renderer.creatures), width: 1179, height: 2556), name) }
         }

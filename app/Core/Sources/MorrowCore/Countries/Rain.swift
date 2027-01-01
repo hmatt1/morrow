@@ -87,15 +87,22 @@ struct Rain: Scenery {
         still = here.mapValues { $0.map { l in F4(Float(l[0]), l.count > 1 ? Float(l[1]) : 0, l.count > 2 ? Float(l[2]) : 0, l.count > 3 ? Float(l[3]) : 0) } }; if let r = here["rain"]?.first { hard = r[0]; go = r[1]; gray = r[2]; plane = r[3] }; rings.stand(here["rings"] ?? []); motes.stand(here["motes"] ?? [])
     }
 
-    var raining: Bool { left > 0 || said }
-    /// Life says that a warm rain falls here, or that it is over.
-    mutating func hear(_ signal: String, _ level: Double) { if signal == "Signal_WarmRain" { said = level > 0.05 } }
+    /// How hard any other rain falls, which comes from far and lasts for hours. Whether the last that fell was the warm one, and whether anybody has looked yet.
+    private var wet = 0.0, warm = false, begun = false
+    private var much: Double { left > 0 || said ? 1 : wet }
+    var raining: Bool { much > 0 }
+    /// Life says that a warm rain falls here, or an ordinary one, or that it is over. It is never cold there, so none of it is snow. Whoever comes while it rains
+    /// finds it raining.
+    mutating func hear(_ signal: String, _ level: Double) {
+        switch signal { case "Signal_WarmRain": said = level > 0.05; case "Signal_Rain": wet = level > 0.05 ? clamp(level * 1.3, 0.4, 1) : 0; default: return }
+        if !begun { hard = much; go = raining ? 1 : 0; gray = go; warm = said }
+    }
     /// A short warm one comes down. Asked once more, it goes.
     mutating func happen(at p: V3, way: Double?, _ a: Around) { if left > 0 { left = 0 } else { left = 30; since = 0 } }
 
     mutating func step(_ a: Around) {
-        let dt = a.dt, e = 1 - exp(-dt * 1.6); left = max(0, left - dt); since = raining ? since + dt : 0; doing = a.doing; size = a.size
-        go = clamp(go + (raining ? dt / 4.2 : -dt / 6)); hard = clamp(hard + dt * (raining ? (since > 1.2 ? 0.5 : 0) : -0.35)); gray += ((raining ? 1 : 0) - gray) * (1 - exp(-dt * 0.8))
+        let dt = a.dt, e = 1 - exp(-dt * 1.6); begun = true; left = max(0, left - dt); since = raining ? since + dt : 0; if left > 0 || said { warm = true } else if wet > 0 || hard == 0 { warm = false }; let to = since > 1.2 ? much : min(hard, much); doing = a.doing; size = a.size
+        go = clamp(go + (raining ? dt / 4.2 : -dt / 6)); hard = hard < to ? min(to, hard + dt * 0.5) : max(to, hard - dt * 0.35); gray += ((raining ? 1 : 0) - gray) * (1 - exp(-dt * 0.8))
         fear += (smooth(0.3, 0.7, a.fear) - fear) * e; low += ((a.low > 0.45 || (a.cradle?.held ?? 0) > 0.5 ? 1 : 0) - low) * e; glad += ((a.fear > 0.3 ? 0 : max(a.glad, a.doing == "Action_Hop" ? 1 : 0)) - glad) * e
         let y = Steps.water(a.at.x, a.at.z); plane = abs(plane - y) < 0.02 ? y : toward(plane, y, 9, dt)
         nod(a); hop(a); fall(a); motes.step(a); rings.step(dt); touch(a)
@@ -155,7 +162,7 @@ struct Rain: Scenery {
     var mirrors: Double? { plane }
     func water(_ x: Double, _ z: Double) -> Double? { Steps.water(x, z) }
     /// What is worth a line of its own just now.
-    var news: String? { hard > 0.35 ? "Happening_AfternoonRain" : nil }
+    var news: String? { warm && hard > 0.35 ? "Happening_AfternoonRain" : nil }
 
     func tell(_ a: Around, _ c: Country, _ d: inout Setting.Drawn, _ f: inout Frame) {
         func color(_ n: String) -> F4 { row(c.color(n, a.hour), 1) }; let r = rings.list.map { F4($0) }, l = leaves.map { F4(Float($0.middle.x), Float($0.middle.z), Float($0.reach), Float($0.top.y - $0.size * 0.1)) }, late = smooth(0.6, 1, a.hour), e = smooth(0, 1, go)

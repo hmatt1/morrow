@@ -29,6 +29,12 @@ import Testing
         s.happen(at: .zero, way: nil, a); live(&s, 5, a); s.happen(at: .zero, way: nil, a); live(&s, 5, a); #expect(s.hard == 0); s.hear("Signal_WarmRain", 0.8); live(&s, 90, a); #expect(s.hard == 1); s.hear("Signal_Tide", 1); s.hear("Signal_WarmRain", 0); live(&s, 5, a); #expect(s.hard == 0)
     }
     /// A leaf for whoever fits under one, and while it rains that is where one lives. Whoever bathes stays out, and whoever is too large has none.
+    /// An ordinary rain, which comes from far: softer than the warm one, and nobody calls it that. The warm one can still be called into it, and goes again.
+    @Test func itHearsLife() {
+        let a = around(); var s = rain(); live(&s, 1, a); s.hear("Signal_Rain", 0.5); live(&s, 8, a); #expect(s.raining && abs(s.hard - 0.65) < 1e-9 && s.news == nil, "\(s.hard)"); s.happen(at: .zero, way: nil, a); live(&s, 4, a); #expect(s.hard == 1 && s.news != nil); s.happen(at: .zero, way: nil, a); live(&s, 4, a); #expect(abs(s.hard - 0.65) < 1e-9 && s.news == nil)
+        s.hear("Signal_Rain", 0); live(&s, 5, a); #expect(s.hard == 0 && !s.raining); s.hear("Signal_WarmRain", 0.8); live(&s, 5, a); #expect(s.news != nil); s.hear("Signal_WarmRain", 0); live(&s, 0.5, a); #expect(s.news != nil); live(&s, 4, a); #expect(s.hard == 0 && s.news == nil)
+        var there = rain(); there.hear("Signal_Rain", 1); #expect(there.hard == 1 && told(there, a).0.lists[2].count > 0)
+    }
     @Test func thereIsARoof() {
         var s = rain(); let a = around(); #expect(s.spot("PlaceKind_Terraces") == nil); s.happen(at: .zero, way: nil, a); live(&s, 6, a); let q = s.spot("PlaceKind_Terraces")!; #expect(s.dry(V3(q.x, 0.5, q.z)) && !s.dry(a.at)); #expect(s.spot("PlaceKind_BigLeaf")!.x == q.x)
         live(&s, 1, around { $0.doing = "Action_BatheInRain" }); #expect(s.spot("PlaceKind_Terraces") == nil); live(&s, 1, around { $0.size = 4 }); #expect(s.spot("PlaceKind_Terraces") == nil && s.roof(for: 4) == nil); #expect(s.roof(for: 0.5)!.top.y < s.roof(for: 2)!.top.y)

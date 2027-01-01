@@ -45,5 +45,13 @@ import Testing
         d.happen(at: .zero, way: nil, day); live(&d, 7, day); #expect(d.falls > 0.9 && d.heard == 0 && d.white > 0.4); live(&d, 50, day); #expect(d.falls == 0 && d.white == 0)
     }
     /// The water of the ice hole is before whoever drinks there, and nobody stands in it.
+    /// Life says that it snows: for hours, and less than when it is called. And on some nights that the sky moves, which then answers again and again.
+    @Test func itHearsLife() {
+        let night = around { $0.hour = 1 }, day = around { $0.hour = 0 }; var s = snow(); live(&s, 1, day); s.hear("Signal_Tide", 1); live(&s, 2, day); #expect(s.falls == 0)
+        s.hear("Signal_Rain", 0.5); live(&s, 60, day); #expect(s.falls > 0.5 && s.falls < 0.65 && s.white > 0.35 && s.white < 0.6, "\(s.falls) \(s.white)"); s.happen(at: .zero, way: nil, day); live(&s, 6, day); #expect(s.falls > 0.9); live(&s, 20, day); #expect(s.falls < 0.65); s.hear("Signal_Rain", 0); live(&s, 40, day); #expect(s.falls == 0 && s.white == 0)
+        var there = snow(); there.hear("Signal_Rain", 1); #expect(there.falls == 1); live(&there, 5, day); #expect(there.falls > 0.95)
+        var n = snow(), times = 0, was = false; live(&n, 1, night); n.hear("Signal_SkyLights", 0.9); live(&n, 4, night); #expect(n.heard > 0.8 && n.news == "Happening_SkyLights"); for _ in 0..<180 { live(&n, 1, night); let now = n.news != nil; if now, !was { times += 1 }; was = now }; #expect(times >= 3 && times <= 7, "\(times)")
+        n.hear("Signal_SkyLights", 0); live(&n, 60, night); #expect(n.heard == 0 && n.news == nil); var d = snow(); d.hear("Signal_SkyLights", 0.9); live(&d, 30, day); #expect(d.heard == 0)
+    }
     @Test func thereIsWaterAllWinter() { let q = p.spots["PlaceKind_IceHole"]!, h = Place.iceHole, x = q.x + sin(q.face!) * 0.62, z = q.z + cos(q.face!) * 0.62; #expect(((x - h.x) * (x - h.x) + (z - h.z) * (z - h.z)).squareRoot() < 0.45 && ((q.x - h.x) * (q.x - h.x) + (q.z - h.z) * (q.z - h.z)).squareRoot() > 0.8) }
 }
