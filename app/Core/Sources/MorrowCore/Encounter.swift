@@ -49,7 +49,7 @@ public struct Encounter: Sendable {
     private var sip = 0.5, stroked = 0.0, feelings: [Felt] = [], aside = 0.0, warmth = 0.0
     /// How far down the picture words reach from its top, 0 to 1: nothing dark is to hang behind them. And how far round the camera has gone for that.
     public var wordsReach = 0.2
-    private var round = 0.0, looked = 0.0, low: Double?
+    private var round = 0.0, looked = 0.0, better = 0, low: Double?
     /// Somebody of the same shape who only does what has been done, where there is an echo one can see.
     public var echo: Echo? { _read { yield echoes.first } }
     public private(set) var handOpen = false
@@ -362,9 +362,13 @@ public struct Encounter: Sendable {
     }
     private mutating func look(_ c: inout Cast, _ dt: Double) {
         let b = who, first = begins && low == nil, egg = first || figure?.out != true, side = first ? beginning.side : egg ? world.place.side : world.spot(b?.place ?? "")?.side ?? world.place.side
-        looked -= dt; if looked < 0, low == nil { looked = 0.4; round = clear(side) } // outside of the game there are no words in the sky
-        let f = framed(from: side + round), lies = figure.map { $0.out && $0.lies != nil } ?? false; c.focus = f.middle; c.wide = clamp(f.span * 0.3, 0.2, 0.7); c.reach = max(1.2, f.span * 0.8 + 0.3, f.tall * 0.8 + 0.3)
-        c.lens = .init(near: f.far, pitch: f.pitch, slack: egg ? 0.3 : 0.07 * f.far, lead: egg ? 0 : 0.38, rise: f.rise, side: side + round, sky: handOpen || low != nil ? 0 : lies ? 0.1 : 0.23); aside(dt); c.lens.aside = aside
+        looked -= dt
+        if looked < 0, low == nil { // outside of the game there are no words in the sky
+            // Somebody who walks past a tree is hidden for a moment, and nobody goes round them for that: only what has been better for a while counts.
+            looked = 0.4; let now = world.side(side + round) - side; if world.mayTurn { let a = clear(side, now); better = abs(a - now) < 0.01 ? 0 : better + 1; if better > 4 || figure == nil || world.isNew { round = a; better = 0 } } else { better = 0 }
+        }
+        let f = framed(from: world.side(side + round)), lies = figure.map { $0.out && $0.lies != nil } ?? false; c.focus = f.middle; c.wide = clamp(f.span * 0.3, 0.2, 0.7); c.reach = max(1.2, f.span * 0.8 + 0.3, f.tall * 0.8 + 0.3)
+        c.lens = .init(near: f.far, pitch: f.pitch, slack: egg ? 0.3 : 0.07 * f.far, lead: egg ? 0 : 0.38, rise: f.rise, side: side + round, sky: handOpen || low != nil ? 0 : lies ? 0.1 : 0.23, still: touched || handOpen || given != nil || b?.activity?.doer == MorrowCore.Seen.caretaker); aside(dt); c.lens.aside = aside
     }
     /// Nobody is cut off at the edge of the picture, also not while they turn: the eye moves to the side until both ends are in it.
     private mutating func aside(_ dt: Double) {
@@ -372,19 +376,20 @@ public struct Encounter: Sendable {
         let r = world.eye.right, w = f.wide(r), p = [f.middle + r * w, f.middle - r * w, f.head].map { world.follow.seen($0) }.filter { $0.far > 0.5 }
         guard let lo = p.map(\.x).min(), let hi = p.map(\.x).max(), let far = p.map(\.far).max() else { return }
         let off = hi - lo > 0.84 ? (hi + lo) / 2 - 0.5 : hi > 0.92 ? hi - 0.92 : lo < 0.08 ? lo - 0.08 : 0, e = world.eye, most = far * e.half * e.aspect
-        aside = clamp(aside + off * 2 * most * min(1, dt * 4) - (off == 0 ? aside * min(1, dt * 0.25) : 0), -most, most)
+        aside = clamp(aside + clamp(off * 2 * most * 4, -1.2, 1.2) * dt - (off == 0 ? aside * min(1, dt * 0.25) : 0), -most, most)
     }
     /// How far to go round whom we look at: as little as possible and not to and fro, but no dark leaves are to hang behind the words or before whoever is
     /// there. And whoever lies there is seen from before and at a slant. From the side they would be long and low, and far off so that all of them is there.
-    private func clear(_ side: Double) -> Double {
+    /// now: from where it is seen. Going round has to be worth it.
+    private func clear(_ side: Double, _ now: Double) -> Double {
         guard let f = figure else { return 0 }
         let lies = f.out && f.lies != nil, e = world.eye; if !lies, world.place.crown.isEmpty { return 0 }
         func cost(_ a: Double) -> Double {
-            let y = side + a, q = framed(from: y); var c = abs(atan2(sin(a), cos(a))) * (lies ? 0.1 : 0.35) + abs(atan2(sin(a - round), cos(a - round))) * 0.12
+            let y = side + a, q = framed(from: y); var c = abs(atan2(sin(a), cos(a))) * (lies ? 0.1 : 0.35) + abs(atan2(sin(a - now), cos(a - now))) * 0.12
             if lies { c += q.far * 0.2 + max(0, 0.3 - cos(f.heading - y)) * 4 }; if world.place.crown.isEmpty { return c }
             let to = q.middle + V3(0, q.rise, 0); var e = e; e.look(from: to + V3(sin(y) * cos(q.pitch), sin(q.pitch), cos(y) * cos(q.pitch)) * q.far, to: to); let d = covered(e, q.far); return c + (d.words + d.them) * 14
         }
-        var best = (round, cost(round)); for k in 0...30 { for s in [1.0, -1] { let a = Double(k) * 0.1 * s, c = cost(a); if c < best.1 - 0.05 { best = (a, c) } } }; return best.0
+        var best = (now, cost(now) - 0.35); for k in 0...30 { for s in [1.0, -1] { let a = Double(k) * 0.1 * s, c = cost(a); if c < best.1 { best = (a, c) } } }; return best.0
     }
     /// How much of the words has something dark behind it, and how much of whoever is there is hidden by it: 0 to 1 each.
     private func covered(_ e: Eye, _ far: Double) -> (words: Double, them: Double) {

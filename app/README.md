@@ -37,6 +37,7 @@ Words go when nobody touches anything, and come back with the next touch. Settin
 | `Shells.swift` | Eggs, their shell and how they hatch, and the flowers of a goodbye |
 | `Chapter.swift`, `Resources/pages.json` | Egg, hatching, goodbye or an ordinary day, and what the pages say. Only what life knows is there |
 | `Earth.swift` | The shapes and colors of the ground: `earth.js` of the web version, line by line |
+| `Camera.swift` | How one looks at them, and the law of it: where a finger has turned it, it stays; by itself it goes round slowly, seldom and one way; whoever is held isn't circled; it never jumps. Everybody else only says from where they would like to look |
 | `Encounter.swift` | The game in the middle: components become who stands where and how, up to four of them, deeds become requests, and the camera goes where one sees best. It decides nothing about life |
 | `Words.swift`, `Resources/words.json` | Everything that is said, by the names of the ontology. A country's own word and act are in `countries.json` |
 | `Saves.swift` | What is kept: one file each, whole or not at all, the last few of them, and every older version opens |
@@ -118,6 +119,10 @@ scene (`alive-*`, `hatch-*`, `flowers`), the picture is compared with this PC.
     node app/tools/game.mjs <folder> life 14 5               # two weeks of a real life with somebody who plays, in one minute
 
 It can't say how fast anything is, whether Apple's compiler takes every line, or which functions an older chip lacks: for that there is Apple's feature table.
+
+**Before every hand-over:** `node app/tools/check/check.mjs`. It reads all screens and the widget with the real compiler, as for a phone and as for the simulator, against
+stand-ins for Apple's modules. With `--quick` it takes some seconds. What the app uses anew of Apple's has to be added to the stand-ins.
+
 "23180 times four neighbors didn't ask the same, last in skin" is meant to be: at the rim of a face (see `near_head`). In another shader it is a mistake.
 
 **Outside of the game.** When somebody leaves, the app lets a copy of life go on for three days (`Keeper.ahead`) and puts down one small file with what the widget
