@@ -79,7 +79,7 @@ import MorrowFriends
         }
         if guest == nil { guest = Reach(they); ours = Reach(ourOwn); since = t }; let g = guest!
         if case .over = hosting?.part, way == .stays || way == .comes { way = .leaves; since = t }; if hosting == nil, way == .stays || way == .comes { way = .leaves; since = t }
-        let mine = V(ourOwn.at.x, 0, ourOwn.at.z), theirs = V(they.at.x, 0, they.at.z), gap = max(ours.front, 0.5) + g.front + 0.25, small = g.tall > ours.tall * 1.7, back = max(0.1, g.aside * 0.8) + (done > 0.05 ? 0.25 : 0)
+        let mine = V(ourOwn.at.x, 0, ourOwn.at.z), theirs = V(they.at.x, 0, they.at.z), gap = max(ours.front, 0.5) + g.front + 0.25, back = max(0.1, g.aside * 0.8) + (done > 0.05 ? 0.25 : 0)
         var what: Doing?; it.see = ourOwn.head; me.see = they.head
         func toward(_ a: V, _ c: V) -> Double { atan2(c.x - a.x, c.z - a.z) }
         /// Half to the other, and half to us.
@@ -101,22 +101,12 @@ import MorrowFriends
         case .stays where hosting?.isAway == true:
             stand(); it.outlook = o.side + 1.9; it.feel[.longing] = 1; it.see = nil
         case .stays:
-            let action = hosting?.doing?.begun.wish.action; if action != acting { acting = action; begun = t }; let age = t - begun
+            let action = hosting?.doing?.begun.wish.action; if action != acting { acting = action; begun = t }
             switch action {
-            case "Action_Romp", "Action_Tumble":
-                // By turns one jumps and the other ducks, and then it goes round and round.
-                let u = age.truncatingRemainder(dividingBy: 12.5), isOurs = (Int(u / 2.5) + (hosting?.doing?.begun.wish.doneBy == hosting?.side ? 0 : 1)) % 2 == 0; it.feel[.delight] = 1
-                if action == "Action_Romp", u > 5 {
-                    // Somebody small runs round somebody large, who turns with them.
-                    let a = u * 1.3 * (Int(age / 12.5) % 2 == 0 ? 1 : -1), r = small ? max(g.aside, g.behind * 0.7) + 0.7 : max(0.95, gap * 0.5), k = small ? 0.25 : 1; let p = spot(o, cos(a) * r, sin(a) * r), q = spot(o, -cos(a) * r * k, -sin(a) * r * k - (small ? 0.3 : 0)); me.go = (p.x, p.z, 1.9); send(q, 2.1, nil); me.action = "Action_Romp"; it.see = nil
-                } else { stand(); me.action = isOurs ? "Action_Hop" : "Action_Romp"; what = isOurs ? .bow : .play }
-            case "Action_ChaseTogether":
-                // Ours goes after the ball by itself.
-                let c = scene.ballAt ?? spot(o, 0, 0.6), away = o.right * (0.3 + g.front * 0.7) - o.near * (0.35 + g.aside), d = scene.clear(c.x + away.x, c.z + away.z, 0.3); me.action = "Action_ChaseTogether"; send(V(d.x, 0, d.z), 1.9, toward(theirs, V(c.x, 0, c.z))); it.see = c; me.see = c; it.feel[.delight] = 0.9; what = .play
-            case "Action_Race":
-                // There and back, side by side.
-                let u = age.truncatingRemainder(dividingBy: 7), to = u < 3.5 ? 2.6 : -2.6, p = spot(o, to + 0.3, 0.6), q = spot(o, to, -0.1 - g.aside); me.go = (p.x, p.z, 1.9); me.action = "Action_Race"; send(q, 2.3, nil); it.see = nil; it.feel[.delight] = 1
-            case .some: stand(); me.action = "Action_Hop"; what = .play; it.feel[.delight] = 0.8
+            case let action?:
+                // Both act it out, each its own part, and go where it takes them (app/Beasts, DRAWING.md).
+                let isOurs = hosting?.doing?.begun.wish.doneBy == hosting?.side; me.action = action; it.action = action; me.with = Self.guest; it.with = host; me.itself = isOurs; it.itself = !isOurs; me.face = nil
+                if action == "Action_ChaseTogether" { me.thing = scene.ballId; it.thing = scene.ballId }
             case nil:
                 let nest = hosting?.nest ?? .none, c = (t - since).truncatingRemainder(dividingBy: 9); stand(); it.feel[.curious] = 0.9
                 if nest != .none {

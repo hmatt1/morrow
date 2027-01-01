@@ -33,7 +33,7 @@ Words go when nobody touches anything, and come back with the next touch. Settin
 | `Core/` | A Swift package without a screen, tested anywhere. In `Sources/MorrowCore`: |
 | `Life.swift` | **The border to life.** Components come in (`Seen`), requests go out (`Request`), and whoever lives the lives conforms to `Life` |
 | `Hands.swift` | Touches become deeds. A word and VoiceOver become the same deeds |
-| `Figure.swift` | **Where a being becomes a drawing**, and the only place. Life says what somebody looks like (`Form`), `app/Beasts` grows a body of it (`Outer`, beside the main thread), and a `Figure` is that body alive |
+| `Figure.swift` | **Where a being becomes a drawing**, and the only place. Life says what somebody looks like (`Form`), `app/Beasts` grows a body of it (`Outer`, beside the main thread), and a `Figure` is that body alive. What life says it does is acted out there (`Beasts/DRAWING.md`), with the things in `Encounter.things`: whoever holds one moves it |
 | `Shells.swift` | Eggs, their shell and how they hatch, and the flowers of a goodbye |
 | `Chapter.swift`, `Resources/pages.json` | Egg, hatching, goodbye or an ordinary day, and what the pages say. Only what life knows is there |
 | `Earth.swift` | The shapes and colors of the ground: `earth.js` of the web version, line by line |
