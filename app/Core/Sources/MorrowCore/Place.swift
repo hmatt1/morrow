@@ -61,14 +61,17 @@ public struct Place: Sendable {
     public internal(set) var setting: Setting?
     /// What nobody goes through: x, z, radius.
     var blocks: [V3] = []
+    /// Dark leaves that hang high: where, and how far they reach to each side and up. Words in the sky can't be read before them.
+    var crown: [(at: V3, wide: Double, high: Double)] = []
+    /// Where the land ends, if one could fall off: the nearest place that is so far from its edge.
+    var hold: (@Sendable (_ x: Double, _ z: Double, _ r: Double) -> (x: Double, z: Double))?
     var center = (0.0, 0.0), sky = (0.0, 0.0), band = 0.17, disc = 1.0, pale = 0.14, side = 0.0
 
-    /// Tests ask for the crust of the heath alone.
     /// year: as it is then. Without one it is as it was drawn.
     public static func make(_ id: String, _ year: Year? = nil) -> Place { let p = made(id); return year.map { p.at($0) } ?? p }
     private static func made(_ id: String) -> Place {
         let c = Country.named(id)
-        return Countries.all.first { $0.id == id }?.make(c) ?? (c.id == "heath" ? heath(c) : wind(c))
+        return Countries.all.first { $0.id == id }?.make(c) ?? wind(c)
     }
     init(_ c: Country, _ land: Land, _ crust: Crust? = nil) { country = c; self.land = land; self.crust = crust; tracks = Tracks(size: land.size) }
 
@@ -116,6 +119,7 @@ public struct Place: Sendable {
         let crown: [(t: Double, x: Double, y: Double, z: Double, r: Double)] = [(1, 0.3, 0.2, 0, 0.95), (1, 1.35, 0.1, 0.3, 0.85), (0.85, 0.9, 0.45, -0.5, 0.8), (1, 2.3, -0.12, 0.05, 0.62),
             (0.72, 2.3, 0.45, 0.7, 0.62), (0.72, 3, 0.42, 0.75, 0.42), (0.9, -0.35, 0.35, 0.35, 0.62), (0.44, 2, 0.42, 0.1, 0.42)]
         p.add(.crown, .together(crown.map { Mesh.sphere(1, 18, 12).two("#2f9a7c", "#1b5a63", at: bend($0.t) + V3($0.x, $0.y, $0.z), turnZ: 0.1, size: V3($0.r * 1.5, $0.r * 0.62, $0.r * 0.95)) }), shadow: .still)
+        p.crown = crown.map { (bend($0.t) + V3($0.x, $0.y, $0.z), $0.r * 1.5, $0.r * 0.75) }
         p.add(.water, .disc(r: 11, at: V3(tarn.x, tarn.level, tarn.z))); p.water = tarn.level
         p.line = (bend(0.42) + V3(0.95, 0.02, -0.1), bend(0.44) + V3(1.95, 0.12, 0.1))
 
@@ -130,37 +134,15 @@ public struct Place: Sendable {
         return p
     }
 
-    // 7 Ember heath: its ground, which is the most expensive there is, under its own sky. Heather, slabs and steam come later.
-    /// Flat stones to sleep on: x, z, how wide.
-    static let stones = [V3(-1.3, -2.75, 0.85), V3(1.45, -3.5, 1.05), V3(2.4, 0.5, 0.85), V3(-2.6, 0.9, 0.9), V3(0.1, -5.6, 1.2)]
-    private static func heath(_ c: Country) -> Place {
-        let crust = Crust()
-        func dome(_ x: Double, _ z: Double) -> Double {
-            stones.reduce(0) { m, s in let d = ((x - s.x) * (x - s.x) + (z - s.y) * (z - s.y)).squareRoot() / (s.z * 1.06); return d < 1 ? max(m, 0.24 * s.z * (1 - d * d * d * d).squareRoot()) : m }
-        }
-        let land = Land(size: 120, cells: 512) { x, z in
-            let q = crust.at(x, z), far = smooth(18, 46, (x * x + z * z).squareRoot())
-            return 0.13 * (q.id - 0.5) * smooth(0.02, 0.3, q.d) - 0.05 * (1 - smooth(0, 0.16, q.d)) + 0.35 * hills(x * 0.07 + 3, z * 0.07, 2) + dome(x, z) + far * 1.2 * hills(x * 0.05, z * 0.05 + 8, 2)
-        }
-        var p = Place(c, land, crust); p.center = (0, -4); p.band = 0.15; p.disc = 1.5; p.pale = 0.2; p.side = 0.06
-        p.add(.heathGround, land.mesh(rings: 110, around: 150, far: 59, center: p.center))
-        for (r, h, s) in [(62.0, 2.2, 2.0), (88, 4.5, 5)] {
-            p.add(.ridge, .ridge(r: r, center: p.center, foot: -6, steps: 260) { f, _, _ in
-                let q = (f * 46 + s).truncatingRemainder(dividingBy: 1)
-                return h * (0.3 + 0.5 * hills(f * 16 + s, s, 2) + 0.42 * max(0, q < 0.72 ? q / 0.72 : (1 - q) / 0.28) * (0.3 + abs(sin(f * 90 + s))))
-            })
-        }
-        p.finish([[0.12, 380, 120, 120, 20], [-0.34, 360, 92, 90, 16], [0.5, 400, 150, 130, 22], [-0.9, 350, 110, 120, 20], [1.5, 360, 100, 120, 22], [2.6, 370, 120, 130, 20], [3.7, 360, 90, 110, 18], [4.6, 380, 130, 140, 22]], grass: false)
-        return p
-    }
-
     /// Solid things first, then the sky behind them, then clouds, which say their own depth.
     private mutating func finish(_ list: [[Double]], grass: Bool) {
-        for (kind, mesh) in Mesh.things + Mesh.gifts + [("Cloth", .sheet(Cloth.n)), ("Seed", .seed), ("Bird", .bird), ("Sitting", .sitting), ("Egg", .egg)] { props[kind] = meshes.count; meshes.append(mesh) }
+        for (kind, mesh) in Mesh.things + Mesh.gifts + [("Cloth", .sheet(Cloth.n)), ("Seed", .seed), ("Bird", .bird), ("Sitting", .sitting)] { props[kind] = meshes.count; meshes.append(mesh) }
         if grass { after.append(Item(.grass)) }
-        after += [Item(.sky), Item(.clouds)]
-        // Heaps of balls with a flat floor. Each: where round us, how far, how high, how broad, how tall.
-        var r = Chance(7)
+        var r = Chance(7); after += [Item(.sky), Item(.clouds)]; clouds = Self.heaps(list, &r)
+    }
+    /// Clouds: heaps of balls with a flat floor. Each: where round us, how far, how high, how broad, how tall.
+    static func heaps(_ list: [[Double]], _ r: inout Chance) -> [(F4, F4)] {
+        var clouds: [(F4, F4)] = []
         for q in list {
             let (w, h) = (q[3], q[4]), at = F4(Float(q[0]), Float(q[1]), Float(q[2]), Float(h * 0.2))
             func put(_ x: Double, _ y: Double, _ z: Double, _ r: Double) { clouds.append((at, F4(Float(x), Float(y), Float(z), Float(r)))) }
@@ -172,5 +154,6 @@ public struct Place: Sendable {
                 if hump > 0.7 { let a = r.next(-0.6, 0.6); put(x + a * R, y + R * 0.9, r.next(-0.5, 0.1) * h, R * 0.45) }
             }
         }
+        return clouds
     }
 }

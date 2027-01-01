@@ -2,13 +2,14 @@
 import Foundation
 import Testing
 @testable import MorrowCore
+import MorrowStandIn
 
 @Suite struct Beginnings {
     private let now: Second = 1_800_000_000
     private static let drawn = ["wind"] + Countries.all.map(\.id)
     private func place(_ id: String) -> Place { made[id] ?? Place.make(id) }
     /// Somebody at that moment, in the place where eggs lie there.
-    private func game(_ id: String, _ what: String, hour: Double = 0, kept: Kept = Kept()) -> Encounter { var s = StandIn(now: now, as: what).seen; s.beings[0].place = Beginning.of(id).place; return Encounter(World(place(id), hour: hour), s, kept: kept) }
+    private func game(_ id: String, _ what: String, hour: Double = 0, kept: Kept = Kept()) -> Encounter { let l = StandIn(now: now, as: what); var s = l.seen; s.beings[0].place = Beginning.of(id).place; var e = Encounter(World(place(id), hour: hour), s, kept: kept); e.grow(by: l); return e }
     private func live(_ e: inout Encounter, _ seconds: Double) { for _ in 0..<Int(seconds * 60) { e.step(1 / 60) } }
     private func scenery<T>(_ e: Encounter, _: T.Type) -> T { e.world.theScenery as! T }
 
@@ -39,9 +40,9 @@ import Testing
 
     /// Found: its own first line, in the picture, and not at its edge. Held: nearer. After a goodbye, other words.
     @Test(arguments: drawn) func howOneMeetsIt(_ id: String) {
-        var e = game(id, "egg"); live(&e, 3); let b = Beginning.of(id); #expect(e.line.says == b.found[0] && e.line.small == b.found[1]); #expect(abs(e.figure.at.x - b.x) + abs(e.figure.at.z - b.z) < 1e-9)
-        let q = e.world.follow.seen(e.figure.at + V3(0, 0.25, 0)); #expect(q.x > 0.35 && q.x < 0.65 && q.y > 0.45 && q.y < 0.85, "\(id): \(q)")
-        _ = e.act(.touch, now: now); live(&e, 12); let n = e.world.follow.seen(e.figure.at + V3(0, 0.25, 0)); #expect(n.far < q.far); #expect(e.world.wind.hush > 0.95)
+        var e = game(id, "egg"); live(&e, 3); let b = Beginning.of(id); #expect(e.line.says == b.found[0] && e.line.small == b.found[1]); let at = e.figure!.at; #expect(abs(at.x - b.x) + abs(at.z - b.z) < 1e-9)
+        let q = e.world.follow.seen(at + V3(0, 0.25, 0)); #expect(q.x > 0.35 && q.x < 0.65 && q.y > 0.45 && q.y < 0.85, "\(id): \(q)")
+        _ = e.act(.touch, now: now); live(&e, 12); let n = e.world.follow.seen(at + V3(0, 0.25, 0)); #expect(n.far < q.far); #expect(e.world.wind.hush > 0.95)
         _ = e.act(.letGo, now: now); live(&e, 4); #expect(e.world.wind.hush < 0.05)
         var kept = Kept(); kept.parted = [99]; #expect(game(id, "egg", kept: kept).line.says == b.next[0])
         var g = game(id, "gone"); live(&g, 1); #expect(g.line.after == b.stays)
@@ -50,7 +51,7 @@ import Testing
     private func held(_ id: String, _ seconds: Double = 14) -> Encounter { var e = game(id, "egg"); live(&e, 2); _ = e.act(.touch, now: now); live(&e, seconds); return e }
     /// The second knock, and so long after it.
     private func hatched(_ id: String, _ seconds: Double, hour: Double = 0) -> Encounter {
-        var e = game(id, "ripe", hour: hour); live(&e, 1); var s = StandIn(now: now, as: "hatched").seen; s.beings[0].place = Beginning.of(id).place; e.tell(s); _ = e.act(.knock, now: now); _ = e.act(.knock, now: now); live(&e, seconds); return e
+        var e = game(id, "ripe", hour: hour); live(&e, 1); let l = StandIn(now: now, as: "hatched"); var s = l.seen; s.beings[0].place = Beginning.of(id).place; e.tell(s); e.grow(by: l); _ = e.act(.knock, now: now); _ = e.act(.knock, now: now); live(&e, seconds); return e
     }
     @Test func theSeaComesToLook() { var e = game("tide", "egg"); live(&e, 2); #expect(scenery(e, Tide.self).level < -0.25); _ = e.act(.touch, now: now); live(&e, 14); #expect(scenery(e, Tide.self).level > -0.08); _ = e.act(.letGo, now: now); live(&e, 40); #expect(scenery(e, Tide.self).level < -0.25) }
     /// Two flowers open for it even by day, and no others.
@@ -65,5 +66,5 @@ import Testing
         #expect(hatched("wind", 2.1).world.wind.gusts.isEmpty && !hatched("wind", 3).world.wind.gusts.isEmpty)
     }
     /// The light stays where somebody lay, also where it had wandered off.
-    @Test func theLightStays() { var e = game("wood", "gone"); live(&e, 8); let s = scenery(e, Wood.self).shafts[0]; #expect(length(V3(s.x - e.figure.at.x, 0, s.z - e.figure.at.z)) < 0.4) }
+    @Test func theLightStays() { var e = game("wood", "gone"); live(&e, 8); let s = scenery(e, Wood.self).shafts[0]; #expect(length(V3(s.x - e.figure!.at.x, 0, s.z - e.figure!.at.z)) < 0.4) }
 }

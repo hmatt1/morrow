@@ -138,8 +138,10 @@ def homes(o: Ontology) -> str:
     rows = []
     for home in o.all("HomeKindDefinition"):
         policy = o.entry(home["policy"])
-        rows.append([f"**{plain(home.name)}**", ", ".join(map(plain, home["opensWith"])), str(home["mostInWorld"]), policy["summary"]])
-    return table(["Home", "Its places", "Most in a world", "Whom it takes in"], rows)
+        found = ", ".join(plain(line.name) for line in o.all("LineDefinition") if line["foundIn"] == home.name)
+        rows.append([f"**{plain(home.name)}**", ", ".join(map(plain, home["opensWith"])), home["callsUpWord"] or "", found])
+        rows[-1] += [str(home["mostInWorld"]), policy["summary"]]
+    return table(["Home", "Its places", "Its word", "Who is found there", "Most in a world", "Whom it takes in"], rows)
 
 
 def often(chance: float) -> str:

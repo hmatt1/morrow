@@ -11,7 +11,9 @@ public struct Bed: Sendable {
     /// A filter that lets through what is near one pitch (a state variable filter).
     private struct Band: Sendable {
         var low = 0.0, band = 0.0
-        mutating func step(_ x: Double, _ f: Double, _ q: Double) -> Double { low += f * band; let high = x - low - q * band; band += f * high; return band }
+        mutating func step(_ x: Double, _ f: Double, _ q: Double) -> Double { let f = min(f, Self.most(q)); low += f * band; let high = x - low - q * band; band += f * high; return band }
+        /// How high it may be set at most: from f * f + 2 * f * q = 4 on it runs away, and some headphones want so few samples a second that it would.
+        private static func most(_ q: Double) -> Double { min(1.2, 0.85 * ((q * q + 4).squareRoot() - q)) }
     }
     private struct Ear: Sendable { var deep = Band(), middle = Band(), blades = Band(), dull = 0.0, rumble = 0.0 }
     private struct Note: Sendable { var at: Double, long, from, to, bend: Double }

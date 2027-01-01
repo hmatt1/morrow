@@ -8,15 +8,18 @@
 // The place holds a `Setting`: what it is made of, and a list of pieces to be drawn. Each piece names the functions that draw it, so the renderer needs
 // no new case. In every picture the setting says what its shaders are told.
 import Foundation
+import struct MorrowBeasts.Boxed
 
 enum Countries {
-    /// Those with a file of their own. Wind country and the heath's ground are older (Place.swift).
-    static let all: [(id: String, make: @Sendable (Country) -> Place)] = [("marsh", { .marsh($0) }), ("wood", { .wood($0) }), ("tide", { .tide($0) }), ("snow", { .snow($0) }), ("rain", { .rain($0) })]
+    /// Those with a file of their own. Only Wind country is older (Place.swift).
+    static let all: [(id: String, make: @Sendable (Country) -> Place)] = [("marsh", { .marsh($0) }), ("wood", { .wood($0) }), ("tide", { .tide($0) }), ("heath", { .heath($0) }), ("canyon", { .canyon($0) }), ("snow", { .snow($0) }), ("rain", { .rain($0) }), ("high", { .high($0) }), ("bones", { .bones($0) })]
 
     /// What is said there: its word, and its own lines by the ontology's names for what somebody does or feels.
     struct Said: Codable, Sendable { struct Word: Codable, Sendable { let says, aloud: String }; let word: Word, lines: [String: [String]] }
     static let said: [String: Said] = Dictionary(uniqueKeysWithValues: all.map { ($0.id, Country.read("country-" + $0.id)) })
     static let more: [Country] = all.map { Country.read("country-" + $0.id) }
+    /// Those that are there: one can go there, and look into them.
+    static let whole: Set<String> = Set(["wind"] + all.map(\.id))
 }
 
 extension Moment {
@@ -37,18 +40,44 @@ extension Country {
     }
 }
 
+/// A picture of a country's own that its shaders read, as 10: square, without a seam, four numbers a place, and every smaller one of it down to a single place.
+public struct Chart: Sendable {
+    public let size: Int
+    /// In halves of a float, as graphics cards have them.
+    public let levels: [[UInt16]]
+    init(_ size: Int, _ d: [Float]) {
+        self.size = size; var l = [d], n = size
+        while n > 1 { // each place of the next one is the middle of four
+            let m = n / 2, w = l[l.count - 1]; var s = [Float](repeating: 0, count: m * m * 4)
+            for j in 0..<m { for i in 0..<m { for c in 0..<4 { let a = (j * 2 * n + i * 2) * 4 + c, b = a + n * 4; s[(j * m + i) * 4 + c] = (w[a] + w[a + 4] + w[b] + w[b + 4]) / 4 } } }
+            l.append(s); n = m
+        }
+        levels = l.map { $0.map(Self.half) }
+    }
+    /// The nearest half to a number.
+    static func half(_ x: Float) -> UInt16 {
+        let b = x.bitPattern, sign = UInt16((b >> 16) & 0x8000), e = Int((b >> 23) & 255) - 112, m = (b & 0x7fffff) | 0x800000
+        if e >= 31 { return sign | 0x7c00 }; if e < -10 { return sign }
+        let shift = UInt32(e > 0 ? 13 : 14 - e), rest = m & ((1 << shift) - 1), middle = UInt32(1) << (shift - 1); var h = m >> shift; if rest > middle || (rest == middle && h & 1 == 1) { h += 1 }
+        return sign | UInt16(e > 0 ? (UInt32(e - 1) << 10) + h : h)
+    }
+}
+
 /// How something is drawn: the names of functions in Morrow/*.metal.
 public struct Way: Sendable, Hashable {
     public let corner, color: String, shadow: String?
     /// both: it is seen from both sides. clear: it is mixed with what is behind it and hides nothing, so it comes last.
     public let both, clear: Bool
-    init(_ corner: String, _ color: String, shadow: String? = nil, both: Bool = false, clear: Bool = false) { self.corner = corner; self.color = color; self.shadow = shadow; self.both = both; self.clear = clear }
+    /// Its color says how much of each pixel it covers, and it may say its own depth, as clouds do: for balls of steam, each a square that knows it is round.
+    public let soft: Bool
+    init(_ corner: String, _ color: String, shadow: String? = nil, both: Bool = false, clear: Bool = false, soft: Bool = false) { self.corner = corner; self.color = color; self.shadow = shadow; self.both = both; self.clear = clear; self.soft = soft }
 }
 
 /// Something to be drawn in a setting.
 public struct Piece: Sendable {
-    /// A mesh once; the nth kind of plants; or a mesh for each entry of the picture's nth list, which has so many rows an entry.
-    public enum Of: Sendable { case mesh(Int), plants(Int), each(mesh: Int, list: Int, rows: Int) }
+    /// A mesh once; the nth kind of plants; or a mesh for each entry of the picture's nth list, which has so many rows an entry. always: of the setting's nth
+    /// list, which never changes.
+    public enum Of: Sendable { case mesh(Int), plants(Int), each(mesh: Int, list: Int, rows: Int), always(mesh: Int, list: Int, rows: Int) }
     public let way: Way, of: Of, shadow: Item.Shadow
     /// Still water shows it. Of plants only the nearest kind.
     public let mirrored: Bool
@@ -75,6 +104,9 @@ struct Around: Sendable {
     var us: Double { atan2(eye.back.x, eye.back.z) }
 }
 
+/// What a country leaves on its ground by itself, besides the footprints there are everywhere: worn along a way, pressed down, or all that is worn gone.
+enum Tread: Sendable { case wear([(Double, Double)], Double), press(Double, Double, Double, Double), forget }
+
 /// What happens in a country, and nowhere else. Arithmetic alone: it says what is to be seen, and never what somebody does about it.
 protocol Scenery: Sendable {
     /// As it was in one moment of the web version: what chance and a creature had brought about by then.
@@ -90,6 +122,15 @@ protocol Scenery: Sendable {
     func tell(_ a: Around, _ c: Country, _ d: inout Setting.Drawn, _ f: inout Frame)
     /// Where one of its places is now, if that isn't always the same.
     func spot(_ place: String) -> Place.Corner?
+    /// Which of its own things lies under a finger. near: how far that is from a place in the world, in points. on: where on the land it is.
+    func under(_ near: (V3) -> Double, _ on: Spot?) -> Int?
+    /// That one has been touched. True: this was its word, said to this one thing, and life is told.
+    mutating func touch(_ thing: Int, _ a: Around) -> Bool
+    /// What is happening just now that is worth a line of its own, by its name in the ontology, and where somebody would look then.
+    var news: String? { get }
+    var sight: V3? { get }
+    /// Where somebody of the same shape stands who is only an echo (Kit/Echo.swift).
+    var echo: Echo.Stand? { get }
     /// How quickly tracks go at a place beside their own healing, as a share a second: where the sea is, or where it snows. Nil if nowhere.
     func washes(_ land: Land) -> ((Double, Double) -> Double)?
     /// How high the water stands that mirrors, where that changes.
@@ -98,19 +139,32 @@ protocol Scenery: Sendable {
     mutating func drawing() -> [Sheet.Patch]
     /// What life says of this country, by the signal's name in the ontology, 0 to 1: how high the sea stands, or that a warm rain falls.
     mutating func hear(_ signal: String, _ level: Double)
+    /// What it leaves on the ground since this was last asked.
+    mutating func tread() -> [Tread]
+    /// Its word was said so many seconds ago, by the clock, and nobody has looked since.
+    mutating func resume(after seconds: Double)
 }
 extension Scenery {
     mutating func born(at p: V3, _ a: Around) { happen(at: p, way: nil, a) }
     func water(_ x: Double, _ z: Double) -> Double? { nil }
-    func spot(_ place: String) -> Place.Corner? { nil }
     func washes(_ land: Land) -> ((Double, Double) -> Double)? { nil }
     var mirrors: Double? { nil }
+    var news: String? { nil }
+    var sight: V3? { nil }
+    var echo: Echo.Stand? { nil }
+    mutating func tread() -> [Tread] { [] }
+    mutating func resume(after seconds: Double) {}
+    func spot(_ place: String) -> Place.Corner? { nil }
+    func under(_ near: (V3) -> Double, _ on: Spot?) -> Int? { nil }
+    mutating func touch(_ thing: Int, _ a: Around) -> Bool { false }
     mutating func drawing() -> [Sheet.Patch] { [] }
     mutating func hear(_ signal: String, _ level: Double) {}
 }
 
 public struct Setting: Sendable {
     public internal(set) var meshes: [Mesh] = [], growths: [Growth] = [], pieces: [Piece] = []
+    /// Lists that never change, and a picture of its own.
+    public internal(set) var always: [[F4]] = [], chart: Chart?
     /// How high the water stands that mirrors all this, if there is some.
     var mirror: Double?
     /// How much further the camera looks down there, and how high it has to see over what grows, as a share of what it is elsewhere.
@@ -135,9 +189,15 @@ public struct Setting: Sendable {
         /// For each kind of plants: what to draw, and what has to reach the graphics card first.
         public var plants: [[Planting.Range]] = [], fresh: [[Planting.Fresh]] = []
         /// The frame again, as it is seen from below the water.
-        public var mirror: Frame?
+        @Boxed public var mirror: Frame? = nil
+        /// And with somebody of stone in it (Echo.swift).
+        @Boxed public var other: Frame? = nil
         /// New lines on its ground, and how much snow lies on whoever is there, 0 to 1.
         public var sheet: [Sheet.Patch] = [], white: Float = 0
+        /// And with `to_own` as an eye instead of the sun: the outline of whoever lives here, as a shadow map that the country's shaders read as 9.
+        @Boxed public var outline: Frame? = nil
+        /// What isn't to be seen now, by the function that colors it.
+        public var hides: Set<String> = []
     }
     mutating func draw(_ a: Around, _ c: Country, _ m: Moment?, _ f: inout Frame) -> Drawn {
         var d = Drawn()
@@ -166,9 +226,9 @@ extension Place {
     /// Whether there are small lights, which cost something.
     public var lamps: Bool { country.lamps }
     /// What every place has: the things somebody can have, the sky, and how a setting says where it is.
-    init(_ c: Country, _ land: Land, _ s: Setting, heal: Double = 9) {
-        self.init(c, land); setting = s; tracks = Tracks(size: land.size, heal: heal)
-        for (kind, mesh) in Mesh.things { props[kind] = meshes.count; meshes.append(mesh) }
-        after = [Item(.sky)]; clouds = [(.zero, .zero)] // none of them is drawn, but the graphics card takes no empty list
+    init(_ c: Country, _ land: Land, _ s: Setting, heal: Double = 9, crust: Crust? = nil, clouds heaps: [(F4, F4)] = []) {
+        self.init(c, land, crust); setting = s; tracks = Tracks(size: land.size, heal: heal)
+        for (kind, mesh) in Mesh.things + Mesh.gifts { props[kind] = meshes.count; meshes.append(mesh) }
+        after = [Item(.sky)] + (heaps.isEmpty ? [] : [Item(.clouds)]); clouds = heaps.isEmpty ? [(.zero, .zero)] : heaps // without any, the graphics card still takes no empty list
     }
 }

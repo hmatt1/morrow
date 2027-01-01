@@ -6,11 +6,13 @@ import PackageDescription
 let package = Package(
     name: "MorrowFriends",
     platforms: [.iOS(.v18), .macOS(.v15)],
-    products: [.library(name: "MorrowFriends", targets: ["MorrowFriends"]), .library(name: "MorrowNearby", targets: ["MorrowNearby"])],
+    products: [.library(name: "MorrowFriends", targets: ["MorrowFriends"]), .library(name: "MorrowNearby", targets: ["MorrowNearby"]), .library(name: "MorrowStandInMind", targets: ["MorrowStandInMind"])],
     targets: [
         .target(name: "MorrowFriends", resources: [.process("Resources")]),
         .target(name: "MorrowNearby", dependencies: ["MorrowFriends"]),
-        .testTarget(name: "MorrowFriendsTests", dependencies: ["MorrowFriends"], resources: [.process("Golden")]),
-        .testTarget(name: "MorrowNearbyTests", dependencies: ["MorrowNearby", "MorrowFriends"]),
+        // Who stands in for life in tests and pictures. Not part of the app.
+        .target(name: "MorrowStandInMind", dependencies: ["MorrowFriends"]),
+        .testTarget(name: "MorrowFriendsTests", dependencies: ["MorrowFriends", "MorrowStandInMind"], resources: [.process("Golden")]),
+        .testTarget(name: "MorrowNearbyTests", dependencies: ["MorrowNearby", "MorrowFriends", "MorrowStandInMind"]),
     ]
 )

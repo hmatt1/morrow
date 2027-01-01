@@ -176,7 +176,7 @@ flowchart LR
 | 60 | `Surrounding` | Starts and ends happenings with what they make, birthdays and holidays among them, then works out every exposure for the coming step. | the world, once |
 | 70 | `Deciding` | Chooses what a creature wants to do next. | every creature, eggs too |
 | 80 | `Physiology` | Moves a creature's states, and notes what each push did. | every creature, eggs too |
-| 90 | `Wearing` | Moves the states of things and places, and marks a thing that is used up as Gone. | every thing and place |
+| 90 | `Wearing` | Moves the states of things and places, and marks a thing that is used up as Gone. | every place and thing |
 | 100 | `Development` | Grows a creature's traits and the parts of its body, and gathers evidence for the ways those could go. | every creature, eggs too |
 | 110 | `Committing` | Makes permanent what its Irreversible windows close on: traits, and in each part its measures, the way it went and what it joined. | every creature, eggs too |
 | 120 | `Hatching` | Lets an egg hatch once it is ready, and gives it the states that only the hatched have. | every egg |
@@ -221,14 +221,19 @@ flowchart LR
   Signal_BeingBeaten[/being beaten/]
   Signal_BitterTaste[/bitter taste/]
   Signal_Blow[/blow/]
+  Signal_Cloud[/cloud/]
   Signal_ColdAir[/cold air/]
   Signal_Company[/company/]
   Signal_Cover[/cover/]
   Signal_Daylight[/daylight/]
+  Signal_Echo[/echo/]
   Signal_Exertion[/exertion/]
+  Signal_Expecting[/expecting/]
   Signal_Festivity[/festivity/]
+  Signal_Fireflies[/fireflies/]
   Signal_GentleTouch[/gentle touch/]
   Signal_Germs[/germs/]
+  Signal_Gust[/gust/]
   Signal_Heat[/heat/]
   Signal_KindWords[/kind words/]
   Signal_Lamplight[/lamplight/]
@@ -238,12 +243,17 @@ flowchart LR
   Signal_Rain[/rain/]
   Signal_Remembrance[/remembrance/]
   Signal_SavoryTaste[/savory taste/]
+  Signal_SkyLights[/sky lights/]
   Signal_Slumber[/slumber/]
   Signal_Spoilage[/spoilage/]
+  Signal_Sunshaft[/sunshaft/]
+  Signal_Surf[/surf/]
   Signal_SweetTaste[/sweet taste/]
   Signal_Thunderclap[/thunderclap/]
+  Signal_WarmRain[/warm rain/]
   Signal_Winning[/winning/]
   Signal_WoundCare[/wound care/]
+  State_Attentiveness((attentiveness))
   State_Company((company))
   State_Delight((delight))
   State_Energy((energy))
@@ -266,8 +276,10 @@ flowchart LR
   Signal_AffectionSeen --> State_Stress
   Signal_BeingBeaten --> State_Sulking
   Signal_BitterTaste --> State_Stress
+  Signal_BitterTaste -.-> State_Delight
   Signal_Blow --> State_Injury
   Signal_Blow --> State_Stress
+  Signal_Cloud -.-> State_Stress
   Signal_ColdAir --> State_Infection
   Signal_ColdAir --> State_Stress
   Signal_ColdAir --> State_Warmth
@@ -280,14 +292,19 @@ flowchart LR
   Signal_Cover -.-> State_Stress
   Signal_Daylight --> State_Tiredness
   Signal_Daylight -.-> State_Tiredness
+  Signal_Echo --> State_Delight
   Signal_Exertion --> State_Delight
   Signal_Exertion --> State_Tiredness
   Signal_Exertion -.-> State_Energy
+  Signal_Expecting -.-> State_Attentiveness
+  Signal_Expecting -.-> State_Delight
   Signal_Festivity --> State_Delight
+  Signal_Fireflies -.-> State_Stress
   Signal_GentleTouch --> State_Delight
   Signal_GentleTouch --> State_Stress
   Signal_GentleTouch -.-> State_Stress
   Signal_Germs --> State_Infection
+  Signal_Gust --> State_Delight
   Signal_Heat --> State_Warmth
   Signal_Heat -.-> State_Stress
   Signal_KindWords --> State_Delight
@@ -299,10 +316,17 @@ flowchart LR
   Signal_Rain --> State_Wetness
   Signal_Remembrance --> State_Longing
   Signal_SavoryTaste --> State_Delight
+  Signal_SkyLights --> State_Delight
   Signal_Slumber -.-> State_Tiredness
   Signal_Spoilage --> State_Nausea
+  Signal_Sunshaft --> State_Delight
+  Signal_Sunshaft --> State_Warmth
+  Signal_Surf --> State_Delight
+  Signal_Surf --> State_Wetness
   Signal_SweetTaste --> State_Delight
   Signal_Thunderclap --> State_Stress
+  Signal_WarmRain --> State_Delight
+  Signal_WarmRain --> State_Wetness
   Signal_Winning --> State_Delight
   Signal_WoundCare -.-> State_Injury
   State_Company ==> State_Longing
@@ -326,12 +350,16 @@ What the rules must be able to bring about, though nothing in them names it. The
 | [apple](ontology/samples/stories/apple.jsonld) | Pip is fed a rotten apple and is sick for hours. The next day it refuses a fresh one. After two days without any food it eats an apple all the same, is fine, and thinks a little better of apples, though not yet as well as before it was ever sick. |
 | [birthday](ontology/samples/stories/birthday.jsonld) | Pip hatched on the first of January. On the first of February its player's phone is switched off, from the evening before until the morning after. Pip has its birthday all the same. The day after that its player flies far to the west, where it is still the first of February. There is no second birthday until March. |
 | [blanket](ontology/samples/stories/blanket.jsonld) | For its first five days Pip needs medicine. Every evening the vet makes it swallow something nasty, and then its owner wraps it in the same blanket until it is calm again. Weeks later, grown up, it meets the vet and the medicine once more. It wants to take that very blanket to its owner, more than another just like it. |
+| [called](ontology/samples/stories/called.jsonld) | Every afternoon Pip's owner calls it, and holds it when it comes. The vet calls it every afternoon too, and then there is medicine. Nobody has told Pip what being called means. In some life it is more drawn to come to its owner after two weeks than to the vet, though both say the same word. |
 | [door](ontology/samples/stories/door.jsonld) | It is January, and the doors from two rooms to the garden have been left open. In one room is Pip, in the other Moss. Somebody shuts the door in Moss's room and stays there. An hour later Pip, with its door still open, is colder than Moss. |
 | [eyed ears](ontology/samples/stories/eyed-ears.jsonld) | Nobody in Nettle's family ever had an eye anywhere but in their face. As Nettle was conceived the instruction for one turned up on its ears as well, so each of them has an eye on it. In some life those grow to be eyes as good as any, and see more than the spot on its brow that could have become one. |
 | [faces](ontology/samples/stories/faces.jsonld) | Nix is squat and downy and has seven eyes. Its sibling Moth is long and bare, winds along the ground, and has none at all, only a mouth. Neither has slept for a long time, and that can be seen on both. Then somebody holds Moth, and it is calmer for that, like anybody. |
 | [first winter](ontology/samples/stories/first-winter.jsonld) | As a baby Linnet was always leaping, and what was on its back spread out into thin sheets for good. Its sibling Wren climbed instead. Now it is December, and both are out in the clearing with ears that are just alike. Down goes on growing all their lives, and the cold brings it on in both. But Linnet has little left to grow it with, so Wren's ears come to be the thicker ones. |
 | [friend](ontology/samples/stories/friend.jsonld) | Bramble, from another world, comes to visit, and the two romp about. A month later somebody comes who has another name, and has grown and changed. It is Bramble, and Pip knows it and is glad. |
+| [giant](ontology/samples/stories/giant.jsonld) | In the High meadow the clouds come up over the edge and take everything. Moss is out there and in good spirits, and in some life it meets somebody in the cloud who is as large as a hill, and greets them. Pip is out there too, and badly frightened. It sees nobody, and nobody sees it. |
 | [grandchild](ontology/samples/stories/grandchild.jsonld) | As Fern had a child the bud on its back branched, by itself, and as Sedge did so too. Each child carries that from one side only, and doesn't show it. The two live in different homes, become friends and have young. One of these gets a branch from both sides, and grows more on its back than either of its parents. |
+| [high water](ontology/samples/stories/high-water.jsonld) | It is a summer noon in the Tidelands, and Pip has gone out to the great arch over the bar of sand. Then the sea comes in, and there is no bar. Pip stays where it is for all of the afternoon, dry and with a long way to look, and nothing it could do would bring it back. In the evening the sea goes out again, and in some life Pip walks home. |
+| [lanterns](ontology/samples/stories/lanterns.jsonld) | One family lives in two countries. Pip is in the Lantern marsh and Wren in Wind country, each alone, and nobody has come to either for days. It is late in the evening, and both are upset. Where Pip is the flowers open and their lights come to it. In some life it is calmer than Wren half an hour later. But lights are no company: by then Pip has had as little of that as ever. |
 | [last apple](ontology/samples/stories/last-apple.jsonld) | Pip and Moss both go for the last apple at the same moment. One gets it and the other doesn't, and it is the same one however often that moment is lived again. |
 | [left alone](ontology/samples/stories/left-alone.jsonld) | Every evening for two weeks Pip's owner feeds and holds it, and then Rowan holds it too. Then both are away for five days, and somebody else feeds it. It can be seen that Pip misses them. When they are back it sulks at each of them, and not at whoever fed it. Its owner holds it again every evening from then on, and Rowan only that once. A few days later Pip has forgiven its owner, and Rowan less. |
 | [long life](ontology/samples/stories/long-life.jsonld) | Fern is very old. Its colors have grown pale, and its player has seen that and understood. They have at least days together, whatever happens. In some life Fern falls asleep for good in the weeks after, and Moss, who was its partner and is still young, looks out for it. A month later, when that has eased, the day comes round and reminds it of Fern. Far away Rue is just as old, but its player hasn't looked at the game for weeks. Rue goes on living until they do. |
@@ -339,6 +367,7 @@ What the rules must be able to bring about, though nothing in them names it. The
 | [midwinter](ontology/samples/stories/midwinter.jsonld) | Half an hour before midnight on the twentieth of December Pip's player crosses the date line, to where the twenty-second has just begun. For them there is no twenty-first. The feast of the longest night comes for Pip and Moss all the same, and only once. In some life both are the merrier for it. |
 | [no ears](ontology/samples/stories/no-ears.jsonld) | In Moth's family the ears got lost, all but a crest that is hardly there, and the eyes too. It has been out in the snow for too long and is dangerously cold. It has no ears to hang, no tail to tuck in and no eyes to look up with, and still its player can see that it is ill. |
 | [old tricks](ontology/samples/stories/old-tricks.jsonld) | Moss is old, and all its life it has rolled over head first whenever its owner raised a hand. Every day Pip, who is young, sees it do that and sees it praised. Its sibling Wren is always off in the thicket and never does. In some life Pip can do it better than Wren after two weeks, and is more drawn to do it when their owner raises a hand. |
+| [one day flowers](ontology/samples/stories/one-day-flowers.jsonld) | Pip lives in the Bone desert, and one summer morning its owner asks for rain there. A short warm one comes down on the sand, and Pip is wet and none the worse for it. In some life there are flowers on the dunes before it is dark. In Wind country, where the same family has a home too, nobody has ever seen those. |
 | [one sided](ontology/samples/stories/one-sided.jsonld) | Pip plays with Thistle, and then with Bramble, on two phones held together. Pip and Thistle are both delighted, and each comes to like the other. Bramble expects well of everyone, and has seen how much fun others have with Pip. But it is so tired that the very same kind of play teaches it nothing about Pip itself. So Pip's home offers an egg, and Bramble's doesn't. There is none in either home, and neither player is told why. |
 | [promise](ontology/samples/stories/promise.jsonld) | Bramble comes to visit, and the two romp until both are out of breath. Then they lie down side by side, and just then the phones lose each other. Bramble's home knows that the two are partners, and Pip's never heard it. A week later they meet again, and as they do Bramble's home says so. From then on both know. Pip and its grown child Wren can come to be just as fond of each other in the weeks after, but they never become that. |
 | [race with a friend](ontology/samples/stories/race-with-a-friend.jsonld) | Bramble comes to visit, and Pip dares it to a race, each on its own phone. Bramble comes in first. Its player ran it as a game and did well, and Pip's player only watched. Both phones hear how well each of the two did, and both come to the same. Bramble comes to think well of racing for that. It is only a race: nobody is hurt. |
@@ -368,11 +397,11 @@ How a family is kept to size is a choice in data, and so is what sort of game th
 | --- | --- | --- |
 | **behavior first** | There is no pet. A player settles a kind of creature and decides nothing but how it lives. What becomes of its bodies is up to scarcity and chance, over as many years as they care to skip. A simulation would have to add the same as for the wild valley, and to cross years at once without losing what makes one family differ from another. Whether that ever comes to anything worth looking at, such as a kind that takes to the air, only running it can show. So does how many different genomes a world can hold. |  |
 | **calm** | A game without illness, in which nobody dies. | removes Illness_Starvation, Illness_Hypothermia, Illness_Distress, Illness_UpsetStomach, Illness_Cold, Illness_Wounds, OldAge_Morrow; skips Story_NoEars, Story_LongLife |
-| **climates** | Everyone is welcome, and nobody minds a crowd. What there is to choose is where they live: the wilds, two cottages, a mild burrow and the cold heights. | removes Influence_CrowdingOnStress, Reading_Household |
-| **crowding** | Everyone in the family is welcome. It is only the crowd itself that keeps a family small: many in few places get on each other's nerves, and quarrel. There are the wilds and two cottages to spread out to, and nothing in another climate. | removes Reading_Household, HomeKind_Burrow, HomeKind_Heights |
-| **hard limit** | Four live in one home at most, and nobody minds a crowd. There are the wilds and two cottages, and nothing in another climate. | removes Influence_CrowdingOnStress, HomeKind_Burrow, HomeKind_Heights |
+| **climates** | Everyone is welcome, and nobody minds a crowd. What there is to choose is where they live: any of the ten countries, or two cottages. | removes Influence_CrowdingOnStress, Reading_Household |
+| **crowding** | Everyone in the family is welcome. It is only the crowd itself that keeps a family small: many in few places get on each other's nerves, and quarrel. There are only Wind country and two cottages to spread out to, and nothing in another climate. | removes Reading_Household, HomeKind_Tide, HomeKind_Marsh, HomeKind_Canyon, HomeKind_Snow, HomeKind_Wood, HomeKind_Heath, HomeKind_Rain, HomeKind_Bones, HomeKind_High; skips Story_NoEars, Story_HighWater, Story_Lanterns, Story_Giant, Story_OneDayFlowers |
+| **hard limit** | Four live in one home at most, and nobody minds a crowd. There are only Wind country and two cottages, and nothing in another climate. | removes Influence_CrowdingOnStress, HomeKind_Tide, HomeKind_Marsh, HomeKind_Canyon, HomeKind_Snow, HomeKind_Wood, HomeKind_Heath, HomeKind_Rain, HomeKind_Bones, HomeKind_High; skips Story_NoEars, Story_HighWater, Story_Lanterns, Story_Giant, Story_OneDayFlowers |
 | **home breeding** | It declares friends. | skips Story_OneSided, Story_Stranger; lifts Game 8, Game 9 |
-| **plain** | Everyone in the family is welcome and nobody minds a crowd. There are the wilds and two cottages, all in one climate. | removes Influence_CrowdingOnStress, Reading_Household, HomeKind_Burrow, HomeKind_Heights |
+| **plain** | Everyone in the family is welcome and nobody minds a crowd. There are only Wind country and two cottages, all in one climate. | removes Influence_CrowdingOnStress, Reading_Household, HomeKind_Tide, HomeKind_Marsh, HomeKind_Canyon, HomeKind_Snow, HomeKind_Wood, HomeKind_Heath, HomeKind_Rain, HomeKind_Bones, HomeKind_High; skips Story_NoEars, Story_HighWater, Story_Lanterns, Story_Giant, Story_OneDayFlowers |
 | **wild valley** | A pet lives in a valley among wild ones: briars, a herd that lives on them, and prowlers that live on the herd. Anybody of these can be followed for a while and let go again. The pet is a pet as ever. A simulation would have to add how a group lives through a day: what it feels and eats, who is caught, who dies and who has young, all by whole lives and by the readings of their bodies. It would have to find numbers with which all three last, which nothing here can promise, and somebody would have to draw a herd. |  |
 
 ## When there are groups
@@ -527,11 +556,15 @@ Every entry has an `@id`, which is `life:`, its class in short and a name of its
 ]
 ```
 
-And nobody has it until founders do. So it also goes into a block of `Species_Morrow.foundsWith`, among the `foundsAlleles` it is to be inherited together with:
+And nobody has it until founders do. So it also goes into a block of `Species_Morrow.foundsWith`, among the `foundsAlleles` it is to be inherited together with, and into the same block of every line that gives one of its own:
 
 ```json
 { "address": "fine-hearing", "gene": "life:Gene_FineHearing", "founderMean": 0.5, "founderSpread": 0.4 }
 ```
+
+**A line** is what some founders are born as, such as those who are small and all tail. It gives whole blocks in place of its species', and says in `foundIn` in which kind of home they are found. See `ontology/samples/lines.jsonld`.
+
+**A country** is a `HomeKindDefinition` with its places, what its climate `emits` in all of them, and what somebody `callsUp` there by which word. See `ontology/samples/countries.jsonld`.
 
 **A story** says how a world starts and what must come of it, or must never. It says that something happens, or that there is more of one than of another, and never how much:
 
@@ -554,7 +587,7 @@ And nobody has it until founders do. So it also goes into a block of `Species_Mo
       ]
     },
     { "@id": "life:ThisWorld", "@type": "World", "lastBoundary": 3540 },
-    { "@id": "life:Wilds", "@type": "Home", "homeKind": "life:HomeKind_Wilds" },
+    { "@id": "life:Wilds", "@type": "Home", "homeKind": "life:HomeKind_Wind" },
     { "@id": "life:Clearing", "@type": "Place", "placeKind": "life:PlaceKind_Clearing", "home": "life:Wilds" },
     { "@id": "life:Drum", "@type": "Thing", "thingKind": "life:ThingKind_Drum", "whereabouts": { "inPlace": "life:Clearing" } },
     {

@@ -27,6 +27,8 @@ struct Quat: Sendable {
         v = [s1 * c2 * c3 + c1 * s2 * s3, c1 * s2 * c3 - s1 * c2 * s3, c1 * c2 * s3 - s1 * s2 * c3, c1 * c2 * c3 + s1 * s2 * s3]
     }
     func apply(_ p: V3) -> V3 { let q = V3(v.x, v.y, v.z), t = cross(q, p) * 2; return p + t * v.w + cross(q, t) }
+    /// First b, then a.
+    static func * (a: Quat, b: Quat) -> Quat { let p = V3(a.v.x, a.v.y, a.v.z), q = V3(b.v.x, b.v.y, b.v.z), c = q * a.v.w + p * b.v.w + cross(p, q); var r = Quat(); r.v = [c.x, c.y, c.z, a.v.w * b.v.w - dot(p, q)]; return r }
 }
 
 /// Three axes and a place: where a bone is. As a matrix its columns are x, y, z and at, over a last row of 0 0 0 1.

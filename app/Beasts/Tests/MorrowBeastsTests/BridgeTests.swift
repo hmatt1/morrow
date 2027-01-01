@@ -3,7 +3,8 @@ import Foundation
 import Testing
 @testable import MorrowBeasts
 
-private let ontology = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("ontology/samples")
+// ONTOLOGY=<folder> reads another one, such as the next.
+private let ontology = ProcessInfo.processInfo.environment["ONTOLOGY"].map { URL(fileURLWithPath: $0) } ?? URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("ontology/samples")
 private struct Graph<T: Decodable>: Decodable { let all: [T]; enum Key: String, CodingKey { case all = "@graph" } ; init(from d: Decoder) throws { all = try d.container(keyedBy: Key.self).decode([T].self, forKey: .all) } }
 private func things(_ file: String) -> [J] { try! JSONDecoder().decode(Graph<J>.self, from: Data(contentsOf: ontology.appendingPathComponent(file))).all }
 /// Every definition of this kind in the samples, without `life:`.
@@ -35,6 +36,9 @@ private func components(_ b: Body, day: Double, toward goal: Bool = true) -> Com
     return c
 }
 
+/// The countries' actions, which come with the next ontology. Once they are in it, this can go.
+private let coming: Set<String> = Set(["ComeWhenCalled", "TurnItsHead", "KeepWatch", "Scramble", "GoWithTheWind", "CallOut", "AnswerTheSky", "Bask", "BatheInRain", "GreetTheGiant", "Call", "CallTheWind", "CallAWave", "CallTheLights", "WakeTheEcho", "StirTheSky", "SendTheLight", "WarmAStone", "CallTheRain", "CallTheCloud"].map { "Action_" + $0 })
+
 @Suite struct Bridge {
     /// Whatever the ontology says can be seen has a word here, and nothing here is a name it doesn't have.
     @Test func everythingThatShowsHasAWord() {
@@ -45,7 +49,9 @@ private func components(_ b: Body, day: Double, toward goal: Bool = true) -> Com
         for s in Components.shown where s.key.hasPrefix("WarningSign") { #expect(s.value.warns, "\(s.key)") }
     }
     @Test func everyActionAndEveryMeasureHasAWord() {
-        let actions = defined("ActionDefinition").map { name($0) }; #expect(actions.count > 30); for a in actions { #expect(Activity.looks[a] != nil, "nobody draws \(a)") }; for a in Activity.looks.keys { #expect(actions.contains(a), "there is no \(a)") }
+        let actions = defined("ActionDefinition").map { name($0) }; #expect(actions.count > 30); for a in actions { #expect(Activity.looks[a] != nil, "nobody draws \(a)") }; for a in Activity.looks.keys { #expect(actions.contains(a) || coming.contains(a), "there is no \(a)") }; #expect(coming.allSatisfy(actions.contains) || !coming.contains(where: actions.contains), "some of the countries' actions are here and some aren't")
+        // And each has a play, on whoever does it and on whoever it is done with.
+        for a in actions + Performance.idles { for itself in [true, false] { var b = Beast(Grown(Body.samples[0], detail: 0.5), flatLand), n = Now(); n.performance = Performance(a, itself: itself); b.step(1 / 60, 0, n, flatLand); #expect(!b.performing.strange, "nobody plays \(a)") } }
         for c in defined("GrowthChannelDefinition") { let n = name(c).dropFirst(8), w = n.prefix(1).lowercased() + n.dropFirst(); #expect(Body.Channel(rawValue: w) != nil, "nobody draws \(n)") }; for d in defined("DirectionDefinition") { #expect(Body.Way(rawValue: name(d).dropFirst(10).lowercased()) != nil) }
         for r in things("bodies.jsonld").first(where: { $0["@type"].text == "CoreDefinition" })!["coreRegions"].list where r["takesParts"].isNone { var p = Components.Part(.init("B", "x", .middle)); p.region = r["region"].text; var c = Components(); c.hatched = 0; c.parts = [p]; #expect(["crown", "brow", "muzzle", "back", "underside"].contains(c.likeness(at: 0).body.parts[0].on)) }
     }

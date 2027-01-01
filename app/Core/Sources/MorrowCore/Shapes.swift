@@ -98,18 +98,8 @@ public struct Mesh: Sendable {
         for i in 0..<n { let a = shape[i], b = shape[(i + 1) % n]; side([V3(a.0, a.1, deep), V3(a.0, a.1, -deep), V3(b.0, b.1, -deep), V3(b.0, b.1, deep)]) }
         return m
     }
-    /// Things of the ontology that somebody can have, each about as large as 1. The ball gets its bands from its shader.
-    static let things: [(String, Mesh)] = {
-        var apple = sphere(1, 16, 12)
-        for i in apple.vertices.indices { let p = apple.vertices[i].p, r = (p.x * p.x + p.z * p.z).squareRoot(); apple.vertices[i].p = V3(p.x, p.y * 0.9 - 0.3 * exp(-r * r * 9) * (p.y > 0 ? 1 : 0.5), p.z) }
-        apple.smoothNormals()
-        let stalk = limb([V3(0, 0.55, 0), V3(0.05, 0.95, 0), V3(0.16, 1.25, 0)], 0.07, 0.05, n: 5, around: 5), leaf = block([(0, 0), (0.35, 0.16), (0.7, 0.02), (0.32, -0.1)], deep: 0.02)
-        let fruit = together([apple.two("#e8453c", "#98204a"), stalk.two("#6d4a3a", "#3f2a3c"), leaf.two("#8dbb48", "#2f6446", at: V3(0.08, 1.0, 0), turnZ: 0.3)])
-        let cheese = together([block([(-1, -0.5), (1, -0.5), (1, 0.15), (-1, 0.55)], deep: 0.55).two("#f6cf62", "#c98749"), block([(0.98, -0.5), (1.08, -0.5), (1.08, 0.13), (0.98, 0.15)], deep: 0.55).two("#d9654a", "#8a2f45")])
-        func layer(_ y: Double, _ w: Double, _ lit: String, _ dim: String) -> Mesh { block([(-w, y), (w, y), (w + 0.05, y + 0.07), (w, y + 0.14), (-w, y + 0.14), (-w - 0.05, y + 0.07)], deep: 0.66).two(lit, dim) }
-        let blanket = together([layer(0, 1, "#fff0d0", "#cf9a86"), layer(0.14, 0.98, "#d6365c", "#7d1648"), layer(0.28, 0.99, "#fff0d0", "#cf9a86"), layer(0.42, 0.96, "#d6365c", "#7d1648")])
-        return [("Ball", sphere(1, 20, 14)), ("ThingKind_Apple", fruit), ("ThingKind_Cheese", cheese), ("ThingKind_Blanket", blanket)]
-    }()
+    /// The ball. It gets its bands from its shader. Everything else that somebody can have is in Gifts.swift.
+    static let things: [(String, Mesh)] = [("ThingKind_Ball", sphere(1, 20, 14))]
     /// A flat disc that looks up, for still water.
     static func disc(r: Double, at: V3, around: Int = 64) -> Mesh {
         var m = Mesh(); m.vertices = [Vertex(at, V3(0, 1, 0))]

@@ -7,16 +7,16 @@
       "must": [{ "bodyOf": "life:Moth", "showing": "life:WarningSign_Shivering", "atSecond": 3024120 }]
     },
     { "@id": "life:ThisWorld", "@type": "World", "lastBoundary": 3024000, "createdAt": 1761523200 },
-    { "@id": "life:Wilds", "@type": "Home", "homeKind": "life:HomeKind_Wilds", "key": "alder/1/2" },
-    { "@id": "life:Clearing", "@type": "Place", "placeKind": "life:PlaceKind_Clearing", "home": "life:Wilds" },
+    { "@id": "life:SnowCountry", "@type": "Home", "homeKind": "life:HomeKind_Snow", "key": "alder/1/2" },
+    { "@id": "life:Snowfield", "@type": "Place", "placeKind": "life:PlaceKind_Snowfield", "home": "life:SnowCountry" },
     {
       "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
-      "whereabouts": { "inPlace": "life:Clearing" }, "key": "alder/1/5"
+      "whereabouts": { "inPlace": "life:Snowfield" }, "key": "alder/1/5"
     },
     { "@id": "life:Bramble", "@type": "Outsider", "key": "birch/1/5", "geneticOrigin": "birch/1/5", "descent": { "foundedIn": "birch" } },
     {
       "@id": "life:Moth", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 1728000, "hatchedSecond": 1857600,
-      "whereabouts": { "inPlace": "life:Clearing" }, "key": "alder/1/2/c0+birch/1/2/77/child/1", "geneticOrigin": "alder/1/2/c0+birch/1/2/77/origin/1",
+      "whereabouts": { "inPlace": "life:Snowfield" }, "key": "alder/1/2/c0+birch/1/2/77/child/1", "geneticOrigin": "alder/1/2/c0+birch/1/2/77/origin/1",
       "descent": { "firstParent": "life:Pip", "secondParent": "life:Bramble" }, "stateLevels": { "life:State_Warmth": 0.05 },
       "firstSet": {
         "blocks": [

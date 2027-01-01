@@ -117,8 +117,20 @@ struct Eye: Sendable {
     var d: V3?, out = 0.0, n = V3.zero, o = V3.zero
 }
 
-/// How somebody is built.
-struct Plan: Sendable {
+private func mean(_ l: [Double]) -> Double { l.reduce(0, +) / Double(max(1, l.count)) }
+/// Along the trunk, none closer to the next than `gap`.
+private func spaced(_ t: [Double], _ gap: Double) -> [Double] {
+    var o = t
+    for _ in 0..<30 {
+        for i in o.indices.dropFirst() { let d = gap - (o[i] - o[i - 1]); if d > 0 { o[i - 1] -= d / 2; o[i] += d / 2 } }
+        for i in o.indices { o[i] = clamp(o[i], 0.06, 0.94) }
+    }
+    return o
+}
+
+/// How somebody is built. A class, for it is large: whoever holds somebody holds this, and threads beside the main one have 512 KB for all they do. Only
+/// `Grown` changes anything of it, as long as it makes its meshes and nobody else knows it yet.
+final class Plan: @unchecked Sendable {
     enum Kind: String, Sendable { case walk, glide, slither }
     struct Snout: Sendable { var hangs = false, long = 0.0, r0 = 0.0, r1 = 0.0 }
     struct Paint: Sendable { var body: Tones, second: Tones, bare: Tones, ink: Tones, cream: Tones, lock: Tones }
@@ -152,20 +164,7 @@ struct Plan: Sendable {
 
     var parts: Range<Int> { legCount..<pool.count }
     var legParts: Range<Int> { 0..<legCount }
-}
 
-private func mean(_ l: [Double]) -> Double { l.reduce(0, +) / Double(max(1, l.count)) }
-/// Along the trunk, none closer to the next than `gap`.
-private func spaced(_ t: [Double], _ gap: Double) -> [Double] {
-    var o = t
-    for _ in 0..<30 {
-        for i in o.indices.dropFirst() { let d = gap - (o[i] - o[i - 1]); if d > 0 { o[i - 1] -= d / 2; o[i] += d / 2 } }
-        for i in o.indices { o[i] = clamp(o[i], 0.06, 0.94) }
-    }
-    return o
-}
-
-extension Plan {
     /// `ref` is the plan of who it is when grown: what it stands on and its colors are that one's.
     init(_ data: Body, age: Age = Age(), ref K: Plan? = nil) {
         let y = age.young, size = data.size, coat = data.coat, list = data.parts, lean = data.leaning

@@ -159,6 +159,9 @@ inline half3 snowed(constant Frame &f, half3 c, float up, float t, float much) {
     half3 w = mix(half3(0.50h, 0.62h, 0.84h), half3(0.94h, 0.95h, 0.96h), half(t)); return mix(c, mix(w, w * color(f.hour.veil) * 1.05h, half(f.hour.dim_moon_heat.x * 0.8f)), half(edge(up - 1.32f + 0.55f * much)));
 }
 
+/// Somebody who is only an echo is of stone: little is left of their own colors (Kit/Echo.swift).
+inline half3 stony(constant Frame &f, half3 c, float t) { return mix(c, mix(color(f.statue2), color(f.statue), half(t)), half(f.statue2.w)); }
+
 fragment half4 skin(OnBody in [[stage_in]], bool front [[front_facing]], constant Frame &f [[buffer(1)]], constant PieceRows *pieces [[buffer(3)]], constant SkinRows &s [[buffer(4)]],
                     texture2d<float> noise [[texture(0)]], depth2d<float> shade [[texture(3)]], depth2d<float> own [[texture(4)]]) {
     constant PieceRows &piece = pieces[in.piece]; float3 p = in.at, n = normalize(in.normal); if (!front) n = -n;
@@ -177,7 +180,7 @@ fragment half4 skin(OnBody in [[stage_in]], bool front [[front_facing]], constan
     // Nobody is darker than the night round them: what is nearly black keeps its hue and gets lighter.
     c += c / max(most(c), 0.004h) * 0.12h * dim * half(ramp(0.045f, 0.008f, float(dot(c, half3(0.3h, 0.6h, 0.1h)))) * (0.45f + 0.55f * l));
     if (s.lips_snow.w > 0.02f) c = mix(snowed(f, c, n.y * (0.8f + 0.3f * soft(noise, p.xz * 5.0f)), l, s.lips_snow.w), c, half(here));
-    c = lamps(f, noise, c, p, n); c = mix(c, t.a * 1.25h + 0.06h, half(piece.mark_glow.w * ramp(0.1f, 0.6f, float(dim))));
+    c = lamps(f, noise, stony(f, c, l), p, n); c = mix(c, t.a * 1.25h + 0.06h, half((1.0f - f.statue2.w) * piece.mark_glow.w * ramp(0.1f, 0.6f, float(dim))));
     half4 o = done(away(f, noise, c, p)); if (is_clear) o.w = half(min(1.0f, mix(0.86f, 0.42f, piece.mark_dim_clear.w) + 0.3f * edge(in.along - 0.97f) + 0.25f * k)); return o;
 }
 
@@ -203,7 +206,7 @@ fragment half4 eye(OnEye in [[stage_in]], constant Frame &f [[buffer(1)]], const
     // The lid, and its line.
     float t = tone(f, noise, shade, own, in.at, n, 0.08f); half3 skin = night(f, paled(mix(color(e.skin_dim), color(e.skin), half(t)), fade), t);
     float line = edge(0.075f + 0.05f * (1.0f - lid.x) - abs(q.y - up)) * step(abs(q.x), 0.97f) + edge(0.075f - abs(q.y - low)) * step(0.3f, lid.w) * step(r0, 0.98f) + edge(r0 - 0.955f) * open;
-    return done(away(f, noise, lamps(f, noise, mix(mix(skin, c, half(open)), half3(0.035h, 0.018h, 0.045h), half(saturate(line))), in.at, n), in.at));
+    return done(away(f, noise, lamps(f, noise, stony(f, mix(mix(skin, c, half(open)), half3(0.035h, 0.018h, 0.045h), half(saturate(line))), t), in.at, n), in.at));
 }
 
 // Small clouds of paper: breath in the cold, a sigh, a sneeze. Each is a disc that looks at us, cut as one, so that nothing has to be thrown away.

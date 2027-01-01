@@ -35,6 +35,16 @@ vertex InDrift flock_corner(const device Corner *corners [[buffer(0)]], constant
 }
 fragment half4 flock(InDrift in [[stage_in]]) { return done(in.tint); }
 
+/// A little water that mirrors nothing but the sun. Where its ground is higher than it, it isn't there: it is mixed with what lies there, so give it a
+/// `clear` way.
+fragment half4 pool_water(OnThing in [[stage_in]], constant Frame &f [[buffer(1)]], constant Pond &w [[buffer(4)]], texture2d<float> noise [[texture(0)]], texture2d<float> land [[texture(1)]]) {
+    float3 p = in.at, up = float3(0.0f, 1.0f, 0.0f); float time = f.eye_time.w, deep = p.y - land.sample(once, p.xz / f.drift_world_fear.z + 0.5f).x, far = length(p - f.eye_time.xyz);
+    float2 q = p.xz - f.wind_moved.xy * 0.5f; float s = soft(noise, q * float2(0.9f, 3.2f)) * 0.6f + soft(noise, q * float2(2.2f, 7.0f) + 5.0f) * 0.4f;
+    half3 c = mix(color(f.hour.water), color(f.hour.water2), half(max(step(1.01f - 0.37f * w.wind_clear.x, s), step(deep, 0.02f + 0.012f * sin(time * 1.6f + p.x * 2.0f)))));
+    c = mix(c, color(f.hour.disc), half(step(0.975f - 0.03f * s, dot(reflect(normalize(p - f.eye_time.xyz), up), f.sun.xyz)) * step(0.45f, s)));
+    return half4(done(away(f, mix(lamps(f, noise, c, p, up), color(w.glow), half(rings_at(w.ring, p.xz, far))), p)).xyz, half(step(0.0f, deep)));
+}
+
 /// Still water that mirrors the sky and what stands in it, as a flat and slightly broken picture. The ground hides what of it lies under the land.
 fragment half4 still_water(OnThing in [[stage_in]], constant Frame &f [[buffer(1)]], constant Pond &w [[buffer(4)]], texture2d<float> noise [[texture(0)]], texture2d<float> land [[texture(1)]], texture2d<float> mirror [[texture(7)]]) {
     float3 p = in.at, up = float3(0.0f, 1.0f, 0.0f), from = normalize(f.eye_time.xyz - p); float time = f.eye_time.w, deep = p.y - land.sample(once, p.xz / f.drift_world_fear.z + 0.5f).x, far = length(p - f.eye_time.xyz), windy = w.wind_clear.x;

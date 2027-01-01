@@ -4,22 +4,79 @@ import Foundation
 import Metal
 import MorrowBeasts
 import MorrowCore
+import MorrowStandIn
+import Playing
 
 func say(_ s: String) { print(s); fflush(stdout) }
 let arguments = CommandLine.arguments
 guard arguments.count > 2 else { say("soft <scenes.json> <folder>"); exit(2) }
+/// soft.exe game <folder> <as>[:what is done after a while][&with whom][@place or country][+seconds][~hour][#who else is there] ...: moments of the game as somebody sees
+/// them, without words. With who stands in for life (MorrowStandIn).
+@MainActor func game(_ folder: String, _ moments: [String]) throws {
+    let now: Second = 1_800_000_000, r = try Renderer(), bodies = Bodies(); var load: Load?
+    for m in moments {
+        func part(_ c: Character) -> String? { m.split(separator: c, maxSplits: 1).dropFirst().first.map { String($0.prefix { !":@+~&#".contains($0) }) } }
+        let who = String(m.prefix { !":@+~&#".contains($0) }), hour = part("~").flatMap(Double.init) ?? 0, seconds = part("+").flatMap(Double.init) ?? 6, country = part("@").flatMap { p in Country.all.contains { $0.id == p } ? p : nil } ?? "wind"
+        if load?.place.country.id != country { load = Load(country) }; try r.go(to: load!); var l = StandIn(now: now, as: who), seen = l.seen.there("wind"); if let p = part("@"), country == "wind" { seen.beings[0].place = "PlaceKind_" + p }
+        if who == "family" { for id in m.split(separator: "#").dropFirst().compactMap({ Int($0.prefix { $0.isNumber }) }) { seen.beings.append(Being(id: id, name: nil, stage: "LifeStage_Adult", hatched: now - 30 * 86400, place: seen.beings[0].place)) } }
+        var s = Encounter(World(load!.place, hour: hour), seen); s.grow(by: l); var own = false; func live(_ t: Double) { for _ in 0..<Int(t) { if !own { l.live(until: l.seen.now + 1); s.tell(l.seen) }; for _ in 0..<60 { s.step(1 / 60) } }; for _ in 0..<Int(t.truncatingRemainder(dividingBy: 1) * 60) { s.step(1 / 60) } }; func ask(_ d: Deed) { for r in s.act(d, now: l.seen.now) { l.ask(r) } }
+        own = country == "wind" && part("@") != nil || seen.beings.count > 1; live(3); if let d = part(":") { for w in d.split(separator: ",") { switch w { case "touch": ask(.touch); case "call": ask(.call(nil)); case "ball": ask(.rollBall); case "give": s.open(true); case "knock": ask(.knock); ask(.knock)
+            case "hatch": l = StandIn(now: now, as: "hatched"); s.tell(l.seen); s.grow(by: l); ask(.knock); ask(.knock)
+            default: if let g = Gift(rawValue: String(w)) { ask(.give(g)) } else { own = true; seen.now = l.seen.now; let a = "Action_" + w, other = part("&").flatMap { Int($0) }; seen.beings[0].activity = .init(id: 5, action: a, doer: Act.allCases.contains { $0.rawValue == a } ? Seen.caretaker : 1, other: other ?? 1, began: seen.now, ends: seen.now + 99); s.tell(seen) } } } }; live(seconds)
+        let p = s.picture(0.4615), i = try r.image(p, try bodies.things(s.parts, r.creatures), width: 590, height: 1278), name = m.replacingOccurrences(of: ":", with: "-").replacingOccurrences(of: "~", with: "-h").replacingOccurrences(of: "@", with: "-in-").replacingOccurrences(of: ",", with: "-").replacingOccurrences(of: "&", with: "-with-").replacingOccurrences(of: "#", with: "-and-")
+        try i.bytes.write(to: URL(fileURLWithPath: folder).appendingPathComponent(name + ".bgra")); say("picture \(name) \(i.width) \(i.height)")
+    }
+}
+/// soft.exe life <folder> <days> <seed> [<from>-<to>]: somebody real, with somebody who plays (app/Life/InGame, Playing): moments of their days as one sees them, what was
+/// written in the sky and what was done, and at the end how it grew and what the pages say.
+@MainActor func life(_ folder: String, _ days: Int, _ seed: Int, _ away: String) async throws {
+    let saves = FileManager.default.temporaryDirectory.appending(path: "playing-\(UUID().uuidString)"); defer { try? FileManager.default.removeItem(at: saves) }
+    let zone = TimeZone(identifier: "Europe/Berlin")!, begins: Second = 1_775_030_400, r = try Renderer(), load = Load("wind"), bodies = Bodies(); try r.go(to: load); var drawn: [String: Int] = [:], last = "", since = 0, told = 0
+    let p = Player(in: saves, country: load.place, zone: zone, seed: seed); func save(_ i: CGImage, _ n: String) throws { try i.bytes.write(to: URL(fileURLWithPath: folder).appendingPathComponent(n + ".bgra")); say("picture \(n) \(i.width) \(i.height)") }
+    // Nobody comes from one day to another, or with a + somebody only sees to it.
+    let gap = away.split(whereSeparator: { "-+".contains($0) }).compactMap { Int($0) }, cared = away.contains("+")
+    for d in 0..<days { if gap.count == 2, d >= gap[0], d < gap[1] { if d == gap[0], cared { try await p.cares(until: begins + Second(gap[1]) * 86400 - 3600) }; continue }; for (k, h) in [0, 10.5, 13].enumerated() where k != 1 || d % 2 == 0 {
+        // In the morning, in the evening, and late, when it is dark.
+        try await p.visit(.init(at: begins + Second(Double(d) * 86400 + h * 3600), seconds: 215)) { p, m in
+            let c = "\(p.scene.chapter)".prefix { $0 != "(" }, what = c == "living" ? m.what.replacingOccurrences(of: "Action_", with: "") : String(c); if what != last { last = what; since = 0 } else { since += 1 }
+            // Each thing as it is first to be seen, and now and then again, when it is where it does it.
+            guard since == 4 || (c == "hatching" && since == 2), c != "living" || what.isEmpty || p.scene.isDoing, drawn[what, default: 0] < (c == "living" ? 2 : 1), (drawn[what] ?? -9) != d || c != "living" else { return }
+            drawn[what, default: 0] += 1; var s = p.scene; let q = s.picture(0.4615); try save(try r.image(q, try bodies.things(s.parts, r.creatures), width: 590, height: 1278), String(format: "d%02d-%d-%03d-", d, k, m.second) + (what.isEmpty ? "nothing" : what)); say("      \(p.log.last?.says ?? "")")
+        }
+        for l in p.log[told...] { say("day \(d) \(String(format: "%3d", max(0, Int(l.at - begins) % 86400 % 36000))) \(l.says)") }; told = p.log.count; for c in p.calls { say("   the phone would say in \((c.at - p.seen.now) / 3600) h: \(c.title). \(c.text)") }
+        for g in p.outside?.glimpses.prefix(4) ?? [] { say("   the widget in \((g.at - p.seen.now) / 3600) h: \(g.says) \(g.help ?? "") \(g.what)") }
+    } }
+    guard let b = p.being else { say("nobody is there any more"); return }
+    let w = Pages.words, stills = try Stills(r.device); say("== \(b.name ?? "?"), \(w.age(b, now: p.seen.now)), \(b.stage), seen doing it for \(p.shownDoing) s and on the way for \(p.onTheWay) s, lost \(p.lost.count)"); for x in Words.all.become(b) { say("   \(x)") }; for (_, x) in w.close(b) { say("   close: \(x)") }; for x in w.can(b) { say("   can: \(x)") }
+    for e in w.days(b, now: p.seen.now) { say("-- \(e.when)\n\(e.says)") }; say("states \(b.states.mapValues { ($0 * 100).rounded() / 100 }) signs \(b.signs)")
+    for (l, x) in w.grew(b, now: p.seen.now) { if let f = await p.form(of: b.id, at: l.at) { try save(try stills.portrait(Outer(f), size: 590), "z-" + x.replacingOccurrences(of: " ", with: "-")) } }
+}
+/// soft.exe widgets <folder>: the pictures in the widgets, without the ground that lies over their lower edge.
+@MainActor func widgets(_ folder: String) throws {
+    let now: Second = 1_800_000_000, r = try Renderer(), load = Load("wind"); try r.go(to: load)
+    for (who, size, hour) in [("known", 0, 0.0), ("starving", 0, 0.5), ("egg", 0, 0), ("gone", 1, 0), ("known", 1, 0.5), ("freezing", 2, 1), ("evening", 2, 0.5)] as [(String, Int, Double)] {
+        let l = StandIn(now: now, as: who), z = Outside.sizes[size]; var s = Encounter(World(load.place, hour: hour), l.seen); s.grow(by: l); let g = Outside([l.seen], parted: [], country: "wind", light: { _ in hour }).glimpses[0], pose = Outside.pose(g.what), (p, parts) = s.portrait(pose.action, place: g.what == .asleep ? "PlaceKind_Den" : "PlaceKind_Clearing", hour: hour, aspect: Double(z.wide) / Double(z.high), signs: pose.signs, low: Outside.ground(z.name, bad: g.bad) / Double(z.high))
+        let i = try r.image(p, try Bodies().things(parts, r.creatures), width: z.wide * 2, height: z.high * 2), n = "\(z.name)-\(who)"; try i.bytes.write(to: URL(fileURLWithPath: folder).appendingPathComponent(n + ".bgra")); say("picture \(n) \(i.width) \(i.height)")
+    }
+}
+/// soft.exe faces <folder> <id:day> ...: portraits for the pages.
+@MainActor func faces(_ folder: String, _ who: [String]) throws {
+    let stills = try Stills(MTLCreateSystemDefaultDevice()!), now: Second = 1_800_000_000, l = StandIn(now: now, as: "family")
+    for w in who { let p = w.split(separator: ":"), id = Int(p[0])!, at = p.count > 1 ? Double(p[1]).map { now - 41 * 86400 - 99 + Second($0 * 86400) } : nil; if let f = l.form(of: id, at: at) { let i = try stills.portrait(Outer(f), asleep: p.count > 2, size: 300), n = w.replacingOccurrences(of: ":", with: "-"); try i.bytes.write(to: URL(fileURLWithPath: folder).appendingPathComponent(n + ".bgra")); say("picture \(n) 300 300") } }
+    let b = try stills.picture(ofGift: "ThingKind_Ball", size: 240); try b.bytes.write(to: URL(fileURLWithPath: folder).appendingPathComponent("ball.bgra")); say("picture ball 240 240")
+}
 
 /// A country as it lives, with somebody who stands in: what app/tools/lives.mjs says step by step.
 struct Lives: Decodable {
     struct Step: Decodable { let place, action, name: String?, signs: [String]?, hour, happen, seconds: Double? }
     let country: String, steps: [Step]
     @MainActor func draw(_ save: (CGImage, String) throws -> Void) throws {
-        let load = Load(country), renderer = try Renderer(); try renderer.go(to: load); let life = StandIn(now: 1_800_000_000); var seen = life.seen, scene = Encounter(World(load.place, hour: steps.first?.hour ?? 0), seen), n = 100
+        let load = Load(country), renderer = try Renderer(); try renderer.go(to: load); let life = StandIn(now: 1_800_000_000); var seen = life.seen, scene = Encounter(World(load.place, hour: steps.first?.hour ?? 0), seen), n = 100; scene.grow(by: life); let bodies = Bodies()
         for s in steps {
             var b = seen.beings[0]; if let p = s.place { b.place = p }; if let g = s.signs { b.signs = g }; n += 1; if s.place != nil || s.action != nil { b.activity = s.action.map { Activity(id: n, action: $0, doer: b.id, began: seen.now, ends: seen.now + 9999) } }
             seen.beings[0] = b; if let h = s.hour { scene.world.wantedHour = h }; scene.tell(seen); if let w = s.happen { _ = scene.act(.happen(w), now: seen.now) }
             for _ in 0..<Int((s.seconds ?? 0) * 60) { scene.step(1 / 60) }
-            if let name = s.name { try save(renderer.image(scene.picture(1179.0 / 2556), width: 1179, height: 2556), name) }
+            if let name = s.name { try save(renderer.image(scene.picture(1179.0 / 2556), try bodies.things(scene.parts, renderer.creatures), width: 1179, height: 2556), name) }
         }
     }
 }
@@ -35,41 +92,16 @@ struct Face: Decodable {
     }
 }
 
-/// An egg as the game has it: found, held, opening; or the place where somebody lay (app/tools/beginnings.mjs). The game's own `Encounter` says where it lies, from where
-/// one sees it and what the country does. Only who is drawn comes from app/Beasts.
+/// An egg as the game has it: found, held, opening; or the place where somebody lay (app/tools/beginnings.mjs). All of it is the game's own `Encounter`.
 struct Start: Decodable {
     let name, country, who: String, hour: Double, held, open: Double?, gone: Bool?
-    /// Somebody who takes up room and isn't drawn by the country's renderer.
-    struct Nobody: Figure {
-        var lies: SIMD2<Double>?, at = V3.zero, heading = 0.0, tall = 0.45, front = 0.3, behind = -0.3, aside = 0.25; var speed: Double { 0 }; var going: Bool { false }; var back: V3 { at + V3(0, tall, 0) }
-        var limbs: [SIMD4<Double>] { [SIMD4(at.x, at.y + 0.2, at.z, 0.26)] }; var colors: [(lit: Tint, dim: Tint)] { [] }
-        mutating func put(_ x: Double, _ z: Double, heading h: Double, _ land: Land) { let x = lies?.x ?? x, z = lies?.y ?? z; at = V3(x, land.y(x, z), z); heading = h }
-        mutating func go(_ x: Double, _ z: Double, quick: Bool, near: Double, face: Double?) {}; mutating func stop() {}; mutating func turn(_ h: Double) {}; mutating func step(_ dt: Double, _ s: Showing, in world: World) {}; func show(_ c: inout Cast) {}
-    }
     @MainActor func draw(_ load: Load, _ renderer: Renderer) throws -> CGImage {
-        let place = load.place, ground = MorrowBeasts.Ground { place.land.y($0, $1) }, c = renderer.creatures, b = Beginning.of(country), body = MorrowBeasts.Body.samples.first { $0.id == who }!; try renderer.go(to: load)
-        var life = StandIn(now: 1_800_000_000, as: gone == true ? "gone" : "ripe").seen; life.things = []; life.beings[0].place = b.place; if gone != true { life.beings[0].stage = "LifeStage_FreshEgg" }
-        var kept = Kept(); if gone != true { kept.awaited = [life.beings[0].id] }
-        var game = Encounter(World(place, hour: hour), life, kept: kept, figure: { _ in Nobody(lies: gone == true ? SIMD2(b.x, b.z) : nil) }), things: [CreatureRenderer.Thing] = []
-        func live(_ s: Double, _ also: (Double) -> Void = { _ in }) { for _ in 0..<Int(s * 60) { game.step(1 / 60); also(1 / 60) } }
-        if gone == true {
-            // Curled up as it slept: that is where it all comes up.
-            let g = Grown(body); var beast = Beast(g, ground); beast.put(b.x, b.z, heading: b.heading, ground); for i in 1...480 { var n = Now(.nap, feel: [.tiredness: 1]); n.age = Double(i) / 60; beast.step(1 / 60, n.age, n, ground) }
-            var cells = Set<SIMD2<Int>>(); let line = g.solid.corners.filter { $0.weights.x > 0.9 }.compactMap { k -> SIMD3<Double>? in let m = beast.seen.bones[Int(k.bones.x)], p = SIMD4<Float>(k.x, k.y, k.z, 1), y = Double((m.y * p).sum()) - ground.y(b.x, b.z); return y < g.broad * 2.2 ? SIMD3(Double((m.x * p).sum()), Double((m.z * p).sum()), max(0.1, g.broad * 0.5)) : nil }.filter { cells.insert(SIMD2(Int(($0.x * 9).rounded(.down)), Int(($0.y * 9).rounded(.down)))).inserted }; live(14)
-            return try renderer.image(game.picture(1179.0 / 2556), [.flowers(try c.shape(FlowerMesh(Egg(body), along: line, high: FlowerMesh.high(g), country: country, ground)))], width: 1179, height: 2556)
-        }
-        var egg = Egg(body, ripe: open == nil ? 0.7 : 1), t = 0.0; egg.put(game.figure.at.x, game.figure.at.z, heading: b.heading, ground); let whole = try c.shape(ShellMesh(egg)); live(6)
-        if let held { _ = game.act(.touch, now: life.now); live(held) { t += $0; egg.step($0, t, ground) } }
-        guard let open else { for i in 1...60 { egg.step(1 / 60, Double(i) / 60, ground) }; return try renderer.image(game.picture(1179.0 / 2556), [.shell(whole, EggRows(egg))], width: 1179, height: 2556) }
-        life.beings[0].hatched = life.now; life.beings[0].stage = "LifeStage_Newborn"; game.tell(life); _ = game.act(.knock, now: life.now); _ = game.act(.knock, now: life.now)
-        let three = ShellMesh.pieces(egg), left = try c.shape(three.left), right = try c.shape(three.right), cap = try c.shape(three.cap), g = Grown(body, day: 0), head = g.headBone, goes = b.goes.map { SIMD2($0[0], $0[1]) }
-        var h = Hatching(egg, toward: SIMD3(game.world.eye.at.x, 0, game.world.eye.at.z), goes: goes), young = Beast(g, ground); young.put(h.at.x, h.at.z, heading: h.heading, ground)
-        live(open) { dt in
-            if let y = h.young { var n = Now(y.doing, feel: [.curious: 1, .delight: y.joy], see: SIMD3(game.world.eye.at.x, game.world.eye.at.y, game.world.eye.at.z)); n.age = y.age; young.step(dt, h.age, n, ground) }
-            h.step(dt, head: young.seen.bones.isEmpty ? nil : (young.seen.bones[head], g.look.head), ground, water: goes.flatMap { game.world.water($0.x, $0.y) })
-        }
-        things = h.parts.map { p in .shell(p.part == .whole ? whole : p.part == .left ? left : p.part == .right ? right : cap, p.rows) }; if h.moment != .cracks { things.append(.somebody(try c.body(of: g), Sight(young.seen, g.look))) }
-        return try renderer.image(game.picture(1179.0 / 2556), things, width: 1179, height: 2556)
+        var life = StandIn(now: 1_800_000_000, as: gone == true ? "gone" : "egg").seen; life.things = []; life.beings[0].place = Beginning.of(country).place; try renderer.go(to: load)
+        var s = Encounter(World(load.place, hour: hour), life); func live(_ t: Double) { for _ in 0..<Int(t * 60) { s.step(1 / 60) } }
+        func grow() { for n in s.needs { s.grown(Outer(Form(drawn: who, day: life.beings[0].hatched == nil ? nil : n.lies ? 131 : 0, ripe: open == nil ? 0.7 : 1)!, few: n.few, hatches: n.hatches, lies: n.lies), for: n.id) } }
+        grow(); live(6); if let held { _ = s.act(.touch, now: life.now); live(held) }
+        if let open { life.beings[0].hatched = life.now; life.beings[0].stage = "LifeStage_Newborn"; s.tell(life); grow(); _ = s.act(.knock, now: life.now); _ = s.act(.knock, now: life.now); live(open) }
+        var p = s.picture(1179.0 / 2556); p.shade = true; return try renderer.image(p, try Bodies().things(s.parts, renderer.creatures), width: 1179, height: 2556)
     }
 }
 
@@ -77,8 +109,14 @@ do {
     if arguments.contains("beginnings") {
         let renderer = try Renderer(); var load: Load?; for s in try JSONDecoder().decode([Start].self, from: Data(contentsOf: URL(fileURLWithPath: arguments[1]))) { if load?.place.country.id != s.country { load = Load(s.country) }; let i = try s.draw(load!, renderer); try i.bytes.write(to: URL(fileURLWithPath: arguments[2]).appendingPathComponent(s.name + ".bgra")); say("picture \(s.name) \(i.width) \(i.height)") }; exit(0)
     }
+    if arguments[1] == "life" { try await life(arguments[2], Int(arguments[3]) ?? 14, arguments.count > 4 ? Int(arguments[4]) ?? 5 : 5, arguments.count > 5 ? arguments[5] : ""); exit(0) }
+    if arguments[1] == "game" { try game(arguments[2], Array(arguments.dropFirst(3))); exit(0) }
+    if arguments[1] == "widgets" { try widgets(arguments[2]); exit(0) }
+    if arguments[1] == "faces" { try faces(arguments[2], Array(arguments.dropFirst(3))); exit(0) }
     if arguments.contains("faces") { let stills = try Stills(MTLCreateSystemDefaultDevice()!); for f in try JSONDecoder().decode([Face].self, from: Data(contentsOf: URL(fileURLWithPath: arguments[1]))) { let i = try f.draw(stills); try i.bytes.write(to: URL(fileURLWithPath: arguments[2]).appendingPathComponent(f.name + ".bgra")); say("picture \(f.name) \(i.width) \(i.height)") }; exit(0) }
     if arguments.contains("lives") { try JSONDecoder().decode(Lives.self, from: Data(contentsOf: URL(fileURLWithPath: arguments[1]))).draw { image, name in try image.bytes.write(to: URL(fileURLWithPath: arguments[2]).appendingPathComponent(name + ".bgra")); say("picture \(name) \(image.width) \(image.height)") }; exit(0) }
+    func keep(_ image: CGImage, _ name: String) throws { try image.bytes.write(to: URL(fileURLWithPath: arguments[2]).appendingPathComponent(name + ".bgra")); say("picture \(name) \(image.width) \(image.height)") }
+    if arguments[1] == "visits" { try VisitMoments.draw(arguments[3].split(separator: ",").map(String.init), hour: Double(arguments[4]) ?? 0, country: arguments.count > 5 ? arguments[5] : "wind", say: say, save: keep); exit(0) } // app/tools/visit.mjs
     try CreatureMoments.draw(URL(fileURLWithPath: arguments[1]), bare: true, say: say) { image, name in
         try image.bytes.write(to: URL(fileURLWithPath: arguments[2]).appendingPathComponent(name + ".bgra")); say("picture \(name) \(image.width) \(image.height)")
     }

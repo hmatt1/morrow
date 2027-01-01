@@ -1,0 +1,175 @@
+{
+ "id": "canyon",
+ "name": "Red canyon",
+ "word": {
+  "says": "Echo",
+  "aloud": "Call into the canyon",
+  "act": "Action_WakeTheEcho"
+ },
+ "lines": {
+  "": [
+   "looks down. Still there",
+   "is listening to the other side"
+  ],
+  "Action_CallOut": [
+   "says something to the canyon",
+   "asks who is there"
+  ],
+  "Happening_ThirdVoice": [
+   "was answered, and not by the echo",
+   "heard a third one"
+  ],
+  "Action_Investigate": [
+   "smells river, a long way down"
+  ],
+  "Action_Paddle": [
+   "drinks what the stone let go of"
+  ],
+  "Action_Sleep": [
+   "sleeps. So does the other one"
+  ],
+  "Action_Hop": [
+   "is seen doing this, over there"
+  ],
+  "Action_RunToMeet": [
+   "comes. The other one goes"
+  ],
+  "Action_ComeWhenCalled": [
+   "comes. The other one goes"
+  ],
+  "Action_Wander": [
+   "keeps to the wall side"
+  ],
+  "Action_PlayCatch": [
+   "is after the ball. Not that far"
+  ],
+  "Action_Hide": [
+   "says nothing. The other one calls"
+  ],
+  "WarningSign_Cowering": [
+   "says nothing. The other one calls"
+  ]
+ },
+ "hours": [
+  {
+   "colors": {
+    "sky": "#1d7f93",
+    "high": "#3f9fa3",
+    "mid": "#8fc7b0",
+    "low": "#f6e3b4",
+    "far": "#eeb493",
+    "cloud": "#fff1d2",
+    "cloud2": "#e79a86",
+    "ground": "#ffc98a",
+    "ground2": "#a2527a",
+    "flash": "#ffe9bf",
+    "root": "#ffb77f",
+    "root2": "#8c4675",
+    "disc": "#fffbe6",
+    "water": "#2fa79f",
+    "water2": "#bfe9cf",
+    "rock": "#ee6540",
+    "rock2": "#7b3a72",
+    "pale": "#ffc087",
+    "pale2": "#9c5484",
+    "deep": "#c8412f",
+    "deep2": "#5c2c63",
+    "leaf": "#4fae93",
+    "leaf2": "#1f5d70",
+    "echo": "#ffe2b6",
+    "echo2": "#b06a8c",
+    "voice": "#fff4cf",
+    "veil": "#a8c4d8"
+   },
+   "numbers": {
+    "dim": 0,
+    "moon": 0
+   }
+  },
+  {
+   "colors": {
+    "sky": "#3d3d7c",
+    "high": "#8a4f8c",
+    "mid": "#e8797a",
+    "low": "#ffd08a",
+    "far": "#d97a7c",
+    "cloud": "#ffdba6",
+    "cloud2": "#b1506e",
+    "ground": "#ff9d62",
+    "ground2": "#5d3270",
+    "flash": "#ffd596",
+    "root": "#e67f55",
+    "root2": "#4f2b67",
+    "disc": "#fff0c0",
+    "water": "#7a4a86",
+    "water2": "#ffb78a",
+    "rock": "#e24a3a",
+    "rock2": "#4b2a68",
+    "pale": "#ff9a63",
+    "pale2": "#673a78",
+    "deep": "#ab2c3c",
+    "deep2": "#35205a",
+    "leaf": "#6d8f7c",
+    "leaf2": "#2b3f66",
+    "echo": "#ffd7a0",
+    "echo2": "#8f4f80",
+    "voice": "#ffeab0",
+    "veil": "#cf9fb0"
+   },
+   "numbers": {
+    "dim": 0.45,
+    "moon": 0.3
+   }
+  },
+  {
+   "colors": {
+    "sky": "#111a3a",
+    "high": "#1a2b4f",
+    "mid": "#274766",
+    "low": "#4b7580",
+    "far": "#2b4a68",
+    "cloud": "#cfe3d6",
+    "cloud2": "#2f4a6c",
+    "ground": "#6b8fa4",
+    "ground2": "#22285a",
+    "flash": "#cfe9d8",
+    "root": "#587b96",
+    "root2": "#1d2350",
+    "disc": "#fff0c6",
+    "water": "#1c3a5c",
+    "water2": "#bfe0cf",
+    "rock": "#4f5f92",
+    "rock2": "#1f2252",
+    "pale": "#8ba9b4",
+    "pale2": "#2e3568",
+    "deep": "#3d4379",
+    "deep2": "#171a42",
+    "leaf": "#4f8f93",
+    "leaf2": "#173050",
+    "echo": "#cfe0cf",
+    "echo2": "#86a5bd",
+    "voice": "#ffe6a6",
+    "veil": "#8fa6cf"
+   },
+   "numbers": {
+    "dim": 1,
+    "moon": 1
+   }
+  }
+ ],
+ "air": [15, 0.0105, 7],
+ "cloudy": 0,
+ "lamps": false,
+ "wind": {
+  "angle": 1.4,
+  "strength": 0.14,
+  "speed": 1.6,
+  "scale": 0.12
+ },
+ "sun": [
+  [0.5, 0.64, 0.58],
+  [0.82, 0.34, 0.34],
+  [0.02, 0.116, -0.98]
+ ],
+ "shade": [0, 0]
+}

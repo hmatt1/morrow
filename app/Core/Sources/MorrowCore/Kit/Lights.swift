@@ -39,20 +39,22 @@ struct Motes: Sendable {
     private struct One: Sendable { var p = V3.zero, turn = Turn(), size: Double, lost = true }
     private var list: [One], chance: Chance, still = false
     let fall, reach, high: Double
+    /// How high the land is taken to be for them, if it isn't to be asked: they float out over an edge.
+    let floor: Double?
 
-    init(_ count: Int, fall: Double = 0.05, reach: Double = 8, high: Double = 3.6, seed: UInt32 = 7) {
-        self.fall = fall; self.reach = reach; self.high = high; var r = Chance(seed); list = []; for _ in 0..<count { list.append(One(size: r.next(0.6, 1.3))) }; chance = r
+    init(_ count: Int, fall: Double = 0.05, reach: Double = 8, high: Double = 3.6, floor: Double? = nil, seed: UInt32 = 7) {
+        self.fall = fall; self.reach = reach; self.high = high; self.floor = floor; var r = Chance(seed); list = []; for _ in 0..<count { list.append(One(size: r.next(0.6, 1.3))) }; chance = r
     }
     mutating func step(_ a: Around) {
-        let c = a.at, dt = a.dt
+        let c = a.at, dt = a.dt; func land(_ p: V3) -> Double { floor ?? a.land.y(p.x, p.z) }
         for i in list.indices {
-            var o = list[i]; let w = a.wind.at(o.p.x, o.p.z), y = a.land.y(o.p.x, o.p.z)
+            var o = list[i]; let w = a.wind.at(o.p.x, o.p.z), y = land(o.p)
             o.p.x += w.x * dt * 3.6; o.p.z += w.z * dt * 3.6; o.p.y += (0.12 * wander(a.t * 0.6, Double(i)) + max(0, (w.x * w.x + w.z * w.z).squareRoot() - 0.5) * 1.1 - fall) * dt
             if o.p.y < y + 0.3, fall < 0.2 { o.p.y += dt * 0.4 }
             let dx = o.p.x - c.x, dz = o.p.z - c.z
             if o.lost || o.p.y > y + high + 1 || o.p.y < y - 0.1 || dx * dx + dz * dz > reach * reach * 1.69 { // it is gone, and another one comes with the wind
                 o.lost = false; o.p.x = c.x - a.wind.way.x * chance.next(0, reach) + chance.next(-1, 1) * reach * 0.8; o.p.z = c.z - a.wind.way.z * chance.next(0, reach) + chance.next(-1, 1) * reach * 0.8
-                o.p.y = a.land.y(o.p.x, o.p.z) + chance.next(0.4, high)
+                o.p.y = land(o.p) + chance.next(0.4, high)
             }
             o.turn = Turn(axis: V3(1, 0, 0), angle: w.z * 0.8) * Turn(axis: V3(0, 1, 0), angle: Double(i)) * Turn(axis: V3(0, 0, 1), angle: -w.x * 0.8); list[i] = o
         }

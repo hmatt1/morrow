@@ -6,12 +6,15 @@ The small functions here are the method as that page has it, to try it with. The
 
 from __future__ import annotations
 
+import hashlib
 import itertools
 import random
+import re
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 
-from conftest import real
+from breeding import new_address
+from conftest import ROOT, real
 from morrow_ontology.inheritance import room_for
 from morrow_ontology.model import Entry
 
@@ -56,6 +59,40 @@ def test_no_two_draws_are_for_the_same() -> None:
     # What the page said before: the origin, the set, the mutation and the address. That gave every level of a bud the same draw.
     before = [draw[:5] for draw in every if draw[-1] == "whether"]
     assert len(set(before)) < len(before)
+
+
+def drawn(*parts: str) -> float:
+    digest = hashlib.sha256("\x1f".join(parts).encode()).digest()
+    return ((int.from_bytes(digest[:8], "big") >> 12) + 0.5) / 2**52
+
+
+def test_what_the_page_gives_to_compare_with_is_so() -> None:
+    page = (
+        (ROOT / "docs/SIMULATION.md").read_text(encoding="utf-8").split("- **To compare with.** For the origin", 1)[1].split("\n\n", 1)[0]
+    )
+    move = (ORIGIN, "First", "Mutation_SproutMove", "Block_Back", "bud")
+    far = drawn(*move, "along", "how far")
+    numbers = [
+        drawn(ORIGIN, "First", "Block_Back", "which variant"),
+        drawn(*move, "all of it", "whether"),
+        far,
+        (2 * far - 1) * 0.1,
+        drawn(ORIGIN, "species"),
+    ]
+    assert [float(one) for one in re.findall(r"-?\d\.\d{5,}", page)] == numbers
+    assert re.findall(r"`([0-9a-f]{32})`", page) == [new_address(ORIGIN, "First", "Mutation_SproutExtend", "Block_Back", "bud")]
+
+
+def test_a_new_address_says_where_it_comes_from_and_never_grows() -> None:
+    """Nothing that came about separately shares one: not in another set, child, block or by another mutation."""
+    added = {draw[:5] for which in ("First", "Second") for draw in draws(which) if draw[-1] == "which first"}
+    every = {new_address(origin, *parts) for parts in (draw[1:] for draw in added) for origin in (ORIGIN, ORIGIN[:-1] + "2")}
+    assert len(every) == 2 * len(added) > 50
+    address, seen = "bud", set()
+    for generation in range(1000):
+        address = new_address(f"{generation}/origin/1", "First", "Mutation_SproutCopy", "Block_Back", address)
+        seen.add(address)
+    assert len(seen) == 1000 and {len(one) for one in seen} == {32}
 
 
 def test_shifts_that_meet_are_added_up_before_the_level_is_kept_in_range() -> None:
@@ -236,17 +273,17 @@ def test_no_life_takes_more_than_there_is_and_no_order_decides_who_gets_it() -> 
 
 def test_what_is_settled_is_spent_for_good() -> None:
     """Early sheets are never given back, so there is less down for the rest of its life, however cold it gets."""
-    takes = {"Flatness": 0.5, "Down": 1.6}
+    takes = {"Flatness": 0.75, "Down": 1.1}
     early = {**{f"{part}/Flatness": 1.0 for part in range(2)}, "0/Down": 0.0, "1/Down": 0.0}
     for _ in range(500):
         early = grow(early, {**early, "0/Down": 1.0, "1/Down": 1.0}, takes)
-    left = (whole(2) - 2 * 0.5) / 2 / 1.6
+    left = (whole(2) - 2 * 0.75) / 2 / 1.1
     assert abs(early["0/Down"] - left) < 1e-9 and left < 0.4 and all(early[f"{part}/Flatness"] == 1.0 for part in range(2))
 
 
 def test_in_the_first_winter_whoever_has_sheets_has_less_left_for_down() -> None:
     """Story_FirstWinter, by the numbers: four sheets on its back leave less for its ears than four round tails do."""
-    takes = {"Flatness": 0.5, "Down": 1.6}
+    takes = {"Flatness": 0.75, "Down": 1.1}
     assert takes == {bare(use["channel"]): use["takes"] for use in real().entry("Allocation_Skin")["uses"]}
     downy = {}
     for name, flat in (("Linnet", 1.0), ("Wren", 0.5)):
@@ -261,7 +298,7 @@ def test_in_the_first_winter_whoever_has_sheets_has_less_left_for_down() -> None
 
 def test_a_second_pair_of_sheets_leaves_each_of_them_rounder() -> None:
     """Story_SecondPair, by the numbers: another pair brings less than it takes."""
-    takes, flat = {"Flatness": 0.5, "Down": 1.6}, []
+    takes, flat = {"Flatness": 0.75, "Down": 1.1}, []
     for pairs in (1, 2):
         body = {f"{part}/{channel}": 0.1 for part in range(2 * pairs + 2) for channel in takes}
         for _ in range(200):

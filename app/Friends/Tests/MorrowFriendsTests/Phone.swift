@@ -38,7 +38,7 @@ struct PretendLocks: Locks {
 
 func newName() -> String { (0..<12).map { _ in UInt8.random(in: 0...255) }.hex }
 
-final class Phone {
+class Phone {
     let world: String, pet: String
     var home: Home, book: Book
     var meeting: Meeting?, doings: Doings?

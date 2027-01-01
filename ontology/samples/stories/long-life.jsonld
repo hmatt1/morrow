@@ -30,7 +30,7 @@
       "mustNever": [{ "dies": "life:Fern", "bySecond": 11577660 }, { "dies": "life:Rue", "bySecond": 14688000 }]
     },
     { "@id": "life:FernsWorld", "@type": "World", "lastBoundary": 11404800, "worldKey": "alder", "branch": "1" },
-    { "@id": "life:FernsWilds", "@type": "Home", "homeKind": "life:HomeKind_Wilds", "key": "alder/1/2" },
+    { "@id": "life:FernsWilds", "@type": "Home", "homeKind": "life:HomeKind_Wind", "key": "alder/1/2" },
     { "@id": "life:FernsDen", "@type": "Place", "placeKind": "life:PlaceKind_Den", "home": "life:FernsWilds" },
     {
       "@id": "life:Fern", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
@@ -47,7 +47,7 @@
       }
     },
     { "@id": "life:RuesWorld", "@type": "World", "lastBoundary": 12960000, "worldKey": "birch", "branch": "1" },
-    { "@id": "life:RuesWilds", "@type": "Home", "homeKind": "life:HomeKind_Wilds", "key": "birch/1/2" },
+    { "@id": "life:RuesWilds", "@type": "Home", "homeKind": "life:HomeKind_Wind", "key": "birch/1/2" },
     { "@id": "life:RuesDen", "@type": "Place", "placeKind": "life:PlaceKind_Den", "home": "life:RuesWilds" },
     {
       "@id": "life:Rue", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,

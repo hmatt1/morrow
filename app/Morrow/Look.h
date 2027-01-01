@@ -29,18 +29,14 @@ struct Frame {
     float4 gust[3], gust_way[3];
     float4 push[6];
     float4 lamp[6], lamp_color[6];
-    float4 warm[5], wave[2], calm;
     float4 prop[6], prop_turn[6];
     float4 ring[10];
-    float4 body, body_pose;
     float4 shaft[4], roof;
     float4x4 to_far; float4 far_shade;
+    float4 statue, statue2;
 };
 /// A corner of a mesh: `Vertex` in Shapes.swift.
 struct Corner { packed_float3 at, normal, lit, dim; };
-/// A corner of somebody: what is the same in every pose, and where it is in one. Written by app/tools/standin.mjs.
-struct Skin { packed_half3 lit, dim, lit2, dim2, head; half inside; };
-struct Pose { packed_half3 at; packed_char3 normal; };
 
 /// Whether the country has small lights. Without them nobody pays for them.
 constant bool has_lamps [[function_constant(0)]];
@@ -76,6 +72,7 @@ inline float shaft_at(constant Frame &f, texture2d<float> noise, float2 p) {
 /// Shadows of clouds, as large as fields, going with the wind. Over .56 the sun doesn't come there. Under a roof of leaves it is one endless cloud with holes.
 inline float cloudy(constant Frame &f, texture2d<float> noise, float2 p) {
     if (f.shaft[0].w > 0.5f) return 0.56f + clamp(shaft_at(f, noise, p), -1.0f, 1.0f) * 0.3f;
+    if (f.air_clouds.w < 0.4f) return 0.0f; // so few that it never comes over .56: most countries have none, and needn't ask
     float2 q = (p - f.drift_world_fear.xy) * 0.028f;
     return soft(noise, q) * 0.68f + soft(noise, q * 2.3f + 7.0f) * 0.32f + f.drift_world_fear.w * 0.12f - (1.0f - f.air_clouds.w);
 }

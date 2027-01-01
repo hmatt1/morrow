@@ -180,7 +180,46 @@ Work out every `fwidth` outside of any `if`. In a branch that not all four neigh
 | --- | --- |
 | `seen.middle`, `seen.head` | What a camera follows: middle and size, head and its radius. Also where its own shadow map has to look |
 | `seen.low` | Over .4 it lies: press the grass down at its middle, `grown.broad * 1.6 + 0.1` round |
-| `seen.heard` | What happened in this step: a touch, a breath, a sigh, a sneeze, a foot that came down and where. For sound, haptics and tracks |
+| `seen.heard` | What happened in this step: a touch, a breath, a sigh, a sneeze, a foot that came down and where. While it acts also `bite`, `chew`, `swallow`, `call`, `thump`, `splash`, `scrape`, `snap`. For sound, haptics and tracks |
+
+## Acting it out
+
+An action of the game is a small play: it begins, goes on for as long as it must, and ends, and it can be broken off at any moment. Whoever draws only says what is done, with whom and with what:
+
+```swift
+var stuff = [Stuff(1, .cloth, at: there, size: 0.35, ground), Stuff(2, .ball, at: here, size: 0.12, ground)]      // kept by the world
+// every picture, first everybody, then everything
+let her = Performance.Other(otherBeast)                       // or .init(at: ground before the camera, head: the camera, player: true)
+beast.step(dt, t, Now(components, acting: activity, at: second, other: her, thing: 1, spot: place, hand: finger), ground, &stuff)
+Stuff.step(&stuff, dt, t, wind: wind, bodies: beasts.flatMap(\.balls), ground)
+```
+
+- Without an activity, or with the old `Now(components, activity, at:)`, all is as it was.
+- It walks by itself while it acts: don't send it anywhere with `go`. Who only stands by can still be sent.
+- Of two, each is stepped with the same action and the same start, one of them with `itself` false.
+- `endSecond` matters: it finishes in time, and hurries if it has to. Nil goes on for ever.
+- `spot` is the place that belongs to it: water, shelter, where the sun falls, the end of a race (the same for both), where a voice or the light comes from. `hand` is where the finger is, or the food, the spoon, the brush. `declined`: it is asked, and won't. `won`: how a race or a quarrel ends for it. `trust`: how far it trusts whoever it is with, if the game knows.
+- What can't be found out may be left out. Then it does as well as it can.
+- When nothing is done, `now.performance = Performance("CurlUp")` and the others in `Performance.idles` can be seen all the same: `CurlUp` in fear or cold, `LookOut`, `Wait` (`spot` is where somebody comes from), `Drink` (`spot` is the water), `Wake`.
+- **How** it is done is in `Performance.manner`, and comes from states, traits, skills and age (`Components.manner`). Never from who it is.
+
+## Things
+
+What somebody carries, pushes or eats is in the world and not in the creature. `Stuff` is one such thing. Whoever holds it moves it, so **where it is and how it lies is always in the thing itself**, whether it lies somewhere or is in a mouth:
+
+| Kind | Draw it | What is where |
+| --- | --- | --- |
+| `cloth` | `thing.cloth!.corners`, new in every picture, with `Cloth.indices`. Both sides | 169 corners of 24 bytes (`Seen.Place`: place in the world, then normal), 288 triangles. `Cloth.marks`: 0 to 1 across and along, for stripes and a hem. Needs no matrix |
+| `ball`, `food`, `quick`, `other` | Your mesh, about 1 from its middle to its edge, moved by `thing.place` (`Rows`) | `at` is its middle. It turns as it rolls, and keeps lying in the mouth as it lay |
+| `crumbs`, `box`, `high`, `nest` | The same | `at` is the middle of its foot. `high` is how high it is, in metres, so the mesh is `high / size` high. A box is open toward its `heading` (+z of the mesh) |
+
+- `much`, 0 to 1: how much of the food is left (`place` gets smaller by itself, and is nothing at 0; then take it out of the list), and how much of a nest is done.
+- `held`: somebody has it. Nobody else should take it then, and the world shouldn't move it.
+- `beast.wears` is the blanket it has on. That stays on when it goes on with something else, until it has run about for a while, or `beast.unwrap()`.
+- **With what it holds** is decided by what it has: a mouth or a snout first; else a tail that is long and soft enough, curled round it; else over its neck and back. A blanket is held by three points of its edge, and the rest of it drags. Who carries it on its back throws it off over its head, so that it lies before whom it is for.
+- A country without a thing in the list still shows something: it eats off the ground, hops about, or looks.
+- To put a thing somewhere else, make it anew there. Setting `at` is enough for all but cloth.
+- Casting a shadow is worth it for the blanket: it is as large as they are.
 
 ## Numbers to begin with
 

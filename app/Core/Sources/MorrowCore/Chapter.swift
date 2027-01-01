@@ -25,9 +25,11 @@ public enum Chapter: Sendable, Equatable {
 /// taken leave.
 public struct Kept: Codable, Sendable, Equatable {
     public var awaited: [EntityID] = [], parted: [EntityID] = []
+    /// When each country's word was last said, where something of it stays for longer than one looks.
+    public var said: [String: Second] = [:]
     public init() {}
     /// An older save may lack what came later.
-    public init(from d: any Decoder) throws { let c = try d.container(keyedBy: CodingKeys.self); awaited = try c.decodeIfPresent([EntityID].self, forKey: .awaited) ?? []; parted = try c.decodeIfPresent([EntityID].self, forKey: .parted) ?? [] }
+    public init(from d: any Decoder) throws { let c = try d.container(keyedBy: CodingKeys.self); awaited = try c.decodeIfPresent([EntityID].self, forKey: .awaited) ?? []; parted = try c.decodeIfPresent([EntityID].self, forKey: .parted) ?? []; said = try c.decodeIfPresent([String: Second].self, forKey: .said) ?? [:] }
 }
 
 struct Telling: Sendable {
@@ -42,10 +44,11 @@ struct Telling: Sendable {
         if let d = b.death { return .gone(old: d.illness == nil) }
         if b.hatched == nil {
             if !kept.awaited.contains(b.id) { kept.awaited.append(b.id) }
-            if b.stage == "LifeStage_RipeEgg" { return .ripe(knocks) }
+            // Ripe is only how far it has come. As long as life says how warm it has been, it still has to be held, and nobody in there knocks yet.
+            if b.stage == "LifeStage_RipeEgg", b.states["State_Incubation"] == nil { return .ripe(knocks) }
             if touched { held = true }
             let warm = b.states["State_Incubation"] ?? b.states["State_Warmth"] ?? 0
-            return .egg(warm >= 0.95 ? .later : touched ? (warm < 0.5 ? .held : .turned) : held ? .later : .found)
+            return .egg(warm >= 0.95 ? .later : touched ? (warm < 0.68 ? .held : .turned) : held ? .later : .found)
         }
         if kept.awaited.contains(b.id) {
             if let s = breaking { return s < Chapter.seen ? .hatching(s) : .there }

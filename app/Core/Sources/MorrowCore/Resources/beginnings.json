@@ -63,7 +63,7 @@
   "before": "Before {name} there was an egg between the great ribs. Nobody knows whose."
  },
  "high": {
-  "place": "PlaceKind_FlowerMeadow", "x": -0.5, "z": -2.3, "heading": 0.6, "side": 0.04, "near": 2.9, "pitch": 0.06, "rise": 0.42,
+  "place": "PlaceKind_FlowerMeadow", "x": -0.35, "z": -1.75, "heading": 0.6, "side": 0.04, "near": 2.9, "pitch": 0.06, "rise": 0.42,
   "found": ["There is an egg up here, among the flowers.", "Nobody knows how it got up."],
   "next": ["An egg lies up here, among the flowers.", "It can wait. Nobody has to come after anybody."],
   "stays": ["Small flowers have come up where it lay, close together."],

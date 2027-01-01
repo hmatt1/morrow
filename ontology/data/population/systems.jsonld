@@ -36,7 +36,7 @@
       "summary": "Gives each group what its place gives to whoever is in it, and whoever is followed out of one what living that way gives them.",
       "systemStatus": "Planned", "phase": "Boundary", "order": 65, "runsFor": "life:World", "sparesPets": true,
       "sourcePath": "Sources/LifeSimulation/Population/Dwelling.swift",
-      "reads": ["life:Clock", "life:LivesBy", "life:PartOfGroup", "life:Lives", "life:Unfollowed", "life:Death", "life:Pethood", "life:Whereabouts", "life:PlaceKind", "life:Passages", "life:PartOfHome", "life:StateLevels", "life:CreatureKind", "life:Beginning", "life:Hatching", "life:Genome", "life:TraitLevels", "life:Body", "life:CommittedBody"],
+      "reads": ["life:Origin", "life:Clock", "life:LivesBy", "life:PartOfGroup", "life:Lives", "life:Unfollowed", "life:Death", "life:Pethood", "life:Whereabouts", "life:PlaceKind", "life:Passages", "life:HomeKind", "life:PartOfHome", "life:StateLevels", "life:CreatureKind", "life:Beginning", "life:Hatching", "life:Genome", "life:TraitLevels", "life:Body", "life:CommittedBody"],
       "writes": ["life:Exposures"]
     },
     {

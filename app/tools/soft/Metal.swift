@@ -84,12 +84,12 @@ struct NotThere: Error, CustomStringConvertible { let description: String }
 final class Memory: MTLBuffer { let length: Int, p: UnsafeMutableRawPointer; var label: String?; init(_ n: Int) { must(n > 0, "a buffer of no length"); length = n; p = .allocate(byteCount: n, alignment: 256); memset(p, 0, n) }; deinit { p.deallocate() }; func contents() -> UnsafeMutableRawPointer { p } }
 final class Picture: MTLTexture {
     let width, height, samples, levels: Int, pixelFormat: MTLPixelFormat, mode: MTLStorageMode, usage: MTLTextureUsage; var label: String?
-    /// Colors as bytes, depths and everything that is read as floats.
+    /// Colors as bytes, depths and everything that is read as floats. What is drawn and then read has both (`readable`).
     let bytes: UnsafeMutablePointer<UInt8>?, floats: [UnsafeMutablePointer<Float>], seen: UnsafeMutablePointer<SoftPicture>
     init(_ d: MTLTextureDescriptor) {
         width = d.width; height = d.height; samples = d.sampleCount; levels = d.mipmapLevelCount; pixelFormat = d.pixelFormat; mode = d.storageMode; usage = d.usage; let n = width * height * samples, isColor = d.pixelFormat == .bgra8Unorm
         bytes = isColor ? .allocate(capacity: n * 4) : nil; seen = .allocate(capacity: 1); var s = SoftPicture(); s.w = Int32(d.width); s.h = Int32(d.height); s.levels = Int32(d.mipmapLevelCount); var l: [UnsafeMutablePointer<Float>] = []
-        if !isColor || d.usage.contains(.shaderRead) { for k in 0..<levels { let m = max(1, width >> k) * max(1, height >> k) * samples * (d.pixelFormat == .depth32Float ? 1 : 4), q = UnsafeMutablePointer<Float>.allocate(capacity: m); q.initialize(repeating: 0, count: m); l.append(q); withUnsafeMutableBytes(of: &s.level) { $0.bindMemory(to: UnsafePointer<Float>?.self)[k] = UnsafePointer(q) } } }
+        if !isColor || (d.usage.contains(.shaderRead) && samples == 1) { for k in 0..<levels { let m = max(1, width >> k) * max(1, height >> k) * samples * (d.pixelFormat == .depth32Float ? 1 : 4), q = UnsafeMutablePointer<Float>.allocate(capacity: m); q.initialize(repeating: 0, count: m); l.append(q); withUnsafeMutableBytes(of: &s.level) { $0.bindMemory(to: UnsafePointer<Float>?.self)[k] = UnsafePointer(q) } } }
         floats = l; seen.initialize(to: s)
     }
     /// What was drawn into it can be read from now on.

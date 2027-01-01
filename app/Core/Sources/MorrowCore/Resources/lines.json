@@ -1,0 +1,620 @@
+{
+ "anywhere": {
+  "Line_Whisk": {
+   "Action_Hide": ["is a tail. Nothing else"],
+   "WarningSign_Cowering": ["is a tail. Nothing else"],
+   "Action_Sleep": ["has brought its own bed"]
+  },
+  "Line_Hollin": {
+   "Action_Hide": ["is a bush that nobody planted"],
+   "WarningSign_Cowering": ["is a bush that nobody planted"],
+   "Action_RunToMeet": ["looks at you, somewhere in there"],
+   "Action_ComeWhenCalled": ["looks at you, somewhere in there"]
+  },
+  "Line_Tatter": {
+   "Action_Hide": ["was never here, all eight of it"],
+   "WarningSign_Cowering": ["was never here, all eight of it"],
+   "Action_RunToMeet": ["has come. Best not to mention it"],
+   "Action_ComeWhenCalled": ["has come. Best not to mention it"]
+  },
+  "Line_Tarry": {
+   "Action_Hide": ["has folded itself away"],
+   "WarningSign_Cowering": ["has folded itself away"],
+   "": ["can see the day after tomorrow"],
+   "Action_KeepWatch": ["can see the day after tomorrow"]
+  },
+  "Line_Skim": {
+   "Action_Hide": ["is under its own wings"],
+   "WarningSign_Cowering": ["is under its own wings"],
+   "Action_Wander": ["is not walking. Look again"]
+  },
+  "Line_Cobble": {
+   "Action_Hide": ["is a stone. Ask any stone"],
+   "WarningSign_Cowering": ["is a stone. Ask any stone"],
+   "Action_Sleep": ["is a stone again"]
+  },
+  "Line_Vesper": {
+   "Action_Hide": ["has shut six of seven"],
+   "WarningSign_Cowering": ["has shut six of seven"],
+   "": ["sees you. Sees you. Sees you"],
+   "Action_KeepWatch": ["sees you. Sees you. Sees you"],
+   "Action_Sleep": ["sleeps with most of its eyes"]
+  },
+  "Line_Hark": {
+   "Action_Hide": ["is under its ears, and can still hear you"],
+   "WarningSign_Cowering": ["is under its ears, and can still hear you"],
+   "": ["heard that"],
+   "Action_KeepWatch": ["heard that"],
+   "Action_RunToMeet": ["knows exactly where you are"],
+   "Action_ComeWhenCalled": ["knows exactly where you are"]
+  },
+  "Line_Lull": {
+   "Action_Hide": ["is shut"],
+   "WarningSign_Cowering": ["is shut"],
+   "Action_Sleep": ["has closed for tonight"],
+   "Action_RunToMeet": ["looks out of itself, at you"],
+   "Action_ComeWhenCalled": ["looks out of itself, at you"]
+  },
+  "Line_Dander": {
+   "Action_Hide": ["is holding on to every seed"],
+   "WarningSign_Cowering": ["is holding on to every seed"],
+   "Action_GoWithTheWind": ["is holding on. Mostly"],
+   "Action_Hop": ["has lost one. It counted"],
+   "Action_Sleep": ["is shut, like any flower at night"],
+   "Action_RunToMeet": ["came on foot, this time"],
+   "Action_ComeWhenCalled": ["came on foot, this time"]
+  },
+  "Line_Weir": {
+   "Action_Hide": ["is a waterfall. There is nobody behind it"],
+   "WarningSign_Cowering": ["is a waterfall. There is nobody behind it"],
+   "": ["looks out between two falls"],
+   "Action_KeepWatch": ["looks out between two falls"],
+   "Action_Sleep": ["has been turned off for the night"],
+   "Action_RunToMeet": ["parts, and there it is"],
+   "Action_ComeWhenCalled": ["parts, and there it is"]
+  },
+  "Line_Wane": {
+   "Action_Hide": ["has gone out"],
+   "WarningSign_Cowering": ["has gone out"],
+   "": ["is looking. It does not need to blink"],
+   "Action_KeepWatch": ["is looking. It does not need to blink"],
+   "Action_RunToMeet": ["is closer. Nobody saw it walk"],
+   "Action_ComeWhenCalled": ["is closer. Nobody saw it walk"],
+   "Action_Sleep": ["has set"],
+   "Action_AnswerTheSky": ["says one word, and the sky goes quiet"],
+   "Happening_SkyLights": ["says one word, and the sky goes quiet"],
+   "Action_GreetTheGiant": ["has met another one"]
+  },
+  "Line_Huddle": {
+   "Action_Hide": ["is one thing. It was never five"],
+   "WarningSign_Cowering": ["is one thing. It was never five"],
+   "": ["looks five ways, and agrees"],
+   "Action_KeepWatch": ["looks five ways, and agrees"],
+   "Action_Sleep": ["sleeps, all but one"],
+   "Action_RunToMeet": ["came. All of it came"],
+   "Action_ComeWhenCalled": ["came. All of it came"],
+   "Action_Hop": ["nearly lost somebody"],
+   "Action_Wander": ["goes where most of it wants to go"],
+   "Action_AnswerTheSky": ["answers, in five voices"],
+   "Happening_SkyLights": ["answers, in five voices"]
+  },
+  "Line_Troop": {
+   "Action_Hide": ["has closed ranks"],
+   "WarningSign_Cowering": ["has closed ranks"],
+   "": ["waits until all of it has seen it"],
+   "Action_KeepWatch": ["waits until all of it has seen it"],
+   "Action_Wander": ["goes. The last one does not know where"],
+   "Action_Sleep": ["sleeps in a row"],
+   "Action_RunToMeet": ["has come, one after the other"],
+   "Action_ComeWhenCalled": ["has come, one after the other"],
+   "Action_Paddle": ["drinks. The others are told how it was"]
+  },
+  "Line_Choir": {
+   "Action_Hide": ["is none of them"],
+   "WarningSign_Cowering": ["is none of them"],
+   "": ["looks at you. And at you. And at you"],
+   "Action_KeepWatch": ["looks at you. And at you. And at you"],
+   "Action_RunToMeet": ["knows your name. Seven times"],
+   "Action_ComeWhenCalled": ["knows your name. Seven times"],
+   "Action_Sleep": ["sleeps in turns"],
+   "Action_Hop": ["laughs, one after the other"],
+   "Action_AnswerTheSky": ["sings. It is always the same word"],
+   "Happening_SkyLights": ["sings. It is always the same word"],
+   "Action_GreetTheGiant": ["has met seven more"]
+  },
+  "Line_Winkle": {
+   "Action_Hide": ["is not at home"],
+   "WarningSign_Cowering": ["is not at home"],
+   "Action_Sleep": ["has gone upstairs"],
+   "Action_RunToMeet": ["has come to the door"],
+   "Action_ComeWhenCalled": ["has come to the door"]
+  },
+  "Line_Shingle": {
+   "Action_Hide": ["is a well. Don’t fall in"],
+   "WarningSign_Cowering": ["is a well. Don’t fall in"],
+   "Action_Sleep": ["is a street at night"],
+   "Action_Wander": ["goes by. And goes by. And goes by"]
+  },
+  "Line_Forfex": {
+   "Action_Hide": ["is behind its jaws. You are not"],
+   "WarningSign_Cowering": ["is behind its jaws. You are not"],
+   "": ["is measuring you"],
+   "Action_KeepWatch": ["is measuring you"],
+   "Action_RunToMeet": ["has put them round you. Gently"],
+   "Action_ComeWhenCalled": ["has put them round you. Gently"],
+   "Action_Sleep": ["sleeps, a little open"]
+  },
+  "Line_Tittle": {
+   "Action_Hide": ["is only the dot"],
+   "WarningSign_Cowering": ["is only the dot"],
+   "": ["did not expect it to be this high"],
+   "Action_KeepWatch": ["did not expect it to be this high"],
+   "Action_Sleep": ["has come down for the night"]
+  },
+  "Line_Pendle": {
+   "Action_Hide": ["has rung once, and is still"],
+   "WarningSign_Cowering": ["has rung once, and is still"],
+   "": ["swings a little"],
+   "Action_KeepWatch": ["swings a little"],
+   "Action_Sleep": ["has been let down to the ground"]
+  },
+  "Line_Tithe": {
+   "Action_Hide": ["is a heap of sticks. Nobody made a fire"],
+   "WarningSign_Cowering": ["is a heap of sticks. Nobody made a fire"],
+   "": ["has come to collect"],
+   "Action_KeepWatch": ["has come to collect"],
+   "Action_RunToMeet": ["bends down. It takes a while"],
+   "Action_ComeWhenCalled": ["bends down. It takes a while"],
+   "Action_Sleep": ["is less tall now. Not much"]
+  },
+  "Line_Samara": {
+   "Action_Hide": ["is a seed. Come back in spring"],
+   "WarningSign_Cowering": ["is a seed. Come back in spring"],
+   "Action_Sleep": ["has pulled up its one blanket"],
+   "": ["is waiting for somebody to sneeze"],
+   "Action_KeepWatch": ["is waiting for somebody to sneeze"],
+   "Action_Wander": ["goes mostly the right way"],
+   "Action_RunToMeet": ["landed here. Meant to"],
+   "Action_ComeWhenCalled": ["landed here. Meant to"]
+  },
+  "Line_Casement": {
+   "Action_Hide": ["is shut, and nobody is in"],
+   "WarningSign_Cowering": ["is shut, and nobody is in"],
+   "Action_Sleep": ["has drawn itself"],
+   "": ["lets the light in"],
+   "Action_KeepWatch": ["lets the light in"],
+   "Action_RunToMeet": ["is open. Do come in"],
+   "Action_ComeWhenCalled": ["is open. Do come in"],
+   "Action_Wander": ["was over there a moment ago"]
+  },
+  "Line_Pall": {
+   "Action_Hide": ["is a tent that somebody left"],
+   "WarningSign_Cowering": ["is a tent that somebody left"],
+   "Action_Sleep": ["has come down. Most of it"],
+   "": ["has not blinked yet"],
+   "Action_KeepWatch": ["has not blinked yet"],
+   "Action_RunToMeet": ["stands over you, kindly"],
+   "Action_ComeWhenCalled": ["stands over you, kindly"],
+   "Action_Wander": ["passes, and it is evening for a moment"]
+  },
+  "Line_Dollop": {
+   "Action_Hide": ["is a wet stone with a good heart"],
+   "WarningSign_Cowering": ["is a wet stone with a good heart"],
+   "Action_Sleep": ["has been put down for a moment"],
+   "Action_RunToMeet": ["has brought all of itself"],
+   "Action_ComeWhenCalled": ["has brought all of itself"],
+   "Action_Wander": ["is coming. Give it time"],
+   "": ["is round, and looks out of it"],
+   "Action_KeepWatch": ["is round, and looks out of it"]
+  },
+  "Line_Lateen": {
+   "Action_Hide": ["has struck its sail, and is rope"],
+   "WarningSign_Cowering": ["has struck its sail, and is rope"],
+   "Action_Sleep": ["is lying at anchor"],
+   "": ["waits for a better wind"],
+   "Action_KeepWatch": ["waits for a better wind"],
+   "Action_RunToMeet": ["comes alongside"],
+   "Action_ComeWhenCalled": ["comes alongside"],
+   "Action_Wander": ["is under way"]
+  },
+  "Line_Fathom": {
+   "Action_Hide": ["has drawn the curtain"],
+   "WarningSign_Cowering": ["has drawn the curtain"],
+   "Action_Sleep": ["is down there somewhere"],
+   "": ["does not say what is behind it"],
+   "Action_KeepWatch": ["does not say what is behind it"],
+   "Action_RunToMeet": ["has come up to see you"],
+   "Action_ComeWhenCalled": ["has come up to see you"],
+   "Action_Wander": ["goes where it is deeper"]
+  },
+  "Line_Tuffet": {
+   "Action_Hide": ["is a cushion. Do not sit"],
+   "WarningSign_Cowering": ["is a cushion. Do not sit"],
+   "Action_Sleep": ["has put all ten away"],
+   "Action_Wander": ["is going, all ten of it"],
+   "": ["is standing on most of them"],
+   "Action_KeepWatch": ["is standing on most of them"]
+  },
+  "Line_Topple": {
+   "Action_Hide": ["has fallen over on purpose"],
+   "WarningSign_Cowering": ["has fallen over on purpose"],
+   "Action_Hop": ["is the right way up. Possibly"],
+   "": ["can’t remember which ones are up"],
+   "Action_KeepWatch": ["can’t remember which ones are up"],
+   "Action_Sleep": ["sleeps either way"]
+  },
+  "Line_Trestle": {
+   "Action_Hide": ["has folded up all the way down"],
+   "WarningSign_Cowering": ["has folded up all the way down"],
+   "": ["is up there. It is looking down"],
+   "Action_KeepWatch": ["is up there. It is looking down"],
+   "Action_RunToMeet": ["has lowered itself, to see you"],
+   "Action_ComeWhenCalled": ["has lowered itself, to see you"],
+   "Action_Wander": ["steps over everything, you included"],
+   "Action_Sleep": ["sleeps hanging from its own knees"]
+  },
+  "Line_Button": {
+   "Action_Hide": ["is a toadstool. Only that"],
+   "WarningSign_Cowering": ["is a toadstool. Only that"],
+   "Action_Sleep": ["has pulled its hat down"],
+   "Action_RunToMeet": ["lifts its hat"],
+   "Action_ComeWhenCalled": ["lifts its hat"],
+   "": ["stands very still. It is good at that"],
+   "Action_KeepWatch": ["stands very still. It is good at that"]
+  },
+  "Line_Fiddle": {
+   "Action_Hide": ["has rolled up again"],
+   "WarningSign_Cowering": ["has rolled up again"],
+   "Action_Hop": ["unrolls, nearly"],
+   "": ["is waiting for spring"],
+   "Action_KeepWatch": ["is waiting for spring"],
+   "Action_Sleep": ["sleeps rolled up, all five of it"]
+  },
+  "Line_Inkcap": {
+   "Action_Hide": ["has shut all but two"],
+   "WarningSign_Cowering": ["has shut all but two"],
+   "": ["was looking the other way just now"],
+   "Action_KeepWatch": ["was looking the other way just now"],
+   "Action_RunToMeet": ["looks at you, one after the other"],
+   "Action_ComeWhenCalled": ["looks at you, one after the other"],
+   "Action_Sleep": ["is toadstools, until morning"]
+  }
+ },
+ "wind": {
+  "Line_Pip": {
+   "Action_Sleep": ["sleeps inside its own tail"],
+   "Action_Hide": ["is grass. Only grass"],
+   "WarningSign_Cowering": ["is grass. Only grass"],
+   "Action_Hop": ["had it. Nearly"]
+  },
+  "Line_Umber": {
+   "Action_Sleep": ["has become a hill for the night"],
+   "Action_Eat": ["is mowing, no hurry"],
+   "Action_Paddle": ["drinks the moon"],
+   "Action_RunToMeet": ["looks at you, somewhere in there"],
+   "Action_ComeWhenCalled": ["looks at you, somewhere in there"],
+   "Action_Wander": ["moves, and the hill with it"],
+   "Action_Hide": ["has turned its back, and is a hill"],
+   "WarningSign_Cowering": ["has turned its back, and is a hill"],
+   "Action_GoWithTheWind": ["feels the wind. There you are"]
+  },
+  "Line_Cobble": {
+   "Action_Hide": ["is a stone. Ask any stone"],
+   "WarningSign_Cowering": ["is a stone. Ask any stone"],
+   "Action_GoWithTheWind": ["did not notice"]
+  },
+  "Line_Hollin": {
+   "Action_Hide": ["is a bush that nobody planted"],
+   "WarningSign_Cowering": ["is a bush that nobody planted"]
+  },
+  "Line_Skim": {
+   "Action_GoWithTheWind": ["has been waiting for this one"]
+  },
+  "Line_Tatter": {
+   "Action_Hide": ["was never here, all eight of it"],
+   "WarningSign_Cowering": ["was never here, all eight of it"]
+  },
+  "Line_Tarry": {
+   "Action_GoWithTheWind": ["has a good deal of leg in the wind"]
+  }
+ },
+ "tide": {
+  "Line_Dollop": {
+   "PlaceKind_DryRock": ["has been put on the shelf"]
+  },
+  "Line_Cobble": {
+   "Action_Hide": ["is a stone. Ask any stone"],
+   "WarningSign_Cowering": ["is a stone. Ask any stone"]
+  },
+  "Line_Tarry": {
+   "": ["was made for this, and knows it"],
+   "Action_KeepWatch": ["was made for this, and knows it"]
+  },
+  "Line_Umber": {
+   "Action_Hide": ["has turned its back, and is a rock"],
+   "WarningSign_Cowering": ["has turned its back, and is a rock"]
+  },
+  "Line_Whisk": {
+   "PlaceKind_DryRock": ["has kept its tail dry. Mostly"]
+  },
+  "Line_Lull": {
+   "": ["is the only flower for miles"],
+   "Action_KeepWatch": ["is the only flower for miles"]
+  }
+ },
+ "marsh": {
+  "Line_Lull": {
+   "": ["is one of the flowers"],
+   "Action_KeepWatch": ["is one of the flowers"],
+   "Action_Hide": ["is shut, like the others"],
+   "WarningSign_Cowering": ["is shut, like the others"],
+   "Action_Sleep": ["has closed for tonight"],
+   "Action_RunToMeet": ["looks out of itself, at you"],
+   "Action_ComeWhenCalled": ["looks out of itself, at you"]
+  },
+  "Line_Eddy": {
+   "Action_Wander": ["writes something on the water"],
+   "Action_Hide": ["is a coil. One light stays"],
+   "WarningSign_Cowering": ["is a coil. One light stays"],
+   "Action_Sleep": ["has tied itself up for the night"]
+  },
+  "Line_Cobble": {
+   "Action_Hide": ["is a stone in a pond"],
+   "WarningSign_Cowering": ["is a stone in a pond"]
+  },
+  "Line_Vesper": {
+   "": ["sees seven moons"],
+   "Action_KeepWatch": ["sees seven moons"]
+  },
+  "Line_Hark": {
+   "": ["hears the lights"],
+   "Action_KeepWatch": ["hears the lights"]
+  },
+  "Line_Hollin": {
+   "Action_Hide": ["is a very large reed"],
+   "WarningSign_Cowering": ["is a very large reed"]
+  }
+ },
+ "canyon": {
+  "Line_Hark": {
+   "": ["hears itself, and somebody else"],
+   "Action_KeepWatch": ["hears itself, and somebody else"],
+   "Action_Hide": ["is under its ears. Echo by echo"],
+   "WarningSign_Cowering": ["is under its ears. Echo by echo"]
+  },
+  "Line_Cobble": {
+   "Action_Hide": ["is a stone. The canyon believes it"],
+   "WarningSign_Cowering": ["is a stone. The canyon believes it"]
+  },
+  "Line_Tarry": {
+   "": ["could step across. Won’t"],
+   "Action_KeepWatch": ["could step across. Won’t"]
+  },
+  "Line_Eddy": {
+   "Action_Sleep": ["has tied itself to the ledge"]
+  },
+  "Line_Hollin": {
+   "": ["looks down. Moss looks back"],
+   "Action_KeepWatch": ["looks down. Moss looks back"]
+  }
+ },
+ "snow": {
+  "Line_Pip": {
+   "Action_Hide": ["is snow. Snow does not breathe"],
+   "WarningSign_Cowering": ["is snow. Snow does not breathe"]
+  },
+  "Line_Umber": {
+   "Action_Hide": ["is a hill, and it has snowed on it"],
+   "WarningSign_Cowering": ["is a hill, and it has snowed on it"],
+   "Action_Sleep": ["is where the snow is deepest"]
+  },
+  "Line_Eddy": {
+   "Action_Wander": ["writes one long word"]
+  },
+  "Line_Tatter": {
+   "Action_Wander": ["was eight of somebody, going that way"]
+  },
+  "Line_Skim": {
+   "Action_Wander": ["leaves no line. Look up"]
+  },
+  "Line_Tarry": {
+   "Action_Wander": ["leaves two holes, far apart"]
+  },
+  "Line_Hollin": {
+   "Action_Wander": ["sweeps up after itself"],
+   "Action_Hide": ["is a fir. There are many"],
+   "WarningSign_Cowering": ["is a fir. There are many"]
+  },
+  "Line_Cobble": {
+   "Action_Hide": ["is a stone with snow on it"],
+   "WarningSign_Cowering": ["is a stone with snow on it"]
+  },
+  "Line_Hark": {
+   "Action_AnswerTheSky": ["hears them. They are loud"],
+   "Happening_SkyLights": ["hears them. They are loud"]
+  },
+  "Line_Vesper": {
+   "Action_AnswerTheSky": ["sees them in seven places"],
+   "Happening_SkyLights": ["sees them in seven places"]
+  },
+  "Line_Lull": {
+   "Action_Hide": ["is shut until spring"],
+   "WarningSign_Cowering": ["is shut until spring"]
+  }
+ },
+ "wood": {
+  "Line_Pip": {
+   "Action_Bask": ["has the light all to itself"],
+   "Action_Hop": ["is after the dust. Nearly"]
+  },
+  "Line_Umber": {
+   "Action_Bask": ["is a hill, with sun on one side"],
+   "Action_Hide": ["is a stone with moss to come"],
+   "WarningSign_Cowering": ["is a stone with moss to come"],
+   "Action_RunToMeet": ["comes out of the trees, or is one"],
+   "Action_ComeWhenCalled": ["comes out of the trees, or is one"]
+  },
+  "Line_Hollin": {
+   "": ["has been here longer than the ferns"],
+   "Action_KeepWatch": ["has been here longer than the ferns"],
+   "Action_Hide": ["is a fern. A large one"],
+   "WarningSign_Cowering": ["is a fern. A large one"]
+  },
+  "Line_Lull": {
+   "Action_Bask": ["is open"]
+  },
+  "Line_Cobble": {
+   "Action_Hide": ["is a stone. Ask any stone"],
+   "WarningSign_Cowering": ["is a stone. Ask any stone"]
+  },
+  "Line_Hark": {
+   "Action_Bask": ["can hear the light"]
+  },
+  "Line_Vesper": {
+   "Action_Bask": ["sleeps with the sunny eyes"]
+  },
+  "Line_Tatter": {
+   "Action_Bask": ["would rather lie at the edge"]
+  },
+  "Line_Eddy": {
+   "Action_Bask": ["lies round the light, twice"]
+  },
+  "Line_Button": {
+   "": ["is one of five"],
+   "Action_KeepWatch": ["is one of five"],
+   "Action_Hide": ["is a toadstool. Count them"],
+   "WarningSign_Cowering": ["is a toadstool. Count them"]
+  },
+  "Line_Fiddle": {
+   "": ["is a fern that came nearer"],
+   "Action_KeepWatch": ["is a fern that came nearer"]
+  },
+  "Line_Inkcap": {
+   "": ["is a few toadstools. Turned this way"],
+   "Action_KeepWatch": ["is a few toadstools. Turned this way"]
+  },
+  "Line_Tuffet": {
+   "Action_Wander": ["is moss, in a hurry"]
+  },
+  "Line_Trestle": {
+   "Action_Wander": ["walks over the ferns"],
+   "": ["looked like trees"],
+   "Action_KeepWatch": ["looked like trees"]
+  }
+ },
+ "heath": {
+  "Line_Umber": {
+   "Action_Bask": ["is the warmest stone"],
+   "Action_Hide": ["is a rock that came with the others"],
+   "WarningSign_Cowering": ["is a rock that came with the others"]
+  },
+  "Line_Cobble": {
+   "Action_Hide": ["is a stone. A warm one"],
+   "WarningSign_Cowering": ["is a stone. A warm one"],
+   "Action_Bask": ["lies on a relative"]
+  },
+  "Line_Hollin": {
+   "Action_Hide": ["is smoke, mostly"],
+   "WarningSign_Cowering": ["is smoke, mostly"]
+  },
+  "Line_Hark": {
+   "": ["hears it boil"],
+   "Action_KeepWatch": ["hears it boil"]
+  },
+  "Line_Trestle": {
+   "": ["is up there, where it is cool"],
+   "Action_KeepWatch": ["is up there, where it is cool"],
+   "Action_Wander": ["steps over the cracks. All of them"]
+  },
+  "Line_Tuffet": {
+   "Action_Wander": ["is going. The ground is warm on ten toes"]
+  },
+  "Line_Inkcap": {
+   "": ["watches every crack at once"],
+   "Action_KeepWatch": ["watches every crack at once"]
+  },
+  "Line_Topple": {
+   "Action_Bask": ["is done on this side"]
+  },
+  "Line_Eddy": {
+   "Action_Bask": ["is a coil on a stove"]
+  }
+ },
+ "rain": {
+  "Line_Umber": {
+   "Happening_AfternoonRain": ["weighs twice as much, and stays"],
+   "Action_Hide": ["has turned its back, and is a hill"],
+   "WarningSign_Cowering": ["has turned its back, and is a hill"]
+  },
+  "Line_Cobble": {
+   "Happening_AfternoonRain": ["has its own roof"]
+  },
+  "Line_Hollin": {
+   "Happening_AfternoonRain": ["is a tree, and drips like one"]
+  },
+  "Line_Lull": {
+   "Happening_AfternoonRain": ["has been watered"],
+   "Action_SeekShelter": ["is under a leaf. A flower would be"]
+  },
+  "Line_Casement": {
+   "Action_SeekShelter": ["has come in from the rain. It is a window"]
+  },
+  "Line_Tatter": {
+   "Action_SeekShelter": ["keeps eight feet dry. Seven"]
+  },
+  "Line_Lateen": {
+   "Action_BatheInRain": ["hopes for a flood"]
+  }
+ },
+ "bones": {
+  "Line_Vesper": {
+   "": ["looks up. Is looked back at"],
+   "Action_KeepWatch": ["looks up. Is looked back at"],
+   "Action_Hide": ["has shut six of seven. It is darker now"],
+   "WarningSign_Cowering": ["has shut six of seven. It is darker now"]
+  },
+  "Line_Umber": {
+   "": ["knew it when it was alive"],
+   "Action_KeepWatch": ["knew it when it was alive"],
+   "Action_Sleep": ["lies down beside it. Same size, nearly"]
+  },
+  "Line_Cobble": {
+   "Action_Hide": ["is a stone. The only one here"],
+   "WarningSign_Cowering": ["is a stone. The only one here"]
+  },
+  "Line_Eddy": {
+   "Action_Wander": ["signs the sand"]
+  },
+  "Line_Hark": {
+   "": ["hears the stars. They are loud"],
+   "Action_KeepWatch": ["hears the stars. They are loud"]
+  }
+ },
+ "high": {
+  "Line_Pip": {
+   "Action_Hide": ["is a bit of cloud"],
+   "WarningSign_Cowering": ["is a bit of cloud"]
+  },
+  "Line_Umber": {
+   "": ["is the highest hill there is"],
+   "Action_KeepWatch": ["is the highest hill there is"],
+   "Action_GreetTheGiant": ["has met its better"]
+  },
+  "Line_Hark": {
+   "PlaceKind_MeadowEdge": ["hears how deep it is"]
+  },
+  "Line_Lull": {
+   "": ["is the tallest flower up here"],
+   "Action_KeepWatch": ["is the tallest flower up here"]
+  },
+  "Line_Skim": {
+   "PlaceKind_MeadowEdge": ["could. Not today"]
+  },
+  "Line_Vesper": {
+   "Action_GreetTheGiant": ["counts its eyes. Fourteen"]
+  },
+  "Line_Tatter": {
+   "Action_GreetTheGiant": ["is sixteen legs now"]
+  }
+ }
+}

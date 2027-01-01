@@ -1,0 +1,189 @@
+{
+  "about": "Who plays, and how a world begins. A player comes at their hours and does these things one after another. ifShows means only when that is plain to see, and unlessShows only when it isn't. Minutes are how long they do it. Weekdays count from Monday at 0.",
+  "start": {
+    "home": "HomeKind_Wilds",
+    "in": "PlaceKind_Den",
+    "species": "Species_Morrow",
+    "things": ["ThingKind_Ball", "ThingKind_Blanket", "ThingKind_CardboardBox"],
+    "names": ["Pip", "Moss", "Wren", "Fern", "Linnet", "Sorrel", "Nix", "Rue"]
+  },
+  "players": {
+    "gentle": {
+      "summary": "Looks in every morning and every evening for about five minutes. Feeds it, holds it, and says something nice.",
+      "lateMinutes": 40,
+      "visits": [
+        {
+          "hour": 7.75,
+          "does": [
+            { "act": "Action_SpoonFeed", "minutes": 2 },
+            { "act": "Action_Cuddle", "minutes": 2 },
+            { "act": "Action_Praise", "minutes": 0.25 }
+          ]
+        },
+        {
+          "hour": 19.25,
+          "does": [
+            { "act": "Action_SpoonFeed", "minutes": 2 },
+            { "act": "Action_WrapUp", "minutes": 2, "thing": "ThingKind_Blanket", "ifShows": ["State_Stress", "State_Tiredness"] },
+            { "act": "Action_Cuddle", "minutes": 2 }
+          ]
+        }
+      ]
+    },
+    "playful": {
+      "summary": "Comes twice a day to play. Feeds it first, and throws the ball for as long as there is time.",
+      "lateMinutes": 60,
+      "visits": [
+        {
+          "hour": 8.5,
+          "does": [
+            { "act": "Action_SpoonFeed", "minutes": 2 },
+            { "act": "Action_PlayCatch", "minutes": 3, "thing": "ThingKind_Ball", "howWell": [0.3, 1.0] }
+          ]
+        },
+        {
+          "hour": 18.0,
+          "does": [
+            { "act": "Action_SpoonFeed", "minutes": 2 },
+            { "act": "Action_PlayCatch", "minutes": 4, "thing": "ThingKind_Ball", "howWell": [0.3, 1.0] },
+            { "act": "Action_Praise", "minutes": 0.25 }
+          ]
+        }
+      ]
+    },
+    "cuddler": {
+      "summary": "Comes three times a day, mostly to hold it, and wraps it in its blanket every evening.",
+      "lateMinutes": 45,
+      "visits": [
+        { "hour": 7.5, "does": [{ "act": "Action_SpoonFeed", "minutes": 2 }, { "act": "Action_Cuddle", "minutes": 4 }] },
+        { "hour": 13.0, "does": [{ "act": "Action_Cuddle", "minutes": 3 }, { "leaves": "ThingKind_Apple", "upTo": 1 }] },
+        {
+          "hour": 21.0,
+          "does": [
+            { "act": "Action_SpoonFeed", "minutes": 1.5 },
+            { "act": "Action_Cuddle", "minutes": 2 },
+            { "act": "Action_WrapUp", "minutes": 5, "thing": "ThingKind_Blanket" }
+          ]
+        }
+      ]
+    },
+    "brief": {
+      "summary": "Looks in once a day, in the evening, for a proper meal and a few minutes.",
+      "lateMinutes": 90,
+      "visits": [
+        { "hour": 20.0, "does": [{ "act": "Action_SpoonFeed", "minutes": 3 }, { "act": "Action_Cuddle", "minutes": 2 }] }
+      ]
+    },
+    "weekends": {
+      "summary": "Has time on Saturday and Sunday only, and then a lot of it. On other days somebody else feeds it.",
+      "lateMinutes": 60,
+      "visits": [
+        {
+          "hour": 10.0, "weekdays": [5, 6],
+          "does": [
+            { "act": "Action_SpoonFeed", "minutes": 2 },
+            { "act": "Action_Cuddle", "minutes": 5 },
+            { "act": "Action_PlayCatch", "minutes": 8, "thing": "ThingKind_Ball", "howWell": [0.4, 1.0] }
+          ]
+        },
+        {
+          "hour": 17.0, "weekdays": [5, 6],
+          "does": [
+            { "act": "Action_SpoonFeed", "minutes": 2 },
+            { "act": "Action_PlayCatch", "minutes": 6, "thing": "ThingKind_Ball", "howWell": [0.4, 1.0] },
+            { "act": "Action_Cuddle", "minutes": 5 }
+          ]
+        }
+      ],
+      "sitter": { "whenNobodyComes": true, "visits": [{ "hour": 8.0, "does": [{ "act": "Action_SpoonFeed", "minutes": 2 }] }, { "hour": 19.0, "does": [{ "act": "Action_SpoonFeed", "minutes": 2 }] }] }
+    },
+    "holiday": {
+      "summary": "As gentle as can be, and from day 30 on away for five days. Somebody else feeds it meanwhile.",
+      "lateMinutes": 40,
+      "away": [{ "from": 30, "until": 35 }],
+      "visits": [
+        { "hour": 7.75, "does": [{ "act": "Action_SpoonFeed", "minutes": 2 }, { "act": "Action_Cuddle", "minutes": 2 }] },
+        { "hour": 19.25, "does": [{ "act": "Action_SpoonFeed", "minutes": 2 }, { "act": "Action_Cuddle", "minutes": 2 }] }
+      ],
+      "sitter": { "visits": [{ "hour": 8.0, "does": [{ "act": "Action_SpoonFeed", "minutes": 2 }] }, { "hour": 19.0, "does": [{ "act": "Action_SpoonFeed", "minutes": 2 }] }] }
+    },
+    "forgetful": {
+      "summary": "Means well. Forgets every third visit, and now and then a whole day.",
+      "lateMinutes": 120, "forgets": 0.33, "forgetsDays": 0.08,
+      "visits": [
+        { "hour": 9.0, "does": [{ "act": "Action_SpoonFeed", "minutes": 2 }, { "act": "Action_Cuddle", "minutes": 1 }] },
+        {
+          "hour": 20.0,
+          "does": [
+            { "act": "Action_SpoonFeed", "minutes": 2 },
+            { "act": "Action_PlayCatch", "minutes": 2, "thing": "ThingKind_Ball", "howWell": [0.2, 0.8] },
+            { "leaves": "ThingKind_Apple", "upTo": 2 }
+          ]
+        }
+      ]
+    },
+    "feeder": {
+      "summary": "Only ever feeds it, twice a day, and never stays.",
+      "lateMinutes": 30,
+      "visits": [
+        { "hour": 8.0, "does": [{ "act": "Action_SpoonFeed", "minutes": 2 }] },
+        { "hour": 19.0, "does": [{ "act": "Action_SpoonFeed", "minutes": 2 }] }
+      ]
+    },
+    "trainer": {
+      "summary": "Twice a day, and raises a hand now and then. Is glad when it rolls over head first.",
+      "lateMinutes": 30,
+      "visits": [
+        {
+          "hour": 8.0,
+          "does": [
+            { "act": "Action_SpoonFeed", "minutes": 2 },
+            { "act": "Action_RaiseHand", "praisesIfItDid": "Action_Tumble", "with": "Action_Praise" },
+            { "act": "Action_RaiseHand", "praisesIfItDid": "Action_Tumble", "with": "Action_Praise" },
+            { "act": "Action_Cuddle", "minutes": 2 }
+          ]
+        },
+        {
+          "hour": 18.5,
+          "does": [
+            { "act": "Action_RaiseHand", "praisesIfItDid": "Action_Tumble", "with": "Action_Praise" },
+            { "act": "Action_RaiseHand", "praisesIfItDid": "Action_Tumble", "with": "Action_Praise" },
+            { "act": "Action_RaiseHand", "praisesIfItDid": "Action_Tumble", "with": "Action_Praise" },
+            { "act": "Action_SpoonFeed", "minutes": 2 },
+            { "act": "Action_Cuddle", "minutes": 2 }
+          ]
+        }
+      ]
+    },
+    "missed-a-day": {
+      "summary": "As gentle as can be, and on day 25 doesn't come at all.",
+      "away": [{ "from": 25, "until": 26 }],
+      "visits": [
+        { "hour": 7.75, "does": [{ "act": "Action_SpoonFeed", "minutes": 2 }, { "act": "Action_Cuddle", "minutes": 2 }] },
+        { "hour": 19.25, "does": [{ "act": "Action_SpoonFeed", "minutes": 2 }, { "act": "Action_Cuddle", "minutes": 2 }] }
+      ]
+    },
+    "gone-for-three-days": {
+      "summary": "As gentle as can be, and gone from day 25 to 27 with nobody there.",
+      "away": [{ "from": 25, "until": 28 }],
+      "visits": [
+        { "hour": 7.75, "does": [{ "act": "Action_SpoonFeed", "minutes": 2 }, { "act": "Action_Cuddle", "minutes": 2 }] },
+        { "hour": 19.25, "does": [{ "act": "Action_SpoonFeed", "minutes": 2 }, { "act": "Action_Cuddle", "minutes": 2 }] }
+      ]
+    },
+    "weekend-away": {
+      "summary": "As gentle as can be, and away on days 25 and 26. Somebody else feeds it meanwhile.",
+      "away": [{ "from": 25, "until": 27 }],
+      "visits": [
+        { "hour": 7.75, "does": [{ "act": "Action_SpoonFeed", "minutes": 2 }, { "act": "Action_Cuddle", "minutes": 2 }] },
+        { "hour": 19.25, "does": [{ "act": "Action_SpoonFeed", "minutes": 2 }, { "act": "Action_Cuddle", "minutes": 2 }] }
+      ],
+      "sitter": { "visits": [{ "hour": 8.0, "does": [{ "act": "Action_SpoonFeed", "minutes": 2 }] }, { "hour": 19.0, "does": [{ "act": "Action_SpoonFeed", "minutes": 2 }] }] }
+    },
+    "nobody": { "summary": "Nobody ever comes.", "visits": [] },
+    "watcher": {
+      "summary": "Looks in every evening, and does nothing at all.",
+      "visits": [{ "hour": 20.0, "helps": false, "does": [] }]
+    }
+  }
+}

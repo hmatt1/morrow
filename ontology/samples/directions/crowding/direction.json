@@ -1,8 +1,9 @@
 {
-  "summary": "Everyone in the family is welcome. It is only the crowd itself that keeps a family small: many in few places get on each other's nerves, and quarrel. There are the wilds and two cottages to spread out to, and nothing in another climate.",
+  "summary": "Everyone in the family is welcome. It is only the crowd itself that keeps a family small: many in few places get on each other's nerves, and quarrel. There are only Wind country and two cottages to spread out to, and nothing in another climate.",
   "removes": [
     "life:Reading_Household",
-    "life:HomeKind_Burrow",
-    "life:HomeKind_Heights"
-  ]
+    "life:HomeKind_Tide", "life:HomeKind_Marsh", "life:HomeKind_Canyon", "life:HomeKind_Snow", "life:HomeKind_Wood",
+    "life:HomeKind_Heath", "life:HomeKind_Rain", "life:HomeKind_Bones", "life:HomeKind_High"
+  ],
+  "skips": ["life:Story_NoEars", "life:Story_HighWater", "life:Story_Lanterns", "life:Story_Giant", "life:Story_OneDayFlowers"]
 }

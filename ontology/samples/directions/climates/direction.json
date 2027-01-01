@@ -1,5 +1,5 @@
 {
-  "summary": "Everyone is welcome, and nobody minds a crowd. What there is to choose is where they live: the wilds, two cottages, a mild burrow and the cold heights.",
+  "summary": "Everyone is welcome, and nobody minds a crowd. What there is to choose is where they live: any of the ten countries, or two cottages.",
   "removes": [
     "life:Influence_CrowdingOnStress",
     "life:Reading_Household"
