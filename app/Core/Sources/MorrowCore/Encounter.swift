@@ -522,16 +522,25 @@ public struct Encounter: Sendable {
         if let b, hits(b, Self.ballSize * 1.3), b.far < me.far || !hits(me, large * 0.5) { return .ball }
         if who != nil, who?.death == nil, hits(me, large) { return .somebody }
         let on = world.place.land.hit(world.eye.at, f.ray(x, y), far: 40).map { Spot($0.x, $0.z) }
-        if let n = world.own({ let p = f.seen($0), dx = (x - p.x) * a, dy = y - p.y; return p.far > 0 ? (dx * dx + dy * dy).squareRoot() / finger * 26 : .infinity }, on) { return .own(n) }
+        if let n = world.own({ let p = f.seen($0), dx = (x - p.x) * a, dy = y - p.y; return p.far > 0 ? (dx * dx + dy * dy).squareRoot() / finger * 26 : .infinity }, on, ray: f.ray(x, y)) { return .own(n) }
         return on.map { .ground($0) } ?? .sky
     }
 
-    private enum Pointing: Sendable { case no, land, other }
+    /// near: on the land round whoever lives there. far: on any other land, where a finger that is drawn turns the camera.
+    private enum Pointing: Sendable { case no, near, far(Double, Double), other }
     /// A finger is there in the picture, 0..1 from its left and its top, or has moved there; nil: it is gone. Ground, plants and water under it answer by themselves,
     /// from the next step on. Nothing comes of it if it came down on somebody, on the ball or in the sky: that is for `act`. Call it beside `Hands`, with every touch.
     public mutating func finger(at p: (x: Double, y: Double)?) {
         guard let p else { pointing = .no; world.finger(at: nil); return }
-        if pointing == .no { switch under(p.x, p.y) { case .ground, .own: pointing = .land; default: pointing = .other } }; if pointing == .land { world.finger(at: p) }
+        switch pointing {
+        case .no:
+            let u = under(p.x, p.y), on = world.place.land.hit(world.eye.at, world.follow.ray(p.x, p.y), far: 40), round = on.map { hypot($0.x - at.x, $0.z - at.z) < 1.6 + 0.9 * (figure?.tall ?? 0.5) } == true
+            switch u { case .ground: pointing = round ? .near : .far(p.x, p.y); case .own(let n): pointing = round && n != World.wall ? .near : .far(p.x, p.y); default: pointing = .other }
+            if case .other = pointing { return }; world.finger(at: p)
+        case .near: world.finger(at: p)
+        case .far(let x, let y): if hypot((p.x - x) * world.eye.aspect, p.y - y) > 0.013 { pointing = .other; world.finger(at: nil) }
+        case .other: return
+        }
     }
 
     /// Does what of a deed is ours to do, and says what to ask of life. Time and place go along.
@@ -539,7 +548,7 @@ public struct Encounter: Sendable {
         let me = who?.id, here = Spot(at.x, at.z), chapter = chapter
         func ask(_ a: Act, thing: String? = nil, at s: Spot? = nil) -> [Request] { [.act(a, other: me, thing: thing, at: now, spot: s ?? here)] }
         switch d {
-        case .look(let dx, let dy): world.drag(dx, dy); return []
+        case .look(let dx, let dy): if case .near = pointing { return [] }; world.drag(dx, dy); return [] // it is busy with the ground
         case .nearer(let k): world.nearer(k); return []
         case .part:
             guard let me, who?.death != nil else { return [] }; telling.kept.parted.append(me); gather(); touched = false; near = 0; echoes = []; for i in actors.indices { begin(i) }

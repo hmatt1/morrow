@@ -51,6 +51,19 @@ Rain, snow and thunder are heard: one list for each country in `Sounds/Skies.swi
 | `Turf.of(country)` | what flies up there, and which sound it has (Sounds/Fingers.swift) |
 | `World.fingered` | where it is, or was up to 2.2 s ago: whoever lives there looks there, before life says anything |
 
+A finger that comes down on the land near whoever lives there is busy with the ground, and `.look` does nothing meanwhile. On any other land a tap answers as well, but as soon as it is drawn it turns the camera and lets go of the ground (`Encounter.finger`, `Pointing`).
+
+### What only one country does
+
+`Scenery.down(_:on:_:)` is called when a finger comes down, on ground, on water or on a wall, and the country answers at once. `Scenery.wall` says where what stands upright is met. If `under` says that it was one of its own things, `touch` is asked when the finger has gone, and says whether life is to hear the country's word.
+
+| Country | One touches | What happens | Life hears |
+| --- | --- | --- | --- |
+| Wind | a seed head (`Heads`, listed in `Dwelling.heads`), or draws through some | It bursts, a gust goes that way and takes 26 seeds along. New ones have grown after 39 s. A gust as strong as the country's word bursts them, too | its word, after a tap |
+| Tide | sand | One wave runs up to the finger within 1.9 s and no farther, takes the tracks, and runs back. Nobody leaves for the dry rock because of it | nothing |
+| Canyon | a wall, or the tower | The knock runs along the bands, 0.95 s later the other side answers, and after 2.7 s the third voice | its word, after a tap |
+| Marsh, heath | a flower, a stone | as before | as before |
+
 ## Open
 
 

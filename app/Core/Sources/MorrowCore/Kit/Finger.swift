@@ -10,7 +10,7 @@ import Foundation
 /// What a country's ground gives when it is touched.
 struct Turf: Sendable {
     /// How it sounds, in the order of `Fingers.all`.
-    enum Kind: Int, Sendable { case grass, moss, snow, sand, stone, ember, water }
+    enum Kind: Int, Sendable { case grass, moss, snow, sand, stone, ember, water, puff, rock }
     let kind: Kind
     /// What flies up, in two pairs of tones, as in `Guest`, and how large it is.
     let tones: [(String, String)], size: Double
@@ -59,24 +59,26 @@ struct Finger: Sendable {
     }
     private struct Bit: Sendable { var p, v: V3, age = 0.0, life: Double, size: Double, tone: Int, light: Bool, turn: Double, spin: Double }
     static let marksAtOnce = 12, burstsAtOnce = 3
-    private static let bitsAtOnce = 44
+    private static let bitsAtOnce = 96
 
     let soil: Turf
     private var marks: [Mark] = [], bursts: [Burst] = [], bits: [Bit] = [], chance = Chance(97)
     private var last: On?, since = 99.0, quick = 0.0, gone = 0.0, waits = 0.0
     /// How often it has come down, on what, and how much it brushes along now, 0 to 1: for the loudspeaker.
-    private(set) var taps = 0, on = Turf.Kind.grass, brush = 0.0
+    private(set) var taps = 0, on = Turf.Kind.grass, brush = 0.0, struck = Turf.Kind.grass
+    /// Something else that it has touched, where somebody looks as well, and how long ago.
+    private var noticed: (at: V3, ago: Double)?
 
     init(_ soil: Turf) { self.soil = soil; on = soil.kind }
 
     /// Where somebody looks because a finger is there, or was a moment ago.
-    var sight: V3? { since < 2.2 ? last?.at : nil }
+    var sight: V3? { if let n = noticed, n.ago < 2.2, n.ago <= since { return n.at }; return since < 2.2 ? last?.at : nil }
     /// Whether anything of it is to be seen.
     var shows: Bool { !marks.isEmpty || !bursts.isEmpty || !bits.isEmpty }
 
     /// began: it has come down since the last picture, there. now: it is there.
     mutating func step(_ a: Around, began: On?, now: On?) -> [Done] {
-        let dt = a.dt; var done: [Done] = []; since += dt
+        let dt = a.dt; var done: [Done] = []; since += dt; noticed?.ago += dt
         for i in marks.indices { marks[i].age += dt * (i < marks.count - Self.marksAtOnce + 3 ? 3 : 1) }; for i in bursts.indices { bursts[i].age += dt }; fly(a)
         if marks.contains(where: { $0.age > Mark.life }) { marks.removeAll { $0.age > Mark.life }; if !marks.isEmpty { marks[0].begins = true } }; bursts.removeAll { $0.age > Burst.life }
         let was = last; if let began { down(began, &done) }
@@ -87,7 +89,7 @@ struct Finger: Sendable {
         brush = toward(brush, clamp(quick / (4 * max(last?.wide ?? 0.2, 0.15)) ), quick > 0 ? 18 : 9, dt); return done
     }
     private mutating func down(_ p: On, _ done: inout [Done]) {
-        last = p; since = 0; taps += 1; gone = 0; waits = 0.3; on = p.wet ? .water : soil.kind
+        last = p; since = 0; taps += 1; gone = 0; waits = 0.3; on = p.wet ? .water : soil.kind; struck = on
         if p.wet { done.append(.ring(p.at, 1.5)); throw_(p, 7, wet: true); return }
         leave(Mark(x: p.at.x, z: p.at.z, wide: p.wide, begins: true)); bursts.append(Burst(x: p.at.x, z: p.at.z, wide: p.wide)); if bursts.count > Self.burstsAtOnce { bursts.removeFirst() }
         throw_(p, soil.many, wet: false); done.append(.ring(p.at, 0.7)); done.append(.line(p.at, p.at, p.wide))
@@ -103,6 +105,14 @@ struct Finger: Sendable {
             marks[n].x = p.at.x; marks[n].z = p.at.z; marks[n].wide = p.wide; marks[n].age = min(marks[n].age, 0.5); if l > p.wide * 1.6 { leave(Mark(x: p.at.x, z: p.at.z, wide: p.wide, age: 0.07, begins: false)) }
         }
         if far > 1e-3 { done.append(.line(from.at, p.at, p.wide)) }; if gone > p.wide * 0.9 { gone = 0; throw_(p, soil.light ? 1 : 2, wet: false) }
+    }
+    /// It has touched something that stands there: a wall, a seed head. wide: how wide the finger is there. dust: how much comes off it.
+    mutating func strike(_ p: V3, _ kind: Turf.Kind, wide: Double, dust: Int = 0) { taps += 1; struck = kind; noticed = (p, 0); if dust > 0 { throw_(On(at: p, wet: false, wide: wide), dust, wet: false) } }
+    /// Seeds let go there, and go that way.
+    mutating func scatter(_ p: V3, _ n: Int, _ way: V3, size: Double) {
+        for _ in 0..<n { let d = normalize(V3(chance.next(-1, 1), chance.next(-0.8, 1), chance.next(-1, 1)) + V3(0, 1e-3, 0)), b = chance.next(0, 2 * .pi)
+            bits.append(Bit(p: p + d * (size * chance.next(0.1, 0.19)), v: d * chance.next(0.3, 0.9) + way * chance.next(0.6, 2.2) + V3(0, chance.next(0.2, 0.9), 0), life: chance.next(2.4, 4.6), size: soil.size * chance.next(0.75, 1.1), tone: 0, light: true, turn: b, spin: chance.next(-3, 3))) }
+        if bits.count > Self.bitsAtOnce { bits.removeFirst(bits.count - Self.bitsAtOnce) }
     }
     private mutating func leave(_ m: Mark) { marks.append(m); if marks.count > Self.marksAtOnce { marks.removeFirst(); marks[0].begins = true } }
 

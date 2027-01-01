@@ -11,6 +11,8 @@ struct TideTold: Sendable {
     var to_mirror = Columns()
     /// How high the sea stands, how far up the sand is still wet, and a 1 while it comes in.
     var sea = F4.zero
+    /// One wave that comes to a finger: its x, how far up it is now (z), how far up the sand is still wet from it, and how much of it there is.
+    var lap = F4.zero
     /// Pools: x, z, how wide, how high their water stands.
     var pool = (F4.zero, F4.zero, F4.zero, F4.zero)
     /// The two flat rocks: x, z, how wide.
@@ -34,6 +36,25 @@ struct Tide: Scenery {
     private(set) var level = out, tide = 0.0, film = -0.02, crabs: [Crab] = [], fish: [Fish] = [], rings = Rings()
     private var from = out, to = out, gone = 0.0, time = 1.0, hold = Double.infinity, mirror = -0.05, moon: F4?, birds: Flock, drip = 0.4, shoal = (x: 0.0, z: -9.0, t: 0.0), chance: Chance, crabRows: [F4]?, fishRows: [F4]?
     private let kelp: [F4]
+    /// One wave that runs up over the sand to a place, and back: where to, where from, for how long, how far up it is, how far up it is wet, and how much of it there is.
+    private struct Lap: Sendable { var x = 0.0, z = 0.0, from = 0.0, age = 99.0, front = -99.0, wet = -99.0, much = 0.0 }
+    private var lap = Lap()
+    /// How far the wave is beyond a place. Below 0: it isn't there.
+    private func beyond(_ front: Double, _ x: Double, _ z: Double) -> Double { front - 0.07 * min((x - lap.x) * (x - lap.x), 40) - z }
+    func lapped(_ x: Double, _ z: Double, _ land: Land) -> Bool { lap.much > 0.3 && beyond(lap.front, x, z) > 0 && land.y(x, z) < 0.15 }
+    /// How long it takes to come, stays, and takes to go.
+    private static let comesIn = 1.9, stays = 0.35, goes = 3.4, way = 7.5
+    private mutating func run(_ dt: Double) {
+        lap.age += dt; let t = lap.age
+        if t < Self.comesIn { let k = t / Self.comesIn; lap.front = mix(lap.from, lap.z, 1 - (1 - k) * (1 - k)); lap.much = min(1, lap.much + dt * 4) }
+        else if t < Self.comesIn + Self.stays { lap.front = lap.z }
+        else if t < Self.comesIn + Self.stays + Self.goes { let k = (t - Self.comesIn - Self.stays) / Self.goes; lap.front = lap.z - Self.way * k * k; lap.much = 1 - smooth(0.6, 1, k) } else { lap.much = 0; lap.front = -99 }
+        lap.wet = max(lap.wet - dt * (t > 9 ? 0.55 : 0), lap.front); if t > 30 { lap.wet = -99 }
+    }
+    /// One wave comes up to the finger, and no farther.
+    mutating func down(_ p: V3, on: Beneath, _ a: Around) {
+        guard on == .ground, p.y < 0.14, p.z > -12, p.z < 7 else { return }; lap.from = lap.much > 0.2 ? min(lap.front, p.z) : p.z - Self.way; if lap.much <= 0.2 { lap.much = 0; lap.wet = -99 }; lap.x = p.x; lap.z = p.z + 0.06; lap.age = 0
+    }
 
     init(kelp: [F4], _ c: inout Chance) {
         self.kelp = kelp
@@ -61,16 +82,16 @@ struct Tide: Scenery {
     mutating func step(_ a: Around) {
         let dt = a.dt
         if gone < 1 { gone = min(1, gone + dt / time); let s = gone; level = mix(from, to, s * s * (3 - 2 * s) * 0.45 + s * 0.55); if gone >= 1 { hold = to > low ? 12 : .infinity } } else if hold < .infinity { hold -= dt; if hold < 0 { turn(low, 17) } } else { level += clamp(low - level, -0.01 * dt, (0.01 + 0.03 * looks) * dt) }; looks = a.cradle?.held ?? 0
-        film = max(-0.03, level + 0.012, film - dt * 0.0075)
+        film = max(-0.03, level + 0.012, film - dt * 0.0075); if lap.age < 40 { run(dt) }
         // The mirror lies where whoever we look at stands, if that is wet.
-        let g = a.land.y(a.at.x, a.at.z); mirror = toward(mirror, max(level, g < film + 0.03 ? g : -0.06), 7.7, dt)
+        let g = a.land.y(a.at.x, a.at.z); mirror = toward(mirror, max(level, g < film + 0.03 || beyond(lap.wet, a.at.x, a.at.z) > 0 && g < 0.15 ? g : -0.06), 7.7, dt)
         birds.step(a); rings.step(dt); touch(a); crawl(a); swim(a)
     }
     /// Crabs come up when the sand is bare, go about sideways, and are gone before anybody arrives. When somebody is afraid, so are they, all at once.
     private mutating func crawl(_ a: Around) {
         let dt = a.dt, big = a.size
         for i in crabs.indices {
-            var c = crabs[i]; let dx = c.x - a.at.x, dz = c.z - a.at.z, d = (dx * dx + dz * dz).squareRoot(), near = d < 0.55 + big * 0.9 || a.fear > 0.35, dry = a.land.y(c.x, c.z) > level + 0.015
+            var c = crabs[i]; let dx = c.x - a.at.x, dz = c.z - a.at.z, d = (dx * dx + dz * dz).squareRoot(), near = d < 0.55 + big * 0.9 || a.fear > 0.35, dry = a.land.y(c.x, c.z) > level + 0.015 && !lapped(c.x, c.z, a.land)
             c.t -= dt; c.claws += ((d < 1.1 + big * 1.5 && !near ? 1 : 0) - c.claws) * (1 - exp(-dt * 7)); c.want = dry && !near ? 1 : 0
             if !dry || near { c.t = max(c.t, 1.5 + Double(i % 3)) } else if c.t < 0 {
                 c.run = c.run != 0 ? 0 : chance.next() < 0.5 ? -1 : 1; let hx = c.home.x - c.x, hz = c.home.z - c.z
@@ -99,20 +120,22 @@ struct Tide: Scenery {
         if a.speed > 0.2 { ring(a.at.x, a.at.z, 0.6) } else if a.doing == "Action_Paddle" { ring(a.at.x + sin(a.heading) * 0.55, a.at.z + cos(a.heading) * 0.55, 0.8) }
     }
     /// One wave comes up over the sand, and runs back.
-    mutating func ring(_ x: Double, _ z: Double, _ k: Double, _ land: Land) -> Bool { let y = land.y(x, z), wet = surface(x, z) > y; guard wet || y < film else { return false }; rings.add(x, z, k * (wet ? 1 : 0.35)); return true }
+    mutating func ring(_ x: Double, _ z: Double, _ k: Double, _ land: Land) -> Bool { let y = land.y(x, z), wet = surface(x, z) > y || lapped(x, z, land); guard wet || y < film else { return false }; rings.add(x, z, k * (wet ? 1 : 0.35)); return true }
     mutating func happen(at p: V3, way: Double?, _ a: Around) { turn(Self.full, 15); rings.add(p.x, p.z, 1.1) }
     /// Where the flats are now: while the sea is on them, one is on the rock that stays dry.
     func spot(_ place: String) -> Place.Corner? {
         level > (comes ? -0.12 : 0) && ["PlaceKind_TidalFlats", "PlaceKind_Clearing", "PlaceKind_TidePools", "PlaceKind_StreamBank"].contains(place) ? .init(x: Self.dry.x + 0.2, z: Self.dry.z + 0.2, face: nil, side: nil, r: 0.4) : nil
     }
     /// The sea takes the tracks with it.
-    func washes(_ land: Land) -> ((Double, Double) -> Double)? { level > -0.2 ? { [level] x, z in land.y(x, z) < level ? 5 : 0 } : nil }
+    func washes(_ land: Land) -> ((Double, Double) -> Double)? { level > -0.2 || lap.much > 0.3 ? { [self] x, z in land.y(x, z) < level || lapped(x, z, land) ? 5 : 0 } : nil }
+    /// How much of the sea there is to be heard, 0 to 1.
+    var heard: Double { max(clamp((level - Self.out) / (Self.full - Self.out)), 0.75 * lap.much * smooth(-7, 0, lap.front - lap.z)) }
     var mirrors: Double? { mirror }
     func water(_ x: Double, _ z: Double) -> Double? { surface(x, z) }
 
     func tell(_ a: Around, _ c: Country, _ d: inout Setting.Drawn, _ f: inout Frame) {
         func color(_ n: String) -> F4 { row(c.color(n, a.hour), 1) }; let r = rings.list.map { F4($0) }, p = Self.pools.map { F4(Float($0.x), Float($0.z), Float($0.r), Float($0.y)) }, up = smooth(0, 1, (level - Self.out) / (Self.full - Self.out)), el = mix(0.058, 0.118, up), az = -0.06 - 0.02 * up
-        d.told = Setting.rows(TideTold(to_mirror: Columns(a.eye.below(mirror).matrix), sea: F4(Float(level), Float(film), comes ? 1 : 0, 0), pool: (p[0], p[1], p[2], p[3]), dry: F4(Float(Self.dry.x), Float(Self.dry.z), Float(Self.dry.r), 0), off: F4(Float(Self.off.x), Float(Self.off.z), Float(Self.off.r), 0),
+        d.told = Setting.rows(TideTold(to_mirror: Columns(a.eye.below(mirror).matrix), sea: F4(Float(level), Float(film), comes ? 1 : 0, 0), lap: F4(Float(lap.x), Float(lap.front), Float(lap.wet), Float(lap.much)), pool: (p[0], p[1], p[2], p[3]), dry: F4(Float(Self.dry.x), Float(Self.dry.z), Float(Self.dry.r), 0), off: F4(Float(Self.off.x), Float(Self.off.z), Float(Self.off.r), 0),
             moon: moon ?? row(V3(sin(az) * cos(el), sin(el), -cos(az) * cos(el)), 0.06), ring: (r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7], r[8], r[9]), film: color("film"), foam: color("foam"), rock: color("rock"), rock2: color("rock2"), shell: color("shell"), shell2: color("shell2"),
             weed: color("weed"), weed2: color("weed2"), cap: color("cap"), luna: color("luna"), luna2: color("luna2"), kelp: color("kelp"), kelp2: color("kelp2"), star: color("star"), star2: color("star2"), fish: color("fish")))
         let up_ = V3(0, 1, 0)

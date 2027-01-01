@@ -12,7 +12,7 @@ import Testing
     private func live(_ s: inout Tide, _ seconds: Double, _ a: Around) { var a = a; for i in 0..<Int(seconds * 60) { a.t = Double(i) / 60; s.step(a) } }
     private func up(_ s: Tide) -> Int { s.crabs.filter { $0.up > 0.8 }.count }
 
-    @Test func shadersKnowTheSame() throws { #expect(try fields("TideTold", "Countries/Tide.metal") == fields(TideTold())); #expect(MemoryLayout<TideTold>.size == 38 * 16) }
+    @Test func shadersKnowTheSame() throws { #expect(try fields("TideTold", "Countries/Tide.metal") == fields(TideTold())); #expect(MemoryLayout<TideTold>.size == 39 * 16) }
     @Test func whatLivesThereIsTheSame() {
         let w = CountryNumbers.of("tide").own!; func three(_ m: Mesh) -> [Double] { [sum(m.vertices.flatMap { [$0.x, $0.y, $0.z] }), sum(m.vertices.flatMap { [$0.nx, $0.ny, $0.nz] })] }
         var s = World(p); s.step(1 / 60, Cast()); let kelp = s.picture(0.46).setting!.lists[0], n = kelp.count / 2; same([sum(four((0..<n).map { kelp[$0 * 2] })), sum(four((0..<n).map { kelp[$0 * 2 + 1] }))], w["kelp"]!)
