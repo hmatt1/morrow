@@ -54,7 +54,7 @@ struct Ways: View {
     let game: Game, page: Page, below: CGFloat, close: () -> Void, pulled: (CGFloat) -> Void, let_go: (CGFloat) -> Void
     var body: some View {
         let soil = game.soil, t = Pages.words
-        Rows(across: 0) {
+        Wrapping(across: 0) {
             ForEach(Page.allCases) { p in
                 Button { game.page = p } label: { Text(title(p)).font(p == page ? .name(17) : .word(17)).foregroundStyle(Color(p == page ? soil.paper : soil.faint)).fixedSize() }
                     .buttonStyle(WordStyle(wide: 44, beside: 6)).accessibilityAddTraits(p == page ? .isSelected : [])

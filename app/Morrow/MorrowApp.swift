@@ -109,7 +109,7 @@ struct Play: View {
         .disabled(!shown || giving)
     }
     private var few: some View {
-        Rows(across: 6) {
+        Wrapping(across: 6) {
             ForEach(game.offers, id: \.self) { w in
                 Button { game.say(w) } label: { Text(Words.all.word(w, in: game.country)).font(.word()).fixedSize() }
                     .buttonStyle(WordStyle()).accessibilityLabel(Words.all.aloud(w, in: game.country)).transition(.opacity)

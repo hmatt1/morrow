@@ -97,7 +97,7 @@ private func numbers(_ v: F4) -> [Double] { [Double(v.x), Double(v.y), Double(v.
             let q = s.picture(0.46), b = q.frame.body, e = s.world.eye, d = q.setting!; #expect(abs(Double(b.y) - p.land.y(Double(b.x), Double(b.z))) < 0.3)
             #expect((d.told + d.lists.joined() + [q.frame.lamp.0, q.frame.lamp.4]).allSatisfy { $0.x.isFinite && $0.y.isFinite && $0.z.isFinite && $0.w.isFinite }, "\(second)")
             let u = s.world.follow.seen(V3(Double(b.x), Double(b.y) + 0.4, Double(b.z))); #expect(u.far > 1 && u.far < 22, "\(second)"); let down = tan(asin(-Double(q.frame.ahead.y))) / e.half / 2; #expect(0.5 - down > 0.06 && 0.5 - down < 0.48, "\(second): \(0.5 - down)")
-            said.insert(s.line!.says); #expect(!s.line!.says.hasPrefix("?"))
+            said.insert(s.line.says); #expect(!s.line.says.hasPrefix("?"))
         }
         #expect(said.contains { line in Countries.said[id]!.lines.values.joined().contains { line == $0 + "." } }, "none of its own lines was ever said")
     }

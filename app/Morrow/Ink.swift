@@ -42,7 +42,7 @@ struct Ink: Equatable {
 }
 
 /// Words in a row, in the middle, and in as many rows as they need when letters are large.
-struct Rows: Layout {
+struct Wrapping: Layout {
     var across: CGFloat = 4, down: CGFloat = 0
     private func rows(_ width: CGFloat, _ subviews: Subviews) -> [[(Int, CGSize)]] {
         var out: [[(Int, CGSize)]] = [[]], x: CGFloat = 0
