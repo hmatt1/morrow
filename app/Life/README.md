@@ -116,7 +116,8 @@ Measured on this PC in processor time. A phone is some times slower, and nobody 
 **Not done yet,** and known from reading the code only:
 
 - **Broken saves.** The file has a check for all of it, so a cut or a changed byte is noticed there (`Save.Trouble.notWhole`). That it never crashes has not been tried at random, neither on the file nor on a world inside of it.
-- **A save from a newer version is passed over,** and the app goes on from an older one. After three more saves, or some days, the newer one is deleted (`Saves.read` and `write` in `app/Core`). It should stop there and say so.
+- **A save from a newer version stays as it is.** `Saves.read` stops at it (`Save.Trouble.newer`), whether its head is newer or the `form` of the life in it, and the app says so. It doesn't go on from an older one: that life would lie on top of the newer one
+  as soon as the app is brought up to date. And `Saves.write` never deletes one.
 - **Clocks.** Nobody asks before a long absence (FINDINGS.md, C4). So a clock that is three years ahead for a minute makes a creature three years older for good, and once it is right again life stands still for three years.
 - **Summer time** begins for it when the app is opened the next time, and not in its night. And `TimeZone.current` is asked once as a life is opened: whoever flies while the app is asleep keeps the old time until it is started anew.
 

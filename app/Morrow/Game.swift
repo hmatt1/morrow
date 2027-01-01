@@ -138,6 +138,7 @@ final class Mailbox: Sendable {
                 hour = Self.near(sky); saveAt = CACurrentMediaTime() + 1
                 ready = true; apply(); if !rehearsal { Outward.here(); Task { muted = await Outward.denied() } }; quietSince = CACurrentMediaTime() + 3
                 ready = true; apply(); if !rehearsal { Outward.here(); Task { muted = await Outward.denied() } }; quietSince = CACurrentMediaTime() + 3; visit.begin(being, folder: rehearsal ? nil : folder)
+            } catch Save.Trouble.newer { beginning = false; trouble = "A newer version of the game has been here. This one can\u{2019}t open what it saved, and has left it as it is. Get the new one, and it goes on."
             } catch { beginning = false; trouble = error is Save.Trouble || error is DecodingError ? "What was saved here can\u{2019}t be read. Nothing has been deleted." : "\(error)" }
         }
     }

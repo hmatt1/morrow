@@ -179,6 +179,11 @@ private func hold(_ l: inout Lived) {
     #expect(throws: Save.Trouble.notWhole) { try Lived(saved: Data("{".utf8)) }
     let later = String(decoding: try begun().saved(), as: UTF8.self).replacingOccurrences(of: "\"form\": 1", with: "\"form\": 9")
     #expect(throws: Save.Trouble.newer(9)) { try Lived(saved: Data(later.utf8)) }
+    // In the folder: the older one before it is whole, and nobody goes on from that. Nothing is deleted.
+    let folder = FileManager.default.temporaryDirectory.appending(path: "beasts-\(UInt64.random(in: 0 ... .max))"); defer { try? FileManager.default.removeItem(at: folder) }
+    for bytes in [try begun().saved(), Data(later.utf8)] { try Saves.write(Save(written: now, country: "wind", choices: Choices(), waiting: [], life: [UInt8](bytes)), in: folder) }
+    #expect(throws: Save.Trouble.newer(9)) { try Saves.read(in: folder) { try Lived(saved: Data($0.life)) } }
+    #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path).count == 2)
 }
 
 /// The time where somebody is comes along: at night there it is night for it, too.
