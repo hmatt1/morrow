@@ -409,5 +409,11 @@ life:SightingShape a sh:NodeShape ;
     sh:closed true ;
     sh:ignoredProperties ( rdf:type ) ;
     sh:property life:LastSecondField ;
-    sh:property [ sh:path life:seenThing ; sh:class life:Thing ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:seenThing ; sh:class life:Thing ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:seenSomeone ; sh:class life:Someone ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:seenIn ; sh:class life:Place ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+life:SightingOfOneRule a sh:NodeShape ;
+    sh:targetClass life:Sighting ;
+    sh:message "A sighting is of a thing or of somebody, and never of both." ;
+    sh:xone ( [ sh:property [ sh:path life:seenThing ; sh:minCount 1 ] ] [ sh:property [ sh:path life:seenSomeone ; sh:minCount 1 ] ] ) .

@@ -47,18 +47,18 @@ life:FoundingSproutShape a sh:NodeShape ;
     sh:targetClass life:FoundingSprout ;
     sh:closed true ;
     sh:ignoredProperties ( rdf:type ) ;
-    sh:property life:AddressField , life:OnRegionField , life:OnSproutField , life:AlongField , life:AroundField , life:LeaningField , life:TurnedField , life:MirroredField ;
+    sh:property life:AddressField , life:OnRegionField , life:OnSproutField , life:AlongField , life:AroundField , life:LeaningField , life:TurnedField , life:RolledField , life:MirroredField ;
     sh:property [ sh:path life:foundsLevels ; sh:class life:FoundingLevel ; sh:minCount 1 ] .
 
 life:FoundingLevelShape a sh:NodeShape ;
     sh:targetClass life:FoundingLevel ;
     sh:closed true ;
     sh:ignoredProperties ( rdf:type ) ;
-    sh:property life:QualityField , life:FounderMeanField , life:FounderSpreadField .
+    sh:property life:QualityField , life:FounderMeanField , life:FounderSpreadField , life:OwnStartField .
 
 life:AttachedOnceRule a sh:NodeShape ;
     sh:targetClass life:FoundingSprout , life:Sprout , life:BodyPart ;
-    sh:message "A sprout or part is attached to one thing: give onRegion or onSprout, and not both, and say where on it in along and around. Only the body itself is attached to nothing. It has none of the four, and isn't mirrored." ;
+    sh:message "A sprout or part is attached to one thing: give onRegion or onSprout, and not both, and say where on it in along and around. Only the body itself is attached to nothing. It has none of the four, and isn't mirrored or rolled." ;
     sh:xone (
         [ sh:property [ sh:path life:onRegion ; sh:minCount 1 ] ; sh:property [ sh:path life:onSprout ; sh:maxCount 0 ] ;
           sh:property [ sh:path life:along ; sh:minCount 1 ] ; sh:property [ sh:path life:around ; sh:minCount 1 ] ]
@@ -66,6 +66,7 @@ life:AttachedOnceRule a sh:NodeShape ;
           sh:property [ sh:path life:along ; sh:minCount 1 ] ; sh:property [ sh:path life:around ; sh:minCount 1 ] ]
         [ sh:property [ sh:path life:onRegion ; sh:maxCount 0 ] ; sh:property [ sh:path life:onSprout ; sh:maxCount 0 ] ;
           sh:property [ sh:path life:along ; sh:maxCount 0 ] ; sh:property [ sh:path life:around ; sh:maxCount 0 ] ;
+          sh:property [ sh:path life:rolled ; sh:maxCount 0 ] ;
           sh:not [ sh:property [ sh:path life:mirrored ; sh:hasValue true ] ] ]
     ) .
 
@@ -138,7 +139,7 @@ life:SproutShape a sh:NodeShape ;
     sh:targetClass life:Sprout ;
     sh:closed true ;
     sh:ignoredProperties ( rdf:type ) ;
-    sh:property life:AddressField , life:OnRegionField , life:OnSproutField , life:AlongField , life:AroundField , life:LeaningField , life:TurnedField , life:MirroredField , life:CopiedFromField ;
+    sh:property life:AddressField , life:OnRegionField , life:OnSproutField , life:AlongField , life:AroundField , life:LeaningField , life:TurnedField , life:RolledField , life:MirroredField , life:CopiedFromField ;
     sh:property [ sh:path life:copiedFromBlock ; sh:class life:BlockDefinition ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:inheritedLevels ; sh:class life:InheritedLevel ; sh:minCount 1 ] .
 
@@ -151,7 +152,12 @@ life:InheritedLevelShape a sh:NodeShape ;
     sh:targetClass life:InheritedLevel ;
     sh:closed true ;
     sh:ignoredProperties ( rdf:type ) ;
-    sh:property life:QualityField , life:LevelField .
+    sh:property life:QualityField , life:LevelField , life:OwnStartField .
+
+life:OwnStartRule a sh:NodeShape ;
+    sh:targetClass life:FoundingLevel , life:InheritedLevel ;
+    sh:message "Only a measure starts somewhere, so a startingLevel goes with the level of a channel, and not with a direction." ;
+    sh:or ( [ sh:property [ sh:path life:startingLevel ; sh:maxCount 0 ] ] [ sh:property [ sh:path life:quality ; sh:class life:GrowthChannelDefinition ] ] ) .
 
 life:UnknownShape a sh:NodeShape ;
     sh:targetClass life:Unknown ;

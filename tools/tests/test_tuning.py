@@ -38,7 +38,7 @@ FREE = """
     restingLevel halfLifeHours plasticityAfterClosing strength fatalAfterHours leavesOpen effort dullsNoticing evidenceForHalf
     fadesHalfLifeDays kindShare lastingShare watchingShare boredomStep boredomHalfLifeHours weight howMany hours creditHalfLifeHours
     uneventful deepestBranching additionsPerPassing founderMean founderSpread joinsAt leaningCounts mutationChance mutationSize
-    furtherShare mostParts whenNone notWithin mostInWorld along around leaning turned answeredWithinSeconds
+    furtherShare whenNone notWithin mostInWorld along around leaning turned answeredWithinSeconds
     luck mostRivals everyMonths makesUpForHours fullLifeDays moreDays nearDays partnersAtOnce bondsKeptDays easesHalfLifeDays
 """.split()
 
@@ -49,6 +49,7 @@ HELD: dict[tuple[tuple[str, ...], float], str] = {
     (("rescueHours",), 0.1): "A player always has at least 24 hours to act after seeing a warning. ",
     (("goodbyeDays",), 0.1): "A player always has at least three days with a pet after seeing that its life is nearing its end.",
     (("mostOccurrences",), 0.1): "Species_Morrow has 4 occurrences in Block_Frame, but mostOccurrences is",
+    (("mostParts",), 0.1): "Species_Morrow begins with 17 parts, but mostParts is",
     (("takes",), 10): "Circumstance_AllSailAndAllDown.onlyWhen[0] can't even pass by itself",
     (("takes",), 0.1): "so there is room for everything at once",
     (("fullAt",), 10): "Influence_DownOnWarmth can never push anything: nothing can raise Reading_Insulation",

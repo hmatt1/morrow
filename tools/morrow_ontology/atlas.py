@@ -52,7 +52,7 @@ something yourself, go to [How to add something](#how-to-add-something).
 | Definition | A kind of something, the same in every world | Blankets |
 | Entity | One individual in one world | This blanket |
 | Component | What is saved about one entity | Where the blanket is |
-| Record | One fact inside a component | That it last saw the blanket by the stream |
+| Record | One fact inside a component | That it last saw the blanket by the stream, or somebody go there |
 | System | One part of the simulation, which reads some components and changes others | Learning |
 
 Nearly everything has a level from 0, none, to 1, all there can be.
@@ -73,8 +73,10 @@ each parent, and each time some of it is passed on it can change a little. So a 
 
 ## What a life can hold
 
-- **A look of its own.** Its color, its shape and its face are inherited and grow like any part. It can have two eyes, seven or none, and
-  nothing says which of that is cute or scary. Whatever it has come to look like, its whole body shows what it feels.
+- **A look of its own.** Its color, its marks, its shape, its face and its legs are inherited and grow like any part. It can have two eyes,
+  seven or none, and as many legs, and nothing says which of that is cute or scary. Whatever it has come to look like, its whole body
+  shows what it feels.
+- **Weather.** Rain and storms come by themselves. It gets wet and cold, and some are frightened. It goes in, and nobody falls ill of it.
 - **Tricks.** Whatever it does often it gets better at. It learns from what came of it which sign asks for what, and from whom.
 - **Missing somebody.** The dearer somebody is and the longer the two have done nothing together, the more it looks out for them. It can
   hold that against them, and that can always be made up for. Closing the app is not leaving.

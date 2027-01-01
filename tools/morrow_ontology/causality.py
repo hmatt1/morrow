@@ -21,7 +21,7 @@ from dataclasses import dataclass, field, replace
 
 import networkx
 
-from .inheritance import NEARLY, crowded_out, founding, inherited, most, repeated, root, share_needed
+from .inheritance import NEARLY, crowded_out, founding, inherited, most, own_starts, repeated, root, share_needed
 from .model import LIFE, Check, Entry, Ontology, enforces
 from .structure import STANDING, at, behind, owner_of, parts_in, reached, scopes
 
@@ -481,11 +481,11 @@ class Reach:
             for kind in PHASES[self.o.entry(start["state"])["during"]]:
                 low, high = self.levels[kind, start["state"]]
                 self.levels[kind, start["state"]] = (min(low, start["level"]), max(high, start["level"]))
-        grown = inherited(self.o)
+        grown, starts = inherited(self.o), own_starts(self.o)
         for channel in (c for c in self.o.all("GrowthChannelDefinition") if c.name in grown):
-            low, high = grown[channel.name]
+            there = {*grown[channel.name], channel["startingLevel"], *starts.get(channel.name, ())}
             for kind in CREATURES:  # a part goes from where it starts toward what its sprout says
-                self.levels[kind, channel.name] = (min(low, channel["startingLevel"]), max(high, channel["startingLevel"]))
+                self.levels[kind, channel.name] = (min(there), max(there))
         for kind in self.o.all("ThingKindDefinition") + self.o.all("PlaceKindDefinition"):
             for start in kind["startsWith"]:
                 self._begin(kind.name, self.o.entry(start["state"]), start["level"])

@@ -2,17 +2,19 @@
 
 from __future__ import annotations
 
+import math
 import random
 import re
 from collections.abc import Callable
 
 import pytest
-from conftest import Case, Copy, real
+from conftest import ROOT, Case, Copy, real
 from morrow_ontology.causality import reach
 from morrow_ontology.inheritance import founding, halfway, is_core, most, rooms, root, shorter_way
 from morrow_ontology.kinship import differences
 from morrow_ontology.model import LIFE, Entry, Reader, load, parse_json
 from morrow_ontology.stories import genomes, read_all
+from morrow_ontology.structure import must_show, needs_no_part
 
 
 def core(change: Callable[[dict], object]) -> Callable[[Copy], object]:
@@ -70,6 +72,14 @@ BROKEN: dict[str, Case] = {
         core(lambda body: body.update(mirrored=True)),
         "Only the body itself is attached to nothing. It has none of the four, and isn't mirrored",
     ),
+    "a body that lies on its back": Case(
+        core(lambda body: body.update(rolled=0.5)),
+        "Only the body itself is attached to nothing. It has none of the four, and isn't mirrored or rolled",
+    ),
+    "a way to go that starts somewhere": Case(
+        lambda c: c.found(lambda blocks: blocks["Back"]["foundsSprouts"][0]["foundsLevels"][8].update(startingLevel=0.5)),
+        "Only a measure starts somewhere, so a startingLevel goes with the level of a channel",
+    ),
     "a body that is clear as glass": Case(
         core(lambda body: body["foundsLevels"].append({"quality": "life:Channel_Clearness", "founderMean": 0, "founderSpread": 0.1})),
         "foundsSprouts[0] is the body itself and has Channel_Clearness, so it could be clear as glass (rule: Game 1)",
@@ -116,6 +126,10 @@ BROKEN: dict[str, Case] = {
             "Allocation_Skin", uses=[{"channel": "life:Channel_Hue", "takes": 0.5}, {"channel": "life:Channel_Down", "takes": 0.4}]
         ),
         "Allocation_Skin.uses[0] reckons with Channel_Hue",
+    ),
+    "climbing by the color of its marks": Case(
+        lambda c: c.set("Reading_Counterweight", reckonedFrom={"gathers": "Sum", "multiplies": "life:Channel_MarkHue"}),
+        "Reading_Counterweight reckons with Channel_MarkHue, but that is a place on a circle",
     ),
     "a circle nobody measures": Case(
         lambda c: c.edit("schema", 'life:goesRound "Hue"', 'life:goesRound "Shine"'), "Primitive says Shine goesRound, but doesn't have it"
@@ -228,7 +242,7 @@ def without(*blocks: str) -> Callable[[Copy], object]:
         left = [block for block in species["foundsWith"] if block["block"] not in {f"life:Block_{name}" for name in blocks}]
         life.set("Species_Morrow", foundsWith=left)
         life.remove(*(f"Block_{name}" for name in blocks))
-        for file in ("faces", "well-fed", "no-ears"):
+        for file in ("faces", "well-fed", "no-ears", "rain"):
             (life.root / "ontology/samples/stories" / f"{file}.jsonld").unlink()
 
     return change
@@ -238,7 +252,18 @@ HONEST = {
     "a pet that is turned all the way round": told(
         lambda moth: ([sprouts_of(moth, "Core", which)[0].update(turned=0) for which in SETS], itself(moth).update(turned=0.9999999999))
     ),
-    "a kind whose body is as whoever draws it has it": lambda c: (without("Core")(c), fed(None)(c)),
+    "a kind whose body is as whoever draws it has it": lambda c: (
+        without("Core")(c),
+        fed(None)(c),
+        c.remove("Influence_NoveltyOnHead", "Influence_DaylightOnNeck", "Channel_Head", "Channel_Neck"),
+    ),
+    "a kind without legs": lambda c: (
+        without("Legs")(c),
+        c.set("Species_Morrow", travelScaledBy=None),
+        c.set("Action_Climb", effortScaledBy=[{"quantity": "life:Reading_Counterweight", "inverted": True}]),
+        c.remove("Reading_Stride", "Reading_Footholds"),
+    ),
+    "founders with horns that curve forward": lambda c: c.found(lambda blocks: blocks["Crown"]["foundsSprouts"][1].update(rolled=0.5)),
     "founders that lie flat on the ground": core(lambda body: body.update(leaning=1)),
     "founders with one eye": face(lambda sprouts: sprouts.pop(0)),
     "founders with eyes all over their back": lambda c: c.found(
@@ -495,3 +520,183 @@ def test_a_player_never_reads_of_a_part_that_this_body_may_not_have(direction: s
     }
     named = {(where, word) for where, says in told.items() for word in MAY_BE_MISSING.split() if re.search(rf"\b{word}(s|es)?\b", says)}
     assert told and named == set()
+
+
+# ---- On any number of legs ----
+
+
+def on_legs(names: set[str]) -> dict[str, set[str]]:
+    """Which definitions name any of these, and in which of their fields."""
+    return {
+        d.name: {
+            key
+            for key, value in d.values.items()
+            if names & set(re.findall(r"[A-Z]\w+_\w+", str(value) if isinstance(value, str) else said_in(value)))
+        }
+        for d in real().all("Definition")
+        if d.name not in names and names & set(re.findall(r"[A-Z]\w+_\w+", said_in(d)))
+    }
+
+
+def said_in(value: object) -> str:
+    """Every name in a value, however deep."""
+    if isinstance(value, Entry):
+        return " ".join(said_in(inner) for inner in value.values.values())
+    return " ".join(map(said_in, value)) if isinstance(value, tuple) else str(value)
+
+
+def test_no_number_of_legs_is_a_lack() -> None:
+    """All that ever asks about legs makes a way shorter or climbing less work, and is full for whoever has none. So nobody with six, one or
+    none can do less, is worse off, or is cared for in another way."""
+    o = real()
+    by_legs = {r.name for r in o.all("ReadingDefinition") if "Region_Underside" in said_in(r)}
+    assert by_legs == {"Reading_Stride", "Reading_Footholds"}
+    there = on_legs({"Region_Underside", "Block_Legs"})
+    assert there == {"Species_Morrow": {"foundsWith"}, "Core_Morrow": {"coreRegions"}, **{name: {"reckonedFrom"} for name in by_legs}}
+    assert on_legs(by_legs) == {"Species_Morrow": {"travelScaledBy"}, "Action_Climb": {"effortScaledBy"}}
+    asked = [*o.entry("Species_Morrow")["travelScaledBy"], *o.entry("Action_Climb")["effortScaledBy"]]
+    assert all(factor["inverted"] for factor in asked if factor["quantity"] in by_legs), "nothing of them is nothing off"
+
+
+def test_everything_that_must_be_seen_is_seen_on_any_legs_and_on_none() -> None:
+    """Limping too: that is on its feet, where nothing can grow, and on all of it."""
+    o = real()
+    core_of_all, looks = o.entry(o.entry("Species_Morrow")["core"]), o.all("ExpressionDefinition")
+    takes = {place["region"]: place["takesParts"] for place in core_of_all["coreRegions"]}
+    assert takes["Region_Underside"] and not takes["Region_Feet"] and not takes["Region_Belly"] and not takes["Region_Face"]
+    shown = [(what, low) for what, low, _ in must_show(o)]
+    assert {"WarningSign_Limping", "State_Wetness"} <= {what.name for what, _ in shown}
+    for what, low in shown:
+        assert any(needs_no_part(e, core_of_all, egg=False) for e in looks if (e["shows"], e["inverted"]) == (what.name, low)), what.name
+    assert {e["region"] for e in looks if e["shows"] == "WarningSign_Limping"} == {None, "Region_Feet"}
+
+
+def test_one_of_two_siblings_has_six_legs_and_one_has_none() -> None:
+    """In the story of the rain, by the length from which a bump is a leg."""
+    least = next(test["atLeast"] for test in real().entry("Reading_Footholds")["reckonedFrom"]["where"] if test.get("channel"))
+    story = next(story for story in read_all(real())[0] if story.name == "Story_Rain")
+
+    def legs(name: str) -> int:
+        on_it = [part for part in story.cast[name].has("bodyParts") if part["onRegion"] == "Region_Underside"]
+        return sum(one["channel"] == "Channel_Length" and one["level"] >= least for part in on_it for one in part["measures"])
+
+    assert (legs("Teasel"), legs("Bryony")) == (6, 0)
+
+
+def test_founders_stand_on_four_legs_however_they_are_fed() -> None:
+    """The shortest leg is one without a bite to spare, and the longest nub isn't for all the food there is."""
+    o, found = real(), {sprout["address"]: sprout for sprout, _ in founding(real())}
+    length, food, window = (o.entry(name) for name in ("Channel_Length", "Influence_EnergyOnLength", "Window_PartGrowth"))
+    halves = (window["closesAtDay"] - window["opensAtDay"]) * 24 / 2 / length["halfLifeHours"]
+    way = 1 - 0.5**halves  # how far it gets while the window is open, which closes little by little
+    fed = food["strength"] / 24 * length["halfLifeHours"] / math.log(2) * way
+    least = next(test["atLeast"] for test in o.entry("Reading_Footholds")["reckonedFrom"]["where"] if test.get("channel"))
+
+    def grown(address: str, side: int) -> float:
+        level = next(one for one in found[address]["foundsLevels"] if one["quality"] == "Channel_Length")
+        toward = max(0.0, level["founderMean"] + side * level["founderSpread"])
+        return length["startingLevel"] + (toward - length["startingLevel"]) * way
+
+    assert grown("nub", 1) + fed < least < min(grown("hind-leg", -1), grown("fore-leg", -1))
+
+
+# ---- A newborn ----
+
+
+def begins_at(sprout: Entry) -> dict[str, float]:
+    """Where each measure of a founder's sprout starts: where that says, or else where its channel does."""
+    levels = [one for one in sprout["foundsLevels"] if real().is_kind_of(one["quality"], "GrowthChannelDefinition")]
+    return {
+        one["quality"]: real().entry(one["quality"])["startingLevel"] if one["startingLevel"] is None else one["startingLevel"]
+        for one in levels
+    }
+
+
+def test_a_newborn_is_mostly_head_with_large_eyes_and_no_legs_yet() -> None:
+    founders = {sprout["address"]: sprout for sprout, _ in founding(real())}
+    starts = {address: begins_at(sprout) for address, sprout in founders.items()}
+    means = {address: {one["quality"]: one["founderMean"] for one in sprout["foundsLevels"]} for address, sprout in founders.items()}
+    assert starts["body"]["Channel_Head"] == 1 > 2 * means["body"]["Channel_Head"] and starts["body"]["Channel_Neck"] == 0
+    assert starts["eye"]["Channel_Width"] > means["eye"]["Channel_Width"] > real().entry("Channel_Width")["startingLevel"]
+    assert starts["eye"]["Channel_Pupil"] == 1 and starts["eye"]["Channel_Seeing"] > 0.5 > starts["spot"]["Channel_Seeing"] == 0
+    assert all(starts["ear"][name] == real().entry(name)["startingLevel"] for name in starts["ear"]), "and all else begins as it did"
+    least = next(test["atLeast"] for test in real().entry("Reading_Footholds")["reckonedFrom"]["where"] if test.get("channel"))
+    assert all(starts[leg]["Channel_Length"] < least < means[leg]["Channel_Length"] for leg in ("hind-leg", "fore-leg"))
+
+
+# ---- Marks ----
+
+
+def test_marks_lie_on_a_line_and_their_color_on_a_circle() -> None:
+    """A child of bands and patches has what lies between them, and one of two colors across the end of the circle has the one there."""
+    banded, patched = {"Channel_Marking": 0.1, "Channel_MarkHue": 0.95}, {"Channel_Marking": 0.9, "Channel_MarkHue": 0.15}
+    child = halfway(real(), itself_with(banded), itself_with(patched))
+    assert child["Channel_Marking"] == pytest.approx(0.5) and apart(child["Channel_MarkHue"], 0.05) < 1e-9
+    o = real()
+    marked = [{one["quality"] for one in sprout["foundsLevels"]} for sprout, _ in founding(o)]
+    assert all({"Channel_Marking", "Channel_MarkHue"} <= has for has in marked if "Channel_Pattern" in has), "whatever has marks says which"
+
+
+# ---- Which side of a part is up ----
+
+type Vector = tuple[float, float, float]
+
+
+def across(a: Vector, b: Vector) -> Vector:
+    return (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
+
+
+def turn(one: Vector, toward: Vector, share: float) -> Vector:
+    """`one`, turned toward another that is at a right angle to it, by a share of a full turn."""
+    far = 2 * math.pi * share
+    return tuple(a * math.cos(far) + b * math.sin(far) for a, b in zip(one, toward))
+
+
+def turned(way: Vector, up: Vector, leaning: float, turned_by: float, rolled: float = 0.0) -> tuple[Vector, Vector]:
+    """The way a part goes and its upper side, from those of what it is on, by the three turns of docs/SIMULATION.md, section 7."""
+    up = turn(up, across(up, way), turned_by)
+    way, up = turn(way, up, leaning / 2), turn(up, tuple(-a for a in way), leaning / 2)
+    return way, turn(up, across(up, way), rolled)
+
+
+AHEAD, UPWARD = (0.0, 0.0, 1.0), (0.0, 1.0, 0.0)  # of a body that stands on all fours
+
+
+def on_its_region(address: str, **changed: float) -> tuple[Vector, Vector]:
+    (sprout,) = (sprout for sprout, _ in founding(real()) if sprout["address"] == address)
+    place = next(p for p in real().entry("Core_Morrow")["coreRegions"] if p["region"] == sprout["onRegion"])
+    region = turned(AHEAD, UPWARD, place["leaning"], place["turned"])
+    return turned(*region, sprout["leaning"], sprout["turned"], changed.get("rolled", sprout["rolled"]))
+
+
+def test_rolling_says_which_side_is_up_and_changes_nothing_else() -> None:
+    way, up = on_its_region("crest")
+    for rolled in (0.0, 0.25, 0.5, 1.0):
+        same, side = on_its_region("crest", rolled=rolled)
+        assert same == pytest.approx(way), "it points where it did"
+        assert sum(a * b for a, b in zip(side, up)) == pytest.approx(math.cos(2 * math.pi * rolled), abs=1e-9)
+    upside_down = on_its_region("crest", rolled=0.5)[1]
+    assert upside_down == pytest.approx(tuple(-a for a in up)), "so a horn that curved one way curves the other"
+    sprout, _ = next(founding(real()))
+    assert sprout["rolled"] == 0, "what leaves it out has its upper side as it always was"
+
+
+def test_founders_legs_point_down_and_a_little_outward() -> None:
+    for leg in ("hind-leg", "fore-leg"):
+        way, _ = on_its_region(leg)
+        assert way[1] < -0.9 and 0.1 < abs(way[0]) < 0.5 and abs(way[2]) < 1e-9
+    assert on_its_region("nub")[0] == pytest.approx((0, -1, 0), abs=1e-9), "and what is in the middle straight down"
+
+
+# ---- What a genome says nothing of ----
+
+
+def test_the_page_says_how_a_body_looks_that_lacks_what_is_new() -> None:
+    """For genomes that are older than it, and for families that never had it."""
+    page = (ROOT / "docs/SIMULATION.md").read_text(encoding="utf-8")
+    told = page.split("**What a genome says nothing of,**")[1].split("- **On which core.**")[0]
+    assert all(
+        f"`{word}`" in told for word in ("Marking", "MarkHue", "Head", "Neck", "Pupil", "White", "rolled", "startingLevel", "knownSince")
+    )
+    child = halfway(real(), itself_with({"Channel_Length": 0.4}), itself_with({"Channel_Length": 0.6}))
+    assert set(child) == {"leaning", "turned", "Channel_Length"}, "and nothing is made up for it"

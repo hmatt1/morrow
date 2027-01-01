@@ -264,13 +264,13 @@
     },
     {
       "@id": "life:Action_SeekShelter", "@type": "ActionDefinition",
-      "summary": "Cold, very tired or badly upset, it goes to where it is out of the weather and curls up. Nobody has to teach it that.",
+      "summary": "Cold, wet, very tired or badly upset, it goes to where it is out of the weather and curls up. Nobody has to teach it that.",
       "performedBy": "Creature", "involves": "Place", "placeNeedsAffordance": "life:Affordance_Sheltering", "shortestSeconds": 300, "longestSeconds": 1800,
       "onlyWhen": [
         {
           "anyOf": [
             { "quantity": "life:State_Warmth", "below": 0.45 }, { "quantity": "life:State_Tiredness", "atLeast": 0.6 },
-            { "quantity": "life:State_Stress", "atLeast": 0.6 }
+            { "quantity": "life:State_Stress", "atLeast": 0.6 }, { "quantity": "life:State_Wetness", "atLeast": 0.3 }
           ]
         }
       ],
@@ -278,6 +278,7 @@
       "emits": [{ "signal": "life:Signal_Cover", "level": 0.2, "to": "Doer" }],
       "appeal": [
         { "weight": 5, "scaledBy": [{ "quantity": "life:State_Warmth", "curve": "Saturating", "inverted": true }] },
+        { "weight": 1.5, "scaledBy": [{ "quantity": "life:State_Wetness" }] },
         { "weight": 1, "scaledBy": [{ "quantity": "life:State_Tiredness", "curve": "Steep" }] }
       ]
     },
@@ -327,10 +328,10 @@
     },
     {
       "@id": "life:Action_Climb", "@type": "ActionDefinition",
-      "summary": "It climbs onto something high, once it is strong enough. That is less work with something to balance with.",
+      "summary": "It climbs onto something high, once it is strong enough. That is less work with something to balance with, and with more to hold on with.",
       "performedBy": "Creature", "involves": "Thing", "needsAffordance": "life:Affordance_Climbable", "shortestSeconds": 60,
       "longestSeconds": 900, "effort": 0.1,
-      "effortScaledBy": [{ "quantity": "life:Reading_Counterweight", "inverted": true }],
+      "effortScaledBy": [{ "quantity": "life:Reading_Counterweight", "inverted": true }, { "quantity": "life:Reading_Footholds", "inverted": true }],
       "onlyWhen": [{ "quantity": "life:Trait_MuscleStrength", "atLeast": 0.3 }],
       "emits": [
         { "signal": "life:Signal_Exertion", "level": 0.5, "to": "Doer" },

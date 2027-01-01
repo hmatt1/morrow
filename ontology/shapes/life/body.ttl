@@ -231,7 +231,7 @@ life:BodyPartShape a sh:NodeShape ;
     sh:targetClass life:BodyPart ;
     sh:closed true ;
     sh:ignoredProperties ( rdf:type ) ;
-    sh:property life:BlockField , life:AddressField , life:OnSideField , life:OnRegionField , life:OnSproutField , life:AlongField , life:AroundField , life:LeaningField , life:TurnedField ;
+    sh:property life:BlockField , life:AddressField , life:OnSideField , life:OnRegionField , life:OnSproutField , life:AlongField , life:AroundField , life:LeaningField , life:TurnedField , life:RolledField ;
     sh:property [ sh:path life:measures ; sh:class life:Measure ] ;
     sh:property [ sh:path life:evidence ; sh:class life:DirectionEvidence ] .
 

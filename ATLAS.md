@@ -40,7 +40,7 @@ something yourself, go to [How to add something](#how-to-add-something).
 | Definition | A kind of something, the same in every world | Blankets |
 | Entity | One individual in one world | This blanket |
 | Component | What is saved about one entity | Where the blanket is |
-| Record | One fact inside a component | That it last saw the blanket by the stream |
+| Record | One fact inside a component | That it last saw the blanket by the stream, or somebody go there |
 | System | One part of the simulation, which reads some components and changes others | Learning |
 
 Nearly everything has a level from 0, none, to 1, all there can be.
@@ -61,8 +61,10 @@ each parent, and each time some of it is passed on it can change a little. So a 
 
 ## What a life can hold
 
-- **A look of its own.** Its color, its shape and its face are inherited and grow like any part. It can have two eyes, seven or none, and
-  nothing says which of that is cute or scary. Whatever it has come to look like, its whole body shows what it feels.
+- **A look of its own.** Its color, its marks, its shape, its face and its legs are inherited and grow like any part. It can have two eyes,
+  seven or none, and as many legs, and nothing says which of that is cute or scary. Whatever it has come to look like, its whole body
+  shows what it feels.
+- **Weather.** Rain and storms come by themselves. It gets wet and cold, and some are frightened. It goes in, and nobody falls ill of it.
 - **Tricks.** Whatever it does often it gets better at. It learns from what came of it which sign asks for what, and from whom.
 - **Missing somebody.** The dearer somebody is and the longer the two have done nothing together, the more it looks out for them. It can
   hold that against them, and that can always be made up for. Closing the app is not leaving.
@@ -233,6 +235,7 @@ flowchart LR
   Signal_Medicine[/medicine/]
   Signal_Nourishment[/nourishment/]
   Signal_Novelty[/novelty/]
+  Signal_Rain[/rain/]
   Signal_Remembrance[/remembrance/]
   Signal_SavoryTaste[/savory taste/]
   Signal_Slumber[/slumber/]
@@ -255,6 +258,7 @@ flowchart LR
   State_Sulking((sulking))
   State_Tiredness((tiredness))
   State_Warmth((warmth))
+  State_Wetness((wetness))
   Trait_Trustfulness[trustfulness]
   Gene_StressReactivity ==> State_Stress
   Reading_Crowding --> State_Stress
@@ -292,6 +296,7 @@ flowchart LR
   Signal_Medicine -.-> State_Nausea
   Signal_Nourishment --> State_Energy
   Signal_Novelty --> State_Delight
+  Signal_Rain --> State_Wetness
   Signal_Remembrance --> State_Longing
   Signal_SavoryTaste --> State_Delight
   Signal_Slumber -.-> State_Tiredness
@@ -308,6 +313,7 @@ flowchart LR
   State_Infection --> State_Tiredness
   State_Nausea --> State_Stress
   State_Reassurance ==> State_Sulking
+  State_Wetness -.-> State_Warmth
   Trait_Trustfulness -.-> State_Stress
 ```
 
@@ -337,6 +343,7 @@ What the rules must be able to bring about, though nothing in them names it. The
 | [promise](ontology/samples/stories/promise.jsonld) | Bramble comes to visit, and the two romp until both are out of breath. Then they lie down side by side, and just then the phones lose each other. Bramble's home knows that the two are partners, and Pip's never heard it. A week later they meet again, and as they do Bramble's home says so. From then on both know. Pip and its grown child Wren can come to be just as fond of each other in the weeks after, but they never become that. |
 | [race with a friend](ontology/samples/stories/race-with-a-friend.jsonld) | Bramble comes to visit, and Pip dares it to a race, each on its own phone. Bramble comes in first. Its player ran it as a game and did well, and Pip's player only watched. Both phones hear how well each of the two did, and both come to the same. Bramble comes to think well of racing for that. It is only a race: nobody is hurt. |
 | [race](ontology/samples/stories/race.jsonld) | On a fine morning their owner calls four pets together for a race, and cheers for Moss. Pip is by far the strongest. In some life Pip comes in first, and in some life Moss does all the same. Whoever it is, exactly one of the four is first. |
+| [rain](ontology/samples/stories/rain.jsonld) | Teasel has a long neck and six thin legs. Its sibling Bryony has the same stripes and no legs at all, and slides along on its belly. Bryony was bitten the day before, and that it is hurt can be seen on it as on anybody. It begins to rain while both are out in the clearing. Both are soon wet, and that can be seen too. In some life Teasel goes into the den by itself, and in some life so does Bryony. |
 | [raised hand](ontology/samples/stories/raised-hand.jsonld) | Every afternoon Pip's owner raises a hand, and is glad when Pip rolls over head first. A stranger raises a hand every afternoon as well, and then does nothing. In some life Pip comes to do its trick when its owner asks for it, and would rather do that than show it to the stranger. |
 | [restored phone](ontology/samples/stories/restored-phone.jsonld) | Pip and Bramble met, both homes said yes, and Bramble's egg came. Then Pip's phone fell into a lake. On a new one Pip's world goes on from a save that is older than all that: it has never heard of Bramble. When the two meet again Bramble's home gives back the seal of Pip's own yes, and by that the world knows that it had agreed. The egg that was agreed on comes to Pip after all, the very same, and only once. |
 | [same fear](ontology/samples/stories/same-fear.jsonld) | Pip has two ears and two bumps on its back. Moth has no ears at all, and four broad sheets that nobody has seen the like of. Both are given something nasty to swallow. Both are frightened, and it can be seen on either of them. |

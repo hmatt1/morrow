@@ -146,17 +146,22 @@ life:badOutcome a owl:DatatypeProperty ;
 
 life:Sighting a owl:Class ;
     rdfs:subClassOf life:Record ;
-    rdfs:comment "Where one thing was last noticed." .
+    rdfs:comment "Where one thing or somebody was last noticed. It is of one of the two." .
 
 life:seenThing a owl:ObjectProperty ;
     rdfs:domain life:Sighting ;
     rdfs:range life:Thing ;
     rdfs:comment "The thing." .
 
+life:seenSomeone a owl:ObjectProperty ;
+    rdfs:domain life:Sighting ;
+    rdfs:range life:Someone ;
+    rdfs:comment "Who it was." .
+
 life:seenIn a owl:ObjectProperty ;
     rdfs:domain life:Sighting ;
     rdfs:range life:Place ;
-    rdfs:comment "The place it was in." .
+    rdfs:comment "The place it was in. Of somebody who went elsewhere before its eyes, the one they went to. Of somebody who went back to another world, the one they were in until then." .
 
 # =============================================================================
 # Whom it knows, as records
@@ -356,16 +361,17 @@ life:traces a owl:ObjectProperty ;
 life:Sightings a owl:Class ;
     rdfs:subClassOf life:Component ;
     life:ownedBy life:Creature ;
-    rdfs:comment "Where it believes things are. It can be wrong." .
+    rdfs:comment "Where it believes things are, and where it last saw somebody go. It can be wrong." .
 
 life:sightings a owl:ObjectProperty ;
     life:storedAs "OwnEntity" ;
-    life:identifiedBy ( life:seenThing ) ;
+    life:identifiedBy ( life:seenThing life:seenSomeone ) ;
     life:keepsAtMost life:sightingsKept ;
     life:forgetsLowest ( life:lastSecond ) ;
+    life:neverForgets life:Someone ;
     rdfs:domain life:Sightings ;
     rdfs:range life:Sighting ;
-    rdfs:comment "Where it last noticed each thing." .
+    rdfs:comment "Where it last noticed each thing, and everybody. Where somebody went is only there to be looked out to: nobody is found by it." .
 
 life:Weariness a owl:Class ;
     rdfs:subClassOf life:Component ;

@@ -18,8 +18,9 @@ No number says these by itself. They are what the numbers come to when days are 
 | goes away for a weekend, with somebody to feed it | it sulks, and has forgotten that by the end of the second day |
 | goes away for five days, with somebody to feed it | it blames them until three to four days of visits have made up for it, whatever they do on these. No single evening does |
 | only ever feeds it, also from its first day on | it stays alive, and can be seen to look out for company |
-| lets it have young with friends' pets | a child looks more like its parents than like others |
-| goes on with that family | after five generations it is clearly another one, and after twenty nobody has seen the like. After a hundred it still changes, and has not grown wilder |
+| leaves it outside in the rain, or in a storm | it gets wet and cold and goes in by itself. Some are frightened by thunder, and nobody falls ill of any of it |
+| lets it have young with friends' pets | a child looks more like its parents than like others, also by its coat alone, and most have as many legs as one of the two |
+| goes on with that family | after five generations it is clearly another one, and after twenty nobody has seen the like, on no legs or on ten. After a hundred it still changes, and has not grown wilder |
 | has only seven friends to do that with | there is always somebody who isn't too closely related, for as long as they care to go on |
 
 ## How long things take
@@ -78,6 +79,9 @@ No number says these by itself. They are what the numbers come to when days are 
 | **heights** | den, snowfield | 1 | Eight live in one home at most. Long before that they get on each other's nerves. |
 | **wilds** | clearing, stream bank, thicket, den | 1 | Eight live in one home at most. Long before that they get on each other's nerves. |
 
+- **Rain** comes about every 1.5 days and lasts 1 to 5 hours. Rain for one to five hours, about every other day, wherever the sky is open. In deep winter it is snow.
+- **Thunder** comes about every 4.2 days and lasts 2 to 20 minutes. A thunderstorm with a downpour, for up to twenty minutes. It never comes in deep winter.
+
 ## What becomes of a family
 
 | What can happen each time a parent passes something on | How often |
@@ -86,7 +90,7 @@ No number says these by itself. They are what the numbers come to when days are 
 | Once in a while a gene comes to do something quite different from before. | 1 in 100 for each gene, times mutability |
 | A gene is left out. | 1 in 1000 for each gene |
 | A gene gets a little stronger or weaker, more often in families that change readily. | 1 in 20 for each gene, times mutability |
-| Colors change more readily than anything else. | 1 in 5 for each hue |
+| The color of a body and of its parts changes more readily than anything else. That of its marks doesn't, so a family keeps it for longer. | 1 in 5 for each hue |
 | There is another part beside one. | 1 in 20 for each part |
 | A part branches, with another at its end. | 1 in 20 for each part |
 | A part like one it has turns up somewhere else on its body: an eye on a wing, or an ear on its back. | 1 in 20 for each part |

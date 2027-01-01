@@ -119,6 +119,8 @@ life:AlongField sh:path life:along ; sh:datatype xsd:double ; sh:maxCount 1 .
 life:AroundField sh:path life:around ; sh:datatype xsd:double ; sh:maxCount 1 .
 life:LeaningField sh:path life:leaning ; sh:datatype xsd:double ; sh:minCount 1 ; sh:maxCount 1 .
 life:TurnedField sh:path life:turned ; sh:datatype xsd:double ; sh:minCount 1 ; sh:maxCount 1 .
+life:RolledField sh:path life:rolled ; sh:datatype xsd:double ; sh:maxCount 1 .
+life:OwnStartField sh:path life:startingLevel ; sh:datatype xsd:double ; sh:maxCount 1 .
 life:MirroredField sh:path life:mirrored ; sh:datatype xsd:boolean ; sh:maxCount 1 .
 life:GeneField sh:path life:gene ; sh:class life:GeneDefinition ; sh:minCount 1 ; sh:maxCount 1 .
 life:FounderMeanField sh:path life:founderMean ; sh:datatype xsd:double ; sh:minCount 1 ; sh:maxCount 1 .

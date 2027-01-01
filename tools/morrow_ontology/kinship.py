@@ -235,10 +235,12 @@ def differences(block: Entry, before: Entry, terms: Entry, carried: Iterable[Ent
 
 
 def nature(occurrence: Entry) -> tuple[str, ...]:
-    """What never changes about an occurrence while it is passed on: its gene, or what its sprout says something about."""
-    return (
-        (occurrence["gene"],) if occurrence.cls.name == "Allele" else tuple(sorted(one["quality"] for one in occurrence["inheritedLevels"]))
-    )
+    """What never changes about an occurrence while it is passed on: its gene, or what its sprout says something about, and where that
+    begins if it says so itself."""
+    if occurrence.cls.name == "Allele":
+        return (occurrence["gene"],)
+    begins = {one["quality"]: one["startingLevel"] for one in occurrence["inheritedLevels"]}
+    return tuple(name if start is None else f"{name} from {start:g}" for name, start in sorted(begins.items()))
 
 
 def place(sprout: Entry) -> tuple[str | None, ...]:

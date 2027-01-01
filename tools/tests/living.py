@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import functools
 import math
+import random
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 
@@ -379,6 +380,9 @@ class Room:
     new_year: float = 0.0  # how many days after the start of a year this began
     at_home: dict[str, int] = field(default_factory=dict)  # by what a head count of a home includes: how many there are
     home: str | None = None  # what kind of home it is part of. Without one nothing comes in from next door
+    skies: list[tuple[str, float, float]] = field(
+        default_factory=list
+    )  # the happenings that come over all of it: what, from when, until when
 
     def __post_init__(self) -> None:
         states = [i for i in self.o.all("InfluenceDefinition") if i["during"] != "Egg" and not i["where"]]
@@ -394,15 +398,40 @@ class Room:
 
     def reaching(self, pet: Pet) -> list[Felt]:
         lasting = [felt for name, felt, ends in self.after if name == pet.name and ends > self.now]
-        return self.given.get(pet.name, []) + lasting + self.weather(pet.place)
+        return self.given.get(pet.name, []) + lasting + self.weather(pet.place) + self.overhead()
 
-    def cycles(self) -> dict[str, float]:
+    def cycles(self, when: float | None = None) -> dict[str, float]:
         """What the time of day and of the year give to every place."""
-        days = self.now / DAY + self.new_year
+        days = (self.now if when is None else when) / DAY + self.new_year
         return {
             c["signal"]: (1 + math.cos(2 * math.pi * (days / (365.25 if c["period"] == "Year" else 1) - c["peaksAt"]))) / 2
             for c in self.all("CycleDefinition")
         }
+
+    def under_the_sky(self) -> list[Entry]:
+        """The happenings that are under way everywhere."""
+        return [self.o.entry(name) for name, begins, ends in self.skies if begins - 1e-6 <= self.now < ends - 1e-6]
+
+    def overhead(self) -> list[Felt]:
+        """What a happening gives to everyone wherever they are, such as thunder."""
+        return [Felt(e["signal"], e["level"], {}, h.name) for h in self.under_the_sky() for e in h["emits"] if e["to"] == "Everyone"]
+
+    def foretell(self, days: float, seed: int) -> None:
+        """Draws what the sky will bring for so many days from now on, as section 5 has it: whatever comes over the whole world by chance,
+        whenever it isn't under way already and its tests pass by the time of year."""
+        chance = random.Random(seed)
+        for h in (h for h in self.all("HappeningDefinition") if h["chancePerHour"] and h["reaches"] == "World"):
+            when, until = self.now, self.now + days * DAY
+            while (when := when + math.log(1 - chance.random()) / math.log(1 - h["chancePerHour"]) * HOUR) < until:
+                levels = self.cycles(when)
+                if all((t["atLeast"] or 0) <= levels[t["quantity"]] < (t["below"] or math.inf) for t in h["onlyWhen"]):
+                    ends = when + chance.uniform(h["shortestSeconds"], h["longestSeconds"])
+                    self.skies.append((h.name, when, ends))
+                    when = ends
+
+    def turns(self) -> list[float]:
+        """How long it is until the sky next changes."""
+        return [when - self.now for _, *both in self.skies for when in both if when > self.now + 1e-6]
 
     def amount(self, reading: Entry) -> float | None:
         """What a reading of a home comes to, before it is made a level."""
@@ -429,12 +458,16 @@ class Room:
         if place in self.sky[1]:
             return self.sky[1][place]
         gives = [(place, "Inside", 1.0), *((other, "Next", openness) for other, openness in self.next_to(place))]
-        cycles, found = self.cycles(), []
+        gives_all = [(e["signal"], e["level"]) for h in self.under_the_sky() for e in h["emits"] if e["to"] == "Places"]
+        above = self.cycles() | {signal: max(level for name, level in gives_all if name == signal) for signal, _ in gives_all}
+        found = []
         for name, to, through in gives:
             kind = self.o.entry(name)
-            there = {start["state"]: start["level"] for start in kind["startsWith"]} | cycles
+            there = {start["state"]: start["level"] for start in kind["startsWith"]} | above
             for e in (e for e in kind["emits"] if e["to"] == to):
-                found.append(Felt(e["signal"], e["level"] * through * math.prod(there[f["quantity"]] for f in e["scaledBy"]), {}, name))
+                found.append(
+                    Felt(e["signal"], e["level"] * through * math.prod(there.get(f["quantity"], 0.0) for f in e["scaledBy"]), {}, name)
+                )
         self.sky[1][place] = found
         return found
 
@@ -514,7 +547,7 @@ class Room:
     def live(self, seconds: float, longest: float) -> None:
         end = self.now + seconds
         while self.now < end - 1e-6:
-            self.step(min([longest, end - self.now, *(ends - self.now for _, _, ends in self.after if ends > self.now)]))
+            self.step(min([longest, end - self.now, *self.turns(), *(ends - self.now for _, _, ends in self.after if ends > self.now)]))
 
     def step(self, seconds: float) -> None:
         felt = {pet.name: self.reaching(pet) for pet in self.pets.values()}

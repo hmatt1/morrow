@@ -51,9 +51,11 @@ The rules must be able to produce these, without content that names them:
 37. **Full house** (hard limit). Nobody gets into it, not even asleep in a box that is carried there in another.
 38. **Crowded home** (crowding). Two fatal wounds at once, and one player saves both. The other home is untouched.
 39. **Home egg** (home-breeding). A pet and its own grown child have an egg at home. No friend had to come by.
+40. **Rain.** It falls on one with six legs and on one with none, who is hurt besides. All of that can be seen on both, and either goes in by
+    itself.
 
 A story can be told in several worlds, each with its own clock. Each says who is in it, what gets there, what is lost on the way and when its
-rules change. The last four are told with a direction (section 11) laid over the samples. Those of whole groups are in section 18.
+rules change. 36 to 39 are told with a direction (section 11) laid over the samples. Those of whole groups are in section 18.
 
 What a story leaves out is untold, and drawn as for a founder: a block, a gene, or one channel of a sprout. What it does tell must be
 able to descend from founders: a sprout speaks of nothing that its founder's doesn't, and of the same as what it was made from.
@@ -242,6 +244,16 @@ ends: autumn leaves piles of leaves. `CycleDefinition` (daylight, winter): gives
 `peaksAt` (share of the period), smooth between 0 and 1. The local time offset is an input. Places pass their signals to who is inside
 through ordinary emissions, scaled by the place's own states.
 
+**Rain and storms** are happenings like any other, and nothing in here is made for them. In the samples they come over the whole world by
+chance and give `Signal_Rain` to the places, a storm more of it than rain does.
+- A kind of place under the open sky hands that on to whoever is in it, as far as its `Openness` lets it, just as it does with daylight. A
+  den and a room say nothing of rain, so none falls there. Thunder is given to everyone, and so is heard in a den as well.
+- Rain makes wet. Who is wet grows cold, also in summer, for as long as it takes to dry, and that goes on after it has come in. Thunder
+  frightens whoever is easily upset, and hardly anybody else.
+- It goes in by itself: being wet is a reason to seek shelter, like being cold or upset, and whoever sleeps wakes of the cold as in any
+  night. So the worst weather there can be makes nobody ill who can get under a roof. `test_surroundings.py` plays nights and weeks of it.
+- Snow is rain in the depth of winter (`Signal_Winter`), which is for whoever draws it to say. It does the same.
+
 **Birthdays and holidays** are happenings that `comesOn` certain days instead of by chance. What they give, make and teach is like that of
 any other.
 - The local day at second t is floor((createdAt + t + localOffset) / 86400), by the offset there is at t.
@@ -390,8 +402,8 @@ main app writes timelines and saves; a widget reads them and doesn't simulate.
 
 ### What is inherited
 
-A genome is two sets, one from each parent. A set has blocks, at most one variant of each `BlockDefinition`. A block has occurrences:
-alleles (a gene and a level) and sprouts (where a part is attached, how it is turned, and levels by channel and direction).
+A genome is two sets, one from each parent. A set has blocks, at most one variant of each `BlockDefinition`. A block has occurrences: alleles
+(a gene and a level) and sprouts (where a part is attached, how it is turned and which side of it is up, and levels by channel and direction).
 
 - **Addresses.** An occurrence's full address is its block and its address there. The same one means the same inherited thing, in any
   world and any species: the same gene, or a sprout on the same thing and on as many sides. It never depends on who carries it or on a
@@ -405,21 +417,22 @@ alleles (a gene and a level) and sprouts (where a part is attached, how it is tu
   passed on half of the time. A block that holds an `Unknown` stops here: it is handed on as it is.
 - **Mutating.** Each `MutationDefinition` happens or doesn't to each occurrence it fits (a Shift in sprouts to each level), with chance
   mutationChance x scaledBy, read from the parent's genes. All look at the block as it was received. Then, in this order:
-  1. Shift and Move: how far is a uniform draw within +/- mutationSize, for a Move one for each coordinate. All that fall on the same level
-     or coordinate, by whatever mutations, are added up first. Then a level is clamped, once, and a turn goes round. So does a hue, which is a
-     place on a circle too (see "What goes round").
-  2. Copy adds the same on the same thing, beside its source: `along` and `around` are each moved by a draw between half of mutationSize and
-     all of it, either way. `around` goes round. An `along` that would pass 0 or 1 goes as far the other way instead, so at the root of what
-     it is on a copy sits further out, and at the tip further in. If that would pass the other end it sits at that end. So a copied part never
-     sits exactly in its original. Extend adds one with the same levels at the far end of its source (`along` 1, not mirrored).
-     Graft adds one with the same levels by another sprout, and goes into the block of that one. Which one is a draw u from all of the set as it
-     was received, without the body itself and without blocks that hold an Unknown: put in order by block and then by address, each compared
-     letter by letter, it is the one at floor(u x how many there are), counted from 0. Half the time it is beside it, on the same thing and as far away as a copy, and otherwise on it, anywhere along and around. It is
-     mirrored if its source is there on both sides, or what it is beside is, but not where all that is on something is there twice anyway. So a
-     pair stays a pair wherever it goes, and what was one can become two. `copiedFromBlock` says where it came from if that is another block.
-     A block with an Unknown neither gives nor gets one.
-     They come in the order of a draw each has for that. One that would go past additionsPerPassing, mostOccurrences or deepestBranching
-     doesn't happen, and the next is looked at.
+  1. Shift and Move: how far is a uniform draw within +/- mutationSize, for a Move one for each coordinate: `along`, `around`, `leaning`,
+     `turned` and `rolled`, of which one that was left out counts as 0. All that fall on the same level or coordinate, by whatever mutations,
+     are added up first. Then a level is clamped, once, and a turn goes round. So does a hue, which is a place on a circle too (see "What goes
+     round").
+  2. What is added is the same in all that isn't said here, where its measures start included. Copy adds the same on the same thing, beside
+     its source: `along` and `around` are each moved by a draw between half of mutationSize and all of it, either way. `around` goes round. An
+     `along` that would pass 0 or 1 goes as far the other way instead, so at the root of what it is on a copy sits further out, and at the tip
+     further in. If that would pass the other end it sits at that end. So a copied part never sits exactly in its original. Extend adds one
+     with the same levels at the far end of its source (`along` 1, not mirrored). Graft adds one with the same levels by another sprout, and
+     goes into the block of that one. Which one is a draw u from all of the set as it was received, without the body itself and without blocks
+     that hold an Unknown: put in order by block and then by address, each compared letter by letter, it is the one at floor(u x how many
+     there are), counted from 0. Half the time it is beside it, on the same thing and as far away as a copy, and otherwise on it, anywhere
+     along and around. It is mirrored if its source is there on both sides, or what it is beside is, but not where all that is on something is
+     there twice anyway. So a pair stays a pair wherever it goes, and what was one can become two. `copiedFromBlock` says where it came from
+     if that is another block. A block with an Unknown neither gives nor gets one. They come in the order of a draw each has for that. One
+     that would go past additionsPerPassing, mostOccurrences or deepestBranching doesn't happen, and the next is looked at.
   3. Lose is looked at for whatever was there before the additions, all at once. What is lost goes with all that is on it as the block is
      after 2, also with what has only just come there. So it makes no difference which is looked at first. If that would leave a block that had
      sprouts without any, none of them goes this time: from nothing nothing could ever grow there again.
@@ -439,11 +452,10 @@ alleles (a gene and a level) and sprouts (where a part is attached, how it is tu
 A body is the species' core with parts on it. No mutation touches the regions of a core. A genome says nothing about minds, actions or homes.
 
 - **The body itself.** How the core is shaped is the first part, whose sprout is attached to nothing: how tall and broad it is, how far it
-  winds, its color, and by `leaning` how far it leans over from standing upright. All its regions go along with that. It has a
-  block, measures and a place in `Body` like any part, and settles in the same windows. So one can be squat, tall, hunched or winding. A
-  push is for it and for every part alike, unless its `where` says otherwise: what is for some region passes it by, and `bodyItself` is for
-  it alone or for all but it. So one can be fed broad without its eyes growing wide. A body whose genome says nothing of it looks as whoever
-  draws it has it.
+  winds, how large its head is and how long its neck, its color and its marks, and by `leaning` how far it leans over from standing upright.
+  All its regions go along with that. It has a block, measures and a place in `Body` like any part, and settles in the same windows. So one
+  can be squat, tall, hunched or winding. A push is for it and for every part alike, unless its `where` says otherwise: what is for some
+  region passes it by, and `bodyItself` is for it alone or for all but it. So one can be fed broad without its eyes growing wide.
 - **It takes after both parents.** Its block is `Blended`: each measure goes toward what lies halfway between the levels of its two sets, and
   it leans and turns halfway between them from the start. Hue and `turned` go by the circle (see "What goes round"). What only one set speaks
   of goes by that one. Every other part is of one parent or the other, because no two parts can be mixed. For that every species has the
@@ -456,6 +468,36 @@ A body is the species' core with parts on it. No mutation touches the regions of
 - **A face** is parts like any other: eyes, a mouth and teeth are sprouts on two regions at the front, with channels that say how much of a
   part is an eye, how wide it opens and how hard it is. So they can be copied, lost, grow huge or turn up elsewhere. Between those two is a
   region that takes no parts. What must be read on anybody shows there or on all of the creature (section 15).
+- **Legs** are parts too, on a region of their own along the underside, in a block of their own. So a child has all the legs of one of its
+  parents, and they can be copied, branch, grow long, turn up elsewhere or get lost, down to none at all. The feet are another region, which
+  takes no parts: whatever somebody stands on, what shows there shows.
+  - What sits on that region and is at least as long as `Reading_Footholds` asks is a leg and reaches the ground. What is shorter is a bump.
+    So a newborn has none yet, whatever it will have. Who has none goes along on its belly. How many there are says how it walks.
+  - **No number of them is a lack.** Longer legs make the way shorter (`travelScaledBy`), and more to hold on with makes climbing less work
+    (`effortScaledBy`). Who has none has just what there is without them, and nothing else ever asks about legs: no illness, no wish and
+    nothing that a player does.
+- **Marks.** `Pattern` is how much of them there is, `Marking` what they are like and `MarkHue` their color. What they are like is one line
+  from bands to a single patch, so what lies halfway between two parents looks as if it did. The color of marks changes less readily from one
+  generation to the next than that beneath them, so a family can be known by it.
+- **Which way a part goes, and which side of it is up.** It begins like what it is on: going the same way, with the same side up. The body
+  itself goes toward its head, and its back is up. Then it is turned three times, one after the other: round the way it goes by `turned`,
+  clockwise as seen from where it goes to; over toward what is its upper side by now by `leaning` x half a turn; and round the way it goes by
+  now by `rolled`. A region is turned by the first two in the same way, and has no `rolled`. Nobody can tell a round and straight part that is
+  rolled from one that isn't. A curved one curves away from its upper side, and a flat one has that for its face: so `rolled` decides whether
+  a horn curves back or forward, and whether a sheet lies or stands. The `Mirrored` one of two is the image of the `Original`.
+- **What a genome says nothing of,** because it is older than that (`knownSince`) or its family never had it, isn't there at 0. A measure that
+  is missing isn't that measure at its lowest, and no part comes up for a sprout nobody inherited. Nothing is ever filled in, and nothing is
+  read from what is missing. Whoever draws it then does as without that measure, and always alike for the same body:
+
+  | Missing | How it looks |
+  | --- | --- |
+  | The body itself, or one measure of it | As whoever draws it has it |
+  | The whole block of legs, or a core without that region | On as many legs as whoever draws finds fit for its shape. With the block, and nothing in it that is long enough, on none |
+  | `Marking`, `MarkHue` | Marked as its other looks suggest: one kind and one color for the same hue and pattern |
+  | `Head`, `Neck` | A head of middling size for its body, and a neck as its height and breadth suggest |
+  | `Pupil`, `White` | Round and large, and no white |
+  | `rolled` | As at 0, because leaving it out means that |
+  | A `startingLevel` of a sprout's own | It begins where its channel does |
 
 - **On which core.** That of its species as it begins, for good: `Scaffolds` names it, and a portrait too. A core that was released never
   changes. Another shape is another core, and only bodies that begin later are built on it.
@@ -468,8 +510,10 @@ A body is the species' core with parts on it. No mutation touches the regions of
   what is on it. They come in the order of how many parts are below them, then block, then address, each compared letter by letter. A pair
   counts as two and fits in whole or not at all. With the first that doesn't fit in mostParts it ends. After that no part comes or goes.
   The saved body is the truth and is never grown again.
-- **Measures.** A part has the channels its sprout names, each from startingLevel. A measure moves as a state does (section 6), with the
-  sprout's level as its rest, the channel's half-life, and the pushes on it. Only the time is cut: h x plasticity instead of h.
+- **Measures.** A part has the channels its sprout names, each from the `startingLevel` which that level of its sprout gives, or else from its
+  channel's. So a newborn's eyes are wide from its first day, and no leg is. A start goes along with its sprout wherever that is passed on,
+  copied or grafted, and no mutation changes it. A measure moves as a state does (section 6), with the sprout's level as its rest, the
+  channel's half-life, and the pushes on it. Only the time is cut: h x plasticity instead of h.
 - **Directions.** A part whose sprout names none goes none: it has no evidence, and nothing of it is suppressed. In any other evidence
   starts at leaning x `leaningCounts`; pushes x plasticity add to it, and it never falls below 0. When their shared window closes the
   highest wins, and equals are drawn between. Channels that direction doesn't favor, and that aren't committed yet, are committed as they
@@ -478,7 +522,7 @@ A body is the species' core with parts on it. No mutation touches the regions of
   not, but a part in the middle can be a neighbor of both. Once both neighbors have committed at least `joinsAt` and went the same way,
   they join, and stay joined whatever `joinsAt` becomes. Nothing joins with nothing. All that are linked by joins are one surface. What is
   attached to what doesn't change.
-- **What goes round.** A channel whose primitive `goesRound`, such as Hue, is a place on a circle: 1 is 0 again. The way from a to b is
+- **What goes round.** A channel whose primitive `goesRound`, Hue and MarkHue, is a place on a circle: 1 is 0 again. The way from a to b is
   ((b - a + 0.5) mod 1) - 0.5, so it always goes the shorter way, and between two that are exactly opposite it goes back. A measure moves toward
   its sprout's level by that way instead of by b - a, a push carries it on past the end, and it is taken mod 1 where another is clamped.
   What lies halfway between two is a + half that way, a being the lower of the two, so that it is the same whichever parent comes first.
@@ -687,7 +731,11 @@ happening.
   influence and, when it was watched, by whose state it was (`feltBy`): two who romp don't feel the same. It goes into each list that has a
   reason for it: the first of its event, those with a partner, and everything lately. Each list has its own number in the world's rules, and
   drops the oldest. Nothing reads them yet but the diary.
-- `Sighting` (record): where each thing was last noticed, so a pet can look for it, and be wrong.
+- `Sighting` (record): where each thing was last noticed, so a pet can look for it, and be wrong. There is one of everybody too. At the end of
+  each step Learning writes, for a creature that does nothing that dulls noticing at all: of whoever is in its place, a guest included, that
+  place and now. And of whoever isn't, but whose `lastSecond` is the second at which the step began, where they are now, and `lastSecond`
+  stays: that one has just gone, and was seen to. So it knows where somebody went and not where they have gone since. Who goes home from a
+  visit stays where the two parted. It is there to look out to (section 15), and no action finds anybody by it.
 
 **Between two.** `Relations` has one record for each other whose company a creature has had, here or on a visit, or with whom it began a bond.
 What is saved is when: the creature's opinion of them is in its impressions.
@@ -948,10 +996,11 @@ agreed, whatever else is noted. A child can be claimed when its offer is Final a
   worked out again. If anything differs it counts for nothing, as if it had been lost. Who has forgotten the offer goes by the seal, which
   fits that very pairing and no other. Then nothing else is asked, not even whether the parent is known: a save can be older than that pet.
   It doesn't come back by this. The child has it as a parent all the same, an Outsider with that key if nobody here has it.
-- **The seal** is HMAC-SHA-256 with the `secret` as its key, over the pairing as canonical JSON (RFC 8785) by the names in this ontology, records
-  that have no order sorted by what identifies them. It is worked out from the pairing as it was saved, under its own `rulesVersion`, and
-  never saved by who made it. The other's seal goes into the Settlement that notes Final. Whether it is right only the other can tell, and a
-  wrong one harms nobody but whoever sent it. In a story of the ontology a seal is only a word, and counts as right.
+- **The seal** is HMAC-SHA-256 with the `secret` as its key, over the pairing as canonical JSON (RFC 8785) by the names in this ontology,
+  records that have no order sorted by what identifies them, and nothing written that says no more than leaving it out would. It is
+  worked out from the pairing as it was saved, under its own `rulesVersion`, and never saved by who made it. The other's seal goes into the
+  Settlement that notes Final. Whether it is right only the other can tell, and a wrong one harms nobody but whoever sent it. In a story of
+  the ontology a seal is only a word, and counts as right.
 - **An offer lasts as long as its visit.** One that ended is never approved later, also when the player had never taken it back: a phone that
   went on from an older save couldn't tell that apart from one that was. When the phones lose each other just as both say yes, it can be
   that one home has approved and the other never heard. That comes to nothing as they meet again, and the players say yes again.
@@ -1077,6 +1126,7 @@ it is in what is written once. This is all of it, and whoever adds something tha
   since. From then on it stays, like any other
 - an `apartSecond`: its `togetherSecond`
 - the `serial` of a visit: the next ones there are, by `startSecond` and then by `visitKey`
+- a `Sighting` of somebody: none, until it sees them again
 
 What a save or a friend holds that this version lacks is kept as `Unknown`: its name, the rules it was made under, and its content letter
 for letter. It isn't read, changed, guessed at or counted as absent. Once a version knows the name, it reads the content where it is.
@@ -1109,6 +1159,11 @@ same gesture, the strongest counts. What a gesture looks like is for whoever dra
   creature, or of a region where nothing can grow and hide it. A warning sign always has one of all of the creature, because the core itself
   can have a shape that leaves some region out of sight. The build asks that for the core of every species. So it also shows on bodies that
   nobody has seen yet. Expressions of parts come on top, for whoever has them. Of an egg only the whole is seen.
+- **On any number of legs.** Nothing that must be seen needs one. Which foot is hurt isn't said anywhere, and is for whoever draws: always the
+  same one of a body, and on somebody without legs the same stretch of it.
+- **Where it looks out to.** Whoever longs for somebody looks to where the one it misses most was last seen going: of all it has a relation
+  with, the one toward whom the reading Apart is highest, and of that one the `seenIn` of its `Sighting`. If that is where it is itself, or
+  there is none, whoever draws it picks some way out, and always the same.
 - **It changes nothing.** No definition, component or system can name an expression. Another creature notices the visible state itself
   (section 9), whatever body that is on, and learns nothing from the gesture.
 - **Looks never hide it.** Whatever a part is like, clear, glowing or marked all over, whoever draws it leaves what the core shows to be seen: nothing on
@@ -1167,7 +1222,7 @@ same gesture, the strongest counts. What a gesture looks like is for whoever dra
 | Experiences | Creature | three lists: first of each event and shared, keepsAtMost; late, keepsHours | Learning |
 | Relations | Creature | list by who the other is, keptForGood: when they met and on what local date, when they last did something together, every bond, and how many turns that has taken | Learning, Receiving (what another home tells) |
 | Traces | Creature | list, untilEnded | Learning |
-| Sightings | Creature | list by thing, keepsAtMost | Learning, Resolving |
+| Sightings | Creature | list by thing or by whom it is of, keepsAtMost, never forgetting Someone | Learning, Resolving |
 | Weariness | Creature | table by action: level, last second | Learning |
 | Ailments | Creature | list by illness and onset, untilEnded | Sickening, Receiving |
 | LastDays | Creature | since when the end of its life is near, and when its player saw that; both missing until then | Aging, Receiving |
@@ -1217,7 +1272,8 @@ A write-once component with several writers (Death, Gone, Hatching, Portraits, T
 - What can come close to certain but never be so, such as an expectation, isn't taken to reach it. And whatever goes by an expectation goes
   by one that something teaches: inverted, one that nobody can ever have would always count in full.
 - Inheritance: addresses unique in a block, and the same thing in every species and in every genome of a story; sprouts attached to
-  something, without circles; founders within their limits and on regions that take parts; one window for all directions.
+  something, without circles; founders within their limits and on regions that take parts; one window for all directions. Where a sprout's
+  measures start is as it was in whatever it comes from.
 - Life: Character never locks, and something can push it each way after its window; nature and nurture for body traits, channels and
   directions; eggs can hatch with only what reaches an egg; no unreachable action, circumstance, reading or signal; every relief directly
   pushes, or through states only, a state its illness tests, the right way; what can be taken for a sign teaches somebody what for;
@@ -1454,7 +1510,7 @@ Told with `behavior-first`:
 
 ## 19. Left out for now, and addable without changing the above
 
-Nutrition detail, sleep stages, pathogen strains, weather beyond happenings, pathfinding, diary episodes,
+Nutrition detail, sleep stages, pathogen strains, weather beyond happenings (wind, puddles, how much snow lies), pathfinding, diary episodes,
 species-specific traits, affordance-level generalizing, sharing out among some parts of a body only, showing what a creature
 expects of whom it looks at. Of groups: sexes and who chooses whom, what a herd is to a pet that sees it, illnesses that spread through
 one, a reading of how common a gene is or how far two groups have drifted apart, and taming somebody wild.
