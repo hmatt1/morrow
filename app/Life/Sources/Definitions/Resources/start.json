@@ -1,0 +1,20 @@
+{
+ "home": "HomeKind_Wilds",
+ "in": "PlaceKind_Den",
+ "species": "Species_Morrow",
+ "things": [
+  "ThingKind_Ball",
+  "ThingKind_Blanket",
+  "ThingKind_CardboardBox"
+ ],
+ "names": [
+  "Pip",
+  "Moss",
+  "Wren",
+  "Fern",
+  "Linnet",
+  "Sorrel",
+  "Nix",
+  "Rue"
+ ]
+}

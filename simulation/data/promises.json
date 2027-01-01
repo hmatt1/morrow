@@ -1,0 +1,56 @@
+{
+  "about": "What docs/NUMBERS.md promises a player, as things that can be looked at in a life. Each is lived with one player, over some days, in every season it names. Days count from 0. A check is one of: neverIll (with what can kill), isIll by a day, dies between two days, alive, shows or hides a visible state (0.4 or more of it) at an hour of a day or at some time between two, grows a trait past where it starts, expects something of its first caretaker in a dimension (above or below nothing) as a day ends.",
+  "seasons": { "spring": "2026-04-01", "summer": "2026-07-01", "autumn": "2026-10-01", "winter": "2026-12-20" },
+  "promises": [
+    {
+      "says": "Who looks in twice a day for about five minutes, to feed it and hold it, has a healthy pet that comes to trust them",
+      "player": "gentle", "days": 30, "seasons": ["spring", "winter"],
+      "checks": [{ "neverIll": true }, { "grows": "Trait_Trustfulness" }]
+    },
+    {
+      "says": "Also when they mostly play with it",
+      "player": "playful", "days": 30, "seasons": ["spring", "winter"],
+      "checks": [{ "neverIll": true }, { "grows": "Trait_Trustfulness" }]
+    },
+    {
+      "says": "Who looks in once a day finds it hungry, and well",
+      "player": "brief", "days": 30, "seasons": ["spring", "winter"],
+      "checks": [{ "neverIll": true }, { "shows": "State_Hunger", "hour": 18, "toHour": 21, "onDay": 25 }]
+    },
+    {
+      "says": "Who only ever feeds it keeps it alive, and it can be seen to look out for company",
+      "player": "feeder", "days": 30, "seasons": ["spring"],
+      "checks": [{ "neverIll": true }, { "shows": "State_Longing", "hour": 18, "onDay": 25 }]
+    },
+    {
+      "says": "After one missed day it is plainly hungry, not ill, and holds nothing against anybody",
+      "player": "missed-a-day", "days": 29, "seasons": ["spring"],
+      "checks": [{ "neverIll": true }, { "shows": "State_Hunger", "hour": 7, "onDay": 26 }, { "expects": "Dimension_Constant", "above": true, "onDay": 27 }]
+    },
+    {
+      "says": "After two days with nobody there it falls ill, and one meal saves it",
+      "player": "gone-for-three-days", "days": 32, "seasons": ["spring"],
+      "checks": [{ "isIll": true, "byDay": 28 }, { "alive": true }]
+    },
+    {
+      "says": "After a weekend away it sulks, and has forgotten that by the end of the second day",
+      "player": "weekend-away", "days": 31, "seasons": ["spring"],
+      "checks": [{ "shows": "State_Sulking", "hour": 9, "onDay": 27 }, { "expects": "Dimension_Constant", "above": true, "onDay": 28 }]
+    },
+    {
+      "says": "After five days away it blames them, and three to four days of visits make up for it",
+      "player": "holiday", "days": 42, "seasons": ["spring"],
+      "checks": [{ "expects": "Dimension_Constant", "above": false, "onDay": 35 }, { "expects": "Dimension_Constant", "above": true, "onDay": 39 }]
+    },
+    {
+      "says": "Who sees that it is starving and doesn't feed it loses it two days later",
+      "player": "watcher", "days": 8, "seasons": ["spring"],
+      "checks": [{ "isIll": true, "byDay": 4 }, { "dies": true, "fromDay": 3, "byDay": 7 }]
+    },
+    {
+      "says": "While nobody has ever looked it can't die",
+      "player": "nobody", "days": 20, "seasons": ["spring"],
+      "checks": [{ "isIll": true, "byDay": 4 }, { "alive": true }]
+    }
+  ]
+}
