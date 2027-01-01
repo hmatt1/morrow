@@ -5,6 +5,8 @@ import Foundation
 /// What can be handed to somebody. What of it there is right now, `Encounter.hand` says.
 public enum Gift: String, Sendable, CaseIterable {
     case fruit, cheese, ball, blanket, brush, medicine, broth, dressing, warmth
+    /// What of the ontology it is, for whoever draws it.
+    public var kind: String { given.kind ?? "Gift_" + rawValue }
     /// With what act it is given, and what kind of thing it is.
     var given: (act: Act, kind: String?) {
         switch self {
@@ -32,9 +34,11 @@ public enum Deed: Sendable, Equatable {
     case throwBall(Double, Double), rollBall
     /// The country's own word. With the way a finger went across the land, if one did.
     case happen(Double?)
+    /// Knocking back on an egg, and taking leave of somebody who has died.
+    case knock, part
 
     /// Which kind of deed it is, whatever its numbers.
-    public enum Kind: CaseIterable, Sendable { case look, nearer, call, touch, letGo, raiseHand, praise, give, ball, happen }
+    public enum Kind: CaseIterable, Sendable { case look, nearer, call, touch, letGo, raiseHand, praise, give, ball, happen, knock, part }
     public var kind: Kind {
         switch self {
         case .look: .look
@@ -47,6 +51,8 @@ public enum Deed: Sendable, Equatable {
         case .give(.ball), .throwBall, .rollBall: .ball
         case .give: .give
         case .happen: .happen
+        case .knock: .knock
+        case .part: .part
         }
     }
 }
@@ -128,11 +134,15 @@ public struct Hands: Sendable {
 /// The words at the bottom edge.
 public enum Word: Hashable, Sendable {
     case call, touch, letGo, hand, praise, give, back, country, gift(Gift), left, right, nearer, farther
+    /// For an egg, for somebody new, and for a goodbye.
+    case hold, knock, nameIt, days, leave
 
     public func deed(points: Double = 90) -> Deed? {
         switch self {
         case .call: .call(nil)
-        case .touch: .touch
+        case .touch, .hold: .touch
+        case .knock: .knock
+        case .leave: .part
         case .letGo: .letGo
         case .hand: .raiseHand
         case .praise: .praise
@@ -142,7 +152,7 @@ public enum Word: Hashable, Sendable {
         case .right: .look(-points, 0)
         case .nearer: .nearer(0.85)
         case .farther: .nearer(1 / 0.85)
-        case .give, .back: nil // they only open and close the hand
+        case .give, .back, .nameIt, .days: nil // they only open and close something
         }
     }
 }

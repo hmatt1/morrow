@@ -2,6 +2,7 @@
 import MorrowCore
 import Observation
 import QuartzCore
+import SwiftUI
 import Synchronization
 import UIKit
 
@@ -18,12 +19,16 @@ final class Mailbox: Sendable {
 
 @MainActor @Observable final class Game {
     /// What is written in the sky and at the lower edge.
-    private(set) var name = ""
-    private(set) var says = ""
-    private(set) var small = ""
+    private(set) var line = Encounter.Line()
     private(set) var offers: [Word] = []
     private(set) var shown = true
     private(set) var ready = false
+    /// Somebody is thinking of a name for it.
+    private(set) var naming = false
+    /// The light round a hand that holds an egg, where on the screen and how much of it.
+    private(set) var glow = SIMD3<Double>.zero
+    /// Of whom one has taken leave.
+    private(set) var parted: [EntityID] = []
     private(set) var trouble: String?
     private(set) var country = "wind"
     /// What writing and pages go by: 0 day, .5 dusk or dawn, 1 night. The world itself goes from one to the next all the time.
@@ -35,6 +40,11 @@ final class Mailbox: Sendable {
     private(set) var seen = Seen(now: 0)
     /// Pictures for the pages, by what they show. Each is drawn between two pictures of the world.
     private(set) var pictures: [String: UIImage] = [:]
+    /// Whoever this is about.
+    var being: Being? { seen.beings.first { !parted.contains($0.id) } }
+    var soil: Soil { Soil(country, hour: hour) }
+    /// Its colors, in the light and out of it.
+    var colors: [(lit: Tint, dim: Tint)] { scene?.figure.colors ?? [] }
     /// Which page is open, if one is.
     var page: Page? { didSet { if page != oldValue { touchedNow() } } }
     var choices = Choices() { didSet { if choices != oldValue { apply() } } }
@@ -55,8 +65,11 @@ final class Mailbox: Sendable {
     @ObservationIgnored private let fixed: Double?
     @ObservationIgnored private let rehearsal: Bool
     @ObservationIgnored private var daylight = Daylight(zone: TimeZone.current.identifier, offset: TimeZone.current.secondsFromGMT())
-    /// Life never goes back. If somebody sets the clock back, it goes on from where it was, and this is how far ahead of the clock it is.
-    @ObservationIgnored private var ahead: Second = 0
+    /// Something said for a moment, in place of what there would be.
+    @ObservationIgnored private var told: (line: Encounter.Line, until: Double)?
+    /// Warnings that somebody has had before their eyes, and since when the one that is there now.
+    @ObservationIgnored private var saw: [Being.Ailing] = []
+    @ObservationIgnored private var seeing = 0
     /// When it is to be saved, and whether that is going on.
     @ObservationIgnored private var saveAt = 0.0
     @ObservationIgnored private var saving = false
@@ -70,30 +83,30 @@ final class Mailbox: Sendable {
         fixed = hour; self.rehearsal = rehearsal
         do { renderer = try Renderer() } catch { trouble = "\(error)" }
     }
-    private var clock: Second { Second(Date().timeIntervalSince1970) }
-    private var now: Second { clock + ahead }
+    /// Life never goes back. If somebody sets the clock back, the world waits until it has come round again.
+    private var now: Second { Second(Date().timeIntervalSince1970) }
     private static var folder: URL { URL.applicationSupportDirectory.appending(path: "Saves") }
 
     /// Goes on from what was saved, or begins. Whoever lives there has lived all the time in between, so that comes first, beside the main thread.
     func begin() {
         guard keeper == nil, renderer != nil, !beginning else { return }
-        beginning = true; let clock = clock, rehearsal = rehearsal, folder = Self.folder
+        beginning = true; let clock = now, who = Asked.value("as"), rehearsal = rehearsal, folder = Self.folder
         Task {
             do {
                 let (k, s, save, l) = try await Task.detached(priority: .userInitiated) { () async throws -> (Keeper, Seen, Save?, Load) in
-                    let found = rehearsal ? nil : try Saves.read(in: folder) { ($0, try StandIn(saved: Data($0.life))) }, life = found?.1 ?? StandIn(now: clock)
+                    let found = rehearsal ? nil : try Saves.read(in: folder) { ($0, try StandIn(saved: Data($0.life))) }, life = found?.1 ?? (who.map { StandIn(now: clock, as: $0) } ?? StandIn(now: clock))
                     let k = Keeper(life, waiting: found?.0.waiting ?? []), s = await k.live(until: max(clock, life.seen.now)); return (k, s, found?.0, Load(found?.0.country ?? "wind"))
                 }.value
                 if let save { country = save.country; choices = save.choices; Self.tell("went on after \(clock - save.written) seconds") } else { Self.tell("began") }
-                try renderer?.go(to: l); keeper = k; seen = s; ahead = max(0, s.now - self.clock); lived = s.now
-                scene = Encounter(World(l.place, hour: sky), s); hour = Self.near(sky); saveAt = CACurrentMediaTime() + 1
+                try renderer?.go(to: l); keeper = k; seen = s; lived = s.now; parted = save?.kept.parted ?? []; outbox.append(.comes(at: now))
+                scene = Encounter(World(l.place, hour: sky), s, kept: save?.kept ?? Kept()); hour = Self.near(sky); saveAt = CACurrentMediaTime() + 1
                 ready = true; apply(); quietSince = CACurrentMediaTime() + 3
             } catch { beginning = false; trouble = error is Save.Trouble || error is DecodingError ? "What was saved here can\u{2019}t be read. Nothing has been deleted." : "\(error)" }
         }
     }
     @ObservationIgnored private var beginning = false
     /// How light it is outside now.
-    private var sky: Double { fixed ?? daylight.hour(clock) }
+    private var sky: Double { fixed ?? daylight.hour(now) }
     private static func near(_ h: Double) -> Double { h < 0.3 ? 0 : h < 0.75 ? 0.5 : 1 }
     /// How light it was then, for a picture of that day.
     func light(at s: Second) -> Double { Self.near(daylight.hour(s)) }
@@ -118,6 +131,8 @@ final class Mailbox: Sendable {
         switch w {
         case .give: scene?.open(true)
         case .back: scene?.open(false)
+        case .nameIt: naming = true
+        case .days: withAnimation(.spring(response: 0.5, dampingFraction: 0.88)) { page = .days }
         default: if let d = w.deed() { act([d]) }
         }
         tellWords()
@@ -127,6 +142,13 @@ final class Mailbox: Sendable {
         for d in deeds { outbox += scene!.act(d, now: now) }
         feel(); tellWords()
     }
+    /// It is called that from now on, or somebody will think of a name later.
+    func named(_ n: String?) {
+        naming = false; scene?.met(); if let n { call(it: n); let t = Pages.words; told = (Encounter.Line(says: t.one("name.done", n), small: t["name.done"].last ?? ""), CACurrentMediaTime() + 3.2); saveAt = min(saveAt, CACurrentMediaTime() + 1) }; touchedNow(); tellWords()
+    }
+    func rename() { withAnimation(.spring(response: 0.42, dampingFraction: 0.95)) { page = nil }; naming = true }
+    /// While somebody writes its name it looks up.
+    func listens() { touchedNow() }
     private func feel() { guard let f = scene?.felt() else { return }; if choices.touch, page == nil { for x in f { feeling.feel(x) } } }
     func call(it name: String) {
         let n = name.trimmingCharacters(in: .whitespacesAndNewlines); guard !n.isEmpty, let b = seen.beings.first else { return }
@@ -148,7 +170,7 @@ final class Mailbox: Sendable {
 
     private func save() async {
         guard let keeper, !rehearsal else { return }
-        saveAt = CACurrentMediaTime() + 60; do { try await keeper.save(in: Self.folder, country: country, choices: choices); if unsaved { unsaved = false } } catch { print("not saved: \(error)"); unsaved = true; saveAt = CACurrentMediaTime() + 10 }
+        saveAt = CACurrentMediaTime() + 60; do { try await keeper.save(in: Self.folder, country: country, choices: choices, kept: scene?.kept ?? Kept()); if unsaved { unsaved = false } } catch { print("not saved: \(error)"); unsaved = true; saveAt = CACurrentMediaTime() + 10 }
     }
     /// The phone needs memory: what can be made again is let go, and what can't is written down.
     func scarce() { if page == nil { pictures = [:] }; Task { await save() } }
@@ -166,7 +188,7 @@ final class Mailbox: Sendable {
             guard var s = scene else { return }
             scene = nil // taken out, not copied: two of them would mean copying all footprints in every picture
             for _ in 0..<steps { s.step(gone / Double(steps)) }
-            let p = s.picture(layer.drawableSize.width / layer.drawableSize.height); scene = s; sound.tell(s.heard)
+            let p = s.picture(layer.drawableSize.width / layer.drawableSize.height); scene = s; sound.tell(s.heard); shine(s)
             guard let drawable = layer.nextDrawable() else { return }
             let commands = try renderer.draw(p, to: drawable.texture), box = mailbox
             commands.addCompletedHandler { @Sendable c in box.done(c.status == .completed ? nil : c.error.map { "\($0)" }) }
@@ -175,6 +197,14 @@ final class Mailbox: Sendable {
             #endif
             box.sent(); commands.present(drawable); commands.commit()
         } catch { trouble = "\(error)" }
+    }
+
+    private func shine(_ s: Encounter) { let g = s.glow.map { SIMD3($0.x, $0.y, $0.much) } ?? .zero; if abs(g.z - glow.z) > 0.004 || (g.z > 0 && abs(g.x - glow.x) + abs(g.y - glow.y) > 0.003) { glow = g } }
+    /// Life may only count a warning as seen if it has really been before somebody's eyes: its words in the sky, and the app in front, for two seconds.
+    private func witness() {
+        guard let b = being, page == nil, !naming, shown, !away else { seeing = 0; return }
+        let new = b.ails.filter { a in !a.seen && !saw.contains { $0.illness == a.illness && $0.since == a.since } }; if new.isEmpty { seeing = 0; return }
+        seeing += 1; if seeing > 2 { for a in new { outbox.append(.saw(a, of: b.id, at: now)) }; saw += new; seeing = 0 }
     }
 
     /// Once a second: is the phone warm, or late? And have the words been there for long enough?
@@ -187,10 +217,10 @@ final class Mailbox: Sendable {
         guard time - second.began >= 1 else { return }
         let all = second.came + second.missed, was = pace; if all > 10 { pace.second(Self.warmth, saving: ProcessInfo.processInfo.isLowPowerModeEnabled, kept: Double(second.came) / Double(all)) }
         second = (time, 0, 0); if pace != was { view?.apply(pace) }
-        let stay = choices.wordsStay || choices.allWords || page != nil || scene?.handOpen == true || UIAccessibility.isVoiceOverRunning || UIAccessibility.isSwitchControlRunning || !hands.quiet
+        let stay = choices.wordsStay || choices.allWords || page != nil || naming || scene?.line.long == true || scene?.line.name.isEmpty == true || scene?.handOpen == true || UIAccessibility.isVoiceOverRunning || UIAccessibility.isSwitchControlRunning || !hands.quiet
         if stay { quietSince = time }
         let s = time - quietSince < 9; if s != shown { shown = s }
-        let light = sky; scene?.world.wantedHour = light; if Self.near(light) != hour { hour = Self.near(light) }; stand()
+        let light = sky; scene?.world.wantedHour = light; if Self.near(light) != hour { hour = Self.near(light) }; stand(); witness(); if told != nil { tellWords() }
         if time >= saveAt, !saving { saving = true; Task { await save(); saving = false } }
     }
     private static var warmth: Warmth {
@@ -198,31 +228,59 @@ final class Mailbox: Sendable {
     }
     /// Only what has changed, so that nothing is laid out again for nothing.
     private func tellWords() {
-        guard let s = scene, let l = s.line else { return }
-        if l.name != name { name = l.name }; if l.says != says { says = l.says }; if l.small != small { small = l.small }
-        let all = choices.allWords || UIAccessibility.isSwitchControlRunning, o = s.offers(all: all); if o != offers { offers = o }
-        view?.speak(name + " " + says, s.offers(all: true).map { ($0, Words.all.aloud($0, in: country)) })
+        guard let s = scene else { return }
+        var l = s.line; if let t = told { if CACurrentMediaTime() < t.until { l = t.line } else { told = nil } }
+        if lived > now + 120 { l.small = Pages.words.one("waits") }
+        if l != line { line = l }; if s.kept.parted != parted { parted = s.kept.parted; saveAt = min(saveAt, CACurrentMediaTime() + 1) }
+        let all = choices.allWords || UIAccessibility.isSwitchControlRunning, o = told == nil ? s.offers(all: all) : []; if o != offers { offers = o }
+        view?.speak(([l.name + " " + l.says, l.small] + l.after).joined(separator: " "), s.offers(all: true).map { ($0, Words.all.aloud($0, in: country)) })
     }
 
     /// The app goes away, and perhaps for good: everything is asked and written down before the phone lets it sleep.
     func left() {
         guard !away else { return }
         away = true; taken(); view?.pause(true); sound.play(false)
-        let job = UIApplication.shared.beginBackgroundTask(expirationHandler: nil), letters = outbox, until = now; outbox = []
+        let job = UIApplication.shared.beginBackgroundTask(expirationHandler: nil), letters = outbox + (keeper == nil ? [] : [.goes(at: now)]), until = now; outbox = []
         Task { if let keeper { for r in letters { await keeper.ask(r) }; seen = await keeper.live(until: until); lived = max(lived, until); scene?.tell(seen); await save() }; UIApplication.shared.endBackgroundTask(job) }
     }
     @ObservationIgnored private var away = false
     func back() {
-        away = false; daylight = Daylight(zone: TimeZone.current.identifier, offset: TimeZone.current.secondsFromGMT()); if keeper != nil { ahead = max(0, lived - clock) }; sound.play(choices.sound && ready); _ = mailbox.fetch(); last = nil; lastSeen = nil; second = (CACurrentMediaTime(), 0, 0); touchedNow(); view?.pause(false)
+        daylight = Daylight(zone: TimeZone.current.identifier, offset: TimeZone.current.secondsFromGMT()); if keeper != nil, away { outbox.append(.comes(at: now)) }; away = false; sound.play(choices.sound && ready); _ = mailbox.fetch(); last = nil; lastSeen = nil; second = (CACurrentMediaTime(), 0, 0); touchedNow(); view?.pause(false)
     }
 
     // Pictures for the pages.
 
-    struct Shot: Equatable { let key: String, action: String?, place: String, hour: Double, wide: Int, high: Int }
-    func want(_ s: Shot) { if pictures[s.key] == nil, !wanted.contains(s) { wanted.append(s) } }
+    struct Shot: Equatable {
+        enum What: Equatable { case doing(String?, String), alone(String), gift(Gift), body(EntityID) }
+        let key: String, what: What, hour: Double, wide: Int, high: Int
+        /// A day of it, as it was then.
+        static func day(_ e: Being.Experience, hour: Double) -> Shot { Shot(key: "day \(e.at) \(e.event)", what: .doing(e.event.hasPrefix("Action_") ? e.event : nil, e.place), hour: hour, wide: 966, high: 657) }
+        /// What it keeps close: a place when there is the light that goes with it, or you, whom it looks at.
+        static func close(_ c: Being.Close, hour: Double) -> Shot {
+            let h = c.when == "State_Tiredness" ? 0.5 : hour, place = c.what.hasPrefix("PlaceKind_") ? c.what : c.what == "ThingKind_Blanket" ? "PlaceKind_Den" : "PlaceKind_Clearing"
+            return Shot(key: "close \(c.what) \(h)", what: c.what == Being.Close.you ? .doing("Action_RunToMeet", place) : .alone(place), hour: h, wide: 564, high: 516)
+        }
+        static func place(hour: Double) -> Shot { Shot(key: "here \(hour)", what: .alone("PlaceKind_Clearing"), hour: hour, wide: 492, high: 456) }
+        static func gift(_ g: Gift) -> Shot { Shot(key: "gift \(g.rawValue)", what: .gift(g), hour: 0, wide: 276, high: 276) }
+        static func body(_ id: EntityID) -> Shot { Shot(key: "body \(id)", what: .body(id), hour: 0, wide: 480, high: 420) }
+        static func look(_ l: Being.Look, of b: Being) -> Shot { body(b.id) }
+    }
+    /// What there is a picture of by now. Other ages and other bodies come with app/Beasts.
+    func canDraw(_ l: Being.Look, of b: Being) -> Bool { l == b.looks.last }
+    func canDraw(_ g: Gift) -> Bool { scene?.has(g) == true }
+    func want(_ s: Shot) {
+        if case .body(let id) = s.what, id != being?.id { return }
+        if pictures[s.key] == nil, !wanted.contains(s) { wanted.append(s) }
+    }
     private func take(_ s: Shot, _ renderer: Renderer) throws {
         guard let scene, pictures[s.key] == nil else { return }
-        pictures[s.key] = UIImage(cgImage: try renderer.image(scene.portrait(s.action, place: s.place, hour: s.hour, aspect: Double(s.wide) / Double(s.high)), width: s.wide, height: s.high)); self.scene?.world.shadeIsGone()
+        let aspect = Double(s.wide) / Double(s.high), (p, clear) = switch s.what {
+        case .doing(let a, let place): (scene.portrait(a, place: place, hour: s.hour, aspect: aspect), false)
+        case .alone(let place): (scene.portrait(nil, place: place, hour: s.hour, aspect: aspect, alone: true), false)
+        case .gift(let g): (scene.cutout(g), true)
+        case .body: (scene.cutout(aspect: aspect), true)
+        }
+        pictures[s.key] = UIImage(cgImage: try renderer.image(p, width: s.wide, height: s.high, clear: clear)); self.scene?.world.shadeIsGone()
     }
 
     // For the workflow: pictures that can be compared with the web version (`-moments`), after which the app ends.

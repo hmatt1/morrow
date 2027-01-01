@@ -38,12 +38,40 @@ public struct Being: Codable, Sendable, Equatable, Identifiable {
     public var states: [String: Double], signs: [String], traits: [String: Double]
     /// What has happened to it, the latest last.
     public var experiences: [Experience]
-    public struct Experience: Codable, Sendable, Equatable { public let at: Second, event: String, place: String; public init(at: Second, event: String, place: String) { self.at = at; self.event = event; self.place = place } }
+    /// says: what life itself has to say of it, in its own words.
+    public struct Experience: Codable, Sendable, Equatable { public let at: Second, event: String, place: String, says: String?; public init(at: Second, event: String, place: String, says: String? = nil) { self.at = at; self.event = event; self.place = place; self.says = says } }
+
+    // What else there is to know of it. All of it is empty until life knows it, and then it is on the pages.
+
+    /// An illness it has, or, without a name, that it is near the end of a long life. seen: the player has been shown that, and life knows it.
+    public struct Ailing: Codable, Sendable, Equatable { public let illness: String?, sign: String, since: Second; public var seen: Bool; public init(illness: String?, sign: String, since: Second, seen: Bool = false) { self.illness = illness; self.sign = sign; self.since = since; self.seen = seen } }
+    public var ails: [Ailing] = []
+    /// What it holds on to, the dearest first: a kind of thing or place, somebody's number as text, or `you`. when: the happening or the state at which it goes there.
+    public struct Close: Codable, Sendable, Equatable { public static let you = "You"; public let what: String, when: String?; public init(_ what: String, when: String? = nil) { self.what = what; self.when = when } }
+    public var close: [Close] = []
+    /// A sign, and what it has learned to do then. Both are actions.
+    public struct Trick: Codable, Sendable, Equatable { public let sign, answer: String; public init(sign: String, answer: String) { self.sign = sign; self.answer = answer } }
+    public var tricks: [Trick] = []
+    /// When its looks were kept: as an egg, as it hatched, at each stage.
+    public struct Look: Codable, Sendable, Equatable { public let at: Second, stage: String; public init(at: Second, stage: String) { self.at = at; self.stage = stage } }
+    public var looks: [Look] = []
+    /// It has died: of an illness, or else of old age. accompanied: whether its player was there that evening, if that is known.
+    public struct Death: Codable, Sendable, Equatable { public let at: Second, illness: String?, accompanied: Bool?; public init(at: Second, illness: String?, accompanied: Bool? = nil) { self.at = at; self.illness = illness; self.accompanied = accompanied } }
+    public var death: Death?
+    public var nearItsEnd: Bool { ails.contains { $0.illness == nil } }
     public init(id: EntityID, name: String?, stage: String, hatched: Second?, place: String, activity: Activity? = nil, states: [String: Double] = [:], signs: [String] = [], traits: [String: Double] = [:], experiences: [Experience] = []) {
         self.id = id; self.name = name; self.stage = stage; self.hatched = hatched; self.place = place; self.activity = activity; self.states = states; self.signs = signs; self.traits = traits; self.experiences = experiences
     }
 }
 public struct Thing: Codable, Sendable, Equatable, Identifiable { public let id: EntityID, kind: String; public var place: String, heldBy: EntityID?; public init(id: EntityID, kind: String, place: String, heldBy: EntityID? = nil) { self.id = id; self.kind = kind; self.place = place; self.heldBy = heldBy } }
+/// Somebody of the family, wherever they live and whether or not they still do.
+public struct Kin: Codable, Sendable, Equatable, Identifiable {
+    public let id: EntityID, name: String?, parents: [EntityID], born: Second
+    public var died = false
+    /// Which country they live in here, or with whom if that is a friend. says: what life has to say of them, such as whose ears they have.
+    public var country: String?, with: String?, says: String?
+    public init(id: EntityID, name: String?, parents: [EntityID] = [], born: Second, died: Bool = false, country: String? = nil, with: String? = nil, says: String? = nil) { self.id = id; self.name = name; self.parents = parents; self.born = born; self.died = died; self.country = country; self.with = with; self.says = says }
+}
 /// Something asked for that is over, or never began.
 public struct Outcome: Codable, Sendable, Equatable {
     public enum End: String, Codable, Sendable { case completed = "Completed", interrupted = "Interrupted", declined = "Declined", failed = "Failed" }
@@ -57,6 +85,8 @@ public struct Seen: Codable, Sendable, Equatable {
     public var now: Second, beings: [Being], things: [Thing], outcomes: [Outcome]
     /// Receipts: which requests have been applied lately, whatever came of them. One that isn't among them by the end of its second is asked again.
     public var applied: [Ticket]
+    /// Everybody of the family, those who live here included.
+    public var family: [Kin] = []
     public init(now: Second, beings: [Being] = [], things: [Thing] = [], outcomes: [Outcome] = [], applied: [Ticket] = []) { self.now = now; self.beings = beings; self.things = things; self.outcomes = outcomes; self.applied = applied }
 }
 
@@ -69,8 +99,8 @@ public struct Act: RawRepresentable, Codable, Sendable, Hashable, CaseIterable {
     public init(rawValue: String) { self.rawValue = rawValue }
     private init(_ n: String) { rawValue = "Action_" + n }
     public static let call = Act("Call"), raiseHand = Act("RaiseHand"), praise = Act("Praise"), cuddle = Act("Cuddle"), feed = Act("Feed"), wrapUp = Act("WrapUp"), playCatch = Act("PlayCatch")
-    public static let giveMedicine = Act("GiveMedicine"), brush = Act("BrushCoat"), spoonFeed = Act("SpoonFeed"), dressWounds = Act("DressWounds"), holdClose = Act("HoldClose")
-    public static let allCases = [call, raiseHand, praise, cuddle, feed, wrapUp, playCatch, giveMedicine, brush, spoonFeed, dressWounds, holdClose]
+    public static let giveMedicine = Act("GiveMedicine"), brush = Act("BrushCoat"), warmEgg = Act("WarmEgg"), spoonFeed = Act("SpoonFeed"), dressWounds = Act("DressWounds"), holdClose = Act("HoldClose")
+    public static let allCases = [call, raiseHand, praise, cuddle, feed, wrapUp, playCatch, giveMedicine, brush, spoonFeed, dressWounds, holdClose, warmEgg]
 }
 
 /// Where on the ground a finger was. Life knows only places such as the stream bank; where in it is for whoever draws.
@@ -82,7 +112,9 @@ public struct Spot: Codable, Sendable, Equatable {
 /// One thing a player asks for (section 6, Inputs): the same id twice does nothing, and it takes effect at its second or the next that is left.
 /// Flat, so that it reads the same in a save for years.
 public struct Request: Codable, Sendable, Equatable, Identifiable {
-    public enum Kind: String, Codable, Sendable { case act, stop, name }
+    /// comes, goes: somebody has opened the app and is there, and has left it. saw: somebody has had a warning before their eyes (WarningSeen in
+    /// SIMULATION.md). Nobody can die of what nobody has seen, so this has to be true.
+    public enum Kind: String, Codable, Sendable { case act, stop, name, comes, goes, saw }
     public let id: Ticket, at: Second, kind: Kind
     /// What is done or stopped. Nil if it gets a name.
     public let act: Act?
@@ -90,15 +122,23 @@ public struct Request: Codable, Sendable, Equatable, Identifiable {
     /// or the one it loves; whether there can be a new one is life's to say.
     public let other: EntityID?, thing: String?, which: EntityID?, howWell: Double?
     public let name: String?, spot: Spot?
+    /// Of a warning: the illness, or nil for a long life that is near its end, and since when.
+    public let illness: String?, since: Second?
 
     public static func act(_ a: Act, other: EntityID?, thing: String? = nil, which: EntityID? = nil, howWell: Double? = nil, at: Second, spot: Spot? = nil) -> Request {
-        Request(id: Ticket(), at: at, kind: .act, act: a, other: other, thing: thing, which: which, howWell: howWell, name: nil, spot: spot)
+        Request(id: Ticket(), at: at, kind: .act, act: a, other: other, thing: thing, which: which, howWell: howWell, name: nil, spot: spot, illness: nil, since: nil)
     }
     public static func stop(_ a: Act, other: EntityID?, at: Second, spot: Spot? = nil) -> Request {
-        Request(id: Ticket(), at: at, kind: .stop, act: a, other: other, thing: nil, which: nil, howWell: nil, name: nil, spot: spot)
+        Request(id: Ticket(), at: at, kind: .stop, act: a, other: other, thing: nil, which: nil, howWell: nil, name: nil, spot: spot, illness: nil, since: nil)
     }
     public static func name(_ n: String, for other: EntityID, at: Second) -> Request {
-        Request(id: Ticket(), at: at, kind: .name, act: nil, other: other, thing: nil, which: nil, howWell: nil, name: n, spot: nil)
+        Request(id: Ticket(), at: at, kind: .name, act: nil, other: other, thing: nil, which: nil, howWell: nil, name: n, spot: nil, illness: nil, since: nil)
+    }
+    public static func comes(at: Second) -> Request { bare(.comes, nil, at) }
+    public static func goes(at: Second) -> Request { bare(.goes, nil, at) }
+    public static func saw(_ a: Being.Ailing, of other: EntityID, at: Second) -> Request { bare(.saw, other, at, a.illness, a.since) }
+    private static func bare(_ k: Kind, _ other: EntityID?, _ at: Second, _ illness: String? = nil, _ since: Second? = nil) -> Request {
+        Request(id: Ticket(), at: at, kind: k, act: nil, other: other, thing: nil, which: nil, howWell: nil, name: nil, spot: nil, illness: illness, since: since)
     }
 }
 
@@ -136,7 +176,7 @@ public actor Keeper {
         open = still; return seen
     }
     /// One save, with what still waits.
-    public func save(in folder: URL, country: String, choices: Choices) throws {
-        try Saves.write(Save(written: life.seen.now, country: country, choices: choices, waiting: open.map(\.request), life: [UInt8](life.saved())), in: folder)
+    public func save(in folder: URL, country: String, choices: Choices, kept: Kept = Kept()) throws {
+        try Saves.write(Save(written: life.seen.now, country: country, choices: choices, kept: kept, waiting: open.map(\.request), life: [UInt8](life.saved())), in: folder)
     }
 }
