@@ -23,7 +23,7 @@ class Mind:
         self.here = h.place_of(me)
         self._pulls: dict[str, float] = {}
         self._wants: dict[str, float] | None = None
-        self._known: dict[Any, tuple[float, float]] = {}
+        self._known: dict[Any, float] = {}
 
     # ---- Whether it thinks at all ----
 
@@ -31,7 +31,7 @@ class Mind:
         if self.temper is None or self.t["CurrentIntent"][self.me]:
             return False
         if occupied_by(self.look, self.me):
-            return False  # whoever is held, fed or romped with has no hands free. FINDINGS:held
+            return False  # whoever is held, fed or romped with has no hands free. Section 6.
         doing = self.t["CurrentActivity"][self.me]
         began = self.something_began(doing)
         if doing:
@@ -39,7 +39,7 @@ class Mind:
         return began or not self.waits()
 
     def waits(self) -> bool:
-        """After something that Failed it waits before it tries again, and so it does when it was turned away. FINDINGS:retry"""
+        """After something that Failed it waits before it tries again, and so it does when it was turned away. Section 6."""
         after = self.rules.world["retryAfterSeconds"]
         for one in reversed(self.h.singleton("Occurrences").values()):
             if one["second"] <= self.second - after:
@@ -52,12 +52,15 @@ class Mind:
 
     def something_began(self, doing: dict[str, Any] | None) -> bool:
         """Whether something has just begun that it notices and that concerns it: done to it, a sign, or a happening. What others do by
-        themselves is none of its business, or two in one place would never let each other finish anything. FINDINGS:noticing-begin"""
+        themselves is none of its business, or two in one place would never let each other finish anything. Section 6."""
         if doing and self.book[doing["action"]]["dullsNoticing"] > 0.0:
             return False
         for one in self.h.singleton("HappeningsUnderWay").values():
             if one["startSecond"] == self.second and one.get("happensIn") in (None, self.here) and self.book[one["happening"]]["emits"]:
                 return True
+        for who in self.h.world.ids("Caretaker"):
+            if self.t["Presence"][who] == self.second and self.h.place_of(who) in ways_from(self.look, self.rules, self.here):
+                return True  # somebody has just come, and it hears or sees that anywhere at home
         for agent, one in self.what_others_do():
             if one["startSecond"] != self.second or self.h.place_of(agent) != self.here:
                 continue
@@ -123,7 +126,8 @@ class Mind:
         taken = set() if in_use_too else {thing for thing in things if thing not in mine and taken_by(look, thing) - {self.me}}
         free = [thing for thing in things if thing not in taken]
         # A thing that it remembers somewhere else. Whether that is still there it can't know.
-        elsewhere = [(thing, one["seenIn"]) for thing, one in sorted(t["Sightings"][self.me].items()) if one["seenIn"] != self.here]
+        known = ((one["seenThing"], one["seenIn"]) for (thing, _), one in t["Sightings"][self.me].items() if thing is not None)
+        elsewhere = sorted((thing, place) for thing, place in known if place != self.here)
         elsewhere = [(thing, place) for thing, place in elsewhere if place in far]
         phase, found = look.phase(self.me), []
         for e in self.rules.actions["Creature"]:
@@ -152,8 +156,8 @@ class Mind:
                     there = [
                         (other if one == self.here else one, 0) for one, other in self.h.singleton("Passages") if self.here in (one, other)
                     ]
-                elif not e["placeNeedsAffordance"]:
-                    # Going somewhere is going somewhere else, unless it is for what the place offers. FINDINGS:own-place
+                elif not e["placeNeedsAffordance"] and not any("Place" in hope["from"] for hope in e["hopes"]):
+                    # Going somewhere is going somewhere else, unless it is for what the place offers or for what it hopes for there.
                     there = [(place, seconds) for place, seconds in there if place != self.here]
                 options = [({**roles, "place": place}, seconds) for roles, _ in options for place, seconds in there]
             elif options and not affords(look, self.here, e["placeNeedsAffordance"]):
@@ -170,8 +174,11 @@ class Mind:
             return "Caretaker" in e["otherIs"]
         if look.phase(who) not in e["otherIs"] or (e["occupiesOther"] and occupied_by(look, who)):
             return False
-        # Whether the other one has room for a partner, or is ill with something this makes worse, it only finds out as it tries.
-        return e["bond"] != "Begins" or (has_room_for_a_partner(look, self.me) and not are_kin(look, self.me, who, e["notWithin"] or 0))
+        # Whether the other one is ill with something this makes worse it only finds out as it tries.
+        if e["bond"] != "Begins":
+            return True
+        room = has_room_for_a_partner(look, self.me) and has_room_for_a_partner(look, who)
+        return room and not are_kin(look, self.me, who, e["notWithin"] or 0)
 
     # ---- How much it is drawn to it ----
 
@@ -192,21 +199,20 @@ class Mind:
                     self._wants[drive["seeks"]] = self._wants.get(drive["seeks"], 0.0) + arousal
         return self._wants
 
-    def sure(self, cue: Any) -> tuple[float, float]:
-        """The worst that it expects of something in any dimension, and how well it knows it."""
+    def worst_of(self, cue: Any) -> float:
+        """The worst that it expects of something in any dimension."""
         if cue not in self._known:
-            worst = best = 0.0
+            worst = 0.0
             about, kind = self.t["Impressions"][self.me].about, self.look.kind_of(cue) if isinstance(cue, int) else None
             for d in self.rules.dimensions.values():
                 if (cue, d.name) in about or (kind, d.name) in about:
                     worst = max(worst, -self.look.expects(self.me, d, cue))
-                    best = max(best, self.look.sure(self.me, d, cue)[1])
-            self._known[cue] = worst, best
+            self._known[cue] = worst
         return self._known[cue]
 
     def weariness(self, action: str) -> float:
         """How weary it is of something by now. What ended at this very boundary counts already, though Learning only writes it down at the
-        end of the step: otherwise nothing it has just done would ever bore it as it chooses. FINDINGS:weariness"""
+        end of the step: otherwise nothing it has just done would ever bore it as it chooses. Section 6."""
         level, last = self.t["Weariness"][self.me]["wearinessLevels"].get(action, 0.0), None
         if level:
             last = self.t["Weariness"][self.me]["wearinessSeconds"][action]
@@ -234,15 +240,27 @@ class Mind:
         if sign:
             # To a sign everything it can do could be the answer.
             for d in rules.dimensions.values():
-                if "Answer" in d.credits and d.name not in hoped and wants.get(d.name):
-                    total += wants[d.name] * self.together(e, d.name, [], sign, False)
+                if "Answer" in d.credits and wants.get(d.name):
+                    if d.name not in hoped:
+                        total += wants[d.name] * self.together(e, d.name, [], sign, False)
+                    total += wants[d.name] * min(0.0, look.expects_of_answer(me, d, e["@name"], *sign))  # what nobody was glad of
         taking_part = [roles[role.lower()] for role in e["involves"] if roles.get(role.lower()) is not None]
         if taking_part:
-            total -= self.pull("caution") * max(self.sure(cue)[0] for cue in taking_part)
-        # It is curious about whoever and whatever takes part that it could get to know, or else about doing it. FINDINGS:curiosity
-        knowable = [roles[role.lower()] for role in e["involves"] if role in rules.creditable and roles.get(role.lower()) is not None]
-        total += self.pull("curiosity") * (1.0 - max(self.sure(cue)[1] for cue in knowable or [e["@name"]]))
-        total -= self.pull("boredom") * self.weariness(e["@name"])
+            total -= self.pull("caution") * max(self.worst_of(cue) for cue in taking_part)
+        # It is curious about doing what it has hardly ever done, and to a sign about answers it hasn't tried. What it is done with
+        # makes no difference here: for that there is finding out about things, which goes by how new they are.
+        curious = 1.0 - look.knows(me, e["@name"])
+        if sign:
+            for d in rules.dimensions.values():
+                if "Answer" in d.credits:
+                    curious = max(curious, 1.0 - look.sure(me, d, e["@name"], False, *sign)[1])
+        total += self.pull("curiosity") * curious
+        bored = self.weariness(e["@name"])
+        if sign:  # what somebody has just asked for and is glad of doesn't bore it
+            for d in rules.dimensions.values():
+                if "Answer" in d.credits:
+                    bored *= 1.0 - max(0.0, look.expects_of_answer(me, d, e["@name"], *sign))
+        total -= self.pull("boredom") * bored
         if e["effort"]:
             total -= e["effort"] * look.product(rules.factors(e["effortScaledBy"]), me, seen)
         return total
@@ -257,14 +275,23 @@ class Mind:
         return 1.0 - rest
 
     def choose(self) -> dict[str, Any] | None:
-        """The intent it comes to, or None when there is nothing it could do, or it would rather go on."""
-        sign, best = self.sign(), None
-        noise = self.pull("noise")
+        """The intent it comes to, or None when there is nothing it could do, or it would rather go on.
+
+        Luck is drawn twice: for each action among all it could be done with, and then among the actions, each with the best of these. So
+        ten things to sniff at make sniffing no likelier than one does."""
+        sign, noise = self.sign(), self.pull("noise")
+        of_each: dict[str, Any] = {}
         for e, roles, seconds in self.candidates():
             about = [roles.get(role) or 0 for role in ("other", "thing", "tool", "place")]
+            drawn_to = self.inclination(e, roles, sign)
             luck = gumbel(self.h.chance(self.me, "chooses", e["@name"], *about)) if noise else 0.0
-            score = self.inclination(e, roles, sign) + noise * luck
-            key = (score, e["@name"], about)
+            key = (drawn_to + noise * luck, about)
+            if e["@name"] not in of_each or key > of_each[e["@name"]][0]:
+                of_each[e["@name"]] = (key, drawn_to, e, roles, seconds)
+        best = None
+        for name, (_, drawn_to, e, roles, seconds) in of_each.items():
+            luck = gumbel(self.h.chance(self.me, "chooses", name)) if noise else 0.0
+            key = (drawn_to + noise * luck, name)
             if best is None or key > best[0]:
                 best = (key, e, roles, seconds)
         if best is None:

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import functools
 import itertools
+import math
 from collections import Counter
 from collections.abc import Callable
 from statistics import mean
@@ -13,7 +14,7 @@ from breeding import Body, Breeder, Pet, line_drawn, unlike
 from conftest import Case, Copy, forgets, real
 from lives import Act, Home
 from living import HOUR
-from morrow_ontology.inheritance import sorts_of_founder
+from morrow_ontology.inheritance import shorter_way, sorts_of_founder
 from morrow_ontology.kinship import differences
 from test_breeding import TERMS
 from test_countries import COUNTRIES
@@ -65,16 +66,50 @@ def test_no_line_brings_a_wing_or_a_body_past_the_limits() -> None:
             assert breeder().reckoned(body)["Reading_BroadestSurface"] / surface["fullAt"] < most, line
 
 
-def test_a_newborn_of_any_line_is_mostly_head_with_large_eyes() -> None:
-    """Most of what a line is known by comes as it grows, eyes on its stalks or its back included."""
+def test_a_newborn_of_any_line_is_mostly_head() -> None:
+    """Most of what a line is known by comes as it grows. That there is a face on that head, the build sees to."""
     for sort, _, blocks in (one for one in sorts_of_founder(real()) if one[0].name in LINES):
         sprouts = {sprout["address"]: sprout for block in blocks for sprout in block["foundsSprouts"]}
         head = next(level for level in sprouts["body"]["foundsLevels"] if level["quality"] == "Channel_Head")
         assert head["startingLevel"] in (None, 1) and head["founderMean"] < 1, sort.name
-        for sprout in sprouts.values():
-            levels = {level["quality"]: level for level in sprout["foundsLevels"]}
-            if levels.get("Channel_Seeing") and sprout["onRegion"] == "Region_Brow":
-                assert levels["Channel_Width"]["startingLevel"] >= 0.3 and levels["Channel_Seeing"]["startingLevel"] >= 0.5, sort.name
+
+
+def goes_long(length: float, width: float, bend: float) -> bool:
+    """Whether the app draws it as somebody who goes like a snake or a centipede (`long` in app/Beasts, Plan.swift)."""
+    slender = math.exp(2.5 * length - 1.3 * width + 0.25)
+    return slender > 4.4 or (slender > 3.4 and bend > 0.55)
+
+
+def test_nobody_turns_into_another_build_overnight() -> None:
+    """Until day 10 the app goes by what a body grows toward, and then by what it has come to. Care adds this much to it."""
+    fed, o = {"Channel_Length": 0.15, "Channel_Width": 0.1, "Channel_Bend": 0.0}, real()
+    window = o.entry("Window_PartGrowth")
+    hours = 24 * (window["closesAtDay"] - window["opensAtDay"]) / 2
+
+    def settled(name: str, toward: float) -> float:
+        begins, half = o.entry(name)["startingLevel"], o.entry(name)["halfLifeHours"]
+        return begins + (toward + fed[name] - begins) * (1 - 0.5 ** (hours / half))
+
+    for line in LINES:
+        for _ in range(25):
+            itself = breeder().body(breeder().founder(line)).itself
+            toward = [itself[name] for name in fed]
+            assert goes_long(*toward) == goes_long(*(settled(name, itself[name]) for name in fed)), (line, toward)
+
+
+def test_three_founders_of_a_line_can_be_told_apart() -> None:
+    """By the color of their body or how much of it is marked: that is what one sees first."""
+    alike = Counter()
+    for line in LINES:
+        for (_, one), (_, other) in itertools.combinations(founders(line), 2):
+            color = max(
+                abs(shorter_way(one.itself["Channel_Hue"], other.itself["Channel_Hue"])) * 2,
+                abs(one.itself["Channel_Lightness"] - other.itself["Channel_Lightness"]),
+                abs(one.itself["Channel_Pattern"] - other.itself["Channel_Pattern"]),
+                abs(shorter_way(one.itself["Channel_MarkHue"], other.itself["Channel_MarkHue"])) * 2,
+            )
+            alike[line] += color < 0.04
+    assert alike.total() < len(LINES) * 3 * 0.15, alike
 
 
 # ---- All are one species ----
@@ -209,7 +244,42 @@ def sprout(blocks: dict[str, dict], block: str) -> dict:
     return blocks[block]["foundsSprouts"][0]
 
 
+def begins(block: str, address: str, measure: str, level: float | None) -> Callable[[dict[str, dict]], None]:
+    """Changes where a measure of one of its sprouts begins."""
+
+    def change(blocks: dict[str, dict]) -> None:
+        (one,) = (one for one in blocks[block]["foundsSprouts"] if one["address"] == address)
+        (found,) = (found for found in one["foundsLevels"] if found["quality"] == f"life:Channel_{measure}")
+        found.pop("startingLevel", None)
+        found |= {} if level is None else {"startingLevel": level}
+
+    return change
+
+
 BROKEN = {
+    "a newborn with small eyes": Case(
+        of("Pip", begins("Face", "pip-eye", "Width", 0.4)),
+        "Line_Pip hatches without a face in Block_Face: no eye in the",
+    ),
+    "a newborn with goggles": Case(of("Pip", begins("Face", "pip-eye", "Width", 0.9)), "Line_Pip hatches with goggles: pip-eye begins"),
+    "a newborn with its eyes at its sides": Case(
+        of("Pip", lambda blocks: sprout(blocks, "Face").update(around=0.25)), "Line_Pip hatches without a face in Block_Face"
+    ),
+    "a newborn whose only eye is up on its head": Case(
+        of("Pall", lambda blocks: sprout(blocks, "Face").update(along=0.5)), "Line_Pall hatches without a face in Block_Face"
+    ),
+    "a newborn whose eyes are still shut": Case(
+        of("Pip", begins("Face", "pip-eye", "Seeing", None)), "Line_Pip hatches without a face in Block_Face"
+    ),
+    "a newborn without eyes that doesn't smile": Case(
+        of("Hark", begins("Face", "hark-mouth", "Width", 0.3)), "Line_Hark hatches without a face in Block_Face"
+    ),
+    "a face that is only where its grandchildren lose it": Case(
+        of("Inkcap", lambda blocks: blocks["Face"].pop("foundsSprouts")), "Line_Inkcap hatches without a face in Block_Face"
+    ),
+    "a newborn behind its jaws": Case(
+        of("Forfex", begins("Face", "forfex-jaw", "Width", 0.6)), "Line_Forfex hatches with forfex-jaw before its face: that begins at 0.6"
+    ),
     "a line of nowhere": Case(lambda c: c.set("Line_Pip", foundIn=None), "Line_Pip.foundIn"),
     "a line of no species": Case(lambda c: c.set("Line_Pip", ofSpecies=None), "Line_Pip.ofSpecies"),
     "a line that is like everybody": Case(lambda c: c.set("Line_Pip", foundsWith=None), "Line_Pip.foundsWith"),
@@ -249,7 +319,7 @@ def another_line(c: Copy) -> None:
         "Line_Colossus",
         "LineDefinition",
         ofSpecies="life:Species_Morrow",
-        foundIn="life:HomeKind_Cottage",
+        foundIn="life:HomeKind_Wind",
         foundsWith=[{"block": "life:Block_Frame", "foundsAlleles": frame}],
     )
 

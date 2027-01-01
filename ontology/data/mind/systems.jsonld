@@ -6,8 +6,8 @@
       "summary": "Chooses what a creature wants to do next.",
       "systemStatus": "Planned", "phase": "Boundary", "order": 70, "runsFor": "life:Creature", "during": "Both",
       "sourcePath": "Sources/LifeSimulation/Deciding.swift",
-      "reads": ["life:LastDays", "life:Origin", "life:Clock", "life:CreatureKind", "life:Beginning", "life:Hatching", "life:Genome", "life:StateLevels", "life:TraitLevels", "life:Body", "life:CommittedBody", "life:Impressions", "life:Exposures", "life:Whereabouts", "life:CurrentActivity", "life:Occurrences", "life:HappeningsUnderWay", "life:Sightings", "life:Weariness", "life:Visits", "life:Passages", "life:Relations", "life:Identity", "life:Lineage"],
-      "sees": ["life:LastDays", "life:CreatureKind", "life:ThingKind", "life:PlaceKind", "life:Genome", "life:StateLevels", "life:TraitLevels", "life:Body", "life:CommittedBody", "life:Beginning", "life:Hatching", "life:Whereabouts", "life:Gone", "life:Death", "life:Passing", "life:Identity", "life:Lineage", "life:CurrentActivity", "life:PartOfHome", "life:Reservations", "life:Crowd", "life:Emergencies", "life:LastSeen"],
+      "reads": ["life:Origin", "life:Familiarity", "life:LastDays", "life:Clock", "life:CreatureKind", "life:Beginning", "life:Hatching", "life:Genome", "life:StateLevels", "life:TraitLevels", "life:Body", "life:CommittedBody", "life:Impressions", "life:Exposures", "life:Whereabouts", "life:CurrentActivity", "life:Occurrences", "life:HappeningsUnderWay", "life:Sightings", "life:Weariness", "life:Visits", "life:Passages", "life:Relations", "life:Identity", "life:Lineage"],
+      "sees": ["life:Exposures", "life:Presence", "life:Relations", "life:LastDays", "life:CreatureKind", "life:ThingKind", "life:PlaceKind", "life:Genome", "life:StateLevels", "life:TraitLevels", "life:Body", "life:CommittedBody", "life:Beginning", "life:Hatching", "life:Whereabouts", "life:Gone", "life:Death", "life:Passing", "life:Identity", "life:Lineage", "life:CurrentActivity", "life:PartOfHome", "life:Reservations", "life:Crowd", "life:Emergencies", "life:LastSeen"],
       "writes": ["life:CurrentIntent"], "usesChance": true
     },
     {
@@ -16,8 +16,8 @@
       "systemStatus": "Planned", "phase": "Step", "order": 140, "runsFor": "life:Creature", "during": "Both", "sourcePath": "Sources/LifeSimulation/Learning.swift",
       "reads": ["life:Origin", "life:Clock", "life:Beginning", "life:StateLevels", "life:Exposures", "life:PushEffects", "life:Whereabouts", "life:CurrentActivity", "life:Occurrences", "life:CreatureKind", "life:Genome", "life:HappeningsUnderWay", "life:Visits"],
       "readsAtStart": ["life:StateLevels", "life:TraitLevels", "life:Body", "life:CommittedBody", "life:Hatching"],
-      "sees": ["life:CreatureKind", "life:ThingKind", "life:PlaceKind", "life:LastSeen", "life:Beginning", "life:Hatching", "life:Genome", "life:StateLevels", "life:TraitLevels", "life:Body", "life:CommittedBody", "life:Exposures", "life:PushEffects", "life:Traces", "life:Whereabouts", "life:Gone", "life:Death", "life:Passing", "life:PartOfHome", "life:Reservations", "life:Crowd"],
-      "writes": ["life:Impressions", "life:Traces", "life:Sightings", "life:Weariness", "life:Experiences", "life:Relations"]
+      "sees": ["life:Presence", "life:CreatureKind", "life:ThingKind", "life:PlaceKind", "life:LastSeen", "life:Beginning", "life:Hatching", "life:Genome", "life:StateLevels", "life:TraitLevels", "life:Body", "life:CommittedBody", "life:Exposures", "life:PushEffects", "life:Traces", "life:Whereabouts", "life:Gone", "life:Death", "life:Passing", "life:PartOfHome", "life:Reservations", "life:Crowd"],
+      "writes": ["life:Familiarity", "life:Impressions", "life:Traces", "life:Sightings", "life:Weariness", "life:Experiences", "life:Relations"]
     }
   ]
 }

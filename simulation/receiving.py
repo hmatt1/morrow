@@ -8,7 +8,7 @@ from typing import Any
 
 from .feeling import begin_thing
 from .numbers import HOUR
-from .rules import Look, Rules
+from .rules import Look, Rules, seconds_in
 from .world import NOTHING, WORLD, Handle, World
 
 
@@ -56,12 +56,14 @@ class Receiving:
         if e["performedBy"] != "Caretaker" or self.h.world.classes.get(doer) != "Caretaker":
             return
         self.at_hand(e, doer, roles)
+        if self.h.place_of(doer) is None:
+            return  # whoever has gone does nothing here, unless it is with somebody: then they have come
         if not e["emergency"]:
-            self.h.write(
-                "CurrentIntent",
-                doer,
-                {"action": e["@name"], "participants": roles, "settleSecond": self.second, "howWell": p.get("howWell")},
-            )
+            # Who has just asked to let go has let go, also if nothing comes of what they ask for now.
+            before = self.t["CurrentIntent"][doer]
+            stops_first = bool(before) and (before.get("stopsFirst") or before.get("action") is None)
+            intent = {"action": e["@name"], "participants": roles, "settleSecond": self.second, "howWell": p.get("howWell")}
+            self.h.write("CurrentIntent", doer, {**intent, "stopsFirst": True if stops_first else None})
             return
         if (
             roles.get("other") not in self.h.world.alive("Creature")
@@ -82,19 +84,37 @@ class Receiving:
         """Puts a caretaker where whoever they do something with is, and what they do it with into their hands.
 
         The page says that the app puts a caretaker somewhere, and that what a player moves by hand goes anywhere, but no input says where
-        a caretaker is. So asking for something says it. FINDINGS:caretakers
+        a caretaker is. So asking for something says it. Section 8.
         """
         alive = {eid for name in ("Creature", "Thing") for eid in self.h.world.alive(name)}
         first = next((roles[role] for role in ("other", "thing") if roles.get(role) in alive), None)
         if first is None:
             return
         here = self.h.place_of(first)
-        if self.h.place_of(doer) != here:
-            self.h.write("Whereabouts", doer, {"inPlace": here})
+        self.be_there(doer, here)
         for role in ("thing", "tool"):
             thing = roles.get(role)
             if thing in alive and self.h.place_of(thing) != here and not self.somebody_in(thing):
                 self.h.write("Whereabouts", thing, {"inPlace": here})
+
+    def be_there(self, who: int, place: int) -> None:
+        """A caretaker is in a place from now on. If they weren't there at all they have come."""
+        if self.t["Presence"][who] is None:
+            self.h.write("Presence", who, self.second)
+        if self.h.place_of(who) != place:
+            self.h.write("Whereabouts", who, {"inPlace": place})
+
+    def ComeHere(self, p: dict[str, Any]) -> None:
+        if self.h.world.classes.get(p["comes"]) == "Caretaker" and p["location"].get("inPlace"):
+            self.be_there(p["comes"], p["location"]["inPlace"])
+
+    def GoAway(self, p: dict[str, Any]) -> None:
+        """Whoever goes is nowhere. Resolving ends what they were doing, and nobody can begin anything with them."""
+        who = p["goes"]
+        if self.h.world.classes.get(who) == "Caretaker" and self.t["Presence"][who] is not None:
+            self.h.write("Presence", who, None)
+            self.h.write("Whereabouts", who, None)
+            self.h.write("CurrentIntent", who, None)
 
     def somebody_in(self, thing: int) -> bool:
         look = Look(self.rules, self.h, self.second)
@@ -155,14 +175,17 @@ class Receiving:
 
     def EstablishHome(self, p: dict[str, Any]) -> None:
         kind = self.book[p["establishes"]]
-        if sum(1 for home in self.h.world.ids("Home") if self.t["HomeKind"][home] == kind["@name"]) >= kind["mostInWorld"]:
-            return
+        if sum(1 for home in self.h.world.ids("Home") if self.t["HomeKind"][home] == kind["@name"]) < kind["mostInWorld"]:
+            self.establish(kind)
+
+    def establish(self, kind: dict[str, Any]) -> int:
         home = self.h.world.bring("Home")
         self.h.write("HomeKind", home, kind["@name"])
         self.h.write("Identity", home, self.key(home))
         places = {place: self.open_place(place, home) for place in kind["opensWith"]}
         for way in kind["opensPassages"]:
             self.join(way["passageKind"], places[way["oneEnd"]], places[way["otherEnd"]])
+        return home
 
     def ChangePolicy(self, p: dict[str, Any]) -> None:
         self.h.write("HomePolicy", p["toHome"], p["newPolicy"])
@@ -170,24 +193,41 @@ class Receiving:
     # ---- Whoever lives there ----
 
     def AddCaretaker(self, p: dict[str, Any]) -> None:
-        self.h.write("Whereabouts", self.h.world.bring("Caretaker"), {"inPlace": p["arrivesIn"]})
+        who = self.h.world.bring("Caretaker")
+        self.h.write("Presence", who, self.second)
+        self.h.write("Whereabouts", who, {"inPlace": p["arrivesIn"]})
 
     def Found(self, p: dict[str, Any]) -> None:
-        if self.h.singleton("Clock")["lastBoundary"] is not None:
-            return  # nobody without parents joins a world after its first second
+        """Whoever has nobody finds an egg, in a country that is drawn (section 11, An egg in the grass)."""
+        if any(self.t["Pethood"][one] is not False for one in self.h.world.alive("Creature")):
+            return
+        kinds = [e for e in self.book.all("HomeKindDefinition") if e["eggLiesIn"]]
+        if not kinds:
+            return
+        kind = kinds[int(self.h.chance(WORLD, "country") * len(kinds))]
+        home = next((one for one in self.h.world.ids("Home") if self.t["HomeKind"][one] == kind["@name"]), None)
+        home = self.establish(kind) if home is None else home
+        lies_in = (one for one in self.h.world.ids("Place") if self.t["PartOfHome"][one] == home)
+        place = next((one for one in lies_in if self.t["PlaceKind"][one] == kind["eggLiesIn"]), None)
+        if place is None:
+            return  # it is a home that has lost that place, or never had it
+        creature = self.begin_founder(p["founds"], place)
+        if not self.lets_in(home):
+            self.h.world.forget(creature)
+
+    def begin_founder(self, kind: str, place: int) -> int:
+        """Somebody without parents begins. Their egg has lain there already for as long as their species says (section 7, Eggs)."""
         creature = self.h.world.bring("Creature")
         key = self.key(creature)
-        self.h.write("CreatureKind", creature, p["founds"])
-        self.h.write("Whereabouts", creature, dict(p["location"]))
-        self.h.write("Beginning", creature, self.second)
+        self.h.write("CreatureKind", creature, kind)
+        self.h.write("Whereabouts", creature, {"inPlace": place})
+        self.h.write("Beginning", creature, self.second - seconds_in(self.book[kind]["foundAtDay"]))
         self.h.write("Identity", creature, key)
         self.h.write(
             "Lineage", creature, {"descent": {"foundedIn": self.t["Origin"][WORLD]["worldKey"]}, "geneticOrigin": key, "disputed": None}
         )
         self.h.write("Pethood", creature, True)
-        home = self.t["PartOfHome"][self.h.place_of(creature)]
-        if not self.lets_in(home):
-            self.h.world.forget(creature)
+        return creature
 
     def lets_in(self, home: int) -> bool:
         """Whether a home's policy passes, with everybody where they have just been put."""

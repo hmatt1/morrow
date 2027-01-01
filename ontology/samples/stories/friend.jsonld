@@ -64,7 +64,7 @@
     { "@id": "life:Wilds", "@type": "Home", "homeKind": "life:HomeKind_Wind", "key": "alder/1/2" },
     { "@id": "life:Clearing", "@type": "Place", "placeKind": "life:PlaceKind_Clearing", "home": "life:Wilds" },
     {
-      "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
+      "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": -86400, "hatchedSecond": 0,
       "whereabouts": { "inPlace": "life:Clearing" }, "key": "alder/1/5", "petName": "Pip"
     }
   ]

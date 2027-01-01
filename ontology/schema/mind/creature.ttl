@@ -48,6 +48,11 @@ life:settleSecond a owl:DatatypeProperty ;
     life:unit life:Seconds ; life:moreMeans "it is settled later" ;
     rdfs:comment "When it is to be settled. That makes a boundary. For a doer that has to travel first, it is when it arrives." .
 
+life:stopsFirst a owl:DatatypeProperty ;
+    rdfs:domain life:Intent ;
+    rdfs:range xsd:boolean ;
+    rdfs:comment "Whether its agent asked to stop first, in the same second. Then what they were doing has ended, whatever becomes of this. Missing and false mean the same." .
+
 life:Activity a owl:Class ;
     rdfs:subClassOf life:Record , life:Source ;
     rdfs:comment "One action from its start to its end." .
@@ -144,6 +149,11 @@ life:badOutcome a owl:DatatypeProperty ;
     rdfs:range xsd:boolean ;
     rdfs:comment "Whether a bad outcome has been credited to it. If none has when its hours run out, it was uneventful." .
 
+life:cameOfIt a owl:DatatypeProperty ;
+    rdfs:domain life:Trace ;
+    rdfs:range xsd:boolean ;
+    rdfs:comment "Only of an answer: whether anything has come of it yet from whoever gave the sign. Missing and false mean the same." .
+
 life:Sighting a owl:Class ;
     rdfs:subClassOf life:Record ;
     rdfs:comment "Where one thing or somebody was last noticed. It is of one of the two." .
@@ -204,6 +214,27 @@ life:bondTurns a owl:DatatypeProperty ;
     rdfs:range xsd:integer ;
     life:unit life:Count ; life:moreMeans "it is what came later between the two" ;
     rdfs:comment "How many times two have become partners or ceased to be, together: odd while they are, even while they aren't. Each beginning and each end makes it one more. Of two homes that say something different the one that says more is right, whatever got lost, came late or was forgotten, so nobody has to know in which order anything was said. An event of a visit that begins or ends a bond says what it comes to by that: the next number above what either home had that is odd for a beginning, or even for an end. It can be there without any bonds, and is even then: another home said that the two were partners once, and this world has lived through nothing of that. Missing while two never were partners." .
+
+life:visitHours a owl:ObjectProperty ;
+    rdfs:domain life:Relation ;
+    rdfs:range life:VisitHour ;
+    rdfs:comment "Of a caretaker: the hours of the day at which it has noticed them come, and how used it is to each. There is at most one for each hour." .
+
+life:VisitHour a owl:Class ;
+    rdfs:subClassOf life:Record ;
+    rdfs:comment "How used a creature is to somebody coming at one hour of the day." .
+
+life:hour a owl:DatatypeProperty ;
+    rdfs:domain life:VisitHour ;
+    rdfs:range xsd:integer ;
+    life:unit life:Count ; life:moreMeans "a later hour" ;
+    rdfs:comment "The hour of the day by local time, counted from midnight." .
+
+life:awaited a owl:DatatypeProperty ;
+    rdfs:domain life:VisitHour ;
+    rdfs:range xsd:double ;
+    life:unit life:Level ; life:moreMeans "they have come at that hour more often lately" ;
+    rdfs:comment "How used it was to that when they last came at it. It has faded since." .
 
 life:Bond a owl:Class ;
     rdfs:subClassOf life:Record ;
@@ -372,6 +403,35 @@ life:sightings a owl:ObjectProperty ;
     rdfs:domain life:Sightings ;
     rdfs:range life:Sighting ;
     rdfs:comment "Where it last noticed each thing, and everybody. Where somebody went is only there to be looked out to: nobody is found by it." .
+
+life:Familiarity a owl:Class ;
+    rdfs:subClassOf life:Component ;
+    life:ownedBy life:Creature ;
+    rdfs:comment "How well it knows whoever and whatever it has had to do with. That says nothing of whether it likes them." .
+
+life:familiarity a owl:ObjectProperty ;
+    life:storedAs "OwnEntity" ;
+    life:identifiedBy ( life:familiarWith ) ;
+    life:keepsAtMost life:acquaintancesKept ;
+    life:forgetsLowest ( life:known ) ;
+    rdfs:domain life:Familiarity ;
+    rdfs:range life:Acquaintance ;
+    rdfs:comment "One for each of them, and one for each kind and each action." .
+
+life:Acquaintance a owl:Class ;
+    rdfs:subClassOf life:Record ;
+    rdfs:comment "How well a creature knows one individual, kind or action." .
+
+life:familiarWith a owl:ObjectProperty ;
+    rdfs:domain life:Acquaintance ;
+    rdfs:range life:Cue ;
+    rdfs:comment "Who or what that is." .
+
+life:known a owl:DatatypeProperty ;
+    rdfs:domain life:Acquaintance ;
+    rdfs:range xsd:double ;
+    life:unit life:Level ; life:moreMeans "there is less to find out" ;
+    rdfs:comment "How well it knew it when it last had to do with it. That has faded since." .
 
 life:Weariness a owl:Class ;
     rdfs:subClassOf life:Component ;

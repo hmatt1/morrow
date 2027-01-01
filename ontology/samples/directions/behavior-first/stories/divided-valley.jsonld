@@ -32,7 +32,7 @@
       ]
     },
     {
-      "@id": "life:UpperLives", "@type": "Cohort", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0, "partOf": "life:Upper",
+      "@id": "life:UpperLives", "@type": "Cohort", "species": "life:Species_Morrow", "beganSecond": -86400, "hatchedSecond": 0, "partOf": "life:Upper",
       "lives": 21
     },
     {
@@ -40,7 +40,7 @@
       "chronicle": [{ "toldSecond": 1728000, "tellsOf": "Began", "withGroup": "life:Upper", "toldPlace": "life:Vale", "livesThen": 9 }]
     },
     {
-      "@id": "life:LowerLives", "@type": "Cohort", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0, "partOf": "life:Lower",
+      "@id": "life:LowerLives", "@type": "Cohort", "species": "life:Species_Morrow", "beganSecond": -86400, "hatchedSecond": 0, "partOf": "life:Lower",
       "lives": 9
     }
   ]

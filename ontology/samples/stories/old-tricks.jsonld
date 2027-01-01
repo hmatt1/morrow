@@ -3,8 +3,50 @@
   "@graph": [
     {
       "@id": "life:Story_OldTricks", "@type": "Story",
-      "tells": "Moss is old, and all its life it has rolled over head first whenever its owner raised a hand. Every day Pip, who is young, sees it do that and sees it praised. Its sibling Wren is always off in the thicket and never does. In some life Pip can do it better than Wren after two weeks, and is more drawn to do it when their owner raises a hand.",
+      "tells": "Nobody here goes hungry. Moss is old, and all its life it has rolled over head first whenever its owner raised a hand. Every day Pip, who is young, sees it do that and sees it praised. Its sibling Wren is always off in the thicket and never does. In some life Pip can do it better than Wren after two weeks, and is more drawn to do it when their owner raises a hand.",
       "repeats": [
+        {
+          "input": {
+            "inputId": "breakfast-for-moss", "second": 8236800, "sequence": 1,
+            "payload": { "action": "life:Action_SpoonFeed", "participants": { "doer": "life:Owner", "other": "life:Moss" } }
+          },
+          "everySeconds": 86400, "times": 14
+        },
+        {
+          "input": {
+            "inputId": "supper-for-moss", "second": 8276400, "sequence": 1,
+            "payload": { "action": "life:Action_SpoonFeed", "participants": { "doer": "life:Owner", "other": "life:Moss" } }
+          },
+          "everySeconds": 86400, "times": 14
+        },
+        {
+          "input": {
+            "inputId": "breakfast-for-pip", "second": 8236860, "sequence": 1,
+            "payload": { "action": "life:Action_SpoonFeed", "participants": { "doer": "life:Owner", "other": "life:Pip" } }
+          },
+          "everySeconds": 86400, "times": 14
+        },
+        {
+          "input": {
+            "inputId": "supper-for-pip", "second": 8276460, "sequence": 1,
+            "payload": { "action": "life:Action_SpoonFeed", "participants": { "doer": "life:Owner", "other": "life:Pip" } }
+          },
+          "everySeconds": 86400, "times": 14
+        },
+        {
+          "input": {
+            "inputId": "breakfast-for-wren", "second": 8236920, "sequence": 1,
+            "payload": { "action": "life:Action_SpoonFeed", "participants": { "doer": "life:Owner", "other": "life:Wren" } }
+          },
+          "everySeconds": 86400, "times": 14
+        },
+        {
+          "input": {
+            "inputId": "supper-for-wren", "second": 8276520, "sequence": 1,
+            "payload": { "action": "life:Action_SpoonFeed", "participants": { "doer": "life:Owner", "other": "life:Wren" } }
+          },
+          "everySeconds": 86400, "times": 14
+        },
         {
           "input": {
             "inputId": "owner-raises-a-hand", "second": 8258400, "sequence": 1,
@@ -14,7 +56,7 @@
         },
         {
           "input": {
-            "inputId": "owner-is-glad", "second": 8258430, "sequence": 1,
+            "inputId": "owner-is-glad", "second": 8258406, "sequence": 1,
             "payload": { "action": "life:Action_Praise", "participants": { "doer": "life:Owner", "other": "life:Moss" } }
           },
           "everySeconds": 86400, "times": 14
@@ -47,12 +89,12 @@
     { "@id": "life:Thicket", "@type": "Place", "placeKind": "life:PlaceKind_Thicket", "home": "life:Wilds" },
     { "@id": "life:Owner", "@type": "Caretaker", "whereabouts": { "inPlace": "life:Clearing" } },
     {
-      "@id": "life:Fern", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
+      "@id": "life:Fern", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": -86400, "hatchedSecond": 0,
       "whereabouts": { "inPlace": "life:Thicket" }, "key": "alder/1/5"
     },
     { "@id": "life:Bramble", "@type": "Outsider", "key": "birch/1/5", "geneticOrigin": "birch/1/5", "descent": { "foundedIn": "birch" } },
     {
-      "@id": "life:Moss", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
+      "@id": "life:Moss", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": -86400, "hatchedSecond": 0,
       "whereabouts": { "inPlace": "life:Clearing" }, "key": "alder/1/6", "traitLevels": { "life:Trait_Tumbling": 0.9 },
       "impressions": {
         "cue": "life:Action_Tumble", "dimension": "life:Dimension_Praised", "how": "Lived", "asPartner": false, "sign": "life:Action_RaiseHand",

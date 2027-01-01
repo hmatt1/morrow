@@ -1,0 +1,29 @@
+{
+  "@graph": [
+    {
+      "@id": "life:Story_Goodbye", "@type": "Story",
+      "tells": "Fern is very old and lives in the Giant wood. Its player has seen for days that the end is near. This is only how a recorded life begins: what comes of it is for that to show."
+    },
+    {
+      "@id": "life:ThisWorld", "@type": "World", "lastBoundary": 14320800, "createdAt": 1767225600,
+      "passages": [
+        { "passageKind": "life:PassageKind_Path", "onePlace": "life:Glade", "otherPlace": "life:FernHall", "openness": 1 },
+        { "passageKind": "life:PassageKind_Path", "onePlace": "life:Glade", "otherPlace": "life:RootArch", "openness": 1 },
+        { "passageKind": "life:PassageKind_Path", "onePlace": "life:FernHall", "otherPlace": "life:Rill", "openness": 1 },
+        { "passageKind": "life:PassageKind_Path", "onePlace": "life:RootArch", "otherPlace": "life:Rill", "openness": 1 },
+        { "passageKind": "life:PassageKind_Burrow", "onePlace": "life:RootArch", "otherPlace": "life:UnderRoots", "openness": 1 }
+      ]
+    },
+    { "@id": "life:Wood", "@type": "Home", "homeKind": "life:HomeKind_Wood" },
+    { "@id": "life:Glade", "@type": "Place", "placeKind": "life:PlaceKind_Glade", "home": "life:Wood" },
+    { "@id": "life:FernHall", "@type": "Place", "placeKind": "life:PlaceKind_FernHall", "home": "life:Wood" },
+    { "@id": "life:RootArch", "@type": "Place", "placeKind": "life:PlaceKind_RootArch", "home": "life:Wood" },
+    { "@id": "life:Rill", "@type": "Place", "placeKind": "life:PlaceKind_Rill", "home": "life:Wood" },
+    { "@id": "life:UnderRoots", "@type": "Place", "placeKind": "life:PlaceKind_UnderRoots", "home": "life:Wood" },
+    { "@id": "life:Owner", "@type": "Caretaker", "whereabouts": { "inPlace": "life:UnderRoots" } },
+    {
+      "@id": "life:Fern", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": -86400, "hatchedSecond": 0, "petName": "Fern",
+      "whereabouts": { "inPlace": "life:UnderRoots" }, "nearSecond": 12960000, "nearSeenSecond": 13000000, "stateLevels": { "life:State_Tiredness": 0.6 }
+    }
+  ]
+}

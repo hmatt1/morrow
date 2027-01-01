@@ -28,6 +28,13 @@ from morrow_ontology.model import LIFE, Entry, Ontology, Reader, load, parse_jso
 from morrow_ontology.population import shown
 
 
+def country_drawn(o: Ontology, u: float) -> tuple[str, str]:
+    """In which kind of home an egg is found, and in which kind of place there (section 11, An egg in the grass)."""
+    found = sorted(home.name for home in o.all("HomeKindDefinition") if home["eggLiesIn"])
+    kind = found[int(u * len(found))]
+    return kind, o.entry(kind)["eggLiesIn"]
+
+
 def line_drawn(o: Ontology, species: str, home_kind: str, u: float) -> str | None:
     """Which line a founder comes of (section 7, Lines)."""
     found = [line.name for line in o.all("LineDefinition") if line["ofSpecies"] == species and line["foundIn"] == home_kind]

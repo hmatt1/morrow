@@ -10,7 +10,7 @@
     { "@id": "life:SnowCountry", "@type": "Home", "homeKind": "life:HomeKind_Snow", "key": "alder/1/2" },
     { "@id": "life:Snowfield", "@type": "Place", "placeKind": "life:PlaceKind_Snowfield", "home": "life:SnowCountry" },
     {
-      "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
+      "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": -86400, "hatchedSecond": 0,
       "whereabouts": { "inPlace": "life:Snowfield" }, "key": "alder/1/5"
     },
     { "@id": "life:Bramble", "@type": "Outsider", "key": "birch/1/5", "geneticOrigin": "birch/1/5", "descent": { "foundedIn": "birch" } },

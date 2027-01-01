@@ -40,11 +40,11 @@
     { "@id": "life:Hall", "@type": "Place", "placeKind": "life:PlaceKind_Room", "home": "life:Cottage" },
     { "@id": "life:Stove", "@type": "Thing", "thingKind": "life:ThingKind_Stove", "whereabouts": { "inPlace": "life:PipsRoom" } },
     {
-      "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
+      "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": -86400, "hatchedSecond": 0,
       "whereabouts": { "inPlace": "life:PipsRoom" }, "stateLevels": { "life:State_Warmth": 0.3, "life:State_Stress": 0.6 }
     },
     {
-      "@id": "life:Moss", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
+      "@id": "life:Moss", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": -86400, "hatchedSecond": 0,
       "whereabouts": { "inPlace": "life:MosssRoom" }, "stateLevels": { "life:State_Warmth": 0.3, "life:State_Stress": 0.6 }
     }
   ]

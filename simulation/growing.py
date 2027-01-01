@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Any
 
 from .book import Book, Entry
@@ -16,28 +17,37 @@ SETS = {"First": "firstSet", "Second": "secondSet"}
 # ---- What is inherited ----
 
 
-def founders_genome(species: Entry, draw: Any) -> dict[str, Any]:
-    """Two sets, each drawn by itself (section 7, Founders). `draw` gives a number for whatever it is asked for."""
+def line_of(rules: Rules, species: Entry, home_kind: str, chance: Callable[[str], float]) -> Entry | None:
+    """The line a founder comes of: one of those of its species that are found in such a home, each as likely as another.
+    Section 7, Lines."""
+    lines = [e for e in rules.book.all("LineDefinition") if e["ofSpecies"] == species["@name"] and e["foundIn"] == home_kind]
+    return lines[int(chance("line") * len(lines))] if lines else None
+
+
+def founders_genome(species: Entry, draw: Any, line: Entry | None = None) -> dict[str, Any]:
+    """Two sets, each drawn by itself (section 7, Founders). `draw` gives a number for whatever it is asked for. What a line gives takes the
+    place of the same block of its species, whole."""
 
     def level(given: Entry, *about: str) -> float:
         return clamp(given["founderMean"] + given["founderSpread"] * triangle(draw(*about)))
 
+    founds = {block["block"]: block for one in (species, line) if one for block in one["foundsWith"]}
     genome = {}
     for which in SETS.values():
         blocks = []
-        for block in sorted(species["foundsWith"], key=lambda b: b["block"]):
-            name = block["block"]
+        for name, block in sorted(founds.items()):
             alleles = [
                 {"address": a["address"], "gene": a["gene"], "level": level(a, which, name, a["address"], a["gene"])}
                 for a in sorted(block["foundsAlleles"], key=lambda a: a["address"])
             ]
             sprouts = [
                 {
-                    **{k: s[k] for k in ("address", "onRegion", "onSprout", "along", "around", "leaning", "turned", "mirrored")},
+                    **{k: s[k] for k in ("address", "onRegion", "onSprout", "along", "around", "leaning", "turned", "rolled", "mirrored")},
                     "inheritedLevels": {
                         one["quality"]: level(one, which, name, s["address"], one["quality"])
                         for one in sorted(s["foundsLevels"], key=lambda one: one["quality"])
                     },
+                    "startsAt": {one["quality"]: one["startingLevel"] for one in s["foundsLevels"] if one["startingLevel"] is not None},
                 }
                 for s in sorted(block["foundsSprouts"], key=lambda s: s["address"])
             ]
@@ -70,6 +80,7 @@ def halfway(book: Book, one: dict[str, Any], other: dict[str, Any]) -> dict[str,
         "leaning": between(one["leaning"], other["leaning"], False),
         "turned": between(one["turned"], other["turned"], True),
         "inheritedLevels": levels,
+        "startsAt": {**(other.get("startsAt") or {}), **(one.get("startsAt") or {})},
     }
 
 
@@ -138,14 +149,14 @@ def begun_body(rules: Rules, species: Entry, genome: dict[str, Any], origin: str
             count += 2 if twice else 1
             if count > species["bodyLimits"]["mostParts"]:
                 break
-        levels = sprout["inheritedLevels"]
+        levels, starts = sprout["inheritedLevels"], sprout.get("startsAt") or NOTHING
         for side in ("Original", "Mirrored") if twice else ("Middle",):
             body[block, address, side] = {
                 "block": block,
                 "address": address,
                 "onSide": side,
-                **{k: sprout.get(k) for k in ("onRegion", "onSprout", "along", "around", "leaning", "turned")},
-                "measures": {q: book[q]["startingLevel"] for q in sorted(levels) if rules.sort[q] == "Channel"},
+                **{k: sprout.get(k) for k in ("onRegion", "onSprout", "along", "around", "leaning", "turned", "rolled")},
+                "measures": {q: starts.get(q, book[q]["startingLevel"]) for q in sorted(levels) if rules.sort[q] == "Channel"},
                 "evidence": {q: levels[q] * book[q]["leaningCounts"] for q in sorted(levels) if rules.sort[q] == "Direction"},
             }
     # What parts start with is shared out like any growth, from nothing.
@@ -214,17 +225,48 @@ def starting(h: Handle, rules: Rules, second: int) -> None:
     if genome.get("firstSet") is None:
         if not is_founder:
             raise NotImplementedError("a child's genome comes from its pairing, and pairings aren't built yet")
-        genome = founders_genome(species, lambda *about: h.chance(me, "founder", *about))
+        home = t["HomeKind"][t["PartOfHome"][h.place_of(me)]]
+        line = line_of(rules, species, home, lambda what: h.chance(me, what))
+        genome = founders_genome(species, lambda *about: h.chance(me, "founder", *about), line)
         h.write("Genome", me, genome)
-    hatched = is_founder or not species["hatchesWhen"]
-    if hatched and t["Hatching"][me]["hatchedSecond"] is None:
+    since = t["Hatching"][me]["hatchedSecond"]
+    if since is None and not species["hatchesWhen"]:
+        since = second
         day = date_of(local_day(h.singleton("Origin"), h.singleton("Clock")["localOffset"], second)).isoformat()
         h.write("Hatching", me, {"hatchedSecond": second, "localDay": day})
-    h.write("StateLevels", me, starting_states(rules.book, species, "Hatched" if hatched else "Egg"))
+    # How long a founder's egg had lain there by itself when it was found, or until it hatched.
+    lain = (second if since is None else since) - t["Beginning"][me] if is_founder else 0
+    states = starting_states(rules.book, species, "Egg" if since is None else "Hatched")
+    h.write("StateLevels", me, after_lying(rules, states, lain) if since is None else states)
     h.write("TraitLevels", me, starting_traits(rules.book, species))
     scaffolds, body = begun_body(rules, species, genome, origin)
+    if lain and body:
+        body = body_after_lying(rules, genome, scaffolds["scaffolds"], body, lain)
     h.write("Scaffolds", me, scaffolds)
     h.write("Body", me, body)
+
+
+def after_lying(rules: Rules, levels: dict[str, float], seconds: int) -> dict[str, float]:
+    """The states of an egg that has lain there by itself: one single step in which nothing pushed (section 7, Eggs)."""
+    states = rules.states
+    return {
+        name: clamp(move(x, states[name].rest, states[name].half, 0.0, seconds, states[name].step(seconds)[0]))
+        for name, x in levels.items()
+    }
+
+
+def body_after_lying(
+    rules: Rules, genome: dict[str, Any], scaffolds: dict[str, Any], body: dict[PartKey, dict[str, Any]], seconds: int
+) -> dict[PartKey, dict[str, Any]]:
+    """And its body after that step. Only what develops from the beginning on can have moved: nothing has hatched yet."""
+    book, goals = rules.book, sprouts_of(rules.book, genome, scaffolds)
+    growing = [(key, channels_of(book, part, goals[key[0]][key[1]]["inheritedLevels"]), False) for key, part in body.items()]
+
+    def open_for(quality: str) -> float:
+        window = book[book[quality]["developsDuring"]]
+        return rules.plasticity(window, seconds / 2.0) if window["countsFrom"] == "Beginning" else 0.0
+
+    return grown_parts(rules, body, growing, lambda key, quality: 0.0, open_for, seconds)
 
 
 # ---- Development ----
@@ -275,6 +317,11 @@ def grown_traits(rules: Rules, look: Look, me: int, found: Pushes, seconds: int)
     return after
 
 
+def channels_of(book: Book, part: dict[str, Any], levels: dict[str, float]) -> list[tuple[str, float, float, bool]]:
+    """Each channel of a part with what it grows toward, its half-life in seconds and whether it goes round."""
+    return [(c, levels[c], book[c]["halfLifeHours"] * HOUR, goes_round(book, c)) for c in part["measures"]]
+
+
 def still_growing(look: Look, me: int) -> list[tuple[PartKey, list[tuple[str, float, float, bool]], bool]]:
     """What in a body can still change: of each part its channels that aren't settled, each with what it grows toward, how fast, and whether
     it goes round, and whether the part is still to go some way. It stays so until something more is settled."""
@@ -286,10 +333,7 @@ def still_growing(look: Look, me: int) -> list[tuple[PartKey, list[tuple[str, fl
     goals = sprouts_of(book, look.t["Genome"][me], look.t["Scaffolds"][me]["scaffolds"])
     found = []
     for key, part in body.items():
-        levels = goals[key[0]][key[1]]["inheritedLevels"]
-        channels = [
-            (c, levels[c], book[c]["halfLifeHours"] * HOUR, goes_round(book, c)) for c in part["measures"] if (*key, c) not in settled
-        ]
+        channels = [one for one in channels_of(book, part, goals[key[0]][key[1]]["inheritedLevels"]) if (*key, one[0]) not in settled]
         undecided = bool(part["evidence"]) and key not in went
         if channels or undecided:
             found.append((key, channels, undecided))
@@ -302,7 +346,6 @@ def grown_body(rules: Rules, look: Look, me: int, found: Pushes, seconds: int) -
     book, body, committed = rules.book, look.t["Body"][me], look.t["CommittedBody"][me]
     growing = still_growing(look, me)
     opens: dict[str, float] = {}
-    lefts: dict[tuple[float, float], float] = {}
 
     def force_on(key: PartKey, quality: str) -> float:
         force = 0.0
@@ -317,6 +360,20 @@ def grown_body(rules: Rules, look: Look, me: int, found: Pushes, seconds: int) -
             opens[window] = openness(rules, look, me, window, seconds)
         return opens[window]
 
+    return grown_parts(rules, body, growing, force_on, open_for, seconds)
+
+
+def grown_parts(
+    rules: Rules,
+    body: dict[PartKey, dict[str, Any]],
+    growing: list[tuple[PartKey, list[tuple[str, float, float, bool]], bool]],
+    force_on: Callable[[PartKey, str], float],
+    open_for: Callable[[str], float],
+    seconds: int,
+) -> dict[PartKey, dict[str, Any]]:
+    """Every part of a body after a step, by how hard something pushes each of its qualities and how open that is."""
+    book = rules.book
+    lefts: dict[tuple[float, float], float] = {}
     changes: dict[PartKey, dict[str, float]] = {}
     evidence: dict[PartKey, dict[str, float]] = {}
     for key, channels, undecided in growing:
@@ -364,7 +421,14 @@ def grown_body(rules: Rules, look: Look, me: int, found: Pushes, seconds: int) -
 def committing(h: Handle, rules: Rules, start: int, end: int) -> None:
     look, me, book = Look(rules, h, end), h.me, rules.book
     begins = {since: look.age_start(me, since) for since in ("Beginning", "Hatching")}
-    if not any(began is not None and start - began < age <= end - began for since, began in begins.items() for age in rules.settles[since]):
+    # A founder's egg had lain there before anybody found it. What closed in that time closes now, in the first step there is of it.
+    lain = seconds_in(book[h.t["CreatureKind"][me]]["foundAtDay"]) if "foundedIn" in (h.t["Lineage"][me].get("descent") or NOTHING) else 0
+    before = {
+        since: -1 if lain and since == "Beginning" and start - began == lain else start - began
+        for since, began in begins.items()
+        if began is not None
+    }
+    if not any(passed < age <= end - begins[since] for since, passed in before.items() for age in rules.settles[since]):
         return
 
     def closed(window: str, by: int) -> bool:

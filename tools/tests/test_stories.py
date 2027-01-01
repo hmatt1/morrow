@@ -492,9 +492,6 @@ LIVES = {
         "Pip: A pet dies only of an ailment its player was warned of, or of old age. So its death says in diedOf which ailment it was, or",
         "PetsDieOfAilmentsRule",
     ),
-    "an egg of nobody": Case(
-        telling("blanket", lambda told: told["Pip"].pop("hatchedSecond")), "Pip is an egg, so it needs a descent with its two parents"
-    ),
     "an egg with a mood": Case(egg(stateLevels={"life:State_Stress": 0.5}), "gives it State_Stress, which no Egg has"),
     "hatching before it began": Case(
         telling("blanket", lambda told: told["Pip"].update(beganSecond=50, hatchedSecond=40)), "Pip hatched before it began"
@@ -528,15 +525,6 @@ LIVES = {
     "putting somebody from elsewhere in the room": Case(
         telling("blanket", lambda told: friend(told, whereabouts={"inPlace": "life:Clearing"})),
         "Bramble.whereabouts is nothing a Outsider has",
-    ),
-    "a founder who comes late": Case(
-        telling(
-            "touch",
-            lambda told: told["Story"]["inputs"][0].update(
-                payload={"founds": "life:Species_Morrow", "location": {"inPlace": "life:Clearing"}}
-            ),
-        ),
-        "founds somebody at 172860, but founders begin only in a world's first second",
     ),
     "a pet that is fond of itself": Case(
         telling("blanket", knows("Pip")), "Pip.impressions has one of Pip, but nobody ever learns anything about themselves"
@@ -806,7 +794,7 @@ def test_every_story_the_rules_were_made_for_is_told() -> None:
     names |= {"Friend", "Stranger", "OneSided", "LostConnection", "RestoredPhone", "Twins", "TwoEggs", "Wing", "Stove", "Door"}
     names |= {"Siblings", "SecondPair", "FirstWinter", "SameFear", "NoEars", "SharedBall", "Faces", "WellFed", "Rain"}
     names |= {"RaisedHand", "OldTricks", "LeftAlone", "Promise", "Race", "RaceWithAFriend", "Birthday", "Midwinter", "LongLife", "EyedEars"}
-    names |= {"HighWater", "Lanterns", "Giant", "OneDayFlowers", "Called"}
+    names |= {"HighWater", "Lanterns", "Giant", "OneDayFlowers", "Called", "EggInTheGrass"}
     assert {f"Story_{name}" for name in names} == {story.name for story in told}
 
 

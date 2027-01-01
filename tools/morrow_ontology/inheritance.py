@@ -20,6 +20,12 @@ from .structure import at
 # Sums of shares are never quite exact.
 NEARLY = 1e-9
 
+# What makes a face in whoever has just hatched, by what the artist measured on those one falls for. With these widths the app draws an eye
+# with a third to nearly half of its head's radius: smaller ones are beads, larger ones goggles. Further up, or nearer to its sides, they
+# aren't what one sees first. Whoever has none begins with a mouth from cheek to cheek. Nothing else there is larger than a nub.
+SEES, EYE_WIDTHS, BROAD_SMILE, NUB = 0.5, (0.45, 0.7), 0.8, 0.2
+PAIR_ALONG, PAIR_AROUND, MIDDLE_ALONG = (0.4, 0.9), (0.12, 0.14), (0.9, 1.0)
+
 # How sprouts are written, in a species and in a saved genome.
 SPROUTS = {"FoundingBlock": ("foundsAlleles", "foundsSprouts", "foundsLevels"), "Block": ("alleles", "sprouts", "inheritedLevels")}
 
@@ -189,6 +195,53 @@ def check_founders(o: Ontology) -> list[str]:
             problems += [f"{at(o, sort.name)} {problem}" for problem in misfits(o, species, blocks)]
         problems += [at(o, problem) for problem in other_meanings(own, meant)]
     return problems + bodies_apart(o)
+
+
+def check_newborns_have_a_face(o: Ontology) -> list[str]:
+    """Somebody holds an egg, and looks at who comes out of it: there are large eyes, or a broad smile, with nothing before them. Blocks are
+    passed on apart. So all sorts have that in one and the same block, or two of them could have a grandchild without any."""
+    hatch = [(sort, blocks) for sort, species, blocks in sorts_of_founder(o) if species["hatchesWhen"] and blocks]
+    names = sorted({block["block"] for _, blocks in hatch for block in blocks})
+    wrong = {name: [f"{at(o, sort.name)} {problem}" for sort, blocks in hatch for problem in faceless(o, name, blocks)] for name in names}
+    return min(wrong.values(), key=len, default=[])
+
+
+def faceless(o: Ontology, name: str, blocks: tuple[Entry, ...]) -> Iterator[str]:
+    """Why one sees no face in whoever has just hatched with what founders carry in this block."""
+    sprouts = [sprout for block in blocks if block["block"] == name for sprout in block["foundsSprouts"] if not is_core(sprout)]
+    born = [(sprout, at_birth(o, sprout)) for sprout in sprouts]
+    (least, most), eyes = EYE_WIDTHS, [(sprout, now) for sprout, now in born if now.get("Seeing", 0) >= SEES]
+    if not any(looks_at_you(sprout) and now.get("Width", 0) >= least for sprout, now in eyes) and not any(
+        "Opening" in now and now.get("Width", 0) >= BROAD_SMILE for _, now in born
+    ):
+        yield (
+            f"hatches without a face in {name}: no eye in the middle of its head begins with a Width of {least} and a Seeing of {SEES}, "
+            f"and no mouth with a Width of {BROAD_SMILE}"
+        )
+    for sprout, now in eyes:
+        if now.get("Width", 0) > most:
+            yield f"hatches with goggles: {sprout['address']} begins with a Width of {now['Width']}, and {most} is the most for an eye"
+    for sprout, now in born:
+        if not now.keys() & {"Seeing", "Opening"} and (size := max(now.get("Length", 0), now.get("Width", 0))) > NUB:
+            yield f"hatches with {sprout['address']} before its face: that begins at {size}, and only eyes and mouths begin above {NUB}"
+
+
+def looks_at_you(eye: Entry) -> bool:
+    """Whether an eye sits where one finds it at once: one of a pair, or a single one in the middle."""
+    if eye["onRegion"] is None:
+        return False
+    along, around = PAIR_ALONG if eye["mirrored"] else MIDDLE_ALONG, PAIR_AROUND if eye["mirrored"] else (0.0, 0.0)
+    return along[0] <= eye["along"] <= along[1] and around[0] <= abs(shorter_way(0.0, eye["around"])) <= around[1]
+
+
+def at_birth(o: Ontology, sprout: Entry) -> dict[str, float]:
+    """What a part measures as it hatches, by what is measured: nothing that grows afterwards has begun to."""
+    channels = [(o.entry(level["quality"]), level["startingLevel"]) for level in sprout["foundsLevels"]]
+    return {
+        channel["primitive"]: channel["startingLevel"] if own is None else own
+        for channel, own in channels
+        if channel.cls.name == "GrowthChannelDefinition"
+    }
 
 
 def bodies_apart(o: Ontology) -> list[str]:

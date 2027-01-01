@@ -4,6 +4,9 @@
     "about": {
       "@type": "life:Role"
     },
+    "acquaintancesKept": {
+      "@type": "xsd:integer"
+    },
     "action": {
       "@type": "@id"
     },
@@ -105,6 +108,9 @@
     },
     "atSecond": {
       "@type": "xsd:integer"
+    },
+    "awaited": {
+      "@type": "xsd:double"
     },
     "awayUntil": {
       "@type": "xsd:integer"
@@ -208,6 +214,12 @@
     "callsUp": {
       "@type": "@id"
     },
+    "cameOfIt": {
+      "@type": "xsd:boolean"
+    },
+    "cameSecond": {
+      "@type": "xsd:integer"
+    },
     "caredFor": {
       "@type": "@id"
     },
@@ -259,11 +271,17 @@
     "combining": {
       "@type": "life:Combining"
     },
+    "comes": {
+      "@type": "@id"
+    },
     "comesOn": {
       "@type": "@id"
     },
     "comesTo": {
       "@type": "@id"
+    },
+    "comingLastsSeconds": {
+      "@type": "xsd:integer"
     },
     "committedDirections": {
       "@type": "@id"
@@ -279,6 +297,9 @@
     },
     "commonRules": {
       "@type": "xsd:integer"
+    },
+    "contentForHours": {
+      "@type": "xsd:double"
     },
     "contest": {
       "@type": "@id"
@@ -427,6 +448,9 @@
     "effortScaledBy": {
       "@type": "@id"
     },
+    "eggLiesIn": {
+      "@type": "@id"
+    },
     "emergencies": {
       "@type": "@id"
     },
@@ -508,6 +532,12 @@
     "fadesHalfLifeDays": {
       "@type": "xsd:double"
     },
+    "familiarWith": {
+      "@type": "@id"
+    },
+    "familiarity": {
+      "@type": "@id"
+    },
     "fatalAfterHours": {
       "@type": "xsd:double"
     },
@@ -552,6 +582,9 @@
     },
     "followsOne": {
       "@type": "@id"
+    },
+    "foundAtDay": {
+      "@type": "xsd:double"
     },
     "foundIn": {
       "@type": "@id"
@@ -607,6 +640,9 @@
     "gesture": {
       "@type": "life:Gesture"
     },
+    "goes": {
+      "@type": "@id"
+    },
     "goesTo": {
       "@type": "life:Destination"
     },
@@ -642,6 +678,9 @@
     },
     "guest": {
       "@type": "@id"
+    },
+    "halfKnownAfterHours": {
+      "@type": "xsd:double"
     },
     "halfLifeHours": {
       "@type": "xsd:double"
@@ -703,6 +742,9 @@
     "hopes": {
       "@type": "@id"
     },
+    "hour": {
+      "@type": "xsd:integer"
+    },
     "hours": {
       "@type": "xsd:double"
     },
@@ -741,6 +783,9 @@
     },
     "inSomeWorld": {
       "@type": "@id"
+    },
+    "inVain": {
+      "@type": "xsd:double"
     },
     "inclinationTo": {
       "@type": "@id"
@@ -800,6 +845,12 @@
       "@type": "@id"
     },
     "kindShare": {
+      "@type": "xsd:double"
+    },
+    "kindsKnownShare": {
+      "@type": "xsd:double"
+    },
+    "known": {
       "@type": "xsd:double"
     },
     "knownSince": {
@@ -1004,6 +1055,9 @@
     "needsAffordance": {
       "@type": "@id"
     },
+    "newAgainHalfLifeDays": {
+      "@type": "xsd:double"
+    },
     "newPolicy": {
       "@type": "@id"
     },
@@ -1012,6 +1066,9 @@
     },
     "newcomer": {
       "@type": "@id"
+    },
+    "newness": {
+      "@type": "life:Role"
     },
     "nextSerial": {
       "@type": "xsd:integer"
@@ -1168,6 +1225,9 @@
     },
     "payload": {
       "@type": "@id"
+    },
+    "paysOffWithinSeconds": {
+      "@type": "xsd:integer"
     },
     "peaksAt": {
       "@type": "xsd:double"
@@ -1520,6 +1580,9 @@
     "stops": {
       "@type": "@id"
     },
+    "stopsFirst": {
+      "@type": "xsd:boolean"
+    },
     "strength": {
       "@type": "xsd:double"
     },
@@ -1634,6 +1697,15 @@
     "visible": {
       "@type": "xsd:boolean"
     },
+    "visitHalfLifeDays": {
+      "@type": "xsd:double"
+    },
+    "visitHours": {
+      "@type": "@id"
+    },
+    "visitStep": {
+      "@type": "xsd:double"
+    },
     "visits": {
       "@type": "@id"
     },
@@ -1645,6 +1717,9 @@
     },
     "warningSign": {
       "@type": "@id"
+    },
+    "watchedKnownShare": {
+      "@type": "xsd:double"
     },
     "watchingScaledBy": {
       "@type": "@id"

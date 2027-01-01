@@ -356,7 +356,18 @@ HONEST = {
     ),
     "a game in which nobody is ever missed": lambda c: (
         [(c.root / "ontology/samples/stories" / f"{file}.jsonld").unlink() for file in ("left-alone", "long-life")],
-        c.remove("Reading_Missing", "Influence_MissingOnLonging", "Action_RunToMeet", "Dimension_Constant", "State_Reassurance"),
+        c.remove(
+            "Reading_Missing",
+            "Influence_MissingOnLonging",
+            "Influence_ReunionOnDelight",
+            "Action_LookOut",
+            "Drive_Company",
+            "Reading_Awaited",
+            "Action_RunToMeet",
+            "Action_GreetGuest",
+            "Dimension_Constant",
+            "State_Reassurance",
+        ),
         c.remove(
             *(f"Influence_{name}OnReassurance" for name in ("Reunion", "Company")),
             "Influence_ReassuranceOnSulking",
@@ -391,10 +402,21 @@ def test_what_missing_somebody_pushes_teaches_nothing_to_what_it_rests_on() -> N
 
 
 def test_nobody_is_left_by_closing_the_app() -> None:
-    """Nothing that is saved of two, or worked out from it, has a field that could tell whether the app was open."""
+    """What is saved of two says when they came, and never for how long the app was open or that it was closed."""
     o = real()
     fields = {f.name for name in ("Relation", "Bond", "BetweenTwo") for f in o.classes[name].fields.values()}
-    of_two = {"withWhom", "metSecond", "localDay", "togetherSecond", "apartSecond", "bonds", "bondTurns", "startSecond", "endedSecond"}
+    of_two = {
+        "withWhom",
+        "metSecond",
+        "localDay",
+        "togetherSecond",
+        "apartSecond",
+        "bonds",
+        "bondTurns",
+        "startSecond",
+        "endedSecond",
+        "visitHours",
+    }
     assert fields == {*of_two, "tie", "caredFor", "easesHalfLifeDays"}
 
 

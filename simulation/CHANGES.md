@@ -1,0 +1,134 @@
+# What has changed since the first simulation (69c29e3)
+
+Newest first. Each entry says what changes in the rules (`docs/SIMULATION.md` is the specification, and has all of it), in the data (read from the
+ontology, so nothing to do but read it) and in the code. Where nothing is said of code, none changed. The golden lives are for the newest entry.
+
+## 4. An egg in the grass (January 1, joined with main at 2739cd7)
+
+Sections 7 (Eggs) and 11 (An egg in the grass) say all of it. Here is how it is built, and what they leave to be chosen.
+
+**Receiving**
+
+- **`Found`** has only `founds`. It does nothing while anybody lives there whose `Pethood` isn't false, an egg included. Else: the kinds of home with `eggLiesIn`, by name; u drawn for (System_Receiving, second, world, `country`); the one at floor(u x n). The home of that
+  kind with the lowest id, or one that opens as by EstablishHome (home, places by kind, passages). In it the place of the kind `eggLiesIn` with the lowest id; a home that hasn't got one any more brings nothing. Then the egg gets the next id. If the home doesn't let it in, it is forgotten
+  as before. (`receiving.Found`, `begin_founder`)
+- `beganSecond` is the second minus `foundAtDay` in seconds (the nearest whole one), so it can be negative. `Hatching` stays empty. It is possible at any second, no longer only in the first.
+
+**Starting**
+
+- A founder is an egg like anybody, unless its species has nothing in `hatchesWhen` or `Hatching` is there already (stories, and worlds that are set up). Until now every founder had hatched.
+- **What a day by itself would have brought,** with d the seconds from `beganSecond` to now, for a founder alone:
+  - an egg's states: one step of d seconds of Physiology with no push. Who has hatched already has its states as they begin;
+  - the body: one step of d seconds of Development with no push, sharing (section 7, What competes) and going round included. A window that counts from Hatching is shut; one from Beginning is as open as at the age d / 2. For who has hatched already d goes from `beganSecond` to
+    `hatchedSecond`. Traits stay as they begin. (`growing.after_lying`, `body_after_lying`)
+
+**Committing**
+
+- In a founder's first step, which is the one that starts `foundAtDay` after it began, a window of Beginning that closed at any age up to then closes as well. In the samples there is none.
+
+**Hatching** is as it was: `hatchesWhen` is looked at at the end of a step with the exposures of that step, so `Signal_BodyHeat` counts while somebody is there. What is done with the egg is Interrupted at the same boundary, because its Other is no Egg any more.
+
+**Golden lives** have a new field `begins`. It is a save when the world was set up as those of stories are, and then the inputs go on from there; it is null when a world begins with nothing but its inputs, as in `egg-in-the-grass`. The moments are counted from the last boundary of `begins`. New are `egg-in-the-grass` (found,
+held, hatched) and `goodbye-and-another-egg` (somebody very old dies, and three days later there is an egg in another country).
+
+**For the app.** Ask `Found` in second 0, read where the egg lies, and bring somebody there in the next second. Whoever wants to hold it asks `Action_WarmEgg` and stops as it hatches, or lets it run: it ends by itself.
+
+## 3. Ten countries (January 1, joined with main at 109a0ac)
+
+**Every list is read in the export's order** (main's `put_in_order`, which Python's book goes through as well). So `orders.json` can go, and every golden life is new.
+
+**Receiving**
+
+- **Turned away.** Whoever is founded in a home that won't have them is forgotten: no entity and no component is left, and their id is never given again. (`world.forget`)
+- **Letting go holds.** `Intent` has a new field `stopsFirst`. An Act (no emergency) that replaces an intent without an action, or one that has `stopsFirst`, in `CurrentIntent` gets it. (`receiving.Act`)
+
+**Starting**
+
+- **Lines.** As section 7 has it: the lines of its species found in the kind of its home, by name; with n of them the one at floor(u x n), u drawn for (System_Starting, second, creature, `line`). No draw
+  without any. What the line has in `foundsWith` takes the place of the same block. The draws for the genome are as they were. (`growing.line_of`, `founders_genome`)
+
+**Resolving**
+
+- As an intent with `stopsFirst` is settled, what its agent is doing is stopped first, before it is looked at whether the new one can begin.
+- A caretaker who isn't in the place of whoever or whatever an activity involves has let go: Completed after `shortestSeconds`, else Interrupted. It was always Interrupted. (`acting.verdict`)
+- **Withheld counts for whoever is near,** as the export says: for the Other, and for every living creature but the doer in the place where it is done (that of the Other, or else the Place, or else the doer's).
+  Failed if it is to begin, Interrupted if it goes on, for a creature's actions as well. (`acting.worsens`)
+- **A way that isn't there** (`onlyWhen` of its kind) counts as shut. The cycles are worked out from the clock at the second it is, and not read from exposures, which are those of the step before. (`rules.is_there`, `cycles`)
+- After-effects begin by the ids of their receivers, for a contest as well, and no longer by rank or with the Other first. This is what section 6, "What is made first", says. All else in it is as the code did it.
+- What is used up at Start is taken out of the world in the same second: what is gone is looked for once more after the intents.
+
+**Surrounding**
+
+- **Climates.** After what the kind of a place gives, what the kind of its home gives, with the same Self, roles and source. The `emitter` is the home's kind. Of one signal the higher level stays, and of two alike the first, which is the place's.
+  What is given Next goes only through ways that are there.
+- **`everyHours`:** q = (createdAt + t + localOffset) / (3600 x everyHours), and the share is q - floor(q).
+
+**Deciding**
+
+- Who wants a partner sees whether the other has one already (`sees` Relations), and doesn't ask.
+
+**Learning**
+
+- **For how long something can be what came of an answer:** the `paysOffWithinSeconds` of its sign, if it has one, instead of the delay's `hours` x 3600 (x the delay's `scaledBy`, either way). It counts where traces are credited, where they close, and for the boundary
+  at which they do. `Action_Call` has 120, a raised hand none. (`rules.pays_off`, `learning.back`, `stepper.due_of`)
+- Nobody gets weary of a happening they are the doer of, such as a birthday. `Weariness` has actions only.
+
+**Data.** Warmth, lights and clouds calm by how upset it is, as cover does. Gusts, the giant and the sky draw less and last longer. Loneliness shows a little sooner. `Action_Call` pays off within two minutes.
+
+**For the app.** Being there idle is the caretaker's action that involves nobody and that no kind of home names in `callsUp`. In this ontology it is no longer the only one that involves nobody.
+
+**Stories.** An inclination with a sign is looked at as if that had just been given, so what the sign gives its Other reaches it (`Action_Call` gives `Signal_BeingCalled`). Numbers of a story are doubles wherever the schema says double. "high-water" begins ten minutes later, when
+the bar has gone under.
+
+**What `app/Life/FINDINGS.md` found:** A1 (sightings after a save) was settled by entry 2, where sightings go by (thing, somebody) everywhere, and has a test now. A2, A3, A5 and A8 are in this entry. A4 (`rolled`, and where a sprout starts) and A6 (words for rain) came with entry 2.
+A7: the golden lives are new.
+
+## 2. Alive: the ten decisions (January 1)
+
+In the order in which a step goes through them. Names in brackets are where it is in the Python code.
+
+**Receiving**
+
+- **Coming and going.** Two new requests. `ComeHere` (`comes`: a caretaker, `location`): if their `Presence` is missing it is now; their `Whereabouts` is that place. `GoAway` (`goes`): `Presence`,
+  `Whereabouts` and `CurrentIntent` are taken away. A new component `Presence` of a caretaker holds `cameSecond`, missing while they are gone. `AddCaretaker` writes it as well. A caretaker without `Whereabouts` is in no place:
+  whatever asks for somebody's place has to cope with none. (`receiving.ComeHere`, `GoAway`, `be_there`)
+- `Act` by somebody who isn't there makes them come, to where its Other or Thing is. An Act that involves neither, by somebody who isn't there, does nothing.
+
+**Resolving**
+
+- An activity (no emergency) of a caretaker who is nowhere ends: Completed if it has lasted for `shortestSeconds`, else Interrupted. Where that is noted to have happened is the place of its Other, or else its Thing, or else
+  its Place. An emergency goes on, and gives what it gives from the place of its Other. (`acting.verdict`, `where`; `feeling.from_activity`)
+- **How long a creature does something:** if the action has `endsWhen`, always `longestSeconds` (x `durationScaledBy`), and nothing is drawn. Before, sleep ended at a random time. (`acting.begin`)
+
+**Deciding**
+
+- It also decides again when a caretaker's `cameSecond` is this very boundary and there is a way from where it is to where they are. (`choosing.something_began`)
+- **Its own place** is a candidate for an action with a Place if that has `placeNeedsAffordance`, or a hope whose `from` names Place. Before, only the first. (`choosing.candidates`)
+- **Curiosity** is weight x u and no longer goes by what takes part: u = 1 - known(the action); with a sign, u = max(u, 1 - confidence in the action as an answer to that sign and signer). (`choosing.inclination`)
+- **Answers in vain:** with a sign, for each dimension that credits an Answer: + arousal x min(0, what is expected of it as an answer), besides what was there before.
+- **Boredom** with a sign is multiplied by 1 - max(0, what is expected of it as an answer).
+- **Luck is drawn twice** with the same function G as before. First each candidate: inclination + noise x G(chooses, action, other, thing, tool, place); of each action the highest stays (equals: the higher list
+  of ids). Then each action: the inclination of the one that stayed + noise x G(chooses, action). The highest wins (equals: the later name). (`choosing.choose`)
+
+**Learning**
+
+- **Knowing:** a new component `Familiarity`, a list of `Acquaintance` (`familiarWith`, `known`, `lastSecond`). How it is written is in section 9, Knowing. It runs after the sightings and before the traces. Kinds are known by what somebody or something
+  is, the place it is in included. (`learning.get_to_know`, `rules.knows`, `rules.newness`)
+- A new factor `newness` (a role): (1 - known(it)) x (1 - `kindsKnownShare` x known(its kind)); 0 before the curve when nobody has the role. It counts as no expectation, so `dimensionsUsed` stays as it is.
+- **When they come:** `Relation` has a list `visitHours` (`hour`, `awaited`, `lastSecond`), written last of all in Learning. A new `tie` of readings between two: `Awaited`. (`learning.notice_who_comes`, `rules._awaited`)
+- **Answers:** a trace of an answer gets `cameOfIt` once anything was credited to it while lived. When it closes without, `inVain` x the dimension's `scaledBy` goes as bad evidence to (action, sign, signer) and (action, sign, nobody).
+- **Sightings** are by (thing, somebody), one of the two missing, and there is one of everybody too, as the page has had it since d7ca10b. Nothing is written while it does anything that dulls noticing.
+
+**Growing**
+
+- What a sprout's own `startingLevel` says is where that measure starts, before its channel's. `rolled` goes along into the body. Both as the page has had it since d7ca10b. (`growing.begun_body`)
+
+**Data.** New: the actions LookOn (of a caretaker), LookOut, KeepAway, LieAbout, Nap, GreetGuest; the dimensions Restful and Meeting, with the drives Rest and Company; the state Verve and seven influences on it; the state Snugness of things; the signals Frolic and Bedding; the
+readings Awaited and Beds. `System_Deciding` reads `Origin` and `Familiarity` and sees `Exposures` and `Presence` as well, and Learning writes `Familiarity`. Changed: how long care takes, and what it gives in that time; Sleep altogether; what delights and how fast that passes; what calms (being full, company and cover work by how upset it is, so nothing presses stress against 0); nests, which fall apart; Comforting, which is learned a little sooner and of whose first weeks most stays for life. Five stories (apple, door,
+old-tricks, raised-hand, touch) no longer take for granted what a life doesn't give. Every number of these is in the samples.
+
+**For the app.** While somebody is there and their hands are idle it asks for the action of a caretaker that involves nobody (LookOn). It asks for `ComeHere` as it is opened and `GoAway` as it is closed.
+
+## 1. Speed (69c29e3 itself)
+
+Nothing a life could show. Impressions are only looked through for what to forget when there is one more than when that was last done.

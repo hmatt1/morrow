@@ -3,7 +3,7 @@
 Only + - * / and the square root are the same everywhere. What a system's own library gives for an exponential, a logarithm or a cosine
 differs in the last bit from one to the next, and one bit is enough for another choice and so another life. So the three that are needed
 are worked out here, from those alone. Floats are always added up one after another in an order that is written down: Python's own sum()
-corrects itself since 3.12, which no other language does. FINDINGS:arithmetic
+corrects itself since 3.12, which no other language does. Section 6, Arithmetic.
 """
 
 from __future__ import annotations
@@ -96,7 +96,7 @@ def drawn(*what: object) -> float:
     """A number above 0 and below 1 that depends on nothing but what it is drawn for.
 
     The page says what a draw depends on and not by which function. This is the first 52 bits of the SHA-256 of all of it as text, one
-    after another with a character between that no name holds. FINDINGS:chance
+    after another with a character between that no name holds. Section 6, Chance.
     """
     digest = hashlib.sha256("\x1f".join(map(str, what)).encode()).digest()
     return ((int.from_bytes(digest[:8], "big") >> 12) + 0.5) / 4503599627370496.0

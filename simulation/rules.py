@@ -9,11 +9,12 @@ from __future__ import annotations
 import math
 from collections.abc import Callable, Iterable
 from datetime import date
+from functools import lru_cache
 from typing import Any
 
 from .book import Book, Entry
-from .numbers import CURVES, DAY, HOUR, LN2, exp2
-from .world import NOTHING
+from .numbers import CURVES, DAY, HOUR, LN2, exp2, turn_cos
+from .world import NOTHING, WORLD
 
 Roles = dict[str, Any]
 TestFn = Callable[["Look", int, Roles], bool]
@@ -158,6 +159,7 @@ class Rules:
         self.states = {e["@name"]: State(e) for e in book.all("StateDefinition")}
         self.kinds = {e["@name"]: Kind(self, e) for name in ("ThingKindDefinition", "PlaceKindDefinition") for e in book.all(name)}
         self.old_age = {name: e for e in book.all("OldAgeDefinition") for name in e["comesTo"]}
+        self.withheld = frozenset(name for names in book.data["withheld"].values() for name in names)  # what any illness can forbid
 
     def _ages(self) -> dict[str, list[int]]:
         """Every age in seconds at which a stage or a window begins or ends, by where it is counted from. Each makes a boundary."""
@@ -217,6 +219,12 @@ class Rules:
         if id(e) not in self._tests:  # the book holds on to every part, so no id is ever given twice
             self._tests[id(e)] = getattr(self, f"_{e['@class']}")(e)
         return self._tests[id(e)]
+
+    def pays_off(self, d: Dimension, trace: dict[str, Any]) -> float:
+        """For how many seconds something that follows can still be what came of it, before anybody's own pace counts. A sign can say so
+        itself: whoever is called expects something for longer than whoever sees a hand go up (section 9, Delays)."""
+        own = self.book[trace["sign"]]["paysOffWithinSeconds"] if trace.get("sign") else None
+        return d.delay["hours"] * HOUR if own is None else float(own)
 
     def factor(self, e: Entry) -> FactorFn:
         if id(e) not in self._factors:
@@ -348,6 +356,16 @@ class Rules:
 
         return how_well
 
+    def _NewnessFactor(self, e: Entry) -> FactorFn:
+        role, curve, inverted = e["newness"], CURVES[e["curve"]], e["inverted"]
+
+        def new(look: Look, who: int, roles: Roles, how: float | None) -> float:
+            whom = look.seat(role, who, roles)
+            x = curve(0.0 if whom is None else look.newness(who, whom))
+            return 1.0 - x if inverted else x
+
+        return new
+
     # ---- Genes ----
 
     def shown(self, genome: dict[str, Any]) -> dict[str, float]:
@@ -421,6 +439,37 @@ class Look:
         self.signals: dict[int, dict[str, float]] | None = None  # while exposures are only being worked out: what reached each place by now
         # Who and what is where seldom changes, so heads are counted again only when it has. In debug mode they always are, by whoever asks.
         self._counted: dict[Any, float | None] = {} if h.debug else h.world.counted
+
+    # ---- By the clock ----
+
+    def cycles(self) -> dict[str, float]:
+        """By signal, how strong each cycle is by local time: at full at its peak, and smoothly down to nothing half a period away
+        (section 5)."""
+        seconds = self.h.singleton("Origin")["createdAt"] + self.second + self.h.singleton("Clock")["localOffset"]
+        day, into = divmod(seconds, DAY)
+        found = {}
+        for c in self.book.all("CycleDefinition"):
+            if c["everyHours"] is not None:  # it keeps a time of its own, as the sea does
+                share = seconds / (c["everyHours"] * HOUR)
+                share -= math.floor(share)
+            else:
+                share = into / DAY
+                if c["period"] == "Year":
+                    first, days = year_of(day)
+                    share = (day - first + share) / days
+            found[c["signal"]] = (1.0 + turn_cos(share - c["peaksAt"])) / 2.0
+        return found
+
+    def is_there(self, passage_kind: str) -> bool:
+        """Whether a kind of way is there just now, such as a bar of sand that the sea covers. Else it counts as shut (section 5)."""
+        tests = self.rules.tests(self.book[passage_kind]["onlyWhen"])
+        if not tests:
+            return True
+        kept, self.signals = self.signals, {WORLD: self.cycles()}
+        try:
+            return self.passes(tests, WORLD)
+        finally:
+            self.signals = kept
 
     # ---- Who ----
 
@@ -539,10 +588,53 @@ class Look:
         two = (self.t["Relations"].get(who) or NOTHING).get(toward)
         if two is None:
             return None
+        if tie == "Awaited":
+            return self._awaited(who, toward, two)
         if tie == "Partners":
             lasting = self.bond_of(who, toward)
             return None if lasting is None else (self.second - lasting["startSecond"]) / DAY
         return max(0, self.second - two["metSecond" if tie == "Known" else "apartSecond"]) / DAY
+
+    def _awaited(self, who: int, toward: int, two: dict[str, Any]) -> float | None:
+        """How used somebody is to a caretaker coming about now (section 9, When they come): at the hour it is or the next, and half as much
+        an hour later. Not once it has had their company for now, nor when they have been there for a while."""
+        if self.classes.get(toward) != "Caretaker":
+            return None
+        came, temper = self.t["Presence"][toward], self.temper(who)
+        if came is not None and self.second - came > temper["comingLastsSeconds"]:
+            return 0.0
+        if self.second - two["togetherSecond"] < temper["contentForHours"] * HOUR:
+            return 0.0
+        now = self.hour_of(self.second)
+        most = 0.0
+        for one in two.get("visitHours") or ():
+            share = {0: 1.0, 1: 1.0, 23: 0.5}.get((one["hour"] - now) % 24, 0.0)
+            if share:
+                level = one["awaited"] * exp2((one["lastSecond"] - self.second) / (temper["visitHalfLifeDays"] * DAY))
+                most = max(most, share * level)
+        return most
+
+    def hour_of(self, second: int) -> int:
+        """The hour of the day by local time."""
+        origin, clock = self.h.singleton("Origin"), self.h.singleton("Clock")
+        return (origin["createdAt"] + clock["localOffset"] + second) % DAY // HOUR
+
+    def temper(self, who: int) -> Entry:
+        return self.book[self.book[self.t["CreatureKind"][who]]["temper"]]
+
+    # ---- What it knows ----
+
+    def knows(self, who: int, cue: Any) -> float:
+        """How well somebody knows one individual, kind or action by now."""
+        one = self.t["Familiarity"][who].get(cue)
+        if one is None:
+            return 0.0
+        return one["known"] * exp2((one["lastSecond"] - self.second) / (self.temper(who)["newAgainHalfLifeDays"] * DAY))
+
+    def newness(self, who: int, cue: Any) -> float:
+        """How new somebody or something is to a creature (section 9, Knowing). Another one of a kind it knows is never quite new."""
+        new, kind = 1.0 - self.knows(who, cue), self.kind_of(cue) if isinstance(cue, int) else None
+        return new if kind is None else new * (1.0 - self.temper(who)["kindsKnownShare"] * self.knows(who, kind))
 
     def bond_of(self, who: int, toward: int) -> dict[str, Any] | None:
         """The bond that two have right now: the last one, while the number of turns is odd and both live."""
@@ -737,6 +829,14 @@ def gathered(body: dict[PartKey, Any], committed: dict[str, Any], made: Entry) -
 def local_day(origin: dict[str, Any], offset: int, second: int) -> int:
     """The local day at a second, counted from the first of January 1970 (section 5)."""
     return (origin["createdAt"] + second + offset) // DAY
+
+
+@lru_cache(maxsize=4096)
+def year_of(day: int) -> tuple[int, int]:
+    """The first day of the year a day is in, and how many days that year has."""
+    year = date_of(day).year
+    first = day_of(f"{year:04}-01-01")
+    return first, day_of(f"{year + 1:04}-01-01") - first
 
 
 def date_of(day: int) -> date:

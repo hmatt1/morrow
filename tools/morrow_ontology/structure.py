@@ -370,17 +370,28 @@ def held_in(o: Ontology, cls: Class, seen: frozenset[str] = frozenset()) -> Iter
 @enforces("Game 13", by="Schema")
 def check_player_never_designs(o: Ontology) -> list[str]:
     """No input a player can give has a field that could name a line, a gene, a sprout, a channel, a direction, a part of a body or a
-    level of one. A founder is asked for by its species alone, and a child comes from what two homes agreed on."""
+    level of one. An egg in the grass is asked for by its species alone, not even by where it is to lie, and a child comes from what two
+    homes agreed on."""
     makings = {cls for name in MAKINGS for cls in o.descendants(LIFE[name])}
     told = {cls.name for name in ("Request", "Message") for cls in o.kinds_of(name)}
     unclear = [payload.name for payload in o.kinds_of("Payload") if payload.name not in told]
     problems = [f"{name} is neither a Request nor a Message, so nothing says whether a player can give it" for name in unclear]
-    return problems + [
-        f"{request.name}.{path} could hold a {f.range}, but a player shapes a pet and never designs one"
-        for request in o.kinds_of("Request")
-        for path, f in held_in(o, request)
-        if o.descendants(LIFE[f.range]) & makings
-    ]
+    return (
+        problems
+        + [
+            f"{request.name}.{path} could hold a {f.range}, but a player shapes a pet and never designs one"
+            for request in o.kinds_of("Request")
+            for path, f in held_in(o, request)
+            if o.descendants(LIFE[f.range]) & makings
+        ]
+        + [
+            f"{request.name}.{path} could say where an egg is found, but that is left to chance"
+            for request in o.kinds_of("Request")
+            if request.name == "Found"
+            for path, f in held_in(o, request)
+            if f.kind == "reference" and f.range != "SpeciesDefinition"
+        ]
+    )
 
 
 def check_what_worlds_tell_each_other(o: Ontology) -> list[str]:
@@ -866,8 +877,17 @@ def cut_off(home: Entry) -> Iterator[str]:
 
 
 def check_homes(o: Ontology) -> list[str]:
-    """A policy asks only what a home has, and never forgets whom the home has promised a place."""
+    """A policy asks only what a home has, and never forgets whom the home has promised a place. An egg can be found somewhere, and there
+    whoever is in it."""
     problems = [f"{at(o, home.name)} {problem}" for home in o.all("HomeKindDefinition") for problem in cut_off(home)]
+    homes = {home.name: home["eggLiesIn"] for home in o.all("HomeKindDefinition")}
+    for name, place in homes.items():
+        if place is not None and place not in o.entry(name)["opensWith"]:
+            problems.append(f"{at(o, name)}.eggLiesIn is {place}, but that is none of the places it opens with")
+    if homes and not any(homes.values()):
+        problems.append("no kind of home says in eggLiesIn where an egg is found, so nobody could ever have a first pet")
+    for line in (line for line in o.all("LineDefinition") if homes.get(line["foundIn"], "") is None):
+        problems.append(f"{at(o, line.name)} is found in {line['foundIn']}, but no egg ever lies there, so nobody would ever be of it")
     for policy in o.all("HomePolicyDefinition"):
         for part in reached(o, policy["admitWhen"]):
             if not part.get("quantity"):
@@ -1066,6 +1086,7 @@ def needed_for(o: Ontology, parts: tuple[Entry, ...]) -> Iterator[tuple[str, str
             elif entry.cls.name == "ReadingDefinition":
                 found |= {*reckonings.get(entry["reckonedFrom"].cls.name, ())}
                 found |= {"Impressions"} if entry["reckonedFrom"].get("caredFor") else set()
+        found |= {"Familiarity", "CreatureKind", "Clock"} if part.get("newness") else set()
         found |= {"Clock", "Beginning", "Hatching"} if part.get("duringStage") else set()
         found |= {"LastDays"} if part.get("nearItsEnd") is not None else set()
         # What is expected of somebody new comes from their kind, and that of a guest is in what its home showed.
@@ -1096,6 +1117,7 @@ def check_systems_know_enough(o: Ontology) -> list[str]:
     kin = [action.name for action in o.all("ActionDefinition") if action["notWithin"] is not None]
     watched = [d.name for d in o.all("DimensionDefinition") if d["delay"] and d["watchingShare"] > 0]
     lines = o.all("LineDefinition")
+    finds = [home.name for home in o.all("HomeKindDefinition") if home["eggLiesIn"]]
     climates = [home.name for home in o.all("HomeKindDefinition") if home["emits"]]
     at_times = [kind.name for kind in o.all("PassageKindDefinition") if kind["onlyWhen"]]
     for s in o.systems():
@@ -1105,6 +1127,11 @@ def check_systems_know_enough(o: Ontology) -> list[str]:
                 s, ("Whereabouts", "PartOfHome", "HomeKind"), f"draws founders, and {lines[0].name} is found in one kind of home only"
             )
             must_know(s, ("Whereabouts",), "draws founders, who can begin inside a thing or held by somebody", ("sees",))
+        if finds and {"Beginning", "Deliveries"} <= set(s["writes"]):
+            why = f"finds an egg for whoever has nobody, in {finds[0]} or elsewhere"
+            must_know(s, ("Death", "Pethood", "HomeKind", "PartOfHome", "PlaceKind"), why)
+            if not s["usesChance"]:
+                problems.append(f"{at(o, s.name)} {why}, but doesn't say that it usesChance")
         if climates and "Exposures" in s["writes"]:
             must_know(s, ("HomeKind", "PartOfHome"), f"works out what reaches whom, and {climates[0]} gives something in all its places")
         if at_times and "Passages" in s["reads"]:
@@ -1247,9 +1274,9 @@ def check_roles(o: Ontology) -> list[str]:
         for name, scope in scopes(o, d).items():
             for part in reached(o, parts_in(d, name)):
                 where = f"{at(o, part.label)}" + ("" if part.label.startswith(d.name) else f", used by {d.name}")
-                for role in (role for role in (part.get("of"), part.get("about")) if role and role not in scope.roles):
+                for role in (role for role in (part.get("of"), part.get("about"), part.get("newness")) if role and role not in scope.roles):
                     problems.append(f"{where} speaks of a {role}, but {scope.why}")
-                minds = ("expects", "nearItsEnd", *(() if scope.ages else ("duringStage",)))
+                minds = ("expects", "newness", "nearItsEnd", *(() if scope.ages else ("duringStage",)))
                 asks_a_mind = next((key for key in minds if part.get(key) is not None), None)
                 if asks_a_mind and not scope.minded:
                     problems.append(f"{where} asks what only a creature has ({asks_a_mind}), but Self isn't one there")

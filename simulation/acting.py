@@ -27,12 +27,14 @@ def ways_from(look: Look, rules: Rules, here: int) -> dict[int, int]:
     passages = [(key, one) for key, one in sorted(look.h.singleton("Passages").items()) if key[0] in mine]
     if not passages:
         return {place: 0 if place == here else rules.world["travelSeconds"] for place in mine}
+    # A way that isn't there at this hour is shut, however open it was left.
+    passages = [(key, one) for key, one in passages if one["openness"] > 0.0 and look.is_there(one["passageKind"])]
     far = {here: 0}
     while True:  # there are only a few places, so going on until nothing gets shorter is quick
         nearer = {}
         for (one, other), passage in passages:
             takes = rules.book[passage["passageKind"]]["travelSeconds"]
-            for a, b in ((one, other), (other, one)) if passage["openness"] > 0.0 else ():
+            for a, b in ((one, other), (other, one)):
                 if a in far and far[a] + takes < nearer.get(b, far.get(b, math.inf)):
                     nearer[b] = far[a] + takes
         if not nearer:
@@ -50,7 +52,7 @@ def is_kind_of_other(look: Look, e: Entry, other: int) -> bool:
 
 def goes_to_other(e: Entry) -> bool:
     """Whether an action takes its doer to its Other, as another one takes it to a place. Then they needn't be in one place to begin with.
-    FINDINGS:going-to-somebody"""
+    Section 8."""
     return e["moves"] is not None and e["moves"]["what"] == "DoerToOther"
 
 
@@ -95,6 +97,17 @@ def is_withheld(look: Look, e: Entry, other: int) -> bool:
     return False
 
 
+def worsens(look: Look, e: Entry, doer: int, other: int | None, where: int | None) -> bool:
+    """Whether nobody can do something because of somebody it would make worse: its Other, or whoever is near."""
+    if e["@name"] not in look.rules.withheld:
+        return False
+    for who in look.h.world.alive("Creature"):
+        if who == other or (who != doer and where is not None and look.h.place_of(who) == where):
+            if is_withheld(look, e, who):
+                return True
+    return False
+
+
 def are_kin(look: Look, one: int, other: int, within: int) -> bool:
     """Whether two share a key or a genetic origin that few generations back, or whether that isn't known (section 12, Kinship)."""
 
@@ -131,6 +144,7 @@ class Resolving:
         self.end_what_is_over()
         self.take_out_what_is_gone()
         self.settle()
+        self.take_out_what_is_gone()  # and what was used up as something began
 
     # ---- Ending ----
 
@@ -182,19 +196,31 @@ class Resolving:
                 return "Completed" if used else "Interrupted", self.second
         if self.second >= activity["endSecond"]:
             return "Completed", self.second
-        here = self.h.place_of(agent)
-        if not emergency and any(roles.get(role) and self.h.place_of(roles[role]) != here for role in ("other", "thing", "tool")):
-            return "Interrupted", self.second
-        if other is not None and self.h.world.classes[other] == "Creature" and not e["emergency"] and is_withheld(look, e, other):
+        here = self.where(agent, roles)
+        apart = any(roles.get(role) and self.h.place_of(roles[role]) != here for role in ("other", "thing", "tool"))
+        if not emergency and (apart or self.h.place_of(agent) is None):
+            # A caretaker who has gone, or gone to somebody else, has let go: that is as if they had stopped.
+            lets_go = self.h.world.classes[agent] == "Caretaker"
+            long_enough = self.second - activity["startSecond"] >= lasts(self.rules, look, e, agent, roles)[0]
+            return "Completed" if lets_go and long_enough else "Interrupted", self.second
+        if worsens(look, e, agent, other, here):
             return "Interrupted", self.second
         if e["endsWhen"] and self.second - activity["startSecond"] >= lasts(self.rules, look, e, agent, roles)[0]:
             if look.passes(self.rules.tests(e["endsWhen"]), agent, {**roles, "place": roles.get("place") or here}):
                 return "Completed", self.second
         return None
 
+    def where(self, agent: int, roles: Roles) -> int | None:
+        """Where something is done: where its doer is or, when that is a caretaker who has gone, where it was done to somebody."""
+        here = self.h.place_of(agent)
+        for role in ("other", "thing", "place"):
+            if here is None and roles.get(role):
+                here = roles["place"] if role == "place" else self.h.place_of(roles[role])
+        return here
+
     def end(self, agent: int, activity: dict[str, Any], emergency: bool, outcome: str, second: int) -> None:
         e, roles = self.book[activity["action"]], activity["participants"]
-        here = self.h.place_of(agent)
+        here = self.where(agent, roles)
         if emergency:
             self.h.write("Emergencies", agent, {key: one for key, one in self.t["Emergencies"][agent].items() if key != activity["serial"]})
         else:
@@ -271,7 +297,7 @@ class Resolving:
             else:
                 near = [who for who in self.h.world.alive("Creature") if self.h.place_of(who) == here]
                 reached = receivers(emission["to"], roles, near)
-            for who, seen in reached:
+            for who, seen in sorted(reached, key=lambda one: one[0]):
                 if self.h.world.classes[who] not in ("Creature", "Thing", "Place") or self.t["Gone"].get(who) is not None:
                     continue
                 serial = self.h.serial()
@@ -338,6 +364,8 @@ class Resolving:
             uses = any(agent in taken_by(self.look, thing) for thing in things)
             due.append((not uses, self.h.chance(agent, "comes first"), agent, intent))
         for _, _, agent, intent in sorted(due, key=lambda one: one[:3]):
+            if intent.get("stopsFirst"):
+                self.stop(agent)  # whatever becomes of what they want next
             if intent.get("action") is None:
                 self.stop(agent)
                 continue
@@ -356,7 +384,7 @@ class Resolving:
         thing, here = roles.get("thing"), self.h.place_of(agent)
         if self.h.world.classes[agent] != "Creature" or thing is None or self.h.place_of(thing) == here:
             return True
-        seen = self.t["Sightings"][agent].get(thing)
+        seen = self.t["Sightings"][agent].get((thing, None))
         if seen is None or seen["seenIn"] == here:
             return self.forget(agent, thing)
         if seen["seenIn"] not in ways_from(self.look, self.rules, here):
@@ -369,8 +397,8 @@ class Resolving:
     def forget(self, agent: int, thing: int) -> bool:
         """It isn't where it was thought to be."""
         sightings = self.t["Sightings"][agent]
-        if thing in sightings:
-            self.h.write("Sightings", agent, {key: one for key, one in sightings.items() if key != thing})
+        if (thing, None) in sightings:
+            self.h.write("Sightings", agent, {key: one for key, one in sightings.items() if key != (thing, None)})
         return False
 
     def obstacle(self, agent: int, e: Entry, roles: Roles) -> str | None:
@@ -407,11 +435,11 @@ class Resolving:
             return "Failed"
         if not look.passes(self.rules.tests(e["onlyWhen"]), agent, {**roles, "place": place or here}):
             return "Failed"
+        if worsens(look, e, agent, other, h.place_of(other) if other is not None else place or here):
+            return "Failed"
         if other is None or world.classes[other] != "Creature":
             return None
-        if is_withheld(look, e, other):
-            return "Failed"
-        # Only a player can take somebody out of another's arms. FINDINGS:held
+        # Only a player can take somebody out of another's arms. Section 6.
         if creature and e["occupiesOther"] and occupied_by(look, other):
             return "Failed"
         if e["bond"] == "Begins":
@@ -454,7 +482,8 @@ class Resolving:
             self.move(e, agent, roles)
         shortest, longest = lasts(self.rules, self.look, e, agent, roles)
         creature = self.h.world.classes[agent] == "Creature"
-        takes = between(self.h.chance(agent, "lasts", e["@name"]), shortest, longest) if creature else longest
+        drawn_end = creature and not e["endsWhen"]  # what ends when there is a reason to goes on until then
+        takes = between(self.h.chance(agent, "lasts", e["@name"]), shortest, longest) if drawn_end else longest
         activity = {
             "serial": self.h.serial(),
             "action": e["@name"],

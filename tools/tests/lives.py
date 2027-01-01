@@ -2,8 +2,8 @@
 come at their hours, do what they always do, and see what there is to see.
 
 What it leaves out: bodies and what grows on them, things that wear out or lie about (so nobody finds anything to eat by itself),
-happenings that only make things, signs, how long a way takes, and that something new makes a pet think again. So it can show where the
-numbers lose a pet or its trust, and never prove that they don't.
+happenings that only make things, signs, how long a way takes, waiting for somebody at their hour, and that something new makes a pet think
+again. So it can show where the numbers lose a pet or its trust, and never prove that they don't.
 """
 
 from __future__ import annotations
@@ -45,7 +45,8 @@ class Home(Room):
     died: dict[str, tuple[str, float]] = field(default_factory=dict)
     declined: list[tuple[str, str, float]] = field(default_factory=list)
     did: list[tuple[float, str, str]] = field(default_factory=list)  # when, who and what, of all that was begun
-    stands: str | None = None  # where the caretakers are: where they last were with somebody
+    stands: str | None = None  # where whoever is there stands, and where they last were with somebody
+    there: bool = False  # whether anybody is there. They come for a visit and go after it
     sighted: dict[tuple[str, str], tuple[str | None, float]] = field(
         default_factory=dict
     )  # by pet and whom: where it saw them, and until when
@@ -81,9 +82,10 @@ class Home(Room):
             if "Other" in involves:
                 comes = action["moves"] is not None and action["moves"]["what"] == "DoerToOther"
                 near = self.in_reach(pet.place) if comes else {pet.place}
-                others = [p.name for p in self.pets.values() if p is not pet and "Hatched" in action["otherIs"]]
+                fits = {False: "Hatched" in action["otherIs"], True: "Egg" in action["otherIs"]}
+                others = [p.name for p in self.pets.values() if p is not pet and fits[p.egg_since is not None]]
                 others = [one for one in others if self.pets[one].place in near and not self.held(one)]
-                others += sorted(self.caretakers) if "Caretaker" in action["otherIs"] else []
+                others += sorted(self.caretakers) if "Caretaker" in action["otherIs"] and self.there else []
             things = [None]
             if "Thing" in involves:
                 things = [
@@ -97,6 +99,8 @@ class Home(Room):
                 fits = [None]
             elif pet.place in self.places:
                 fits = [place for place in fits if place in self.in_reach(pet.place)]
+                if not wants and not any("Place" in hope["from"] for hope in action["hopes"]):
+                    fits = [place for place in fits if place != pet.place]  # going somewhere is going somewhere else
             for other in others:
                 for thing in things:
                     for place in fits:
@@ -126,29 +130,38 @@ class Home(Room):
         return other is not None and bool(action["declinedWhen"]) and other.passes(action["declinedWhen"], Felt("", 0, people, action.name))
 
     def score(self, pet: Pet, action: Entry, people: dict[str, str], place: str | None) -> float:
-        felt = Felt("", 0, people, action.name)
+        felt = Felt("", 0, {**people, "Place": place or pet.place}, action.name, place=place)
         involved = [people[role] for role in ("Other", "Thing") if role in people] + ([place] if place else [])
         score = sum(one["weight"] * pet.scaled(one["scaledBy"], felt) for one in action["appeal"])
         for drive in self.drives:
             for hope in (hope for hope in action["hopes"] if hope["seeks"] == drive["seeks"]):
-                good = [pet.expects(drive["seeks"], people[role]) for role in hope["from"] if role in people]
+                good = [pet.expects(drive["seeks"], felt.people[role]) for role in hope["from"] if role in felt.people]
                 good.append(pet.expects(drive["seeks"], action.name))
                 score += pet.scaled(drive["scaledBy"]) * (1 - math.prod(1 - max(0.0, one) for one in good))
         dimensions = [d.name for d in self.all("DimensionDefinition")]
         worst = max((max(0.0, -pet.expects(d, one)) for d in dimensions for one in involved), default=0.0)
-        sure = max((pet.sure(d, one)[1] for d in dimensions for one in (*involved, action.name)), default=0.0)
         tired, since = self.weary.get((pet.name, action.name), (0.0, self.now))
         tired *= 0.5 ** ((self.now - since) / HOUR / self.temper["boredomHalfLifeHours"])
-        for name, much in (("caution", -worst), ("curiosity", 1 - sure), ("boredom", -tired)):
+        for name, much in (("caution", -worst), ("curiosity", 1 - pet.knows(action.name)), ("boredom", -tired)):
             score += self.temper[name]["weight"] * pet.scaled(self.temper[name]["scaledBy"]) * much
-        noise = self.temper["noise"]["weight"] * -math.log(-math.log(self.chance.uniform(1e-9, 1 - 1e-9)))
-        return score - action["effort"] + noise
+        return score - action["effort"] * pet.scaled(action["effortScaledBy"], felt)
+
+    def luck(self) -> float:
+        return self.temper["noise"]["weight"] * -math.log(-math.log(self.chance.uniform(1e-9, 1 - 1e-9)))
 
     def choose(self, pet: Pet) -> None:
-        options = [(self.score(pet, *one), i, one) for i, one in enumerate(self.can(pet))]
-        if options:
-            _, _, (action, people, place) = max(options)
-            self.begin(action, people, self.chance.uniform(action["shortestSeconds"], action["longestSeconds"]), place)
+        """Luck is drawn for each action among all it could be done with, and then among the actions."""
+        of_each: dict[str, tuple[float, int, float, tuple]] = {}
+        for i, one in enumerate(self.can(pet)):
+            score, name = self.score(pet, *one), one[0].name
+            of_each[name] = max(of_each.get(name, (-math.inf, 0, 0.0, one)), (score + self.luck(), i, score, one), key=lambda of: of[:2])
+        if of_each:
+            _, _, (action, people, place) = max(
+                ((score + self.luck(), i, one) for _, i, score, one in of_each.values()), key=lambda of: of[:2]
+            )
+            shortest, longest = action["shortestSeconds"], action["longestSeconds"]
+            lasts = longest if action["endsWhen"] else self.chance.uniform(shortest, longest)
+            self.begin(action, people, max(1.0, lasts * pet.scaled(action["durationScaledBy"])), place)
 
     # ---- Doing ----
 
@@ -181,6 +194,8 @@ class Home(Room):
         doing.after = [
             (name, felt, e["afterSeconds"]) for (name, felt), e in zip(felt_after, (e for e in action["emits"] if e["afterSeconds"]))
         ]
+        if here:  # where it is done takes part as well
+            people.setdefault("Place", here)
         self.under_way.append(doing)
 
     def reaching(self, pet: Pet) -> list[Felt]:
@@ -218,7 +233,7 @@ class Home(Room):
             busy = {name for one in self.under_way for name in (one.people["Doer"], one.people.get("Other")) if name}
             idle = [pet for pet in self.pets.values() if pet.name not in busy or (pet.doing is None and not self.held(pet.name))]
             for pet in idle:
-                if not self.held(pet.name):
+                if not self.held(pet.name) and pet.egg_since is None:
                     self.choose(pet)
             due = [one.ends for one in self.under_way] + [ends for _, _, ends in self.after]
             waking = [one.since + one.action["shortestSeconds"] for one in self.under_way if one.action["endsWhen"]]
@@ -234,12 +249,15 @@ class Home(Room):
 
     def look(self, began: float) -> None:
         """Learning: whom each has before its eyes, and where whoever was there until now has gone. Nobody asleep sees anybody go."""
-        where = {**dict.fromkeys(self.caretakers, self.stands), **{pet.name: pet.place for pet in self.pets.values()}}
+        where = {
+            **dict.fromkeys(self.caretakers, self.stands if self.there else None),
+            **{pet.name: pet.place for pet in self.pets.values()},
+        }
         for pet in (pet for pet in self.pets.values() if pet.notices == 1):
             for whom, place in where.items():
                 if whom != pet.name and place == pet.place:
                     self.sighted[pet.name, whom] = (place, self.now)
-                elif self.sighted.get((pet.name, whom), (None, -1))[1] == began:
+                elif place is not None and self.sighted.get((pet.name, whom), (None, -1))[1] == began:
                     self.sighted[pet.name, whom] = (place, began)
 
     def bury(self) -> None:
@@ -258,7 +276,8 @@ class Home(Room):
     # ---- Players ----
 
     def visit(self, acts: Iterable[Act], who: str = "Owner", helps: bool = True) -> None:
-        """Somebody comes, sees what there is to see of each pet, helps whoever is ill if they do, and then does what they came for."""
+        """Somebody comes, sees what there is to see of each pet, helps whoever is ill if they do, does what they came for, and goes."""
+        self.there, self.stands = True, self.places[0]
         for name in list(self.pets):
             first = []
             for illness in map(self.o.entry, self.pets[name].ailments):
@@ -271,6 +290,7 @@ class Home(Room):
             for action, minutes in (*first, *acts):
                 if name in self.pets:
                     self.act(action, minutes, name, who)
+        self.there = False
 
     def act(self, action: str, minutes: float, name: str, who: str) -> None:
         d = self.o.entry(f"Action_{action}")

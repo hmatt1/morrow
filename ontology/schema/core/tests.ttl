@@ -151,6 +151,16 @@ life:HowWellFactor a owl:Class ;
     life:recognizedBy life:howWellOr ;
     rdfs:comment "How well the action was done, through its curve and then inverted if it says so. Only what an action emits can read it, and a contest: there it is how well somebody was played for." .
 
+life:NewnessFactor a owl:Class ;
+    rdfs:subClassOf life:Factor ;
+    life:recognizedBy life:newness ;
+    rdfs:comment "How new whoever or whatever has a role is to Self, through its curve and then inverted if it says so: 1 for what it has never had to do with and nothing like it, and near 0 for what it knows inside out. It is 0 before the curve when nobody has that role. Only a creature with a temper knows anything, so Self has to be one. This is no expectation: what depends on it still teaches whether something is good." .
+
+life:newness a owl:DatatypeProperty ;
+    rdfs:domain life:NewnessFactor ;
+    rdfs:range life:Role ;
+    rdfs:comment "Whose newness counts." .
+
 life:howWellOr a owl:DatatypeProperty ;
     rdfs:domain life:HowWellFactor ;
     rdfs:range xsd:double ;

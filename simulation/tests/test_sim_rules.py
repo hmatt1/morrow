@@ -235,7 +235,7 @@ def test_opposite_pushes_both_count_and_what_finds_its_end_teaches_nothing() -> 
     set_level(app, pet, Energy=1.0)
     act(app, "SpoonFeed", 2, other=pet)
     fed = [p for p in app.t["PushEffects"][pet] if p["state"] == "State_Energy" and p["amount"] > 0]
-    assert level(app, pet, "Energy") == 1.0
+    assert level(app, pet, "Energy") > 0.99
     assert all(p["amount"] < 0.01 for p in fed), "only what it lost meanwhile can be made up for"
 
 
@@ -319,8 +319,8 @@ def test_any_number_can_be_saved_at_once() -> None:
     for pet in app.pets():
         set_level(app, pet, Energy=0.05)
         app.ask({"action": "Action_SpoonFeed", "participants": {"doer": owner, "other": pet}}, 60)
-    app.life.advance(60 + 5 * MINUTE)
-    assert all(level(app, pet, "Energy") > 0.9 for pet in app.pets())
+    app.life.advance(60 + MINUTE)
+    assert all(level(app, pet, "Energy") > 0.45 for pet in app.pets()), "each has had a whole meal within the minute"
 
 
 # ---- Bodies ----

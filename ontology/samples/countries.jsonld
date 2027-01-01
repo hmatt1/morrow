@@ -42,7 +42,7 @@
     {
       "@id": "life:HomeKind_Wind", "@type": "HomeKindDefinition",
       "summary": "Wind country, and the first home there is: grass, and far too much sky. Its winters are mild, and nothing there is ever too much for anybody.",
-      "opensWith": ["life:PlaceKind_Clearing", "life:PlaceKind_Tarn", "life:PlaceKind_Thicket", "life:PlaceKind_Den"],
+      "opensWith": ["life:PlaceKind_Clearing", "life:PlaceKind_Tarn", "life:PlaceKind_Thicket", "life:PlaceKind_Den"], "eggLiesIn": "life:PlaceKind_Clearing",
       "opensPassages": [
         { "passageKind": "life:PassageKind_Path", "oneEnd": "life:PlaceKind_Clearing", "otherEnd": "life:PlaceKind_Tarn" },
         { "passageKind": "life:PassageKind_Path", "oneEnd": "life:PlaceKind_Clearing", "otherEnd": "life:PlaceKind_Thicket" },
@@ -90,7 +90,7 @@
     {
       "@id": "life:HomeKind_Tide", "@type": "HomeKindDefinition",
       "summary": "Tidelands: the floor of the sea, lent out about twice a day. The sea keeps the winters mild, and takes one of the paths away each time it comes in.",
-      "opensWith": ["life:PlaceKind_TidalFlats", "life:PlaceKind_TidePools", "life:PlaceKind_DryRock", "life:PlaceKind_SeaArch"],
+      "opensWith": ["life:PlaceKind_TidalFlats", "life:PlaceKind_TidePools", "life:PlaceKind_DryRock", "life:PlaceKind_SeaArch"], "eggLiesIn": "life:PlaceKind_DryRock",
       "opensPassages": [
         { "passageKind": "life:PassageKind_Path", "oneEnd": "life:PlaceKind_TidalFlats", "otherEnd": "life:PlaceKind_TidePools" },
         { "passageKind": "life:PassageKind_Path", "oneEnd": "life:PlaceKind_TidalFlats", "otherEnd": "life:PlaceKind_DryRock" },
@@ -138,7 +138,7 @@
     {
       "@id": "life:HomeKind_Marsh", "@type": "HomeKindDefinition",
       "summary": "Lantern marsh: black water, reeds and a low sun. In the dark small lights come out of the flowers, and go to whoever is alone.",
-      "opensWith": ["life:PlaceKind_MossIsland", "life:PlaceKind_BlackWater", "life:PlaceKind_LanternFlowers", "life:PlaceKind_ReedNest"],
+      "opensWith": ["life:PlaceKind_MossIsland", "life:PlaceKind_BlackWater", "life:PlaceKind_LanternFlowers", "life:PlaceKind_ReedNest"], "eggLiesIn": "life:PlaceKind_MossIsland",
       "opensPassages": [
         { "passageKind": "life:PassageKind_Path", "oneEnd": "life:PlaceKind_MossIsland", "otherEnd": "life:PlaceKind_BlackWater" },
         { "passageKind": "life:PassageKind_Path", "oneEnd": "life:PlaceKind_BlackWater", "otherEnd": "life:PlaceKind_LanternFlowers" },
@@ -183,7 +183,7 @@
     {
       "@id": "life:HomeKind_Canyon", "@type": "HomeKindDefinition",
       "summary": "Red canyon: a ledge halfway up, with bands of stone above and below. Whatever is said there, somebody says it again.",
-      "opensWith": ["life:PlaceKind_Ledge", "life:PlaceKind_SeepPool", "life:PlaceKind_StoneSteps", "life:PlaceKind_ThornGarden", "life:PlaceKind_Overhang"],
+      "opensWith": ["life:PlaceKind_Ledge", "life:PlaceKind_SeepPool", "life:PlaceKind_StoneSteps", "life:PlaceKind_ThornGarden", "life:PlaceKind_Overhang"], "eggLiesIn": "life:PlaceKind_Ledge",
       "opensPassages": [
         { "passageKind": "life:PassageKind_Path", "oneEnd": "life:PlaceKind_Ledge", "otherEnd": "life:PlaceKind_SeepPool" },
         { "passageKind": "life:PassageKind_Path", "oneEnd": "life:PlaceKind_Ledge", "otherEnd": "life:PlaceKind_StoneSteps" },
@@ -232,7 +232,7 @@
     {
       "@id": "life:HomeKind_Snow", "@type": "HomeKindDefinition",
       "summary": "Snow country: a white valley with a frozen river, and lights in the sky at night. It is cold there all year, so whoever grows up there grows a thick coat, and goes in to sleep.",
-      "opensWith": ["life:PlaceKind_Snowfield", "life:PlaceKind_IceHole", "life:PlaceKind_Firs", "life:PlaceKind_SnowHollow"],
+      "opensWith": ["life:PlaceKind_Snowfield", "life:PlaceKind_IceHole", "life:PlaceKind_Firs", "life:PlaceKind_SnowHollow"], "eggLiesIn": "life:PlaceKind_Firs",
       "opensPassages": [
         { "passageKind": "life:PassageKind_Path", "oneEnd": "life:PlaceKind_Snowfield", "otherEnd": "life:PlaceKind_IceHole" },
         { "passageKind": "life:PassageKind_Path", "oneEnd": "life:PlaceKind_Snowfield", "otherEnd": "life:PlaceKind_Firs" },
@@ -278,7 +278,7 @@
     {
       "@id": "life:HomeKind_Wood", "@type": "HomeKindDefinition",
       "summary": "Giant wood: trunks wider than a house, ferns as high as one, and hardly any sky. Little weather gets down there, and little light but for one shaft.",
-      "opensWith": ["life:PlaceKind_Glade", "life:PlaceKind_FernHall", "life:PlaceKind_RootArch", "life:PlaceKind_Rill", "life:PlaceKind_UnderRoots"],
+      "opensWith": ["life:PlaceKind_Glade", "life:PlaceKind_FernHall", "life:PlaceKind_RootArch", "life:PlaceKind_Rill", "life:PlaceKind_UnderRoots"], "eggLiesIn": "life:PlaceKind_Glade",
       "opensPassages": [
         { "passageKind": "life:PassageKind_Path", "oneEnd": "life:PlaceKind_Glade", "otherEnd": "life:PlaceKind_FernHall" },
         { "passageKind": "life:PassageKind_Path", "oneEnd": "life:PlaceKind_Glade", "otherEnd": "life:PlaceKind_RootArch" },
@@ -326,7 +326,7 @@
     {
       "@id": "life:HomeKind_Heath", "@type": "HomeKindDefinition",
       "summary": "Ember heath: black ground that is still warm in places, and red heather along its cracks. The fire below hasn't gone out, so no winter there is a hard one.",
-      "opensWith": ["life:PlaceKind_BlackPlates", "life:PlaceKind_HeatherBank", "life:PlaceKind_WarmStones", "life:PlaceKind_SteamPool", "life:PlaceKind_TiltedSlab"],
+      "opensWith": ["life:PlaceKind_BlackPlates", "life:PlaceKind_HeatherBank", "life:PlaceKind_WarmStones", "life:PlaceKind_SteamPool", "life:PlaceKind_TiltedSlab"], "eggLiesIn": "life:PlaceKind_HeatherBank",
       "opensPassages": [
         { "passageKind": "life:PassageKind_Path", "oneEnd": "life:PlaceKind_BlackPlates", "otherEnd": "life:PlaceKind_HeatherBank" },
         { "passageKind": "life:PassageKind_Path", "oneEnd": "life:PlaceKind_BlackPlates", "otherEnd": "life:PlaceKind_WarmStones" },
@@ -378,7 +378,7 @@
     {
       "@id": "life:HomeKind_Rain", "@type": "HomeKindDefinition",
       "summary": "Rain terraces: steps of still water one above another, and leaves as large as roofs. It is never cold there, and a warm rain comes on most afternoons.",
-      "opensWith": ["life:PlaceKind_Terraces", "life:PlaceKind_Paddies", "life:PlaceKind_BigLeaf", "life:PlaceKind_DryMound"],
+      "opensWith": ["life:PlaceKind_Terraces", "life:PlaceKind_Paddies", "life:PlaceKind_BigLeaf", "life:PlaceKind_DryMound"], "eggLiesIn": "life:PlaceKind_DryMound",
       "opensPassages": [
         { "passageKind": "life:PassageKind_Path", "oneEnd": "life:PlaceKind_Terraces", "otherEnd": "life:PlaceKind_Paddies" },
         { "passageKind": "life:PassageKind_Path", "oneEnd": "life:PlaceKind_Terraces", "otherEnd": "life:PlaceKind_BigLeaf" },
@@ -428,7 +428,7 @@
     {
       "@id": "life:HomeKind_Bones", "@type": "HomeKindDefinition",
       "summary": "Bone desert: pale dunes, and the ribs of something enormous. The days are warm and the nights cool. There are flowers for one day after rain, and on some nights the stars bend down.",
-      "opensWith": ["life:PlaceKind_Dunes", "life:PlaceKind_RibHall", "life:PlaceKind_LastPool", "life:PlaceKind_SaltThorns", "life:PlaceKind_SkullHollow"],
+      "opensWith": ["life:PlaceKind_Dunes", "life:PlaceKind_RibHall", "life:PlaceKind_LastPool", "life:PlaceKind_SaltThorns", "life:PlaceKind_SkullHollow"], "eggLiesIn": "life:PlaceKind_RibHall",
       "opensPassages": [
         { "passageKind": "life:PassageKind_Path", "oneEnd": "life:PlaceKind_Dunes", "otherEnd": "life:PlaceKind_RibHall" },
         { "passageKind": "life:PassageKind_Path", "oneEnd": "life:PlaceKind_Dunes", "otherEnd": "life:PlaceKind_LastPool" },
@@ -484,7 +484,7 @@
     {
       "@id": "life:HomeKind_High", "@type": "HomeKindDefinition",
       "summary": "High meadow: an island of rock with flowers on it, above the weather. It never rains there. Clouds come up over the edge instead. The air is cool all year.",
-      "opensWith": ["life:PlaceKind_FlowerMeadow", "life:PlaceKind_CloudPool", "life:PlaceKind_MeadowEdge", "life:PlaceKind_Crag"],
+      "opensWith": ["life:PlaceKind_FlowerMeadow", "life:PlaceKind_CloudPool", "life:PlaceKind_MeadowEdge", "life:PlaceKind_Crag"], "eggLiesIn": "life:PlaceKind_FlowerMeadow",
       "opensPassages": [
         { "passageKind": "life:PassageKind_Path", "oneEnd": "life:PlaceKind_FlowerMeadow", "otherEnd": "life:PlaceKind_CloudPool" },
         { "passageKind": "life:PassageKind_Path", "oneEnd": "life:PlaceKind_FlowerMeadow", "otherEnd": "life:PlaceKind_MeadowEdge" },
@@ -710,7 +710,7 @@
     {
       "@id": "life:Influence_BalancingOnClimbing", "@type": "InfluenceDefinition",
       "summary": "Climbing makes it better at climbing, the more so the nimbler it is.",
-      "cause": "life:Signal_Balancing", "effect": "life:Trait_Climbing", "strength": 0.1, "strengthPer": "life:Timescale_Hour",
+      "cause": "life:Signal_Balancing", "effect": "life:Trait_Climbing", "strength": 0.13, "strengthPer": "life:Timescale_Hour",
       "responseCurve": "Linear", "scaledBy": [{ "quantity": "life:Gene_Nimbleness", "curve": "Saturating" }]
     },
     {
@@ -732,9 +732,9 @@
     },
     {
       "@id": "life:Influence_FirefliesOnStress", "@type": "InfluenceDefinition",
-      "summary": "Small lights that keep watch calm it, the more so the less company it has had. They are no company themselves.",
-      "cause": "life:Signal_Fireflies", "effect": "life:State_Stress", "strength": -0.01, "strengthPer": "life:Timescale_Minute",
-      "responseCurve": "Linear", "scaledBy": [{ "quantity": "life:State_Company", "inverted": true }]
+      "summary": "Small lights that keep watch calm it, the more so the more upset it is and the less company it has had. They are no company themselves.",
+      "cause": "life:Signal_Fireflies", "effect": "life:State_Stress", "strength": -0.02, "strengthPer": "life:Timescale_Minute",
+      "responseCurve": "Linear", "scaledBy": [{ "quantity": "life:State_Company", "inverted": true }, { "quantity": "life:State_Stress", "curve": "Saturating" }]
     },
     {
       "@id": "life:Influence_FirefliesOnTrustfulness", "@type": "InfluenceDefinition",
@@ -782,7 +782,8 @@
     {
       "@id": "life:Influence_CloudOnStress", "@type": "InfluenceDefinition",
       "summary": "Where nobody can see it, it has less to be afraid of.",
-      "cause": "life:Signal_Cloud", "effect": "life:State_Stress", "strength": -0.01, "strengthPer": "life:Timescale_Minute", "responseCurve": "Linear"
+      "cause": "life:Signal_Cloud", "effect": "life:State_Stress", "strength": -0.02, "strengthPer": "life:Timescale_Minute", "responseCurve": "Linear",
+      "scaledBy": [{ "quantity": "life:State_Stress", "curve": "Saturating" }]
     },
 
     {
@@ -808,10 +809,10 @@
     {
       "@id": "life:Action_GoWithTheWind", "@type": "ActionDefinition",
       "summary": "It leaps with a gust and lets that take it along.",
-      "performedBy": "Creature", "shortestSeconds": 30, "longestSeconds": 300, "effort": 0.1,
+      "performedBy": "Creature", "shortestSeconds": 60, "longestSeconds": 400, "effort": 0.1,
       "onlyWhen": [{ "quantity": "life:Signal_Gust", "atLeast": 0.2 }],
       "emits": [{ "signal": "life:Signal_Exertion", "level": 0.4, "to": "Doer" }, { "signal": "life:Signal_AirTime", "level": 0.9, "to": "Doer" }],
-      "appeal": [{ "weight": 1.5, "scaledBy": [{ "quantity": "life:State_Energy" }] }],
+      "appeal": [{ "weight": 1, "scaledBy": [{ "quantity": "life:State_Energy" }] }],
       "hopes": [{ "seeks": "life:Dimension_Fun" }]
     },
     {
@@ -826,10 +827,10 @@
     {
       "@id": "life:Action_AnswerTheSky", "@type": "ActionDefinition",
       "summary": "It looks up at the lights and says something to them.",
-      "performedBy": "Creature", "shortestSeconds": 10, "longestSeconds": 60,
+      "performedBy": "Creature", "shortestSeconds": 30, "longestSeconds": 180,
       "onlyWhen": [{ "quantity": "life:Signal_SkyLights", "atLeast": 0.2 }],
       "emits": [{ "signal": "life:Signal_Novelty", "level": 0.8, "to": "Doer" }],
-      "appeal": [{ "weight": 0.7 }],
+      "appeal": [{ "weight": 0.45 }],
       "hopes": [{ "seeks": "life:Dimension_Fun" }]
     },
     {
@@ -852,10 +853,10 @@
     {
       "@id": "life:Action_GreetTheGiant", "@type": "ActionDefinition",
       "summary": "In the cloud it meets somebody as large as a hill, who does all that it does, and is polite to them. Whoever is afraid sees nobody, and nobody sees it.",
-      "performedBy": "Creature", "shortestSeconds": 20, "longestSeconds": 90,
+      "performedBy": "Creature", "shortestSeconds": 60, "longestSeconds": 300,
       "onlyWhen": [{ "quantity": "life:Signal_Cloud", "atLeast": 0.2 }, { "quantity": "life:State_Stress", "below": 0.4 }],
       "emits": [{ "signal": "life:Signal_Novelty", "level": 1, "to": "Doer" }],
-      "appeal": [{ "weight": 0.8, "scaledBy": [{ "quantity": "life:Trait_Curiosity" }] }],
+      "appeal": [{ "weight": 0.5, "scaledBy": [{ "quantity": "life:Trait_Curiosity" }] }],
       "hopes": [{ "seeks": "life:Dimension_Fun" }]
     },
 

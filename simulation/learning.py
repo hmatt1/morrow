@@ -28,6 +28,7 @@ class Learning:
         over = [one for one in self.just_ended() if one["participants"].get("doer") == self.me]
         self.grow_weary(over)
         self.see_things()
+        self.get_to_know()
         self.traces: dict[tuple[str, int], dict[str, Any]] = dict(self.t["Traces"][self.me])
         self.leave_traces()
         self.impressions = self.t["Impressions"][self.me]
@@ -39,6 +40,7 @@ class Learning:
         self.forget()
         self.remember()
         self.keep_company()
+        self.notice_who_comes()
 
     def just_ended(self) -> list[dict[str, Any]]:
         """What ended or was refused at the boundary this step began with."""
@@ -52,7 +54,9 @@ class Learning:
     # ---- Small things ----
 
     def grow_weary(self, over: list[dict[str, Any]]) -> None:
+        # Only of what it does. A birthday has it for its doer too, and nobody gets weary of those.
         over = [one for one in over if one.get("startSecond") is not None and one["second"] == self.start]
+        over = [one for one in over if self.book[one["event"]]["@class"] == "ActionDefinition"]
         if not over:
             return
         weary = self.t["Weariness"][self.me]
@@ -67,20 +71,82 @@ class Learning:
         )
 
     def see_things(self) -> None:
-        """Where it last noticed each thing. What it remembers to be here and sees is gone it no longer looks for. FINDINGS:sightings"""
-        if self.notices <= 0.0:
+        """Where it last noticed each thing and everybody. What it remembers to be here and sees is gone it no longer looks for."""
+        if self.doing and self.book[self.doing["action"]]["dullsNoticing"] > 0.0:
             return
-        before = self.t["Sightings"][self.me]
-        there = [thing for thing in self.h.world.alive("Thing") if self.h.place_of(thing) == self.here]
-        seen = {thing: one for thing, one in before.items() if one["seenIn"] != self.here}
+        before, world, here = self.t["Sightings"][self.me], self.h.world, self.here
+        seen = {key: one for key, one in before.items() if key[0] is None or one["seenIn"] != here}
+        there = [thing for thing in world.alive("Thing") if self.h.place_of(thing) == here]
         for thing in there:
-            seen[thing] = {"seenThing": thing, "seenIn": self.here, "lastSecond": self.end}
+            seen[thing, None] = {"seenThing": thing, "seenIn": here, "lastSecond": self.end}
         most = self.rules.world["sightingsKept"]
         if len(seen) > most:
-            kept = sorted(seen.values(), key=lambda one: (one["lastSecond"], one["seenThing"]))[-most:]
-            seen = {one["seenThing"]: one for one in kept}
+            things = [one for key, one in seen.items() if key[0] is not None]
+            for one in sorted(things, key=lambda one: (one["lastSecond"], one["seenThing"]))[: max(0, len(things) - most)]:
+                del seen[one["seenThing"], None]
+        for who in (*world.alive("Creature"), *world.ids("Caretaker")):
+            at, last = self.h.place_of(who), seen.get((None, who))
+            if who == self.me or at is None:
+                continue
+            if at == here:
+                seen[None, who] = {"seenSomeone": who, "seenIn": here, "lastSecond": self.end}
+            elif last is not None and last["lastSecond"] == self.start and last["seenIn"] != at:
+                seen[None, who] = {**last, "seenIn": at}  # it has just gone, and was seen to
         if seen != before:
-            self.h.write("Sightings", self.me, dict(sorted(seen.items())))
+            self.h.write("Sightings", self.me, seen)
+
+    def get_to_know(self) -> None:
+        """How well it knows whoever and whatever it has to do with, where it is, what it does, and what it sees others do (section 9)."""
+        if self.notices <= 0.0:
+            return
+        had: dict[Any, float] = {}
+
+        def meet(roles: Roles, event: str | None, share: float) -> None:
+            cues = [roles.get(role) for role in ("doer", "other", "thing", "tool", "place")]
+            for cue in (*cues, event, *(self.look.kind_of(c) for c in cues if c is not None)):
+                if cue is not None and cue != self.me:
+                    had[cue] = max(had.get(cue, 0.0), share)
+
+        meet({"place": self.here}, None, 1.0)
+        if self.doing:
+            meet(self.doing["participants"], self.doing["action"], 1.0)
+        for one in self.exposures:
+            if self.book[one["emitter"]]["@class"] == "ActionDefinition" and one["participants"].get("other") == self.me:
+                if not self.goes_on_after(one):
+                    meet(one["participants"], one["emitter"], 1.0)
+        for other in self.others:
+            for one in self.t["Exposures"][other]:
+                if self.book[one["emitter"]]["@class"] == "ActionDefinition" and one["participants"].get("doer") == other:
+                    meet(one["participants"], one["emitter"], self.temper["watchedKnownShare"])
+        known = dict(self.t["Familiarity"][self.me])
+        half, lasts = self.temper["halfKnownAfterHours"] * HOUR, self.temper["newAgainHalfLifeDays"] * DAY
+        for cue, share in had.items():
+            one = known.get(cue)
+            level = 0.0 if one is None else one["known"] * exp2((one["lastSecond"] - self.end) / lasts)
+            left = (1.0 - level) * exp2(-share * self.notices * self.seconds / half)
+            known[cue] = {"familiarWith": cue, "known": 1.0 - left, "lastSecond": self.end}
+        most = self.rules.world["acquaintancesKept"]
+        if len(known) > most:
+            order = sorted(known.values(), key=lambda one: (one["known"], str(one["familiarWith"])))
+            for one in order[: len(known) - most]:
+                del known[one["familiarWith"]]
+        self.h.write("Familiarity", self.me, known)
+
+    def notice_who_comes(self) -> None:
+        """When somebody it has had company of comes, it gets used to that hour (section 9, When they come)."""
+        if self.doing and self.book[self.doing["action"]]["dullsNoticing"] > 0.0:
+            return
+        relations = self.h.buffer.get(("Relations", self.me), self.t["Relations"][self.me])
+        for who in self.h.world.ids("Caretaker"):
+            if self.t["Presence"][who] != self.start or who not in relations:
+                continue
+            hour, half = self.look.hour_of(self.start), self.temper["visitHalfLifeDays"] * DAY
+            hours = {one["hour"]: one for one in relations[who].get("visitHours") or ()}
+            one = hours.get(hour)
+            level = 0.0 if one is None else one["awaited"] * exp2((one["lastSecond"] - self.end) / half)
+            hours[hour] = {"hour": hour, "awaited": level + (1.0 - level) * self.temper["visitStep"], "lastSecond": self.end}
+            relations = {**relations, who: {**relations[who], "visitHours": [hours[h] for h in sorted(hours)]}}
+            self.h.write("Relations", self.me, relations)
 
     # ---- Traces ----
 
@@ -108,16 +174,21 @@ class Learning:
             one = {"dimension": d.name, "source": source, "cues": cues, "dose": 0.0, "firstSecond": self.start, "badOutcome": False, **more}
         self.traces[d.name, source] = {**one, "dose": one["dose"] + dose, "lastSecond": self.end}
 
-    def back(self, d: Dimension) -> float:
-        """How many seconds back it looks for a cause."""
-        return d.delay["hours"] * HOUR * self.look.product(self.rules.factors(d.delay["scaledBy"]), self.me)
+    def back(self, d: Dimension, trace: dict[str, Any]) -> float:
+        """How many seconds back it looks for a cause such as this."""
+        return self.rules.pays_off(d, trace) * self.look.product(self.rules.factors(d.delay["scaledBy"]), self.me)
 
     def close_traces(self) -> None:
         """A trace whose hours have run out without anything bad was uneventful, and that speaks for what it was of."""
         for key, one in sorted(self.traces.items()):
             d = self.rules.dimensions[key[0]]
-            if self.end < one["lastSecond"] + self.back(d):
+            if self.end < one["lastSecond"] + self.back(d, one):
                 continue
+            if d.delay["inVain"] and not one.get("cameOfIt") and one.get("sign"):
+                # Nobody was glad of that answer.
+                bad = -d.delay["inVain"] * self.look.product(d.scaled, self.me)
+                for signer in (one["signer"], None):
+                    self.add(d, one["action"], bad, "Lived", False, one["sign"], signer)
             if not one["badOutcome"] and d.delay["uneventful"] and one["cues"]:
                 good = d.delay["uneventful"] * self.look.product(d.scaled, self.me)
                 self.give(d, [(cue, good / len(one["cues"])) for cue in one["cues"]], "Lived", one.get("partner"))
@@ -182,8 +253,8 @@ class Learning:
 
     def credit_traces(self, d: Dimension, whose: int, exposure: dict[str, Any], good: float, traces: Any, how: str) -> None:
         """What comes later goes to what was before it, more to what was stronger and less long ago."""
-        back, answers = self.back(d), d.delay["signal"] is None
-        found = [one for key, one in sorted(traces.items()) if key[0] == d.name and self.end - one["lastSecond"] <= back]
+        answers = d.delay["signal"] is None
+        found = [one for key, one in sorted(traces.items()) if key[0] == d.name and self.end - one["lastSecond"] <= self.back(d, one)]
         if answers:
             giver = exposure["participants"].get("doer")
             found = [one for one in found if giver is not None and giver != whose and giver in (one.get("partner"), one.get("signer"))]
@@ -203,9 +274,11 @@ class Learning:
                     self.add(d, one["action"], part, how, False, one["sign"], signer)
             elif cues:
                 self.give(d, [(cue, part / len(cues)) for cue in cues], how, one.get("partner") if how == "Lived" else None)
+            key = (d.name, one["source"])
             if part < 0.0 and how == "Lived":
-                key = (d.name, one["source"])
                 self.traces[key] = {**self.traces[key], "badOutcome": True}
+            if answers and how == "Lived":
+                self.traces[key] = {**self.traces[key], "cameOfIt": True}
 
     def was_there(self, whose: int, trace: dict[str, Any]) -> bool:
         """Whether it has seen that very action of another, from when its trace began."""

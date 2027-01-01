@@ -33,12 +33,12 @@
     { "@id": "life:FernsWilds", "@type": "Home", "homeKind": "life:HomeKind_Wind", "key": "alder/1/2" },
     { "@id": "life:FernsDen", "@type": "Place", "placeKind": "life:PlaceKind_Den", "home": "life:FernsWilds" },
     {
-      "@id": "life:Fern", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
+      "@id": "life:Fern", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": -86400, "hatchedSecond": 0,
       "whereabouts": { "inPlace": "life:FernsDen" }, "key": "alder/1/5", "nearSecond": 11232000,
       "relations": [{ "withWhom": "life:Moss", "metSecond": 5356800, "togetherSecond": 11397600, "apartSecond": 11397600, "bondTurns": 1, "bonds": [{ "startSecond": 6912000 }] }]
     },
     {
-      "@id": "life:Moss", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 5184000, "hatchedSecond": 5184000,
+      "@id": "life:Moss", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 5097600, "hatchedSecond": 5184000,
       "whereabouts": { "inPlace": "life:FernsDen" }, "key": "alder/1/6",
       "relations": [{ "withWhom": "life:Fern", "metSecond": 5356800, "togetherSecond": 11397600, "apartSecond": 11397600, "bondTurns": 1, "bonds": [{ "startSecond": 6912000 }] }],
       "impressions": {
@@ -50,7 +50,7 @@
     { "@id": "life:RuesWilds", "@type": "Home", "homeKind": "life:HomeKind_Wind", "key": "birch/1/2" },
     { "@id": "life:RuesDen", "@type": "Place", "placeKind": "life:PlaceKind_Den", "home": "life:RuesWilds" },
     {
-      "@id": "life:Rue", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
+      "@id": "life:Rue", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": -86400, "hatchedSecond": 0,
       "whereabouts": { "inPlace": "life:RuesDen" }, "key": "birch/1/5", "nearSecond": 11232000
     }
   ]

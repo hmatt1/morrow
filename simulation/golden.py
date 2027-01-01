@@ -2,7 +2,8 @@
 the same inputs and has to come to the same numbers, to the last bit.
 
 Each file in `golden/` has what the world began with, every input there was, and at some seconds the levels, whereabouts and doings of
-everybody, with a print of the whole save. At the last of them there is the whole save.
+everybody, with a print of the whole save. At the last of them there is the whole save. What it began with is `begins`, a save, when the
+world was set up as those of stories are, and else only its `origin`: then all there is came with the inputs.
 """
 
 from __future__ import annotations
@@ -13,17 +14,14 @@ from pathlib import Path
 from typing import Any
 
 from .numbers import DAY, HOUR
-from .players import App, Player, habits
+from .players import DATA, App, Player, habits, home_called
 from .rules import day_of
 from .stepper import Life, new_world, rules_of
+from .stories import Telling
 from .world import WORLD, World
 
 FOLDER = Path(__file__).resolve().parent / "golden"
-LIVES = {
-    "gentle-spring": {"player": "gentle", "seed": 7, "date": "2026-04-01", "days": 3, "pets": 1},
-    "two-in-winter": {"player": "playful", "seed": 11, "date": "2026-12-19", "days": 2, "pets": 2},
-    "nobody-comes": {"player": "nobody", "seed": 3, "date": "2026-08-20", "days": 4, "pets": 1},
-}
+LIVES: dict[str, dict[str, Any]] = json.loads((DATA / "recorded.json").read_text(encoding="utf-8"))
 SHOWN = ("StateLevels", "TraitLevels", "Whereabouts", "CurrentActivity", "CurrentIntent", "Clock")
 
 
@@ -36,16 +34,27 @@ def print_of(world: World) -> str:
     return hashlib.sha256(world.text().encode()).hexdigest()
 
 
-def moments(days: int) -> list[int]:
-    return [1, 60, 600, HOUR, 6 * HOUR, *(day * DAY for day in range(1, days + 1))]
+def moments(began: int, days: int) -> list[int]:
+    return [began + after for after in (1, 60, 600, HOUR, 6 * HOUR, *(day * DAY for day in range(1, days + 1)))]
+
+
+def begun(name: str) -> App:
+    """How one of the lives begins: with an egg somebody finds, as a story does, or with whoever is set down somewhere."""
+    how, rules = LIVES[name], rules_of()
+    if how.get("story"):
+        story = json.loads((DATA / f"{how['story']}.jsonld").read_text(encoding="utf-8"))
+        return App(Telling(story, rules, how["seed"]).life)
+    start = {**habits()["start"], "createdAt": day_of(how["date"]) * DAY + 8 * HOUR, **home_called(rules, how.get("home"))}
+    if how.get("finds"):
+        return App.find(rules, how["seed"], start, Player.helpers(how["player"]))
+    return App.begin(rules, how["seed"], start, how["pets"], Player.helpers(how["player"]))
 
 
 def record(name: str) -> dict[str, Any]:
     """Lives one of the lives with its player, and keeps what was asked and what came of it."""
-    how, rules = LIVES[name], rules_of()
-    start = {**habits()["start"], "createdAt": day_of(how["date"]) * DAY + 8 * HOUR}
-    app = App.begin(rules, how["seed"], start, how["pets"], Player.helpers(how["player"]))
-    asked: list[dict[str, Any]] = [dict(one) for one in app.life.world.t["PendingInputs"][WORLD]["pendingInputs"].values()]
+    how, app = LIVES[name], begun(name)
+    begins = None if how.get("finds") else json.loads(app.life.world.text())
+    asked = [dict(one) for one in app.life.world.t["PendingInputs"][WORLD]["pendingInputs"].values()] if begins is None else []
     ask = app.life.ask
 
     def listen(payload: dict[str, Any], second: int, sequence: int = 0, input_id: str | None = None) -> None:
@@ -53,19 +62,23 @@ def record(name: str) -> dict[str, Any]:
         ask(payload, second, sequence, input_id)
 
     app.life.ask = listen  # type: ignore[method-assign]
-    Player(app, how["player"], how["seed"]).live(how["days"])
+    Player(app, how["player"], how["seed"], again=how.get("again", False)).live(how["days"])
     inputs = [{k: one[k] for k in ("inputId", "second", "sequence", "payload")} for one in asked]
-    golden = {"about": how, "rulebook": rulebook_print(), "origin": app.life.world.t["Origin"][WORLD], "inputs": inputs}
+    origin = app.life.world.t["Origin"][WORLD]
+    golden = {"about": how, "rulebook": rulebook_print(), "origin": origin, "begins": begins, "inputs": inputs}
     return {**golden, "moments": list(lived_again(golden))}
 
 
 def lived_again(golden: dict[str, Any]) -> Any:
     """The same inputs, without anybody who looks: at each moment what there is to compare."""
-    origin = golden["origin"]
-    life: Life = new_world(rules_of(), origin["seed"], origin["createdAt"], 0, origin["worldKey"])
+    origin, begins = golden["origin"], golden["begins"]
+    if begins is None:
+        life: Life = new_world(rules_of(), origin["seed"], origin["createdAt"], 0, origin["worldKey"])
+    else:
+        life = Life.go_on(begins, rules_of())
     waiting = sorted(golden["inputs"], key=lambda one: (one["second"], one["sequence"]))
-    last = golden["about"]["days"] * DAY
-    for moment in moments(golden["about"]["days"]):
+    when = moments(life.now or 0, golden["about"]["days"])
+    for moment in when:
         while waiting and waiting[0]["second"] <= moment:
             one = waiting.pop(0)
             life.advance(one["second"])
@@ -73,14 +86,14 @@ def lived_again(golden: dict[str, Any]) -> Any:
         life.advance(moment + 1)
         saved = life.save()
         found = {"second": moment, "print": print_of(life.world), "components": {name: saved["components"][name] for name in SHOWN}}
-        yield {**found, "save": saved} if moment == last else found
+        yield {**found, "save": saved} if moment == when[-1] else found
 
 
-def write() -> str:
+def write(names: list[str] | None = None) -> str:
     FOLDER.mkdir(exist_ok=True)
-    for name in LIVES:
+    for name in names or LIVES:
         (FOLDER / f"{name}.json").write_text(json.dumps(record(name), sort_keys=True, indent=1) + "\n", encoding="utf-8", newline="\n")
-    return f"Recorded {', '.join(LIVES)} in {FOLDER}."
+    return f"Recorded {', '.join(names or LIVES)} in {FOLDER}."
 
 
 def differences(name: str) -> list[str]:

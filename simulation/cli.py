@@ -10,23 +10,22 @@ from typing import Any
 
 from .diary import Diary
 from .numbers import DAY, HOUR, MINUTE
-from .players import App, Player, habits
+from .players import App, Player, habits, home_called
 from .rules import day_of
 from .stepper import Life, rules_of
 from .world import WORLD
 
 
-def begin(args: argparse.Namespace, seed: int, player: str) -> tuple[App, Player]:
+def begin(args: argparse.Namespace, seed: int, player: str) -> App:
     rules = rules_of()
-    start = {**habits()["start"], "createdAt": day_of(args.date) * DAY + 8 * HOUR}
-    if getattr(args, "home", None):
-        kind = next((h for h in rules.book.all("HomeKindDefinition") if h["@name"].lower().endswith("_" + args.home.lower())), None)
-        if kind is None:
-            sys.exit(f"there is no home called {args.home}")
-        start |= {"home": kind["@name"], "in": kind["opensWith"][0]}
-    app = App.begin(rules, seed, start, args.pets, Player.helpers(player))
     try:
-        return app, Player(app, player, seed)
+        start = {**habits()["start"], "createdAt": day_of(args.date) * DAY + 8 * HOUR, **home_called(rules, args.home)}
+        # A life begins with an egg somebody finds, in whichever country that is. Whoever wants a certain one, or several, sets that up.
+        if args.home or args.pets > 1:
+            app = App.begin(rules, seed, start, args.pets, Player.helpers(player))
+        else:
+            app = App.find(rules, seed, start, Player.helpers(player))
+        return app
     except KeyError as error:
         sys.exit(str(error.args[0]))
 
@@ -34,8 +33,9 @@ def begin(args: argparse.Namespace, seed: int, player: str) -> tuple[App, Player
 def live(args: argparse.Namespace) -> None:
     """One life, and its diary."""
     began = time.perf_counter()
-    app, player = begin(args, args.seed, args.player)
+    app = begin(args, args.seed, args.player)
     diaries = [Diary(app.life, pet, args.lines) for pet in app.pets()]
+    player = Player(app, args.player, args.seed, again=True)
     print(f"{args.days} days with somebody like this: {player.habit['summary']}\n")
     told = [0] * len(diaries)
 
@@ -47,6 +47,13 @@ def live(args: argparse.Namespace) -> None:
                 print("\n".join(f"  {line}" for line in lines) + "\n", flush=True)
             told[which] = len(diary.days)
 
+    def somebody_new(_: Life) -> None:
+        """Another egg has a diary of its own, from when it is found."""
+        for pet in [one for one in app.pets() if one not in {diary.pet for diary in diaries}]:
+            diaries.append(Diary(app.life, pet, args.lines))
+            told.append(0)
+
+    app.life.watchers.append(somebody_new)
     player.live(args.days, read)
     read(0)
     if args.save:
@@ -57,7 +64,8 @@ def live(args: argparse.Namespace) -> None:
 
 def watch(args: argparse.Namespace) -> None:
     """A day as it goes, with everything a pet does and how it is. This one shows the numbers: it is for whoever works on them."""
-    app, player = begin(args, args.seed, args.player)
+    app = begin(args, args.seed, args.player)
+    player = Player(app, args.player, args.seed)
     player.live(args.day)
     pet, t, book, life = app.pets()[0], app.t, app.book, app.life
     names = {
@@ -105,10 +113,16 @@ def many(args: argparse.Namespace) -> None:
     run_lives(args.players, args.lives, args.days, args.threads, args.date, args.seed, args.home, args.pets)
 
 
+def alive(args: argparse.Namespace) -> None:
+    from .alive import run_alive
+
+    run_alive(args.players, args.lives, args.days, args.threads, args.date, args.seed, args.home)
+
+
 def golden(args: argparse.Namespace) -> None:
     from .golden import check, write
 
-    print(write() if args.write else check())
+    print(write(args.names) if args.write else check())
 
 
 def main() -> int:
@@ -126,7 +140,10 @@ def main() -> int:
 
     def whose_life(sub: argparse.ArgumentParser) -> None:
         sub.add_argument("--date", default="2026-04-01", help="the day it begins, which decides the season")
-        sub.add_argument("--home", help="the kind of home: wilds, burrow, heights or cottage")
+        sub.add_argument(
+            "--home",
+            help="instead of where an egg is found: wind, tide, marsh, canyon, snow, wood, heath, rain, bones, high, cottage",
+        )
         sub.add_argument("--pets", type=int, default=1)
 
     one = command("live", live, "Live a life and read its diary.")
@@ -152,12 +169,22 @@ def main() -> int:
     lot.add_argument("--seed", type=int, default=1, help="the first of the seeds")
     whose_life(lot)
 
+    how = command("alive", alive, "Live many lives at once and say how alive they are: nights, comfort, delight, tricks, sameness.")
+    how.add_argument("--players", nargs="*", default=["gentle", "playful", "cuddler", "trainer"], help=players)
+    how.add_argument("--lives", type=int, default=14)
+    how.add_argument("--days", type=int, default=30)
+    how.add_argument("--threads", type=int, default=0)
+    how.add_argument("--seed", type=int, default=1)
+    how.add_argument("--date", default="2026-05-15")
+    how.add_argument("--home", help="the kind of home, such as tide")
+
     told = command("stories", stories, "Live the stories of the ontology with many seeds and see whether they come about.")
     told.add_argument("names", nargs="*", help="such as blanket. Without any, all of them")
     told.add_argument("--seeds", type=int, default=40)
     told.add_argument("--threads", type=int, default=0)
 
     gold = command("golden", golden, "Live the recorded lives again and compare, number by number.")
+    gold.add_argument("names", nargs="*", help="which to record. Without any, all of them")
     gold.add_argument("--write", action="store_true", help="record them anew")
 
     args = parser.parse_args()

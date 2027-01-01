@@ -22,7 +22,7 @@
       ]
     },
     {
-      "@id": "life:ThisWorld", "@type": "World", "lastBoundary": 1771200, "createdAt": 1782864000,
+      "@id": "life:ThisWorld", "@type": "World", "lastBoundary": 1771800, "createdAt": 1782864000,
       "passages": [
         { "passageKind": "life:PassageKind_Path", "onePlace": "life:Flats", "otherPlace": "life:DryRock", "openness": 1 },
         { "passageKind": "life:PassageKind_Sandbar", "onePlace": "life:Flats", "otherPlace": "life:Arch", "openness": 1 }
@@ -33,7 +33,7 @@
     { "@id": "life:DryRock", "@type": "Place", "placeKind": "life:PlaceKind_DryRock", "home": "life:Tidelands" },
     { "@id": "life:Arch", "@type": "Place", "placeKind": "life:PlaceKind_SeaArch", "home": "life:Tidelands" },
     {
-      "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 0, "hatchedSecond": 0,
+      "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": -86400, "hatchedSecond": 0,
       "whereabouts": { "inPlace": "life:Arch" }
     }
   ]

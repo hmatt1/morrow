@@ -342,7 +342,10 @@ EGGS = {
         lambda c: c.set("Species_Morrow", hatchesWhen=[ADULT]), "hatchesWhen can never pass in an egg: there is no age at which it could"
     ),
     "an egg nothing brings on": Case(
-        lambda c: (c.remove("Influence_WarmthOnIncubation"), c.set("State_Incubation", restingLevel=None, halfLifeHours=None)),
+        lambda c: (
+            c.remove("Influence_WarmthOnIncubation", "Influence_BodyHeatOnIncubation"),
+            c.set("State_Incubation", restingLevel=None, halfLifeHours=None),
+        ),
         "Species_Morrow.hatchesWhen can never pass in an egg: nothing can raise State_Incubation to 0.8",
     ),
     "an egg brought on by what only the hatched feel": Case(
@@ -811,7 +814,9 @@ def test_each_of_two_credits_the_other_and_a_bystander_has_no_partner() -> None:
     leaning = [e for e in can.exposures if e.emitter == "Action_SnuggleUp" and e.signal == "Signal_Company"]
     found = {(e.to, e.scene.kind("Other")): creditor(e.scene, "Partner") for e in leaning}
     assert found["Doer", "Creature"] == "Other" and found["Other", "Creature"] == "Doer"
-    assert ("Doer", "Caretaker") not in found, "whoever leans against somebody who isn't playing is with nobody, and has no company of it"
+    assert found["Doer", "Caretaker"] is None, (
+        "whoever leans against somebody who only looks on is with nobody, whatever little company that is"
+    )
     watching = next(e.scene for e in can.exposures if e.signal == "Signal_AffectionSeen")
     assert (creditor(watching, "Partner"), creditor(watching, "Doer"), creditor(watching, "Other")) == (None, "Doer", "Other")
 

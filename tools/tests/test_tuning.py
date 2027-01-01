@@ -34,20 +34,25 @@ TOGETHER = [("startsAtDay", "endsAtDay", "opensAtDay", "closesAtDay"), ("shortes
 FREE = """
     lastsSeconds startsOpen travelSeconds chancePerHour peaksAt longestStepSeconds intentSettlesAfterSeconds
     happeningChanceEverySeconds retryAfterSeconds occurrencesKeptHours inputsKeptHours impressionsKept firstExperiencesKept
-    sharedExperiencesKept experiencesKeptHours sightingsKept longestTrustedAbsence atMost howWellOr afterSeconds level startingLevel
+    sharedExperiencesKept experiencesKeptHours sightingsKept longestTrustedAbsence atMost howWellOr afterSeconds level
     halfLifeHours plasticityAfterClosing strength fatalAfterHours leavesOpen effort dullsNoticing evidenceForHalf
     fadesHalfLifeDays kindShare lastingShare watchingShare boredomStep boredomHalfLifeHours weight howMany hours creditHalfLifeHours
     uneventful additionsPerPassing founderMean founderSpread joinsAt leaningCounts mutationChance mutationSize
-    furtherShare whenNone notWithin mostInWorld along around leaning turned rolled answeredWithinSeconds
-    luck mostRivals everyMonths everyHours makesUpForHours fullLifeDays moreDays nearDays partnersAtOnce bondsKeptDays easesHalfLifeDays
+    acquaintancesKept halfKnownAfterHours newAgainHalfLifeDays kindsKnownShare watchedKnownShare visitStep visitHalfLifeDays
+    comingLastsSeconds contentForHours inVain foundAtDay furtherShare whenNone notWithin mostInWorld leaning turned rolled
+    answeredWithinSeconds paysOffWithinSeconds luck mostRivals everyMonths everyHours
+    makesUpForHours fullLifeDays moreDays nearDays partnersAtOnce
+    bondsKeptDays easesHalfLifeDays
 """.split()
 
-# What can't be scaled one way, and why. The first two are a rule of the game. The rest is what the definitions say of themselves: that
+# What can't be scaled one way, and why. The first two are a rule of the game. Where eyes sit and how wide they begin is a
+# newborn's face, which is as the artist measured it. The rest is what the definitions say of themselves: that
 # founders have the parts they have, that nobody has all of two things that share one skin, and that a wing is beyond founders and still
 # something that a family can come to. A flower for one day has to wilt.
 HELD: dict[tuple[tuple[str, ...], float], str] = {
     (("rescueHours",), 0.1): "A player always has at least 24 hours to act after seeing a warning. ",
     (("goodbyeDays",), 0.1): "A player always has at least three days with a pet after seeing that its life is nearing its end.",
+    **{((name,), by): "hatches without a face in" for name in ("along", "around", "startingLevel") for by in (10, 0.1)},
     (("mostOccurrences",), 0.1): "Species_Morrow has 4 occurrences in Block_Frame, but mostOccurrences is",
     (("mostParts",), 0.1): "Species_Morrow begins with 17 parts, but mostParts is",
     (("deepestBranching",), 0.1): "deeper than deepestBranching allows, which is 1",

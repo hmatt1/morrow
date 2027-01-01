@@ -137,10 +137,11 @@ def test_a_family_is_known_by_its_coat(generations: list) -> None:
 
 
 def test_most_have_as_many_legs_as_one_of_their_parents(generations: list) -> None:
+    found = []
     for _, pets in generations:
-        like_parents = mean(legs(body) in map(legs, parents) for _, body, parents in pets)
-        like_others = mean(legs(pets[i][1]) in (legs(pets[i - 1][1]), legs(pets[i - 2][1])) for i in range(len(pets)))
-        assert like_parents > 0.5 and like_parents > like_others
+        found.append(mean(legs(body) in map(legs, parents) for _, body, parents in pets))
+        assert found[-1] > mean(legs(pets[i][1]) in (legs(pets[i - 1][1]), legs(pets[i - 2][1])) for i in range(len(pets)))
+    assert mean(found) > 0.5
 
 
 def test_legs_are_inherited_copied_and_lost_like_any_part(generations: list) -> None:

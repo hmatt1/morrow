@@ -258,6 +258,8 @@ class Reach:
         reckoned = self.o.entry(name)["reckonedFrom"]
         if kind != "Creature" or other not in self.partners["Bond" if reckoned["tie"] == "Partners" else "Known"]:
             return None
+        if reckoned["tie"] == "Awaited" and other != "Caretaker":
+            return None  # nobody else comes and goes
         cares = reckoned["caredFor"] is None or (reckoned["caredFor"], "Good", f"firsthand {other}") in self.expected
         return math.inf if cares else 0.0
 
@@ -417,8 +419,8 @@ class Reach:
         """Whether a factor is always 0, so that what it makes smaller is never there."""
         if factor.get("expects"):
             return not factor["inverted"] and not self.is_ever_expected(factor, scene)
-        if factor.get("howWellOr") is not None:
-            return False
+        if factor.get("howWellOr") is not None or factor.get("newness"):
+            return False  # everything is new once, and nothing ever becomes quite known
         if factor["about"] is not None:
             return not factor["inverted"] and not self.toward(scene, "Self", factor["quantity"], factor["about"])
         low, high = self.range_in(scene, factor["of"], factor["quantity"]) or (0.0, 0.0)

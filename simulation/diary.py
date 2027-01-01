@@ -38,6 +38,7 @@ class Diary:
         self.says = texts()
         self.visible = [s["@name"] for s in self.book.all("StateDefinition") if s["visible"] and s["describes"] == "Creature"]
         self.days: list[tuple[str, list[str]]] = []
+        self.reached: set[int] = set()  # the happenings of which something has got to it, by serial
         self.events: list[dict[str, Any]] = []  # what took place today that is worth a thought
         self.signs: list[tuple[int, str]] = []  # what else there was to see today: when, and what
         self.noted: deque[int] = deque(maxlen=400)
@@ -46,6 +47,7 @@ class Diary:
         self.showed: Counter[str] = Counter()
         self.ever: Counter[tuple[Any, ...]] = Counter()
         self.did: Counter[str] = Counter()  # this week, by what it was
+        self.tricks: Counter[str] = Counter()  # how often it did what as an answer to a hand
         self.slept: Counter[str] = Counter()  # and for how long in which place
         self.usual: dict[str, float] = {}  # for how many seconds of a day each can be seen on it lately
         self.said: deque[str] = deque(maxlen=60)
@@ -53,14 +55,26 @@ class Diary:
         self.told: dict[str, int] = {}
         self.stage: str | None = None
         self.company = False
-        self.was_there: dict[int, int] = {}  # when each caretaker last did something with somebody
+        self.there: dict[int, int] = {}  # which caretakers are there, and since when
+        self.came = False  # whether anybody has come today
+        self.welcomes = 0
+        self.waited: list[dict[str, Any]] = []  # today's looking out for somebody
+        self.signs_given: dict[int, tuple[str, int]] = {}  # by what it did: the sign that was an answer to, and who gave it
+        self.bed: str | None = None
         self.day = self.today()
+        self.was_egg = self.is_egg()
+        if self.was_egg:
+            kind = self.t["PlaceKind"][life.world.place_of(pet)]
+            self.signs.append((life.now or 0, self.one_of(self.says["egg"]["found"], **self.place_names(kind))))
         life.watchers.append(self.watch)
         self.watch(life)
 
     def today(self) -> int:
         origin, clock = self.t["Origin"][WORLD], self.t["Clock"][WORLD]
         return (origin["createdAt"] + (self.life.now or 0) + clock["localOffset"]) // DAY
+
+    def is_egg(self) -> bool:
+        return self.t["Hatching"][self.pet]["hatchedSecond"] is None
 
     # ---- Watching ----
 
@@ -83,6 +97,17 @@ class Diary:
         self.last = now
         for one in self.going_on():
             self.began.setdefault(one["serial"], seen)
+            if one.get("sign"):
+                self.signs_given[one["serial"]] = one["sign"], one["signer"]
+        got = {one["signal"] for one in self.t["Exposures"][pet] if one["level"] > 0.05}
+        for serial, one in self.t["HappeningsUnderWay"][WORLD].items():
+            if serial not in self.reached and any(e["signal"] in got for e in self.book[one["happening"]]["emits"]):
+                self.reached.add(serial)
+        for who in self.life.world.ids("Caretaker"):
+            since = self.t["Presence"][who]
+            if since is not None and self.there.get(who) != since:
+                self.there[who] = since
+                self.somebody_came(who, now)
         for serial, one in reversed(self.t["Occurrences"][WORLD].items()):
             if one["second"] < now:
                 break
@@ -102,27 +127,41 @@ class Diary:
     def take_down(self, one: dict[str, Any], seen: dict[str, float]) -> None:
         roles, me = one["participants"], self.pet
         before = self.began.pop(one["serial"], seen)
-        if roles.get("doer") in self.life.world.ids("Caretaker"):
-            self.was_there[roles["doer"]] = one["second"]
         a_part = me in (roles.get("doer"), roles.get("other"), *(roles.get("rivals") or ()))
         happening = self.book[one["event"]]["@class"] == "HappeningDefinition"
+        if happening and self.is_egg():
+            return  # an egg sees nothing of that
         here = self.life.world.place_of(me)
         if not a_part and not (happening and one.get("happensIn") in (None, here)):
             return
+        if happening and not a_part and self.book[one["event"]]["emits"] and one["serial"] not in self.reached:
+            return  # it was somewhere else, or nothing of it got in
         kinds = self.t["ThingKind"]
         felt = {name: seen.get(name, 0.0) - level for name, level in before.items() if name in seen}
         what = {**one, "felt": felt, "before": before, "after": seen, "thing": kinds.get(roles.get("thing")), "happening": happening}
         what["place"] = self.t["PlaceKind"].get(roles.get("place") or one.get("happensIn"))
-        what["alone"] = self.is_gone(roles.get("other"), one["second"])
         what["new"] = self.ever[self.sort_of(what)] == 0
         self.ever[self.sort_of(what)] += 1
+        if self.looks_out(one):
+            self.waited.append(what)
         self.events.append(what)
         other = roles.get("doer")
         self.company = self.company or (other in self.life.world.ids("Caretaker") and one["outcome"] != "Failed")
 
-    def is_gone(self, whom: int | None, second: int) -> bool:
-        """Whether somebody is a caretaker who hasn't been there for hours. To the world they still stand where they were last."""
-        return whom in self.life.world.ids("Caretaker") and second - self.was_there.get(whom, 0) > 2 * HOUR
+    def somebody_came(self, who: int, now: int) -> None:
+        """Whoever it has been looking out for lately has come."""
+        self.came = True
+        waited = [one for one in self.waited if now - one["second"] < 1.5 * HOUR]
+        if waited and who == self.life.world.ids("Caretaker")[0]:
+            # Somebody who is waited for every day has read that often enough.
+            self.welcomes += 1
+            if drawn(self.t["Origin"][WORLD]["seed"], "diary", "waited", now) < 1.5 / self.welcomes:
+                self.signs.append((now, self.one_of(self.says["together"]["waited and came"], **self.place_names(waited[-1]["place"]))))
+            self.waited.clear()
+
+    def place_names(self, kind: str | None) -> dict[str, str]:
+        place = self.called(kind)
+        return {"place": place, "where": self.says["where"].get(kind) or "in " + place}
 
     def sort_of(self, what: dict[str, Any]) -> tuple[Any, ...]:
         return what["event"], what["outcome"] in ("Completed", "Interrupted")
@@ -141,8 +180,9 @@ class Diary:
             if hatched is not None and stage["countsFrom"] == "Hatching" and now - hatched >= seconds_in(stage["startsAtDay"]):
                 ends = stage["endsAtDay"]
                 if (ends is None or now - hatched < seconds_in(ends)) and stage["@name"] != self.stage:
-                    self.stage = stage["@name"]
-                    self.signs.append((now, self.one_of(self.says["grown"].get(stage["@name"], [stage["summary"]]))))
+                    first, self.stage = self.stage is None and self.was_egg, stage["@name"]
+                    says = self.says["egg"]["hatches"] if first else self.says["grown"].get(stage["@name"], [stage["summary"]])
+                    self.signs.append((now, self.one_of(says)))
         if self.t["LastDays"][self.pet]["nearSecond"] is not None and "near" not in self.told:
             self.told["near"] = now
             sign = self.book[self.life.rules.old_age[self.t["CreatureKind"][self.pet]]["warningSign"][0]]
@@ -156,9 +196,9 @@ class Diary:
         if level is None:
             return
         far = level - trait["startingLevel"]
-        for way, text in (("high", trait["playerSees"] or trait["playerSeesHigh"]), ("low", trait["playerSeesLow"])):
+        for way, text in (("up", trait["playerSees"] or trait["playerSeesHigh"]), ("down", trait["playerSeesLow"])):
             key = f"{trait['@name']} {way}"
-            if text and (far if way == "high" else -far) >= 0.2 and key not in self.told:
+            if text and (far if way == "up" else -far) >= 0.2 and key not in self.told:
                 self.told[key] = now
                 self.signs.append((now, text))
 
@@ -201,7 +241,7 @@ class Diary:
         roles, event = what["participants"], self.book[what["event"]]
         doer, other = roles.get("doer"), roles.get("other")
         if what["happening"]:
-            return self.one_of(self.says["happened"].get(what["event"], [event["summary"]]))
+            return self.one_of(self.says["happened"].get(what["event"], [event["summary"]]), **self.place_names(what["place"]))
         people = self.life.world.ids("Caretaker")
         whom = other if doer == self.pet else doer
         names = {
@@ -214,17 +254,36 @@ class Diary:
             "whose": "your" if doer == people[0] else "somebody's",
             "thing": self.called(what["thing"]),
             "thing_bare": self.called(what["thing"]).split(" ", 1)[-1],
-            "place": self.called(what["place"]),
-            "where": self.says["where"].get(what["place"]) or "in " + self.called(what["place"]),
+            "was": "were" if what["thing"] in self.says["many"] else "was",
+            "it_can": "they can" if what["thing"] in self.says["many"] else "it can",
+            "far": self.called(what["place"]),
+            **self.place_names(what["place"]),
         }
         sort = {"Failed": "missed", "Declined": "declined"}.get(what["outcome"], "did")
-        if sort == "did" and what["alone"] and what["event"] in self.says["alone"]:
-            sort = "alone"
+        if sort == "did" and doer == self.pet and (told := self.as_an_answer(what, names)):
+            return told
         options = self.says[sort].get(what["event"]) or self.says[sort].get("any") or [event["summary"]]
+        if sort == "did" and not what["new"]:
+            options = [*options, *self.says["did before"].get(what["event"], ())]
         text = self.one_of(options, **names)
         if sort == "did" and (reaction := self.reaction(what, names)):
             text = f"{text} {reaction}"
         return text
+
+    def looks_out(self, one: dict[str, Any]) -> bool:
+        """Whether something is looking out for somebody: what hopes to meet them in a place."""
+        return one["participants"].get("doer") == self.pet and one["event"] in self.says["looking out"]
+
+    def as_an_answer(self, what: dict[str, Any], names: dict[str, str]) -> str | None:
+        """What it did because somebody raised a hand, if that is its trick: something it has answered with at least as often as not."""
+        sign = self.signs_given.pop(what["serial"], None)
+        if sign is None or sign[1] != self.life.world.ids("Caretaker")[0]:
+            return None
+        kind = self.says["together"].get(f"trick {what['event']}")
+        if kind is None:
+            return None
+        self.tricks[what["event"]] += 1
+        return self.one_of(kind["first"] if self.tricks[what["event"]] == 1 else kind["again"], **names)
 
     def reaction(self, what: dict[str, Any], names: dict[str, str]) -> str:
         """How it took that, if anything about it changed while it could be seen."""
@@ -274,7 +333,9 @@ class Diary:
             elif any(one["event"] == what["event"] for one in chosen):
                 continue
             chosen.append(what)
-        lines = [(what.get("startSecond") or what["second"], self.tell(what)) for what in chosen] + self.signs
+        origin, clock = self.t["Origin"][WORLD], self.t["Clock"][WORLD]
+        midnight = self.day * DAY - origin["createdAt"] - clock["localOffset"]
+        lines = [(max(midnight, what.get("startSecond") or what["second"]), self.tell(what)) for what in chosen] + self.signs
         # How it was is only worth a word when that isn't how it usually is.
         unusual = {name: seconds / (HOUR + self.usual.get(name, 0.0)) for name, seconds in self.showed.items() if seconds >= 3 * HOUR}
         for name in sorted(unusual, key=lambda name: -unusual[name])[:1]:
@@ -287,14 +348,20 @@ class Diary:
             now = self.part_of_day(min(second, (self.life.now or 0) - 1))
             written.append(f"{now}: {text}" if now != part else text)
             part = now
-        if not chosen and not self.signs and "died" not in self.told:
+        egg = self.is_egg()
+        if egg and not written:
+            written.append(self.one_of(self.says["egg"]["waits"]))
+        if not egg and not chosen and not self.signs and "died" not in self.told:
             written.append(self.one_of(self.says["quiet"]))
-        if not self.company and people and "died" not in self.told:
-            written.append(self.one_of(self.says["nobody_came"]))
-        written += self.habits() if "died" not in self.told else []
+        if not egg and not self.company and people and "died" not in self.told:
+            waited = self.says["together"]["waited in vain"] if self.waited else None
+            names = self.place_names(self.waited[-1]["place"]) if self.waited else {}
+            written.append(self.one_of(waited or self.says["nobody_came"], **names))
+        written += self.habits() if "died" not in self.told and not egg else []
         if written:
             self.days.append((date_of(self.day).isoformat(), written))
-        self.events, self.signs, self.company = [], [], False
+        self.events, self.signs, self.company, self.came = [], [], False, False
+        self.waited.clear()
         self.showed.clear()
 
     def habits(self) -> list[str]:
@@ -304,7 +371,7 @@ class Diary:
                 continue
             lasted = what["second"] - what["startSecond"]
             if self.book[what["event"]].get("dullsNoticing"):
-                self.slept[self.called(what["place"])] += lasted
+                self.slept[what["place"]] += lasted
             else:
                 self.did[what["event"]] += 1
         if len(self.days) % 7 != 6:
@@ -314,9 +381,17 @@ class Diary:
         if mostly:
             found.append(self.one_of(says["most"][mostly]))
         total = sum(self.slept.values())
-        for where, seconds in self.slept.most_common(1):
-            if seconds > 0.7 * total:
-                found.append(self.one_of(says["slept_in"], where=where))
+        for bed, seconds in self.slept.most_common(1):
+            if seconds > 0.7 * total and bed != self.bed:
+                names = self.place_names(bed)
+                if self.bed is None:
+                    found.append(self.one_of(says["slept_in"], **names))
+                else:
+                    before = self.place_names(self.bed)
+                    found.append(
+                        self.one_of(says["moved"], before=before["where"], before_bare=before["place"], bare=names["place"], **names)
+                    )
+                self.bed = bed
         kinds = Counter(self.t["ThingKind"][thing] for thing in self.life.world.alive("Thing"))
         for kind, lots in says["lots"].items():
             if kinds[kind] >= 6:

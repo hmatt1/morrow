@@ -184,8 +184,8 @@ life:Surroundings a rdfs:Datatype ;
     rdfs:comment "How far around a reader is looked. Thing: the inside of the thing that it is, or else of the one it is in. Place: the place it is in, or that it is. Home: every place of the home it is in, or that it is." .
 
 life:Tie a rdfs:Datatype ;
-    owl:oneOf ( "Known" "Apart" "Partners" ) ;
-    rdfs:comment "What there is between a creature and somebody whose company it has had, in days. Known: since it first had that. Apart: since it has been without them, less what their company has made up for since. So a reunion is felt until enough of that has been made up for, whatever they do first. Partners: since they became partners. Whoever is no partner of theirs, or not any more, has no such reading, and neither has anybody of whom one of the two is known to have died." .
+    owl:oneOf ( "Known" "Apart" "Partners" "Awaited" ) ;
+    rdfs:comment "What there is between a creature and somebody whose company it has had, in days. Known: since it first had that. Apart: since it has been without them, less what their company has made up for since. So a reunion is felt until enough of that has been made up for, whatever they do first. Partners: since they became partners. Whoever is no partner of theirs, or not any more, has no such reading, and neither has anybody of whom one of the two is known to have died. Awaited: how much it is used to a caretaker coming about now, by the hours at which they have come so far, from 0 to 1 and not in days. It is 0 once it has had their company for now, and for as long as they have been there for a while." .
 
 life:BondTurn a rdfs:Datatype ;
     owl:oneOf ( "Begins" "Ends" ) ;

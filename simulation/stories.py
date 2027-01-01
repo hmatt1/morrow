@@ -19,7 +19,7 @@ from .growing import founders_genome, grown_body, grown_traits, settled_body, st
 from .numbers import DAY, HOUR, drawn
 from .rules import Look, Rules, date_of, local_day, part_passes, seconds_in
 from .stepper import Life, rules_of
-from .world import NOTHING, WORLD, Handle, World
+from .world import NOTHING, WORLD, Handle, World, as_declared
 
 FOLDER = ROOT / "ontology" / "samples" / "stories"
 SPRING = 1775001600  # the first of April 2026. A story that says nothing of when it happens doesn't depend on it
@@ -103,6 +103,8 @@ class Telling:
                 t["StateLevels"][eid] = dict(sorted(levels.items()))
             elif name == "Home" and t["Identity"][eid] is None:
                 t["Identity"][eid] = f"story/1/{eid}"
+            elif name == "Caretaker":
+                t["Presence"][eid] = None if t["Whereabouts"][eid] is None else 0  # whoever a story puts somewhere is there all along
             elif name == "Creature":
                 self.fill_in(life, eid, began)
         life.step(began)  # the first half of its last boundary is finished as it begins
@@ -120,7 +122,7 @@ class Telling:
             f = self.book.components[component]["fields"][prop]
             # One of something can be written without the list around it.
             value = [value] if f["many"] and not f["keyedBy"] and not isinstance(value, list) else value
-            held = world._loaded(f, self.named(value))
+            held = world._loaded(f, as_declared(self.book, f, self.named(value)))
             if len(self.book.components[component]["fields"]) == 1:
                 world.t[component][eid] = held
             else:
@@ -236,6 +238,8 @@ class Telling:
             self.ahead(second)
             together.sort(key=lambda one: (one["sequence"], one["inputId"]))
             expected = self.name_newcomers(together, arrivals)
+            finds = [arrivals[one["inputId"]] for one in together if "founds" in one["payload"] and one["inputId"] in arrivals]
+            there = set(self.life.world.ids("Creature"))
             for one in together:
                 self.life.ask(self.named(one["payload"]), second, one["sequence"], one["inputId"])
             if expected:
@@ -243,6 +247,9 @@ class Telling:
                 wrong = [eid for eid, sort in expected.items() if self.life.world.classes.get(eid) != sort]
                 if wrong:
                     raise AssertionError(f"{self.story['@id']}: whoever came at second {second} got other ids than expected")
+            for name in finds:  # where the egg lies is drawn, and so nobody can know its id before it is there
+                self.ahead(second + 1)
+                self.ids[name] = next(iter(set(self.life.world.ids("Creature")) - there), -1)
         if self.twin:
             return {}
         return {
@@ -251,8 +258,8 @@ class Telling:
         }
 
     def name_newcomers(self, together: list[dict[str, Any]], arrivals: dict[str, str]) -> dict[int, str]:
-        """Gives whoever comes in this second the id it will get, since what is asked in the same second can already speak of it. Nothing on
-        the page says how an app would know that. FINDINGS:first-ids"""
+        """Gives whoever comes in this second the id it will get, since what is asked in the same second can already speak of it. Section 6,
+        What is made first, says which."""
         serial, expected = self.life.world.t["Clock"][WORLD]["nextSerial"], {}
         for one in together:
             sort = "Thing" if "addsThing" in one["payload"] else "Caretaker" if "arrivesIn" in one["payload"] else None
@@ -344,13 +351,21 @@ class Telling:
 
     def drawn_to(self, part: dict[str, Any], second: int) -> float:
         who = part["mindOf"]
-        mind = Mind(handle_for(self.life, "System_Deciding", second), self.rules, second, who)
         wanted = {"doer": who, **part.get("involving", {})}
-        sign = (part["sign"], part["signer"]) if part.get("sign") else None
-        for e, roles, _ in mind.candidates(in_use_too=True):  # what it would do if it chose, also when a thing is in use right then
-            if e["@name"] == part["inclinationTo"] and all(roles.get(k) == v for k, v in wanted.items()):
-                return mind.inclination(e, roles, sign)
-        return float("-inf")  # what it can't do draws it least of all
+        sign, exposures = (part["sign"], part["signer"]) if part.get("sign") else None, self.life.world.t["Exposures"]
+        kept = exposures[who]
+        if sign:  # as if that had just been given, with all it gives whoever it is for
+            about = {"emitter": sign[0], "participants": {"doer": sign[1], "other": who}, "dimensionsUsed": [], "source": 0}
+            gives = [e for e in self.book[sign[0]]["emits"] if e["to"] == "Other" and e["afterSeconds"] is None]
+            exposures[who] = [*kept, *({"signal": e["signal"], "level": e["level"], **about} for e in gives)]
+        try:
+            mind = Mind(handle_for(self.life, "System_Deciding", second), self.rules, second, who)
+            for e, roles, _ in mind.candidates(in_use_too=True):  # what it would do if it chose, also when a thing is in use right then
+                if e["@name"] == part["inclinationTo"] and all(roles.get(k) == v for k, v in wanted.items()):
+                    return mind.inclination(e, roles, sign)
+            return float("-inf")  # what it can't do draws it least of all
+        finally:
+            exposures[who] = kept
 
     def holds(self, claim: dict[str, Any], seen: dict[tuple[str, int], Any]) -> bool:
         if "sameWhenClosedAt" in claim:
@@ -423,8 +438,14 @@ def filled(told: dict[str, Any], untold: dict[str, Any]) -> dict[str, Any]:
                 continue
             alleles = {a["address"]: a for a in block["alleles"]} | {a["address"]: a for a in own.get("alleles") or ()}
             usual = {s["address"]: s["inheritedLevels"] for s in block["sprouts"]}
+            starts = {s["address"]: s.get("startsAt") or {} for s in block["sprouts"]}
             sprouts = [
-                {"mirrored": False, **s, "inheritedLevels": dict(sorted({**usual.get(s["address"], {}), **s["inheritedLevels"]}.items()))}
+                {
+                    "mirrored": False,
+                    **s,
+                    "inheritedLevels": dict(sorted({**usual.get(s["address"], {}), **s["inheritedLevels"]}.items())),
+                    "startsAt": {**starts.get(s["address"], {}), **(s.get("startsAt") or {})},
+                }
                 for s in own.get("sprouts") or block["sprouts"]
             ]
             blocks.append({**own, "alleles": [alleles[k] for k in sorted(alleles)], "sprouts": sorted(sprouts, key=lambda s: s["address"])})

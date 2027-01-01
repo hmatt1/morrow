@@ -12,7 +12,7 @@ from functools import lru_cache
 from typing import Any
 
 from .numbers import DAY, HOUR
-from .players import DATA, App, Player, habits
+from .players import DATA, App, Player, habits, home_called
 from .rules import Look, day_of
 from .stepper import Life, rules_of
 from .stories import NotBuilt, handle_for, names_of, tell
@@ -89,10 +89,7 @@ class Measure:
 def one_life(job: dict[str, Any]) -> dict[str, Any]:
     """Lives one life and says what is asked of it."""
     rules = rules_of()
-    start = {**habits()["start"], "createdAt": day_of(job["date"]) * DAY + 8 * HOUR}
-    if job.get("home"):
-        kind = next(h for h in rules.book.all("HomeKindDefinition") if h["@name"].lower().endswith("_" + job["home"].lower()))
-        start |= {"home": kind["@name"], "in": kind["opensWith"][0]}
+    start = {**habits()["start"], "createdAt": day_of(job["date"]) * DAY + 8 * HOUR, **home_called(rules, job.get("home"))}
     app = App.begin(rules, job["seed"], start, job.get("pets", 1), Player.helpers(job["player"]))
     player = Player(app, job["player"], job["seed"])
     measures = [Measure(app.life, pet) for pet in app.pets()]
@@ -185,22 +182,24 @@ def run_lives(players: list[str] | None, lives: int, days: int, threads: int, da
         for player in players:
             how_they_lived(player, [pet for one in found if one["job"]["player"] == player for pet in one["pets"]])
     else:
-        keep_promises(lives, threads, seed)
+        keep_promises(lives, threads, seed, home)
     print(f"({time.perf_counter() - began:.0f} seconds)")
 
 
-def keep_promises(lives: int, threads: int, seed: int) -> None:
+def keep_promises(lives: int, threads: int, seed: int, home: str | None = None) -> None:
     all_of_them, jobs, whose = promises(), [], []
     for number, one in enumerate(all_of_them["promises"]):
         for season in one["seasons"]:
             for n in range(lives):
                 date = all_of_them["seasons"][season]
-                jobs.append({"player": one["player"], "seed": seed + n, "days": one["days"], "date": date, "checks": one["checks"]})
+                jobs.append(
+                    {"player": one["player"], "seed": seed + n, "days": one["days"], "date": date, "checks": one["checks"], "home": home}
+                )
                 whose.append((number, season))
     found: dict[tuple[int, str], list[dict[str, Any]]] = {}
     for key, life in zip(whose, lived(jobs, threads)):
         found.setdefault(key, []).append(life)
-    print(f"The promises of docs/NUMBERS.md, each with {lives} lives:\n")
+    print(f"The promises of docs/NUMBERS.md, each with {lives} lives" + (f" in {home}" if home else "") + ":\n")
     for (number, season), several in found.items():
         one = all_of_them["promises"][number]
         kept = sum(all(life["came"]) for life in several)
