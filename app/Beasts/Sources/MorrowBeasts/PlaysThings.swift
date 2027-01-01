@@ -192,12 +192,16 @@ extension Beast {
         }
     }
 
+    /// From so far off it leaps at something.
+    public var leapsFrom: Double { rig.nosing + 1.25 * rig.P.S }
     /// Flat on the ground and slow, a wriggle, a leap: and it is gone. It looks under itself, and then after it.
     mutating func stalk(_ c: inout Cue, _ st: inout [Stuff]) {
-        guard let i = thing(c, st) else { hopAbout(&c); return }; let q = st[i].at, S = c.S, far = rig.nosing + 1.25 * S
+        guard let i = thing(c, st) else { hopAbout(&c); return }; let q = st[i].at, S = c.S, far = leapsFrom
         switch c.stage {
         case -1, 0: face(q); c.see = q; c.set([.headUp: 0.25, .raise: 0.9, .tall: 0.3]); if c.s > 0.7 { c.go(1) }
-        case 1: let halt = c.round(1.5) > 1.05; c.see = q; c.set([.crouch: 0.72, .flatten: 0.55, .headUp: -0.35, .raise: 0, .reach: 0.2, .wag: 0]); c.shut = 0; if halt { rig.stop(); return }; if walk(to: q, before: far, speed: 0.55 * c.k) { c.go(2) }; if length(st[i].speed) > 0.5 { c.go(4) }
+        case 1: let halt = c.round(1.5) > 1.05; c.see = q; c.set([.crouch: 0.72, .flatten: 0.55, .headUp: -0.35, .raise: 0, .reach: 0.2, .wag: 0]); c.shut = 0; if length(st[i].speed) > 0.5 { rig.stop(); c.go(5); return }; if halt { rig.stop(); return }
+            // Near enough is near enough. Only if it has sat down right under somebody they shuffle back first.
+            if gap(q, rig.pos) < rig.nosing * 0.8 && c.s < 2.5 && !rig.P.long { rig.stop(); back(c.dt * S * 1.1) } else if gap(q, rig.pos) < far * 1.08 { rig.stop(); if face(q) { c.go(2) } } else if walk(to: q, before: far, speed: 0.7 * c.k) { c.go(2) }
         case 2: let k = smooth(0.1, 0.4, c.s); c.see = q; c.set([.crouch: 0.75, .flatten: 0.5, .headUp: -0.2, .pitch: 0.35 * k, .sway: 1.5 * k, .wag: 0.3]); if c.s > 1.25 { c.go(3) }
         case 3: // There!
             if c.at(0.01) { leap((rig.P.legless ? 0.1 : 0.5) * S * (1 - 0.75 * rig.P.heavy) * mix(0.7, 1.1, c.m.strong)) }; if c.s < 0.5 { rig.slide(c.dt * S * 2.3) }; c.see = q; c.set([.crouch: 0, .reach: 1, .spread: 0.9, .raise: 0.5, .pitch: -0.35 * (1 - smooth(0.2, 0.4, c.s)), .headUp: 0.2]); c.open = 0.7 * (1 - smooth(0.4, 0.5, c.s)); if !rig.P.long { c.paws = [1.0, -1].map { .init(side: $0, at: rig.pos + ahead * (rig.P.L * 0.5 + 0.55 * S) + left * ($0 * rig.P.R * 0.6) + UP * (performing.lift + 0.1 * S), much: 1 - smooth(0.4, 0.55, c.s)) } }

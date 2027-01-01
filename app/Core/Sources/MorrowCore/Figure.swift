@@ -174,6 +174,8 @@ public struct Figure: Sendable {
     var other: Performance.Other { if out, let b = beast { return .init(b) }; return .init(at: at, head: at + V3(0, tall * 0.7, 0), heading: heading, large: tall, small: true) }
     /// What of it cloth lies on and a ball runs into.
     var balls: [SIMD4<Double>] { out ? beast?.balls ?? [] : [] }
+    /// From how far off it leaps at something, beside how far its nose reaches.
+    var leaps: Double { max(0, (beast?.leapsFrom ?? 1.5) - reach) }
     /// How high its head is as it stands. A hand that gives something comes a little lower.
     var headHigh: Double { max(0.1, head.y - at.y) }
     /// Where its nose is to be: at what it eats, at whom it is with, or in the grass before it.

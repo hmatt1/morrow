@@ -10,6 +10,7 @@
 // A moment: who it is as for the app's own `-as`, then, all of it if one likes
 //   :touch,give   what one does after three seconds: a deed, a gift, or an action of the ontology that somebody does
 //   &7            with whom            #7#9   who else is there        @Den  @marsh   where
+//   ^Berries      what has come there, and what it does something with: known:Eat^Berries, known:ChaseOff^Butterfly
 //   +12           seconds after that   ~0.5   the hour, 0 day to 1 night
 //
 // SWIFT and SDKROOT as for soft.mjs. LOOKS is the folder of the web version, for the package sharp.
@@ -19,7 +20,7 @@ import { createRequire } from 'node:module';
 import { join, resolve } from 'node:path';
 import { build } from './soft/soft.mjs';
 
-const [out, ...rest] = process.argv.slice(2), faces = rest[0] === 'faces', own = faces || rest[0] === 'widgets' || rest[0] === 'life'; if (!rest.length) { console.log(readFileSync(new URL(import.meta.url), 'utf8').split('\n').slice(3, 17).join('\n')); process.exit(2); }
+const [out, ...rest] = process.argv.slice(2), faces = rest[0] === 'faces', own = faces || rest[0] === 'widgets' || rest[0] === 'life'; if (!rest.length) { console.log(readFileSync(new URL(import.meta.url), 'utf8').split('\n').slice(3, 18).join('\n')); process.exit(2); }
 const sharp = createRequire(join(resolve(process.env.LOOKS ?? '../morrow-game-looks'), 'package.json'))('sharp'), dir = resolve(out), { exe, env } = build(), made = []; mkdirSync(dir, { recursive: true });
 const said = execFileSync(exe, [own ? rest[0] : 'game', dir, ...(own ? rest.slice(1) : rest)], { env, encoding: 'utf8', maxBuffer: 1 << 28 });
 for (const l of said.split('\n')) {

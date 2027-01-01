@@ -83,6 +83,8 @@ public struct Picture: Sendable {
     public var cloth: [Vertex] = [], seeds: [F4] = [], birds: [F4] = []
     /// What only this country has (Kit/Setting.swift).
     @Boxed public var setting: Setting.Drawn? = nil
+    /// And what has come there, with the weather (Kit/There.swift).
+    @Boxed public var guests: Setting.Drawn? = nil
     /// The country's shadow map is drawn again only when the light or the place has moved.
     public var shade = false
 }

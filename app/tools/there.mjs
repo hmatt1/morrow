@@ -1,5 +1,5 @@
-// What comes and goes in each country by itself, as the ontology has it: which things can be at which of its places, how much rain and wind gets there, and what
-// each happening gives. It only reads the ontology.
+// What comes and goes in each country by itself, as the ontology has it: which things can be at which of its places, and how much rain and wind
+// gets there. It only reads the ontology.
 //
 //   node app/tools/there.mjs <ontology>      writes there.json for the app. <ontology> is the folder with samples in it
 //
@@ -25,8 +25,7 @@ for (const h of type('HomeKindDefinition')) {
   }
   homes[id] = { rain, places };
 }
-const happenings = Object.fromEntries(type('HappeningDefinition').filter((h) => h.emits).map((h) => [bare(h['@id']), list(h.emits).filter((e) => !/Festivity|Remembrance|Novelty/.test(e.signal)).map((e) => ({ signal: bare(e.signal), level: e.level }))]).filter(([, l]) => l.length));
 // Thunder never comes in deep winter, and then rain is snow: the same number says where that begins.
 const winter = list(by.get('life:Happening_Thunder').onlyWhen).find((w) => w.quantity === 'life:Signal_Winter').below;
-writeFileSync(join(app, 'Core', 'Sources', 'MorrowCore', 'Resources', 'there.json'), JSON.stringify({ winter, happenings, homes }, null, 1).replace(/\[\s+((?:"[^"]*"(?:,\s+)?)+)\s+\]/g, (_, l) => `[${l.replace(/\s*\n\s*/g, ' ').trim()}]`).replace(/\{\s+"signal": ("[^"]*"),\s+"level": ([\d.]+)\s+\}/g, '{ "signal": $1, "level": $2 }') + '\n');
+writeFileSync(join(app, 'Core', 'Sources', 'MorrowCore', 'Resources', 'there.json'), JSON.stringify({ winter, homes }, null, 1).replace(/\[\s+((?:"[^"]*"(?:,\s+)?)+)\s+\]/g, (_, l) => `[${l.replace(/\s*\n\s*/g, ' ').trim()}]`) + '\n');
 for (const [id, h] of Object.entries(homes)) console.log(id.padEnd(7), 'rain', h.rain, ' ', Object.entries(h.places).map(([p, q]) => `${p.replace('PlaceKind_', '')}${q.windy ? ' (wind ' + q.windy + ')' : ''}: ${q.kinds.map((k) => k.replace('ThingKind_', '')).join(', ') || '-'}`).join(' | '));

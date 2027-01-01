@@ -44,7 +44,7 @@ struct Canyon: Scenery {
     private(set) var said = (count: 0, who: 0)
     /// Where the tower stands: x, how much higher than it was built, z.
     private(set) var stands: V3?
-    private var next = 0, soon: [(left: Double, what: What)] = [], quiet = 0.0, calling = false, motes = Motes(14, fall: 0, reach: 6, high: 3.4, floor: -1), birds: Flock, chance: Chance, drip = 0.4
+    private var next = 0, soon: [(left: Double, what: What)] = [], quiet = 0.0, calling = false, motes = Motes(14, fall: 0, reach: 6, high: 3.4, floor: -1), birds: Flock, chance: Chance, drip = 0.4, heard = false
 
     init(_ r: inout Chance) { birds = Flock(7, high: (-2.6, 1.4), away: 26, &r); chance = r }
 
@@ -88,6 +88,8 @@ struct Canyon: Scenery {
         }
     }
     private mutating func wait(_ s: Double) { for (i, t) in [0, 0.9, 2.4].enumerated() { soon.append((s + t, .third(first: i == 0))) } }
+    /// Life says that there is a voice: then it is the third one, and nobody has called.
+    mutating func hear(_ signal: String, _ level: Double) { guard signal == "Signal_Echo" else { return }; if level > 0.1, !heard { wait(0.6) }; heard = level > 0.1 }
     /// Somebody calls, the other one answers, and this time the third one surely does. But whoever is afraid says nothing, and the other one calls at once.
     mutating func happen(at p: V3, way: Double?, _ a: Around) { if a.fear < 0.35 { call(); wait(7.6) } else { quiet = 9 } }
 

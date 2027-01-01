@@ -51,7 +51,7 @@ private struct LeafCut: Shape {
 }
 
 /// The one question, before anybody is there: whether lives end here. Two answers, and neither of them is the better one.
-struct Beginning: View {
+struct FirstQuestion: View {
     let game: Game, ink: Ink
     var body: some View {
         let t = Pages.words, ask = t["start.ask"]

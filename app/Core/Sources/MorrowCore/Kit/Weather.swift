@@ -29,6 +29,7 @@ struct Climate: Sendable {
 struct Weather: Sendable {
     /// How much of each there is now, 0 to 1. flash: how light the sky is from lightning. claps: how often there was some.
     private(set) var rain = 0.0, storm = 0.0, snow = 0.0, dark = 0.0, white = 0.0, flash = 0.0, windy = 0.0, claps = 0
+    private var said = (wet: 0.0, thunder: 0.0, winter: 0.0, gust: 0.0)
     private var want = (rain: 0.0, storm: 0.0, snow: 0.0, dark: 0.0, windy: 0.0), since = 9.0, next = 3.0, gone = V3.zero, fall = V3(0, -1, 0), gustIn = 0.5
     /// Gusts that have begun in this step, for the country's one wind.
     private(set) var gusts: [Wind.Gust] = []
@@ -41,8 +42,9 @@ struct Weather: Sendable {
     init(_ d: Dwelling) { climate = d.climate; dry = [.never, .below].contains(d.climate.rain); home = Nature.all.homes[d.id] ?? .init(rain: 0, places: [:]); var c = Chance(31); drops = (0..<46).map { _ in Drop(age: c.next(0, 1)) }; bits = Array(repeating: Bit(), count: 34); chance = c }
 
     /// What life says: rain and thunder come from far and are less in some countries, and in deep winter rain is snow.
-    mutating func tell(_ g: Goings) {
-        guard climate.rain != .own else { return }; let s = g.signals(), wet = s["Signal_Rain"] ?? 0, thunder = s["Signal_Thunderclap"] ?? 0, cold = (s["Signal_Winter"] ?? 0) >= Nature.all.winter, here = wet * home.rain * home.sky, gust = (s["Signal_Gust"] ?? 0) * home.windy
+    mutating func hear(_ signal: String, _ level: Double) {
+        guard climate.rain != .own else { return }; switch signal { case "Signal_Rain": said.wet = level; case "Signal_Thunderclap": said.thunder = level; case "Signal_Winter": said.winter = level; case "Signal_Gust": said.gust = level; default: return }
+        let wet = said.wet, thunder = said.thunder, cold = said.winter >= Nature.all.winter, here = wet * home.rain * home.sky, gust = said.gust * home.windy
         let falls = !dry, few = climate.rain == .dries ? 3.2 : climate.rain == .drips ? 2.2 : 1.0, snows = cold && climate.snow != .never
         want.snow = snows && falls ? min(1, here * 1.9 * few) : 0; want.rain = falls && !snows ? min(1, here * 1.4 * few) : 0; want.storm = thunder > 0 ? max(dry ? 0.8 : 0, min(1, home.rain * home.sky * 1.2)) : 0
         want.dark = climate.rain == .never ? (thunder > 0 ? 0.55 : 0) : climate.rain == .below ? (thunder > 0 ? 1 : wet > 0 ? 0.6 : 0) : thunder > 0 ? max(0.5, min(1, here * 1.3)) : snows && here > 0 ? 0.25 : here > 0 ? 0.25 + 0.6 * min(0.5, here) : 0; want.windy = max(gust, thunder > 0 ? 0.9 * (climate.rain == .drips ? 0.4 : 1) : 0)
