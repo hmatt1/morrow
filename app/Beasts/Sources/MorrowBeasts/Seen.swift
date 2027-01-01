@@ -117,7 +117,8 @@ public struct SkinRows: Sendable {
 }
 
 /// A small cloud of paper: breath in the cold, a sigh, a sneeze. maker/puff.js.
-struct Cloud: Sendable { var p: V3, v: V3, size: Double, life: Double, t = 0.0 }
+/// Or a drop of water, which falls.
+struct Cloud: Sendable { var p: V3, v: V3, size: Double, life: Double, t = 0.0, falls = false }
 
 /// What can be heard of it, or felt in the hand.
 public enum Heard: Sendable, Equatable {
@@ -193,7 +194,7 @@ extension Beast {
                 if puffs.count < 26 { puffs.append(Cloud(p: at, v: v, size: size, life: life)) }
             }
         }
-        puffs = puffs.compactMap { var q = $0; q.t += dt; if q.t >= q.life { return nil }; q.v *= exp(-dt * 3.2); q.v.y += dt * 0.12; q.p += q.v * dt; return q }
+        puffs = puffs.compactMap { var q = $0; q.t += dt; if q.t >= q.life { return nil }; if q.falls { q.v.y -= 7.5 * dt } else { q.v *= exp(-dt * 3.2); q.v.y += dt * 0.12 }; q.p += q.v * dt; return q }
         s.puffs = puffs.map { let k = $0.t / $0.life; return F4($0.p, $0.size * min(1, k * 5 + 0.25) * (1 - max(0, k - 0.55) / 0.45)) }
     }
 

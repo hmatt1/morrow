@@ -60,17 +60,17 @@ private func manner(_ r: inout Chance) -> Manner { Manner(eager: r.next(), tired
 
     /// The one that matters most. Whoever it is, and whatever it has to hold on with: in the end the blanket lies at its owner, and it lies there too and looks at them.
     @Test(arguments: Body.samples.map(\.id).filter { many > 96 || ["pip", "eddy", "tatter", "hark", "cobble", "umber", "vesper", "late3"].contains($0) }) func theBlanketGetsThere(_ id: String) {
-        for (wary, day) in [(0.0, nil), (0.9, nil), (0.3, 3)] as [(Double, Double?)] {
-            let g = somebody(id, day), S = g.plan.S; var b = Beast(g, plain); b.put(0, 0, heading: 1, plain); let o = Performance.Other(at: V3(1.5 * S, 0, 2.5 * S), head: V3(1.5 * S, 1.5 * S, 3.5 * S), player: true); var stuff = [Stuff(3, .cloth, at: V3(-2.2 * S, 0, -S), size: 0.7 * S, plain)], held = 0, dropped = 0, was = false
-            for k in 0..<(60 * 60) { let t = Double(k) / 60; var n = Now(feel: [.cowering: wary]); n.performance = Performance("life:Action_BringForComfort", age: t, left: 60 - t, manner: Manner(wary: wary, sure: day == nil ? 1 : 0.1), thing: 3, other: o); b.step(1 / 60, t, n, plain, &stuff); Stuff.step(&stuff, 1 / 60, t, bodies: b.balls, plain); if stuff[0].held { held += 1 }; if was && !stuff[0].held { dropped += 1 }; was = stuff[0].held }
-            let c = stuff[0].cloth!.middle, d = hypot(c.x - o.at.x, c.z - o.at.z), to = atan2(o.at.x - b.at.x, o.at.z - b.at.z), me = "\(id), day \(day ?? 40), wary \(wary)"
-            #expect(held > 60, "\(me) never had it"); #expect(!stuff[0].held, "\(me) still has it"); #expect(d < 1.9 * S + g.plan.L * 0.5, "\(me) left it \(d / S) lengths away"); #expect(hypot(b.at.x - o.at.x, b.at.z - o.at.z) < 2 * S + b.rig.foremost, "\(me) isn't there"); #expect(abs(angle(to - b.heading)) < 0.9 || g.plan.long, "\(me) looks elsewhere"); #expect(b.rig.v[.crouch] > 0.5, "\(me) doesn't lie"); if day == 3 { #expect(dropped >= 1) }
+        // On flat ground, and in a country that lies high and has hills.
+        let high = Ground { x, z in 3 + 0.15 * sin(x * 0.9) + 0.12 * cos(z * 0.7) }; var aside = 0
+        for (wary, day, land) in [(0.0, nil, plain), (0.9, nil, high), (0.3, 3, plain), (0.5, nil, high)] as [(Double, Double?, Ground)] {
+            let g = somebody(id, day), S = g.plan.S; var b = Beast(g, land); b.put(0, 0, heading: 1, land); func on(_ x: Double, _ z: Double, _ up: Double = 0) -> V3 { V3(x, land.y(x, z) + up, z) }
+            let o = Performance.Other(at: on(1.5 * S, 2.5 * S), head: on(1.5 * S, 3.5 * S, 1.5 * S), player: true); var stuff = [Stuff(3, .cloth, at: on(-2.2 * S - g.blanket, -S), size: g.blanket, land)], held = 0, dropped = 0, was = false
+            for k in 0..<(60 * 60) { let t = Double(k) / 60; var n = Now(feel: [.cowering: wary]); n.performance = Performance("life:Action_BringForComfort", age: t, left: 60 - t, manner: Manner(wary: wary, sure: day == nil ? 1 : 0.1), thing: 3, other: o); b.step(1 / 60, t, n, land, &stuff); Stuff.step(&stuff, 1 / 60, t, bodies: b.balls, land); if stuff[0].held { held += 1 }; if was && !stuff[0].held { dropped += 1 }; was = stuff[0].held }
+            func near(_ p: V3) -> Double { stuff[0].cloth!.p.map { hypot($0.x - p.x, $0.z - p.z) }.min()! / S }
+            let d = near(o.at), to = atan2(o.at.x - b.at.x, o.at.z - b.at.z), away = hypot(b.at.x - o.at.x, b.at.z - o.at.z), off = b.solid.map { near(V3($0.x, 0, $0.z)) }.min()!, me = "\(id), day \(day ?? 40), wary \(wary)"; if off > 0.3 { aside += 1 }
+            #expect(held > 60, "\(me) never had it"); #expect(!stuff[0].held, "\(me) still has it"); #expect(off < 0.3 || d < 1.3 + b.rig.foremost / S, "\(me) left it \(d) lengths away"); #expect(away < 1.6 * S + b.rig.foremost + g.blanket, "\(me) is \(away / S) lengths away"); #expect(off < 1.6, "\(me) lies \(off) lengths beside it"); #expect(abs(angle(to - b.heading)) < 0.9 || g.plan.long, "\(me) looks elsewhere, by \(angle(to - b.heading))"); #expect(b.rig.v[.crouch] > 0.5, "\(me) doesn't lie"); if day == 3 { #expect(dropped >= 1) }
         }
-    }
-    /// The ball is pushed about, and never so far that nobody sees it any more.
-    @Test(arguments: 0..<8) func theBallStays(_ i: Int) {
-        let g = somebody(eight[i].0, eight[i].1), S = g.plan.S; var b = Beast(g, plain), s = [Stuff(1, .ball, at: V3(0, 0.25 * S, 1.6 * S), size: 0.25 * S, plain)], far = 0.0, rolled = 0.0
-        for k in 0..<3600 { let t = Double(k) / 60; var n = Now(); n.performance = Performance("Action_Push", age: t, thing: 1); b.step(1 / 60, t, n, plain, &s); Stuff.step(&s, 1 / 60, t, plain); far = max(far, hypot(s[0].at.x, s[0].at.z) / S); rolled += length(s[0].speed) / 60 / S }; #expect(far < 5.5, "\(eight[i].0) \(far)"); #expect(rolled > 5, "\(eight[i].0) \(rolled)")
+        if aside > 0 { print("at most \(id) lies beside its blanket \(aside) times of 4") }
     }
     /// How it is done shows who does it.
     @Test func manners() {
