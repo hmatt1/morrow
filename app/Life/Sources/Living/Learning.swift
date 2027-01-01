@@ -8,6 +8,9 @@ final class Learning {
     private var openness: [Double]
     /// What ended or was refused at the boundary this step began with, the latest first.
     private let ended: [Occurrence]
+    /// What it knows better by now. It is put down when everybody has learned, because until then it is as it was before the step.
+    private(set) var met: [Familiars.One] = []
+    private var dulled: Bool { me.doing.map { rules.action($0.action).dulls > 0.0 } ?? false }
 
     init?(_ look: Look, _ me: Creature, _ start: Int, _ end: Int) {
         guard let temper = look.rules.species(me.kind).temper else { return nil }
@@ -26,12 +29,14 @@ final class Learning {
     func run() {
         growWeary()
         seeThings()
+        getToKnow()
         leaveTraces()
         for at in rules.dimensions.indices { learn(at, rules.dimensions.base + at) }
         closeTraces()
         forget()
         remember()
         keepCompany()
+        noticeWhoComes()
     }
 
     // ---- Small things ----
@@ -47,20 +52,85 @@ final class Learning {
         }
     }
 
-    /// Where it last noticed each thing. What it remembers to be here and sees is gone it no longer looks for. FINDINGS:sightings
+    /// Where it last noticed each thing and everybody. What it remembers to be here and sees is gone it no longer looks for.
     private func seeThings() {
-        if notices <= 0.0 { return }
+        if dulled { return }
         var at = 0
         // Both stand in the order of ids, so they are gone through side by side.
         for thing in world.there where world.place(of: thing.at) == here {
-            while at < me.sightings.count && me.sightings[at].thing < thing.id { if me.sightings[at].place == here { me.sightings.remove(at: at) } else { at += 1 } }
-            let seen = Sighting(thing: thing.id, place: here, last: end)
-            if at < me.sightings.count && me.sightings[at].thing == thing.id { me.sightings[at] = seen } else { me.sightings.insert(seen, at: at) }
+            while at < me.sightings.count && me.sightings[at].what < thing.id { if me.sightings[at].place == here { me.sightings.remove(at: at) } else { at += 1 } }
+            let seen = Sighting(what: thing.id, place: here, last: end)
+            if at < me.sightings.count && me.sightings[at].what == thing.id { me.sightings[at] = seen } else { me.sightings.insert(seen, at: at) }
             at += 1
         }
         while at < me.sightings.count { if me.sightings[at].place == here { me.sightings.remove(at: at) } else { at += 1 } }
         if me.sightings.count > rules.world.sightingsKept {
-            me.sightings = me.sightings.sorted { ($0.last, $0.thing) < ($1.last, $1.thing) }.suffix(rules.world.sightingsKept).sorted { $0.thing < $1.thing }
+            me.sightings = me.sightings.sorted { ($0.last, $0.what) < ($1.last, $1.what) }.suffix(rules.world.sightingsKept).sorted { $0.what < $1.what }
+        }
+        for c in world.living where c !== me { see(c.id, world.place(of: c.at)) }
+        for c in world.caretakers { see(c.id, world.place(of: c.at)) }
+    }
+    private func see(_ who: EntityID, _ at: EntityID) {
+        if at == nobody { return }
+        let i = me.seen.firstIndex { $0.what >= who } ?? me.seen.count, had = i < me.seen.count && me.seen[i].what == who
+        if at == here {
+            let now = Sighting(what: who, place: here, last: end)
+            if had { me.seen[i] = now } else { me.seen.insert(now, at: i) }
+        } else if had && me.seen[i].last == start { me.seen[i].place = at }  // it has just gone, and was seen to
+    }
+
+    /// How well it knows whoever and whatever it has to do with, where it is, what it does, and what it sees others do (section 9).
+    private func getToKnow() {
+        if notices <= 0.0 { return }
+        var had: [(cue: Cue, share: Double)] = []
+        func meet(_ cue: Cue, _ share: Double) {
+            if let at = had.firstIndex(where: { $0.cue == cue }) { had[at].share = max(had[at].share, share) } else { had.append((cue, share)) }
+        }
+        func meet(_ roles: Roles, _ event: Def, _ share: Double) {
+            for who in [roles.doer, roles.other, roles.thing, roles.tool, roles.place] where who != nobody {
+                if who != me.id { meet(who, share) }
+                let kind = look.kind(who)
+                if kind != none { meet(cue(kind), share) }
+            }
+            if event != none { meet(cue(event), share) }
+        }
+        meet(Roles(place: here), none, 1.0)
+        if let doing = me.doing { meet(doing.roles, doing.action, 1.0) }
+        for one in me.exposures where one.roles.other == me.id { let at = rules.actionAt(one.emitter); if at >= 0 && !rules.comesAfterwards(at, one.signal) { meet(one.roles, one.emitter, 1.0) } }
+        for other in others { for one in other.exposures where one.roles.doer == other.id && rules.actionAt(one.emitter) >= 0 { meet(one.roles, one.emitter, temper.watchedShare) } }
+        let half = temper.halfKnownHours * Double(hour), lasts = temper.newAgainDays * Double(day)
+        for (cue, share) in had {
+            let at = me.row.pointee.familiar.find(cue)
+            var level = 0.0
+            if at != none { let one = me.row.pointee.familiar.all[at]; level = one.known * exp2(Double(one.last - end) / lasts) }
+            let left = (1.0 - level) * exp2(-share * notices * Double(seconds) / half)
+            met.append(Familiars.One(cue: cue, known: 1.0 - left, last: end))
+        }
+    }
+    /// Once everybody has learned. Of too many those go that it knows least.
+    func putDown() {
+        for one in met { me.row.pointee.familiar.put(one) }
+        let all = me.row.pointee.familiar.all, most = rules.world.acquaintancesKept
+        if all.count <= most { return }
+        func word(_ n: Cue) -> String { isSomebody(n) ? String(n) : rules.book.names[n - firstOfDefinitions] }
+        func isLess(_ a: Int, _ b: Int) -> Bool { let x = all[a], y = all[b]; return x.known != y.known ? x.known < y.known : before(word(x.cue), word(y.cue)) }
+        var left = Array(all.indices), gone: [Int] = []
+        for _ in most..<all.count { let least = left.indices.min { isLess(left[$0], left[$1]) }!; gone.append(left[least]); left.swapAt(least, left.count - 1); left.removeLast() }
+        for at in gone.sorted(by: >) { me.row.pointee.familiar.forget(at) }
+    }
+
+    /// When somebody it has had company of comes, it gets used to that hour (section 9, When they come).
+    private func noticeWhoComes() {
+        if dulled { return }
+        for c in world.caretakers where c.came == start {
+            guard let two = me.relations.firstIndex(where: { $0.whom == c.id }) else { continue }
+            let now = world.hourOfDay(start), half = temper.visitDays * Double(day)
+            var hours = me.relations[two].visits ?? []
+            let at = hours.firstIndex { $0.hour >= now } ?? hours.count, had = at < hours.count && hours[at].hour == now
+            let level = had ? hours[at].awaited * exp2(Double(hours[at].last - end) / half) : 0.0
+            let one = VisitHour(hour: now, awaited: level + (1.0 - level) * temper.visitStep, last: end)
+            if had { hours[at] = one } else { hours.insert(one, at: at) }
+            me.relations[two].visits = hours
         }
     }
 
@@ -98,6 +168,11 @@ final class Learning {
         for one in traces.sorted(by: { ($0.dimension, $0.source) < ($1.dimension, $1.source) }) {
             let d = rules.dimensions[one.dimension], delay = d.delay!
             if Double(end) < Double(one.last) + back(delay) { continue }
+            if delay.inVain != 0.0 && !one.came && one.sign != none {
+                // Nobody was glad of that answer.
+                let bad = -delay.inVain * look.product(d.scaled, me.id)
+                for signer in [one.signer, nobody] { add(one.dimension, cue(one.action), bad, lived: true, asPartner: false, one.sign, signer) }
+            }
             if !one.bad && delay.uneventful != 0.0 && !one.cues.isEmpty {
                 let good = delay.uneventful * look.product(d.scaled, me.id)
                 give(one.dimension, one.cues, good / Double(one.cues.count), lived: true, one.partner)
@@ -165,7 +240,7 @@ final class Learning {
             if answers {
                 for signer in [one.signer, nobody] { add(at, cue(one.action), part, lived: lived, asPartner: false, one.sign, signer) }
             } else if !cues.isEmpty { give(at, cues, part / Double(cues.count), lived: lived, lived ? one.partner : nobody) }
-            if part < 0.0 && lived, let mine = traces.firstIndex(where: { $0.dimension == at && $0.source == one.source }) { traces[mine].bad = true }
+            if (part < 0.0 || answers) && lived, let mine = traces.firstIndex(where: { $0.dimension == at && $0.source == one.source }) { if part < 0.0 { traces[mine].bad = true }; if answers { traces[mine].came = true } }
         }
     }
 
@@ -341,12 +416,12 @@ final class Learning {
 
 extension Stepper {
     func learning(_ look: Look, _ start: Int, _ end: Int) {
-        var after: [(Creature, [Trace])] = []
+        var after: [Learning] = []
         for c in handed {
             guard let one = Learning(look, c, start, end) else { continue }
             one.run()
-            after.append((c, one.traces))
+            after.append(one)
         }
-        for (c, traces) in after { c.traces = traces }
+        for one in after { one.me.traces = one.traces; one.putDown() }
     }
 }

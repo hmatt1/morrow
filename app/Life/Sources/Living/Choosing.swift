@@ -12,6 +12,8 @@ final class Mind {
     private let notes: Notes
     /// How weary it is of each action.
     private var weariness: [Double] = []
+    /// How curious it is about doing each action, and how much that bores it.
+    private var leanings: [(curious: Double, bored: Double)] = []
 
     init(_ look: Look, _ second: Int, _ me: Creature, _ notes: Notes) {
         self.notes = notes
@@ -22,13 +24,13 @@ final class Mind {
     // ---- Whether it thinks at all ----
 
     func thinksNow() -> Bool {
-        // Whoever is held, fed or romped with has no hands free. FINDINGS:held
+        // Whoever is held, fed or romped with has no hands free (section 6).
         if temper == nil || me.intent != nil || look.occupied(me.id) != nil { return false }
         let began = somethingBegan()
         return me.doing != nil ? began : began || !waits()
     }
 
-    /// After something that Failed it waits before it tries again, and so it does when it was turned away. FINDINGS:retry
+    /// After something that Failed it waits before it tries again, and so it does when it was turned away (section 6).
     private func waits() -> Bool {
         for one in world.occurrences.items.reversed() {
             if one.second <= second - rules.world.retry { return false }
@@ -37,10 +39,12 @@ final class Mind {
         return false
     }
 
-    /// Whether something has just begun that it notices and that concerns it: done to it, a sign, or a happening. FINDINGS:noticing-begin
+    /// Whether something has just begun that it notices and that concerns it: done to it, a sign, or a happening (section 6).
     private func somethingBegan() -> Bool {
         if let doing = me.doing, rules.action(doing.action).dulls > 0.0 { return false }
         for one in world.underWay where one.start == second && (one.place == nobody || one.place == here) && !rules.happening(one.happening).emits.isEmpty { return true }
+        // Somebody has just come, and it hears or sees that anywhere at home.
+        for c in world.caretakers where c.came == second { let at = world.place(of: c.at); if at == here || world.ways(from: here).contains(where: { $0.place == at }) { return true } }
         for (agent, one) in whatOthersDo() where one.start == second && world.place(of: agent) == here {
             if one.roles.other == me.id || rules.action(one.action).answered >= 0 { return true }
         }
@@ -87,7 +91,7 @@ final class Mind {
         // Each thing with what it offers and how far away it is.
         let free = world.place(here)!.things.filter { inUseToo || $0.at.holder == mine || !look.isTaken($0.id, except: mine) }.map { (thing: $0.id, seconds: 0, offers: rules.kind($0.kind).offers) }
         // A thing that it remembers somewhere else. Whether that is still there it can't know.
-        let elsewhere = me.sightings.filter { $0.place != here }.compactMap { one in way(to: one.place).map { (thing: one.thing, seconds: $0, offers: rules.kind(look.kind(one.thing)).offers) } }
+        let elsewhere = me.sightings.filter { $0.place != here }.compactMap { one in way(to: one.place).map { (thing: one.what, seconds: $0, offers: rules.kind(look.kind(one.what)).offers) } }
         let offeredHere = rules.kind(look.kind(here)).offers
         for a in rules.ofCreatures {
             let e = rules.actions.base + a
@@ -100,8 +104,8 @@ final class Mind {
                 if !e.pointee.takesPlace { offer(roles, seconds); return }
                 if e.pointee.leavesOpen != nil { for p in world.passages where p.one == here || p.other == here { offer(roles.at(p.one == here ? p.other : p.one), 0) }; return }
                 let asked = e.pointee.placeNeeds
-                // Going somewhere is going somewhere else, unless it is for what the place offers. FINDINGS:own-place
-                for to in far where asked & ~to.offers == 0 && (asked != 0 || to.place != here) { offer(roles.at(to.place), to.seconds) }
+                // Going somewhere is going somewhere else, unless it is for what the place offers or for what it hopes for there.
+                for to in far where asked & ~to.offers == 0 && (asked != 0 || e.pointee.hopesForPlace || to.place != here) { offer(roles.at(to.place), to.seconds) }
             }
             func withTool(_ roles: Roles, _ seconds: Int) {
                 if !e.pointee.takesTool { withPlace(roles, seconds); return }
@@ -137,27 +141,28 @@ final class Mind {
         pulls = (pull(temper.caution), pull(temper.curiosity), pull(temper.boredom), pull(temper.noise))
         wants = [Double](repeating: 0.0, count: rules.dimensions.count)
         for drive in rules.drives where drive.during.holds(me.phase) { wants[drive.seeks] += look.product(drive.factors, me.id) }
-        weariness = [Double](repeating: .nan, count: rules.actions.count)
+        weariness = [Double](repeating: .nan, count: rules.actions.count); leanings = weariness.map { _ in (.nan, .nan) }
     }
 
     /// The place of a cue among those it has thought of. The first time it looks up what it expects of it in each dimension.
     private func known(_ cue: Cue) -> Int {
         let had = notes.find(cue)
         if had >= 0 { return had }
-        var worst = 0.0, best = 0.0
+        var worst = 0.0
         for d in rules.dimensions.indices {
             let (alone, certain) = look.sure(row, d, cue), level = look.withKind(row, d, cue, alone, certain)
             notes.expected.append(level)
-            worst = max(worst, -level); best = max(best, certain)
+            worst = max(worst, -level)
         }
-        return notes.add(cue, worst, best)
+        return notes.add(cue, worst)
     }
     // In both the place comes first and the list after it: looking up a new cue can move the lists to a bigger room.
-    private func sure(_ cue: Cue) -> (worst: Double, best: Double) { let at = known(cue); return notes.sureOf[at] }
+    /// The worst that it expects of something in any dimension.
+    private func worst(of cue: Cue) -> Double { let at = known(cue); return notes.worst[at] }
     private func expects(_ dimension: Int, _ cue: Cue) -> Double { let at = known(cue); return notes.expected[at * rules.dimensions.count + dimension] }
 
     /// How weary it is of something by now. What ended at this very boundary counts already, though Learning only writes it down at the end of the
-    /// step. FINDINGS:weariness
+    /// step (section 6).
     private func weary(of e: UnsafeMutablePointer<Action>) -> Double {
         if !weariness[e.pointee.at].isNaN { return weariness[e.pointee.at] }
         var level = 0.0
@@ -186,18 +191,36 @@ final class Mind {
         }
         if sign != nil {
             // To a sign everything it can do could be the answer.
-            for d in rules.dimensions.indices where rules.dimensions[d].creditsAnswer && hoped & 1 << UInt64(d) == 0 && wants[d] != 0.0 { total += wants[d] * together(e.pointee.def, d, RoleList([]), roles, sign, itself: false) }
+            for d in rules.dimensions.indices where rules.dimensions[d].creditsAnswer && wants[d] != 0.0 {
+                if hoped & 1 << UInt64(d) == 0 { total += wants[d] * together(e.pointee.def, d, RoleList([]), roles, sign, itself: false) }
+                total += wants[d] * min(0.0, look.expectsOfAnswer(row, d, e.pointee.def, sign!.action, sign!.by))  // what nobody was glad of
+            }
         }
-        var worst = -Double.infinity, best = -Double.infinity
-        for role in e.pointee.involves where roles[role] != nobody { worst = max(worst, sure(roles[role]).worst) }
+        var worst = -Double.infinity
+        for role in e.pointee.involves where roles[role] != nobody { worst = max(worst, self.worst(of: roles[role])) }
         if worst > -.infinity { total -= pulls.caution * worst }
-        // It is curious about whoever and whatever takes part that it could get to know, or else about doing it. FINDINGS:curiosity
-        for role in e.pointee.knowable where roles[role] != nobody { best = max(best, sure(roles[role]).best) }
-        if best == -.infinity { best = sure(cue(e.pointee.def)).best }
-        total += pulls.curiosity * (1.0 - best)
-        total -= pulls.boredom * weary(of: e)
+        let (curious, bored) = leaning(to: e, sign)
+        total += pulls.curiosity * curious
+        total -= pulls.boredom * bored
         if e.pointee.effort != 0.0 { total -= e.pointee.effort * look.product(e.pointee.effortScaled, me.id, seen) }
         return total
+    }
+
+    /// It is curious about doing what it has hardly ever done, and to a sign about answers it hasn't tried. What it is done with makes no difference
+    /// here: for that there is finding out about things, which goes by how new they are. And what somebody has just asked for and is glad of doesn't
+    /// bore it. For one sign both are the same whatever an action is done with.
+    private func leaning(to e: UnsafeMutablePointer<Action>, _ sign: (action: Def, by: EntityID)?) -> (curious: Double, bored: Double) {
+        let at = e.pointee.at
+        if !leanings[at].curious.isNaN { return leanings[at] }
+        var curious = 1.0 - look.knows(row, cue(e.pointee.def), temper!), bored = weary(of: e)
+        if let sign {
+            for d in rules.dimensions.indices where rules.dimensions[d].creditsAnswer {
+                curious = max(curious, 1.0 - look.sureOfAnswer(row, d, cue(e.pointee.def), sign.action, sign.by).certain)
+                bored *= 1.0 - max(0.0, look.expectsOfAnswer(row, d, e.pointee.def, sign.action, sign.by))
+            }
+        }
+        leanings[at] = (curious, bored)
+        return leanings[at]
     }
 
     /// What it hopes for from all of these together: two comforts beat one, and never add up past the whole need.
@@ -210,6 +233,9 @@ final class Mind {
     }
 
     /// The intent it comes to, or nothing when there is nothing it could do, or it would rather go on.
+    ///
+    /// Luck is drawn twice: for each action among all it could be done with, and then among the actions, each with the best of these. So ten things to
+    /// sniff at make sniffing no likelier than one does.
     func choose() -> Intent? {
         let sign = sign()
         feel()
@@ -217,19 +243,30 @@ final class Mind {
         draw.cut(to: 0)
         draw.add(world.seed); draw.add(System.Does.deciding.rawValue); draw.add(second); draw.add(me.id); draw.add("chooses")
         let start = draw.length
-        var best = -Double.infinity, one: Candidate?
-        func isBefore(_ a: Candidate, _ b: Candidate) -> Bool { (a.action, a.roles.other, a.roles.thing, a.roles.tool, a.roles.place) < (b.action, b.roles.other, b.roles.thing, b.roles.tool, b.roles.place) }
-        candidates { could in
-            var luck = 0.0
-            if pulls.noise != 0.0 {
-                draw.cut(to: start)
-                draw.add(rules.book.names[rules.actions[could.action].def]); draw.add(could.roles.other); draw.add(could.roles.thing); draw.add(could.roles.tool); draw.add(could.roles.place)
-                luck = gumbel(draw.number())
-            }
-            let score = inclination(could.action, could.roles, sign) + pulls.noise * luck
-            // Of equals it is the one whose name, and then whose participants, come last.
-            if one == nil || score > best || (score == best && isBefore(one!, could)) { best = score; one = could }
+        func luck(_ could: Candidate, withWhat: Bool) -> Double {
+            if pulls.noise == 0.0 { return 0.0 }
+            draw.cut(to: start)
+            draw.add(rules.book.names[rules.actions[could.action].def])
+            if withWhat { draw.add(could.roles.other); draw.add(could.roles.thing); draw.add(could.roles.tool); draw.add(could.roles.place) }
+            return gumbel(draw.number())
         }
+        func isBefore(_ a: Roles, _ b: Roles) -> Bool { (a.other, a.thing, a.tool, a.place) < (b.other, b.thing, b.tool, b.place) }
+        var best = -Double.infinity, one: Candidate?
+        /// Of the action that is just being gone through the best so far: they come one action after another, by their names.
+        var own: (score: Double, drawn: Double, could: Candidate)?
+        func close() {
+            guard let mine = own else { return }
+            let score = mine.drawn + pulls.noise * luck(mine.could, withWhat: false)
+            // Of equals it is the one whose name comes last.
+            if one == nil || score >= best { best = score; one = mine.could }
+            own = nil
+        }
+        candidates { could in
+            if let mine = own, mine.could.action != could.action { close() }
+            let drawn = inclination(could.action, could.roles, sign), score = drawn + pulls.noise * luck(could, withWhat: true)
+            if own == nil || score > own!.score || (score == own!.score && isBefore(own!.could.roles, could.roles)) { own = (score, drawn, could) }
+        }
+        close()
         guard let one else { return nil }
         let action = rules.actions[one.action].def
         if let doing = me.doing, doing.action == action, [RoleList.Place.other, .thing, .tool, .place].allSatisfy({ one.roles[$0] == nobody || one.roles[$0] == doing.roles[$0] }) { return nil }
@@ -237,15 +274,15 @@ final class Mind {
     }
 }
 
-/// What has been looked up already while somebody thinks. Of each cue the worst that is expected of it and how well it is known, and then by
+/// What has been looked up already while somebody thinks. Of each cue the worst that is expected of it, and then by
 /// dimension what is expected. The next one to think uses the same room.
 final class Notes {
     private var cues = Table()
-    var sureOf = Heap<(worst: Double, best: Double)>(64), expected = Heap<Double>(512)
-    func clear() { cues.clear(); sureOf.clear(); expected.clear() }
+    var worst = Heap<Double>(64), expected = Heap<Double>(512)
+    func clear() { cues.clear(); worst.clear(); expected.clear() }
     func find(_ cue: Cue) -> Int { cues[UInt64(cue)] }
-    func add(_ cue: Cue, _ worst: Double, _ best: Double) -> Int { cues[UInt64(cue)] = sureOf.count; sureOf.append((worst, best)); return sureOf.count - 1 }
-    deinit { cues.free(); sureOf.free(); expected.free() }
+    func add(_ cue: Cue, _ level: Double) -> Int { cues[UInt64(cue)] = worst.count; worst.append(level); return worst.count - 1 }
+    deinit { cues.free(); worst.free(); expected.free() }
 }
 
 extension Stepper {

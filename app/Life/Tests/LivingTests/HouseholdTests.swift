@@ -31,7 +31,7 @@ private func act(_ id: String, _ act: String, at: Int, other: Int? = nil, thing:
     // The same one again does nothing, before and after a save.
     home.ask(act("hold", "Action_Cuddle", at: 100, other: pet))
     home.live(until: day0 + 400)
-    let again = try Household(rules, texts, saved: home.saved)
+    let again = try Household(rules, texts, saved: home.saved, isCopy: true)  // and nobody has gone meanwhile
     again.ask(act("hold", "Action_Cuddle", at: 401, other: pet))
     again.ask(Wish(id: "enough", at: day0 + 402, kind: .stop, act: "Action_Cuddle", other: pet))
     again.live(until: day0 + 410)
@@ -52,9 +52,52 @@ private func act(_ id: String, _ act: String, at: Int, other: Int? = nil, thing:
     asked(once); asked(pieces)
     once.live(until: day0 + 40_000)
     var closed = pieces
-    for at in stride(from: 11, through: 40_000, by: 311) + [40_000] { closed.live(until: day0 + at); if at % 5 == 0 { closed = try Household(rules, texts, saved: closed.saved) } }
+    for at in stride(from: 11, through: 40_000, by: 311) + [40_000] { closed.live(until: day0 + at); if at % 5 == 0 { closed = try Household(rules, texts, saved: closed.saved, isCopy: true) } }
     #expect(once.saved == closed.saved)
     #expect(once.shown == closed.shown && once.shown.beings[0].name == "Käfer" && once.shown.applied.count == 8)
+}
+
+private func goes(_ id: String, at: Int) -> Wish { Wish(id: id, at: day0 + at, kind: .goes) }
+private func comes(_ id: String, at: Int) -> Wish { Wish(id: id, at: day0 + at, kind: .comes) }
+/// Since when the one who plays has been there, as the world has it.
+private func since(_ home: Household) throws -> Int? { try JSON(reading: home.saved)["world"]["components"]["Presence"].record.values.first?["cameSecond"].int }
+private func doing(_ home: Household) throws -> String? { try JSON(reading: home.saved)["world"]["components"]["CurrentActivity"].record.values.map { $0["currentActivity"]["action"] }.first { $0.text == "Action_LookOn" }?.text }
+
+/// Whoever is there and does nothing looks on. Whoever goes is nowhere, and what they were doing ends.
+@Test func comingAndGoing() throws {
+    let home = try begun(), pet = home.shown.beings[0].id
+    home.live(until: day0 + 60)
+    #expect(try home.isSomebodyThere && since(home) == 0 && doing(home) != nil)
+    #expect(home.shown.outcomes.isEmpty, "that somebody looks on is nothing to show")
+    home.ask(act("hold", "Action_Cuddle", at: 100, other: pet)); home.ask(goes("bye", at: 200))
+    home.live(until: day0 + 210)
+    #expect(try !home.isSomebodyThere && since(home) == nil && doing(home) == nil)
+    #expect(home.shown.outcomes.contains { $0.action == "Action_Cuddle" && $0.end == "Completed" })
+    home.ask(comes("hello", at: 5000))
+    home.live(until: day0 + 5010)
+    #expect(try home.isSomebodyThere && since(home) == 5000 && doing(home) != nil)
+    #expect(home.shown.applied == ["hold", "bye", "hello"])
+    // Whoever does something is there, also if they never said that they come.
+    home.ask(goes("bye again", at: 6000)); home.ask(act("again", "Action_Praise", at: 7000, other: pet))
+    home.live(until: day0 + 7010)
+    #expect(try home.isSomebodyThere && since(home) == 7000)
+}
+
+/// An app that is closed from outside never says that anybody goes. Whoever opens it again finds that they had.
+@Test func closedWithoutAWord() throws {
+    let home = try begun(), pet = home.shown.beings[0].id
+    home.ask(act("hold", "Action_Cuddle", at: 100, other: pet))
+    home.live(until: day0 + 400)
+    let again = try Household(rules, texts, saved: home.saved)
+    again.live(until: day0 + 4000)
+    #expect(try !again.isSomebodyThere && since(again) == nil && again.shown.beings[0].activity?.doer != Shown.player)
+    // So it is with a save that doesn't know yet that anybody comes and goes, and has them standing where they were last.
+    var older = changed(try JSON(reading: home.saved), ["world", "components"]) { .record($0.record.filter { $0.key != "Presence" }) }
+    older = changed(older, ["isSomebodyThere"]) { _ in .flag(false) }
+    let opened = try Household(rules, texts, saved: text(older)); opened.live(until: day0 + 4000)
+    #expect(try since(opened) == nil)
+    // Once somebody has gone, opening it again changes nothing.
+    #expect(try Household(rules, texts, saved: again.saved).saved == again.saved)
 }
 
 @Test func whatIsNotThereIsBrought() throws {
@@ -72,6 +115,7 @@ private func act(_ id: String, _ act: String, at: Int, other: Int? = nil, thing:
 
 @Test func aWeekAwayAndMore() throws {
     let home = try begun()
+    home.ask(goes("bye", at: 60))
     home.live(until: day0 + 11 * 86_400)
     #expect(home.shown.now == day0 + 11 * 86_400, "nobody is there who could confirm it, so it goes on")
     let pet = home.shown.beings[0]
@@ -100,6 +144,7 @@ private func act(_ id: String, _ act: String, at: Int, other: Int? = nil, thing:
 /// What would be if nobody came is lived by a copy (section 6). If nobody comes, it comes true.
 @Test func aCopyKnowsWhatWouldBe() throws {
     let home = try begun(3)
+    home.ask(goes("bye", at: 3600))
     home.live(until: day0 + 7200)
     let before = home.saved, ahead = try Household(rules, texts, saved: before, isCopy: true)
     ahead.live(until: day0 + 4 * 86_400)
@@ -139,6 +184,7 @@ private func act(_ id: String, _ act: String, at: Int, other: Int? = nil, thing:
 
 @Test func aCalmWorldStaysOne() throws {
     let calm = try Definitions.rules(isCalm: true), home = try Household(calm, texts, start, Beginning(seed: 2, createdAt: day0, worldKey: "w", secret: "s"), isCalm: true)
+    home.ask(goes("bye", at: 3600))
     home.live(until: day0 + 15 * 86_400)
     let again = try Household({ try Definitions.rules(isCalm: $0) }, texts, saved: home.saved)
     #expect(again.isCalm && again.life.rules === calm && again.saved == home.saved)

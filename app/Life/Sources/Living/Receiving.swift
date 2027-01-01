@@ -6,7 +6,7 @@ enum Payload {
     case act(action: Def, roles: Roles, howWell: Double?), stop(EntityID)
     case addThing(Def, Where), moveThing(EntityID, Where), removeThing(EntityID)
     case addPlace(Def, home: EntityID), addPassage(Def, one: EntityID, other: EntityID), establishHome(Def), changePolicy(Def, home: EntityID)
-    case addCaretaker(EntityID), found(Def, Where), moveCreature(EntityID, Where), namePet(EntityID, String)
+    case addCaretaker(EntityID), comes(EntityID, Where), goes(EntityID), found(Def, Where), moveCreature(EntityID, Where), namePet(EntityID, String)
     case clockOffset(Int), confirmAbsence(Int), warningSeen(key: String, illness: Def, onset: Int)
 }
 
@@ -35,6 +35,8 @@ extension Payload {
         } else if asked["establishes"] != nil { self = .establishHome(try def("establishes", "HomeKindDefinition"))
         } else if asked["newPolicy"] != nil { self = .changePolicy(try def("newPolicy", "HomePolicyDefinition"), home: try id("toHome"))
         } else if asked["arrivesIn"] != nil { self = .addCaretaker(try id("arrivesIn"))
+        } else if asked["comes"] != nil { self = .comes(try id("comes"), try place())
+        } else if asked["goes"] != nil { self = .goes(try id("goes"))
         } else if asked["founds"] != nil { self = .found(try def("founds", "SpeciesDefinition"), try place())
         } else if asked["movesCreature"] != nil { self = .moveCreature(try id("movesCreature"), try place())
         } else if asked["names"] != nil { self = .namePet(try id("names"), p["petName"].text ?? "")
@@ -96,7 +98,9 @@ struct Receiving {
         case .addPassage(let kind, let one, let other): if let a = world.place(one), let b = world.place(other), a.home == b.home { join(kind, one, other) }
         case .establishHome(let kind): establish(rules.home(kind))
         case .changePolicy(let policy, let home): (world.find(home) as? Home)?.policy = policy
-        case .addCaretaker(let place): let one = Caretaker(world.serial()); one.at = .inPlace(place); world.add(one)
+        case .addCaretaker(let place): let one = Caretaker(world.serial()); one.at = .inPlace(place); one.came = second; world.add(one)
+        case .comes(let who, let at): if let one = world.caretaker(who), world.place(at.place) != nil { isThere(one, at.place) }
+        case .goes(let who): if let one = world.caretaker(who), one.came != nil { one.came = nil; one.intent = nil; world.put(who, .nowhere) }
         case .found(let species, let at): found(species, at)
         case .moveCreature(let who, let at): if let c = world.creature(who), c.death == nil, !goesIntoItself(who, at), carry(who, at) { stop(who) }
         case .namePet(let who, let name): world.creature(who)?.name = name
@@ -113,18 +117,25 @@ struct Receiving {
     private func act(_ e: Action, _ roles: Roles, _ howWell: Double?) {
         guard !e.byCreature, let doer = world.caretaker(roles.doer) else { return }
         atHand(doer, roles)
+        if doer.at == .nowhere { return }  // whoever has gone does nothing here, unless it is with somebody: then they have come
         if !e.emergency { doer.intent = Intent(action: e.def, roles: roles, settles: second, howWell: howWell); return }
         guard let other = world.creature(roles.other), other.death == nil, other.hatched != nil else { return }
         doer.emergencies.append(Activity(serial: world.serial(), action: e.def, roles: roles, start: second, end: second + e.longest, howWell: howWell))
     }
 
-    /// Puts a caretaker where whoever they do something with is, and what they do it with into their hands. FINDINGS:caretakers
+    /// Puts a caretaker where whoever they do something with is, and what they do it with into their hands (section 8).
     private func atHand(_ doer: Caretaker, _ roles: Roles) {
         func lives(_ id: EntityID) -> Bool { world.creature(id).map { $0.death == nil } ?? world.thing(id).map { $0.gone == nil } ?? false }
         guard let first = [roles.other, roles.thing].first(where: lives) else { return }
         let here = world.place(of: first)
-        if world.place(of: doer.id) != here { world.put(doer.id, .inPlace(here)) }
+        isThere(doer, here)
         for thing in [roles.thing, roles.tool] where lives(thing) && world.place(of: thing) != here && !somebodyIn(thing) { world.put(thing, .inPlace(here)) }
+    }
+    /// A caretaker is in a place from now on. If they weren't there at all they have come. Whoever goes is nowhere: Resolving ends what they were
+    /// doing, and nobody can begin anything with them.
+    private func isThere(_ one: Caretaker, _ place: EntityID) {
+        if one.came == nil { one.came = second }
+        if world.place(of: one.id) != place { world.put(one.id, .inPlace(place)) }
     }
     private func somebodyIn(_ thing: EntityID) -> Bool { world.living.contains { world.containers($0.id).contains(thing) } }
 

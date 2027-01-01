@@ -106,6 +106,9 @@ final class Look {
             level = whom == nobody ? 0.0 : f.side * expects(who, f.dimension, whom, f.firsthand)
             level = level > 0.0 ? level : 0.0
         case .howWell: level = how ?? f.otherwise
+        case .newness:
+            let whom = seat(f.about, who, roles)
+            level = whom == nobody ? 0.0 : newness(who, whom)
         }
         let x = f.curve(level)
         return f.inverted ? 1.0 - x : x
@@ -179,6 +182,7 @@ final class Look {
         switch readings[at].made {
         case .between(let tie, _, _):
             guard let two = world.creature(who)?.relations.first(where: { $0.whom == toward }) else { return .nan }
+            if tie == .awaited { return awaited(who, two) }
             if tie == .partners { return bond(two).map { Double(second - $0.start) / Double(day) } ?? .nan }
             return Double(max(0, second - (tie == .known ? two.met : two.apart))) / Double(day)
         case .age(let since):
@@ -204,6 +208,38 @@ final class Look {
             kept.pointee = Row.Kept(first: world.moves, second: 0, amount: found)
             return found
         }
+    }
+
+    /// How used somebody is to a caretaker coming about now (section 9, When they come): at the hour it is or the next, and half as much an hour
+    /// later. Not once it has had their company for now, nor when they have been there for a while.
+    private func awaited(_ who: EntityID, _ two: Relation) -> Double {
+        guard let whom = world.caretaker(two.whom), let temper = temper(who) else { return .nan }
+        if let came = whom.came, second - came > temper.comingLasts { return 0.0 }
+        if Double(second - two.together) < temper.contentHours * Double(hour) { return 0.0 }
+        let now = world.hourOfDay(second)
+        var most = 0.0
+        for one in two.visits ?? [] {
+            let away = (one.hour - now + 24) % 24, share = away <= 1 ? 1.0 : away == 23 ? 0.5 : 0.0
+            if share != 0.0 { most = max(most, share * (one.awaited * exp2(Double(one.last - second) / (temper.visitDays * Double(day))))) }
+        }
+        return most
+    }
+    private func temper(_ who: EntityID) -> Temper? { let kind = kind(who); return kind == none ? nil : rules.species(kind).temper }
+
+    // ---- What it knows ----
+
+    /// How well somebody knows one individual, kind or action by now.
+    func knows(_ me: UnsafeMutablePointer<Row>, _ cue: Cue, _ temper: Temper) -> Double {
+        let at = me.pointee.familiar.find(cue)
+        if at == none { return 0.0 }
+        let one = me.pointee.familiar.all[at]
+        return one.known * exp2(Double(one.last - second) / (temper.newAgainDays * Double(day)))
+    }
+    /// How new somebody or something is to a creature (section 9, Knowing). Another one of a kind it knows is never quite new.
+    private func newness(_ who: EntityID, _ whom: EntityID) -> Double {
+        guard let me = world.row(who), me.pointee.sort == .creature, let temper = rules.species(me.pointee.kind).temper else { return 0.0 }
+        let new = 1.0 - knows(me, whom, temper), kind = kind(whom)
+        return kind == none ? new : new * (1.0 - temper.kindsShare * knows(me, cue(kind), temper))
     }
 
     /// The bond that two have right now: the last one, while the number of turns is odd and both live.
@@ -259,7 +295,7 @@ final class Look {
         return sure(dimension, good, bad)
     }
     /// The same of an action as the answer to a sign, by whoever gave that, or by anybody.
-    private func sureOfAnswer(_ me: UnsafeMutablePointer<Row>, _ dimension: Int, _ cue: Cue, _ sign: Def, _ signer: EntityID) -> (expected: Double, certain: Double) {
+    func sureOfAnswer(_ me: UnsafeMutablePointer<Row>, _ dimension: Int, _ cue: Cue, _ sign: Def, _ signer: EntityID) -> (expected: Double, certain: Double) {
         var good = 0.0, bad = 0.0
         add(me, dimension, me.pointee.known.find(cue, dimension, true, true, sign, signer), &good, &bad)
         add(me, dimension, me.pointee.known.find(cue, dimension, true, false, sign, signer), &good, &bad)

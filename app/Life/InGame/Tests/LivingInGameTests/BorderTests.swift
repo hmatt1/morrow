@@ -29,7 +29,7 @@ private func begun(pets: Int = 1, seed: Int = 5) throws -> Lived { try Lived(now
 @Test func goesOnFromWhatWasSaved() throws {
     var l = try begun(pets: 2)
     let r = Request.act(.feed, other: l.seen.beings[1].id, thing: "ThingKind_Apple", at: now + 900)
-    l.ask(r); l.ask(.name("Umber", for: l.seen.beings[0].id, at: now + 5)); l.ask(.comes(at: now + 2))
+    l.ask(r); l.ask(.name("Umber", for: l.seen.beings[0].id, at: now + 5)); l.ask(.comes(at: now + 2)); l.ask(.goes(at: now + 400))
     l.live(until: now + 500)
     var m = try Lived(saved: l.saved(), zone: here)
     #expect(m.seen == l.seen && m.seen.beings[0].name == "Umber")
@@ -107,7 +107,7 @@ private func begun(pets: Int = 1, seed: Int = 5) throws -> Lived { try Lived(now
     #expect(b.death == nil && b.ails.isEmpty && b.signs.isEmpty && b.stage == "LifeStage_Elder", "nobody came for 130 days, and nobody has to pay for it")
 }
 
-/// Whether somebody was there that evening is only said if it is so.
+/// Whether somebody was there that evening. Whoever begins a world is there until they go.
 @Test func whoWasThere() throws {
     func ends(_ ask: (inout Lived, Being) -> Void) throws -> Being.Death? {
         var l = try begun(); l.live(until: now + 8 * 86_400); let b = l.seen.beings[0]
@@ -116,7 +116,7 @@ private func begun(pets: Int = 1, seed: Int = 5) throws -> Lived { try Lived(now
         for _ in 0..<(24 * 9) where l.seen.beings[0].death == nil { l.live(until: l.seen.now + 3600) }
         return l.seen.beings[0].death
     }
-    #expect(try #require(ends { _, _ in }).accompanied == nil)
+    #expect(try #require(ends { _, _ in }).accompanied == true)
     #expect(try #require(ends { l, _ in l.ask(.comes(at: l.seen.now)); l.ask(.goes(at: l.seen.now + 60)) }).accompanied == false)
     let there = try #require(ends { l, _ in l.ask(.comes(at: l.seen.now)) })
     #expect(there.accompanied == true && there.illness != nil)
@@ -127,6 +127,22 @@ private func begun(pets: Int = 1, seed: Int = 5) throws -> Lived { try Lived(now
     for h in 1...(24 * 12) { l.live(until: now + Second(h) * 3600); kinds.formUnion(l.seen.happenings.map(\.kind)); light.append(l.seen.cycles["Signal_Daylight"] ?? -1) }
     #expect(kinds.contains("Happening_Rain") && light.allSatisfy { $0 >= 0 && $0 <= 1 } && light.max()! > 0.95 && light.min()! < 0.05, "\(kinds) \(light.min()!) \(light.max()!)")
     #expect(l.seen.cycles["Signal_Tide"] == nil, "there is no sea here")
+}
+
+/// A country asks how much of something there is, and where, and needs to know nothing of what it comes from.
+@Test func whatACountryHears() throws {
+    var l = try begun(), rained = 0, dry = 0, kinds = Set<String>()
+    for h in 1...(24 * 12) {
+        l.live(until: now + Second(h) * 3600)
+        let rain = l.seen.happenings.filter { $0.kind == "Happening_Rain" }
+        for one in l.seen.happenings where !one.gives.isEmpty { kinds.insert(one.kind); #expect(one.gives.values.allSatisfy { $0 > 0 && $0 <= 1 }, "\(one)") }
+        let level = l.seen.level("Signal_Rain")
+        if rain.isEmpty { dry += 1; #expect(level == 0) } else { rained += 1; #expect(level > 0) }
+        for one in rain where !one.place.isEmpty { #expect(l.seen.level("Signal_Rain", in: one.place) > 0) }
+        #expect(l.seen.level("Signal_Daylight") >= l.seen.cycles["Signal_Daylight"]!)
+    }
+    #expect(rained > 0 && dry > 0 && kinds.contains("Happening_Rain") && l.seen.level("Signal_NobodyKnows") == 0)
+    #expect(l.seen.things.contains { !$0.states.isEmpty }, "one can see how whole a thing is")
 }
 
 @Test func aSaveThatCantBeReadIsSaidSo() throws {

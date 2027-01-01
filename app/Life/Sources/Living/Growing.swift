@@ -15,11 +15,10 @@ func foundersGenome(_ book: Book, _ species: Def, _ draw: (String, String, Strin
             let alleles = sorted(block["foundsAlleles"], by: "address").map { a in
                 Allele(address: a["address"].text ?? "", gene: book.find(a["gene"].text ?? "") ?? none, level: level(a, set, name, a["address"].text ?? "", a["gene"].text ?? ""))
             }
-            // As in Python a founder's sprout says nothing of `rolled`, nor of where its measures start. FINDINGS:rolled, FINDINGS:starts
             let sprouts = sorted(block["foundsSprouts"], by: "address").map { s in
                 Sprout(address: s["address"].text ?? "", region: s["onRegion"].text.flatMap(book.find) ?? none, on: s["onSprout"].text, along: s["along"].number, around: s["around"].number, leaning: s["leaning"].number ?? 0,
-                       turned: s["turned"].number ?? 0, rolled: nil, mirrored: s["mirrored"].flag,
-                       levels: sorted(s["foundsLevels"], by: "quality").map { (book.find($0["quality"].text ?? "") ?? none, level($0, set, name, s["address"].text ?? "", $0["quality"].text ?? ""), nil) })
+                       turned: s["turned"].number ?? 0, rolled: s["rolled"].number, mirrored: s["mirrored"].flag,
+                       levels: sorted(s["foundsLevels"], by: "quality").map { (book.find($0["quality"].text ?? "") ?? none, level($0, set, name, s["address"].text ?? "", $0["quality"].text ?? ""), $0["startingLevel"].number) })
             }
             return Block(def: book.find(name) ?? none, alleles: alleles, sprouts: sprouts, unknowns: nil)
         }, unknowns: nil)
@@ -66,7 +65,7 @@ extension Rules {
         made.turned = between(one.turned, other.turned, true)
         made.levels = Set(one.levels.map(\.quality) + other.levels.map(\.quality)).sorted().map { q in
             let mine = one.levels.first { $0.quality == q }, theirs = other.levels.first { $0.quality == q }
-            return (q, between((mine ?? theirs)!.level, (theirs ?? mine)!.level, goesRound(q)), (mine ?? theirs)!.starts)
+            return (q, between((mine ?? theirs)!.level, (theirs ?? mine)!.level, goesRound(q)), mine?.starts ?? theirs?.starts)
         }
         return made
     }
@@ -123,7 +122,7 @@ extension Rules {
                 if count > species.mostParts { break }
             }
             for side in twice ? ["Original", "Mirrored"] : ["Middle"] {
-                parts.append((Frame.Part(block: block, address: sprout.address, side: side, region: sprout.region, on: sprout.on, along: sprout.along, around: sprout.around, leaning: sprout.leaning, turned: sprout.turned, rolled: nil), sprout))
+                parts.append((Frame.Part(block: block, address: sprout.address, side: side, region: sprout.region, on: sprout.on, along: sprout.along, around: sprout.around, leaning: sprout.leaning, turned: sprout.turned, rolled: sprout.rolled), sprout))
             }
         }
         // They stand in the order of their keys, and came in another: `order` is that one.
@@ -137,7 +136,7 @@ extension Rules {
         var asked = [Double](repeating: 0.0, count: body.size)
         for (at, was) in sorted.enumerated() {
             for one in parts[was].1.levels {
-                if let c = channels.all.firstIndex(where: { $0.def == one.quality }) { body.measures[at * width + c] = 0.0; asked[at * width + c] = channels[c].starting }
+                if let c = channels.all.firstIndex(where: { $0.def == one.quality }) { body.measures[at * width + c] = 0.0; asked[at * width + c] = one.starts ?? channels[c].starting }
                 if let d = directions.all.firstIndex(where: { $0.def == one.quality }) { body.evidence[at * ways + d] = one.level * directions[d].counts }
             }
         }

@@ -282,7 +282,7 @@ extension World {
                 default: saveKept(component, one.kept, &out)
                 }
             case .caretaker:
-                if component == "Emergencies" { out.record { out in out.name("emergencies"); out.list((one as! Caretaker).emergencies.sorted { $0.serial < $1.serial }) { save($1, &$0) } } } else { saveKept(component, one.kept, &out) }
+                if component == "Presence" { out.record { if let came = (one as! Caretaker).came { $0.name("cameSecond"); $0.put(came) } } } else if component == "Emergencies" { out.record { out in out.name("emergencies"); out.list((one as! Caretaker).emergencies.sorted { $0.serial < $1.serial }) { save($1, &$0) } } } else { saveKept(component, one.kept, &out) }
             case .home:
                 let h = one as! Home
                 switch component {
@@ -405,7 +405,9 @@ extension World {
                         if let turns = two.turns { out.name("bondTurns"); out.put(turns) }
                         if let bonds = two.bonds { out.name("bonds"); out.list(bonds) { out, b in out.record { if let ended = b.ended { $0.name("endedSecond"); $0.put(ended) }; $0.name("startSecond"); $0.put(b.start) } } }
                         if let day = two.day { out.name("localDay"); out.put(written(day: day)) }
-                        out.name("metSecond"); out.put(two.met); out.name("togetherSecond"); out.put(two.together); out.name("withWhom"); out.put(two.whom)
+                        out.name("metSecond"); out.put(two.met); out.name("togetherSecond"); out.put(two.together)
+                        if let visits = two.visits { out.name("visitHours"); out.list(visits) { out, v in out.record { $0.name("awaited"); $0.put(v.awaited); $0.name("hour"); $0.put(v.hour); $0.name("lastSecond"); $0.put(v.last) } } }
+                        out.name("withWhom"); out.put(two.whom)
                     }
                 }
             }
@@ -415,7 +417,7 @@ extension World {
                 out.list(c.traces.sorted { ($0.dimension, $0.source) < ($1.dimension, $1.source) }) { out, one in
                     out.record { out in
                         if one.action != none { out.name("action"); out.put(name(one.action)) }
-                        out.name("badOutcome"); out.put(one.bad); out.name("cues"); out.list(one.cues) { save($1, &$0) }
+                        out.name("badOutcome"); out.put(one.bad); if one.came { out.name("cameOfIt"); out.put(true) }; out.name("cues"); out.list(one.cues) { save($1, &$0) }
                         out.name("dimension"); out.put(name(rules.dimensions[one.dimension].def)); out.name("dose"); out.put(one.dose); out.name("firstSecond"); out.put(one.first); out.name("lastSecond"); out.put(one.last)
                         if one.partner != nobody { out.name("partner"); out.put(one.partner) }
                         if one.sign != none { out.name("sign"); out.put(name(one.sign)) }
@@ -426,7 +428,18 @@ extension World {
                 }
             }
         case "Sightings":
-            out.record { out in out.name("sightings"); out.list(c.sightings) { out, one in out.record { $0.name("lastSecond"); $0.put(one.last); $0.name("seenIn"); $0.put(one.place); $0.name("seenThing"); $0.put(one.thing) } } }
+            out.record { out in
+                out.name("sightings")
+                out.list(c.seen.map { ($0, true) } + c.sightings.map { ($0, false) }) { out, each in
+                    let (one, isSomebody) = each
+                    out.record { $0.name("lastSecond"); $0.put(one.last); $0.name("seenIn"); $0.put(one.place); $0.name(isSomebody ? "seenSomeone" : "seenThing"); $0.put(one.what) }
+                }
+            }
+        case "Familiarity":
+            out.record { out in
+                out.name("familiarity")
+                out.list(c.row.pointee.familiar.all.items.sorted { $0.cue < $1.cue }) { out, one in out.record { $0.name("familiarWith"); save(one.cue, &$0); $0.name("known"); $0.put(one.known); $0.name("lastSecond"); $0.put(one.last) } }
+            }
         case "Weariness":
             out.record { out in
                 let some = rules.events.indices.filter { !c.weary.isEmpty && !c.weary[$0].isNaN }
