@@ -26,6 +26,8 @@ struct Wood: Scenery {
     private(set) var shafts = [Shaft(x: 0, z: -0.8, r: 1.3), Shaft(x: 1.7, z: -9, r: 1.2), Shaft(x: -2.4, z: -15.5, r: 1.7), Shaft(x: -3.9, z: -3.5, r: 0.6)]
     private(set) var goal = (x: 0.0, z: -0.8), gone: [Double], rings = Rings()
     private var x = Spring(0, hz: 0.5, damp: 1), z = Spring(-0.8, hz: 0.5, damp: 1), side = 1.0, drip = 0.4, chance = Chance(11), beams: [F4]?
+    /// Whether life says that the sun has found a hole in the leaves (nil: it hasn't said anything yet), whether it just has, and how clear the sky over them is for that.
+    private var found: Bool?, due = false, clear = 0.0
     private let curtains: [Curtain], blocks: [V3], motes: [F4], level: Double
 
     init(_ curtains: [Curtain], blocks: [V3], level: Double, _ chance: inout Chance) {
@@ -36,13 +38,16 @@ struct Wood: Scenery {
         beams = here["beams"]?.map { F4(SIMD4($0)) }; if let g = here["gone"]?.first { gone = g }; rings.stand(here["rings"] ?? [])
     }
 
+    /// The light goes to another place by itself, and as long as it stands there no cloud goes over the others. If that was so before anybody looked, it is there already.
+    mutating func hear(_ signal: String, _ level: Double) { guard signal == "Signal_Sunshaft" else { return }; let now = level > 0.1; due = now && found == false; found = now }
     mutating func step(_ a: Around) {
+        if due { due = false; happen(at: a.at, way: nil, a) }; clear = clamp(clear + (found == true ? a.dt : -a.dt) / 4)
         let held = a.cradle?.held ?? 0, bright = a.cradle?.bright ?? 0; if a.cradle != nil { goal = (a.at.x, a.at.z) }
         // Afraid: the light is behind it, and one sees only that somebody is there.
         let dt = a.dt, fear = smooth(0.25, 0.7, a.fear), r = clamp(0.75 + a.size * 0.95, 1, 2.3), c = cos(a.us), s = sin(a.us); var to = goal
         if fear > 0 { let d = (r * 1.25 + a.size * 0.4 + 0.25) * fear; to = (mix(to.x, a.at.x - s * d + c * d * 0.2, fear), mix(to.z, a.at.z - c * d, fear)) }
         shafts[0].x = x.step(dt, to.x + 0.1 * wander(a.t * 0.08, 3)); shafts[0].z = z.step(dt, to.z + 0.1 * wander(a.t * 0.07, 4)); shafts[0].r = r * (1 + 0.05 * sin(a.t * 0.4)) * (1 - 0.25 * held) * (1 + 0.9 * bright)
-        for i in 1..<4 { shafts[i].on = max(bright, smooth(-0.75, -0.35, wander(a.t * 0.045, Double(i) * 7 + 1))) } // clouds go over the others
+        for i in 1..<4 { shafts[i].on = max(bright, clear, smooth(-0.75, -0.35, wander(a.t * 0.045, Double(i) * 7 + 1))) } // clouds go over the others
         open(a); rings.step(dt); touch(a)
     }
     /// What is between us and whoever we look at opens like a curtain with holes.
