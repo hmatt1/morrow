@@ -1,19 +1,7 @@
 // Type and color of everything that is written. One typeface, Fraunces italic; ink in the sky by the hour, and the colors of the earth under the grass.
 import SwiftUI
 
-extension Font {
-    /// All of them grow with the text size that somebody has chosen.
-    static func name(_ size: CGFloat = 23) -> Font { .custom("BeastsName", size: size, relativeTo: .title3) }
-    static func line(_ size: CGFloat = 23) -> Font { .custom("BeastsLine", size: size, relativeTo: .title3) }
-    static func word(_ size: CGFloat = 21) -> Font { .custom("BeastsWord", size: size, relativeTo: .title3) }
-    static func title(_ size: CGFloat = 52) -> Font { .custom("BeastsTitle", size: size, relativeTo: .largeTitle) }
-}
-
 extension Color {
-    nonisolated init(hex: String) {
-        let v = UInt32(hex.dropFirst(), radix: 16) ?? 0
-        self.init(red: Double((v >> 16) & 255) / 255, green: Double((v >> 8) & 255) / 255, blue: Double(v & 255) / 255)
-    }
     /// Ink that can be read on that: dark on what is light, and cream on what is dark.
     static func ink(on hex: String) -> Color {
         let v = UInt32(hex.dropFirst(), radix: 16) ?? 0, light = [(16, 0.2126), (8, 0.7152), (0, 0.0722)].reduce(0.0) { $0 + pow(Double((v >> UInt32($1.0)) & 255) / 255, 2.2) * $1.1 }

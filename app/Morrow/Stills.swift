@@ -39,6 +39,8 @@ import MorrowCore
         let box = Place.gift(kind)!.box; return try draw([], kind, Frame.still(country: "wind", hour: hour, at: box.middle, reach: box.reach * 1.08, from: -0.4, above: 0.3), size)
     }
 
+    /// Its bands come from a shader of its own.
+    private static let ball = "ThingKind_Ball"
     private func look(_ corner: String, _ color: String?) throws -> any MTLRenderPipelineState {
         if let p = looks[corner + (color ?? "")] { return p }
         let v = MTLFunctionConstantValues(); var off = false; v.setConstantValue(&off, type: .bool, index: 0); let d = MTLRenderPipelineDescriptor(); d.label = corner; d.vertexFunction = try library.makeFunction(name: corner, constantValues: v); d.depthAttachmentPixelFormat = Self.depthFormat
@@ -64,7 +66,7 @@ import MorrowCore
         guard let e = commands.makeRenderCommandEncoder(descriptor: d) else { throw CreatureRenderer.Trouble("no pass") }
         e.setDepthStencilState(solid); e.setFrontFacing(.counterClockwise); e.setCullMode(.none); e.setVertexBuffer(told, offset: 0, index: 1); e.setFragmentBuffer(told, offset: 0, index: 1); for (t, i) in [(noise, 0), (sunny, 3), (own, 4)] { e.setFragmentTexture(t, index: i) }
         try creatures.paint(e, samples: Self.samples, lamps: false)
-        if let g { e.setRenderPipelineState(try look("prop_corner", "paper")); e.setCullMode(.back); e.setVertexBytes(&slot, length: 4, index: 3); e.setVertexBuffer(g.corners, offset: 0, index: 0); e.drawIndexedPrimitives(type: .triangle, indexCount: g.count, indexType: .uint32, indexBuffer: g.indices, indexBufferOffset: 0) }
+        if let g { e.setRenderPipelineState(try gift == Self.ball ? look("ball_corner", "ball") : look("prop_corner", "paper")); e.setCullMode(.back); e.setVertexBytes(&slot, length: 4, index: 3); e.setVertexBuffer(g.corners, offset: 0, index: 0); e.drawIndexedPrimitives(type: .triangle, indexCount: g.count, indexType: .uint32, indexBuffer: g.indices, indexBufferOffset: 0) }
         try creatures.paintClear(e, samples: Self.samples, lamps: false); e.endEncoding()
         guard let blit = commands.makeBlitCommandEncoder() else { throw CreatureRenderer.Trouble("no memory") }
         blit.copy(from: to, sourceSlice: 0, sourceLevel: 0, sourceOrigin: MTLOriginMake(0, 0, 0), sourceSize: MTLSizeMake(size, size, 1), to: out, destinationOffset: 0, destinationBytesPerRow: size * 4, destinationBytesPerImage: size * size * 4); blit.endEncoding(); commands.commit(); commands.waitUntilCompleted()

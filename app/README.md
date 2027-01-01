@@ -32,10 +32,11 @@ Words go when nobody touches anything, and come back with the next touch. Settin
 | `Core/` | A Swift package without a screen, tested anywhere. In `Sources/MorrowCore`: |
 | `Life.swift` | **The border to life.** Components come in (`Seen`), requests go out (`Request`), and whoever lives the lives conforms to `Life` |
 | `Hands.swift` | Touches become deeds. A word and VoiceOver become the same deeds |
-| `Figure.swift` | **Where a being becomes a drawing**, and the only place. Until app/Beasts is there, `StandInFigure` in `StandIn.swift` |
+| `Figure.swift` | **Where a being becomes a drawing**, and the only place. Life says what somebody looks like (`Form`), `app/Beasts` grows a body of it (`Outer`, beside the main thread), and a `Figure` is that body alive |
+| `Shells.swift` | Eggs, their shell and how they hatch, and the flowers of a goodbye |
 | `Chapter.swift`, `Resources/pages.json` | Egg, hatching, goodbye or an ordinary day, and what the pages say. Only what life knows is there |
 | `Earth.swift` | The shapes and colors of the ground: `earth.js` of the web version, line by line |
-| `Encounter.swift` | The game in the middle: components become who stands where and how, deeds become requests. It decides nothing about life |
+| `Encounter.swift` | The game in the middle: components become who stands where and how, up to four of them, deeds become requests, and the camera goes where one sees best. It decides nothing about life |
 | `Words.swift`, `Resources/words.json` | Everything that is said, by the names of the ontology. A country's own word and act are in `countries.json` |
 | `Saves.swift` | What is kept: one file each, whole or not at all, the last few of them, and every older version opens |
 | `World.swift`, `Place.swift`, `Air.swift` | A country: land, light, wind, grass, camera, and what the air carries: seeds, birds, a blanket |
@@ -44,7 +45,7 @@ Words go when nobody touches anything, and come back with the next touch. Settin
 | `Frame.swift` | What passes to the graphics card: `Picture`, a list of what is to be drawn, and `Hour`, all colors of the hour |
 | `Morrow/Look.h`, `Shaders.metal`, `Renderer.swift` | The look, and how a `Picture` is drawn |
 | `Morrow/Creature.metal`, `CreatureRenderer.swift` | Whoever lives there, drawn from what `Beasts` hands over. How to call it is at the top of the Swift file |
-| `Morrow/CreatureThings.swift` | Eggs, their shell and how they hatch, and the flowers of a goodbye: arithmetic, no Metal |
+| `Morrow/Bodies.swift` | Puts bodies, shells and flowers of the game into memory once, and hands them to `CreatureRenderer` |
 | `Morrow/Stills.swift`, `Core/.../Gifts.swift` | Pictures of somebody, or of something one can give, on a clear ground: for pages, hand and widget |
 | `Morrow/Game.swift`, `StageView.swift` | The screen's life: fingers in, requests out, a picture sixty times a second |
 | `Morrow/Sound.swift` | Brings that to the loudspeaker, and what a hand feels to the hand |
@@ -53,9 +54,8 @@ Words go when nobody touches anything, and come back with the next touch. Settin
 | `tools/skin.mjs`, `tools/soft/` | The same for creatures, and the app's renderer on a PC without a Mac |
 | `tools/web.mjs` | Takes data and numbers from the web version, and compares pictures with it |
 
-**Somebody stands in.** Until `app/Life` and `app/Beasts` are there, `StandIn.swift` lives a made-up life, and its body is Pip from the web version in
-a few still poses (`standin.bin`, by `tools/standin.mjs`). All of that goes when the real ones come. Until then the workflow refuses to send
-a build to TestFlight.
+**Somebody stands in.** Until `app/Life` is there, `StandIn.swift` lives a made-up life. Its body is a real one, of those that were drawn for the web version.
+All of that file goes when the real life comes. Until then the workflow refuses to send a build to TestFlight.
 
 **One trap.** No type of our own is called `ID`, here or in `app/Life`, `app/Beasts` and `app/Friends`: inside everything `Identifiable`, `ID` already means the
 type of *its* id. Debug builds compile each file apart, and so one file took a request to be 32 bytes long and the next one 40. Nothing complained; ids
@@ -98,11 +98,19 @@ scene (`alive-*`, `hatch-*`, `flowers`), the picture is compared with this PC.
     node app/tools/soft/soft.mjs build                       # does everything compile?
     node app/tools/skin.mjs draw wind-pip                    # draws and compares; beside-*.png in <temp>/skin shows web, app and where they differ
     node app/tools/skin.mjs things                           # eggs, hatching, flowers, gifts, portraits
+    node app/tools/game.mjs <folder> known:touch evening~0.5 starving:give egg@marsh   # the game itself in any moment, without words, in two seconds
 
 It can't say how fast anything is, whether Apple's compiler takes every line, or which functions an older chip lacks: for that there is Apple's feature table.
 "23180 times four neighbors didn't ask the same, last in skin" is meant to be: at the rim of a face (see `near_head`). In another shader it is a mistake.
 
-Other launch arguments for pictures: `-hour .5`, `-do call,touch,give`, `-page days`, `-deep 600` (how far down), `-words`, and
+**Outside of the game.** When somebody leaves, the app lets a copy of life go on for three days (`Keeper.ahead`) and puts down one small file with what the widget
+shows from hour to hour, and a picture for each thing in it (`Outside.swift`, `Outward.swift`). `Widget/` only reads that. Out of the same days come the
+notifications: only what can't wait, never at night, and never to fetch anybody back. All names that Apple has to know are in `App.xcconfig`. A build for
+TestFlight needs a second profile, in the secret `IOS_PROFILE_WIDGET_BASE64`, and the app group in both.
+
+**The first start** asks one question: whether lives end here. The answer decides which world life begins with (`calm` in `ontology/samples/directions`).
+
+Other launch arguments for pictures: `-country marsh`, `-outside` (the widgets), `-hour .5`, `-do call,touch,give`, `-page days`, `-deep 600` (how far down), `-words`, and
 `-as egg`: somebody at another moment (`StandIn(now:as:)` has all of them). With one of them nothing is read from what was saved, and
 nothing written.
 

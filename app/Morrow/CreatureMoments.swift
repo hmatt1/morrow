@@ -7,6 +7,7 @@ import CoreGraphics
 import Foundation
 import Metal
 import MorrowBeasts
+import struct MorrowBeasts.Seen
 import MorrowCore
 
 @MainActor enum CreatureMoments {

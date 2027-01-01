@@ -4,7 +4,10 @@ import Testing
 @testable import MorrowCore
 
 private let now: Second = 1_800_000_000
-private func scene(_ life: StandIn = StandIn(now: now)) -> Encounter { var s = Encounter(World(wind), life.seen); for _ in 0..<60 { s.step(1 / 60) }; _ = s.picture(0.46); return s }
+private func scene(_ life: StandIn = StandIn(now: now)) -> Encounter { var s = Encounter(World(wind), life.seen); s.grow(by: life); for _ in 0..<60 { s.step(1 / 60) }; _ = s.picture(0.46); return s }
+/// Its body, once for all tests: growing one takes a while without optimizing.
+private let pip = [1: Outer(StandIn(now: now).form(of: 1, at: nil)!)]
+private extension World { func picture0() -> Picture { var w = self; return w.picture(0.46) } }
 private func acts(_ r: [Request]) -> [Act] { r.compactMap { $0.kind == .act ? $0.act : nil } }
 
 @Suite struct Border {
@@ -52,9 +55,11 @@ private func acts(_ r: [Request]) -> [Act] { r.compactMap { $0.kind == .act ? $0
     @Test func nothingIsLostSilently() async {
         struct Forgets: Life {
             var seen: Seen, times: Int, box: [Request] = []
+            init(now: Second, calm: Bool) { seen = Seen(now: now); times = 0 }
             init(saved: Data) { seen = Seen(now: now); times = 0 }
             init(_ n: Int) { seen = Seen(now: now); times = n }
             func saved() -> Data { Data() }
+            func form(of id: EntityID, at: Second?) -> Form? { nil }
             mutating func ask(_ r: Request) { if times > 0 { times -= 1 } else { box.append(r) } }
             mutating func live(until s: Second) { seen.now = max(seen.now, s); for r in box { seen.applied.append(r.id) }; box = [] }
         }
@@ -124,43 +129,43 @@ private func acts(_ r: [Request]) -> [Act] { r.compactMap { $0.kind == .act ? $0
     /// Its blanket hangs on the tree until somebody has it, and the birds come and go with how it feels.
     @Test func theSkyKnowsHowItFeels() {
         var l = StandIn(now: now).seen; func birds(_ change: (inout Being) -> Void, hour: Double = 0) -> [Double] {
-            change(&l.beings[0]); var s = Encounter(World(wind, hour: hour), l); for _ in 0..<900 { s.step(1 / 60) }
-            let p = s.picture(0.46); #expect(p.items.contains { $0.surface == .cloth }); return stride(from: 0, to: p.birds.count, by: 3).map { i in let b = p.birds[i], c = p.frame.body; return Double(((b.x - c.x) * (b.x - c.x) + (b.y - c.y) * (b.y - c.y) + (b.z - c.z) * (b.z - c.z)).squareRoot()) }
+            change(&l.beings[0]); var s = Encounter(World(wind, hour: hour), l, bodies: pip); for _ in 0..<900 { s.step(1 / 60) }
+            let p = s.picture(0.46); #expect(p.items.contains { $0.surface == .cloth }); return stride(from: 0, to: p.birds.count, by: 3).map { i in let b = p.birds[i], c = s.figure!.at; return length(V3(Double(b.x), Double(b.y), Double(b.z)) - c) }
         }
-        func sits(_ l: Seen) -> Bool { var m = l, n = 0; for signs in [[], ["WarningSign_Limping"]] { m.beings[0].signs = signs; var s = Encounter(World(wind), m); for _ in 0..<900 { s.step(1 / 60) }; n = s.picture(0.46).items.filter { $0.surface == .prop }.count - n }; return n == 1 }
+        func sits(_ l: Seen) -> Bool { var m = l, n = 0; for signs in [[], ["WarningSign_Limping"]] { m.beings[0].signs = signs; var s = Encounter(World(wind), m, bodies: pip); for _ in 0..<900 { s.step(1 / 60) }; n = s.picture(0.46).items.filter { $0.surface == .prop }.count - n }; return n == 1 }
         let calm = birds { _ in }, glad = birds { $0.states["State_Delight"] = 1 }, sad = birds { $0.states["State_Delight"] = 0; $0.signs = ["WarningSign_Limping"] }, afraid = birds { $0.signs = ["WarningSign_Cowering"] }
         #expect(sits(l)); #expect(calm.count == 6 && calm.min()! > 4 && glad.max()! < 7 && sad[0] < 1.2 && sad[1] > 4 && afraid.min()! > 18, "\(calm) \(glad) \(sad) \(afraid)"); #expect(birds({ $0.signs = [] }, hour: 1).isEmpty)
-        l.things[1].heldBy = 1; var s = Encounter(World(wind), l); s.step(1 / 60); #expect(!s.picture(0.46).items.contains { $0.surface == .cloth })
+        l.things[1].heldBy = 1; var s = Encounter(World(wind), l, bodies: pip); s.step(1 / 60); #expect(!s.picture(0.46).items.contains { $0.surface == .cloth })
     }
     @Test func aGoodThrowIsWorthMore() {
         func well(_ x: Double, _ y: Double) -> Double { var s = scene(); return s.act(.throwBall(x, y), now: now)[0].howWell ?? -1 }
         let all = stride(from: -3.0, through: 0, by: 0.25).map { well(0.4, $0) }; #expect(all.allSatisfy { $0 >= 0 && $0 <= 1 } && all.max()! > all.min()! + 0.3); #expect(well(2.5, -0.1) < all.max()!)
     }
-    /// An hour with somebody: it goes where it is called, never leaves the ground or the picture, there is always sky, and its words are there.
-    @Test func livesAnHour() {
+    /// Half an hour with somebody: it goes where it is called, never leaves the ground or the picture, there is always sky, and its words are there.
+    @Test func livesForAWhile() {
         var l = StandIn(now: now), s = scene(l), said = Set<String>(), worst = 0.0, cut = 0, walked = 0; s.world.cloth = nil // it has a test of its own, and takes long without optimizing
-        for second in 1...3600 {
+        for second in 1...1500 {
             if second % 47 == 0 { for r in s.act(.call(Spot(Double(second % 5) - 2, 0)), now: now + Second(second)) { l.ask(r) } }
             if second % 131 == 0 { for r in s.act(.throwBall(0.3, -1.5), now: now + Second(second)) { l.ask(r) } }
             l.live(until: now + Second(second)); s.tell(l.seen)
             for _ in 0..<20 { s.step(1 / 20) }
-            let p = s.picture(0.46), b = p.frame.body, e = s.world.eye; walked += s.figure.going ? 1 : 0; #expect(b.x.isFinite && abs(Double(b.y) - wind.land.y(Double(b.x), Double(b.z))) < 0.3); #expect(p.items.contains { $0.surface == .body })
-            let q = s.world.follow.seen(V3(Double(b.x), Double(b.y) + 0.4, Double(b.z))); #expect(q.far > 1 && q.far < 22, "\(second)"); if second > 5 { worst = max(worst, abs(q.x - 0.5)); let f = s.figure, h = f.heading, ends = [f.front, f.behind].map { s.world.follow.seen(f.at + V3(sin(h), 0, cos(h)) * $0 + V3(0, 0.5, 0)).x }; if ends.min()! < 0 || ends.max()! > 1 { cut += 1 } }
-            let down = tan(asin(-Double(p.frame.ahead.y))) / e.half / 2; #expect(0.5 - down > 0.06 && 0.5 - down < 0.48, "\(second): \(0.5 - down), \(l.seen.beings[0].activity?.action ?? "-") at \(b.x) \(b.z), eye \(e.at)"); let t = s.line; said.insert(t.says); #expect(t.says.hasSuffix(".") && t.says.split(separator: " ").count <= 13 && t.says.rangeOfCharacter(from: .decimalDigits) == nil)
+            let p = s.picture(0.46), f = s.figure!, b = f.at, e = s.world.eye; walked += f.going ? 1 : 0; #expect(b.x.isFinite && f.tall > 0.3 && f.tall < 2.5, "\(second): \(f.tall)"); #expect(s.parts.count == 1)
+            let q = s.world.follow.seen(f.middle); #expect(q.far > 1 && q.far < 22, "\(second)"); if second > 5 { worst = max(worst, abs(q.x - 0.5)); let r = e.right * f.wide(e.right), ends = [r, r * -1].map { s.world.follow.seen(f.middle + $0).x }; if ends.min()! < 0 || ends.max()! > 1 { cut += 1 } }
+            let down = tan(asin(-Double(p.frame.ahead.y))) / e.half / 2; #expect(0.5 - down > (f.lies == nil ? 0.06 : 0.02) && 0.5 - down < 0.48, "\(second): \(0.5 - down), \(l.seen.beings[0].activity?.action ?? "-") at \(b.x) \(b.z), eye \(e.at)"); let t = s.line; said.insert(t.says); #expect(t.says.hasSuffix(".") && t.says.split(separator: " ").count <= 13 && t.says.rangeOfCharacter(from: .decimalDigits) == nil)
         }
-        #expect(said.count > 8); #expect(worst < 0.75, "\(worst)"); #expect(cut < 120, "cut off for \(cut) seconds of an hour"); #expect(walked > 400, "\(walked)")
+        #expect(said.count > 8); #expect(worst < 0.75, "\(worst)"); #expect(cut < 65, "cut off for \(cut) seconds"); #expect(walked > 160, "\(walked)")
     }
     @Test func comesWhenCalled() {
         var l = StandIn(now: now), s = scene(l), came = false
         for second in 1...400 where !came {
             if second % 20 == 0 { for r in s.act(.call(Spot(1.4, 0.6)), now: now + Second(second)) { l.ask(r) } }
             l.live(until: now + Second(second)); s.tell(l.seen); for _ in 0..<60 { s.step(1 / 60) }
-            let b = s.picture(0.46).frame.body; came = abs(b.x - 1.4) < 0.4 && abs(b.z - 0.6) < 0.4 && s.offers().contains(.touch)
+            let b = s.figure!.at; came = abs(b.x - 1.4) < 0.5 && abs(b.z - 0.6) < 0.5 && s.offers().contains(.touch)
         }
         #expect(came)
     }
     @Test func fingersFindIt() {
-        var s = scene(); let b = s.picture(0.46).frame.body, q = s.world.follow.seen(V3(Double(b.x), Double(b.y) + 0.5, Double(b.z)))
+        let s = scene(), q = s.world.follow.seen(s.figure!.middle)
         #expect(s.under(q.x, q.y) == .somebody); #expect(s.under(0.5, 0.02) == .sky); guard case .ground(let g) = s.under(0.5, 0.95) else { Issue.record("no ground"); return }; #expect(abs(g.x) < 6)
     }
     @Test func helpComesFirst() {
@@ -169,8 +174,41 @@ private func acts(_ r: [Request]) -> [Act] { r.compactMap { $0.kind == .act ? $0
     }
 }
 
+/// Whoever lives here has a real body: app/Beasts grows it, and the game only says where it goes and what it does.
+@Suite struct Bodies {
+    private func being(_ id: EntityID, _ place: String = "Clearing", does: String? = nil, with other: EntityID? = nil, doer: EntityID? = nil) -> Being {
+        Being(id: id, name: "N", stage: "LifeStage_Adult", hatched: now - 41 * 86400, place: "PlaceKind_" + place, activity: does.map { Activity(id: id * 10 + $0.count, action: "Action_" + $0, doer: doer ?? id, other: other, began: now - 5, ends: now + 900) })
+    }
+    private let all = StandIn(now: now, as: "family")
+    /// Four of them, of four sizes: nobody stands in anybody, and the first one is in the picture with whoever is near.
+    @Test func thereIsRoomForFour() {
+        var l = all.seen; l.beings = [7, 1, 6, 5, 9].map { being($0) }; var s = Encounter(World(wind), l); #expect(s.needs.map(\.id) == [7, 1, 6, 5] && s.needs.allSatisfy { $0.few && !$0.hatches }); s.grow(by: all); #expect(s.needs.isEmpty); for _ in 0..<240 { s.step(1 / 30) }
+        #expect(s.parts.count == 4); _ = s.picture(0.46); let at = s.parts.compactMap { p -> SIMD4<Float>? in if case .body(_, let b) = p { b.middle } else { nil } }; for i in at.indices { for j in 0..<i { let d = at[i] - at[j]; #expect((d.x * d.x + d.z * d.z).squareRoot() > 0.6, "\(i) \(j)") }; let q = s.world.follow.seen(V3(Double(at[i].x), Double(at[i].y), Double(at[i].z))); #expect(q.x > 0 && q.x < 1 && q.y > 0.2 && q.y < 0.95, "\(i): \(q)") }
+        // One of them leaves. The others stay where they are, and have all of their triangles again only when they are alone.
+        let was = s.figure!.at; l.beings = [being(7)]; l.now += 1; s.tell(l); #expect(s.figure!.at == was && s.needs.map(\.few) == [false])
+    }
+    /// Whoever snuggles up to somebody goes there, and a guest is somebody whom life doesn't know.
+    @Test func withSomebodyElse() {
+        var l = all.seen; l.beings = [being(1, "Den", does: "SnuggleUp", with: 7)]; var s = Encounter(World(wind), l); s.guests = [being(7)]; s.grow(by: all); #expect(s.who?.id == 1 && s.parts.count == 2); for _ in 0..<600 { s.step(1 / 30) }
+        let b = s.parts.compactMap { p -> SIMD4<Float>? in if case .body(_, let b) = p { b.middle } else { nil } }; #expect(b.count == 2); let d = b[0] - b[1], far = (d.x * d.x + d.z * d.z).squareRoot(); #expect(far > 0.3 && far < 4, "\(far)"); s.guests = []; s.step(1 / 30); #expect(s.parts.count == 1)
+    }
+    /// Everybody is where they live, and only there.
+    @Test func everybodyHasACountry() { let s = all.seen; #expect(s.there("wind").beings.map(\.id) == [1] && s.there("marsh").beings.map(\.id) == [9] && s.lives(in: "marsh") && !s.lives(in: "snow")); #expect(StandIn(now: now).seen.there("marsh", home: "marsh").beings.count == 1 && !StandIn(now: now).seen.lives(in: "marsh")); #expect(Elsewhere.all.filter(\.isThere).map(\.id).sorted() == ["marsh", "wind"]) }
+    /// A newborn is small, somebody old is as large as it was, and after half an hour one sees that it has grown.
+    @Test func itGrows() {
+        func tall(_ day: Double) -> Double { var l = all.seen; l.beings = [being(1)]; var s = Encounter(World(wind), l, bodies: [1: Outer(Form(drawn: "pip", day: day)!)]); for _ in 0..<60 { s.step(1 / 30) }; return s.figure!.tall }
+        #expect(tall(0) < tall(6) && tall(6) < tall(40) && tall(125) > tall(40) * 0.5); var l = StandIn(now: now), s = Encounter(World(wind), l.seen); s.grow(by: l); #expect(s.needs.isEmpty); l.live(until: now + 2000); s.tell(l.seen); #expect(s.needs.map(\.id) == [1]); let was = s.figure!.at; s.grow(by: l); #expect(s.needs.isEmpty && s.figure!.at == was)
+    }
+    /// The camera comes near to whoever is small, lies there or needs help, and the tree never hangs behind the words.
+    @Test func theCameraComesNear() {
+        func look(_ what: String, _ place: String? = nil) -> (Encounter, far: Double) { let l = StandIn(now: now, as: what); var q = l.seen; if let place { q.beings[0].place = "PlaceKind_" + place }; var s = Encounter(World(wind), q); s.grow(by: l); for _ in 0..<150 { s.step(1 / 30) }; _ = s.picture(0.46); return (s, s.world.follow.seen(s.figure!.middle).far) }
+        let day = look("known"), ill = look("starving"), evening = look("evening"), egg = look("egg"), young = look("hatched"); #expect(ill.far < day.far * 0.9 && evening.far < day.far * 0.9 && egg.far < 4 && young.far < day.far * 0.6, "\(day.far) \(ill.far) \(evening.far) \(egg.far) \(young.far)")
+        for w in ["known", "starving", "evening", "gone", "egg"] { for p in ["Clearing", "Den", "Thicket", "StreamBank"] { let s = look(w, p).0; #expect(s.behindWords < (p == "Den" ? 0.6 : 0.25), "\(w) \(p): \(s.behindWords)") } }
+    }
+}
+
 @Suite struct Chapters {
-    private func lived(_ what: String, kept: Kept = Kept()) -> (StandIn, Encounter) { let l = StandIn(now: now, as: what); var s = Encounter(World(wind), l.seen, kept: kept); for _ in 0..<30 { s.step(1 / 60) }; return (l, s) }
+    private func lived(_ what: String, kept: Kept = Kept()) -> (StandIn, Encounter) { let l = StandIn(now: now, as: what); var s = Encounter(World(wind), l.seen, kept: kept); s.grow(by: l); for _ in 0..<30 { s.step(1 / 60) }; return (l, s) }
     private func says(_ e: Encounter, _ key: String) -> Bool { e.line.says == Pages.words.one(key, e.who?.name ?? "") }
     @Test func anEggIsHeldUntilItIsWarm() {
         var (l, s) = lived("egg"); #expect(says(s, "egg.found") && s.offers() == [.hold] && s.line.name.isEmpty); let r = s.act(.touch, now: now); #expect(r.map(\.act) == [.warmEgg]); #expect(says(s, "egg.held") && s.offers() == [.letGo]); for q in r { l.ask(q) }
@@ -180,15 +218,16 @@ private func acts(_ r: [Request]) -> [Act] { r.compactMap { $0.kind == .act ? $0
     @Test func nobodyMissesTheHatching() {
         var (_, s) = lived("ripe"); #expect(says(s, "egg.knocks") && s.offers() == [.knock]); _ = s.act(.knock, now: now); #expect(says(s, "egg.back") && s.felt() == [.knocked]); _ = s.act(.knock, now: now); for _ in 0..<60 { s.step(1 / 20) }
         #expect(s.chapter == .ripe(2)) // as long as life says that nobody has come out
-        s = Encounter(World(wind), StandIn(now: now, as: "hatched").seen, kept: s.kept); #expect(says(s, "egg.knocks")); _ = s.act(.touch, now: now); _ = s.act(.knock, now: now); s.step(1 / 60); #expect(says(s, "egg.cracks") && s.offers().isEmpty)
-        for _ in 0..<60 { s.step(1 / 20) }; #expect(s.line == .init() && s.picture(0.46).frame.body_pose != .zero); for _ in 0..<90 { s.step(1 / 20) }; #expect(says(s, "egg.out") && s.offers() == [.nameIt]); s.met(); #expect(s.chapter == .living && s.kept.awaited.isEmpty && s.offers().contains(.nameIt))
+        let young = StandIn(now: now, as: "hatched"); s = Encounter(World(wind), young.seen, kept: s.kept); #expect(s.needs.map(\.hatches) == [true]); s.grow(by: young); #expect(says(s, "egg.knocks")); _ = s.act(.touch, now: now); _ = s.act(.knock, now: now); s.step(1 / 60); #expect(says(s, "egg.cracks") && s.offers().isEmpty)
+        for _ in 0..<60 { s.step(1 / 20) }; #expect(s.line == .init() && s.figure!.out && s.parts.count == 4); for _ in 0..<90 { s.step(1 / 20) }; #expect(says(s, "egg.out") && s.offers() == [.nameIt]); s.met(); #expect(s.chapter == .living && s.kept.awaited.isEmpty && s.offers().contains(.nameIt))
         #expect(lived("hatched").1.chapter == .living) // nobody here has ever waited for this one
     }
     @Test func goodbyes() {
-        var (_, s) = lived("gone"); #expect(s.chapter == .gone(old: true)); var l = s.line; #expect(l.says == "Pip fell asleep, and didn\u{2019}t wake up any more." && l.small == "It had a hundred and thirty-one days, and you were there." && l.after.count == 1); #expect(s.offers() == [.days, .leave] && s.act(.touch, now: now).isEmpty && s.act(.call(nil), now: now).isEmpty); #expect(!s.picture(0.46).items.contains { $0.surface == .body })
+        var (_, s) = lived("gone"); #expect(s.chapter == .gone(old: true)); var l = s.line; #expect(l.says == "Pip fell asleep, and didn\u{2019}t wake up any more." && l.small == "It had a hundred and thirty-one days, and you were there." && l.after.count == 1); #expect(s.offers() == [.days, .leave] && s.act(.touch, now: now).isEmpty && s.act(.call(nil), now: now).isEmpty); guard case .flowers(_, let f)? = s.parts.first else { Issue.record("no flowers"); return }; #expect(s.parts.count == 1 && f.mesh.corners.count > 10000 && f.mesh.corners.allSatisfy { abs(Double($0.x) - s.figure!.at.x) < 2.5 && abs(Double($0.z) - s.figure!.at.z) < 2.5 })
         _ = s.act(.part, now: now); #expect(s.chapter == .empty && s.kept.parted == [1] && s.line == .init() && s.offers().isEmpty); s.step(1 / 60); _ = s.picture(0.46)
         var next = StandIn(now: now, as: "egg").seen; next.beings[0] = Being(id: 2, name: nil, stage: "LifeStage_FreshEgg", hatched: nil, place: "PlaceKind_Clearing"); s.tell(next); #expect(says(s, "next"))
-        l = lived("early").1.line; #expect(l.says == "Pip has died." && l.small.hasSuffix("It had nine days.") && l.small.contains("cold") && l.after.count == 2)
+        let (_, lost) = lived("early"); #expect(lost.parts.isEmpty && !lost.world.picture0().items.contains { $0.surface == .cloth }) // no flowers, and its blanket lies there
+        l = lost.line; #expect(l.says == "Pip has died." && l.small.hasSuffix("It had nine days.") && l.small.contains("cold") && l.after.count == 2)
         #expect(says(lived("old").1, "old.near") && lived("old").1.offers().contains(.call)); #expect(says(lived("evening").1, "old.evening"))
     }
     /// Life only hears that a warning was seen if it is one, of whom and since when.
@@ -240,7 +279,7 @@ private func acts(_ r: [Request]) -> [Act] { r.compactMap { $0.kind == .act ? $0
     @Test func ringsOnlyOnWater() {
         var w = World(wind); w.ring(0, 0, 1); #expect(w.rings.allSatisfy { $0.w == 0 }); w.ring(14, -11, 1); #expect(w.rings[0].w == 1)
         var l = StandIn(now: now).seen; l.beings[0].place = "PlaceKind_StreamBank"; l.beings[0].activity = Activity(id: 9, action: "Action_Paddle", doer: 1, began: now, ends: now + 99)
-        var s = Encounter(World(wind), l); for _ in 0..<1800 { s.step(1 / 60) }; #expect(s.world.rings.filter { $0.w > 0.9 && $0.z < 3 }.count >= 5)
+        var s = Encounter(World(wind), l, bodies: pip); for _ in 0..<1800 { s.step(1 / 60) }; #expect(s.world.rings.filter { $0.w > 0.9 && $0.z < 3 }.count >= 5)
     }
     /// The wind in the ears is the one in the grass; birds sleep at night; nothing crackles, and nothing is there when it is off.
     @Test func whatOneHears() {

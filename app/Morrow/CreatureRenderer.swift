@@ -12,6 +12,8 @@
 //     let grown = await Task.detached { Grown(likeness, detail: CreatureRenderer.detail(company: n)) }.value
 import Metal
 import MorrowBeasts
+import struct MorrowBeasts.Seen // the core has one of its own
+import MorrowCore
 
 /// What of somebody is different in every picture, as the shaders take it.
 struct Sight: Sendable {

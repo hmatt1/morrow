@@ -72,6 +72,12 @@ public struct Kin: Codable, Sendable, Equatable, Identifiable {
     public var country: String?, with: String?, says: String?
     public init(id: EntityID, name: String?, parents: [EntityID] = [], born: Second, died: Bool = false, country: String? = nil, with: String? = nil, says: String? = nil) { self.id = id; self.name = name; self.parents = parents; self.born = born; self.died = died; self.country = country; self.with = with; self.says = says }
 }
+extension Seen {
+    /// What there is to see of it in one country. Where somebody lives the family says; home is where everybody else does.
+    public func there(_ country: String, home: String = "wind") -> Seen { var s = self; s.beings = beings.filter { b in (family.first { $0.id == b.id }?.country ?? home) == country }; return s }
+    /// Whether somebody of ours lives there, so that one can go and see them.
+    public func lives(in country: String, home: String = "wind") -> Bool { !there(country, home: home).beings.isEmpty }
+}
 /// Something asked for that is over, or never began.
 public struct Outcome: Codable, Sendable, Equatable {
     public enum End: String, Codable, Sendable { case completed = "Completed", interrupted = "Interrupted", declined = "Declined", failed = "Failed" }
@@ -144,9 +150,14 @@ public struct Request: Codable, Sendable, Equatable, Identifiable {
 
 /// Whoever lives the lives. What it saves is its own affair; the game only keeps the bytes.
 public protocol Life: Sendable {
+    /// A world that begins. calm: the ontology's direction of that name, in which nobody falls ill and nobody dies. It stays so for as long as that world goes on.
+    init(now: Second, calm: Bool)
     init(saved: Data) throws
     func saved() throws -> Data
     var seen: Seen { get }
+    /// What somebody looks like, whether they live here or are only in the family: at that second of their life, or without one now, or as they last were. Nil: life
+    /// doesn't know. Asked only when a body is to be grown, so it needn't be quick: see Form in Figure.swift.
+    func form(of id: EntityID, at: Second?) -> Form?
     /// Once applied, the same id does nothing. Until then it may be asked again.
     mutating func ask(_ r: Request)
     /// Lives until just before that second. Going back in time does nothing.
@@ -165,6 +176,7 @@ public actor Keeper {
         var l = life; for r in waiting { l.ask(r) }
         self.life = l; open = waiting.map { Open(request: $0, asked: l.seen.now) }
     }
+    public func form(of id: EntityID, at s: Second? = nil) -> Form? { life.form(of: id, at: s) }
     public func ask(_ r: Request) { open.append(Open(request: r, asked: life.seen.now)); life.ask(r) }
     /// Nothing a player asked for gets lost silently: what has no receipt once life has lived through its second is asked again. While life stands
     /// still, because somebody has set the clock back, it only waits.
@@ -175,6 +187,8 @@ public actor Keeper {
         }
         open = still; return seen
     }
+    /// How life goes on if nobody comes: now, and then every hour. A copy lives it, and nothing of that is kept (Outside.swift).
+    public func ahead(hours: Int = 72) -> [Seen] { var l = life; let now = l.seen.now; return [l.seen] + (1...hours).map { h in l.live(until: now + Second(h) * 3600); return l.seen } }
     /// One save, with what still waits.
     public func save(in folder: URL, country: String, choices: Choices, kept: Kept = Kept()) throws {
         try Saves.write(Save(written: life.seen.now, country: country, choices: choices, kept: kept, waiting: open.map(\.request), life: [UInt8](life.saved())), in: folder)

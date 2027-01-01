@@ -39,7 +39,7 @@ public struct Eye: Sendable {
 struct Follow: Sendable {
     struct Who { var at: V3, speed: Double, heading: Double }
     /// slack: how far one may go before anybody moves. rise: how much higher than that the eye looks. over: how high what grows there hides things.
-    var pitch = 0.07, slack = 0.35, lead = 0.25, rise = 0.55, low = -0.12, high = 0.8, hold = 6.0, drift = 0.14, clear = 0.7, over = 0.8
+    var pitch = 0.07, slack = 0.35, lead = 0.25, rise = 0.55, low = -0.12, high = 0.8, hold = 6.0, drift = 0.14, clear = 0.7, over = 0.8, sky = 0.23
     private(set) var eye = Eye(), yawNow = 0.0
     private var at = V3.zero, goal = V3.zero, sx = Spring(0, hz: 0.34, damp: 1), sy = Spring(0, hz: 0.34, damp: 1), sz = Spring(0, hz: 0.34, damp: 1), d = Spring(6, hz: 0.16, damp: 1), yaw = Spring(0, hz: 0.12, damp: 1)
     private var zoom = 1.0, zoomTo = 1.0, turned = 0.0, tipped = 0.0, idle = 99.0, going = false, t = 0.0, lift: Double?
@@ -48,7 +48,7 @@ struct Follow: Sendable {
     mutating func put(_ e: Eye) { eye = e }
     mutating func move(_ x: Double) { eye.at += eye.right * x }
     mutating func nearer(_ k: Double) { zoomTo = clamp(zoomTo * k, 0.5, 1.5); idle = 0 }
-    mutating func look(_ l: Cast.Lens, drift: Double) { pitch = l.pitch; slack = l.slack; lead = l.lead; rise = l.rise; self.drift = drift; let k = min(1, l.near / 4.3); clear = 0.7 * k; over = 0.8 * pow(k, 1.6) } // near by, nothing much is in the way
+    mutating func look(_ l: Cast.Lens, drift: Double) { pitch = l.pitch; slack = l.slack; lead = l.lead; rise = l.rise; sky = l.sky; self.drift = drift; let k = min(1, l.near / 6.5); clear = 0.7 * k; over = 0.8 * pow(k, 1.6) } // near by, nothing much is in the way
     /// What lies a way down through the picture: 0..1 from its left and from its top.
     func ray(_ x: Double, _ y: Double) -> V3 { normalize(eye.back * -1 + eye.right * ((2 * x - 1) * eye.half * eye.aspect) + eye.up * ((1 - 2 * y) * eye.half)) }
     /// Where in the picture something is, and how far off.
@@ -89,8 +89,9 @@ struct Follow: Sendable {
         }
         e.y = max(e.y, land.y(e.x, e.z) + clear)
         eye.look(from: e, to: V3(at.x, y, at.z))
-        // There is always sky: where the land makes the camera stand high, it looks further up, and whoever lives here stands lower in the picture.
+        // There is always sky: where the land makes the camera stand high, it looks further up, and whoever lives here stands lower in the picture. But never
+        // so low that words lie over them.
         let down = asin(clamp(eye.back.y, -1, 1)), most = 0.29
-        if down > most, abs(tipped) < 0.01 { let a = min(down - most, 0.23), b = eye.back, u = eye.up; eye.back = b * cos(a) - u * sin(a); eye.up = u * cos(a) + b * sin(a) }
+        if down > most, abs(tipped) < 0.01 { let a = min(down - most, sky, max(0, 0.235 - rise / size)), b = eye.back, u = eye.up; eye.back = b * cos(a) - u * sin(a); eye.up = u * cos(a) + b * sin(a) }
     }
 }

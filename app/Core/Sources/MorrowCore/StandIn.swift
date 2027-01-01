@@ -1,5 +1,6 @@
 // Somebody to stand in for life until the real simulation is there: Pip, twelve days old, who does this and that and answers more often than
-// not. None of its numbers mean anything. All of this file goes when app/Life comes, and Resources/standin.bin with app/Beasts.
+// not. None of its numbers mean anything. Its body is a real one, by app/Beasts, of those that were drawn for the web version. All of this file goes
+// when app/Life comes.
 import Foundation
 
 public struct StandIn: Life, Codable {
@@ -8,6 +9,8 @@ public struct StandIn: Life, Codable {
     /// It holds still, for a picture of something that doesn't happen every day.
     private var posed = false
 
+    /// It never falls ill by itself, so a calm world is no other one here.
+    public init(now: Second, calm: Bool) { self.init(now: now) }
     public init(now: Second) {
         let day: Second = 86400
         seen = Seen(now: now, beings: [Being(id: 1, name: "Pip", stage: "LifeStage_Adolescent", hatched: now - 12 * day - 7000, place: "PlaceKind_Clearing", activity: nil,
@@ -30,6 +33,7 @@ public struct StandIn: Life, Codable {
         case "evening": b.hatched = now - 128 * day; b.stage = "LifeStage_Elder"; b.ails = [.init(illness: nil, sign: "WarningSign_Fading", since: now - day, seen: true)]; b.signs = ["WarningSign_Fading"]; b.activity = Activity(id: 90, action: "Action_Sleep", doer: 1, began: now, ends: now + day)
         case "gone": b.hatched = now - 131 * day - 7200; b.death = .init(at: now - 3600, illness: nil, accompanied: true)
         case "early": b.hatched = now - 9 * day - 7200; b.death = .init(at: now - 3600, illness: "Illness_Hypothermia")
+        case "company": b.hatched = now - 41 * day - 99; b.stage = "LifeStage_Adult"; seen.beings.append(Being(id: 9, name: "Freckle", stage: "LifeStage_Juvenile", hatched: now - 2 * day, place: b.place, states: ["State_Delight": 0.4]))
         default: posed = false
         }
         if what == "known" || what == "family" {
@@ -38,6 +42,13 @@ public struct StandIn: Life, Codable {
             seen.family = [Kin(id: 1, name: "Pip", born: now - 41 * day, country: "wind"), Kin(id: 7, name: "Umber", born: now - 200 * day, died: true, with: "Mira"), Kin(id: 5, name: "Rusty", parents: [1, 7], born: now - 20 * day, country: "wind", says: "Pip\u{2019}s ears again, and Umber\u{2019}s coat."), Kin(id: 6, name: "Eddy", born: now - 30 * day, with: "Jona"), Kin(id: 9, name: "Freckle", parents: [5, 6], born: now - 2 * day, country: "marsh", says: "Pip\u{2019}s ears, and Eddy\u{2019}s tail.")]
         }
         seen.beings[0] = b
+        if what == "family" { seen.beings.append(Being(id: 9, name: "Freckle", stage: "LifeStage_Juvenile", hatched: now - 2 * day, place: "PlaceKind_MossIsland", states: ["State_Delight": 0.4], traits: ["Trait_Curiosity": 0.9], experiences: [.init(at: now - 2 * day, event: "Hatched", place: "PlaceKind_MossIsland")])) }
+    }
+    /// Whose body each of them has.
+    private static let bodies = [1: "pip", 5: "tansy", 6: "eddy", 7: "umber", 9: "dander"]
+    public func form(of id: EntityID, at s: Second?) -> Form? {
+        guard let body = Self.bodies[id] else { return nil }; let b = seen.beings.first { $0.id == id }, k = seen.family.first { $0.id == id }, now = b?.death?.at ?? (k?.died == true ? (k!.born + 120 * 86400) : seen.now), at = min(s ?? now, now)
+        guard let h = b.map(\.hatched) ?? k?.born, at >= h else { return Form(drawn: body, day: nil, ripe: b?.stage == "LifeStage_FreshEgg" ? 0.7 : 1) }; return Form(drawn: body, day: Double(at - h) / 86400)
     }
     public init(saved: Data) throws { self = try JSONDecoder().decode(StandIn.self, from: saved) }
     public func saved() throws -> Data { try JSONEncoder().encode(self) }
@@ -121,104 +132,4 @@ public struct StandIn: Life, Codable {
             }
         }
     }
-}
-
-/// The stand-in's body, as app/tools/standin.mjs wrote it.
-public struct StandInBody: Sendable {
-    public enum Pose: Int, Sendable { case stand, look, down, sleep, glad }
-    public let corners: Int, indices: Int, poses: Int
-    let strideFrom: Int, strides: Int, long, tall: Double
-    /// How far it reaches before and behind the place where it stands.
-    let front, behind: Double
-    /// For the graphics card as they are: 32 bytes a corner, 2 an index, and 10 for each corner in each pose.
-    public let still, index, moving: [UInt8]
-    public static let pip: StandInBody = {
-        guard let d = (try? Data(contentsOf: Bundle.module.url(forResource: "standin", withExtension: "bin")!)).map({ [UInt8]($0) }) else { fatalError("standin.bin") }
-        func whole(_ i: Int) -> Int { Int(d.withUnsafeBytes { $0.loadUnaligned(fromByteOffset: i * 4, as: UInt32.self) }) }
-        func real(_ i: Int) -> Double { Double(d.withUnsafeBytes { $0.loadUnaligned(fromByteOffset: i * 4, as: Float.self) }) }
-        func half(_ i: Int) -> Double { let u = Int(d[i]) | Int(d[i + 1]) << 8, e = (u >> 10) & 31, m = Double(u & 1023) / 1024; return (u >> 15 == 1 ? -1 : 1) * (e == 0 ? m * exp2(-14) : (1 + m) * exp2(Double(e - 15))) }
-        let c = whole(0), i = whole(1), p = whole(2), s = whole(3), a = 24, b = a + c * 32, e = b + i * 2, along = (0..<c).map { half(e + $0 * 10 + 4) }
-        return StandInBody(corners: c, indices: i, poses: p, strideFrom: p - s, strides: s, long: real(4), tall: real(5), front: along.max()!, behind: along.min()!, still: Array(d[a..<b]), index: Array(d[b..<e]), moving: Array(d[e..<(e + c * p * 10)]))
-    }()
-}
-
-/// A body in a few still poses. It walks by going over from one to the next.
-public struct StandInFigure: Figure {
-    public private(set) var at = V3.zero, heading = 0.6, speed = 0.0
-    private var way = 0.0, from = 0, to = 0, fade = 1.0, lid = 1.0, hop = 0.0, blink = 2.0, goal: (x: Double, z: Double, quick: Bool, near: Double, face: Double?)?, wish: Double?, chance = Chance(31), t = 0.0, asleep = false, egg = false, stuck = 0.0
-    private let body = StandInBody.pip
-
-    public init(_ b: Being) { egg = b.hatched == nil }
-    public var going: Bool { goal != nil }
-    public var front: Double { egg ? 0.3 : body.front }; public var behind: Double { egg ? -0.3 : curled ? -0.5 : body.behind }; public var aside: Double { egg ? 0.3 : 0.78 }; public var tall: Double { egg ? 0.6 : body.tall }
-    private var curled: Bool { to == StandInBody.Pose.sleep.rawValue && fade > 0.5 }
-    private var ahead: V3 { V3(sin(heading), 0, cos(heading)) }
-    public var back: V3 { at + V3(0, asleep ? 0.4 : 0.67, 0) - ahead * 0.16 }
-    public var limbs: [SIMD4<Double>] {
-        if egg { return [SIMD4(at.x, at.y + 0.2, at.z, 0.3)] }
-        return [(-0.1, 0.26), (0.1, 0.26), (-0.1, -0.26), (0.1, -0.26)].map { s, l in SIMD4(at.x + cos(heading) * s + sin(heading) * l, at.y + 0.1, at.z - sin(heading) * s + cos(heading) * l, 0.12) } + [SIMD4(at.x, at.y + (asleep ? 0.15 : 0.5), at.z, asleep ? 0.34 : 0.19)]
-    }
-    public var colors: [(lit: Tint, dim: Tint)] { [(Tint("#fff1d6"), Tint("#e2a88e")), (Tint("#e8385e"), Tint("#861c46"))] }
-
-    public mutating func put(_ x: Double, _ z: Double, heading h: Double, _ land: Land) { at = V3(x, land.y(x, z), z); heading = h; speed = 0; goal = nil; wish = nil }
-    public mutating func go(_ x: Double, _ z: Double, quick: Bool, near: Double, face: Double?) { goal = (x, z, quick, near, face) }
-    public mutating func stop() { goal = nil }
-    public mutating func turn(_ h: Double) { wish = h }
-
-    private func off(_ a: Double) -> Double { atan2(sin(a - heading), cos(a - heading)) }
-    public mutating func step(_ dt: Double, _ s: Showing, in world: World) {
-        t += dt; egg = s.egg || s.being.stage.hasPrefix("Hatching") && (Double(s.being.stage.dropFirst(9)) ?? 9) < Chapter.falls; asleep = s.asleep
-        let was = at; var wanted = 0.0
-        // Going there: it turns first and then goes, and slows down before it is there.
-        if let g = goal {
-            let dx = g.x - at.x, dz = g.z - at.z, d = (dx * dx + dz * dz).squareRoot()
-            // Round what stands in the way, on the side that is nearer.
-            var a = atan2(dx, dz); for b in world.place.blocks {
-                let x = b.x - at.x, z = b.y - at.z, along = (x * dx + z * dz) / max(d, 1e-6), over = (x * dz - z * dx) / max(d, 1e-6), room = b.z + 0.5; if along > 0, along < min(d, b.z + 1.8), abs(over) < room { a -= (over < 0 ? -1 : 1) * atan2(room - abs(over), max(along - b.z * 0.6, 0.15)) }
-            }
-            if d > g.near { face(a, dt, 5); wanted = (g.quick ? 2.3 : 0.85) * smooth(0, 0.7, d - g.near + 0.12) * max(0.15, cos(off(a))) } else { goal = nil; wish = g.face }
-        } else if let w = wish { face(w, dt, 2.5); if abs(off(w)) < 0.03 { wish = nil } }
-        speed = toward(speed, wanted, wanted > speed ? 3.5 : 7, dt)
-        let q = world.free(at.x + sin(heading) * speed * dt, at.z + cos(heading) * speed * dt, 0.32); at = V3(q.x, world.place.land.y(q.x, q.z), q.z); way += speed * dt
-        // It can't get there: then this is where it wanted to go.
-        stuck = goal != nil && speed > 0.1 && length(at - was) < speed * dt * 0.3 ? stuck + dt : 0; if stuck > 1.5 { goal = nil; stuck = 0 }
-        pose(s, dt)
-    }
-    private mutating func face(_ a: Double, _ dt: Double, _ quick: Double) { heading += clamp(off(a) * 4, -quick, quick) * dt }
-    private var walks: Bool { to >= body.strideFrom }
-    /// Which of the body's poses, and how far over into the next.
-    private var shown: (Int, Int, Double) {
-        if fade < 1 { return (from, to, smooth(0, 1, fade)) }
-        guard walks else { return (to, to, 0) }
-        let n = Double(body.strides), p = (way / body.long).truncatingRemainder(dividingBy: 1) * n, i = Int(p) % body.strides; return (body.strideFrom + i, body.strideFrom + (i + 1) % body.strides, p - p.rounded(.down))
-    }
-    private mutating func pose(_ s: Showing, _ dt: Double) {
-        var p = StandInBody.Pose.stand
-        switch s.action {
-        case "Action_Sleep", "Action_SeekShelter": p = .sleep
-        case "Action_Eat", "Action_Feed", "Action_SpoonFeed", "Action_Investigate", "Action_Paddle": p = .down
-        case "Action_Hop", "Action_Tumble": p = .glad
-        case "Action_Cuddle", "Action_Praise", "Action_RunToMeet", "Action_ComeWhenCalled", "Action_WrapUp", "Action_BrushCoat", "Action_HoldClose", "Action_DressWounds", "Action_GiveMedicine": p = .look
-        default: if s.listening { p = .look }
-        }
-        if s.being.signs.contains(where: { $0 == "WarningSign_Listless" || $0 == "WarningSign_Shivering" }) { p = .sleep }
-        if s.touched, p != .sleep { p = .look }
-        let goes = speed > 0.12, next = goes ? body.strideFrom + Int((way / body.long).truncatingRemainder(dividingBy: 1) * Double(body.strides)) % body.strides : p.rawValue
-        if goes != walks || (!goes && next != to) { from = shown.2 > 0.5 ? shown.1 : shown.0; to = next; fade = 0 }
-        fade = min(1, fade + dt * (p == .sleep ? 1.1 : goes ? 6 : 3.2))
-        hop = toward(hop, p == .glad && !goes ? abs(sin(t * 7.5)) * 0.16 : 0, 20, dt)
-        blink -= dt; if blink < -0.16 { blink = chance.next(1.6, 5) }
-        lid = toward(lid, s.asleep && !goes ? 0 : blink < 0 ? 0 : s.touched ? 0.62 : 0.95, 30, dt)
-    }
-    public func show(_ c: inout Cast) {
-        if egg { c.props.append(.init(kind: "Egg", at: at, turn: Turn(axis: V3(0, 0, 1), angle: 0.04 * sin(t * 1.3)), size: 0.6)); return }
-        let s = shown; c.body = .init(at: at, heading: heading, from: s.0, to: s.1, blend: s.2, lid: lid, hop: hop)
-    }
-}
-
-extension Mesh {
-    /// An egg of no one in particular, one high.
-    static let egg: Mesh = {
-        var m = sphere(1, 26, 18); for i in m.vertices.indices { let p = m.vertices[i].p, q = 1 - 0.17 * p.y - 0.05 * p.y * p.y; m.vertices[i].p = V3(p.x * 0.39 * q, (p.y + 1) * 0.5, p.z * 0.39 * q) }; m.smoothNormals(); return together([m.two("#e8385e", "#861c46")])
-    }()
 }

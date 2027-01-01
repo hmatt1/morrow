@@ -32,13 +32,9 @@ struct Frame {
     float4 warm[5], wave[2], calm;
     float4 prop[6], prop_turn[6];
     float4 ring[10];
-    float4 body, body_pose;
 };
 /// A corner of a mesh: `Vertex` in Shapes.swift.
 struct Corner { packed_float3 at, normal, lit, dim; };
-/// A corner of somebody: what is the same in every pose, and where it is in one. Written by app/tools/standin.mjs.
-struct Skin { packed_half3 lit, dim, lit2, dim2, head; half inside; };
-struct Pose { packed_half3 at; packed_char3 normal; };
 
 /// Whether the country has small lights. Without them nobody pays for them.
 constant bool has_lamps [[function_constant(0)]];

@@ -17,6 +17,8 @@ enum Countries {
     struct Said: Codable, Sendable { struct Word: Codable, Sendable { let says, aloud: String }; let word: Word, lines: [String: [String]] }
     static let said: [String: Said] = Dictionary(uniqueKeysWithValues: all.map { ($0.id, Country.read("country-" + $0.id)) })
     static let more: [Country] = all.map { Country.read("country-" + $0.id) }
+    /// Those that are whole: one can go there, and look into them. Of the heath there is only its ground.
+    static let whole: Set<String> = Set(["wind"] + all.map(\.id))
 }
 
 extension Moment {
@@ -123,7 +125,7 @@ extension Place {
     /// What every place has: the things somebody can have, the sky, and how a setting says where it is.
     init(_ c: Country, _ land: Land, _ s: Setting, heal: Double = 9) {
         self.init(c, land); setting = s; tracks = Tracks(size: land.size, heal: heal)
-        for (kind, mesh) in Mesh.things { props[kind] = meshes.count; meshes.append(mesh) }
+        for (kind, mesh) in Mesh.things + Mesh.gifts { props[kind] = meshes.count; meshes.append(mesh) }
         after = [Item(.sky)]; clouds = [(.zero, .zero)] // none of them is drawn, but the graphics card takes no empty list
     }
 }
