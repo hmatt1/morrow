@@ -118,12 +118,12 @@ final class Mailbox: Sendable {
             do {
                 // First what was saved, and the country.
                 let (life, save, kept, l) = try await Task.detached(priority: .userInitiated) { () throws -> ((any Life)?, Save?, Kept, Load) in
-                    if let (save, life) = rehearsal ? nil : try Saves.read(in: folder, { ($0, try Lived(saved: Data($0.life))) }) { return (life, save, save.kept, Load(save.country)) }
+                    if let (save, life) = rehearsal ? nil : try Saves.read(in: folder, { ($0, try Lived(saved: Data($0.life))) }) { return (life, save, save.kept, Load(life.seen.goesOn(in: save.country, parted: save.kept.parted))) }
                     guard let calm else { return (nil, nil, Kept(), Load(home)) }
-                    // Whoever begins here has hatched as it did, and nobody has seen that yet: so there is an egg, and somebody knocks.
-                    let life = Self.somebody(now: clock, calm: calm, rehearsal: rehearsal, as: who); var kept = Kept(); if life is Lived { kept.awaited = life.seen.beings.map(\.id) }; return (life, nil, kept, Load(home))
+                    // There is an egg, and life has drawn in which country.
+                    let life = Self.somebody(now: clock, calm: calm, rehearsal: rehearsal, as: who); return (life, nil, Kept(), Load(life.seen.goesOn(in: home, parted: [])))
                 }.value
-                let there = save?.country ?? home; func empty() -> Encounter { Encounter(World(l.place, hour: light), Seen(now: clock), kept: kept) }
+                let there = l.place.country.id; func empty() -> Encounter { Encounter(World(l.place, hour: light), Seen(now: clock), kept: kept) }
                 guard let life else { try renderer?.go(to: l); country = home; scene = empty(); beginning = false; asking = true; ready = true; hour = Self.near(light); Self.tell("asked"); return }
                 // After a long time there is the country at once, and whoever lives there comes into it as soon as all of that time has been lived.
                 let long = clock - life.seen.now > Self.long; if long { try renderer?.go(to: l); country = there; scene = empty(); scene?.wordsReach = reach; hour = Self.near(light); ready = true }
@@ -154,6 +154,8 @@ final class Mailbox: Sendable {
     private nonisolated static func meet(_ s: Seen, by k: Keeper, in world: World, kept: Kept, reach: Double) async -> Encounter {
         var e = Encounter(world, s, kept: kept); e.wordsReach = reach; for n in e.needs { if let f = await k.form(of: n.id) { e.grown(Outer(f, few: n.few, hatches: n.hatches, lies: n.lies), for: n.id) } }; return e
     }
+    /// Nobody is here any more of whom one hasn't taken leave, and there is somebody elsewhere: the next egg, as a rule.
+    private func follow() { if let scene { go(to: seen.goesOn(in: country, parted: scene.kept.parted)) } }
     /// Goes to another country, if life says that somebody of ours lives there. The ground closes, and opens again over there.
     func go(to id: String) {
         guard id != country, !leaving, !visit.isOn, let keeper, let old = scene, Elsewhere.all.contains(where: { $0.id == id && $0.isThere }), seen.lives(in: id, home: home) else { return }
@@ -234,7 +236,7 @@ final class Mailbox: Sendable {
         talking = true; let letters = outbox, until = now; outbox = []; if !letters.isEmpty { saveAt = min(saveAt, CACurrentMediaTime() + 2) }
         Task {
             for r in letters { await keeper.ask(r) }
-            let s = await keeper.catchUp(until: until); for r in await keeper.lost { print("LOST, and that must never be: \(r)") }; lived = until; talking = false; seen = s; scene?.tell(s.there(country, home: home)); grow(); feel(); tellWords()
+            let s = await keeper.catchUp(until: until); for r in await keeper.lost { print("LOST, and that must never be: \(r)") }; lived = until; talking = false; seen = s; scene?.tell(s.there(country, home: home)); grow(); feel(); tellWords(); follow()
         }
     }
 

@@ -6,7 +6,7 @@
 //   lived <rules.json> <life.json> --steps 600   a print of the save at every boundary up to there
 //   lived <rules.json> <life.json> --spent 1     how long each system took, and a save at the end
 //   lived <rules.json> <life.json> --only 5      only lives it, so many times over, for whoever measures from outside
-//   lived <rules.json> --app 30                  what the app has to wait for after so many days: a second, a save, three days ahead, a week away
+//   lived <rules.json> <life.json> ... --app 30  what the app has to wait for after so many days more of each: a second, a save, three days ahead, a week away
 import Foundation
 import Living
 
@@ -19,7 +19,7 @@ var given = Array(CommandLine.arguments.dropFirst())
     return Int(given[at + 1])
 }
 let at = option("--at"), steps = option("--steps"), again = option("--again") ?? 1, spent = option("--spent"), only = option("--only"), mind = option("--mind"), app = option("--app")
-guard given.count >= 2 || app != nil && given.count == 1 else { print("lived <rules.json> <life.json> ... [--at second] [--steps second] [--again times]"); exit(2) }
+guard given.count >= 2 else { print("lived <rules.json> <life.json> ... [--at second] [--steps second] [--again times]"); exit(2) }
 
 let clock = ContinuousClock()
 var began = clock.now
@@ -29,11 +29,11 @@ let rules = try Rules(Book(reading: try read(given[0])))
 let ready = clock.now - began
 var wrong = 0
 if let app {
-    let texts = try Texts(reading: beside("texts.json")), from = 1_775_030_400
+    let texts = try Texts(reading: beside("texts.json"))
     func time(_ what: String, _ times: Int = 1, _ does: () throws -> Void) rethrows { let t = clock.now; for _ in 0..<times { try does() }; print("\(what): \((clock.now - t) / times)") }
-    for pets in [1, 3] {
-        print("-- \(pets) after \(app) days")
-        let home = try Household(rules, texts, NewWorld(reading: beside("start.json")), Beginning(seed: 5, createdAt: from, worldKey: "w", secret: "s"), pets: pets)
+    for path in given.dropFirst() {
+        let home = try Household(rules, texts, world: JSON(reading: read(path))["begins"]), from = home.now
+        print("-- \(home.shown.beings.count) after \(app) days")
         // Two visits a day, each with a meal and a hug for everybody.
         for day in 0..<app { for (i, b) in home.shown.beings.enumerated() { for (at, act, thing) in [(0, "Action_Feed", "ThingKind_Apple"), (700, "Action_Cuddle", nil), (36_000, "Action_Feed", "ThingKind_Apple"), (36_700, "Action_Cuddle", nil)] as [(Int, String, String?)] {
             home.ask(Wish(id: "\(day)-\(i)-\(at)", at: from + day * 86_400 + at + i * 1500 + 2, kind: .act, act: act, other: b.id, thing: thing))

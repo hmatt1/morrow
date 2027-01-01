@@ -56,7 +56,7 @@ def main() -> None:
     texts["habits"]["lots"] = [{"kind": kind, "says": says} for kind, says in texts["habits"]["lots"].items()]
     write("texts.json", json.dumps(texts, indent=1, ensure_ascii=False) + "\n")
     start = json.loads((ROOT / "simulation" / "data" / "players.json").read_text(encoding="utf-8"))["start"]
-    write("start.json", json.dumps(start, indent=1, ensure_ascii=False) + "\n")
+    write("start.json", json.dumps({name: start[name] for name in ("species", "things")}, indent=1, ensure_ascii=False) + "\n")
     print(f"Written to {args.to}")
 
 

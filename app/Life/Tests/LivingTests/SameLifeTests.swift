@@ -51,8 +51,7 @@ let short = lives
 @Test func anotherSeedIsAnotherLife() throws {
     func text(_ seed: Int) -> [UInt8] {
         let life = Stepper(rules, Beginning(seed: seed, createdAt: 1_775_030_400, worldKey: "w", secret: "s"))
-        try? life.ask(.record(["establishes": .text("HomeKind_Wind")]), at: 0, sequence: 1, id: "a")
-        try? life.ask(.record(["founds": .text("Species_Morrow"), "location": .record(["inPlace": .int(2)])]), at: 0, sequence: 2, id: "b")
+        try? life.ask(.record(["founds": .text("Species_Morrow")]), at: 0, sequence: 1, id: "a")
         life.advance(to: 7200)
         return life.text
     }
@@ -62,21 +61,21 @@ let short = lives
 
 /// Every life whose diary was recorded, too.
 let diaries = try! FileManager.default.contentsOfDirectory(at: Bundle.module.bundleURL.appending(path: "Golden"), includingPropertiesForKeys: nil).map(\.lastPathComponent).filter { $0.hasSuffix(".diary.json") }.map { String($0.dropLast(11)) }.sorted()
-@Test func thereAreDiariesToCompare() { #expect(diaries.count >= 11, "where are the recorded diaries? \(diaries)") }
+@Test func thereAreDiariesToCompare() { #expect(diaries.count >= 14, "where are the recorded diaries? \(diaries)") }
 
 /// Also when the app is closed in between, and the diary with it.
 @Test(arguments: diaries, [false, true]) func theSameWordsInTheDiary(_ name: String, closed: Bool) throws {
     let life = try golden(name), wanted = try JSON(reading: file(name + ".diary.json"))
+    let first = life.recorded["begins"]["components"]["Clock"]["0"]["lastBoundary"].int ?? 0
     var diaries: [Diary] = []
-    try life.live(rules, at: [1] + life.moments.map(\.second), closing: closed ? [90, 7201, 50_000, 86_390, 86_400, 140_000] : [], opened: { _, next in
+    try life.live(rules, closing: closed ? [90, 7201, 50_000, 86_390, 86_400, 140_000].map { first + $0 } : [], opened: { _, next in
         diaries = diaries.map { Diary(next, texts, saved: $0.saved) }
         for one in diaries { next.write(one) }
     }) { _, l in
-        if !diaries.isEmpty { return }
-        diaries = wanted.record.keys.compactMap { Int($0) }.sorted().map { Diary(l, of: $0, texts) }
-        for one in diaries { l.write(one) }
+        // A diary begins with the first of these moments at which somebody is there, as in tools/golden.py.
+        for pet in l.pets where !diaries.contains(where: { $0.pet == pet }) { let one = Diary(l, of: pet, texts); diaries.append(one); l.write(one) }
     }
-    #expect(!diaries.isEmpty)
+    #expect(Set(diaries.map { String($0.pet) }) == Set(wanted.record.keys))
     for one in diaries {
         let days = wanted[String(one.pet)].list
         #expect(one.days.count == days.count, "\(name), pet \(one.pet)")

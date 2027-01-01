@@ -383,8 +383,7 @@ final class Pushes {
     deinit { first.deallocate(); last.deallocate(); all.free(); room.deallocate() }
 
     func gather(_ look: Look, _ one: Receptive, _ plan: Plan, _ phase: Phase) {
-        for p in all.items { first[p.effect] = none }
-        room.pointee.clear()
+        nothing()
         let influences = rules.influences.base, id = one.id
         for i in plan.steady(phase) {
             let level = look.quantity(id, influences[i].cause)
@@ -397,6 +396,8 @@ final class Pushes {
             for i in plan.by(exposure.pointee.signal, phase) { add(i, influences[i].effect, at, push(look, influences + i, id, exposure.pointee.level, exposure.pointee.roles)) }
         }
     }
+    /// Forgets all of them: nothing pushes.
+    func nothing() { for p in all.items { first[p.effect] = none }; room.pointee.clear() }
     /// How far an influence pushes in a second, by the level of its cause.
     @inline(__always) private func push(_ look: Look, _ one: UnsafeMutablePointer<Influence>, _ who: EntityID, _ level: Double, _ roles: Roles) -> Double {
         if !one.pointee.tests.isEmpty && !look.passes(one.pointee.tests, who, roles) { return 0.0 }

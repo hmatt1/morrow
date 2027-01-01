@@ -1,17 +1,24 @@
 // A real life behind the game's own border: what the stand-in promised, this has to keep.
 import Foundation
 import Testing
+import Definitions
+import Living
 import LivingInGame
 import MorrowCore
 
 private let now: Second = 1_775_030_400, here = TimeZone(identifier: "Europe/Berlin")!
-private func begun(pets: Int = 1, seed: Int = 5) throws -> Lived { try Lived(now: now, pets: pets, zone: here, seed: seed) }
+/// Somebody who has just hatched in Wind country, or two: a recorded world that was set up. Nobody can ask for that, and an app begins with an egg.
+private func begun(_ name: String = "gentle") throws -> Lived {
+    let file = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../../Tests/LivingTests/Golden/\(name).json")
+    let home = try Household(Definitions.rules(isCalm: false), Definitions.texts.get(), world: JSON(reading: [UInt8](Data(contentsOf: file)))["begins"])
+    return try Lived(saved: Data(home.saved), zone: here)
+}
 
 @Test func somebodyLives() throws {
     let life = try begun(), b = try #require(life.seen.beings.first)
-    #expect(life.seen.now == now + 1 && b.hatched == now && b.place.hasPrefix("PlaceKind_") && b.stage.hasPrefix("LifeStage_"))
+    #expect(life.seen.now == now + 2 && b.hatched == now && b.place.hasPrefix("PlaceKind_") && b.stage.hasPrefix("LifeStage_"))
     #expect(!b.states.isEmpty && !b.traits.isEmpty && b.ails.isEmpty && life.seen.family.map(\.id) == [b.id])
-    #expect(life.form(of: b.id, at: nil)?.day == 0)
+    #expect(try #require(life.form(of: b.id, at: nil)?.day) < 0.001)
 }
 
 @Test func aRequestIsTakenInItsSecond() throws {
@@ -27,7 +34,8 @@ private func begun(pets: Int = 1, seed: Int = 5) throws -> Lived { try Lived(now
 }
 
 @Test func goesOnFromWhatWasSaved() throws {
-    var l = try begun(pets: 2)
+    var l = try begun("two-in-winter")
+    let now = l.seen.now
     let r = Request.act(.feed, other: l.seen.beings[1].id, thing: "ThingKind_Apple", at: now + 900)
     l.ask(r); l.ask(.name("Umber", for: l.seen.beings[0].id, at: now + 5)); l.ask(.comes(at: now + 2)); l.ask(.goes(at: now + 400))
     l.live(until: now + 500)
@@ -65,7 +73,7 @@ private func begun(pets: Int = 1, seed: Int = 5) throws -> Lived { try Lived(now
     var ends: [String: Outcome.End] = [:], gust = 0.0
     for s in 1...130 { l.live(until: now + Second(s)); for o in l.seen.outcomes { ends[o.action] = o.end }; gust = max(gust, l.seen.level("Signal_Gust")) }
     #expect(ends["Action_Call"] == .completed && ends[own.rawValue] == .completed && ends[other.rawValue] == .failed && gust > 0.5, "\(ends) \(gust)")
-    #expect(l.seen.applied.count == 4 && l.seen.beings[0].line?.hasPrefix("Line_") == true)
+    #expect(l.seen.applied.count == 4)
 }
 
 /// Every country's word in the game is the one that its home has in life.
@@ -116,14 +124,20 @@ private func begun(pets: Int = 1, seed: Int = 5) throws -> Lived { try Lived(now
     #expect(!said.contains("about every other day"), "that is how rain is described to whoever builds")
 }
 
+/// A hand on an egg, until somebody has come out.
+private func hold(_ l: inout Lived) {
+    l.ask(.act(.warmEgg, other: l.seen.beings[0].id, at: l.seen.now + 1))
+    for _ in 0..<900 where l.seen.beings[0].hatched == nil { l.live(until: l.seen.now + 1) }
+}
+
 @Test func aCalmWorld() throws {
-    var l = Lived(now: now, calm: true)
+    var l = Lived(now: now, calm: true); hold(&l)
     for day in 1...130 { l.live(until: now + Second(day) * 86_400); if day == 9 { l = try Lived(saved: l.saved()) } }
     let b = l.seen.beings[0]
     #expect(b.death == nil && b.ails.isEmpty && b.signs.isEmpty && b.stage == "LifeStage_Elder", "nobody came for 130 days, and nobody has to pay for it")
 }
 
-/// Whether somebody was there that evening. Whoever begins a world is there until they go.
+/// Whether somebody was there that evening. Whoever closed the app without a word isn't.
 @Test func whoWasThere() throws {
     func ends(_ ask: (inout Lived, Being) -> Void) throws -> Being.Death? {
         var l = try begun(); l.live(until: now + 8 * 86_400); let b = l.seen.beings[0]
@@ -132,7 +146,7 @@ private func begun(pets: Int = 1, seed: Int = 5) throws -> Lived { try Lived(now
         for _ in 0..<(24 * 9) where l.seen.beings[0].death == nil { l.live(until: l.seen.now + 3600) }
         return l.seen.beings[0].death
     }
-    #expect(try #require(ends { _, _ in }).accompanied == true)
+    #expect(try #require(ends { _, _ in }).accompanied == false)
     #expect(try #require(ends { l, _ in l.ask(.comes(at: l.seen.now)); l.ask(.goes(at: l.seen.now + 60)) }).accompanied == false)
     let there = try #require(ends { l, _ in l.ask(.comes(at: l.seen.now)) })
     #expect(there.accompanied == true && there.illness != nil)

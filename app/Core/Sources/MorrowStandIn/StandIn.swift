@@ -118,7 +118,7 @@ public struct StandIn: Life, Codable {
         if r.kind == .saw { for i in seen.beings[0].ails.indices where seen.beings[0].ails[i].illness == r.illness { seen.beings[0].ails[i].seen = true }; return }
         guard let a = r.act else { if let n = r.name { seen.beings[0].name = n }; return }
         switch r.kind {
-        case .name, .comes, .goes, .saw: break
+        case .name, .comes, .goes, .saw, .finds: break
         case .stop: if let now = seen.beings[0].activity, now.action == a.rawValue { over(now, seen.now - now.began >= 20 ? .completed : .interrupted) }
         case .act:
             let asleep = seen.beings[0].activity?.action == "Action_Sleep"

@@ -70,6 +70,8 @@ public final class Diary {
     private var answered: [EntityID: EntityID] = [:], bed: String?
     /// The happenings of which something has got to it, by serial.
     private var reached: Set<EntityID> = []
+    /// Whether it began with an egg.
+    private var wasEgg = false
     private var day = 0, last = 0
 
     // It looks after every boundary, and hardly ever is there anything new. What tells it so isn't saved: then it looks once more, and finds the same.
@@ -89,9 +91,13 @@ public final class Diary {
         self.life = life; self.pet = pet; self.texts = texts; most = lines; rules = life.rules
         visible = life.rules.states.indices.filter { [states = life.rules.states] in states[$0].visible && states[$0].describes == .creature }
         day = today()
+        wasEgg = isEgg
+        if wasEgg { signs.append((life.world.now ?? 0, oneOf(texts.all["egg"]["found"].texts, placeNames(kind(of: world.place(of: pet)))))) }
         watch()
     }
 
+    private var isEgg: Bool { world.creature(pet)?.hatched == nil }
+    private func kind(of id: EntityID) -> String? { let d = world.row(id)?.pointee.kind ?? none; return d == none ? nil : name(d) }
     private func today() -> Int { localDay(world.createdAt, world.offset, world.now ?? 0) }
 
     // ---- Watching ----
@@ -133,12 +139,12 @@ public final class Diary {
     private func takeDown(_ one: Occurrence, _ seen: [Double]) {
         let roles = one.roles, before = began.removeValue(forKey: one.serial) ?? seen
         let isHappening = rules.isHappening(one.event), here = world.place(of: pet)
+        if isHappening && isEgg { return }  // an egg sees nothing of that
         let isPart = roles.doer == pet || world.isWith(roles, pet), got = reached.remove(one.serial) != nil
         if !isPart && !(isHappening && (one.place == nobody || one.place == here)) { return }
         if isHappening && !isPart && !got && !rules.happening(one.event).emits.isEmpty { return }  // it was somewhere else, or nothing of it got in
-        func kind(_ id: EntityID) -> String? { let d = world.row(id)?.pointee.kind ?? none; return d == none ? nil : name(d) }
-        var what = Event(serial: one.serial, event: name(one.event), outcome: one.outcome, doer: roles.doer, other: roles.other, start: one.start, second: one.second, thing: world.thing(roles.thing) == nil ? nil : kind(roles.thing),
-                         place: kind(roles.place != nobody ? roles.place : one.place), isHappening: isHappening, new: false, before: before, after: seen)
+        var what = Event(serial: one.serial, event: name(one.event), outcome: one.outcome, doer: roles.doer, other: roles.other, start: one.start, second: one.second, thing: world.thing(roles.thing) == nil ? nil : kind(of: roles.thing),
+                         place: kind(of: roles.place != nobody ? roles.place : one.place), isHappening: isHappening, new: false, before: before, after: seen)
         what.new = ever[what.sort, default: 0] == 0
         ever[what.sort, default: 0] += 1
         // It looks out for somebody.
@@ -171,8 +177,9 @@ public final class Diary {
         if let hatched = c.hatched, now - hatched < staysFrom || now - hatched >= staysUntil {
             (staysFrom, staysUntil) = rules.stays(.hatching, now - hatched)
             for one in rules.stages where one.since == .hatching && now - hatched >= one.starts && now - hatched < one.ends && name(one.def) != stage {
+                let first = stage == nil && wasEgg
                 stage = name(one.def)
-                signs.append((now, oneOf(texts.options("grown", stage!) ?? [rules.book[one.def]["summary"].text ?? ""])))
+                signs.append((now, oneOf(first ? texts.all["egg"]["hatches"].texts : texts.options("grown", stage!) ?? [rules.book[one.def]["summary"].text ?? ""])))
             }
         }
         if c.near != nil && told.insert("near").inserted { signs.append((now, warn(rules.species(c.kind).oldAge?.signs.first))) }
@@ -320,9 +327,11 @@ public final class Diary {
             part = when
         }
         func add(_ says: String) { written.append(Line(second: now - 1, event: nil, place: nil, part: nil, says: says)) }
-        if chosen.isEmpty && signs.isEmpty && !died { add(oneOf(texts.all["quiet"].texts)) }
-        if !company && !world.caretakers.isEmpty && !died { add(oneOf((waited.isEmpty ? texts.all["nobody_came"] : texts.all["together"]["waited in vain"]).texts, waited.last.map { placeNames($0.place) } ?? [])) }
-        if !died { for one in habits() { add(one) } }
+        let egg = isEgg
+        if egg && written.isEmpty { add(oneOf(texts.all["egg"]["waits"].texts)) }
+        if !egg && chosen.isEmpty && signs.isEmpty && !died { add(oneOf(texts.all["quiet"].texts)) }
+        if !egg && !company && !world.caretakers.isEmpty && !died { add(oneOf((waited.isEmpty ? texts.all["nobody_came"] : texts.all["together"]["waited in vain"]).texts, waited.last.map { placeNames($0.place) } ?? [])) }
+        if !died && !egg { for one in habits() { add(one) } }
         if !written.isEmpty { days.append(Day(date: Living.written(day: day), lines: written)) }
         for what in events { answered[what.serial] = nil }
         events = []; signs = []; company = false; waited = []
@@ -365,7 +374,7 @@ public final class Diary {
         func word(_ s: String?) -> JSON { s.map(JSON.text) ?? .null }
         func ids(_ all: [EntityID: Int]) -> JSON { .record(Dictionary(uniqueKeysWithValues: all.map { (String($0.key), .int($0.value)) })) }
         return .record([
-            "pet": .int(pet), "day": .int(day), "last": .int(last), "company": .flag(company), "stage": word(stage),
+            "pet": .int(pet), "day": .int(day), "last": .int(last), "company": .flag(company), "stage": word(stage), "wasEgg": .flag(wasEgg),
             "days": .list(days.map { d in .record(["date": .text(d.date), "lines": .list(d.lines.map { .record(["second": .int($0.second), "event": word($0.event), "place": word($0.place), "part": word($0.part), "says": .text($0.says), "isSummary": .flag($0.isSummary)]) })]) }),
             "events": .list(events.map { e in
                 .record(["serial": .int(e.serial), "event": .text(e.event), "outcome": .text(e.outcome.rawValue), "doer": .int(e.doer), "other": .int(e.other), "start": maybe(e.start), "second": .int(e.second), "thing": word(e.thing), "place": word(e.place),
@@ -384,7 +393,7 @@ public final class Diary {
         visible = life.rules.states.indices.filter { [states = life.rules.states] in states[$0].visible && states[$0].describes == .creature }
         let names = visible.map { life.rules.book.names[life.rules.states[$0].def] }
         func levels(_ r: JSON) -> [Double] { names.map { r[$0].number ?? .nan } }
-        day = saved["day"].int ?? 0; last = saved["last"].int ?? 0; company = saved["company"].flag ?? false; stage = saved["stage"].text
+        day = saved["day"].int ?? 0; last = saved["last"].int ?? 0; company = saved["company"].flag ?? false; stage = saved["stage"].text; wasEgg = saved["wasEgg"].flag ?? false
         days = saved["days"].list.map { d in Day(date: d["date"].text ?? "", lines: d["lines"].list.map { Line(second: $0["second"].int ?? 0, event: $0["event"].text, place: $0["place"].text, part: $0["part"].text, says: $0["says"].text ?? "", isSummary: $0["isSummary"].flag ?? false) }) }
         events = saved["events"].list.map { e in
             Event(serial: e["serial"].int ?? 0, event: e["event"].text ?? "", outcome: Outcome(rawValue: e["outcome"].text ?? "") ?? .completed, doer: e["doer"].int ?? 0, other: e["other"].int ?? 0, start: e["start"].int, second: e["second"].int ?? 0,

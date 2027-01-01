@@ -1,6 +1,6 @@
 // Somebody who plays, without a screen: for tests, and for app/tools/game.mjs, which draws moments of it. Not part of the app.
 //
-// They know nothing of life. They open the app two or three times a day, look at the words there are, and do what a hand would do: knock at an egg, think
+// They know nothing of life. They open the app two or three times a day, look at the words there are, and do what a hand would do: hold an egg, knock at it, think
 // of a name, feed, stroke, raise a hand, praise, throw the ball, and help first if something is wrong. In between, the app is closed: what is there
 // again the next time has come out of the folder with the saves. All of it goes the same way as in app/Morrow/Game.swift, by Encounter, Keeper and Saves.
 import Foundation
@@ -12,7 +12,9 @@ public final class Player {
     public struct Moment { public let visit: Int, second: Int, now: Second, what: String }
     public struct Visit: Sendable { public var at: Second, seconds: Int; public init(at: Second, seconds: Int) { self.at = at; self.seconds = seconds } }
 
-    private let folder: URL, country: Place, home = "wind", daylight: Daylight, zone: TimeZone
+    private let folder: URL, daylight: Daylight, zone: TimeZone
+    /// Where they are: in the country where the egg lies, and in another one if the next lies there.
+    public var country: String { scene.world.place.country.id }
     private let calm: Bool, seed: Int
     private var keeper: Keeper, outbox: [Request] = [], saw: [Being.Ailing] = [], seeing = 0
     public private(set) var scene: Encounter
@@ -28,10 +30,10 @@ public final class Player {
     public private(set) var lost: [Request] = []
     private var plan: [(at: Int, does: (Player) -> Void)] = [], line = "", second = 0, touchedUntil: Int?, answered: EntityID?, thinking = 0
 
-    public init(in folder: URL, country: Place, zone: TimeZone, calm: Bool = false, seed: Int) {
-        self.folder = folder; self.country = country; self.zone = zone; self.calm = calm; self.seed = seed
+    public init(in folder: URL, zone: TimeZone, calm: Bool = false, seed: Int) {
+        self.folder = folder; self.zone = zone; self.calm = calm; self.seed = seed
         daylight = Daylight(zone: zone.identifier, offset: zone.secondsFromGMT(for: Date(timeIntervalSince1970: 1_790_000_000)))
-        let nobody = Seen(now: 0); scene = Encounter(World(country), nobody); keeper = Keeper(Nobody())
+        let nobody = Seen(now: 0); scene = Encounter(World(Place.make("wind")), nobody); keeper = Keeper(Nobody())
     }
     /// Holds the place until the app is opened for the first time.
     private struct Nobody: Life {
@@ -46,22 +48,23 @@ public final class Player {
     /// Opens the app, is there for a while, and closes it. `look` is called once a second.
     public func visit(_ v: Visit, isolation: isolated (any Actor)? = #isolation, _ look: (Player, Moment) throws -> Void = { _, _ in }) async throws {
         let found = try Saves.read(in: folder) { ($0, try Lived(saved: Data($0.life), zone: zone)) }, life = try found?.1 ?? Lived(now: v.at, calm: calm, zone: zone, seed: seed)
-        var kept = found?.0.kept ?? Kept(); if found == nil { kept.awaited = life.seen.beings.map(\.id) }
+        let kept = found?.0.kept ?? Kept()
         keeper = Keeper(life, waiting: found?.0.waiting ?? []); seen = await keeper.catchUp(until: max(v.at, life.seen.now))
-        scene = Encounter(World(country, hour: daylight.hour(v.at)), seen.there(home), kept: kept); await grow(); outbox = [.comes(at: v.at)]; visits += 1; second = 0; saw = []; touchedUntil = nil; note(v.at, "-- opens the app")
+        await go(to: seen.goesOn(in: found?.0.country ?? country, parted: kept.parted), kept, v.at); outbox = [.comes(at: v.at)]; visits += 1; second = 0; saw = []; touchedUntil = nil; note(v.at, "-- opens the app")
         plan = [(6, { $0.does(.call(nil)) }), (22, { $0.feed() }), (62, { $0.does(.touch); $0.touchedUntil = 112 }), (70, { $0.does(.stroke(60)) }), (84, { $0.does(.stroke(60)) }), (130, { $0.does(.raiseHand) }), (150, { $0.does(.raiseHand) }), (172, { $0.does(.give(.ball)) }), (205, { $0.does(.happen(nil)) })]
         while second < v.seconds {
             let now = v.at + Second(second); for _ in 0..<20 { scene.step(1 / 20) }
             act(now); for r in outbox { await keeper.ask(r) }; outbox = []
-            seen = await keeper.live(until: now + 1); scene.tell(seen.there(home)); await grow(); witness(now)
+            seen = await keeper.live(until: now + 1); scene.tell(seen.there(country)); await grow(); witness(now)
+            let next = seen.goesOn(in: country, parted: scene.kept.parted); if next != country { await go(to: next, scene.kept, now); note(now, "-- goes to \(next)") }
             if let a = being?.activity, a.doer == being?.id { if scene.isDoing { shownDoing += 1 } else { onTheWay += 1 } }
             let l = scene.line, says = ([l.name + " " + l.says, l.small] + l.after).joined(separator: " | "); if says != line { line = says; note(now, says) }
             try look(self, Moment(visit: visits, second: second, now: now, what: being?.activity?.action ?? "")); second += 1
         }
         // The app goes away: everything is asked, written down, and put out for the widget.
         let end = v.at + Second(v.seconds); if touchedUntil != nil { does(.letGo, end) }; for r in outbox + [.goes(at: end)] { await keeper.ask(r) }; outbox = []
-        seen = await keeper.catchUp(until: end + 1); scene.tell(seen.there(home)); try await keeper.save(in: folder, country: home, choices: Choices(), kept: scene.kept)
-        let ahead = await keeper.ahead(), offset = zone; outside = Outside(ahead, parted: scene.kept.parted, awaited: scene.kept.awaited, country: home) { self.daylight.hour($0) < 0.3 ? 0 : self.daylight.hour($0) < 0.75 ? 0.5 : 1 }
+        seen = await keeper.catchUp(until: end + 1); scene.tell(seen.there(country)); try await keeper.save(in: folder, country: country, choices: Choices(), kept: scene.kept)
+        let here = country, ahead = await keeper.ahead().map { $0.there(here) }, offset = zone; outside = Outside(ahead, parted: scene.kept.parted, awaited: scene.kept.awaited, country: country) { self.daylight.hour($0) < 0.3 ? 0 : self.daylight.hour($0) < 0.75 ? 0.5 : 1 }
         calls = Outside.calls(ahead, parted: scene.kept.parted, awaited: scene.kept.awaited) { offset.secondsFromGMT(for: Date(timeIntervalSince1970: Double($0))) }; lost += await keeper.lost
     }
 
@@ -74,10 +77,13 @@ public final class Player {
             for a in b.ails where !a.seen { await keeper.ask(.saw(a, of: b.id, at: t + 5)) }
             seen = await keeper.catchUp(until: min(end, t + 43_200)); t += 43_200
         }
-        try await keeper.save(in: folder, country: home, choices: Choices(), kept: save.kept)
+        try await keeper.save(in: folder, country: save.country, choices: Choices(), kept: save.kept)
     }
 
-    public var being: Being? { seen.there(home).beings.first { !scene.kept.parted.contains($0.id) } }
+    private func go(to id: String, _ kept: Kept, _ at: Second, isolation: isolated (any Actor)? = #isolation) async {
+        scene = Encounter(World(id == country ? scene.world.place : Place.make(id), hour: daylight.hour(at)), seen.there(id), kept: kept); await grow()
+    }
+    public var being: Being? { seen.there(country).beings.first { !scene.kept.parted.contains($0.id) } }
     /// What somebody looks like, or looked like then.
     public func form(of id: EntityID, at: Second? = nil, isolation: isolated (any Actor)? = #isolation) async -> Form? { await keeper.form(of: id, at: at) }
 
@@ -89,8 +95,11 @@ public final class Player {
     private func act(_ now: Second) {
         let words = scene.offers(all: true)
         if words.contains(.knock) { if second % 4 == 3 { does(.knock) }; return }
+        // An egg wants nothing but hands, and those stay on it for as long as it takes, or as somebody is there.
+        if words.contains(.hold) { if second >= 5 { does(.touch); touchedUntil = .max }; return }
+        if case .egg = scene.chapter { return }
         if case .hatching = scene.chapter { return }
-        if words.contains(.nameIt), let b = being { thinking += 1; if thinking < 5 { return }; scene.met(); note(now, "   it is called Moss"); outbox.append(.name("Moss", for: b.id, at: now)); return }
+        if words.contains(.nameIt), let b = being { thinking += 1; if thinking < 5 { return }; scene.met(); note(now, "   it is called Moss"); outbox.append(.name("Moss", for: b.id, at: now)); touchedUntil = nil; return }
         if words.contains(.leave) { if second == 20 { does(.part) }; return }
         // Somebody who needs help gets that first, and then it is held.
         if being?.signs.contains(where: { $0 != "WarningSign_Fading" }) == true {

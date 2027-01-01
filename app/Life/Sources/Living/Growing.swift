@@ -186,6 +186,12 @@ extension Rules {
             return state.onlyIfNamed || nothingBut ? .nan : state.starting
         }
     }
+    /// A state of an egg that has lain there by itself: after one single step in which nothing pushed (section 7, Eggs).
+    func afterLying(_ state: Int, _ level: Double, _ seconds: Int) -> Double {
+        if level.isNaN { return level }
+        let s = states[state]
+        return clamp(move(level, s.rest, s.half, 0.0, Double(seconds), s.half.isNaN ? 1.0 : exp2(-Double(seconds) / s.half)))
+    }
     func startingTraits(_ species: Species) -> [Double] { traits.all.map { species.temper != nil || !$0.isCharacter ? $0.starting : .nan } }
 }
 
@@ -215,14 +221,26 @@ extension Stepper {
             }
             c.isNew = false
             c.take(shown: rules.shown(c.genome!))
-            let hatched = isFounder || species.hatches.isEmpty
-            if hatched && c.hatched == nil { c.hatched = second; c.hatchedDay = localDay(world.createdAt, world.offset, second); world.recount(); world.memories += 1 }
-            for (s, level) in rules.startingStates(species, hatched ? .hatched : .egg).enumerated() { c.states[s] = level }
+            if species.hatches.isEmpty && c.hatched == nil { c.hatched = second; c.hatchedDay = localDay(world.createdAt, world.offset, second); world.recount(); world.memories += 1 }
+            // How long a founder's egg had lain there by itself when it was found, or until it hatched (section 7, Eggs).
+            let lain = isFounder ? (c.hatched ?? second) - (c.began ?? second) : 0
+            for (s, level) in rules.startingStates(species, c.phase).enumerated() { c.states[s] = c.hatched == nil ? rules.afterLying(s, level, lain) : level }
             for (t, level) in rules.startingTraits(species).enumerated() { c.traits[t] = level }
             (c.core, c.scaffolds, c.body) = rules.begunBody(species, c.genome!, origin, world.version)
             c.committed = Committed(version: world.version())
             c.committedTraits = [Double](repeating: .nan, count: rules.traits.count)
+            if lain != 0, let body = c.body { lie(c, body, lain) }
         }
+    }
+
+    /// A body after its egg has lain there by itself: one single step in which nothing pushed. Only what develops from the beginning on can have moved,
+    /// because nothing has hatched yet.
+    private func lie(_ c: Creature, _ body: Body, _ seconds: Int) {
+        pushes.nothing()
+        let growing = stillGrowing(c, body)
+        guard let (changes, _) = growBody(c, body, growing, seconds, { [rules] in rules.windows[$0].since == .beginning ? rules.plasticity($0, Double(seconds) / 2.0) : 0.0 }, undecided: false) else { return }
+        for o in growing.open.all { body.measures[o.at] = changes[o.at] }
+        body.version = world.version()
     }
 
     // ---- Development ----
@@ -242,7 +260,7 @@ extension Stepper {
             let growing = stillGrowing(c, body)
             if growing.open.count == 0 && growing.undecided.count == 0 { continue }
             pushes.gather(look, c, rules.onParts, c.phase)
-            if let (changes, evidence) = growBody(look, c, body, growing, seconds) { grown.append((c, changes, evidence)) }
+            if let (changes, evidence) = growBody(c, body, growing, seconds, { openness(look, c, $0, seconds) }, undecided: true) { grown.append((c, changes, evidence)) }
         }
         // What has grown is there for all at once.
         for c in handed { c.traits.update(from: c.row.pointee.traitsNext, count: rules.traits.count) }
@@ -280,11 +298,12 @@ extension Stepper {
         return found
     }
 
-    /// Every measure and all evidence after one step, or nothing when nothing in it moved.
-    private func growBody(_ look: Look, _ c: Creature, _ body: Body, _ growing: Growing, _ seconds: Int) -> ([Double], [Double])? {
+    /// Every measure and all evidence after one step, or nothing when nothing in it moved. `open` says how open a window is, and `undecided` whether parts
+    /// gather evidence.
+    private func growBody(_ c: Creature, _ body: Body, _ growing: Growing, _ seconds: Int, _ open: (Int) -> Double, undecided: Bool) -> ([Double], [Double])? {
         let committed = c.committed, width = rules.channels.count, ways = rules.directions.count, channels = rules.channels.base
         var opens = [Double](repeating: .nan, count: rules.windows.count)
-        func openFor(_ window: Int) -> Double { if opens[window].isNaN { opens[window] = openness(look, c, window, seconds) }; return opens[window] }
+        func openFor(_ window: Int) -> Double { if opens[window].isNaN { opens[window] = open(window) }; return opens[window] }
         func forceOn(_ part: Int, _ effect: Int) -> Double {
             var force = 0.0, at = pushes.on(effect)
             while at != none {
@@ -311,7 +330,7 @@ extension Stepper {
                 if now != level { changes[o.at] = now - level; changed = true }
             }
         }
-        for part in growing.undecided.all {
+        if undecided { for part in growing.undecided.all {
             for d in part * ways..<(part + 1) * ways where !body.evidence[d].isNaN {
                 let held = body.evidence[d], gained = max(0.0, held + forceOn(part, width + d - part * ways) * openFor(rules.directions[d - part * ways].window) * Double(seconds))
                 if gained != held {
@@ -319,7 +338,7 @@ extension Stepper {
                     evidence[d] = gained; changed = true
                 }
             }
-        }
+        } }
         if !changed { return nil }
         var shares = [Double](repeating: 1.0, count: width)
         changes.withUnsafeMutableBufferPointer { changes in
@@ -336,8 +355,9 @@ extension Stepper {
 
     func committing(_ start: Int, _ end: Int) {
         for c in handed {
-            func due(_ began: Int?, _ ages: [Int]) -> Bool { guard let began else { return false }; return ages.contains { start - began < $0 && $0 <= end - began } }
-            if !due(c.began, rules.settlesFromBeginning) && !due(c.hatched, rules.settlesFromHatching) { continue }
+            /// A founder's egg had lain there before anybody found it. What closed in that time closes now, in the first step there is of it.
+            func due(_ began: Int?, _ ages: [Int], lain: Int = 0) -> Bool { guard let began else { return false }; let before = lain != 0 && start - began == lain ? -1 : start - began; return ages.contains { before < $0 && $0 <= end - began } }
+            if !due(c.began, rules.settlesFromBeginning, lain: c.descent["foundedIn"].isNull ? 0 : rules.species(c.kind).lain) && !due(c.hatched, rules.settlesFromHatching) { continue }
             let closed = rules.windows.all.map { w -> Bool in
                 guard let began = w.since == .hatching ? c.hatched : c.began, w.locks, let closes = w.closes else { return false }
                 return end - began >= secondsIn(closes)

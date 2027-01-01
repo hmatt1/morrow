@@ -17,12 +17,15 @@ public final class Book: @unchecked Sendable {
     let classes: [String: JSON]
     /// The entities that are somebody.
     let someone: Set<String>
+    /// Names in older saves that have become others since: what was called that is the same thing, and goes on under its new name.
+    let renamed: [String: String]
     /// The fingerprint of the definitions, to say by which somebody lived.
     public let print: String
 
     /// Every list in it stands in the one order there is, and is gone through like that. `direction` is one of ontology/samples/directions: these
     /// definitions without some of them (tools/export_rules.py writes it).
-    public init(reading bytes: [UInt8], direction: [UInt8]? = nil) throws {
+    public init(reading bytes: [UInt8], direction: [UInt8]? = nil, renamed: [UInt8]? = nil) throws {
+        self.renamed = try renamed.map { try JSON(reading: $0).record.compactMapValues(\.text) } ?? [:]
         let all = try JSON(reading: bytes), way = try direction.map { try JSON(reading: $0) } ?? .null
         guard all["form"].int == Self.form else { throw Unreadable("these definitions have a form that nobody here can read") }
         guard let print = all["fingerprint"].text, way.isNull || way["of"].text == print else { throw Unreadable("these files are of other definitions") }

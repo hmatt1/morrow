@@ -26,6 +26,8 @@ public final class Stepper {
 
     // ---- Going on ----
 
+    /// Whoever lives there, eggs too.
+    public var pets: [Int] { world.living.map(\.id) }
     /// The last boundary whose first half is finished.
     public var now: Int? { world.now }
 
