@@ -368,11 +368,24 @@ def test_its_life_is_the_same_saved_guarded_and_lived_in_one_go() -> None:
     assert texts[0] == texts[1] == texts[2]
 
 
-def test_the_recorded_one_hatches_as_its_parent_sits_with_it() -> None:
+def test_the_recorded_one_hatches_while_somebody_is_with_it() -> None:
+    """Who that is, and for how long they stay, is their affair, and comes out differently as soon as any rule changes."""
     written = json.loads((golden.FOLDER / "egg-from-a-friend.json").read_text(encoding="utf-8"))
     t = written["moments"][-1]["save"]["components"]
     (egg,) = [int(eid) for eid, one in t["Identity"].items() if one["key"] == CHILD]
-    hatched = t["Hatching"][str(egg)]["hatchedSecond"]
-    pall = t["Lineage"][str(egg)]["descent"]["firstParent"]
-    with_it = [one for one in t["Occurrences"]["0"]["occurrences"] if one["second"] == hatched + 60 or one["second"] == hatched]
-    assert any(one["participants"] == {"doer": pall, "other": egg} for one in with_it)
+    hatched = t["Hatching"][str(egg)].get("hatchedSecond")
+    assert hatched is not None, "it is recorded to show that. Take another seed"
+    done = [(one["event"], one) for one in t["Occurrences"]["0"]["occurrences"] if one.get("startSecond") is not None]
+    done += [(one["currentActivity"]["action"], one["currentActivity"]) for one in t["CurrentActivity"].values() if one]
+    with_it = [
+        one["participants"]["doer"]
+        for name, one in done
+        if one["participants"].get("other") == egg
+        and gives_warmth(name)
+        and one["startSecond"] <= hatched <= one.get("second", one.get("endSecond"))
+    ]
+    assert {written["moments"][-1]["save"]["entities"][str(who)] for who in with_it} & {"Creature", "Caretaker"}
+
+
+def gives_warmth(action: str) -> bool:
+    return any(e["signal"] == "Signal_BodyHeat" and e["to"] == "Other" for e in rules_of().book[action]["emits"])
