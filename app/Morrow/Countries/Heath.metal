@@ -9,9 +9,10 @@ struct HeathTold {
     float4 bell, bell2, stem, stem2, steam, steam2;
 };
 
-/// How far to the nearest crack, and the plate's own chance: baked, and worked out exactly close to a crack, where the map alone makes beads.
-inline float2 crack_at(texture2d<float> plates, float2 p, float2 baked) {
-    if (baked.x > 0.25f) return baked;
+/// How far to the nearest crack, and the plate's own chance: baked, and worked out exactly close to a crack, where the map alone makes beads. That asks nine
+/// times, so only where a texel of the map (0.12 wide) could reach over the crack. off: how far off the eye is; further off the map's smaller pictures count.
+inline float2 crack_at(texture2d<float> plates, float2 p, float2 baked, float off) {
+    if (baked.x > (off < 8.0f ? 0.2f : 0.25f)) return baked;
     float2 g = (p / 60.0f + 0.5f) * 26.0f, r[9], m = 0.0f; int2 b = int2(floor(g)); float l = 9.0f, id = 0.0f, d = 9.0f;
     for (int i = 0; i < 9; i++) {
         int2 c = b + int2(i % 3 - 1, i / 3 - 1), w = ((c % 26) + 26) % 26; float4 t = plates.read(uint2(w), 0);
@@ -20,22 +21,30 @@ inline float2 crack_at(texture2d<float> plates, float2 p, float2 baked) {
     for (int i = 0; i < 9; i++) { float2 v = r[i] - m; if (dot(v, v) > 1e-5f) d = min(d, dot(0.5f * (m + r[i]), normalize(v))); }
     return float2(d * (60.0f / 26.0f), id);
 }
-/// How much the ground glows at a place.
-inline float heat(constant Frame &f, constant HeathTold &m, texture2d<float> noise, float2 p) {
-    float time = f.eye_time.w, glow = f.hour.dim_moon_heat.z, n = soft(noise, p * 0.33f + float2(time * 0.03f, 7.0f)) * 0.7f + soft(noise, p * 0.9f - float2(3.0f, time * 0.05f)) * 0.3f;
-    float h = glow * ramp(0.5f, 0.74f, n) * 0.9f;
+/// How much the ground glows at a place. h: what of it comes from below by itself, `from_below`, or how much that is at most.
+inline float warmed(constant Frame &f, constant HeathTold &m, float2 p, float h) {
+    float glow = f.hour.dim_moon_heat.z;
     for (int i = 0; i < 5; i++) { float4 s = m.stone[i]; if (s.w < 0.02f) continue; float2 v = p - s.xy; h += glow * s.w * 1.1f * exp(-dot(v, v) / (s.z * s.z * 3.4f)); }
     for (int i = 0; i < 2; i++) { float4 w = m.wave[i]; if (w.w < 0.02f) continue; float d = (length(p - w.xy) - w.z) / 1.1f; h += w.w * exp(-d * d * (d > 0.0f ? 3.0f : 0.6f)); }
     float own = ramp(m.calm.z + 0.5f, m.calm.z, length(p - m.calm.xy)); return mix(h, own * max(h, 0.56f), m.calm.w);
 }
+inline float from_below(constant Frame &f, texture2d<float> noise, float2 p) {
+    float time = f.eye_time.w, n = soft(noise, p * 0.33f + float2(time * 0.03f, 7.0f)) * 0.7f + soft(noise, p * 0.9f - float2(3.0f, time * 0.05f)) * 0.3f; return f.hour.dim_moon_heat.z * ramp(0.5f, 0.74f, n) * 0.9f;
+}
+inline float heat(constant Frame &f, constant HeathTold &m, texture2d<float> noise, float2 p) { return warmed(f, m, p, from_below(f, noise, p)); }
+/// How wide a crack is that is so warm, seen from so far off.
+inline float crack_wide(float d, float h) { return (0.009f + 0.0021f * min(d, 16.0f)) * (1.0f + 1.15f * min(h, 1.3f)) + d * 0.0003f; }
 
 fragment half4 heath_ground(OnThing in [[stage_in]], constant Frame &f [[buffer(1)]], constant HeathTold &m [[buffer(4)]], texture2d<float> noise [[texture(0)]], depth2d<float> shade [[texture(3)]],
                             depth2d<float> own [[texture(4)]], texture2d<float> cracks [[texture(5)]], texture2d<float> plates [[texture(6)]]) {
     constexpr sampler far_off(filter::linear, mip_filter::linear, address::repeat, max_anisotropy(4));
     float3 p = in.at, n = normalize(in.normal); float2 q = p.xz, qx = dfdx(q), qy = dfdy(q); float d = length(p - f.eye_time.xyz);
-    float2 k = crack_at(plates, q, cracks.sample(far_off, q / 60.0f + 0.5f).xy); half s = half(step(0.55f, k.y));
+    float2 k = crack_at(plates, q, cracks.sample(far_off, q / 60.0f + 0.5f).xy, d); half s = half(step(0.55f, k.y));
     half3 a = mix(color(f.hour.ground), color(f.hour.root), s), b = mix(color(f.hour.ground2), color(f.hour.root2), s), ember = color(f.hour.ember), st = color(f.hour.stone), st2 = color(f.hour.stone2);
-    float dc = k.x + 0.012f * (soft(noise, q * 5.0f) - 0.5f), h = heat(f, m, noise, q);
+    // How warm it is counts only in a crack and along it. So that is asked only there, and a little further, or `edge` would see a step where there is none.
+    float dc = k.x, h = 0.0f, near = k.x; for (int i = 0; i < 5; i++) near = min(near, length(q - m.stone[i].xy) - m.stone[i].z - 0.05f);
+    float most = warmed(f, m, q, f.hour.dim_moon_heat.z * 0.9f), widest = crack_wide(d, most) * (1.0f + 0.75f * most);
+    if (near < widest + 0.8f * (widest - crack_wide(d, 0.0f)) + 0.03f + d * 0.003f) { dc += 0.012f * (soft(noise, q * 5.0f) - 0.5f); h = heat(f, m, noise, q); }
     for (int i = 0; i < 5; i++) { // flat stones to sleep on. What fwidth would say is worked out by hand, since it isn't defined inside a branch
         float4 S = m.stone[i]; float2 v = q - S.xy; float r = length(v); if (r > S.z + 0.295f) continue;
         float l = r + 0.09f * (soft(noise, q * 2.2f + float(i) * 5.0f) - 0.5f); if (l >= S.z + 0.25f) continue;
@@ -44,7 +53,7 @@ fragment half4 heath_ground(OnThing in [[stage_in]], constant Frame &f [[buffer(
         dc = mix(min(dc, l - S.z), 9.0f, on); h = max(h, S.w * 1.3f);
         a = mix(mix(a, st, half(on)), mix(st, ember, 0.55h), half(hot)); b = mix(mix(b, st2, half(on)), mix(st2, ember, 0.55h), half(hot));
     }
-    float wide = (0.009f + 0.0021f * min(d, 16.0f)) * (1.0f + 1.15f * min(h, 1.3f)) + d * 0.0003f; half rim = half(edge(wide * (1.0f + 0.75f * h) - dc) * step(0.12f, h));
+    float wide = crack_wide(d, h); half rim = half(edge(wide * (1.0f + 0.75f * h) - dc) * step(0.12f, h));
     a = mix(a, mix(a, ember, 0.42h), rim); b = mix(b, mix(b, ember, 0.36h), rim);
     half in_crack = half(edge(wide - dc)); half3 fire = mix(color(f.hour.crack), ember, half(ramp(0.1f, 0.34f, h)));
     fire = mix(fire, color(f.hour.gold), half(edge(wide * 0.5f - dc) * ramp(0.5f, 0.62f, h))); a = mix(a, fire, in_crack); b = mix(b, fire, in_crack);

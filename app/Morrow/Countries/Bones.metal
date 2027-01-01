@@ -25,10 +25,15 @@ inline float ribbed(constant Frame &f, constant BonesTold &m, float3 p) {
     return k;
 }
 fragment half4 bones_ground(OnThing in [[stage_in]], constant Frame &f [[buffer(1)]], constant BonesTold &m [[buffer(4)]], texture2d<float> noise [[texture(0)]], texture2d<float> tracks [[texture(2)]], depth2d<float> shade [[texture(3)]], depth2d<float> own [[texture(4)]]) {
-    float3 p = in.at; half3 a = color(f.hour.ground), b = color(f.hour.ground2), b2 = color(f.hour.root2); half rip = half(step(0.7f, soft(noise, float2(p.x * 0.5f + 2.2f * sin(p.z * 0.32f), p.z * 2.6f))) * step(length(p - f.eye_time.xyz), 24.0f));
+    float3 p = in.at, n = normalize(in.normal); half3 a = color(f.hour.ground), b = color(f.hour.ground2), b2 = color(f.hour.root2); float at = mix(0.3f, 0.1f, f.hour.dim_moon_heat.x), wetness = m.wet_bloom_dark_fall.x;
+    // Each of these asks the noise only where the answer counts: ripples near by, wet sand at the pool, and after rain.
+    half rip = 0.0h, wet = 0.0h; if (length(p - f.eye_time.xyz) <= 24.0f) rip = half(step(0.7f, soft(noise, float2(p.x * 0.5f + 2.2f * sin(p.z * 0.32f), p.z * 2.6f))));
     a = mix(a, color(f.hour.root), rip * 0.8h); b = mix(b, b2, rip * 0.6h); half pressed = half(step(0.52f, tracks.sample(once, p.xz / f.drift_world_fear.z + 0.5f).x)); a = mix(a, color(m.wet), pressed * 0.5h); b = mix(b, b2, pressed);
-    half wet = half(max(step(p.y, -0.05f + 0.03f * soft(noise, p.xz * 4.0f)) * step(length(p.xz - float2(-2.3f, 1.5f)), 1.5f), step(1.0f - m.wet_bloom_dark_fall.x, soft(noise, p.xz * 0.9f) * 0.7f + 0.3f * soft(noise, p.xz * 3.1f)))); a = mix(a, color(m.wet), wet); b = mix(b, color(m.wet2), wet);
-    return two_tones(f, noise, shade, own, p, normalize(in.normal), mix(a, b, half(ribbed(f, m, p))), b, mix(0.3f, 0.1f, f.hour.dim_moon_heat.x));
+    if (p.y <= -0.02f && length(p.xz - float2(-2.3f, 1.5f)) <= 1.5f) wet = half(step(p.y, -0.05f + 0.03f * soft(noise, p.xz * 4.0f)));
+    if (wetness > 0.0f) wet = max(wet, half(step(1.0f - wetness, soft(noise, p.xz * 0.9f) * 0.7f + 0.3f * soft(noise, p.xz * 3.1f))));
+    a = mix(a, color(m.wet), wet); b = mix(b, color(m.wet2), wet);
+    if (dot(n, f.sun.xyz) > at - 0.1f) a = mix(a, b, half(ribbed(f, m, p))); // what looks away from the sun is dark without any rib
+    return two_tones(f, noise, shade, own, p, n, a, b, at);
 }
 /// Far dunes, cut from paper: what looks up is in the light.
 fragment half4 bones_far(OnThing in [[stage_in]], constant Frame &f [[buffer(1)]]) { return done(away(f, in.normal.y > 0.0f ? color(f.hour.ground) : color(f.hour.ground2), in.at)); }

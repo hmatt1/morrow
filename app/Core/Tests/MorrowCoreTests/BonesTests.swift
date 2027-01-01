@@ -13,9 +13,17 @@ private let pond = Pond(wind: 0, clear: 0, glow: .zero, Rings(), Eye(), 0)
     /// Its struct goes on with the ribs, two rows each.
     @Test func shadersKnowTheSame() throws { #expect(try fields("BonesTold", "Countries/Bones.metal") == fields(BonesTold(pond: pond)) + ["rib \(Rib.all.count * 2)"]); #expect(MemoryLayout<BonesTold>.size == 31 * 16 && Rib.all.count == 19); #expect(told(bones(), p, here()).0.told.count == 31 + 38) }
     @Test func whatIsThereIsTheSame() {
-        let s = p.setting!; same([sum(four(s.always[0]))], w["rain"]!); let stars = s.always[1]; #expect(stars.count == 44000); let ways = stride(from: 0, to: stars.count, by: 2).map { stars[$0] }, chances = stride(from: 1, to: stars.count, by: 2).flatMap { [stars[$0].x, stars[$0].y] }; same([sum(four(ways)), sum(chances)], w["stars"]!)
+        let s = p.setting!; same([sum(four(s.always[0]))], w["rain"]!); let stars = Bones.stars.all; #expect(stars.count == 44000); let ways = stride(from: 0, to: stars.count, by: 2).map { stars[$0] }, chances = stride(from: 1, to: stars.count, by: 2).flatMap { [stars[$0].x, stars[$0].y] }; same([sum(four(ways)), sum(chances)], w["stars"]!)
         let one = Ancient(t: 3.217, bow: 0.4, glow: 0.3).drawn(0, 1); same([Double(one.count), sum(one.flatMap { [$0.x, $0.y, $0.z] })], w["ancient"]!, 1e-4); #expect(one.count == Ancient.count * 4)
         let i = s.pieces.first { $0.way.color == "bones_bone" }!; if case .mesh(let n) = i.of { same([s.meshes[n].vertices.reduce(0) { $0 + Double($1.r) }], w["hollow"]!) }; same([Double(p.clouds.count), sum(four(p.clouds.map(\.0))), sum(four(p.clouds.map(\.1)))], w["clouds"]!)
+    }
+    /// Only the stars in the picture are drawn, and none of them is missing.
+    @Test func starsInThePicture() {
+        let all = Bones.stars.all; var e = Eye(); e.fit(0.46)
+        for (x, y, z) in [(0.0, 0.2, -1.0), (0.4, 1.2, 0.3), (-1, 0.02, 0.2), (0.01, 9, 0), (0.3, -0.4, 1)] {
+            e.look(from: .zero, to: V3(x, y, z)); let seen = Bones.stars.seen(e), there = Set(stride(from: 0, to: seen.count, by: 2).map { seen[$0] }), m = e.matrix; #expect(seen.count < 6000, "\(seen.count)"); var missing = 0
+            for i in stride(from: 0, to: all.count, by: 2) { let s = all[i], q = m * SIMD4(Double(s.x), Double(s.y), Double(s.z), 1); if q.w > 0, abs(q.x) < q.w * 1.02, abs(q.y) < q.w * 1.02, !there.contains(s) { missing += 1 } }; #expect(missing == 0)
+        }
     }
     /// It rains, then it blooms, for one day by the clock, and then all of it is gone.
     @Test func itBloomsForOneDay() {

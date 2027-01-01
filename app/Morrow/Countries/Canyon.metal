@@ -20,7 +20,7 @@ inline float heard(constant CanyonTold &m, float3 p, float band, float wide) {
 fragment half4 canyon_rock(OnThing in [[stage_in]], constant Frame &f [[buffer(1)]], constant CanyonTold &m [[buffer(4)]], texture2d<float> noise [[texture(0)]], depth2d<float> shade [[texture(3)]], depth2d<float> own [[texture(4)]]) {
     float3 p = in.at; half3 a, b, deep = color(m.deep), deep2 = color(m.deep2); float y = p.y + 0.1f * sin(p.x * 0.23f + p.z * 0.17f), far = length(p - f.eye_time.xyz);
     if (in.mark.x > 1.5f) { a = deep; b = deep2; } else if (in.mark.x > 0.5f) { a = color(m.pale); b = color(m.pale2); } else { a = color(m.rock); b = color(m.rock2); }
-    if (in.mark.y > 0.5f) { a = color(f.hour.ground); b = color(f.hour.ground2); } else { half seam = half(step(0.74f, soft(noise, float2(y * 2.3f + 11.0f, 2.5f))) * step(far, 60.0f)); a = mix(a, deep, seam * 0.55h); b = mix(b, deep2, seam * 0.6h); }
+    if (in.mark.y > 0.5f) { a = color(f.hour.ground); b = color(f.hour.ground2); } else { half seam = far <= 60.0f ? half(step(0.74f, soft(noise, float2(y * 2.3f + 11.0f, 2.5f)))) : 0.0h; a = mix(a, deep, seam * 0.55h); b = mix(b, deep2, seam * 0.6h); }
     float band = floor(y * 1.9f), groove = fract(y * 1.9f), s = heard(m, p, band, 6.0f); half3 sound = mix(color(m.sound), color(f.hour.water2), half(step(1.5f, s)));
     half k = half(min(s, 1.0f) * step(0.3f, groove) * step(groove, 0.3f + 0.34f * (0.5f + chance(float2(band, 9.0f))))); a = mix(a, sound, k); b = mix(b, sound, k * 0.8h);
     return two_tones(f, noise, shade, own, p, normalize(in.normal), a, b, 0.06f);
@@ -31,7 +31,7 @@ vertex OnThing canyon_tower_corner(const device Corner *corners [[buffer(0)]], c
 }
 
 fragment half4 canyon_ledge(OnThing in [[stage_in]], constant Frame &f [[buffer(1)]], constant CanyonTold &m [[buffer(4)]], texture2d<float> noise [[texture(0)]], texture2d<float> tracks [[texture(2)]], depth2d<float> shade [[texture(3)]], depth2d<float> own [[texture(4)]]) {
-    float3 p = in.at; half s = half(step(0.64f, soft(noise, p.xz * float2(0.55f, 0.2f) + 4.0f))), pressed = half(step(0.3f, tracks.sample(once, p.xz / f.drift_world_fear.z + 0.5f).x)), wet = half(step(p.y, -0.02f + 0.03f * soft(noise, p.xz * 4.0f))) * 0.6h;
+    float3 p = in.at; half s = half(step(0.64f, soft(noise, p.xz * float2(0.55f, 0.2f) + 4.0f))), pressed = half(step(0.3f, tracks.sample(once, p.xz / f.drift_world_fear.z + 0.5f).x)), wet = p.y <= 0.01f ? half(step(p.y, -0.02f + 0.03f * soft(noise, p.xz * 4.0f))) * 0.6h : 0.0h;
     half3 dark = color(f.hour.root2), a = mix(color(f.hour.ground), color(f.hour.root), s), b = mix(color(f.hour.ground2), dark, s); a = mix(a, color(m.pale2), pressed * 0.55h); b = mix(b, dark, pressed); a = mix(a, color(m.deep), wet); b = mix(b, color(m.deep2), wet);
     float h = heard(m, p, 1.0f, 0.4f); half3 sound = mix(color(m.sound), color(f.hour.water2), half(step(1.5f, h))); half k = half(min(h, 1.0f)); a = mix(a, sound, k * 0.7h); b = mix(b, sound, k * 0.4h);
     return two_tones(f, noise, shade, own, p, normalize(in.normal), a, b, mix(0.3f, 0.03f, f.hour.dim_moon_heat.x));

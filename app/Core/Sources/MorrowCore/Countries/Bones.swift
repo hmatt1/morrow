@@ -26,6 +26,7 @@ struct Bones: Scenery {
     /// As it was in the web version, for one moment: how wet, how far open, how hard it rained, and how high the cloud was.
     private var still: [Double]?
     private let ribs: [F4]
+    static let stars = Starry(.stars(22000))
 
     init(_ r: inout Chance) { chance = r; ribs = Rib.all.flatMap(\.told) }
 
@@ -63,9 +64,29 @@ struct Bones: Scenery {
         func color(_ n: String) -> F4 { row(c.color(n, a.hour), 1) }; let dark = smooth(0.55, 0.85, a.hour), fall = fall, bloom = bloom, lid = lid
         d.told = Setting.rows(BonesTold(pond: Pond(wind: 0.3, clear: 0, glow: c.color("water2", a.hour), rings, a.eye, Self.level), wet_bloom_dark_fall: F4(Float(wet), Float(bloom), Float(dark), Float(fall)), middle_lift: row(mid, sky.glow), bone: color("bone"), bone2: color("bone2"), haze: color("haze"), gap: color("gap"),
             petal: color("petal"), petal2: color("petal2"), petalb: color("petalb"), petalb2: color("petalb2"), stem: color("stem"), stem2: color("stem2"), wet: color("wet"), wet2: color("wet2"), star: color("star"))) + ribs
-        d.lists = [motes.drawn(c.color("flash", a.hour), a.eye.at), dark > 0.3 ? sky.drawn(a.t, dark) : []]
+        d.lists = [motes.drawn(c.color("flash", a.hour), a.eye.at), dark > 0.3 ? sky.drawn(a.t, dark) : [], dark < 0.02 ? [] : Self.stars.seen(a.eye)]
         if dark < 0.02 { d.hides.insert("bones_star") }; if bloom < 0.001 { d.hides.insert("bones_flower") }; if fall < 0.01 { d.hides.insert("bones_rain") }; f.center.y = lid < 0.995 ? Float(lid * 130) : -9999
         f.lamps(shining.enumerated().map { i, p in SIMD4(p.x, p.y, p.z, dark * smooth(0.25 + Double(i) * 0.1, 0.6 + Double(i) * 0.1, bloom / 0.9) * (0.6 + 0.08 * Double(i))) }, [V3](repeating: c.color("petalb", a.hour), count: 5), pools: true)
+    }
+}
+
+/// More stars than sky, and a phone shows a fiftieth of them at a time. So they lie in squares, and only those of squares in the picture are drawn.
+struct Starry: Sendable {
+    let all: [F4]
+    private struct Square { let middle: V3, far: Double, list: [Int] }
+    private let squares: [Square]
+
+    /// Two rows each: the way there and how large it is, and two chances of its own.
+    init(_ l: [F4]) {
+        all = l; var by: [Int: [Int]] = [:]; func way(_ i: Int) -> V3 { V3(Double(l[i * 2].x), Double(l[i * 2].y), Double(l[i * 2].z)) }
+        for i in 0..<(l.count / 2) { let v = way(i), across = Int((atan2(v.x, v.z) / .pi + 1) * 23.999), up = Int(min(0.999, asin(min(1, v.y)) / .pi * 2) * 12); by[up * 100 + across, default: []].append(i) }
+        squares = by.keys.sorted().map { k in let list = by[k]!, m = normalize(list.reduce(V3.zero) { $0 + way($1) }); return Square(middle: m, far: list.map { length(way($0) - m) }.max()! + 0.008, list: list) }
+    }
+    /// Those in the picture, and a few more, in the order they always have.
+    func seen(_ e: Eye) -> [F4] {
+        let h = e.half, w = h * e.aspect, kh = 1 / (1 + h * h).squareRoot(), kw = 1 / (1 + w * w).squareRoot(); var l: [Int] = []
+        for s in squares { let x = abs(dot(s.middle, e.right)), y = abs(dot(s.middle, e.up)), z = -dot(s.middle, e.back); if (x - z * w) * kw < s.far, (y - z * h) * kh < s.far { l += s.list } }
+        l.sort(); var out: [F4] = []; out.reserveCapacity(l.count * 2); for i in l { out.append(all[i * 2]); out.append(all[i * 2 + 1]) }; return out
     }
 }
 
@@ -163,11 +184,11 @@ extension Place {
         add(.together(left), Way("thing_corner", "bones_bone", shadow: "paper_shadow", both: true), shadow: .still, mirrored: true)
         add(.disc(r: 1.3, at: V3(B.pool.x, B.level, B.pool.z)), Way("thing_corner", "pool_water", clear: true)); blocks.append(V3(B.pool.x, B.pool.z, 0.5))
 
-        // Its cloud, its rain, and its stars. Strokes and stars never change: where each of them is comes from chance, and the rest from the time.
+        // Its cloud, its rain, and its stars. Strokes never change: where each of them is comes from chance, and the rest from the time.
         var r = Chance(7); let heaps = heaps([[-0.02, 300, 55, 74, 42], [0.3, 330, 68, 60, 36], [-0.34, 340, 74, 64, 36], [0.72, 320, 70, 70, 40], [-0.8, 330, 74, 76, 42]], &r)
         let strokes = (0..<640).map { _ in F4(Float(r.next()), Float(r.next()), Float(r.next()), Float(r.next())) }; var stroke = Mesh(); stroke.vertices = [V3(-1, 0, 0), V3(1, 0, 0), V3(0, 1, 0)].map { Vertex($0) }; stroke.indices = [0, 1, 2]
-        var s = Setting(Bones(&r)); s.far = 46; s.tilt = 0.01; s.always = [strokes, .stars(22000)]
-        pieces.append(Piece(Way("bones_rain_corner", "bones_rain", both: true), .always(mesh: meshes.count, list: 0, rows: 1))); meshes.append(stroke); pieces.append(Piece(Way("bones_star_corner", "bones_star", both: true), .always(mesh: meshes.count, list: 1, rows: 2))); meshes.append(.diamond)
+        var s = Setting(Bones(&r)); s.far = 46; s.tilt = 0.01; s.always = [strokes]
+        pieces.append(Piece(Way("bones_rain_corner", "bones_rain", both: true), .always(mesh: meshes.count, list: 0, rows: 1))); meshes.append(stroke); pieces.append(Piece(Way("bones_star_corner", "bones_star", both: true), .each(mesh: meshes.count, list: 2, rows: 2))); meshes.append(.diamond)
         each(Motes.mesh(0.011), Motes.way, 3); each(.square, Way("bones_ancient_corner", "bones_ancient", both: true), 4)
 
         // Flowers. They are all there already, and wait. Where a foot has been they stand close.

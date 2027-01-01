@@ -40,6 +40,8 @@ struct Canyon: Scenery {
     }
     private enum What: Sendable { case call, answer, other, third(first: Bool) }
     private(set) var voices = [Voice](repeating: Voice(), count: 4), rings = Rings(), calls = 0, third = 0.0
+    /// How often somebody has said something, and who it was last: 0 whoever lives here, 1 the other one, 2 the third one. For what one hears.
+    private(set) var said = (count: 0, who: 0)
     /// Where the tower stands: x, how much higher than it was built, z.
     private(set) var stands: V3?
     private var next = 0, soon: [(left: Double, what: What)] = [], quiet = 0.0, calling = false, motes = Motes(14, fall: 0, reach: 6, high: 3.4, floor: -1), birds: Flock, chance: Chance, drip = 0.4
@@ -56,7 +58,7 @@ struct Canyon: Scenery {
     var news: String? { third > 0 && third < 4 ? "Happening_ThirdVoice" : nil }
     var sight: V3? { third > 0 && third < 3.6 ? V3(-6, 0, -60) : nil }
 
-    private mutating func say(_ p: V3, much: Double = 1, quick: Double = 9, more: Double = 1.6, reach: Double = 95) { voices[next] = Voice(at: p, far: 0.2, much: much, quick: quick, more: more, reach: reach); next = (next + 1) % 4 }
+    private mutating func say(_ p: V3, _ who: Int, much: Double = 1, quick: Double = 9, more: Double = 1.6, reach: Double = 95) { said = (said.count + 1, who); voices[next] = Voice(at: p, far: 0.2, much: much, quick: quick, more: more, reach: reach); next = (next + 1) % 4 }
     /// Twice, as one calls into a canyon. The other one answers when it has heard it.
     private mutating func call() { for t in [0.55, 1.35] { soon.append((t, .call)); soon.append((t + 2.4, .answer)) } }
 
@@ -67,10 +69,10 @@ struct Canyon: Scenery {
         for i in soon.indices { soon[i].left -= dt }; let now = soon.filter { $0.left <= 0 }; soon.removeAll { $0.left <= 0 }; third = max(0, third - dt)
         for s in now {
             switch s.what {
-            case .call: if calm { say(mouth) }
-            case .answer: if calm { say(other, much: 0.9, quick: 10, more: 1) }
-            case .other: say(other, quick: 7, more: 0.8)
-            case .third(let first): if first { third = 6 }; say(V3(-6, -4, -74), much: 1.6, quick: 16, more: 2, reach: 130)
+            case .call: if calm { say(mouth, 0) }
+            case .answer: if calm { say(other, 1, much: 0.9, quick: 10, more: 1) }
+            case .other: say(other, 1, quick: 7, more: 0.8)
+            case .third(let first): if first { third = 6 }; say(V3(-6, -4, -74), 2, much: 1.6, quick: 16, more: 2, reach: 130)
             }
         }
         // Whoever lives here may call by themselves, and now and then a third one has heard both.

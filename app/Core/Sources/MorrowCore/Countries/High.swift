@@ -176,10 +176,12 @@ extension Mesh {
     func cut(finer n: Int = 3, _ inside: (V3) -> Double) -> Mesh {
         var m = Mesh(); let d = vertices.map { inside($0.p) }; typealias At = (v: Vertex, d: Double)
         func between(_ a: Vertex, _ b: Vertex, _ t: Double) -> Vertex { var v = a; v.p = a.p + (b.p - a.p) * t; v.n = a.n + (b.n - a.n) * t; return v }
+        var kept = [UInt32?](repeating: nil, count: vertices.count) // whole triangles go on sharing their corners
+        func keep(_ i: Int) { if kept[i] == nil { kept[i] = UInt32(m.vertices.count); m.vertices.append(vertices[i]) }; m.indices.append(kept[i]!) }
         func put(_ v: Vertex) { m.indices.append(UInt32(m.vertices.count)); m.vertices.append(v) }
         for t in stride(from: 0, to: indices.count, by: 3) {
             let i = (0..<3).map { Int(indices[t + $0]) }, v = i.map { vertices[$0] }, e = i.map { d[$0] }, long = max(length(v[0].p - v[1].p), length(v[1].p - v[2].p), length(v[2].p - v[0].p))
-            if e.min()! > long { v.forEach(put); continue }; if e.max()! < -long { continue }
+            if e.min()! > long { i.forEach(keep); continue }; if e.max()! < -long { continue }
             func at(_ a: Int, _ b: Int) -> At { let x = Double(a) / Double(n), y = Double(b) / Double(n); var q = v[0]; q.p = v[0].p + (v[1].p - v[0].p) * x + (v[2].p - v[0].p) * y; q.n = v[0].n + (v[1].n - v[0].n) * x + (v[2].n - v[0].n) * y; return (q, inside(q.p)) }
             func clip(_ l: [At]) {
                 var out: [Vertex] = []

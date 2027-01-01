@@ -23,6 +23,9 @@ struct Marsh: Scenery {
     /// How long the lights still gather because somebody called them, and until the next ring where somebody walks or drinks.
     private var gather = 0.0, drip = 0.4, ball: V3?, still = false
 
+    /// Somebody has called the lights, and they come.
+    var gathers: Bool { gather > 0 }
+
     init(_ flowers: [Flower], _ chance: inout Chance) { self.flowers = flowers; lights = Lights(34, size: 0.026, speed: 1.3, &chance) }
 
     mutating func stand(_ here: [String: [[Double]]]) {

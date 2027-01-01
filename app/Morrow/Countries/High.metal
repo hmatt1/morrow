@@ -22,8 +22,8 @@ constant float2 island_middle = {0.5f, 1.2f};
 fragment half4 high_ground(OnThing in [[stage_in]], constant Frame &f [[buffer(1)]], constant HighTold &m [[buffer(4)]], texture2d<float> noise [[texture(0)]], texture2d<float> tracks [[texture(2)]], depth2d<float> shade [[texture(3)]], depth2d<float> own [[texture(4)]]) {
     float3 p = in.at; float2 v = p.xz - island_middle; float within = edge_of(atan2(v.x, v.y)) - length(v), dim = f.hour.dim_moon_heat.x;
     half s = half(step(0.48f, soft(noise, p.xz * float2(1.7f, 0.8f)) * 0.6f + soft(noise, p.xz * float2(4.6f, 2.0f) + 3.0f) * 0.4f)); half3 a = mix(color(f.hour.root), color(f.hour.ground), s), b = mix(color(f.hour.root2), color(f.hour.ground2), s);
-    half bare = half(max(step(within, 0.16f + 0.5f * soft(noise, p.xz * 1.7f)), step(0.5f, tracks.sample(once, p.xz / f.drift_world_fear.z + 0.5f).y))), pebble = half(step(0.74f, soft(noise, p.xz * 5.0f)));
-    a = mix(a, mix(color(m.rock), color(m.rock3), pebble), bare); b = mix(b, mix(color(m.rock2), color(m.rock4), pebble), bare);
+    bool bare = tracks.sample(once, p.xz / f.drift_world_fear.z + 0.5f).y >= 0.5f; if (!bare && within <= 0.66f) bare = within <= 0.16f + 0.5f * soft(noise, p.xz * 1.7f);
+    if (bare) { half pebble = half(step(0.74f, soft(noise, p.xz * 5.0f))); a = mix(color(m.rock), color(m.rock3), pebble); b = mix(color(m.rock2), color(m.rock4), pebble); }
     return two_tones(f, noise, shade, own, p, normalize(in.normal), a, b, dim < 0.2f ? 0.3f : dim < 0.7f ? 0.12f : -0.03f);
 }
 
@@ -79,15 +79,16 @@ inline float3 lump(float2 p) {
 }
 fragment half4 high_sea(OnSea in [[stage_in]], constant Frame &f [[buffer(1)]], constant HighTold &m [[buffer(4)]], texture2d<float> noise [[texture(0)]], depth2d<float> shade [[texture(3)]], depth2d<float> own [[texture(4)]],
                         texture2d<float> heaps [[texture(10)]], depth2d<float> outline [[texture(9)]]) {
-    float3 p = in.at, h = heap(m, heaps, p.xz, in.far), n = normalize(float3(-h.y, 1.0f, -h.z)), R = float3(normalize(f.across.xyz).x, 0.0f, normalize(f.across.xyz).z), F = float3(-f.ahead.x, 0.0f, -f.ahead.z); float mist = m.sea_mist_giant.y, giant = m.sea_mist_giant.z, wall = step(0.1f, in.wall);
+    // Once the cloud is all there, it is a wall that looks the way its lumps do, and nobody sees the heaps in it.
+    float3 p = in.at, h = m.sea_mist_giant.y >= 1.0f && in.wall > 0.1f ? float3(1.0f, 0.0f, 0.0f) : heap(m, heaps, p.xz, in.far), n = normalize(float3(-h.y, 1.0f, -h.z)), R = float3(normalize(f.across.xyz).x, 0.0f, normalize(f.across.xyz).z), F = float3(-f.ahead.x, 0.0f, -f.ahead.z); float mist = m.sea_mist_giant.y, giant = m.sea_mist_giant.z, wall = step(0.1f, in.wall);
     if (mist > 0.01f && in.wall > 0.1f) { float3 w = lump((float2(dot(p, R), p.y) - float2(m.go.x * 0.5f, 0.0f)) / m.back.z * 1.5f); n = normalize(R * w.x + float3(0.0f, w.y + 0.12f, 0.0f) + F * w.z); }
     float t = edge(dot(n, f.sun.xyz) - mix(m.sea_mist_giant.x, 0.2f, wall)) * step(0.5f, shaded(f, shade, own, p, float3(0.0f, 1.0f, 0.0f))); half3 a = color(f.hour.cloud), b = color(f.hour.cloud2);
     float2 q = p.xz + f.sun.xz * ((0.4f - p.y) / max(f.sun.y, 0.3f) * 1.9f) - island_middle; t *= mix(step(edge_of(atan2(q.x, q.y)) + 0.25f * sin(p.x * 1.3f), length(q)), 1.0f, mist); // our island lies on the clouds as a shadow
     b = mix(b, color(m.deep), half(step(h.x, 0.22f) * step(in.far, 70.0f) * (1.0f - mist)));
     if (giant > 0.01f) { // the large one, and the rings round its head
         float3 o = p - m.giant.xyz; float2 u = float2(dot(o, m.right.xyz), o.y) / m.giant.w; float2 at = float2(u.x + 0.5f, 1.0f - u.y), e = min(at, 1.0f - at); half3 halo = color(m.halo), halo2 = color(m.halo2);
-        float there = 0.0f; for (int i = 0; i < 4; i++) there += 0.25f * (1.0f - outline.sample_compare(against, at + float2(i % 2 == 0 ? -0.0008f : 0.0008f, i < 2 ? -0.0008f : 0.0008f), 0.999f, level(0.0f)));
-        there *= step(0.0f, min(e.x, e.y)); float r = length(u - m.head.xy) / m.head.z, grow = giant * 1.04f;
+        float there = 0.0f; if (min(e.x, e.y) >= 0.0f) for (int i = 0; i < 4; i++) there += 0.25f * (1.0f - outline.sample_compare(against, at + float2(i % 2 == 0 ? -0.0008f : 0.0008f, i < 2 ? -0.0008f : 0.0008f), 0.999f, level(0.0f)));
+        float r = length(u - m.head.xy) / m.head.z, grow = giant * 1.04f;
         half ring = half(step(1.9f, r) * step(r, 2.45f) * step(r, grow * 2.5f)), ring2 = half(step(2.45f, r) * step(r, 2.85f) * step(r, grow * 2.9f)), within = half(step(r, 1.9f * grow));
         a = mix(a, halo, within * 0.5h); b = mix(b, mix(b, halo, 0.4h), within); a = mix(a, halo, ring); b = mix(b, mix(b, halo, 0.7h), ring); a = mix(a, halo2, ring2 * 0.85h); b = mix(b, mix(b, halo2, 0.6h), ring2);
         half figure = half(ramp(0.35f, 0.65f, there) * step(0.0f, -dot(o, F)) * step(1.0f - giant, 0.5f)); a = mix(a, color(m.big), figure); b = mix(b, color(m.big2), figure);
