@@ -36,7 +36,7 @@ is in [FINDINGS.md](FINDINGS.md). What has changed since the first one, for whoe
 | `feeling.py`, `learning.py` | What reaches whom, what that does, and what stays of it |
 | `growing.py`, `ailing.py` | Bodies and character, illness, old age and death |
 | `friends.py`, `sealing.py` | An egg from a friend, who its family is, and how a world knows its own yes again |
-| `visiting.py` | What is taken down of a visit |
+| `visiting.py` | What is taken down of a visit. What is played of it is in `acting.py` |
 | `players.py`, `diary.py`, `many.py`, `alive.py`, `stories.py` | Those who play, those who write it down, and lives by the hundred |
 | `numbers.py`, `golden.py` | Arithmetic that is the same everywhere, and lives for the Swift version to match |
 | `data/` | The players, the words of the diary and the promises |
@@ -45,12 +45,12 @@ Each system gets only what the ontology says it reads, sees and writes. With `de
 
 ## What isn't there yet
 
-- Friends, but for an egg that two homes have agreed on. A visit is only taken down: nothing of it is played yet, so our pet feels nothing and remembers nobody. `BondTold`, and
+- Friends, but for an egg that two homes have agreed on. What is done on a visit is lived and remembered, but two who promise themselves to each other on a visit don't become partners yet. `BondTold`, and
   offers between phones, raise.
 - Portraits, and the expressions: whoever draws a pet will read those.
 - What a living pet gets from newer rules, and what an older save lacks.
 - Groups of wild ones.
-- Sixteen of the stories: those with friends or told in several worlds, and those that leave a body half told. `morrow stories` says which and why.
+- Some of the stories: those with offers or told in several worlds, and those that leave a body half told. `morrow stories` says which and why.
 
 ## The recorded lives
 

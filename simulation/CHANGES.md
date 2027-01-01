@@ -3,6 +3,41 @@
 Newest first. Each entry says what changes in the rules (`docs/SIMULATION.md` is the specification, and has all of it), in the data (read from the
 ontology, so nothing to do but read it) and in the code. Where nothing is said of code, none changed. The golden lives are for the newest entry.
 
+## 7. A visit is played, and remembered (January 1)
+
+The second piece of part B of [app/Friends/LIFE.md](../app/Friends/LIFE.md): what is under `VisitEvent` there, with L1 to L3. **Bonds come next:** until then a promise on a visit is played and leaves no bond, and `BondTold` raises. No older golden life has changed.
+
+**When** (`stepper.next_boundary`): `endSecond` of `Visits.playing` is due like that of any activity.
+
+**Resolving** (`acting.py`), in this order:
+
+1. What is over ends by serial, and `playing` has its place among the rest (`end_playing`). If our pet has died, it is Interrupted at the second of the death. Else, from `endSecond` on, it ends as the event says.
+2. What is gone is taken out.
+3. **Then `play`, before any intent is settled,** again and again until something is `playing` or nothing can be: `eventsPlayed` goes up first. If our pet has died there is an Occurrence, Interrupted, without `startSecond`. If it was Completed or Interrupted and lasted, what our
+   pet does ends first, as when somebody begins what has `occupiesOther` (`interrupt`): its intent goes, its activity is Interrupted, and so is what another creature does with it that occupies it. A caretaker goes on. After that `playing` takes its serial. Anything else is an Occurrence at once, and
+   takes its serial then.
+4. Intents.
+
+- As it is over: `standings` from `didBetter`, our side first if that was ours. Then what goes on afterwards (`afterSeconds`), as at home but only for our pet and our own thing, and then the Occurrence, with the serial of the activity. `happensIn` is where our pet is by then.
+- **Whoever is in `playing` is occupied** (`occupied_by`), whatever is played. So our pet decides nothing, nobody here begins anything that occupies it, and it joins no race here.
+
+**Surrounding**: after all activities and before things, `playing` gives our pet what goes to its role, and our thing what goes to Thing if it isn't gone. Source is the serial of `playing`, Place is where our pet is. What is for anybody else, or for Bystanders or a Place, goes nowhere.
+
+**What can be read of somebody elsewhere** (`rules.last_seen`): of a guest the traits and visible states in `LastSeen`, and of a friend's thing the visible states in its `bringsAlong`. All else is missing, signals and readings as well: 0 in a factor, and every test fails, also one with only `below` or
+`atMost`. Its kind is `species` in `LastSeen`, or its `ThingKind`.
+
+**Learning**
+
+- What our pet is doing is `playing`, if it is the Doer there.
+- **Sightings**: after everybody else, the guest of each visit of this pet without an `endedSecond` is seen in `happensIn`. Not while it sleeps.
+- **Nobody else here notices anything.** From what another creature here was given, whatever comes of an action with an Outsider as Doer or Other is left out, wherever that is looked at: knowing, watching, and what one has been through. So is a push that comes of it, and what goes on after a race on a visit.
+- All else is as at home, and needed nothing: the guest is the Partner, and a cue like anybody.
+
+**Stories**: a `Meet` can bring a newcomer (`arrivals`), and `recognized` can be claimed. `friend` can be lived now. The `run` of a world is that of its first Meet if it doesn't say.
+
+**Golden lives.** New is `a-friend-comes`: a greeting that gets here before its visit, a Meet of another run, the same Meet twice, a chase that waits for its ball, a race that is told before the event in front of it, one that nobody wanted, a goodbye, and a last chase with the friend's ball that is told after it.
+Somebody else lives there, who notices nothing.
+
 ## 6. A visit is taken down (January 1)
 
 The first piece of part B of [app/Friends/LIFE.md](../app/Friends/LIFE.md): `Meet`, `ThingBrought`, `VisitEvent` and `VisitEnds`, as Receiving has them. **Nothing of a visit is played yet,** and `BondTold` still raises. Both come next.
@@ -25,7 +60,7 @@ No rule of section 12 and no older golden life has changed.
 
 **`egg-from-a-friend` is recorded anew.** `Golden/life.json` of app/Friends still had the founders from before the countries were joined, and is made anew with its pairing, keys and seals. No rule has changed for it. The story takes all of them from there now, so it can't fall behind again.
 
-There is no new golden life: a visit gets one as soon as it is played. `tests/test_sim_visits.py` goes through cases 2 and 3 of `Golden/life.json`.
+There is no new golden life: see 7. `tests/test_sim_visits.py` goes through cases 2 and 3 of `Golden/life.json`.
 
 ## 5. An egg from a friend (January 1, on game at 6214b4b)
 
