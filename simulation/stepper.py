@@ -17,7 +17,7 @@ from .learning import learning
 from .numbers import HOUR
 from .receiving import receiving, waiting_inputs
 from .rules import Look, Rules
-from .world import NOTHING, WORLD, Handle, Undeclared, World, prints
+from .world import NOTHING, WORLD, Handle, Undeclared, World, as_declared, prints, unpacked
 
 # What runs under each name the ontology has for a system. One that isn't here isn't built yet: see README.md.
 SYSTEMS: dict[str, Callable[..., None]] = {
@@ -73,8 +73,16 @@ class Life:
         before = pending["refusesBefore"]
         if input_id in pending["pendingInputs"] or (before is not None and second < before):
             return
-        one = {"inputId": input_id, "second": second, "sequence": sequence, "payload": payload}
+        as_held = unpacked(as_declared(self.rules.book, self.rules.book.classes["Input"]["fields"]["payload"], payload))
+        one = {"inputId": input_id, "second": second, "sequence": sequence, "payload": as_held}
         pending["pendingInputs"] = {**pending["pendingInputs"], input_id: one}
+
+    def begin_run(self, run: str, second: int) -> None:
+        """What the app does as it starts, before anything else: it is another run of it, and whatever visit was under way is over."""
+        self.world.t["Branch"][WORLD] = {**self.world.t["Branch"][WORLD], "run": run}
+        for key, visit in self.world.t["Visits"][WORLD]["visits"].items():
+            if visit.get("endedSecond") is None:
+                self.ask({"endsVisit": key}, second, 0, f"{run}-ends-{key}")
 
     def advance(self, until: int) -> bool:
         """Lives up to a second and stops before it, because more could still be asked in that one. False when it waits for somebody to say
@@ -161,6 +169,8 @@ class Life:
             due.append(one["endSecond"])
         for one in t["AfterEffects"][WORLD].values():
             due.append(one["endSecond"])
+        if t["Visits"][WORLD]["playing"]:
+            due.append(t["Visits"][WORLD]["playing"]["endSecond"])
         for agent in (*world.ids("Caretaker"), *world.alive("Creature")):
             doing, wants = t["CurrentActivity"][agent], t["CurrentIntent"][agent]
             if doing:

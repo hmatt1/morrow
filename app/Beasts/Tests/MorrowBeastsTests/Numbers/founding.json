@@ -1,0 +1,240 @@
+{
+ "body": {
+  "leaning": 0.3,
+  "levels": {
+   "length": [0.4, 0.3],
+   "width": [0.5, 0.3],
+   "bend": [0.2, 0.2],
+   "hue": [0.5, 0.5],
+   "lightness": [0.5, 0.4],
+   "pattern": [0.2, 0.3],
+   "marking": [0.5, 0.5],
+   "markHue": [0.5, 0.5],
+   "head": [0.4, 0.3],
+   "neck": [0.25, 0.25]
+  }
+ },
+ "parts": [
+  {
+   "id": "ear",
+   "on": "crown",
+   "along": 0.5,
+   "around": 0.15,
+   "leaning": 0.3,
+   "turned": 0.2,
+   "mirrored": true,
+   "levels": {
+    "length": [0.4, 0.3],
+    "width": [0.3, 0.2],
+    "flatness": [0.5, 0.2],
+    "down": [0.3, 0.2],
+    "hue": [0.5, 0.5],
+    "bend": [0.1, 0.1],
+    "stretch": [0.6, 0.3],
+    "cover": [0.3, 0.3],
+    "lightness": [0.5, 0.4],
+    "pattern": [0.2, 0.3],
+    "marking": [0.5, 0.5],
+    "markHue": [0.5, 0.5],
+    "glow": [0, 0.15],
+    "clearness": [0, 0.2]
+   }
+  },
+  {
+   "id": "crest",
+   "on": "crown",
+   "along": 0.8,
+   "around": 0,
+   "leaning": 0.2,
+   "turned": 0,
+   "mirrored": false,
+   "levels": {
+    "length": [0, 0.15],
+    "width": [0.1, 0.1],
+    "bend": [0.1, 0.1],
+    "hardness": [0.5, 0.4],
+    "hue": [0.5, 0.5],
+    "lightness": [0.5, 0.4],
+    "glow": [0, 0.15]
+   }
+  },
+  {
+   "id": "bud",
+   "on": "back",
+   "along": 0.6,
+   "around": 0.05,
+   "leaning": 0.5,
+   "turned": 0.1,
+   "mirrored": true,
+   "levels": {
+    "length": [0.4, 0.3],
+    "width": [0.3, 0.3],
+    "flatness": [0.3, 0.3],
+    "joining": [0.2, 0.2],
+    "down": [0.3, 0.3],
+    "hue": [0.5, 0.5],
+    "bend": [0.1, 0.1],
+    "hardness": [0.1, 0.1],
+    "stretch": [0.4, 0.4],
+    "spread": [0.4, 0.4],
+    "cover": [0.4, 0.4],
+    "lightness": [0.5, 0.4],
+    "pattern": [0.2, 0.3],
+    "marking": [0.5, 0.5],
+    "markHue": [0.5, 0.5],
+    "glow": [0, 0.15],
+    "clearness": [0, 0.2]
+   }
+  },
+  {
+   "id": "stub",
+   "on": "back",
+   "along": 0.05,
+   "around": 0,
+   "leaning": 0.6,
+   "turned": 0,
+   "mirrored": false,
+   "levels": {
+    "length": [0.05, 0.15],
+    "width": [0.2, 0.1],
+    "flatness": [0.1, 0.1],
+    "down": [0.3, 0.3],
+    "hue": [0.5, 0.5],
+    "bend": [0.2, 0.2],
+    "stretch": [0.5, 0.4],
+    "cover": [0.4, 0.4],
+    "lightness": [0.5, 0.4],
+    "pattern": [0.2, 0.3],
+    "marking": [0.5, 0.5],
+    "markHue": [0.5, 0.5],
+    "glow": [0, 0.15]
+   }
+  },
+  {
+   "id": "eye",
+   "on": "brow",
+   "along": 0.5,
+   "around": 0.12,
+   "leaning": 0.5,
+   "turned": 0.2,
+   "mirrored": true,
+   "levels": {
+    "length": [0.1, 0.1],
+    "width": [0.4, 0.3],
+    "seeing": [0.9, 0.1],
+    "pupil": [0.6, 0.4],
+    "white": [0.2, 0.2],
+    "hue": [0.5, 0.5],
+    "lightness": [0.5, 0.4],
+    "glow": [0, 0.15]
+   },
+   "starts": {
+    "width": 0.6,
+    "seeing": 0.9
+   }
+  },
+  {
+   "id": "spot",
+   "on": "brow",
+   "along": 0.6,
+   "around": 0,
+   "leaning": 0.5,
+   "turned": 0,
+   "mirrored": false,
+   "levels": {
+    "length": [0, 0.1],
+    "width": [0.1, 0.1],
+    "seeing": [0, 0.2],
+    "pupil": [0.6, 0.4],
+    "white": [0.2, 0.2],
+    "hue": [0.5, 0.5],
+    "lightness": [0.5, 0.4],
+    "glow": [0, 0.15]
+   },
+   "starts": {
+    "seeing": 0
+   }
+  },
+  {
+   "id": "mouth",
+   "on": "muzzle",
+   "along": 0.5,
+   "around": 0,
+   "leaning": 0.5,
+   "turned": 0,
+   "mirrored": false,
+   "levels": {
+    "length": [0.1, 0.1],
+    "width": [0.3, 0.3],
+    "opening": [0.4, 0.3],
+    "hue": [0.5, 0.5]
+   },
+   "starts": {
+    "width": 0.3
+   }
+  },
+  {
+   "id": "tooth",
+   "on": "muzzle",
+   "along": 0.6,
+   "around": 0.05,
+   "leaning": 0.5,
+   "turned": 0.5,
+   "mirrored": true,
+   "levels": {
+    "length": [0.1, 0.1],
+    "width": [0.1, 0.1],
+    "bend": [0.1, 0.1],
+    "hardness": [0.8, 0.2]
+   }
+  },
+  {
+   "id": "hind-leg",
+   "on": "underside",
+   "along": 0.15,
+   "around": 0.15,
+   "leaning": 0.1,
+   "turned": 0.25,
+   "mirrored": true,
+   "levels": {
+    "length": [0.5, 0.2],
+    "width": [0.35, 0.3],
+    "bend": [0.3, 0.3],
+    "hue": [0.5, 0.5],
+    "lightness": [0.3, 0.3]
+   }
+  },
+  {
+   "id": "fore-leg",
+   "on": "underside",
+   "along": 0.85,
+   "around": 0.15,
+   "leaning": 0.1,
+   "turned": 0.25,
+   "mirrored": true,
+   "levels": {
+    "length": [0.5, 0.2],
+    "width": [0.35, 0.3],
+    "bend": [0.3, 0.3],
+    "hue": [0.5, 0.5],
+    "lightness": [0.3, 0.3]
+   }
+  },
+  {
+   "id": "nub",
+   "on": "underside",
+   "along": 0.5,
+   "around": 0,
+   "leaning": 0,
+   "turned": 0,
+   "mirrored": false,
+   "levels": {
+    "length": [0, 0.05],
+    "width": [0.2, 0.1],
+    "bend": [0.1, 0.1],
+    "hue": [0.5, 0.5],
+    "lightness": [0.3, 0.3]
+   }
+  }
+ ]
+}

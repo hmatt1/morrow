@@ -37,5 +37,6 @@ how it hangs together and how to add something. Look names up in `docs/REFERENCE
 
 ## Before you finish
 
-`uv run ruff check`, `uv run ruff format`, `uv run morrow-ontology build` and `uv run pytest` must pass. The owner has said to commit and push to
+`uv run ruff check` and `uv run ruff format` must pass, and the tests of what you changed: `uv run pytest <files>`, or `swift test -Xswiftc -O --package-path app/<package>`. `uv run morrow-ontology build`
+only if `ontology/` or `docs/` changed. Nobody runs the whole suite on this PC: it takes twenty minutes and everybody else waits. GitHub runs it on every push to `main`. The owner has said to commit and push to
 `main` whenever that is so. Work on `main`, without branches or pull requests.

@@ -3,7 +3,7 @@
 Newest first. Each entry says what changes in the rules (`docs/SIMULATION.md` is the specification, and has all of it), in the data (read from the
 ontology, so nothing to do but read it) and in the code. Where nothing is said of code, none changed. The golden lives are for the newest entry.
 
-## 5. Lives worth watching (January 1)
+## 9. Lives worth watching (January 1, joined with the visits)
 
 Sections 7 (Founders) and 10 (Customs) say all of it.
 
@@ -38,6 +38,128 @@ Sections 7 (Founders) and 10 (Customs) say all of it.
 - Somebody without a name yet is "somebody" in its own diary.
 
 **Stories:** a happening that is under way as a story begins has `participants`, if empty. Both as `app/Life` had asked.
+
+## 8. Partners in two homes (January 1)
+
+The last piece of part B of [app/Friends/LIFE.md](../app/Friends/LIFE.md): `BondTold`, and what a promise or a parting on a visit comes to. Section 9 (Partners in two homes) has the rules, and none has changed. No older golden life has either.
+
+**Receiving** (`visiting.BondTold`), in this order:
+
+1. Nothing at all if no Creature here, living or dead, has the key `bondWith`, or if one has the key `bondOf`.
+2. Whoever has the key `bondOf` nowhere here begins as an Outsider, also when nothing else comes of it.
+3. `hasDied`: `Passing` is now with today's local date, if it is empty and that one is the guest of no visit whose `serial` is that of this visit or higher.
+4. `bondTurns`, if higher than in our pet's Relation (none counts as 0). Without a Relation one begins, in which `metSecond`, `togetherSecond` and `apartSecond` are now. Odd, and none lasts: one begins now, and both seconds of being together are now. Even, and one lasts: it ends now. Else only the number is written, and a Relation
+   that never had a bond has no `bonds`. (`acting.comes_to`)
+5. Odd, and our pet lives: if it has `partnersAtOnce` others by now (who live, as far as is known), or the two are **known** to be kin within the highest `notWithin` of all actions that Begin a bond, it comes to the next number in the same second. That kinship isn't known is no reason. The other home hears of it from `Home`.
+
+**Learning** (`keep_company`)
+
+- With an Outsider it isn't the next number that counts but the one that was agreed on: the highest `bondTurns` among the events that were played with that guest, Completed, and of an action with the same `bond`, without the one that is `playing`. It is written if it is higher. Several that are over in one step go by their number.
+  Else it is as at home: the bond begins or ends at the start of the step, and a beginning is time together.
+- A bond ends by time for somebody elsewhere as for anybody, and not while either is known to be dead. That end is a death's.
+
+**Whether both live** (`rules.has_died`) is asked of `Death` and of `Passing`. So whoever hears of its partner's death is free in that second, and if the partner comes after all the bond lasts as it did. **The day of a loss** is for somebody elsewhere the `localDay` in `Passing`. (`feeling.days_of`)
+
+**Kinship** (`acting.related`) is now as in section 12 and in `tools/morrow_ontology/kinship.py`: it was too strict. Of the last generation that counts nobody asks any more who its parents are, and whoever is disputed has none that are known. Two who share somebody are kin even if something else isn't known. Among founders and their children it makes no difference.
+
+**Golden lives.** New is `partners-elsewhere`: a promise; somebody whose home tells of one partner too many; a child of Linnet's that is told of as its partner, before that visit begins; a death; an old partner nobody here has heard of; the one who had died comes alive, with an old word of the death after it, and the two part. An older bond with
+somebody else ends by time. Nobody planned that Pip and Linnet promise themselves to each other soon after Pip has heard of the death. They do by themselves, and the rules allow it then.
+
+## 7. A visit is played, and remembered (January 1)
+
+The second piece of part B of [app/Friends/LIFE.md](../app/Friends/LIFE.md): what is under `VisitEvent` there, with L1 to L3. Bonds are in 8. No older golden life has changed.
+
+**When** (`stepper.next_boundary`): `endSecond` of `Visits.playing` is due like that of any activity.
+
+**Resolving** (`acting.py`), in this order:
+
+1. What is over ends by serial, and `playing` has its place among the rest (`end_playing`). If our pet has died, it is Interrupted at the second of the death. Else, from `endSecond` on, it ends as the event says.
+2. What is gone is taken out.
+3. **Then `play`, before any intent is settled,** again and again until something is `playing` or nothing can be: `eventsPlayed` goes up first. If our pet has died there is an Occurrence, Interrupted, without `startSecond`. If it was Completed or Interrupted and lasted, what our
+   pet does ends first, as when somebody begins what has `occupiesOther` (`interrupt`): its intent goes, its activity is Interrupted, and so is what another creature does with it that occupies it. A caretaker goes on. After that `playing` takes its serial. Anything else is an Occurrence at once, and
+   takes its serial then.
+4. Intents.
+
+- As it is over: `standings` from `didBetter`, our side first if that was ours. Then what goes on afterwards (`afterSeconds`), as at home but only for our pet and our own thing, and then the Occurrence, with the serial of the activity. `happensIn` is where our pet is by then.
+- **Whoever is in `playing` is occupied** (`occupied_by`), whatever is played. So our pet decides nothing, nobody here begins anything that occupies it, and it joins no race here.
+
+**Surrounding**: after all activities and before things, `playing` gives our pet what goes to its role, and our thing what goes to Thing if it isn't gone. Source is the serial of `playing`, Place is where our pet is. What is for anybody else, or for Bystanders or a Place, goes nowhere.
+
+**What can be read of somebody elsewhere** (`rules.last_seen`): of a guest the traits and visible states in `LastSeen`, and of a friend's thing the visible states in its `bringsAlong`. All else is missing, signals and readings as well: 0 in a factor, and every test fails, also one with only `below` or
+`atMost`. Its kind is `species` in `LastSeen`, or its `ThingKind`.
+
+**Learning**
+
+- What our pet is doing is `playing`, if it is the Doer there.
+- **Sightings**: after everybody else, the guest of each visit of this pet without an `endedSecond` is seen in `happensIn`. Not while it sleeps.
+- **Nobody else here notices anything.** From what another creature here was given, whatever comes of an action with an Outsider as Doer or Other is left out, wherever that is looked at: knowing, watching, and what one has been through. So is a push that comes of it, and what goes on after a race on a visit.
+- All else is as at home, and needed nothing: the guest is the Partner, and a cue like anybody.
+
+**Stories**: a `Meet` can bring a newcomer (`arrivals`), and `recognized` can be claimed. `friend` can be lived now. The `run` of a world is that of its first Meet if it doesn't say.
+
+**Golden lives.** New is `a-friend-comes`: a greeting that gets here before its visit, a Meet of another run, the same Meet twice, a chase that waits for its ball, a race that is told before the event in front of it, one that nobody wanted, a goodbye, and a last chase with the friend's ball that is told after it.
+Somebody else lives there, who notices nothing.
+
+## 6. A visit is taken down (January 1)
+
+The first piece of part B of [app/Friends/LIFE.md](../app/Friends/LIFE.md): `Meet`, `ThingBrought`, `VisitEvent` and `VisitEnds`, as Receiving has them. **Nothing of a visit is played yet,** and `BondTold` still raises. Both come next.
+No rule of section 12 and no older golden life has changed.
+
+**Receiving** (`visiting.py`)
+
+- **What is told of a visit that hasn't begun here waits,** by its `visitKey` or `endsVisit`, and VisitEnds does, too. It stays in `PendingInputs` without an `appliedSecond`, and **it isn't due at any second**: no boundary is made for it. It is forgotten like any other input that is older than
+  `inputsKeptHours`. Of all inputs that are due, always the first that can be is done next, by second, sequence and id. So as a visit begins, whatever waited for it comes before anything else of that second. (`receiving.run`, `waiting_inputs`)
+- **`Meet`** does nothing for another `run`, for a `visitKey` that is here, and if `ourPet` is no creature here. Else, in this order: the Outsiders as in 5, and the guest itself; `LastSeen`, `Passing`, `Portraits`; and then the serial of the visit. `ourHomeKey` is the key of the home our pet is
+  in right then.
+- **The guest is always an Outsider.** If a copy of one of our own comes, it has the key of a Creature that lives here. Then an Outsider with that same key begins, after all others, and every later visit of it finds that one. As somebody's parent the key still means the Creature.
+- **`ThingBrought`**: ours if `ourThing` is a Thing here, whatever has become of it. Else a `ThingAbroad` gets the next id, and a `ThingKind`.
+- **`VisitEvent`**: `seenLevels` go into `LastSeen` only with an event that is new, level by level, and `seenSecond` is then now.
+
+**Going on in another run** (`stepper.begin_run`): the app writes `run` into `Branch`, and asks `VisitEnds` with sequence 0 for every visit without an `endedSecond`. So that is in the inputs, and a replay has it.
+
+**In a save** these lists stand in the order of what tells their records apart: `events` by number, `howTheyDid` by side, `thingsBrought` by `thingNumber`, `seenLevels` by quantity, `lineages` by key (also under a seal, as `Home` has them), `showsPortraits` by occasion and stage, `partsSeen` and
+`committedDirections` by block, address and side, `committedJoins` by both of their ends, `unknowns` by where, name and content, `signsSeen` by name.
+
+**`egg-from-a-friend` is recorded anew.** `Golden/life.json` of app/Friends still had the founders from before the countries were joined, and is made anew with its pairing, keys and seals. No rule has changed for it. The story takes all of them from there now, so it can't fall behind again.
+
+There is no new golden life: see 7. `tests/test_sim_visits.py` goes through cases 2 and 3 of `Golden/life.json`.
+
+## 5. An egg from a friend (January 1, on game at 6214b4b)
+
+Part A of [app/Friends/LIFE.md](../app/Friends/LIFE.md): `ApprovalArrives` and `ClaimEgg`. What each holds and writes is there. Here is how it is built, and what that page leaves open. The rules of section 12
+haven't changed, and neither have the older golden lives. Part B (visits) isn't built, and its inputs still raise.
+
+**The seal** (`sealing.py`)
+
+- The key of the HMAC is the `secret` of Origin **as the text it is, in UTF-8**. Nobody reads hex out of it. So `Home(secret:)` has to get `Array(secret.utf8)` of that very text, or no world knows its own yes again.
+- What is sealed is the pairing without what says nothing (section 12). Whether a field was left out or written as nothing makes no difference, to the seal and to whether two pairings are the same.
+
+**Receiving** (`friends.py`)
+
+- **Inputs are held as a save has them** from the moment they are asked for: where the schema says double, 0 is 0.0. (`stepper.ask`)
+- **`ApprovalArrives`** does nothing if neither side, or both, are of our own `worldKey`. A pairing that is here already needs no seal of ours: if it is the same, Final is noted if it wasn't.
+- **`ClaimEgg`**, in this order:
+  - It does nothing if the `location` isn't in the home the child is for: another home, a place, thing or somebody that doesn't exist, or a caretaker who isn't there.
+  - The place kept for our own offer goes. With it the egg comes in, whatever the policy says.
+  - **The egg gets the next id.** Without a kept place the policy is asked with it in there. If it isn't let in it is forgotten, as since 3: nothing is left, and its id is never given again.
+  - **Then the Outsiders, by key, letter by letter:** everybody in the `lineages` of both sides, **the parents named there**, and the two parents of the child, as far as nobody here has that key. Who is only named has a key and nothing else.
+  - Then what is told is learned, by key. What was known first stays, and what was missing is filled in. `disputed` for good if it is told as disputed, or if origin or parents differ from what is known. Parents the other way round are the same, and a
+    founder is a founder wherever it was founded. A founder told of without an origin is its own.
+  - Then `Lineage` of the egg, and `Deliveries`.
+
+**Starting**
+
+- Who has parents gets `firstSet` and `secondSet` from the pairing that has its key, and **nothing is drawn**, neither a line nor the genome. In `Genome` it is written out as for a founder: `mirrored` false, `rolled` 0.0 and empty `alleles` and `sprouts` are there. In `Pairings` it stays as it came.
+- What a day by itself would have brought is for founders alone. A child's egg begins at 0, and hatches like any other: a day at least, and then whoever sits with it.
+
+**Resolving, Deciding**
+
+- Kinship (`acting.are_kin`) goes from id to id, through Creatures and Outsiders alike.
+
+**Stories** can say the `secret` of their world. An input with `claimsChild` can bring a newcomer (`arrivals`), as `founds` does.
+
+**Golden lives.** New is `egg-from-a-friend`, with the pairing, the secret and the seals of the first case in `Golden/life.json` of app/Friends: told without our seal, told, claimed in vain because all eight places are taken, told again, the other
+home's child claimed, room made, claimed, claimed again. Somebody holds it for an evening. A day after it began its own parent snuggles up to it, and it hatches. `about.player` is null: its story asks for everything, and there is no player.
 
 ## 4. An egg in the grass (January 1, joined with main at 2739cd7)
 

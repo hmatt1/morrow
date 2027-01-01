@@ -430,6 +430,10 @@ def seconds_in(days: float) -> int:
 # ---- Seeing ----
 
 
+# Somebody or something of another world. Of them only what was seen can be read (section 5), and they are in no place here.
+ELSEWHERE = frozenset({"Outsider", "ThingAbroad"})
+
+
 class Look:
     """What a system sees at one moment. All it reads goes through the handle of that system, so it can't see what that may not."""
 
@@ -489,8 +493,10 @@ class Look:
         name = self.classes[who]
         if name == "Creature":
             return self.t["CreatureKind"][who]
-        if name == "Thing":
+        if name in ("Thing", "ThingAbroad"):
             return self.t["ThingKind"][who]
+        if name == "Outsider":
+            return (self.t["LastSeen"][who]["lastSeen"] or NOTHING).get("species")
         return self.t["PlaceKind"][who] if name == "Place" else None
 
     def hatched(self, who: int) -> int | None:
@@ -507,6 +513,8 @@ class Look:
     def quantity(self, who: int, name: str, toward: int | None = None) -> float | None:
         """The level of a quantity, or None when `who` has no such thing."""
         sort = self.rules.sort[name]
+        if self.classes.get(who) in ELSEWHERE:
+            return self.last_seen(who, name) if sort == "Trait" or (sort == "State" and self.book[name]["visible"]) else None
         if sort == "State":
             return (self.t["StateLevels"].get(who) or NOTHING).get(name)
         if sort == "Reading":
@@ -523,6 +531,15 @@ class Look:
             if exposure["signal"] == name and exposure["level"] > highest:
                 highest = exposure["level"]
         return highest
+
+    def last_seen(self, who: int, name: str) -> float | None:
+        """A level of a guest as it showed when that was last seen, or of something a friend brought as it was brought."""
+        if self.classes[who] == "Outsider":
+            looks = self.t["LastSeen"][who]["lastSeen"]
+        else:
+            brought = (one for visit in self.h.singleton("Visits")["visits"].values() for one in visit["thingsBrought"])
+            looks = next((one["bringsAlong"] for one in brought if one["takenFor"] == who), None)
+        return ((looks or NOTHING).get("seenLevels") or NOTHING).get(name)
 
     def product(self, factors: Iterable[FactorFn], who: int, roles: Roles = NOTHING, how: float | None = None) -> float:
         total = 1.0
@@ -560,7 +577,9 @@ class Look:
         return level
 
     def amount(self, who: int, name: str, toward: int | None = None) -> float | None:
-        """The raw amount of a reading."""
+        """The raw amount of a reading. There is none of whoever lives elsewhere."""
+        if self.classes.get(who) in ELSEWHERE:
+            return None
         made = self.book[name]["reckonedFrom"]
         sort = made["@class"]
         if sort == "BetweenTwo":
@@ -639,9 +658,13 @@ class Look:
     def bond_of(self, who: int, toward: int) -> dict[str, Any] | None:
         """The bond that two have right now: the last one, while the number of turns is odd and both live."""
         two = (self.t["Relations"].get(who) or NOTHING).get(toward)
-        if two is None or not (two.get("bondTurns") or 0) % 2 or self.t["Death"].get(toward) is not None:
+        if two is None or not (two.get("bondTurns") or 0) % 2 or self.has_died(toward):
             return None
         return two["bonds"][-1]
+
+    def has_died(self, whom: int) -> bool:
+        """Whether somebody has, as far as anybody here knows: of whoever lives elsewhere only their home can say so."""
+        return self.t["Death"].get(whom) is not None or (self.t["Passing"].get(whom) or NOTHING).get("heardSecond") is not None
 
     def _heads(self, who: int, made: Entry) -> float | None:
         world, t = self.h.world, self.t

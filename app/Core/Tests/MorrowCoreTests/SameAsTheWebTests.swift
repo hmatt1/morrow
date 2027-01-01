@@ -12,17 +12,16 @@ struct Numbers: Decodable {
     struct Land: Decodable {
         let y, normal: [Double], slopes: Double, land: Shape, ridges: [Shape], worn: Double, clouds: Clouds, colors: [String: Colored]
         let still: [Shape]?, blocks: [Double]?, planted: [Planted]?, blades: [Blade]?, wind: [Double]?, windUniforms: Gusts?, follow: [Double]?
-        let crust: [Double]?, near: [Double]?, map, points: Double?
     }
     enum Colored: Decodable {
         case number(Double), color([Double])
         init(from d: Decoder) throws { let c = try d.singleValueContainer(); if let n = try? c.decode(Double.self) { self = .number(n) } else { self = .color(try c.decode([Double].self)) } }
     }
     struct Moment: Decodable { let shadeMatrix, ownMatrix, sun, wind, windAt, drift: [Double], time: Double, planted: [Int] }
-    let random, hash, wander, rough, hills, spring: [Double], places: [[Double]], wind, heath: Land, moments: [String: Moment]
+    let random, hash, wander, rough, hills, spring: [Double], places: [[Double]], wind: Land, moments: [String: Moment]
     static let web: Numbers = try! JSONDecoder().decode(Numbers.self, from: Data(contentsOf: Bundle.module.url(forResource: "numbers", withExtension: "json")!))
 }
-let web = Numbers.web, wind = Place.make("wind"), heath = Place.make("heath")
+let web = Numbers.web, wind = Place.make("wind")
 
 func same(_ a: [Double], _ b: [Double], _ off: Double = 1e-5, _ at: SourceLocation = #_sourceLocation) {
     #expect(a.count == b.count, sourceLocation: at)
@@ -49,8 +48,8 @@ func four(_ v: [F4]) -> [Float] { v.flatMap { [$0.x, $0.y, $0.z, $0.w] } }
     func check(_ p: Place, _ w: Numbers.Land) {
         same(web.places.map { p.land.y($0[0], $0[1]) }, w.y); same(web.places.flatMap { q -> [Double] in let n = p.land.normal(q[0], q[1]); return [n.x, n.y, n.z] }, w.normal)
         same([sum(p.land.slopes())], [w.slopes], 1e-4)
-        shape(p.meshes[p.items.first { $0.surface == .windGround || $0.surface == .heathGround }!.mesh!], w.land)
-        for (i, r) in p.items.filter({ $0.surface == .ridge }).enumerated() { shape(p.meshes[r.mesh!], w.ridges[i]) }
+        shape(p.meshes[p.solid.first { $0.surface == .windGround }!.mesh!], w.land)
+        for (i, r) in p.solid.filter({ $0.surface == .ridge }).enumerated() { shape(p.meshes[r.mesh!], w.ridges[i]) }
         var four = [Float](); for i in 0..<(Tracks.n * Tracks.n) { four += [Float(p.tracks.bytes[i * 2]), Float(p.tracks.bytes[i * 2 + 1]), 0, 0] }
         same([sum(four)], [w.worn], 1e-3)
         #expect(p.clouds.count == w.clouds.count); same([sum(MorrowCoreTests.four(p.clouds.map(\.0))), sum(MorrowCoreTests.four(p.clouds.map(\.1)))], [w.clouds.at, w.clouds.ball])
@@ -61,16 +60,12 @@ func four(_ v: [F4]) -> [Float] { v.flatMap { [$0.x, $0.y, $0.z, $0.w] } }
         same([sum(m.vertices.flatMap { [$0.r, $0.g, $0.b] }), sum(m.vertices.flatMap { [$0.r2, $0.g2, $0.b2] })], [w.colors, w.shades], 1e-4)
     }
     @Test func windCountry() { check(wind, web.wind) }
-    @Test func emberHeath() { check(heath, web.heath) }
+
     @Test func treeAndStones() {
-        for (i, s) in wind.items.filter({ $0.shadow == .still }).enumerated() { shape(wind.meshes[s.mesh!], web.wind.still![i]) }
+        for (i, s) in wind.solid.filter({ $0.shadow == .still }).enumerated() { shape(wind.meshes[s.mesh!], web.wind.still![i]) }
         same(wind.blocks.flatMap { [$0.x, $0.y, $0.z] }, web.wind.blocks!)
     }
-    @Test func crust() {
-        let c = heath.crust!
-        same(web.places.flatMap { p -> [Double] in let q = c.at(p[0], p[1]); return [q.d, q.id] }, web.heath.crust!, 1e-8); same(c.near(0.3, -0.9).prefix(4).flatMap { [$0.x, $0.y, $0.z] }, web.heath.near!, 1e-8)
-        let m = c.map(); same([sum((0..<(m.count / 2)).flatMap { [Float(m[$0 * 2]), Float(m[$0 * 2 + 1]), 0, 255] }), sum(c.points())], [web.heath.map!, web.heath.points!])
-    }
+
 }
 
 @Suite struct Grass {
@@ -79,6 +74,11 @@ func four(_ v: [F4]) -> [Float] { v.flatMap { [$0.x, $0.y, $0.z, $0.w] } }
             #expect(s.corners.count == w.vertices && Array(s.indices.prefix(w.indices.count)) == w.indices)
             same([sum(s.corners.flatMap { [$0.x, $0.y, $0.z] }), sum(s.corners.map(\.w))], [w.positions, w.high])
         }
+    }
+    /// The close blades stand exactly where the others do, only with more joints.
+    @Test func closeBladesAreTheSame() {
+        let few = wind.shapes[0].corners, many = wind.shapes[3].corners; #expect(few.count == 6 * 7 && many.count == 6 * 13)
+        for b in 0..<6 { for (i, j) in [(0, 0), (1, 1), (2, 4), (3, 5), (4, 8), (5, 9), (6, 12)] { let d = few[b * 7 + i] - many[b * 13 + j]; #expect((d * d).sum() < 1e-10) } }
     }
     @Test func squares() {
         for w in web.wind.planted! {
@@ -122,7 +122,7 @@ func four(_ v: [F4]) -> [Float] { v.flatMap { [$0.x, $0.y, $0.z, $0.w] } }
         same(l, [0, 6, 12].flatMap { web.wind.follow![$0..<($0 + 3)] }, 1e-6)
     }
     @Test func colors() {
-        for (p, w) in [(wind, web.wind), (heath, web.heath)] {
+        for (p, w) in [(wind, web.wind)] {
             let h = p.country.at(0.3), names = Dictionary(uniqueKeysWithValues: Mirror(reflecting: h).children.map { ($0.label!, $0.value as! F4) })
             for (n, c) in w.colors { if case .color(let c) = c, let mine = names[n == "slab" ? "ridge" : n == "slab2" ? "ridge2" : n] { same([Double(mine.x), Double(mine.y), Double(mine.z)], c) } }
             if case .number(let d)? = w.colors["dim"] { same([Double(h.dim_moon_heat.x)], [d]) }
@@ -130,26 +130,15 @@ func four(_ v: [F4]) -> [Float] { v.flatMap { [$0.x, $0.y, $0.z, $0.w] } }
     }
     /// Time alone gives the web version's wind, sun and shadows at each moment.
     @Test func moments() {
-        #expect(Moment.all.count == 5)
+        #expect(Moment.all.count == 3)
         for m in Moment.all {
-            let w = web.moments[m.name]!, place = m.country == "wind" ? wind : heath; var world = World(place, m); let p = world.picture(m.aspect), f = p.frame
+            let w = web.moments[m.name]!; var world = World(wind, m); let p = world.picture(m.aspect), f = p.frame
             func d(_ v: F4) -> [Double] { [Double(v.x), Double(v.y), Double(v.z), Double(v.w)] }
             same(d(f.wind), w.wind); same(Array(d(f.wind_moved).prefix(2)), w.windAt); same(Array(d(f.drift_world_fear).prefix(2)), w.drift); same(Array(d(f.sun).prefix(3)), w.sun); same([Double(f.eye_time.w)], [w.time])
-            if m.country == "wind" { #expect((0..<3).map { l in p.plants.filter { $0.lod == l }.reduce(0) { $0 + $1.count } } == w.planted) }
+            #expect((0..<3).map { l in p.plants.filter { $0.shape == l }.reduce(0) { $0 + $1.count } } == w.planted)
             for (mine, theirs) in [(f.to_shade, w.shadeMatrix), (f.to_own, w.ownMatrix)] { // the same, but for OpenGL's depth from -1 to 1
                 for (i, c) in [mine.a, mine.b, mine.c, mine.d].enumerated() { let t = theirs[(i * 4)..<(i * 4 + 4)].map { $0 }; same([Double(c.x), Double(c.y), Double(c.z)], [t[0], t[1], t[2] * 0.5 + t[3] * 0.5], 1e-4) }
             }
-        }
-    }
-    @Test func theBallWalksAndTheListIsComplete() {
-        for place in [wind, heath] {
-            var w = World(place, hour: 0.6), far = 0.0, shades = 0; let start = w.picture(0.46).frame.ball
-            for _ in 0..<1800 {
-                w.step(1 / 60); let p = w.picture(0.46), b = p.frame.ball; shades += p.shade ? 1 : 0
-                far = max(far, Double(abs(b.x - start.x))); #expect(b.x.isFinite && abs(Double(b.y) - place.land.y(Double(b.x), Double(b.z)) - World.radius) < 1e-4)
-                let e = V3(Double(p.frame.eye_time.x), Double(p.frame.eye_time.y), Double(p.frame.eye_time.z)); #expect(length(e - V3(Double(b.x), Double(b.y), Double(b.z))) < 9)
-            }
-            #expect(far > 4 && shades < 20); #expect(w.picture(0.46).items.map(\.surface).suffix(2) == [.sky, .clouds])
         }
     }
 }

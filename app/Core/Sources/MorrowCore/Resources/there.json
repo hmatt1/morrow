@@ -1,0 +1,275 @@
+{
+ "winter": 0.5,
+ "homes": {
+  "wind": {
+   "rain": 1,
+   "places": {
+    "PlaceKind_Clearing": {
+     "sky": 1,
+     "windy": 1,
+     "kinds": ["ThingKind_Butterfly"]
+    },
+    "PlaceKind_Tarn": {
+     "sky": 0.9,
+     "windy": 0.7,
+     "kinds": ["ThingKind_Minnow"]
+    },
+    "PlaceKind_Thicket": {
+     "sky": 0.5,
+     "windy": 0,
+     "kinds": ["ThingKind_Berries"]
+    },
+    "PlaceKind_Den": {
+     "sky": 0,
+     "windy": 0,
+     "kinds": []
+    }
+   }
+  },
+  "tide": {
+   "rain": 0.8,
+   "places": {
+    "PlaceKind_TidalFlats": {
+     "sky": 1,
+     "windy": 0,
+     "kinds": ["ThingKind_Crab", "ThingKind_Mussels"]
+    },
+    "PlaceKind_TidePools": {
+     "sky": 0.9,
+     "windy": 0,
+     "kinds": ["ThingKind_Crab", "ThingKind_Minnow", "ThingKind_Mussels"]
+    },
+    "PlaceKind_DryRock": {
+     "sky": 0,
+     "windy": 0,
+     "kinds": []
+    },
+    "PlaceKind_SeaArch": {
+     "sky": 0,
+     "windy": 0,
+     "kinds": []
+    }
+   }
+  },
+  "marsh": {
+   "rain": 0.8,
+   "places": {
+    "PlaceKind_MossIsland": {
+     "sky": 1,
+     "windy": 0,
+     "kinds": ["ThingKind_Bird", "ThingKind_Seeds"]
+    },
+    "PlaceKind_BlackWater": {
+     "sky": 1,
+     "windy": 0,
+     "kinds": ["ThingKind_Minnow"]
+    },
+    "PlaceKind_LanternFlowers": {
+     "sky": 0.8,
+     "windy": 0,
+     "kinds": ["ThingKind_Butterfly"]
+    },
+    "PlaceKind_ReedNest": {
+     "sky": 0,
+     "windy": 0,
+     "kinds": []
+    }
+   }
+  },
+  "canyon": {
+   "rain": 0.2,
+   "places": {
+    "PlaceKind_Ledge": {
+     "sky": 1,
+     "windy": 0,
+     "kinds": []
+    },
+    "PlaceKind_SeepPool": {
+     "sky": 0.6,
+     "windy": 0,
+     "kinds": ["ThingKind_Minnow"]
+    },
+    "PlaceKind_StoneSteps": {
+     "sky": 1,
+     "windy": 0,
+     "kinds": []
+    },
+    "PlaceKind_ThornGarden": {
+     "sky": 1,
+     "windy": 0,
+     "kinds": ["ThingKind_Lizard", "ThingKind_ThornFruit"]
+    },
+    "PlaceKind_Overhang": {
+     "sky": 0,
+     "windy": 0,
+     "kinds": []
+    }
+   }
+  },
+  "snow": {
+   "rain": 0.6,
+   "places": {
+    "PlaceKind_Snowfield": {
+     "sky": 1,
+     "windy": 0,
+     "kinds": []
+    },
+    "PlaceKind_IceHole": {
+     "sky": 1,
+     "windy": 0,
+     "kinds": ["ThingKind_Minnow"]
+    },
+    "PlaceKind_Firs": {
+     "sky": 0.4,
+     "windy": 0,
+     "kinds": ["ThingKind_Bird", "ThingKind_Seeds"]
+    },
+    "PlaceKind_SnowHollow": {
+     "sky": 0,
+     "windy": 0,
+     "kinds": []
+    }
+   }
+  },
+  "wood": {
+   "rain": 1,
+   "places": {
+    "PlaceKind_Glade": {
+     "sky": 0.3,
+     "windy": 0,
+     "kinds": []
+    },
+    "PlaceKind_FernHall": {
+     "sky": 0.15,
+     "windy": 0,
+     "kinds": ["ThingKind_Bird", "ThingKind_Seeds"]
+    },
+    "PlaceKind_RootArch": {
+     "sky": 0.2,
+     "windy": 0,
+     "kinds": []
+    },
+    "PlaceKind_Rill": {
+     "sky": 0.2,
+     "windy": 0,
+     "kinds": ["ThingKind_Minnow"]
+    },
+    "PlaceKind_UnderRoots": {
+     "sky": 0,
+     "windy": 0,
+     "kinds": []
+    }
+   }
+  },
+  "heath": {
+   "rain": 0.6,
+   "places": {
+    "PlaceKind_BlackPlates": {
+     "sky": 1,
+     "windy": 0,
+     "kinds": []
+    },
+    "PlaceKind_HeatherBank": {
+     "sky": 1,
+     "windy": 0,
+     "kinds": ["ThingKind_Berries", "ThingKind_Butterfly"]
+    },
+    "PlaceKind_WarmStones": {
+     "sky": 1,
+     "windy": 0,
+     "kinds": []
+    },
+    "PlaceKind_SteamPool": {
+     "sky": 0.9,
+     "windy": 0,
+     "kinds": ["ThingKind_Minnow"]
+    },
+    "PlaceKind_TiltedSlab": {
+     "sky": 0,
+     "windy": 0,
+     "kinds": []
+    }
+   }
+  },
+  "rain": {
+   "rain": 0.4,
+   "places": {
+    "PlaceKind_Terraces": {
+     "sky": 1,
+     "windy": 0,
+     "kinds": ["ThingKind_Minnow"]
+    },
+    "PlaceKind_Paddies": {
+     "sky": 1,
+     "windy": 0,
+     "kinds": ["ThingKind_Bird", "ThingKind_Minnow", "ThingKind_Seeds"]
+    },
+    "PlaceKind_BigLeaf": {
+     "sky": 0,
+     "windy": 0,
+     "kinds": []
+    },
+    "PlaceKind_DryMound": {
+     "sky": 0,
+     "windy": 0,
+     "kinds": []
+    }
+   }
+  },
+  "bones": {
+   "rain": 0,
+   "places": {
+    "PlaceKind_Dunes": {
+     "sky": 1,
+     "windy": 0,
+     "kinds": ["ThingKind_DesertFlower"]
+    },
+    "PlaceKind_RibHall": {
+     "sky": 0.9,
+     "windy": 0,
+     "kinds": ["ThingKind_DesertFlower"]
+    },
+    "PlaceKind_LastPool": {
+     "sky": 1,
+     "windy": 0,
+     "kinds": ["ThingKind_Minnow"]
+    },
+    "PlaceKind_SaltThorns": {
+     "sky": 0.9,
+     "windy": 0,
+     "kinds": ["ThingKind_Lizard", "ThingKind_ThornFruit"]
+    },
+    "PlaceKind_SkullHollow": {
+     "sky": 0,
+     "windy": 0,
+     "kinds": []
+    }
+   }
+  },
+  "high": {
+   "rain": 0,
+   "places": {
+    "PlaceKind_FlowerMeadow": {
+     "sky": 1,
+     "windy": 0,
+     "kinds": ["ThingKind_Berries", "ThingKind_Butterfly"]
+    },
+    "PlaceKind_CloudPool": {
+     "sky": 1,
+     "windy": 0,
+     "kinds": ["ThingKind_Minnow"]
+    },
+    "PlaceKind_MeadowEdge": {
+     "sky": 1,
+     "windy": 0.4,
+     "kinds": []
+    },
+    "PlaceKind_Crag": {
+     "sky": 0,
+     "windy": 0,
+     "kinds": []
+    }
+   }
+  }
+ }
+}

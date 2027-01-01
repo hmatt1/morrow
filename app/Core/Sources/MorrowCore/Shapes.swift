@@ -67,9 +67,9 @@ public struct Mesh: Sendable {
         } }
         m.smoothNormals(); return m
     }
-    /// Somewhere, turned about z or y, in two colors, and every corner by itself, so that parts can be put into one list.
-    func two(_ lit: String, _ dim: String, at: V3 = .zero, turnY: Double = 0, turnZ: Double = 0, size: V3 = .one) -> Mesh {
-        let a = light(lit), b = light(dim), turn = Turn(axis: V3(0, 1, 0), angle: turnY) * Turn(axis: V3(0, 0, 1), angle: turnZ); var m = Mesh()
+    /// Somewhere, turned about z, y or x, in two colors, and every corner by itself, so that parts can be put into one list.
+    func two(_ lit: String, _ dim: String, at: V3 = .zero, turnX: Double = 0, turnY: Double = 0, turnZ: Double = 0, size: V3 = .one) -> Mesh {
+        let a = light(lit), b = light(dim), turn = Turn(axis: V3(1, 0, 0), angle: turnX) * Turn(axis: V3(0, 1, 0), angle: turnY) * Turn(axis: V3(0, 0, 1), angle: turnZ); var m = Mesh()
         m.vertices = indices.map { i in
             var v = vertices[Int(i)]
             v.p = turn.apply(v.p * size) + at; v.n = normalize(turn.apply(v.n / size))
@@ -90,6 +90,16 @@ public struct Mesh: Sendable {
         }
         return m
     }
+    /// Flat sides and sharp edges: a shape of corners (x, y) pushed through from -deep to deep along z.
+    static func block(_ shape: [(Double, Double)], deep: Double) -> Mesh {
+        var m = Mesh(); let n = shape.count
+        func side(_ p: [V3]) { let f = normalize(cross(p[1] - p[0], p[2] - p[0])), i = UInt32(m.vertices.count); m.vertices += p.map { Vertex($0, f) }; for k in 1..<(p.count - 1) { m.indices += [i, i + UInt32(k), i + UInt32(k) + 1] } }
+        side(shape.map { V3($0.0, $0.1, deep) }); side(shape.reversed().map { V3($0.0, $0.1, -deep) })
+        for i in 0..<n { let a = shape[i], b = shape[(i + 1) % n]; side([V3(a.0, a.1, deep), V3(a.0, a.1, -deep), V3(b.0, b.1, -deep), V3(b.0, b.1, deep)]) }
+        return m
+    }
+    /// The ball. It gets its bands from its shader. Everything else that somebody can have is in Gifts.swift.
+    static let things: [(String, Mesh)] = [("ThingKind_Ball", sphere(1, 20, 14))]
     /// A flat disc that looks up, for still water.
     static func disc(r: Double, at: V3, around: Int = 64) -> Mesh {
         var m = Mesh(); m.vertices = [Vertex(at, V3(0, 1, 0))]

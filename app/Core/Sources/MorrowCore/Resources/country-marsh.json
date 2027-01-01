@@ -1,0 +1,150 @@
+{
+ "id": "marsh",
+ "name": "Lantern marsh",
+ "word": {
+  "says": "Lights",
+  "aloud": "Wake the lights in the flowers",
+  "act": "Action_CallTheLights"
+ },
+ "lines": {
+  "": [
+   "listens to the water",
+   "counts the lights. Again"
+  ],
+  "Action_Wander": [
+   "leaves lights behind it",
+   "goes for a walk on the sky"
+  ],
+  "Action_Investigate": [
+   "has found where a light sleeps"
+  ],
+  "Action_Paddle": [
+   "drinks round the moon"
+  ],
+  "Action_Sleep": [
+   "sleeps. They keep watch"
+  ],
+  "Action_Hop": [
+   "has made it rain upwards"
+  ],
+  "Action_RunToMeet": [
+   "comes, and brings its lights"
+  ],
+  "Action_ComeWhenCalled": [
+   "comes, and brings its lights"
+  ],
+  "Action_Hide": [
+   "holds still. One light stays"
+  ],
+  "WarningSign_Cowering": [
+   "holds still. One light stays"
+  ]
+ },
+ "hours": [
+  {
+   "colors": {
+    "sky": "#bcd6ca",
+    "high": "#d0e0cc",
+    "mid": "#e2e6cd",
+    "low": "#f4ecd0",
+    "far": "#cfdcc8",
+    "cloud": "#fbf4dc",
+    "cloud2": "#c6c9a6",
+    "ground": "#98a86a",
+    "ground2": "#4d7468",
+    "flash": "#e4e0a0",
+    "root": "#6f8a5c",
+    "root2": "#35605a",
+    "disc": "#fffbe6",
+    "water": "#35575a",
+    "water2": "#a9c4b4",
+    "petal": "#dfe6b8",
+    "petal2": "#94ab8a",
+    "heart": "#f2c65a",
+    "reed": "#a9ac62",
+    "reed2": "#557a66",
+    "head": "#7a4a4a",
+    "veil": "#a8c4c0"
+   },
+   "numbers": {
+    "dim": 0,
+    "moon": 0
+   }
+  },
+  {
+   "colors": {
+    "sky": "#54305f",
+    "high": "#a0456f",
+    "mid": "#ee8276",
+    "low": "#ffcb8f",
+    "far": "#c05f7c",
+    "cloud": "#ffd9a8",
+    "cloud2": "#a04a68",
+    "ground": "#7c4a5e",
+    "ground2": "#35233f",
+    "flash": "#e79a7e",
+    "root": "#57344f",
+    "root2": "#271a34",
+    "disc": "#fff0c4",
+    "water": "#1c1428",
+    "water2": "#e08a78",
+    "petal": "#fff3d2",
+    "petal2": "#e2a493",
+    "heart": "#ffd36a",
+    "reed": "#96566a",
+    "reed2": "#3d2745",
+    "head": "#2a1730",
+    "veil": "#cf9fb0"
+   },
+   "numbers": {
+    "dim": 0.62,
+    "moon": 0.75
+   }
+  },
+  {
+   "colors": {
+    "sky": "#0f2230",
+    "high": "#16323f",
+    "mid": "#20474f",
+    "low": "#2f6064",
+    "far": "#1b3f48",
+    "cloud": "#bcd6c2",
+    "cloud2": "#2b5560",
+    "ground": "#2f5a58",
+    "ground2": "#132c36",
+    "flash": "#8fc4a4",
+    "root": "#21454a",
+    "root2": "#0d212b",
+    "disc": "#fff0c0",
+    "water": "#071119",
+    "water2": "#5f9c92",
+    "petal": "#f7f4d6",
+    "petal2": "#8fb0a4",
+    "heart": "#ffd977",
+    "reed": "#376b64",
+    "reed2": "#14323b",
+    "head": "#0c1c24",
+    "veil": "#8fb9c8"
+   },
+   "numbers": {
+    "dim": 1,
+    "moon": 1
+   }
+  }
+ ],
+ "air": [9, 0.034, 6],
+ "cloudy": 0,
+ "lamps": true,
+ "wind": {
+  "angle": 0.5,
+  "strength": 0.1,
+  "speed": 1.2,
+  "scale": 0.12
+ },
+ "sun": [
+  [-0.5, 0.6, 0.55],
+  [-0.86, 0.34, -0.12],
+  [-0.3, 0.3, -0.92]
+ ],
+ "shade": [0, 0]
+}

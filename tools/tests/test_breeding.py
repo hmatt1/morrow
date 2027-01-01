@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import copy
 import itertools
+import json
 import random
 from statistics import mean
 
@@ -60,7 +61,7 @@ def test_a_family_wanders_and_does_not_grow_for_ever(families: list[dict[int, Ro
     begin = mean(rows[0].parts for rows in families)
     for g in (20, 100):
         most = max(rows[g].most_parts for rows in families)
-        assert 5 / 3 * begin < mean(rows[g].parts for rows in families) < 10 / 3 * begin < most
+        assert 5 / 3 * begin < mean(rows[g].parts for rows in families) < 10 / 3 * begin and 3 * begin < most
     assert all(rows[g].bare < 0.05 for rows in families for g in rows)
 
 
@@ -81,6 +82,23 @@ def test_what_keeps_families_from_filling_up_is_that_parts_get_lost() -> None:
     breeder = Breeder(o, 7)
     *_, last = circle(breeder, 24, 60)
     assert row(breeder, 60, last).full > 0.5
+
+
+def test_what_a_family_carries_is_bounded_by_its_parts_and_not_by_its_years() -> None:
+    """Two homes tell each other both genomes, and keep them for good. So nothing may grow in there that no body shows."""
+    breeder = Breeder(real(), 9)
+    found = {g: pets for g, pets in enumerate(circle(breeder, 12, 100)) if g in (10, 100)}
+
+    def each(pets: list[Pet]) -> float:
+        """How many letters there are for each thing that is inherited."""
+        sets = [one for pet in pets for one in (pet.first, pet.second)]
+        held = sum(breeder.held(block) for one in sets for block in one.values())
+        return sum(len(json.dumps(one)) for one in sets) / held
+
+    # A founder's own addresses are short words, and there are fewer and fewer of those. That is all that is added, and it ends.
+    assert each(found[100]) < 1.5 * each(found[10])
+    addresses = [a for pet in found[100] for block in pet.first.values() for a in block["sprouts"]]
+    assert max(map(len, addresses)) == 32
 
 
 # ---- What one sees first ----

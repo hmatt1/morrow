@@ -1,0 +1,178 @@
+{
+ "id": "bones",
+ "name": "Bone desert",
+ "word": {
+  "says": "Rain",
+  "aloud": "Let it rain",
+  "act": "Action_CallTheRain"
+ },
+ "lines": {
+  "": [
+   "counts the ribs. One more than yesterday",
+   "stands where the heart was"
+  ],
+  "Action_Investigate": [
+   "smells rain, four days off"
+  ],
+  "Action_Paddle": [
+   "drinks what the last rain forgot"
+  ],
+  "Action_Sleep": [
+   "sleeps where the heart was"
+  ],
+  "Action_Wander": [
+   "leaves the only tracks there are",
+   "goes from rib to rib"
+  ],
+  "Action_Hop": [
+   "has the whole hall to itself"
+  ],
+  "Action_RunToMeet": [
+   "comes, and its tracks come, too"
+  ],
+  "Action_ComeWhenCalled": [
+   "comes, and its tracks come, too"
+  ],
+  "Action_Hide": [
+   "is a small bone among large ones"
+  ],
+  "WarningSign_Cowering": [
+   "is a small bone among large ones"
+  ],
+  "Action_BatheInRain": [
+   "stands in it. All of it",
+   "has waited for this, it seems"
+  ],
+  "Action_PlayCatch": [
+   "is after the ball"
+  ]
+ },
+ "hours": [
+  {
+   "colors": {
+    "sky": "#8fcbd6",
+    "high": "#aedad8",
+    "mid": "#d2e7d6",
+    "low": "#fbf0d2",
+    "far": "#e9dcd2",
+    "cloud": "#fffaf0",
+    "cloud2": "#b8c0e0",
+    "ground": "#fff0cf",
+    "ground2": "#b3b4de",
+    "flash": "#fffaf0",
+    "root": "#fbdcb4",
+    "root2": "#9f9fd2",
+    "disc": "#fffdf2",
+    "water": "#6cc0c6",
+    "water2": "#e6f6e6",
+    "bone": "#fffdf0",
+    "bone2": "#8f97cc",
+    "haze": "#c3b4ee",
+    "gap": "#5f639f",
+    "petal": "#f5477c",
+    "petal2": "#a82a78",
+    "petalb": "#ffb52e",
+    "petalb2": "#d8653f",
+    "stem": "#4fa37f",
+    "stem2": "#2d6877",
+    "wet": "#e9c6c6",
+    "wet2": "#9189c8",
+    "star": "#fffdf2",
+    "veil": "#b9c4e0"
+   },
+   "numbers": {
+    "dim": 0,
+    "moon": 0
+   }
+  },
+  {
+   "colors": {
+    "sky": "#8f93cc",
+    "high": "#cba3c4",
+    "mid": "#f4ab9c",
+    "low": "#ffe3a8",
+    "far": "#dea3a6",
+    "cloud": "#fff0cc",
+    "cloud2": "#a779ac",
+    "ground": "#ffc894",
+    "ground2": "#8268ac",
+    "flash": "#ffe6b8",
+    "root": "#fbae84",
+    "root2": "#71589f",
+    "disc": "#fff6d4",
+    "water": "#9a86bc",
+    "water2": "#ffe0b4",
+    "bone": "#fff0cf",
+    "bone2": "#7e66a8",
+    "haze": "#d8688f",
+    "gap": "#4c3b7a",
+    "petal": "#f03a6e",
+    "petal2": "#8c2470",
+    "petalb": "#ffae3c",
+    "petalb2": "#c24f5e",
+    "stem": "#7f9a7c",
+    "stem2": "#3f5080",
+    "wet": "#e79387",
+    "wet2": "#674f98",
+    "star": "#fff6d8",
+    "veil": "#cfa6b8"
+   },
+   "numbers": {
+    "dim": 0.42,
+    "moon": 0.3
+   }
+  },
+  {
+   "colors": {
+    "sky": "#10143a",
+    "high": "#161d4a",
+    "mid": "#21305e",
+    "low": "#3c5780",
+    "far": "#2b3c6a",
+    "cloud": "#cfd8ea",
+    "cloud2": "#39497c",
+    "ground": "#7f93c0",
+    "ground2": "#262c60",
+    "flash": "#e8ecf4",
+    "root": "#6b80b2",
+    "root2": "#1f2454",
+    "disc": "#fff3d0",
+    "water": "#1d2c60",
+    "water2": "#d5def0",
+    "bone": "#fffbe9",
+    "bone2": "#8d9fd0",
+    "haze": "#262c60",
+    "gap": "#232a62",
+    "petal": "#ffd0dc",
+    "petal2": "#c0608f",
+    "petalb": "#ffe79a",
+    "petalb2": "#c9924f",
+    "stem": "#4b7f8f",
+    "stem2": "#1f3a62",
+    "wet": "#566aa2",
+    "wet2": "#1a1f4c",
+    "star": "#fff6da",
+    "veil": "#93a6d6"
+   },
+   "numbers": {
+    "dim": 1,
+    "moon": 1
+   }
+  }
+ ],
+ "air": [20, 0.0085, 7],
+ "cloudy": 0,
+ "lamps": true,
+ "wind": {
+  "angle": 0.2,
+  "strength": 0.2,
+  "speed": 2.4,
+  "scale": 0.1
+ },
+ "sun": [
+  [-0.56, 0.6, 0.56],
+  [-0.84, 0.3, 0.42],
+  [0.52, 0.32, -0.8]
+ ],
+ "shade": [0, 0]
+}

@@ -948,6 +948,35 @@ def test_a_yes_lasts_as_long_as_its_visit() -> None:
         play_it(TakesAYesAfterTheVisit)
 
 
+class BelievesWhoeverOffers(Home):
+    """An offer counts as soon as it names the visit."""
+
+    def is_the_guests(self, theirs: Offer) -> bool:
+        return True
+
+
+def test_nobody_makes_an_offer_for_somebody_else() -> None:
+    """B's pet is p1, and it offers one that A's player has never seen. C could do so as well."""
+    for liar in (somebody_elses("b1"), replace(offer("c1"), home="C")):
+        for cls, state in ((Home, "Offered"), (BelievesWhoeverOffers, "Approved")):
+            scene = Scene(cls)
+            visit = scene.visits("A", "B")
+            scene.says("A", "Consent", visit, "a1")
+            list(scene.at("A").on_OfferArrives(replace(liar, visit=visit)))
+            assert scene.at("A").state(visit) == state
+
+
+def test_two_copies_of_one_world_never_pair() -> None:
+    """Their pets aren't related, so nothing else would stand against it."""
+    scene = Scene()
+    scene.living["A"].append(Home("A", "A'", {"p1": "genes of p1"}, scene.truth.copy(), 4))
+    visit = scene.visits("A", "A'")
+    for branch, offer_key in (("A", "a1"), ("A'", "a2")):
+        scene.says(branch, "Consent", visit, offer_key)
+        assert scene.at(branch).state(visit) == "Open" and not scene.at(branch).places
+    assert scene.on_the_way == []
+
+
 # ---- The page ----
 
 
@@ -964,6 +993,11 @@ def offer(key: str, kin: bool = False, visit: str = "v") -> Offer:
     """One of B's."""
     ancestry = Known("p1", ("p2", "x")) if kin else Known("p1", ())
     return Offer(key, "B", visit, "p1", "genes of p1", (("p1", ancestry),))
+
+
+def somebody_elses(key: str) -> Offer:
+    """One that B makes for a pet that isn't on this visit."""
+    return replace(offer(key), parent="p0", lineages=(("p0", Known("p0", ())),))
 
 
 def pairing(home: Home, ours: str, theirs: Offer) -> Pairing:
@@ -1009,14 +1043,17 @@ def claims(home: Home, full: bool = False) -> list[Message]:
 
 # What each row of the page does to a home, and in which states that can be at all. What comes before it, a line sets up first.
 EVERYWHERE, OPEN, OFFERED, FINAL, SINCE_OFFERED, SINCE_APPROVED = STATES, ["Open"], ["Offered"], ["Final"], STATES[1:], STATES[2:]
+OURSELVES = "- but the guest is from another copy of our own world"
 ROWS = {
     "`Consent`: the player says yes": (EVERYWHERE, lambda h: says_yes(h)),
     "- and their offer is here": (OPEN, lambda h: says_yes(h, theirs=True)),
     "- and their offer is here, but the two may be kin": (OPEN, lambda h: says_yes(h, theirs=True, kin=True)),
     "- but our pet won't, or there is no room": (OPEN, lambda h: says_yes(h, full=True)),
+    OURSELVES: (OPEN, lambda h: says_yes(h)),
     "`OfferArrives`: another offer of theirs": (EVERYWHERE, lambda h: list(h.on_OfferArrives(offer("b2")))),
     "- but the two may be kin": (EVERYWHERE, lambda h: list(h.on_OfferArrives(offer("b2", kin=True)))),
     "- that is in something we approved": (SINCE_APPROVED, lambda h: list(h.on_OfferArrives(offer("b1")))),
+    "- that isn't the guest's own": (EVERYWHERE, lambda h: list(h.on_OfferArrives(somebody_elses("b2")))),
     "`ApprovalArrives`: their yes to what we approved": (
         SINCE_APPROVED,
         lambda h: list(h.on_ApprovalArrives(h.pairings["b1+a1"], None, None)),
@@ -1025,6 +1062,10 @@ ROWS = {
     "- to our open offer, but the two may be kin": (
         OFFERED,
         lambda h: list(h.on_ApprovalArrives(pairing(h, "a1", offer("b1", kin=True)), Seal("B", None), None)),
+    ),
+    "- to our open offer, with one that isn't the guest's own": (
+        OFFERED,
+        lambda h: list(h.on_ApprovalArrives(pairing(h, "a1", somebody_elses("b1")), Seal("B", None), None)),
     ),
     "- to either of these, but not letter for letter": (
         SINCE_OFFERED,
@@ -1040,7 +1081,7 @@ ROWS = {
     "- and its place was given back": (FINAL, lambda h: claims(h)),
     "- and its place was given back, and there is no room": (FINAL, lambda h: claims(h, full=True)),
     "- but the player had given it up": (FINAL, lambda h: claims(h)),
-    "`Meet`: another visit of that home begins": (EVERYWHERE, lambda h: list(h.on_Meet(meet(h.run)))),
+    "`Meet`: another visit from that world begins": (EVERYWHERE, lambda h: list(h.on_Meet(meet(h.run)))),
     "- with another run of our app, or another copy": (EVERYWHERE, lambda h: list(h.on_Meet(meet(0)))),
 }
 
@@ -1085,6 +1126,8 @@ def test_every_cell_of_the_table_is_what_the_model_does() -> None:
                 list(home.on_OfferArrives(offer("b1")))
             if name in NOTED:
                 home.drop("a1", NOTED[name])
+            if name == OURSELVES:
+                home.visits["v"] = replace(home.visits["v"], friend="A")
             before = home.copy()
             sent = happens(home)
             assert told(before, home, sent) == cell, (name, state)

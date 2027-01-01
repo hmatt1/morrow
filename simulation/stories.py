@@ -88,10 +88,10 @@ class Telling:
             "seed": self.seed,
             "createdAt": t["Origin"][WORLD]["createdAt"] or SPRING,
             "worldKey": t["Origin"][WORLD]["worldKey"] or "story",
-            "secret": "story",
+            "secret": t["Origin"][WORLD]["secret"] or "story",
             "rulesVersion": t["Origin"][WORLD]["rulesVersion"] or 1,
         }
-        t["Branch"][WORLD] = {"branch": t["Branch"][WORLD]["branch"] or "1", "run": "1"}
+        t["Branch"][WORLD] = {"branch": t["Branch"][WORLD]["branch"] or "1", "run": t["Branch"][WORLD]["run"] or self.its_run()}
         # A happening has who takes part in it, also when that is nobody.
         t["HappeningsUnderWay"][WORLD] = {serial: {"participants": {}, **one} for serial, one in t["HappeningsUnderWay"][WORLD].items()}
         serials = [len(self.told), *serials_in(world)]
@@ -112,6 +112,10 @@ class Telling:
         life.step(began)  # the first half of its last boundary is finished as it begins
         life.watchers.append(self.watch)
         return life
+
+    def its_run(self) -> str:
+        """The run of the app that its visits are with. Nobody else asks for it."""
+        return next((one["payload"]["ourRun"] for one in self.story.get("inputs") or () if "introduces" in one["payload"]), "1")
 
     def put(self, world: World, eid: int, e: dict[str, Any]) -> None:
         for prop, value in e.items():
@@ -240,7 +244,9 @@ class Telling:
             self.ahead(second)
             together.sort(key=lambda one: (one["sequence"], one["inputId"]))
             expected = self.name_newcomers(together, arrivals)
-            finds = [arrivals[one["inputId"]] for one in together if "founds" in one["payload"] and one["inputId"] in arrivals]
+            finds = [
+                arrivals[one["inputId"]] for one in together if one["inputId"] in arrivals and {"founds", "claimsChild"} & {*one["payload"]}
+            ]
             there = set(self.life.world.ids("Creature"))
             for one in together:
                 self.life.ask(self.named(one["payload"]), second, one["sequence"], one["inputId"])
@@ -249,9 +255,13 @@ class Telling:
                 wrong = [eid for eid, sort in expected.items() if self.life.world.classes.get(eid) != sort]
                 if wrong:
                     raise AssertionError(f"{self.story['@id']}: whoever came at second {second} got other ids than expected")
-            for name in finds:  # where the egg lies is drawn, and so nobody can know its id before it is there
+            for name in finds:  # where an egg lies is drawn, or others came before it: nobody can know its id before it is there
                 self.ahead(second + 1)
                 self.ids[name] = next(iter(set(self.life.world.ids("Creature")) - there), -1)
+            for one in together:
+                if "introduces" in one["payload"] and one["inputId"] in arrivals:
+                    self.ahead(second + 1)
+                    self.ids[arrivals[one["inputId"]]] = self.guest_of(one["payload"]["visitKey"])
         if self.twin:
             return {}
         return {
@@ -271,6 +281,9 @@ class Telling:
             action = self.named(one["payload"]).get("action")
             serial += bool(sort) or bool(action and self.book[action]["emergency"])
         return expected
+
+    def guest_of(self, visit: str) -> int | None:
+        return (self.life.world.t["Visits"][WORLD]["visits"].get(visit) or NOTHING).get("guest")
 
     def ahead(self, until: int) -> None:
         """Goes on however long nobody has asked for anything: a story's silence isn't a clock that is wrong."""
@@ -385,6 +398,9 @@ class Telling:
             return sum(self.holds(one, seen) for one in claim["exactlyOneOf"]) == 1
         if "takesPlace" in claim:
             return self.took_place(self.named(claim))
+        if "recognized" in claim:
+            meets = next(one["payload"] for one in self.inputs() if one["inputId"] == claim["broughtBy"])
+            return self.named(claim["recognized"]) == self.guest_of(meets["visitKey"]) is not None
         if "dies" in claim:
             died = self.life.world.t["Death"][self.named(claim["dies"])]
             return died is not None and died["second"] <= claim["bySecond"]

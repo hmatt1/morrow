@@ -1,5 +1,5 @@
-"""Receiving: what is asked of a world from outside (sections 5, 6, 8 and 11). What a player asks for is built, and no message of
-another phone."""
+"""Receiving: what is asked of a world from outside (sections 5, 6, 8 and 11). What comes from a friend's world is in friends.py
+and visiting.py."""
 
 from __future__ import annotations
 
@@ -9,10 +9,11 @@ from typing import Any
 from .feeling import begin_thing
 from .numbers import HOUR
 from .rules import Look, Rules, seconds_in
+from .visiting import Visiting, waits
 from .world import NOTHING, WORLD, Handle, World
 
 
-class Receiving:
+class Receiving(Visiting):
     def __init__(self, h: Handle, rules: Rules, second: int) -> None:
         self.h, self.t, self.rules, self.book, self.second = h, h.t, rules, rules.book, second
 
@@ -23,7 +24,10 @@ class Receiving:
         pending = self.h.singleton("PendingInputs")
         inputs, before = dict(pending["pendingInputs"]), pending["refusesBefore"]
         due = [one for one in inputs.values() if one.get("appliedSecond") is None and one["second"] <= self.second]
-        for one in sorted(due, key=lambda one: (one["second"], one["sequence"], one["inputId"])):
+        due.sort(key=lambda one: (one["second"], one["sequence"], one["inputId"]))
+        # Always the first that can be. So as a visit begins, all that waited for it comes before anything else.
+        while (one := next((one for one in due if not waits(one["payload"], self.visits())), None)) is not None:
+            due.remove(one)
             if before is not None and one["second"] < before:
                 del inputs[one["inputId"]]
                 continue
@@ -34,7 +38,7 @@ class Receiving:
         if old:
             inputs = {key: one for key, one in inputs.items() if key not in old}
             before = max(before or 0, oldest)
-        if due or old:
+        if old or inputs != pending["pendingInputs"]:
             self.h.write("PendingInputs", WORLD, {"pendingInputs": inputs, "refusesBefore": before})
 
     def apply(self, payload: dict[str, Any]) -> None:
@@ -283,14 +287,14 @@ class Receiving:
 
 
 def waiting_inputs(world: World, rules: Rules) -> tuple[list[int], int]:
-    """When each input that hasn't been applied yet is to be, and from when on there is one to forget. Worked out again only when there are
-    other inputs than before."""
-    inputs, kept = world.t["PendingInputs"][WORLD]["pendingInputs"], world.notes.get("inputs")
-    if kept is None or kept[0] is not inputs:
-        waiting = [one["second"] for one in inputs.values() if one.get("appliedSecond") is None]
+    """When each input that hasn't been applied yet is to be, and from when on there is one to forget. What is told of a visit that hasn't
+    begun here isn't due at any second. Worked out again only when there are other inputs or visits than before."""
+    inputs, visits, kept = world.t["PendingInputs"][WORLD]["pendingInputs"], world.t["Visits"][WORLD]["visits"], world.notes.get("inputs")
+    if kept is None or kept[0] is not inputs or kept[1] is not visits:
+        waiting = [one["second"] for one in inputs.values() if one.get("appliedSecond") is None and not waits(one["payload"], visits)]
         oldest = min((one.get("appliedSecond") or one["second"] for one in inputs.values()), default=2**62)
-        kept = world.notes["inputs"] = inputs, (waiting, oldest + math.floor(rules.world["inputsKeptHours"] * HOUR) + 1)
-    return kept[1]
+        kept = world.notes["inputs"] = inputs, visits, (waiting, oldest + math.floor(rules.world["inputsKeptHours"] * HOUR) + 1)
+    return kept[2]
 
 
 def receiving(h: Handle, rules: Rules, second: int) -> None:

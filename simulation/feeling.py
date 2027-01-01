@@ -146,10 +146,10 @@ class Surrounding:
             return [(hatched["localDay"], None)] if hatched["hatchedSecond"] is not None else []
         found = []
         for whom, two in sorted(self.t["Relations"][who].items()):
-            died = self.t["Death"].get(whom)
+            died = self.t["Death"].get(whom) or self.t["Passing"].get(whom)  # the day on which that was heard
             if what == "Met":
                 found.append((two["localDay"], whom))
-            elif died is not None:
+            elif died is not None and died["localDay"] is not None:
                 found.append((died["localDay"], whom))
         return found
 
@@ -222,6 +222,8 @@ class Surrounding:
                 doing += [one for _, one in sorted(t["Emergencies"][agent].items())]
             for activity in doing:
                 self.from_activity(agent, activity, living)
+        if h.singleton("Visits")["playing"]:
+            self.from_visit(h.singleton("Visits")["playing"])
         filled = {thing for walls in inside.values() for thing in walls}
         for thing in things:
             kind = self.book[t["ThingKind"][thing]]
@@ -323,6 +325,22 @@ class Surrounding:
             for who, seen in receivers(emission["to"], roles, living[at]):
                 if self.h.world.classes[who] in ("Creature", "Thing", "Place"):
                     self.reach(who, emission["signal"], level, activity["serial"], e["@name"], seen, dims)
+
+    def from_visit(self, playing: dict[str, Any]) -> None:
+        """What two do on a visit gives our pet what its role gets, and a thing of ours what the Thing gets. The guest and a friend's thing
+        get theirs at home, and nobody else here notices anything (section 12)."""
+        e, roles = self.book[playing["action"]], playing["participants"]
+        pet = next(roles[role] for role in ("doer", "other") if self.h.world.classes[roles[role]] == "Creature")
+        if self.t["Death"][pet] is not None:
+            return
+        roles = {**roles, "place": self.h.place_of(pet)}
+        for emission in e["emits"]:
+            if emission["afterSeconds"] is not None or emission["to"] not in ("Doer", "Other", "Thing"):
+                continue
+            level = given(self.look, self.rules, emission, roles["doer"], roles, playing.get("howWell"))
+            for who, seen in receivers(emission["to"], roles, []) if level is not None else ():
+                if who == pet or who in self.h.world.alive("Thing"):
+                    self.reach(who, emission["signal"], level, playing["serial"], e["@name"], seen, self.rules.used_in(emission))
 
     def from_thing(
         self, thing: int, kind: Entry, living: dict[int, list[int]], there: dict[int, list[int]], inside: dict[int, list[int]]

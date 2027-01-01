@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""The icon: what one sees first of Pip in Wind country, a tail and two ears over the grass.
+"""The icon: Pip has come up out of the grass of Wind country, a tail, two ears like sickles, and somebody who looks at you.
+The owner has chosen it; it changes only when they ask for that.
 
     python tools/ios/icon.py        needs Pillow; writes the three pictures of app/Morrow/Assets.xcassets
 
@@ -95,60 +96,128 @@ def along(points, widths, side=(-1, 1)):
     return left + right[::-1]
 
 
+DAY |= {"eye": "#1b1033", "light": "#fffaf0", "blush": "#ff9d8a"}
+NIGHT |= {"eye": "#0d0a1c", "light": "#fff6dc", "blush": "#c9707f", "cream2": "#b9b492"}
+GRAY |= {"eye": "#0a0a0a", "light": "#ffffff", "blush": "#d0d0d0", "cloud": "#565656"}
+
+X, Y, R = 0.675, 0.7, 0.185
+
+
 def icon(c):
     im = Image.new("RGB", (N, N), c["sky"])
     d = ImageDraw.Draw(im)
 
-    def shape(points, color):
-        d.polygon([(x * N, y * N) for x, y in points], fill=color)
+    def shape(p, col):
+        d.polygon([(x * N, y * N) for x, y in p], fill=c[col])
 
-    def disc(x, y, r, color):
-        d.ellipse([(x - r) * N, (y - r) * N, (x + r) * N, (y + r) * N], fill=color)
+    def H(u, v):
+        return (X + u * R, Y + v * R)  # on the head, in its radius
 
-    # Sky in bands with a slow wave in their edges, a sun, and one hill.
+    def oval(u, v, ru, rv, col, turn=0.0):
+        a, b = math.sin(turn), math.cos(turn)
+        k = [(math.cos(i / 120 * math.tau) * ru, math.sin(i / 120 * math.tau) * rv) for i in range(120)]
+        shape([H(u + p * b - q * a, v + p * a + q * b) for p, q in k], col)
+
     for y, name in ((0.3, "mid"), (0.52, "low")):
-        shape([(0, 1), *((i / 60, y + 0.016 * math.sin(i / 11 + y * 9)) for i in range(61)), (1, 1)], c[name])
-    disc(0.755, 0.245, 0.118, c["cloud"])
-    shape([(0, 1), *((i / 60, 0.66 - 0.05 * math.sin(i / 60 * 3.6 + 0.5)) for i in range(61)), (1, 1)], c["hill"])
+        shape([(0, 1), *((i / 60, y + 0.016 * math.sin(i / 11 + y * 9)) for i in range(61)), (1, 1)], name)
+    sx, sy, sr = 0.775, 0.175, 0.095
+    d.ellipse([(sx - sr) * N, (sy - sr) * N, (sx + sr) * N, (sy + sr) * N], fill=c["cloud"])
+    shape([(0, 1), *((i / 60, 0.66 - 0.05 * math.sin(i / 60 * 3.6 + 0.5)) for i in range(61)), (1, 1)], "hill")
     chance = random.Random(4)
 
-    def grass(n, y, high, color, lean=0.1):
+    def blade(x, y, h, b, w, col):
+        shape(
+            [
+                (x - w, y + 0.06),
+                (x + b * 0.35 - w * 0.7, y - h * 0.55),
+                (x + b, y - h),
+                (x + b * 0.35 + w * 0.7, y - h * 0.55),
+                (x + w, y + 0.06),
+            ],
+            col,
+        )
+
+    def grass(n, y, high, col, free=None):
         for i in range(n):
             x, h = (i + chance.random()) / n * 1.2 - 0.12, high * chance.uniform(0.6, 1.15)
-            b, w = lean * chance.uniform(0.4, 1.5), 0.0125 * chance.uniform(0.8, 1.3)
-            shape(
-                [
-                    (x - w, y + 0.06),
-                    (x + b * 0.35 - w * 0.7, y - h * 0.55),
-                    (x + b, y - h),
-                    (x + b * 0.35 + w * 0.7, y - h * 0.55),
-                    (x + w, y + 0.06),
-                ],
-                color,
-            )
+            b, w = 0.1 * chance.uniform(0.4, 1.5), 0.0125 * chance.uniform(0.8, 1.3)
+            if free and free[0] < x + b and x < free[1]:
+                continue
+            blade(x, y, h, b, w, col)
 
-    shape([(0, 1), (0, 0.76), (0.5, 0.73), (1, 0.75), (1, 1)], c["back"])
-    grass(60, 0.78, 0.13, c["back"])
-    # The tail: one large shape that ends in five points, its tip in cream.
-    line, wide = [(0.47, 0.95), (0.31, 0.77), (0.24, 0.55), (0.3, 0.33)], [0.04, 0.15, 0.15]
-    shape(along(line, wide), c["red"])
-    shape(along(line, wide, (0.3, 1)), c["red2"])
+    shape([(0, 1), (0, 0.76), (0.5, 0.73), (1, 0.75), (1, 1)], "back")
+    grass(60, 0.78, 0.13, "back")
+
+    # The tail, as the owner likes it.
+    def T(p):
+        return [((x - 0.3) * 0.97 + 0.245, (y - 0.6) * 0.97 + 0.6) for x, y in p]
+
+    line, wide = T([(0.4, 0.87), (0.31, 0.77), (0.24, 0.55), (0.3, 0.33)]), [0.09, 0.1455, 0.1455]
+    shape(along(line, wide), "red")
+    shape(along(line, wide, (0.3, 1)), "red2")
     edge = [(0.118, 0.44), (0.2, 0.505), (0.243, 0.425), (0.29, 0.52), (0.345, 0.425), (0.395, 0.49), (0.447, 0.385)]
-    tips = [(0.47, 0.25), (0.412, 0.262), (0.418, 0.135), (0.345, 0.2), (0.3, 0.083), (0.262, 0.2), (0.17, 0.145)]
-    tips += [(0.178, 0.262), (0.09, 0.29)]
-    shape(edge + tips, c["cream"])
-    shape([(0.345, 0.425), (0.395, 0.49), (0.447, 0.385), (0.47, 0.25), (0.412, 0.262), (0.418, 0.135), (0.372, 0.3)], c["cream2"])
-    # The ears, curved like horns, and a little of the head.
-    left, right = (
-        [(0.665, 0.72), (0.625, 0.56), (0.53, 0.475), (0.445, 0.515)],
-        [(0.755, 0.72), (0.79, 0.555), (0.875, 0.475), (0.955, 0.53)],
-    )
-    for line in (left, right):
-        shape(along(line, [0.032, 0.044, 0.036, 0.002]), c["red"])
-        shape(along(line, [0.032, 0.044, 0.036, 0.002], (0.25, 1) if line is right else (-1, -0.25)), c["red2"])
-    disc(0.71, 0.79, 0.112, c["cream"])
-    grass(46, 0.9, 0.17, c["root"])
-    grass(40, 1.0, 0.24, c["grass"])
+    tips = [
+        (0.47, 0.25),
+        (0.412, 0.262),
+        (0.418, 0.135),
+        (0.345, 0.2),
+        (0.3, 0.083),
+        (0.262, 0.2),
+        (0.17, 0.145),
+        (0.178, 0.262),
+        (0.09, 0.29),
+    ]
+    shape(T(edge + tips), "cream")
+    shape(T([(0.345, 0.425), (0.395, 0.49), (0.447, 0.385), (0.47, 0.25), (0.412, 0.262), (0.418, 0.135), (0.372, 0.3)]), "cream2")
+    grass(46, 0.9, 0.17, "root")
+    # The back, one sweep from the tail to behind the cheek, and a cream edge of belly under it.
+    top = curve([(0.27, 0.86), (0.33, 0.775), (0.42, 0.722), (0.52, 0.735), (0.62, 0.79)], 30)
+    shape([*top, (0.62, 0.885), (0.45, 0.868), (0.33, 0.885)], "cream2")
+    shape([*top, (0.62, 0.845), *curve([(0.56, 0.835), (0.46, 0.815), (0.36, 0.845), (0.28, 0.9)], 20)], "red")
+
+    # The ears: long, all red, bent like sickles, dark on the side away from the sky.
+    def ear(outer, inner, middle):
+        a, b, m = (curve([H(*q) for q in line], 40) for line in (outer, inner, middle))
+        shape(a + b[::-1], "red")
+        shape(m + b[::-1], "red2")
+
+    for k in (-1, 1):
+        ear(
+            [(k * 0.2, -0.8), (k * 0.36, -1.42), (k * 0.78, -1.92), (k * 1.22, -1.9), (k * 1.5, -1.5)],
+            [(k * 0.7, -0.62), (k * 0.84, -1.16), (k * 1.08, -1.5), (k * 1.5, -1.5)],
+            [(k * 0.5, -0.7), (k * 0.66, -1.3), (k * 0.98, -1.66), (k * 1.26, -1.64), (k * 1.5, -1.5)],
+        )
+    # The head, in two tones, and the red of the forehead that runs under both ears.
+    oval(0, 0, 1.04, 0.96, "cream")
+    rim = [H(math.cos(t) * 1.04, math.sin(t) * 0.96) for t in [math.radians(a) for a in range(-62, 62, 2)]]
+    inner = curve([H(0.3, -0.5), H(0.62, -0.42), H(0.86, -0.12), H(0.84, 0.26), H(0.56, 0.72), H(0.49, 0.84)], 16)
+    shape([H(0.3, -0.5), H(0.42, -0.88), *rim, *inner[::-1]], "cream2")
+    brow = [H(math.cos(t) * 1.04, math.sin(t) * 0.96) for t in [math.radians(a) for a in range(-136, -43, 2)]]
+    shape([H(-0.72, -0.72), *brow, H(0.72, -0.72), H(0.34, -0.47), H(0.16, -0.66), H(0, -0.34), H(-0.16, -0.66), H(-0.34, -0.47)], "red")
+    for side in (-1, 1):
+        u, v = side * 0.49, 0.08
+        oval(u, v, 0.24, 0.305, "eye", side * 0.1)
+        oval(u - 0.075, v - 0.125, 0.082, 0.098, "light")
+        oval(u + 0.085, v + 0.14, 0.048, 0.05, "light")
+        oval(side * 0.74, 0.44, 0.125, 0.07, "blush")
+    oval(0, 0.37, 0.092, 0.066, "eye")
+    # It sits in the grass: a few blades cross the chin, and none the face.
+    chance = random.Random(11)
+
+    def front(n, y, high, col):
+        for i in range(n):
+            x, h = (i + chance.random()) / n * 1.2 - 0.12, high * chance.uniform(0.65, 1.15)
+            b, w = 0.1 * chance.uniform(0.4, 1.5), 0.0135 * chance.uniform(0.85, 1.35)
+            tip = x + b * 0.8
+            if 0.5 < tip < 0.85:
+                u = (tip - 0.675) / 0.19
+                h = min(h, y - (0.878 - 0.05 * u * u - 0.012 * chance.random()))
+            blade(x, y, h, b, w, col)
+
+    front(44, 0.94, 0.19, "root")
+    front(40, 1.0, 0.24, "grass")
+    for x, h, b, w in ((0.565, 0.165, 0.05, 0.016), (0.745, 0.175, 0.045, 0.016), (0.8, 0.19, 0.06, 0.015)):
+        blade(x, 1.0, h, b, w, "grass")
     return im.resize((SIZE, SIZE), Image.LANCZOS)
 
 

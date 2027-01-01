@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from .acting import too_old
+from .acting import comes_to, too_old
 from .numbers import DAY, HOUR, MINUTE, exp2
 from .rules import Dimension, Look, Roles, Rules, date_of, local_day
 from .world import Handle
@@ -21,7 +21,10 @@ class Learning:
         self.temper = self.book[self.book[self.t["CreatureKind"][self.me]]["temper"]]
         self.exposures: list[dict[str, Any]] = self.t["Exposures"][self.me]
         self.here = h.place_of(self.me)
-        self.doing = self.t["CurrentActivity"][self.me]
+        visits = h.singleton("Visits")
+        playing = visits["playing"]
+        self.doing = playing if playing and playing["participants"]["doer"] == self.me else self.t["CurrentActivity"][self.me]
+        self.guests = [v for v in visits["visits"].values() if v["ourPet"] == self.me and v.get("endedSecond") is None]
         self.notices = 1.0 - (self.book[self.doing["action"]]["dullsNoticing"] if self.doing else 0.0)
         self.others = [c for c in h.world.alive("Creature") if c != self.me and h.place_of(c) == self.here] if self.notices > 0.0 else []
 
@@ -52,6 +55,16 @@ class Learning:
                 break
             found.append(one)
         return found
+
+    def what_reached(self, other: int) -> list[dict[str, Any]]:
+        """What another one here was given, as far as anybody could notice it. Nobody does of a visit that isn't theirs (section 12)."""
+        given, elsewhere = self.t["Exposures"][other], self.h.world.ids("Outsider")
+        return [one for one in given if not self.was_on_a_visit(one)] if elsewhere else given
+
+    def was_on_a_visit(self, exposure: dict[str, Any]) -> bool:
+        roles, classes = exposure["participants"], self.h.world.classes
+        with_a_guest = any(classes.get(roles.get(role)) == "Outsider" for role in ("doer", "other"))
+        return with_a_guest and self.book[exposure["emitter"]]["@class"] == "ActionDefinition"
 
     # ---- Small things ----
 
@@ -111,6 +124,8 @@ class Learning:
                 seen[None, who] = {"seenSomeone": who, "seenIn": here, "lastSecond": self.end}
             elif last is not None and last["lastSecond"] == self.start and last["seenIn"] != at:
                 seen[None, who] = {**last, "seenIn": at}  # it has just gone, and was seen to
+        for visit in self.guests:
+            seen[None, visit["guest"]] = {"seenSomeone": visit["guest"], "seenIn": visit["happensIn"], "lastSecond": self.end}
         if seen != before:
             self.h.write("Sightings", self.me, seen)
 
@@ -134,7 +149,7 @@ class Learning:
                 if not self.goes_on_after(one):
                     meet(one["participants"], one["emitter"], 1.0)
         for other in self.others:
-            for one in self.t["Exposures"][other]:
+            for one in self.what_reached(other):
                 if self.book[one["emitter"]]["@class"] == "ActionDefinition" and one["participants"].get("doer") == other:
                     meet(one["participants"], one["emitter"], self.temper["watchedKnownShare"])
         known = dict(self.t["Familiarity"][self.me])
@@ -239,15 +254,17 @@ class Learning:
             return
         for other in self.others:
             pushes = [push for push in self.now["PushEffects"][other] if push["state"] == d.state and push["source"] is not None]
+            given = self.what_reached(other)
+            pushes = [push for push in pushes if any(self.is_of(push, one) for one in given)]
             if not pushes:
                 continue
             went = (self.now["StateLevels"][other].get(d.state) or 0.0) - (self.t["StateLevels"][other].get(d.state) or 0.0)
             pushes = [push for push in pushes if went * push["amount"] > 0.0]
             for push in pushes:
-                roles = next(one["participants"] for one in self.t["Exposures"][other] if self.is_of(push, one))
+                roles = next(one["participants"] for one in given if self.is_of(push, one))
                 share = quick * d.watching * self.look.product(d.watched, self.me, roles) * self.notices
                 if share:
-                    self.credit(d, other, [push], self.t["Exposures"][other], self.t["Traces"][other], share, "Watched")
+                    self.credit(d, other, [push], given, self.t["Traces"][other], share, "Watched")
 
     def is_of(self, push: dict[str, Any], exposure: dict[str, Any]) -> bool:
         return exposure["source"] == push["source"] and exposure["signal"] == self.book[push["influence"]]["cause"]
@@ -404,7 +421,7 @@ class Learning:
             if one["source"] in under_way:
                 happening = under_way[one["source"]]
                 found[one["source"]] = (one["emitter"], one["participants"], happening["startSecond"], happening.get("happensIn"))
-        sources = [(self.me, self.exposures)] + [(c, self.t["Exposures"][c]) for c in self.others]
+        sources = [(self.me, self.exposures)] + [(c, self.what_reached(c)) for c in self.others]
         for _, exposures in sources:
             for one in exposures:
                 if one["source"] not in found and self.book[one["emitter"]]["@class"] == "ActionDefinition" and not self.goes_on_after(one):
@@ -478,29 +495,45 @@ class Learning:
             if bond and one["outcome"] == "Completed" and self.me in (one["participants"]["doer"], one["participants"]["other"]):
                 other = one["participants"]["other"] if one["participants"]["doer"] == self.me else one["participants"]["doer"]
                 turned.append((bond, other))
+        # With somebody from elsewhere a bond comes to the turn that both homes agreed on, if that is news here.
+        elsewhere = {(bond, other) for bond, other in turned if self.h.world.classes[other] == "Outsider"}
+        agreed = sorted((self.agreed_on(bond, other), other) for bond, other in elsewhere)
+        agreed = [(turns, who) for turns, who in agreed if turns > ((relations.get(who) or {}).get("bondTurns") or 0)]
+        turned = [one for one in turned if one not in elsewhere]
+        begun = {other for bond, other in turned if bond == "Begins"} | {who for turns, who in agreed if turns % 2}
         after = dict(relations)
-        for who in sorted({*had, *(other for bond, other in turned if bond == "Begins")}):
+        for who in sorted({*had, *begun}):
             two = after.get(who) or {"withWhom": who, "metSecond": self.end, "localDay": self.today(), "apartSecond": self.end}
             made_up = int(had.get(who, 0.0) * self.seconds / MINUTE * HOUR + 0.5)  # a whole number of seconds. FINDINGS:rounding
             after[who] = {**two, "togetherSecond": self.end, "apartSecond": min(self.end, two["apartSecond"] + made_up)}
         for bond, who in turned:
-            two = after[who]
-            turns, bonds = two.get("bondTurns") or 0, list(two.get("bonds") or ())
-            if bond == "Begins" and not turns % 2:
-                bonds.append({"startSecond": self.start})
-            elif bond == "Ends" and turns % 2:
-                bonds[-1] = {**bonds[-1], "endedSecond": self.start}
-            else:
-                continue
-            after[who] = {**two, "bonds": bonds, "bondTurns": turns + 1}
+            turns = after[who].get("bondTurns") or 0
+            if (bond == "Begins") != bool(turns % 2):
+                after[who] = comes_to(after[who], turns + 1, self.start)
+        for turns, who in agreed:
+            first = {"withWhom": who, "localDay": self.today(), **dict.fromkeys(("metSecond", "togetherSecond", "apartSecond"), self.end)}
+            after[who] = comes_to(after.get(who) or first, turns, self.start)
         for who, two in list(after.items()):
             # Two who have had no company of each other for long are no partners any more.
             if (two.get("bondTurns") or 0) % 2 and self.end - two["togetherSecond"] >= self.rules.world["bondsKeptDays"] * DAY:
-                if self.t["Death"].get(who) is None:
-                    bonds = [*two["bonds"][:-1], {**two["bonds"][-1], "endedSecond": self.end}]
-                    after[who] = {**two, "bonds": bonds, "bondTurns": two["bondTurns"] + 1}
+                if not self.look.has_died(who):
+                    after[who] = comes_to(two, two["bondTurns"] + 1, self.end)
         if after != relations:
             self.h.write("Relations", self.me, dict(sorted(after.items())))
+
+    def agreed_on(self, bond: str, guest: int) -> int:
+        """To which turn of theirs two have come by what they did on their visits so far."""
+        visits, found = self.h.singleton("Visits"), 0
+        now = visits["playing"] or {}
+        for visit in visits["visits"].values():
+            if visit["guest"] != guest or visit["ourPet"] != self.me:
+                continue
+            for one in visit["events"]:
+                over = one["eventNumber"] <= visit["eventsPlayed"]
+                over = over and (visit["visitKey"], one["eventNumber"]) != (now.get("visitKey"), now.get("eventNumber"))
+                if over and one["outcome"] == "Completed" and self.book[one["played"]]["bond"] == bond:
+                    found = max(found, one.get("bondTurns") or 0)
+        return found
 
     def today(self) -> str:
         return date_of(local_day(self.h.singleton("Origin"), self.h.singleton("Clock")["localOffset"], self.end)).isoformat()

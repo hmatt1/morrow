@@ -1,0 +1,3 @@
+# Swift 6.4 on Windows puts what belongs into its resource bundles here as well
+/*.json
+/Info.plist
