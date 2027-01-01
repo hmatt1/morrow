@@ -4,7 +4,7 @@ public enum Json: Sendable, Equatable {
     case null, bool(Bool), number(Double), text(String), list([Json]), object([String: Json])
 
     /// A record. What is missing is left out.
-    static func record(_ fields: KeyValuePairs<String, Json?>) -> Json {
+    public static func record(_ fields: KeyValuePairs<String, Json?>) -> Json {
         var found: [String: Json] = [:]
         for (name, value) in fields { if let value { found[name] = value } }
         return .object(found)
@@ -258,12 +258,12 @@ extension Telling {
 }
 
 extension Json {
-    subscript(_ name: String) -> Json? { if case .object(let fields) = self { fields[name] } else { nil } }
-    var asText: String? { if case .text(let text) = self { text } else { nil } }
-    var asNumber: Double? { if case .number(let x) = self { x } else { nil } }
+    public subscript(_ name: String) -> Json? { if case .object(let fields) = self { fields[name] } else { nil } }
+    public var asText: String? { if case .text(let text) = self { text } else { nil } }
+    public var asNumber: Double? { if case .number(let x) = self { x } else { nil } }
     var asWhole: Int? { asNumber.flatMap { Int(exactly: $0) } }
-    var asBool: Bool? { if case .bool(let yes) = self { yes } else { nil } }
-    var asList: [Json]? { if case .list(let list) = self { list } else { nil } }
+    public var asBool: Bool? { if case .bool(let yes) = self { yes } else { nil } }
+    public var asList: [Json]? { if case .list(let list) = self { list } else { nil } }
 
     func text(_ name: String) throws(Malformed) -> String { try must(self[name]?.asText, name) }
     func number(_ name: String) throws(Malformed) -> Double { try must(self[name]?.asNumber, name) }

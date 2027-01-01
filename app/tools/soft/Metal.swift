@@ -25,6 +25,7 @@ public struct MTLOrigin: Sendable { public var x, y, z: Int }
 public struct MTLSize: Sendable { public var width, height, depth: Int }
 public struct MTLRegion: Sendable { public var origin: MTLOrigin, size: MTLSize }
 public struct MTLClearColor: Sendable { public var red, green, blue, alpha: Double; public init(red: Double, green: Double, blue: Double, alpha: Double) { self.red = red; self.green = green; self.blue = blue; self.alpha = alpha } }
+public func MTLClearColorMake(_ r: Double, _ g: Double, _ b: Double, _ a: Double) -> MTLClearColor { MTLClearColor(red: r, green: g, blue: b, alpha: a) }
 public func MTLOriginMake(_ x: Int, _ y: Int, _ z: Int) -> MTLOrigin { MTLOrigin(x: x, y: y, z: z) }
 public func MTLSizeMake(_ w: Int, _ h: Int, _ d: Int) -> MTLSize { MTLSize(width: w, height: h, depth: d) }
 public func MTLRegionMake2D(_ x: Int, _ y: Int, _ w: Int, _ h: Int) -> MTLRegion { MTLRegion(origin: MTLOriginMake(x, y, 0), size: MTLSizeMake(w, h, 1)) }

@@ -1,6 +1,7 @@
 # The iPhone app in app/. Only runs when started by hand.
 #   gh workflow run ios.yml --ref app                    tests the core, builds the app, starts it in the simulator, takes pictures
 #   gh workflow run ios.yml --ref app -f upload=true     builds it for the iPhone and sends it to TestFlight
+#   gh workflow run ios.yml --ref app -f meet=true       the first, and then two simulators find each other, and there is an egg in each
 # GitHub only offers to start a workflow that is on the main branch as well. What it is called and who signs it: app/App.xcconfig.
 name: iPhone
 
@@ -9,6 +10,10 @@ on:
     inputs:
       upload:
         description: Send it to TestFlight
+        type: boolean
+        default: false
+      meet:
+        description: Let two simulators find each other
         type: boolean
         default: false
 
@@ -20,7 +25,7 @@ permissions:
 jobs:
   build:
     runs-on: xcode-27          # Apple only takes apps built with this one or a later one from April 2027
-    timeout-minutes: 60
+    timeout-minutes: 90
     env:
       XCODEGEN: 2.49.1
       XCODEGEN_SHA: 85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b
@@ -70,10 +75,20 @@ jobs:
           "${WATCHED[@]}" 2>&1 | grep -vE '^\[|started\.$|passed after' | head -90 || true
           exit 1
 
+      - name: Test friends' visits
+        if: ${{ !cancelled() && steps.project.outcome == 'success' }}
+        run: swift test -Xswiftc -O --package-path app/Friends --scratch-path "$RUNNER_TEMP/friends"
+
+      # Through Bonjour, as between two phones. Whoever may not look around the network of this Mac fails here, and then it says nothing about the app
+      - name: Let two find each other on this Mac
+        if: ${{ !inputs.upload && !cancelled() && steps.project.outcome == 'success' }}
+        timeout-minutes: 10
+        run: NEARBY=1 swift test -Xswiftc -O --package-path app/Friends --scratch-path "$RUNNER_TEMP/friends" --filter MorrowNearbyTests
+
       # Pictures also when a test fails: one wants to see them all the more then. Nothing is sent to TestFlight in that case
       - name: Start it in the simulator
         if: ${{ !inputs.upload && !cancelled() && steps.project.outcome == 'success' }}
-        timeout-minutes: 40
+        timeout-minutes: 50
         run: |
           set -o pipefail
           xcodebuild -project app/Morrow.xcodeproj -scheme Morrow -configuration Release \
@@ -133,11 +148,41 @@ jobs:
           once help-starving -as starving -do give; once help-freezing -hour 1 -as freezing -do give
           once egg -as egg; WAIT=14 once egg-held -as egg -do hold; once egg-ripe -as ripe; once egg-knocks -as ripe -do knock; WAIT=12 once naming -as known -do name
           once old -as old; once evening -hour 0.5 -as evening; once gone -as gone; once early -hour 0.5 -as early
+          # A friend's visit, at each of its moments (app/Friends/Sources/MorrowFriends/Rehearsal.swift), without a friend
+          once page-family-end -as family -page family -deep 1400
+          for v in calling long forbidden signs many theirs ours here romp chase race tumble won nest asked half full agreed egg nothing away lost owed nobody older newer disturbed; do WAIT=7 once "visit-$v" -visit "$v"; done
+          show visit-coming -visit coming; show visit-parted -visit parted
+          once visit-dusk -hour 0.5 -visit egg; once visit-night -hour 1 -visit signs; WAIT=7 once visit-words -words -visit nest
           # As somebody sees it who needs large letters and strong contrast
           xcrun simctl ui "$PHONE" content_size accessibility-large; xcrun simctl ui "$PHONE" increase_contrast enabled
-          show large; once large-who -as known -page who; once large-settings -page settings; once large-give -do give; once large-gone -as gone
+          show large; once large-who -as known -page who; once large-settings -page settings; once large-give -do give; once large-gone -as gone; once large-visit-long -visit long; once large-visit-nest -visit nest
           xcrun simctl ui "$PHONE" content_size large; xcrun simctl ui "$PHONE" increase_contrast disabled
           xcrun simctl terminate "$PHONE" "$ID"; xcrun simctl io "$PHONE" screenshot pictures/icon.png
+
+      # Two phones side by side, as far as one Mac can be that: both call for a friend, touch the same signs, and say yes to the nest (Visiting.swift, -visit meet)
+      - name: Two simulators find each other
+        if: ${{ inputs.meet && !inputs.upload && !cancelled() && steps.project.outcome == 'success' }}
+        timeout-minutes: 20
+        run: |
+          set -o pipefail
+          APP="build/Build/Products/Release-iphonesimulator/$PRODUCT_NAME.app"; ID="$PRODUCT_BUNDLE_IDENTIFIER"; test -d "$APP"; mkdir -p pictures
+          PHONES=($(xcrun simctl list devices available | grep -E '^ +iPhone [0-9]+ ' | tail -2 | grep -oE '[0-9A-F-]{36}')); [ "${#PHONES[@]}" = 2 ]
+          NAMES=(a b); LOOKS=(umber eddy)
+          for i in 0 1; do xcrun simctl boot "${PHONES[$i]}" 2>/dev/null || true; xcrun simctl bootstatus "${PHONES[$i]}" -b > /dev/null; xcrun simctl install "${PHONES[$i]}" "$APP"; done
+          both() { grep -q "^visit: $1" pictures/meet-a.txt && grep -q "^visit: $1" pictures/meet-b.txt; }
+          until_() { for _ in $(seq "$2"); do both "$1" && return 0; sleep 1; done; echo "::error::They never came to: $1"; tail -n 50 pictures/meet-?.txt; return 1; }
+          look() { for i in 0 1; do xcrun simctl io "${PHONES[$i]}" screenshot "pictures/meet-${NAMES[$i]}-$1.png"; done; }
+          for i in 0 1; do xcrun simctl launch --terminate-running-process --stdout="$PWD/pictures/meet-${NAMES[$i]}.txt" --stderr="$PWD/pictures/meet-${NAMES[$i]}-errors.txt" "${PHONES[$i]}" "$ID" -visit meet -looks "${LOOKS[$i]}"; done
+          until_ signs 60; look signs; until_ 'here is' 60; sleep 8; look here; until_ egg 240; sleep 4; look egg
+          cat pictures/meet-a.txt pictures/meet-b.txt
+          # The same three signs on both, and two children of one pairing
+          said() { sed -n "s/^visit: $1 //p" "pictures/meet-$2.txt" | head -1; }
+          [ "$(said signs a)" = "$(said signs b)" ]
+          A=$(said egg a); B=$(said egg b); [ "${A%/child/*}" = "${B%/child/*}" ] && [ "$A" != "$B" ]
+          # One of them is put away for a moment, and comes back
+          xcrun simctl launch "${PHONES[0]}" com.apple.Preferences; sleep 12; grep -q '^visit: away' pictures/meet-b.txt; xcrun simctl io "${PHONES[1]}" screenshot pictures/meet-b-away.png
+          xcrun simctl launch "${PHONES[0]}" "$ID"; for _ in $(seq 30); do grep -q '^visit: back' pictures/meet-b.txt && break; sleep 1; done; grep -q '^visit: back' pictures/meet-b.txt
+          echo "Two simulators met, and there is an egg in each" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: ${{ !inputs.upload && !cancelled() }}
         with: { name: pictures, path: pictures, if-no-files-found: ignore, retention-days: 7 }

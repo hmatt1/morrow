@@ -8,6 +8,8 @@ func say(_ s: String) { print(s); fflush(stdout) }
 let arguments = CommandLine.arguments
 guard arguments.count > 2 else { say("soft <scenes.json> <folder>"); exit(2) }
 do {
+    func keep(_ image: CGImage, _ name: String) throws { try image.bytes.write(to: URL(fileURLWithPath: arguments[2]).appendingPathComponent(name + ".bgra")); say("picture \(name) \(image.width) \(image.height)") }
+    if arguments[1] == "visits" { try VisitMoments.draw(arguments[3].split(separator: ",").map(String.init), hour: Double(arguments[4]) ?? 0, say: say, save: keep); exit(0) } // app/tools/visit.mjs
     try CreatureMoments.draw(URL(fileURLWithPath: arguments[1]), bare: true, say: say) { image, name in
         try image.bytes.write(to: URL(fileURLWithPath: arguments[2]).appendingPathComponent(name + ".bgra")); say("picture \(name) \(image.width) \(image.height)")
     }

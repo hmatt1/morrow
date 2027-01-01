@@ -20,8 +20,7 @@ public struct Patience: Sendable {
 }
 
 public enum Limits {
-    /// The largest message before the signs were touched, and after. The largest there is holds four genomes. After a hundred generations
-    /// that is half of this.
+    /// The largest message before the signs were touched, and after. The largest there is holds four genomes and has about 200 KB.
     public static let stranger = 2_048, friend = 4 * 1_048_576
     /// How many are greeted at once, and how many greetings may break off right before the signs show. Somebody in between could try its
     /// luck with those, and nobody would see it.

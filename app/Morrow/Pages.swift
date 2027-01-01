@@ -189,6 +189,7 @@ private struct TheFamily: View {
                 Layer(color: Color(d.soil.layer(0)), seed: nil, wide: d.wide) { if let f = oldest(family) { Text(t.one("family.before", f)).quiet(d, 16).frame(maxWidth: 260, alignment: .leading).padding(.leading, 60) } }
                 if family.contains(where: \.died) { Layer(color: Color(d.soil.layer(4)), seed: 14, wide: d.wide) { Text(t.one("family.asleep")).quiet(d).padding(.top, 18) } }
             }
+            CallAFriend(d: d)
         }
     }
     /// The first one here, if nobody knows who came before.

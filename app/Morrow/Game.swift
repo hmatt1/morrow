@@ -48,6 +48,8 @@ final class Mailbox: Sendable {
     /// Which page is open, if one is.
     var page: Page? { didSet { if page != oldValue { touchedNow() } } }
     var choices = Choices() { didSet { if choices != oldValue { apply() } } }
+    /// A visit: whoever comes from a friend's phone (Visiting.swift).
+    let visit = Visiting()
 
     @ObservationIgnored private var scene: Encounter?
     @ObservationIgnored private var renderer: Renderer?
@@ -100,7 +102,7 @@ final class Mailbox: Sendable {
                 if let save { country = save.country; choices = save.choices; Self.tell("went on after \(clock - save.written) seconds") } else { Self.tell("began") }
                 try renderer?.go(to: l); keeper = k; seen = s; lived = s.now; parted = save?.kept.parted ?? []; outbox.append(.comes(at: now))
                 scene = Encounter(World(l.place, hour: sky), s, kept: save?.kept ?? Kept()); hour = Self.near(sky); saveAt = CACurrentMediaTime() + 1
-                ready = true; apply(); quietSince = CACurrentMediaTime() + 3
+                ready = true; apply(); quietSince = CACurrentMediaTime() + 3; visit.begin(being, folder: rehearsal ? nil : folder)
             } catch { beginning = false; trouble = error is Save.Trouble || error is DecodingError ? "What was saved here can\u{2019}t be read. Nothing has been deleted." : "\(error)" }
         }
     }
@@ -139,7 +141,7 @@ final class Mailbox: Sendable {
     }
     private func act(_ deeds: [Deed]) {
         guard !deeds.isEmpty, scene != nil else { return }
-        for d in deeds { outbox += scene!.act(d, now: now) }
+        for d in deeds { outbox += scene!.act(d, now: now); visit.did(d) }
         feel(); tellWords()
     }
     /// It is called that from now on, or somebody will think of a name later.
@@ -187,10 +189,10 @@ final class Mailbox: Sendable {
             if !wanted.isEmpty { try take(wanted.removeFirst(), renderer) }
             guard var s = scene else { return }
             scene = nil // taken out, not copied: two of them would mean copying all footprints in every picture
-            for _ in 0..<steps { s.step(gone / Double(steps)) }
+            for _ in 0..<steps { visit.step(gone / Double(steps), &s); s.step(gone / Double(steps)) }
             let p = s.picture(layer.drawableSize.width / layer.drawableSize.height); scene = s; sound.tell(s.heard); shine(s)
             guard let drawable = layer.nextDrawable() else { return }
-            let commands = try renderer.draw(p, to: drawable.texture), box = mailbox
+            let commands = try renderer.draw(p, visit.things(renderer.creatures, s), to: drawable.texture), box = mailbox; if visit.news() { tellWords() }
             commands.addCompletedHandler { @Sendable c in box.done(c.status == .completed ? nil : c.error.map { "\($0)" }) }
             #if !targetEnvironment(simulator)
             drawable.addPresentedHandler { @Sendable d in box.seen(at: d.presentedTime) }
@@ -217,7 +219,7 @@ final class Mailbox: Sendable {
         guard time - second.began >= 1 else { return }
         let all = second.came + second.missed, was = pace; if all > 10 { pace.second(Self.warmth, saving: ProcessInfo.processInfo.isLowPowerModeEnabled, kept: Double(second.came) / Double(all)) }
         second = (time, 0, 0); if pace != was { view?.apply(pace) }
-        let stay = choices.wordsStay || choices.allWords || page != nil || naming || scene?.line.long == true || scene?.line.name.isEmpty == true || scene?.handOpen == true || UIAccessibility.isVoiceOverRunning || UIAccessibility.isSwitchControlRunning || !hands.quiet
+        let stay = visit.isOn || choices.wordsStay || choices.allWords || page != nil || naming || scene?.line.long == true || scene?.line.name.isEmpty == true || scene?.handOpen == true || UIAccessibility.isVoiceOverRunning || UIAccessibility.isSwitchControlRunning || !hands.quiet
         if stay { quietSince = time }
         let s = time - quietSince < 9; if s != shown { shown = s }
         let light = sky; scene?.world.wantedHour = light; if Self.near(light) != hour { hour = Self.near(light) }; stand(); witness(); if told != nil { tellWords() }
@@ -230,9 +232,9 @@ final class Mailbox: Sendable {
     private func tellWords() {
         guard let s = scene else { return }
         var l = s.line; if let t = told { if CACurrentMediaTime() < t.until { l = t.line } else { told = nil } }
-        if lived > now + 120 { l.small = Pages.words.one("waits") }
+        if lived > now + 120 { l.small = Pages.words.one("waits") }; if let v = visit.line { l = v }
         if l != line { line = l }; if s.kept.parted != parted { parted = s.kept.parted; saveAt = min(saveAt, CACurrentMediaTime() + 1) }
-        let all = choices.allWords || UIAccessibility.isSwitchControlRunning, o = told == nil ? s.offers(all: all) : []; if o != offers { offers = o }
+        let all = choices.allWords || UIAccessibility.isSwitchControlRunning, o = told == nil && !visit.isAlone ? s.offers(all: all) : []; if o != offers { offers = o }
         view?.speak(([l.name + " " + l.says, l.small] + l.after).joined(separator: " "), s.offers(all: true).map { ($0, Words.all.aloud($0, in: country)) })
     }
 

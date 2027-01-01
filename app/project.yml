@@ -7,11 +7,12 @@ options:
 packages:
   MorrowCore: { path: Core }
   MorrowBeasts: { path: Beasts }
+  MorrowFriends: { path: Friends }
 targets:
   Morrow:
     type: application
     platform: iOS
     sources: [Morrow]
     configFiles: { Debug: App.xcconfig, Release: App.xcconfig }
-    dependencies: [{ package: MorrowCore }, { package: MorrowBeasts }]
+    dependencies: [{ package: MorrowCore }, { package: MorrowBeasts }, { package: MorrowFriends, products: [MorrowFriends, MorrowNearby] }]
     scheme: {}

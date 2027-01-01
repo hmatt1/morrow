@@ -6,6 +6,7 @@ like each other, and if both players say yes there is an egg in each home. No ac
 | Part | What it is | Runs on |
 | --- | --- | --- |
 | `Sources/MorrowFriends` | What two homes agree on, what the two do, and how two phones meet, as plain values without a screen or a radio | anything with Swift 6 |
+| ... `Hosting` in there | A whole visit as the app goes through it: what comes in from the radio and the player, what is to be done, and what one sees and reads | the same |
 | `Sources/MorrowNearby` | The radio: Network framework, and CryptoKit for the locks. Empty everywhere else | iOS 18, macOS 15 |
 | `tools/golden.py` | Takes the rules from the ontology, and writes what the tests compare with | `uv run python app/Friends/tools/golden.py` |
 
@@ -17,10 +18,10 @@ Nobody sees a list of devices, a code to type or a dialog of ours. Everything ha
 
 | | What one sees | What it says (if words are needed) | What the player does |
 | --- | --- | --- | --- |
-| 1 | The creature pricks up its ears and looks out to the edge of the land | "Is somebody there? Your friend has to call, too." | Both call for a friend: the word **Friend** |
+| 1 | The creature looks out to the edge of the land | "Is somebody there? Your friend has to call, too." | Both call for a friend, on the page of the family: **Call a friend** |
 | 2 | The very first time the iPhone asks whether the game may find devices nearby | The iPhone's own question, with our line in it (below) | Touch **Allow** |
 | 3 | Three signs in the grass: a moon, a snail, a leaf. The friend's phone has them, too | "Does your friend see the same three? Then touch them, both of you." | Look at both screens, and touch |
-| 4 | Footprints come in from the edge. They are the friend's hand, if that was quicker | | Nothing |
+| 4 | Footprints come in from the edge, up to the signs. They are the friend's hand, if that was quicker | "Somebody has been at these three." | Nothing |
 | 5 | **The friend's creature walks in**, looks round and sniffs. Yours goes to meet it, or hides first | Its name, once | Watch. Everything else works as always |
 | 6 | They romp, chase a ball, race. Each does what it likes, and can say no | | Throw the ball, cheer, or just look |
 | 7 | When the two have come to like each other, one of them begins to scrape together a nest | "They could have an egg. Would you like that?" | Lay a finger on the nest, or don't |
@@ -35,7 +36,7 @@ are things a child has a word for, and can be told apart without colors: `Signs.
 the friends can say them to each other.
 
 **What is asked of whom.** The iPhone asks for one thing, once: the local network. Not for Bluetooth, the place, the camera, contacts or messages.
-Our line for it: "So that your creature can meet the one on a friend's iPhone right beside you. Nothing goes anywhere else."
+Our line for it: "Your friend sits beside you, and their beast would like to come over. For that, this phone has to look for theirs. Nothing goes anywhere else."
 
 ### When something breaks off
 
@@ -56,7 +57,27 @@ Our line for it: "So that your creature can meet the one on a friend's iPhone ri
 | 9, and the home has filled up meanwhile | Only after going on from an old save. The egg waits, as long as it takes | "There is an egg for you, as soon as there is room." |
 | anywhere, somebody plays tricks | `over(.disturbed)` | "Something was wrong there. Try again." |
 
-## What the app has to call
+What is really said is in `Sources/MorrowFriends/Resources/visit.json`; the sentences in these tables say what it is about. `Rehearsal` can play a visit up to each of these
+moments without a friend: `-visit romp` in the app, and `node app/tools/visit.mjs` for pictures of the land on a PC.
+
+## Where it is in the app
+
+| | |
+| --- | --- |
+| `Hosting` | Decides. A value without a screen: news and touches go in, and out come `Ask`s, to be done one after the other. At `save`, `home` has to be on the disk before the next one |
+| `Mind` | What only life can say: what our pet wants, whether it joins in, whether it would have young. **Until app/Life is there, `StandInMind` says it** |
+| `Shelf` | The file it all lies in, until life saves it with the world |
+| `app/Morrow/Visiting.swift` | Brings radio, `Hosting`, `Shelf` and the land together |
+| `app/Morrow/VisitStage.swift`, `VisitShapes.swift` | What one sees: signs, footprints, guest, nest, eggs. Through `Beside` in MorrowCore it tells `Encounter` where ours is to go |
+| `app/Morrow/VisitLooks.swift` | An Appearance as a body to be drawn. Below that, looks, genes and eggs that stand in for app/Life |
+| `app/Morrow/VisitViews.swift` | The words, and what makes signs and nest something to touch, also for VoiceOver |
+
+When app/Life comes it has to bring: its own `Mind`; a `Hosting.Pet` with the real genome, looks and room; `Home` in its own save, and with it the end of `Shelf`; and it has to take
+`Hosting.eggs`, and play `home.nextToPlay()` instead of `Mind.lived`. `StandInMind`, `StandInFamily` and `Shelf` go then.
+
+## What is called, and when
+
+`Hosting` does all of this. It is here for whoever changes it.
 
 `Tests/MorrowFriendsTests/Phone.swift` is a whole phone without a screen, in the order in which everything is called. In short:
 
@@ -110,7 +131,7 @@ The secret of a world is made once, of 32 bytes from `SystemRandomNumberGenerato
 **In the project:** the package at `Friends` with both libraries, and in `Info.plist`
 
     <key>NSLocalNetworkUsageDescription</key>
-    <string>So that your creature can meet the one on a friend's iPhone right beside you. Nothing goes anywhere else.</string>
+    <string>Your friend sits beside you, and their beast would like to come over. For that, this phone has to look for theirs. Nothing goes anywhere else.</string>
     <key>NSBonjourServices</key>
     <array><string>_strange-beasts._tcp</string></array>
 
@@ -136,7 +157,7 @@ the account has to answer for that, and may have to send a yearly report.
 - **When put away** everything is closed in order, and looked for anew afterwards. iOS can take a sleeping app's connections from it without a word
   ([TN2277](https://developer.apple.com/library/archive/technotes/tn2277/_index.html)).
 - **Limits** are in `Patience` and `Limits` in `Meeting.swift`. Before the signs are touched no message may be longer than 2 KB, and after that 4 MB. The largest there
-  is, a pairing after a hundred generations, has 360 KB.
+  is, a pairing, has about 140 KB after a hundred generations, and about 190 KB after three hundred.
 
 ## Trying it
 
@@ -151,7 +172,8 @@ allowed to look around its network (programs started from Terminal are):
     swift test --package-path app/Friends --filter MorrowNearbyTests
     NEARBY=1 swift test --package-path app/Friends --filter MorrowNearbyTests
 
-**Two simulators on one Mac** find each other like two phones, because they share its network. Start the app in both, and call for a friend in both. There is no
+**Two simulators on one Mac** find each other like two phones, because they share its network. `gh workflow run ios.yml -f meet=true` lets two of them do that, until there is an egg
+in each, and puts one of them away for a moment (`-visit meet`). There is no
 peer-to-peer Wi-Fi there, and the iPhone's question never comes ([TN3179](https://developer.apple.com/documentation/technotes/tn3179-understanding-local-network-privacy)).
 
 **What only two real phones can show:**

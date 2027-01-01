@@ -16,7 +16,10 @@ public struct Encounter: Sendable {
     private var telling: Telling, drawn: EntityID?, goal: Goal?, doing: EntityID?, chance = Chance(31), t = 0.0, still = 0.0
     private struct Goal: Sendable { var x, z: Double, near: Double, run: Bool, face: Double? }
     /// The ball, as light as in the web version.
-    private var ball: V3, rolls = V3.zero, turn = Turn()
+    public private(set) var ball: V3
+    private var rolls = V3.zero, turn = Turn()
+    /// Somebody is here on a visit (Beside.swift). Nil: an ordinary day.
+    public var beside: Beside?
     private static let ballSize = 0.16
     /// What was asked last and when, where a finger called to, whether a hand is on it, how long it stays near, and when it last did something for us.
     private var said: (act: Act, at: Double)?, calledTo: Spot?, touched = false, near = 0.0, pleased = -99.0, given: (kind: String, at: Double)?
@@ -31,7 +34,7 @@ public struct Encounter: Sendable {
     }
 
     /// Whoever this is about: the first of whom nobody has taken leave.
-    public var who: Being? { seen.beings.first { !telling.kept.parted.contains($0.id) } }
+    public var who: Being? { var b = seen.beings.first { !telling.kept.parted.contains($0.id) }; if let s = beside, let w = b, w.hatched != nil, w.death == nil { b!.activity = s.activity(w.id, seen.now) }; return b }
     public var kept: Kept { telling.kept }
     private var at: V3 { figure.at }
     private var asleep: Bool { who?.activity?.action == "Action_Sleep" || who?.death != nil }
@@ -89,9 +92,10 @@ public struct Encounter: Sendable {
 
     public mutating func step(_ dt: Double) {
         t += dt; telling.step(dt, who); let land = world.place.land, a = who?.activity?.action, was = at, egg = who?.hatched == nil, gone = who?.death != nil
-        if a == "Action_PlayCatch" || a == "Action_Push", !egg, !gone {
+        if a == "Action_PlayCatch" || a == "Action_Push" || a == "Action_ChaseTogether", !egg, !gone {
             figure.go(ball.x, ball.z, quick: true, near: 0.55, face: nil)
             let dx = ball.x - at.x, dz = ball.z - at.z; if (dx * dx + dz * dz).squareRoot() < 0.62, rolls.x * rolls.x + rolls.z * rolls.z < 0.5 { rolls = V3(sin(figure.heading + 0.5) * 2.6, 2.2, cos(figure.heading + 0.5) * 2.6) }
+        } else if let b = beside, !egg, !gone { b.lead(&figure)
         } else if !figure.going, !egg, !gone {
             // Whoever wanders stands for a moment where they have come to, and then goes on, for as long as life lets them.
             still += dt; if a == "Action_Wander" || a == "Action_Investigate" || a == "Action_Eat", still > (a == "Action_Wander" ? 1.6 : 5) { begin() }
@@ -99,7 +103,7 @@ public struct Encounter: Sendable {
         }
         if var b = who {
             if let s = telling.breaking, s < Chapter.seen || kept.awaited.contains(b.id) { b.activity = nil; b.stage = "Hatching \(s)" }
-            let w = world.wind.at(at.x, at.z); var s = Showing(being: b, now: seen.now); s.wind = [w.x, w.z]; s.touched = touched; s.listening = listening; s.see = touched || listening || Self.comes.contains(a ?? "") ? world.eye.at : nil; figure.step(dt, s, in: world)
+            let w = world.wind.at(at.x, at.z); var s = Showing(being: b, now: seen.now); s.wind = [w.x, w.z]; s.touched = touched; s.listening = listening; s.see = touched || listening || Self.comes.contains(a ?? "") ? world.eye.at : beside?.see; figure.step(dt, s, in: world)
         }
         roll(dt)
         // Where its nose or its feet touch the water, there are rings.
@@ -115,12 +119,13 @@ public struct Encounter: Sendable {
         aside(dt, low: low); c.lens.aside = aside
         f.show(&c); if who == nil || gone { c.body = nil }
         c.mood = mood; c.tall = f.tall; c.back = f.back; c.hangs = blanketHangs; c.doing = a; c.afraid = a == "Action_Hide" ? 1 : mood.fear
-        if thing("Ball") != nil { c.props.append(.init(kind: "Ball", at: ball, turn: turn, size: Self.ballSize)) }
+        if thing("Ball") != nil, beside?.hidesBall != true { c.props.append(.init(kind: "Ball", at: ball, turn: turn, size: Self.ballSize)) }
         if let g = given, let prop = held(g) { c.props.append(prop) }
         if !blanketHangs, let b = thing("Blanket"), b.heldBy == nil, let s = world.place.spots[b.place] { let x = s.x + 1.1, z = s.z + 0.8; c.props.append(.init(kind: b.kind, at: V3(x, land.y(x, z) + 0.02, z), turn: Turn(axis: V3(0, 1, 0), angle: 0.5), size: 0.36)) }
         let limbs = who == nil ? [] : f.limbs; c.push = limbs + [SIMD4(ball.x, ball.y, ball.z, Self.ballSize * 1.4)]
         c.press = [(ball.x, ball.z, 0.24)]
         if egg || gone { c.press.append((at.x, at.z, 0.5)) } else if asleep, f.speed < 0.1 { c.press.append((at.x, at.z, 0.42)) } else if length(at - was) > 1e-4, limbs.count > 1 { let l = limbs[Int(t * 5) % min(4, limbs.count)]; c.press.append((l.x, l.z, 0.14)) }
+        if let b = beside, !egg, !gone { hold(b, &c) }
         let w = touched && egg ? 1.0 : 0; warmth = toward(warmth, w, 2, dt); world.step(dt, c)
     }
     /// Nobody is cut off at the edge of the picture, also not while they turn: the eye moves to the side until both ends are in it.
@@ -166,7 +171,7 @@ public struct Encounter: Sendable {
     /// A picture beside the life that goes on: how it looked then, doing that, from nearer. Without an action, the place alone. After it has been drawn,
     /// the world has to be told `shadeIsGone`.
     public func portrait(_ action: String?, place: String, hour: Double, aspect: Double, alone: Bool = false) -> Picture {
-        var s = self; s.world.at(hour); s.world.fit(aspect); s.touched = false; s.said = nil; s.given = nil; s.near = -1; s.aside = 0; s.world.nearer(alone ? 0.9 : 0.62)
+        var s = self; s.beside = nil; s.world.at(hour); s.world.fit(aspect); s.touched = false; s.said = nil; s.given = nil; s.near = -1; s.aside = 0; s.world.nearer(alone ? 0.9 : 0.62)
         guard var b = s.who else { return Picture() }
         b.place = place; b.activity = action.map { Activity(id: abs($0.hashed), action: $0, doer: b.id, began: seen.now, ends: seen.now + 99) }; b.signs = []; b.death = nil; b.hatched = b.hatched ?? 0; s.telling = Telling(Kept()); s.seen.beings = [b]
         s.chance = Chance(UInt32((action ?? place).hashed)); s.begin()

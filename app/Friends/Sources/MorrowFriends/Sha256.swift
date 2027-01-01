@@ -15,6 +15,17 @@ public enum Sha256 {
         return state.bytes
     }
 
+    /// Of some words in their order, with U+001F between, which none of them holds.
+    public static func digest(of words: [String]) -> [UInt8] {
+        var bytes: [UInt8] = []
+        bytes.reserveCapacity(256)
+        for (i, one) in words.enumerated() {
+            if i > 0 { bytes.append(0x1f) }
+            bytes.append(contentsOf: one.utf8)
+        }
+        return digest(bytes)
+    }
+
     public static func hmac(key: [UInt8], _ message: [UInt8]) -> [UInt8] {
         var block = key.count > 64 ? digest(key) : key
         block += [UInt8](repeating: 0, count: 64 - block.count)
@@ -95,12 +106,6 @@ extension Array where Element == UInt8 {
 /// A draw that depends on nothing but what it is drawn for, so both phones come to the same (docs/SIMULATION.md, section 6). Which function
 /// that is the page leaves open. This is the one of simulation/numbers.py: the first 52 bits of the SHA-256 of all of it, with U+001F between.
 public func drawn(_ what: String...) -> Double {
-    var bytes: [UInt8] = []
-    bytes.reserveCapacity(256)
-    for (i, one) in what.enumerated() {
-        if i > 0 { bytes.append(0x1f) }
-        bytes.append(contentsOf: one.utf8)
-    }
-    let first = Sha256.digest(bytes).prefix(8).reduce(UInt64(0)) { $0 << 8 | UInt64($1) }
+    let first = Sha256.digest(of: what).prefix(8).reduce(UInt64(0)) { $0 << 8 | UInt64($1) }
     return (Double(first >> 12) + 0.5) / 4503599627370496.0
 }

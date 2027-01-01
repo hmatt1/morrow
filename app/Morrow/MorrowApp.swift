@@ -8,7 +8,7 @@ import UIKit
 enum Asked {
     private static let all = ProcessInfo.processInfo.arguments
     static func has(_ n: String) -> Bool { all.contains("-" + n) }
-    static var anything: Bool { ["hour", "do", "page", "words", "as"].contains(where: has) }
+    static var anything: Bool { ["hour", "do", "page", "words", "as", "visit"].contains(where: has) }
     static func value(_ n: String) -> String? { all.firstIndex(of: "-" + n).flatMap { $0 + 1 < all.count ? all[$0 + 1] : nil } }
 }
 
@@ -49,6 +49,7 @@ struct Play: View {
                     ink.halo.ignoresSafeArea()
                     Stage(game: game).ignoresSafeArea().offset(y: game.naming ? -150 : up ? min(0, pulled - lift) - dug : max(-lift, min(0, pulled))).animation(still ? nil : .easeInOut(duration: 0.9), value: game.feet).animation(still ? nil : .easeInOut(duration: 0.4), value: game.naming)
                     light(space.size, high, space.safeAreaInsets.top)
+                    if shown { VisitTargets(visit: game.visit, size: space.size, high: high, above: space.safeAreaInsets.top, feels: game.choices.touch) }
                     foot.opacity(shown && !giving ? 1 : 0).animation(.easeInOut(duration: 0.9), value: shown)
                     VStack(spacing: 0) { sky; Spacer(minLength: 0) }.opacity(shown ? 1 : 0).animation(.easeInOut(duration: up ? 0.25 : 0.9), value: shown)
                     VStack(spacing: 0) { Spacer(minLength: 0); hand.opacity(shown && !giving ? 1 : 0).animation(.easeInOut(duration: 0.4), value: shown).animation(.easeInOut(duration: 0.25), value: giving) }
@@ -69,7 +70,7 @@ struct Play: View {
             game.begin(); await rehearse()
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didReceiveMemoryWarningNotification)) { _ in game.scarce() }
-        .onChange(of: phase) { _, now in if now == .active { game.back() } else if now == .background || now == .inactive { game.left() } }
+        .onChange(of: phase) { _, now in if now == .active { game.back(); game.visit.wake() } else if now == .background || now == .inactive { game.left() }; if now == .background { game.visit.rest() } }
         .onChange(of: game.page) { was, now in if let now { last = now } else if was != nil { dug = 0; Task { try? await Task.sleep(for: .milliseconds(600)); if game.page == nil { times += 1 } } } }
     }
 
@@ -114,6 +115,7 @@ struct Play: View {
                 Button { game.say(w) } label: { Text(Words.all.word(w, in: game.country)).font(.word()).fixedSize() }
                     .buttonStyle(WordStyle()).accessibilityLabel(Words.all.aloud(w, in: game.country)).transition(.opacity)
             }
+            VisitWordsToTouch(visit: game.visit)
         }
     }
     /// A hand on an egg: light with a rim, like every small light in this world.

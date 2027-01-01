@@ -20,6 +20,7 @@ There is nothing to learn. Somebody lives there. What you can do:
 | | Give: fruit, a blanket, and medicine when it needs some |
 | Hold the egg. Knock when it knocks | Hold it, Knock |
 | Pull up from the lower edge, or touch its name: who it is, its days, the family, elsewhere, settings | |
+| With a friend beside you: **Call a friend** on the page of the family, both of you. Then touch the three signs that both phones show, and, if you like, the nest | An egg |
 
 Words go when nobody touches anything, and come back with the next touch. Settings can keep all of them there, also those for looking around.
 
@@ -49,6 +50,7 @@ Words go when nobody touches anything, and come back with the next touch. Settin
 | `Morrow/Game.swift`, `StageView.swift` | The screen's life: fingers in, requests out, a picture sixty times a second |
 | `Morrow/Sound.swift` | Brings that to the loudspeaker, and what a hand feels to the hand |
 | `Morrow/MorrowApp.swift`, `Hand.swift`, `Ink.swift` | The words in the sky, the leaf with what there is to give, naming, type and color |
+| `Friends/`, `Morrow/Visit*.swift`, `Core/.../Beside.swift` | **A friend's visit:** how two phones meet and agree, and how it is seen. [Friends/README.md](Friends/README.md) |
 | `Morrow/Pages.swift`, `Ground.swift` | The quiet pages in the ground, and what they are built of. The model is `wild/pages/DESIGN.md` of the web version |
 | `tools/skin.mjs`, `tools/soft/` | The same for creatures, and the app's renderer on a PC without a Mac |
 | `tools/web.mjs` | Takes data and numbers from the web version, and compares pictures with it |
@@ -104,7 +106,7 @@ It can't say how fast anything is, whether Apple's compiler takes every line, or
 
 Other launch arguments for pictures: `-hour .5`, `-do call,touch,give`, `-page days`, `-deep 600` (how far down), `-words`, and
 `-as egg`: somebody at another moment (`StandIn(now:as:)` has all of them). With one of them nothing is read from what was saved, and
-nothing written.
+nothing written. `-visit romp` stands still at a moment of a friend's visit; all of them are in `Rehearsal.swift`. `node app/tools/visit.mjs` draws the same on a PC, without words.
 
 **A country is a file of its own.** Wind country and the heath's ground came first and are in `Place.swift`; every other one is asked for by its id and
 brings all it needs, and nothing else knows of it:
