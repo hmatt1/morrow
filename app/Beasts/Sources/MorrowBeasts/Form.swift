@@ -195,7 +195,8 @@ extension Plan {
                 shin(b[1], k.l2, rr, rr * 0.66, 0.25, 0.66); joint(b[2], rr * 0.68, 0.66); shin(b[2], k.l3, rr * 0.66, rr * 0.6, 0.66, 1); geo.ball(b[3], V3(0, rr * 0.42, rr * 0.42), V3(rr * 0.88, rr * 0.5, rr * 1.3), p, along: 1, flat: true)
             }
         }
-        if age.shell { wearShell(&geo) }
+        // Not on whoever has its eyes up there: on the crown, or nowhere on its head itself.
+        if age.shell, !eyes.contains(where: { $0.stalk && pool[$0.part].region == .crown }), eyes.isEmpty || eyes.contains(where: { !$0.stalk }) { wearShell(&geo) }
         // What has grown on it.
         for i in parts where pool[i].drawn { if pool[i].clearness > 0.35 { grow(&clear, pool[i], i) } else { grow(&geo, pool[i], i) } }
         return (geo, clear)

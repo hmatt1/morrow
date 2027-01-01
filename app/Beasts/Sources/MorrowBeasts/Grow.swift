@@ -31,18 +31,27 @@ private func come(_ day: Double, half: Double = 56.0 / 24) -> Double {
     return clamp(grown(day) / grown(closes))
 }
 
+/// What grows before a face without being its mouth, such as jaws or a fringe, and whatever grows on that. A newborn isn't drawn with more of it than there is, or it would hide its eyes.
+/// One hard thing in the middle of whoever has no mouth is a bill, and that is its mouth.
+private func beforeTheFace(_ b: Body) -> Set<String> {
+    let there = b.parts.filter { $0.on == "muzzle" }; func opens(_ p: Body.Part) -> Bool { p.levels[.opening, default: 0] >= 0.12 && p.levels[.hardness, default: 0] < 0.5 }; let none = !there.contains(where: opens)
+    var all = Set(there.filter { !opens($0) && !(none && !$0.mirrored && $0.levels[.hardness, default: 0] >= 0.5) }.map(\.id)), n = -1
+    while n != all.count { n = all.count; for p in b.parts where all.contains(p.on) { all.insert(p.id) } }; return all
+}
+
 /// The same from the other side: the body a creature of the game really has on that day, as it is to be drawn. What has grown is the truth, with
 /// all that food, warmth and play have made of it. Added is only what `grown` draws otherwise than measured, and by day 10 that has come to nothing,
 /// but for down, which takes longer. On somebody whom nothing has pushed the two come to the same until day 12. Then `grown` has all of its down at
 /// once, and here it goes on coming.
 func drawn(_ now: Body, toward: Body, day: Double) -> Body {
     let left = 1 - come(day), ref = Plan(toward), u = clamp(day / 13), w = u < 0.5 ? 2 * u * u : 1 - 2 * (1 - u) * (1 - u); var b = now
+    let before = beforeTheFace(toward)
     b.parts = zip(now.parts, toward.parts).map { p, to in
         var q = p; let see = to.levels[.seeing, default: 0] >= 0.3
         func add(_ k: Body.Channel, _ much: Double) { if let x = p.levels[k] { q.levels[k] = clamp(x + much) } }
         for (k, start) in START + [(.opening, 0.1), (.seeing, 0.3)] {
-            guard left > 0, let goal = to.levels[k], p.starts[k] == nil else { continue }; let whole = k == .opening || k == .seeing || (k == .width && (see || p.on == "muzzle"))
-            let least: Double = switch k { case .length: ref.legIds.contains(p.id) ? 0 : ref.limbIds.contains(p.id) ? 0.5 : 0.24; case .width: 0.42; case .flatness: 0.6; default: 0 }
+            guard left > 0, let goal = to.levels[k], p.starts[k] == nil else { continue }; let whole = k == .opening || k == .seeing || (k == .width && (see || p.on == "muzzle" && !before.contains(p.id)))
+            let least: Double = switch k { case .length: ref.legIds.contains(p.id) || before.contains(p.id) ? 0 : ref.limbIds.contains(p.id) ? 0.5 : 0.24; case .width: before.contains(p.id) ? 0 : 0.42; case .flatness: before.contains(p.id) ? 0 : 0.6; default: 0 }
             add(k, ((whole ? goal : min(goal, max(min(start, goal), goal * least))) - start) * left)
         }
         if let down = to.levels[.down] { add(.down, down * 0.75 * pow(2, -day / 5)) }; return q
@@ -56,13 +65,13 @@ func grown(_ data: Body, day: Double, ref: Plan) -> Body {
     let age = Age(day: day); if age.grown { return data }
     let g = come(day), g2 = come(day, half: 28.0 / 24), u = clamp(day / 13), w = u < 0.5 ? 2 * u * u : 1 - 2 * (1 - u) * (1 - u)
     func first(_ l: inout [Body.Channel: Double], _ which: [Body.Channel]) { for (k, from, soon) in FIRST where which.contains(k) { if let to = l[k] { l[k] = mix(from, to, soon ? g2 : g) } } }
-    var b = data
+    var b = data; let before = beforeTheFace(data)
     b.parts = data.parts.map { p in
         var q = p; let see = p.levels[.seeing, default: 0] >= 0.3; first(&q.levels, [.pupil, .white])
         for (k, from) in p.starts { if let to = p.levels[k] { q.levels[k] = mix(from, to, g) } }
         for (k, start) in START {
-            guard let to = p.levels[k], p.starts[k] == nil, !(k == .width && (see || p.on == "muzzle")) else { continue }
-            let least: Double = switch k { case .length: ref.legIds.contains(p.id) ? 0 : ref.limbIds.contains(p.id) ? 0.5 : 0.24; case .width: 0.42; case .flatness: 0.6; default: 0 }
+            guard let to = p.levels[k], p.starts[k] == nil, !(k == .width && (see || p.on == "muzzle" && !before.contains(p.id))) else { continue }
+            let least: Double = switch k { case .length: ref.legIds.contains(p.id) || before.contains(p.id) ? 0 : ref.limbIds.contains(p.id) ? 0.5 : 0.24; case .width: before.contains(p.id) ? 0 : 0.42; case .flatness: before.contains(p.id) ? 0 : 0.6; default: 0 }
             q.levels[k] = to == 0 ? 0 : mix(min(max(min(start, to), to * least), to), to, g)
         }
         if let down = p.levels[.down], down != 0 { q.levels[.down] = down * mix(0.75, 1, 1 - pow(2, -day / 5)) }

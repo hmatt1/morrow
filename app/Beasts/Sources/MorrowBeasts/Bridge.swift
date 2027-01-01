@@ -42,14 +42,15 @@ private func level(_ x: Double?) -> Double? { x.flatMap { $0.isFinite ? clamp($0
 public struct Likeness: Sendable, Equatable {
     /// As it is to be drawn: what has really grown, and what a newborn is drawn with besides (see `drawn`).
     public var body: Body
-    /// What its legs and its colors are is read here, so that a leg is one before it is long enough, and nobody changes color while growing.
+    /// What its genes say, for its whole life. How it is built is read here, what its legs are and its colors: so a leg is one before it is long enough, nobody changes color
+    /// while growing, and nobody who has lain for ten days stands on the next because a little less has come of it than could have.
     public var toward: Body
     /// Days since it hatched. Nil: it is an egg, and `ripe` says how far.
     public var day: Double?, ripe = 1.0
 }
 
 extension Grown {
-    public convenience init(_ l: Likeness, detail: Double = 1) { let day = l.day ?? 0, age = Age(day: day), who = Plan(l.toward); self.init(Plan(l.body, age: age, ref: age.grown ? nil : who), detail: detail) }
+    public convenience init(_ l: Likeness, detail: Double = 1) { let day = l.day ?? 0, age = Age(day: day), who = Plan(l.toward); self.init(Plan(l.body, age: age, ref: who), detail: detail) }
 }
 extension Egg {
     public init(_ l: Likeness, seed: UInt32 = 7) { self.init(l.toward, ripe: l.ripe, seed: seed) }
@@ -85,12 +86,12 @@ extension Components {
         if let w = went[p.which] { return word(w) }; func most(_ l: [(String, Double)]) -> String? { l.filter { $0.1 > 0 }.max { $0.1 != $1.1 ? $0.1 < $1.1 : $0.0 > $1.0 }?.0 }
         let leaning = (sprouts[p.which.block]?[p.which.address] ?? [:]).filter { bare($0.key).hasPrefix("Direction") }.map { (word($0.key), $0.value.level) }; return most(p.evidence.map { (word($0.key), $0.value) }) ?? most(leaning)
     }
-    /// What it measures now, what it grows toward, and where that begins if it says so. What is settled is its own goal.
+    /// What it measures now, what its genes let it grow toward, and where that begins if it says so. Where nobody knows its genes, what is settled is its goal.
     private func levels(_ p: Part) -> (have: [Body.Channel: Double], goal: [Body.Channel: Double], starts: [Body.Channel: Double]) {
         var have: [Body.Channel: Double] = [:], goal: [Body.Channel: Double] = [:], starts: [Body.Channel: Double] = [:]; let sprout = sprouts[p.which.block]?[p.which.address] ?? [:]
         for (k, x) in p.measures { if let c = Body.Channel(rawValue: word(k)), let x = level(x) { have[c] = x; goal[c] = x } }
         for (k, x) in sprout { if let c = Body.Channel(rawValue: word(k)), have[c] != nil { goal[c] = level(x.level); starts[c] = level(x.starts) } }
-        for (k, x) in settled[p.which] ?? [:] { if let c = Body.Channel(rawValue: word(k)), have[c] != nil { goal[c] = level(x) } }
+        for (k, x) in settled[p.which] ?? [:] { if let c = Body.Channel(rawValue: word(k)), have[c] != nil, !sprout.keys.contains(where: { word($0) == c.rawValue }) { goal[c] = level(x) } }
         return (have, goal, starts)
     }
 

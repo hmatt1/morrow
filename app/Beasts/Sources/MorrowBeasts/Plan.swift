@@ -175,7 +175,9 @@ final class Plan: @unchecked Sendable {
         /// On which region the line of parts begins that this one is in.
         func root(_ i: Int) -> String? { var p = list[i]; for _ in 0..<40 { if PLACES.contains(p.on) { return p.on }; guard let n = by[p.on] else { return nil }; p = list[n] }; return nil }
 
-        let S = 0.25 * exp(1.9 * size) * (1 - 0.24 * y), a = clamp(exp(2.5 * bl - 1.3 * bw + 0.25), K?.long == true ? 3.5 : 0.85, K?.long == false ? 4.3 : 11), R = S * cbrt(0.2 / a), L = 2 * R * a
+        let S = 0.25 * exp(1.9 * size) * (1 - 0.24 * y), a = clamp(exp(2.5 * bl - 1.3 * bw + 0.25), K?.long == true ? 3.5 : 0.85, K?.long == false ? 4.3 : 11)
+        // Whoever stands upright would be a bottle at first, for a newborn's trunk is as long as two heads however it stands. So it begins shorter, and mostly head.
+        let squat = K == nil ? 0 : y * smooth(0.75, 0.45, lean), R = S * cbrt(0.2 / a) * (1 - (K?.long == true ? 0 : 0.2) * squat), L = 2 * R * a * (1 - 0.45 * squat)
         let sheets = list.filter { $0.on == "back" && $0.way == .spread }, flat = clamp(sheets.reduce(0) { $0 + v($1, .length) * v($1, .width) * v($1, .flatness) * ($1.mirrored ? 2 : 1) } / 0.62)
 
         // What it could stand on, if parts of it reach down: a stretched part on the lower half of its trunk.

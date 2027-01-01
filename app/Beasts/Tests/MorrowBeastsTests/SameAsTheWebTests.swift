@@ -38,9 +38,14 @@ func flat(_ l: J) -> [Double] { l.list.flatMap(\.l) }
 /// The checksum of a long list: it sees a swapped order, which a plain sum doesn't.
 func sum(_ l: [Double]) -> Double { var s = 0.0; for (i, v) in l.enumerated() { s += v * Double(i % 97 + 1) }; return l.isEmpty ? 0 : s / Double(l.count) }
 
-/// The six bodies, each grown and newborn.
+/// Whose newborn isn't the web version's any more: whoever doesn't lie level, has its eyes on top, or something other than a mouth before its face. What they are instead is in NewbornTests.swift.
+func ownNewborn(_ b: Body) -> Bool {
+    func x(_ p: Body.Part, _ k: Body.Channel) -> Double { p.levels[k] ?? 0 }; let eyes = b.parts.filter { x($0, .seeing) >= 0.3 }, before = b.parts.filter { $0.on == "muzzle" && (x($0, .opening) < 0.12 || x($0, .hardness) >= 0.5) }
+    return b.leaning < 0.75 || !before.isEmpty || eyes.contains { $0.on == "crown" } || !eyes.isEmpty && !eyes.contains { $0.on == "brow" }
+}
+/// The six bodies, each grown, and newborn where that is to be the same.
 struct Case: Sendable, CustomStringConvertible { let name: String, day: Double?; var description: String { name } }
-let cases = ["pip", "eddy", "tatter", "casement", "cobble", "far descendant"].flatMap { [Case(name: $0 + ", grown", day: nil), Case(name: $0 + ", newborn", day: 0)] }
+let cases = ["pip", "eddy", "tatter", "casement", "cobble", "far descendant"].flatMap { [Case(name: $0 + ", grown", day: nil), Case(name: $0 + ", newborn", day: 0)] }.filter { $0.day == nil || !ownNewborn(body($0)) }
 /// The grown one's data, as it goes in.
 let bodies: [String: Body] = {
     struct Steps: Decodable { struct One: Decodable { let data: Named }; let bodies: [String: One] }
@@ -118,7 +123,7 @@ func planned(_ b: Body, _ day: Double?) -> Plan { let ref = Plan(b); guard let d
     /// All 42, grown and newborn.
     @Test(arguments: Body.samples.map(\.id)) func everybody(_ id: String) {
         let b = Body.samples.first { $0.id == id }!
-        for (name, day) in [(id, nil), (id + ", newborn", 0)] as [(String, Double?)] {
+        for (name, day) in [(id, nil), (id + ", newborn", 0)] as [(String, Double?)] where day == nil || !ownNewborn(b) {
             let P = planned(b, day); let m = P.build(), w = numbers[name]; #expect(P.kind.rawValue == w["kind"].text, "\(name)")
             same([P.S, Double(P.bones), Double(P.pool[P.parts].filter(\.drawn).count), Double(P.eyes.count), Double(m.solid.n + m.clear.n), Double(m.solid.ix.count + m.clear.ix.count) / 3], ["size", "bones", "drawn", "eyes", "vertices", "triangles"].map { w[$0].v }, name)
             same(sum(xyz(m.solid.at)), w["positions"], name + " positions"); same(sum(xyz(m.solid.out)), w["normals"], name + " normals")
