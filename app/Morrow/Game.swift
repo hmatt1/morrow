@@ -61,15 +61,16 @@ final class Mailbox: Sendable {
     /// Which page is open, if one is.
     var page: Page? { didSet { if page != oldValue { touchedNow() } } }
     var choices = Choices() { didSet { if choices != oldValue { apply() } } }
+    /// A visit: whoever comes from a friend's phone (Visiting.swift).
+    let visit = Visiting()
 
     @ObservationIgnored private var scene: Encounter?
     @ObservationIgnored private var renderer: Renderer?
     @ObservationIgnored private let bodies = Bodies()
     /// Pictures on nothing, for pages and hand: made when the first one is asked for.
     @ObservationIgnored private var stills: Stills?
-    /// Somebody is being grown, beside the main thread. And whoever is there as a guest, by what they look like.
+    /// Somebody is being grown, beside the main thread.
     @ObservationIgnored private var growing = false
-    @ObservationIgnored private var guests: [EntityID: MorrowCore.Form] = [:]
     @ObservationIgnored private let mailbox = Mailbox()
     @ObservationIgnored private var keeper: Keeper?
     @ObservationIgnored private var hands = Hands()
@@ -136,6 +137,7 @@ final class Mailbox: Sendable {
                 if let e { try renderer?.go(to: l); scene = e } else { scene?.tell(s.there(there, home: home)); grow() }
                 hour = Self.near(sky); saveAt = CACurrentMediaTime() + 1
                 ready = true; apply(); if !rehearsal { Outward.here(); Task { muted = await Outward.denied() } }; quietSince = CACurrentMediaTime() + 3
+                ready = true; apply(); if !rehearsal { Outward.here(); Task { muted = await Outward.denied() } }; quietSince = CACurrentMediaTime() + 3; visit.begin(being, folder: rehearsal ? nil : folder)
             } catch { beginning = false; trouble = error is Save.Trouble || error is DecodingError ? "What was saved here can\u{2019}t be read. Nothing has been deleted." : "\(error)" }
         }
     }
@@ -154,8 +156,8 @@ final class Mailbox: Sendable {
     }
     /// Goes to another country, if life says that somebody of ours lives there. The ground closes, and opens again over there.
     func go(to id: String) {
-        guard id != country, !leaving, let keeper, let old = scene, Elsewhere.all.contains(where: { $0.id == id && $0.isThere }), seen.lives(in: id, home: home) else { return }
-        leaving = true; let light = sky, reach = wordsReach, there = seen.there(id, home: home); guests = [:]
+        guard id != country, !leaving, !visit.isOn, let keeper, let old = scene, Elsewhere.all.contains(where: { $0.id == id && $0.isThere }), seen.lives(in: id, home: home) else { return }
+        leaving = true; let light = sky, reach = wordsReach, there = seen.there(id, home: home)
         Task {
             let (l, e) = await Task.detached(priority: .userInitiated) { let l = Load(id); return (l, await Self.meet(there, by: keeper, in: World(l.place, hour: light), kept: old.kept, reach: reach)) }.value; try? await Task.sleep(for: .milliseconds(450)) // as long as the ground takes to close
             do { try renderer?.go(to: l); country = id; scene = e; pictures = pictures.filter { $0.key.hasPrefix("gift") || $0.key.hasPrefix("look") || $0.key.hasPrefix("body") }; saveAt = CACurrentMediaTime() + 1; apply(); stand(); tellWords() } catch { trouble = "\(error)" }
@@ -178,11 +180,12 @@ final class Mailbox: Sendable {
     /// Somebody has come, or has grown: their new body is made beside the main thread, and they go on in it between two pictures.
     private func grow() {
         guard !growing, let keeper, let n = scene?.needs.first else { return }
-        growing = true; let guest = guests[n.id]
-        Task { let form = if let guest { guest } else { await keeper.form(of: n.id) }; if let form { let o = await Task.detached(priority: .userInitiated) { Outer(form, few: n.few, hatches: n.hatches, lies: n.lies) }.value; scene?.grown(o, for: n.id) }; growing = false }
+        growing = true; let guest = visit.form(of: n.id)
+        Task {
+            let form = if let guest { guest } else { await keeper.form(of: n.id) }; guard let form else { growing = false; return }
+            let o = await Task.detached(priority: .userInitiated) { Outer(form, few: n.few, hatches: n.hatches, lies: n.lies) }.value; scene?.grown(o, for: n.id); growing = false; grow()
+        }
     }
-    /// Somebody from elsewhere is there, or nobody any more. What they do here, whoever brings them has to say: again each time it is something else.
-    func visited(by all: [(being: Being, form: MorrowCore.Form)]) { guests = Dictionary(all.map { ($0.being.id, $0.form) }) { $1 }; scene?.guests = all.map(\.being); grow() }
 
     // Hands.
 
@@ -208,7 +211,7 @@ final class Mailbox: Sendable {
     }
     private func act(_ deeds: [Deed]) {
         guard !deeds.isEmpty, scene != nil else { return }
-        for d in deeds { outbox += scene!.act(d, now: now) }
+        for d in deeds { outbox += scene!.act(d, now: now); visit.did(d) }
         feel(); tellWords()
     }
     /// It is called that from now on, or somebody will think of a name later.
@@ -256,10 +259,10 @@ final class Mailbox: Sendable {
             if !wanted.isEmpty { try take(wanted.removeFirst(), renderer) }
             guard var s = scene else { return }
             scene = nil // taken out, not copied: two of them would mean copying all footprints in every picture
-            for _ in 0..<steps { s.step(gone / Double(steps)) }
-            let p = s.picture(layer.drawableSize.width / layer.drawableSize.height); scene = s; sound.tell(s.heard); shine(s)
+            for _ in 0..<steps { visit.step(gone / Double(steps), &s); s.step(gone / Double(steps)) }
+            let p = s.picture(layer.drawableSize.width / layer.drawableSize.height); scene = s; sound.tell(s.hears); shine(s)
             guard let drawable = layer.nextDrawable() else { return }
-            let commands = try renderer.draw(p, try bodies.things(s.parts, renderer.creatures), to: drawable.texture), box = mailbox
+            let commands = try renderer.draw(p, try bodies.things(s.parts, renderer.creatures) + visit.things(renderer.creatures, s), to: drawable.texture), box = mailbox; if visit.news() { grow(); tellWords() }
             commands.addCompletedHandler { @Sendable c in box.done(c.status == .completed ? nil : c.error.map { "\($0)" }) }
             #if !targetEnvironment(simulator)
             drawable.addPresentedHandler { @Sendable d in box.seen(at: d.presentedTime) }
@@ -286,7 +289,7 @@ final class Mailbox: Sendable {
         guard time - second.began >= 1 else { return }
         let all = second.came + second.missed, was = pace; if all > 10 { pace.second(Self.warmth, saving: ProcessInfo.processInfo.isLowPowerModeEnabled, kept: Double(second.came) / Double(all)) }
         second = (time, 0, 0); if pace != was { view?.apply(pace) }
-        let stay = choices.wordsStay || choices.allWords || page != nil || naming || scene?.line.long == true || scene?.line.name.isEmpty == true || scene?.handOpen == true || UIAccessibility.isVoiceOverRunning || UIAccessibility.isSwitchControlRunning || !hands.quiet
+        let stay = visit.isOn || choices.wordsStay || choices.allWords || page != nil || naming || scene?.line.long == true || scene?.line.name.isEmpty == true || scene?.handOpen == true || UIAccessibility.isVoiceOverRunning || UIAccessibility.isSwitchControlRunning || !hands.quiet
         if stay { quietSince = time }
         let s = time - quietSince < 9; if s != shown { shown = s }
         let light = sky; scene?.world.wantedHour = light; if Self.near(light) != hour { hour = Self.near(light) }; stand(); witness(); if told != nil { tellWords() }
@@ -299,9 +302,9 @@ final class Mailbox: Sendable {
     private func tellWords() {
         guard let s = scene else { return }
         var l = s.line; if let t = told { if CACurrentMediaTime() < t.until { l = t.line } else { told = nil } }
-        if lived > now + 120 { l.small = Pages.words.one("waits") }
+        if lived > now + 120 { l.small = Pages.words.one("waits") }; if let v = visit.line { l = v }
         if l != line { line = l }; if s.kept.parted != parted { parted = s.kept.parted; saveAt = min(saveAt, CACurrentMediaTime() + 1) }
-        let all = choices.allWords || UIAccessibility.isSwitchControlRunning, o = told == nil ? s.offers(all: all) : []; if o != offers { offers = o }
+        let all = choices.allWords || UIAccessibility.isSwitchControlRunning, o = told == nil && !visit.isAlone ? s.offers(all: all) : []; if o != offers { offers = o }
         view?.speak(([l.name + " " + l.says, l.small] + l.after).joined(separator: " "), s.offers(all: true).map { ($0, Words.all.aloud($0, in: country)) })
     }
 

@@ -191,6 +191,7 @@ private struct TheFamily: View {
                 Layer(color: Color(d.soil.layer(0)), seed: nil, wide: d.wide) { if let f = oldest(family) { Text(t.one("family.before", f)).quiet(d, 16).frame(maxWidth: 260, alignment: .leading).padding(.leading, 60) } }
                 if family.contains(where: \.died) { Layer(color: Color(d.soil.layer(4)), seed: 14, wide: d.wide) { Text(t.one("family.asleep")).quiet(d).padding(.top, 18) } }
             }
+            CallAFriend(d: d)
         }
     }
     /// The first one here, if nobody knows who came before.
@@ -228,7 +229,7 @@ private struct ElsewherePage: View {
         }
     }
     @ViewBuilder private func hole(_ e: Elsewhere, _ i: Int) -> some View {
-        let here = e.id == d.game.country, left = i % 2 == 0, lives = living(e.id), open = !here && e.isThere && lives != nil
+        let here = e.id == d.game.country, left = i % 2 == 0, lives = living(e.id), open = !here && e.isThere && lives != nil && !d.game.visit.isOn // nobody leaves while a guest is there
         let pic = Nest(rx: 74, ry: 68, seed: 50 + i, soil: d.soil, sits: false) { if here { Drawn(game: d.game, shot: .place(hour: d.game.hour)) } else if e.isThere { Drawn(game: d.game, shot: .country(e.id)) } else { Strip(country: e, seed: UInt32(i + 1)) } }
         let says = VStack(alignment: left ? .leading : .trailing, spacing: 2) {
             Text(e.name).font(.name(21)); Text(here ? d.text.one("elsewhere.here") : e.line).font(.line(16)).lineSpacing(2).foregroundStyle(Color(d.soil.faint)); if let lives { Text(lives).font(.line(16)) }; if open { Text(d.text.one("elsewhere.go")).font(.word(18)).padding(.top, 2) }

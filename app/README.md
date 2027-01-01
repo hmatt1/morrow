@@ -20,6 +20,7 @@ There is nothing to learn. Somebody lives there. What you can do:
 | | Give: fruit, a blanket, and medicine when it needs some |
 | Hold the egg. Knock when it knocks | Hold it, Knock |
 | Pull up from the lower edge, or touch its name: who it is, its days, the family, elsewhere, settings | |
+| With a friend beside you: **Call a friend** on the page of the family, both of you. Then touch the three signs that both phones show, and, if you like, the nest | An egg |
 
 Words go when nobody touches anything, and come back with the next touch. Settings can keep all of them there, also those for looking around.
 
@@ -50,14 +51,23 @@ Words go when nobody touches anything, and come back with the next touch. Settin
 | `Morrow/Game.swift`, `StageView.swift` | The screen's life: fingers in, requests out, a picture sixty times a second |
 | `Morrow/Sound.swift` | Brings that to the loudspeaker, and what a hand feels to the hand |
 | `Morrow/MorrowApp.swift`, `Hand.swift`, `Ink.swift` | The words in the sky, the leaf with what there is to give, naming, type and color |
+| `Friends/`, `Morrow/Visit*.swift`, `Core/.../Beside.swift` | **A friend's visit:** how two phones meet and agree, and how it is seen. [Friends/README.md](Friends/README.md) |
 | `Morrow/Pages.swift`, `Ground.swift` | The quiet pages in the ground, and what they are built of. The model is `wild/pages/DESIGN.md` of the web version |
 | `tools/skin.mjs`, `tools/soft/` | The same for creatures, and the app's renderer on a PC without a Mac |
+| `tools/icon.mjs` | Draws the icon with the app's renderer: day, dark, tinted |
 | `tools/web.mjs` | Takes data and numbers from the web version, and compares pictures with it |
 
 **Whoever lives there is real:** `Lived` in `app/Life/InGame`, a life by the rules of the ontology. `app/Life/README.md` says how, and how to watch two weeks of one on a PC.
 
 **Somebody stands in** only for pictures and tests: `StandIn` in `Core/Sources/MorrowStandIn`, with a made-up life. The app has that file in the simulator alone. `App.xcconfig`
 leaves it out of what is built for a phone, and the workflow looks into the finished app, whether there is a life in it and nobody made up, before it sends anything.
+
+**On a visit nobody stands in on a phone either.** Life can't give away genes yet and has no mind for guests, so a friend can be called only in the simulator
+(`VisitLife.own` in `Morrow/Visiting.swift`). On a phone the page of the family doesn't offer it until app/Life fills that.
+
+**A small stack.** Everything beside the main thread has 512 KB on a phone, and when they are full the app is gone without a word. Windows and Linux give more, so it
+never shows there. What is large is a class (`Plan`, `Grown`, `Outer`) or lies in a list of one (`@Boxed`), and `StackTests.swift` measures what growing a body, living
+three days ahead and drawing take in a debug build: less than 320 KB each.
 
 **One trap.** No type of our own is called `ID`, here or in `app/Life`, `app/Beasts` and `app/Friends`: inside everything `Identifiable`, `ID` already means the
 type of *its* id. Debug builds compile each file apart, and so one file took a request to be 32 bytes long and the next one 40. Nothing complained; ids
@@ -73,7 +83,7 @@ done yet goes along. Whoever changes how a save is written raises `Save.version`
 
 **Here:** `swift test --package-path app/Core`, on any system with Swift 6.
 
-**Does it still look the same?** The app draws five moments of the web version with the same seed, hour and second (launch argument
+**Does it still look the same?** The app draws three moments of Wind country in the web version, and some of every other country (see below), with the same seed, hour and second (launch argument
 `-moments`). They have the names of `golden.mjs`, but no creature stands in them yet. So they are compared with the web version without its
 creature:
 
@@ -94,7 +104,7 @@ It counts once more only where somebody can be seen: under 0.7 % beyond an edge,
 scene (`alive-*`, `hatch-*`, `flowers`), the picture is compared with this PC.
 
 **Without a Mac.** `tools/soft` has a module named Metal for Windows, and a rasterizer with four samples a pixel. So `Renderer.swift`, `CreatureRenderer.swift` and all
-`.metal` files run here as they are:
+`.metal` files run here as they are, every country included:
 
     $env:SWIFT = '<toolchain>\usr\bin'; $env:SDKROOT = '<...>\Windows.sdk'     # Swift 6.4 from swift.org; its clang is used as well
     node app/tools/soft/soft.mjs build                       # does everything compile?
@@ -115,9 +125,9 @@ TestFlight needs a second profile, in the secret `IOS_PROFILE_WIDGET_BASE64`, an
 
 Other launch arguments for pictures: `-country marsh`, `-outside` (the widgets), `-hour .5`, `-do call,touch,give`, `-page days`, `-deep 600` (how far down), `-words`, and
 `-as egg`: somebody at another moment (`StandIn(now:as:)` has all of them). They only work in the simulator. With one of them nothing is read from what was saved, and
-nothing written.
+nothing written. `-visit romp` stands still at a moment of a friend's visit; all of them are in `Rehearsal.swift`. `node app/tools/visit.mjs` draws the same on a PC, without words.
 
-**A country is a file of its own.** Wind country and the heath's ground came first and are in `Place.swift`; every other one is asked for by its id and
+**A country is a file of its own.** Only Wind country came before that, and is in `Place.swift`; every other one is asked for by its id and
 brings all it needs, and nothing else knows of it:
 
 | Where | What |
@@ -126,12 +136,27 @@ brings all it needs, and nothing else knows of it:
 | `Resources/country-<id>.json`, `moments-<id>.json` | Colors by the hour, its word, its lines; its moments. Written by `tools/countries.mjs` |
 | `Morrow/Countries/<Name>.metal` | How its own things look. What it is told besides the frame is one struct, in Swift and in Metal alike |
 | `Countries.all` in `Kit/Setting.swift` | One line |
-| `Core/Sources/MorrowCore/Kit`, `Morrow/Kit` | What several share: plants of any shape (`Growth`), still water that mirrors (`Pond`), lights with a will and motes (`Lights`), and `Scenes`, which draws all of it |
+| `Core/Sources/MorrowCore/Kit`, `Morrow/Kit` | What several share: plants of any shape (`Growth`), still water that mirrors (`Pond`), lights with a will and motes (`Lights`), birds far off (`Flock`), solids to put things together from (`Solids`), ground that remembers who has been there (`Sheet`), and `Scenes`, which draws all of it |
 
 A piece of a country names the functions that draw it, so the renderer needs no new case. `CountriesTests.swift` tests each country there is by itself.
 
     node app/tools/countries.mjs data <folder of the web version> marsh       # its data, numbers and pictures
     node app/tools/countries.mjs against <folder of the web version> pictures/moments marsh
+
+Both work on a PC without a Mac, too, with `SWIFT` and `SDKROOT` as below:
+
+    node app/tools/moments.mjs marsh --near                  # its moments, drawn and compared here; off-*.png and beside-*.png in <temp>/moments
+    node app/tools/lives.mjs marsh                           # how it lives: its word, somebody afraid, drinking, its places; one strip in <temp>/lives
+
+What a country may say besides what it looks like (`Scenery` in `Kit/Setting.swift`): `spot`, where one of its places is now, if it moves, as the glade goes
+along with the light; `washes`, where tracks go sooner, as under the sea; `mirrors`, how high its mirror lies, if that changes; `drawing`, new lines on its
+ground. And it may `hear` what life says of it, a signal of the ontology from 0 to 1: `world.hear("Signal_Tide", 0.4)` puts the sea between low and high water, and
+`Signal_WarmRain` lets it rain. `Drawn.white` is how much snow lies on whoever is there. `far` in its `Setting` says how
+far off things still throw shadows: then the country's shadow map has a second, wide half, and no shader has to ask for it. Under a roof of leaves
+(`Frame.shaft`, `Frame.roof`) no sun comes down but through holes, and distance turns into the color of leaves, for every surface alike.
+
+A country can also have things of its own that a finger may touch (`under` and `touch` in its `Scenery`: a flower shuts, a stone gets warm), something worth a
+line just now (`news`), and an `echo`: a second `Figure` by the same maker, which does everything later and is of stone (`Kit/Echo.swift`).
 
 **When the phone gets warm** or saves its battery, `Pace.swift` takes away pixels first and then pictures a second. Nobody is told.
 

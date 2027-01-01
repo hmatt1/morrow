@@ -6,7 +6,8 @@
 //     beast.step(dt, t, now, ground); draw(grown, beast.seen)         // every picture
 import Foundation
 
-public struct Grown: Sendable {
+/// A class, because it is large and never changes.
+public final class Grown: Sendable {
     let plan: Plan, inverse: [Bone]
     /// What one sees of it, and what one sees through.
     public let solid: Mesh, clear: Mesh?
@@ -21,12 +22,12 @@ public struct Grown: Sendable {
     public var triangles: Int { (solid.indices.count + (clear?.indices.count ?? 0) + hair.indices.count + webs.indices.count + clearWebs.indices.count) / 3 }
 
     /// day: how many days ago it hatched; nil for who it is when grown. detail: 0.5 is a third of the triangles, for when there are several.
-    public init(_ body: Body, day: Double? = nil, detail: Double = 1) {
+    public convenience init(_ body: Body, day: Double? = nil, detail: Double = 1) {
         let who = Plan(body), age = day.map { Age(day: $0) } ?? Age(); self.init(age.grown ? who : Plan(MorrowBeasts.grown(body, day: day!, ref: who), age: age, ref: who), detail: detail)
     }
 
     init(_ P: Plan, detail: Double = 1) {
-        var P = P; P.detail = detail; let m = P.build(), flat = Ground { _, _ in 0 }; var rand = Chance(7), pieces = m.solid.pieces + m.clear.pieces; let rig = Rig(P, flat, &rand); plan = P; inverse = rig.inverse
+        P.detail = detail; let m = P.build(), flat = Ground { _, _ in 0 }; var rand = Chance(7), pieces = m.solid.pieces + m.clear.pieces; let rig = Rig(P, flat, &rand); plan = P; inverse = rig.inverse
         solid = m.solid.mesh(from: 0); clear = m.clear.n > 0 ? m.clear.mesh(from: m.solid.pieces.count) : nil
         func piece(_ p: Piece) -> UInt32 { if let i = pieces.lastIndex(of: p) { return UInt32(i) }; pieces.append(p); return UInt32(pieces.count - 1) }
         var h = Ribbons(); if let hair = Hair(P) {

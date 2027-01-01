@@ -106,8 +106,13 @@ public struct Tracks: Sendable {
             let dx = q.0 - p.0, dz = q.1 - p.1, n = Int(((dx * dx + dz * dz).squareRoot() / (r * 0.4)).rounded(.up))
             for k in 0...n { let t = Double(k) / Double(n); each(p.0 + dx * t, p.1 + dz * t, r) { found.append(($0, $1)) } }
         }
-        for (k, w) in found { bytes[k * 2 + 1] = UInt8(max(Double(bytes[k * 2 + 1]), min(1, w * 1.6) * 255)) }
+        for (k, w) in found { wear(at: k, UInt8(max(Double(bytes[k * 2 + 1]), min(1, w * 1.6) * 255))) }
     }
+    mutating func wear(at i: Int, _ worn: UInt8) { bytes[i * 2 + 1] = worn; touch(i) }
+    /// Whoever draws this may still have the tracks of another world that was here before.
+    mutating func all() { dirty = (0, 0, Self.n - 1, Self.n - 1) }
+    /// Nobody has ever gone there.
+    mutating func forget() { for i in 0..<(Self.n * Self.n) where bytes[i * 2 + 1] > 0 { wear(at: i, 0) } }
     mutating func step(_ dt: Double) {
         let k = Float(exp(-dt / heal))
         for i in live {
@@ -116,8 +121,14 @@ public struct Tracks: Sendable {
         }
         live.removeAll { fresh[$0] == 0 }
     }
+    /// Something takes them: so much of each a second, by where it is.
+    mutating func fade(_ dt: Double, _ much: (Double, Double) -> Double) {
+        let n = Double(Self.n); for i in live { let k = much(((Double(i % Self.n) + 0.5) / n - 0.5) * size, ((Double(i / Self.n) + 0.5) / n - 0.5) * size); if k > 0 { fresh[i] *= Float(exp(-dt * k)) } }
+    }
     mutating func set(_ i: Int, _ pressed: UInt8) {
-        bytes[i * 2] = pressed
+        bytes[i * 2] = pressed; touch(i)
+    }
+    private mutating func touch(_ i: Int) {
         let x = i % Self.n, y = i / Self.n, d = dirty ?? (x, y, x, y)
         dirty = (min(d.x0, x), min(d.y0, y), max(d.x1, x), max(d.y1, y))
     }

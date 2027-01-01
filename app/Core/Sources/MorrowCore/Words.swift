@@ -11,11 +11,12 @@ public struct Words: Codable, Sendable {
     static let first = ["WarningSign_Listless", "WarningSign_Limping", "WarningSign_Shivering", "WarningSign_Queasy", "WarningSign_Cowering", "WarningSign_Sneezing", "WarningSign_Fading"]
     static let then = ["State_Injury", "State_Nausea", "State_Hunger", "State_Stress", "State_Sulking", "State_Longing", "State_Wetness", "State_Tiredness"]
 
-    /// The line in the sky, after the name and before the full stop. said: what was just asked, if nothing has come of it yet.
-    func line(_ b: Being, country: String, outcome: Outcome?, said: Act?) -> String {
+    /// The line in the sky, after the name and before the full stop. said: what was just asked, if nothing has come of it yet. news: what happens there just now.
+    func line(_ b: Being, country: String, outcome: Outcome?, said: Act?, news: String? = nil) -> String {
         if let o = outcome, o.end == .declined { return declined[o.action] ?? declined[""]! }
         let own = Countries.said[country]?.lines ?? [:]
         if let s = Self.first.first(where: b.signs.contains), let w = own[s]?.first ?? feels[s] { return w }
+        if let n = news, b.activity?.action != "Action_Sleep", let l = own[n], !l.isEmpty { return l[abs(b.activity?.id ?? 0) % l.count] }
         if b.activity == nil, let s = said, let w = heard[s.rawValue] { return w }
         if b.activity == nil || b.activity?.action == "Action_Wander", let s = Self.then.first(where: { (b.states[$0] ?? 0) > 0.6 }), let w = feels[s] { return w }
         let a = b.activity?.action ?? "", all = (own[a] ?? here[country]?[a] ?? []) + (doing[a] ?? [])

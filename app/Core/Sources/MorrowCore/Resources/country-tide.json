@@ -1,0 +1,183 @@
+{
+ "id": "tide",
+ "name": "Tidelands",
+ "word": {
+  "says": "Tide",
+  "aloud": "Call a wave up over the sand",
+  "act": "Action_CallAWave"
+ },
+ "lines": {
+  "": [
+   "looks for the sea. It was here",
+   "has the floor of the sea to itself"
+  ],
+  "Action_Sleep": [
+   "sleeps. The sea knows when to wake it"
+  ],
+  "Action_Hide": [
+   "is something the tide left"
+  ],
+  "WarningSign_Cowering": [
+   "is something the tide left"
+  ],
+  "Action_Wander": [
+   "leaves tracks. The sea will see to them",
+   "walks on the sky"
+  ],
+  "Action_Paddle": [
+   "tastes the sea, and regrets it"
+  ],
+  "Action_Investigate": [
+   "has met a crab"
+  ],
+  "Action_Eat": [
+   "eats what the sea has left"
+  ],
+  "Action_RunToMeet": [
+   "comes to you across the sky"
+  ],
+  "Action_ComeWhenCalled": [
+   "comes to you across the sky"
+  ],
+  "Action_Hop": [
+   "has heard the sea is out"
+  ]
+ },
+ "hours": [
+  {
+   "colors": {
+    "sky": "#86bcd2",
+    "high": "#b3d5d8",
+    "mid": "#f0dccf",
+    "low": "#fdebd0",
+    "far": "#dfe0d6",
+    "cloud": "#fff6e4",
+    "cloud2": "#e7bda8",
+    "disc": "#fffbe6",
+    "luna": "#fffaf0",
+    "luna2": "#dfe3dc",
+    "ground": "#f4d3a0",
+    "ground2": "#b88aa0",
+    "flash": "#fff0cf",
+    "film": "#c9e6e4",
+    "cap": "#e6bfa6",
+    "root": "#dba886",
+    "root2": "#8f6f92",
+    "water": "#3c8fa4",
+    "water2": "#86cbc3",
+    "foam": "#fffaf0",
+    "rock": "#56768f",
+    "rock2": "#2c3c60",
+    "shell": "#eadfc6",
+    "shell2": "#9d93ae",
+    "weed": "#3f7a6a",
+    "weed2": "#23485a",
+    "kelp": "#dc9f38",
+    "kelp2": "#96504c",
+    "star": "#ef6f5a",
+    "star2": "#a43a56",
+    "fish": "#2b6a86",
+    "veil": "#a8c4cc"
+   },
+   "numbers": {
+    "dim": 0,
+    "moon": 0
+   }
+  },
+  {
+   "colors": {
+    "sky": "#3c4f86",
+    "high": "#8a74a8",
+    "mid": "#eb9f9b",
+    "low": "#ffd79c",
+    "far": "#c48fa4",
+    "cloud": "#ffdcb0",
+    "cloud2": "#a0587e",
+    "disc": "#fff0c4",
+    "luna": "#fff2d2",
+    "luna2": "#f2bfa4",
+    "ground": "#e0a086",
+    "ground2": "#6c4f82",
+    "flash": "#ffd6a8",
+    "film": "#b58cb8",
+    "cap": "#a8708f",
+    "root": "#b0728a",
+    "root2": "#4c3b70",
+    "water": "#374a80",
+    "water2": "#8f84b4",
+    "foam": "#ffe9cf",
+    "rock": "#6a5388",
+    "rock2": "#2c2853",
+    "shell": "#d9a9a4",
+    "shell2": "#5f4c80",
+    "weed": "#4c5a80",
+    "weed2": "#262b55",
+    "kelp": "#d98a4a",
+    "kelp2": "#6d3559",
+    "star": "#ee6a5c",
+    "star2": "#7f2c56",
+    "fish": "#232c5c",
+    "veil": "#c4a2b4"
+   },
+   "numbers": {
+    "dim": 0.4,
+    "moon": 0.3
+   }
+  },
+  {
+   "colors": {
+    "sky": "#0e2136",
+    "high": "#153449",
+    "mid": "#205058",
+    "low": "#3b7a76",
+    "far": "#24525c",
+    "cloud": "#bcd6c2",
+    "cloud2": "#2b5560",
+    "disc": "#fff0c0",
+    "luna": "#fff3cc",
+    "luna2": "#d3d8b4",
+    "ground": "#6fa899",
+    "ground2": "#1d4150",
+    "flash": "#b4dcc0",
+    "film": "#37686f",
+    "cap": "#4f8688",
+    "root": "#3d7678",
+    "root2": "#163442",
+    "water": "#0b2233",
+    "water2": "#3f7f86",
+    "foam": "#d8ecd6",
+    "rock": "#2f5a6c",
+    "rock2": "#0d1e30",
+    "shell": "#7ba49c",
+    "shell2": "#21404f",
+    "weed": "#1f4c50",
+    "weed2": "#0e2733",
+    "kelp": "#7a8a58",
+    "kelp2": "#2a4148",
+    "star": "#c9605c",
+    "star2": "#5a2647",
+    "fish": "#071824",
+    "veil": "#8fb9c8"
+   },
+   "numbers": {
+    "dim": 1,
+    "moon": 1
+   }
+  }
+ ],
+ "air": [26, 0.011, 6],
+ "cloudy": 0,
+ "lamps": false,
+ "wind": {
+  "angle": 0.2,
+  "strength": 0.16,
+  "speed": 1.8,
+  "scale": 0.1
+ },
+ "sun": [
+  [-0.62, 0.6, 0.5],
+  [-0.88, 0.3, 0.1],
+  [-0.52, 0.4, -0.75]
+ ],
+ "shade": [0, 0]
+}

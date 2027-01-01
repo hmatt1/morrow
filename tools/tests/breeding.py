@@ -12,6 +12,7 @@ come to the same by them is what test_inheritance.py is about.
 
 from __future__ import annotations
 
+import hashlib
 import itertools
 import json
 import math
@@ -80,6 +81,11 @@ class Body:
 
 def bare(name: str) -> str:
     return name.removeprefix("life:")
+
+
+def new_address(origin: str, which: str, mutation: str, block: str, source: str) -> str:
+    """Where something is that a mutation adds: a print of where it comes from, as long in any generation."""
+    return hashlib.sha256("\x1f".join((origin, which, mutation, block, source)).encode()).hexdigest()[:32]
 
 
 def is_itself(sprout: Sprout) -> bool:
@@ -165,7 +171,7 @@ class Breeder:
     def child(self, one: Pet, other: Pet) -> Pet:
         self.serial += 1
         origin = f"{self.serial}/origin/1"
-        first, second = self.passed(one, f"{origin}/First"), self.passed(other, f"{origin}/Second")
+        first, second = self.passed(one, origin, "First"), self.passed(other, origin, "Second")
         return Pet(f"child/{self.serial}", first, second, (one, other), max(one.generation, other.generation) + 1)
 
     def gene(self, pet: Pet, gene: str) -> float:
@@ -178,7 +184,7 @@ class Breeder:
         ]
         return shown(self.o, gene, variants)
 
-    def passed(self, parent: Pet, origin: str) -> GeneSet:
+    def passed(self, parent: Pet, origin: str, which: str) -> GeneSet:
         was = {block: self.chance.choice((parent.first, parent.second))[block] for block in parent.first}
         now = {
             name: {
@@ -194,7 +200,7 @@ class Breeder:
                 rate *= self.gene(parent, factor["quantity"])
             rates[mutation.name] = rate
         self.change(now, rates)
-        self.add(was, now, rates, origin)
+        self.add(was, now, rates, origin, which)
         self.lose(was, now, rates)
         return now
 
@@ -230,14 +236,14 @@ class Breeder:
         along = sprout["along"] + far if 0 <= sprout["along"] + far <= 1 else sprout["along"] - far
         return {"along": min(1.0, max(0.0, along)), "around": (sprout["around"] + round_it) % 1.0}
 
-    def add(self, was: GeneSet, now: GeneSet, rates: dict[str, float], origin: str) -> None:
+    def add(self, was: GeneSet, now: GeneSet, rates: dict[str, float], origin: str, which: str) -> None:
         """Copy, Extend and Graft, in the order of a draw each has for that, as far as the limits go."""
         chance, limits = self.chance, self.limits
         for name, block in was.items():
             for m, rate in self.happen(("Copy",), "Alleles", rates):
                 for address in block["alleles"]:
                     if chance.random() < rate and self.held(now[name]) < limits["mostOccurrences"]:
-                        new = f"{origin}/{m.name}/{address}"
+                        new = new_address(origin, which, m.name, name, address)
                         now[name]["alleles"][new] = {**block["alleles"][address], "address": new, "copiedFrom": address}
         drawn = [
             (chance.random(), m, name, address)
@@ -268,8 +274,7 @@ class Breeder:
                     new.update(onRegion=None, onSprout=by, along=chance.random(), around=chance.random(), mirrored=pair and not on_pair)
                 new["copiedFromBlock"] = name if there != name else None
             into = now[there]
-            where = f"{name}/{address}" if m["does"] == "Graft" else address
-            new["address"] = f"{origin}/{m.name}/{where}"
+            new["address"] = new_address(origin, which, m.name, name, address)
             deep = len(line(new, {**into["sprouts"], new["address"]: new}))
             room = gained[there] < limits["additionsPerPassing"] and self.held(into) < limits["mostOccurrences"]
             if room and deep <= limits["deepestBranching"]:

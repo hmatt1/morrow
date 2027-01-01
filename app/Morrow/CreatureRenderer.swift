@@ -50,6 +50,8 @@ struct Sight: Sendable {
     /// What can be drawn here.
     enum Thing {
         case somebody(Body, Sight)
+        /// The same, but only of stone, in the two tones of the frame (`statue`). It throws no shadow, and is drawn by a call of its own.
+        case stone(Body, Sight)
         /// An egg, or a piece of its shell.
         case shell(Shape, EggRows)
         case flowers(Shape)
@@ -104,7 +106,7 @@ struct Sight: Sendable {
         func room<T>(_ n: Int, _: T.Type) -> Int { let at = length; length += (max(1, n) * MemoryLayout<T>.stride + 255) & ~255; return at }
         for i in now.indices {
             switch now[i].thing {
-            case .somebody(_, let s):
+            case .somebody(_, let s), .stone(_, let s):
                 now[i].at = Places(bones: room(s.bones.count, Rows.self), hair: room(s.hair.count, Seen.Place.self), webs: room(s.webs.count, Seen.Place.self), clearWebs: room(s.clearWebs.count, Seen.Place.self), eyes: room(s.eyes.count, EyeNow.self), puffs: room(s.puffs.count, SIMD4<Float>.self), skin: room(1, SkinRows.self))
             case .shell: now[i].at.skin = room(1, EggRows.self)
             case .flowers: break
@@ -116,7 +118,7 @@ struct Sight: Sendable {
         func put<T>(_ l: [T], _ at: Int) { l.withUnsafeBytes { if let p = $0.baseAddress { to.advanced(by: at).copyMemory(from: p, byteCount: $0.count) } } }
         for d in now {
             switch d.thing {
-            case .somebody(_, let s):
+            case .somebody(_, let s), .stone(_, let s):
                 var skin = s.skin; skin.lips_snow.w = min(white, 0.9) * skin.lips_snow.w
                 put(s.bones, d.at.bones); put(s.hair, d.at.hair); put(s.webs, d.at.webs); put(s.clearWebs, d.at.clearWebs); put(s.eyes, d.at.eyes); put(s.puffs, d.at.puffs); put([skin], d.at.skin)
             case .shell(_, let e): var e = e; e.more.x = min(white, 0.9); put([e], d.at.skin)
@@ -156,16 +158,18 @@ struct Sight: Sendable {
                 e.setRenderPipelineState(try look("ribbon_shadow", nil)); for (s, at) in [(b.hair, d.at.hair), (b.webs, d.at.webs), (b.clearWebs, d.at.clearWebs)] { if let s { draw(e, s, moved: at) } }
             case .shell(let s, _): e.setRenderPipelineState(try look("egg_shadow", nil)); draw(e, s, moved: d.at.skin)
             case .flowers(let s): e.setRenderPipelineState(try look("flower_shadow", nil)); draw(e, s)
+            case .stone: break
             }
         }
     }
 
-    /// Everything about them that is solid.
-    func paint(_ e: any MTLRenderCommandEncoder, samples: Int, lamps: Bool) throws {
+    /// Everything about them that is solid. stone: only those who are of stone, and otherwise all but them.
+    func paint(_ e: any MTLRenderCommandEncoder, samples: Int, lamps: Bool, stone: Bool = false) throws {
         e.setCullMode(.none); e.setFrontFacing(.counterClockwise)
         for d in now {
+            if case .stone = d.thing, !stone { continue }; if stone { guard case .stone = d.thing else { continue } }
             switch d.thing {
-            case .somebody(let b, let s):
+            case .somebody(let b, let s), .stone(let b, let s):
                 tell(e, b, d)
                 e.setRenderPipelineState(try look("skin_corner", "skin", samples: samples, lamps: lamps, feels: s.feels)); draw(e, b.solid, moved: d.at.bones)
                 if b.hair != nil || b.webs != nil { e.setRenderPipelineState(try look("ribbon_corner", "skin", samples: samples, lamps: lamps, feels: s.feels)); if let h = b.hair { draw(e, h, moved: d.at.hair) }; if let w = b.webs { draw(e, w, moved: d.at.webs) } }

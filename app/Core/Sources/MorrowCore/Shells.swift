@@ -7,8 +7,10 @@ import MorrowBeasts
 public struct ShellCorner: Sendable { public var x: Float, y: Float, z: Float, inside: Float, nx: Float, ny: Float, nz: Float, spare: Float = 0 }
 public struct ShellMesh: Sendable { public var corners: [ShellCorner] = [], indices: [UInt32] = [] }
 /// As the shaders read it: 52 bytes. high: how far up its stalk, for the wind.
-public struct FlowerCorner: Sendable { public var x: Float, y: Float, z: Float, nx: Float, ny: Float, nz: Float, r: Float, g: Float, b: Float, r2: Float, g2: Float, b2: Float, high: Float }
-public struct FlowerMesh: Sendable { public var corners: [FlowerCorner] = [], indices: [UInt32] = [] }
+public struct FlowerCorner: Sendable { public var x: Float, y: Float, z: Float, nx: Float, ny: Float, nz: Float, r: Float, g: Float, b: Float, r2: Float, g2: Float, b2: Float, high: Float
+    public init(x: Float, y: Float, z: Float, nx: Float, ny: Float, nz: Float, r: Float, g: Float, b: Float, r2: Float, g2: Float, b2: Float, high: Float) { self.x = x; self.y = y; self.z = z; self.nx = nx; self.ny = ny; self.nz = nz; self.r = r; self.g = g; self.b = b; self.r2 = r2; self.g2 = g2; self.b2 = b2; self.high = high }
+}
+public struct FlowerMesh: Sendable { public var corners: [FlowerCorner] = [], indices: [UInt32] = []; public init(corners: [FlowerCorner] = [], indices: [UInt32] = []) { self.corners = corners; self.indices = indices } }
 
 /// An egg, or a piece of it, in this picture: 144 bytes.
 public struct EggRows: Sendable {

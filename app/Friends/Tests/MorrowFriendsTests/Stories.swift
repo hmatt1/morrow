@@ -31,7 +31,6 @@ final class House {
     var refusesBefore = 0, kept = 72, hour = 0, runs: () -> String
     // Only for the test: what really happened in the life of this copy
     var made: Set<String> = [], approved: Set<String> = [], givenUp: Set<String> = []
-    var isLikeTheModel = false
 
     init(_ name: String, _ branch: String, pets: [String], knows: [Lineage], most: Int, runs: @escaping () -> String) {
         self.name = name; self.branch = branch; self.pets = pets; self.most = most; self.runs = runs
@@ -41,7 +40,6 @@ final class House {
         let o = House(name, branch, pets: pets, knows: [], most: most, runs: runs)
         (o.home, o.lodgers, o.residents, o.eggs, o.things, o.applied) = (home, lodgers, residents, eggs, things, applied)
         (o.refusesBefore, o.kept, o.hour, o.made, o.approved, o.givenUp) = (refusesBefore, kept, hour, made, approved, givenUp)
-        o.isLikeTheModel = isLikeTheModel
         return o
     }
 
@@ -89,10 +87,7 @@ final class House {
             home.withdraw(r.about, at: hour)
             if home != before { givenUp.insert(r.about) }
         case "ClaimEgg":
-            let knew = home.lineages
             if let egg = home.claim(r.about, hasRoom: hasRoom || flaw == .letsAnyEggIn, at: hour) { eggs.append(egg); residents.insert(egg.childKey) }
-            // In the model an egg teaches nobody where its parents come from.
-            if isLikeTheModel { home.lineages = knew }
         default: things.append(r.id)
         }
         return []
@@ -125,8 +120,7 @@ final class Story {
     var isTraced: Bool, trace: [UInt8] = []
     private var runs = 0
 
-    /// `isLikeTheModel` leaves out the one thing a `Home` does that homes.py doesn't, so that the two can be compared story by story.
-    init(_ seed: Int, flaw: Flaw = .never, isTraced: Bool = false, isLikeTheModel: Bool = false) {
+    init(_ seed: Int, flaw: Flaw = .never, isTraced: Bool = false) {
         chance = PythonRandom(seed)
         self.flaw = flaw; self.isTraced = isTraced
         var pets = family()
@@ -135,7 +129,7 @@ final class Story {
             let most = chance.choice([1, 2, 3, 99]), ours = pets.removeFirst(), branch = fresh(name)
             living[name] = [House(name, branch, pets: ours, knows: known(to: ours), most: most, runs: { [unowned self] in self.runs += 1; return "run-\(self.runs)" })]
         }
-        for name in names { living[name]![0].isLikeTheModel = isLikeTheModel || isTraced; saves[name] = [living[name]![0].copy()] }
+        for name in names { saves[name] = [living[name]![0].copy()] }
     }
     func add(_ what: String, _ n: Int = 1) { came[what, default: 0] += n }
     func fresh(_ of: String = "") -> String { count += 1; return "\(of)\(count)" }
@@ -517,8 +511,8 @@ final class Story {
     }
 
     /// What goes wrong first in one story, if anything does.
-    static func play(_ seed: Int, flaw: Flaw = .never, isTraced: Bool = false, isLikeTheModel: Bool = false) -> (wrong: String?, story: Story) {
-        let story = Story(seed, flaw: flaw, isTraced: isTraced, isLikeTheModel: isLikeTheModel)
+    static func play(_ seed: Int, flaw: Flaw = .never, isTraced: Bool = false) -> (wrong: String?, story: Story) {
+        let story = Story(seed, flaw: flaw, isTraced: isTraced)
         do { try story.live(); try story.check() } catch { return ("\(error)", story) }
         return (nil, story)
     }

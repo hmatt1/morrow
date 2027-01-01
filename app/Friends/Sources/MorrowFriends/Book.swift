@@ -77,9 +77,8 @@ public struct Book: Sendable {
 
     // ---- The form of what is told ----
 
-    /// The longest a key can be. The longest there are are addresses: each time something copied is copied again, a whole genetic origin is
-    /// put before its address.
-    static let longestKey = 16_384
+    /// The longest a key can be. The longest there are are those of children: two offers, each with the key of its home.
+    static let longestKey = 1_024
     /// The longest name a friend's pet can bring. Whoever draws it has room for no more.
     static let longestName = 64
     /// The most parts of a guest that are drawn: twice as many as any body has by today's rules. And the most ancestors somebody is told with.

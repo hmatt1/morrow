@@ -31,12 +31,6 @@
    "": ["keeps an eye on the weather", "stands. It is good at that"],
    "Action_Investigate": ["smells rain, two hills off"],
    "Action_Wander": ["goes where the path goes", "is looking for the end of the grass"]
-  },
-  "heath": {
-   "": ["watches the ground breathe", "keeps its feet on the warm side"],
-   "Action_Investigate": ["has smelled something burning. As usual"],
-   "Action_Sleep": ["sleeps on the warm one"],
-   "Action_Wander": ["walks where it is warm"]
   }
  },
  "feels": {

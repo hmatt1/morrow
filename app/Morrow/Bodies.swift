@@ -16,8 +16,8 @@ import MorrowCore
         func of(_ o: Outer) -> Kept { let i = ObjectIdentifier(o), k = now[i] ?? kept[i] ?? Kept(o); now[i] = k; return k }
         let all = try parts.compactMap { p -> CreatureRenderer.Thing? in
             switch p {
-            case .body(let o, let seen):
-                guard let g = o.grown else { return nil }; let k = of(o); if k.body == nil { k.body = try c.body(of: g, few: o.few) }; return .somebody(k.body!, Sight(seen, g.look))
+            case .body(let o, let seen), .stone(let o, let seen):
+                guard let g = o.grown else { return nil }; let k = of(o); if k.body == nil { k.body = try c.body(of: g, few: o.few) }; let s = Sight(seen, g.look); if case .stone = p { return .stone(k.body!, s) }; return .somebody(k.body!, s)
             case .shell(let o, let part, let rows):
                 let k = of(o); if k.shells[part] == nil { guard let m = part == .whole ? o.shell : part == .left ? o.pieces?.left : part == .right ? o.pieces?.right : o.pieces?.cap else { return nil }; k.shells[part] = try c.shape(m) }; return .shell(k.shells[part]!, rows)
             case .flowers(let o, let f): let k = of(o); if k.flowers == nil { k.flowers = try c.shape(f.mesh) }; return .flowers(k.flowers!)

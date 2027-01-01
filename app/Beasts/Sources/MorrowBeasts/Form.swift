@@ -127,7 +127,7 @@ extension Geo {
 
 extension Plan {
     /// Everything a body is made of. Numbers its bones: spine 0..N-1, head N, then legs, then parts.
-    mutating func build() -> (solid: Geo, clear: Geo) {
+    func build() -> (solid: Geo, clear: Geo) {
         var geo = Geo(few: detail < 1), clear = Geo(few: detail < 1), count = N + 1
         for i in legs.indices { legs[i].bones = Array(count..<(count + 4)); count += 4; if let p = legs[i].part { pool[p].bones = legs[i].bones } }
         for i in parts where pool[i].drawn { pool[i].bones = Array(count..<(count + pool[i].K)); count += pool[i].K }
@@ -203,7 +203,7 @@ extension Plan {
 
     /// How far out the surface is, seen from the middle of the head: that is where eyes sit, however broad the body is there. On a long face they
     /// sit one pair below the other down its front, and look out from that.
-    private mutating func findFace(_ prims: [Volume]) {
+    private func findFace(_ prims: [Volume]) {
         prims.withUnsafeBufferPointer { ps in
             let l = Array(0..<Int32(ps.count)); func far(_ p: V3) -> Double { blend(ps, l, p) }
             func out(_ from: V3, _ d: V3, _ s0: Double, _ steps: Int) -> Double { var s = s0; for _ in 0..<steps { let q = far(from + d * s); if q > -1e-4 { break }; s += max(-q * 0.7, headR * 0.004) }; return s }

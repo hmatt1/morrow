@@ -5,7 +5,7 @@ import Foundation
 /// How it is from one moment on, as the widget shows it.
 public struct Glimpse: Codable, Sendable, Equatable {
     /// Which picture there is of it: the names are those of wild/pages/words.json.
-    public enum What: String, Codable, Sendable, CaseIterable { case ease, asleep, egg, old, gone, starving, freezing, hurt, ill, nobody }
+    public enum What: String, Codable, Sendable, CaseIterable { case ease, asleep, egg, old, gone, starving, freezing, hurt, ill, sneezing, nobody }
     public let at: Second, what: What
     /// The one sentence, and another if it needs somebody.
     public let says: String, help: String?
@@ -40,7 +40,7 @@ public struct Outside: Codable, Sendable, Equatable {
             if known != nil, b?.death != nil { break }; known = s.now
             let what = Self.what(b, awaited: awaited), key = "widget." + what.rawValue, bad = [.starving, .freezing, .hurt, .ill].contains(what), says: String
             switch what {
-            case .asleep, .ill: says = name + " " + Words.all.line(b!, country: country, outcome: nil, said: nil) + "." // what a body looks like when it sleeps is another thing for everybody
+            case .asleep, .ill, .sneezing: says = name + " " + Words.all.line(b!, country: country, outcome: nil, said: nil) + "." // what a body looks like when it sleeps is another thing for everybody
             case .nobody: says = ""
             default: says = words.one(key, name)
             }
@@ -52,14 +52,14 @@ public struct Outside: Codable, Sendable, Equatable {
     }
     static func what(_ b: Being?, awaited: [EntityID]) -> Glimpse.What {
         guard let b else { return .nobody }; if b.death != nil { return .gone }; if b.hatched == nil || awaited.contains(b.id) { return .egg }
-        for (sign, w) in [("Listless", Glimpse.What.starving), ("Shivering", .freezing), ("Limping", .hurt), ("Queasy", .ill), ("Cowering", .ill), ("Sneezing", .ill), ("Fading", .old)] where b.signs.contains("WarningSign_" + sign) { return w }
+        for (sign, w) in [("Listless", Glimpse.What.starving), ("Shivering", .freezing), ("Limping", .hurt), ("Queasy", .ill), ("Cowering", .ill), ("Sneezing", .sneezing), ("Fading", .old)] where b.signs.contains("WarningSign_" + sign) { return w }
         return b.activity?.action == "Action_Sleep" ? .asleep : .ease
     }
     /// What goes on at a moment: the last that has begun by then.
     public func now(_ s: Second) -> Glimpse? { glimpses.last { $0.at <= s } ?? glimpses.first }
     /// How it looks in the country, for the app, which draws it: what it does, and what is to be seen of its state.
     public static func pose(_ w: Glimpse.What) -> (action: String?, signs: [String]) {
-        switch w { case .asleep: ("Action_Sleep", []); case .old: (nil, ["WarningSign_Fading"]); case .starving: (nil, ["WarningSign_Listless"]); case .freezing: (nil, ["WarningSign_Shivering"]); case .hurt: (nil, ["WarningSign_Limping"]); case .ill: (nil, ["WarningSign_Queasy"]); default: (nil, []) }
+        switch w { case .asleep: ("Action_Sleep", []); case .old: (nil, ["WarningSign_Fading"]); case .starving: (nil, ["WarningSign_Listless"]); case .freezing: (nil, ["WarningSign_Shivering"]); case .hurt: (nil, ["WarningSign_Limping"]); case .ill: (nil, ["WarningSign_Queasy"]); case .sneezing: (nil, ["WarningSign_Sneezing"]); default: (nil, []) }
     }
 
     /// What can't wait, and when it begins if nobody comes: each only once, and nothing that there is already now, since whoever leaves has seen that. Nobody
@@ -68,7 +68,7 @@ public struct Outside: Codable, Sendable, Equatable {
         guard let now = ahead.first else { return [] }; var said = Set<String>(), out: [Call] = []; let p = Pages.words
         func about(_ s: Seen) -> [(String, String)] {
             guard let b = s.beings.first(where: { !parted.contains($0.id) }), b.death == nil else { return [] }; let name = b.name ?? p.one("nobody")
-            if b.hatched == nil || awaited.contains(b.id) { return b.hatched != nil || b.stage == "LifeStage_RipeEgg" ? [("knocked", name)] : [] }
+            if b.hatched == nil || awaited.contains(b.id) { return b.hatched != nil ? [("knocked", name)] : [] }
             return b.signs.filter { p.has("call." + $0) }.map { ($0, name) }
         }
         for (k, _) in about(now) { said.insert(k) }
