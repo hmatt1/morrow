@@ -47,7 +47,7 @@ import MorrowCore
             if b.egg != nil { things += try egg(b, s, creatures, ground, eye); continue }
             let few = b.few ?? false, grown = Grown(b.body, day: b.day, detail: few ? 0.5 : 1); var beast = Beast(grown, ground); beast.put(b.x ?? 0.4, b.z ?? -1.2, heading: b.heading ?? 0.7, ground)
             if b.bones == nil {
-                var feel = Feelings(); for (k, v) in b.feel ?? [:] { if let f = Feeling(rawValue: k) { feel[f] = v } }
+                var feel = Feelings(); for (k, v) in b.feel ?? [:] { if let f = MorrowBeasts.Feeling(rawValue: k) { feel[f] = v } }
                 for i in 1...Int((s.seconds ?? 6) * 60) { let t = Double(i) / 60; var n = Now(b.doing.flatMap(Doing.init(rawValue:)), feel: feel, see: eye); n.age = t; beast.step(1 / 60, t, n, ground) }
             }
             things.append(.somebody(try creatures.body(of: grown, few: few), b.bones == nil ? Sight(beast.seen, grown.look) : try sight(b, beast, s.name)))
