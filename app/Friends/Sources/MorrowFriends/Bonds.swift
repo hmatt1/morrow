@@ -97,9 +97,10 @@ public struct Bonds: Codable, Sendable, Equatable {
         if turns > between[i].turns { between[i].comes(to: turns, at: now) }
     }
 
-    /// A bond is over by time when two have had nothing of each other for so long.
-    public mutating func pass(to now: Moment, keptSeconds: Moment) {
-        for i in between.indices where between[i].turns % 2 == 1 && now - between[i].togetherSecond >= keptSeconds { between[i].comes(to: between[i].turns + 1, at: now) }
+    /// A bond is over by time when two have had nothing of each other for so long. Not once one of them is known to have died: that ended it, and nobody writes it.
+    public mutating func pass(to now: Moment, keptSeconds: Moment, dead: Set<String>) {
+        let gone = dead.union(passed.map(\.key))
+        for i in between.indices where between[i].turns % 2 == 1 && now - between[i].togetherSecond >= keptSeconds && gone.isDisjoint(with: [between[i].one, between[i].other]) { between[i].comes(to: between[i].turns + 1, at: now) }
     }
 
     private mutating func place(_ ours: String, _ other: String, of world: String?, at now: Moment) -> Int {

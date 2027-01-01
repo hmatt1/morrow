@@ -128,7 +128,9 @@ class House:
 
     def a_day_passes(self, now: int) -> None:
         kept = real().entry("WorldRules_Standard")["bondsKeptDays"]
-        for between in (between for between in self.bonds.values() if between.partners and now - between.together >= kept):
+        for two, between in self.bonds.items():
+            if not between.partners or now - between.together < kept or two & self.dead:
+                continue  # nobody writes the end that a death is
             between.cut_short = between.cut_short or now - (between.bonds[-1][0] or 0) < kept
             between.comes_to(between.turns + 1, now)
 
@@ -382,6 +384,19 @@ def test_a_word_of_a_death_never_takes_somebody_who_has_come_here_alive_since() 
     told.houses["a"].dead.add("a1")
     told.meet("a", "b", surely=True, who=("a2", "b1"))
     assert told.houses["b"].free("b1")
+
+
+def test_time_writes_no_end_to_a_bond_that_a_death_has_ended() -> None:
+    """Whether it is its own pet or the other one. If that one comes alive after all, the bond is over by time then."""
+    kept = int(real().entry("WorldRules_Standard")["bondsKeptDays"])
+    for dead in ("a1", "b1"):
+        house = partners(("a", "a1", "b1")).houses["a"]
+        house.dead.add(dead)
+        house.a_day_passes(3 * kept)
+        assert house.of("a1", "b1").turns == 1 and house.partners_of("a1") == []
+    house.begins(1, "b1", 3 * kept)
+    house.a_day_passes(3 * kept)
+    assert house.of("a1", "b1").turns == 2
 
 
 # ---- Told of somebody nobody here knows (R2) ----

@@ -81,7 +81,8 @@ L1 to L5 of LIFE.md are decided. This is the text as it is to stand in `docs/SIM
     whoever else lives here notices nothing of it.
   - **The guest is nowhere.** Where the place of a participant is asked for, it is that of our pet.
 - **Together on a visit** is together as at home, and is written by Learning in the same way. A bond that an event comes to (`bondTurns`) is written as the event is over, and never as it
-  begins. It ends by time once `bondsKeptDays` have gone by, at the first step whose end is that second or later, in every world by the same rule.
+  begins. It ends by time once `bondsKeptDays` have gone by, at the first step whose end is that second or later, in every world by the same rule,
+  and never once one of the two is known to have died.
 ```
 
 What followed from that in here: `Home` and `tools/tests/test_partners.py` ended a bond only after more than `bondsKeptDays`; now after exactly so many, as `learning.py` has it. What was L5 isn't for the page, since it says nothing

@@ -266,8 +266,8 @@ class World:
                     two["togetherSecond"] = end
                 self.comes_to(two, over["turns"], start)
         self.just_over = []
-        for two in self.relations.values():
-            if two.get("bondTurns", 0) % 2 and end - two["togetherSecond"] >= self.rules["bondsKeptDays"] * DAY:
+        for key, two in self.relations.items():
+            if two.get("bondTurns", 0) % 2 and key not in self.passing and end - two["togetherSecond"] >= self.rules["bondsKeptDays"] * DAY:
                 self.comes_to(two, two["bondTurns"] + 1, end)
 
     # ---- 4. BondTold ----
