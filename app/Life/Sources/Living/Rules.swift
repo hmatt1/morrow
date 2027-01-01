@@ -230,7 +230,10 @@ struct Temper {
     /// How it gets used to the hour at which somebody comes, and when it doesn't wait for them.
     var visitDays: Double, visitStep: Double, comingLasts: Int, contentHours: Double
 }
-struct Species { var def: Def; var temper: Temper?; var travel: FactorList; var hatches: TestList; var core: Def; var mostParts: Int; var startsWith: [(state: Int, level: Double)]; var oldAge: OldAge? }
+struct Species { var def: Def; var temper: Temper?; var travel: FactorList; var hatches: TestList; var core: Def; var mostParts: Int; var startsWith: [(state: Int, level: Double)]; var oldAge: OldAge?
+    /// For how many seconds a founder's egg had lain there when somebody found it.
+    var lain: Int
+}
 /// everyHours: a period of its own, as the sea has. Not a number for what goes by the day or the year.
 struct Cycle { var def: Def, signal: Int, yearly: Bool, peak: Double, everyHours: Double }
 struct Stage { var def: Def, since: Since, starts: Int, ends: Int }
@@ -242,8 +245,8 @@ extension Rules {
         return (from, until)
     }
 }
-/// emits: its climate. callsUp: what whoever plays can ask for only there, or none.
-struct HomeRule { var def: Def, most: Int, opens: [Def], passages: [(kind: Def, one: Def, other: Def)], policy: Def, emits: EmissionList, callsUp: Def }
+/// emits: its climate. callsUp: what whoever plays can ask for only there, or none. eggLiesIn: in which kind of its places somebody can find an egg, or none.
+struct HomeRule { var def: Def, most: Int, opens: [Def], passages: [(kind: Def, one: Def, other: Def)], policy: Def, emits: EmissionList, callsUp: Def, eggLiesIn: Def }
 /// onlyWhen: whether there is such a way at all just now.
 struct PassageRule { var open: Double, seconds: Int, onlyWhen: TestList }
 /// A family of founders that is only found in one kind of home.
@@ -304,6 +307,8 @@ public final class Rules: @unchecked Sendable {
     /// By kind and signal: whether that could change anything in one of it.
     private let pushed: Fixed<Bool>
     private let homes: [Def: HomeRule], passages: [Def: PassageRule], policies: [Def: TestList]
+    /// The kinds of homes in which somebody can find an egg, by their names.
+    let eggsLieIn: [Def]
     /// The kinds of ways that come and go by themselves.
     let tides: [Def]
     let lines: [FounderLine]
@@ -333,6 +338,8 @@ public final class Rules: @unchecked Sendable {
     func policy(_ d: Def) -> TestList { policies[d]! }
     /// By the name of a kind of home what whoever plays can ask for only there.
     public func callsUp(in home: String) -> String? { book.find(home).flatMap { homes[$0] }.flatMap { $0.callsUp == none ? nil : book.names[$0.callsUp] } }
+    /// And in which of its places somebody can find an egg.
+    public func eggLies(in home: String) -> String? { book.find(home).flatMap { homes[$0] }.flatMap { $0.eggLiesIn == none ? nil : book.names[$0.eggLiesIn] } }
     /// Whether a state is one that anybody can see.
     public func isVisible(_ state: String) -> Bool { book.find(state).map { book[$0]["visible"].flag ?? false } ?? false }
 
@@ -485,14 +492,15 @@ public final class Rules: @unchecked Sendable {
                                 visitDays: t["visitHalfLifeDays"].number ?? 1, visitStep: t["visitStep"].number ?? 0, comingLasts: t["comingLastsSeconds"].int ?? 0, contentHours: t["contentForHours"].number ?? 0)
             }
             return Species(def: d, temper: temper, travel: r.factors(e["travelScaledBy"]), hatches: r.tests(e["hatchesWhen"]), core: e["core"].text.flatMap(book.find) ?? none, mostParts: e["bodyLimits"]["mostParts"].int ?? 0,
-                           startsWith: e["startsWith"].list.map { (r.at(.state, $0["state"]), $0["level"].number ?? 0) }, oldAge: ages[book.names[d]])
+                           startsWith: e["startsWith"].list.map { (r.at(.state, $0["state"]), $0["level"].number ?? 0) }, oldAge: ages[book.names[d]], lain: secondsIn(e["foundAtDay"].number ?? 0))
         }
         self.species = species
         homes = Dictionary(uniqueKeysWithValues: book.all("HomeKindDefinition").map { d in
             let e = book[d]
             return (d, HomeRule(def: d, most: e["mostInWorld"].int ?? 1, opens: e["opensWith"].list.map(r.def), passages: e["opensPassages"].list.map { (r.def($0["passageKind"]), r.def($0["oneEnd"]), r.def($0["otherEnd"])) }, policy: r.def(e["policy"]),
-                                emits: r.emissions(e["emits"]), callsUp: e["callsUp"].isNull ? none : r.def(e["callsUp"])))
+                                emits: r.emissions(e["emits"]), callsUp: e["callsUp"].isNull ? none : r.def(e["callsUp"]), eggLiesIn: e["eggLiesIn"].isNull ? none : r.def(e["eggLiesIn"])))
         })
+        eggsLieIn = book.all("HomeKindDefinition").filter { !book[$0]["eggLiesIn"].isNull }
         passages = Dictionary(uniqueKeysWithValues: book.all("PassageKindDefinition").map { ($0, PassageRule(open: book[$0]["startsOpen"].number ?? 1, seconds: book[$0]["travelSeconds"].int ?? 0, onlyWhen: r.tests(book[$0]["onlyWhen"]))) })
         tides = passages.filter { !$0.value.onlyWhen.isEmpty }.map(\.key).sorted()
         lines = book.all("LineDefinition").map { FounderLine(def: $0, species: r.def(book[$0]["ofSpecies"]), home: r.def(book[$0]["foundIn"])) }

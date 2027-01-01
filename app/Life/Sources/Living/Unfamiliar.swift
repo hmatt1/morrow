@@ -88,6 +88,19 @@ struct Familiar {
     }
 }
 
+extension JSON {
+    /// The same with other names, also where a name is what something is found by.
+    func renamed(_ names: [String: String]) -> JSON {
+        if names.isEmpty { return self }
+        switch self {
+        case .text(let t): return names[t].map(JSON.text) ?? self
+        case .list(let l): return .list(l.map { $0.renamed(names) })
+        case .record(let r): return .record(Dictionary(r.map { (names[$0.key] ?? $0.key, $0.value.renamed(names)) }) { first, _ in first })
+        default: return self
+        }
+    }
+}
+
 extension World {
     /// Gives whoever and whatever lives already what newer rules add. A gene, a block or a channel it doesn't get, because it isn't in its genome.
     func catchUp() {

@@ -436,7 +436,9 @@ public struct Encounter: Sendable {
         switch d {
         case .look(let dx, let dy): world.drag(dx, dy); return []
         case .nearer(let k): world.nearer(k); return []
-        case .part: if let me, who?.death != nil { telling.kept.parted.append(me); gather(); touched = false; near = 0; echoes = []; for i in actors.indices { begin(i) } }; return []
+        case .part:
+            guard let me, who?.death != nil else { return [] }; telling.kept.parted.append(me); gather(); touched = false; near = 0; echoes = []; for i in actors.indices { begin(i) }
+            return seen.beings.contains { $0.death == nil } ? [] : [.finds(at: now)] // whoever has nobody any more finds another egg somewhere. It can wait
         default: break
         }
         // Nobody can be called who is still in there, or not here any more.

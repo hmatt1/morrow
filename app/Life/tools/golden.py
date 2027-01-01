@@ -36,7 +36,7 @@ from simulation.book import read  # noqa: E402
 from simulation.diary import Diary  # noqa: E402
 from simulation.feeling import last_date, last_month  # noqa: E402
 from simulation.numbers import DAY, HOUR, MINUTE  # noqa: E402
-from simulation.players import App, Player, habits, home_called  # noqa: E402
+from simulation.players import DATA, App, Player, habits, home_called  # noqa: E402
 from simulation.rules import date_of, day_of  # noqa: E402
 from simulation.stepper import Life, new_world, rules_of  # noqa: E402
 from simulation.stories import FOLDER as STORIES  # noqa: E402
@@ -45,9 +45,16 @@ from simulation.world import WORLD  # noqa: E402
 
 FOLDER = Path(__file__).resolve().parents[1] / "Tests" / "LivingTests" / "Golden"
 
-# Who comes, to whom, where and when. `closes`: the app is closed at these seconds and the world goes on from its save.
+# Who comes, to whom, where and when. `finds`: it begins with an egg somebody finds, in a country that is drawn, and not with a world that
+# is set up. `again`: they look for another one once the last has died. `story`: it begins like that one of simulation/data. `closes`: the
+# app is closed at these seconds and the world goes on from its save.
 PLAYED: dict[str, dict[str, Any]] = {
     "gentle": {"player": "gentle", "seed": 7, "date": "2026-04-01", "days": 6},
+    "found": {"player": "gentle", "seed": 3, "date": "2026-06-10", "days": 5, "finds": True, "closes": [1, 2, 95, 240, 420, 90000]},
+    "found-in-winter": {"player": "brief", "seed": 4, "date": "2026-12-20", "days": 3, "finds": True},
+    "found-by-a-caller": {"player": "caller", "seed": 11, "date": "2026-08-15", "days": 3, "finds": True},
+    "nobody-holds-it": {"player": "nobody", "seed": 9, "date": "2026-03-10", "days": 9, "finds": True},
+    "goodbye": {"player": "gentle", "seed": 2, "days": 9, "story": "goodbye", "again": True, "closes": [14320900, 14700000, 14850000]},
     "two-in-winter": {"player": "playful", "seed": 11, "date": "2026-12-19", "days": 5, "pets": 2},
     "nobody-comes": {"player": "nobody", "seed": 3, "date": "2026-08-20", "days": 12},
     "tide": {"player": "caller", "seed": 5, "date": "2026-07-10", "days": 6, "pets": 2, "home": "tide"},
@@ -60,13 +67,12 @@ PLAYED: dict[str, dict[str, Any]] = {
     "bones": {"player": "caller", "seed": 8, "date": "2026-10-03", "days": 7, "home": "bones"},
     "high": {"player": "caller", "seed": 18, "date": "2026-05-25", "days": 5, "pets": 2, "home": "high"},
     "cottage": {"player": "trainer", "seed": 9, "date": "2026-06-15", "days": 5, "pets": 1, "home": "cottage"},
-    # The ninth is turned away: there is room for eight.
-    "crowd": {"player": "playful", "seed": 13, "date": "2026-07-01", "days": 2, "pets": 9, "home": "cottage"},
+    "crowd": {"player": "playful", "seed": 13, "date": "2026-07-01", "days": 2, "pets": 8, "home": "cottage"},
     "it-starves": {"player": "watcher", "seed": 4, "date": "2026-05-05", "days": 9},
     "somebody-else": {"player": "holiday", "seed": 17, "date": "2026-09-01", "days": 16},
     "storms": {"player": "forgetful", "seed": 31, "date": "2026-05-20", "days": 20},
-    "a-whole-life": {"player": "cuddler", "seed": 2, "date": "2026-03-01", "days": 190, "every": 10},
-    "calm": {"player": "forgetful", "seed": 19, "date": "2026-11-01", "days": 24, "every": 3, "direction": "calm"},
+    "a-whole-life": {"player": "cuddler", "seed": 2, "date": "2026-03-01", "days": 190, "every": 10, "finds": True, "again": True},
+    "calm": {"player": "forgetful", "seed": 19, "date": "2026-11-01", "days": 24, "every": 3, "direction": "calm", "finds": True},
     "taught": {"player": "trainer", "seed": 9, "date": "2026-05-15", "days": 21, "every": 3},
     "waited-for": {"player": "brief", "seed": 12, "date": "2026-09-10", "days": 16, "every": 3, "closes": [400000, 800123]},
     "closed-often": {
@@ -84,6 +90,7 @@ TOLD = {
     "blanket": 3,
     "called": 1,
     "door": 1,
+    "egg-in-the-grass": 1,
     "eyed-ears": 1,
     "giant": 1,
     "high-water": 1,
@@ -106,7 +113,7 @@ TOLD = {
     "wing": 1,
 }
 LONGEST = 6 * DAY  # of a story. What comes later is there in the lives that are played
-SPECIAL = ("everything-asked",)
+SPECIAL = ("everything-asked", "no-room")
 AT_ONCE = int(os.environ.get("AT_ONCE", "0")) or None  # how many lives are lived side by side: as many as there are processors
 DIARIES = (
     "gentle",
@@ -120,6 +127,9 @@ DIARIES = (
     "tide",
     "bones",
     "high",
+    "found",
+    "nobody-holds-it",
+    "goodbye",
 )  # whose diaries are recorded as well
 
 
@@ -156,17 +166,52 @@ def origin(app: App) -> dict[str, Any]:
     return {"origin": app.life.world.t["Origin"][WORLD], "offset": 0}
 
 
+def set_up(app: App) -> dict[str, Any]:
+    """A world nobody could have asked for. It is there as it was set up, and then the inputs go on."""
+    return {"begins": json.loads(app.life.world.text()), "inputs": []}
+
+
 def played(how: dict[str, Any]) -> dict[str, Any]:
     rules = rules_of(read(direction=how.get("direction")))
-    start = {**habits()["start"], "createdAt": day_of(how["date"]) * DAY + 8 * HOUR, **home_called(rules, how.get("home"))}
-    app = App.begin(rules, how["seed"], start, how.get("pets", 1), Player.helpers(how["player"]))
-    asked = begun(app)
-    listening(app.life, asked)
-    Player(app, how["player"], how["seed"]).live(how["days"])
+    if "story" in how:
+        app = App(Telling(json.loads((DATA / f"{how['story']}.jsonld").read_text(encoding="utf-8")), rules, how["seed"]).life)
+    else:
+        start = {**habits()["start"], "createdAt": day_of(how["date"]) * DAY + 8 * HOUR, **home_called(rules, how.get("home"))}
+        if how.get("finds"):
+            app = App.find(rules, how["seed"], start, Player.helpers(how["player"]))
+        else:
+            app = App.begin(rules, how["seed"], start, how.get("pets", 1), Player.helpers(how["player"]))
+    golden = {**origin(app), "inputs": begun(app)} if how.get("finds") else set_up(app)
+    first = app.life.now if "story" in how else 0
+    listening(app.life, golden["inputs"])
+    Player(app, how["player"], how["seed"], again=how.get("again", False)).live(how["days"])
     days = range(1, how["days"] + 1, how.get("every", 1))
-    moments = [1, 60, 600, HOUR, 6 * HOUR, 6 * HOUR + 1234, *(day * DAY + shift for day in days for shift in (0, 40000))]
+    after = [1, 60, 600, HOUR, 6 * HOUR, 6 * HOUR + 1234, *(day * DAY + shift for day in days for shift in (0, 40000))]
+    # A world that was set up has lived its first two seconds by then.
+    moments = [first + m for m in after if golden.get("begins") is None or m > 1]
     way = {"direction": how["direction"]} if "direction" in how else {}
-    return {**origin(app), **way, "inputs": asked, "moments": [m for m in moments if m <= app.life.now], "closes": how.get("closes", [])}
+    return {**golden, **way, "moments": [m for m in moments if m <= app.life.now], "closes": how.get("closes", [])}
+
+
+def no_room() -> dict[str, Any]:
+    """Eight live in Wind country who are nobody's pets. An egg that would lie there is turned away, and its number given to nobody else.
+    One in any other country comes, and after that there is somebody."""
+    rules = rules_of()
+    kinds = [kind["@name"] for kind in rules.book.all("HomeKindDefinition") if kind["eggLiesIn"]]
+
+    def drawn_for(seed: int, second: int) -> str:
+        return kinds[int(n.drawn(seed, "System_Receiving", second, WORLD, "country") * len(kinds))]
+
+    seed = next(s for s in range(1000) if drawn_for(s, 60) == drawn_for(s, 120) == "HomeKind_Wind" != drawn_for(s, 180))
+    app = App.begin(rules, seed, {**habits()["start"], "createdAt": day_of("2026-06-10") * DAY + 8 * HOUR}, 8)
+    for one in app.pets():
+        app.t["Pethood"][one] = False
+    golden = set_up(app)
+    listening(app.life, golden["inputs"])
+    for second in (60, 120, 180, 240):
+        app.ask({"founds": "Species_Morrow"}, second)
+    app.life.advance(HOUR)
+    return {**golden, "moments": [59, 60, 120, 180, 181, 240, 600, 3000], "closes": [121, 1801]}
 
 
 class Enough(Exception):
@@ -209,7 +254,8 @@ def everything_asked() -> dict[str, Any]:
     rules = rules_of()
     start = {**habits()["start"], "createdAt": day_of("2026-04-01") * DAY + 8 * HOUR}
     app = App.begin(rules, 7, start, 2, 2)
-    asked = begun(app)
+    golden = set_up(app)
+    asked = golden["inputs"]
     listening(app.life, asked)
     world, (owner, other), (pet, second) = app.life.world, app.life.world.ids("Caretaker"), app.pets()
     things = {app.t["ThingKind"][thing]: thing for thing in world.alive("Thing")}
@@ -234,7 +280,7 @@ def everything_asked() -> dict[str, Any]:
         (52, {"establishes": "HomeKind_Tide"}),
         (55, {"addsPlace": "PlaceKind_Snowfield", "toHome": home}),
         (60, {"newPolicy": "HomePolicy_Family", "toHome": home}),
-        (61, {"founds": "Species_Morrow", "location": {"inPlace": places[0]}}),
+        (61, {"founds": "Species_Morrow"}),
         (65, {"action": "Action_CallRace", "participants": who, "howWell": 0.6}),
         (66, {"action": "Action_BrushCoat", "participants": who}),
         (70, {"action": "Action_BrushCoat", "participants": {**who, "tool": ball}}),
@@ -294,9 +340,9 @@ def everything_asked() -> dict[str, Any]:
     cottage = next(p for p in world.ids("Place") if app.t["PlaceKind"][p] == "PlaceKind_Room")
     app.ask({"movesCreature": second, "location": {"inPlace": cottage}}, 72 * MINUTE)
     app.ask({"arrivesIn": cottage}, 73 * MINUTE)
-    moments = [1, 2, *range(10 * MINUTE, 330 * MINUTE, 10 * MINUTE), DAY // 2, DAY, 2 * DAY]
+    moments = [2, *range(10 * MINUTE, 330 * MINUTE, 10 * MINUTE), DAY // 2, DAY, 2 * DAY]
     app.life.advance(2 * DAY + 1)
-    return {**origin(app), "inputs": asked, "moments": moments, "closes": [41 * MINUTE, 97 * MINUTE + 9]}
+    return {**golden, "moments": moments, "closes": [41 * MINUTE, 97 * MINUTE + 9]}
 
 
 def diaries(name: str) -> str:
@@ -304,8 +350,8 @@ def diaries(name: str) -> str:
     golden = recorded(name)
     watching: list[Diary] = []
     moments = [one["second"] for one in golden["moments"]]
-    # The diary begins where a player's app does: once everybody has come, and a second after that has a name.
-    for _ in lived(golden, [1, *moments], False, watching=watching):
+    # A diary begins with the first of these moments at which somebody is there.
+    for _ in lived(golden, moments, False, watching=watching):
         pass
     days = {str(one.pet): one.days for one in watching}
     FOLDER.mkdir(parents=True, exist_ok=True)
@@ -320,13 +366,13 @@ def first_part(name: str) -> dict[str, Any]:
         return {"about": PLAYED[name], **played(PLAYED[name])}
     if name in TOLD:
         return {"about": {"story": name, "seed": TOLD[name]}, **told(name, TOLD[name])}
-    return {"about": {"scripted": name}, **everything_asked()}
+    return {"about": {"scripted": name}, **(no_room() if name == "no-room" else everything_asked())}
 
 
 def lived(golden: dict[str, Any], moments: list[int], closing: bool, watching: list[Diary] | None = None) -> Any:
     """The same inputs, without anybody who looks. At each of the moments the life."""
     rules = rules_of(read(direction=golden.get("direction")))
-    if "begins" in golden:
+    if golden.get("begins"):
         life = Life.go_on(golden["begins"], rules)
     else:
         begins = golden["origin"]
@@ -350,8 +396,8 @@ def lived(golden: dict[str, Any], moments: list[int], closing: bool, watching: l
             ahead(one["second"])
             life.ask(one["payload"], one["second"], one["sequence"], one["inputId"])
         ahead(moment + 1)
-        if watching is not None and not watching:
-            watching += [Diary(life, pet) for pet in life.world.alive("Creature")]
+        if watching is not None:
+            watching += [Diary(life, pet) for pet in life.world.alive("Creature") if pet not in {one.pet for one in watching}]
         yield moment, life
 
 
@@ -484,7 +530,7 @@ def main() -> None:
         return
     golden, second = recorded(args.what[0]), int(args.what[1])
     if args.does == "steps":
-        first = golden["begins"]["components"]["Clock"]["0"]["lastBoundary"] if "begins" in golden else 0
+        first = golden["begins"]["components"]["Clock"]["0"]["lastBoundary"] if golden.get("begins") else 0
         for moment, life in lived(golden, list(range(first, second + 1)), False):
             if life.now == moment:
                 print(moment, print_of(life))

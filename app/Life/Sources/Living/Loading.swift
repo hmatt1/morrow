@@ -175,6 +175,9 @@ extension World {
             one.kept = left
             add(one)
         }
+        // Everybody has to be somewhere. A place of a kind that nobody knows here is none, and nobody can live there.
+        for one in (living as [Receptive]) + (there as [Receptive]) where place(place(of: one.id)) == nil { throw Unreadable("the save can't be read: \(one.id) is in no place that is known here") }
+        for c in caretakers where c.at != .nowhere && place(place(of: c.at)) == nil { throw Unreadable("the save can't be read: \(c.id) is in no place that is known here") }
     }
 
     /// An older save has visits without a number: they get the next ones there are, by when they began and then by their key (section 14).

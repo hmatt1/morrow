@@ -39,8 +39,8 @@ code is what Python names as well: the systems, the components, and the kinds of
 | `69c29e3` | The first simulation, and its three golden lives | the same |
 | `689cba1` | The same simulation with a later ontology | was the same. Its recorded lives have given way to those of `36a1460` |
 | `36a1460` on branch `simulation` | Entry 2 of `simulation/CHANGES.md`, the ten decisions of `alive.md` | was the same, and has given way to `920c346` |
-| `920c346` on branch `simulation` | Entry 3: the ten countries, lines of founders, calling, and one order of lists | **the same:** every life in `Tests/LivingTests/Golden`, and the five golden lives of that commit |
-| `770e85f` on `main` | The egg in the grass | not taken over: it comes as entry 4, as soon as Python has it |
+| `920c346` on branch `simulation` | Entry 3: the ten countries, lines of founders, calling, and one order of lists | was the same, and has given way to `984224a` |
+| `984224a` on `main` and `simulation` | Entry 4: an egg in the grass, and another after a goodbye; the newborns of all lines | **the same:** every life in `Tests/LivingTests/Golden`, and the seven golden lives of that commit |
 
 To take a change over: read what changed in `simulation/`, and do the same in the file beside it in the table above. Then
 
@@ -51,7 +51,7 @@ To take a change over: read what changed in `simulation/`, and do the same in th
 
 If a life comes out otherwise, `golden.py steps` and `lived --steps` find the second, and `golden.py differ` finds the number.
 
-**The files here are those of `920c346`,** and as long as neither the ontology nor the `simulation/` beside them is, they are written in a checkout of that commit. Nothing else is needed: the
+**The files here are those of `984224a`,** and as long as neither the ontology nor the `simulation/` beside them is, they are written in a checkout of that commit. Nothing else is needed: the
 definitions are the export and nothing but that.
 
 `calm.json` is the ontology's direction of that name: which definitions there are not in a world where nobody falls ill and nobody dies. The script
@@ -63,15 +63,16 @@ A recorded life is what a world began with (or a save to go on from), every inpu
 text has everybody with all they have, and each number with all its digits, letter for letter as Python writes it. So one print that is equal says
 that everything is.
 
-- **48 lives** are in `Golden/`: each of the ten countries and the cottage, one, two, three and eight pets and a ninth who is turned away, illness, hunger until death, storms, two weeks without
-  anybody, a whole life of 190 days, 24 of the ontology's stories from their saves on, three weeks in a calm world, one with a player who teaches it something, one in which it gets to know when
+- **55 lives** are in `Golden/`: an egg that somebody finds and holds, one that nobody comes for, one that is turned away from a full home, and another one after a goodbye; each of the ten countries and
+  the cottage, one, two, three and eight pets, illness, hunger until death, storms, two weeks without
+  anybody, a whole life of 190 days, 25 of the ontology's stories from their saves on, three weeks in a calm world, one with a player who teaches it something, one in which it gets to know when
   somebody comes and then waits in vain, four with somebody who calls it and asks for what there is only in that country, and one in which a player asks for everything there is to ask for.
 - Each is lived twice in the tests: in one go, and saved and opened again at up to nine seconds in between.
-- **The diaries** of eleven of them are compared word for word, also across saves.
+- **The diaries** of fourteen of them are compared word for word, also across saves.
 - **The arithmetic** is compared with 2717 numbers of Python's, by their bits.
 
 In a debug build the tests leave out the eight longest lives, unless `ALL_LIVES` is set, and on Windows a release build finds no tests at all. `lived` in
-release lives all 48:
+release lives all 55:
 
     swift run -c release --package-path app/Life lived Sources/Definitions/Resources/rules.json Tests/LivingTests/Golden/*.json
 
@@ -87,7 +88,7 @@ On a Ryzen 9 9950X that others were using at the same time. Nothing was measured
 | A week away, after a month of life | 0.16 s | four pets: 0.6 s |
 | Three days ahead, hour by hour, for the widget | 0.12 s | 1.2 s |
 
-These are the best of several runs, and were measured while every core was busy. `lived rules.json --app 30` measures them again. The definitions are ready in 6 to 30 ms, once. Python takes about 0.9 s for a
+These are the best of several runs, and were measured while every core was busy. `lived rules.json <life.json> --app 30` measures them again, for a life that begins as a save. The definitions are ready in 6 to 30 ms, once. Python takes about 0.9 s for a
 day of one pet.
 
 It is fast because of how things are held and not because anything is left out: names are numbers, tests and factors are flat rows, and what is hot of
@@ -130,8 +131,12 @@ to the tests.
     Keeper(Lived(now: now, calm: false))      somebody new
     try Lived(saved: bytes)                   and again. Throws the game's own `Save.Trouble` if it can't be read
 
-- **A founder has hatched as it begins** (section 7, Eggs), and nobody has seen that yet. So whoever begins a life puts it into `Kept.awaited`: there is an egg,
-  somebody knocks from the inside, and with the second knock back it comes out before one's eyes.
+- **It begins with an egg.** `Lived(now:calm:)` asks `Found` in a world's first second and nothing else. Life draws in which of the ten countries the egg lies and who is in it, and a second later whoever plays is there,
+  with the few things of `start.json`. `Seen.goesOn(in:parted:)` says which country to open. The egg is a day old and waits for hands: some four and a half minutes in them, in one go or several. How far it is one is told by
+  `State_Incubation`, which is no visible state: of an egg the household shows whatever its hatching waits for. Without that the egg would never have hatched, because the picture took it for ripe and waited for a knock.
+- **And after a goodbye there is another.** `Encounter.act(.part)` asks for it (`Request.finds`) if nobody is left. It may lie in another country, and the game goes there. Whoever still has somebody finds nothing.
+- **Older names.** `renamed.json` says which names in older saves have become others, such as `HomeKind_Wilds`. It is written by hand. A test opens a save of the first build that was on a phone (`Golden/36a1460.save`).
+  Whoever renames something that can be in a save adds it there.
 - **After a long absence** `Keeper.catchUp` lives it a day at a time. That comes to the very same, and others can ask something in between.
 - **Ahead:** a copy lives on for three days (`Keeper.ahead`). Lives are values: whoever goes on gets a household of its own.
 - **Things:** a request can name the kind (`thing`) or the very one (`which`). Without `which` life takes the one its pet loves most, one that lies where

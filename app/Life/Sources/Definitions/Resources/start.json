@@ -1,20 +1,8 @@
 {
- "home": "HomeKind_Wind",
- "under": "Affordance_Sheltering",
  "species": "Species_Morrow",
  "things": [
   "ThingKind_Ball",
   "ThingKind_Blanket",
   "ThingKind_CardboardBox"
- ],
- "names": [
-  "Pip",
-  "Moss",
-  "Wren",
-  "Fern",
-  "Linnet",
-  "Sorrel",
-  "Nix",
-  "Rue"
  ]
 }

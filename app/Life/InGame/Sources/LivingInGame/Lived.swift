@@ -19,12 +19,12 @@ public struct Lived: Life {
     public init(now: Second, calm: Bool) {
         do { try self.init(now: now, calm: calm, zone: .current) } catch { fatalError("nobody can live by the definitions in this app: \(error)") }
     }
-    /// Somebody new, in a new world. Seed and keys come from true chance, which is never the seed's (SIMULATION.md section 1). Only whoever wants the same
+    /// An egg that somebody finds, in a new world and in one of the countries. Seed and keys come from true chance, which is never the seed's (SIMULATION.md section 1). Only whoever wants the same
     /// life again gives a seed.
-    public init(now: Second, calm: Bool = false, pets: Int = 1, zone: TimeZone, seed: Int? = nil) throws {
+    public init(now: Second, calm: Bool = false, zone: TimeZone, seed: Int? = nil) throws {
         func key(_ n: Int) -> String { seed.map { "\($0)-\(n)" } ?? (0..<n).map { _ in String(UInt64.random(in: .min ... .max), radix: 36) }.joined() }
         let begins = Beginning(seed: seed ?? Int.random(in: 0..<1 << 53), createdAt: Int(now), offset: Lived.offset(zone, now), worldKey: key(2), secret: key(4), branch: key(1), run: key(1))
-        self.init(try Household(Definitions.rules(isCalm: calm), Definitions.texts.get(), Definitions.start.get(), begins, pets: pets, isCalm: calm), zone)
+        self.init(try Household(Definitions.rules(isCalm: calm), Definitions.texts.get(), Definitions.start.get(), begins, isCalm: calm), zone)
     }
     public init(saved: Data) throws { try self.init(saved: saved, zone: .current) }
     /// What can't be read is told in the game's own words, so that it looks for an older save, and begins nothing new over it.
@@ -46,8 +46,10 @@ public struct Lived: Life {
         if isKnownUniquelyReferenced(&held) { return }
         do { held = Held(try Lived.opened(held.home.saved, isCopy: true)) } catch { fatalError("a household can't read its own save: \(error)") }
     }
-    /// What whoever plays can ask for only in this country, as its home has it in the ontology. `wind` is `HomeKind_Wind` there.
+    /// What whoever plays can ask for only in this country, as its home has it in the ontology.
     public static func callsUp(in country: String) -> String? { try? Definitions.rules(isCalm: false).callsUp(in: "HomeKind_" + country.prefix(1).uppercased() + country.dropFirst()) }
+    /// A country of the game by the kind of home it is in life: `HomeKind_Wind` is `wind`.
+    static func country(_ home: String) -> String { home.split(separator: "_").last.map { $0.lowercased() } ?? home }
     private static func offset(_ zone: TimeZone, _ at: Second) -> Int { zone.secondsFromGMT(for: Date(timeIntervalSince1970: TimeInterval(at))) }
 
     public func form(of id: EntityID, at: Second?) -> Form? { held.home.body(of: id, at: at.map { Int($0) }).map { Form(Components($0), at: Double($0.at)) } }
@@ -59,7 +61,7 @@ extension Seen {
     init(_ s: Shown) {
         self.init(now: Second(s.now), beings: s.beings.map { Being($0) }, things: s.things.map { var t = Thing(id: $0.id, kind: $0.kind, place: $0.place, heldBy: $0.heldBy); t.states = $0.states; return t },
                   outcomes: s.outcomes.compactMap { o in Outcome.End(rawValue: o.end).map { Outcome(id: o.id, action: o.action, other: o.other, at: Second(o.at), end: $0) } }, applied: s.applied.compactMap { Ticket($0) })
-        family = s.family.map { Kin(id: $0.id, name: $0.name, parents: $0.parents, born: Second($0.born), died: $0.died) }
+        family = s.family.map { Kin(id: $0.id, name: $0.name, parents: $0.parents, born: Second($0.born), died: $0.died, country: $0.home.map(Lived.country)) }
         happenings = s.happenings.map { Happening(id: $0.id, kind: $0.kind, place: $0.place, began: Second($0.began), ends: Second($0.ends), gives: $0.gives) }
         cycles = s.cycles; heard = s.heard
     }
@@ -98,7 +100,7 @@ extension Components {
 
 extension Wish {
     init(_ r: Request) {
-        let kind: Kind = switch r.kind { case .act: .act; case .stop: .stop; case .name: .name; case .comes: .comes; case .goes: .goes; case .saw: .saw }
+        let kind: Kind = switch r.kind { case .act: .act; case .stop: .stop; case .name: .name; case .comes: .comes; case .goes: .goes; case .saw: .saw; case .finds: .finds }
         self.init(id: r.id.text, at: Int(r.at), kind: kind, act: r.act?.rawValue, other: r.other, thing: r.thing, which: r.which, howWell: r.howWell, name: r.name, illness: r.illness, since: r.since.map { Int($0) })
     }
 }

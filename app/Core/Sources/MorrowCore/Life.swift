@@ -79,6 +79,12 @@ public struct Kin: Codable, Sendable, Equatable, Identifiable {
 extension Seen {
     /// What there is to see of it in one country. Where somebody lives the family says; home is where everybody else does.
     public func there(_ country: String, home: String = "wind") -> Seen { var s = self; s.beings = beings.filter { b in (family.first { $0.id == b.id }?.country ?? home) == country }; return s }
+    /// The country to look into: the one where somebody was last, as long as anybody is there of whom one hasn't taken leave. Else where the first of the
+    /// others is, such as the next egg.
+    public func goesOn(in last: String, parted: [EntityID]) -> String {
+        let left = beings.filter { !parted.contains($0.id) }; func country(_ b: Being) -> String { family.first { $0.id == b.id }?.country ?? last }
+        return left.contains { country($0) == last } ? last : left.first.map(country) ?? last
+    }
     /// Whether somebody of ours lives there, so that one can go and see them.
     public func lives(in country: String, home: String = "wind") -> Bool { !there(country, home: home).beings.isEmpty }
 }
@@ -138,7 +144,8 @@ public struct Spot: Codable, Sendable, Equatable {
 public struct Request: Codable, Sendable, Equatable, Identifiable {
     /// comes, goes: somebody has opened the app and is there, and has left it. saw: somebody has had a warning before their eyes (WarningSeen in
     /// SIMULATION.md). Nobody can die of what nobody has seen, so this has to be true.
-    public enum Kind: String, Codable, Sendable { case act, stop, name, comes, goes, saw }
+    /// finds: whoever has nobody any more looks for another egg. In which country it lies is drawn, and nobody can ask for one.
+    public enum Kind: String, Codable, Sendable { case act, stop, name, comes, goes, saw, finds }
     public let id: Ticket, at: Second, kind: Kind
     /// What is done or stopped. Nil if it gets a name.
     public let act: Act?
@@ -160,6 +167,7 @@ public struct Request: Codable, Sendable, Equatable, Identifiable {
     }
     public static func comes(at: Second) -> Request { bare(.comes, nil, at) }
     public static func goes(at: Second) -> Request { bare(.goes, nil, at) }
+    public static func finds(at: Second) -> Request { bare(.finds, nil, at) }
     public static func saw(_ a: Being.Ailing, of other: EntityID, at: Second) -> Request { bare(.saw, other, at, a.illness, a.since) }
     private static func bare(_ k: Kind, _ other: EntityID?, _ at: Second, _ illness: String? = nil, _ since: Second? = nil) -> Request {
         Request(id: Ticket(), at: at, kind: k, act: nil, other: other, thing: nil, which: nil, howWell: nil, name: nil, spot: nil, illness: illness, since: since)

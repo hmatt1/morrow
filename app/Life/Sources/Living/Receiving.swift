@@ -6,7 +6,7 @@ enum Payload {
     case act(action: Def, roles: Roles, howWell: Double?), stop(EntityID)
     case addThing(Def, Where), moveThing(EntityID, Where), removeThing(EntityID)
     case addPlace(Def, home: EntityID), addPassage(Def, one: EntityID, other: EntityID), establishHome(Def), changePolicy(Def, home: EntityID)
-    case addCaretaker(EntityID), comes(EntityID, Where), goes(EntityID), found(Def, Where), moveCreature(EntityID, Where), namePet(EntityID, String)
+    case addCaretaker(EntityID), comes(EntityID, Where), goes(EntityID), found(Def), moveCreature(EntityID, Where), namePet(EntityID, String)
     case clockOffset(Int), confirmAbsence(Int), warningSeen(key: String, illness: Def, onset: Int)
 }
 
@@ -37,7 +37,7 @@ extension Payload {
         } else if asked["arrivesIn"] != nil { self = .addCaretaker(try id("arrivesIn"))
         } else if asked["comes"] != nil { self = .comes(try id("comes"), try place())
         } else if asked["goes"] != nil { self = .goes(try id("goes"))
-        } else if asked["founds"] != nil { self = .found(try def("founds", "SpeciesDefinition"), try place())
+        } else if asked["founds"] != nil { self = .found(try def("founds", "SpeciesDefinition"))
         } else if asked["movesCreature"] != nil { self = .moveCreature(try id("movesCreature"), try place())
         } else if asked["names"] != nil { self = .namePet(try id("names"), p["petName"].text ?? "")
         } else if let offset = p["localOffset"].int { self = .clockOffset(offset)
@@ -96,12 +96,12 @@ struct Receiving {
         case .removeThing(let thing): if let one = world.thing(thing), one.gone == nil { world.setAside(one, second) }
         case .addPlace(let kind, let home): openPlace(kind, home)
         case .addPassage(let kind, let one, let other): if let a = world.place(one), let b = world.place(other), a.home == b.home { join(kind, one, other) }
-        case .establishHome(let kind): establish(rules.home(kind))
+        case .establishHome(let kind): let home = rules.home(kind); if world.homes.filter({ $0.kind == kind }).count < home.most { establish(home) }
         case .changePolicy(let policy, let home): (world.find(home) as? Home)?.policy = policy
         case .addCaretaker(let place): let one = Caretaker(world.serial()); one.at = .inPlace(place); one.came = second; world.add(one)
         case .comes(let who, let at): if let one = world.caretaker(who), world.place(at.place) != nil { isThere(one, at.place) }
         case .goes(let who): if let one = world.caretaker(who), one.came != nil { one.came = nil; one.intent = nil; world.put(who, .nowhere) }
-        case .found(let species, let at): found(species, at)
+        case .found(let species): found(species)
         case .moveCreature(let who, let at): if let c = world.creature(who), c.death == nil, !goesIntoItself(who, at), carry(who, at) { stop(who) }
         case .namePet(let who, let name): world.creature(who)?.name = name
         case .clockOffset(let offset): world.offset = offset
@@ -175,25 +175,30 @@ struct Receiving {
         world.passages.append(Passage(one: low, other: high, kind: kind, openness: rules.passage(kind).open))
         world.passages.sort { ($0.one, $0.other) < ($1.one, $1.other) }
     }
-    private func establish(_ kind: HomeRule) {
-        if world.homes.filter({ $0.kind == kind.def }).count >= kind.most { return }
+    @discardableResult private func establish(_ kind: HomeRule) -> Home {
         let home = Home(world.serial())
         home.kind = kind.def; home.key = key(home.id)
         world.add(home)
         var places: [Def: EntityID] = [:]
         for place in kind.opens { places[place] = openPlace(place, home.id) }
         for way in kind.passages { join(way.kind, places[way.one]!, places[way.other]!) }
+        return home
     }
 
     // ---- Whoever lives there ----
 
-    private func found(_ species: Def, _ at: Where) {
-        if world.now != nil { return }  // nobody without parents joins a world after its first second
+    /// Whoever has nobody finds an egg, in a country that is drawn (section 11, An egg in the grass). It had lain there already for as long as its
+    /// species says.
+    private func found(_ species: Def) {
+        if world.living.contains(where: { $0.isPet != false }) || rules.eggsLieIn.isEmpty { return }
+        let kind = rules.home(rules.eggsLieIn[whole(world.chance(.receiving, second, nobody, "country") * Double(rules.eggsLieIn.count))])
+        let home = world.homes.first { $0.kind == kind.def } ?? establish(kind)
+        guard let place = world.places.first(where: { $0.home == home.id && $0.kind == kind.eggLiesIn }) else { return }  // it has lost that place, or never had it
         let c = Creature(world.serial(), rules)
-        c.kind = species; c.at = at; c.began = second; c.key = key(c.id); c.origin = c.key
+        c.kind = species; c.at = .inPlace(place.id); c.began = second - rules.species(species).lain; c.key = key(c.id); c.origin = c.key
         c.descent = .record(["foundedIn": .text(world.worldKey)]); c.isPet = true
         world.add(c)
-        if let place = world.place(world.place(of: at)), !letsIn(place.home) { world.forget(c) }
+        if !letsIn(home.id) { world.forget(c) }
     }
     /// Whether a home's policy passes, with everybody where they have just been put.
     private func letsIn(_ home: EntityID) -> Bool {

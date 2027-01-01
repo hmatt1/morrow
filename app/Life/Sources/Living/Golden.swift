@@ -29,6 +29,7 @@ public struct Golden {
     }
 
     public func begun(_ rules: Rules) throws -> Stepper {
+        // A world that was set up is there as a save, and the inputs go on from that.
         if !begins.isNull { return try Stepper(rules, saved: begins) }
         return Stepper(rules, Beginning(seed: origin["seed"].int ?? 0, createdAt: origin["createdAt"].int ?? 0, offset: offset, worldKey: origin["worldKey"].text ?? "", secret: origin["secret"].text ?? ""))
     }
