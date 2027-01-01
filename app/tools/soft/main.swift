@@ -94,13 +94,15 @@ struct Face: Decodable {
 
 /// An egg as the game has it: found, held, opening; or the place where somebody lay (app/tools/beginnings.mjs). All of it is the game's own `Encounter`.
 struct Start: Decodable {
-    let name, country, who: String, hour: Double, held, open: Double?, gone: Bool?
+    /// food: so many seconds after it has been given some, when it has a name.
+    let name, country, who: String, hour: Double, held, open: Double?, gone: Bool?, food: Double?
     @MainActor func draw(_ load: Load, _ renderer: Renderer) throws -> CGImage {
         var life = StandIn(now: 1_800_000_000, as: gone == true ? "gone" : "egg").seen; life.things = []; life.beings[0].place = Beginning.of(country).place; try renderer.go(to: load)
         var s = Encounter(World(load.place, hour: hour), life); func live(_ t: Double) { for _ in 0..<Int(t * 60) { s.step(1 / 60) } }
         func grow() { for n in s.needs { s.grown(Outer(Form(drawn: who, day: life.beings[0].hatched == nil ? nil : n.lies ? 131 : 0, ripe: open == nil ? 0.7 : 1)!, few: n.few, hatches: n.hatches, lies: n.lies), for: n.id) } }
         grow(); live(6); if let held { _ = s.act(.touch, now: life.now); live(held) }
         if let open { life.beings[0].hatched = life.now; life.beings[0].stage = "LifeStage_Newborn"; s.tell(life); grow(); _ = s.act(.knock, now: life.now); _ = s.act(.knock, now: life.now); live(open) }
+        if let food { s.met(); _ = s.act(.give(.fruit), now: life.now); life.beings[0].activity = MorrowCore.Activity(id: 7, action: "Action_Feed", doer: MorrowCore.Seen.caretaker, other: life.beings[0].id, began: life.now, ends: life.now + 30); s.tell(life); live(food) }
         var p = s.picture(1179.0 / 2556); p.shade = true; return try renderer.image(p, try Bodies().things(s.parts, renderer.creatures), width: 1179, height: 2556)
     }
 }

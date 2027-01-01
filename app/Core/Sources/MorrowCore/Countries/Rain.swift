@@ -89,13 +89,17 @@ struct Rain: Scenery {
 
     /// How hard any other rain falls, which comes from far and lasts for hours. Whether the last that fell was the warm one, and whether anybody has looked yet.
     private var wet = 0.0, warm = false, begun = false
+    /// A storm, and how light the sky is from its lightning. As in every other country (Weather.swift) it turns light once and doesn't flicker, and never more often
+    /// than every seven seconds.
+    private var thunder = false, storm = 0.0, after = 9.0, strike = 3.0
+    var flash: Double { storm * smooth(0, 0.05, after) * (1 - smooth(0.16, 0.5, after)) }
     private var much: Double { left > 0 || said ? 1 : wet }
     var raining: Bool { much > 0 }
     /// Life says that a warm rain falls here, or an ordinary one, or that it is over. It is never cold there, so none of it is snow. Whoever comes while it rains
     /// finds it raining.
     mutating func hear(_ signal: String, _ level: Double) {
-        switch signal { case "Signal_WarmRain": said = level > 0.05; case "Signal_Rain": wet = level > 0.05 ? clamp(level * 1.3, 0.4, 1) : 0; default: return }
-        if !begun { hard = much; go = raining ? 1 : 0; gray = go; warm = said }
+        switch signal { case "Signal_WarmRain": said = level > 0.05; case "Signal_Rain": wet = level > 0.05 ? clamp(level * 1.3, 0.4, 1) : 0; case "Signal_Thunderclap": thunder = level > 0.05; default: return }
+        if !begun { storm = thunder ? 1 : 0; hard = much; go = raining ? 1 : 0; gray = go; warm = said }
     }
     /// A short warm one comes down. Asked once more, it goes.
     mutating func happen(at p: V3, way: Double?, _ a: Around) { if left > 0 { left = 0 } else { left = 30; since = 0 } }
@@ -105,13 +109,14 @@ struct Rain: Scenery {
         go = clamp(go + (raining ? dt / 4.2 : -dt / 6)); hard = hard < to ? min(to, hard + dt * 0.5) : max(to, hard - dt * 0.35); gray += ((raining ? 1 : 0) - gray) * (1 - exp(-dt * 0.8))
         fear += (smooth(0.3, 0.7, a.fear) - fear) * e; low += ((a.low > 0.45 || (a.cradle?.held ?? 0) > 0.5 ? 1 : 0) - low) * e; glad += ((a.fear > 0.3 ? 0 : max(a.glad, a.doing == "Action_Hop" ? 1 : 0)) - glad) * e
         let y = Steps.water(a.at.x, a.at.z); plane = abs(plane - y) < 0.02 ? y : toward(plane, y, 9, dt)
+        storm = abs((thunder ? 1 : 0) - storm) < 0.002 ? (thunder ? 1 : 0) : toward(storm, thunder ? 1 : 0, 0.5, dt); after += dt; if storm > 0.55 { strike -= dt; if strike < 0 { after = 0; strike = chance.next(7, 13) } } else { strike = max(strike, 2) }
         nod(a); hop(a); fall(a); motes.step(a); rings.step(dt); touch(a)
     }
     /// Each leaf holds so much rain, then it nods, and empties itself on whoever stands before it.
     private mutating func nod(_ a: Around) {
         let dt = a.dt, r = hard
         for i in leaves.indices {
-            var f = leaves[i]; let n = Double(i), dx = f.middle.x - a.at.x, dz = f.middle.z - a.at.z, w = a.wind.at(f.top.x, f.top.z); f.bow = smooth(3.6, 1, (dx * dx + dz * dz).squareRoot() - f.size * 0.4) * (0.95 * fear + 0.42 * low); f.full += dt * r * (0.16 + 0.05 * sin(n * 3))
+            var f = leaves[i]; let n = Double(i), dx = f.middle.x - a.at.x, dz = f.middle.z - a.at.z, w = a.wind.at(f.top.x, f.top.z); f.bow = smooth(3.6, 1, (dx * dx + dz * dz).squareRoot() - f.size * 0.4) * (0.95 * fear + (a.cradle == nil ? 0.42 * low : 0)); f.full += dt * r * (0.16 + 0.05 * sin(n * 3))
             f.v += ((0.16 * f.full + f.bow + 0.05 * sin(a.t * 0.9 + n * 2) + (r > 0.1 ? 0.035 * sin(a.t * 17 + n * 5) * r : 0) - f.nod) * 26 - f.v * 3.2) * dt; if f.full > 1 { f.full = 0; f.pour = 0.5; f.v += 3.2 }
             if f.pour > 0 { f.pour -= dt; if chance.next() < dt * 46 { let o = V3(chance.next(-0.06, 0.06) * f.size, -f.nod * f.size * 0.5, chance.next(-0.05, 0.05)), k = chance.next(0.2, 0.7); add(f.tip + o, V3(sin(f.yaw) * k, chance.next(-0.3, 0.3), cos(f.yaw) * k), chance.next(0.014, 0.03)) } }
             f.nod += f.v * dt; f.tilt = 0.02 * sin(a.t * 0.7 + n) - w.x * 0.12; f.drop -= dt * (r > 0.05 ? 1 : f.full > 0.12 ? 0.45 : 0)
@@ -165,12 +170,12 @@ struct Rain: Scenery {
     var news: String? { warm && hard > 0.35 ? "Happening_AfternoonRain" : nil }
 
     func tell(_ a: Around, _ c: Country, _ d: inout Setting.Drawn, _ f: inout Frame) {
-        func color(_ n: String) -> F4 { row(c.color(n, a.hour), 1) }; let r = rings.list.map { F4($0) }, l = leaves.map { F4(Float($0.middle.x), Float($0.middle.z), Float($0.reach), Float($0.top.y - $0.size * 0.1)) }, late = smooth(0.6, 1, a.hour), e = smooth(0, 1, go)
+        let cloud = c.color("cloud", a.hour), flash = 0.62 * flash; func lit(_ v: V3) -> V3 { v + (cloud - v) * flash }; func color(_ n: String) -> F4 { row(lit(c.color(n, a.hour)), 1) }; let r = rings.list.map { F4($0) }, l = leaves.map { F4(Float($0.middle.x), Float($0.middle.z), Float($0.reach), Float($0.top.y - $0.size * 0.1)) }, late = smooth(0.6, 1, a.hour), e = smooth(0, 1, go)
         d.told = Setting.rows(RainTold(to_mirror: Columns(a.eye.below(plane).matrix), leaf: (l[0], l[1], l[2], l[3], l[4], l[5], l[6], l[7]), rain: F4(Float(hard), Float(plane), 0, 0), ring: (r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7], r[8], r[9]), bank: color("bank"), bank2: color("bank2"), mist: color("mist"), top: color("leaf"), top2: color("leaf2"),
             vein: color("vein"), vein2: color("vein2"), under: color("under"), under2: color("under2"), rice: color("rice"), rice2: color("rice2"), stem: color("stem"), stem2: color("stem2"), drop: color("rain"), frog: color("frog"), frog2: color("frog2")))
         // The cloud comes over the hill with an edge, and the sky behind it turns to the colors of rain.
         f.air_clouds.w = Float(mix(0.94, mix(1.62, 1.3, late), e)); f.drift_world_fear.x += Float(30 * (1 - e)); f.drift_world_fear.y -= Float(16 * (1 - e)); let g = gray * mix(1, 0.6, late)
-        func wet(_ n: String) -> F4 { let p = c.color(n, a.hour); return row(p + (c.color("r" + n, a.hour) - p) * g, 1) }; f.hour.sky = wet("sky"); f.hour.high = wet("high"); f.hour.mid = wet("mid"); f.hour.low = wet("low"); f.hour.far = wet("far")
+        func wet(_ n: String) -> F4 { let p = c.color(n, a.hour); return row(lit(p + (c.color("r" + n, a.hour) - p) * g), 1) }; if flash > 0.002 { f.hour.brighten(toward: cloud, flash) }; f.hour.sky = wet("sky"); f.hour.high = wet("high"); f.hour.mid = wet("mid"); f.hour.low = wet("low"); f.hour.far = wet("far")
 
         let falls = hard > 0.01, sits = still?["frogs"] ?? frogs.enumerated().flatMap { i, q -> [F4] in
             let y = max(a.land.y(q.x, q.z), Steps.water(q.x, q.z) - 0.02) + sin(.pi * q.t) * 0.34 - q.down * 0.3 + glad * 0.16 * abs(sin(a.t * 5.2 + Double(i) * 0.5)), st = q.t < 1 ? 1.25 : 1; return [row(V3(q.x, y, q.z), q.puff), F4(Turn(axis: V3(0, 1, 0), angle: q.a).v), row(V3(q.s / st.squareRoot(), q.s * (1 + 0.05 * sin(a.t * 3 + q.f)), q.s * st), 0)]
@@ -178,6 +183,13 @@ struct Rain: Scenery {
         // Drops that jump up where they land on somebody.
         var on: [F4] = []; if falls, still == nil, !dry(a.back) { for i in 0..<7 { let n = Double(i), T = a.t * (2.3 + n * 0.11) + n * 1.7, k = T.rounded(.down), q = V3((hash(n, k) - 0.5) * 0.2 * a.size, 0, (hash(k, n + 9) - 0.5) * 0.34 * a.size), s = sin(a.heading), o = cos(a.heading); on.append(row(a.back + V3(q.x * o + q.z * s, 0.005, q.z * o - q.x * s), (T - k) * hard + 1)) } }
         d.lists = [still?["leaves"] ?? leaves.flatMap { [row($0.top, $0.size), F4($0.turn.v), F4(Float($0.nod), 0, 0, 0)] }, rice, falls ? lines : [], falls ? splashes : [], on, sits, still?["drops"] ?? drops.filter(\.on).flatMap { [row($0.p, $0.s), F4(Float($0.s * (1 + min(1.6, abs($0.v.y) * 0.3))), 0, 0, 0)] }, motes.drawn(c.color("flash", a.hour), a.eye.at)]
+    }
+}
+
+extension Hour {
+    /// All of it but sun, moon and what isn't a color.
+    fileprivate mutating func brighten(toward c: V3, _ k: Double) {
+        let to = row(c, 1); withUnsafeMutableBytes(of: &self) { let q = $0.bindMemory(to: F4.self); for i in 0..<(q.count - 1) where i != 7 { q[i] += (to - q[i]) * Float(k) } }
     }
 }
 
