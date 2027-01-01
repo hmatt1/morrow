@@ -92,7 +92,7 @@ It counts once more only where somebody can be seen: under 0.7 % beyond an edge,
 scene (`alive-*`, `hatch-*`, `flowers`), the picture is compared with this PC.
 
 **Without a Mac.** `tools/soft` has a module named Metal for Windows, and a rasterizer with four samples a pixel. So `Renderer.swift`, `CreatureRenderer.swift` and all
-`.metal` files run here as they are:
+`.metal` files run here as they are, every country included:
 
     $env:SWIFT = '<toolchain>\usr\bin'; $env:SDKROOT = '<...>\Windows.sdk'     # Swift 6.4 from swift.org; its clang is used as well
     node app/tools/soft/soft.mjs build                       # does everything compile?
@@ -115,12 +115,22 @@ brings all it needs, and nothing else knows of it:
 | `Resources/country-<id>.json`, `moments-<id>.json` | Colors by the hour, its word, its lines; its moments. Written by `tools/countries.mjs` |
 | `Morrow/Countries/<Name>.metal` | How its own things look. What it is told besides the frame is one struct, in Swift and in Metal alike |
 | `Countries.all` in `Kit/Setting.swift` | One line |
-| `Core/Sources/MorrowCore/Kit`, `Morrow/Kit` | What several share: plants of any shape (`Growth`), still water that mirrors (`Pond`), lights with a will and motes (`Lights`), and `Scenes`, which draws all of it |
+| `Core/Sources/MorrowCore/Kit`, `Morrow/Kit` | What several share: plants of any shape (`Growth`), still water that mirrors (`Pond`), lights with a will and motes (`Lights`), birds far off (`Flock`), solids to put things together from (`Solids`), and `Scenes`, which draws all of it |
 
 A piece of a country names the functions that draw it, so the renderer needs no new case. `CountriesTests.swift` tests each country there is by itself.
 
     node app/tools/countries.mjs data <folder of the web version> marsh       # its data, numbers and pictures
     node app/tools/countries.mjs against <folder of the web version> pictures/moments marsh
+
+Both work on a PC without a Mac, too, with `SWIFT` and `SDKROOT` as below:
+
+    node app/tools/moments.mjs marsh --near                  # its moments, drawn and compared here; off-*.png and beside-*.png in <temp>/moments
+    node app/tools/lives.mjs marsh                           # how it lives: its word, somebody afraid, drinking, its places; one strip in <temp>/lives
+
+What a country may say besides what it looks like (`Scenery` in `Kit/Setting.swift`): `spot`, where one of its places is now, if it moves, as the glade goes
+along with the light; `washes`, where tracks go sooner, as under the sea; `mirrors`, how high its mirror lies, if that changes. `far` in its `Setting` says how
+far off things still throw shadows: then the country's shadow map has a second, wide half, and no shader has to ask for it. Under a roof of leaves
+(`Frame.shaft`, `Frame.roof`) no sun comes down but through holes, and distance turns into the color of leaves, for every surface alike.
 
 **When the phone gets warm** or saves its battery, `Pace.swift` takes away pixels first and then pictures a second. Nobody is told.
 

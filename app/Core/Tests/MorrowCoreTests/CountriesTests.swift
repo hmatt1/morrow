@@ -15,7 +15,7 @@ struct CountryNumbers: Decodable {
     let places: [[Double]], y, normal: [Double], slopes: Double, land: Shape, ridges: [Shape], worn: Double, blocks: [Double], stands: [Shape], plants: [Plants], colors: [String: [Double]], moments: [String: Moment], own: [String: [Double]]?
     static func of(_ id: String) -> CountryNumbers { try! JSONDecoder().decode(CountryNumbers.self, from: Data(contentsOf: Bundle.module.url(forResource: "numbers-" + id, withExtension: "json")!)) }
 }
-private let made: [String: Place] = Dictionary(uniqueKeysWithValues: Countries.all.map { ($0.id, Place.make($0.id)) })
+let made: [String: Place] = Dictionary(uniqueKeysWithValues: Countries.all.map { ($0.id, Place.make($0.id)) })
 private let ids = Countries.all.map(\.id)
 private func numbers(_ v: F4) -> [Double] { [Double(v.x), Double(v.y), Double(v.z), Double(v.w)] }
 
@@ -121,17 +121,17 @@ private func numbers(_ v: F4) -> [Double] { [Double(v.x), Double(v.y), Double(v.
 
 // What Swift and the shaders both have to say.
 
-private let folder = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../../Morrow").standardizedFileURL
-private func shader(_ file: String) throws -> String { try String(contentsOf: folder.appending(path: file), encoding: .utf8) }
+let folder = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../../Morrow").standardizedFileURL
+func shader(_ file: String) throws -> String { try String(contentsOf: folder.appending(path: file), encoding: .utf8) }
 /// The names in a struct of a shader, in order, each with how many rows of four it has.
-private func fields(_ name: String, _ file: String) throws -> [String] {
+func fields(_ name: String, _ file: String) throws -> [String] {
     let body = try shader(file).components(separatedBy: "struct \(name) {")[1].components(separatedBy: "};")[0].split(separator: "\n").map { $0.components(separatedBy: "//")[0] }.joined(), others = ["Pond"]
     return body.split(separator: ";").flatMap { line -> [String] in
         let w = line.split(whereSeparator: { " ,\t\r".contains($0) }).map(String.init); guard let type = w.first else { return [] }
         return w.dropFirst().map { n in let m = n.contains("[") ? Int(n.split(separator: "[")[1].dropLast())! : 1, own = type == "float4x4" ? "4" : others.contains(type) ? type : "\(m)"; return n.split(separator: "[")[0] + " " + own }
     }
 }
-private func fields(_ v: Any) -> [String] {
+func fields(_ v: Any) -> [String] {
     Mirror(reflecting: v).children.map { c in let m = Mirror(reflecting: c.value), n = c.value is Columns ? "4" : c.value is Pond ? "Pond" : m.displayStyle == .tuple ? "\(m.children.count)" : "1"; return c.label! + " " + n }
 }
 private let pond = Pond(wind: 0, clear: 0, glow: .zero, Rings(), Eye(), 0)

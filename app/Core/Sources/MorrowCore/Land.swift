@@ -116,6 +116,10 @@ public struct Tracks: Sendable {
         }
         live.removeAll { fresh[$0] == 0 }
     }
+    /// Something takes them: so much of each a second, by where it is.
+    mutating func fade(_ dt: Double, _ much: (Double, Double) -> Double) {
+        let n = Double(Self.n); for i in live { let k = much(((Double(i % Self.n) + 0.5) / n - 0.5) * size, ((Double(i / Self.n) + 0.5) / n - 0.5) * size); if k > 0 { fresh[i] *= Float(exp(-dt * k)) } }
+    }
     mutating func set(_ i: Int, _ pressed: UInt8) {
         bytes[i * 2] = pressed
         let x = i % Self.n, y = i / Self.n, d = dirty ?? (x, y, x, y)

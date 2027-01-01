@@ -100,7 +100,7 @@ vertex OnPaper crown_corner(const device Corner *corners [[buffer(0)]], constant
 
 /// at: where the edge between the tones lies on the form.
 inline half4 paper_color(constant Frame &f, texture2d<float> noise, depth2d<float> shade, depth2d<float> own, float3 p, float3 n, half3 a, half3 b, float at) {
-    float t = tone(f, noise, shade, own, p, n, at); return done(away(f, lamps(f, noise, night(f, mix(b, a, half(t)), t), p, n), p));
+    float t = tone(f, noise, shade, own, p, n, at); return done(away(f, noise, lamps(f, noise, night(f, mix(b, a, half(t)), t), p, n), p));
 }
 fragment half4 paper(OnPaper in [[stage_in]], constant Frame &f [[buffer(1)]], texture2d<float> noise [[texture(0)]], depth2d<float> shade [[texture(3)]], depth2d<float> own [[texture(4)]]) {
     return paper_color(f, noise, shade, own, in.at, normalize(in.normal), in.lit, in.dim, 0.1f);
@@ -181,7 +181,7 @@ fragment half4 body(OnSkin in [[stage_in]], bool front [[front_facing]], constan
     float q = atan2(m.x, max(m.z + 0.6f, 0.02f)) / 0.301f, mouth = edge(0.061f * (1.1f - 0.5f * abs(q)) - abs(m.y + 0.34f - 0.181f * (q * q - 0.35f))) * step(abs(q), 1.0f) * step(-0.9f, m.z);
     a = mix(mix(a, ink, half(nose)), ink * 0.5h, half(mouth)); b = mix(mix(b, ink * 0.6h, half(nose)), ink * 0.4h, half(mouth));
     float t = tone(f, noise, shade, own, p, n, 0.08f); half3 eyes = eye_color(f, h.xy, in.lit, in.dim, night(f, mix(in.dim2, in.lit2, half(t)), t));
-    return done(away(f, lamps(f, noise, eye ? eyes : night(f, mix(b, a, half(t)), t), p, n), p));
+    return done(away(f, noise, lamps(f, noise, eye ? eyes : night(f, mix(b, a, half(t)), t), p, n), p));
 }
 
 // Shadows: the same corners, no color.

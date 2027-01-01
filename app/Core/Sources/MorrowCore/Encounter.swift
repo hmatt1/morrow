@@ -69,7 +69,7 @@ public struct Encounter: Sendable {
         _ = telling.chapter(who, touched: false)
         let b = who, a = b?.activity; doing = a?.id; still = 0; if b?.hatched == nil || b?.death != nil { goal = nil; figure.stop(); return }
         func round(_ far: Double, _ place: Place.Corner) -> Goal { let a = chance.next(0, 6.283), d = far * chance.next(0.35, 1), q = world.free(place.x + cos(a) * d, place.z + sin(a) * d, 0.5); return Goal(x: q.x, z: q.z, near: 0.1, run: false, face: place.face) }
-        let place = world.place.spots[b?.place ?? ""] ?? world.place.spots["PlaceKind_Clearing"]!
+        let place = world.spot(b?.place ?? "") ?? world.spot("PlaceKind_Clearing")!
         switch a?.action {
         case nil, "Action_Tumble", "Action_Hop": goal = nil
         case "Action_RunToMeet", "Action_ComeWhenCalled":
@@ -110,7 +110,7 @@ public struct Encounter: Sendable {
         let f = figure, low = egg || asleep; var c = Cast(); c.focus = at + V3(0, low ? 0.25 : 0.45, 0) + ahead * (low ? 0 : (f.front + f.behind) * 0.4); c.speed = f.speed; c.heading = h; c.wide = 0.5; c.reach = 1.9
         // So far off that all of it is in the picture, from its nose to its tail, however it stands.
         let e = world.eye, close = touched || (t < near && f.speed < 0.3), across = max(close ? 0 : 0.9, abs(ahead.x * e.right.x + ahead.z * e.right.z)), span = low ? 1 : (f.front - f.behind) * across + f.aside * 2 * (1 - across) + 0.5, need = span / (2 * e.half * e.aspect * 0.88)
-        let side = world.place.spots[who?.place ?? ""]?.side ?? world.place.side
+        let side = world.spot(who?.place ?? "")?.side ?? world.place.side
         c.lens = egg ? .init(near: touched ? 2.5 : 2.8, pitch: 0.075, slack: 0.3, lead: 0, rise: 0.34, side: world.place.side) : .init(near: gone ? 5.4 : max(need, close ? 5.6 : asleep ? 6.4 : 7.4), pitch: close ? 0.055 : 0.07, slack: 0.52, lead: 0.38, rise: close ? 0.5 : 0.8, side: side)
         aside(dt, low: low); c.lens.aside = aside
         f.show(&c); if who == nil || gone { c.body = nil }

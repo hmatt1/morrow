@@ -25,6 +25,9 @@ public struct MTLOrigin: Sendable { public var x, y, z: Int }
 public struct MTLSize: Sendable { public var width, height, depth: Int }
 public struct MTLRegion: Sendable { public var origin: MTLOrigin, size: MTLSize }
 public struct MTLClearColor: Sendable { public var red, green, blue, alpha: Double; public init(red: Double, green: Double, blue: Double, alpha: Double) { self.red = red; self.green = green; self.blue = blue; self.alpha = alpha } }
+public struct MTLViewport: Sendable { public var originX, originY, width, height, znear, zfar: Double; public init(originX: Double, originY: Double, width: Double, height: Double, znear: Double, zfar: Double) { self.originX = originX; self.originY = originY; self.width = width; self.height = height; self.znear = znear; self.zfar = zfar } }
+public struct MTLScissorRect: Sendable { public var x, y, width, height: Int; public init(x: Int, y: Int, width: Int, height: Int) { self.x = x; self.y = y; self.width = width; self.height = height } }
+public func MTLClearColorMake(_ r: Double, _ g: Double, _ b: Double, _ a: Double) -> MTLClearColor { MTLClearColor(red: r, green: g, blue: b, alpha: a) }
 public func MTLOriginMake(_ x: Int, _ y: Int, _ z: Int) -> MTLOrigin { MTLOrigin(x: x, y: y, z: z) }
 public func MTLSizeMake(_ w: Int, _ h: Int, _ d: Int) -> MTLSize { MTLSize(width: w, height: h, depth: d) }
 public func MTLRegionMake2D(_ x: Int, _ y: Int, _ w: Int, _ h: Int) -> MTLRegion { MTLRegion(origin: MTLOriginMake(x, y, 0), size: MTLSizeMake(w, h, 1)) }
@@ -48,7 +51,7 @@ public protocol MTLBlitCommandEncoder: AnyObject {
     func copy(from: any MTLTexture, sourceSlice: Int, sourceLevel: Int, sourceOrigin: MTLOrigin, sourceSize: MTLSize, to: any MTLBuffer, destinationOffset: Int, destinationBytesPerRow: Int, destinationBytesPerImage: Int)
 }
 public protocol MTLRenderCommandEncoder: AnyObject {
-    var label: String? { get set }; func endEncoding(); func setRenderPipelineState(_: any MTLRenderPipelineState); func setDepthStencilState(_: (any MTLDepthStencilState)?); func setCullMode(_: MTLCullMode); func setFrontFacing(_: MTLWinding); func pushDebugGroup(_: String); func popDebugGroup()
+    var label: String? { get set }; func endEncoding(); func setRenderPipelineState(_: any MTLRenderPipelineState); func setDepthStencilState(_: (any MTLDepthStencilState)?); func setCullMode(_: MTLCullMode); func setFrontFacing(_: MTLWinding); func setViewport(_: MTLViewport); func setScissorRect(_: MTLScissorRect); func pushDebugGroup(_: String); func popDebugGroup()
     func setVertexBuffer(_: (any MTLBuffer)?, offset: Int, index: Int); func setFragmentBuffer(_: (any MTLBuffer)?, offset: Int, index: Int); func setVertexBytes(_: UnsafeRawPointer, length: Int, index: Int); func setFragmentBytes(_: UnsafeRawPointer, length: Int, index: Int)
     func setVertexTexture(_: (any MTLTexture)?, index: Int); func setFragmentTexture(_: (any MTLTexture)?, index: Int)
     func drawPrimitives(type: MTLPrimitiveType, vertexStart: Int, vertexCount: Int, instanceCount: Int)
@@ -86,9 +89,11 @@ final class Picture: MTLTexture {
     init(_ d: MTLTextureDescriptor) {
         width = d.width; height = d.height; samples = d.sampleCount; levels = d.mipmapLevelCount; pixelFormat = d.pixelFormat; mode = d.storageMode; usage = d.usage; let n = width * height * samples, isColor = d.pixelFormat == .bgra8Unorm
         bytes = isColor ? .allocate(capacity: n * 4) : nil; seen = .allocate(capacity: 1); var s = SoftPicture(); s.w = Int32(d.width); s.h = Int32(d.height); s.levels = Int32(d.mipmapLevelCount); var l: [UnsafeMutablePointer<Float>] = []
-        if !isColor { for k in 0..<levels { let m = max(1, width >> k) * max(1, height >> k) * samples * (d.pixelFormat == .depth32Float ? 1 : 4), q = UnsafeMutablePointer<Float>.allocate(capacity: m); q.initialize(repeating: 0, count: m); l.append(q); withUnsafeMutableBytes(of: &s.level) { $0.bindMemory(to: UnsafePointer<Float>?.self)[k] = UnsafePointer(q) } } }
+        if !isColor || d.usage.contains(.shaderRead) { for k in 0..<levels { let m = max(1, width >> k) * max(1, height >> k) * samples * (d.pixelFormat == .depth32Float ? 1 : 4), q = UnsafeMutablePointer<Float>.allocate(capacity: m); q.initialize(repeating: 0, count: m); l.append(q); withUnsafeMutableBytes(of: &s.level) { $0.bindMemory(to: UnsafePointer<Float>?.self)[k] = UnsafePointer(q) } } }
         floats = l; seen.initialize(to: s)
     }
+    /// What was drawn into it can be read from now on.
+    func open() { guard let b = bytes, let to = floats.first else { return }; for i in 0..<(width * height) { to[i * 4] = Float(b[i * 4 + 2]) / 255; to[i * 4 + 1] = Float(b[i * 4 + 1]) / 255; to[i * 4 + 2] = Float(b[i * 4]) / 255; to[i * 4 + 3] = Float(b[i * 4 + 3]) / 255 } }
     deinit { bytes?.deallocate(); floats.forEach { $0.deallocate() }; seen.deallocate() }
     func put(_ from: UnsafeRawPointer, _ row: Int, _ r: MTLRegion, _ level: Int) {
         let w = max(1, width >> level), to = floats[level]; var line = [Float](repeating: 0, count: r.size.width * 4)
@@ -162,6 +167,7 @@ final class Painter: MTLRenderCommandEncoder {
     func popDebugGroup() {}
     func endEncoding() {
         must(!over, "a pass that ends twice"); over = true
+        if let c = color, pass.colorAttachments[0]!.storeAction == .store { c.open() }
         guard let c = color, let to = pass.colorAttachments[0]!.resolveTexture as! Picture? else { return }
         must(pass.colorAttachments[0]!.storeAction == .multisampleResolve, "nothing is resolved"); must(to.width == c.width && to.height == c.height, "resolved into another size")
         let a = c.bytes!, b = to.bytes!, s = samples; for i in 0..<(c.width * c.height) { for j in 0..<4 { var v = s / 2; for k in 0..<s { v += Int(a[(i * s + k) * 4 + j]) }; b[i * 4 + j] = UInt8(v / s) } }
@@ -170,6 +176,9 @@ final class Painter: MTLRenderCommandEncoder {
     func setDepthStencilState(_ s: (any MTLDepthStencilState)?) { state = s as! DepthState? }
     func setCullMode(_ c: MTLCullMode) { cull = c }
     func setFrontFacing(_ w: MTLWinding) { winding = w }
+    private var view: MTLViewport?, cut: MTLScissorRect?
+    func setViewport(_ v: MTLViewport) { must(v.znear == 0 && v.zfar == 1, "only depths from 0 to 1 are known here"); view = v }
+    func setScissorRect(_ r: MTLScissorRect) { let t = (color ?? depth)!; must(r.x >= 0 && r.y >= 0 && r.x + r.width <= t.width && r.y + r.height <= t.height, "a scissor beyond the picture"); cut = r }
     private func own(_ p: UnsafeRawPointer, _ n: Int) -> (Memory, Int) { must(n <= 4096, "more than 4 KB of bytes"); let m = Memory(n); memcpy(m.p, p, n); return (m, 0) }
     private func at(_ b: (any MTLBuffer)?, _ o: Int) -> (Memory, Int)? { guard let b else { return nil }; must(o % 256 == 0 || o % 4 == 0 && o < b.length, "an offset of \(o)"); must(o < b.length, "an offset beyond the end"); return (b as! Memory, o) }
     func setVertexBuffer(_ b: (any MTLBuffer)?, offset: Int, index: Int) { vb[index] = at(b, offset) }
@@ -185,6 +194,7 @@ final class Painter: MTLRenderCommandEncoder {
     private func draw(_ type: MTLPrimitiveType, _ first: Int, _ count: Int, _ indices: UnsafeRawPointer?, _ size: Int, _ many: Int) {
         must(!over, "drawing after the end"); guard let p = pipeline, count > 0 else { return }; must(many > 0, "\(p.name): nobody to draw")
         let target = (color ?? depth)!; var c = SoftCall(); c.corner = p.corner; c.pixel = p.pixel; c.w = Int32(target.width); c.h = Int32(target.height); c.samples = Int32(samples); c.color = color?.bytes; c.depth = depth?.floats[0]; c.write_depth = state?.writes ?? false; c.coverage = p.coverage; c.mixes = p.mixes; c.front_is_ccw = winding == .counterClockwise; c.cull = cull == .none ? 0 : cull == .front ? 1 : 2
+        let v = view ?? MTLViewport(originX: 0, originY: 0, width: Double(target.width), height: Double(target.height), znear: 0, zfar: 1), k = cut ?? MTLScissorRect(x: 0, y: 0, width: target.width, height: target.height); c.view = (v.originX, v.originY, v.width, v.height); c.cut = (Int32(k.x), Int32(k.y), Int32(k.width), Int32(k.height))
         c.strip = type == .triangleStrip; c.first = Int32(first); c.count = Int32(count); c.instances = Int32(many); c.indices = indices; c.index_size = Int32(size)
         func put<T, V>(_ t: inout T, _ i: Int, _ v: V) { withUnsafeMutableBytes(of: &t) { $0.bindMemory(to: V.self)[i] = v } }
         for i in 0..<16 { put(&c.constants, i, p.constants[i] ?? false); put(&c.corner_buffer, i, vb[i].map { UnsafeRawPointer($0.0.p + $0.1) }); put(&c.pixel_buffer, i, fb[i].map { UnsafeRawPointer($0.0.p + $0.1) }); put(&c.corner_picture, i, vt[i].map { UnsafePointer($0.seen) }); put(&c.pixel_picture, i, ft[i].map { UnsafePointer($0.seen) }) }

@@ -94,7 +94,7 @@ template <class T> struct texture2d {
     vec<T, 4> at(const sampler &s, float2 uv, int l) const {
         int w = max(1, image->w >> l), h = max(1, image->h >> l); float x = s.k == coord::pixel ? uv.x : uv.x * w, y = s.k == coord::pixel ? uv.y : uv.y * h;
         if (s.f == filter::nearest) return texel(soft_wrap(int(__builtin_floorf(x)), w, s.a), soft_wrap(int(__builtin_floorf(y)), h, s.a), l);
-        x -= 0.5f; y -= 0.5f; int i = int(__builtin_floorf(x)), j = int(__builtin_floorf(y)); T u = T(x - i), v = T(y - j); int i0 = soft_wrap(i, w, s.a), i1 = soft_wrap(i + 1, w, s.a), j0 = soft_wrap(j, h, s.a), j1 = soft_wrap(j + 1, h, s.a);
+        x -= 0.5f; y -= 0.5f; int i = int(__builtin_floorf(x)), j = int(__builtin_floorf(y)); T u = T(__builtin_floorf((x - i) * 256 + 0.5f) / 256), v = T(__builtin_floorf((y - j) * 256 + 0.5f) / 256); /* graphics chips mix in steps of a 256th */ int i0 = soft_wrap(i, w, s.a), i1 = soft_wrap(i + 1, w, s.a), j0 = soft_wrap(j, h, s.a), j1 = soft_wrap(j + 1, h, s.a);
         return mix(mix(texel(i0, j0, l), texel(i1, j0, l), u), mix(texel(i0, j1, l), texel(i1, j1, l), u), v);
     }
     vec<T, 4> sample(const sampler &s, float2 uv, level l) const { if (s.m == mip_filter::none) return at(s, uv, 0); float q = clamp(l.v, 0.0f, float(image->levels - 1)); int i = int(q); return i + 1 < image->levels ? mix(at(s, uv, i), at(s, uv, i + 1), T(q - i)) : at(s, uv, i); }

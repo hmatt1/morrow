@@ -11,7 +11,7 @@ import Foundation
 
 enum Countries {
     /// Those with a file of their own. Wind country and the heath's ground are older (Place.swift).
-    static let all: [(id: String, make: @Sendable (Country) -> Place)] = [("marsh", { .marsh($0) })]
+    static let all: [(id: String, make: @Sendable (Country) -> Place)] = [("marsh", { .marsh($0) }), ("wood", { .wood($0) }), ("tide", { .tide($0) })]
 
     /// What is said there: its word, and its own lines by the ontology's names for what somebody does or feels.
     struct Said: Codable, Sendable { struct Word: Codable, Sendable { let says, aloud: String }; let word: Word, lines: [String: [String]] }
@@ -30,6 +30,10 @@ extension Country {
         let last = Double(hours.count - 1), i = min(hours.count - 2, Int(hour * last)), f = hour * last - Double(i)
         guard let a = hours[i].colors[name], let b = hours[i + 1].colors[name] else { fatalError("\(id) has no color \(name)") }
         return light(a) + (light(b) - light(a)) * f
+    }
+    /// And a number of its own.
+    func number(_ name: String, _ hour: Double) -> Double {
+        let last = Double(hours.count - 1), i = min(hours.count - 2, Int(hour * last)); return mix(hours[i].numbers[name] ?? 0, hours[i + 1].numbers[name] ?? 0, hour * last - Double(i))
     }
 }
 
@@ -59,6 +63,8 @@ struct Around: Sendable {
     var at = V3.zero, size = 0.7, speed = 0.0, heading = 0.0, fear = 0.0, doing: String?
     var ball: V3?
     var asleep: Bool { doing == "Action_Sleep" }
+    /// From where we look: a heading, from them to us.
+    var us: Double { atan2(eye.back.x, eye.back.z) }
 }
 
 /// What happens in a country, and nowhere else. Arithmetic alone: it says what is to be seen, and never what somebody does about it.
@@ -70,6 +76,17 @@ protocol Scenery: Sendable {
     mutating func happen(at p: V3, way: Double?, _ a: Around)
     /// What its shaders are told, its lists, and its small lights.
     func tell(_ a: Around, _ c: Country, _ d: inout Setting.Drawn, _ f: inout Frame)
+    /// Where one of its places is now, if that isn't always the same.
+    func spot(_ place: String) -> Place.Corner?
+    /// How quickly tracks go at a place beside their own healing, as a share a second: where the sea is, or where it snows. Nil if nowhere.
+    func washes(_ land: Land) -> ((Double, Double) -> Double)?
+    /// How high the water stands that mirrors, where that changes.
+    var mirrors: Double? { get }
+}
+extension Scenery {
+    func spot(_ place: String) -> Place.Corner? { nil }
+    func washes(_ land: Land) -> ((Double, Double) -> Double)? { nil }
+    var mirrors: Double? { nil }
 }
 
 public struct Setting: Sendable {
@@ -78,6 +95,8 @@ public struct Setting: Sendable {
     var mirror: Double?
     /// How much further the camera looks down there, and how high it has to see over what grows, as a share of what it is elsewhere.
     var tilt = 0.0, over = 1.0
+    /// How far off things still throw shadows, beside the sharp ones near by. Nil if nobody would see that: it costs a second map.
+    public internal(set) var far: Double?
     /// What happens here. In a list of one: kept as it is, a value of any type makes `World`, which holds it, one that Swift treats as a whole, and then
     /// one part of it can't be changed by another ("overlapping accesses").
     private var one: [any Scenery]
@@ -99,7 +118,7 @@ public struct Setting: Sendable {
         for i in growths.indices { d.plants.append(growths[i].look(a.eye, a.land)); d.fresh.append(growths[i].taken()) }
         scenery.tell(a, c, &d, &f)
         if let m { f.lamps(m.lamps.map { SIMD4($0) }, m.lampColors.map { V3($0) }, pools: f.lamp_color.0.w > 0) }
-        if let level = mirror { d.mirror = f.mirrored(a.eye, level) }
+        if let level = scenery.mirrors { d.mirror = f.mirrored(a.eye, level, by: 0.02) } else if let level = mirror { d.mirror = f.mirrored(a.eye, level) }
         return d
     }
     /// A struct of rows of four, as a list of them.

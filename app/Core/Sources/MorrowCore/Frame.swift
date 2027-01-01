@@ -54,6 +54,12 @@ public struct Frame: Sendable {
     public var ring = (F4.zero, F4.zero, F4.zero, F4.zero, F4.zero, F4.zero, F4.zero, F4.zero, F4.zero, F4.zero)
     /// Somebody: where they stand and which way they face, and between which two poses they are, how far, and how open their eyes are.
     public var body = F4.zero, body_pose = F4.zero
+    /// Light that is the exception: no sun comes down but through these holes in the leaves. x, z, how wide, and a 1 in the first one's last place where it
+    /// is so. And what distance turns into there, the higher one looks, instead of one color; again with a 1.
+    public var shaft = (F4.zero, F4.zero, F4.zero, F4.zero), roof = F4.zero
+    /// Into the country's wide shadow map, for what lies further off than the sharp one reaches; 1 / its size, its reach, and a 1 if there is one. Both lie in one
+    /// texture, the wide one below the other.
+    public var to_far = Columns(), far_shade = F4.zero
 }
 
 /// A kind of surface: each has one way to be drawn.

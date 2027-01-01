@@ -42,14 +42,14 @@ public struct Cast: Sendable {
 
 /// A country at a moment: its light, its wind, its grass, and the camera.
 public struct World: Sendable {
-    public static let shadeSize = 1536, ownSize = 768
+    public static let shadeSize = 1536, ownSize = 768, farSize = 1024
     public let place: Place
     /// 0 day, .5 dusk, 1 night. Goes there slowly.
     public var wantedHour: Double
     private(set) var hour: Double, t = 0.0, wind: Wind, follow = Follow()
     private var setting: Setting?
     private var tracks: Tracks, planting: Planting, moment: Moment?, first = true, cast = Cast(), chance = Chance(7)
-    private var colors: (hour: Double, is: Hour)?, shadeAt: V3?, shadeSun = V3.zero, shade = Columns()
+    private var colors: (hour: Double, is: Hour)?, shadeAt: V3?, shadeSun = V3.zero, shade = Columns(), farAt: V3?, farSun = V3.zero, far = Columns()
     /// Rings on the water, and who they come from next. Seeds and birds, and the blanket while it hangs there.
     private(set) var rings = [SIMD4<Double>](repeating: [0, 0, 9, 0], count: 10), nextRing = 0, air: Air?
     var cloth: Cloth?
@@ -77,7 +77,7 @@ public struct World: Sendable {
     /// The camera doesn't drift by itself, for whoever gets dizzy.
     public var calm = false
     /// The shadow map has been used for another picture, and has to be drawn again.
-    public mutating func shadeIsGone() { shadeAt = nil }
+    public mutating func shadeIsGone() { shadeAt = nil; farAt = nil }
     /// The camera goes there at once, and doesn't follow.
     mutating func again() { first = true }
     /// Something has touched the water there. Nothing happens where there is none.
@@ -95,6 +95,7 @@ public struct World: Sendable {
     public mutating func step(_ dt: Double, _ c: Cast) {
         cast = c; t += dt; hour += clamp(wantedHour - hour, -dt / 3, dt / 3); wind.step(dt)
         for p in c.press { tracks.press(p.0, p.1, p.2, 0.8) }
+        if let w = setting?.scenery.washes(place.land) { tracks.fade(dt, w) }
         tracks.step(dt); wind.push = c.push
         if place.crust != nil { glow(dt) }
         for i in rings.indices { rings[i].z += dt }
@@ -106,7 +107,7 @@ public struct World: Sendable {
         let a = around(dt); setting?.scenery.step(a)
     }
     private func around(_ dt: Double = 0) -> Around {
-        var a = Around(wind: wind, land: place.land); a.dt = dt; a.t = t; a.hour = hour; a.eye = follow.eye; a.at = cast.focus; a.speed = cast.speed; a.heading = cast.heading; a.doing = cast.doing; a.fear = cast.afraid; a.ball = cast.props.first { $0.kind == "Ball" }?.at; return a
+        var a = Around(wind: wind, land: place.land); a.size = cast.tall; a.dt = dt; a.t = t; a.hour = hour; a.eye = follow.eye; a.at = cast.focus; a.speed = cast.speed; a.heading = cast.heading; a.doing = cast.doing; a.fear = cast.afraid; a.ball = cast.props.first { $0.kind == "Ball" }?.at; return a
     }
     /// Out of the way of stones, trees and water.
     func free(_ x: Double, _ z: Double, _ r: Double) -> (x: Double, z: Double) {
@@ -114,6 +115,8 @@ public struct World: Sendable {
         for b in place.blocks { let dx = x - b.x, dz = z - b.y, d = (dx * dx + dz * dz).squareRoot(), q = b.z + r; if d < q, d > 0 { x = b.x + dx / d * q; z = b.y + dz / d * q } }
         return (x, z)
     }
+    /// Where one of the ontology's places is now.
+    func spot(_ place: String) -> Place.Corner? { setting?.scenery.spot(place) ?? self.place.spots[place] }
     /// What happens only there, round a place: a gust over the grass, or a wave of warmth through the cracks. way: 1 to the right, -1 to the left.
     public mutating func happen(at p: V3, way: Double? = nil) {
         if setting != nil { let a = around(); setting!.scenery.happen(at: p, way: way, a); return }
@@ -149,6 +152,10 @@ public struct World: Sendable {
 
         let half = moment?.shade.half ?? 9.6, look = moment.map { V3($0.shade.at) } ?? V3(who.x, place.land.y(who.x, who.z), who.z), own = moment?.own.half ?? cast.reach, whose = moment.map { V3($0.own.at) } ?? who
         if shadeAt == nil || length(look - shadeAt!) > half * 0.22 || length(sun - shadeSun) > 0.006 { shadeAt = look; shadeSun = sun; shade = Columns(Self.cast(look, sun, half, Self.shadeSize)); p.shade = true }
+        if let r = place.setting?.far { // a second one, wide and coarse, for what lies further off than that
+            if farAt == nil || length(look - farAt!) > r * 0.25 || length(sun - farSun) > 0.01 { farAt = look; farSun = sun; far = Columns(Self.cast(look, sun, r, Self.farSize, deep: r * 4)); p.shade = true }
+            f.to_far = far; f.far_shade = F4(1 / Float(Self.farSize), Float(r), 1, 0)
+        }
         f.to_shade = shade; f.to_own = Columns(Self.cast(whose, sun, own, Self.ownSize))
         f.shade_own = F4(1 / Float(Self.shadeSize), Float(half), 1 / Float(Self.ownSize), Float(own))
         if place.crust != nil { glows(&f) }
@@ -165,7 +172,7 @@ public struct World: Sendable {
     }
     /// Something by itself, lit by day, with nothing round it: for the hand and for portraits. middle and high: what of it is in the picture.
     func cutout(_ c: Cast, middle: V3, high: Double, yaw: Double, pitch: Double, aspect: Double) -> Picture {
-        var w = self; w.hour = 0; w.wantedHour = 0; w.colors = nil; w.cast = c; w.cast.focus = middle; w.cast.reach = high; w.air = nil; w.cloth = nil; w.shadeAt = nil; w.fixed = true
+        var w = self; w.hour = 0; w.wantedHour = 0; w.colors = nil; w.cast = c; w.cast.focus = middle; w.cast.reach = high; w.air = nil; w.cloth = nil; w.shadeAt = nil; w.farAt = nil; w.fixed = true
         var e = Eye(); let a = yaw + w.place.side, d = high / 2 / tan(8 * .pi / 180); e.look(from: middle + V3(sin(a) * cos(pitch), sin(pitch), cos(a) * cos(pitch)) * d, to: middle); e.fov = 16; e.aspect = aspect; w.follow.put(e)
         var p = w.picture(aspect); p.items.removeAll { $0.shadow != .living }; p.plants = []; p.fresh = []; p.tracks = nil; p.shade = true; p.frame.air_clouds.x = 9999; p.frame.air_clouds.w = 0; return p
     }
@@ -206,8 +213,8 @@ public struct World: Sendable {
     }
 
     /// Into a shadow map that reaches `half` round a place. Moved by whole texels only, or edges would crawl.
-    static func cast(_ at: V3, _ sun: V3, _ half: Double, _ size: Int) -> Matrix {
-        let deep = 60.0, near = 0.5, s = half * 2 / Double(size); var e = Eye()
+    static func cast(_ at: V3, _ sun: V3, _ half: Double, _ size: Int, deep: Double = 60) -> Matrix {
+        let near = 0.5, s = half * 2 / Double(size); var e = Eye()
         e.look(from: at + sun * (deep / 2), to: at, above: abs(sun.y) > 0.98 ? V3(0, 0, 1) : V3(0, 1, 0))
         let a = dot(e.at, e.right), b = dot(e.at, e.up)
         func whole(_ x: Double) -> Double { ((x / s) + 0.5).rounded(.down) * s }

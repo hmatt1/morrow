@@ -11,11 +11,11 @@ struct OnThing { float4 position [[position]]; float3 at, normal; float3 mark; }
 
 /// The two tones of a surface, in the small lights and the air. a in the light, b out of it. edge_at: where on the form the edge between them runs.
 inline half4 two_tones(constant Frame &f, texture2d<float> noise, depth2d<float> shade, depth2d<float> own, float3 p, float3 n, half3 a, half3 b, float edge_at) {
-    float t = tone(f, noise, shade, own, p, n, edge_at); return done(away(f, lamps(f, noise, mix(b, a, half(t)), p, n), p));
+    float t = tone(f, noise, shade, own, p, n, edge_at); return done(away(f, noise, lamps(f, noise, mix(b, a, half(t)), p, n), p));
 }
 /// The same for what has a color of its own, which the night takes back a little.
 inline half4 two_tones_at_night(constant Frame &f, texture2d<float> noise, depth2d<float> shade, depth2d<float> own, float3 p, float3 n, half3 a, half3 b, float edge_at) {
-    float t = tone(f, noise, shade, own, p, n, edge_at); return done(away(f, lamps(f, noise, night(f, mix(b, a, half(t)), t), p, n), p));
+    float t = tone(f, noise, shade, own, p, n, edge_at); return done(away(f, noise, lamps(f, noise, night(f, mix(b, a, half(t)), t), p, n), p));
 }
 
 // Plants.
@@ -46,7 +46,7 @@ inline float sprout_tone(constant Frame &f, depth2d<float> shade, depth2d<float>
     return ramp(-1e-4f, 1e-4f, dot(in.normal, f.sun.xyz) - 0.1f + (in.own_chance - 0.5f) * 0.1f) * step(0.5f, shaded(f, shade, own, in.at, in.normal)) * step(in.clouded, 0.56f);
 }
 inline half4 sprout_color(constant Frame &f, texture2d<float> noise, depth2d<float> shade, depth2d<float> own, OnSprout in, half3 a, half3 b) {
-    float t = sprout_tone(f, shade, own, in); return done(away(f, lamps(f, noise, mix(b, a, half(t)), in.at, float3(0.0f, 1.0f, 0.0f)), in.at));
+    float t = sprout_tone(f, shade, own, in); return done(away(f, noise, lamps(f, noise, mix(b, a, half(t)), in.at, float3(0.0f, 1.0f, 0.0f)), in.at));
 }
 
 // Water.
@@ -63,3 +63,27 @@ inline half3 sky_at(constant Frame &f, float3 v, float a, float disc) {
 }
 /// From what was drawn for a screen back to light.
 inline half3 undone(half3 c) { return mix(c / 12.92h, pow((c + 0.055h) / 1.055h, half3(2.4h)), step(half3(0.04045h), c)); }
+/// 0 to 1 where one of these rings is, at a place on water that is so far off: for water that doesn't mirror.
+inline float rings_at(constant float4 *ring, float2 p, float far) {
+    float k = 0.0f;
+    for (int i = 0; i < 10; i++) {
+        float4 R = ring[i]; if (R.z > 2.6f || R.w < 0.01f) continue;
+        float l = length(p - R.xy), quick = sqrt(R.w), wide = (0.02f + 0.018f * R.w) * (1.0f + far * 0.035f);
+        k = max(k, max(step(abs(l - R.z * 0.62f * quick), wide * max(0.0f, 1.0f - R.z / 2.6f)), step(abs(l - R.z * 0.36f * quick), wide * 0.7f * max(0.0f, 1.0f - R.z / 1.7f))));
+    }
+    return k;
+}
+
+// The sky, for a country that has one of its own: a piece of three corners with `sky_corner` (Shaders.metal), which hands over this.
+
+struct InSky { float4 position [[position]]; float3 way; };
+/// A few stars, when it is dark.
+inline half3 stars_in(constant Frame &f, half3 c, float3 v) {
+    float2 at = float2(atan2(v.x, v.z) * 46.0f, v.y * 60.0f), g = floor(at), u = at - g - 0.5f;
+    return mix(c, color(f.hour.disc), half(step(0.965f, chance(g)) * ramp(0.13f, 0.1f, length(u + (float2(chance(g + 3.0f), chance(g + 5.0f)) - 0.5f) * 0.6f)) * step(f.band_disc_pale_go.x, v.y) * 0.8f * ramp(0.45f, 0.8f, f.hour.dim_moon_heat.x)));
+}
+/// Its bands, without sun, moon and stars. a: how soft their edges are.
+inline half3 bands_at(constant Frame &f, float3 v, float a) {
+    float band = f.band_disc_pale_go.x, y = v.y + 0.012f * sin(v.x * 7.0f);
+    half3 c = mix(color(f.hour.sky), color(f.hour.high), half(ramp(band * 1.76f + a, band * 1.76f - a, y))); c = mix(c, color(f.hour.mid), half(ramp(band + a, band - a, y))); return mix(c, color(f.hour.low), half(ramp(band * 0.44f + a, band * 0.44f - a, y)));
+}

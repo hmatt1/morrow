@@ -17,10 +17,13 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { against } from './same.mjs';
 
-/** act: what calls it up, in ontology/samples/countries.jsonld. aloud: what VoiceOver says for its word. moments: who the camera looks at, hour, seconds, as
- *  in golden.mjs. limits: most % beyond an edge, places, color. */
+/** act: what calls it up, in ontology/samples/countries.jsonld. aloud: what VoiceOver says for its word. moments: who the camera looks at, hour, seconds, more,
+ *  as in golden.mjs, and what is called up first, in the page. limits: most % beyond an edge, places, color. says: its lines by the web version's verbs, where those there say something the app has no verb
+ *  for, or something that is only true now and then. */
 const COUNTRIES = {
   marsh: { act: 'Action_CallTheLights', aloud: 'Wake the lights in the flowers', moments: [['lull', 0.5, 6], ['eddy', 1, 6], ['lull', 0, 6]], limits: [0.15, 1, 1] },
+  wood: { act: 'Action_SendTheLight', aloud: 'Send the light somewhere else', moments: [['button', 0, 6], ['umber', 0.5, 6], ['button', 1, 6]], limits: [0.05, 1, 1], says: { nap: ['lies in the light. In all of it', 'sleeps where it is warm'] } },
+  tide: { act: 'Action_CallAWave', aloud: 'Call a wave up over the sand', moments: [['dollop', 0, 6], ['lateen', 0.5, 6], ['dollop', 1, 6], ['umber', 0, 20, '', 'look.W.happen()']], limits: [0.05, 1, 1], says: { nap: ['sleeps. The sea knows when to wake it'], afraid: ['is something the tide left'] } },
 };
 /** What the web version's creatures do, by the names of the ontology. What isn't here the ontology doesn't know. */
 const DOING = { watch: [''], roam: ['Action_Wander'], wade: ['Action_Wander'], sniff: ['Action_Investigate'], graze: ['Action_Eat'], drink: ['Action_Paddle'], nap: ['Action_Sleep'], play: ['Action_Hop'], greet: ['Action_RunToMeet', 'Action_ComeWhenCalled'], chase: ['Action_PlayCatch'], afraid: ['Action_Hide', 'WarningSign_Cowering'] };
@@ -28,7 +31,7 @@ const DOING = { watch: [''], roam: ['Action_Wander'], wade: ['Action_Wander'], s
 const [verb, where, ...rest] = process.argv.slice(2), app = dirname(dirname(fileURLToPath(import.meta.url))), kept = join(app, 'tools', 'moments'), resources = join(app, 'Core', 'Sources', 'MorrowCore', 'Resources'), tests = join(app, 'Core', 'Tests', 'MorrowCoreTests', 'Numbers');
 const folder = verb === 'data' ? null : rest.shift(), ids = rest.length ? rest : Object.keys(COUNTRIES);
 if (!['data', 'against', 'cards'].includes(verb) || !where || (verb !== 'data' && !folder) || ids.some((i) => !COUNTRIES[i])) { console.log(readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(0, 13).join('\n')); process.exit(2); }
-const looks = resolve(where), need = createRequire(join(looks, 'package.json')), name = (id, [w, h, s]) => `${id}-${w}-${h}-${s}`;
+const looks = resolve(where), need = createRequire(join(looks, 'package.json')), name = (id, [w, h, s, more]) => `${id}-${w}-${h}-${s}${more ? '-' + more.replace(/[=,]/g, '_') : ''}`;
 const r = (v) => Number(Number(v).toPrecision(9)), list = (l) => Array.from(l, r), deep = (o) => (typeof o === 'number' ? r(o) : Array.isArray(o) ? o.map(deep) : o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).map(([a, b]) => [a, deep(b)])) : o);
 const json = (o) => JSON.stringify(o, null, 1).replace(/\[\s+(-?[\d.e+-]+(?:,\s+-?[\d.e+-]+)*)\s+\]/g, (_, l) => `[${l.replace(/\s+/g, ' ')}]`) + '\n';
 
@@ -37,8 +40,9 @@ async function moments(id, weak, f) {
   const { launch } = await import(pathToFileURL(join(looks, 'tools', 'browser.mjs')).href), b = await launch({ weak });
   try {
     for (const m of COUNTRIES[id].moments) {
-      const [who, hour, seconds] = m, p = await b.newPage(); p.on('pageerror', (e) => { throw e; }); await p.setViewport({ width: 393, height: 852, deviceScaleFactor: 3 });
-      await p.goto(pathToFileURL(join(looks, 'wild', 'world.html')).href + `?still&country=${id}&who=${who}&hour=${hour}&safe=59,0,34,0`); await p.waitForFunction(() => document.documentElement.dataset.ready === '1', { timeout: 60000 });
+      const [who, hour, seconds, more, first] = m, p = await b.newPage(); p.on('pageerror', (e) => { throw e; }); await p.setViewport({ width: 393, height: 852, deviceScaleFactor: 3 });
+      await p.goto(pathToFileURL(join(looks, 'wild', 'world.html')).href + `?still&country=${id}&who=${who}&hour=${hour}&safe=59,0,34,0${more ? '&' + more : ''}`); await p.waitForFunction(() => document.documentElement.dataset.ready === '1', { timeout: 60000 });
+      if (first) await p.evaluate(first);
       // Nothing is left out because three.js takes it for outside of the picture: it goes by the shape before a shader opens or moves it, so a flower at
       // the edge was missing that is half in it.
       await p.evaluate((s) => { look.k.scene.traverse((o) => { o.frustumCulled = false; }); look.pet.group.visible = false; const h = look.state.hour; look.step(s - 2 / 60); // for one step the hour is another one: then the shadow map is drawn again in the last, as the app does it
@@ -58,11 +62,22 @@ const state = {
     const lights = W.L.mesh.geometry.attributes.iP.array, motes = []; for (let i = 0; i < seeds.count; i++) { const m = new M(), p = new V(), q = new Q(), s = new V(); seeds.getMatrixAt(i, m); m.decompose(p, q, s); motes.push([...v(p), s.x], v(q)); }
     return { flowers: W.F.map((f) => [f.u.uOpen.value, f.u.uLit.value, ...v(f.m.quaternion)]), lights: Array.from({ length: lights.length / 4 }, (_, i) => [...lights.slice(i * 4, i * 4 + 4)]), motes, rings: W.pond.mesh.material.uniforms.uRing.value.map(v) };
   },
+  wood: () => { // shafts: x, z, how wide. beams: two rows each, as one sees them in the air. gone: how far each trunk and each root has opened
+    const { k } = look, of = (n) => k.scene.children.find((o) => o.material?.uniforms?.[n]).material.uniforms[n].value, v = (q) => q.toArray();
+    return { shafts: k.paint.uniforms.uShaft.value.map(v), beams: of('uAt').flatMap((a, i) => [v(a), v(of('uSide')[i])]), gone: [of('uGone').slice()], rings: of('uRing').map(v) };
+  },
+  tide: () => { // sea: how high it stands, how far up the sand is wet, whether it comes in, and how high the mirror lies. crabs, fish, birds: where and how large, their turn, and how crabs go
+    const { k, W, pet } = look, all = k.scene.children, of = (n) => all.find((o) => o.material?.uniforms?.[n]).material.uniforms[n].value, v = (q) => q.toArray(), V = k.at.constructor, Q = k.cam.quaternion.constructor, M = k.cam.matrix.constructor;
+    const rows = (m) => Array.from({ length: m.count }, (_, i) => { const o = new M(), p = new V(), q = new Q(), s = new V(); m.getMatrixAt(i, o); o.decompose(p, q, s); return [[...v(p), s.x], v(q)]; }), crabs = all.find((o) => o.geometry?.attributes.how), fish = all.find((o) => o.isInstancedMesh && o.material.transparent), g = k.land.raw(pet.pos.x, pet.pos.z), sea = v(of('uSea'));
+    return { sea: [[...sea.slice(0, 3), Math.max(sea[0], g < sea[1] + 0.03 ? g : -0.06)]], moon: [v(k.paint.uniforms.uMoon.value)], rings: of('uRing').map(v), crabs: rows(crabs).flatMap((r, i) => [...r, [...crabs.geometry.attributes.how.array.slice(i * 3, i * 3 + 3), 0]]), fish: fish.visible ? rows(fish).flat() : [], birds: all.filter((o) => o.material?.uniforms?.o && o.visible).flatMap((o) => [[...v(o.position), 1], v(o.quaternion)]) };
+  },
 };
 
 /** What only one country has, for its tests. W: what its build() gives back. */
 const numbers = {
   marsh: (W, k, sum) => ({ moods: W.F.map((f) => f.mood), tops: W.F.flatMap((f) => f.top.toArray()), turns: W.F.flatMap((f) => f.m.quaternion.toArray()), petals: W.F.map((f) => sum(f.m.geometry.attributes.position.array)) }),
+  wood: (W, k, sum) => { const c = k.scene.children, of = (n) => c.find((o) => o.renderOrder === n && o.geometry.attributes.shade).geometry.attributes, dust = c.find((o) => o.geometry.attributes.seed).geometry.attributes; return { trunks: [sum(of(-1).position.array), sum(of(-1).normal.array), sum(of(-1).uv.array)], roots: [sum(of(-2).position.array), sum(of(-2).normal.array), sum(of(-2).uv.array)], dust: [sum(dust.seed.array)], level: [c.find((o) => o.material.uniforms?.uRing).geometry.attributes.position.array[1]] }; },
+  tide: (W, k, sum) => { const of = (n) => k.scene.children.find((o) => o.geometry?.attributes[n]).geometry.attributes, crab = of('how'), many = k.scene.children.filter((o) => o.isInstancedMesh), a = (o) => [sum(o.geometry.attributes.position.array), sum(o.geometry.attributes.normal?.array ?? [0])]; return { kelp: [sum(of('iA').iA.array), sum(of('iA').iB.array)], crab: [sum(crab.position.array), sum(crab.normal.array), sum(crab.uv.array)], star: a(many.find((o) => o.count === 9)), fish: a(many.find((o) => o.count === 16)) }; },
 };
 
 if (verb === 'data') {
@@ -72,12 +87,13 @@ if (verb === 'data') {
   const places = [[0.3, 0.7], [-4.6, -3.2], [12.25, -31.5], [-77.1, 40.9], [3.5, -2.25]], eyes = [[2, 1.2, 4, 0.1, 0.4, -1], [-6, 2.5, 2, 9, -1, -9], [3, 1.4, -4, -4, 0.2, -3]];
 
   for (const id of ids) {
-    const c = all.find((q) => q.id === id), C = A[id], own = COUNTRIES[id], lines = {}; for (const [v, l] of Object.entries(c.says.any)) for (const a of DOING[v] ?? []) lines[a] = [...(lines[a] ?? []), ...[l].flat()].filter((x, i, every) => every.indexOf(x) === i);
+    const c = all.find((q) => q.id === id), C = A[id], own = COUNTRIES[id], lines = {}; for (const [v, l] of Object.entries({ ...c.says.any, ...own.says })) for (const a of DOING[v] ?? []) lines[a] = [...(lines[a] ?? []), ...[l?.changes ?? l].flat()].filter((x, i, every) => every.indexOf(x) === i);
     writeFileSync(join(resources, `country-${id}.json`), json({ id, name: c.name, word: { says: c.happening.word, aloud: own.aloud, act: own.act }, lines, hours: [c.hours.day, c.hours.dusk, c.hours.night].map((h) => ({ colors: Object.fromEntries(Object.entries(h).filter(([, v]) => typeof v === 'string')), numbers: Object.fromEntries(Object.entries(h).filter(([, v]) => typeof v === 'number')) })), air: c.paint?.air ?? [16, 0.0125, 7], cloudy: c.paint?.clouds ?? 1, lamps: !!c.paint?.lamps, wind: c.wind, sun: c.sun ?? SUN, shade: c.shade ?? [-15, -4] }));
 
     // Numbers. The country is built for real, only without a graphics card.
     const every = [], k = { rand: A.random(7), scene: new THREE.Scene(), paint: new A.Paint(C.hours, C.paint), wind: new A.Wind(C.wind), plants: [], before: [], blocks: [], state: {}, hour: 0, at: new THREE.Vector3(), each: (f) => every.push(f), cam: new THREE.PerspectiveCamera(46, 393 / 852, 0.12, 900) }, made = C.build(k), children = k.scene.children, N = {};
     const mesh = (m) => { const g = m.geometry, p = g.attributes.position; return { vertices: p.count, triangles: (g.index ? g.index.count : p.count) / 3, positions: sum(p.array), normals: sum(g.attributes.normal.array) }; };
+    if (k.land.raw) k.land = Object.getPrototypeOf(k.land); // the sea's floor, and not what swims on it
     N.places = places; N.y = places.map(([x, z]) => r(k.land.y(x, z))); N.normal = list(places.flatMap(([x, z]) => k.land.normal(x, z).toArray())); N.slopes = sum(k.land.slopes()); N.land = mesh(children.find((m) => m.renderOrder === 3)); N.ridges = children.filter((m) => m.renderOrder === 4 && m.geometry.attributes.shade).map(mesh); N.worn = sum(k.tracks.d); N.blocks = list(k.blocks.flatMap((b) => [b.x, b.z, b.r]));
     N.stands = children.filter((m) => m.userData.mirror === true && m.geometry.attributes.shade).map(mesh); k.cam.updateProjectionMatrix();
     N.plants = k.plants.map((g) => ({
