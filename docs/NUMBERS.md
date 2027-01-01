@@ -72,14 +72,23 @@ No number says these by itself. They are what the numbers come to when days are 
 
 ## Where they live
 
-| Home | Its places | Most in a world | Whom it takes in |
-| --- | --- | --- | --- |
-| **burrow** | den, chamber | 1 | Eight live in one home at most. Long before that they get on each other's nerves. |
-| **cottage** | room, garden | 2 | Eight live in one home at most. Long before that they get on each other's nerves. |
-| **heights** | den, snowfield | 1 | Eight live in one home at most. Long before that they get on each other's nerves. |
-| **wilds** | clearing, stream bank, thicket, den | 1 | Eight live in one home at most. Long before that they get on each other's nerves. |
+| Home | Its places | Its word | Who is found there | Most in a world | Whom it takes in |
+| --- | --- | --- | --- | --- | --- |
+| **bones** | dunes, rib hall, last pool, salt thorns, skull hollow | Rain | forfex, tithe, vesper | 1 | Eight live in one home at most. Long before that they get on each other's nerves. |
+| **canyon** | ledge, seep pool, stone steps, thorn garden, overhang | Echo | cobble, hark, hollin | 1 | Eight live in one home at most. Long before that they get on each other's nerves. |
+| **cottage** | room, garden |  |  | 2 | Eight live in one home at most. Long before that they get on each other's nerves. |
+| **heath** | black plates, heather bank, warm stones, steam pool, tilted slab | Warmth | topple, trestle, whisk | 1 | Eight live in one home at most. Long before that they get on each other's nerves. |
+| **high** | flower meadow, cloud pool, meadow edge, crag | Cloud | choir, dander, pall | 1 | Eight live in one home at most. Long before that they get on each other's nerves. |
+| **marsh** | moss island, black water, lantern flowers, reed nest | Lights | eddy, lull, weir | 1 | Eight live in one home at most. Long before that they get on each other's nerves. |
+| **rain** | terraces, paddies, big leaf, dry mound | Rain | casement, pendle, tatter, winkle | 1 | Eight live in one home at most. Long before that they get on each other's nerves. |
+| **snow** | snowfield, ice hole, firs, snow hollow | Sky | huddle, tuffet, wane | 1 | Eight live in one home at most. Long before that they get on each other's nerves. |
+| **tide** | tidal flats, tide pools, dry rock, sea arch | Tide | dollop, fathom, lateen, tarry | 1 | Eight live in one home at most. Long before that they get on each other's nerves. |
+| **wind** | clearing, tarn, thicket, den | Wind | pip, samara, skim, tittle, umber | 1 | Eight live in one home at most. Long before that they get on each other's nerves. |
+| **wood** | glade, fern hall, root arch, rill, under roots | Light | button, fiddle, inkcap, shingle, troop | 1 | Eight live in one home at most. Long before that they get on each other's nerves. |
 
+- **Cloud rises** comes about every 0.4 days and lasts 10 to 60 minutes. The clouds rise for up to an hour, about twice a day. Most countries lie below them and notice nothing.
 - **Rain** comes about every 1.5 days and lasts 1 to 5 hours. Rain for one to five hours, about every other day, wherever the sky is open. In deep winter it is snow.
+- **Sky lights** comes about every 0.5 days and lasts 30 to 120 minutes. On some nights the sky itself moves, for up to two hours. Only some countries are dark and wide enough to see it: in the snow it is green lights, and over the desert the stars bend down.
 - **Thunder** comes about every 4.2 days and lasts 2 to 20 minutes. A thunderstorm with a downpour, for up to twenty minutes. It never comes in deep winter.
 
 ## What becomes of a family

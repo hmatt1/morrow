@@ -38,7 +38,7 @@
       "happeningsUnderWay": [{ "serial": 90, "happening": "life:Happening_Rain", "startSecond": 4924800, "endSecond": 4939200 }],
       "passages": [{ "passageKind": "life:PassageKind_Burrow", "onePlace": "life:Clearing", "otherPlace": "life:Den", "openness": 0.1 }]
     },
-    { "@id": "life:Wilds", "@type": "Home", "homeKind": "life:HomeKind_Wilds", "key": "alder/1/2" },
+    { "@id": "life:Wilds", "@type": "Home", "homeKind": "life:HomeKind_Wind", "key": "alder/1/2" },
     { "@id": "life:Clearing", "@type": "Place", "placeKind": "life:PlaceKind_Clearing", "home": "life:Wilds" },
     { "@id": "life:Den", "@type": "Place", "placeKind": "life:PlaceKind_Den", "home": "life:Wilds" },
     {

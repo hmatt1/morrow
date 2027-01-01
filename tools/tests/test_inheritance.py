@@ -236,17 +236,17 @@ def test_no_life_takes_more_than_there_is_and_no_order_decides_who_gets_it() -> 
 
 def test_what_is_settled_is_spent_for_good() -> None:
     """Early sheets are never given back, so there is less down for the rest of its life, however cold it gets."""
-    takes = {"Flatness": 0.5, "Down": 1.6}
+    takes = {"Flatness": 0.75, "Down": 1.1}
     early = {**{f"{part}/Flatness": 1.0 for part in range(2)}, "0/Down": 0.0, "1/Down": 0.0}
     for _ in range(500):
         early = grow(early, {**early, "0/Down": 1.0, "1/Down": 1.0}, takes)
-    left = (whole(2) - 2 * 0.5) / 2 / 1.6
+    left = (whole(2) - 2 * 0.75) / 2 / 1.1
     assert abs(early["0/Down"] - left) < 1e-9 and left < 0.4 and all(early[f"{part}/Flatness"] == 1.0 for part in range(2))
 
 
 def test_in_the_first_winter_whoever_has_sheets_has_less_left_for_down() -> None:
     """Story_FirstWinter, by the numbers: four sheets on its back leave less for its ears than four round tails do."""
-    takes = {"Flatness": 0.5, "Down": 1.6}
+    takes = {"Flatness": 0.75, "Down": 1.1}
     assert takes == {bare(use["channel"]): use["takes"] for use in real().entry("Allocation_Skin")["uses"]}
     downy = {}
     for name, flat in (("Linnet", 1.0), ("Wren", 0.5)):
@@ -261,7 +261,7 @@ def test_in_the_first_winter_whoever_has_sheets_has_less_left_for_down() -> None
 
 def test_a_second_pair_of_sheets_leaves_each_of_them_rounder() -> None:
     """Story_SecondPair, by the numbers: another pair brings less than it takes."""
-    takes, flat = {"Flatness": 0.5, "Down": 1.6}, []
+    takes, flat = {"Flatness": 0.75, "Down": 1.1}, []
     for pairs in (1, 2):
         body = {f"{part}/{channel}": 0.1 for part in range(2 * pairs + 2) for channel in takes}
         for _ in range(200):

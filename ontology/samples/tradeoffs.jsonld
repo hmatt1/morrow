@@ -5,7 +5,7 @@
       "@id": "life:Allocation_Skin", "@type": "AllocationDefinition",
       "summary": "A body only has so much skin for its parts. What is stretched into thin sheets can't also carry thick down.",
       "sharedAmong": "life:Reading_SkinnedParts", "furtherShare": 0.7,
-      "uses": [{ "channel": "life:Channel_Flatness", "takes": 0.5 }, { "channel": "life:Channel_Down", "takes": 1.6 }],
+      "uses": [{ "channel": "life:Channel_Flatness", "takes": 0.75 }, { "channel": "life:Channel_Down", "takes": 1.1 }],
       "rulesOut": "life:Circumstance_AllSailAndAllDown"
     },
     {

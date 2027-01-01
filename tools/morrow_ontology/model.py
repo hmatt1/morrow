@@ -335,6 +335,9 @@ class Ontology:
     without: LeftOut = field(default_factory=LeftOut)  # what that direction leaves out
     written: str = ""  # a fingerprint of all its files but the stories: the same one is the same ontology
     load_problems: list[str] = field(default_factory=list)
+    _listed: dict[str, tuple[int, list[Entry]]] = field(
+        default_factory=dict, repr=False
+    )  # by class: how many entries there were, and its own
 
     def __post_init__(self) -> None:
         # Working out the classes takes longer than anything else here, and the same schema and shapes always give the same.
@@ -372,8 +375,13 @@ class Ontology:
         return [c for c in self.classes.values() if isinstance(c, Component)]
 
     def all(self, class_name: str) -> list[Entry]:
-        names = {c.name for c in self.kinds_of(class_name)}
-        return sorted((e for e in self.entries.values() if e.cls.name in names), key=lambda e: e.name)
+        # Nothing is ever changed or taken out of what is read, so as long as there are as many of them the answer is the same.
+        known = self._listed.get(class_name)
+        if known is None or known[0] != len(self.entries):
+            names = {c.name for c in self.kinds_of(class_name)}
+            found = sorted((e for e in self.entries.values() if e.cls.name in names), key=lambda e: e.name)
+            known = self._listed[class_name] = len(self.entries), found
+        return list(known[1])
 
     def entry(self, name: str) -> Entry:
         return self.entries[name]

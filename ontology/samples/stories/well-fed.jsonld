@@ -28,7 +28,7 @@
       ]
     },
     { "@id": "life:ThisWorld", "@type": "World", "lastBoundary": 86400 },
-    { "@id": "life:Wilds", "@type": "Home", "homeKind": "life:HomeKind_Wilds" },
+    { "@id": "life:Wilds", "@type": "Home", "homeKind": "life:HomeKind_Wind" },
     { "@id": "life:Clearing", "@type": "Place", "placeKind": "life:PlaceKind_Clearing", "home": "life:Wilds" },
     { "@id": "life:Owner", "@type": "Caretaker", "whereabouts": { "inPlace": "life:Clearing" } },
     {

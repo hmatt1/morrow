@@ -366,6 +366,45 @@
       "performedBy": "Caretaker", "involves": "Other", "otherIs": "Hatched", "shortestSeconds": 1, "longestSeconds": 5, "answeredWithinSeconds": 20
     },
     {
+      "@id": "life:Action_Call", "@type": "ActionDefinition",
+      "summary": "Somebody calls it, by a word or a tap on the ground. It hears that it is meant, and what follows is for the two of them to find out.",
+      "performedBy": "Caretaker", "involves": "Other", "otherIs": "Hatched", "shortestSeconds": 1, "longestSeconds": 3, "answeredWithinSeconds": 20,
+      "emits": [
+        { "signal": "life:Signal_BeingCalled", "level": 1, "to": "Other" },
+        { "signal": "life:Signal_Expecting", "level": 1, "to": "Other", "afterSeconds": 120 }
+      ]
+    },
+    {
+      "@id": "life:Action_ComeWhenCalled", "@type": "ActionDefinition",
+      "summary": "It comes to whoever calls. A trusting one does so from the start, and any one for somebody who has been good to it. Whoever is tired, sulks or has been called too often stays where it is.",
+      "performedBy": "Creature", "involves": "Other", "otherIs": "Caretaker", "shortestSeconds": 5, "longestSeconds": 30,
+      "onlyWhen": [{ "quantity": "life:Signal_BeingCalled", "atLeast": 0.3 }],
+      "moves": { "what": "DoerToOther", "at": "Start" },
+      "appeal": [
+        {
+          "weight": 2,
+          "scaledBy": [
+            { "quantity": "life:State_Attentiveness", "curve": "Steep" }, { "quantity": "life:Trait_Trustfulness" }, { "quantity": "life:State_Tiredness", "inverted": true },
+            { "quantity": "life:State_Sulking", "inverted": true }
+          ]
+        },
+        {
+          "weight": 2,
+          "scaledBy": [
+            { "quantity": "life:State_Attentiveness", "curve": "Steep" }, { "expects": "life:Dimension_Comforting", "about": "Other", "side": "Good" },
+            { "quantity": "life:State_Sulking", "inverted": true }
+          ]
+        }
+      ]
+    },
+    {
+      "@id": "life:Action_TurnItsHead", "@type": "ActionDefinition",
+      "summary": "It turns its head to whoever calls, and stays where it is.",
+      "performedBy": "Creature", "involves": "Other", "otherIs": "Caretaker", "shortestSeconds": 2, "longestSeconds": 6,
+      "onlyWhen": [{ "quantity": "life:Signal_BeingCalled", "atLeast": 0.3 }],
+      "appeal": [{ "weight": 0.9, "scaledBy": [{ "quantity": "life:State_Attentiveness" }] }]
+    },
+    {
       "@id": "life:Action_Praise", "@type": "ActionDefinition",
       "summary": "Somebody tells it how good that was.",
       "performedBy": "Caretaker", "involves": "Other", "otherIs": "Hatched", "shortestSeconds": 2, "longestSeconds": 20,

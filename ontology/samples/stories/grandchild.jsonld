@@ -37,7 +37,7 @@
       ]
     },
     { "@id": "life:FernsWorld", "@type": "World", "lastBoundary": 3240000, "worldKey": "fen", "branch": "1" },
-    { "@id": "life:FernsWilds", "@type": "Home", "homeKind": "life:HomeKind_Wilds", "key": "fen/1/2" },
+    { "@id": "life:FernsWilds", "@type": "Home", "homeKind": "life:HomeKind_Wind", "key": "fen/1/2" },
     { "@id": "life:FernsClearing", "@type": "Place", "placeKind": "life:PlaceKind_Clearing", "home": "life:FernsWilds" },
     {
       "@id": "life:Fern", "@type": "Creature",
@@ -166,7 +166,7 @@
       "descent": { "firstParent": "life:SedgesFriendAbroad", "secondParent": "life:SedgeAbroad" }
     },
     { "@id": "life:SedgesWorld", "@type": "World", "lastBoundary": 3240000, "worldKey": "sage", "branch": "1" },
-    { "@id": "life:SedgesWilds", "@type": "Home", "homeKind": "life:HomeKind_Wilds", "key": "sage/1/2" },
+    { "@id": "life:SedgesWilds", "@type": "Home", "homeKind": "life:HomeKind_Wind", "key": "sage/1/2" },
     { "@id": "life:SedgesClearing", "@type": "Place", "placeKind": "life:PlaceKind_Clearing", "home": "life:SedgesWilds" },
     {
       "@id": "life:Sedge", "@type": "Creature",

@@ -98,6 +98,7 @@ class Pet:
     ailments: dict[str, float] = field(default_factory=dict)  # by illness: when it set in
     fell_ill: list[tuple[str, float]] = field(default_factory=list)  # every one it ever had, and when
     genes: dict[str, float] = field(default_factory=dict)
+    body: dict[str, float] = field(default_factory=dict)  # what its parts come to, by reading. Without one it has none
     place: str | None = None  # what kind of place it is in, when that isn't the room's
     reached: list[Felt] | None = None  # what reaches it in the step that is being lived
 
@@ -132,6 +133,8 @@ class Pet:
         reading, reckoned = o.entry(name), o.entry(name)["reckonedFrom"]
         if reckoned.cls.name == "Age":
             return min(1.0, (self.room.now - self.hatched) / DAY / reading["fullAt"])
+        if (amount := self.of_body(name)) is not None:
+            return min(1.0, amount / reading["fullAt"])
         if reckoned.cls.name in ("HeadCount", "Ratio"):
             amount = self.room.amount(reading)
             return None if amount is None else min(1.0, amount / reading["fullAt"])
@@ -139,6 +142,16 @@ class Pet:
             return None
         between = [self.between(reading, who) for who in ([toward] if toward else self.relations)]
         return max((one for one in between if one is not None), default=None)
+
+    def of_body(self, name: str) -> float | None:
+        """What a reading of its parts comes to, by itself or by something else of it, or None for what isn't of its body."""
+        if name in self.body or not self.body or not self.room.is_a(name, "ReadingDefinition"):
+            return self.body.get(name)
+        reckoned = self.room.o.entry(name)["reckonedFrom"]
+        if reckoned.cls.name != "Ratio" or (portion := self.of_body(reckoned["portion"])) is None:
+            return None
+        over = self.levels.get(reckoned["over"], self.of_body(reckoned["over"]))
+        return None if over is None else portion / over if over else reckoned["whenNone"]
 
     def between(self, reading: Entry, who: str) -> float | None:
         """A reading of what is between two, as section 7 has it."""
@@ -164,11 +177,12 @@ class Pet:
         elif part["about"]:
             who = self.seat(part["about"], felt)
             level = (self.level(part["quantity"], toward=who) or 0.0) if who else 0.0
+        elif part["of"] == "Place":
+            level = self.room.states_of(self.place).get(part["quantity"], 0.0)
         else:
             whose = self if part["of"] == "Self" else self.room.pets.get(self.seat(part["of"], felt) or "")
             level = (whose.level(part["quantity"]) or 0.0) if whose else 0.0
-        level = CURVES[part["curve"]](level)
-        return 1 - level if part["inverted"] else level
+        return shaped(part, level)
 
     def scaled(self, parts: Iterable[Entry], felt: Felt | None = None, how_well: float | None = None) -> float:
         return math.prod(self.factor(part, felt, how_well) for part in parts)
@@ -190,6 +204,8 @@ class Pet:
         who = self.seat(test["about"], felt) if test["about"] else None
         if test.get("expects"):
             level = self.expects(test["expects"], who, test["firsthand"]) if who else None
+        elif test["of"] == "Place":
+            level = self.room.states_of(self.place).get(test["quantity"])
         elif test["of"] != "Self":
             other = self.room.pets.get(self.seat(test["of"], felt) or "")
             level = other.level(test["quantity"]) if other else None
@@ -365,6 +381,17 @@ def plasticity(window: Entry, age: float) -> float:
     return {"Constant": 1.0, "Falling": 1 - (1 - left) * u, "Peaked": left + (1 - left) * (1 - abs(2 * u - 1))}[window["plasticityCurve"]]
 
 
+def shaped(factor: Entry, level: float) -> float:
+    """What becomes of a level in a factor."""
+    level = CURVES[factor["curve"]](level)
+    return 1 - level if factor["inverted"] else level
+
+
+def passes_at(test: Entry, levels: dict[str, float]) -> bool:
+    """Whether a test of a signal passes, by what the cycles give."""
+    return (test["atLeast"] or 0) <= levels[test["quantity"]] < (test["below"] or math.inf)
+
+
 @dataclass
 class Room:
     """One place with some pets in it, whoever looks after them, and what is going on."""
@@ -383,6 +410,9 @@ class Room:
     skies: list[tuple[str, float, float]] = field(
         default_factory=list
     )  # the happenings that come over all of it: what, from when, until when
+    local: list[tuple[str, str, float, float]] = field(
+        default_factory=list
+    )  # those of one kind of place: where, what, from when, until when
 
     def __post_init__(self) -> None:
         states = [i for i in self.o.all("InfluenceDefinition") if i["during"] != "Egg" and not i["where"]]
@@ -391,6 +421,7 @@ class Room:
         # What is asked again and again and never changes.
         self.all, self.is_a = functools.cache(self.o.all), functools.cache(self.o.is_kind_of)
         self.sky: tuple[float, dict[str | None, list[Felt]]] = (-1.0, {})
+        self.ways: tuple[tuple[float, str | None], dict[str, list[tuple[str, float]]]] = ((-1.0, None), {})
 
     def add(self, name: str, age_days: float = 30.0) -> Pet:
         self.pets[name] = Pet(self, name, self.now - age_days * DAY)
@@ -398,40 +429,71 @@ class Room:
 
     def reaching(self, pet: Pet) -> list[Felt]:
         lasting = [felt for name, felt, ends in self.after if name == pet.name and ends > self.now]
-        return self.given.get(pet.name, []) + lasting + self.weather(pet.place) + self.overhead()
+        return self.given.get(pet.name, []) + lasting + self.weather(pet.place) + self.overhead(pet.place)
 
     def cycles(self, when: float | None = None) -> dict[str, float]:
         """What the time of day and of the year give to every place."""
         days = (self.now if when is None else when) / DAY + self.new_year
+        lasts = {"Year": 365.25, "Day": 1.0}
         return {
-            c["signal"]: (1 + math.cos(2 * math.pi * (days / (365.25 if c["period"] == "Year" else 1) - c["peaksAt"]))) / 2
+            c["signal"]: (1 + math.cos(2 * math.pi * (days / (lasts.get(c["period"]) or c["everyHours"] / 24) - c["peaksAt"]))) / 2
             for c in self.all("CycleDefinition")
         }
+
+    def states_of(self, place: str | None) -> dict[str, float]:
+        """The states of a kind of place as a new one has them. Nothing in here changes them."""
+        place = place or self.place
+        return {start["state"]: start["level"] for start in self.o.entry(place)["startsWith"]} if place else {}
+
+    def climate(self, place: str) -> tuple[Entry, ...]:
+        """What the home gives off in all its places. Without a home it is that of the one that opens with such a place."""
+        home = self.home or next((h.name for h in self.all("HomeKindDefinition") if place in h["opensWith"]), None)
+        return self.o.entry(home)["emits"] if home else ()
+
+    def is_time_for(self, happening: Entry, place: str | None, when: float) -> bool:
+        """Whether a happening could begin somewhere then, by the time of day and of the year and by what there is in that place."""
+        levels = self.states_of(place) | self.cycles(when)
+        found = [(levels.get(t["quantity"]), t["atLeast"] or 0, t["below"] or math.inf) for t in happening["onlyWhen"]]
+        return all(level is not None and low <= level < high for level, low, high in found)
 
     def under_the_sky(self) -> list[Entry]:
         """The happenings that are under way everywhere."""
         return [self.o.entry(name) for name, begins, ends in self.skies if begins - 1e-6 <= self.now < ends - 1e-6]
 
-    def overhead(self) -> list[Felt]:
-        """What a happening gives to everyone wherever they are, such as thunder."""
-        return [Felt(e["signal"], e["level"], {}, h.name) for h in self.under_the_sky() for e in h["emits"] if e["to"] == "Everyone"]
+    def under_way_in(self, place: str | None) -> list[Entry]:
+        """Those that are under way in one kind of place."""
+        found = [(name, begins, ends) for where, name, begins, ends in self.local if where == place]
+        return [self.o.entry(name) for name, begins, ends in found if begins - 1e-6 <= self.now < ends - 1e-6]
+
+    def overhead(self, place: str | None = None) -> list[Felt]:
+        """What a happening gives to everyone: wherever they are, such as thunder, or in its place, such as a gust."""
+        place = place or self.place
+        there = self.states_of(place)
+        return [
+            Felt(e["signal"], e["level"] * math.prod(shaped(f, there.get(f["quantity"], 0.0)) for f in e["scaledBy"]), {}, h.name)
+            for h in self.under_the_sky() + self.under_way_in(place)
+            for e in h["emits"]
+            if e["to"] == "Everyone"
+        ]
 
     def foretell(self, days: float, seed: int) -> None:
-        """Draws what the sky will bring for so many days from now on, as section 5 has it: whatever comes over the whole world by chance,
-        whenever it isn't under way already and its tests pass by the time of year."""
+        """Draws what will happen for so many days from now on, as section 5 has it: whatever comes by chance and gives something off, over
+        the whole world or in each place of this home, whenever it isn't under way already and its tests pass then."""
         chance = random.Random(seed)
-        for h in (h for h in self.all("HappeningDefinition") if h["chancePerHour"] and h["reaches"] == "World"):
-            when, until = self.now, self.now + days * DAY
-            while (when := when + math.log(1 - chance.random()) / math.log(1 - h["chancePerHour"]) * HOUR) < until:
-                levels = self.cycles(when)
-                if all((t["atLeast"] or 0) <= levels[t["quantity"]] < (t["below"] or math.inf) for t in h["onlyWhen"]):
-                    ends = when + chance.uniform(h["shortestSeconds"], h["longestSeconds"])
-                    self.skies.append((h.name, when, ends))
-                    when = ends
+        places = self.o.entry(self.home)["opensWith"] if self.home else ()
+        for h in (h for h in self.all("HappeningDefinition") if h["chancePerHour"] and h["emits"]):
+            for place in (None,) if h["reaches"] == "World" else places:
+                when, until = self.now, self.now + days * DAY
+                while (when := when + math.log(1 - chance.random()) / math.log(1 - h["chancePerHour"]) * HOUR) < until:
+                    if self.is_time_for(h, place, when):
+                        ends = when + chance.uniform(h["shortestSeconds"], h["longestSeconds"])
+                        self.skies.append((h.name, when, ends)) if place is None else self.local.append((place, h.name, when, ends))
+                        when = ends
 
     def turns(self) -> list[float]:
         """How long it is until the sky next changes."""
-        return [when - self.now for _, *both in self.skies for when in both if when > self.now + 1e-6]
+        moments = [when for *_, begins, ends in (*self.skies, *self.local) for when in (begins, ends)]
+        return [when - self.now for when in moments if when > self.now + 1e-6]
 
     def amount(self, reading: Entry) -> float | None:
         """What a reading of a home comes to, before it is made a level."""
@@ -462,20 +524,26 @@ class Room:
         above = self.cycles() | {signal: max(level for name, level in gives_all if name == signal) for signal, _ in gives_all}
         found = []
         for name, to, through in gives:
-            kind = self.o.entry(name)
-            there = {start["state"]: start["level"] for start in kind["startsWith"]} | above
-            for e in (e for e in kind["emits"] if e["to"] == to):
-                found.append(
-                    Felt(e["signal"], e["level"] * through * math.prod(there.get(f["quantity"], 0.0) for f in e["scaledBy"]), {}, name)
-                )
+            there = self.states_of(name) | above
+            # What a home gives is given in each of its places, and goes no further.
+            emits = self.o.entry(name)["emits"] + (self.climate(name) if to == "Inside" else ())
+            for e in (e for e in emits if e["to"] == to):
+                scaled = math.prod(shaped(f, there.get(f["quantity"], 0.0)) for f in e["scaledBy"])
+                found.append(Felt(e["signal"], e["level"] * through * scaled, {}, name))
         self.sky[1][place] = found
         return found
 
     def next_to(self, place: str) -> list[tuple[str, float]]:
         """The places that a passage joins to one as a home opens, with how open that is."""
-        ways = self.o.entry(self.home)["opensPassages"] if self.home else ()
-        joined = [({one["oneEnd"], one["otherEnd"]}, self.o.entry(one["passageKind"])["startsOpen"]) for one in ways]
-        return [(next(iter(ends - {place})), openness) for ends, openness in joined if place in ends]
+        if self.ways[0] != (self.now, self.home):
+            levels, found = self.cycles(), {}
+            for one in self.o.entry(self.home)["opensPassages"] if self.home else ():
+                kind = self.o.entry(one["passageKind"])
+                if all(passes_at(test, levels) for test in kind["onlyWhen"]):
+                    for here, there in ((one["oneEnd"], one["otherEnd"]), (one["otherEnd"], one["oneEnd"])):
+                        found.setdefault(here, []).append((there, kind["startsOpen"]))
+            self.ways = (self.now, self.home), found
+        return self.ways[1].get(place, [])
 
     def do(
         self,

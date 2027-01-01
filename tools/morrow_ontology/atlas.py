@@ -480,7 +480,7 @@ A_STORY = """{
       ]
     },
     { "@id": "life:ThisWorld", "@type": "World", "lastBoundary": 3540 },
-    { "@id": "life:Wilds", "@type": "Home", "homeKind": "life:HomeKind_Wilds" },
+    { "@id": "life:Wilds", "@type": "Home", "homeKind": "life:HomeKind_Wind" },
     { "@id": "life:Clearing", "@type": "Place", "placeKind": "life:PlaceKind_Clearing", "home": "life:Wilds" },
     { "@id": "life:Drum", "@type": "Thing", "thingKind": "life:ThingKind_Drum", "whereabouts": { "inPlace": "life:Clearing" } },
     {
@@ -539,8 +539,12 @@ def how_to_add(o: Ontology) -> list[str]:
         "**A gene** does nothing until something reads it:",
         shown(A_GENE),
         "And nobody has it until founders do. So it also goes into a block of `Species_Morrow.foundsWith`, among the `foundsAlleles` it"
-        " is to be inherited together with:",
+        " is to be inherited together with, and into the same block of every line that gives one of its own:",
         shown(AN_ALLELE),
+        "**A line** is what some founders are born as, such as those who are small and all tail. It gives whole blocks in place of its "
+        "species', and says in `foundIn` in which kind of home they are found. See `ontology/samples/lines.jsonld`.",
+        "**A country** is a `HomeKindDefinition` with its places, what its climate `emits` in all of them, and what somebody "
+        "`callsUp` there by which word. See `ontology/samples/countries.jsonld`.",
         "**A story** says how a world starts and what must come of it, or must never. It says that something happens, or that there is "
         "more of one than of another, and never how much:",
         shown(A_STORY),

@@ -31,9 +31,25 @@ life:core a owl:ObjectProperty ;
     rdfs:comment "What a species' bodies are built on, or what one body was. Each body and each portrait names its own, so it goes on being drawn on that when its species has another. Without one there are no parts." .
 
 life:foundsWith a owl:ObjectProperty ;
-    rdfs:domain life:SpeciesDefinition ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( life:SpeciesDefinition life:LineDefinition ) ] ;
     rdfs:range life:FoundingBlock ;
-    rdfs:comment "The blocks its founders carry, each once." .
+    rdfs:comment "The blocks its founders carry, each once. What a line gives takes the place of the same block of its species, whole, also when it holds nothing. All it doesn't give its founders have from the species." .
+
+life:LineDefinition a owl:Class ;
+    rdfs:subClassOf life:Definition ;
+    life:idPrefix "Line" ;
+    life:forTheLiving "Nothing: nobody who lives changes their line. Whoever is founded from then on can be of it." ;
+    rdfs:comment "Founders who are plainly of one kind and yet not the same, such as those who are small and all tail. Of which line a founder is nobody chooses: it is drawn, from those that are found in the kind of home it begins in, each as likely as another. Where none is found it has what its species says and no more. That is all a line ever decides. It is no species and is written in no genome: whoever descends from two lines has blocks of both, and any two can have young." .
+
+life:ofSpecies a owl:ObjectProperty ;
+    rdfs:domain life:LineDefinition ;
+    rdfs:range life:SpeciesDefinition ;
+    rdfs:comment "The species its founders are of. Its core, its limits and its temper are theirs." .
+
+life:foundIn a owl:ObjectProperty ;
+    rdfs:domain life:LineDefinition ;
+    rdfs:range life:HomeKindDefinition ;
+    rdfs:comment "The kind of home it is found in, and in no other." .
 
 life:bodyLimits a owl:ObjectProperty ;
     rdfs:domain life:SpeciesDefinition ;

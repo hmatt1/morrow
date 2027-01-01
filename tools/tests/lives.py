@@ -1,8 +1,9 @@
 """Plays whole lives in a home, on top of living.py: pets that choose for themselves by section 10 of docs/SIMULATION.md, and players who
 come at their hours, do what they always do, and see what there is to see.
 
-What it leaves out: bodies and what grows on them, things that wear out or lie about, happenings but for rain and storms, signs, and that
-something new makes a pet think again. So it can show where the numbers lose a pet or its trust, and never prove that they don't.
+What it leaves out: bodies and what grows on them, things that wear out or lie about (so nobody finds anything to eat by itself),
+happenings that only make things, signs, how long a way takes, and that something new makes a pet think again. So it can show where the
+numbers lose a pet or its trust, and never prove that they don't.
 """
 
 from __future__ import annotations
@@ -76,8 +77,9 @@ class Home(Room):
             others = [None]
             if "Other" in involves:
                 comes = action["moves"] is not None and action["moves"]["what"] == "DoerToOther"
+                near = self.in_reach(pet.place) if comes else {pet.place}
                 others = [p.name for p in self.pets.values() if p is not pet and "Hatched" in action["otherIs"]]
-                others = [one for one in others if (comes or self.pets[one].place == pet.place) and not self.held(one)]
+                others = [one for one in others if self.pets[one].place in near and not self.held(one)]
                 others += sorted(self.caretakers) if "Caretaker" in action["otherIs"] else []
             things = [None]
             if "Thing" in involves:
@@ -90,6 +92,8 @@ class Home(Room):
                 if wants and pet.place not in fits:
                     continue
                 fits = [None]
+            elif pet.place in self.places:
+                fits = [place for place in fits if place in self.in_reach(pet.place)]
             for other in others:
                 for thing in things:
                     for place in fits:
@@ -99,11 +103,23 @@ class Home(Room):
                         if pet.passes(action["onlyWhen"], felt) and not self.turned_down(action, people):
                             yield action, people, place
 
+    def in_reach(self, place: str | None) -> set[str]:
+        """The places somebody can get to from one by themselves just now, that one included."""
+        if not self.o.entry(self.home)["opensPassages"] or place not in self.places:
+            return set(self.places)
+        found, size = {place}, 0
+        while size != (size := len(found)):
+            found |= {there for one in found for there, openness in self.next_to(one) if openness > 0}
+        return found
+
     def turned_down(self, action: Entry, people: dict[str, str]) -> bool:
-        """Whether the Other declines it, or has something that can kill and that this would make worse, and its player has seen that."""
-        other = self.pets.get(people.get("Other", ""))
-        if other and any((other.name, ill) in self.seen and action.name in self.worse(ill) for ill in other.ailments):
-            return True
+        """Whether the Other declines it, or it would make something worse that can kill and that its player has seen: in the Other, or in
+        whoever is near."""
+        doer, other = self.pets.get(people["Doer"]), self.pets.get(people.get("Other", ""))
+        here = doer.place if doer else other.place if other else self.stands
+        for one in (p for p in self.pets.values() if p is other or (p is not doer and p.place == here)):
+            if any((one.name, ill) in self.seen and action.name in self.worse(ill) for ill in one.ailments):
+                return True
         return other is not None and bool(action["declinedWhen"]) and other.passes(action["declinedWhen"], Felt("", 0, people, action.name))
 
     def score(self, pet: Pet, action: Entry, people: dict[str, str], place: str | None) -> float:
@@ -256,6 +272,11 @@ class Home(Room):
     def act(self, action: str, minutes: float, name: str, who: str) -> None:
         d = self.o.entry(f"Action_{action}")
         people = {"Doer": who, "Other": name, **({"Thing": "a ball"} if "Thing" in d["involves"] else {})}
+        if "Other" not in d["involves"]:  # done to nobody: somebody calls something up where the pet is, if that can be called there
+            del people["Other"]
+            self.stands = self.pets[name].place
+            if not self.pets[name].passes(d["onlyWhen"]):
+                return
         if self.turned_down(d, people):
             self.declined.append((name, d.name, self.now))
             return

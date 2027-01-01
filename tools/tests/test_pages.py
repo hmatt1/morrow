@@ -107,7 +107,7 @@ def test_the_reference_says_what_influences_what() -> None:
 def test_the_atlas_is_for_reading_and_leads_to_the_rest() -> None:
     o = load(ROOT)
     page, rest = atlas.generate(o), reference.generate(o)
-    assert len(page.splitlines()) < 600, "what is there to be looked up belongs in the reference"
+    assert len(page.splitlines()) < 660, "what is there to be looked up belongs in the reference"
     headings = {
         re.sub(r"[^a-z0-9 -]", "", line.lstrip("# ").lower()).replace(" ", "-") for line in rest.splitlines() if line.startswith("#")
     }
