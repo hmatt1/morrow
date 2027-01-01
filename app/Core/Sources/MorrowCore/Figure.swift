@@ -116,8 +116,10 @@ public struct Figure: Sendable {
     public private(set) var heading = 0.0
     public var speed: Double { out ? beast?.speed ?? 0 : 0 }
     /// Its egg, as long as it is in there and nothing has broken (Eggs.swift).
-    var egg: LiveEgg? { _read { yield out || lost || flowers != nil || !opens.isEmpty ? nil : eggs[0] } }
-    mutating func onEgg(_ what: (inout LiveEgg) -> Void) { if egg != nil { what(&eggs[0]) } }
+    var egg: LiveEgg? { _read { yield holdsEgg ? eggs[0] : nil } }
+    /// Whether there is one: whoever only wants to know that needs no copy of it.
+    var holdsEgg: Bool { !(out || lost || flowers != nil || !opens.isEmpty) }
+    mutating func onEgg(_ what: (inout LiveEgg) -> Void) { if holdsEgg { what(&eggs[0]) } }
     /// On its way somewhere.
     public var going: Bool { out && !turning && beast?.going == true }
     /// How far it reaches now, as it stands or lies: ahead of its place and behind it, to its right and its left, and up.

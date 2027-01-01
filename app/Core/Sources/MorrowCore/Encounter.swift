@@ -494,7 +494,7 @@ public struct Encounter: Sendable {
 
     /// A finger on the egg, at once and as it is: what it means for life, `act` says later. False: there is no egg below it.
     @discardableResult public mutating func egg(_ f: OnEgg) -> Bool {
-        guard actors.first?.figure?.egg != nil else { return false }
+        guard actors.first?.figure?.holdsEgg == true else { return false }
         /// On the plane through the middle of the egg that faces us.
         func there(_ x: Double, _ y: Double) -> V3 { let e = world.eye, d = world.follow.ray(x, y), m = at + V3(0, 0.5 * (figure?.tall ?? 0.6), 0); return e.at + d * (dot(m - e.at, e.back) / min(-0.01, dot(d, e.back))) }
         switch f {
@@ -506,7 +506,7 @@ public struct Encounter: Sendable {
     }
     /// What there is to be heard of the egg, and to be felt.
     private mutating func listen() {
-        guard actors.first?.figure?.egg != nil else { if eggs.rolls > 0 { eggs.rolls = 0 }; return }; var l: [EggNote] = [], rolls = 0.0
+        guard actors.first?.figure?.holdsEgg == true else { if eggs.rolls > 0 { eggs.rolls = 0 }; return }; var l: [EggNote] = [], rolls = 0.0
         actors[0].figure!.onEgg { l = $0.take(); rolls = $0.rolls }; eggs.rolls = rolls; for n in l { eggs.add(n); if n.felt { feelings.append(.egg(n)) } }
     }
     /// Where a finger is now, 0 to 1 from the left and the top of the picture, or nil if none is down. What it does there, `act` says.
