@@ -4,6 +4,7 @@
 //   1  new footprints into their texture
 //   2  the country's shadow map, only when the light or the place has moved
 //   3  the small shadow map of whoever lives there, in every picture
+//      where still water mirrors what stands in it: that, from below the water (Kit/Scenes.swift)
 //   4  the picture, in one pass from beginning to end: solid things, sky, clouds. Its samples and its depth never leave the GPU's tiles
 import CoreGraphics
 import Metal
@@ -33,6 +34,8 @@ struct Load: Sendable {
     private let told: [any MTLBuffer], steps: [any MTLBuffer]
     /// Somebody, who is the same in every country.
     private let body: (skin: any MTLBuffer, poses: any MTLBuffer, indices: any MTLBuffer, count: Int, many: Int)
+    /// What only one country has.
+    private let scenes: Scenes
     private var turn = 0, here: Here?, looks: [String: any MTLRenderPipelineState] = [:], screen: Screen?
 
     private struct Drawn { let corners: any MTLBuffer, indices: any MTLBuffer, count: Int }
@@ -57,6 +60,7 @@ struct Load: Sendable {
         let pip = StandInBody.pip; body = (try kept(pip.still), try kept(pip.moving), try kept(pip.index), pip.indices, pip.corners)
         // One more than are on their way at once, for a picture that is drawn beside them, such as a portrait.
         told = try buffers(MemoryLayout<Frame>.stride); steps = try buffers(Tracks.n * Tracks.n * 2)
+        scenes = try Scenes(device, library, Self.format, Self.depthFormat, atOnce: Self.atOnce + 1)
     }
 
     // Memory.
@@ -83,7 +87,8 @@ struct Load: Sendable {
         let cracks = load.cracks.isEmpty ? nil : try Self.texture(device, .rg8Unorm, size, size, load.cracks, mips: true, name: "cracks")
         if let cracks, let c = queue.makeCommandBuffer(), let b = c.makeBlitCommandEncoder() { b.generateMipmaps(for: cracks); b.endEncoding(); c.commit() }
         guard let plants = device.makeBuffer(length: max(1, p.planting.capacity) * MemoryLayout<F4>.stride, options: .storageModeShared) else { throw Trouble("no memory for plants") }
-        here = Here(lamps: p.crust != nil,
+        try scenes.go(to: p)
+        here = Here(lamps: p.lamps,
             meshes: try p.meshes.map { Drawn(corners: try buffer($0.vertices), indices: try buffer($0.indices), count: $0.indices.count) },
             shapes: try p.shapes.map { Drawn(corners: try buffer($0.corners), indices: try buffer($0.indices), count: $0.indices.count) },
             plants: plants, clouds: try buffer(p.clouds.flatMap { [$0.0, $0.1] }), balls: p.clouds.count,
@@ -113,7 +118,7 @@ struct Load: Sendable {
         if let color { d.fragmentFunction = try library.makeFunction(name: color, constantValues: values); d.colorAttachments[0].pixelFormat = Self.format; d.isAlphaToCoverageEnabled = coverage }
         let p = try device.makeRenderPipelineState(descriptor: d); looks[name] = p; return p
     }
-    private func look(_ s: Surface, _ lamps: Bool) throws -> any MTLRenderPipelineState {
+    private func look(_ s: Surface, _ lamps: Bool, _ samples: Int) throws -> any MTLRenderPipelineState {
         let (corner, color) = switch s {
         case .windGround: ("land_corner", "wind_ground")
         case .heathGround: ("land_corner", "heath_ground")
@@ -128,7 +133,7 @@ struct Load: Sendable {
         case .sky: ("sky_corner", "sky")
         case .clouds: ("cloud_corner", "cloud")
         }
-        return try look(corner, color, samples: Self.samples, lamps: lamps, coverage: s == .clouds)
+        return try look(corner, color, samples: samples, lamps: lamps, coverage: s == .clouds)
     }
 
     // A picture.
@@ -147,8 +152,12 @@ struct Load: Sendable {
                 to: here.tracks, destinationSlice: 0, destinationLevel: 0, destinationOrigin: MTLOriginMake(t.x, t.y, 0))
             blit.endEncoding()
         }
+        try scenes.take(p, turn: turn)
         if p.shade { try cast(p, .still, into: shade, here, frame, commands) }
         try cast(p, .living, into: own, here, frame, commands)
+        if let (e, mirrored, at) = try scenes.mirror(commands, p, width: to.width, height: to.height) { // whoever moves is in it, and what the country says
+            defer { e.endEncoding() }; try fill(e, p, p.items.filter { $0.shadow == .living }, here, mirrored, at, samples: 1); try scenes.paint(e, samples: 1, mirrored: true)
+        }
         try paint(p, into: to, s, here, frame, commands)
         return commands
     }
@@ -158,6 +167,7 @@ struct Load: Sendable {
         guard let e = commands.makeRenderCommandEncoder(descriptor: d) else { throw Trouble("no shadow pass") }
         defer { e.endEncoding() }
         e.label = map.label; e.setDepthStencilState(solid); e.setCullMode(.none); e.setVertexBuffer(frame, offset: 0, index: 1)
+        try scenes.cast(who, e)
         for item in p.items where item.shadow == who {
             if item.surface == .body { e.setRenderPipelineState(try look("body_shadow", nil)); drawBody(e); continue }
             guard let m = item.mesh.map({ here.meshes[$0] }) else { continue }
@@ -178,11 +188,15 @@ struct Load: Sendable {
         z.texture = s.depth; z.loadAction = .clear; z.clearDepth = 1; z.storeAction = .dontCare
         guard let e = commands.makeRenderCommandEncoder(descriptor: d) else { throw Trouble("no pass for the picture") }
         defer { e.endEncoding() }
-        e.label = "picture"; e.setFrontFacing(.counterClockwise); e.setVertexBuffer(frame, offset: 0, index: 1); e.setFragmentBuffer(frame, offset: 0, index: 1)
+        e.label = "picture"; try fill(e, p, p.items, here, frame, 0, samples: Self.samples); try scenes.paint(e, samples: Self.samples)
+    }
+    /// Draws these things, as they are seen in the frame that lies there.
+    private func fill(_ e: any MTLRenderCommandEncoder, _ p: Picture, _ items: [Item], _ here: Here, _ frame: any MTLBuffer, _ at: Int, samples: Int) throws {
+        e.setFrontFacing(.counterClockwise); e.setVertexBuffer(frame, offset: at, index: 1); e.setFragmentBuffer(frame, offset: at, index: 1)
         for (i, t) in [noise, here.land, here.tracks].enumerated() { e.setVertexTexture(t, index: i); e.setFragmentTexture(t, index: i) }
         for (i, t) in ([shade, own, here.cracks, here.plates] as [(any MTLTexture)?]).enumerated() where t != nil { e.setFragmentTexture(t, index: i + 3) }
-        for item in p.items {
-            e.setRenderPipelineState(try look(item.surface, here.lamps)); e.setDepthStencilState(item.surface == .sky ? behind : solid)
+        for item in items {
+            e.setRenderPipelineState(try look(item.surface, here.lamps, samples)); e.setDepthStencilState(item.surface == .sky ? behind : solid)
             switch item.surface {
             case .sky:
                 e.setCullMode(.none); e.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)

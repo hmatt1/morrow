@@ -1,0 +1,129 @@
+// What a country has that no other has, so that a new one is a file of its own and nobody else has to know of it:
+//
+//   Countries/<Name>.swift            its land, plants, places, and what happens there (a `Scenery`)
+//   Resources/country-<id>.json       its colors by the hour, its word, its lines (written by app/tools/countries.mjs)
+//   Morrow/Countries/<Name>.metal     how its own things look
+//   Countries.all, below              one line
+//
+// The place holds a `Setting`: what it is made of, and a list of pieces to be drawn. Each piece names the functions that draw it, so the renderer needs
+// no new case. In every picture the setting says what its shaders are told.
+import Foundation
+
+enum Countries {
+    /// Those with a file of their own. Wind country and the heath's ground are older (Place.swift).
+    static let all: [(id: String, make: @Sendable (Country) -> Place)] = [("marsh", { .marsh($0) })]
+
+    /// What is said there: its word, and its own lines by the ontology's names for what somebody does or feels.
+    struct Said: Codable, Sendable { struct Word: Codable, Sendable { let says, aloud: String }; let word: Word, lines: [String: [String]] }
+    static let said: [String: Said] = Dictionary(uniqueKeysWithValues: all.map { ($0.id, Country.read("country-" + $0.id)) })
+    static let more: [Country] = all.map { Country.read("country-" + $0.id) }
+}
+
+extension Moment {
+    /// Those of every country there is.
+    public static let every: [Moment] = all + Countries.all.flatMap { c -> [Moment] in Country.read("moments-" + c.id) }
+}
+
+extension Country {
+    /// A color of its own by its name, at an hour: mixed as light, as `at` does it.
+    func color(_ name: String, _ hour: Double) -> V3 {
+        let last = Double(hours.count - 1), i = min(hours.count - 2, Int(hour * last)), f = hour * last - Double(i)
+        guard let a = hours[i].colors[name], let b = hours[i + 1].colors[name] else { fatalError("\(id) has no color \(name)") }
+        return light(a) + (light(b) - light(a)) * f
+    }
+}
+
+/// How something is drawn: the names of functions in Morrow/*.metal.
+public struct Way: Sendable, Hashable {
+    public let corner, color: String, shadow: String?
+    /// both: it is seen from both sides. clear: it is mixed with what is behind it and hides nothing, so it comes last.
+    public let both, clear: Bool
+    init(_ corner: String, _ color: String, shadow: String? = nil, both: Bool = false, clear: Bool = false) { self.corner = corner; self.color = color; self.shadow = shadow; self.both = both; self.clear = clear }
+}
+
+/// Something to be drawn in a setting.
+public struct Piece: Sendable {
+    /// A mesh once; the nth kind of plants; or a mesh for each entry of the picture's nth list, which has so many rows an entry.
+    public enum Of: Sendable { case mesh(Int), plants(Int), each(mesh: Int, list: Int, rows: Int) }
+    public let way: Way, of: Of, shadow: Item.Shadow
+    /// Still water shows it. Of plants only the nearest kind.
+    public let mirrored: Bool
+    init(_ way: Way, _ of: Of, shadow: Item.Shadow = .none, mirrored: Bool = false) { self.way = way; self.of = of; self.shadow = shadow; self.mirrored = mirrored }
+}
+
+/// What goes on round a country, as far as it wants to know it.
+struct Around: Sendable {
+    let wind: Wind, land: Land
+    var dt = 0.0, t = 0.0, hour = 0.0, eye = Eye()
+    /// Whom we look at: their middle, about how tall they are, how they go, how afraid they are (0 to 1), and what they do, by its name in the ontology.
+    var at = V3.zero, size = 0.7, speed = 0.0, heading = 0.0, fear = 0.0, doing: String?
+    var ball: V3?
+    var asleep: Bool { doing == "Action_Sleep" }
+}
+
+/// What happens in a country, and nowhere else. Arithmetic alone: it says what is to be seen, and never what somebody does about it.
+protocol Scenery: Sendable {
+    /// As it was in one moment of the web version: what chance and a creature had brought about by then.
+    mutating func stand(_ here: [String: [[Double]]])
+    mutating func step(_ a: Around)
+    /// What its word calls up, round a place. way: 1 to the right, -1 to the left, if a finger went across.
+    mutating func happen(at p: V3, way: Double?, _ a: Around)
+    /// What its shaders are told, its lists, and its small lights.
+    func tell(_ a: Around, _ c: Country, _ d: inout Setting.Drawn, _ f: inout Frame)
+}
+
+public struct Setting: Sendable {
+    public internal(set) var meshes: [Mesh] = [], growths: [Growth] = [], pieces: [Piece] = []
+    /// How high the water stands that mirrors all this, if there is some.
+    var mirror: Double?
+    /// How much further the camera looks down there, and how high it has to see over what grows, as a share of what it is elsewhere.
+    var tilt = 0.0, over = 1.0
+    /// What happens here. In a list of one: kept as it is, a value of any type makes `World`, which holds it, one that Swift treats as a whole, and then
+    /// one part of it can't be changed by another ("overlapping accesses").
+    private var one: [any Scenery]
+    var scenery: any Scenery { get { one[0] } _modify { yield &one[0] } }
+    init(_ s: any Scenery) { one = [s] }
+
+    /// What of it there is to be seen in one picture.
+    public struct Drawn: Sendable {
+        /// A struct of the country's own, in rows of four, as its shaders have it.
+        public var told: [F4] = []
+        public var lists: [[F4]] = []
+        /// For each kind of plants: what to draw, and what has to reach the graphics card first.
+        public var plants: [[Planting.Range]] = [], fresh: [[Planting.Fresh]] = []
+        /// The frame again, as it is seen from below the water.
+        public var mirror: Frame?
+    }
+    mutating func draw(_ a: Around, _ c: Country, _ m: Moment?, _ f: inout Frame) -> Drawn {
+        var d = Drawn()
+        for i in growths.indices { d.plants.append(growths[i].look(a.eye, a.land)); d.fresh.append(growths[i].taken()) }
+        scenery.tell(a, c, &d, &f)
+        if let m { f.lamps(m.lamps.map { SIMD4($0) }, m.lampColors.map { V3($0) }, pools: f.lamp_color.0.w > 0) }
+        if let level = mirror { d.mirror = f.mirrored(a.eye, level) }
+        return d
+    }
+    /// A struct of rows of four, as a list of them.
+    static func rows<T>(_ v: T) -> [F4] { withUnsafeBytes(of: v) { Array($0.bindMemory(to: F4.self)) } }
+}
+
+extension Frame {
+    /// Small lights: where and how far they reach, and their color. pools: their light lies on the ground like something spilled, and not as a round disc.
+    mutating func lamps(_ at: [SIMD4<Double>], _ colors: [V3], pools: Bool) {
+        func l(_ i: Int) -> F4 { i < at.count ? F4(at[i]) : [0, -99, 0, 0] }
+        func c(_ i: Int) -> F4 { let v = i < colors.count ? colors[i] : .zero; return F4(Float(v.x), Float(v.y), Float(v.z), pools ? 1 : 0) }
+        lamp = (l(0), l(1), l(2), l(3), l(4), l(5)); lamp_color = (c(0), c(1), c(2), c(3), c(4), c(5))
+    }
+}
+
+func row(_ v: V3, _ w: Double) -> F4 { F4(Float(v.x), Float(v.y), Float(v.z), Float(w)) }
+
+extension Place {
+    /// Whether there are small lights, which cost something.
+    public var lamps: Bool { country.lamps }
+    /// What every place has: the things somebody can have, the sky, and how a setting says where it is.
+    init(_ c: Country, _ land: Land, _ s: Setting, heal: Double = 9) {
+        self.init(c, land); setting = s; tracks = Tracks(size: land.size, heal: heal)
+        for (kind, mesh) in Mesh.things { props[kind] = meshes.count; meshes.append(mesh) }
+        after = [Item(.sky)]; clouds = [(.zero, .zero)] // none of them is drawn, but the graphics card takes no empty list
+    }
+}

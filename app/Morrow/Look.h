@@ -97,6 +97,20 @@ inline half3 lamps(constant Frame &f, half3 c, float3 p, float3 n) {
     }
     return c;
 }
+/// The same where their light lies on the ground like something spilled, and not as a round disc: countries that say so have a 1 beside the color.
+inline half3 lamps(constant Frame &f, texture2d<float> noise, half3 c, float3 p, float3 n) {
+    if (!has_lamps) return c;
+    if (f.lamp_color[0].w < 0.5f) return lamps(f, c, p, n);
+    float px = length(p - f.eye_time.xyz) * 0.0006f;
+    for (int i = 0; i < 6; i++) {
+        float4 l = f.lamp[i]; float3 v = l.xyz - p; float d = dot(v, v); if (d > l.w * l.w || l.w <= 0.0f) continue;
+        d = sqrt(d); half3 tint = color(f.lamp_color[i]); float s = soft(noise, p.xz * 1.5f + l.xz * 3.0f) * 0.62f + soft(noise, p.xz * 4.1f - l.xz) * 0.38f; d *= 1.0f + 0.95f * (1.0f - s) * ramp(0.12f, 0.5f, d / l.w);
+        float k = ramp(0.0f, px * 2.0f, l.w - d) * ramp(-0.02f, 0.02f, dot(n, v) / d + 0.15f);
+        c = mix(c, c * 1.4h + tint * (0.025h + 0.3h * dot(c, half3(0.33h))), half(k * 0.75f));
+        k *= ramp(-px, px, 0.55f * l.w - d); c = mix(c, c * 1.15h + tint * 0.1h, half(k * 0.8f));
+    }
+    return c;
+}
 /// What is far goes toward one color, in steps, so that hill stands behind hill.
 inline half3 away(constant Frame &f, half3 c, float3 p) {
     float4 a = f.air_clouds; float k = 1.0f - exp(-max(length(p - f.eye_time.xyz) - a.x, 0.0f) * a.y);

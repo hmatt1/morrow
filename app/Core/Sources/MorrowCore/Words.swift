@@ -14,10 +14,11 @@ public struct Words: Codable, Sendable {
     /// The line in the sky, after the name and before the full stop. said: what was just asked, if nothing has come of it yet.
     func line(_ b: Being, country: String, outcome: Outcome?, said: Act?) -> String {
         if let o = outcome, o.end == .declined { return declined[o.action] ?? declined[""]! }
-        if let s = Self.first.first(where: b.signs.contains), let w = feels[s] { return w }
+        let own = Countries.said[country]?.lines ?? [:]
+        if let s = Self.first.first(where: b.signs.contains), let w = own[s]?.first ?? feels[s] { return w }
         if b.activity == nil, let s = said, let w = heard[s.rawValue] { return w }
         if b.activity == nil || b.activity?.action == "Action_Wander", let s = Self.then.first(where: { (b.states[$0] ?? 0) > 0.6 }), let w = feels[s] { return w }
-        let a = b.activity?.action ?? "", own = here[country]?[a] ?? [], all = own + (doing[a] ?? [])
+        let a = b.activity?.action ?? "", all = (own[a] ?? here[country]?[a] ?? []) + (doing[a] ?? [])
         // The same words as long as it does the same.
         let n = b.activity?.id ?? Int(truncatingIfNeeded: (b.hatched ?? 0) / 97)
         return all.isEmpty ? doing[""]![0] : all[abs(n) % all.count]
@@ -55,6 +56,6 @@ public struct Words: Codable, Sendable {
         }
     }
     /// The word on the screen, and what VoiceOver says for it.
-    public func word(_ w: Word, in country: String) -> String { words[Self.key(w, country)] ?? "?" }
-    public func aloud(_ w: Word, in country: String) -> String { let k = Self.key(w, country); return aloud[k] ?? "Give " + (words[k] ?? "").lowercased() }
+    public func word(_ w: Word, in country: String) -> String { words[Self.key(w, country)] ?? Countries.said[w == .country ? country : ""]?.word.says ?? "?" }
+    public func aloud(_ w: Word, in country: String) -> String { let k = Self.key(w, country); return aloud[k] ?? Countries.said[w == .country ? country : ""]?.word.aloud ?? "Give " + (words[k] ?? "").lowercased() }
 }

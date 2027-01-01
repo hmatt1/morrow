@@ -72,6 +72,7 @@ public struct Encounter: Sendable {
         let close = touched || (t < near && speed < 0.3); c.lens = .init(near: close ? 5.6 : asleep ? 6.4 : 7.4, pitch: close ? 0.055 : 0.07, slack: 0.52, lead: 0.38, rise: close ? 0.5 : 0.8, side: world.place.spots[who?.place ?? ""]?.side.flatMap { goal == nil || speed < 0.2 ? $0 : nil } ?? world.place.side)
         c.body = .init(at: at, heading: heading, from: shownFrom.0, to: shownFrom.1, blend: shownFrom.2, lid: lid, hop: hop)
         c.props = [.init(kind: "Ball", at: ball, turn: turn, size: Self.ballSize)]
+        c.doing = a; c.afraid = a == "Action_Hide" || who?.signs.contains("WarningSign_Cowering") == true ? 1 : smooth(0.55, 0.9, who?.states["State_Stress"] ?? 0)
         if let g = given, let prop = held(g) { c.props.append(prop) }
         if let b = seen.things.first(where: { $0.kind == "ThingKind_Blanket" && $0.heldBy == nil }), let s = world.place.spots[b.place] { let x = s.x + 1.1, z = s.z + 0.8; c.props.append(.init(kind: b.kind, at: V3(x, land.y(x, z) + 0.02, z), turn: Turn(axis: V3(0, 1, 0), angle: 0.5), size: 0.36)) }
         let side = [(-0.1, 0.26), (0.1, 0.26), (-0.1, -0.26), (0.1, -0.26)].map { s, l in V3(at.x + cos(heading) * s + sin(heading) * l, 0, at.z - sin(heading) * s + cos(heading) * l) }

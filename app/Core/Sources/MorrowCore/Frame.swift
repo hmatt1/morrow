@@ -71,6 +71,8 @@ public struct Picture: Sendable {
     public var items: [Item] = [], plants: [Planting.Range] = []
     /// What has to reach the graphics card first.
     public var fresh: [Planting.Fresh] = [], tracks: Tracks.Patch?
+    /// What only this country has (Kit/Setting.swift).
+    public var setting: Setting.Drawn?
     /// The country's shadow map is drawn again only when the light or the place has moved.
     public var shade = false
 }

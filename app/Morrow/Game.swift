@@ -188,7 +188,7 @@ struct Choices: Codable, Equatable {
         do {
             try FileManager.default.createDirectory(at: to, withIntermediateDirectories: true)
             let renderer = try Renderer(), width = 1179; var load: Load?
-            for m in Moment.all {
+            for m in Moment.every {
                 if load?.place.country.id != m.country { let id = m.country, l = await Task.detached { Load(id) }.value; try renderer.go(to: l); load = l }
                 guard let load else { continue }
                 var w = World(load.place, m); let p = w.picture(m.aspect), image = try renderer.image(p, width: width, height: Int((Double(width) / m.aspect).rounded()))

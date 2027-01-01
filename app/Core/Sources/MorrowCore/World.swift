@@ -11,6 +11,8 @@ public struct Moment: Codable, Sendable {
     public let hour, seconds, aspect: Double
     let eye, right, up, back: [Double], fov, air: Double, seen: [Double], fearing: Double, push: [[Double]], ball, turn: [Double], radius: Double
     let shade, own: Map, lamps, lampColors: [[Double]], pressed: [Int], warm: [Double], waves: [[Double]], calm: [Double]
+    /// What chance had brought about by then, in countries with a setting of their own.
+    let here: [String: [[Double]]]?
     public static let all: [Moment] = Country.read("moments")
 }
 
@@ -26,6 +28,8 @@ public struct Cast: Sendable {
     var lens = Lens(), body: Body?, props: [Prop] = []
     /// What moves plants aside, and what presses them down: x, z, how wide.
     var push: [SIMD4<Double>] = [], press: [(Double, Double, Double)] = []
+    /// What they do, by its name in the ontology, and how afraid they are, 0 to 1: a country may answer to that.
+    var doing: String?, afraid = 0.0
     /// At most so many props are drawn.
     static let most = 6
 }
@@ -37,6 +41,7 @@ public struct World: Sendable {
     /// 0 day, .5 dusk, 1 night. Goes there slowly.
     public var wantedHour: Double
     private(set) var hour: Double, t = 0.0, wind: Wind, follow = Follow()
+    private var setting: Setting?
     private var tracks: Tracks, planting: Planting, moment: Moment?, first = true, cast = Cast(), chance = Chance(7)
     private var colors: (hour: Double, is: Hour)?, shadeAt: V3?, shadeSun = V3.zero, shade = Columns()
     /// The heath's warmth: how warm each stone is, which one is hot, and waves that run there: x, z, how far they have come, how strong.
@@ -45,6 +50,7 @@ public struct World: Sendable {
     public init(_ place: Place, hour: Double = 0) {
         self.place = place; self.hour = hour; wantedHour = hour
         wind = Wind(place.country.wind); tracks = place.tracks; planting = place.planting
+        setting = place.setting; follow.over *= setting?.over ?? 1
     }
     /// Stands still at that moment.
     public init(_ place: Place, _ m: Moment) {
@@ -52,6 +58,7 @@ public struct World: Sendable {
         for _ in 0...Int((m.seconds * 60).rounded()) { wind.step(1 / 60); t += 1 / 60 }
         for i in stride(from: 0, to: m.pressed.count, by: 2) { tracks.set(m.pressed[i], UInt8(m.pressed[i + 1])) }
         wind.push = m.push.map { SIMD4($0) }; cast.props = [.init(kind: "Ball", at: V3(m.ball), turn: Turn(SIMD4(m.turn)), size: m.radius)]; follow.show(m)
+        setting?.scenery.stand(m.here ?? [:])
     }
 
     /// A finger turns the camera, in points. Two bring it nearer.
@@ -72,8 +79,12 @@ public struct World: Sendable {
         for p in c.press { tracks.press(p.0, p.1, p.2, 0.8) }
         tracks.step(dt); wind.push = c.push
         if place.crust != nil { glow(dt) }
-        follow.look(c.lens, drift: calm ? 0 : 0.14)
+        follow.look(c.lens, drift: calm ? 0 : 0.14); follow.pitch += setting?.tilt ?? 0
         follow.step(dt, .init(at: c.focus, speed: c.speed, heading: c.heading), place.land, near: c.lens.near, side: c.lens.side, instant: first); first = false
+        let a = around(dt); setting?.scenery.step(a)
+    }
+    private func around(_ dt: Double = 0) -> Around {
+        var a = Around(wind: wind, land: place.land); a.dt = dt; a.t = t; a.hour = hour; a.eye = follow.eye; a.at = cast.focus; a.speed = cast.speed; a.heading = cast.heading; a.doing = cast.doing; a.fear = cast.afraid; a.ball = cast.props.first { $0.kind == "Ball" }?.at; return a
     }
     /// Out of the way of stones, trees and water.
     func free(_ x: Double, _ z: Double, _ r: Double) -> (x: Double, z: Double) {
@@ -83,6 +94,7 @@ public struct World: Sendable {
     }
     /// What happens only there, round a place: a gust over the grass, or a wave of warmth through the cracks. way: 1 to the right, -1 to the left.
     public mutating func happen(at p: V3, way: Double? = nil) {
+        if setting != nil { let a = around(); setting!.scenery.happen(at: p, way: way, a); return }
         if place.crust == nil {
             let side = follow.yawNow, a = way.map { $0 > 0 ? -side + 0.15 : .pi - side - 0.15 } ?? wind.kind.angle + chance.next(-0.7, 0.7), c = (cos(a), sin(a))
             wind.gust(x: p.x - c.0 * 5, z: p.z - c.1 * 5, dx: c.0, dz: c.1, power: 1.2)
@@ -117,6 +129,7 @@ public struct World: Sendable {
         f.to_shade = shade; f.to_own = Columns(Self.cast(whose, sun, own, Self.ownSize))
         f.shade_own = F4(1 / Float(Self.shadeSize), Float(half), 1 / Float(Self.ownSize), Float(own))
         if place.crust != nil { glows(&f) }
+        let a = around(); p.setting = setting?.draw(a, c, moment, &f)
         p.frame = f; return p
     }
     /// Those in the cast, as the shaders want them, and the list of what to draw for them.
