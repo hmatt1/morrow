@@ -38,7 +38,12 @@ definition uses up anything at `Start` yet. Copied.
 ### A6. Rain has nothing to say
 
 `Happening_Rain` has no words in `simulation/data/texts.json`. So the diary falls back on the summary of the ontology, which is for people who build: "Rain
-for one to five hours...". Copied.
+for one to five hours...". Copied, so that both write the same. But such a line is marked (`Diary.Line.isSummary`), and the app never shows it.
+
+### A6b. Who has no name yet is "another" (`no-name-yet`)
+
+Python's diary calls whoever has no name "another", also the one whose diary it is: "Another is there. It is very new." Here that one is "somebody", as on the
+pages of the app. Every recorded life gives its pets names, so nothing differs there.
 
 ### A7. The golden lives of the simulation are older than its ontology
 
@@ -54,34 +59,37 @@ was lived up to there. `tools/golden.py` makes them what the schema says before 
 
 It has everything that was needed, and nothing in it differs from what Python reads.
 
-1. **Order.** In be2903b it sorts every list, and Python goes through them as they were written. That gives places other ids (`opensWith`), and other last
-   bits to every sum and product (`scaledBy`, `emits`, `multiplies`). In that order no life came out the same. `tools/export_rules.py` writes `orders.json`, which says
-   where Python has another order. **As soon as Python reads its book through a build that puts lists in order as it loads them, every golden
-   life in Python and here has to be recorded anew once,** and `orders.json`, `Book.ordered` and `order` in `export_rules.py` can go.
-2. **What was missing in be2903b:** what nobody can begin while an illness is seen (`withheld`), which channels go round (`goesRound`), which entities
-   are somebody (`isA`), and the fields of components and records, without which nobody can say what in a save is unknown. All four are in the
-   newer exporter that lay uncommitted in the main checkout as this was written. `Book.swift` reads that form, **so that exporter has to be committed
-   before `app/Life` is merged,** or the definitions can't be written anew.
+1. **Order.** The export sorts every list, and the Python that is followed here (689cba1) goes through them as they were written. That gives places other ids
+   (`opensWith`), and other last bits to every sum and product. In that order no life came out the same. `tools/export_rules.py` writes `orders.json`, which
+   says where Python has another order. Since cea7f60 the build puts lists in order as it loads them, and Python reads through it. So with the next golden lives
+   `orders.json`, `Book.ordered` and `order` in `export_rules.py` go.
+2. **What was missing** (`withheld`, `goesRound`, `isA`, the fields of components and records) is in it since cea7f60.
 
 ## C. The border (`app/Core`, Life.swift)
 
-Filled: beings with activity, visible states, signs, traits, experiences with what the diary says, `ails`, `close`, `tricks`, `death`; things, outcomes,
-receipts, family; all kinds of requests. What is left, for whoever builds the app:
+Everything in `Seen` and `Request` is filled by `Lived`. What is still open, for whoever builds the app or decides the rules:
 
-1. **No body (`bodies-at-the-border`).** `Being` has nothing that `Components` of `app/Beasts` could be made of. Life has it: `Lived.body(of:)` gives parts, measures, evidence,
-   what is settled, joins and sprouts by the very names that `Components` uses. *Suggested:* an optional `body` in `Being`, or asking `Lived` for it
-   whenever a stage changes and once a day.
-2. **No forecast.** Widgets and notifications need one. `Lived.forecast(until:every:)` has glimpses, and warnings with their words. *Suggested:* add it to `Life`.
-3. **Nobody can answer a long absence (`long-absence`).** A world asks before it crosses more than `longestTrustedAbsence`, because a clock can be wrong (section 6). The border has no
-   such request, so it goes on without asking. That can't kill anybody: nobody dies of what nobody has seen. *Suggested:* a request `away`.
-4. **`comes` and `goes` only get a receipt (`comes-and-goes`).** Python has no such input yet. It comes with `alive.md`, point 6.
-5. **`Action_Call` and a country's own act** aren't in this branch's ontology. They get a receipt and an outcome `Failed`, so nothing gets lost without a word.
-6. **`looks` is empty,** because nothing keeps portraits yet, in Python neither. `Death.accompanied` is nil, `Kin.country`, `with` and `says` are nil.
-7. **`Ticket` can't be made of its two numbers** from outside the package. A saved one is read through `JSONDecoder`. *Suggested:* a public `init(a:b:)`.
-8. **`close` and `tricks` need a threshold,** and no data has one: what it expects has to be above 0.35 (`Household.plain`). It is only for showing. It
+1. **Nobody comes after somebody.** When the last one has died and one has taken leave, nobody is there any more, and nothing in life can change that: `Found`
+   is only possible in a world's first second. The pages already say "There is an egg in the grass. It can wait." For that the game has to begin a new world,
+   or the rules have to let somebody come. That is the owner's to decide.
+2. **`comes` and `goes` (`comes-and-goes`)** are kept and saved, and say whether somebody was there on the last evening. The world itself doesn't hear of them: the
+   Python that is followed has no such inputs. They come with entry 2 of `simulation/CHANGES.md` (`ComeHere`, `GoAway`).
+3. **`Action_Call` and a country's own act** aren't in these rules. They get a receipt and an outcome `Failed`, and it doesn't come when it is called. They come with the
+   ten countries.
+4. **A long absence is never asked about (`long-absence`).** A world asks before it crosses more than `longestTrustedAbsence`, because a clock can be wrong (section 6).
+   `catchUp` goes a day at a time, so it never comes to that. Nobody dies of what nobody has seen, but a clock that was set wrong for a while makes it older for good.
+5. **Rain, thunder, berries, butterflies, minnows and nests** are there in life (`Seen.happenings`, `Seen.things`), and no country shows them yet. So it "waits for a
+   minnow" where nobody sees one, and gets wet under a clear sky.
+6. **Two nights.** Life's daylight is brightest at noon by the phone's clock, and that of the picture goes by the sun of the time zone. In summer and winter they are
+   apart by an hour or two.
+7. **`close` and `tricks` need a threshold,** and no data has one: what it expects has to be above 0.35 (`Household.plain`). It is only for showing. It
    belongs into data.
+8. **Its eggshell** on the page of its days takes the colors of its body as it is now. The blots on it follow what is largest on that body, and so they change while it
+   grows. `Life.form(of:at:)` with the second in which it hatched would give the egg that one saw.
+9. `Kin.country`, `with` and `says` are nil. They come with moving and with friends.
 
 ## D. What neither simulation has
 
-Visits and messages, pairings and children's genomes, portraits, expressions, groups. What happens to a living pet under newer rules is only here
+Visits and messages, pairings and children's genomes, expressions, groups. Portraits are kept by the household and not by the world (`Looks.swift`), by what
+section 13 says of them, until Python has them. What happens to a living pet under newer rules is only here
 (`Unfamiliar.swift`), after section 14, and so there is nothing to compare it with but its own tests.

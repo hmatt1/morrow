@@ -31,6 +31,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from export_rules import RESOURCES  # noqa: E402
 
 from simulation import numbers as n  # noqa: E402
+from simulation.book import read  # noqa: E402
 from simulation.diary import Diary  # noqa: E402
 from simulation.feeling import last_date, last_month  # noqa: E402
 from simulation.numbers import DAY, HOUR, MINUTE  # noqa: E402
@@ -56,6 +57,7 @@ PLAYED: dict[str, dict[str, Any]] = {
     "somebody-else": {"player": "holiday", "seed": 17, "date": "2026-09-01", "days": 16},
     "storms": {"player": "forgetful", "seed": 31, "date": "2026-05-20", "days": 20},
     "a-whole-life": {"player": "cuddler", "seed": 2, "date": "2026-03-01", "days": 190, "every": 10},
+    "calm": {"player": "forgetful", "seed": 19, "date": "2026-11-01", "days": 24, "every": 3, "direction": "calm"},
     "closed-often": {
         "player": "gentle",
         "seed": 8,
@@ -100,9 +102,9 @@ def print_of(life: Life) -> str:
     return hashlib.sha256(life.world.text().encode()).hexdigest()
 
 
-def rules_print() -> str:
+def rules_print(direction: str | None) -> str:
     """Of the definitions the Swift package has. Run export_rules.py before this if the ontology has changed."""
-    return json.loads((RESOURCES / "rules.json").read_text(encoding="utf-8"))["fingerprint"]
+    return json.loads((RESOURCES / f"{direction or 'rules'}.json").read_text(encoding="utf-8"))["fingerprint"]
 
 
 def listening(life: Life, asked: list[dict[str, Any]]) -> None:
@@ -126,7 +128,7 @@ def origin(app: App) -> dict[str, Any]:
 
 
 def played(how: dict[str, Any]) -> dict[str, Any]:
-    rules = rules_of()
+    rules = rules_of(read(direction=how.get("direction")))
     start = {**habits()["start"], "createdAt": day_of(how["date"]) * DAY + 8 * HOUR}
     if "home" in how:
         start |= {"home": how["home"], "in": rules.book[how["home"]]["opensWith"][0]}
@@ -136,7 +138,8 @@ def played(how: dict[str, Any]) -> dict[str, Any]:
     Player(app, how["player"], how["seed"]).live(how["days"])
     days = range(1, how["days"] + 1, how.get("every", 1))
     moments = [1, 60, 600, HOUR, 6 * HOUR, 6 * HOUR + 1234, *(day * DAY + shift for day in days for shift in (0, 40000))]
-    return {**origin(app), "inputs": asked, "moments": [m for m in moments if m <= app.life.now], "closes": how.get("closes", [])}
+    way = {"direction": how["direction"]} if "direction" in how else {}
+    return {**origin(app), **way, "inputs": asked, "moments": [m for m in moments if m <= app.life.now], "closes": how.get("closes", [])}
 
 
 def real_numbers(value: Any, name: str = "") -> Any:
@@ -281,7 +284,7 @@ def go_on(saved: dict[str, Any], mend: bool = True) -> Life:
 
 def lived(golden: dict[str, Any], moments: list[int], closing: bool, mend: bool = True, watching: list[Diary] | None = None) -> Any:
     """The same inputs, without anybody who looks. At each of the moments the life."""
-    rules = rules_of()
+    rules = rules_of(read(direction=golden.get("direction")))
     if "begins" in golden:
         life = go_on(golden["begins"], mend)
     else:
@@ -327,7 +330,7 @@ def write(name: str) -> str:
         except (KeyError, TypeError) as error:
             closed = f"Python fails after the app was closed: {type(error).__name__}: {error}"
     found = [{"second": moment, "print": print_of(life)} for moment, life in lived(golden, golden["moments"], False)]
-    whole = {**golden, "rules": rules_print(), "moments": found}
+    whole = {**golden, "rules": rules_print(golden.get("direction")), "moments": found}
     FOLDER.mkdir(parents=True, exist_ok=True)
     (FOLDER / f"{name}.json").write_text(json.dumps(whole, sort_keys=True, separators=(",", ":")) + "\n", encoding="utf-8", newline="\n")
     took = f"{time.perf_counter() - began:.0f} s{'. ' + closed if closed else ''}"

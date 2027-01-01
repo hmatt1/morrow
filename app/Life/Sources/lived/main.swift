@@ -6,7 +6,7 @@
 //   lived <rules.json> <life.json> --steps 600   a print of the save at every boundary up to there
 //   lived <rules.json> <life.json> --spent 1     how long each system took, and a save at the end
 //   lived <rules.json> <life.json> --only 5      only lives it, so many times over, for whoever measures from outside
-//   lived <rules.json> --app 30                  what the app has to wait for after so many days: a second, a save, a forecast, a week away
+//   lived <rules.json> --app 30                  what the app has to wait for after so many days: a second, a save, three days ahead, a week away
 import Foundation
 import Living
 
@@ -24,11 +24,11 @@ guard given.count >= 2 || app != nil && given.count == 1 else { print("lived <ru
 let clock = ContinuousClock()
 var began = clock.now
 // Where Python goes through a list in another order lies beside it.
-let rules = try Rules(Book(reading: try read(given[0]), orders: try? read(URL(fileURLWithPath: given[0]).deletingLastPathComponent().appending(path: "orders.json").path)))
+@MainActor func beside(_ name: String) throws -> [UInt8] { try read(URL(fileURLWithPath: given[0]).deletingLastPathComponent().appending(path: name).path) }
+let rules = try Rules(Book(reading: try read(given[0]), orders: try? beside("orders.json")))
 let ready = clock.now - began
 var wrong = 0
 if let app {
-    func beside(_ name: String) throws -> [UInt8] { try read(URL(fileURLWithPath: given[0]).deletingLastPathComponent().appending(path: name).path) }
     let texts = try Texts(reading: beside("texts.json")), from = 1_775_030_400
     func time(_ what: String, _ times: Int = 1, _ does: () throws -> Void) rethrows { let t = clock.now; for _ in 0..<times { try does() }; print("\(what): \((clock.now - t) / times)") }
     for pets in [1, 3] {
@@ -44,13 +44,13 @@ if let app {
         time("a save", 10) { save = home.saved }
         print("  of \(save.count / 1024) KB")
         try time("opening it", 10) { _ = try Household(rules, texts, saved: save) }
-        try time("a forecast of two days, hour by hour") { _ = try home.forecast(until: home.now + 2 * 86_400, every: 3600) }
+        try time("three days ahead, hour by hour") { let copy = try Household(rules, texts, saved: home.saved, isCopy: true); for h in 1...72 { copy.live(until: home.now + h * 3600); seen += copy.shown.beings.count } }
         time("a week away") { home.live(until: home.now + 7 * 86_400) }
     }
     exit(0)
 }
 for path in given.dropFirst() {
-    let golden = try Golden(URL(fileURLWithPath: path).deletingPathExtension().lastPathComponent, reading: try read(path))
+    let golden = try Golden(URL(fileURLWithPath: path).deletingPathExtension().lastPathComponent, reading: try read(path)), rules = golden.isCalm ? try Rules(Book(reading: try read(given[0]), orders: try? beside("orders.json"), direction: beside("calm.json"))) : rules
     if let at, let mind {
         try golden.live(rules, at: [at]) { _, life in for one in life.choices(of: mind) { print(one.inclination, one.action, one.other, one.thing, one.tool, one.place) } }
     } else if let at {

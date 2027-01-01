@@ -5,10 +5,12 @@ import PackageDescription
 let package = Package(
     name: "MorrowCore",
     platforms: [.iOS(.v18), .macOS(.v15)],
-    products: [.library(name: "MorrowCore", targets: ["MorrowCore"])],
+    products: [.library(name: "MorrowCore", targets: ["MorrowCore"]), .library(name: "MorrowStandIn", targets: ["MorrowStandIn"])],
     dependencies: [.package(path: "../Beasts")],
     targets: [
         .target(name: "MorrowCore", dependencies: [.product(name: "MorrowBeasts", package: "Beasts")], resources: [.process("Resources")]),
-        .testTarget(name: "MorrowCoreTests", dependencies: ["MorrowCore"], resources: [.process("numbers.json"), .process("Numbers")]),
+        // Who stands in for life in tests and pictures. Not part of the app.
+        .target(name: "MorrowStandIn", dependencies: ["MorrowCore"]),
+        .testTarget(name: "MorrowCoreTests", dependencies: ["MorrowCore", "MorrowStandIn"], resources: [.process("numbers.json"), .process("Numbers")]),
     ]
 )

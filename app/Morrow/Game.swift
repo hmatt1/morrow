@@ -1,4 +1,5 @@
 // The game on the screen: hands go in, requests go out to life, what life shows comes back, and a picture of it is drawn sixty times a second.
+import LivingInGame
 import MorrowCore
 import Observation
 import QuartzCore
@@ -114,21 +115,38 @@ final class Mailbox: Sendable {
         beginning = true; let home = home, calm = calm ?? (rehearsal ? false : Asked.value("begin").map { $0 == "calm" }),  clock = now, who = Asked.value("as"), rehearsal = rehearsal, folder = Self.folder, light = sky, reach = wordsReach
         Task {
             do {
-                let (k, s, save, l, e) = try await Task.detached(priority: .userInitiated) { () async throws -> (Keeper?, Seen, Save?, Load, Encounter) in
-                    let found = rehearsal ? nil : try Saves.read(in: folder) { ($0, try StandIn(saved: Data($0.life))) }
-                    if found == nil, calm == nil { let l = Load(home), s = Seen(now: clock); return (nil, s, nil, l, Encounter(World(l.place, hour: light), s)) }
-                    let life = found?.1 ?? (who.map { StandIn(now: clock, as: $0) } ?? StandIn(now: clock, calm: calm == true)), country = found?.0.country ?? home
-                    let k = Keeper(life, waiting: found?.0.waiting ?? []), s = await k.live(until: max(clock, life.seen.now)), l = Load(country)
-                    return (k, s, found?.0, l, await Self.meet(s.there(country, home: home), by: k, in: World(l.place, hour: light), kept: found?.0.kept ?? Kept(), reach: reach))
+                // First what was saved, and the country.
+                let (life, save, kept, l) = try await Task.detached(priority: .userInitiated) { () throws -> ((any Life)?, Save?, Kept, Load) in
+                    if let (save, life) = rehearsal ? nil : try Saves.read(in: folder, { ($0, try Lived(saved: Data($0.life))) }) { return (life, save, save.kept, Load(save.country)) }
+                    guard let calm else { return (nil, nil, Kept(), Load(home)) }
+                    // Whoever begins here has hatched as it did, and nobody has seen that yet: so there is an egg, and somebody knocks.
+                    let life = Self.somebody(now: clock, calm: calm, rehearsal: rehearsal, as: who); var kept = Kept(); if life is Lived { kept.awaited = life.seen.beings.map(\.id) }; return (life, nil, kept, Load(home))
                 }.value
-                guard let k else { try renderer?.go(to: l); country = home; scene = e; beginning = false; asking = true; ready = true; hour = Self.near(light); Self.tell("asked"); return }
-                asking = false; country = save?.country ?? home
-                if let save { country = save.country; choices = save.choices; Self.tell("went on after \(clock - save.written) seconds") } else { Self.tell("began") }
-                try renderer?.go(to: l); keeper = k; seen = s; lived = s.now; parted = save?.kept.parted ?? []; outbox.append(.comes(at: now))
-                scene = e; hour = Self.near(sky); saveAt = CACurrentMediaTime() + 1
+                let there = save?.country ?? home; func empty() -> Encounter { Encounter(World(l.place, hour: light), Seen(now: clock), kept: kept) }
+                guard let life else { try renderer?.go(to: l); country = home; scene = empty(); beginning = false; asking = true; ready = true; hour = Self.near(light); Self.tell("asked"); return }
+                // After a long time there is the country at once, and whoever lives there comes into it as soon as all of that time has been lived.
+                let long = clock - life.seen.now > Self.long; if long { try renderer?.go(to: l); country = there; scene = empty(); scene?.wordsReach = reach; hour = Self.near(light); ready = true }
+                let (k, s, e) = await Task.detached(priority: .userInitiated) { () async -> (Keeper, Seen, Encounter?) in
+                    let k = Keeper(life, waiting: save?.waiting ?? []), s = await k.catchUp(until: max(clock, life.seen.now))
+                    return (k, s, long ? nil : await Self.meet(s.there(there, home: home), by: k, in: World(l.place, hour: light), kept: kept, reach: reach))
+                }.value
+                asking = false; country = there
+                if let save { choices = save.choices; Self.tell("went on after \(clock - save.written) seconds") } else { Self.tell("began") }
+                keeper = k; seen = s; lived = s.now; parted = kept.parted; if !away { outbox.append(.comes(at: now)) } // whoever has left again meanwhile comes when they are back
+                if let e { try renderer?.go(to: l); scene = e } else { scene?.tell(s.there(there, home: home)); grow() }
+                hour = Self.near(sky); saveAt = CACurrentMediaTime() + 1
                 ready = true; apply(); if !rehearsal { Outward.here(); Task { muted = await Outward.denied() } }; quietSince = CACurrentMediaTime() + 3
             } catch { beginning = false; trouble = error is Save.Trouble || error is DecodingError ? "What was saved here can\u{2019}t be read. Nothing has been deleted." : "\(error)" }
         }
+    }
+    /// Seconds after which one sees the country first, before all that has happened in them has been lived.
+    private nonisolated static let long: Second = 6 * 3600
+    /// Whoever lives here from now on. Only for pictures in the simulator somebody stands in, who does the same each time.
+    private nonisolated static func somebody(now: Second, calm: Bool, rehearsal: Bool, as who: String?) -> any Life {
+        #if targetEnvironment(simulator)
+        if rehearsal { return who.map { StandIn(now: now, as: $0) } ?? StandIn(now: now, calm: calm) }
+        #endif
+        return Lived(now: now, calm: calm)
     }
     /// Whoever is there has their body before the first picture.
     private nonisolated static func meet(_ s: Seen, by k: Keeper, in world: World, kept: Kept, reach: Double) async -> Encounter {
@@ -213,7 +231,7 @@ final class Mailbox: Sendable {
         talking = true; let letters = outbox, until = now; outbox = []; if !letters.isEmpty { saveAt = min(saveAt, CACurrentMediaTime() + 2) }
         Task {
             for r in letters { await keeper.ask(r) }
-            let s = await keeper.live(until: until); for r in await keeper.lost { print("LOST, and that must never be: \(r)") }; lived = until; talking = false; seen = s; scene?.tell(s.there(country, home: home)); grow(); feel(); tellWords()
+            let s = await keeper.catchUp(until: until); for r in await keeper.lost { print("LOST, and that must never be: \(r)") }; lived = until; talking = false; seen = s; scene?.tell(s.there(country, home: home)); grow(); feel(); tellWords()
         }
     }
 
@@ -292,7 +310,7 @@ final class Mailbox: Sendable {
         guard !away else { return }
         away = true; taken(); view?.pause(true); sound.play(false)
         let job = UIApplication.shared.beginBackgroundTask(expirationHandler: nil), letters = outbox + (keeper == nil ? [] : [.goes(at: now)]), until = now; outbox = []
-        Task { if let keeper { for r in letters { await keeper.ask(r) }; seen = await keeper.live(until: until); lived = max(lived, until); scene?.tell(seen.there(country, home: home)); await save(); await outward(keeper) }; UIApplication.shared.endBackgroundTask(job) }
+        Task { if let keeper { for r in letters { await keeper.ask(r) }; seen = await keeper.catchUp(until: until); lived = max(lived, until); scene?.tell(seen.there(country, home: home)); await save(); await outward(keeper) }; UIApplication.shared.endBackgroundTask(job) }
     }
     /// For the widget, and for what can't wait: how the next days go if nobody comes.
     private func outward(_ keeper: Keeper) async {

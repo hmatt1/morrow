@@ -9,6 +9,8 @@ public struct Golden {
     /// At these seconds the world is saved, and goes on from that.
     let closes: [Int]
     public let recorded: JSON
+    /// It was lived in a calm world.
+    public var isCalm: Bool { recorded["direction"].text == "calm" }
 
     /// `inputs` in the order in which they were asked, as Python wrote them.
     public init(_ name: String, reading bytes: [UInt8]) throws {

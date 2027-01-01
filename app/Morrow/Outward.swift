@@ -37,6 +37,7 @@ import WidgetKit
     static func denied() async -> Bool { await UNUserNotificationCenter.current().notificationSettings().authorizationStatus == .denied }
 }
 
+#if targetEnvironment(simulator)
 /// The widgets as they come out, side by side, for the pictures of the workflow: `-outside`.
 struct Faces: View {
     @State private var all: [(glimpse: Glimpse, size: (name: String, wide: Int, high: Int), image: UIImage)] = []
@@ -57,3 +58,4 @@ struct Faces: View {
         }
     }
 }
+#endif

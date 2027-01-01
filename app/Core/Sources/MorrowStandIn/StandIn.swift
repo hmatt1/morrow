@@ -1,7 +1,12 @@
-// Somebody to stand in for life until the real simulation is there: Pip, twelve days old, who does this and that and answers more often than
-// not. None of its numbers mean anything. Its body is a real one, by app/Beasts, of those that were drawn for the web version. All of this file goes
-// when app/Life comes.
+// Somebody to stand in for life, for pictures and tests: Pip, twelve days old, who does this and that and answers more often than not, or holds still as
+// whoever a picture is wanted of. None of its numbers mean anything. Its body is a real one, by app/Beasts, of those that were drawn for the web version.
+//
+// Nobody who plays ever meets it. It is a target of its own, for tests and app/tools/soft. The app has this file for the simulator only, where the workflow
+// takes its pictures: App.xcconfig leaves it out of everything that is built for a phone.
 import Foundation
+import MorrowCore
+
+private func clamp(_ x: Double) -> Double { min(1, max(0, x)) }
 
 public struct StandIn: Life, Codable {
     public private(set) var seen: Seen

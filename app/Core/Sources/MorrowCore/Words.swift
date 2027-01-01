@@ -29,9 +29,9 @@ public struct Words: Codable, Sendable {
         guard let h = b.hatched else { return stages["LifeStage_FreshEgg"]! }
         let days = Int((now - h) / 86400); return days < 1 ? "hatched today" : days == 1 ? "one day old" : Self.number(days) + " days old"
     }
-    /// How long ago, in words.
-    public func ago(_ t: Second, now: Second) -> String {
-        let d = Int((now - t) / 86400)
+    /// How long ago, in words. Yesterday is the day before, however few hours ago that was.
+    public func ago(_ t: Second, now: Second, zone: TimeZone = .current) -> String {
+        func day(_ s: Second) -> Int { Int((Double(s) + Double(zone.secondsFromGMT(for: Date(timeIntervalSince1970: Double(s))))) / 86400) }; let d = day(now) - day(t)
         switch d { case ..<1: return "Today"; case 1: return "Yesterday"; default: return Self.number(d).prefix(1).uppercased() + Self.number(d).dropFirst() + " days ago" }
     }
     static func number(_ n: Int) -> String {

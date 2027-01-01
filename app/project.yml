@@ -7,13 +7,16 @@ options:
 packages:
   MorrowCore: { path: Core }
   MorrowBeasts: { path: Beasts }
+  # Who really lives there: app/Life, and what of it meets the game
+  LivingInGame: { path: Life/InGame }
 targets:
   Morrow:
     type: application
     platform: iOS
-    sources: [Morrow, Shared]
+    # StandIn.swift is only there in the simulator, for pictures: see App.xcconfig
+    sources: [Morrow, Shared, Core/Sources/MorrowStandIn]
     configFiles: { Debug: App.xcconfig, Release: App.xcconfig }
-    dependencies: [{ package: MorrowCore }, { package: MorrowBeasts }, { target: BeastsWidget }]
+    dependencies: [{ package: MorrowCore }, { package: MorrowBeasts }, { package: LivingInGame }, { target: BeastsWidget }]
     scheme: {}
   # What is seen of it on the home screen. It reads what the app has put down in the folder of their group, and nothing else.
   BeastsWidget:

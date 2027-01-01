@@ -4,12 +4,14 @@ import Foundation
 import Metal
 import MorrowBeasts
 import MorrowCore
+import MorrowStandIn
+import Playing
 
 func say(_ s: String) { print(s); fflush(stdout) }
 let arguments = CommandLine.arguments
 guard arguments.count > 2 else { say("soft <scenes.json> <folder>"); exit(2) }
 /// soft.exe game <folder> <as>[:what is done after a while][&with whom][@place or country][+seconds][~hour][#who else is there] ...: moments of the game as somebody sees
-/// them, without words. With who stands in for life.
+/// them, without words. With who stands in for life (MorrowStandIn).
 @MainActor func game(_ folder: String, _ moments: [String]) throws {
     let now: Second = 1_800_000_000, r = try Renderer(), bodies = Bodies(); var load: Load?
     for m in moments {
@@ -24,6 +26,30 @@ guard arguments.count > 2 else { say("soft <scenes.json> <folder>"); exit(2) }
         let p = s.picture(0.4615), i = try r.image(p, try bodies.things(s.parts, r.creatures), width: 590, height: 1278), name = m.replacingOccurrences(of: ":", with: "-").replacingOccurrences(of: "~", with: "-h").replacingOccurrences(of: "@", with: "-in-").replacingOccurrences(of: ",", with: "-").replacingOccurrences(of: "&", with: "-with-").replacingOccurrences(of: "#", with: "-and-")
         try i.bytes.write(to: URL(fileURLWithPath: folder).appendingPathComponent(name + ".bgra")); say("picture \(name) \(i.width) \(i.height)")
     }
+}
+/// soft.exe life <folder> <days> <seed> [<from>-<to>]: somebody real, with somebody who plays (app/Life/InGame, Playing): moments of their days as one sees them, what was
+/// written in the sky and what was done, and at the end how it grew and what the pages say.
+@MainActor func life(_ folder: String, _ days: Int, _ seed: Int, _ away: String) async throws {
+    let saves = FileManager.default.temporaryDirectory.appending(path: "playing-\(UUID().uuidString)"); defer { try? FileManager.default.removeItem(at: saves) }
+    let zone = TimeZone(identifier: "Europe/Berlin")!, begins: Second = 1_775_030_400, r = try Renderer(), load = Load("wind"), bodies = Bodies(); try r.go(to: load); var drawn: [String: Int] = [:], last = "", since = 0, told = 0
+    let p = Player(in: saves, country: load.place, zone: zone, seed: seed); func save(_ i: CGImage, _ n: String) throws { try i.bytes.write(to: URL(fileURLWithPath: folder).appendingPathComponent(n + ".bgra")); say("picture \(n) \(i.width) \(i.height)") }
+    // Nobody comes from one day to another, or with a + somebody only sees to it.
+    let gap = away.split(whereSeparator: { "-+".contains($0) }).compactMap { Int($0) }, cared = away.contains("+")
+    for d in 0..<days { if gap.count == 2, d >= gap[0], d < gap[1] { if d == gap[0], cared { try await p.cares(until: begins + Second(gap[1]) * 86400 - 3600) }; continue }; for (k, h) in [0, 10.5, 13].enumerated() where k != 1 || d % 2 == 0 {
+        // In the morning, in the evening, and late, when it is dark.
+        try await p.visit(.init(at: begins + Second(Double(d) * 86400 + h * 3600), seconds: 215)) { p, m in
+            let c = "\(p.scene.chapter)".prefix { $0 != "(" }, what = c == "living" ? m.what.replacingOccurrences(of: "Action_", with: "") : String(c); if what != last { last = what; since = 0 } else { since += 1 }
+            // Each thing as it is first to be seen, and now and then again, when it is where it does it.
+            guard since == 4 || (c == "hatching" && since == 2), c != "living" || what.isEmpty || p.scene.isDoing, drawn[what, default: 0] < (c == "living" ? 2 : 1), (drawn[what] ?? -9) != d || c != "living" else { return }
+            drawn[what, default: 0] += 1; var s = p.scene; let q = s.picture(0.4615); try save(try r.image(q, try bodies.things(s.parts, r.creatures), width: 590, height: 1278), String(format: "d%02d-%d-%03d-", d, k, m.second) + (what.isEmpty ? "nothing" : what)); say("      \(p.log.last?.says ?? "")")
+        }
+        for l in p.log[told...] { say("day \(d) \(String(format: "%3d", max(0, Int(l.at - begins) % 86400 % 36000))) \(l.says)") }; told = p.log.count; for c in p.calls { say("   the phone would say in \((c.at - p.seen.now) / 3600) h: \(c.title). \(c.text)") }
+        for g in p.outside?.glimpses.prefix(4) ?? [] { say("   the widget in \((g.at - p.seen.now) / 3600) h: \(g.says) \(g.help ?? "") \(g.what)") }
+    } }
+    guard let b = p.being else { say("nobody is there any more"); return }
+    let w = Pages.words, stills = try Stills(r.device); say("== \(b.name ?? "?"), \(w.age(b, now: p.seen.now)), \(b.stage), seen doing it for \(p.shownDoing) s and on the way for \(p.onTheWay) s, lost \(p.lost.count)"); for x in Words.all.become(b) { say("   \(x)") }; for (_, x) in w.close(b) { say("   close: \(x)") }; for x in w.can(b) { say("   can: \(x)") }
+    for e in w.days(b, now: p.seen.now) { say("-- \(e.when)\n\(e.says)") }; say("states \(b.states.mapValues { ($0 * 100).rounded() / 100 }) signs \(b.signs)")
+    for (l, x) in w.grew(b, now: p.seen.now) { if let f = await p.form(of: b.id, at: l.at) { try save(try stills.portrait(Outer(f), size: 590), "z-" + x.replacingOccurrences(of: " ", with: "-")) } }
 }
 /// soft.exe widgets <folder>: the pictures in the widgets, without the ground that lies over their lower edge.
 @MainActor func widgets(_ folder: String) throws {
@@ -40,6 +66,7 @@ guard arguments.count > 2 else { say("soft <scenes.json> <folder>"); exit(2) }
     let b = try stills.picture(ofGift: "ThingKind_Ball", size: 240); try b.bytes.write(to: URL(fileURLWithPath: folder).appendingPathComponent("ball.bgra")); say("picture ball 240 240")
 }
 do {
+    if arguments[1] == "life" { try await life(arguments[2], Int(arguments[3]) ?? 14, arguments.count > 4 ? Int(arguments[4]) ?? 5 : 5, arguments.count > 5 ? arguments[5] : ""); exit(0) }
     if arguments[1] == "game" { try game(arguments[2], Array(arguments.dropFirst(3))); exit(0) }
     if arguments[1] == "widgets" { try widgets(arguments[2]); exit(0) }
     if arguments[1] == "faces" { try faces(arguments[2], Array(arguments.dropFirst(3))); exit(0) }

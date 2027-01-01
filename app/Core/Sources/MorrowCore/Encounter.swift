@@ -32,7 +32,7 @@ public struct Encounter: Sendable {
     private var things: [Laid] = [], rolls = V3.zero
     private static let ballSize = 0.16
     /// What was asked last and when, where a finger called to, whether a hand is on it, how long it stays near, and when it last did something for us.
-    private var said: (act: Act, at: Double)?, calledTo: Spot?, touched = false, near = 0.0, pleased = -99.0, given: (thing: Laid, at: Double)?
+    private var said: (act: Act, at: Double)?, calledTo: Spot?, touched = false, near = 0.0, pleased = -99.0, given: (thing: Laid, at: Double, act: Act)?
     /// Until the next sip, how far a hand has stroked since it was last felt, and what there is to be felt.
     private var sip = 0.5, stroked = 0.0, feelings: [Felt] = [], aside = 0.0, warmth = 0.0
     /// How far down the picture words reach from its top, 0 to 1: nothing dark is to hang behind them. And how far round the camera has gone for that.
@@ -62,6 +62,8 @@ public struct Encounter: Sendable {
     private var asleep: Bool { who?.activity?.action == "Action_Sleep" }
     private func thing(_ kind: String) -> Thing? { seen.things.first { $0.kind == "ThingKind_" + kind } }
     private var ball: Int? { things.firstIndex { $0.kind == "ThingKind_Ball" } }
+    /// Whether whoever this is about can be seen doing what life says. Until then they are on their way there.
+    public var isDoing: Bool { who?.activity != nil && actors.first?.since != nil }
     private var blanketHangs: Bool { world.place.line != nil && !left && thing("Blanket").map { $0.heldBy == nil && $0.place == "PlaceKind_Den" } == true }
     /// It died too early. What is left of it is its blanket, where it lay.
     private var left: Bool { who?.death?.illness != nil }
@@ -187,7 +189,7 @@ public struct Encounter: Sendable {
 
     public mutating func step(_ dt: Double) {
         t += dt; clock = min(max(clock + dt, Double(seen.now)), Double(seen.now) + 1.5); telling.step(dt, who); for (i, b) in here.enumerated() { act(i, b, dt) }
-        if let g = given, !(who?.activity?.doer == Seen.caretaker || t - g.at < 1.6) { given = nil }
+        if let g = given, !(who?.activity?.action == g.act.rawValue || t - g.at < 1.6) { given = nil }
         roll(dt)
 
         // Where its nose or its feet touch the water, there are rings.
@@ -381,7 +383,7 @@ public struct Encounter: Sendable {
         case .praise: said = (.praise, t); pleased = -99; return ask(.praise)
         case .give(.ball): return rolled(now, which: nil)
         case .rollBall: return rolled(now, which: thing("Ball")?.id)
-        case .give(let g): handOpen = false; near = t + 30; if Place.gift(g.kind) != nil { given = (Laid(id: nil, kind: g.kind, at: at, size: 0.1), t) }; return ask(g.given.act, thing: g.given.kind)
+        case .give(let g): handOpen = false; near = t + 30; if Place.gift(g.kind) != nil { given = (Laid(id: nil, kind: g.kind, at: at, size: 0.1), t, g.given.act) }; return ask(g.given.act, thing: g.given.kind)
         case .throwBall(let x, let y): return thrown(x, y, now)
         case .happen(let way): return happens(way, now)
         }

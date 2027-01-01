@@ -15,8 +15,15 @@ enum Asked {
 @main struct MorrowApp: App {
     var body: some Scene {
         WindowGroup {
-            if Asked.has("creatures") { Color.black.ignoresSafeArea().task { await CreatureMoments.take() } } else if Asked.has("moments") { Color.black.ignoresSafeArea().task { await Game.takeMoments() } } else if Asked.has("outside") { Faces() } else { Play() }
+            if Asked.has("creatures") { Color.black.ignoresSafeArea().task { await CreatureMoments.take() } } else if Asked.has("moments") { Color.black.ignoresSafeArea().task { await Game.takeMoments() } } else { play }
         }
+    }
+    @ViewBuilder private var play: some View {
+        #if targetEnvironment(simulator)
+        if Asked.has("outside") { Faces() } else { Play() }
+        #else
+        Play()
+        #endif
     }
 }
 

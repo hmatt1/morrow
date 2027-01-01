@@ -97,18 +97,52 @@ private func act(_ id: String, _ act: String, at: Int, other: Int? = nil, thing:
     #expect(home.saved == text && home.shown.now == day0 + 5000)
 }
 
-@Test func aForecastChangesNothingAndComesTrue() throws {
+/// What would be if nobody came is lived by a copy (section 6). If nobody comes, it comes true.
+@Test func aCopyKnowsWhatWouldBe() throws {
     let home = try begun(3)
     home.live(until: day0 + 7200)
-    let before = home.saved
-    let ahead = try home.forecast(until: day0 + 4 * 86_400, every: 3600)
-    #expect(home.saved == before)
-    #expect(ahead.glimpses.count == 94 && ahead.glimpses.map(\.now) == ahead.glimpses.map(\.now).sorted())
-    let warning = try #require(ahead.warnings.first { $0.sign == "WarningSign_Listless" }, "nobody feeds it for four days")
-    #expect(!warning.sees.isEmpty && !warning.hint.isEmpty)
+    let before = home.saved, ahead = try Household(rules, texts, saved: before, isCopy: true)
+    ahead.live(until: day0 + 4 * 86_400)
+    #expect(home.saved == before && ahead.shown.beings[0].signs.contains("WarningSign_Listless"), "nobody feeds it for four days")
     home.live(until: day0 + 4 * 86_400)
-    #expect(home.shown.beings[0].ails.contains { $0.illness == warning.illness && $0.since == warning.at })
-    #expect(home.shown.beings[0].states == ahead.glimpses.last?.beings[0].states)
+    #expect(home.saved == ahead.saved)
+}
+
+/// Whoever is only praised, or sees a raised hand, goes on with their own.
+@Test func whatItDoesIsItsOwn() throws {
+    let home = try begun(), pet = home.shown.beings[0].id
+    home.live(until: day0 + 200)
+    for s in stride(from: 200, to: 900, by: 50) {
+        home.ask(act("hand-\(s)", "Action_RaiseHand", at: s, other: pet)); home.live(until: day0 + s + 2)
+        #expect(home.shown.beings[0].activity?.action != "Action_RaiseHand")
+    }
+    home.ask(act("hold", "Action_Cuddle", at: 950, other: pet)); home.live(until: day0 + 952)
+    #expect(home.shown.beings[0].activity?.doer == Shown.player)
+}
+
+/// How it looked at each age is kept, and can be looked at again as it was, also after a save.
+@Test func itsLooksAreKept() throws {
+    let home = try begun(4), id = home.shown.beings[0].id
+    var then: [Int: ShownBody] = [:]
+    for day in [0, 1, 3, 7, 14] { home.live(until: day0 + day * 86_400 + 1); then[day] = home.body(of: id) }
+    home.live(until: day0 + 20 * 86_400)
+    let looks = home.shown.beings[0].looks, again = try Household(rules, texts, saved: home.saved)
+    #expect(looks.map { ($0.at - day0) / 86_400 } == [0, 1, 3, 7, 14, 19] && looks.first?.stage == "LifeStage_Newborn" && looks.last?.stage == "LifeStage_Adult")
+    for (day, was) in then {
+        let now = try #require(again.body(of: id, at: day0 + day * 86_400))
+        #expect(now.at == day0 + day * 86_400 && now.parts.count == was.parts.count)
+        for (a, b) in zip(now.parts, was.parts) { #expect(a.which == b.which && a.measures.allSatisfy { abs($1 - b.measures[$0]!) < 0.001 }, "day \(day)") }
+    }
+    let between = try #require(home.body(of: id, at: day0 + 5 * 86_400)), size = "Trait_BodySize"
+    #expect(between.traits[size]! > then[3]!.traits[size]! && between.traits[size]! < then[7]!.traits[size]!)
+}
+
+@Test func aCalmWorldStaysOne() throws {
+    let calm = try Definitions.rules(isCalm: true), home = try Household(calm, texts, start, Beginning(seed: 2, createdAt: day0, worldKey: "w", secret: "s"), isCalm: true)
+    home.live(until: day0 + 15 * 86_400)
+    let again = try Household({ try Definitions.rules(isCalm: $0) }, texts, saved: home.saved)
+    #expect(again.isCalm && again.life.rules === calm && again.saved == home.saved)
+    #expect(again.shown.beings[0].ails.isEmpty && again.shown.beings[0].signs.isEmpty)
 }
 
 // ---- Saves of any age ----
