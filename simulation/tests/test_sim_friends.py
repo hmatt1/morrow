@@ -28,6 +28,7 @@ AGREED = CASE["pairings"]["agreed"]
 YES = CASE["steps"][2]["payload"] | {"approves": AGREED}
 CHILD = AGREED["children"][0]["childKey"]
 SECRET = "".join(map(chr, range(32)))
+THEIRS = AGREED["secondSide"]["parentKey"]
 START = 40 * DAY
 
 
@@ -114,6 +115,15 @@ def test_numbers_are_written_as_rfc_8785_has_them(x: float, written: str) -> Non
     assert number(x) == written
 
 
+def test_in_which_order_ancestors_were_told_makes_no_difference_to_a_seal() -> None:
+    """`Home` has them letter by letter, whatever order they came in."""
+    told = copy.deepcopy(AGREED)
+    told["firstSide"]["lineages"] += [{"key": "z/1/9"}, {"key": "z/1/1", "foundedIn": "z"}]
+    other = copy.deepcopy(told)
+    other["firstSide"]["lineages"].reverse()
+    assert sealed(told) == sealed(other) != sealed(AGREED)
+
+
 def test_a_seal_fits_what_was_saved_and_gone_on_from() -> None:
     telling = begun()
     ask(telling.life, YES)
@@ -185,9 +195,9 @@ def test_nothing_else_is_believed() -> None:
     telling = begun()
     life, t = telling.life, telling.life.world.t
     elsewhere = copy.deepcopy(AGREED)
-    elsewhere["firstSide"]["worldKey"] = "w3"
+    elsewhere["firstSide"]["worldKey"] = "elsewhere"
     for payload in (
-        {**YES, "returnsSeal": YES["returnsSeal"][:-1] + "b"},
+        {**YES, "returnsSeal": YES["returnsSeal"][::-1]},
         {**YES, "returnsSeal": ""},
         {**YES, "approves": elsewhere, "returnsSeal": sealed(elsewhere)},
     ):
@@ -260,9 +270,9 @@ def test_its_parents_are_who_they_are_and_its_genes_are_what_was_agreed() -> Non
     telling = begun()
     egg = claimed(telling)
     life, t = telling.life, telling.life.world.t
-    pall, lull = telling.ids["life:Pall"], of_key(life, "w7/1/5")
+    pall, lull = telling.ids["life:Pall"], of_key(life, THEIRS)
     assert t["Lineage"][egg]["descent"] == {"firstParent": pall, "secondParent": lull}
-    assert life.world.classes[lull] == "Outsider" and t["Lineage"][lull]["descent"] == {"foundedIn": "w7"}
+    assert life.world.classes[lull] == "Outsider" and t["Lineage"][lull]["descent"] == {"foundedIn": AGREED["secondSide"]["worldKey"]}
     assert said(packed(t["Genome"][egg])) == {name: AGREED["children"][0][name] for name in ("firstSet", "secondSet")}
     look = Look(rules_of(), handle_for(life, "System_Resolving", life.now), life.now)
     assert are_kin(look, egg, pall, 2) and are_kin(look, egg, lull, 2)

@@ -3,6 +3,30 @@
 Newest first. Each entry says what changes in the rules (`docs/SIMULATION.md` is the specification, and has all of it), in the data (read from the
 ontology, so nothing to do but read it) and in the code. Where nothing is said of code, none changed. The golden lives are for the newest entry.
 
+## 6. A visit is taken down (January 1)
+
+The first piece of part B of [app/Friends/LIFE.md](../app/Friends/LIFE.md): `Meet`, `ThingBrought`, `VisitEvent` and `VisitEnds`, as Receiving has them. **Nothing of a visit is played yet,** and `BondTold` still raises. Both come next.
+No rule of section 12 and no older golden life has changed.
+
+**Receiving** (`visiting.py`)
+
+- **What is told of a visit that hasn't begun here waits,** by its `visitKey` or `endsVisit`, and VisitEnds does, too. It stays in `PendingInputs` without an `appliedSecond`, and **it isn't due at any second**: no boundary is made for it. It is forgotten like any other input that is older than
+  `inputsKeptHours`. Of all inputs that are due, always the first that can be is done next, by second, sequence and id. So as a visit begins, whatever waited for it comes before anything else of that second. (`receiving.run`, `waiting_inputs`)
+- **`Meet`** does nothing for another `run`, for a `visitKey` that is here, and if `ourPet` is no creature here. Else, in this order: the Outsiders as in 5, and the guest itself; `LastSeen`, `Passing`, `Portraits`; and then the serial of the visit. `ourHomeKey` is the key of the home our pet is
+  in right then.
+- **The guest is always an Outsider.** If a copy of one of our own comes, it has the key of a Creature that lives here. Then an Outsider with that same key begins, after all others, and every later visit of it finds that one. As somebody's parent the key still means the Creature.
+- **`ThingBrought`**: ours if `ourThing` is a Thing here, whatever has become of it. Else a `ThingAbroad` gets the next id, and a `ThingKind`.
+- **`VisitEvent`**: `seenLevels` go into `LastSeen` only with an event that is new, level by level, and `seenSecond` is then now.
+
+**Going on in another run** (`stepper.begin_run`): the app writes `run` into `Branch`, and asks `VisitEnds` with sequence 0 for every visit without an `endedSecond`. So that is in the inputs, and a replay has it.
+
+**In a save** these lists stand in the order of what tells their records apart: `events` by number, `howTheyDid` by side, `thingsBrought` by `thingNumber`, `seenLevels` by quantity, `lineages` by key (also under a seal, as `Home` has them), `showsPortraits` by occasion and stage, `partsSeen` and
+`committedDirections` by block, address and side, `committedJoins` by both of their ends, `unknowns` by where, name and content, `signsSeen` by name.
+
+**`egg-from-a-friend` is recorded anew.** `Golden/life.json` of app/Friends still had the founders from before the countries were joined, and is made anew with its pairing, keys and seals. No rule has changed for it. The story takes all of them from there now, so it can't fall behind again.
+
+There is no new golden life: a visit gets one as soon as it is played. `tests/test_sim_visits.py` goes through cases 2 and 3 of `Golden/life.json`.
+
 ## 5. An egg from a friend (January 1, on game at 6214b4b)
 
 Part A of [app/Friends/LIFE.md](../app/Friends/LIFE.md): `ApprovalArrives` and `ClaimEgg`. What each holds and writes is there. Here is how it is built, and what that page leaves open. The rules of section 12

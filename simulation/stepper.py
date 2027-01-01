@@ -77,6 +77,13 @@ class Life:
         one = {"inputId": input_id, "second": second, "sequence": sequence, "payload": as_held}
         pending["pendingInputs"] = {**pending["pendingInputs"], input_id: one}
 
+    def begin_run(self, run: str, second: int) -> None:
+        """What the app does as it starts, before anything else: it is another run of it, and whatever visit was under way is over."""
+        self.world.t["Branch"][WORLD] = {**self.world.t["Branch"][WORLD], "run": run}
+        for key, visit in self.world.t["Visits"][WORLD]["visits"].items():
+            if visit.get("endedSecond") is None:
+                self.ask({"endsVisit": key}, second, 0, f"{run}-ends-{key}")
+
     def advance(self, until: int) -> bool:
         """Lives up to a second and stops before it, because more could still be asked in that one. False when it waits for somebody to say
         that they really were away for so long."""

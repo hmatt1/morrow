@@ -16,7 +16,8 @@ It falls into two parts, and the first is of use without the second:
 
 ## Who does what
 
-- **`Home`** (MorrowFriends) goes on speaking with the other phone, and holds the whole table of section 12. It lies in the same save as the world, and begins with the world's own `worldKey` and `secret`. The secret is a text there, and the key of the seal is that text in UTF-8.
+- **`Home`** (MorrowFriends) goes on speaking with the other phone, and holds the whole table of section 12. It lies in the same save as the world, and begins with the world's own `worldKey` and `secret`. The secret is a text there, and the key of the seal is that text in UTF-8:
+  `Home(worldKey: origin.worldKey, secret: Array(origin.secret.utf8), run: branch.run)`. Once that is so, `Shelved.new()` no longer draws a key and a secret of its own. Only one of the two may ever draw them, or seals belong to somebody who doesn't exist.
 - **The world** gets what has come of that as inputs, and nothing else. It never speaks with anybody, and asks `Home` for nothing. So its life can be replayed from its inputs alone.
 - **Saved once, then told.** What `Hosting` asks with `.save` is one save of both, `Home` and the world with its new inputs. Only after that the next `.say` goes out (section 6).
 - **Not twice, whoever asks.** Each input is known by its own key and does nothing the second time. So after a crash all of them can be given again.
@@ -150,7 +151,7 @@ It was over on the screen already, so a life feels it a little later than one ha
 
 ### 5. `VisitEnds`
 
-`endsVisit`: if the visit has no `endedSecond`, it is now. Nothing else. What was agreed on and hasn't been played yet is played all the same.
+`endsVisit`: if the visit has no `endedSecond`, it is now. If it hasn't begun here, this waits like anything else that is told of it. Nothing else. What was agreed on and hasn't been played yet is played all the same.
 
 ## What the page left open
 
@@ -182,12 +183,12 @@ It was over on the screen already, so a life feels it a little later than one ha
 
 **Some numbers from them,** to begin with:
 
-- Case 1. Our world is `w2`, its secret the bytes 00 to 1f. Our seal of that pairing is `6f2ef058d575bad05c6ac8c6f1c77445615b4f86c76dc9935dcf518371d1975a`. The egg at second 480 is `w2/1/2/1-1-2+w7/1/2/1-1-7/child/1`, and `Gene_Webbing` in its
-  `firstSet` is 0.2510742836616259.
-- Case 2, a romp of 600 seconds from 2592060: our pet gets Company 0.5, Exertion 0.4 and Novelty 0.6 (nobody played, so `howWellOr` counts) until 2592660.
-- A chase in which our player did 0.8: Novelty 0.8, and our ball gets RoughPlay 1. With a ball of theirs no thing gets anything.
+- Case 1. Our world is `w0`, its secret the bytes 00 to 1f. Our seal of that pairing is `45383704d3a6314731be5ad1c70a42b344dddfca7ae847b3876a07b58d100bfb`. The egg at second 480 is `w0/1/2/1-1-0+w1/1/2/1-1-1/child/1`, and `Gene_Webbing` in its
+  `firstSet` is 0.3937627073579274.
+- Case 2, a romp of 600 seconds from 2592060: our pet gets Company 0.5, Exertion 0.4 and Frolic 0.6 (nobody played, so `howWellOr` counts) until 2592660.
+- A chase in which our player did 0.8: Frolic 0.8, and our ball gets RoughPlay 1. With a ball of theirs no thing gets anything.
 - A race, with 0.45 for the First and 0.52 for the Second: **the First did better**, by luck. Ranks 1 and 2, and Winning 1.0 for 120 seconds.
-- The guest, who shows `Trait_Tumbling` 0.9, goes over: our pet gets TumblingSeen 0.9 and Novelty 0.54. Our pet itself does it: Tumbling 1.0 and Exertion 0.4.
+- The guest, who shows `Trait_Tumbling` 0.9, goes over: our pet gets TumblingSeen 0.9 and Frolic 0.54. Our pet itself does it: Tumbling 1.0 and Exertion 0.4.
 - Case 3, a promise from 2592060 to 2592180: the bond begins at 2592180, and `togetherSecond` is 2592240, the end of the step in which Learning writes it.
 - Company of 0.5 makes up for 24 hours in each minute. After thirty days a romp of three minutes, from 5184180, moves `apartSecond` by three days: from 2593155 to 2852355. `togetherSecond` is 5184360.
 
