@@ -24,7 +24,7 @@ What stands there, ready to paste. Every sentence has to be true of the build it
 
     There is an egg. Nobody is with it.
 
-    Hold it, and it gets warm. It needs a day or two. Then somebody knocks, from the inside.
+    Hold it, and it gets warm. It needs a few minutes. Then somebody knocks, from the inside.
 
     Who comes out isn't a cat, and isn't a dog either. It may be mostly tail. It may be a stone, if you ask. It has never seen anything before, and you are the first.
 
@@ -74,7 +74,7 @@ Later ones say in one or two sentences what somebody would notice, in the same v
 | Copyright | 2026 Matt |
 | Age | Answer the form as it is: a pet can fall ill, be hurt and die, without blood. No chat, no web, no gambling, nothing bought |
 | Made for Kids | No. A pet can die in it, and a parent should have chosen that |
-| Notes for review | "Nothing has to be signed in to. An egg takes a day or two to hatch. That is how the game is, and it isn't waiting for anything else. Notifications are optional, and only say that the creature needs help." |
+| Notes for review | "Nothing has to be signed in to. The egg hatches after about four minutes of being held, all at once or in parts, and only while somebody holds it. An egg made together with a friend takes longer. Notifications are optional, and only say that the creature needs help." |
 
 ## Ten screenshots
 
