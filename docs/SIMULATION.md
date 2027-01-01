@@ -396,6 +396,22 @@ that end are scaled down equally until the total is what happened. So opposite p
 position is never used, and neither is the order in which anything is stored or gone through. Whoever has no id is drawn for by what it is
 (section 18). Unrelated draws can't shift each other. Only systems declaring `usesChance` are handed it.
 
+**What is made first.** Ids and serials come from one counter, and draws are for ids. So everything that is made in one step has its turn:
+- **Names** go letter by letter, and entities, activities and happenings by their id or serial, the lowest first.
+- **What a definition lists** has no order by being written in one. Wherever one is needed, also to multiply and to add up, it is that of the
+  export ([EXPORT.md](EXPORT.md)), and the build reads every list in it.
+- **Receiving** does each input whole before the next: by second, then by sequence, then by id. An EstablishHome brings the home, then its
+  places by the names of their kinds, one of each, and then joins its passages. Those have no id: two places are what tells one from another, and
+  no two are ever joined twice. So whoever asks for several things in a world's first second can count on which id each will get.
+- **Surrounding** first ends what is over, by serial. Then come the days that come round: by the name of the happening, then by the id of the
+  place or creature it is held for, then of whom it is about. Then what comes by chance: by name, then by the id of the place. Each that begins
+  takes its serial before anything it makes.
+- **Resolving** first ends what is over, by serial. Of each, what goes on afterwards comes first, emission by emission and of each by the
+  ids of its receivers, and then what it makes. Then intents, in the order in which they are settled (section 8). What fails takes a serial then.
+  What begins takes one after all that it ends, and before what it makes.
+- **What is made** comes making by making. Of each, place by place if it is for several, and as many as it says, one after another. So of two
+  things of one kind that come in one second the first has the lower id, and is another thing for good.
+
 **What replay promises:** the same starting world, rules version, seed and accepted inputs give the same life. A forecast,
 for widgets and notifications, is a copy of the world advanced with no further inputs. It is thrown away afterwards, and is
 only true if nobody does anything. So a warning it makes says who is ill, with what and since when. If that never came true, having seen it
@@ -425,11 +441,15 @@ A genome is two sets, one from each parent. A set has blocks, at most one varian
 - **Showing.** Two alleles at one address give their mean (Blended), the higher (HigherWins) or the lower (LowerWins). An unmatched one
   is paired with itself (Alone) or with 0 (AgainstNothing). Over all addresses of a gene: the sum, at most 1 (Added), or the highest
   (Highest).
-- **Lines.** A founder comes of a `LineDefinition`: one draw, each as likely as another, from the lines of its species that are `foundIn` the
-  kind of home it begins in, in order of their names. That kind is known from the place it is in, as it is made. Where no line is found it has
-  what its species says. What the line gives in `foundsWith` takes the place of the same block of its species, whole. All else is its species'.
-  The draw is for its key / line, and its genome comes after it. Which line it was is saved nowhere: nothing ever asks, and whoever descends
-  from two lines has blocks of both. Nobody asks for a line either (Game 13).
+- **Lines.** A founder comes of a `LineDefinition`. Those it can come of are the lines of its species that are `foundIn` the kind of its home, by
+  their names, letter by letter. With n of them and a draw u it is the one at floor(u x n), counted from 0. The draw is one of Starting for this
+  creature, with the purpose `line`, and has nothing to do with those for its genome. Where no line is found nothing is drawn, and it has what its species says.
+  - Its home is that of the place it is in as Starting gives it its genome. By then all inputs of that second have been applied. So whoever is
+    moved in the very second in which they begin comes of the home they were moved to, and whoever begins inside a thing or held by somebody of
+    the one that those are in.
+  - What the line gives in `foundsWith` takes the place of the same block of its species, whole. All else is its species'.
+  - Which line it was is saved nowhere: nothing ever asks, and whoever descends from two lines has blocks of both. Nobody asks for a line
+    either (Game 13).
 - **Founders.** Each of the two sets is drawn by itself: founderMean + founderSpread x t, t from a triangle on -1 to 1 peaked at 0, clamped.
   So two of one line are plainly of a kind and never the same. Two lines give different addresses, so their parts are matched with nothing:
   a child of both has the whole of each block from one of them, and its body, its color and its marks halfway between the two.

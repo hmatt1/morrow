@@ -11,9 +11,10 @@ from typing import Any
 
 import pytest
 from conftest import Copy, real
-from morrow_ontology.exporting import export, page
+from morrow_ontology.causality import worsens
+from morrow_ontology.exporting import WORKED_OUT, export, page
 from morrow_ontology.inheritance import sorts_of_founder
-from morrow_ontology.model import MODULES, Class, Entry, Field, OntologyError, data_files, load
+from morrow_ontology.model import MODULES, Class, Entry, Field, OntologyError, as_told, data_files, load, text_of
 
 
 @functools.cache
@@ -33,16 +34,10 @@ def every(value: Any) -> list[dict[str, Any]]:
 
 
 def same(f: Field, got: Any, meant: Any) -> bool:
-    """Whether what the file has in a field is what the model has there. A list may come in another order."""
+    """Whether what the file has in a field is what the model has there, and in the same order."""
     if not f.many:
         return one_is(f, got, meant)
-    left = list(meant)
-    for item in got:
-        found = next((i for i, one in enumerate(left) if one_is(f, item, one)), None)
-        if found is None:
-            return False
-        del left[found]
-    return isinstance(got, list) and not left
+    return isinstance(got, list) and len(got) == len(meant) and all(one_is(f, a, b) for a, b in zip(got, meant))
 
 
 def one_is(f: Field, got: Any, meant: Any) -> bool:
@@ -74,7 +69,7 @@ def test_every_definition_is_in_it_with_every_field() -> None:
     for name, entries in told.items():
         assert [e["id"] for e in entries] == [f"life:{e.name}" for e in o.all(name)], name
         for got, meant in zip(entries, o.all(name)):
-            wrong = wrong_in(meant.cls, got, meant, {"id"})
+            wrong = wrong_in(meant.cls, got, meant, {"id", *(field for of, field in WORKED_OUT if of == name)})
             assert wrong == (["foundsWith"] if name == "LineDefinition" else []), meant.name
 
 
@@ -102,7 +97,9 @@ def test_a_line_has_all_that_its_founders_carry() -> None:
     carried = {sort.name: blocks for sort, _, blocks in sorts_of_founder(o)}
     f = o.classes["LineDefinition"].fields["foundsWith"]
     lines = read()["definitions"]["LineDefinition"]
-    assert len(lines) == 36 and all(same(f, line["foundsWith"], carried[line["id"].removeprefix("life:")]) for line in lines)
+    assert len(lines) == 36 and all(
+        same(f, line["foundsWith"], sorted(carried[line["id"].removeprefix("life:")], key=lambda b: b["block"])) for line in lines
+    )
     assert all("life:Block_Habits" in {block["block"] for block in line["foundsWith"]} for line in lines), "which is its species' own"
 
 
@@ -116,12 +113,55 @@ def test_it_has_the_words_of_the_countries_and_how_somebody_is_called() -> None:
     assert any(action["id"] == "life:Action_Call" for action in signs)
 
 
+# ---- What only the build or the schema knows ----
+
+
+def test_it_says_what_is_withheld_from_somebody_who_could_die() -> None:
+    """Nothing but the build can work that out, and without it a player could call up a rain over a pet that is dangerously cold."""
+    o, illnesses = real(), read()["definitions"]["IllnessDefinition"]
+    held = {one["id"]: one["withheld"] for one in illnesses}
+    assert {"life:Action_CallAWave", "life:Action_CallTheRain"} <= set(held["life:Illness_Hypothermia"])
+    for one in illnesses:
+        assert one["withheld"] == sorted(one["withheld"]) and (one["fatalAfterHours"] is not None or not one["withheld"])
+        for name in one["withheld"]:
+            action, illness = (o.entry(each.removeprefix("life:")) for each in (name, one["id"]))
+            assert not action["emergency"] and any(worsens(o, action, illness, role) for role in ("Other", "Bystanders"))
+
+
+def test_it_says_what_goes_round_who_is_set_aside_and_who_is_somebody() -> None:
+    told = read()
+    assert {c["id"] for c in told["definitions"]["GrowthChannelDefinition"] if c["goesRound"]} == {
+        "life:Channel_Hue",
+        "life:Channel_MarkHue",
+    }
+    assert {c["id"] for c in told["components"] if c["setsAside"]} == {"life:Death", "life:Gone"}
+    somebody = {e["id"] for e in told["entities"] if "Someone" in e["isA"]}
+    assert somebody == {"life:Creature", "life:Caretaker", "life:Outsider"} and all("isA" in e for e in told["entities"])
+
+
+def test_it_says_what_is_kept_of_every_component_and_record_and_for_how_long() -> None:
+    o, told = real(), read()
+    for key, root in (("components", "Component"), ("records", "Record")):
+        by_name = {c["id"].removeprefix("life:"): c for c in told[key]}
+        assert by_name.keys() == {c.name for c in o.of_root(root) if o.folder_of(c.name) not in MODULES}
+        for name, c in by_name.items():
+            fields = o.classes[name].fields
+            assert [f["name"] for f in c["fields"]] == sorted(fields), name
+            for got in c["fields"]:
+                f = fields[got["name"]]
+                assert (got["holds"], got["of"], got["many"], got["keyedBy"]) == (f.kind, f.range, f.many, f.keyed_by)
+                assert got["identifiedBy"] == list(f.identified_by) and (got["kept"] is None) == (f.bound is None)
+    (rules,) = told["definitions"]["WorldRulesDefinition"]
+    limits = {f["kept"]["limit"] for c in told["components"] for f in c["fields"] if f["kept"]} - {None}
+    assert limits and limits <= rules.keys(), "what a list is kept to is a number of the world's rules"
+
+
 # ---- It can be read by what knows no names ----
 
 
 def test_whatever_it_names_is_in_it() -> None:
     told = read()
-    parts = [*told["units"], *told["entities"], *told["components"], *told["systems"]]
+    parts = [*told["units"], *told["entities"], *told["components"], *told["records"], *told["systems"]]
     ids = [one["id"] for one in [*parts, *(one for entries in told["definitions"].values() for one in entries)]]
     assert len(ids) == len(set(ids))
     assert set(re.findall(r'"(life:\w+)"', written())) == set(ids)
@@ -162,7 +202,20 @@ def test_the_order_of_what_is_written_makes_no_difference(life: Copy) -> None:
 
     for path in data_files(life.root / "ontology", samples=True):
         path.write_text(json.dumps(mixed(json.loads(path.read_text(encoding="utf-8")))), encoding="utf-8")
-    assert export(load(life.root)) == written()
+    other = load(life.root)
+    assert export(other) == written()
+    # Whoever reads the ontology itself, as the simulation in Python does, goes through every list in the very order of the file.
+    for name, entry in real().entries.items():
+        assert text_of(as_told(real(), entry)) == text_of(as_told(other, other.entry(name))), name
+
+
+def test_a_new_home_has_its_places_in_one_order_for_everybody() -> None:
+    """The ids of places come from it, and every draw in them depends on those."""
+    for home in read()["definitions"]["HomeKindDefinition"]:
+        kind = real().entry(home["id"].removeprefix("life:"))
+        assert home["opensWith"] == sorted(home["opensWith"]) == [f"life:{place}" for place in kind["opensWith"]]
+        pairs = [frozenset((way["oneEnd"], way["otherEnd"])) for way in home["opensPassages"]]
+        assert len(pairs) == len(set(pairs)), "no two places are joined twice, so a passage needs no number"
 
 
 @pytest.mark.skipif(

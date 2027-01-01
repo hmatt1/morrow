@@ -23,8 +23,8 @@ In the tables, "more with" and "less with" say what makes a push larger or small
 | **coat thickness** | cold air; high coat growth genes | low coat growth genes | drifts to 0.2, half the way in 120 hours |
 | **curiosity** | high novelty seeking genes (only when it not grown); novelty (less with curiosity) | low novelty seeking genes (only when it not grown); stress | stays; open from day 0.5 to 10, then harder to change |
 | **muscle strength** | exertion; high muscle growth genes | low muscle growth genes | drifts to 0.2, half the way in 120 hours |
-| **trustfulness** | company (less with company; less with trustfulness); fireflies (more with company; less with trustfulness); high sociability genes (only when it not grown) | low sociability genes (only when it not grown); stress | stays; open from day 0 to 5, then harder to change |
-| **tumbling** | the signal tumbling (more with nimbleness; less with body size; less with age); tumbling seen (more with nimbleness; less with age) |  | drifts to 0.05, half the way in 240 hours |
+| **trustfulness** | company (less with trustfulness; less with company); fireflies (more with company; less with trustfulness); high sociability genes (only when it not grown) | low sociability genes (only when it not grown); stress | stays; open from day 0 to 5, then harder to change |
+| **tumbling** | the signal tumbling (less with age; more with nimbleness; less with body size); tumbling seen (less with age; more with nimbleness) |  | drifts to 0.05, half the way in 240 hours |
 | **vigor** | high energy; high long life genes; company (more with partnership toward whoever it is with); gentle touch | low energy; low long life genes | drifts to 0.4, half the way in 960 hours |
 
 ```mermaid
@@ -181,7 +181,7 @@ flowchart LR
 | **hunger** | low energy | high energy | drifts to 0, half the way in 2 hours |
 | **immunity** | infection |  | drifts to 0, half the way in 240 hours |
 | **incubation** | warmth (in the egg) |  | drifts to 1, half the way in 20 hours |
-| **infection** | cold air (less with coat thickness; less with insulation; less with immunity); germs (less with immunity) | medicine | drifts to 0, half the way in 24 hours |
+| **infection** | cold air (less with immunity; less with coat thickness; less with insulation); germs (less with immunity) | medicine | drifts to 0, half the way in 24 hours |
 | **injury** | blow | wound care | drifts to 0, half the way in 48 hours |
 | **longing** | low company; missing; remembrance | high company | drifts to 0, half the way in 4 hours |
 | **nausea** | spoilage | medicine | drifts to 0, half the way in 4 hours |
@@ -373,14 +373,14 @@ What a founder of no line carries, by blocks that are passed on whole. How stron
 
 | Species | Block | Genes | Sprouts | What grows of two variants |
 | --- | --- | --- | --- | --- |
-| morrow | **frame** | body growth, muscle growth, coat growth, mutability |  |  |
-| morrow | **nature** | novelty seeking, sociability, stress reactivity, quick learning |  |  |
-| morrow | **habits** | nocturnal, sweet tooth, nimbleness, long life |  |  |
-| morrow | **crown** | ear growth | ear, on its crown, on both sides; crest, on its crown | the one with more sprouts |
 | morrow | **back** | webbing | bud, on its back, on both sides; stub, on its back | the one with fewer sprouts |
 | morrow | **core** |  | body, the body itself | both, halfway between them |
-| morrow | **face** |  | eye, on its brow, on both sides; spot, on its brow; mouth, on its muzzle; tooth, on its muzzle, on both sides | the one with more sprouts |
-| morrow | **legs** |  | hind-leg, on its underside, on both sides; fore-leg, on its underside, on both sides; nub, on its underside | the one with more sprouts |
+| morrow | **crown** | ear growth | crest, on its crown; ear, on its crown, on both sides | the one with more sprouts |
+| morrow | **face** |  | eye, on its brow, on both sides; mouth, on its muzzle; spot, on its brow; tooth, on its muzzle, on both sides | the one with more sprouts |
+| morrow | **frame** | body growth, coat growth, muscle growth, mutability |  |  |
+| morrow | **habits** | long life, nimbleness, nocturnal, sweet tooth |  |  |
+| morrow | **legs** |  | fore-leg, on its underside, on both sides; hind-leg, on its underside, on both sides; nub, on its underside | the one with more sprouts |
+| morrow | **nature** | novelty seeking, quick learning, sociability, stress reactivity |  |  |
 
 Most founders come of a line. What it gives takes the place of the same block above. Which one is drawn by chance from those found where it begins.
 
@@ -430,21 +430,21 @@ Nothing here is saved or named in a genome. It is worked out from what has grown
 | Reading | What it is | Worked out from | Full at |
 | --- | --- | --- | --- |
 | **age** | How old it is, from hatching to an age that nobody gets to. | its age in days, from Hatching | 360 |
-| **broadest surface** | The largest single surface on its back. Parts that have joined are one. | the largest length times flatness, of parts on its back | 4 |
+| **broadest surface** | The largest single surface on its back. Parts that have joined are one. | the largest flatness times length, of parts on its back | 4 |
 | **clutter** | How many things are lying about where it is. | how many things are in its place | 20 |
 | **counterweight** | How much there is on its back to keep its balance with. | all length, of parts on its back and gone toward stretch | 1.5 |
 | **crowding** | How many pets there are at home for each place in it. Another place, or a pet that moves to another home, makes it less. | pets at home for its places at home | 1.75 |
 | **downy parts** | How many of its parts are under thick down. | how many parts, of parts down at least 0.4 | 40 |
-| **footholds** | How much it can hold on with: its legs, and whatever branches off them. What is shorter is no more than a bump, and nobody stands on it. | how many parts, of parts on its underside and length at least 0.22 | 12 |
+| **footholds** | How much it can hold on with: its legs, and whatever branches off them. What is shorter is no more than a bump, and nobody stands on it. | how many parts, of parts length at least 0.22 and on its underside | 12 |
 | **glide surface** | How much of it is surface that it offers to the air, whichever parts that comes from. What it has besides is only weight. | sheets for its skinned parts | 1 |
-| **household** | How many live in a home, with every egg and every place that is promised to one. | how many hatched, eggs and reserved are in its home | 8 |
+| **household** | How many live in a home, with every egg and every place that is promised to one. | how many eggs, hatched and reserved are in its home | 8 |
 | **insulation** | How much of it is under thick down. | downy parts for its skinned parts | 1 |
 | **lift** | How well the air carries it: its surface for its size. | glide surface for its body size | 0.5 |
 | **missing** | How much it misses somebody: the longer they did nothing together, and the more it has come to like being with them. When they don't come back that eases over the weeks. | the days since two last did something together, as far as it expects fun of the other, easing by half every 10 days after that | 4 |
 | **partnership** | For how long it has had a partner. | the days that two have been partners | 7 |
 | **pets at home** | How many pets are about at home. Eggs crowd nobody. | how many hatched are in its home | 12 |
 | **places at home** | How many places a home has. | how many places are in its home | 6 |
-| **sheets** | How much surface all its parts together offer to the air. | all length times width times flatness | 40 |
+| **sheets** | How much surface all its parts together offer to the air. | all flatness times length times width | 40 |
 | **skinned parts** | How many parts it has that could spread into a sheet. That is settled as its body begins. | how many parts, of parts flatness at least 0 | 40 |
 | **stride** | How far its legs reach: the longest of them, with what goes on from it. Whoever has none slides along, and is no slower for that than anybody ever was. | the longest line of length, of parts on its underside | 3 |
 
@@ -460,7 +460,7 @@ Genes, food and age decide how much would grow. Where something here is shared, 
 
 | What is shared | What it is | What takes how much of it | What nobody can ever have all at once |
 | --- | --- | --- | --- |
-| **skin** | A body only has so much skin for its parts. What is stretched into thin sheets can't also carry thick down. | flatness, 0.75 for each full part; down, 1.1 for each full part. There is 1 for the first of its skinned parts, and 0.7 for each other | glide surface at least 0.75 and insulation at least 1 |
+| **skin** | A body only has so much skin for its parts. What is stretched into thin sheets can't also carry thick down. | down, 1.1 for each full part; flatness, 0.75 for each full part. There is 1 for the first of its skinned parts, and 0.7 for each other | glide surface at least 0.75 and insulation at least 1 |
 
 ### How it shows
 
@@ -486,7 +486,7 @@ What a creature feels moves its body, whatever body that is. Each of these shows
 | **shivering** | It shivers all over. | all of it | tremble |
 | **sneezing** | All of it jerks with each sneeze. | all of it | tremble |
 | **stress** | It makes itself small. | all of it | curl |
-| **stress** | It shows its teeth. | its parts on its muzzle and hardness at least 0.5 | raise |
+| **stress** | It shows its teeth. | its parts hardness at least 0.5 and on its muzzle | raise |
 | **stress** | Whatever it has on its head goes flat. | its parts on its crown | flatten |
 | **sulking** | All of it lies flat. | all of it | flatten |
 | **tiredness** | Its eyelids sink, on as many eyes as it has. | its parts seeing at least 0.3 | droop |
@@ -509,11 +509,11 @@ In an action the Doer is whoever does it, the Other is whom it is done to or wit
 | **bitter taste** | Something nasty in its mouth. | give medicine, to the Other | delight, stress |
 | **blow** | Being bitten or kicked. | quarrel, to the Other (more with muscle strength of the Doer) | injury, stress |
 | **cloud** | Cloud all round it, so that nobody sees it and it sees nobody. | call the cloud, to whoever is near; cloud rises, to everyone; high, to whoever is inside (more with cloud; more with cloud sea) | stress, what comes from greet the giant and high |
-| **cold air** | Cold air around it. | bones, to whoever is inside (less with heat of day; more with openness); canyon, to whoever is inside (more with winter; more with openness); heath, to whoever is inside (more with winter; more with openness); high, to whoever is inside (more with openness); high, to whoever is inside (more with winter; more with openness); marsh, to whoever is inside (more with winter; more with openness); rain, to whoever is inside (more with winter; more with openness); snow, to whoever is inside (more with openness); snow, to whoever is inside (more with winter; more with openness); tide, to whoever is inside (more with winter; more with openness); wind, to whoever is inside (more with winter; more with openness); wood, to whoever is inside (more with winter; more with openness); garden, to whoever is inside (more with winter; more with openness); garden, to whoever is in a place next to it, as far as the way is open (more with winter; more with openness); room, to whoever is inside (more with winter; more with openness) | coat thickness, cover, down, infection, pattern, stress, warmth |
-| **company** | Someone being there for it. | bring for comfort, to the Doer (only warmth of the Other at least 0); brush coat, to the Other; call race, to the Other; chase together, to the Doer; chase together, to the Other; cuddle, to the Other; feed, to the Other; play catch, to the Other; praise, to the Other; promise each other, to the Doer; promise each other, to the Other; race, to the Doer; race, to the Other; romp, to the Doer; romp, to the Other; run to meet, to the Other; snuggle up, to the Doer (only warmth of the Other at least 0); snuggle up, to the Other; spoon feed, to the Other; wrap up, to the Other | company, reassurance, stress, trustfulness, vigor |
+| **cold air** | Cold air around it. | bones, to whoever is inside (more with openness; less with heat of day); canyon, to whoever is inside (more with winter; more with openness); heath, to whoever is inside (more with winter; more with openness); high, to whoever is inside (more with openness); high, to whoever is inside (more with winter; more with openness); marsh, to whoever is inside (more with winter; more with openness); rain, to whoever is inside (more with winter; more with openness); snow, to whoever is inside (more with openness); snow, to whoever is inside (more with winter; more with openness); tide, to whoever is inside (more with winter; more with openness); wind, to whoever is inside (more with winter; more with openness); wood, to whoever is inside (more with winter; more with openness); garden, to whoever is in a place next to it, as far as the way is open (more with winter; more with openness); garden, to whoever is inside (more with winter; more with openness); room, to whoever is inside (more with winter; more with openness) | coat thickness, cover, down, infection, pattern, stress, warmth |
+| **company** | Someone being there for it. | bring for comfort, to the Doer (only warmth of the Other at least 0); brush coat, to the Other; call race, to the Other; chase together, to the Doer; chase together, to the Other; cuddle, to the Other; feed, to the Other; play catch, to the Other; praise, to the Other; promise each other, to the Doer; promise each other, to the Other; race, to the Doer; race, to the Other; romp, to the Doer; romp, to the Other; run to meet, to the Other; snuggle up, to the Other; snuggle up, to the Doer (only warmth of the Other at least 0); spoon feed, to the Other; wrap up, to the Other | company, reassurance, stress, trustfulness, vigor |
 | **cover** | Being covered, hidden or wrapped up. | bask, to the Doer; cuddle, to the Other; hide, to the Doer; hold close, to the Other; seek shelter, to the Doer; snuggle up, to the Other; warm egg, to the Other; wrap up, to the Other; blanket, to whoever holds it; cardboard box, to whoever is inside; nest, to whoever is inside | bend, clearness, stress, warmth |
 | **daylight** | Light from the sky. | daylight, to every place; bones, to whoever is inside (more with daylight; more with open sky); canyon, to whoever is inside (more with daylight; more with open sky); heath, to whoever is inside (more with daylight; more with open sky); high, to whoever is inside (more with daylight; more with open sky); marsh, to whoever is inside (more with daylight; more with open sky); rain, to whoever is inside (more with daylight; more with open sky); snow, to whoever is inside (more with daylight; more with open sky); tide, to whoever is inside (more with daylight; more with open sky); wind, to whoever is inside (more with daylight; more with open sky); wood, to whoever is inside (more with daylight; more with open sky); big leaf, to whoever is inside (more with daylight); garden, to whoever is inside (more with daylight); room, to whoever is inside (more with daylight); sea arch, to whoever is inside (more with daylight) | glow, lightness, neck, pupil, seeing, tiredness, what comes from birds come, butterflies come, desert blooms, lights come out, lizards come, minnows come, shaft of light, sky lights, bones, canyon, heath, high, marsh, rain, snow, tide, wind, wood, big leaf, garden, room and sea arch |
-| **echo** | A voice that comes back. | call out, to the Doer; call out, to whoever is near; wake the echo, to whoever is near; third voice, to everyone | delight |
+| **echo** | A voice that comes back. | call out, to whoever is near; call out, to the Doer; wake the echo, to whoever is near; third voice, to everyone | delight |
 | **exertion** | Working its muscles. | bathe in rain, to the Doer; build nest, to the Doer; call race, to the Other; chase off, to the Doer; chase together, to the Doer; chase together, to the Other; climb, to the Doer; go with the wind, to the Doer; hop, to the Doer; paddle, to the Doer; play catch, to the Other; push, to the Doer; race, to the Doer; race, to the Other; romp, to the Doer; romp, to the Other; run to meet, to the Doer; scramble, to the Doer; tumble, to the Doer | delight, energy, hardness, muscle strength, tiredness |
 | **expecting** | The moments after it was called, in which something should come of it. | call, to the Other | attentiveness, delight |
 | **festivity** | Lights, songs and a good smell in the air. | birthday, to everyone; day they met, to the Doer; midwinter, to everyone | delight |
@@ -538,12 +538,12 @@ In an action the Doer is whoever does it, the Other is whom it is done to or wit
 | **spoilage** | What spoiled food does inside. | eat, to the Doer (more with rot of the Thing); feed, to the Other (more with rot of the Thing) | nausea |
 | **startle** | Somebody coming too near. | chase off, to the Thing | restlessness |
 | **sunshaft** | One shaft of sun, just where it is. | send the light, to whoever is near; shaft of light, to everyone | delight, warmth, what comes from bask |
-| **surf** | Sea water running up round its feet, or its belly. | call a wave, to whoever is near; tide, to whoever is inside (more with tide; more with tidal) | delight, wetness |
+| **surf** | Sea water running up round its feet, or its belly. | call a wave, to whoever is near; tide, to whoever is inside (more with tidal; more with tide) | delight, wetness |
 | **sweet taste** | Something sweet in its mouth. | eat, to the Doer (more with sweetness of the Thing); feed, to the Other (more with sweetness of the Thing) | delight |
 | **thunderclap** | Thunder overhead. | thunder, to everyone | stress |
 | **tide** | How high the sea stands. | tide, to every place | what comes from crabs come, sea leaves food and tide |
 | **tumbling** | Rolling over head first. | tumble, to the Doer | tumbling |
-| **tumbling seen** | Seeing how somebody rolls over head first. | tumble, to the Other (more with tumbling of the Doer); tumble, to whoever is near (more with tumbling of the Doer) | tumbling |
+| **tumbling seen** | Seeing how somebody rolls over head first. | tumble, to whoever is near (more with tumbling of the Doer); tumble, to the Other (more with tumbling of the Doer) | tumbling |
 | **warm rain** | A short rain that isn't cold. | call the rain, to whoever is near; call the rain, to the Place; afternoon rain, to everyone; desert rain, to everyone; desert rain, to everyone | dampness, delight, wetness, what comes from bathe in rain |
 | **winning** | Having come in first. | call race, to whoever does best in it; race, to whoever does best in it | delight |
 | **winter** | The depth of winter outside. | winter, to every place | what comes from butterflies come, lizards come, seeds fall, thorn fruit ripens, thunder, canyon, heath, high, marsh, rain, snow, tide, wind, wood, garden and room |
@@ -584,17 +584,17 @@ In an action the Doer is whoever does it, the Other is whom it is done to or wit
 | Action | What it is | With | Only when | Draws it by itself | Can hope for |
 | --- | --- | --- | --- | --- | --- |
 | **answer the sky** | It looks up at the lights and says something to them. |  | sky lights at least 0.2 | always | fun from doing it |
-| **bask** | It lies down where it is warm, curled up, and does nothing else. |  | sunshaft at least 0.2 or heat at least 0.2 | always; less with warmth |  |
+| **bask** | It lies down where it is warm, curled up, and does nothing else. |  | heat at least 0.2 or sunshaft at least 0.2 | always; less with warmth |  |
 | **bathe in rain** | It stays out in the warm rain and jumps about in it. |  | warm rain at least 0.2 | more with curiosity | fun from doing it |
-| **bring for comfort** | It takes something soft that has calmed it to somebody who has too. | Other (hatched or caretaker), Thing that is soft | expecting comforting of the Thing at least 0.05 and expecting comforting of the Other at least 0.05 |  | comforting from Other and Thing |
+| **bring for comfort** | It takes something soft that has calmed it to somebody who has too. | Other (caretaker or hatched), Thing that is soft | expecting comforting of the Other at least 0.05 and expecting comforting of the Thing at least 0.05 |  | comforting from Other and Thing |
 | **build nest** | It scrapes together a nest, unless there is too much lying about already. |  | clutter at most 12 in all | more with tiredness |  |
 | **call out** | It calls out to the other side and listens to who answers. Whoever is afraid keeps quiet. |  | echoing of the Place at least 0.05 and stress below 0.5 | more with curiosity | fun from doing it |
 | **chase off** | It creeps up to something quick and leaps at it. It never gets it. | Thing that is skittish |  | more with curiosity | fun from Thing |
-| **chase together** | Two pets chase something that rolls, at home or on a visit, whoever's it is. Whoever has been hurt by the other won't. | Other (hatched or guest), Thing that is rollable |  |  | fun from Other and Thing |
+| **chase together** | Two pets chase something that rolls, at home or on a visit, whoever's it is. Whoever has been hurt by the other won't. | Other (guest or hatched), Thing that is rollable |  |  | fun from Other and Thing |
 | **climb** | It climbs onto something high, once it is strong enough. That is less work with something to balance with, and with more to hold on with. | Thing that is climbable | muscle strength at least 0.3 | more with curiosity | fun from Thing |
-| **come when called** | It comes to whoever calls. A trusting one does so from the start, and any one for somebody who has been good to it. Whoever is tired, sulks or has been called too often stays where it is. | Other (caretaker) | being called at least 0.3 | more with attentiveness, more with trustfulness, less with tiredness and less with sulking; more with attentiveness, more the better it expects comforting of the Other and less with sulking |  |
-| **eat** | It finds food and eats it. A newborn can't yet. | Thing that is edible | not while newborn | less with energy | nourishing from Thing; fun from Thing |
-| **glide** | It leaps from something high and sails down, if it is strong and the air carries it. | Thing that is climbable | muscle strength at least 0.3 and lift at least 0.25 | more with curiosity | fun from Thing |
+| **come when called** | It comes to whoever calls. A trusting one does so from the start, and any one for somebody who has been good to it. Whoever is tired, sulks or has been called too often stays where it is. | Other (caretaker) | being called at least 0.3 | more the better it expects comforting of the Other, less with sulking and more with attentiveness; more with trustfulness, less with sulking, less with tiredness and more with attentiveness |  |
+| **eat** | It finds food and eats it. A newborn can't yet. | Thing that is edible | not while newborn | less with energy | fun from Thing; nourishing from Thing |
+| **glide** | It leaps from something high and sails down, if it is strong and the air carries it. | Thing that is climbable | lift at least 0.25 and muscle strength at least 0.3 | more with curiosity | fun from Thing |
 | **go with the wind** | It leaps with a gust and lets that take it along. |  | gust at least 0.2 | more with energy | fun from doing it |
 | **greet the giant** | In the cloud it meets somebody as large as a hill, who does all that it does, and is polite to them. Whoever is afraid sees nobody, and nobody sees it. |  | cloud at least 0.2 and stress below 0.4 | more with curiosity | fun from doing it |
 | **hide** | It gets inside something and curls up tight. | Thing that is hollow |  | more with stress | comforting from Thing |
@@ -602,19 +602,19 @@ In an action the Doer is whoever does it, the Other is whom it is done to or wit
 | **investigate** | It sniffs and prods at something. | Thing |  | more with curiosity | fun from Thing |
 | **keep watch** | It sits where it can see a long way, and looks out over its country. |  in a Place that is lookout |  | always |  |
 | **paddle** | It splashes about in shallow water. |  in a Place that is shallow |  | more with energy and more with curiosity | fun from doing it |
-| **part ways** | Two partners who no longer care for each other's company go their own ways. If one of them still does, they stay partners. | Other (hatched or guest) | partnership toward the Other at least 0 and expecting fun of the Other below 0.1 firsthand | always |  |
-| **promise each other** | Two grown pets who are fond of each other lie down side by side and stay so for a while. From then on they are partners, wherever each of them lives. | Other (hatched or guest) | expecting fun of the Other at least 0.4 firsthand and not when it not grown | more the better it expects fun of the Other firsthand |  |
+| **part ways** | Two partners who no longer care for each other's company go their own ways. If one of them still does, they stay partners. | Other (guest or hatched) | partnership toward the Other at least 0 and expecting fun of the Other below 0.1 firsthand | always |  |
+| **promise each other** | Two grown pets who are fond of each other lie down side by side and stay so for a while. From then on they are partners, wherever each of them lives. | Other (guest or hatched) | expecting fun of the Other at least 0.4 firsthand and not when it not grown | more the better it expects fun of the Other firsthand |  |
 | **push** | It pushes something along and chases it. | Thing that is rollable |  |  | fun from Thing |
 | **quarrel** | Upset, it snaps at somebody it lives with. That can be seen long before anybody is badly hurt. The stronger it is, the more that hurts. | Other (hatched) | stress at least 0.5 | more with stress |  |
-| **race** | Pets run to the end and back, at home or on a visit. The stronger and fresher does better, and so does one whose player cheers it on at the right moments. But not always. | Other (hatched or guest) |  | more with energy and more with curiosity | fun from Other |
-| **romp** | Two pets chase each other, at home or on a visit. Whoever has been hurt by the other won't. The better it is played, the more fun it is. | Other (hatched or guest) |  | more with energy and more with curiosity | fun from Other |
-| **run to meet** | It runs up to somebody it has missed, at home or on a visit, and nudges them again and again. By that alone nobody has been with it yet. | Other (hatched, caretaker or guest) |  | more with missing toward the Other |  |
+| **race** | Pets run to the end and back, at home or on a visit. The stronger and fresher does better, and so does one whose player cheers it on at the right moments. But not always. | Other (guest or hatched) |  | more with energy and more with curiosity | fun from Other |
+| **romp** | Two pets chase each other, at home or on a visit. Whoever has been hurt by the other won't. The better it is played, the more fun it is. | Other (guest or hatched) |  | more with energy and more with curiosity | fun from Other |
+| **run to meet** | It runs up to somebody it has missed, at home or on a visit, and nudges them again and again. By that alone nobody has been with it yet. | Other (caretaker, guest or hatched) |  | more with missing toward the Other |  |
 | **scramble** | It climbs about on rock or roots. That is less work once it is good at it, with something to balance with, and with more to hold on with. |  in a Place that is steep | muscle strength at least 0.15 | more with energy and more with curiosity | fun from doing it |
-| **seek shelter** | Cold, wet, very tired or badly upset, it goes to where it is out of the weather and curls up. Nobody has to teach it that. | Place that is sheltering | warmth below 0.45, tiredness at least 0.6, stress at least 0.6 or wetness at least 0.3 | less with warmth; more with wetness; more with tiredness |  |
+| **seek shelter** | Cold, wet, very tired or badly upset, it goes to where it is out of the weather and curls up. Nobody has to teach it that. | Place that is sheltering | wetness at least 0.3, stress at least 0.6, tiredness at least 0.6 or warmth below 0.45 | more with wetness; less with warmth; more with tiredness |  |
 | **sleep** | It sleeps, for up to eight hours or until it is rested. It notices little meanwhile, but wakes when it gets cold or very hungry. |  | tiredness at least 0.3 | more with tiredness |  |
-| **snuggle up** | It goes to somebody, or to an egg, and leans against them. That is company only of somebody who lives there: a player who isn't playing isn't there for it. | Other (egg, hatched or caretaker) |  | less with company | comforting from Other |
+| **snuggle up** | It goes to somebody, or to an egg, and leans against them. That is company only of somebody who lives there: a player who isn't playing isn't there for it. | Other (caretaker, egg or hatched) |  | less with company | comforting from Other |
 | **soar** | It rises into the air and flies somewhere else, the sooner the better the air carries it. | Place | when it broad winged | more with curiosity |  |
-| **tumble** | It rolls over head first in front of somebody, at home or on a visit. Whoever sees it done well picks some of it up. | Other (hatched, caretaker or guest) |  | more with curiosity |  |
+| **tumble** | It rolls over head first in front of somebody, at home or on a visit. Whoever sees it done well picks some of it up. | Other (caretaker, guest or hatched) |  | more with curiosity |  |
 | **turn its head** | It turns its head to whoever calls, and stays where it is. | Other (caretaker) | being called at least 0.3 | more with attentiveness |  |
 | **wander** | It goes to have a look somewhere else. | Place |  | more with curiosity |  |
 
@@ -624,10 +624,10 @@ It learns these about each individual, and a little about its kind. Nothing says
 
 | Dimension | What it learns to expect | Learned from | Who gets the credit | How quickly | Sought by the drive |
 | --- | --- | --- | --- | --- | --- |
-| **comforting** | Whether something calms it. | stress falling is good | Partner, Thing, Tool, Action | it learns more with quick learning | comfort (more with stress) |
+| **comforting** | Whether something calms it. | stress falling is good | Action, Partner, Thing, Tool | it learns more with quick learning | comfort (more with stress) |
 | **constant** | Whether somebody stays around. It is held against one person and forgiven one person, and says nothing about anybody else. | reassurance rising is good | Partner |  |  |
-| **fun** | Whether something delights it. | delight rising is good | Partner, Thing, Action | it learns less with tiredness; by watching, more with curiosity | play (more with curiosity, less with tiredness) |
-| **nourishing** | Whether something fills it. | energy rising is good | Thing, Action |  | hunger (less with energy) |
+| **fun** | Whether something delights it. | delight rising is good | Action, Partner, Thing | it learns less with tiredness; by watching, more with curiosity | play (more with curiosity, less with tiredness) |
+| **nourishing** | Whether something fills it. | energy rising is good | Action, Thing |  | hunger (less with energy) |
 | **praised** | Whether what it does because of a sign is met with kind words, a treat or a game right afterwards, by whom it did it for. So it finds out which sign goes with what, and with whom. Anything it can do can become a trick that way. | delight rising is good | Answer |  | praise (more with trustfulness, less with tiredness) |
 | **safe** | Whether something it swallowed makes it sick in the next hours. | nausea falling is good | Thing | it looks back less with age |  |
 
@@ -636,9 +636,9 @@ It learns these about each individual, and a little about its kind. Nothing says
 | Illness | What the player sees | Sets in at | Clears at | What helps | What nobody may do to it then | Can kill |
 | --- | --- | --- | --- | --- | --- | --- |
 | **cold** | It sneezes again and again, and each time all of it jumps. | infection at least 0.3 | infection below 0.1 | give medicine |  | never |
-| **distress** | It keeps to a corner and flinches. | stress at least 0.7 | stress below 0.4 | wrap up, hide |  | never |
-| **hypothermia** | It trembles and pulls itself in small. | warmth below 0.2 | warmth at least 0.35 | hold close (an emergency), wrap up, cuddle, hide | call a wave, call the rain | after 36 hours, and 24 hours after the player saw it |
-| **starvation** | It lies still, and nothing makes it get up. | energy below 0.15 | energy at least 0.25 | spoon feed (an emergency), feed, eat | call race, chase together, play catch, race, romp | after 48 hours, and 48 hours after the player saw it |
+| **distress** | It keeps to a corner and flinches. | stress at least 0.7 | stress below 0.4 | hide, wrap up |  | never |
+| **hypothermia** | It trembles and pulls itself in small. | warmth below 0.2 | warmth at least 0.35 | cuddle, hide, hold close (an emergency), wrap up | call a wave, call the rain | after 36 hours, and 24 hours after the player saw it |
+| **starvation** | It lies still, and nothing makes it get up. | energy below 0.15 | energy at least 0.25 | eat, feed, spoon feed (an emergency) | call race, chase together, play catch, race, romp | after 48 hours, and 48 hours after the player saw it |
 | **upset stomach** | It lies curled around its belly. | nausea at least 0.4 | nausea below 0.15 | give medicine |  | never |
 | **wounds** | It drags one foot and hides its side. | injury at least 0.6 | injury below 0.2 | dress wounds (an emergency) | quarrel | after 48 hours, and 36 hours after the player saw it |
 
@@ -648,23 +648,23 @@ What two pets must have come to before they can have young. Each home answers fo
 
 | Pairing | What it is | They meet in a | Having done | And only when | Never with | The children are |
 | --- | --- | --- | --- | --- | --- | --- |
-| **friends** | Two grown pets who have come to enjoy each other's company, after a romp, as long as neither is near the end of its life. Each home gets an egg of its own. | Visit | romp | both expecting fun of the Other at least 0.2 firsthand; both not when it not grown; both while its end isn't near | anybody shared within 2 generations | Siblings |
+| **friends** | Two grown pets who have come to enjoy each other's company, after a romp, as long as neither is near the end of its life. Each home gets an egg of its own. | Visit | romp | both expecting fun of the Other at least 0.2 firsthand; both while its end isn't near; both not when it not grown | anybody shared within 2 generations | Siblings |
 
 Where a family lives, and who can come to live there.
 
 | Home | What it is | Opens with | Lets in | Most in a world |
 | --- | --- | --- | --- | --- |
-| **bones** | Bone desert: pale dunes, and the ribs of something enormous. The days are warm and the nights cool. There are flowers for one day after rain, and on some nights the stars bend down. | dunes, rib hall, last pool, salt thorns, skull hollow | household at most 8 in all | 1 |
-| **canyon** | Red canyon: a ledge halfway up, with bands of stone above and below. Whatever is said there, somebody says it again. | ledge, seep pool, stone steps, thorn garden, overhang | household at most 8 in all | 1 |
-| **cottage** | A small house with a garden, for whoever would rather have their pets indoors. There can be two of them. | room, garden | household at most 8 in all | 2 |
-| **heath** | Ember heath: black ground that is still warm in places, and red heather along its cracks. The fire below hasn't gone out, so no winter there is a hard one. | black plates, heather bank, warm stones, steam pool, tilted slab | household at most 8 in all | 1 |
-| **high** | High meadow: an island of rock with flowers on it, above the weather. It never rains there. Clouds come up over the edge instead. The air is cool all year. | flower meadow, cloud pool, meadow edge, crag | household at most 8 in all | 1 |
-| **marsh** | Lantern marsh: black water, reeds and a low sun. In the dark small lights come out of the flowers, and go to whoever is alone. | moss island, black water, lantern flowers, reed nest | household at most 8 in all | 1 |
-| **rain** | Rain terraces: steps of still water one above another, and leaves as large as roofs. It is never cold there, and a warm rain comes on most afternoons. | terraces, paddies, big leaf, dry mound | household at most 8 in all | 1 |
-| **snow** | Snow country: a white valley with a frozen river, and lights in the sky at night. It is cold there all year, so whoever grows up there grows a thick coat, and goes in to sleep. | snowfield, ice hole, firs, snow hollow | household at most 8 in all | 1 |
-| **tide** | Tidelands: the floor of the sea, lent out about twice a day. The sea keeps the winters mild, and takes one of the paths away each time it comes in. | tidal flats, tide pools, dry rock, sea arch | household at most 8 in all | 1 |
-| **wind** | Wind country, and the first home there is: grass, and far too much sky. Its winters are mild, and nothing there is ever too much for anybody. | clearing, tarn, thicket, den | household at most 8 in all | 1 |
-| **wood** | Giant wood: trunks wider than a house, ferns as high as one, and hardly any sky. Little weather gets down there, and little light but for one shaft. | glade, fern hall, root arch, rill, under roots | household at most 8 in all | 1 |
+| **bones** | Bone desert: pale dunes, and the ribs of something enormous. The days are warm and the nights cool. There are flowers for one day after rain, and on some nights the stars bend down. | dunes, last pool, rib hall, salt thorns, skull hollow | household at most 8 in all | 1 |
+| **canyon** | Red canyon: a ledge halfway up, with bands of stone above and below. Whatever is said there, somebody says it again. | ledge, overhang, seep pool, stone steps, thorn garden | household at most 8 in all | 1 |
+| **cottage** | A small house with a garden, for whoever would rather have their pets indoors. There can be two of them. | garden, room | household at most 8 in all | 2 |
+| **heath** | Ember heath: black ground that is still warm in places, and red heather along its cracks. The fire below hasn't gone out, so no winter there is a hard one. | black plates, heather bank, steam pool, tilted slab, warm stones | household at most 8 in all | 1 |
+| **high** | High meadow: an island of rock with flowers on it, above the weather. It never rains there. Clouds come up over the edge instead. The air is cool all year. | cloud pool, crag, flower meadow, meadow edge | household at most 8 in all | 1 |
+| **marsh** | Lantern marsh: black water, reeds and a low sun. In the dark small lights come out of the flowers, and go to whoever is alone. | black water, lantern flowers, moss island, reed nest | household at most 8 in all | 1 |
+| **rain** | Rain terraces: steps of still water one above another, and leaves as large as roofs. It is never cold there, and a warm rain comes on most afternoons. | big leaf, dry mound, paddies, terraces | household at most 8 in all | 1 |
+| **snow** | Snow country: a white valley with a frozen river, and lights in the sky at night. It is cold there all year, so whoever grows up there grows a thick coat, and goes in to sleep. | firs, ice hole, snow hollow, snowfield | household at most 8 in all | 1 |
+| **tide** | Tidelands: the floor of the sea, lent out about twice a day. The sea keeps the winters mild, and takes one of the paths away each time it comes in. | dry rock, sea arch, tidal flats, tide pools | household at most 8 in all | 1 |
+| **wind** | Wind country, and the first home there is: grass, and far too much sky. Its winters are mild, and nothing there is ever too much for anybody. | clearing, den, tarn, thicket | household at most 8 in all | 1 |
+| **wood** | Giant wood: trunks wider than a house, ferns as high as one, and hardly any sky. Little weather gets down there, and little light but for one shaft. | fern hall, glade, rill, root arch, under roots | household at most 8 in all | 1 |
 
 ## Every definition
 
@@ -2734,41 +2734,41 @@ flowchart LR
 
 | Order | System | What it does | Runs for | Changes | Spares pets |
 | --- | --- | --- | --- | --- | --- |
-| 10 | `Receiving` | Applies this second's inputs in order: what the player asks, and what other phones tell. | the world, once | `Relations`, `Passing`, `Clock`, `PendingInputs`, `Identity`, `Lineage`, `LastSeen`, `CreatureKind`, `ThingKind`, `PlaceKind`, `Beginning`, `StateLevels`, `Whereabouts`, `Gone`, `CurrentIntent`, `Ailments`, `LastDays`, `Pethood`, `PetName`, `Portraits`, `HomeKind`, `HomePolicy`, `PartOfHome`, `Reservations`, `Deliveries`, `Visits`, `Offers`, `Pairings`, `Settled`, `Emergencies`, `Passages` |  |
-| 20 | `Starting` | Gives whoever has just begun its starting levels and its body, and whoever lives already what newer rules add. A founder's genome is drawn, and a child's comes from its pairing. Whoever has nothing to wait for has hatched. | every creature, eggs too | `Genome`, `Hatching`, `StateLevels`, `TraitLevels`, `Scaffolds`, `Body` |  |
-| 30 | `Resolving` | Ends what is over, lets out whoever is in something that is gone, settles what everyone wants to do, and moves, makes and uses up things. | the world, once | `ThingKind`, `StateLevels`, `Whereabouts`, `Gone`, `CurrentIntent`, `CurrentActivity`, `AfterEffects`, `Occurrences`, `Sightings`, `Emergencies`, `Visits`, `Passages` |  |
+| 10 | `Receiving` | Applies this second's inputs in order: what the player asks, and what other phones tell. | the world, once | `Ailments`, `Beginning`, `Clock`, `CreatureKind`, `CurrentIntent`, `Deliveries`, `Emergencies`, `Gone`, `HomeKind`, `HomePolicy`, `Identity`, `LastDays`, `LastSeen`, `Lineage`, `Offers`, `Pairings`, `PartOfHome`, `Passages`, `Passing`, `PendingInputs`, `PetName`, `Pethood`, `PlaceKind`, `Portraits`, `Relations`, `Reservations`, `Settled`, `StateLevels`, `ThingKind`, `Visits`, `Whereabouts` |  |
+| 20 | `Starting` | Gives whoever has just begun its starting levels and its body, and whoever lives already what newer rules add. A founder's genome is drawn, and a child's comes from its pairing. Whoever has nothing to wait for has hatched. | every creature, eggs too | `Body`, `Genome`, `Hatching`, `Scaffolds`, `StateLevels`, `TraitLevels` |  |
+| 30 | `Resolving` | Ends what is over, lets out whoever is in something that is gone, settles what everyone wants to do, and moves, makes and uses up things. | the world, once | `AfterEffects`, `CurrentActivity`, `CurrentIntent`, `Emergencies`, `Gone`, `Occurrences`, `Passages`, `Sightings`, `StateLevels`, `ThingKind`, `Visits`, `Whereabouts` |  |
 | 40 | `Dying` | Ends the life of a creature that an ailment can kill by now, unless something that helps against it is under way or still at work, and gently that of one that has lived its full life. Keeps a last portrait. A pet's player must have seen the warning in time, or that the end was near. | every creature that has hatched | `Death`, `Portraits` |  |
 | 50 | `Portraying` | Keeps a portrait of a creature when a stage of its life begins and when it hatches. | every creature, eggs too | `Portraits` |  |
-| 60 | `Surrounding` | Starts and ends happenings with what they make, birthdays and holidays among them, then works out every exposure for the coming step. | the world, once | `HappeningsUnderWay`, `Calendar`, `Occurrences`, `Exposures`, `ThingKind`, `StateLevels`, `Whereabouts` |  |
+| 60 | `Surrounding` | Starts and ends happenings with what they make, birthdays and holidays among them, then works out every exposure for the coming step. | the world, once | `Calendar`, `Exposures`, `HappeningsUnderWay`, `Occurrences`, `StateLevels`, `ThingKind`, `Whereabouts` |  |
 | 70 | `Deciding` | Chooses what a creature wants to do next. | every creature, eggs too | `CurrentIntent` |  |
-| 80 | `Physiology` | Moves a creature's states, and notes what each push did. | every creature, eggs too | `StateLevels`, `PushEffects` |  |
-| 90 | `Wearing` | Moves the states of things and places, and marks a thing that is used up as Gone. | every thing and place | `StateLevels`, `Gone` |  |
-| 100 | `Development` | Grows a creature's traits and the parts of its body, and gathers evidence for the ways those could go. | every creature, eggs too | `TraitLevels`, `Body` |  |
-| 110 | `Committing` | Makes permanent what its Irreversible windows close on: traits, and in each part its measures, the way it went and what it joined. | every creature, eggs too | `CommittedTraits`, `CommittedBody` |  |
+| 80 | `Physiology` | Moves a creature's states, and notes what each push did. | every creature, eggs too | `PushEffects`, `StateLevels` |  |
+| 90 | `Wearing` | Moves the states of things and places, and marks a thing that is used up as Gone. | every place and thing | `Gone`, `StateLevels` |  |
+| 100 | `Development` | Grows a creature's traits and the parts of its body, and gathers evidence for the ways those could go. | every creature, eggs too | `Body`, `TraitLevels` |  |
+| 110 | `Committing` | Makes permanent what its Irreversible windows close on: traits, and in each part its measures, the way it went and what it joined. | every creature, eggs too | `CommittedBody`, `CommittedTraits` |  |
 | 120 | `Hatching` | Lets an egg hatch once it is ready, and gives it the states that only the hatched have. | every egg | `Hatching`, `StateLevels` |  |
 | 125 | `Aging` | Notes when the end of a creature's life has come near by nothing but its age. | every creature that has hatched | `LastDays` |  |
 | 130 | `Sickening` | Begins and ends the ailments of a creature that has hatched. | every creature that has hatched | `Ailments` |  |
-| 140 | `Learning` | Turns what the step did to a creature, and to those it noticed, into impressions, and keeps what it went through and with whom. | every creature, eggs too | `Impressions`, `Traces`, `Sightings`, `Weariness`, `Experiences`, `Relations` |  |
+| 140 | `Learning` | Turns what the step did to a creature, and to those it noticed, into impressions, and keeps what it went through and with whom. | every creature, eggs too | `Experiences`, `Impressions`, `Relations`, `Sightings`, `Traces`, `Weariness` |  |
 
 What each reads. Whatever a system changes it can read too, so that isn't here again. One that runs for a creature, a thing or a place changes only the one it is running for.
 
 | System | Reads of its own, or of the world | Reads as it was when the step began | Reads of others |
 | --- | --- | --- | --- |
-| `Receiving` | everyone's `Origin`, `Crowd`, `Branch`, `Death`, `CurrentActivity`, `Hatching`, `Genome`, `TraitLevels`, `Body`, `CommittedBody`, `Impressions`, `Exposures`, `Occurrences` |  |  |
-| `Starting` | `Origin`, `Clock`, `CreatureKind`, `Lineage`, `Beginning`, `Identity`, `Pairings`, `Whereabouts` |  | `PartOfHome`, `HomeKind` |
-| `Resolving` | everyone's `LastDays`, `Origin`, `Clock`, `CreatureKind`, `PlaceKind`, `Beginning`, `Hatching`, `Genome`, `TraitLevels`, `Body`, `CommittedBody`, `Impressions`, `Exposures`, `Death`, `Passing`, `Ailments`, `PartOfHome`, `Reservations`, `Crowd`, `LastSeen`, `Relations`, `Identity`, `Lineage` |  |  |
-| `Dying` | `Origin`, `Clock`, `Ailments`, `Pethood`, `LastDays`, `Visits`, `Genome`, `Exposures`, `Impressions`, `Relations`, `Whereabouts`, `CreatureKind`, `PetName`, `Beginning`, `Hatching`, `StateLevels`, `TraitLevels`, `Scaffolds`, `Body`, `CommittedBody`, `CurrentActivity`, `CurrentIntent`, `AfterEffects` |  | `CurrentActivity`, `CurrentIntent`, `Emergencies`, `CreatureKind`, `ThingKind`, `PlaceKind`, `Hatching`, `Whereabouts`, `Gone`, `Death`, `Passing`, `PartOfHome`, `Reservations`, `Crowd`, `LastSeen` |
-| `Portraying` | `Clock`, `CreatureKind`, `PetName`, `Beginning`, `Hatching`, `StateLevels`, `TraitLevels`, `Scaffolds`, `Body`, `CommittedBody`, `Ailments`, `LastDays` |  |  |
-| `Surrounding` | everyone's `LastDays`, `Origin`, `Clock`, `CreatureKind`, `PlaceKind`, `Beginning`, `Hatching`, `Genome`, `TraitLevels`, `Body`, `CommittedBody`, `Impressions`, `Gone`, `Death`, `Passing`, `CurrentActivity`, `AfterEffects`, `Ailments`, `Emergencies`, `Visits`, `HomeKind`, `PartOfHome`, `Reservations`, `Crowd`, `LastSeen`, `Passages`, `Relations` |  |  |
-| `Deciding` | `LastDays`, `Origin`, `Clock`, `CreatureKind`, `Beginning`, `Hatching`, `Genome`, `StateLevels`, `TraitLevels`, `Body`, `CommittedBody`, `Impressions`, `Exposures`, `Whereabouts`, `CurrentActivity`, `Occurrences`, `HappeningsUnderWay`, `Sightings`, `Weariness`, `Visits`, `Passages`, `Relations`, `Identity`, `Lineage` |  | `LastDays`, `CreatureKind`, `ThingKind`, `PlaceKind`, `Genome`, `StateLevels`, `TraitLevels`, `Body`, `CommittedBody`, `Beginning`, `Hatching`, `Whereabouts`, `Gone`, `Death`, `Passing`, `Identity`, `Lineage`, `CurrentActivity`, `PartOfHome`, `Reservations`, `Crowd`, `Emergencies`, `LastSeen` |
-| `Physiology` | `LastDays`, `Clock`, `CreatureKind`, `Beginning`, `Hatching`, `Genome`, `TraitLevels`, `Body`, `CommittedBody`, `Impressions`, `Exposures`, `Whereabouts`, `Visits`, `Relations` |  | `CreatureKind`, `ThingKind`, `PlaceKind`, `Genome`, `StateLevels`, `TraitLevels`, `Body`, `CommittedBody`, `Beginning`, `Hatching`, `Whereabouts`, `Gone`, `Death`, `Passing`, `PartOfHome`, `Reservations`, `Crowd`, `LastSeen` |
-| `Wearing` | `Clock`, `ThingKind`, `PlaceKind`, `Exposures`, `Whereabouts`, `Visits`, `PartOfHome` | `StateLevels` | `CreatureKind`, `ThingKind`, `PlaceKind`, `Genome`, `StateLevels`, `TraitLevels`, `Body`, `CommittedBody`, `Beginning`, `Hatching`, `Whereabouts`, `Gone`, `Death`, `PartOfHome`, `Reservations`, `Crowd` |
-| `Development` | `LastDays`, `Clock`, `CreatureKind`, `Beginning`, `Hatching`, `Genome`, `Scaffolds`, `CommittedTraits`, `CommittedBody`, `Impressions`, `Exposures`, `Whereabouts`, `Visits`, `Relations` | `StateLevels` | `CreatureKind`, `ThingKind`, `PlaceKind`, `Genome`, `StateLevels`, `TraitLevels`, `Body`, `CommittedBody`, `Beginning`, `Hatching`, `Whereabouts`, `Gone`, `Death`, `Passing`, `PartOfHome`, `Reservations`, `Crowd`, `LastSeen` |
-| `Committing` | `Clock`, `CreatureKind`, `Lineage`, `Beginning`, `Hatching`, `Genome`, `TraitLevels`, `Body` |  |  |
-| `Hatching` | `Origin`, `Clock`, `CreatureKind`, `Beginning`, `Genome`, `TraitLevels`, `Body`, `CommittedBody`, `Exposures`, `Whereabouts`, `Visits` |  | `ThingKind`, `Hatching`, `Whereabouts`, `Gone`, `Death`, `PartOfHome`, `Reservations`, `Crowd` |
-| `Aging` | `Clock`, `CreatureKind`, `Beginning`, `Hatching`, `Genome`, `StateLevels`, `TraitLevels`, `Body`, `CommittedBody` |  |  |
-| `Sickening` | `Clock`, `CreatureKind`, `Beginning`, `Hatching`, `Genome`, `StateLevels`, `TraitLevels`, `Body`, `CommittedBody`, `Exposures`, `Impressions`, `Whereabouts`, `Visits`, `Relations` |  | `CreatureKind`, `LastSeen`, `ThingKind`, `Hatching`, `Whereabouts`, `Gone`, `Death`, `Passing`, `PartOfHome`, `Reservations`, `Crowd` |
-| `Learning` | `Origin`, `Clock`, `Beginning`, `StateLevels`, `Exposures`, `PushEffects`, `Whereabouts`, `CurrentActivity`, `Occurrences`, `CreatureKind`, `Genome`, `HappeningsUnderWay`, `Visits` | `StateLevels`, `TraitLevels`, `Body`, `CommittedBody`, `Hatching` | `CreatureKind`, `ThingKind`, `PlaceKind`, `LastSeen`, `Beginning`, `Hatching`, `Genome`, `StateLevels`, `TraitLevels`, `Body`, `CommittedBody`, `Exposures`, `PushEffects`, `Traces`, `Whereabouts`, `Gone`, `Death`, `Passing`, `PartOfHome`, `Reservations`, `Crowd` |
+| `Receiving` | everyone's `Body`, `Branch`, `CommittedBody`, `Crowd`, `CurrentActivity`, `Death`, `Exposures`, `Genome`, `Hatching`, `Impressions`, `Occurrences`, `Origin`, `TraitLevels` |  |  |
+| `Starting` | `Beginning`, `Clock`, `CreatureKind`, `Identity`, `Lineage`, `Origin`, `Pairings`, `Whereabouts` |  | `HomeKind`, `PartOfHome`, `Whereabouts` |
+| `Resolving` | everyone's `Ailments`, `Beginning`, `Body`, `Clock`, `CommittedBody`, `CreatureKind`, `Crowd`, `Death`, `Exposures`, `Genome`, `Hatching`, `Identity`, `Impressions`, `LastDays`, `LastSeen`, `Lineage`, `Origin`, `PartOfHome`, `Passing`, `PlaceKind`, `Relations`, `Reservations`, `TraitLevels` |  |  |
+| `Dying` | `AfterEffects`, `Ailments`, `Beginning`, `Body`, `Clock`, `CommittedBody`, `CreatureKind`, `CurrentActivity`, `CurrentIntent`, `Exposures`, `Genome`, `Hatching`, `Impressions`, `LastDays`, `Origin`, `PetName`, `Pethood`, `Relations`, `Scaffolds`, `StateLevels`, `TraitLevels`, `Visits`, `Whereabouts` |  | `CreatureKind`, `Crowd`, `CurrentActivity`, `CurrentIntent`, `Death`, `Emergencies`, `Gone`, `Hatching`, `LastSeen`, `PartOfHome`, `Passing`, `PlaceKind`, `Reservations`, `ThingKind`, `Whereabouts` |
+| `Portraying` | `Ailments`, `Beginning`, `Body`, `Clock`, `CommittedBody`, `CreatureKind`, `Hatching`, `LastDays`, `PetName`, `Scaffolds`, `StateLevels`, `TraitLevels` |  |  |
+| `Surrounding` | everyone's `AfterEffects`, `Ailments`, `Beginning`, `Body`, `Clock`, `CommittedBody`, `CreatureKind`, `Crowd`, `CurrentActivity`, `Death`, `Emergencies`, `Genome`, `Gone`, `Hatching`, `HomeKind`, `Impressions`, `LastDays`, `LastSeen`, `Origin`, `PartOfHome`, `Passages`, `Passing`, `PlaceKind`, `Relations`, `Reservations`, `TraitLevels`, `Visits` |  |  |
+| `Deciding` | `Beginning`, `Body`, `Clock`, `CommittedBody`, `CreatureKind`, `CurrentActivity`, `Exposures`, `Genome`, `HappeningsUnderWay`, `Hatching`, `Identity`, `Impressions`, `LastDays`, `Lineage`, `Occurrences`, `Origin`, `Passages`, `Relations`, `Sightings`, `StateLevels`, `TraitLevels`, `Visits`, `Weariness`, `Whereabouts` |  | `Beginning`, `Body`, `CommittedBody`, `CreatureKind`, `Crowd`, `CurrentActivity`, `Death`, `Emergencies`, `Genome`, `Gone`, `Hatching`, `Identity`, `LastDays`, `LastSeen`, `Lineage`, `PartOfHome`, `Passing`, `PlaceKind`, `Reservations`, `StateLevels`, `ThingKind`, `TraitLevels`, `Whereabouts` |
+| `Physiology` | `Beginning`, `Body`, `Clock`, `CommittedBody`, `CreatureKind`, `Exposures`, `Genome`, `Hatching`, `Impressions`, `LastDays`, `Relations`, `TraitLevels`, `Visits`, `Whereabouts` |  | `Beginning`, `Body`, `CommittedBody`, `CreatureKind`, `Crowd`, `Death`, `Genome`, `Gone`, `Hatching`, `LastSeen`, `PartOfHome`, `Passing`, `PlaceKind`, `Reservations`, `StateLevels`, `ThingKind`, `TraitLevels`, `Whereabouts` |
+| `Wearing` | `Clock`, `Exposures`, `PartOfHome`, `PlaceKind`, `ThingKind`, `Visits`, `Whereabouts` | `StateLevels` | `Beginning`, `Body`, `CommittedBody`, `CreatureKind`, `Crowd`, `Death`, `Genome`, `Gone`, `Hatching`, `PartOfHome`, `PlaceKind`, `Reservations`, `StateLevels`, `ThingKind`, `TraitLevels`, `Whereabouts` |
+| `Development` | `Beginning`, `Clock`, `CommittedBody`, `CommittedTraits`, `CreatureKind`, `Exposures`, `Genome`, `Hatching`, `Impressions`, `LastDays`, `Relations`, `Scaffolds`, `Visits`, `Whereabouts` | `StateLevels` | `Beginning`, `Body`, `CommittedBody`, `CreatureKind`, `Crowd`, `Death`, `Genome`, `Gone`, `Hatching`, `LastSeen`, `PartOfHome`, `Passing`, `PlaceKind`, `Reservations`, `StateLevels`, `ThingKind`, `TraitLevels`, `Whereabouts` |
+| `Committing` | `Beginning`, `Body`, `Clock`, `CreatureKind`, `Genome`, `Hatching`, `Lineage`, `TraitLevels` |  |  |
+| `Hatching` | `Beginning`, `Body`, `Clock`, `CommittedBody`, `CreatureKind`, `Exposures`, `Genome`, `Origin`, `TraitLevels`, `Visits`, `Whereabouts` |  | `Crowd`, `Death`, `Gone`, `Hatching`, `PartOfHome`, `Reservations`, `ThingKind`, `Whereabouts` |
+| `Aging` | `Beginning`, `Body`, `Clock`, `CommittedBody`, `CreatureKind`, `Genome`, `Hatching`, `StateLevels`, `TraitLevels` |  |  |
+| `Sickening` | `Beginning`, `Body`, `Clock`, `CommittedBody`, `CreatureKind`, `Exposures`, `Genome`, `Hatching`, `Impressions`, `Relations`, `StateLevels`, `TraitLevels`, `Visits`, `Whereabouts` |  | `CreatureKind`, `Crowd`, `Death`, `Gone`, `Hatching`, `LastSeen`, `PartOfHome`, `Passing`, `Reservations`, `ThingKind`, `Whereabouts` |
+| `Learning` | `Beginning`, `Clock`, `CreatureKind`, `CurrentActivity`, `Exposures`, `Genome`, `HappeningsUnderWay`, `Occurrences`, `Origin`, `PushEffects`, `StateLevels`, `Visits`, `Whereabouts` | `Body`, `CommittedBody`, `Hatching`, `StateLevels`, `TraitLevels` | `Beginning`, `Body`, `CommittedBody`, `CreatureKind`, `Crowd`, `Death`, `Exposures`, `Genome`, `Gone`, `Hatching`, `LastSeen`, `PartOfHome`, `Passing`, `PlaceKind`, `PushEffects`, `Reservations`, `StateLevels`, `ThingKind`, `Traces`, `TraitLevels`, `Whereabouts` |
 
 The same from the other side: who changes what.
 
@@ -3037,9 +3037,9 @@ How much the reader got for each one that it wanted: nothing at 0, and all of it
 
 | Order | System | What it does | Runs for | Changes | Spares pets |
 | --- | --- | --- | --- | --- | --- |
-| 12 | `Settling` | Lets the lives of a group live up to now, so that no time is lost or lived twice: before its groups change, and before somebody is followed or let go or a group lives in another way. What they felt moves them and grows them as it would any creature, and eggs that are ready hatch. | the world, once | `LivedUntil`, `Lives`, `PartOfGroup`, `CreatureKind`, `Beginning`, `Hatching`, `Genome`, `Scaffolds`, `Body`, `CommittedBody`, `TraitLevels`, `CommittedTraits`, `StateLevels` | yes |
-| 15 | `Following` | Does what the player asked of groups this second: settles one, follows somebody out of one, lets somebody go, changes how one lives, or skips ahead. | the world, once | `PendingInputs`, `Skipped`, `LivesBy`, `LivedUntil`, `Chronicle`, `Crowd`, `Whereabouts`, `Lives`, `PartOfGroup`, `Unfollowed`, `CurrentIntent`, `CurrentActivity`, `Emergencies`, `Occurrences`, `Identity`, `Lineage`, `Pethood`, `CreatureKind`, `Beginning`, `Hatching`, `Genome`, `Scaffolds`, `Body`, `CommittedBody`, `TraitLevels`, `CommittedTraits`, `StateLevels` | yes |
-| 54 | `Turning` | When the groups change: shares out once what there is of each food among all who want some, lets some die and some have young, brings forth food for others, and lets lives go through open passages. It settles all of that from how it found them, and tells in the chronicles who parted, met, became one or died out, with likenesses of them. | the world, once | `LivedUntil`, `LivesBy`, `Chronicle`, `Crowd`, `Supply`, `Fed`, `HadYoung`, `Death`, `Portraits`, `ThingKind`, `Whereabouts`, `Lives`, `PartOfGroup`, `CreatureKind`, `Beginning`, `Hatching`, `Genome`, `Scaffolds`, `Body`, `CommittedBody`, `TraitLevels`, `CommittedTraits`, `StateLevels` | yes |
+| 12 | `Settling` | Lets the lives of a group live up to now, so that no time is lost or lived twice: before its groups change, and before somebody is followed or let go or a group lives in another way. What they felt moves them and grows them as it would any creature, and eggs that are ready hatch. | the world, once | `Beginning`, `Body`, `CommittedBody`, `CommittedTraits`, `CreatureKind`, `Genome`, `Hatching`, `LivedUntil`, `Lives`, `PartOfGroup`, `Scaffolds`, `StateLevels`, `TraitLevels` | yes |
+| 15 | `Following` | Does what the player asked of groups this second: settles one, follows somebody out of one, lets somebody go, changes how one lives, or skips ahead. | the world, once | `Beginning`, `Body`, `Chronicle`, `CommittedBody`, `CommittedTraits`, `CreatureKind`, `Crowd`, `CurrentActivity`, `CurrentIntent`, `Emergencies`, `Genome`, `Hatching`, `Identity`, `Lineage`, `LivedUntil`, `Lives`, `LivesBy`, `Occurrences`, `PartOfGroup`, `PendingInputs`, `Pethood`, `Scaffolds`, `Skipped`, `StateLevels`, `TraitLevels`, `Unfollowed`, `Whereabouts` | yes |
+| 54 | `Turning` | When the groups change: shares out once what there is of each food among all who want some, lets some die and some have young, brings forth food for others, and lets lives go through open passages. It settles all of that from how it found them, and tells in the chronicles who parted, met, became one or died out, with likenesses of them. | the world, once | `Beginning`, `Body`, `Chronicle`, `CommittedBody`, `CommittedTraits`, `CreatureKind`, `Crowd`, `Death`, `Fed`, `Genome`, `HadYoung`, `Hatching`, `LivedUntil`, `Lives`, `LivesBy`, `PartOfGroup`, `Portraits`, `Scaffolds`, `StateLevels`, `Supply`, `ThingKind`, `TraitLevels`, `Whereabouts` | yes |
 | 65 | `Dwelling` | Gives each group what its place gives to whoever is in it, and whoever is followed out of one what living that way gives them. | the world, once | `Exposures` | yes |
 | 145 | `Weathering` | Adds what reached a group in the step to what it has felt and not lived yet. | every population | `LivedUntil` |  |
 
@@ -3047,10 +3047,10 @@ What each reads. Whatever a system changes it can read too, so that isn't here a
 
 | System | Reads of its own, or of the world | Reads as it was when the step began | Reads of others |
 | --- | --- | --- | --- |
-| `Settling` | everyone's `Origin`, `Clock`, `PendingInputs`, `LivesBy`, `Unfollowed`, `Pethood`, `Death`, `Whereabouts` |  |  |
-| `Following` | everyone's `Origin`, `Branch`, `Clock`, `Death`, `PetName`, `HadYoung`, `Impressions`, `Traces`, `Experiences`, `PartOfHome`, `HomeKind`, `HomePolicy`, `Reservations` |  |  |
-| `Turning` | everyone's `Origin`, `Branch`, `Clock`, `Passages`, `Unfollowed`, `Pethood`, `PetName`, `Ailments` |  |  |
-| `Dwelling` | everyone's `Origin`, `Clock`, `LivesBy`, `PartOfGroup`, `Lives`, `Unfollowed`, `Death`, `Pethood`, `Whereabouts`, `PlaceKind`, `Passages`, `HomeKind`, `PartOfHome`, `StateLevels`, `CreatureKind`, `Beginning`, `Hatching`, `Genome`, `TraitLevels`, `Body`, `CommittedBody` |  |  |
+| `Settling` | everyone's `Clock`, `Death`, `LivesBy`, `Origin`, `PendingInputs`, `Pethood`, `Unfollowed`, `Whereabouts` |  |  |
+| `Following` | everyone's `Branch`, `Clock`, `Death`, `Experiences`, `HadYoung`, `HomeKind`, `HomePolicy`, `Impressions`, `Origin`, `PartOfHome`, `PetName`, `Reservations`, `Traces` |  |  |
+| `Turning` | everyone's `Ailments`, `Branch`, `Clock`, `Origin`, `Passages`, `PetName`, `Pethood`, `Unfollowed` |  |  |
+| `Dwelling` | everyone's `Beginning`, `Body`, `Clock`, `CommittedBody`, `CreatureKind`, `Death`, `Genome`, `Hatching`, `HomeKind`, `Lives`, `LivesBy`, `Origin`, `PartOfGroup`, `PartOfHome`, `Passages`, `Pethood`, `PlaceKind`, `StateLevels`, `TraitLevels`, `Unfollowed`, `Whereabouts` |  |  |
 | `Weathering` | `Clock`, `Exposures` |  |  |
 
 The same from the other side: who changes what.
