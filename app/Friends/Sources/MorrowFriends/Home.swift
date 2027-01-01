@@ -290,7 +290,7 @@ public struct Home: Codable, Sendable, Equatable {
         let turns = bonds.turns(one, other)
         if (turns % 2 == 1) != begins { bonds.agree(one, other, of: nil, on: turns + 1, at: now) }
     }
-    public mutating func passTime(to now: Moment, by book: Book = .standard) { bonds.pass(to: now, keptSeconds: Moment(book.newest.bondsKeptDays * 86_400)) }
+    public mutating func passTime(to now: Moment, by book: Book = .standard) { bonds.pass(to: now, keptSeconds: Moment(book.newest.bondsKeptDays * 86_400), dead: Set(dead)) }
 
     /// Whether our pet may become the partner of its guest, by what is known here: neither has one already, and they aren't close relatives.
     public func canBond(in key: String, by book: Book = .standard) -> Bool {

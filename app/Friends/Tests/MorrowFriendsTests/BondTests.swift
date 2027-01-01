@@ -180,6 +180,22 @@ extension Home {
         a.passTime(to: 41 * day)
         #expect(a.bonds.partners(of: "a1", dead: []) == [] && a.bonds.turns("a1", "b1") == 2)
     }
+    @Test func timeWritesNoEndToABondThatADeathHasEnded() {
+        var a = home()
+        _ = visited("v1", &a, at: 0)
+        _ = a.hear(told("v1", 1), at: 0)
+        var ours = a
+        ours.dead = ["a1"]
+        ours.passTime(to: 60 * day)
+        #expect(ours.bonds.turns("a1", "b1") == 1)
+        _ = visited("v2", guest: "b2", &a, at: 1)
+        _ = a.hear(told("v2", 1, dead: true), at: 1)
+        a.passTime(to: 60 * day)
+        #expect(a.bonds.turns("a1", "b1") == 1 && a.bonds.partners(of: "a1", dead: []) == [])
+        _ = visited("v3", &a, at: 60 * day)
+        a.passTime(to: 60 * day)
+        #expect(a.bonds.turns("a1", "b1") == 2, "it lives after all, and now time has ended it")
+    }
     @Test func nobodyIsToldOfAPetThatIsntThere() {
         var a = home()
         _ = visited("v1", &a, at: 0)
