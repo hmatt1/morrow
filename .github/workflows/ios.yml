@@ -91,6 +91,13 @@ jobs:
           cp "$(xcrun simctl get_app_container "$PHONE" "$ID" data)"/Documents/moments/*.png pictures/moments/ || true
           grep -q 'moments done' pictures/moments.txt || { crashes; exit 1; }
 
+          # Whoever lives there, for app/tools/skin.mjs against. The scenes aren't part of the app
+          DATA="$(xcrun simctl get_app_container "$PHONE" "$ID" data)/Documents"; mkdir -p "$DATA" pictures/creatures; cp app/tools/creatures.json "$DATA/"
+          xcrun simctl launch --terminate-running-process --stdout="$PWD/pictures/creatures.txt" --stderr="$PWD/pictures/creatures-errors.txt" "$PHONE" "$ID" -creatures
+          for _ in $(seq 120); do grep -qE 'creatures (done|failed)' pictures/creatures.txt && break; sleep 2; done
+          cat pictures/creatures.txt pictures/creatures-errors.txt; cp "$DATA"/creatures/*.png pictures/creatures/ || true
+          grep -q 'creatures done' pictures/creatures.txt || { crashes; exit 1; }
+
           # And the app as it lives. A simulator says nothing about speed
           show() { # name, then what the app is started with
             NAME=$1; shift

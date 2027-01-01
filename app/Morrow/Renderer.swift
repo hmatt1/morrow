@@ -33,6 +33,8 @@ struct Load: Sendable {
     private let told: [any MTLBuffer], steps: [any MTLBuffer]
     /// Somebody, who is the same in every country.
     private let body: (skin: any MTLBuffer, poses: any MTLBuffer, indices: any MTLBuffer, count: Int, many: Int)
+    /// Whoever lives there.
+    let creatures: CreatureRenderer
     private var turn = 0, here: Here?, looks: [String: any MTLRenderPipelineState] = [:], screen: Screen?
 
     private struct Drawn { let corners: any MTLBuffer, indices: any MTLBuffer, count: Int }
@@ -57,6 +59,7 @@ struct Load: Sendable {
         let pip = StandInBody.pip; body = (try kept(pip.still), try kept(pip.moving), try kept(pip.index), pip.indices, pip.corners)
         // One more than are on their way at once, for a picture that is drawn beside them, such as a portrait.
         told = try buffers(MemoryLayout<Frame>.stride); steps = try buffers(Tracks.n * Tracks.n * 2)
+        creatures = try CreatureRenderer(device, library, Self.format, Self.depthFormat, atOnce: Self.atOnce + 1)
     }
 
     // Memory.
@@ -133,8 +136,8 @@ struct Load: Sendable {
 
     // A picture.
 
-    /// Everything for one picture, into `to`.
-    func draw(_ p: Picture, to: any MTLTexture) throws -> any MTLCommandBuffer {
+    /// Everything for one picture, into `to`. things: who is there, and what belongs to them.
+    func draw(_ p: Picture, _ things: [CreatureRenderer.Thing] = [], to: any MTLTexture) throws -> any MTLCommandBuffer {
         guard let here else { throw Trouble("nowhere") }
         guard let commands = queue.makeCommandBuffer() else { throw Trouble("no command buffer") }
         let s = try screen(to.width, to.height)
@@ -147,6 +150,7 @@ struct Load: Sendable {
                 to: here.tracks, destinationSlice: 0, destinationLevel: 0, destinationOrigin: MTLOriginMake(t.x, t.y, 0))
             blit.endEncoding()
         }
+        try creatures.take(things, turn: turn)
         if p.shade { try cast(p, .still, into: shade, here, frame, commands) }
         try cast(p, .living, into: own, here, frame, commands)
         try paint(p, into: to, s, here, frame, commands)
@@ -158,6 +162,7 @@ struct Load: Sendable {
         guard let e = commands.makeRenderCommandEncoder(descriptor: d) else { throw Trouble("no shadow pass") }
         defer { e.endEncoding() }
         e.label = map.label; e.setDepthStencilState(solid); e.setCullMode(.none); e.setVertexBuffer(frame, offset: 0, index: 1)
+        if who == .living { try creatures.cast(e) }
         for item in p.items where item.shadow == who {
             if item.surface == .body { e.setRenderPipelineState(try look("body_shadow", nil)); drawBody(e); continue }
             guard let m = item.mesh.map({ here.meshes[$0] }) else { continue }
@@ -178,9 +183,10 @@ struct Load: Sendable {
         z.texture = s.depth; z.loadAction = .clear; z.clearDepth = 1; z.storeAction = .dontCare
         guard let e = commands.makeRenderCommandEncoder(descriptor: d) else { throw Trouble("no pass for the picture") }
         defer { e.endEncoding() }
-        e.label = "picture"; e.setFrontFacing(.counterClockwise); e.setVertexBuffer(frame, offset: 0, index: 1); e.setFragmentBuffer(frame, offset: 0, index: 1)
+        e.label = "picture"; e.setFrontFacing(.counterClockwise); e.setVertexBuffer(frame, offset: 0, index: 1); e.setFragmentBuffer(frame, offset: 0, index: 1); e.setDepthStencilState(solid)
         for (i, t) in [noise, here.land, here.tracks].enumerated() { e.setVertexTexture(t, index: i); e.setFragmentTexture(t, index: i) }
         for (i, t) in ([shade, own, here.cracks, here.plates] as [(any MTLTexture)?]).enumerated() where t != nil { e.setFragmentTexture(t, index: i + 3) }
+        try creatures.paint(e, samples: Self.samples, lamps: here.lamps)
         for item in p.items {
             e.setRenderPipelineState(try look(item.surface, here.lamps)); e.setDepthStencilState(item.surface == .sky ? behind : solid)
             switch item.surface {
@@ -205,12 +211,13 @@ struct Load: Sendable {
                 e.drawIndexedPrimitives(type: .triangle, indexCount: m.count, indexType: .uint32, indexBuffer: m.indices, indexBufferOffset: 0)
             }
         }
+        e.setDepthStencilState(solid); try creatures.paintClear(e, samples: Self.samples, lamps: here.lamps)
     }
 
     /// One picture as an image, for comparing. Waits until it is done.
-    func image(_ p: Picture, width w: Int, height h: Int) throws -> CGImage {
+    func image(_ p: Picture, _ things: [CreatureRenderer.Thing] = [], width w: Int, height h: Int) throws -> CGImage {
         let to = try Self.empty(device, Self.format, w, h, .renderTarget, .private, name: "image"), row = w * 4
-        let commands = try draw(p, to: to)
+        let commands = try draw(p, things, to: to)
         guard let out = device.makeBuffer(length: row * h, options: .storageModeShared), let blit = commands.makeBlitCommandEncoder() else { throw Trouble("no memory for an image") }
         blit.copy(from: to, sourceSlice: 0, sourceLevel: 0, sourceOrigin: MTLOriginMake(0, 0, 0), sourceSize: MTLSizeMake(w, h, 1), to: out, destinationOffset: 0, destinationBytesPerRow: row, destinationBytesPerImage: row * h)
         blit.endEncoding(); commands.commit(); commands.waitUntilCompleted()

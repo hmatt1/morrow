@@ -6,11 +6,12 @@ options:
   settingPresets: project # the target's settings are all in App.xcconfig
 packages:
   MorrowCore: { path: Core }
+  MorrowBeasts: { path: Beasts }
 targets:
   Morrow:
     type: application
     platform: iOS
     sources: [Morrow]
     configFiles: { Debug: App.xcconfig, Release: App.xcconfig }
-    dependencies: [{ package: MorrowCore }]
+    dependencies: [{ package: MorrowCore }, { package: MorrowBeasts }]
     scheme: {}
