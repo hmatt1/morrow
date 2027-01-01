@@ -68,7 +68,19 @@ public final class Diary {
     private var there: [EntityID: Int] = [:], welcomes = 0, waited: [(second: Int, place: String?)] = []
     /// By what it did: who gave the sign that was an answer to. And where it slept lately.
     private var answered: [EntityID: EntityID] = [:], bed: String?
+    /// The happenings of which something has got to it, by serial.
+    private var reached: Set<EntityID> = []
     private var day = 0, last = 0
+
+    // It looks after every boundary, and hardly ever is there anything new. What tells it so isn't saved: then it looks once more, and finds the same.
+    /// The names of what can be seen, and what it could still become and hasn't been told of yet.
+    private lazy var shows = visible.map { name(rules.states[$0].def) }
+    private lazy var becomes: [(trait: Int, isHigh: Bool, key: String, text: String)] = rules.traits.indices.flatMap { t in
+        let e = rules.book[rules.traits[t].def], name = name(rules.traits[t].def)
+        return [(true, e["playerSees"].text ?? e["playerSeesHigh"].text), (false, e["playerSeesLow"].text)].compactMap { isHigh, text in text.flatMap { $0.isEmpty ? nil : (trait: t, isHigh: isHigh, key: "\(name) \(isHigh ? "high" : "low")", text: $0) } }
+    }.filter { !told.contains($0.key) }
+    /// The next serial there was, its illnesses, and from which age to which its stage stays what it is.
+    private var serials = -1, illnesses: [Ailment] = [], staysFrom = 0, staysUntil = 0
 
     private var world: World { life.world }
     private func name(_ d: Def) -> String { rules.book.names[d] }
@@ -92,13 +104,21 @@ public final class Diary {
             if told.insert("died").inserted { signs.append((now, oneOf(texts.options("died", death.ofOldAge ? "old" : "ill") ?? []))) }
             return
         }
-        let seen = visible.map { c.states[$0] }
-        for (i, level) in seen.enumerated() where level >= Self.seenFrom { showed.add(name(rules.states[visible[i]].def), now - last) }
+        for i in visible.indices where c.states[visible[i]] >= Self.seenFrom { showed.add(shows[i], now - last) }
         last = now
-        func begins(_ serial: EntityID) { if began[serial] == nil { began[serial] = seen } }
-        for a in world.living { if let doing = a.doing { begins(doing.serial); if a === c && doing.sign != none { answered[doing.serial] = doing.signer } } }
-        for a in world.caretakers { if let doing = a.doing { begins(doing.serial) }; for one in a.emergencies { begins(one.serial) } }
-        for one in world.underWay { begins(one.serial) }
+        lazy var seen = visible.map { c.states[$0] }
+        // Whatever begins takes a serial.
+        if serials != world.nextSerial {
+            serials = world.nextSerial
+            func begins(_ serial: EntityID) { if began[serial] == nil { began[serial] = seen } }
+            for a in world.living { if let doing = a.doing { begins(doing.serial); if a === c && doing.sign != none { answered[doing.serial] = doing.signer } } }
+            for a in world.caretakers { if let doing = a.doing { begins(doing.serial) }; for one in a.emergencies { begins(one.serial) } }
+            for one in world.underWay { begins(one.serial) }
+        }
+        for one in world.underWay where !reached.contains(one.serial) {
+            let emits = rules.happening(one.happening).emits
+            if c.exposures.contains(where: { got in got.level > 0.05 && emits.contains { rules.emissions[$0].signal == got.signal } }) { reached.insert(one.serial) }
+        }
         for a in world.caretakers { if let since = a.came, there[a.id] != since { there[a.id] = since; somebodyCame(a.id, now) } }
         for one in world.occurrences.items.reversed() {
             if one.second < now { break }
@@ -113,7 +133,9 @@ public final class Diary {
     private func takeDown(_ one: Occurrence, _ seen: [Double]) {
         let roles = one.roles, before = began.removeValue(forKey: one.serial) ?? seen
         let isHappening = rules.isHappening(one.event), here = world.place(of: pet)
-        if roles.doer != pet && !world.isWith(roles, pet) && !(isHappening && (one.place == nobody || one.place == here)) { return }
+        let isPart = roles.doer == pet || world.isWith(roles, pet), got = reached.remove(one.serial) != nil
+        if !isPart && !(isHappening && (one.place == nobody || one.place == here)) { return }
+        if isHappening && !isPart && !got && !rules.happening(one.event).emits.isEmpty { return }  // it was somewhere else, or nothing of it got in
         func kind(_ id: EntityID) -> String? { let d = world.row(id)?.pointee.kind ?? none; return d == none ? nil : name(d) }
         var what = Event(serial: one.serial, event: name(one.event), outcome: one.outcome, doer: roles.doer, other: roles.other, start: one.start, second: one.second, thing: world.thing(roles.thing) == nil ? nil : kind(roles.thing),
                          place: kind(roles.place != nobody ? roles.place : one.place), isHappening: isHappening, new: false, before: before, after: seen)
@@ -137,7 +159,7 @@ public final class Diary {
 
     private func lookForSigns(_ c: Creature, _ now: Int) {
         func warn(_ sign: Def?) -> String { let e = sign.map { rules.book[$0] } ?? .null; return (e["playerSees"].text ?? "") + " " + (e["playerHint"].text ?? "") }
-        for ailment in c.ailments {
+        if c.ailments != illnesses { illnesses = c.ailments; for ailment in c.ailments {
             let key = "\(name(ailment.illness)) \(ailment.onset)"
             if ailment.ended == nil {
                 if ailing.insert(key).inserted {
@@ -145,8 +167,9 @@ public final class Diary {
                     signs.append((now, replaced(texts.all["warned"].text ?? "{sees}", [("sees", e["playerSees"].text ?? "")]) + " " + (e["playerHint"].text ?? "")))
                 }
             } else if ailing.remove(key) != nil { signs.append((now, oneOf(texts.all["well_again"].texts))) }
-        }
-        if let hatched = c.hatched {
+        } }
+        if let hatched = c.hatched, now - hatched < staysFrom || now - hatched >= staysUntil {
+            (staysFrom, staysUntil) = rules.stays(.hatching, now - hatched)
             for one in rules.stages where one.since == .hatching && now - hatched >= one.starts && now - hatched < one.ends && name(one.def) != stage {
                 stage = name(one.def)
                 signs.append((now, oneOf(texts.options("grown", stage!) ?? [rules.book[one.def]["summary"].text ?? ""])))
@@ -154,12 +177,12 @@ public final class Diary {
         }
         if c.near != nil && told.insert("near").inserted { signs.append((now, warn(rules.species(c.kind).oldAge?.signs.first))) }
         // What it has become is told once, when it has plainly gone one way from where everybody starts.
-        for t in rules.traits.indices where !c.traits[t].isNaN {
-            let e = rules.book[rules.traits[t].def], far = c.traits[t] - rules.traits[t].starting
-            for (way, text) in [("high", e["playerSees"].text ?? e["playerSeesHigh"].text), ("low", e["playerSeesLow"].text)] {
-                if let text, !text.isEmpty, (way == "high" ? far : -far) >= 0.2, told.insert("\(name(rules.traits[t].def)) \(way)").inserted { signs.append((now, text)) }
-            }
+        var any = false
+        for one in becomes {
+            let far = c.traits[one.trait] - rules.traits[one.trait].starting
+            if (one.isHigh ? far : -far) >= 0.2, told.insert(one.key).inserted { signs.append((now, one.text)); any = true }
         }
+        if any { becomes.removeAll { told.contains($0.key) } }
     }
 
     // ---- Writing ----
@@ -210,7 +233,7 @@ public final class Diary {
 
     private func tell(_ what: Event) -> (says: String, isSummary: Bool) {
         let summary = rules.book.find(what.event).flatMap { rules.book[$0]["summary"].text } ?? ""
-        if what.isHappening { let all = texts.options("happened", what.event); return (oneOf(all ?? [summary]), all == nil) }
+        if what.isHappening { let all = texts.options("happened", what.event); return (oneOf(all ?? [summary], placeNames(what.place)), all == nil) }
         let people = world.caretakers.first?.id ?? -1, whom = what.doer == pet ? what.other : what.doer, thing = called(what.thing), isMany = what.thing.map { texts.all["many"].texts.contains($0) } ?? false
         let names = [
             ("other", name(of: whom)), ("has", whom == people ? "have" : "has"), ("is", whom == people ? "are" : "is"), ("others", whom == people ? "your" : "\(name(of: whom))'s"), ("whom", name(of: whom)),
@@ -220,7 +243,7 @@ public final class Diary {
         let sort = what.outcome == .failed ? "missed" : what.outcome == .declined ? "declined" : "did"
         if sort == "did" && what.doer == pet, let told = asAnAnswer(what, names) { return (told, false) }
         func some(_ name: String) -> [String]? { texts.options(sort, name).flatMap { $0.isEmpty ? nil : $0 } }
-        let all = some(what.event) ?? some("any"), text = oneOf(all ?? [summary], names)
+        let all = some(what.event) ?? some("any"), again = sort == "did" && !what.new ? texts.all["did before"][what.event].texts : [], text = oneOf((all ?? [summary]) + again, names)
         if sort == "did" { let reaction = reaction(what, names); if !reaction.isEmpty { return ("\(text) \(reaction)", all == nil) } }
         return (text, all == nil)
     }
@@ -350,7 +373,7 @@ public final class Diary {
             }),
             "signs": .list(signs.map { .list([.int($0.second), .text($0.text)]) }), "noted": .list(noted.map(JSON.int)), "began": .record(Dictionary(uniqueKeysWithValues: began.map { (String($0.key), levels($0.value)) })),
             "showed": showed.saved, "did": did.saved, "slept": slept.saved, "ever": .record(ever.mapValues(JSON.int)), "usual": .record(usual.mapValues(JSON.number)), "said": .list(said.map(JSON.text)),
-            "ailing": .list(ailing.sorted().map(JSON.text)), "told": .list(told.sorted().map(JSON.text)), "there": ids(there), "answered": ids(answered), "welcomes": .int(welcomes), "tricks": tricks.saved, "bed": word(bed),
+            "ailing": .list(ailing.sorted().map(JSON.text)), "told": .list(told.sorted().map(JSON.text)), "there": ids(there), "answered": ids(answered), "welcomes": .int(welcomes), "tricks": tricks.saved, "bed": word(bed), "reached": .list(reached.sorted().map(JSON.int)),
             "waited": .list(waited.map { .list([.int($0.second), word($0.place)]) }),
         ])
     }
@@ -374,7 +397,7 @@ public final class Diary {
         ever = saved["ever"].record.compactMapValues(\.int); usual = saved["usual"].record.compactMapValues(\.number); said = saved["said"].texts
         ailing = Set(saved["ailing"].texts); told = Set(saved["told"].texts)
         func ids(_ name: String) -> [EntityID: Int] { Dictionary(uniqueKeysWithValues: saved[name].record.compactMap { id, n in Int(id).flatMap { id in n.int.map { (id, $0) } } }) }
-        there = ids("there"); answered = ids("answered"); welcomes = saved["welcomes"].int ?? 0; tricks = Tally(saved["tricks"]); bed = saved["bed"].text
+        there = ids("there"); answered = ids("answered"); welcomes = saved["welcomes"].int ?? 0; tricks = Tally(saved["tricks"]); bed = saved["bed"].text; reached = Set(saved["reached"].list.compactMap(\.int))
         waited = saved["waited"].list.map { ($0.list.first?.int ?? 0, $0.list.last?.text) }
     }
 }

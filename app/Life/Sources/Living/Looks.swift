@@ -92,7 +92,13 @@ extension World {
 extension Household {
     /// Looks after each boundary whether there is somebody whose looks have to be kept now, and who was there as somebody died.
     func watchLooks() {
-        guard let now = world.now else { return }
+        // Nothing of that changes before the next stage of somebody begins, unless somebody comes, hatches or dies.
+        guard let now = world.now, now >= looksAgain.second || world.memories != looksAgain.memories else { return }
+        looksAgain = (.max, world.memories)
+        for c in world.living {
+            let since: Since = c.hatched == nil ? .beginning : .hatching, zero = c.hatched ?? c.began ?? 0, until = rules.stays(since, now - zero).until
+            if until != .max { looksAgain.second = min(looksAgain.second, zero + until) }
+        }
         for c in world.creatures {
             let stage = stage(c), key = c.death == nil ? stage : "dead"
             if looked[c.id] == key { continue }

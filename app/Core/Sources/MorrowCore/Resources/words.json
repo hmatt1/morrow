@@ -84,6 +84,7 @@
  "places": {
   "PlaceKind_Clearing": "in the long grass",
   "PlaceKind_StreamBank": "by the water",
+  "PlaceKind_Tarn": "by the water",
   "PlaceKind_Thicket": "where the bushes are",
   "PlaceKind_Den": "under the tree"
  },

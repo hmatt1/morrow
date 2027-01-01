@@ -118,7 +118,12 @@ struct Receiving {
         guard !e.byCreature, let doer = world.caretaker(roles.doer) else { return }
         atHand(doer, roles)
         if doer.at == .nowhere { return }  // whoever has gone does nothing here, unless it is with somebody: then they have come
-        if !e.emergency { doer.intent = Intent(action: e.def, roles: roles, settles: second, howWell: howWell); return }
+        if !e.emergency {
+            // Who has just asked to let go has let go, also if nothing comes of what they ask for now.
+            let letsGo = doer.intent.map { $0.stopsFirst || $0.action == none } ?? false
+            doer.intent = Intent(action: e.def, roles: roles, settles: second, howWell: howWell, stopsFirst: letsGo)
+            return
+        }
         guard let other = world.creature(roles.other), other.death == nil, other.hatched != nil else { return }
         doer.emergencies.append(Activity(serial: world.serial(), action: e.def, roles: roles, start: second, end: second + e.longest, howWell: howWell))
     }
@@ -188,7 +193,6 @@ struct Receiving {
         c.kind = species; c.at = at; c.began = second; c.key = key(c.id); c.origin = c.key
         c.descent = .record(["foundedIn": .text(world.worldKey)]); c.isPet = true
         world.add(c)
-        // Python would end here with an error, because its world can't forget anybody. FINDINGS:forget
         if let place = world.place(world.place(of: at)), !letsIn(place.home) { world.forget(c) }
     }
     /// Whether a home's policy passes, with everybody where they have just been put.

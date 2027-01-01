@@ -5,59 +5,37 @@ and the ones below are from here.
 
 ## A. In Python
 
-**Mended by `36a1460`:** a pet that remembered something elsewhere couldn't go on from a save (A1), a founder's `rolled` and a sprout's own `startingLevel` got lost (A4), and the diary fell back on the
-ontology's summary when it rained (A6). Lives that were closed in between are recorded without any help now. The numbers of the others stay as they were.
+What was found before is settled: a pet that remembered something elsewhere couldn't go on from a save, `rolled` and where a sprout starts got lost, and rain had no words (`36a1460`); whoever was turned away from a full
+home ended the world, it got weary of birthdays, what was used up at the start stayed half there, and stories said 0 where 0.0 was meant (`920c346`).
 
-### A2. Whoever comes to a full home ends the world (`forget`)
-
-Still so in `36a1460`. `receiving.py` turns somebody away with `self.h.world.forget(creature)`, and `World` has no `forget`. So the ninth pet that is founded in a home for eight is
-an `AttributeError`. Here it is turned away.
-
-### A3. It gets weary of birthdays (`weary-of-birthdays`)
-
-Weariness is kept by `ActionDefinition`, but whoever has a birthday is the doer of it, and so `Happening_Birthday` is written into that table too. It does
-nothing, because nobody chooses a birthday. Copied, or the saves would differ.
-
-### A5. What is used up as something begins stays half there
-
-What is used up at `Start` is gone from the world, but keeps its levels and its place, because `world.left` is cleared before anybody sees to it. No
-definition uses up anything at `Start` yet. Copied.
-
-### A6b. Who has no name yet is "another" (`no-name-yet`)
+### A1. Who has no name yet is "another" (`no-name-yet`)
 
 Python's diary calls whoever has no name "another", also the one whose diary it is: "Another is there. It is very new." Here that one is "somebody", as on the
 pages of the app. Every recorded life gives its pets names, so nothing differs there.
 
-### A7. The golden lives of the simulation go by the ontology of their own commit
+### A2. A story leaves out that nobody takes part
 
-`morrow golden` refuses them beside any other. With that of `36a1460` all three are the same in Swift.
+A happening that goes on already as a story begins (`giant`, `lanterns`) has no `participants` there, and Python writes it back without. A world that was lived always has the field, if empty. `tools/golden.py` fills it in. No life goes by it.
 
-### A8. Stories say 0 where 0.0 is meant
+### A3. A world forgets which line a founder is of
 
-A save made of a story has whole numbers in fields that hold a `double`, and writes them as it got them. So the same life has another text than one that
-was lived up to there. `tools/golden.py` makes them what the schema says before it records.
+It is drawn in the second in which somebody begins, for that second, and nothing saves it. The app wants to show it, so here the household keeps it beside the world (`lines`). It belongs into `Lineage`.
 
 ## B. The export
 
-It has everything that was needed, and nothing in it differs from what Python reads.
-
-1. **Order.** The export sorts every list, and the Python that is followed here (`36a1460`) goes through them as they were written. That gives places other ids
-   (`opensWith`), and other last bits to every sum and product. In that order no life came out the same. `tools/export_rules.py` writes `orders.json`, which
-   says where Python has another order. Since cea7f60 the build puts lists in order as it loads them, and Python reads through it. So with the next golden lives
-   `orders.json`, `Book.ordered` and `order` in `export_rules.py` go.
-2. **What was missing** (`withheld`, `goesRound`, `isA`, the fields of components and records) is in it since cea7f60.
+It has everything that is needed, and nothing in it differs from what Python reads. Since `920c346` both go through every list in its order, and `orders.json` is gone.
 
 ## C. The border (`app/Core`, Life.swift)
 
 Everything in `Seen` and `Request` is filled by `Lived`. What is still open, for whoever builds the app or decides the rules:
 
 1. **Nobody comes after somebody.** In these rules `Found` is only possible in a world's first second. It is decided (`770e85f`): an egg can be found whenever nobody lives there any more.
-   It comes with the joined state.
+   It comes with entry 4 of `simulation/CHANGES.md`.
 2. **Five new actions have no picture and no words.** `Action_LookOut`, `Action_LieAbout`, `Action_KeepAway`, `Action_Nap` and `Action_GreetGuest` came with `36a1460`. `Activity.looks` in
    `app/Beasts` doesn't know them, so each is drawn as somebody who stands and looks: also a nap, with open eyes. Nor are they in `words.json`. The nearest there is: LieAbout and Nap as `.nap`,
    GreetGuest as `.greet`, LookOut as `.watch`.
-3. **`Action_Call` and a country's own act** aren't in these rules. They get a receipt and an outcome `Failed`, and it doesn't come when it is called. They come with the
-   ten countries.
+3. **Places have other names now.** Wind country's water is `PlaceKind_Tarn`, and no longer `PlaceKind_StreamBank`. Added beside the old one in `Place.swift`, `pages.json` and `words.json`. The places of the other nine countries have
+   spots in the app, but no words on the pages yet. Until an egg can lie in another country everybody lives in Wind country.
 4. **A long absence is never asked about (`long-absence`).** A world asks before it crosses more than `longestTrustedAbsence`, because a clock can be wrong (section 6).
    `catchUp` goes a day at a time, so it never comes to that. Nobody dies of what nobody has seen, but a clock that was set wrong for a while makes it older for good.
 5. **Rain, thunder, berries, butterflies, minnows and nests** are there in life (`Seen.level`, `Seen.happenings`, `Seen.things`), and no country shows them yet. So it "waits for a

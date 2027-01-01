@@ -60,7 +60,7 @@ private struct Record {
     }
     func intent(_ r: JSON) throws -> Intent? {
         if r.isNull { return nil }
-        return Intent(action: try maybeDef(r, "action") ?? none, roles: roles(r), settles: try int(r, "settleSecond"), howWell: r["howWell"].number, sign: try maybeDef(r, "sign") ?? none, signer: id(r, "signer"))
+        return Intent(action: try maybeDef(r, "action") ?? none, roles: roles(r), settles: try int(r, "settleSecond"), howWell: r["howWell"].number, sign: try maybeDef(r, "sign") ?? none, signer: id(r, "signer"), stopsFirst: r["stopsFirst"].flag ?? false)
     }
     func standings(_ r: JSON) throws -> [Standing]? { r["standings"].isNull ? nil : try r["standings"].list.map { Standing(who: try int($0, "contestant"), rank: try int($0, "rank")) } }
     func exposures(_ r: JSON) throws -> [Exposure] {

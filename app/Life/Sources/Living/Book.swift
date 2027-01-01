@@ -20,15 +20,15 @@ public final class Book: @unchecked Sendable {
     /// The fingerprint of the definitions, to say by which somebody lived.
     public let print: String
 
-    /// `orders` is where Python still goes through a list in another order than the export's. `direction` is one of ontology/samples/directions: these
-    /// definitions without some of them (tools/export_rules.py writes both).
-    public init(reading bytes: [UInt8], orders: [UInt8]? = nil, direction: [UInt8]? = nil) throws {
-        let all = try JSON(reading: bytes), how = try orders.map { try JSON(reading: $0) } ?? .null, way = try direction.map { try JSON(reading: $0) } ?? .null
+    /// Every list in it stands in the one order there is, and is gone through like that. `direction` is one of ontology/samples/directions: these
+    /// definitions without some of them (tools/export_rules.py writes it).
+    public init(reading bytes: [UInt8], direction: [UInt8]? = nil) throws {
+        let all = try JSON(reading: bytes), way = try direction.map { try JSON(reading: $0) } ?? .null
         guard all["form"].int == Self.form else { throw Unreadable("these definitions have a form that nobody here can read") }
-        guard let print = all["fingerprint"].text, how.isNull || how["of"].text == print, way.isNull || way["of"].text == print else { throw Unreadable("these files are of other definitions") }
+        guard let print = all["fingerprint"].text, way.isNull || way["of"].text == print else { throw Unreadable("these files are of other definitions") }
         let without = Set(way["without"].texts)
         var found: [String: (className: String, entry: JSON)] = [:]
-        func take(_ one: JSON, _ className: String) { if let id = one["id"].text, !without.contains(id) { let name = Book.name(id); found[name] = (className, Book.plain(Book.ordered(one, how["orders"][name]), className)) } }
+        func take(_ one: JSON, _ className: String) { if let id = one["id"].text, !without.contains(id) { let name = Book.name(id); found[name] = (className, Book.plain(one, className)) } }
         for (className, some) in all["definitions"].record { for one in some.list { take(one, className) } }
         for one in all["systems"].list { take(one, "System") }
         names = found.keys.sorted(by: before)
@@ -51,19 +51,6 @@ public final class Book: @unchecked Sendable {
 
     /// An id without the space it is in, as worlds and everybody here have it.
     private static func name(_ id: String) -> String { id.hasPrefix("life:") ? String(id.dropFirst(5)) : id }
-    /// A value with its lists in the order that Python has them in, as long as it goes by another than the export.
-    private static func ordered(_ value: JSON, _ how: JSON) -> JSON {
-        switch value {
-        case _ where how.isNull: return value
-        case .list(let all):
-            let within = all.indices.map { ordered(all[$0], how[String($0)]) }
-            return how["order"].isNull ? .list(within) : .list(how["order"].list.compactMap { $0.int.map { within[$0] } })
-        case .record(var r):
-            for (key, inner) in how.record { r[key] = ordered(r[key] ?? .null, inner) }
-            return .record(r)
-        default: return value
-        }
-    }
     /// An entry or a part with plain names, and with its class under one name, whether that is in the file as its `kind` or is known from where it is.
     private static func plain(_ value: JSON, _ className: String? = nil) -> JSON {
         switch value {

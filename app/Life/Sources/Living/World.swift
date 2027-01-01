@@ -44,7 +44,10 @@ struct Activity {
     var serial: EntityID, action: Def, roles: Roles, start: Int, end: Int
     var sign: Def = none; var signer = nobody; var howWell: Double?
 }
-struct Intent { var action: Def; var roles: Roles; var settles: Int; var howWell: Double? = nil; var sign: Def = none; var signer = nobody }
+struct Intent { var action: Def; var roles: Roles; var settles: Int; var howWell: Double? = nil; var sign: Def = none; var signer = nobody
+    /// What they do is stopped first, whatever becomes of this: they had asked to let go.
+    var stopsFirst = false
+}
 struct Standing { var who: EntityID, rank: Int }
 struct Occurrence { var serial: EntityID; var event: Def; var roles: Roles; var place: EntityID; var start: Int?; var second: Int; var outcome: Outcome; var standings: [Standing]? }
 struct AfterEffect { var serial: EntityID, signal: Int, level: Double, receiver: EntityID, action: Def, roles: Roles, end: Int, dimensions: Dimensions }
@@ -168,7 +171,7 @@ struct Row {
     /// What has reached it by now, while exposures are only being worked out.
     var incoming = Heap<Exposure>(8)
     /// What each push of this step did to a creature, and what that has come to expect.
-    var effects: Heap<PushEffect>, known: Known, familiar = Familiars()
+    var effects: Heap<PushEffect>, known: Known, familiar: Familiars
     /// The dimensions that could learn something from those.
     var teaches: Dimensions = 0
     /// By reading: what it came to, and for which body or which count of heads that was.
@@ -177,7 +180,8 @@ struct Row {
 
     init(_ sort: Entity.Sort, _ rules: Rules) {
         self.sort = sort
-        effects = Heap(sort == .creature ? 64 : 1); known = Known(sort == .creature ? 256 : 1)
+        // Only a creature feels what was done to it, and expects and knows anything.
+        if sort == .creature { effects = Heap(64); known = Known(256); familiar = Familiars() } else { (effects, known, familiar) = Row.mindless }
         let many = rules.states.count, some = sort == .creature ? rules.traits.count : 1, genes = sort == .creature ? rules.genes.count : 1
         states = levels(many); statesBefore = levels(many); statesNext = levels(many)
         traits = levels(some); traitsBefore = levels(some); traitsNext = levels(some); shown = levels(genes)
@@ -190,15 +194,19 @@ struct Row {
         if isBare { return }
         free()
         (states, statesBefore, statesNext) = (Row.nothing, Row.nothing, Row.nothing)
-        exposures = Heap(1); incoming = Heap(1); effects = Heap(1); known = Known(1); familiar = Familiars()
+        exposures = Heap(1); incoming = Heap(1)
         isBare = true
     }
     /// Levels of which none is there, for all that are bare. It is never written to.
     nonisolated(unsafe) private static let nothing = levels(4096)
+    /// What all have in place of a mind who have none. It is never written to either.
+    nonisolated(unsafe) private static let mindless = (Heap<PushEffect>(1), Known(1), Familiars())
     func free() {
-        if isBare { exposures.free(); incoming.free(); effects.free(); known.free(); familiar.free(); return }
+        exposures.free(); incoming.free()
+        if sort == .creature { effects.free(); known.free(); familiar.free() }
+        if isBare { return }
         for room in [states, statesBefore, statesNext, traits, traitsBefore, traitsNext, shown] { room.deallocate() }
-        exposures.free(); incoming.free(); effects.free(); known.free(); familiar.free(); readings.deallocate()
+        readings.deallocate()
     }
 }
 /// Those that can be reached by signals and have levels.
@@ -223,6 +231,8 @@ final class Creature: Receptive {
     var core: Def = none, scaffolds: [(block: Def, from: GrownFrom)] = []
     var body: Body?, committed: Committed, committedBefore: Committed
     var committedTraits: [Double] = []
+    /// The line it was founded of, known from the second in which it begins until the app is closed. A world doesn't save it.
+    var line: Def = none
     var key: String?, origin: String?, descent: JSON = .null, disputed: Bool?, isPet: Bool?, name: String?
     var death: DeathRecord?, near: Int?, nearSeen: Int?
     var intent: Intent?, doing: Activity?
@@ -246,6 +256,8 @@ final class Thing: Receptive {
     init(_ id: EntityID, _ rules: Rules) { super.init(id, .thing, rules) }
 }
 final class Place: Receptive {
+    /// What the kind of its home gives off in each of its places. Looked up once, because neither ever changes.
+    var climate: (emitter: Def, emits: EmissionList)?
     var home = nobody, crowd: (hatched: Int?, eggs: Int?) = (nil, nil)
     /// Who and what is in it, kept until somebody moves.
     var creatures: [Creature] = [], things: [Thing] = []
@@ -380,6 +392,8 @@ final class World {
     var passages: [Passage] = [] { didSet { waysFrom = [:] } }
     /// Where one can get to from each place, and in how many seconds. Kept until a passage opens or shuts.
     var waysFrom: [EntityID: [(place: EntityID, seconds: Int)]] = [:]
+    /// Which ways that come and go are there, in the order of `Rules.tides`, and for when that was looked at.
+    var tides: (second: Int, offset: Int, there: [Bool]) = (.min, 0, [])
     var underWay: [UnderWay] = [], afterEffects: [AfterEffect] = []
     var calendar: [Occasion: Int] = [:]
     /// Who the rivals were in each contest that anything still speaks of.
@@ -451,7 +465,7 @@ final class World {
         }
         recount()
     }
-    /// Somebody who was turned away as they came, and never lived here.
+    /// Somebody who was turned away as they came, and never lived here. Their id isn't given again.
     func forget(_ c: Creature) { index.pointee.table[UInt64(c.id)] = -1; creatures.removeAll { $0 === c }; living.removeAll { $0 === c }; recount() }
     /// What counts heads has to look again.
     func recount() { index.pointee.moves += 1 }

@@ -23,9 +23,9 @@ guard given.count >= 2 || app != nil && given.count == 1 else { print("lived <ru
 
 let clock = ContinuousClock()
 var began = clock.now
-// Where Python goes through a list in another order lies beside it.
+/// What lies beside the definitions.
 @MainActor func beside(_ name: String) throws -> [UInt8] { try read(URL(fileURLWithPath: given[0]).deletingLastPathComponent().appending(path: name).path) }
-let rules = try Rules(Book(reading: try read(given[0]), orders: try? beside("orders.json")))
+let rules = try Rules(Book(reading: try read(given[0])))
 let ready = clock.now - began
 var wrong = 0
 if let app {
@@ -50,7 +50,7 @@ if let app {
     exit(0)
 }
 for path in given.dropFirst() {
-    let golden = try Golden(URL(fileURLWithPath: path).deletingPathExtension().lastPathComponent, reading: try read(path)), rules = golden.isCalm ? try Rules(Book(reading: try read(given[0]), orders: try? beside("orders.json"), direction: beside("calm.json"))) : rules
+    let golden = try Golden(URL(fileURLWithPath: path).deletingPathExtension().lastPathComponent, reading: try read(path)), rules = golden.isCalm ? try Rules(Book(reading: try read(given[0]), direction: beside("calm.json"))) : rules
     if let at, let mind {
         try golden.live(rules, at: [at]) { _, life in for one in life.choices(of: mind) { print(one.inclination, one.action, one.other, one.thing, one.tool, one.place) } }
     } else if let at {
