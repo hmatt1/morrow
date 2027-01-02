@@ -24,7 +24,7 @@ What stands there, ready to paste. Every sentence has to be true of the build it
 
     There is an egg. Nobody is with it.
 
-    Hold it, and it gets warm. It needs a few minutes. Then somebody knocks, from the inside.
+    Tap it, and it cracks. Tap again. Somebody looks out.
 
     Who comes out isn't a cat, and isn't a dog either. It may be mostly tail. It may be a stone, if you ask. It has never seen anything before, and you are the first.
 
