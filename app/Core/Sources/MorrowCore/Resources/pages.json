@@ -75,7 +75,7 @@
  "settings.touch": ["You can feel it", "A knock in the egg, a hand on fur."],
  "settings.mayCall": ["It may call you", "Only when something is wrong and can’t wait. Never to fetch you back."],
  "elsewhere.go": ["Go there"],
- "start.ask": ["Shall they be able to die?"],
+ "start.ask": ["Should your beasts be able to die?"],
  "start.whole": ["Yes, as in life", "They die of old age, or of an illness if nobody helps."],
  "start.calm": ["No", "Nobody falls ill, and nobody dies."],
  "start.stays": ["This can’t be changed later."],

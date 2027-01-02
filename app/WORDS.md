@@ -60,7 +60,7 @@ What there was to give lies in the world, or is the third button. So the leaf, "
 | `egg.cracks` | There is a crack. / It wasn’t you. | It breaks | nothing |
 | `egg.out` | There is somebody. / It has never seen anything before. You are the first. | It looks at us | nothing |
 
-**The first question stays.** It can't be taken back, and no picture can say it. New: **Shall they be able to die?** / **Yes, as in life:** They die of old age, or of an illness if nobody helps. / **No:** Nobody falls ill, and nobody dies. / This can't be changed later. The four lines are upright, the two answers are buttons as wide as the screen.
+**The first question stays.** It can't be taken back, and no picture can say it. New: **Should your beasts be able to die?** / **Yes, as in life:** They die of old age, or of an illness if nobody helps. / **No:** Nobody falls ill, and nobody dies. / This can't be changed later. The four lines are upright, the two answers are buttons as wide as the screen.
 
 ### Its name
 "What is it called?", "It can't say." and "It is listening." go. One large empty field with **Name** in it, and below it Later and Done. It listens visibly: its ears turn at each letter. Then its name stands in the sky and it hops. "{name} looked up. So that is its name." goes.
@@ -314,7 +314,7 @@ Tests that hold the old texts: `BeginningTests` (`found`, `next`), `GameTests` (
  "settings.foot": ["Nothing leaves this phone, but for your beast when it visits a friend.", "Free, and anybody may read how it is made."],
  "settings.letters": ["Letters: Fraunces, Open Font License"],
  "settings.unsaved": ["This phone can’t save. Is it full?"],
- "start.ask": ["Before the egg", "Shall they be able to die?"],
+ "start.ask": ["Before the egg", "Should your beasts be able to die?"],
  "start.whole": ["Yes, as in life", "They die of old age, or of an illness if nobody helps."],
  "start.calm": ["No", "Nobody falls ill, and nobody dies."],
  "start.stays": ["This can’t be changed later."],
