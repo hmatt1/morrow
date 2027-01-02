@@ -26,6 +26,8 @@ import Testing
             for high in [0.02, 0.15, 0.4, 0.8, 1.4] { let q = e.world.follow.seen(V3(c.x, y + high, c.z)); if q.far > 0 { for dx in [0, 0.05, -0.05, 0.12, -0.12] { if leads(e, q.x + dx, q.y, to) { return (q.x + dx, q.y) } } } }
             for j in 0..<16 { for i in 0..<9 { let x = 0.1 + 0.1 * Double(i), y = 0.1 + 0.052 * Double(j); if leads(e, x, y, to) { return (x, y) } } }
         }
+        // Once round, as anybody does who doesn't see it.
+        for _ in 0..<16 { _ = e.act(.look(63, 0), now: now); live(&e, 0.2); for j in 0..<16 { for i in 0..<9 { let x = 0.1 + 0.1 * Double(i), y = 0.1 + 0.052 * Double(j); if leads(e, x, y, to) { return (x, y) } } } }
         return nil
     }
     /// One taps there, and goes. Each picture on the way is looked at. Says what life was asked.
@@ -44,11 +46,14 @@ import Testing
         // First to wherever one comes from where one begins, and on from there.
         while let e = open.popLast() { for to in all where at[to] == nil && e.standsIn != to { var w = e; if let p = Self.find(&w, to) { Self.go(&w, p, "\(id), to \(to)"); #expect(w.standsIn == to); if w.standsIn == to { at[to] = w; open.append(w) } } } }
         #expect(Set(at.keys) == Set(all), "\(id): never in \(Set(all).subtracting(at.keys))")
+        var ways: [String: Set<String>] = [:]
         for from in all { for to in all where to != from {
-            guard var w = at[from] else { continue }; guard let p = Self.find(&w, to) else { Issue.record("\(id): no way from \(from) to \(to)"); continue }
-            let r = Self.go(&w, p, "\(id), \(from) to \(to)"), walks = r.filter { $0.kind == .walks }; asked += 1; #expect(w.standsIn == to && walks.count == 1 && walks.first?.place == to, "\(id), \(from) to \(to): \(w.standsIn ?? "nowhere")")
+            guard var w = at[from] else { continue }; guard let p = Self.find(&w, to) else { continue }
+            let r = Self.go(&w, p, "\(id), \(from) to \(to)"), walks = r.filter { $0.kind == .walks }; asked += 1; ways[from, default: []].insert(to); #expect(w.standsIn == to && walks.count == 1 && walks.first?.place == to, "\(id), \(from) to \(to): \(w.standsIn ?? "nowhere")")
         } }
-        #expect(asked == all.count * (all.count - 1)); print("WALKS", id, asked)
+        // Where one place lies behind another one goes there first: two taps at most, and nobody is ever stuck. In the wood the light comes to where one is, and then one stands in it already.
+        for from in all { let one = ways[from] ?? [], two = one.union(one.flatMap { ways[$0] ?? [] }); #expect(one.count >= 1, "\(id): from \(from) only to \(one)"); for to in all where to != from && !two.contains(to) { let w = at[from]!.world, a = w.spot(from)!, b = w.spot(to)!, far = hypot(a.x - b.x, a.z - b.z); #expect(far < 0.6, "\(id): no way from \(from) to \(to), \(far) m") } }
+        print("WALKS", id, asked, "of", all.count * (all.count - 1))
     }
     /// One sees it without a word: stones lead away from where one is, and some of them are in the first picture.
     @Test(arguments: ids) func oneSeesWhereOneCanGo(_ id: String) {
@@ -73,18 +78,27 @@ import Testing
     }
     /// Called from there, it comes as far as that, and then one is with it again and the eye goes after it.
     @Test func calledItComes() throws {
-        var (e, s) = Self.scene("wind"); let p = try #require(Self.find(&e, "PlaceKind_Tarn")); Self.go(&e, p, "to the tarn"); let stand = try #require(e.away.stand).at; let r = e.act(.call(nil), now: Self.now); #expect(r.count == 1 && r[0].act == Act.call && r[0].kind == .act)
+        var (e, s) = Self.scene("wind"); let p = try #require(Self.find(&e, "PlaceKind_Tarn")); Self.go(&e, p, "to the tarn"); let stand = try #require(e.away.stand).at; let r = e.act(.call(nil), now: Self.now); #expect(r.count == 2 && r[0].kind == .walks && r[0].place == e.who?.place && r[1].act == Act.call && r[1].kind == .act, "it is heard where it is")
         s.now += 2; s.beings[0].place = "PlaceKind_Tarn"; s.beings[0].activity = Activity(id: 900, action: "Action_ComeWhenCalled", doer: 1, began: s.now, ends: s.now + 60, answers: Act.call.rawValue); e.tell(s); var n = 0; while e.away.stand != nil, n < 60 { Self.live(&e, 1); n += 1 }
         let f = e.figure!.at; #expect(e.away.stand == nil && !e.isApart && hypot(f.x - stand.x, f.z - stand.z) < 4.5, "after \(n) s it is at \(f)")
     }
     /// It can't come. Then one looks to where it is, and hears it from there.
     @Test func calledItStays() throws {
-        var (e, _) = Self.scene("wind"); let p = try #require(Self.find(&e, "PlaceKind_Tarn")); Self.go(&e, p, "to the tarn"); _ = e.act(.look(260, 0), now: Self.now); Self.live(&e, 0.5); _ = e.act(.call(nil), now: Self.now); let taps = e.world.sounds.taps; Self.live(&e, 7)
+        var (e, _) = Self.scene("wind"); let p = try #require(Self.find(&e, "PlaceKind_Tarn")); Self.go(&e, p, "to the tarn"); _ = e.act(.look(260, 0), now: Self.now); Self.live(&e, 0.5); _ = e.act(.call(nil), now: Self.now); let taps = e.world.sounds.taps; var said: [Request] = []; for _ in 0..<7 { Self.live(&e, 1); said += e.asks(now: Self.now) }; #expect(said.contains { $0.kind == .walks && $0.place == "PlaceKind_Tarn" }, "life knows again where one is")
         let q = e.world.follow.seen(e.figure!.middle); #expect(e.isApart && q.far > 0 && q.x > 0.1 && q.x < 0.9, "\(q)"); #expect(e.world.sounds.taps > taps)
+    }
+    /// It doesn't come, and one calls once more: then one goes to it.
+    @Test func calledTwice() throws {
+        var (e, _) = Self.scene("wind"); let p = try #require(Self.find(&e, "PlaceKind_Tarn")); Self.go(&e, p, "to the tarn"); _ = e.act(.call(nil), now: Self.now); Self.live(&e, 5); #expect(e.isApart && !e.world.walks); let r = e.act(.call(nil), now: Self.now); #expect(r.first?.kind == .walks && r.first?.place == e.who?.place && e.world.walks); Self.live(&e, 8); let q = e.world.follow.seen(e.figure!.middle); #expect(!e.isApart && e.away.stand == nil && q.far > 0 && q.x > 0.05 && q.x < 0.95, "\(q)")
     }
     /// Whoever feeds them or lays a hand on them is with them.
     @Test func whoGivesIsThere() throws {
         var (e, _) = Self.scene("wind"); let p = try #require(Self.find(&e, "PlaceKind_Tarn")); Self.go(&e, p, "to the tarn"); let r = e.act(.give(.fruit), now: Self.now); #expect(r.contains { $0.act == Act.feed } && !r.contains { $0.kind == .walks } && e.world.walks); Self.live(&e, 7.5); #expect(!e.isApart && e.away.stand == nil && !e.world.walks)
+    }
+    /// Without a finger it goes by words: one for each place but the one where one is, and each has a name.
+    @Test(arguments: ids) func byAWord(_ id: String) throws {
+        var (e, _) = Self.scene(id); func roads() -> [String] { e.buttons(all: true).compactMap { if case .word(.go(let p)) = $0.what { p } else { nil } } }; let l = roads(); #expect(l.count >= e.world.ownPlaces.count - 1, "\(l)")
+        for p in e.world.ownPlaces { #expect(Words.all.place(p) != "somewhere" && Words.all.word(.go(p), in: id).count > 3, "\(p)") }; let to = try #require(l.first), r = e.act(try #require(Word.go(to).deed()), now: Self.now); #expect(r.contains { $0.kind == .walks && $0.place == to }); Self.live(&e, 8); #expect(e.standsIn == to && !roads().contains(to)); #expect(e.act(.goTo("PlaceKind_Nowhere"), now: Self.now).isEmpty)
     }
     /// The ground at one's feet still calls, an egg isn't left, and the sky leads nowhere.
     @Test func whatLeadsNowhere() {

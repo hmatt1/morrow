@@ -65,7 +65,7 @@ private let bank = Bank(rate: 48000)!
     @Test(arguments: all) func theGround(_ id: String) throws {
         var p = Play(id, "evening"); let own = Tone(Turf.of(id).kind, in: id); _ = p.heard(); var n = 0
         for i in 0..<60 where n < 103 { let x = 0.08 + 0.12 * Double(i * 3 % 8), y = 0.88 - 0.05 * Double(i / 8); guard case .ground = p.s.under(x, y) else { continue }; p.felt = []; let taps = p.s.world.sounds.taps; p.tap(x, y); p.run(0.5); let h = p.heard().filter { ![.foot, .country].contains($0.way.seat) && ![.splash, .strokeFur, .strokeSkin, .strokeFeather, .strokePlate].contains($0) }; guard p.s.world.sounds.taps == taps + 1 else { #expect(h.isEmpty, "\(h)"); continue }; n += 1
-            let is_ = Tone(Turf.Kind(rawValue: p.s.world.sounds.struck)!, in: id, upright: p.s.world.sounds.upright); #expect(h == [is_] || id == "canyon" && h == [is_, is_], "\(id): \(h)"); #expect(p.felt.filter { if case .met = $0 { true } else { false } }.count == (is_.way.feel == nil ? 0 : 1), "\(p.felt)"); if is_ == own { n += 100 } }
+            let o = p.s.world.sounds, is_ = o.matter.flatMap { Tone(matter: $0, name: o.name, size: o.size, night: o.night) } ?? Tone(Turf.Kind(rawValue: o.struck)!, in: id, upright: o.upright); #expect(h == [is_] || id == "canyon" && h == [is_, is_], "\(id): \(h)"); #expect(p.felt.filter { if case .met = $0 { true } else { false } }.count == (is_.way.feel == nil ? 0 : 1), "\(p.felt)"); if is_ == own { n += 100 } }
         #expect(n > (id == "rain" ? 2 : 100), "\(id): nobody has touched \(own) \(n)")
     }
     /// Twelve taps: each its own, in order; from the third on something falls down; with the eighth somebody looks out; and then all of it breaks, once. Quick or slow.
@@ -112,7 +112,7 @@ private let bank = Bank(rate: 48000)!
     }
     /// Every material that a finger can find has a sound, each its own.
     @Test func materials() {
-        let l = [("wood", 3.0), ("wood", 0.2), ("stone", 2), ("stone", 0.1), ("leaf", 0.2), ("leaf", 3), ("flower", 1), ("reed", 1), ("mushroom", 1), ("shell", 1), ("ice", 1), ("ember", 1), ("steam", 1), ("bone", 1), ("water", 1), ("cloud", 1), ("star", 1), ("disc", 1), ("snow", 1), ("sand", 1), ("earth", 1), ("beast", 1)].map { Tone(matter: $0.0, size: $0.1) }; #expect(!l.contains(nil) && Set(l).count == l.count && Tone(matter: "hill") == nil && Tone(matter: "disc", night: true) == .moon)
+        for m in Matter.allCases { #expect((Tone(matter: m.rawValue) == nil) == (m == .hill), "\(m)") }; let l = [("wood", 3.0), ("wood", 0.2), ("stone", 2), ("stone", 0.1), ("leaf", 0.2), ("leaf", 3), ("flower", 1), ("reed", 1), ("mushroom", 1), ("shell", 1), ("ice", 1), ("ember", 1), ("steam", 1), ("bone", 1), ("water", 1), ("cloud", 1), ("star", 1), ("disc", 1), ("snow", 1), ("sand", 1), ("earth", 1), ("beast", 1)].map { Tone(matter: $0.0, size: $0.1) }; #expect(!l.contains(nil) && Set(l).count == l.count && Tone(matter: "hill") == nil && Tone(matter: "disc", night: true) == .moon)
     }
     /// A hand that strokes is heard as it sets out and as it turns round, and not while it rests.
     @Test func aHandOverThem() {

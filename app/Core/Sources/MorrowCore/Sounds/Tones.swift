@@ -143,7 +143,7 @@ enum Tone: Int, CaseIterable, Sendable {
     init(_ k: Turf.Kind, in country: String, upright: Bool = false) {
         self = switch k { case .grass: .grass; case .moss: .moss; case .snow: upright ? .trunk : .snow; case .sand: .sand; case .stone: .stone; case .ember: .ember; case .water: .water; case .puff: .seed; case .rock: .boulder; case .leaf: .leaf; case .light: country == "snow" ? .aurora : .star; case .cloud: .cloud; case .bone: .rib }
     }
-    /// By what something is made of, as whoever finds it under a finger calls that (`Matter`); name: the function that colors it; size: about how large all of it is, in metres. Nil: it is for the eyes only.
+    /// By what something is made of (`Matter`, Kit/Asked.swift); name: the function that colors it; size: about how large all of it is, in metres. Nil: it is for the eyes only.
     init?(matter: String, name: String = "", size: Double = 1, night: Bool = false) {
         switch matter {
         case "wood": self = size > 0.8 ? .trunk : .branch
@@ -181,6 +181,8 @@ public struct Own: Sendable, Equatable {
     public var note = 1.0, force = 1.0
     /// A finger: how often it has come down and on what the last time, and on what it is now (`Turf.Kind`). upright: the last time it was something that stands there.
     public var taps = 0, struck = 0, soil = 0, upright = false
+    /// What it is made of (`Matter`), the function that colors it, and about how large it is, if that was asked. Nil: a wall, the ground, or what only this country has.
+    public var matter: String?, name = "", size = 1.0, night = false
     public init(much: Double = 0, level: Double = 0.5, count: Int = 0, who: Int = 0) { self.much = much; self.level = level; self.count = count; self.who = who }
 }
 /// Scenery that has something to be heard. Whoever doesn't say so has nothing but what a finger does there.

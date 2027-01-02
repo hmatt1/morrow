@@ -17,6 +17,12 @@ struct Away: Sendable {
     var stand: Stand?
     /// When they were called from here, as long as nobody knows what came of it.
     var called: Double?
+    /// Since when somebody near by is out of the picture; and whether a finger has turned the view here, for then it stays as that wants it.
+    var missed: Double?, turned = false
+    /// When nothing had come of a call from here.
+    var vain = -99.0
+    /// Where life is to be told that one is, if nothing comes of a call; and that it has to be told now.
+    var tells: String?, again: String?
     /// So near to each other nobody is alone.
     static let apart = 3.5
 }
@@ -65,7 +71,7 @@ func short(_ a: Double) -> Double { atan2(sin(a), cos(a)) }
 
 extension World {
     /// The country's own places, by their names in the ontology, always in the same order.
-    var ownPlaces: [String] { (Nature.all.homes[place.country.id].map { Array($0.places.keys) } ?? Array(place.spots.keys)).sorted().filter { spot($0) != nil } }
+    public var ownPlaces: [String] { (Nature.all.homes[place.country.id].map { Array($0.places.keys) } ?? Array(place.spots.keys)).sorted().filter { spot($0) != nil } }
     private func off(_ name: String, _ x: Double, _ z: Double) -> Double { spot(name).map { hypot($0.x - x, $0.z - z) } ?? .infinity }
     /// The one of them that lies nearest to there, if that is near enough.
     func nearest(_ x: Double, _ z: Double, within r: Double = .infinity) -> String? { ownPlaces.min { off($0, x, z) < off($1, x, z) }.flatMap { off($0, x, z) < r ? $0 : nil } }
@@ -75,8 +81,8 @@ extension World {
     func floor(_ x: Double, _ z: Double) -> Double { max(place.land.y(x, z), water(x, z) ?? -.infinity) }
 
     /// To which other place whatever a finger is on belongs, 0 to 1 from the picture's left and its top: to the one it stands at, or, in the distance, to the one that lies
-    /// before it or behind it. here: what one looks at now, and in which of them that is. Nil: to none, or to what one could reach from here.
-    func meant(_ p: (x: Double, y: Double), from here: V3, in stands: String?) -> String? {
+    /// before it or behind it. here: what one looks at now, and in which of them that is. alone: nobody is there who could be called, so the land leads to whichever place is near. Nil: to none, or to what one could reach from here.
+    func meant(_ p: (x: Double, y: Double), from here: V3, in stands: String?, alone: Bool = false) -> String? {
         let o = follow.eye.at; guard let t = met(p) else { return nil }; let flat = V3(t.x - o.x, 0, t.z - o.z), far = length(flat); guard far > 0.3 else { return nil }
         let w = flat / far, near = hypot(t.x - here.x, t.z - here.z), us = (here.x - o.x) * w.x + (here.z - o.z) * w.z; var best: String?, least = Double.infinity
         for n in ownPlaces where n != stands {
@@ -85,6 +91,7 @@ extension World {
             if at < min(apart * 0.5, 1.6) { cost = at * 0.3 } else if near > 2.4, along > 1, along > us - 0.5 {
                 let q = aside + (far < along ? 0.5 * (along - far) : 0.04 * (far - along)); if q < 0.9 + 0.1 * along { cost = 0.5 + q }
             }
+            if alone, near > 1.2, at < 4 { cost = min(cost, 3 + at) }
             if cost < least { least = cost; best = n }
         }
         return best
@@ -116,8 +123,9 @@ extension World {
         return l.map { let q = free($0.x, $0.z, wide); return V3(q.x, 0, q.z) }
     }
     /// From which side one looks there as one arrives: as one always does, if that is about how one comes; else as one comes, so that nobody is turned round. Not from behind a rock.
-    func arrives(_ p: V3, _ usual: Double, far: Double) -> Double {
-        let e = follow.eye, y = floor(p.x, p.z) + 0.5, came = far > 2.5 ? atan2(e.at.x - p.x, e.at.z - p.z) : atan2(e.back.x, e.back.z), want = far > 2.5 && abs(short(usual - came)) < 1.1 ? usual : came
+    /// sees: from there one would see whoever is near by, and that goes first.
+    func arrives(_ p: V3, _ usual: Double, far: Double, sees: Double? = nil) -> Double {
+        let e = follow.eye, y = floor(p.x, p.z) + 0.5, came = far > 2.5 ? atan2(e.at.x - p.x, e.at.z - p.z) : atan2(e.back.x, e.back.z), want = sees ?? (far > 2.5 && abs(short(usual - came)) < 1.1 ? usual : came)
         func clear(_ a: Double) -> Bool { let q = V3(p.x + sin(a) * 5.2, y + 0.9, p.z + cos(a) * 5.2); return place.land.y(q.x, q.z) < q.y + 1.5 && place.hides(q, [V3(p.x, y, p.z)]) == 0 }
         for i in 0...8 { for s in [1.0, -1] { let a = want + 0.35 * Double(i) * s; if clear(a) { return a } } }; return want
     }
@@ -141,6 +149,8 @@ struct Treads: Sendable {
     static let tone: [String: (set: Int, pair: Int)] = ["wind": (5, 0), "tide": (0, 0), "marsh": (2, 2), "canyon": (5, 0), "snow": (2, 0), "wood": (2, 2), "heath": (2, 2), "rain": (2, 2), "bones": (2, 1), "high": (5, 1)]
 
     init() {}
+    /// Nobody lays a blanket on a stone: those under it are taken away.
+    mutating func clear(_ x: Double, _ z: Double, _ r: Double) { for i in under.indices.reversed() where hypot(under[i].x - x, under[i].y - z) < r + under[i].z { under.remove(at: i); rows.removeSubrange((i * 4)..<(i * 4 + 4)) } }
     /// lies: how high a stone lies there. Nil: one wouldn't put any there.
     init(_ paths: [[V3]], _ id: String, lies: (Double, Double) -> Double?) {
         let t = Self.tone[id] ?? (5, 0), tone = Float(Double(t.set * There.tones + t.pair) / Double(There.tones)); var r = Chance(53)

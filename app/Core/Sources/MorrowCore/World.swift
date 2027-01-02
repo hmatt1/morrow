@@ -71,6 +71,8 @@ public struct World: Sendable {
     private var lifts = 0.0
     /// What was tapped last that isn't the land, and what comes of that by what it is made of (Kit/Asked.swift, Kit/Answers.swift).
     @Boxed private(set) var lastAsked: Asked? = nil
+    /// The how manieth touch that was, so that nobody hears it at another one.
+    private var askedAt = -1
     @Boxed private(set) var answers = Answers()
     @Boxed private var stands: Stands
     /// Whether the last thing that was tapped answered in a way of its own, and not by its material. And for how long Wind country's birds are still startled.
@@ -133,6 +135,8 @@ public struct World: Sendable {
     var walks: Bool { trip != nil }
     /// The stones there are, for tests.
     var stones: Treads { there.treads }
+    /// No stone lies there.
+    mutating func clears(_ p: V3, _ r: Double) { there.treads.clear(p.x, p.z, r) }
     /// The eye goes on for a moment, and what grows there is pressed down by whoever walks.
     private mutating func goes(_ dt: Double) {
         guard var w = trip else { return }; let s = setting?.scenery, l = place.land, flat = place.water
@@ -182,7 +186,7 @@ public struct World: Sendable {
         let wall = setting?.scenery.wall(o, d, land).map { length($0.at - o) }, until = min(g.map { length($0 - o) + 0.05 } ?? .infinity, wall.map { $0 - max(0.6, $0 * 0.05) } ?? .infinity)
         func far(_ q: V3, _ size: Double) -> Double? { let f = -dot(q - o, e.back); guard f > 0.4, f < until + size else { return nil }; return near(q, p) < max(24, size * 0.5 / (f * e.half * 2) * 1000) ? f : nil }
         var best = there.touched(far); func take(_ q: Asked?) { if let q, q.far < best?.far ?? .infinity { best = q } }
-        for m in setting?.scenery.moving(a) ?? [] { if let f = far(m.at, m.size) { take(Asked(matter: m.matter, name: m.name, at: m.at, far: f, size: m.size, which: m.which)) } }
+        for m in setting?.scenery.moving(a) ?? [] { if let f = far(m.at, m.size), m.matter != .steam || f > 2.5 + m.size /* who stands in steam looks through it */ { take(Asked(matter: m.matter, name: m.name, at: m.at, far: f, size: m.size, which: m.which)) } }
         if setting == nil, let air { // three rows each, and the first says where
             let l = air.drawnBirds(hour); for i in stride(from: 0, to: l.count - 2, by: 3) where l[i].w > 0 { let at = V3(Double(l[i].x), Double(l[i].y), Double(l[i].z)); if let f = far(at, 0.6) { take(Asked(matter: .beast, name: "birds", at: at, far: f, size: 0.6, which: i / 3)) } }
         }
@@ -208,7 +212,7 @@ public struct World: Sendable {
     private mutating func ask(_ a: Around) {
         guard let b = began, knocked == nil, let q = asked(at: b, a) else { return }; lastAsked = q; let wide = clamp(0.1 * follow.eye.half * q.far, 0.15, 60), eye = follow.eye.at
         if let r = q.root { rests = Finger.On(at: r, wet: false, wide: min(wide, 0.85)); finger.notice(q.at) } else { began = nil; knocked = Self.stood; finger.strike(q.at, q.matter.sounds, wide: wide, force: 0.7) }
-        if let id = q.id { there.leap(at: id) }; if q.name == "birds" { scattered = 1.6 }; marvelled = q.name == "birds" || setting?.scenery.marvel(q, a) == true
+        askedAt = finger.taps + (q.root == nil ? 0 : 1); if let id = q.id { there.leap(at: id) }; if q.name == "birds" { scattered = 1.6 }; marvelled = q.name == "birds" || setting?.scenery.marvel(q, a) == true
         if setting == nil, !marvelled { let here = place, l = windTaps.marvel(q, here); for t in l { give(t) }; marvelled = !l.isEmpty }
         if ["flock", "birds", "crab", "frog", "fish"].contains(q.name) || q.id != nil && q.matter == .beast { comes(.flees, at: q.at) } else if !["sky", "land", "moon"].contains(q.name) { comes(.sounds, at: q.at) }
         if !marvelled { let c = answers.answer(q, wide: wide, eye: eye, country: place.country.id, ground: q.far < 40 && setting?.void?(q.at.x, q.at.z) != true); if q.name != "sky", q.name != "land" { comes(c, at: q.at) } }
@@ -217,7 +221,7 @@ public struct World: Sendable {
     /// What a country has thrown up by itself.
     private mutating func throwUp() { for t in setting?.scenery.thrown() ?? [] { give(t) } }
     private mutating func give(_ t: Thrown) {
-        if lastAsked?.name != "sky" { comes(Answers.came(t.parts), at: t.at) }
+        if let q = lastAsked, q.name != "sky" { comes(Answers.came(t.parts), at: length(q.at - follow.eye.at) < Self.beyond ? t.at : q.at) } // what is far off stays far off, also if a leaf of it comes nearer
         let eye = follow.eye.at, far = length(t.at - eye), ground = far < 40 && setting?.void?(t.at.x, t.at.z) != true
         answers.give(t.parts, at: t.at, t.matter, wide: clamp(0.1 * follow.eye.half * far, 0.15, 60), eye: eye, country: place.country.id, ground: ground)
     }
@@ -278,7 +282,7 @@ public struct World: Sendable {
     /// As on any day: nothing has come, and there is no weather.
     mutating func plain() { there.clear(); finger = Finger(finger.soil); answers = Answers(); lastAsked = nil; pointed = nil; lifts = 0; began = nil; rests = nil; signs.never(); sign = nil }
     /// For a picture of another breadth.
-    mutating func fit(_ aspect: Double) { follow.fit(aspect) }
+    public mutating func fit(_ aspect: Double) { follow.fit(aspect) }
 
     public mutating func step(_ dt: Double, _ c: Cast) {
         cast = c; t += dt; hour += clamp(wantedHour - hour, -dt / 3, dt / 3); wind.hush = c.cradle?.held ?? 0; wind.step(dt)
@@ -313,7 +317,7 @@ public struct World: Sendable {
     }
     /// What goes on there that whoever lives there may notice: a line, somewhere to look, and an echo.
     var news: String? { setting?.scenery.news }
-    var sounds: Own { var o = (setting?.scenery as? any Sounding)?.sounds ?? Own(); there.weather.sound(&o); o.taps = finger.taps; o.struck = finger.struck.rawValue; o.note = finger.note; o.force = finger.force; o.soil = finger.on.rawValue; o.upright = finger.upright; return o }
+    var sounds: Own { var o = (setting?.scenery as? any Sounding)?.sounds ?? Own(); there.weather.sound(&o); o.taps = finger.taps; o.struck = finger.struck.rawValue; o.note = finger.note; o.force = finger.force; o.soil = finger.on.rawValue; o.upright = finger.upright; if let q = lastAsked, q.name != "own", finger.taps == askedAt { o.matter = q.matter.rawValue; o.name = q.name; o.size = q.size; o.night = hour > 0.5 }; return o }
     var sight: V3? { fingered ?? sign?.at ?? setting?.scenery.sight ?? there.sight }
     /// Where a finger is on the land, or was a moment ago.
     var fingered: V3? { finger.sight }

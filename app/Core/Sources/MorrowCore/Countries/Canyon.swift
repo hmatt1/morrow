@@ -98,11 +98,12 @@ struct Canyon: Scenery {
 
     /// Nothing but stone as far as one sees: whatever isn't ledge, river or sky is a wall, or the tower.
     func wall(_ o: V3, _ d: V3, _ land: Land) -> Upright? {
-        var t = 1.0; while t < 230 {
+        // An eye that has got into the stone sees out of it, and meets what comes after that.
+        var inside = true; var t = 1.0; while t < 230 {
             let q = o + d * t, l = Self.across(Self.left, q.z), e = Self.across(Self.edge, q.z); if q.y < Self.floor { return nil }
             if let s = stands, hypot(q.x - s.x, q.z - s.z) < 1.1, q.y < s.y + 1.5 { return Upright(at: q, kind: .rock) }
-            if q.y < 0, q.x > l, q.x < e, q.y > -0.6 { return nil }; if q.x < l || q.x > Self.across(Self.right, q.z) || q.x < e && q.y < 0 { return Upright(at: o + d * (t - 0.3), kind: .rock) }
-            t += max(0.25, t * 0.015)
+            if q.y < 0, q.x > l, q.x < e, q.y > -0.6 { return nil }; if q.x < l || q.x > Self.across(Self.right, q.z) || q.x < e && q.y < 0 { if inside { t += max(0.25, t * 0.015); continue }; return Upright(at: o + d * (t - 0.3), kind: .rock) }
+            inside = false; t += max(0.25, t * 0.015)
         }
         return nil
     }

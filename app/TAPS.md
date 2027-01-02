@@ -2,7 +2,7 @@
 
 Everything one sees answers a tap: small, quick, over in two or three seconds, and never the same way twice running. Nothing glows that didn't, and nothing is written. A drag turns the camera and nothing else.
 
-**State:** all of it is written but what is marked *later*, and nobody has built or seen any of it.
+**State:** all of it is there but what is marked *later*. It is built and tested, and a good part of it has been looked at in the PC's pictures: not yet moving, and not on a phone.
 
 ## How it hangs together
 
@@ -19,27 +19,27 @@ Who answers, in this order: somebody, an egg, the ball (`Encounter`); what the c
 
 ## By material
 
-| Material | One of these, by turns | Sound it asks for, and what it has until then |
+| Material | One of these, by turns | Its sound |
 | --- | --- | --- |
-| wood | three leaves and splinters; a cone that falls and jumps once; somebody flies up, with two leaves; somebody runs off below | `wood`: the knock |
-| stone | five chips and dust; somebody runs out from under it; a pebble comes off; dust, and somebody flies up | `stone`: stone |
-| leaf | five leaves; somebody flies up; dew; somebody runs off | `leaf`: grass |
-| flower | petals; pollen; somebody flies up, with two petals | `flower`: grass |
-| reed | fluff; somebody flies up; leaves and drops | `reed`: grass |
-| mushroom | spores; somebody runs out; crumbs and spores | `mushroom`: moss |
-| shell, ice | drops; chips; somebody runs off | `shell`, `ice`: stone |
-| ember | sparks that rise; smoke and sparks; sparks that fall | `ember`: embers |
-| steam | it parts; one large puff and two small; drops | `steam`: cloud |
-| bone | dust; somebody was in it; splinters; somebody flies up | `bone`: the rib |
-| water | rings, as before. Far below: drops, one large drop, mist | `water`: water |
-| cloud, and the sky by day | pieces come loose; two fly out of it; a few drops; one piece and one bird | `cloud`: cloud |
-| star, and the sky by night | one falls; four trickle down; three at once | `star`: light |
-| sun and moon | wisps before it; three birds cross it; one large bird | `disc`: light |
-| hill, and land too far to touch | five birds go up; dust; two birds | `hill`: moss |
-| small animals | they get away (`There.leap`), and leave dust | `beast`: grass |
+| wood | three leaves and splinters; a cone that falls and jumps once; somebody flies up, with two leaves; somebody runs off below | `wood` |
+| stone | five chips and dust; somebody runs out from under it; a pebble comes off; dust, and somebody flies up | `stone` |
+| leaf | five leaves; somebody flies up; dew; somebody runs off | `leaf` |
+| flower | petals; pollen; somebody flies up, with two petals | `flower` |
+| reed | fluff; somebody flies up; leaves and drops | `reed` |
+| mushroom | spores; somebody runs out; crumbs and spores | `mushroom` |
+| shell, ice | drops; chips; somebody runs off | `shell`, `ice` |
+| ember | sparks that rise; smoke and sparks; sparks that fall | `ember` |
+| steam | it parts; one large puff and two small; drops | `steam` |
+| bone | dust; somebody was in it; splinters; somebody flies up | `bone` |
+| water | rings, as before. Far below: drops, one large drop, mist | `water` |
+| cloud, and the sky by day | pieces come loose; two fly out of it; a few drops; one piece and one bird | `cloud` |
+| star, and the sky by night | one falls; four trickle down; three at once | `star` |
+| sun and moon | wisps before it; three birds cross it; one large bird | `disc` |
+| hill, and land too far to touch | five birds go up; dust; two birds | none |
+| small animals | they get away (`There.leap`), and leave dust | `beast` |
 | grass, moss, sand, snow, embers on the ground | as before (`Turf`) | as before |
 
-The name in the third column is `Matter.rawValue`. `World.lastAsked?.matter` has it for whoever plays the sounds.
+The name in the third column is `Matter.rawValue`. Each has recordings of its own (`Tone(matter:name:size:night:)` in Sounds/Tones.swift), and a hill far off is silent.
 
 **Life is told** whether something sounded, fell or fled (`World.came`, `Encounter.tells`; `Action_TouchSounds`, `Action_TouchFalls`, `Action_TouchFlees`): by what the answer does, and if it does several, by the last of the three. Once for many taps, and again only after ten seconds without one. Not for the sky, nor for what is farther off than 14 m, nor while a hand is busy with somebody. Ground and water aren't told of: whoever is there is called to them, as before. A stone or a tree near by is told of, and nobody is called there.
 

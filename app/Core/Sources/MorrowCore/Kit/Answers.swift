@@ -42,7 +42,7 @@ struct Answers: Sendable {
         case .wood: [
             [Part(.leaf, .flutters, 3, 0.055, .leaf, up: 0.7, wide: 0.35), Part(.chip, .falls, 3, 0.018)],
             [Part(.cone, .falls, 1, 0.05, up: 0.8, wide: 0.2), Part(.leaf, .flutters, 1, 0.045, .leaf, up: 0.8, wide: 0.2, late: 0.1)],
-            [Part(.wings, .flies, 1, 0.1, .beast, up: 0.25, late: 0.12), Part(.leaf, .flutters, 2, 0.05, .leaf, up: 0.5, wide: 0.3, late: 0.15)],
+            [Part(.leaf, .flutters, 2, 0.05, .leaf, up: 0.5, wide: 0.3), Part(.wings, .flies, 1, 0.1, .beast, up: 0.25, late: 0.08)],
             [Part(.runner, .runs, 1, 0.045, .beast, late: 0.15, foot: true), Part(.chip, .falls, 4, 0.016)],
         ]
         case .stone: [

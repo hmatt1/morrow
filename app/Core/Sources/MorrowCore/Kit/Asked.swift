@@ -68,7 +68,7 @@ enum Matter: String, Sendable, CaseIterable {
         }
     }
 
-    /// What it sounds like as long as it has no sound of its own: the nearest of those there are (Sounds/Fingers.swift).
+    /// The nearest of what a ground can be. What it sounds like its name says (`Tone.init(matter:)`).
     var sounds: Turf.Kind {
         switch self {
         case .wood: .rock
@@ -199,9 +199,10 @@ struct Stands: Sendable {
                 let x = (Double(k.x) + 0.5) * g.square - o.x, z = (Double(k.y) + 0.5) * g.square - o.z, off = (x * x + z * z).squareRoot() - g.square * 0.35
                 guard let lod = g.lods.firstIndex(where: { off < $0.to }) else { continue }
                 for w in g.plant(Growth.Key(lod: lod, i: k.x, j: k.y)) {
-                    let rx = Double(w.x), rz = Double(w.y), size = Double(w.w), along = ((rx - o.x) * d.x + (rz - o.z) * d.z) / flat; guard along > 0.5, along < ends, along < best?.far ?? .infinity else { continue }
+                    let rx = Double(w.x), rz = Double(w.y), size = Double(w.w), along = ((rx - o.x) * d.x + (rz - o.z) * d.z) / flat; guard along > 1.6 /* what is right before the eye one looks past */, along < ends, along < best?.far ?? .infinity else { continue }
                     let at = o + d * along, foot = land.y(rx, rz), high = reach[lod].high * size, up = at.y - foot
-                    guard up > -0.03, up < high + 0.01 * along, hypot(at.x - rx, at.z - rz) < reach[lod].wide * size * 0.6 + 0.006 * along else { continue }
+                    // A large one is mostly air between its leaves: a finger has to be near its middle. And whoever stands in one looks through it.
+                    let wide = reach[lod].wide * size; guard up > -0.03, up < high + 0.01 * along, hypot(at.x - rx, at.z - rz) < min(wide * 0.6, 0.3, 0.045 * along) + 0.006 * along, hypot(rx - o.x, rz - o.z) > min(wide, 1.2) else { continue }
                     best = Asked(matter: p.matter, name: p.name, at: V3(rx, foot + clamp(up, high * 0.4, high), rz), far: along, size: high, root: V3(rx, foot, rz))
                 }
             }

@@ -38,6 +38,8 @@ public enum Deed: Sendable, Equatable {
     case rollBall
     /// The blanket comes off whoever has it on, by a word. A finger pulls it off.
     case unwrap
+    /// One goes to another place of the country, by a word. A finger taps what stands there.
+    case goTo(String)
     /// The country's own word. With the way it goes, if somebody says one.
     case happen(Double?)
     /// One of the country's own things was touched: a flower, a stone (`Scenery.under`).
@@ -49,7 +51,7 @@ public enum Deed: Sendable, Equatable {
     public enum Kind: CaseIterable, Sendable { case look, nearer, call, touch, letGo, raiseHand, praise, give, ball, happen, knock, part }
     public var kind: Kind {
         switch self {
-        case .look: .look
+        case .look, .goTo: .look
         case .nearer: .nearer
         case .call: .call
         case .touch, .stroke, .tap: .touch
@@ -144,6 +146,8 @@ public enum Word: Hashable, Sendable {
     case call, touch, letGo, hand, praise, give, unwrap, back, country, gift(Gift), left, right, nearer, farther
     /// For an egg, for somebody new, and for a goodbye.
     case knock, nameIt, days, leave
+    /// To one of the country's places, by its name in the ontology.
+    case go(String)
 
     public func deed(points: Double = 90) -> Deed? {
         switch self {
@@ -157,6 +161,7 @@ public enum Word: Hashable, Sendable {
         case .country: .happen(nil)
         case .gift(let g): .give(g)
         case .unwrap: .unwrap
+        case .go(let p): .goTo(p)
         case .left: .look(points, 0)
         case .right: .look(-points, 0)
         case .nearer: .nearer(0.85)

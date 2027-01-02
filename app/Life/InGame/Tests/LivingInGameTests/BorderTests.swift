@@ -215,6 +215,20 @@ private func begun(_ name: String = "gentle") throws -> Lived {
     #expect(l.seen.beings[0].wrapped.isEmpty && l.seen.things.first { $0.id == wool }?.heldBy == nil && l.seen.beings[0].id == pet); #expect(asked.allSatisfy { l.seen.applied.contains($0.id) || $0.at < l.seen.now - 60 }, "life has taken all of it")
 }
 
+/// Whoever plays walks away by themselves, in every place of Wind country, with somebody who really lives: nobody is moved by it. One is never lost: either it is in the picture, or one stands in a place and can call. Called, it comes, or whoever calls once more goes to it: nobody is ever stuck.
+@Test func oneGoesAndCalls() throws {
+    var came = 0, called = 0, lost = 0, lines: [String] = []
+    for (i, hour) in [1800, 9000, 20000, 40000, 52000, 61000, 70500, 90000, 101000, 130000, 147000, 161000].enumerated() {
+        var l = try begun(); l.live(until: now + Second(hour)); var s = Encounter(World(Place.make("wind")), l.seen), t = 0.0, asked: [Request] = []; s.grow(by: l)
+        func ask(_ r: [Request]) { asked += r; for r in r { l.ask(r) } }
+        func run(_ seconds: Double) { for _ in 0..<Int(seconds * 30) { let was = Int(t); ask(s.asks(now: l.seen.now)); s.step(1 / 30); t += 1 / 30; if Int(t) != was { l.live(until: l.seen.now + 1); s.tell(l.seen); if !s.isApart, !s.walksNow, let f = s.figure, f.out { let q = s.seen(f.head); if q.x < -0.1 || q.x > 1.1 || q.y > 1.1 { lost += 1 } } } } }
+        run(5); let before = l.seen.beings[0].activity?.action ?? "-", places = ["PlaceKind_Tarn", "PlaceKind_Thicket", "PlaceKind_Den", "PlaceKind_Clearing"], to = places[i % 4]; let go = s.act(.goTo(to), now: l.seen.now); if go.isEmpty { lines.append("is in \(to) already"); continue }; ask(go); run(9); #expect(go.allSatisfy { $0.kind == .walks }); let apart = s.isApart; run(20)
+        if s.isApart { called += 1; var after = 0.0, calls = 0; while s.isApart, calls < 3 { ask(s.act(.call(nil), now: l.seen.now)); calls += 1; let from = after; while s.isApart, after - from < 30 { run(1); after += 1 } }; if !s.isApart { came += 1 }; lines.append("to \(to.dropFirst(10)), it did \(before.dropFirst(7)), \(s.isApart ? "didn't come, and does \(l.seen.beings[0].activity?.action.dropFirst(7) ?? "-")" : "came after \(Int(after)) s and \(calls) calls")"); run(60); lines.append("  a minute later \(s.isApart ? "apart" : "together"), \(l.seen.beings[0].activity?.action ?? "-")") } else { lines.append("to \(to): together by itself (apart at first: \(apart))") }
+        #expect(asked.allSatisfy { l.seen.applied.contains($0.id) || $0.at < l.seen.now - 60 })
+    }
+    print("-- one goes and calls: " + lines.joined(separator: "; ") + ". Came \(came) of \(called) times. Out of the picture for \(lost) s"); #expect(lost <= 6 && came == called, "\(came) of \(called), \(lost) s")
+}
+
 /// How long a touch waits for an answer, by the clock. A finger comes at any moment of a second. What was asked for is lived at once if the app lives the second
 /// it is in, and no later one sees another life by it: each request keeps its second.
 @Test func aTouchIsAnsweredAtOnce() throws {

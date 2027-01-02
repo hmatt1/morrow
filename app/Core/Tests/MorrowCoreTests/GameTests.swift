@@ -175,7 +175,7 @@ private func acts(_ r: [Request]) -> [Act] { r.compactMap { $0.kind == .act ? $0
     }
     @Test func fingersFindIt() {
         let s = scene(), q = s.world.follow.seen(s.figure!.middle)
-        #expect(s.under(q.x, q.y) == .somebody); #expect(s.under(0.5, 0.02) == .sky); guard case .ground(let g) = s.under(0.5, 0.95) else { Issue.record("no ground"); return }; #expect(abs(g.x) < 6)
+        #expect(s.under(q.x, q.y) == .somebody); #expect(s.under(0.5, 0.02) == .own(World.over)); guard case .ground(let g) = s.under(0.5, 0.95) else { Issue.record("no ground"); return }; #expect(abs(g.x) < 6)
     }
     @Test func helpComesFirst() {
         var l = StandIn(now: now).seen; l.beings[0].signs = ["WarningSign_Listless", "WarningSign_Sneezing"]; l.beings[0].states["State_Hunger"] = 0.8; let s = Encounter(World(wind), l)

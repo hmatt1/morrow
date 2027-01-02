@@ -101,7 +101,7 @@ func four(_ v: [F4]) -> [Float] { v.flatMap { [$0.x, $0.y, $0.z, $0.w] } }
     }
 }
 
-@Suite struct Moving {
+@Suite struct MovingAbout {
     @Test func windAndGust() {
         var w = Wind(wind.country.wind), l: [Double] = []
         for i in 0..<600 {

@@ -163,8 +163,6 @@ extension Place {
     private static let firs: [(x: Double, z: Double, tall: Double, load: Double, bow: Double)] = [(1.75, -4.1, 1.5, 1, -1), (-2.1, -6.6, 2.7, 0.55, 0), (3.3, -6.6, 3.5, 0.5, 0), (4.5, -5.5, 2.5, 0.8, 0), (5.4, -7.6, 4.3, 0.4, 0), (-2.9, -4.7, 2, 1, 1), (-4.4, -7.6, 4.1, 0.5, 0), (-5.6, -6.2, 3.3, 0.7, 0), (-3.9, -9.6, 2.9, 1, -1),
         (-4, -12.6, 4.6, 0.4, 0), (-5.4, -12, 3.7, 0.6, 0), (5.6, -12.4, 2.9, 1, -1), (6.4, -14, 5, 0.4, 0), (-7.6, -3.6, 4, 0.6, 0), (8, -3, 3.4, 0.5, 0)]
     /// Water that hasn't frozen.
-    /// How far beside the river that is, and less than 0 on its ice: where its middle is for each z, and half its width. The same in Snow.metal.
-    static func river(_ x: Double, _ z: Double) -> Double { abs(x - (0.5 + 2.3 * cos(z * 0.21 - 0.1) * exp(-max(0, -z - 14) * 0.02))) - (1.15 + 0.3 * sin(z * 0.5) + max(0, -z - 6) * 0.03) }
     static let iceHole = (x: 2.5, z: 1.0)
 
     static func snow(_ c: Country) -> Place {

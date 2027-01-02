@@ -60,7 +60,7 @@ extension World {
     func sole(_ p: V3) -> Tone {
         let y = place.land.y(p.x, p.z), id = place.country.id, s = theScenery; if let w = water(p.x, p.z) ?? there.dwelling.water(p.x, p.z), w > y + 0.02 { return .stepWater }
         func near(_ a: V3, _ b: V3) -> Double { let d = V3(b.x - a.x, 0, b.z - a.z), q = V3(p.x - a.x, 0, p.z - a.z), l = dot(d, d); return length(q - d * (l > 1e-9 ? clamp(dot(q, d) / l) : 0)) }
-        if id == "snow" { return Place.river(p.x, p.z) < 0 ? .stepIce : .stepSnow }; if there.weather.white > 0.35 { return .stepSnow }
+        if id == "snow" { return Snow.bank(p.x, p.z) < 0 ? .stepIce : .stepSnow }; if there.weather.white > 0.35 { return .stepSnow }
         switch id {
         case "marsh": return .stepMoss
         case "wood": if Place.roots.contains(where: { r in zip(r.at, r.at.dropFirst()).contains { near($0, $1) < mix(r.from, r.to, 0.5) * 0.9 } }) { return .stepWood }; if let b = (s as? Wood)?.shafts.first, hypot(p.x - b.x, p.z - b.z) < b.r + 0.6 { return .stepMoss }; return .stepLeaf

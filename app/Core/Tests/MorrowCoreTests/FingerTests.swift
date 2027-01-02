@@ -31,7 +31,7 @@ extension Encounter {
     /// Rings from the finger.
     @Test(arguments: ids) func waterAnswers(_ id: String) throws {
         var e = Self.scene(id, "PlaceKind_StreamBank"); let before = e.picture(0.46); func wet(_ x: Double, _ y: Double) -> Bool { guard Self.ground(e, x, y) else { return false }; var w = e; w.taps((x, y)); w.step(1 / 60); return w.world.sounds.soil == Turf.Kind.water.rawValue }
-        let p = try #require(Self.find(e, wet), "no water in the picture"); e.taps(p); e.step(1 / 60); e.step(1 / 60); let after = e.picture(0.46)
+        var q = Self.find(e, wet); for _ in 0..<12 where q == nil { _ = e.act(.look(84, 0), now: Self.now); for _ in 0..<10 { e.step(1 / 30) }; _ = e.picture(0.46); q = Self.find(e, wet) } /* in the wood ferns may stand before it, and then one looks from somewhere else */; let p = try #require(q, "no water in the picture"); e.taps(p); e.step(1 / 60); e.step(1 / 60); let after = e.picture(0.46)
         func rings(_ q: Picture) -> [F4] { [q.frame.ring.0, q.frame.ring.1, q.frame.ring.2, q.frame.ring.3, q.frame.ring.4, q.frame.ring.5, q.frame.ring.6, q.frame.ring.7, q.frame.ring.8, q.frame.ring.9] + (q.setting?.told ?? []) + q.guests!.lists.joined() }
         let at = e.world.fingered!; #expect(rings(after).contains { abs(Double($0.x) - at.x) < 0.02 && (abs(Double($0.y) - at.z) < 0.02 || abs(Double($0.z) - at.z) < 0.02) && $0 != .zero }, "\(at)"); #expect(before.guests!.lists.suffix(2).joined().isEmpty && !after.guests!.lists.suffix(2).joined().isEmpty)
     }
