@@ -87,7 +87,13 @@ public struct Kin: Codable, Sendable, Equatable, Identifiable {
 }
 extension Seen {
     /// What there is to see of it in one country. Where somebody lives the family says; home is where everybody else does.
-    public func there(_ country: String, home: String = "wind") -> Seen { var s = self; s.beings = beings.filter { b in (family.first { $0.id == b.id }?.country ?? home) == country }; return s }
+    /// Things lie where they lay, and aren't seen from another country; what one has in one's own hand is where one is.
+    public func there(_ country: String, home: String = "wind") -> Seen {
+        var s = self; s.beings = beings.filter { b in (family.first { $0.id == b.id }?.country ?? home) == country }
+        // Whoever stands in for life knows only the places of Wind country, by whose names every country has its own (`Place.spots`). Then all of it is here.
+        if s.beings.contains(where: { b in Ring.country(of: b.place).map { $0 != country } ?? false }) { return s }
+        s.things = things.filter { t in t.heldBy == Self.caretaker || Ring.country(of: t.place).map { $0 == country } ?? true }; return s
+    }
     /// The country to look into: the one where somebody was last, as long as anybody is there of whom one hasn't taken leave. Else where the first of the
     /// others is, such as the next egg.
     public func goesOn(in last: String, parted: [EntityID]) -> String {
@@ -226,7 +232,8 @@ public struct Request: Codable, Sendable, Equatable, Identifiable {
     public static func name(_ n: String, for other: EntityID, at: Second) -> Request {
         Request(id: Ticket(), at: at, kind: .name, act: nil, other: other, thing: nil, which: nil, howWell: nil, name: n, spot: nil, illness: nil, since: nil)
     }
-    public static func comes(at: Second) -> Request { bare(.comes, nil, at) }
+    /// place: where they are, if that isn't where one comes into the country in which somebody lives.
+    public static func comes(at: Second, in place: String? = nil) -> Request { var r = bare(.comes, nil, at); r.place = place; return r }
     public static func goes(at: Second) -> Request { bare(.goes, nil, at) }
     public static func finds(at: Second) -> Request { bare(.finds, nil, at) }
     /// Into the hand: `Seen.caretaker` has it then, and nobody else can use it. from: whoever has it, or on whom it lies. Whoever was busy with it stops. It is laid
@@ -237,7 +244,8 @@ public struct Request: Codable, Sendable, Equatable, Identifiable {
     /// Into somebody's arms. That is only holding: a blanket warms them little that way, and nobody eats because of it. For that there are `wrapUp` and `feed`.
     public static func gives(_ thing: EntityID, to other: EntityID, at: Second, spot: Spot? = nil) -> Request { moved(.gives, thing, other, nil, at, spot) }
     /// place: the kind of place where they are from now on, in the country they are in.
-    public static func walks(to place: String, at: Second, spot: Spot? = nil) -> Request { Request(id: Ticket(), at: at, kind: .walks, act: nil, other: nil, thing: nil, which: nil, howWell: nil, name: nil, spot: spot, illness: nil, since: nil, place: place) }
+    /// It may be in another country, and that is there from then on. other: whom they were with until now, and who may come along.
+    public static func walks(to place: String, with other: EntityID? = nil, at: Second, spot: Spot? = nil) -> Request { Request(id: Ticket(), at: at, kind: .walks, act: nil, other: other, thing: nil, which: nil, howWell: nil, name: nil, spot: spot, illness: nil, since: nil, place: place) }
     private static func moved(_ k: Kind, _ thing: EntityID, _ other: EntityID?, _ place: String?, _ at: Second, _ spot: Spot?) -> Request {
         Request(id: Ticket(), at: at, kind: k, act: nil, other: other, thing: nil, which: thing, howWell: nil, name: nil, spot: spot, illness: nil, since: nil, place: place)
     }

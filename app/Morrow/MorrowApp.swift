@@ -78,7 +78,7 @@ struct Play: View {
                 .onChange(of: [reach, high, game.naming ? 1 : 0], initial: true) { _, _ in game.wordsReach = min(0.6, game.naming ? (space.safeAreaInsets.top + 190 + Self.raised) / high : reach / high) }
             }.ignoresSafeArea(.keyboard)
             if game.naming { Naming(game: game, ink: ink, above: $aboveName).transition(.opacity) }
-            if game.leaving { Color(game.soil.earth).ignoresSafeArea().transition(.opacity).accessibilityHidden(true) }
+            if game.leaving { ink.halo.ignoresSafeArea().transition(.opacity).accessibilityHidden(true) }
         }
         .animation(.easeInOut(duration: 0.4), value: game.leaving)
         .animation(.easeInOut(duration: 0.35), value: game.naming)
