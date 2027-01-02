@@ -224,7 +224,7 @@ public struct World: Sendable {
     }
     /// What goes on there that whoever lives there may notice: a line, somewhere to look, and an echo.
     var news: String? { setting?.scenery.news }
-    var sounds: Own { var o = (setting?.scenery as? any Sounding)?.sounds ?? Own(); there.weather.sound(&o); o.taps = finger.taps; o.struck = finger.struck.rawValue; o.note = finger.note; o.force = finger.force; o.soil = finger.on.rawValue; o.brush = finger.brush; return o }
+    var sounds: Own { var o = (setting?.scenery as? any Sounding)?.sounds ?? Own(); there.weather.sound(&o); o.taps = finger.taps; o.struck = finger.struck.rawValue; o.note = finger.note; o.force = finger.force; o.soil = finger.on.rawValue; return o }
     var sight: V3? { fingered ?? sign?.at ?? setting?.scenery.sight ?? there.sight }
     /// Where a finger is on the land, or was a moment ago.
     var fingered: V3? { finger.sight }

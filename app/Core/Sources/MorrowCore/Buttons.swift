@@ -55,20 +55,3 @@ extension Words {
     /// A button that is no word of its own.
     func button(_ k: String) -> (says: String, aloud: String) { (words[k] ?? "?", aloud[k] ?? "?") }
 }
-
-/// Two notes on a small whistle: for a call from us. Played over whatever the country sounds of.
-struct WhistleSound: Sendable {
-    private let rate: Double
-    private var seen = -1, age = 9.0, phase = 0.0, low = 0.0, dice: UInt64 = 0x51ed_2701_93ab_c04d
-    init(rate: Double) { self.rate = rate }
-    /// count: how often it has been blown.
-    mutating func render(_ l: UnsafeMutablePointer<Float>, _ r: UnsafeMutablePointer<Float>, _ n: Int, _ count: Int, loud: Double) {
-        if seen < 0 { seen = count }; if seen != count { seen = count; age = 0; phase = 0 }; guard age < 0.5, loud > 0 else { return }; let dt = 1 / rate, soft = min(1, 2 * .pi * 2600 / rate)
-        for i in 0..<n where age < 0.5 {
-            let second = age >= 0.17, a = second ? age - 0.17 : age, long = second ? 0.3 : 0.12, u = a / long, f = min(rate * 0.42, second ? 2050 + 420 * sin(.pi * min(1, u * 1.1)) + 26 * sin(a * 210) : 1720 + 200 * u)
-            dice ^= dice << 13; dice ^= dice >> 7; dice ^= dice << 17; low += ((Double(dice >> 11) / 9_007_199_254_740_992 * 2 - 1) - low) * soft
-            let e = u < 1 ? min(1, a / 0.012) * min(1, (long - a) / 0.05) : 0, s = (sin(phase) + 0.12 * sin(2 * phase) + low * 0.22) * e * 0.06 * loud; phase += 2 * .pi * f * dt; if phase > 2 * .pi { phase -= 2 * .pi }; age += dt
-            l[i] = min(1, max(-1, l[i] + Float(s))); r[i] = min(1, max(-1, r[i] + Float(s * 0.94)))
-        }
-    }
-}

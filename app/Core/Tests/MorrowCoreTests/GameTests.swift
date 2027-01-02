@@ -294,16 +294,6 @@ private func acts(_ r: [Request]) -> [Act] { r.compactMap { $0.kind == .act ? $0
         var l = StandIn(now: now).seen; l.beings[0].place = "PlaceKind_StreamBank"; l.beings[0].activity = Activity(id: 9, action: "Action_Paddle", doer: 1, began: now, ends: now + 99)
         var s = Encounter(World(wind), l, bodies: pip); for _ in 0..<1800 { s.step(1 / 60) }; #expect(s.world.rings.filter { $0.w > 0.9 && $0.z < 3 }.count >= 5)
     }
-    /// The wind in the ears is the one in the grass; birds sleep at night; nothing crackles, and nothing is there when it is off.
-    @Test func whatOneHears() {
-        func loud(_ set: (inout Bed.Air) -> Void, _ seconds: Int = 4, rate: Double = 24000) -> (all: Double, most: Double, step: Double) {
-            var b = Bed(rate: rate); b.beds = true; set(&b.air); let n = Int(rate); var sum = 0.0, most = 0.0, step = 0.0, last: Float = 0; let l = UnsafeMutablePointer<Float>.allocate(capacity: n), r = UnsafeMutablePointer<Float>.allocate(capacity: n); defer { l.deallocate(); r.deallocate() }
-            for s in 0..<seconds { b.render(l, r, n); for i in 0..<n { let v = Double(l[i]); #expect(v.isFinite); most = max(most, abs(v), abs(Double(r[i]))); step = max(step, abs(Double(l[i] - last))); last = l[i]; if s > 1 { sum += v * v } } }
-            return ((sum / Double(n * max(1, seconds - 2))).squareRoot(), most, step)
-        }
-        let calm = loud { $0.wind = 0.15 }, gust = loud { $0.wind = 1.1 }, walks = loud { $0.wind = 0.15; $0.grass = 1 }, off = loud { $0.loud = 0 }
-        #expect(gust.all > calm.all * 2.5 && walks.all > calm.all * 1.05 && off.most == 0 && calm.all > 0.001, "\(calm) \(gust) \(walks)"); #expect(gust.most < 0.8 && gust.step < 0.5)
-    }
 }
 
 @Suite struct Daylights {

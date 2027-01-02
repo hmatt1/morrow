@@ -1,0 +1,279 @@
+stem,role,take,choice,margin,confuser
+field-seed-fall,event,field-seed-fall_0,as scored,-0.1620855,radio static
+field-butterfly,event,field-butterfly_0,as scored,0.0657094,radio static
+field-meadow-call,event,field-meadow-call_0,as scored,0.1016346,a sharp digital click
+field-berry-drop,event,field-berry-drop_0,as scored,-0.0931911,a sharp digital click
+field-cricket,event,field-cricket_0,as scored,-0.2656855,radio static
+field-hedge-reply,event,field-hedge-reply_0,as scored,0.2571087,radio static
+tide-crab,event,tide-crab_0,as scored,-0.2539164,radio static
+tide-mussel,event,tide-mussel_0,as scored,-0.1500373,a sharp digital click
+tide-gull,event,tide-gull_0,as scored,-0.1079432,a harsh electronic alarm
+tide-rock-pool,event,tide-rock-pool_0,as scored,0.0259168,a sharp digital click
+tide-shell-drain,event,tide-shell-drain_0,as scored,0.0997118,radio static
+tide-breaker,event,tide-breaker_0,as scored,-0.0166119,radio static
+marsh-reed-dew,event,marsh-reed-dew_0,as scored,0.0403566,a sharp digital click
+marsh-stilt-bird,event,marsh-stilt-bird_0,as scored,0.1419462,a sharp digital click
+marsh-bog-call,event,marsh-bog-call_0,as scored,-0.0089515,radio static
+marsh-lantern,event,marsh-lantern_0,as scored,-0.1204969,a sharp digital click
+marsh-marsh-frog,event,marsh-marsh-frog_0,as scored,0.0431431,radio static
+marsh-rushes,event,marsh-rushes_0,as scored,-0.2103994,a harsh electronic alarm
+canyon-lizard,event,canyon-lizard_0,as scored,-0.1769146,radio static
+canyon-ledge,event,canyon-ledge_0,as scored,-0.0550227,radio static
+canyon-ridge-call,event,canyon-ridge-call_0,as scored,-0.0387303,radio static
+canyon-thorn,event,canyon-thorn_0,as scored,-0.1398026,a sharp digital click
+canyon-dry-crack,event,canyon-dry-crack_0,as scored,-0.0879580,radio static
+canyon-red-reply,event,canyon-red-reply_0,as scored,0.1521618,a sharp digital click
+snow-fir-shed,event,snow-fir-shed_0,as scored,-0.1507698,radio static
+snow-snow-bird,event,snow-snow-bird_0,as scored,0.1003821,a sharp digital click
+snow-river-ice,event,snow-river-ice_0,as scored,-0.1006462,a sharp digital click
+snow-frost,event,snow-frost_0,as scored,-0.1633609,a sharp digital click
+snow-lake-bend,event,snow-lake-bend_0,as scored,-0.0563058,radio static
+snow-sky-lights,event,snow-sky-lights_0,as scored,-0.1330500,a sharp digital click
+wood-fern,event,wood-fern_0,as scored,0.0845703,radio static
+wood-woodpecker,event,wood-woodpecker_0,as scored,-0.1781498,a harsh electronic alarm
+wood-canopy,event,wood-canopy_0,as scored,0.2324236,a sharp digital click
+wood-tree-drop,event,wood-tree-drop_0,as scored,-0.0146721,a sharp digital click
+wood-old-trunk,event,wood-old-trunk_0,as scored,-0.0989767,radio static
+wood-owl,event,wood-owl_0,as scored,0.2998539,radio static
+heath-cinder,event,heath-cinder_0,as scored,-0.1188313,radio static
+heath-vent,event,heath-vent_0,as scored,-0.2502189,radio static
+heath-lava-bowl,event,heath-lava-bowl_0,as scored,0.1190180,radio static
+heath-lava-pop,event,heath-lava-pop_0,as scored,0.1545918,radio static
+heath-cooling-rock,event,heath-cooling-rock_0,as scored,-0.1107486,radio static
+heath-deep-heave,event,heath-deep-heave_0,as scored,-0.0731759,a harsh electronic alarm
+rain-leaf-tip,event,rain-leaf-tip_0,as scored,0.0347771,radio static
+rain-terrace,event,rain-terrace_0,as scored,-0.0903227,a harsh electronic alarm
+rain-rain-bird,event,rain-rain-bird_0,as scored,0.2012767,a sharp digital click
+rain-leaf-cup,event,rain-leaf-cup_0,as scored,0.0675210,radio static
+rain-pond,event,rain-pond_0,as scored,0.1205157,radio static
+rain-spill,event,rain-spill_0,as scored,-0.1196052,radio static
+high-bee,event,high-bee_0,as scored,-0.1173621,radio static
+high-pollen,event,high-pollen_0,as scored,-0.1147617,radio static
+high-lark,event,high-lark_0,as scored,0.1772097,a sharp digital click
+high-bent-stem,event,high-bent-stem_0,as scored,-0.1585860,a sharp digital click
+high-hill-cricket,event,high-hill-cricket_1,strong listener warning,-0.1644338,a harsh electronic alarm
+high-below-cloud,event,high-below-cloud_0,as scored,-0.0515726,radio static
+bones-sand-slide,event,bones-sand-slide_0,as scored,-0.0907558,radio static
+bones-desert-lizard,event,bones-desert-lizard_0,as scored,-0.1794160,a harsh electronic alarm
+bones-rib-answer,event,bones-rib-answer_0,as scored,-0.1544052,a sharp digital click
+bones-dry-pod,event,bones-dry-pod_0,as scored,-0.1472160,a sharp digital click
+bones-rib-cools,event,bones-rib-cools_0,as scored,-0.0930236,radio static
+bones-dry-thunder,event,bones-dry-thunder_0,as scored,0.0756036,a sharp digital click
+blanket-take-1,thing,blanket-take-1_0,as scored,-0.0847203,a sharp digital click
+blanket-take-2,thing,blanket-take-2_0,as scored,-0.0830664,radio static
+blanket-take-3,thing,blanket-take-3_0,as scored,-0.0627933,a sharp digital click
+blanket-draw-1,thing,blanket-draw-1_0,as scored,-0.0632546,radio static
+blanket-draw-2,thing,blanket-draw-2_0,as scored,-0.1108378,radio static
+blanket-draw-3,thing,blanket-draw-3_0,as scored,-0.1097563,radio static
+blanket-lay-1,thing,blanket-lay-1_0,as scored,-0.1041205,radio static
+blanket-lay-2,thing,blanket-lay-2_0,as scored,-0.1166880,radio static
+blanket-lay-3,thing,blanket-lay-3_0,as scored,-0.1136822,radio static
+blanket-shake-1,thing,blanket-shake-1_0,as scored,-0.2208523,radio static
+blanket-shake-2,thing,blanket-shake-2_0,as scored,-0.1586736,radio static
+blanket-shake-3,thing,blanket-shake-3_0,as scored,-0.1670764,radio static
+nest-straw-1,thing,nest-straw-1_0,as scored,-0.1045194,radio static
+nest-straw-2,thing,nest-straw-2_0,as scored,-0.0955165,radio static
+nest-straw-3,thing,nest-straw-3_0,as scored,-0.1455744,radio static
+nest-close-1,thing,nest-close-1_0,as scored,-0.0980614,a sharp digital click
+nest-close-2,thing,nest-close-2_0,as scored,-0.1016904,a sharp digital click
+nest-close-3,thing,nest-close-3_0,as scored,-0.1277391,a sharp digital click
+box-1,thing,box-1_0,as scored,-0.1027212,a sharp digital click
+box-2,thing,box-2_0,as scored,-0.1067130,a sharp digital click
+box-3,thing,box-3_0,as scored,-0.1257517,a sharp digital click
+cheese-1,thing,cheese-1_0,as scored,-0.1845696,a sharp digital click
+cheese-2,thing,cheese-2_0,as scored,-0.1342443,a sharp digital click
+cheese-3,thing,cheese-3_0,as scored,-0.1130442,a sharp digital click
+broth-1,thing,broth-1_0,as scored,-0.0198895,a sharp digital click
+broth-2,thing,broth-2_0,as scored,0.0570499,a sharp digital click
+broth-3,thing,broth-3_0,as scored,0.0216023,a sharp digital click
+bandage-1,thing,bandage-1_0,as scored,-0.0634453,radio static
+bandage-2,thing,bandage-2_0,as scored,-0.0827192,radio static
+bandage-3,thing,bandage-3_0,as scored,-0.0833842,radio static
+brush-1,thing,brush-1_0,as scored,-0.2013032,radio static
+brush-2,thing,brush-2_0,as scored,-0.2697671,radio static
+brush-3,thing,brush-3_0,as scored,-0.2478022,radio static
+stroke-fur-1,thing,stroke-fur-1_0,as scored,-0.1657226,radio static
+stroke-fur-2,thing,stroke-fur-2_0,as scored,-0.1268498,radio static
+stroke-fur-3,thing,stroke-fur-3_0,as scored,-0.1604743,radio static
+stroke-feather-1,thing,stroke-feather-1_0,as scored,-0.1416995,radio static
+stroke-feather-2,thing,stroke-feather-2_0,as scored,-0.1618497,radio static
+stroke-feather-3,thing,stroke-feather-3_0,as scored,-0.1135994,radio static
+stroke-plate-1,thing,stroke-plate-1_0,as scored,-0.2712461,radio static
+stroke-plate-2,thing,stroke-plate-2_0,as scored,-0.2802777,radio static
+stroke-plate-3,thing,stroke-plate-3_0,as scored,-0.2525213,radio static
+stroke-skin-1,thing,stroke-skin-1_0,as scored,-0.2430854,radio static
+stroke-skin-2,thing,stroke-skin-2_0,as scored,-0.2292117,radio static
+stroke-skin-3,thing,stroke-skin-3_0,as scored,-0.2255944,radio static
+splash-1,thing,splash-1_0,as scored,-0.1131527,radio static
+splash-2,thing,splash-2_0,as scored,-0.1025680,radio static
+splash-3,thing,splash-3_0,as scored,-0.0865594,a sharp digital click
+breath-1,thing,breath-1_0,as scored,-0.1472358,a loud explosion
+breath-2,thing,breath-2_0,as scored,-0.1440145,a loud explosion
+breath-3,thing,breath-3_0,as scored,-0.1509413,radio static
+trunk-1,material,trunk-1_0,as scored,-0.0991458,radio static
+trunk-2,material,trunk-2_0,as scored,-0.1319524,radio static
+trunk-3,material,trunk-3_0,as scored,-0.0963811,radio static
+branch-1,material,branch-1_0,as scored,-0.1344118,a sharp digital click
+branch-2,material,branch-2_0,as scored,-0.1267659,a sharp digital click
+branch-3,material,branch-3_0,as scored,-0.1147710,a sharp digital click
+boulder-1,material,boulder-1_0,as scored,-0.1322310,a harsh electronic alarm
+boulder-2,material,boulder-2_0,as scored,-0.1832200,a sharp digital click
+boulder-3,material,boulder-3_0,as scored,-0.1506627,a sharp digital click
+pebble-1,material,pebble-1_0,as scored,-0.2343390,radio static
+pebble-2,material,pebble-2_0,as scored,-0.2123264,a sharp digital click
+pebble-3,material,pebble-3_0,as scored,-0.2309951,radio static
+scree-1,material,scree-1_0,as scored,-0.1757928,radio static
+scree-2,material,scree-2_0,as scored,-0.2083180,a sharp digital click
+scree-3,material,scree-3_0,as scored,-0.1895870,a sharp digital click
+leaf-1,material,leaf-1_0,as scored,-0.0845874,a sharp digital click
+leaf-2,material,leaf-2_0,as scored,-0.1350677,radio static
+leaf-3,material,leaf-3_0,as scored,-0.1596350,radio static
+flower-1,material,flower-1_0,as scored,-0.1950656,radio static
+flower-2,material,flower-2_0,as scored,-0.2199042,radio static
+flower-3,material,flower-3_0,as scored,-0.1968453,radio static
+reed-1,material,reed-1_0,as scored,-0.1745010,radio static
+reed-2,material,reed-2_0,as scored,-0.1579159,radio static
+reed-3,material,reed-3_0,as scored,-0.1601733,a sharp digital click
+mushroom-1,material,mushroom-1_0,as scored,-0.1144296,radio static
+mushroom-2,material,mushroom-2_0,as scored,-0.0753909,radio static
+mushroom-3,material,mushroom-3_0,as scored,-0.0910857,radio static
+shell-1,material,shell-1_0,as scored,-0.1438818,a sharp digital click
+shell-2,material,shell-2_0,as scored,-0.1716568,a sharp digital click
+shell-3,material,shell-3_0,as scored,-0.1742363,a sharp digital click
+ice-1,material,ice-1_0,as scored,-0.1423226,a sharp digital click
+ice-2,material,ice-2_0,as scored,-0.1316442,a sharp digital click
+ice-3,material,ice-3_0,as scored,-0.1101641,a sharp digital click
+icicle-1,material,icicle-1_0,as scored,-0.1574607,a harsh electronic alarm
+icicle-2,material,icicle-2_0,as scored,-0.1189782,a harsh electronic alarm
+icicle-3,material,icicle-3_0,as scored,-0.1355935,a harsh electronic alarm
+ember-1,material,ember-1_0,as scored,-0.1673326,a sharp digital click
+ember-2,material,ember-2_0,as scored,-0.2399082,radio static
+ember-3,material,ember-3_1,strong listener warning,-0.1595383,a sharp digital click
+steam-1,material,steam-1_0,as scored,-0.1956838,radio static
+steam-2,material,steam-2_0,as scored,-0.1598342,radio static
+steam-3,material,steam-3_0,as scored,-0.1575713,radio static
+bone-1,material,bone-1_0,as scored,-0.2141307,a harsh electronic alarm
+bone-2,material,bone-2_0,as scored,-0.1670212,a harsh electronic alarm
+bone-3,material,bone-3_0,as scored,-0.1736543,a harsh electronic alarm
+bird-flush-1,material,bird-flush-1_0,as scored,-0.0921481,radio static
+bird-flush-2,material,bird-flush-2_0,as scored,-0.0999875,radio static
+bird-flush-3,material,bird-flush-3_0,as scored,-0.1198397,radio static
+cloud-1,material,cloud-1_0,as scored,-0.2021983,radio static
+cloud-2,material,cloud-2_0,as scored,-0.1672243,radio static
+cloud-3,material,cloud-3_0,as scored,-0.1859515,radio static
+star-1,material,star-1_0,as scored,-0.1910789,a harsh electronic alarm
+star-2,material,star-2_0,as scored,-0.1968464,a harsh electronic alarm
+star-3,material,star-3_0,as scored,-0.1891097,a harsh electronic alarm
+aurora-1,material,aurora-1_0,as scored,-0.2100465,a sharp digital click
+aurora-2,material,aurora-2_0,as scored,-0.1808139,a sharp digital click
+aurora-3,material,aurora-3_0,as scored,-0.1663323,a sharp digital click
+sun-1,material,sun-1_0,as scored,-0.1788277,a sharp digital click
+sun-2,material,sun-2_0,as scored,-0.1947191,a sharp digital click
+sun-3,material,sun-3_0,as scored,-0.1934953,a sharp digital click
+moon-1,material,moon-1_0,as scored,-0.1435380,a sharp digital click
+moon-2,material,moon-2_0,as scored,-0.1342109,a sharp digital click
+moon-3,material,moon-3_0,as scored,-0.1496053,a sharp digital click
+seed-1,material,seed-1_0,as scored,-0.2015010,radio static
+seed-2,material,seed-2_0,as scored,-0.1784150,radio static
+seed-3,material,seed-3_0,as scored,-0.1794076,radio static
+bush-1,material,bush-1_0,as scored,-0.0799489,radio static
+bush-2,material,bush-2_0,as scored,-0.0600723,radio static
+bush-3,material,bush-3_0,as scored,-0.1031965,radio static
+sand-1,material,sand-1_0,as scored,-0.2009650,a sharp digital click
+sand-2,material,sand-2_0,as scored,-0.2010567,a sharp digital click
+sand-3,material,sand-3_0,as scored,-0.2201886,radio static
+moss-1,material,moss-1_0,as scored,-0.2052281,radio static
+moss-2,material,moss-2_0,as scored,-0.1572434,radio static
+moss-3,material,moss-3_0,as scored,-0.1805182,radio static
+step-grass-1,foot,step-grass-1_0,as scored,-0.0741040,a sharp digital click
+step-grass-2,foot,step-grass-2_0,as scored,-0.0735933,radio static
+step-grass-3,foot,step-grass-3_0,as scored,-0.0776443,a sharp digital click
+step-moss-1,foot,step-moss-1_0,as scored,-0.0699855,a sharp digital click
+step-moss-2,foot,step-moss-2_0,as scored,-0.0995850,radio static
+step-moss-3,foot,step-moss-3_0,as scored,-0.1448931,radio static
+step-snow-1,foot,step-snow-1_0,as scored,-0.1483012,a sharp digital click
+step-snow-2,foot,step-snow-2_0,as scored,-0.1039175,a sharp digital click
+step-snow-3,foot,step-snow-3_0,as scored,-0.1900039,a sharp digital click
+step-sand-1,foot,step-sand-1_0,as scored,-0.1474904,a sharp digital click
+step-sand-2,foot,step-sand-2_0,as scored,-0.1337668,a sharp digital click
+step-sand-3,foot,step-sand-3_1,strong listener warning,-0.1378752,radio static
+step-stone-1,foot,step-stone-1_0,as scored,-0.1739127,a sharp digital click
+step-stone-2,foot,step-stone-2_0,as scored,-0.2063392,radio static
+step-stone-3,foot,step-stone-3_0,as scored,-0.2024103,a sharp digital click
+step-ember-1,foot,step-ember-1_0,as scored,-0.1300431,a sharp digital click
+step-ember-2,foot,step-ember-2_0,as scored,-0.1485391,a sharp digital click
+step-ember-3,foot,step-ember-3_0,as scored,-0.1807726,radio static
+step-water-1,foot,step-water-1_0,as scored,-0.0693787,radio static
+step-water-2,foot,step-water-2_0,as scored,-0.0848579,radio static
+step-water-3,foot,step-water-3_0,as scored,-0.0295502,a sharp digital click
+step-leaf-1,foot,step-leaf-1_0,as scored,-0.1178865,a sharp digital click
+step-leaf-2,foot,step-leaf-2_0,as scored,-0.0961332,a sharp digital click
+step-leaf-3,foot,step-leaf-3_0,as scored,-0.0955136,radio static
+step-wood-1,foot,step-wood-1_0,as scored,-0.1152219,radio static
+step-wood-2,foot,step-wood-2_0,as scored,-0.1646839,radio static
+step-wood-3,foot,step-wood-3_0,as scored,-0.1840380,a sharp digital click
+step-ice-1,foot,step-ice-1_0,as scored,-0.2269082,a sharp digital click
+step-ice-2,foot,step-ice-2_0,as scored,-0.2472477,a harsh electronic alarm
+step-ice-3,foot,step-ice-3_0,as scored,-0.2366990,a sharp digital click
+step-bone-1,foot,step-bone-1_0,as scored,-0.1724144,radio static
+step-bone-2,foot,step-bone-2_0,as scored,-0.1721253,a sharp digital click
+step-bone-3,foot,step-bone-3_0,as scored,-0.1926488,a harsh electronic alarm
+pip-afraid,voice,pip-afraid_0,as scored,-0.0159161,radio static
+pip-hurt,voice,pip-hurt_0,as scored,-0.0004697,radio static
+pip-hungry,voice,pip-hungry_0,as scored,-0.0183219,radio static
+pip-play,voice,pip-play_0,as scored,-0.0139834,radio static
+pip-far,voice,pip-far_0,as scored,0.0404016,radio static
+umber-hello,voice,umber-hello_0,as scored,-0.1270784,radio static
+umber-pet,voice,umber-pet_0,as scored,-0.0596622,radio static
+umber-no,voice,umber-no_0,as scored,-0.0445367,radio static
+umber-afraid,voice,umber-afraid_0,as scored,-0.0428645,radio static
+umber-hurt,voice,umber-hurt_0,as scored,-0.0537036,radio static
+umber-hungry,voice,umber-hungry_0,as scored,-0.1762773,a harsh electronic alarm
+umber-play,voice,umber-play_0,as scored,-0.0380154,radio static
+umber-sleep,voice,umber-sleep_0,as scored,-0.0059505,radio static
+umber-far,voice,umber-far_0,as scored,0.0653421,radio static
+winkle-hello,voice,winkle-hello_0,as scored,0.0243913,radio static
+winkle-pet,voice,winkle-pet_0,as scored,0.0203435,radio static
+winkle-no,voice,winkle-no_0,as scored,-0.1687452,radio static
+winkle-afraid,voice,winkle-afraid_0,as scored,-0.1569381,radio static
+winkle-hurt,voice,winkle-hurt_0,as scored,-0.0852938,radio static
+winkle-hungry,voice,winkle-hungry_0,as scored,-0.0894680,a harsh electronic alarm
+winkle-play,voice,winkle-play_0,as scored,-0.1033628,radio static
+winkle-sleep,voice,winkle-sleep_0,as scored,-0.0242049,radio static
+winkle-far,voice,winkle-far_0,as scored,0.0696120,radio static
+eddy-hello,voice,eddy-hello_0,as scored,-0.0375762,radio static
+eddy-pet,voice,eddy-pet_0,as scored,-0.0070569,radio static
+eddy-no,voice,eddy-no_0,as scored,-0.0896945,radio static
+eddy-afraid,voice,eddy-afraid_0,as scored,0.0071913,radio static
+eddy-hurt,voice,eddy-hurt_0,as scored,-0.1373430,radio static
+eddy-hungry,voice,eddy-hungry_0,as scored,-0.0671032,radio static
+eddy-play,voice,eddy-play_0,as scored,0.0310339,radio static
+eddy-sleep,voice,eddy-sleep_0,as scored,-0.0470974,radio static
+eddy-far,voice,eddy-far_0,as scored,0.1336022,a harsh electronic alarm
+trestle-hello,voice,trestle-hello_0,as scored,-0.0298221,radio static
+trestle-pet,voice,trestle-pet_0,as scored,-0.0745512,radio static
+trestle-no,voice,trestle-no_0,as scored,-0.0934880,radio static
+trestle-afraid,voice,trestle-afraid_0,as scored,-0.1157267,radio static
+trestle-hurt,voice,trestle-hurt_0,as scored,-0.1171855,radio static
+trestle-hungry,voice,trestle-hungry_0,as scored,-0.0777233,a harsh electronic alarm
+trestle-play,voice,trestle-play_0,as scored,-0.0738207,radio static
+trestle-sleep,voice,trestle-sleep_0,as scored,-0.0166894,radio static
+trestle-far,voice,trestle-far_0,as scored,0.1394561,radio static
+casement-hello,voice,casement-hello_0,as scored,-0.0447322,radio static
+casement-pet,voice,casement-pet_0,as scored,0.0043798,radio static
+casement-no,voice,casement-no_0,as scored,-0.0432562,radio static
+casement-afraid,voice,casement-afraid_0,as scored,-0.0754325,radio static
+casement-hurt,voice,casement-hurt_0,as scored,-0.0628161,radio static
+casement-hungry,voice,casement-hungry_0,as scored,-0.0620373,radio static
+casement-play,voice,casement-play_0,as scored,-0.0315027,radio static
+casement-sleep,voice,casement-sleep_0,as scored,-0.0446648,radio static
+casement-far,voice,casement-far_0,as scored,0.0804399,a harsh electronic alarm
+newborn-hello,voice,newborn-hello_0,as scored,0.1419890,radio static
+newborn-pet,voice,newborn-pet_0,as scored,-0.1091884,radio static
+newborn-no,voice,newborn-no_0,as scored,-0.0376711,radio static
+newborn-afraid,voice,newborn-afraid_0,as scored,0.1681503,radio static
+newborn-hurt,voice,newborn-hurt_0,as scored,0.0185482,radio static
+newborn-hungry,voice,newborn-hungry_0,as scored,-0.0307409,a sharp digital click
+newborn-play,voice,newborn-play_0,as scored,0.1785739,radio static
+newborn-sleep,voice,newborn-sleep_0,as scored,-0.0127400,a harsh electronic alarm
+newborn-far,voice,newborn-far_0,as scored,0.1169214,a harsh electronic alarm

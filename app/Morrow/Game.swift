@@ -225,8 +225,8 @@ final class Mailbox: Sendable {
         }
     }
     private func falls(_ g: Gift) { guard let r = scene?.falls(g, now: now) else { return }; outbox += r; feel() }
-    /// A finger is on a button.
-    func pressed() { if choices.touch { feeling.ready(); feeling.feel(.called) } }
+    /// A finger is on a button. Nothing is felt of one that nothing would come of.
+    func pressed(_ i: Impact?) { if choices.touch, let i { feeling.ready(); feeling.feel(.met(i)) } }
     private func act(_ deeds: [Deed]) {
         guard !deeds.isEmpty, scene != nil else { return }
         for d in deeds { outbox += scene!.act(d, now: now); visit.did(d) }

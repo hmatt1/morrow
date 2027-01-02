@@ -139,6 +139,9 @@ public struct Figure: Sendable {
     public private(set) var out = false
     /// Where a foot has come down in this step.
     private(set) var steps: [V3] = []
+    /// What has come out of its mouth in this step, and how much higher or lower than Pip's its voice is.
+    private(set) var said: [Heard] = []
+    var tune: Double { outer.grown?.tune ?? 1 }
 
     init(_ o: Outer, _ x: Double, _ z: Double, heading: Double, in world: World) {
         out = o.grown != nil && o.pieces == nil && o.lay.isEmpty; let l = world.place.land; var g = Ground { l.y($0, $1) }; if let w = world.place.water ?? world.place.setting?.mirror { g.water = { _, _ in w } }; outer = o; land = l; country = world.place.country.id; ground = g; eggs = [LiveEgg(o.egg)]; if let b = o.grown { alive = [Beast(b, g)] }; put(x, z, heading: heading)
@@ -169,7 +172,7 @@ public struct Figure: Sendable {
     private var begun = false
     /// things: what it does something with may be moved by it. Who holds a thing says where that is.
     mutating func step(_ dt: Double, _ s: Showing, _ things: inout [Stuff]) {
-        t += dt; steps = []; let b = s.being
+        t += dt; steps = []; said = []; let b = s.being
         // Flowers come up for whoever has lived a whole life. For whoever died too early there is no comfort that isn't true.
         if let d = b.death { out = false; lost = d.illness != nil; if !lost, flowers == nil, !alive.isEmpty { flowers = Flowers(bloom()) }; measure(); return }
         var f = Components(); f.states = b.states; f.signs = Set(b.signs); f.traits = b.traits
@@ -194,7 +197,7 @@ public struct Figure: Sendable {
         // Life knows what it has on and until when. Whoever had it on already as the game opened isn't seen putting it on.
         if !begun { begun = true; if let w = b.wrapped.first(where: { w in things.contains { $0.id == w.thing && $0.cloth != nil } }) { alive[0].wrap(in: w.thing, &things) } }; n.wrapped = s.wrapped
         n.blocks = s.blocks.map { Block(x: $0.x, z: $0.y, r: $0.z) }; n.beside = s.beside.map { Block(x: $0.x, z: $0.y, r: $0.z) }; alive[0].step(dt, t, n, ground, &things)
-        let p = alive[0].at; at = V3(p.x, land.y(p.x, p.z), p.z); heading = alive[0].heading; if turning, !alive[0].going { turning = false }; for case .step(let x, let y, let z) in alive[0].seen.heard { steps.append(V3(Double(x), Double(y), Double(z))) }; measure()
+        let p = alive[0].at; at = V3(p.x, land.y(p.x, p.z), p.z); heading = alive[0].heading; if turning, !alive[0].going { turning = false }; for case .step(let x, let y, let z) in alive[0].seen.heard { steps.append(V3(Double(x), Double(y), Double(z))) }; said = alive[0].seen.heard.filter { if case .step = $0 { false } else { $0 != .touch } }; measure()
     }
     /// Whoever wanders only walks, and where to is for the land to say.
     static func acts(_ action: String) -> Bool { action != "Action_Wander" }

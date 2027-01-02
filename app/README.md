@@ -37,7 +37,7 @@ hand comes and shows what one can do with it. Settings can put a button there fo
 | `Core/` | A Swift package without a screen, tested anywhere. In `Sources/MorrowCore`: |
 | `Life.swift` | **The border to life.** Components come in (`Seen`), requests go out (`Request`), and whoever lives the lives conforms to `Life` |
 | `Hands.swift` | Touches become deeds. A word and VoiceOver become the same deeds |
-| `Eggs.swift` | The egg that one taps: what each tap does to it, its cracks, the bits that fly, and who looks out. Its sound as well |
+| `Eggs.swift` | The egg that one taps: what each tap does to it, its cracks, the bits that fly, and who looks out |
 | `Figure.swift` | **Where a being becomes a drawing**, and the only place. Life says what somebody looks like (`Form`), `app/Beasts` grows a body of it (`Outer`, beside the main thread), and a `Figure` is that body alive. What life says it does is acted out there (`Beasts/DRAWING.md`), with the things in `Encounter.things`: whoever holds one moves it |
 | `Shells.swift` | Eggs, their shell and how they hatch, and the flowers of a goodbye |
 | `Chapter.swift`, `Resources/pages.json` | Egg, hatching, goodbye or an ordinary day, and what the pages say. Only what life knows is there |
@@ -49,7 +49,7 @@ hand comes and shows what one can do with it. Settings can put a button there fo
 | `Saves.swift` | What is kept: one file each, whole or not at all, and the last few of them. What another version has written is put aside, and a new game begins |
 | `World.swift`, `Place.swift`, `Air.swift` | A country: land, light, wind, grass, camera, and what the air carries: seeds, birds, a blanket |
 | `Daylight.swift` | Day and night as they are outside, from the clock and the time zone alone. Nobody is asked where they are |
-| `Bed.swift` | What one hears, made of numbers |
+| `Sounds/` | What one hears: single sounds, and silence between them. `Tones.swift` is the list, `Ears.swift` decides what is heard of a moment, `Mixer.swift` plays it on the loudspeaker's thread, `Bank.swift` and `Flac.swift` read the files. Those are in `Resources/Sounds`; `tools/sounds` has the scripts they are made with (`FOR-THE-APP.md`: which is for what), and `tools/sounds/flac.py` puts them there |
 | `Frame.swift` | What passes to the graphics card: `Picture`, a list of what is to be drawn, and `Hour`, all colors of the hour |
 | `Morrow/Look.h`, `Shaders.metal`, `Renderer.swift` | The look, and how a `Picture` is drawn |
 | `Morrow/Creature.metal`, `CreatureRenderer.swift` | Whoever lives there, drawn from what `Beasts` hands over. How to call it is at the top of the Swift file |

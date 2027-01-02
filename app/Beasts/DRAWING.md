@@ -230,22 +230,9 @@ beast.step(dt, t, Now(components, nil, at: second, see: there, wind: wind, you: 
 
 ## Voices
 
-Everybody has a voice that comes of its body and genes, made of numbers like the wind (`Voice.swift`): who is large is deep, who is broad is rough, who is soft is breathy, and its call goes up and down by steps of its own.
+What somebody says is in `beast.seen.heard` (`saying`), and when they speak is decided here: under a hand it goes on and on, in a game it laughs now and then, and while nothing happens only whoever trusts you says a word. Without acting, and without `you`, nobody says more than before.
 
-```swift
-var speaker = Speaker(rate: rate)                              // lives on the loudspeaker's own thread, beside `Soundscape`
-// every picture, on the main thread: who says what
-for h in beast.seen.heard { if let s = h.saying { tell(s, grown.voice, loud, right) } }
-// on the loudspeaker's thread: first what it was told, then the sound
-speaker.say(s, by: voice, loud: loud, right: right)
-soundscape.render(left, right, n); speaker.render(left, right, n)      // adds to what is there
-```
-
-- `Voice` and `Saying` are small values and can be handed over as `Hearing` is. Give each of them a number, so that nothing is said twice.
-- `render` asks for no memory and waits for nobody. Six can speak at once; the seventh takes the place of whoever is nearly done.
-- `loud`: 1 is near by. `right`: where they are in the picture, 0 to 1. `speaker.loud` is for all of it.
-- When they speak is decided here: under a hand it goes on and on, in a game it laughs now and then, and while nothing happens only whoever trusts you says a word. Without acting, and without `you`, nobody says more than before.
-- `Egg` says nothing yet.
+One hears recorded sounds (`Core/Sources/MorrowCore/Sounds`), chosen by `Encounter.mouth`. `Grown.tune` says how much higher or lower than Pip's somebody's voice is: by how large and how old they are. `Voice.swift` has an instrument made of numbers besides, from before there were recordings; the app doesn't play it. `Egg` says nothing itself.
 
 ## Things
 

@@ -4,12 +4,12 @@
 //
 // Plants part along its way and close again behind it, and a ring runs outward through them from where it came down (`finger_at` in Look.h). Something flies up that
 // belongs there: seeds, snow, sand, sparks, drops (`Turf`). Snow and sand keep its line. Water has rings from it. What a country does beyond that is its own
-// (`Scenery.ring` and `Scenery.line`), and how it sounds is in Sounds/Fingers.swift.
+// (`Scenery.ring` and `Scenery.line`), and how it sounds is in Sounds/Tones.swift.
 import Foundation
 
 /// What a country's ground gives when it is touched.
 struct Turf: Sendable {
-    /// How it sounds, in the order of `Fingers.all`.
+    /// How it sounds (`Tone`).
     enum Kind: Int, Sendable { case grass, moss, snow, sand, stone, ember, water, puff, rock, leaf, light, cloud, bone }
     let kind: Kind
     /// What flies up, in two pairs of tones, as in `Guest`, and how large it is.
@@ -64,8 +64,8 @@ struct Finger: Sendable {
     let soil: Turf
     private var marks: [Mark] = [], bursts: [Burst] = [], bits: [Bit] = [], chance = Chance(97)
     private var last: On?, since = 99.0, quick = 0.0, gone = 0.0, waits = 0.0
-    /// How often it has come down, on what, and how much it brushes along now, 0 to 1: for the loudspeaker.
-    private(set) var taps = 0, on = Turf.Kind.grass, brush = 0.0, struck = Turf.Kind.grass, note = 1.0, force = 1.0
+    /// How often it has come down, and on what: for the loudspeaker.
+    private(set) var taps = 0, on = Turf.Kind.grass, struck = Turf.Kind.grass, note = 1.0, force = 1.0
     /// Something else that it has touched, where somebody looks as well, and how long ago.
     private var noticed: (at: V3, ago: Double)?
 
@@ -86,7 +86,7 @@ struct Finger: Sendable {
             if let from = began ?? (since < dt * 1.5 ? was : nil), from.wet == now.wet, length(now.at - from.at) < 3 { drag(from, now, dt, &done) } else if began == nil { down(now, &done) }
             last = now; since = 0
         } else { quick = 0 }
-        brush = toward(brush, clamp(quick / (4 * max(last?.wide ?? 0.2, 0.15)) ), quick > 0 ? 18 : 9, dt); return done
+        return done
     }
     private mutating func down(_ p: On, _ done: inout [Done]) {
         last = p; since = 0; taps += 1; gone = 0; waits = 0.3; on = p.wet ? .water : soil.kind; struck = on; note = 1; force = 1
