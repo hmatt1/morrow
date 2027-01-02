@@ -89,10 +89,10 @@
  },
  "words": {
   "call": "Call", "touch": "Touch", "letGo": "Let go", "hand": "Hand", "praise": "Praise", "give": "Give", "back": "Back", "hold": "Hold it", "knock": "Knock", "nameIt": "Name it", "days": "Its days", "leave": "Leave", "left": "Left", "right": "Right", "nearer": "Nearer", "farther": "Farther",
-  "fruit": "Apple", "cheese": "Cheese", "ball": "Ball", "blanket": "Blanket", "brush": "Brush", "medicine": "Medicine", "broth": "Broth", "dressing": "Bandage", "warmth": "Hold it"
+  "feed": "Feed", "play": "Play", "fruit": "Apple", "cheese": "Cheese", "ball": "Ball", "blanket": "Blanket", "brush": "Brush", "medicine": "Medicine", "broth": "Broth", "dressing": "Bandage", "warmth": "Hold it"
  },
  "aloud": {
   "call": "Call it", "touch": "Touch it, and keep your hand there", "letGo": "Take your hand away", "hand": "Raise a hand, and wait what it does", "praise": "Tell it how good that was", "give": "See what there is to give", "back": "Keep it, and close your hand", "hold": "Hold the egg, and keep your hand there", "knock": "Knock back", "nameIt": "Give it a name", "days": "See its days", "leave": "Take leave",
-  "left": "Look to the left", "right": "Look to the right", "nearer": "Come nearer", "farther": "Step back", "ball": "Roll the ball to it"
+  "left": "Look to the left", "right": "Look to the right", "nearer": "Come nearer", "farther": "Step back", "feed": "Let something to eat fall before it", "play": "Roll the ball to it", "ball": "Roll the ball to it"
  }
 }

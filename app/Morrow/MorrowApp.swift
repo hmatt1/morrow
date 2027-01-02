@@ -39,7 +39,10 @@ struct Play: View {
 
     private var ink: Ink { Ink(game.hour) }
     private var shown: Bool { game.ready && game.shown && game.page == nil && !game.naming && !game.asking }
-    private var giving: Bool { game.page == nil && game.offers.contains(.back) }
+    /// The buttons stay, also when the words in the sky have gone.
+    private var usable: Bool { game.ready && game.page == nil && !game.naming && !game.asking }
+    /// Where they begin, in points from the top.
+    @State private var above: CGFloat = 0
     private var strong: Bool { contrast == .increased || game.choices.clear }
     /// How far somebody has dug down on a page.
     @State private var dug: CGFloat = 0
@@ -59,16 +62,16 @@ struct Play: View {
                     Stage(game: game).ignoresSafeArea().offset(y: game.naming ? -150 : up ? min(0, pulled - lift) - dug : max(-lift, min(0, pulled))).animation(still ? nil : .easeInOut(duration: 0.9), value: game.feet).animation(still ? nil : .easeInOut(duration: 0.4), value: game.naming)
                     light(space.size, high, space.safeAreaInsets.top)
                     if shown { VisitTargets(visit: game.visit, size: space.size, high: high, above: space.safeAreaInsets.top, feels: game.choices.touch) }
-                    foot.opacity(shown && !giving ? 1 : 0).animation(.easeInOut(duration: 0.9), value: shown)
+                    foot.opacity(usable && game.line.long ? 1 : 0).animation(.easeInOut(duration: 0.9), value: usable)
                     VStack(spacing: 0) { sky; Spacer(minLength: 0) }.opacity(shown ? 1 : 0).animation(.easeInOut(duration: up ? 0.25 : 0.9), value: shown)
-                    VStack(spacing: 0) { Spacer(minLength: 0); hand.opacity(shown && !giving ? 1 : 0).animation(.easeInOut(duration: 0.4), value: shown).animation(.easeInOut(duration: 0.25), value: giving) }
-                    VStack(spacing: 0) { Spacer(minLength: 0); if giving { Leaf(game: game, wide: space.size.width).transition(still ? .opacity : .move(edge: .bottom)) } }.ignoresSafeArea().animation(still ? nil : .spring(response: 0.45, dampingFraction: 0.72), value: giving).allowsHitTesting(giving)
+                    VStack(spacing: 0) { Spacer(minLength: 0); hand(space.size.width).padding(.bottom, max(6, 26 - space.safeAreaInsets.bottom)).opacity(usable ? 1 : 0).animation(.easeInOut(duration: 0.4), value: usable) }
                     Underground(game: game, page: game.page ?? last, wide: space.size.width, top: top, close: close, dug: $dug)
                         .id(times).ignoresSafeArea().offset(y: up ? max(0, pulled) : high + 2 - top + min(0, pulled)).opacity(!up && pulled == 0 && still ? 0 : 1).allowsHitTesting(up).accessibilityHidden(!up)
                     VStack(spacing: 0) { Spacer(minLength: 0); Ways(game: game, page: game.page ?? last, below: space.safeAreaInsets.bottom, close: close, pulled: { pulled = max(0, $0) }, let_go: { if $0 > 110 { close() } else { settle() } }) }
                         .ignoresSafeArea().offset(y: up ? 0 : 460).allowsHitTesting(up).accessibilityHidden(!up)
                     if let t = game.trouble { Text(t).font(.line(17)).foregroundStyle(ink.sky).padding(30).frame(maxHeight: .infinity) }
                 }
+                .onChange(of: [above, high, game.pushes.isEmpty ? 0 : 1], initial: true) { _, _ in game.buttonsFrom = game.pushes.isEmpty || above <= 0 ? 1 : max(0.5, above / high) }
                 .onChange(of: [reach, high, game.naming ? 1 : 0], initial: true) { _, _ in game.wordsReach = min(0.6, game.naming ? (space.safeAreaInsets.top + 190 + 150) / high : reach / high) } // while it gets a name, the picture stands 150 higher
             }.ignoresSafeArea(.keyboard)
             if game.naming { Naming(game: game, ink: ink).transition(.opacity) }
@@ -113,26 +116,16 @@ struct Play: View {
     }
 
     /// The few words at the lower edge, and below them the place from which the earth is pulled up.
-    private var hand: some View {
-        VStack(alignment: .leading, spacing: 26) {
-            if !game.line.after.isEmpty { VStack(alignment: .leading, spacing: 10) { ForEach(game.line.after, id: \.self) { Text($0).font(.word(18)).lineSpacing(3) } }.frame(maxWidth: 330, alignment: .leading).padding(.horizontal, 14).accessibilityHidden(true) }
-            few
+    private func hand(_ wide: CGFloat) -> some View {
+        VStack(spacing: 26) {
+            if !game.line.after.isEmpty { VStack(alignment: .leading, spacing: 10) { ForEach(game.line.after, id: \.self) { Text($0).font(.word(18)).lineSpacing(3) } }.frame(maxWidth: 330, alignment: .leading).padding(.horizontal, 14).foregroundStyle(ink.paper).shadow(color: ink.foot.opacity(0.6), radius: 4).accessibilityHidden(true) }
+            Buttons(game: game, night: ink.night, wide: wide).onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { above = $0 }
         }
-        .foregroundStyle(ink.paper).shadow(color: ink.foot.opacity(0.6), radius: 4)
         .padding(.horizontal, 12).padding(.top, 14).padding(.bottom, 4).frame(maxWidth: .infinity).contentShape(Rectangle())
-        .animation(.easeInOut(duration: 0.25), value: game.offers)
+        .animation(.easeInOut(duration: 0.25), value: game.pushes.map(\.what))
         .simultaneousGesture(DragGesture(minimumDistance: 12).onChanged { game.touchedNow(); pulled = min(0, $0.translation.height) }
             .onEnded { if $0.predictedEndTranslation.height < -140 { open(.who) } else { settle() } })
-        .disabled(!shown || giving)
-    }
-    private var few: some View {
-        Wrapping(across: 6) {
-            ForEach(game.offers, id: \.self) { w in
-                Button { game.say(w) } label: { Text(Words.all.word(w, in: game.country)).font(.word()).fixedSize() }
-                    .buttonStyle(WordStyle()).accessibilityLabel(Words.all.aloud(w, in: game.country)).transition(.opacity)
-            }
-            VisitWordsToTouch(visit: game.visit)
-        }
+        .disabled(!usable)
     }
     /// A hand on an egg: light with a rim, like every small light in this world, and the egg is in the middle of it.
     private func light(_ size: CGSize, _ high: CGFloat, _ above: CGFloat) -> some View {
@@ -152,7 +145,8 @@ struct Play: View {
             switch d {
             case "call": game.say(.call)
             case "touch": game.say(.touch)
-            case "give": game.say(.give)
+            case "give", "feed": if let p = game.pushes.first(where: { $0.what == .feed }) { game.push(p) }
+            case "help": if let p = game.pushes.first(where: \.isHelp) { game.push(p) }
             case "wind": game.say(.country)
             case "ball": game.say(.gift(.ball))
             case "fruit": game.say(.gift(.fruit))

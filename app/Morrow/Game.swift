@@ -22,6 +22,8 @@ final class Mailbox: Sendable {
     /// What is written in the sky and at the lower edge.
     private(set) var line = Encounter.Line()
     private(set) var offers: [Word] = []
+    /// The buttons at the lower edge, and how each of them is (Buttons.swift).
+    private(set) var pushes: [Push] = []
     private(set) var shown = true
     private(set) var ready = false
     /// Somebody is thinking of a name for it.
@@ -58,6 +60,8 @@ final class Mailbox: Sendable {
     private(set) var dark = 0.0
     /// How far down the screen words reach, 0..1. The camera keeps dark leaves from there.
     var wordsReach = 0.2 { didSet { scene?.wordsReach = wordsReach } }
+    /// Where the buttons begin, 0..1 from the top. Nothing that one can take is to lie behind them.
+    var buttonsFrom = 1.0 { didSet { scene?.buttonsFrom = buttonsFrom } }
     /// Which page is open, if one is.
     var page: Page? { didSet { if page != oldValue { touchedNow() } } }
     var choices = Choices() { didSet { if choices != oldValue { apply() } } }
@@ -174,7 +178,7 @@ final class Mailbox: Sendable {
     /// How light it was then, for a picture of that day.
     func light(at s: Second) -> Double { Self.near(daylight.hour(s)) }
     private func apply() {
-        scene?.world.calm = choices.calm || UIAccessibility.isReduceMotionEnabled; sound.play(choices.sound && ready && !away); saveAt = min(saveAt, CACurrentMediaTime() + 2); tellWords()
+        scene?.buttonsFrom = buttonsFrom; scene?.world.calm = choices.calm || UIAccessibility.isReduceMotionEnabled; sound.play(choices.sound && ready && !away); saveAt = min(saveAt, CACurrentMediaTime() + 2); tellWords()
     }
     private func stand() { if let f = scene?.feet, abs(f - feet) > 0.008 { feet = f }; let d = ((scene?.behindWords ?? 0) * 4).rounded(.up) / 4; if d != dark { dark = d } }
 
@@ -208,14 +212,31 @@ final class Mailbox: Sendable {
     func say(_ w: Word) {
         touchedNow()
         switch w {
-        case .give: scene?.open(true)
-        case .back: scene?.open(false)
+        case .give, .back: break // what there is to give lies in the world, or has a button of its own
+        case .gift(let g) where g == .fruit || g == .cheese: falls(g)
         case .nameIt: naming = true
         case .days: withAnimation(.spring(response: 0.5, dampingFraction: 0.88)) { page = .days }
         default: if let d = w.deed() { act([d]) }
         }
         tellWords()
     }
+    /// One of the buttons. What is out there already jumps once, and where nothing would come of it, whoever is asked shows that themselves.
+    func push(_ p: Push) {
+        switch (p.what, p.state) {
+        case (.feed, .out): scene?.hops(p.food)
+        case (.play, .out): scene?.hops(.ball)
+        case (_, .out): break
+        case (_, .no): touchedNow(); if let s = scene { outbox += s.asksInVain(p, now: now) }
+        case (.call, _): say(.call)
+        case (.feed, _): say(.gift(p.food))
+        case (.play, _): say(.gift(.ball))
+        case (.help(let g), _): say(.gift(g))
+        case (.word(let w), _): say(w)
+        }
+    }
+    private func falls(_ g: Gift) { guard let r = scene?.falls(g, now: now) else { return }; outbox += r; feel() }
+    /// A finger is on a button.
+    func pressed() { touchedNow(); if choices.touch { feeling.ready(); feeling.feel(.called) } }
     private func act(_ deeds: [Deed]) {
         guard !deeds.isEmpty, scene != nil else { return }
         for d in deeds { outbox += scene!.act(d, now: now); visit.did(d) }
@@ -299,20 +320,25 @@ final class Mailbox: Sendable {
         let stay = visit.isOn || choices.wordsStay || choices.allWords || page != nil || naming || scene?.line.long == true || scene?.line.name.isEmpty == true || scene?.handOpen == true || UIAccessibility.isVoiceOverRunning || UIAccessibility.isSwitchControlRunning || !hands.quiet
         if stay { quietSince = time }
         let s = time - quietSince < 9; if s != shown { shown = s }
-        let light = sky; scene?.world.wantedHour = light; if Self.near(light) != hour { hour = Self.near(light) }; stand(); witness(); if told != nil { tellWords() }
+        let light = sky; scene?.world.wantedHour = light; if Self.near(light) != hour { hour = Self.near(light) }; stand(); witness(); if told != nil { tellWords() } else { tellButtons() }
         if time >= saveAt, !saving { saving = true; Task { await save(); saving = false } }
     }
     private static var warmth: Warmth {
         switch ProcessInfo.processInfo.thermalState { case .nominal: .cool; case .fair: .warm; case .serious: .hot; case .critical: .tooHot; @unknown default: .tooHot }
     }
     /// Only what has changed, so that nothing is laid out again for nothing.
+    private func tellButtons() {
+        guard let s = scene else { return }
+        // On a visit nobody has to be called, and when the visit itself asks something, only its answers are there.
+        let all = choices.allWords || UIAccessibility.isSwitchControlRunning, p = told == nil && !visit.isAlone ? s.buttons(all: all).filter { !visit.isOn || all || [.feed, .play].contains($0.what) || $0.isHelp } : []; if p != pushes { pushes = p }
+    }
     private func tellWords() {
         guard let s = scene else { return }
         var l = s.line; if let t = told { if CACurrentMediaTime() < t.until { l = t.line } else { told = nil } }
         if lived > now + 120 { l.small = Pages.words.one("waits") }; if let v = visit.line { l = v }
         if l != line { line = l }; if s.kept.parted != parted { parted = s.kept.parted; saveAt = min(saveAt, CACurrentMediaTime() + 1) }
         let all = choices.allWords || UIAccessibility.isSwitchControlRunning, o = told == nil && !visit.isAlone ? s.offers(all: all) : []; if o != offers { offers = o }
-        view?.speak(([l.name + " " + l.says, l.small] + l.after).joined(separator: " "), s.offers(all: true).map { ($0, Words.all.aloud($0, in: country)) })
+        view?.speak(([l.name + " " + l.says, l.small] + l.after).joined(separator: " "), s.buttons(all: true).compactMap { p in if case .word(let w) = p.what { (w, p.aloud(in: country)) } else { nil } }); tellButtons()
     }
 
     /// The app goes away, and perhaps for good: everything is asked and written down before the phone lets it sleep.
