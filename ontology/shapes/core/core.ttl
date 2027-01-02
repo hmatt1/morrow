@@ -263,6 +263,8 @@ life:WorldRulesShape a sh:NodeShape ;
     sh:property [ sh:path life:intentSettlesAfterSeconds ; sh:datatype xsd:integer ; sh:minInclusive 1 ; sh:minCount 1 ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:happeningChanceEverySeconds ; sh:datatype xsd:integer ; sh:minInclusive 1 ; sh:minCount 1 ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:retryAfterSeconds ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:longestOnVisitSeconds ; sh:datatype xsd:integer ; sh:minInclusive 1 ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:restsOnVisitSeconds ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:longestTrustedAbsence ; sh:datatype xsd:double ; sh:minCount 1 ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:occurrencesKeptHours ; sh:datatype xsd:double ; sh:minCount 1 ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:inputsKeptHours ; sh:datatype xsd:double ; sh:minCount 1 ; sh:maxCount 1 ] ;

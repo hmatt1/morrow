@@ -1106,6 +1106,10 @@ run of our own app the visit is with (`ourRun`). A Meet for another run does not
 - While it lasts, our pet decides as always, and may want something with the guest. That isn't settled here. The app asks the other phone, and
   what both agree happened gets to each world as a `VisitEvent`. What is in `shares` is the same on both, letter for letter, and numbered. What
   only this phone saw of the guest comes beside it and goes to `LastSeen`.
+- **Short, and with rests.** Whatever our pet does with a guest lasts `longestOnVisitSeconds` at most. Both ends of what its duration is drawn from are
+  cut off there, after `durationScaledBy` (section 8). Once something has lasted and is over, Completed or Interrupted, our pet wants nothing with its guest by
+  itself for `restsOnVisitSeconds`, counted from the visit's `startSecond` + the event's `secondsIn` + `lastedSeconds`. It joins in with the guest all the same,
+  and does what its player asks for.
 - **Who writes it down.** The First gives all numbers, of events and of things that are brought. If both pets ask for something at once, the First's goes first, and what
   the Second's asked for has come to nothing. Each phone tells how it ended for its own pet. It was Completed if it was for both, and Interrupted otherwise, and it lasted as
   long as the shorter of the two says. The Second works out the same event by itself, and takes the First's only if it is that, letter for letter.

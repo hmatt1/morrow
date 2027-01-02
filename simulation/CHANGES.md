@@ -3,6 +3,24 @@
 Newest first. Each entry says what changes in the rules (`docs/SIMULATION.md` is the specification, and has all of it), in the data (read from the
 ontology, so nothing to do but read it) and in the code. Where nothing is said of code, none changed. The golden lives are for the newest entry.
 
+## 20. What two do on a visit is short (January 2)
+
+Section 12 has it under "Short, and with rests".
+
+**Data:** two new numbers in `WorldRules_Standard`: `longestOnVisitSeconds` 120 and `restsOnVisitSeconds` 20.
+
+**Resolving, and what a pet would do on a visit**
+
+- `lasts` (`acting.lasts`): as before, and then, if the doer or the Other is an Outsider, most = min(most, `longestOnVisitSeconds`) and least = min(least, most). At home nothing changes.
+
+**Swift only.** Python has nobody who decides on a visit, so these are on the page and in `Guesting.swift`:
+
+- `WorldRules` reads the two numbers. `Look.lasts` as above, with `world.isOutsider`. That gives `lasts` of `mind(of:with:)`; `longest` is min(`e.longest`, `longestOnVisitSeconds`).
+- `wants` is nothing as long as `second` < `startSecond` of the visit + `secondsIn` + `lastedSeconds` + `restsOnVisitSeconds`, for any event of this visit with `lastedSeconds` above 0.
+  `could` and `joins` don't change. The five seconds in `Hosting` (`quiet`) stay, and lie within these.
+
+**Golden lives:** the same. What was agreed on a visit is lived for as long as it says, whoever agreed on it.
+
 ## 19. What one touches in the country (January 2)
 
 **No rule has changed,** so there is nothing to do but read the data anew. Needs nothing of 15 to 18. Section 8 says it under "What one touches in the country".

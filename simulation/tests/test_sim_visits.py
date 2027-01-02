@@ -13,7 +13,7 @@ from typing import Any
 import pytest
 
 from simulation import golden, stepper
-from simulation.acting import has_room_for_a_partner, related
+from simulation.acting import has_room_for_a_partner, lasts, related
 from simulation.feeling import Surrounding
 from simulation.numbers import DAY, HOUR
 from simulation.players import App, habits
@@ -410,6 +410,20 @@ def test_a_guest_has_only_what_it_showed() -> None:
     assert all(look.quantity(guest, name) is None for name in others if name in rules_of().sort)
     abroad = phone.visit()["thingsBrought"][0]["takenFor"]
     assert look.kind_of(abroad) == "ThingKind_Ball" and look.quantity(abroad, "State_Intact") is None
+
+
+def test_what_two_do_on_a_visit_is_short() -> None:
+    """At home a romp can go on for a quarter of an hour, and with a guest it can't."""
+    phone = Phone(pets=2)
+    phone.ask(meet())
+    rules, look = rules_of(), Look(rules_of(), handle_for(phone.life, "System_Resolving", phone.life.now), phone.life.now)
+    short, pet, guest = rules.world["longestOnVisitSeconds"], phone.pet, phone.visit()["guest"]
+    for e in rules.actions["Creature"]:
+        if "Guest" in e["otherIs"]:
+            least, most = lasts(rules, look, e, pet, {"doer": pet, "other": guest})
+            assert 1 <= least <= most <= short, e["@name"]
+    romp = rules.book["Action_Romp"]
+    assert lasts(rules, look, romp, pet, {"doer": pet, "other": phone.others[0]})[1] > short
 
 
 # ---- L1: what it was doing ----

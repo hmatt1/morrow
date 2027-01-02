@@ -13,11 +13,14 @@ from .world import NOTHING, WORLD, Handle
 
 
 def lasts(rules: Rules, look: Look, e: Entry, doer: int, roles: Roles) -> tuple[int, int]:
-    """How long an action takes this doer, at least and at most."""
-    if not e["durationScaledBy"]:
-        return e["shortestSeconds"], e["longestSeconds"]
-    share = look.product(rules.factors(e["durationScaledBy"]), doer, roles)
-    return max(1, math.ceil(e["shortestSeconds"] * share)), max(1, math.ceil(e["longestSeconds"] * share))
+    """How long an action takes this doer, at least and at most. With a guest nothing takes long (section 12)."""
+    least, most = e["shortestSeconds"], e["longestSeconds"]
+    if e["durationScaledBy"]:
+        share = look.product(rules.factors(e["durationScaledBy"]), doer, roles)
+        least, most = max(1, math.ceil(least * share)), max(1, math.ceil(most * share))
+    if any(look.classes.get(roles.get(role)) == "Outsider" for role in ("doer", "other")):
+        most = min(most, rules.world["longestOnVisitSeconds"])
+    return min(least, most), most
 
 
 def ways_from(look: Look, rules: Rules, here: int) -> dict[int, int]:
