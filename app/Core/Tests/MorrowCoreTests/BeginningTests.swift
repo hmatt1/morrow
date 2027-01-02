@@ -25,8 +25,8 @@ import MorrowStandIn
     /// Plain, short, without a number and without asking for anything.
     @Test func whatIsSaid() {
         for (id, b) in Beginning.all {
-            #expect(b.found.count == 2 && b.next.count == 2 && b.stays.count == 1 && b.before.contains("{name}"), "\(id)")
-            for l in b.found + b.next + b.stays + [b.before] { #expect(l.rangeOfCharacter(from: .decimalDigits) == nil && !l.contains("!") && !l.contains("'") && l.hasSuffix("."), "\(l)"); for s in l.components(separatedBy: ". ") { #expect(s.split(separator: " ").count <= 15, "\(s)") } }
+            #expect(b.found.count == 2 && b.next.count == 2 && b.stays.count == 1, "\(id)")
+            for l in b.found + b.next + b.stays { #expect(l.rangeOfCharacter(from: .decimalDigits) == nil && !l.contains("!") && !l.contains("'") && l.hasSuffix("."), "\(l)"); for s in l.components(separatedBy: ". ") { #expect(s.split(separator: " ").count <= 15, "\(s)") } }
         }
         #expect(Set(Beginning.all.values.map { $0.found[0] }).count == 10 && Set(Beginning.all.values.map { $0.stays[0] }).count == 10)
     }

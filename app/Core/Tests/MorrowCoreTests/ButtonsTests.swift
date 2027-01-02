@@ -51,6 +51,16 @@ import MorrowStandIn
         var (_, s) = scene(id); live(&s, 9); func low(_ what: String) { let f = s.figure!, feet = s.seen(f.at).y; #expect(feet < 0.815, "\(id), \(what): its feet at \(feet)"); if let b = s.ballAt, hypot(b.x - f.at.x, b.z - f.at.z) < 3.2 { let p = s.seen(b - V3(0, Encounter.ballSize, 0)); #expect(p.y < 0.82 || p.x < -0.1 || p.x > 1.1, "\(id), \(what): the ball at \(p)") } }
         low("at first"); _ = s.act(.give(.ball), now: now); live(&s, 9); low("rolled"); _ = s.act(.touch, now: now); live(&s, 9); low("stroked"); let head = s.seen(s.figure!.head).y; #expect(head > 0.2, "\(id): its head at \(head)")
     }
+    /// Not only their feet: whoever is ill lets head and ears hang, and those are above the buttons, too.
+    @Test(arguments: ["wind"] + Countries.all.map(\.id)) func noHeadHangsBehindThem(_ id: String) {
+        for w in ["freezing", "starving", "old", "hatched"] { let l = StandIn(now: now, as: w); var s = Encounter(World(made[id] ?? Place.make(id)), l.seen); s.buttonsFrom = 0.81; s.grow(by: l); live(&s, 10); let f = s.figure!, low = s.seen(f.head - V3(0, f.headSize, 0)).y; #expect(low < 0.81 && s.seen(f.at).y < 0.81, "\(id), \(w): \(low)"); #expect(s.seen(f.head).y > 0.2, "\(id), \(w)") }
+    }
+    /// While it gets a name, a keyboard covers the lower part, the buttons are above that, and the picture stands 150 points higher: on a phone 852 high its face is
+    /// between the name and the buttons all the same.
+    @Test(arguments: ["wind"] + Countries.all.map(\.id)) func oneSeesItsFaceWhileNamingIt(_ id: String) {
+        for w in ["hatched", "known"] { let l = StandIn(now: now, as: w); var q = l.seen; q.beings[0].activity = nil; var s = Encounter(World(made[id] ?? Place.make(id)), q); s.grow(by: l); live(&s, 5); s.buttonsFrom = (440 + 150) / 852.0; live(&s, 6)
+            let f = s.figure!, up = s.seen(f.head + V3(0, f.headSize * 0.6, 0)).y * 852 - 150, down = s.seen(f.head - V3(0, f.headSize, 0)).y * 852 - 150; #expect(up > 150 && down < 436 && s.seen(f.at).y * 852 - 150 < 440, "\(id), \(w): its head from \(up) to \(down)") }
+    }
     /// A picture for the pages has no buttons in it, so nothing gives way there.
     @Test func portraitsKnowNoButtons() {
         var (_, a) = scene(), b = a; a.buttonsFrom = 0.6; b.buttonsFrom = 1; live(&a, 6); live(&b, 6)

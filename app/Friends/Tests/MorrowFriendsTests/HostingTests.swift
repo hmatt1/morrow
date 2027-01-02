@@ -127,7 +127,7 @@ private func says(yes p: Player, _ air: Air) { air.run(p.run(p.hosting.consent()
         says(yes: a, air)
         #expect(a.hosting.nest == .full && a.hosting.home.offers.isEmpty && VisitWord.all(a.hosting) == [.goodbye])
         a.hosting.pet.hasRoom = true
-        #expect(VisitWord.all(a.hosting).contains(.nest))
+        #expect(VisitWord.all(a.hosting) == [.nest, .off] && VisitWords.key(a.hosting) == "nest.begun", "there is room now, and so it is asked again")
         says(yes: a, air)
         #expect(a.hosting.nest == .ours)
         air.run(a.run(a.hosting.withdraw(), air.now), of: a)
@@ -135,6 +135,22 @@ private func says(yes p: Player, _ air: Air) { air.run(p.run(p.hosting.consent()
         #expect(wait(air, 120) { a.hosting.nest == .begun }, "and one can say yes again")
         says(yes: a, air)
         #expect(a.hosting.nest == .ours)
+    }
+
+    /// A no is a no for this visit: nobody asks again, also when the friend would like to. But whoever touches the straw after all has said yes.
+    @Test func aNoIsntAskedAgain() throws {
+        let a = Player("alder", seed: 1), b = Player("birch", seed: 2), air = Air(a, b)
+        #expect(together(a, b, air)); try #require(wait(air) { a.hosting.nest == .begun && b.hosting.nest == .begun && a.hosting.doing == nil && b.hosting.doing == nil })
+        #expect(a.hosting.asks && VisitWord.all(a.hosting) == [.nest, .off] && VisitWords.key(a.hosting) == "nest.begun")
+        air.run(a.run(a.hosting.refuse(), air.now), of: a); func quiet() -> Bool { !a.hosting.asks && VisitWord.all(a.hosting) == [.goodbye] && !VisitWords.key(a.hosting).hasPrefix("nest") }; #expect(quiet())
+        says(yes: b, air); #expect(wait(air, 10) { a.hosting.nest == .theirs } && quiet()); #expect(b.hosting.waits || b.hosting.doing != nil); #expect(!wait(air, 90) { a.hosting.asks })
+        #expect(wait(air, 60) { a.hosting.nest == .theirs && a.hosting.doing == nil }); says(yes: a, air); #expect(wait(air, 10) { a.hosting.eggs.count + b.hosting.eggs.count > 0 })
+    }
+    /// Both names, and while a question or a trouble stands there, none. Before somebody is here, and after, there is only ours.
+    @Test func whoStandsInTheSky() throws {
+        let a = Player("alder", seed: 1), b = Player("birch", seed: 2), air = Air(a, b); #expect(VisitWords.names(a.hosting, name: "Pip") == "Pip" && VisitWords.names(a.hosting, name: nil) == "")
+        #expect(together(a, b, air)); let both = VisitWords.names(a.hosting, name: "Pip"), guest = a.hosting.guest?.name; #expect(both == (guest.map { "Pip, " + $0 } ?? "Pip")); #expect(VisitWords.standard.line(a.hosting, name: "Pip").says.isEmpty)
+        air.run(a.run(a.hosting.goodbye(), air.now), of: a); #expect(VisitWords.names(a.hosting, name: "Pip") == "Pip")
     }
 
     /// Brother and sister can play, and nobody hears why there is no egg.
@@ -199,15 +215,17 @@ private func says(yes p: Player, _ air: Air) { air.run(p.run(p.hosting.consent()
             guard let hosting = played else { Issue.record("\(moment) never comes"); continue }
             let line = words.line(hosting, name: "Pip")
             used.insert(line.key)
-            #expect(!line.says.isEmpty && !(line.says + line.small).contains("{"), "\(moment): \(line)")
+            #expect(!line.aloud.isEmpty && !(line.says + line.aloud).contains("{"), "\(moment): \(line)")
         }
         let nest = try #require(Rehearsal.nest.play(pet("ours"), with: pet("theirs")))
         #expect(nest.nest == .begun && Rehearsal.egg.play(pet("ours"), with: pet("theirs"))?.eggs.count == 1)
         let unseen = Set(words.all.keys).subtracting(used).filter { !$0.hasPrefix("word.") }
         #expect(unseen.isSubset(of: ["back", "coming", "declines.ours", "declines.theirs", "family", "here.a", "here.b", "here.c", "how", "other", "somebody", "unsaved", "won.ours", "won.theirs"]), Comment(rawValue: unseen.sorted().joined(separator: " ")))
-        for (key, lines) in words.all where key != "how" { for line in lines { #expect(!line.contains(where: \.isNumber) && line.split(separator: " ").count <= 19 && !line.contains(where: { "'!".contains($0) }), "\(line)") }; #expect(lines[0].split(separator: " ").count <= 11, "\(lines[0])") }
+        for (key, lines) in words.all where key != "how" { for line in lines { #expect(!line.contains(where: \.isNumber) && line.split(separator: " ").count <= 19 && !line.contains(where: { "'!".contains($0) }), "\(line)") }; #expect(key == "family" || key.hasPrefix("word.") || lines[0].split(separator: " ").count <= 9, "\(lines[0])"); #expect(!lines.last!.isEmpty, "\(key)") }
+        // What one sees isn't written, and that is most of it.
+        #expect(words.all.filter { $0.value[0].isEmpty }.count == 18)
         for word in VisitWord.allCases { #expect(!word.says.isEmpty && word.aloud != word.says) }
-        #expect(words.line("arrives", name: nil, guest: "{name}{guest}" + String(repeating: "x", count: 60)).says == "nameguestxxxxxxxx\u{2026} has come.")
+        #expect(words.line("arrives", name: nil, guest: "{name}{guest}" + String(repeating: "x", count: 60)).aloud == "nameguestxxxxxxxx\u{2026} has come.")
     }
 }
 

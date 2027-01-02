@@ -100,9 +100,12 @@ public enum WidgetFamily: Sendable { case systemSmall, systemMedium, systemLarge
 public struct StaticConfiguration<P: TimelineProvider, C: View>: WidgetConfiguration { public init(kind: String, provider: P, @ViewBuilder content: @escaping (P.Entry) -> C) {} }
 @MainActor public protocol Widget { associatedtype Body: WidgetConfiguration; init(); var body: Body { get } }; public extension Widget { static func main() {} }
 public enum ContainerPlace { case widget }; public extension View { func containerBackground<V: View>(for: ContainerPlace, @ViewBuilder content: () -> V) -> some View { self }; func dynamicTypeSize(_ r: PartialRangeThrough<DynamicTypeSize>) -> some View { self }; func clipped() -> some View { self }; func brightness(_ amount: Double) -> some View { self }; func grayscale(_ amount: Double) -> some View { self } }
-public enum DynamicTypeSize: Int, Comparable, Sendable { case large, xLarge, xxLarge, xxxLarge; public static func < (a: Self, b: Self) -> Bool { a.rawValue < b.rawValue } }
+public enum DynamicTypeSize: Int, Comparable, Sendable { case large, xLarge, xxLarge, xxxLarge, accessibility1, accessibility2, accessibility3, accessibility4, accessibility5; public var isAccessibilitySize: Bool { self >= .accessibility1 }; public static func < (a: Self, b: Self) -> Bool { a.rawValue < b.rawValue } }
 
 
+public extension EnvironmentValues { var dynamicTypeSize: DynamicTypeSize { .large } }
 public struct OpenURLAction { public func callAsFunction(_ u: URL) {} }; public extension EnvironmentValues { var openURL: OpenURLAction { OpenURLAction() } }
 public struct SensoryFeedback: Sendable { public enum Weight: Sendable { case light, medium, heavy }; public static func impact(weight: Weight = .medium, intensity: Double = 1) -> SensoryFeedback { SensoryFeedback() } }
 public extension View { func sensoryFeedback<T: Equatable>(trigger: T, _ f: @escaping (T, T) -> SensoryFeedback?) -> some View { self } }
+
+public struct Capsule: Shape { public init() {}; public nonisolated func path(in r: CGRect) -> Path { Path() } }

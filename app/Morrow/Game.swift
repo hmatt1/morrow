@@ -328,7 +328,7 @@ final class Mailbox: Sendable {
     private func tellWords() {
         guard let s = scene else { return }
         var l = s.line; if let t = told { if CACurrentMediaTime() < t.until { l = t.line } else { told = nil } }
-        if lived > now + 120, l.says.isEmpty { l.says = Pages.words.one("waits"); l.aloud += " " + l.says }; if let v = visit.line { l = v }
+        if lived > now + 120, l.says.isEmpty { l.says = Pages.words.one("waits"); l.aloud += " " + l.says }; if let v = visit.line { if v.says.isEmpty, !l.says.isEmpty { l.aloud += " " + v.aloud } else { l = v } } // that something is wrong goes before the names
         if l != line { line = l }; if s.kept.parted != parted { parted = s.kept.parted; saveAt = min(saveAt, CACurrentMediaTime() + 1) }
         let all = choices.allWords || UIAccessibility.isSwitchControlRunning, o = !visit.isAlone ? s.offers(all: all) : []; if o != offers { offers = o }
         view?.speak(l.spoken, s.buttons(all: true).compactMap { p in if case .word(let w) = p.what { (w, p.aloud(in: country)) } else { nil } }); tellButtons()

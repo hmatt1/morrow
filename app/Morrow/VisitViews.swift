@@ -11,12 +11,10 @@ struct CallAFriend: View {
     var body: some View {
         if let b = d.game.being, d.game.visit.canCall(b) {
             let t = VisitWords.standard
-            VStack(alignment: .leading, spacing: 4) {
-                Text(t.one("family")).font(.line(21)).lineSpacing(3)
-                Text(t.aloud("family")).font(.line(17)).lineSpacing(3).foregroundStyle(Color(d.soil.faint))
-                Button { withAnimation(.spring(response: 0.42, dampingFraction: 0.95)) { d.game.page = nil }; d.game.visit.call(b) } label: { Text(t.one("word.call")).font(.word(23)).frame(minHeight: 50) }
-                    .buttonStyle(.plain).accessibilityLabel(t.aloud("word.call"))
-            }.padding(.bottom, 14)
+            VStack(alignment: .leading, spacing: 14) {
+                Text(t.one("family")).font(.line(21)).lineSpacing(3).accessibilityLabel(t.aloud("family"))
+                GroundButton(says: t.one("word.call"), aloud: t.aloud("word.call"), wide: 190, game: d.game) { withAnimation(.spring(response: 0.42, dampingFraction: 0.95)) { d.game.page = nil }; d.game.visit.call(b) }
+            }.padding(.bottom, 20)
         }
     }
 }

@@ -35,7 +35,7 @@ import MorrowStandIn
     /// Everything that stands in the sky while one plays, as WORDS.md has it: one line, no second one, and always something to hear.
     @Test func theTextsThemselves() {
         for k in ["egg.held", "egg.turned", "egg.later", "egg.knocks", "egg.back", "egg.cracks", "egg.out", "name.done", "old.evening"] { #expect(p[k].count == 2 && p[k][0].isEmpty && !p[k][1].isEmpty, "\(k)") }
-        for k in ["name.hint", "name.while", "egg.found", "next", "settings.wordsStay"] { #expect(!p.has(k), "\(k)") }
+        for k in ["name.hint", "name.while", "egg.found", "next", "settings.wordsStay", "who.grown", "days.end", "family.line", "family.before", "elsewhere.line"] { #expect(!p.has(k), "\(k)") }
     }
 
     /// Nobody touches the egg: after fifteen seconds a hand comes, lies on it for two seconds, and goes. Life and the egg know nothing of it.

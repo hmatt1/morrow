@@ -15,6 +15,8 @@ enum Page: String, CaseIterable, Identifiable {
     let game: Game, soil: Soil, wide: CGFloat
     var text: Pages { Pages.words }
     var name: String { game.being?.name ?? text.one("nobody") }
+    /// Letters so large that a line has room for a few words only: then things stand one below the other, and nothing has a fixed seat.
+    static func stacks(_ t: DynamicTypeSize) -> Bool { t.isAccessibilitySize }
     /// Measured for a picture 393 wide, in the middle of this one.
     func middle(_ x: CGFloat) -> CGFloat { (wide - 393) / 2 + x }
 }
@@ -58,11 +60,15 @@ struct Ways: View {
         let soil = game.soil, t = Pages.words
         Wrapping(across: 0) {
             ForEach(Page.allCases) { p in
-                Button { game.page = p } label: { Text(title(p)).font(p == page ? .name(17) : .word(17)).foregroundStyle(Color(p == page ? soil.paper : soil.faint)).fixedSize() }
+                Button { game.page = p } label: {
+                    Text(title(p)).font(.word(17)).foregroundStyle(Color(p == page ? soil.paper : soil.faint)).fixedSize()
+                        .overlay(alignment: .bottom) { if p == page { Capsule().fill(Color(soil.paper)).frame(height: 3).offset(y: 6) } } // where one is can be seen without any color
+                }
                     .buttonStyle(WordStyle(wide: 44, beside: 6)).accessibilityAddTraits(p == page ? .isSelected : [])
             }
             Button(action: close) { Text(t.one("nav.up")).font(.word(17)).foregroundStyle(Color(soil.paper)).fixedSize() }.buttonStyle(WordStyle(wide: 44, beside: 6)).accessibilityLabel("Back up to the grass")
         }
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge) // two rows at most
         .padding(.horizontal, 8).padding(.top, 6).padding(.bottom, max(8, below - 6)).frame(maxWidth: .infinity).background(RowEdge().fill(Color(soil.deep))).contentShape(Rectangle())
         .simultaneousGesture(DragGesture(minimumDistance: 12).onChanged { pulled($0.translation.height) }.onEnded { let_go($0.predictedEndTranslation.height) })
     }
@@ -75,7 +81,7 @@ private struct Title: View {
 }
 private struct Heading: View {
     let says: String
-    var body: some View { Text(says).font(.name(20)).padding(.top, 24).padding(.bottom, 12).accessibilityAddTraits(.isHeader) }
+    var body: some View { Text(says).font(.plain(20, .heavy)).padding(.top, 24).padding(.bottom, 12).accessibilityAddTraits(.isHeader) }
 }
 private extension Text {
     /// A sentence, and something said more quietly.
@@ -87,6 +93,7 @@ private extension Text {
 
 private struct WhoItIs: View {
     let d: Dig
+    @Environment(\.dynamicTypeSize) private var type
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             if let b = d.game.being {
@@ -101,29 +108,38 @@ private struct WhoItIs: View {
                     let have = grew.suffix(4)
                     if have.count > 1 {
                         Heading(says: t.one("who.grew"))
+                        if Dig.stacks(type) {
+                            VStack(alignment: .leading, spacing: 16) { ForEach(Array(have.enumerated()), id: \.offset) { i, g in grown(g, i, b) } }
+                        } else {
                         HStack(alignment: .bottom, spacing: 0) {
                             ForEach(Array(have.enumerated()), id: \.offset) { i, g in
-                                let r = 36 + CGFloat(i) * 1.5
-                                VStack(spacing: 4) { Nest(rx: r, ry: r, seed: 20 + i, soil: d.soil) { Drawn(game: d.game, shot: .look(g.0, of: b), fits: true) }; Text(g.1).font(.line(15)).foregroundStyle(Color(d.soil.faint)).multilineTextAlignment(.center) }.frame(maxWidth: .infinity).accessibilityElement(children: .combine)
+                                grown(g, i, b).multilineTextAlignment(.center).frame(maxWidth: .infinity)
                             }
                         }.padding(.horizontal, -10)
+                        }
                     }
-                    Button { d.game.rename() } label: { Text(t.one("who.rename")).font(.word(18)).frame(minHeight: 44) }.buttonStyle(.plain).padding(.top, 22)
+                    GroundButton(says: t.one("who.rename"), aloud: t.one("who.rename"), wide: 210, game: d.game) { d.game.rename() }.padding(.top, 30)
                 }
             }
         }
     }
+    /// How it looked on a day, and which one that was.
+    private func grown(_ g: (Being.Look, String), _ i: Int, _ b: Being) -> some View {
+        let r = 36 + CGFloat(i) * 1.5
+        return VStack(spacing: 4) { Nest(rx: r, ry: r, seed: 20 + i, soil: d.soil) { Drawn(game: d.game, shot: .look(g.0, of: b), fits: true) }; Text(g.1).font(.line(15)).foregroundStyle(Color(d.soil.faint)) }.accessibilityElement(children: .combine)
+    }
     /// A burrow with a chamber for each thing it keeps close.
     private func den(_ close: [(Being.Close, String)]) -> some View {
         Layer(color: Color(d.soil.layer(1)), seed: 3, wide: d.wide) {
+            let stacks = Dig.stacks(type)
             Heading(says: d.text.one("who.close"))
-            VStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: stacks ? 14 : 0) {
                 ForEach(Array(close.enumerated()), id: \.offset) { i, c in
-                    let left = i % 2 == 0, hole = Nest(rx: 86, ry: 78, seed: i * 3 + 1, soil: d.soil, sits: false) { Drawn(game: d.game, shot: .close(c.0, hour: d.game.hour)) }, says = Text(c.1).font(.line(18)).lineSpacing(3).multilineTextAlignment(left ? .leading : .trailing).frame(maxWidth: .infinity, alignment: left ? .leading : .trailing)
-                    HStack(spacing: 12) { if left { hole; says } else { says; hole } }.frame(minHeight: 178).padding(.leading, left ? -6 : 0).padding(.trailing, left ? 0 : -6).accessibilityElement(children: .ignore).accessibilityLabel(c.1)
+                    let left = stacks || i % 2 == 0, hole = Nest(rx: 86, ry: 78, seed: i * 3 + 1, soil: d.soil, sits: false) { Drawn(game: d.game, shot: .close(c.0, hour: d.game.hour)) }, says = Text(c.1).font(.line(18)).lineSpacing(3).multilineTextAlignment(left ? .leading : .trailing).frame(maxWidth: .infinity, alignment: left ? .leading : .trailing)
+                    Group { if stacks { VStack(alignment: .leading, spacing: 6) { hole; says } } else { HStack(spacing: 12) { if left { hole; says } else { says; hole } }.frame(minHeight: 178) } }.padding(.leading, left ? -6 : 0).padding(.trailing, left ? 0 : -6).accessibilityElement(children: .ignore).accessibilityLabel(c.1)
                 }
             }
-            .background(alignment: .topLeading) { Tunnel(points: tunnel(close.count), soil: d.soil).frame(width: 393, height: 10, alignment: .topLeading).offset(x: d.middle(0) - 26) }
+            .background(alignment: .topLeading) { if !stacks { Tunnel(points: tunnel(close.count), soil: d.soil).frame(width: 393, height: 10, alignment: .topLeading).offset(x: d.middle(0) - 26) } }
         }
     }
     private func tunnel(_ n: Int) -> [Outline.P] { let x = [110.0, 282, 112]; return (0..<n).map { [x[$0], 90 + Double($0) * 180] } + (n == 3 ? [[112, 545]] : []) }
@@ -142,14 +158,14 @@ private struct ItsDays: View {
                     let w = ([322, 300, 330, 286, 304, 292, 318] as [CGFloat])[i % 7], left = i % 2 == 0
                     Layer(color: Color(d.soil.layer(i + 1)), seed: i * 3 + 2, wide: d.wide) {
                         Paper(game: d.game, shot: .day(e.0, of: d.game.being!, hour: d.game.light(at: e.0.at)), wide: w, high: (w * 0.68).rounded(), seed: i + 3, soil: d.soil, says: e.says).frame(maxWidth: .infinity, alignment: left ? .leading : .trailing).padding(.leading, left ? -6 : 0).padding(.top, 16)
-                        Text(e.when).font(.name(18)).padding(.top, 12).padding(.bottom, 3); Text(e.says).say()
+                        Text(e.when).font(.word(18)).foregroundStyle(Color(d.soil.faint)).padding(.top, 12).padding(.bottom, 3); Text(e.says).say()
                     }
                     .overlay(alignment: i % 3 == 1 ? .topLeading : .topTrailing) { if i % 3 == 1 { Stone(wide: 34, high: 20, seed: i, soil: d.soil).offset(x: 12, y: 40) } else if i % 3 == 2 { Stone(wide: 44, high: 26, seed: i + 2, soil: d.soil).offset(x: 20, y: 120) } }
                     .accessibilityElement(children: .combine)
                 }
             }
             if d.game.being?.hatched != nil {
-                Layer(color: Color(d.soil.deep), seed: 40, wide: d.wide) { Shell(colors: d.game.colors).padding(.top, 46).padding(.bottom, 14); Text(t.one("days.end")).quiet(d).frame(maxWidth: 320, alignment: .leading).padding(.bottom, 40) }
+                Layer(color: Color(d.soil.deep), seed: 40, wide: d.wide) { Shell(colors: d.game.colors).padding(.top, 46).padding(.bottom, 54) }
             }
         }
     }
@@ -171,16 +187,20 @@ private struct Shell: View {
 
 private struct TheFamily: View {
     let d: Dig
+    @Environment(\.dynamicTypeSize) private var type
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             let t = d.text, family = d.game.seen.family, r = Roots(family)
-            Layer(color: .clear, seed: nil, wide: d.wide) { Title(says: t.one("family.title")); CallAFriend(d: d); if family.count > 1 { Text(t.one("family.line")).quiet(d) } }.zIndex(1)
+            Layer(color: .clear, seed: nil, wide: d.wide) { Title(says: t.one("family.title")); CallAFriend(d: d) }.zIndex(1)
             if family.count < 2 {
                 Layer(color: Color(d.soil.layer(0)), seed: nil, wide: d.wide) {
                     if let b = d.game.being, b.hatched != nil { Nest(rx: 92, ry: 84, seed: 31, soil: d.soil) { Drawn(game: d.game, shot: .body(b.id, now: d.game.seen.now), fits: true) }.frame(maxWidth: .infinity).padding(.vertical, 14).accessibilityHidden(true) }
-                    VStack(alignment: .leading, spacing: 12) { ForEach(t["family.alone"], id: \.self) { Text($0.replacingOccurrences(of: "{name}", with: d.name)).say() } }
+                    Text(t.one("family.alone")).say()
                 }
             } else {
+                if Dig.stacks(type) {
+                    Layer(color: .clear, seed: nil, wide: d.wide) { VStack(alignment: .leading, spacing: 20) { ForEach(Array(r.seats.enumerated()), id: \.element.kin.id) { i, s in VStack(alignment: .leading, spacing: 4) { sits(s, i); who(s.kin) }.accessibilityElement(children: .combine) } } }
+                } else {
                 ZStack(alignment: .topLeading) {
                     ForEach(Array(r.roots.enumerated()), id: \.offset) { _, q in
                         let p = r.seats[q.parent], c = r.seats[q.child]; Cutout(Earth.root([c.x, c.y + 40], [p.x + (c.x < p.x ? -14 : 14), p.y - 50], from: 22, to: 15)).fill(Color(d.soil.tunnel))
@@ -188,7 +208,7 @@ private struct TheFamily: View {
                     if let y = r.seats.first { Cutout(Earth.root([150, -150], [y.x, y.y - 50], from: 10, to: 30)).fill(Color(d.soil.tunnel)) }
                     ForEach(Array(r.seats.enumerated()), id: \.element.kin.id) { i, s in seat(s, i) }
                 }.frame(width: 393, height: r.high, alignment: .topLeading).offset(x: d.middle(0)).frame(maxWidth: .infinity, alignment: .leading)
-                Layer(color: Color(d.soil.layer(0)), seed: nil, wide: d.wide) { if let f = oldest(family), let n = f.name { Text(Beginning.of(f.country ?? d.game.country).before.replacingOccurrences(of: "{name}", with: n)).quiet(d, 16).frame(maxWidth: 260, alignment: .leading).padding(.leading, 60) } }
+                }
                 if family.contains(where: \.died) { Layer(color: Color(d.soil.layer(4)), seed: 14, wide: d.wide) { Text(t.one("family.asleep")).quiet(d).padding(.top, 18) } }
             }
         }
@@ -200,23 +220,29 @@ private struct TheFamily: View {
         if let w = k.with { return t.one(k.died ? "family.lived" : "family.with", w) }
         return k.id == oldest(d.game.seen.family)?.id ? t.one("family.first") : ""
     }
+    /// A name, and who that is.
+    private func who(_ k: Kin) -> some View { let l = says(k); return VStack(alignment: .leading, spacing: 1) { Text(k.name ?? d.text.one("nobody")).font(.name(20)); if !l.isEmpty { Text(l).font(.line(16)).lineSpacing(2).foregroundStyle(Color(d.soil.faint)) } } }
+    private func sits(_ s: Roots.Seat, _ i: Int) -> some View { Nest(rx: s.wide, ry: s.wide * 0.93, seed: 31 + i, soil: d.soil) { Drawn(game: d.game, shot: .body(s.kin.id, died: s.kin.died, now: d.game.seen.now), fits: true) }.accessibilityHidden(true) }
     @ViewBuilder private func seat(_ s: Roots.Seat, _ i: Int) -> some View {
         let ry = s.wide * 0.93, w = s.wide * 2 + 16, h = ry * 2 + 16, left = s.x < 200
-        let says = VStack(alignment: s.alone && !left ? .trailing : .leading, spacing: 1) { Text(s.kin.name ?? d.text.one("nobody")).font(.name(20)); Text(says(s.kin)).font(.line(15.5)).lineSpacing(2).foregroundStyle(Color(d.soil.faint)) }.multilineTextAlignment(s.alone && !left ? .trailing : .leading)
-        Nest(rx: s.wide, ry: ry, seed: 31 + i, soil: d.soil) { Drawn(game: d.game, shot: .body(s.kin.id, died: s.kin.died, now: d.game.seen.now), fits: true) }.offset(x: s.x - w / 2, y: s.y - h / 2).accessibilityHidden(true)
+        let says = who(s.kin)
+        sits(s, i).offset(x: s.x - w / 2, y: s.y - h / 2)
         if s.alone { says.frame(width: 150, alignment: left ? .leading : .trailing).offset(x: left ? s.x + w / 2 + 4 : s.x - w / 2 - 154, y: s.y - 34) } else { says.frame(width: 170, alignment: .leading).offset(x: s.x - w / 2 + 8, y: s.y + h / 2 + 2) }
     }
 }
 
-// Elsewhere: a tunnel with holes. One looks through each into the country.
+// The places: a tunnel with holes. One looks through each into the country.
 
 private struct ElsewherePage: View {
     let d: Dig, close: () -> Void
-    private let step: CGFloat = 158
+    @Environment(\.dynamicTypeSize) private var type
+    /// From one to the next. With larger letters a name, who lives there and the button need more.
+    private var step: CGFloat { type >= .xxLarge ? 186 : 158 }
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             let t = d.text, all = Elsewhere.all.sorted { a, _ in a.id == d.game.country }
-            Layer(color: .clear, seed: nil, wide: d.wide) { Title(says: t.one("elsewhere.title")); Text(t.one("elsewhere.line")).quiet(d) }.zIndex(1)
+            Layer(color: .clear, seed: nil, wide: d.wide) { Title(says: t.one("elsewhere.title")) }.zIndex(1)
+            if Dig.stacks(type) { VStack(spacing: 26) { ForEach(Array(all.enumerated()), id: \.element.id) { i, e in hole(e, i) } } } else {
             ZStack(alignment: .topLeading) {
                 ForEach(Array([3, 6, 8].enumerated()), id: \.offset) { i, n in
                     let y = CGFloat(n) * step - 70, c = Color(d.soil.layer([2, 4, 6][i]))
@@ -225,15 +251,16 @@ private struct ElsewherePage: View {
                 Tunnel(points: [[196, -98]] + all.indices.map { [$0 % 2 == 0 ? 108 : 284, 84 + Double($0) * step] }, soil: d.soil, wide: 44).offset(x: d.middle(0))
                 VStack(spacing: 0) { ForEach(Array(all.enumerated()), id: \.element.id) { i, e in hole(e, i).frame(height: step) } }.padding(.top, 6).frame(width: 393).offset(x: d.middle(0))
             }.frame(height: CGFloat(all.count) * step + 20, alignment: .top)
+            }
         }
     }
     @ViewBuilder private func hole(_ e: Elsewhere, _ i: Int) -> some View {
-        let here = e.id == d.game.country, left = i % 2 == 0, lives = living(e.id), open = !here && e.isThere && lives != nil && !d.game.visit.isOn // nobody leaves while a guest is there
+        let stacks = Dig.stacks(type), here = e.id == d.game.country, left = stacks || i % 2 == 0, lives = living(e.id), open = !here && e.isThere && lives != nil && !d.game.visit.isOn // nobody leaves while a guest is there
         let pic = Nest(rx: 74, ry: 68, seed: 50 + i, soil: d.soil, sits: false) { if here { Drawn(game: d.game, shot: .place(hour: d.game.hour)) } else if e.isThere { Drawn(game: d.game, shot: .country(e.id)) } else { Strip(country: e, seed: UInt32(i + 1)) } }
         let says = VStack(alignment: left ? .leading : .trailing, spacing: 2) {
-            Text(e.name).font(.name(21)); Text(here ? d.text.one("elsewhere.here") : e.line).font(.line(16)).lineSpacing(2).foregroundStyle(Color(d.soil.faint)); if let lives { Text(lives).font(.line(16)) }; if open { Text(d.text.one("elsewhere.go")).font(.word(18)).padding(.top, 2) }
-        }.multilineTextAlignment(left ? .leading : .trailing).minimumScaleFactor(0.6).frame(maxWidth: .infinity, alignment: left ? .leading : .trailing)
-        HStack(spacing: 10) { if left { pic; says } else { says; pic } }.padding(.leading, left ? 26 : 20).padding(.trailing, left ? 20 : 26).contentShape(Rectangle()).onTapGesture { if here { close() } else if open { go(e.id) } }.accessibilityElement(children: .combine).accessibilityAddTraits(here || open ? .isButton : [])
+            Text(e.name).font(.name(21)); if here { Text(d.text.one("elsewhere.here")).font(.line(16)).foregroundStyle(Color(d.soil.faint)) }; if let lives { Text(lives).font(.line(17)) }; if open { GroundButton(says: d.text.one("elsewhere.go"), aloud: d.text.one("elsewhere.go") + ", " + e.name, wide: 112, game: d.game) { go(e.id) }.padding(.top, 6) }
+        }.multilineTextAlignment(left ? .leading : .trailing).minimumScaleFactor(0.7).frame(maxWidth: .infinity, alignment: left ? .leading : .trailing)
+        Group { if stacks { VStack(alignment: .leading, spacing: 6) { pic; says } } else { HStack(spacing: 10) { if left { pic; says } else { says; pic } } } }.padding(.leading, left ? 26 : 20).padding(.trailing, left ? 20 : 26).contentShape(Rectangle()).onTapGesture { if here { close() } else if open { go(e.id) } }.accessibilityElement(children: .combine).accessibilityAddTraits(here || open ? .isButton : [])
     }
     private func go(_ id: String) { d.game.go(to: id); close() }
     private func living(_ id: String) -> String? {
@@ -259,12 +286,15 @@ private struct Strip: View {
     }
 }
 
-// As you like it: sentences, and a pebble beside each. Bright is yes, dark is no.
+// Settings: a word, and a pebble beside each. Bright is on, dark is off, and it says so.
 
 private struct AsYouLikeIt: View {
     let d: Dig
     @Bindable var game: Game
     @State private var letters = false
+    @Environment(\.dynamicTypeSize) private var type
+    /// The pebbles grow with what is written on them.
+    @ScaledMetric(relativeTo: .body) private var large: CGFloat = 1
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             let t = d.text
@@ -285,15 +315,16 @@ private struct AsYouLikeIt: View {
     private func say(_ key: String, _ seed: Int, _ on: Binding<Bool>) -> some View {
         let l = d.text["settings." + key], yes = on.wrappedValue, s = Earth.stone(33, 21, 54, 32, seed: seed)
         return Button { withAnimation(.spring(response: 0.28, dampingFraction: 0.6)) { on.wrappedValue.toggle() } } label: {
-            HStack(spacing: 14) {
-                VStack(alignment: .leading, spacing: 2) { Text(l.first ?? "").font(.word(21)); Text(l.last ?? "").font(.line(16)).lineSpacing(2).foregroundStyle(Color(d.soil.faint)) }.multilineTextAlignment(.leading)
-                Spacer(minLength: 0)
-                ZStack {
-                    ZStack(alignment: .topLeading) { Cutout(s.all).fill(yes ? Color(hex: "#fff1d6") : Color(d.soil.hollow)); Cutout(s.low).fill(yes ? Color(hex: "#e2a88e") : Color(d.soil.shade)) }.scaleEffect(x: 1, y: yes ? 1 : 0.94)
-                    Text(d.text.one(yes ? "settings.yes" : "settings.no")).font(yes ? .name(18) : .word(18)).foregroundStyle(yes ? Color(hex: "#3a2030") : Color(d.soil.faint)).fixedSize()
-                }.frame(width: 66, height: 42)
+            let words = VStack(alignment: .leading, spacing: 2) { Text(l.first ?? "").font(.word(21)); if l.count > 1 { Text(l[1]).font(.line(16)).lineSpacing(2).foregroundStyle(Color(d.soil.faint)) } }.multilineTextAlignment(.leading)
+            let pebble = ZStack {
+                ZStack(alignment: .topLeading) { Cutout(s.all).fill(yes ? Color(hex: "#fff1d6") : Color(d.soil.hollow)); Cutout(s.low).fill(yes ? Color(hex: "#e2a88e") : Color(d.soil.shade)) }.frame(width: 66, height: 42).scaleEffect(min(1.7, max(1, large))).scaleEffect(x: 1, y: yes ? 1 : 0.94)
+                Text(d.text.one(yes ? "settings.yes" : "settings.no")).font(.word(18)).foregroundStyle(yes ? Color(hex: "#3a2030") : Color(d.soil.faint)).fixedSize().dynamicTypeSize(...DynamicTypeSize.accessibility1)
+            }.frame(width: 66 * min(1.7, max(1, large)), height: 42 * min(1.7, max(1, large)))
+            Group {
+                // Beside very large letters there is no room left for it.
+                if Dig.stacks(type) { VStack(alignment: .leading, spacing: 8) { words; pebble }.frame(maxWidth: .infinity, alignment: .leading) } else { HStack(spacing: 14) { words; Spacer(minLength: 0); pebble } }
             }.padding(.vertical, 11).frame(minHeight: 64).contentShape(Rectangle())
-        }.buttonStyle(.plain).accessibilityElement(children: .ignore).accessibilityLabel(l.first ?? "").accessibilityHint(l.last ?? "").accessibilityValue(d.text.one(yes ? "settings.yes" : "settings.no")).accessibilityAddTraits(.isToggle)
+        }.buttonStyle(.plain).accessibilityElement(children: .ignore).accessibilityLabel(l.first ?? "").accessibilityHint(l.count > 1 ? l[1] : "").accessibilityValue(d.text.one(yes ? "settings.yes" : "settings.no")).accessibilityAddTraits(.isToggle)
     }
     private static let license = Bundle.main.url(forResource: "OFL", withExtension: "txt").flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? ""
 }

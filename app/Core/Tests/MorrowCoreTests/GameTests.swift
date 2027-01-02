@@ -239,7 +239,7 @@ private func acts(_ r: [Request]) -> [Act] { r.compactMap { $0.kind == .act ? $0
     private let p = Pages.words
     @Test func onlyWhatLifeKnows() {
         let b = StandIn(now: now).seen.beings[0]; #expect(p.close(b).isEmpty && p.can(b).isEmpty && p.grew(b, now: now).isEmpty)
-        let k = StandIn(now: now, as: "known").seen.beings[0]; #expect(p.close(k).map(\.1) == ["The blanket with the stripes, when there is thunder", "The tarn, when it gets dark", "You"]); #expect(p.can(k) == ["When you raise your hand, it rolls over.", "When you call, it comes."]); #expect(p.grew(k, now: now).map(\.1) == ["Before", "The first day", "The sixth day", "Now"]); #expect(p.age(k, now: now) == "Forty-one days old. It has stopped growing.")
+        let k = StandIn(now: now, as: "known").seen.beings[0]; #expect(p.close(k).map(\.1) == ["Its blanket, when it thunders", "The water, when it is tired", "You"]); #expect(p.can(k) == ["When you raise your hand, it rolls over.", "When you call, it comes."]); #expect(p.grew(k, now: now).map(\.1) == ["Egg", "The first day", "The sixth day", "Now"]); #expect(p.age(k, now: now) == "Forty-one days old")
         var s = b; s.experiences = [.init(at: now - 99, event: "Action_Unheard", place: "", says: "Said by life.")] + s.experiences.prefix(1); #expect(p.days(s, now: now).map(\.says)[1] == "Said by life." && p.days(s, now: now).contains { $0.when == "The first day" })
     }
     @Test func daysHaveOrder() { #expect([1, 5, 20, 21, 30, 41, 100, 101, 112].map(Pages.ordinal) == ["first", "fifth", "twentieth", "twenty-first", "thirtieth", "forty-first", "a hundredth", "a hundred and first", "a hundred and twelfth"]) }
