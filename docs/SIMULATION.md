@@ -1110,6 +1110,9 @@ run of our own app the visit is with (`ourRun`). A Meet for another run does not
   cut off there, after `durationScaledBy` (section 8). Once something has lasted and is over, Completed or Interrupted, our pet wants nothing with its guest by
   itself for `restsOnVisitSeconds`, counted from the visit's `startSecond` + the event's `secondsIn` + `lastedSeconds`. It joins in with the guest all the same,
   and does what its player asks for.
+- **When a nest can begin.** Each home says so for its own pet, by what its `PairingDefinition` asks, and both have to: one of `play` was Completed in this very visit, whoever
+  began it; `liking` passes toward the guest; and so does `alsoWhen`. The first is so as soon as the event is told. Liking grows only as our pet lives through what the two did, so of two
+  who have just met it comes a game's length later, and those who liked each other before can begin right after their first game. Having room is asked as a player helps, and not before.
 - **Who writes it down.** The First gives all numbers, of events and of things that are brought. If both pets ask for something at once, the First's goes first, and what
   the Second's asked for has come to nothing. Each phone tells how it ended for its own pet. It was Completed if it was for both, and Interrupted otherwise, and it lasted as
   long as the shorter of the two says. The Second works out the same event by itself, and takes the First's only if it is that, letter for letter.

@@ -3,6 +3,36 @@
 Newest first. Each entry says what changes in the rules (`docs/SIMULATION.md` is the specification, and has all of it), in the data (read from the
 ontology, so nothing to do but read it) and in the code. Where nothing is said of code, none changed. The golden lives are for the newest entry.
 
+## 21. When two begin a nest (January 2)
+
+Needs 20, or else it takes long. Section 12 has it under "When a nest can begin". **No rule changes in Python.**
+
+**Why there was none in forty minutes:** both pets of that test are two days old, and a nest asks for grown ones, which is from the fourteenth day after hatching (`LifeStage_Adult`).
+They could have romped for a week.
+
+**What it asks of each of the two:** grown; not near the end of its life; a game Completed in this visit; 0.2 of `Dimension_Fun` expected of the other, firsthand; no close relatives, as far as both homes know.
+It asks for no mood, and room only as a player taps the nest. Whoever sleeps plays nothing, so there is none then.
+
+**How likely that is** for two who are grown, awake and fresh, worked out by the formulas alone and with a rough guess of what else they could do, so rather too high than too low:
+
+| | A nest in the first 5 min of a first visit | In the first 10 | On a later visit, of those still fond, within 4 min |
+| --- | --- | --- | --- |
+| Before, by the schema (a romp in this very visit) | 5 % | 23 % | 11 % |
+| With 20 | 41 % | 96 % | 68 % |
+| With 20 and 21 | 47 % | 97 % | 98 % |
+
+Of two who saw each other for ten minutes about three in four are still fond two days later. The others begin anew, as on a first visit.
+
+**Data:** `Pairing_Friends.play` is a romp, a chase or a race, and not a romp alone. How fond they have to be stays the same.
+
+**Swift only** (`Guesting.swift`, `wouldHaveYoung`): `played` looks at the events of **this** visit alone, as the schema has always said of `play`, and not of any they ever had.
+Else a nest would be there as the guest comes in.
+
+**Tests in Swift:** in `FriendsTests.swift` let `twoWhoThinkForThemselves` and `whatComesOfAVisit` begin sixteen days later instead of two, so that both are grown. Then there should be a nest in
+the first, and in most of the second where nobody sleeps, and nothing that lasted above 120 s. One pair of two days old should have none.
+
+**Golden lives:** the same.
+
 ## 20. What two do on a visit is short (January 2)
 
 Section 12 has it under "Short, and with rests".
