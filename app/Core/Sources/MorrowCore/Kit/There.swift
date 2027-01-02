@@ -150,6 +150,16 @@ struct There: Scenery {
     func deep(_ x: Double, _ z: Double) -> Bool { dwelling.water(x, z).map { $0 - land.y(x, z) > 0.18 } ?? false }
     /// What lies on the ground or stands on it, for the plants there to make way: x, z, how wide.
     var presses: [V3] { !dwelling.grows ? [] : all.filter { [.lies, .built, .basks, .hops].contains(dwelling.guests[$0.kind].living) && $0.mood != .goes && $0.shows > 0.3 }.map { V3($0.at.x, $0.at.z, dwelling.guests[$0.kind].size * max($0.fits, 0.4) * 1.5 + 0.06) } }
+    /// The nearest that is under a finger. far: how far something so large is from the eye, or nil if the finger isn't on it.
+    func touched(_ far: (V3, Double) -> Double?) -> Asked? {
+        var best: Asked?
+        for v in all where v.shows > 0.5 && v.mood != .left && v.mood != .goes {
+            let g = dwelling.guests[v.kind], size = g.size * max(v.fits, 0.4), at = v.at + V3(0, size * 0.3, 0); guard let f = far(at, size), f < best?.far ?? .infinity else { continue }
+            let m: Matter; switch g.living { case .lies: m = g.kind == "ThingKind_Mussels" ? .shell : .leaf; case .built: m = .reed; case .blooms: m = .flower; case .flies, .swims, .hops, .runs, .basks: m = .beast }
+            best = Asked(matter: m, name: g.kind, at: at, far: f, size: size, id: v.id)
+        }
+        return best
+    }
     /// Somebody leaps at it. It is never there any more when they land.
     mutating func leap(at thing: EntityID) { if let i = all.firstIndex(where: { $0.id == thing }) { var v = all[i]; flee(&v); all[i] = v } }
     /// The nearest that is alive and moves, for somebody to look at.
@@ -346,7 +356,7 @@ extension Place {
         let d = Dwelling.of(country.id); var s = Setting(There(d, self)), lists = 0
         func each(_ m: Mesh, _ w: Way, shadow: Item.Shadow = .none, mirrored: Bool = false) { s.pieces.append(Piece(w, .each(mesh: s.meshes.count, list: lists, rows: 4), shadow: shadow, mirrored: mirrored)); s.meshes.append(m); lists += 1 }
         for g in d.guests { each(g.mesh, There.way, shadow: g.living == .swims ? .none : .living, mirrored: g.living != .swims) }
-        each(.hoop, There.way); Weather.pieces(d, each); if !d.heads.isEmpty { each(.clock, There.way) }; Finger.pieces(each); return s
+        each(.hoop, There.way); Weather.pieces(d, each); if !d.heads.isEmpty { each(.clock, There.way) }; Answers.pieces(each); Finger.pieces(each); return s
     }
 }
 extension Mesh {

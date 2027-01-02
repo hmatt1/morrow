@@ -23,7 +23,7 @@ extension Encounter {
     /// In the very next pictures something is bent where the finger is, something flies up, it is heard, and whoever is there looks.
     @Test(arguments: ids) func theGroundAnswers(_ id: String) throws {
         var e = Self.scene(id), q = e.picture(0.46); #expect(q.frame.touched == .zero && q.guests!.lists.suffix(2).allSatisfy(\.isEmpty) && e.hears.own.taps == 0)
-        let p = try #require(Self.find(e) { x, y in y < 0.9 && Self.ground(e, x, y) && { var w = e; w.taps((x, y)); w.step(1 / 60); return w.hears.own.soil != Turf.Kind.water.rawValue }() }); e.taps(p); for _ in 0..<5 { e.step(1 / 60) }; q = e.picture(0.46) // five pictures are 0.08 s
+        let p = try #require(Self.find(e) { x, y in y < 0.9 && Self.ground(e, x, y) && e.world.found(at: (x, y)) == nil && { var w = e; w.taps((x, y)); w.step(1 / 60); return w.hears.own.soil != Turf.Kind.water.rawValue }() }); e.taps(p); for _ in 0..<5 { e.step(1 / 60) }; q = e.picture(0.46) // five pictures are 0.08 s
         #expect(q.frame.touched.z > 0.5 && q.frame.mark.0.z < 0 && q.frame.mark.0.w > 0.9 && q.frame.burst.0.w > 1, "\(q.frame.mark.0) \(q.frame.burst.0)"); #expect(q.guests!.lists.suffix(2).joined().count >= 5 * 4); #expect(q.guests!.lists.count == (made[id] ?? Place.make(id)).there().pieces.count)
         #expect(e.hears.own.taps == 1 && e.hears.own.soil == Turf.of(id).kind.rawValue); let at = try #require(e.world.fingered); #expect(hypot(at.x - Double(q.frame.mark.0.x), at.z - Double(q.frame.mark.0.y)) < 0.05)
         for _ in 0..<270 { e.step(1 / 60) }; q = e.picture(0.46); #expect(q.frame.touched == .zero && q.guests!.lists.suffix(2).allSatisfy(\.isEmpty) && e.world.fingered == nil)
@@ -39,9 +39,9 @@ extension Encounter {
     @Test func whatStays() {
         var s = Self.scene("snow"); _ = s.picture(0.46); s.taps((0.2, 0.9)); s.step(1 / 60); let at = s.world.fingered!; for _ in 0..<300 { s.step(1 / 60) }; #expect((s.world.theScenery as! Snow).sheet.deep(at.x, at.z) > 0.5)
     }
-    /// Somebody, the ball and the sky are for other hands.
+    /// Somebody and the ball are for other hands. The sky answers, too (TapsTests).
     @Test func notOnSomebody() throws {
-        var e = Self.scene("wind"); let p = try #require(Self.find(e) { e.under($0, $1) == .somebody }); e.taps(p); e.step(1 / 60); #expect(e.hears.own.taps == 0); e.taps((0.1, 0.9)); e.step(1 / 60); #expect(e.hears.own.taps == 1); e.taps((0.5, 0.01)); e.step(1 / 60); #expect(e.hears.own.taps == 1)
+        var e = Self.scene("wind"); let p = try #require(Self.find(e) { e.under($0, $1) == .somebody }); e.taps(p); e.step(1 / 60); #expect(e.hears.own.taps == 0); e.taps((0.1, 0.9)); e.step(1 / 60); #expect(e.hears.own.taps == 1); e.taps((0.5, 0.01)); e.step(1 / 60); #expect(e.hears.own.taps == 2)
     }
     /// Whatever it comes down on but them and what one can lift, a finger that is drawn turns the camera, quick or slow, also if it has rested first. Nothing there answers that.
     @Test(arguments: ids, [0.0, 1]) func aDragTurnsTheCamera(_ id: String, _ hour: Double) {

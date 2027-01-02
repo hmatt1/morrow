@@ -187,7 +187,7 @@ extension Place {
 
         // Short grass in mats, and small flowers that stand together by their kind.
         @Sendable func mats(_ x: Double, _ z: Double) -> Double { smooth(0.12, 0.7, H.inside(x, z)) * (far(x - H.pool.x, z - H.pool.z) > 0.62 ? 1 : 0) }
-        var s = Setting(High(&r)); s.far = 42; s.tilt = 0.045; s.over = 0.3; s.chart = .heaps()
+        var s = Setting(High(&r)); s.far = 42; s.tilt = 0.045; s.over = 0.3; s.chart = .heaps(); s.void = { x, z in High.inside(x, z) < -0.3 }
         s.growths = [
             Growth([.init(shape: Sprout(blades: 6, bend: 2, wide: 0.02, spread: 0.13, lean: (0.15, 0.6), seed: 4), to: 9, per: 62, kept: 240), .init(shape: Sprout(blades: 5, bend: 1, wide: 0.04, spread: 0.2, lean: (0.1, 0.5), seed: 8), to: 22, per: 26, kept: 620)], square: 1.6) { x, z in
                 mats(x, z) * (0.35 + 0.65 * smooth(-0.15, 0.1, hills(x * 0.8, z * 0.8, 2)))

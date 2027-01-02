@@ -232,7 +232,7 @@ extension Place {
         add(.disc(r: 1.25, at: V3(C.pool.x, C.level, C.pool.z)), Way("thing_corner", "pool_water", clear: true))
 
         each(tower.mesh, Way("canyon_tower_corner", "canyon_rock"), 1); each(Motes.mesh(0.011), Motes.way, 3); each(.bird, Flock.way, 3)
-        var r = Chance(7), s = Setting(Canyon(&r)); s.far = 42; s.tilt = 0.075; s.meshes = meshes
+        var r = Chance(7), s = Setting(Canyon(&r)); s.far = 42; s.tilt = 0.075; s.meshes = meshes; s.void = { x, z in inside(x, z) < 0 || z > 30 || z < -11 }
         s.growths = [Growth([.init(shape: Sprout(blades: 5, bend: 2, wide: 0.026, spread: 0.07, lean: (0.1, 0.5), seed: 4), to: 10, per: 5, kept: 150), .init(shape: Sprout(blades: 5, bend: 1, wide: 0.03, spread: 0.1, seed: 8), to: 22, per: 5, kept: 300)], square: 2.6, seed: 5) { x, z in
             let i = inside(x, z); return i < 0.12 || z < -10 ? 0 : smooth(0.16, 0.3, hills(x * 0.55 + 7, z * 0.55, 2)) * smooth(1.1, 0.5, i) * 1.6 * clamp(1 - bowl(x, z) * 3)
         }]

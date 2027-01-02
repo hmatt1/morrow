@@ -53,6 +53,8 @@ Rain, snow and thunder are heard: one list for each country in `Sounds/Skies.swi
 
 A finger that comes down on the land near whoever lives there is busy with the ground, and `.look` does nothing meanwhile. On any other land a tap answers as well, but as soon as it is drawn it turns the camera and lets go of the ground (`Encounter.finger`, `Pointing`).
 
+What stands or lives there, far hills and the sky answer a tap by what they are made of: [TAPS.md](TAPS.md).
+
 ### What only one country does
 
 `Scenery.down(_:on:_:)` is called when a finger comes down, on ground, on water or on a wall, and the country answers at once. `Scenery.wall` says where what stands upright is met, how that sounds and what comes off it. A sky that answers says so in `answers(sky:hour:)`, and is told by `sky(_:_:)` where the finger is as long as it is there; the camera holds still for that. Where an upright thing says `plays`, a finger that has begun on it goes on to the others (`Upright.which`), and the camera holds still as well. If `under` says that it was one of its own things, `touch` is asked when the finger has gone, and says whether life is to hear the country's word.
