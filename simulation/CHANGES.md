@@ -3,6 +3,51 @@
 Newest first. Each entry says what changes in the rules (`docs/SIMULATION.md` is the specification, and has all of it), in the data (read from the
 ontology, so nothing to do but read it) and in the code. Where nothing is said of code, none changed. The golden lives are for the newest entry.
 
+## 19. What one touches in the country (January 2)
+
+**No rule has changed,** so there is nothing to do but read the data anew. Needs nothing of 15 to 18. Section 8 says it under "What one touches in the country".
+
+**Data**
+
+| Action of the player's | What happens | There is to notice | How sudden |
+| --- | --- | --- | --- |
+| `Action_TouchSounds` | a stone knocks, reeds rustle, water rings, ice sings | 0.7 | 0.4 |
+| `Action_TouchFalls` | a cone, a leaf, sand, snow, a loose stone | 0.9 | 0.6 |
+| `Action_TouchFlees` | somebody small flies up or runs off | 1 | 0.7 |
+
+- Each has a Place and nobody as its Other, lasts up to three seconds, and is a sign for six. It reaches Bystanders: whoever is where the player stands.
+- Answers: `Action_GoAndSee` (by curiosity), `Action_LookUp` (everybody a little, the wary more, and one that sleeps well in this place also more), `Action_Flinch` (by nerves). All but the last are less for one that is tired. Nobody asleep notices.
+- `State_Wonder` is new: a touch takes a quarter to a third of it, and half of what is missing is back in half an hour. All that it does then goes by that.
+- What `Action_LookUp` did for things laid down by hand is the same to the last bit.
+- What can come to matter to it: that one of the three is a sign for something, when it was praised or played with right after answering it, by kind and by person; going to see, when that was fun; and the place that it sleeps in.
+
+**For the app**
+
+- Ask an `Act` with `participants` { `doer`: the player, `place`: the place the player stands in }, **at the moment one sees or hears the thing answer**, and not as the finger comes down. By what it does, and not by what it is. If it does several, by the last one in the table.
+- **Many taps are one event:** ask for no other within ten seconds after the last tap on anything of the country. The picture answers every tap all the same.
+- Not while the player holds, feeds or plays with somebody, because they would let go; and not for what is in the distance (sky, moon, clouds, the far shore).
+- Nobody there, or nobody awake: asking does no harm.
+- Two answers need a pose: see right below.
+
+**Poses and words** for the six that are new in 15 to 19. Nothing of it is written while one plays (app/WORDS.md, 1). The words are for VoiceOver, after its name, and belong into `doing` in `app/Core/words.json`.
+
+| Action | What one sees | What is said after its name |
+| --- | --- | --- |
+| `Action_GoAlong` | It sets off a step behind them and beside them, trotting, its head turned to them; at their place it stops and looks up at them once. | comes along with you |
+| `Action_ComeAlong` | It gets up, shakes itself once and walks off at their side. As they arrive it stands close to them, low, ears up and turning, and smells at the ground to the left and to the right. | has come along, all this way |
+| `Action_LeanIn` | The spot that was tapped comes toward the finger and stays there; its eyes go half shut. What the body does for somebody trusting now. | leans into your finger |
+| `Action_ShyAway` | That spot goes back from the finger, the rest of it after that, half a step; one glance at the hand, then away. What the body does for somebody wary now. | draws back from your finger |
+| `Action_GoAndSee` | It trots to where that was, stops a body length before it, neck long, sniffs, and looks up to where it went. | goes to see what that was |
+| `Action_Flinch` | All of it jerks up at once, a hand high, ears and tail up, eyes wide; then it stands quite still and looks there. | starts, and listens |
+
+- To lean in and to shrink back the body can do already, as it answers a tap by itself. As long as life hasn't answered it does that as now, by how much it trusts. As soon as life begins one of the two, that one counts, also if the body had begun the other: then it turns round in the middle of it, as anybody does.
+- To start is over in under a second. The rest of its one to three seconds it stands still.
+- To go and see goes to where the finger was. Life doesn't know that place, only the picture does.
+
+**The diary** (only for whoever tells it): two lines each in `texts.json`. What the player touched is never told.
+
+**Golden lives:** the same, but that everybody has a `State_Wonder`.
+
 ## 18. Less to remember, and a line that is kept (January 2)
 
 Needs nothing of 15 to 17. **No life changes,** only what is saved of it.

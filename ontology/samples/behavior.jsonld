@@ -161,11 +161,71 @@
       ]
     },
     {
+      "@id": "life:Action_TouchSounds", "@type": "ActionDefinition",
+      "summary": "Somebody touches something in the country, and it sounds: a stone knocks, reeds rustle, water rings.",
+      "performedBy": "Caretaker", "involves": "Place", "shortestSeconds": 1, "longestSeconds": 3, "answeredWithinSeconds": 6,
+      "emits": [
+        { "signal": "life:Signal_WorldStirs", "level": 0.7, "to": "Bystanders" },
+        { "signal": "life:Signal_SuddenNoise", "level": 0.4, "to": "Bystanders" }
+      ]
+    },
+    {
+      "@id": "life:Action_TouchFalls", "@type": "ActionDefinition",
+      "summary": "Somebody touches something in the country, and something falls or moves: a cone, a leaf, a loose stone.",
+      "performedBy": "Caretaker", "involves": "Place", "shortestSeconds": 1, "longestSeconds": 3, "answeredWithinSeconds": 6,
+      "emits": [
+        { "signal": "life:Signal_WorldStirs", "level": 0.9, "to": "Bystanders" },
+        { "signal": "life:Signal_SuddenNoise", "level": 0.6, "to": "Bystanders" }
+      ]
+    },
+    {
+      "@id": "life:Action_TouchFlees", "@type": "ActionDefinition",
+      "summary": "Somebody touches something in the country, and somebody small flies up or runs off.",
+      "performedBy": "Caretaker", "involves": "Place", "shortestSeconds": 1, "longestSeconds": 3, "answeredWithinSeconds": 6,
+      "emits": [
+        { "signal": "life:Signal_WorldStirs", "level": 1, "to": "Bystanders" },
+        { "signal": "life:Signal_SuddenNoise", "level": 0.7, "to": "Bystanders" },
+        { "signal": "life:Signal_SmallFlight", "level": 1, "to": "Bystanders" }
+      ]
+    },
+    {
+      "@id": "life:Action_GoAndSee", "@type": "ActionDefinition",
+      "summary": "Something near it has just sounded, moved or fled, and it goes to see what that was. The curious do, and nobody who is tired or has seen it ten times today.",
+      "performedBy": "Creature", "shortestSeconds": 5, "longestSeconds": 20,
+      "onlyWhen": [{ "quantity": "life:Signal_WorldStirs", "atLeast": 0.5 }],
+      "emits": [{ "signal": "life:Signal_Novelty", "level": 0.5, "to": "Doer", "scaledBy": [{ "quantity": "life:State_Wonder" }] }],
+      "appeal": [
+        { "weight": 2.6, "scaledBy": [{ "quantity": "life:Signal_WorldStirs" }, { "quantity": "life:Trait_Curiosity" }, { "quantity": "life:State_Wonder" }, { "quantity": "life:State_Tiredness", "inverted": true }] },
+        { "weight": 1, "scaledBy": [{ "quantity": "life:Signal_SmallFlight" }, { "quantity": "life:Trait_Curiosity" }, { "quantity": "life:State_Wonder" }, { "quantity": "life:State_Tiredness", "inverted": true }] }
+      ],
+      "hopes": [{ "seeks": "life:Dimension_Fun" }]
+    },
+    {
+      "@id": "life:Action_Flinch", "@type": "ActionDefinition",
+      "summary": "It starts at something sudden, and all of it is up at once. Whoever is easily upset does.",
+      "performedBy": "Creature", "staysInside": true, "shortestSeconds": 1, "longestSeconds": 3,
+      "onlyWhen": [{ "quantity": "life:Signal_SuddenNoise", "atLeast": 0.3 }],
+      "appeal": [
+        {
+          "weight": 4,
+          "scaledBy": [
+            { "quantity": "life:Signal_SuddenNoise" }, { "quantity": "life:Gene_StressReactivity" }, { "quantity": "life:Gene_StressReactivity" },
+            { "quantity": "life:State_Wonder" }
+          ]
+        }
+      ]
+    },
+    {
       "@id": "life:Action_LookUp", "@type": "ActionDefinition",
-      "summary": "It looks up at what a hand has just done, and that may be all.",
+      "summary": "It looks up at what a hand has just done, or at what has just stirred near it, and that may be all.",
       "performedBy": "Creature", "staysInside": true, "shortestSeconds": 2, "longestSeconds": 5,
-      "onlyWhen": [{ "quantity": "life:Signal_SomethingStirs", "atLeast": 0.5 }],
-      "appeal": [{ "weight": 1.2 }]
+      "onlyWhen": [{ "anyOf": [{ "quantity": "life:Signal_SomethingStirs", "atLeast": 0.5 }, { "quantity": "life:Signal_WorldStirs", "atLeast": 0.5 }] }],
+      "appeal": [
+        { "weight": 1.2, "scaledBy": [{ "quantity": "life:Signal_SomethingStirs" }] },
+        { "weight": 1, "scaledBy": [{ "quantity": "life:Signal_WorldStirs" }, { "quantity": "life:State_Wonder" }, { "quantity": "life:State_Tiredness", "inverted": true }] },
+        { "weight": 1.2, "scaledBy": [{ "quantity": "life:Signal_WorldStirs" }, { "quantity": "life:State_Wonder" }, { "quantity": "life:State_Tiredness", "inverted": true }, { "quantity": "life:Trait_Trustfulness", "inverted": true }] },
+        { "weight": 1, "scaledBy": [{ "quantity": "life:Signal_WorldStirs" }, { "quantity": "life:State_Wonder" }, { "expects": "life:Dimension_Restful", "about": "Place", "side": "Good" }] }
+      ]
     },
     {
       "@id": "life:Action_PutOff", "@type": "ActionDefinition",

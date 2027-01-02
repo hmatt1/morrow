@@ -11,6 +11,7 @@ from living import DAY, HOUR, MINUTE, Pet, Room
 from morrow_ontology.causality import pushes, reach
 
 TAPS = [f"Action_Tap{spot}" for spot in "Nose Cheek Crown Ear Back Belly Tail Foot Horn".split()]
+TAPS += ["Action_TouchSounds", "Action_TouchFalls", "Action_TouchFlees"]  # signs as well
 
 
 def claimed(change: Callable[[dict], object], file: str = "raised-hand") -> Callable[[Copy], object]:

@@ -601,6 +601,19 @@
       "scaledBy": [{ "expects": "life:Dimension_Fun", "about": "Doer", "side": "Good" }]
     },
     {
+      "@id": "life:Influence_WorldStirsOnWonder", "@type": "InfluenceDefinition",
+      "summary": "What happens often is soon nothing new.",
+      "cause": "life:Signal_WorldStirs", "effect": "life:State_Wonder", "strength": -7, "strengthPer": "life:Timescale_Minute",
+      "responseCurve": "Linear"
+    },
+    {
+      "@id": "life:Influence_SuddenNoiseOnStress", "@type": "InfluenceDefinition",
+      "summary": "A sudden noise upsets whoever is easily upset a very little, and less each time. Nobody is blamed for it.",
+      "cause": "life:Signal_SuddenNoise", "effect": "life:State_Stress", "strength": 0.2, "strengthPer": "life:Timescale_Minute",
+      "responseCurve": "Linear",
+      "scaledBy": [{ "quantity": "life:Gene_StressReactivity" }, { "quantity": "life:State_Wonder" }]
+    },
+    {
       "@id": "life:Influence_StrangenessOnStress", "@type": "InfluenceDefinition",
       "summary": "A strange country unsettles whoever is easily upset, until it has looked round.",
       "cause": "life:Signal_Strangeness", "effect": "life:State_Stress", "strength": 0.25, "strengthPer": "life:Timescale_Hour",

@@ -160,7 +160,9 @@
     "Action_TapHorn": -2.2,
     "Action_LeanIn": -0.3,
     "Action_ShyAway": -0.4,
-    "Action_ComeAlong": 1.5
+    "Action_ComeAlong": 1.5,
+    "Action_GoAndSee": -0.9,
+    "Action_Flinch": -1.2
   },
   "did": {
     "Action_Hop": [
@@ -447,7 +449,13 @@
     "Action_ComeAlong": [
       "{other} set off, and {pet} comes along. It is a long way. Now it stands {where} and smells at everything.",
       "{pet} has gone with {other}, all the way. It looks round {where}: nothing here knows it."
-    ]
+    ],
+    "Action_GoAndSee": [
+      "Something moved over there. {pet} goes and asks.",
+      "{pet} has heard something, and has to know who that was.",
+      "{pet} goes to see what that was. It was that."
+    ],
+    "Action_Flinch": ["{pet} jumps, and then acts as if it hadn't.", "All of {pet} is awake at once. It was nothing."]
   },
   "egg": {
     "found": [
@@ -749,7 +757,8 @@
     "Action_Praise": "a kind word",
     "Action_RaiseHand": "a raised hand",
     "Action_GoAlong": "comes along",
-    "Action_ComeAlong": "comes along, however far that is"
+    "Action_ComeAlong": "comes along, however far that is",
+    "Action_GoAndSee": "goes to see what that was"
   },
   "both": ["Action_Romp", "Action_ChaseTogether", "Action_Race", "Action_PromiseEachOther"],
   "spots": {
