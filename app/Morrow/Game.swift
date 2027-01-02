@@ -313,7 +313,7 @@ final class Mailbox: Sendable {
         guard time - second.began >= 1 else { return }
         let all = second.came + second.missed, was = pace; if all > 10 { pace.second(Self.warmth, saving: ProcessInfo.processInfo.isLowPowerModeEnabled, kept: Double(second.came) / Double(all)) }
         second = (time, 0, 0); if pace != was { view?.apply(pace) }
-        let light = sky; scene?.world.wantedHour = light; if Self.near(light) != hour { hour = Self.near(light) }; stand(); witness(); if told != nil { tellWords() } else { tellButtons() }
+        let light = sky; scene?.world.wantedHour = light; if Self.near(light) != hour { hour = Self.near(light) }; stand(); witness(); if let r = scene?.asks(now: now) { outbox += r }; if told != nil { tellWords() } else { tellButtons() }
         if time >= saveAt, !saving { saving = true; Task { await save(); saving = false } }
     }
     private static var warmth: Warmth {

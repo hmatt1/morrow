@@ -123,7 +123,7 @@ struct VisitLife {
         switch what { case .signs(let id): hosting?.found.first { $0.id == id }?.signs.description ?? ""; case .nest: (hosting?.nest == .ours ? VisitWord.off : .nest).aloud }
     }
     /// The game goes on as always while somebody is here. Only the ball is for both.
-    func did(_ d: Deed) { switch d { case .throwBall, .rollBall, .give(.ball): with { $0.play("Action_ChaseTogether") }; default: break } }
+    func did(_ d: Deed) { switch d { case .throwIt, .rollBall, .give(.ball): with { $0.play("Action_ChaseTogether") }; default: break } }
     /// The app is put away (not only covered for a moment), and is back.
     func rest() { with { $0.rest() } }
     func wake() { with { $0.wake() } }

@@ -83,7 +83,7 @@ private func acts(_ r: [Request]) -> [Act] { r.compactMap { $0.kind == .act ? $0
         return d + h.up(1, at: seconds, height: 850)
     }
     @Test func taps() {
-        #expect(tap(.ground(Spot(1, 2))) == [.call(Spot(1, 2))]); #expect(tap(.sky).isEmpty); #expect(tap(.somebody) == [.touch, .letGo]); #expect(tap(.ball) == [.rollBall])
+        #expect(tap(.ground(Spot(1, 2))) == [.call(Spot(1, 2))]); #expect(tap(.sky).isEmpty); #expect(tap(.somebody) == [.tap]); #expect(tap(.thing(2)) == [.take(2), .letFall])
         #expect(tap(.ground(Spot(1, 2)), hold: 1) == [.raiseHand]); #expect(tap(.somebody, hold: 1) == [.touch, .letGo])
     }
     @Test func lookingIsSlowAndWindIsQuick() {
@@ -91,7 +91,12 @@ private func acts(_ r: [Request]) -> [Act] { r.compactMap { $0.kind == .act ? $0
         #expect(drag(.ground(Spot(0, 0)), 220, 5, 0.12) == [.happen(1)]); #expect(drag(.ground(Spot(0, 0)), -220, 5, 0.12) == [.happen(-1)])
     }
     @Test func strokingHoldsOn() { let d = drag(.somebody, 60, 0, 0.6); #expect(d.first == .touch && d.last == .letGo && d.dropFirst().dropLast().allSatisfy { $0.kind == .touch }) }
-    @Test func flicking() { guard case .throwBall(let x, let y)? = drag(.ball, 40, -300, 0.15).last else { Issue.record("no throw"); return }; #expect(x > 0 && y < -2) }
+    @Test func flicking() {
+        let d = drag(.thing(2), 40, -300, 0.15); guard d.count == 2, d[0] == .take(2), case .throwIt(let x, let y)? = d.last else { Issue.record("no throw: \(d)"); return }; #expect(x > 0 && y < -2)
+        // Carried slowly it falls, and so it does if the finger stops before it lets go, or if a call comes in.
+        #expect(drag(.thing(2), 40, -300, 1.5) == [.take(2), .letFall]); var h = Hands(); _ = h.down(.init(1, 100, 400), at: 0, under: .thing(2)); for i in 1...6 { _ = h.moved(.init(1, 100, 400 - Double(i) * 50), at: Double(i) / 60) }; #expect(h.up(1, at: 0.4, height: 850) == [.letFall])
+        h = Hands(); _ = h.down(.init(1, 1, 1), at: 0, under: .thing(2)); #expect(h.taken() == [.letFall] && h.quiet)
+    }
     @Test func twoFingersComeNearer() {
         var h = Hands(); _ = h.down(.init(1, 100, 400), at: 0, under: .sky); _ = h.down(.init(2, 200, 400), at: 0.05, under: .sky)
         guard case .nearer(let k)? = h.moved(.init(2, 300, 400), at: 0.1).first else { Issue.record("no pinch"); return }; #expect(abs(k - 0.5) < 1e-9)
@@ -117,7 +122,7 @@ private func acts(_ r: [Request]) -> [Act] { r.compactMap { $0.kind == .act ? $0
     @Test func whatIsAskedComesFromData() {
         var s = scene(); #expect(acts(s.act(.happen(1), now: now)) == [Act(rawValue: "Action_CallTheWind")]); #expect(Words.all.word(.country, in: "heath") == "Warmth")
         func which(_ d: Deed) -> EntityID? { s.act(d, now: now)[0].which }
-        #expect(which(.rollBall) == 2 && which(.throwBall(0.2, -1)) == 2 && which(Word.gift(.ball).deed()!) == nil)
+        #expect(which(.rollBall) == 2 && which(.take(2)) == 2 && which(.throwIt(0.2, -1)) == 2 && which(Word.gift(.ball).deed()!) == nil)
     }
     @Test func aHandFeelsIt() {
         var l = StandIn(now: now), s = scene(l); _ = s.act(.touch, now: now); _ = s.act(.stroke(60), now: now); _ = s.act(.letGo, now: now); #expect(s.felt() == [.touched, .stroked] && s.felt().isEmpty); var answered = 0
@@ -139,15 +144,15 @@ private func acts(_ r: [Request]) -> [Act] { r.compactMap { $0.kind == .act ? $0
         l.things[1].heldBy = 1; var s = Encounter(World(wind), l, bodies: pip); s.step(1 / 60); #expect(!s.picture(0.46).items.contains { $0.surface == .cloth })
     }
     @Test func aGoodThrowIsWorthMore() {
-        func well(_ x: Double, _ y: Double) -> Double { var s = scene(); return s.act(.throwBall(x, y), now: now)[0].howWell ?? -1 }
-        let all = stride(from: -3.0, through: 0, by: 0.25).map { well(0.4, $0) }; #expect(all.allSatisfy { $0 >= 0 && $0 <= 1 } && all.max()! > all.min()! + 0.3); #expect(well(2.5, -0.1) < all.max()!)
+        func well(_ x: Double, _ y: Double) -> Double { var s = scene(); _ = s.act(.take(2), now: now); return s.act(.throwIt(x, y), now: now)[0].howWell ?? -1 }
+        let all = stride(from: -3.0, through: 0, by: 0.25).map { well(0.4, $0) }; #expect(all.allSatisfy { $0 >= 0 && $0 <= 1 } && all.max()! > all.min()! + 0.3); #expect(well(0, 2.5) < all.max()! - 0.2, "\(all) \(well(0, 2.5))")
     }
     /// Half an hour with somebody: it goes where it is called, never leaves the ground or the picture, there is always sky, and its words are there.
     @Test func livesForAWhile() {
         var l = StandIn(now: now), s = scene(l), said = Set<String>(), worst = 0.0, cut = 0, walked = 0; s.world.cloth = nil // it has a test of its own, and takes long without optimizing
         for second in 1...1500 {
             if second % 47 == 0 { for r in s.act(.call(Spot(Double(second % 5) - 2, 0)), now: now + Second(second)) { l.ask(r) } }
-            if second % 131 == 0 { for r in s.act(.throwBall(0.3, -1.5), now: now + Second(second)) { l.ask(r) } }
+            if second % 131 == 0 { for d in [Deed.take(2), .throwIt(0.3, -1.5)] { for r in s.act(d, now: now + Second(second)) { l.ask(r) } } }
             l.live(until: now + Second(second)); s.tell(l.seen)
             for _ in 0..<20 { s.step(1 / 20) }
             let p = s.picture(0.46), f = s.figure!, b = f.at, e = s.world.eye; walked += f.going ? 1 : 0; #expect(b.x.isFinite && f.tall > 0.3 && f.tall < 2.5, "\(second): \(f.tall)"); #expect(s.parts.count == 1)
@@ -212,7 +217,7 @@ private func acts(_ r: [Request]) -> [Act] { r.compactMap { $0.kind == .act ? $0
     private func lived(_ what: String, kept: Kept = Kept()) -> (StandIn, Encounter) { let l = StandIn(now: now, as: what); var s = Encounter(World(wind), l.seen, kept: kept); s.grow(by: l); for _ in 0..<30 { s.step(1 / 60) }; return (l, s) }
     private func says(_ e: Encounter, _ key: String) -> Bool { let n = e.who?.name ?? "", p = Pages.words; return p.has(key) && e.line == .init(says: p.one(key, n), aloud: p.aloud(key, n)) }
     @Test func anEggIsHeldUntilItIsWarm() {
-        var (l, s) = lived("egg"); #expect(s.line.isEmpty && s.line.spoken == Beginning.of("wind").found[0] && s.offers() == [.hold] && s.line.name.isEmpty); let r = s.act(.touch, now: now); #expect(r.map(\.act) == [.warmEgg]); #expect(says(s, "egg.held") && s.offers() == [.letGo]); for q in r { l.ask(q) }
+        var (l, s) = lived("egg"); #expect(s.act(.tap, now: now).isEmpty && s.line.isEmpty && s.line.spoken == Beginning.of("wind").found[0] && s.offers() == [.hold] && s.line.name.isEmpty); let r = s.act(.touch, now: now); #expect(r.map(\.act) == [.warmEgg]); #expect(says(s, "egg.held") && s.offers() == [.letGo]); for q in r { l.ask(q) }
         l.live(until: now + 14); s.tell(l.seen); #expect(says(s, "egg.turned")); l.live(until: now + 30); s.tell(l.seen); #expect(says(s, "egg.later")); #expect(s.act(.call(nil), now: now).isEmpty && s.act(.letGo, now: now)[0].kind == .stop && says(s, "egg.later")); #expect(s.glow == nil || s.glow!.much < 1)
     }
     /// It hatched while nobody was looking. Whoever looks again still hears it knock, and is the first it sees.

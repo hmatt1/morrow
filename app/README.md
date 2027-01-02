@@ -15,7 +15,7 @@ There is nothing to learn. Somebody lives there. What you can do:
 | Tap the ground: it is called there | Call |
 | Keep your hand on it, and stroke it | Touch, when it is near |
 | Hold a finger on the ground: a raised hand | Hand, when it is near |
-| Flick the ball | Give, Ball |
+| Pick up the ball, carry it about, throw it. It can be taken again at any time, also out of a mouth | Give, Ball |
 | Swipe quickly across the land | Wind |
 | | Give: fruit, a blanket, and medicine when it needs some |
 | Hold the egg. Knock when it knocks | Hold it, Knock |
@@ -39,6 +39,7 @@ hand comes and shows what one can do with it. Settings can put a button there fo
 | `Shells.swift` | Eggs, their shell and how they hatch, and the flowers of a goodbye |
 | `Chapter.swift`, `Resources/pages.json` | Egg, hatching, goodbye or an ordinary day, and what the pages say. Only what life knows is there |
 | `Earth.swift` | The shapes and colors of the ground: `earth.js` of the web version, line by line |
+| `Held.swift` | A finger and a thing: how it hangs there, what the view does meanwhile, how it flies. What of it reaches life is in `Encounter`, "What lies there, in a hand" |
 | `Camera.swift` | How one looks at them, and the law of it: where a finger has turned it, it stays; by itself it goes round slowly, seldom and one way; whoever is held isn't circled; it never jumps. Everybody else only says from where they would like to look |
 | `Encounter.swift` | The game in the middle: components become who stands where and how, up to four of them, deeds become requests, and the camera goes where one sees best. It decides nothing about life |
 | `Words.swift`, `Resources/words.json` | What is said of somebody, most of it only aloud, by the names of the ontology. A country's own word and act are in `countries.json` |

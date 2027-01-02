@@ -81,7 +81,8 @@ struct Showing {
     /// What they look at, or nil, and the wind where they stand.
     var see: V3?, wind = SIMD2<Double>.zero
     /// A hand is on them. They have just been spoken to. Nobody has seen them come out of their egg yet; if they are coming out, for so many seconds.
-    var touched = false, listening = false, shut = false, breaking: Double?
+    /// tapped: only for a moment, and nobody stays.
+    var touched = false, tapped = false, listening = false, shut = false, breaking: Double?
     /// It has just got its name, for so many seconds now.
     var glad: Double?
     /// How high the water stands where half its shell goes, if that goes anywhere (Beginning.swift).
@@ -162,7 +163,7 @@ public struct Figure: Sendable {
         // Flowers come up for whoever has lived a whole life. For whoever died too early there is no comfort that isn't true.
         if let d = b.death { out = false; lost = d.illness != nil; if !lost, flowers == nil, !alive.isEmpty { flowers = Flowers(bloom()) }; measure(); return }
         var f = Components(); f.states = b.states; f.signs = Set(b.signs); f.traits = b.traits
-        if s.touched, !touched { if !out { eggs[0].tapped(from: nil, eye: s.see ?? at + V3(0, 1, 4)) }; if out { alive[0].touch() } }; touched = s.touched
+        if s.touched, !touched { if !out { eggs[0].tapped(from: nil, eye: s.see ?? at + V3(0, 1, 4)) }; if out { alive[0].touch() } }; if s.tapped, out { alive[0].touch() }; touched = s.touched
         out = b.hatched != nil && !alive.isEmpty && (!s.shut || (s.breaking ?? 0) >= Chapter.falls)
         if s.breaking != nil, opens.isEmpty, let e = s.see { opens = [Hatching(eggs[0], toward: e, goes: goes)] }
         if !opens.isEmpty {

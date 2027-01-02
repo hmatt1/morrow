@@ -62,15 +62,20 @@ extension Beast {
     /// Somebody rolls it a ball. It waits, is after it, brings it back, lays it down, and can't wait for the next.
     mutating func fetch(_ c: inout Cue, _ st: inout [Stuff]) {
         guard let i = thing(c, st), let o = c.p.other else { push(&c, &st); return }; let m = c.m, S = c.S, ball = st[i].at, place = way(o.at, performing.home) * (0.5 * S) + o.at; c.smile = 0.9
+        if st[i].finger != nil { // A finger has it, also if that was out of its mouth just now. All eyes, lower and lower in front, it turns along with it; and if that hangs over it, it stretches.
+            if performing.hold?.id == st[i].id { letGo(&st) }; performing.tries = 0; if c.stage != 0 { c.go(0) }; let k = smooth(0.1, 1.4, c.s), high = smooth(0.5, 1.3, (ball.y - rig.pos.y) / max(0.2, rig.P.H + rig.P.headR)) * smooth(2.4 * S + rig.nosing, S + rig.nosing * 0.6, gap(ball, rig.pos)); face(ball); c.see = ball; c.open = 0.35 * k
+            c.set([.pitch: (rig.P.long ? 0 : 0.5 * k * (1 - high) - 0.3 * high), .crouch: 0.3 * k * (1 - high), .reach: 0.3 * k, .tall: 0.6 * high, .headUp: 0.4 + 0.4 * high, .raise: 0.9, .wag: 1, .sway: 0.6 * m.eager * k * c.beat(0.9)]); if high > 0.7, c.each(2.2, 1.4) { leap(0.35 * S * (1 - 0.7 * rig.P.heavy) * mix(0.6, 1.1, m.strong)) }; return
+        }
         switch c.stage {
         case -1, 0: // Ready: low in front, its eyes on the ball and on you. Then it rolls.
             if gap(rig.pos, o.at) < 1.2 * S + rig.nosing { face(ball) } else { face(o.at) }; let k = smooth(0, 0.4, c.s); c.see = c.round(1.6) < 1 ? ball : o.head; c.set([.pitch: 0.5 * k, .crouch: 0.22 * k, .reach: 0.3 * k, .headUp: 0.4, .raise: 0.9, .wag: 1, .sway: 0.5 * m.eager * c.beat(0.7)]); c.open = 0.35
-            if length(st[i].speed) > 0.5 || gap(ball, rig.pos) > 2.6 * S + rig.nosing { c.go(1) } else if c.s > 1.7 && !c.ends { let from = way(o.at, rig.pos), a = performing.chance.next(-0.7, 0.7); st[i].speed = rotate(from, axis: UP, by: a) * (2.9 * S.squareRoot() * performing.chance.next(0.85, 1.25)) + UP * 0.9; c.go(1) }
+            // Whoever plays throws it themselves, and it only waits, and looks at the ball and at them. But a ball that doesn't lie before them has to be fetched. Where it rolls away again and again, on a bank, that is enough after a few times.
+            if !o.player || performing.tries < 4, length(st[i].speed) > 0.5 || gap(ball, rig.pos) > 2.6 * S + rig.nosing || o.player && performing.tries == 0 && gap(ball, o.at) > 1.3 * S + rig.nosing { c.go(1) } else if !o.player && c.s > 1.7 && !c.ends { let from = way(o.at, rig.pos), a = performing.chance.next(-0.7, 0.7); st[i].speed = rotate(from, axis: UP, by: a) * (2.9 * S.squareRoot() * performing.chance.next(0.85, 1.25)) + UP * 0.9; c.go(1) }
         case 1:
-            c.see = ball; c.set([.headUp: 0, .raise: 0.5, .wag: 0.3, .droop: 0.1]); c.open = 0.4; if walk(to: ball, before: rig.nosing * 0.9, speed: mix(1.1, 1.9, m.eager) * c.k) && length(st[i].speed) < 0.7 { c.go(2) }
+            c.see = ball; c.set([.headUp: 0, .raise: 0.5, .wag: 0.3, .droop: 0.1]); c.open = 0.4; if walk(to: ball, before: rig.nosing * 0.9, speed: mix(1.4, 2.3, m.eager) * c.k) && length(st[i].speed) < 0.7 { c.go(2) }
         case 2: // Got it. The first time it may slip away.
             let slips = m.sure < 0.5 && performing.tries % 3 == 0; c.down = V3(ball.x, ball.y, ball.z); c.see = ball; c.open = c.s < 0.35 ? 0.7 : 0.3; c.set([.crouch: 0.25, .look: 0.3, .raise: 0.5]); if c.at(0.4) { performing.tries += 1; performing.happened.append(.bite); if slips { st[i].speed = ahead * (0.9 * S) + left * (performing.side * 0.5) } else { take(i, &st) } }; if c.s > 0.6 { c.go(slips ? 1 : 3) }
-        case 3: c.see = o.head; c.open = 0.35; c.set([.headUp: 0.55, .tall: 0.2, .raise: 0.7, .wag: 0.9]); if walk(to: place, before: rig.nosing * 0.95, speed: mix(0.8, 1.3, m.eager) * c.k) { c.go(4) }
+        case 3: c.see = o.head; c.open = 0.35; c.set([.headUp: 0.55, .tall: 0.2, .raise: 0.7, .wag: 0.9]); if walk(to: place, before: rig.nosing * 0.95, speed: mix(1, 1.6, m.eager) * c.k) { c.go(4) }
         default: c.down = c.s < 0.8 ? rig.pos + ahead * rig.nosing : nil; c.see = o.head; c.open = 0.5; c.set([.raise: 0.7, .wag: 1, .headUp: 0.3]); if c.at(0.45) { letGo(&st) }; if c.s > 0.9 { back(c.dt * S * 0.5) }; if c.s > 1.4 { c.go(0) }
         }
     }

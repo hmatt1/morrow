@@ -14,8 +14,8 @@ import MorrowBeasts
 
 /// Something to be heard of an egg, and to be felt if a hand has to do with it. loud: 0 to 1. high: how high it sounds, 1 is an egg of middling size.
 public struct EggNote: Sendable, Equatable {
-    /// A finger on the shell. Somebody in there: knocks, turns over. Their heart.
-    public enum Kind: Int32, Sendable { case tap, knock, stir, beat }
+    /// A finger on the shell. Somebody in there: knocks, turns over. Their heart. And a ball that comes down.
+    public enum Kind: Int32, Sendable { case tap, knock, stir, beat, thud }
     public let kind: Kind, loud: Double, high: Double, felt: Bool
 }
 
@@ -161,6 +161,7 @@ struct EggSound: Sendable {
         case .tap: voice(1180, 2.27, 0.45, 0.02, loud: 0.15 * loud, hiss: 0.3 * loud, 0.004, soft: 3500, rise: 0.0006, long: 0.16)
         case .knock: voice(410, 1.63, 0.5, 0.042, loud: 0.27 * loud, hiss: 0.5 * loud, 0.008, soft: 900, rise: 0.0012, long: 0.3)
         case .stir: voice(300, 1.5, 0, 0.1, loud: 0.02 * loud, hiss: 0.3 * loud, 0.09, soft: 520, rise: 0.07, long: 0.36)
+        case .thud: voice(262, 1.52, 0.4, 0.05, loud: 0.3 * loud, hiss: 0.45 * loud, 0.02, soft: 700, rise: 0.001, long: 0.24)
         case .beat: voice(232, 1.5, 0.25, 0.05, loud: 0.075 * loud, hiss: 0.05 * loud, 0.03, soft: 400, rise: 0.012, long: 0.26)
         }
         next = (next + 1) % voices.count

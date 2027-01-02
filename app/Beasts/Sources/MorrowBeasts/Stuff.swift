@@ -78,8 +78,8 @@ public struct Stuff: Sendable {
             case .ball, .food:
                 var o = all[i]; let r = o.size * (o.kind == .food ? 0.8 * mix(0.35, 1, o.much) : 1), y = ground.y(o.at.x, o.at.z) + r; o.speed.y -= 9 * dt; o.at += o.speed * dt
                 if o.at.y < y {
-                    o.at.y = y; o.speed.y = o.speed.y < -0.8 ? -o.speed.y * 0.45 : 0; let e = 0.05, slope = SIMD2(ground.y(o.at.x + e, o.at.z) - ground.y(o.at.x - e, o.at.z), ground.y(o.at.x, o.at.z + e) - ground.y(o.at.x, o.at.z - e)) / (2 * e), k = exp(-dt * (o.kind == .food ? 5 : 1.3))
-                    o.speed.x = (o.speed.x - slope.x * 5 * dt) * k; o.speed.z = (o.speed.z - slope.y * 5 * dt) * k; if o.speed.x * o.speed.x + o.speed.z * o.speed.z < 0.003 { o.speed.x = 0; o.speed.z = 0 }
+                    o.at.y = y; o.speed.y = o.speed.y < -0.8 ? -o.speed.y * 0.45 : 0; let e = 0.05, slope = SIMD2(ground.y(o.at.x + e, o.at.z) - ground.y(o.at.x - e, o.at.z), ground.y(o.at.x, o.at.z + e) - ground.y(o.at.x, o.at.z - e)) / (2 * e), rests = hypot(o.speed.x, o.speed.z) < 0.35 && hypot(slope.x, slope.y) < 0.55, k = exp(-dt * (rests ? 7 : o.kind == .food ? 5 : 1.3)), pull = rests ? 0.0 : 5 // what hardly rolls any more stays where it is, unless it is steep there
+                    o.speed.x = (o.speed.x - slope.x * pull * dt) * k; o.speed.z = (o.speed.z - slope.y * pull * dt) * k; if o.speed.x * o.speed.x + o.speed.z * o.speed.z < 0.003 { o.speed.x = 0; o.speed.z = 0 }
                 }
                 let v = hypot(o.speed.x, o.speed.z); if v > 0.01 { o.turned = Quat(axis: V3(o.speed.z / v, 0, -o.speed.x / v), angle: v * dt / max(r, 0.01)) * o.turned }; all[i] = o
             case .quick: // it sits, and is off in leaps as soon as it has been startled
