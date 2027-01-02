@@ -90,6 +90,7 @@ extension Beast {
         feel(now.palm, &h, dt); performing.hands = h
         // Life has an answer of its own to a hand that lies on it, and to one that it doesn't want.
         let played = ["Action_Cuddle", "Action_HoldClose", "Action_BrushCoat", "Action_DressWounds", "Action_Praise"].contains(now.performance?.action)
+        if let a = now.performance?.action, Self.toATap.contains(a), performing.action == a { performing.hands.sulks = -1; performing.hands.round = -1; coat(&c, m); return } // what life says to a tap counts, also if the body had begun something else
         if sleeps { stir(&c, m) } else { if !played { lean(&c, m, now, free) }; if h.s < 2.6 { flinch(&c, m, now, free) }; sulk(&c, m, now, free && !played) }; coat(&c, m)
     }
     /// Keeps up with the hand on it.

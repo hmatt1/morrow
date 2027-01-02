@@ -514,6 +514,7 @@
       "onlyWhen": [{ "noneOf": [{ "duringStage": "life:LifeStage_Adult" }, { "duringStage": "life:LifeStage_Elder" }] }]
     },
     { "@id": "life:Reading_Age", "@type": "ReadingDefinition", "summary": "How old it is, from hatching to an age that nobody gets to.", "reckonedFrom": { "ageSince": "Hatching" }, "fullAt": 360 },
+    { "@id": "life:Reading_KnowsItsOwn", "@type": "ReadingDefinition", "summary": "How far it is past its first days, in which everybody is as good as anybody.", "reckonedFrom": { "ageSince": "Hatching" }, "fullAt": 3 },
     {
       "@id": "life:Circumstance_BroadWinged", "@type": "CircumstanceDefinition",
       "summary": "One surface on its back is so large that no single part could be, nor all those a founder has.",

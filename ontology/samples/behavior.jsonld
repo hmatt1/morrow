@@ -788,9 +788,9 @@
     },
     {
       "@id": "life:Action_ComeWhenCalled", "@type": "ActionDefinition",
-      "summary": "It comes to whoever calls. A trusting one does so from the start, and any one for somebody who has been good to it. Whoever is tired, sulks or has been called too often stays where it is.",
+      "summary": "It comes to whoever calls. A trusting one does so from the start, and any one for somebody who has been good to it. In its first days it goes after anybody; later it thinks twice about somebody it hardly knows. Whoever is tired, sulks or has been called too often stays where it is.",
       "performedBy": "Creature", "involves": "Other", "otherIs": "Caretaker", "shortestSeconds": 5, "longestSeconds": 30,
-      "answers": "life:Action_Call",
+      "answers": "life:Action_Call", "effort": 0.8, "effortScaledBy": [{ "newness": "Other" }, { "quantity": "life:Reading_KnowsItsOwn" }],
       "moves": { "what": "DoerToOther", "at": "Start" },
       "appeal": [
         {

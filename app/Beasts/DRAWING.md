@@ -262,6 +262,7 @@ now.you = eye; now.temper = temper     // as always: who it is decides how it an
   - `tapped` takes the place of `touch()`, which only knows one answer. Six taps in four seconds are too many: it turns its back for eight seconds.
   - `palm` may be given as soon as a finger rests on it, long before life has said anything. When `Action_Cuddle` begins, give the same place as its `hand`, and go on giving `palm`: once it is gone, it looks for the hand.
   - Stroked from its tail to its head, its coat stands up, and it shakes that into place afterwards. Held without moving, it gets heavy.
+  - If life then says `Action_LeanIn` or `Action_ShyAway`, that counts, also if the body had begun the other (`PlaysTouched.swift`): begin it where it stands, and don't send it anywhere for it.
   - Asleep: the first tap moves an ear, the second opens its eyes half, the third wakes it for a moment. Whether it gets up is for life to say.
   - Without a finger (words, a switch): `beast.somewhere(.ear)` is where that is on it, or nil if it has none.
   - Don't turn it or send it anywhere while `palm` is set or for two seconds after a tap: it may be using its feet.

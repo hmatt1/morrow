@@ -48,8 +48,8 @@ var best: (x: Double, y: Double)?, least = 9.0
         for who in Self.everybody {
             let n = Comment(rawValue: "\(country) \(who)"); var p = Play(country, who, now); let far = p.finds(), has = p.takes(); #expect(far ?? 999 <= 160, n); #expect(has, n); #expect(p.felt.contains(.met(Tone.blanketTake.way.feel!)) && Self.said(p.asked) == ["lifts"] && p.asked[0].which == 3, n)
             p.asked = []; p.lays(); #expect(p.isOn() && Self.said(p.asked) == ["Action_WrapUp"] && p.asked.first?.which == 3, "\(n): \(Self.said(p.asked))"); p.run(6); #expect(p.isOn(), n)
-            p.asked = []; p.felt = []; let q = try #require(p.there, n); p.down(q.x, q.y); p.run(0.1); p.up(); p.run(1); #expect(p.isOn() && p.asked.isEmpty && p.felt.contains(.touched), "\(n): a tap is for them, and not for what they have on")
-            let again = p.takes(); #expect(again && p.asked.isEmpty, n); let a = p.last, away = a.x < 196 ? 360.0 : 33; p.goes(away, 560, 1); p.run(0.6); p.goes(away, 700, 0.5); p.run(0.5); #expect(!p.isOn() && Self.said(p.asked) == ["lifts"] && p.asked.first?.other == 1, "\(n): \(Self.said(p.asked))")
+            p.asked = []; p.felt = []; let q = try #require(p.there, n); p.down(q.x, q.y); p.run(0.1); p.up(); p.run(1); #expect(p.isOn() && p.asked.count == 1 && Self.said(p.asked)[0].hasPrefix("Action_Tap") && p.felt.contains(.touched), "\(n): a tap is for them, and not for what they have on: \(Self.said(p.asked))")
+            p.asked = []; let again = p.takes(); #expect(again && p.asked.isEmpty, "\(n): \(again) \(Self.said(p.asked))"); let a = p.last, away = a.x < 196 ? 360.0 : 33; p.goes(away, 560, 1); p.run(0.6); p.goes(away, 700, 0.5); p.run(0.5); #expect(!p.isOn() && Self.said(p.asked) == ["lifts"] && p.asked.first?.other == 1, "\(n): \(Self.said(p.asked))")
             p.asked = []; p.goes(away, 640, 0.3); p.up(); p.run(4); #expect(p.s.lying(3)?.cloth != nil && p.asked.count == 1, "\(n): \(Self.said(p.asked))"); if !p.isOn() { #expect(Self.said(p.asked) == ["lays"], n) }
         }
     }

@@ -215,7 +215,7 @@ def test_a_call_gets_nowhere_that_no_way_leads_to() -> None:
 
 def never_answered(c: Copy) -> None:
     (c.root / "ontology/samples/stories/called.jsonld").unlink()
-    c.remove(COME)
+    c.remove(COME, "Reading_KnowsItsOwn")
     c.set("Action_TurnItsHead", answers=None, fromAfar=None)
     c.set(CALL, answeredWithinSeconds=None)
 

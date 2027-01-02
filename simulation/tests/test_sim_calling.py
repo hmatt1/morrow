@@ -144,6 +144,23 @@ def test_on_the_first_evening_most_come_soon_and_all_show_that_they_have_heard()
     assert came >= 7 and heard >= 11
 
 
+def test_a_grown_one_thinks_twice_about_a_stranger_and_a_newborn_does_not() -> None:
+    """After a while it is drawn less to whoever it hardly knows than to somebody it knows. In its first hours that is all one."""
+    drawn = {}
+    for days in (0, 30):
+        for knows in (False, True):
+            country = Country(5)
+            hatched = country.t["Hatching"][country.pet]
+            country.t["Hatching"][country.pet] = {**hatched, "hatchedSecond": hatched["hatchedSecond"] - days * DAY}
+            known = {"familiarWith": country.owner, "known": 1.0 if knows else 0.0, "lastSecond": country.now}
+            country.t["Familiarity"][country.pet] = {**country.t["Familiarity"][country.pet], country.owner: known}
+            country.calls()
+            mind = Mind(handle_for(country.app.life, "System_Deciding", country.now), rules_of(), country.now, country.pet)
+            e, roles = next((e, roles) for e, roles, _ in mind.candidates() if e["@name"] == COME)
+            drawn[days, knows] = mind.inclination(e, roles, mind.sign())
+    assert drawn[30, True] - drawn[30, False] > 0.4 > abs(drawn[0, True] - drawn[0, False])
+
+
 def test_whoever_is_on_its_way_to_something_else_hears_a_call() -> None:
     came = 0
     for seed in range(5, 13):

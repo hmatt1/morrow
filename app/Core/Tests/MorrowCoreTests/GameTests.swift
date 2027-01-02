@@ -1,5 +1,6 @@
 // The game between hands and life: what is asked for, what is seen of it, and that nobody is left out.
 import Foundation
+import enum MorrowBeasts.Touched
 import Testing
 @testable import MorrowCore
 import MorrowStandIn
@@ -19,7 +20,7 @@ private func acts(_ r: [Request]) -> [Act] { r.compactMap { $0.kind == .act ? $0
         struct File: Decodable { let graph: [Action]; enum CodingKeys: String, CodingKey { case graph = "@graph" } }
         let samples = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../../../ontology/samples")
         let all = try ["behavior", "health", "family"].flatMap { try JSONDecoder().decode(File.self, from: Data(contentsOf: samples.appending(path: $0 + ".jsonld"))).graph }.filter { $0.by == "Caretaker" }.map { $0.id.replacingOccurrences(of: "life:", with: "") }
-        for a in Act.allCases { #expect(all.contains(a.rawValue) || soon.contains(a.rawValue), "\(a.rawValue)") }
+        for a in Act.allCases + Touched.allCases.map(Act.tap) { #expect(all.contains(a.rawValue) || soon.contains(a.rawValue), "\(a.rawValue)") }
         for c in Country.all { #expect(all.contains(c.word.act.rawValue) || soon.contains(c.word.act.rawValue), "\(c.word.act.rawValue)") }
     }
     /// What happened, second by second: said whenever one of these fails, because it may only fail somewhere else.

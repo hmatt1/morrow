@@ -21,6 +21,10 @@ struct Away: Sendable {
     var missed: Double?, turned = false
     /// When nothing had come of a call from here.
     var vain = -99.0
+    /// Whoever is coming stops there, so that all of them is in the picture, and the eye goes so far back for the rest.
+    var stops: V3?, back = near
+    /// How far off the eye is from where one stands by oneself.
+    static let near = 5.4
     /// So near to each other nobody is alone.
     static let apart = 3.5
 }

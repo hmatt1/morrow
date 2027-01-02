@@ -84,6 +84,13 @@ import Testing
         s.now += 15; s.beings[0].next = nil; s.beings[0].place = "PlaceKind_Tarn"; s.beings[0].activity = Activity(id: 900, action: "Action_ComeWhenCalled", doer: 1, began: s.now, ends: s.now + 60, answers: Act.call.rawValue); let half = e.figure!.at; e.tell(s); #expect(e.who?.activity?.id == on?.id && e.who?.activity?.began == on?.began && length(e.figure!.at - half) < 0.01); var n = 0; while e.away.stand != nil, n < 60 { Self.live(&e, 1); n += 1 }
         let f = e.figure!.at; #expect(e.away.stand == nil && !e.isApart && hypot(f.x - stand.x, f.z - stand.z) < 4.5, "after \(n) s it is at \(f)")
     }
+    /// However large whoever comes is: it stops where all of it is in the picture, and that soon.
+    @Test(arguments: [("umber", 60.0), ("pip", 40), ("pip", 0.5)]) func allOfItIsSeen(_ who: (String, Double)) throws {
+        var l = StandIn(now: Self.now, as: "known").seen; l.beings[0].hatched = Self.now - Second(who.1 * 86400); l.beings[0].activity = nil; var e = Encounter(World(Place.make("wind")), l); for n in e.needs { e.grown(Outer(Form(drawn: who.0, day: who.1)!, few: n.few, hatches: n.hatches, lies: n.lies), for: n.id) }; Self.live(&e, 1)
+        _ = e.goes(to: "PlaceKind_Tarn", now: Self.now); Self.live(&e, 8); #expect(e.isApart); _ = e.act(.call(nil), now: Self.now); var s = e.seen; s.now += 2; s.beings[0].next = Activity(id: 0, action: "Action_ComeWhenCalled", doer: 1, began: s.now + 15, ends: s.now + 15, answers: Act.call.rawValue); e.tell(s); var joined: Int?
+        for i in 1...32 { Self.live(&e, 1); if joined == nil, e.away.stand == nil { joined = i } }; let f = e.figure!, w = f.wide(e.world.eye.right), q = [f.middle + e.world.eye.right * w, f.middle - e.world.eye.right * w, f.head, V3(f.middle.x, f.at.y + f.tall, f.middle.z)].map { e.world.follow.seen($0) }
+        #expect((joined ?? 99) <= (who.1 < 1 ? 29 /* on legs half a day old it is far */ : 16) && q.allSatisfy { $0.far > 0 && $0.x > 0 && $0.x < 1 && $0.y > 0.05 && $0.y < 1 }, "\(who): with it after \(joined ?? 99) s, \(q.map { [$0.x, $0.y] })")
+    }
     /// It can't come. Then one looks to where it is, and hears it from there.
     @Test func calledItStays() throws {
         var (e, _) = Self.scene("wind"); let p = try #require(Self.find(&e, "PlaceKind_Tarn")); Self.go(&e, p, "to the tarn"); _ = e.act(.look(260, 0), now: Self.now); Self.live(&e, 0.5); _ = e.act(.call(nil), now: Self.now); let taps = e.world.sounds.taps; for _ in 0..<9 { Self.live(&e, 1); #expect(!e.asks(now: Self.now).contains { $0.kind == .walks }, "one stays where one is") }

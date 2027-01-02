@@ -22,7 +22,7 @@ import MorrowStandIn
     private static func pose(_ s: Encounter) -> [Rows] { for case .body(_, let b) in s.parts { return b.bones }; return [] }
     private static func apart(_ a: Encounter, _ b: Encounter) -> Double { zip(pose(a), pose(b)).map { x, y in let d = SIMD3(x.x.w - y.x.w, x.y.w - y.y.w, x.z.w - y.z.w); return Double((d * d).sum()).squareRoot() }.max() ?? 0 }
 
-    /// Every place that it has can be hit in the picture, from one side or another, and a tap there is answered there and at once. Life hears nothing of it.
+    /// Every place that it has can be hit in the picture, from one side or another, and a tap there is answered there and at once. Life is asked what they think of that, by the spot.
     @Test(arguments: [("pip", 40.0), ("umber", 60), ("pip", 0.1)]) func eachPlaceAnswers(_ who: (String, Double)) throws {
         var s = Self.scene(who.0, day: who.1); let f = s.figure!; var left = Set(Touched.allCases.filter { f.somewhere($0) != nil }), said: [String] = []; #expect(left.isSuperset(of: [.nose, .crown, .cheek, .back]), "\(left)")
         for turn in 0..<8 where !left.isEmpty {
@@ -30,10 +30,16 @@ import MorrowStandIn
             for j in 0..<200 { for i in 0..<100 { let p = (x: (Double(i) + 0.5) / 100, y: (Double(j) + 0.5) / 200); if s.under(p.x, p.y, finger: 26 / 852) == .somebody, let w = s.place(p.x, p.y), left.contains(w) { found[w, default: []].append(p) } } }
             for (w, l) in found.sorted(by: { $0.key.rawValue < $1.key.rawValue }) where l.count >= 4 { // about as large as a fingertip
                 let m = (x: l.map(\.x).reduce(0, +) / Double(l.count), y: l.map(\.y).reduce(0, +) / Double(l.count)), p = l.min { hypot(($0.x - m.x) * 0.46, $0.y - m.y) < hypot(($1.x - m.x) * 0.46, $1.y - m.y) }!
-                var a = s, b = s; let asked = Self.tap(&a, p); Self.live(&b, 0.1); guard a.tappedOn == w else { continue }; #expect(asked.isEmpty && a.felt().contains(w == .hard ? .knocked : .touched)); Self.live(&a, 0.25); Self.live(&b, 0.25); let moved = Self.apart(a, b); #expect(moved > 0.006 * a.figure!.tall, "\(who) \(w): it moves by \(moved)"); left.remove(w); said.append("\(w) \(l.count)")
+                var a = s, b = s; let asked = Self.tap(&a, p); Self.live(&b, 0.1); guard a.tappedOn == w else { continue }; #expect(asked.map(\.act) == [.tap(w)] && asked[0].other == a.who?.id && a.felt().contains(w == .hard ? .knocked : .touched)); Self.live(&a, 0.25); Self.live(&b, 0.25); let moved = Self.apart(a, b); #expect(moved > 0.006 * a.figure!.tall, "\(who) \(w): it moves by \(moved)"); left.remove(w); said.append("\(w) \(l.count)")
             }
         }
         print("TOUCH", who, said); #expect(left.isEmpty, "\(who): nobody can reach \(left)")
+    }
+    /// Life is asked once a second at most, and never while a hand is busy with them: it would let go of them for that. Their body answers every time. And what life then says is done where they are, at once.
+    @Test func lifeIsAskedOfATap() throws {
+        var s = Self.scene("pip", day: 40); let p = try #require(s.sees(.cheek)); var n = 0; for _ in 0..<6 { n += Self.tap(&s, p).count; Self.live(&s, 0.1) }; #expect(n == 2, "\(n) in 1.2 s"); Self.live(&s, 9)
+        var held = s; held.point(p.x, p.y); #expect(held.act(.touch, now: Self.now).map(\.act) == [.cuddle]); #expect(held.act(.tap, now: Self.now).isEmpty); var l = s.seen; l.beings[0].activity = .init(id: 70, action: "Action_Cuddle", doer: MorrowCore.Seen.caretaker, other: 1, began: l.now, ends: l.now + 60); var busy = s; busy.tell(l); Self.live(&busy, 0.2); #expect(Self.tap(&busy, try #require(busy.sees(.cheek))).isEmpty)
+        for a in ["Action_LeanIn", "Action_ShyAway", "Action_TurnItsHead", "Action_Flinch"] { var x = s; _ = Self.tap(&x, p); let at = x.figure!.at; var l = x.seen; l.now += 1; l.beings[0].activity = .init(id: 71, action: a, doer: 1, began: l.now, ends: l.now + 4, answers: "Action_TapCheek"); x.tell(l); Self.live(&x, 0.3); #expect(x.figure!.playing == a, "\(a): \(x.figure!.playing ?? "nothing")"); Self.live(&x, 1.5); #expect(hypot(x.figure!.at.x - at.x, x.figure!.at.z - at.z) < 1, "\(a) goes somewhere") }
     }
     /// A hand that stays: they stay under it, and when it goes up, their head comes up into it.
     @Test(arguments: [("pip", 40.0), ("umber", 60), ("pip", 0.1)]) func strokingRaisesItsHead(_ who: (String, Double)) throws {
@@ -55,14 +61,14 @@ import MorrowStandIn
     @Test func asleepItTakesThree() throws {
         func lids(_ taps: Int) throws -> Double {
             var s = Self.scene("pip", day: 40) { $0.activity = .init(id: 5, action: "Action_Sleep", doer: 1, began: Self.now - 600, ends: Self.now + 6000) }; Self.live(&s, 3); let p = try #require(s.sees(.back)); var open = 0.0
-            for _ in 0..<taps { #expect(Self.tap(&s, p).isEmpty); Self.live(&s, 0.4) }; for _ in 0..<15 { Self.live(&s, 1 / 30.0); if case .body(_, let b)? = s.parts.first(where: { if case .body = $0 { true } else { false } }) { open = max(open, b.eyes.map { Double($0.lid.x) }.max() ?? 0) } }; #expect(s.who?.activity?.action == "Action_Sleep"); return open
+            for _ in 0..<taps { _ = Self.tap(&s, p); Self.live(&s, 0.4) }; for _ in 0..<15 { Self.live(&s, 1 / 30.0); if case .body(_, let b)? = s.parts.first(where: { if case .body = $0 { true } else { false } }) { open = max(open, b.eyes.map { Double($0.lid.x) }.max() ?? 0) } }; #expect(s.who?.activity?.action == "Action_Sleep"); return open
         }
         let l = try (0...3).map(lids); #expect(l[1] < 0.15 && l[2] > l[1] + 0.1 && l[3] > l[2] + 0.1, "\(l)")
     }
     /// Whoever is on their way stops for it, hops as anybody does, and only then goes on.
     @Test func aWandererStopsForIt() throws {
         var s = Self.scene("pip", day: 40) { $0.traits["Trait_Trustfulness"] = 0.9; $0.activity = .init(id: 7, action: "Action_Wander", doer: 1, began: Self.now, ends: Self.now + 600) }; for _ in 0..<300 where !s.figure!.going { Self.live(&s, 1 / 30.0) }; try #require(s.figure!.going)
-        let p = try #require(s.sees(.back)); #expect(Self.tap(&s, p).isEmpty && s.tappedOn == .back); let at = s.figure!.at, low = s.figure!.back.y - s.world.place.land.y(at.x, at.z); var high = 0.0; Self.live(&s, 1.2) { e in let f = e.figure!; high = max(high, f.back.y - e.world.place.land.y(f.at.x, f.at.z) - low) }
+        let p = try #require(s.sees(.back)); #expect(Self.tap(&s, p).map(\.act) == [.tap(.back)] && s.tappedOn == .back); let at = s.figure!.at, low = s.figure!.back.y - s.world.place.land.y(at.x, at.z); var high = 0.0; Self.live(&s, 1.2) { e in let f = e.figure!; high = max(high, f.back.y - e.world.place.land.y(f.at.x, f.at.z) - low) }
         #expect(high > 0.04 * s.figure!.tall, "it only rises by \(high)"); #expect(hypot(s.figure!.at.x - at.x, s.figure!.at.z - at.z) < 0.3); var goes = false; Self.live(&s, 8) { goes = goes || $0.figure!.going }; #expect(goes, "it never goes on")
     }
     /// Whoever knows that we are there takes small steps of their own, and never so far that they leave the picture. Not while they get a name, not while a hand has the ball, and never out from under a finger.

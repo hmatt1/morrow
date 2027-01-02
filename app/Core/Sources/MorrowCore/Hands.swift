@@ -29,7 +29,7 @@ public enum Deed: Sendable, Equatable {
     /// Without a spot: to us.
     case call(Spot?)
     case touch, stroke(Double), letGo, raiseHand, praise
-    /// A short one, on an egg or on somebody. Whoever is tapped answers by themselves, and life hears nothing of it.
+    /// A short one, on an egg or on somebody. Whoever is tapped answers by themselves and at once; life hears where that was, and may have an answer of its own.
     case tap
     case give(Gift)
     /// A thing that lies there comes along with the finger. It is let go of, and falls; or it is thrown, as fast as the finger was: in heights of the screen a second.

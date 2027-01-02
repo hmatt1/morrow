@@ -4,6 +4,7 @@
 // Names are those of the ontology without their prefix ("Action_Cuddle", "State_Hunger"), and stay words here. So something new in the
 // ontology needs no new code in the game, only something to be said and seen for it.
 import Foundation
+import enum MorrowBeasts.Touched
 
 /// Whole seconds since 1970, as the world of SIMULATION.md section 6 counts them from its own beginning.
 public typealias Second = Int64
@@ -188,6 +189,8 @@ public struct Act: RawRepresentable, Codable, Sendable, Hashable, CaseIterable {
     public static let call = Act("Call"), raiseHand = Act("RaiseHand"), praise = Act("Praise"), cuddle = Act("Cuddle"), feed = Act("Feed"), wrapUp = Act("WrapUp"), playCatch = Act("PlayCatch")
     public static let giveMedicine = Act("GiveMedicine"), brush = Act("BrushCoat"), tapEgg = Act("TapEgg"), spoonFeed = Act("SpoonFeed"), dressWounds = Act("DressWounds"), holdClose = Act("HoldClose")
     public static let allCases = [call, raiseHand, praise, cuddle, feed, wrapUp, playCatch, giveMedicine, brush, spoonFeed, dressWounds, holdClose, tapEgg]
+    /// A tap on somebody, each spot an act of its own: how they like that, and what they come to like, is different from spot to spot (simulation/CHANGES.md, 16).
+    public static func tap(_ w: Touched) -> Act { w == .hard ? Act("TapHorn") : Act("Tap" + w.rawValue.prefix(1).uppercased() + w.rawValue.dropFirst()) }
 }
 
 /// Where on the ground a finger was. Life knows only places such as the stream bank; where in it is for whoever draws.

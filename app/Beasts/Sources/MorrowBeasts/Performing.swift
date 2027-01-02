@@ -167,6 +167,8 @@ extension Beast {
     var highest: Double { zip(rig.spine, rig.P.r).reduce(rig.head.y + rig.P.headR) { max($0, $1.0.y + $1.1) } + shell }
     /// The front of its face, where its mouth is if it has one: a hand that gives it something is a little before that, and stays there.
     public var muzzle: V3 { front }
+    /// What it acts out just now, by the ontology's name.
+    public var acts: String? { performing.action }
     /// Whether its blanket is on it.
     public var wears: Int? { performing.cape?.id }
     /// Somebody takes the blanket off it, toward there if they say where. It slides down, and lies beside it. `Stuff.hit` tells whether a finger is on it.
@@ -332,7 +334,7 @@ extension Beast {
         guard let cloth = stuff[i].cloth else { return }; if performing.hold?.id == stuff[i].id { performing.hold = nil }; var cape = Cape(stuff[i].id, grown, hair, from: cloth.p); cape.side = performing.side; performing.cape = cape; performing.enough = performing.chance.next(150, 420); stuff[i].held = true
     }
     /// What keeps a blanket on: sleep, fear, cold, and whatever makes somebody weak. And what nobody does in a blanket.
-    private static let busy: Set<String> = ["Action_Tumble", "Action_Hop", "Action_Romp", "Action_ChaseTogether", "Action_Race", "Action_CallRace", "Action_PlayCatch", "Action_Push", "Action_Climb", "Action_Scramble", "Action_Glide", "Action_Soar", "Action_Paddle", "Action_BatheInRain", "Action_RunToMeet", "Action_GreetGuest", "Action_ComeWhenCalled", "Action_Quarrel", "Action_ChaseOff", "Action_GoWithTheWind", "Action_Bask", "Action_BrushCoat", "Action_DressWounds", "Action_BuildNest", "Action_BringForComfort", "Action_LookOut", "Action_CallOut", "Action_AnswerTheSky", "Action_GreetTheGiant"]
+    private static let busy: Set<String> = ["Action_Tumble", "Action_Hop", "Action_Romp", "Action_ChaseTogether", "Action_Race", "Action_CallRace", "Action_PlayCatch", "Action_Push", "Action_Climb", "Action_Scramble", "Action_Glide", "Action_Soar", "Action_Paddle", "Action_BatheInRain", "Action_RunToMeet", "Action_GreetGuest", "Action_ComeWhenCalled", "Action_GoAlong", "Action_ComeAlong", "Action_GoAndSee", "Action_Quarrel", "Action_ChaseOff", "Action_GoWithTheWind", "Action_Bask", "Action_BrushCoat", "Action_DressWounds", "Action_BuildNest", "Action_BringForComfort", "Action_LookOut", "Action_CallOut", "Action_AnswerTheSky", "Action_GreetTheGiant"]
     private static let snug: Set<String> = ["Action_Sleep", "Action_Nap", "Action_Hide", "Action_SeekShelter", "Action_HoldClose", "Action_WrapUp", "Action_SpoonFeed", "Action_GiveMedicine", "CurlUp"]
     /// It has had it on for long enough, or something else is to be done: then it shakes it off first, and everything waits for that. True while it does.
     private mutating func throwsOff(_ dt: Double, _ now: Now, _ idles: Bool) -> Bool {

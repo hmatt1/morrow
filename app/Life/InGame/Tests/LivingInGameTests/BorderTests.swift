@@ -1,5 +1,6 @@
 // A real life behind the game's own border: what the stand-in promised, this has to keep.
 import Foundation
+import enum MorrowBeasts.Touched
 import Testing
 import Definitions
 import Living
@@ -227,6 +228,20 @@ private func begun(_ name: String = "gentle") throws -> Lived {
         #expect(asked.allSatisfy { l.seen.applied.contains($0.id) || $0.at < l.seen.now - 60 })
     }
     print("-- one goes and calls: " + lines.joined(separator: "; ") + ". Came \(came) of \(called) times. Out of the picture for \(lost) s"); #expect(lost <= 6 && came == called, "\(came) of \(called), \(lost) s")
+}
+
+/// A tap on them, asked of a life: their body answers at once, and life soon says which it is, to lean in or to draw back, or that it is busy with something else. Nobody is sent anywhere by it, and nobody who is held is let go of.
+@Test func tappedByAFinger() throws {
+    var said: [String: Int] = [:], waited: [Double] = [], taps = 0, moved = 0.0
+    for (k, place) in [Touched.nose, .cheek, .crown, .ear, .back, .belly, .tail, .foot, .hard, .cheek, .back, .ear].enumerated() {
+        var l = try begun(); l.live(until: now + 2400 + Second(k) * 4711); if ["Action_Sleep", "Action_Nap"].contains(l.seen.beings[0].activity?.action ?? "") { continue }
+        var s = Encounter(World(Place.make("wind")), l.seen), t = 0.0; s.grow(by: l)
+        func run(_ seconds: Double, _ each: () -> Bool = { false }) { for _ in 0..<Int(seconds * 30) { let was = Int(t); for r in s.asks(now: l.seen.now) { l.ask(r) }; s.step(1 / 30); t += 1 / 30; if Int(t) != was { l.live(until: l.seen.now + 1); s.tell(l.seen) }; if each() { return } } }
+        run(4); guard let p = s.sees(place), (0.02...0.98).contains(p.x), (0.02...0.98).contains(p.y) else { continue }; s.point(p.x, p.y); let asked = s.act(.tap, now: l.seen.now); s.pointsNowhere(); #expect(asked.count == 1 && asked[0].act?.rawValue.hasPrefix("Action_Tap") == true); taps += 1; for r in asked { l.ask(r) }; l.live(until: l.seen.now + 1); s.tell(l.seen)
+        let from = t, at = s.figure!.at; var what: String?; run(5) { let a = l.seen.beings[0].activity?.action ?? ""; if ["Action_LeanIn", "Action_ShyAway"].contains(a) { what = a; return true }; return false }
+        if let what { waited.append(t - from); run(1); let d = hypot(s.figure!.at.x - at.x, s.figure!.at.z - at.z); moved = max(moved, d) }; said[what ?? "something else", default: 0] += 1; #expect(l.seen.answers.contains { $0.id == asked[0].id && $0.end != .failed } || l.seen.applied.contains(asked[0].id))
+    }
+    print("-- tapped \(taps) times: \(said.sorted { $0.key < $1.key }.map { "\($0.key) \($0.value)" }), after \(waited.sorted().map { String(format: "%.1f", $0) }) s, moved \(String(format: "%.2f", moved)) m"); #expect(taps >= 6 && waited.count * 2 >= taps && (waited.max() ?? 9) <= 3 && moved < 1.5)
 }
 
 /// On the phone's side: called once from another place, by somebody whom it has known for an evening, most come, and one sees that soon. It sets off as it makes up its mind, and nothing begins anew as life counts it as there.

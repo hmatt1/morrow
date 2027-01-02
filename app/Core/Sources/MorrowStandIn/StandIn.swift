@@ -145,6 +145,9 @@ public struct StandIn: Life, Codable {
             case .playCatch: begin(a.rawValue, 30 + 30 * (r.howWell ?? 0.4), doer: Seen.caretaker, thing: 2)
             case .giveMedicine: if seen.beings[0].signs.isEmpty { decline(a) } else { begin(a.rawValue, 20, doer: Seen.caretaker) }
             case .brush, .dressWounds, .holdClose: begin(a.rawValue, 30, doer: Seen.caretaker)
+            // A tap, by how far it trusts; and what something does to it that has answered a finger out there.
+            case _ where a != .tapEgg && a.rawValue.hasPrefix("Action_Tap"): if !asleep { begin((seen.beings[0].traits["Trait_Trustfulness"] ?? 0.5) < 0.3 ? "Action_ShyAway" : "Action_LeanIn", 4, answers: a.rawValue) }
+            case _ where a.rawValue.hasPrefix("Action_Touch"): if !asleep { begin(a.rawValue == "Action_TouchSounds" ? "Action_LookUp" : "Action_GoAndSee", a.rawValue == "Action_TouchSounds" ? 4 : 9, answers: a.rawValue) }
             default: if !asleep { begin("Action_GoWithTheWind", 7, answers: a.rawValue) } // the country's own
             }
         }

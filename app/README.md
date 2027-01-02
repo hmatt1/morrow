@@ -14,6 +14,7 @@ There is nothing to learn. Somebody lives there. What you can do:
 | Drag to look around, two fingers to come nearer | |
 | Tap the ground: it is called there | Call |
 | Tap something in the distance: you walk there. If it stays behind, Call; if it doesn't come, Call once more and you go back to it | With all the buttons: one for each place |
+| Tap it, on the nose, an ear, the back, a foot: its body answers at once, and then it leans in or draws back. Each likes other spots | |
 | Keep your hand on it, and stroke it | Touch, when it is near |
 | Hold a finger on the ground: a raised hand | Hand, when it is near |
 | Pick up the ball, carry it about, throw it. It can be taken again at any time, also out of a mouth | Give, Ball |

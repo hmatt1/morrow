@@ -213,6 +213,8 @@ public struct Figure: Sendable {
     var tubes: [Tube] { out ? beast?.tubes ?? [] : [] }
     /// Where on it a finger is that points there from the eye, and how far that goes past it. finger: how broad that is there.
     func skin(_ eye: V3, _ ray: V3, finger: Double = 0) -> (at: V3, by: V3, misses: Double) { out ? beast?.skin(from: eye, along: ray, finger: finger) ?? (at, at, 9) : (at, at, 9) }
+    /// What it acts out just now: for tests.
+    var playing: String? { out ? beast?.acts : nil }
     /// A finger has tapped it there, and its body answers by itself. Where that was: nose, ear, tail.
     mutating func tapped(at p: V3) -> Touched? { guard out, !alive.isEmpty else { return nil }; if turning { stop() }; return alive[0].tapped(at: p) }
     /// What of it is at a place.

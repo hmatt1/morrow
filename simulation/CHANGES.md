@@ -156,6 +156,7 @@ One can walk to any place of a country by oneself now. Section 8 has all of it u
 - `Action_Call` is `fromAfar`. `Action_ComeWhenCalled` `answers` it, and no longer asks for `Signal_BeingCalled`, which is over by the time it gets there. Trust pulls it twice as much (4).
 - `Action_TurnItsHead` `answers` the call as well, `fromAfar`, and lasts 1 to 3 s. It pulls more, most of all for one that is tired. So one looks up first and may come then, and whoever doesn't feel like coming shows that it has heard.
 - A path takes 15 s and not 30.
+- Coming costs an effort of 0.8, by how new whoever calls is to it and by `Reading_KnowsItsOwn`, which is new: full three days after hatching. So in its first days it goes after anybody, and a grown one comes to a stranger about half as often as to its own.
 - `Reading_WalkedOn` and `Action_GoAlong` are new. The action has the reading in its `onlyWhen`, so that is asked as it chooses and as it arrives. It needs a pose (running to somebody will do) and words in the app.
 
 **For the app.** Walking to another place is `ComeHere` with that place. Calling is `Act` as before, and nobody is moved by it.

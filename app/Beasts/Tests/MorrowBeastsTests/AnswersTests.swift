@@ -48,4 +48,29 @@ private struct Both {
     @Test func enough() { var x = Both("pip"); for _ in 0..<6 { x.a.tapped(at: x.a.somewhere(.back)!); x.live(0.3) }; #expect(x.a.performing.hands.sulks >= 0); x.live(3); let d = x.now { _ in }.you! - x.a.at; #expect(abs(angle(x.a.heading - atan2(d.x, d.z))) > 1.8, "it looks at us"); x.live(9); #expect(x.a.performing.hands.sulks < 0) }
     /// Against its coat that stands up; with it, it lies flat.
     @Test func coat() { var l: [Double] = []; for s in [1.0, -1] { var x = Both("umber"); x.live(2.5, palm: { b, t in let u: Double = (t * 1.2).truncatingRemainder(dividingBy: 1) - 0.5, far: Double = s * b.rig.P.S * 0.5 * u; return b.somewhere(.back)! + b.ahead * far }); l.append(x.a.performing.hands.ruffled); x.live(4); #expect(x.a.performing.hands.ruffled < 0.05) }; #expect(l[0] > 0.5 && l[1] < 0.1, "\(l)") }
+
+    // What life says to it (PlaysTouched.swift).
+
+    /// Tapped, and a second later life says which it is: the spot comes to the finger, or goes from it, whatever the body had begun. Measured against somebody whom nobody has tapped.
+    @Test(arguments: some) func leansInOrShiesAway(_ id: String) {
+        var l: [String] = []
+        for w in Touched.allCases { for (a, trusting) in [("Action_LeanIn", 0.1), ("Action_ShyAway", 0.9)] {
+            var x = Both(id, Temper(bold: 0.5, lively: 0.6, trusting: trusting)); guard let p = x.a.somewhere(w) else { continue }; x.a.tapped(at: p); x.live(1)
+            func says(_ n: inout Now, _ t: Double) { n.performance = Performance(a, age: t, left: 4 - t, manner: Manner(trusting: trusting, wary: 1 - trusting)) }
+            var shut = 0.0, near = 0.0, leap = 0.0, was = x.a.rig.spine; let to = way(x.a.rig.mid, p), from = x.b.rig.mid
+            for k in 0..<108 { let t = Double(k) / 60; x.b.step(1 / 60, x.t, x.now { _ in }, flat); x.a.step(1 / 60, x.t, x.now { says(&$0, t) }, flat); x.t += 1 / 60; shut = x.a.shut; leap = max(leap, zip(was, x.a.rig.spine).map { length($0 - $1) }.max()! / x.S); was = x.a.rig.spine }
+            near = dot(x.a.rig.mid - from, to) / x.S; l.append(String(format: "%@ %@ %.2f", w.rawValue, a == "Action_LeanIn" ? "in" : "away", near)); #expect(x.a.performing.action == a && leap < 0.12, "\(id) \(w) \(a) leaps by \(leap)")
+            if a == "Action_LeanIn" { #expect(([.nose, .cheek, .crown, .tail].contains(w) ? near > 0.02 : x.apart > 0.05) /* to a back, a belly or a foot a finger comes from above, and that way isn't the one from its middle */ && (shut > 0.3 && shut < 0.9 || id == "hark" /* it has no lids */), "\(id), \(w): \(near), eyes \(shut)") } else { #expect(near < -0.05, "\(id), \(w): \(near)") }; x.live(10); #expect(x.a.performing.hands.over, "\(id), \(w): something of it stays")
+        } }; print("TOUCHED \(id): " + l.joined(separator: ", "))
+    }
+    /// It goes to see what that was, stops a body length before it, and never gets into it: a stone there is never in its skin. It starts a hand high, and then stands quite still. And none of the six puts anything of it under the ground that isn't there when it stands.
+    @Test(arguments: unlike.map(\.id)) func goesToSeeAndStarts(_ id: String) {
+        let g = Grown(Body.samples.first { $0.id == id }!, detail: 0.35), S = g.plan.S; var none: [Stuff] = []
+        func run(_ a: String, _ seconds: Double, _ each: (Beast, Double) -> Void) { var b = Beast(g, flat); b.put(0, 0, flat); for k in 0..<Int(seconds * 60) { let t = Double(k) / 60; var n = Now(); n.performance = Performance(a, age: t, left: seconds - t, manner: Manner(eager: 0.7, trusting: 0.7), other: .init(at: V3(2.5 * S, 0, 4 * S), head: V3(2.5 * S, 2 * S, 8 * S), player: true), spot: V3(-3 * S, 0.3 * S, 5 * S)); b.step(1 / 60, t, n, flat, &none); each(b, t) } }
+        var deepest = 0.0, last: Beast?, there = V3(-3 * S, 0.3 * S, 5 * S); run("Action_GoAndSee", 12) { b, t in if Int(t * 60) % 10 == 0, length(b.middle - there) < 4 * g.size + S { deepest = max(deepest, Skin(b).deep(there, 0.3 * S) / S) }; last = b }; let nose = length(V3(last!.front.x, 0, last!.front.z) - V3(there.x, 0, there.z)) / S; #expect(deepest == 0 && nose > 0.3 && nose < 3, "\(id) is \(deepest) deep in the stone, its face \(nose) before it")
+        var high = 0.0, feet = 9.0, moved = 0.0, was: V3?, when = ""; run("Action_Flinch", 3) { b, t in high = max(high, b.performing.lift); if t > 1.6 { if let w = was { let v = length(b.head - w) * 60 / S; if v > moved { moved = v; when = String(format: "%.2f s, look %.2f, turn %.2f, trip %.2f, stage %d, %@", t, b.rig.v[.look], b.heading, b.performing.tripping, b.performing.stage, "\(b.head - w)") } }; was = b.head }; feet = min(feet, b.performing.lift) }; #expect(high > 0.01 && high < 0.5 && moved < 0.35, "\(id) leaps \(high) and then moves by \(moved) a second, \(when)")
+        there = V3(2.5 * S, 0, 4 * S); run("Action_GoAlong", 14) { b, _ in last = b }; let d = hypot(last!.at.x - there.x, last!.at.z - there.z); #expect(d < 2 * S + 1.5 * g.size && last!.performing.stage == 2, "\(id) is \(d / S) from them, at stage \(last!.performing.stage)")
+        func under(_ a: String?) -> Double { var low = 0.0; run(a ?? "Action_KeepWatch", a == nil ? 2 : 7) { b, t in if Int(t * 60) % 12 == 5 { low = min(low, Skin(b).low.y / S) } }; return -low }
+        let stands = under(nil); var l: [String] = []; for a in ["GoAlong", "ComeAlong", "LeanIn", "ShyAway", "GoAndSee", "Flinch"] { let u = under("Action_" + a); l.append(String(format: "%@ %.1f", a, u * 100)); #expect(u < stands + 0.075 /* a foot of somebody heavy as it turns */, "\(id) \(a): \(u) under the ground, and \(stands) when it stands") }; print(String(format: "UNDER %@ stands %.1f: ", id, stands * 100) + l.joined(separator: ", "))
+    }
 }
