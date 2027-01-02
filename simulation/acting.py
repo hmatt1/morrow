@@ -92,12 +92,12 @@ def taken_by(look: Look, thing: int) -> set[int]:
     return found
 
 
-def occupied_by(look: Look, who: int) -> dict[str, Any] | None:
+def occupied_by(look: Look, who: int, at_home: bool = False) -> dict[str, Any] | None:
     """What somebody is doing with a creature that takes all of it: being held, fed or romped with. What it does on a visit does as well,
-    whatever that is and whoever began it."""
+    whatever that is and whoever began it, unless only those at home are asked about."""
     t, world = look.t, look.h.world
     playing = look.h.singleton("Visits")["playing"]
-    if playing and who in (playing["participants"]["doer"], playing["participants"]["other"]):
+    if playing and not at_home and who in (playing["participants"]["doer"], playing["participants"]["other"]):
         return playing
     for agent in (*world.ids("Caretaker"), *world.alive("Creature")):
         doing = [t["CurrentActivity"][agent]] if t["CurrentActivity"][agent] else []
@@ -426,7 +426,7 @@ class Resolving:
     def next_to_play(self) -> tuple[dict[str, Any], dict[str, Any], int | None] | None:
         """Of the visits in the order in which they began, the next event of the first that has it here, and what it was done with."""
         for visit in sorted(self.h.singleton("Visits")["visits"].values(), key=lambda one: one["serial"]):
-            if len(visit["events"]) <= visit["eventsPlayed"]:
+            if len(visit["events"]) <= visit["eventsPlayed"] or self.is_answering(visit["ourPet"]):
                 continue
             event = next((one for one in visit["events"] if one["eventNumber"] == visit["eventsPlayed"] + 1), None)
             if event is None:
@@ -436,6 +436,13 @@ class Resolving:
             if number is None or thing is not None:
                 return visit, event, thing
         return None
+
+    def is_answering(self, pet: int) -> bool:
+        """Whether it is about to answer somebody, or at it, such as coming to a call. What there is to live through waits for that."""
+        if self.t["Death"][pet] is not None:
+            return False
+        both = (self.t["CurrentIntent"][pet], self.t["CurrentActivity"][pet])
+        return any(one and one.get("action") and self.book[one["action"]]["answers"] is not None for one in both)
 
     def write_visit(self, visit: dict[str, Any]) -> None:
         all_of_them = self.h.singleton("Visits")

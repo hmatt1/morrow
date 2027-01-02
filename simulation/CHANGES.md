@@ -3,6 +3,30 @@
 Newest first. Each entry says what changes in the rules (`docs/SIMULATION.md` is the specification, and has all of it), in the data (read from the
 ontology, so nothing to do but read it) and in the code. Where nothing is said of code, none changed. The golden lives are for the newest entry.
 
+## 22. A call gets through what it still lives through of a visit (January 2)
+
+Needs 15, and nothing of 20 and 21. Section 12 has it under "A call gets through".
+
+**Deciding**
+
+- `occupied_by` can leave out the visit (`at_home`; Swift has that as `atHome`). Whoever is held by somebody at home decides nothing, as before.
+- **New, right after that** (`choosing.thinks_now`): while something is `playing` with it, it thinks only if the latest sign it noticed was given to it alone and some action `answers` that sign (`is_called`), and if it has neither
+  an activity nor an intent, or `is_asked_now`. So after it has only turned its head it may still come, as at home.
+- It then chooses among everything, with the same draws. If what it comes to has no `answers`, nothing is written (`choosing.deciding`).
+
+**Resolving**
+
+- `next_to_play` passes over a visit while its pet lives and has an intent or an activity whose action has `answers` (`is_answering`). The event begins at the first boundary at which that isn't so. Before, it cut off whoever was coming.
+
+**Learning**
+
+- `doing` is the pet's own activity if there is one, and else what is `playing` with it as the Doer. Before it was the other way round, and there never were both.
+
+**Swift also:** `Household.activity` shows nothing of a pet while something is `playing`. It has to ask `occupied(_:atHome: true)` there, so that one sees it come; then the line about `world.playing` isn't needed.
+`Guesting.swift` needs nothing: who is on its way to a call wants nothing with its guest already. In `app/Friends/LIFE.md`, L1 should say "decides nothing but whether it comes when it is called".
+
+**Golden lives:** the same, unless somebody is called, or on its way to a call, while there is something of a visit to live through.
+
 ## 21. When two begin a nest (January 2)
 
 Needs 20, or else it takes long. Section 12 has it under "When a nest can begin". **No rule changes in Python.**

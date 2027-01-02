@@ -23,7 +23,9 @@ class Learning:
         self.here = h.place_of(self.me)
         visits = h.singleton("Visits")
         playing = visits["playing"]
-        self.doing = playing if playing and playing["participants"]["doer"] == self.me else self.t["CurrentActivity"][self.me]
+        # Whoever comes to a call while it still lives through a visit does that, and the visit is done to it meanwhile.
+        on_a_visit = playing if playing and playing["participants"]["doer"] == self.me else None
+        self.doing = self.t["CurrentActivity"][self.me] or on_a_visit
         self.guests = [v for v in visits["visits"].values() if v["ourPet"] == self.me and v.get("endedSecond") is None]
         self.notices = 1.0 - (self.book[self.doing["action"]]["dullsNoticing"] if self.doing else 0.0)
         self.others = [c for c in h.world.alive("Creature") if c != self.me and h.place_of(c) == self.here] if self.notices > 0.0 else []

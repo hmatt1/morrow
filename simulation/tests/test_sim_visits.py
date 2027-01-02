@@ -33,8 +33,8 @@ BRAMBLE = "birch/1/5"
 class Phone:
     """A world with one pet and its ball, and what its app tells it. Everybody from elsewhere is named by key."""
 
-    def __init__(self, pets: int = 1, debug: bool = False) -> None:
-        app = App.begin(rules_of(), 7, START, pets, debug=debug)
+    def __init__(self, pets: int = 1, debug: bool = False, seed: int = 7) -> None:
+        app = App.begin(rules_of(), seed, START, pets, debug=debug)
         self.life, (self.pet, *self.others) = app.life, app.pets()
         self.place = self.life.world.place_of(self.pet)
         self.ball = next(one for one in self.life.world.ids("Thing") if self.t["ThingKind"][one] == "ThingKind_Ball")
@@ -455,6 +455,42 @@ def test_a_player_can_hold_it_all_the_same_and_both_go_on() -> None:
     assert phone.t["CurrentActivity"][owner] and phone.t["Visits"][WORLD]["playing"] == playing
     phone.life.advance(playing["endSecond"] + 1)
     assert phone.t["Occurrences"][WORLD][playing["serial"]]["outcome"] == "Completed"
+
+
+COME = "Action_ComeWhenCalled"
+
+
+def test_a_call_gets_through_while_it_lives_through_a_visit() -> None:
+    came = 0
+    for seed in range(5, 13):
+        phone = Phone(seed=seed)
+        t, pet, owner = phone.t, phone.pet, phone.life.world.ids("Caretaker")[0]
+        playing = romps(phone, 300, doneBy="First" if seed % 2 else "Second")
+        t["TraitLevels"][pet] = {**t["TraitLevels"][pet], "Trait_Trustfulness": 0.95}
+        t["StateLevels"][pet] = {**t["StateLevels"][pet], "State_Attentiveness": 1.0, "State_Tiredness": 0.1, "State_Sulking": 0.0}
+        phone.ask({"action": "Action_Call", "participants": {"doer": owner, "other": pet}}, 5)
+        phone.life.advance(phone.life.now + 35)
+        did = {one["event"] for one in t["Occurrences"][WORLD].values() if one["participants"].get("doer") == pet}
+        did.add((t["CurrentActivity"][pet] or {}).get("action"))
+        assert t["Visits"][WORLD]["playing"] == playing, "and it goes on with the other"
+        if COME in did:
+            came += 1
+            assert any(one.get("action") == COME for one in t["Traces"][pet].values()), "it can learn from that, as ever"
+        phone.life.advance(playing["endSecond"] + 1)
+        romp = t["Occurrences"][WORLD][playing["serial"]]
+        assert (romp["outcome"], romp["second"]) == ("Completed", playing["endSecond"])
+    assert came >= 6
+
+
+def test_what_waits_to_be_lived_through_stops_nobody_who_comes() -> None:
+    phone = Phone()
+    phone.ask(meet())
+    comes = does(phone, phone.pet, COME, 20, other=phone.life.world.ids("Caretaker")[0])
+    phone.ask(event(1))
+    assert phone.t["Visits"][WORLD]["playing"] is None and phone.t["CurrentActivity"][phone.pet] == comes
+    phone.life.advance(comes["endSecond"] + 1)
+    assert phone.t["Occurrences"][WORLD][comes["serial"]]["outcome"] == "Completed"
+    assert phone.t["Visits"][WORLD]["playing"]["startSecond"] == comes["endSecond"]
 
 
 # ---- L2: it has died ----

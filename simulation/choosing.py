@@ -32,15 +32,28 @@ class Mind:
     def thinks_now(self) -> bool:
         if self.temper is None:
             return False
-        if occupied_by(self.look, self.me):
+        if occupied_by(self.look, self.me, at_home=True):
             return False  # whoever is held, fed or romped with has no hands free. Section 6.
         doing = self.t["CurrentActivity"][self.me]
+        if self.lives_through_a_visit():
+            return self.is_called() and (not (doing or self.t["CurrentIntent"][self.me]) or self.is_asked_now(doing))
         if self.t["CurrentIntent"][self.me]:
             return self.is_asked_now(doing)  # whoever is on its way to something else hears a call, too
         began = self.something_began(doing)
         if doing:
             return began
         return began or not self.waits()
+
+    def lives_through_a_visit(self) -> bool:
+        """Whether what it did with a guest is played just now. Only a call gets through to it then (section 12)."""
+        return occupied_by(self.look, self.me) is not None and occupied_by(self.look, self.me, at_home=True) is None
+
+    def is_called(self) -> bool:
+        """Whether the latest sign it noticed was meant for it and is one that some action answers."""
+        sign = self.sign()
+        return (
+            sign is not None and self.asks_it(sign[0]) is not None and any(e["answers"] == sign[0] for e in self.rules.actions["Creature"])
+        )
 
     def waits(self) -> bool:
         """After something that Failed it waits before it tries again, and so it does when it was turned away. Section 6."""
@@ -416,5 +429,7 @@ def deciding(h: Handle, rules: Rules, second: int) -> None:
     mind = Mind(h, rules, second, h.me)
     if mind.thinks_now():
         intent = mind.choose()
+        if intent and mind.lives_through_a_visit() and rules.book[intent["action"]]["answers"] is None:
+            return  # it would rather do something else than answer, and that has to wait
         if intent:
             h.write("CurrentIntent", h.me, intent)
