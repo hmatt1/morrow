@@ -284,12 +284,15 @@ public struct Encounter: Sendable {
         for k in [1, 0.8, 0.6, 0.4, 0.2] { let x = mix(from.x, p.x, k), z = mix(from.z, p.z, k); if isDry(x, z) { return (x, z) } }; guard wide > 0 else { return (from.x, from.z) }
         for r in 1...12 { for k in 0..<16 { let a = Double(k) * .pi / 8, q = world.free(from.x + sin(a) * Double(r) * 0.4, from.z + cos(a) * Double(r) * 0.4, 0.3); if isDry(q.x, q.z) { return q } } }; return (from.x, from.z)
     }
-    /// Before them, as far toward us as may be, where a ball stays that is laid down there: not in the water, not among stones, and not on a slope.
+    /// A keyboard covers the lower half while somebody gets a name. Then there is only room for their face, and nothing else counts or comes.
+    private var isTight: Bool { buttonsFrom < 0.72 }
+    /// Before them, as far toward us as may be, where a ball stays that is laid down there: not in the water, not among stones, not on a slope, and not below the
+    /// picture, which is soon reached before somebody small whom one sees from near by.
     private func level(_ from: V3) -> (x: Double, z: Double) {
-        let land = world.place.land, u = us(from); var best = (x: from.x, z: from.z, bad: 9e9)
-        for far in [1.7, 1.2, 2.3] { for k in 0...12 { for s in k == 0 ? [1.0] : [1.0, -1] {
+        let land = world.place.land, u = us(from), lowest = min(buttonsFrom, 0.9) - 0.04; var best = (x: from.x, z: from.z, bad: 9e9)
+        for far in [1.7, 1.2, 2.3, 0.8, 0.5] { for k in 0...12 { for s in k == 0 ? [1.0] : [1.0, -1] {
             let a = u + Double(k) * 0.25 * s, x = from.x + sin(a) * far, z = from.z + cos(a) * far, q = world.free(x, z, 0.45), y = land.y(x, z), w = world.water(x, z) ?? -.infinity, e = 0.15, steep = hypot(land.y(x + e, z) - land.y(x - e, z), land.y(x, z + e) - land.y(x, z - e)) / (2 * e)
-            let bad = Double(k) * 0.25 + abs(far - 1.7) * 0.5 + max(0, steep - 0.2) * 8 + hypot(q.x - x, q.z - z) * 6 + (y < w + 0.03 ? 20 : 0); if bad < best.bad { best = (x, z, bad) }
+            let bad = Double(k) * 0.25 + abs(far - 1.7) * 0.5 + max(0, steep - 0.2) * 8 + hypot(q.x - x, q.z - z) * 6 + (y < w + 0.03 ? 20 : 0) + max(0, world.follow.seen(V3(x, y, z)).y - lowest) * 12; if bad < best.bad { best = (x, z, bad) }
         } } }
         return (best.x, best.z)
     }
@@ -474,7 +477,7 @@ public struct Encounter: Sendable {
     /// Its feet, and whatever lies there that one can take, are above the buttons: the view sinks until they are. What is far off may go out of the picture.
     private mutating func sink(_ dt: Double) {
         guard buttonsFrom < 1, low == nil, let f = figure, f.out else { edge.sunk = toward(edge.sunk, 0, 1, dt); return }
-        let near = things.filter { [.ball, .food].contains($0.kind) && !$0.held && $0.shown > 0 && hypot($0.at.x - f.at.x, $0.at.z - f.at.z) < 3.2 }.map { world.follow.seen($0.at - V3(0, $0.size, 0)) }.filter { $0.far > 0 && $0.x > -0.1 && $0.x < 1.1 }
+        let near = isTight ? [] : things.filter { [.ball, .food].contains($0.kind) && !$0.held && $0.shown > 0 && hypot($0.at.x - f.at.x, $0.at.z - f.at.z) < 3.2 }.map { world.follow.seen($0.at - V3(0, $0.size, 0)) }.filter { $0.far > 0 && $0.x > -0.1 && $0.x < 1.1 }
         let off = (near.map(\.y) + lowest(f).map { world.follow.seen($0).y }).max()! - buttonsFrom + 0.02; edge.sunk = clamp(edge.sunk + clamp(off * (off > 0 ? 2.5 : 0.5), -0.05, 0.3) * dt, 0, 0.24)
     }
     /// How far to go round whom we look at: as little as possible and not to and fro, but no dark leaves are to hang behind the words or before whoever is
@@ -735,7 +738,7 @@ public struct Encounter: Sendable {
         let game = beside == nil && canPlay && !isPlaying && (held.map { $0.id == ballId && $0.age > 0.35 } ?? thumb.loose.map { $0.thrown && $0.id == ballId && t - $0.at < 2.5 } ?? false); if game != inPlay { thumb.inPlay = game; if !actors.isEmpty, !isPlaying { begin(0) } }
         guard let k = ball else { return }; let lies = things[k].finger == nil && !things[k].held && length(things[k].speed) < 0.05; thumb.waits = lies && isPlaying ? thumb.waits + dt : 0; thumb.rests = lies && !isPlaying ? thumb.rests + dt : 0
         // Where nobody sees it any more it isn't lost: the wind brings it in from the edge of the picture, to right before them.
-        if thumb.rests + thumb.waits > 9, let f = figure, !f.going { let p = world.follow.seen(things[k].at); if p.far < 0.5 || p.x < -0.06 || p.x > 1.06 || p.y > 1.03 {
+        if thumb.rests + thumb.waits > 6, !isTight, let f = figure, !f.going { let p = world.follow.seen(things[k].at); if p.far < 0.5 || p.x < -0.06 || p.x > 1.06 || p.y > 1.03 {
             let to = level(at), e = world.eye.right, side = p.x > 0.5 ? 1.0 : -1, q = world.follow.seen(V3(to.x, at.y, to.z)), half = q.far * world.eye.half * world.eye.aspect, far = half * (1.15 - side * (q.x * 2 - 1)) + 0.3, v = V3(e.x, 0, e.z) * side
             let b = V3(to.x + v.x * far, 0, to.z + v.z * far); things[k].at = V3(b.x, world.place.land.y(b.x, b.z) + Self.ballSize + 0.1, b.z); things[k].speed = v * (-1.45 * far); thumb.rests = 0; thumb.waits = 0; return
         } }

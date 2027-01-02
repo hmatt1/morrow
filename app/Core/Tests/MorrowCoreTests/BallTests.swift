@@ -68,6 +68,6 @@ import MorrowStandIn
             if let w = p.s.world.water(p.f.at.x, p.f.at.z) { #expect(p.f.at.y > w - 0.8, "\(country) \(i): it stands \(w - p.f.at.y) deep") }
         }
         var seen = 0.0; p.run(60) { q in let s = q.at(q.ball); if s.x > -30, s.x < 423, s.y > 0, s.y < 900 { seen += 1 / 60 } }; #expect(seen > 30, "\(country): in a minute it was only to be seen for \(seen) s")
-        #expect(back >= 4, "\(country): it only got it \(back) times"); print("ball in \(country): \(back) of 6")
+        #expect(back >= 4, "\(country): it only got it \(back) times"); print("ball in \(country): \(back) of 6, to be seen for \(Int(seen)) s of the minute after that")
     }
 }
