@@ -93,7 +93,7 @@ life:staysInside a owl:DatatypeProperty ;
     life:defaultsTo false ;
     rdfs:domain life:ActionDefinition ;
     rdfs:range xsd:boolean ;
-    rdfs:comment "Whether a doer inside a thing stays there. Otherwise it gets out when it starts this, unless this involves that thing." .
+    rdfs:comment "Whether a doer inside a thing stays there, and keeps what it holds or is wrapped in. Otherwise it gets out and puts that down when it starts this, unless this involves that thing." .
 
 life:effort a owl:DatatypeProperty ;
     life:defaultsTo 0.0 ;
@@ -134,6 +134,11 @@ life:answeredWithinSeconds a owl:DatatypeProperty ;
     rdfs:range xsd:integer ;
     life:unit life:Seconds ; life:moreMeans "a creature can take longer to answer" ;
     rdfs:comment "That it can be taken for a sign, and for how long after it began. Whatever a creature that noticed it begins to do by then is its answer. Nothing says what it is a sign for. Each creature finds that out by what came of its answers, and from watching others give theirs. Without this nobody takes it for a sign of anything." .
+
+life:byHand a owl:DatatypeProperty ;
+    rdfs:domain life:ActionDefinition ;
+    rdfs:range life:HandMove ;
+    rdfs:comment "That this is what a player has done whenever they move a thing by hand in that way: it is Completed in the same second, with whoever had the thing as its Other, and only leaves behind what its emissions with afterSeconds say. Whoever is there and awake notices and thinks again. Without such an action moving things by hand is noticed by nobody." .
 
 life:breedsCustoms a owl:DatatypeProperty ;
     life:defaultsTo false ;

@@ -245,6 +245,7 @@ flowchart LR
   Signal_Novelty[/novelty/]
   Signal_Rain[/rain/]
   Signal_Remembrance[/remembrance/]
+  Signal_Robbed[/robbed/]
   Signal_SavoryTaste[/savory taste/]
   Signal_SkyLights[/sky lights/]
   Signal_Slumber[/slumber/]
@@ -324,6 +325,8 @@ flowchart LR
   Signal_Novelty --> State_Delight
   Signal_Rain --> State_Wetness
   Signal_Remembrance --> State_Longing
+  Signal_Robbed --> State_Delight
+  Signal_Robbed --> State_Stress
   Signal_SavoryTaste --> State_Delight
   Signal_SkyLights --> State_Delight
   Signal_Slumber -.-> State_Tiredness

@@ -61,6 +61,11 @@ class Mind:
         for who in self.h.world.ids("Caretaker"):
             if self.t["Presence"][who] == self.second and self.h.place_of(who) in ways_from(self.look, self.rules, self.here):
                 return True  # somebody has just come, and it hears or sees that anywhere at home
+        for one in reversed(self.h.singleton("Occurrences").values()):
+            if one["second"] < self.second:
+                break
+            if self.book[one["event"]].get("byHand") and (one["happensIn"] == self.here or one["participants"].get("other") == self.me):
+                return True  # a hand has just laid something down or taken something
         for agent, one in self.what_others_do():
             if one["startSecond"] != self.second or self.h.place_of(agent) != self.here:
                 continue
@@ -124,6 +129,8 @@ class Mind:
         things = [thing for thing in world.alive("Thing") if self.h.place_of(thing) == self.here]
         mine = {thing for thing in things if (t["Whereabouts"][thing] or NOTHING).get("heldBy") == self.me}
         taken = set() if in_use_too else {thing for thing in things if thing not in mine and taken_by(look, thing) - {self.me}}
+        if not in_use_too:  # what another one holds it leaves alone
+            taken |= {thing for thing in things if (t["Whereabouts"][thing] or NOTHING).get("heldBy") not in (None, self.me)}
         free = [thing for thing in things if thing not in taken]
         # A thing that it remembers somewhere else. Whether that is still there it can't know.
         known = ((one["seenThing"], one["seenIn"]) for (thing, _), one in t["Sightings"][self.me].items() if thing is not None)
@@ -268,6 +275,10 @@ class Mind:
                         total += wants[d.name] * self.together(e, d.name, [], sign, False)
                     total += wants[d.name] * min(0.0, look.expects_of_answer(me, d, e["@name"], *sign))  # what nobody was glad of
         taking_part = [roles[role.lower()] for role in e["involves"] if roles.get(role.lower()) is not None]
+        for thing in (roles.get("thing"), roles.get("tool")):  # and whoever has just laid that down
+            for one in self.t["Exposures"].get(thing) or () if thing else ():
+                if self.book[one["emitter"]].get("byHand"):
+                    taking_part.append(one["participants"]["doer"])
         if taking_part:
             total -= self.pull("caution") * max(self.worst_of(cue) for cue in taking_part)
         # It is curious about doing what it has hardly ever done, and to a sign about answers it hasn't tried. What it is done with

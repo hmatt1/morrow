@@ -6,6 +6,7 @@ from __future__ import annotations
 import math
 from typing import Any
 
+from .acting import Resolving
 from .feeling import begin_thing
 from .numbers import HOUR
 from .rules import Look, Rules, seconds_in
@@ -16,6 +17,7 @@ from .world import NOTHING, WORLD, Handle, World
 class Receiving(Visiting):
     def __init__(self, h: Handle, rules: Rules, second: int) -> None:
         self.h, self.t, self.rules, self.book, self.second = h, h.t, rules, rules.book, second
+        self.hands: list[tuple[dict[str, Any], dict[str, int], int]] = []  # what was done by hand in this second
 
     def run(self) -> None:
         waiting, forgets = waiting_inputs(self.h.world, self.rules)
@@ -33,6 +35,7 @@ class Receiving(Visiting):
                 continue
             self.apply(one["payload"])
             inputs[one["inputId"]] = {**one, "appliedSecond": self.second}
+        self.after_hands()
         oldest = self.second - math.floor(self.rules.world["inputsKeptHours"] * HOUR)
         old = [key for key, one in inputs.items() if (one.get("appliedSecond") or one["second"]) < oldest]
         if old:
@@ -134,16 +137,60 @@ class Receiving(Visiting):
     # ---- Things ----
 
     def AddThing(self, p: dict[str, Any]) -> None:
-        begin_thing(self.h, self.rules, p["addsThing"], dict(p["location"]))
+        self.by_hand("LaysDown", begin_thing(self.h, self.rules, p["addsThing"], dict(p["location"])), None)
 
     def MoveThing(self, p: dict[str, Any]) -> None:
         thing, where = p["movesThing"], dict(p["location"])
-        if thing in self.h.world.alive("Thing") and not self.goes_into_itself(thing, where):
-            self.carry(thing, where)
+        if thing not in self.h.world.alive("Thing") or self.goes_into_itself(thing, where):
+            return
+        had, before, here = self.had_by(thing), self.hand_with(thing), self.h.place_of(thing)
+        if not self.carry(thing, where):
+            return
+        after = self.hand_with(thing)
+        robbed = [who for who in had if who != self.held_by(thing)]
+        if robbed or (after is not None and before is None):
+            for who in robbed or [None]:
+                self.by_hand("TakesAway", thing, after or before, who, here)
+        if after is None:
+            self.by_hand("LaysDown", thing, before)
 
     def RemoveThing(self, p: dict[str, Any]) -> None:
-        if p["removesThing"] in self.h.world.alive("Thing"):
-            self.h.write("Gone", p["removesThing"], self.second)
+        if (thing := p["removesThing"]) in self.h.world.alive("Thing"):
+            for who in self.had_by(thing) or [None]:
+                self.by_hand("TakesAway", thing, self.hand_with(thing), who)
+            self.h.write("Gone", thing, self.second)
+
+    def hand_with(self, thing: int) -> int | None:
+        """The caretaker who has a thing in their hand."""
+        holder = self.held_by(thing)
+        return holder if holder is not None and self.h.world.classes[holder] == "Caretaker" else None
+
+    def had_by(self, thing: int) -> list[int]:
+        """The creatures that hold a thing or are doing something with it."""
+        found = []
+        for who in self.h.world.alive("Creature"):
+            doing = (self.t["CurrentActivity"][who] or NOTHING).get("participants") or NOTHING
+            if self.held_by(thing) == who or thing in (doing.get("thing"), doing.get("tool")):
+                found.append(who)
+        return found
+
+    def by_hand(self, how: str, thing: int, hand: int | None, whom: int | None = None, here: int | None = None) -> None:
+        """What a player did with a thing is an action that is over at once (section 8, By hand). When nobody knows whose hand that was, it
+        was that of the first caretaker who is there, or else of the first there is."""
+        e = next((e for e in self.rules.actions["Caretaker"] if e["byHand"] == how), None)
+        people = self.h.world.ids("Caretaker")
+        hand = hand or next((who for who in people if self.t["Presence"][who] is not None), None) or next(iter(people), None)
+        if e is None or hand is None:
+            return
+        roles = {"doer": hand, "thing": thing, **({} if whom is None else {"other": whom})}
+        self.hands.append((e, roles, here or self.h.place_of(thing)))
+
+    def after_hands(self) -> None:
+        """What was done by hand in this second leaves something behind, once everything that was asked has been done."""
+        does = Resolving(self.h, self.rules, self.second)
+        for e, roles, here in self.hands:
+            does.leave_behind(e, roles["doer"], {"participants": roles}, here, None)
+            does.note(e, roles, "Completed", self.second, self.second, here)
 
     def goes_into_itself(self, eid: int, where: dict[str, int]) -> bool:
         at: dict[str, int] | None = where
