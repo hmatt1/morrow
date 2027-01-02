@@ -24,6 +24,10 @@ public struct Now: Sendable {
     public var blocks: [Block] = []
     /// What it does, acted out. Then `doing` isn't asked.
     public var performance: Performance?
+    /// Where you look from, and what it has become. With both, it is somebody also while nothing happens (PlaysBeing.swift); and of two who do something together the larger one doesn't hide the other from you.
+    public var you: V3?, temper: Temper?
+    /// Whether it has a blanket on by the rules of its life. True: it keeps that on whatever it does. False: it puts it off. Nil: nobody says, and it goes by how it feels and what it does.
+    public var wrapped: Bool?
     public init(_ doing: Doing? = nil, age: Double = 0, left: Double = 9, feel: Feelings = [:], see: V3? = nil, nose: V3? = nil, wind: SIMD2<Double> = .zero, blocks: [Block] = []) { self.doing = doing; self.age = age; self.left = left; self.feel = feel; self.see = see; self.nose = nose; self.wind = wind; self.blocks = blocks }
 }
 

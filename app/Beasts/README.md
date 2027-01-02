@@ -19,8 +19,11 @@ Somebody's looks without a screen: from a body and a state to a mesh, a pose and
 | `Seen`, `Shading` | What a renderer gets; what its shaders do, as plain functions | `maker/creature.js`, `maker/skin.js`, `maker/puff.js` |
 | `Beast` | Holds all of that together | `maker/creature.js` |
 | `Performing` | What acting needs: who is in it and how it is done, holding things, leaping, tumbling, tripping, going somewhere | |
-| `Plays`, `PlaysThings`, `PlaysHand`, `PlaysOthers`, `PlaysAlone` | **Every action of the game acted out**, in stages. The first has the list and the blanket | |
-| `Stuff` | The things themselves: a blanket that is real cloth, balls that roll, food, boxes | `base/cloth.js`, in part |
+| `Plays`, `PlaysThings`, `PlaysHand`, `PlaysOthers`, `PlaysAlone`, `PlaysDays` | **Every action of the game acted out**, in stages. The first has the list and the blanket, the last what fills a day | |
+| `Voice` | **What it sounds like**: an instrument that grows out of its body, what it can say on that, and when it does | |
+| `PlaysBeing` | **Who it has become**, while nothing happens (`Temper`) | |
+| `Cape` | The blanket somebody has on: laid over the body as it is in this picture, put round, shaken off, pulled off | |
+| `Stuff` | The things themselves: a blanket that is real cloth, balls that roll, food, boxes, and a finger that takes them | `base/cloth.js`, in part |
 | `Bridge` | **Where life and looks meet**: takes a creature by the ontology's own names | |
 | `Egg`, `Company`, `Life` | Somebody who hasn't hatched; several together; small wishes in between | `maker/egg.js`, `kit/company.js`, `base/life.js` |
 
@@ -31,7 +34,7 @@ Somebody's looks without a screen: from a body and a state to a mesh, a pose and
 `Components` has what the looks need of a creature: `Body` and `CommittedBody`, what its parts grow toward (of its genome, what `Scaffolds` says), traits, states, warning signs, and when it hatched. `components.likeness(at: second)` gives the body to draw, and `Now(components, activity, at: second)` what it feels and does.
 
 - **The saved body is the truth.** What food, warmth and play have made of it is drawn. Only a newborn is drawn with a little more than it measures, as in the web version, and that has faded out by day 10. On somebody whom nothing has pushed it comes to exactly what the maker itself would grow.
-- **What it grows toward** decides what its legs and its colors are. So a leg is one before it is long enough, and nobody changes color while growing. Of a guest nobody knows that, and it is drawn as it is.
+- **What its genes say** decides for its whole life how it is built: whether it lies or stands, what its legs are, and its colors. So a leg is one before it is long enough, and nobody changes overnight because a little less has come of it than could have. Of a guest nobody knows that, and it is drawn as it is.
 - **A test reads the ontology.** As soon as something can be seen there, done there or measured there that has no word here, it fails.
 
 ## Acting
@@ -43,6 +46,20 @@ Somebody's looks without a screen: from a body and a state to a mesh, a pose and
 - What it feels shows through: fear makes it tremble and go low, hunger keeps its waist. `c.brave` says how far it overcomes that.
 - Everything asked eases in by itself: poses by springs, `jab` and `thrust` in hundredths of a second, neck and coil no faster than one can see. So nothing has to be done about being broken off.
 - Nothing of this touches somebody who doesn't act. Then the old path runs, and its numbers are still held against the web version.
+
+## What the tests hold
+
+| File | What |
+| --- | --- |
+| `SameAsTheWeb`, `Moving`, `Acting`, `Shading`, `Strangers` | The same numbers as the web version; 2,000 descendants |
+| `Bridge` | The ontology's names; nobody is built anew overnight |
+| `Plays` | Every action on every kind of body: nothing jumps, falls through the ground or stretches |
+| `Blanket` | Nothing comes through the blanket: everybody at four ages and late descendants on hills, in everything they do in it, seen from three sides; carried, laid over them by a finger, pulled off; and nobody has it on for ever |
+| `Motion` | How it looks in motion: the blanket covers, two who lie together lie against each other, feet aren't too fast, ears don't flip from one side to the other, who lies on its back bends its legs, they look into a box from the open side, go to meet somebody, keep away |
+| `Newborn` | Mostly head, no scowl, no cap of shell on eyes, a free face |
+| `Being` | With a watch: a stranger could tell who trusts you, and who is calm; the larger one doesn't hide the smaller |
+| `Voices` | Large is deep, no two are the same, a phone can say it, nothing cracks. Nobody has listened in a test |
+| `Stack` | Everything in 256 KB of stack, as on a thread of a phone |
 
 ## Trying it
 
@@ -59,4 +76,6 @@ With `-c release` instead of `-Xswiftc -O` no tests are found on Windows.
 - **Ties.** Where two things are equally near (two pieces of a bent spine, a left and a right leg), there the sixteenth digit decides, which is another one on every system. Here the first wins. It concerns 699 of 85,824 corners, and moves none.
 - **Colors lie in pieces** and not in every corner. A corner has 64 bytes instead of 136.
 - **Down** goes on coming after day 12. There all of it is there at once on that day.
+- **Newborns**, in `NewbornTests.swift`: whoever stands upright has a shorter trunk at first, whoever has its eyes on top wears no cap of shell, and what isn't a mouth doesn't begin before its face. 25 of the 42 are concerned. Until day 12 that has come to nothing.
+- **Lids** that are half shut lean, and all of a newborn's, so that nobody scowls who doesn't mean to.
 - **Joined parts** have skin between them when the game says that they have joined. Without the game, those do that lie near each other with enough skin, as there.

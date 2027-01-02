@@ -38,7 +38,7 @@ extension Beast {
         case "Action_SnuggleUp", "Action_PromiseEachOther": besides(&c, promise: c.p.action == "Action_PromiseEachOther")
         case "Action_PartWays": part(&c)
         case "Action_Race", "Action_CallRace": race(&c)
-        case "Action_Tumble": if c.p.itself { tumbling(&c) } else { watchTrick(&c) }
+        case "Action_Tumble": if c.p.itself || tumblesToo(&c) { tumbling(&c) } else { watchTrick(&c) }
         // Alone.
         case "Action_Sleep": sleep(&c)
         case "Action_Bask": bask(&c)

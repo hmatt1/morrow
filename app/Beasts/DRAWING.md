@@ -10,7 +10,7 @@ The model for every shader is `Shading.swift`: plain functions, one for each thi
 let grown = await Task.detached { Grown(likeness) }.value     // 30 to 100 ms: never on the main thread
 var beast = Beast(grown, ground); beast.put(x, z, ground)
 // every picture
-beast.step(dt, t, Now(components, activity, at: second, see: eye, wind: wind), ground)
+beast.step(dt, t, Now(components, activity, at: second, see: there, wind: wind, you: eye), ground)
 draw(beast.grown, beast.seen)
 // when it has grown: make the new one beside the main thread, then between two pictures
 beast.become(newGrown, ground)
@@ -160,7 +160,7 @@ Work out every `fwidth` outside of any `if`. In a branch that not all four neigh
 
 `Shading.eye`, with `q` from -1 to 1 across the dome.
 
-- `lid`: how far it is open, how it slants, how far it is pushed up from below (shut tight), and how glad (pushed up in a curve).
+- `lid`: how far it is open, how it slants (already so that a half-shut one is level for whoever looks at its face a little from above, and no scowl), how far it is pushed up from below (shut tight), and how glad (pushed up in a curve).
 - `gaze.xy`: where it looks. `gaze.z`: how large its pupil is now.
 - `skin.w`: what its pupil is like, from a slit (0) over small and round (.4) to one that fills it (1). Less than 0 is a round one of the size in `pupil.w`. `skinDim.w`: white round the iris.
 - Order: iris, pupil, its dark middle, white, the shadow of the lid, night, one light and a small one, glow, pale. Then the lid in the skin's two tones, and last its line.
@@ -180,7 +180,7 @@ Work out every `fwidth` outside of any `if`. In a branch that not all four neigh
 | --- | --- |
 | `seen.middle`, `seen.head` | What a camera follows: middle and size, head and its radius. Also where its own shadow map has to look |
 | `seen.low` | Over .4 it lies: press the grass down at its middle, `grown.broad * 1.6 + 0.1` round |
-| `seen.heard` | What happened in this step: a touch, a breath, a sigh, a sneeze, a foot that came down and where. While it acts also `bite`, `chew`, `swallow`, `call`, `thump`, `splash`, `scrape`, `snap`. For sound, haptics and tracks |
+| `seen.heard` | What happened in this step: a touch, a breath, a sigh, a sneeze, a foot that came down and where. While it acts also `bite`, `chew`, `swallow`, `call`, `thump`, `splash`, `scrape`, `snap`, `says`. `saying` is what of it comes out of its mouth, see "Voices". For sound, haptics and tracks |
 
 ## Acting it out
 
@@ -190,7 +190,7 @@ An action of the game is a small play: it begins, goes on for as long as it must
 var stuff = [Stuff(1, .cloth, at: there, size: 0.35, ground), Stuff(2, .ball, at: here, size: 0.12, ground)]      // kept by the world
 // every picture, first everybody, then everything
 let her = Performance.Other(otherBeast)                       // or .init(at: ground before the camera, head: the camera, player: true)
-beast.step(dt, t, Now(components, acting: activity, at: second, other: her, thing: 1, spot: place, hand: finger), ground, &stuff)
+beast.step(dt, t, Now(components, acting: activity, at: second, other: her, thing: 1, spot: place, hand: finger, you: eye), ground, &stuff)
 Stuff.step(&stuff, dt, t, wind: wind, bodies: beasts.flatMap(\.balls), ground)
 ```
 
@@ -200,8 +200,52 @@ Stuff.step(&stuff, dt, t, wind: wind, bodies: beasts.flatMap(\.balls), ground)
 - `endSecond` matters: it finishes in time, and hurries if it has to. Nil goes on for ever.
 - `spot` is the place that belongs to it: water, shelter, where the sun falls, the end of a race (the same for both), where a voice or the light comes from. `hand` is where the finger is, or the food, the spoon, the brush. `declined`: it is asked, and won't. `won`: how a race or a quarrel ends for it. `trust`: how far it trusts whoever it is with, if the game knows.
 - What can't be found out may be left out. Then it does as well as it can.
+- **Whoever plays** is `Performance.Other.player(eye: camera, before: beast, ground)`. Ask for that once, as something begins, and keep it until it ends: the camera goes along, and nobody would ever get to it.
+- **Where a hand belongs that holds something out**: a little before `beast.muzzle`, which is its mouth or the front of its face, as it stood when that began.
+- **How large its blanket is**: any size will do. Whoever gets it put round them makes it theirs while it comes down (`Stuff(1, .cloth, at: there, size: 0.5, ground)` is fine).
+- **Of two who do something together** the larger one goes round behind the smaller, as long as `you` is given. Nothing has to be done for that.
+- `Action_Tumble` with somebody: first one goes over, and then the other. It is the only action that is acted out with the old `Now(components, activity, at:)` as well, because nothing else is head over heels.
+- Only who has something that holds air soars (a glider, or sheets on its back). The others leap, or lean into the wind.
 - When nothing is done, `now.performance = Performance("CurlUp")` and the others in `Performance.idles` can be seen all the same: `CurlUp` in fear or cold, `LookOut`, `Wait` (`spot` is where somebody comes from), `Drink` (`spot` is the water), `Wake`.
 - **How** it is done is in `Performance.manner`, and comes from states, traits, skills and age (`Components.manner`). Never from who it is.
+
+## While nothing happens
+
+Two with the same body are told apart by what they have become, and that shows most while they do nothing. Give `you:`, the place you look from (the camera), in every picture, also in those without an activity:
+
+```swift
+beast.step(dt, t, Now(components, nil, at: second, see: there, wind: wind, you: eye, trust: trust), ground)
+```
+
+| | On one side | On the other |
+| --- | --- | --- |
+| `Trait_Trustfulness`, or `trust` | Comes nearer by up to a body length, faces you, looks at you for four seconds at a time, its eyes go soft and shut once | Draws back almost as far, stands with its side to you, ears back; glances of half a second, twice as often |
+| `Trait_Curiosity` | Head and ears up; looks far round | Low; looks at the ground before it, and behind itself |
+| `Trait_Vigor`, age, size | Treads, hops, shakes itself, one small thing every few seconds | Sits down after five seconds, lies down after twenty; sighs, yawns |
+
+- `trust`, 0 to 1, is how far it expects well of whoever plays. Life knows that, and where it isn't given, how far it trusts anybody takes its place. With it, a shy one that has come to trust **you** shows it.
+- It takes a few steps by itself, never more than a body length from where it was put. Who sends it somewhere (`go`) goes before that.
+- What it feels goes before all of this. Who is ill, afraid or sulks has no time for it.
+- Without `you` all is as it was.
+
+## Voices
+
+Everybody has a voice that comes of its body and genes, made of numbers like the wind (`Voice.swift`): who is large is deep, who is broad is rough, who is soft is breathy, and its call goes up and down by steps of its own.
+
+```swift
+var speaker = Speaker(rate: rate)                              // lives on the loudspeaker's own thread, beside `Soundscape`
+// every picture, on the main thread: who says what
+for h in beast.seen.heard { if let s = h.saying { tell(s, grown.voice, loud, right) } }
+// on the loudspeaker's thread: first what it was told, then the sound
+speaker.say(s, by: voice, loud: loud, right: right)
+soundscape.render(left, right, n); speaker.render(left, right, n)      // adds to what is there
+```
+
+- `Voice` and `Saying` are small values and can be handed over as `Hearing` is. Give each of them a number, so that nothing is said twice.
+- `render` asks for no memory and waits for nobody. Six can speak at once; the seventh takes the place of whoever is nearly done.
+- `loud`: 1 is near by. `right`: where they are in the picture, 0 to 1. `speaker.loud` is for all of it.
+- When they speak is decided here: under a hand it goes on and on, in a game it laughs now and then, and while nothing happens only whoever trusts you says a word. Without acting, and without `you`, nobody says more than before.
+- `Egg` says nothing yet.
 
 ## Things
 
@@ -215,8 +259,24 @@ What somebody carries, pushes or eats is in the world and not in the creature. `
 
 - `much`, 0 to 1: how much of the food is left (`place` gets smaller by itself, and is nothing at 0; then take it out of the list), and how much of a nest is done.
 - `held`: somebody has it. Nobody else should take it then, and the world shouldn't move it.
-- `beast.wears` is the blanket it has on. That stays on when it goes on with something else, until it has run about for a while, or `beast.unwrap()`.
-- **With what it holds** is decided by what it has: a mouth or a snout first; else a tail that is long and soft enough, curled round it; else over its neck and back. A blanket is held by three points of its edge, and the rest of it drags. Who carries it on its back throws it off over its head, so that it lies before whom it is for.
+- **The blanket they have on.** `beast.wears` is its id. It isn't a free cloth then, but laid over the body as that is in this picture, so nothing comes through; draw it like any other cloth. Wings, sails, spears, horns and thin legs go through it on purpose, as through slits. Who stands upright has it round its shoulders.
+  - It comes off by itself. Whoever begins something that nobody does in a blanket (playing, climbing, swimming, going to meet somebody) shakes it off first, in about a second, and then does that. Who does nothing has had enough after two and a half to seven minutes, and one minute is enough if another action begins. Who sleeps, is afraid, cold or ill keeps it. So `Signal_Cover` may last as long as it likes: what is seen goes by `beast.wears`, and not by that.
+  - **If the rules know who is wrapped up** (`Being.wrapped`), say so in every step: `now.wrapped = !being.wrapped.isEmpty`. Then that alone counts: it keeps the blanket on whatever it does, and about a second after that ends it shakes it off, or lets it slide down in its sleep. Leave it nil, and it goes by itself as above. Somebody who is wrapped up already when the game opens: `beast.wrap(in: id, &stuff)`, once.
+  - `beast.unwrap(toward:)` takes it off at once. Whoever takes it off with a finger has to tell the rules, or those still say it is on.
+- **A finger on the blanket**, or on anything else in the list. Three calls, and between them `step` as always:
+
+```swift
+if let far = stuff[i].hit(from: eye, along: ray) { stuff[i].take(at: eye + ray * far) }     // finger down. Asked before the body is, since it lies over that
+stuff[i].move(to: there)                                                                     // in every picture, also while the finger rests
+stuff[i].drop()                                                                              // finger up
+```
+
+  - It is taken at the corner or the place of its edge that is nearest, and hangs from there. `there` is a place in the world: keep it as far from the eye as it was taken, or let it rise a little toward the eye, so that it can be lifted over somebody.
+  - Let go above somebody, it comes down on them and they have it on (`wears`). Let go elsewhere, it falls and lies there.
+  - Taken while somebody has it on, it slides off after the finger, and is free as soon as little of it is left on them.
+  - Taken while somebody has it in their mouth, they hold on and pull in jerks; who is light is drawn along. `stuff[i].tug`, 0 to 1, is how hard it pulls now: for a tap that one feels.
+  - A ball or food is simply where the finger is, and flies on as fast as the finger was.
+- **With what it holds** is decided by what it has: a mouth or a snout first; else a tail that is long and soft enough, curled round it; else against the front of its face. A blanket is held by three points of its edge, and the rest of it drags.
 - A country without a thing in the list still shows something: it eats off the ground, hops about, or looks.
 - To put a thing somewhere else, make it anew there. Setting `at` is enough for all but cloth.
 - Casting a shadow is worth it for the blanket: it is as large as they are.

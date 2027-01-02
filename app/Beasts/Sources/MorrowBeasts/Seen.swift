@@ -125,6 +125,8 @@ public enum Heard: Sendable, Equatable {
     case touch, breath, sigh, sneeze, step(x: Float, y: Float, z: Float)
     /// In a performance: it bites, chews, swallows; it calls out; it comes down from a leap, splashes, scrapes the ground, and snaps at somebody.
     case bite, chew, swallow, call, thump, splash, scrape, snap
+    /// It says something (Voice.swift). `saying` has that, and all of the others that come out of a mouth.
+    case says(Saying)
 }
 
 /// Everything about somebody that is different in every picture.
@@ -161,7 +163,9 @@ extension Beast {
     mutating func show(_ dt: Double, _ t: Double, _ now: Now, _ o: Signs, _ m: Mood, _ ground: Ground) {
         let P = rig.P; var s = Seen(); if touched { s.heard = [.touch]; touched = false }
         s.bones = zip(rig.bones, rig.inverse).map { Rows($0 * $1) }; paint(dt, o, now.doing == .shake || now.doing == .play); blow(dt, o, &s)
-        skin.mouth = SIMD3<Float>(Float(P.mouth?.w ?? 0), Float(clamp(mouth.step(dt, m.open * (P.mouth.map { mix(0.3, 1.15, $0.open) } ?? 0)), 0, 1.4)), Float(smile.step(dt, m.smile)))
+        let wide = clamp(mouth.step(dt, m.open * (P.mouth.map { mix(0.3, 1.15, $0.open) } ?? 0)), 0, 1.4)
+        // Torn open it reaches round to its cheeks, so that one sees it from the side as well. It is only painted on.
+        skin.mouth = SIMD3<Float>(Float((P.mouth?.w ?? 0) * (now.performance == nil ? 1 : 1 + 1.1 * smooth(0.75, 1.5, m.open))), Float(wide), Float(smile.step(dt, m.smile)))
         if !P.eyes.isEmpty { s.eyes = look(dt, t, m) }
         if hair != nil {
             let w = SIMD2(now.wind.x - (rig.vel.x / rig.run) * 0.35, now.wind.y - (rig.vel.z / rig.run) * 0.35); var balls: [SIMD4<Double>] = []
