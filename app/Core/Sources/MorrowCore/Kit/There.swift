@@ -185,6 +185,10 @@ struct There: Scenery {
     mutating func touch(_ thing: Int, _ a: Around) -> Bool { heads.told(thing) }
     /// A finger bursts one. Nil: there was nothing on it any more.
     mutating func burst(_ i: Int, _ way: V3) -> V3? { guard heads.all[i].full else { return nil }; let p = heads.all[i].top; heads.burst(i, way, by: true); return p }
+    /// A head nods, and lets a few seeds go.
+    mutating func invite(_ a: Around, _ s: Sight, turn: Int) -> Sign? {
+        let l = heads.all.indices.filter { heads.all[$0].full && s.sees(heads.all[$0].top) }; guard !l.isEmpty else { return nil }; let i = l[turn % l.count]; heads.nod(i, V3(a.wind.way.x, 0, a.wind.way.z)); return Sign(at: heads.all[i].top, kind: .puff, seeds: 9)
+    }
     mutating func flown() -> [(at: V3, way: V3)] { heads.taken() }
 
     /// The weather is there at once, for a picture of it.

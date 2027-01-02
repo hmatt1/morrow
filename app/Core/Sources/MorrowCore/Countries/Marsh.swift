@@ -69,6 +69,10 @@ struct Marsh: Scenery {
     /// A flower that is touched shuts for a while, and its lights go in. Touched again, it opens.
     func under(_ near: (V3) -> Double, _ on: Spot?) -> Int? { flowers.firstIndex { near($0.top) < 34 } }
     mutating func touch(_ thing: Int, _ a: Around) -> Bool { flowers[thing].shut = flowers[thing].shut > 0 ? 0 : 5; return false }
+    /// One of them stirs, as if somebody had touched it: a shut one opens a little, an open one shuts a little. The water under it says so, too.
+    mutating func invite(_ a: Around, _ s: Sight, turn: Int) -> Sign? {
+        let l = flowers.indices.filter { s.sees(flowers[$0].top, edge: 0.04) && length(flowers[$0].top - s.eye) < 14 }.sorted { length(flowers[$0].top - s.eye) / flowers[$0].size < length(flowers[$1].top - s.eye) / flowers[$1].size }; guard !l.isEmpty else { return nil }; let i = l[turn % min(2, l.count)], f = flowers[i]; flowers[i].quick += f.open < 0.4 ? 7 : -6; flowers[i].lit = 1; rings.add(f.top.x, f.top.z + 0.25, 0.7); return Sign(at: f.top, kind: .light)
+    }
     /// They all come. Flowers that are still shut stir, and the water says where.
     mutating func happen(at p: V3, way: Double?, _ a: Around) {
         gather = 9; for i in flowers.indices { flowers[i].shut = 0 }; for i in flowers.indices where a.hour <= flowers[i].mood { flowers[i].quick += 2 }

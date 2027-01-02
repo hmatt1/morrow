@@ -27,8 +27,30 @@ struct Snow: Scenery {
     private(set) var sheet: Sheet, rings = Rings(), falls = 0.0, white = 0.0, heard = 0.0, far = 0.0
     private var trail = Trail(), left = 0.0, song = 0.0, puffs = [Puff](repeating: Puff(), count: 36), next = 1.2, n = 0, go = V3.zero, drip = 0.4, chance: Chance, breath: [F4]?, still: V3?, tint = V3(1, 0.68, 0.36)
     private let flakes: [SIMD4<Double>], shadows: [F4], level: Double
+    /// Firs near by: x, the height of their foot, z, and how tall.
+    private let firs: [SIMD4<Double>]
+    /// How often one of them has let its snow go.
+    private(set) var shed = 0
+    private func wide(_ f: SIMD4<Double>, _ high: Double) -> Double { 0.25 * f.w * max(0, 1 - high / (1.02 * f.w)) }
+    func wall(_ o: V3, _ d: V3, _ land: Land) -> Upright? {
+        let flat = hypot(d.x, d.z); guard flat > 1e-4 else { return nil }; var best: (t: Double, i: Int)?
+        for (i, f) in firs.enumerated() { let t = ((f.x - o.x) * d.x + (f.z - o.z) * d.z) / (flat * flat), q = o + d * t, h = q.y - f.y; if t > 0.8, t < best?.t ?? 26, h > 0.12 * f.w, h < f.w, hypot(q.x - f.x, q.z - f.z) < wide(f, h) + 0.006 * t { best = (t, i) } }
+        guard let b = best else { return nil }; let f = firs[b.i], at = o + d * max(0.5, b.t - wide(f, o.y + d.y * b.t - f.y) * 0.9); if let g = land.hit(o, d, far: b.t), length(g - o) < b.t - 0.4 { return nil }; return Upright(at: at, kind: .snow, bits: 12, which: b.i)
+    }
+    /// A fir that is touched lets its snow go: a small cloud of it comes down, and what has fallen lies before it.
+    mutating func down(_ p: V3, on: Beneath, _ a: Around) { if on == .wall { drop(p, 1, a) } }
+    private mutating func drop(_ p: V3, _ much: Double, _ a: Around) {
+        guard let f = firs.min(by: { hypot($0.x - p.x, $0.z - p.z) < hypot($1.x - p.x, $1.z - p.z) }) else { return }; shed += 1; let out = normalize(V3(p.x - f.x, 0, p.z - f.z) + V3(1e-3, 0, 0)), s = clamp(f.w / 3, 0.6, 1.5) * (0.6 + 0.4 * much), ground = a.land.y(p.x, p.z)
+        for i in 0..<(much < 1 ? 3 : 7) { let k = Double(i), side = V3(out.z, 0, -out.x) * chance.next(-0.3, 0.3) * s; puffs[n % 36] = Puff(p: p + out * 0.08 + side - V3(0, 0.1 * k * s, 0), v: out * chance.next(0.15, 0.4) + V3(0, -chance.next(0.5, 1.1) * s, 0), age: -0.03 * k, life: chance.next(0.9, 1.5), r: chance.next(0.13, 0.22) * s, song: 0, s: chance.next(0.4, 2.2)); n += 1 }
+        for k in 0..<(much < 1 ? 1 : 4) { let w = chance.next(0.07, 0.14) * s, x = p.x + out.x * 0.25 + chance.next(-0.3, 0.3) * s, z = p.z + out.z * 0.25 + chance.next(-0.2, 0.2) * s; if p.y - ground < 4 { sheet.put(x, z, Double(k), .hole, w, w * 0.9) } }
+    }
+    /// By night the lights come down a little to somewhere, and by day a fir lets go of some of its snow.
+    mutating func invite(_ a: Around, _ s: Sight, turn: Int) -> Sign? {
+        if a.hour > Self.night, falls < 0.3, hand.much == 0, let w = s.first(turn, [(0.3, 0.24), (0.7, 0.26), (0.5, 0.22)], { answers(sky: $0, hour: a.hour) ? $0 : nil }) { sky(w, a); hand.rests = 1.15; return Sign(at: s.eye + w * 40, kind: .light) }
+        let l = firs.indices.filter { let f = firs[$0]; return s.sees(V3(f.x, f.y + f.w * 0.55, f.z), edge: 0.04) && length(V3(f.x, f.y, f.z) - s.eye) < 24 }.sorted { firs[$0].w / length(V3(firs[$0].x, firs[$0].y, firs[$0].z) - s.eye) > firs[$1].w / length(V3(firs[$1].x, firs[$1].y, firs[$1].z) - s.eye) }; guard !l.isEmpty else { return nil }; let f = firs[l[turn % min(2, l.count)]], h = f.w * 0.55, out = normalize(V3(s.eye.x - f.x, 0, s.eye.z - f.z)), p = V3(f.x, f.y + h, f.z) + out * wide(f, h); drop(p, 0.5, a); return Sign(at: p, kind: .snow, bits: 7)
+    }
 
-    init(_ sheet: Sheet, shadows: [F4], level: Double, _ c: inout Chance) { self.sheet = sheet; self.shadows = shadows; self.level = level; flakes = (0..<620).map { _ in let a = c.next(), b = c.next(), d = c.next(); return SIMD4(a, b, d, c.next()) }; chance = c }
+    init(_ sheet: Sheet, shadows: [F4], firs: [SIMD4<Double>], level: Double, _ c: inout Chance) { self.firs = firs; self.sheet = sheet; self.shadows = shadows; self.level = level; flakes = (0..<620).map { _ in let a = c.next(), b = c.next(), d = c.next(); return SIMD4(a, b, d, c.next()) }; chance = c }
 
     mutating func stand(_ here: [String: [[Double]]]) {
         // Nobody's line is there but those of that moment: each print as it was put, where, which way, what kind, how broad, how long, how deep.
@@ -160,7 +182,7 @@ extension Place {
         add(.together([[-24, -150, 30, 20], [17, -176, 36, 29], [46, -150, 34, 19], [-66, -130, 44, 28], [-4, -140, 20, 11], [4, -170, 24, 18], [92, -120, 46, 28], [-130, -40, 60, 36], [130, -60, 62, 38], [120, 50, 60, 30], [-110, 70, 60, 34], [20, 150, 70, 36], [-60, 130, 50, 30]].enumerated().map { .peak($1, $0) }), Way("thing_corner", "snow_peak", both: true))
         var sky = Mesh(); sky.vertices = Array(repeating: Vertex(.zero), count: 3); sky.indices = [0, 1, 2]; add(sky, Way("sky_corner", "snow_sky", both: true)); add(.disc(r: 0.72, at: V3(hole.x, level, hole.z), around: 28), Way("thing_corner", "snow_well"))
 
-        var s = Setting(Snow({ var s = Sheet(x: 1, z: -1.5, wide: 30); Trail.came([(-5.5, -13.5), (-2.2, -11), (-2.7, -7.8), (-1, -5.4), (-1.3, -3), (-0.3, -1.3), (0, -0.7)], &s); return s }(), shadows: all.map { F4(Float($0.x), Float($0.z), Float($0.tall * 0.96), Float($0.tall * 0.19)) }, level: level, &r))
+        var s = Setting(Snow({ var s = Sheet(x: 1, z: -1.5, wide: 30); Trail.came([(-5.5, -13.5), (-2.2, -11), (-2.7, -7.8), (-1, -5.4), (-1.3, -3), (-0.3, -1.3), (0, -0.7)], &s); return s }(), shadows: all.map { F4(Float($0.x), Float($0.z), Float($0.tall * 0.96), Float($0.tall * 0.19)) }, firs: all.filter { far($0.x, $0.z + 2) < 16 }.map { SIMD4($0.x, land.y($0.x, $0.z) - 0.12, $0.z, $0.tall) }, level: level, &r))
         func each(_ m: Mesh, _ w: Way, _ list: Int, _ rows: Int) { pieces.append(Piece(w, .each(mesh: meshes.count, list: list, rows: rows))); meshes.append(m) }
         each(.longShadow, Way("long_shadow_corner", "long_shadow", both: true, clear: true), 0, 1); each(.square, Way("breath_corner", "breath", both: true, clear: true), 1, 2); each(.square, Way("flake_corner", "flake", both: true, clear: true), 2, 1)
         s.meshes = meshes

@@ -33,7 +33,7 @@ struct High: Scenery {
     /// As it was in the web version, for one moment.
     private var still: [String: [Double]]?
     /// One cloud that comes up to a finger: where, how broad, how high it gets, how far it has come, and for how long it still stays.
-    private var lump = (x: 0.0, z: 0.0, r: 1.0, high: 0.0, up: Spring(hz: 1.1, damp: 0.5), stays: 0.0)
+    private var lump = (x: 0.0, z: 0.0, r: 1.0, high: 0.0, up: Spring(hz: 1.1, damp: 0.5), stays: 0.0, mine: false)
     private(set) var asked = false
     /// How high it stands over the sea now.
     var lifted: Double { lump.high * lump.up.x }
@@ -45,9 +45,13 @@ struct High: Scenery {
     }
     /// A cloud comes up to the finger, over the edge if it is near that. Touched once more while one is there, all of them come, and life is told.
     mutating func down(_ p: V3, on: Beneath, _ a: Around) {
-        let i = Self.inside(p.x, p.z); asked = on == .wall && lump.stays > 0; guard on == .wall || on == .ground && i < 1 else { return }
-        let b = atan2(p.x - Self.middle.x, p.z - Self.middle.z), e = Self.edge(b) + 0.9, near = i > -2.5, x = near ? Self.middle.x + sin(b) * e : p.x, z = near ? Self.middle.z + cos(b) * e : p.z, far = length(V3(x - a.eye.at.x, 0, z - a.eye.at.z))
-        if lump.up.x < 0.1 || hypot(x - lump.x, z - lump.z) > lump.r { lump.up.x = 0; lump.up.v = 2 }; lump.x = x; lump.z = z; lump.r = max(1.3, 0.13 * far); lump.high = near ? 3.4 : 1.4 + 0.1 * far; lump.stays = 4
+        let i = Self.inside(p.x, p.z); asked = on == .wall && lump.stays > 0 && lump.mine; guard on == .wall || on == .ground && i < 1 else { return }
+        let b = atan2(p.x - Self.middle.x, p.z - Self.middle.z), e = Self.edge(b) + 4.2, near = i > -4.2, x = near ? Self.middle.x + sin(b) * e : p.x, z = near ? Self.middle.z + cos(b) * e : p.z, far = length(V3(x - a.eye.at.x, 0, z - a.eye.at.z))
+        if lump.up.x < 0.1 || hypot(x - lump.x, z - lump.z) > lump.r { lump.up.x = 0; lump.up.v = 2 }; lump.x = x; lump.z = z; lump.r = max(1.3, 0.13 * far); lump.high = (near ? 2.3 : 1.4) + 0.1 * far; lump.stays = 4; lump.mine = true
+    }
+    /// One cloud puts its head up, and sinks again.
+    mutating func invite(_ a: Around, _ s: Sight, turn: Int) -> Sign? {
+        guard up < 0.05, lump.up.x < 0.05, let w = s.first(turn, [(0.3, 0.5), (0.72, 0.53), (0.5, 0.48), (0.2, 0.55), (0.85, 0.5)], { wall(s.eye, $0, a.land) }) else { return nil }; down(w.at, on: .wall, a); asked = false; lump.mine = false; lump.high *= 0.85; lump.r *= 0.75; lump.stays = 1.8; return Sign(at: w.at, kind: .cloud)
     }
     mutating func touch(_ thing: Int, _ a: Around) -> Bool { guard thing == World.wall, asked else { return false }; asked = false; left = 15; return true }
 

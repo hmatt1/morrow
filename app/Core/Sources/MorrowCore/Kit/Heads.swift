@@ -37,6 +37,8 @@ struct Heads: Sendable {
     mutating func burst(_ i: Int, _ way: V3, by finger: Bool) {
         guard all[i].full else { return }; flown.append((all[i].top, way)); all[i].left = 0; all[i].since = 0; all[i].fresh = finger; all[i].leans.x.v += way.x * 7; all[i].leans.z.v += way.z * 7
     }
+    /// It nods, as if somebody had blown at it, and loses hardly any.
+    mutating func nod(_ i: Int, _ way: V3) { all[i].leans.x.v += way.x * 6; all[i].leans.z.v += way.z * 6 }
     /// A finger has come and gone: whether that was what made it burst.
     mutating func told(_ i: Int) -> Bool { guard all.indices.contains(i) else { return false }; defer { all[i].fresh = false }; return all[i].fresh || all[i].full }
     mutating func taken() -> [(at: V3, way: V3)] { defer { flown = [] }; return flown }

@@ -93,6 +93,11 @@ struct Heath: Scenery {
     }
     /// A stone gets warm by itself: the warmth goes on from where it was. If that was so before anybody looked, it is there already. The land alone is never so warm.
     mutating func hear(_ signal: String, _ level: Double) { guard signal == "Signal_Heat" else { return }; let now = level > 0.3; if now, heat == false, mine <= 0 { on(from: Self.stones[hot].x, Self.stones[hot].y) }; heat = now }
+    /// The cracks glow up to a place as if a finger lay there, and go out again, and with them the stone nearest to it.
+    mutating func invite(_ a: Around, _ s: Sight, turn: Int) -> Sign? {
+        guard let p = s.ground(turn, a.land, { crust.at($0.x, $0.z).d < 0.5 }) ?? s.ground(turn, a.land, { _ in true }) else { return nil }; func off(_ i: Int) -> Double { hypot(Self.stones[i].x - p.x, Self.stones[i].y - p.z) }
+        if let i = Self.stones.indices.min(by: { off($0) < off($1) }), i != hot, off(i) < 2.4 { warm[i] = max(warm[i], 0.9) }; return Sign(at: p, kind: .ember, bits: 9, pressed: true)
+    }
     /// Which one is the warm one a finger may say.
     func under(_ near: (V3) -> Double, _ on: Spot?) -> Int? { on.flatMap { o in Self.stones.firstIndex { (o.x - $0.x) * (o.x - $0.x) + (o.z - $0.y) * (o.z - $0.y) < $0.z * $0.z } } }
     mutating func ring(_ x: Double, _ z: Double, _ strength: Double, _ land: Land) -> Bool { guard hypot(x - Self.bowl.x, z - Self.bowl.z) < 0.32 else { return false }; sip = SIMD4(x, z, 0, 0); return true }
