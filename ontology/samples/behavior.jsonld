@@ -181,7 +181,7 @@
       "performedBy": "Caretaker", "involves": "Other", "otherIs": "Hatched", "shortestSeconds": 5, "longestSeconds": 20, "occupiesOther": true,
       "emits": [
         { "signal": "life:Signal_BitterTaste", "level": 1, "to": "Other" },
-        { "signal": "life:Signal_BitterTaste", "level": 0.3, "to": "Other", "afterSeconds": 300 },
+        { "signal": "life:Signal_BitterTaste", "level": 0.02, "to": "Other", "afterSeconds": 300 },
         { "signal": "life:Signal_Medicine", "level": 1, "to": "Other", "afterSeconds": 14400 }
       ]
     },
@@ -388,7 +388,7 @@
       ],
       "appeal": [
         { "weight": 3, "scaledBy": [{ "quantity": "life:State_Stress" }, { "expects": "life:Dimension_Comforting", "about": "Thing", "side": "Good" }] },
-        { "weight": 5, "scaledBy": [{ "quantity": "life:Signal_BitterTaste" }, { "expects": "life:Dimension_Comforting", "about": "Thing", "side": "Good" }] },
+        { "weight": 75, "scaledBy": [{ "quantity": "life:Signal_BitterTaste" }, { "expects": "life:Dimension_Comforting", "about": "Thing", "side": "Good" }] },
         { "weight": 1.5, "scaledBy": [{ "quantity": "life:Signal_Thunderclap" }, { "expects": "life:Dimension_Comforting", "about": "Thing", "side": "Good" }] }
       ],
       "hopes": [{ "seeks": "life:Dimension_Comforting", "from": ["Other", "Thing"] }]

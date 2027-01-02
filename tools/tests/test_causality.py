@@ -247,8 +247,8 @@ UNUSED = {
         "check_nothing_is_unused",
     ),
     "a signal nobody feels": Case(
-        lambda c: c.remove("Influence_BitterTasteOnStress", "Influence_BitterTasteOnDelight"),
-        "Signal_BitterTaste does nothing",
+        lambda c: c.add("Signal_Hum", "SignalDefinition"),
+        "Signal_Hum does nothing",
         "check_nothing_is_unused",
     ),
     "a state nobody notices": Case(
