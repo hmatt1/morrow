@@ -30,11 +30,13 @@ class Mind:
     # ---- Whether it thinks at all ----
 
     def thinks_now(self) -> bool:
-        if self.temper is None or self.t["CurrentIntent"][self.me]:
+        if self.temper is None:
             return False
         if occupied_by(self.look, self.me):
             return False  # whoever is held, fed or romped with has no hands free. Section 6.
         doing = self.t["CurrentActivity"][self.me]
+        if self.t["CurrentIntent"][self.me]:
+            return self.is_asked_now(doing)  # whoever is on its way to something else hears a call, too
         began = self.something_began(doing)
         if doing:
             return began
@@ -65,11 +67,10 @@ class Mind:
             was_here = seen is not None and seen["lastSecond"] == self.second and seen["seenIn"] == self.here
             if there == self.here and seen is not None and not was_here and not (doing and doing["startSecond"] == self.second):
                 return True  # somebody whom it last saw somewhere else is here
-            if was_here and elsewhere(self.look, self.here, there):
-                return True  # somebody has set off for another country
-            walked_on = was_here and there != self.here
-            if (walked_on or self.t["Presence"][who] == self.second) and there in ways_from(self.look, self.rules, self.here):
-                return True  # somebody has just come, and it hears or sees that anywhere at home, or walked on from here
+            if self.has_just_left(who):
+                return True
+            if self.t["Presence"][who] == self.second and there in ways_from(self.look, self.rules, self.here):
+                return True  # somebody has just come, and it hears or sees that anywhere at home
         for one in reversed(self.h.singleton("Occurrences").values()):
             if one["second"] < self.second:
                 break
@@ -83,6 +84,24 @@ class Mind:
             if self.h.place_of(agent) == self.here and self.book[one["action"]]["answeredWithinSeconds"] is not None:
                 return True
         return False
+
+    def is_asked_now(self, doing: dict[str, Any] | None) -> bool:
+        """Whether somebody has just given it a sign that was meant for it, or has walked on from here, and it notices."""
+        if doing and self.book[doing["action"]]["dullsNoticing"] > 0.0:
+            return False
+        return any(self.has_just_left(who) for who in self.h.world.ids("Caretaker")) or any(
+            one["startSecond"] == self.second
+            and one["participants"].get("other") == self.me
+            and self.book[one["action"]]["answeredWithinSeconds"] is not None
+            for _, one in self.what_others_do()
+        )
+
+    def has_just_left(self, who: int) -> bool:
+        """Whether a caretaker who was here up to now has set off for another place that a way leads to, or for another country."""
+        there, seen = self.h.place_of(who), self.t["Sightings"][self.me].get((None, who))
+        if seen is None or seen["lastSecond"] != self.second or seen["seenIn"] != self.here or there in (None, self.here):
+            return False
+        return elsewhere(self.look, self.here, there) or there in ways_from(self.look, self.rules, self.here)
 
     def what_others_do(self) -> list[tuple[int, dict[str, Any]]]:
         others = [who for who in (*self.h.world.alive("Creature"), *self.h.world.ids("Caretaker")) if who != self.me]
@@ -116,6 +135,18 @@ class Mind:
         """Who it could answer that sign to: whoever gave it, if it is the latest and was given to nobody but this one."""
         self.sign()
         return self._latest[3] if self._latest is not None and self._latest[2] == sign and self._latest[4] == self.me else None
+
+    def has_answered(self, action: str) -> bool:
+        """Whether it has done that since the latest sign: nobody gives the same answer twice."""
+        if self._latest is None:
+            return False
+        for one in reversed(self.h.singleton("Occurrences").values()):
+            if one["second"] < self._latest[0]:
+                return False
+            began = one.get("startSecond")
+            if one["event"] == action and began is not None and began >= self._latest[0] and one["participants"].get("doer") == self.me:
+                return True
+        return False
 
     def longest_sign(self) -> int:
         return max((a["answeredWithinSeconds"] or 0 for who in self.rules.actions.values() for a in who), default=0)
@@ -155,8 +186,8 @@ class Mind:
         free = [thing for thing in things if thing not in taken]
         # A thing that it remembers somewhere else. Whether that is still there it can't know.
         known = ((one["seenThing"], one["seenIn"]) for (thing, _), one in t["Sightings"][self.me].items() if thing is not None)
-        elsewhere = sorted((thing, place) for thing, place in known if place != self.here)
-        elsewhere = [(thing, place) for thing, place in elsewhere if place in far]
+        remembered = sorted((thing, place) for thing, place in known if place != self.here)
+        remembered = [(thing, place) for thing, place in remembered if place in far]
         phase, found = look.phase(self.me), []
         for e in self.rules.actions["Creature"]:
             if e["during"] not in (phase, "Both"):
@@ -166,18 +197,24 @@ class Mind:
             if "Other" in takes:
                 comes = goes_to_other(e)
                 allowed = [(who, far[at]) for who, at in others if (at == self.here or (comes and at in far)) and self.can_be_other(e, who)]
+                if e["fromAfar"]:
+                    allowed = [(who, 0) for who, at in others if at in far and self.can_be_other(e, who)]
                 if e["leavesHome"]:
-                    takes = self.rules.world["travelSeconds"]
-                    allowed = [(who, takes) for who, at in others if elsewhere(look, self.here, at) and self.can_be_other(e, who)]
+                    journey = self.rules.world["travelSeconds"]
+                    allowed = [(who, journey) for who, at in others if elsewhere(look, self.here, at) and self.can_be_other(e, who)]
                 if e["answers"] is not None:
                     asked = if_asked[1] if if_asked is not None and if_asked[0] == e["answers"] else self.asks_it(e["answers"])
-                    allowed = [(who, seconds) for who, seconds in allowed if who == asked]
+                    allowed = [
+                        (who, seconds)
+                        for who, seconds in allowed
+                        if who == asked and not (if_asked is None and self.has_answered(e["@name"]))
+                    ]
                 options = [({**roles, "other": who}, seconds) for roles, _ in options for who, seconds in allowed]
             if "Thing" in takes and options:
                 wanted = e["needsAffordance"]
                 fit = [(thing, 0) for thing in free if affords(look, thing, wanted)]
                 if "Other" not in takes and "Tool" not in takes:
-                    fit += [(thing, far[place]) for thing, place in elsewhere if affords(look, thing, wanted)]
+                    fit += [(thing, far[place]) for thing, place in remembered if affords(look, thing, wanted)]
                 options = [({**roles, "thing": thing}, seconds) for roles, _ in options for thing, seconds in fit]
             if "Tool" in takes and options:
                 fit = [(tool, 0) for tool in free if affords(look, tool, e["toolNeedsAffordance"])]
@@ -361,9 +398,10 @@ class Mind:
         if best is None:
             return None
         _, e, roles, seconds = best
-        doing = self.t["CurrentActivity"][self.me]
-        if doing and doing["action"] == e["@name"] and all(doing["participants"].get(k) == v for k, v in roles.items()):
-            return None
+        doing, wanted = self.t["CurrentActivity"][self.me], self.t["CurrentIntent"][self.me]
+        for now in (doing, wanted):
+            if now and now.get("action") == e["@name"] and all(now["participants"].get(k) == v for k, v in roles.items()):
+                return None
         return {
             "action": e["@name"],
             "participants": roles,

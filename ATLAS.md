@@ -241,9 +241,11 @@ flowchart LR
   Signal_Heat[/heat/]
   Signal_KindWords[/kind words/]
   Signal_Lamplight[/lamplight/]
+  Signal_LightTouch[/light touch/]
   Signal_Medicine[/medicine/]
   Signal_Nourishment[/nourishment/]
   Signal_Novelty[/novelty/]
+  Signal_PleasantTap[/pleasant tap/]
   Signal_Rain[/rain/]
   Signal_Remembrance[/remembrance/]
   Signal_Robbed[/robbed/]
@@ -251,12 +253,16 @@ flowchart LR
   Signal_SkyLights[/sky lights/]
   Signal_Slumber[/slumber/]
   Signal_Spoilage[/spoilage/]
+  Signal_Strangeness[/strangeness/]
+  Signal_SuddenNoise[/sudden noise/]
   Signal_Sunshaft[/sunshaft/]
   Signal_Surf[/surf/]
   Signal_SweetTaste[/sweet taste/]
   Signal_Thunderclap[/thunderclap/]
+  Signal_UnpleasantTap[/unpleasant tap/]
   Signal_WarmRain[/warm rain/]
   Signal_Winning[/winning/]
+  Signal_WorldStirs[/world stirs/]
   Signal_WoundCare[/wound care/]
   State_Attentiveness((attentiveness))
   State_Company((company))
@@ -268,6 +274,7 @@ flowchart LR
   State_Injury((injury))
   State_Longing((longing))
   State_Nausea((nausea))
+  State_Patience((patience))
   State_Reassurance((reassurance))
   State_Stress((stress))
   State_Sulking((sulking))
@@ -275,6 +282,7 @@ flowchart LR
   State_Verve((verve))
   State_Warmth((warmth))
   State_Wetness((wetness))
+  State_Wonder((wonder))
   Trait_Trustfulness[trustfulness]
   Gene_StressReactivity ==> State_Stress
   Reading_Age -.-> State_Verve
@@ -321,10 +329,12 @@ flowchart LR
   Signal_Heat -.-> State_Stress
   Signal_KindWords --> State_Delight
   Signal_Lamplight -.-> State_Tiredness
+  Signal_LightTouch -.-> State_Patience
   Signal_Medicine -.-> State_Infection
   Signal_Medicine -.-> State_Nausea
   Signal_Nourishment --> State_Energy
   Signal_Novelty --> State_Delight
+  Signal_PleasantTap --> State_Delight
   Signal_Rain --> State_Wetness
   Signal_Remembrance --> State_Longing
   Signal_Robbed --> State_Delight
@@ -333,15 +343,19 @@ flowchart LR
   Signal_SkyLights --> State_Delight
   Signal_Slumber -.-> State_Tiredness
   Signal_Spoilage --> State_Nausea
+  Signal_Strangeness --> State_Stress
+  Signal_SuddenNoise --> State_Stress
   Signal_Sunshaft --> State_Delight
   Signal_Sunshaft --> State_Warmth
   Signal_Surf --> State_Delight
   Signal_Surf --> State_Wetness
   Signal_SweetTaste --> State_Delight
   Signal_Thunderclap --> State_Stress
+  Signal_UnpleasantTap --> State_Sulking
   Signal_WarmRain --> State_Delight
   Signal_WarmRain --> State_Wetness
   Signal_Winning --> State_Delight
+  Signal_WorldStirs -.-> State_Wonder
   Signal_WoundCare -.-> State_Injury
   State_Company ==> State_Longing
   State_Company ==> State_Stress

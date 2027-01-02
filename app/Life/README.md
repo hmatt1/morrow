@@ -47,6 +47,7 @@ code is what Python names as well: the systems, the components, and the kinds of
 | `13fc4c8` on `game` | Entries 9 and 10: customs, tastes and the diary's marks; things moved by hand, and a blanket that comes off | **the same:** every life in `Tests/LivingTests/Golden`, and the seven golden lives of that commit that need no friend |
 | the same commit | Entry 5: an egg from a friend | **the same:** `egg-from-a-friend`, also as a golden life of that commit |
 | after `f306c62` on `game` | Entries 12 to 14: the blanket is fetched, who is who in the diary; an egg is opened by tapping it; a friend's egg has lain somewhere, too. But for the last one, nothing of life itself had to change here, only the diary | **the same:** all 58 lives, recorded anew |
+| after `e29b5c7` on `game` | Entries 15 to 19: a call carries and is answered from anywhere, one goes along, also to another country; what was only watched is kept no longer than it can teach something. Entries 16 and 19 are data. The diary's `{spot}` and the marks that go by it are not here yet | **the same:** all 58 lives, recorded anew, and the eight golden lives that need no visit |
 | the same commit | Entries 6 to 8: visits, bonds between two homes | not yet: its golden lives `a-friend-comes` and `partners-elsewhere` ask for what isn't built here |
 
 To take a change over: read what changed in `simulation/`, and do the same in the file beside it in the table above. Then
@@ -161,7 +162,7 @@ app/Core, `Save.version`: a save of another one isn't read but put aside. What n
 - **What a country needs to know:** `seen.level("Signal_Rain", in: place)` is how much of a signal there is, 0 to 1, wherever it comes from: the hour or the year (`cycles`), what goes on by itself
   (`happenings`, each with its place, when it ends, and what it `gives`), or what stands there (`heard`, by place). Without a place it is the most there is in any. Nests, berries and toys are `things`, each
   with what can be seen of it (`states`).
-- **Calling and a country's own word.** `Action_Call` reaches the one it is for, and it comes, or turns its head. What a country `callsUp` is granted only where that is the country they live in:
+- **Calling and a country's own word.** `Action_Call` reaches the one it is for, wherever they are in that country, and moves nobody. It comes, or turns its head, or does first the one and then the other. Who comes from another place has that as its `next` from the moment it makes up its mind; the game lets it set off then. What a country `callsUp` is granted only where that is the country they live in:
   the player stands where the pet is, or else in the nearest place that has it, because there is no wind in a den. Another country's word comes back as `Failed`. `Lived.callsUp(in:)` says which it is,
   and a test holds the words of the app against it.
 - `Being.line` is the name of a founder's line, such as `Line_Umber`.

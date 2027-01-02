@@ -78,18 +78,20 @@ import Testing
     }
     /// Called from there, it comes as far as that, and then one is with it again and the eye goes after it.
     @Test func calledItComes() throws {
-        var (e, s) = Self.scene("wind"); let p = try #require(Self.find(&e, "PlaceKind_Tarn")); Self.go(&e, p, "to the tarn"); let stand = try #require(e.away.stand).at; let r = e.act(.call(nil), now: Self.now); #expect(r.count == 2 && r[0].kind == .walks && r[0].place == e.who?.place && r[1].act == Act.call && r[1].kind == .act, "it is heard where it is")
-        s.now += 2; s.beings[0].place = "PlaceKind_Tarn"; s.beings[0].activity = Activity(id: 900, action: "Action_ComeWhenCalled", doer: 1, began: s.now, ends: s.now + 60, answers: Act.call.rawValue); e.tell(s); var n = 0; while e.away.stand != nil, n < 60 { Self.live(&e, 1); n += 1 }
+        var (e, s) = Self.scene("wind"); let p = try #require(Self.find(&e, "PlaceKind_Tarn")); Self.go(&e, p, "to the tarn"); let stand = try #require(e.away.stand).at; let r = e.act(.call(nil), now: Self.now); #expect(r.count == 1 && r[0].act == Act.call && r[0].kind == .act, "a call carries, and nobody is moved by it")
+        // It has made up its mind, and sets off. Life counts it as there only 15 s later, and then nothing begins anew.
+        let was = e.figure!.at; s.now += 2; s.beings[0].next = Activity(id: 0, action: "Action_ComeWhenCalled", doer: 1, began: s.now + 15, ends: s.now + 15, answers: Act.call.rawValue); e.tell(s); Self.live(&e, 4); #expect(hypot(e.figure!.at.x - was.x, e.figure!.at.z - was.z) > 0.8, "it waits until it is there"); let on = e.who?.activity
+        s.now += 15; s.beings[0].next = nil; s.beings[0].place = "PlaceKind_Tarn"; s.beings[0].activity = Activity(id: 900, action: "Action_ComeWhenCalled", doer: 1, began: s.now, ends: s.now + 60, answers: Act.call.rawValue); let half = e.figure!.at; e.tell(s); #expect(e.who?.activity?.id == on?.id && e.who?.activity?.began == on?.began && length(e.figure!.at - half) < 0.01); var n = 0; while e.away.stand != nil, n < 60 { Self.live(&e, 1); n += 1 }
         let f = e.figure!.at; #expect(e.away.stand == nil && !e.isApart && hypot(f.x - stand.x, f.z - stand.z) < 4.5, "after \(n) s it is at \(f)")
     }
     /// It can't come. Then one looks to where it is, and hears it from there.
     @Test func calledItStays() throws {
-        var (e, _) = Self.scene("wind"); let p = try #require(Self.find(&e, "PlaceKind_Tarn")); Self.go(&e, p, "to the tarn"); _ = e.act(.look(260, 0), now: Self.now); Self.live(&e, 0.5); _ = e.act(.call(nil), now: Self.now); let taps = e.world.sounds.taps; var said: [Request] = []; for _ in 0..<7 { Self.live(&e, 1); said += e.asks(now: Self.now) }; #expect(said.contains { $0.kind == .walks && $0.place == "PlaceKind_Tarn" }, "life knows again where one is")
+        var (e, _) = Self.scene("wind"); let p = try #require(Self.find(&e, "PlaceKind_Tarn")); Self.go(&e, p, "to the tarn"); _ = e.act(.look(260, 0), now: Self.now); Self.live(&e, 0.5); _ = e.act(.call(nil), now: Self.now); let taps = e.world.sounds.taps; for _ in 0..<9 { Self.live(&e, 1); #expect(!e.asks(now: Self.now).contains { $0.kind == .walks }, "one stays where one is") }
         let q = e.world.follow.seen(e.figure!.middle); #expect(e.isApart && q.far > 0 && q.x > 0.1 && q.x < 0.9, "\(q)"); #expect(e.world.sounds.taps > taps)
     }
     /// It doesn't come, and one calls once more: then one goes to it.
     @Test func calledTwice() throws {
-        var (e, _) = Self.scene("wind"); let p = try #require(Self.find(&e, "PlaceKind_Tarn")); Self.go(&e, p, "to the tarn"); _ = e.act(.call(nil), now: Self.now); Self.live(&e, 5); #expect(e.isApart && !e.world.walks); let r = e.act(.call(nil), now: Self.now); #expect(r.first?.kind == .walks && r.first?.place == e.who?.place && e.world.walks); Self.live(&e, 8); let q = e.world.follow.seen(e.figure!.middle); #expect(!e.isApart && e.away.stand == nil && q.far > 0 && q.x > 0.05 && q.x < 0.95, "\(q)")
+        var (e, _) = Self.scene("wind"); let p = try #require(Self.find(&e, "PlaceKind_Tarn")); Self.go(&e, p, "to the tarn"); _ = e.act(.call(nil), now: Self.now); Self.live(&e, 9); #expect(e.isApart && !e.world.walks); let r = e.act(.call(nil), now: Self.now); #expect(r.first?.kind == .walks && r.first?.place == e.who?.place && e.world.walks); Self.live(&e, 8); let q = e.world.follow.seen(e.figure!.middle); #expect(!e.isApart && e.away.stand == nil && q.far > 0 && q.x > 0.05 && q.x < 0.95, "\(q)")
     }
     /// Whoever feeds them or lays a hand on them is with them.
     @Test func whoGivesIsThere() throws {

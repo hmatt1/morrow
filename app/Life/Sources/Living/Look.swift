@@ -183,6 +183,7 @@ final class Look {
         case .between(let tie, _, _):
             guard let two = world.creature(who)?.relations.first(where: { $0.whom == toward }) else { return .nan }
             if tie == .awaited { return awaited(who, two) }
+            if tie == .walkedOn { return walkedOn(who, toward) }
             if tie == .partners { return bond(two).map { Double(second - $0.start) / Double(day) } ?? .nan }
             return Double(max(0, second - (tie == .known ? two.met : two.apart))) / Double(day)
         case .age(let since):
@@ -223,6 +224,19 @@ final class Look {
             if share != 0.0 { most = max(most, share * (one.awaited * exp2(Double(one.last - second) / (temper.visitDays * Double(day))))) }
         }
         return most
+    }
+    /// Whether a caretaker who was with somebody has just gone to another place, 1 or 0 (section 8, Going along).
+    private func walkedOn(_ who: EntityID, _ toward: EntityID) -> Double {
+        guard world.isCaretaker(toward), let c = world.creature(who), let temper = temper(who) else { return .nan }
+        let there = world.place(of: toward)
+        guard let seen = c.seen.first(where: { $0.what == toward }), there != nobody, there != world.place(of: c.at), second - seen.last <= temper.walkingOnLasts else { return 0.0 }
+        // If it began something itself as it saw them last, it was the one that went.
+        if c.doing?.start == seen.last { return 0.0 }
+        for one in world.occurrences.items.reversed() {
+            if one.second < seen.last { break }
+            if one.start == seen.last && one.roles.doer == who { return 0.0 }
+        }
+        return 1.0
     }
     private func temper(_ who: EntityID) -> Temper? { let kind = kind(who); return kind == none ? nil : rules.species(kind).temper }
 

@@ -293,10 +293,20 @@ final class Stranger: Entity {
 /// What somebody lived or watched lately, in the order it was noted.
 struct Lately {
     private(set) var line = Line<Experience>()
-    private var bySerial: [EntityID: Experience] = [:]
+    private var bySerial: [EntityID: Experience] = [:], watched: [EntityID] = []
     subscript(_ serial: EntityID) -> Experience? { bySerial[serial] }
-    mutating func add(_ one: Experience) { line.append(one); bySerial[one.serial] = one }
+    mutating func add(_ one: Experience) { line.append(one); bySerial[one.serial] = one; if !one.lived { watched.append(one.serial) } }
     mutating func drop(before oldest: Double) { for one in line.drop(oldest, { Double($0.start) }) { bySerial[one.serial] = nil } }
+    /// It is noticed again after a while, and goes on. So it stands where it did by its age.
+    mutating func takeUp(_ one: Experience) { line.insert(one) { $0.start > one.start }; bySerial[one.serial] = one; if !one.lived { watched.append(one.serial) } }
+    /// Takes out what was only watched and nobody will ask for again.
+    mutating func dropWatched(_ isDone: (Experience) -> Bool) {
+        if watched.isEmpty { return }
+        var gone = Set<EntityID>()
+        watched.removeAll { serial in guard let one = bySerial[serial] else { return true }; if isDone(one) { gone.insert(serial); return true }; return false }
+        if gone.isEmpty { return }
+        line.remove { gone.contains($0.serial) }; for one in gone { bySerial[one] = nil }
+    }
 }
 
 /// Records that stand about in the order of their age, and go as they get too old.
@@ -306,6 +316,8 @@ struct Line<One> {
     var items: ArraySlice<One> { all[start...] }
     var isEmpty: Bool { start == all.count }
     mutating func append(_ one: One) { all.append(one) }
+    mutating func insert(_ one: One, before: (One) -> Bool) { all.insert(one, at: all[start...].firstIndex(where: before) ?? all.count) }
+    mutating func remove(_ which: (One) -> Bool) { all.removeFirst(start); start = 0; all.removeAll(where: which) }
     /// Takes out what is from before `oldest`. What was only noted a little later than it happened is still found.
     @discardableResult mutating func drop(_ oldest: Double, _ since: (One) -> Double) -> [One] {
         var last = start, found = 0

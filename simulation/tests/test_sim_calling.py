@@ -16,7 +16,7 @@ from simulation.stories import handle_for
 from simulation.world import WORLD
 
 JULY = day_of("2026-07-05") * DAY + 8 * HOUR
-CALL, COME, ALONG = "Action_Call", "Action_ComeWhenCalled", "Action_GoAlong"
+CALL, COME, ALONG, TURN = "Action_Call", "Action_ComeWhenCalled", "Action_GoAlong", "Action_TurnItsHead"
 
 
 class Country:
@@ -122,6 +122,57 @@ def test_whoever_trusts_comes_from_another_place_though_the_call_is_long_over() 
             assert last["participants"]["other"] == country.owner and last.get("outcome") != "Failed"
             assert country.where(country.owner) == country.place("Clearing")
     assert came >= 4
+
+
+def test_on_the_first_evening_most_come_soon_and_all_show_that_they_have_heard() -> None:
+    """Nobody has taught it anything yet. It was held for a minute, and a little later it is called from another place."""
+    came = heard = 0
+    for seed in range(5, 17):
+        country = Country(seed, player="Thicket")
+        country.app.ask({"action": "Action_Cuddle", "participants": {"doer": country.owner, "other": country.pet}}, country.now)
+        country.app.ask({"stops": country.owner}, country.now + MINUTE)
+        country.wait(5 * MINUTE)
+        country.levels(Tiredness=0.3)
+        apart = next(one for one in ("Clearing", "Thicket") if country.place(one) != country.where(country.pet))
+        country.app.ask({"goes": country.owner}, country.now)  # so that nobody goes along
+        country.wait(1)
+        country.goes(apart)
+        country.calls()
+        country.wait(35)
+        came += country.began(COME)
+        heard += country.began(COME) or country.began(TURN)
+    assert came >= 7 and heard >= 11
+
+
+def test_whoever_is_on_its_way_to_something_else_hears_a_call() -> None:
+    came = 0
+    for seed in range(5, 13):
+        country = Country(seed)
+        country.trusts(0.95)
+        way = {"doer": country.pet, "place": country.place("Tarn")}
+        country.t["CurrentIntent"][country.pet] = {"action": "Action_Wander", "participants": way, "settleSecond": country.now + 15}
+        country.calls()
+        country.wait(35)
+        came += country.began(COME)
+    assert came >= 6
+
+
+def test_nobody_gives_the_same_answer_twice() -> None:
+    country = Country(6)
+    country.calls()
+    country.wait(1)
+    sign = (
+        next(one["startSecond"] for one in country.t["Occurrences"][WORLD].values() if one["event"] == CALL)
+        if not country.doing(country.owner)
+        else country.doing(country.owner)["startSecond"]
+    )
+    country.t["CurrentActivity"][country.pet] = None
+    assert TURN in dict(country.could_do()), "it can look up from wherever it is"
+    serial = country.app.life.world.serial()
+    roles = {"doer": country.pet, "other": country.owner}
+    looked = {"serial": serial, "event": TURN, "participants": roles, "startSecond": sign, "second": country.now, "outcome": "Completed"}
+    country.t["Occurrences"][WORLD] = {**country.t["Occurrences"][WORLD], serial: {**looked, "happensIn": country.place("Thicket")}}
+    assert TURN not in dict(country.could_do()) and COME in dict(country.could_do())
 
 
 def test_it_can_come_only_when_it_was_called_itself_and_not_long_after() -> None:

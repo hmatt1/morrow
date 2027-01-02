@@ -295,7 +295,12 @@ def test_what_was_missing_is_filled_in_and_a_parent_nobody_tells_of_is_only_a_ke
     )
     t, who = life.world.t, of_key(life, "b/1/9")
     mother, father = of_key(life, "b/1/2"), of_key(life, "a/1/1")
-    assert t["Lineage"][who] == {"descent": {"firstParent": mother, "secondParent": father}, "geneticOrigin": "o", "disputed": None}
+    assert t["Lineage"][who] == {
+        "descent": {"firstParent": mother, "secondParent": father},
+        "geneticOrigin": "o",
+        "ofLine": None,
+        "disputed": None,
+    }
     assert father < mother, "they come letter by letter"
     assert t["Lineage"][mother]["descent"] is None and t["Lineage"][mother]["geneticOrigin"] is None
 

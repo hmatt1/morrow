@@ -141,7 +141,9 @@ public struct Activity: Sendable, Equatable {
         // What fills a day. Whoever plays may only look on.
         "Action_LookOut": (.watch, .watch), "Action_LookUp": (.watch, .watch), "Action_PutOff": (.stretch, .stretch), "Action_LayDown": (nil, .watch), "Action_TakeAway": (nil, .watch), "Action_Nap": (.nap, .watch), "Action_LieAbout": (.mind, .watch), "Action_KeepAway": (.watch, .watch), "Action_GreetGuest": (.greet, .greet), "Action_LookOn": (nil, nil),
         // The countries' own.
+        "Action_GoAlong": (.greet, .watch), "Action_ComeAlong": (.greet, .watch), "Action_LeanIn": (.nuzzle, .watch), "Action_ShyAway": (.watch, .watch), "Action_GoAndSee": (.sniff, .watch), "Action_Flinch": (.watch, .watch),
         "Action_ComeWhenCalled": (.greet, .watch), "Action_TurnItsHead": (.watch, .watch), "Action_KeepWatch": (.watch, .watch), "Action_Scramble": (nil, .watch), "Action_GoWithTheWind": (.gust, .watch), "Action_CallOut": (.watch, .watch), "Action_AnswerTheSky": (.watch, .watch), "Action_Bask": (.nap, .watch), "Action_BatheInRain": (.play, .watch), "Action_GreetTheGiant": (.bow, .watch),
+        "Action_TapNose": (nil, .watch), "Action_TapCheek": (nil, .watch), "Action_TapCrown": (nil, .watch), "Action_TapEar": (nil, .watch), "Action_TapBack": (nil, .watch), "Action_TapBelly": (nil, .watch), "Action_TapTail": (nil, .watch), "Action_TapFoot": (nil, .watch), "Action_TapHorn": (nil, .watch), "Action_TouchSounds": (nil, .watch), "Action_TouchFalls": (nil, .watch), "Action_TouchFlees": (nil, .watch),
         "Action_Call": (nil, .watch), "Action_CallTheWind": (nil, .watch), "Action_CallAWave": (nil, .watch), "Action_CallTheLights": (nil, .watch), "Action_WakeTheEcho": (nil, .watch), "Action_StirTheSky": (nil, .watch), "Action_SendTheLight": (nil, .watch), "Action_WarmAStone": (nil, .watch), "Action_CallTheRain": (nil, .watch), "Action_CallTheCloud": (nil, .watch),
     ]
     /// Without a stage: what nobody has drawn yet is looked at.

@@ -794,7 +794,7 @@
       "moves": { "what": "DoerToOther", "at": "Start" },
       "appeal": [
         {
-          "weight": 2,
+          "weight": 4,
           "scaledBy": [
             { "quantity": "life:State_Attentiveness", "curve": "Steep" }, { "quantity": "life:Trait_Trustfulness" }, { "quantity": "life:State_Tiredness", "inverted": true },
             { "quantity": "life:State_Sulking", "inverted": true }
@@ -811,10 +811,14 @@
     },
     {
       "@id": "life:Action_TurnItsHead", "@type": "ActionDefinition",
-      "summary": "It turns its head to whoever calls, and stays where it is.",
-      "performedBy": "Creature", "staysInside": true, "involves": "Other", "otherIs": "Caretaker", "shortestSeconds": 2, "longestSeconds": 6,
-      "onlyWhen": [{ "quantity": "life:Signal_BeingCalled", "atLeast": 0.3 }],
-      "appeal": [{ "weight": 0.9, "scaledBy": [{ "quantity": "life:State_Attentiveness" }] }]
+      "summary": "It looks up and turns its head to whoever calls, wherever they are, and stays where it is. So one sees that it has heard, and it may still come.",
+      "performedBy": "Creature", "staysInside": true, "involves": "Other", "otherIs": "Caretaker", "shortestSeconds": 1, "longestSeconds": 3, "fromAfar": true,
+      "answers": "life:Action_Call",
+      "appeal": [
+        { "weight": 1.2, "scaledBy": [{ "quantity": "life:State_Attentiveness" }] },
+        { "weight": 0.6, "scaledBy": [{ "quantity": "life:State_Attentiveness" }, { "quantity": "life:Signal_BeingCalled" }] },
+        { "weight": 1.4, "scaledBy": [{ "quantity": "life:State_Attentiveness" }, { "quantity": "life:State_Tiredness" }] }
+      ]
     },
     {
       "@id": "life:Action_Praise", "@type": "ActionDefinition",

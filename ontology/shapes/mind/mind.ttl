@@ -54,10 +54,10 @@ life:CreatureChoosesRule a sh:NodeShape ;
 
 life:FromAfarRule a sh:NodeShape ;
     sh:targetClass life:ActionDefinition ;
-    sh:message "What works fromAfar is heard and not done by hand: a Caretaker does it to an Other and with nothing else, and it moves nothing, holds nobody and is no contest." ;
+    sh:message "What works fromAfar is heard and not done by hand: a Caretaker does it, or a Creature that answers a sign, to an Other and with nothing else, and it moves nothing, holds nobody and is no contest." ;
     sh:or (
         [ sh:not [ sh:property [ sh:path life:fromAfar ; sh:hasValue true ] ] ]
-        [ sh:property [ sh:path life:performedBy ; sh:hasValue "Caretaker"^^life:Performer ] ;
+        [ sh:or ( [ sh:property [ sh:path life:performedBy ; sh:hasValue "Caretaker"^^life:Performer ] ] [ sh:property [ sh:path life:answers ; sh:minCount 1 ] ] ) ;
           sh:property [ sh:path life:involves ; sh:hasValue "Other"^^life:RoleBesidesDoer ; sh:maxCount 1 ] ;
           sh:property [ sh:path life:moves ; sh:maxCount 0 ] ;
           sh:property [ sh:path life:contest ; sh:maxCount 0 ] ;

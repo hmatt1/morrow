@@ -299,7 +299,8 @@ def test_a_copy_of_our_own_is_somebody_from_elsewhere() -> None:
         phone.ask(meet(visit, key=key, lineages=[lineage]))
     guest = phone.visit("one")["guest"]
     assert phone.life.world.classes[guest] == "Outsider" and phone.visit("two")["guest"] == guest
-    assert phone.t["Lineage"][guest] == phone.t["Lineage"][phone.pet], "one key in two histories, and nobody is merged"
+    ours = {**phone.t["Lineage"][phone.pet], "ofLine": None}  # of which line somebody is no other phone tells
+    assert phone.t["Lineage"][guest] == ours, "one key in two histories, and nobody is merged"
 
 
 def test_a_visit_of_another_run_never_begins() -> None:

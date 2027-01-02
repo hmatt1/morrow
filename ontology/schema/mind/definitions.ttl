@@ -139,7 +139,7 @@ life:fromAfar a owl:DatatypeProperty ;
     life:defaultsTo false ;
     rdfs:domain life:ActionDefinition ;
     rdfs:range xsd:boolean ;
-    rdfs:comment "Whether it reaches its Other from afar, as a call does: anywhere in its home that a way leads to from where the caretaker is, who stays there. Anything else a caretaker does is done by hand, so they are where its Other is." .
+    rdfs:comment "Whether it reaches its Other from afar, as a call does: anywhere in its home that a way leads to from where its doer is, who stays there. Anything else a caretaker does is done by hand, so they are where its Other is. A creature can only answer a sign from afar." .
 
 life:leavesHome a owl:DatatypeProperty ;
     life:defaultsTo false ;
@@ -150,7 +150,7 @@ life:leavesHome a owl:DatatypeProperty ;
 life:answers a owl:ObjectProperty ;
     rdfs:domain life:ActionDefinition ;
     rdfs:range life:ActionDefinition ;
-    rdfs:comment "The sign that this is there to answer, such as a call that somebody comes to. A creature can choose it only while it could answer that sign, if it was the one it was given to, and only with whoever gave it. That counts as it decides. It isn't asked again as it gets there, because a call is long over by then. Without this it can be done whether there was any sign or not." .
+    rdfs:comment "The sign that this is there to answer, such as a call that somebody comes to. A creature can choose it only while it could answer that sign, if it was the one it was given to, and only with whoever gave it. It gives no answer twice to the same sign, but it can give another after it. That counts as it decides. It isn't asked again as it gets there, because a call is long over by then. Without this it can be done whether there was any sign or not." .
 
 life:byHand a owl:DatatypeProperty ;
     rdfs:domain life:ActionDefinition ;

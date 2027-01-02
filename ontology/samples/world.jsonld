@@ -110,7 +110,7 @@
       "emits": [{ "signal": "life:Signal_Heat", "level": 0.8, "to": "Around" }]
     },
 
-    { "@id": "life:PassageKind_Path", "@type": "PassageKindDefinition", "summary": "A trodden path that is always open.", "startsOpen": 1, "travelSeconds": 30 },
+    { "@id": "life:PassageKind_Path", "@type": "PassageKindDefinition", "summary": "A trodden path that is always open.", "startsOpen": 1, "travelSeconds": 15 },
     { "@id": "life:PassageKind_Burrow", "@type": "PassageKindDefinition", "summary": "A narrow way in under the roots. Little gets through but whoever lives there.", "startsOpen": 0.1, "travelSeconds": 10 },
     {
       "@id": "life:PassageKind_Door", "@type": "PassageKindDefinition",

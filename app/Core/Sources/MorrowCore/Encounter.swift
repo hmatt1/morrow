@@ -148,7 +148,18 @@ public struct Encounter: Sendable {
     /// It died too early. What is left of it is its blanket, where it lay.
     private var left: Bool { who?.death?.illness != nil }
     /// It comes because it was called.
-    private static let comes = ["Action_RunToMeet", "Action_ComeWhenCalled"]
+    private static let comes = ["Action_RunToMeet", "Action_ComeWhenCalled", "Action_GoAlong"]
+    /// Whoever has made up its mind to come sets off at once. Life counts it as there only when it can have got there (`Being.next`), and until then it still says what it did before. From its setting off until
+    /// it has been with us for a while that is one and the same coming, so it has one number, below all of life's.
+    private func setsOff(_ s: MorrowCore.Seen) -> MorrowCore.Seen {
+        var s = s
+        for (i, b) in s.beings.enumerated() {
+            guard let a = [b.activity, b.next].compactMap({ $0 }).first(where: { $0.doer == b.id && ($0.other ?? MorrowCore.Seen.caretaker) == MorrowCore.Seen.caretaker && Self.comes.contains($0.action) }) else { continue }
+            let id = -7 - Self.comes.firstIndex(of: a.action)!, was = seen.beings.first { $0.id == b.id }?.activity; if a == b.activity, was?.id != id { continue }
+            s.beings[i].activity = Activity(id: id, action: a.action, doer: a.doer, other: a.other, thing: a.thing, began: was?.id == id ? was!.began : s.now, ends: a == b.activity ? a.ends : a.ends + 20, answers: a.answers)
+        }
+        return s
+    }
     /// What is done with the ball, wherever that is.
     private static let plays = ["Action_PlayCatch", "Action_Push", "Action_ChaseTogether"]
     /// What the sky shows of how it feels (wild/countries/wind/index.js).
@@ -168,12 +179,12 @@ public struct Encounter: Sendable {
     // Life says.
 
     public mutating func tell(_ s: MorrowCore.Seen) {
-        let was = who, before = seen.now, no = refused?.id; seen = s; if let o = refused, o.id != no { feelings.append(.refused); if !asleep { speak(.no) } }; if abs(clock - Double(s.now)) > 2 { clock = Double(s.now) }; let b = who; world.tell(s, anew: s.now - before > 30); if s.now - before > 30 { resume() }
+        let was = who, before = seen.now, no = refused?.id, s = setsOff(s); seen = s; if let o = refused, o.id != no { feelings.append(.refused); if !asleep { speak(.no) } }; if abs(clock - Double(s.now)) > 2 { clock = Double(s.now) }; let b = who; world.tell(s, anew: s.now - before > 30); if s.now - before > 30 { resume() }
         if let o = s.outcomes.last, o.end == .completed, s.now - o.at < 2, Self.comes.contains(o.action) || o.action == "Action_Tumble" || o.action == "Action_PlayCatch" { pleased = t }
         if let a = b?.activity, a.answers != nil, a.id != actors.first?.doing { feelings.append(.answered) }
         gather(); _ = telling.chapter(b); if b?.id != was?.id { touched = false; near = 0; echoes = []; away = Away() }
         for (i, o) in here.enumerated() {
-            let same = i > 0 || (b?.id == was?.id && b?.place == was?.place && (b?.hatched == nil) == (was?.hatched == nil) && (b?.death == nil) == (was?.death == nil)); if o.activity?.id != actors[i].doing || !same { begin(i) }
+            let same = i > 0 || (b?.id == was?.id && (b?.place == was?.place || o.activity.map { $0.id < 0 } == true) && (b?.hatched == nil) == (was?.hatched == nil) && (b?.death == nil) == (was?.death == nil)); if o.activity?.id != actors[i].doing || !same { begin(i) }
         }
     }
     /// Who is there now, and what lies there.
@@ -283,7 +294,7 @@ public struct Encounter: Sendable {
             switch a?.action {
             case nil where moved: goal = round(place.r, place)
             case nil, "Action_Tumble", "Action_Hop", "Action_BringForComfort", "Action_PlayCatch", "Action_Push", "Action_ChaseTogether": break
-            case "Action_RunToMeet", "Action_ComeWhenCalled": if i == 0 { near = t + 30 }
+            case "Action_RunToMeet", "Action_ComeWhenCalled", "Action_GoAlong": if i == 0 { near = t + 30 }
             case "Action_Eat", "Action_Investigate": if !has { goal = round(max(1.4, place.r), place) }
             case "Action_Cuddle" where a?.doer == MorrowCore.Seen.caretaker: // whoever has their back to us turns round first, so that one sees how they like it
                 if i == 0 { near = t + 30 }; if let f = actors[i].figure, f.out, f.lies == nil { let u = us(from), off = atan2(sin(f.heading - u), cos(f.heading - u)); if abs(off) > 1.5 { goal = Goal(x: from.x, z: from.z, near: 1, run: false, face: u + (off < 0 ? -0.9 : 0.9)) } }
@@ -833,7 +844,7 @@ public struct Encounter: Sendable {
         switch d { case .touch, .raiseHand, .praise, .give, .rollBall, .unwrap: joins(); default: break }
         switch d {
         case .look, .nearer, .part, .knock, .tap, .take, .letFall, .throwIt, .goTo: return []
-        case .call(let s): said = (.call, t); calledTo = s; handOpen = false; if s == nil { ears.play(.call); ears.play(.whistle, after: 0.15); ears.hushed = true; world.tap(at: (0.5, 0.8)); turns() }; return heardFrom(now) + ask(.call, at: s) // a ring goes out over the ground to them
+        case .call(let s): said = (.call, t); calledTo = s; handOpen = false; if s == nil { ears.play(.call); ears.play(.whistle, after: 0.15); ears.hushed = true; world.tap(at: (0.5, 0.8)); turns() }; return goesBack(now) + ask(.call, at: s) // a ring goes out over the ground to them
         case .touch: if touched { return [] }; touched = true; near = t + 30; ears.stroke = (0, finger ?? .zero, .zero, -9, false); feelings.append(.touched); return ask(.cuddle)
         case .stroke(let far): strokes(far); return []
         case .letGo: if !touched { return [] }; touched = false; return [.stop(.cuddle, other: me, at: now, spot: here)]
@@ -916,17 +927,15 @@ public struct Encounter: Sendable {
     /// They have come, or are in the same place by now. Or they were called and can't come: then one hears them from where they are.
     private mutating func meets() {
         guard let s = away.stand, let b = who else { return }; if b.death != nil { joins(); return }; guard let f = figure, f.out else { return }; let far = hypot(f.at.x - s.at.x, f.at.z - s.at.z), comes = Self.comes.contains(b.activity?.action ?? "")
-        if let c = away.called, t - c > 3 { away.called = nil; if !comes { away.again = away.tells; away.vain = t }; away.tells = nil; if !comes, !f.going, far > Away.apart { world.rustles(f.at) } }
+        if let c = away.called, t - c > 7 { away.called = nil; if !comes { away.vain = t }; if !comes, !f.going, far > Away.apart { world.rustles(f.at) } }
         if !world.walks, comes && far < 2 || !f.going && isIn(s.place) && far < Away.apart + 1 { joins(); return }
         // Near by, and not in the picture: one looks over to them, and goes along if they go on.
         let q = world.follow.seen(f.middle); guard !world.walks, !away.turned, far < Away.apart, finger == nil, q.far <= 0 || q.x < 0.04 || q.x > 0.96 || q.y > 0.96 else { away.missed = nil; return }
         if let m = away.missed { if t - m > 0.9 { away.missed = nil; if f.going { joins() } else { turns(); away.called = nil } } } else { away.missed = t }
     }
-    /// So far a call is only heard by life in the place where whoever plays is. So for that one moment they are where it is, and if nothing comes of it `asks` says again where they really are. Whether it
-    /// comes life says, as ever. Once a call carries by itself (the rules for calling) this can go, and `tells` in `Away` with it.
-    private mutating func heardFrom(_ now: Second) -> [Request] {
-        guard isApart, let s = away.stand, let b = who else { return [] }; if t - away.vain < 45 { joins(); return [.walks(to: b.place, at: now, spot: Spot(at.x, at.z))] } // it didn't come: who calls once more goes to it
-        away.tells = s.place; return [.walks(to: b.place, at: now, spot: Spot(at.x, at.z))]
+    /// A call carries, and whether it comes life says. It didn't a moment ago, and isn't on its way: who calls once more goes to it, so nobody is ever stuck somewhere.
+    private mutating func goesBack(_ now: Second) -> [Request] {
+        guard isApart, let b = who, t - away.vain < 45, !Self.comes.contains(b.activity?.action ?? "") else { return [] }; joins(); return [.walks(to: b.place, at: now, spot: Spot(at.x, at.z))]
     }
     /// Somebody is called who isn't in the picture: one looks to where they are, and so sees them come, and knows where to go if they don't.
     private mutating func turns() {
@@ -1057,7 +1066,6 @@ public struct Encounter: Sendable {
     /// And something that was let go of has come down: now it lies there.
     public mutating func asks(now: Second) -> [Request] {
         let l = taps(now); if !l.isEmpty { return l }
-        if let p = away.again { away.again = nil; if let c = world.spot(p), away.stand?.place == p { return [.walks(to: p, at: now, spot: Spot(c.x, c.z))] } }
         if let id = thumb.off { thumb.off = nil; return lifts(id, now) }
         if let r = thumb.round, t - r > 6 { thumb.round = nil; if who?.activity?.action == Act.wrapUp.rawValue { return [.stop(.wrapUp, other: who?.id, at: now, spot: Spot(at.x, at.z))] } } // from now on it is on, and warms them by itself
         if let id = thumb.bites { thumb.bites = nil; near = t + 30; return [.act(.feed, other: who?.id, thing: kinds[id], which: id == Self.gift ? nil : id, at: now, spot: Spot(at.x, at.z))] }

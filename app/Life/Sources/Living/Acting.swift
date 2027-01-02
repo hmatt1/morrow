@@ -81,6 +81,15 @@ extension Look {
 }
 
 extension Look {
+    /// Whether two places are there, and in two homes.
+    func areApart(_ one: EntityID, _ other: EntityID) -> Bool { one != nobody && other != nobody && world.place(one)?.home != world.place(other)?.home }
+    func canGet(from here: EntityID, to there: EntityID) -> Bool { there != nobody && ways(from: here).contains { $0.place == there } }
+    /// Whether a home's policy passes, with everybody where they are just now.
+    func letsIn(_ home: EntityID) -> Bool {
+        guard let home = world.find(home) as? Home else { return true }
+        return passes(rules.policy(home.policy != none ? home.policy : rules.home(home.kind).policy), home.id)
+    }
+
     /// Whether a kind of way is there just now, such as a bar of sand that the sea covers. Else it counts as shut (section 5). It goes by the clock at
     /// this second, and not by what has reached anybody.
     func isThere(_ way: Def) -> Bool {
@@ -199,7 +208,7 @@ struct Resolving {
         let here = place(of: agent, roles)
         // Somebody has picked that up.
         for id in [roles.thing, roles.tool] where id != nobody { if let holder = world.thing(id)?.at.holder, holder != agent, world.isCaretaker(holder) { return (.interrupted, second) } }
-        if !emergency && (world.place(of: agent) == nobody || [other, roles.thing, roles.tool].contains { $0 != nobody && world.place(of: $0) != here }) {
+        if !emergency && (world.place(of: agent) == nobody || [e.fromAfar ? nobody : other, roles.thing, roles.tool].contains { $0 != nobody && world.place(of: $0) != here }) {
             // A caretaker who has gone, or gone to somebody else, has let go: that is as if they had stopped.
             return (world.isCaretaker(agent) && second - activity.start >= look.lasts(e, agent, roles).least ? .completed : .interrupted, second)
         }
@@ -358,7 +367,9 @@ struct Resolving {
             let lives = world.isCaretaker(other) || world.creature(other).map { $0.death == nil } ?? false
             if other == agent || !lives || !look.isKindOfOther(e, other) { return .failed }
             let there = world.place(of: other)
-            if there != here && !(creature != nil && e.goesToOther && canGetTo(there)) { return .failed }
+            if e.leavesHome {
+                if !look.areApart(here, there) || !wouldBeLetIn(agent, there) { return .failed }
+            } else if there != here && !((creature != nil && e.goesToOther || e.fromAfar) && canGetTo(there)) { return .failed }
         }
         for (one, wanted) in [(roles.thing, e.needs), (roles.tool, e.toolNeeds)] where one != nobody {
             guard let thing = world.thing(one), thing.gone == nil, world.place(of: one) == here, look.affords(one, wanted), !look.isTaken(one, except: agent) else { return .failed }
@@ -377,6 +388,14 @@ struct Resolving {
         if !e.declinedWhen.isEmpty && look.passes(e.declinedWhen, other, roles.at(at)) { return .declined }
         if e.contest != nil && creature == nil && rivals(agent, e, roles).isEmpty { return .failed }
         return nil
+    }
+
+    /// Whether the home of a place would have somebody there, as if they were there already.
+    private func wouldBeLetIn(_ who: EntityID, _ place: EntityID) -> Bool {
+        let before = world.whereabouts(who)
+        world.put(who, .inPlace(place))
+        defer { world.put(who, before) }
+        return look.letsIn(world.place(place)!.home)
     }
 
     /// Whoever joins a contest as it starts.

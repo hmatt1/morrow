@@ -150,7 +150,7 @@ struct Receiving {
 
     private func act(_ e: Action, _ roles: Roles, _ howWell: Double?) {
         guard !e.byCreature, let doer = world.caretaker(roles.doer) else { return }
-        atHand(doer, roles)
+        atHand(doer, e, roles)
         if doer.at == .nowhere { return }  // whoever has gone does nothing here, unless it is with somebody: then they have come
         if !e.emergency {
             // Who has just asked to let go has let go, also if nothing comes of what they ask for now.
@@ -163,10 +163,11 @@ struct Receiving {
     }
 
     /// Puts a caretaker where whoever they do something with is, and what they do it with into their hands (section 8).
-    private func atHand(_ doer: Caretaker, _ roles: Roles) {
+    private func atHand(_ doer: Caretaker, _ e: Action, _ roles: Roles) {
         func lives(_ id: EntityID) -> Bool { world.creature(id).map { $0.death == nil } ?? world.thing(id).map { $0.gone == nil } ?? false }
         guard let first = [roles.other, roles.thing].first(where: lives) else { return }
-        let here = world.place(of: first)
+        let here = world.place(of: first), stands = world.place(of: doer.id)
+        if e.fromAfar && stands != nobody && look.canGet(from: stands, to: here) { return }  // a call carries, so whoever calls stays where they are
         isThere(doer, here)
         for thing in [roles.thing, roles.tool] where lives(thing) && world.place(of: thing) != here && !somebodyIn(thing) { world.put(thing, .inPlace(here)) }
     }
@@ -235,10 +236,7 @@ struct Receiving {
         if !letsIn(home.id) { world.forget(c) }
     }
     /// Whether a home's policy passes, with everybody where they have just been put.
-    private func letsIn(_ home: EntityID) -> Bool {
-        guard let home = world.find(home) as? Home else { return true }
-        return look.passes(rules.policy(home.policy != none ? home.policy : rules.home(home.kind).policy), home.id)
-    }
+    private func letsIn(_ home: EntityID) -> Bool { look.letsIn(home) }
 
     /// Puts somebody or something somewhere, with all in it. Nothing moves if that takes somebody to a home that won't have them.
     @discardableResult private func carry(_ id: EntityID, _ to: Where) -> Bool {

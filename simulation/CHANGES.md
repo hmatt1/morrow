@@ -59,7 +59,7 @@ Needs nothing of 15 to 17. **No life changes,** only what is saved of it.
 **Learning**
 
 - At the end of `remember`, right before `Experiences` is written: from `lateExperiences`, and only from there, goes every one that is Watched, isn't going on in this step (`going_on`), and whose Doer has no `Trace` with that serial as `source`, by the `Traces` as they were when the step began.
-  Whoever has no `Traces`, as a caretaker, has none. What is among the first ones of its event stays there. (`learning.remember`)
+  Whoever has no `Traces`, as a caretaker, has none. What is among the first ones of its event stays there, and if the same one (by its serial) is noticed again it goes on, and is among `lateExperiences` again: one serial is never two records. (`learning.remember`)
 - Why no life changes: watched experiences are only ever asked for in `was_there`, and only for a trace that there is.
 - Eight in one cottage kept 16 of 19 MB of these after a week.
 
@@ -140,6 +140,10 @@ One can walk to any place of a country by oneself now. Section 8 has all of it u
 - It thinks again when something begins that is done to it, now also when that one is in another place. (`choosing.something_began`)
 - It thinks again when a caretaker walks on: its `Sighting` of them has `lastSecond` now and `seenIn` its own place, they are in another one by now, and a way leads there.
 - **`answers`:** an action that has it is a candidate only with one Other: whoever gave the latest sign it noticed, if that is the sign in `answers` and had this creature as its Other. Latest is by (`startSecond`, serial), as before. Nothing of that is asked again as the intent is settled. (`choosing.asks_it`)
+  It is no candidate either if an occurrence of that action, done by this creature, has a `startSecond` at or after that of the sign: nobody gives the same answer twice. (`choosing.has_answered`)
+- **With `fromAfar`** (now also for a creature, if the action `answers` something) its Other can be anywhere that a way leads to, and that takes 0 seconds: it stays where it is.
+- **On its way:** a creature with an intent still decides nothing, but for one case: at this very second somebody else began something that has `answeredWithinSeconds` and this creature as its Other, or a caretaker has walked on as above or set off for another home (`has_just_left`), and it does nothing with `dullsNoticing`.
+  Then it chooses as ever, and what it chooses replaces the intent. If that is the same action with the same participants, the intent stays as it is. (`choosing.is_asked_now`, and the end of `choose`)
 - In a story, an observation with `sign` asks as if that sign had just been given to it.
 
 **Readings**
@@ -149,7 +153,9 @@ One can walk to any place of a country by oneself now. Section 8 has all of it u
 
 **Data**
 
-- `Action_Call` is `fromAfar`. `Action_ComeWhenCalled` `answers` it, and no longer asks for `Signal_BeingCalled`, which is over by the time it gets there.
+- `Action_Call` is `fromAfar`. `Action_ComeWhenCalled` `answers` it, and no longer asks for `Signal_BeingCalled`, which is over by the time it gets there. Trust pulls it twice as much (4).
+- `Action_TurnItsHead` `answers` the call as well, `fromAfar`, and lasts 1 to 3 s. It pulls more, most of all for one that is tired. So one looks up first and may come then, and whoever doesn't feel like coming shows that it has heard.
+- A path takes 15 s and not 30.
 - `Reading_WalkedOn` and `Action_GoAlong` are new. The action has the reading in its `onlyWhen`, so that is asked as it chooses and as it arrives. It needs a pose (running to somebody will do) and words in the app.
 
 **For the app.** Walking to another place is `ComeHere` with that place. Calling is `Act` as before, and nobody is moved by it.

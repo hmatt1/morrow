@@ -54,7 +54,12 @@ extension Beast {
         case "Action_Paddle": paddle(&c)
         case "Action_KeepWatch", "LookOut": lookOut(&c)
         case "Wait": waitFor(&c)
-        case "Action_ComeWhenCalled": come(&c)
+        case "Action_ComeWhenCalled", "Action_GoAlong", "Action_ComeAlong": come(&c)
+        // Each of these is to have a play of its own. Until then it is what comes nearest (simulation/CHANGES.md, 19, says what one is to see).
+        case "Action_LeanIn": cuddle(&c)
+        case "Action_ShyAway": turnAway(&c)
+        case "Action_GoAndSee": investigate(&c, &st)
+        case "Action_Flinch": lookUp(&c, st)
         case "Action_TurnItsHead": turnHead(&c)
         case "Action_CallOut": callOut(&c, sky: false)
         case "Action_AnswerTheSky": callOut(&c, sky: true)
@@ -71,8 +76,8 @@ extension Beast {
         case "Action_GreetGuest": if c.p.itself { greetGuest(&c) } else { welcome(&c) }
         case "Action_LookOn": lookedAt(&c)
         // Whoever plays does something with the world, or calls.
-        case "Action_Call": turnHead(&c)
-        case "Action_OpenDoor", "Action_ShutDoor", "Action_WarmEgg", "Action_TapEgg", "Action_CallTheWind", "Action_CallAWave", "Action_CallTheLights", "Action_WakeTheEcho", "Action_StirTheSky", "Action_SendTheLight", "Action_WarmAStone", "Action_CallTheRain", "Action_CallTheCloud": marvel(&c)
+        case "Action_Call", "Action_TapNose", "Action_TapCheek", "Action_TapCrown", "Action_TapEar", "Action_TapBack", "Action_TapBelly", "Action_TapTail", "Action_TapFoot", "Action_TapHorn": turnHead(&c)
+        case "Action_OpenDoor", "Action_ShutDoor", "Action_WarmEgg", "Action_TapEgg", "Action_CallTheWind", "Action_CallAWave", "Action_CallTheLights", "Action_WakeTheEcho", "Action_StirTheSky", "Action_SendTheLight", "Action_WarmAStone", "Action_CallTheRain", "Action_CallTheCloud", "Action_TouchSounds", "Action_TouchFalls", "Action_TouchFlees": marvel(&c)
         default: performing.strange = true; marvel(&c)
         }
     }

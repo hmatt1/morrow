@@ -187,6 +187,7 @@ HONEST = {
         [c.set(name, answeredWithinSeconds=None) for name in ("Action_Call", *TAPS)],
         c.remove("Action_ComeWhenCalled", "Action_RaiseHand", "Action_Praise", "Action_Tumble", "Drive_Praise", "Dimension_Praised"),
         c.remove("Influence_PracticeOnTumbling", "Influence_TumblingSeenOnTumbling", "Influence_KindWordsOnDelight", "Trait_Tumbling"),
+        c.set("Action_TurnItsHead", answers=None, fromAfar=None),
         c.set("Influence_BalancingOnClimbing", scaledBy=[{"quantity": "life:Gene_MuscleGrowth"}]),
         c.without_taste_for("life:Gene_Nimbleness"),
         c.remove("Signal_Tumbling", "Signal_TumblingSeen", "Signal_KindWords", "Gene_Nimbleness"),

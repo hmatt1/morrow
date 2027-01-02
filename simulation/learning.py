@@ -398,7 +398,9 @@ class Learning:
         going_on = self.going_on()
         for serial, (event, roles, began, where) in going_on.items():
             lived = self.me in (roles.get("doer"), roles.get("other"), *(roles.get("rivals") or ())) or event in self.happenings
-            one = late.get(serial)
+            one, first = late.get(serial), kept["firstExperiences"].get(event)
+            if one is None and first is not None and first["serial"] == serial:
+                one = late[serial] = first  # it looked away for a while, and goes on with what it has kept of it
             if one is None:
                 one = self.begin_experience(kept, serial, event, roles, began, where, "Lived" if lived else "Watched")
             one["lastedSeconds"] = self.end - one["startSecond"]

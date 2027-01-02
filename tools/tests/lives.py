@@ -82,7 +82,7 @@ class Home(Room):
             involves, place = action["involves"], None
             others = [None]
             if "Other" in involves:
-                comes = action["moves"] is not None and action["moves"]["what"] == "DoerToOther"
+                comes = action["fromAfar"] or action["moves"] is not None and action["moves"]["what"] == "DoerToOther"
                 near = self.in_reach(pet.place) if comes else {pet.place}
                 fits = {False: "Hatched" in action["otherIs"], True: "Egg" in action["otherIs"]}
                 others = [p.name for p in self.pets.values() if p is not pet and fits[p.egg_since is not None]]

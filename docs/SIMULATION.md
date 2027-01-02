@@ -360,6 +360,8 @@ trace deadline, ailment deadline, or an intent to settle. A **step** [s, t) goes
   dulls noticing: something was done to it, wherever that was done from, somebody gave a sign in its place, a happening that gives something off reached its place, or a
   caretaker came, anywhere in its home that a way leads to, or one who was in its place up to now has gone to another that a way leads to, or to another home, or one whom it had seen somewhere else is in its place now, unless it has only just begun what it does. What others do by themselves never makes it think again, or two in one place would never let
   each other finish anything. If what it then wants most is what it is doing already, with the same ones, it goes on with that.
+- **On its way.** A creature with an intent that isn't settled yet decides nothing else until it is, but for one thing: if at this very boundary somebody began to give it a sign, as its Other, or a caretaker who was in its place up to now has gone to another that a way leads to, or to another home, and it does nothing
+  that dulls noticing. Then it decides again from where it still is, and what it chooses takes the place of that intent, unless it is the same with the same ones. So whoever is on its way to an apple hears a call, too, and sees that somebody leaves.
 - **Whoever is held decides nothing:** a creature that is the Other, or a rival, of something that `occupiesOther` waits until that is over. Only a
   caretaker can begin something that `occupiesOther` with one that is held already. Another creature that tries has Failed.
 - **What reads a level at a boundary reads it as it is by then.** In one thing that isn't enough: weariness of what has just ended is only written at the
@@ -763,9 +765,9 @@ was doing), `declinedWhen` (tests, Self is Other), `moves` (part), `makes` (part
   (`startSecond`), the sleep and the sign alike. One that never started has none.
 - **What there is a sign for.** An action with `answers` names a sign. A creature can choose it only while the latest sign it noticed is that one and was given to it, as its Other, and only with
   whoever gave it as its own Other. That counts as it decides, for as long as the sign can be answered (`answeredWithinSeconds`), and nobody asks again as it is settled: the way there
-  takes longer than a call. All else that Starting checks it does check, such as that its Other is still somewhere that it can get to.
-- **Being called** is a sign like any other, and nothing in here is made for it. What a creature knows of it from the start is the `appeal` of two things:
-  to come, which `answers` it, the more so the more it trusts and the better it has fared with this person, or to turn its head, while `Signal_BeingCalled` reaches it and whoever calls is in its place. Both are less
+  takes longer than a call. It gives no answer twice: what it has begun since that sign began is no candidate again, but another answer is. So it can look up first, and come then. All else that Starting checks it does check, such as that its Other is still somewhere that it can get to.
+- **Being called** is a sign like any other, and nothing in here is made for it. What a creature knows of it from the start is the `appeal` of two things that
+  `answers` it: to come, the more so the more it trusts and the better it has fared with this person, or to turn its head, which it does `fromAfar`, where it is. So one sees that it has heard, also if it has better things to do. Both are less
   for one that is tired or sulks. It comes from any place of its home, by its way there, and whoever called is waited for and not fetched. What follows is learned as an answer (section 9), one person at a time. For two minutes it expects something: to get nothing
   is a small letdown, and so is medicine, and being held, fed or praised is none. Each call wears away some `State_Attentiveness`, and with it all that
   a call does, good or bad. So nobody can wear a pet out by calling it, nor win it over.

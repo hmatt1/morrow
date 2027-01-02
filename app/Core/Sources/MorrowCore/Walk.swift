@@ -21,8 +21,6 @@ struct Away: Sendable {
     var missed: Double?, turned = false
     /// When nothing had come of a call from here.
     var vain = -99.0
-    /// Where life is to be told that one is, if nothing comes of a call; and that it has to be told now.
-    var tells: String?, again: String?
     /// So near to each other nobody is alone.
     static let apart = 3.5
 }

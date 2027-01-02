@@ -122,7 +122,7 @@ struct Allocation { var uses: Range<Int>; var among: Int?; var further: Double }
 struct Use { var channel: Int, takes: Double }
 struct Gene { var def: Def, expression: String, alone: Bool, added: Bool }
 
-enum Tie: String { case known = "Known", apart = "Apart", partners = "Partners", awaited = "Awaited" }
+enum Tie: String { case known = "Known", apart = "Apart", partners = "Partners", awaited = "Awaited", walkedOn = "WalkedOn" }
 enum Gathers: String { case sum = "Sum", largest = "Largest", count = "Count", longest = "Longest" }
 enum Within: String { case place = "Place", home = "Home", thing = "Thing" }
 struct Counted: OptionSet {
@@ -170,6 +170,8 @@ struct Action {
     var paysOff: Int
     var byHand: HandMove, breedsCustoms: Bool
     var takesOther: Bool, takesThing: Bool, takesTool: Bool, takesPlace: Bool, goesToOther: Bool
+    /// Whether it reaches its Other from wherever its doer is, as a call does; the sign that it is there to answer, if that is all it is for; and whether it takes its doer to another home.
+    var fromAfar: Bool, answers: Def, leavesHome: Bool
     /// Whether it hopes for something of a place. Then its own is as good as any.
     var hopesForPlace: Bool
 
@@ -192,7 +194,7 @@ struct Action {
         answered = e["answeredWithinSeconds"].int ?? -1; paysOff = e["paysOffWithinSeconds"].int ?? -1; bond = e["bond"].isNull ? .none : e["bond"].text == "Begins" ? .begins : .ends; notWithin = e["notWithin"].int ?? 0
         contest = e["contest"].isNull ? nil : Contest(luck: e["contest"]["luck"].number ?? 0, mostRivals: e["contest"]["mostRivals"].int ?? 0, scaled: r.factors(e["contest"]["scaledBy"]))
         takesOther = roles.contains(.other); takesThing = roles.contains(.thing); takesTool = roles.contains(.tool); takesPlace = roles.contains(.place)
-        goesToOther = moves == .doerToOther
+        goesToOther = moves == .doerToOther; fromAfar = e["fromAfar"].flag ?? false; answers = e["answers"].isNull ? none : r.def(e["answers"]); leavesHome = e["leavesHome"].flag ?? false
         byHand = e["byHand"].isNull ? .none : e["byHand"].text == "LaysDown" ? .laysDown : .takesAway; breedsCustoms = e["breedsCustoms"].flag ?? false
         hopesForPlace = e["hopes"].list.contains { $0["from"].texts.contains("Place") }
     }
@@ -235,7 +237,7 @@ struct Temper {
     /// How fast it gets to know something and has forgotten it again, and what it has of seeing it with others, or of knowing another of its kind.
     var halfKnownHours: Double, newAgainDays: Double, watchedShare: Double, kindsShare: Double
     /// How it gets used to the hour at which somebody comes, and when it doesn't wait for them.
-    var visitDays: Double, visitStep: Double, comingLasts: Int, contentHours: Double
+    var visitDays: Double, visitStep: Double, comingLasts: Int, walkingOnLasts: Int, contentHours: Double
     /// How much a custom pulls, how fast one comes and goes, and for how many seconds what it does is still done after something.
     var custom: Pull, customStep: Double, customWithin: Int
 }
@@ -502,7 +504,7 @@ public final class Rules: @unchecked Sendable {
                 let t = book[at]
                 temper = Temper(boredom: r.pull(t["boredom"]), caution: r.pull(t["caution"]), curiosity: r.pull(t["curiosity"]), noise: r.pull(t["noise"]), step: t["boredomStep"].number ?? 0, halfLifeHours: t["boredomHalfLifeHours"].number ?? 1,
                                 halfKnownHours: t["halfKnownAfterHours"].number ?? 1, newAgainDays: t["newAgainHalfLifeDays"].number ?? 1, watchedShare: t["watchedKnownShare"].number ?? 0, kindsShare: t["kindsKnownShare"].number ?? 0,
-                                visitDays: t["visitHalfLifeDays"].number ?? 1, visitStep: t["visitStep"].number ?? 0, comingLasts: t["comingLastsSeconds"].int ?? 0, contentHours: t["contentForHours"].number ?? 0,
+                                visitDays: t["visitHalfLifeDays"].number ?? 1, visitStep: t["visitStep"].number ?? 0, comingLasts: t["comingLastsSeconds"].int ?? 0, walkingOnLasts: t["walkingOnLastsSeconds"].int ?? 0, contentHours: t["contentForHours"].number ?? 0,
                                 custom: r.pull(t["custom"]), customStep: t["customStep"].number ?? 0, customWithin: t["customWithinSeconds"].int ?? 0)
             }
             return Species(def: d, temper: temper, travel: r.factors(e["travelScaledBy"]), hatches: r.tests(e["hatchesWhen"]), core: e["core"].text.flatMap(book.find) ?? none, mostParts: e["bodyLimits"]["mostParts"].int ?? 0,
