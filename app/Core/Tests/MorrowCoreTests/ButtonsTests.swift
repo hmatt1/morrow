@@ -68,8 +68,8 @@ import MorrowStandIn
     }
     /// A call goes out over the ground at once, and is heard. Whoever taps the ground calls without a whistle.
     @Test func oneHearsTheCall() {
-        var (_, s) = scene(); live(&s, 2); let h = s.hears; _ = s.act(.call(nil), now: now); live(&s, 0.1); #expect(s.hears.whistles == h.whistles + 1 && s.hears.own.taps == h.own.taps + 1); _ = s.act(.call(Spot(0, 0)), now: now); #expect(s.hears.whistles == h.whistles + 1)
-        for rate in [8000.0, 24000, 48000] { let n = Int(rate / 100); var a = Soundscape(rate: rate), b = a, l = [Float](repeating: 0, count: n), r = l, x = l, y = l, sum = 0.0, rest = 0.0; for i in 0..<200 { if i == 100 { a.hearing.whistles = 1 }; a.render(&l, &r, n); b.render(&x, &y, n); for k in 0..<n { let d = Double(l[k] - x[k]); #expect(d.isFinite && abs(l[k]) < 0.6); if i < 100 || i > 155 { rest += abs(d) } else { sum += d * d } } }; #expect((sum / Double(50 * n)).squareRoot() > 0.01 && rest == 0, "\(rate)") }
+        var (_, s) = scene(); live(&s, 2); var n = s.hears.count, taps = s.world.sounds.taps; func heard() -> [Tone] { defer { n = s.hears.count }; return (n..<s.hears.count).map { Tone.of(s.hears[$0].take) } }
+        _ = s.act(.call(nil), now: now); #expect(heard() == [.call]); live(&s, 0.1); #expect(heard().isEmpty && s.world.sounds.taps == taps + 1); live(&s, 0.15); #expect(heard() == [.whistle]); taps = s.world.sounds.taps; _ = s.act(.call(Spot(0, 0)), now: now); live(&s, 0.4); #expect(!heard().contains { [.call, .whistle].contains($0) })
     }
     /// Nothing would come of it: who is awake is asked all the same, so that one sees them turn away. Nobody is woken for that.
     @Test func aNo() {

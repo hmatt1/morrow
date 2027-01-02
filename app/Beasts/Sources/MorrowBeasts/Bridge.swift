@@ -132,7 +132,7 @@ public struct Activity: Sendable, Equatable {
     public static let looks: [String: (itself: Doing?, with: Doing?)] = [
         // Done with it by whoever plays.
         "Action_Feed": (nil, .graze), "Action_SpoonFeed": (nil, .graze), "Action_GiveMedicine": (nil, .drink), "Action_Cuddle": (nil, .nuzzle), "Action_HoldClose": (nil, .nuzzle), "Action_WrapUp": (nil, .mind), "Action_BrushCoat": (nil, .stretch), "Action_DressWounds": (nil, .watch),
-        "Action_PlayCatch": (nil, .play), "Action_RaiseHand": (nil, .watch), "Action_Praise": (nil, .greet), "Action_CallRace": (nil, .watch), "Action_OpenDoor": (nil, .watch), "Action_ShutDoor": (nil, .watch), "Action_WarmEgg": (nil, nil),
+        "Action_PlayCatch": (nil, .play), "Action_RaiseHand": (nil, .watch), "Action_Praise": (nil, .greet), "Action_CallRace": (nil, .watch), "Action_OpenDoor": (nil, .watch), "Action_ShutDoor": (nil, .watch), "Action_WarmEgg": (nil, nil), "Action_TapEgg": (nil, nil),
         // What it does by itself.
         "Action_Eat": (.graze, .watch), "Action_Sleep": (.nap, .nap), "Action_Hide": (.nap, .watch), "Action_SeekShelter": (.nap, .watch), "Action_Investigate": (.sniff, .watch), "Action_BuildNest": (.sniff, .watch), "Action_Wander": (nil, .watch), "Action_Climb": (nil, .watch),
         "Action_Paddle": (.play, .watch), "Action_ChaseOff": (.bow, .watch), "Action_Push": (.play, .watch), "Action_Hop": (.play, .watch), "Action_Glide": (.gust, .watch), "Action_Soar": (.gust, .watch), "Action_Tumble": (.play, .watch),
@@ -141,7 +141,9 @@ public struct Activity: Sendable, Equatable {
         // What fills a day. Whoever plays may only look on.
         "Action_LookOut": (.watch, .watch), "Action_LookUp": (.watch, .watch), "Action_PutOff": (.stretch, .stretch), "Action_LayDown": (nil, .watch), "Action_TakeAway": (nil, .watch), "Action_Nap": (.nap, .watch), "Action_LieAbout": (.mind, .watch), "Action_KeepAway": (.watch, .watch), "Action_GreetGuest": (.greet, .greet), "Action_LookOn": (nil, nil),
         // The countries' own.
+        "Action_GoAlong": (.greet, .watch), "Action_ComeAlong": (.greet, .watch), "Action_LeanIn": (.nuzzle, .watch), "Action_ShyAway": (.watch, .watch), "Action_GoAndSee": (.sniff, .watch), "Action_Flinch": (.watch, .watch),
         "Action_ComeWhenCalled": (.greet, .watch), "Action_TurnItsHead": (.watch, .watch), "Action_KeepWatch": (.watch, .watch), "Action_Scramble": (nil, .watch), "Action_GoWithTheWind": (.gust, .watch), "Action_CallOut": (.watch, .watch), "Action_AnswerTheSky": (.watch, .watch), "Action_Bask": (.nap, .watch), "Action_BatheInRain": (.play, .watch), "Action_GreetTheGiant": (.bow, .watch),
+        "Action_TapNose": (nil, .watch), "Action_TapCheek": (nil, .watch), "Action_TapCrown": (nil, .watch), "Action_TapEar": (nil, .watch), "Action_TapBack": (nil, .watch), "Action_TapBelly": (nil, .watch), "Action_TapTail": (nil, .watch), "Action_TapFoot": (nil, .watch), "Action_TapHorn": (nil, .watch), "Action_TouchSounds": (nil, .watch), "Action_TouchFalls": (nil, .watch), "Action_TouchFlees": (nil, .watch),
         "Action_Call": (nil, .watch), "Action_CallTheWind": (nil, .watch), "Action_CallAWave": (nil, .watch), "Action_CallTheLights": (nil, .watch), "Action_WakeTheEcho": (nil, .watch), "Action_StirTheSky": (nil, .watch), "Action_SendTheLight": (nil, .watch), "Action_WarmAStone": (nil, .watch), "Action_CallTheRain": (nil, .watch), "Action_CallTheCloud": (nil, .watch),
     ]
     /// Without a stage: what nobody has drawn yet is looked at.

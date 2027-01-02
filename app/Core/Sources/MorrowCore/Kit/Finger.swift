@@ -4,12 +4,12 @@
 //
 // Plants part along its way and close again behind it, and a ring runs outward through them from where it came down (`finger_at` in Look.h). Something flies up that
 // belongs there: seeds, snow, sand, sparks, drops (`Turf`). Snow and sand keep its line. Water has rings from it. What a country does beyond that is its own
-// (`Scenery.ring` and `Scenery.line`), and how it sounds is in Sounds/Fingers.swift.
+// (`Scenery.ring` and `Scenery.line`), and how it sounds is in Sounds/Tones.swift.
 import Foundation
 
 /// What a country's ground gives when it is touched.
 struct Turf: Sendable {
-    /// How it sounds, in the order of `Fingers.all`.
+    /// How it sounds (`Tone`).
     enum Kind: Int, Sendable { case grass, moss, snow, sand, stone, ember, water, puff, rock, leaf, light, cloud, bone }
     let kind: Kind
     /// What flies up, in two pairs of tones, as in `Guest`, and how large it is.
@@ -64,8 +64,8 @@ struct Finger: Sendable {
     let soil: Turf
     private var marks: [Mark] = [], bursts: [Burst] = [], bits: [Bit] = [], chance = Chance(97)
     private var last: On?, since = 99.0, quick = 0.0, gone = 0.0, waits = 0.0
-    /// How often it has come down, on what, and how much it brushes along now, 0 to 1: for the loudspeaker.
-    private(set) var taps = 0, on = Turf.Kind.grass, brush = 0.0, struck = Turf.Kind.grass, note = 1.0, force = 1.0
+    /// How often it has come down, and on what: for the loudspeaker.
+    private(set) var taps = 0, on = Turf.Kind.grass, struck = Turf.Kind.grass, upright = false, note = 1.0, force = 1.0
     /// Something else that it has touched, where somebody looks as well, and how long ago.
     private var noticed: (at: V3, ago: Double)?
 
@@ -86,10 +86,10 @@ struct Finger: Sendable {
             if let from = began ?? (since < dt * 1.5 ? was : nil), from.wet == now.wet, length(now.at - from.at) < 3 { drag(from, now, dt, &done) } else if began == nil { down(now, &done) }
             last = now; since = 0
         } else { quick = 0 }
-        brush = toward(brush, clamp(quick / (4 * max(last?.wide ?? 0.2, 0.15)) ), quick > 0 ? 18 : 9, dt); return done
+        return done
     }
     private mutating func down(_ p: On, _ done: inout [Done]) {
-        last = p; since = 0; taps += 1; gone = 0; waits = 0.3; on = p.wet ? .water : soil.kind; struck = on; note = 1; force = 1
+        last = p; since = 0; taps += 1; gone = 0; waits = 0.3; on = p.wet ? .water : soil.kind; struck = on; upright = false; note = 1; force = 1
         if p.wet { done.append(.ring(p.at, 1.5)); throw_(p, 7, wet: true); return }
         leave(Mark(x: p.at.x, z: p.at.z, wide: p.wide, begins: true)); bursts.append(Burst(x: p.at.x, z: p.at.z, wide: p.wide)); if bursts.count > Self.burstsAtOnce { bursts.removeFirst() }
         throw_(p, soil.many, wet: false); done.append(.ring(p.at, 0.7)); done.append(.line(p.at, p.at, p.wide))
@@ -107,9 +107,9 @@ struct Finger: Sendable {
         if far > 1e-3 { done.append(.line(from.at, p.at, p.wide)) }; if gone > p.wide * 0.9 { gone = 0; throw_(p, soil.light ? 1 : 2, wet: false) }
     }
     /// It has touched something that stands there: a wall, a seed head. wide: how wide the finger is there. bits: how much comes off it, and whether that is water.
-    mutating func strike(_ p: V3, _ kind: Turf.Kind, wide: Double, bits: Int = 0, wet: Bool = false, note: Double = 1) { taps += 1; struck = kind; self.note = note; force = 1; notice(p); if bits > 0 { throw_(On(at: p, wet: wet, wide: wide), bits, wet: wet) } }
+    mutating func strike(_ p: V3, _ kind: Turf.Kind, wide: Double, bits: Int = 0, wet: Bool = false, note: Double = 1, force: Double = 1) { taps += 1; struck = kind; upright = true; self.note = note; self.force = force; notice(p); if bits > 0 { throw_(On(at: p, wet: wet, wide: wide), bits, wet: wet) } }
     /// The country has done something like that by itself: it is heard, but softly, and nobody has touched anything.
-    mutating func sign(_ s: Sign, wide: Double) { taps += 1; struck = s.kind; note = s.note; force = 0.35; if s.pressed { leave(Mark(x: s.at.x, z: s.at.z, wide: wide, begins: true)) }; if s.bits > 0 { throw_(On(at: s.at, wet: s.wet, wide: wide), s.bits, wet: s.wet) } }
+    mutating func sign(_ s: Sign, wide: Double) { taps += 1; struck = s.kind; upright = !s.pressed; note = s.note; force = 0.35; if s.pressed { leave(Mark(x: s.at.x, z: s.at.z, wide: wide, begins: true)) }; if s.bits > 0 { throw_(On(at: s.at, wet: s.wet, wide: wide), s.bits, wet: s.wet) } }
     /// Somebody looks there.
     mutating func notice(_ p: V3) { noticed = (p, 0) }
     /// Seeds let go there, and go that way.

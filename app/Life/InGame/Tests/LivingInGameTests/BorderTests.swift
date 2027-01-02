@@ -196,6 +196,58 @@ private func begun(_ name: String = "gentle") throws -> Lived {
     #expect(try JSONDecoder().decode(Seen.self, from: JSONEncoder().encode(l.seen)) == l.seen)
 }
 
+/// The blanket, by a finger on the glass and with a real life behind it: taken from where it hangs, laid over somebody, whom it warms from then on, and pulled off them again. Life has it where one sees it, each time.
+@Test func aFingerAndTheBlanket() throws {
+    var l = try begun(); l.live(until: now + 1800); let wool = try #require(l.seen.things.first { $0.kind == "ThingKind_Blanket" }).id, pet = l.seen.beings[0].id
+    var s = Encounter(World(Place.make("wind")), l.seen), h = Hands(), t = 0.0, asked: [Request] = []; s.grow(by: l)
+    func act(_ d: [Deed]) { for d in d { let r = s.act(d, now: l.seen.now); asked += r; for r in r { l.ask(r) } } }
+    func run(_ seconds: Double) { for _ in 0..<Int(seconds * 60) { let was = Int(t); act(h.wait(until: t)); let r = s.asks(now: l.seen.now); asked += r; for r in r { l.ask(r) }; s.step(1 / 60); t += 1 / 60; if Int(t) != was { l.live(until: l.seen.now + 1); s.tell(l.seen) } } }
+    func go(_ a: (x: Double, y: Double), _ b: (x: Double, y: Double), _ seconds: Double) { let n = Int(seconds * 60); for i in 1...n { let k = Double(i) / Double(n), x = a.x + (b.x - a.x) * k, y = a.y + (b.y - a.y) * k; s.point(x, y); act(h.moved(.init(1, x * 393, y * 852), at: t)); run(1.0 / 60 + 1e-6) } }
+    func down(_ p: (x: Double, y: Double)) { let u = s.under(p.x, p.y, finger: 26 / 852); s.point(p.x, p.y); act(h.down(.init(1, p.x * 393, p.y * 852), at: t, under: u)) }
+    func up() { act(h.up(1, at: t, height: 852)); s.pointsNowhere() }
+    func there() -> (x: Double, y: Double)? { s.sees("ThingKind_Blanket").flatMap { (0.04...0.96).contains($0.x) && (0.08...0.96).contains($0.y) && s.under($0.x, $0.y, finger: 26 / 852) == .thing(wool) ? $0 : nil } }
+    run(2); for i in 0..<24 where there() == nil { act([.look(i < 8 ? 20 : -20, 0)]); run(0.35) }; let from = try #require(there()); down(from); run(1.2)
+    #expect(asked.map(\.kind) == [.lifts] && l.seen.things.first { $0.id == wool }?.heldBy == Seen.caretaker)
+    let c = try #require(s.sees(.crown)), b = s.sees(.back) ?? c, over = (x: (b.x + c.x) / 2, y: min(b.y, c.y) - 0.07); go(from, over, 1); run(0.4); up(); run(5)
+    #expect(asked.last?.act == .wrapUp && asked.last?.which == wool && l.seen.beings[0].activity?.action == "Action_WrapUp"); run(5)
+    #expect(asked.last?.kind == .stop && l.seen.beings[0].wrapped.first?.thing == wool, "\(asked.map { "\($0.kind) \($0.act?.rawValue ?? "")" }) \(l.seen.outcomes)"); #expect(s.figure?.wears == wool)
+    run(20); if let p = there() { down(p); let away = (x: p.x < 0.5 ? 0.95 : 0.05, y: 0.68); go(p, away, 1); run(0.5); go(away, (away.x, 0.85), 0.5); run(1.2); #expect(s.figure?.wears == nil && l.seen.beings[0].wrapped.isEmpty && l.seen.things.first { $0.id == wool }?.heldBy == Seen.caretaker); up(); run(4) } else { for r in s.act(.unwrap, now: l.seen.now) { l.ask(r) }; run(4) }
+    #expect(l.seen.beings[0].wrapped.isEmpty && l.seen.things.first { $0.id == wool }?.heldBy == nil && l.seen.beings[0].id == pet); #expect(asked.allSatisfy { l.seen.applied.contains($0.id) || $0.at < l.seen.now - 60 }, "life has taken all of it")
+}
+
+/// Whoever plays walks away by themselves, in every place of Wind country, with somebody who really lives: nobody is moved by it. One is never lost: either it is in the picture, or one stands in a place and can call. Called, it comes, or whoever calls once more goes to it: nobody is ever stuck.
+@Test func oneGoesAndCalls() throws {
+    var came = 0, called = 0, lost = 0, lines: [String] = []
+    for (i, hour) in [1800, 9000, 20000, 40000, 52000, 61000, 70500, 90000, 101000, 130000, 147000, 161000].enumerated() {
+        var l = try begun(); l.live(until: now + Second(hour)); var s = Encounter(World(Place.make("wind")), l.seen), t = 0.0, asked: [Request] = []; s.grow(by: l)
+        func ask(_ r: [Request]) { asked += r; for r in r { l.ask(r) } }
+        func run(_ seconds: Double) { for _ in 0..<Int(seconds * 30) { let was = Int(t); ask(s.asks(now: l.seen.now)); s.step(1 / 30); t += 1 / 30; if Int(t) != was { l.live(until: l.seen.now + 1); s.tell(l.seen); if !s.isApart, !s.walksNow, let f = s.figure, f.out { let q = s.seen(f.head); if q.x < -0.1 || q.x > 1.1 || q.y > 1.1 { lost += 1 } } } } }
+        run(5); let before = l.seen.beings[0].activity?.action ?? "-", places = ["PlaceKind_Tarn", "PlaceKind_Thicket", "PlaceKind_Den", "PlaceKind_Clearing"], to = places[i % 4]; let go = s.act(.goTo(to), now: l.seen.now); if go.isEmpty { lines.append("is in \(to) already"); continue }; ask(go); run(9); #expect(go.allSatisfy { $0.kind == .walks }); let apart = s.isApart; run(20)
+        if s.isApart { called += 1; var after = 0.0, calls = 0; while s.isApart, calls < 3 { ask(s.act(.call(nil), now: l.seen.now)); calls += 1; let from = after; while s.isApart, after - from < 30 { run(1); after += 1 } }; if !s.isApart { came += 1 }; lines.append("to \(to.dropFirst(10)), it did \(before.dropFirst(7)), \(s.isApart ? "didn't come, and does \(l.seen.beings[0].activity?.action.dropFirst(7) ?? "-")" : "came after \(Int(after)) s and \(calls) calls")"); run(60); lines.append("  a minute later \(s.isApart ? "apart" : "together"), \(l.seen.beings[0].activity?.action ?? "-")") } else { lines.append("to \(to): together by itself (apart at first: \(apart))") }
+        #expect(asked.allSatisfy { l.seen.applied.contains($0.id) || $0.at < l.seen.now - 60 })
+    }
+    print("-- one goes and calls: " + lines.joined(separator: "; ") + ". Came \(came) of \(called) times. Out of the picture for \(lost) s"); #expect(lost <= 6 && came == called, "\(came) of \(called), \(lost) s")
+}
+
+/// On the phone's side: called once from another place, by somebody whom it has known for an evening, most come, and one sees that soon. It sets off as it makes up its mind, and nothing begins anew as life counts it as there.
+@Test func calledOnceItComes() throws {
+    var came = 0, all = 0, heard = 0, sets: [Int] = [], there: [Int] = [], lives: [Int] = [], waited: [Int] = []
+    for k in 0..<24 {
+        var l = try begun(); l.live(until: now + 1800 + Second(k) * 4711); if l.seen.beings[0].activity?.action == "Action_Sleep" { continue }
+        var s = Encounter(World(Place.make("wind")), l.seen), t = 0.0; s.grow(by: l)
+        func ask(_ r: [Request]) { for r in r { l.ask(r) } }
+        func run(_ seconds: Double) { for _ in 0..<Int(seconds * 30) { let was = Int(t); ask(s.asks(now: l.seen.now)); s.step(1 / 30); t += 1 / 30; if Int(t) != was { l.live(until: l.seen.now + 1); s.tell(l.seen) } } }
+        func does() -> String { l.seen.beings[0].activity?.action ?? "" }
+        ask(s.act(.touch, now: l.seen.now)); run(60); ask(s.act(.letGo, now: l.seen.now)); run(30)
+        guard let to = s.world.ownPlaces.first(where: { p in var one = s; _ = one.act(.goTo(p), now: l.seen.now); return one.isApart }) else { continue }; ask(s.act(.goTo(to), now: l.seen.now)); run(12); guard s.isApart, does() != "Action_Sleep", does() != "Action_Nap" else { continue }
+        all += 1; let from = s.figure!.at; ask(s.act(.call(nil), now: l.seen.now)); var off: Int?, near: Int?, life: Int?, seen = false
+        for i in 1...40 { run(1); if ["Action_TurnItsHead", "Action_ComeWhenCalled"].contains(does()) { seen = true }; if off == nil, let f = s.figure, hypot(f.at.x - from.x, f.at.z - from.z) > 0.4 { off = i }; if near == nil, !s.isApart { near = i }; if life == nil, l.seen.beings[0].place == to { life = i } }
+        if seen { heard += 1 }; if let off, let near, let life { came += 1; sets.append(off); there.append(near); lives.append(life); waited.append(life - near) }
+    }
+    func middle(_ l: [Int]) -> String { l.isEmpty ? "-" : "\(l.sorted()[l.count / 2]) (\(l.min()!) to \(l.max()!))" }
+    print("-- called once: \(came) of \(all) came, \(heard) show that they have heard; off after \(middle(sets)) s, there after \(middle(there)) s, for life after \(middle(lives)) s, later than one sees by \(middle(waited)) s"); #expect(all >= 10 && came * 3 >= all * 2 && heard * 10 >= all * 9)
+}
+
 /// How long a touch waits for an answer, by the clock. A finger comes at any moment of a second. What was asked for is lived at once if the app lives the second
 /// it is in, and no later one sees another life by it: each request keeps its second.
 @Test func aTouchIsAnsweredAtOnce() throws {

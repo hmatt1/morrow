@@ -3,6 +3,165 @@
 Newest first. Each entry says what changes in the rules (`docs/SIMULATION.md` is the specification, and has all of it), in the data (read from the
 ontology, so nothing to do but read it) and in the code. Where nothing is said of code, none changed. The golden lives are for the newest entry.
 
+## 19. What one touches in the country (January 2)
+
+**No rule has changed,** so there is nothing to do but read the data anew. Needs nothing of 15 to 18. Section 8 says it under "What one touches in the country".
+
+**Data**
+
+| Action of the player's | What happens | There is to notice | How sudden |
+| --- | --- | --- | --- |
+| `Action_TouchSounds` | a stone knocks, reeds rustle, water rings, ice sings | 0.7 | 0.4 |
+| `Action_TouchFalls` | a cone, a leaf, sand, snow, a loose stone | 0.9 | 0.6 |
+| `Action_TouchFlees` | somebody small flies up or runs off | 1 | 0.7 |
+
+- Each has a Place and nobody as its Other, lasts up to three seconds, and is a sign for six. It reaches Bystanders: whoever is where the player stands.
+- Answers: `Action_GoAndSee` (by curiosity), `Action_LookUp` (everybody a little, the wary more, and one that sleeps well in this place also more), `Action_Flinch` (by nerves). All but the last are less for one that is tired. Nobody asleep notices.
+- `State_Wonder` is new: a touch takes a quarter to a third of it, and half of what is missing is back in half an hour. All that it does then goes by that.
+- What `Action_LookUp` did for things laid down by hand is the same to the last bit.
+- What can come to matter to it: that one of the three is a sign for something, when it was praised or played with right after answering it, by kind and by person; going to see, when that was fun; and the place that it sleeps in.
+
+**For the app**
+
+- Ask an `Act` with `participants` { `doer`: the player, `place`: the place the player stands in }, **at the moment one sees or hears the thing answer**, and not as the finger comes down. By what it does, and not by what it is. If it does several, by the last one in the table.
+- **Many taps are one event:** ask for no other within ten seconds after the last tap on anything of the country. The picture answers every tap all the same.
+- Not while the player holds, feeds or plays with somebody, because they would let go; and not for what is in the distance (sky, moon, clouds, the far shore).
+- Nobody there, or nobody awake: asking does no harm.
+- Two answers need a pose: see right below.
+
+**Poses and words** for the six that are new in 15 to 19. Nothing of it is written while one plays (app/WORDS.md, 1). The words are for VoiceOver, after its name, and belong into `doing` in `app/Core/words.json`.
+
+| Action | What one sees | What is said after its name |
+| --- | --- | --- |
+| `Action_GoAlong` | It sets off a step behind them and beside them, trotting, its head turned to them; at their place it stops and looks up at them once. | comes along with you |
+| `Action_ComeAlong` | It gets up, shakes itself once and walks off at their side. As they arrive it stands close to them, low, ears up and turning, and smells at the ground to the left and to the right. | has come along, all this way |
+| `Action_LeanIn` | The spot that was tapped comes toward the finger and stays there; its eyes go half shut. What the body does for somebody trusting now. | leans into your finger |
+| `Action_ShyAway` | That spot goes back from the finger, the rest of it after that, half a step; one glance at the hand, then away. What the body does for somebody wary now. | draws back from your finger |
+| `Action_GoAndSee` | It trots to where that was, stops a body length before it, neck long, sniffs, and looks up to where it went. | goes to see what that was |
+| `Action_Flinch` | All of it jerks up at once, a hand high, ears and tail up, eyes wide; then it stands quite still and looks there. | starts, and listens |
+
+- To lean in and to shrink back the body can do already, as it answers a tap by itself. As long as life hasn't answered it does that as now, by how much it trusts. As soon as life begins one of the two, that one counts, also if the body had begun the other: then it turns round in the middle of it, as anybody does.
+- To start is over in under a second. The rest of its one to three seconds it stands still.
+- To go and see goes to where the finger was. Life doesn't know that place, only the picture does.
+
+**The diary** (only for whoever tells it): two lines each in `texts.json`. What the player touched is never told.
+
+**Golden lives:** the same, but that everybody has a `State_Wonder`.
+
+## 18. Less to remember, and a line that is kept (January 2)
+
+Needs nothing of 15 to 17. **No life changes,** only what is saved of it.
+
+**Receiving**
+
+- Whoever is told of in a friend's history keeps everything else that is in its `Lineage`, so a founder keeps its `ofLine`. (`friends.learn`; A2 of app/Life/FINDINGS.md, and Swift does it already)
+
+**Learning**
+
+- At the end of `remember`, right before `Experiences` is written: from `lateExperiences`, and only from there, goes every one that is Watched, isn't going on in this step (`going_on`), and whose Doer has no `Trace` with that serial as `source`, by the `Traces` as they were when the step began.
+  Whoever has no `Traces`, as a caretaker, has none. What is among the first ones of its event stays there, and if the same one (by its serial) is noticed again it goes on, and is among `lateExperiences` again: one serial is never two records. (`learning.remember`)
+- Why no life changes: watched experiences are only ever asked for in `was_there`, and only for a trace that there is.
+- Eight in one cottage kept 16 of 19 MB of these after a week.
+
+**Golden lives:** the same lives. `Experiences` is smaller wherever two live together, and `ofLine` is there in those with a friend's egg.
+
+## 17. To another country together (January 2)
+
+Needs 15. Section 11 has it under "To another country together", and section 6 under "Deciding again".
+
+**Deciding**
+
+- **Thinking again,** for each caretaker by id, in place of what 15 says of it. `here` is its own place, `there` theirs, and "was here" means that its `Sighting` of them has `lastSecond` now and `seenIn` here. It thinks again if one of these is so (`choosing.something_began`):
+  - there is here, it has a `Sighting` of them, they weren't here, and it isn't the case that what it is doing began at this second. (Somebody it last saw somewhere else is here.)
+  - they were here, and there is a place of another home.
+  - they were here and there is another place, or `Presence` is now; and a way leads from here to there. (As before.)
+- An action with `leavesHome` has as its Other whoever is in a place of another home, and nobody else. It takes the World's `travelSeconds`, and the doer's own way of going makes no difference.
+
+**Resolving**
+
+- Starting, with `leavesHome`: Failed unless doer and Other are in places of two homes, and unless the other home's policy would pass with the doer already in that place. All else as for any action that moves DoerToOther. (`acting.obstacle`, `would_be_let_in`)
+- It reads `HomeKind` and `HomePolicy` now.
+
+**Data:** `Action_ComeAlong`, `Signal_Strangeness` for half an hour after it, as much as the place is new, one influence of that on stress, and a pull each for leaning on somebody and for sniffing at things. The action needs a pose (walking off beside somebody) and words.
+
+**For the app.** To go: `EstablishHome` if that country isn't there yet, and a second later `ComeHere` with a place of it. Who comes along has an intent with `Action_ComeAlong` at that same second, so the app knows at once who walks beside one, and about 20 seconds later they are there. To go back is the same. Things stay where they are, but what one carries in the hand:
+that is a thing `heldBy` the caretaker, and goes with them.
+
+**Golden lives:** any in which a caretaker comes into the place of somebody who had seen them elsewhere can be another.
+
+## 16. A tap is something that happens to it (January 2)
+
+**No rule has changed,** so there is nothing to do but read the data anew. Needs nothing of 15. Section 8 says under "A tap" why each spot is an action of its own: learning goes by action and by person, and answers are learned by sign and by person. So all of it is there already.
+
+**Data**
+
+- Nine actions: `Action_TapNose`, `TapCheek`, `TapCrown`, `TapEar`, `TapBack`, `TapBelly`, `TapTail`, `TapFoot`, `TapHorn`. Each lasts one to two seconds and is a sign for six.
+- `Signal_LightTouch` says that it was tapped at all, `Signal_PleasantTap` and `Signal_UnpleasantTap` how it likes that: the square of a gene, or of 1 - that gene. Pleasant also goes by `State_Patience` and by 1 - `State_Sulking`; unpleasant is at least the square of 1 - patience.
+- `State_Patience` is new: two seconds of touch take 0.13 of it, and half of what is missing is back in six minutes.
+- Two answers of its own, `Action_LeanIn` and `Action_ShyAway`. Anything else it can do can be an answer too, as to a raised hand.
+- A pleasant tap delights it a little, so it comes to like whoever does that. Too many make it sulk. No tap calms or upsets anybody, so nobody is feared or loved for tapping alone.
+- A tap wakes it, but not within the first twenty minutes of its sleep, as with all else that ends that.
+
+| Spot | It likes that the more of |
+| --- | --- |
+| nose | `SweetTooth` |
+| cheek | `Sociability` |
+| top of the head | `QuickLearning` |
+| ear | `CoatGrowth` |
+| back | `MuscleGrowth` |
+| belly | 1 - `StressReactivity` |
+| tail | `Nocturnal` |
+| foot | `Webbing`: in most nobody likes that |
+| horn | `Mutability`: nor that |
+
+**For the app.** A tap is an `Act` with the action of its spot, at most one a second; the body answers all others by itself, as now. What it thinks of a spot before it has been asked: the level at which the action would give `Signal_PleasantTap` less that of `Signal_UnpleasantTap`. Don't ask while it is being held, because a caretaker does one thing
+at a time and would let go of it. The two answers need a pose and words.
+
+**The diary** (only for whoever tells it): `spots` in `texts.json` has the name of each spot, and `{spot}` is that of the sign something answered, or "one spot". A mark with `answers` counts by which spot it does one of these things, as it begins. (`marks.watch`)
+
+**Golden lives:** the same, but that everybody has a `State_Patience`.
+
+## 15. A call carries, and it comes along (January 2)
+
+One can walk to any place of a country by oneself now. Section 8 has all of it under "A call carries", "What there is a sign for" and "Going along". Needs nothing of 14.
+
+**Receiving, `Act`**
+
+- An action with `fromAfar`: if its caretaker is somewhere, and a way leads from there to the place of its Other at this second (as for Going somewhere), they stay where they are, and nothing else is moved. Else they are put there as before. (`receiving.at_hand`)
+
+**Resolving**
+
+- Starting: with `fromAfar` its Other can be in any place that a way leads to from its doer's. (`acting.obstacle`)
+- Going on: with `fromAfar` it makes no difference where its Other is. Thing and Tool still have to be there. (`acting.verdict`)
+- Nothing else: what it emits to its Other reaches them wherever they are, as before, and Bystanders are those in the doer's place.
+
+**Deciding**
+
+- It thinks again when something begins that is done to it, now also when that one is in another place. (`choosing.something_began`)
+- It thinks again when a caretaker walks on: its `Sighting` of them has `lastSecond` now and `seenIn` its own place, they are in another one by now, and a way leads there.
+- **`answers`:** an action that has it is a candidate only with one Other: whoever gave the latest sign it noticed, if that is the sign in `answers` and had this creature as its Other. Latest is by (`startSecond`, serial), as before. Nothing of that is asked again as the intent is settled. (`choosing.asks_it`)
+  It is no candidate either if an occurrence of that action, done by this creature, has a `startSecond` at or after that of the sign: nobody gives the same answer twice. (`choosing.has_answered`)
+- **With `fromAfar`** (now also for a creature, if the action `answers` something) its Other can be anywhere that a way leads to, and that takes 0 seconds: it stays where it is.
+- **On its way:** a creature with an intent still decides nothing, but for one case: at this very second somebody else began something that has `answeredWithinSeconds` and this creature as its Other, or a caretaker has walked on as above or set off for another home (`has_just_left`), and it does nothing with `dullsNoticing`.
+  Then it chooses as ever, and what it chooses replaces the intent. If that is the same action with the same participants, the intent stays as it is. (`choosing.is_asked_now`, and the end of `choose`)
+- In a story, an observation with `sign` asks as if that sign had just been given to it.
+
+**Readings**
+
+- `tie` can be `WalkedOn` (`rules._walked_on`). Nothing toward anybody without a `Relation`, or who is no caretaker. Else 1 if all of this is so, and 0 if not: there is a `Sighting` of them; they are somewhere, and not in its place; now - `lastSecond` is at most the temper's new `walkingOnLastsSeconds`; and it is the Doer
+  of nothing, neither under way nor over, whose `startSecond` is that `lastSecond`. Then `fullAt` and `caredFor` as for any tie.
+
+**Data**
+
+- `Action_Call` is `fromAfar`. `Action_ComeWhenCalled` `answers` it, and no longer asks for `Signal_BeingCalled`, which is over by the time it gets there. Trust pulls it twice as much (4).
+- `Action_TurnItsHead` `answers` the call as well, `fromAfar`, and lasts 1 to 3 s. It pulls more, most of all for one that is tired. So one looks up first and may come then, and whoever doesn't feel like coming shows that it has heard.
+- A path takes 15 s and not 30.
+- `Reading_WalkedOn` and `Action_GoAlong` are new. The action has the reading in its `onlyWhen`, so that is asked as it chooses and as it arrives. It needs a pose (running to somebody will do) and words in the app.
+
+**For the app.** Walking to another place is `ComeHere` with that place. Calling is `Act` as before, and nobody is moved by it.
+
+**Golden lives:** `called-by-the-sea` can be another, and any in which a caretaker walks from place to place.
+
 ## 14. A friend's egg has lain somewhere, too (January 1)
 
 An egg can be opened as it comes, and its colors took two days. So somebody from a friend's egg came out pale, and only later in the colors of their parents.

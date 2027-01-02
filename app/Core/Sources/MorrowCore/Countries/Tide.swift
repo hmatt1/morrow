@@ -31,7 +31,7 @@ struct Tide: Scenery {
     /// A flat rock that stays dry, and one further out.
     static let dry = (x: -2.9, z: -3.1, r: 2.1), off = (x: 3.1, z: -9.0, r: 1.7)
 
-    struct Crab: Sendable { var x, z: Double, home: (x: Double, z: Double), a, up, want, v, t, run, s, claws, far: Double }
+    struct Crab: Sendable { var x, z: Double, home: (x: Double, z: Double), a, up, want, v, t, run, s, claws, far: Double, hides = 0.0 }
     struct Fish: Sendable { var x, z, a, v, s: Double }
     private(set) var level = out, tide = 0.0, film = -0.02, crabs: [Crab] = [], fish: [Fish] = [], rings = Rings()
     private var from = out, to = out, gone = 0.0, time = 1.0, hold = Double.infinity, mirror = -0.05, moon: F4?, birds: Flock, drip = 0.4, shoal = (x: 0.0, z: -9.0, t: 0.0), chance: Chance, crabRows: [F4]?, fishRows: [F4]?
@@ -90,13 +90,14 @@ struct Tide: Scenery {
         film = max(-0.03, level + 0.012, film - dt * 0.0075); if lap.age < 40 { run(dt) }
         // The mirror lies where whoever we look at stands, if that is wet.
         let g = a.land.y(a.at.x, a.at.z); mirror = toward(mirror, max(level, g < film + 0.03 || beyond(lap.wet, a.at.x, a.at.z) > 0 && g < 0.15 ? g : -0.06), 7.7, dt)
+        if var s = slap { s.ago += dt; slap = s.ago > 2.8 ? nil : s }; dipped = min(9, dipped + dt)
         birds.step(a); rings.step(dt); touch(a); crawl(a); swim(a)
     }
     /// Crabs come up when the sand is bare, go about sideways, and are gone before anybody arrives. When somebody is afraid, so are they, all at once.
     private mutating func crawl(_ a: Around) {
         let dt = a.dt, big = a.size
         for i in crabs.indices {
-            var c = crabs[i]; let dx = c.x - a.at.x, dz = c.z - a.at.z, d = (dx * dx + dz * dz).squareRoot(), near = d < 0.55 + big * 0.9 || a.fear > 0.35, dry = a.land.y(c.x, c.z) > level + 0.015 && !lapped(c.x, c.z, a.land)
+            var c = crabs[i]; c.hides = max(0, c.hides - dt); let dx = c.x - a.at.x, dz = c.z - a.at.z, d = (dx * dx + dz * dz).squareRoot(), near = d < 0.55 + big * 0.9 || a.fear > 0.35 || c.hides > 0, dry = a.land.y(c.x, c.z) > level + 0.015 && !lapped(c.x, c.z, a.land)
             c.t -= dt; c.claws += ((d < 1.1 + big * 1.5 && !near ? 1 : 0) - c.claws) * (1 - exp(-dt * 7)); c.want = dry && !near ? 1 : 0
             if !dry || near { c.t = max(c.t, 1.5 + Double(i % 3)) } else if c.t < 0 {
                 c.run = c.run != 0 ? 0 : chance.next() < 0.5 ? -1 : 1; let hx = c.home.x - c.x, hz = c.home.z - c.z
@@ -107,6 +108,45 @@ struct Tide: Scenery {
             let x = c.x + cos(c.a) * c.v * dt, z = c.z - sin(c.a) * c.v * dt; if a.land.y(x, z) > level + 0.02 { c.x = x; c.z = z } else { c.run = 0 }
             c.far += abs(c.v) * dt; crabs[i] = c
         }
+    }
+    /// For a finger: those that are out of the sand, the fish if there is water enough for them, and the birds.
+    func moving(_ a: Around) -> [Moving] {
+        var l = birds.moving; for (i, c) in crabs.enumerated() where c.up > 0.5 { l.append(Moving(at: V3(c.x, a.land.y(c.x, c.z) + c.s, c.z), size: c.s * 3.5, matter: .beast, name: "crab", which: i)) }
+        if level > -0.1 { for (i, f) in fish.enumerated() where level > a.land.y(f.x, f.z) + 0.04 { l.append(Moving(at: V3(f.x, level, f.z), size: f.s * 2, matter: .water, name: "fish", which: i)) } }
+        for i in stride(from: 0, to: kelp.count - 1, by: 2) { let p = V3(Double(kelp[i].x), Double(kelp[i].y), Double(kelp[i].z)); if surface(p.x, p.z) < p.y + 0.03 { l.append(Moving(at: p + V3(0, 0.05, 0), size: 0.5, matter: .leaf, name: "kelp", which: i / 2)) } }
+        l.append(Moving(at: a.eye.at + moonWay() * 300, size: 36, matter: .disc, name: "moon")); return l
+    }
+    /// Kelp that has been slapped over to its other side: where, how long ago, and which way.
+    private var slap: (x: Double, z: Double, ago: Double, way: Double)?
+    private func lying() -> [F4] {
+        guard let s = slap else { return kelp }; var l = kelp; let turn = Float(2.2 * s.way * smooth(0, 0.3, s.ago) * (1 - smooth(1.8, 2.8, s.ago)))
+        for i in stride(from: 0, to: l.count - 1, by: 2) where hypot(Double(l[i].x) - s.x, Double(l[i].z) - s.z) < 0.7 { l[i + 1].x += turn }; return l
+    }
+    /// How long ago the moon was touched. It dips for that, and one wave comes.
+    private var dipped = 9.0
+    private func moonWay() -> V3 { let up = smooth(0, 1, (level - Self.out) / (Self.full - Self.out)), dip = dipped < 1.6 ? sin(.pi * dipped / 1.6) : 0, el = mix(0.058, 0.118, up) - 0.02 * dip, az = -0.06 - 0.02 * up; return V3(sin(az) * cos(el), sin(el), -cos(az) * cos(el)) }
+    private var arch = Seldom(), gives: [Thrown] = []
+    mutating func thrown() -> [Thrown] { defer { gives = [] }; return gives }
+    private static func isArch(_ q: Asked) -> Bool { q.name == "tide_rock" && q.at.z < -17 && q.at.z > -25 && abs(q.at.x - 2.1) < 6.5 }
+    /// How often a crab has been touched: it goes under the sand, and the next time it only gets out of the way.
+    private var touched = 0
+    mutating func marvel(_ q: Asked, _ a: Around) -> Bool {
+        switch q.name {
+        case "flock": birds.startle(); return true
+        case "crab":
+            guard crabs.indices.contains(q.which) else { return false }; touched += 1
+            if touched % 2 == 1 { crabs[q.which].hides = 2.6 } else { let way = chance.next() < 0.5 ? -1.0 : 1; crabs[q.which].v = 3.4 * way; crabs[q.which].run = way; crabs[q.which].t = 0.9 }
+            for i in crabs.indices where i != q.which { crabs[i].claws = 1 }; return false // all the others put their claws up, and sand flies
+        case "fish": // all at once, and away from there
+            for i in fish.indices { let x = fish[i].x - q.at.x, z = fish[i].z - q.at.z; if hypot(x, z) < 1.8 { fish[i].a = atan2(x, z); fish[i].v = 2.6 } }; rings.add(q.at.x, q.at.z, 1.1); return false
+        case "kelp": slap = (q.at.x, q.at.z, 0, chance.next() < 0.5 ? -1 : 1); return false
+        case "moon": // the sea takes one step, up to whoever is there
+            dipped = 0; let z = min(a.at.z + 1.2, 6.5); down(V3(a.at.x, a.land.y(a.at.x, z), z), on: .ground, a); lap.asked = false; return true
+        default: break
+        }
+        // A row of birds leaves the arch, one after the other, and a little of it comes down.
+        guard Self.isArch(q), arch.comes() else { return false }; let way = chance.next() < 0.5 ? -1.0 : 1; birds.startle()
+        gives.append(Thrown(q.at, .stone, (0..<7).map { Answers.Part(.wings, .flies, 1, 0.09, .beast, up: 0.2, wide: 0.08, late: 0.13 * Double($0), side: way) } + [Answers.Part(.chip, .falls, 4, 0.02)])); return true
     }
     /// When the sea is in, so are they: shadows that turn all at once, and part round whoever stands there.
     private mutating func swim(_ a: Around) {
@@ -139,12 +179,12 @@ struct Tide: Scenery {
     func water(_ x: Double, _ z: Double) -> Double? { surface(x, z) }
 
     func tell(_ a: Around, _ c: Country, _ d: inout Setting.Drawn, _ f: inout Frame) {
-        func color(_ n: String) -> F4 { row(c.color(n, a.hour), 1) }; let r = rings.list.map { F4($0) }, p = Self.pools.map { F4(Float($0.x), Float($0.z), Float($0.r), Float($0.y)) }, up = smooth(0, 1, (level - Self.out) / (Self.full - Self.out)), el = mix(0.058, 0.118, up), az = -0.06 - 0.02 * up
+        func color(_ n: String) -> F4 { row(c.color(n, a.hour), 1) }; let r = rings.list.map { F4($0) }, p = Self.pools.map { F4(Float($0.x), Float($0.z), Float($0.r), Float($0.y)) }, low = moonWay()
         d.told = Setting.rows(TideTold(to_mirror: Columns(a.eye.below(mirror).matrix), sea: F4(Float(level), Float(film), comes ? 1 : 0, 0), lap: F4(Float(lap.x), Float(lap.front), Float(lap.wet), Float(lap.much)), pool: (p[0], p[1], p[2], p[3]), dry: F4(Float(Self.dry.x), Float(Self.dry.z), Float(Self.dry.r), 0), off: F4(Float(Self.off.x), Float(Self.off.z), Float(Self.off.r), 0),
-            moon: moon ?? row(V3(sin(az) * cos(el), sin(el), -cos(az) * cos(el)), 0.06), ring: (r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7], r[8], r[9]), film: color("film"), foam: color("foam"), rock: color("rock"), rock2: color("rock2"), shell: color("shell"), shell2: color("shell2"),
+            moon: moon ?? row(low, 0.06), ring: (r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7], r[8], r[9]), film: color("film"), foam: color("foam"), rock: color("rock"), rock2: color("rock2"), shell: color("shell"), shell2: color("shell2"),
             weed: color("weed"), weed2: color("weed2"), cap: color("cap"), luna: color("luna"), luna2: color("luna2"), kelp: color("kelp"), kelp2: color("kelp2"), star: color("star"), star2: color("star2"), fish: color("fish")))
         let up_ = V3(0, 1, 0)
-        d.lists = [kelp, crabRows ?? crabs.flatMap { c in [row(V3(c.x, a.land.y(c.x, c.z) - c.s * 2.2 * (1 - c.up), c.z), c.s), F4(Turn(axis: up_, angle: c.a).v), F4(Float(c.far), Float(clamp(abs(c.v) * 3)), Float(c.claws), 0)] },
+        d.lists = [lying(), crabRows ?? crabs.flatMap { c in [row(V3(c.x, a.land.y(c.x, c.z) - c.s * 2.2 * (1 - c.up), c.z), c.s), F4(Turn(axis: up_, angle: c.a).v), F4(Float(c.far), Float(clamp(abs(c.v) * 3)), Float(c.claws), 0)] },
             fishRows ?? (level > -0.1 ? fish.flatMap { [row(V3($0.x, level + 0.004, $0.z), $0.s), F4(Turn(axis: up_, angle: $0.a).v)] } : []), birds.drawn(c.color("rock2", a.hour))]
     }
 }

@@ -48,12 +48,12 @@ public struct Words: Codable, Sendable {
 
     private static func key(_ w: Word) -> String {
         switch w {
-        case .call: "call"; case .touch: "touch"; case .letGo: "letGo"; case .hand: "hand"; case .praise: "praise"; case .give: "give"; case .back: "back"
+        case .call: "call"; case .touch: "touch"; case .letGo: "letGo"; case .hand: "hand"; case .praise: "praise"; case .give: "give"; case .unwrap: "unwrap"; case .back: "back"
         case .left: "left"; case .right: "right"; case .nearer: "nearer"; case .farther: "farther"; case .country: ""; case .gift(let g): g.rawValue
-        case .knock: "knock"; case .nameIt: "nameIt"; case .days: "days"; case .leave: "leave"
+        case .knock: "knock"; case .nameIt: "nameIt"; case .days: "days"; case .leave: "leave"; case .go: ""
         }
     }
     /// The word on the screen, and what VoiceOver says for it.
-    public func word(_ w: Word, in country: String) -> String { w == .country ? Country.named(country).word.says : words[Self.key(w)] ?? "?" }
-    public func aloud(_ w: Word, in country: String) -> String { if w == .country { return Country.named(country).word.aloud }; let k = Self.key(w); return aloud[k] ?? "Give " + (words[k] ?? "").lowercased() }
+    public func word(_ w: Word, in country: String) -> String { if case .go(let p) = w { return place(p).prefix(1).uppercased() + place(p).dropFirst() }; return w == .country ? Country.named(country).word.says : words[Self.key(w)] ?? "?" }
+    public func aloud(_ w: Word, in country: String) -> String { if case .go(let p) = w { return "Walk there: " + place(p) }; if w == .country { return Country.named(country).word.aloud }; let k = Self.key(w); return aloud[k] ?? "Give " + (words[k] ?? "").lowercased() }
 }

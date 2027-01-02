@@ -286,6 +286,7 @@ class Diary:
             "far": self.called(what["place"]),
             **self.place_names(what["place"]),
         }
+        names["spot"] = self.says["spots"].get(self.signs_given.get(what["serial"], ("", 0))[0]) or "one spot"
         sort = {"Failed": "missed", "Declined": "declined"}.get(what["outcome"], "did")
         if sort == "did" and doer == self.pet and (told := self.as_an_answer(what, names)):
             return told

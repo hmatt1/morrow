@@ -13,17 +13,17 @@ extension Beast {
 
     /// It goes there, smells it, bites, chews with its head up, and one sees every bite go down. Crumbs it picks up one by one.
     mutating func eat(_ c: inout Cue, _ st: inout [Stuff]) {
-        guard let i = thing(c, st) else { graze(&c); return }; let food = st[i].at, o = st[i], m = c.m, few = o.kind == .crumbs, soft = !hasMouth
+        guard let i = thing(c, st) else { graze(&c); return }; if st[i].finger != nil { robbed(&c, st); return }; if c.stage > 1 { st[i].eaten = true }; let food = st[i].at, o = st[i], m = c.m, few = o.kind == .crumbs, soft = !hasMouth, lips = UP * (o.round * 0.9) - way(rig.pos, food) * (o.round * 0.5) + normalize(rig.head - food) * (3 * max(0, Solid.worst(food, o.round * 0.92, tubes).much)) /* its mouth is at its skin, and no face goes into it */
         switch c.stage {
         case -1: c.go(1)
         case 0: c.see = food; c.set([.headUp: 0.3, .raise: 0.7 * m.eager, .tilt: 0.2 * performing.side]); c.jab.x = -0.12 * c.beat(3.2); if c.s > 0.9 / c.k { c.go(1) }
         case 1: c.see = food; c.set([.headUp: -0.1, .raise: 0.4 * m.eager, .wag: 0.5 * m.eager]); if walk(to: food, before: rig.nosing * 0.96, speed: mix(0.6, 1.5, m.eager) * c.k) { c.go(2) }
         case 2: // It smells it first. Who is wary does so for longer.
-            c.down = food + UP * (o.size * 0.5); c.see = food; c.set([.look: 0.3, .raise: 0.3]); c.jab.x = 0.07 * sin(c.s * 24) * smooth(0.3, 0.5, c.s); if c.s > 0.7 + 1.6 * m.wary { c.go(3) }
+            c.down = food + lips; c.see = food; c.set([.look: 0.3, .raise: 0.3]); c.jab.x = 0.07 * sin(c.s * 24) * smooth(0.3, 0.5, c.s); if c.s > 0.7 + 1.6 * m.wary { c.go(3) }
         case 3:
             let T = (few ? 1.15 : 2.5) / c.k, u = c.round(T) / T, low = smooth(0, 0.16, u) * (1 - smooth(few ? 0.34 : 0.26, few ? 0.5 : 0.42, u)), chew = smooth(0.36, 0.46, u) * (1 - smooth(0.78, 0.86, u))
             if c.each(T, 0.22 * T) { let share = T / max(T, min(60, c.p.left ?? 24) - 2); st[i].much = max(0, st[i].much - share * (few ? 1 : 1.05)); performing.happened.append(.bite) }; if c.each(T, 0.84 * T) { performing.happened.append(.swallow) }; if chew > 0.5 && c.each(0.28) { performing.happened.append(.chew) }
-            c.down = low > 0.05 || few ? food + UP * (o.size * (few ? 0.1 : 0.5)) : nil; c.see = food; c.set([.look: 0.3, .headUp: few ? 0 : 0.22 * (1 - low), .crouch: 0.15 + (soft ? 0.6 * low : 0), .tuck: 0.2, .raise: 0.15, .flatten: m.wary * 0.5, .wag: 0.35 * m.eager, .droop: 0.2])
+            c.down = low > 0.05 || few ? (few ? food + UP * (o.size * 0.1) : food + lips) : nil; c.see = food; c.set([.look: 0.3, .headUp: few ? 0 : 0.22 * (1 - low), .crouch: 0.15 + (soft ? 0.6 * low : 0), .tuck: 0.2, .raise: 0.15, .flatten: m.wary * 0.5, .wag: 0.35 * m.eager, .droop: 0.2])
             // It pulls a piece off, and works at it with all of its head.
             let pull = smooth(0.2, 0.25, u) * (1 - smooth(0.27, 0.36, u)); c.thrust -= ahead * (pull * c.S * 0.1); c.jab.x = -0.3 * pull + 0.13 * chew * sin(c.s * 22); c.jab.z = 0.1 * chew * sin(c.s * 11); if soft { c.add(.sway, 0.7 * low) }
             c.open = max(0.75 * smooth(0.06, 0.17, u) * (1 - smooth(0.2, 0.25, u)), chew * (0.12 + 0.18 * max(0, sin(c.s * 22)))); c.shut = 0.35 * chew; if u > 0.74 { c.gulp = (u - 0.74) / 0.26 } else if u < 0.1 && c.s > T { c.gulp = nil }
@@ -48,7 +48,7 @@ extension Beast {
             c.see = ball; c.set([.headUp: 0.05, .raise: 0.55, .wag: 0.6]); c.smile = 0.8; c.open = 0.25; let there = walk(onto: stand, facing: atan2(to.x, to.z), speed: mix(0.9, 1.7, m.eager) * c.k, near: 0.05)
             if there || (gap(front, ball) < r * 1.35 && dot(way(rig.pos, ball), ahead) > 0.7 && (rig.P.long || dot(ahead, to) > 0.4)) { c.go(2) } else if c.ends { c.go(4) }
         case 2: // It misses it now and then, if it is new at this.
-            rig.stop(); let p = c.pulse(0.06, 0.16, 0.2, 0.45); c.see = ball; c.nose = V3(ball.x, ball.y, ball.z); /* somebody long doesn't get behind it and hits it aside with its head */ let aim = rig.P.long ? normalize(ahead * 0.35 + to) : ahead; c.thrust += aim * (p * S * 0.3); if rig.P.long { c.jab.y = 0.8 * p * sign(dot(aim, left)) * (1 - clamp(dot(aim, ahead))) }; c.jab.x = 0.35 * p; c.set([.headUp: -0.1, .crouch: 0.2, .raise: 0.6]); let misses = m.sure < 0.5 && performing.tries % 3 == 1
+            rig.stop(); let p = c.pulse(0.06, 0.16, 0.2, 0.45); c.see = ball; c.nose = ball - way(rig.pos, ball) * (st[i].size * 0.9); /* somebody long doesn't get behind it and hits it aside with its head */ let aim = rig.P.long ? normalize(ahead * 0.35 + to) : ahead; c.thrust += aim * (p * S * 0.3); if rig.P.long { c.jab.y = 0.8 * p * sign(dot(aim, left)) * (1 - clamp(dot(aim, ahead))) }; c.jab.x = 0.35 * p; c.set([.headUp: -0.1, .crouch: 0.2, .raise: 0.6]); let misses = m.sure < 0.5 && performing.tries % 3 == 1
             if c.at(0.13) { performing.tries += 1; if !misses { let v = (1.5 + 1.2 * m.strong) * (S + r) * (both ? 1.25 : 1), turn = (1 - m.skill) * 0.7 * performing.chance.next(-1, 1); st[i].speed = rotate(aim, axis: UP, by: turn) * v + UP * (0.5 * m.strong); performing.happened.append(.thump) } }; if misses { c.add(.pitch, 0.6 * p); c.thrust += ahead * (p * S * 0.15) }
             if c.s > 0.5 { c.go(3) }
         case 3: // It looks after it.
@@ -62,19 +62,15 @@ extension Beast {
     /// Somebody rolls it a ball. It waits, is after it, brings it back, lays it down, and can't wait for the next.
     mutating func fetch(_ c: inout Cue, _ st: inout [Stuff]) {
         guard let i = thing(c, st), let o = c.p.other else { push(&c, &st); return }; let m = c.m, S = c.S, ball = st[i].at, place = way(o.at, performing.home) * (0.5 * S) + o.at; c.smile = 0.9
-        if st[i].finger != nil { // A finger has it, also if that was out of its mouth just now. All eyes, lower and lower in front, it turns along with it; and if that hangs over it, it stretches.
-            if performing.hold?.id == st[i].id { letGo(&st) }; performing.tries = 0; if c.stage != 0 { c.go(0) }; let k = smooth(0.1, 1.4, c.s), high = smooth(0.5, 1.3, (ball.y - rig.pos.y) / max(0.2, rig.P.H + rig.P.headR)) * smooth(2.4 * S + rig.nosing, S + rig.nosing * 0.6, gap(ball, rig.pos)); face(ball); c.see = ball; c.open = 0.35 * k
-            c.set([.pitch: (rig.P.long ? 0 : 0.5 * k * (1 - high) - 0.3 * high), .crouch: 0.3 * k * (1 - high), .reach: 0.3 * k, .tall: 0.6 * high, .headUp: 0.4 + 0.4 * high, .raise: 0.9, .wag: 1, .sway: 0.6 * m.eager * k * c.beat(0.9)]); if high > 0.7, c.each(2.2, 1.4) { leap(0.35 * S * (1 - 0.7 * rig.P.heavy) * mix(0.6, 1.1, m.strong)) }; return
-        }
         switch c.stage {
         case -1, 0: // Ready: low in front, its eyes on the ball and on you. Then it rolls.
             if gap(rig.pos, o.at) < 1.2 * S + rig.nosing { face(ball) } else { face(o.at) }; let k = smooth(0, 0.4, c.s); c.see = c.round(1.6) < 1 ? ball : o.head; c.set([.pitch: 0.5 * k, .crouch: 0.22 * k, .reach: 0.3 * k, .headUp: 0.4, .raise: 0.9, .wag: 1, .sway: 0.5 * m.eager * c.beat(0.7)]); c.open = 0.35
             // Whoever plays throws it themselves, and it only waits, and looks at the ball and at them. But a ball that doesn't lie before them has to be fetched. Where it rolls away again and again, on a bank, that is enough after a few times.
             if !o.player || performing.tries < 4, length(st[i].speed) > 0.5 || gap(ball, rig.pos) > 2.6 * S + rig.nosing || o.player && performing.tries == 0 && gap(ball, o.at) > 1.3 * S + rig.nosing { c.go(1) } else if !o.player && c.s > 1.7 && !c.ends { let from = way(o.at, rig.pos), a = performing.chance.next(-0.7, 0.7); st[i].speed = rotate(from, axis: UP, by: a) * (2.9 * S.squareRoot() * performing.chance.next(0.85, 1.25)) + UP * 0.9; c.go(1) }
         case 1:
-            c.see = ball; c.set([.headUp: 0, .raise: 0.5, .wag: 0.3, .droop: 0.1]); c.open = 0.4; if walk(to: ball, before: rig.nosing * 0.9, speed: mix(1.4, 2.3, m.eager) * c.k) && length(st[i].speed) < 0.7 { c.go(2) }
+            c.see = ball; c.set([.headUp: 0, .raise: 0.5, .wag: 0.3, .droop: 0.1]); c.open = 0.4; if touches(ball, st[i].size) || walk(to: ball + V3(st[i].speed.x, 0, st[i].speed.z) * 0.6 /* where it will be in a moment */, before: rig.nosing * 0.9 + st[i].size * (length(st[i].speed) > 0.1 ? 0 : 0.9), speed: mix(1.4, 2.3, m.eager) * c.k), length(st[i].speed) < 0.7 { c.go(2) }
         case 2: // Got it. The first time it may slip away.
-            let slips = m.sure < 0.5 && performing.tries % 3 == 0; c.down = V3(ball.x, ball.y, ball.z); c.see = ball; c.open = c.s < 0.35 ? 0.7 : 0.3; c.set([.crouch: 0.25, .look: 0.3, .raise: 0.5]); if c.at(0.4) { performing.tries += 1; performing.happened.append(.bite); if slips { st[i].speed = ahead * (0.9 * S) + left * (performing.side * 0.5) } else { take(i, &st) } }; if c.s > 0.6 { c.go(slips ? 1 : 3) }
+            let slips = m.sure < 0.5 && performing.tries % 3 == 0; c.down = ball - way(rig.pos, ball) * (st[i].size * 0.95) + UP * (0.3 * st[i].size) + normalize(rig.head - ball) * (3 * max(0, Solid.worst(ball, st[i].size * 0.95, tubes).much)); c.see = ball; c.open = c.s < 0.35 ? 0.7 : 0.3; c.set([.crouch: 0.25, .look: 0.3, .raise: 0.5]); if c.at(0.4) { performing.tries += 1; performing.happened.append(.bite); if slips { st[i].speed = ahead * (0.9 * S) + left * (performing.side * 0.5) } else { take(i, &st) } }; if c.s > 0.6 { c.go(slips ? 1 : 3) }
         case 3: c.see = o.head; c.open = 0.35; c.set([.headUp: 0.55, .tall: 0.2, .raise: 0.7, .wag: 0.9]); if walk(to: place, before: rig.nosing * 0.95, speed: mix(1, 1.6, m.eager) * c.k) { c.go(4) }
         default: c.down = c.s < 0.8 ? rig.pos + ahead * rig.nosing : nil; c.see = o.head; c.open = 0.5; c.set([.raise: 0.7, .wag: 1, .headUp: 0.3]); if c.at(0.45) { letGo(&st) }; if c.s > 0.9 { back(c.dt * S * 0.5) }; if c.s > 1.4 { c.go(0) }
         }

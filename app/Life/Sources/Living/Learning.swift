@@ -346,13 +346,18 @@ final class Learning {
     /// Keeps what each action and happening did to it, or to somebody it watched (section 9, Experience).
     private func remember() {
         me.late.drop(before: Double(end) - rules.world.experiencesKept * Double(hour))
-        for one in goingOn() {
+        let on = goingOn()
+        for one in on {
             let lived = one.roles.doer == me.id || world.isWith(one.roles, me.id) || world.underWay.contains { $0.happening == one.event }
+            // It may have looked away for a while: then it goes on with what it has kept of it.
+            if me.late[one.serial] == nil, let first = me.first.first(where: { $0.event == one.event && $0.serial == one.serial }) { me.late.takeUp(first) }
             let experience = me.late[one.serial] ?? beginExperience(one, lived)
             experience.lasted = end - experience.start
             if lived { for push in me.effects where push.source == one.serial { addUp(experience, push, nobody) } } else { for c in others { for push in c.effects where push.source == one.serial { addUp(experience, push, c.id) } } }
         }
         for done in ended { if let standings = done.standings, !standings.isEmpty, let one = me.late[done.serial] { one.standings = standings } }
+        // What was only watched can still teach it something while whoever did it has a trace of it. After that nobody asks for it.
+        me.late.dropWatched { one in !on.contains { $0.serial == one.serial } && !(world.creature(one.roles.doer)?.traces.contains { $0.source == one.serial } ?? false) }
     }
 
     private struct Event { var serial: EntityID, event: Def, roles: Roles, began: Int, place: EntityID }

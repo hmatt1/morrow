@@ -32,6 +32,7 @@ filterwarnings = ["ignore:ConjunctiveGraph is deprecated"]
 
 [tool.ruff]
 line-length = 140
+extend-exclude = ["tools/sounds"] # as its maker has written it
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]

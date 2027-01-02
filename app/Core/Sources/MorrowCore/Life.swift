@@ -203,7 +203,8 @@ public struct Request: Codable, Sendable, Equatable, Identifiable {
     /// SIMULATION.md). Nobody can die of what nobody has seen, so this has to be true.
     /// finds: whoever has nobody any more looks for another egg. In which country it lies is drawn, and nobody can ask for one.
     /// lifts, lays, gives: a thing is moved by hand, whatever it is and wherever it was. What is taken off somebody warms them no more.
-    public enum Kind: String, Codable, Sendable { case act, stop, name, comes, goes, saw, finds, lifts, lays, gives }
+    /// walks: whoever plays has gone to another place of the country by themselves (ComeHere). Nobody else is moved by it.
+    public enum Kind: String, Codable, Sendable { case act, stop, name, comes, goes, saw, finds, lifts, lays, gives, walks }
     public let id: Ticket, at: Second, kind: Kind
     /// What is done or stopped. Nil if it gets a name.
     public let act: Act?
@@ -235,6 +236,8 @@ public struct Request: Codable, Sendable, Equatable, Identifiable {
     public static func lays(_ thing: EntityID, in place: String? = nil, at: Second, spot: Spot? = nil) -> Request { moved(.lays, thing, nil, place, at, spot) }
     /// Into somebody's arms. That is only holding: a blanket warms them little that way, and nobody eats because of it. For that there are `wrapUp` and `feed`.
     public static func gives(_ thing: EntityID, to other: EntityID, at: Second, spot: Spot? = nil) -> Request { moved(.gives, thing, other, nil, at, spot) }
+    /// place: the kind of place where they are from now on, in the country they are in.
+    public static func walks(to place: String, at: Second, spot: Spot? = nil) -> Request { Request(id: Ticket(), at: at, kind: .walks, act: nil, other: nil, thing: nil, which: nil, howWell: nil, name: nil, spot: spot, illness: nil, since: nil, place: place) }
     private static func moved(_ k: Kind, _ thing: EntityID, _ other: EntityID?, _ place: String?, _ at: Second, _ spot: Spot?) -> Request {
         Request(id: Ticket(), at: at, kind: k, act: nil, other: other, thing: nil, which: thing, howWell: nil, name: nil, spot: spot, illness: nil, since: nil, place: place)
     }

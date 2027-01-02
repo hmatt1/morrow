@@ -73,7 +73,7 @@ struct Rain: Scenery {
         var reach: Double { size * 0.72 }
         var turn: Turn { Turn(axis: V3(0, 1, 0), angle: yaw) * Turn(axis: V3(1, 0, 0), angle: 0.1 + nod * 0.42) * Turn(axis: V3(0, 0, 1), angle: tilt) }
     }
-    struct Frog: Sendable { var x, z: Double, home: (x: Double, z: Double), a: Double, from: (x: Double, z: Double), to: (x: Double, z: Double), t = 1.0, wait, s: Double, puff = 0.0, f: Double, down = 0.0, dived = false }
+    struct Frog: Sendable { var x, z: Double, home: (x: Double, z: Double), a: Double, from: (x: Double, z: Double), to: (x: Double, z: Double), t = 1.0, wait, s: Double, puff = 0.0, f: Double, down = 0.0, dived = false, told = 0.0, calls = 0.0 }
     private struct Drop: Sendable { var p = V3(0, -99, 0), v = V3.zero, on = false, s = 0.02 }
 
     private(set) var leaves: [Leaf], frogs: [Frog] = [], rings = Rings(), hard = 0.0, plane = 0.0
@@ -113,6 +113,7 @@ struct Rain: Scenery {
         fear += (smooth(0.3, 0.7, a.fear) - fear) * e; low += ((a.low > 0.45 || (a.cradle?.held ?? 0) > 0.5 ? 1 : 0) - low) * e; glad += ((a.fear > 0.3 ? 0 : max(a.glad, a.doing == "Action_Hop" ? 1 : 0)) - glad) * e
         let y = Steps.water(a.at.x, a.at.z); plane = abs(plane - y) < 0.02 ? y : toward(plane, y, 9, dt)
         storm = abs((thunder ? 1 : 0) - storm) < 0.002 ? (thunder ? 1 : 0) : toward(storm, thunder ? 1 : 0, 0.5, dt); after += dt; if storm > 0.55 { strike -= dt; if strike < 0 { after = 0; claps += 1; strike = chance.next(7, 13) } } else { strike = max(strike, 2) }
+        if var b = bows { b.ago += dt; bows = b.ago > 2.4 ? nil : b }
         nod(a); hop(a); fall(a); motes.step(a); rings.step(dt); touch(a)
     }
     /// A leaf that a finger meets: what lies on the plane of it and within its rim. The hill may be before it.
@@ -123,7 +124,8 @@ struct Rain: Scenery {
     }
     /// It tips, and lets all its water go over whoever is under it. There is always some: if it hasn't rained, it is dew.
     mutating func down(_ p: V3, on: Beneath, _ a: Around) {
-        guard on == .wall, let i = leaves.indices.min(by: { length(leaves[$0].middle - p) / leaves[$0].size < length(leaves[$1].middle - p) / leaves[$1].size }) else { return }
+        if on != .wall { let near = rice.map { V3(Double($0.x), Double($0.y), Double($0.z)) }.min { length($0 - p) < length($1 - p) }; if let r = near, length(r - p) < 0.45 { bows = (r, 0) }; return }
+        guard let i = leaves.indices.min(by: { length(leaves[$0].middle - p) / leaves[$0].size < length(leaves[$1].middle - p) / leaves[$1].size }) else { return }
         leaves[i].pour = 0.55 + 0.6 * leaves[i].full; leaves[i].full = 0; leaves[i].v += 6.5; leaves[i].tipped = true; let q = leaves[i].middle; if hypot(q.x - a.at.x, q.z - a.at.z) < leaves[i].reach + a.size * 0.4, a.at.y < q.y { doused = 2.4 }
     }
     /// A leaf dips, and lets a few drops go.
@@ -157,7 +159,8 @@ struct Rain: Scenery {
         let dt = a.dt, p = a.at, big = a.size
         func to(_ f: inout Frog, _ x: Double, _ z: Double) { f.from = (f.x, f.z); f.to = (x, z); f.a = atan2(x - f.x, z - f.z); f.t = 0 }
         for i in frogs.indices {
-            var f = frogs[i]; let n = Double(i), dx = f.x - p.x, dz = f.z - p.z, d = (dx * dx + dz * dz).squareRoot(); f.wait -= dt; f.down += ((fear > 0.35 + n * 0.06 ? 1 : 0) - f.down) * (1 - exp(-dt * 7)); if fear > 0.4 + n * 0.06, !f.dived { f.dived = true; rings.add(f.x, f.z, 0.9) } else if fear < 0.2 { f.dived = false }
+            var f = frogs[i]; let n = Double(i), dx = f.x - p.x, dz = f.z - p.z, d = (dx * dx + dz * dz).squareRoot(); f.wait -= dt; let was = f.told; f.told = max(0, f.told - dt); f.calls = max(0, f.calls - dt); if was > 1.9, f.told <= 1.9, f.t >= 1 { to(&f, f.x + sin(f.a) * 0.9, f.z + cos(f.a) * 0.9); f.wait = 4 }
+            let under = fear > 0.35 + n * 0.06 || f.told > 0 && f.told < 1.45; f.down += ((under ? 1 : 0) - f.down) * (1 - exp(-dt * 7)); if fear > 0.4 + n * 0.06, !f.dived { f.dived = true; rings.add(f.x, f.z, 0.9) } else if fear < 0.2 { f.dived = false }
             if f.t >= 1, i == 0, low > 0.5, fear < 0.2 { // one keeps it company
                 let s = a.us + 0.95, r = 0.42 + big * 0.62, tx = p.x + sin(s) * r, tz = p.z + cos(s) * r, q = ((tx - f.x) * (tx - f.x) + (tz - f.z) * (tz - f.z)).squareRoot()
                 if q > 0.25, f.wait < 20 { let k = min(1, 0.7 / q); to(&f, f.x + (tx - f.x) * k, f.z + (tz - f.z) * k) } else { let w = atan2(p.x - f.x, p.z - f.z) - f.a; f.a += atan2(sin(w), cos(w)) * min(1, dt * 3); f.wait = 3 }
@@ -168,8 +171,34 @@ struct Rain: Scenery {
                 f.wait = chance.next(4, 12); let hx = f.home.x - f.x, hz = f.home.z - f.z, hd = (hx * hx + hz * hz).squareRoot(), ax = f.home.x - p.x, az = f.home.z - p.z
                 if hd > 0.2, (ax * ax + az * az).squareRoot() > 0.7 + big { let s = min(1, 0.8 / hd); to(&f, f.x + hx * s, f.z + hz * s); f.wait = s < 1 ? 0.7 : 6 } else if chance.next() < 0.5 { f.a += chance.next(-0.9, 0.9) }
             }
-            let sing = hard > 0.5 ? max(0, sin(a.t * 5 + f.f)) * (sin(a.t * 0.7 + f.f * 2) > -0.2 ? 1 : 0) : 0; f.puff += (sing - f.puff) * (1 - exp(-dt * 12)); frogs[i] = f
+            let asked = f.told > 1.9 || f.calls > 0 && f.calls < 0.5, rains = hard > 0.5 ? max(0, sin(a.t * 5 + f.f)) * (sin(a.t * 0.7 + f.f * 2) > -0.2 ? 1 : 0) : 0, sing = asked ? 1.0 : rains; f.puff += (sing - f.puff) * (1 - exp(-dt * 12)); frogs[i] = f
         }
+    }
+    /// For a finger: the frogs that aren't under water, and at night the moon, which stands where Rain.metal draws it.
+    func moving(_ a: Around) -> [Moving] {
+        let moon = a.hour > 0.7 ? [Moving(at: a.eye.at + normalize(V3(-0.08, 0.1, -1)) * 300, size: 38, matter: .disc, name: "moon")] : []; return sitting(a) + moon
+    }
+    private func sitting(_ a: Around) -> [Moving] { frogs.indices.filter { frogs[$0].down < 0.5 }.map { i in let f = frogs[i], y = max(a.land.y(f.x, f.z), Steps.water(f.x, f.z) - 0.02) + sin(.pi * f.t) * 0.34; return Moving(at: V3(f.x, y + 0.06, f.z), size: 0.16, matter: .beast, name: "frog", which: i) } }
+    /// How often one has been touched. It says one thing, and is gone under the water. The next time it stays, and the others say it after it, the nearest first.
+    private var touched = 0
+    mutating func marvel(_ q: Asked, _ a: Around) -> Bool {
+        switch q.name {
+        case "frog": guard frogs.indices.contains(q.which) else { return false }; touched += 1; if touched % 2 == 1 { frogs[q.which].told = 2.3 } else { allSay(from: q.at) }; return true
+        case "moon": allSay(from: a.at); return true // they have been waiting for somebody to mention it
+        case "leaf_heap": // water runs from leaf to leaf, and drips from the last one
+            guard heap.comes() else { return false }; gives.append(Thrown(q.at, .leaf, [Answers.Part(.chip, .falls, 5, 0.016, .water, up: 0.25), Answers.Part(.chip, .falls, 4, 0.015, .water, late: 0.3), Answers.Part(.chip, .falls, 3, 0.014, .water, up: -0.25, late: 0.6), Answers.Part(.wings, .flies, 1, 0.08, .beast, late: 0.35)])); return true
+        default: return false
+        }
+    }
+    /// One after the other, the nearest first.
+    private mutating func allSay(from p: V3) { let f = frogs; func off(_ i: Int) -> Double { hypot(f[i].x - p.x, f[i].z - p.z) }; for (k, i) in f.indices.sorted(by: { off($0) < off($1) }).enumerated() { frogs[i].calls = 0.5 + 0.24 * Double(k) } }
+    private var heap = Seldom(), gives: [Thrown] = []
+    mutating func thrown() -> [Thrown] { defer { gives = [] }; return gives }
+    /// Where a finger came down among the rice, and how long ago: from there that row bows, one plant after the other.
+    private var bows: (at: V3, ago: Double)?
+    private func standing() -> [F4] {
+        guard let b = bows else { return rice }; var l = rice
+        for i in l.indices where abs(Double(l[i].y) - b.at.y) < 0.02 { let far = hypot(Double(l[i].x) - b.at.x, Double(l[i].z) - b.at.z), t = b.ago - far * 0.16; if far < 7, t > 0, t < 1.1 { l[i].w *= Float(1 - 0.45 * sin(.pi * t / 1.1)) } }; return l
     }
     private var steps = 0.4
     private mutating func touch(_ a: Around) {
@@ -205,7 +234,7 @@ struct Rain: Scenery {
         }
         // Drops that jump up where they land on somebody.
         var on: [F4] = []; if still == nil, falls && !dry(a.back) || doused > 1.2 { for i in 0..<7 { let n = Double(i), T = a.t * (2.3 + n * 0.11) + n * 1.7, k = T.rounded(.down), q = V3((hash(n, k) - 0.5) * 0.2 * a.size, 0, (hash(k, n + 9) - 0.5) * 0.34 * a.size), s = sin(a.heading), o = cos(a.heading); on.append(row(a.back + V3(q.x * o + q.z * s, 0.005, q.z * o - q.x * s), (T - k) * max(hard, doused > 1.2 ? 1 : 0) + 1)) } }
-        d.lists = [still?["leaves"] ?? leaves.flatMap { [row($0.top, $0.size), F4($0.turn.v), F4(Float($0.nod), 0, 0, 0)] }, rice, falls ? lines : [], falls ? splashes : [], on, sits, still?["drops"] ?? drops.filter(\.on).flatMap { [row($0.p, $0.s), F4(Float($0.s * (1 + min(1.6, abs($0.v.y) * 0.3))), 0, 0, 0)] }, motes.drawn(c.color("flash", a.hour), a.eye.at)]
+        d.lists = [still?["leaves"] ?? leaves.flatMap { [row($0.top, $0.size), F4($0.turn.v), F4(Float($0.nod), 0, 0, 0)] }, standing(), falls ? lines : [], falls ? splashes : [], on, sits, still?["drops"] ?? drops.filter(\.on).flatMap { [row($0.p, $0.s), F4(Float($0.s * (1 + min(1.6, abs($0.v.y) * 0.3))), 0, 0, 0)] }, motes.drawn(c.color("flash", a.hour), a.eye.at)]
     }
 }
 

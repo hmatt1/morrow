@@ -601,6 +601,46 @@
       "scaledBy": [{ "expects": "life:Dimension_Fun", "about": "Doer", "side": "Good" }]
     },
     {
+      "@id": "life:Influence_WorldStirsOnWonder", "@type": "InfluenceDefinition",
+      "summary": "What happens often is soon nothing new.",
+      "cause": "life:Signal_WorldStirs", "effect": "life:State_Wonder", "strength": -7, "strengthPer": "life:Timescale_Minute",
+      "responseCurve": "Linear"
+    },
+    {
+      "@id": "life:Influence_SuddenNoiseOnStress", "@type": "InfluenceDefinition",
+      "summary": "A sudden noise upsets whoever is easily upset a very little, and less each time. Nobody is blamed for it.",
+      "cause": "life:Signal_SuddenNoise", "effect": "life:State_Stress", "strength": 0.2, "strengthPer": "life:Timescale_Minute",
+      "responseCurve": "Linear",
+      "scaledBy": [{ "quantity": "life:Gene_StressReactivity" }, { "quantity": "life:State_Wonder" }]
+    },
+    {
+      "@id": "life:Influence_StrangenessOnStress", "@type": "InfluenceDefinition",
+      "summary": "A strange country unsettles whoever is easily upset, until it has looked round.",
+      "cause": "life:Signal_Strangeness", "effect": "life:State_Stress", "strength": 0.25, "strengthPer": "life:Timescale_Hour",
+      "responseCurve": "Linear",
+      "scaledBy": [{ "quantity": "life:Gene_StressReactivity" }]
+    },
+    {
+      "@id": "life:Influence_PleasantTapOnDelight", "@type": "InfluenceDefinition",
+      "summary": "A tap in the right spot is nice, unless it is by a hand that it has learned to fear.",
+      "cause": "life:Signal_PleasantTap", "effect": "life:State_Delight", "strength": 2.4, "strengthPer": "life:Timescale_Minute",
+      "responseCurve": "Linear",
+      "scaledBy": [{ "expects": "life:Dimension_Comforting", "about": "Doer", "side": "Bad", "inverted": true }]
+    },
+    {
+      "@id": "life:Influence_LightTouchOnPatience", "@type": "InfluenceDefinition",
+      "summary": "Each tap wears some of its patience away. After a dozen in a row there is hardly any left.",
+      "cause": "life:Signal_LightTouch", "effect": "life:State_Patience", "strength": -4, "strengthPer": "life:Timescale_Minute",
+      "responseCurve": "Linear"
+    },
+    {
+      "@id": "life:Influence_UnpleasantTapOnSulking", "@type": "InfluenceDefinition",
+      "summary": "Whoever goes on tapping when it has had enough has somebody who sulks. It is afraid of nobody for that.",
+      "cause": "life:Signal_UnpleasantTap", "effect": "life:State_Sulking", "strength": 0.6, "strengthPer": "life:Timescale_Minute",
+      "responseCurve": "Linear",
+      "scaledBy": [{ "quantity": "life:State_Patience", "inverted": true }]
+    },
+    {
       "@id": "life:Influence_TouchOnDelight", "@type": "InfluenceDefinition",
       "summary": "Being held is nice, also for somebody whom nothing upsets. So a contented creature comes to like whoever holds it.",
       "cause": "life:Signal_GentleTouch", "effect": "life:State_Delight", "strength": 0.06, "strengthPer": "life:Timescale_Minute",

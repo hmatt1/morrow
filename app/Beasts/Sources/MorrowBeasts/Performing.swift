@@ -101,12 +101,12 @@ struct Performing: Sendable {
     var due = 0.0, since = 99.0, turnOf = 0, comes = false, sulks = 0.0
     /// What it is about while nothing happens, and when it speaks again.
     var being = Being(), talk = Talk()
-    /// A hand that is on it, or has been.
-    var hands = Hands()
+    /// A hand that is on it, or has been. And a thing that is in one.
+    var hands = Hands(), held = Attention()
     /// How far somebody long is asked to have coiled up by now. All of it has to get there.
     var coiled = 0.0
     /// Nothing of it is left to be seen.
-    var over: Bool { action == nil && hands.over && lift == 0 && flip == 0 && hoop == 0 && hold == nil && cape == nil && pressed == 0 && on == nil && knees < 0.01 && paws.isEmpty && length(jab) + length(thrust) + length(gives) < 1e-3 }
+    var over: Bool { action == nil && hands.over && held.over && lift == 0 && flip == 0 && hoop == 0 && hold == nil && cape == nil && pressed == 0 && on == nil && knees < 0.01 && paws.isEmpty && length(jab) + length(thrust) + length(gives) < 1e-3 }
 }
 
 /// One moment of a play: what it has to go by, and what it asks for.
@@ -155,7 +155,7 @@ extension Beast {
     static let being = "Being"
     /// Who it lies on and what runs into it: x, y, z and how large, for everything that is soft or rolls.
     public var balls: [SIMD4<Double>] {
-        let P = rig.P, s = shell; var l: [SIMD4<Double>] = (0..<P.N).filter { !P.long || $0 % 2 == 0 }.map { SIMD4(rig.spine[$0], max(P.r[$0], P.R * 0.3) * rig.thin[$0] * 1.12 + P.S * 0.03 + s) } + [SIMD4(rig.head, P.headR * 1.08)]
+        let P = rig.P, s = shell; var l: [SIMD4<Double>] = (0..<P.N).filter { !P.long || $0 % 2 == 0 }.map { SIMD4(rig.spine[$0], max(P.r[$0], P.R * 0.3) * rig.thin[$0] * 1.12 + P.S * 0.03 + s) } + [SIMD4(rig.head, P.headR * 1.14), SIMD4(lerp(rig.head, front, 0.65), P.headR * 0.62)] // its eyes and its nose stand out of its face
         // And its legs, if they are few enough to be in the way.
         if rig.legs.count < 7 { for g in rig.legs { let h = rig.hip(g), r = g.limb.map { P.pool[$0].rad } ?? P.legs.first!.rad; for t in [0.45, 0.72, 1.0] { let q: V3 = lerp(h, g.w + UP * (r * 0.6), t); l.append(SIMD4(q.x, q.y, q.z, r * 1.15 + 0.01 * P.S)) } } }; return l
     }
@@ -178,13 +178,15 @@ extension Beast {
     /// A step for somebody who does something with things. `stuff`: all there are, and who holds one moves it.
     public mutating func step(_ dt: Double, _ t: Double, _ now: Now, _ ground: Ground, _ stuff: inout [Stuff]) {
         laidOver(&stuff); let idles = now.performance == nil && now.doing == nil && now.you != nil && now.temper != nil
-        if now.performance == nil && !idles && !performing.settling && now.palm == nil { rig.pos.y = 0; let (asked, mood) = ask(dt, t, now, ground); rig.step(dt, t, asked, ground); show(dt, t, now, asked.signs, mood, ground); return }
+        if now.performance == nil && !idles && !performing.settling && now.palm == nil && !stuff.contains(where: { $0.finger != nil }) { rig.pos.y = 0; let (asked, mood) = ask(dt, t, now, ground); rig.step(dt, t, asked, ground); show(dt, t, now, asked.signs, mood, ground); return }
         // While it acts its place has the height of the ground there, for all that is said from there.
         rig.pos.y = ground.y(rig.pos.x, rig.pos.z); let S = rig.P.S; begin(idles ? Performance(Beast.being) : now.performance); performing.s += dt; performing.total += dt
         let p = now.performance ?? Performance("", manner: Manner()), m = p.manner, k = mix(0.72, 1.3, m.eager) * (1 - 0.35 * m.tired) * (1 - 0.3 * m.hurt), left = p.left ?? 1e9
         var c = Cue(p: p, m: m, dt: dt, t: t, S: S, ground: ground, k: k, s: performing.s, stage: performing.stage, ends: left < 2.5); if !p.itself { c.brave = 0.35 }
-        let sheds = throwsOff(dt, now, idles)
-        performing.sulks = now.feel[.sulking]; let under = standing(dt, stuff, ground); rig.pos.y = under.y(rig.pos.x, rig.pos.z); if sheds { performing.s -= dt; performing.total -= dt; shakeOff(&c) } else if now.performance != nil { play(&c, &stuff, under); clasp(&c, stuff) } else { if performing.hold != nil { letGo(&stuff) }; if idles && !performing.hands.moves { beThere(&c, now.temper!, now.you!, now.feel, stays: now.stays || now.beside.contains { inReach($0) }, blocks: now.blocks) } }
+        let sheds = throwsOff(dt, now, idles); notice(now, stuff, dt); let waits = self.waits(now)
+        for i in stuff.indices { if let p = stuff[i].bumped { stuff[i].bumped = nil; if solid.contains(where: { length(p - V3($0.x, $0.y, $0.z)) < $0.w * 1.25 + 0.1 * S }) { tapped(at: p) } } }
+        performing.sulks = now.feel[.sulking]; let under = standing(dt, stuff, ground); rig.pos.y = under.y(rig.pos.x, rig.pos.z); if sheds { performing.s -= dt; performing.total -= dt; shakeOff(&c) } else if waits { /* a finger has what it plays with: the game begins anew when that lets go */ performing.stage = 0; performing.s = 0; performing.tries = 0 } else if now.performance != nil { play(&c, &stuff, under); clasp(&c, stuff) } else { if performing.hold != nil, performing.held.pulls < 0 { letGo(&stuff) }; if idles && !performing.hands.moves && !performing.held.busy { beThere(&c, now.temper!, now.you!, now.feel, stays: now.stays || now.beside.contains { inReach($0) }, blocks: now.blocks) } }
+        let attends = !sheds && (!performing.held.over || performing.cape.map { $0.laid && $0.worn < 4 } == true); if attends { performing.settling = true; attend(&c, now, &stuff, free: (now.performance == nil || waits) && performing.hands.sulks < 0 && now.palm == nil) }
         let handled = !sheds && (now.palm != nil || !performing.hands.over); if handled { performing.settling = true; answer(&c, now, free: now.performance == nil && !performing.hands.sent) }
         if now.performance != nil || idles, !sheds { talk(c, now, idles: idles) }; air(dt, S, &c); if let n = c.next { performing.stage = n; performing.s = 0; performing.since = 99; performing.target = nil }
 
@@ -200,7 +202,7 @@ extension Beast {
             q.tremble = max(q.tremble, 0.7 * fear, 0.5 * w(.stress), 1.6 * w(.shivering), c.tremble); q.slow = max(q.slow, 0.6); let grave = max(was[.listless], 0.7 * was[.queasy]) * (1 - brave); q.pose = c.lay(over: q.pose, 1 - 0.8 * grave)
             q.breath *= 1 + c.deep; q.breath += c.pant * (0.5 - 0.5 * cos(t * 2 * .pi * 2.6)) * 2.2; mood.open = max(c.open ?? mood.open, c.pant * (0.35 + 0.2 * sin(t * 2 * .pi * 2.6))); mood.shut = c.shut ?? mood.shut; mood.smile = c.smile ?? mood.smile; mood.looking = c.see != nil || mood.looking
             if fear > 0.3 || was[.stress] > 0.6 { mood.worry = max(mood.worry, 0.7) }; mood.worry = max(mood.worry, c.worry)
-        } else if idles || sheds || handled {
+        } else if idles || sheds || handled || attends {
             q.pose = c.lay(over: q.pose, 1); q.breath *= 1 + c.deep; mood.open = max(mood.open, c.open ?? 0); mood.shut = max(mood.shut, c.shut ?? 0); if c.smile ?? 0 != 0 { mood.smile = mix(mood.smile, c.smile!, 0.8) }; mood.worry = max(mood.worry, c.worry); mood.looking = c.see != nil || mood.looking
         }
         // Who smiles with half shut eyes smiles with them: the lower lid comes up, or it would look sly. And who is cold isn't angry.
@@ -345,12 +347,14 @@ extension Beast {
         let t = performing.cape?.off ?? 0, k = smooth(0.1, 0.25, t) * (1 - smooth(0.95, 1.2, t)); if now0 { rig.stop() }; c.set([.sway: (rig.P.long ? 0.9 : 2.3) * k, .crouch: 0.14, .headUp: 0.25, .spread: 0.4 * k, .pitch: 0, .arch: 0, .curl: 0, .roll: 0.1 * sin(t * 22) * k, .flatten: 0.5 * k, .raise: 0.3]); c.jab.y = 0.3 * sin(t * 26) * k; c.shut = 0.75 * k; c.brave = 0.7
     }
     private var now0: Bool { rig.goal != nil && performing.target != nil }
-    /// A finger has let go of a cloth, and that is over it: then it has it on.
+    /// That is above it, or nearly, be it its back, its neck or its head: so a hand means to lay it over them.
+    func isUnder(_ q: V3) -> Bool { let b = solid, much = 0.35 * (highest - rig.pos.y); return b.contains { hypot(q.x - $0.x, q.z - $0.z) < $0.w * 1.3 + much && q.y > $0.y + $0.w * 0.4 } }
+    /// A finger has let go of a cloth, and that is over it: then it has it on. So much of it is over its body, or the finger was.
     private mutating func laidOver(_ stuff: inout [Stuff]) {
         for i in stuff.indices where stuff[i].cloth?.dropped == true {
-            let c = stuff[i].cloth!; guard !c.isWorn, performing.cape == nil, performing.hold?.id != stuff[i].id else { stuff[i].cloth!.dropped = false; continue }
-            // So much of it is over its trunk, and above that.
-            let P = rig.P, over = c.p.filter { q in (0..<P.NT).contains { let s = lerp(rig.spine[$0], rig.spine[$0 + 1], 0.5); return hypot(q.x - s.x, q.z - s.z) < P.r[$0] * 1.15 && q.y > s.y + P.r[$0] * 0.3 } }.count; if over * 9 < c.p.count || rig.P.S <= 0 { continue }; stuff[i].cloth!.dropped = false; drape(i, &stuff); performing.cape!.laid = true; performing.cape!.on = 0.3; performing.settling = true
+            let c = stuff[i].cloth!, above = c.from.map(isUnder) == true; guard !c.isWorn, performing.cape == nil, above || performing.hold?.id != stuff[i].id /* an end of it in its mouth doesn't count against a hand above them */ else { stuff[i].cloth!.dropped = false; continue }
+            let body = solid, over = c.p.filter { q in body.contains { hypot(q.x - $0.x, q.z - $0.z) < $0.w * 1.1 && q.y > $0.y } }.count; if !above && over * 9 < c.p.count || rig.P.S <= 0 { continue }
+            stuff[i].cloth!.dropped = false; drape(i, &stuff); performing.cape!.laid = true; performing.cape!.on = 0.3; performing.settling = true
         }
     }
     /// Lays the blanket over it as it stands now, or lets it slide down.
@@ -361,7 +365,7 @@ extension Beast {
                 // With every shake a little farther, and then all of it.
                 let x = clamp(u / T), all = 2 * k.half + rig.P.H + 1.2 * rig.P.R; k.slid = all * (k.pulled ? x * x * (3 - 2 * x) : 0.1 * smooth(0.1, 0.28, x) + 0.16 * smooth(0.3, 0.5, x) + 0.74 * smooth(0.5, 1, x)); done = u >= T }
         }
-        var p = k.lay(dt, rig, grown, hair, ground); if let f = stuff[i].cloth!.finger, k.on >= 1, k.pulled(&p, f.i, to: f.at, dt, rig, ground) { done = true; poked = 0.3 }; stuff[i].cloth!.worn(p, k.cell); stuff[i].held = true; if done { stuff[i].cloth!.lies(); if k.round, stuff[i].cloth!.finger == nil { /* down behind it */ stuff[i].cloth!.toss(to: rig.mid - ahead * (1.1 * rig.P.S + 2 * rig.P.R), high: 0.15 * rig.P.S); stuff[i].cloth!.free = 0.5 }; stuff[i].held = false; performing.happened.append(.thump) } else { performing.cape = k }; stuff[i].at = stuff[i].cloth!.middle
+        var p = k.lay(dt, rig, grown, hair, ground); if let f = stuff[i].cloth!.finger, k.on >= 1, k.pulled(&p, f.i, to: f.at, dt, rig, ground) { done = true; poked = 0.3; performing.hands.ruffled = 0.9; performing.hands.gone = 0; performing.hands.under = 0 /* and everything on it stands on end */ }; stuff[i].cloth!.worn(p, k.cell); stuff[i].held = true; if done { stuff[i].cloth!.lies(); if k.round, stuff[i].cloth!.finger == nil { /* down behind it */ stuff[i].cloth!.toss(to: rig.mid - ahead * (1.1 * rig.P.S + 2 * rig.P.R), high: 0.15 * rig.P.S); stuff[i].cloth!.free = 0.5 }; stuff[i].held = false; performing.happened.append(.thump) } else { performing.cape = k }; stuff[i].at = stuff[i].cloth!.middle
     }
     /// Lets go of what it holds, where that is now.
     mutating func letGo(_ stuff: inout [Stuff], _ speed: V3 = .zero) { if let h = performing.hold, let i = stuff.firstIndex(where: { $0.id == h.id }) { stuff[i].cloth?.pins = []; stuff[i].held = false; stuff[i].speed = speed }; performing.hold = nil }
@@ -370,14 +374,14 @@ extension Beast {
     mutating func clasp(_ c: inout Cue, _ stuff: [Stuff]) { guard let h = performing.hold, h.grip == .mouth, !hasMouth, rig.many, c.paws.isEmpty, let i = stuff.firstIndex(where: { $0.id == h.id }) else { return }; let r = stuff[i].cloth == nil ? stuff[i].size : 0.05 * c.S; c.paws = [1.0, -1].map { .init(side: $0, at: front + rig.headM.z * r + left * ($0 * (r + 0.02 * c.S)), much: 1) } }
     /// What it holds goes with it.
     private mutating func holdOn(_ dt: Double, _ stuff: inout [Stuff], _ ground: Ground) {
-        guard var h = performing.hold, let i = stuff.firstIndex(where: { $0.id == h.id }) else { return }; h.k = min(1, h.k + dt / 0.16); let k = smooth(0, 1, h.k), P = rig.P
+        guard var h = performing.hold, let i = stuff.firstIndex(where: { $0.id == h.id }) else { return }; if stuff[i].cloth == nil, stuff[i].finger != nil { /* somebody takes it out of its mouth */ performing.hold = nil; stuff[i].held = false; return }; h.k = min(1, h.k + dt / 0.16); let k = smooth(0, 1, h.k), P = rig.P
         if stuff[i].cloth != nil {
             // Somebody has the other end. It sets its feet, and pulls in jerks; and who is pulled harder than it can hold is taken along a little.
             let pull = stuff[i].cloth!.pull; stuff[i].tug = pull.much * (0.55 + 0.45 * sin(performing.total * 15)); if pull.much > 0 { let w = V3(pull.way.x, 0, pull.way.z); performing.thrust -= w * (P.S * dt * 5 * pull.much * (0.5 + 0.5 * sin(performing.total * 15))); performing.jab.y = 0.35 * sin(performing.total * 15) * pull.much; rig.shift(w * (pull.much * dt * P.S * mix(1.6, 0.25, P.heavy))) }
             let d = stuff[i].cloth!.d, tail = h.grip == .tail ? tailToHold.map { rig.hanging[$0] } : nil, at = h.grip == .mouth ? front + rig.headM.z * (P.headR * 0.08) : tail?.pts.last ?? front, across = h.grip == .mouth ? rig.headM.x : tail?.U.last ?? rig.headM.x
             stuff[i].cloth!.pins = zip(h.points, h.from).map { q, from in (q.i, lerp(from, at + across * (q.a * d * 0.4) - UP * (abs(q.a) * d * 0.3), k)) }
         } else {
-            let r = stuff[i].size, at = h.grip == .mouth ? front + rig.headM.z * (r * (hasMouth ? 0.6 : 0.95)) - rig.headM.y * (r * (hasMouth ? 0.5 : 0.1)) : rig.hanging[tailToHold ?? 0].pts.last!; stuff[i].at = lerp(h.from[0], at, k); stuff[i].speed = .zero
+            let r = stuff[i].size, at = h.grip == .mouth ? front + rig.headM.z * r - rig.headM.y * (r * 0.1) : rig.hanging[tailToHold ?? 0].pts.last! /* between its lips, and never in its face or its chest */; stuff[i].at = Solid.out(lerp(h.from[0], at, k), r * 0.98, tubes, ground); stuff[i].speed = .zero
         }
         stuff[i].held = true; performing.hold = h
     }

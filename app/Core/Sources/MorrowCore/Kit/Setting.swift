@@ -140,6 +140,12 @@ protocol Scenery: Sendable {
     /// Whether its sky answers a finger there, at that hour, and then: a finger is there in it, or is gone.
     func answers(sky way: V3, hour: Double) -> Bool
     mutating func sky(_ way: V3?, _ a: Around)
+    /// What of its own moves and can be touched, where it is now, and which one (Kit/Asked.swift). `marvel` is told when one is.
+    func moving(_ a: Around) -> [Moving]
+    /// Something has been tapped. True: the country does something of its own about it, and it doesn't answer by what it is made of.
+    mutating func marvel(_ q: Asked, _ a: Around) -> Bool
+    /// What it has thrown up since this was last asked (Kit/Answers.swift).
+    mutating func thrown() -> [Thrown]
     /// A finger has drawn from one place to another, so wide, or has only come down there.
     mutating func line(_ from: V3, _ to: V3, _ wide: Double)
     /// What its shaders are told, its lists, and its small lights.
@@ -179,6 +185,9 @@ extension Scenery {
     var discovered: Bool { false }
     func answers(sky way: V3, hour: Double) -> Bool { false }
     mutating func sky(_ way: V3?, _ a: Around) {}
+    func moving(_ a: Around) -> [Moving] { [] }
+    mutating func marvel(_ q: Asked, _ a: Around) -> Bool { false }
+    mutating func thrown() -> [Thrown] { [] }
     func washes(_ land: Land) -> ((Double, Double) -> Double)? { nil }
     var mirrors: Double? { nil }
     var news: String? { nil }
@@ -207,6 +216,10 @@ public struct Setting: Sendable {
     public internal(set) var sheet = false
     /// What time of the year it is, if the place was made for one.
     var year: Year?
+    /// What stands in it, for a finger (Kit/Asked.swift).
+    var stands = Stands()
+    /// Where nobody sees any land, though the land says how high it is there: beyond an edge.
+    var void: (@Sendable (_ x: Double, _ z: Double) -> Bool)?
     /// What happens here. In a list of one: kept as it is, a value of any type makes `World`, which holds it, one that Swift treats as a whole, and then
     /// one part of it can't be changed by another ("overlapping accesses").
     private var one: [any Scenery]
@@ -259,7 +272,7 @@ extension Place {
     public var lamps: Bool { country.lamps }
     /// What every place has: the things somebody can have, the sky, and how a setting says where it is.
     init(_ c: Country, _ land: Land, _ s: Setting, heal: Double = 9, crust: Crust? = nil, clouds heaps: [(F4, F4)] = []) {
-        self.init(c, land, crust); setting = s; tracks = Tracks(size: land.size, heal: heal)
+        self.init(c, land, crust); var s = s; s.stands = Stands(s); setting = s; tracks = Tracks(size: land.size, heal: heal)
         for (kind, mesh) in Mesh.things + Mesh.gifts + [("Cloth", .sheet(Cloth.n))] { props[kind] = meshes.count; meshes.append(mesh) }
         after = [Item(.sky)] + (heaps.isEmpty ? [] : [Item(.clouds)]); clouds = heaps.isEmpty ? [(.zero, .zero)] : heaps // without any, the graphics card still takes no empty list
     }

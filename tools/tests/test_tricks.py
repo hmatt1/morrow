@@ -10,6 +10,9 @@ from conftest import Case, Copy, forgets, real
 from living import DAY, HOUR, MINUTE, Pet, Room
 from morrow_ontology.causality import pushes, reach
 
+TAPS = [f"Action_Tap{spot}" for spot in "Nose Cheek Crown Ear Back Belly Tail Foot Horn".split()]
+TAPS += ["Action_TouchSounds", "Action_TouchFalls", "Action_TouchFlees"]  # signs as well
+
 
 def claimed(change: Callable[[dict], object], file: str = "raised-hand") -> Callable[[Copy], object]:
     """Changes what a story looks at when it asks how much somebody would be drawn to its trick."""
@@ -61,7 +64,7 @@ BROKEN: dict[str, Case] = {
         "Action_RaiseHand can be taken for a sign, but no dimension credits an Answer, so nobody finds out what for",
     ),
     "answers where there are no signs": Case(
-        lambda c: [c.set(f"Action_{sign}", answeredWithinSeconds=None) for sign in ("RaiseHand", "Call")],
+        lambda c: [c.set(sign, answeredWithinSeconds=None) for sign in ("Action_RaiseHand", "Action_Call", *TAPS)],
         "Dimension_Praised credits an Answer, but nothing can be taken for a sign",
     ),
     "answers that nobody can be glad of": Case(
@@ -181,9 +184,10 @@ HONEST = {
     "what it has learned of signs by anybody": lambda c: c.retell("old-tricks", lambda told: told["Moss"]["impressions"].pop("signer")),
     "a game in which nobody does tricks": lambda c: (
         [(c.root / "ontology/samples/stories" / f"{file}.jsonld").unlink() for file in ("raised-hand", "old-tricks", "called")],
-        c.set("Action_Call", answeredWithinSeconds=None),
-        c.remove("Action_RaiseHand", "Action_Praise", "Action_Tumble", "Drive_Praise", "Dimension_Praised"),
+        [c.set(name, answeredWithinSeconds=None) for name in ("Action_Call", *TAPS)],
+        c.remove("Action_ComeWhenCalled", "Action_RaiseHand", "Action_Praise", "Action_Tumble", "Drive_Praise", "Dimension_Praised"),
         c.remove("Influence_PracticeOnTumbling", "Influence_TumblingSeenOnTumbling", "Influence_KindWordsOnDelight", "Trait_Tumbling"),
+        c.set("Action_TurnItsHead", answers=None, fromAfar=None),
         c.set("Influence_BalancingOnClimbing", scaledBy=[{"quantity": "life:Gene_MuscleGrowth"}]),
         c.without_taste_for("life:Gene_Nimbleness"),
         c.remove("Signal_Tumbling", "Signal_TumblingSeen", "Signal_KindWords", "Gene_Nimbleness"),

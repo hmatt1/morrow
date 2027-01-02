@@ -398,7 +398,9 @@ class Learning:
         going_on = self.going_on()
         for serial, (event, roles, began, where) in going_on.items():
             lived = self.me in (roles.get("doer"), roles.get("other"), *(roles.get("rivals") or ())) or event in self.happenings
-            one = late.get(serial)
+            one, first = late.get(serial), kept["firstExperiences"].get(event)
+            if one is None and first is not None and first["serial"] == serial:
+                one = late[serial] = first  # it looked away for a while, and goes on with what it has kept of it
             if one is None:
                 one = self.begin_experience(kept, serial, event, roles, began, where, "Lived" if lived else "Watched")
             one["lastedSeconds"] = self.end - one["startSecond"]
@@ -410,6 +412,11 @@ class Learning:
         for done in self.just_ended():
             if done.get("standings") and done["serial"] in late:
                 late[done["serial"]]["standings"] = done["standings"]
+        # What was only watched can still teach it something while whoever did it has a trace of it. After that nobody asks for it.
+        for serial in [key for key, one in late.items() if one["how"] == "Watched" and key not in going_on]:
+            traces = self.t["Traces"].get(late[serial]["participants"].get("doer")) or {}
+            if not any(source == serial for _, source in traces):
+                del late[serial]
         self.h.write("Experiences", self.me, kept)
 
     def going_on(self) -> dict[int, tuple[str, Roles, int, int | None]]:

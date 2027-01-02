@@ -125,6 +125,8 @@ public enum Heard: Sendable, Equatable {
     case touch, breath, sigh, sneeze, step(x: Float, y: Float, z: Float)
     /// In a performance: it bites, chews, swallows; it calls out; it comes down from a leap, splashes, scrapes the ground, and snaps at somebody.
     case bite, chew, swallow, call, thump, splash, scrape, snap
+    /// It breathes in: every time. And a hand has pulled a dressing tight.
+    case inhales, bound
     /// It says something (Voice.swift). `saying` has that, and all of the others that come out of a mouth.
     case says(Saying)
 }
@@ -190,7 +192,7 @@ extension Beast {
 
     /// What comes out of its mouth.
     private mutating func blow(_ dt: Double, _ o: Signs, _ s: inout Seen) {
-        let P = rig.P, out = was > 0.55 && breathed <= 0.55; was = breathed; var say = senses.puffs; senses.puffs = []; if o.haze > 0.4 && out { say.append(.breath) }
+        let P = rig.P, out = was > 0.55 && breathed <= 0.55; if was <= 0.3, breathed > 0.3 { s.heard.append(.inhales) }; was = breathed; var say = senses.puffs; senses.puffs = []; if o.haze > 0.4 && out { say.append(.breath) }
         for what in say {
             s.heard.append(what == .sneeze ? .sneeze : what == .sigh ? .sigh : .breath); let f = rig.headM.z, at = lips + f * (P.headR * 0.25), sneeze = what == .sneeze, go: Double = sneeze ? 7 : what == .breath ? 1.7 : 1.1
             for _ in 0..<(sneeze ? 9 : what == .breath ? 3 : 2) {

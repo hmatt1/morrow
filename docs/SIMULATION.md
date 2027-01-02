@@ -357,9 +357,11 @@ trace deadline, ailment deadline, or an intent to settle. A **step** [s, t) goes
 - An intent from Deciding is settled at a boundary `intentSettlesAfterSeconds` later. After one that Failed or was Declined, the creature decides
   again no sooner than `retryAfterSeconds` after that, unless something begins that concerns it.
 - **Deciding again.** A creature that is doing something goes on with it, unless at this very boundary one of these began and it does nothing that
-  dulls noticing: something was done to it, somebody gave a sign in its place, a happening that gives something off reached its place, or a
-  caretaker came, anywhere in its home that a way leads to. What others do by themselves never makes it think again, or two in one place would never let
+  dulls noticing: something was done to it, wherever that was done from, somebody gave a sign in its place, a happening that gives something off reached its place, or a
+  caretaker came, anywhere in its home that a way leads to, or one who was in its place up to now has gone to another that a way leads to, or to another home, or one whom it had seen somewhere else is in its place now, unless it has only just begun what it does. What others do by themselves never makes it think again, or two in one place would never let
   each other finish anything. If what it then wants most is what it is doing already, with the same ones, it goes on with that.
+- **On its way.** A creature with an intent that isn't settled yet decides nothing else until it is, but for one thing: if at this very boundary somebody began to give it a sign, as its Other, or a caretaker who was in its place up to now has gone to another that a way leads to, or to another home, and it does nothing
+  that dulls noticing. Then it decides again from where it still is, and what it chooses takes the place of that intent, unless it is the same with the same ones. So whoever is on its way to an apple hears a call, too, and sees that somebody leaves.
 - **Whoever is held decides nothing:** a creature that is the Other, or a rival, of something that `occupiesOther` waits until that is over. Only a
   caretaker can begin something that `occupiesOther` with one that is held already. Another creature that tries has Failed.
 - **What reads a level at a boundary reads it as it is by then.** In one thing that isn't enough: weariness of what has just ended is only written at the
@@ -675,7 +677,8 @@ A `ReadingDefinition` is worked out when asked, never saved and never pushed. It
   (Partners), from `Relations`. With `caredFor` its level, and not the days, is multiplied by the good that is expected of the other in that
   dimension, firsthand, or by 0 if none is. So time brings it up, and how far it can come is how much they care. Toward somebody it has
   never done anything with, or who is no partner now, there is no such reading. Awaited is no number of days: it is how used Self is to that caretaker
-  coming about now (section 9, When they come). So `atLeast` 0 asks whether there is one. A tie that is
+  coming about now (section 9, When they come). WalkedOn is none either: it is 1 toward a caretaker who is in another place than Self by now and whom it last saw at most `walkingOnLastsSeconds` ago, by its `Sighting` of them, and 0
+  toward any other. If Self began something in the second in which it last saw them it is 0 as well, because then it was Self who went. So `atLeast` 0 asks whether there is one. A tie that is
   Apart eases again: past R = fullAt its level is also multiplied by 2^(-(days - fullAt) / `easesHalfLifeDays`).
 
 Its level is min(1, R / fullAt) x scaledBy. `atMost` looks at R. Gliding is such a reading, so two different bodies can both glide.
@@ -707,7 +710,7 @@ nothing in `hatchesWhen`.
 of Other, Thing, Tool, Place it takes), `otherIs` (Egg, Hatched, Caretaker, Guest), `needsAffordance` (of the Thing), `toolNeedsAffordance`
 (of the Tool), `placeNeedsAffordance` (of the Place, or else of the one the doer is in: one can swim in a pond), `leavesOpen`, `onlyWhen`
 (roles allowed), `endsWhen` (tests), `exclusive` (one at a time per Thing and Tool; default true), `byHand`, `occupiesOther` (interrupts what Other
-was doing), `declinedWhen` (tests, Self is Other), `moves` (part), `makes` (parts), `staysInside`, `emits`, `effort` (Weight),
+was doing), `declinedWhen` (tests, Self is Other), `moves` (part), `makes` (parts), `staysInside`, `fromAfar`, `answers` (a sign), `leavesHome`, `emits`, `effort` (Weight),
 `effortScaledBy`, `durationScaledBy`, `dullsNoticing` (Level; sleep), `emergency`, and for creatures `appeal` and `hopes`.
 
 **Life of an action:** an `Intent` (what an agent wants) is settled by Resolving into an `Activity` or an ended `Occurrence`.
@@ -715,6 +718,9 @@ was doing), `declinedWhen` (tests, Self is Other), `moves` (part), `makes` (part
   reserved while an exclusive activity names it; that isn't stored anywhere else.
 - **A player's hand reaches whoever it is for.** When a caretaker is asked to do something, Receiving puts them in the place of its Other, or else of its Thing, and
   puts the Thing and the Tool there too, unless somebody is inside. That is as if they had come (below), if they weren't there.
+  - **A call carries.** An action that works `fromAfar`, such as a call, leaves its caretaker where they are, if a way leads from there to where its Other is at that boundary, by the
+    rule of Going somewhere (below). Starting then doesn't ask that the two are in one place, and being apart isn't letting go of anybody. What it emits to its Other
+    reaches them there, and its Bystanders are those who are where the caretaker is. Without a way, because a door is shut or they are in another home or nowhere, they are put there as for anything else.
 - Starting checks that participants are there and alive, affordance and `onlyWhen`. In reach means in the same place. What a creature's action
   `moves` DoerToOther goes to an Other anywhere in its home that a way leads to, and is there as it starts. For a thing
   remembered elsewhere, the doer first goes there. If it isn't there: Failed, and it forgets that sighting. A Tool must be with the doer or
@@ -757,11 +763,21 @@ was doing), `declinedWhen` (tests, Self is Other), `moves` (part), `makes` (part
   who has gone elsewhere since answers nothing there. So nobody who was asleep has noticed one: they answer nothing as they wake, and
   whoever raised a hand to a sleeping pet hasn't been ignored. That can be told afterwards, because an occurrence keeps when it began
   (`startSecond`), the sleep and the sign alike. One that never started has none.
-- **Being called** is a sign like any other, and nothing in here is made for it. What a creature knows of it from the start is the `appeal` of two things
-  it can do while `Signal_BeingCalled` reaches it: to come, the more so the more it trusts and the better it has fared with this person, or to turn its head. Both are less
-  for one that is tired or sulks. What follows is learned as an answer (section 9), one person at a time. For two minutes it expects something: to get nothing
+- **What there is a sign for.** An action with `answers` names a sign. A creature can choose it only while the latest sign it noticed is that one and was given to it, as its Other, and only with
+  whoever gave it as its own Other. That counts as it decides, for as long as the sign can be answered (`answeredWithinSeconds`), and nobody asks again as it is settled: the way there
+  takes longer than a call. It gives no answer twice: what it has begun since that sign began is no candidate again, but another answer is. So it can look up first, and come then. All else that Starting checks it does check, such as that its Other is still somewhere that it can get to.
+- **Being called** is a sign like any other, and nothing in here is made for it. What a creature knows of it from the start is the `appeal` of two things that
+  `answers` it: to come, the more so the more it trusts and the better it has fared with this person, or to turn its head, which it does `fromAfar`, where it is. So one sees that it has heard, also if it has better things to do. Both are less
+  for one that is tired or sulks. It comes from any place of its home, by its way there, and whoever called is waited for and not fetched. What follows is learned as an answer (section 9), one person at a time. For two minutes it expects something: to get nothing
   is a small letdown, and so is medicine, and being held, fed or praised is none. Each call wears away some `State_Attentiveness`, and with it all that
   a call does, good or bad. So nobody can wear a pet out by calling it, nor win it over.
+- **A tap.** Nothing in here is made for it either. Each spot that one can tap is an action of its own, because what is learned is learned of actions and of whoever does them: so it can like having its ear tapped and not its tail, and by one person more than by another. Each is a sign
+  as well. So what it does then, and whether anything good comes of it, is learned by spot and by person (section 9), and any spot can come to mean any trick. From the start there are two answers, to lean in and to draw back. Genes say how much it likes each spot; patience wears off with every tap and
+  is back in minutes; one that sulks likes none, and from a feared hand none is nice. Nobody can be loved or feared for tapping alone: too much of it only makes it sulk.
+- **What one touches in the country.** Stones, trees, reeds and water aren't there for life, but what they do when a player touches them is: something sounds, something falls or moves, or somebody small flees. There is an action for each of the three and for no single thing, with the place as its Place.
+  Whoever is in that place and awake notices, since each is a sign, and may go and see, look up, start, or go on. `State_Wonder` is what makes a tenth time nothing. As with any sign it can learn that one of them means something, if something good came of it (section 9).
+- **Going along.** Nobody is made to follow anybody. As a caretaker walks on to another place, whoever was with them and notices anything thinks again, and the reading WalkedOn is there for two minutes. Going along asks for it, as it sets off and as it gets there: whoever has turned back meanwhile needn't be followed. Else what it makes of that is in its `appeal` alone: more the more
+  comfort it expects of them, less if it is tired or sulks, and nothing at all for a stranger. If they go out of the world (`GoAway`), there is nowhere to go to.
 - **By hand.** Moving a thing by hand (`AddThing`, `MoveThing`, `RemoveThing`) is something a caretaker did, if there is an action for it: one whose `byHand` says so, the first by name. It is over
   in the same second: Receiving notes it as Completed, begun and ended then, and begins what its emissions with `afterSeconds` leave behind, as at any Completion. Nothing else of it goes on. That is done after all inputs of the second, in their order, so that whatever they bring has the id it would have had.
   - **TakesAway,** where the thing was: once for each creature that held it or was doing something with it, as Other, if it isn't in that one's arms now. Without any, once and with nobody, if it has come into a hand or is removed.
@@ -887,7 +903,8 @@ happening.
 - **`Experience`** (record): one action or happening as the creature lived or watched it, with what each push did in all, kept apart by
   influence and, when it was watched, by whose state it was (`feltBy`): two who romp don't feel the same. It goes into each list that has a
   reason for it: the first of its event, those with a partner, and everything lately. Each list has its own number in the world's rules, and
-  drops the oldest. Nothing reads them yet but the diary.
+  drops the oldest. Nothing reads them yet but the diary. **What was only watched is kept lately for no longer than it can teach something:** at the end of a step it goes from that list if it isn't going on in that step and its Doer has no trace with its
+  serial as the step began. Nothing but Watching (above) asks for it, and that only by such a trace. Eight in one place would otherwise keep nearly all that the others did for three days, each for itself.
 - `Sighting` (record): where each thing was last noticed, so a pet can look for it, and be wrong. There is one of everybody too. At the end of
   each step Learning writes, for a creature that does nothing that dulls noticing at all: of whoever is in its place, a guest included, that
   place and now. And of whoever isn't, but whose `lastSecond` is the second at which the step began, where they are now, and `lastSecond`
@@ -1014,7 +1031,7 @@ grows as strength fails (`effortScaledBy`), and lasts less long then (`durationS
 
 A `HomeKindDefinition` has the places it `opensWith`, a first `policy`, and `mostInWorld`. A place belongs to one home for good. A resident's home is
 that of the place it is in, so a move to a place of another home moves both at once. A creature goes only between places of its own home by
-itself, and through its passages if it has any (section 8). Guests aren't residents. A home opens with the passages its kind `opensPassages`,
+itself, and through its passages if it has any (section 8), unless it comes along with somebody (below). Guests aren't residents. A home opens with the passages its kind `opensPassages`,
 and the player can join more of its places.
 
 - **Coming to live there.** What counts is where a resident would live afterwards, whatever brings them: founding, being moved, being held by
@@ -1022,6 +1039,11 @@ and the player can join more of its places.
   another home by it are looked at together. If that home's `admitWhen` doesn't pass, with the readings as they would be with all of them
   there, nothing moves at all. Reserving a place for a child asks the same. Inputs of one second are settled in their order, each seeing what the one before did. So of two
   that want the last place the earlier gets it, and in a replay the same one.
+- **To another country together.** A caretaker can be in any place of any home. So one goes by `ComeHere` with a place there; a home that isn't there yet is opened first (`EstablishHome`). Nobody is taken along and nobody is asked. Whoever was with them
+  thinks again at that second, as when they walk on inside a home, and can choose an action that `leavesHome`, with them as its Other. That takes the World's `travelSeconds`, whatever passages there are. It is Failed if by then its Other is in a place of
+  its own home again, or nowhere, or if that home's policy wouldn't have it there. Else it lives there from then on. Nothing it holds comes along, but by `staysInside`.
+  - Whoever doesn't come, sleeps, or wasn't in that place stays where it is, and lives on there as on any other day. Going back is the same again.
+  - What a country is to it follows from all else: its places are new to it (section 9, Newness), its climate is colder or warmer, and its coat takes days to follow. What it gets to know there it remembers for as long as anything.
 - Never asked about: residents, a child whose place is reserved, and anyone at all when the policy changes. A child that is to come and has no
   place any more is asked about as it is claimed (section 12).
 - How large a family gets is only ever said in data. A **direction** is a folder of `ontology/samples/directions` laid over the samples: what it

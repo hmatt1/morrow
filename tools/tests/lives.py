@@ -2,8 +2,9 @@
 come at their hours, do what they always do, and see what there is to see.
 
 What it leaves out: bodies and what grows on them, things that wear out or lie about (so nobody finds anything to eat by itself),
-happenings that only make things, signs, how long a way takes, waiting for somebody at their hour, and that something new makes a pet think
-again. So it can show where the numbers lose a pet or its trust, and never prove that they don't.
+happenings that only make things, signs but for those that something `answers`, how long a way takes unless a test lets that pass, waiting
+for somebody at their hour, and that something new makes a pet think again. So it can show where the numbers lose a pet or its trust, and
+never prove that they don't.
 """
 
 from __future__ import annotations
@@ -47,6 +48,7 @@ class Home(Room):
     did: list[tuple[float, str, str]] = field(default_factory=list)  # when, who and what, of all that was begun
     stands: str | None = None  # where whoever is there stands, and where they last were with somebody
     there: bool = False  # whether anybody is there. They come for a visit and go after it
+    signs: dict[str, tuple[str, str, float]] = field(default_factory=dict)  # by pet: the latest that was given to it, by whom, and when
     sighted: dict[tuple[str, str], tuple[str | None, float]] = field(
         default_factory=dict
     )  # by pet and whom: where it saw them, and until when
@@ -80,12 +82,14 @@ class Home(Room):
             involves, place = action["involves"], None
             others = [None]
             if "Other" in involves:
-                comes = action["moves"] is not None and action["moves"]["what"] == "DoerToOther"
+                comes = action["fromAfar"] or action["moves"] is not None and action["moves"]["what"] == "DoerToOther"
                 near = self.in_reach(pet.place) if comes else {pet.place}
                 fits = {False: "Hatched" in action["otherIs"], True: "Egg" in action["otherIs"]}
                 others = [p.name for p in self.pets.values() if p is not pet and fits[p.egg_since is not None]]
                 others = [one for one in others if self.pets[one].place in near and not self.held(one)]
                 others += sorted(self.caretakers) if "Caretaker" in action["otherIs"] and self.there else []
+                if action["answers"]:
+                    others = [one for one in others if one == self.asked_by(pet, action["answers"]) and self.stands in near]
             things = [None]
             if "Thing" in involves:
                 things = [
@@ -109,6 +113,25 @@ class Home(Room):
                         felt = Felt("", 0, people, action.name)
                         if pet.passes(action["onlyWhen"], felt) and not self.turned_down(action, people):
                             yield action, people, place
+
+    def asked_by(self, pet: Pet, sign: str) -> str | None:
+        """Who gave it a sign that it can still answer, if that was the latest."""
+        latest, who, when = self.signs.get(pet.name, (None, None, -math.inf))
+        return who if latest == sign and self.now - when <= self.o.entry(sign)["answeredWithinSeconds"] else None
+
+    def takes(self, here: str, there: str) -> float:
+        """The seconds it takes from one place to another by the quickest way there is just now."""
+        ways = self.o.entry(self.home)["opensPassages"]
+        kinds = {frozenset((one["oneEnd"], one["otherEnd"])): self.o.entry(one["passageKind"]) for one in ways}
+        far, frontier = {here: 0.0}, [here]
+        while frontier:
+            at = frontier.pop()
+            for to, openness in self.next_to(at):
+                then = far[at] + kinds[frozenset((at, to))]["travelSeconds"]
+                if openness > 0 and then < far.get(to, math.inf):
+                    far[to] = then
+                    frontier.append(to)
+        return far.get(there, math.inf)
 
     def in_reach(self, place: str | None) -> set[str]:
         """The places somebody can get to from one by themselves just now, that one included."""
@@ -181,7 +204,10 @@ class Home(Room):
             moves = action["moves"]["what"] if action["moves"] else None
             doer.place = {"DoerToPlace": place, "DoerToOther": other.place if other else self.stands}.get(moves, doer.place)
         elif other:
-            self.stands = other.place
+            if not action["fromAfar"] or other.place not in self.in_reach(self.stands):
+                self.stands = other.place
+            if action["answeredWithinSeconds"] is not None and other.notices == 1:
+                self.signs[other.name] = (action.name, people["Doer"], self.now)
         here = doer.place if doer else self.stands
         near = [p.name for p in self.pets.values() if p.place == here and p.name not in people.values()]
         doing, felt_after = Doing(action, people, self.now, self.now + seconds), []

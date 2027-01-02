@@ -121,7 +121,7 @@ extension Components {
 
 extension Wish {
     init(_ r: Request) {
-        let kind: Kind = switch r.kind { case .act: .act; case .stop: .stop; case .name: .name; case .comes: .comes; case .goes: .goes; case .saw: .saw; case .finds: .finds; case .lifts: .lifts; case .lays: .lays; case .gives: .gives }
+        let kind: Kind = switch r.kind { case .act: .act; case .stop: .stop; case .name: .name; case .comes: .comes; case .goes: .goes; case .saw: .saw; case .finds: .finds; case .lifts: .lifts; case .lays: .lays; case .gives: .gives; case .walks: .walks }
         self.init(id: r.id.text, at: Int(r.at), kind: kind, act: r.act?.rawValue, other: r.other, thing: r.thing, which: r.which, howWell: r.howWell, name: r.name, illness: r.illness, since: r.since.map { Int($0) }, place: r.place)
     }
 }

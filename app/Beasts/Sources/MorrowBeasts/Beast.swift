@@ -28,7 +28,7 @@ public final class Grown: Sendable {
 
     init(_ P: Plan, detail: Double = 1) {
         P.detail = detail; let m = P.build(), flat = Ground { _, _ in 0 }; var rand = Chance(7), pieces = m.solid.pieces + m.clear.pieces; let rig = Rig(P, flat, &rand); plan = P; inverse = rig.inverse
-        solid = m.solid.mesh(from: 0); clear = m.clear.n > 0 ? m.clear.mesh(from: m.solid.pieces.count) : nil
+        solid = m.solid.mesh(from: 0); clear = m.clear.n > 0 ? m.clear.mesh(from: m.solid.pieces.count) : nil; P.knobs = Solid.knobs(solid, P)
         func piece(_ p: Piece) -> UInt32 { if let i = pieces.lastIndex(of: p) { return UInt32(i) }; pieces.append(p); return UInt32(pieces.count - 1) }
         var h = Ribbons(); if let hair = Hair(P) {
             let n = hair.n; for l in hair.locks { let p = piece(Piece(paint: l.paint, mark: l.paint, much: 0, kind: 0)), v = UInt32(h.corners.count); for k in 0..<n { let c = Ribbons.Corner(along: Float(k) / Float(n - 1), around: 0, piece: p); h.corners += [c, c]; if k > 0 { let v = v + UInt32(k) * 2; h.indices += [v - 2, v - 1, v, v - 1, v + 1, v] } } }

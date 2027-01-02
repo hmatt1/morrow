@@ -47,6 +47,9 @@ class Marks:
             if doing is None or self.serials.get(agent) == doing["serial"]:
                 continue
             self.serials[agent] = doing["serial"]
+            for name, kind in self.kinds.items():
+                if agent == self.diary.pet and doing["action"] in kind.get("answers", ()) and doing.get("sign") in self.diary.says["spots"]:
+                    self.note(name, (doing["sign"], None), now)
             if doing["action"] not in self.diary.says["does"]:
                 continue
             after = doing.get("firstAfter")
@@ -118,6 +121,8 @@ class Marks:
         diary, kind = self.diary, self.kinds[name]
         if "gladder" in kind:
             return {"thing": diary.called(key[0]), "other_thing": diary.called(key[1])}
+        if "answers" in kind:
+            return {"spot": diary.says["spots"][key[0]]}
         place = {"thing": diary.called(key[1]), **diary.place_names(key[1])}
         if "events" in kind:
             return {"part": key[0][0].lower() + key[0][1:], **place}

@@ -79,7 +79,7 @@ extension Beast {
     }
 
     /// Who it is, for a hand. What it has become says that, or else the way it does what it does.
-    private func nature(_ now: Now) -> Manner {
+    func nature(_ now: Now) -> Manner {
         var m = now.performance?.manner ?? Manner(); if let T = now.temper { m.trusting = T.trusting; m.wary = max(now.performance == nil ? 0 : m.wary, smooth(0.5, 0.1, T.trusting)); if now.performance == nil { m.eager = T.lively } }
         m.wary = max(m.wary, now.feel[.cowering]); m.trusting *= 1 - now.feel[.cowering]; m.tired = max(m.tired, now.feel[.tiredness], now.feel[.listless]); return m
     }

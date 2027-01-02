@@ -42,22 +42,23 @@ public struct StandIn: Life, Codable {
         case "full": full = 1; quietUntil = now + 20; posed = false
         default: posed = false
         }
-        if ["known", "family", "full", "nest"].contains(what) {
+        if ["known", "family", "full", "nest", "umber"].contains(what) {
             b.hatched = now - 41 * day - 99; b.stage = "LifeStage_Adult"; b.close = [.init("ThingKind_Blanket", when: "Happening_Thunder"), .init("PlaceKind_StreamBank", when: "State_Tiredness"), .init(Being.Close.you)]
             b.tricks = [.init(sign: "Action_RaiseHand", answer: "Action_Tumble"), .init(sign: "Action_Call", answer: "Action_ComeWhenCalled")]; b.looks = [.init(at: now - 42 * day, stage: "LifeStage_FreshEgg"), .init(at: now - 41 * day - 99, stage: "LifeStage_Newborn"), .init(at: now - 36 * day, stage: "LifeStage_Juvenile"), .init(at: now, stage: "LifeStage_Adult")]
             seen.family = [Kin(id: 1, name: "Pip", born: now - 41 * day, country: "wind"), Kin(id: 7, name: "Umber", born: now - 200 * day, died: true, with: "Mira"), Kin(id: 5, name: "Rusty", parents: [1, 7], born: now - 20 * day, country: "wind", says: "Pip\u{2019}s ears again, and Umber\u{2019}s coat."), Kin(id: 6, name: "Eddy", born: now - 30 * day, with: "Jona"), Kin(id: 9, name: "Freckle", parents: [5, 6], born: now - 2 * day, country: "marsh", says: "Pip\u{2019}s ears, and Eddy\u{2019}s tail.")]
         }
-        seen.beings[0] = b
+        if what == "umber" { b.name = "Umber"; posed = false }; seen.beings[0] = b
         if what == "family" { seen.beings.append(Being(id: 9, name: "Freckle", stage: "LifeStage_Juvenile", hatched: now - 2 * day, place: "PlaceKind_MossIsland", states: ["State_Delight": 0.4], traits: ["Trait_Curiosity": 0.9], experiences: [.init(at: now - 2 * day, event: "Hatched", place: "PlaceKind_MossIsland")])) }
     }
     /// Whose body each of them has.
     private static let bodies = [1: "pip", 5: "tansy", 6: "eddy", 7: "umber", 9: "dander"]
     public func form(of id: EntityID, at s: Second?) -> Form? {
-        guard let body = Self.bodies[id] else { return nil }; let b = seen.beings.first { $0.id == id }, k = seen.family.first { $0.id == id }, now = b?.death?.at ?? (k?.died == true ? (k!.born + 120 * 86400) : seen.now), at = min(s ?? now, now)
+        guard let body = id == 1 && seen.beings.first?.name == "Umber" ? "umber" : Self.bodies[id] else { return nil }; let b = seen.beings.first { $0.id == id }, k = seen.family.first { $0.id == id }, now = b?.death?.at ?? (k?.died == true ? (k!.born + 120 * 86400) : seen.now), at = min(s ?? now, now)
         guard let h = b.map(\.hatched) ?? k?.born, at >= h else { return Form(drawn: body, day: nil, ripe: b?.stage == "LifeStage_FreshEgg" ? 0.7 : 1) }; return Form(drawn: body, day: Double(at - h) / 86400)
     }
     /// Somebody else lives there, or an egg lies there: for pictures and tests.
     public mutating func adds(_ b: Being) { seen.beings.append(b) }
+    public mutating func adds(_ t: Thing) { seen.things.append(t) }
     public init(saved: Data) throws { self = try JSONDecoder().decode(StandIn.self, from: saved) }
     public func saved() throws -> Data { try JSONEncoder().encode(self) }
 
@@ -121,11 +122,11 @@ public struct StandIn: Life, Codable {
         if r.kind == .saw { for i in seen.beings[0].ails.indices where seen.beings[0].ails[i].illness == r.illness { seen.beings[0].ails[i].seen = true }; return }
         if [.lifts, .lays, .gives].contains(r.kind), let i = seen.things.firstIndex(where: { $0.id == r.which }) {
             if let now = seen.beings[0].activity, now.thing == r.which { over(now, .interrupted) }
-            seen.things[i].heldBy = r.kind == .lifts ? Seen.caretaker : r.kind == .gives ? r.other : nil; if let p = r.place { seen.things[i].place = p }; return
+            seen.beings[0].wrapped.removeAll { $0.thing == r.which }; seen.things[i].heldBy = r.kind == .lifts ? Seen.caretaker : r.kind == .gives ? r.other : nil; if let p = r.place { seen.things[i].place = p }; return
         }
         guard let a = r.act else { if let n = r.name { seen.beings[0].name = n }; return }
         switch r.kind {
-        case .name, .comes, .goes, .saw, .finds, .lifts, .lays, .gives: break
+        case .name, .comes, .goes, .saw, .finds, .lifts, .lays, .gives, .walks: break
         case .stop: if let now = seen.beings[0].activity, now.action == a.rawValue { over(now, seen.now - now.began >= 20 ? .completed : .interrupted) }
         case .act:
             let asleep = seen.beings[0].activity?.action == "Action_Sleep"
@@ -139,8 +140,8 @@ public struct StandIn: Life, Codable {
             case .raiseHand: if !asleep, draw() < 0.7 { begin("Action_Tumble", 6, answers: a.rawValue) }
             case .praise: nudge("State_Delight", 0.3); if !asleep { hold() }
             case .cuddle: begin(a.rawValue, 1800, doer: Seen.caretaker)
-            case .feed, .spoonFeed: if full > 0.9 { decline(a) } else { begin(a.rawValue, 24, doer: Seen.caretaker) }
-            case .wrapUp: begin(a.rawValue, 40, doer: Seen.caretaker, thing: 3)
+            case .feed, .spoonFeed: if full > 0.9 { decline(a) } else { begin(a.rawValue, 24, doer: Seen.caretaker, thing: r.which) }
+            case .wrapUp: begin(a.rawValue, 40, doer: Seen.caretaker, thing: 3); seen.beings[0].wrapped = [.init(thing: 3, act: a, until: seen.now + 1800)]; if let i = seen.things.firstIndex(where: { $0.id == 3 }) { seen.things[i].heldBy = 1 }
             case .playCatch: begin(a.rawValue, 30 + 30 * (r.howWell ?? 0.4), doer: Seen.caretaker, thing: 2)
             case .giveMedicine: if seen.beings[0].signs.isEmpty { decline(a) } else { begin(a.rawValue, 20, doer: Seen.caretaker) }
             case .brush, .dressWounds, .holdClose: begin(a.rawValue, 30, doer: Seen.caretaker)

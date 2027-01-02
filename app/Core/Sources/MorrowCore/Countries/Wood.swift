@@ -27,6 +27,8 @@ struct Wood: Scenery {
     private(set) var goal = (x: 0.0, z: -0.8), gone: [Double], rings = Rings()
     private var x = Spring(0, hz: 0.5, damp: 1), z = Spring(-0.8, hz: 0.5, damp: 1), side = 1.0, drip = 0.4, chance = Chance(11), beams: [F4]?
     /// Whether life says that the sun has found a hole in the leaves (nil: it hasn't said anything yet), whether it just has, and how clear the sky over them is for that.
+    /// Life says that the sun gets through just now.
+    var sunlit: Bool { found == true }
     private var found: Bool?, due = false, clear = 0.0
     /// For so long what life says may only be what a hand has done.
     private var mine = 0.0
@@ -90,6 +92,24 @@ struct Wood: Scenery {
     }
     mutating func down(_ p: V3, on: Beneath, _ a: Around) { if on != .wall, a.cradle == nil, hypot(p.x - shafts[0].x, p.z - shafts[0].z) < shafts[0].r + 2.5 { send(p.x, p.z, a.size); mine = 6; sincePulled = 0 } }
     mutating func born(at p: V3, _ a: Around) {}
+    private var bark = Seldom(), gate = Seldom(), fern = Seldom(), roof = Seldom(), gives: [Thrown] = []
+    mutating func thrown() -> [Thrown] { defer { gives = [] }; return gives }
+    /// The root that has let go of the ground: where its points are, as in `Place.roots`.
+    private var arch: [V3] { curtains.filter { !$0.trunk }.dropFirst().first?.at.map { V3($0.x, $0.z, $0.y) } ?? [] }
+    mutating func marvel(_ q: Asked, _ a: Around) -> Bool {
+        switch q.name {
+        case "bark": // somebody looks out of a fold
+            guard bark.comes() else { return false }; gives.append(Thrown(q.at, .wood, [Answers.Part(.eyes, .looks, 1, 0.08, .pale, wide: 0, late: 0.3), Answers.Part(.chip, .falls, 3, 0.018)])); return true
+        case "root_bark": // moss comes off the gate, from one end to the other
+            let l = arch; guard l.contains(where: { length($0 - q.at) < 1.5 }), gate.comes() else { return false }
+            for (i, p) in l.dropLast().enumerated() { let late = 0.14 * Double(i); gives.append(Thrown(p, .leaf, [Answers.Part(.chip, .falls, 4, 0.02, wide: 0.35, quick: 0.5, late: late), Answers.Part(.leaf, .flutters, 2, 0.045, wide: 0.35, late: late)])) }; return true
+        case "fern": // under a tall one somebody has been all the time
+            guard q.size > 1.4, let root = q.root, fern.comes() else { return false }; gives.append(Thrown(root + V3(0, 0.45, 0), .leaf, [Answers.Part(.eyes, .looks, 1, 0.07, .pale, wide: 0, late: 0.35)])); gives.append(Thrown(q.at, .leaf, [Answers.Part(.leaf, .flutters, 3, 0.05, wide: 0.3)])); return true
+        case "sky": // the roof lets go of a whole year
+            guard roof.comes() else { return false }; gives.append(Thrown(q.at, .leaf, [Answers.Part(.leaf, .flutters, 14, 0.055, wide: 0.9), Answers.Part(.cone, .falls, 2, 0.045, .leaf, up: 0.4, wide: 0.5, late: 0.3)])); return true
+        default: return false
+        }
+    }
     func water(_ x: Double, _ z: Double) -> Double? { level }
     mutating func ring(_ x: Double, _ z: Double, _ k: Double, _ land: Land) -> Bool { guard land.y(x, z) < level else { return false }; rings.add(x, z, k); return true }
     /// The glade is where the light is.
@@ -120,7 +140,7 @@ extension Place {
     private static let ferns: [(x: Double, z: Double, size: Double, turn: Double)] = [(-2.9, -3.9, 1.0, 0.16), (4.0, -5.4, 1.15, 0.45), (4.4, -2.6, 0.8, 0.8), (-5.6, -1.9, 1, 0.3), (1.2, -11.5, 0.9, 0.2), (-2.3, -12.5, 1.15, 0.7), (-0.4, -16, 1.2, 0.9), (4.4, -16, 1.3, 0.55),
         (5.4, 3.4, 1, 0.4), (-5.2, 4.4, 1.1, 0.65), (-4.6, 8.5, 1, 0.15), (5, 9, 1.1, 0.95), (1.8, -19, 1.2, 0.35), (-6.5, -14, 1.2, 0.5)]
     /// Roots: points, x, how high over the ground, z, and how thick they begin and end. The second one has let go of the ground: that is the gate.
-    private static let roots: [(at: [V3], from: Double, to: Double)] = [([V3(-3.4, 0.9, -5.2), V3(-2.6, 0.5, -3.9), V3(-2.3, 0.26, -2.7), V3(-3.0, 0.12, -1.5), V3(-3.6, -0.2, -0.6)], 0.46, 0.14),
+    static let roots: [(at: [V3], from: Double, to: Double)] = [([V3(-3.4, 0.9, -5.2), V3(-2.6, 0.5, -3.9), V3(-2.3, 0.26, -2.7), V3(-3.0, 0.12, -1.5), V3(-3.6, -0.2, -0.6)], 0.46, 0.14),
         ([V3(4.3, 0.9, -9.6), V3(3.3, 1.9, -8.4), V3(2.2, 2.05, -7.3), V3(1.2, 1.5, -6.6), V3(0.65, 0.5, -6.2), V3(0.5, -0.4, -6.1)], 0.5, 0.3), ([V3(4.2, 0.5, -11), V3(2.6, 0.45, -11.4), V3(1.0, 0.3, -10.8), V3(-0.4, -0.25, -11)], 0.45, 0.14),
         ([V3(6.6, 0.9, -0.2), V3(5.2, 0.5, 0.4), V3(4.1, 0.25, 1.4), V3(3.2, -0.2, 1.9)], 0.5, 0.12), ([V3(-7.2, 0.8, 2.6), V3(-5.9, 0.45, 2.3), V3(-4.6, 0.25, 2.8), V3(-3.5, -0.2, 2.6)], 0.45, 0.12)]
     /// Where rain has stayed: x, z, how wide. Somebody drinks there, and the wood hangs in it upside down.

@@ -53,7 +53,7 @@ struct Bones: Scenery {
         mine = max(0, mine - a.dt); if let d = due { due = nil; happen(at: a.at, way: nil, a); age = d; mine = 0 }
         for i in rung.indices { rung[i].ago = min(9, rung[i].ago + a.dt) }
         let dt = a.dt, was = age; age += dt; if rains == true { age = min(age, Self.pours) } // as long as it rains it is the middle of the rain
-         dark = smooth(0.55, 0.85, a.hour); mid = a.at; sky.step(dt, dark, rain: fall, afraid: stars ? 1 : max(a.fear, a.cradle?.held ?? 0)); rings.step(dt); motes.step(a); drip -= dt
+         dark = smooth(0.55, 0.85, a.hour); mid = a.at; nods = max(0, nods - dt); sky.step(dt, dark, rain: fall, afraid: stars || nods > 0 ? 1 : max(a.fear, a.cradle?.held ?? 0)); rings.step(dt); motes.step(a); drip -= dt
         // Where somebody goes something stays. Nobody sees it until it rains. When the flowers go, that goes, too.
         let p = V3(a.at.x, 0, a.at.z); if let t = trail { let l = length(p - t); if l > 2 { trail = p } else if l > 0.3 { treads.append(.wear([(t.x, t.z), (p.x, p.z)], 0.34)); trail = p } } else { trail = p }
         if was <= Self.day, age > Self.day { treads.append(.forget) }; if age < 60, a.asleep || a.fear > 0.5 { treads.append(.press(a.at.x, a.at.z, 0.9, 0.5)) }
@@ -77,6 +77,26 @@ struct Bones: Scenery {
     mutating func down(_ p: V3, on: Beneath, _ a: Around) {
         guard on == .wall else { return }; func off(_ r: Rib) -> Double { (0...22).map { length(r.point(Double($0) / 22).at - p) }.min()! }; let i = Rib.all.indices.min { off(Rib.all[$0]) < off(Rib.all[$1]) }!
         if rung[0].rib != i { rung[1] = rung[0] }; rung[0] = (i, 0)
+    }
+    /// For how long the one in the sky still bends down because somebody has pointed at it.
+    private var nods = 0.0, back = Seldom(), skull = Seldom(), gives: [Thrown] = []
+    mutating func thrown() -> [Thrown] { defer { gives = [] }; return gives }
+    /// Before one of the eyes of the skull: where that stands and how it is turned is said in `Place.bones`.
+    static func socket(_ land: Land, _ side: Double) -> V3 {
+        let t = Turn(axis: V3(1, 0, 0), angle: 0.14) * Turn(axis: V3(0, 1, 0), angle: 0.3) * Turn(axis: V3(0, 0, 1), angle: -0.1); return t.apply(V3(side * 0.53, 0.46, 0.6) * 3.5) + V3(-0.5, land.y(-0.5, -38.5) - 0.5, -38.5)
+    }
+    mutating func marvel(_ q: Asked, _ a: Around) -> Bool {
+        switch q.name {
+        case "bones_bone" where q.at.z < -33.2: // the skull, from its snout on: somebody has moved into one of its eyes, and is large enough to be seen from the hall
+            guard skull.comes() else { return false }; let l = Self.socket(a.land, -1), r = Self.socket(a.land, 1), eye = length(l - a.eye.at) < length(r - a.eye.at) ? l : r
+            gives.append(Thrown(eye, .bone, [Answers.Part(.eyes, .looks, 1, 0.11, .pale, wide: 0, late: 0.3), Answers.Part(.wings, .flies, 1, 0.15, .beast, wide: 0, late: 2)])); return true
+        case "bones_bone" where q.at.z < -8 && abs(q.at.x) < 2.6: // what runs down a back: one piece after the other
+            guard back.comes() else { return false }; let k = min(8, max(0, Int(((-9.5 - q.at.z) / 3.1).rounded())))
+            for j in k..<min(9, k + 5) { let z = -9.5 - Double(j) * 3.1, x = 0.9 * sin(z * 0.16) + 0.5, late = 0.16 * Double(j - k); gives.append(Thrown(V3(x, a.land.y(x, z) + 0.45, z), .bone, [Answers.Part(.puff, .drifts, 2, 0.03, .dust, late: late), Answers.Part(.chip, .falls, 2, 0.015, late: late)])) }; return true
+        case "sky" where q.matter == .star: // the one whose ribs they are bends down to whoever points at it
+            let v = normalize(q.at - a.eye.at); guard v.z < -0.9, abs(v.x) < 0.2, v.y < 0.26 else { return false }; nods = 2.4; return true
+        default: return false
+        }
     }
     mutating func ring(_ x: Double, _ z: Double, _ k: Double, _ land: Land) -> Bool { guard land.y(x, z) < Self.level - 0.01 else { return false }; rings.add(x, z, k); return true }
     mutating func happen(at p: V3, way: Double?, _ a: Around) {

@@ -209,6 +209,7 @@ def reading_table(o: Ontology) -> str:
             awaited = "how used it is to somebody coming about now, by the hours at which they came so far"
             lasted = (days | {"Partners": "that two have been partners"}).get(reckoned["tie"])
             says = f"the days {lasted}" if lasted else awaited
+            says = "whether somebody who was with it has just walked on" if reckoned["tie"] == "WalkedOn" else says
             says += f", as far as it expects {plain(reckoned['caredFor'])} of the other" if reckoned["caredFor"] else ""
             says += (
                 f", easing by half every {counted(reckoned['easesHalfLifeDays'], 'day')} after that"

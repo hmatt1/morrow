@@ -64,6 +64,9 @@
     "answeredWithinSeconds": {
       "@type": "xsd:integer"
     },
+    "answers": {
+      "@type": "@id"
+    },
     "anyOf": {
       "@type": "@id"
     },
@@ -640,6 +643,9 @@
     "from": {
       "@type": "life:RoleBesidesDoer"
     },
+    "fromAfar": {
+      "@type": "xsd:boolean"
+    },
     "fromSecond": {
       "@type": "xsd:integer"
     },
@@ -912,6 +918,9 @@
     },
     "learnsFrom": {
       "@type": "@id"
+    },
+    "leavesHome": {
+      "@type": "xsd:boolean"
     },
     "leavesOpen": {
       "@type": "xsd:double"
@@ -1738,6 +1747,9 @@
     },
     "visits": {
       "@type": "@id"
+    },
+    "walkingOnLastsSeconds": {
+      "@type": "xsd:integer"
     },
     "wanted": {
       "@type": "xsd:double"

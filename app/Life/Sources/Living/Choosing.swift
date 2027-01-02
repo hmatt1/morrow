@@ -27,7 +27,8 @@ final class Mind {
 
     func thinksNow() -> Bool {
         // Whoever is held, fed or romped with has no hands free (section 6).
-        if temper == nil || me.intent != nil || look.occupied(me.id) != nil { return false }
+        if temper == nil || look.occupied(me.id) != nil { return false }
+        if me.intent != nil { return isAskedNow() }  // whoever is on its way to something else hears a call, too
         let began = somethingBegan()
         return me.doing != nil ? began : began || !waits()
     }
@@ -45,18 +46,35 @@ final class Mind {
     private func somethingBegan() -> Bool {
         if let doing = me.doing, rules.action(doing.action).dulls > 0.0 { return false }
         for one in world.underWay where one.start == second && (one.place == nobody || one.place == here) && !rules.happening(one.happening).emits.isEmpty { return true }
-        // Somebody has just come, and it hears or sees that anywhere at home.
-        for c in world.caretakers where c.came == second { let at = world.place(of: c.at); if at == here || look.ways(from: here).contains(where: { $0.place == at }) { return true } }
+        for c in world.caretakers {
+            let at = world.place(of: c.at)
+            // Somebody whom it last saw somewhere else is here.
+            if at == here, let seen = me.seen.first(where: { $0.what == c.id }), !(seen.last == second && seen.place == here), me.doing?.start != second { return true }
+            // Or has just come, and it hears or sees that anywhere at home; or has walked on from here.
+            if c.came == second && look.canGet(from: here, to: at) || hasJustLeft(c) { return true }
+        }
         // A hand has just laid something down, or taken something.
         for one in world.occurrences.items.reversed() {
             if one.second < second { break }
             let at = rules.actionAt(one.event)
             if at >= 0 && rules.actions[at].byHand != .none && (one.place == here || one.roles.other == me.id) { return true }
         }
-        for (agent, one) in whatOthersDo() where one.start == second && world.place(of: agent) == here {
-            if one.roles.other == me.id || rules.action(one.action).answered >= 0 { return true }
+        for (agent, one) in whatOthersDo() where one.start == second {
+            if one.roles.other == me.id || world.place(of: agent) == here && rules.action(one.action).answered >= 0 { return true }  // the first also from afar
         }
         return false
+    }
+
+    /// Whether somebody has just given it a sign that was meant for it, or has walked on from here, and it notices.
+    private func isAskedNow() -> Bool {
+        if let doing = me.doing, rules.action(doing.action).dulls > 0.0 { return false }
+        return world.caretakers.contains(where: hasJustLeft) || whatOthersDo().contains { $0.1.start == second && $0.1.roles.other == me.id && rules.action($0.1.action).answered >= 0 }
+    }
+    /// Whether a caretaker who was here up to now has set off for another place that a way leads to, or for another country.
+    private func hasJustLeft(_ c: Caretaker) -> Bool {
+        let there = world.place(of: c.at)
+        guard there != nobody, there != here, let seen = me.seen.first(where: { $0.what == c.id }), seen.last == second, seen.place == here else { return false }
+        return look.areApart(here, there) || look.canGet(from: here, to: there)
     }
 
     private func whatOthersDo() -> [(EntityID, Activity)] {
@@ -66,14 +84,26 @@ final class Mind {
     // ---- Signs ----
 
     /// The latest sign it noticed that can still be answered, and who gave it (section 8, A sign).
-    func sign() -> (action: Def, by: EntityID)? {
-        var found: [(Int, EntityID, Def, EntityID)] = []
-        for (agent, one) in whatOthersDo() where noticed(one.action, one.start, one.roles, world.place(of: agent)) { found.append((one.start, one.serial, one.action, agent)) }
+    func sign() -> (action: Def, by: EntityID)? { latest.map { ($0.action, $0.by) } }
+    /// When it began as well, and to whom it was given.
+    private lazy var latest: (start: Int, action: Def, by: EntityID, to: EntityID)? = latestSign()
+    private func latestSign() -> (start: Int, action: Def, by: EntityID, to: EntityID)? {
+        var found: [(start: Int, serial: EntityID, action: Def, by: EntityID, to: EntityID)] = []
+        for (agent, one) in whatOthersDo() where noticed(one.action, one.start, one.roles, world.place(of: agent)) { found.append((one.start, one.serial, one.action, agent, one.roles.other)) }
         for one in world.occurrences.items.reversed() {
             if one.second < second - rules.longestSign { break }
-            if let start = one.start, noticed(one.event, start, one.roles, one.place) { found.append((start, one.serial, one.event, one.roles.doer)) }
+            if let start = one.start, noticed(one.event, start, one.roles, one.place) { found.append((start, one.serial, one.event, one.roles.doer, one.roles.other)) }
         }
-        return found.max { $0 < $1 }.map { ($0.2, $0.3) }
+        return found.max { ($0.start, $0.serial) < ($1.start, $1.serial) }.map { ($0.start, $0.action, $0.by, $0.to) }
+    }
+    /// Who it could answer that sign to by doing something: whoever gave it, if it is the latest and was given to nobody but this one. Nobody gives the same answer twice.
+    private func asked(_ e: Action) -> EntityID {
+        guard let latest, latest.action == e.answers, latest.to == me.id else { return nobody }
+        for one in world.occurrences.items.reversed() {
+            if one.second < latest.start { break }
+            if one.event == e.def && one.roles.doer == me.id, let start = one.start, start >= latest.start { return nobody }
+        }
+        return latest.by
     }
 
     private func noticed(_ action: Def, _ start: Int, _ roles: Roles, _ place: EntityID) -> Bool {
@@ -126,7 +156,15 @@ final class Mind {
                 if !e.pointee.takesOther && !e.pointee.takesTool { for one in elsewhere where needs & ~one.offers == 0 { more.thing = one.thing; withTool(more, one.seconds) } }
             }
             if !e.pointee.takesOther { withThing(Roles(doer: mine), 0); continue }
-            for one in others where one.at == here || e.pointee.goesToOther {
+            let who = e.pointee.answers == none ? nobody : asked(e.pointee)
+            if e.pointee.answers != none && who == nobody { continue }
+            for one in others where who == nobody || one.who == who {
+                if e.pointee.leavesHome {
+                    if look.areApart(here, one.at), canBeOther(e.pointee, one.who) { withThing(Roles(doer: mine, other: one.who), rules.world.travel) }
+                    continue
+                }
+                if e.pointee.fromAfar { if way(to: one.at) != nil, canBeOther(e.pointee, one.who) { withThing(Roles(doer: mine, other: one.who), 0) }; continue }
+                if one.at != here && !e.pointee.goesToOther { continue }
                 if let seconds = way(to: one.at), canBeOther(e.pointee, one.who) { withThing(Roles(doer: mine, other: one.who), seconds) }
             }
             // With a guest it does only what names one, and that involves the two alone, and at most a thing that one of them has (section 8).
@@ -302,7 +340,9 @@ final class Mind {
         close()
         guard let one else { return nil }
         let action = rules.actions[one.action].def
-        if let doing = me.doing, doing.action == action, [RoleList.Place.other, .thing, .tool, .place].allSatisfy({ one.roles[$0] == nobody || one.roles[$0] == doing.roles[$0] }) { return nil }
+        func isThat(_ now: Def, _ roles: Roles) -> Bool { now == action && [RoleList.Place.other, .thing, .tool, .place].allSatisfy { one.roles[$0] == nobody || one.roles[$0] == roles[$0] } }
+        if let doing = me.doing, isThat(doing.action, doing.roles) { return nil }
+        if let wanted = me.intent, isThat(wanted.action, wanted.roles) { return nil }
         return Intent(action: action, roles: one.roles, settles: second + rules.world.settles + one.seconds, sign: sign?.action ?? none, signer: sign?.by ?? nobody, firstAfter: first)
     }
 }
@@ -335,7 +375,6 @@ extension Stepper {
 
     func deciding(_ look: Look, _ second: Int) {
         for c in handed {
-            if c.intent != nil { continue }
             let mind = Mind(look, second, c, notes)
             if mind.thinksNow(), let intent = mind.choose() { c.intent = intent }
         }

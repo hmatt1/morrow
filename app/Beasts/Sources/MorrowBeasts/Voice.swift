@@ -1,4 +1,4 @@
-// Everybody's voice, made of nothing but numbers, as the wind is (app/Core, Bed.swift). No recordings.
+// Everybody's voice, made of nothing but numbers. The app plays recorded sounds instead (app/Core, Sounds) and only asks `Grown.throat` which, and how high.
 //
 // A `Voice` is an instrument that grows out of a body and its genes: who is large is deep, who is broad is rough, who is soft is breathy, a long neck is
 // dark, a bill is thin and hard, and how its call goes up and down it has from its parents as it has its colors. A `Speaker` plays what somebody says on
@@ -48,7 +48,14 @@ public struct Voice: Sendable, Equatable {
 }
 extension Grown {
     public var voice: Voice { Voice(plan) }
+    /// What of its body a recorded voice is chosen by (app/Core, Sounds/Voices.swift).
+    public var throat: Throat { let body = plan.len[..<plan.NT].reduce(0, +), neck = plan.len[plan.NT...].reduce(0, +); return Throat(size: max(0.05, 0.3 * plan.S / 0.352), neck: clamp(neck / max(1e-6, body)), mouth: clamp(plan.mouth?.width ?? 0.1), age: 0.04 + 0.48 * (1 - plan.age.young) + 0.36 * plan.age.aged) }
+    /// What a hand feels that goes over it.
+    public var hide: Hide { let l = plan.pool[plan.parts]; return l.contains { $0.plate && $0.region == .back } ? .plates : plan.coat >= 0.18 || plan.age.young > 0.5 ? .fur : l.contains { $0.sheet && $0.down > 0.25 } ? .feathers : .skin }
 }
+/// size: in metres, as Pip has 0.3. neck: how long it is beside its trunk. mouth: how wide it is. age: 0 as it hatches, half of 1 when it is grown, 1 when it is old. Each but the first 0 to 1.
+public struct Throat: Sendable, Equatable { public var size, neck, mouth, age: Double; public init(size: Double, neck: Double, mouth: Double, age: Double) { self.size = size; self.neck = neck; self.mouth = mouth; self.age = age } }
+public enum Hide: Sendable { case fur, feathers, plates, skin }
 
 /// Plays what is said. It asks for no memory and waits for nobody while it renders, so it can live where sound must not be late.
 public struct Speaker: Sendable {
@@ -57,7 +64,7 @@ public struct Speaker: Sendable {
     private struct Note: Sendable { var at = 0.0, long = 0.1, from = 1.0, over = 1.0, to = 1.0, loud = 0.0, rise = 0.02, fall = 0.06, open = 0.3, shuts = 0.3, breath = 0.0, rough = 0.0, trembles = 0.0, tone = 1.0, beat = 0.0 }
     private struct Band: Sendable {
         var low = 0.0, band = 0.0
-        /// What is near one pitch. f may not get so high that it runs away (see Bed.swift).
+        /// What is near one pitch. f may not get so high that it runs away.
         mutating func step(_ x: Double, _ f: Double, _ q: Double) -> Double { low += f * band; let high = x - low - q * band; band += f * high; return band }
         static func most(_ f: Double, _ q: Double) -> Double { min(f, 1.2, 0.85 * ((q * q + 4).squareRoot() - q)) }
     }
@@ -159,7 +166,7 @@ struct Talk: Sendable { var due = 1.0, yawns = false, swells = false, looks = fa
 
 extension Heard {
     /// What of it comes out of its mouth. Nil for feet, splashes and the like.
-    public var saying: Saying? { switch self { case .says(let s): s; case .sigh: .sigh; case .sneeze: .sneeze; case .call: .call; case .bite: .bite; case .chew: .chew; case .swallow: .swallow; case .snap: .snap; case .touch, .breath, .step, .thump, .splash, .scrape: nil } }
+    public var saying: Saying? { switch self { case .says(let s): s; case .sigh: .sigh; case .sneeze: .sneeze; case .call: .call; case .bite: .bite; case .chew: .chew; case .swallow: .swallow; case .snap: .snap; case .touch, .breath, .inhales, .bound, .step, .thump, .splash, .scrape: nil } }
 }
 
 extension Beast {

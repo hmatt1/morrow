@@ -375,7 +375,9 @@ class Telling:
             exposures[who] = [*kept, *({"signal": e["signal"], "level": e["level"], **about} for e in gives)]
         try:
             mind = Mind(handle_for(self.life, "System_Deciding", second), self.rules, second, who)
-            for e, roles, _ in mind.candidates(in_use_too=True):  # what it would do if it chose, also when a thing is in use right then
+            for e, roles, _ in mind.candidates(
+                in_use_too=True, if_asked=sign
+            ):  # what it would do if it chose, also when a thing is in use right then
                 if e["@name"] == part["inclinationTo"] and all(roles.get(k) == v for k, v in wanted.items()):
                     return mind.inclination(e, roles, sign)
             return float("-inf")  # what it can't do draws it least of all

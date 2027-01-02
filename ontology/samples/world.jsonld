@@ -11,7 +11,7 @@
       "custom": { "weight": 1.8 }, "customStep": 0.35, "customWithinSeconds": 600,
       "boredomStep": 0.4, "boredomHalfLifeHours": 3,
       "halfKnownAfterHours": 0.1, "newAgainHalfLifeDays": 14, "kindsKnownShare": 0.8, "watchedKnownShare": 0.5,
-      "visitStep": 0.3, "visitHalfLifeDays": 5, "comingLastsSeconds": 60, "contentForHours": 3
+      "visitStep": 0.3, "visitHalfLifeDays": 5, "comingLastsSeconds": 60, "walkingOnLastsSeconds": 120, "contentForHours": 3
     },
 
     { "@id": "life:Affordance_Edible", "@type": "AffordanceDefinition", "summary": "It can be eaten." },
@@ -110,7 +110,7 @@
       "emits": [{ "signal": "life:Signal_Heat", "level": 0.8, "to": "Around" }]
     },
 
-    { "@id": "life:PassageKind_Path", "@type": "PassageKindDefinition", "summary": "A trodden path that is always open.", "startsOpen": 1, "travelSeconds": 30 },
+    { "@id": "life:PassageKind_Path", "@type": "PassageKindDefinition", "summary": "A trodden path that is always open.", "startsOpen": 1, "travelSeconds": 15 },
     { "@id": "life:PassageKind_Burrow", "@type": "PassageKindDefinition", "summary": "A narrow way in under the roots. Little gets through but whoever lives there.", "startsOpen": 0.1, "travelSeconds": 10 },
     {
       "@id": "life:PassageKind_Door", "@type": "PassageKindDefinition",

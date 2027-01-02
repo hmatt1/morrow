@@ -161,11 +161,71 @@
       ]
     },
     {
+      "@id": "life:Action_TouchSounds", "@type": "ActionDefinition",
+      "summary": "Somebody touches something in the country, and it sounds: a stone knocks, reeds rustle, water rings.",
+      "performedBy": "Caretaker", "involves": "Place", "shortestSeconds": 1, "longestSeconds": 3, "answeredWithinSeconds": 6,
+      "emits": [
+        { "signal": "life:Signal_WorldStirs", "level": 0.7, "to": "Bystanders" },
+        { "signal": "life:Signal_SuddenNoise", "level": 0.4, "to": "Bystanders" }
+      ]
+    },
+    {
+      "@id": "life:Action_TouchFalls", "@type": "ActionDefinition",
+      "summary": "Somebody touches something in the country, and something falls or moves: a cone, a leaf, a loose stone.",
+      "performedBy": "Caretaker", "involves": "Place", "shortestSeconds": 1, "longestSeconds": 3, "answeredWithinSeconds": 6,
+      "emits": [
+        { "signal": "life:Signal_WorldStirs", "level": 0.9, "to": "Bystanders" },
+        { "signal": "life:Signal_SuddenNoise", "level": 0.6, "to": "Bystanders" }
+      ]
+    },
+    {
+      "@id": "life:Action_TouchFlees", "@type": "ActionDefinition",
+      "summary": "Somebody touches something in the country, and somebody small flies up or runs off.",
+      "performedBy": "Caretaker", "involves": "Place", "shortestSeconds": 1, "longestSeconds": 3, "answeredWithinSeconds": 6,
+      "emits": [
+        { "signal": "life:Signal_WorldStirs", "level": 1, "to": "Bystanders" },
+        { "signal": "life:Signal_SuddenNoise", "level": 0.7, "to": "Bystanders" },
+        { "signal": "life:Signal_SmallFlight", "level": 1, "to": "Bystanders" }
+      ]
+    },
+    {
+      "@id": "life:Action_GoAndSee", "@type": "ActionDefinition",
+      "summary": "Something near it has just sounded, moved or fled, and it goes to see what that was. The curious do, and nobody who is tired or has seen it ten times today.",
+      "performedBy": "Creature", "shortestSeconds": 5, "longestSeconds": 20,
+      "onlyWhen": [{ "quantity": "life:Signal_WorldStirs", "atLeast": 0.5 }],
+      "emits": [{ "signal": "life:Signal_Novelty", "level": 0.5, "to": "Doer", "scaledBy": [{ "quantity": "life:State_Wonder" }] }],
+      "appeal": [
+        { "weight": 2.6, "scaledBy": [{ "quantity": "life:Signal_WorldStirs" }, { "quantity": "life:Trait_Curiosity" }, { "quantity": "life:State_Wonder" }, { "quantity": "life:State_Tiredness", "inverted": true }] },
+        { "weight": 1, "scaledBy": [{ "quantity": "life:Signal_SmallFlight" }, { "quantity": "life:Trait_Curiosity" }, { "quantity": "life:State_Wonder" }, { "quantity": "life:State_Tiredness", "inverted": true }] }
+      ],
+      "hopes": [{ "seeks": "life:Dimension_Fun" }]
+    },
+    {
+      "@id": "life:Action_Flinch", "@type": "ActionDefinition",
+      "summary": "It starts at something sudden, and all of it is up at once. Whoever is easily upset does.",
+      "performedBy": "Creature", "staysInside": true, "shortestSeconds": 1, "longestSeconds": 3,
+      "onlyWhen": [{ "quantity": "life:Signal_SuddenNoise", "atLeast": 0.3 }],
+      "appeal": [
+        {
+          "weight": 4,
+          "scaledBy": [
+            { "quantity": "life:Signal_SuddenNoise" }, { "quantity": "life:Gene_StressReactivity" }, { "quantity": "life:Gene_StressReactivity" },
+            { "quantity": "life:State_Wonder" }
+          ]
+        }
+      ]
+    },
+    {
       "@id": "life:Action_LookUp", "@type": "ActionDefinition",
-      "summary": "It looks up at what a hand has just done, and that may be all.",
+      "summary": "It looks up at what a hand has just done, or at what has just stirred near it, and that may be all.",
       "performedBy": "Creature", "staysInside": true, "shortestSeconds": 2, "longestSeconds": 5,
-      "onlyWhen": [{ "quantity": "life:Signal_SomethingStirs", "atLeast": 0.5 }],
-      "appeal": [{ "weight": 1.2 }]
+      "onlyWhen": [{ "anyOf": [{ "quantity": "life:Signal_SomethingStirs", "atLeast": 0.5 }, { "quantity": "life:Signal_WorldStirs", "atLeast": 0.5 }] }],
+      "appeal": [
+        { "weight": 1.2, "scaledBy": [{ "quantity": "life:Signal_SomethingStirs" }] },
+        { "weight": 1, "scaledBy": [{ "quantity": "life:Signal_WorldStirs" }, { "quantity": "life:State_Wonder" }, { "quantity": "life:State_Tiredness", "inverted": true }] },
+        { "weight": 1.2, "scaledBy": [{ "quantity": "life:Signal_WorldStirs" }, { "quantity": "life:State_Wonder" }, { "quantity": "life:State_Tiredness", "inverted": true }, { "quantity": "life:Trait_Trustfulness", "inverted": true }] },
+        { "weight": 1, "scaledBy": [{ "quantity": "life:Signal_WorldStirs" }, { "quantity": "life:State_Wonder" }, { "expects": "life:Dimension_Restful", "about": "Place", "side": "Good" }] }
+      ]
     },
     {
       "@id": "life:Action_PutOff", "@type": "ActionDefinition",
@@ -248,14 +308,15 @@
     },
     {
       "@id": "life:Action_Sleep", "@type": "ActionDefinition", "breedsCustoms": true,
-      "summary": "It goes to where it sleeps best and sleeps until it is rested: at night, by day, or some of both, as it runs in its family. It notices little meanwhile, but wakes when it gets cold, very hungry or frightened.",
+      "summary": "It goes to where it sleeps best and sleeps until it is rested: at night, by day, or some of both, as it runs in its family. It notices little meanwhile, but wakes when it gets cold, very hungry or frightened, or when somebody taps it after its first sleep.",
       "performedBy": "Creature", "staysInside": true, "involves": "Place", "shortestSeconds": 1200, "longestSeconds": 36000, "dullsNoticing": 0.9, "effort": 2.6,
       "onlyWhen": [{ "quantity": "life:State_Tiredness", "atLeast": 0.2 }],
       "endsWhen": [
         {
           "anyOf": [
             { "quantity": "life:State_Tiredness", "below": 0.05 }, { "quantity": "life:State_Warmth", "below": 0.45 },
-            { "quantity": "life:State_Energy", "below": 0.2 }, { "quantity": "life:State_Stress", "atLeast": 0.5 }
+            { "quantity": "life:State_Energy", "below": 0.2 }, { "quantity": "life:State_Stress", "atLeast": 0.5 },
+            { "quantity": "life:Signal_LightTouch", "atLeast": 0.5 }
           ]
         }
       ],
@@ -330,7 +391,7 @@
         { "signal": "life:Signal_Company", "level": 1, "to": "Other" },
         { "signal": "life:Signal_Cover", "level": 0.3, "to": "Other" }, { "signal": "life:Signal_BodyHeat", "level": 0.5, "to": "Other" }
       ],
-      "appeal": [{ "weight": 2.5, "scaledBy": [{ "quantity": "life:Gene_Sociability", "curve": "Steep" }, { "quantity": "life:Gene_Sociability", "curve": "Steep" }] }, { "weight": 0.4, "scaledBy": [{ "quantity": "life:State_Company", "inverted": true }] }],
+      "appeal": [{ "weight": 1.5, "scaledBy": [{ "quantity": "life:Signal_Strangeness" }, { "expects": "life:Dimension_Comforting", "about": "Other", "side": "Good" }] }, { "weight": 2.5, "scaledBy": [{ "quantity": "life:Gene_Sociability", "curve": "Steep" }, { "quantity": "life:Gene_Sociability", "curve": "Steep" }] }, { "weight": 0.4, "scaledBy": [{ "quantity": "life:State_Company", "inverted": true }] }],
       "hopes": [{ "seeks": "life:Dimension_Comforting", "from": "Other" }]
     },
     {
@@ -346,6 +407,39 @@
         { "weight": 2, "scaledBy": [{ "quantity": "life:Signal_Robbed" }, { "expects": "life:Dimension_Fun", "about": "Other", "side": "Good" }] },
         { "weight": 2.5, "scaledBy": [{ "quantity": "life:Reading_Missing", "about": "Other", "curve": "Saturating" }] },
         { "weight": 2, "scaledBy": [{ "quantity": "life:Reading_Awaited", "about": "Other" }] }
+      ]
+    },
+    {
+      "@id": "life:Action_GoAlong", "@type": "ActionDefinition",
+      "summary": "Somebody it is at ease with has just walked on, and it goes along. Whoever is tired, sulks or hardly knows them stays.",
+      "performedBy": "Creature", "involves": "Other", "otherIs": "Caretaker", "shortestSeconds": 5, "longestSeconds": 30,
+      "onlyWhen": [{ "quantity": "life:Reading_WalkedOn", "about": "Other", "atLeast": 0.05 }],
+      "moves": { "what": "DoerToOther", "at": "Start" },
+      "appeal": [
+        {
+          "weight": 3,
+          "scaledBy": [
+            { "quantity": "life:Reading_WalkedOn", "about": "Other" }, { "quantity": "life:State_Tiredness", "inverted": true },
+            { "quantity": "life:State_Sulking", "inverted": true }
+          ]
+        }
+      ]
+    },
+    {
+      "@id": "life:Action_ComeAlong", "@type": "ActionDefinition",
+      "summary": "Somebody it is at ease with sets off for another country, and it comes along. Whoever is tired, weak or ill, sulks or hardly knows them stays at home. Where it has never been everything is strange to it for the first half hour.",
+      "performedBy": "Creature", "involves": "Other", "otherIs": "Caretaker", "leavesHome": true, "shortestSeconds": 10, "longestSeconds": 30,
+      "onlyWhen": [{ "quantity": "life:Reading_WalkedOn", "about": "Other", "atLeast": 0.05 }],
+      "moves": { "what": "DoerToOther", "at": "Start" },
+      "emits": [{ "signal": "life:Signal_Strangeness", "level": 1, "to": "Doer", "afterSeconds": 1800, "scaledBy": [{ "newness": "Place" }] }],
+      "appeal": [
+        {
+          "weight": 4,
+          "scaledBy": [
+            { "quantity": "life:Reading_WalkedOn", "about": "Other" }, { "quantity": "life:State_Verve" },
+            { "quantity": "life:State_Tiredness", "inverted": true }, { "quantity": "life:State_Sulking", "inverted": true }
+          ]
+        }
       ]
     },
     {
@@ -414,7 +508,7 @@
       "summary": "It sniffs and prods at something, the more gladly the newer that is to it.",
       "performedBy": "Creature", "involves": "Thing", "shortestSeconds": 20, "longestSeconds": 180, "exclusive": false,
       "emits": [{ "signal": "life:Signal_Novelty", "level": 1, "to": "Doer", "scaledBy": [{ "newness": "Thing" }] }],
-      "appeal": [{ "weight": 1.5, "scaledBy": [{ "quantity": "life:Signal_LaidDown", "of": "Thing" }, { "newness": "Thing" }] }, { "weight": 1, "scaledBy": [{ "quantity": "life:Signal_LaidDown", "of": "Thing" }, { "expects": "life:Dimension_Comforting", "about": "Thing", "side": "Good" }] }, { "weight": 1.6, "scaledBy": [{ "quantity": "life:Trait_Curiosity" }, { "newness": "Thing" }] }]
+      "appeal": [{ "weight": 1, "scaledBy": [{ "quantity": "life:Signal_Strangeness" }, { "quantity": "life:Trait_Curiosity" }] }, { "weight": 1.5, "scaledBy": [{ "quantity": "life:Signal_LaidDown", "of": "Thing" }, { "newness": "Thing" }] }, { "weight": 1, "scaledBy": [{ "quantity": "life:Signal_LaidDown", "of": "Thing" }, { "expects": "life:Dimension_Comforting", "about": "Thing", "side": "Good" }] }, { "weight": 1.6, "scaledBy": [{ "quantity": "life:Trait_Curiosity" }, { "newness": "Thing" }] }]
     },
     {
       "@id": "life:Action_Wander", "@type": "ActionDefinition",
@@ -538,9 +632,155 @@
       "performedBy": "Caretaker", "involves": "Other", "otherIs": "Hatched", "shortestSeconds": 1, "longestSeconds": 5, "answeredWithinSeconds": 20
     },
     {
+      "@id": "life:Action_TapNose", "@type": "ActionDefinition",
+      "summary": "Somebody taps it lightly on the nose. Some like that and some don't, as it runs in their family, and nobody likes it too often in a row.",
+      "performedBy": "Caretaker", "involves": "Other", "otherIs": "Hatched", "shortestSeconds": 1, "longestSeconds": 2, "answeredWithinSeconds": 6,
+      "emits": [
+        { "signal": "life:Signal_LightTouch", "level": 1, "to": "Other" },
+        {
+          "signal": "life:Signal_PleasantTap", "level": 1, "to": "Other",
+          "scaledBy": [{ "quantity": "life:Gene_SweetTooth", "of": "Other" }, { "quantity": "life:Gene_SweetTooth", "of": "Other" }, { "quantity": "life:State_Patience", "of": "Other" }, { "quantity": "life:State_Sulking", "of": "Other", "inverted": true }]
+        },
+        { "signal": "life:Signal_UnpleasantTap", "level": 1, "to": "Other", "scaledBy": [{ "quantity": "life:Gene_SweetTooth", "of": "Other", "inverted": true }, { "quantity": "life:Gene_SweetTooth", "of": "Other", "inverted": true }] },
+        { "signal": "life:Signal_UnpleasantTap", "level": 1, "to": "Other", "scaledBy": [{ "quantity": "life:State_Patience", "of": "Other", "inverted": true }, { "quantity": "life:State_Patience", "of": "Other", "inverted": true }] }
+      ]
+    },
+    {
+      "@id": "life:Action_TapCheek", "@type": "ActionDefinition",
+      "summary": "Somebody taps it lightly on the cheek. Some like that and some don't, as it runs in their family, and nobody likes it too often in a row.",
+      "performedBy": "Caretaker", "involves": "Other", "otherIs": "Hatched", "shortestSeconds": 1, "longestSeconds": 2, "answeredWithinSeconds": 6,
+      "emits": [
+        { "signal": "life:Signal_LightTouch", "level": 1, "to": "Other" },
+        {
+          "signal": "life:Signal_PleasantTap", "level": 1, "to": "Other",
+          "scaledBy": [{ "quantity": "life:Gene_Sociability", "of": "Other" }, { "quantity": "life:Gene_Sociability", "of": "Other" }, { "quantity": "life:State_Patience", "of": "Other" }, { "quantity": "life:State_Sulking", "of": "Other", "inverted": true }]
+        },
+        { "signal": "life:Signal_UnpleasantTap", "level": 1, "to": "Other", "scaledBy": [{ "quantity": "life:Gene_Sociability", "of": "Other", "inverted": true }, { "quantity": "life:Gene_Sociability", "of": "Other", "inverted": true }] },
+        { "signal": "life:Signal_UnpleasantTap", "level": 1, "to": "Other", "scaledBy": [{ "quantity": "life:State_Patience", "of": "Other", "inverted": true }, { "quantity": "life:State_Patience", "of": "Other", "inverted": true }] }
+      ]
+    },
+    {
+      "@id": "life:Action_TapCrown", "@type": "ActionDefinition",
+      "summary": "Somebody taps it lightly on the top of the head. Some like that and some don't, as it runs in their family, and nobody likes it too often in a row.",
+      "performedBy": "Caretaker", "involves": "Other", "otherIs": "Hatched", "shortestSeconds": 1, "longestSeconds": 2, "answeredWithinSeconds": 6,
+      "emits": [
+        { "signal": "life:Signal_LightTouch", "level": 1, "to": "Other" },
+        {
+          "signal": "life:Signal_PleasantTap", "level": 1, "to": "Other",
+          "scaledBy": [{ "quantity": "life:Gene_QuickLearning", "of": "Other" }, { "quantity": "life:Gene_QuickLearning", "of": "Other" }, { "quantity": "life:State_Patience", "of": "Other" }, { "quantity": "life:State_Sulking", "of": "Other", "inverted": true }]
+        },
+        { "signal": "life:Signal_UnpleasantTap", "level": 1, "to": "Other", "scaledBy": [{ "quantity": "life:Gene_QuickLearning", "of": "Other", "inverted": true }, { "quantity": "life:Gene_QuickLearning", "of": "Other", "inverted": true }] },
+        { "signal": "life:Signal_UnpleasantTap", "level": 1, "to": "Other", "scaledBy": [{ "quantity": "life:State_Patience", "of": "Other", "inverted": true }, { "quantity": "life:State_Patience", "of": "Other", "inverted": true }] }
+      ]
+    },
+    {
+      "@id": "life:Action_TapEar", "@type": "ActionDefinition",
+      "summary": "Somebody taps it lightly on the ear. Some like that and some don't, as it runs in their family, and nobody likes it too often in a row.",
+      "performedBy": "Caretaker", "involves": "Other", "otherIs": "Hatched", "shortestSeconds": 1, "longestSeconds": 2, "answeredWithinSeconds": 6,
+      "emits": [
+        { "signal": "life:Signal_LightTouch", "level": 1, "to": "Other" },
+        {
+          "signal": "life:Signal_PleasantTap", "level": 1, "to": "Other",
+          "scaledBy": [{ "quantity": "life:Gene_CoatGrowth", "of": "Other" }, { "quantity": "life:Gene_CoatGrowth", "of": "Other" }, { "quantity": "life:State_Patience", "of": "Other" }, { "quantity": "life:State_Sulking", "of": "Other", "inverted": true }]
+        },
+        { "signal": "life:Signal_UnpleasantTap", "level": 1, "to": "Other", "scaledBy": [{ "quantity": "life:Gene_CoatGrowth", "of": "Other", "inverted": true }, { "quantity": "life:Gene_CoatGrowth", "of": "Other", "inverted": true }] },
+        { "signal": "life:Signal_UnpleasantTap", "level": 1, "to": "Other", "scaledBy": [{ "quantity": "life:State_Patience", "of": "Other", "inverted": true }, { "quantity": "life:State_Patience", "of": "Other", "inverted": true }] }
+      ]
+    },
+    {
+      "@id": "life:Action_TapBack", "@type": "ActionDefinition",
+      "summary": "Somebody taps it lightly on the back. Some like that and some don't, as it runs in their family, and nobody likes it too often in a row.",
+      "performedBy": "Caretaker", "involves": "Other", "otherIs": "Hatched", "shortestSeconds": 1, "longestSeconds": 2, "answeredWithinSeconds": 6,
+      "emits": [
+        { "signal": "life:Signal_LightTouch", "level": 1, "to": "Other" },
+        {
+          "signal": "life:Signal_PleasantTap", "level": 1, "to": "Other",
+          "scaledBy": [{ "quantity": "life:Gene_MuscleGrowth", "of": "Other" }, { "quantity": "life:Gene_MuscleGrowth", "of": "Other" }, { "quantity": "life:State_Patience", "of": "Other" }, { "quantity": "life:State_Sulking", "of": "Other", "inverted": true }]
+        },
+        { "signal": "life:Signal_UnpleasantTap", "level": 1, "to": "Other", "scaledBy": [{ "quantity": "life:Gene_MuscleGrowth", "of": "Other", "inverted": true }, { "quantity": "life:Gene_MuscleGrowth", "of": "Other", "inverted": true }] },
+        { "signal": "life:Signal_UnpleasantTap", "level": 1, "to": "Other", "scaledBy": [{ "quantity": "life:State_Patience", "of": "Other", "inverted": true }, { "quantity": "life:State_Patience", "of": "Other", "inverted": true }] }
+      ]
+    },
+    {
+      "@id": "life:Action_TapBelly", "@type": "ActionDefinition",
+      "summary": "Somebody taps it lightly on the belly. Some like that and some don't, as it runs in their family, and nobody likes it too often in a row.",
+      "performedBy": "Caretaker", "involves": "Other", "otherIs": "Hatched", "shortestSeconds": 1, "longestSeconds": 2, "answeredWithinSeconds": 6,
+      "emits": [
+        { "signal": "life:Signal_LightTouch", "level": 1, "to": "Other" },
+        {
+          "signal": "life:Signal_PleasantTap", "level": 1, "to": "Other",
+          "scaledBy": [{ "quantity": "life:Gene_StressReactivity", "of": "Other", "inverted": true }, { "quantity": "life:Gene_StressReactivity", "of": "Other", "inverted": true }, { "quantity": "life:State_Patience", "of": "Other" }, { "quantity": "life:State_Sulking", "of": "Other", "inverted": true }]
+        },
+        { "signal": "life:Signal_UnpleasantTap", "level": 1, "to": "Other", "scaledBy": [{ "quantity": "life:Gene_StressReactivity", "of": "Other" }, { "quantity": "life:Gene_StressReactivity", "of": "Other" }] },
+        { "signal": "life:Signal_UnpleasantTap", "level": 1, "to": "Other", "scaledBy": [{ "quantity": "life:State_Patience", "of": "Other", "inverted": true }, { "quantity": "life:State_Patience", "of": "Other", "inverted": true }] }
+      ]
+    },
+    {
+      "@id": "life:Action_TapTail", "@type": "ActionDefinition",
+      "summary": "Somebody taps it lightly on the tail. Some like that and some don't, as it runs in their family, and nobody likes it too often in a row.",
+      "performedBy": "Caretaker", "involves": "Other", "otherIs": "Hatched", "shortestSeconds": 1, "longestSeconds": 2, "answeredWithinSeconds": 6,
+      "emits": [
+        { "signal": "life:Signal_LightTouch", "level": 1, "to": "Other" },
+        {
+          "signal": "life:Signal_PleasantTap", "level": 1, "to": "Other",
+          "scaledBy": [{ "quantity": "life:Gene_Nocturnal", "of": "Other" }, { "quantity": "life:Gene_Nocturnal", "of": "Other" }, { "quantity": "life:State_Patience", "of": "Other" }, { "quantity": "life:State_Sulking", "of": "Other", "inverted": true }]
+        },
+        { "signal": "life:Signal_UnpleasantTap", "level": 1, "to": "Other", "scaledBy": [{ "quantity": "life:Gene_Nocturnal", "of": "Other", "inverted": true }, { "quantity": "life:Gene_Nocturnal", "of": "Other", "inverted": true }] },
+        { "signal": "life:Signal_UnpleasantTap", "level": 1, "to": "Other", "scaledBy": [{ "quantity": "life:State_Patience", "of": "Other", "inverted": true }, { "quantity": "life:State_Patience", "of": "Other", "inverted": true }] }
+      ]
+    },
+    {
+      "@id": "life:Action_TapFoot", "@type": "ActionDefinition",
+      "summary": "Somebody taps it lightly on the foot. Some like that and some don't, as it runs in their family, and nobody likes it too often in a row.",
+      "performedBy": "Caretaker", "involves": "Other", "otherIs": "Hatched", "shortestSeconds": 1, "longestSeconds": 2, "answeredWithinSeconds": 6,
+      "emits": [
+        { "signal": "life:Signal_LightTouch", "level": 1, "to": "Other" },
+        {
+          "signal": "life:Signal_PleasantTap", "level": 1, "to": "Other",
+          "scaledBy": [{ "quantity": "life:Gene_Webbing", "of": "Other" }, { "quantity": "life:Gene_Webbing", "of": "Other" }, { "quantity": "life:State_Patience", "of": "Other" }, { "quantity": "life:State_Sulking", "of": "Other", "inverted": true }]
+        },
+        { "signal": "life:Signal_UnpleasantTap", "level": 1, "to": "Other", "scaledBy": [{ "quantity": "life:Gene_Webbing", "of": "Other", "inverted": true }, { "quantity": "life:Gene_Webbing", "of": "Other", "inverted": true }] },
+        { "signal": "life:Signal_UnpleasantTap", "level": 1, "to": "Other", "scaledBy": [{ "quantity": "life:State_Patience", "of": "Other", "inverted": true }, { "quantity": "life:State_Patience", "of": "Other", "inverted": true }] }
+      ]
+    },
+    {
+      "@id": "life:Action_TapHorn", "@type": "ActionDefinition",
+      "summary": "Somebody taps it lightly on the horn. Some like that and some don't, as it runs in their family, and nobody likes it too often in a row.",
+      "performedBy": "Caretaker", "involves": "Other", "otherIs": "Hatched", "shortestSeconds": 1, "longestSeconds": 2, "answeredWithinSeconds": 6,
+      "emits": [
+        { "signal": "life:Signal_LightTouch", "level": 1, "to": "Other" },
+        {
+          "signal": "life:Signal_PleasantTap", "level": 1, "to": "Other",
+          "scaledBy": [{ "quantity": "life:Gene_Mutability", "of": "Other" }, { "quantity": "life:Gene_Mutability", "of": "Other" }, { "quantity": "life:State_Patience", "of": "Other" }, { "quantity": "life:State_Sulking", "of": "Other", "inverted": true }]
+        },
+        { "signal": "life:Signal_UnpleasantTap", "level": 1, "to": "Other", "scaledBy": [{ "quantity": "life:Gene_Mutability", "of": "Other", "inverted": true }, { "quantity": "life:Gene_Mutability", "of": "Other", "inverted": true }] },
+        { "signal": "life:Signal_UnpleasantTap", "level": 1, "to": "Other", "scaledBy": [{ "quantity": "life:State_Patience", "of": "Other", "inverted": true }, { "quantity": "life:State_Patience", "of": "Other", "inverted": true }] }
+      ]
+    },
+    {
+      "@id": "life:Action_LeanIn", "@type": "ActionDefinition",
+      "summary": "It leans into the finger that taps it, and would like more of that.",
+      "performedBy": "Creature", "staysInside": true, "involves": "Other", "otherIs": "Caretaker", "shortestSeconds": 2, "longestSeconds": 6,
+      "onlyWhen": [{ "quantity": "life:Signal_PleasantTap", "atLeast": 0.15 }],
+      "appeal": [
+        { "weight": 4, "scaledBy": [{ "quantity": "life:Signal_PleasantTap" }] },
+        { "weight": 2, "scaledBy": [{ "quantity": "life:Signal_PleasantTap" }, { "expects": "life:Dimension_Comforting", "about": "Other", "side": "Good" }] }
+      ]
+    },
+    {
+      "@id": "life:Action_ShyAway", "@type": "ActionDefinition",
+      "summary": "It draws back from a finger: not there, not any more, or not by them.",
+      "performedBy": "Creature", "staysInside": true, "involves": "Other", "otherIs": "Caretaker", "shortestSeconds": 2, "longestSeconds": 6,
+      "onlyWhen": [{ "quantity": "life:Signal_LightTouch", "atLeast": 0.5 }],
+      "appeal": [
+        { "weight": 4, "scaledBy": [{ "quantity": "life:Signal_UnpleasantTap" }] },
+        { "weight": 3, "scaledBy": [{ "quantity": "life:Signal_LightTouch" }, { "expects": "life:Dimension_Comforting", "about": "Other", "side": "Bad" }] }
+      ]
+    },
+    {
       "@id": "life:Action_Call", "@type": "ActionDefinition",
       "summary": "Somebody calls it, by a word or a tap on the ground. It hears that it is meant, and what follows is for the two of them to find out.",
-      "performedBy": "Caretaker", "involves": "Other", "otherIs": "Hatched", "shortestSeconds": 1, "longestSeconds": 3, "answeredWithinSeconds": 20, "paysOffWithinSeconds": 120,
+      "performedBy": "Caretaker", "involves": "Other", "otherIs": "Hatched", "shortestSeconds": 1, "longestSeconds": 3, "fromAfar": true, "answeredWithinSeconds": 20, "paysOffWithinSeconds": 120,
       "emits": [
         { "signal": "life:Signal_BeingCalled", "level": 1, "to": "Other" },
         { "signal": "life:Signal_Expecting", "level": 1, "to": "Other", "afterSeconds": 120 }
@@ -550,11 +790,11 @@
       "@id": "life:Action_ComeWhenCalled", "@type": "ActionDefinition",
       "summary": "It comes to whoever calls. A trusting one does so from the start, and any one for somebody who has been good to it. Whoever is tired, sulks or has been called too often stays where it is.",
       "performedBy": "Creature", "involves": "Other", "otherIs": "Caretaker", "shortestSeconds": 5, "longestSeconds": 30,
-      "onlyWhen": [{ "quantity": "life:Signal_BeingCalled", "atLeast": 0.3 }],
+      "answers": "life:Action_Call",
       "moves": { "what": "DoerToOther", "at": "Start" },
       "appeal": [
         {
-          "weight": 2,
+          "weight": 4,
           "scaledBy": [
             { "quantity": "life:State_Attentiveness", "curve": "Steep" }, { "quantity": "life:Trait_Trustfulness" }, { "quantity": "life:State_Tiredness", "inverted": true },
             { "quantity": "life:State_Sulking", "inverted": true }
@@ -571,10 +811,14 @@
     },
     {
       "@id": "life:Action_TurnItsHead", "@type": "ActionDefinition",
-      "summary": "It turns its head to whoever calls, and stays where it is.",
-      "performedBy": "Creature", "staysInside": true, "involves": "Other", "otherIs": "Caretaker", "shortestSeconds": 2, "longestSeconds": 6,
-      "onlyWhen": [{ "quantity": "life:Signal_BeingCalled", "atLeast": 0.3 }],
-      "appeal": [{ "weight": 0.9, "scaledBy": [{ "quantity": "life:State_Attentiveness" }] }]
+      "summary": "It looks up and turns its head to whoever calls, wherever they are, and stays where it is. So one sees that it has heard, and it may still come.",
+      "performedBy": "Creature", "staysInside": true, "involves": "Other", "otherIs": "Caretaker", "shortestSeconds": 1, "longestSeconds": 3, "fromAfar": true,
+      "answers": "life:Action_Call",
+      "appeal": [
+        { "weight": 1.2, "scaledBy": [{ "quantity": "life:State_Attentiveness" }] },
+        { "weight": 0.6, "scaledBy": [{ "quantity": "life:State_Attentiveness" }, { "quantity": "life:Signal_BeingCalled" }] },
+        { "weight": 1.4, "scaledBy": [{ "quantity": "life:State_Attentiveness" }, { "quantity": "life:State_Tiredness" }] }
+      ]
     },
     {
       "@id": "life:Action_Praise", "@type": "ActionDefinition",

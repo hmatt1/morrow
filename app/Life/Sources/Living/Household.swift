@@ -7,14 +7,15 @@
 public struct Wish: Sendable, Equatable {
     /// finds: whoever has nobody any more looks for another egg.
     /// lifts: a thing is in the hand from then on, and nobody else can use it. lays: it lies in a place, or where it is. gives: somebody has it in their arms.
-    public enum Kind: String, Sendable { case act, stop, name, comes, goes, saw, finds, lifts, lays, gives }
+    /// walks: whoever plays has gone to another place by themselves.
+    public enum Kind: String, Sendable { case act, stop, name, comes, goes, saw, finds, lifts, lays, gives, walks }
     public var id: String, at: Int, kind: Kind
     /// What is done or stopped, and whom it is for.
     public var act: String?; public var other: Int?
     /// The kind of thing it is done with, and the very one that was touched. Without it life takes the one it loves, or one that lies there.
     public var thing: String?; public var which: Int?; public var howWell: Double?
     public var name: String?
-    /// The kind of place where a thing is laid down.
+    /// The kind of place where a thing is laid down, or to which somebody has walked.
     public var place: String?
     /// Of a warning that was seen: the illness, or nothing for a long life that is near its end, and since when.
     public var illness: String?; public var since: Int?
@@ -230,8 +231,14 @@ public final class Household {
             try? ask(["stops": .int(doer.id)], at: second)
         case .finds: find(at: second)
         case .lifts, .lays, .gives: move(wish, at: second)
+        case .walks: walk(wish, at: second)
         case .act: isThere(at: second); act(wish, at: second)
         }
+    }
+    /// Whoever plays is in that place from now on (ComeHere). Each kind of place is in one country only.
+    private func walk(_ wish: Wish, at second: Int) {
+        guard let you = world.caretakers.first, let kind = wish.place.flatMap(rules.book.find), let to = world.places.first(where: { $0.kind == kind }) else { return }
+        isThere(at: second); try? ask(["comes": .int(you.id), "location": .record(["inPlace": .int(to.id)])], at: second)
     }
     func isThere(at second: Int) { isSomebodyThere = true; lastThere = second + world.createdAt }
 
