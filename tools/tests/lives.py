@@ -14,7 +14,7 @@ import random
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 
-from living import DAY, HOUR, MINUTE, Felt, Pet, Room
+from living import DAY, HOUR, MINUTE, Felt, Pet, Room, once
 from morrow_ontology.causality import withheld
 from morrow_ontology.model import Entry
 
@@ -203,7 +203,7 @@ class Home(Room):
         for other in (p for p in self.pets.values() if p is not pet and p.place == pet.place):
             for illness in map(self.o.entry, other.ailments):
                 given += [Felt(e["signal"], e["level"], {"Doer": other.name}, illness.name) for e in illness["emits"]]
-        return given + super().reaching(pet)
+        return once(given) + super().reaching(pet)
 
     def over(self, one: Doing) -> bool:
         doer = self.pets.get(one.people["Doer"])

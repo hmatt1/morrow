@@ -624,11 +624,12 @@ def spoon_feeding(c: Copy) -> dict:
 
 def test_one_player_has_to_say_yes_for_both(life: Copy) -> None:
     """An agreement at home is no less one: what only one of the two was asked for comes to nothing."""
-    life.retell("two-eggs", lambda told: (pair_at_home(told), told["Story"]["inputs"].pop(1)))
+    eggs = []
+    life.retell("two-eggs", lambda told: (eggs.append(pair_at_home(told)), told["Story"]["inputs"].pop(1)))
     life.set("Pairing_Friends", meetIn=["Visit", "Home"], liking=None, play=None)
     life.lift("Game8")
     found = life.problems()
-    assert any("claims alder/1/2/a+alder/1/2/b/child/1, but nothing agreed on gives a home in ThisWorld that child" in p for p in found)
+    assert any(f"claims {eggs[0]}, but nothing agreed on gives a home in ThisWorld that child" in p for p in found)
 
 
 def test_without_game_13_a_player_could_be_given_a_way_to_design(life: Copy) -> None:
@@ -1914,9 +1915,9 @@ def test_a_direction_that_cannot_be_read_is_named(life: Copy) -> None:
 # ---- Rules that can be lifted ----
 
 
-def pair_at_home(told: dict[str, dict]) -> None:
+def pair_at_home(told: dict[str, dict]) -> str:
     """Pip and Moss live together. Their player says yes for each of them, and an egg comes of that, for the home they are in. Nothing is
-    agreed on beforehand."""
+    agreed on beforehand. Gives the egg's key."""
     ways = {"pairedBy": "life:Pairing_Friends"}
     room = told["Pip"]["whereabouts"]["inPlace"]
     assert told["Moss"]["whereabouts"]["inPlace"] == room
@@ -1947,6 +1948,7 @@ def pair_at_home(told: dict[str, dict]) -> None:
         {"individual": "life:Pip", "pairedWith": "life:Moss", "bySecond": BEGINS + 60},
         {"childKey": egg, "claimedBy": home, "bySecond": BEGINS + 61},
     ]
+    return egg
 
 
 def test_without_game_8_two_of_one_home_pair_by_the_same_records(life: Copy) -> None:

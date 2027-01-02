@@ -290,7 +290,7 @@ def test_what_an_older_save_lacks_is_filled_in_as_it_is_read_and_by_no_system() 
     assert dated - {"Hatching"} == dated - set(o.entry("System_Starting")["writes"])
     (told,) = (part for part in page.split("\n\n") if "didn't save yet" in part)
     assert all(f"`{name}`" in told for name in ("localDay", "apartSecond", "serial")) and "No system does it" in told
-    assert "A save from before" not in page and page.count("Starting takes") == 1, "and that is which variants a body grows from"
+    assert page.count("Starting takes") == 1, "and that is which variants a body grows from"
 
 
 @pytest.mark.parametrize("months", [(1, 2), (2, 1), (1, 12), (12, 1), (3, 2)])

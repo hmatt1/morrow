@@ -13,11 +13,14 @@ import math
 import random
 from collections.abc import Iterable
 from dataclasses import dataclass, field
+from datetime import date, timedelta
 
 from morrow_ontology.causality import expectations_in
 from morrow_ontology.model import Entry, Ontology
 
 MINUTE, HOUR, DAY = 60, 3600, 86400
+# The year the time of a room is counted from. How long a year is says the calendar, as it does for a world, and no number in here.
+FIRST_YEAR = date(2026, 1, 1)
 WITH = {"Doer": "Other", "Other": "Doer"}
 CURVES = {
     "Linear": lambda x: x,
@@ -41,6 +44,24 @@ class Felt:
 
     def role_of(self, name: str) -> str | None:
         return next((role for role, who in self.people.items() if who == name), None)
+
+
+def of_year(days: float) -> float:
+    """How much of its year has passed so many days after the start of FIRST_YEAR: the days before today and what there was of today, of as
+    many as this year has (section 5)."""
+    today = FIRST_YEAR + timedelta(days // 1)
+    first, next_first = date(today.year, 1, 1), date(today.year + 1, 1, 1)
+    return ((today - first).days + days % 1) / (next_first - first).days
+
+
+def once(felt: Iterable[Felt]) -> list[Felt]:
+    """The same signal from one source is one exposure, at its highest level (section 5). The first of two that are equal stays."""
+    found: dict[tuple, Felt] = {}
+    for one in felt:
+        key = one.signal, one.action, *sorted(one.people.items())
+        if key not in found or found[key].level < one.level:
+            found[key] = one
+    return list(found.values())
 
 
 @dataclass
@@ -454,7 +475,7 @@ class Room:
     after: list[tuple[str, Felt, float]] = field(default_factory=list)  # whom, what, and until when: what a finished action still does
     elsewhere: set[str] = field(default_factory=set)  # which pets are in another place just now, where nothing of this reaches them
     place: str | None = None  # what kind of place it is. Without one there is no weather and no light
-    new_year: float = 0.0  # how many days after the start of a year this began
+    new_year: float = 0.0  # how many days after the start of FIRST_YEAR this began
     at_home: dict[str, int] = field(default_factory=dict)  # by what a head count of a home includes: how many there are
     home: str | None = None  # what kind of home it is part of. Without one nothing comes in from next door
     skies: list[tuple[str, float, float]] = field(
@@ -491,7 +512,7 @@ class Room:
 
     def reaching(self, pet: Pet) -> list[Felt]:
         lasting = [felt for name, felt, ends in self.after if name == pet.name and ends > self.now]
-        return self.given.get(pet.name, []) + lasting + self.weather(pet.place) + self.overhead(pet.place)
+        return once(self.given.get(pet.name, []) + self.weather(pet.place) + self.overhead(pet.place)) + lasting
 
     def of_place(self, quantity: str, place: str | None) -> float:
         """A level of a place: what kind of place it is, and what the time of day gives to every place."""
@@ -500,11 +521,9 @@ class Room:
     def cycles(self, when: float | None = None) -> dict[str, float]:
         """What the time of day and of the year give to every place."""
         days = (self.now if when is None else when) / DAY + self.new_year
-        lasts = {"Year": 365.25, "Day": 1.0}
-        return {
-            c["signal"]: (1 + math.cos(2 * math.pi * (days / (lasts.get(c["period"]) or c["everyHours"] / 24) - c["peaksAt"]))) / 2
-            for c in self.all("CycleDefinition")
-        }
+        passed = {"Day": days, "Year": of_year(days)}
+        rounds = ((c, passed[c["period"]] if c["period"] else days * 24 / c["everyHours"]) for c in self.all("CycleDefinition"))
+        return {c["signal"]: (1 + math.cos(2 * math.pi * (x - c["peaksAt"]))) / 2 for c, x in rounds}
 
     def states_of(self, place: str | None) -> dict[str, float]:
         """The states of a kind of place as a new one has them. Nothing in here changes them."""

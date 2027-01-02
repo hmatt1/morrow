@@ -6,6 +6,7 @@ import itertools
 import json
 import math
 from collections.abc import Callable
+from datetime import date
 
 import pytest
 from conftest import ROOT, Case, Copy, real
@@ -422,6 +423,17 @@ def test_the_den_keeps_the_winter_out() -> None:
         room = Room(real(), now=0.0, place=place.name, new_year=14)
         cold[place.name] = max((felt.level for felt in room.weather() if felt.signal == "Signal_ColdAir"), default=0.0)
     assert cold["PlaceKind_Den"] < 0.1 < cold["PlaceKind_Thicket"] < cold["PlaceKind_Clearing"]
+
+
+def test_the_seasons_go_by_the_calendar() -> None:
+    """A year is as long as the calendar has it, and another one in a leap year, so no season ever moves away from its dates."""
+    january = date(2026, 1, 1)
+    for year in (2027, 2028, 2029, 2036, 2126):
+        room = Room(real())
+        began, began_then = room.cycles()["Signal_Winter"], room.cycles((date(year, 1, 1) - january).days * DAY)["Signal_Winter"]
+        assert began_then == pytest.approx(began, abs=1e-9), year
+    half = [room.cycles(((date(year, 1, 1) - january).days + days / 2) * DAY) for year, days in ((2027, 365), (2028, 366))]
+    assert half[0]["Signal_Winter"] == pytest.approx(half[1]["Signal_Winter"], abs=1e-9), "the middle of a leap year is half a day later"
 
 
 def comes(name: str, place: str, day: float, hour: float) -> bool:
