@@ -704,7 +704,7 @@ nothing in `hatchesWhen`. A child's egg begins when it gets here, so nothing of 
 `ActionDefinition`: `performedBy` (Creature or Caretaker), `during`, `shortestSeconds`, `longestSeconds`, and optionally: `involves` (which
 of Other, Thing, Tool, Place it takes), `otherIs` (Egg, Hatched, Caretaker, Guest), `needsAffordance` (of the Thing), `toolNeedsAffordance`
 (of the Tool), `placeNeedsAffordance` (of the Place, or else of the one the doer is in: one can swim in a pond), `leavesOpen`, `onlyWhen`
-(roles allowed), `endsWhen` (tests), `exclusive` (one at a time per Thing and Tool; default true), `occupiesOther` (interrupts what Other
+(roles allowed), `endsWhen` (tests), `exclusive` (one at a time per Thing and Tool; default true), `byHand`, `occupiesOther` (interrupts what Other
 was doing), `declinedWhen` (tests, Self is Other), `moves` (part), `makes` (parts), `staysInside`, `emits`, `effort` (Weight),
 `effortScaledBy`, `durationScaledBy`, `dullsNoticing` (Level; sleep), `emergency`, and for creatures `appeal` and `hopes`.
 
@@ -735,7 +735,7 @@ was doing), `declinedWhen` (tests, Self is Other), `moves` (part), `makes` (part
 - `moves`: `what` (ThingToDoer, ThingToOther, ThingIntoTool, ThingToPlace, DoerIntoThing, DoerToPlace, DoerToOther) and `at` (Start or
   Completion). ThingToPlace puts it down in the Place, or where the doer is if the action involves none. Nothing goes into itself or into
   what is inside it: Failed. An agent inside a thing gets out when it starts an activity, unless that has `staysInside` or involves that
-  thing. An agent puts a held thing down when it starts an activity that doesn't involve it, as Thing or as Tool. Given to a creature, a
+  thing. An agent puts a held thing down when it starts an activity that doesn't involve it, as Thing or as Tool, and has no `staysInside`. Given to a creature, a
   thing is held; given to a caretaker, it is put in the caretaker's place.
 - `makes`: `howMany` new things of `madeKind`, at Start or Completion, given to the Doer as a move would or put in its place. Only ever
   things. With `usesUp` it is made of its Thing, its Tool or both: at that Completion they are Gone. Broken off before that, it has used up
@@ -758,6 +758,16 @@ was doing), `declinedWhen` (tests, Self is Other), `moves` (part), `makes` (part
   for one that is tired or sulks. What follows is learned as an answer (section 9), one person at a time. For two minutes it expects something: to get nothing
   is a small letdown, and so is medicine, and being held, fed or praised is none. Each call wears away some `State_Attentiveness`, and with it all that
   a call does, good or bad. So nobody can wear a pet out by calling it, nor win it over.
+- **By hand.** Moving a thing by hand (`AddThing`, `MoveThing`, `RemoveThing`) is something a caretaker did, if there is an action for it: one whose `byHand` says so, the first by name. It is over
+  in the same second: Receiving notes it as Completed, begun and ended then, and begins what its emissions with `afterSeconds` leave behind, as at any Completion. Nothing else of it goes on. That is done after all inputs of the second, in their order, so that whatever they bring has the id it would have had.
+  - **TakesAway,** where the thing was: once for each creature that held it or was doing something with it, as Other, if it isn't in that one's arms now. Without any, once and with nobody, if it has come into a hand or is removed.
+  - **LaysDown,** where the thing is now, after that: whenever it isn't in a caretaker's hand then, also as it is added.
+  - Its Doer is the caretaker who has the thing in their hand now, or had it before. Else it is the first who is there, or else the first there is. Without a caretaker there is none of this.
+  - Whoever is awake in that place, or was its Other, thinks again at that second, as when a happening begins (section 6). And as long as what was laid down has an exposure from that, whoever laid it down counts among the participants
+    for caution (section 10): food from a feared hand is looked at twice.
+- **In somebody's hand.** A thing held by a caretaker is reserved for them. What somebody else was doing with it is Interrupted. And a creature never chooses a thing that another creature holds.
+- **Worn.** What an action that `moves` ThingToOther left behind on its Other, or on its Thing, ends at the boundary at which that creature doesn't hold the thing any more, whoever took it off. So a blanket warms for as long as it is on. It stays on while its wearer
+  does something that has `staysInside`, and comes off with anything else.
 - `howWell` (Level) can come with an Act, from a small game the player played, and stays with the intent and the activity.
 - **A contest** is an action with a `contest` part. In it are its Other, its `rivals` and, if it is a creature, its Doer. As it starts,
   whoever is in the place, isn't asleep or in an emergency and wouldn't decline it joins, up to `mostRivals`, drawn when there are more. A
@@ -1391,7 +1401,7 @@ same gesture, the strongest counts. What a gesture looks like is for whoever dra
 | Passages | World | list by the two places, keptForGood: kind, openness | Receiving, Resolving |
 | HappeningsUnderWay | World | list: id, happening, place if any, whom it is about if anybody, starts, ends | Surrounding |
 | Calendar | World | list by happening, its place if it comes to each, whom it is for and with, keptForGood: the local date on which it last fell, held or passed over, which never goes back | Surrounding |
-| AfterEffects | World | list: id, signal, level, receiver, action, participants, ends | Resolving |
+| AfterEffects | World | list: id, signal, level, receiver, action, participants, ends | Resolving, Receiving (by hand) |
 | Occurrences | World | list, keepsHours: action or happening, participants, place, when it began and ended, outcome | Resolving, Surrounding |
 | Visits | World | list by visitKey, keptForGood: both pets, homes and worlds, our side, common rules, events, how many were begun, what was brought and what we take that for; and what is being played, of which visit and event | Receiving, Resolving |
 | Offers | World | list by offerKey, untilEnded: ours, and theirs that wait for our player | Receiving |

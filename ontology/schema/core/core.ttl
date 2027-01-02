@@ -187,6 +187,10 @@ life:Tie a rdfs:Datatype ;
     owl:oneOf ( "Known" "Apart" "Partners" "Awaited" ) ;
     rdfs:comment "What there is between a creature and somebody whose company it has had, in days. Known: since it first had that. Apart: since it has been without them, less what their company has made up for since. So a reunion is felt until enough of that has been made up for, whatever they do first. Partners: since they became partners. Whoever is no partner of theirs, or not any more, has no such reading, and neither has anybody of whom one of the two is known to have died. Awaited: how much it is used to a caretaker coming about now, by the hours at which they have come so far, from 0 to 1 and not in days. It is 0 once it has had their company for now, and for as long as they have been there for a while." .
 
+life:HandMove a rdfs:Datatype ;
+    owl:oneOf ( "LaysDown" "TakesAway" ) ;
+    rdfs:comment "What a player's hand does with a thing by moving it. LaysDown: from then on it lies, or is with somebody, where the hand has left it. TakesAway: it is in the hand now, or not any more with a creature that had it." .
+
 life:BondTurn a rdfs:Datatype ;
     owl:oneOf ( "Begins" "Ends" ) ;
     rdfs:comment "What an action does to what is between its Doer and its Other once it is Completed. Begins: from then on they are partners. Ends: they are no longer." .

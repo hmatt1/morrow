@@ -35,6 +35,7 @@ life:ActionShape a sh:NodeShape ;
     sh:property [ sh:path life:contest ; sh:class life:Contest ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:bond ; sh:datatype life:BondTurn ; sh:maxCount 1 ] ;
     sh:property life:BreedsCustomsField ;
+    sh:property [ sh:path life:byHand ; sh:datatype life:HandMove ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:answeredWithinSeconds ; sh:datatype xsd:integer ; sh:minInclusive 1 ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:paysOffWithinSeconds ; sh:datatype xsd:integer ; sh:minInclusive 1 ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:appeal ; sh:class life:Pull ] ;

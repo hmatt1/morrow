@@ -137,8 +137,43 @@
       "moves": { "what": "ThingToOther", "at": "Completion" },
       "emits": [
         { "signal": "life:Signal_Cover", "level": 0.8, "to": "Other", "afterSeconds": 1800 },
+        { "signal": "life:Signal_Worn", "level": 1, "to": "Other", "afterSeconds": 1800 },
+        { "signal": "life:Signal_Worn", "level": 1, "to": "Thing", "afterSeconds": 1800 },
         { "signal": "life:Signal_Company", "level": 1, "to": "Other" }
       ]
+    },
+    {
+      "@id": "life:Action_LayDown", "@type": "ActionDefinition",
+      "summary": "Somebody puts something down, or throws it, and whoever is near sees that.",
+      "performedBy": "Caretaker", "involves": "Thing", "shortestSeconds": 1, "longestSeconds": 1, "byHand": "LaysDown",
+      "emits": [
+        { "signal": "life:Signal_LaidDown", "level": 1, "to": "Thing", "afterSeconds": 60 },
+        { "signal": "life:Signal_SomethingStirs", "level": 1, "to": "Bystanders", "afterSeconds": 5 }
+      ]
+    },
+    {
+      "@id": "life:Action_TakeAway", "@type": "ActionDefinition",
+      "summary": "Somebody picks something up, perhaps out of its mouth or from its arms.",
+      "performedBy": "Caretaker", "involves": ["Other", "Thing"], "otherIs": "Hatched", "shortestSeconds": 1, "longestSeconds": 1, "byHand": "TakesAway",
+      "emits": [
+        { "signal": "life:Signal_Robbed", "level": 1, "to": "Other", "afterSeconds": 20 },
+        { "signal": "life:Signal_SomethingStirs", "level": 1, "to": "Bystanders", "afterSeconds": 5 }
+      ]
+    },
+    {
+      "@id": "life:Action_LookUp", "@type": "ActionDefinition",
+      "summary": "It looks up at what a hand has just done, and that may be all.",
+      "performedBy": "Creature", "staysInside": true, "shortestSeconds": 2, "longestSeconds": 5,
+      "onlyWhen": [{ "quantity": "life:Signal_SomethingStirs", "atLeast": 0.5 }],
+      "appeal": [{ "weight": 1.2 }]
+    },
+    {
+      "@id": "life:Action_PutOff", "@type": "ActionDefinition",
+      "summary": "It is warm enough, and gets out of what it was wrapped in.",
+      "performedBy": "Creature", "involves": "Thing", "needsAffordance": "life:Affordance_Soft", "shortestSeconds": 2, "longestSeconds": 5,
+      "onlyWhen": [{ "quantity": "life:Signal_Worn", "atLeast": 0.5 }, { "quantity": "life:Signal_Worn", "of": "Thing", "atLeast": 0.5 }],
+      "moves": { "what": "ThingToPlace", "at": "Start" },
+      "appeal": [{ "weight": 1.5, "scaledBy": [{ "quantity": "life:State_Warmth", "curve": "Steep" }, { "quantity": "life:State_Warmth", "curve": "Steep" }, { "quantity": "life:State_Stress", "curve": "Saturating", "inverted": true }] }]
     },
     {
       "@id": "life:Action_GiveMedicine", "@type": "ActionDefinition",
@@ -201,13 +236,13 @@
         { "signal": "life:Signal_Spoilage", "level": 1, "to": "Doer", "afterSeconds": 7200, "scaledBy": [{ "quantity": "life:State_Rot", "of": "Thing" }] },
         { "signal": "life:Signal_BeingEaten", "level": 1, "to": "Thing" }
       ],
-      "appeal": [{ "weight": 3, "scaledBy": [{ "quantity": "life:State_Energy", "curve": "Saturating", "inverted": true }] }],
+      "appeal": [{ "weight": 4, "scaledBy": [{ "quantity": "life:Signal_LaidDown", "of": "Thing" }, { "quantity": "life:State_Energy", "curve": "Saturating", "inverted": true }] }, { "weight": 3, "scaledBy": [{ "quantity": "life:State_Energy", "curve": "Saturating", "inverted": true }] }],
       "hopes": [{ "seeks": "life:Dimension_Nourishing", "from": "Thing" }, { "seeks": "life:Dimension_Fun", "from": "Thing" }]
     },
     {
       "@id": "life:Action_Sleep", "@type": "ActionDefinition", "breedsCustoms": true,
       "summary": "It goes to where it sleeps best and sleeps until it is rested: at night, by day, or some of both, as it runs in its family. It notices little meanwhile, but wakes when it gets cold, very hungry or frightened.",
-      "performedBy": "Creature", "involves": "Place", "shortestSeconds": 1200, "longestSeconds": 36000, "dullsNoticing": 0.9, "effort": 2.6,
+      "performedBy": "Creature", "staysInside": true, "involves": "Place", "shortestSeconds": 1200, "longestSeconds": 36000, "dullsNoticing": 0.9, "effort": 2.6,
       "onlyWhen": [{ "quantity": "life:State_Tiredness", "atLeast": 0.2 }],
       "endsWhen": [
         {
@@ -268,6 +303,9 @@
       "summary": "It lies there and looks about. Nothing comes of it, and whoever is weak or old does hardly anything else.",
       "performedBy": "Creature", "shortestSeconds": 300, "longestSeconds": 2400, "staysInside": true,
       "appeal": [
+        { "weight": 1.5, "scaledBy": [{ "quantity": "life:Signal_Worn" }] },
+        { "weight": 1.5, "scaledBy": [{ "quantity": "life:Signal_Worn" }, { "quantity": "life:State_Stress", "curve": "Saturating" }] },
+        { "weight": 1.5, "scaledBy": [{ "quantity": "life:Signal_Worn" }, { "quantity": "life:State_Warmth", "inverted": true }] },
         { "weight": 2.5, "scaledBy": [{ "quantity": "life:Gene_NoveltySeeking", "inverted": true }, { "quantity": "life:Gene_NoveltySeeking", "inverted": true }, { "quantity": "life:Gene_NoveltySeeking", "inverted": true }, { "quantity": "life:Gene_NoveltySeeking", "inverted": true }] },
         { "weight": 0.3 }, { "weight": 1.5, "scaledBy": [{ "quantity": "life:State_Verve", "curve": "Saturating", "inverted": true }] },
         { "weight": 0.3, "scaledBy": [{ "quantity": "life:Signal_Daylight", "curve": "Steep" }] }
@@ -276,7 +314,7 @@
     {
       "@id": "life:Action_SnuggleUp", "@type": "ActionDefinition",
       "summary": "It goes to somebody, or to an egg, and leans against them. Of a player who only looks on that is a little company.",
-      "performedBy": "Creature", "involves": "Other", "otherIs": ["Egg", "Hatched", "Caretaker"], "shortestSeconds": 60, "longestSeconds": 1200,
+      "performedBy": "Creature", "staysInside": true, "involves": "Other", "otherIs": ["Egg", "Hatched", "Caretaker"], "shortestSeconds": 60, "longestSeconds": 1200,
       "moves": { "what": "DoerToOther", "at": "Start" },
       "emits": [
         { "signal": "life:Signal_Company", "level": 1, "to": "Doer", "onlyWhen": [{ "quantity": "life:State_Warmth", "of": "Other", "atLeast": 0 }] },
@@ -298,6 +336,7 @@
       ],
       "moves": { "what": "DoerToOther", "at": "Start" },
       "appeal": [
+        { "weight": 2, "scaledBy": [{ "quantity": "life:Signal_Robbed" }, { "expects": "life:Dimension_Fun", "about": "Other", "side": "Good" }] },
         { "weight": 2.5, "scaledBy": [{ "quantity": "life:Reading_Missing", "about": "Other", "curve": "Saturating" }] },
         { "weight": 2, "scaledBy": [{ "quantity": "life:Reading_Awaited", "about": "Other" }] }
       ]
@@ -315,7 +354,7 @@
     {
       "@id": "life:Action_LookOut", "@type": "ActionDefinition",
       "summary": "It goes to where somebody usually comes to it, and looks out for them. That is at the hour it is used to, or when it has been alone for long.",
-      "performedBy": "Creature", "involves": "Place", "shortestSeconds": 180, "longestSeconds": 900,
+      "performedBy": "Creature", "staysInside": true, "involves": "Place", "shortestSeconds": 180, "longestSeconds": 900,
       "moves": { "what": "DoerToPlace", "at": "Start" },
       "appeal": [{ "weight": 1.3, "scaledBy": [{ "quantity": "life:Reading_Awaited" }] }, { "weight": 0.6, "scaledBy": [{ "quantity": "life:State_Longing" }] }],
       "hopes": [{ "seeks": "life:Dimension_Meeting", "from": "Place" }]
@@ -346,12 +385,13 @@
       "emits": [
         { "signal": "life:Signal_Company", "level": 0.5, "to": "Doer", "onlyWhen": [{ "quantity": "life:State_Warmth", "of": "Other", "atLeast": 0 }] }
       ],
+      "appeal": [{ "weight": 3, "scaledBy": [{ "quantity": "life:State_Stress" }, { "expects": "life:Dimension_Comforting", "about": "Thing", "side": "Good" }] }],
       "hopes": [{ "seeks": "life:Dimension_Comforting", "from": ["Other", "Thing"] }]
     },
     {
       "@id": "life:Action_Hide", "@type": "ActionDefinition",
       "summary": "It gets inside something and curls up tight.",
-      "performedBy": "Creature", "involves": "Thing", "needsAffordance": "life:Affordance_Hollow", "shortestSeconds": 300,
+      "performedBy": "Creature", "staysInside": true, "involves": "Thing", "needsAffordance": "life:Affordance_Hollow", "shortestSeconds": 300,
       "longestSeconds": 3600,
       "moves": { "what": "DoerIntoThing", "at": "Start" },
       "emits": [{ "signal": "life:Signal_Cover", "level": 0.2, "to": "Doer" }],
@@ -363,7 +403,7 @@
       "summary": "It sniffs and prods at something, the more gladly the newer that is to it.",
       "performedBy": "Creature", "involves": "Thing", "shortestSeconds": 20, "longestSeconds": 180, "exclusive": false,
       "emits": [{ "signal": "life:Signal_Novelty", "level": 1, "to": "Doer", "scaledBy": [{ "newness": "Thing" }] }],
-      "appeal": [{ "weight": 1.6, "scaledBy": [{ "quantity": "life:Trait_Curiosity" }, { "newness": "Thing" }] }]
+      "appeal": [{ "weight": 1.5, "scaledBy": [{ "quantity": "life:Signal_LaidDown", "of": "Thing" }, { "newness": "Thing" }] }, { "weight": 1, "scaledBy": [{ "quantity": "life:Signal_LaidDown", "of": "Thing" }, { "expects": "life:Dimension_Comforting", "about": "Thing", "side": "Good" }] }, { "weight": 1.6, "scaledBy": [{ "quantity": "life:Trait_Curiosity" }, { "newness": "Thing" }] }]
     },
     {
       "@id": "life:Action_Wander", "@type": "ActionDefinition",
@@ -377,7 +417,7 @@
     {
       "@id": "life:Action_SeekShelter", "@type": "ActionDefinition",
       "summary": "Cold, wet, very tired or badly upset, it goes to where it is out of the weather and curls up. Nobody has to teach it that.",
-      "performedBy": "Creature", "involves": "Place", "placeNeedsAffordance": "life:Affordance_Sheltering", "shortestSeconds": 300, "longestSeconds": 1800,
+      "performedBy": "Creature", "staysInside": true, "involves": "Place", "placeNeedsAffordance": "life:Affordance_Sheltering", "shortestSeconds": 300, "longestSeconds": 1800,
       "onlyWhen": [
         {
           "anyOf": [
@@ -428,7 +468,7 @@
         { "signal": "life:Signal_RoughPlay", "level": 1, "to": "Thing" }
       ],
       "hopes": [{ "seeks": "life:Dimension_Fun", "from": "Thing" }],
-      "appeal": [{ "weight": 2.5, "scaledBy": [{ "quantity": "life:Gene_MuscleGrowth", "curve": "Steep" }, { "quantity": "life:Gene_MuscleGrowth", "curve": "Steep" }] }]
+      "appeal": [{ "weight": 2, "scaledBy": [{ "quantity": "life:Signal_LaidDown", "of": "Thing" }, { "quantity": "life:State_Verve" }, { "quantity": "life:State_Tiredness", "inverted": true }] }, { "weight": 2.5, "scaledBy": [{ "quantity": "life:Gene_MuscleGrowth", "curve": "Steep" }, { "quantity": "life:Gene_MuscleGrowth", "curve": "Steep" }] }]
     },
     {
       "@id": "life:Action_Hop", "@type": "ActionDefinition",
@@ -521,7 +561,7 @@
     {
       "@id": "life:Action_TurnItsHead", "@type": "ActionDefinition",
       "summary": "It turns its head to whoever calls, and stays where it is.",
-      "performedBy": "Creature", "involves": "Other", "otherIs": "Caretaker", "shortestSeconds": 2, "longestSeconds": 6,
+      "performedBy": "Creature", "staysInside": true, "involves": "Other", "otherIs": "Caretaker", "shortestSeconds": 2, "longestSeconds": 6,
       "onlyWhen": [{ "quantity": "life:Signal_BeingCalled", "atLeast": 0.3 }],
       "appeal": [{ "weight": 0.9, "scaledBy": [{ "quantity": "life:State_Attentiveness" }] }]
     },

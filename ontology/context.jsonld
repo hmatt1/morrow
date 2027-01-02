@@ -214,6 +214,9 @@
     "broughtKind": {
       "@type": "@id"
     },
+    "byHand": {
+      "@type": "life:HandMove"
+    },
     "bySecond": {
       "@type": "xsd:integer"
     },

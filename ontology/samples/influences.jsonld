@@ -567,6 +567,40 @@
       "responseCurve": "Linear"
     },
     {
+      "@id": "life:Influence_RobbedOnStress", "@type": "InfluenceDefinition",
+      "summary": "Nobody quite likes having something taken away, least of all whoever is easily upset.",
+      "cause": "life:Signal_Robbed", "effect": "life:State_Stress", "strength": 0.1, "strengthPer": "life:Timescale_Minute",
+      "responseCurve": "Linear",
+      "scaledBy": [{ "quantity": "life:Gene_StressReactivity" }]
+    },
+    {
+      "@id": "life:Influence_RobbedOfComfortOnStress", "@type": "InfluenceDefinition",
+      "summary": "It minds the more what has calmed it, and the less whoever has.",
+      "cause": "life:Signal_Robbed", "effect": "life:State_Stress", "strength": 0.3, "strengthPer": "life:Timescale_Minute",
+      "responseCurve": "Linear",
+      "scaledBy": [
+        { "expects": "life:Dimension_Comforting", "about": "Thing", "side": "Good" },
+        { "expects": "life:Dimension_Comforting", "about": "Doer", "side": "Good", "inverted": true }
+      ]
+    },
+    {
+      "@id": "life:Influence_RobbedOfFoodOnStress", "@type": "InfluenceDefinition",
+      "summary": "A hungry creature minds having its food taken, the less the more it trusts whoever does.",
+      "cause": "life:Signal_Robbed", "effect": "life:State_Stress", "strength": 0.3, "strengthPer": "life:Timescale_Minute",
+      "responseCurve": "Linear",
+      "scaledBy": [
+        { "expects": "life:Dimension_Nourishing", "about": "Thing", "side": "Good" }, { "quantity": "life:State_Energy", "inverted": true },
+        { "expects": "life:Dimension_Comforting", "about": "Doer", "side": "Good", "inverted": true }
+      ]
+    },
+    {
+      "@id": "life:Influence_RobbedOnDelight", "@type": "InfluenceDefinition",
+      "summary": "With somebody it has had fun with that is half a game already.",
+      "cause": "life:Signal_Robbed", "effect": "life:State_Delight", "strength": 0.6, "strengthPer": "life:Timescale_Minute",
+      "responseCurve": "Linear",
+      "scaledBy": [{ "expects": "life:Dimension_Fun", "about": "Doer", "side": "Good" }]
+    },
+    {
       "@id": "life:Influence_TouchOnDelight", "@type": "InfluenceDefinition",
       "summary": "Being held is nice, also for somebody whom nothing upsets. So a contented creature comes to like whoever holds it.",
       "cause": "life:Signal_GentleTouch", "effect": "life:State_Delight", "strength": 0.06, "strengthPer": "life:Timescale_Minute",

@@ -83,7 +83,7 @@ In brackets: the unit of a number, or what an `ID` names. What each means is in 
 
 ### Definitions
 
-- **ActionDefinition**: `id` ID, `answeredWithinSeconds` Int? (Seconds), `appeal` [Pull], `bond` BondTurn?, `breedsCustoms` Bool, `contest` Contest?, `declinedWhen` [Test], `dullsNoticing` Double (Level), `durationScaledBy` [Factor], `during` LifePhase, `effort` Double (Weight), `effortScaledBy` [Factor], `emergency` Bool, `emits` [Emission], `endsWhen` [Test], `exclusive` Bool, `hopes` [Hope], `involves` [RoleBesidesDoer], `keptFor` String?, `leavesOpen` Double? (Level), `longestSeconds` Int (Seconds), `makes` [Making], `moves` Move?, `needsAffordance` [ID] (AffordanceDefinition), `notWithin` Int? (Count), `occupiesOther` Bool, `onlyWhen` [Test], `otherIs` [OtherKind], `paysOffWithinSeconds` Int? (Seconds), `performedBy` Performer, `placeNeedsAffordance` [ID] (AffordanceDefinition), `shortestSeconds` Int (Seconds), `staysInside` Bool, `summary` String, `toolNeedsAffordance` [ID] (AffordanceDefinition)
+- **ActionDefinition**: `id` ID, `answeredWithinSeconds` Int? (Seconds), `appeal` [Pull], `bond` BondTurn?, `breedsCustoms` Bool, `byHand` HandMove?, `contest` Contest?, `declinedWhen` [Test], `dullsNoticing` Double (Level), `durationScaledBy` [Factor], `during` LifePhase, `effort` Double (Weight), `effortScaledBy` [Factor], `emergency` Bool, `emits` [Emission], `endsWhen` [Test], `exclusive` Bool, `hopes` [Hope], `involves` [RoleBesidesDoer], `keptFor` String?, `leavesOpen` Double? (Level), `longestSeconds` Int (Seconds), `makes` [Making], `moves` Move?, `needsAffordance` [ID] (AffordanceDefinition), `notWithin` Int? (Count), `occupiesOther` Bool, `onlyWhen` [Test], `otherIs` [OtherKind], `paysOffWithinSeconds` Int? (Seconds), `performedBy` Performer, `placeNeedsAffordance` [ID] (AffordanceDefinition), `shortestSeconds` Int (Seconds), `staysInside` Bool, `summary` String, `toolNeedsAffordance` [ID] (AffordanceDefinition)
 - **AffordanceDefinition**: `id` ID, `keptFor` String?, `summary` String
 - **AllocationDefinition**: `id` ID, `furtherShare` Double? (Level), `keptFor` String?, `rulesOut` [ID] (CircumstanceDefinition), `sharedAmong` ID? (ReadingDefinition), `summary` String, `uses` [GrowthUse]
 - **BlockDefinition**: `id` ID, `keptFor` String?, `knownSince` Int (Count), `scaffoldExpression` ScaffoldExpression?, `summary` String
@@ -180,6 +180,7 @@ In brackets: the unit of a number, or what an `ID` names. What each means is in 
 - **Gathering**: `Count`, `Largest`, `Longest`, `Sum`
 - **GeneExpression**: `Blended`, `HigherWins`, `LowerWins`
 - **Gesture**: `Curl`, `Droop`, `Fade`, `Flatten`, `Quicken`, `Raise`, `Sway`, `Tremble`
+- **HandMove**: `LaysDown`, `TakesAway`
 - **LifePhase**: `Both`, `Egg`, `Hatched`
 - **Material**: `Alleles`, `Sprouts`
 - **Meeting**: `Home`, `Visit`

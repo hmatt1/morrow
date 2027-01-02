@@ -71,6 +71,10 @@ def taken_by(look: Look, thing: int) -> set[int]:
             and thing in (doing["participants"].get("thing"), doing["participants"].get("tool"))
         ):
             found.add(agent)
+    # What a player has in their hand is theirs for as long.
+    holder = (look.t["Whereabouts"][thing] or NOTHING).get("heldBy") if look.classes.get(thing) == "Thing" else None
+    if holder is not None and look.classes[holder] == "Caretaker":
+        found.add(holder)
     return found
 
 
@@ -165,8 +169,24 @@ class Resolving:
         self.play()
         self.settle()
         self.take_out_what_is_gone()  # and what was used up as something began
+        self.end_what_was_worn()
 
     # ---- Ending ----
+
+    def end_what_was_worn(self) -> None:
+        """What somebody was wrapped in does nothing for them any more once they don't have it, whoever took it off (section 8, moves)."""
+        every = self.h.singleton("AfterEffects")
+
+        def is_off(one: dict[str, Any]) -> bool:
+            moves, roles = self.book[one["action"]]["moves"], one["participants"]
+            if moves is None or moves["what"] != "ThingToOther" or self.h.world.classes[roles["other"]] != "Creature":
+                return False
+            if self.h.world.classes[roles["thing"]] != "Thing" or one["receiver"] not in (roles["other"], roles["thing"]):
+                return False
+            return (self.t["Whereabouts"][roles["thing"]] or NOTHING).get("heldBy") != roles["other"]
+
+        if any(map(is_off, every.values())):
+            self.h.write("AfterEffects", WORLD, {key: one for key, one in every.items() if not is_off(one)})
 
     def under_way(self) -> list[tuple[int, dict[str, Any], bool]]:
         """Everything anybody is doing: who, what, and whether it is an emergency, in the order it began."""
@@ -220,6 +240,8 @@ class Resolving:
             return "Completed", self.second
         here = self.where(agent, roles)
         apart = any(roles.get(role) and self.h.place_of(roles[role]) != here for role in ("other", "thing", "tool"))
+        if any(self.in_a_hand(roles.get(role)) not in (None, agent) for role in ("thing", "tool")):
+            return "Interrupted", self.second  # somebody has picked that up
         if not emergency and (apart or self.h.place_of(agent) is None):
             # A caretaker who has gone, or gone to somebody else, has let go: that is as if they had stopped.
             lets_go = self.h.world.classes[agent] == "Caretaker"
@@ -231,6 +253,11 @@ class Resolving:
             if look.passes(self.rules.tests(e["endsWhen"]), agent, {**roles, "place": roles.get("place") or here}):
                 return "Completed", self.second
         return None
+
+    def in_a_hand(self, thing: int | None) -> int | None:
+        """The caretaker who has a thing in their hand."""
+        holder = (self.t["Whereabouts"].get(thing) or NOTHING).get("heldBy") if thing else None
+        return holder if holder is not None and self.h.world.classes[holder] == "Caretaker" else None
 
     def where(self, agent: int, roles: Roles) -> int | None:
         """Where something is done: where its doer is or, when that is a caretaker who has gone, where it was done to somebody."""
@@ -602,10 +629,10 @@ class Resolving:
         self.make(e, agent, roles, "Start")
 
     def leaves(self, agent: int, roles: Roles, stays_inside: bool) -> None:
-        """Puts down what it holds and gets out of what it is in, unless it needs that now."""
+        """Puts down what it holds and gets out of what it is in, unless it needs that now or stays as it is."""
         needed, here = (roles.get("thing"), roles.get("tool")), self.h.place_of(agent)
         for thing in self.h.world.alive("Thing"):
-            if self.t["Whereabouts"][thing].get("heldBy") == agent and thing not in needed:
+            if self.t["Whereabouts"][thing].get("heldBy") == agent and thing not in needed and not stays_inside:
                 self.h.write("Whereabouts", thing, {"inPlace": here})
         inside = self.t["Whereabouts"][agent].get("insideThing")
         if inside and not stays_inside and inside not in needed:

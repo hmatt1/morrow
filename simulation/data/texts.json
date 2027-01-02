@@ -144,7 +144,10 @@
     "Action_Call": -3,
     "Action_Bask": -0.2,
     "Action_GreetTheGiant": 0.3,
-    "Action_AnswerTheSky": 0.3
+    "Action_AnswerTheSky": 0.3,
+    "Action_LookUp": -2,
+    "Action_PutOff": -0.2,
+    "Action_TakeAway": 0.3
   },
   "did": {
     "Action_Hop": [
@@ -393,7 +396,13 @@
     "Action_SendTheLight": ["{who} send the one shaft of sun over to {pet}."],
     "Action_WarmAStone": ["{who} warm a stone for {pet}."],
     "Action_CallTheRain": ["{who} ask for rain. A short warm one comes, just here."],
-    "Action_CallTheCloud": ["{who} beckon to a cloud, and it takes everything with it for a moment."]
+    "Action_CallTheCloud": ["{who} beckon to a cloud, and it takes everything with it for a moment."],
+    "Action_LookUp": ["{pet} looks up. Something was there.", "{pet} has seen what your hand did."],
+    "Action_PutOff": ["{pet} climbs out of {thing}. It is warm enough now.", "{pet} gets out of {thing}, back feet last."],
+    "Action_TakeAway": [
+      "{who} take {thing} away. {pet} looks at the hand, and then at where {thing} {was}.",
+      "{who} take {thing}. {pet} wasn't done with that."
+    ]
   },
   "egg": {
     "found": [

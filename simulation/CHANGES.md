@@ -3,6 +3,47 @@
 Newest first. Each entry says what changes in the rules (`docs/SIMULATION.md` is the specification, and has all of it), in the data (read from the
 ontology, so nothing to do but read it) and in the code. Where nothing is said of code, none changed. The golden lives are for the newest entry.
 
+## 10. Things by hand (January 1)
+
+Section 8 has it under "By hand", "In somebody's hand" and "Worn". Sixteen pets each, awake, with two days of a gentle player behind them, in four countries:
+
+| | |
+| --- | --- |
+| a hungry one and an apple laid before it | 15 eat, and it is the first thing they do (before: 4 to 10 of 24 within a quarter of an hour) |
+| a full one and an apple | none eats it within a minute: 11 sniff at it, 4 roll it about |
+| a lively one and the ball thrown | 13 are after it within half a minute. Many look up first |
+| a tired one and the ball | none goes for it. 3 look up, the others go to sleep or under cover |
+| a hungry one whose apple is taken while it eats | all mind (stress rises by 0.02 to 0.035), and 12 run after whoever took it |
+| wrapped up, warm or cold | 23 and 30 minutes until the blanket is off (the middle one); of the warm ones 12 get out of it by themselves |
+
+**Receiving**
+
+- **By hand.** `ActionDefinition` has a new field `byHand` ("LaysDown" or "TakesAway"). For each of the two it is the first caretaker's action with it, by name. None: nothing of this happens. (`receiving.MoveThing`, `by_hand`, `after_hands`)
+  - H is the caretaker who holds the thing, before and after. C are the living creatures, by id, that held it before or whose activity has it as Thing or Tool.
+  - `MoveThing`, if it moved: R are those of C that don't hold it now. If R isn't empty, TakesAway once for each of them as Other. Else, if H is somebody now and was nobody before, TakesAway once without Other. In both the place is where the thing was. Then, if H is nobody now, LaysDown where it is now.
+  - `AddThing`: LaysDown. `RemoveThing`: TakesAway for each of C, or once without Other, before it is Gone.
+  - Doer is H as it is now, else as it was, else the first caretaker by id with a `Presence`, else the first by id. None: nothing.
+  - All of it is done **after every input of that second**, in the order in which it came: first what the action leaves behind (as at a Completion, with the place from above), then the occurrence: Completed, `startSecond` and `second` both now. So ids of what is brought stay as they were.
+  - It writes `AfterEffects` and `Occurrences` now.
+
+**Resolving**
+
+- **In somebody's hand** (A5 of app/Life/FINDINGS.md): a thing held by a caretaker is taken by them, wherever it is asked who has taken something. New beside that: an activity whose Thing or Tool is held by a caretaker who isn't its doer is Interrupted. That is looked at right before whether all are in one
+  place. (`acting.taken_by`, `verdict`)
+- **Worn** (A4, for any way it comes off): at the very end of Resolving, each after-effect of an action that `moves` ThingToOther, whose receiver is its Other or its Thing, goes if its Other is a creature that doesn't hold the Thing now. Only for a Thing that is of this world. `takenOff` in Receiving isn't needed any more.
+  (`acting.end_what_was_worn`)
+- `staysInside` also keeps what its doer holds. Else that is put down as before. (`acting.leaves`)
+
+**Deciding**
+
+- It thinks again at the second of an occurrence whose event has `byHand`, if that was in its place or it was the Other. What dulls noticing keeps it from that, as from everything else. (`choosing.something_began`)
+- A thing that another creature holds is no candidate.
+- Caution: for the Thing and the Tool, the Doer of each of their exposures whose emitter has `byHand` counts among the participants.
+
+**Data:** two such actions, `Action_LookUp` and `Action_PutOff` (both need a pose and words in the app), four signals, four influences, and pulls for eating, pushing, sniffing, running to somebody, lying about and bringing for comfort.
+
+**For the app.** Nothing new to ask: picking up is `MoveThing` to `heldBy` the player, and throwing or laying down is `MoveThing` to `inPlace`. Ask for the second as the thing lands, because that is when it is noticed.
+
 ## 9. Lives worth watching (January 1, joined with the visits)
 
 Sections 7 (Founders) and 10 (Customs) say all of it.
