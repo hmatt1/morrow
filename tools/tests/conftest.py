@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import functools
 import json
+import os
 import re
 import shutil
 from collections.abc import Callable, Iterable
@@ -14,6 +15,18 @@ import pytest
 from morrow_ontology.cli import ROOT, find_problems
 from morrow_ontology.model import Ontology, data_files, load
 from morrow_ontology.stories import outdated
+from parts import part_to_run
+
+
+def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
+    """With PART only one part of all that was asked for is run. See parts.py."""
+    if asked := os.environ.get("PART"):
+        try:
+            mine = part_to_run([item.nodeid for item in items], asked)
+        except ValueError as error:
+            raise pytest.UsageError(str(error)) from error
+        config.hook.pytest_deselected(items=[item for item in items if item.nodeid not in mine])
+        items[:] = [item for item in items if item.nodeid in mine]
 
 
 @functools.cache

@@ -13,9 +13,11 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  ontology:
-    name: Ontology
+  # Answers within two minutes.
+  build:
+    name: Build
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
@@ -24,4 +26,33 @@ jobs:
       - run: uv run ruff format --check
       # Fails on a broken rule, and on generated files that don't match the ontology.
       - run: uv run morrow-ontology check
-      - run: uv run pytest
+
+  # The whole suite, each test on exactly one of these machines: see tools/tests/parts.py. For more machines, only add to the list.
+  tests:
+    name: Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5, 6]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --locked
+      # The times it prints renew tools/tests/times.json.
+      - run: uv run pytest --dist worksteal --durations=0 --durations-min=0.3
+        env:
+          PART: ${{ matrix.part }}/${{ strategy.job-total }}
+
+  # Green only if all of them are.
+  ontology:
+    name: Ontology
+    needs: [build, tests]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: echo "$RESULTS" && jq -e 'all(.[]; .result == "success")' <<< "$RESULTS"
+        env:
+          RESULTS: ${{ toJSON(needs) }}
