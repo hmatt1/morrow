@@ -152,7 +152,7 @@ private func acts(_ r: [Request]) -> [Act] { r.compactMap { $0.kind == .act ? $0
             for _ in 0..<20 { s.step(1 / 20) }
             let p = s.picture(0.46), f = s.figure!, b = f.at, e = s.world.eye; walked += f.going ? 1 : 0; #expect(b.x.isFinite && f.tall > 0.3 && f.tall < 2.5, "\(second): \(f.tall)"); #expect(s.parts.count == 1)
             let q = s.world.follow.seen(f.middle); #expect(q.far > 1 && q.far < 22, "\(second)"); if second > 5 { worst = max(worst, abs(q.x - 0.5)); let r = e.right * f.wide(e.right), ends = [r, r * -1].map { s.world.follow.seen(f.middle + $0).x }; if ends.min()! < 0 || ends.max()! > 1 { cut += 1 } }
-            let down = tan(asin(-Double(p.frame.ahead.y))) / e.half / 2; #expect(0.5 - down > (f.lies == nil ? 0.06 : 0.02) && 0.5 - down < 0.48, "\(second): \(0.5 - down), \(l.seen.beings[0].activity?.action ?? "-") at \(b.x) \(b.z), eye \(e.at)"); let t = s.line; said.insert(t.says); #expect(t.says.hasSuffix(".") && t.says.split(separator: " ").count <= 13 && t.says.rangeOfCharacter(from: .decimalDigits) == nil)
+            let down = tan(asin(-Double(p.frame.ahead.y))) / e.half / 2; #expect(0.5 - down > (f.lies == nil ? 0.06 : 0.02) && 0.5 - down < 0.48, "\(second): \(0.5 - down), \(l.seen.beings[0].activity?.action ?? "-") at \(b.x) \(b.z), eye \(e.at)"); let t = s.line; said.insert(t.spoken); #expect(t.says.isEmpty && t.small.isEmpty && t.name == "Pip" && t.spoken.hasSuffix(".") && t.spoken.split(separator: " ").count <= 13 && t.spoken.rangeOfCharacter(from: .decimalDigits) == nil, "\(t)")
         }
         #expect(said.count > 8); #expect(worst < 0.75, "\(worst)"); #expect(cut < 65, "cut off for \(cut) seconds"); #expect(walked > 160, "\(walked)")
     }
@@ -171,7 +171,7 @@ private func acts(_ r: [Request]) -> [Act] { r.compactMap { $0.kind == .act ? $0
     }
     @Test func helpComesFirst() {
         var l = StandIn(now: now).seen; l.beings[0].signs = ["WarningSign_Listless", "WarningSign_Sneezing"]; l.beings[0].states["State_Hunger"] = 0.8; let s = Encounter(World(wind), l)
-        #expect(s.hand == [.broth, .fruit, .medicine, .cheese]); #expect(s.line.says == "is too weak to get up." && s.line.small.hasSuffix("even now."))
+        #expect(s.hand == [.broth, .fruit, .medicine, .cheese]); #expect(s.line == .init(says: "Pip is starving", aloud: "Pip is starving. Give it broth."))
     }
 }
 
@@ -210,9 +210,9 @@ private func acts(_ r: [Request]) -> [Act] { r.compactMap { $0.kind == .act ? $0
 
 @Suite struct Chapters {
     private func lived(_ what: String, kept: Kept = Kept()) -> (StandIn, Encounter) { let l = StandIn(now: now, as: what); var s = Encounter(World(wind), l.seen, kept: kept); s.grow(by: l); for _ in 0..<30 { s.step(1 / 60) }; return (l, s) }
-    private func says(_ e: Encounter, _ key: String) -> Bool { e.line.says == Pages.words.one(key, e.who?.name ?? "") }
+    private func says(_ e: Encounter, _ key: String) -> Bool { let n = e.who?.name ?? "", p = Pages.words; return p.has(key) && e.line == .init(says: p.one(key, n), aloud: p.aloud(key, n)) }
     @Test func anEggIsHeldUntilItIsWarm() {
-        var (l, s) = lived("egg"); #expect(says(s, "egg.found") && s.offers() == [.hold] && s.line.name.isEmpty); let r = s.act(.touch, now: now); #expect(r.map(\.act) == [.warmEgg]); #expect(says(s, "egg.held") && s.offers() == [.letGo]); for q in r { l.ask(q) }
+        var (l, s) = lived("egg"); #expect(s.line.isEmpty && s.line.spoken == Beginning.of("wind").found[0] && s.offers() == [.hold] && s.line.name.isEmpty); let r = s.act(.touch, now: now); #expect(r.map(\.act) == [.warmEgg]); #expect(says(s, "egg.held") && s.offers() == [.letGo]); for q in r { l.ask(q) }
         l.live(until: now + 14); s.tell(l.seen); #expect(says(s, "egg.turned")); l.live(until: now + 30); s.tell(l.seen); #expect(says(s, "egg.later")); #expect(s.act(.call(nil), now: now).isEmpty && s.act(.letGo, now: now)[0].kind == .stop && says(s, "egg.later")); #expect(s.glow == nil || s.glow!.much < 1)
     }
     /// It hatched while nobody was looking. Whoever looks again still hears it knock, and is the first it sees.
@@ -224,11 +224,11 @@ private func acts(_ r: [Request]) -> [Act] { r.compactMap { $0.kind == .act ? $0
         #expect(lived("hatched").1.chapter == .living) // nobody here has ever waited for this one
     }
     @Test func goodbyes() {
-        var (_, s) = lived("gone"); #expect(s.chapter == .gone(old: true)); var l = s.line; #expect(l.says == "Pip fell asleep, and didn\u{2019}t wake up any more." && l.small == "It had a hundred and thirty-one days, and you were there." && l.after.count == 1); #expect(s.offers() == [.days, .leave] && s.act(.touch, now: now).isEmpty && s.act(.call(nil), now: now).isEmpty); guard case .flowers(_, let f)? = s.parts.first else { Issue.record("no flowers"); return }; #expect(s.parts.count == 1 && f.mesh.corners.count > 10000 && f.mesh.corners.allSatisfy { abs(Double($0.x) - s.figure!.at.x) < 2.5 && abs(Double($0.z) - s.figure!.at.z) < 2.5 })
+        var (_, s) = lived("gone"); #expect(s.chapter == .gone(old: true)); var l = s.line; #expect(l.says == "Pip has died." && l.small == "It lived for a hundred and thirty-one days, and you were there." && l.after.isEmpty && l.spoken.hasSuffix(Beginning.of("wind").stays[0])); #expect(s.offers() == [.days, .leave] && s.act(.touch, now: now).isEmpty && s.act(.call(nil), now: now).isEmpty); guard case .flowers(_, let f)? = s.parts.first else { Issue.record("no flowers"); return }; #expect(s.parts.count == 1 && f.mesh.corners.count > 10000 && f.mesh.corners.allSatisfy { abs(Double($0.x) - s.figure!.at.x) < 2.5 && abs(Double($0.z) - s.figure!.at.z) < 2.5 })
         _ = s.act(.part, now: now); #expect(s.chapter == .empty && s.kept.parted == [1] && s.line == .init() && s.offers().isEmpty); s.step(1 / 60); _ = s.picture(0.46)
-        var next = StandIn(now: now, as: "egg").seen; next.beings[0] = Being(id: 2, name: nil, stage: "LifeStage_FreshEgg", hatched: nil, place: "PlaceKind_Clearing"); s.tell(next); #expect(s.line.says == Beginning.of("wind").next[0])
+        var next = StandIn(now: now, as: "egg").seen; next.beings[0] = Being(id: 2, name: nil, stage: "LifeStage_FreshEgg", hatched: nil, place: "PlaceKind_Clearing"); s.tell(next); #expect(s.line.isEmpty && s.line.spoken == Beginning.of("wind").next[0])
         let (_, lost) = lived("early"); let cloth = lost.world.picture0().cloth, land = wind.land; #expect(lost.parts.isEmpty && !cloth.isEmpty && cloth.allSatisfy { Double($0.y) - land.y(Double($0.x), Double($0.z)) < 0.25 }) // no flowers, and its blanket lies there
-        l = lost.line; #expect(l.says == "Pip has died." && l.small.hasSuffix("It had nine days.") && l.small.contains("cold") && l.after.count == 2)
+        l = lost.line; #expect(l.says == "Pip has died." && l.small.hasSuffix("It lived for nine days.") && l.small.contains("cold") && l.after.count == 2)
         #expect(says(lived("old").1, "old.near") && lived("old").1.offers().contains(.call)); #expect(says(lived("evening").1, "old.evening"))
     }
     /// Life only hears that a warning was seen if it is one, of whom and since when.
@@ -261,12 +261,12 @@ private func acts(_ r: [Request]) -> [Act] { r.compactMap { $0.kind == .act ? $0
             let g = Soil(c, hour: h); #expect([g.faint, g.earth] + g.layers + [g.hollow, g.shade, g.tunnel, g.deep] == s.split(separator: " ").map { Tint(String($0)) }, "\(c) \(h)"); #expect(g.layers.allSatisfy { $0.against(g.paper) > 7 && $0.against(g.faint) > 4.5 })
         }
     }
-    /// Everything on the pages is there, without digits and without telling anybody what to do, but for somebody in danger.
+    /// Everything on the pages is there, or is at least spoken, without digits and without telling anybody what to do, but for somebody in danger.
     @Test func inTheVoiceOfTheArtist() throws {
-        let all = try JSONDecoder().decode([String: [String]].self, from: Data(contentsOf: URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../Sources/MorrowCore/Resources/pages.json"))); #expect(all.count > 90); for (k, l) in all { for s in l { #expect(!s.isEmpty && s.rangeOfCharacter(from: .decimalDigits) == nil && !s.contains("!") && !s.contains("'"), "\(k)") } }
+        let all = try JSONDecoder().decode([String: [String]].self, from: Data(contentsOf: URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../Sources/MorrowCore/Resources/pages.json"))); #expect(all.count > 90); for (k, l) in all { #expect(!l.last!.isEmpty && (l.count == 2 || !l[0].isEmpty), "\(k)"); for s in l { #expect(s.rangeOfCharacter(from: .decimalDigits) == nil && !s.contains("!") && !s.contains("'"), "\(k)") } }
         for a in ["Illness_Hypothermia", "Illness_Starvation", "Illness_Wounds"] { #expect(p.has("gone." + a) && p.has("know." + a)) }
         // Whatever the app asks for by name is there.
-        let app = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../../Morrow").standardizedFileURL, key = try Regex("(?:words\\[|one\\(|p\\[|text\\()\"([a-z]+(?:\\.[A-Za-z]+)*)\"", as: (Substring, Substring).self)
+        let app = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../../Morrow").standardizedFileURL, key = try Regex("(?:words\\[|one\\(|aloud\\(|p\\[|text\\()\"([a-z]+(?:\\.[A-Za-z]+)*)\"", as: (Substring, Substring).self)
         // The visit has words of its own. Whoever only stands in says nothing to anybody.
         let visit = try JSONDecoder().decode([String: [String]].self, from: Data(contentsOf: app.appending(path: "../Friends/Sources/MorrowFriends/Resources/visit.json"))); var asked = 0
         for f in try FileManager.default.contentsOfDirectory(atPath: app.path(percentEncoded: false)).map({ app.appending(path: $0) }) where f.pathExtension == "swift" && !f.lastPathComponent.hasPrefix("StandIn") {
@@ -383,7 +383,7 @@ private func acts(_ r: [Request]) -> [Act] { r.compactMap { $0.kind == .act ? $0
 @Suite struct Saying {
     @Test func numbersAreWords() { #expect(Words.number(12) == "twelve" && Words.number(47) == "forty-seven" && Words.number(103) == "a hundred and three") }
     @Test func inTheVoiceOfTheLook() throws {
-        let w = Words.all, lines = w.doing.values.flatMap { $0 } + w.here.values.flatMap { $0.values.flatMap { $0 } } + w.feels.values + w.declined.values + w.heard.values
+        let w = Words.all, lines = w.doing.values.flatMap { $0 } + w.feels.values + w.why.values + w.declined.values + w.heard.values
         for l in lines { #expect(l.split(separator: " ").count <= 11 && !l.contains("!") && !l.hasSuffix(".") && l.rangeOfCharacter(from: .decimalDigits) == nil, "\(l)") }
     }
 }

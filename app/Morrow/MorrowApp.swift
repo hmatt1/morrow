@@ -1,4 +1,4 @@
-// The screen: the world from edge to edge, words in its sky, a few to touch at its lower edge, and the earth that can be pulled up from below.
+// The screen: the world from edge to edge, a name in its sky, a few buttons at its lower edge, and the earth that can be pulled up from below.
 import MorrowCore
 import SwiftUI
 import UIKit
@@ -38,8 +38,7 @@ struct Play: View {
     @Environment(\.colorSchemeContrast) private var contrast
 
     private var ink: Ink { Ink(game.hour) }
-    private var shown: Bool { game.ready && game.shown && game.page == nil && !game.naming && !game.asking }
-    /// The buttons stay, also when the words in the sky have gone.
+    /// The world is in front: nobody reads a page, writes a name, or is asked.
     private var usable: Bool { game.ready && game.page == nil && !game.naming && !game.asking }
     /// Where they begin, in points from the top.
     @State private var above: CGFloat = 0
@@ -61,9 +60,9 @@ struct Play: View {
                     ink.halo.ignoresSafeArea()
                     Stage(game: game).ignoresSafeArea().offset(y: game.naming ? -150 : up ? min(0, pulled - lift) - dug : max(-lift, min(0, pulled))).animation(still ? nil : .easeInOut(duration: 0.9), value: game.feet).animation(still ? nil : .easeInOut(duration: 0.4), value: game.naming)
                     light(space.size, high, space.safeAreaInsets.top)
-                    if shown { VisitTargets(visit: game.visit, size: space.size, high: high, above: space.safeAreaInsets.top, feels: game.choices.touch) }
-                    foot.opacity(usable && game.line.long ? 1 : 0).animation(.easeInOut(duration: 0.9), value: usable)
-                    VStack(spacing: 0) { sky; Spacer(minLength: 0) }.opacity(shown ? 1 : 0).animation(.easeInOut(duration: up ? 0.25 : 0.9), value: shown)
+                    if usable { VisitTargets(visit: game.visit, size: space.size, high: high, above: space.safeAreaInsets.top, feels: game.choices.touch) }
+                    hint(space.size, high, space.safeAreaInsets.top).opacity(usable ? 1 : 0)
+                    VStack(spacing: 0) { sky; Spacer(minLength: 0) }.opacity(usable ? 1 : 0).animation(.easeInOut(duration: up ? 0.25 : 0.9), value: usable)
                     VStack(spacing: 0) { Spacer(minLength: 0); hand(space.size.width).padding(.bottom, max(6, 26 - space.safeAreaInsets.bottom)).opacity(usable ? 1 : 0).animation(.easeInOut(duration: 0.4), value: usable) }
                     Underground(game: game, page: game.page ?? last, wide: space.size.width, top: top, close: close, dug: $dug)
                         .id(times).ignoresSafeArea().offset(y: up ? max(0, pulled) : high + 2 - top + min(0, pulled)).opacity(!up && pulled == 0 && still ? 0 : 1).allowsHitTesting(up).accessibilityHidden(!up)
@@ -94,47 +93,51 @@ struct Play: View {
     private func close() { withAnimation(still ? nil : .spring(response: 0.42, dampingFraction: 0.95)) { game.page = nil; pulled = 0 } }
     private func settle() { withAnimation(still ? nil : .spring(response: 0.35, dampingFraction: 0.9)) { pulled = 0 } }
 
-    /// Its name and what it does. Touching that opens who it is, as pulling up does.
+    /// Its name. One line in its place if something is wrong, and more only at a goodbye (WORDS.md). Touching it opens who it is, as pulling up does.
     private var sky: some View {
-        let l = game.line, size: CGFloat = l.long ? 27 : 23
-        var line = AttributedString(l.name), rest = AttributedString((l.name.isEmpty ? "" : " ") + l.says); line.swiftUI.font = Font.name(size); rest.swiftUI.font = strong ? Font.word(size) : Font.line(size); line.append(rest)
-        let strong = strong || ink.night, round = strong ? ink.halo : ink.halo.opacity(0.75)
+        let l = game.line, heavy = strong || ink.night, round = l.long ? Color.clear : heavy ? ink.halo : ink.halo.opacity(0.75), small = Font.plain(17, strong ? .heavy : .bold)
         return Button { open(.who) } label: {
-            VStack(alignment: .leading, spacing: 5) {
-                Text(line).lineSpacing(3)
-                if !l.small.isEmpty { Text(l.small).font(self.strong ? .word(16) : .line(16)).lineSpacing(2) }
+            VStack(alignment: .leading, spacing: 7) {
+                if !l.name.isEmpty { Text(l.name).font(.name(32)) }
+                if !l.says.isEmpty { Text(l.says).font(.plain(l.long ? 28 : 22, .heavy)).lineSpacing(2) }
+                if !l.small.isEmpty { Text(l.small).font(small).lineSpacing(3) }
+                ForEach(l.after, id: \.self) { Text($0).font(small).lineSpacing(3).padding(.top, 3) }
             }
-            .multilineTextAlignment(.leading).foregroundStyle(ink.sky).frame(maxWidth: 330, alignment: .leading)
+            .multilineTextAlignment(.leading).foregroundStyle(l.long ? Color(hex: "#123f48") : ink.sky).frame(maxWidth: 330, alignment: .leading)
+            // A goodbye is on paper, so that it can be read in front of everything. It has no edge like a button.
+            .padding(l.long ? 18 : 0).background { if l.long { RoundedRectangle(cornerRadius: 26).fill(Color(hex: ink.night ? "#f1e3c0" : "#fff6dc")) } }
             // The camera keeps dark leaves from here. If some are here all the same, there is sky between them and the words.
-            .background { RoundedRectangle(cornerRadius: 40).fill(ink.halo).padding(-14).blur(radius: 16).opacity(0.9 * game.dark).animation(.easeInOut(duration: 0.8), value: game.dark) }
+            .background { RoundedRectangle(cornerRadius: 40).fill(ink.halo).padding(-14).blur(radius: 16).opacity(l.isEmpty || l.long ? 0 : 0.9 * game.dark).animation(.easeInOut(duration: 0.8), value: game.dark) }
             .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { reach = $0 }
-            .shadow(color: round, radius: 1.5).shadow(color: round, radius: 5).shadow(color: round, radius: strong ? 6 : 14)
+            .shadow(color: round, radius: 1.5).shadow(color: round, radius: 5).shadow(color: round, radius: heavy ? 6 : 14)
             .contentTransition(.opacity).animation(.easeInOut(duration: 0.5), value: l)
         }
-        .buttonStyle(.plain).allowsHitTesting(shown && !l.name.isEmpty).accessibilityHidden(true)
-        .frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 26).padding(.trailing, 24).padding(.top, 10)
+        .buttonStyle(.plain).allowsHitTesting(usable && !l.isEmpty && !l.long && game.visit.line == nil).accessibilityHidden(true)
+        .frame(maxWidth: .infinity, alignment: .leading).padding(.leading, game.line.long ? 14 : 26).padding(.trailing, game.line.long ? 14 : 24).padding(.top, 10)
     }
 
-    /// The few words at the lower edge, and below them the place from which the earth is pulled up.
+    /// The buttons at the lower edge, and below them the place from which the earth is pulled up.
     private func hand(_ wide: CGFloat) -> some View {
-        VStack(spacing: 26) {
-            if !game.line.after.isEmpty { VStack(alignment: .leading, spacing: 10) { ForEach(game.line.after, id: \.self) { Text($0).font(.word(18)).lineSpacing(3) } }.frame(maxWidth: 330, alignment: .leading).padding(.horizontal, 14).foregroundStyle(ink.paper).shadow(color: ink.foot.opacity(0.6), radius: 4).accessibilityHidden(true) }
-            Buttons(game: game, night: ink.night, wide: wide).onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { above = $0 }
-        }
+        Buttons(game: game, night: ink.night, wide: wide).onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { above = $0 }
         .padding(.horizontal, 12).padding(.top, 14).padding(.bottom, 4).frame(maxWidth: .infinity).contentShape(Rectangle())
         .animation(.easeInOut(duration: 0.25), value: game.pushes.map(\.what))
-        .simultaneousGesture(DragGesture(minimumDistance: 12).onChanged { game.touchedNow(); pulled = min(0, $0.translation.height) }
+        .simultaneousGesture(DragGesture(minimumDistance: 12).onChanged { pulled = min(0, $0.translation.height) }
             .onEnded { if $0.predictedEndTranslation.height < -140 { open(.who) } else { settle() } })
         .disabled(!usable)
     }
     /// A hand on an egg: light with a rim, like every small light in this world, and the egg is in the middle of it.
     private func light(_ size: CGSize, _ high: CGFloat, _ above: CGFloat) -> some View {
-        let g = game.glow
+        let h = game.hint, g = game.glow.z > 0 ? game.glow : SIMD3(h?.x ?? 0, h?.y ?? 0, h?.light ?? 0)
         return ZStack { Circle().fill(Color(hex: "#ffe082").opacity(0.22)).frame(width: 384, height: 384); Circle().fill(Color(hex: "#ffecaa").opacity(0.26)).frame(width: 300, height: 300) }
             .scaleEffect(0.62 + 0.38 * g.z).opacity(min(1, g.z * 2)).position(x: g.x * size.width, y: g.y * high - above).allowsHitTesting(false).accessibilityHidden(true)
     }
-    private var foot: some View {
-        VStack { Spacer(); LinearGradient(colors: [ink.foot.opacity(0), ink.foot.opacity(strong ? 0.95 : 0.72)], startPoint: .top, endPoint: .bottom).frame(height: game.line.long ? 330 : 180) }.ignoresSafeArea().allowsHitTesting(false)
+    /// Nobody has touched the egg for a while: a paper hand comes up from the lower edge, and shows what one can do with it (Hint.swift).
+    private func hint(_ size: CGSize, _ high: CGFloat, _ above: CGFloat) -> some View {
+        let h = game.hint, seen: Double = h?.come ?? 0, come: CGFloat = still ? 1 : CGFloat(seen), knock: CGFloat = CGFloat(h?.knock ?? 0)
+        // From below the lower edge onto the egg. With less motion it is there, and goes, without coming up.
+        let egg: CGFloat = CGFloat(h?.y ?? 0.6) * high + 42, below: CGFloat = high + 120, x: CGFloat = CGFloat(h?.x ?? 0.5) * size.width, y: CGFloat = below + (egg - below) * come, there: Double = h == nil ? 0 : still ? seen : 1
+        return ZStack { if game.being?.hatched == nil, game.pushes.isEmpty { Drawn(game: game, shot: .gift(.warmth), fits: true) } }.frame(width: 210, height: 210).scaleEffect(1 - 0.1 * knock, anchor: .bottom)
+            .position(x: x, y: y - above).opacity(there).allowsHitTesting(false).accessibilityHidden(true)
     }
 
     /// Does what the workflow wants to have pictures of.

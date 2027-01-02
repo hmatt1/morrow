@@ -38,14 +38,14 @@ import MorrowStandIn
         if let g = b.goes { let water = w.water(g[0], g[1]); #expect(water != nil, "\(id)"); if id != "tide" { #expect(water! > p.land.y(g[0], g[1]) + 0.02, "\(id)") } }
     }
 
-    /// Found: its own first line, in the picture, and not at its edge. Held: nearer. After a goodbye, other words.
+    /// Found: nothing is written, and its own line is spoken; in the picture, and not at its edge. Held: nearer. After a goodbye, other words.
     @Test(arguments: drawn) func howOneMeetsIt(_ id: String) {
-        var e = game(id, "egg"); live(&e, 3); let b = Beginning.of(id); #expect(e.line.says == b.found[0] && e.line.small == b.found[1]); let at = e.figure!.at; #expect(abs(at.x - b.x) + abs(at.z - b.z) < 1e-9)
+        var e = game(id, "egg"); live(&e, 3); let b = Beginning.of(id); #expect(e.line.isEmpty && e.line.spoken == b.found[0]); let at = e.figure!.at; #expect(abs(at.x - b.x) + abs(at.z - b.z) < 1e-9)
         let q = e.world.follow.seen(at + V3(0, 0.25, 0)); #expect(q.x > 0.35 && q.x < 0.65 && q.y > 0.45 && q.y < 0.85, "\(id): \(q)")
         _ = e.act(.touch, now: now); live(&e, 12); let n = e.world.follow.seen(at + V3(0, 0.25, 0)); #expect(n.far < q.far); #expect(e.world.wind.hush > 0.95)
         _ = e.act(.letGo, now: now); live(&e, 4); #expect(e.world.wind.hush < 0.05)
-        var kept = Kept(); kept.parted = [99]; #expect(game(id, "egg", kept: kept).line.says == b.next[0])
-        var g = game(id, "gone"); live(&g, 1); #expect(g.line.after == b.stays)
+        var kept = Kept(); kept.parted = [99]; #expect(game(id, "egg", kept: kept).line.spoken == b.next[0])
+        var g = game(id, "gone"); live(&g, 1); #expect(g.line.after.isEmpty && g.line.spoken.hasSuffix(b.stays[0]))
     }
 
     private func held(_ id: String, _ seconds: Double = 14) -> Encounter { var e = game(id, "egg"); live(&e, 2); _ = e.act(.touch, now: now); live(&e, seconds); return e }

@@ -122,12 +122,12 @@ struct Deeds: Decodable {
         var s = Encounter(World(load.place, hour: hour ?? 0), seen); s.buttonsFrom = 0.81; s.grow(by: life) // as with the buttons of an iPhone 15
         func live(_ t: Double) { for _ in 0..<Int((t * 60).rounded()) { s.step(1 / 60); left += 1 / 60; if left >= 1 { left -= 1; seen.now += 1; s.tell(seen) } } }
         for q in steps {
-            n += 1; if q.deed == "feed" { _ = s.falls(.fruit, now: seen.now) } else if let d = q.deed { let deed: Deed? = switch d { case "call": .call(nil); case "touch": .touch; case "letGo": .letGo; case "knock": .knock; case "wind": .happen(1); case "hand": .raiseHand; case "praise": .praise; case "ball": .rollBall; default: Gift(rawValue: d).map { .give($0) } }; if let deed { _ = s.act(deed, now: seen.now) } }
+            n += 1; if q.deed == "named" { s.isNamed() } else if q.deed == "feed" { _ = s.falls(.fruit, now: seen.now) } else if let d = q.deed { let deed: Deed? = switch d { case "call": .call(nil); case "touch": .touch; case "letGo": .letGo; case "knock": .knock; case "wind": .happen(1); case "hand": .raiseHand; case "praise": .praise; case "ball": .rollBall; case "part": .part; default: Gift(rawValue: d).map { .give($0) } }; if let deed { _ = s.act(deed, now: seen.now) } }
             if let o = q.open { s.open(o) }; if let p = q.place { seen.beings[0].place = p }; if let x = q.states { seen.beings[0].states.merge(x) { $1 } }; if let g = q.signs { seen.beings[0].signs = g }
             if let a = q.action { seen.beings[0].activity = a.isEmpty ? nil : Activity(id: n, action: a, doer: q.yours == true ? Seen.caretaker : 1, other: q.yours == true ? 1 : nil, thing: q.thing, began: seen.now, ends: seen.now + 24) }
             if let d = q.declined { seen.beings[0].activity = nil; seen.outcomes.append(Outcome(id: n, action: d, other: 1, at: seen.now, end: .declined)) }; s.tell(seen); live(q.seconds ?? 0)
             guard let name = q.name else { continue }; try save(renderer.image(s.picture(393.0 / 852), try bodies.things(s.parts, renderer.creatures), width: 786, height: 1704), name)
-            if let f = s.figure { func at(_ p: V3) -> String { let q = s.seen(p); return String(format: "[%.4f,%.4f]", q.x, q.y) }; let up = V3(0, f.tall * 0.5, 0); say("at \(name) {\"feet\":\(at(f.at)),\"head\":\(at(f.head)),\"middle\":\(at(f.at + up)),\"ball\":\(s.ballAt.map(at) ?? "null"),\"small\":\"\(s.line.says)\"}") }
+            if let f = s.figure { func at(_ p: V3) -> String { let q = s.seen(p); return String(format: "[%.4f,%.4f]", q.x, q.y) }; let up = V3(0, f.tall * 0.5, 0); say("at \(name) {\"feet\":\(at(f.at)),\"head\":\(at(f.head)),\"middle\":\(at(f.at + up)),\"ball\":\(s.ballAt.map(at) ?? "null"),\"hand\":\(s.shown.map { "[\($0.x),\($0.y),\($0.come),\($0.light),\($0.knock)]" } ?? "null"),\"small\":\"\(s.line.says)\"}") }
         }
     }
 }

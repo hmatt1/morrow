@@ -31,7 +31,7 @@ private struct InTheGrass: Life {
             if let deed { for r in s.act(deed, now: now) { await k.ask(r) } }
             for _ in 0..<seconds {
                 now += 1; s.tell(await k.live(until: now)); for n in s.needs { if let f = await k.form(of: n.id) { s.grown(Outer(f, few: n.few, hatches: n.hatches, lies: n.lies), for: n.id) } }
-                for _ in 0..<30 { s.step(1 / 30) }; if said.last != s.line.says { said.append(s.line.says) }; if chapters.last != s.chapter { chapters.append(s.chapter) }
+                for _ in 0..<30 { s.step(1 / 30) }; #expect(s.line.isEmpty || s.chapter == .living, "\(s.line)"); if said.last != s.line.spoken { said.append(s.line.spoken) }; if chapters.last != s.chapter { chapters.append(s.chapter) }
             }
         }
         // It is found, and nobody knocks yet, here or on the phone.

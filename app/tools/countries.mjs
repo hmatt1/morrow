@@ -18,22 +18,18 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { against } from './same.mjs';
 
 /** act: what calls it up, in ontology/samples/countries.jsonld. aloud: what VoiceOver says for its word. moments: who the camera looks at, hour, seconds, more,
- *  as in golden.mjs, and what is called up first, in the page. limits: most % beyond an edge, places, color. says: its lines by the web version's verbs, or by names of the ontology, where those there say something the app has no verb
- *  for, or something that is only true now and then. */
+ *  as in golden.mjs, and what is called up first, in the page. limits: most % beyond an edge, places, color. */
 const COUNTRIES = {
   marsh: { act: 'Action_CallTheLights', aloud: 'Wake the lights in the flowers', moments: [['lull', 0.5, 6], ['eddy', 1, 6], ['lull', 0, 6]], limits: [0.15, 1, 1] },
-  wood: { act: 'Action_SendTheLight', aloud: 'Send the light somewhere else', moments: [['button', 0, 6], ['umber', 0.5, 6], ['button', 1, 6]], limits: [0.05, 1, 1], says: { nap: ['lies in the light. In all of it', 'sleeps where it is warm'] } },
-  tide: { act: 'Action_CallAWave', aloud: 'Call a wave up over the sand', moments: [['dollop', 0, 6], ['lateen', 0.5, 6], ['dollop', 1, 6], ['umber', 0, 20, '', 'look.W.happen()']], limits: [0.05, 1, 1], says: { nap: ['sleeps. The sea knows when to wake it'], afraid: ['is something the tide left'] } },
+  wood: { act: 'Action_SendTheLight', aloud: 'Send the light somewhere else', moments: [['button', 0, 6], ['umber', 0.5, 6], ['button', 1, 6]], limits: [0.05, 1, 1] },
+  tide: { act: 'Action_CallAWave', aloud: 'Call a wave up over the sand', moments: [['dollop', 0, 6], ['lateen', 0.5, 6], ['dollop', 1, 6], ['umber', 0, 20, '', 'look.W.happen()']], limits: [0.05, 1, 1] },
   heath: { act: 'Action_WarmAStone', aloud: 'Send warmth through the ground', moments: [['trestle', 1, 6], ['whisk', 0, 6], ['pip', 0.5, 6], ['umber', 1, 6, 'mood=afraid'], ['pip', 1, 2, '', 'look.W.happen()']], limits: [0.15, 1, 1] },
   canyon: { act: 'Action_WakeTheEcho', aloud: 'Call into the canyon', moments: [['hark', 0, 6], ['pip', 0.5, 6], ['hollin', 1, 6], ['pip', 0.5, 9, 'mood=afraid'], ['pip', 0, 3, '', 'look.W.happen()']], limits: [0.15, 1, 1] },
-  snow: { act: 'Action_StirTheSky', word: 'Sky', aloud: 'Pass a hand over the sky', moments: [['wane', 1, 6], ['hollin', 0, 6], ['umber', 0.5, 6], ['pip', 0, 3, '', 'look.W.happen()'], ['huddle', 1, 5, '', "look.k.life.begin('answer')"]], limits: [0.15, 2, 1], says: { Happening_SkyLights: ['answers', 'says something to the sky. The sky heard'] } },
-  rain: { act: 'Action_CallTheRain', aloud: 'Ask for some rain', moments: [['casement', 0, 6], ['weir', 0.5, 6], ['dollop', 1, 6], ['pip', 0, 8, '', 'look.W.start(30)'], ['umber', 1, 7, '', 'look.W.start(30)']], limits: [0.15, 2, 1],
-    says: { nap: ['sleeps. Something drips'], afraid: ['has gone in. There is no door'], Action_BatheInRain: ['has waited for this all day', 'is exactly as wet as it likes'], Happening_AfternoonRain: ['watches it rain', 'is between two drops', 'is waiting. So is the rain'] } },
+  snow: { act: 'Action_StirTheSky', word: 'Sky', aloud: 'Pass a hand over the sky', moments: [['wane', 1, 6], ['hollin', 0, 6], ['umber', 0.5, 6], ['pip', 0, 3, '', 'look.W.happen()'], ['huddle', 1, 5, '', "look.k.life.begin('answer')"]], limits: [0.15, 2, 1] },
+  rain: { act: 'Action_CallTheRain', aloud: 'Ask for some rain', moments: [['casement', 0, 6], ['weir', 0.5, 6], ['dollop', 1, 6], ['pip', 0, 8, '', 'look.W.start(30)'], ['umber', 1, 7, '', 'look.W.start(30)']], limits: [0.15, 2, 1] },
   high: { act: 'Action_CallTheCloud', aloud: 'Let the cloud come up', moments: [['dander', 0, 6], ['choir', 0.5, 6], ['pip', 1, 6], ['pip', 0.5, 9, 'mood=afraid'], ['pip', 0, 9, '', 'look.W.happen()']], limits: [0.5, 6, 1] },
   bones: { act: 'Action_CallTheRain', aloud: 'Let it rain', moments: [['vesper', 1, 6], ['eddy', 0, 6], ['pip', 0.5, 6], ['pip', 1, 9, 'mood=afraid'], ['pip', 0, 5, '', 'look.W.happen()'], ['pip', 1, 14, '', 'look.W.happen()']], limits: [0.15, 1, 1] },
 };
-/** What the web version's creatures do, by the names of the ontology. What isn't here the ontology doesn't know. */
-const DOING = { watch: [''], roam: ['Action_Wander'], wade: ['Action_Wander'], sniff: ['Action_Investigate'], graze: ['Action_Eat'], drink: ['Action_Paddle'], nap: ['Action_Sleep'], bask: ['Action_Bask'], play: ['Action_Hop'], greet: ['Action_RunToMeet', 'Action_ComeWhenCalled'], chase: ['Action_PlayCatch'], call: ['Action_CallOut'], heard: ['Happening_ThirdVoice'], edge: ['PlaceKind_MeadowEdge'], meet: ['Action_GreetTheGiant'], rain: ['Action_BatheInRain'], afraid: ['Action_Hide', 'WarningSign_Cowering'] };
 
 const [verb, where, ...rest] = process.argv.slice(2), app = dirname(dirname(fileURLToPath(import.meta.url))), kept = join(app, 'tools', 'moments'), resources = join(app, 'Core', 'Sources', 'MorrowCore', 'Resources'), tests = join(app, 'Core', 'Tests', 'MorrowCoreTests', 'Numbers');
 const folder = verb === 'data' ? null : rest.shift(), ids = rest.length ? rest : Object.keys(COUNTRIES);
@@ -159,8 +155,8 @@ if (verb === 'data') {
   const places = [[0.3, 0.7], [-4.6, -3.2], [12.25, -31.5], [-77.1, 40.9], [3.5, -2.25]], eyes = [[2, 1.2, 4, 0.1, 0.4, -1], [-6, 2.5, 2, 9, -1, -9], [3, 1.4, -4, -4, 0.2, -3]];
 
   for (const id of ids) {
-    const c = all.find((q) => q.id === id), C = A[id], own = COUNTRIES[id], lines = {}; for (const [v, l] of Object.entries({ ...c.says.any, ...own.says })) for (const a of DOING[v] ?? (v.includes('_') ? [v] : [])) lines[a] = [...(lines[a] ?? []), ...[l?.changes ?? l].flat()].filter((x, i, every) => every.indexOf(x) === i);
-    writeFileSync(join(resources, `country-${id}.json`), json({ id, name: c.name, word: { says: own.word ?? c.happening.word, aloud: own.aloud, act: own.act }, lines, hours: [c.hours.day, c.hours.dusk, c.hours.night].map((h) => ({ colors: Object.fromEntries(Object.entries(h).filter(([, v]) => typeof v === 'string')), numbers: Object.fromEntries(Object.entries(h).filter(([, v]) => typeof v === 'number')) })), air: c.paint?.air ?? [16, 0.0125, 7], cloudy: c.paint?.clouds ?? 1, lamps: !!c.paint?.lamps, wind: c.wind, sun: c.sun ?? SUN, shade: c.shade ?? [-15, -4] }));
+    const c = all.find((q) => q.id === id), C = A[id], own = COUNTRIES[id];
+    writeFileSync(join(resources, `country-${id}.json`), json({ id, name: c.name, word: { says: own.word ?? c.happening.word, aloud: own.aloud, act: own.act }, hours: [c.hours.day, c.hours.dusk, c.hours.night].map((h) => ({ colors: Object.fromEntries(Object.entries(h).filter(([, v]) => typeof v === 'string')), numbers: Object.fromEntries(Object.entries(h).filter(([, v]) => typeof v === 'number')) })), air: c.paint?.air ?? [16, 0.0125, 7], cloudy: c.paint?.clouds ?? 1, lamps: !!c.paint?.lamps, wind: c.wind, sun: c.sun ?? SUN, shade: c.shade ?? [-15, -4] }));
 
     // Numbers. The country is built for real, only without a graphics card.
     const every = [], k = { rand: A.random(7), scene: new THREE.Scene(), paint: new A.Paint(C.hours, C.paint), wind: new A.Wind(C.wind), plants: [], before: [], blocks: [], state: {}, hour: 0, at: new THREE.Vector3(), each: (f) => every.push(f), cam: new THREE.PerspectiveCamera(46, 393 / 852, 0.12, 900) }, made = C.build(k), children = k.scene.children, N = {};

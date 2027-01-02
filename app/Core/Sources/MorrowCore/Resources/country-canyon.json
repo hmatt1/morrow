@@ -6,50 +6,6 @@
   "aloud": "Call into the canyon",
   "act": "Action_WakeTheEcho"
  },
- "lines": {
-  "": [
-   "looks down. Still there",
-   "is listening to the other side"
-  ],
-  "Action_CallOut": [
-   "says something to the canyon",
-   "asks who is there"
-  ],
-  "Happening_ThirdVoice": [
-   "was answered, and not by the echo",
-   "heard a third one"
-  ],
-  "Action_Investigate": [
-   "smells river, a long way down"
-  ],
-  "Action_Paddle": [
-   "drinks what the stone let go of"
-  ],
-  "Action_Sleep": [
-   "sleeps. So does the other one"
-  ],
-  "Action_Hop": [
-   "is seen doing this, over there"
-  ],
-  "Action_RunToMeet": [
-   "comes. The other one goes"
-  ],
-  "Action_ComeWhenCalled": [
-   "comes. The other one goes"
-  ],
-  "Action_Wander": [
-   "keeps to the wall side"
-  ],
-  "Action_PlayCatch": [
-   "is after the ball. Not that far"
-  ],
-  "Action_Hide": [
-   "says nothing. The other one calls"
-  ],
-  "WarningSign_Cowering": [
-   "says nothing. The other one calls"
-  ]
- },
  "hours": [
   {
    "colors": {

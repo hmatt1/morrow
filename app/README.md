@@ -22,7 +22,8 @@ There is nothing to learn. Somebody lives there. What you can do:
 | Pull up from the lower edge, or touch its name: who it is, its days, the family, elsewhere, settings | |
 | With a friend beside you: **Call a friend** on the page of the family, both of you. Then touch the three signs that both phones show, and, if you like, the nest | An egg |
 
-Words go when nobody touches anything, and come back with the next touch. Settings can keep all of them there, also those for looking around.
+In the sky stands its name, or one line if something is wrong. What one sees isn't written anywhere (`WORDS.md`); VoiceOver says it. If nobody touches an egg, a paper
+hand comes and shows what one can do with it. Settings can put a button there for everything, also for looking around.
 
 ## For whoever builds
 
@@ -40,7 +41,7 @@ Words go when nobody touches anything, and come back with the next touch. Settin
 | `Earth.swift` | The shapes and colors of the ground: `earth.js` of the web version, line by line |
 | `Camera.swift` | How one looks at them, and the law of it: where a finger has turned it, it stays; by itself it goes round slowly, seldom and one way; whoever is held isn't circled; it never jumps. Everybody else only says from where they would like to look |
 | `Encounter.swift` | The game in the middle: components become who stands where and how, up to four of them, deeds become requests, and the camera goes where one sees best. It decides nothing about life |
-| `Words.swift`, `Resources/words.json` | Everything that is said, by the names of the ontology. A country's own word and act are in `countries.json` |
+| `Words.swift`, `Resources/words.json` | What is said of somebody, most of it only aloud, by the names of the ontology. A country's own word and act are in `countries.json` |
 | `Saves.swift` | What is kept: one file each, whole or not at all, the last few of them, and every older version opens |
 | `World.swift`, `Place.swift`, `Air.swift` | A country: land, light, wind, grass, camera, and what the air carries: seeds, birds, a blanket |
 | `Daylight.swift` | Day and night as they are outside, from the clock and the time zone alone. Nobody is asked where they are |
@@ -52,7 +53,7 @@ Words go when nobody touches anything, and come back with the next touch. Settin
 | `Morrow/Stills.swift`, `Core/.../Gifts.swift` | Pictures of somebody, or of something one can give, on a clear ground: for pages, hand and widget |
 | `Morrow/Game.swift`, `StageView.swift` | The screen's life: fingers in, requests out, a picture sixty times a second |
 | `Morrow/Sound.swift` | Brings that to the loudspeaker, and what a hand feels to the hand |
-| `Morrow/MorrowApp.swift`, `Hand.swift`, `Ink.swift` | The words in the sky, the leaf with what there is to give, naming, type and color |
+| `Morrow/MorrowApp.swift`, `Hand.swift`, `Ink.swift` | Its name or one line in the sky, the hand that shows how (`Hint.swift`), the first question, naming, type and color |
 | `Friends/`, `Morrow/Visit*.swift`, `Core/.../Beside.swift` | **A friend's visit:** how two phones meet and agree, and how it is seen. [Friends/README.md](Friends/README.md) |
 | `Morrow/Pages.swift`, `Ground.swift` | The quiet pages in the ground, and what they are built of. The model is `wild/pages/DESIGN.md` of the web version |
 | `tools/skin.mjs`, `tools/soft/` | The same for creatures, and the app's renderer on a PC without a Mac |
@@ -143,7 +144,7 @@ brings all it needs, and nothing else knows of it:
 | Where | What |
 | --- | --- |
 | `Core/Sources/MorrowCore/Countries/<Name>.swift` | Its land, plants, places, and what happens there: a `Scenery`, which answers to fear and to its word |
-| `Resources/country-<id>.json`, `moments-<id>.json` | Colors by the hour, its word, its lines; its moments. Written by `tools/countries.mjs` |
+| `Resources/country-<id>.json`, `moments-<id>.json` | Colors by the hour, its word; its moments. Written by `tools/countries.mjs` |
 | `Morrow/Countries/<Name>.metal` | How its own things look. What it is told besides the frame is one struct, in Swift and in Metal alike |
 | `Countries.all` in `Kit/Setting.swift` | One line |
 | `Core/Sources/MorrowCore/Kit`, `Morrow/Kit` | What several share: plants of any shape (`Growth`), still water that mirrors (`Pond`), lights with a will and motes (`Lights`), birds far off (`Flock`), solids to put things together from (`Solids`), ground that remembers who has been there (`Sheet`), and `Scenes`, which draws all of it |
@@ -165,9 +166,9 @@ ground. And it may `hear` what life says of it, a signal of the ontology from 0 
 far off things still throw shadows: then the country's shadow map has a second, wide half, and no shader has to ask for it. Under a roof of leaves
 (`Frame.shaft`, `Frame.roof`) no sun comes down but through holes, and distance turns into the color of leaves, for every surface alike.
 
-A country can also have things of its own that a finger may touch (`under` and `touch` in its `Scenery`: a flower shuts, a stone gets warm), something worth a
-line just now (`news`), and an `echo`: a second `Figure` by the same maker, which does everything later and is of stone (`Kit/Echo.swift`).
+A country can also have things of its own that a finger may touch (`under` and `touch` in its `Scenery`: a flower shuts, a stone gets warm), something that is
+just going on (`news`, which so far only tests read), and an `echo`: a second `Figure` by the same maker, which does everything later and is of stone (`Kit/Echo.swift`).
 
 **When the phone gets warm** or saves its battery, `Pace.swift` takes away pixels first and then pictures a second. Nobody is told.
 
-**Letters:** Fraunces, under the SIL Open Font License (`Morrow/Fonts/OFL.txt`), cut by `tools/ios/fonts.py`.
+**Letters:** names and titles in Fraunces, everything else in the phone's own round letters. Fraunces is under the SIL Open Font License (`Morrow/Fonts/OFL.txt`), cut by `tools/ios/fonts.py`.

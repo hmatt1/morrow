@@ -58,7 +58,7 @@ public final class Player {
             seen = await keeper.live(until: now + 1); scene.tell(seen.there(country)); await grow(); witness(now)
             let next = seen.goesOn(in: country, parted: scene.kept.parted); if next != country { await go(to: next, scene.kept, now); note(now, "-- goes to \(next)") }
             if let a = being?.activity, a.doer == being?.id { if scene.isDoing { shownDoing += 1 } else { onTheWay += 1 } }
-            let l = scene.line, says = ([l.name + " " + l.says, l.small] + l.after).joined(separator: " | "); if says != line { line = says; note(now, says) }
+            let l = scene.line, says = l.spoken; if says != line { line = says; note(now, says) }
             try look(self, Moment(visit: visits, second: second, now: now, what: being?.activity?.action ?? "")); second += 1
         }
         // The app goes away: everything is asked, written down, and put out for the widget.

@@ -89,7 +89,7 @@ struct WideCard: View {
     @State private var lit = false
     var body: some View {
         Button(action: act) {
-            VStack(alignment: .leading, spacing: 2) { Text(says).font(.system(size: 20, weight: .heavy, design: .rounded)); Text(means).font(.line(18)) }.foregroundStyle(Color(hex: "#123f48")).multilineTextAlignment(.leading)
+            VStack(alignment: .leading, spacing: 2) { Text(says).font(.system(size: 20, weight: .heavy, design: .rounded)); Text(means).font(.plain(17, .semibold)) }.foregroundStyle(Color(hex: "#123f48")).multilineTextAlignment(.leading)
                 .padding(.horizontal, 20).padding(.vertical, 14).frame(maxWidth: .infinity, minHeight: 60, alignment: .leading).thick(low: lit, night: night).contentShape(Rectangle())
         }.buttonStyle(Pressing(lit: $lit, stays: 0.13, game: game)).accessibilityElement(children: .combine).accessibilityAddTraits(.isButton)
     }

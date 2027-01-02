@@ -24,12 +24,13 @@ final class Mailbox: Sendable {
     private(set) var offers: [Word] = []
     /// The buttons at the lower edge, and how each of them is (Buttons.swift).
     private(set) var pushes: [Push] = []
-    private(set) var shown = true
     private(set) var ready = false
     /// Somebody is thinking of a name for it.
     private(set) var naming = false
     /// The light round a hand that holds an egg, where on the screen and how much of it.
     private(set) var glow = SIMD3<Double>.zero
+    /// The paper hand that shows what one can do with an egg, if nobody has touched it for a while.
+    private(set) var hint: Encounter.Shown?
     /// Of whom one has taken leave.
     private(set) var parted: [EntityID] = []
     private(set) var trouble: String?
@@ -63,7 +64,7 @@ final class Mailbox: Sendable {
     /// Where the buttons begin, 0..1 from the top. Nothing that one can take is to lie behind them.
     var buttonsFrom = 1.0 { didSet { scene?.buttonsFrom = buttonsFrom } }
     /// Which page is open, if one is.
-    var page: Page? { didSet { if page != oldValue { touchedNow() } } }
+    var page: Page?
     var choices = Choices() { didSet { if choices != oldValue { apply() } } }
     /// A visit: whoever comes from a friend's phone (Visiting.swift).
     let visit = Visiting()
@@ -84,7 +85,6 @@ final class Mailbox: Sendable {
     @ObservationIgnored private var lived: Second = 0
     @ObservationIgnored private var last: CFTimeInterval?
     @ObservationIgnored private var lastSeen: CFTimeInterval?
-    @ObservationIgnored private var quietSince = CACurrentMediaTime()
     /// Always that hour, for pictures. Such a game neither reads nor writes what is saved.
     @ObservationIgnored private let fixed: Double?
     @ObservationIgnored private let rehearsal: Bool
@@ -140,8 +140,8 @@ final class Mailbox: Sendable {
                 keeper = k; seen = s; lived = s.now; parted = kept.parted; if !away { outbox.append(.comes(at: now)) } // whoever has left again meanwhile comes when they are back
                 if let e { try renderer?.go(to: l); scene = e } else { scene?.tell(s.there(there, home: home)); grow() }
                 hour = Self.near(sky); saveAt = CACurrentMediaTime() + 1
-                ready = true; apply(); if !rehearsal { Outward.here(); Task { muted = await Outward.denied() } }; quietSince = CACurrentMediaTime() + 3
-                ready = true; apply(); if !rehearsal { Outward.here(); Task { muted = await Outward.denied() } }; quietSince = CACurrentMediaTime() + 3; visit.begin(being, folder: rehearsal ? nil : folder)
+                ready = true; apply(); if !rehearsal { Outward.here(); Task { muted = await Outward.denied() } }
+                ready = true; apply(); if !rehearsal { Outward.here(); Task { muted = await Outward.denied() } }; visit.begin(being, folder: rehearsal ? nil : folder)
             } catch Save.Trouble.newer { beginning = false; trouble = "A newer version of the game has been here. This one can\u{2019}t open what it saved, and has left it as it is. Get the new one, and it goes on."
             } catch { beginning = false; trouble = error is Save.Trouble || error is DecodingError ? "What was saved here can\u{2019}t be read. Nothing has been deleted." : "\(error)" }
         }
@@ -196,11 +196,8 @@ final class Mailbox: Sendable {
 
     // Hands.
 
-    /// Somebody is there: the words come back, and stay for a while.
-    func touchedNow() { quietSince = max(quietSince, CACurrentMediaTime()); if !shown { shown = true } }
-
-    func down(_ t: Hands.Touch, at time: Double, in size: CGSize) { touchedNow(); if choices.touch { feeling.ready() }; guard let s = scene else { return }; let d = hands.down(t, at: time, under: s.under(t.x / size.width, t.y / size.height, finger: 26 / size.height)); point(t, size); act(d); if hands.fingerCount == 1 { egg(.down(t.x / size.width, t.y / size.height)) } else { egg(.up) } }
-    func moved(_ t: Hands.Touch, at time: Double) { touchedNow(); if let s = view?.bounds.size { point(t, s) }; act(hands.moved(t, at: time)); if hands.fingerCount == 1, let s = view?.bounds.size, s.height > 0 { egg(.moved(t.x / s.width, t.y / s.height)) } }
+    func down(_ t: Hands.Touch, at time: Double, in size: CGSize) { if choices.touch { feeling.ready() }; guard let s = scene else { return }; let d = hands.down(t, at: time, under: s.under(t.x / size.width, t.y / size.height, finger: 26 / size.height)); point(t, size); act(d); if hands.fingerCount == 1 { egg(.down(t.x / size.width, t.y / size.height)) } else { egg(.up) } }
+    func moved(_ t: Hands.Touch, at time: Double) { if let s = view?.bounds.size { point(t, s) }; act(hands.moved(t, at: time)); if hands.fingerCount == 1, let s = view?.bounds.size, s.height > 0 { egg(.moved(t.x / s.width, t.y / s.height)) } }
     func up(_ id: Int, at time: Double, height: Double) { egg(.up); act(hands.up(id, at: time, height: height)); if hands.quiet { scene?.pointsNowhere(); scene?.finger(at: nil) } }
     func taken() { egg(.up); act(hands.taken()); scene?.pointsNowhere(); scene?.finger(at: nil) }
     /// Where the finger is, for whoever feels it there.
@@ -210,7 +207,6 @@ final class Mailbox: Sendable {
 
     /// A word at the lower edge, or from VoiceOver, which reaches all of them.
     func say(_ w: Word) {
-        touchedNow()
         switch w {
         case .give, .back: break // what there is to give lies in the world, or has a button of its own
         case .gift(let g) where g == .fruit || g == .cheese: falls(g)
@@ -226,7 +222,7 @@ final class Mailbox: Sendable {
         case (.feed, .out): scene?.hops(p.food)
         case (.play, .out): scene?.hops(.ball)
         case (_, .out): break
-        case (_, .no): touchedNow(); if let s = scene { outbox += s.asksInVain(p, now: now) }
+        case (_, .no): if let s = scene { outbox += s.asksInVain(p, now: now) }
         case (.call, _): say(.call)
         case (.feed, _): say(.gift(p.food))
         case (.play, _): say(.gift(.ball))
@@ -236,7 +232,7 @@ final class Mailbox: Sendable {
     }
     private func falls(_ g: Gift) { guard let r = scene?.falls(g, now: now) else { return }; outbox += r; feel() }
     /// A finger is on a button.
-    func pressed() { touchedNow(); if choices.touch { feeling.ready(); feeling.feel(.called) } }
+    func pressed() { if choices.touch { feeling.ready(); feeling.feel(.called) } }
     private func act(_ deeds: [Deed]) {
         guard !deeds.isEmpty, scene != nil else { return }
         for d in deeds { outbox += scene!.act(d, now: now); visit.did(d) }
@@ -244,11 +240,11 @@ final class Mailbox: Sendable {
     }
     /// It is called that from now on, or somebody will think of a name later.
     func named(_ n: String?) {
-        naming = false; scene?.met(); if let n { call(it: n); if !rehearsal, choices.mayCall { Task { muted = await !Outward.ask() } }; let t = Pages.words; told = (Encounter.Line(says: t.one("name.done", n), small: t["name.done"].last ?? ""), CACurrentMediaTime() + 3.2); saveAt = min(saveAt, CACurrentMediaTime() + 1) }; touchedNow(); tellWords()
+        naming = false; scene?.met(); if let n { call(it: n); scene?.isNamed(); if !rehearsal, choices.mayCall { Task { muted = await !Outward.ask() } }; told = (Encounter.Line(name: n, aloud: Pages.words.aloud("name.done", n)), CACurrentMediaTime() + 3.2); saveAt = min(saveAt, CACurrentMediaTime() + 1) }; tellWords()
     }
     func rename() { withAnimation(.spring(response: 0.42, dampingFraction: 0.95)) { page = nil }; naming = true }
-    /// While somebody writes its name it looks up.
-    func listens() { touchedNow() }
+    /// At each letter of its name it listens.
+    func listens() { scene?.listens() }
     private func feel() { guard let f = scene?.felt() else { return }; if choices.touch, page == nil { for x in f { feeling.feel(x) } } }
     func call(it name: String) {
         let n = name.trimmingCharacters(in: .whitespacesAndNewlines); guard !n.isEmpty, let b = being else { return }
@@ -299,15 +295,15 @@ final class Mailbox: Sendable {
         } catch { trouble = "\(error)" }
     }
 
-    private func shine(_ s: Encounter) { let g = s.glow.map { SIMD3($0.x, $0.y, $0.much) } ?? .zero; if abs(g.z - glow.z) > 0.004 || (g.z > 0 && abs(g.x - glow.x) + abs(g.y - glow.y) > 0.003) { glow = g } }
-    /// Life may only count a warning as seen if it has really been before somebody's eyes: its words in the sky, and the app in front, for two seconds.
+    private func shine(_ s: Encounter) { let g = s.glow.map { SIMD3($0.x, $0.y, $0.much) } ?? .zero; if abs(g.z - glow.z) > 0.004 || (g.z > 0 && abs(g.x - glow.x) + abs(g.y - glow.y) > 0.003) { glow = g }; if s.shown != hint { hint = s.shown } }
+    /// Life may only count a warning as seen if it has really been before somebody's eyes: its line in the sky, and the app in front, for two seconds.
     private func witness() {
-        guard let b = being, page == nil, !naming, shown, !away else { seeing = 0; return }
+        guard let b = being, page == nil, !naming, !away else { seeing = 0; return }
         let new = b.ails.filter { a in !a.seen && !saw.contains { $0.illness == a.illness && $0.since == a.since } }; if new.isEmpty { seeing = 0; return }
         seeing += 1; if seeing > 2 { for a in new { outbox.append(.saw(a, of: b.id, at: now)) }; saw += new; seeing = 0 }
     }
 
-    /// Once a second: is the phone warm, or late? And have the words been there for long enough?
+    /// Once a second: is the phone warm, or late?
     private func count(_ time: CFTimeInterval) {
         let m = mailbox.fetch(); if let t = m.trouble { print("the graphics chip: \(t)") }
         for t in m.seen.sorted() where t > 0 {
@@ -317,9 +313,6 @@ final class Mailbox: Sendable {
         guard time - second.began >= 1 else { return }
         let all = second.came + second.missed, was = pace; if all > 10 { pace.second(Self.warmth, saving: ProcessInfo.processInfo.isLowPowerModeEnabled, kept: Double(second.came) / Double(all)) }
         second = (time, 0, 0); if pace != was { view?.apply(pace) }
-        let stay = visit.isOn || choices.wordsStay || choices.allWords || page != nil || naming || scene?.line.long == true || scene?.line.name.isEmpty == true || scene?.handOpen == true || UIAccessibility.isVoiceOverRunning || UIAccessibility.isSwitchControlRunning || !hands.quiet
-        if stay { quietSince = time }
-        let s = time - quietSince < 9; if s != shown { shown = s }
         let light = sky; scene?.world.wantedHour = light; if Self.near(light) != hour { hour = Self.near(light) }; stand(); witness(); if told != nil { tellWords() } else { tellButtons() }
         if time >= saveAt, !saving { saving = true; Task { await save(); saving = false } }
     }
@@ -330,15 +323,15 @@ final class Mailbox: Sendable {
     private func tellButtons() {
         guard let s = scene else { return }
         // On a visit nobody has to be called, and when the visit itself asks something, only its answers are there.
-        let all = choices.allWords || UIAccessibility.isSwitchControlRunning, p = told == nil && !visit.isAlone ? s.buttons(all: all).filter { !visit.isOn || all || [.feed, .play].contains($0.what) || $0.isHelp } : []; if p != pushes { pushes = p }
+        let all = choices.allWords || UIAccessibility.isSwitchControlRunning, p = !visit.isAlone ? s.buttons(all: all).filter { !visit.isOn || all || [.feed, .play].contains($0.what) || $0.isHelp } : []; if p != pushes { pushes = p }
     }
     private func tellWords() {
         guard let s = scene else { return }
         var l = s.line; if let t = told { if CACurrentMediaTime() < t.until { l = t.line } else { told = nil } }
-        if lived > now + 120 { l.small = Pages.words.one("waits") }; if let v = visit.line { l = v }
+        if lived > now + 120, l.says.isEmpty { l.says = Pages.words.one("waits"); l.aloud += " " + l.says }; if let v = visit.line { l = v }
         if l != line { line = l }; if s.kept.parted != parted { parted = s.kept.parted; saveAt = min(saveAt, CACurrentMediaTime() + 1) }
-        let all = choices.allWords || UIAccessibility.isSwitchControlRunning, o = told == nil && !visit.isAlone ? s.offers(all: all) : []; if o != offers { offers = o }
-        view?.speak(([l.name + " " + l.says, l.small] + l.after).joined(separator: " "), s.buttons(all: true).compactMap { p in if case .word(let w) = p.what { (w, p.aloud(in: country)) } else { nil } }); tellButtons()
+        let all = choices.allWords || UIAccessibility.isSwitchControlRunning, o = !visit.isAlone ? s.offers(all: all) : []; if o != offers { offers = o }
+        view?.speak(l.spoken, s.buttons(all: true).compactMap { p in if case .word(let w) = p.what { (w, p.aloud(in: country)) } else { nil } }); tellButtons()
     }
 
     /// The app goes away, and perhaps for good: everything is asked and written down before the phone lets it sleep.
@@ -356,7 +349,7 @@ final class Mailbox: Sendable {
     }
     @ObservationIgnored private var away = false
     func back() {
-        daylight = Daylight(zone: TimeZone.current.identifier, offset: TimeZone.current.secondsFromGMT()); if keeper != nil, away { outbox.append(.comes(at: now)); if !rehearsal { Outward.here(); Task { muted = await Outward.denied() } } }; away = false; sound.play(choices.sound && ready); _ = mailbox.fetch(); last = nil; lastSeen = nil; second = (CACurrentMediaTime(), 0, 0); touchedNow(); view?.pause(false)
+        daylight = Daylight(zone: TimeZone.current.identifier, offset: TimeZone.current.secondsFromGMT()); if keeper != nil, away { outbox.append(.comes(at: now)); if !rehearsal { Outward.here(); Task { muted = await Outward.denied() } } }; away = false; sound.play(choices.sound && ready); _ = mailbox.fetch(); last = nil; lastSeen = nil; second = (CACurrentMediaTime(), 0, 0); view?.pause(false)
     }
 
     // Pictures for the pages.

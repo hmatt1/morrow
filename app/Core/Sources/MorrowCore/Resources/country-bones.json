@@ -6,47 +6,6 @@
   "aloud": "Let it rain",
   "act": "Action_CallTheRain"
  },
- "lines": {
-  "": [
-   "counts the ribs. One more than yesterday",
-   "stands where the heart was"
-  ],
-  "Action_Investigate": [
-   "smells rain, four days off"
-  ],
-  "Action_Paddle": [
-   "drinks what the last rain forgot"
-  ],
-  "Action_Sleep": [
-   "sleeps where the heart was"
-  ],
-  "Action_Wander": [
-   "leaves the only tracks there are",
-   "goes from rib to rib"
-  ],
-  "Action_Hop": [
-   "has the whole hall to itself"
-  ],
-  "Action_RunToMeet": [
-   "comes, and its tracks come, too"
-  ],
-  "Action_ComeWhenCalled": [
-   "comes, and its tracks come, too"
-  ],
-  "Action_Hide": [
-   "is a small bone among large ones"
-  ],
-  "WarningSign_Cowering": [
-   "is a small bone among large ones"
-  ],
-  "Action_BatheInRain": [
-   "stands in it. All of it",
-   "has waited for this, it seems"
-  ],
-  "Action_PlayCatch": [
-   "is after the ball"
-  ]
- },
  "hours": [
   {
    "colors": {

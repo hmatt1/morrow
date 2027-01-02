@@ -6,43 +6,6 @@
   "aloud": "Send the light somewhere else",
   "act": "Action_SendTheLight"
  },
- "lines": {
-  "": [
-   "keeps an eye on the light",
-   "stands in it. That is all"
-  ],
-  "Action_Wander": [
-   "goes where it is green"
-  ],
-  "Action_Investigate": [
-   "has found last year"
-  ],
-  "Action_Eat": [
-   "eats the small ferns. Not the large ones"
-  ],
-  "Action_Sleep": [
-   "lies in the light. In all of it",
-   "sleeps where it is warm"
-  ],
-  "Action_Hop": [
-   "is after the dust"
-  ],
-  "Action_RunToMeet": [
-   "comes out of the light, for you"
-  ],
-  "Action_ComeWhenCalled": [
-   "comes out of the light, for you"
-  ],
-  "Action_PlayCatch": [
-   "is after the ball, and the dark"
-  ],
-  "Action_Hide": [
-   "is where the light is not"
-  ],
-  "WarningSign_Cowering": [
-   "is where the light is not"
-  ]
- },
  "hours": [
   {
    "colors": {

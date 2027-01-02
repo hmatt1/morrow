@@ -6,42 +6,6 @@
   "aloud": "Send warmth through the ground",
   "act": "Action_WarmAStone"
  },
- "lines": {
-  "": [
-   "watches the ground breathe",
-   "keeps its feet on the warm side"
-  ],
-  "Action_Bask": [
-   "has found the warm one"
-  ],
-  "Action_Sleep": [
-   "sleeps on the warm one"
-  ],
-  "Action_Wander": [
-   "walks where it is warm"
-  ],
-  "Action_Investigate": [
-   "has smelled something burning. As usual"
-  ],
-  "Action_Eat": [
-   "eats the red ones"
-  ],
-  "Action_RunToMeet": [
-   "comes, and its feet are warm"
-  ],
-  "Action_ComeWhenCalled": [
-   "comes, and its feet are warm"
-  ],
-  "Action_Hop": [
-   "can't stand still on this"
-  ],
-  "Action_Hide": [
-   "keeps still. The ground keeps watch"
-  ],
-  "WarningSign_Cowering": [
-   "keeps still. The ground keeps watch"
-  ]
- },
  "hours": [
   {
    "colors": {

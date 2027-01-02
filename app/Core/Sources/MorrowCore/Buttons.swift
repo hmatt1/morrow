@@ -37,7 +37,7 @@ extension Encounter {
 
 extension Push {
     /// What helps, the gravest first, as in `Words.first`, and with what act.
-    private static let helps: [(sign: String, gift: Gift)] = [("WarningSign_Listless", .broth), ("WarningSign_Limping", .dressing), ("WarningSign_Shivering", .warmth), ("WarningSign_Queasy", .medicine), ("WarningSign_Sneezing", .medicine), ("WarningSign_Cowering", .blanket)]
+    private static let helps: [(sign: String, gift: Gift)] = [("WarningSign_Listless", .broth), ("WarningSign_Limping", .dressing), ("WarningSign_Shivering", .warmth), ("WarningSign_Queasy", .medicine), ("WarningSign_Cowering", .blanket), ("WarningSign_Sneezing", .medicine)]
     /// falling: something to eat is on its way to them.
     static func three(_ b: Being, falling: Bool = false) -> [Push] {
         let ours = b.activity.flatMap { $0.doer == Seen.caretaker ? $0.action : nil }, sleeps = b.activity?.action == "Action_Sleep", knows = !b.offers.isEmpty

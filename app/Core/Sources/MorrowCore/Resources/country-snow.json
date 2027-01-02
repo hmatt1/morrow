@@ -6,43 +6,6 @@
   "aloud": "Pass a hand over the sky",
   "act": "Action_StirTheSky"
  },
- "lines": {
-  "": [
-   "breathes. One can see it",
-   "listens to nothing at all"
-  ],
-  "Action_Wander": [
-   "leaves a line. Only one like it"
-  ],
-  "Action_Investigate": [
-   "has found somebody else’s line"
-  ],
-  "Action_Paddle": [
-   "drinks from under the winter"
-  ],
-  "Action_Sleep": [
-   "sleeps in a hole its own size"
-  ],
-  "Action_RunToMeet": [
-   "came straight to you. Look at the line"
-  ],
-  "Action_ComeWhenCalled": [
-   "came straight to you. Look at the line"
-  ],
-  "Action_Hop": [
-   "has spoiled the snow. All of it"
-  ],
-  "Action_Hide": [
-   "holds its breath"
-  ],
-  "WarningSign_Cowering": [
-   "holds its breath"
-  ],
-  "Happening_SkyLights": [
-   "answers",
-   "says something to the sky. The sky heard"
-  ]
- },
  "hours": [
   {
    "colors": {

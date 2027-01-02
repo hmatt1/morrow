@@ -273,7 +273,7 @@ private struct AsYouLikeIt: View {
                 if game.unsaved { Text(t.one("settings.unsaved")).say().padding(.bottom, 16) }
                 say("sound", 3, $game.choices.sound); say("touch", 4, $game.choices.touch); say("mayCall", 5, $game.choices.mayCall)
                 if game.muted, game.choices.mayCall { Button { if let u = URL(string: UIApplication.openNotificationSettingsURLString) { UIApplication.shared.open(u) } } label: { Text(t.one("settings.mayCall.not")).quiet(d, 16).multilineTextAlignment(.leading).frame(maxWidth: 270, minHeight: 44, alignment: .leading) }.buttonStyle(.plain) }
-                say("wordsStay", 6, $game.choices.wordsStay); say("allWords", 7, $game.choices.allWords); say("calm", 8, $game.choices.calm); say("clear", 9, $game.choices.clear)
+                say("allWords", 7, $game.choices.allWords); say("calm", 8, $game.choices.calm); say("clear", 9, $game.choices.clear)
             }
             Layer(color: Color(d.soil.layer(2)), seed: 8, wide: d.wide) {
                 VStack(alignment: .leading, spacing: 10) { ForEach(t["settings.foot"], id: \.self) { Text($0).quiet(d) } }.padding(.top, 26)
