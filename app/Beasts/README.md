@@ -22,6 +22,7 @@ Somebody's looks without a screen: from a body and a state to a mesh, a pose and
 | `Plays`, `PlaysThings`, `PlaysHand`, `PlaysOthers`, `PlaysAlone`, `PlaysDays` | **Every action of the game acted out**, in stages. The first has the list and the blanket, the last what fills a day | |
 | `Voice` | **What it sounds like**: an instrument that grows out of its body, what it can say on that, and when it does | |
 | `PlaysBeing` | **Who it has become**, while nothing happens (`Temper`) | |
+| `Answers` | What it does when a hand is on it: tapped here or there, stroked, woken, and when that is too much | |
 | `Cape` | The blanket somebody has on: laid over the body as it is in this picture, put round, shaken off, pulled off | |
 | `Stuff` | The things themselves: a blanket that is real cloth, balls that roll, food, boxes, and a finger that takes them | `base/cloth.js`, in part |
 | `Bridge` | **Where life and looks meet**: takes a creature by the ontology's own names | |

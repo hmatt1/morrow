@@ -228,7 +228,7 @@ struct Rig: Sendable {
         let u = SIMD2(t.x, t.z) / l, w = smooth(0.2, 0.75, l) * smooth(0, 0.6, (u * h).sum()), f = h + (u - h) * w; return f / (f * f).sum().squareRoot()
     }
     /// Somebody acts.
-    private var acts = false, flight = 0.0, pressed = 0.0, coilAt: V3?, coilWide = 9.0
+    private var acts = false, flight = 0.0, pressed = 0.0, coilAt: V3?, coilWide = 9.0, flick: Flick?
     /// All of it goes there without a step. Its feet follow.
     mutating func shift(_ d: V3) { pos.x += d.x; pos.z += d.z; if P.long { for i in trail.indices { trail[i].x += d.x; trail[i].y += d.z }; coil?.c.x += d.x; coil?.c.z += d.z } }
     /// Where a foot belongs, so many seconds from now.
@@ -262,7 +262,7 @@ struct Rig: Sendable {
     }
 
     mutating func step(_ dt: Double, _ t: Double, _ ask: Asked, _ ground: Ground) {
-        let N = P.N, R = P.R, S = P.S; signs = ask.signs; landed = []; acts = ask.more.acts; flight = ask.more.flight; pressed = ask.more.pressed; coilAt = ask.more.coilAt; coilWide = ask.more.coilWide
+        let N = P.N, R = P.R, S = P.S; signs = ask.signs; landed = []; acts = ask.more.acts; flight = ask.more.flight; pressed = ask.more.pressed; coilAt = ask.more.coilAt; coilWide = ask.more.coilWide; flick = ask.more.flick
         waist = toward(waist, signs.waist, 4, dt); hurt = toward(hurt, signs.hurt, 4, dt); feet = toward(feet, signs.feet, 4, dt)
         if signs.kick != 0 { for i in hanging.indices { let k = 6 * signs.kick * hanging[i].soft; for j in hanging[i].a.indices { hanging[i].a[j].kick(k) } }; jolt = signs.kick }; jolt *= exp(-dt * 9)
         for m in Move.allCases { v[m] = springs[m.rawValue].step(dt, ask.pose[m]) }; let p = v; walk(dt, t, ask.slow, ask.blocks, ground)
@@ -424,9 +424,10 @@ struct Rig: Sendable {
             let soft = 1 - 0.9 * q.hardness; if tail { to = UP * -0.5 - z + x * -0.35; k = hurt * 0.9 * soft } else if s <= 0 { to = x * -0.8 + y * (s != 0 ? -0.75 : -0.1) + z * -0.2; k = hurt * (s != 0 ? 0.95 : 0.6) * soft } else { to = x * 0.45 + y * 0.2 - z; k = hurt * 0.6 * soft }
         }
         // A shell that nobody holds together any more: its plates stand off, on the sore side most of all.
-        if q.plate && !hosted && (hurt > 0.01 || p[.fell] > 0.01) { to = x * ((s != 0 ? s : -0.5) * 0.9) + y * 0.75 + z * -0.35; k = max(hurt * (s > 0 ? 0.45 : 1), p[.fell] * 0.8) * 0.62 }
+        if q.plate && !hosted && (hurt > 0.01 || p[.fell] > 0.01) { to = x * ((s != 0 ? s : -0.5) * 0.9) + y * 0.75 + z * -0.35; k = max(hurt * (s > 0 ? 0.45 : 1), p[.fell] * 0.8) * 0.62 * (1 - 0.95 * pressed) /* a blanket holds them together */ }
         if let to, k > 0 { let to = normalize(to), ax = cross(W, to), si = length(ax); if si > 1e-4 { let an = atan2(si, dot(W, to)) * k; W = rotate(W, axis: ax / si, by: an); U = rotate(U, axis: ax / si, by: an) } }
         if P.kind == .glide && sheet && !tail && q.region == .back && p[.fly] > 0.05 && s != 0 { let f = s * -0.42 * sin(flap * 6.283 - q.along * 1.2) * p[.fly]; W = rotate(W, axis: z, by: f); U = rotate(U, axis: z, by: f) }
+        if let f = flick, f.part == i, f.much > 0 { let to = normalize(f.way), ax = cross(W, to), si = length(ax); if si > 1e-4 { let an = atan2(si, dot(W, to)) * f.much; W = rotate(W, axis: ax / si, by: an); U = rotate(U, axis: ax / si, by: an) } }
         // Where two ways round are equally far, its root would change from one to the other at once. Who acts gets into such poses, so it goes there, as quickly as an ear can.
         if acts && !o.fresh { (W, U) = follow(o.rootW, o.rootU, to: W, U, most: 17 * dt) }; o.rootW = W; o.rootU = U
         // The air that passes it.

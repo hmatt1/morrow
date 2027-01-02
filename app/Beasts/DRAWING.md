@@ -263,6 +263,20 @@ What somebody carries, pushes or eats is in the world and not in the creature. `
   - It comes off by itself. Whoever begins something that nobody does in a blanket (playing, climbing, swimming, going to meet somebody) shakes it off first, in about a second, and then does that. Who does nothing has had enough after two and a half to seven minutes, and one minute is enough if another action begins. Who sleeps, is afraid, cold or ill keeps it. So `Signal_Cover` may last as long as it likes: what is seen goes by `beast.wears`, and not by that.
   - **If the rules know who is wrapped up** (`Being.wrapped`), say so in every step: `now.wrapped = !being.wrapped.isEmpty`. Then that alone counts: it keeps the blanket on whatever it does, and about a second after that ends it shakes it off, or lets it slide down in its sleep. Leave it nil, and it goes by itself as above. Somebody who is wrapped up already when the game opens: `beast.wrap(in: id, &stuff)`, once.
   - `beast.unwrap(toward:)` takes it off at once. Whoever takes it off with a finger has to tell the rules, or those still say it is on.
+- **A hand on them.** Two things to say, and the body answers at once, over whatever it is doing. Life needn't know of it, and nothing of it is an action.
+
+```swift
+let place = beast.tapped(at: p)        // a tap: once, where the ray meets its skin. Answers .nose, .cheek, .crown, .ear, .back, .belly, .tail, .foot or .hard (a horn, a shell), for the sound
+now.palm = p                           // a hand that lies on it or strokes it: in every step, where it is now. Nil as soon as it is gone
+now.you = eye; now.temper = temper     // as always: who it is decides how it answers. Whoever trusts you leans into it, whoever doesn't shrinks from it
+```
+
+  - `tapped` takes the place of `touch()`, which only knows one answer. Six taps in four seconds are too many: it turns its back for eight seconds.
+  - `palm` may be given as soon as a finger rests on it, long before life has said anything. When `Action_Cuddle` begins, give the same place as its `hand`, and go on giving `palm`: once it is gone, it looks for the hand.
+  - Stroked from its tail to its head, its coat stands up, and it shakes that into place afterwards. Held without moving, it gets heavy.
+  - Asleep: the first tap moves an ear, the second opens its eyes half, the third wakes it for a moment. Whether it gets up is for life to say.
+  - Without a finger (words, a switch): `beast.somewhere(.ear)` is where that is on it, or nil if it has none.
+  - Don't turn it or send it anywhere while `palm` is set or for two seconds after a tap: it may be using its feet.
 - **A finger on the blanket**, or on anything else in the list. Three calls, and between them `step` as always:
 
 ```swift

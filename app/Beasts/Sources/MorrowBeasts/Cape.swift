@@ -16,6 +16,8 @@ struct Cape: Sendable {
     let id: Int, half: Double, long: Double
     /// Whoever stands upright has it round its shoulders, and doesn't have it hang over its back.
     let round: Bool
+    /// It lies over plates, whose corners stand out.
+    private let plates: Bool
     /// Where each row lies: how far along the spine from its rump, or less than 0: how far round its rump, or below it.
     private let rows: [Double]
     /// How far to each side each row reaches, as a part of all of it: who has legs that go up beside its back has it between them.
@@ -37,7 +39,7 @@ struct Cape: Sendable {
     var cell: SIMD2<Double> { SIMD2(2 * half, long) / Double(Self.n - 1) }
 
     init(_ id: Int, _ g: Grown, _ hair: Hair?, from: [V3]) {
-        let P = g.plan, R = P.R, n = Self.n, NT = P.NT; self.id = id; self.from = from; round = P.leaning < 0.45 && !P.long
+        let P = g.plan, R = P.R, n = Self.n, NT = P.NT; self.id = id; self.from = from; plates = P.pool[P.parts].contains { $0.plate }; round = P.leaning < 0.45 && !P.long
         var arc = [0.0]; for i in 0..<NT { arc.append(arc[i] + P.len[i]) }; let all = arc[NT]
         func at(_ a: Double) -> (Int, Double) { let k = min(NT - 1, max(0, (arc.firstIndex { $0 > a } ?? NT) - 1)); return (k, (a - arc[k]) / max(1e-9, P.len[k])) }
         func middle(_ a: Double) -> V3 { let (k, f) = at(a); return P.rest.p[k] + P.rest.T[k] * (f * P.len[k]) }
@@ -66,7 +68,7 @@ struct Cape: Sendable {
         var rowOf = [Int: Double](), flat = Set<Int>(); var l: [Under] = [], c = 0; let bones = P.N; l.reserveCapacity(2400)
         for (i, v) in g.solid.corners.enumerated() {
             var b = 0; for k in 1..<4 where v.weights[k] > v.weights[b] { b = k }; let bone = Int(v.bones[b]), kind = bone < bones ? -1 : bone == bones ? 999 : what[bone] ?? 999; if kind == 999 || v.head > 0.6 { continue }
-            c += 1; if kind == -1 ? c % 2 == 0 : kind < -1 && c % 3 != 0 { continue }; let p = V3(Double(v.x), Double(v.y), Double(v.z)); guard let (k, o) = row(p), k > -5, k < Double(n) + 4, kind < 0 || k > -1.2 && k < Double(n) + 0.8 else { continue }; if kind >= 0, length(o) > 3.4 * R { continue }; rowOf[i] = k; l.append(Under(i: i, j: i, row: k, leg: kind != -1 || k < -1.2 || k > Double(n) + 0.2, part: kind >= 0)); if kind >= 0 { flat.insert(i) }
+            c += 1; if kind == -1 ? c % 2 == 0 : kind < -1 && c % 3 != 0 { continue }; let p = V3(Double(v.x), Double(v.y), Double(v.z)); guard let (k, o) = row(p), k > -5, k < Double(n) + 4, kind < 0 || k > -2 && k < Double(n) + 3 else { continue }; if kind >= 0, length(o) > 3.4 * R { continue }; rowOf[i] = k; l.append(Under(i: i, j: i, row: k, leg: kind != -1 || k < -1.2 || k > Double(n) + 0.2, part: kind >= 0)); if kind >= 0 { flat.insert(i) }
         }
         let ix = g.solid.indices; for t in stride(from: 0, to: ix.count, by: 3) where flat.contains(Int(ix[t])) { for (a, b) in [(Int(ix[t]), Int(ix[t + 1])), (Int(ix[t + 1]), Int(ix[t + 2])), (Int(ix[t + 2]), Int(ix[t]))] where a < b { if let u = rowOf[a], let v = rowOf[b] { l.append(Under(i: a, j: b, row: (u + v) / 2, leg: true, part: true)) } } }
         under = l; var f: [Under] = []
@@ -98,19 +100,19 @@ struct Cape: Sendable {
 
     /// Lays it over whoever has it on, as they are now.
     mutating func lay(_ dt: Double, _ rig: Rig, _ g: Grown, _ hair: Hair?, _ ground: Ground) -> [V3] {
-        let n = Self.n, B = Self.rays, P = rig.P, R = P.R, S = P.S, thick = 0.014 * S + 0.045 * R + 0.004, step = long / Double(n - 1); let at = (0..<n).map { frame($0, rig) }
+        let n = Self.n, B = Self.rays, P = rig.P, R = P.R, S = P.S, thick = 0.014 * S + (plates ? 0.09 : 0.045) * R + 0.004, step = long / Double(n - 1); let at = (0..<n).map { frame($0, rig) }
         // How far out its body is, all round each row.
         var far = [Double](repeating: 0, count: n * B); for k in 0..<n { let a = max(0, rows[k]), (i, f) = { () -> (Int, Double) in var i = 0, l = a; while i < P.NT - 1, l > P.len[i] { l -= P.len[i]; i += 1 }; return (i, clamp(l / max(1e-9, P.len[i]))) }(), r = mix(P.r[i], P.r[i + 1], f) * rig.thin[min(i, rig.thin.count - 1)]; for j in 0..<B { far[k * B + j] = r } }
         var skin = [Bone](); skin.reserveCapacity(rig.bones.count); for i in rig.bones.indices { skin.append(rig.bones[i] * rig.inverse[i]) }
-        func touch(_ p: V3, _ row: Double, _ leg: Bool, _ limit: Double) {
-            var row = row; if leg { let k = min(n - 1, max(0, Int(row.rounded()))), q = at[k]; row = Double(k) - dot(p - q.c, q.T) / step; if row < -1 || row > Double(n) { return } }
+        func touch(_ p: V3, _ row: Double, _ leg: Bool, _ limit: Double, _ part: Bool = false) {
+            var row = row; if leg { let k = min(n - 1, max(0, Int(row.rounded()))), q = at[k]; row = Double(k) - dot(p - q.c, q.T) / step; if row < (part ? -1.5 : -1) || row > Double(n) + (part ? 1.8 : 0) { return } }
             let k0 = min(n - 1, max(0, Int(row.rounded(.down)))), k1 = min(n - 1, k0 + 1); for k in k0...k1 {
                 let q = at[k], o = p - q.c, x = dot(o, q.X), y = dot(o, q.D), d = (x * x + y * y).squareRoot(); if d > limit { continue }; var a = atan2(x, y) / (2 * .pi); if a < 0 { a += 1 }; let b = a * Double(B), j = Int(b) % B, m = (j + 1) % B; if far[k * B + j] < d { far[k * B + j] = d }; if far[k * B + m] < d { far[k * B + m] = d }
             }
         }
         g.solid.corners.withUnsafeBufferPointer { v in for u in under {
             func where_(_ i: Int) -> V3 { let c = v[i], p = V3(Double(c.x), Double(c.y), Double(c.z)); var q = V3.zero; for k in 0..<4 where c.weights[k] > 0.001 { q += skin[Int(c.bones[k])].place(p) * Double(c.weights[k]) }; return q }
-            let q = u.i == u.j ? where_(u.i) : (where_(u.i) + where_(u.j)) * 0.5; touch(q, u.row, u.leg, u.part ? 3.4 * R : 2.6 * R); if u.part { touch(q, u.row, false, 3.4 * R) }
+            let q = u.i == u.j ? where_(u.i) : (where_(u.i) + where_(u.j)) * 0.5; touch(q, u.row, u.leg, u.part ? 3.4 * R : 2.6 * R, u.part); if u.part, u.row > -1.2, u.row < Double(n) + 0.8 { touch(q, u.row, false, 3.4 * R) }
         } }
         if let hair { for u in fur { let h = hair.at[u.i]; touch(V3(Double(h.x), Double(h.y), Double(h.z)), u.row, true, 2.2 * R) } }
         // A little more than that, without a dent, and not trembling with every hair.
