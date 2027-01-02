@@ -105,6 +105,8 @@ struct Showing {
     var blocks: [V3] = []
     /// Who stands there, too, from one end to the other.
     var beside: [V3] = []
+    /// Their bodies, as balls, if they are near.
+    var near: [SIMD4<Double>] = []
 }
 
 public struct Figure: Sendable {
@@ -144,10 +146,10 @@ public struct Figure: Sendable {
     var throat: Throat? { outer.grown?.throat }
 
     init(_ o: Outer, _ x: Double, _ z: Double, heading: Double, in world: World) {
-        out = o.grown != nil && o.pieces == nil && o.lay.isEmpty; let l = world.place.land; var g = Ground { l.y($0, $1) }; if let w = world.place.water ?? world.place.setting?.mirror { g.water = { _, _ in w } }; outer = o; land = l; country = world.place.country.id; ground = g; eggs = [LiveEgg(o.egg)]; if let b = o.grown { alive = [Beast(b, g)] }; put(x, z, heading: heading)
+        out = o.grown != nil && o.pieces == nil && o.lay.isEmpty; let l = world.place.land, under = world.underfoot; var g = Ground { under($0, $1) }; if let w = world.place.water ?? world.place.setting?.mirror { g.water = { _, _ in w } }; outer = o; land = l; country = world.place.country.id; ground = g; eggs = [LiveEgg(o.egg)]; if let b = o.grown { alive = [Beast(b, g)] }; put(x, z, heading: heading)
     }
     /// Here, from one moment to the next.
-    mutating func put(_ x: Double, _ z: Double, heading h: Double) { at = V3(x, land.y(x, z), z); heading = h; turning = false; eggs[0].put(x, z, heading: h, ground); if !alive.isEmpty { alive[0].put(x, z, heading: h, ground) }; measure() }
+    mutating func put(_ x: Double, _ z: Double, heading h: Double) { at = V3(x, ground.y(x, z), z); heading = h; turning = false; eggs[0].put(x, z, heading: h, ground); if !alive.isEmpty { alive[0].put(x, z, heading: h, ground) }; measure() }
     /// It has grown, or has come to light: it goes on where it is, in its new body.
     mutating func become(_ o: Outer) {
         outer = o; eggs[0].become(o.egg, heading: heading, ground); guard let g = o.grown else { alive = []; return }
@@ -159,12 +161,18 @@ public struct Figure: Sendable {
     mutating func stop() { turning = false; if !alive.isEmpty { alive[0].stop() } }
     /// Turns that way where it stands.
     mutating func turn(_ h: Double) { guard !turning, !going, abs(atan2(sin(h - heading), cos(h - heading))) > 0.3, !alive.isEmpty else { return }; turning = true; alive[0].go(at.x, at.z, speed: 0.5, near: 1, face: h) }
+    /// Aside, without a step of its own: its feet follow.
+    mutating func shifts(_ d: V3) { if out { alive[0].shifts(d) } }
+    /// How far it would have to go aside so that nothing hard of it is in somebody else.
+    func apart(from o: Figure) -> V3 { guard out, o.out, let a = beast, let b = o.beast else { return .zero }; return Beast.apart(a, b) }
     /// How far before it its nose comes to the ground.
     public var reach: Double { beast?.reach ?? 0.6 }
     /// How much room it needs to each side.
     public var room: Double { out ? beast?.room ?? 0.3 : 0.25 }
     /// The ground that it stands on, from one end to the other: x, z, and how far round that.
     var stands: [V3] { let n = max(1, Int(((front - behind) / max(0.2, room)).rounded(.up))); return (0...n).map { k in let d = mix(behind + room * 0.5, front - room * 0.5, Double(k) / Double(n)); return V3(at.x + sin(heading) * d, at.z + cos(heading) * d, room) } }
+    /// The same for its trunk alone: its nose and its tail go over things.
+    var trunk: [V3] { let a = behind * 0.55, b = front * 0.5, n = max(1, Int(((b - a) / max(0.2, room)).rounded(.up))); return (0...n).map { k in let d = mix(a, b, Double(k) / Double(n)); return V3(at.x + sin(heading) * d, at.z + cos(heading) * d, room * 0.8) } }
     public var head: V3 { out ? beast?.head ?? at : at + V3(0, tall * 0.7, 0) }
     /// From the middle of its head to its edge.
     var headSize: Double { beast.map { Double($0.seen.head.w) } ?? tall * 0.3 }
@@ -196,8 +204,8 @@ public struct Figure: Sendable {
         if let c = s.cue { n.feel = n.feel.most(c.feel); if let d = c.doing { n.doing = going ? nil : d; n.age = c.age }; if let p = c.nose { n.nose = p } }; alive[0].outlook = s.cue?.outlook
         // Life knows what it has on and until when. Whoever had it on already as the game opened isn't seen putting it on.
         if !begun { begun = true; if let w = b.wrapped.first(where: { w in things.contains { $0.id == w.thing && $0.cloth != nil } }) { alive[0].wrap(in: w.thing, &things) } }; n.wrapped = s.wrapped
-        n.blocks = s.blocks.map { Block(x: $0.x, z: $0.y, r: $0.z) }; n.beside = s.beside.map { Block(x: $0.x, z: $0.y, r: $0.z) }; alive[0].step(dt, t, n, ground, &things)
-        let p = alive[0].at; at = V3(p.x, land.y(p.x, p.z), p.z); heading = alive[0].heading; if turning, !alive[0].going { turning = false }; for case .step(let x, let y, let z) in alive[0].seen.heard { steps.append(V3(Double(x), Double(y), Double(z))) }; said = alive[0].seen.heard.filter { if case .step = $0 { false } else { $0 != .touch } }; measure()
+        n.blocks = s.blocks.map { Block(x: $0.x, z: $0.y, r: $0.z) }; n.beside = s.beside.map { Block(x: $0.x, z: $0.y, r: $0.z) }; n.near = s.near; alive[0].step(dt, t, n, ground, &things)
+        let p = alive[0].at; at = V3(p.x, ground.y(p.x, p.z), p.z); heading = alive[0].heading; if turning, !alive[0].going { turning = false }; for case .step(let x, let y, let z) in alive[0].seen.heard { steps.append(V3(Double(x), Double(y), Double(z))) }; said = alive[0].seen.heard.filter { if case .step = $0 { false } else { $0 != .touch } }; measure()
     }
     /// Whoever wanders only walks, and where to is for the land to say.
     static func acts(_ action: String) -> Bool { action != "Action_Wander" }

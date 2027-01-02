@@ -227,6 +227,8 @@ struct Rig: Sendable {
         if !acts || P.long { return level(t, heading) }; let h = SIMD2(sin(heading), cos(heading)), l = (t.x * t.x + t.z * t.z).squareRoot(); if l < 1e-6 { return h }
         let u = SIMD2(t.x, t.z) / l, w = smooth(0.2, 0.75, l) * smooth(0, 0.6, (u * h).sum()), f = h + (u - h) * w; return f / (f * f).sum().squareRoot()
     }
+    /// Who else is there, as balls: what is soft lies against them.
+    var others: [SIMD4<Double>] = []
     /// Somebody acts.
     private var acts = false, flight = 0.0, pressed = 0.0, coilAt: V3?, coilWide = 9.0, flick: Flick?
     /// All of it goes there without a step. Its feet follow.
@@ -311,14 +313,38 @@ struct Rig: Sendable {
             if more.jab != .zero { headQ = headQ * Quat(nod: more.jab.x, turn: more.jab.y, tilt: more.jab.z); headM = Bone(at: head, headQ); bones[N] = headM }
             if more.hoop > 0 && P.long { let k = more.hoop, z = normalize(lerp(headM.z, T[n], k)), y = normalize(lerp(headM.y, D[n], k) - z * dot(lerp(headM.y, D[n], k), z)); headM = Bone(at: lerp(head, spine[N] + T[n] * headAt.x + D[n] * headAt.y, k), cross(y, z), y, z); head = headM.at; bones[N] = headM } else if more.flip != 0 { flip(more.flip, ground) }
         }
-        flipped = P.long ? more.hoop : clamp(2 * (1 - cos(more.flip)))
+        if acts { above(more.flip != 0 || more.hoop > 0, ground) }
+        flipped = P.long ? more.hoop : clamp(2 * (1 - cos(more.flip))); rolled = flipped > 0 ? 1 : max(0, rolled - dt / 0.6)
         paws = more.paws
-        setLegs(t, ground); for i in hanging.indices { hang(i, dt, t, ask.wind, ground) }
+        setLegs(t, ground); for i in hanging.indices { hang(i, dt, t, ask.wind, ground) }; bear(dt)
         var m = 0.0; mid = .zero; for i in Swift.stride(from: 0, through: N, by: P.long ? 1 : 2) { mid += spine[i]; m += 1 }; mid = lerp(mid / m, head, P.long ? 0.42 : 0.4)
     }
 
+    /// What is hard on it can't bend out of the ground. So its trunk is borne by its shell, and its head by its horns: how much higher each is for that. It follows from one picture to the next.
+    private var borne = (trunk: 0.0, head: 0.0), bears = (trunk: -1.0, head: -1.0)
+    private mutating func bear(_ dt: Double) {
+        func next(_ x: Double, _ need: Double, _ most: Double) -> Double { clamp(x + need * min(1, dt * (need > 0 ? 18 : 5)), 0, most) }
+        borne = acts && swim <= 0.3 ? (next(borne.trunk, bears.trunk, P.R), next(borne.head, bears.head, 2.5 * P.headR)) : (0, 0); bears = (-P.S, -P.S)
+    }
+    /// Nothing of it is in the ground, whatever it does: its trunk, its neck and its head are lifted as far as they would be. Its neck gives way bit by bit, or its head would stand off from it.
+    /// whole: it goes head over heels, and stays as it is in that.
+    private mutating func above(_ whole: Bool, _ ground: Ground) {
+        if swim > 0.3 { return }; let N = P.N; var need = [Double](repeating: 0, count: N + 1), most = 0.0
+        for i in 0..<N { let s = spine[i], t = T[i].y; need[i] = max(0, ground.y(s.x, s.z) + P.r[i] * thin[i] * max(0.1, 1 - t * t).squareRoot() * 1.01 + borne.trunk - s.y); most = max(most, need[i]) }
+        func low(_ p: V3, _ r: Double) -> Double { ground.y(p.x, p.z) + r - p.y }
+        let mouth = (P.mouthAt ?? V3(P.headC.x, P.headC.y - P.headR * 0.3, P.headC.z + P.headR * 0.95)) - P.headC; var up = max(low(head, P.headR), low(head + headM.turn(mouth * 0.9), P.headR * 0.42)); for k in P.knobs { up = max(up, low(head + headM.turn(k.at), k.r * 0.95)) }; up = max(0, up + borne.head); most = max(most, up)
+        if most < 1e-5 { return }
+        if whole { for i in spine.indices { spine[i].y += most }; for i in 0..<N { bones[i].at.y += most }; head.y += most; headM.at = head; bones[N] = headM; return }
+        var lift = need; for i in 0...N { for j in 0...N where need[j] > 0 { lift[i] = max(lift[i], need[j] * max(0, 1 - 0.3 * Double(abs(i - j)))) } }
+        let first = max(0, P.long ? N - 4 : P.NT - 1); for i in first...N { lift[i] = max(lift[i], up * smooth(0, 1, Double(i - first) / Double(N - first))) }
+        for i in 0...N { spine[i].y += lift[i] }; head.y += max(up, lift[N]); headM.at = head; bones[N] = headM
+        for i in 0..<N {
+            if abs(lift[i + 1] - lift[i]) > 1e-5 { let t = normalize(spine[i + 1] - spine[i]), ax = cross(T[i], t), s = length(ax); if s > 1e-6 { let by = atan2(s, dot(T[i], t)); T[i] = t; D[i] = rotate(D[i], axis: ax / s, by: by); X[i] = cross(D[i], t) }; bones[i] = Bone(at: spine[i], X[i], D[i], T[i], broad: thin[i]) } else { bones[i].at = spine[i] }
+        }
+    }
+
     /// How far over it is, and where its front feet are to be.
-    private var flipped = 0.0, paws: [More.Paw] = []
+    private var flipped = 0.0, rolled = 0.0, paws: [More.Paw] = []
 
     /// All of it head over heels, and then down until it touches the ground.
     private mutating func flip(_ a: Double, _ ground: Ground) {
@@ -375,8 +401,9 @@ struct Rig: Sendable {
                 let q = P.pool[n]; if tuck > 0.01 { let r = P.r[l.node], folded = floor(hip + O * (all * 0.34) + F * (l.back * 0.5)), under = spine[l.node] + D[l.node] * (r * 1.22) + X[l.node] * (-l.s * r * 0.25) + F * ((l.back / all) * r * 0.8), beside = acts ? lerp(folded, under, smooth(0.35, 0.75, p[.curl])) : under; foot = lerp(foot, l.two ? floor(hip + O * (all * 0.12) + F * (all * 0.06)) : beside, tuck) }
                 if up > 0.02 { foot = lerp(foot, hip + F * (-all * 0.45) + O * (all * 0.1) - UP * (all * 0.62), fly) }
                 aloft(&foot); let loose = acts ? smooth(0.12, 0.5, p[.over]) : 0
+                let end = q.broad(0.9) * 0.9; if acts, fly == 0 || up < 0.02 { foot.y = max(foot.y, ground.y(foot.x, foot.z) + end) }
                 let (d, dd) = reach(&foot, all * 0.992), pole = loose > 0.5 ? X[l.node] * l.s + F * 0.3 : l.two ? F * (tuck > 0.4 ? 0.7 : -1) + O * (0.25 + tuck) + UP * (0.8 * tuck) : UP * ((1 - tuck * 0.55) * (1 - 0.8 * (hurt > 0.01 ? flat : 0))) + O * (0.35 + tuck * 0.9)
-                let (knee, per) = joint(hip, d, dd, l.l1, l.l2, toward: pole), K = Double(q.K), kn = l.l1 / all; func at(_ t: Double) -> V3 { t < kn ? lerp(hip, knee, t / kn) : lerp(knee, foot, (t - kn) / (1 - kn)) }
+                var (knee, per) = joint(hip, d, dd, l.l1, l.l2, toward: pole); if acts { knee.y = max(knee.y, ground.y(knee.x, knee.z) + q.broad(0.5)) }; let K = Double(q.K), kn = l.l1 / all; func at(_ t: Double) -> V3 { var p = t < kn ? lerp(hip, knee, t / kn) : lerp(knee, foot, (t - kn) / (1 - kn)); if acts, t > 0 { p.y = max(p.y, ground.y(p.x, p.z) + q.broad(min(0.9, t)) * 0.95) }; return p }
                 for i in 0..<q.K { let p0 = at(Double(i) / K), W = normalize(at(Double(i + 1) / K) - p0), U = normalize(per - W * dot(per, W)); bones[q.bones[i]] = Bone(at: p0, cross(W, U), W, U) }
                 continue
             }
@@ -387,8 +414,11 @@ struct Rig: Sendable {
             }
             let swing = l.t < 1 ? sin(.pi * l.t) : 0, behind = clamp(-dot(foot - l.home, F) / (stride.x * 0.7)) * (l.t >= 1 ? 1 : 0.4) * (1 - tuck); if tuck > 0.01 { foot = lerp(foot, floor(hip + F * ((l.front ? 0.34 : 0.3) * l.l) + O * (0.05 * l.l)), tuck) }
             if fly > 0 { foot = lerp(foot, hip + F * (-0.4 * l.l) - UP * (all * 0.6), fly) } else if up > 0.02 { foot.y = max(foot.y, hip.y - all * 0.86) }; aloft(&foot)
+            let fl = swing * (l.t < 0.6 ? 0.9 : -0.3) + behind * 0.4 + fly * 1.1, thick = P.legs.first { $0.i == l.i && $0.s == l.s }?.rad ?? 0.05 * P.S
+            // Whoever rolls off over its toes stands on them, and not in the ground.
+            if acts { let toe = foot + F * (cos(fl) * thick * 2.4); foot.y = max(foot.y, ground.y(foot.x, foot.z) + 0.3 * thick, ground.y(toe.x, toe.z) + max(0, sin(fl)) * thick * 2.4) }
             let tilt = l.tilt + 0.7 * behind + swing * 0.95 + tuck * 1.15 + fly * 0.8, far = V3(0, cos(tilt) * l.l3, 0) + F * (-sin(tilt) * l.l3) + foot; var hock = far; let (d, dd) = reach(&hock, (l.l1 + l.l2) * 0.996); foot += hock - far
-            let (knee, _) = joint(hip, d, dd, l.l1, l.l2, toward: F * (l.front ? -1 : 1) + O * (0.12 + tuck * 0.9)), fl = swing * (l.t < 0.6 ? 0.9 : -0.3) + behind * 0.4 + fly * 1.1, z = F * cos(fl) - UP * sin(fl), y = UP * cos(fl) + F * sin(fl)
+            var (knee, _) = joint(hip, d, dd, l.l1, l.l2, toward: F * (l.front ? -1 : 1) + O * (0.12 + tuck * 0.9)); if acts { knee.y = max(knee.y, ground.y(knee.x, knee.z) + thick * 1.25); hock.y = max(hock.y, ground.y(hock.x, hock.z) + thick * 1.1) }; let z = F * cos(fl) - UP * sin(fl), y = UP * cos(fl) + F * sin(fl)
             bones[b[0]] = Bone(from: hip, to: knee, looking: F); bones[b[1]] = Bone(from: knee, to: hock, looking: F); bones[b[2]] = Bone(from: hock, to: foot, looking: F); bones[b[3]] = Bone(at: foot, cross(y, z), y, z)
         }
     }
@@ -435,13 +465,26 @@ struct Rig: Sendable {
         o.flow = lerp(o.flow, V3(wind.x * 1.3 - air.x / run * 0.75, -air.y / run * 0.6, wind.y * 1.3 - air.z / run * 0.75), 1 - exp(-dt * 12))
         let give = o.soft * mix(0.35, 1, o.long) * (sheet ? 0.8 : 1), fa = clamp(-dot(o.flow, U) * give, -1.1, 1.1), fb = clamp(dot(o.flow, cross(U, W)) * give, -1.1, 1.1), sd = o.seed, idle = give * 0.16, droop = p[.droop], sag = q.hang * 0.45 + droop * give * 0.9 + max(0, droop - 0.6) * o.soft * 1.6
         let wag = tail ? p[.wag] * sin(t * mix(13, 5, heavy)) * 0.75 * mix(0.5, 1, o.soft) : p[.wag] * 0.12 * sin(t * 9 + sd), round = tail ? p[.wrap] * 2.9 * side * o.soft : 0, unwind = (tail ? 1 - 0.85 * clamp(p[.wrap]) : 1) * (1 - 0.6 * clamp(droop - 0.5) * o.soft)
+        let flatly = q.way == .spread ? mix(0.3, 0.035, smooth(0.1, 0.8, q.flatness)) : mix(1, 0.14, pow(q.flatness, 0.8)), tuft = acts && (q.plume > 0.3 || (q.way == .cover && q.down > 0.3)) && q.way != .spread ? q.rad * 0.72 + min(q.rad * 1.5, q.len * 0.5) * 0.34 : 0 // as in Solid.swift
+        let hard = acts && q.hardness > 0.6 && !tail, yields = max(smooth(0.05, 0.4, p[.curl]), smooth(0, 0.2, flipped)) // rolled up, or rolling over, it lies on them, and they close
+        /// How far it reaches down from its middle there. Its tuft is soft.
+        func under(_ i: Int, _ w: V3, _ u: V3) -> Double { let b = o.broad[i], x = b * cross(w, u).y, y = b * flatly * u.y; return max((x * x + y * y).squareRoot(), i >= q.K - 2 ? tuft * (i == q.K - 1 ? 0.85 : 0.6) : 0) }
         for i in 0..<q.K {
             let f = Double(i + 1) / K, ta = (fa / K) * 1.7 + (idle * wander(t * 0.55 - f * 0.9, sd)) / K * 2 + (p[.curl] * (tail ? 0 : 0.5) * o.soft) / K, tb = (fb / K) * 1.7 + ((idle * wander(t * 0.45 - f * 0.9, sd + 9)) * 2 + wag * cos(f * 1.7) + round) / K
             let A = o.a[i].step(dt, ta), B = o.b[i].step(dt, tb); if o.fresh { o.a[i].set(ta); o.b[i].set(tb) }
             let th = q.turns[i] * unwind + A - (shut * 0.85) / K, co = cos(th), si = sin(th); var w = W * co - U * si, u = U * co + W * si; if sag > 0 { w.y -= (sag * 0.45 * (Double(i) + 0.5)) / K * 1.6 }
             w = normalize(w * cos(B) + normalize(cross(u, w)) * sin(B)); u = normalize(u - w * dot(u, w))
-            var next = o.pts[i] + w * seg; /* while it rolls over, what hangs on it goes into the grass and isn't thrown round by the ground */ let g = ground.y(next.x, next.z) + o.broad[i] * (sheet ? 0.1 : 0.6) + 0.01 - (acts ? flipped * q.len : 0)
-            if next.y < g { next.y = g; w = normalize(next - o.pts[i]); next = o.pts[i] + w * seg; if next.y < g { next.y = g }; u = normalize(u - w * dot(u, w)) }
+            var next = o.pts[i] + w * seg; /* while it rolls over, what hangs on it goes into the grass and isn't thrown round by the ground */ let g = ground.y(next.x, next.z) + (acts ? max(under(i, w, u), hard && yields < 1 ? 0 : o.broad[i] * (sheet ? 0.1 : 0.6)) : o.broad[i] * (sheet ? 0.1 : 0.6)) + 0.01
+            if hard, yields < 1 || flipped == 0 { if flipped == 0 { let d = g - 0.01 - next.y; if crown || q.region == .muzzle || q.region == .brow { bears.head = max(bears.head, d) } else { bears.trunk = max(bears.trunk, d) } } }
+            if hard, yields < 1 {
+                let floor = g - (1 - yields) * 1.2 * q.len; if next.y < floor { next.y = floor; w = normalize(next - o.pts[i]); next = o.pts[i] + w * seg; u = normalize(u - w * dot(u, w)) }
+            } else if next.y < g, acts, flipped > 0 {
+                // While it rolls over, what hangs on it lies down on the grass behind it, always to the same side, and isn't thrown round by the ground.
+                let flat = V3(w.x, 0, w.z), l = length(flat), back = V3(-sin(heading), 0, -cos(heading)) + V3(cos(heading), 0, -sin(heading)) * (s * 0.3), to = normalize(flat + back * max(0, 1 - l) * 1.2), down = clamp((o.pts[i].y - g) / seg, -1, 1); w = normalize(to * max(0.05, 1 - down * down).squareRoot() - UP * down); next = o.pts[i] + w * seg; next.y = max(next.y, g); u = normalize(u - w * dot(u, w))
+            } else if next.y < g { next.y = g; w = normalize(next - o.pts[i]); next = o.pts[i] + w * seg; if next.y < g { next.y = g }; u = normalize(u - w * dot(u, w)) }
+            if acts, !hard, !others.isEmpty { let r0 = o.broad[i] * max(flatly, 0.3) * 0.8; for b in others { let c = V3(b.x, b.y, b.z), d = next - c, l = length(d), r = b.w + r0; if l < r, l > 1e-6, length(o.pts[i] - c) > b.w * 0.9 { next = c + d * (r / l); w = normalize(next - o.pts[i]); next = o.pts[i] + w * seg; u = normalize(u - w * dot(u, w)) } } }
+            // Rolling over it turns no faster than all of it does, or it would be flung round.
+            if acts, rolled > 0, !o.fresh { (w, u) = follow(o.W[i], o.U[i], to: w, u, most: (flipped > 0 ? 9 : 9 + 30 * (1 - rolled)) * dt); next = o.pts[i] + w * seg }
             o.pts[i + 1] = next; o.W[i] = w; o.U[i] = u; W = w; U = u; bones[q.bones[i]] = Bone(at: o.pts[i], cross(w, u), w, u, broad: wider)
         }
         o.fresh = false; hanging[i] = o

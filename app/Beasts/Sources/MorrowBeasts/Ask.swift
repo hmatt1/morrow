@@ -24,6 +24,8 @@ public struct Now: Sendable {
     public var blocks: [Block] = []
     /// Who stands there, too: as long as it reaches them where it stands it takes no steps of its own. Whoever is long is several of these.
     public var beside: [Block] = []
+    /// Their bodies, as balls (`Beast.balls`): its ears and its tail lie against them, and not in them.
+    public var near: [SIMD4<Double>] = []
     /// What it does, acted out. Then `doing` isn't asked.
     public var performance: Performance?
     /// Where you look from, and what it has become. With both, it is somebody also while nothing happens (PlaysBeing.swift); and of two who do something together the larger one doesn't hide the other from you.

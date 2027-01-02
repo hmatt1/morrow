@@ -78,6 +78,8 @@ public struct Beast: Sendable {
     /// Sends it there. `speed` 1 is as it likes to walk, and `face` is which way it is to look then.
     public mutating func go(_ x: Double, _ z: Double, speed: Double = 0.8, near: Double = 0.15, face: Double? = nil) { rig.go(x, z, speed: speed, near: near, face: face) }
     public mutating func stop() { rig.stop() }
+    /// Something hard is there: it is moved aside, and its feet follow.
+    public mutating func shifts(_ d: V3) { rig.shift(d) }
     /// A hand on it.
     public mutating func touch() { poked = 0; touched = true }
 

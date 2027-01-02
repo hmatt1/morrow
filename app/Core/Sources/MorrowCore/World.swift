@@ -320,7 +320,13 @@ public struct World: Sendable {
     func free(_ x: Double, _ z: Double, _ r: Double) -> (x: Double, z: Double) {
         var x = x, z = z
         for b in place.blocks { let dx = x - b.x, dz = z - b.y, d = (dx * dx + dz * dz).squareRoot(), q = b.z + r; if d < q, d > 0 { x = b.x + dx / d * q; z = b.y + dz / d * q } }
-        return place.hold?(x, z, r) ?? (x, z)
+        let q: (x: Double, z: Double) = place.hold?(x, z, r) ?? (x, z); guard let s = place.stones else { return q }; let p = s.free(q.x, q.z, r); return place.hold?(p.x, p.z, r) ?? p // nobody goes over the edge for a stone
+    }
+    /// What one stands on: the land, and what lies on it flat.
+    var underfoot: @Sendable (Double, Double) -> Double { let land = place.land, stones = place.stones, steps = FlatStones(there.treads, land); return { x, z in land.y(x, z) + max(stones?.lies(x, z) ?? 0, steps.lies(x, z)) } }
+    /// How far somebody there has to go aside, whose places those are (x, z, how wide), so that nothing of them is in a rock, or beyond the edge of the land.
+    func aside(_ l: [V3]) -> V3 {
+        var d = V3.zero; for p in l { if let s = place.stones { let need = p.z - s.away(p.x, p.y); if need > 0 { let w = s.out(p.x, p.y), v = V3(w.x, 0, w.z) * need; if dot(d, v) <= 0 || length(v) > length(d) { d = dot(d, v) < 0 ? d + v : v } } }; for k in stride(from: 0, to: there.treads.posts.count, by: 4) { let r = there.treads.posts[k], v = V3(p.x - Double(r.x), 0, p.y - Double(r.z)), need = p.z + 0.2 * Double(r.w) - length(v); if need > 0, length(v) > 1e-6, need > length(d) { d = d + normalize(v) * need * 0.7 } }; if let h = place.hold?(p.x, p.y, p.z * 0.2) { let v = V3(h.x - p.x, 0, h.z - p.y); if length(v) > max(0.01, length(d)) { d = v } } }; return d
     }
     /// What goes on there that whoever lives there may notice: a line, somewhere to look, and an echo.
     var news: String? { setting?.scenery.news }

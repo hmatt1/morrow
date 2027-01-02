@@ -111,7 +111,7 @@ struct There: Scenery {
     }
     private(set) var all: [Visit] = [], weather: Weather, heads: Heads
     let dwelling: Dwelling
-    private let land: Land, corners: [String: Place.Corner], blocks: [V3], side: Double
+    private let land: Land, corners: [String: Place.Corner], blocks: [V3], stones: Stones?, side: Double
     /// The places that are in this country. Life tells of all ten at once.
     private let places: Set<String>
     private(set) var met = false
@@ -122,7 +122,7 @@ struct There: Scenery {
 
     /// Whether one sees from where one looks there what lies at a place, or rock is before it.
     private let sees: @Sendable (V3, V3) -> Bool
-    init(_ d: Dwelling, _ p: Place) { sees = { a, b in p.hides(a, [b]) == 0 }; dwelling = d; land = p.land; corners = p.spots; blocks = p.blocks; side = p.side; weather = Weather(d); heads = Heads(d.heads, p.land)
+    init(_ d: Dwelling, _ p: Place) { sees = { a, b in p.hides(a, [b]) == 0 }; dwelling = d; land = p.land; corners = p.spots; blocks = p.blocks; stones = p.stones; side = p.side; weather = Weather(d); heads = Heads(d.heads, p.land)
         let own = Nature.all.homes[d.id].map { Set($0.places.keys) } ?? [], others = Set(Nature.all.homes.values.flatMap(\.places.keys)); places = own.union(Set(p.spots.keys).subtracting(others))
     }
 
@@ -190,7 +190,7 @@ struct There: Scenery {
         let c = corners[name] ?? corners["PlaceKind_Clearing"]!, built = g.living == .built, b: (x: Double, z: Double, r: Double) = built ? (c.x, c.z, 0) : dwelling.beds[name] ?? (c.x, c.z, 0); var best = V3(b.x, 0, b.z), most = -9.0
         for _ in 0..<14 {
             let a = g.living == .flies ? r.next(0, 6.283) : .pi / 2 - side + (built ? (r.next() < 0.5 ? -1 : 1) * r.next(1.4, 2.6) : r.next(-1.45, 1.45)), d = built ? r.next(0.85, 1.7) : b.r > 0 ? b.r * r.next().squareRoot() : r.next(0.75, 1.4), x = b.x + cos(a) * d, z = b.z + sin(a) * d
-            let free = min(0.3, blocks.map { (($0.x - x) * ($0.x - x) + ($0.y - z) * ($0.y - z)).squareRoot() - $0.z - g.size }.min() ?? 1), dry = dwelling.water(x, z).map { land.y(x, z) > $0 + 0.01 ? 0.0 : -1.0 } ?? 0.0, apart = min(0.4, all.filter { $0.mood != .left }.map { length(V3($0.home.x - x, 0, $0.home.z - z)) }.min() ?? 1)
+            let free = min(0.3, blocks.map { (($0.x - x) * ($0.x - x) + ($0.y - z) * ($0.y - z)).squareRoot() - $0.z - g.size }.min() ?? 1, (stones?.away(x, z) ?? 1) - g.size - 0.25 /* whoever goes there has to stand beside it */), dry = dwelling.water(x, z).map { land.y(x, z) > $0 + 0.01 ? 0.0 : -1.0 } ?? 0.0, apart = min(0.4, all.filter { $0.mood != .left }.map { length(V3($0.home.x - x, 0, $0.home.z - z)) }.min() ?? 1)
             let y = land.y(x, z), seen = sees(V3(c.x + sin(side) * 4, land.y(c.x, c.z) + 1.3, c.z + cos(side) * 4), V3(x, y + 0.12, z)) ? 0.0 : -0.6
             if free + dry + apart + seen > most { most = free + dry + apart + seen; best = V3(x, 0, z) }
         }

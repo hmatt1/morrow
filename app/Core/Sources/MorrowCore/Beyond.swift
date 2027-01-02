@@ -37,6 +37,8 @@ struct Border: Sendable {
     let to, place: String, at, out: V3
     /// Before the name of a country, where else a place would be meant (`World.meant`).
     static let mark = "to:"
+    /// How far each of its two stones is from the middle: even the largest goes through between them.
+    static let half = 0.95
 }
 
 extension World {
@@ -58,7 +60,7 @@ extension World {
                 guard far > 0 else { continue }; let at = V3(c.x + way.x * far, 0, c.z + way.z * far), apart = all.filter { $0.name != name }.map { hypot($0.x - at.x, $0.z - at.z) }.min() ?? 6, other = found.first.map { hypot($0.at.x - at.x, $0.at.z - at.z) } ?? 8
                 // Whoever stands at the place and looks that way is to see both stones, and nothing large right before them.
                 let open = far + 0.35 * min(apart, 6) + 0.25 * min(other, 8); guard open > most else { continue }
-                let eye = V3(c.x - way.x * Away.near, (y ?? 0) + 1.35, c.z - way.z * Away.near), ends = [-1.0, 1].map { s in V3(at.x + way.z * 0.62 * s, (y ?? 0) + 0.45, at.z - way.x * 0.62 * s) }, hidden = place.hides(eye, ends) + ends.reduce(0.0) { n, e in n + (asked(from: eye, to: e) ? 1 : 0) }
+                let eye = V3(c.x - way.x * Away.near, (y ?? 0) + 1.35, c.z - way.z * Away.near), ends = [-1.0, 1].map { s in V3(at.x + way.z * Border.half * s, (y ?? 0) + 0.45, at.z - way.x * Border.half * s) }, hidden = place.hides(eye, ends) + ends.reduce(0.0) { n, e in n + (asked(from: eye, to: e) ? 1 : 0) }
                 let good = open - 1.6 * hidden; if good > most { most = good; best = Border(to: to, place: name, at: at, out: way) }
             }
             found.append(best)
@@ -79,7 +81,7 @@ extension Treads {
     mutating func stands(_ borders: [Border], _ id: String, lies: (Double, Double) -> Double?) {
         let t = Self.tone[id] ?? (5, 0), plants: [String: Double] = ["heath": 1.9, "wood": 1.9, "marsh": 1.5, "wind": 1.25], high = plants[id] ?? 1, tone = Float(Double(t.set * There.tones + t.pair) / Double(There.tones)); var l: [F4] = []
         for (i, b) in borders.enumerated() { for s in [-1.0, 1] {
-            let x = b.at.x + b.out.z * 0.62 * s - b.out.x * 0.2, z = b.at.z - b.out.x * 0.62 * s - b.out.z * 0.2, y = lies(x, z) ?? lies(b.at.x, b.at.z) ?? 0, turn = Turn(axis: V3(0, 1, 0), angle: atan2(b.out.x, b.out.z) + s * 0.25 + Double(i))
+            let x = b.at.x + b.out.z * Border.half * s - b.out.x * 0.2, z = b.at.z - b.out.x * Border.half * s - b.out.z * 0.2, y = lies(x, z) ?? lies(b.at.x, b.at.z) ?? 0, turn = Turn(axis: V3(0, 1, 0), angle: atan2(b.out.x, b.out.z) + s * 0.25 + Double(i))
             l += [row(V3(x, y, z), (s < 0 ? 0.62 : 0.5) * high), F4(turn.v), .zero, F4(tone, 0, 0, 0)]
         } }
         posts = l

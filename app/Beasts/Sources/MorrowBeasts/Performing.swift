@@ -179,7 +179,7 @@ extension Beast {
 
     /// A step for somebody who does something with things. `stuff`: all there are, and who holds one moves it.
     public mutating func step(_ dt: Double, _ t: Double, _ now: Now, _ ground: Ground, _ stuff: inout [Stuff]) {
-        laidOver(&stuff); let idles = now.performance == nil && now.doing == nil && now.you != nil && now.temper != nil
+        rig.others = now.near; laidOver(&stuff); let idles = now.performance == nil && now.doing == nil && now.you != nil && now.temper != nil
         if now.performance == nil && !idles && !performing.settling && now.palm == nil && !stuff.contains(where: { $0.finger != nil }) { rig.pos.y = 0; let (asked, mood) = ask(dt, t, now, ground); rig.step(dt, t, asked, ground); show(dt, t, now, asked.signs, mood, ground); return }
         // While it acts its place has the height of the ground there, for all that is said from there.
         rig.pos.y = ground.y(rig.pos.x, rig.pos.z); let S = rig.P.S; begin(idles ? Performance(Beast.being) : now.performance); performing.s += dt; performing.total += dt
@@ -222,7 +222,7 @@ extension Beast {
         // What comes to its nose is for its mouth, and that sits elsewhere on everybody.
         if let h = c.nose { performing.aims = clamp(performing.aims + clamp(h.y - front.y, -0.3 * S, 0.3 * S) * min(1, dt * 5), -0.9 * S, 0.9 * S) } else { performing.aims *= exp(-dt * 3) }
         q.more = More(nose: c.nose.map { $0 + UP * performing.aims }, lean: c.lean, thrust: performing.thrust + performing.gives, jab: performing.jab, flip: performing.flip, hoop: performing.hoop, paws: performing.paws, acts: true, flight: performing.flight, pressed: performing.pressed, coilAt: c.coilAt, coilWide: c.coilWide, flick: c.flick); if performing.flip != 0 { q.pose[.look] = 0 }
-        rig.step(dt, t, q, under); giveWay(dt, on ? p.other : nil); if on, let you = now.you, let o = p.other, !o.player { makeRoom(dt, o, you) }; holdOn(dt, &stuff, ground); show(dt, t, now, q.signs, mood, ground); wear(dt, &stuff, ground); seen.heard += performing.happened; performing.happened = []
+        rig.step(dt, t, q, under); giveWay(dt, on ? p.other : nil); if on, let you = now.you, let o = p.other, !o.player { makeRoom(dt, o, you) }; holdOn(dt, &stuff, ground); atItsLips(p, &stuff, ground); show(dt, t, now, q.signs, mood, ground); wear(dt, &stuff, ground); seen.heard += performing.happened; performing.happened = []
         if now.performance == nil && performing.over && abs(rig.bow) < 0.02 && abs(coils - performing.coiled) < 0.02 { performing.settling = false }
     }
 
@@ -231,7 +231,7 @@ extension Beast {
     private mutating func giveWay(_ dt: Double, _ o: Performance.Other?) {
         performing.gives *= exp(-dt * 2.5); performing.touches = false; guard let o, !o.solid.isEmpty, performing.flipping == 0 else { return }; let mine = solid, n = rig.P.NT, S = rig.P.S; var trunk = V3.zero, front = V3.zero
         for (i, a) in mine.enumerated() { for b in o.solid {
-            var d = V3(a.x - b.x, a.y - b.y, a.z - b.z); let l = length(d), deep = a.w + b.w - 0.22 * min(a.w, b.w) - l; if deep <= 0 { continue }; performing.touches = true; if i < n { d.y = 0 } else if performing.stage == 2 { d.y = max(d.y, 0.55 * l) }
+            var d = V3(a.x - b.x, a.y - b.y, a.z - b.z); let l = length(d), deep = a.w + b.w - 0.06 * min(a.w, b.w) - l; if deep <= 0 { continue }; performing.touches = true; if i < n { d.y = 0 } else if performing.stage == 2 { d.y = max(d.y, 0.55 * l) }
             let e = length(d), v = (e < 1e-6 ? -ahead : d / e) * deep; if i < n { if length(v) > length(trunk) { trunk = v } } else if length(v) > length(front) { front = v }
         } }
         // Each of them goes half of the way.
@@ -374,6 +374,11 @@ extension Beast {
 
     /// Who has no mouth and has feet to spare holds it with these, too.
     mutating func clasp(_ c: inout Cue, _ stuff: [Stuff]) { guard let h = performing.hold, h.grip == .mouth, !hasMouth, rig.many, c.paws.isEmpty, let i = stuff.firstIndex(where: { $0.id == h.id }) else { return }; let r = stuff[i].cloth == nil ? stuff[i].size : 0.05 * c.S; c.paws = [1.0, -1].map { .init(side: $0, at: front + rig.headM.z * r + left * ($0 * (r + 0.02 * c.S)), much: 1) } }
+    /// What a hand holds out to it gives way to its lips: nobody sees that hand, and no face goes into an apple.
+    private func atItsLips(_ p: Performance, _ stuff: inout [Stuff], _ ground: Ground) {
+        guard p.action == "Action_Feed", let i = stuff.firstIndex(where: { $0.id == p.thing }), stuff[i].finger == nil, stuff[i].cloth == nil, stuff[i].held else { return }
+        let h = stuff[i].at, r = stuff[i].round * 0.97; var q = Solid.out(h, r, tubes, ground); if q.y < h.y - 0.3 * r { /* beside its mouth, and not under its chin */ q = V3(h.x, h.y, h.z); let w = V3(h.x - head.x, 0, h.z - head.z), l = length(w), to = l > 1e-4 ? w / l : ahead; for _ in 0..<24 where Solid.worst(q, r, tubes).much > 0.003 { q += to * (0.2 * r) } }; let d = q - h, l = length(d), most = 0.22; stuff[i].at = l > most ? h + d * (most / l) : q
+    }
     /// What it holds goes with it.
     private mutating func holdOn(_ dt: Double, _ stuff: inout [Stuff], _ ground: Ground) {
         guard var h = performing.hold, let i = stuff.firstIndex(where: { $0.id == h.id }) else { return }; if stuff[i].cloth == nil, stuff[i].finger != nil { /* somebody takes it out of its mouth */ performing.hold = nil; stuff[i].held = false; return }; h.k = min(1, h.k + dt / 0.16); let k = smooth(0, 1, h.k), P = rig.P

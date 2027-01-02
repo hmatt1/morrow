@@ -30,7 +30,7 @@ hand comes and shows what one can do with it. Settings can put a button there fo
 
 ## For whoever builds
 
-**Nothing goes through anybody.** Whatever new thing or movement comes, it comes with its clipping measured: how deep it goes into a body, by the skin that is drawn (`Skin` in `Beasts/Tests/MorrowBeastsTests/Clip.swift`), on those who differ most (`unlike`), and with a limit in a test. What is soft, as fur, grass and water, may be pressed in a little. What is hard may not. `DEEP=1` prints the tables of `NothingGoesThroughTests`.
+**Nothing goes through anybody.** Whatever new thing or movement comes, it comes with its clipping measured: how deep it goes into a body, by the skin that is drawn (`Skin` in `Beasts/Tests/MorrowBeastsTests/Clip.swift`), on those who differ most (`unlike`), and with a limit in a test. What is soft, as fur, grass and water, may be pressed in a little. What is hard may not. `DEEP=1` prints the tables of `NothingGoesThroughTests`. And those of all the rest: `GroundTests` in Beasts (everybody in the ground, in every play), `ClippingTests` in Core (the whole game in every country: bodies, things, the eye, two with each other) and `SharesTests` in `Life/InGame` (what is seen how often).
 
 | Where | What |
 | --- | --- |
@@ -51,6 +51,7 @@ hand comes and shows what one can do with it. Settings can put a button there fo
 | `Encounter.swift` | The game in the middle: components become who stands where and how, up to four of them, deeds become requests, and the camera goes where one sees best. It decides nothing about life |
 | `Words.swift`, `Resources/words.json` | What is said of somebody, most of it only aloud, by the names of the ontology. A country's own word and act are in `countries.json` |
 | `Saves.swift` | What is kept: one file each, whole or not at all, and the last few of them. What another version has written is put aside, and a new game begins |
+| `Stones.swift` | Where something hard stands or lies in a country, by the triangles that are drawn. What is flat belongs to the ground, and what is higher is in the way: for feet, things, and wherever somebody is sent |
 | `World.swift`, `Place.swift`, `Air.swift` | A country: land, light, wind, grass, camera, and what the air carries: seeds, birds, a blanket |
 | `Daylight.swift` | Day and night as they are outside, from the clock and the time zone alone. Nobody is asked where they are |
 | `Sounds/` | What one hears: single sounds, and silence between them. `Tones.swift` is the list, `Ears.swift` decides what is heard of a moment, `Mixer.swift` plays it on the loudspeaker's thread, `Bank.swift` and `Flac.swift` read the files. Those are in `Resources/Sounds`; `tools/sounds` has the scripts they are made with (`FOR-THE-APP.md`: which is for what), and `tools/sounds/flac.py` puts them there |

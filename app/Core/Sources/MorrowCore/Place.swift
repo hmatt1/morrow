@@ -63,6 +63,8 @@ public struct Place: Sendable {
     public internal(set) var setting: Setting?
     /// What nobody goes through: x, z, radius.
     var blocks: [V3] = []
+    /// Where something hard stands or lies, by what is drawn.
+    var stones: Stones?
     /// Dark leaves that hang high: where, and how far they reach to each side and up. Words in the sky can't be read before them.
     var crown: [(at: V3, wide: Double, high: Double)] = []
     /// Where the land ends, if one could fall off: the nearest place that is so far from its edge.
@@ -73,7 +75,7 @@ public struct Place: Sendable {
     public static func make(_ id: String, _ year: Year? = nil) -> Place { let p = made(id); return year.map { p.at($0) } ?? p }
     private static func made(_ id: String) -> Place {
         let c = Country.named(id)
-        return (Countries.all.first { $0.id == id }?.make(c) ?? wind(c)).withHiders()
+        var p = (Countries.all.first { $0.id == id }?.make(c) ?? wind(c)).withHiders(); p.stones = Stones(p); return p
     }
     init(_ c: Country, _ land: Land, _ crust: Crust? = nil) { country = c; self.land = land; self.crust = crust; tracks = Tracks(size: land.size) }
 
