@@ -351,6 +351,8 @@ extension Household {
             guard let you = world.caretakers.first else { return fails("Presence") }
             if you.came == nil { come(at: second) }
             isThere(at: second)
+            // Whoever begins to look on puts down what they hold. That was asked for while their hands were empty, and now they aren't.
+            world.inputs.removeAll { if $0.applied == nil, case .act(let action, _, _) = $0.payload { action == rules.looksOn } else { false } }; world.waiting = nil
             for other in inHand where other !== thing { put(other, ["inPlace": .int(world.place(of: other.at))]) }
             put(thing, ["heldBy": .int(you.id)])
         }

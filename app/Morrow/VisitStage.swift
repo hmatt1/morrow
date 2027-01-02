@@ -55,6 +55,8 @@ import MorrowFriends
         self.eggs = eggs.suffix(3).enumerated().map { i, egg in var e = egg; let a = Double(i) * 2.1, d = eggs.count > 1 ? 0.17 : 0; e.put(n.x + cos(a) * d, n.z + sin(a) * d, heading: 0.5 + a, ground); return e }
         if !eggs.isEmpty, comes == 1 { built = (1, 1) }
     }
+    /// One is in another country, and there is no nest in this one yet.
+    func goesOn() { eggs = []; built = (0, 0); laid = (0, 0); comes = 1; shapes = shapes.filter { $0.key != "nest" && !$0.key.hasPrefix("egg") } }
     /// How many eggs it shows itself.
     var many: Int { eggs.count }
     /// It is over, and somebody else can come. The nest stays.

@@ -25,6 +25,8 @@ struct VisitLife {
     let mind: @MainActor (UInt64, Bool) -> any Mind
     let thinks: @MainActor (EntityID, String) async -> (any Mind)?
     let egg: @MainActor (Offspring) async -> Egg?
+    /// In which country its home is: there the nest was. Nil: nobody knows.
+    let lies: @MainActor (Offspring) async -> String?
     /// What came of a visit, in its order, and what the home keeps from then on.
     let hears: @MainActor ([Hosting.Tells], Dealings) async -> Void
     /// Whether life has taken that egg, which then is no longer among what is kept. Until then it lies in the nest.
@@ -45,7 +47,7 @@ struct VisitLife {
                 if !home.ours.contains(pet.parent.key) { home.ours.append(pet.parent.key); home.learn([Lineage(key: pet.parent.key, foundedIn: home.worldKey)]) }
                 return (pet, home)
             },
-            mind: { StandInMind(seed: $0, isEager: $1) }, thinks: { _, _ in nil }, egg: { Egg(StandInFamily.grows(from: $0)) }, hears: { _, _ in }, takes: { _, _ in false }, saves: { true })
+            mind: { StandInMind(seed: $0, isEager: $1) }, thinks: { _, _ in nil }, egg: { Egg(StandInFamily.grows(from: $0)) }, lies: { _ in nil }, hears: { _, _ in }, takes: { _, _ in false }, saves: { true })
     }
     #else
     @MainActor private static var atFirst: VisitLife? { nil }
@@ -70,6 +72,7 @@ extension VisitLife {
                 guard let form = await keeper.form(ofChild: child.json.canonical) else { return nil }
                 return await Task.detached(priority: .userInitiated) { Outer(form, few: true).egg }.value
             },
+            lies: { await keeper.country(ofHome: $0.forHome) },
             hears: { all, kept in
                 do { let line = try kept.line(); for no in await keeper.tell(all: all.map(\.told), friends: line) { print("life can't read what came of a visit: \(no)") } } catch { print("nobody can write down what was agreed on: \(error)") }
             },
@@ -262,8 +265,9 @@ extension VisitLife {
         // Eggs lie there until life takes them, also those of visits before this one.
         let lie = kept?.eggs ?? [], there = (eggs: lie.count, country: scene.world.place.country.id)
         if kept != nil, lain != there, let life = VisitLife.own {
+            if lain.country != there.country { stage.goesOn(); laid = nil } // what lay in the other country stays there
             lain = there; swaps = (scene.nestled, t + 12); let isNew = hosting?.nest == .egg && hosting?.eggs.isEmpty == false
-            Task { [weak self] in var all: [Egg] = []; for one in lie { if let egg = await life.egg(one) { all.append(egg) } }; if let self, self.lain == there { self.laid = (all, isNew) } }
+            Task { [weak self] in var all: [Egg] = []; for one in lie { if let id = await life.lies(one), id != there.country { continue }; if let egg = await life.egg(one) { all.append(egg) } }; if let self, self.lain == there { self.laid = (all, isNew) } }
         }
         if let now = laid, now.eggs.count >= stage.many || scene.nestled > swaps.nestled || t > swaps.until { laid = nil; stage.lies(now.eggs, isNew: now.isNew, scene) }
         stage.step(dt, hosting, &scene); guard isOn, t >= next else { return }; next = t + 0.25

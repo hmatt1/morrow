@@ -9,11 +9,11 @@ import UIKit
 struct CallAFriend: View {
     let d: Dig
     var body: some View {
-        if d.game.isTogether, let b = d.game.being, d.game.visit.canCall(b) { // both have to be there
+        if d.game.mayCall, let b = d.game.being, d.game.visit.canCall(b) { // both have to be there
             let t = VisitWords.standard
             VStack(alignment: .leading, spacing: 14) {
                 Text(t.one("family")).font(.line(21)).lineSpacing(3).accessibilityLabel(t.aloud("family"))
-                GroundButton(says: t.one("word.call"), aloud: t.aloud("word.call"), wide: 190, game: d.game) { withAnimation(.spring(response: 0.42, dampingFraction: 0.95)) { d.game.page = nil }; d.game.visit.call(b) }
+                GroundButton(says: t.one("word.call"), aloud: t.aloud("word.call"), wide: 190, game: d.game) { withAnimation(.spring(response: 0.42, dampingFraction: 0.95)) { d.game.page = nil }; if d.game.mayCall { d.game.visit.call(b) } }
             }.padding(.bottom, 20)
         }
     }

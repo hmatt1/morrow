@@ -53,6 +53,8 @@ final class Mailbox: Sendable {
     private func lived(in s: Seen) -> String { s.goesOn(in: country, parted: parted) }
     /// They are where one is.
     var isTogether: Bool { !lives(in: country).isEmpty }
+    /// A friend comes to where the two are, and not while one is on the way into another country.
+    var mayCall: Bool { isTogether && bound == nil }
     /// One can leave for another country now: an egg, somebody new, a goodbye and a visit hold one.
     var mayGo: Bool { bound == nil && !visit.isOn && scene?.mayLeave == true }
     /// On the way into another country.
@@ -149,7 +151,6 @@ final class Mailbox: Sendable {
                 keeper = k; seen = s; lived = s.now; parted = kept.parted; if !away { outbox.append(.comes(at: now)) } // whoever has left again meanwhile comes when they are back
                 if let e { try renderer?.go(to: l); scene = e } else { scene?.tell(s.there(there, home: home)); grow() }
                 hour = Self.near(sky); saveAt = CACurrentMediaTime() + 1
-                ready = true; apply(); if !rehearsal { Outward.here(); Task { muted = await Outward.denied() } }
                 ready = true; apply(); if !rehearsal { Outward.here(); Task { muted = await Outward.denied() } }; visit.everything = { [weak self] in self.map { $0.choices.allWords || UIAccessibility.isSwitchControlRunning } ?? false }; if !rehearsal { visit.lives(by: k) { [weak self] in guard let self else { return false }; await self.save(); return !self.unsaved } }; visit.begin(being)
             } catch { beginning = false; trouble = "\(error)" }
         }

@@ -279,6 +279,8 @@ public protocol Life: Sendable {
     func mind(of id: EntityID, with guest: String) -> [UInt8]?
     /// What an egg looks like that two homes have agreed on, before it is there: a child as JSON by the names of the ontology (`Offspring`). Nil: life can't read it.
     func form(ofChild child: [UInt8]) -> Form?
+    /// In which country the home with that key is. Nil: life knows of no such home.
+    func country(ofHome key: String) -> String?
     /// Lives until just before that second. Going back in time does nothing.
     mutating func live(until: Second)
 }
@@ -288,6 +290,7 @@ extension Life {
     public func introduces(_ id: EntityID) -> [UInt8]? { nil }
     public func form(ofChild child: [UInt8]) -> Form? { nil }
     public func mind(of id: EntityID, with guest: String) -> [UInt8]? { nil }
+    public func country(ofHome key: String) -> String? { nil }
 }
 
 /// Keeps a life beside the main thread, so that catching up on a week never holds up a picture.
@@ -318,6 +321,7 @@ public actor Keeper {
     public func introduces(_ id: EntityID) -> [UInt8]? { life.introduces(id) }
     public func form(ofChild child: [UInt8]) -> Form? { life.form(ofChild: child) }
     public func mind(of id: EntityID, with guest: String) -> [UInt8]? { life.mind(of: id, with: guest) }
+    public func country(ofHome key: String) -> String? { life.country(ofHome: key) }
     /// Nothing a player asked for gets lost silently: what has no receipt once life has lived through its second is asked again. While life stands
     /// still, because somebody has set the clock back, it only waits.
     public func live(until s: Second) -> Seen {

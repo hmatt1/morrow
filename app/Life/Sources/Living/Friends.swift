@@ -146,7 +146,8 @@ extension Household {
     /// second. The same twice does nothing, so after a crash all of it can be told again. Throws if it can't be read here, and then nothing has happened.
     /// Of an egg it is enough to tell of the approval: it comes by itself, at once or as soon as there is room.
     public func tell(_ message: JSON) throws {
-        let second = (world.now ?? -1) + 1
+        // It counts from the second in which it gets here, and not from the last boundary: that can be a minute ago, and what was seen since then has been.
+        let second = max((world.now ?? -1) + 1, now - world.createdAt)
         try ask(meant(message), at: second)
         for pairing in [message["approves"]] where !pairing.isNull { for child in pairing["children"].list { if let key = child["childKey"].text { claim(key, in: child["forHome"].text, at: second) } } }
     }
@@ -175,6 +176,8 @@ extension Household {
         guard let home = world.homes.first(where: { $0.key != nil && $0.key == home }), let place = world.places.first(where: { $0.home == home.id && $0.kind == rules.home(home.kind).eggLiesIn }) ?? world.places.first(where: { $0.home == home.id }) else { return }
         try? ask(["claimsChild": .text(key), "location": .record(["inPlace": .int(place.id)])], at: second)
     }
+    /// Which kind of home has that key, if it is one of ours.
+    public func kind(ofHome key: String) -> String? { world.homes.first { $0.key != nil && $0.key == key }.map { rules.book.names[$0.kind] } }
     /// Eggs that were agreed on and had no room so far are asked for again as somebody comes.
     func claimAgain(at second: Int) { for key in world.awaitedEggs { if let (_, child, _) = world.promised(key) { claim(key, in: child["forHome"].text, at: second) } } }
 

@@ -164,3 +164,11 @@ private func visits(_ home: Household) throws -> JSON { try world(home)["compone
     let ours = try #require(one.introduces(8)), told = ours["bonds"].list
     #expect(told.contains { $0["one"].text == "alder/1/5" && $0["other"].text == "birch/1/5" && ($0["turns"].int ?? 0) > 0 && ($0["together"].int ?? 0) > 1_000_000_000 }, "\(told)")
 }
+
+/// Whatever second somebody lifts something in, it is in their hand from then on, also if they were just about to look on.
+@Test func whatIsLiftedStaysInTheHand() throws {
+    for after in 1...90 {
+        let (one, told) = try home(), ball = try #require(told["our-ball"]?["ourThing"].int); one.ask(Wish(id: "comes", at: one.now + 1, kind: .comes)); one.ask(Wish(id: "up", at: one.now + 1 + after, kind: .lifts, which: ball)); one.live(until: one.now + after + 5)
+        #expect(one.shown.things.first { $0.id == ball }?.heldBy == Shown.player, "lifted after \(after) s")
+    }
+}

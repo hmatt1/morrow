@@ -118,9 +118,18 @@ private func visits(_ life: Lived) throws -> [[String: Any]] { try #require((com
     #expect(try visits(Lived(saved: lives[0].saved(), zone: here)).count == 1)
 }
 
+/// Two mornings later, eight o'clock where they live. Somebody has fed and held them five times a day until then, and is there.
+private let morning: Second = begins + 2 * 86400 - 2 * 3600
+private func lookedAfter(_ seed: Int, until day: Second) throws -> Lived {
+    var l = try Lived(now: begins, zone: here, seed: seed), t = begins + 700; let id = l.seen.beings[0].id
+    l.ask(.act(.tapEgg, other: id, howWell: 1, at: begins + 3)); l.live(until: begins + 600); l.ask(.name("N\(seed)", for: id, at: begins + 601))
+    while t < day - 600 { l.ask(.comes(at: t)); l.ask(.act(.feed, other: id, thing: "ThingKind_Apple", at: t + 5)); l.ask(.act(.cuddle, other: id, at: t + 90)); l.ask(.stop(.cuddle, other: id, at: t + 200)); l.ask(.goes(at: t + 260)); t += 5 * 3600 }
+    l.ask(.comes(at: day - 60)); l.live(until: day); return l
+}
+
 /// The same with their own minds, as it is on two phones: each second both think of each other, by the rules they have at home, and what came of it is lived as they go on. `-- visit` says what they did.
 @Test func twoWhoThinkForThemselves() throws {
-    var lives = [try somebody(3, called: "Moss"), try somebody(8, called: "Umber")]
+    var lives = [try lookedAfter(3, until: morning), try lookedAfter(4, until: morning)]
     let now = lives[0].seen.now, ids = lives.map { $0.seen.beings[0].id }, began = MorrowFriends.Moment(now)
     let both = try lives.indices.map { try Visitor(#require(lives[$0].introduces(ids[$0]))) }
     var hosts = both.map { Hosting($0.home(at: began), pet: $0.pet, mind: LivedMind(), clock: began) }, thought = [0, 0]
@@ -160,4 +169,38 @@ private func visits(_ life: Lived) throws -> [[String: Any]] { try #require((com
     let ash = try somebody(5, called: "Ash"), other = try Visitor(#require(ash.introduces(ash.seen.beings[0].id)))
     #expect(other.home(home, at: 20).worldKey == other.worldKey)
     #expect(try ash.introduces(999) == nil && Lived(now: begins, zone: here, seed: 2).introduces(Lived(now: begins, zone: here, seed: 2).seen.beings[0].id) == nil, "an egg goes on no visit")
+}
+
+/// Ten minutes of eight visits in the morning. In most of them the two do something together. Who sleeps, sleeps.
+@Test func whatComesOfAVisit() throws {
+    var did = 0, all: [String: Int] = [:]
+    for pair in 0..<8 {
+        var lives = [try lookedAfter(pair * 2 + 1, until: morning), try lookedAfter(pair * 2 + 2, until: morning)]; let ids = lives.map { $0.seen.beings[0].id }, began = MorrowFriends.Moment(morning)
+        let both = try lives.indices.map { try Visitor(#require(lives[$0].introduces(ids[$0]))) }; var hosts = both.map { Hosting($0.home(at: began), pet: $0.pet, mind: LivedMind(), clock: began) }
+        func hears(_ asks: [Hosting.Ask], from i: Int) throws { for case .say(let all) in asks { for one in all { if let told = try Message(told: Json(reading: one.json.canonical), by: .standard) { try hears(hosts[1 - i].hear(.told(told)), from: 1 - i) } } } }
+        let first = hosts[0].hear(.met), second = hosts[1].hear(.met); try hears(first, from: 0); try hears(second, from: 1)
+        for passed in 1...600 { for i in 0...1 {
+            for one in hosts[i].takeTells() { try lives[i].tell(one.told) }; lives[i].live(until: morning + Second(passed))
+            if let guest = hosts[i].guest?.key, let told = lives[i].mind(of: ids[i], with: guest) { hosts[i].mind = try LivedMind(told) }; try hears(hosts[i].pass(to: Double(passed), clock: began + passed), from: i)
+        } }
+        let done = hosts[0].home.visits[0].events.filter { $0.outcome == .completed }; #expect(hosts[0].home.visits[0].events == hosts[1].home.visits[0].events); if !done.isEmpty { did += 1 }; for e in done { all[e.played, default: 0] += 1 }
+    }
+    print("-- ten minutes: \(did) of 8 did something, \(all)"); #expect(did >= 5)
+}
+
+/// Whoever has come along to another country is visited there, and the egg lies there. And if they stayed, they are visited where they are, wherever whoever plays is.
+@Test func aVisitInAnotherCountry() throws {
+    var came = 0, stayed = 0; let b = try lookedAfter(20, until: morning), theirs = try Visitor(#require(b.introduces(b.seen.beings[0].id)))
+    for seed in 1...16 where came == 0 || stayed == 0 {
+        var a = try lookedAfter(seed, until: morning), now = morning; let id = a.seen.beings[0].id; func country() -> String? { a.seen.family.first { $0.id == id }?.country }; let first = try #require(country()), to = Ring.next(first)
+        a.ask(.walks(to: Ring.entrance(to, from: first), with: id, at: now)); now += 45; a.live(until: now); let lives = try #require(country()); if lives == to { came += 1 } else { stayed += 1; #expect(lives == first) }
+        let x = try Visitor(#require(a.introduces(id))); #expect(a.country(ofHome: x.pet.homeKey) == lives && a.country(ofHome: theirs.pet.homeKey) == nil); let (one, _) = try agree(x, theirs, at: MorrowFriends.Moment(now)), egg = try #require(one.eggsToCome.first)
+        var host = Hosting(x.home(at: MorrowFriends.Moment(now)), pet: x.pet, mind: LivedMind(), clock: MorrowFriends.Moment(now)), guest = Hosting(theirs.home(at: MorrowFriends.Moment(now)), pet: theirs.pet, mind: LivedMind(), clock: MorrowFriends.Moment(now))
+        let asks = host.hear(.met), says = guest.hear(.met); _ = asks; for case .say(let all) in says { for m in all { if let told = try Message(told: Json(reading: m.json.canonical), by: .standard) { _ = host.hear(.told(told)) } } }
+        for t in host.takeTells() { try a.tell(t.told) }; now += 5; a.live(until: now); let place = try #require(visits(a).first?["happensIn"] as? Int), kind = try #require((component("PlaceKind", in: a)[String(place)] as? [String: Any])?["placeKind"] as? String)
+        #expect(Ring.country(of: kind) == lives && a.mind(of: id, with: theirs.pet.parent.key) != nil, "they meet in \(kind)")
+        try a.tell(#require(one.tells(of: egg))); now += 5; a.live(until: now); let young = try #require(a.seen.beings.first { $0.hatched == nil }); #expect(Ring.country(of: young.place) == lives && a.country(ofHome: egg.forHome) == lives, "the egg lies in \(young.place)")
+        #expect(a.seen.there(lives).beings.contains { $0.id == young.id } && !a.seen.there(lives == to ? first : to).beings.contains { $0.id == young.id })
+    }
+    #expect(came > 0 && stayed > 0, "\(came) came and \(stayed) stayed")
 }
