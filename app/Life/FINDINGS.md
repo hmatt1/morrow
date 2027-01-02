@@ -7,16 +7,11 @@ and the ones below are from here.
 
 What was found before is settled: a pet that remembered something elsewhere couldn't go on from a save, `rolled` and where a sprout starts got lost, and rain had no words (`36a1460`); whoever was turned away from a full
 home ended the world, it got weary of birthdays, what was used up at the start stayed half there, and stories said 0 where 0.0 was meant (`920c346`); whoever has no name yet was "another" in its own diary, a world forgot the line of a founder, a blanket went on
-warming whoever it was taken from, and a pet ate out of a player's hand and hardly noticed what that hand laid down (`13fc4c8`).
+warming whoever it was taken from, and a pet ate out of a player's hand and hardly noticed what that hand laid down (`13fc4c8`); and whoever a friend's phone told of lost the line they were founded of (entry 18).
 
 ### A1. What is brought straight into a hand counts as laid down (`brought-into-a-hand`)
 
 The page says of LaysDown: "whenever it isn't in a caretaker's hand then, also as it is added". Python does it for every `AddThing`, also for one with `heldBy` a caretaker. Here it is as in Python. The app never asks for that.
-
-### A2. Whoever is told of loses the line they were founded of (`line-lost`)
-
-`Friends.learn` in `friends.py` writes `Lineage` anew with `descent`, `geneticOrigin` and `disputed` and leaves `ofLine` out. Since `known` has it, `after != known` is always so, and our own pet, which is among the `lineages` of its side, has no line any more as
-soon as a friend's egg comes. Section 7 says that the line is kept. **Here it stays**, other than in Python, because what is lost in a save is lost for good. In no recorded life does it make a difference. In Python it takes `after = {**known, "descent": ...}`.
 
 ## B. The export
 

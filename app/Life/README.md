@@ -185,7 +185,7 @@ app/Core, `Save.version`: a save of another one isn't read but put aside. What n
   (section 12, When it is played). Meanwhile it has no `Being.activity`, and none of it is among `Seen.outcomes`: it would be shown twice. Who comes from elsewhere is no `Being`, and `Seen.family` doesn't have them yet.
 
 - **Its mind during a visit** is `Keeper.mind(of:with:)`, by the key of the guest, as soon as the `Meet` is lived. It goes through the same candidates as at home with the guest among them, drawn by the same needs, memories and
-  luck, and wants something with them only if that comes out on top; what it lets them do goes by the same `declinedWhen`. `LivedMind` hands that to `Hosting`. Partners at home go along in `introduces` (`bonds`), because `Home` counts them.
+  luck, and wants something with them only if that comes out on top; what it lets them do goes by the same `declinedWhen`. As long as it is on its way to something, or answers a call, it wants nothing of them. What whoever plays has in their hand counts for what they can ask of the two. `LivedMind` hands that to `Hosting`. Partners at home go along in `introduces` (`bonds`), because `Home` counts them.
 
 **To see it live, without a phone:**
 

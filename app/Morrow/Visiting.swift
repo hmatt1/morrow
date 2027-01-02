@@ -111,6 +111,8 @@ extension VisitLife {
     /// How many eggs were laid into the nest, and in which country. Those that are to be laid there now: they are grown beside the main thread.
     @ObservationIgnored private var lain = (eggs: -1, country: "")
     @ObservationIgnored private var laid: (eggs: [Egg], isNew: Bool)?
+    /// An egg that life has taken is shown by the nest until one sees life's own in its place: how many there were of those, and until when that is waited for. Without room there never is one.
+    @ObservationIgnored private var swaps = (nestled: 0, until: 0.0)
     /// The eggs that life has by now. They don't lie in the nest any more.
     @ObservationIgnored private var taken: Set<String> = []
     /// Who of ours meets the guest, when it is to think of them again, and whether it is just doing that.
@@ -260,10 +262,10 @@ extension VisitLife {
         // Eggs lie there until life takes them, also those of visits before this one.
         let lie = kept?.eggs ?? [], there = (eggs: lie.count, country: scene.world.place.country.id)
         if kept != nil, lain != there, let life = VisitLife.own {
-            lain = there; let isNew = hosting?.nest == .egg && hosting?.eggs.isEmpty == false
+            lain = there; swaps = (scene.nestled, t + 12); let isNew = hosting?.nest == .egg && hosting?.eggs.isEmpty == false
             Task { [weak self] in var all: [Egg] = []; for one in lie { if let egg = await life.egg(one) { all.append(egg) } }; if let self, self.lain == there { self.laid = (all, isNew) } }
         }
-        if let now = laid { laid = nil; stage.lies(now.eggs, isNew: now.isNew, scene) }
+        if let now = laid, now.eggs.count >= stage.many || scene.nestled > swaps.nestled || t > swaps.until { laid = nil; stage.lies(now.eggs, isNew: now.isNew, scene) }
         stage.step(dt, hosting, &scene); guard isOn, t >= next else { return }; next = t + 0.25
 
         if let guest = hosting?.guest, form == nil { form = Form(Likeness(guest: guest.looks)); stage.comes(guest.name, &scene); hasNews = true }

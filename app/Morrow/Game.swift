@@ -127,7 +127,7 @@ final class Mailbox: Sendable {
                 // After a long time there is the country at once, and whoever lives there comes into it as soon as all of that time has been lived.
                 let long = clock - life.seen.now > Self.long; if long { try renderer?.go(to: l); country = there; scene = empty(); scene?.wordsReach = reach; hour = Self.near(light); ready = true }
                 let (k, s, e) = await Task.detached(priority: .userInitiated) { () async -> (Keeper, Seen, Encounter?) in
-                    let k = Keeper(life, waiting: save?.waiting ?? []), s = await k.catchUp(until: max(clock, life.seen.now))
+                    let k = Keeper(life, waiting: save?.waiting ?? [], friends: save?.friends ?? []), s = await k.catchUp(until: max(clock, life.seen.now))
                     return (k, s, long ? nil : await Self.meet(s.there(there, home: home), by: k, in: World(l.place, hour: light), kept: kept, reach: reach))
                 }.value
                 country = there
@@ -136,7 +136,7 @@ final class Mailbox: Sendable {
                 if let e { try renderer?.go(to: l); scene = e } else { scene?.tell(s.there(there, home: home)); grow() }
                 hour = Self.near(sky); saveAt = CACurrentMediaTime() + 1
                 ready = true; apply(); if !rehearsal { Outward.here(); Task { muted = await Outward.denied() } }
-                ready = true; apply(); if !rehearsal { Outward.here(); Task { muted = await Outward.denied() } }; visit.everything = { [weak self] in self.map { $0.choices.allWords || UIAccessibility.isSwitchControlRunning } ?? false }; visit.begin(being, folder: rehearsal ? nil : folder)
+                ready = true; apply(); if !rehearsal { Outward.here(); Task { muted = await Outward.denied() } }; visit.everything = { [weak self] in self.map { $0.choices.allWords || UIAccessibility.isSwitchControlRunning } ?? false }; if !rehearsal { visit.lives(by: k) { [weak self] in guard let self else { return false }; await self.save(); return !self.unsaved } }; visit.begin(being)
             } catch { beginning = false; trouble = "\(error)" }
         }
     }

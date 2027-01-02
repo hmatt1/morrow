@@ -129,6 +129,34 @@ private func visits(_ home: Household) throws -> JSON { try world(home)["compone
     #expect(could.contains("Action_Romp") && !wanted.isEmpty, "an hour, and it wanted nothing with its guest: \(could)")
 }
 
+/// Somebody is here on a visit, and whoever plays calls. It hears that as ever, and as long as it is on its way, or answers, it wants nothing of its guest. What the two did goes before that.
+@Test func calledWhileAGuestIsHere() throws {
+    let (one, told) = try home(), meets = try #require(told["meets"]), pet = try #require(meets["ourPet"].int), guest = try #require(meets["introduces"]["key"].text)
+    func it() throws -> Shown.Being { try #require(one.shown.beings.first { $0.id == pet }) }
+    try one.tell(meets); one.ask(Wish(id: "comes", at: one.now + 1, kind: .comes)); one.live(until: one.now + 30)
+    var onItsWay = 0, answers = 0
+    for round in 0..<20 {
+        one.ask(Wish(id: "call \(round)", at: one.now + 1, kind: .act, act: "Action_Call", other: pet))
+        for _ in 0..<45 {
+            one.live(until: one.now + 1); let now = try it(), isAnswer = ["Action_ComeWhenCalled", "Action_TurnItsHead"].contains(now.activity?.action ?? "")
+            if now.next != nil { onItsWay += 1 }; if isAnswer { answers += 1 }
+            if now.next != nil || isAnswer { #expect(one.mind(of: pet, with: guest)?["wants"].isNull == true, "\(now.next?.action ?? "") \(now.activity?.action ?? "")") }
+        }
+    }
+    #expect(onItsWay > 0 && answers > 0, "twenty calls, and it never turned its head")
+    try one.tell(#require(told["greets"])); one.live(until: one.now + 3)
+    #expect(try visits(one)["playing"]["action"].text == "Action_GreetGuest" && it().next == nil)
+}
+
+/// Whoever plays has the ball in their hand before they throw it to the two. Nobody else can use it then, and the two can run after it all the same.
+@Test func aBallInTheHandIsForTheTwo() throws {
+    let (one, told) = try home(), meets = try #require(told["meets"]), pet = try #require(meets["ourPet"].int), guest = try #require(meets["introduces"]["key"].text), ball = try #require(told["our-ball"]?["ourThing"].int)
+    try one.tell(meets); one.ask(Wish(id: "comes", at: one.now + 1, kind: .comes)); one.ask(Wish(id: "up", at: one.now + 2, kind: .lifts, which: ball)); one.live(until: one.now + 5)
+    #expect(one.shown.things.first { $0.id == ball }?.heldBy == Shown.player)
+    let mind = try #require(one.mind(of: pet, with: guest))
+    #expect(mind["could"].texts.contains("Action_ChaseTogether") && mind["with"].isNull, "\(mind)")
+}
+
 /// Who was whose partner is told with whoever goes on a visit, because their home has to count it.
 @Test func partnersAreToldOf() throws {
     let recorded = try golden("partners-elsewhere").recorded, one = try Household(rules, texts, world: recorded["begins"])

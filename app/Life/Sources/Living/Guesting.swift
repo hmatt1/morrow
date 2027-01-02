@@ -7,8 +7,10 @@
 extension Household {
     /// How our pet thinks of its guest right now, by the guest's key. Nothing as long as no visit of theirs has begun in this life.
     ///
-    /// - `wants`: what it would like to do with them, and `with` which kind of thing. Nothing: something else draws it more, it sleeps, somebody here holds it, or it was turned away just now.
-    /// - `could`: what it could do with them, if whoever plays wants it to, as long as it is awake. `joins`: what it lets them do with it.
+    /// - `wants`: what it would like to do with them, and `with` which kind of thing. Nothing: something else draws it more, it sleeps, somebody here holds it, it was turned away just now, or it
+    ///   has made up its mind already, such as to come to whoever calls.
+    /// - `could`: what it could do with them, if whoever plays wants it to, as long as it is awake. That counts what they have in their hand, or nobody could throw a ball to the two. `joins`:
+    ///   what it lets them do with it.
     /// - `lasts`: for how many seconds it does each of that if it is its own idea, and `longest` if it is the guest's. Then it goes by them.
     /// - `well`: how well it does in a contest, luck aside, if that was its own idea, and `wellAsOther` if it was the guest's.
     /// - `wouldHaveYoung`: whether all holds that the way of having young asks of it and of what it thinks of them. Whether the two are relatives their homes look at.
@@ -21,12 +23,16 @@ extension Household {
         let mind = Mind(look, second, c, Notes())
         var brought: [(thing: EntityID, seconds: Int, offers: UInt64)] = []
         for one in visit.things { if let kind = world.stranger(one.takenFor)?.kind, kind != none { brought.append((thing: one.takenFor, seconds: 0, offers: rules.kind(kind).offers)) } }
-        mind.guest = (who: guest, things: brought)
+        let inHand = inHand.map { (thing: $0.id, seconds: 0, offers: rules.kind($0.kind).offers) }
         let isHeld = look.occupied(id, atHome: true) != nil, sleeps = c.doing.map { rules.action($0.action).dulls > 0.0 } ?? false
+        // Whoever is on its way decides nothing else until it is there (section 6), and whoever answers somebody is with them for so long.
+        let isOnItsWay = c.intent != nil || (c.doing.map { rules.action($0.action).answers != none } ?? false)
 
         var could: Set<Def> = []
+        mind.guest = (who: guest, things: brought + inHand)
         if !isHeld && !sleeps { mind.candidates { one in if one.roles.other == guest, !look.worsens(rules.actions[one.action], id, guest, here) { could.insert(rules.actions[one.action].def) } } }
-        let chosen = isHeld || sleeps || mind.waits() ? nil : mind.choose(), want = chosen.flatMap { $0.roles.other == guest && could.contains($0.action) ? $0 : nil }
+        mind.guest = (who: guest, things: brought)
+        let chosen = isHeld || sleeps || isOnItsWay || mind.waits() ? nil : mind.choose(), want = chosen.flatMap { $0.roles.other == guest && could.contains($0.action) ? $0 : nil }
 
         var joins: [JSON] = [], lasts: [String: JSON] = [:], longest: [String: JSON] = [:], well: [String: JSON] = [:], wellAsOther: [String: JSON] = [:]
         for e in rules.actions.all where e.byCreature && e.otherIs.contains(.guest) {

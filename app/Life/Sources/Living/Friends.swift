@@ -130,7 +130,7 @@ extension World {
         var differs = !known.descent.isNull && !heard.isNull && family(known.descent) != family(heard)
         if let was = known.origin, let origin, was != origin { differs = true }
         let descent = known.descent.isNull ? heard : known.descent, from = known.origin ?? origin, disputed = differs || told["disputed"].flag ?? false
-        // Of whom only a line is known as well, that stays (`ofLine`). FINDINGS:line-lost
+        // Of whom only a line is known as well, that stays (`ofLine`).
         if let c = creature(id) { c.descent = descent; c.origin = from; if disputed { c.disputed = true }; return }
         guard let one = find(id) as? Stranger else { return }
         var now = one.kept["Lineage"]?.record ?? [:]
