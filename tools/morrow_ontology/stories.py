@@ -340,11 +340,15 @@ def introduce(o: Ontology, graph: Graph, story: Story, entities: dict[str, tuple
 
 
 def what_it_brings(o: Ontology, story: Story, world: World, payload: Entry, second: int) -> dict[str, Any]:
-    """What is certain about somebody an input brings: a founder's egg had lain there for a while, a visitor says who it is, and a child is
+    """What is certain about somebody an input brings: an egg had lain somewhere for a while, a visitor says who it is, and a child is
     as was agreed."""
+
+    def began(species: str | None) -> int:
+        lain = o.entry(species)["foundAtDay"] if o.is_kind_of(species or "", "SpeciesDefinition") else 0
+        return second - round(lain * SECONDS_IN_A_DAY)
+
     if payload.cls.name == "Found":
-        lain = o.entry(payload["founds"])["foundAtDay"] if o.is_kind_of(payload["founds"] or "", "SpeciesDefinition") else 0
-        return {"beganSecond": second - round(lain * SECONDS_IN_A_DAY), "isFounder": True}
+        return {"beganSecond": began(payload["founds"]), "isFounder": True}
     if payload.cls.name == "AddPlace":
         return {"home": payload["toHome"]}
     if payload.cls.name == "Settle":
@@ -360,10 +364,12 @@ def what_it_brings(o: Ontology, story: Story, world: World, payload: Entry, seco
         for prospect in (one for one in prospects(story, world) if key in one.children):
             if prospect.pairing:
                 child = next(child for child in prospect.pairing["children"] if child["childKey"] == key)
-                return {"key": key, **{name: child[name] for name in CHILD if child[name] is not None}}
+                brought = {name: child[name] for name in CHILD if child[name] is not None}
+                return {"key": key, "beganSecond": began(child["species"]), **brought}
             # What two of one home will have isn't worked out yet, except that it is of the kind of one of them.
             kinds = {i.kind for i in story.cast.values() if i.key in prospect.parents and i.kind}
-            return {"key": key, "species": min(kinds, default=None)}
+            species = min(kinds, default=None)
+            return {"key": key, "beganSecond": began(species), "species": species}
         return {"key": key}
     return {}
 

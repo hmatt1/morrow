@@ -37,6 +37,12 @@ import MorrowStandIn
     @Test func howAGuestFeelsDoesntMakeItSetOutAnew() {
         var (s, _, _) = comes(); for _ in 0..<60 { s.step(1 / 30) }; let was = s.figure(of: Self.guest)!.at; var g = s.guests[0]; g.states["State_Delight"] = 0.9; s.guests = [g]; let at = s.figure(of: Self.guest)!.at; #expect(was == at); s.step(1 / 30); #expect(s.figure(of: Self.guest)!.going)
     }
+    /// A nest that nobody taps: a hand comes and shows it, there where it lies. What is heard of it is heard, and a tap is felt.
+    @Test func aHandShowsTheNest() {
+        var (s, _, c) = comes(); func live(_ seconds: Double, shows: Bool) -> Bool { var came = false; for _ in 0..<Int(seconds * 30) { var b = s.beside ?? Beside(); b.shows = shows ? V3(c.x, 0, c.z) : nil; s.beside = b; s.step(1 / 30); came = came || s.shown != nil }; return came }
+        #expect(!live(9, shows: true)); #expect(live(3, shows: true)); let q = s.seen(V3(c.x, 0, c.z)); #expect(s.shown.map { abs($0.x - q.x) < 0.02 && abs($0.y - q.y) < 0.02 } == true); #expect(!live(15, shows: false))
+        let was = s.hears.egg.count; s.hear(EggNote(kind: .straw, loud: 0.5, felt: true)); #expect(s.hears.egg.count == was + 1)
+    }
     @Test func signsAreSeenWithoutTheBall() {
         var (s, _, _) = comes(); s.guests = []; s.step(1 / 30); let n = s.picture(0.46).items.count; s.beside!.hidesBall = true; s.step(1 / 30); #expect(s.picture(0.46).items.count == n - 1)
     }

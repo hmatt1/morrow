@@ -136,7 +136,7 @@ final class Mailbox: Sendable {
                 if let e { try renderer?.go(to: l); scene = e } else { scene?.tell(s.there(there, home: home)); grow() }
                 hour = Self.near(sky); saveAt = CACurrentMediaTime() + 1
                 ready = true; apply(); if !rehearsal { Outward.here(); Task { muted = await Outward.denied() } }
-                ready = true; apply(); if !rehearsal { Outward.here(); Task { muted = await Outward.denied() } }; visit.begin(being, folder: rehearsal ? nil : folder)
+                ready = true; apply(); if !rehearsal { Outward.here(); Task { muted = await Outward.denied() } }; visit.everything = { [weak self] in self.map { $0.choices.allWords || UIAccessibility.isSwitchControlRunning } ?? false }; visit.begin(being, folder: rehearsal ? nil : folder)
             } catch { beginning = false; trouble = "\(error)" }
         }
     }
@@ -315,7 +315,7 @@ final class Mailbox: Sendable {
     /// Only what has changed, so that nothing is laid out again for nothing.
     private func tellButtons() {
         guard let s = scene else { return }
-        // On a visit nobody has to be called, and when the visit itself asks something, only its answers are there.
+        // On a visit nobody has to be called, and until somebody is here only the visit's own words are there.
         let all = choices.allWords || UIAccessibility.isSwitchControlRunning, p = !visit.isAlone ? s.buttons(all: all).filter { !visit.isOn || all || [.feed, .play].contains($0.what) || $0.isHelp } : []; if p != pushes { pushes = p }
     }
     private func tellWords() {

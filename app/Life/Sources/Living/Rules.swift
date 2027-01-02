@@ -240,7 +240,7 @@ struct Temper {
     var custom: Pull, customStep: Double, customWithin: Int
 }
 struct Species { var def: Def; var temper: Temper?; var travel: FactorList; var hatches: TestList; var core: Def; var mostParts: Int; var startsWith: [(state: Int, level: Double)]; var oldAge: OldAge?
-    /// For how many seconds a founder's egg had lain there when somebody found it.
+    /// For how many seconds an egg had lain somewhere when it gets here: found, or from a friend.
     var lain: Int
 }
 /// everyHours: a period of its own, as the sea has. Not a number for what goes by the day or the year.

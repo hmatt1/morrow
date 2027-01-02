@@ -64,7 +64,7 @@ class Friends:
         creature = self.h.world.bring("Creature")
         self.h.write("CreatureKind", creature, child["species"])
         self.h.write("Whereabouts", creature, dict(p["location"]))
-        self.h.write("Beginning", creature, self.second)
+        self.h.write("Beginning", creature, self.began(child["species"]))
         self.h.write("Identity", creature, child["childKey"])
         self.h.write("Pethood", creature, True)
         if offer not in reserved and not self.lets_in(home):

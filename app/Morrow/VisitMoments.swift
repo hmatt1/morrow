@@ -17,14 +17,23 @@ import MorrowStandInMind
         for name in which {
             try renderer.go(to: load); let life = StandIn(now: 1_700_000_000), bodies = Bodies(); var scene = Encounter(World(load.place, hour: hour), life.seen); scene.world.calm = true; scene.grow(by: life)
             if name == "all-signs" { try save(all(renderer, &scene, aspect, width, high), name); say("visit \(name)"); continue }
-            let parts = name.split(separator: "@"), seconds = parts.count > 1 ? Double(parts[1]) ?? 4 : 4
+            // `nest-half-egg`: one after another, and the last one as long as is said. Whoever helps on our side taps the nest.
+            let row = name.split(separator: "-").map(String.init), parts = (row.last ?? name).split(separator: "@"), seconds = parts.count > 1 ? Double(parts[1]) ?? 4 : 4
             let who = parts.count > 2 ? StandInFamily.pet(String(parts[2]), world: "theirs", called: StandInFamily.body(String(parts[2])).name) : StandInFamily.friend
-            guard let moment = Rehearsal(rawValue: String(parts[0])), let hosting = moment.play(StandInFamily.pet("pip", world: "ours", called: "Pip"), with: who, mind: { StandInMind(seed: UInt64(3 + $0), isEager: true) }) else { throw CreatureRenderer.Trouble("\(name) never comes") }
-            let stage = VisitStage(isSettled: moment != .coming); if let guest = hosting.guest { stage.comes(guest.name, &scene); for n in scene.needs { if let f = n.id == VisitStage.guest ? Form(Likeness(guest: guest.looks)) : life.form(of: n.id, at: nil) { scene.grown(Outer(f, few: n.few), for: n.id) } } }; if !hosting.eggs.isEmpty { stage.lies(hosting.eggs.map { StandInFamily.grows(from: $0) }, scene) }
+            func play(_ m: String) -> Hosting? { Rehearsal(rawValue: m)?.play(StandInFamily.pet("pip", world: "ours", called: "Pip"), with: who, mind: { StandInMind(seed: UInt64(3 + $0), isEager: true) }) }
+            guard let hosting = play(row.count > 1 ? row[0] : String(parts[0])), let last = play(String(parts[0])) else { throw CreatureRenderer.Trouble("\(name) never comes") }
+            let stage = VisitStage(isSettled: row.count == 1 && parts[0] != "coming"); if let guest = hosting.guest { stage.comes(guest.name, &scene); for n in scene.needs { if let f = n.id == VisitStage.guest ? Form(Likeness(guest: guest.looks)) : life.form(of: n.id, at: nil) { scene.grown(Outer(f, few: n.few), for: n.id) } } }; if row.count == 1, !hosting.eggs.isEmpty { stage.lies(hosting.eggs.map { StandInFamily.grows(from: $0) }, scene) }
             // The first one says how broad the picture is, and the plants that came with it are still wanted.
-            let first = scene.picture(aspect); for _ in 0..<Int(seconds * 30) { stage.step(1 / 30, hosting, &scene); scene.step(1 / 30) }
+            let first = scene.picture(aspect); var now = hosting
+            func live(_ s: Double) { for _ in 0..<Int((s * 30).rounded()) { stage.step(1 / 30, now, &scene); scene.step(1 / 30) } }
+            if row.count > 1 { live(11) }
+            for (i, m) in row.enumerated().dropFirst() {
+                let to = i == row.count - 1 ? last : play(m) ?? now; if [.begun, .theirs].contains(now.nest), to.nest != .theirs { stage.helps() }; now = to
+                if !to.eggs.isEmpty { stage.lies(to.eggs.map { StandInFamily.grows(from: $0) }, isNew: true, scene) }; if i < row.count - 1 { live(4) }
+            }
+            live(seconds)
             var p = scene.picture(aspect); p.fresh = first.fresh + p.fresh; p.shade = true; try save(renderer.image(p, bodies.things(scene.parts, renderer.creatures) + stage.things(renderer.creatures, scene), width: width, height: high), name)
-            say("visit \(name): \(VisitWords.standard.line(hosting, name: "Pip")), \(stage.targets(hosting, scene))")
+            say("visit \(name): \(VisitWords.standard.line(last, name: "Pip")), \(stage.targets(last, scene))")
         }
     }
     /// The sixteen, four by four.

@@ -46,7 +46,7 @@ the child is in a pairing we have, `forHome` is **our side's** `homeKey`; our of
 | `Identity` | the new `Creature` | `childKey`. Not a key of our own with a serial |
 | `Identity`, `Lineage` | a new `Outsider` for each of the `lineages` of **both** sides whom nobody here has, and for each parent named there | The key, and what is told of it. Whoever is here already learns: see `Meet` |
 | `Lineage` | the egg | `firstParent`, `secondParent`: whoever has those keys here, a Creature or an Outsider. First is the parent of `firstSide`, whosever that is. `geneticOrigin` as in the pairing |
-| `CreatureKind`, `Pethood`, `Beginning`, `Whereabouts` | | The `species` of the child, which can be that of either parent. True. This second. The `location` |
+| `CreatureKind`, `Pethood`, `Beginning`, `Whereabouts` | | The `species` of the child, which can be that of either parent. True. This second less the `foundAtDay` of its species: it has lain there already, like an egg in the grass. The `location` |
 | `Deliveries` | the home | `{childKey, child, claimedSecond}` |
 | `Reservations` | the home | Ours goes |
 

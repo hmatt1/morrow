@@ -368,7 +368,7 @@ class World:
                 "CreatureKind": {"species": child["species"]},
                 "Lineage": dict(self.lineages[key]),
                 "Pethood": {"isPet": True},
-                "Beginning": {"beganSecond": self.now},
+                "Beginning": {"beganSecond": self.now - round(self.o.entry(child["species"])["foundAtDay"] * DAY)},
                 "Whereabouts": {"whereabouts": p["location"]},
                 "Genome": {"firstSet": child["firstSet"], "secondSet": child["secondSet"]},
             }

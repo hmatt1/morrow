@@ -225,8 +225,8 @@ extension Stepper {
             c.isNew = false
             c.take(shown: rules.shown(c.genome!))
             if species.hatches.isEmpty && c.hatched == nil { c.hatched = second; c.hatchedDay = localDay(world.createdAt, world.offset, second); world.recount(); world.memories += 1 }
-            // How long a founder's egg had lain there by itself when it was found, or until it hatched (section 7, Eggs).
-            let lain = isFounder ? (c.hatched ?? second) - (c.began ?? second) : 0
+            // How long its egg had lain somewhere by itself when it got here, or until it hatched (section 7, Eggs).
+            let lain = (c.hatched ?? second) - (c.began ?? second)
             for (s, level) in rules.startingStates(species, c.phase).enumerated() { c.states[s] = c.hatched == nil ? rules.afterLying(s, level, lain) : level }
             for (t, level) in rules.startingTraits(species).enumerated() { c.traits[t] = level }
             (c.core, c.scaffolds, c.body) = rules.begunBody(species, c.genome!, origin, world.version)
@@ -358,9 +358,9 @@ extension Stepper {
 
     func committing(_ start: Int, _ end: Int) {
         for c in handed {
-            /// A founder's egg had lain there before anybody found it. What closed in that time closes now, in the first step there is of it.
+            /// An egg had lain somewhere before it got here. What closed in that time closes now, in the first step there is of it.
             func due(_ began: Int?, _ ages: [Int], lain: Int = 0) -> Bool { guard let began else { return false }; let before = lain != 0 && start - began == lain ? -1 : start - began; return ages.contains { before < $0 && $0 <= end - began } }
-            if !due(c.began, rules.settlesFromBeginning, lain: c.descent["foundedIn"].isNull ? 0 : rules.species(c.kind).lain) && !due(c.hatched, rules.settlesFromHatching) { continue }
+            if !due(c.began, rules.settlesFromBeginning, lain: rules.species(c.kind).lain) && !due(c.hatched, rules.settlesFromHatching) { continue }
             let closed = rules.windows.all.map { w -> Bool in
                 guard let began = w.since == .hatching ? c.hatched : c.began, w.locks, let closes = w.closes else { return false }
                 return end - began >= secondsIn(closes)

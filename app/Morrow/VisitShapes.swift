@@ -153,19 +153,29 @@ extension Clay {
     static let print: Clay = {
         var m = Clay(); let c = Two(0x3f8468, 0x245c50); m.ball(V(0, 0.03, -0.12), V(0.3, 0.05, 0.3), c, fine: 9); for (x, z) in [(-0.27, 0.27), (0, 0.38), (0.27, 0.27)] { m.ball(V(x, 0.03, z), V(0.105, 0.05, 0.14), c, fine: 7) }; return m
     }()
-    /// Straw that somebody has scraped together: a bowl, its rim at 1. done: how much of it there is, 0 to 1.
-    static func nest(_ done: Double) -> Clay {
+    /// A nest: a bowl, its rim at 1. ours, theirs: how far its left and its right side are built, 0 to 1. Each grows from the back round to the front, and where the other one's still
+    /// has to come it is open. laid: how many handfuls each player has put on top, and how high above it their last one still is.
+    static func nest(_ ours: Double, _ theirs: Double, laid: (Int, Int) = (0, 0), falls: (Double, Double) = (0, 0)) -> Clay {
         var m = Clay(), r = MorrowBeasts.Chance(11); let old = Two(0xe9b04e, 0x9c5a3c), colors = [straw, old, cream, straw, old, straw, cream, straw, old, straw, leaf]
         // What lies in its middle, this way and that, and the more of it there is the less grass comes through.
-        for i in 0..<46 { let a = r.next(0, 6.283), d = 0.62 * r.next().squareRoot(), b = r.next(0, 3.14), l = r.next(0.2, 0.4), y = r.next(0.03, 0.09), p = V(cos(a) * d, y, sin(a) * d), w = V(cos(b) * l, 0, sin(b) * l); if Double(i) / 46 < done * 1.3 { m.straw(p - w, p + V(0, 0.04, 0), p + w, 0.026, colors[i % 11]) } }
+        for i in 0..<46 { let a = r.next(0, 6.283), d = 0.62 * r.next().squareRoot(), b = r.next(0, 3.14), l = r.next(0.2, 0.4), y = r.next(0.03, 0.09), p = V(cos(a) * d, y, sin(a) * d), w = V(cos(b) * l, 0, sin(b) * l); if Double(i) / 46 < (p.x < 0 ? ours : theirs) * 1.3 { m.straw(p - w, p + V(0, 0.04, 0), p + w, 0.026, colors[i % 11]) } }
         // Its wall: layer upon layer, each a little further out, and every straw a little askew. Some stick out.
         let many = 330; for i in 0..<many {
             let up = Double(i) / Double(many), from = r.next(0, 6.283), long = r.next(0.35, 0.95), thick = r.next(-1, 1), out = 0.7 + 0.2 * up.squareRoot() + 0.13 * thick * (1 - 0.35 * up), y = 0.03 + 0.4 * up * (1 - 0.25 * thick * thick), tilt = r.next(-0.07, 0.09), stray = r.next() < 0.1 ? r.next(0.08, 0.24) : 0.015, c = colors[Int(r.next() * 11) % 11]
-            // It is begun at the back, grows to both sides, and the last gap is closed in front, where one sees it.
-            let gone = abs(atan2(sin(from + long / 2 + .pi / 2), cos(from + long / 2 + .pi / 2))); if gone > done * 3.5 || (done < 0.9 && up > 0.35 + 0.9 * done - gone * 0.16) { continue }
+            let mid = from + long / 2, done = cos(mid) < 0 ? ours : theirs, gone = abs(atan2(sin(mid + .pi / 2), cos(mid + .pi / 2))); if gone > done * 3.5 || (done < 0.9 && up > 0.35 + 0.9 * done - gone * 0.16) { continue }
             func at(_ a: Double, _ o: Double, _ h: Double) -> V { V(cos(a) * o, max(0.02, h), sin(a) * o) }
             m.straw(at(from, out + stray, y - tilt), at(from + long / 2, out / cos(long / 2), y + 0.02), at(from + long, out + stray * 0.4, y + tilt), r.next(0.02, 0.031), c)
         }
+        // What was laid on it by hand: a few straws at a time, on one's own side, and they stick out as they fell.
+        for (side, n, high) in [(-1.0, laid.0, falls.0), (1.0, laid.1, falls.1)] {
+            var r = MorrowBeasts.Chance(side < 0 ? 23 : 29)
+            for k in 0..<min(n, Self.handfuls) { let turn = r.next(-1, 1); for j in 0..<5 {
+                let a = turn * 0.95 + r.next(-0.35, 0.35), d = r.next(0.72, 0.98), p = V(side * cos(a) * d, 0.34 + r.next(0, 0.12), sin(a) * d), b = a + r.next(0.7, 2.4), l = r.next(0.22, 0.42), w = V(cos(b) * side * l, r.next(-0.1, 0.12), sin(b) * l), up = V(0, k == min(n, Self.handfuls) - 1 ? high * (1 + 0.25 * Double(j)) : 0, 0)
+                m.straw(p - w + up, p + V(0, 0.05, 0) + up, p + w + up, r.next(0.022, 0.032), colors[(k * 5 + j) % 11])
+            } }
+        }
         return m
     }
+    /// More of them don't stay on it.
+    static let handfuls = 7
 }

@@ -683,12 +683,12 @@ Its level is min(1, R / fullAt) x scaledBy. `atMost` looks at R. Gliding is such
 ### Eggs
 
 An egg is a creature that hasn't hatched: one identity throughout. Everybody begins as one, founders too, but for whoever is of a species that says
-nothing in `hatchesWhen`. A child's egg begins when it gets here, so nothing of its life is missed.
-- **A founder's had lain there already** for its species' `foundAtDay`, d days: its `beganSecond` is that much before the second in which it is
-  found, and below 0 in a world's first second. Starting gives it what it would have come to by itself. Its states and the measures of its body are as they would
+nothing in `hatchesWhen`.
+- **It had lain somewhere already** for its species' `foundAtDay`, d days, when it gets here: in the grass if somebody finds it, or with a friend if two homes have agreed on it. Its `beganSecond` is that much before the second in which it
+  gets here, and can be below 0. Starting gives it what it would have come to by itself. Its states and the measures of its body are as they would
   be after one single step of d days from how they begin, in which nothing pushed: x' = r + (x - r) 2^(-h/H), h being that time in
   hours, times the plasticity in the middle of it for what has a window. What has no rest stays as it begins. What a window closed on in that
-  time is settled, at the first Committing.
+  time is settled, at the first Committing. In the samples d is 2, and that is when `Window_InTheEgg` closes: whoever opens an egg at once sees somebody in the colors of their parents.
 - **An egg is opened by tapping it, and in no other way.** In the samples `hatchesWhen` asks for `Incubation`, which is how far its shell is open, and for
   a signal that only a tap gives. Every tap brings it on by a twelfth, at once, and it stays as it is until the next. So an egg waits for as long
   as it has to, nothing bad comes to it, and none hatches while its player is away, whoever else sits with it. That only keeps it warm.

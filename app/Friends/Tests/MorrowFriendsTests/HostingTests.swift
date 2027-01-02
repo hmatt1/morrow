@@ -59,19 +59,19 @@ private func together(_ a: Player, _ b: Player, _ air: Air) -> Bool {
     for (one, other) in [(a, b), (b, a)] { let same = one.hosting.found.first { f in other.hosting.found.contains { $0.signs == f.signs } }!; air.run(one.run(one.hosting.touch(same.id), air.now), of: one) }
     return wait(air, 10) { a.hosting.part == .here && b.hosting.part == .here }
 }
-private func says(yes p: Player, _ air: Air) { air.run(p.run(p.hosting.consent(), air.now), of: p) }
+private func helps(_ p: Player, _ air: Air) { air.run(p.run(p.hosting.help(), air.now), of: p) }
 
 @Suite struct AsTheAppDoesIt {
-    /// Many kinds of pets, and each time the same: they play, one of them scrapes a nest, both players touch it, and an egg lies in each home.
+    /// Many kinds of pets, and each time the same: they play, one of them scrapes a nest, both players tap it, and an egg lies in each home.
     @Test(arguments: 0..<12) func fromTheFirstCallToAnEggInEachHome(_ seed: Int) throws {
         let a = Player("alder", seed: UInt64(seed)), b = Player("birch", seed: UInt64(seed + 100)), air = Air(a, b)
         #expect(together(a, b, air) && a.hosting.guest?.name == "Pet of birch" && b.hosting.guest?.name == "Pet of alder")
         #expect(a.hosting.nest == .none && VisitWords.key(a.hosting) == "arrives")
         try #require(wait(air) { a.hosting.nest == .begun && b.hosting.nest == .begun }, "they never came to like each other")
-        says(yes: a, air)
+        helps(a, air)
         #expect(a.hosting.nest == .ours)
         try #require(wait(air, 10) { b.hosting.nest == .theirs })
-        says(yes: b, air)
+        helps(b, air)
         try #require(wait(air, 10) { a.hosting.nest == .egg && b.hosting.nest == .egg })
         #expect(wait(air, 60) { a.hosting.doing == nil && a.hosting.moment == nil })
         #expect(!wait(air, 10) { a.hosting.doing != nil || VisitWords.key(a.hosting) != "nest.egg" }, "and everybody has time to see it")
@@ -102,14 +102,14 @@ private func says(yes p: Player, _ air: Air) { air.run(p.run(p.hosting.consent()
         #expect(wait(air, 140) { a.hosting.part == .over(.lost) })
     }
 
-    /// Both say yes, and just then the phones lose each other. Whoever heard has an egg, and the other gets it as they meet again.
+    /// Both help, and just then the phones lose each other. Whoever heard has an egg, and the other gets it as they meet again.
     @Test func anEggThatIsOwed() throws {
         let a = Player("alder", seed: 1), b = Player("birch", seed: 2), air = Air(a, b)
         #expect(together(a, b, air))
         try #require(wait(air) { a.hosting.nest == .begun && b.hosting.nest == .begun })
-        says(yes: a, air)
+        helps(a, air)
         try #require(wait(air, 10) { b.hosting.nest == .theirs })
-        says(yes: b, air)
+        helps(b, air)
         air.isClear = false
         #expect(wait(air, 200) { a.hosting.part == .over(.lost) && b.hosting.part == .over(.lost) })
         #expect(b.hosting.isOwed && VisitWords.key(b.hosting) == "over.owed" && b.hosting.eggs.isEmpty)
@@ -119,51 +119,48 @@ private func says(yes p: Player, _ air: Air) { air.run(p.run(p.hosting.consent()
         #expect(wait(air, 10) { b.hosting.eggs.count == 1 && a.hosting.eggs.isEmpty && a.saved.deliveries.count == 1 }, "ours came long ago")
     }
 
-    @Test func aFingerOffTheNestAndNoRoom() throws {
-        let a = Player("alder", seed: 1), b = Player("birch", seed: 2), air = Air(a, b)
-        a.hosting.pet.hasRoom = false
-        #expect(together(a, b, air))
-        try #require(wait(air) { a.hosting.nest == .begun && b.hosting.nest == .begun })
-        says(yes: a, air)
-        #expect(a.hosting.nest == .full && a.hosting.home.offers.isEmpty && VisitWord.all(a.hosting) == [.goodbye])
-        a.hosting.pet.hasRoom = true
-        #expect(VisitWord.all(a.hosting) == [.nest, .off] && VisitWords.key(a.hosting) == "nest.begun", "there is room now, and so it is asked again")
-        says(yes: a, air)
-        #expect(a.hosting.nest == .ours)
-        air.run(a.run(a.hosting.withdraw(), air.now), of: a)
-        #expect(a.hosting.nest == .none && a.saved.offers.isEmpty && a.saved.reservations.isEmpty)
-        #expect(wait(air, 120) { a.hosting.nest == .begun }, "and one can say yes again")
-        says(yes: a, air)
-        #expect(a.hosting.nest == .ours)
+    /// There is no room at home: one is told so as one taps, for a moment, and the friend hears nothing of it. With room again one can help after all.
+    @Test func noRoom() throws {
+        let a = Player("alder", seed: 1), b = Player("birch", seed: 2), air = Air(a, b); a.hosting.pet.hasRoom = false
+        #expect(together(a, b, air)); try #require(wait(air) { a.hosting.nest == .begun && b.hosting.nest == .begun })
+        #expect(!VisitWords.key(a.hosting).hasPrefix("nest.full")); helps(a, air)
+        #expect(a.hosting.nest == .begun && a.hosting.home.offers.isEmpty && VisitWords.key(a.hosting) == "nest.full"); #expect(!wait(air, 4) { b.hosting.nest != .begun })
+        #expect(wait(air, 3) { VisitWords.key(a.hosting) != "nest.full" }, "and then the names are there again")
+        a.hosting.pet.hasRoom = true; helps(a, air); #expect(a.hosting.nest == .ours && wait(air, 10) { b.hosting.nest == .theirs })
     }
 
-    /// A no is a no for this visit: nobody asks again, also when the friend would like to. But whoever touches the straw after all has said yes.
-    @Test func aNoIsntAskedAgain() throws {
-        let a = Player("alder", seed: 1), b = Player("birch", seed: 2), air = Air(a, b)
-        #expect(together(a, b, air)); try #require(wait(air) { a.hosting.nest == .begun && b.hosting.nest == .begun && a.hosting.doing == nil && b.hosting.doing == nil })
-        #expect(a.hosting.asks && VisitWord.all(a.hosting) == [.nest, .off] && VisitWords.key(a.hosting) == "nest.begun")
-        air.run(a.run(a.hosting.refuse(), air.now), of: a); func quiet() -> Bool { !a.hosting.asks && VisitWord.all(a.hosting) == [.goodbye] && !VisitWords.key(a.hosting).hasPrefix("nest") }; #expect(quiet())
-        says(yes: b, air); #expect(wait(air, 10) { a.hosting.nest == .theirs } && quiet()); #expect(b.hosting.waits || b.hosting.doing != nil); #expect(!wait(air, 90) { a.hosting.asks })
-        #expect(wait(air, 60) { a.hosting.nest == .theirs && a.hosting.doing == nil }); says(yes: a, air); #expect(wait(air, 10) { a.hosting.eggs.count + b.hosting.eggs.count > 0 })
+    /// Nobody is asked anything: no yes, no no, and nothing written. Whoever doesn't tap gets no egg, the visit goes on, and the nest stays open to both until the goodbye.
+    @Test func whoeverDoesntTapGetsNone() throws {
+        let a = Player("alder", seed: 1), b = Player("birch", seed: 2), air = Air(a, b); #expect(together(a, b, air)); var done = 0, was = false
+        for everything in [false, true] { #expect(VisitWord.all(a.hosting, everything: everything) == [.goodbye]) }
+        try #require(wait(air) { a.hosting.nest == .begun && b.hosting.nest == .begun })
+        func asksNothing(_ p: Player) -> Bool { VisitWords.standard.line(p.hosting, name: "Pip").says.isEmpty && VisitWord.all(p.hosting) == [.goodbye] }
+        #expect(!wait(air, 40) { !asksNothing(a) || !asksNothing(b) }); #expect(VisitWord.all(a.hosting, everything: true) == [.nest, .goodbye])
+        helps(b, air); #expect(wait(air, 10) { a.hosting.nest == .theirs } && b.hosting.nest == .ours && VisitWord.all(b.hosting, everything: true) == [.goodbye])
+        let straw = b.saved.offers; for _ in 0..<5 { helps(b, air) }; #expect(b.hosting.nest == .ours && b.saved.offers == straw && straw.count == 1, "more taps take nothing back, and tell nothing")
+        #expect(!wait(air, 240) { let does = a.hosting.doing != nil; if does, !was { done += 1 }; was = does; return !asksNothing(a) || !asksNothing(b) || a.hosting.nest != .theirs }); #expect(done >= 2, "they go on playing: \(done)")
+        air.run(a.run(a.hosting.goodbye(), air.now), of: a); #expect(wait(air, 5) { b.hosting.part == .over(.parted) })
+        for p in [a, b] { #expect(p.hosting.eggs.isEmpty && p.saved.offers.isEmpty && p.saved.reservations.isEmpty && !p.hosting.isOwed) }
     }
-    /// Both names, and while a question or a trouble stands there, none. Before somebody is here, and after, there is only ours.
+    /// The nest is there while the two run about, and can be helped with then.
+    @Test func inTheMiddleOfAGame() throws {
+        let a = Player("alder", seed: 1), b = Player("birch", seed: 2), air = Air(a, b); #expect(together(a, b, air))
+        try #require(wait(air) { a.hosting.nest == .begun && b.hosting.nest == .begun }); try #require(wait(air, 90) { a.hosting.doing != nil && b.hosting.doing != nil })
+        #expect(a.hosting.canHelp && b.hosting.canHelp); helps(a, air); helps(b, air); #expect(wait(air, 10) { a.hosting.eggs.count == 1 && b.hosting.eggs.count == 1 })
+    }
+    /// Both names, and while a trouble stands there, none. Before somebody is here, and after, there is only ours.
     @Test func whoStandsInTheSky() throws {
         let a = Player("alder", seed: 1), b = Player("birch", seed: 2), air = Air(a, b); #expect(VisitWords.names(a.hosting, name: "Pip") == "Pip" && VisitWords.names(a.hosting, name: nil) == "")
         #expect(together(a, b, air)); let both = VisitWords.names(a.hosting, name: "Pip"), guest = a.hosting.guest?.name; #expect(both == (guest.map { "Pip, " + $0 } ?? "Pip")); #expect(VisitWords.standard.line(a.hosting, name: "Pip").says.isEmpty)
         air.run(a.run(a.hosting.goodbye(), air.now), of: a); #expect(VisitWords.names(a.hosting, name: "Pip") == "Pip")
     }
 
-    /// Brother and sister can play, and nobody hears why there is no egg.
+    /// Brother and sister can play, and never build a nest: nothing would come of it. So nobody has to hear that either.
     @Test func ofTheseTwoNothingComes() throws {
         func kin(_ world: String) -> Lineage { Lineage(key: "\(world)/1/5", parents: ("rowan/1/1", "rowan/1/2"), geneticOrigin: "\(world)/origin") }
-        let a = Player("alder", seed: 1, lineage: kin("alder")), b = Player("birch", seed: 2, lineage: kin("birch")), air = Air(a, b)
-        #expect(together(a, b, air))
-        try #require(wait(air) { a.hosting.nest == .begun && b.hosting.nest == .begun })
-        says(yes: a, air)
-        try #require(wait(air, 10) { b.hosting.nest == .theirs })
-        says(yes: b, air)
-        #expect(wait(air, 3) { VisitWords.key(b.hosting) == "nothing" && b.hosting.nest == .none })
-        #expect(wait(air, 120) { b.hosting.doing != nil } && a.hosting.eggs.isEmpty && b.hosting.eggs.isEmpty)
+        let a = Player("alder", seed: 1, lineage: kin("alder")), b = Player("birch", seed: 2, lineage: kin("birch")), air = Air(a, b); var played = false
+        #expect(together(a, b, air)); #expect(!wait(air, 600) { played = played || a.hosting.doing != nil; return a.hosting.nest != .none || b.hosting.nest != .none }); #expect(played)
+        helps(a, air); #expect(a.hosting.home.offers.isEmpty)
     }
 
     /// Both would like to romp, and ask in the same moment. Nobody has said no to anybody.
@@ -201,7 +198,7 @@ private func says(yes p: Player, _ air: Air) { air.run(p.run(p.hosting.consent()
         #expect(together(a, b, air))
         try #require(wait(air) { a.hosting.nest == .begun && b.hosting.nest == .begun })
         a.isDiskFull = true
-        says(yes: a, air)
+        helps(a, air)
         #expect(wait(air, 10) { b.hosting.part == .over(.parted) } && b.hosting.home.offers.isEmpty && a.saved.offers.isEmpty)
     }
 
@@ -223,7 +220,7 @@ private func says(yes p: Player, _ air: Air) { air.run(p.run(p.hosting.consent()
         #expect(unseen.isSubset(of: ["back", "coming", "declines.ours", "declines.theirs", "family", "here.a", "here.b", "here.c", "how", "other", "somebody", "unsaved", "won.ours", "won.theirs"]), Comment(rawValue: unseen.sorted().joined(separator: " ")))
         for (key, lines) in words.all where key != "how" { for line in lines { #expect(!line.contains(where: \.isNumber) && line.split(separator: " ").count <= 19 && !line.contains(where: { "'!".contains($0) }), "\(line)") }; #expect(key == "family" || key.hasPrefix("word.") || lines[0].split(separator: " ").count <= 9, "\(lines[0])"); #expect(!lines.last!.isEmpty, "\(key)") }
         // What one sees isn't written, and that is most of it.
-        #expect(words.all.filter { $0.value[0].isEmpty }.count == 18)
+        #expect(words.all.filter { $0.value[0].isEmpty }.count == 21)
         for word in VisitWord.allCases { #expect(!word.says.isEmpty && word.aloud != word.says) }
         #expect(words.line("arrives", name: nil, guest: "{name}{guest}" + String(repeating: "x", count: 60)).aloud == "nameguestxxxxxxxx\u{2026} has come.")
     }

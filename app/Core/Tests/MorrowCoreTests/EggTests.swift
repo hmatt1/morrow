@@ -104,7 +104,7 @@ import MorrowStandIn
         let n = Int(rate / 100); var a = Soundscape(rate: rate), b = a, l = [Float](repeating: 0, count: n), r = l, x = l, y = l; a.hearing.place = Soundscape.place(id); b.hearing = a.hearing
         func rms(_ loops: Int) -> (Double, Float) { var s = 0.0, most: Float = 0; for _ in 0..<loops { a.render(&l, &r, n); b.render(&x, &y, n); for i in 0..<n { let d = Double(l[i] - x[i]); s += d * d; most = max(most, abs(l[i]), abs(r[i])); #expect(l[i].isFinite && r[i].isFinite) } }; return ((s / Double(loops * n)).squareRoot(), most) }
         #expect(rms(150).0 == 0); var loud: [EggNote.Kind: Double] = [:]
-        for k in [EggNote.Kind.tap, .crack, .knock, .stir, .breaks] { a.hearing.egg.add(EggNote(kind: k, loud: 1, high: 1, felt: true)); let (v, most) = rms(40); loud[k] = v; #expect(v > 0.0008 && most < 0.6, "\(k) \(v) \(most)"); #expect(rms(20).0 == 0, "\(k) doesn't end") }; #expect(loud[.breaks]! > loud[.crack]! * 1.5 && loud[.tap]! > loud[.stir]! * 0.8, "\(loud)")
+        for k in [EggNote.Kind.tap, .crack, .knock, .stir, .breaks, .straw] { a.hearing.egg.add(EggNote(kind: k, loud: 1, high: 1, felt: true)); let (v, most) = rms(40); loud[k] = v; #expect(v > 0.0008 && most < 0.6, "\(k) \(v) \(most)"); #expect(rms(20).0 == 0, "\(k) doesn't end") }; #expect(loud[.breaks]! > loud[.crack]! * 1.5 && loud[.tap]! > loud[.stir]! * 0.8, "\(loud)")
         a.hearing.egg.rolls = 1; let (v, most) = rms(50); #expect(v > 0.001 && most < 0.6, "\(v)"); a.hearing.egg.rolls = 0; _ = rms(60); #expect(rms(10).0 == 0); for _ in 0..<30 { a.hearing.egg.add(EggNote(kind: .knock, loud: 1, high: 1.2, felt: true)) }; #expect(rms(30).1 < 0.95)
     }
 }

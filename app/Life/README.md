@@ -46,7 +46,7 @@ code is what Python names as well: the systems, the components, and the kinds of
 | `984224a` on `main` and `simulation` | Entry 4: an egg in the grass, and another after a goodbye; the newborns of all lines | was the same, and has given way to `13fc4c8` |
 | `13fc4c8` on `game` | Entries 9 and 10: customs, tastes and the diary's marks; things moved by hand, and a blanket that comes off | **the same:** every life in `Tests/LivingTests/Golden`, and the seven golden lives of that commit that need no friend |
 | the same commit | Entry 5: an egg from a friend | **the same:** `egg-from-a-friend`, also as a golden life of that commit |
-| after `f306c62` on `game` | Entries 12 and 13: the blanket is fetched, who is who in the diary; an egg is opened by tapping it. Nothing of life itself had to change here, only the diary | **the same:** all 58 lives, recorded anew |
+| after `f306c62` on `game` | Entries 12 to 14: the blanket is fetched, who is who in the diary; an egg is opened by tapping it; a friend's egg has lain somewhere, too. But for the last one, nothing of life itself had to change here, only the diary | **the same:** all 58 lives, recorded anew |
 | the same commit | Entries 6 to 8: visits, bonds between two homes | not yet: its golden lives `a-friend-comes` and `partners-elsewhere` ask for what isn't built here |
 
 To take a change over: read what changed in `simulation/`, and do the same in the file beside it in the table above. Then

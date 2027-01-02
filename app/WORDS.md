@@ -112,13 +112,12 @@ The explanations ("It has had nothing to eat for too long. Broth goes down, even
 | `declines.theirs` | {guest} would rather not. | Turns its head away | nothing |
 | `won.ours` | {name} was there first. / Wherever that was. | The winner leaps about, the other is out of breath | nothing |
 | `won.theirs` | {guest} was there first. / Wherever that was. | The winner leaps about, the other is out of breath | nothing |
-| `nest.begun` | {name} scrapes some straw together. / There would be room for an egg in it. | Ours scrapes straw together, and looks at us | **Would you like an egg?** |
-| `nest.theirs` | Your friend has touched the nest. / The other half is for you. | Half a nest lies there already | **Your friend would like an egg. You, too?** |
-| `nest.ours` | Half a nest. / It waits for your friend. | Half a nest, on our side | **Waiting for your friend** |
-| `nest.full` | There is no room for another at home yet. / The straw can wait. | The straw stays a heap | **No room for another yet** |
+| `nest.begun` | {name} scrapes some straw together. / There would be room for an egg in it. | Both scrape straw together. If nobody taps it, a paper hand comes once and shows that | nothing |
+| `nest.theirs` | Your friend has touched the nest. / The other half is for you. | The right half of the nest stands there, and the left side is open | nothing |
+| `nest.ours` | Half a nest. / It waits for your friend. | Our straw is in it, on the left, and the right side is open | nothing |
+| `nest.full` | There is no room for another at home yet. / The straw can wait. | The straw rustles, and no more of it comes. This is only said to whoever taps, and for five seconds | **No room for another yet** |
 | `nest.agreed` | Both of you have said yes. / Your friend’s phone still has to tell yours. | The nest is whole | nothing |
 | `nest.egg` | There is an egg in it. / And one in your friend’s grass: a brother or a sister. | An egg lies in it, in the colors of both | nothing |
-| `nothing` | No egg will come of these two. / They don’t seem to mind. | They walk away from the straw | **No egg from these two** |
 | `away` | {guest} makes itself tall and looks out over the land. / Your friend’s phone is gone for the moment. | The guest looks out over the land, and does nothing else | **Your friend’s phone is gone** |
 | `back` | {guest} has somebody again. | It shakes itself, and goes on | nothing |
 | `over.parted` | {guest} goes home the way it came. / {name} watches until there is only grass. | It walks off and looks round once, ours looks after it | nothing |
@@ -129,7 +128,7 @@ The explanations ("It has had nothing to eat for too long. Broth goes down, even
 | `over.oursIsOlder` | Your friend has a newer game than you. / This phone needs it, too. | – | **You need the newest version** |
 | `over.disturbed` | Something came between them. / One can call again. | – | **That didn’t work. Call again** |
 
-- "Would you like an egg?" comes with **Yes** and **No**. Touching the nest is the same as Yes. After No it isn't asked again on this visit.
+- **Nobody is asked whether they would like an egg.** When the two could have one they begin to build, and whoever taps the nest helps: straw falls on their side of it. When both players have, an egg comes up out of the straw. Whoever doesn’t tap gets none, and the visit goes on. Brother and sister never begin to build. Whoever has turned on a button for everything has **Help** there.
 - For the signs to say it by themselves, two things are needed: whoever touches them pushes them **half into the ground**, and the friend's touch does the same from behind. Both: they sink, and the grass parts.
 - What the phone asks by itself (`NSLocalNetworkUsageDescription`): **So that your friend's beast can come over from their phone. Nothing goes anywhere else.**
 
@@ -200,13 +199,12 @@ Tests that hold the old texts: `BeginningTests` (`found`, `next`), `GameTests` (
  "declines.theirs": ["", "{guest} doesn’t want to."],
  "won.ours": ["", "{name} has won."],
  "won.theirs": ["", "{guest} has won."],
- "nest.begun": ["Would you like an egg?", "{name} builds a nest. Would you both like an egg?"],
- "nest.theirs": ["Your friend would like an egg. You, too?", "Your friend would like an egg. You, too?"],
- "nest.ours": ["Waiting for your friend", "You have said yes. Now your friend has to."],
+ "nest.begun": ["", "{name} and {guest} build a nest. Tap it to help, and there can be an egg."],
+ "nest.theirs": ["", "Your friend has helped with the nest. Tap it to help, too, and there will be an egg."],
+ "nest.ours": ["", "Your straw is in the nest. Your friend’s side is still open."],
  "nest.full": ["No room for another yet", "There is no room for another beast at home yet."],
- "nest.agreed": ["", "You have both said yes. Wait a moment."],
+ "nest.agreed": ["", "The nest is whole. Wait a moment."],
  "nest.egg": ["", "There is an egg in the nest. Your friend has one, too."],
- "nothing": ["No egg from these two", "These two can’t have an egg."],
  "away": ["Your friend’s phone is gone", "Your friend’s phone is gone for the moment. {guest} waits."],
  "back": ["", "Your friend’s phone is back."],
  "over.parted": ["", "{guest} goes home."],
@@ -221,8 +219,7 @@ Tests that hold the old texts: `BeginningTests` (`found`, `next`), `GameTests` (
  "word.stop": ["Stop", "Stop calling for a friend"],
  "word.settings": ["Settings", "Open this phone’s settings for the game"],
  "word.goodbye": ["Goodbye", "Say goodbye, and the guest goes home"],
- "word.nest": ["Yes", "Yes, they may have an egg"],
- "word.off": ["No", "Take your yes back"],
+ "word.nest": ["Help", "Help to build the nest"],
  "somebody": ["Somebody"]
 }
 ```

@@ -222,7 +222,7 @@ struct Receiving {
     // ---- Whoever lives there ----
 
     /// Whoever has nobody finds an egg, in a country that is drawn (section 11, An egg in the grass). It had lain there already for as long as its
-    /// species says.
+    /// species says (section 7, Eggs).
     private func found(_ species: Def) {
         if world.living.contains(where: { $0.isPet != false }) || rules.eggsLieIn.isEmpty { return }
         let kind = rules.home(rules.eggsLieIn[whole(world.chance(.receiving, second, nobody, "country") * Double(rules.eggsLieIn.count))])

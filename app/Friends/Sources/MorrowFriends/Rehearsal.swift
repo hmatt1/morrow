@@ -2,15 +2,13 @@
 // that the two tell each other goes through the same letters as between two phones.
 
 public enum Rehearsal: String, Sendable, CaseIterable {
-    case calling, long, forbidden, signs, many, theirs, ours, coming, here, romp, chase, race, tumble, won, nest, asked, half, full, agreed, egg, nothing, away
+    case calling, long, forbidden, signs, many, theirs, ours, coming, here, romp, chase, race, tumble, won, nest, asked, half, full, agreed, egg, away
     case parted, lost, owed, nobody, older, newer, disturbed
 
     /// Ours at that moment. Nil if it never came to it, which would be a mistake. mind: of ours (0) and of the friend's (1), and both have to be eager.
     public func play(_ pet: Hosting.Pet, with friend: Hosting.Pet, mind: (Int) -> any Mind) -> Hosting? {
-        /// Both pets are of the same two parents, when nothing is to come of them.
         func home(_ world: String, _ pet: Hosting.Pet) -> Home {
-            let kin = self == .nothing ? Lineage(key: pet.parent.key, parents: ("rowan/1/1", "rowan/1/2"), geneticOrigin: "\(world)/origin") : Lineage(key: pet.parent.key, foundedIn: world)
-            var home = Home(worldKey: world, secret: Sha256.digest(Array(world.utf8)), run: "\(world)-rehearses", lineages: [kin]); home.ours = [pet.parent.key]; return home
+            var home = Home(worldKey: world, secret: Sha256.digest(Array(world.utf8)), run: "\(world)-rehearses", lineages: [Lineage(key: pet.parent.key, foundedIn: world)]); home.ours = [pet.parent.key]; return home
         }
         var us = Hosting(home("ours", pet), pet: pet, mind: mind(0), clock: 1_000_000), them = Hosting(home("theirs", friend), pet: friend, mind: mind(1), clock: 2_000_000)
         var toThem: [Message] = [], toUs: [Message] = [], now = 0.0, isDeaf = false
@@ -61,12 +59,13 @@ public enum Rehearsal: String, Sendable, CaseIterable {
         case .lost: return ends(.lost)
         case .disturbed: return ends(.disturbed)
         case .nest: return nest() ? us : nil
-        case .full: guard until({ us.nest == .begun && us.moment == nil && us.doing == nil }) else { return nil }; _ = us.consent(); return us
-        case .half: guard nest() else { return nil }; _ = us.consent(); return us
-        case .asked: guard nest() else { return nil }; toUs += said(them.consent()); tell(); return us
+        case .full: guard until({ us.nest == .begun && us.moment == nil && us.doing == nil }) else { return nil }; _ = us.help(); return us
+        // Ours has helped, and the friend's side is open; and the other way round.
+        case .half: guard nest() else { return nil }; _ = us.help(); return us
+        case .asked: guard nest() else { return nil }; toUs += said(them.help()); tell(); return us
         default:
             guard nest() else { return nil }
-            toUs += said(them.consent()); tell(); toThem += said(us.consent()); isDeaf = self == .agreed || self == .owed; tell()
+            toUs += said(them.help()); tell(); toThem += said(us.help()); isDeaf = self == .agreed || self == .owed; tell()
             return self == .owed ? ends(.lost) : us
         }
     }

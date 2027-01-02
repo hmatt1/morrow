@@ -272,13 +272,17 @@ class Receiving(Visiting):
         key = self.key(creature)
         self.h.write("CreatureKind", creature, kind)
         self.h.write("Whereabouts", creature, {"inPlace": place})
-        self.h.write("Beginning", creature, self.second - seconds_in(self.book[kind]["foundAtDay"]))
+        self.h.write("Beginning", creature, self.began(kind))
         self.h.write("Identity", creature, key)
         self.h.write(
             "Lineage", creature, {"descent": {"foundedIn": self.t["Origin"][WORLD]["worldKey"]}, "geneticOrigin": key, "disputed": None}
         )
         self.h.write("Pethood", creature, True)
         return creature
+
+    def began(self, kind: str) -> int:
+        """When an egg of that kind began that gets here now: it has lain somewhere for a while (section 7, Eggs)."""
+        return self.second - seconds_in(self.book[kind]["foundAtDay"])
 
     def lets_in(self, home: int) -> bool:
         """Whether a home's policy passes, with everybody where they have just been put."""

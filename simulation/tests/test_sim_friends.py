@@ -335,9 +335,13 @@ def test_it_is_an_egg_that_waits_opens_for_whoever_taps_it_and_grows_from_both()
     for pet in ("life:Pall", "life:Linnet"):  # so that nobody but us sits with it
         ask(life, {"movesCreature": telling.ids[pet], "location": {"inPlace": telling.ids["life:Room"]}})
     began = t["Beginning"][egg]
-    assert began == life.now - 2, "a child's egg hasn't lain anywhere before"
-    life.advance(began + 20 * HOUR)
-    life.advance(began + 40 * HOUR)
+    arrived = life.now - 2
+    assert began == arrived - 2 * DAY, "it has lain somewhere already, like one in the grass"
+    early = {q["@name"] for q in rules_of().book.all("GrowthChannelDefinition") if q["developsDuring"] == "Window_InTheEgg"}
+    settled = {key[3] for key in t["CommittedBody"][egg]["committedMeasures"]}
+    assert "Channel_Hue" in settled and settled <= early, "its colors are its own as it comes out, and need no time any more"
+    life.advance(arrived + 20 * HOUR)
+    life.advance(arrived + 40 * HOUR)
     assert t["Hatching"][egg]["hatchedSecond"] is None
     ask(life, {"comes": owner, "location": {"inPlace": telling.ids["life:Glade"]}})
     ask(life, {"action": "Action_TapEgg", "participants": {"doer": owner, "other": egg}, "howWell": 1})

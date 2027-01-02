@@ -177,7 +177,7 @@ jobs:
           once newborn -as hatched; once company -as company; once old -as old; once evening -hour 0.5 -as evening; once gone -as gone; once early -hour 0.5 -as early
           # A friend's visit, at each of its moments (app/Friends/Sources/MorrowFriends/Rehearsal.swift), without a friend
           once page-family-end -as family -page family -deep 1400
-          for v in calling long forbidden signs many theirs ours here romp chase race tumble won nest asked half full agreed egg nothing away lost owed nobody older newer disturbed; do WAIT=7 once "visit-$v" -visit "$v"; done
+          for v in calling long forbidden signs many theirs ours here romp chase race tumble won nest asked half full agreed egg away lost owed nobody older newer disturbed; do WAIT=7 once "visit-$v" -visit "$v"; done
           show visit-coming -visit coming; show visit-parted -visit parted
           once visit-dusk -hour 0.5 -visit egg; once visit-night -hour 1 -visit signs; WAIT=7 once visit-words -words -visit nest
           # As somebody sees it who needs large letters and strong contrast

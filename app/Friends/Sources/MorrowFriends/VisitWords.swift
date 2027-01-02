@@ -26,6 +26,7 @@ public struct VisitWords: Sendable {
 
     /// What there is to be said about it now.
     public static func key(_ h: Hosting) -> String {
+        if h.moment?.what == .noRoom { return "nest.full" }
         switch h.part {
         case .calling: return h.isNotAllowed ? "calling.forbidden" : h.isLongGone ? "calling.long" : "calling"
         case .signs: return h.found.contains { $0.isTouched } ? "signs.ours" : h.found.contains { $0.hasTouched } ? "signs.theirs" : h.found.count > 1 ? "signs.many" : "signs"
@@ -48,24 +49,22 @@ public struct VisitWords: Sendable {
         case .isBack: return "back"
         case .declines(let isOurs): return isOurs ? "declines.ours" : "declines.theirs"
         case .won(let isOurs): return isOurs ? "won.ours" : "won.theirs"
-        case .nothingComesOfIt: return "nothing"
-        case nil: break
+        case .noRoom, nil: break
         }
-        // After a no there is only straw.
-        if h.nest == .none || h.isRefused && [.begun, .theirs].contains(h.nest) { return ["here.a", "here.b", "here.c"][(h.visitKey.flatMap { h.home.visit($0) }?.events.count ?? 0) % 3] }
-        return h.nest == .full && h.asks ? "nest.begun" : "nest." + h.nest.rawValue
+        if h.nest == .none { return ["here.a", "here.b", "here.c"][(h.visitKey.flatMap { h.home.visit($0) }?.events.count ?? 0) % 3] }
+        return "nest." + h.nest.rawValue
     }
     public func line(_ h: Hosting, name: String?) -> Line { line(Self.key(h), name: name, guest: h.guest?.name) }
 }
 
-/// A button at the lower edge that belongs to the visit. Yes can be said with a finger on the nest as well.
+/// A button at the lower edge that belongs to the visit. That one can help with the nest is only there for whoever wants a button for everything: the nest itself can be tapped.
 public enum VisitWord: String, Sendable, CaseIterable {
-    case nest, off, settings, stop, goodbye
-    public static func all(_ h: Hosting) -> [VisitWord] {
+    case nest, settings, stop, goodbye
+    public static func all(_ h: Hosting, everything: Bool = false) -> [VisitWord] {
         switch h.part {
         case .calling: h.isNotAllowed ? [.settings, .stop] : [.stop]
         case .signs, .coming: [.stop]
-        case .here: h.asks ? [.nest, .off] : h.waits ? [.off, .goodbye] : [.goodbye]
+        case .here: everything && h.canHelp ? [.nest, .goodbye] : [.goodbye]
         case .over: []
         }
     }

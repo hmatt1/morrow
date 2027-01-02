@@ -86,7 +86,7 @@ life:beganSecond a owl:DatatypeProperty ;
     rdfs:domain life:Beginning ;
     rdfs:range xsd:integer ;
     life:unit life:Offset ; life:moreMeans "it is younger" ;
-    rdfs:comment "When it began. For a child that is the moment its egg was here, not when it was agreed on, so nothing of its life is missed. A founder's egg had lain there for its species' foundAtDay when it was found, so its beginning can be before the world's." .
+    rdfs:comment "When it began. Its egg had lain somewhere for its species' foundAtDay when it got here, a founder's as much as a child's, so that can be before the world's beginning, and before its homes agreed on it." .
 
 life:Hatching a owl:Class ;
     rdfs:subClassOf life:Component ;

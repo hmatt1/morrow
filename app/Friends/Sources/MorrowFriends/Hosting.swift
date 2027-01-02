@@ -35,17 +35,19 @@ public struct Hosting: Sendable {
         case here
         case over(Meeting.End)
     }
-    /// What lies between the two. Ours and theirs: whose player has laid a finger on it.
+    /// What lies between the two. Nobody is asked anything: the two build, and whoever taps the nest helps. Ours and theirs: whose player has, and the other side is still open. No
+    /// tap until the goodbye is a no.
     public enum Nest: String, Sendable, CaseIterable {
         case none, begun, theirs, ours
-        /// Our player would like to, and there is no room at home.
-        case full
-        /// Both have said yes, and our phone hasn't heard yet that the other knows.
+        /// Both have helped, and our phone hasn't heard yet that the other knows.
         case agreed
         case egg
     }
     /// Something that is worth a word for a moment.
-    public enum Glimpse: Sendable, Equatable { case arrives, isBack, declines(isOurs: Bool), won(isOurs: Bool), nothingComesOfIt }
+    public enum Glimpse: Sendable, Equatable { case arrives, isBack, declines(isOurs: Bool), won(isOurs: Bool)
+        /// Our player has tapped the nest, and there is no room for another at home.
+        case noRoom
+    }
 
     public private(set) var home: Home, part = Part.calling
     public var mind: any Mind, pet: Pet
@@ -66,8 +68,8 @@ public struct Hosting: Sendable {
     public var ours: (levels: [SeenLevel], signs: [String]) = ([], [])
 
     private let book: Book
-    private var doings: Doings?, arrival: Arrival?, time = 0.0, since = 0.0, began: Moment = 0, until = 0, rests = 0.0, told = 0.0
-    private var hasBall = false, wantsBall = false, isFull = false, isOff = false, lay = (nest: Nest.none, since: 0.0), wasAgreed = false
+    private var doings: Doings?, arrival: Arrival?, time = 0.0, since = 0.0, began: Moment = 0, until = 0, told = 0.0
+    private var hasBall = false, wantsBall = false, couldHaveYoung = false, lay = (nest: Nest.none, since: 0.0), wasAgreed = false
 
     /// At the first call for a friend. A `home` has gone on since the app began (`goOn`).
     public init(_ home: Home, pet: Pet, mind: any Mind, clock: Moment, book: Book = .standard) { self.home = home; self.pet = pet; self.clock = clock; self.mind = mind; self.book = book }
@@ -83,18 +85,14 @@ public struct Hosting: Sendable {
         case .approved: return .agreed
         case .offered: return .ours
         case .open:
-            guard !isOff, time >= rests, canPair, mind.wouldHaveYoung else { return .none }
-            return isFull && !pet.hasRoom ? .full : home.theirOffer(in: visitKey) == nil ? .begun : .theirs
+            guard couldHaveYoung, mind.wouldHaveYoung else { return .none }
+            return home.theirOffer(in: visitKey) == nil ? .begun : .theirs
         }
     }
-    private var canPair: Bool { visitKey.flatMap { home.visit($0) }.map { $0.canPair && $0.theirWorldKey != home.worldKey } ?? false }
-    /// Both had said yes as the phones lost each other, and ours doesn't know yet whether the other has heard. The egg comes when the two meet again.
+    /// Both had helped as the phones lost each other, and ours doesn't know yet whether the other has heard. The egg comes when the two meet again.
     public var isOwed: Bool { if case .over = part { wasAgreed } else { false } }
-    /// Our player has said no to an egg. On this visit nobody asks again, but a finger on the straw is still a yes.
-    public private(set) var isRefused = false
-    /// There is something to decide now: whether there is to be an egg. And ours has said yes, and it is the friend's turn.
-    public var asks: Bool { doing == nil && !isAway && (!isRefused && [.begun, .theirs].contains(nest) || nest == .full && pet.hasRoom) }
-    public var waits: Bool { doing == nil && !isAway && nest == .ours }
+    /// Our side of the nest is still open, so our player can help. Also while the two are at something else.
+    public var canHelp: Bool { !isAway && [.begun, .theirs].contains(nest) }
     /// Which of the two we are: whoever shows them has to know who began.
     public var side: Side? { doings?.side }
 
@@ -105,23 +103,13 @@ public struct Hosting: Sendable {
     public mutating func touch(_ line: Meeting.Line) -> [Ask] { found.first { $0.id == line && !$0.isTouched }.map { [.touch($0)] } ?? [] }
     /// Something for both: the ball.
     public mutating func play(_ action: String) -> [Ask] { guard part == .here, !isAway, doings?.now == .nothing, mind.joins(action) else { return [] }; return wish(action) }
-    /// The finger on the nest.
-    public mutating func consent() -> [Ask] {
-        guard let visitKey, [.begun, .theirs, .full].contains(nest) else { return [] }
-        guard pet.hasRoom else { isFull = true; return [] }
-        isFull = false; isRefused = false
+    /// The nest has been tapped. That is the yes to an egg, and it can't be taken back. Whoever goes on tapping only lays more straw.
+    public mutating func help() -> [Ask] {
+        guard let visitKey, canHelp else { return [] }
+        guard pet.hasRoom else { say(.noRoom); return [] }
         let pet = pet, now = clock, book = book, key = Hosting.chance()
         return change { $0.consent(in: visitKey, offerPart: key, parent: pet.parent, hasRoom: true, at: now, by: book) }
     }
-    /// And off it again. Only as long as the friend hasn't said yes, too.
-    public mutating func withdraw() -> [Ask] {
-        guard nest == .ours, let visitKey, let ours = home.ourOffer(in: visitKey) else { return [] }
-        let now = clock
-        rests = time + 6
-        return change { $0.withdraw(ours.offerKey, at: now); return [] }
-    }
-    /// No, or a yes taken back. That isn't asked again.
-    public mutating func refuse() -> [Ask] { isRefused = true; isFull = false; return withdraw() }
     /// Goodbye, or nobody is called for any more.
     public mutating func goodbye() -> [Ask] { if case .over = part { return [] }; return [.part] }
     public mutating func rest() -> [Ask] { if case .over = part { return [] }; return [.rest] }
@@ -138,9 +126,9 @@ public struct Hosting: Sendable {
         guard part == .here, !isAway else { return out }
         if time - told >= 1 { told = time; out.append(.say([.shows(seenLevels: ours.levels, signs: ours.signs, doing: doing?.begun.wish.action)])) }
         if let doing, case .doing(_, nil, _) = doings!.now, time - doing.since >= Double(until) { out += isOver(.completed) }
-        // With a nest between them, the two stay by it for a while, and longest until both players have made up their minds.
+        // With a nest between them, the two build at it for a while, and then they go on with the visit. It stays there, and can be helped with all the time.
         if nest != lay.nest { lay = (nest, time); if nest == .egg { moment = nil } }
-        if doings!.now == .nothing, time > quiet, time - lay.since > (lay.nest == .none || isRefused && lay.nest != .egg ? 0 : lay.nest == .egg ? 16 : 45) { quiet = time + 4; if let action = mind.wants() { out += wish(action) } }
+        if doings!.now == .nothing, time > quiet, time - lay.since > (lay.nest == .none ? 0 : lay.nest == .egg ? 16 : 30) { quiet = time + 4; if let action = mind.wants() { out += wish(action) } }
         return out
     }
     /// The two look at each other before they begin something, and get their breath back after it.
@@ -159,7 +147,8 @@ public struct Hosting: Sendable {
             guard visitKey == nil, let arrival, let meet = try? Meet(ours: arrival, theirs: theirs, ourRun: home.run) else { return [.part] }
             doings = Doings(meet, by: book); visitKey = meet.visitKey; guest = meet.introduces; began = clock; part = .here; quiet = time + 9; say(.arrives)
             let now = clock, book = book
-            return change { $0.begin(meet, at: now, by: book) }
+            let asks = change { $0.begin(meet, at: now, by: book) }
+            couldHaveYoung = home.couldHaveYoung(in: meet.visitKey, by: book); return asks
         case .told(.said(.event)), .told(.said(.thing)), .told(.wish), .told(.answer), .told(.begins), .told(.over), .told(.brings):
             guard case .told(let message) = news, doings != nil else { return [] }
             return take(doings!.hear(message, secondsIn: clock - began))
@@ -183,9 +172,9 @@ public struct Hosting: Sendable {
     private static func chance() -> String { (0..<16).map { _ in UInt8.random(in: 0...255) }.hex }
 
     private mutating func change(_ what: (inout Home) -> [Said]) -> [Ask] {
-        let was = visitKey.map { home.state(of: $0) }, before = home, answers = what(&home)
-        // Both had said yes, and nothing can come of these two: they are family, or can't read each other's genes.
-        if let visitKey, was == .open || was == .offered, let ours = before.ourOffer(in: visitKey)?.offerKey ?? home.settled.last?.offerKey, home.became(ours, .ended), !before.became(ours, .ended), home.visit(visitKey)?.isUnderWay == true { isOff = true; say(.nothingComesOfIt) }
+        let before = home, answers = what(&home)
+        // Both have helped, and it came to nothing, because one can't read what the other carries: then they don't build on.
+        if let visitKey, let ours = before.ourOffer(in: visitKey)?.offerKey ?? home.settled.last?.offerKey, home.became(ours, .ended), !before.became(ours, .ended), home.visit(visitKey)?.isUnderWay == true { couldHaveYoung = false }
         if home == before, answers.isEmpty { return [] }
         return [.save] + (answers.isEmpty ? [] : [.say(answers.map { .said($0) })]) + claim()
     }

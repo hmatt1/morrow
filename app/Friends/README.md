@@ -1,7 +1,7 @@
 # Friends
 
 Two people in one room hold their iPhones side by side. The friend's creature walks into your world, and yours into theirs. They play, may come to
-like each other, and if both players say yes there is an egg in each home. No account, no server, no internet: nothing leaves the two phones.
+like each other, and if both players help with the nest there is an egg in each home. No account, no server, no internet: nothing leaves the two phones.
 
 | Part | What it is | Runs on |
 | --- | --- | --- |
@@ -25,9 +25,9 @@ Nobody sees a list of devices, a code to type or a dialog of ours. Everything ha
 | 4 | Footprints come in from the edge, up to the signs. They are the friend's hand, if that was quicker | "Somebody has touched these three. Was it your friend? Then touch them, too." | Nothing |
 | 5 | **The friend's creature walks in**, looks round and sniffs. Yours goes to meet it, or hides first | Its name, once | Watch. Everything else works as always |
 | 6 | They romp, chase a ball, race. Each does what it likes, and can say no | | Throw the ball, cheer, or just look |
-| 7 | When the two have come to like each other, one of them begins to scrape together a nest | "There would be room for an egg in it." | Lay a finger on the nest, or don't |
-| 8 | The nest waits, half done, until the friend's finger is there, too. Then it is whole on both screens | "The other half is for you." / "Half a nest. It waits for your friend." | |
-| 9 | An egg lies in it. There is one in the other home as well: a brother or a sister | | |
+| 7 | When the two have come to like each other, and could have an egg, they begin to scrape together a nest. Nobody is asked anything | (only VoiceOver) "Tap it to help, and there can be an egg." | Tap the nest, or don't. After ten seconds a paper hand shows once that one can |
+| 8 | Whoever taps it has helped: straw falls in, and their side of it is built. The friend's is open until they tap it, too. Meanwhile the two go on playing | (only VoiceOver) "Your friend's side is still open." | |
+| 9 | The nest closes, and an egg comes up out of the straw. There is one in the other home as well: a brother or a sister | | |
 | 10 | The friend's creature goes home the way it came, and looks back once. Yours looks after it | | **Goodbye**, or just put the phone away |
 
 **Somebody else is near, too?** Then there are several rows of signs. Each pair of phones has its own, so the right ones are those on the friend's phone.
@@ -51,11 +51,12 @@ Our line for it: "Your friend sits beside you, and their beast would like to com
 | 5 to 9, a call, the home button, a pocket | `away`. The visit goes on for two minutes as if nothing had been. Then `back`, and everything that was said meanwhile gets there | The guest sits down and looks out over the land. It gets up again when they are back |
 | 5 to 9, for longer, or the app ended | `over(.lost)`. That visit is over for good. Another one begins with new signs | The guest goes home |
 | 6, in the middle of a game | It didn't happen, unless both had agreed on it already. At worst one of the two remembers one romp more | They stop |
-| 8, only one has said yes | That yes ends with the visit. Nobody has an egg, and no place stays taken | The nest is gone. Next time they can try again |
-| 8, just as both say yes | Once one home has written down that both agreed, neither loses its egg. Whoever hasn't heard yet hears it the next time the two meet, also months later, and on another phone with the old save | "The egg is still on its way. Meet once more." The nest stays as long as that stands there |
-| 8, and it takes too long | The player can give up their own yes: the finger off the nest (`withdraw`). Only a yes that isn't final can be taken back | The nest falls apart |
-| 8, and there is no room at home | Nothing is told to the friend, and their yes goes on waiting. With room again one can still say yes in the same visit | "There is no room for another at home yet." |
+| 8, only one has tapped it | That ends with the visit: no tap by the goodbye is the no. Nobody has an egg, and no place stays taken | The nest is gone. Next time they can try again |
+| 8, just as both have tapped | Once one home has written down that both agreed, neither loses its egg. Whoever hasn't heard yet hears it the next time the two meet, also months later, and on another phone with the old save | "The egg is still on its way. Meet once more." The nest stays as long as that stands there |
+| 8, and somebody goes on tapping | Each time a little more straw lies on their side. Nothing is taken back by that, and nothing is told to the friend | It rustles, and a few more straws stick out |
+| 8, and there is no room at home | Nothing is told to the friend, and their straw goes on waiting. With room again one can still help in the same visit | "No room for another yet", for five seconds |
 | 9, and the home has filled up meanwhile | Only after going on from an old save. The egg waits, as long as it takes | "There is an egg for you, as soon as there is room." |
+| 7, and the two are brother and sister | Both phones know that from the first moment (`couldHaveYoung`) | They play, and never begin to build |
 | anywhere, somebody plays tricks | `over(.disturbed)` | "Something came between them. One can call again." |
 
 What is really said is in `Sources/MorrowFriends/Resources/visit.json`; the sentences in these tables say what it is about. `Rehearsal` can play a visit up to each of these
@@ -120,9 +121,9 @@ What life and the player do with it:
 | Our pet wants something with its guest | `doings.wish("Action_Romp")`. With a toy: first `doings.bring("ThingKind_Ball")`, then `withThing:` its number |
 | It is over for our pet | `doings.over(Over(.completed, lastedSeconds:, howWell:, didWell:, bondTurns:))`. `didWell` only for a contest, `bondTurns` is `home.bonds.turns(...)` |
 | Life is to feel it | `home.nextToPlay()`, and `home.begun(...)` as it begins. One at a time, also after the visit |
-| The finger on the nest | `home.consent(in:offerPart:parent:hasRoom:at:)`. `offerPart` from true chance, each time another. `parent` is nil when our pet doesn't want to or can't: that is for life to say, by `Pairing_Friends` |
-| The friend has said yes | `home.theirOffer(in:)` is there |
-| The finger off the nest | `home.withdraw(...)` |
+| The nest is tapped | `home.consent(in:offerPart:parent:hasRoom:at:)`. `offerPart` from true chance, each time another. `parent` is nil when our pet doesn't want to or can't: that is for life to say, by `Pairing_Friends` |
+| The friend has tapped it | `home.theirOffer(in:)` is there |
+| (nothing in the app) | `home.withdraw(...)`. Once there was a way to take a yes back, and the protocol still has it |
 | An egg | `home.eggsToCome`, then `home.claim(...)`. It gives back who it will be and all it inherits |
 | The app starts, from whatever save | `home.goOn(run: <true chance>, at:)`, before anything else |
 | Somebody is founded, is born or dies | `home.learn(...)`, `home.ours`, `home.dead` |

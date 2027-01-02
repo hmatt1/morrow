@@ -37,10 +37,15 @@ struct VisitTargets: View {
     var body: some View {
         ZStack {
             ForEach(visit.targets, id: \.key) { t in
-                Button { visit.touch(t.what) } label: { Color.clear.contentShape(Rectangle()) }.buttonStyle(.plain)
+                Button { visit.touch(t.what) } label: { Color.clear.contentShape(Rectangle()) }.buttonStyle(Pressed { visit.pressed(t.what) })
                     .frame(width: max(72, t.wide * size.width), height: max(64, t.high * high)).position(x: t.x * size.width, y: t.y * high - above).accessibilityLabel(visit.aloud(t.what))
             }
         }.sensoryFeedback(trigger: visit.touched) { _, _ in feels ? .impact(weight: .light) : nil }
     }
+}
+/// Nothing to be seen of it here: the thing below it answers, as soon as the finger is down.
+private struct Pressed: ButtonStyle {
+    let down: () -> Void
+    func makeBody(configuration c: Configuration) -> some View { c.label.onChange(of: c.isPressed) { _, now in if now { down() } } }
 }
 extension VisitStage.Target { var key: Int { switch what { case .signs(let id): id; case .nest: -1 } } }

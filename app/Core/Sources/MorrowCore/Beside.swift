@@ -33,6 +33,8 @@ public struct Beside: Sendable {
     public var close: (at: V3, far: Double, rise: Double)?
     /// Whoever comes or goes is waited for as soon as they are this near to the middle of the clearing, and no longer. Ours always is.
     public var waits = 4.2
+    /// Something that wants to be tapped. If nobody does, a paper hand comes and shows it, as with an egg (Hint.swift).
+    public var shows: V3?
     /// The ball isn't drawn: signs are compared, and it could be taken for one.
     public var hidesBall = false
     /// What moves plants aside, and what presses them down, as in `Cast`.

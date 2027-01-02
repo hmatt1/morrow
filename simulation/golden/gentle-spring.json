@@ -20,7 +20,7 @@
    },
    "Beginning": {
     "7": {
-     "beganSecond": -86400
+     "beganSecond": -172800
     }
    },
    "Body": {
@@ -73,7 +73,7 @@
         },
         {
          "channel": "Channel_Hue",
-         "level": 0.6416179107382918
+         "level": 0.6770214416564387
         },
         {
          "channel": "Channel_Length",
@@ -81,15 +81,15 @@
         },
         {
          "channel": "Channel_Lightness",
-         "level": 0.8014382435568609
+         "level": 0.876795789223517
         },
         {
          "channel": "Channel_MarkHue",
-         "level": 0.18945281802195657
+         "level": 0.11181809864651882
         },
         {
          "channel": "Channel_Marking",
-         "level": 0.4642024654948173
+         "level": 0.4552533211878537
         },
         {
          "channel": "Channel_Neck",
@@ -135,7 +135,7 @@
         },
         {
          "channel": "Channel_Hue",
-         "level": 0.27142861279559033
+         "level": 0.21428729407602942
         },
         {
          "channel": "Channel_Length",
@@ -143,7 +143,7 @@
         },
         {
          "channel": "Channel_Lightness",
-         "level": 0.576768005821418
+         "level": 0.5959594940551741
         },
         {
          "channel": "Channel_Width",
@@ -165,7 +165,7 @@
        "measures": [
         {
          "channel": "Channel_Hue",
-         "level": 0.7119553921674494
+         "level": 0.7649428232116448
         },
         {
          "channel": "Channel_Length",
@@ -173,7 +173,7 @@
         },
         {
          "channel": "Channel_Lightness",
-         "level": 0.2223453180464196
+         "level": 0.15293350377896098
         },
         {
          "channel": "Channel_Pupil",
@@ -207,7 +207,7 @@
        "measures": [
         {
          "channel": "Channel_Hue",
-         "level": 0.7119553921674494
+         "level": 0.7649428232116448
         },
         {
          "channel": "Channel_Length",
@@ -215,7 +215,7 @@
         },
         {
          "channel": "Channel_Lightness",
-         "level": 0.2223453180464196
+         "level": 0.15293350377896098
         },
         {
          "channel": "Channel_Pupil",
@@ -284,7 +284,7 @@
         },
         {
          "channel": "Channel_Hue",
-         "level": 0.2607063873938478
+         "level": 0.20088458400576614
         },
         {
          "channel": "Channel_Length",
@@ -292,7 +292,7 @@
         },
         {
          "channel": "Channel_Lightness",
-         "level": 0.5437842983990488
+         "level": 0.5547300802851035
         },
         {
          "channel": "Channel_Width",
@@ -323,7 +323,7 @@
         },
         {
          "channel": "Channel_Hue",
-         "level": 0.2607063873938478
+         "level": 0.20088458400576614
         },
         {
          "channel": "Channel_Length",
@@ -331,7 +331,7 @@
         },
         {
          "channel": "Channel_Lightness",
-         "level": 0.5437842983990488
+         "level": 0.5547300802851035
         },
         {
          "channel": "Channel_Width",
@@ -378,7 +378,128 @@
     "7": {
      "committedDirections": [],
      "committedJoins": [],
-     "committedMeasures": []
+     "committedMeasures": [
+      {
+       "address": "body",
+       "block": "Block_Core",
+       "channel": "Channel_Hue",
+       "level": 0.6770214416564387,
+       "onSide": "Middle",
+       "suppressed": false
+      },
+      {
+       "address": "body",
+       "block": "Block_Core",
+       "channel": "Channel_Lightness",
+       "level": 0.876795789223517,
+       "onSide": "Middle",
+       "suppressed": false
+      },
+      {
+       "address": "body",
+       "block": "Block_Core",
+       "channel": "Channel_MarkHue",
+       "level": 0.11181809864651882,
+       "onSide": "Middle",
+       "suppressed": false
+      },
+      {
+       "address": "body",
+       "block": "Block_Core",
+       "channel": "Channel_Marking",
+       "level": 0.4552533211878537,
+       "onSide": "Middle",
+       "suppressed": false
+      },
+      {
+       "address": "body",
+       "block": "Block_Core",
+       "channel": "Channel_Pattern",
+       "level": 0.0,
+       "onSide": "Middle",
+       "suppressed": false
+      },
+      {
+       "address": "tittle-wisp",
+       "block": "Block_Crown",
+       "channel": "Channel_Hue",
+       "level": 0.21428729407602942,
+       "onSide": "Middle",
+       "suppressed": false
+      },
+      {
+       "address": "tittle-wisp",
+       "block": "Block_Crown",
+       "channel": "Channel_Lightness",
+       "level": 0.5959594940551741,
+       "onSide": "Middle",
+       "suppressed": false
+      },
+      {
+       "address": "tittle-eye",
+       "block": "Block_Face",
+       "channel": "Channel_Hue",
+       "level": 0.7649428232116448,
+       "onSide": "Mirrored",
+       "suppressed": false
+      },
+      {
+       "address": "tittle-eye",
+       "block": "Block_Face",
+       "channel": "Channel_Lightness",
+       "level": 0.15293350377896098,
+       "onSide": "Mirrored",
+       "suppressed": false
+      },
+      {
+       "address": "tittle-eye",
+       "block": "Block_Face",
+       "channel": "Channel_Hue",
+       "level": 0.7649428232116448,
+       "onSide": "Original",
+       "suppressed": false
+      },
+      {
+       "address": "tittle-eye",
+       "block": "Block_Face",
+       "channel": "Channel_Lightness",
+       "level": 0.15293350377896098,
+       "onSide": "Original",
+       "suppressed": false
+      },
+      {
+       "address": "tittle-stilt",
+       "block": "Block_Legs",
+       "channel": "Channel_Hue",
+       "level": 0.20088458400576614,
+       "onSide": "Mirrored",
+       "suppressed": false
+      },
+      {
+       "address": "tittle-stilt",
+       "block": "Block_Legs",
+       "channel": "Channel_Lightness",
+       "level": 0.5547300802851035,
+       "onSide": "Mirrored",
+       "suppressed": false
+      },
+      {
+       "address": "tittle-stilt",
+       "block": "Block_Legs",
+       "channel": "Channel_Hue",
+       "level": 0.20088458400576614,
+       "onSide": "Original",
+       "suppressed": false
+      },
+      {
+       "address": "tittle-stilt",
+       "block": "Block_Legs",
+       "channel": "Channel_Lightness",
+       "level": 0.5547300802851035,
+       "onSide": "Original",
+       "suppressed": false
+      }
+     ]
     }
    },
    "CommittedTraits": {
@@ -2570,7 +2691,7 @@
      }
     }
    },
-   "print": "063dbd8df4c77b65f5f86dfc1bf9237f2e22ca25f116c6e93fc095d90ec077b5",
+   "print": "2679979b6f706f4711f485f24ff60923eb8bb61b63f1c80020ffb9ba72068c08",
    "second": 2
   },
   {
@@ -2707,7 +2828,7 @@
      }
     }
    },
-   "print": "043345473a9c75d92388716128a237bae00c1d086f354ae46c0967577ff52cda",
+   "print": "69fe27418443e4cac6848e91fb5b82588f97ea2cca64b1170d065d2aca0e7723",
    "second": 61
   },
   {
@@ -2839,7 +2960,7 @@
      }
     }
    },
-   "print": "65ec993afdb869c1c1dc264f90b84594fcc85f2c3fdb5b599719755143fa56a6",
+   "print": "c70c7b48bafadbe832f8ed8795ed2cf2ed44507e68b665816548cce17b510875",
    "second": 601
   },
   {
@@ -2972,7 +3093,7 @@
      }
     }
    },
-   "print": "cd56c28550518234eafc672c4a7b0ec18c4a78d17881e91af80b8f90ae49fe13",
+   "print": "64e67115c39b18c9f45ca5a6d1fd11e2c87a5b0a87e0234accc926b2964a1d69",
    "second": 3601
   },
   {
@@ -3124,7 +3245,7 @@
      }
     }
    },
-   "print": "4cc6fe036369cfc576520122ce95fde3099e11bb03dad483b6eab5a4dedbc7f8",
+   "print": "98fdf095e5b38daf999851072e93fcb7ea9ed7d22325416e1e6a6e837107ed20",
    "second": 21601
   },
   {
@@ -3344,7 +3465,7 @@
      }
     }
    },
-   "print": "0f4cf2d07def2316d7d530e9e3291f8aa3b72e752ee8f179673647bfff32d668",
+   "print": "4a5631da1d4fa0951bb045a7395265a8318e95469ea88ec59ca4fb9fbe74f3de",
    "second": 86401
   },
   {
@@ -3601,7 +3722,7 @@
      }
     }
    },
-   "print": "d09d15f30dcf883e768d14c041f621cabd2488e1cdb395f730e8aa55b2341357",
+   "print": "57c4c121abd8b932565d78adb76f9a595502b1d6d05710365f0d9aafd3418747",
    "second": 172801
   },
   {
@@ -3881,7 +4002,7 @@
      }
     }
    },
-   "print": "587b689d634d08af7816375455d286029650ff9f19a0a5739cfae94fa0206c4c",
+   "print": "548234e605fddba6245a19b553460eaae2a6c4f0b9ca2ab97bca76b5ea527f90",
    "save": {
     "components": {
      "AfterEffects": {
@@ -3896,7 +4017,7 @@
      },
      "Beginning": {
       "7": {
-       "beganSecond": -86400
+       "beganSecond": -172800
       }
      },
      "Body": {
@@ -3949,7 +4070,7 @@
           },
           {
            "channel": "Channel_Hue",
-           "level": 0.6770214416564377
+           "level": 0.6770214416564387
           },
           {
            "channel": "Channel_Length",
@@ -3957,15 +4078,15 @@
           },
           {
            "channel": "Channel_Lightness",
-           "level": 0.876795789223515
+           "level": 0.876795789223517
           },
           {
            "channel": "Channel_MarkHue",
-           "level": 0.11181809864652012
+           "level": 0.11181809864651882
           },
           {
            "channel": "Channel_Marking",
-           "level": 0.4552533211878529
+           "level": 0.4552533211878537
           },
           {
            "channel": "Channel_Neck",
@@ -4011,7 +4132,7 @@
           },
           {
            "channel": "Channel_Hue",
-           "level": 0.21428729407603053
+           "level": 0.21428729407602942
           },
           {
            "channel": "Channel_Length",
@@ -4019,7 +4140,7 @@
           },
           {
            "channel": "Channel_Lightness",
-           "level": 0.5959594940551748
+           "level": 0.5959594940551741
           },
           {
            "channel": "Channel_Width",
@@ -4041,7 +4162,7 @@
          "measures": [
           {
            "channel": "Channel_Hue",
-           "level": 0.7649428232116458
+           "level": 0.7649428232116448
           },
           {
            "channel": "Channel_Length",
@@ -4049,7 +4170,7 @@
           },
           {
            "channel": "Channel_Lightness",
-           "level": 0.15293350377896225
+           "level": 0.15293350377896098
           },
           {
            "channel": "Channel_Pupil",
@@ -4083,7 +4204,7 @@
          "measures": [
           {
            "channel": "Channel_Hue",
-           "level": 0.7649428232116458
+           "level": 0.7649428232116448
           },
           {
            "channel": "Channel_Length",
@@ -4091,7 +4212,7 @@
           },
           {
            "channel": "Channel_Lightness",
-           "level": 0.15293350377896225
+           "level": 0.15293350377896098
           },
           {
            "channel": "Channel_Pupil",
@@ -4160,7 +4281,7 @@
           },
           {
            "channel": "Channel_Hue",
-           "level": 0.20088458400576756
+           "level": 0.20088458400576614
           },
           {
            "channel": "Channel_Length",
@@ -4168,7 +4289,7 @@
           },
           {
            "channel": "Channel_Lightness",
-           "level": 0.554730080285103
+           "level": 0.5547300802851035
           },
           {
            "channel": "Channel_Width",
@@ -4199,7 +4320,7 @@
           },
           {
            "channel": "Channel_Hue",
-           "level": 0.20088458400576756
+           "level": 0.20088458400576614
           },
           {
            "channel": "Channel_Length",
@@ -4207,7 +4328,7 @@
           },
           {
            "channel": "Channel_Lightness",
-           "level": 0.554730080285103
+           "level": 0.5547300802851035
           },
           {
            "channel": "Channel_Width",
@@ -4298,7 +4419,7 @@
          "address": "body",
          "block": "Block_Core",
          "channel": "Channel_Hue",
-         "level": 0.6770214416564377,
+         "level": 0.6770214416564387,
          "onSide": "Middle",
          "suppressed": false
         },
@@ -4306,7 +4427,7 @@
          "address": "body",
          "block": "Block_Core",
          "channel": "Channel_Lightness",
-         "level": 0.876795789223515,
+         "level": 0.876795789223517,
          "onSide": "Middle",
          "suppressed": false
         },
@@ -4314,7 +4435,7 @@
          "address": "body",
          "block": "Block_Core",
          "channel": "Channel_MarkHue",
-         "level": 0.11181809864652012,
+         "level": 0.11181809864651882,
          "onSide": "Middle",
          "suppressed": false
         },
@@ -4322,7 +4443,7 @@
          "address": "body",
          "block": "Block_Core",
          "channel": "Channel_Marking",
-         "level": 0.4552533211878529,
+         "level": 0.4552533211878537,
          "onSide": "Middle",
          "suppressed": false
         },
@@ -4354,7 +4475,7 @@
          "address": "tittle-wisp",
          "block": "Block_Crown",
          "channel": "Channel_Hue",
-         "level": 0.21428729407603053,
+         "level": 0.21428729407602942,
          "onSide": "Middle",
          "suppressed": false
         },
@@ -4362,7 +4483,7 @@
          "address": "tittle-wisp",
          "block": "Block_Crown",
          "channel": "Channel_Lightness",
-         "level": 0.5959594940551748,
+         "level": 0.5959594940551741,
          "onSide": "Middle",
          "suppressed": false
         },
@@ -4378,7 +4499,7 @@
          "address": "tittle-eye",
          "block": "Block_Face",
          "channel": "Channel_Hue",
-         "level": 0.7649428232116458,
+         "level": 0.7649428232116448,
          "onSide": "Mirrored",
          "suppressed": false
         },
@@ -4386,7 +4507,7 @@
          "address": "tittle-eye",
          "block": "Block_Face",
          "channel": "Channel_Lightness",
-         "level": 0.15293350377896225,
+         "level": 0.15293350377896098,
          "onSide": "Mirrored",
          "suppressed": false
         },
@@ -4394,7 +4515,7 @@
          "address": "tittle-eye",
          "block": "Block_Face",
          "channel": "Channel_Hue",
-         "level": 0.7649428232116458,
+         "level": 0.7649428232116448,
          "onSide": "Original",
          "suppressed": false
         },
@@ -4402,7 +4523,7 @@
          "address": "tittle-eye",
          "block": "Block_Face",
          "channel": "Channel_Lightness",
-         "level": 0.15293350377896225,
+         "level": 0.15293350377896098,
          "onSide": "Original",
          "suppressed": false
         },
@@ -4410,7 +4531,7 @@
          "address": "tittle-stilt",
          "block": "Block_Legs",
          "channel": "Channel_Hue",
-         "level": 0.20088458400576756,
+         "level": 0.20088458400576614,
          "onSide": "Mirrored",
          "suppressed": false
         },
@@ -4418,7 +4539,7 @@
          "address": "tittle-stilt",
          "block": "Block_Legs",
          "channel": "Channel_Lightness",
-         "level": 0.554730080285103,
+         "level": 0.5547300802851035,
          "onSide": "Mirrored",
          "suppressed": false
         },
@@ -4434,7 +4555,7 @@
          "address": "tittle-stilt",
          "block": "Block_Legs",
          "channel": "Channel_Hue",
-         "level": 0.20088458400576756,
+         "level": 0.20088458400576614,
          "onSide": "Original",
          "suppressed": false
         },
@@ -4442,7 +4563,7 @@
          "address": "tittle-stilt",
          "block": "Block_Legs",
          "channel": "Channel_Lightness",
-         "level": 0.554730080285103,
+         "level": 0.5547300802851035,
          "onSide": "Original",
          "suppressed": false
         },
@@ -21296,5 +21417,5 @@
   "seed": 7,
   "worldKey": "world-7"
  },
- "rulebook": "c1937f6c65535354061cb249269458b0e3387182073cdf60a289a6b8068f034c"
+ "rulebook": "7a80c0ac4ae85ccbd23d562742af754f04c536eb0b424f3ff53ec6ca9564a76e"
 }

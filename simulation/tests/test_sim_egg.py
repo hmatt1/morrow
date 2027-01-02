@@ -114,7 +114,7 @@ def test_who_is_no_pet_does_not_count_and_a_full_home_turns_it_away() -> None:
 # ---- How far along it is ----
 
 
-def test_it_is_as_far_along_as_after_a_day_by_itself() -> None:
+def test_it_is_as_far_along_as_if_it_had_lain_there_by_itself() -> None:
     app, rules = found(), rules_of()
     (egg,) = app.pets()
     lain = seconds_in(rules.book["Species_Morrow"]["foundAtDay"])
@@ -134,14 +134,10 @@ def test_it_is_as_far_along_as_after_a_day_by_itself() -> None:
     assert moved, "what develops in the egg has begun to"
 
 
-def test_what_closed_before_it_was_found_closes_as_it_is_found(monkeypatch: pytest.MonkeyPatch) -> None:
-    """In the samples nothing does. So here it has lain there for three days, and the two of the egg are over."""
-    from simulation.rules import Rules
-
+def test_what_closed_before_it_was_found_closes_as_it_is_found() -> None:
+    """The two days of the egg are over. So whoever opens it at once sees somebody in their own colors."""
     book = rules_of().book
-    monkeypatch.setitem(book.entries["Species_Morrow"], "foundAtDay", 3.0)
-    rules = Rules(book)
-    app = App.find(rules, 3, START)
+    app = found()
     app.life.advance(2 * MINUTE)
     (egg,) = app.pets()
     early = {q["@name"] for q in book.all("GrowthChannelDefinition") if q["developsDuring"] == "Window_InTheEgg"}

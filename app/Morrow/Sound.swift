@@ -71,6 +71,7 @@ private final class Player: @unchecked Sendable { var sounds: Soundscape; init(_
             case .breaks: heavy.impactOccurred(intensity: 1); Task { for (wait, much) in [(45, 0.9), (60, 0.6), (85, 0.75), (120, 0.4)] { try? await Task.sleep(for: .milliseconds(wait)); hard.impactOccurred(intensity: much) } }
             case .knock: light.impactOccurred(intensity: 0.45 + 0.55 * n.loud)
             case .stir: soft.impactOccurred(intensity: 0.2 + 0.4 * n.loud)
+            case .straw: soft.impactOccurred(intensity: 0.35 + 0.5 * n.loud)
             case .thud: break // whoever threw feels it as `bounced`
             }
         case .answered: // two beats, like a heart

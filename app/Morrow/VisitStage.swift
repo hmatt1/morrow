@@ -27,7 +27,12 @@ import MorrowFriends
 
     /// The guest as they came, and ours, each as they stood then: who bows or jumps doesn't need another place for that.
     private var guest: Reach?, ours = Reach(), its = Small(), my = Small(), acting: String?, begun = 0.0, isSet = false
-    private var way = Way.comes, t = 0.0, since = 0.0, rows: [Row] = [], done = 0.0, sat = 0.0, looked = 0.0, from = V.zero, eggs: [Egg] = []
+    private var way = Way.comes, t = 0.0, since = 0.0, rows: [Row] = [], sat = 0.0, looked = 0.0, from = V.zero, eggs: [Egg] = []
+    /// The nest: how far each side of it is built, how many handfuls lie on each and since when the last one falls, and since when a finger is on it. Since when the two stand at it with nothing to do.
+    private var built = (ours: 0.0, theirs: 0.0), laid = (ours: 0, theirs: 0), fell = (ours: -9.0, theirs: -9.0), dipped = -9.0, was = Hosting.Nest.none, atIt = 0.0, scrapes = 0.0, notes: [EggNote] = []
+    /// The newest egg isn't there yet: it comes up out of the straw once both sides have met. 0 to 1.
+    private var comes = 1.0
+    private var done: Double { max(built.ours, built.theirs) }
     private var shapes: [String: (key: Int, shape: CreatureRenderer.Shape)] = [:], clays: [String: Clay] = [:]
     /// Nobody walks in: whoever is there is there already. For pictures.
     private let isSettled: Bool
@@ -39,14 +44,19 @@ import MorrowFriends
         let o = place(scene), p = isSettled ? spot(o, 0.5, -2.1) : spot(o, 4.6, -1.2), at = scene.clear(p.x, p.z, 0.6); var c = Beside.Cue(); c.from = (at.x, at.z, o.side - (isSettled ? 0.4 : 1.57)); var b = scene.beside ?? Beside(); b.cues[Self.guest] = c; scene.beside = b
         scene.guests = [Being(id: Self.guest, name: name, stage: "LifeStage_Adult", hatched: scene.seen.now - 60 * 86400, place: "PlaceKind_Clearing")]; guest = nil; way = isSettled ? .stays : .comes; since = t
     }
-    /// Eggs that lie in the nest, by now or from a visit before this one.
-    func lies(_ eggs: [MorrowBeasts.Body], _ scene: Encounter) {
+    /// A finger has come down on the nest: it gives at once, rustles, and the hand feels it. Nothing has been decided by that.
+    func dips() { dipped = t; notes.append(EggNote(kind: .straw, loud: 0.5, high: Double.random(in: 0.9...1.15), felt: true)) }
+    /// And it has been tapped: a handful of straw falls on our side.
+    func helps() { if t - dipped > 1.2 { dips() }; laid.ours += 1; fell.ours = t }
+    /// Eggs that lie in the nest, by now or from a visit before this one. isNew: the last one has only just been agreed on.
+    func lies(_ eggs: [MorrowBeasts.Body], isNew: Bool = false, _ scene: Encounter) {
+        comes = isNew && !isSettled ? 0 : 1
         let land = scene.world.place.land, ground = Ground { land.y($0, $1) }, n = nest(scene); shapes = shapes.filter { !$0.key.hasPrefix("egg") }
         self.eggs = eggs.suffix(3).enumerated().map { i, l in var e = Egg(l, ripe: 0.7, seed: UInt32(7 + i)); let a = Double(i) * 2.1, d = eggs.count > 1 ? 0.17 : 0; e.put(n.x + cos(a) * d, n.z + sin(a) * d, heading: 0.5 + a, ground); return e }
-        if !eggs.isEmpty { done = max(done, 1) }
+        if !eggs.isEmpty, comes == 1 { built = (1, 1) }
     }
     /// It is over, and somebody else can come. The nest stays.
-    func clears() { guest = nil; way = .comes; sat = 0; looked = 0; rows = [] }
+    func clears() { guest = nil; way = .comes; sat = 0; looked = 0; rows = []; if eggs.isEmpty { laid = (0, 0) } }
     /// The guest is out of the picture, and nothing of the visit is to be seen any more but the nest.
     var isOver: Bool { rows.allSatisfy { $0.grown < 0.02 } && (guest == nil || way == .left) }
 
@@ -70,9 +80,7 @@ import MorrowFriends
         }
         for i in eggs.indices { eggs[i].step(dt, t, ground) }
         signs(dt, hosting, &b, scene, o)
-        // The nest comes about straw by straw, and when somebody takes their word back it falls apart again.
-        let straw: Double = switch hosting?.nest ?? .none { case .none: hosting?.isOwed == true ? 1 : 0; case .begun, .full: 0.24; case .theirs, .ours: 0.6; case .agreed, .egg: 1 }, wanted = eggs.isEmpty ? straw : 1
-        done += min(max(wanted - done, -dt * 0.9), dt * (isSettled && !was ? 99 : 0.22)); if done > 0.02 { b.press.append((n.x, n.z, Self.nestWide * 1.5)); b.push.append(SIMD4(n.x, n.y + 0.1, n.z, Self.nestWide * 1.25)) }
+        build(dt, hosting, &scene, atOnce: isSettled && !was); if done > 0.02 { b.press.append((n.x, n.z, Self.nestWide * 1.5)); b.push.append(SIMD4(n.x, n.y + 0.1, n.z, Self.nestWide * 1.25)) }
 
         guard hosting != nil || !scene.guests.isEmpty else { return }
         guard let they = scene.figure(of: Self.guest), let ourOwn = scene.figure else {
@@ -137,7 +145,10 @@ import MorrowFriends
                 }
                 if nest == .none { stand(); if c > 6.4 { what = .greet; it.see = eye } else { what = c < 2.2 ? .sniff : .watch }; break }
                 // Both look at what lies between them. Somebody large doesn't put its nose to it: its head would hide all of it. While there is something to be done, ours goes on with it.
-                me.see = n; it.see = n; it.nose = n + V(0, nest == .egg ? 0.55 : 0.3, 0); me.nose = it.nose; b.hidesBall = true; what = c < 5.5 && !small ? .drink : .watch; if nest == .begun, done < 0.2 || c > 6 { me.action = "Action_Investigate"; mineToo = .drink } else { mineToo = .watch }
+                me.see = n; it.see = n; it.nose = n + V(0, nest == .egg ? 0.55 : 0.3, 0); me.nose = it.nose; b.hidesBall = true; what = c < 5.5 && !small ? .drink : .watch; if nest != .egg, nest != .agreed, done < 0.2 || c > 6 { me.action = "Action_Investigate"; mineToo = .drink } else { mineToo = .watch }
+                // They scrape, and one hears it. Whoever helps is looked at, and that makes both glad. If nobody does, a hand shows once that one can.
+                if nest != .egg, c > 6, t > scrapes { scrapes = t + 1.1; notes.append(EggNote(kind: .straw, loud: 0.16, high: 1.1, felt: false)) }; atIt += dt; if hosting?.canHelp == true, atIt < 13.5 { b.shows = n + V(0, 0.12, 0) }
+                let helped = t - max(fell.ours, fell.theirs); if helped > 0.15, helped < 1.7 { me.feel[.delight] = 1; it.feel[.delight] = 1; me.see = eye; it.see = helped > 0.7 ? eye : n; mineToo = .play; what = small ? .watch : .play }
                 if nest == .egg, c >= 5.5 { what = .greet; it.see = eye }
                 // Each stands so far off that its nose just comes to the straw. Somebody large stands behind it and looks at us over it, the others to its right.
                 let m = V(n.x, 0, n.z), l = ours.front * 0.92 + Self.nestWide * 0.75, r = they.reach + Self.nestWide * 0.7, aslant = small ? 0.16 : 0.85, taller = max(0, g.tall - ours.tall)
@@ -155,6 +166,28 @@ import MorrowFriends
         // How they feel their own phone says, once a second. What of it can be seen is drawn as for everybody.
         let levels = Dictionary((hosting?.shows.levels ?? []).map { ($0.quantity, $0.level) }) { max($0, $1) }, signs = hosting?.shows.signs ?? []; if hosting != nil, var l = scene.guests.first, l.states != levels || l.signs != signs { l.states = levels; l.signs = signs; scene.guests = [l] }
         if done > 0.05 { b.also.append(SIMD4(n.x, n.y, n.z, 0.4)) }
+    }
+
+    // ---- The nest ----
+
+    /// The two scrape it together straw by straw. Whoever taps it has their own side built at once, and the other one stays open. Without a second tap it is blown away after the visit.
+    private func build(_ dt: Double, _ hosting: Hosting?, _ scene: inout Encounter, atOnce: Bool) {
+        let nest = hosting?.nest ?? .none, heap = 0.24, half = 0.87, open = 0.07; var to: (Double, Double) = switch nest { case .none: hosting?.isOwed == true ? (1, 1) : (0, 0); case .begun: (heap, heap); case .theirs: (open, half); case .ours: (half, open); case .agreed, .egg: (1, 1) }; if !eggs.isEmpty { to = (1, 1) }
+        if nest != was {
+            // Their handful falls from the other side, and one hears it.
+            if nest == .theirs || was == .ours && [.agreed, .egg].contains(nest) { laid.theirs += 1; fell.theirs = atOnce ? -9 : t; if !atOnce { notes.append(EggNote(kind: .straw, loud: 0.35, high: 0.9, felt: false)) } }
+            if atOnce, [.ours, .agreed, .egg].contains(nest) { laid = (1, nest == .ours ? 0 : 1) }; if nest == .begun { laid = (0, 0) }; was = nest; atIt = 0
+        }
+        func toward(_ x: Double, _ to: Double) -> Double { x + min(max(to - x, -dt * 0.9), dt * (atOnce ? 99 : to > heap && x < 1 ? 1.7 : 0.22)) }
+        built = (toward(built.ours, to.0), toward(built.theirs, to.1))
+        if comes < 1, min(built.ours, built.theirs) > 0.98, t - max(fell.ours, fell.theirs) > 0.9 { if comes == 0 { notes += [EggNote(kind: .thud, loud: 0.5, high: 0.8, felt: false), EggNote(kind: .straw, loud: 0.8, high: 0.8, felt: true)] }; comes = min(1, comes + dt / 0.7) }
+        for n in notes { scene.hear(n) }; notes = []
+    }
+    /// How far somebody's handful still has to fall, and how far all of it gives under a finger.
+    private func falls(_ since: Double) -> Double { let x = (t - since) / 0.24; return x < 1 ? 0.9 * (1 - x * x) : 0 }
+    private var gives: Double {
+        func bounce(_ x: Double, _ much: Double) -> Double { x > 0 && x < 0.7 ? much * exp(-x * 7) * cos(x * 22) : 0 }
+        return bounce(t - dipped, 0.24) + bounce(t - max(fell.ours, fell.theirs) - 0.24, 0.12)
     }
 
     // ---- Signs ----
@@ -188,7 +221,7 @@ import MorrowFriends
         guard let hosting else { return [] }; let o = place(scene), e = scene.world.eye; var l: [Target] = []
         func add(_ what: Target.What, _ p: [V], _ r: Double) { let q = p.map { scene.seen($0) }; guard let far = q.map(\.far).max(), far > 0.5, let a = q.map(\.x).min(), let b = q.map(\.x).max(), let c = q.map(\.y).min(), let d = q.map(\.y).max() else { return }; let h = r / (far * e.half), w = h / e.aspect; l.append(Target(what: what, x: (a + b) / 2, y: (c + d) / 2, wide: b - a + w, high: d - c + h)) }
         for r in rows where r.wanted && !r.isTouched && hosting.part == .signs { add(.signs(r.id), (0..<3).map { at(r, $0, o, scene) + V(0, Self.signHigh / 2, 0) }, 0.42) }
-        if hosting.part == .here, !hosting.isAway, [.begun, .theirs, .ours].contains(hosting.nest) || (hosting.nest == .full && hosting.pet.hasRoom), done > 0.12 { add(.nest, [nest(scene) + V(0, 0.15, 0)], 0.6) }
+        if hosting.part == .here, !hosting.isAway, [.begun, .theirs, .ours].contains(hosting.nest), done > 0.12 { add(.nest, [nest(scene) + V(0, 0.15, 0)], 0.6) }
         return l
     }
 
@@ -207,8 +240,12 @@ import MorrowFriends
             if r.hasTouched, r.wanted { for k in 0..<Self.steps where comes(k, r) { try shape("\(r.id) print \(k)", 0) { Clay.print.standing(print(k, r, o, scene), heading: o.side - 1.68, size: 0.26, sways: 0) } } }
         }
         let names = Set(rows.flatMap { r in r.signs.enumerated().map { "\(r.id) \($0.offset) \($0.element)" } + (0..<Self.steps).map { "\(r.id) print \($0)" } }); for k in shapes.keys where k != "nest" && !k.hasPrefix("egg") && !names.contains(k) { shapes[k] = nil }
-        if done > 0.02 { let n = nest(scene), k = Int(done * 60); try shape("nest", k) { Clay.nest(Double(k) / 60).standing(n, heading: o.side, size: Self.nestWide, sways: 0) } }
-        for (i, e) in eggs.enumerated() { if shapes["egg \(i)"] == nil { shapes["egg \(i)"] = (0, try creatures.shape(ShellMesh(e))) }; all.append(.shell(shapes["egg \(i)"]!.shape, EggRows(e, swell: max(1, 0.56 / Double(e.shell.high))))) } // a small one would be lost in there
+        if done > 0.02 { 
+            let n = nest(scene), a = Int(built.ours * 60), b = Int(built.theirs * 60), up = (Int(falls(fell.ours) * 50), Int(falls(fell.theirs) * 50)), low = Int(gives * 100); var k = Hasher(); for x in [a, b, laid.ours, laid.theirs, up.0, up.1, low] { k.combine(x) }
+            try shape("nest", k.finalize()) { Clay.nest(Double(a) / 60, Double(b) / 60, laid: laid, falls: (Double(up.0) / 50, Double(up.1) / 50)).standing(n, heading: o.side, size: Self.nestWide * (1 + 0.0025 * Double(low)), grown: 1 - 0.01 * Double(low), sways: 0) }
+        }
+        // It comes up out of the straw, a little too far, and settles. Until then the two bend over it.
+        for (i, e) in eggs.enumerated() { let come = i == eggs.count - 1 ? comes : 1, rises = come >= 1 ? 1 : come * come * (3 - 2 * come) * (1 + 0.55 * sin(.pi * come)); if rises < 0.03 { continue }; if shapes["egg \(i)"] == nil { shapes["egg \(i)"] = (0, try creatures.shape(ShellMesh(e))) }; all.append(.shell(shapes["egg \(i)"]!.shape, EggRows(e, swell: rises * max(1, 0.56 / Double(e.shell.high))))) } // a small one would be lost in there
         return all
     }
 }

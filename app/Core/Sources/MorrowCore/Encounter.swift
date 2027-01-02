@@ -369,7 +369,7 @@ public struct Encounter: Sendable {
         look(&cast, dt); watch(&cast, dt); if let s = beside, let b, b.hatched != nil, !gone, f != nil { hold(s, &cast) }; warmth = toward(warmth, f?.out != true && t - edge.tapped < 6 ? f?.egg?.far ?? 1 : 0, 2, dt); world.step(dt, cast); showHow(dt)
         if world.found, !telling.kept.found.contains(world.place.country.id) { telling.kept.found.append(world.place.country.id) }
     }
-    private mutating func showHow(_ dt: Double) { guard unborn else { edge.hint = Hint(); return }; let can = Self.shows(chapter); edge.hint.step(dt, can.way, after: can.after, busy: touched || finger != nil || handOpen) }
+    private mutating func showHow(_ dt: Double) { let can: (way: Hint.Way?, after: Double) = unborn ? Self.shows(chapter) : (beside?.shows == nil ? nil : .tap, 10); edge.hint.step(dt, can.way, after: can.after, busy: touched || finger != nil || handOpen) }
 
     /// One of them for a moment: where it goes, and what life says it is doing there.
     private mutating func act(_ i: Int, _ b: Being, _ dt: Double) {
@@ -557,8 +557,10 @@ public struct Encounter: Sendable {
     public mutating func picture(_ aspect: Double) -> Picture { world.picture(aspect) }
     /// How far down in the picture its feet are, 0..1 from the top.
     public var feet: Double { let q = world.follow.seen(at); return q.far > 0 ? clamp(q.y) : 0.7 }
-    /// The hand that shows what one can do with an egg, and where in the picture that is.
-    public var shown: Shown? { guard edge.hint.age != nil else { return nil }; let q = world.follow.seen(at + V3(0, 0.5 * (figure?.tall ?? 0.6), 0)); return Shown(x: q.x, y: q.y, come: edge.hint.come, knock: edge.hint.knock) }
+    /// Something on a visit is heard, and felt if a finger has to do with it: straw, and an egg that is laid.
+    public mutating func hear(_ n: EggNote) { eggs.add(n); if n.felt { feelings.append(.egg(n)) } }
+    /// The hand that shows what one can do with an egg, or a nest, and where in the picture that is.
+    public var shown: Shown? { guard edge.hint.age != nil else { return nil }; let q = world.follow.seen(unborn ? at + V3(0, 0.5 * (figure?.tall ?? 0.6), 0) : beside?.shows ?? at); return Shown(x: q.x, y: q.y, come: edge.hint.come, knock: edge.hint.knock) }
     /// What there is to hear here now.
     public var heard: Bed.Air {
         let w = world.wind.at(at.x, at.z), g = (w.x * w.x + w.z * w.z).squareRoot(); var a = Bed.Air()

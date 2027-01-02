@@ -292,6 +292,12 @@ public struct Home: Codable, Sendable, Equatable {
     }
     public mutating func passTime(to now: Moment, by book: Book = .standard) { bonds.pass(to: now, keptSeconds: Moment(book.newest.bondsKeptDays * 86_400), dead: Set(dead)) }
 
+    /// Whether the two of a visit could have young together, by what both phones were told as it began: they understand each other's genes, and aren't close relatives.
+    /// So nobody builds a nest in which nothing could ever lie.
+    public func couldHaveYoung(in key: String, by book: Book = .standard) -> Bool {
+        guard let visit = visit(key), visit.canPair, visit.theirWorldKey != worldKey, let way = book.rules[visit.commonRules]?.pairings.min(by: { $0.key < $1.key })?.value else { return false }
+        return way.notWithin.map { lineages.relation(visit.ourPet, visit.guest, within: $0) == .apart } ?? true
+    }
     /// Whether our pet may become the partner of its guest, by what is known here: neither has one already, and they aren't close relatives.
     public func canBond(in key: String, by book: Book = .standard) -> Bool {
         guard let visit = visit(key) else { return false }

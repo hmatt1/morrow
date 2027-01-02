@@ -129,12 +129,12 @@ struct Play: View {
             .onEnded { if $0.predictedEndTranslation.height < -140 { open(.who) } else { settle() } })
         .disabled(!usable)
     }
-    /// Nobody has touched the egg for a while: a paper hand comes up from the lower edge, and shows what one can do with it (Hint.swift).
+    /// Nobody has touched the egg for a while, or the nest: a paper hand comes up from the lower edge, and shows what one can do with it (Hint.swift).
     private func hint(_ size: CGSize, _ high: CGFloat, _ above: CGFloat) -> some View {
         let h = game.hint, seen: Double = h?.come ?? 0, come: CGFloat = still ? 1 : CGFloat(seen), knock: CGFloat = CGFloat(h?.knock ?? 0)
         // From below the lower edge onto the egg. With less motion it is there, and goes, without coming up.
         let egg: CGFloat = CGFloat(h?.y ?? 0.6) * high + 42, below: CGFloat = high + 120, x: CGFloat = CGFloat(h?.x ?? 0.5) * size.width, y: CGFloat = below + (egg - below) * come, there: Double = h == nil ? 0 : still ? seen : 1
-        return ZStack { if game.being?.hatched == nil, game.pushes.isEmpty { Drawn(game: game, shot: .gift(.warmth), fits: true) } }.frame(width: 210, height: 210).scaleEffect(1 - 0.1 * knock, anchor: .bottom)
+        return ZStack { if game.being?.hatched == nil && game.pushes.isEmpty || game.visit.canHelp { Drawn(game: game, shot: .gift(.warmth), fits: true) } }.frame(width: 210, height: 210).scaleEffect(1 - 0.1 * knock, anchor: .bottom)
             .position(x: x, y: y - above).opacity(there).allowsHitTesting(false).accessibilityHidden(true)
     }
 

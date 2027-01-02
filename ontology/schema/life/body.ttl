@@ -64,9 +64,9 @@ life:hatchesWhen a owl:ObjectProperty ;
 life:foundAtDay a owl:DatatypeProperty ;
     rdfs:domain life:SpeciesDefinition ;
     rdfs:range xsd:double ;
-    life:unit life:Days ; life:moreMeans "a founder's egg is further along when it is found" ;
+    life:unit life:Days ; life:moreMeans "an egg is further along when it gets here" ;
     life:defaultsTo 0.0 ;
-    rdfs:comment "How long the egg of a founder has lain there already when somebody finds it. It is as far along as it would be by itself after that time, with nothing that reached it." .
+    rdfs:comment "How long an egg has lain somewhere already when it gets here: when somebody finds it, or it comes from a friend. It is as far along as it would be by itself after that time, with nothing that reached it." .
 
 life:travelScaledBy a owl:ObjectProperty ;
     rdfs:domain life:SpeciesDefinition ;

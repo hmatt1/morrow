@@ -20,7 +20,7 @@ There is nothing to learn. Somebody lives there. What you can do:
 | | Give: fruit, a blanket, and medicine when it needs some |
 | Tap the egg, twelve times | Somebody |
 | Pull up from the lower edge, or touch its name: who it is, its days, the family, elsewhere, settings | |
-| With a friend beside you: **Call a friend** on the page of the family, both of you. Then touch the three signs that both phones show, and, if you like, the nest | An egg |
+| With a friend beside you: **Call a friend** on the page of the family, both of you. Then touch the three signs that both phones show. When the two build a nest, tap it, both of you | An egg |
 
 In the sky stands its name, or one line if something is wrong. What one sees isn't written anywhere (`WORDS.md`); VoiceOver says it. If nobody touches an egg, a paper
 hand comes and shows what one can do with it. Settings can put a button there for everything, also for looking around.

@@ -12,9 +12,10 @@ import MorrowBeasts
 
 /// Something to be heard of an egg, and to be felt if a hand has to do with it. loud: 0 to 1. high: how high it sounds, 1 is an egg of middling size.
 public struct EggNote: Sendable, Equatable {
-    /// A finger on the shell, and the crack that comes of it. Somebody in there: knocks, turns over. All of it breaks. And a ball that comes down.
-    public enum Kind: Int32, Sendable { case tap, crack, knock, stir, breaks, thud }
+    /// A finger on the shell, and the crack that comes of it. Somebody in there: knocks, turns over. All of it breaks. A ball that comes down. And the straw of a nest.
+    public enum Kind: Int32, Sendable { case tap, crack, knock, stir, breaks, thud, straw }
     public let kind: Kind, loud: Double, high: Double, felt: Bool
+    public init(kind: Kind, loud: Double, high: Double = 1, felt: Bool) { self.kind = kind; self.loud = loud; self.high = high; self.felt = felt }
 }
 
 /// What a finger does on an egg, 0..1 from the left and the top of the picture.
@@ -205,11 +206,12 @@ struct EggSound: Sendable {
         func clicks(_ n: Int, _ seconds: Double, _ f: Double, loud: Double) {
             for i in 0..<n { var v = voice(f * (0.7 + 0.8 * chance()), 1.43 + 0.5 * chance(), 0.6, 0.006 + 0.006 * chance(), loud: loud * 0.5, hiss: loud * (0.7 + 0.6 * chance()), 0.005 + 0.004 * chance(), soft: 5200, rise: 0.0004, long: 0.07); v.waits = Int(rate * seconds * (Double(i) + 0.7 * chance()) / Double(n)); voices[next] = v; next = (next + 1) % voices.count }
         }
-        if k == .crack { clicks(2 + Int(loud * 4.5), 0.03 + 0.07 * loud, 2300, loud: 0.12 + 0.16 * loud); return }; if k == .breaks { clicks(11, 0.3, 1900, loud: 0.3) }
+        if k == .crack { clicks(2 + Int(loud * 4.5), 0.03 + 0.07 * loud, 2300, loud: 0.12 + 0.16 * loud); return }; if k == .breaks { clicks(11, 0.3, 1900, loud: 0.3) }; if k == .straw { clicks(6, 0.17, 3100, loud: 0.05 + 0.05 * loud) }
         voices[next] = switch k {
         case .tap: voice(1180, 2.27, 0.45, 0.02, loud: 0.15 * loud, hiss: 0.3 * loud, 0.004, soft: 3500, rise: 0.0006, long: 0.16)
         case .knock: voice(410, 1.63, 0.5, 0.042, loud: 0.27 * loud, hiss: 0.5 * loud, 0.008, soft: 900, rise: 0.0012, long: 0.3)
         case .stir: voice(300, 1.5, 0, 0.1, loud: 0.02 * loud, hiss: 0.3 * loud, 0.09, soft: 520, rise: 0.07, long: 0.36)
+        case .straw: voice(300, 1.5, 0, 0.1, loud: 0, hiss: 0.34 * loud, 0.06, soft: 3800, rise: 0.012, long: 0.26) // dry, and nothing in it rings
         case .thud: voice(262, 1.52, 0.4, 0.05, loud: 0.3 * loud, hiss: 0.45 * loud, 0.02, soft: 700, rise: 0.001, long: 0.24)
         case .crack, .breaks: voice(190, 1.5, 0.5, 0.07, loud: 0.34 * loud, hiss: 0.55 * loud, 0.05, soft: 1500, rise: 0.0008, long: 0.34)
         }

@@ -63,7 +63,7 @@ extension World {
         let reserved = home.kept["Reservations"]?["reservations"].list ?? [], isKept = reserved.contains { $0["offerKey"].text == offer }
         if isKept { home.kept["Reservations"] = .record(["reservations": .list(reserved.filter { $0["offerKey"].text != offer })]) }
         let c = Creature(serial(), rules)
-        c.kind = species; c.at = at; c.began = second; c.key = key; c.isPet = true
+        c.kind = species; c.at = at; c.began = second - rules.species(species).lain; c.key = key; c.isPet = true
         add(c)
         if !isKept && !letsIn(home.id) { forget(c); return }
         let sides = [pairing["firstSide"], pairing["secondSide"]], parents = sides.map { $0["parentKey"].text ?? "" }

@@ -6,7 +6,7 @@
       "summary": "The one kind of creature there is so far. It begins on four legs, with a pair of ears, a pair of soft bumps on its back, two eyes, a small mouth, and a stub, a crest and a nub that are hardly there. None of that is for keeps.",
       "core": "life:Core_Morrow", "temper": "life:Temper_Morrow",
       "bodyLimits": { "mostParts": 128, "deepestBranching": 8, "mostOccurrences": 32, "additionsPerPassing": 1 },
-      "foundAtDay": 1,
+      "foundAtDay": 2,
       "hatchesWhen": [
         { "quantity": "life:State_Incubation", "atLeast": 0.95 }, { "quantity": "life:Signal_Tapping", "atLeast": 0.01 }
       ],

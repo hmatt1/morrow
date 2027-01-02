@@ -240,8 +240,8 @@ def starting(h: Handle, rules: Rules, second: int) -> None:
         since = second
         day = date_of(local_day(h.singleton("Origin"), h.singleton("Clock")["localOffset"], second)).isoformat()
         h.write("Hatching", me, {"hatchedSecond": second, "localDay": day})
-    # How long a founder's egg had lain there by itself when it was found, or until it hatched.
-    lain = (second if since is None else since) - t["Beginning"][me] if is_founder else 0
+    # How long its egg had lain somewhere by itself when it got here, or until it hatched.
+    lain = (second if since is None else since) - t["Beginning"][me]
     states = starting_states(rules.book, species, "Egg" if since is None else "Hatched")
     h.write("StateLevels", me, after_lying(rules, states, lain) if since is None else states)
     h.write("TraitLevels", me, starting_traits(rules.book, species))
@@ -427,8 +427,8 @@ def grown_parts(
 def committing(h: Handle, rules: Rules, start: int, end: int) -> None:
     look, me, book = Look(rules, h, end), h.me, rules.book
     begins = {since: look.age_start(me, since) for since in ("Beginning", "Hatching")}
-    # A founder's egg had lain there before anybody found it. What closed in that time closes now, in the first step there is of it.
-    lain = seconds_in(book[h.t["CreatureKind"][me]]["foundAtDay"]) if "foundedIn" in (h.t["Lineage"][me].get("descent") or NOTHING) else 0
+    # An egg had lain somewhere before it got here. What closed in that time closes now, in the first step there is of it.
+    lain = seconds_in(book[h.t["CreatureKind"][me]]["foundAtDay"])
     before = {
         since: -1 if lain and since == "Beginning" and start - began == lain else start - began
         for since, began in begins.items()

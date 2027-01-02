@@ -2,7 +2,7 @@
 // places that are marked "a visit" in Game.swift and MorrowApp.swift, and knows nothing else of it.
 //
 // Launch arguments: `-visit romp` stands still at one of the moments of `Rehearsal`, for pictures. `-visit meet` looks for a real friend at once, touches
-// the first signs it sees, says yes to the nest, and writes down what happens: for two simulators on one Mac. With `-looks eddy` it tells the friend's
+// the first signs it sees, taps the nest, and writes down what happens: for two simulators on one Mac. With `-looks eddy` it tells the friend's
 // phone of another body than Pip's.
 import Foundation
 import MorrowBeasts
@@ -37,8 +37,12 @@ struct VisitLife {
     private(set) var touched = 0
     /// Somebody is called for, or here, or still on their way home.
     private(set) var isOn = false
-    /// Nobody is here yet, or the nest asks something: the day's own words wait.
+    /// Nobody is here yet: the day's own words wait.
     private(set) var isAlone = false
+    /// There is a nest that our player can help with, so a hand could come to show it.
+    private(set) var canHelp = false
+    /// Whether whoever plays wants a button for everything.
+    @ObservationIgnored var everything: () -> Bool = { false }
 
     @ObservationIgnored private var hosting: Hosting?
     @ObservationIgnored private var nearby: Nearby?
@@ -109,18 +113,21 @@ struct VisitLife {
     func say(_ w: VisitWord) {
         switch w {
         case .nest: touch(.nest)
-        case .off: with { $0.refuse() }
         case .stop, .goodbye: if isStill { return }; with { $0.goodbye() }
         case .settings: break // whoever shows the word opens them
         }
     }
     func touch(_ what: VisitStage.Target.What) {
-        touched += 1
-        switch what { case .signs(let id): with { $0.touch(id) }; case .nest: with { $0.nest == .ours ? $0.withdraw() : $0.consent() } }
+        switch what {
+        case .signs(let id): touched += 1; with { $0.touch(id) }
+        case .nest: if hosting?.pet.hasRoom == true { stage.helps() } else { stage.dips() }; with { $0.help() }
+        }
     }
+    /// A finger has come down there, and isn't lifted yet. The nest gives at once, and only a tap is a tap: whoever draws on from there has decided nothing.
+    func pressed(_ what: VisitStage.Target.What) { if what == .nest { stage.dips() } }
     /// What VoiceOver says for it. Friends can say their signs to each other.
     func aloud(_ what: VisitStage.Target.What) -> String {
-        switch what { case .signs(let id): hosting?.found.first { $0.id == id }?.signs.description ?? ""; case .nest: (hosting?.nest == .ours ? VisitWord.off : .nest).aloud }
+        switch what { case .signs(let id): hosting?.found.first { $0.id == id }?.signs.description ?? ""; case .nest: hosting?.canHelp == true ? VisitWord.nest.aloud : VisitWords.standard.aloud("nest.ours") }
     }
     /// The game goes on as always while somebody is here. Only the ball is for both.
     func did(_ d: Deed) { switch d { case .throwIt, .rollBall, .give(.ball): with { $0.play("Action_ChaseTogether") }; default: break } }
@@ -163,7 +170,7 @@ struct VisitLife {
     func step(_ dt: Double, _ scene: inout Encounter) {
         t += dt; if kept == nil && hosting == nil { return }
         // Eggs lie there until life takes them, also those of visits before this one.
-        if let eggs = kept?.eggs, lain != (eggs.count, scene.world.place.country.id) { lain = (eggs.count, scene.world.place.country.id); if let life = VisitLife.own { stage.lies(eggs.map(life.grows), scene) } }
+        if let eggs = kept?.eggs, lain != (eggs.count, scene.world.place.country.id) { lain = (eggs.count, scene.world.place.country.id); let isNew = hosting?.nest == .egg && hosting?.eggs.isEmpty == false; if let life = VisitLife.own { stage.lies(eggs.map(life.grows), isNew: isNew, scene) } }
         stage.step(dt, hosting, &scene); guard isOn, t >= next else { return }; next = t + 0.25
 
         if let guest = hosting?.guest, form == nil { form = Form(Likeness(guest: guest.looks)); stage.comes(guest.name, &scene); hasNews = true }
@@ -180,13 +187,12 @@ struct VisitLife {
     /// Whether anything that is said has changed since this was last asked.
     func news() -> Bool { defer { hasNews = false }; return hasNews }
 
-    private func ends() { hosting = nil; nearby = nil; isOn = false; isAlone = false; line = nil; words = []; targets = []; over = nil; form = nil; stage.clears(); hasNews = true }
+    private func ends() { hosting = nil; nearby = nil; isOn = false; isAlone = false; canHelp = false; line = nil; words = []; targets = []; over = nil; form = nil; stage.clears(); hasNews = true }
     @ObservationIgnored private var name: String?
     private func tell(_ name: String? = nil) {
         if let name { self.name = name }; guard let h = hosting else { return }
-        let w = unsaved ? VisitWords.standard.line("unsaved", name: self.name, guest: h.guest?.name) : VisitWords.standard.line(h, name: self.name), l = Encounter.Line(name: w.says.isEmpty ? VisitWords.names(h, name: self.name) : "", says: w.says, aloud: w.aloud), all = VisitWord.all(h)
-        // Also while the nest asks something: then there is one thing to decide, and nothing else to be touched.
-        let alone: Bool = switch h.part { case .calling, .signs, .coming: true; default: h.asks || h.waits }
+        let w = unsaved ? VisitWords.standard.line("unsaved", name: self.name, guest: h.guest?.name) : VisitWords.standard.line(h, name: self.name), l = Encounter.Line(name: w.says.isEmpty ? VisitWords.names(h, name: self.name) : "", says: w.says, aloud: w.aloud), all = VisitWord.all(h, everything: everything())
+        let alone: Bool = switch h.part { case .calling, .signs, .coming: true; default: false }; if h.canHelp != canHelp { canHelp = h.canHelp }
         if l != line { line = l; hasNews = true }; if all != words { words = all; hasNews = true }; if alone != isAlone { isAlone = alone; hasNews = true }
     }
 
@@ -205,7 +211,7 @@ struct VisitLife {
         case .coming: note("touched")
         case .here:
             note("here is \(h.guest?.name ?? "somebody")"); if h.isAway { note("away") } else if said.contains("away") { note("back") }
-            if let d = h.doing { note("they do " + d.begun.wish.action) }; if h.nest == .begun || h.nest == .theirs { touch(.nest) }
+            if let d = h.doing { note("they do " + d.begun.wish.action) }; if h.canHelp { touch(.nest) }
             for e in h.eggs { note("egg " + e.childKey) }
         case .over(let why): note("over \(why)")
         }
