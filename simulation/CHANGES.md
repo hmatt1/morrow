@@ -9,7 +9,7 @@ Needs 10, for the blanket that stays on. **No rule has changed,** so there is no
 
 **Data**
 
-- Medicine leaves a taste for five minutes (`Signal_BitterTaste`, 0.3, afterwards). `Action_BringForComfort` has two more pulls: by that taste, and by thunder, each by how much this blanket has calmed it. In 30 days it is brought in 9 of 12 lives with a cuddler, in 9 of 12 with somebody gentle, and in none of 12 with somebody who never wraps it.
+- Medicine leaves a taste for five minutes (`Signal_BitterTaste`, 0.02, afterwards; at 0.3, six doses made its nurse feared more than held still calms). `Action_BringForComfort` has two more pulls: by that taste, and by thunder, each by how much this blanket has calmed it. In 30 days it is brought in 9 of 12 lives with a cuddler, in 9 of 12 with somebody gentle, and in none of 12 with somebody who never wraps it.
 - Three stories took for granted what isn't so any more. In "siblings" each has a country of its own, as everybody walks where they like, and they are fed two minutes apart, because of two things asked of one person in the same second only the last is done. In "wing" the
   great-grandchild is fed. In "blanket" the "before" is half a minute earlier, before the medicine is in its mouth.
 
