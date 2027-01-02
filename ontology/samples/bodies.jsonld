@@ -499,6 +499,11 @@
       "reckonedFrom": { "tie": "Awaited", "caredFor": "life:Dimension_Fun" }, "fullAt": 0.8
     },
     {
+      "@id": "life:Reading_WalkedOn", "@type": "ReadingDefinition",
+      "summary": "Somebody it is at ease with was here just now, and has walked on.",
+      "reckonedFrom": { "tie": "WalkedOn", "caredFor": "life:Dimension_Comforting" }, "fullAt": 1
+    },
+    {
       "@id": "life:Reading_Partnership", "@type": "ReadingDefinition",
       "summary": "For how long it has had a partner.",
       "reckonedFrom": { "tie": "Partners" }, "fullAt": 7

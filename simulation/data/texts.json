@@ -147,7 +147,8 @@
     "Action_AnswerTheSky": 0.3,
     "Action_LookUp": -2,
     "Action_PutOff": -0.2,
-    "Action_TakeAway": 0.3
+    "Action_TakeAway": 0.3,
+    "Action_GoAlong": -0.2
   },
   "did": {
     "Action_Hop": [
@@ -336,10 +337,7 @@
       "{who} hold the egg until the hands are warm and the egg is too.",
       "{who} sit there with an egg. It is heavier than it looks."
     ],
-    "Action_TapEgg": [
-      "{who} tap on the egg, and somebody in there taps back.",
-      "{who} tap on the egg. Now it has a crack."
-    ],
+    "Action_TapEgg": ["{who} tap on the egg, and somebody in there taps back.", "{who} tap on the egg. Now it has a crack."],
     "Action_KeepWatch": [
       "{pet} sits {where} and looks after the country.",
       "{pet} looks as far as one can, and then a little further.",
@@ -406,6 +404,11 @@
     "Action_TakeAway": [
       "{who} take {thing} away. {pet} looks at the hand, and then at where {thing} {was}.",
       "{who} take {thing}. {pet} wasn't done with that."
+    ],
+    "Action_GoAlong": [
+      "{other} walk on, and {pet} comes along.",
+      "{pet} goes along. It doesn't ask where that is.",
+      "{other} {is} already over there. {pet} is too, a moment later."
     ]
   },
   "egg": {
@@ -705,7 +708,8 @@
     "Action_BrushCoat": "the brush",
     "Action_Call": "its name, called",
     "Action_Praise": "a kind word",
-    "Action_RaiseHand": "a raised hand"
+    "Action_RaiseHand": "a raised hand",
+    "Action_GoAlong": "comes along"
   },
   "both": ["Action_Romp", "Action_ChaseTogether", "Action_Race", "Action_PromiseEachOther"],
   "marks": {

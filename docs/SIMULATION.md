@@ -357,8 +357,8 @@ trace deadline, ailment deadline, or an intent to settle. A **step** [s, t) goes
 - An intent from Deciding is settled at a boundary `intentSettlesAfterSeconds` later. After one that Failed or was Declined, the creature decides
   again no sooner than `retryAfterSeconds` after that, unless something begins that concerns it.
 - **Deciding again.** A creature that is doing something goes on with it, unless at this very boundary one of these began and it does nothing that
-  dulls noticing: something was done to it, somebody gave a sign in its place, a happening that gives something off reached its place, or a
-  caretaker came, anywhere in its home that a way leads to. What others do by themselves never makes it think again, or two in one place would never let
+  dulls noticing: something was done to it, wherever that was done from, somebody gave a sign in its place, a happening that gives something off reached its place, or a
+  caretaker came, anywhere in its home that a way leads to, or one who was in its place up to now has gone to another that a way leads to. What others do by themselves never makes it think again, or two in one place would never let
   each other finish anything. If what it then wants most is what it is doing already, with the same ones, it goes on with that.
 - **Whoever is held decides nothing:** a creature that is the Other, or a rival, of something that `occupiesOther` waits until that is over. Only a
   caretaker can begin something that `occupiesOther` with one that is held already. Another creature that tries has Failed.
@@ -675,7 +675,8 @@ A `ReadingDefinition` is worked out when asked, never saved and never pushed. It
   (Partners), from `Relations`. With `caredFor` its level, and not the days, is multiplied by the good that is expected of the other in that
   dimension, firsthand, or by 0 if none is. So time brings it up, and how far it can come is how much they care. Toward somebody it has
   never done anything with, or who is no partner now, there is no such reading. Awaited is no number of days: it is how used Self is to that caretaker
-  coming about now (section 9, When they come). So `atLeast` 0 asks whether there is one. A tie that is
+  coming about now (section 9, When they come). WalkedOn is none either: it is 1 toward a caretaker who is in another place than Self by now and whom it last saw at most `walkingOnLastsSeconds` ago, by its `Sighting` of them, and 0
+  toward any other. If Self began something in the second in which it last saw them it is 0 as well, because then it was Self who went. So `atLeast` 0 asks whether there is one. A tie that is
   Apart eases again: past R = fullAt its level is also multiplied by 2^(-(days - fullAt) / `easesHalfLifeDays`).
 
 Its level is min(1, R / fullAt) x scaledBy. `atMost` looks at R. Gliding is such a reading, so two different bodies can both glide.
@@ -707,7 +708,7 @@ nothing in `hatchesWhen`.
 of Other, Thing, Tool, Place it takes), `otherIs` (Egg, Hatched, Caretaker, Guest), `needsAffordance` (of the Thing), `toolNeedsAffordance`
 (of the Tool), `placeNeedsAffordance` (of the Place, or else of the one the doer is in: one can swim in a pond), `leavesOpen`, `onlyWhen`
 (roles allowed), `endsWhen` (tests), `exclusive` (one at a time per Thing and Tool; default true), `byHand`, `occupiesOther` (interrupts what Other
-was doing), `declinedWhen` (tests, Self is Other), `moves` (part), `makes` (parts), `staysInside`, `emits`, `effort` (Weight),
+was doing), `declinedWhen` (tests, Self is Other), `moves` (part), `makes` (parts), `staysInside`, `fromAfar`, `answers` (a sign), `emits`, `effort` (Weight),
 `effortScaledBy`, `durationScaledBy`, `dullsNoticing` (Level; sleep), `emergency`, and for creatures `appeal` and `hopes`.
 
 **Life of an action:** an `Intent` (what an agent wants) is settled by Resolving into an `Activity` or an ended `Occurrence`.
@@ -715,6 +716,9 @@ was doing), `declinedWhen` (tests, Self is Other), `moves` (part), `makes` (part
   reserved while an exclusive activity names it; that isn't stored anywhere else.
 - **A player's hand reaches whoever it is for.** When a caretaker is asked to do something, Receiving puts them in the place of its Other, or else of its Thing, and
   puts the Thing and the Tool there too, unless somebody is inside. That is as if they had come (below), if they weren't there.
+  - **A call carries.** An action that works `fromAfar`, such as a call, leaves its caretaker where they are, if a way leads from there to where its Other is at that boundary, by the
+    rule of Going somewhere (below). Starting then doesn't ask that the two are in one place, and being apart isn't letting go of anybody. What it emits to its Other
+    reaches them there, and its Bystanders are those who are where the caretaker is. Without a way, because a door is shut or they are in another home or nowhere, they are put there as for anything else.
 - Starting checks that participants are there and alive, affordance and `onlyWhen`. In reach means in the same place. What a creature's action
   `moves` DoerToOther goes to an Other anywhere in its home that a way leads to, and is there as it starts. For a thing
   remembered elsewhere, the doer first goes there. If it isn't there: Failed, and it forgets that sighting. A Tool must be with the doer or
@@ -757,11 +761,16 @@ was doing), `declinedWhen` (tests, Self is Other), `moves` (part), `makes` (part
   who has gone elsewhere since answers nothing there. So nobody who was asleep has noticed one: they answer nothing as they wake, and
   whoever raised a hand to a sleeping pet hasn't been ignored. That can be told afterwards, because an occurrence keeps when it began
   (`startSecond`), the sleep and the sign alike. One that never started has none.
-- **Being called** is a sign like any other, and nothing in here is made for it. What a creature knows of it from the start is the `appeal` of two things
-  it can do while `Signal_BeingCalled` reaches it: to come, the more so the more it trusts and the better it has fared with this person, or to turn its head. Both are less
-  for one that is tired or sulks. What follows is learned as an answer (section 9), one person at a time. For two minutes it expects something: to get nothing
+- **What there is a sign for.** An action with `answers` names a sign. A creature can choose it only while the latest sign it noticed is that one and was given to it, as its Other, and only with
+  whoever gave it as its own Other. That counts as it decides, for as long as the sign can be answered (`answeredWithinSeconds`), and nobody asks again as it is settled: the way there
+  takes longer than a call. All else that Starting checks it does check, such as that its Other is still somewhere that it can get to.
+- **Being called** is a sign like any other, and nothing in here is made for it. What a creature knows of it from the start is the `appeal` of two things:
+  to come, which `answers` it, the more so the more it trusts and the better it has fared with this person, or to turn its head, while `Signal_BeingCalled` reaches it and whoever calls is in its place. Both are less
+  for one that is tired or sulks. It comes from any place of its home, by its way there, and whoever called is waited for and not fetched. What follows is learned as an answer (section 9), one person at a time. For two minutes it expects something: to get nothing
   is a small letdown, and so is medicine, and being held, fed or praised is none. Each call wears away some `State_Attentiveness`, and with it all that
   a call does, good or bad. So nobody can wear a pet out by calling it, nor win it over.
+- **Going along.** Nobody is made to follow anybody. As a caretaker walks on to another place, whoever was with them and notices anything thinks again, and the reading WalkedOn is there for two minutes. Going along asks for it, as it sets off and as it gets there: whoever has turned back meanwhile needn't be followed. Else what it makes of that is in its `appeal` alone: more the more
+  comfort it expects of them, less if it is tired or sulks, and nothing at all for a stranger. If they go out of the world (`GoAway`), there is nowhere to go to.
 - **By hand.** Moving a thing by hand (`AddThing`, `MoveThing`, `RemoveThing`) is something a caretaker did, if there is an action for it: one whose `byHand` says so, the first by name. It is over
   in the same second: Receiving notes it as Completed, begun and ended then, and begins what its emissions with `afterSeconds` leave behind, as at any Completion. Nothing else of it goes on. That is done after all inputs of the second, in their order, so that whatever they bring has the id it would have had.
   - **TakesAway,** where the thing was: once for each creature that held it or was doing something with it, as Other, if it isn't in that one's arms now. Without any, once and with nobody, if it has come into a hand or is removed.

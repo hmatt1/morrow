@@ -349,6 +349,22 @@
       ]
     },
     {
+      "@id": "life:Action_GoAlong", "@type": "ActionDefinition",
+      "summary": "Somebody it is at ease with has just walked on, and it goes along. Whoever is tired, sulks or hardly knows them stays.",
+      "performedBy": "Creature", "involves": "Other", "otherIs": "Caretaker", "shortestSeconds": 5, "longestSeconds": 30,
+      "onlyWhen": [{ "quantity": "life:Reading_WalkedOn", "about": "Other", "atLeast": 0.05 }],
+      "moves": { "what": "DoerToOther", "at": "Start" },
+      "appeal": [
+        {
+          "weight": 3,
+          "scaledBy": [
+            { "quantity": "life:Reading_WalkedOn", "about": "Other" }, { "quantity": "life:State_Tiredness", "inverted": true },
+            { "quantity": "life:State_Sulking", "inverted": true }
+          ]
+        }
+      ]
+    },
+    {
       "@id": "life:Action_GreetGuest", "@type": "ActionDefinition",
       "summary": "It nudges a guest it has missed, again and again.",
       "performedBy": "Creature", "involves": "Other", "otherIs": "Guest", "shortestSeconds": 10, "longestSeconds": 60,
@@ -540,7 +556,7 @@
     {
       "@id": "life:Action_Call", "@type": "ActionDefinition",
       "summary": "Somebody calls it, by a word or a tap on the ground. It hears that it is meant, and what follows is for the two of them to find out.",
-      "performedBy": "Caretaker", "involves": "Other", "otherIs": "Hatched", "shortestSeconds": 1, "longestSeconds": 3, "answeredWithinSeconds": 20, "paysOffWithinSeconds": 120,
+      "performedBy": "Caretaker", "involves": "Other", "otherIs": "Hatched", "shortestSeconds": 1, "longestSeconds": 3, "fromAfar": true, "answeredWithinSeconds": 20, "paysOffWithinSeconds": 120,
       "emits": [
         { "signal": "life:Signal_BeingCalled", "level": 1, "to": "Other" },
         { "signal": "life:Signal_Expecting", "level": 1, "to": "Other", "afterSeconds": 120 }
@@ -550,7 +566,7 @@
       "@id": "life:Action_ComeWhenCalled", "@type": "ActionDefinition",
       "summary": "It comes to whoever calls. A trusting one does so from the start, and any one for somebody who has been good to it. Whoever is tired, sulks or has been called too often stays where it is.",
       "performedBy": "Creature", "involves": "Other", "otherIs": "Caretaker", "shortestSeconds": 5, "longestSeconds": 30,
-      "onlyWhen": [{ "quantity": "life:Signal_BeingCalled", "atLeast": 0.3 }],
+      "answers": "life:Action_Call",
       "moves": { "what": "DoerToOther", "at": "Start" },
       "appeal": [
         {

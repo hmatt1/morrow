@@ -239,7 +239,8 @@ class Resolving:
         if self.second >= activity["endSecond"]:
             return "Completed", self.second
         here = self.where(agent, roles)
-        apart = any(roles.get(role) and self.h.place_of(roles[role]) != here for role in ("other", "thing", "tool"))
+        near = ("thing", "tool") if e["fromAfar"] else ("other", "thing", "tool")
+        apart = any(roles.get(role) and self.h.place_of(roles[role]) != here for role in near)
         if any(self.in_a_hand(roles.get(role)) not in (None, agent) for role in ("thing", "tool")):
             return "Interrupted", self.second  # somebody has picked that up
         if not emergency and (apart or self.h.place_of(agent) is None):
@@ -545,7 +546,8 @@ class Resolving:
             if other == agent or not lives or not is_kind_of_other(look, e, other):
                 return "Failed"
             there = h.place_of(other)
-            if there != here and not (creature and goes_to_other(e) and there in ways_from(look, self.rules, here)):
+            reaches = creature and goes_to_other(e) or e["fromAfar"]
+            if there != here and not (reaches and there in ways_from(look, self.rules, here)):
                 return "Failed"
         for one, wanted in ((thing, e["needsAffordance"]), (tool, e["toolNeedsAffordance"])):
             if one is None:

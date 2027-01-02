@@ -24,6 +24,8 @@ class Mind:
         self._pulls: dict[str, float] = {}
         self._wants: dict[str, float] | None = None
         self._known: dict[Any, float] = {}
+        self._latest: tuple[int, int, str, int, int | None] | None = None
+        self._asked = False  # whether the latest sign has been looked for
 
     # ---- Whether it thinks at all ----
 
@@ -59,17 +61,21 @@ class Mind:
             if one["startSecond"] == self.second and one.get("happensIn") in (None, self.here) and self.book[one["happening"]]["emits"]:
                 return True
         for who in self.h.world.ids("Caretaker"):
-            if self.t["Presence"][who] == self.second and self.h.place_of(who) in ways_from(self.look, self.rules, self.here):
-                return True  # somebody has just come, and it hears or sees that anywhere at home
+            there, seen = self.h.place_of(who), self.t["Sightings"][self.me].get((None, who))
+            walked_on = seen is not None and seen["lastSecond"] == self.second and seen["seenIn"] == self.here != there
+            if (walked_on or self.t["Presence"][who] == self.second) and there in ways_from(self.look, self.rules, self.here):
+                return True  # somebody has just come, and it hears or sees that anywhere at home, or walked on from here
         for one in reversed(self.h.singleton("Occurrences").values()):
             if one["second"] < self.second:
                 break
             if self.book[one["event"]].get("byHand") and (one["happensIn"] == self.here or one["participants"].get("other") == self.me):
                 return True  # a hand has just laid something down or taken something
         for agent, one in self.what_others_do():
-            if one["startSecond"] != self.second or self.h.place_of(agent) != self.here:
+            if one["startSecond"] != self.second:
                 continue
-            if one["participants"].get("other") == self.me or self.book[one["action"]]["answeredWithinSeconds"] is not None:
+            if one["participants"].get("other") == self.me:
+                return True  # also from afar
+            if self.h.place_of(agent) == self.here and self.book[one["action"]]["answeredWithinSeconds"] is not None:
                 return True
         return False
 
@@ -81,21 +87,30 @@ class Mind:
 
     def sign(self) -> tuple[str, int] | None:
         """The latest sign it noticed that can still be answered, and who gave it (section 8, A sign)."""
-        found: list[tuple[int, int, str, int]] = []
+        if not self._asked:
+            self._latest, self._asked = self.latest_sign(), True
+        return None if self._latest is None else self._latest[2:4]
+
+    def latest_sign(self) -> tuple[int, int, str, int, int | None] | None:
+        """When it began, its serial, what it was, who gave it and to whom."""
+        found: list[tuple[int, int, str, int, int | None]] = []
         for agent, one in self.what_others_do():
             if self.noticed(one["action"], one["startSecond"], one["participants"], self.h.place_of(agent)):
-                found.append((one["startSecond"], one["serial"], one["action"], agent))
+                found.append((one["startSecond"], one["serial"], one["action"], agent, one["participants"].get("other")))
         for one in reversed(self.h.singleton("Occurrences").values()):
             if one["second"] < self.second - self.longest_sign():
                 break
             if one.get("startSecond") is not None and self.noticed(
                 one["event"], one["startSecond"], one["participants"], one.get("happensIn")
             ):
-                found.append((one["startSecond"], one["serial"], one["event"], one["participants"]["doer"]))
-        if not found:
-            return None
-        _, _, action, agent = max(found)
-        return action, agent
+                roles = one["participants"]
+                found.append((one["startSecond"], one["serial"], one["event"], roles["doer"], roles.get("other")))
+        return max(found, key=lambda one: one[:2], default=None)
+
+    def asks_it(self, sign: str) -> int | None:
+        """Who it could answer that sign to: whoever gave it, if it is the latest and was given to nobody but this one."""
+        self.sign()
+        return self._latest[3] if self._latest is not None and self._latest[2] == sign and self._latest[4] == self.me else None
 
     def longest_sign(self) -> int:
         return max((a["answeredWithinSeconds"] or 0 for who in self.rules.actions.values() for a in who), default=0)
@@ -119,8 +134,9 @@ class Mind:
 
     # ---- What it could do ----
 
-    def candidates(self, in_use_too: bool = False) -> list[tuple[Entry, Roles, int]]:
-        """Everything it could do, with whom and what, and how long it takes to get there. What somebody else is using it can't."""
+    def candidates(self, in_use_too: bool = False, if_asked: tuple[str, int] | None = None) -> list[tuple[Entry, Roles, int]]:
+        """Everything it could do, with whom and what, and how long it takes to get there. What somebody else is using it can't. With
+        `if_asked` it is as if it had been given that sign by that one."""
         look, t, world = self.look, self.t, self.h.world
         ways = ways_from(look, self.rules, self.here)
         share = look.product(self.rules.factors(self.species["travelScaledBy"]), self.me) if self.species["travelScaledBy"] else 1.0
@@ -145,6 +161,9 @@ class Mind:
             if "Other" in takes:
                 comes = goes_to_other(e)
                 allowed = [(who, far[at]) for who, at in others if (at == self.here or (comes and at in far)) and self.can_be_other(e, who)]
+                if e["answers"] is not None:
+                    asked = if_asked[1] if if_asked is not None and if_asked[0] == e["answers"] else self.asks_it(e["answers"])
+                    allowed = [(who, seconds) for who, seconds in allowed if who == asked]
                 options = [({**roles, "other": who}, seconds) for roles, _ in options for who, seconds in allowed]
             if "Thing" in takes and options:
                 wanted = e["needsAffordance"]

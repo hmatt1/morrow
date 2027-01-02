@@ -330,7 +330,7 @@ class Reach:
         reckoned = self.o.entry(name)["reckonedFrom"]
         if kind != "Creature" or other not in self.partners["Bond" if reckoned["tie"] == "Partners" else "Known"]:
             return None
-        if reckoned["tie"] == "Awaited" and other != "Caretaker":
+        if reckoned["tie"] in ("Awaited", "WalkedOn") and other != "Caretaker":
             return None  # nobody else comes and goes
         cares = reckoned["caredFor"] is None or (reckoned["caredFor"], "Good", f"firsthand {other}") in self.expected
         return math.inf if cares else 0.0
@@ -679,6 +679,8 @@ class Reach:
             scenes = [
                 scene for scene in self.scenes_of(d) if free or scene.kind("Self") == "Guest" or self.obstacle(d[needs], scene) is None
             ]
+            if d.get("answers"):
+                scenes = [scene for scene in scenes if self.nobody_gives_it(d, scene) is None]
             self.done[d.name] = scenes
             for emission, scene in itertools.product(d["emits"], scenes):
                 if emission["level"] > 0 and self.hindrance(emission, scene) is None:
@@ -692,6 +694,17 @@ class Reach:
         self.received = {(e.scene.kind("Self"), e.signal) for e in self.examples}
         self.answers_by_now.clear()
         self._meet()
+
+    def nobody_gives_it(self, action: Entry, scene: Scene) -> str | None:
+        """Why the sign that an action answers is never given to its doer by its Other, or None when it can be."""
+        sign = self.o.entry(action["answers"])
+        if sign["answeredWithinSeconds"] is None:
+            return f"it answers {sign.name}, which nobody takes for a sign"
+        for given in self.scenes_of(sign):
+            if (given.kind("Doer"), given.kind("Other")) == (scene.kind("Other"), scene.kind("Doer")):
+                if self.obstacle(sign["onlyWhen"], given) is None:
+                    return None
+        return f"it answers {sign.name}, which no {scene.kind('Other')} can ever do to a {scene.kind('Doer')}"
 
     def _examples(self) -> list[Exposure]:
         """The first of all exposures that differ in nothing but the place."""
@@ -1052,6 +1065,8 @@ def never(can: Reach, d: Entry) -> Iterator[tuple[str, str]]:
         return
     if d.cls.name == "ActionDefinition" and not can.done[d.name]:
         reason = common_obstacle(can, d["onlyWhen"], scenes) if scenes else "there is nothing to do it with"
+        if not reason and d["answers"]:
+            reason = can.nobody_gives_it(d, scenes[0])
         yield d.name, f"can never be done: {reason}"
         return
     others = [scene.of("Other") for scene in scenes if scene.kind("Other") not in (None, "Guest")]

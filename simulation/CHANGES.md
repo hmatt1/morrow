@@ -3,6 +3,41 @@
 Newest first. Each entry says what changes in the rules (`docs/SIMULATION.md` is the specification, and has all of it), in the data (read from the
 ontology, so nothing to do but read it) and in the code. Where nothing is said of code, none changed. The golden lives are for the newest entry.
 
+## 15. A call carries, and it comes along (January 2)
+
+One can walk to any place of a country by oneself now. Section 8 has all of it under "A call carries", "What there is a sign for" and "Going along". Needs nothing of 14.
+
+**Receiving, `Act`**
+
+- An action with `fromAfar`: if its caretaker is somewhere, and a way leads from there to the place of its Other at this second (as for Going somewhere), they stay where they are, and nothing else is moved. Else they are put there as before. (`receiving.at_hand`)
+
+**Resolving**
+
+- Starting: with `fromAfar` its Other can be in any place that a way leads to from its doer's. (`acting.obstacle`)
+- Going on: with `fromAfar` it makes no difference where its Other is. Thing and Tool still have to be there. (`acting.verdict`)
+- Nothing else: what it emits to its Other reaches them wherever they are, as before, and Bystanders are those in the doer's place.
+
+**Deciding**
+
+- It thinks again when something begins that is done to it, now also when that one is in another place. (`choosing.something_began`)
+- It thinks again when a caretaker walks on: its `Sighting` of them has `lastSecond` now and `seenIn` its own place, they are in another one by now, and a way leads there.
+- **`answers`:** an action that has it is a candidate only with one Other: whoever gave the latest sign it noticed, if that is the sign in `answers` and had this creature as its Other. Latest is by (`startSecond`, serial), as before. Nothing of that is asked again as the intent is settled. (`choosing.asks_it`)
+- In a story, an observation with `sign` asks as if that sign had just been given to it.
+
+**Readings**
+
+- `tie` can be `WalkedOn` (`rules._walked_on`). Nothing toward anybody without a `Relation`, or who is no caretaker. Else 1 if all of this is so, and 0 if not: there is a `Sighting` of them; they are somewhere, and not in its place; now - `lastSecond` is at most the temper's new `walkingOnLastsSeconds`; and it is the Doer
+  of nothing, neither under way nor over, whose `startSecond` is that `lastSecond`. Then `fullAt` and `caredFor` as for any tie.
+
+**Data**
+
+- `Action_Call` is `fromAfar`. `Action_ComeWhenCalled` `answers` it, and no longer asks for `Signal_BeingCalled`, which is over by the time it gets there.
+- `Reading_WalkedOn` and `Action_GoAlong` are new. The action has the reading in its `onlyWhen`, so that is asked as it chooses and as it arrives. It needs a pose (running to somebody will do) and words in the app.
+
+**For the app.** Walking to another place is `ComeHere` with that place. Calling is `Act` as before, and nobody is moved by it.
+
+**Golden lives:** `called-by-the-sea` can be another, and any in which a caretaker walks from place to place.
+
 ## 14. A friend's egg has lain somewhere, too (January 1)
 
 An egg can be opened as it comes, and its colors took two days. So somebody from a friend's egg came out pale, and only later in the colors of their parents.

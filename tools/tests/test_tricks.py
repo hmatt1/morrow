@@ -182,7 +182,7 @@ HONEST = {
     "a game in which nobody does tricks": lambda c: (
         [(c.root / "ontology/samples/stories" / f"{file}.jsonld").unlink() for file in ("raised-hand", "old-tricks", "called")],
         c.set("Action_Call", answeredWithinSeconds=None),
-        c.remove("Action_RaiseHand", "Action_Praise", "Action_Tumble", "Drive_Praise", "Dimension_Praised"),
+        c.remove("Action_ComeWhenCalled", "Action_RaiseHand", "Action_Praise", "Action_Tumble", "Drive_Praise", "Dimension_Praised"),
         c.remove("Influence_PracticeOnTumbling", "Influence_TumblingSeenOnTumbling", "Influence_KindWordsOnDelight", "Trait_Tumbling"),
         c.set("Influence_BalancingOnClimbing", scaledBy=[{"quantity": "life:Gene_MuscleGrowth"}]),
         c.without_taste_for("life:Gene_Nimbleness"),
