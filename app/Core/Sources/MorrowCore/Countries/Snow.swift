@@ -13,6 +13,8 @@ struct SnowTold: Sendable {
     var sheet = F4.zero
     /// How much there is of the lights, how far an answer has run through them, how strong it is, and how gray it is from snow.
     var lights = F4.zero
+    /// A finger that the lights follow: how far round and how high it is, how much they do, and from where round an answer runs.
+    var hand = F4.zero
     /// Where on the form of the ground its edge between light and shade lies.
     var edge = F4.zero
     var ring = (F4.zero, F4.zero, F4.zero, F4.zero, F4.zero, F4.zero, F4.zero, F4.zero, F4.zero, F4.zero)
@@ -49,7 +51,7 @@ struct Snow: Scenery {
         trail.step(a, &sheet); if falls > 0.35 || sheet.filled > 0 { sheet.fill(dt * 0.2 * max(falls, 0.5)) }
         held = a.cradle?.held ?? 0; if let c = a.cradle { let r = c.gone ? a.size * 0.75 : 0.34 + 0.34 * max(c.held, c.born == nil ? 0 : 1); if sheet.filled < swept { swept = 0 }; if r > room + 0.02 || c.gone && sheet.filled > swept + 0.25 { room = r; swept = sheet.filled; sheet.put(a.at.x, a.at.z, 0.4, .hollow, r, r * 0.9, 1) } } else { room = 0 }
         let w = a.wind.at(a.at.x, a.at.z); go += V3(w.x * 2.4, -(0.5 + 0.5 * falling), w.z * 2.4) * dt
-        breathe(a); rings.step(dt); touch(a)
+        breathe(a); rings.step(dt); touch(a); follow(dt)
         // The sky has been asked: the color runs out from above them, stays, and goes.
         // On a night when the sky moves by itself it answers now and then, and nobody has to ask.
         if moves, a.hour > Self.night, song == 0 { again -= dt; if again < 0 { far = 0; song = 7; again = chance.next(22, 40) } }
@@ -73,7 +75,19 @@ struct Snow: Scenery {
         let w = clamp(wide * 0.42, 0.07, 0.2), dx = to.x - from.x, dz = to.z - from.z, l = hypot(dx, dz); guard l > 0 else { sheet.put(to.x, to.z, 0, .hole, w * 1.15, w * 1.15); return }
         let n = max(1, Int((l / (w * 0.5)).rounded(.up))); for i in 1...n { let t = Double(i) / Double(n); sheet.put(from.x + dx * t, from.z + dz * t, atan2(dx, dz), .pad, w, w) }
     }
-    mutating func happen(at p: V3, way: Double?, _ a: Around) { if a.hour > Self.night { if song == 0 { far = 0 }; song = 7; again = 22 } else { left = 8 } }
+    mutating func happen(at p: V3, way: Double?, _ a: Around) { if a.hour > Self.night { if song == 0 { far = 0; begins = 0.02 }; song = 7; again = 22 } else { left = 8 } }
+    /// The lights go after a finger, a little late, stay for a moment where it was, and go back. rests: for how long nobody has been there.
+    private var hand = (x: Spring(hz: 1.9, damp: 0.75), y: Spring(hz: 1.9, damp: 0.75), much: 0.0, rests: 9.0), begins = 0.02
+    /// How much they do that, 0 to 1, and where: for tests, and for what one hears.
+    var follows: (round: Double, high: Double, much: Double) { (hand.x.x, hand.y.x, hand.much) }
+    func answers(sky way: V3, hour: Double) -> Bool { hour > Self.night && way.y > 0.1 && falls < 0.4 }
+    mutating func sky(_ way: V3?, _ a: Around) {
+        guard let way else { return }; let x = atan2(way.x, -way.z); hand.rests = 0
+        if hand.much < 0.05 { hand.x.set(x); hand.y.set(way.y) } else { hand.x.to = hand.x.x + atan2(sin(x - hand.x.x), cos(x - hand.x.x)); hand.y.to = way.y }
+    }
+    private mutating func follow(_ dt: Double) { hand.rests += dt; hand.x.step(dt); hand.y.step(dt); hand.much = toward(hand.much, hand.rests < 1.6 ? 1 : 0, hand.rests < 1.6 ? 11 : 1.3, dt); if hand.much < 0.004, hand.rests > 1.6 { hand.much = 0 } }
+    /// Touched, they answer from there, and life is told that somebody has asked them.
+    mutating func touch(_ thing: Int, _ a: Around) -> Bool { guard thing == World.sky else { return false }; begins = hand.x.to; far = 0; song = 7; again = 22; return true }
     /// It is cold there all year, so whatever rain life speaks of is snow, and a storm of it takes the sky away. Whoever comes while it snows finds it snowing.
     mutating func hear(_ signal: String, _ level: Double) {
         switch signal {
@@ -91,7 +105,7 @@ struct Snow: Scenery {
     func tell(_ a: Around, _ c: Country, _ d: inout Setting.Drawn, _ f: inout Frame) {
         func color(_ n: String) -> F4 { row(c.color(n, a.hour), 1) }; func number(_ n: String) -> Float { Float(c.number(n, a.hour)) }; let r = rings.list.map { F4($0) }, strong = still == nil ? heard * smooth(Self.night, 0.95, a.hour) * (1 - falls) : heard
         d.told = Setting.rows(SnowTold(print: color("print"), fir: color("fir"), fir2: color("fir2"), bark: color("bark"), bark2: color("bark2"), rock: color("rock"), rock2: color("rock2"), ice: color("ice"), ice2: color("ice2"), crack: color("crack"), peak: color("peak"), peak2: color("peak2"), straw: color("straw"), straw2: color("straw2"),
-            puff: color("puff"), puff2: color("puff2"), flake: color("flake"), song: row(tint, 1), lit: color("lit"), lit2: color("lit2"), lit3: color("lit3"), sheet: sheet.told, lights: F4(number("lights") * Float(1 - smooth(0.1, 0.7, falls)), Float(far), Float(strong < 0.03 ? 0 : strong), Float(smooth(0.15, 0.95, falls) * 0.86)),
+            puff: color("puff"), puff2: color("puff2"), flake: color("flake"), song: row(tint, 1), lit: color("lit"), lit2: color("lit2"), lit3: color("lit3"), sheet: sheet.told, lights: F4(number("lights") * Float(1 - smooth(0.1, 0.7, falls)), Float(far), Float(strong < 0.03 ? 0 : strong), Float(smooth(0.15, 0.95, falls) * 0.86)), hand: F4(Float(hand.x.x), Float(hand.y.x), Float(still == nil ? hand.much * smooth(Self.night, 0.8, a.hour) * (1 - falls) : 0), Float(begins)),
             edge: F4(number("edge"), 0, 0, 0), ring: (r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7], r[8], r[9])))
         // Flakes, in a box that goes along with the picture.
         let box = V3(11, 7, 13), mid = still ?? V3(a.at.x, a.land.y(a.at.x, a.at.z) + 1, a.at.z), lo = mid - box * V3(0.5, 0.22, 0.62)

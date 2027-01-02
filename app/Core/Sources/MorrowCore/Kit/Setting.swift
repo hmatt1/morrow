@@ -111,6 +111,8 @@ enum Tread: Sendable { case wear([(Double, Double)], Double), press(Double, Doub
 
 /// What a finger has come down on.
 enum Beneath: Sendable { case ground, water, wall }
+/// Something upright that a finger has met: where, how it sounds, and how much comes off it: dust, or drops if it is wet.
+struct Upright: Sendable { let at: V3, kind: Turf.Kind; var bits = 9, wet = false }
 
 /// What happens in a country, and nowhere else. Arithmetic alone: it says what is to be seen, and never what somebody does about it.
 protocol Scenery: Sendable {
@@ -127,8 +129,12 @@ protocol Scenery: Sendable {
     mutating func ring(_ x: Double, _ z: Double, _ strength: Double, _ land: Land) -> Bool
     /// A finger has come down there, and the country does what only it does. At once: nobody has asked life yet.
     mutating func down(_ p: V3, on: Beneath, _ a: Around)
-    /// Where somebody looks at what stands upright in it and isn't land, such as the walls of a canyon: from a place along a way. Nil if the land or the sky is before it.
-    func wall(_ from: V3, _ way: V3) -> V3?
+    /// What stands upright in it and isn't land, such as the walls of a canyon or a large leaf: what of it one meets from a place along a way. Nil if the land or the sky is
+    /// before it.
+    func wall(_ from: V3, _ way: V3) -> Upright?
+    /// Whether its sky answers a finger there, at that hour, and then: a finger is there in it, or is gone.
+    func answers(sky way: V3, hour: Double) -> Bool
+    mutating func sky(_ way: V3?, _ a: Around)
     /// A finger has drawn from one place to another, so wide, or has only come down there.
     mutating func line(_ from: V3, _ to: V3, _ wide: Double)
     /// What its shaders are told, its lists, and its small lights.
@@ -163,7 +169,9 @@ extension Scenery {
     mutating func ring(_ x: Double, _ z: Double, _ strength: Double, _ land: Land) -> Bool { false }
     mutating func line(_ from: V3, _ to: V3, _ wide: Double) {}
     mutating func down(_ p: V3, on: Beneath, _ a: Around) {}
-    func wall(_ from: V3, _ way: V3) -> V3? { nil }
+    func wall(_ from: V3, _ way: V3) -> Upright? { nil }
+    func answers(sky way: V3, hour: Double) -> Bool { false }
+    mutating func sky(_ way: V3?, _ a: Around) {}
     func washes(_ land: Land) -> ((Double, Double) -> Double)? { nil }
     var mirrors: Double? { nil }
     var news: String? { nil }

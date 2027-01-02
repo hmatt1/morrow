@@ -11,7 +11,7 @@ import Testing
     }
     private func live(_ s: inout Snow, _ seconds: Double, _ a: Around) { var a = a; for i in 0..<Int(seconds * 60) { a.t = Double(i) / 60; s.step(a) } }
 
-    @Test func shadersKnowTheSame() throws { #expect(try fields("SnowTold", "Countries/Snow.metal") == fields(SnowTold())); #expect(MemoryLayout<SnowTold>.size == 34 * 16) }
+    @Test func shadersKnowTheSame() throws { #expect(try fields("SnowTold", "Countries/Snow.metal") == fields(SnowTold())); #expect(MemoryLayout<SnowTold>.size == 35 * 16) }
     /// Firs, bowed ones, stones and mountains, each corner of them, and which of these it belongs to.
     @Test func whatStandsThereIsTheSame() {
         let w = CountryNumbers.of("snow").own!, m = p.setting!.meshes

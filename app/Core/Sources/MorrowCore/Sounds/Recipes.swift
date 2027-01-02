@@ -93,7 +93,7 @@ struct Recipe: Sendable {
 // What of each country's happening is heard.
 
 extension Tide: Sounding { var sounds: Own { Own(level: heard) } }
-extension Snow: Sounding { var sounds: Own { var o = Own(much: clamp(heard)); o.snow = clamp(falls); return o } }
+extension Snow: Sounding { var sounds: Own { var o = Own(much: clamp(max(heard, follows.much * 0.8))); o.snow = clamp(falls); return o } }
 extension Rain: Sounding { var sounds: Own { var o = Own(much: clamp(hard)); o.claps = claps; return o } }
 extension Marsh: Sounding { var sounds: Own { Own(much: gathers ? 1 : 0) } }
 extension Canyon: Sounding { var sounds: Own { Own(much: third > 0 ? 1 : 0, count: said.count, who: said.who) } }

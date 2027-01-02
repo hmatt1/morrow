@@ -55,13 +55,16 @@ A finger that comes down on the land near whoever lives there is busy with the g
 
 ### What only one country does
 
-`Scenery.down(_:on:_:)` is called when a finger comes down, on ground, on water or on a wall, and the country answers at once. `Scenery.wall` says where what stands upright is met. If `under` says that it was one of its own things, `touch` is asked when the finger has gone, and says whether life is to hear the country's word.
+`Scenery.down(_:on:_:)` is called when a finger comes down, on ground, on water or on a wall, and the country answers at once. `Scenery.wall` says where what stands upright is met, how that sounds and what comes off it. A sky that answers says so in `answers(sky:hour:)`, and is told by `sky(_:_:)` where the finger is as long as it is there; the camera holds still for that. If `under` says that it was one of its own things, `touch` is asked when the finger has gone, and says whether life is to hear the country's word.
 
 | Country | One touches | What happens | Life hears |
 | --- | --- | --- | --- |
 | Wind | a seed head (`Heads`, listed in `Dwelling.heads`), or draws through some | It bursts, a gust goes that way and takes 26 seeds along. New ones have grown after 39 s. A gust as strong as the country's word bursts them, too | its word, after a tap |
 | Tide | sand | One wave runs up to the finger within 1.9 s and no farther, takes the tracks, and runs back. Nobody leaves for the dry rock because of it | nothing |
 | Canyon | a wall, or the tower | The knock runs along the bands, 0.95 s later the other side answers, and after 2.7 s the third voice | its word, after a tap |
+| Snow, at night | the sky | The lights bend to the finger, take the color of an answer there, go after it a little late, and stay 1.6 s where it was. After a tap the answer runs outward from there | its word, after a tap |
+| Wood | the ground in the pool of light, and draws | The light comes along, never into a trunk or the pool. The glade is where the light is, so whoever wanders or does nothing goes after it | nothing |
+| Rain terraces | a large leaf | It tips, and lets its water go: all it has, or dew. Whoever is under it drips for 2.4 s | nothing |
 | Marsh, heath | a flower, a stone | as before | as before |
 
 ## Open
