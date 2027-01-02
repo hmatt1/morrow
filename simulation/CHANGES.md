@@ -3,6 +3,30 @@
 Newest first. Each entry says what changes in the rules (`docs/SIMULATION.md` is the specification, and has all of it), in the data (read from the
 ontology, so nothing to do but read it) and in the code. Where nothing is said of code, none changed. The golden lives are for the newest entry.
 
+## 17. To another country together (January 2)
+
+Needs 15. Section 11 has it under "To another country together", and section 6 under "Deciding again".
+
+**Deciding**
+
+- **Thinking again,** for each caretaker by id, in place of what 15 says of it. `here` is its own place, `there` theirs, and "was here" means that its `Sighting` of them has `lastSecond` now and `seenIn` here. It thinks again if one of these is so (`choosing.something_began`):
+  - there is here, it has a `Sighting` of them, they weren't here, and it isn't the case that what it is doing began at this second. (Somebody it last saw somewhere else is here.)
+  - they were here, and there is a place of another home.
+  - they were here and there is another place, or `Presence` is now; and a way leads from here to there. (As before.)
+- An action with `leavesHome` has as its Other whoever is in a place of another home, and nobody else. It takes the World's `travelSeconds`, and the doer's own way of going makes no difference.
+
+**Resolving**
+
+- Starting, with `leavesHome`: Failed unless doer and Other are in places of two homes, and unless the other home's policy would pass with the doer already in that place. All else as for any action that moves DoerToOther. (`acting.obstacle`, `would_be_let_in`)
+- It reads `HomeKind` and `HomePolicy` now.
+
+**Data:** `Action_ComeAlong`, `Signal_Strangeness` for half an hour after it, as much as the place is new, one influence of that on stress, and a pull each for leaning on somebody and for sniffing at things. The action needs a pose (walking off beside somebody) and words.
+
+**For the app.** To go: `EstablishHome` if that country isn't there yet, and a second later `ComeHere` with a place of it. Who comes along has an intent with `Action_ComeAlong` at that same second, so the app knows at once who walks beside one, and about 20 seconds later they are there. To go back is the same. Things stay where they are, but what one carries in the hand:
+that is a thing `heldBy` the caretaker, and goes with them.
+
+**Golden lives:** any in which a caretaker comes into the place of somebody who had seen them elsewhere can be another.
+
 ## 16. A tap is something that happens to it (January 2)
 
 **No rule has changed,** so there is nothing to do but read the data anew. Needs nothing of 15. Section 8 says under "A tap" why each spot is an action of its own: learning goes by action and by person, and answers are learned by sign and by person. So all of it is there already.

@@ -358,7 +358,7 @@ trace deadline, ailment deadline, or an intent to settle. A **step** [s, t) goes
   again no sooner than `retryAfterSeconds` after that, unless something begins that concerns it.
 - **Deciding again.** A creature that is doing something goes on with it, unless at this very boundary one of these began and it does nothing that
   dulls noticing: something was done to it, wherever that was done from, somebody gave a sign in its place, a happening that gives something off reached its place, or a
-  caretaker came, anywhere in its home that a way leads to, or one who was in its place up to now has gone to another that a way leads to. What others do by themselves never makes it think again, or two in one place would never let
+  caretaker came, anywhere in its home that a way leads to, or one who was in its place up to now has gone to another that a way leads to, or to another home, or one whom it had seen somewhere else is in its place now, unless it has only just begun what it does. What others do by themselves never makes it think again, or two in one place would never let
   each other finish anything. If what it then wants most is what it is doing already, with the same ones, it goes on with that.
 - **Whoever is held decides nothing:** a creature that is the Other, or a rival, of something that `occupiesOther` waits until that is over. Only a
   caretaker can begin something that `occupiesOther` with one that is held already. Another creature that tries has Failed.
@@ -708,7 +708,7 @@ nothing in `hatchesWhen`.
 of Other, Thing, Tool, Place it takes), `otherIs` (Egg, Hatched, Caretaker, Guest), `needsAffordance` (of the Thing), `toolNeedsAffordance`
 (of the Tool), `placeNeedsAffordance` (of the Place, or else of the one the doer is in: one can swim in a pond), `leavesOpen`, `onlyWhen`
 (roles allowed), `endsWhen` (tests), `exclusive` (one at a time per Thing and Tool; default true), `byHand`, `occupiesOther` (interrupts what Other
-was doing), `declinedWhen` (tests, Self is Other), `moves` (part), `makes` (parts), `staysInside`, `fromAfar`, `answers` (a sign), `emits`, `effort` (Weight),
+was doing), `declinedWhen` (tests, Self is Other), `moves` (part), `makes` (parts), `staysInside`, `fromAfar`, `answers` (a sign), `leavesHome`, `emits`, `effort` (Weight),
 `effortScaledBy`, `durationScaledBy`, `dullsNoticing` (Level; sleep), `emergency`, and for creatures `appeal` and `hopes`.
 
 **Life of an action:** an `Intent` (what an agent wants) is settled by Resolving into an `Activity` or an ended `Occurrence`.
@@ -1026,7 +1026,7 @@ grows as strength fails (`effortScaledBy`), and lasts less long then (`durationS
 
 A `HomeKindDefinition` has the places it `opensWith`, a first `policy`, and `mostInWorld`. A place belongs to one home for good. A resident's home is
 that of the place it is in, so a move to a place of another home moves both at once. A creature goes only between places of its own home by
-itself, and through its passages if it has any (section 8). Guests aren't residents. A home opens with the passages its kind `opensPassages`,
+itself, and through its passages if it has any (section 8), unless it comes along with somebody (below). Guests aren't residents. A home opens with the passages its kind `opensPassages`,
 and the player can join more of its places.
 
 - **Coming to live there.** What counts is where a resident would live afterwards, whatever brings them: founding, being moved, being held by
@@ -1034,6 +1034,11 @@ and the player can join more of its places.
   another home by it are looked at together. If that home's `admitWhen` doesn't pass, with the readings as they would be with all of them
   there, nothing moves at all. Reserving a place for a child asks the same. Inputs of one second are settled in their order, each seeing what the one before did. So of two
   that want the last place the earlier gets it, and in a replay the same one.
+- **To another country together.** A caretaker can be in any place of any home. So one goes by `ComeHere` with a place there; a home that isn't there yet is opened first (`EstablishHome`). Nobody is taken along and nobody is asked. Whoever was with them
+  thinks again at that second, as when they walk on inside a home, and can choose an action that `leavesHome`, with them as its Other. That takes the World's `travelSeconds`, whatever passages there are. It is Failed if by then its Other is in a place of
+  its own home again, or nowhere, or if that home's policy wouldn't have it there. Else it lives there from then on. Nothing it holds comes along, but by `staysInside`.
+  - Whoever doesn't come, sleeps, or wasn't in that place stays where it is, and lives on there as on any other day. Going back is the same again.
+  - What a country is to it follows from all else: its places are new to it (section 9, Newness), its climate is colder or warmer, and its coat takes days to follow. What it gets to know there it remembers for as long as anything.
 - Never asked about: residents, a child whose place is reserved, and anyone at all when the policy changes. A child that is to come and has no
   place any more is asked about as it is claimed (section 12).
 - How large a family gets is only ever said in data. A **direction** is a folder of `ontology/samples/directions` laid over the samples: what it

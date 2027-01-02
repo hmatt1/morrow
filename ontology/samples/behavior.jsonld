@@ -331,7 +331,7 @@
         { "signal": "life:Signal_Company", "level": 1, "to": "Other" },
         { "signal": "life:Signal_Cover", "level": 0.3, "to": "Other" }, { "signal": "life:Signal_BodyHeat", "level": 0.5, "to": "Other" }
       ],
-      "appeal": [{ "weight": 2.5, "scaledBy": [{ "quantity": "life:Gene_Sociability", "curve": "Steep" }, { "quantity": "life:Gene_Sociability", "curve": "Steep" }] }, { "weight": 0.4, "scaledBy": [{ "quantity": "life:State_Company", "inverted": true }] }],
+      "appeal": [{ "weight": 1.5, "scaledBy": [{ "quantity": "life:Signal_Strangeness" }, { "expects": "life:Dimension_Comforting", "about": "Other", "side": "Good" }] }, { "weight": 2.5, "scaledBy": [{ "quantity": "life:Gene_Sociability", "curve": "Steep" }, { "quantity": "life:Gene_Sociability", "curve": "Steep" }] }, { "weight": 0.4, "scaledBy": [{ "quantity": "life:State_Company", "inverted": true }] }],
       "hopes": [{ "seeks": "life:Dimension_Comforting", "from": "Other" }]
     },
     {
@@ -361,6 +361,23 @@
           "scaledBy": [
             { "quantity": "life:Reading_WalkedOn", "about": "Other" }, { "quantity": "life:State_Tiredness", "inverted": true },
             { "quantity": "life:State_Sulking", "inverted": true }
+          ]
+        }
+      ]
+    },
+    {
+      "@id": "life:Action_ComeAlong", "@type": "ActionDefinition",
+      "summary": "Somebody it is at ease with sets off for another country, and it comes along. Whoever is tired, weak or ill, sulks or hardly knows them stays at home. Where it has never been everything is strange to it for the first half hour.",
+      "performedBy": "Creature", "involves": "Other", "otherIs": "Caretaker", "leavesHome": true, "shortestSeconds": 10, "longestSeconds": 30,
+      "onlyWhen": [{ "quantity": "life:Reading_WalkedOn", "about": "Other", "atLeast": 0.05 }],
+      "moves": { "what": "DoerToOther", "at": "Start" },
+      "emits": [{ "signal": "life:Signal_Strangeness", "level": 1, "to": "Doer", "afterSeconds": 1800, "scaledBy": [{ "newness": "Place" }] }],
+      "appeal": [
+        {
+          "weight": 4,
+          "scaledBy": [
+            { "quantity": "life:Reading_WalkedOn", "about": "Other" }, { "quantity": "life:State_Verve" },
+            { "quantity": "life:State_Tiredness", "inverted": true }, { "quantity": "life:State_Sulking", "inverted": true }
           ]
         }
       ]
@@ -431,7 +448,7 @@
       "summary": "It sniffs and prods at something, the more gladly the newer that is to it.",
       "performedBy": "Creature", "involves": "Thing", "shortestSeconds": 20, "longestSeconds": 180, "exclusive": false,
       "emits": [{ "signal": "life:Signal_Novelty", "level": 1, "to": "Doer", "scaledBy": [{ "newness": "Thing" }] }],
-      "appeal": [{ "weight": 1.5, "scaledBy": [{ "quantity": "life:Signal_LaidDown", "of": "Thing" }, { "newness": "Thing" }] }, { "weight": 1, "scaledBy": [{ "quantity": "life:Signal_LaidDown", "of": "Thing" }, { "expects": "life:Dimension_Comforting", "about": "Thing", "side": "Good" }] }, { "weight": 1.6, "scaledBy": [{ "quantity": "life:Trait_Curiosity" }, { "newness": "Thing" }] }]
+      "appeal": [{ "weight": 1, "scaledBy": [{ "quantity": "life:Signal_Strangeness" }, { "quantity": "life:Trait_Curiosity" }] }, { "weight": 1.5, "scaledBy": [{ "quantity": "life:Signal_LaidDown", "of": "Thing" }, { "newness": "Thing" }] }, { "weight": 1, "scaledBy": [{ "quantity": "life:Signal_LaidDown", "of": "Thing" }, { "expects": "life:Dimension_Comforting", "about": "Thing", "side": "Good" }] }, { "weight": 1.6, "scaledBy": [{ "quantity": "life:Trait_Curiosity" }, { "newness": "Thing" }] }]
     },
     {
       "@id": "life:Action_Wander", "@type": "ActionDefinition",

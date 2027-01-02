@@ -6,7 +6,7 @@ from __future__ import annotations
 import math
 from typing import Any
 
-from .acting import Resolving, ways_from
+from .acting import Resolving, lets_in, ways_from
 from .feeling import begin_thing
 from .numbers import HOUR
 from .rules import Look, Rules, seconds_in
@@ -288,8 +288,7 @@ class Receiving(Visiting):
 
     def lets_in(self, home: int) -> bool:
         """Whether a home's policy passes, with everybody where they have just been put."""
-        policy = self.t["HomePolicy"][home] or self.book[self.t["HomeKind"][home]]["policy"]
-        return Look(self.rules, self.h, self.second).passes(self.rules.tests(self.book[policy]["admitWhen"]), home)
+        return lets_in(self.h, self.rules, self.second, home)
 
     def MoveCreature(self, p: dict[str, Any]) -> None:
         who, where = p["movesCreature"], dict(p["location"])

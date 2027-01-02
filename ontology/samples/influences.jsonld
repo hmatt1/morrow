@@ -601,6 +601,13 @@
       "scaledBy": [{ "expects": "life:Dimension_Fun", "about": "Doer", "side": "Good" }]
     },
     {
+      "@id": "life:Influence_StrangenessOnStress", "@type": "InfluenceDefinition",
+      "summary": "A strange country unsettles whoever is easily upset, until it has looked round.",
+      "cause": "life:Signal_Strangeness", "effect": "life:State_Stress", "strength": 0.25, "strengthPer": "life:Timescale_Hour",
+      "responseCurve": "Linear",
+      "scaledBy": [{ "quantity": "life:Gene_StressReactivity" }]
+    },
+    {
       "@id": "life:Influence_PleasantTapOnDelight", "@type": "InfluenceDefinition",
       "summary": "A tap in the right spot is nice, unless it is by a hand that it has learned to fear.",
       "cause": "life:Signal_PleasantTap", "effect": "life:State_Delight", "strength": 2.4, "strengthPer": "life:Timescale_Minute",

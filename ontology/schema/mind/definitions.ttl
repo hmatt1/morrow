@@ -141,6 +141,12 @@ life:fromAfar a owl:DatatypeProperty ;
     rdfs:range xsd:boolean ;
     rdfs:comment "Whether it reaches its Other from afar, as a call does: anywhere in its home that a way leads to from where the caretaker is, who stays there. Anything else a caretaker does is done by hand, so they are where its Other is." .
 
+life:leavesHome a owl:DatatypeProperty ;
+    life:defaultsTo false ;
+    rdfs:domain life:ActionDefinition ;
+    rdfs:range xsd:boolean ;
+    rdfs:comment "Whether its doer goes with it to an Other who is in another home, and only then. From then on it lives there. That home's policy has to let it in, as with anybody who comes to live there. It moves DoerToOther. Without this nobody leaves their home by themselves." .
+
 life:answers a owl:ObjectProperty ;
     rdfs:domain life:ActionDefinition ;
     rdfs:range life:ActionDefinition ;

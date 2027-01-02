@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 from typing import Any
 
-from .acting import affords, are_kin, goes_to_other, has_room_for_a_partner, occupied_by, taken_by, ways_from
+from .acting import affords, are_kin, elsewhere, goes_to_other, has_room_for_a_partner, occupied_by, taken_by, ways_from
 from .book import Entry
 from .numbers import HOUR, exp2, gumbel
 from .rules import Look, Roles, Rules
@@ -62,7 +62,12 @@ class Mind:
                 return True
         for who in self.h.world.ids("Caretaker"):
             there, seen = self.h.place_of(who), self.t["Sightings"][self.me].get((None, who))
-            walked_on = seen is not None and seen["lastSecond"] == self.second and seen["seenIn"] == self.here != there
+            was_here = seen is not None and seen["lastSecond"] == self.second and seen["seenIn"] == self.here
+            if there == self.here and seen is not None and not was_here and not (doing and doing["startSecond"] == self.second):
+                return True  # somebody whom it last saw somewhere else is here
+            if was_here and elsewhere(self.look, self.here, there):
+                return True  # somebody has set off for another country
+            walked_on = was_here and there != self.here
             if (walked_on or self.t["Presence"][who] == self.second) and there in ways_from(self.look, self.rules, self.here):
                 return True  # somebody has just come, and it hears or sees that anywhere at home, or walked on from here
         for one in reversed(self.h.singleton("Occurrences").values()):
@@ -161,6 +166,9 @@ class Mind:
             if "Other" in takes:
                 comes = goes_to_other(e)
                 allowed = [(who, far[at]) for who, at in others if (at == self.here or (comes and at in far)) and self.can_be_other(e, who)]
+                if e["leavesHome"]:
+                    takes = self.rules.world["travelSeconds"]
+                    allowed = [(who, takes) for who, at in others if elsewhere(look, self.here, at) and self.can_be_other(e, who)]
                 if e["answers"] is not None:
                     asked = if_asked[1] if if_asked is not None and if_asked[0] == e["answers"] else self.asks_it(e["answers"])
                     allowed = [(who, seconds) for who, seconds in allowed if who == asked]

@@ -40,6 +40,7 @@ life:ActionShape a sh:NodeShape ;
     sh:property [ sh:path life:paysOffWithinSeconds ; sh:datatype xsd:integer ; sh:minInclusive 1 ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:fromAfar ; sh:datatype xsd:boolean ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:answers ; sh:class life:ActionDefinition ; sh:maxCount 1 ] ;
+    sh:property [ sh:path life:leavesHome ; sh:datatype xsd:boolean ; sh:maxCount 1 ] ;
     sh:property [ sh:path life:appeal ; sh:class life:Pull ] ;
     sh:property [ sh:path life:hopes ; sh:class life:Hope ] .
 

@@ -159,7 +159,8 @@
     "Action_TapFoot": -2.2,
     "Action_TapHorn": -2.2,
     "Action_LeanIn": -0.3,
-    "Action_ShyAway": -0.4
+    "Action_ShyAway": -0.4,
+    "Action_ComeAlong": 1.5
   },
   "did": {
     "Action_Hop": [
@@ -442,7 +443,11 @@
     "Action_TapBelly": ["{who} tap {pet} on the belly.", "A finger lands on the belly. {pet} looks to see whose it is."],
     "Action_TapTail": ["{who} tap {pet} on the tail.", "A finger lands on the tail. {pet} looks to see whose it is."],
     "Action_TapFoot": ["{who} tap {pet} on the foot.", "A finger lands on the foot. {pet} looks to see whose it is."],
-    "Action_TapHorn": ["{who} tap {pet} on the horn.", "A finger lands on the horn. {pet} looks to see whose it is."]
+    "Action_TapHorn": ["{who} tap {pet} on the horn.", "A finger lands on the horn. {pet} looks to see whose it is."],
+    "Action_ComeAlong": [
+      "{other} set off, and {pet} comes along. It is a long way. Now it stands {where} and smells at everything.",
+      "{pet} has gone with {other}, all the way. It looks round {where}: nothing here knows it."
+    ]
   },
   "egg": {
     "found": [
@@ -466,7 +471,8 @@
     "Action_BuildNest": [
       "The old nest has blown away. {pet} makes another.",
       "{pet} builds a nest again. It is getting better at the corners."
-    ]
+    ],
+    "Action_ComeAlong": ["{other} set off again, and {pet} comes along. It is {where} now, and looks as if it had been there before."]
   },
   "missed": {
     "Action_ChaseOff": ["{pet} goes back for {thing}. There is no {thing_bare}.", "{pet} waits for {thing}. It waits quite a while."],
@@ -742,7 +748,8 @@
     "Action_Call": "its name, called",
     "Action_Praise": "a kind word",
     "Action_RaiseHand": "a raised hand",
-    "Action_GoAlong": "comes along"
+    "Action_GoAlong": "comes along",
+    "Action_ComeAlong": "comes along, however far that is"
   },
   "both": ["Action_Romp", "Action_ChaseTogether", "Action_Race", "Action_PromiseEachOther"],
   "spots": {
