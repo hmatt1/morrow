@@ -379,7 +379,7 @@ life:lateExperiences a owl:ObjectProperty ;
     life:keepsHours life:experiencesKeptHours ;
     rdfs:domain life:Experiences ;
     rdfs:range life:Experience ;
-    rdfs:comment "Everything lately." .
+    rdfs:comment "Everything lately that it lived itself, and what it only watched for as long as something can still be learned from it." .
 
 life:Traces a owl:Class ;
     rdfs:subClassOf life:Component ;

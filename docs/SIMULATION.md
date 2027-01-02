@@ -899,7 +899,8 @@ happening.
 - **`Experience`** (record): one action or happening as the creature lived or watched it, with what each push did in all, kept apart by
   influence and, when it was watched, by whose state it was (`feltBy`): two who romp don't feel the same. It goes into each list that has a
   reason for it: the first of its event, those with a partner, and everything lately. Each list has its own number in the world's rules, and
-  drops the oldest. Nothing reads them yet but the diary.
+  drops the oldest. Nothing reads them yet but the diary. **What was only watched is kept lately for no longer than it can teach something:** at the end of a step it goes from that list if it isn't going on in that step and its Doer has no trace with its
+  serial as the step began. Nothing but Watching (above) asks for it, and that only by such a trace. Eight in one place would otherwise keep nearly all that the others did for three days, each for itself.
 - `Sighting` (record): where each thing was last noticed, so a pet can look for it, and be wrong. There is one of everybody too. At the end of
   each step Learning writes, for a creature that does nothing that dulls noticing at all: of whoever is in its place, a guest included, that
   place and now. And of whoever isn't, but whose `lastSecond` is the second at which the step began, where they are now, and `lastSecond`

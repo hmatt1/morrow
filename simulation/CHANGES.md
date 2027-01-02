@@ -3,6 +3,23 @@
 Newest first. Each entry says what changes in the rules (`docs/SIMULATION.md` is the specification, and has all of it), in the data (read from the
 ontology, so nothing to do but read it) and in the code. Where nothing is said of code, none changed. The golden lives are for the newest entry.
 
+## 18. Less to remember, and a line that is kept (January 2)
+
+Needs nothing of 15 to 17. **No life changes,** only what is saved of it.
+
+**Receiving**
+
+- Whoever is told of in a friend's history keeps everything else that is in its `Lineage`, so a founder keeps its `ofLine`. (`friends.learn`; A2 of app/Life/FINDINGS.md, and Swift does it already)
+
+**Learning**
+
+- At the end of `remember`, right before `Experiences` is written: from `lateExperiences`, and only from there, goes every one that is Watched, isn't going on in this step (`going_on`), and whose Doer has no `Trace` with that serial as `source`, by the `Traces` as they were when the step began.
+  Whoever has no `Traces`, as a caretaker, has none. What is among the first ones of its event stays there. (`learning.remember`)
+- Why no life changes: watched experiences are only ever asked for in `was_there`, and only for a trace that there is.
+- Eight in one cottage kept 16 of 19 MB of these after a week.
+
+**Golden lives:** the same lives. `Experiences` is smaller wherever two live together, and `ofLine` is there in those with a friend's egg.
+
 ## 17. To another country together (January 2)
 
 Needs 15. Section 11 has it under "To another country together", and section 6 under "Deciding again".
