@@ -71,14 +71,19 @@ extension Encounter {
         if let k = b.close {
             c.focus = k.at; c.wide = 1; c.reach = 2.4; c.speed = 0; c.lens = .init(near: k.far, pitch: b.pitch ?? 0.12, slack: 0.05, lead: 0, rise: k.rise, side: world.place.side, aside: 0); return
         }
+        var top = -Double.infinity
         let e = world.eye, o = clearing, all = b.also + crowd.enumerated().flatMap { i, f -> [SIMD4<Double>] in
+            if i == 0 || hypot(f.at.x - o.x, f.at.z - o.z) <= b.waits { top = max(top, f.at.y + f.tall) }
             if i == 0 { return [SIMD4(f.at.x, f.at.y + f.tall * 0.4, f.at.z, max(f.front, -f.behind) * 0.9)] }; if hypot(f.at.x - o.x, f.at.z - o.z) > b.waits { return [] }
             let r = min((f.right - f.left) / 2, f.tall * 0.5) * 0.8; return [f.front - r * 0.6, f.behind + r * 0.6].map { SIMD4(f.at.x + sin(f.heading) * $0, f.at.y + f.tall * 0.4, f.at.z + cos(f.heading) * $0, r) }
         }
         func far(_ way: V3) -> (Double, Double) { let l = all.map { dot(V3($0.x, $0.y, $0.z), way) }; return (zip(l, all).map { $0 - $1.w }.min()!, zip(l, all).map { $0 + $1.w }.max()!) }
         let x = far(e.right), flat = normalize(V3(e.back.x, 0, e.back.z)), z = far(flat), wide = x.1 - x.0 + 0.3, mid = c.focus + e.right * ((x.0 + x.1) / 2 - dot(c.focus, e.right)) + flat * ((z.0 + z.1) / 2 - dot(c.focus, flat))
         c.focus = V3(mid.x, world.place.land.y(mid.x, mid.z) + 0.45, mid.z); c.wide = wide / 2; c.reach = max(1.9, max(wide, z.1 - z.0) / 2 + 0.7)
+        // And nobody has their horns behind the words: between those and the lower fifth there is room for all of them. The eye looks higher first, and then stands further off.
+        let high = top - c.focus.y + 0.45, words = wordsReach + 0.03
         // What is nearer than the middle is larger in the picture, so the eye stands further off for it.
-        c.lens = .init(near: clamp(wide / (2 * e.half * e.aspect * 0.92) + (z.1 - z.0) * 0.25, 5.4, 28), pitch: b.pitch ?? 0.1, slack: 0.3, lead: 0.2, rise: 0.7, side: world.place.side, aside: 0)
+        let off = clamp(max(wide / (2 * e.half * e.aspect * 0.92) + (z.1 - z.0) * 0.25, high / (2 * e.half * max(0.2, 0.8 - words))), 5.4, 28)
+        c.lens = .init(near: off, pitch: b.pitch ?? 0.1, slack: 0.3, lead: 0.2, rise: max(0.7, high - 0.45 - 2 * e.half * off * (0.5 - words)), side: world.place.side, aside: 0)
     }
 }

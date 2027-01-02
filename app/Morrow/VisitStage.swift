@@ -54,10 +54,11 @@ import MorrowFriends
 
     private struct Place { let x, z, side: Double, right, near: V, edge: V }
     private func place(_ s: Encounter) -> Place { let c = s.clearing, r = V(cos(c.side), 0, -sin(c.side)), n = V(sin(c.side), 0, cos(c.side)), e = s.clear(c.x + r.x * 7 - n.x * 1.5, c.z + r.z * 7 - n.z * 1.5, 0.6); return Place(x: c.x, z: c.z, side: c.side, right: r, near: n, edge: V(e.x, 0, e.z)) }
+    private static func flat(_ v: V) -> V { v / max(1e-6, v.dot(v).squareRoot()) }
     /// So far to the right of the middle, and so far towards us.
     private func spot(_ o: Place, _ right: Double, _ near: Double) -> V { V(o.x, 0, o.z) + o.right * right + o.near * near }
     private func nest(_ s: Encounter) -> V { let o = place(s), n = spot(o, 0.05, 1.05), c = s.clear(n.x, n.z, 0.5); return V(c.x, s.world.place.land.y(c.x, c.z), c.z) }
-    private static let nestWide = 0.5, signHigh = 0.62
+    private static let nestWide = 0.5, signHigh = 0.62, fromBehind = 1.05
 
     // ---- From one moment to the next ----
 
@@ -121,7 +122,8 @@ import MorrowFriends
                 guard isSet else { what = .watch; mineToo = .watch; break }
                 let isOurs = wish?.doneBy == hosting?.side; me.go = nil; it.go = nil; me.face = nil; it.face = nil; me.action = action; it.action = action; me.with = Self.guest; it.with = host; me.itself = isOurs; it.itself = !isOurs; me.left = isSettled ? (action == "Action_Race" ? max(0, 16 - (t - begun)) : nil) : hosting?.goesOnFor; it.left = me.left // in a still nothing ever ends, but for a race that is half of it
                 // Away from us and back: side by side nobody runs before the other, and one sees who comes first. Somebody large runs behind ours anyway, across the picture.
-                if action == "Action_Race", !small { let end = spot(o, 0.4, -3.9); me.spot = end; it.spot = end; b.waits = 7 }
+                if action == "Action_Race", !small { let end = spot(o, 0.4, -3.9); me.spot = end; it.spot = end }
+                if action == "Action_Race" { b.waits = 7 } // whoever is ahead is in the picture, too
                 guard action == "Action_ChaseTogether", let c = scene.ballAt else { break }; me.thing = scene.ballId; it.thing = scene.ballId; b.also.append(SIMD4(c.x, c.y, c.z, 0.3))
                 // Both push one ball, and somebody large who stands over it hides it and ours. So they are after it from behind, whichever of the two is further back.
                 if small { let m = V(o.x, 0, o.z), flat = V(c.x, 0, c.z); send(spot(o, (flat - m).dot(o.right) * 0.7 + 0.3, min((flat - m).dot(o.near), (mine - m).dot(o.near)) - deep), 1.9, toward(theirs, flat)); it.see = c; it.feel[.delight] = 0.9; what = .play }
@@ -138,9 +140,15 @@ import MorrowFriends
                 me.see = n; it.see = n; it.nose = n + V(0, nest == .egg ? 0.55 : 0.3, 0); me.nose = it.nose; b.hidesBall = true; what = c < 5.5 && !small ? .drink : .watch; if nest == .begun, done < 0.2 || c > 6 { me.action = "Action_Investigate"; mineToo = .drink } else { mineToo = .watch }
                 if nest == .egg, c >= 5.5 { what = .greet; it.see = eye }
                 // Each stands so far off that its nose just comes to the straw. Somebody large stands behind it and looks at us over it, the others to its right.
-                let m = V(n.x, 0, n.z), l = ours.front * 0.92 + Self.nestWide * 0.75, r = they.reach + Self.nestWide * 0.7, aslant = small ? 0.3 : 0.85, taller = max(0, g.tall - ours.tall)
-                lead(m - o.right * l - o.near * 0.12, 0.85, toward(mine, n)); send(m + o.right * (r * sin(aslant) + (small ? 0.25 : 0)) - o.near * (r * cos(aslant) + 0.1), 0.8, toward(theirs, n))
-                b.close = (V(n.x, n.y + 0.3, n.z), (nest == .egg ? 4.2 : 4.6) + min(2.2, taller * 0.9), 0.85 + min(0.5, taller * 0.25)); b.pitch = 0.07 // the sky stays free for what is said
+                let m = V(n.x, 0, n.z), l = ours.front * 0.92 + Self.nestWide * 0.75, r = they.reach + Self.nestWide * 0.7, aslant = small ? 0.16 : 0.85, taller = max(0, g.tall - ours.tall)
+                // Ours comes from a little behind it, too, and so one sees its face.
+                let here = m - o.right * (l * cos(Self.fromBehind)) - o.near * (l * sin(Self.fromBehind)), there = m + o.right * (r * sin(aslant) + (small ? 0.3 : 0)) - o.near * (r * cos(aslant) + 0.1)
+                lead(here, 0.85, toward(mine, n)); send(there, 0.8, toward(theirs, n))
+                // All of ours is in the picture, and the head of the other, wherever they are on their way by now. The nest lies between them, and seldom in the middle.
+                let way = Self.flat(m - here), head = (there + Self.flat(m - there) * they.reach - m).dot(o.right), face = min(small ? 0.42 : 0.6, g.aside)
+                let ends = [0.0, ours.front, -ours.behind * 0.8].map { (here + way * $0 - m).dot(o.right) }, a = min(ends.min()! - 0.05, head - face, -Self.nestWide), z = max(ends.max()!, head + face, Self.nestWide)
+                let off = max((nest == .egg ? 4.2 : 4.6) + min(2.2, taller * 0.9), (z - a) / (2 * scene.world.eye.half * scene.world.eye.aspect * 0.97)), mid = m + o.right * ((a + z) / 2)
+                b.close = (V(mid.x, n.y + 0.3, mid.z), off, 0.85 + min(0.5, taller * 0.25)); b.pitch = 0.07 // the sky stays free for what is said
             }
         }
         it.doing = what; it.age = its.age(what, t); me.doing = mineToo; me.age = my.age(mineToo, t)
