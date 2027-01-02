@@ -26,7 +26,7 @@ public struct UIAccessibilityTraits: OptionSet, Sendable { public let rawValue: 
 
 
 public struct UIBackgroundTaskIdentifier: Sendable {}
-@MainActor public final class UIImpactFeedbackGenerator { public enum FeedbackStyle { case light, soft }; public init(style: FeedbackStyle) {}; public func prepare() {}; public func impactOccurred(intensity: CGFloat) {} }
+@MainActor public final class UIImpactFeedbackGenerator { public enum FeedbackStyle { case light, soft, medium, heavy, rigid }; public init(style: FeedbackStyle) {}; public func prepare() {}; public func impactOccurred(intensity: CGFloat) {} }
 public final class AVAudioSession: @unchecked Sendable { public static func sharedInstance() -> AVAudioSession { AVAudioSession() }; public struct Category { public static let ambient = Category() }; public func setCategory(_ c: Category) throws {}; public func setActive(_ a: Bool) throws {}; public var sampleRate: Double { 48000 } }
 public class AVAudioNode: NSObject {}; public final class AVAudioMixerNode: AVAudioNode {}; public final class AVAudioFormat: NSObject { public init?(standardFormatWithSampleRate: Double, channels: UInt32) {} }
 public final class AVAudioEngine: NSObject { public var isRunning: Bool { false }; public func stop() {}; public func attach(_ n: AVAudioNode) {}; public func connect(_ a: AVAudioNode, to: AVAudioNode, format: AVAudioFormat?) {}; public var mainMixerNode: AVAudioMixerNode { AVAudioMixerNode() }; public func prepare() {}; public func start() throws {} }

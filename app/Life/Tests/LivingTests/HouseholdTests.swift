@@ -10,15 +10,14 @@ private func begun(_ seed: Int = 7, _ name: String = "gentle") throws -> Househo
     try Household(rules, texts, world: changed(golden(name).recorded["begins"], ["components", "Origin", "0", "seed"]) { _ in .int(seed) })
 }
 /// An egg that somebody has just found, as an app begins.
-private func found(_ seed: Int, isCalm: Bool = false) throws -> Household {
-    try Household(Definitions.rules(isCalm: isCalm), texts, start, Beginning(seed: seed, createdAt: day0, worldKey: "world-\(seed)", secret: "secret"), isCalm: isCalm)
+private func found(_ seed: Int) throws -> Household {
+    try Household(rules, texts, start, Beginning(seed: seed, createdAt: day0, worldKey: "world-\(seed)", secret: "secret"))
 }
-/// Holds it until somebody comes out, and says for how many seconds that was.
-@discardableResult private func hold(_ home: Household) throws -> Int {
-    let egg = try #require(home.shown.beings.first { $0.hatched == nil && $0.death == nil }), from = home.now
-    home.ask(Wish(id: "hold-\(from)", at: from + 1, kind: .act, act: "Action_WarmEgg", other: egg.id))
-    while home.now < from + 1800, home.shown.beings.contains(where: { $0.id == egg.id && $0.hatched == nil }) { home.live(until: home.now + 1) }
-    return home.now - from
+/// Taps it again and again until somebody comes out, and says how many taps that took.
+@discardableResult private func tap(_ home: Household) throws -> Int {
+    let egg = try #require(home.shown.beings.first { $0.hatched == nil && $0.death == nil }); var taps = 0
+    while taps < 40, home.shown.beings.contains(where: { $0.id == egg.id && $0.hatched == nil }) { taps += 1; home.ask(Wish(id: "tap-\(home.now)", at: home.now + 1, kind: .act, act: "Action_TapEgg", other: egg.id, howWell: 1.0 / 12)); home.live(until: home.now + 3) }
+    return taps
 }
 private func act(_ id: String, _ act: String, at: Int, other: Int? = nil, thing: String? = nil, which: Int? = nil) -> Wish { Wish(id: id, at: day0 + at, kind: .act, act: act, other: other, thing: thing, which: which) }
 
@@ -97,7 +96,7 @@ private func doing(_ home: Household) throws -> String? { try JSON(reading: home
 
 // ---- Beginning ----
 
-/// Where it lies is drawn, and so is who is in it. It is as far along as after a day, waits for hands, and a few minutes in them are enough.
+/// Where it lies is drawn, and so is who is in it. It waits for somebody, and twelve taps open it.
 @Test func anEggInTheGrass() throws {
     var countries: [String: Int] = [:]
     for seed in 1...60 where countries.count < 10 {
@@ -106,27 +105,25 @@ private func doing(_ home: Household) throws -> String? { try JSON(reading: home
         countries[kind] = seed
         #expect(home.shown.beings.count == 1 && egg.hatched == nil && egg.stage == "LifeStage_RipeEgg" && egg.activity == nil && home.now == day0 + 2)
         #expect(egg.place == rules.eggLies(in: kind) && egg.line != nil && home.shown.things.allSatisfy { $0.place == egg.place } && home.shown.things.count == 3)
-        #expect(Set(egg.states.keys) == ["State_Incubation"] && abs(egg.states["State_Incubation"]! - 0.56) < 0.02, "\(egg.states)")
-        let took = try hold(home), pet = home.shown.beings[0]
-        #expect(took > 120 && took < 600 && pet.hatched != nil && pet.stage == "LifeStage_Newborn" && pet.states["State_Incubation"] == nil && pet.line == egg.line, "\(kind): \(took) s")
-        #expect(home.shown.outcomes.contains { $0.action == "Action_WarmEgg" && $0.end == "Interrupted" })
+        #expect(egg.states == ["State_Incubation": 0], "\(egg.states)")
+        let took = try tap(home), pet = home.shown.beings[0]
+        #expect(took == 12 && pet.hatched != nil && pet.stage == "LifeStage_Newborn" && pet.states["State_Incubation"] == nil && pet.line == egg.line, "\(kind): \(took) taps")
     }
     #expect(countries.count == 10, "\(countries)")
 }
 
-/// Let go too early it waits, for as long as it has to, and nothing comes to it.
+/// What is cracked stays cracked, for as long as it has to, and nothing comes to it. Several taps within a second are one wish.
 @Test func anEggWaits() throws {
     let home = try found(3), egg = home.shown.beings[0].id
-    home.ask(act("touch", "Action_WarmEgg", at: 10, other: egg)); home.ask(Wish(id: "let go", at: day0 + 70, kind: .stop, act: "Action_WarmEgg", other: egg)); home.ask(goes("bye", at: 100))
+    home.ask(Wish(id: "five", at: day0 + 10, kind: .act, act: "Action_TapEgg", other: egg, howWell: 5.0 / 12)); home.ask(goes("bye", at: 100))
     home.live(until: day0 + 6 * 86_400)
     let still = home.shown.beings[0]
-    #expect(still.hatched == nil && still.death == nil && still.signs.isEmpty && still.ails.isEmpty && still.states["State_Incubation"]! > 0.95)
+    #expect(still.hatched == nil && still.death == nil && still.signs.isEmpty && still.ails.isEmpty && abs(still.states["State_Incubation"]! - 5.0 / 12) < 1e-9)
     #expect(home.diary(of: egg).count == 6 && home.diary(of: egg).dropFirst().allSatisfy { $0.lines.count == 1 }, "\(home.diary(of: egg).map { $0.lines.map(\.text) })")
     let again = try Household(rules, texts, saved: home.saved)
     again.ask(Wish(id: "hello", at: again.now + 5, kind: .comes)); again.live(until: again.now + 7)
-    #expect(try hold(again) < 90, "it was ready long ago, and only wanted somebody")
+    #expect(try tap(again) == 7)
 }
-
 /// Once nobody lives there any more somebody finds another one. Until then there is none, however often one looks.
 @Test func anotherEgg() throws {
     let home = try begun(2, "goodbye"), old = home.shown.beings[0].id, from = home.now
@@ -137,7 +134,7 @@ private func doing(_ home: Household) throws -> String? { try JSON(reading: home
     home.live(until: home.now + 20)
     let egg = try #require(home.shown.beings.first { $0.death == nil })
     #expect(egg.id != old && egg.hatched == nil && home.shown.beings.count == 2 && home.shown.applied.suffix(2) == ["comes", "looks"])
-    try hold(home)
+    try tap(home)
     #expect(home.shown.beings.first { $0.id == egg.id }?.hatched != nil)
     home.ask(Wish(id: "again", at: home.now + 1, kind: .finds)); home.live(until: home.now + 5)
     #expect(home.shown.beings.count == 2)
@@ -292,16 +289,6 @@ private func doing(_ home: Household) throws -> String? { try JSON(reading: home
     #expect(ends[0] != ends[1] && between.traits[size]! > ends.min()! && between.traits[size]! < ends.max()!)
 }
 
-@Test func aCalmWorldStaysOne() throws {
-    let calm = try Definitions.rules(isCalm: true), home = try found(2, isCalm: true)
-    try hold(home)
-    home.ask(goes("bye", at: 3600))
-    home.live(until: day0 + 15 * 86_400)
-    let again = try Household({ try Definitions.rules(isCalm: $0) }, texts, saved: home.saved)
-    #expect(again.isCalm && again.life.rules === calm && again.saved == home.saved)
-    #expect(again.shown.beings[0].ails.isEmpty && again.shown.beings[0].signs.isEmpty)
-}
-
 // ---- Saves of any age ----
 
 private func changed(_ value: JSON, _ path: [String], _ change: (JSON) -> JSON) -> JSON {
@@ -318,9 +305,9 @@ private func without(_ value: JSON, _ name: String) -> JSON {
 }
 private func text(_ value: JSON) -> [UInt8] { var out = Written(); out.put(value); return out.bytes }
 
-@Test func aSaveFromLaterIsNotTouched() throws {
-    let later = changed(try JSON(reading: begun().saved), ["form"]) { _ in .int(Household.form + 1) }
-    #expect(throws: Household.Trouble.newer(Household.form + 1)) { try Household(rules, texts, saved: text(later)) }
+/// Written in another way, or nothing at all: that is said, and nothing falls over.
+@Test func aSaveOfAnotherForm() throws {
+    for strange in [text(changed(try JSON(reading: begun().saved), ["form"]) { _ in .int(Household.form + 1) }), Array("{}".utf8), Array("{".utf8), []] { #expect(throws: Unreadable.self) { try Household(rules, texts, saved: strange) } }
 }
 
 /// SIMULATION.md section 14: what an older save doesn't have yet is filled in as it is read.
@@ -351,34 +338,6 @@ private func text(_ value: JSON) -> [UInt8] { var out = Written(); out.put(value
     let later = try JSON(reading: opened.text)
     #expect(later["components"]["Unfamiliar"][pet]["unknowns"].list.count == 3)
     #expect(changed(later, ["components", "Unfamiliar"]) { _ in .null } == changed(try JSON(reading: plain.text), ["components", "Unfamiliar"]) { _ in .null })
-}
-
-/// What the first build on a phone has written is opened by this one, and life goes on: some names have become others since.
-@Test func aSaveOfTheFirstBuild() throws {
-    let home = try Household(rules, texts, saved: file("36a1460.save")), pet = home.shown.beings[0], from = home.now
-    #expect(home.shown.beings.count == 1 && pet.hatched != nil && pet.death == nil && home.shown.family[0].home == "HomeKind_Wind" && !home.diary(of: pet.id).isEmpty)
-    home.ask(Wish(id: "hello", at: from + 10, kind: .comes)); home.ask(Wish(id: "hold", at: from + 20, kind: .act, act: "Action_Cuddle", other: pet.id))
-    home.ask(Wish(id: "wind", at: from + 600, kind: .act, act: "Action_CallTheWind", other: pet.id)); home.ask(Wish(id: "bye", at: from + 900, kind: .goes))
-    home.live(until: from + 630)
-    #expect(home.shown.outcomes.contains { $0.action == "Action_CallTheWind" && $0.end == "Completed" }, "\(home.shown.outcomes)")
-    home.live(until: from + 5 * 86_400)
-    #expect(home.shown.beings[0].death == nil && home.diary(of: pet.id).count >= 14)
-    #expect(try Household(rules, texts, saved: home.saved).saved == home.saved)
-}
-
-/// And what build 37 has written (`7481760`), which had no customs yet and kept a founder's line beside the world. Somebody is wrapped up in it.
-@Test func aSaveOfBuild37() throws {
-    let was = try JSON(reading: file("7481760.save")), home = try Household(rules, texts, saved: file("7481760.save")), pet = home.shown.beings[0], from = home.now
-    #expect(pet.name == "Moss" && pet.line != nil && pet.line == was["lines"][String(pet.id)].text && home.diary(of: pet.id).count == 2)
-    #expect(was["world"]["components"]["AfterEffects"]["0"]["afterEffects"].list.contains { $0["action"].text == "Action_WrapUp" })
-    home.ask(Wish(id: "hello", at: from + 10, kind: .comes)); home.ask(Wish(id: "up", at: from + 20, kind: .lifts, which: home.shown.things.first { $0.kind == "ThingKind_Ball" }!.id)); home.ask(Wish(id: "down", at: from + 25, kind: .lays, which: home.shown.things.first { $0.kind == "ThingKind_Ball" }!.id, place: pet.place))
-    home.live(until: from + 27)
-    #expect(try answer(home, "down").end == "Completed")
-    home.ask(Wish(id: "bye", at: from + 900, kind: .goes)); home.live(until: from + 5 * 86_400)
-    #expect(home.shown.beings[0].death == nil && home.shown.beings[0].line == pet.line && home.diary(of: pet.id).count >= 6)
-    let customs = try JSON(reading: home.saved)["world"]["components"]["Customs"][String(pet.id)]["customs"].list
-    #expect(!customs.isEmpty, "it gets into the way of things from now on")
-    #expect(try Household(rules, texts, saved: home.saved).saved == home.saved)
 }
 
 /// Whoever is in a place that nobody knows here can't live. That is said, and nothing falls over.

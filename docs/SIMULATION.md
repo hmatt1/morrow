@@ -689,9 +689,11 @@ nothing in `hatchesWhen`. A child's egg begins when it gets here, so nothing of 
   be after one single step of d days from how they begin, in which nothing pushed: x' = r + (x - r) 2^(-h/H), h being that time in
   hours, times the plasticity in the middle of it for what has a window. What has no rest stays as it begins. What a window closed on in that
   time is settled, at the first Committing.
-- **No egg hatches without somebody close.** In the samples `hatchesWhen` asks for a day, for `Incubation`, and for a signal that only hands or
-  somebody lying against it give. The first two come by themselves. So an egg waits for as long as it has to, and nothing bad comes to it.
-  One in the grass never hatches while its player is away, because nobody else lives there. A friend's can, if another pet lies against it. One that has lain there for a day takes a few minutes in somebody's hands, in one go or several.
+- **An egg is opened by tapping it, and in no other way.** In the samples `hatchesWhen` asks for `Incubation`, which is how far its shell is open, and for
+  a signal that only a tap gives. Every tap brings it on by a twelfth, at once, and it stays as it is until the next. So an egg waits for as long
+  as it has to, nothing bad comes to it, and none hatches while its player is away, whoever else sits with it. That only keeps it warm.
+- **Taps are never too quick.** An action takes a second at least. Whoever taps several times within one asks for one `TapEgg`, and its
+  `howWell` is how many twelfths that was.
 - In `hatchesWhen` a signal counts as it reached the egg through the step that has just ended.
 - What has `during` Egg or Both applies to it, and nothing else. An action reaches it only if `otherIs` names Egg.
 - When `hatchesWhen` passes it hatches at the end of that step. What somebody was doing with it as an egg ends right then, at the same

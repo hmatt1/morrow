@@ -72,7 +72,7 @@ A finger that comes down on the land near whoever lives there is busy with the g
 
 ### How one finds out
 
-Nobody is told. Until somebody has found what a country does, it does that by itself now and then, smaller, somewhere one sees it (`Kit/Signs.swift`): the first time after 9 s, then every 17 to 25 s, and after six of them every 75 s. One hears it softly, and whoever lives there looks over if they have nothing else to do. Never while a finger is down or was 6 s ago, nor beside an egg that is held, a goodbye, or somebody who is afraid. `Kept.found` remembers in which countries it has been found, and there are no more signs there.
+Nobody is told. Until somebody has found what a country does, it does that by itself now and then, smaller, somewhere one sees it (`Kit/Signs.swift`): the first time after 9 s, then every 17 to 25 s, and after six of them every 75 s. One hears it softly, and whoever lives there looks over if they have nothing else to do. Never while a finger is down or was 6 s ago, nor beside an egg, a goodbye, or somebody who is afraid. `Kept.found` remembers in which countries it has been found, and there are no more signs there.
 
 | Country | Its sign |
 | --- | --- |

@@ -71,6 +71,8 @@ public struct Encounter: Sendable {
         var fell = false, whistles = 0
         /// When somebody last wrote a letter of its name, and when it got one. The hand that shows what one can do with an egg (Hint.swift).
         var stirred = -99.0, glad = -99.0, hint = Hint()
+        /// An egg: when it was last tapped, and what life has been told of that: how many taps it will know of then, for which second, and when that was.
+        var tapped = -99.0, asked: (taps: Int, of: EntityID, second: Second, at: Double)?, ticks = 0
     }
     @Boxed private var edge = Edge()
     /// Where the buttons begin, 0 to 1 from the top: nothing one can take is to lie behind them.
@@ -85,15 +87,15 @@ public struct Encounter: Sendable {
 
     /// bodies: whoever has been grown already. `needs` says who is still missing.
     public init(_ world: World, _ seen: MorrowCore.Seen, kept: Kept = Kept(), words: Words = .all, bodies: [EntityID: Outer] = [:]) {
-        worlds = [world]; self.words = words; telling = Telling(kept); self.seen = seen; clock = Double(seen.now); if kept.found.contains(world.place.country.id) { self.world.found = true }; self.world.tell(seen, anew: true); gather(); _ = telling.chapter(who, touched: false); resume()
+        worlds = [world]; self.words = words; telling = Telling(kept); self.seen = seen; clock = Double(seen.now); if kept.found.contains(world.place.country.id) { self.world.found = true }; self.world.tell(seen, anew: true); gather(); _ = telling.chapter(who); resume()
         for i in actors.indices { begin(i) }; for (id, o) in bodies { grown(o, for: id) }
     }
     /// What is left of the last time the country's word was said, after nobody has looked for a while.
     private mutating func resume() { if let s = kept.said[world.place.country.id] { world.resume(after: Double(seen.now - s)) } }
 
     /// Everybody who is there and of whom nobody has taken leave. The first of them is the one that this is about.
-    private var here: [Being] { (seen.beings.filter { !telling.kept.parted.contains($0.id) }.prefix(max(1, Self.most - guests.count)) + guests).prefix(Self.most).map(played) }
-    public var who: Being? { seen.beings.first { !telling.kept.parted.contains($0.id) }.map(played) }
+    private var here: [Being] { let all = seen.beings.filter { !telling.kept.parted.contains($0.id) }, first = all.filter { $0.id == telling.first }; return ((first.isEmpty ? all : first + all.filter { $0.id != telling.first }).prefix(max(1, Self.most - guests.count)) + guests).prefix(Self.most).map(played) }
+    public var who: Being? { (telling.first.flatMap { f in seen.beings.first { $0.id == f && !telling.kept.parted.contains(f) } } ?? seen.beings.first { !telling.kept.parted.contains($0.id) }).map(played) }
     /// As life says, or as the visit does that they are in. And whoever has just come out of an egg does nothing of its own for a minute but look at the one
     /// who held it. Life goes on meanwhile, and after that minute one sees what it has come to.
     private func played(_ b: Being) -> Being { var b = beside?.played(b, seen.now) ?? b; if isNew(b), b.activity?.doer == b.id { b.activity = nil }
@@ -154,7 +156,7 @@ public struct Encounter: Sendable {
     private func us(_ p: V3) -> Double { let e = world.eye.at - p; return atan2(e.x, e.z) }
     private var us: Double { us(at) }
     /// An egg, a hatching, a goodbye, or an ordinary day.
-    public var chapter: Chapter { var l = telling; return l.chapter(who, touched: touched) }
+    public var chapter: Chapter { var l = telling; return l.chapter(who) }
 
     // Life says.
 
@@ -162,7 +164,7 @@ public struct Encounter: Sendable {
         let was = who, before = seen.now, no = refused?.id; seen = s; if let o = refused, o.id != no { feelings.append(.refused) }; if abs(clock - Double(s.now)) > 2 { clock = Double(s.now) }; let b = who; world.tell(s, anew: s.now - before > 30); if s.now - before > 30 { resume() }
         if let o = s.outcomes.last, o.end == .completed, s.now - o.at < 2, Self.comes.contains(o.action) || o.action == "Action_Tumble" || o.action == "Action_PlayCatch" { pleased = t }
         if let a = b?.activity, a.answers != nil, a.id != actors.first?.doing { feelings.append(.answered) }
-        gather(); _ = telling.chapter(b, touched: false); if b?.id != was?.id { touched = false; near = 0; echoes = [] }
+        gather(); _ = telling.chapter(b); if b?.id != was?.id { touched = false; near = 0; echoes = [] }
         for (i, o) in here.enumerated() {
             let same = i > 0 || (b?.id == was?.id && b?.place == was?.place && (b?.hatched == nil) == (was?.hatched == nil) && (b?.death == nil) == (was?.death == nil)); if o.activity?.id != actors[i].doing || !same { begin(i) }
         }
@@ -339,7 +341,7 @@ public struct Encounter: Sendable {
         passes(dt); for (i, b) in here.enumerated() { act(i, b, dt) }; listen(); things(dt); stage(dt)
     }
     private mutating func passes(_ dt: Double) {
-        let shut = (telling.breaking ?? 0) < Chapter.falls; t += dt; clock = min(max(clock + dt, Double(seen.now)), Double(seen.now) + 1.5); telling.step(dt, who); if shut, let s = telling.breaking, s >= Chapter.falls { touched = false; world.born(at: at) }; if telling.breaking != nil, let b = who, born?.id != b.id { born = (b.id, t); near = t + 60 }
+        let shut = (telling.breaking ?? 0) < Chapter.falls; t += dt; breaks(dt); clock = min(max(clock + dt, Double(seen.now)), Double(seen.now) + 1.5); telling.step(dt, who, ready: actors.first?.figure?.canOpen == true); if shut, let s = telling.breaking, s >= Chapter.falls { touched = false; world.born(at: at); let n = EggNote(kind: .breaks, loud: 1, high: 1, felt: true); eggs.add(n); feelings.append(.egg(n)) }; if telling.breaking != nil, let b = who, born?.id != b.id { born = (b.id, t); near = t + 60 }
     }
     private mutating func things(_ dt: Double) {
         if let g = given, !(who?.activity?.action == g.act.rawValue || t - g.at < 1.6) { given = nil; lower() }; feelHand(dt)
@@ -364,14 +366,14 @@ public struct Encounter: Sendable {
         if low == nil { for l in things where l.shown > 0 && !(beside?.hidesBall == true && l.kind == .ball) {
             if let c = l.cloth { cast.cloth = c.corners } else if let k = kinds[l.id] { cast.props.append(.init(kind: k, at: l.at, turn: Turn(l.turn), size: l.shown)) }
         } }
-        look(&cast, dt); watch(&cast, dt); if let s = beside, let b, b.hatched != nil, !gone, f != nil { hold(s, &cast) }; warmth = toward(warmth, touched && f?.out != true ? 1 : 0, 2, dt); world.step(dt, cast); showHow(dt)
+        look(&cast, dt); watch(&cast, dt); if let s = beside, let b, b.hatched != nil, !gone, f != nil { hold(s, &cast) }; warmth = toward(warmth, f?.out != true && t - edge.tapped < 6 ? f?.egg?.far ?? 1 : 0, 2, dt); world.step(dt, cast); showHow(dt)
         if world.found, !telling.kept.found.contains(world.place.country.id) { telling.kept.found.append(world.place.country.id) }
     }
     private mutating func showHow(_ dt: Double) { guard unborn else { edge.hint = Hint(); return }; let can = Self.shows(chapter); edge.hint.step(dt, can.way, after: can.after, busy: touched || finger != nil || handOpen) }
 
     /// One of them for a moment: where it goes, and what life says it is doing there.
     private mutating func act(_ i: Int, _ b: Being, _ dt: Double) {
-        guard actors[i].figure != nil else { return }; walk(i, b, dt); if i == 0, who != nil { lay() }
+        guard actors[i].figure != nil else { return }; if stage(b) == .egg || stage(b) == .shut { remember(i, b) }; walk(i, b, dt); if i == 0, who != nil { lay() }
         // What has come there by itself is among the things as long as somebody does something with it, and if they leap at it, it is off.
         let w = wild(b).flatMap(stuff); if let w { things.append(w) }; let s = shows(i, b); actors[i].figure!.step(dt, s, &things)
         if let w, let k = things.lastIndex(where: { $0.id == w.id }) { if w.kind == .quick, w.speed == .zero, things[k].speed != .zero { world.leap(at: w.id) }; things.remove(at: k) }
@@ -461,7 +463,7 @@ public struct Encounter: Sendable {
     /// How they are to be looked at: how near, from how far above, and where the middle of them is.
     private struct Frame { var far: Double, pitch, rise: Double, middle: V3, tall: Double, span: Double }
     private func framed(from side: Double) -> Frame {
-        let e = world.eye, b = who, f = figure, gone = b?.death != nil, egg = f?.out != true, lies = f?.lies != nil || asleep, right = V3(cos(side), 0, -sin(side)), all = actors.compactMap(\.figure).filter { length($0.at - at) < 4 + ($0.front - $0.behind) }
+        let e = world.eye, b = who, f = figure, gone = b?.death != nil, egg = f?.out != true, lies = f?.lies != nil || asleep, right = V3(cos(side), 0, -sin(side)), all = actors.compactMap(\.figure).prefix(telling.first == nil ? Self.most : 1).filter { length($0.at - at) < 4 + ($0.front - $0.behind) } // whoever opens an egg looks at that
         let ill = b?.signs.contains { $0 != "WarningSign_Sneezing" } == true, close = touched || (t < near && (f?.speed ?? 0) < 0.3) || ill || handOpen
         // Everybody who is near is in the picture: how wide they are together as we see them, and how tall the tallest.
         var l = 9e9, r = -9e9, top = 0.0
@@ -471,7 +473,7 @@ public struct Encounter: Sendable {
         let tall = max(0.15, top), turns = f.map { all.count == 1 && !close && !lies && $0.out ? ($0.front - $0.behind) * 0.9 : 0 } ?? 0, span = max(r - l, turns)
         let (wide, up) = gone ? (0.8, 0.24) : egg ? (0.5, 0.3) : lies ? (0.76, 0.26) : close ? (0.82, 0.28) : (0.82, 0.22); var far = clamp(max(span / (2 * e.half * e.aspect * wide), tall / (2 * e.half * up)) * (handOpen && lies ? 1.25 : 1), 1.5, 30)
         let mid = all.count > 1 ? at + right * ((l + r) / 2) : f?.middle ?? at
-        if begins, low == nil { let l = beginning.lens(touched: touched, open: telling.breaking != nil); return Frame(far: max(l.near, far), pitch: l.pitch, rise: l.rise, middle: at + V3(0, 0.25, 0), tall: tall, span: span) }
+        if begins, low == nil { let l = beginning.lens(far: f?.egg?.far ?? 0, open: telling.breaking != nil); return Frame(far: max(l.near, far), pitch: l.pitch, rise: l.rise, middle: at + V3(0, 0.25, 0), tall: tall, span: span) }
         // What of them comes towards the eye is larger in the picture than what stands beside it.
         let toUs = V3(sin(side), 0, cos(side)), near = all.map { dot($0.middle - mid, toUs) + $0.wide(toUs) }.max() ?? 0; far += max(0, near) * 0.6
         // A little below the middle of the picture, and higher as long as a hand is open there.
@@ -555,9 +557,8 @@ public struct Encounter: Sendable {
     public mutating func picture(_ aspect: Double) -> Picture { world.picture(aspect) }
     /// How far down in the picture its feet are, 0..1 from the top.
     public var feet: Double { let q = world.follow.seen(at); return q.far > 0 ? clamp(q.y) : 0.7 }
-    /// The light round a hand that holds an egg: where in the picture, and how much of it there is.
-    public var shown: Shown? { guard edge.hint.age != nil else { return nil }; let q = world.follow.seen(at + V3(0, 0.5 * (figure?.tall ?? 0.6), 0)); return Shown(x: q.x, y: q.y, come: edge.hint.come, light: edge.hint.light, knock: edge.hint.knock) }
-    public var glow: (x: Double, y: Double, much: Double)? { guard warmth > 0.01 else { return nil }; let q = world.follow.seen(at + V3(0, 0.5 * (figure?.tall ?? 0.6), 0)); return (q.x, q.y, warmth) }
+    /// The hand that shows what one can do with an egg, and where in the picture that is.
+    public var shown: Shown? { guard edge.hint.age != nil else { return nil }; let q = world.follow.seen(at + V3(0, 0.5 * (figure?.tall ?? 0.6), 0)); return Shown(x: q.x, y: q.y, come: edge.hint.come, knock: edge.hint.knock) }
     /// What there is to hear here now.
     public var heard: Bed.Air {
         let w = world.wind.at(at.x, at.z), g = (w.x * w.x + w.z * w.z).squareRoot(); var a = Bed.Air()
@@ -594,18 +595,42 @@ public struct Encounter: Sendable {
 
     // Hands.
 
-    /// A finger on the egg, at once and as it is: what it means for life, `act` says later. False: there is no egg below it.
+    /// A finger on an egg: that answers at once, as it comes down, and not when it is lifted. False: there is no egg below it. What life hears of that is in `asks`.
     @discardableResult public mutating func egg(_ f: OnEgg) -> Bool {
-        guard actors.first?.figure?.holdsEgg == true else { return false }
         /// On the plane through the middle of the egg that faces us.
         func there(_ x: Double, _ y: Double) -> V3 { let e = world.eye, d = world.follow.ray(x, y), m = at + V3(0, 0.5 * (figure?.tall ?? 0.6), 0); return e.at + d * (dot(m - e.at, e.back) / min(-0.01, dot(d, e.back))) }
         switch f {
-        case .down(let x, let y): guard under(x, y) == .somebody else { return false }; let p = there(x, y), e = world.eye.at; actors[0].figure!.onEgg { $0.tapped(from: p, eye: e) }
-        case .moved(let x, let y): let p = there(x, y); actors[0].figure!.onEgg { $0.rocked(to: p) }
-        case .up: actors[0].figure!.onEgg { $0.letGo() }
+        case .down(let x, let y): guard case .egg(let id) = under(x, y, finger: 26.0 / 852) else { return false }; if actors.first?.id != id { telling.first = id; touched = false; near = 0; echoes = []; gather(); _ = telling.chapter(who) }; tap(there(x, y))
+        case .moved(let x, let y): guard actors.first?.figure?.holdsEgg == true else { return false }; let p = there(x, y); actors[0].figure!.onEgg { $0.rocked(to: p) }
+        case .up: guard actors.first?.figure?.holdsEgg == true else { return false }; actors[0].figure!.onEgg { $0.letGo() }
         }
         listen(); return true
     }
+    /// A tap: one more crack, and the last one opens it. That is so here and now; life is told, and says who comes out.
+    private mutating func tap(_ p: V3?) {
+        guard let b = who, actors.first?.figure?.holdsEgg == true, telling.breaking == nil, [.egg, .shut].contains(stage(b)) else { return }; remember(0, b); let e = world.eye.at; var s = SIMD2<Double>.zero
+        actors[0].figure!.onEgg { s = $0.tapped(from: p, eye: e) }; telling.kept.cracks[b.id, default: []] += [s.x, s.y]; edge.tapped = t; if telling.cracks(b) >= LiveEgg.taps { telling.breaking = 0 }
+    }
+    /// An egg has the cracks that it had when one last looked. Those of which only life knows are where somebody would have tapped it.
+    private mutating func remember(_ i: Int, _ b: Being) {
+        guard actors[i].figure?.holdsEgg == true else { return }; let n = telling.cracks(b), e = V3(at.x + sin(world.side(beginning.side)) * 3, at.y + 1, at.z + cos(world.side(beginning.side)) * 3); var l = telling.kept.cracks[b.id] ?? []
+        if l.count / 2 < n { actors[i].figure!.onEgg { q in while l.count / 2 < n { let s = q.somewhere(l.count / 2, e); l += [s.x, s.y] } }; telling.kept.cracks[b.id] = l }
+        if i == 0, l.count / 2 >= LiveEgg.taps, telling.breaking == nil { telling.breaking = 0; edge.tapped = t } // the app was closed just then: it opens now
+        if actors[i].figure!.egg!.cracks.count != l.count / 2 { let all = stride(from: 0, to: l.count - 1, by: 2).map { SIMD2(l[$0], l[$0 + 1]) }; actors[i].figure!.onEgg { $0.have(all) } }
+    }
+    /// It shakes in one's hand, too, quicker and quicker, until it opens.
+    private mutating func breaks(_ dt: Double) {
+        guard let s = telling.breaking, s < Chapter.falls else { edge.ticks = 0; return }; let n = Int((t - edge.tapped) * 11); if n > edge.ticks { edge.ticks = n; let k = EggNote(kind: .crack, loud: 0.35 + 0.6 * s / Chapter.falls, high: 1.1 - 0.4 * s / Chapter.falls, felt: true); eggs.add(k); feelings.append(.egg(k)) }
+    }
+    /// What life hasn't heard of yet: all of it at the last tap, which mustn't wait for anything, and else as soon as nobody has tapped for a moment. A wish takes it a second, and
+    /// of two in the same one it does only the last, so there is one for a second at most. However quickly somebody taps none of it is lost, also not if the app was closed in between: what life still doesn't know after a while is said again.
+    private mutating func taps(_ now: Second) -> [Request] {
+        guard let b = who, b.hatched == nil, b.death == nil, stage(b) == .egg else { edge.asked = nil; return [] }; let told = Telling.told(b), all = min(LiveEgg.taps, (telling.kept.cracks[b.id]?.count ?? 0) / 2)
+        if let a = edge.asked, a.of != b.id || told < a.taps && t - a.at > 5 { edge.asked = nil }; let known = max(told, edge.asked?.taps ?? 0), at = max(now, (edge.asked?.second ?? now - 1) + 1); guard all > known, at <= now + 1, all == LiveEgg.taps || t - edge.tapped > 0.8 else { return [] }
+        edge.asked = (all, b.id, at, t); return [.act(.tapEgg, other: b.id, howWell: Double(all - known) / Double(LiveEgg.taps), at: at, spot: Spot(self.at.x, self.at.z))]
+    }
+    /// It has had its last tap, and only life can say who comes out: it is to be asked at once, and again.
+    public var waits: Bool { telling.breaking != nil && who?.hatched == nil }
     /// What there is to be heard of the egg, and to be felt.
     private mutating func listen() {
         guard actors.first?.figure?.holdsEgg == true else { if eggs.rolls > 0 { eggs.rolls = 0 }; return }; var l: [EggNote] = [], rolls = 0.0
@@ -622,7 +647,9 @@ public struct Encounter: Sendable {
         let f = world.follow, a = world.eye.aspect, g = figure, me = f.seen(g?.middle ?? at), b = beside?.hidesBall == true ? nil : ball.map { f.seen(things[$0].at) }, large = g.map { max(0.25, ($0.front - $0.behind) * 0.36, $0.tall * 0.55) } ?? 0.5
         func hits(_ p: (x: Double, y: Double, far: Double), _ size: Double) -> Bool { let r = max(finger, size / (p.far * world.eye.half * 2)), dx = (x - p.x) * a, dy = y - p.y; return p.far > 0 && dx * dx + dy * dy < r * r }
         if let b, hits(b, Self.ballSize * 1.3), b.far < me.far || !hits(me, large * 0.5) { return .thing(things[ball!].id) }
-        if who != nil, who?.death == nil, hits(me, large) || g?.out == true && skin(x, y).beside < finger * 0.5 { return .somebody } // also the tip of an ear, far from its middle
+        // An egg, whosever it is.
+        for a in actors { if let g = a.figure, g.holdsEgg { let p = f.seen(g.middle); if hits(p, max(0.25, g.tall * 0.55)), !(hits(me, large * 0.5) && me.far < p.far - 0.3 && figure?.holdsEgg != true) { return .egg(a.id) } } }
+        if who != nil, who?.death == nil, g?.holdsEgg != true, hits(me, large) || g?.out == true && skin(x, y).beside < finger * 0.5 { return .somebody } // also the tip of an ear, far from its middle
         let on = world.place.land.hit(world.eye.at, f.ray(x, y), far: 40).map { Spot($0.x, $0.z) }
         if let n = world.own({ let p = f.seen($0), dx = (x - p.x) * a, dy = y - p.y; return p.far > 0 ? (dx * dx + dy * dy).squareRoot() / finger * 26 : .infinity }, on, ray: f.ray(x, y)) { return .own(n) }
         return on.map { .ground($0) } ?? .sky
@@ -647,18 +674,15 @@ public struct Encounter: Sendable {
         case .take(let id): return take(id, now)
         case .letFall: return letGo(nil, now)
         case .throwIt(let x, let y): return letGo([x, y], now)
-        case .tap: if case .ripe(let n) = chapter { telling.knocks = n + 1; feelings.append(.knocked) } else if [.living, .there, .old, .evening].contains(chapter) { near = t + 30; tapped() }; return []
+        case .tap: if [.living, .there, .old, .evening].contains(chapter) { near = t + 30; tapped() }; return []
         default: break
         }
         // Nobody can be called who is still in there, or not here any more.
         switch chapter {
         case .gone, .empty, .hatching: return []
-        case .ripe(let n):
-            switch d { case .knock, .touch: telling.knocks = n + 1; feelings.append(.knocked); return []; default: return [] }
         case .egg:
             switch d {
-            case .touch: if touched { return [] }; touched = true; let b = who; _ = telling.chapter(b, touched: true); feelings.append(.touched); return ask(.warmEgg)
-            case .letGo: if !touched { return [] }; touched = false; return [.stop(.warmEgg, other: me, at: now, spot: here)]
+            case .knock: tap(nil); listen(); return asks(now: now)
             case .happen(let way): return happens(way, now)
             case .own(let n): return touched(n, now)
             default: return []
@@ -787,6 +811,7 @@ public struct Encounter: Sendable {
     /// What there is to ask of life without anybody having done something just now: the ball lies there, and nobody throws it any more.
     /// And something that was let go of has come down: now it lies there.
     public mutating func asks(now: Second) -> [Request] {
+        let l = taps(now); if !l.isEmpty { return l }
         if let id = thumb.lands, let o = things.first(where: { $0.id == id }), o.finger == nil, t - (thumb.loose?.at ?? -9) > 0.3, o.at.y - world.place.land.y(o.at.x, o.at.z) < o.size * 2 || t - (thumb.loose?.at ?? -9) > 3 { thumb.lands = nil; return [.lays(id, at: now, spot: Spot(o.at.x, o.at.z))] }
         guard thumb.waits > 15 || isPlaying && held == nil && t - thumb.thrownAt > 60 else { return [] }; thumb.waits = 0; thumb.thrownAt = t; return [.stop(.playCatch, other: who?.id, at: now, spot: Spot(at.x, at.z))]
     }
@@ -808,8 +833,7 @@ public struct Encounter: Sendable {
     public func offers(all: Bool = false) -> [Word] {
         let look: [Word] = all ? [.left, .right, .nearer, .farther] : []
         switch chapter {
-        case .egg: return [touched ? .letGo : .hold] + look
-        case .ripe: return [.knock] + look
+        case .egg: return [.knock] + look
         case .hatching, .empty: return look
         case .there: return [.nameIt] + look
         case .gone: return [.days, .leave]
@@ -835,9 +859,8 @@ public struct Encounter: Sendable {
     public var line: Line {
         let p = Pages.words, b = who, n = b?.name ?? p.one("nobody"); func two(_ k: String) -> Line { Line(says: p.one(k, n), aloud: p.aloud(k, n)) }
         switch chapter {
-        case .egg(let e): return e == .found ? Line(aloud: (kept.parted.isEmpty ? beginning.found : beginning.next)[0]) : two("egg." + e.rawValue)
-        case .ripe(let k): return two(k > 0 ? "egg.back" : "egg.knocks")
-        case .hatching(let s): return s < Chapter.falls ? two("egg.cracks") : Line()
+        case .egg(let n): return n == 0 ? Line(aloud: (kept.parted.isEmpty ? beginning.found : beginning.next)[0]) : two(n < LiveEgg.opens ? "egg.cracked" : "egg.looks")
+        case .hatching(let s): return s < Chapter.falls ? two("egg.opens") : Line()
         case .there: return two("egg.out")
         case .old: if b?.signs.allSatisfy({ $0 == "WarningSign_Fading" }) == true { return two("old.near") }
         case .evening: return two("old.evening")

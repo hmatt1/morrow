@@ -3,12 +3,17 @@
   "@graph": [
     {
       "@id": "life:Story_EggInTheGrass", "@type": "Story",
-      "tells": "Fern has lived a long life in the Tidelands, and has died. Some weeks later its player would like somebody to be there again, and finds an egg in the grass, in whichever country it may be. Then they have no time for three days. The egg just lies there and waits. On the fourth day they hold it in both hands, and in some life it is up and about within the hour.",
+      "tells": "Fern has lived a long life in the Tidelands, and has died. Some weeks later its player would like somebody to be there again, and finds an egg in the grass, in whichever country it may be. Then they have no time for three days. The egg just lies there and waits. On the fourth day they tap it a dozen times, and in some life it is up and about within the hour.",
       "inputs": [
-        { "inputId": "another-egg", "second": 14083200, "sequence": 1, "payload": { "founds": "life:Species_Morrow" } },
+        { "inputId": "another-egg", "second": 14083200, "sequence": 1, "payload": { "founds": "life:Species_Morrow" } }
+      ],
+      "repeats": [
         {
-          "inputId": "warm-hands", "second": 14342400, "sequence": 1,
-          "payload": { "action": "life:Action_WarmEgg", "participants": { "doer": "life:Owner", "other": "life:Newcomer" } }
+          "input": {
+            "inputId": "tap", "second": 14342400, "sequence": 1,
+            "payload": { "action": "life:Action_TapEgg", "participants": { "doer": "life:Owner", "other": "life:Newcomer" } }
+          },
+          "everySeconds": 2, "times": 12
         }
       ],
       "arrivals": [{ "newcomer": "life:Newcomer", "broughtBy": "another-egg" }],

@@ -48,6 +48,7 @@
     { "@id": "life:Signal_LaidDown", "@type": "SignalDefinition", "summary": "Having just been put there by a hand." },
     { "@id": "life:Signal_SomethingStirs", "@type": "SignalDefinition", "summary": "A hand near it doing something with a thing." },
     { "@id": "life:Signal_Robbed", "@type": "SignalDefinition", "summary": "Somebody having just taken away what it had." },
+    { "@id": "life:Signal_Tapping", "@type": "SignalDefinition", "summary": "Somebody taps on its shell: 1 is as often as it takes to open one." },
     { "@id": "life:Signal_BodyHeat", "@type": "SignalDefinition", "summary": "Somebody warm is close: a pair of hands round it, or a pet against it." },
     { "@id": "life:Signal_Company", "@type": "SignalDefinition", "summary": "Someone being there for it.", "makesUpForHours": 48 },
     { "@id": "life:Signal_AffectionSeen", "@type": "SignalDefinition", "summary": "Seeing someone be tender with somebody else." },
@@ -94,7 +95,7 @@
       "describes": "Creature", "startingLevel": 0, "restingLevel": 0, "halfLifeHours": 1, "visible": true,
       "playerSees": "It drips, and shakes itself so that the drops fly."
     },
-    { "@id": "life:State_Incubation", "@type": "StateDefinition", "summary": "How far it is on the way to hatching. That comes by itself, and warmth brings it on.", "describes": "Creature", "during": "Egg", "startingLevel": 0, "restingLevel": 1, "halfLifeHours": 20 },
+    { "@id": "life:State_Incubation", "@type": "StateDefinition", "summary": "How far its shell is open. It stays as it is until somebody taps it.", "describes": "Creature", "during": "Egg", "startingLevel": 0 },
     {
       "@id": "life:State_Tiredness", "@type": "StateDefinition",
       "summary": "How much it needs sleep. It builds up by itself.",

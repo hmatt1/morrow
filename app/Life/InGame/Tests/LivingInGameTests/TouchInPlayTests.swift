@@ -6,7 +6,7 @@ import MorrowCore
 import enum MorrowBeasts.Touched
 
 @Test func aTapIsOnlySeenAndAHandIsHeard() throws {
-    var now: Second = 1_775_030_400, life = try Lived(now: now, zone: TimeZone(identifier: "UTC")!, seed: 8); let id = life.seen.beings[0].id, country = life.seen.goesOn(in: "nowhere", parted: []); life.ask(.comes(at: now)); life.ask(.act(.warmEgg, other: id, at: now + 1)); now += 600; life.live(until: now)
+    var now: Second = 1_775_030_400, life = try Lived(now: now, zone: TimeZone(identifier: "UTC")!, seed: 8); let id = life.seen.beings[0].id, country = life.seen.goesOn(in: "nowhere", parted: []); life.ask(.comes(at: now)); life.ask(.act(.tapEgg, other: id, howWell: 1, at: now + 1)); now += 600; life.live(until: now)
     var s = Encounter(World(Place.make(country)), life.seen.there(country)), h = Hands(), t = 0.0, asked: [Request] = []; s.grow(by: life); try #require(s.who?.hatched != nil)
     func act(_ l: [Deed]) { for d in l { for r in s.act(d, now: now) { asked.append(r); life.ask(r) } } }
     func live(_ seconds: Double) { for _ in 0..<Int((seconds * 30).rounded()) { act(h.wait(until: t)); s.step(1 / 30); let was = Int(t); t += 1 / 30; if Int(t) != was { now += 1; life.live(until: now + 1); s.tell(life.seen.there(country)) } } }

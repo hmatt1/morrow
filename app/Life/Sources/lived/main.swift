@@ -50,7 +50,7 @@ if let app {
     exit(0)
 }
 for path in given.dropFirst() {
-    let golden = try Golden(URL(fileURLWithPath: path).deletingPathExtension().lastPathComponent, reading: try read(path)), rules = golden.isCalm ? try Rules(Book(reading: try read(given[0]), direction: beside("calm.json"))) : rules
+    let golden = try Golden(URL(fileURLWithPath: path).deletingPathExtension().lastPathComponent, reading: try read(path))
     if let at, let mind {
         try golden.live(rules, at: [at]) { _, life in for one in life.choices(of: mind) { print(one.inclination, one.action, one.other, one.thing, one.tool, one.place) } }
     } else if let at {

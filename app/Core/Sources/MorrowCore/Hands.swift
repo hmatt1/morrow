@@ -40,7 +40,7 @@ public enum Deed: Sendable, Equatable {
     case happen(Double?)
     /// One of the country's own things was touched: a flower, a stone (`Scenery.under`).
     case own(Int)
-    /// Knocking back on an egg, and taking leave of somebody who has died.
+    /// A tap on an egg by a word, where a finger does that by itself (`Encounter.egg`), and taking leave of somebody who has died.
     case knock, part
 
     /// Which kind of deed it is, whatever its numbers.
@@ -63,8 +63,8 @@ public enum Deed: Sendable, Equatable {
     }
 }
 
-/// What lies under a finger.
-public enum Under: Sendable, Equatable { case somebody, thing(EntityID), own(Int), ground(Spot), sky }
+/// What lies under a finger. An egg answers that by itself, and at once.
+public enum Under: Sendable, Equatable { case somebody, egg(EntityID), thing(EntityID), own(Int), ground(Spot), sky }
 
 public struct Hands: Sendable {
     public struct Touch: Sendable { public var id: Int, x, y: Double; public init(_ id: Int, _ x: Double, _ y: Double) { self.id = id; self.x = x; self.y = y } }
@@ -77,7 +77,7 @@ public struct Hands: Sendable {
     static let shake = 11.0, rest = 0.42, flick = 620.0
     /// The seconds before it lets go by which a throw goes.
     static let last = 0.08
-    private enum Doing { case nothing, waiting, looking, touching, raised, pinching, carrying }
+    private enum Doing { case nothing, waiting, looking, touching, raised, pinching, carrying, tapping }
 
     private var fingers: [Int: Finger] = [:], doing = Doing.nothing, under = Under.sky, apart = 0.0
     public init() {}
@@ -86,7 +86,7 @@ public struct Hands: Sendable {
 
     public mutating func down(_ touch: Touch, at t: Double, under u: Under) -> [Deed] {
         fingers[touch.id] = Finger(x0: touch.x, y0: touch.y, t0: t, x: touch.x, y: touch.y, t: t)
-        if fingers.count == 1 { under = u; fingers[touch.id]!.lately = [(t, touch.x, touch.y)]; if case .thing(let id) = u { doing = .carrying; return [.take(id)] }; doing = .waiting; return [] }
+        if fingers.count == 1 { under = u; fingers[touch.id]!.lately = [(t, touch.x, touch.y)]; if case .thing(let id) = u { doing = .carrying; return [.take(id)] }; if case .egg = u { doing = .tapping; return [] }; doing = .waiting; return [] }
         let was = doing; doing = .pinching; apart = spread
         return was == .touching ? [.letGo] : was == .carrying ? [.letFall] : []
     }
@@ -128,7 +128,7 @@ public struct Hands: Sendable {
             case .ground(let s): return [.call(s)]
             case .own(let n): return [.own(n)]
             case .somebody: return [.tap]
-            case .sky, .thing: return []
+            case .sky, .thing, .egg: return []
             }
         default: return []
         }
@@ -141,12 +141,12 @@ public struct Hands: Sendable {
 public enum Word: Hashable, Sendable {
     case call, touch, letGo, hand, praise, give, back, country, gift(Gift), left, right, nearer, farther
     /// For an egg, for somebody new, and for a goodbye.
-    case hold, knock, nameIt, days, leave
+    case knock, nameIt, days, leave
 
     public func deed(points: Double = 90) -> Deed? {
         switch self {
         case .call: .call(nil)
-        case .touch, .hold: .touch
+        case .touch: .touch
         case .knock: .knock
         case .leave: .part
         case .letGo: .letGo

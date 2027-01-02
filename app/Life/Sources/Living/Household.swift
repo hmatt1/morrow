@@ -47,7 +47,6 @@ public struct NewWorld: Sendable {
 public final class Household {
     /// Goes up when a save is written in another way. Every version has to read all older ones.
     public static let form = 1
-    public enum Trouble: Error, Equatable { case newer(Int) }
 
     public let life: Stepper
     private let texts: Texts
@@ -66,8 +65,6 @@ public final class Household {
     /// Whether whoever plays is there, and when they last were. They are as a world begins: who would have begun it otherwise?
     public private(set) var isSomebodyThere = true
     private(set) var lastThere: Int?
-    /// Whether this is a world in which nobody falls ill and nobody dies. It stays so for as long as it goes on.
-    public let isCalm: Bool
     /// By creature: how it looked at times, which of its looks was the last that was kept, and, if it has died, whether somebody was there that evening.
     var portraits: [EntityID: [Portrait]] = [:], looked: [EntityID: String] = [:], accompanied: [EntityID: Bool] = [:]
 
@@ -82,8 +79,8 @@ public final class Household {
 
     /// A new world. Somebody finds an egg, and nobody can say in which country (section 11, An egg in the grass). Whoever found it is there with it a second
     /// later.
-    public init(_ rules: Rules, _ texts: Texts, _ start: NewWorld, _ beginning: Beginning, isCalm: Bool = false) throws {
-        life = Stepper(rules, beginning); self.texts = texts; now = beginning.createdAt; self.isCalm = isCalm; species = start.species
+    public init(_ rules: Rules, _ texts: Texts, _ start: NewWorld, _ beginning: Beginning) throws {
+        life = Stepper(rules, beginning); self.texts = texts; now = beginning.createdAt; species = start.species
         guard rules.book.find(start.species).map({ rules.book[$0]["@class"].text == "SpeciesDefinition" }) ?? false else { throw Unreadable("a world can't begin like this") }
         try ask(["founds": .text(start.species)], at: 0)
         lastThere = now
@@ -106,17 +103,12 @@ public final class Household {
         try self.init(rules, texts, saved: out.bytes, isCopy: true)
     }
 
-    public convenience init(_ rules: Rules, _ texts: Texts, saved: [UInt8], run: String? = nil, isCopy: Bool = false) throws { try self.init({ _ in rules }, texts, saved: saved, run: run, isCopy: isCopy) }
-    /// Goes on from a save, by the rules of a calm world or not, as it began. `run` is drawn anew from true chance each time (section 6).
-    public init(_ rulesOf: (_ isCalm: Bool) throws -> Rules, _ texts: Texts, saved: [UInt8], run: String? = nil, isCopy: Bool = false) throws {
-        var all = try JSON(reading: saved)
-        let form = all["form"].int ?? 1
-        if form > Self.form { throw Trouble.newer(form) }
-        isCalm = all["isCalm"].flag ?? false
-        let rules = try rulesOf(isCalm)
+    /// Goes on from a save. `run` is drawn anew from true chance each time (section 6).
+    public init(_ rules: Rules, _ texts: Texts, saved: [UInt8], run: String? = nil, isCopy: Bool = false) throws {
+        let all = try JSON(reading: saved)
+        guard all["form"].int == Self.form else { throw Unreadable("this was written in another way") }
         // Under the very same rules nobody can lack anything, nor have anything that nobody knows.
         let isOfTheseRules = all["rules"].text == rules.book.print
-        if !isOfTheseRules { all = all.renamed(rules.book.renamed) }
         life = try Stepper(rules, saved: all["world"], isOfTheseRules: isOfTheseRules); self.texts = texts
         species = all["species"].text ?? rules.book.all("SpeciesDefinition").first.map { rules.book.names[$0] } ?? ""
         now = all["now"].int ?? 0
@@ -125,8 +117,6 @@ public final class Household {
         sequence = all["sequence"].int ?? 0; isSomebodyThere = all["isSomebodyThere"].flag ?? false; lastThere = all["lastThere"].int
         func each<T>(_ name: String, _ read: (JSON) -> T?) -> [EntityID: T] { Dictionary(uniqueKeysWithValues: all[name].record.compactMap { id, one in Int(id).flatMap { id in read(one).map { (id, $0) } } }) }
         portraits = each("portraits") { $0.list.map { Portrait($0) } }; looked = each("looked", \.text); accompanied = each("accompanied", \.flag)
-        // The first saves had the lines of founders beside the world.
-        for (id, line) in each("lines", \.text) { if let c = world.creature(id), c.line == none { c.line = rules.book.find(line) ?? none } }
         waiting = all["waiting"].list.compactMap { Wish($0) }; answers = all["answers"].list.compactMap { Shown.Answered($0) }
         receipts = all["receipts"].list.map { ($0.list.first?.text ?? "", $0.list.last?.int ?? 0) }
         for one in all["diaries"].list { write(Diary(life, texts, saved: one)) }
@@ -145,7 +135,7 @@ public final class Household {
             out.name("accompanied"); out.put(each(accompanied, JSON.flag))
             out.name("answers"); out.list(answers) { $0.put($1.saved) }
             out.name("diaries"); out.list(diaries) { $0.put($1.saved) }
-            out.name("form"); out.put(Self.form); out.name("isCalm"); out.put(isCalm); out.name("isSomebodyThere"); out.put(isSomebodyThere)
+            out.name("form"); out.put(Self.form); out.name("isSomebodyThere"); out.put(isSomebodyThere)
             if let lastThere { out.name("lastThere"); out.put(lastThere) }
             out.name("looked"); out.put(each(looked, JSON.text)); out.name("now"); out.put(now); out.name("portraits"); out.put(each(portraits) { .list($0.map(\.saved)) })
             out.name("receipts"); out.list(receipts) { $0.put(.list([.text($1.id), .int($1.at)])) }

@@ -88,17 +88,6 @@ struct GroundButton: View {
     let says: String, aloud: String, wide: CGFloat, game: Game, act: () -> Void
     var body: some View { Card(says: says, night: false, wide: wide, game: game, act: act).accessibilityLabel(aloud).padding(.leading, 3).padding(.bottom, 10).dynamicTypeSize(...DynamicTypeSize.xxxLarge) }
 }
-/// An answer as wide as the screen, with what it means below it.
-struct WideCard: View {
-    let says: String, means: String, night: Bool, game: Game, act: () -> Void
-    @State private var lit = false
-    var body: some View {
-        Button(action: act) {
-            VStack(alignment: .leading, spacing: 2) { Text(says).font(.system(size: 20, weight: .heavy, design: .rounded)); Text(means).font(.plain(17, .semibold)) }.foregroundStyle(Color(hex: "#123f48")).multilineTextAlignment(.leading)
-                .padding(.horizontal, 20).padding(.vertical, 14).frame(maxWidth: .infinity, minHeight: 60, alignment: .leading).thick(low: lit, night: night).contentShape(Rectangle())
-        }.buttonStyle(Pressing(lit: $lit, stays: 0.13, game: game)).accessibilityElement(children: .combine).accessibilityAddTraits(.isButton)
-    }
-}
 /// It goes down as soon as a finger is on it, and the hand feels that.
 private struct Pressing: ButtonStyle {
     @Binding var lit: Bool

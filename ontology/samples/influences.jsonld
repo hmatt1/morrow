@@ -153,15 +153,15 @@
       "responseCurve": "Linear"
     },
     {
-      "@id": "life:Influence_BodyHeatOnIncubation", "@type": "InfluenceDefinition",
-      "summary": "An egg that somebody holds is ready much sooner. One that has lain there for a day takes some minutes.",
-      "cause": "life:Signal_BodyHeat", "effect": "life:State_Incubation", "strength": 0.06, "strengthPer": "life:Timescale_Minute",
+      "@id": "life:Influence_TappingOnIncubation", "@type": "InfluenceDefinition",
+      "summary": "Every tap on its shell brings an egg on by a twelfth, at once.",
+      "cause": "life:Signal_Tapping", "effect": "life:State_Incubation", "strength": 60, "strengthPer": "life:Timescale_Minute",
       "responseCurve": "Linear", "during": "Egg"
     },
     {
-      "@id": "life:Influence_WarmthOnIncubation", "@type": "InfluenceDefinition",
-      "summary": "The warmer an egg is kept, the sooner it is ready.",
-      "cause": "life:State_Warmth", "effect": "life:State_Incubation", "strength": 0.4, "strengthPer": "life:Timescale_Day",
+      "@id": "life:Influence_BodyHeatOnWarmth", "@type": "InfluenceDefinition",
+      "summary": "An egg that somebody lies against, or holds, keeps warm.",
+      "cause": "life:Signal_BodyHeat", "effect": "life:State_Warmth", "strength": 0.02, "strengthPer": "life:Timescale_Minute",
       "responseCurve": "Linear", "during": "Egg"
     },
     {

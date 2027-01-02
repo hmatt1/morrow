@@ -158,8 +158,7 @@ jobs:
             xcrun simctl spawn "$PHONE" launchctl list | grep "$ID" || { echo "It isn't running any more"; cat "pictures/$NAME.txt"; crashes; exit 1; }
           }
           # As it is for a player: it begins, is closed, goes on from there, and its light is that of the clock
-          once question; grep -qx 'asked' pictures/question.txt # the one question, and nothing is kept until it is answered
-          show begins -begin whole; sleep 3; xcrun simctl terminate "$PHONE" "$ID"; grep -qx 'began' pictures/begins.txt
+          show begins; sleep 3; xcrun simctl terminate "$PHONE" "$ID"; grep -qx 'began' pictures/begins.txt
           show goes-on; grep -qE '^went on after [0-9]+ seconds' pictures/goes-on.txt; grep -hE 'LOST|not saved|no sound' pictures/begins.txt pictures/goes-on.txt && exit 1
           show day -hour 0
           show dusk -hour 0.5 -do touch
@@ -174,7 +173,7 @@ jobs:
           once widgets -outside; once page-alone -page family; once page-dusk -hour 0.5 -as known -page who; once page-night -hour 1 -page days
           # The hand when somebody needs help, the beginning, and the goodbyes
           once help-starving -as starving -do give; once help-freezing -hour 1 -as freezing -do give
-          once egg -as egg; WAIT=14 once egg-held -as egg -do hold; once egg-ripe -as ripe; once egg-knocks -as ripe -do knock; WAIT=12 once naming -as known -do name
+          once egg -as egg; once egg-cracked -as egg -do taps5; WAIT=12 once egg-looks -as egg -do taps9; WAIT=18 once egg-hatched -as egg -do taps12; WAIT=12 once naming -as known -do name
           once newborn -as hatched; once company -as company; once old -as old; once evening -hour 0.5 -as evening; once gone -as gone; once early -hour 0.5 -as early
           # A friend's visit, at each of its moments (app/Friends/Sources/MorrowFriends/Rehearsal.swift), without a friend
           once page-family-end -as family -page family -deep 1400

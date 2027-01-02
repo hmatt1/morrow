@@ -8,7 +8,7 @@ from typing import Any
 
 import pytest
 
-from simulation.numbers import DAY, HOUR, MINUTE, drawn, exp2
+from simulation.numbers import DAY, HOUR, MINUTE, drawn
 from simulation.players import App, Player, habits
 from simulation.rules import Look, day_of, seconds_in
 from simulation.stepper import Life, rules_of
@@ -23,11 +23,12 @@ def found(seed: int = 3, debug: bool = False) -> App:
     return App.find(rules_of(), seed, START, debug=debug)
 
 
-def hold(app: App, seconds: int) -> None:
-    (egg,), owner, now = app.pets(), app.life.world.ids("Caretaker")[0], app.now + 1
-    app.ask({"action": "Action_WarmEgg", "participants": {"doer": owner, "other": egg}}, now)
-    app.ask({"stops": owner}, now + seconds)
-    app.life.advance(now + seconds + 1)
+def tap(app: App, times: int, at_once: int = 1) -> None:
+    """Every two seconds. at_once: so many taps within one second."""
+    (egg,), owner = app.pets(), app.life.world.ids("Caretaker")[0]
+    for _ in range(times):
+        app.ask({"action": "Action_TapEgg", "participants": {"doer": owner, "other": egg}, "howWell": at_once / 12}, app.now + 1)
+        app.life.advance(app.now + 3)
 
 
 def home_of(app: App, who: int) -> dict[str, Any]:
@@ -64,9 +65,8 @@ def test_the_home_comes_first_and_then_the_egg() -> None:
 
 def test_whoever_has_somebody_finds_nothing_and_an_egg_is_somebody() -> None:
     app = found()
-    for held in (0, 10 * MINUTE):
-        if held:
-            hold(app, held)
+    for taps in (0, 12):
+        tap(app, taps)
         before = list(app.life.world.classes)
         app.ask({"founds": "Species_Morrow"}, app.now + 1)
         app.life.advance(app.now + 2)
@@ -119,10 +119,7 @@ def test_it_is_as_far_along_as_after_a_day_by_itself() -> None:
     (egg,) = app.pets()
     lain = seconds_in(rules.book["Species_Morrow"]["foundAtDay"])
     assert app.t["Beginning"][egg] == -lain
-    life = Life.go_on(json.loads(App.find(rules, 3, {**START, "things": []}).life.world.text()), rules)
-    level, state = life.world.t["StateLevels"][egg]["State_Incubation"], rules.book["State_Incubation"]
-    by_itself = state["restingLevel"] + (state["startingLevel"] - state["restingLevel"]) * exp2(-lain / (state["halfLifeHours"] * HOUR))
-    assert level == pytest.approx(by_itself, abs=1e-3)
+    assert app.t["StateLevels"][egg]["State_Incubation"] == 0, "its shell is whole"
     assert set(app.t["StateLevels"][egg]) == {
         s["@name"] for s in rules.book.all("StateDefinition") if s["describes"] == "Creature" and s["during"] in ("Egg", "Both")
     }
@@ -160,25 +157,40 @@ def test_it_waits_for_as_long_as_it_has_to_and_nothing_comes_to_it() -> None:
     (egg,) = app.pets()
     Player(app, "nobody", 3).live(6)
     assert app.pets() == [egg] and app.is_egg(egg) and app.t["Ailments"][egg] == {}
-    assert app.t["StateLevels"][egg]["State_Incubation"] > 0.9
-    hold(app, MINUTE)
-    assert not app.is_egg(egg), "it was ready long ago, and only wanted somebody"
+    assert app.t["StateLevels"][egg]["State_Incubation"] == 0
+    tap(app, 12)
+    assert not app.is_egg(egg)
 
 
-def test_a_few_minutes_in_somebodys_hands_are_enough_in_one_go_or_several() -> None:
-    for pieces in (1, 6):
+def test_twelve_taps_open_it_however_quick_and_what_is_cracked_stays_cracked() -> None:
+    for at_once, times in ((1, 12), (3, 4), (5, 3), (12, 1)):
         app = found()
         (egg,) = app.pets()
-        held = 0
-        while app.is_egg(egg) and held < 20 * MINUTE:
-            hold(app, MINUTE * 6 // pieces)
-            held += MINUTE * 6 // pieces
-            app.life.advance(app.now + 2 * MINUTE)
-        assert held <= 9 * MINUTE
+        tap(app, times - 1, at_once)
+        app.life.advance(app.now + DAY)
+        assert app.is_egg(egg) and app.t["StateLevels"][egg]["State_Incubation"] == pytest.approx((times - 1) * at_once / 12, abs=1e-9)
+        tap(app, 1, at_once)
         levels = app.t["StateLevels"][egg]
-        assert "State_Incubation" not in levels and "State_Energy" in levels
-        occurred = [o["outcome"] for o in app.t["Occurrences"][WORLD].values() if o["event"] == "Action_WarmEgg"]
-        assert occurred[-1] == "Interrupted", "it is no egg any more, so that is over"
+        assert not app.is_egg(egg) and "State_Incubation" not in levels and "State_Energy" in levels
+
+
+def test_it_is_open_two_seconds_after_the_last_tap() -> None:
+    app = found()
+    (egg,), owner = app.pets(), app.life.world.ids("Caretaker")[0]
+    now = app.now + 1
+    app.ask({"action": "Action_TapEgg", "participants": {"doer": owner, "other": egg}, "howWell": 1}, now)
+    app.life.advance(now + 2)
+    assert app.t["Hatching"][egg]["hatchedSecond"] == now + 1
+
+
+def test_one_that_is_held_can_be_tapped_and_holding_alone_opens_none() -> None:
+    app = found()
+    (egg,), owner = app.pets(), app.life.world.ids("Caretaker")[0]
+    app.ask({"action": "Action_WarmEgg", "participants": {"doer": owner, "other": egg}}, app.now + 1)
+    app.life.advance(app.now + 10 * MINUTE)
+    assert app.is_egg(egg) and app.t["CurrentActivity"][owner]["action"] == "Action_WarmEgg"
+    tap(app, 12)
+    assert not app.is_egg(egg)
 
 
 def test_a_warm_stove_is_nobody() -> None:
@@ -198,7 +210,8 @@ def test_its_life_is_the_same_saved_guarded_and_lived_in_one_go() -> None:
     for how in ("at once", "saved", "guarded"):
         app = found(5, debug=how == "guarded")
         owner, (egg,) = app.life.world.ids("Caretaker")[0], app.pets()
-        app.ask({"action": "Action_WarmEgg", "participants": {"doer": owner, "other": egg}}, 2 * HOUR)
+        for tap_ in range(12):
+            app.ask({"action": "Action_TapEgg", "participants": {"doer": owner, "other": egg}}, 2 * HOUR + 10 * tap_)
         life = app.life
         for at in (HOUR, 2 * HOUR + 90, 2 * HOUR + 400, 5 * HOUR):
             life.advance(at)
@@ -235,7 +248,7 @@ def test_the_diary_begins_with_the_egg_and_says_nothing_an_egg_does_not_do() -> 
         assert number == 0 or lines[0] in texts()["egg"]["waits"]
 
 
-def test_somebody_who_lost_one_finds_another_some_days_later_and_holds_it() -> None:
+def test_somebody_who_lost_one_finds_another_some_days_later_and_opens_it() -> None:
     from simulation.golden import begun
 
     app = begun("goodbye-and-another-egg")

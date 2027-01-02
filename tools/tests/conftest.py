@@ -210,6 +210,11 @@ class Case:
         assert any(self.expected in problem for problem in problems), problems
 
 
+def takes_a_day(c: Copy) -> None:
+    """As a kind of creature could be whose eggs take their time."""
+    c.set("Species_Morrow", hatchesWhen=[{"duringStage": "life:LifeStage_RipeEgg"}, {"quantity": "life:State_Incubation", "atLeast": 0.95}])
+
+
 def forgets(system: str, component: str) -> Callable[[Copy], object]:
     """A system isn't handed one component any more, in whatever way it was."""
 

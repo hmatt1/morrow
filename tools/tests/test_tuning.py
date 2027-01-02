@@ -9,7 +9,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 
 import pytest
-from conftest import Case, Copy, real, scale_numbers
+from conftest import Case, Copy, real, scale_numbers, takes_a_day
 from morrow_ontology.stories import genomes, other_qualities, read_all
 from test_stories import joined_body
 
@@ -125,6 +125,11 @@ def descends(told: dict[str, dict]) -> None:
 
 CHILL = {"bodyOf": "life:CoolEgg", "showing": "life:WarningSign_Shivering", "atSecond": BEGINS + 60}
 
+
+def where_eggs_take_a_day(change: Callable[[Copy], object]) -> Callable[[Copy], object]:
+    return lambda c: (takes_a_day(c), change(c))
+
+
 # Each says which story, and which number it rests on.
 REPORTED: dict[str, tuple[Callable[[Copy], object], str]] = {
     "adults that are a week older": (
@@ -132,7 +137,7 @@ REPORTED: dict[str, tuple[Callable[[Copy], object], str]] = {
         "stories/grandchild.jsonld: ChildOfFern began 18 days after its parent Fern hatched, but by today's LifeStage_Adult.startsAtDay",
     ),
     "eggs that take a week": (
-        lambda c: (c.set("LifeStage_FreshEgg", endsAtDay=7), c.set("LifeStage_RipeEgg", startsAtDay=7)),
+        where_eggs_take_a_day(lambda c: (c.set("LifeStage_FreshEgg", endsAtDay=7), c.set("LifeStage_RipeEgg", startsAtDay=7))),
         "wing.jsonld: FernsChild hatched 1.5 days after it began, but by today's LifeStage_RipeEgg.startsAtDay it can't have by then",
     ),
     "a wing that is easier to grow": (
@@ -179,19 +184,21 @@ REPORTED: dict[str, tuple[Callable[[Copy], object], str]] = {
         "WarmEgg began 1 days after its parent Pip hatched, but by today's LifeStage_Adult.startsAtDay and LifeStage_Elder",
     ),
     "an egg that hatched the same day": (
-        told_as("grandchild", lambda told: told["ChildOfFern"].update(beganSecond=told["ChildOfFern"]["hatchedSecond"])),
+        where_eggs_take_a_day(
+            told_as("grandchild", lambda told: told["ChildOfFern"].update(beganSecond=told["ChildOfFern"]["hatchedSecond"]))
+        ),
         "ChildOfFern hatched 0 days after it began",
     ),
     "a cuddle for an egg": (
-        told_as("two-eggs", cuddled),
+        where_eggs_take_a_day(told_as("two-eggs", cuddled)),
         "speaks of Action_Cuddle, but by today's LifeStage_RipeEgg.startsAtDay CoolEgg can't have hatched by 2592060",
     ),
     "a chill that shows on an egg": (
-        told_as("two-eggs", lambda told: told["Story"]["must"].append(CHILL)),
+        where_eggs_take_a_day(told_as("two-eggs", lambda told: told["Story"]["must"].append(CHILL))),
         "CoolEgg can't have hatched by 2592060, and an egg can't have WarningSign_Shivering",
     ),
     "an egg that must die": (
-        told_as("two-eggs", lambda told: told["Story"]["must"].append(told["Story"]["mustNever"].pop())),
+        where_eggs_take_a_day(told_as("two-eggs", lambda told: told["Story"]["must"].append(told["Story"]["mustNever"].pop()))),
         "CoolEgg can't have hatched by 2678400, and an egg never dies",
     ),
 }

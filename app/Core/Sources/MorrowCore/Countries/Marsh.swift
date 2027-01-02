@@ -35,13 +35,13 @@ struct Marsh: Scenery {
     }
 
     mutating func step(_ a: Around) {
-        let dt = a.dt, dark = a.hour, afraid = a.fear > 0.35, n = flowers.count, held = a.cradle?.held ?? 0, every = (a.cradle?.bright ?? 0) > 0.05, near = every ? Array(flowers.indices) : held > 0.3 ? flowers.indices.sorted { length(flowers[$0].top - a.at) < length(flowers[$1].top - a.at) }.prefix(2).map { $0 } : []; gather = max(0, gather - dt)
+        let dt = a.dt, dark = a.hour, afraid = a.fear > 0.35, n = flowers.count, every = (a.cradle?.bright ?? 0) > 0.05, near = every ? Array(flowers.indices) : []; gather = max(0, gather - dt)
         for i in flowers.indices {
             var f = flowers[i]; f.shut = max(0, f.shut - dt); f.quick += ((((dark > f.mood || near.contains(i)) && f.shut == 0 && a.fear <= 0.4 ? 1 : 0) - f.open) * 5 - f.quick * 3.6) * dt; f.open = clamp(f.open + f.quick * dt, 0, 1.04)
             let home = stride(from: i, to: lights.list.count, by: n).filter { length(lights.list[$0].p - f.top) < 1 }.count; f.lit += (min(1, Double(home) / 2) * f.open - f.lit) * (1 - exp(-dt * 2))
             let w = a.wind.at(f.top.x, f.top.z), k = Double(i); f.turn = Flower.turned(f.rest + V3(0.03 * sin(a.t * 0.8 + k) + w.z * 0.25, 0, 0.03 * sin(a.t * 0.7 + k * 2) - w.x * 0.25)); flowers[i] = f
         }
-        let all = flowers, s = a.size, called = gathers || held > 0.3, shell = a.cradle?.born.map { $0 > 3 } ?? false, half = Beginning.of("marsh").goes!; eggs = max(held, a.cradle?.bright ?? 0)
+        let all = flowers, s = a.size, called = gathers, shell = a.cradle?.born.map { $0 > 3 } ?? false, half = Beginning.of("marsh").goes!; eggs = a.cradle?.bright ?? 0
         lights.step(a, goal: { i in
             let home = all[i % n]
             // One of them is always there, whatever happens.
@@ -51,7 +51,7 @@ struct Marsh: Scenery {
             if afraid { return .init(at: home.top + V3(0, 0.05, 0), r: 0.06) }
             if i % 3 == 0 || called || a.asleep { return .init(at: V3(a.at.x, a.at.y + s * (a.asleep ? 0.55 : 0.35), a.at.z), r: s * (0.75 + Double(i % 5) * 0.14) + 0.25) }
             return .init(at: home.top + V3(0, 0.12, 0), r: home.size * 1.5 + 0.15)
-        }, on: { i in i == 0 ? max(held, smooth(0.3, 0.45, dark)) : i == 1 && shell ? 1 : all[i % n].open < 0.3 || a.fear > 0.4 ? 0 : 1 })
+        }, on: { i in i == 0 ? smooth(0.3, 0.45, dark) : i == 1 && shell ? 1 : all[i % n].open < 0.3 || a.fear > 0.4 ? 0 : 1 })
         motes.step(a); rings.step(dt); touch(a)
     }
     /// Where its feet, its nose or the ball touch the water, there are rings.

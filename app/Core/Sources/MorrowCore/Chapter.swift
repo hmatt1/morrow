@@ -2,11 +2,9 @@
 // right order, and nobody misses it: who hatched or died while the app was closed is met as it was, when somebody looks again.
 
 public enum Chapter: Sendable, Equatable {
-    public enum Egg: String, Sendable { case found, held, turned, later }
     case living
-    case egg(Egg)
-    /// It knocks from the inside. How often somebody has knocked back.
-    case ripe(Int)
+    /// How many cracks it has. The twelfth tap opens it.
+    case egg(Int)
     /// The shell breaks: for so many seconds now.
     case hatching(Double)
     /// Somebody is there, and has no name yet.
@@ -17,8 +15,8 @@ public enum Chapter: Sendable, Equatable {
     /// Nobody is there.
     case empty
 
-    /// When the lower shell falls, and when there is somebody to be seen and to be named.
-    public static let falls = 2.2, seen = 6.4
+    /// After the last tap: when the lower shell falls, and when there is somebody to be seen and to be named.
+    public static let falls = 0.75, seen = 4.95
 }
 
 /// What the app has to remember of that itself, because life has gone on: eggs of which nobody has seen yet who was in there, and of whom one has
@@ -29,42 +27,37 @@ public struct Kept: Codable, Sendable, Equatable {
     public var said: [String: Second] = [:]
     /// In which countries somebody has found out what they do under a finger.
     public var found: [String] = []
+    /// Where an egg has been tapped: how far round and how high, one after another (Eggs.swift). Life only knows how far that has brought it.
+    public var cracks: [EntityID: [Double]] = [:]
     public init() {}
     /// An older save may lack what came later.
-    public init(from d: any Decoder) throws { let c = try d.container(keyedBy: CodingKeys.self); awaited = try c.decodeIfPresent([EntityID].self, forKey: .awaited) ?? []; parted = try c.decodeIfPresent([EntityID].self, forKey: .parted) ?? []; said = try c.decodeIfPresent([String: Second].self, forKey: .said) ?? [:]; found = try c.decodeIfPresent([String].self, forKey: .found) ?? [] }
+    public init(from d: any Decoder) throws { let c = try d.container(keyedBy: CodingKeys.self); awaited = try c.decodeIfPresent([EntityID].self, forKey: .awaited) ?? []; parted = try c.decodeIfPresent([EntityID].self, forKey: .parted) ?? []; said = try c.decodeIfPresent([String: Second].self, forKey: .said) ?? [:]; found = try c.decodeIfPresent([String].self, forKey: .found) ?? []; cracks = try c.decodeIfPresent([EntityID: [Double]].self, forKey: .cracks) ?? [:] }
 }
 
 struct Telling: Sendable {
-    var kept: Kept, knocks = 0, breaking: Double?
-    /// How warm the egg was, as the player has seen it, so that what it says goes on and not to and fro.
-    private var held = false
+    /// Whom this is about before all others, though they weren't there first: an egg that somebody is opening, until whoever comes out has been met.
+    var kept: Kept, breaking: Double?, first: EntityID?
 
     init(_ k: Kept) { kept = k }
 
-    mutating func chapter(_ b: Being?, touched: Bool) -> Chapter {
+    /// How many cracks there are: as many as have been tapped, or as life says from before. Whoever has hatched without anybody looking on needs one more tap.
+    func cracks(_ b: Being) -> Int { min(LiveEgg.taps, max((kept.cracks[b.id]?.count ?? 0) / 2, min(LiveEgg.taps - 1, Self.told(b)))) }
+    /// How many taps life knows of. As long as nobody is out it has one to hear of yet.
+    static func told(_ b: Being) -> Int { b.hatched != nil ? LiveEgg.taps : min(LiveEgg.taps - 1, Int(((b.states["State_Incubation"] ?? 0) * Double(LiveEgg.taps)).rounded())) }
+    mutating func chapter(_ b: Being?) -> Chapter {
         guard let b else { return .empty }
         if let d = b.death { return .gone(old: d.illness == nil) }
-        if b.hatched == nil {
-            if !kept.awaited.contains(b.id) { kept.awaited.append(b.id) }
-            // Ripe is only how far it has come. As long as life says how warm it has been, it still has to be held, and nobody in there knocks yet.
-            if b.stage == "LifeStage_RipeEgg", b.states["State_Incubation"] == nil { return .ripe(knocks) }
-            if touched { held = true }
-            let warm = b.states["State_Incubation"] ?? b.states["State_Warmth"] ?? 0
-            return .egg(warm >= 0.95 ? .later : touched ? (warm < 0.68 ? .held : .turned) : held ? .later : .found)
-        }
-        if kept.awaited.contains(b.id) {
-            if let s = breaking { return s < Chapter.seen ? .hatching(s) : .there }
-            return .ripe(knocks)
-        }
+        if b.hatched == nil, !kept.awaited.contains(b.id) { kept.awaited.append(b.id) }
+        if kept.awaited.contains(b.id) { if let s = breaking { return s < Chapter.seen || b.hatched == nil ? .hatching(s) : .there }; return .egg(cracks(b)) }
         if b.nearItsEnd { return b.activity?.action == "Action_Sleep" ? .evening : .old }
         return .living
     }
-    /// The second knock opens it, if somebody has really come out by then.
-    mutating func step(_ dt: Double, _ b: Being?) {
-        if let s = breaking { breaking = s + dt } else if knocks >= 2, let b, b.hatched != nil, kept.awaited.contains(b.id) { breaking = 0 }
+    /// It opens with the last tap, and nobody has to wait for that. It goes on shaking until life has said that somebody is out, and they have a body. ready: they have one.
+    mutating func step(_ dt: Double, _ b: Being?, ready: Bool) {
+        guard let s = breaking else { return }; let n = s + dt; breaking = s < Chapter.falls && n >= Chapter.falls && !(ready && b?.hatched != nil) ? max(s, Chapter.falls - 2e-3) : n
     }
     /// It has been met, and perhaps named. From now on it is an ordinary day.
-    mutating func met(_ id: EntityID) { kept.awaited.removeAll { $0 == id }; breaking = nil; knocks = 0; held = false }
+    mutating func met(_ id: EntityID) { kept.awaited.removeAll { $0 == id }; kept.cracks[id] = nil; breaking = nil; first = nil }
 }
 
 // What the pages say. Everything in them comes from life; what it doesn't know yet isn't there.

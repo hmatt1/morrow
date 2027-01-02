@@ -1,7 +1,7 @@
 // How one finds out what a country does under a finger, without being told: now and then it does that by itself, smaller, somewhere one sees it. A head lets three seeds
 // go, a wave comes up a little way, a rib hums. Whoever lives there looks over, if they have nothing else to do.
 //
-// One at a time, never while a finger is down or just was, never beside an egg that is held or a goodbye, and no more once somebody has found it in this country.
+// One at a time, never while a finger is down or just was, never beside an egg or a goodbye, and no more once somebody has found it in this country.
 // Each country says itself what its sign is (`Scenery.invite`); World.beckon has the clock.
 import Foundation
 

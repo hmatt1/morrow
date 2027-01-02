@@ -41,7 +41,7 @@ public struct Cast: Sendable {
     var hangs = false
     /// What they do, by its name in the ontology, and how afraid they are, 0 to 1: a country may answer to that.
     var doing: String?, afraid = 0.0
-    /// An egg that is held or opens, or a goodbye (Beginning.swift).
+    /// An egg that is tapped or opens, or a goodbye (Beginning.swift).
     var cradle: Cradle?
     /// How far before their middle their nose is.
     var nose = 0.55

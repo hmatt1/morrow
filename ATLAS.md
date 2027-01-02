@@ -223,6 +223,7 @@ flowchart LR
   Signal_BeingBeaten[/being beaten/]
   Signal_BitterTaste[/bitter taste/]
   Signal_Blow[/blow/]
+  Signal_BodyHeat[/body heat/]
   Signal_Cloud[/cloud/]
   Signal_ColdAir[/cold air/]
   Signal_Company[/company/]
@@ -286,6 +287,7 @@ flowchart LR
   Signal_BitterTaste -.-> State_Delight
   Signal_Blow --> State_Injury
   Signal_Blow --> State_Stress
+  Signal_BodyHeat --> State_Warmth
   Signal_Cloud -.-> State_Stress
   Signal_ColdAir --> State_Infection
   Signal_ColdAir --> State_Stress
@@ -369,7 +371,7 @@ What the rules must be able to bring about, though nothing in them names it. The
 | [blanket](ontology/samples/stories/blanket.jsonld) | For its first five days Pip needs medicine. Every evening the vet makes it swallow something nasty, and then its owner wraps it in the same blanket until it is calm again. Weeks later, grown up, it meets the vet and the medicine once more. It wants to take that very blanket to its owner, more than another just like it. |
 | [called](ontology/samples/stories/called.jsonld) | Every afternoon Pip's owner calls it, and holds it when it comes. The vet calls it every afternoon too, and then there is medicine. Nobody has told Pip what being called means. In some life it is more drawn to come to its owner after two weeks than to the vet, though both say the same word. |
 | [door](ontology/samples/stories/door.jsonld) | It is a night in January, and the doors from two rooms to the garden have been left open. In one room Pip has just gone to sleep, in the other Moss. Somebody shuts the door in Moss's room and stays there. An hour later Pip, with its door still open, is colder than Moss. |
-| [egg in the grass](ontology/samples/stories/egg-in-the-grass.jsonld) | Fern has lived a long life in the Tidelands, and has died. Some weeks later its player would like somebody to be there again, and finds an egg in the grass, in whichever country it may be. Then they have no time for three days. The egg just lies there and waits. On the fourth day they hold it in both hands, and in some life it is up and about within the hour. |
+| [egg in the grass](ontology/samples/stories/egg-in-the-grass.jsonld) | Fern has lived a long life in the Tidelands, and has died. Some weeks later its player would like somebody to be there again, and finds an egg in the grass, in whichever country it may be. Then they have no time for three days. The egg just lies there and waits. On the fourth day they tap it a dozen times, and in some life it is up and about within the hour. |
 | [eyed ears](ontology/samples/stories/eyed-ears.jsonld) | Nobody in Nettle's family ever had an eye anywhere but in their face. As Nettle was conceived the instruction for one turned up on its ears as well, so each of them has an eye on it. In some life those grow to be eyes as good as any, and see more than the spot on its brow that could have become one. |
 | [faces](ontology/samples/stories/faces.jsonld) | Nix is squat and downy and has seven eyes. Its sibling Moth is long and bare, winds along the ground, and has none at all, only a mouth. Neither has slept for a long time, and that can be seen on both. Then somebody holds Moth, and it is calmer for that, like anybody. |
 | [first winter](ontology/samples/stories/first-winter.jsonld) | As a baby Linnet was always leaping, and what was on its back spread out into thin sheets for good. Its sibling Wren climbed instead. Now it is December, and both are out in the clearing with ears that are just alike. Down goes on growing all their lives, and the cold brings it on in both. But Linnet has little left to grow it with, so Wren's ears come to be the thicker ones. |
@@ -402,7 +404,7 @@ What the rules must be able to bring about, though nothing in them names it. The
 | [time away](ontology/samples/stories/time-away.jsonld) | Pip is fed, held and given a ball over two days. Whether the app stays open, or is closed in the middle of a meal, a minute later and overnight, Pip lives exactly the same life. |
 | [touch](ontology/samples/stories/touch.jsonld) | The same person holds Pip and then Moss, in the same way. Pip has known them to be kind, and is calmer for it. Moss has been hurt by them before, though not so badly that it won't be touched, and is more upset for it. |
 | [twins](ontology/samples/stories/twins.jsonld) | Two eggs from one conception went to two homes, and what hatched carries the same genome. One is kept in a clearing all winter, the other in a den. By the end of it the down on the one is thicker than on the other: they grow different bodies. |
-| [two eggs](ontology/samples/stories/two-eggs.jsonld) | Two eggs came in the same week of January, one of Pip's and one of Moss's, each with a friend from elsewhere. One is held in somebody's hands for half an hour, again and again. The other lies out in the clearing and is never touched. The warm one is ready sooner, and what hatches from it can have other colors for that. But the cool one doesn't die of it, and never could. Pip and Moss live in the cottage, so nobody lies down beside it either. |
+| [two eggs](ontology/samples/stories/two-eggs.jsonld) | Two eggs came in the same week of January, one of Pip's and one of Moss's, each with a friend from elsewhere. One is held in somebody's hands for half an hour, again and again. The other lies out in the clearing and is never touched. The warm one stays warmer through the winter day, and what hatches from it can have other colors for that. But the cool one doesn't die of it, and never could. Pip and Moss live in the cottage, so nobody lies down beside it either. |
 | [watching](ontology/samples/stories/watching.jsonld) | Pip, two days old, is in the den while Moss, who is upset, hides in a box and calms down. Later a stranger upsets Pip, and it is drawn to that box, more than to another just like it that it never saw used. |
 | [well fed](ontology/samples/stories/well-fed.jsonld) | Pip and Moss inherited the very same body, neither broad nor thin. As they grow up Pip is given broth every few hours, and Moss once a day, enough to live on. By the time they are grown Pip is the broader of the two. It is the body itself that is, and no part on it. |
 | [wing](ontology/samples/stories/wing.jsonld) | Fern has two bumps on its back, like every founder. In its family, and in that of a friend, one more part grew on them in every generation. Its great-grandchild carries all of them from both sides, and they join into one great surface. Neither Fern, nor its child, nor its grandchild could ever have had that, whatever care they got. Its player feeds it well while it grows, for no gene makes a wing out of nothing. |

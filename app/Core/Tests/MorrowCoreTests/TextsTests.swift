@@ -25,7 +25,7 @@ import MorrowStandIn
     }
     /// Each thing that somebody can be seen doing has words, or VoiceOver would say that it stands there. Our own words for the country aren't done by it.
     @Test func everythingIsSpoken() {
-        let ours = Set(Country.all.map { $0.word.act.rawValue }).union(["Action_OpenDoor", "Action_ShutDoor", "Action_WarmEgg"]), shown = Set(MorrowBeasts.Activity.looks.keys); #expect(shown.count > 30); #expect(shown.subtracting(ours).subtracting(Words.all.doing.keys).isEmpty, "\(shown.subtracting(ours).subtracting(Words.all.doing.keys).sorted())")
+        let ours = Set(Country.all.map { $0.word.act.rawValue }).union(["Action_OpenDoor", "Action_ShutDoor", "Action_WarmEgg", "Action_TapEgg"]), shown = Set(MorrowBeasts.Activity.looks.keys); #expect(shown.count > 30); #expect(shown.subtracting(ours).subtracting(Words.all.doing.keys).isEmpty, "\(shown.subtracting(ours).subtracting(Words.all.doing.keys).sorted())")
     }
     /// What nobody can have: life says why, and that is spoken.
     @Test func whyNot() {
@@ -34,22 +34,17 @@ import MorrowStandIn
     }
     /// Everything that stands in the sky while one plays, as WORDS.md has it: one line, no second one, and always something to hear.
     @Test func theTextsThemselves() {
-        for k in ["egg.held", "egg.turned", "egg.later", "egg.knocks", "egg.back", "egg.cracks", "egg.out", "name.done", "old.evening"] { #expect(p[k].count == 2 && p[k][0].isEmpty && !p[k][1].isEmpty, "\(k)") }
+        for k in ["egg.cracked", "egg.looks", "egg.opens", "egg.out", "name.done", "old.evening"] { #expect(p[k].count == 2 && p[k][0].isEmpty && !p[k][1].isEmpty, "\(k)") }
         for k in ["name.hint", "name.while", "egg.found", "next", "settings.wordsStay", "who.grown", "days.end", "family.line", "family.before", "elsewhere.line"] { #expect(!p.has(k), "\(k)") }
     }
 
-    /// Nobody touches the egg: after fifteen seconds a hand comes, lies on it for two seconds, and goes. Life and the egg know nothing of it.
+    /// Nobody touches the egg: after twelve seconds a hand comes, taps twice, and goes. Life and the egg know nothing of it.
     @Test func aHandShowsHow() {
-        var s = scene("egg"), came: Double?, lay = 0.0, gone: Double?, most = 0.0; let before = s.chapter
-        for i in 0..<(22 * 60) { s.step(1 / 60); let t = 0.5 + Double(i + 1) / 60; if let h = s.shown { if came == nil { came = t; #expect(h.come < 0.05) }; if h.come > 0.99 { lay += 1 / 60 }; most = max(most, h.light); #expect(h.x > 0.3 && h.x < 0.7 && h.y > 0.4 && h.y < 0.85 && h.knock == 0) } else if came != nil, gone == nil { gone = t }; #expect(s.figure!.egg!.light < 0.05) }
-        #expect(abs(came! - 15) < 0.2 && lay > 1.8 && lay < 2.4 && abs(gone! - came! - 3.6) < 0.1 && most > 0.99, "\(came!) \(lay) \(gone!)"); #expect(s.chapter == before && s.felt().isEmpty)
-        // Again after a while, and not as long as somebody holds it, or has a finger down.
-        var again = false; for _ in 0..<(20 * 60) { s.step(1 / 60); again = again || s.shown != nil }; #expect(again); _ = s.act(.touch, now: now); for _ in 0..<(40 * 60) { s.step(1 / 60); #expect(s.shown == nil) }
-        _ = s.act(.letGo, now: now); #expect(s.chapter == .egg(.later)); var after: Double?; for i in 0..<(14 * 60) where after == nil { s.step(1 / 60); if s.shown != nil { after = Double(i) / 60 } }; #expect(after.map { abs($0 - 10) < 0.2 } == true, "\(String(describing: after))"); s.point(0.5, 0.5); s.step(1 / 60); #expect(s.shown == nil)
-    }
-    /// If somebody knocks in there, the hand knocks back, twice. For anybody who has hatched it never comes.
-    @Test func itKnocks() {
-        var s = scene("ripe"), times = 0, up = true; for _ in 0..<(19 * 60) { s.step(1 / 60); if let h = s.shown { #expect(h.light == 0); if h.knock > 0.8, up { times += 1; up = false }; if h.knock < 0.1 { up = true } } }; #expect(times == 2)
+        var s = scene("egg"), came: Double?, gone: Double?, times = 0, up = true; let before = s.chapter
+        for i in 0..<(18 * 60) { s.step(1 / 60); let t = 0.5 + Double(i + 1) / 60; if let h = s.shown { if came == nil { came = t; #expect(h.come < 0.05) }; if h.knock > 0.8, up { times += 1; up = false }; if h.knock < 0.1 { up = true }; #expect(h.x > 0.3 && h.x < 0.7 && h.y > 0.4 && h.y < 0.85) } else if came != nil, gone == nil { gone = t } }
+        #expect(abs(came! - 12) < 0.2 && times == 2 && abs(gone! - came! - 3) < 0.1, "\(came!) \(times) \(gone!)"); #expect(s.chapter == before && s.asks(now: now).isEmpty)
+        // Again after a while, and never while a finger is down. For anybody who has hatched it doesn't come.
+        var again = false; for _ in 0..<(20 * 60) { s.step(1 / 60); again = again || s.shown != nil }; #expect(again); s.point(0.5, 0.5); s.step(1 / 60); #expect(s.shown == nil)
         for w in ["known", "gone", "starving", "evening"] { var s = scene(w); for _ in 0..<(30 * 20) { s.step(1 / 20); #expect(s.shown == nil, "\(w)") } }
     }
     /// At its name it hops, and that is over soon. A picture for the pages isn't taken in the middle of it.

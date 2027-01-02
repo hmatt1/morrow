@@ -10,7 +10,7 @@ private let now: Second = 1_775_030_400, here = TimeZone(identifier: "Europe/Ber
 /// Somebody who has just hatched in Wind country, or two: a recorded world that was set up. Nobody can ask for that, and an app begins with an egg.
 private func begun(_ name: String = "gentle") throws -> Lived {
     let file = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../../Tests/LivingTests/Golden/\(name).json")
-    let home = try Household(Definitions.rules(isCalm: false), Definitions.texts.get(), world: JSON(reading: [UInt8](Data(contentsOf: file)))["begins"])
+    let home = try Household(Definitions.rules.get(), Definitions.texts.get(), world: JSON(reading: [UInt8](Data(contentsOf: file)))["begins"])
     return try Lived(saved: Data(home.saved), zone: here)
 }
 
@@ -124,19 +124,6 @@ private func begun(_ name: String = "gentle") throws -> Lived {
     #expect(!said.contains("about every other day"), "that is how rain is described to whoever builds")
 }
 
-/// A hand on an egg, until somebody has come out.
-private func hold(_ l: inout Lived) {
-    l.ask(.act(.warmEgg, other: l.seen.beings[0].id, at: l.seen.now + 1))
-    for _ in 0..<900 where l.seen.beings[0].hatched == nil { l.live(until: l.seen.now + 1) }
-}
-
-@Test func aCalmWorld() throws {
-    var l = Lived(now: now, calm: true); hold(&l)
-    for day in 1...130 { l.live(until: now + Second(day) * 86_400); if day == 9 { l = try Lived(saved: l.saved()) } }
-    let b = l.seen.beings[0]
-    #expect(b.death == nil && b.ails.isEmpty && b.signs.isEmpty && b.stage == "LifeStage_Elder", "nobody came for 130 days, and nobody has to pay for it")
-}
-
 /// Whether somebody was there that evening. Whoever closed the app without a word isn't.
 @Test func whoWasThere() throws {
     func ends(_ ask: (inout Lived, Being) -> Void) throws -> Being.Death? {
@@ -175,15 +162,13 @@ private func hold(_ l: inout Lived) {
     #expect(l.seen.things.contains { !$0.states.isEmpty }, "one can see how whole a thing is")
 }
 
-@Test func aSaveThatCantBeReadIsSaidSo() throws {
-    #expect(throws: Save.Trouble.notWhole) { try Lived(saved: Data("{".utf8)) }
-    let later = String(decoding: try begun().saved(), as: UTF8.self).replacingOccurrences(of: "\"form\": 1", with: "\"form\": 9")
-    #expect(throws: Save.Trouble.newer(9)) { try Lived(saved: Data(later.utf8)) }
-    // In the folder: the older one before it is whole, and nobody goes on from that. Nothing is deleted.
+@Test func aSaveThatCantBeReadIsPutAside() throws {
+    for strange in ["", "{", "{}", "[1]"] { #expect(throws: Save.Trouble.notWhole) { try Lived(saved: Data(strange.utf8)) } }
     let folder = FileManager.default.temporaryDirectory.appending(path: "beasts-\(UInt64.random(in: 0 ... .max))"); defer { try? FileManager.default.removeItem(at: folder) }
-    for bytes in [try begun().saved(), Data(later.utf8)] { try Saves.write(Save(written: now, country: "wind", choices: Choices(), waiting: [], life: [UInt8](bytes)), in: folder) }
-    #expect(throws: Save.Trouble.newer(9)) { try Saves.read(in: folder) { try Lived(saved: Data($0.life)) } }
-    #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path).count == 2)
+    func write(_ life: Data) throws { try Saves.write(Save(written: now, country: "wind", choices: Choices(), waiting: [], life: [UInt8](life)), in: folder) }
+    // The last one is broken: the one before it is gone on from. None of them opens: a new game begins.
+    try write(begun().saved()); try write(Data("{".utf8)); #expect(try Saves.read(in: folder) { try Lived(saved: Data($0.life)) }?.seen.beings.count == 1)
+    try FileManager.default.removeItem(at: folder); try write(Data("{".utf8)); #expect(try Saves.read(in: folder) { try Lived(saved: Data($0.life)) } == nil && !FileManager.default.fileExists(atPath: folder.path))
 }
 
 /// The time where somebody is comes along: at night there it is night for it, too.
@@ -197,8 +182,8 @@ private func hold(_ l: inout Lived) {
 @Test func askedBeforehandAndAnswered() throws {
     var l = try begun(); l.live(until: now + 600)
     let b = l.seen.beings[0], blanket = try #require(l.seen.things.first { $0.kind == "ThingKind_Blanket" }), wrap = try #require(b.offer(.wrapUp, thing: blanket.kind))
-    #expect(wrap.end == nil && wrap.which == blanket.id && b.offer(.warmEgg) == nil && b.wrapped.isEmpty)
-    #expect(Set(b.offers.map(\.act)).isSuperset(of: Act.allCases.filter { $0 != .warmEgg }), "every act there is, but for that with an egg")
+    #expect(wrap.end == nil && wrap.which == blanket.id && b.offer(.tapEgg) == nil && b.wrapped.isEmpty)
+    #expect(Set(b.offers.map(\.act)).isSuperset(of: Act.allCases.filter { $0 != .tapEgg }), "every act there is, but for that with an egg")
     let on = Request.act(.wrapUp, other: b.id, thing: blanket.kind, which: blanket.id, at: now + 601), enough = Request.stop(.wrapUp, other: b.id, at: now + 621)
     l.ask(on); l.ask(enough); l.live(until: now + 610)
     let going = try #require(l.seen.answers.first { $0.id == on.id })

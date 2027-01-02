@@ -40,8 +40,8 @@ final class StageView: UIView {
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) { for t in touches { if let id = ids.removeValue(forKey: ObjectIdentifier(t)) { game.up(id, at: t.timestamp, height: bounds.height) } } }
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) { ids = [:]; game.taken() }
 
-    /// A double tap with VoiceOver: a hand on it, and off again.
-    override func accessibilityActivate() -> Bool { game.say(game.offers.contains(.letGo) ? .letGo : .touch); return true }
+    /// A double tap with VoiceOver: a tap on an egg; a hand on anybody else, and off again.
+    override func accessibilityActivate() -> Bool { game.say(game.offers.contains(.knock) ? .knock : game.offers.contains(.letGo) ? .letGo : .touch); return true }
     /// What VoiceOver says of the world, and everything that can be done in it.
     func speak(_ line: String, _ words: [(Word, String)]) {
         if accessibilityLabel != line { accessibilityLabel = line }

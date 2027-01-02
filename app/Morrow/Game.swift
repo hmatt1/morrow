@@ -27,8 +27,6 @@ final class Mailbox: Sendable {
     private(set) var ready = false
     /// Somebody is thinking of a name for it.
     private(set) var naming = false
-    /// The light round a hand that holds an egg, where on the screen and how much of it.
-    private(set) var glow = SIMD3<Double>.zero
     /// The paper hand that shows what one can do with an egg, if nobody has touched it for a while.
     private(set) var hint: Encounter.Shown?
     /// Of whom one has taken leave.
@@ -47,9 +45,8 @@ final class Mailbox: Sendable {
     /// Pictures for the pages, by what they show. Each is drawn between two pictures of the world.
     private(set) var pictures: [String: UIImage] = [:]
     /// Whoever this is about: the first of those who live where we are.
-    var being: Being? { seen.there(country, home: home).beings.first { !parted.contains($0.id) } }
-    /// The one question at the beginning. Until it is answered nobody is there.
-    private(set) var asking = false
+    /// Whom this is about: whoever was there first, or somebody whose egg is just being opened.
+    var being: Being? { let all = seen.there(country, home: home).beings.filter { !parted.contains($0.id) }; return all.first { $0.id == scene?.who?.id } ?? all.first }
     /// On the way into another country.
     private(set) var leaving = false
     /// Where whoever isn't said to live elsewhere lives. For pictures everybody lives in the country they are taken in.
@@ -114,46 +111,43 @@ final class Mailbox: Sendable {
     private static var folder: URL { URL.applicationSupportDirectory.appending(path: "Saves") }
 
     /// Goes on from what was saved, or begins. Whoever lives there has lived all the time in between, so that comes first, beside the main thread.
-    /// calm: what has been answered. Before that only the country is there, and the question.
-    func begin(calm: Bool? = nil) {
+    /// The very first thing anybody sees is an egg. What can't be gone on from has been put aside by then (`Saves.read`), and nobody is told.
+    func begin() {
         guard keeper == nil, renderer != nil, !beginning else { return }
-        beginning = true; let home = home, calm = calm ?? (rehearsal ? false : Asked.value("begin").map { $0 == "calm" }),  clock = now, who = Asked.value("as"), rehearsal = rehearsal, folder = Self.folder, light = sky, reach = wordsReach
+        beginning = true; let home = home, clock = now, who = Asked.value("as"), rehearsal = rehearsal, folder = Self.folder, light = sky, reach = wordsReach
         Task {
             do {
                 // First what was saved, and the country.
-                let (life, save, kept, l) = try await Task.detached(priority: .userInitiated) { () throws -> ((any Life)?, Save?, Kept, Load) in
+                let (life, save, kept, l) = try await Task.detached(priority: .userInitiated) { () throws -> (any Life, Save?, Kept, Load) in
                     if let (save, life) = rehearsal ? nil : try Saves.read(in: folder, { ($0, try Lived(saved: Data($0.life))) }) { return (life, save, save.kept, Load(life.seen.goesOn(in: save.country, parted: save.kept.parted))) }
-                    guard let calm else { return (nil, nil, Kept(), Load(home)) }
                     // There is an egg, and life has drawn in which country.
-                    let life = Self.somebody(now: clock, calm: calm, rehearsal: rehearsal, as: who); return (life, nil, Kept(), Load(life.seen.goesOn(in: home, parted: [])))
+                    let life = Self.somebody(now: clock, rehearsal: rehearsal, as: who); return (life, nil, Kept(), Load(life.seen.goesOn(in: home, parted: [])))
                 }.value
                 let there = l.place.country.id; func empty() -> Encounter { Encounter(World(l.place, hour: light), Seen(now: clock), kept: kept) }
-                guard let life else { try renderer?.go(to: l); country = home; scene = empty(); beginning = false; asking = true; ready = true; hour = Self.near(light); Self.tell("asked"); return }
                 // After a long time there is the country at once, and whoever lives there comes into it as soon as all of that time has been lived.
                 let long = clock - life.seen.now > Self.long; if long { try renderer?.go(to: l); country = there; scene = empty(); scene?.wordsReach = reach; hour = Self.near(light); ready = true }
                 let (k, s, e) = await Task.detached(priority: .userInitiated) { () async -> (Keeper, Seen, Encounter?) in
                     let k = Keeper(life, waiting: save?.waiting ?? []), s = await k.catchUp(until: max(clock, life.seen.now))
                     return (k, s, long ? nil : await Self.meet(s.there(there, home: home), by: k, in: World(l.place, hour: light), kept: kept, reach: reach))
                 }.value
-                asking = false; country = there
+                country = there
                 if let save { choices = save.choices; Self.tell("went on after \(clock - save.written) seconds") } else { Self.tell("began") }
                 keeper = k; seen = s; lived = s.now; parted = kept.parted; if !away { outbox.append(.comes(at: now)) } // whoever has left again meanwhile comes when they are back
                 if let e { try renderer?.go(to: l); scene = e } else { scene?.tell(s.there(there, home: home)); grow() }
                 hour = Self.near(sky); saveAt = CACurrentMediaTime() + 1
                 ready = true; apply(); if !rehearsal { Outward.here(); Task { muted = await Outward.denied() } }
                 ready = true; apply(); if !rehearsal { Outward.here(); Task { muted = await Outward.denied() } }; visit.begin(being, folder: rehearsal ? nil : folder)
-            } catch Save.Trouble.newer { beginning = false; trouble = "A newer version of the game has been here. This one can\u{2019}t open what it saved, and has left it as it is. Get the new one, and it goes on."
-            } catch { beginning = false; trouble = error is Save.Trouble || error is DecodingError ? "What was saved here can\u{2019}t be read. Nothing has been deleted." : "\(error)" }
+            } catch { beginning = false; trouble = "\(error)" }
         }
     }
     /// Seconds after which one sees the country first, before all that has happened in them has been lived.
     private nonisolated static let long: Second = 6 * 3600
     /// Whoever lives here from now on. Only for pictures in the simulator somebody stands in, who does the same each time.
-    private nonisolated static func somebody(now: Second, calm: Bool, rehearsal: Bool, as who: String?) -> any Life {
+    private nonisolated static func somebody(now: Second, rehearsal: Bool, as who: String?) -> any Life {
         #if targetEnvironment(simulator)
-        if rehearsal { return who.map { StandIn(now: now, as: $0) } ?? StandIn(now: now, calm: calm) }
+        if rehearsal { return who.map { StandIn(now: now, as: $0) } ?? StandIn(now: now) }
         #endif
-        return Lived(now: now, calm: calm)
+        return Lived(now: now)
     }
     /// Whoever is there has their body before the first picture.
     private nonisolated static func meet(_ s: Seen, by k: Keeper, in world: World, kept: Kept, reach: Double) async -> Encounter {
@@ -203,7 +197,7 @@ final class Mailbox: Sendable {
     /// Where the finger is, for whoever feels it there.
     private func point(_ t: Hands.Touch, _ s: CGSize) { if s.height > 0 { scene?.point(t.x / s.width, t.y / s.height) } }
     /// An egg answers the finger itself, at once, before anybody knows what that is going to be (Eggs.swift).
-    private func egg(_ f: OnEgg) { if scene?.egg(f) == true { feel() } }
+    private func egg(_ f: OnEgg) { guard scene?.egg(f) == true else { return }; feel(); guard case .down = f else { return }; if let r = scene?.asks(now: now) { outbox += r }; saveAt = min(saveAt, CACurrentMediaTime() + 2); tellWords() }
 
     /// A word at the lower edge, or from VoiceOver, which reaches all of them.
     func say(_ w: Word) {
@@ -254,11 +248,11 @@ final class Mailbox: Sendable {
     // Life, beside the main thread. One talk at a time, so that what was asked first arrives first.
 
     private func talk() {
-        guard !talking, let keeper, !outbox.isEmpty || now > lived else { return }
+        let waits = scene?.waits == true; guard !talking, let keeper, !outbox.isEmpty || now > lived || waits else { return }
         talking = true; let letters = outbox, until = now; outbox = []; if !letters.isEmpty { saveAt = min(saveAt, CACurrentMediaTime() + 2) }
         Task {
             for r in letters { await keeper.ask(r) }
-            let s = await keeper.catchUp(until: keeper.soon(until)); for r in await keeper.lost { print("LOST, and that must never be: \(r)") }; lived = until; talking = false; seen = s; scene?.tell(s.there(country, home: home)); grow(); feel(); tellWords(); follow()
+            let s = await keeper.catchUp(until: keeper.soon(until, waits: waits)); for r in await keeper.lost { print("LOST, and that must never be: \(r)") }; lived = until; talking = false; seen = s; scene?.tell(s.there(country, home: home)); if let r = scene?.asks(now: now) { outbox += r }; grow(); feel(); tellWords(); follow()
         }
     }
 
@@ -284,7 +278,7 @@ final class Mailbox: Sendable {
             guard var s = scene else { return }
             scene = nil // taken out, not copied: two of them would mean copying all footprints in every picture
             for _ in 0..<steps { visit.step(gone / Double(steps), &s); s.step(gone / Double(steps)) }; defer { feel() } // somebody knocks from the inside, or a heart beats
-            let p = s.picture(layer.drawableSize.width / layer.drawableSize.height); scene = s; sound.tell(s.hears); shine(s)
+            let p = s.picture(layer.drawableSize.width / layer.drawableSize.height); scene = s; sound.tell(s.hears); if s.shown != hint { hint = s.shown }
             guard let drawable = layer.nextDrawable() else { return }
             let commands = try renderer.draw(p, try bodies.things(s.parts, renderer.creatures) + visit.things(renderer.creatures, s), to: drawable.texture), box = mailbox; if visit.news() { grow(); tellWords() }
             commands.addCompletedHandler { @Sendable c in box.done(c.status == .completed ? nil : c.error.map { "\($0)" }) }
@@ -295,7 +289,6 @@ final class Mailbox: Sendable {
         } catch { trouble = "\(error)" }
     }
 
-    private func shine(_ s: Encounter) { let g = s.glow.map { SIMD3($0.x, $0.y, $0.much) } ?? .zero; if abs(g.z - glow.z) > 0.004 || (g.z > 0 && abs(g.x - glow.x) + abs(g.y - glow.y) > 0.003) { glow = g }; if s.shown != hint { hint = s.shown } }
     /// Life may only count a warning as seen if it has really been before somebody's eyes: its line in the sky, and the app in front, for two seconds.
     private func witness() {
         guard let b = being, page == nil, !naming, !away else { seeing = 0; return }

@@ -3,6 +3,19 @@
 Newest first. Each entry says what changes in the rules (`docs/SIMULATION.md` is the specification, and has all of it), in the data (read from the
 ontology, so nothing to do but read it) and in the code. Where nothing is said of code, none changed. The golden lives are for the newest entry.
 
+## 13. An egg is opened by tapping it (January 1)
+
+Nobody knew what to do with an egg that wants to be held for four and a half minutes, and nobody liked to. So twelve taps open it, whenever that is.
+
+**Rules and data** (section 7, Eggs). Nothing to do but read the data anew.
+
+- `Action_TapEgg` is new: a second long, on an Egg. It gives `Signal_Tapping`, as much as `howWell` says, or a twelfth. `Influence_TappingOnIncubation` makes of that the same share of `State_Incubation`, at once. Whoever taps three times within a second asks for one with `howWell` 3/12.
+- `State_Incubation` is how far its shell is open. It doesn't rise by itself any more, and not by warmth: `Influence_WarmthOnIncubation` is gone, and what was `Influence_BodyHeatOnIncubation` is `Influence_BodyHeatOnWarmth`. Parents that sit with an egg keep it warm.
+- `hatchesWhen` asks for `Incubation` of 0.95 and for a tap. An egg needn't be a day old. One that came from a friend can be opened as it comes: its colors then go on growing until it is two days old, as they always did.
+- `Action_WarmEgg` stays, and keeps an egg warm. No app needs to ask for it.
+
+**Golden lives.** All that have an egg in them have come out anew.
+
 ## 12. The blanket is fetched, and who it was (January 1)
 
 Needs 10, for the blanket that stays on. **No rule has changed,** so there is nothing to do in `app/Life` but read the data anew. The golden lives are the same to the last bit, and only their `rulebook` is another: in none of them does it matter.

@@ -22,8 +22,12 @@ guard arguments.count > 2 else { say("soft <scenes.json> <folder>"); exit(2) }
         var s = Encounter(World(load!.place, hour: hour), seen); s.grow(by: l); var own = false, thumb: Thumb?
         func live(_ t: Double) { if thumb != nil { var left = t; var since = 0.0; while left > 0 { for d in thumb!.step(1 / 60, &s) { ask(d) }; s.step(1 / 60); left -= 1 / 60; since += 1 / 60; if since >= 1 { since -= 1; l.live(until: l.seen.now + 1); s.tell(l.seen) } }; return }
              for _ in 0..<Int(t) { if !own { l.live(until: l.seen.now + 1); s.tell(l.seen) }; for _ in 0..<60 { s.step(1 / 60) } }; for _ in 0..<Int(t.truncatingRemainder(dividingBy: 1) * 60) { s.step(1 / 60) } }; func ask(_ d: Deed) { for r in s.act(d, now: l.seen.now) { l.ask(r) } }
-        own = country == "wind" && part("@") != nil || seen.beings.count > 1 || part("^") != nil; live(3); if let d = part(":") { for w in d.split(separator: ",") { switch w { case "touch": ask(.touch); case let w where w.hasPrefix("tap."): if let p = Touched(rawValue: String(w.dropFirst(4))).flatMap({ s.sees($0) }) { s.point(p.x, p.y); for _ in 0..<6 { s.step(1 / 60) }; ask(.tap); s.pointsNowhere() }; case "stroke": if let f = s.figure { let e = s.world.eye, v = f.at + V3(sin(f.heading) * f.front * 0.5, f.tall * 0.62, cos(f.heading) * f.front * 0.5) - e.at; func dot(_ a: V3, _ b: V3) -> Double { a.x * b.x + a.y * b.y + a.z * b.z }; let d = -dot(v, e.back); s.point(dot(v, e.right) / (d * e.half * 0.46) / 2 + 0.5, 0.5 - dot(v, e.up) / (d * e.half) / 2); ask(.touch) }; case "call": ask(.call(nil)); case "ball": ask(.rollBall); case "toss": thumb = Thumb(s); case "hold": thumb = Thumb(s, lets: false); case "give": s.open(true); case "knock": ask(.knock); ask(.knock)
-            case "hatch": l = StandIn(now: now, as: "hatched"); s.tell(l.seen); s.grow(by: l); ask(.knock); ask(.knock)
+        own = country == "wind" && part("@") != nil || seen.beings.count > 1 || part("^") != nil; live(3); if let d = part(":") { for w in d.split(separator: ",") { switch w { case "touch": ask(.touch); case let w where w.hasPrefix("tap."): if let p = Touched(rawValue: String(w.dropFirst(4))).flatMap({ s.sees($0) }) { s.point(p.x, p.y); for _ in 0..<6 { s.step(1 / 60) }; ask(.tap); s.pointsNowhere() }; case "stroke": if let f = s.figure { let e = s.world.eye, v = f.at + V3(sin(f.heading) * f.front * 0.5, f.tall * 0.62, cos(f.heading) * f.front * 0.5) - e.at; func dot(_ a: V3, _ b: V3) -> Double { a.x * b.x + a.y * b.y + a.z * b.z }; let d = -dot(v, e.back); s.point(dot(v, e.right) / (d * e.half * 0.46) / 2 + 0.5, 0.5 - dot(v, e.up) / (d * e.half) / 2); ask(.touch) }; case "call": ask(.call(nil)); case "ball": ask(.rollBall); case "toss": thumb = Thumb(s); case "hold": thumb = Thumb(s, lets: false); case "give": s.open(true); case "knock": ask(.knock)
+            case let w where w.hasPrefix("taps"): // taps7: so many taps with a finger, twice a second, all over the egg
+                for i in 0..<(Int(w.dropFirst(4)) ?? 12) {
+                    guard let egg = l.seen.beings.last(where: { $0.hatched == nil }), let f = s.figure(of: egg.id), !f.out else { break }; let p = s.seen(f.at + s.world.eye.right * (f.tall * 0.27 * sin(Double(i) * 2.4)) + V3(0, f.tall * (0.5 + 0.26 * cos(Double(i) * 2.1 + 0.4)), 0)), x = p.x, y = p.y; s.point(x, y); if !s.egg(.down(x, y)) { say("no egg there") }; for r in s.asks(now: l.seen.now) { l.ask(r) }; for _ in 0..<5 { s.step(1 / 60) }; s.egg(.up); s.pointsNowhere()
+                    if i < (Int(w.dropFirst(4)) ?? 12) - 1 { for _ in 0..<25 { s.step(1 / 60) } }; l.live(until: l.seen.now + 1); s.tell(l.seen); s.grow(by: l)
+                }
             default: if let g = Gift(rawValue: String(w)) { ask(.give(g)) } else { own = true; seen.now = l.seen.now; let a = "Action_" + w, other = part("&").flatMap { Int($0) }; seen.beings[0].activity = .init(id: 5, action: a, doer: Act.allCases.contains { $0.rawValue == a } ? Seen.caretaker : 1, other: other ?? 1, thing: seen.things.first { $0.kind == (["Action_BringForComfort", "Action_WrapUp"].contains(a) ? "ThingKind_Blanket" : ["Action_PlayCatch", "Action_Push", "Action_ChaseTogether"].contains(a) ? "ThingKind_Ball" : "") }?.id ?? (part("^") == nil ? nil : 50), began: seen.now, ends: seen.now + 99); s.tell(seen) } } } }; live(seconds)
         let p = s.picture(0.4615), i = try r.image(p, try bodies.things(s.parts, r.creatures), width: 590, height: 1278), name = m.replacingOccurrences(of: ":", with: "-").replacingOccurrences(of: "~", with: "-h").replacingOccurrences(of: "@", with: "-in-").replacingOccurrences(of: ",", with: "-").replacingOccurrences(of: "&", with: "-with-").replacingOccurrences(of: "#", with: "-and-").replacingOccurrences(of: "^", with: "-at-")
         try i.bytes.write(to: URL(fileURLWithPath: folder).appendingPathComponent(name + ".bgra")); say("picture \(name) \(i.width) \(i.height)")
@@ -108,20 +112,20 @@ struct Face: Decodable {
     }
 }
 
-/// An egg as the game has it: found, held, opening; or the place where somebody lay (app/tools/beginnings.mjs). All of it is the game's own `Encounter`.
+/// An egg as the game has it: found, tapped, opening; or the place where somebody lay (app/tools/beginnings.mjs). All of it is the game's own `Encounter`.
 struct Start: Decodable {
-    /// food: so many seconds after it has been given some, when it has a name. far: how far the egg has come, 0 to 1. tap: so many seconds after a finger tapped it at its
+    /// tapped: so many seconds after five taps. food: so many seconds after it has been given some, when it has a name. far: how far the egg has come, 0 to 1. tap: so many seconds after a finger tapped it at its
     /// left. rock: how far it is pulled, in shares of the picture's breadth; and then `swing` seconds after it has been let go of.
-    let name, country, who: String, hour: Double, held, open: Double?, gone: Bool?, food, far, tap, rock, swing: Double?
+    let name, country, who: String, hour: Double, tapped, open: Double?, gone: Bool?, food, far, tap, rock, swing: Double?
     @MainActor func draw(_ load: Load, _ renderer: Renderer) throws -> CGImage {
         var life = StandIn(now: 1_800_000_000, as: gone == true ? "gone" : "egg").seen; life.things = []; life.beings[0].place = Beginning.of(country).place; if let far { life.beings[0].states["State_Incubation"] = far }; try renderer.go(to: load)
         var s = Encounter(World(load.place, hour: hour), life); func live(_ t: Double) { for _ in 0..<Int(t * 60) { s.step(1 / 60) } }
-        func grow() { for n in s.needs { s.grown(Outer(Form(drawn: who, day: life.beings[0].hatched == nil ? nil : n.lies ? 131 : 0, ripe: open == nil ? far.map { 0.55 + 0.45 * $0 } ?? 0.7 : 1)!, few: n.few, hatches: n.hatches, lies: n.lies), for: n.id) } }
+        func grow() { for n in s.needs { s.grown(Outer(Form(drawn: who, day: life.beings[0].hatched == nil ? nil : n.lies ? 131 : 0, ripe: 1)!, few: n.few, hatches: n.hatches, lies: n.lies), for: n.id) } }
         grow(); live(6); if tap != nil || rock != nil, let f = s.figure {
             let p = s.seen(f.at + V3(0, f.tall * 0.6, 0)); s.egg(.down(p.x - (tap == nil ? 0 : 0.06), p.y)); if let tap { live(min(tap, 0.08)); s.egg(.up); live(max(0, tap - 0.08)) }
-            if let rock { live(0.5); _ = s.act(.touch, now: life.now); for i in 1...30 { s.egg(.moved(p.x + rock * Double(i) / 30, p.y)); live(1.0 / 60) }; live(0.6); if let swing { s.egg(.up); _ = s.act(.letGo, now: life.now); live(swing) } }
-        }; if let held { _ = s.act(.touch, now: life.now); live(held) }
-        if let open { life.beings[0].hatched = life.now; life.beings[0].stage = "LifeStage_Newborn"; s.tell(life); grow(); _ = s.act(.knock, now: life.now); _ = s.act(.knock, now: life.now); live(open) }
+if let rock { live(0.5); for i in 1...30 { s.egg(.moved(p.x + rock * Double(i) / 30, p.y)); live(1.0 / 60) }; live(0.6); if let swing { s.egg(.up); live(swing) } }
+        }; if let tapped { for _ in 0..<5 { _ = s.act(.knock, now: life.now); live(0.5) }; live(tapped) }
+        if let open { life.beings[0].hatched = life.now; life.beings[0].stage = "LifeStage_Newborn"; s.tell(life); grow(); _ = s.act(.knock, now: life.now); live(open) }
         if let food { s.met(); _ = s.act(.give(.fruit), now: life.now); life.beings[0].activity = MorrowCore.Activity(id: 7, action: "Action_Feed", doer: MorrowCore.Seen.caretaker, other: life.beings[0].id, began: life.now, ends: life.now + 30); s.tell(life); live(food) }
         var p = s.picture(1179.0 / 2556); p.shade = true; return try renderer.image(p, try Bodies().things(s.parts, renderer.creatures), width: 1179, height: 2556)
     }
@@ -142,7 +146,7 @@ struct Deeds: Decodable {
             if let a = q.action { seen.beings[0].activity = a.isEmpty ? nil : Activity(id: n, action: a, doer: q.yours == true ? Seen.caretaker : 1, other: q.yours == true ? 1 : nil, thing: q.thing, began: seen.now, ends: seen.now + 24) }
             if let d = q.declined { seen.beings[0].activity = nil; seen.outcomes.append(Outcome(id: n, action: d, other: 1, at: seen.now, end: .declined)) }; s.tell(seen); live(q.seconds ?? 0)
             guard let name = q.name else { continue }; try save(renderer.image(s.picture(393.0 / 852), try bodies.things(s.parts, renderer.creatures), width: 786, height: 1704), name)
-            if let f = s.figure { func at(_ p: V3) -> String { let q = s.seen(p); return String(format: "[%.4f,%.4f]", q.x, q.y) }; let up = V3(0, f.tall * 0.5, 0); say("at \(name) {\"feet\":\(at(f.at)),\"head\":\(at(f.head)),\"middle\":\(at(f.at + up)),\"ball\":\(s.ballAt.map(at) ?? "null"),\"hand\":\(s.shown.map { "[\($0.x),\($0.y),\($0.come),\($0.light),\($0.knock)]" } ?? "null"),\"small\":\"\(s.line.says)\"}") }
+            if let f = s.figure { func at(_ p: V3) -> String { let q = s.seen(p); return String(format: "[%.4f,%.4f]", q.x, q.y) }; let up = V3(0, f.tall * 0.5, 0); say("at \(name) {\"feet\":\(at(f.at)),\"head\":\(at(f.head)),\"middle\":\(at(f.at + up)),\"ball\":\(s.ballAt.map(at) ?? "null"),\"hand\":\(s.shown.map { "[\($0.x),\($0.y),\($0.come),\($0.knock)]" } ?? "null"),\"small\":\"\(s.line.says)\"}") }
         }
     }
 }

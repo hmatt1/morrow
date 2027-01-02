@@ -56,7 +56,7 @@ private func acts(_ r: [Request]) -> [Act] { r.compactMap { $0.kind == .act ? $0
     @Test func nothingIsLostSilently() async {
         struct Forgets: Life {
             var seen: Seen, times: Int, box: [Request] = []
-            init(now: Second, calm: Bool) { seen = Seen(now: now); times = 0 }
+            init(now: Second) { seen = Seen(now: now); times = 0 }
             init(saved: Data) { seen = Seen(now: now); times = 0 }
             init(_ n: Int) { seen = Seen(now: now); times = n }
             func saved() -> Data { Data() }
@@ -219,16 +219,15 @@ private func acts(_ r: [Request]) -> [Act] { r.compactMap { $0.kind == .act ? $0
 @Suite struct Chapters {
     private func lived(_ what: String, kept: Kept = Kept()) -> (StandIn, Encounter) { let l = StandIn(now: now, as: what); var s = Encounter(World(wind), l.seen, kept: kept); s.grow(by: l); for _ in 0..<30 { s.step(1 / 60) }; return (l, s) }
     private func says(_ e: Encounter, _ key: String) -> Bool { let n = e.who?.name ?? "", p = Pages.words; return p.has(key) && e.line == .init(says: p.one(key, n), aloud: p.aloud(key, n)) }
-    @Test func anEggIsHeldUntilItIsWarm() {
-        var (l, s) = lived("egg"); #expect(s.act(.tap, now: now).isEmpty && s.line.isEmpty && s.line.spoken == Beginning.of("wind").found[0] && s.offers() == [.hold] && s.line.name.isEmpty); let r = s.act(.touch, now: now); #expect(r.map(\.act) == [.warmEgg]); #expect(says(s, "egg.held") && s.offers() == [.letGo]); for q in r { l.ask(q) }
-        l.live(until: now + 14); s.tell(l.seen); #expect(says(s, "egg.turned")); l.live(until: now + 30); s.tell(l.seen); #expect(says(s, "egg.later")); #expect(s.act(.call(nil), now: now).isEmpty && s.act(.letGo, now: now)[0].kind == .stop && says(s, "egg.later")); #expect(s.glow == nil || s.glow!.much < 1)
+    /// Nothing is written of an egg, and what is spoken goes by how far it is open. Only a tap does something.
+    @Test func whatIsSaidOfAnEgg() {
+        var (_, s) = lived("egg"); #expect(s.line.isEmpty && s.line.spoken == Beginning.of("wind").found[0] && s.offers() == [.knock]); #expect(s.act(.touch, now: now).isEmpty && s.act(.tap, now: now).isEmpty && s.act(.call(nil), now: now).isEmpty && s.chapter == .egg(0))
+        for n in 1...12 { _ = s.act(.knock, now: now); for _ in 0..<20 { s.step(1 / 60) }; #expect(says(s, n < 8 ? "egg.cracked" : n < 12 ? "egg.looks" : "egg.opens"), "\(n): \(s.line)") }; #expect(s.offers().isEmpty); for _ in 0..<120 { s.step(1 / 20) }; #expect(says(s, "egg.opens")) // as long as life says that nobody has come out
     }
-    /// It hatched while nobody was looking. Whoever looks again still hears it knock, and is the first it sees.
+    /// It hatched while nobody was looking. Whoever looks again still has an egg, and is the first it sees.
     @Test func nobodyMissesTheHatching() {
-        var (_, s) = lived("ripe"); #expect(says(s, "egg.knocks") && s.offers() == [.knock]); _ = s.act(.knock, now: now); #expect(says(s, "egg.back") && s.felt() == [.knocked]); _ = s.act(.knock, now: now); for _ in 0..<60 { s.step(1 / 20) }
-        #expect(s.chapter == .ripe(2)) // as long as life says that nobody has come out
-        let young = StandIn(now: now, as: "hatched"); s = Encounter(World(wind), young.seen, kept: s.kept); #expect(s.needs.map(\.hatches) == [true]); s.grow(by: young); #expect(says(s, "egg.knocks")); _ = s.act(.touch, now: now); _ = s.act(.knock, now: now); s.step(1 / 60); #expect(says(s, "egg.cracks") && s.offers().isEmpty)
-        for _ in 0..<60 { s.step(1 / 20) }; #expect(s.line == .init() && s.figure!.out && s.parts.count == 4); for _ in 0..<90 { s.step(1 / 20) }; #expect(says(s, "egg.out") && s.offers() == [.nameIt]); s.met(); #expect(s.chapter == .living && s.kept.awaited.isEmpty && s.offers().contains(.nameIt))
+        let kept = lived("egg").1.kept, young = StandIn(now: now, as: "hatched"); var s = Encounter(World(wind), young.seen, kept: kept); #expect(s.needs.map(\.hatches) == [true]); s.grow(by: young); #expect(says(s, "egg.looks") && s.chapter == .egg(11)); _ = s.act(.knock, now: now); s.step(1 / 60); #expect(says(s, "egg.opens") && s.offers().isEmpty)
+        for _ in 0..<40 { s.step(1 / 20) }; #expect(s.line == .init() && s.figure!.out && s.parts.count > 4); for _ in 0..<90 { s.step(1 / 20) }; #expect(says(s, "egg.out") && s.offers() == [.nameIt]); s.met(); #expect(s.chapter == .living && s.kept.awaited.isEmpty && s.offers().contains(.nameIt))
         #expect(lived("hatched").1.chapter == .living) // nobody here has ever waited for this one
     }
     @Test func goodbyes() {
@@ -338,27 +337,22 @@ private func acts(_ r: [Request]) -> [Act] { r.compactMap { $0.kind == .act ? $0
         var names = try FileManager.default.contentsOfDirectory(at: f, includingPropertiesForKeys: nil).map(\.lastPathComponent).sorted { Int($0.split(separator: "-")[1])! > Int($1.split(separator: "-")[1])! }; #expect(names.count >= 5 && names.count <= 7, "\(names)"); #expect(Set(names.map { $0.split(separator: "-")[2] }).count == 4)
         try Data("beasts half of".utf8).write(to: f.appending(path: names[0])); #expect(try Saves.read(in: f) { $0 }?.life == Array("18".utf8)) // the last one is broken
         #expect(try Saves.read(in: f) { s -> Save in if s.life == Array("18".utf8) { throw Save.Trouble.notWhole }; return s }?.life == Array("17".utf8)) // life can't open that one
-        #expect(throws: (any Error).self) { try Saves.read(in: f) { _ -> Save in throw Save.Trouble.notWhole } }; names = []
+        names = []
         // The clock has been set back: the newest is still the one that was written last.
         try Saves.write(save(now - 900_000, "back"), in: f); #expect(try Saves.read(in: f) { $0 }?.life == Array("back".utf8))
     }
-    /// An app that is older than a save lets it lie and says so, whoever finds out: the head, or life. It doesn't go on from one before it either.
-    @Test func aNewerOneIsKept() throws {
-        let f = folder(); defer { try? FileManager.default.removeItem(at: f) }; for i in 0..<3 { try Saves.write(save(now + Second(i), "old \(i)"), in: f) }
-        #expect(throws: Save.Trouble.newer(7)) { try Saves.read(in: f) { s -> Save in if s.life == Array("old 2".utf8) { throw Save.Trouble.newer(7) }; return s } } // life is newer
-        let later = f.appending(path: "save-4-\(now / 86400)"), bytes = Data(Self.newer.utf8); try bytes.write(to: later)
-        #expect(throws: Save.Trouble.newer(2)) { try Saves.read(in: f) { $0 } }
-        // The one after it is broken: that is passed over, and the newer one still isn't.
-        try Data("beasts half of".utf8).write(to: f.appending(path: "save-5-\(now / 86400)")); #expect(throws: Save.Trouble.newer(2)) { try Saves.read(in: f) { $0 } }
-        // And whatever is written in that folder all the same, for weeks: it stays, byte for byte.
-        for i in 0..<60 { try Saves.write(save(now + Second(i) * 40000, "\(i)"), in: f) }; #expect(try Data(contentsOf: later) == bytes)
-        #expect(try FileManager.default.contentsOfDirectory(atPath: f.path).count <= 8)
-    }
-    private static let newer = { let head = "{\"version\":2,\"somethingElse\":[1]}\nlife", h = head.utf8.reduce(UInt64(0xcbf2_9ce4_8422_2325)) { ($0 ^ UInt64($1)) &* 0x100_0000_01b3 }, s = String(h, radix: 16); return "beasts " + String(repeating: "0", count: 16 - s.count) + s + "\n" + head }()
-    /// A save of every version there ever was. Never change one; add one when the version goes up.
-    @Test func olderOnesOpen() throws {
-        let one = "beasts f81caf0e615f56ff\n{\"choices\":{\"calm\":true},\"country\":\"wind\",\"version\":1,\"waiting\":[{\"act\":\"Action_Cuddle\",\"at\":1800000000,\"id\":{\"a\":18446744073709551615,\"b\":7},\"kind\":\"act\",\"other\":1}],\"written\":1800000000}\nlife"
-        let s = try Save(Array(one.utf8)); #expect(s.choices.calm && s.choices.sound && s.life == Array("life".utf8) && s.waiting[0].id.a == .max && s.waiting[0].act == .cuddle && s.waiting[0].other == 1)
+    /// Of another version, newer or older, or nothing that could be opened: all of that game is put aside, and a new one begins. Nothing falls over, and nobody is told.
+    @Test func whatIsOfAnotherVersion() throws {
+        func old(_ v: Int) -> Data { let head = "{\"version\":\(v),\"somethingElse\":[1]}\nlife", h = head.utf8.reduce(UInt64(0xcbf2_9ce4_8422_2325)) { ($0 ^ UInt64($1)) &* 0x100_0000_01b3 }, s = String(h, radix: 16); return Data(("beasts " + String(repeating: "0", count: 16 - s.count) + s + "\n" + head).utf8) }
+        for (i, last) in [old(Save.version - 1), old(Save.version + 1), Data("beasts half of".utf8), Data()].enumerated() {
+            let f = folder(), before = Saves.aside(of: f); defer { for u in [f, before] { try? FileManager.default.removeItem(at: u) } }; if i == 0 { try Saves.write(save(now), in: f) } else { try FileManager.default.createDirectory(at: f, withIntermediateDirectories: true) }
+            try last.write(to: f.appending(path: "save-4-\(now / 86400)")); try Data("{}".utf8).write(to: f.appending(path: "friends.json")); #expect(try Saves.read(in: f) { $0 } == nil, "\(i)")
+            let kept = try Data(contentsOf: before.appending(path: "save-4-\(now / 86400)")); #expect(!FileManager.default.fileExists(atPath: f.path) && kept == last && FileManager.default.fileExists(atPath: before.appending(path: "friends.json").path)); let new = save(now + 9, "new"); try Saves.write(new, in: f); #expect(try Saves.read(in: f) { $0 } == new)
+            // And once more: of those put aside there is only the last one.
+            try FileManager.default.removeItem(at: f); try FileManager.default.createDirectory(at: f, withIntermediateDirectories: true); try last.write(to: f.appending(path: "save-5-\(now / 86400)")); #expect(try Saves.read(in: f) { $0 } == nil); #expect(try FileManager.default.contentsOfDirectory(atPath: before.path) == ["save-5-\(now / 86400)"])
+        }
+        // Life can't open any of them: the same.
+        let f = folder(); defer { for u in [f, Saves.aside(of: f)] { try? FileManager.default.removeItem(at: u) } }; try Saves.write(save(now), in: f); #expect(try Saves.read(in: f) { _ -> Save in throw Save.Trouble.notWhole } == nil)
     }
     /// The app is closed for two days with something asked for and not done yet, and goes on.
     @Test func goesOnWhileNobodyLooks() async throws {

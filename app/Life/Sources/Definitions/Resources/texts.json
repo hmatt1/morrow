@@ -406,6 +406,10 @@
    "{who} hold the egg until the hands are warm and the egg is too.",
    "{who} sit there with an egg. It is heavier than it looks."
   ],
+  "Action_TapEgg": [
+   "{who} tap on the egg, and somebody in there taps back.",
+   "{who} tap on the egg. Now it has a crack."
+  ],
   "Action_KeepWatch": [
    "{pet} sits {where} and looks after the country.",
    "{pet} looks as far as one can, and then a little further.",
@@ -966,6 +970,12 @@
   "Action_Praise": "a kind word",
   "Action_RaiseHand": "a raised hand"
  },
+ "both": [
+  "Action_Romp",
+  "Action_ChaseTogether",
+  "Action_Race",
+  "Action_PromiseEachOther"
+ ],
  "marks": [
   {
    "name": "morning",

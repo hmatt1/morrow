@@ -342,19 +342,16 @@ EGGS = {
         lambda c: c.set("Species_Morrow", hatchesWhen=[ADULT]), "hatchesWhen can never pass in an egg: there is no age at which it could"
     ),
     "an egg nothing brings on": Case(
-        lambda c: (
-            c.remove("Influence_WarmthOnIncubation", "Influence_BodyHeatOnIncubation"),
-            c.set("State_Incubation", restingLevel=None, halfLifeHours=None),
-        ),
-        "Species_Morrow.hatchesWhen can never pass in an egg: nothing can raise State_Incubation to 0.8",
+        lambda c: c.remove("Influence_TappingOnIncubation"),
+        "Species_Morrow.hatchesWhen can never pass in an egg: nothing can raise State_Incubation to 0.95",
     ),
     "an egg brought on by what only the hatched feel": Case(
-        lambda c: c.set("Influence_WarmthOnIncubation", cause="life:State_Delight"),
-        "Influence_WarmthOnIncubation can never push anything: nothing that has State_Incubation ever has State_Delight",
+        lambda c: c.set("Influence_TappingOnIncubation", cause="life:State_Delight"),
+        "Influence_TappingOnIncubation can never push anything: nothing that has State_Incubation ever has State_Delight",
     ),
     "a push for the hatched on what only eggs have": Case(
-        lambda c: c.set("Influence_WarmthOnIncubation", during="Hatched"),
-        "Influence_WarmthOnIncubation can never push anything: it is only",
+        lambda c: c.set("Influence_TappingOnIncubation", during="Hatched"),
+        "Influence_TappingOnIncubation can never push anything: it is only",
     ),
     "an illness of eggs": Case(
         lambda c: c.set("Illness_UpsetStomach", setsInWhen=[level("State_Incubation", atLeast=0.4)]),
@@ -599,7 +596,6 @@ HONEST = {
     "eggs that hatch at once": lambda c: (
         c.set("Species_Morrow", hatchesWhen=None),
         c.set("State_Incubation", keptFor="Another kind of creature."),
-        c.set("LifeStage_RipeEgg", keptFor="Another kind of creature."),
     ),
     "an egg that can be frightened, and calmed": lambda c: (
         c.set("State_Stress", during="Both"),
@@ -831,8 +827,8 @@ def test_each_of_two_credits_the_other_and_a_bystander_has_no_partner() -> None:
 def test_an_egg_can_be_cared_for_and_cannot_fall_ill() -> None:
     o = load(ROOT)
     can = reach(o)
-    assert {scene.kind("Other") for scene in can.done["Action_WarmEgg"]} == {"Egg"}
-    assert ("Egg", "Signal_Cover") in can.received and can.acts(o.entry("Influence_WarmthOnIncubation"), (0, 9))
+    assert {scene.kind("Other") for scene in can.done["Action_TapEgg"]} == {"Egg"}
+    assert ("Egg", "Signal_Cover") in can.received and can.acts(o.entry("Influence_TappingOnIncubation"), (0, 9))
     for illness in o.all("IllnessDefinition"):
         assert {scene.kind("Self") for scene in can.scenes_of(illness)} == {"Creature"}
     for action in ("Action_Feed", "Action_Cuddle", "Action_GiveMedicine", "Action_Eat"):

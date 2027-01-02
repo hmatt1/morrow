@@ -38,32 +38,36 @@ import MorrowStandIn
         if let g = b.goes { let water = w.water(g[0], g[1]); #expect(water != nil, "\(id)"); if id != "tide" { #expect(water! > p.land.y(g[0], g[1]) + 0.02, "\(id)") } }
     }
 
-    /// Found: nothing is written, and its own line is spoken; in the picture, and not at its edge. Held: nearer. After a goodbye, other words.
+    /// Found: nothing is written, and its own line is spoken; in the picture, and not at its edge. Tapped: nearer. After a goodbye, other words.
     @Test(arguments: drawn) func howOneMeetsIt(_ id: String) {
         var e = game(id, "egg"); live(&e, 3); let b = Beginning.of(id); #expect(e.line.isEmpty && e.line.spoken == b.found[0]); let at = e.figure!.at; #expect(abs(at.x - b.x) + abs(at.z - b.z) < 1e-9)
         let q = e.world.follow.seen(at + V3(0, 0.25, 0)); #expect(q.x > 0.35 && q.x < 0.65 && q.y > 0.45 && q.y < 0.85, "\(id): \(q)")
-        _ = e.act(.touch, now: now); live(&e, 12); let n = e.world.follow.seen(at + V3(0, 0.25, 0)); #expect(n.far < q.far); #expect(e.world.wind.hush > 0.95)
-        _ = e.act(.letGo, now: now); live(&e, 4); #expect(e.world.wind.hush < 0.05)
+        taps(&e, 8); let n = e.world.follow.seen(at + V3(0, 0.25, 0)); #expect(n.far < q.far); #expect(e.world.wind.hush > 0.5)
+        live(&e, 14); #expect(e.world.wind.hush < 0.05)
         var kept = Kept(); kept.parted = [99]; #expect(game(id, "egg", kept: kept).line.spoken == b.next[0])
         var g = game(id, "gone"); live(&g, 1); #expect(g.line.after.isEmpty && g.line.spoken.hasSuffix(b.stays[0]))
     }
 
-    private func held(_ id: String, _ seconds: Double = 14) -> Encounter { var e = game(id, "egg"); live(&e, 2); _ = e.act(.touch, now: now); live(&e, seconds); return e }
-    /// The second knock, and so long after it.
+    /// So many taps, twice a second. Then the same again, as far as it takes until the country has noticed.
+    private func taps(_ e: inout Encounter, _ n: Int) { for _ in 0..<n { _ = e.act(.knock, now: now); live(&e, 0.5) } }
+    private func tapped(_ id: String, _ seconds: Double) -> Encounter { var e = game(id, "egg"); live(&e, 2); taps(&e, 11); live(&e, seconds); return e }
+    /// The last tap, and so long after it.
     private func hatched(_ id: String, _ seconds: Double, hour: Double = 0) -> Encounter {
-        var e = game(id, "ripe", hour: hour); live(&e, 1); let l = StandIn(now: now, as: "hatched"); var s = l.seen; s.beings[0].place = Beginning.of(id).place; e.tell(s); e.grow(by: l); _ = e.act(.knock, now: now); _ = e.act(.knock, now: now); live(&e, seconds); return e
+        var e = game(id, "ripe", hour: hour); live(&e, 1); let l = StandIn(now: now, as: "hatched"); var s = l.seen; s.beings[0].place = Beginning.of(id).place; e.tell(s); e.grow(by: l); _ = e.act(.knock, now: now); live(&e, seconds); return e
     }
-    @Test func theSeaComesToLook() { var e = game("tide", "egg"); live(&e, 2); #expect(scenery(e, Tide.self).level < -0.25); _ = e.act(.touch, now: now); live(&e, 14); #expect(scenery(e, Tide.self).level > -0.08); _ = e.act(.letGo, now: now); live(&e, 40); #expect(scenery(e, Tide.self).level < -0.25) }
-    /// Two flowers open for it even by day, and no others.
-    @Test func lightsComeToTheHand() { var e = game("marsh", "egg"); live(&e, 2); #expect(scenery(e, Marsh.self).flowers.allSatisfy { $0.open < 0.05 }); _ = e.act(.touch, now: now); live(&e, 14); #expect(scenery(e, Marsh.self).flowers.filter { $0.open > 0.9 }.count == 2) }
-    @Test func thereIsMoreRoomInTheSnow() { let b = Beginning.of("snow"); var e = game("snow", "egg"); live(&e, 2); #expect(scenery(e, Snow.self).sheet.deep(b.x, b.z + 0.2) > 0.5 && scenery(e, Snow.self).sheet.deep(b.x - 0.5, b.z) < 0.2); #expect(scenery(held("snow"), Snow.self).sheet.deep(b.x - 0.5, b.z) > 0.5) }
+    /// With every crack the country comes nearer, such as the sea, and when nobody taps any more it goes again. But no light comes to an egg, by day not one.
+    @Test func itComesToLook() {
+        var e = game("tide", "egg"); live(&e, 2); let low = scenery(e, Tide.self).level; taps(&e, 11); live(&e, 4); #expect(scenery(e, Tide.self).level > low + 0.04); live(&e, 45); #expect(scenery(e, Tide.self).level < -0.25)
+        #expect(scenery(tapped("marsh", 4), Marsh.self).flowers.allSatisfy { $0.open < 0.05 })
+        let b = Beginning.of("snow"); e = game("snow", "egg"); live(&e, 2); #expect(scenery(e, Snow.self).sheet.deep(b.x, b.z + 0.2) > 0.5 && scenery(e, Snow.self).sheet.deep(b.x - 0.5, b.z) < 0.2)
+    }
 
     /// Before the shell falls nothing happens. Then the country says its word by itself.
     @Test func theCountrySaysItsWord() {
-        #expect(scenery(hatched("rain", 2), Rain.self).hard == 0); #expect(scenery(hatched("rain", 7), Rain.self).hard > 0.3)
+        #expect(scenery(hatched("rain", 0.6), Rain.self).hard == 0); #expect(scenery(hatched("rain", 5.5), Rain.self).hard > 0.3)
         #expect(scenery(hatched("snow", 6), Snow.self).falls > 0.5); let night = scenery(hatched("snow", 6, hour: 1), Snow.self); #expect(night.news != nil && night.falls < 0.1)
         #expect(scenery(hatched("tide", 9), Tide.self).level > -0.1); #expect(scenery(hatched("marsh", 7), Marsh.self).flowers.filter { $0.open > 0.5 }.count > 5); #expect(scenery(hatched("wood", 6), Wood.self).shafts.allSatisfy { $0.on > 0.95 })
-        #expect(hatched("wind", 2.1).world.wind.gusts.isEmpty && !hatched("wind", 3).world.wind.gusts.isEmpty)
+        #expect(hatched("wind", 0.6).world.wind.gusts.isEmpty && !hatched("wind", 1.6).world.wind.gusts.isEmpty)
     }
     /// The light stays where somebody lay, also where it had wandered off.
     @Test func theLightStays() { var e = game("wood", "gone"); live(&e, 8); let s = scenery(e, Wood.self).shafts[0]; #expect(length(V3(s.x - e.figure!.at.x, 0, s.z - e.figure!.at.z)) < 0.4) }

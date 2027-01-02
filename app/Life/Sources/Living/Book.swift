@@ -19,21 +19,16 @@ public final class Book: @unchecked Sendable {
     let doubles: Set<String>
     /// The entities that are somebody.
     let someone: Set<String>
-    /// Names in older saves that have become others since: what was called that is the same thing, and goes on under its new name.
-    let renamed: [String: String]
     /// The fingerprint of the definitions, to say by which somebody lived.
     public let print: String
 
-    /// Every list in it stands in the one order there is, and is gone through like that. `direction` is one of ontology/samples/directions: these
-    /// definitions without some of them (tools/export_rules.py writes it).
-    public init(reading bytes: [UInt8], direction: [UInt8]? = nil, renamed: [UInt8]? = nil) throws {
-        self.renamed = try renamed.map { try JSON(reading: $0).record.compactMapValues(\.text) } ?? [:]
-        let all = try JSON(reading: bytes), way = try direction.map { try JSON(reading: $0) } ?? .null
+    /// Every list in it stands in the one order there is, and is gone through like that.
+    public init(reading bytes: [UInt8]) throws {
+        let all = try JSON(reading: bytes)
         guard all["form"].int == Self.form else { throw Unreadable("these definitions have a form that nobody here can read") }
-        guard let print = all["fingerprint"].text, way.isNull || way["of"].text == print else { throw Unreadable("these files are of other definitions") }
-        let without = Set(way["without"].texts)
+        guard let print = all["fingerprint"].text else { throw Unreadable("nobody can tell which definitions these are") }
         var found: [String: (className: String, entry: JSON)] = [:]
-        func take(_ one: JSON, _ className: String) { if let id = one["id"].text, !without.contains(id) { let name = Book.name(id); found[name] = (className, Book.plain(one, className)) } }
+        func take(_ one: JSON, _ className: String) { if let id = one["id"].text { let name = Book.name(id); found[name] = (className, Book.plain(one, className)) } }
         for (className, some) in all["definitions"].record { for one in some.list { take(one, className) } }
         for one in all["systems"].list { take(one, "System") }
         names = found.keys.sorted(by: before)
@@ -51,7 +46,7 @@ public final class Book: @unchecked Sendable {
         self.classes = classes
         doubles = Set((all["components"].list + all["records"].list).flatMap { $0["fields"].list }.filter { $0["of"].text == "double" }.compactMap { $0["name"].text })
         someone = Set(all["entities"].list.filter { $0["isA"].texts.contains("Someone") }.map { Book.name($0["id"].text ?? "") })
-        self.print = way["fingerprint"].text ?? print
+        self.print = print
         guard !entries.isEmpty, !classes.isEmpty, !someone.isEmpty else { throw Unreadable("these are not all definitions there are") }
     }
 

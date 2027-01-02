@@ -13,7 +13,7 @@ public struct Wind: Sendable {
     public private(set) var way = (x: 1.0, z: 0.0), moved = (x: 0.0, z: 0.0)
     /// What moves plants aside: x, y, z, radius.
     public var push: [SIMD4<Double>] = []
-    /// How much it holds its breath, 0 to 1: while somebody holds an egg.
+    /// How much it holds its breath, 0 to 1: while somebody taps an egg.
     var hush = 0.0
 
     public init(_ kind: Kind) { self.kind = kind }

@@ -6,7 +6,7 @@ from collections import Counter
 
 import pytest
 from breeding import country_drawn
-from conftest import Case, Copy, forgets, real
+from conftest import Case, Copy, forgets, real, takes_a_day
 from lives import Act, Home
 from living import DAY, HOUR, MINUTE, Pet
 from test_countries import COUNTRIES
@@ -24,13 +24,13 @@ def found(country: str, new_year: float = 14, seed: int = 1) -> tuple[Home, Pet]
     return there, egg
 
 
-def held_until_it_hatches(there: Home, egg: Pet, most: float = 30) -> float:
-    """How many minutes in somebody's hands it takes."""
-    minutes = 0
-    while egg.egg_since is not None and minutes < most:
-        there.do("WarmEgg", "Owner", MINUTE, other="Pip")
-        minutes += 1
-    return minutes
+def tapped_until_it_hatches(there: Home, egg: Pet, most: int = 30) -> int:
+    """How many taps it takes."""
+    taps = 0
+    while egg.egg_since is not None and taps < most:
+        there.do("TapEgg", "Owner", 1, other="Pip")
+        taps += 1
+    return taps
 
 
 # ---- Where it lies ----
@@ -62,9 +62,9 @@ def test_it_never_lies_in_water() -> None:
 
 @pytest.mark.parametrize("new_year", [14, 195], ids=["January", "July"])
 @pytest.mark.parametrize("country", COUNTRIES)
-def test_it_hatches_within_minutes_of_being_held_and_is_well(country: str, new_year: float) -> None:
+def test_twelve_taps_open_it_and_it_is_well(country: str, new_year: float) -> None:
     there, egg = found(country, new_year)
-    assert 2 <= held_until_it_hatches(there, egg) <= 8
+    assert tapped_until_it_hatches(there, egg) == 12
     assert egg.hatched == there.now and "State_Incubation" not in egg.levels and "State_Energy" in egg.levels
     there.visit(CARE)
     there.days(2, lambda _: [(7.5, CARE, "Owner"), (19, CARE, "Owner")])
@@ -73,47 +73,37 @@ def test_it_hatches_within_minutes_of_being_held_and_is_well(country: str, new_y
 
 @pytest.mark.parametrize("country", ["Snow", "High", "Bones", "Wind"])
 def test_it_waits_as_long_as_it_has_to_and_nothing_comes_to_it(country: str) -> None:
-    """Ten days and nights of January out there, with nobody near. Then it is ready at once, and as well as any."""
+    """Ten days and nights of January out there, with nobody near. Then it takes as many taps as any, and is as well."""
     there, egg = found(country)
     there.until(there.now + 10 * DAY)
-    assert egg.egg_since is not None and egg.fell_ill == [] and egg.levels["State_Incubation"] > 0.95
-    assert held_until_it_hatches(there, egg) <= 1
+    assert egg.egg_since is not None and egg.fell_ill == [] and egg.levels["State_Incubation"] == 0
+    assert tapped_until_it_hatches(there, egg) == 12
     there.visit(CARE)
     there.days(2, lambda _: [(7.5, CARE, "Owner"), (19, CARE, "Owner")])
     assert egg.fell_ill == [] and not there.died
 
 
-def test_it_can_be_held_a_little_at_a_time() -> None:
+def test_what_is_cracked_stays_cracked() -> None:
     there, egg = found("Wind")
-    held = 0
-    while egg.egg_since is not None and held < 30:
-        there.do("WarmEgg", "Owner", MINUTE, other="Pip")
-        held += 1
-        there.until(there.now + 3 * MINUTE)
-    assert 2 <= held <= 8
+    for _ in range(5):
+        there.do("TapEgg", "Owner", 1, other="Pip")
+    there.until(there.now + 2 * DAY)
+    assert egg.levels["State_Incubation"] == pytest.approx(5 / 12, abs=0.001)
+    assert tapped_until_it_hatches(there, egg) == 7
 
 
-def test_a_friends_egg_waits_for_its_day_and_for_somebody_too() -> None:
-    """One that has only just come isn't ready however long it is held, and no egg hatches alone. A pet that lies against it is enough."""
+def test_a_friends_egg_opens_as_it_comes_and_for_nobody_but_who_taps_it() -> None:
+    """One that has only just come needn't wait. But nobody who lies against it opens it, and no hands that only hold it."""
     o = real()
     there, egg = found("Wind")
     egg.egg_since, egg.levels["State_Incubation"] = there.now, 0.0
-    for _ in range(40):
-        there.do("WarmEgg", "Owner", MINUTE, other="Pip")
-    assert egg.egg_since is not None and egg.levels["State_Incubation"] > 0.8
-    there.until(there.now + 3 * DAY)
-    assert egg.egg_since is not None
     moss = there.join("Moss", 20, egg.place)
-    there.do("SnuggleUp", "Moss", MINUTE, other="Pip")
-    assert egg.egg_since is None and moss.fell_ill == []
-    given = {(d.name, e["to"]) for d in o.all("Emitter") for e in d["emits"] if e["signal"] == "Signal_BodyHeat"}
-    assert given == {("Action_WarmEgg", "Other"), ("Action_SnuggleUp", "Other")}, "nothing that lies about, and no weather"
-
-
-def test_what_reaches_it_afterwards_counts_for_nothing() -> None:
-    """Nobody is with it once they have let go."""
-    o = real()
-    assert not any(e["afterSeconds"] for d in o.all("Emitter") for e in d["emits"] if e["signal"] == "Signal_BodyHeat")
+    there.do("WarmEgg", "Owner", 20 * MINUTE, other="Pip")
+    there.do("SnuggleUp", "Moss", 20 * MINUTE, other="Pip")
+    assert egg.egg_since is not None and egg.levels["State_Incubation"] == 0 and moss.fell_ill == []
+    assert tapped_until_it_hatches(there, egg) == 12
+    given = {(d.name, e["to"]) for d in o.all("Emitter") for e in d["emits"] if e["signal"] == "Signal_Tapping"}
+    assert given == {("Action_TapEgg", "Other")}
 
 
 # ---- What the build refuses, and what it must accept ----
@@ -195,6 +185,7 @@ def test_the_build_catches(life: Copy, case: Case) -> None:
 
 
 def test_a_founder_that_hatched_as_it_began_is_reported(life: Copy) -> None:
+    takes_a_day(life)
     life.retell("time-away", lambda told: told["Pip"].update(beganSecond=0))
     assert any("Pip hatched 0 days after it began, but by today's LifeStage_RipeEgg" in line for line in life.outdated())
 
@@ -205,7 +196,7 @@ HONEST = {
         c.drop_lines(),
         c.set("HomeKind_Snow", eggLiesIn=None),
     ),
-    "eggs that are ready when they are found": lambda c: c.set("Species_Morrow", foundAtDay=3),
+    "eggs that have lain there for longer": lambda c: c.set("Species_Morrow", foundAtDay=3),
 }
 
 

@@ -186,8 +186,8 @@ public struct Act: RawRepresentable, Codable, Sendable, Hashable, CaseIterable {
     public init(rawValue: String) { self.rawValue = rawValue }
     private init(_ n: String) { rawValue = "Action_" + n }
     public static let call = Act("Call"), raiseHand = Act("RaiseHand"), praise = Act("Praise"), cuddle = Act("Cuddle"), feed = Act("Feed"), wrapUp = Act("WrapUp"), playCatch = Act("PlayCatch")
-    public static let giveMedicine = Act("GiveMedicine"), brush = Act("BrushCoat"), warmEgg = Act("WarmEgg"), spoonFeed = Act("SpoonFeed"), dressWounds = Act("DressWounds"), holdClose = Act("HoldClose")
-    public static let allCases = [call, raiseHand, praise, cuddle, feed, wrapUp, playCatch, giveMedicine, brush, spoonFeed, dressWounds, holdClose, warmEgg]
+    public static let giveMedicine = Act("GiveMedicine"), brush = Act("BrushCoat"), tapEgg = Act("TapEgg"), spoonFeed = Act("SpoonFeed"), dressWounds = Act("DressWounds"), holdClose = Act("HoldClose")
+    public static let allCases = [call, raiseHand, praise, cuddle, feed, wrapUp, playCatch, giveMedicine, brush, spoonFeed, dressWounds, holdClose, tapEgg]
 }
 
 /// Where on the ground a finger was. Life knows only places such as the stream bank; where in it is for whoever draws.
@@ -246,8 +246,8 @@ public struct Request: Codable, Sendable, Equatable, Identifiable {
 
 /// Whoever lives the lives. What it saves is its own affair; the game only keeps the bytes.
 public protocol Life: Sendable {
-    /// A world that begins. calm: the ontology's direction of that name, in which nobody falls ill and nobody dies. It stays so for as long as that world goes on.
-    init(now: Second, calm: Bool)
+    /// A world that begins.
+    init(now: Second)
     init(saved: Data) throws
     func saved() throws -> Data
     var seen: Seen { get }
@@ -297,7 +297,7 @@ public actor Keeper {
     }
     /// How far to live at that moment, so that a touch is answered at once: if something is open, the second it is in is lived right away and not when it is over. Of
     /// several touches within one second the next takes the next second. Further ahead of the clock than that life never gets.
-    public func soon(_ now: Second) -> Second { open.isEmpty ? now : min(max(now, life.seen.now) + 1, now + 2) }
+    public func soon(_ now: Second, waits: Bool = false) -> Second { open.isEmpty && !waits ? now : min(max(now, life.seen.now) + 1, now + 2) }
     /// The same after somebody was away for long, a day at a time. In between there is time for others who ask something here.
     public func catchUp(until s: Second, piece: Second = 86400) async -> Seen {
         while s - life.seen.now > piece { let was = life.seen.now; _ = live(until: was + piece); if life.seen.now == was { break }; await Task.yield() }

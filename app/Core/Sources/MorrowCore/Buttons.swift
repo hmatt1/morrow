@@ -24,7 +24,7 @@ extension Encounter {
     public func buttons(all: Bool = false) -> [Push] {
         if all { return offers(all: true).flatMap { w in w == .give ? hand.map { Push(.word(.gift($0))) } : [Push(.word(w))] } }
         switch chapter {
-        case .egg, .ripe, .hatching, .empty, .evening: return [] // an egg says by itself what one can do with it, and whoever sleeps for the last time is only to be stroked
+        case .egg, .hatching, .empty, .evening: return [] // an egg says by itself what one can do with it, and whoever sleeps for the last time is only to be stroked
         case .there: return [Push(.word(.nameIt))]
         case .gone: return [Push(.word(.days)), Push(.word(.leave))]
         case .living, .old: break

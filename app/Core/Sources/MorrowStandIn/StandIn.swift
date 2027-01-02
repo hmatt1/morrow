@@ -15,7 +15,6 @@ public struct StandIn: Life, Codable {
     private var posed = false
 
     /// It never falls ill by itself, so a calm world is no other one here.
-    public init(now: Second, calm: Bool) { self.init(now: now) }
     public init(now: Second) {
         let day: Second = 86400
         seen = Seen(now: now, beings: [Being(id: 1, name: "Pip", stage: "LifeStage_Adolescent", hatched: now - 12 * day - 7000, place: "PlaceKind_Clearing", activity: nil,
@@ -29,8 +28,8 @@ public struct StandIn: Life, Codable {
         self.init(now: now); let day: Second = 86400; var b = seen.beings[0]; posed = true
         func ill(_ i: String, _ s: String) { b.ails = [.init(illness: "Illness_" + i, sign: "WarningSign_" + s, since: now - 7200)]; b.signs = ["WarningSign_" + s] }
         switch what {
-        case "egg": b.name = nil; b.hatched = nil; b.stage = "LifeStage_FreshEgg"; b.experiences = []; b.states = [:]
-        case "ripe": b.name = nil; b.hatched = nil; b.stage = "LifeStage_RipeEgg"; b.experiences = []; b.states = [:]
+        case "egg": b.name = nil; b.hatched = nil; b.stage = "LifeStage_FreshEgg"; b.experiences = []; b.states = ["State_Incubation": 0]
+        case "ripe": b.name = nil; b.hatched = nil; b.stage = "LifeStage_RipeEgg"; b.experiences = []; b.states = ["State_Incubation": 11.0 / 12]
         case "hatched": b.name = nil; b.hatched = now - 60; b.stage = "LifeStage_Newborn"; b.experiences = []
         case "starving": ill("Starvation", "Listless"); b.states["State_Hunger"] = 0.9
         case "freezing": ill("Hypothermia", "Shivering")
@@ -39,10 +38,11 @@ public struct StandIn: Life, Codable {
         case "gone": b.hatched = now - 131 * day - 7200; b.death = .init(at: now - 3600, illness: nil, accompanied: true)
         case "early": b.hatched = now - 9 * day - 7200; b.death = .init(at: now - 3600, illness: "Illness_Hypothermia")
         case "company": b.hatched = now - 41 * day - 99; b.stage = "LifeStage_Adult"; seen.beings.append(Being(id: 9, name: "Freckle", stage: "LifeStage_Juvenile", hatched: now - 2 * day, place: b.place, states: ["State_Delight": 0.4]))
+        case "nest": posed = false; seen.beings.append(Being(id: 5, name: nil, stage: "LifeStage_FreshEgg", hatched: nil, place: b.place, states: ["State_Incubation": 0])) // a friend's egg, beside somebody who lives there
         case "full": full = 1; quietUntil = now + 20; posed = false
         default: posed = false
         }
-        if ["known", "family", "full"].contains(what) {
+        if ["known", "family", "full", "nest"].contains(what) {
             b.hatched = now - 41 * day - 99; b.stage = "LifeStage_Adult"; b.close = [.init("ThingKind_Blanket", when: "Happening_Thunder"), .init("PlaceKind_StreamBank", when: "State_Tiredness"), .init(Being.Close.you)]
             b.tricks = [.init(sign: "Action_RaiseHand", answer: "Action_Tumble"), .init(sign: "Action_Call", answer: "Action_ComeWhenCalled")]; b.looks = [.init(at: now - 42 * day, stage: "LifeStage_FreshEgg"), .init(at: now - 41 * day - 99, stage: "LifeStage_Newborn"), .init(at: now - 36 * day, stage: "LifeStage_Juvenile"), .init(at: now, stage: "LifeStage_Adult")]
             seen.family = [Kin(id: 1, name: "Pip", born: now - 41 * day, country: "wind"), Kin(id: 7, name: "Umber", born: now - 200 * day, died: true, with: "Mira"), Kin(id: 5, name: "Rusty", parents: [1, 7], born: now - 20 * day, country: "wind", says: "Pip\u{2019}s ears again, and Umber\u{2019}s coat."), Kin(id: 6, name: "Eddy", born: now - 30 * day, with: "Jona"), Kin(id: 9, name: "Freckle", parents: [5, 6], born: now - 2 * day, country: "marsh", says: "Pip\u{2019}s ears, and Eddy\u{2019}s tail.")]
@@ -56,6 +56,8 @@ public struct StandIn: Life, Codable {
         guard let body = Self.bodies[id] else { return nil }; let b = seen.beings.first { $0.id == id }, k = seen.family.first { $0.id == id }, now = b?.death?.at ?? (k?.died == true ? (k!.born + 120 * 86400) : seen.now), at = min(s ?? now, now)
         guard let h = b.map(\.hatched) ?? k?.born, at >= h else { return Form(drawn: body, day: nil, ripe: b?.stage == "LifeStage_FreshEgg" ? 0.7 : 1) }; return Form(drawn: body, day: Double(at - h) / 86400)
     }
+    /// Somebody else lives there, or an egg lies there: for pictures and tests.
+    public mutating func adds(_ b: Being) { seen.beings.append(b) }
     public init(saved: Data) throws { self = try JSONDecoder().decode(StandIn.self, from: saved) }
     public func saved() throws -> Data { try JSONEncoder().encode(self) }
 
@@ -76,7 +78,7 @@ public struct StandIn: Life, Codable {
 
     private mutating func second() {
         let now = seen.now
-        if seen.beings.isEmpty || seen.beings[0].death != nil || posed { while let r = asked.first, r.at <= now { asked.removeFirst(); take(r); seen.applied.append(r.id) }; if posed, seen.beings.first?.activity?.action == "Action_WarmEgg" { nudge("State_Incubation", 1 / 18) }; return }
+        if seen.beings.isEmpty || seen.beings[0].death != nil || posed { while let r = asked.first, r.at <= now { asked.removeFirst(); take(r); seen.applied.append(r.id) }; return }
         // Each is taken out as it is done. Never look for them twice, once to do them and once to forget them: what the two disagree on is lost.
         while let r = asked.first, r.at <= now { asked.removeFirst(); take(r); seen.applied.append(r.id) }
         if seen.applied.count > 500 { seen.applied.removeFirst(100) }
@@ -127,7 +129,11 @@ public struct StandIn: Life, Codable {
         case .stop: if let now = seen.beings[0].activity, now.action == a.rawValue { over(now, seen.now - now.began >= 20 ? .completed : .interrupted) }
         case .act:
             let asleep = seen.beings[0].activity?.action == "Action_Sleep"
-            if seen.beings[0].hatched == nil { if a == .warmEgg { begin(a.rawValue, 1800, doer: Seen.caretaker) }; return }
+            if a == .tapEgg {
+                guard let i = seen.beings.firstIndex(where: { $0.id == r.other && $0.hatched == nil }) else { return }; let far = clamp((seen.beings[i].states["State_Incubation"] ?? 0) + (r.howWell ?? 1.0 / 12)); seen.beings[i].states["State_Incubation"] = far
+                if far >= 0.95 { seen.beings[i].hatched = seen.now; seen.beings[i].stage = "LifeStage_Newborn"; seen.beings[i].states = ["State_Delight": 0.4, "State_Tiredness": 0.1] }; return
+            }
+            if seen.beings[0].hatched == nil { return }
             switch a {
             case .call: if !asleep { if draw() < 0.85 { seen.beings[0].place = "PlaceKind_Clearing"; begin("Action_RunToMeet", 14, answers: a.rawValue) } else { hold() } }
             case .raiseHand: if !asleep, draw() < 0.7 { begin("Action_Tumble", 6, answers: a.rawValue) }

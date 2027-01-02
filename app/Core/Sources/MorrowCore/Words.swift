@@ -50,7 +50,7 @@ public struct Words: Codable, Sendable {
         switch w {
         case .call: "call"; case .touch: "touch"; case .letGo: "letGo"; case .hand: "hand"; case .praise: "praise"; case .give: "give"; case .back: "back"
         case .left: "left"; case .right: "right"; case .nearer: "nearer"; case .farther: "farther"; case .country: ""; case .gift(let g): g.rawValue
-        case .hold: "hold"; case .knock: "knock"; case .nameIt: "nameIt"; case .days: "days"; case .leave: "leave"
+        case .knock: "knock"; case .nameIt: "nameIt"; case .days: "days"; case .leave: "leave"
         }
     }
     /// The word on the screen, and what VoiceOver says for it.

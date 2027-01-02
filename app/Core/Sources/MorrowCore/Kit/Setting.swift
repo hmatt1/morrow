@@ -99,7 +99,7 @@ struct Around: Sendable {
     var feet: [SIMD4<Double>] = []
     /// Where on their back something would sit or land, and how glad and how low they are, 0 to 1.
     var back = V3.zero, glad = 0.0, low = 0.0
-    /// An egg that is held or opens, or a goodbye.
+    /// An egg that is tapped or opens, or a goodbye.
     var cradle: Cradle?
     var asleep: Bool { doing == "Action_Sleep" }
     /// From where we look: a heading, from them to us.

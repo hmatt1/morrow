@@ -64,7 +64,7 @@ struct High: Scenery {
     }
     mutating func step(_ a: Around) {
         let dt = a.dt, want = max(left > 0 || risen == true ? 1 : 0, a.fear > 0.5 ? 0.86 : 0.2 * (a.cradle?.held ?? 0)); left = max(0, left - dt); quick += ((want - up) * 1.3 - quick * 1.9) * dt; up = clamp(up + quick * dt, 0, 1.05); if up < 0.003, want == 0 { up = 0 }
-        // It looks over the edge when somebody holds an egg. Whoever is afraid is only hidden: then there is nobody else in it.
+        // It looks over the edge when somebody taps an egg. Whoever is afraid is only hidden: then there is nobody else in it.
         let see = (left > 1.5 || risen == true) && a.fear < 0.25 && up > 0.72; giant += ((see ? 1 : 0) - giant) * (1 - exp(-dt * (see ? 1.1 : 2.4))); if giant < 0.01 { giant = 0 }
         lump.stays = max(0, lump.stays - dt); lump.up.step(dt, lump.stays > 0 ? 1 : 0); if lump.stays == 0, abs(lump.up.x) < 0.003, abs(lump.up.v) < 0.01 { lump.up.set(0) }
         go.x += a.wind.way.x * dt * 0.34; go.z += a.wind.way.z * dt * 0.34; birds.step(a); motes.step(a); rings.step(dt); drip -= dt

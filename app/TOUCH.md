@@ -18,7 +18,7 @@ Pictures, from touch to answer: `morrow-game-pictures/touch/1-twelve.png`. This 
 
 | | One does | At once | Then the creature | Felt, heard | So far |
 | --- | --- | --- | --- | --- | --- |
-| 1 | Taps the egg | It tips 15 degrees away from the finger and rocks back, three times, less each time | 0.4 to 1.1 s later it knocks from inside, sooner and oftener the further it has come, and the egg hops | tap, then the knocks | **Built:** `Eggs.swift`. Held, one sees who is in there and feels a heart; pulled, it rocks |
+| 1 | Taps the egg | It tips away from the finger, hops, spins or shudders, and cracks there | If it isn’t tapped again at once somebody knocks back. With the twelfth tap it opens | tap and crack, then the knocks | **Built:** `Eggs.swift` |
 | 2 | Strokes it | It gives way a little under the finger | Pushes its head up into the hand, its eyes close, it follows the hand, and looks for it when it goes | soft hum at each stroke, a purr | Tried: it only has to be told where the hand is. Until now it looks for it in the grass |
 | 3 | Picks up the ball | It lifts out of the grass to the finger, its shadow stays below it | Eyes, then head, then front feet go along. Carried behind it, it turns round | light tick | Tried, but for the turning |
 | 4 | Throws the ball | It leaves as fast as the finger was, turns, bounces | Runs after it, grabs it, brings it back and lays it down before us | tick, thud at each bounce | There: `fetch` |
@@ -66,14 +66,16 @@ No button for stroking, blanket, wind, praise or a raised hand. With VoiceOver, 
 ## Everything else, one line each
 
 ### The egg
-| One does | What one sees |
+Nobody has to be told what to do with it: it wiggles and knocks by itself, every few seconds. Twelve taps open it, at any pace, and what is cracked stays cracked.
+
+| One does | It does |
 | --- | --- |
-| Hold it | The light round the hand grows, it gets warm, after some seconds it turns over in there and leans against the hand (there) |
-| Rock it with the finger | It goes along to 30 degrees, and swings out when let go of. Whoever is in there slides along: a small bump, a little late |
-| Push it | It rolls once round itself, on a curve as eggs do, and never farther than its own length. Then it lies still, and somebody knocks indignantly |
-| Lay the blanket over it | The cloth stays on it, and bulges now and then |
-| Lay the ball beside it | It knocks, and the ball rolls off |
-| Tap it very often | It knocks back as often, up to four. After that it is quiet for 10 s, and then knocks once |
+| Tap it | It tips away from the finger, hops, spins or shudders, never twice the same way. A knock, a tick in the hand, and a crack that runs out from where the finger was. If it isn't tapped again at once, somebody knocks back |
+| The seventh time | A piece of its shell lifts |
+| The eighth | That flies off, and an eye looks out. It ducks at every tap, comes up again, looks about, and blinks |
+| The twelfth | The crack runs all round it, it shakes, and after three quarters of a second it bursts |
+| Keep the finger there | The same as a tap, once |
+| Push it | It goes along with the finger, and swings out when it is let go of |
 
 ### The ball
 | One does | What one sees |

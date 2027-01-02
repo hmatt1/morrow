@@ -39,7 +39,7 @@ struct Play: View {
 
     private var ink: Ink { Ink(game.hour) }
     /// The world is in front: nobody reads a page, writes a name, or is asked.
-    private var usable: Bool { game.ready && game.page == nil && !game.naming && !game.asking }
+    private var usable: Bool { game.ready && game.page == nil && !game.naming }
     /// Where they begin, in points from the top.
     @State private var above: CGFloat = 0
     /// The same for the two while it gets a name, and by how much the picture stands higher then.
@@ -62,7 +62,6 @@ struct Play: View {
                 ZStack(alignment: .top) {
                     ink.halo.ignoresSafeArea()
                     Stage(game: game).ignoresSafeArea().offset(y: game.naming ? -Self.raised : up ? min(0, pulled - lift) - dug : max(-lift, min(0, pulled))).animation(still ? nil : .easeInOut(duration: 0.9), value: game.feet).animation(still ? nil : .easeInOut(duration: 0.4), value: game.naming)
-                    light(space.size, high, space.safeAreaInsets.top)
                     if usable { VisitTargets(visit: game.visit, size: space.size, high: high, above: space.safeAreaInsets.top, feels: game.choices.touch) }
                     hint(space.size, high, space.safeAreaInsets.top).opacity(usable ? 1 : 0)
                     VStack(spacing: 0) { sky; Spacer(minLength: 0) }.opacity(usable ? 1 : 0).animation(.easeInOut(duration: up ? 0.25 : 0.9), value: usable)
@@ -79,10 +78,9 @@ struct Play: View {
                 .onChange(of: [reach, high, game.naming ? 1 : 0], initial: true) { _, _ in game.wordsReach = min(0.6, game.naming ? (space.safeAreaInsets.top + 190 + Self.raised) / high : reach / high) }
             }.ignoresSafeArea(.keyboard)
             if game.naming { Naming(game: game, ink: ink, above: $aboveName).transition(.opacity) }
-            if game.asking { FirstQuestion(game: game, ink: ink).transition(.opacity) }
             if game.leaving { Color(game.soil.earth).ignoresSafeArea().transition(.opacity).accessibilityHidden(true) }
         }
-        .animation(.easeInOut(duration: 0.4), value: game.leaving).animation(.easeInOut(duration: 0.6), value: game.asking)
+        .animation(.easeInOut(duration: 0.4), value: game.leaving)
         .animation(.easeInOut(duration: 0.35), value: game.naming)
         .statusBarHidden().persistentSystemOverlays(.hidden).defersSystemGestures(on: .bottom)
         .task {
@@ -131,12 +129,6 @@ struct Play: View {
             .onEnded { if $0.predictedEndTranslation.height < -140 { open(.who) } else { settle() } })
         .disabled(!usable)
     }
-    /// A hand on an egg: light with a rim, like every small light in this world, and the egg is in the middle of it.
-    private func light(_ size: CGSize, _ high: CGFloat, _ above: CGFloat) -> some View {
-        let h = game.hint, g = game.glow.z > 0 ? game.glow : SIMD3(h?.x ?? 0, h?.y ?? 0, h?.light ?? 0)
-        return ZStack { Circle().fill(Color(hex: "#ffe082").opacity(0.22)).frame(width: 384, height: 384); Circle().fill(Color(hex: "#ffecaa").opacity(0.26)).frame(width: 300, height: 300) }
-            .scaleEffect(0.62 + 0.38 * g.z).opacity(min(1, g.z * 2)).position(x: g.x * size.width, y: g.y * high - above).allowsHitTesting(false).accessibilityHidden(true)
-    }
     /// Nobody has touched the egg for a while: a paper hand comes up from the lower edge, and shows what one can do with it (Hint.swift).
     private func hint(_ size: CGSize, _ high: CGFloat, _ above: CGFloat) -> some View {
         let h = game.hint, seen: Double = h?.come ?? 0, come: CGFloat = still ? 1 : CGFloat(seen), knock: CGFloat = CGFloat(h?.knock ?? 0)
@@ -159,8 +151,8 @@ struct Play: View {
             case "wind": game.say(.country)
             case "ball": game.say(.gift(.ball))
             case "fruit": game.say(.gift(.fruit))
-            case "hold": game.say(.hold)
             case "knock": game.say(.knock)
+            case let n where n.hasPrefix("taps"): for _ in 0..<(Int(n.dropFirst(4)) ?? 12) { game.say(.knock); try? await Task.sleep(for: .milliseconds(450)) }
             case "name": game.say(.nameIt)
             case "leave": game.say(.leave)
             case "marsh": game.go(to: "marsh")

@@ -12,9 +12,13 @@ public struct FlowerCorner: Sendable { public var x: Float, y: Float, z: Float, 
 }
 public struct FlowerMesh: Sendable { public var corners: [FlowerCorner] = [], indices: [UInt32] = []; public init(corners: [FlowerCorner] = [], indices: [UInt32] = []) { self.corners = corners; self.indices = indices } }
 
-/// An egg, or a piece of it, in this picture: 144 bytes.
+/// An egg, or a piece of it, in this picture: 272 bytes. more: how much snow lies on it, how many cracks it has, whether the eye in it is shut. hole: where somebody looks out,
+/// how far round and how high, how wide that is, and how far they have come up. look: where to. spots: where it has been tapped, two in each.
 public struct EggRows: Sendable {
-    public var x: SIMD4<Float>, y: SIMD4<Float>, z: SIMD4<Float>, lit: SIMD4<Float>, dim: SIMD4<Float>, blot: SIMD4<Float>, blotDim: SIMD4<Float>, high_seed_much_crack: SIMD4<Float>, more = SIMD4<Float>.zero
+    public var x: SIMD4<Float>, y: SIMD4<Float>, z: SIMD4<Float>, lit: SIMD4<Float>, dim: SIMD4<Float>, blot: SIMD4<Float>, blotDim: SIMD4<Float>, high_seed_much_crack: SIMD4<Float>, more = SIMD4<Float>.zero, hole = SIMD4<Float>.zero, look = SIMD4<Float>.zero, spots = Spots()
+    public struct Spots: Sendable { var all: (SIMD4<Float>, SIMD4<Float>, SIMD4<Float>, SIMD4<Float>, SIMD4<Float>, SIMD4<Float>) = (.zero, .zero, .zero, .zero, .zero, .zero)
+        subscript(i: Int) -> SIMD4<Float> { get { withUnsafeBytes(of: all) { $0.bindMemory(to: SIMD4<Float>.self)[i] } } set { withUnsafeMutableBytes(of: &all) { $0.bindMemory(to: SIMD4<Float>.self)[i] = newValue } } }
+    }
     init(_ s: Egg.Shell, _ m: Placing, crack: Float? = nil) {
         func row(_ i: Int) -> SIMD4<Float> { SIMD4(Float(m.x[i]), Float(m.y[i]), Float(m.z[i]), Float(m.at[i])) }
         x = row(0); y = row(1); z = row(2); lit = s.lit; dim = s.dim; blot = s.blot; blotDim = s.blotDim; high_seed_much_crack = SIMD4(s.high, s.seed, s.much, crack ?? s.crack)
@@ -50,6 +54,22 @@ extension ShellMesh {
     /// Where the hat of a newborn has its rim, in shares of the height of the egg.
     static let rim = (crack + 1) / 2
 
+    /// How broad it is at a height, from its middle, in shares of its height.
+    static func broad(_ y: Double) -> Double { let Y = y * 2 - 1; return 0.39 * (1 - 0.17 * Y - 0.05 * Y * Y) * max(0, 1 - Y * Y).squareRoot() }
+    /// Where the bits are cut out that fly off it: how far round, how high, and how far across from their middles. Shares of its height.
+    private static let bits: [(u: Double, y: Double, r: Double)] = [(0.4, 0.42, 0.055), (2.2, 0.6, 0.045), (-1.5, 0.5, 0.07), (0, 0.5, 0.125)]
+    static func middle(of i: Int) -> V3 { let b = bits[i], w = broad(b.y); return V3(sin(b.u) * w, b.y, cos(b.u) * w) }
+    static func reach(of i: Int) -> Double { bits[i].r }
+    /// One of those bits, as it lies in the egg, pale inside and on its edges.
+    public static func shard(_ e: Egg, _ i: Int) -> ShellMesh {
+        let h = Double(e.shell.high), b = bits[i], n = 9; var r = MorrowBeasts.Chance(UInt32(11 + i)), m = ShellMesh(); let jags = (0..<n).map { _ in r.next(0.72, 1.08) }
+        func on(_ u: Double, _ y: Double, _ k: Double) -> Placing.V { let w = broad(y) * k; return Placing.V(sin(u) * w, (y - 0.5) * k + 0.5, cos(u) * w) * h }
+        func ring(_ j: Int, _ k: Double) -> Placing.V { let a = Double(j % n) / Double(n) * 2 * .pi, q = b.r * jags[j % n]; return on(b.u + cos(a) * q / max(0.05, broad(b.y)), b.y + sin(a) * q, k) }
+        func put(_ p: [Placing.V], _ inside: Float) { let f = unit(cross(p[1] - p[0], p[2] - p[0])); for v in p { m.indices.append(UInt32(m.corners.count)); m.corners.append(ShellCorner(x: Float(v.x), y: Float(v.y), z: Float(v.z), inside: inside, nx: Float(f.x), ny: Float(f.y), nz: Float(f.z))) } }
+        for j in 0..<n { let a = ring(j, 1), c = ring(j + 1, 1), p = ring(j, 0.9), q = ring(j + 1, 0.9); put([on(b.u, b.y, 1), a, c], 0); put([on(b.u, b.y, 0.9), q, p], 1); put([a, p, c], 1); put([c, p, q], 1) }
+        return m
+    }
+
     /// Its shell in three, cut along the crack: both halves of what is below it, and the cap. All three lie as they lie in the egg.
     public static func pieces(_ e: Egg) -> (left: ShellMesh, right: ShellMesh, cap: ShellMesh) { (piece(e, 0, .pi, 18, cap: false), piece(e, .pi, .pi, 18, cap: false), piece(e, 0, .pi * 2, 36, cap: true)) }
     private static func piece(_ e: Egg, _ from: Double, _ arc: Double, _ N: Int, cap: Bool) -> ShellMesh {
@@ -74,63 +94,69 @@ private struct Swing: Sendable {
     mutating func step(_ dt: Double, to: Double) -> Double { let n = max(1, Int((dt * 240).rounded(.up))), h = dt / Double(n); for _ in 0..<n { v += ((to - x) * w * w - 2 * damp * w * v) * h; x += v * h }; return x }
 }
 
-/// An egg that opens. It shakes, faster and faster, while the crack runs round it. Then what is below the crack falls in two, and the cap stays on as a
-/// hat, until whoever was in there shakes itself.
+/// An egg that opens. It shakes, faster and faster, while the crack runs round it. Then it bursts: what is below the crack falls in two, bits fly, and the cap stays
+/// on as a hat, until whoever was in there shakes itself.
 ///
-///     var h = Hatching(egg, toward: eye)                        // from the second knock on
+///     var h = Hatching(egg, toward: eye)                        // from the last tap on
+///     h.waits = true                                            // nobody knows yet who comes out: it goes on shaking until then
 ///     h.step(dt, head: seen of the newborn, ground)             // every picture. The newborn is there from `.out` on, at `h.at`, heading `h.heading`
 ///     h.young                                                   // what it does then, and for how long it has: for `Now`
 ///     h.parts                                                   // what is to be drawn: the whole egg, or its three pieces
 public struct Hatching: Sendable {
     public enum Moment: Sendable { case cracks, out, there }
-    public enum Part: Sendable { case whole, left, right, cap }
+    public enum Part: Sendable, Hashable { case whole, left, right, cap, shard(Int) }
     /// A fluffy newborn is larger than its egg, so the egg is drawn a little larger while it opens.
     static let swell = 1.2
     public private(set) var age = 0.0
+    public var waits = false
+    private var clock = 0.0, live: EggRows?, shards = Shards(), rand = Chance(17)
     public private(set) var parts: [(part: Part, rows: EggRows)] = []
     public let at: SIMD3<Double>, heading: Double
     /// Where its right half goes, if it doesn't stay where it falls: x, z. It rolls there, and floats if there is water.
     private let goes: SIMD2<Double>?
-    private var egg: Egg, rx = Swing(0, 1.7, 0.13), rz = Swing(0, 1.7, 0.13), hop = Swing(0, 3, 0.4), fall = Swing(0, 1.1, 0.5), from = SIMD3<Double>.zero, more = SIMD4<Float>.zero, hat: (p: SIMD3<Double>, v: SIMD3<Double>, turned: Double)?
-    public var moment: Moment { age < 2.2 ? .cracks : age < 4.2 ? .out : .there }
+    private var egg: Egg, rx = Swing(0, 1.7, 0.13), rz = Swing(0, 1.7, 0.13), hop = Swing(0, 3, 0.4), fall = Swing(0, 1.5, 0.42), from = SIMD3<Double>.zero, hat: (p: SIMD3<Double>, v: SIMD3<Double>, turned: Double)?
+    public var moment: Moment { age < Chapter.falls ? .cracks : age < Chapter.falls + 2 ? .out : .there }
 
     public init(_ egg: Egg, toward eye: SIMD3<Double>, goes: SIMD2<Double>? = nil) { self.egg = egg; self.goes = goes; at = egg.at; heading = atan2(eye.x - egg.at.x, eye.z - egg.at.z) + 0.25 }
-    /// Whoever knocked back has just tapped it, so it opens out of that movement.
+    /// It has just been tapped, so it opens out of that movement, and keeps its cracks.
     public init(_ live: LiveEgg, toward eye: SIMD3<Double>, goes: SIMD2<Double>? = nil) {
         self.init(live.egg, toward: eye, goes: goes); let l = live.lean, c = cos(egg.heading), b = abs(c) > 0.2 ? -l.x / c : 0, a = l.z - b * sin(egg.heading), p = live.place.at, k = live.place.y * (Double(egg.shell.high) * 0.03)
-        rx = Swing(a, 1.7, 0.13); rz = Swing(b, 1.7, 0.13); from = SIMD3(p.x - at.x, 0, p.z - at.z) + SIMD3(k.x, 0, k.z); more = live.rows.more
+        rx = Swing(a, 1.7, 0.13); rz = Swing(b, 1.7, 0.13); from = SIMD3(p.x - at.x, 0, p.z - at.z) + SIMD3(k.x, 0, k.z); self.live = live.rows; shards = live.shards
     }
 
     /// What the newborn does, and for how long already. Nil before it is there.
-    public var young: (doing: Doing?, age: Double, joy: Double)? { let s = age - 2.2; if s < 0 { return nil }; return s < 1.9 ? (nil, s, 0) : s < 3.3 ? (.shake, s - 1.9, 0) : s < 6.2 ? (nil, s - 3.3, 0) : (.greet, s - 3.3, 0.5) }
+    public var young: (doing: Doing?, age: Double, joy: Double)? { let s = age - Chapter.falls; if s < 0 { return nil }; return s < 1.9 ? (nil, s, 0) : s < 3.3 ? (.shake, s - 1.9, 0) : s < 6.2 ? (nil, s - 3.3, 0) : (.greet, s - 3.3, 0.5) }
 
     /// water: how high it stands where that half goes. head: where the newborn's head has gone from how it is at rest, as a bone has it, with its middle at rest and its radius.
     public mutating func step(_ dt: Double, head: (bone: Rows, middle: SIMD4<Float>)?, _ ground: Ground, water: Double? = nil) {
-        let was = age; age += dt; let h = Double(egg.shell.high) * Self.swell
-        if age < 2.2 {
-            let q = age / 2.2, beat = { (t: Double) in Int(t * (2 + q * 5)) }
-            if beat(was) != beat(age) { rx.v += (Int(age * 9) % 2 == 1 ? 1 : -1) * (0.8 + 1.6 * q); rz.v += (Int(age * 7) % 2 == 1 ? 1 : -1) * (0.7 + 1.4 * q); hop.v += 0.5 * q }
+        let falls = Chapter.falls, was = age; age += dt; clock += dt; if waits, age >= falls { age = falls - 1e-3 }; let h = Double(egg.shell.high) * Self.swell; shards.step(dt, ground)
+        func mine(_ place: Placing, _ crack: Double) -> EggRows { var e = EggRows(egg.shell, place, crack: Float(crack)); if let l = live { e.more = l.more; e.hole = l.hole; if age >= falls { e.hole.w = -1 }; e.look = l.look; e.spots = l.spots }; return e }
+        if age < falls {
+            let q = age / falls, beat = { (t: Double) in Int(t * 13) }
+            if beat(clock - dt) != beat(clock) { rx.v += (beat(clock) % 2 == 1 ? 1 : -1) * (1.2 + 2.2 * q); rz.v += (beat(clock) % 3 == 1 ? 1 : -1) * (1 + 2 * q); hop.v += 1.1 * q }
             let a = rx.step(dt, to: 0), b = rz.step(dt, to: 0), up = max(0, hop.step(dt, to: 0)), y = ground.y(at.x, at.z)
-            let still = exp(-age * 5), grown = 1 + (Self.swell - 1) * smooth(0, 1.2, age), place = Placing(at: SIMD3(at.x + from.x * still, y + up * h * 0.12 - h * 0.03, at.z + from.z * still)) * Placing(turnX: min(0.5, max(-0.5, a))) * Placing(turnY: egg.heading) * Placing(turnZ: min(0.5, max(-0.5, b))) * Placing(scale: grown)
-            var e = EggRows(egg.shell, place, crack: Float(0.62 + q)); e.more = more; e.more.y *= Float(exp(-age * 4)); parts = [(.whole, e)]; return
+            let still = exp(-age * 5), grown = 1 + (Self.swell - 1) * smooth(0, falls, age), place = Placing(at: SIMD3(at.x + from.x * still, y + up * h * 0.12 - h * 0.03, at.z + from.z * still)) * Placing(turnX: min(0.5, max(-0.5, a))) * Placing(turnY: egg.heading) * Placing(turnZ: min(0.5, max(-0.5, b))) * Placing(scale: grown)
+            parts = [(.whole, mine(place, 0.62 + 0.5 * smooth(0, 0.3, age)))] + shards.rows(egg).map { (.shard($0.which), $0.rows) }; return
         }
-        let s = age - 2.2, f = min(1.2, max(0, fall.step(dt, to: 1))), turn = heading - 0.1, c = cos(turn), q = sin(turn); parts = []
+        if was < falls { for i in 0..<9 { let a = heading + Double(i) * 0.7 + rand.next(-0.3, 0.3); let high = h * rand.next(0.45, 0.75), hard = rand.next(0.8, 1.5), large = rand.next(0.8, 1.5), out = V3(sin(a), 0, cos(a)), p: V3 = at + out * (0.3 * h) + V3(0, high, 0); shards.fly(from: p, out + V3(0, 0.5, 0), hard: hard, large: large, &rand) } }
+        let s = age - falls, f = min(1.2, max(0, fall.step(dt, to: 1))), turn = heading - 0.1, c = cos(turn), q = sin(turn); parts = []
         for (part, side) in [(Part.left, 1.0), (.right, -1)] {
             let d = side * f * h * 0.62; var x = at.x + c * d + q * f * h * 0.1, z = at.z - q * d + c * f * h * 0.1
             if side < 0, let goes { // over its back, and out
                 let t = min(1, max(0, (s - 0.5) / 2.6)), k = t * t * (3 - 2 * t); x += (goes.x - x) * k; z += (goes.y - z) * k; let g = ground.y(x, z), on = max(g, water ?? g), floats = on > g + 0.02 ? 1.0 : 0
-                let y = on + h * (floats > 0 ? -0.14 + 0.012 * sin(s * 1.7) : 0.02 - 0.05 * f) + h * 0.1 * sin(.pi * t); parts.append((part, EggRows(egg.shell, Placing(at: SIMD3(x, y, z)) * Placing(turnY: turn + 1.9 * k + 0.12 * floats * sin(s * 0.5)) * Placing(turnZ: f * (0.5 + 0.25 * k) + 0.05 * floats * sin(s * 1.3)) * Placing(scale: Self.swell), crack: 0))); continue
+                let y = on + h * (floats > 0 ? -0.14 + 0.012 * sin(s * 1.7) : 0.02 - 0.05 * f) + h * 0.1 * sin(.pi * t); parts.append((part, mine(Placing(at: SIMD3(x, y, z)) * Placing(turnY: turn + 1.9 * k + 0.12 * floats * sin(s * 0.5)) * Placing(turnZ: f * (0.5 + 0.25 * k) + 0.05 * floats * sin(s * 1.3)) * Placing(scale: Self.swell), 0))); continue
             }
-            parts.append((part, EggRows(egg.shell, Placing(at: SIMD3(x, ground.y(x, z) + h * (0.02 - 0.05 * f), z)) * Placing(turnY: turn) * Placing(turnZ: -side * f * 0.5) * Placing(scale: Self.swell), crack: 0)))
+            parts.append((part, mine(Placing(at: SIMD3(x, ground.y(x, z) + h * (0.02 - 0.05 * f), z)) * Placing(turnY: turn) * Placing(turnZ: -side * f * 0.5) * Placing(scale: Self.swell), 0)))
         }
         let low = Placing(at: SIMD3(0, -ShellMesh.rim * h, 0)) * Placing(scale: Self.swell)
         if s < 2.35, let head { // on its head
             let m = head.middle, on = Placing(head.bone) * Placing(at: SIMD3(Double(m.x), Double(m.y) + Double(m.w) * 0.5, Double(m.z))) * Placing(turnZ: 0.2)
-            hat = (on.at, SIMD3(c * 0.9 + q * 0.35, 1.5, -q * 0.9 + c * 0.35), 0); parts.append((.cap, EggRows(egg.shell, on * low, crack: 0)))
+            hat = (on.at, SIMD3(c * 0.9 + q * 0.35, 1.5, -q * 0.9 + c * 0.35), 0); parts.append((.cap, mine(on * low, 0)))
         } else if var o = hat { // off it, and lying there
             o.v.y -= 5.2 * dt; o.p += o.v * dt; let g = ground.y(o.p.x, o.p.z) + h * 0.12; if o.p.y < g { o.p.y = g; o.v = .zero } else { o.turned += dt * 4.2 }
-            hat = o; parts.append((.cap, EggRows(egg.shell, Placing(at: o.p) * Placing(turnY: turn) * Placing(turnZ: -o.turned) * low, crack: 0)))
+            hat = o; parts.append((.cap, mine(Placing(at: o.p) * Placing(turnY: turn) * Placing(turnZ: -o.turned) * low, 0)))
         }
+        parts += shards.rows(egg).map { (.shard($0.which), $0.rows) }
     }
 }
 

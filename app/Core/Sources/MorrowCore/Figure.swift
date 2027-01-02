@@ -116,7 +116,7 @@ public struct Figure: Sendable {
     /// one have little room for what isn't in a list.
     private var alive: [Beast] = [], eggs: [LiveEgg], opens: [Hatching] = []
     private var beast: Beast? { _read { yield alive.first } }
-    private var flowers: Flowers?, lost = false, t = 0.0, turning = false, touched = false
+    private var flowers: Flowers?, lost = false, t = 0.0, turning = false
     private let ground: Ground, land: Land, country: String
     /// Where it stands, which way it faces, and how fast it is.
     public private(set) var at = V3.zero
@@ -127,6 +127,8 @@ public struct Figure: Sendable {
     /// Whether there is one: whoever only wants to know that needs no copy of it.
     var holdsEgg: Bool { !(out || lost || flowers != nil || !opens.isEmpty) }
     mutating func onEgg(_ what: (inout LiveEgg) -> Void) { if holdsEgg { what(&eggs[0]) } }
+    /// Whoever is in there has a body, and their shell is cut: it can open.
+    var canOpen: Bool { outer.grown != nil && outer.pieces != nil }
     /// On its way somewhere.
     public var going: Bool { out && !turning && beast?.going == true }
     /// How far it reaches now, as it stands or lies: ahead of its place and behind it, to its right and its left, and up.
@@ -169,16 +171,14 @@ public struct Figure: Sendable {
         // Flowers come up for whoever has lived a whole life. For whoever died too early there is no comfort that isn't true.
         if let d = b.death { out = false; lost = d.illness != nil; if !lost, flowers == nil, !alive.isEmpty { flowers = Flowers(bloom()) }; measure(); return }
         var f = Components(); f.states = b.states; f.signs = Set(b.signs); f.traits = b.traits
-        if s.touched, !touched { if !out { eggs[0].tapped(from: nil, eye: s.see ?? at + V3(0, 1, 4)) } }; touched = s.touched
         out = b.hatched != nil && !alive.isEmpty && (!s.shut || (s.breaking ?? 0) >= Chapter.falls)
         if s.breaking != nil, opens.isEmpty, let e = s.see { opens = [Hatching(eggs[0], toward: e, goes: goes)] }
         if !opens.isEmpty {
-            let was = opens[0].moment == .cracks, h = opens[0]; var head: (bone: Rows, middle: SIMD4<Float>)?; if out, let g = outer.grown, !alive[0].seen.bones.isEmpty { head = (alive[0].seen.bones[outer.headBone], g.look.head) }
+            opens[0].waits = (s.breaking ?? 99) < Chapter.falls; let was = opens[0].moment == .cracks, h = opens[0]; var head: (bone: Rows, middle: SIMD4<Float>)?; if out, let g = outer.grown, !alive[0].seen.bones.isEmpty { head = (alive[0].seen.bones[outer.headBone], g.look.head) }
             opens[0].step(dt, head: head, ground, water: s.water); if was, opens[0].moment != .cracks, !alive.isEmpty { alive[0].put(h.at.x, h.at.z, heading: h.heading, ground) }
         }
         guard out else {
-            // How far it has come only life knows. As long as it doesn't say, by how long it has been there.
-            if opens.isEmpty { eggs[0].held = s.touched; eggs[0].ready = b.hatched != nil || b.stage == "LifeStage_RipeEgg" && b.states["State_Incubation"] == nil; eggs[0].far = eggs[0].ready ? 1 : clamp(b.states["State_Incubation"] ?? (outer.form.ripe - 0.55) / 0.45); eggs[0].step(dt, shivering: f.feelings[.shivering], ground) }
+            if opens.isEmpty { eggs[0].step(dt, shivering: f.feelings[.shivering], ground) }
             measure(); return
         }
         var n: Now
@@ -250,13 +250,13 @@ public struct Figure: Sendable {
 
     public var parts: [Part] {
         if lost { return [] }; if let f = flowers { return [.flowers(outer, f)] }
-        var l: [Part] = opens.first.map { h in h.parts.map { .shell(outer, $0.part, $0.rows) } } ?? (out ? [] : [.shell(outer, .whole, eggs[0].rows)])
+        var l: [Part] = opens.first.map { h in h.parts.map { .shell(outer, $0.part, $0.rows) } } ?? (out ? [] : eggs[0].parts.map { .shell(outer, $0.part, $0.rows) })
         if out, let b = beast, !b.seen.bones.isEmpty { l.append(.body(outer, b.seen)) }; return l
     }
 
     /// Somebody by themselves on flat ground, for a picture on a page: as they are on an ordinary day, or asleep.
     public static func alone(_ o: Outer, asleep: Bool = false) -> Part {
-        let flat = Ground { _, _ in 0 }; guard let g = o.grown else { var e = o.egg; e.put(0, 0, flat); return .shell(o, .whole, EggRows(e)) }
+        let flat = Ground { _, _ in 0 }; guard let g = o.grown else { var e = o.egg; e.put(0, 0, flat); return .shell(o, .whole, EggRows(e, crack: 0)) }
         var b = Beast(g, flat); for i in 1...(asleep ? 150 : 90) { b.step(1 / 60 * (asleep ? 2 : 1), Double(i) / 60, asleep ? Now(.nap, age: Double(i) / 30) : Now(.watch), flat) }; return .body(o, b.seen)
     }
 }

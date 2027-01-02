@@ -51,9 +51,9 @@ private final class Player: @unchecked Sendable { var sounds: Soundscape; init(_
 
 /// What a hand feels. The phone itself knows whether somebody wants that at all.
 @MainActor final class Feeling {
-    private let soft = UIImpactFeedbackGenerator(style: .soft), light = UIImpactFeedbackGenerator(style: .light)
+    private let soft = UIImpactFeedbackGenerator(style: .soft), light = UIImpactFeedbackGenerator(style: .light), hard = UIImpactFeedbackGenerator(style: .rigid), heavy = UIImpactFeedbackGenerator(style: .heavy)
     /// A finger has come down: the motor wakes up, so that it isn't late.
-    func ready() { soft.prepare(); light.prepare() }
+    func ready() { soft.prepare(); light.prepare(); hard.prepare(); heavy.prepare() }
     func feel(_ f: Felt) {
         switch f {
         case .touched: soft.impactOccurred(intensity: 0.75)
@@ -63,13 +63,15 @@ private final class Player: @unchecked Sendable { var sounds: Soundscape; init(_
         case .taken: light.impactOccurred(intensity: 0.5)
         case .bounced(let hard): soft.impactOccurred(intensity: 0.25 + 0.6 * hard)
         case .refused: soft.impactOccurred(intensity: 0.5) // once, and dull
-        case .egg(let n): // the shell is dry, a knock from inside comes out to the hand, and whoever turns over in there or has a heart is soft
+        case .egg(let n): // the shell is dry, and breaks hard; a knock from inside comes out to the hand; and whoever turns over in there is soft
             switch n.kind {
-            case .tap: light.impactOccurred(intensity: 0.35 + 0.35 * n.loud)
+            case .tap: light.impactOccurred(intensity: 0.3 + 0.7 * n.loud)
+            case .crack: // just after the tap, as if it gave way under the finger
+                Task { try? await Task.sleep(for: .milliseconds(28)); hard.impactOccurred(intensity: 0.25 + 0.75 * n.loud) }
+            case .breaks: heavy.impactOccurred(intensity: 1); Task { for (wait, much) in [(45, 0.9), (60, 0.6), (85, 0.75), (120, 0.4)] { try? await Task.sleep(for: .milliseconds(wait)); hard.impactOccurred(intensity: much) } }
             case .knock: light.impactOccurred(intensity: 0.45 + 0.55 * n.loud)
             case .stir: soft.impactOccurred(intensity: 0.2 + 0.4 * n.loud)
             case .thud: break // whoever threw feels it as `bounced`
-            case .beat: soft.impactOccurred(intensity: 0.15 + 0.45 * n.loud)
             }
         case .answered: // two beats, like a heart
             soft.impactOccurred(intensity: 0.55); Task { try? await Task.sleep(for: .milliseconds(130)); soft.impactOccurred(intensity: 0.9) }

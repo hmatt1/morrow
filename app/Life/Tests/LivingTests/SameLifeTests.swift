@@ -24,18 +24,18 @@ let short = lives
 
 @Test(arguments: lives) func recordedWithTheseDefinitions(_ name: String) throws {
     let life = try golden(name)
-    #expect(try life.recorded["rules"].text == Definitions.rules(isCalm: life.isCalm).book.print, "the definitions are others than those \(name) was recorded with: run tools/export_rules.py, and then tools/golden.py write")
+    #expect(try life.recorded["rules"].text == rules.book.print, "the definitions are others than those \(name) was recorded with: run tools/export_rules.py, and then tools/golden.py write")
 }
 
 @Test(arguments: short) func theSameLife(_ name: String) throws {
-    let life = try golden(name), differ = try life.differences(Definitions.rules(isCalm: life.isCalm))
+    let life = try golden(name), differ = try life.differences(rules)
     #expect(differ.isEmpty, "\(name) is another life from second \(differ.first ?? 0) on. tools/golden.py differ shows where")
 }
 
 /// An app is closed in the middle of a meal, a second after something was asked, and as somebody sleeps. That changes nothing.
 @Test(arguments: short) func theSameLifeHoweverOftenItIsClosed(_ name: String) throws {
     let life = try golden(name), first = life.recorded["begins"]["components"]["Clock"]["0"]["lastBoundary"].int ?? 0, last = life.moments.map(\.second).max() ?? 0
-    let differ = try life.differences(Definitions.rules(isCalm: life.isCalm), closing: [1, 7, 61, 633, 2461, 5800, 20_011, 86_411, 200_003].map { first + $0 }.filter { $0 < last })
+    let differ = try life.differences(rules, closing: [1, 7, 61, 633, 2461, 5800, 20_011, 86_411, 200_003].map { first + $0 }.filter { $0 < last })
     #expect(differ.isEmpty, "\(name) is another life from second \(differ.first ?? 0) on when it is closed in between")
 }
 

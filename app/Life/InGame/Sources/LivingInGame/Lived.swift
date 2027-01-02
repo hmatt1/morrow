@@ -16,22 +16,22 @@ public struct Lived: Life {
 
     private init(_ home: Household, _ zone: TimeZone) { held = Held(home); self.zone = zone; seen = Seen(home.shown) }
 
-    public init(now: Second, calm: Bool) {
-        do { try self.init(now: now, calm: calm, zone: .current) } catch { fatalError("nobody can live by the definitions in this app: \(error)") }
+    public init(now: Second) {
+        do { try self.init(now: now, zone: .current) } catch { fatalError("nobody can live by the definitions in this app: \(error)") }
     }
     /// An egg that somebody finds, in a new world and in one of the countries. Seed and keys come from true chance, which is never the seed's (SIMULATION.md section 1). Only whoever wants the same
     /// life again gives a seed.
-    public init(now: Second, calm: Bool = false, zone: TimeZone, seed: Int? = nil) throws {
+    public init(now: Second, zone: TimeZone, seed: Int? = nil) throws {
         func key(_ n: Int) -> String { seed.map { "\($0)-\(n)" } ?? (0..<n).map { _ in String(UInt64.random(in: .min ... .max), radix: 36) }.joined() }
         let begins = Beginning(seed: seed ?? Int.random(in: 0..<1 << 53), createdAt: Int(now), offset: Lived.offset(zone, now), worldKey: key(2), secret: key(4), branch: key(1), run: key(1))
-        self.init(try Household(Definitions.rules(isCalm: calm), Definitions.texts.get(), Definitions.start.get(), begins, isCalm: calm), zone)
+        self.init(try Household(Definitions.rules.get(), Definitions.texts.get(), Definitions.start.get(), begins), zone)
     }
     public init(saved: Data) throws { try self.init(saved: saved, zone: .current) }
-    /// What can't be read is told in the game's own words, so that it looks for an older save, and begins nothing new over it.
+    /// What can't be read is told in the game's own words, so that it looks for an older save.
     public init(saved: Data, zone: TimeZone) throws {
-        do { self.init(try Lived.opened([UInt8](saved), run: String(UInt64.random(in: .min ... .max), radix: 36)), zone) } catch Household.Trouble.newer(let form) { throw Save.Trouble.newer(form) } catch { print("a life can't be read: \(error)"); throw Save.Trouble.notWhole }
+        do { self.init(try Lived.opened([UInt8](saved), run: String(UInt64.random(in: .min ... .max), radix: 36)), zone) } catch { print("a life can't be read: \(error)"); throw Save.Trouble.notWhole }
     }
-    private static func opened(_ saved: [UInt8], run: String? = nil, isCopy: Bool = false) throws -> Household { try Household({ try Definitions.rules(isCalm: $0) }, Definitions.texts.get(), saved: saved, run: run, isCopy: isCopy) }
+    private static func opened(_ saved: [UInt8], run: String? = nil, isCopy: Bool = false) throws -> Household { try Household(Definitions.rules.get(), Definitions.texts.get(), saved: saved, run: run, isCopy: isCopy) }
     public func saved() throws -> Data { Data(held.home.saved) }
 
     public mutating func ask(_ r: Request) { own(); held.home.ask(Wish(r)) }
@@ -49,7 +49,7 @@ public struct Lived: Life {
         do { held = Held(try Lived.opened(held.home.saved, isCopy: true)) } catch { fatalError("a household can't read its own save: \(error)") }
     }
     /// What whoever plays can ask for only in this country, as its home has it in the ontology.
-    public static func callsUp(in country: String) -> String? { try? Definitions.rules(isCalm: false).callsUp(in: "HomeKind_" + country.prefix(1).uppercased() + country.dropFirst()) }
+    public static func callsUp(in country: String) -> String? { try? Definitions.rules.get().callsUp(in: "HomeKind_" + country.prefix(1).uppercased() + country.dropFirst()) }
     /// A country of the game by the kind of home it is in life: `HomeKind_Wind` is `wind`.
     static func country(_ home: String) -> String { home.split(separator: "_").last.map { $0.lowercased() } ?? home }
     private static func offset(_ zone: TimeZone, _ at: Second) -> Int { zone.secondsFromGMT(for: Date(timeIntervalSince1970: TimeInterval(at))) }

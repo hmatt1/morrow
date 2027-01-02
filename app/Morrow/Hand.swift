@@ -1,24 +1,6 @@
-// The one question at the beginning, and the place where somebody gets a name.
+// The place where somebody gets a name.
 import MorrowCore
 import SwiftUI
-
-/// The one question, before anybody is there: whether lives end here. Two answers, and neither of them is the better one.
-struct FirstQuestion: View {
-    let game: Game, ink: Ink
-    var body: some View {
-        let t = Pages.words
-        VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: 10) { Text(t.one("start.ask")).font(.plain(22, .heavy)).lineSpacing(2).accessibilityAddTraits(.isHeader); Text(t.one("start.stays")).font(.plain(17)) }.frame(maxWidth: 340, alignment: .leading)
-                .foregroundStyle(ink.sky).shadow(color: ink.halo, radius: 2).shadow(color: ink.halo, radius: 8)
-            Spacer(minLength: 20)
-            VStack(spacing: 22) { answer(t["start.whole"], false); answer(t["start.calm"], true) }.padding(.bottom, 20)
-        }
-        .padding(.horizontal, 26).padding(.top, 14).dynamicTypeSize(...DynamicTypeSize.accessibility1) // so that question and answers are there together
-    }
-    private func answer(_ l: [String], _ calm: Bool) -> some View {
-        WideCard(says: l.first ?? "", means: l.last ?? "", night: ink.night, game: game) { game.begin(calm: calm) }
-    }
-}
 
 /// One large empty field. The world stays there while somebody thinks, and at each letter it listens.
 struct Naming: View {

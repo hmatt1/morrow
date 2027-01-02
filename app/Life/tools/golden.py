@@ -72,7 +72,6 @@ PLAYED: dict[str, dict[str, Any]] = {
     "somebody-else": {"player": "holiday", "seed": 17, "date": "2026-09-01", "days": 16},
     "storms": {"player": "forgetful", "seed": 31, "date": "2026-05-20", "days": 20},
     "a-whole-life": {"player": "cuddler", "seed": 2, "date": "2026-03-01", "days": 190, "every": 10, "finds": True, "again": True},
-    "calm": {"player": "forgetful", "seed": 19, "date": "2026-11-01", "days": 24, "every": 3, "direction": "calm", "finds": True},
     "taught": {"player": "trainer", "seed": 9, "date": "2026-05-15", "days": 21, "every": 3},
     "waited-for": {"player": "brief", "seed": 12, "date": "2026-09-10", "days": 16, "every": 3, "closes": [400000, 800123]},
     "closed-often": {
@@ -143,9 +142,9 @@ def print_of(life: Life) -> str:
     return hashlib.sha256(life.world.text().encode()).hexdigest()
 
 
-def rules_print(direction: str | None) -> str:
+def rules_print() -> str:
     """Of the definitions the Swift package has. Run export_rules.py before this if the ontology has changed."""
-    return json.loads((RESOURCES / f"{direction or 'rules'}.json").read_text(encoding="utf-8"))["fingerprint"]
+    return json.loads((RESOURCES / "rules.json").read_text(encoding="utf-8"))["fingerprint"]
 
 
 def listening(life: Life, asked: list[dict[str, Any]]) -> None:
@@ -174,7 +173,7 @@ def set_up(app: App) -> dict[str, Any]:
 
 
 def played(how: dict[str, Any]) -> dict[str, Any]:
-    rules = rules_of(read(direction=how.get("direction")))
+    rules = rules_of(read())
     if "story" in how:
         app = App(Telling(json.loads((DATA / f"{how['story']}.jsonld").read_text(encoding="utf-8")), rules, how["seed"]).life)
     else:
@@ -191,8 +190,7 @@ def played(how: dict[str, Any]) -> dict[str, Any]:
     after = [1, 60, 600, HOUR, 6 * HOUR, 6 * HOUR + 1234, *(day * DAY + shift for day in days for shift in (0, 40000))]
     # A world that was set up has lived its first two seconds by then.
     moments = [first + m for m in after if golden.get("begins") is None or m > 1]
-    way = {"direction": how["direction"]} if "direction" in how else {}
-    return {**golden, **way, "moments": [m for m in moments if m <= app.life.now], "closes": how.get("closes", [])}
+    return {**golden, "moments": [m for m in moments if m <= app.life.now], "closes": how.get("closes", [])}
 
 
 def no_room() -> dict[str, Any]:
@@ -420,7 +418,7 @@ def first_part(name: str) -> dict[str, Any]:
 
 def lived(golden: dict[str, Any], moments: list[int], closing: bool, watching: list[Diary] | None = None) -> Any:
     """The same inputs, without anybody who looks. At each of the moments the life."""
-    rules = rules_of(read(direction=golden.get("direction")))
+    rules = rules_of(read())
     if golden.get("begins"):
         life = Life.go_on(golden["begins"], rules)
     else:
@@ -464,7 +462,7 @@ def write(name: str) -> str:
         except (KeyError, TypeError) as error:
             closed = f"Python fails after the app was closed: {type(error).__name__}: {error}"
     found = [{"second": moment, "print": print_of(life)} for moment, life in lived(golden, golden["moments"], False)]
-    whole = {**golden, "rules": rules_print(golden.get("direction")), "moments": found}
+    whole = {**golden, "rules": rules_print(), "moments": found}
     FOLDER.mkdir(parents=True, exist_ok=True)
     (FOLDER / f"{name}.json").write_text(json.dumps(whole, sort_keys=True, separators=(",", ":")) + "\n", encoding="utf-8", newline="\n")
     took = f"{time.perf_counter() - began:.0f} s{'. ' + closed if closed else ''}"

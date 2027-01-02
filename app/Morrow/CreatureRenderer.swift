@@ -77,7 +77,7 @@ struct Sight: Sendable {
         self.device = device; self.library = library; self.format = format; self.depthFormat = depthFormat; moving = Array(repeating: nil, count: atOnce)
         dome = try Self.shape(device, EyeDome.corners(few: false), EyeDome.indices(few: false)); lowDome = try Self.shape(device, EyeDome.corners(few: true), EyeDome.indices(few: true))
         // As the shaders read them. If one of these has changed in Beasts, nothing would be where it is looked for.
-        let sizes = [(MemoryLayout<Corner>.stride, 64), (MemoryLayout<Rows>.stride, 48), (MemoryLayout<PieceRows>.stride, 80), (MemoryLayout<SkinRows>.stride, 192), (MemoryLayout<Ribbons.Corner>.stride, 12), (MemoryLayout<Seen.Place>.stride, 24), (MemoryLayout<EyeLook>.stride, 64), (MemoryLayout<EyeNow>.stride, 96), (MemoryLayout<ShellCorner>.stride, 32), (MemoryLayout<EggRows>.stride, 144), (MemoryLayout<FlowerCorner>.stride, 52)]
+        let sizes = [(MemoryLayout<Corner>.stride, 64), (MemoryLayout<Rows>.stride, 48), (MemoryLayout<PieceRows>.stride, 80), (MemoryLayout<SkinRows>.stride, 192), (MemoryLayout<Ribbons.Corner>.stride, 12), (MemoryLayout<Seen.Place>.stride, 24), (MemoryLayout<EyeLook>.stride, 64), (MemoryLayout<EyeNow>.stride, 96), (MemoryLayout<ShellCorner>.stride, 32), (MemoryLayout<EggRows>.stride, 272), (MemoryLayout<FlowerCorner>.stride, 52)]
         if let wrong = sizes.firstIndex(where: { $0.0 != $0.1 }) { throw Trouble("the \(wrong + 1)th struct has \(sizes[wrong].0) bytes and not \(sizes[wrong].1)") }
     }
 

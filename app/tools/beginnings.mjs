@@ -1,7 +1,7 @@
 // The first minute in each country, and the goodbye, drawn on this PC by the app's own renderer (tools/soft) with the game's own camera: where the egg lies by day,
-// at dusk and at night, what the country does while it is held and as it hatches, and what comes up where somebody lay. For the eye, as tools/lives.mjs.
+// at dusk and at night, what the country does while it is tapped and as it hatches, and what comes up where somebody lay. For the eye, as tools/lives.mjs.
 //
-//   node app/tools/beginnings.mjs [country ...] [--only day,held]     pictures in <temp>/beginnings. SWIFT, SDKROOT as for tools/soft/soft.mjs
+//   node app/tools/beginnings.mjs [country ...] [--only day,tapped]     pictures in <temp>/beginnings. SWIFT, SDKROOT as for tools/soft/soft.mjs
 //   node app/tools/beginnings.mjs sheet <file.png>                    one sheet of all that lie there, a row for each country, with what is said
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -12,9 +12,9 @@ import { fileURLToPath } from 'node:url';
 /** Whose egg it is there: one of those who are found in that country. */
 const WHO = { wind: 'pip', tide: 'dollop', marsh: 'lull', canyon: 'cobble', snow: 'wane', wood: 'button', heath: 'whisk', rain: 'casement', bones: 'vesper', high: 'dander' };
 const NAMES = { wind: 'Wind country', tide: 'Tidelands', marsh: 'Lantern marsh', canyon: 'Red canyon', snow: 'Snow country', wood: 'Giant wood', heath: 'Ember heath', rain: 'Rain terraces', bones: 'Bone desert', high: 'High meadow' };
-/** open: seconds after the second knock. */
-const SHOTS = { day: { hour: 0 }, dusk: { hour: 0.5 }, night: { hour: 1 }, held: { hour: 0.62, held: 16 }, hatching: { hour: 0, open: 7.2 }, goodbye: { hour: 0, gone: true } };
-const SAYS = { day: 'Found, by day', dusk: 'At dusk', night: 'At night', held: 'Held', hatching: 'It has hatched', goodbye: 'After a goodbye' };
+/** open: seconds after the last tap. */
+const SHOTS = { day: { hour: 0 }, dusk: { hour: 0.5 }, night: { hour: 1 }, tapped: { hour: 0.62, tapped: 2 }, hatching: { hour: 0, open: 5.7 }, goodbye: { hour: 0, gone: true } };
+const SAYS = { day: 'Found, by day', dusk: 'At dusk', night: 'At night', tapped: 'Tapped', hatching: 'It has hatched', goodbye: 'After a goodbye' };
 const here = dirname(fileURLToPath(import.meta.url)), sharp = createRequire(join(resolve(process.env.LOOKS ?? '../morrow-game-looks'), 'package.json'))('sharp'), dir = join(tmpdir(), 'beginnings'), args = process.argv.slice(2); mkdirSync(dir, { recursive: true });
 
 if (args[0] === 'sheet') {

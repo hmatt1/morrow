@@ -28,7 +28,7 @@ No number says these by itself. They are what the numbers come to when days are 
 | When it is | Its age | What that means |
 | --- | --- | --- |
 | **fresh egg** | from day 0 to 1 of the egg | An egg that has only just come. |
-| **ripe egg** | from day 1 on of the egg | An egg that can hatch once it has been warm for long enough. |
+| **ripe egg** | from day 1 on of the egg | An egg that has lain there for a day. |
 | **newborn** | from day 0 to 1 | The first day: it can't feed itself yet. |
 | **infant** | from day 1 to 3 | The first days: bonding, first preferences and coordination. |
 | **juvenile** | from day 3 to 7 | The first week: exploring, learning and a character showing. |

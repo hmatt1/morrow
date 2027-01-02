@@ -32,7 +32,7 @@ private final class Depth: @unchecked Sendable {
             switch what {
             case "a place": for c in Country.all { _ = Place.make(c.id) }
             case "a body": let l = StandIn(now: now, as: "known"); _ = Outer(l.form(of: 1, at: nil)!)
-            case "an egg that opens": var (s, _) = Self.scene("wind", "ripe"); let h = StandIn(now: now, as: "hatched"); s.tell(h.seen); s.grow(by: h); _ = s.act(.knock, now: now); _ = s.act(.knock, now: now); for _ in 0..<240 { s.step(1 / 30) }; _ = s.picture(0.46)
+            case "an egg that opens": var (s, _) = Self.scene("wind", "ripe"); let h = StandIn(now: now, as: "hatched"); s.tell(h.seen); s.grow(by: h); _ = s.act(.knock, now: now); for _ in 0..<240 { s.step(1 / 30) }; _ = s.picture(0.46)
             case "flowers": var (s, _) = Self.scene("wind", "gone"); for _ in 0..<60 { s.step(1 / 30) }; _ = s.picture(0.46)
             case "three days": var l = StandIn(now: now, as: "known"); for d in 1...12 { l.live(until: now + Second(d) * 21600) }; _ = try? StandIn(saved: l.saved())
             case "a picture": for c in Country.all { var (s, l) = Self.scene(c.id); for i in 0..<60 { s.step(1 / 30); if i == 30 { _ = s.act(.happen(nil), now: now); _ = s.act(.touch, now: now); s.tell(l.seen); l.live(until: now + 5) } }; _ = s.picture(0.46) }

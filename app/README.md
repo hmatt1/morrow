@@ -18,7 +18,7 @@ There is nothing to learn. Somebody lives there. What you can do:
 | Pick up the ball, carry it about, throw it. It can be taken again at any time, also out of a mouth | Give, Ball |
 | Swipe quickly across the land | Wind |
 | | Give: fruit, a blanket, and medicine when it needs some |
-| Hold the egg. Knock when it knocks | Hold it, Knock |
+| Tap the egg, twelve times | Somebody |
 | Pull up from the lower edge, or touch its name: who it is, its days, the family, elsewhere, settings | |
 | With a friend beside you: **Call a friend** on the page of the family, both of you. Then touch the three signs that both phones show, and, if you like, the nest | An egg |
 
@@ -34,7 +34,7 @@ hand comes and shows what one can do with it. Settings can put a button there fo
 | `Core/` | A Swift package without a screen, tested anywhere. In `Sources/MorrowCore`: |
 | `Life.swift` | **The border to life.** Components come in (`Seen`), requests go out (`Request`), and whoever lives the lives conforms to `Life` |
 | `Hands.swift` | Touches become deeds. A word and VoiceOver become the same deeds |
-| `Eggs.swift` | The egg in a hand: tapped, rocked, held, and how one tells from it how far it has come. Its sound as well |
+| `Eggs.swift` | The egg that one taps: what each tap does to it, its cracks, the bits that fly, and who looks out. Its sound as well |
 | `Figure.swift` | **Where a being becomes a drawing**, and the only place. Life says what somebody looks like (`Form`), `app/Beasts` grows a body of it (`Outer`, beside the main thread), and a `Figure` is that body alive. What life says it does is acted out there (`Beasts/DRAWING.md`), with the things in `Encounter.things`: whoever holds one moves it |
 | `Shells.swift` | Eggs, their shell and how they hatch, and the flowers of a goodbye |
 | `Chapter.swift`, `Resources/pages.json` | Egg, hatching, goodbye or an ordinary day, and what the pages say. Only what life knows is there |
@@ -43,7 +43,7 @@ hand comes and shows what one can do with it. Settings can put a button there fo
 | `Camera.swift` | How one looks at them, and the law of it: where a finger has turned it, it stays; by itself it goes round slowly, seldom and one way; whoever is held isn't circled; it never jumps. Everybody else only says from where they would like to look |
 | `Encounter.swift` | The game in the middle: components become who stands where and how, up to four of them, deeds become requests, and the camera goes where one sees best. It decides nothing about life |
 | `Words.swift`, `Resources/words.json` | What is said of somebody, most of it only aloud, by the names of the ontology. A country's own word and act are in `countries.json` |
-| `Saves.swift` | What is kept: one file each, whole or not at all, the last few of them, and every older version opens |
+| `Saves.swift` | What is kept: one file each, whole or not at all, and the last few of them. What another version has written is put aside, and a new game begins |
 | `World.swift`, `Place.swift`, `Air.swift` | A country: land, light, wind, grass, camera, and what the air carries: seeds, birds, a blanket |
 | `Daylight.swift` | Day and night as they are outside, from the clock and the time zone alone. Nobody is asked where they are |
 | `Bed.swift` | What one hears, made of numbers |
@@ -54,7 +54,7 @@ hand comes and shows what one can do with it. Settings can put a button there fo
 | `Morrow/Stills.swift`, `Core/.../Gifts.swift` | Pictures of somebody, or of something one can give, on a clear ground: for pages, hand and widget |
 | `Morrow/Game.swift`, `StageView.swift` | The screen's life: fingers in, requests out, a picture sixty times a second |
 | `Morrow/Sound.swift` | Brings that to the loudspeaker, and what a hand feels to the hand |
-| `Morrow/MorrowApp.swift`, `Hand.swift`, `Ink.swift` | Its name or one line in the sky, the hand that shows how (`Hint.swift`), the first question, naming, type and color |
+| `Morrow/MorrowApp.swift`, `Hand.swift`, `Ink.swift` | Its name or one line in the sky, the hand that shows how (`Hint.swift`), naming, type and color |
 | `Friends/`, `Morrow/Visit*.swift`, `Core/.../Beside.swift` | **A friend's visit:** how two phones meet and agree, and how it is seen. [Friends/README.md](Friends/README.md) |
 | `Morrow/Pages.swift`, `Ground.swift` | The quiet pages in the ground, and what they are built of. The model is `wild/pages/DESIGN.md` of the web version |
 | `tools/skin.mjs`, `tools/soft/` | The same for creatures, and the app's renderer on a PC without a Mac |
@@ -82,7 +82,7 @@ type of *its* id. Debug builds compile each file apart, and so one file took a r
 were cut in half, and a cuddle became a tumble. Numbers of beings and things are an `EntityID`.
 
 **Saved** is soon after anything was asked for, once a minute, and when the app goes away: `Application Support/Saves`. What was asked for and not
-done yet goes along. Whoever changes how a save is written raises `Save.version`, and adds one of the new ones to the test `olderOnesOpen`.
+done yet goes along. Whoever changes how a save is written raises `Save.version`, and so does whoever changes the rules of a life so much that nobody can go on. That one number decides: a save of another one is put aside (`Saves-before`), and there is an egg.
 
 **On GitHub** (there is no Mac here):
 
@@ -133,7 +133,7 @@ shows from hour to hour, and a picture for each thing in it (`Outside.swift`, `O
 notifications: only what can't wait, never at night, and never to fetch anybody back. All names that Apple has to know are in `App.xcconfig`. A build for
 TestFlight needs a second profile, in the secret `IOS_PROFILE_WIDGET_BASE64`, and the app group in both.
 
-**The first start** asks one question: whether lives end here. The answer decides which world life begins with (`calm` in `ontology/samples/directions`).
+**The first start** asks nothing: there is an egg. Whoever comes out of it can die, as in life.
 
 Other launch arguments for pictures: `-country marsh`, `-outside` (the widgets), `-hour .5`, `-do call,touch,give`, `-page days`, `-deep 600` (how far down), `-words`, and
 `-as egg`: somebody at another moment (`StandIn(now:as:)` has all of them). They only work in the simulator. With one of them nothing is read from what was saved, and
@@ -163,7 +163,7 @@ Both work on a PC without a Mac, too, with `SWIFT` and `SDKROOT` as below:
 What a country may say besides what it looks like (`Scenery` in `Kit/Setting.swift`): `spot`, where one of its places is now, if it moves, as the glade goes
 along with the light; `washes`, where tracks go sooner, as under the sea; `mirrors`, how high its mirror lies, if that changes; `drawing`, new lines on its
 ground. And it may `hear` what life says of it, a signal of the ontology from 0 to 1: `world.hear("Signal_Tide", 0.4)` puts the sea between low and high water, and
-`Signal_WarmRain` lets it rain. What it does while somebody holds an egg (`Around.cradle`) and as one hatches (`born`, which is its word if it says nothing else) is its own, too. `Drawn.white` is how much snow lies on whoever is there. `far` in its `Setting` says how
+`Signal_WarmRain` lets it rain. What it does while somebody taps an egg (`Around.cradle`) and as one hatches (`born`, which is its word if it says nothing else) is its own, too. `Drawn.white` is how much snow lies on whoever is there. `far` in its `Setting` says how
 far off things still throw shadows: then the country's shadow map has a second, wide half, and no shader has to ask for it. Under a roof of leaves
 (`Frame.shaft`, `Frame.roof`) no sun comes down but through holes, and distance turns into the color of leaves, for every surface alike.
 

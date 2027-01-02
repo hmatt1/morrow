@@ -574,7 +574,7 @@ REPORTED: dict[str, tuple[Callable[[Copy], object], str | None, str]] = {
     "an egg of a kind that waits for nothing": (
         lambda c: (
             c.set("Species_Morrow", hatchesWhen=None),
-            *(c.set(name, keptFor="Another kind of creature.") for name in ("State_Incubation", "LifeStage_RipeEgg")),
+            c.set("State_Incubation", keptFor="Another kind of creature."),
         ),
         None,
         "WarmEgg is an egg, but by today's Species_Morrow.hatchesWhen there is nothing to wait for",

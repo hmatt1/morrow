@@ -245,7 +245,7 @@ public final class Diary {
     func fill(_ text: String, _ names: [(String, String)], large isFirstLarge: Bool = true) -> String {
         // Whatever a sentence begins with is written large.
         var out = "", large = isFirstLarge
-        for letter in replaced(text, [("pet", name(of: pet))] + names).unicodeScalars {
+        for letter in replaced(text, (names.first?.0 == "pet" ? [] : [("pet", name(of: pet))]) + names).unicodeScalars {
             let isLetter: Bool
             switch letter.properties.generalCategory { case .uppercaseLetter, .lowercaseLetter, .titlecaseLetter, .modifierLetter, .otherLetter: isLetter = true; default: isLetter = false }
             if large && isLetter { out += letter.properties.uppercaseMapping } else { out.unicodeScalars.append(letter) }
@@ -257,17 +257,20 @@ public final class Diary {
     private func tell(_ what: Event) -> (says: String, isSummary: Bool) {
         let summary = rules.book.find(what.event).flatMap { rules.book[$0]["summary"].text } ?? ""
         if what.isHappening { let all = texts.options("happened", what.event); return (oneOf(all ?? [summary], placeNames(what.place)), all == nil) }
-        let people = world.caretakers.first?.id ?? -1, whom = what.doer == pet ? what.other : what.doer, thing = called(what.thing), isMany = what.thing.map { texts.all["many"].texts.contains($0) } ?? false
+        // Whoever does something is told of as the one who does it, and whoever says no as the one who says it. What two do together is told from its own side.
+        let me = what.outcome == .declined && what.other != nobody ? what.other : world.isCaretaker(what.doer) || texts.all["both"].texts.contains(what.event) ? pet : what.doer
+        let people = world.caretakers.first?.id ?? -1, whom = what.doer == me ? what.other : what.doer, thing = called(what.thing), isMany = what.thing.map { texts.all["many"].texts.contains($0) } ?? false
         let names = [
-            ("other", name(of: whom)), ("has", whom == people ? "have" : "has"), ("is", whom == people ? "are" : "is"), ("others", whom == people ? "your" : "\(name(of: whom))'s"), ("whom", name(of: whom)),
+            ("pet", name(of: me)), ("other", name(of: whom)), ("has", whom == people ? "have" : "has"), ("is", whom == people ? "are" : "is"), ("others", whom == people ? "your" : "\(name(of: whom))'s"), ("whom", name(of: whom)),
             ("who", what.doer == people ? "you" : "others"), ("whose", what.doer == people ? "your" : "somebody's"), ("thing", thing), ("thing_bare", thing.split(separator: " ", maxSplits: 1, omittingEmptySubsequences: false).last.map(String.init) ?? thing),
             ("was", isMany ? "were" : "was"), ("it_can", isMany ? "they can" : "it can"), ("far", called(what.place)),
         ] + placeNames(what.place)
         let sort = what.outcome == .failed ? "missed" : what.outcome == .declined ? "declined" : "did"
         if sort == "did" && what.doer == pet, let told = asAnAnswer(what, names) { return (told, false) }
         func some(_ name: String) -> [String]? { texts.options(sort, name).flatMap { $0.isEmpty ? nil : $0 } }
-        let all = some(what.event) ?? some("any"), again = sort == "did" && !what.new ? texts.all["did before"][what.event].texts : [], text = oneOf((all ?? [summary]) + again, names)
-        if sort == "did" { let reaction = reaction(what, names); if !reaction.isEmpty { return ("\(text) \(reaction)", all == nil) } }
+        let all = some(what.event) ?? some("any"), again = sort == "did" && !what.new ? texts.all["did before"][what.event].texts : []; var every = (all ?? [summary]) + again
+        if me != pet { let named = every.filter { $0.contains("{pet}") }; if !named.isEmpty { every = named } } // a line without a name would be read as being about its own
+        let text = oneOf(every, names); if sort == "did" && me == pet { let reaction = reaction(what, names); if !reaction.isEmpty { return ("\(text) \(reaction)", all == nil) } }
         return (text, all == nil)
     }
 

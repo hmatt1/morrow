@@ -328,7 +328,7 @@ def test_parents_the_other_way_round_are_the_same_and_so_is_a_founder_from_anywh
 # ---- It lives like any other ----
 
 
-def test_it_is_an_egg_that_waits_hatches_in_somebodys_hands_and_grows_from_both() -> None:
+def test_it_is_an_egg_that_waits_opens_for_whoever_taps_it_and_grows_from_both() -> None:
     telling = begun()
     egg = claimed(telling)
     life, t, owner = telling.life, telling.life.world.t, telling.ids["life:Owner"]
@@ -340,8 +340,8 @@ def test_it_is_an_egg_that_waits_hatches_in_somebodys_hands_and_grows_from_both(
     life.advance(began + 40 * HOUR)
     assert t["Hatching"][egg]["hatchedSecond"] is None
     ask(life, {"comes": owner, "location": {"inPlace": telling.ids["life:Glade"]}})
-    ask(life, {"action": "Action_WarmEgg", "participants": {"doer": owner, "other": egg}})
-    life.advance(life.now + 600)
+    ask(life, {"action": "Action_TapEgg", "participants": {"doer": owner, "other": egg}, "howWell": 1})
+    life.advance(life.now + 2)
     assert t["Hatching"][egg]["hatchedSecond"] is not None
     life.advance(life.now + 6 * HOUR)
     child = AGREED["children"][0]
@@ -359,7 +359,8 @@ def test_its_life_is_the_same_saved_guarded_and_lived_in_one_go() -> None:
         egg = claimed(telling)
         life, owner = telling.life, telling.ids["life:Owner"]
         life.ask({"comes": owner, "location": {"inPlace": telling.ids["life:Glade"]}}, START + 2 * HOUR)
-        life.ask({"action": "Action_WarmEgg", "participants": {"doer": owner, "other": egg}}, START + 2 * HOUR + 5)
+        for tap in range(12):
+            life.ask({"action": "Action_TapEgg", "participants": {"doer": owner, "other": egg}}, START + 2 * HOUR + 5 + 9 * tap)
         for at in (HOUR, 2 * HOUR + 90, 3 * HOUR):
             life.advance(START + at)
             if how == "saved":
@@ -368,24 +369,9 @@ def test_its_life_is_the_same_saved_guarded_and_lived_in_one_go() -> None:
     assert texts[0] == texts[1] == texts[2]
 
 
-def test_the_recorded_one_hatches_while_somebody_is_with_it() -> None:
-    """Who that is, and for how long they stay, is their affair, and comes out differently as soon as any rule changes."""
+def test_the_recorded_one_opens_with_the_last_tap() -> None:
     written = json.loads((golden.FOLDER / "egg-from-a-friend.json").read_text(encoding="utf-8"))
     t = written["moments"][-1]["save"]["components"]
     (egg,) = [int(eid) for eid, one in t["Identity"].items() if one["key"] == CHILD]
-    hatched = t["Hatching"][str(egg)].get("hatchedSecond")
-    assert hatched is not None, "it is recorded to show that. Take another seed"
-    done = [(one["event"], one) for one in t["Occurrences"]["0"]["occurrences"] if one.get("startSecond") is not None]
-    done += [(one["currentActivity"]["action"], one["currentActivity"]) for one in t["CurrentActivity"].values() if one]
-    with_it = [
-        one["participants"]["doer"]
-        for name, one in done
-        if one["participants"].get("other") == egg
-        and gives_warmth(name)
-        and one["startSecond"] <= hatched <= one.get("second", one.get("endSecond"))
-    ]
-    assert {written["moments"][-1]["save"]["entities"][str(who)] for who in with_it} & {"Creature", "Caretaker"}
-
-
-def gives_warmth(action: str) -> bool:
-    return any(e["signal"] == "Signal_BodyHeat" and e["to"] == "Other" for e in rules_of().book[action]["emits"])
+    last = max(one["second"] for one in written["inputs"] if one["payload"].get("action") == "Action_TapEgg")
+    assert t["Hatching"][str(egg)]["hatchedSecond"] == last + 1

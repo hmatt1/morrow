@@ -10,7 +10,7 @@ private let homes: [(country: String, life: Lived)] = { var l: [String: Lived] =
 
 @Test(arguments: 0..<10) func itNeverSpinsRoundSomebody(_ n: Int) throws {
     try #require(homes.count == 10); var (country, life) = homes[n]; let id = life.seen.beings[0].id, step = 1 / 20.0; var now = begins, chance = Chance(UInt32(n + 5))
-    life.ask(.comes(at: now)); life.ask(.act(.warmEgg, other: id, at: now + 1)); now += 600; life.live(until: now); try #require(life.seen.beings.first?.hatched != nil)
+    life.ask(.comes(at: now)); life.ask(.act(.tapEgg, other: id, howWell: 1, at: now + 1)); now += 600; life.live(until: now); try #require(life.seen.beings.first?.hatched != nil)
     var s = Encounter(World(Place.make(country)), life.seen.there(country)), turned: [Double] = [], last: Double?, next = 3.0, t = 0.0, touched: Double?, swipes = 0, finger = -9.0, top = (rate: 0.0, tilt: 0.0, held: 0.0), since = 0.0, tilt: Double?, wasHeld = 0.0; s.wordsReach = 0.27; s.grow(by: life)
     func short(_ a: Double) -> Double { atan2(sin(a), cos(a)) }
     for _ in 0..<270 {

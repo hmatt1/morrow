@@ -6,7 +6,7 @@
     { "@id": "life:Timescale_Day", "@type": "TimescaleDefinition", "summary": "For what works over days and weeks: growing a body and a character.", "lastsSeconds": 86400 },
 
     { "@id": "life:LifeStage_FreshEgg", "@type": "LifeStageDefinition", "summary": "An egg that has only just come.", "countsFrom": "Beginning", "startsAtDay": 0, "endsAtDay": 1, "keptFor": "How it is drawn at this age." },
-    { "@id": "life:LifeStage_RipeEgg", "@type": "LifeStageDefinition", "summary": "An egg that can hatch once it has been warm for long enough.", "countsFrom": "Beginning", "startsAtDay": 1 },
+    { "@id": "life:LifeStage_RipeEgg", "@type": "LifeStageDefinition", "summary": "An egg that has lain there for a day.", "keptFor": "Other kinds of creature, whose eggs take their time.", "countsFrom": "Beginning", "startsAtDay": 1 },
     { "@id": "life:LifeStage_Newborn", "@type": "LifeStageDefinition", "summary": "The first day: it can't feed itself yet.", "countsFrom": "Hatching", "startsAtDay": 0, "endsAtDay": 1 },
     { "@id": "life:LifeStage_Infant", "@type": "LifeStageDefinition", "summary": "The first days: bonding, first preferences and coordination.", "countsFrom": "Hatching", "startsAtDay": 1, "endsAtDay": 3, "keptFor": "How it is drawn and how it moves at this age." },
     {

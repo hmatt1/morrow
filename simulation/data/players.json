@@ -3,7 +3,7 @@
   "start": {
     "home": "HomeKind_Wind",
     "under": "Affordance_Sheltering",
-    "warms": { "act": "Action_WarmEgg", "minutes": 12 },
+    "opens": { "act": "Action_TapEgg", "times": 12, "everySeconds": 2 },
     "anotherAfterDays": 3,
     "anotherAtHour": 17,
     "species": "Species_Morrow",

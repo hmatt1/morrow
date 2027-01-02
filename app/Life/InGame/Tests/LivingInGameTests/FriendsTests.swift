@@ -11,7 +11,7 @@ private let begins: Second = 1_775_030_400, here = TimeZone(identifier: "Europe/
 private func somebody(_ seed: Int, called name: String) throws -> Lived {
     var l = try Lived(now: begins, zone: here, seed: seed)
     let egg = l.seen.beings[0].id
-    l.ask(.act(.warmEgg, other: egg, at: begins + 3)); l.live(until: begins + 600)
+    l.ask(.act(.tapEgg, other: egg, howWell: 1, at: begins + 3)); l.live(until: begins + 600)
     l.ask(.name(name, for: egg, at: begins + 601)); l.ask(.goes(at: begins + 700)); l.live(until: begins + 3 * 86400)
     try #require(l.seen.beings[0].hatched != nil && l.seen.beings[0].name == name)
     return l
@@ -56,11 +56,11 @@ private func agree(_ a: Visitor, _ b: Visitor, visit: String = "v", at now: Morr
     try a.tell(told); a.live(until: now + 20); a = try Lived(saved: a.saved(), zone: here); try a.tell(told); a.live(until: now + 40)
     #expect(a.seen.beings.count == 2)
 
-    // It is an egg like any other: somebody holds it, and somebody comes out who has something of both.
-    a.ask(.comes(at: now + 86_500)); a.ask(.act(.warmEgg, other: young.id, at: now + 86_510)); a.live(until: now + 86_510 + 1801)
-    a.ask(.act(.warmEgg, other: young.id, at: now + 88_400)); a.live(until: now + 88_400 + 1801); a.ask(.goes(at: now + 90_300)); a.live(until: now + 4 * 86_400)
+    // It is an egg like any other: somebody taps it until it opens, and somebody comes out who has something of both.
+    a.ask(.comes(at: now + 86_500)); a.ask(.act(.tapEgg, other: young.id, howWell: 1, at: now + 86_510)); a.live(until: now + 86_510 + 1801)
+    a.ask(.goes(at: now + 90_300)); a.live(until: now + 4 * 86_400)
     let grown = try #require(a.seen.beings.first { $0.id == young.id })
-    #expect(grown.hatched != nil, "a day and an hour in somebody's hands: \(grown)")
+    #expect(grown.hatched != nil, "\(grown)")
     #expect((a.form(of: young.id, at: nil) != nil))
     let child = try Visitor(#require(a.introduces(young.id)))
     #expect(Set(child.lineages.map(\.key)).isSuperset(of: [x.pet.parent.key, y.pet.parent.key, egg.childKey]))

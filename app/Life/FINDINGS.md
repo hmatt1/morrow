@@ -26,8 +26,7 @@ It has everything that is needed, and nothing in it differs from what Python rea
 
 Everything in `Seen` and `Request` is filled by `Lived`. What is still open, for whoever builds the app or decides the rules:
 
-1. **Four and a half minutes with a finger on an egg.** That is what `Influence_BodyHeatOnIncubation` comes to (0.06 a minute, from 0.56 to 0.8), in all ten countries. One can let go and come back, and it says so. Whether it is
-   too long for a first minute is for whoever decides the rules, and only takes that one number.
+1. **Four and a half minutes with a finger on an egg** was too long, and nobody knew what to do with one. Decided by the owner: twelve taps open it (`simulation/CHANGES.md`, 13).
 2. **Five actions have no words yet.** `Action_LookOut`, `Action_LieAbout`, `Action_KeepAway`, `Action_Nap` and `Action_GreetGuest` are drawn by now, and aren't in `words.json`.
 3. **Places have other names now.** Wind country's water is `PlaceKind_Tarn`, and no longer `PlaceKind_StreamBank`. Added beside the old one in `Place.swift`, `pages.json` and `words.json`. The places of the other nine countries have
    spots in the app, but no words on the pages yet.

@@ -8,6 +8,7 @@
 //                                                      4-9 after that: nobody comes on those days. 4+9: somebody only sees to it
 //
 // A moment: who it is as for the app's own `-as`, then, all of it if one likes
+//   :taps7        so many taps of a finger on an egg. egg:taps12+5 has hatched
 //   :touch,give   what one does after three seconds: a deed, a gift, or an action of the ontology that somebody does
 //   &7            with whom            #7#9   who else is there        @Den  @marsh   where
 //   ^Berries      what has come there, and what it does something with: known:Eat^Berries, known:ChaseOff^Butterfly

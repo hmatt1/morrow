@@ -46,6 +46,7 @@ code is what Python names as well: the systems, the components, and the kinds of
 | `984224a` on `main` and `simulation` | Entry 4: an egg in the grass, and another after a goodbye; the newborns of all lines | was the same, and has given way to `13fc4c8` |
 | `13fc4c8` on `game` | Entries 9 and 10: customs, tastes and the diary's marks; things moved by hand, and a blanket that comes off | **the same:** every life in `Tests/LivingTests/Golden`, and the seven golden lives of that commit that need no friend |
 | the same commit | Entry 5: an egg from a friend | **the same:** `egg-from-a-friend`, also as a golden life of that commit |
+| after `f306c62` on `game` | Entries 12 and 13: the blanket is fetched, who is who in the diary; an egg is opened by tapping it. Nothing of life itself had to change here, only the diary | **the same:** all 58 lives, recorded anew |
 | the same commit | Entries 6 to 8: visits, bonds between two homes | not yet: its golden lives `a-friend-comes` and `partners-elsewhere` ask for what isn't built here |
 
 To take a change over: read what changed in `simulation/`, and do the same in the file beside it in the table above. Then
@@ -57,11 +58,7 @@ To take a change over: read what changed in `simulation/`, and do the same in th
 
 If a life comes out otherwise, `golden.py steps` and `lived --steps` find the second, and `golden.py differ` finds the number.
 
-**The files here are those of `13fc4c8`,** and as long as neither the ontology nor the `simulation/` beside them is, they are written in a checkout of that commit. Nothing else is needed: the
-definitions are the export and nothing but that.
-
-`calm.json` is the ontology's direction of that name: which definitions there are not in a world where nobody falls ill and nobody dies. The script
-makes sure that it does nothing but leave something out.
+**The files here are those of the ontology and the `simulation/` beside them.** The definitions are the export and nothing but that.
 
 ## How "the same" is known
 
@@ -69,16 +66,16 @@ A recorded life is what a world began with (or a save to go on from), every inpu
 text has everybody with all they have, and each number with all its digits, letter for letter as Python writes it. So one print that is equal says
 that everything is.
 
-- **59 lives** are in `Golden/`: an egg that somebody finds and holds, one that nobody comes for, one that is turned away from a full home, and another one after a goodbye; each of the ten countries and
+- **58 lives** are in `Golden/`: an egg that somebody finds and holds, one that nobody comes for, one that is turned away from a full home, and another one after a goodbye; each of the ten countries and
   the cottage, one, two, three and eight pets, illness, hunger until death, storms, two weeks without
-  anybody, a whole life of 190 days, 25 of the ontology's stories from their saves on, three weeks in a calm world, one with a player who teaches it something, one in which it gets to know when
+  anybody, a whole life of 190 days, 25 of the ontology's stories from their saves on, one with a player who teaches it something, one in which it gets to know when
   somebody comes and then waits in vain, four with somebody who calls it and asks for what there is only in that country, and one in which a player asks for everything there is to ask for, three in which somebody moves things by hand as it comes, and one in which the egg of a friend comes.
 - Each is lived twice in the tests: in one go, and saved and opened again at up to nine seconds in between.
 - **The diaries** of fourteen of them are compared word for word, also across saves.
 - **The arithmetic** is compared with 2717 numbers of Python's, by their bits.
 
 In a debug build the tests leave out the eight longest lives, unless `ALL_LIVES` is set, and on Windows a release build finds no tests at all. `lived` in
-release lives all 59:
+release lives all 58:
 
     swift run -c release --package-path app/Life lived Sources/Definitions/Resources/rules.json Tests/LivingTests/Golden/*.json
 
@@ -123,29 +120,24 @@ Measured on this PC in processor time. A phone is some times slower, and nobody 
 **Not done yet,** and known from reading the code only:
 
 - **Broken saves.** The file has a check for all of it, so a cut or a changed byte is noticed there (`Save.Trouble.notWhole`). That it never crashes has not been tried at random, neither on the file nor on a world inside of it.
-- **A save from a newer version stays as it is.** `Saves.read` stops at it (`Save.Trouble.newer`), whether its head is newer or the `form` of the life in it, and the app says so. It doesn't go on from an older one: that life would lie on top of the newer one
-  as soon as the app is brought up to date. And `Saves.write` never deletes one.
+- **A save of another version** is put aside, newer or older, and a new game begins (`Save.version`, app/Core). Nothing has been released, so nobody carries anything over.
 - **Clocks.** Nobody asks before a long absence (FINDINGS.md, C4). So a clock that is three years ahead for a minute makes a creature three years older for good, and once it is right again life stands still for three years.
 - **Summer time** begins for it when the app is opened the next time, and not in its night. And `TimeZone.current` is asked once as a life is opened: whoever flies while the app is asleep keeps the old time until it is started anew.
 
 ## Saves
 
-`Household.saved` is one text: the world as Python writes it, diaries, looks of each age, wishes that wait, receipts, whether it is a calm world, and `form`. A
-newer form than this version knows is refused and not touched. An older one is filled in as section 14 says. What nobody knows here is kept whole in
-`Unfamiliar`, and goes back to its place as soon as a version knows it. Whoever changes how a save is written raises `Household.form` and adds an old one
-to the tests.
+`Household.saved` is one text: the world as Python writes it, diaries, looks of each age, wishes that wait, receipts, and `form`. Whoever changes how it is written raises `Household.form` and, in
+app/Core, `Save.version`: a save of another one isn't read but put aside. What nobody knows here is kept whole in `Unfamiliar`, as section 14 has it.
 
 ## In the app
 
-    Keeper(Lived(now: now, calm: false))      somebody new
+    Keeper(Lived(now: now))                   somebody new
     try Lived(saved: bytes)                   and again. Throws the game's own `Save.Trouble` if it can't be read
 
-- **It begins with an egg.** `Lived(now:calm:)` asks `Found` in a world's first second and nothing else. Life draws in which of the ten countries the egg lies and who is in it, and a second later whoever plays is there,
-  with the few things of `start.json`. `Seen.goesOn(in:parted:)` says which country to open. The egg is a day old and waits for hands: some four and a half minutes in them, in one go or several. How far it is one is told by
-  `State_Incubation`, which is no visible state: of an egg the household shows whatever its hatching waits for. Without that the egg would never have hatched, because the picture took it for ripe and waited for a knock.
+- **It begins with an egg.** `Lived(now:)` asks `Found` in a world's first second and nothing else. Life draws in which of the ten countries the egg lies and who is in it, and a second later whoever plays is there,
+  with the few things of `start.json`. `Seen.goesOn(in:parted:)` says which country to open. The egg is a day old and waits for somebody to tap it: `Act.tapEgg`, twelve times. `howWell` is how many twelfths that was, so that several taps within a second are one wish. How far it is open is told by
+  `State_Incubation`, which is no visible state: of an egg the household shows whatever its hatching waits for. Where its cracks are only the game knows (`Kept.cracks`).
 - **And after a goodbye there is another.** `Encounter.act(.part)` asks for it (`Request.finds`) if nobody is left. It may lie in another country, and the game goes there. Whoever still has somebody finds nothing.
-- **Older names.** `renamed.json` says which names in older saves have become others, such as `HomeKind_Wilds`. It is written by hand. A test opens a save of the first build that was on a phone (`Golden/36a1460.save`).
-  Whoever renames something that can be in a save adds it there.
 - **After a long absence** `Keeper.catchUp` lives it a day at a time. That comes to the very same, and others can ask something in between.
 - **Ahead:** a copy lives on for three days (`Keeper.ahead`). Lives are values: whoever goes on gets a household of its own.
 - **Things:** a request can name the kind (`thing`) or the very one (`which`). Without `which` life takes the one its pet loves most, one that lies where
@@ -172,7 +164,7 @@ to the tests.
 - **Calling and a country's own word.** `Action_Call` reaches the one it is for, and it comes, or turns its head. What a country `callsUp` is granted only where that is the country they live in:
   the player stands where the pet is, or else in the nearest place that has it, because there is no wind in a den. Another country's word comes back as `Failed`. `Lived.callsUp(in:)` says which it is,
   and a test holds the words of the app against it.
-- `Being.line` is the name of a founder's line, such as `Line_Umber`. Saves up to build 37 had it beside the world, and it is taken from there.
+- `Being.line` is the name of a founder's line, such as `Line_Umber`.
 - **An egg from a friend.** The app gives life one message, and everything else follows:
 
       let visitor = try Visitor(await keeper.introduces(pet)!)       who of ours meets the guest: `visitor.pet` is what `Hosting` asks for

@@ -154,7 +154,7 @@ class Player:
         self.next_day = (self.app.now + self.into_day) // DAY
         self.came: list[tuple[int, int]] = []  # when somebody came, and who
         if self.habit["visits"]:
-            self.hold_eggs(self.who[0])  # whoever has just found one doesn't go before it has hatched
+            self.open_eggs(self.who[0])  # whoever has just found one doesn't go before it has hatched
         # Everybody is there as a world begins. Nobody stays for long.
         for who in self.who:
             self.app.ask({"goes": who}, self.app.now + (5 * MINUTE if who == self.who[0] and self.habit["visits"] else 1))
@@ -213,23 +213,18 @@ class Player:
         (egg,) = self.app.pets()
         self.app.ask({"names": egg, "petName": names[(len(self.life.world.ids("Creature")) - 1) % len(names)]}, now + 1)
         self.come(self.who[0], now + 1)
-        self.hold_eggs(self.who[0])
+        self.open_eggs(self.who[0])
         self.app.ask({"goes": self.who[0]}, self.app.now + 1)
         self.life.advance(self.app.now + 2)
 
-    def hold_eggs(self, who: int) -> None:
-        """Holds each egg there is in both hands until it hatches, or for as long as there is time."""
-        does = habits()["start"]["warms"]
+    def open_eggs(self, who: int) -> None:
+        """Taps each egg there is until it hatches."""
+        does = habits()["start"]["opens"]
         for egg in [one for one in self.app.pets() if self.app.is_egg(one)]:
-            now = self.app.now + 1
-            ends = now + int(does["minutes"] * MINUTE)
-            self.app.ask({"action": does["act"], "participants": {"doer": who, "other": egg}}, now)
-            while self.app.is_egg(egg) and now < ends:
-                now = min(ends, now + 20)
-                self.life.advance(now + 1)
-            if self.app.is_egg(egg):
-                self.app.ask({"stops": who}, now + 1)
-                self.life.advance(now + 2)
+            for _ in range(does["times"]):
+                if self.app.is_egg(egg):
+                    self.app.ask({"action": does["act"], "participants": {"doer": who, "other": egg}}, self.app.now + 1)
+                    self.life.advance(self.app.now + 1 + does["everySeconds"])
 
     def go_on(self, until: int) -> None:
         if not self.life.advance(until):
@@ -243,7 +238,7 @@ class Player:
         came = self.app.now + 1
         self.come(who, came)
         if visit.get("helps", True):
-            self.hold_eggs(who)
+            self.open_eggs(who)
         for pet in [one for one in self.app.pets() if not self.app.is_egg(one)]:
             self.see_warnings(pet)
             if visit.get("helps", True):

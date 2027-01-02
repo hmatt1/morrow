@@ -51,16 +51,13 @@ What there was to give lies in the world, or is the third button. So the leaf, "
 ### The first minute
 | Text | Today | What one sees instead | New |
 | --- | --- | --- | --- |
-| `found`, `next` in beginnings.json | There is an egg in the long grass. / Nobody is with it. | It rocks by itself. If nobody has touched it for 15 s, the paper hand with the red cuff comes up from the lower edge, lies on it for 2 s, and goes | nothing |
-| `egg.held` | It is getting warm. / Keep your hand there. | Light in the egg, somebody in there, a heart in the hand | nothing |
-| `egg.turned` | Something has turned over in there. / It likes the warm side. | They turn over in there | nothing |
-| `egg.later` | It is asleep in there. / It won’t come out while it is cold. | The light goes out. After 10 s the paper hand once more | nothing |
-| `egg.knocks` | Somebody has knocked. / From the inside. | It jumps and knocks, its crack is wide | nothing |
-| `egg.back` | It has knocked back. / You understand each other. | It jumps higher, and the crack runs on | nothing |
-| `egg.cracks` | There is a crack. / It wasn’t you. | It breaks | nothing |
+| `found`, `next` in beginnings.json | There is an egg in the long grass. / Nobody is with it. | It wiggles every few seconds, and knocks from the inside. If nobody has touched it for 12 s, a paper hand comes up from the lower edge, taps twice, and goes | nothing |
+| `egg.cracked` | There is a crack. / It wasn’t you. | Every tap makes it jump, and a crack runs out from where the finger was | nothing |
+| `egg.looks` | | With the eighth tap a piece of its shell is off, and an eye looks out | nothing |
+| `egg.opens` | | With the twelfth it bursts | nothing |
 | `egg.out` | There is somebody. / It has never seen anything before. You are the first. | It looks at us | nothing |
 
-**The first question stays.** It can't be taken back, and no picture can say it. New: **Should your beasts be able to die?** / **Yes, as in life:** They die of old age, or of an illness if nobody helps. / **No:** Nobody falls ill, and nobody dies. / This can't be changed later. The four lines are upright, the two answers are buttons as wide as the screen.
+**Nobody is asked anything.** The first thing one sees is the egg. Beasts can die, as in life: of old age, or of an illness if nobody helps. That isn’t asked and can’t be chosen.
 
 ### Its name
 "What is it called?", "It can't say." and "It is listening." go. One large empty field with **Name** in it, and below it Later and Done. It listens visibly: its ears turn at each letter. Then its name stands in the sky and it hops. "{name} looked up. So that is its name." goes.
@@ -239,12 +236,9 @@ Tests that hold the old texts: `BeginningTests` (`found`, `next`), `GameTests` (
  "nav.elsewhere": ["Places"],
  "nav.settings": ["Settings"],
  "nav.up": ["Back"],
- "egg.held": ["", "It is getting warm. Keep your hand there."],
- "egg.turned": ["", "Somebody has turned over in there."],
- "egg.later": ["", "It is quiet. It hatches only while you hold it."],
- "egg.knocks": ["", "Somebody knocks inside the egg. Knock back."],
- "egg.back": ["", "It has knocked back. Knock once more."],
- "egg.cracks": ["", "The egg breaks open."],
+ "egg.cracked": ["", "It has a crack. Somebody knocks inside. Tap again."],
+ "egg.looks": ["", "A piece of the shell is gone. An eye looks out at you. Tap again."],
+ "egg.opens": ["", "The egg breaks open."],
  "egg.out": ["", "It has hatched, and looks at you."],
  "name.ask": ["Name", "What is it called?"],
  "name.empty": ["Name"],
@@ -314,10 +308,6 @@ Tests that hold the old texts: `BeginningTests` (`found`, `next`), `GameTests` (
  "settings.foot": ["Nothing leaves this phone, but for your beast when it visits a friend.", "Free, and anybody may read how it is made."],
  "settings.letters": ["Letters: Fraunces, Open Font License"],
  "settings.unsaved": ["This phone can’t save. Is it full?"],
- "start.ask": ["Before the egg", "Should your beasts be able to die?"],
- "start.whole": ["Yes, as in life", "They die of old age, or of an illness if nobody helps."],
- "start.calm": ["No", "Nobody falls ill, and nobody dies."],
- "start.stays": ["This can’t be changed later."],
  "widget.ease": ["{name}"],
  "widget.egg": ["Somebody is in there"],
  "widget.old": ["{name} is very old"],
@@ -456,8 +446,7 @@ Tests that hold the old texts: `BeginningTests` (`found`, `next`), `GameTests` (
   "praise": "Praise",
   "give": "Give",
   "back": "Back",
-  "hold": "Hold",
-  "knock": "Knock",
+  "knock": "Tap",
   "nameIt": "Name it",
   "days": "Its days",
   "leave": "Goodbye",
@@ -485,8 +474,7 @@ Tests that hold the old texts: `BeginningTests` (`found`, `next`), `GameTests` (
   "praise": "Praise it",
   "give": "See what there is to give",
   "back": "Back",
-  "hold": "Hold the egg, and keep your hand there",
-  "knock": "Knock back",
+  "knock": "Tap the egg",
   "nameIt": "Give it a name",
   "days": "See its days",
   "leave": "Say goodbye",

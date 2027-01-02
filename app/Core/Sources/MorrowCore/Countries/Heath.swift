@@ -57,7 +57,7 @@ struct Heath: Scenery {
     mutating func step(_ a: Around) {
         let dt = a.dt, fear = smooth(0.25, 0.7, a.fear); mine = max(0, mine - dt); func far(_ x: Double, _ z: Double) -> Double { (x * x + z * z).squareRoot() }
         for i in waves.indices { waves[i].z += dt * 3.2; waves[i].w *= exp(-dt * 0.24) }
-        calm = SIMD4(a.at.x, a.at.z, max(1.1, a.size * 1.25), max(fear, 0.85 * (a.cradle?.held ?? 0))) // and it keeps watch over an egg in somebody's hand
+        calm = SIMD4(a.at.x, a.at.z, max(1.1, a.size * 1.25), max(fear, 0.85 * (a.cradle?.held ?? 0))) // and it keeps watch over an egg that somebody taps
         if let d = due { due = d.left < dt ? nil : (d.to, d.left - dt); if due == nil { hot = d.to } }
         for (i, s) in Self.stones.enumerated() {
             warm[i] += ((i == hot ? 1 : 0) - warm[i]) * (1 - exp(-dt * (i == hot ? 1.6 : 0.5)))
