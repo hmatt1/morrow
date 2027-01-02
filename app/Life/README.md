@@ -50,7 +50,7 @@ code is what Python names as well: the systems, the components, and the kinds of
 | the same commit | Entry 5: an egg from a friend | **the same:** `egg-from-a-friend`, also as a golden life of that commit |
 | after `f306c62` on `game` | Entries 12 to 14: the blanket is fetched, who is who in the diary; an egg is opened by tapping it; a friend's egg has lain somewhere, too. But for the last one, nothing of life itself had to change here, only the diary | **the same:** all 58 lives, recorded anew |
 | `a7e7c46` on `main` | Entries 6, 7, 8 and 11: visits, how they are played, bonds between two homes, somebody taken for dead who comes | written after Python line by line, with `a-friend-comes` and `partners-elsewhere` to hold it to. **Not lived yet:** whoever does that first says here how it came out |
-| after `e29b5c7` on `game` | Entries 15 to 19: a call carries and is answered from anywhere, one goes along, also to another country; what was only watched is kept no longer than it can teach something. Entries 16 and 19 are data. The diary's `{spot}` and the marks that go by it are not here yet | **the same:** all 58 lives, recorded anew, and the eight golden lives that need no visit |
+| after `e29b5c7` on `game` | Entries 15 to 19: a call carries and is answered from anywhere, one goes along, also to another country; what was only watched is kept no longer than it can teach something. Entries 16 and 19 are data | **the same:** all 58 lives, recorded anew, and the eight golden lives that need no visit. The diary's `{spot}` and the marks that go by it came after that, with the life `tapped` to hold them to. **Not lived yet** |
 
 To take a change over: read what changed in `simulation/`, and do the same in the file beside it in the table above. Then
 
@@ -69,16 +69,16 @@ A recorded life is what a world began with (or a save to go on from), every inpu
 text has everybody with all they have, and each number with all its digits, letter for letter as Python writes it. So one print that is equal says
 that everything is.
 
-- **60 lives** are in `Golden/`: an egg that somebody finds and holds, one that nobody comes for, one that is turned away from a full home, and another one after a goodbye; each of the ten countries and
+- **61 lives** are in `Golden/`: an egg that somebody finds and holds, one that nobody comes for, one that is turned away from a full home, and another one after a goodbye; each of the ten countries and
   the cottage, one, two, three and eight pets, illness, hunger until death, storms, two weeks without
   anybody, a whole life of 190 days, 25 of the ontology's stories from their saves on, one with a player who teaches it something, one in which it gets to know when
-  somebody comes and then waits in vain, four with somebody who calls it and asks for what there is only in that country, and one in which a player asks for everything there is to ask for, three in which somebody moves things by hand as it comes, one in which the egg of a friend comes, and two with visits: a friend comes to play, and partners live in two homes.
+  somebody comes and then waits in vain, four with somebody who calls it and asks for what there is only in that country, and one in which a player asks for everything there is to ask for, one that is tapped on two spots for nine days, three in which somebody moves things by hand as it comes, one in which the egg of a friend comes, and two with visits: a friend comes to play, and partners live in two homes.
 - Each is lived twice in the tests: in one go, and saved and opened again at up to nine seconds in between.
-- **The diaries** of fifteen of them are compared word for word, also across saves.
+- **The diaries** of sixteen of them are compared word for word, also across saves.
 - **The arithmetic** is compared with 2717 numbers of Python's, by their bits.
 
 In a debug build the tests leave out the eight longest lives, unless `ALL_LIVES` is set, and on Windows a release build finds no tests at all. `lived` in
-release lives all 60:
+release lives all 61:
 
     swift run -c release --package-path app/Life lived Sources/Definitions/Resources/rules.json Tests/LivingTests/Golden/*.json
 
