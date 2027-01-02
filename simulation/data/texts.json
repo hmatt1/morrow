@@ -703,6 +703,7 @@
     "Action_Praise": "a kind word",
     "Action_RaiseHand": "a raised hand"
   },
+  "both": ["Action_Romp", "Action_ChaseTogether", "Action_Race", "Action_PromiseEachOther"],
   "marks": {
     "morning": {
       "after": ["Action_Sleep"],

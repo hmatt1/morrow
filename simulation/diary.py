@@ -238,6 +238,8 @@ class Diary:
             return "nobody"
         if self.life.world.classes[eid] == "Caretaker":
             return you if eid == self.life.world.ids("Caretaker")[0] else "somebody else"
+        if self.life.world.classes[eid] == "Outsider":  # a guest is called what it was when it was last here
+            return ((self.t["LastSeen"][eid] or {}).get("lastSeen") or {}).get("nameShown") or "another"
         return self.t["PetName"].get(eid) or ("somebody" if eid == self.pet else "another")
 
     def called(self, kind: str | None) -> str:
@@ -262,8 +264,14 @@ class Diary:
         if what["happening"]:
             return self.one_of(self.says["happened"].get(what["event"], [event["summary"]]), **self.place_names(what["place"]))
         people = self.life.world.ids("Caretaker")
-        whom = other if doer == self.pet else doer
+        # Whoever does something is told of as the one who does it, and whoever says no as the one who says it. What two do together is told
+        # from its own side.
+        me = doer if doer not in people and event["@name"] not in self.says["both"] else self.pet
+        if what["outcome"] == "Declined" and other is not None:
+            me = other
+        whom = other if doer == me else doer
         names = {
+            "pet": self.name_of(me),
             "other": self.name_of(whom),
             "has": "have" if whom == people[0] else "has",
             "is": "are" if whom == people[0] else "is",
@@ -284,8 +292,10 @@ class Diary:
         options = self.says[sort].get(what["event"]) or self.says[sort].get("any") or [event["summary"]]
         if sort == "did" and not what["new"]:
             options = [*options, *self.says["did before"].get(what["event"], ())]
+        if me != self.pet:  # a line without a name would be read as being about its own
+            options = [text for text in options if "{pet}" in text] or options
         text = self.one_of(options, **names)
-        if sort == "did" and (reaction := self.reaction(what, names)):
+        if sort == "did" and me == self.pet and (reaction := self.reaction(what, names)):
             text = f"{text} {reaction}"
         return text
 

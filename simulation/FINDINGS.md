@@ -85,18 +85,19 @@ With 24 seeds each. `inSomeWorld` only asks for some life, so a number below all
 
 | Story | What came of it |
 | --- | --- |
-| apple (48 lives), birthday, door, last-apple, left-alone, midwinter, second-pair, stove, time-away, touch, two-eggs, well-fed, eyed-ears, race | all as told |
-| blanket (100 lives) | It is soothed by its own blanket more than by one just like it in 100, would rather bring that one in 99, and did so within the hour in 56 (59 of 200 before). Never wrapped up: 0 of 100, for all three |
+| apple (48 lives), birthday, door, last-apple, left-alone, midwinter, second-pair, stove, time-away, touch, two-eggs, well-fed, eyed-ears | all as told |
+| blanket (16 lives, entry 11) | It is soothed by its own blanket more than by one just like it in 16, would rather bring that one in 16, and did so within the hour in 13 |
 | watching | It goes to the box it saw used rather than to another in 24 of 24 (3 of 24 before) |
 | raised-hand | 21 of 24 (never before) |
 | old-tricks | 3 of 24 |
-| siblings | 2 of 24 (never before). What must never be never was |
-| wing | not in 24. It needs four generations that all go the same way, and may only be rare. What must never be never was |
+| siblings (16 lives, entry 11) | 14 of 16, since each of the two has a country of its own. What must never be never was |
+| wing (12 lives, entry 11) | 11 of 12, since somebody feeds it. Before it was hungry, and its parts stayed too short. What must never be never was |
+| race (30 lives) | Moss wins 5 |
 | friend, stranger | not lived: meeting isn't built |
 | grandchild, long-life, lost-connection, one-sided, promise, race-with-a-friend, restored-phone, shared-ball, twins | not lived: they are told in several worlds |
 | faces, first-winter, no-ears, rain, same-fear | not lived: what they leave untold of a body isn't filled in |
 
-Two claims that should always hold nearly always do: in "blanket" it wants its blanket more after the medicine than before in 97 of 100, and in "watching" Pip is more upset after the stranger than
+One claim that should always hold nearly always does: in "watching" Pip is more upset after the stranger than
 before in 23 of 24.
 
 What changed in them, because they took for granted what wasn't so: in "raised-hand" and "old-tricks" somebody feeds them, and is glad at once and not half a minute later. In "door" both are asleep, so nobody walks out before the door is

@@ -123,7 +123,7 @@ jobs:
           set -o pipefail
           APP="build/Build/Products/Release-iphonesimulator/$PRODUCT_NAME.app"
           /usr/libexec/PlistBuddy -c "Print :CFBundleDisplayName" -c "Print :MinimumOSVersion" -c "Print :DTSDKName" "$APP/Info.plist"
-          ls "$APP" "$APP"/PlugIns/*; test -f "$APP/PlugIns/BeastsWidget.appex/BeastsLine.ttf"; test -f "$APP/default.metallib"; test -f "$APP/PrivacyInfo.xcprivacy"; test -f "$APP/Assets.car"
+          ls "$APP" "$APP"/PlugIns/*; test -f "$APP/PlugIns/BeastsWidget.appex/BeastsName.ttf"; test -f "$APP/default.metallib"; test -f "$APP/PrivacyInfo.xcprivacy"; test -f "$APP/Assets.car"
           PHONE=$(xcrun simctl list devices available | grep -E '^ +iPhone [0-9]+ ' | tail -1 | grep -oE '[0-9A-F-]{36}')
           xcrun simctl boot "$PHONE"; xcrun simctl bootstatus "$PHONE" -b > /dev/null
           xcrun simctl install "$PHONE" "$APP"

@@ -5,17 +5,19 @@ How far diaries can be told apart is for `morrow apart`.
 
 from __future__ import annotations
 
+import json
 from typing import Any
 
 import pytest
 
+from simulation import golden
 from simulation.choosing import Mind
 from simulation.diary import Diary
 from simulation.growing import founders_genome
 from simulation.numbers import DAY, HOUR, drawn
 from simulation.players import App, Player, habits
 from simulation.rules import day_of
-from simulation.stepper import rules_of
+from simulation.stepper import Life, rules_of
 from simulation.stories import handle_for
 from simulation.watching import own_marks, something_new, told_apart, weighed, words_of
 
@@ -171,6 +173,33 @@ def test_a_diary_tells_what_has_become_a_custom_and_only_that() -> None:
             assert action in does and any((e, action) in levels for e in events), f"{name}: it never did {action} then"
     lines = [line for _, day in diary.days for line in day]
     assert not any("{" in line for line in lines)
+
+
+def test_a_diary_says_who_it_was() -> None:
+    """A guest has its name, and what somebody else did is never said of whoever the diary is of."""
+    began = json.loads((golden.FOLDER / "a-friend-comes.json").read_text(encoding="utf-8"))
+    life = Life.go_on(began["begins"], rules_of())
+    for one in began["inputs"]:
+        life.ask(one["payload"], one["second"], one["sequence"], one["inputId"])
+    pip, linnet = life.world.ids("Creature")
+    diaries = {pet: Diary(life, pet) for pet in (pip, linnet)}
+    life.advance((life.now or 0) + HOUR)
+    (bramble,) = [who for who in life.world.ids("Outsider") if (life.world.t["LastSeen"][who]["lastSeen"] or {}).get("nameShown")]
+    diary, mine = (
+        diaries[pip],
+        {"felt": {}, "before": {}, "after": {}, "thing": None, "place": None, "new": True, "happening": False, "serial": 0},
+    )
+
+    def told(event: str, doer: int, other: int, outcome: str = "Completed") -> str:
+        return diary.tell({**mine, "event": event, "participants": {"doer": doer, "other": other}, "outcome": outcome})
+
+    assert diary.name_of(bramble) == "Bramble"
+    for _ in range(6):
+        lines = told("Action_SnuggleUp", bramble, pip), told("Action_SnuggleUp", pip, linnet), told("Action_Romp", bramble, pip)
+        assert lines[0].index("Bramble") < (lines[0] + "Pip").index("Pip")
+        assert lines[1].index("Pip") < (lines[1] + "Linnet").index("Linnet")
+        assert lines[2].startswith("Pip and Bramble")
+        assert "Bramble" in told("Action_Romp", pip, bramble, "Declined") and "Pip" in told("Action_Romp", bramble, pip, "Declined")
 
 
 def test_the_blind_reader_goes_by_words_alone() -> None:

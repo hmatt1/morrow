@@ -63,7 +63,7 @@
             "involving": { "other": "life:Owner", "thing": "life:FirstBlanket" }
           },
           "less": {
-            "inclinationTo": "life:Action_BringForComfort", "mindOf": "life:Pip", "atSecond": 3024060,
+            "inclinationTo": "life:Action_BringForComfort", "mindOf": "life:Pip", "atSecond": 3024030,
             "involving": { "other": "life:Owner", "thing": "life:FirstBlanket" }
           }
         },

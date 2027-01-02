@@ -3,6 +3,22 @@
 Newest first. Each entry says what changes in the rules (`docs/SIMULATION.md` is the specification, and has all of it), in the data (read from the
 ontology, so nothing to do but read it) and in the code. Where nothing is said of code, none changed. The golden lives are for the newest entry.
 
+## 12. The blanket is fetched, and who it was (January 1)
+
+Needs 10, for the blanket that stays on. **No rule has changed,** so there is nothing to do in `app/Life` but read the data anew. The golden lives are the same to the last bit, and only their `rulebook` is another: in none of them does it matter.
+
+**Data**
+
+- Medicine leaves a taste for five minutes (`Signal_BitterTaste`, 0.3, afterwards). `Action_BringForComfort` has two more pulls: by that taste, and by thunder, each by how much this blanket has calmed it. In 30 days it is brought in 9 of 12 lives with a cuddler, in 9 of 12 with somebody gentle, and in none of 12 with somebody who never wraps it.
+- Three stories took for granted what isn't so any more. In "siblings" each has a country of its own, as everybody walks where they like, and they are fed two minutes apart, because of two things asked of one person in the same second only the last is done. In "wing" the
+  great-grandchild is fed. In "blanket" the "before" is half a minute earlier, before the medicine is in its mouth.
+
+**The diary** (only for whoever tells it)
+
+- A guest has the name that it was last seen with (`LastSeen`, `nameShown`). Without one it is "another", as before.
+- What another creature does is told of that one. So far whatever somebody did with a pet was told as if the pet had done it: a guest tumbled, and the diary said that Pip had. What two do together (`both` in `texts.json`) is still told from its own side. Who says no is the
+  Other. When it is about another, a text without `{pet}` isn't taken if there is one that has it, and how it felt isn't added.
+
 ## 11. Nobody has two partners (January 1)
 
 Section 9, Partners in two homes, has one more sentence. Section 12 has **When it is played** and **Together on a visit** now, which is what 7 and 8 have built already.
