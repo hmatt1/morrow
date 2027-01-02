@@ -115,7 +115,7 @@ TOLD = {
 LONGEST = 6 * DAY  # of a story. What comes later is there in the lives that are played
 BY_HAND = tuple(f"by-hand-{seed}" for seed in (1, 2, 3))
 SPECIAL = ("everything-asked", "no-room", *BY_HAND)
-AT_ONCE = int(os.environ.get("AT_ONCE", "0")) or None  # how many lives are lived side by side: as many as there are processors
+AT_ONCE = 4
 DIARIES = (
     "gentle",
     "two-in-winter",

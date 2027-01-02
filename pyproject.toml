@@ -26,7 +26,7 @@ packages = ["tools/morrow_ontology", "simulation"]
 
 [tool.pytest.ini_options]
 testpaths = ["tools/tests", "simulation/tests"]
-addopts = "-n auto --maxprocesses=6"
+addopts = "-n auto --maxprocesses=4"
 # rdflib's own JSON-LD parser, not our code
 filterwarnings = ["ignore:ConjunctiveGraph is deprecated"]
 

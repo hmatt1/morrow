@@ -165,7 +165,7 @@ def one_life(job: dict[str, Any]) -> dict[str, Any]:
 def lived(jobs: list[dict[str, Any]], threads: int, does: Callable[[dict[str, Any]], Any] = one_life) -> Iterable[Any]:
     """Each in a process of its own, one for each thread there is. What comes of one never depends on the others."""
     rules_of()  # so that the book is made ready once and not by all of them
-    with ProcessPoolExecutor(threads or min(6, max(1, (os.cpu_count() or 2) - 2))) as pool:
+    with ProcessPoolExecutor(threads or min(4, max(1, (os.cpu_count() or 2) - 2))) as pool:
         yield from pool.map(does, jobs, chunksize=1)
 
 
