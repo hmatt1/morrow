@@ -146,7 +146,7 @@ public struct Home: Codable, Sendable, Equatable {
         let visit = Visit(meet, serial: (visits.last?.serial ?? 0) + 1, at: now)
         visits.append(visit)
         lineages.learn(meet.introduces.lineages)
-        bonds.comes(visit.guest, on: visit.serial)
+        bonds.comes(visit.guest, on: visit.serial, at: now, dead: Set(dead), atOnce: book.newest.partnersAtOnce)
         var answers = pairings.filter { $0.besides(worldKey).worldKey == meet.theirWorldKey }.map(ourYes)
         if visit.theirWorldKey != worldKey { answers += bonds.says(to: visit.theirWorldKey, on: visit.visitKey, dead: Set(dead)).map(Said.bond) }
         let waited = early.filter { $0.visitKey == meet.visitKey }

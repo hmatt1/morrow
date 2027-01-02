@@ -44,6 +44,13 @@ Section 8 has it under "By hand", "In somebody's hand" and "Worn". Sixteen pets 
 
 **For the app.** Nothing new to ask: picking up is `MoveThing` to `heldBy` the player, and throwing or laying down is `MoveThing` to `inPlace`. Ask for the second as the thing lands, because that is when it is noticed.
 
+## 10. Nobody has two partners (January 1)
+
+Section 9, Partners in two homes, has one more sentence. Section 12 has **When it is played** and **Together on a visit** now, which is what 7 and 8 have built already.
+
+- **Receiving, `Meet`:** as `Passing` of the guest is taken back, and only if there was one: for every living Creature here, by id, whose bond with the guest lasts (`bondTurns` is odd) and who has `partnersAtOnce` other partners who live as far as is known, that bond comes to the next number now. Right after `Passing`, and before `Portraits`. (`visiting.comes_back_to`)
+- **Golden lives.** `partners-elsewhere` is new: the two now also part and promise themselves again on their first visit, and the last visit has a romp. Pip has found Linnet by the time Bramble comes alive, and stays with Linnet.
+
 ## 9. Lives worth watching (January 1, joined with the visits)
 
 Sections 7 (Founders) and 10 (Customs) say all of it.

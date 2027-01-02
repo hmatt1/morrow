@@ -598,6 +598,22 @@ def test_a_death_elsewhere_sets_it_free_and_whoever_comes_after_that_lives() -> 
     assert are_partners(phone), "and so is one of the visit on which it came"
 
 
+def test_who_has_found_somebody_else_by_then_keeps_that_one() -> None:
+    for finds in (True, False):
+        phone = Phone(pets=2)
+        promise(phone)
+        phone.ask(meet("sister", key="birch/1/9", lineages=[{"key": "birch/1/9", "foundedIn": "birch"}]))
+        phone.ask(told(turns=1, visit="sister", hasDied=True))
+        other, now = phone.others[0], phone.life.now
+        for one, two in ((phone.pet, other), (other, phone.pet)) if finds else ():
+            both = {"withWhom": two, "localDay": "2026-04-01", **dict.fromkeys(("metSecond", "togetherSecond", "apartSecond"), now)}
+            phone.t["Relations"][one] = {**phone.t["Relations"][one], two: {**both, "bondTurns": 1, "bonds": [{"startSecond": now}]}}
+        phone.ask(meet("alive"))
+        assert are_partners(phone) != finds and between(phone)["bondTurns"] == (2 if finds else 1)
+        assert between(phone)["bonds"][0].get("endedSecond") == (phone.life.now if finds else None)
+        assert not finds or look_of(phone).bond_of(phone.pet, other) and look_of(phone).bond_of(other, phone.pet)
+
+
 def test_it_ends_by_time_once_they_have_had_nothing_of_each_other_for_so_long() -> None:
     """After exactly `bondsKeptDays`, and not before (L4)."""
     phone = Phone()

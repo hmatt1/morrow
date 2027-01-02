@@ -956,6 +956,8 @@ What is saved is when: the creature's opinion of them is in its impressions.
     own pet has by now stays, and the one it was told of has ended: it writes the next number and says so at once. That is higher, so the
     other home comes to the same.
   - Somebody of whom `Passing` was told and who comes on a visit after all lives in that copy of their world. Then it is taken back.
+    If its partner here has found somebody else by then, that bond stays and the old one has ended, as with Two at once: this home writes the
+    next number in that second, and says so among all it says at that Meet.
   - `test_partners.py` plays this with homes that lose, repeat, delay and forget, whose pets part, find others and die.
 
 Beliefs, tastes, attachments and relationships are all impressions. A trait such as trustfulness is a general lean, not a
@@ -1087,6 +1089,18 @@ run of our own app the visit is with (`ourRun`). A Meet for another run does not
 - What is played is `Visits.playing`. It names its visit and event, so a world that was saved in the middle knows what to go on with. A world
   plays one at a time, whichever visit it is of. Surrounding gives our pet what the action emits to its role, by our rules. Resolving ends it
   with the outcome that was agreed, and Learning credits the guest as its partner.
+- **When it is played.** An event is told once it is over on both phones, and each world lives through it then. At a boundary, after Receiving, and as long as nothing is `playing`,
+  Resolving takes the next: of the visits by their `serial`, the first whose event number `eventsPlayed` + 1 is here, with what it was done with. It is an activity from now for
+  `lastedSeconds`. One that was Declined or Failed, or lasted 0 seconds, is an ended `Occurrence` at once, and the next is looked at in the same boundary. Nothing is asked again that both
+  phones have asked: no `onlyWhen`, no `declinedWhen`, no chance, and no duration is drawn.
+  - **What our pet is doing ends as it begins,** Interrupted as if an action with `occupiesOther` began. While something is `playing` Deciding writes no intent for it.
+  - **Our pet has died:** the event counts as played, and is an `Occurrence` that was Interrupted, without a `startSecond`. If it dies in the middle, it ends right there. An emergency goes on beside it.
+  - **Nobody else has a part in it.** Our pet gets what the action emits to its role, and our own thing what it emits to Thing. What goes to Bystanders or a Place is given to nobody, and
+    whoever else lives here notices nothing of it.
+  - **The guest is nowhere.** Where the place of a participant is asked for, it is that of our pet.
+- **Together on a visit** is together as at home, and is written by Learning in the same way. A bond that an event comes to (`bondTurns`) is written as the event is over, and never as it
+  begins. It ends by time once `bondsKeptDays` have gone by, at the first step whose end is that second or later, in every world by the same rule,
+  and never once one of the two is known to have died.
 - **Sharing a toy.** `ThingBrought` tells of something that either of the two shares: a `VisitThing`, the same on both phones, with its number in
   this visit, its kind, whose it is and how it looks. Beside that the owner's phone says which thing of its own it is. An event names it by
   that number (`withThing`). Nothing changes hands, and neither phone ever hears an id of the other's:
