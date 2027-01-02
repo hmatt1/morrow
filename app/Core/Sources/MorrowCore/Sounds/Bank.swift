@@ -1,4 +1,5 @@
 // All sounds as samples, read once and beside every other thread, for the rate at which the loudspeaker wants them. Nobody changes anything in there afterwards, so the loudspeaker's thread only reads.
+import Dispatch
 import Foundation
 
 public final class Bank: @unchecked Sendable {
@@ -10,8 +11,12 @@ public final class Bank: @unchecked Sendable {
 
     /// Nil if a file is missing or broken: then there is nothing to hear, and the game goes on.
     public init?(rate: Double) {
-        guard rate >= 4000 else { return nil }; self.rate = rate; var all: [Int16] = [], at: [Int] = [], long: [Int] = [], ribs: [[Int16]] = []; all.reserveCapacity(Int(rate * 60)); func add(_ l: [Int16]) { let q = Self.at(rate, l); at.append(all.count); long.append(q.count); all += q }
-        for t in Tone.allCases { for f in t.files { guard let u = Bundle.module.url(forResource: f, withExtension: "flac"), let d = try? Data(contentsOf: u), let q = Flac.read(d), q.rate == 48000 else { return nil }; add(q.samples); if t == .rib { ribs.append(q.samples) } } }
+        guard rate >= 4000 else { return nil }; self.rate = rate; var all: [Int16] = [], at: [Int] = [], long: [Int] = [], ribs: [[Int16]] = []; all.reserveCapacity(Int(rate * 170)); func add(_ l: [Int16]) { let q = Self.at(rate, l); at.append(all.count); long.append(q.count); all += q }
+        // Each file by itself, on as many threads as there are.
+        let files = Tone.allCases.flatMap { t in t.files.map { (t, $0) } }, read = UnsafeMutablePointer<(own: [Int16], all: [Int16])?>.allocate(capacity: files.count); read.initialize(repeating: nil, count: files.count); defer { read.deinitialize(count: files.count); read.deallocate() }
+        nonisolated(unsafe) let to = read
+        DispatchQueue.concurrentPerform(iterations: files.count) { i in if let u = Bundle.module.url(forResource: files[i].1, withExtension: "flac"), let d = try? Data(contentsOf: u), let q = Flac.read(d), q.rate == 48000 { to[i] = (q.samples, Self.at(rate, q.samples)) } }
+        for (i, f) in files.enumerated() { guard let q = read[i] else { return nil }; at.append(all.count); long.append(q.all.count); all += q.all; if f.0 == .rib { ribs.append(q.own) } }
         for i in 0..<Tone.ribs { let s = Self.ring(i, like: ribs); for r in ribs { add(Self.struck(s, r)) } }
         samples = .allocate(capacity: all.count); samples.initialize(from: all, count: all.count); self.at = at; self.long = long; bytes = all.count * 2
     }

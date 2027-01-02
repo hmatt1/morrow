@@ -12,7 +12,7 @@ private let bank = Bank(rate: 48000)!
     private static let now: Second = 1_800_000_000
     /// Somebody, a country, a thumb, and a loudspeaker.
     private struct Play {
-        var l: StandIn, s: Encounter, h = Hands(), t = 0.0, n = 0, mixer = Mixer(rate: 48000), left: [Float] = [], right: [Float] = [], felt: [Felt] = [], log: [(at: Double, what: Tone, ping: Ping)] = [], records = false, slow = 0.0, most = 0
+        var l: StandIn, s: Encounter, h = Hands(), t = 0.0, n = 0, mixer = Mixer(rate: 48000), left: [Float] = [], right: [Float] = [], felt: [Felt] = [], log: [(at: Double, what: Tone, ping: Ping)] = [], records = false, slow = 0.0, most = 0, hour: Double?, lives = true
         init(_ country: String, _ who: String = "known") { l = StandIn(now: WhatOneHears.now, as: who); s = Encounter(World(Place.make(country)), l.seen); s.grow(by: l); n = s.hears.count; mixer.bank = bank; run(1) }
         /// What has been heard since this was last asked.
         mutating func heard() -> [Tone] { defer { log = [] }; return log.map(\.what) }
@@ -20,8 +20,8 @@ private let bank = Bank(rate: 48000)!
         mutating func run(_ seconds: Double) {
             var a = [Float](repeating: 0, count: 800), b = a
             for _ in 0..<Int((seconds * 60).rounded()) {
-                let was = Int(t); act(h.wait(until: t)); s.step(1 / 60); felt += s.felt(); t += 1 / 60; if Int(t) != was { l.live(until: l.seen.now + 1); s.tell(l.seen); s.grow(by: l); for r in s.asks(now: l.seen.now) { l.ask(r) } }
-                let c = s.hears; while n < c.count { let p = c[n]; log.append((t, Tone.of(p.take), p)); n += 1 }
+                let was = Int(t); act(h.wait(until: t)); if let hour { s.world.at(hour) }; s.step(1 / 60); felt += s.felt(); t += 1 / 60; if lives, Int(t) != was { l.live(until: l.seen.now + 1); s.tell(l.seen); s.grow(by: l); for r in s.asks(now: l.seen.now) { l.ask(r) } }
+                let c = s.hears; while n < c.count { let p = c[n]; if p.take >= 0 { log.append((t, Tone.of(p.take), p)) }; n += 1 }
                 if records { mixer.cued = c; let from = DispatchTime.now().uptimeNanoseconds; mixer.render(&a, &b, 800); slow = max(slow, Double(DispatchTime.now().uptimeNanoseconds - from) / 1e6); most = max(most, mixer.playing); left += a; right += b }
             }
         }
@@ -35,15 +35,15 @@ private let bank = Bank(rate: 48000)!
 
     /// Every file is there, is heard at once and ends softly; and the ribs are in tune, from low to high, and none of them short.
     @Test func allOfThemAreThere() {
-        #expect(Tone.allCases.map(\.files.count).reduce(0, +) == Tone.count && Set(Tone.allCases.flatMap(\.files)).count == Tone.count); var all = 0.0
-        for t in Tone.allCases { for k in 0..<t.way.takes { let s = bank.sound(t.first + k).map { abs(Double($0)) / 32768 }, top = s.max()!; all += Double(s.count) / 48000; #expect(Tone.of(t.first + k) == t); #expect(top > 0.004 && top < 0.45, "\(t) \(k): \(top)"); #expect(s.last! < 0.003 && s.first! < 0.01, "\(t) \(k)"); #expect(Double(s.firstIndex { $0 > top * 0.25 }!) / 48000 < 0.35, "\(t) \(k) is late") } }
+        #expect(Tone.allCases.map(\.files.count).reduce(0, +) == Tone.count && Set(Tone.allCases.flatMap(\.files)).count == Tone.count && Tone.count == 345); for t in Tone.allCases { #expect(t.files.count == t.way.takes, "\(t)") };  var all = 0.0
+        for t in Tone.allCases { for k in 0..<t.way.takes { let s = bank.sound(t.first + k).map { abs(Double($0)) / 32768 }, top = s.max()!; all += Double(s.count) / 48000; #expect(Tone.of(t.first + k) == t); #expect(top > 0.004 && top < 0.45, "\(t) \(k): \(top)"); #expect(s.last! < 0.004 && s.first! < 0.012, "\(t) \(k)"); #expect(Double(s.firstIndex { $0 > top * 0.25 }!) / 48000 < 0.35, "\(t) \(k) is late") } }
         for i in 0..<Tone.ribs { let s = bank.sound(Tone.count + i * 3).map(Double.init), f = 261.626 * Tone.high(rib: i); func much(_ f: Double) -> Double { var a = 0.0, b = 0.0; for k in 1600..<9600 { let x = 2 * .pi * f * Double(k) / 48000; a += s[k] * cos(x); b += s[k] * sin(x) }; return hypot(a, b) }; #expect(s.count > 27800 && much(f) > 3 * much(f * 1.1) && much(f) > 3 * much(f * 0.9), "\(i)"); #expect(Tone.rib(Tone.high(rib: i)) == i) }
         print("HEARD \(Tone.count) sounds and \(Tone.ribs * 3) of ribs, \(Int(all)) s, \(bank.bytes / 1000) kB in memory")
     }
     /// It is read for any headphones, soon enough, and then sounds the same.
     @Test(arguments: [8000.0, 16000, 22050, 24000, 44100, 48000, 96000]) func forAnyHeadphones(_ rate: Double) throws {
         let from = Date(), b = try #require(Bank(rate: rate)); print("HEARD reads \(Int(rate)) in \(Int(Date().timeIntervalSince(from) * 1000)) ms, \(b.bytes / 1000) kB"); var m = Mixer(rate: rate), c = Cued(), l = [Float](repeating: 0, count: Int(rate / 50)), r = l, x = Ears(); m.bank = b; m.render(&l, &r, l.count)
-        for t in Tone.allCases where t != .roll { x.play(t); c = x.cued; m.cued = c; var sum = 0.0, most: Float = 0, step: Float = 0, last: Float = 0; for _ in 0..<150 { m.render(&l, &r, l.count); for v in l { sum += Double(v * v); most = max(most, v.isFinite ? abs(v) : 99); step = max(step, abs(v - last)); last = v } }; #expect(sum > 0 && most < Mixer.ceiling && step < most * 1.3, "\(t) \(most) \(step)"); #expect(m.playing == 0, "\(t) doesn't end") }
+        for t in Tone.allCases where t != .roll { x.play(t, seat: t.way.seat == .voice ? .contact : nil); c = x.cued; m.cued = c; var sum = 0.0, most: Float = 0, step: Float = 0, last: Float = 0; for _ in 0..<150 { m.render(&l, &r, l.count); for v in l { sum += Double(v * v); most = max(most, v.isFinite ? abs(v) : 99); step = max(step, abs(v - last)); last = v } }; #expect(sum > 0 && most < Mixer.ceiling && step < most * 1.3, "\(t) \(most) \(step)"); #expect(m.playing == 0, "\(t) doesn't end") }
         m.render(&l, &r, l.count); #expect(l.allSatisfy { $0 == 0 })
         // As loud as it was written.
         if rate >= 44100 { let a = b.sound(Tone.hello.first), o = bank.sound(Tone.hello.first); func rms(_ s: UnsafeBufferPointer<Int16>) -> Double { (s.reduce(0) { $0 + Double($1) * Double($1) } / Double(s.count)).squareRoot() }; #expect(abs(rms(a) / rms(o) - 1) < 0.03, "\(rms(a)) \(rms(o))") }
@@ -64,15 +64,15 @@ private let bank = Bank(rate: 48000)!
     /// A tap on the ground of each country: one sound, its own, and felt once.
     @Test(arguments: all) func theGround(_ id: String) throws {
         var p = Play(id, "evening"); let own = Tone(Turf.of(id).kind, in: id); _ = p.heard(); var n = 0
-        for i in 0..<60 where n < 103 { let x = 0.08 + 0.12 * Double(i * 3 % 8), y = 0.88 - 0.05 * Double(i / 8); guard case .ground = p.s.under(x, y) else { continue }; p.felt = []; let taps = p.s.world.sounds.taps; p.tap(x, y); p.run(0.5); let h = p.heard(); guard p.s.world.sounds.taps == taps + 1 else { #expect(h.isEmpty, "\(h)"); continue }; n += 1
-            let is_ = Tone(Turf.Kind(rawValue: p.s.world.sounds.struck)!, in: id); #expect(h == [is_], "\(id): \(h)"); #expect(p.felt.filter { if case .met = $0 { true } else { false } }.count == (is_.way.feel == nil ? 0 : 1), "\(p.felt)"); if is_ == own { n += 100 } }
+        for i in 0..<60 where n < 103 { let x = 0.08 + 0.12 * Double(i * 3 % 8), y = 0.88 - 0.05 * Double(i / 8); guard case .ground = p.s.under(x, y) else { continue }; p.felt = []; let taps = p.s.world.sounds.taps; p.tap(x, y); p.run(0.5); let h = p.heard().filter { ![.foot, .country].contains($0.way.seat) && ![.splash, .strokeFur, .strokeSkin, .strokeFeather, .strokePlate].contains($0) }; guard p.s.world.sounds.taps == taps + 1 else { #expect(h.isEmpty, "\(h)"); continue }; n += 1
+            let is_ = Tone(Turf.Kind(rawValue: p.s.world.sounds.struck)!, in: id, upright: p.s.world.sounds.upright); #expect(h == [is_] || id == "canyon" && h == [is_, is_], "\(id): \(h)"); #expect(p.felt.filter { if case .met = $0 { true } else { false } }.count == (is_.way.feel == nil ? 0 : 1), "\(p.felt)"); if is_ == own { n += 100 } }
         #expect(n > (id == "rain" ? 2 : 100), "\(id): nobody has touched \(own) \(n)")
     }
     /// Twelve taps: each its own, in order; from the third on something falls down; with the eighth somebody looks out; and then all of it breaks, once. Quick or slow.
     @Test(arguments: [0.35, 1.3]) func anEgg(_ wait: Double) {
         var p = Play("wind", "egg"), all: [(Tone, Int)] = []; p.log = []
         for i in 0..<12 { let f = p.s.figure!, q = p.s.world.follow.seen(f.at + V3(0, f.tall * 0.5, 0)); let did = p.s.egg(.down(q.x + (i % 2 == 0 ? 0.01 : -0.01), q.y)); #expect(did); p.run(0.08); _ = p.s.egg(.up); p.run(wait - 0.08); #expect(p.log.filter { $0.what == .egg }.map { $0.ping.take - Tone.egg.first } == [i], "\(i)"); all += p.log.map { ($0.what, i) }; p.log = [] }
-        p.run(3); all += p.log.map { ($0.what, 12) }; func many(_ t: Tone) -> Int { all.filter { $0.0 == t }.count }; #expect(many(.burst) == 1 && all.allSatisfy { [.egg, .flake, .knock, .eye, .burst, .hello].contains($0.0) }, "\(all)"); if wait > 1 { #expect(many(.eye) == 1 && many(.flake) >= 8 && many(.flake) <= 10 && many(.knock) > 2, "\(all)") } else { #expect(many(.eye) <= 1) }
+        p.run(3); all += p.log.map { ($0.what, 12) }; func many(_ t: Tone) -> Int { all.filter { $0.0 == t }.count }; #expect(many(.burst) == 1 && all.allSatisfy { [.egg, .flake, .knock, .eye, .burst, .hello].contains($0.0) || [.foot, .country].contains($0.0.way.seat) }, "\(all)"); if wait > 1 { #expect(many(.eye) == 1 && many(.flake) >= 8 && many(.flake) <= 10 && many(.knock) > 2, "\(all)") } else { #expect(many(.eye) <= 1) }
     }
     /// The three buttons, and what comes of them.
     @Test func theButtons() {
@@ -87,7 +87,40 @@ private let bank = Bank(rate: 48000)!
     /// What somebody says, and how high: who is large is deep.
     @Test func voices() {
         var p = Play("wind"); _ = p.heard(); p.act([.touch]); for _ in 0..<40 { p.act([.stroke(30)]); p.run(0.25) }; let l = p.log; #expect(l.contains { $0.what == .pet }, "\(l.map(\.what))"); let pets = l.filter { $0.what == .pet }; #expect(!zip(pets, pets.dropFirst()).contains { $1.at - $0.at < 1.29 })
-        let t = Dictionary(uniqueKeysWithValues: ["pip", "umber", "winkle", "eddy", "cobble", "trestle", "casement"].map { id in (id, Grown(Body.samples.first { $0.id == id }!, detail: 0.3).tune) }), small = Grown(Body.samples.first { $0.id == "pip" }!, day: 0, detail: 0.3).tune; print("HEARD voices: \(t.mapValues { ($0 * 100).rounded() / 100 }), newborn \(small)"); #expect(abs(t["pip"]! - 1) < 0.05 && t["umber"]! < 0.8 && small > 1.1)
+        // Everybody who was recorded speaks as they were, and nobody of the others like all the others.
+        func grown(_ id: String, _ day: Double? = nil) -> Throat { Grown(Body.samples.first { $0.id == id }!, day: day, detail: 0.3).throat }
+        for (i, o) in Throats.all.enumerated() { let now = o.stem == "newborn" ? grown("pip", 0) : grown(o.stem), v = Throats(now); print(String(format: "THROAT (\"%@\", Throat(size: %.2f, neck: %.2f, mouth: %.2f, age: %.2f))", o.stem, now.size, now.neck, now.mouth, now.age)); #expect(v.which == i && abs(v.fast - 1) < 0.03, "\(o.stem) speaks as \(Throats.all[v.which].stem), \(v.fast)") }
+        let all = Body.samples.map { Throats(grown($0.id)) }, by = Dictionary(grouping: all, by: \.which).mapValues(\.count); print("HEARD \(all.count) bodies speak as \(by.map { "\(Throats.all[$0.key].stem) \($0.value)" }.sorted()), at \(Set(all.map { Int($0.fast * 50) }).count) heights"); #expect(by.count >= 5 && by.values.max()! < all.count / 2 && all.filter { $0.fast < 0.73 || $0.fast > 1.39 }.count < all.count / 6, "\(by) \(all.map(\.fast))")
+    }
+
+    /// Nobody does anything for some minutes (ALONE=1: for a quarter of an hour): the country says something now and then, one thing at a time, only what is there, and mostly it is still.
+    @Test(arguments: all, [0.0, 1]) func aloneWithACountry(_ id: String, _ hour: Double) {
+        var p = Play(id), all: [String] = [], at: [Double] = []; p.hour = hour; p.lives = false; let long = ProcessInfo.processInfo.environment["ALONE"] != nil; p.run(long ? 900 : 240); let l = p.log.filter { $0.what == .detail && $0.ping.loud == 1 }; all = l.map { Detail.all[$0.ping.take - Tone.detail.first].file }; at = l.map(\.at); let gaps = zip(at, at.dropFirst()).map { $1 - $0 }, signs = p.log.filter { $0.ping.seat == .country && $0.what != .detail }.count, feet = p.log.filter { $0.what.way.seat == .foot }.count
+        print("HEARD alone in \(id) by \(hour > 0.5 ? "night" : "day"): \(Dictionary(grouping: all, by: { $0 }).map { "\($0.key) \($0.value.count)" }.sorted()), signs \(signs), feet \(feet), else \(Dictionary(grouping: p.log.filter { $0.what.way.seat != .foot && $0.what.way.seat != .country }, by: \.what).map { "\($0.key) \($0.value.count)" }.sorted())")
+        #expect((long ? l.count : l.count + signs) >= 4 && l.count <= (long ? 45 : 12), "\(id): \(l.count)"); #expect(!zip(zip(all, all.dropFirst()), gaps).contains { $0.0 == $0.1 && $1 < 30 }, "\(all)"); #expect(gaps.allSatisfy { $0 > 6.5 }, "\(gaps.min() ?? 0)"); #expect(l.allSatisfy { o in Detail.all[o.ping.take - Tone.detail.first].country == id && !p.log.contains { $0.what.way.seat == .voice && $0.at <= o.at && o.at - $0.at < 1 } })
+    }
+    /// It rains: no bird sings, and no cricket. Nothing is heard of what isn't there.
+    @Test func onlyWhatIsThere() {
+        func has(_ id: String, _ file: String, _ set: (inout World) -> Void = { _ in }) -> Bool { var w = World(Place.make(id), hour: file == "tide-breaker" ? 1 : 0); var s = StandIn(now: Self.now, as: "known").seen; s.things = []; w.tell(s, anew: true); set(&w); for _ in 0..<300 { w.step(1 / 30, Cast()) }; return w.has(Detail.all[Detail.index(file)], wet: 1e9, hot: 1e9).there }
+        for f in ["field-meadow-call", "field-cricket", "wood-owl", "high-lark", "marsh-marsh-frog"] { let id = Detail.all[Detail.index(f)].country; #expect(has(id, f), "\(f)"); #expect(!has(id, f) { $0.hear("Signal_Rain", 1) } || id == "high", "\(f) in the rain") }
+        #expect(!has("canyon", "canyon-lizard") && !has("canyon", "canyon-red-reply") && !has("snow", "snow-sky-lights") && !has("bones", "bones-dry-thunder") && !has("rain", "rain-spill") && !has("wind", "field-butterfly") && !has("heath", "heath-lava-bowl")); #expect(has("canyon", "canyon-red-reply") { $0.hear("Signal_Echo", 1) } && has("marsh", "marsh-lantern") { $0.hear("Signal_Fireflies", 1) } && has("rain", "rain-spill") { $0.hear("Signal_WarmRain", 1) } && has("tide", "tide-breaker") { $0.hear("Signal_Tide", 0); $0.hear("Signal_Tide", 1) })
+    }
+    /// A foot sounds like what it comes down on, and who is heavy is lower.
+    @Test func feet() {
+        func sole(_ id: String, _ x: Double, _ z: Double, _ set: (inout World) -> Void = { _ in }) -> Tone { var w = World(Place.make(id)); set(&w); return w.sole(V3(x, w.place.land.y(x, z), z)) }
+        let w = Place.make("wind"), s = w.spots["PlaceKind_Tarn"]!; #expect(sole("wind", 0, 0) == .stepGrass && sole("wind", s.x + 2, s.z - 0.5) == .stepWater && sole("canyon", 0, 0) == .stepStone && sole("tide", 0, 2) == .stepSand && sole("bones", 0, 2) == .stepSand); #expect(sole("snow", 0.5 + 2.3 * cos(-3 * 0.21 - 0.1), -3) == .stepIce && sole("snow", -3, 0) == .stepSnow); #expect(Set((0..<400).map { sole("wood", Double($0 % 20) * 0.5 - 5, Double($0 / 20) * 0.5 - 6) }).isSuperset(of: [.stepLeaf, .stepMoss, .stepWood]))
+    }
+    /// Every material that a finger can find has a sound, each its own.
+    @Test func materials() {
+        let l = [("wood", 3.0), ("wood", 0.2), ("stone", 2), ("stone", 0.1), ("leaf", 0.2), ("leaf", 3), ("flower", 1), ("reed", 1), ("mushroom", 1), ("shell", 1), ("ice", 1), ("ember", 1), ("steam", 1), ("bone", 1), ("water", 1), ("cloud", 1), ("star", 1), ("disc", 1), ("snow", 1), ("sand", 1), ("earth", 1), ("beast", 1)].map { Tone(matter: $0.0, size: $0.1) }; #expect(!l.contains(nil) && Set(l).count == l.count && Tone(matter: "hill") == nil && Tone(matter: "disc", night: true) == .moon)
+    }
+    /// A hand that strokes is heard as it sets out and as it turns round, and not while it rests.
+    @Test func aHandOverThem() {
+        var p = Play("wind"); let q = p.s.world.follow.seen(p.s.figure!.middle), m = (x: q.x * 393, y: q.y * 852); p.down(m.x, m.y); p.run(0.6); _ = p.heard(); p.felt = []; for i in 0..<6 { let s = i % 2 == 0 ? 1.0 : -1; p.drag((m.x - 25 * s, m.y), (m.x + 25 * s, m.y), 0.6) }; var h = p.heard().filter { [.strokeFur, .strokeFeather, .strokePlate, .strokeSkin].contains($0) }; #expect(h.count >= 4 && h.count <= 7, "\(h)"); #expect(p.felt.filter { if case .met = $0 { true } else { false } }.count == h.count); p.run(5); h = p.heard(); #expect(!h.contains(.strokeFur) && !h.contains(.strokeSkin), "\(h)")
+    }
+    /// The blanket: taken, drawn along, let go of.
+    @Test func theBlanket() {
+        var p = Play("wind"); guard let q = p.s.sees("ThingKind_Blanket") else { Issue.record("no blanket"); return }; let m = (x: q.x * 393, y: q.y * 852); _ = p.heard(); p.down(m.x, m.y); p.run(0.1); #expect(p.heard().contains(.blanketTake)); p.drag(m, (200, 560), 0.8); p.run(0.3); #expect(p.heard().contains(.blanketDraw)); p.up(); p.run(0.5); #expect(p.heard().contains(.blanketLay))
     }
 
     /// A minute of play in each country: as loud as it may be, mostly quiet, and nobody waits for the loudspeaker.

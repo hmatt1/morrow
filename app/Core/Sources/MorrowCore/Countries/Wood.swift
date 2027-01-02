@@ -27,6 +27,8 @@ struct Wood: Scenery {
     private(set) var goal = (x: 0.0, z: -0.8), gone: [Double], rings = Rings()
     private var x = Spring(0, hz: 0.5, damp: 1), z = Spring(-0.8, hz: 0.5, damp: 1), side = 1.0, drip = 0.4, chance = Chance(11), beams: [F4]?
     /// Whether life says that the sun has found a hole in the leaves (nil: it hasn't said anything yet), whether it just has, and how clear the sky over them is for that.
+    /// Life says that the sun gets through just now.
+    var sunlit: Bool { found == true }
     private var found: Bool?, due = false, clear = 0.0
     /// For so long what life says may only be what a hand has done.
     private var mine = 0.0
@@ -120,7 +122,7 @@ extension Place {
     private static let ferns: [(x: Double, z: Double, size: Double, turn: Double)] = [(-2.9, -3.9, 1.0, 0.16), (4.0, -5.4, 1.15, 0.45), (4.4, -2.6, 0.8, 0.8), (-5.6, -1.9, 1, 0.3), (1.2, -11.5, 0.9, 0.2), (-2.3, -12.5, 1.15, 0.7), (-0.4, -16, 1.2, 0.9), (4.4, -16, 1.3, 0.55),
         (5.4, 3.4, 1, 0.4), (-5.2, 4.4, 1.1, 0.65), (-4.6, 8.5, 1, 0.15), (5, 9, 1.1, 0.95), (1.8, -19, 1.2, 0.35), (-6.5, -14, 1.2, 0.5)]
     /// Roots: points, x, how high over the ground, z, and how thick they begin and end. The second one has let go of the ground: that is the gate.
-    private static let roots: [(at: [V3], from: Double, to: Double)] = [([V3(-3.4, 0.9, -5.2), V3(-2.6, 0.5, -3.9), V3(-2.3, 0.26, -2.7), V3(-3.0, 0.12, -1.5), V3(-3.6, -0.2, -0.6)], 0.46, 0.14),
+    static let roots: [(at: [V3], from: Double, to: Double)] = [([V3(-3.4, 0.9, -5.2), V3(-2.6, 0.5, -3.9), V3(-2.3, 0.26, -2.7), V3(-3.0, 0.12, -1.5), V3(-3.6, -0.2, -0.6)], 0.46, 0.14),
         ([V3(4.3, 0.9, -9.6), V3(3.3, 1.9, -8.4), V3(2.2, 2.05, -7.3), V3(1.2, 1.5, -6.6), V3(0.65, 0.5, -6.2), V3(0.5, -0.4, -6.1)], 0.5, 0.3), ([V3(4.2, 0.5, -11), V3(2.6, 0.45, -11.4), V3(1.0, 0.3, -10.8), V3(-0.4, -0.25, -11)], 0.45, 0.14),
         ([V3(6.6, 0.9, -0.2), V3(5.2, 0.5, 0.4), V3(4.1, 0.25, 1.4), V3(3.2, -0.2, 1.9)], 0.5, 0.12), ([V3(-7.2, 0.8, 2.6), V3(-5.9, 0.45, 2.3), V3(-4.6, 0.25, 2.8), V3(-3.5, -0.2, 2.6)], 0.45, 0.12)]
     /// Where rain has stayed: x, z, how wide. Somebody drinks there, and the wood hangs in it upside down.

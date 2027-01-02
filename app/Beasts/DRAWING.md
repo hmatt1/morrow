@@ -232,7 +232,7 @@ beast.step(dt, t, Now(components, nil, at: second, see: there, wind: wind, you: 
 
 What somebody says is in `beast.seen.heard` (`saying`), and when they speak is decided here: under a hand it goes on and on, in a game it laughs now and then, and while nothing happens only whoever trusts you says a word. Without acting, and without `you`, nobody says more than before.
 
-One hears recorded sounds (`Core/Sources/MorrowCore/Sounds`), chosen by `Encounter.mouth`. `Grown.tune` says how much higher or lower than Pip's somebody's voice is: by how large and how old they are. `Voice.swift` has an instrument made of numbers besides, from before there were recordings; the app doesn't play it. `Egg` says nothing itself.
+One hears recorded sounds (`Core/Sources/MorrowCore/Sounds`), chosen by `Encounter.mouth`. `Grown.throat` says by which of the seven recorded voices somebody speaks, and how much higher or lower (`Core/.../Sounds/Voices.swift`); `Grown.hide` what a hand hears that goes over them. `Voice.swift` has an instrument made of numbers besides, from before there were recordings; the app doesn't play it. `Egg` says nothing itself.
 
 ## Things
 

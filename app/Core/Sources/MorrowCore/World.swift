@@ -61,7 +61,7 @@ public struct World: Sendable {
     @Boxed private(set) var follow = Follow()
     private var setting: Setting?
     /// What comes here and goes, and the weather (Kit/There.swift), and the country under this sky.
-    @Boxed private var there: There
+    @Boxed private(set) var there: There
     /// A finger on the land: what it does there, where in the picture it is, and where it came down since the last step.
     @Boxed private var finger: Finger
     private var pointed: (x: Double, y: Double)?, began: (x: Double, y: Double)?, rests: Finger.On?, knocked: Int?, aloft = false
@@ -224,7 +224,7 @@ public struct World: Sendable {
     }
     /// What goes on there that whoever lives there may notice: a line, somewhere to look, and an echo.
     var news: String? { setting?.scenery.news }
-    var sounds: Own { var o = (setting?.scenery as? any Sounding)?.sounds ?? Own(); there.weather.sound(&o); o.taps = finger.taps; o.struck = finger.struck.rawValue; o.note = finger.note; o.force = finger.force; o.soil = finger.on.rawValue; return o }
+    var sounds: Own { var o = (setting?.scenery as? any Sounding)?.sounds ?? Own(); there.weather.sound(&o); o.taps = finger.taps; o.struck = finger.struck.rawValue; o.note = finger.note; o.force = finger.force; o.soil = finger.on.rawValue; o.upright = finger.upright; return o }
     var sight: V3? { fingered ?? sign?.at ?? setting?.scenery.sight ?? there.sight }
     /// Where a finger is on the land, or was a moment ago.
     var fingered: V3? { finger.sight }

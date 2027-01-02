@@ -87,6 +87,8 @@ struct Canyon: Scenery {
             if a.speed > 0.2 { ring(a.at.x, a.at.z, 0.4) } else if a.doing == "Action_Paddle" { ring(a.at.x + sin(a.heading) * a.nose, a.at.z + cos(a.heading) * a.nose, 0.5) }
         }
     }
+    /// Life says that there is an echo here now.
+    var echoes: Bool { heard }
     private mutating func wait(_ s: Double) { for (i, t) in [0, 0.9, 2.4].enumerated() { soon.append((s + t, .third(first: i == 0))) } }
     /// Life says that there is a voice: then it is the third one, and nobody has called. mine: somebody has just called, and life only says that as well.
     mutating func hear(_ signal: String, _ level: Double) { guard signal == "Signal_Echo" else { return }; if level > 0.1, !heard, mine <= 0 { wait(0.6) }; heard = level > 0.1 }

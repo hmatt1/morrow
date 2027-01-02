@@ -2,8 +2,9 @@
 // goes softly. While somebody speaks all else is a little quieter, and nothing ever gets louder than a limit, however much comes together.
 import Foundation
 
-/// One sound that has begun. take: where it lies in the bank; side: -1 to 1, from the left to the right; over: it may cut somebody short.
-struct Ping: Sendable, Equatable { var take = 0, loud: Float = 1, fast: Float = 1, dull: Float = 0, side: Float = 0, over = false }
+/// One sound that has begun. take: where it lies in the bank; side: -1 to 1, from the left to the right; over: it may cut somebody short; seat: whose place it takes, if that isn't its own. take -1: whatever
+/// has that seat goes, softly.
+struct Ping: Sendable, Equatable { var take = 0, loud: Float = 1, fast: Float = 1, dull: Float = 0, side: Float = 0, over = false, seat: Tone.Seat? }
 
 /// The last sixteen, and how many there have been: the loudspeaker's thread reads that when it has time, and nothing is lost. Plain numbers, because it may not ask for memory.
 public struct Cued: Sendable, Equatable {
@@ -13,8 +14,8 @@ public struct Cued: Sendable, Equatable {
     /// How loud a ball rolls just now: that changes while it is heard. 0: it doesn't.
     var rolls: Float = 0
     public init() {}
-    mutating func add(_ p: Ping) { let i = count % Self.most; take[i] = Int32(p.take); loud[i] = p.loud; fast[i] = p.fast; dull[i] = p.dull; side[i] = p.side; over[i] = p.over ? 1 : 0; count += 1 }
-    subscript(n: Int) -> Ping { let i = n % Self.most; return Ping(take: Int(take[i]), loud: loud[i], fast: fast[i], dull: dull[i], side: side[i], over: over[i] == 1) }
+    mutating func add(_ p: Ping) { let i = count % Self.most; take[i] = Int32(p.take); loud[i] = p.loud; fast[i] = p.fast; dull[i] = p.dull; side[i] = p.side; over[i] = (p.over ? 1 : 0) + Int32((p.seat?.rawValue ?? -1) + 1) * 2; count += 1 }
+    subscript(n: Int) -> Ping { let i = n % Self.most; return Ping(take: Int(take[i]), loud: loud[i], fast: fast[i], dull: dull[i], side: side[i], over: over[i] & 1 == 1, seat: Tone.Seat(rawValue: Int(over[i] >> 1) - 1)) }
 }
 
 public struct Mixer: Sendable {
@@ -54,8 +55,10 @@ public struct Mixer: Sendable {
     }
 
     private mutating func begin(_ p: Ping) {
-        guard let bank, p.take >= 0, p.take < Tone.count + Tone.ribs * 3 else { return }; let tone = Tone.of(p.take), seat = tone.way.seat, those = all.indices.filter { all[$0].on && all[$0].goes == 0 && all[$0].seat == seat }
+        func goes(_ s: Tone.Seat, _ seconds: Double) { for k in all.indices where all[k].on && all[k].goes == 0 && all[k].seat == s { all[k].goes = Float(1 / (rate * seconds)) } }
+        if p.take < 0 { if let s = p.seat { goes(s, 0.05) }; return }; guard let bank, p.take < Tone.count + Tone.ribs * 3 else { return }; let tone = Tone.of(p.take), seat = p.seat ?? tone.way.seat, those = all.indices.filter { all[$0].on && all[$0].goes == 0 && all[$0].seat == seat }
         if those.count >= seat.many { if seat == .voice, !p.over { return }; if let k = those.min(by: { all[$0].much < all[$1].much }) { all[k].goes = Float(1 / (rate * (seat == .voice ? 0.025 : 0.012))) } }
+        if seat == .voice { goes(.country, 0.018) } // the land is quiet when somebody speaks
         // A free place, or that of whoever has nearly gone.
         guard let k = all.firstIndex(where: { !$0.on }) ?? all.indices.filter({ all[$0].goes > 0 }).min(by: { all[$0].stays < all[$1].stays }) else { return }
         let side = min(1, max(-1, p.side)), soft = Double(p.dull) * 1000 / rate; var v = Voice(); v.on = bank.sound(p.take).count > 4; v.take = p.take; v.seat = seat; v.rolls = tone == .roll; v.fast = Double(min(4, max(0.25, p.fast))); v.left = p.loud * ((1 - side) / 2).squareRoot(); v.right = p.loud * ((1 + side) / 2).squareRoot()

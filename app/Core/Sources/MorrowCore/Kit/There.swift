@@ -145,6 +145,8 @@ struct There: Scenery {
     /// Where it is, if it is there: to eat it, to look at it, or to leap at it.
     func laid(_ thing: EntityID) -> Laid? { there(thing).map { let g = dwelling.guests[$0.kind]; return Laid(id: $0.id, kind: g.kind, at: $0.at, turn: Turn(axis: V3(0, 1, 0), angle: $0.heading), size: g.size * ($0.fits > 0 ? $0.fits : 1), left: $0.left, living: g.living) } }
     func knows(_ place: String) -> Bool { places.contains(place) }
+    /// Where one of that kind is to be seen now.
+    func here(_ kind: String) -> V3? { for v in all where v.shows > 0.5 && v.mood != .left && v.mood != .goes && dwelling.guests[v.kind].kind == kind { return v.at }; return nil }
     func sits(_ thing: EntityID) -> Bool { there(thing)?.mood == .stays }
     /// Whether nobody would stand there.
     func deep(_ x: Double, _ z: Double) -> Bool { dwelling.water(x, z).map { $0 - land.y(x, z) > 0.18 } ?? false }

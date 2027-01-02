@@ -127,7 +127,7 @@ private func acts(_ r: [Request]) -> [Act] { r.compactMap { $0.kind == .act ? $0
         #expect(which(.rollBall) == 2 && which(.take(2)) == 2 && which(.throwIt(0.2, -1)) == 2 && which(Word.gift(.ball).deed()!) == nil)
     }
     @Test func aHandFeelsIt() {
-        var l = StandIn(now: now), s = scene(l); _ = s.act(.touch, now: now); _ = s.act(.stroke(60), now: now); _ = s.act(.letGo, now: now); #expect(s.felt() == [.touched, .stroked] && s.felt().isEmpty); var answered = 0
+        var l = StandIn(now: now), s = scene(l); _ = s.act(.touch, now: now); _ = s.act(.stroke(60), now: now); _ = s.act(.letGo, now: now); #expect(s.felt() == [.touched] && s.felt().isEmpty); var answered = 0
         for second in 1...200 {
             if second % 20 == 0 { for r in s.act(.call(nil), now: now + Second(second)) { l.ask(r) } }
             l.live(until: now + Second(second)); s.tell(l.seen); answered += s.felt().filter { $0 == .answered }.count

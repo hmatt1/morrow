@@ -68,7 +68,6 @@ private final class Player: @unchecked Sendable { var sounds: Mixer; init(_ rate
     func feel(_ f: Felt) {
         switch f {
         case .touched: soft.impactOccurred(intensity: 0.75)
-        case .stroked: soft.impactOccurred(intensity: 0.35)
         case .met(let i): (i.kind == .soft ? soft : i.kind == .light ? light : hard).impactOccurred(intensity: i.much)
         case .knocked: light.impactOccurred(intensity: 0.8)
         case .taken: light.impactOccurred(intensity: 0.5)

@@ -33,7 +33,7 @@ Weather for the eight without their own: it falls (Wind, Tide, Marsh), dries up 
 
 An apple, a cheese, a brush and a cardboard box that life speaks of are real things in `Encounter.things`, in every country. The box is as large as whoever lives there needs it, and so is a nest (`Visit.fits`), which lies beside or behind them. Neither a box nor a nest nor what lies there is put where rock hides it, and the camera looks for a side from which neither rock nor box is before the creature (`Hidden.swift`).
 
-Rain, snow and wind are seen and not heard: nothing one hears goes on without an end. `Scenery.sounds` (`Sounding`, in `Sounds/Tones.swift`) says what goes on there, for the single sounds of each country that come next.
+Rain, snow and wind are seen and not heard: nothing one hears goes on without an end. `Scenery.sounds` (`Sounding`, in `Sounds/Tones.swift`) says what goes on there, for the single sounds of each country (`Sounds/Details.swift`): one at a time, seldom, only what is there, and never while somebody does something.
 
 **Taken out**, because it couldn't be made out: what a gust takes along in Tide, Canyon, Wood, Bones and High. Wind, Marsh and Heath have theirs.
 

@@ -139,9 +139,9 @@ public struct Figure: Sendable {
     public private(set) var out = false
     /// Where a foot has come down in this step.
     private(set) var steps: [V3] = []
-    /// What has come out of its mouth in this step, and how much higher or lower than Pip's its voice is.
+    /// What has come out of its mouth in this step, and what its voice is made of.
     private(set) var said: [Heard] = []
-    var tune: Double { outer.grown?.tune ?? 1 }
+    var throat: Throat? { outer.grown?.throat }
 
     init(_ o: Outer, _ x: Double, _ z: Double, heading: Double, in world: World) {
         out = o.grown != nil && o.pieces == nil && o.lay.isEmpty; let l = world.place.land; var g = Ground { l.y($0, $1) }; if let w = world.place.water ?? world.place.setting?.mirror { g.water = { _, _ in w } }; outer = o; land = l; country = world.place.country.id; ground = g; eggs = [LiveEgg(o.egg)]; if let b = o.grown { alive = [Beast(b, g)] }; put(x, z, heading: heading)

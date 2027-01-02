@@ -30,11 +30,13 @@ struct Held: Sendable {
     var age = 0.0, at: V3, far: Double
     /// As the view was when it was taken. As long as a finger has something, that neither turns nor comes nearer.
     var lens: Cast.Lens?, focus = V3.zero
+    /// Where it was taken.
+    let from: V3
     /// How far the thing is above the finger, in heights of the picture, so that one sees it.
     static let above = 14.0 / 852, nearest = 1.3
 
     /// Nothing is thrown down by carrying it: how large it is matters only for how high it hangs.
-    init(_ id: EntityID, at p: V3, _ f: Follow) { self.id = id; at = p; far = max(Self.nearest, dot(p - f.eye.at, Self.ahead(f.eye))) }
+    init(_ id: EntityID, at p: V3, _ f: Follow) { self.id = id; at = p; from = p; far = max(Self.nearest, dot(p - f.eye.at, Self.ahead(f.eye))) }
     static func ahead(_ e: Eye) -> V3 { normalize(V3(-e.back.x, 0, -e.back.z)) }
 
     /// Time goes by, and the finger is there. r: how large it is.
