@@ -45,7 +45,7 @@ What stands there, ready to paste. Every sentence has to be true of the build it
 
     Everything can be done with words instead of gestures, and VoiceOver reads them.
 
-    It is open source. Everybody may see how it is made: github.com/hmatt1/morrow
+    It is open source. Everybody may see how it is made: github.com/hmatt1/small-strange-beasts
 
 ## Keywords
 
@@ -68,9 +68,9 @@ Later ones say in one or two sentences what somebody would notice, in the same v
 | Category | Games: Simulation. Second: Family |
 | Price | Free, everywhere. No purchases |
 | Privacy | **Data Not Collected** |
-| Support | https://hmatt1.github.io/morrow/help.html |
-| Privacy policy | https://hmatt1.github.io/morrow/privacy.html |
-| Marketing | https://hmatt1.github.io/morrow/ |
+| Support | https://hmatt1.github.io/small-strange-beasts/help.html |
+| Privacy policy | https://hmatt1.github.io/small-strange-beasts/privacy.html |
+| Marketing | https://hmatt1.github.io/small-strange-beasts/ |
 | Copyright | 2026 Matt |
 | Age | Answer the form as it is: a pet can fall ill, be hurt and die, without blood. No chat, no web, no gambling, nothing bought |
 | Made for Kids | No. A pet can die in it, and a parent should have chosen that |
