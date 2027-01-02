@@ -155,6 +155,7 @@ public struct Figure: Sendable {
     /// From the middle of its head to its edge.
     var headSize: Double { beast.map { Double($0.seen.head.w) } ?? tall * 0.3 }
 
+    private var begun = false
     /// things: what it does something with may be moved by it. Who holds a thing says where that is.
     mutating func step(_ dt: Double, _ s: Showing, _ things: inout [Stuff]) {
         t += dt; steps = []; let b = s.being
@@ -181,6 +182,8 @@ public struct Figure: Sendable {
             if let g = s.glad, !acts, !going { n.doing = .play; n.age = g; n.feel[.delight] = 1 }
         }
         if let c = s.cue { n.feel = n.feel.most(c.feel); if let d = c.doing { n.doing = going ? nil : d; n.age = c.age }; if let p = c.nose { n.nose = p } }; alive[0].outlook = s.cue?.outlook
+        // Life knows what it has on and until when. Whoever had it on already as the game opened isn't seen putting it on.
+        if !begun { begun = true; if let w = b.wrapped.first(where: { w in things.contains { $0.id == w.thing && $0.cloth != nil } }) { alive[0].wrap(in: w.thing, &things) } }; n.wrapped = !b.wrapped.isEmpty
         n.blocks = s.blocks.map { Block(x: $0.x, z: $0.y, r: $0.z) }; alive[0].step(dt, t, n, ground, &things)
         let p = alive[0].at; at = V3(p.x, land.y(p.x, p.z), p.z); heading = alive[0].heading; if turning, !alive[0].going { turning = false }; for case .step(let x, let y, let z) in alive[0].seen.heard { steps.append(V3(Double(x), Double(y), Double(z))) }; measure()
     }
@@ -188,6 +191,8 @@ public struct Figure: Sendable {
     static func acts(_ action: String) -> Bool { action != "Action_Wander" }
     /// As somebody else sees it who does something with it.
     var other: Performance.Other { if out, let b = beast { return .init(b) }; return .init(at: at, head: at + V3(0, tall * 0.7, 0), heading: heading, large: tall, small: true) }
+    /// The blanket it has on.
+    var wears: Int? { out ? beast?.wears : nil }
     /// What of it cloth lies on and a ball runs into.
     var balls: [SIMD4<Double>] { out ? beast?.balls ?? [] : [] }
     /// Where on it a finger is that points there from the eye. If it misses them, where they are nearest to that.

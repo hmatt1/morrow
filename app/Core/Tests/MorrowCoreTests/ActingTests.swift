@@ -13,6 +13,13 @@ import MorrowStandIn
     /// Where its blanket is in the picture that is drawn: the middle of all its corners.
     private func blanket(_ s: Encounter) -> V3? { var s = s; let p = s.picture(0.46), c = p.cloth; return p.items.contains { $0.surface == .cloth && $0.mesh != nil } && !c.isEmpty ? c.reduce(V3.zero) { $0 + $1.p } / Double(c.count) : nil }
 
+    /// Life says who has a blanket on and until when. Whoever had it on as the game opened has it on in the first picture, keeps it on, and is out of it soon after life says so.
+    @Test func asLongAsLifeSays() throws {
+        let l = StandIn(now: now, as: "known"); var q = l.seen; q.beings[0].activity = nil; q.beings[0].wrapped = [.init(thing: 3, act: .wrapUp, until: now + 900)]
+        var s = Encounter(World(Place.make("wind")), q); s.grow(by: l); s.step(1 / 30); #expect(s.figure?.wears == 3)
+        for _ in 0..<(30 * 240) { s.step(1 / 30) }; #expect(s.figure?.wears == 3, "it is off, and life says it is on")
+        q.now += 1; q.beings[0].wrapped = []; s.tell(q); for _ in 0..<(30 * 5) { s.step(1 / 30) }; #expect(s.figure?.wears == nil, "it is on, and life says it is off")
+    }
     /// It goes to where its blanket is, and brings it here, in every country, and never into the water.
     @Test(arguments: ["wind", "marsh", "tide", "snow"]) func itBringsItsBlanket(_ country: String) throws {
         var (l, s) = scene(country); var seen = l.seen; seen.beings[0].activity = Activity(id: 9, action: "Action_BringForComfort", doer: 1, thing: 3, began: now, ends: now + 99); seen.beings[0].place = "PlaceKind_Clearing"; s.tell(seen); l = StandIn(now: now)
