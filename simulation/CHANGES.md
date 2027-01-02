@@ -3,6 +3,78 @@
 Newest first. Each entry says what changes in the rules (`docs/SIMULATION.md` is the specification, and has all of it), in the data (read from the
 ontology, so nothing to do but read it) and in the code. Where nothing is said of code, none changed. The golden lives are for the newest entry.
 
+## 22. A call gets through what it still lives through of a visit (January 2)
+
+Needs 15, and nothing of 20 and 21. Section 12 has it under "A call gets through".
+
+**Deciding**
+
+- `occupied_by` can leave out the visit (`at_home`; Swift has that as `atHome`). Whoever is held by somebody at home decides nothing, as before.
+- **New, right after that** (`choosing.thinks_now`): while something is `playing` with it, it thinks only if the latest sign it noticed was given to it alone and some action `answers` that sign (`is_called`), and if it has neither
+  an activity nor an intent, or `is_asked_now`. So after it has only turned its head it may still come, as at home.
+- It then chooses among everything, with the same draws. If what it comes to has no `answers`, nothing is written (`choosing.deciding`).
+
+**Resolving**
+
+- `next_to_play` passes over a visit while its pet lives and has an intent or an activity whose action has `answers` (`is_answering`). The event begins at the first boundary at which that isn't so. Before, it cut off whoever was coming.
+
+**Learning**
+
+- `doing` is the pet's own activity if there is one, and else what is `playing` with it as the Doer. Before it was the other way round, and there never were both.
+
+**Swift also:** `Household.activity` shows nothing of a pet while something is `playing`. It has to ask `occupied(_:atHome: true)` there, so that one sees it come; then the line about `world.playing` isn't needed.
+`Guesting.swift` needs nothing: who is on its way to a call wants nothing with its guest already. In `app/Friends/LIFE.md`, L1 should say "decides nothing but whether it comes when it is called".
+
+**Golden lives:** the same, unless somebody is called, or on its way to a call, while there is something of a visit to live through.
+
+## 21. When two begin a nest (January 2)
+
+Needs 20, or else it takes long. Section 12 has it under "When a nest can begin". **No rule changes in Python.**
+
+**Why there was none in forty minutes:** both pets of that test are two days old, and a nest asks for grown ones, which is from the fourteenth day after hatching (`LifeStage_Adult`).
+They could have romped for a week.
+
+**What it asks of each of the two:** grown; not near the end of its life; a game Completed in this visit; 0.2 of `Dimension_Fun` expected of the other, firsthand; no close relatives, as far as both homes know.
+It asks for no mood, and room only as a player taps the nest. Whoever sleeps plays nothing, so there is none then.
+
+**How likely that is** for two who are grown, awake and fresh, worked out by the formulas alone and with a rough guess of what else they could do, so rather too high than too low:
+
+| | A nest in the first 5 min of a first visit | In the first 10 | On a later visit, of those still fond, within 4 min |
+| --- | --- | --- | --- |
+| Before, by the schema (a romp in this very visit) | 5 % | 23 % | 11 % |
+| With 20 | 41 % | 96 % | 68 % |
+| With 20 and 21 | 47 % | 97 % | 98 % |
+
+Of two who saw each other for ten minutes about three in four are still fond two days later. The others begin anew, as on a first visit.
+
+**Data:** `Pairing_Friends.play` is a romp, a chase or a race, and not a romp alone. How fond they have to be stays the same.
+
+**Swift only** (`Guesting.swift`, `wouldHaveYoung`): `played` looks at the events of **this** visit alone, as the schema has always said of `play`, and not of any they ever had.
+Else a nest would be there as the guest comes in.
+
+**Tests in Swift:** in `FriendsTests.swift` let `twoWhoThinkForThemselves` and `whatComesOfAVisit` begin sixteen days later instead of two, so that both are grown. Then there should be a nest in
+the first, and in most of the second where nobody sleeps, and nothing that lasted above 120 s. One pair of two days old should have none.
+
+**Golden lives:** the same.
+
+## 20. What two do on a visit is short (January 2)
+
+Section 12 has it under "Short, and with rests".
+
+**Data:** two new numbers in `WorldRules_Standard`: `longestOnVisitSeconds` 120 and `restsOnVisitSeconds` 20.
+
+**Resolving, and what a pet would do on a visit**
+
+- `lasts` (`acting.lasts`): as before, and then, if the doer or the Other is an Outsider, most = min(most, `longestOnVisitSeconds`) and least = min(least, most). At home nothing changes.
+
+**Swift only.** Python has nobody who decides on a visit, so these are on the page and in `Guesting.swift`:
+
+- `WorldRules` reads the two numbers. `Look.lasts` as above, with `world.isOutsider`. That gives `lasts` of `mind(of:with:)`; `longest` is min(`e.longest`, `longestOnVisitSeconds`).
+- `wants` is nothing as long as `second` < `startSecond` of the visit + `secondsIn` + `lastedSeconds` + `restsOnVisitSeconds`, for any event of this visit with `lastedSeconds` above 0.
+  `could` and `joins` don't change. The five seconds in `Hosting` (`quiet`) stay, and lie within these.
+
+**Golden lives:** the same. What was agreed on a visit is lived for as long as it says, whoever agreed on it.
+
 ## 19. What one touches in the country (January 2)
 
 **No rule has changed,** so there is nothing to do but read the data anew. Needs nothing of 15 to 18. Section 8 says it under "What one touches in the country".

@@ -44,7 +44,7 @@ FREE = """
     comingLastsSeconds contentForHours inVain foundAtDay furtherShare whenNone notWithin mostInWorld leaning turned rolled
     answeredWithinSeconds paysOffWithinSeconds luck mostRivals everyMonths everyHours
     makesUpForHours fullLifeDays moreDays nearDays partnersAtOnce
-    bondsKeptDays easesHalfLifeDays
+    bondsKeptDays easesHalfLifeDays longestOnVisitSeconds restsOnVisitSeconds
 """.split()
 
 # What can't be scaled one way, and why. The first two are a rule of the game. Where eyes sit and how wide they begin is a

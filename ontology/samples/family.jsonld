@@ -31,8 +31,8 @@
     { "@id": "life:Reading_PlacesAtHome", "@type": "ReadingDefinition", "summary": "How many places a home has.", "reckonedFrom": { "includes": "Places", "within": "Home" }, "fullAt": 6 },
     {
       "@id": "life:Pairing_Friends", "@type": "PairingDefinition",
-      "summary": "Two grown pets who have come to enjoy each other's company, after a romp, as long as neither is near the end of its life. Each home gets an egg of its own.",
-      "meetIn": "Visit", "play": "life:Action_Romp", "notWithin": 2, "offspring": "Siblings",
+      "summary": "Two grown pets who have come to enjoy each other's company, after any game on that visit, as long as neither is near the end of its life. Each home gets an egg of its own.",
+      "meetIn": "Visit", "play": ["life:Action_Romp", "life:Action_ChaseTogether", "life:Action_Race"], "notWithin": 2, "offspring": "Siblings",
       "liking": { "expects": "life:Dimension_Fun", "about": "Other", "firsthand": true, "atLeast": 0.2 },
       "alsoWhen": [{ "noneOf": [{ "circumstance": "life:Circumstance_NotGrown" }] }, { "nearItsEnd": false }]
     },

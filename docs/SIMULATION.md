@@ -363,7 +363,7 @@ trace deadline, ailment deadline, or an intent to settle. A **step** [s, t) goes
 - **On its way.** A creature with an intent that isn't settled yet decides nothing else until it is, but for one thing: if at this very boundary somebody began to give it a sign, as its Other, or a caretaker who was in its place up to now has gone to another that a way leads to, or to another home, and it does nothing
   that dulls noticing. Then it decides again from where it still is, and what it chooses takes the place of that intent, unless it is the same with the same ones. So whoever is on its way to an apple hears a call, too, and sees that somebody leaves.
 - **Whoever is held decides nothing:** a creature that is the Other, or a rival, of something that `occupiesOther` waits until that is over. Only a
-  caretaker can begin something that `occupiesOther` with one that is held already. Another creature that tries has Failed.
+  caretaker can begin something that `occupiesOther` with one that is held already. Another creature that tries has Failed. Whoever only lives through a visit still hears a call (section 12).
 - **What reads a level at a boundary reads it as it is by then.** In one thing that isn't enough: weariness of what has just ended is only written at the
   end of the coming step, so Deciding adds it itself for whatever of its own ended at this boundary (section 10).
 - Thresholds (tests) are looked at only when their system runs. Crossing one mid-step makes no boundary. That is the rule, not
@@ -1106,6 +1106,13 @@ run of our own app the visit is with (`ourRun`). A Meet for another run does not
 - While it lasts, our pet decides as always, and may want something with the guest. That isn't settled here. The app asks the other phone, and
   what both agree happened gets to each world as a `VisitEvent`. What is in `shares` is the same on both, letter for letter, and numbered. What
   only this phone saw of the guest comes beside it and goes to `LastSeen`.
+- **Short, and with rests.** Whatever our pet does with a guest lasts `longestOnVisitSeconds` at most. Both ends of what its duration is drawn from are
+  cut off there, after `durationScaledBy` (section 8). Once something has lasted and is over, Completed or Interrupted, our pet wants nothing with its guest by
+  itself for `restsOnVisitSeconds`, counted from the visit's `startSecond` + the event's `secondsIn` + `lastedSeconds`. It joins in with the guest all the same,
+  and does what its player asks for.
+- **When a nest can begin.** Each home says so for its own pet, by what its `PairingDefinition` asks, and both have to: one of `play` was Completed in this very visit, whoever
+  began it; `liking` passes toward the guest; and so does `alsoWhen`. The first is so as soon as the event is told. Liking grows only as our pet lives through what the two did, so of two
+  who have just met it comes a game's length later, and those who liked each other before can begin right after their first game. Having room is asked as a player helps, and not before.
 - **Who writes it down.** The First gives all numbers, of events and of things that are brought. If both pets ask for something at once, the First's goes first, and what
   the Second's asked for has come to nothing. Each phone tells how it ended for its own pet. It was Completed if it was for both, and Interrupted otherwise, and it lasted as
   long as the shorter of the two says. The Second works out the same event by itself, and takes the First's only if it is that, letter for letter.
@@ -1119,7 +1126,11 @@ run of our own app the visit is with (`ourRun`). A Meet for another run does not
   Resolving takes the next: of the visits by their `serial`, the first whose event number `eventsPlayed` + 1 is here, with what it was done with. It is an activity from now for
   `lastedSeconds`. One that was Declined or Failed, or lasted 0 seconds, is an ended `Occurrence` at once, and the next is looked at in the same boundary. Nothing is asked again that both
   phones have asked: no `onlyWhen`, no `declinedWhen`, no chance, and no duration is drawn.
-  - **What our pet is doing ends as it begins,** Interrupted as if an action with `occupiesOther` began. While something is `playing` Deciding writes no intent for it.
+  - **What our pet is doing ends as it begins,** Interrupted as if an action with `occupiesOther` began. While something is `playing` Deciding writes no intent for it, but for an answer to a call.
+  - **A call gets through,** as feeding and cuddling do. While something is `playing`, and nobody at home holds our pet, it decides when the latest sign it noticed was meant for it and is one that some action `answers`:
+    at any boundary if it has neither an activity nor an intent, and otherwise only as such a sign begins. It chooses as always, among everything, and if that isn't an action with `answers` it writes nothing and goes on.
+    What is `playing` goes on beside the answer and ends when it would have. The next event begins only once our pet has no intent and no activity with `answers`, so nothing that waits ever stops it on its way. In Learning what it is doing
+    is its own activity if it has one, and else what is `playing` with it as the Doer.
   - **Our pet has died:** the event counts as played, and is an `Occurrence` that was Interrupted, without a `startSecond`. If it dies in the middle, it ends right there. An emergency goes on beside it.
   - **Nobody else has a part in it.** Our pet gets what the action emits to its role, and our own thing what it emits to Thing. What goes to Bystanders or a Place is given to nobody, and
     whoever else lives here notices nothing of it.

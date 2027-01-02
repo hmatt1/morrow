@@ -251,6 +251,18 @@ life:retryAfterSeconds a owl:DatatypeProperty ;
     life:unit life:Seconds ; life:moreMeans "a creature waits longer after failing" ;
     rdfs:comment "How long after a Failed action a creature waits before it decides again, unless something new begins." .
 
+life:longestOnVisitSeconds a owl:DatatypeProperty ;
+    rdfs:domain life:WorldRulesDefinition ;
+    rdfs:range xsd:integer ;
+    life:unit life:Seconds ; life:moreMeans "two who visit each other do fewer things, and each for longer" ;
+    rdfs:comment "How long anything that two do together on a visit can last, however long it would at home. Two players stand side by side for a few minutes, and there is to be more than one thing in them." .
+
+life:restsOnVisitSeconds a owl:DatatypeProperty ;
+    rdfs:domain life:WorldRulesDefinition ;
+    rdfs:range xsd:integer ;
+    life:unit life:Seconds ; life:moreMeans "two who visit each other look at each other for longer before they begin something else" ;
+    rdfs:comment "How long after something that two did on a visit neither wants anything else with the other by itself. It still joins in, and does what its player asks for." .
+
 life:occurrencesKeptHours a owl:DatatypeProperty ;
     rdfs:domain life:WorldRulesDefinition ;
     rdfs:range xsd:double ;

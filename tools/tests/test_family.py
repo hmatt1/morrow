@@ -1393,7 +1393,7 @@ WORLDS = {
     ),
     "an egg of two who never played": Case(
         told_as("stranger", lambda told: told["Story"]["must"].append(told["Story"]["mustNever"].pop(1))),
-        "must[1] can never be so: alder/1/5 and cedar/1/5 never finish any of what Pairing_Friends asks for together: Action_Romp",
+        "must[1] can never be so: alder/1/5 and cedar/1/5 never finish any of what Pairing_Friends asks for together: Action_",
     ),
     "a place for an egg of two who never played": Case(
         told_as("stranger", lambda told: told["Story"]["must"].append(told["Story"]["mustNever"].pop())),
