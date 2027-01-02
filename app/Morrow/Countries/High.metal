@@ -97,6 +97,20 @@ fragment half4 high_sea(OnSea in [[stage_in]], constant Frame &f [[buffer(1)]], 
     return done(away(f, mix(b, a, half(t)), p));
 }
 
+// One cloud that comes up to a finger: a heap of balls, each a square that faces the lens and knows that it is round. One row each: its middle, and how large it is.
+
+struct InPuff { float4 position [[position]]; float2 u; float3 middle [[flat]]; float3 x [[flat]]; float3 y [[flat]]; float3 z [[flat]]; float radius [[flat]]; };
+vertex InPuff high_puff_corner(const device Corner *corners [[buffer(0)]], constant Frame &f [[buffer(1)]], const device float4 *balls [[buffer(2)]], uint id [[vertex_id]], uint i [[instance_id]]) {
+    float4 b = balls[i]; InPuff o; o.middle = b.xyz; o.radius = b.w; o.z = normalize(f.eye_time.xyz - b.xyz); o.x = normalize(cross(float3(0.0f, 1.0f, 0.0f), o.z)); o.y = cross(o.z, o.x); o.u = float3(corners[id].at).xy * 1.04f;
+    o.position = f.to_picture * float4(b.xyz + (o.x * o.u.x + o.y * o.u.y) * b.w, 1.0f); return o;
+}
+/// A ball stands nearer than the square it is drawn on, so the GPU may still leave out what is hidden.
+struct PuffPixel { half4 color [[color(0)]]; float depth [[depth(less)]]; };
+fragment PuffPixel high_puff(InPuff in [[stage_in]], constant Frame &f [[buffer(1)]]) {
+    float2 u = in.u; float r = length(u), a = fwidth(r), cover = ramp(1.0f, 1.0f - a * 1.5f, r) * step(0.01f, in.radius); float3 n = in.x * u.x + in.y * u.y + in.z * sqrt(max(0.0f, 1.0f - r * r)), p = in.middle + n * in.radius;
+    float l = dot(n, f.sun.xyz) - 0.05f, w = fwidth(l); float4 at = f.to_picture * float4(p, 1.0f); PuffPixel o; o.color = half4(done(away(f, mix(color(f.hour.cloud2), color(f.hour.cloud), half(ramp(-w, w, l))), p)).xyz, half(cover)); o.depth = at.z / at.w; return o;
+}
+
 // What grows.
 
 vertex OnSprout high_grass_corner(const device float4 *shape [[buffer(0)]], constant Frame &f [[buffer(1)]], const device float4 *plants [[buffer(2)]], constant uint &first [[buffer(3)]],

@@ -578,7 +578,7 @@ public struct Encounter: Sendable {
         switch pointing {
         case .no:
             let u = under(p.x, p.y), on = world.place.land.hit(world.eye.at, world.follow.ray(p.x, p.y), far: 40), round = on.map { hypot($0.x - at.x, $0.z - at.z) < 1.6 + 0.9 * (figure?.tall ?? 0.5) } == true
-            switch u { case .ground: pointing = round ? .near : .far(p.x, p.y); case .own(let n): pointing = n == World.sky || round && n != World.wall ? .near : .far(p.x, p.y); default: pointing = .other }
+            switch u { case .ground: pointing = round ? .near : .far(p.x, p.y); case .own(let n): pointing = n == World.sky || n == World.wall && world.plays || round && n != World.wall ? .near : .far(p.x, p.y); default: pointing = .other }
             if case .other = pointing { return }; world.finger(at: p)
         case .near: world.finger(at: p)
         case .far(let x, let y): if hypot((p.x - x) * world.eye.aspect, p.y - y) > 0.013 { pointing = .other; world.finger(at: nil) }

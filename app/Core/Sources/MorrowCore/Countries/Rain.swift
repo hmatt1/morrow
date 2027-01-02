@@ -116,7 +116,7 @@ struct Rain: Scenery {
         nod(a); hop(a); fall(a); motes.step(a); rings.step(dt); touch(a)
     }
     /// A leaf that a finger meets: what lies on the plane of it and within its rim. The hill may be before it.
-    func wall(_ o: V3, _ d: V3) -> Upright? {
+    func wall(_ o: V3, _ d: V3, _ land: Land) -> Upright? {
         var found: (t: Double, at: V3)?
         for f in leaves { let n = f.turn.apply(V3(0, 1, 0)), k = dot(n, d); guard abs(k) > 1e-4 else { continue }; let t = dot(n, f.top - o) / k, p = o + d * t; guard t > 0.4, t < found?.t ?? 30 else { continue }; let v = f.turn.v, q = Turn(SIMD4(-v.x, -v.y, -v.z, v.w)).apply(p - f.top) / f.size, a = q.x / 0.74, b = (q.z - 0.2) / 0.76; if a * a + b * b < 1 { found = (t, p) } }
         guard let f = found else { return nil }; var t = 0.6; while t < f.t - 0.3 { let p = o + d * t; if p.y < Steps.height(p.x, p.z) { return nil }; t += 0.15 + t * 0.02 }; return Upright(at: f.at, kind: .leaf, bits: 5, wet: true)

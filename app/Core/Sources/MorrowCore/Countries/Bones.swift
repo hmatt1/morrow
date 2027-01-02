@@ -13,6 +13,8 @@ struct BonesTold: Sendable {
     var pond: Pond
     /// How wet the sand is, how far the flowers are open, how dark it is, and how hard it rains. Round whom it rains, and how bright the one in the sky is.
     var wet_bloom_dark_fall = F4.zero, middle_lift = F4.zero
+    /// Two ribs that somebody has just touched: which, and how long ago, one after the other.
+    var rings = F4(-1, 9, -1, 9)
     var bone = F4.zero, bone2 = F4.zero, haze = F4.zero, gap = F4.zero, petal = F4.zero, petal2 = F4.zero, petalb = F4.zero, petalb2 = F4.zero, stem = F4.zero, stem2 = F4.zero, wet = F4.zero, wet2 = F4.zero, star = F4.zero
 }
 
@@ -49,6 +51,7 @@ struct Bones: Scenery {
 
     mutating func step(_ a: Around) {
         mine = max(0, mine - a.dt); if let d = due { due = nil; happen(at: a.at, way: nil, a); age = d; mine = 0 }
+        for i in rung.indices { rung[i].ago = min(9, rung[i].ago + a.dt) }
         let dt = a.dt, was = age; age += dt; if rains == true { age = min(age, Self.pours) } // as long as it rains it is the middle of the rain
          dark = smooth(0.55, 0.85, a.hour); mid = a.at; sky.step(dt, dark, rain: fall, afraid: stars ? 1 : max(a.fear, a.cradle?.held ?? 0)); rings.step(dt); motes.step(a); drip -= dt
         // Where somebody goes something stays. Nobody sees it until it rains. When the flowers go, that goes, too.
@@ -58,6 +61,19 @@ struct Bones: Scenery {
             drip = 0.46; func ring(_ x: Double, _ z: Double, _ k: Double) { _ = self.ring(x, z, k, a.land) }
             if a.speed > 0.2 { ring(a.at.x, a.at.z, 0.4) } else if a.doing == "Action_Paddle" { ring(a.at.x + sin(a.heading) * a.nose, a.at.z + cos(a.heading) * a.nose, 0.6) }
         }
+    }
+    /// The ribs are the keys of something. Each has its own note: the longer it is, the lower.
+    private(set) var rung = [(rib: Int, ago: Double)](repeating: (-1, 9), count: 2)
+    static let notes: [Double] = { let long = Rib.all.indices.sorted { Rib.all[$0].long > Rib.all[$1].long }, steps = [1, 1.125, 1.25, 1.5, 1.6667]; var n = [Double](repeating: 1, count: long.count); for (k, i) in long.enumerated() { n[i] = steps[k % 5] * pow(2, Double(k / 5)) }; return n }()
+    var plays: Bool { true }
+    func wall(_ o: V3, _ d: V3, _ land: Land) -> Upright? {
+        var best: (t: Double, i: Int, at: V3)?
+        for (i, r) in Rib.all.enumerated() { for k in 0...40 { let (p, thick) = r.point(Double(k) / 40), t = dot(p - o, d); guard t > 0.5, t < best?.t ?? 60 else { continue }; let q = o + d * t; if length(q - p) < thick + 0.008 * t { best = (t, i, p) } } }
+        guard let b = best else { return nil }; if let g = land.hit(o, d, far: b.t), length(g - o) < b.t - 0.5 { return nil }; return Upright(at: b.at, kind: .bone, bits: 7, note: Self.notes[b.i], which: b.i)
+    }
+    mutating func down(_ p: V3, on: Beneath, _ a: Around) {
+        guard on == .wall else { return }; func off(_ r: Rib) -> Double { (0...22).map { length(r.point(Double($0) / 22).at - p) }.min()! }; let i = Rib.all.indices.min { off(Rib.all[$0]) < off(Rib.all[$1]) }!
+        if rung[0].rib != i { rung[1] = rung[0] }; rung[0] = (i, 0)
     }
     mutating func ring(_ x: Double, _ z: Double, _ k: Double, _ land: Land) -> Bool { guard land.y(x, z) < Self.level - 0.01 else { return false }; rings.add(x, z, k); return true }
     mutating func happen(at p: V3, way: Double?, _ a: Around) {
@@ -73,7 +89,7 @@ struct Bones: Scenery {
 
     func tell(_ a: Around, _ c: Country, _ d: inout Setting.Drawn, _ f: inout Frame) {
         func color(_ n: String) -> F4 { row(c.color(n, a.hour), 1) }; let dark = smooth(0.55, 0.85, a.hour), fall = fall, bloom = bloom, lid = lid
-        d.told = Setting.rows(BonesTold(pond: Pond(wind: 0.3, clear: 0, glow: c.color("water2", a.hour), rings, a.eye, Self.level), wet_bloom_dark_fall: F4(Float(wet), Float(bloom), Float(dark), Float(fall)), middle_lift: row(mid, sky.glow), bone: color("bone"), bone2: color("bone2"), haze: color("haze"), gap: color("gap"),
+        d.told = Setting.rows(BonesTold(pond: Pond(wind: 0.3, clear: 0, glow: c.color("water2", a.hour), rings, a.eye, Self.level), wet_bloom_dark_fall: F4(Float(wet), Float(bloom), Float(dark), Float(fall)), middle_lift: row(mid, sky.glow), rings: F4(Float(rung[0].rib), Float(rung[0].ago), Float(rung[1].rib), Float(rung[1].ago)), bone: color("bone"), bone2: color("bone2"), haze: color("haze"), gap: color("gap"),
             petal: color("petal"), petal2: color("petal2"), petalb: color("petalb"), petalb2: color("petalb2"), stem: color("stem"), stem2: color("stem2"), wet: color("wet"), wet2: color("wet2"), star: color("star"))) + ribs
         d.lists = [motes.drawn(c.color("flash", a.hour), a.eye.at), dark > 0.3 ? sky.drawn(a.t, dark) : [], dark < 0.02 ? [] : Self.stars.seen(a.eye)]
         if dark < 0.02 { d.hides.insert("bones_star") }; if bloom < 0.001 { d.hides.insert("bones_flower") }; if fall < 0.01 { d.hides.insert("bones_rain") }; f.center.y = lid < 0.995 ? Float(lid * 130) : -9999
@@ -148,6 +164,9 @@ struct Rib: Sendable {
         } }
         return l
     }()
+    /// How long it is, and where it is so far along it, 0 to 1, with how thick it is there.
+    var long: Double { r * (end - Self.start) }
+    func point(_ t: Double) -> (at: V3, thick: Double) { let a = mix(Self.start, end, t), h = y + sin(a) * r; return (V3(x + side * cos(a) * r, h, z + lean * h), thick(at: a)) }
     /// How thick it is at an angle: less, the higher. What has broken off breaks off thick.
     private func thick(at a: Double) -> Double { let h = (sin(a) + 0.87) / 1.87; return thick * mix(1, 0.2, h * h) }
     var mesh: Mesh {
@@ -192,7 +211,7 @@ extension Place {
             left.append(Mesh.vertebra(s, k).placed(at: V3(x, land.y(x, z) - s * (0.45 + 0.25 * sin(k * 4)), z), turn: V3(0.1 * sin(k * 3), 0.2 * sin(k * 5), 0.24 * sin(k * 2)))); if i < 2 { blocks.append(V3(x, z, 0.7)) }
         }
         left.append(Mesh.skull.placed(at: V3(-0.5, land.y(-0.5, -38.5) - 0.5, -38.5), turn: V3(0.14, 0.3, -0.1), size: 3.5)); for (x, z, s, r) in [(-3.7, -2.6, 0.46, 2.0), (3.3, 2.6, 0.36, 4)] { left.append(Mesh.vertebra(s, r).placed(at: V3(x, land.y(x, z) - s * 0.3, z), turn: V3(0.2, r, 0.5))) }
-        add(.together(left), Way("thing_corner", "bones_bone", shadow: "paper_shadow", both: true), shadow: .still, mirrored: true)
+        add(.together(left), Way("bones_corner", "bones_bone", shadow: "paper_shadow", both: true), shadow: .still, mirrored: true)
         add(.disc(r: 1.3, at: V3(B.pool.x, B.level, B.pool.z)), Way("thing_corner", "pool_water", clear: true)); blocks.append(V3(B.pool.x, B.pool.z, 0.5))
 
         // Its cloud, its rain, and its stars. Strokes never change: where each of them is comes from chance, and the rest from the time.

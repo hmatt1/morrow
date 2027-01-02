@@ -50,6 +50,19 @@ import Testing
         Self.live(&e, 7); let now = e.figure!.at; #expect(hypot(now.x - at.x, now.z - at.z) > 0.2, "\(at) \(now)")
         let goal = w().goal; if let q = Self.find(e, { u in if case .ground(let s) = u { hypot(s.x - w().shafts[0].x, s.z - w().shafts[0].z) > w().shafts[0].r * 1.3 } else { false } }) { e.finger(at: q); for i in 1...30 { e.finger(at: (q.x + 0.01 * Double(i), q.y)); e.step(1 / 60) }; #expect(w().goal == goal) }
     }
+    /// A cloud comes up to the finger and goes again. Asked once more meanwhile, all of them come, and life hears of it. On the meadow away from its edge nothing of that happens.
+    @Test func aCloud() throws {
+        var e = Self.scene("high", "PlaceKind_MeadowEdge"); func h() -> High { e.world.theScenery as! High }; let p = try #require(Self.find(e) { $0 == .own(World.wall) }, "no clouds in reach"); e.finger(at: p); Self.live(&e, 0.15); #expect(h().lifted > 0.3 && e.hears.own.struck == Turf.Kind.cloud.rawValue, "\(h().lifted)")
+        e.finger(at: nil); #expect(e.act(.own(World.wall), now: Self.now).isEmpty); Self.live(&e, 1); #expect(h().lifted > 1 && h().up == 0); Self.live(&e, 7); #expect(h().lifted == 0)
+        for _ in 0..<2 { e.finger(at: p); Self.live(&e, 0.1); e.finger(at: nil); let r = e.act(.own(World.wall), now: Self.now); Self.live(&e, 0.5); if h().left > 0 { #expect(r.count == 1) } else { #expect(r.isEmpty) } }; #expect(h().left > 0); Self.live(&e, 2); #expect(h().up > 0.3)
+    }
+    /// Each rib has its own note, and a finger drawn across them plays one after the other, while the camera holds still.
+    @Test func theRibs() throws {
+        #expect(Set(Bones.notes).count == Rib.all.count && Bones.notes.min() == 1 && Bones.notes.max()! < 14); var e = Self.scene("bones"); func b() -> Bones { e.world.theScenery as! Bones }; let p = try #require(Self.find(e) { $0 == .own(World.wall) }, "no rib to be seen"), was = e.world.eye.back; e.finger(at: p); Self.live(&e, 0.05)
+        #expect(b().rung[0].rib >= 0 && b().rung[0].ago < 0.1 && e.hears.own.struck == Turf.Kind.bone.rawValue && e.hears.own.note == Bones.notes[b().rung[0].rib]); let taps = e.hears.own.taps; var played: Set<Int> = [b().rung[0].rib]
+        for i in 1...90 { e.finger(at: (p.x + (0.5 - p.x) * 2 * Double(i) / 90, 0.3 + 0.06 * sin(Double(i) * 0.3))); _ = e.act(.look(4, 0), now: Self.now); e.step(1 / 60); played.insert(b().rung[0].rib) }; #expect(played.count >= 4 && e.hears.own.taps >= taps + 3, "\(played)"); #expect(length(e.world.eye.back - was) < 0.05)
+        e.finger(at: nil); #expect(e.act(.own(World.wall), now: Self.now).isEmpty)
+    }
     /// It tips at once, pours out, and comes back. Whoever is under it is wet for a moment. Life doesn't hear of it.
     @Test func aLeafTips() throws {
         var e = Self.scene("rain", "PlaceKind_BigLeaf"); func r() -> Rain { e.world.theScenery as! Rain }; let p = try #require(Self.find(e) { $0 == .own(World.wall) }, "no leaf in the picture"), was = r().leaves.map(\.nod)

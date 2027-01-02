@@ -32,6 +32,24 @@ struct High: Scenery {
     private var risen: Bool?
     /// As it was in the web version, for one moment.
     private var still: [String: [Double]]?
+    /// One cloud that comes up to a finger: where, how broad, how high it gets, how far it has come, and for how long it still stays.
+    private var lump = (x: 0.0, z: 0.0, r: 1.0, high: 0.0, up: Spring(hz: 1.1, damp: 0.5), stays: 0.0)
+    private(set) var asked = false
+    /// How high it stands over the sea now.
+    var lifted: Double { lump.high * lump.up.x }
+    /// The sea beside the island: only what a finger can reach, and nothing where the meadow is before it.
+    func wall(_ o: V3, _ d: V3, _ land: Land) -> Upright? {
+        guard d.y < -0.02, up < 0.5 else { return nil }; var t = 0.6
+        while t < 75 { let q = o + d * t; if Self.inside(q.x, q.z) > 0 { if q.y < land.y(q.x, q.z) { return nil } } else if q.y < -1.7 { return Upright(at: q, kind: .cloud, bits: 0) }; t += 0.12 + t * 0.012 }
+        return nil
+    }
+    /// A cloud comes up to the finger, over the edge if it is near that. Touched once more while one is there, all of them come, and life is told.
+    mutating func down(_ p: V3, on: Beneath, _ a: Around) {
+        let i = Self.inside(p.x, p.z); asked = on == .wall && lump.stays > 0; guard on == .wall || on == .ground && i < 1 else { return }
+        let b = atan2(p.x - Self.middle.x, p.z - Self.middle.z), e = Self.edge(b) + 0.9, near = i > -2.5, x = near ? Self.middle.x + sin(b) * e : p.x, z = near ? Self.middle.z + cos(b) * e : p.z, far = length(V3(x - a.eye.at.x, 0, z - a.eye.at.z))
+        if lump.up.x < 0.1 || hypot(x - lump.x, z - lump.z) > lump.r { lump.up.x = 0; lump.up.v = 2 }; lump.x = x; lump.z = z; lump.r = max(1.3, 0.13 * far); lump.high = near ? 3.4 : 1.4 + 0.1 * far; lump.stays = 4
+    }
+    mutating func touch(_ thing: Int, _ a: Around) -> Bool { guard thing == World.wall, asked else { return false }; asked = false; left = 15; return true }
 
     init(_ r: inout Chance) { birds = Flock(5, high: (1.2, 4.5), away: 15, &r) }
     var mist: Double { still?["cloud"]?[0] ?? smooth(0, 1, up) }
@@ -44,6 +62,7 @@ struct High: Scenery {
         let dt = a.dt, want = max(left > 0 || risen == true ? 1 : 0, a.fear > 0.5 ? 0.86 : 0.2 * (a.cradle?.held ?? 0)); left = max(0, left - dt); quick += ((want - up) * 1.3 - quick * 1.9) * dt; up = clamp(up + quick * dt, 0, 1.05); if up < 0.003, want == 0 { up = 0 }
         // It looks over the edge when somebody holds an egg. Whoever is afraid is only hidden: then there is nobody else in it.
         let see = (left > 1.5 || risen == true) && a.fear < 0.25 && up > 0.72; giant += ((see ? 1 : 0) - giant) * (1 - exp(-dt * (see ? 1.1 : 2.4))); if giant < 0.01 { giant = 0 }
+        lump.stays = max(0, lump.stays - dt); lump.up.step(dt, lump.stays > 0 ? 1 : 0); if lump.stays == 0, abs(lump.up.x) < 0.003, abs(lump.up.v) < 0.01 { lump.up.set(0) }
         go.x += a.wind.way.x * dt * 0.34; go.z += a.wind.way.z * dt * 0.34; birds.step(a); motes.step(a); rings.step(dt); drip -= dt
         if drip < 0 {
             drip = 0.46; func ring(_ x: Double, _ z: Double, _ k: Double) { _ = self.ring(x, z, k, a.land) }
@@ -79,7 +98,14 @@ struct High: Scenery {
         d.told = Setting.rows(HighTold(pond: Pond(wind: 0.5, clear: 0, glow: c.color("water2", a.hour), rings, a.eye, 0), sea_mist_giant: F4(Float(c.number("sea", a.hour)), Float(m), Float(giant), 0), go: F4(Float(go.x), Float(go.z), 0, 0),
             back: F4(0, 0, Float(still?["back"]?[2] ?? 1.5 + s * 1.5), Float(still?["back"]?[3] ?? 1.6 + s * 3.4)), giant: g!, right: r!, head: h!, rock: color("rock"), rock2: color("rock2"), rock3: color("rock3"), rock4: color("rock4"), petal: color("petal"), petal2: color("petal2"),
             gold: color("gold"), gold2: color("gold2"), pale: color("pale"), pale2: color("pale2"), heart: color("heart"), deep: color("deep"), halo: color("halo"), halo2: color("halo2"), big: color("big"), big2: color("big2")))
-        d.lists = [motes.drawn(c.color("pale", a.hour), a.eye.at), birds.drawn(c.color("rock2", a.hour))]
+        d.lists = [motes.drawn(c.color("pale", a.hour), a.eye.at), birds.drawn(c.color("rock2", a.hour)), puffs(a.t)]
+    }
+    /// The balls of the one cloud: a broad foot, and fewer and smaller ones the higher up. Each gets there a little later than the one below it.
+    private static let balls: [(x: Double, y: Double, z: Double, r: Double)] = [(0, 0, 0, 0.72), (0.72, -0.08, 0.1, 0.56), (-0.74, -0.06, 0.06, 0.58), (0.25, -0.05, 0.66, 0.54), (-0.35, -0.08, -0.62, 0.52), (1.25, -0.16, -0.1, 0.38), (-1.28, -0.15, 0.1, 0.4), (0.34, 0.42, 0.12, 0.54), (-0.36, 0.38, 0.14, 0.52), (0.02, 0.45, -0.3, 0.5), (0.78, 0.3, 0.16, 0.36), (-0.84, 0.26, 0.1, 0.36), (0.1, 0.8, 0.05, 0.46), (-0.3, 0.76, 0.02, 0.33), (0.44, 0.74, 0.0, 0.3)]
+    private func puffs(_ t: Double) -> [F4] {
+        guard lump.up.x > 0.004, up < 0.9 else { return [] }; return Self.balls.enumerated().map { i, b in
+            let k = Double(i), s = lump.up.x * (1 - 0.12 * b.y) + (lump.up.x < 0.9 ? -0.1 * b.y : 0), r = lump.r * b.r * smooth(0, 0.35, lump.up.x) * (1 + 0.03 * sin(t * 1.1 + k * 1.7)); return row(V3(lump.x + b.x * lump.r, Self.level - 0.35 * lump.r + (lump.high + 0.1 * lump.r) * s * (0.55 + 0.45 * b.y) + b.y * lump.r * 0.25, lump.z + b.z * lump.r), max(0, r))
+        }
     }
 }
 
@@ -153,7 +179,7 @@ extension Place {
             Mesh.cushion.two("#ffffff", "#ffffff", at: V3(q.0, land.y(q.0, q.1) - 0.03, q.1), turnY: Double(i), size: V3(q.2, q.2 * 0.55, q.2 * 0.9))
         }), Way("thing_corner", "high_cushion", shadow: "paper_shadow"), shadow: .still, mirrored: true)
         add(.disc(r: 0.95, at: V3(H.pool.x, top(H.pool.x, H.pool.z) - 0.1, H.pool.z), around: 30), Way("thing_corner", "pool_water", clear: true))
-        each(Motes.mesh(0.011), Motes.way, 3); each(.bird, Flock.way, 3)
+        each(Motes.mesh(0.011), Motes.way, 3); each(.bird, Flock.way, 3); each(.square, Way("high_puff_corner", "high_puff", both: true, soft: true), 1)
 
         // Short grass in mats, and small flowers that stand together by their kind.
         @Sendable func mats(_ x: Double, _ z: Double) -> Double { smooth(0.12, 0.7, H.inside(x, z)) * (far(x - H.pool.x, z - H.pool.z) > 0.62 ? 1 : 0) }

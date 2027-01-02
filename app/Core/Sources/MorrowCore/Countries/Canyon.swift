@@ -95,7 +95,7 @@ struct Canyon: Scenery {
     mutating func happen(at p: V3, way: Double?, _ a: Around) { mine = 6; if a.fear < 0.35 { call(); wait(7.6) } else { quiet = 9 } }
 
     /// Nothing but stone as far as one sees: whatever isn't ledge, river or sky is a wall, or the tower.
-    func wall(_ o: V3, _ d: V3) -> Upright? {
+    func wall(_ o: V3, _ d: V3, _ land: Land) -> Upright? {
         var t = 1.0; while t < 230 {
             let q = o + d * t, l = Self.across(Self.left, q.z), e = Self.across(Self.edge, q.z); if q.y < Self.floor { return nil }
             if let s = stands, hypot(q.x - s.x, q.z - s.z) < 1.1, q.y < s.y + 1.5 { return Upright(at: q, kind: .rock) }
