@@ -3,7 +3,7 @@
   "@graph": [
     {
       "@id": "life:Story_Siblings", "@type": "Story",
-      "tells": "Linnet and Wren have the same parents and carry the same for what grows on their backs. Both are fed just as much. Linnet grows up in a den with something to leap from, and Wren out in the clearing in winter. In some life Linnet comes to have more for the air to carry, and Wren more thick down. But neither ever has all there could be of both.",
+      "tells": "Linnet and Wren have the same parents and carry the same for what grows on their backs. Both are fed just as much. Linnet grows up in rain country, where it is always warm and there is something to leap from, and Wren out in the snow. In some life Linnet comes to have more for the air to carry, and Wren more thick down. But neither ever has all there could be of both.",
       "repeats": [
         {
           "input": {
@@ -14,7 +14,7 @@
         },
         {
           "input": {
-            "inputId": "feed-wren", "second": 1857660, "sequence": 2,
+            "inputId": "feed-wren", "second": 1857780, "sequence": 1,
             "payload": { "action": "life:Action_SpoonFeed", "participants": { "doer": "life:Owner", "other": "life:Wren" } }
           },
           "everySeconds": 28800, "times": 60
@@ -40,19 +40,21 @@
       ]
     },
     { "@id": "life:ThisWorld", "@type": "World", "lastBoundary": 1857600, "createdAt": 1765368000 },
-    { "@id": "life:Wilds", "@type": "Home", "homeKind": "life:HomeKind_Wind", "key": "alder/1/2" },
-    { "@id": "life:Den", "@type": "Place", "placeKind": "life:PlaceKind_Den", "home": "life:Wilds" },
-    { "@id": "life:Clearing", "@type": "Place", "placeKind": "life:PlaceKind_Clearing", "home": "life:Wilds" },
-    { "@id": "life:Box", "@type": "Thing", "thingKind": "life:ThingKind_CardboardBox", "whereabouts": { "inPlace": "life:Den" } },
-    { "@id": "life:Owner", "@type": "Caretaker", "whereabouts": { "inPlace": "life:Den" } },
+    { "@id": "life:Rain", "@type": "Home", "homeKind": "life:HomeKind_Rain", "key": "alder/1/2" },
+    { "@id": "life:Terraces", "@type": "Place", "placeKind": "life:PlaceKind_Terraces", "home": "life:Rain" },
+    { "@id": "life:Snow", "@type": "Home", "homeKind": "life:HomeKind_Snow", "key": "alder/1/3" },
+    { "@id": "life:Snowfield", "@type": "Place", "placeKind": "life:PlaceKind_Snowfield", "home": "life:Snow" },
+    { "@id": "life:Firs", "@type": "Place", "placeKind": "life:PlaceKind_Firs", "home": "life:Snow" },
+    { "@id": "life:Box", "@type": "Thing", "thingKind": "life:ThingKind_CardboardBox", "whereabouts": { "inPlace": "life:Terraces" } },
+    { "@id": "life:Owner", "@type": "Caretaker", "whereabouts": { "inPlace": "life:Terraces" } },
     {
       "@id": "life:Pip", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": -86400, "hatchedSecond": 0,
-      "whereabouts": { "inPlace": "life:Den" }, "key": "alder/1/5"
+      "whereabouts": { "inPlace": "life:Terraces" }, "key": "alder/1/5"
     },
     { "@id": "life:Bramble", "@type": "Outsider", "key": "birch/1/5", "geneticOrigin": "birch/1/5", "descent": { "foundedIn": "birch" } },
     {
       "@id": "life:Linnet", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 1728000, "hatchedSecond": 1857600,
-      "whereabouts": { "inPlace": "life:Den" }, "key": "alder/1/2/c0+birch/1/2/77/child/1", "geneticOrigin": "alder/1/2/c0+birch/1/2/77/origin/1",
+      "whereabouts": { "inPlace": "life:Terraces" }, "key": "alder/1/2/c0+birch/1/2/77/child/1", "geneticOrigin": "alder/1/2/c0+birch/1/2/77/origin/1",
       "descent": { "firstParent": "life:Pip", "secondParent": "life:Bramble" },
       "firstSet": {
         "blocks": [
@@ -121,7 +123,7 @@
     },
     {
       "@id": "life:Wren", "@type": "Creature", "species": "life:Species_Morrow", "beganSecond": 1728000, "hatchedSecond": 1857600,
-      "whereabouts": { "inPlace": "life:Clearing" }, "key": "alder/1/2/c3+birch/1/2/80/child/1", "geneticOrigin": "alder/1/2/c3+birch/1/2/80/origin/1",
+      "whereabouts": { "inPlace": "life:Snowfield" }, "key": "alder/1/2/c3+birch/1/2/80/child/1", "geneticOrigin": "alder/1/2/c3+birch/1/2/80/origin/1",
       "descent": { "firstParent": "life:Pip", "secondParent": "life:Bramble" },
       "firstSet": {
         "blocks": [

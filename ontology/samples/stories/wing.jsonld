@@ -3,7 +3,16 @@
   "@graph": [
     {
       "@id": "life:Story_Wing", "@type": "Story",
-      "tells": "Fern has two bumps on its back, like every founder. In its family, and in that of a friend, one more part grew on them in every generation. Its great-grandchild carries all of them from both sides, and they join into one great surface. Neither Fern, nor its child, nor its grandchild could ever have had that, whatever care they got.",
+      "tells": "Fern has two bumps on its back, like every founder. In its family, and in that of a friend, one more part grew on them in every generation. Its great-grandchild carries all of them from both sides, and they join into one great surface. Neither Fern, nor its child, nor its grandchild could ever have had that, whatever care they got. Its player feeds it well while it grows, for no gene makes a wing out of nothing.",
+      "repeats": [
+        {
+          "input": {
+            "inputId": "feed-it", "second": 5313660, "sequence": 1,
+            "payload": { "action": "life:Action_SpoonFeed", "participants": { "doer": "life:Owner", "other": "life:GreatGrandchild" } }
+          },
+          "everySeconds": 28800, "times": 59
+        }
+      ],
       "must": [
         {
           "inSomeWorld": [
@@ -21,6 +30,7 @@
     { "@id": "life:ThisWorld", "@type": "World", "lastBoundary": 5313600 },
     { "@id": "life:Wilds", "@type": "Home", "homeKind": "life:HomeKind_Wind", "key": "alder/1/2" },
     { "@id": "life:Clearing", "@type": "Place", "placeKind": "life:PlaceKind_Clearing", "home": "life:Wilds" },
+    { "@id": "life:Owner", "@type": "Caretaker", "whereabouts": { "inPlace": "life:Clearing" } },
     {
       "@id": "life:Fern", "@type": "Creature",
       "species": "life:Species_Morrow", "beganSecond": -86400, "hatchedSecond": 0, "whereabouts": { "inPlace": "life:Clearing" }, "key": "alder/1/5"
