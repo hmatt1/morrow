@@ -1,5 +1,4 @@
-// simulation/receiving.py: what is asked of a world from outside (sections 5, 6, 8 and 11). What a player asks for is built, and no message of
-// another phone.
+// simulation/receiving.py: what is asked of a world from outside (sections 5, 6, 8 and 11). What comes from a friend's world is in Friends.swift.
 
 /// What is asked. Each sort is recognized by the one field that only it has.
 enum Payload {
@@ -8,6 +7,7 @@ enum Payload {
     case addPlace(Def, home: EntityID), addPassage(Def, one: EntityID, other: EntityID), establishHome(Def), changePolicy(Def, home: EntityID)
     case addCaretaker(EntityID), comes(EntityID, Where), goes(EntityID), found(Def), moveCreature(EntityID, Where), namePet(EntityID, String)
     case clockOffset(Int), confirmAbsence(Int), warningSeen(key: String, illness: Def, onset: Int)
+    case approvalArrives(JSON), claimEgg(String, Where)
 }
 
 /// One thing that is asked, as it came and as it is understood.
@@ -43,6 +43,8 @@ extension Payload {
         } else if let offset = p["localOffset"].int { self = .clockOffset(offset)
         } else if let until = p["awayUntil"].int { self = .confirmAbsence(until)
         } else if let key = p["seenOn"].text, let onset = p["onsetSecond"].int { self = .warningSeen(key: key, illness: p["illness"].isNull ? none : try def("illness", "IllnessDefinition"), onset: onset)
+        } else if asked["approves"] != nil { self = .approvalArrives(p)
+        } else if let child = p["claimsChild"].text { self = .claimEgg(child, try place())
         } else { throw Unreadable("this isn't built yet: \(asked.keys.sorted().joined(separator: ", "))") }
     }
 }
@@ -112,6 +114,8 @@ struct Receiving {
         case .clockOffset(let offset): world.offset = offset
         case .confirmAbsence: break  // nothing to do in here: the stepper looks for it before it crosses a long gap
         case .warningSeen(let key, let illness, let onset): warningSeen(key, illness, onset)
+        case .approvalArrives(let told): world.approvalArrives(told, second)
+        case .claimEgg(let child, let at): world.claimEgg(child, at, second, letsIn: letsIn)
         }
     }
 

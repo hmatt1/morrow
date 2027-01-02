@@ -35,6 +35,8 @@ public struct Lived: Life {
     public func saved() throws -> Data { Data(held.home.saved) }
 
     public mutating func ask(_ r: Request) { own(); held.home.ask(Wish(r)) }
+    public mutating func tell(_ message: [UInt8]) throws { own(); try held.home.tell(JSON(reading: message)) }
+    public func introduces(_ id: EntityID) -> [UInt8]? { held.home.introduces(id).map { var out = Written(); out.put($0); return out.bytes } }
     public mutating func live(until: Second) {
         own()
         // Whoever flies across the sea is noticed as soon as they are asked about the time again.
@@ -71,7 +73,7 @@ extension Seen {
         }
         family = s.family.map { Kin(id: $0.id, name: $0.name, parents: $0.parents, born: Second($0.born), died: $0.died, country: $0.home.map(Lived.country)) }
         happenings = s.happenings.map { Happening(id: $0.id, kind: $0.kind, place: $0.place, began: Second($0.began), ends: Second($0.ends), gives: $0.gives) }
-        cycles = s.cycles; heard = s.heard
+        cycles = s.cycles; heard = s.heard; awaited = s.awaited
     }
 }
 extension Change { init(_ c: Shown.Change) { self.init(state: c.state, by: c.by, isGood: c.isGood, isSeen: c.isSeen) } }

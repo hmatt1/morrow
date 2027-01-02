@@ -35,6 +35,7 @@ from simulation import numbers as n  # noqa: E402
 from simulation.book import read  # noqa: E402
 from simulation.diary import Diary  # noqa: E402
 from simulation.feeling import last_date, last_month  # noqa: E402
+from simulation.golden import telling  # noqa: E402
 from simulation.numbers import DAY, HOUR, MINUTE  # noqa: E402
 from simulation.players import DATA, App, Player, habits, home_called  # noqa: E402
 from simulation.rules import date_of, day_of  # noqa: E402
@@ -114,7 +115,8 @@ TOLD = {
 }
 LONGEST = 6 * DAY  # of a story. What comes later is there in the lives that are played
 BY_HAND = tuple(f"by-hand-{seed}" for seed in (1, 2, 3))
-SPECIAL = ("everything-asked", "no-room", *BY_HAND)
+AMONG_FRIENDS = ("egg-from-a-friend",)  # stories of simulation/data, with what two homes of app/Friends agreed on
+SPECIAL = ("everything-asked", "no-room", *BY_HAND, *AMONG_FRIENDS)
 AT_ONCE = int(os.environ.get("AT_ONCE", "0")) or None  # how many lives are lived side by side: as many as there are processors
 DIARIES = (
     "gentle",
@@ -215,13 +217,16 @@ def no_room() -> dict[str, Any]:
     return {**golden, "moments": [59, 60, 120, 180, 181, 240, 600, 3000], "closes": [121, 1801]}
 
 
+def a_story(name: str, seed: int) -> Telling:
+    return Telling(json.loads((STORIES / f"{name}.jsonld").read_text(encoding="utf-8")), rules_of(), seed)
+
+
 class Enough(Exception):
     pass
 
 
-def told(name: str, seed: int) -> dict[str, Any]:
-    """One life of a story of the ontology. It begins as a save, and so can begin anywhere in a life, also as an egg."""
-    telling = Telling(json.loads((STORIES / f"{name}.jsonld").read_text(encoding="utf-8")), rules_of(), seed)
+def told(telling: Telling) -> dict[str, Any]:
+    """One life of a story. It begins as a save, and so can begin anywhere in a life, also as an egg."""
     begins, asked = json.loads(telling.life.world.text()), []
     # A story leaves out who takes part in a happening that goes on already when nobody does. A world that was lived always says so.
     for one in begins["components"]["HappeningsUnderWay"]["0"]["happeningsUnderWay"]:
@@ -408,7 +413,9 @@ def first_part(name: str) -> dict[str, Any]:
     if name in PLAYED:
         return {"about": PLAYED[name], **played(PLAYED[name])}
     if name in TOLD:
-        return {"about": {"story": name, "seed": TOLD[name]}, **told(name, TOLD[name])}
+        return {"about": {"story": name, "seed": TOLD[name]}, **told(a_story(name, TOLD[name]))}
+    if name in AMONG_FRIENDS:
+        return {"about": {"friends": name}, **told(telling(name))}
     return {"about": {"scripted": name}, **(no_room() if name == "no-room" else everything_asked())}
 
 

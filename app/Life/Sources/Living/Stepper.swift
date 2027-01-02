@@ -33,7 +33,9 @@ public final class Stepper {
 
     /// What the app does with anything that is asked of a world: it puts it among the pending inputs. The same id twice does nothing.
     public func ask(_ asked: JSON, at second: Int, sequence: Int = 0, id: String) throws {
-        let payload = try Payload(reading: asked, by: rules)
+        // It is held as a save has it from the moment it is asked for.
+        let asked = asked.held(rules.book), payload = try Payload(reading: asked, by: rules)
+        if case .approvalArrives(let told) = payload { try Payload.isReadable(told, world) }
         if world.inputs.contains(where: { $0.id == id }) || second < world.refusesBefore ?? .min { return }
         world.inputs.append(Input(id: id, second: second, sequence: sequence, asked: asked, payload: payload))
         world.waiting = nil
