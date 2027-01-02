@@ -61,8 +61,8 @@ public struct Performance: Sendable {
     }
 }
 
-/// How somebody holds a thing: in its mouth, in a curl of its tail, or over its back.
-enum Grip: Sendable { case mouth, tail, back }
+/// How somebody holds a thing: in its mouth, or in a curl of its tail. What it has on is a `Cape`.
+enum Grip: Sendable { case mouth, tail }
 
 /// What is kept from one moment of a play to the next.
 struct Performing: Sendable {
@@ -79,7 +79,9 @@ struct Performing: Sendable {
     /// Until it trips again, and how far it is in tripping.
     var trip = 2.0, tripping = -1.0
     struct Hold: Sendable { var id: Int, grip: Grip, points: [(i: Int, a: Double, b: Double)], from: [V3], k = 0.0 }
-    var hold: Hold?, wears: Hold?
+    var hold: Hold?, cape: Cape?
+    /// How far a blanket presses down what is under it.
+    var pressed = 0.0
     var chance = Chance(19), happened: [Heard] = []
     /// What its head, its weight and its front feet do at once. They follow what is asked within a few hundredths of a second, so that it can be broken off at any moment.
     var jab = V3.zero, thrust = V3.zero, paws: [More.Paw] = []
@@ -87,8 +89,8 @@ struct Performing: Sendable {
     var gives = V3.zero, touches = false
     /// How much higher its nose has to be asked for so that its mouth, or the front of its face, is where it is to be.
     var aims = 0.0
-    /// On which high thing it stands, and how far that carries it by now. What it wears slips off when it has run for so long.
-    var on: Int?, onto = 0.0, slips = 0.0
+    /// On which high thing it stands, and how far that carries it by now. After how many seconds it has had its blanket on for long enough.
+    var on: Int?, onto = 0.0, enough = 240.0
     /// It does something that nobody has written a play for.
     var strange = false
     /// Something of it may still be left to be seen.
@@ -97,10 +99,12 @@ struct Performing: Sendable {
     var low = 0.0, flight = 0.0
     /// When something small happens again, when it last has, and what it was. It is coming nearer. How much it sulks.
     var due = 0.0, since = 99.0, turnOf = 0, comes = false, sulks = 0.0
+    /// What it is about while nothing happens, and when it speaks again.
+    var being = Being(), talk = Talk()
     /// How far somebody long is asked to have coiled up by now. All of it has to get there.
     var coiled = 0.0
     /// Nothing of it is left to be seen.
-    var over: Bool { action == nil && lift == 0 && flip == 0 && hoop == 0 && hold == nil && wears == nil && on == nil && knees < 0.01 && paws.isEmpty && length(jab) + length(thrust) + length(gives) < 1e-3 }
+    var over: Bool { action == nil && lift == 0 && flip == 0 && hoop == 0 && hold == nil && cape == nil && pressed == 0 && on == nil && knees < 0.01 && paws.isEmpty && length(jab) + length(thrust) + length(gives) < 1e-3 }
 }
 
 /// One moment of a play: what it has to go by, and what it asks for.
@@ -143,9 +147,13 @@ struct Cue {
 }
 
 extension Beast {
+    /// What it is about while nothing happens, among the actions.
+    static let being = "Being"
     /// Who it lies on and what runs into it: x, y, z and how large, for everything that is soft or rolls.
     public var balls: [SIMD4<Double>] {
-        let P = rig.P, s = shell; return (0..<P.N).filter { !P.long || $0 % 2 == 0 }.map { SIMD4(rig.spine[$0], max(P.r[$0], P.R * 0.3) * rig.thin[$0] * 1.1 + P.S * 0.02 + s) } + [SIMD4(rig.head, P.headR * 1.04)]
+        let P = rig.P, s = shell; var l: [SIMD4<Double>] = (0..<P.N).filter { !P.long || $0 % 2 == 0 }.map { SIMD4(rig.spine[$0], max(P.r[$0], P.R * 0.3) * rig.thin[$0] * 1.12 + P.S * 0.03 + s) } + [SIMD4(rig.head, P.headR * 1.08)]
+        // And its legs, if they are few enough to be in the way.
+        if rig.legs.count < 7 { for g in rig.legs { let h = rig.hip(g), r = g.limb.map { P.pool[$0].rad } ?? P.legs.first!.rad; for t in [0.45, 0.72, 1.0] { let q: V3 = lerp(h, g.w + UP * (r * 0.6), t); l.append(SIMD4(q.x, q.y, q.z, r * 1.15 + 0.01 * P.S)) } } }; return l
     }
     /// How far plates on its back stand off from it.
     var shell: Double { rig.P.pool[rig.P.parts].contains { $0.plate } ? rig.P.R * 0.36 : 0 }
@@ -156,20 +164,24 @@ extension Beast {
     /// The front of its face, where its mouth is if it has one: a hand that gives it something is a little before that, and stays there.
     public var muzzle: V3 { front }
     /// Whether its blanket is on it.
-    public var wears: Int? { performing.wears?.id }
-    /// Somebody takes the blanket off it.
-    public mutating func unwrap() { performing.wears = nil }
+    public var wears: Int? { performing.cape?.id }
+    /// Somebody takes the blanket off it, toward there if they say where. It slides down, and lies beside it. `Stuff.hit` tells whether a finger is on it.
+    public mutating func unwrap(toward p: V3? = nil) { guard performing.cape != nil, performing.cape!.off == nil else { return }; performing.cape!.off = 0; performing.cape!.pulled = true; performing.cape!.side = p.map { dot($0 - rig.mid, left) < 0 ? -1 : 1 } ?? performing.side }
+
+    /// It has had this blanket on for a while: for a game that is opened again. Nothing of it is seen being put round.
+    public mutating func wrap(in id: Int, _ stuff: inout [Stuff]) { guard wears != id, let i = stuff.firstIndex(where: { $0.id == id && $0.cloth != nil }) else { return }; drape(i, &stuff); performing.cape!.on = 0.999; performing.settling = true }
 
     /// A step for somebody who does something with things. `stuff`: all there are, and who holds one moves it.
     public mutating func step(_ dt: Double, _ t: Double, _ now: Now, _ ground: Ground, _ stuff: inout [Stuff]) {
-        if now.performance == nil && !performing.settling { rig.pos.y = 0; let (asked, mood) = ask(dt, t, now, ground); rig.step(dt, t, asked, ground); show(dt, t, now, asked.signs, mood, ground); return }
+        laidOver(&stuff); let idles = now.performance == nil && now.doing == nil && now.you != nil && now.temper != nil
+        if now.performance == nil && !idles && !performing.settling { rig.pos.y = 0; let (asked, mood) = ask(dt, t, now, ground); rig.step(dt, t, asked, ground); show(dt, t, now, asked.signs, mood, ground); return }
         // While it acts its place has the height of the ground there, for all that is said from there.
-        rig.pos.y = ground.y(rig.pos.x, rig.pos.z); let S = rig.P.S; begin(now.performance); performing.s += dt; performing.total += dt
+        rig.pos.y = ground.y(rig.pos.x, rig.pos.z); let S = rig.P.S; begin(idles ? Performance(Beast.being) : now.performance); performing.s += dt; performing.total += dt
         let p = now.performance ?? Performance("", manner: Manner()), m = p.manner, k = mix(0.72, 1.3, m.eager) * (1 - 0.35 * m.tired) * (1 - 0.3 * m.hurt), left = p.left ?? 1e9
         var c = Cue(p: p, m: m, dt: dt, t: t, S: S, ground: ground, k: k, s: performing.s, stage: performing.stage, ends: left < 2.5); if !p.itself { c.brave = 0.35 }
-        if performing.wears != nil && performing.action != "Action_WrapUp" { performing.slips += rig.speed > 0.55 * rig.pace ? dt : 0; if performing.slips > 2.5 { performing.wears = nil; performing.slips = 0 } }
-        performing.sulks = now.feel[.sulking]; let under = standing(dt, stuff, ground); rig.pos.y = under.y(rig.pos.x, rig.pos.z); if now.performance != nil { play(&c, &stuff, under); clasp(&c, stuff) } else if performing.hold != nil { letGo(&stuff) }
-        air(dt, S, &c); if let n = c.next { performing.stage = n; performing.s = 0; performing.since = 99; performing.target = nil }
+        let sheds = throwsOff(dt, now, idles)
+        performing.sulks = now.feel[.sulking]; let under = standing(dt, stuff, ground); rig.pos.y = under.y(rig.pos.x, rig.pos.z); if sheds { performing.s -= dt; performing.total -= dt; shakeOff(&c) } else if now.performance != nil { play(&c, &stuff, under); clasp(&c, stuff) } else { if performing.hold != nil { letGo(&stuff) }; if idles { beThere(&c, now.temper!, now.you!, now.feel) } }
+        if now.performance != nil || idles, !sheds { talk(c, now, idles: idles) }; air(dt, S, &c); if let n = c.next { performing.stage = n; performing.s = 0; performing.since = 99; performing.target = nil }
 
         // What it feels goes on under it. Whoever does something by itself is braver than that.
         var feel = now.feel; let was = feel, on = now.performance != nil, brave = on ? c.brave : 0; if on {
@@ -183,19 +195,24 @@ extension Beast {
             q.tremble = max(q.tremble, 0.7 * fear, 0.5 * w(.stress), 1.6 * w(.shivering), c.tremble); q.slow = max(q.slow, 0.6); let grave = max(was[.listless], 0.7 * was[.queasy]) * (1 - brave); q.pose = c.lay(over: q.pose, 1 - 0.8 * grave)
             q.breath *= 1 + c.deep; q.breath += c.pant * (0.5 - 0.5 * cos(t * 2 * .pi * 2.6)) * 2.2; mood.open = max(c.open ?? mood.open, c.pant * (0.35 + 0.2 * sin(t * 2 * .pi * 2.6))); mood.shut = c.shut ?? mood.shut; mood.smile = c.smile ?? mood.smile; mood.looking = c.see != nil || mood.looking
             if fear > 0.3 || was[.stress] > 0.6 { mood.worry = max(mood.worry, 0.7) }; mood.worry = max(mood.worry, c.worry)
+        } else if idles || sheds {
+            q.pose = c.lay(over: q.pose, 1); q.breath *= 1 + c.deep; mood.open = max(mood.open, c.open ?? 0); mood.shut = max(mood.shut, c.shut ?? 0); if c.smile ?? 0 != 0 { mood.smile = mix(mood.smile, c.smile!, 0.8) }; mood.worry = max(mood.worry, c.worry); mood.looking = c.see != nil || mood.looking
         }
         // Who smiles with half shut eyes smiles with them: the lower lid comes up, or it would look sly. And who is cold isn't angry.
-        if on { mood.joy = max(mood.joy, 0.95 * smooth(0.05, 0.55, mood.smile) * smooth(0.1, 0.4, mood.shut) * (1 - mood.worry)); mood.worry = max(mood.worry, 0.85 * w(.shivering)) }
+        if on || idles { mood.joy = max(mood.joy, 0.95 * smooth(0.05, 0.55, mood.smile) * smooth(0.1, 0.4, mood.shut) * (1 - mood.worry)); mood.worry = max(mood.worry, 0.85 * w(.shivering)) }
         if c.chest > 0 { q.signs.bulge = [0.5, c.chest] }; q.blocks += c.blocks; performing.flight = toward(performing.flight, performing.lift > 0 ? c.flight : 0, 14, dt); if performing.flight < 0.01 { performing.flight = 0 }
+        // Under a blanket nobody lies on its back or rolls up as tight as without.
+        if performing.cape != nil { q.pose[.over] = 0; q.pose[.fell] *= 0.3; q.pose[.curl] = min(q.pose[.curl], rig.P.long ? 0.2 : rig.ball && rig.P.one ? 0.08 : 0.34); q.pose[.roll] = clamp(q.pose[.roll], -0.35, 0.35); q.pose[.pitch] = clamp(q.pose[.pitch], -0.5, 0.6) }
         settle(dt, c)
         // Nobody walks through the other one.
         if on, let w = p.other, !w.player { if w.solid.count < 3 { q.blocks.append(Block(x: w.at.x, z: w.at.z, r: w.wide)) } else { for i in stride(from: 0, to: w.solid.count, by: max(1, w.solid.count / 4)) { let b = w.solid[i]; q.blocks.append(Block(x: b.x, z: b.z, r: max(b.w, w.wide * 0.8))) } } }
         let coils = q.pose[.curl]; if rig.P.long { performing.coiled += clamp(coils - performing.coiled, -0.8 * dt, 0.8 * dt); q.pose[.curl] = performing.coiled } else { performing.coiled = coils }
+        let press = performing.cape.map { $0.off == nil ? max(0.4, $0.on) : 0.5 } ?? 0; performing.pressed = toward(performing.pressed, press, press > performing.pressed ? 14 : 7, dt); if performing.pressed < 0.01 && press == 0 { performing.pressed = 0 }
         q.pose[.crouch] = max(q.pose[.crouch], performing.knees); q.pose.up = max(q.pose.up, performing.lift); q.noseAt = c.down ?? q.noseAt
         // What comes to its nose is for its mouth, and that sits elsewhere on everybody.
         if let h = c.nose { performing.aims = clamp(performing.aims + clamp(h.y - front.y, -0.3 * S, 0.3 * S) * min(1, dt * 5), -0.9 * S, 0.9 * S) } else { performing.aims *= exp(-dt * 3) }
-        q.more = More(nose: c.nose.map { $0 + UP * performing.aims }, lean: c.lean, thrust: performing.thrust + performing.gives, jab: performing.jab, flip: performing.flip, hoop: performing.hoop, paws: performing.paws, acts: true, flight: performing.flight, pressed: performing.wears.map { $0.k } ?? 0, coilAt: c.coilAt, coilWide: c.coilWide); if performing.flip != 0 { q.pose[.look] = 0 }
-        rig.step(dt, t, q, under); giveWay(dt, on ? p.other : nil); holdOn(dt, &stuff, ground); show(dt, t, now, q.signs, mood, ground); seen.heard += performing.happened; performing.happened = []
+        q.more = More(nose: c.nose.map { $0 + UP * performing.aims }, lean: c.lean, thrust: performing.thrust + performing.gives, jab: performing.jab, flip: performing.flip, hoop: performing.hoop, paws: performing.paws, acts: true, flight: performing.flight, pressed: performing.pressed, coilAt: c.coilAt, coilWide: c.coilWide); if performing.flip != 0 { q.pose[.look] = 0 }
+        rig.step(dt, t, q, under); giveWay(dt, on ? p.other : nil); if on, let you = now.you, let o = p.other, !o.player { makeRoom(dt, o, you) }; holdOn(dt, &stuff, ground); show(dt, t, now, q.signs, mood, ground); wear(dt, &stuff, ground); seen.heard += performing.happened; performing.happened = []
         if now.performance == nil && performing.over && abs(rig.bow) < 0.02 && abs(coils - performing.coiled) < 0.02 { performing.settling = false }
     }
 
@@ -221,8 +238,8 @@ extension Beast {
     private mutating func begin(_ p: Performance?) {
         defer { performing.last = p?.age ?? 0 }
         if let p, p.action == performing.action, p.itself == performing.itself, p.declined == performing.declined, p.age >= performing.last - 0.5 { return }
-        if p == nil && performing.action == nil { return }
-        if !performing.settling { performing.coiled = rig.v[.curl] }; performing.settling = true; performing.action = p?.action; performing.itself = p?.itself ?? true; performing.declined = p?.declined ?? false; performing.stage = 0; performing.s = 0; performing.since = 99; performing.comes = false; performing.total = 0; performing.tries = 0; performing.target = nil; performing.home = rig.pos; performing.trip = performing.chance.next(1, 3); performing.tripping = -1; performing.side = performing.chance.next() < 0.5 ? -1 : 1; rig.stop()
+        if p == nil && performing.action == nil { return }; let was = performing.action
+        if !performing.settling { performing.coiled = rig.v[.curl] }; performing.settling = true; performing.action = p?.action; performing.itself = p?.itself ?? true; performing.declined = p?.declined ?? false; performing.stage = 0; performing.s = 0; performing.since = 99; performing.comes = false; performing.total = 0; performing.tries = 0; performing.target = nil; performing.home = rig.pos; performing.trip = performing.chance.next(1, 3); performing.tripping = -1; performing.side = performing.chance.next() < 0.5 ? -1 : 1; if !(p == nil && was == Beast.being || p?.action == Beast.being && was == nil) { /* but not whoever has been sent somewhere while nothing happens */ rig.stop() }; if p?.action == Beast.being { performing.being = Being() }; performing.talk = Talk(due: performing.chance.next(0.3, 1.2))
         // Whoever looks in later sees it in the middle.
         if let p, p.age > 4 { performing.stage = -1 }
     }
@@ -297,21 +314,48 @@ extension Beast {
     mutating func take(_ i: Int, _ stuff: inout [Stuff], as how: Grip? = nil) {
         let g = how ?? grip; var h = Performing.Hold(id: stuff[i].id, grip: g, points: [], from: [])
         if let cloth = stuff[i].cloth {
-            let n = Cloth.n; if g == .back {
-                // Its edge that is nearest goes round the neck, and the rest lies over the back and trails behind.
-                let m = n / 2, rims: [(Int, Int) -> Int] = [{ a, b in b * n + a }, { a, b in (n - 1 - b) * n + (n - 1 - a) }, { a, b in (n - 1 - a) * n + b }, { a, b in a * n + n - 1 - b }], at = front, rim = rims.min { length(cloth.p[$0(m, 0)] - at) < length(cloth.p[$1(m, 0)] - at) }!
-                for (a, b, side, back) in [(m, 1, 0.0, 0.0), (m - 2, 1, -0.75, 0), (m + 2, 1, 0.75, 0), (m, 4, 0, 0.45), (m - 2, 4, -0.7, 0.45), (m + 2, 4, 0.7, 0.45), (m, 7, 0, 0.9)] { h.points.append((rim(a, b), side, back)) }
-            } else { let k = cloth.nearest(g == .mouth ? front : rig.hanging[tailToHold ?? 0].pts.last!, edge: true), row = k % n == 0 || k % n == n - 1 ? n : 1; for (q, a) in [(k, 0.0), (k - row, -1), (k + row, 1)] where cloth.p.indices.contains(q) { h.points.append((q, a, 0)) } }
+            let n = Cloth.n, k = cloth.nearest(g == .mouth ? front : rig.hanging[tailToHold ?? 0].pts.last!, edge: true), row = k % n == 0 || k % n == n - 1 ? n : 1; for (q, a) in [(k, 0.0), (k - row, -1), (k + row, 1)] where cloth.p.indices.contains(q) { h.points.append((q, a, 0)) }
             h.from = h.points.map { cloth.p[$0.i] }
         } else { h.from = [stuff[i].at] }
-        performing.slips = 0; if performing.wears?.id == stuff[i].id { performing.wears = nil }; stuff[i].held = true; if how == .back && g == .back { performing.wears = h } else { performing.hold = h }
+        if performing.cape?.id == stuff[i].id { performing.cape = nil; stuff[i].cloth?.lies() }; stuff[i].held = true; performing.hold = h
     }
-    /// Puts a cloth over it, so that it hangs down on both sides and its head looks out in front. It hangs as it lies over it now.
+    /// Puts a cloth over it. It takes the size that fits whoever has it on.
     mutating func drape(_ i: Int, _ stuff: inout [Stuff]) {
-        guard let cloth = stuff[i].cloth else { return }; let n = Cloth.n, m = n / 2, all = max(1e-6, rig.P.len[..<rig.P.NT].reduce(0, +)) * 0.92, at = min(0.7, cloth.d * Double(m) / all); var h = Performing.Hold(id: stuff[i].id, grip: .back, points: [], from: [])
-        for row in stride(from: 1, to: n, by: 2) { let b = at + Double(m - row) * cloth.d / all; if b > -0.02 && b < 1 { h.points.append((row * n + m, 0, max(0, b))) } }
-        for s in [-1.0, 1] { h.points.append((m * n + m + Int(s) * 2, s * min(1.3, 2 * cloth.d / (rig.P.R * 1.1)), at)) }
-        h.from = h.points.map { cloth.p[$0.i] }; performing.slips = 0; if performing.hold?.id == h.id { performing.hold = nil }; performing.wears = h; stuff[i].held = true
+        guard let cloth = stuff[i].cloth else { return }; if performing.hold?.id == stuff[i].id { performing.hold = nil }; var cape = Cape(stuff[i].id, grown, hair, from: cloth.p); cape.side = performing.side; performing.cape = cape; performing.enough = performing.chance.next(150, 420); stuff[i].held = true
+    }
+    /// What keeps a blanket on: sleep, fear, cold, and whatever makes somebody weak. And what nobody does in a blanket.
+    private static let busy: Set<String> = ["Action_Tumble", "Action_Hop", "Action_Romp", "Action_ChaseTogether", "Action_Race", "Action_CallRace", "Action_PlayCatch", "Action_Push", "Action_Climb", "Action_Scramble", "Action_Glide", "Action_Soar", "Action_Paddle", "Action_BatheInRain", "Action_RunToMeet", "Action_GreetGuest", "Action_ComeWhenCalled", "Action_Quarrel", "Action_ChaseOff", "Action_GoWithTheWind", "Action_Bask", "Action_BrushCoat", "Action_DressWounds", "Action_BuildNest", "Action_BringForComfort", "Action_LookOut", "Action_CallOut", "Action_AnswerTheSky", "Action_GreetTheGiant"]
+    private static let snug: Set<String> = ["Action_Sleep", "Action_Nap", "Action_Hide", "Action_SeekShelter", "Action_HoldClose", "Action_WrapUp", "Action_SpoonFeed", "Action_GiveMedicine", "CurlUp"]
+    /// It has had it on for long enough, or something else is to be done: then it shakes it off first, and everything waits for that. True while it does.
+    private mutating func throwsOff(_ dt: Double, _ now: Now, _ idles: Bool) -> Bool {
+        guard var k = performing.cape else { return false }; defer { performing.cape = k }; k.worn += dt; if k.off != nil { return !k.pulled && k.off! < 1.25 }
+        let f = now.feel, a = now.performance?.action, keeps = now.doing == .nap || a.map { Self.snug.contains($0) } == true || max(f[.cowering], f[.shivering], f[.listless], f[.queasy]) > 0.25 || max(f[.stress], f[.fading]) > 0.5
+        if let w = now.wrapped { k.over = w || a == "Action_WrapUp" ? 0 : k.over + dt; if k.over < 1 || k.on < 1 { return false }; k.off = 0; k.side = performing.side; /* who sleeps doesn't shake: it slides down */ k.pulled = keeps; return !keeps }
+        if keeps { performing.enough = max(performing.enough, k.worn + 20); return false }; if k.on < 1 || (now.performance == nil && rig.goal != nil) { return false }
+        guard a.map({ Self.busy.contains($0) }) == true || k.worn > performing.enough || (k.worn > 60 && a != nil && performing.total < 0.5) else { return false }; k.off = 0; k.side = performing.side; return true
+    }
+    /// From its head to its rump, with all it has.
+    private mutating func shakeOff(_ c: inout Cue) {
+        let t = performing.cape?.off ?? 0, k = smooth(0.1, 0.25, t) * (1 - smooth(0.95, 1.2, t)); if now0 { rig.stop() }; c.set([.sway: (rig.P.long ? 0.9 : 2.3) * k, .crouch: 0.14, .headUp: 0.25, .spread: 0.4 * k, .pitch: 0, .arch: 0, .curl: 0, .roll: 0.1 * sin(t * 22) * k, .flatten: 0.5 * k, .raise: 0.3]); c.jab.y = 0.3 * sin(t * 26) * k; c.shut = 0.75 * k; c.brave = 0.7
+    }
+    private var now0: Bool { rig.goal != nil && performing.target != nil }
+    /// A finger has let go of a cloth, and that is over it: then it has it on.
+    private mutating func laidOver(_ stuff: inout [Stuff]) {
+        for i in stuff.indices where stuff[i].cloth?.dropped == true {
+            let c = stuff[i].cloth!; guard !c.isWorn, performing.cape == nil, performing.hold?.id != stuff[i].id else { stuff[i].cloth!.dropped = false; continue }
+            // So much of it is over its trunk, and above that.
+            let P = rig.P, over = c.p.filter { q in (0..<P.NT).contains { let s = lerp(rig.spine[$0], rig.spine[$0 + 1], 0.5); return hypot(q.x - s.x, q.z - s.z) < P.r[$0] * 1.15 && q.y > s.y + P.r[$0] * 0.3 } }.count; if over * 9 < c.p.count || rig.P.S <= 0 { continue }; stuff[i].cloth!.dropped = false; drape(i, &stuff); performing.cape!.laid = true; performing.cape!.on = 0.3; performing.settling = true
+        }
+    }
+    /// Lays the blanket over it as it stands now, or lets it slide down.
+    private mutating func wear(_ dt: Double, _ stuff: inout [Stuff], _ ground: Ground) {
+        guard var k = performing.cape else { return }; performing.cape = nil; guard let i = stuff.firstIndex(where: { $0.id == k.id && $0.cloth != nil }) else { return }; var done = false
+        if let t = k.off {
+            let u = t + dt, T = k.pulled ? 0.75 : 1.15; k.off = u; if k.round { done = u > (k.pulled ? 0.05 : 0.4) } else {
+                // With every shake a little farther, and then all of it.
+                let x = clamp(u / T), all = 2 * k.half + rig.P.H + 1.2 * rig.P.R; k.slid = all * (k.pulled ? x * x * (3 - 2 * x) : 0.1 * smooth(0.1, 0.28, x) + 0.16 * smooth(0.3, 0.5, x) + 0.74 * smooth(0.5, 1, x)); done = u >= T }
+        }
+        var p = k.lay(dt, rig, grown, hair, ground); if let f = stuff[i].cloth!.finger, k.on >= 1, k.pulled(&p, f.i, to: f.at, dt, rig, ground) { done = true; poked = 0.3 }; stuff[i].cloth!.worn(p, k.cell); stuff[i].held = true; if done { stuff[i].cloth!.lies(); if k.round, stuff[i].cloth!.finger == nil { /* down behind it */ stuff[i].cloth!.toss(to: rig.mid - ahead * (1.1 * rig.P.S + 2 * rig.P.R), high: 0.15 * rig.P.S); stuff[i].cloth!.free = 0.5 }; stuff[i].held = false; performing.happened.append(.thump) } else { performing.cape = k }; stuff[i].at = stuff[i].cloth!.middle
     }
     /// Lets go of what it holds, where that is now.
     mutating func letGo(_ stuff: inout [Stuff], _ speed: V3 = .zero) { if let h = performing.hold, let i = stuff.firstIndex(where: { $0.id == h.id }) { stuff[i].cloth?.pins = []; stuff[i].held = false; stuff[i].speed = speed }; performing.hold = nil }
@@ -320,17 +364,15 @@ extension Beast {
     mutating func clasp(_ c: inout Cue, _ stuff: [Stuff]) { guard let h = performing.hold, h.grip == .mouth, !hasMouth, rig.many, c.paws.isEmpty, let i = stuff.firstIndex(where: { $0.id == h.id }) else { return }; let r = stuff[i].cloth == nil ? stuff[i].size : 0.05 * c.S; c.paws = [1.0, -1].map { .init(side: $0, at: front + rig.headM.z * r + left * ($0 * (r + 0.02 * c.S)), much: 1) } }
     /// What it holds goes with it.
     private mutating func holdOn(_ dt: Double, _ stuff: inout [Stuff], _ ground: Ground) {
-        for worn in [false, true] {
-            guard var h = worn ? performing.wears : performing.hold, let i = stuff.firstIndex(where: { $0.id == h.id }) else { continue }; h.k = min(1, h.k + dt / (h.grip == .back ? 0.7 : 0.16)); let k = smooth(0, 1, h.k), P = rig.P
-            /// On its back: so far round it, and so far from its neck to its rump.
-            func on(_ side: Double, _ back: Double) -> V3 { let f = Double(P.NT) * (1 - back * 0.92) - 0.3, n = min(P.N - 1, max(0, Int(f))), q = min(1, max(0, f - Double(n))), a = side, c = lerp(rig.spine[n], rig.spine[n + 1], q); return c + (rig.D[n] * cos(a) + rig.X[n] * sin(a)) * (P.r[n] * rig.thin[n] * 1.1 + P.S * 0.025 + shell) }
-            if stuff[i].cloth != nil {
-                let d = stuff[i].cloth!.d, tail = h.grip == .tail ? tailToHold.map { rig.hanging[$0] } : nil, at = h.grip == .mouth ? front + rig.headM.z * (P.headR * 0.08) : tail?.pts.last ?? front, across = h.grip == .mouth ? rig.headM.x : tail?.U.last ?? rig.headM.x
-                stuff[i].cloth!.pins = zip(h.points, h.from).map { q, from in (q.i, lerp(from, h.grip == .back ? on(q.a, q.b) : at + across * (q.a * d * 0.4) - UP * (abs(q.a) * d * 0.3), k)) }
-            } else {
-                let r = stuff[i].size, at = h.grip == .mouth ? front + rig.headM.z * (r * (hasMouth ? 0.6 : 0.95)) - rig.headM.y * (r * (hasMouth ? 0.5 : 0.1)) : h.grip == .tail ? rig.hanging[tailToHold ?? 0].pts.last! : on(0, 0.35) + UP * (r * 0.8); stuff[i].at = lerp(h.from[0], at, k); stuff[i].speed = .zero
-            }
-            stuff[i].held = true; if worn { performing.wears = h } else { performing.hold = h }
+        guard var h = performing.hold, let i = stuff.firstIndex(where: { $0.id == h.id }) else { return }; h.k = min(1, h.k + dt / 0.16); let k = smooth(0, 1, h.k), P = rig.P
+        if stuff[i].cloth != nil {
+            // Somebody has the other end. It sets its feet, and pulls in jerks; and who is pulled harder than it can hold is taken along a little.
+            let pull = stuff[i].cloth!.pull; stuff[i].tug = pull.much * (0.55 + 0.45 * sin(performing.total * 15)); if pull.much > 0 { let w = V3(pull.way.x, 0, pull.way.z); performing.thrust -= w * (P.S * dt * 5 * pull.much * (0.5 + 0.5 * sin(performing.total * 15))); performing.jab.y = 0.35 * sin(performing.total * 15) * pull.much; rig.shift(w * (pull.much * dt * P.S * mix(1.6, 0.25, P.heavy))) }
+            let d = stuff[i].cloth!.d, tail = h.grip == .tail ? tailToHold.map { rig.hanging[$0] } : nil, at = h.grip == .mouth ? front + rig.headM.z * (P.headR * 0.08) : tail?.pts.last ?? front, across = h.grip == .mouth ? rig.headM.x : tail?.U.last ?? rig.headM.x
+            stuff[i].cloth!.pins = zip(h.points, h.from).map { q, from in (q.i, lerp(from, at + across * (q.a * d * 0.4) - UP * (abs(q.a) * d * 0.3), k)) }
+        } else {
+            let r = stuff[i].size, at = h.grip == .mouth ? front + rig.headM.z * (r * (hasMouth ? 0.6 : 0.95)) - rig.headM.y * (r * (hasMouth ? 0.5 : 0.1)) : rig.hanging[tailToHold ?? 0].pts.last!; stuff[i].at = lerp(h.from[0], at, k); stuff[i].speed = .zero
         }
+        stuff[i].held = true; performing.hold = h
     }
 }

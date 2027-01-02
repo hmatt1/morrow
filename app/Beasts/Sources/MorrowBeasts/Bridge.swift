@@ -150,8 +150,12 @@ public struct Activity: Sendable, Equatable {
 
 extension Now {
     /// Somebody as the game has it at this second. see: what it looks at; nose: where the water, the food or the other one is; wind where it stands.
-    public init(_ c: Components, _ activity: Activity?, at second: Double, see: V3? = nil, nose: V3? = nil, wind: SIMD2<Double> = .zero, blocks: [Block] = []) {
+    /// you: where you look from. With that it shows who it has become also while it does nothing. trust: how far it expects well of you, 0 to 1, if the game knows.
+    public init(_ c: Components, _ activity: Activity?, at second: Double, see: V3? = nil, nose: V3? = nil, wind: SIMD2<Double> = .zero, blocks: [Block] = [], you: V3? = nil, trust: Double? = nil) {
         self.init(activity?.doing, age: activity.map { max(0, second - $0.startSecond) } ?? 0, left: activity?.endSecond.map { max(0, $0 - second) } ?? 9, feel: c.feelings, see: see, nose: nose, wind: wind, blocks: blocks)
+        self.you = you; if you != nil { temper = c.temper(at: second, trust: trust) }
+        // Head over heels is head over heels, also for whoever isn't acting anything else out.
+        if let a = activity, a.itself, a.action == "Action_Tumble" { performance = Performance(a.action, age: max(0, second - a.startSecond), left: a.endSecond.map { max(0, $0 - second) }, manner: c.manner(for: a.action, at: second, trust: trust)) }
         // Who is wet shakes it off, from time to time and if nothing else is to be done.
         let c = second.truncatingRemainder(dividingBy: 6); if feel[.flattened] > 0.3 && (doing == nil || doing == .watch) && c < 1.3 { doing = .shake; age = c; left = 1.3 - c }
     }
@@ -159,8 +163,8 @@ extension Now {
 
 extension Now {
     /// The same acted out, with who and what is in it: see "Things" and "Acting it out" in DRAWING.md. Step with `beast.step(dt, t, now, ground, &stuff)`. What isn't known may be left out.
-    public init(_ c: Components, acting activity: Activity?, at second: Double, other: Performance.Other? = nil, thing: Int? = nil, spot: V3? = nil, hand: V3? = nil, declined: Bool = false, won: Bool? = nil, trust: Double? = nil, see: V3? = nil, wind: SIMD2<Double> = .zero, blocks: [Block] = []) {
-        self.init(c, activity, at: second, see: see, wind: wind, blocks: blocks)
+    public init(_ c: Components, acting activity: Activity?, at second: Double, other: Performance.Other? = nil, thing: Int? = nil, spot: V3? = nil, hand: V3? = nil, declined: Bool = false, won: Bool? = nil, trust: Double? = nil, see: V3? = nil, wind: SIMD2<Double> = .zero, blocks: [Block] = [], you: V3? = nil) {
+        self.init(c, activity, at: second, see: see, wind: wind, blocks: blocks, you: you, trust: trust)
         if let a = activity { performance = Performance(a.action, itself: a.itself, declined: declined, age: max(0, second - a.startSecond), left: a.endSecond.map { max(0, $0 - second) }, manner: c.manner(for: a.action, at: second, trust: trust), thing: thing, other: other, spot: spot, hand: hand, won: won) }
     }
 }

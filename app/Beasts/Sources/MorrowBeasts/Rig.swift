@@ -221,7 +221,7 @@ struct Rig: Sendable {
         for i in 0..<N { let d = roll != 0 ? rotate(s.D[i], axis: s.T[i], by: -roll) : s.D[i]; T[i] = s.T[i]; D[i] = d; X[i] = cross(d, s.T[i]) }
     }
 
-    private func hip(_ l: Foot) -> V3 { let n = l.node; return spine[n] + X[n] * l.hipAt.x + D[n] * l.hipAt.y + T[n] * l.hipAt.z }
+    func hip(_ l: Foot) -> V3 { let n = l.node; return spine[n] + X[n] * l.hipAt.x + D[n] * l.hipAt.y + T[n] * l.hipAt.z }
     /// Which way is ahead for a foot that hangs on there. Who acts may bend until its back is upright or beyond, and then its feet don't turn round for that.
     private func forth(_ t: V3) -> SIMD2<Double> {
         if !acts || P.long { return level(t, heading) }; let h = SIMD2(sin(heading), cos(heading)), l = (t.x * t.x + t.z * t.z).squareRoot(); if l < 1e-6 { return h }
@@ -417,7 +417,7 @@ struct Rig: Sendable {
         // What it feels turns the root: flat against the body, up, or folded round it.
         let roof = q.rolled != 0 && q.hardness > 0.5 && q.flatness > 0.35, fl = clamp(p[.flatten] * (crown ? 1 : tail || roof ? 0 : 0.8)), wrap = hosted || roof ? 0 : p[.wrap]; var to: V3?, k = 0.0
         if ring && crown && wrap > 0.01 { to = y + x * (-s * 0.16) + z * (-0.35 * (o.at.z < 0 ? -1 : 1)); k = wrap } else if !hosted && !tail && wrap > 0.01 && sheet { to = x * (s * 0.42) + y * (s != 0 ? -0.62 : 0.25) + z * (s != 0 ? -0.45 : -1); k = wrap * 0.92 } else if !hosted && !tail && fl > 0.01 && q.region != .muzzle {
-            to = -z + y * (crown ? 0.02 : 0.22) + x * (s * 0.35); k = fl * mix(0.92, 0.5, q.hardness * (q.region == .back ? 1 : 0.5)); if pressed > 0 && q.region == .back && !q.plate { to = -z + y * -0.12 + x * (s * 0.3); k = max(k, 0.97 * pressed) }
+            to = -z + y * (crown ? 0.02 : 0.22) + x * (s * 0.35); k = fl * mix(0.92, 0.5, q.hardness * (q.region == .back ? 1 : 0.5)); if pressed > 0 && q.region == .back && !q.plate { let a = 0.97 * pressed; to = lerp(to ?? -z, -z + y * -0.12 + x * (s * 0.3), clamp(a / max(k, 1e-6))); k = max(k, a) }
         } else if p[.raise] > 0.01 && !hosted { to = tail ? UP + z * -0.75 : y + x * (s * 0.6); k = p[.raise] * (tail ? 0.6 : 0.3 * (1 - q.hardness * 0.9)) * (sheet ? 0.4 : 1) }
         // Hurt, nothing on it is even any more: on the sore side it hangs, on the other it is laid back. The tail lies.
         if hurt > 0.01 && !hosted && q.region != .muzzle && q.region != .brow && !q.plate {

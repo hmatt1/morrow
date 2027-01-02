@@ -100,6 +100,6 @@ public struct Beast: Sendable {
 
     /// It has grown. Goes on where it stands and as it feels, in its new body.
     public mutating func become(_ g: Grown, _ ground: Ground) {
-        var b = Beast(g, ground); b.rig.put(rig.pos.x, rig.pos.z, heading: rig.heading, ground); b.rig.goOn(from: rig); b.senses = senses; b.breath = breath; b.wide = wide; b.mouth = mouth; b.smile = smile; b.poked = poked; b.shut = shut; b.was = was; b.fell = fell; b.puffs = puffs; b.skin = skin; b.outlook = outlook; b.performing = performing; self = b
+        var b = Beast(g, ground); b.rig.put(rig.pos.x, rig.pos.z, heading: rig.heading, ground); b.rig.goOn(from: rig); b.senses = senses; b.breath = breath; b.wide = wide; b.mouth = mouth; b.smile = smile; b.poked = poked; b.shut = shut; b.was = was; b.fell = fell; b.puffs = puffs; b.skin = skin; b.outlook = outlook; b.performing = performing; if let k = performing.cape { var c = Cape(k.id, g, b.hair, from: k.was); c.on = 0.5; c.worn = k.worn; c.side = k.side; c.off = k.off; c.slid = k.slid; c.pulled = k.pulled; b.performing.cape = c }; self = b
     }
 }

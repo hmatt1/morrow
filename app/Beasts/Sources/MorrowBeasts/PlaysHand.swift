@@ -41,8 +41,8 @@ extension Beast {
     mutating func wrapUp(_ c: inout Cue, _ st: inout [Stuff]) {
         let i = thing(c, st).flatMap { st[$0].cloth != nil ? $0 : nil }, S = c.S, warm = smooth(2, 14, performing.total); c.brave = 0.5 + 0.3 * warm; c.tremble = 1.3 * (1 - warm) * max(0.3, c.m.wary)
         switch c.stage {
-        case -1: if let i { st[i].cloth!.spread(over: rig.mid, along: ahead, high: highest - rig.mid.y + 0.25 * S, 1); drape(i, &st) }; c.go(2)
-        case 0: rig.stop(); let u = smooth(0, 1.3, c.s); if let i { st[i].cloth!.pins = []; st[i].held = true; st[i].cloth!.spread(over: rig.mid - ahead * (rig.P.long ? 0.2 * S : 0.1 * S), along: ahead, high: highest - rig.mid.y + S * mix(0.9, 0.3, u), 1 - exp(-c.dt * 9)) }; c.see = rig.mid + UP * (2 * S); c.set([.headUp: 0.5 * (1 - u), .crouch: 0.15 + 0.5 * u, .flatten: 0.5 * u, .raise: 0]); if c.s > 1.3 { if let i { drape(i, &st) }; c.go(1) }
+        case -1: if let i, wears != st[i].id { drape(i, &st); performing.cape!.on = 0.999 }; c.go(2)
+        case 0: if let i, wears == st[i].id, performing.cape!.on >= 1 { c.go(2); return } /* it has it on already */; rig.stop(); let u = smooth(0, 1.3, c.s); if let i, wears != st[i].id { drape(i, &st) }; c.see = rig.mid + (rig.P.leaning < 0.45 ? ahead * S : UP * (2 * S)); c.set([.headUp: 0.5 * (1 - u), .crouch: 0.15 + 0.3 * u, .flatten: 0.5 * u, .raise: 0]); if c.s > (i == nil ? 1.3 : 2.1) { c.go(1) }
         case 1: let u = c.pulse(0.2, 0.4, 1.1, 1.5); c.set([.crouch: 0.6, .tuck: 0.5, .sway: 1.6 * u, .headUp: 0.1 + 0.4 * u, .flatten: 1, .raise: 0]); c.jab.y = 0.35 * sin(c.s * 11) * u; c.shut = 0.6 * u; c.see = c.p.other?.head; if c.s > 1.7 { c.go(2) }
         default: let u = c.round(8), up = smooth(4.6, 5.2, u) * (1 - smooth(7, 7.6, u)); c.set([.crouch: 0.95, .tuck: 1, .lie: rig.P.one || rig.P.long ? 0 : 0.5 * smooth(0, 1.5, c.s), .curl: 0.18 * (rig.P.long ? 2.2 : 1), .wrap: 0.3, .headUp: mix(-0.05, 0.4, up), .tilt: 0.2 * performing.side * up, .look: up, .flatten: 1, .droop: 0.4, .raise: 0]); c.see = c.p.other?.head; c.shut = mix(mix(0.3, 0.85, warm), 0.15, up); c.smile = 0.5 + 0.4 * warm; c.deep = 0.5 * warm; let w = smooth(3, 3.3, u) * (1 - smooth(3.7, 4, u)); c.add(.sway, 0.8 * w)
         }
@@ -104,10 +104,10 @@ extension Beast {
 
     /// It holds out what hurts, and looks the other way. At every touch it winces, and pulls it back a little. Then it tries whether it holds.
     mutating func dress(_ c: inout Cue) {
-        let S = c.S, u = c.round(3.1), wince = smooth(1, 1.06, u) * (1 - smooth(1.2, 1.9, u)), h = hand(c), used = smooth(0, 30, performing.total), hurts = wince * mix(1, 0.45, used), s = -1.0, to = way(rig.pos, h); c.brave = 0.45; if !rig.P.long && c.s < 2.5 { turn(to: atan2(to.z, -to.x) + 0.55) }
+        let S = c.S, u = c.round(3.1), wince = smooth(1, 1.06, u) * (1 - smooth(1.2, 1.9, u)), h = hand(c), used = smooth(0, 30, performing.total), hurts = wince * mix(1, 0.45, used), s = -1.0, to = way(rig.pos, h), short = rig.spare(s).map { !rig.P.long && rig.legs[$0].all < rig.P.R * 1.1 } ?? false; c.brave = 0.45; if !rig.P.long && c.s < 2.5 { turn(to: short ? atan2(to.x, to.z) + 0.4 : atan2(to.z, -to.x) + 0.55) }
         c.set([.crouch: rig.P.long ? 0.3 : 0.55, .tuck: 0.3, .flatten: 0.55 + 0.45 * hurts, .headUp: -0.1 + 0.35 * hurts, .droop: 0.6, .raise: 0, .tilt: 0.25, .away: 0, .look: 0.7]); c.jab.y = (rig.P.one ? 0.3 : 0.6) * (u < 0.9 ? 0.15 : 1) * (u < 2.5 ? 1 : 0.15); c.lean = way(h, rig.mid) * (0.1 * S * hurts); c.see = u > 2.4 ? c.p.other?.head : h; c.shut = max(0.25, hurts); c.open = 0.4 * hurts; c.smile = -0.6; c.worry = 1; c.tremble = 0.5 + 0.9 * hurts
-        if let j = rig.spare(s), !rig.P.long, rig.legs[j].all < rig.P.R * 1.1 { // a short leg comes out from under it, low, and no higher than its belly
-            c.paws = [.init(side: s, at: rig.legs[j].home + left * (s * (rig.P.R * 1.3 - 0.25 * S * hurts)) - ahead * (0.12 * S), much: c.ends ? 0 : 1)]; c.add(.roll, 0.22 * -s)
+        if short, let j = rig.spare(s) { // a short leg would be lost at its side. So it sits up before you, and holds it out in front
+            c.set([.pitch: -0.5, .crouch: 0.35, .tilt: -0.2]); c.jab.y *= -0.6; c.paws = [.init(side: s, at: rig.hip(rig.legs[j]) + ahead * (rig.P.R * (1 - 0.3 * hurts)) + left * (s * rig.P.R * 0.8) - UP * (rig.P.R * (1 - 0.3 * hurts)), much: c.ends ? 0 : 1)]; c.add(.roll, 0.12 * -s)
         } else if spareFoot { c.paws = [.init(side: s, at: rig.pos + ahead * (rig.P.L * 0.5 * rig.P.leaning + S * 0.06) + left * (s * (rig.P.R * 1.15 + S * (0.46 - 0.2 * hurts))) + UP * (S * (0.12 + 0.1 * hurts)), much: c.ends ? 0 : 1)] } else { c.add(.bend, -0.5); c.thrust -= ahead * (0.08 * S * hurts) }
         if c.ends { c.set([.crouch: 0.25, .headUp: 0.2, .flatten: 0.2]); c.see = c.p.other?.head; c.smile = 0.3; c.worry = 0; c.open = 0; c.jab.y = 0 }
     }

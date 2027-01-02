@@ -133,6 +133,8 @@ extension Beast {
         default: let k = 1 - smooth(1.2, 2.4, c.s); c.set([.crouch: 0.45, .tuck: 0.4, .roll: 0.25 * sin(c.s * 4) * k, .headUp: 0.1, .wag: 0.4]); c.jab.z = 0.4 * sin(c.s * 4 + 1) * k; c.jab.y = 0.25 * cos(c.s * 4) * k; c.shut = 0.4 * k; if c.s > 2.6 && !c.ends { c.go(0) }
         }
     }
+    /// One of them goes over, and then the other. Whoever plays isn't asked to.
+    mutating func tumblesToo(_ c: inout Cue) -> Bool { guard let o = c.p.other, !o.player, c.p.age > 2.6, c.m.tired < 0.8 else { return false }; if !performing.comes { performing.comes = true; c.go(0); return false }; return true }
     /// Somebody shows it something. It sits, follows that with its head, and can hardly sit still.
     mutating func watchTrick(_ c: inout Cue) {
         let u = c.round(5); if let o = c.p.other { if gap(rig.pos, o.at) < 40 { face(o.at) }; c.see = o.head; if !o.player && gap(rig.pos, o.at) < close(to: o) * 1.25 { back(c.dt * c.S * 1.1) } }; let joy = smooth(3.2, 3.5, u) * (1 - smooth(4.5, 4.9, u)); c.set([.crouch: 0.45 * (1 - joy), .tuck: 0.4 * (1 - joy), .headUp: 0.45 + 0.3 * joy, .tilt: 0.34 * (u < 2.5 ? 1 : -1) * performing.side * (1 - joy), .raise: 0.7 + 0.3 * joy, .wag: 0.4 + 0.6 * joy, .tall: 0.5 * joy, .sway: 0.6 * joy]); c.smile = 0.6 + 0.4 * joy; c.open = 0.15 + 0.35 * joy; c.shut = 0; if c.each(5, 3.4) && c.m.tired < 0.7 && !rig.P.legless { leap(0.25 * c.S * (1 - 0.85 * rig.P.heavy) * c.m.eager) }
