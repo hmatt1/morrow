@@ -717,9 +717,11 @@ was doing), `declinedWhen` (tests, Self is Other), `moves` (part), `makes` (part
   `moves` DoerToOther goes to an Other anywhere in its home that a way leads to, and is there as it starts. For a thing
   remembered elsewhere, the doer first goes there. If it isn't there: Failed, and it forgets that sighting. A Tool must be with the doer or
   in the place where it is done, and is another thing than the Thing.
-- **Going somewhere** takes the World's `travelSeconds` in a home without passages. In one that has any, it takes the shortest way through
-  passages that aren't shut, the `travelSeconds` of all on it together. With no such way it is no candidate, and if the way was shut
-  meanwhile: Failed. What a player moves by hand goes anywhere.
+- **Going somewhere** takes the World's `travelSeconds` in a home without passages. In one that has any, it goes through
+  passages that aren't shut, by the way that takes the least time: the `travelSeconds` of all on it together, however many they are. With no
+  such way it is no candidate. How long it takes is settled as it chooses. As it arrives some way must still lead there, whichever that is:
+  without any it is Failed. Nobody is ever in a place on the way, so which of two equally quick ones it took makes no difference to anything.
+  What a player moves by hand goes anywhere.
 - `leavesOpen`: at Completion, the passage between the place the doer is in and its Place gets this `openness`. Nobody has to go to that
   Place for it. Without such a passage: Failed.
 - **Its own place** is one a creature can choose for an action that involves a Place only if that needs something of the place or hopes for something from it: one can

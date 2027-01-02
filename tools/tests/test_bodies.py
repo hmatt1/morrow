@@ -8,6 +8,7 @@ import re
 from collections.abc import Callable
 
 import pytest
+from breeding import Breeder
 from conftest import ROOT, Case, Copy, real
 from morrow_ontology.causality import reach
 from morrow_ontology.inheritance import founding, halfway, is_core, most, rooms, root, shorter_way
@@ -399,19 +400,18 @@ def test_a_color_settles_by_the_shorter_way() -> None:
 # ---- A copy sits beside its original ----
 
 
-def beside(along: float, far: float) -> float:
-    """Where a copy sits along what it is on, `far` from its original: as section 7 has it, the other way when it would pass an end."""
-    there = along + far if 0 <= along + far <= 1 else along - far
-    return min(1.0, max(0.0, there))
-
-
 def test_a_copy_never_sits_where_its_original_does_not_even_at_an_end() -> None:
-    chance = random.Random(8)
+    """Section 7: along what it is on it goes the other way when it would pass an end, and around that it may go past the beginning."""
+    chance, breeder = random.Random(8), Breeder(real(), 8)
     for size in (0.02, 0.08, 0.6, 1.0):
-        for _ in range(200):
-            along, far = chance.choice([0.0, 1.0, chance.random()]), chance.choice([-1, 1]) * chance.uniform(size / 2, size)
-            assert 0 <= beside(along, far) <= 1 and beside(along, far) != along
-    assert beside(0.0, -0.05) == 0.05 and beside(1.0, 0.05) == 0.95, "further out at the root, and further in at the tip"
+        for along in (0.0, 1.0, *(chance.random() for _ in range(200))):
+            around = chance.random()
+            there = breeder.beside({"along": along, "around": around}, size)
+            assert 0 <= there["along"] <= 1 and there["along"] != along and 0 <= there["around"] < 1
+            if size < 0.5:
+                assert size / 2 - 1e-9 <= apart(there["around"], around) <= size + 1e-9
+            if along in (0.0, 1.0):
+                assert size / 2 <= abs(there["along"] - along) <= size, "further out at the root, and further in at the tip"
 
 
 def test_copies_in_stories_sit_beside_their_originals_both_ways() -> None:

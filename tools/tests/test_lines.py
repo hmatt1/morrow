@@ -7,9 +7,9 @@ import itertools
 import json
 import math
 import re
-from collections import Counter
+from collections import Counter, defaultdict
 from collections.abc import Callable, Iterator
-from statistics import mean
+from statistics import mean, median
 
 import pytest
 from breeding import Body, Breeder, Pet, line_drawn, unlike
@@ -138,14 +138,17 @@ def test_any_two_lines_can_have_young_that_the_build_finds_nothing_wrong_with() 
 
 
 def test_a_child_of_two_lines_is_plainly_of_both() -> None:
-    """Its body, color and marks are always halfway between theirs, and nearly every one has parts of each besides."""
-    circles, both = breeder().circles, []
+    """Its body, color and marks are about halfway between theirs but for what has changed in it, and nearly every one has parts of each
+    besides."""
+    circles, both, off = breeder().circles, [], defaultdict(list)
     for child, body in children():
         ones = [founders(parent.line)[0][1] for parent in child.parents]
         for name, level in body.itself.items():
-            ends = [one.itself[name] for one in ones]
-            between = breeder().halfway(name, *ends)
-            assert abs(breeder().halfway(name, level, between) - level) < 0.3 or name in circles, name
+            one, other = (each.itself[name] for each in ones)
+            if name in circles:
+                off[name].append(abs(shorter_way(one + shorter_way(one, other) / 2, level)))
+            else:
+                off[name].append(abs((one + other) / 2 - level))
         kinds = [{part.kind for part in one.parts} for one in ones]
         sizes = [sum(part.size for part in body.parts if part.kind in kind) for kind in kinds]
         both.append(min(sizes) > 0)
@@ -153,6 +156,9 @@ def test_a_child_of_two_lines_is_plainly_of_both() -> None:
         strangers = [founders(line)[0][1] for line in LINES[::5] if line not in {parent.line for parent in child.parents}]
         assert near < mean(unlike(body, [one], circles) for one in strangers) + 0.02
     assert mean(both) > 0.8
+    assert circles & off.keys() and len(off) >= 10
+    for name, far in off.items():
+        assert median(far) < 0.06 and mean(one < 0.15 for one in far) > 0.8, f"{name}: like one parent's it would be 0.07 off or more"
 
 
 def test_a_line_is_written_in_no_genome() -> None:

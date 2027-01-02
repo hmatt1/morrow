@@ -110,6 +110,22 @@ def climate_of(place: str, country: str, signal: str) -> float:
     return max((f.level for f in felt if f.signal == signal), default=0.0)
 
 
+@pytest.mark.parametrize("country", ["Snow", "High"])
+def test_a_winter_on_top_of_a_cold_country_counts_as_the_colder_of_the_two(country: str) -> None:
+    """Both are cold all year and colder in winter. That is one cold air from one place, and never the two added up."""
+    o = real()
+    place = o.entry(home(country))["opensWith"][0]
+    room = Room(o, home=home(country), place=place, new_year=14)
+    pip, open_ = room.add("Pip"), room.of_place("State_Openness", place)
+    gives = [e for e in o.entry(home(country))["emits"] if e["signal"] == "Signal_ColdAir"]
+    (always,) = (e["level"] * open_ for e in gives if len(e["scaledBy"]) == 1)
+    (winter,) = (e["level"] * open_ * room.cycles()["Signal_Winter"] for e in gives if len(e["scaledBy"]) == 2)
+    assert always > 0 and winter > 0
+    assert [f.level for f in room.reaching(pip) if f.signal == "Signal_ColdAir" and f.action == place] == [
+        pytest.approx(max(always, winter))
+    ]
+
+
 def test_rain_falls_nowhere_above_the_clouds_and_warm_rain_only_where_it_belongs() -> None:
     o = real()
     wet = {c for c in COUNTRIES if any(e["signal"] == "Signal_Rain" for e in o.entry(home(c))["emits"])}
