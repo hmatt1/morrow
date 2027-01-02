@@ -25,6 +25,16 @@ struct Answers: Sendable {
         }
     }
     struct Tone: Sendable, Equatable { let lit, dim: String; var glows = false }
+    /// What there was to notice about an answer, for whoever lives there: it sounded, something came down or moved, or somebody fled. Of several the last one counts.
+    enum Came: Int, Sendable, Comparable {
+        case sounds, falls, flees
+        static func < (a: Came, b: Came) -> Bool { a.rawValue < b.rawValue }
+        /// By its name in the ontology.
+        var act: Act { switch self { case .sounds: Act(rawValue: "Action_TouchSounds"); case .falls: Act(rawValue: "Action_TouchFalls"); case .flees: Act(rawValue: "Action_TouchFlees") } }
+        static let all: Set<Act> = [Came.sounds.act, Came.falls.act, Came.flees.act]
+    }
+    /// By what it does, and not by what it is: somebody small is in it, or something comes down that isn't only water.
+    static func came(_ parts: [Part]) -> Came { parts.contains { $0.ink == .beast || $0.shape == .eyes } ? .flees : parts.contains { [.falls, .flutters].contains($0.way) && $0.ink != .water } ? .falls : .sounds }
 
     /// The answers of each material. At least three, so that there is always another one.
     static func replies(_ m: Matter) -> [[Part]] {
@@ -145,9 +155,9 @@ struct Answers: Sendable {
     var shows: Bool { bits.contains { $0.age >= 0 } }
 
     /// wide: how wide a finger is there, so that from farther off all of it is larger, or nobody would see it. ground: whether the land is under it.
-    mutating func answer(_ q: Asked, wide: Double, eye: V3, country id: String, ground: Bool) {
+    @discardableResult mutating func answer(_ q: Asked, wide: Double, eye: V3, country id: String, ground: Bool) -> Came {
         let all = Self.replies(q.matter); var n = Int(chance.next() * Double(all.count)); if n == last[q.matter] { n = (n + 1) % all.count }; last[q.matter] = n; latest = (q.matter, n)
-        give(all[n], at: q.at, q.matter, wide: wide, eye: eye, country: id, ground: ground)
+        give(all[n], at: q.at, q.matter, wide: wide, eye: eye, country: id, ground: ground); return Self.came(all[n])
     }
     /// These, there. m: what their own color is that of.
     mutating func give(_ parts: [Part], at: V3, _ m: Matter, wide: Double, eye: V3, country id: String, ground: Bool) {

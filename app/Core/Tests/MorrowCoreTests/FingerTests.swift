@@ -5,9 +5,9 @@ import Testing
 @testable import MorrowCore
 
 extension Encounter {
-    /// A short touch there, as on glass, and what life is asked for because of it.
-    @discardableResult mutating func taps(_ p: (x: Double, y: Double), now: Second = 1_800_000_000) -> [Request] {
-        let u = under(p.x, p.y); var h = Hands(), r: [Request] = []; point(p.x, p.y); for d in h.down(.init(1, p.x * 393, p.y * 852), at: 0, under: u) + h.up(1, at: 0.08, height: 852) { r += act(d, now: now) }; pointsNowhere(); return r
+    /// A short touch there, as on glass, and what life is asked for because of it, beside that something was touched (TellsTests).
+    @discardableResult mutating func taps(_ p: (x: Double, y: Double), now: Second = 1_800_000_000, all: Bool = false) -> [Request] {
+        let u = under(p.x, p.y); var h = Hands(), r: [Request] = []; point(p.x, p.y); for d in h.down(.init(1, p.x * 393, p.y * 852), at: 0, under: u) + h.up(1, at: 0.08, height: 852) { r += act(d, now: now) }; pointsNowhere(); return all ? r : r.filter { $0.act.map(Answers.Came.all.contains) != true }
     }
 }
 

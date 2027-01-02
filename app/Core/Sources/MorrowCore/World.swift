@@ -73,6 +73,10 @@ public struct World: Sendable {
     @Boxed private var stands: Stands
     /// Whether the last thing that was tapped answered in a way of its own, and not by its material. And for how long Wind country's birds are still startled.
     private(set) var marvelled = false
+    /// What came of the last tap that somebody near might notice. Nil: it was the land, which is called to, or the sky, or too far off. taps: one is being answered just now.
+    private(set) var came: Answers.Came?
+    private var taps = false
+    private mutating func comes(_ c: Answers.Came, at p: V3) { if taps, length(p - follow.eye.at) < Self.beyond { came = max(came ?? c, c) } }
     private var scattered = 0.0, windTaps = WindTaps()
     /// When this country last did by itself what it does under a finger, and where somebody would look then.
     private var signs = Signs(), sign: (at: V3, ago: Double)?
@@ -126,7 +130,7 @@ public struct World: Sendable {
     }
     /// A tap on the land, the water or whatever stands there, 0 to 1 from the picture's left and its top. What lies under it answers in the next picture, and nobody
     /// has to say what that is. A finger that is drawn over the land turns the camera, and nothing else: it never comes here.
-    public mutating func tap(at p: (x: Double, y: Double)) { rests = nil; knocked = nil; began = p; pointed = p; lifts = 0.12; touching(around()) }
+    public mutating func tap(at p: (x: Double, y: Double)) { rests = nil; knocked = nil; began = p; pointed = p; lifts = 0.12; came = nil; taps = true; touching(around()); taps = false }
     /// Where it meets the country. Nil: in the sky, or too far off, or too far down.
     /// How far a place is from the finger in the picture, in points.
     private func near(_ p: V3, _ f: (x: Double, y: Double)) -> Double { let q = follow.seen(p); return q.far > 0 ? hypot((f.x - q.x) * follow.eye.aspect, f.y - q.y) / 0.026 * 26 : .infinity }
@@ -180,12 +184,14 @@ public struct World: Sendable {
         if let r = q.root { rests = Finger.On(at: r, wet: false, wide: min(wide, 0.85)); finger.notice(q.at) } else { began = nil; knocked = Self.stood; finger.strike(q.at, q.matter.sounds, wide: wide, force: 0.7) }
         if let id = q.id { there.leap(at: id) }; if q.name == "birds" { scattered = 1.6 }; marvelled = q.name == "birds" || setting?.scenery.marvel(q, a) == true
         if setting == nil, !marvelled { let here = place, l = windTaps.marvel(q, here); for t in l { give(t) }; marvelled = !l.isEmpty }
-        if !marvelled { answers.answer(q, wide: wide, eye: eye, country: place.country.id, ground: q.far < 40 && setting?.void?(q.at.x, q.at.z) != true) }
+        if ["flock", "birds", "crab", "frog", "fish"].contains(q.name) || q.id != nil && q.matter == .beast { comes(.flees, at: q.at) } else if !["sky", "land", "moon"].contains(q.name) { comes(.sounds, at: q.at) }
+        if !marvelled { let c = answers.answer(q, wide: wide, eye: eye, country: place.country.id, ground: q.far < 40 && setting?.void?(q.at.x, q.at.z) != true); if q.name != "sky", q.name != "land" { comes(c, at: q.at) } }
         guard Self.sways.contains(q.name), q.matter != .stone else { return }; let way = normalize(V3(q.at.x - eye.x, 0, q.at.z - eye.z)); wind.gust(x: q.at.x - way.x * 2, z: q.at.z - way.z * 2, dx: way.x, dz: way.z, power: marvelled ? 0.9 : 0.45)
     }
     /// What a country has thrown up by itself.
     private mutating func throwUp() { for t in setting?.scenery.thrown() ?? [] { give(t) } }
     private mutating func give(_ t: Thrown) {
+        if lastAsked?.name != "sky" { comes(Answers.came(t.parts), at: t.at) }
         let eye = follow.eye.at, far = length(t.at - eye), ground = far < 40 && setting?.void?(t.at.x, t.at.z) != true
         answers.give(t.parts, at: t.at, t.matter, wide: clamp(0.1 * follow.eye.half * far, 0.15, 60), eye: eye, country: place.country.id, ground: ground)
     }
@@ -200,7 +206,7 @@ public struct World: Sendable {
         let eye = follow.eye.at
         if let p = began ?? pointed, knocked == nil, let i = there.under({ near($0, p) }, nil) {
             let to = there.heads.all[i].top, away = normalize(V3(to.x - eye.x, 0, to.z - eye.z)), way = normalize(away + V3(-away.z, 0, away.x) * 0.5) // as if one blew at it
-            if let q = there.burst(i, way) { signs.find(); finger.strike(q, .puff, wide: 0.2); wind.gust(x: q.x - way.x * 2.5, z: q.z - way.z * 2.5, dx: way.x, dz: way.z, power: 1) }
+            if let q = there.burst(i, way) { signs.find(); comes(.falls, at: q); finger.strike(q, .puff, wide: 0.2); wind.gust(x: q.x - way.x * 2.5, z: q.z - way.z * 2.5, dx: way.x, dz: way.z, power: 1) }
         }
         for h in there.flown() { finger.scatter(h.at, 26, h.way, size: 0.7) }
     }
@@ -213,6 +219,7 @@ public struct World: Sendable {
     private mutating func knock(_ a: Around) {
         if rests == nil, let b = began, let w = setting?.scenery.wall(follow.eye.at, follow.ray(b.x, b.y), place.land), w.which != knocked {
             let wide = clamp(0.1 * follow.eye.half * length(w.at - follow.eye.at), 0.15, 3); finger.strike(w.at, w.kind, wide: wide, bits: w.bits, wet: w.wet, note: w.note); setting!.scenery.down(w.at, on: .wall, a); began = nil; knocked = w.which; signs.find()
+            if w.kind != .cloud { comes([.snow, .leaf].contains(w.kind) ? .falls : .sounds, at: w.at) } // a fir lets its snow go, and a large leaf its water. The sea of clouds is far off
         }
     }
     private mutating func ground(_ a: Around) {

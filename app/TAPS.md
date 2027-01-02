@@ -41,6 +41,8 @@ Who answers, in this order: somebody, an egg, the ball (`Encounter`); what the c
 
 The name in the third column is `Matter.rawValue`. `World.lastAsked?.matter` has it for whoever plays the sounds.
 
+**Life is told** whether something sounded, fell or fled (`World.came`, `Encounter.tells`; `Action_TouchSounds`, `Action_TouchFalls`, `Action_TouchFlees`): by what the answer does, and if it does several, by the last of the three. Once for many taps, and again only after ten seconds without one. Not for the sky, nor for what is farther off than 14 m, nor while a hand is busy with somebody. Ground and water aren't told of: whoever is there is called to them, as before. A stone or a tree near by is told of, and nobody is called there.
+
 ## By country
 
 **Own** means that the country itself answers, and not the material. An answer in **bold** is a surprise: it comes the first time, and then every fourth. *Later* needs a thing to move that is part of the land's one mesh.
@@ -196,4 +198,3 @@ The name in the third column is `Matter.rawValue`. `World.lastAsked?.matter` has
 ## What comes next
 
 1. A stone that tips as a whole, the bent tree and a bowed fir that straighten up, a starfish that lifts one arm. Each is part of the land's one mesh, so its corners have to know of a finger: two rows in `Frame` and `Look.h`, which aren't the countries' to change.
-2. Life hears of it where it matters to whoever lives there. So far they only look.

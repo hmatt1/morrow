@@ -71,6 +71,8 @@ public struct Encounter: Sendable {
         var fell = false, whistles = 0
         /// When somebody last wrote a letter of its name, and when it got one. The hand that shows what one can do with an egg (Hint.swift).
         var stirred = -99.0, glad = -99.0, hint = Hint()
+        /// When something of the country was last touched.
+        var brushed = -99.0
         /// An egg: when it was last tapped, and what life has been told of that: how many taps it will know of then, for which second, and when that was.
         var tapped = -99.0, asked: (taps: Int, of: EntityID, second: Second, at: Double)?, ticks = 0
     }
@@ -670,7 +672,7 @@ public struct Encounter: Sendable {
         default: break
         }
         // The land answers a tap at once, whoever is there.
-        switch d { case .call(.some), .own: if let p = finger { world.tap(at: (p.x, p.y)) }; default: break }
+        switch d { case .call(.some), .own: if let p = finger { world.tap(at: (p.x, p.y)); if let r = tells(d, now) { return r } }; default: break }
         // A thing can be taken whoever is there, and if nobody is.
         switch d {
         case .take(let id): return take(id, now)
@@ -731,6 +733,14 @@ public struct Encounter: Sendable {
         guard world.touch(thing) else { return [] }; handOpen = false; let own = world.place.country.word.act; said = (own, t); telling.kept.said[world.place.country.id] = now; return [.act(own, other: who?.id, at: now, spot: Spot(at.x, at.z))]
     }
     private mutating func happens(_ way: Double?, _ now: Second) -> [Request] { handOpen = false; let own = world.place.country.word.act; said = (own, t); telling.kept.said[world.place.country.id] = now; world.happen(at: at, way: way); return [.act(own, other: who?.id, at: now, spot: Spot(at.x, at.z))] }
+    /// Something of the country has answered a finger, near by: life is told whether that sounded, fell or fled, and whoever is there may go and see. Of many taps it hears once, and not before it has
+    /// been quiet for ten seconds; nor while a hand is busy with somebody, for that would let go of them. Nil: it was the land, and whoever is there is called to that.
+    private mutating func tells(_ d: Deed, _ now: Second) -> [Request]? {
+        guard let c = world.came else { return nil }; let quiet = t - edge.brushed > 10; edge.brushed = t
+        let nobody = switch chapter { case .gone, .empty, .hatching: true; default: false } // who could be told the country's word
+        if !nobody, case .own(let n) = d { let word = touched(n, now); if !word.isEmpty { return word } }
+        guard quiet, !touched, held == nil, given == nil, who?.activity?.doer != MorrowCore.Seen.caretaker else { return [] }; var r = Request.act(c.act, other: nil, at: now, spot: Spot(at.x, at.z)); r.place = who?.place; return [r]
+    }
     /// What a hand has felt since this was last asked.
     public mutating func felt() -> [Felt] { defer { feelings = [] }; return feelings }
     /// It has a name now, or somebody will think of one later.
