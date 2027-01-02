@@ -68,7 +68,9 @@ Later ones say in one or two sentences what somebody would notice, in the same v
 | Category | Games: Simulation. Second: Family |
 | Price | Free, everywhere. No purchases |
 | Privacy | **Data Not Collected** |
-| Support | https://github.com/hmatt1/morrow/issues |
+| Support | https://hmatt1.github.io/morrow/help.html |
+| Privacy policy | https://hmatt1.github.io/morrow/privacy.html |
+| Marketing | https://hmatt1.github.io/morrow/ |
 | Copyright | 2026 Matt |
 | Age | Answer the form as it is: a pet can fall ill, be hurt and die, without blood. No chat, no web, no gambling, nothing bought |
 | Made for Kids | No. A pet can die in it, and a parent should have chosen that |

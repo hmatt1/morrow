@@ -9,7 +9,7 @@ blanket at a time. It can fall ill, and it can die, but never without giving you
 You never design a creature. You shape it through care, play and friendship, and over generations a family can grow into something no
 new game could give you.
 
-It is free and open source, with nothing to buy. Its website is in [`site/`](site/index.html): plain pages that open without a server.
+It is free and open source, with nothing to buy. Its website is [hmatt1.github.io/morrow](https://hmatt1.github.io/morrow/), made from [`site/`](site/index.html).
 
 ## Where it stands
 
