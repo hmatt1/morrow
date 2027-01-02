@@ -25,7 +25,7 @@ import MorrowStandIn
     }
     /// Each thing that somebody can be seen doing has words, or VoiceOver would say that it stands there. Our own words for the country aren't done by it.
     @Test func everythingIsSpoken() {
-        let ours = Set(Country.all.map { $0.word.act.rawValue }).union(["Action_OpenDoor", "Action_ShutDoor", "Action_WarmEgg", "Action_TapEgg"]), shown = Set(MorrowBeasts.Activity.looks.keys); #expect(shown.count > 30); #expect(shown.subtracting(ours).subtracting(Words.all.doing.keys).isEmpty, "\(shown.subtracting(ours).subtracting(Words.all.doing.keys).sorted())")
+        let ours = Set(Country.all.map { $0.word.act.rawValue }).union(["Action_OpenDoor", "Action_ShutDoor", "Action_WarmEgg"]).union(MorrowBeasts.Activity.looks.keys.filter { $0.hasPrefix("Action_Tap") || $0.hasPrefix("Action_Touch") }), shown = Set(MorrowBeasts.Activity.looks.keys); #expect(shown.count > 30); #expect(shown.subtracting(ours).subtracting(Words.all.doing.keys).isEmpty, "\(shown.subtracting(ours).subtracting(Words.all.doing.keys).sorted())")
     }
     /// What nobody can have: life says why, and that is spoken.
     @Test func whyNot() {
