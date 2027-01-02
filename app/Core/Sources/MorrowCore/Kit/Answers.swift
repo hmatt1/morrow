@@ -7,9 +7,9 @@ import Foundation
 
 struct Answers: Sendable {
     /// What flies about. Each is one mesh, in the order of `pieces` and `lists`.
-    enum Shape: Int, Sendable, CaseIterable { case leaf, chip, puff, wings, cone, runner }
-    /// It falls, jumps once and lies; comes down turning like a leaf; drifts off with the wind; flies up and away; runs off over the ground; or goes straight, as a star does.
-    enum Goes: Sendable { case falls, flutters, drifts, flies, runs, shoots }
+    enum Shape: Int, Sendable, CaseIterable { case leaf, chip, puff, wings, cone, runner, eyes }
+    /// It falls, jumps once and lies; comes down turning like a leaf; drifts off with the wind; flies up and away; runs off over the ground; goes straight, as a star does; or is there, looks, blinks once, and isn't there any more.
+    enum Goes: Sendable { case falls, flutters, drifts, flies, runs, shoots, looks }
     /// In which colors: its own, or those of something else that was there.
     enum Ink: Sendable { case own, leaf, beast, pale, water, dust, spark }
     struct Part: Sendable {
@@ -171,9 +171,10 @@ struct Answers: Sendable {
         case .flies: go(chance.next(-0.1, 0.35), way * chance.next(0.6, 1.1), chance.next(1, 1.5)); life = chance.next(2, 2.8)
         case .runs: go(chance.next(0.1, 0.5), way * chance.next(0.7, 1), 0); life = chance.next(1.4, 2)
         case .shoots: go(0, way * chance.next(3, 4.2), -chance.next(1.2, 2)); life = chance.next(0.6, 0.85)
+        case .looks: life = chance.next(1.7, 2.1)
         }
         bits.append(Bit(shape: p.shape, way: p.way, pot: pot, size: p.size * s * chance.next(0.8, 1.2), life: life, phase: chance.next(0, 6.283), p: at, v: v * fast, age: -p.late - chance.next(0, 0.04),
-            turn: V3(chance.next(0, 6.283), chance.next(0, 6.283), 0), spin: V3(chance.next(-5, 5), chance.next(-3, 3), chance.next(-4, 4)), ground: ground))
+            turn: p.way == .looks ? V3(0, atan2(us.x, us.z), 0) : V3(chance.next(0, 6.283), chance.next(0, 6.283), 0), spin: V3(chance.next(-5, 5), chance.next(-3, 3), chance.next(-4, 4)), ground: ground))
     }
     /// Those of these tones, or the first that nobody uses any more, or else whatever comes first.
     private mutating func inPot(_ t: Tone) -> Int {
@@ -201,6 +202,7 @@ struct Answers: Sendable {
             case .runs:
                 let stops = sin(b.age * 5.5 + b.phase) > -0.55 ? 1.0 : 0, bend = V3(-b.v.z, 0, b.v.x) * (1.6 * sin(b.age * 4 + b.phase)); b.v += bend * dt; b.p += b.v * (stops * dt); b.turn = V3(0, atan2(b.v.x, b.v.z), 0); if b.ground { b.p.y = a.land.y(b.p.x, b.p.z) }
             case .shoots: b.p += b.v * dt
+            case .looks: break
             }
             bits[i] = b
         }
@@ -216,12 +218,13 @@ struct Answers: Sendable {
         switch b.way {
         case .flies: t = t * Turn(axis: V3(1, 0, 0), angle: -0.35); m.x = Float(0.25 + 0.85 * sin(b.age * 34 + b.phase))
         case .runs: m.y = Float(0.6 * sin(b.age * 38 + b.phase))
+        case .looks: if b.age > 0.8, b.age < 0.9 { return [] }
         default: t = t * Turn(axis: V3(1, 0, 0), angle: b.turn.x) * Turn(axis: V3(0, 0, 1), angle: b.turn.z)
         }
         return [row(b.p, max(0, s)), F4(t.v), m, F4(Float(Double(Self.free[b.pot]) / Double(There.tones)), 0, 0, 0)]
     }
     static func pieces(_ each: (Mesh, Way, Item.Shadow, Bool) -> Void) { for s in Shape.allCases { each(mesh(s), There.way, .none, false) } }
-    static func mesh(_ s: Shape) -> Mesh { switch s { case .leaf: .looseLeaf; case .chip: .chipOff; case .puff: .puff; case .wings: .smallWings; case .cone: .smallCone; case .runner: .smallRunner } }
+    static func mesh(_ s: Shape) -> Mesh { switch s { case .leaf: .looseLeaf; case .chip: .chipOff; case .puff: .puff; case .wings: .smallWings; case .cone: .smallCone; case .runner: .smallRunner; case .eyes: .twoEyes } }
 
     /// Puts its tones where the shader looks for them. told: the weather's rows, and then two for each pair (`There.tell`).
     func dye(_ told: inout [F4], _ c: Country, _ hour: Double, _ w: Weather) {
@@ -329,6 +332,8 @@ extension Mesh {
     }()
     /// What a tree lets go of.
     fileprivate static let smallCone: Mesh = pod([(-1, 0, 0.06, 0.06), (-0.7, 0, 0.42, 0.42), (-0.2, 0, 0.56, 0.56), (0.4, 0, 0.42, 0.42), (0.85, 0, 0.16, 0.16), (1, 0, 0.03, 0.03)], around: 7).cut(0)
+    /// All that one sees of somebody who looks out of somewhere.
+    fileprivate static let twoEyes: Mesh = one([-1.0, 1].map { egg(V3($0 * 0.46, 0, 0), V3(0.26, 0.34, 0.14), 9, 6).cut(0, soft: true) })
     /// Somebody with six legs and no time.
     fileprivate static let smallRunner: Mesh = {
         var l = [egg(V3(0, 0.42, -0.2), V3(0.48, 0.36, 0.66), 8, 5).cut(0, soft: true), egg(V3(0, 0.36, 0.58), V3(0.26, 0.22, 0.26), 6, 4).cut(0, soft: true)]

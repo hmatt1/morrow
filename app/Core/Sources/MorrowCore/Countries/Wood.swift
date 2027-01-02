@@ -90,6 +90,24 @@ struct Wood: Scenery {
     }
     mutating func down(_ p: V3, on: Beneath, _ a: Around) { if on != .wall, a.cradle == nil, hypot(p.x - shafts[0].x, p.z - shafts[0].z) < shafts[0].r + 2.5 { send(p.x, p.z, a.size); mine = 6; sincePulled = 0 } }
     mutating func born(at p: V3, _ a: Around) {}
+    private var bark = Seldom(), gate = Seldom(), fern = Seldom(), roof = Seldom(), gives: [Thrown] = []
+    mutating func thrown() -> [Thrown] { defer { gives = [] }; return gives }
+    /// The root that has let go of the ground: where its points are, as in `Place.roots`.
+    private var arch: [V3] { curtains.filter { !$0.trunk }.dropFirst().first?.at.map { V3($0.x, $0.z, $0.y) } ?? [] }
+    mutating func marvel(_ q: Asked, _ a: Around) -> Bool {
+        switch q.name {
+        case "bark": // somebody looks out of a fold
+            guard bark.comes() else { return false }; gives.append(Thrown(q.at, .wood, [Answers.Part(.eyes, .looks, 1, 0.08, .pale, wide: 0, late: 0.3), Answers.Part(.chip, .falls, 3, 0.018)])); return true
+        case "root_bark": // moss comes off the gate, from one end to the other
+            let l = arch; guard l.contains(where: { length($0 - q.at) < 1.5 }), gate.comes() else { return false }
+            for (i, p) in l.dropLast().enumerated() { let late = 0.14 * Double(i); gives.append(Thrown(p, .leaf, [Answers.Part(.chip, .falls, 4, 0.02, wide: 0.35, quick: 0.5, late: late), Answers.Part(.leaf, .flutters, 2, 0.045, wide: 0.35, late: late)])) }; return true
+        case "fern": // under a tall one somebody has been all the time
+            guard q.size > 1.4, let root = q.root, fern.comes() else { return false }; gives.append(Thrown(root + V3(0, 0.45, 0), .leaf, [Answers.Part(.eyes, .looks, 1, 0.07, .pale, wide: 0, late: 0.35)])); gives.append(Thrown(q.at, .leaf, [Answers.Part(.leaf, .flutters, 3, 0.05, wide: 0.3)])); return true
+        case "sky": // the roof lets go of a whole year
+            guard roof.comes() else { return false }; gives.append(Thrown(q.at, .leaf, [Answers.Part(.leaf, .flutters, 14, 0.055, wide: 0.9), Answers.Part(.cone, .falls, 2, 0.045, .leaf, up: 0.4, wide: 0.5, late: 0.3)])); return true
+        default: return false
+        }
+    }
     func water(_ x: Double, _ z: Double) -> Double? { level }
     mutating func ring(_ x: Double, _ z: Double, _ k: Double, _ land: Land) -> Bool { guard land.y(x, z) < level else { return false }; rings.add(x, z, k); return true }
     /// The glade is where the light is.

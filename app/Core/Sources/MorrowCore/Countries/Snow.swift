@@ -38,7 +38,22 @@ struct Snow: Scenery {
         guard let b = best else { return nil }; let f = firs[b.i], at = o + d * max(0.5, b.t - wide(f, o.y + d.y * b.t - f.y) * 0.9); if let g = land.hit(o, d, far: b.t), length(g - o) < b.t - 0.4 { return nil }; return Upright(at: at, kind: .snow, bits: 12, which: b.i)
     }
     /// A fir that is touched lets its snow go: a small cloud of it comes down, and what has fallen lies before it.
-    mutating func down(_ p: V3, on: Beneath, _ a: Around) { if on == .wall { drop(p, 1, a) } }
+    mutating func down(_ p: V3, on: Beneath, _ a: Around) {
+        if on == .wall { drop(p, 1, a) } else if on == .ground, Self.bank(p.x, p.z) < -0.1 { let l = Answers.replies(.ice); gives.append(Thrown(p, .ice, l[chips % l.count])); chips += 1 } // it is snow that lies on ice
+    }
+    /// How far a place is from the edge of the frozen river: below 0 it is on it. Its middle goes with z, and so does its breadth; the same in Snow.metal.
+    static func bank(_ x: Double, _ z: Double) -> Double { abs(x - (0.5 + 2.3 * cos(z * 0.21 - 0.1) * exp(-max(0, -z - 14) * 0.02))) - (1.15 + 0.3 * sin(z * 0.5) + max(0, -z - 6) * 0.03) }
+    private var chips = 0, peak = Seldom(), stone = Seldom(), gives: [Thrown] = []
+    mutating func thrown() -> [Thrown] { defer { gives = [] }; return gives }
+    mutating func marvel(_ q: Asked, _ a: Around) -> Bool {
+        switch (q.name, q.matter) {
+        case ("snow_peak", _): // very far off something lets go, and comes down without a sound
+            guard peak.comes() else { return false }; gives.append(Thrown(q.at, .snow, [Answers.Part(.puff, .drifts, 5, 0.06, .pale, wide: 0.3, quick: 0.25), Answers.Part(.chip, .falls, 9, 0.02, .pale, wide: 0.3, quick: 0.3)])); return true
+        case ("snow_thing", .stone): // it was warm under there
+            guard stone.comes() else { return false }; gives.append(Thrown(q.at, .stone, [Answers.Part(.eyes, .looks, 1, 0.05, .pale, wide: 0, late: 0.25), Answers.Part(.chip, .falls, 5, 0.015, .pale)])); return true
+        default: return false
+        }
+    }
     private mutating func drop(_ p: V3, _ much: Double, _ a: Around) {
         guard let f = firs.min(by: { hypot($0.x - p.x, $0.z - p.z) < hypot($1.x - p.x, $1.z - p.z) }) else { return }; shed += 1; let out = normalize(V3(p.x - f.x, 0, p.z - f.z) + V3(1e-3, 0, 0)), s = clamp(f.w / 3, 0.6, 1.5) * (0.6 + 0.4 * much), ground = a.land.y(p.x, p.z)
         for i in 0..<(much < 1 ? 3 : 7) { let k = Double(i), side = V3(out.z, 0, -out.x) * chance.next(-0.3, 0.3) * s; puffs[n % 36] = Puff(p: p + out * 0.08 + side - V3(0, 0.1 * k * s, 0), v: out * chance.next(0.15, 0.4) + V3(0, -chance.next(0.5, 1.1) * s, 0), age: -0.03 * k, life: chance.next(0.9, 1.5), r: chance.next(0.13, 0.22) * s, song: 0, s: chance.next(0.4, 2.2)); n += 1 }
@@ -151,7 +166,7 @@ extension Place {
     static func snow(_ c: Country) -> Place {
         func far(_ x: Double, _ z: Double) -> Double { (x * x + z * z).squareRoot() }
         // The river: where its middle is for each z, and half its width. The same in Snow.metal.
-        @Sendable func bank(_ x: Double, _ z: Double) -> Double { abs(x - (0.5 + 2.3 * cos(z * 0.21 - 0.1) * exp(-max(0, -z - 14) * 0.02))) - (1.15 + 0.3 * sin(z * 0.5) + max(0, -z - 6) * 0.03) }
+        @Sendable func bank(_ x: Double, _ z: Double) -> Double { Snow.bank(x, z) }
         func base(_ z: Double) -> Double { 0.25 - 6.2 * smooth(1.5, 34, -z) + 0.5 * smooth(0, 14, z) }
         let hole = iceHole, level = base(hole.z) - 0.5
         let land = Land(size: 150, cells: 420) { x, z in

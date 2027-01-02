@@ -2,7 +2,7 @@
 
 Everything one sees answers a tap: small, quick, over in two or three seconds, and never the same way twice running. Nothing glows that didn't, and nothing is written. A drag turns the camera and nothing else.
 
-**State:** the answers by material, what moves, and the surprises of Wind, Tide and Marsh are written, and nobody has built or seen them. What is marked *next* below isn't there yet.
+**State:** the answers by material, what moves, and the surprises of Wind, Tide, Marsh, Canyon, Snow and Wood are written, and nobody has built or seen them. What is marked *next* below isn't there yet.
 
 ## How it hangs together
 
@@ -10,7 +10,7 @@ Everything one sees answers a tap: small, quick, over in two or three seconds, a
 | --- | --- |
 | `Matter.kinds` (Kit/Asked.swift) | says of every function that colors something what that is made of, and how a finger gets at it. Whoever draws something new adds it there, or `TapsTests` fails |
 | `World.asked(at:)` | the nearest thing under a finger, with its material, place and size. It looks into the triangles that are drawn (`Stands`), at plants by their roots, and at whoever life has sent |
-| `Answers` (Kit/Answers.swift) | three or four answers for each material, made of six small shapes: a leaf, a chip, a puff, somebody with wings, a cone, somebody with six legs |
+| `Answers` (Kit/Answers.swift) | three or four answers for each material, made of seven small shapes: a leaf, a chip, a puff, somebody with wings, a cone, somebody with six legs, two eyes |
 | `Scenery.marvel` | a country does something of its own about a thing, and the material keeps quiet |
 | `Scenery.thrown` | the same small shapes, thrown up by the country itself. `Seldom`: the first time, and then every fourth |
 | `Scenery.moving` | a country says where its own animals and its steam are now |
@@ -43,7 +43,7 @@ The name in the third column is `Matter.rawValue`. `World.lastAsked?.matter` has
 
 ## By country
 
-**Own** means that the country itself answers, and not the material. An answer in **bold** is a surprise: it comes the first time, and then every fourth. *Next* is a surprise, or something that moves, in the pieces that follow.
+**Own** means that the country itself answers, and not the material. An answer in **bold** is a surprise: it comes the first time, and then every fourth. *Next* comes in the piece that follows; *later* needs the land's own mesh to move.
 
 ### 1 Wind country
 | | What one sees | Material | Answer |
@@ -95,11 +95,11 @@ The name in the third column is `Matter.rawValue`. `World.lastAsked?.matter` has
 | --- | --- | --- | --- |
 | near | the ledge, dry grass | land | as before |
 | near | walls, **the tower** | own | the knock runs along them, and somebody answers |
-| near | hard plants, and their stalk | leaf | by material. *Next: the tall stalk swings and rattles* |
-| near | the tree in the wall: bough, crown | wood, leaf | by material, and a gust goes through it |
+| near | hard plants, and their stalk | leaf | **up on the stalk a pod bursts**; else by material |
+| near | the tree in the wall: bough, crown | wood, leaf | **somebody looks out of its crown**; else by material, and a gust goes through it |
 | near | the pool | water | rings |
 | near | nest, fruit, two heads, thread | reed, leaf, beast | by material; animals get away |
-| far | the sand and **the river** far below | sand, water | by material. *Next: it takes as long as a stone would, and then there is a ring* |
+| far | the sand and **the river** far below | sand, water | **a pebble, and after as long as it takes to get down there a splash**; else by material |
 | far | tables of stone | hill | by material |
 | sky | clouds, sun, moon, stars, birds | cloud, disc, star, own | by material; the birds scatter |
 
@@ -108,13 +108,13 @@ The name in the third column is `Matter.rawValue`. `World.lastAsked?.matter` has
 | --- | --- | --- | --- |
 | near | snow, dry grass | land | a print that stays |
 | near | firs | own | they let their snow go |
-| near | bowed firs | own | as firs. *Next: one straightens up, and is rid of it* |
-| near | stones | stone | by material |
-| near | the frozen river | land | as snow. *Next: ice, a crack runs along it* |
+| near | bowed firs | own | as firs. *Later: one straightens up, and is rid of it* |
+| near | stones | stone | **somebody looks out, for it was warm under there**; else by material |
+| near | the frozen river | ice | a print, and drops, chips, or somebody who runs over it |
 | near | the hole in the ice | water | rings |
 | near | nest, seeds, snowball, face | reed, leaf, beast | by material; animals get away |
 | far | firs up the valley | leaf, wood, snow | by material |
-| far | mountains | hill | by material. *Next: one lets go of a little snow, very far off* |
+| far | mountains | hill | **one lets go of its snow, without a sound**; else by material |
 | sky | by night the lights | own | they come, and answer |
 | sky | by day sun and clouds | disc, cloud | by material |
 
@@ -123,14 +123,14 @@ The name in the third column is `Matter.rawValue`. `World.lastAsked?.matter` has
 | --- | --- | --- | --- |
 | near | the ground round the light | own | the light comes |
 | near | other ground, moss | land | as before |
-| near | trunks, roots | wood | by material. *Next: somebody looks out of a fold in the bark* |
-| near | **the root that is a gate** | wood | *next: it hums, as a low string would* |
-| near | tall ferns, small ferns, sorrel | leaf | by material, and they bend. *Next: a tall fern rolls up, and opens again* |
+| near | trunks, roots | wood | **somebody looks out of a fold in the bark**; else by material |
+| near | **the root that is a gate** | wood | **moss comes off it, from one end to the other**; else by material |
+| near | tall ferns, small ferns, sorrel | leaf | **under a tall one somebody has been all the time**; else by material, and they bend |
 | near | toadstools | mushroom | by material |
 | near | the pool | water | rings |
 | near | nest, nuts, nutcracker, leaf that swims | reed, leaf, beast | by material; animals get away |
 | far | trunks | wood | by material |
-| sky | the roof of leaves | leaf | leaves come down |
+| sky | the roof of leaves | leaf | **it lets go of a whole year**; else leaves come down |
 
 ### 7 Ember heath
 | | What one sees | Material | Answer |
