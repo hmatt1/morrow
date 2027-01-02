@@ -346,7 +346,7 @@ struct There: Scenery {
         if let b = dwelling.climate.carries { put(Self.sets - 2, b.tones, []) }; let soil = dwelling.soil; put(Self.sets - 3, soil.tones + [("cloud", "water2")], soil.glows ? [0, 1] : [])
         d.told = weather.told(a, c) + tones; d.lists = dwelling.guests.indices.map { k in all.filter { $0.kind == k && $0.shows > 0.001 }.flatMap { rows($0, Double(k)) } }
         d.lists.append(rings.filter { $0.z < 1.6 && $0.w > 0 }.flatMap { r in let y = dwelling.water(r.x, r.y) ?? land.y(r.x, r.y); return [row(V3(r.x, y + 0.012, r.y), 0.08 + r.z * 0.34 * r.w), F4(0, 0, 0, 1), .zero, F4(Float(Self.sets - 1), 1, 0, 0)] })
-        d.lists += weather.lists(a); d.lists.append(treads.rows); weather.change(&f, a); if !dwelling.heads.isEmpty { d.lists.append(heads.rows(dwelling.guests.count, a.eye.at)) }
+        d.lists += weather.lists(a); d.lists.append(treads.rows); d.lists.append(treads.posts); weather.change(&f, a); if !dwelling.heads.isEmpty { d.lists.append(heads.rows(dwelling.guests.count, a.eye.at)) }
     }
     /// Four rows each: where and how large; its turn; its joints; which tones are its own.
     private func rows(_ v: Visit, _ k: Double) -> [F4] {
@@ -362,7 +362,7 @@ extension Place {
         let d = Dwelling.of(country.id); var s = Setting(There(d, self)), lists = 0
         func each(_ m: Mesh, _ w: Way, shadow: Item.Shadow = .none, mirrored: Bool = false) { s.pieces.append(Piece(w, .each(mesh: s.meshes.count, list: lists, rows: 4), shadow: shadow, mirrored: mirrored)); s.meshes.append(m); lists += 1 }
         for g in d.guests { each(g.mesh, There.way, shadow: g.living == .swims ? .none : .living, mirrored: g.living != .swims) }
-        each(.hoop, There.way); Weather.pieces(d, each); each(.tread, There.way); if !d.heads.isEmpty { each(.clock, There.way) }; Answers.pieces(each); Finger.pieces(each); return s
+        each(.hoop, There.way); Weather.pieces(d, each); each(.tread, There.way); each(.post, There.way); if !d.heads.isEmpty { each(.clock, There.way) }; Answers.pieces(each); Finger.pieces(each); return s
     }
 }
 extension Mesh {

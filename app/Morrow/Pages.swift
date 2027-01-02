@@ -255,7 +255,7 @@ private struct ElsewherePage: View {
         }
     }
     @ViewBuilder private func hole(_ e: Elsewhere, _ i: Int) -> some View {
-        let stacks = Dig.stacks(type), here = e.id == d.game.country, left = stacks || i % 2 == 0, lives = living(e.id), open = !here && e.isThere && lives != nil && !d.game.visit.isOn // nobody leaves while a guest is there
+        let stacks = Dig.stacks(type), here = e.id == d.game.country, left = stacks || i % 2 == 0, lives = living(e.id), open = !here && e.isThere && d.game.mayGo // to every one of them, and nobody says what is there
         let pic = Nest(rx: 74, ry: 68, seed: 50 + i, soil: d.soil, sits: false) { if here { Drawn(game: d.game, shot: .place(hour: d.game.hour)) } else if e.isThere { Drawn(game: d.game, shot: .country(e.id)) } else { Strip(country: e, seed: UInt32(i + 1)) } }
         let says = VStack(alignment: left ? .leading : .trailing, spacing: 2) {
             Text(e.name).font(.name(21)); if here { Text(d.text.one("elsewhere.here")).font(.line(16)).foregroundStyle(Color(d.soil.faint)) }; if let lives { Text(lives).font(.line(17)) }; if open { GroundButton(says: d.text.one("elsewhere.go"), aloud: d.text.one("elsewhere.go") + ", " + e.name, wide: 112, game: d.game) { go(e.id) }.padding(.top, 6) }
@@ -264,7 +264,9 @@ private struct ElsewherePage: View {
     }
     private func go(_ id: String) { d.game.go(to: id); close() }
     private func living(_ id: String) -> String? {
-        let n = d.game.seen.family.filter { $0.country == id && !$0.died }.compactMap(\.name); guard let last = n.last else { return nil }
+        let all = d.game.lives(in: id), n = all.map { $0.name ?? d.text.one("nobody") }; guard let last = n.last else { return nil }
+        // Somebody needs help there whom one doesn't see from here.
+        if id != d.game.country, let ill = all.first(where: { $0.death == nil && !$0.signs.isEmpty }), let sign = ill.signs.first(where: { d.text.has("help." + $0) }) { return d.text.one("help." + sign, ill.name ?? d.text.one("nobody")) }
         return n.count == 1 ? d.text.one("elsewhere.lives", last) : d.text.one("elsewhere.live", n.dropLast().joined(separator: ", ") + " and " + last)
     }
 }

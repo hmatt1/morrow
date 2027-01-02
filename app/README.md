@@ -44,6 +44,7 @@ hand comes and shows what one can do with it. Settings can put a button there fo
 | `Shells.swift` | Eggs, their shell and how they hatch, and the flowers of a goodbye |
 | `Chapter.swift`, `Resources/pages.json` | Egg, hatching, goodbye or an ordinary day, and what the pages say. Only what life knows is there |
 | `Earth.swift` | The shapes and colors of the ground: `earth.js` of the web version, line by line |
+| `Beyond.swift` | From one country to another: which lies beside which (`Ring`), where a way leads out of each and back (`World.borders`), and how one sets out and comes in (`Encounter.leaves`, `arrives`). `Game.travel` makes the next country meanwhile. Whether anybody comes along life says |
 | `Walk.swift` | One goes by oneself to any place of the country: which place a tap in the distance means, the eye on its way there, where one stands then, and the stones that lead there. What of it reaches life is in `Encounter`, "Going by oneself" |
 | `Held.swift` | A finger and a thing: how it hangs there, what the view does meanwhile, how it flies. What of it reaches life is in `Encounter`, "What lies there, in a hand" |
 | `Camera.swift` | How one looks at them, and the law of it: where a finger has turned it, it stays; by itself it goes round slowly, seldom and one way; whoever is held isn't circled; it never jumps. Everybody else only says from where they would like to look |

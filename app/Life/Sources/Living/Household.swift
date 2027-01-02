@@ -203,11 +203,13 @@ public final class Household {
         if let you = world.caretakers.first { try? ask(["goes": .int(you.id)], at: second) }
     }
     /// Whoever comes stands where one comes into the country in which somebody lives, and waits whether anybody comes. But they come to an egg.
-    func come(at second: Int) {
+    /// place: where they say they are. That may be a country in which nobody lives.
+    func come(at second: Int, in place: String? = nil) {
         claimAgain(at: second)
         isSomebodyThere = true; lastThere = second + world.createdAt
         let first = world.living.first, here = world.place(first.map { world.place(of: $0.at) } ?? nobody)
-        if let you = world.caretakers.first, let entrance = first?.hatched == nil && here != nil ? here : world.places.first(where: { here == nil || $0.home == here!.home }) { try? ask(["comes": .int(you.id), "location": .record(["inPlace": .int(entrance.id)])], at: second) }
+        let said = place.flatMap(rules.book.find).flatMap { kind in world.places.first { $0.kind == kind } }
+        if let you = world.caretakers.first, let entrance = said ?? (first?.hatched == nil && here != nil ? here : world.places.first(where: { here == nil || $0.home == here!.home })) { try? ask(["comes": .int(you.id), "location": .record(["inPlace": .int(entrance.id)])], at: second) }
     }
     /// Whoever is there and has nothing in hand looks on, which is a little company: the action of a caretaker that involves nobody. It goes by the world
     /// alone, so it comes to the same however often anybody asks how things are.
@@ -218,7 +220,7 @@ public final class Household {
 
     private func apply(_ wish: Wish, at second: Int) {
         switch wish.kind {
-        case .comes: come(at: second)
+        case .comes: come(at: second, in: wish.place)
         case .goes: go(at: second)
         case .name: if let other = wish.other, world.creature(other) != nil { try? ask(["names": .int(other), "petName": .text(wish.name ?? "")], at: second) }
         case .saw:
@@ -235,10 +237,17 @@ public final class Household {
         case .act: isThere(at: second); act(wish, at: second)
         }
     }
-    /// Whoever plays is in that place from now on (ComeHere). Each kind of place is in one country only.
+    /// Whoever plays is in that place from now on (ComeHere). Each kind of place is in one country only, and a country where nobody has ever been opens first.
     private func walk(_ wish: Wish, at second: Int) {
-        guard let you = world.caretakers.first, let kind = wish.place.flatMap(rules.book.find), let to = world.places.first(where: { $0.kind == kind }) else { return }
-        isThere(at: second); try? ask(["comes": .int(you.id), "location": .record(["inPlace": .int(to.id)])], at: second)
+        guard let you = world.caretakers.first, let kind = wish.place.flatMap(rules.book.find) else { return }; var at = second
+        func there() -> Place? { world.places.first { $0.kind == kind } }
+        func goes(to place: EntityID) { try? ask(["comes": .int(you.id), "location": .record(["inPlace": .int(place)])], at: at) }
+        let opens = there() == nil ? rules.book.all("HomeKindDefinition").first { rules.home($0).opens.contains(kind) } : nil; if opens == nil, there() == nil { return }
+        isThere(at: second)
+        // They were with somebody, and life may have them somewhere else: as they open the app they stand where one comes in. Only whoever sees them go can come along.
+        if let pet = wish.other.flatMap({ world.creature($0) }), pet.death == nil, case let here = world.place(of: pet.at), here != nobody, here != world.place(of: you.id) { goes(to: here); goOn(to: at + 2); at += 2 }
+        if let opens { try? ask(["establishes": .text(rules.book.names[opens])], at: at); goOn(to: at + 1); at += 1 }
+        if let to = there() { goes(to: to.id) }
     }
     func isThere(at second: Int) { isSomebodyThere = true; lastThere = second + world.createdAt }
 

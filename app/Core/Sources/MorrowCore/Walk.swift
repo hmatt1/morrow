@@ -25,6 +25,8 @@ struct Away: Sendable {
     var stops: V3?, back = near
     /// How far off the eye is from where one stands by oneself.
     static let near = 5.4
+    /// Another country: where a tap would lead, and where one is on the way to. And where one has come in to this one (Beyond.swift).
+    var wants: String?, leaves: String?, gate: V3?
     /// So near to each other nobody is alone.
     static let apart = 3.5
 }
@@ -43,6 +45,7 @@ struct Trip: Sendable {
         let y = atan2(e.back.x, e.back.z), z = way[way.count - 1]; yaw = y; pitch = asin(clamp(e.back.y, -1, 1)); heading = all > 2.5 ? atan2(e.at.x - z.x, e.at.z - z.z) : y; self.lasts = lasts ?? clamp(1.5 + (all + max(0, hypot(e.at.x - way[0].x, e.at.z - way[0].z) - 5)) / 2.3, 2, 7)
     }
     var isOver: Bool { age >= lasts }
+    var share: Double { age / lasts }
     /// A finger turns it, as `Follow.drag` does.
     mutating func drag(_ dx: Double, _ dy: Double) { turned -= dx * 0.0062; tipped += dy * 0.0036 }
 
@@ -96,6 +99,12 @@ extension World {
             if alone, near > 1.2, at < 4 { cost = min(cost, 3 + at) }
             if cost < least { least = cost; best = n }
         }
+        // Out of the country only by what lies right at the end of such a way, or about there.
+        for b in borders {
+            let at = hypot(b.at.x - t.x, b.at.z - t.z), x = b.at.x - o.x, z = b.at.z - o.z, along = x * w.x + z * w.z, aside = abs(w.x * z - w.z * x); var cost = Double.infinity
+            if at < 1.2 { cost = at * 0.3 } else if near > 2.4, along > 1, along > us - 0.5 { let q = aside + (far < along ? 0.6 * (along - far) : 0.1 * (far - along)); if q < 0.5 + 0.05 * along { cost = 0.55 + q } }
+            if cost < least { least = cost; best = Border.mark + b.to }
+        }
         return best
     }
     /// Where a finger meets something that stays where it is.
@@ -146,7 +155,9 @@ extension World {
 struct Treads: Sendable {
     /// Four rows each, as `There.rows`, and where they lie: x, z, how wide.
     private(set) var rows: [F4] = [], under: [V3] = []
-    static let most = 90, every = 0.42
+    /// Those that stand upright, at the end of a way out of the country (Beyond.swift).
+    var posts: [F4] = []
+    static let most = 116, every = 0.42
     /// In which pair of tones: one that the country tells its shaders anyway, and that stands out from its ground. Which set (see `There.tell`), and which pair in it.
     static let tone: [String: (set: Int, pair: Int)] = ["wind": (5, 0), "tide": (0, 0), "marsh": (2, 2), "canyon": (5, 0), "snow": (2, 0), "wood": (2, 2), "heath": (2, 2), "rain": (2, 2), "bones": (2, 1), "high": (5, 1)]
 

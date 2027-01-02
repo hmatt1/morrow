@@ -46,7 +46,15 @@ final class Mailbox: Sendable {
     private(set) var pictures: [String: UIImage] = [:]
     /// Whoever this is about: the first of those who live where we are.
     /// Whom this is about: whoever was there first, or somebody whose egg is just being opened.
-    var being: Being? { let all = seen.there(country, home: home).beings.filter { !parted.contains($0.id) }; return all.first { $0.id == scene?.who?.id } ?? all.first }
+    /// Nobody is here: whoever stayed somewhere else.
+    var being: Being? { let all = lives(in: country); return all.first { $0.id == scene?.who?.id } ?? all.first ?? lives(in: lived(in: seen)).first }
+    /// Who of ours is in a country, and hasn't been taken leave of. And in which one whoever this is about lives.
+    func lives(in id: String) -> [Being] { seen.there(id, home: home).beings.filter { !parted.contains($0.id) } }
+    private func lived(in s: Seen) -> String { s.goesOn(in: country, parted: parted) }
+    /// They are where one is.
+    var isTogether: Bool { !lives(in: country).isEmpty }
+    /// One can leave for another country now: an egg, somebody new, a goodbye and a visit hold one.
+    var mayGo: Bool { bound == nil && !visit.isOn && scene?.mayLeave == true }
     /// On the way into another country.
     private(set) var leaving = false
     /// Where whoever isn't said to live elsewhere lives. For pictures everybody lives in the country they are taken in.
@@ -67,6 +75,12 @@ final class Mailbox: Sendable {
     let visit = Visiting()
 
     @ObservationIgnored private var scene: Encounter?
+    /// Over there, in that place, one will be: one is on the way. And one has gone somewhere by oneself, so nobody is fetched back to whoever stayed.
+    @ObservationIgnored private var bound: String?
+    @ObservationIgnored private var abroad = false
+    /// The country where somebody is whom one has left there, for pictures of them. Made when the first one is asked for.
+    private struct Far: Sendable { let scene: Encounter, renderer: Renderer }
+    @ObservationIgnored private var far: (id: String, made: Task<Far, any Error>)?
     @ObservationIgnored private var renderer: Renderer?
     @ObservationIgnored private let bodies = Bodies()
     /// Pictures on nothing, for pages and hand: made when the first one is asked for.
@@ -154,15 +168,24 @@ final class Mailbox: Sendable {
         var e = Encounter(world, s, kept: kept); e.wordsReach = reach; for n in e.needs { if let f = await k.form(of: n.id) { e.grown(Outer(f, few: n.few, hatches: n.hatches, lies: n.lies), for: n.id) } }; return e
     }
     /// Nobody is here any more of whom one hasn't taken leave, and there is somebody elsewhere: the next egg, as a rule.
-    private func follow() { if let scene { go(to: seen.goesOn(in: country, parted: scene.kept.parted)) } }
-    /// Goes to another country, if life says that somebody of ours lives there. The ground closes, and opens again over there.
-    func go(to id: String) {
-        guard id != country, !leaving, !visit.isOn, let keeper, let old = scene, Elsewhere.all.contains(where: { $0.id == id && $0.isThere }), seen.lives(in: id, home: home) else { return }
-        leaving = true; let light = sky, reach = wordsReach, there = seen.there(id, home: home)
+    /// But whoever has gone somewhere by themselves may be alone there.
+    private func follow() {
+        guard bound == nil, let scene else { return }; let next = seen.goesOn(in: country, parted: scene.kept.parted); if isTogether { abroad = false }
+        if next != country, !abroad { travel(to: next, itself: false) }
+    }
+    /// Goes to another country, whoever lives there. One walks out of this one while the other is made, and comes in over there (Beyond.swift).
+    func go(to id: String) { if mayGo { travel(to: id, itself: true) } }
+    private func travel(to id: String, itself: Bool) {
+        guard id != country, bound == nil, !visit.isOn, let keeper, scene != nil, Elsewhere.all.contains(where: { $0.id == id && $0.isThere }) else { return }
+        let from = country, home = home, light = sky, reach = wordsReach, walking = !(choices.calm || UIAccessibility.isReduceMotionEnabled), place = lives(in: id).first?.place ?? Ring.entrance(id, from: from)
+        bound = place; if itself { abroad = true; outbox += scene!.leaves(to: id, place: place, now: now, walking: walking) }
         Task {
-            let (l, e) = await Task.detached(priority: .userInitiated) { let l = Load(id); return (l, await Self.meet(there, by: keeper, in: World(l.place, hour: light), kept: old.kept, reach: reach)) }.value; try? await Task.sleep(for: .milliseconds(450)) // as long as the ground takes to close
-            do { try renderer?.go(to: l); country = id; scene = e; pictures = pictures.filter { $0.key.hasPrefix("gift") || $0.key.hasPrefix("look") || $0.key.hasPrefix("body") }; saveAt = CACurrentMediaTime() + 1; apply(); stand(); tellWords() } catch { trouble = "\(error)" }
-            leaving = false
+            let made = Task.detached(priority: .userInitiated) { Load(id) }
+            while scene?.isSettingOut == true { try? await Task.sleep(for: .milliseconds(40)) }
+            leaving = true; let l = await made.value, kept = scene?.kept ?? Kept(), there = seen.there(id, home: home)
+            var e = await Task.detached(priority: .userInitiated) { await Self.meet(there, by: keeper, in: World(l.place, hour: light), kept: kept, reach: reach) }.value; try? await Task.sleep(for: .milliseconds(450)) // as long as the veil takes to close
+            do { try renderer?.go(to: l); if itself { e.arrives(from: from, walking: walking) }; country = id; scene = e; scene?.tell(seen.there(id, home: home)); far = nil; grow(); pictures = pictures.filter { $0.key.hasPrefix("gift") || $0.key.hasPrefix("look") || $0.key.hasPrefix("body") }; saveAt = CACurrentMediaTime() + 1; apply(); stand(); tellWords() } catch { trouble = "\(error)"; scene?.stays() }
+            leaving = false; bound = nil
         }
     }
     @ObservationIgnored private var beginning = false
@@ -229,7 +252,7 @@ final class Mailbox: Sendable {
     func pressed(_ i: Impact?) { if choices.touch, let i { feeling.ready(); feeling.feel(.met(i)) } }
     private func act(_ deeds: [Deed]) {
         guard !deeds.isEmpty, scene != nil else { return }
-        for d in deeds { outbox += scene!.act(d, now: now); visit.did(d) }
+        for d in deeds { outbox += scene!.act(d, now: now); visit.did(d) }; if let id = scene?.setsOutFor() { go(to: id) }
         feel(); tellWords()
     }
     /// It is called that from now on, or somebody will think of a name later.
@@ -263,7 +286,7 @@ final class Mailbox: Sendable {
         saveAt = CACurrentMediaTime() + 60; do { try await keeper.save(in: Self.folder, country: country, choices: choices, kept: scene?.kept ?? Kept()); if unsaved { unsaved = false } } catch { print("not saved: \(error)"); unsaved = true; saveAt = CACurrentMediaTime() + 10 }
     }
     /// The phone needs memory: what can be made again is let go, and what can't is written down.
-    func scarce() { if page == nil { pictures = [:]; stills = nil }; Task { await save() } }
+    func scarce() { far = nil; if page == nil { pictures = [:]; stills = nil }; Task { await save() } }
 
     // A picture.
 
@@ -291,7 +314,7 @@ final class Mailbox: Sendable {
 
     /// Life may only count a warning as seen if it has really been before somebody's eyes: its line in the sky, and the app in front, for two seconds.
     private func witness() {
-        guard let b = being, page == nil, !naming, !away else { seeing = 0; return }
+        guard isTogether, let b = being, page == nil, !naming, !away else { seeing = 0; return }
         let new = b.ails.filter { a in !a.seen && !saw.contains { $0.illness == a.illness && $0.since == a.since } }; if new.isEmpty { seeing = 0; return }
         seeing += 1; if seeing > 2 { for a in new { outbox.append(.saw(a, of: b.id, at: now)) }; saw += new; seeing = 0 }
     }
@@ -337,12 +360,14 @@ final class Mailbox: Sendable {
     /// For the widget, and for what can't wait: how the next days go if nobody comes.
     private func outward(_ keeper: Keeper) async {
         guard !rehearsal, away, let renderer, let scene else { return }
-        let ahead = await keeper.ahead().map { $0.there(country, home: home) }, kept = scene.kept, light = daylight, calls = choices.mayCall ? Outside.calls(ahead, parted: kept.parted, awaited: kept.awaited, offset: { TimeZone.current.secondsFromGMT(for: Date(timeIntervalSince1970: Double($0))) }) : []
-        guard away else { return }; Outward.call(calls, now: now); Outward.leave(Outside(ahead, parted: kept.parted, awaited: kept.awaited, country: country) { Self.near(light.hour($0)) }, of: scene, renderer); self.scene?.world.shadeIsGone()
+        let where_ = seen.goesOn(in: country, parted: scene.kept.parted), ahead = await keeper.ahead().map { $0.there(where_, home: home) }, kept = scene.kept, light = daylight, calls = choices.mayCall ? Outside.calls(ahead, parted: kept.parted, awaited: kept.awaited, offset: { TimeZone.current.secondsFromGMT(for: Date(timeIntervalSince1970: Double($0))) }) : []
+        guard away else { return }; Outward.call(calls, now: now); let out = Outside(ahead, parted: kept.parted, awaited: kept.awaited, country: where_) { Self.near(light.hour($0)) }
+        if where_ == country { Outward.leave(out, of: scene, renderer); self.scene?.world.shadeIsGone(); return }
+        far = nil; if let f = try? await there(where_) { if away { Outward.leave(out, of: f.scene, f.renderer) } } else { print("nothing for the widget from \(where_)") }
     }
     @ObservationIgnored private var away = false
     func back() {
-        daylight = Daylight(zone: TimeZone.current.identifier, offset: TimeZone.current.secondsFromGMT()); if keeper != nil, away { outbox.append(.comes(at: now)); if !rehearsal { Outward.here(); Task { muted = await Outward.denied() } } }; away = false; sound.play(choices.sound && ready); _ = mailbox.fetch(); last = nil; lastSeen = nil; second = (CACurrentMediaTime(), 0, 0); view?.pause(false)
+        daylight = Daylight(zone: TimeZone.current.identifier, offset: TimeZone.current.secondsFromGMT()); if keeper != nil, away { outbox.append(.comes(at: now, in: bound ?? scene?.standsAlone)); if !rehearsal { Outward.here(); Task { muted = await Outward.denied() } } }; away = false; sound.play(choices.sound && ready); _ = mailbox.fetch(); last = nil; lastSeen = nil; second = (CACurrentMediaTime(), 0, 0); view?.pause(false)
     }
 
     // Pictures for the pages.
@@ -377,6 +402,7 @@ final class Mailbox: Sendable {
         func country(_ action: String?, _ place: String, alone: Bool) throws -> CGImage {
             let (p, parts) = scene.portrait(action, place: place, hour: s.hour, aspect: Double(s.wide) / Double(s.high), body: body, alone: alone); defer { self.scene?.world.shadeIsGone() }; return try renderer.image(p, try Bodies().things(parts, renderer.creatures), width: s.wide, height: s.high)
         }
+        if let id = elsewhere(s) { Task { do { pictures[s.key] = UIImage(cgImage: try await picture(s, in: id, body)) } catch { print("no picture in \(id): \(error)") } }; return }
         let image: CGImage
         switch s.what {
         case .doing(let a, let place): image = try country(a, place, alone: false)
@@ -386,6 +412,24 @@ final class Mailbox: Sendable {
         case .country(let id): look(into: id, s); return
         }
         pictures[s.key] = UIImage(cgImage: image)
+    }
+    /// In which other country that is to be drawn, if it is: what took place there, and where somebody is whom one has left there. In rehearsals all countries share the names of one.
+    private func elsewhere(_ s: Shot) -> String? {
+        let place: String; switch s.what { case .doing(_, let p): place = p; case .alone(let p): if s.key.hasPrefix("here") { return nil }; place = p; default: return nil }
+        if !rehearsal, place != "PlaceKind_Clearing", place != "PlaceKind_Den", let id = Ring.country(of: place) { return id == country ? nil : id }; let id = lived(in: seen); return isTogether || id == country ? nil : id
+    }
+    private func picture(_ s: Shot, in id: String, _ body: Outer?) async throws -> CGImage {
+        let f = try await there(id); var action: String?, place = "PlaceKind_Clearing", alone = true; switch s.what { case .doing(let a, let p): action = a; place = p; alone = false; case .alone(let p): place = p; default: break }
+        let (p, parts) = f.scene.portrait(action, place: place, hour: s.hour, aspect: Double(s.wide) / Double(s.high), body: body, alone: alone); return try f.renderer.image(p, try Bodies().things(parts, f.renderer.creatures), width: s.wide, height: s.high)
+    }
+    /// Another country with whoever this is about in it, and a renderer for it. There is one at a time.
+    private func there(_ id: String) async throws -> Far {
+        if let far, far.id == id { return try await far.made.value }; guard let keeper, let kept = scene?.kept else { throw CancellationError() }
+        var s = seen.there(id, home: home); if s.beings.isEmpty, var b = being { b.place = Ring.entrance(id, from: country); b.activity = nil; s.beings = [b] }; let light = sky, reach = wordsReach, shows = s
+        let made = Task { () async throws -> Far in
+            let (l, e) = await Task.detached(priority: .utility) { let l = Load(id); return (l, await Self.meet(shows, by: keeper, in: World(l.place, hour: light), kept: kept, reach: reach)) }.value; let r = try Renderer(); try r.go(to: l); return Far(scene: e, renderer: r)
+        }
+        far = (id, made); return try await made.value
     }
     /// A country where one isn't. It gets a renderer of its own for that one picture, so that nothing of it is in the way here.
     private func look(into id: String, _ s: Shot) {

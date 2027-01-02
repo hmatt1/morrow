@@ -38,6 +38,8 @@ public struct Encounter: Sendable {
         var grown: Second = .min, was = Stage.there, few = false
         /// Nobody has seen them yet. They only settle down as they are.
         var new = false
+        /// They have come from another country, and walk in from there as soon as they have a body.
+        var from: (x: Double, z: Double, heading: Double)?
         init(id: EntityID, x: Double, z: Double, heading: Double) { self.id = id; self.x = x; self.z = z; self.heading = heading }
     }
     private enum Stage: Sendable { case egg, shut, there, dead }
@@ -186,9 +188,9 @@ public struct Encounter: Sendable {
         let was = who, before = seen.now, no = refused?.id, s = setsOff(s); seen = s; if let o = refused, o.id != no { feelings.append(.refused); if !asleep { speak(.no) } }; if abs(clock - Double(s.now)) > 2 { clock = Double(s.now) }; let b = who; world.tell(s, anew: s.now - before > 30); if s.now - before > 30 { resume() }
         if let o = s.outcomes.last, o.end == .completed, s.now - o.at < 2, Self.comes.contains(o.action) || o.action == "Action_Tumble" || o.action == "Action_PlayCatch" { pleased = t }
         if let a = b?.activity, a.answers != nil, a.id != actors.first?.doing { feelings.append(.answered) }
-        gather(); _ = telling.chapter(b); if b?.id != was?.id { touched = false; near = 0; echoes = []; away = Away() }
+        gather(); _ = telling.chapter(b); if b?.id != was?.id { touched = false; near = 0; echoes = []; if was != nil || away.stand == nil { away = Away() } } // whoever comes after one finds one where one stands
         for (i, o) in here.enumerated() {
-            let same = i > 0 || (b?.id == was?.id && (b?.place == was?.place || o.activity.map { $0.id < 0 } == true) && (b?.hatched == nil) == (was?.hatched == nil) && (b?.death == nil) == (was?.death == nil)); if o.activity?.id != actors[i].doing || !same { begin(i) }
+            let same = i > 0 || (b?.id == was?.id && (b?.place == was?.place || o.activity.map { $0.id < 0 } == true) && (b?.hatched == nil) == (was?.hatched == nil) && (b?.death == nil) == (was?.death == nil)); if o.activity?.id != actors[i].doing || !same || actors[i].from != nil && actors[i].goal == nil { begin(i) }
         }
     }
     /// Who is there now, and what lies there.
@@ -197,6 +199,10 @@ public struct Encounter: Sendable {
         actors = all.enumerated().map { i, b in
             if let a = actors.first(where: { $0.id == b.id }) { return a }
             if let p = cue(b)?.from { var a = Actor(id: b.id, x: p.x, z: p.z, heading: p.heading); a.doing = b.activity?.id; return a }
+            // One is here by oneself, and somebody has come along after all: they come in by the way one came.
+            if let s = away.stand, b.hatched != nil, b.death == nil, !telling.kept.awaited.contains(b.id), let g = away.gate ?? world.borders.min(by: { length($0.at - s.at) < length($1.at - s.at) })?.at {
+                var a = Actor(id: b.id, x: g.x, z: g.z, heading: atan2(s.at.x - g.x, s.at.z - g.z)); a.from = (g.x, g.z, a.heading); return a
+            }
             // Whoever comes after somebody has gone is where they were. Else at their own place, and not on top of each other.
             if i == 0, [.egg, .shut].contains(stage(b)), b.place == beginning.place { return Actor(id: b.id, x: beginning.x, z: beginning.z, heading: beginning.heading) }
             let p = world.spot(b.place) ?? home, c = all.count == 1 && !first ? (stood.x, stood.z) : (p.x + [0, 1.4, -1.4, 2.4][i], p.z + [0, 0.5, 0.4, -0.9][i]), q = world.free(c.0, c.1, 0.4)
@@ -260,6 +266,7 @@ public struct Encounter: Sendable {
         let b = here[i], g = actors[i].goal.flatMap { $0.run ? nil : $0 }
         // Whoever comes to visit walks in from where they come from.
         if let p = cue(b)?.from { actors[i].figure = Figure(o, p.x, p.z, heading: p.heading, in: world); return (1, false) }
+        if let p = actors[i].from { actors[i].figure = Figure(o, p.x, p.z, heading: p.heading, in: world); actors[i].from = nil; send(i); return (1, false) }
         actors[i].figure = Figure(o, g?.x ?? actors[i].x, g?.z ?? actors[i].z, heading: g?.face ?? (b.signs.isEmpty && b.death == nil ? actors[i].heading : slant(b) - Double(i) * 0.6), in: world); if g == nil { send(i) }; if b.activity != nil { actors[i].since = max(12, actors[i].since ?? 0) }; return (60, g == nil)
     }
     private mutating func makesRoom(_ i: Int, _ j: Int) -> Bool {
@@ -307,6 +314,8 @@ public struct Encounter: Sendable {
             default: if a?.doer == MorrowCore.Seen.caretaker { if i == 0 { near = t + 30 } } else { goal = round(place.r, place) }
             }
         }
+        // From another country it comes as far as where one stands.
+        if let p = actors[i].from, let s = away.stand { let d = V3(p.x - s.at.x, 0, p.z - s.at.z), l = max(length(d), 0.01), q = world.free(s.at.x + d.x / l * min(l, 1.2), s.at.z + d.z / l * min(l, 1.2), 0.4); goal = Goal(x: q.x, z: q.z, near: 0.2, run: true, face: nil) }
         if i == 0 { calledTo = nil }; actors[i].goal = goal; send(i)
     }
     /// Where whoever comes stops before somebody who stands there: the larger they are the farther off, or one would see nothing of them but a nose. What is missing then the eye goes back.
@@ -722,7 +731,7 @@ public struct Encounter: Sendable {
     /// After it has been drawn, the world has to be told `shadeIsGone`. signs: what is wrong with it. low: for a picture outside of the game, as an egg or as
     /// flowers too if that is what there is, and with so much of its lower edge covered, 0 to 1.
     public func portrait(_ action: String?, place: String, hour: Double, aspect: Double, body: Outer? = nil, alone: Bool = false, signs: [String] = [], low: Double? = nil) -> (Picture, [Figure.Part]) {
-        guard var b = who else { return (Picture(), []) }
+        guard var b = who ?? (alone ? Being(id: 0, name: nil, stage: "", hatched: 0, place: place) : nil) else { return (Picture(), []) } // a place can be drawn where nobody is
         var s = self; s.beside = nil; s.away = Away(); s.world.plain(); s.world.at(hour); s.world.fit(aspect); s.touched = false; s.said = nil; s.given = nil; s.held = nil; s.thumb.loose = nil; s.finger = nil; s.near = -1; s.aside = 0; s.round = 0; s.wordsReach = 0; s.buttonsFrom = 1; s.edge.sunk = 0; s.handOpen = false; s.actors = []; s.echoes = []; s.world.nearer(alone ? 0.9 : low == nil ? 0.72 : signs.isEmpty && action == nil && b.death == nil ? 0.8 : 1)
         b.place = place; b.activity = action.map { MorrowCore.Activity(id: abs($0.hashed), action: $0, doer: b.id, began: seen.now, ends: seen.now + 99) }; b.signs = signs; if low == nil { b.death = nil; b.hatched = b.hatched ?? 0 }; s.low = low; s.telling = Telling(low == nil ? Kept() : telling.kept); s.chance = Chance(UInt32((action ?? place).hashed))
         let p = s.world.spot(place) ?? s.world.spot("PlaceKind_Clearing")!
@@ -827,8 +836,10 @@ public struct Encounter: Sendable {
             return seen.beings.contains { $0.death == nil } ? [] : [.finds(at: now)] // whoever has nobody any more finds another egg somewhere. It can wait
         default: break
         }
+        // On the way into another country one only looks.
+        if away.leaves != nil { switch d { case .letGo, .letFall: break; default: return [] } }
         // The land answers a tap at once, whoever is there.
-        switch d { case .call(.some), .own: if let p = finger { let to = leads(p.x, p.y); world.tap(at: (p.x, p.y)); let told = tells(d, now); if let to { return answered(told, d, now) + walk(to: to, now) }; if let told { return told } }; default: break }
+        switch d { case .call(.some), .own: if let p = finger { let to = leads(p.x, p.y); world.tap(at: (p.x, p.y)); let told = tells(d, now); if let to { let first = answered(told, d, now); if to.hasPrefix(Border.mark) { away.wants = String(to.dropFirst(Border.mark.count)); return first }; return first + walk(to: to, now) }; if let told { return told } }; default: break }
         // A thing can be taken whoever is there, and if nobody is.
         switch d {
         case .take(let id): return take(id, now)
@@ -906,7 +917,41 @@ public struct Encounter: Sendable {
     /// They are somewhere else, and one is alone here.
     public var isApart: Bool { guard let s = away.stand, let b = who, b.hatched != nil, b.death == nil, let f = figure else { return false }; return hypot(f.at.x - s.at.x, f.at.z - s.at.z) > Away.apart }
     /// Where a tap there in the picture would take one: another place of this country, by its name in the ontology. Nobody leaves an egg, somebody new, a goodbye or a visit.
-    func leads(_ x: Double, _ y: Double) -> String? { beside == nil && low == nil && held == nil && !isTight && [.living, .old, .evening, .empty].contains(chapter) ? world.meant((x, y), from: standing, in: standsIn, alone: isApart || away.stand != nil && (who == nil || chapter == .empty)) : nil }
+    func leads(_ x: Double, _ y: Double) -> String? { mayLeave ? world.meant((x, y), from: standing, in: standsIn, alone: isApart || away.stand != nil && (who == nil || chapter == .empty)) : nil }
+    /// Nobody leaves an egg, somebody new, a goodbye or a visit.
+    public var mayLeave: Bool { beside == nil && low == nil && held == nil && !isTight && away.leaves == nil && [.living, .old, .evening, .empty].contains(chapter) }
+
+    // Into another country (Beyond.swift).
+
+    /// Where somebody has tapped who wants to go out of this country. Said once.
+    public mutating func setsOutFor() -> String? { guard let id = away.wants else { return nil }; away.wants = nil; return id }
+    /// One has set out, and there is still something to be seen of that. What comes after it is behind a veil.
+    public var isSettingOut: Bool { away.leaves != nil && world.gone < 0.55 }
+    /// Nobody lives here, or they are somewhere else, and one stands in that place.
+    public var standsAlone: String? { who == nil ? away.stand?.place : nil }
+    /// One goes: along the way out if it leads there, or else a few steps that way. place: where one will be, over there. Life hears that at once, and whom one was with up to now, so that they can come along.
+    public mutating func leaves(to id: String, place name: String, now: Second, walking: Bool) -> [Request] {
+        guard mayLeave else { return [] }; var r: [Request] = [], from = standing; let with = who.flatMap { b in isApart || b.hatched == nil || b.death != nil ? nil : b.id }
+        if touched { touched = false; r.append(.stop(.cuddle, other: who?.id, at: now, spot: Spot(at.x, at.z))) }; handOpen = false; thumb.loose = nil
+        if walking, let b = world.border(toward: id) {
+            let d = V3(b.at.x - from.x, 0, b.at.z - from.z), far = length(d)
+            if away.stand == nil, let f = figure, far > 0.5 { let w = d / far, side = V3(w.z, 0, -w.x), e = world.eye.at - from; from += side * ((dot(e, side) < 0 ? -1 : 1) * (f.room + 0.6)) }
+            var way = world.route(from, b.at); if b.to != id || far > 9 { way = Array(way.prefix(24)) }; let end = way[way.count - 1], yaw = world.arrives(end, atan2(-d.x, -d.z), far: far) // 24 of them are six meters
+            away = Away(); away.stand = Away.Stand(place: b.place, at: V3(end.x, world.floor(end.x, end.z) + 0.45, end.z), yaw: yaw); world.setsOut(way)
+        }
+        away.leaves = id; return r + [.walks(to: name, with: with, at: now)]
+    }
+    /// Nothing has come of it, and one is still here.
+    public mutating func stays() { away.leaves = nil }
+    /// One comes in from there: by the way that leads back, to the place where it begins, or to whoever is here. With an egg, or a goodbye, one is at once.
+    public mutating func arrives(from old: String, walking: Bool) {
+        guard beside == nil, let b = world.border(toward: old), let c = world.spot(b.place) else { return }; if let w = who, w.hatched == nil || w.death != nil || telling.kept.awaited.contains(w.id) { return }
+        let to = who == nil ? V3(c.x, 0, c.z) : V3(at.x, 0, at.z), way = Array(world.route(b.at, to).suffix(26)), usual = world.spot(who?.place ?? b.place)?.side ?? world.place.side
+        if walking { world.begins(at: way[0], toward: way[min(6, way.count - 1)]) }; let yaw = walking ? world.arrives(to, usual, far: 3) : usual
+        if who == nil { away = Away(); away.gate = b.at; away.stand = Away.Stand(place: b.place, at: V3(c.x, world.floor(c.x, c.z) + 0.45, c.z), yaw: yaw) } else { looks(from: yaw) }
+        if walking { world.setsOut(way) }
+    }
+
     /// What was tapped has answered first, and its word counts also if one goes on from there.
     private mutating func answered(_ told: [Request]?, _ d: Deed, _ now: Second) -> [Request] { if let told { return told }; if case .own(let n) = d, chapter != .empty { return touched(n, now) }; return [] }
     /// One walks there. Life is told where one is from now on. Whoever lives there comes along if they want to.
@@ -935,7 +980,7 @@ public struct Encounter: Sendable {
     }
     /// They have come, or are in the same place by now. Or they were called and can't come: then one hears them from where they are.
     private mutating func meets() {
-        guard let s = away.stand, let b = who else { return }; if b.death != nil { joins(); return }; guard let f = figure, f.out else { return }; let far = hypot(f.at.x - s.at.x, f.at.z - s.at.z), comes = Self.comes.contains(b.activity?.action ?? "")
+        guard away.leaves == nil, let s = away.stand, let b = who else { return }; if b.death != nil { joins(); return }; guard let f = figure, f.out else { return }; let far = hypot(f.at.x - s.at.x, f.at.z - s.at.z), comes = Self.comes.contains(b.activity?.action ?? "")
         if let c = away.called, t - c > 7 { away.called = nil; if !comes { away.vain = t }; if !comes, !f.going, far > Away.apart { world.rustles(f.at) } }
         if !world.walks, comes && hypot(f.at.x - (away.stops ?? s.at).x, f.at.z - (away.stops ?? s.at).z) < max(2, f.front + 0.9) || !f.going && isIn(s.place) && far < Away.apart + 1 { joins(); return }
         // Near by, and not in the picture: one looks over to them, and goes along if they go on.

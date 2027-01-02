@@ -9,7 +9,7 @@ import UIKit
 struct CallAFriend: View {
     let d: Dig
     var body: some View {
-        if let b = d.game.being, d.game.visit.canCall(b) {
+        if d.game.isTogether, let b = d.game.being, d.game.visit.canCall(b) { // both have to be there
             let t = VisitWords.standard
             VStack(alignment: .leading, spacing: 14) {
                 Text(t.one("family")).font(.line(21)).lineSpacing(3).accessibilityLabel(t.aloud("family"))

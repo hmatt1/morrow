@@ -92,6 +92,8 @@ public struct World: Sendable {
     private var tracks: Tracks, planting: Planting, first = true, chance = Chance(7)
     /// The eye is on its way somewhere else (Walk.swift).
     @Boxed private var trip: Trip? = nil
+    /// Where one goes out of this country (Beyond.swift).
+    @Boxed private(set) var borders: [Border] = []
     @Boxed private var moment: Moment? = nil
     @Boxed private var cast = Cast()
     @Boxed private var colors: (hour: Double, is: Hour)? = nil
@@ -133,6 +135,12 @@ public struct World: Sendable {
     /// The same, but the eye goes there over the ground, and is there when it has got there.
     mutating func setsOut(_ way: [V3], lasts: Double? = nil) { guard !first || trip != nil else { return }; trip = Trip(follow.eye, along: way, lasts: lasts); first = true }
     var walks: Bool { trip != nil }
+    /// How much of the way there is behind it, 0 to 1.
+    var gone: Double { trip?.share ?? 1 }
+    /// Nobody has seen anything here yet, and the eye begins there, near the ground, and looks that way.
+    mutating func begins(at p: V3, toward q: V3) {
+        let d = V3(q.x - p.x, 0, q.z - p.z), way = length(d) > 0.01 ? normalize(d) : V3(0, 0, -1), x = p.x - way.x * 1.5, z = p.z - way.z * 1.5; var e = follow.eye; e.look(from: V3(x, max(floor(x, z), floor(p.x, p.z)) + 0.9, z), to: V3(p.x + way.x * 3, floor(p.x, p.z) + 0.8, p.z + way.z * 3)); follow.put(e); first = false
+    }
     /// The stones there are, for tests.
     var stones: Treads { there.treads }
     /// No stone lies there.
@@ -147,11 +155,10 @@ public struct World: Sendable {
     mutating func rustles(_ p: V3) { let e = follow.eye.at, d = V3(e.x - p.x, 0, e.z - p.z), way = length(d) > 0.01 ? normalize(d) : V3(0, 0, 1); finger.strike(p, finger.soil.kind, wide: 0.3, force: 0.5); wind.gust(x: p.x, z: p.z, dx: way.x, dz: way.z, power: 0.8) }
     /// How one sees where one can go: stones from place to place. Where the ground is soft there is a path as well; Wind country and the high meadow have always had theirs.
     mutating func showPaths() {
-        let l = paths, land = place.land, s = setting?.scenery, flat = place.water, void = place.setting?.void
+        borders = outs(); let l = borders.compactMap { b in place.spots[b.place].map { route(V3($0.x, 0, $0.z), b.at) } } + paths, land = place.land, s = setting?.scenery, flat = place.water, void = place.setting?.void
         // In shallow water they stand out of it, and one could step from one to the next.
-        there.treads = Treads(l, place.country.id) { x, z in
-            if void?(x, z) == true { return nil }; let y = land.y(x, z), w = s?.water(x, z) ?? flat ?? -.infinity; return y > w ? y : y > w - 0.45 ? w : nil
-        }
+        func lies(_ x: Double, _ z: Double) -> Double? { if void?(x, z) == true { return nil }; let y = land.y(x, z), w = s?.water(x, z) ?? flat ?? -.infinity; return y > w ? y : y > w - 0.45 ? w : nil }
+        var t = Treads(l, place.country.id, lies: lies); t.stands(borders, place.country.id, lies: lies); there.treads = t
         if place.country.id == "marsh" { for p in l { tracks.wear(p.map { ($0.x, $0.z) }, 0.26) } }
     }
     /// Something has touched the water there. Nothing happens where there is none.
