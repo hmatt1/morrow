@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Small Strange Beasts</title>
+<meta name="description" content="A free virtual pet for iPhone. Tap an egg, meet whoever is inside, and watch it grow up in a small wild world.">
+<meta property="og:title" content="Small Strange Beasts">
+<meta property="og:description" content="Tap an egg, meet whoever is inside, and watch it grow up in a small wild world.">
+<meta property="og:image" content="https://hmatt1.github.io/small-strange-beasts/img/pip.webp">
+<meta property="og:url" content="https://hmatt1.github.io/small-strange-beasts/">
+<meta name="theme-color" content="#f9f3df">
+<link rel="icon" href="img/icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav aria-label="Pages">
+  <a class="home" href="index.html" aria-current="page">Small Strange Beasts</a>
+  <a href="#places">Places</a>
+  <a href="help.html">Help</a>
+  <a href="privacy.html">Privacy</a>
+  <a href="https://github.com/hmatt1/small-strange-beasts">Source code</a>
+</nav>
+<main>
+<header class="field">
+  <h1 id="title">There’s an egg.<br>Tap it.</h1>
+  <p id="says" aria-live="polite">A small wild animal for your iPhone. You never know who’s inside.</p>
+  <svg class="scene" viewBox="0 0 980 330">
+    <g aria-hidden="true">
+      <path fill="#fff6c9" d="M700 92a30 30 0 0 1 52-22 40 40 0 0 1 74 8 26 26 0 0 1 24 30H690a14 14 0 0 1 10-16Z"/>
+      <path fill="#9ccbb4" d="M0 190L150 128 330 172 470 118 640 176 790 110 980 168V330H0Z"/>
+      <path fill="#78ad87" d="M0 214L170 168 350 206 480 172 608 218 824 158 980 184V330H0Z"/>
+      <path fill="#dae577" d="M0 246L224 192 526 244 776 206 980 236V330H0Z"/>
+    </g>
+    <g class="egg waits" role="button" tabindex="0" aria-label="Tap the egg" transform="translate(560 226)">
+      <ellipse aria-hidden="true" cx="14" cy="57" rx="64" ry="11" fill="#5f9a6c"/>
+      <circle class="ring" r="82" fill="none" stroke="#c33248" stroke-width="4"/>
+      <rect x="-80" y="-84" width="160" height="160" fill="transparent"/>
+      <g class="halves">
+        <path fill="#a32039" d="M-104 52C-122 34-118 10-104-6L-94 8-84-2-76 14-64 10C-58 30-68 52-84 58Z"/><path fill="#fff6c9" d="M-100 46C-112 32-110 16-102 4L-94 16-84 8-78 22-69 20C-66 34-74 48-84 52Z"/>
+        <path fill="#c33248" d="M72 58C60 44 62 22 72 8L82 16 92 2 102 14 112 6C120 26 112 50 94 58Z"/><path fill="#fff6c9" d="M77 52C69 42 70 28 76 18L84 25 92 12 101 23 108 18C112 32 105 47 93 52Z"/>
+      </g>
+      <g class="young">
+        <path fill="#fff6c9" d="M0-58C32-58 46-30 46-4 54 10 52 40 38 52 24 60-24 60-38 52-52 40-54 10-46-4-46-30-32-58 0-58Z"/>
+        <path fill="#15342d" d="M-32 52h22v7h-22zM10 52h22v7H10z"/>
+        <ellipse cx="-20" cy="-6" rx="14" ry="17" fill="#15342d"/><ellipse cx="20" cy="-6" rx="14" ry="17" fill="#15342d"/><circle cx="-24" cy="-12" r="5" fill="#fff"/><circle cx="16" cy="-12" r="5" fill="#fff"/>
+        <ellipse cy="12" rx="6" ry="4.5" fill="#15342d"/><path d="M-9 21Q0 30 9 21" fill="none" stroke="#15342d" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="-36" cy="14" r="6" fill="#f2b8a0"/><circle cx="36" cy="14" r="6" fill="#f2b8a0"/>
+        <path fill="#c33248" d="M-46-22C-42-54-22-72 4-72 32-72 46-46 46-24L34-34 24-22 12-36 0-24-12-36-24-24-34-34Z"/>
+      </g>
+      <g class="shell"><g class="rocks">
+        <path fill="#c33248" d="M0-66C28-66 48-20 48 12 48 42 26 58 0 58S-48 42-48 12C-48-20-28-66 0-66Z"/>
+        <path fill="#a32039" d="M14-62C36-50 48-14 48 12 48 42 26 58 0 58 30 46 40 0 14-62Z"/>
+        <path fill="#fff6c9" d="M-47 4C-38-14-22-12-17-2-10 10-24 18-16 32-10 44-20 52-27 50-42 42-50 24-47 4ZM16-56C26-48 32-36 34-26 24-28 14-42 16-56Z"/>
+        <g fill="none" stroke="#15342d" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round">
+          <path class="crack" data-at="1" d="M-6-22l8 7-3 8 9 5"/>
+          <path class="crack" data-at="2" d="M2-15l9-7 2-9"/>
+          <path class="crack" data-at="3" d="M-1-7l-10 6 2 9"/>
+          <path class="crack" data-at="4" d="M8-2l10 6-2 10 8 6"/>
+          <path class="crack" data-at="5" d="M-9 8l-11 6-1 11-9 5"/>
+          <path class="crack" data-at="6" d="M13-31l9-5 3-9M24 20l9-3 6 5"/>
+          <path class="crack" data-at="7" d="M16 14l-7 9 4 10-6 8M-21 25l7 8-4 9"/>
+          <path class="crack" data-at="9" d="M-6-22l-10-6 1-11-8-5M-30 30l-8-6-7 2"/>
+          <path class="crack" data-at="10" d="M9 23l-12 4-3 11 5 9M39 22l-6 10 4 8"/>
+          <path class="crack" data-at="11" stroke-width="4" d="M-47 8l12-9 9 10 10-11 9 10"/>
+        </g>
+        <g class="crack" data-at="8"><path fill="#fff6c9" d="M4-12L16-18 28-10 32 4 24 14 10 14 2 4Z"/><path fill="#5b3a36" d="M7-9L16-14 26-8 29 3 22 11 11 11 5 3Z"/><circle cx="17" cy="1" r="9" fill="#15342d"/><circle cx="14" cy="-3" r="3" fill="#fff"/></g>
+      </g></g>
+    </g>
+    <path aria-hidden="true" pointer-events="none" fill="#a8c955" d="M0 268L70 262 96 226 104 260 152 258 180 210 184 260 290 268 312 232 322 270 430 276 452 250 462 278 500 280 516 262 524 282 640 282 652 256 664 282 746 272 774 224 776 270 842 262 888 214 880 262 980 252V330H0Z"/>
+  </svg>
+</header>
+
+<section class="two">
+  <div>
+    <h2>Somebody hatches</h2>
+    <p>In the game it takes twelve taps, too. The shell cracks under your finger, a piece comes off, and an eye looks out at you.</p>
+    <p>Then somebody sits there who has never seen anything before. You give it a name, and from then on it’s yours.</p>
+  </div>
+  <div class="screens">
+    <img src="img/egg-cracked.webp" width="480" height="1043" alt="An egg in long grass with its first cracks">
+    <img src="img/egg-looks.webp" width="480" height="1043" alt="The same egg with a hole in it, and an eye looking out">
+    <img src="img/newborn.webp" width="480" height="1043" alt="A round newborn creature between the two halves of its shell">
+  </div>
+</section>
+
+<section>
+  <h2>No two grow up the same</h2>
+  <p>It’s born with leanings, and its life does the rest. It learns whom to trust, what thunder is, and which blanket helps. After about two weeks it’s grown, and nobody else has one quite like it.</p>
+  <ul class="who">
+    <li><img loading="lazy" src="img/pip.webp" width="480" height="480" alt="Pip, a slim white creature with a huge red tail and long red ears"><span><b>Pip</b>Mostly tail</span></li>
+    <li><img loading="lazy" src="img/umber.webp" width="480" height="480" alt="Umber, a large shaggy purple creature with enormous curved horns"><span><b>Umber</b>Horns first, then the rest</span></li>
+    <li><img loading="lazy" src="img/eddy.webp" width="480" height="480" alt="Eddy, a long striped creature that stands up like a snake"><span><b>Eddy</b>Long, and has no legs</span></li>
+    <li><img loading="lazy" src="img/cobble.webp" width="480" height="480" alt="Cobble, a round pink creature with dark plates on its back"><span><b>Cobble</b>Could be a stone</span></li>
+    <li><img loading="lazy" src="img/casement.webp" width="480" height="480" alt="Casement, a tall dark creature with folded wings like a church window"><span><b>Casement</b>Stands there at night</span></li>
+    <li><img loading="lazy" src="img/trestle.webp" width="480" height="480" alt="Trestle, a small body high up on very long thin legs"><span><b>Trestle</b>All legs, one large eye</span></li>
+    <li><img loading="lazy" src="img/whisk.webp" width="480" height="480" alt="Whisk, a small orange creature with a tail larger than itself"><span><b>Whisk</b>Small, and sure of itself</span></li>
+    <li><img loading="lazy" src="img/wane.webp" width="480" height="480" alt="Wane, a dark creature with a wheel of orange feathers"><span><b>Wane</b>Wears its own sunset</span></li>
+  </ul>
+</section>
+
+<section class="two turned">
+  <div>
+    <h2>Use your finger</h2>
+    <p>Throw the ball, and it runs after it. Lay down an apple, and it eats it, or doesn’t. Tap its nose, its ear or its tail, and see what each of them does.</p>
+    <p>It isn’t a toy that always says yes. If it’s tired, full or cross with you, it lets you know.</p>
+  </div>
+  <img loading="lazy" src="img/play.webp" width="900" height="900" alt="Pip in the long grass, with the three buttons Call, Feed and Play below">
+</section>
+
+<section id="places">
+  <h2>Ten places to wake up in</h2>
+  <p>Your egg lies in one of them, by chance. It’s day there when it’s day where you are, and every place does something of its own when you touch it.</p>
+  <ul class="places">
+    <li><img loading="lazy" src="img/wind.webp" width="480" height="720" alt=""><span>Wind country</span></li>
+    <li><img loading="lazy" src="img/tide.webp" width="480" height="720" alt=""><span>Tidelands</span></li>
+    <li><img loading="lazy" src="img/marsh.webp" width="480" height="720" alt=""><span>Lantern marsh</span></li>
+    <li><img loading="lazy" src="img/canyon.webp" width="480" height="720" alt=""><span>Red canyon</span></li>
+    <li><img loading="lazy" src="img/snow.webp" width="480" height="720" alt=""><span>Snow country</span></li>
+    <li><img loading="lazy" src="img/wood.webp" width="480" height="720" alt=""><span>Giant wood</span></li>
+    <li><img loading="lazy" src="img/heath.webp" width="480" height="720" alt=""><span>Ember heath</span></li>
+    <li><img loading="lazy" src="img/rain.webp" width="480" height="720" alt=""><span>Rain terraces</span></li>
+    <li><img loading="lazy" src="img/high.webp" width="480" height="720" alt=""><span>High meadow</span></li>
+    <li><img loading="lazy" src="img/bones.webp" width="480" height="720" alt=""><span>Bone desert</span></li>
+  </ul>
+</section>
+
+<section class="two">
+  <div>
+    <h2>It can die</h2>
+    <p>A beast lives for a few months, gets old, and one day it ends. If nobody looks after it, it can fall ill before that. You’ll see it coming, and there’s always time to help.</p>
+    <p>Where it lay, something grows. And somewhere there’s another egg.</p>
+  </div>
+  <img loading="lazy" src="img/flowers.webp" width="900" height="640" alt="Red and white flowers in the grass where a creature lay">
+</section>
+
+<section>
+  <h2>And nothing else</h2>
+  <div class="cards">
+    <article class="leaf"><h3>Free</h3><p>There’s nothing to buy in it, and there are no ads.</p></article>
+    <article><h3>Yours alone</h3><p>No account, and it works without the internet. <a href="privacy.html">What that means for your data</a></p></article>
+    <article class="leaf"><h3>Open</h3><p>Anybody can <a href="https://github.com/hmatt1/small-strange-beasts">read how it’s made</a>, and change it.</p></article>
+  </div>
+</section>
+
+<section>
+  <h2>When can I have it?</h2>
+  <p>It isn’t out yet. It’s being built for iPhone with iOS 18 or later, and it’s being tested. Trips to the other places and visits between two phones are still being made.</p>
+  <p><a href="https://github.com/hmatt1/small-strange-beasts">Follow along on GitHub</a></p>
+</section>
+</main>
+<footer>
+  <span>Small Strange Beasts</span>
+  <a href="help.html">Help</a>
+  <a href="privacy.html">Privacy</a>
+  <a href="https://github.com/hmatt1/small-strange-beasts">Source code</a>
+</footer>
+<script src="egg.js"></script>
+</body>
+</html>

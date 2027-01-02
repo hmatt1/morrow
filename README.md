@@ -9,14 +9,14 @@ blanket at a time. It can fall ill, and it can die, but never without giving you
 You never design a creature. You shape it through care, play and friendship, and over generations a family can grow into something no
 new game could give you.
 
-It is free and open source, with nothing to buy.
+It is free and open source, with nothing to buy. Its website is [hmatt1.github.io/small-strange-beasts](https://hmatt1.github.io/small-strange-beasts/), made from [`site/`](site/index.html).
 
 ## Where it stands
 
 This repository holds the **ontology**: the definitions of everything a life is made of, the rules they must obey, and the tool that
 checks them. What is here shows what the
 game can describe, not that it happens: there is no simulation in it yet. How it is to look can be tried in the browser, as a
-[release](https://github.com/hmatt1/morrow/releases/tag/world-1), and the iPhone app has begun in [`app/`](app/README.md) with a test of its grass.
+[release](https://github.com/hmatt1/small-strange-beasts/releases/tag/world-1), and the iPhone app has begun in [`app/`](app/README.md) with a test of its grass.
 
 | | |
 | --- | --- |
