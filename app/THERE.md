@@ -55,7 +55,7 @@ A finger that comes down on the land near whoever lives there is busy with the g
 
 ### What only one country does
 
-`Scenery.down(_:on:_:)` is called when a finger comes down, on ground, on water or on a wall, and the country answers at once. `Scenery.wall` says where what stands upright is met, how that sounds and what comes off it. A sky that answers says so in `answers(sky:hour:)`, and is told by `sky(_:_:)` where the finger is as long as it is there; the camera holds still for that. If `under` says that it was one of its own things, `touch` is asked when the finger has gone, and says whether life is to hear the country's word.
+`Scenery.down(_:on:_:)` is called when a finger comes down, on ground, on water or on a wall, and the country answers at once. `Scenery.wall` says where what stands upright is met, how that sounds and what comes off it. A sky that answers says so in `answers(sky:hour:)`, and is told by `sky(_:_:)` where the finger is as long as it is there; the camera holds still for that. Where `plays` is true, a finger that has begun on one upright thing goes on to the next (`Upright.which`), and the camera holds still as well. If `under` says that it was one of its own things, `touch` is asked when the finger has gone, and says whether life is to hear the country's word.
 
 | Country | One touches | What happens | Life hears |
 | --- | --- | --- | --- |
@@ -65,6 +65,8 @@ A finger that comes down on the land near whoever lives there is busy with the g
 | Snow, at night | the sky | The lights bend to the finger, take the color of an answer there, go after it a little late, and stay 1.6 s where it was. After a tap the answer runs outward from there | its word, after a tap |
 | Wood | the ground in the pool of light, and draws | The light comes along, never into a trunk or the pool. The glade is where the light is, so whoever wanders or does nothing goes after it | nothing |
 | Rain terraces | a large leaf | It tips, and lets its water go: all it has, or dew. Whoever is under it drips for 2.4 s | nothing |
+| High meadow | the sea of clouds, or the meadow's very edge | One cloud comes up to the finger, over the edge if it is near that, and sinks again after 4 s. Touched once more meanwhile, all of them come | its word, at that second touch |
+| Bone desert | a rib | It rings, trembles and is light for a moment. Each of the 19 has its own note, the longer the lower (`Bones.notes`). A finger drawn across them plays one after the other | nothing |
 | Marsh, heath | a flower, a stone | as before | as before |
 
 ## Open

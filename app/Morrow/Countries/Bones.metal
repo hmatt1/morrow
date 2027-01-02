@@ -5,7 +5,7 @@
 /// `BonesTold` in Countries/Bones.swift, where each name is explained, and after it two rows for each rib. The water comes first, for `pool_water`.
 struct BonesTold {
     Pond pond;
-    float4 wet_bloom_dark_fall, middle_lift;
+    float4 wet_bloom_dark_fall, middle_lift, rings;
     float4 bone, bone2, haze, gap, petal, petal2, petalb, petalb2, stem, stem2, wet, wet2, star;
     float4 rib[38];
 };
@@ -38,10 +38,22 @@ fragment half4 bones_ground(OnThing in [[stage_in]], constant Frame &f [[buffer(
 /// Far dunes, cut from paper: what looks up is in the light.
 fragment half4 bones_far(OnThing in [[stage_in]], constant Frame &f [[buffer(1)]]) { return done(away(f, in.normal.y > 0.0f ? color(f.hour.ground) : color(f.hour.ground2), in.at)); }
 
+/// A rib that has been touched trembles, the more the higher up, and is light for a moment. mark.y says how much.
+vertex OnThing bones_corner(const device Corner *corners [[buffer(0)]], constant Frame &f [[buffer(1)]], constant BonesTold &m [[buffer(4)]], uint id [[vertex_id]]) {
+    Corner c = corners[id]; OnThing o; o.at = float3(c.at); o.normal = float3(c.normal); o.mark = float3(c.lit); o.mark.y = 0.0f;
+    for (int i = 0; i < 2; i++) {
+        float which = i == 0 ? m.rings.x : m.rings.z, ago = i == 0 ? m.rings.y : m.rings.w; if (which < -0.5f || ago > 2.0f) continue;
+        float4 A = m.rib[int(which + 0.5f) * 2], B = m.rib[int(which + 0.5f) * 2 + 1]; float3 p = o.at; float2 v = float2((p.x - A.x) * sign(B.x), p.y - A.y);
+        if (abs(length(v) - A.w) > abs(B.x) * 1.5f + 0.05f || v.x < -0.3f * A.w || abs(p.z - A.z - B.w * p.y) > abs(B.x) * 1.6f + 0.05f) continue;
+        float much = exp(-ago * 2.6f), high = ramp(-1.0f, 4.5f, p.y); o.at.z += 0.16f * much * high * sin(ago * 48.0f); o.at.x += 0.05f * much * high * sin(ago * 61.0f); o.mark.y = max(o.mark.y, much);
+    }
+    o.position = f.to_picture * float4(o.at, 1.0f); return o;
+}
 /// Marked: a 1 where a bone is hollow. Each rib is a little further into the air than the one before it, or the whole row would run into one shape.
 fragment half4 bones_bone(OnThing in [[stage_in]], bool front [[front_facing]], constant Frame &f [[buffer(1)]], constant BonesTold &m [[buffer(4)]], texture2d<float> noise [[texture(0)]], depth2d<float> shade [[texture(3)]], depth2d<float> own [[texture(4)]]) {
-    float3 n = normalize(in.normal); if (!front) n = -n; float row = floor((-in.at.z - 3.3f) / 3.8f); half hollow = half(step(0.5f, in.mark.x)), q = half(clamp(0.07f * row + 0.1f * (row - 2.0f * floor(row * 0.5f)), 0.0f, 0.46f) * step(0.5f, row)); half3 haze = color(m.haze), gap = color(m.gap);
-    return two_tones_at_night(f, noise, shade, own, in.at, n, mix(mix(color(m.bone), haze, q), gap, hollow), mix(mix(color(m.bone2), haze, q), gap * 0.8h, hollow), 0.06f);
+    float3 n = normalize(in.normal); if (!front) n = -n; float row = floor((-in.at.z - 3.3f) / 3.8f); half hollow = half(step(0.5f, in.mark.x)), q = half(clamp(0.07f * row + 0.1f * (row - 2.0f * floor(row * 0.5f)), 0.0f, 0.46f) * step(0.5f, row)); half3 haze = color(m.haze), gap = color(m.gap), a = mix(mix(color(m.bone), haze, q), gap, hollow), b = mix(mix(color(m.bone2), haze, q), gap * 0.8h, hollow);
+    if (in.mark.y > 0.01f) { half k = half(ramp(0.05f, 0.5f, in.mark.y)); half dark = half(m.wet_bloom_dark_fall.z); a = mix(a, mix(half3(1.0h, 0.5h, 0.12h), half3(1.0h, 0.86h, 0.5h), dark), k * 0.85h); b = mix(b, mix(half3(0.86h, 0.24h, 0.14h), half3(1.0h, 0.62h, 0.36h), dark), k * 0.8h); } // on pale bone by day only a strong color is light
+    return two_tones_at_night(f, noise, shade, own, in.at, n, a, b, 0.06f);
 }
 
 // Flowers. They are all there already, and wait. How high one is says how wet it got; which kind it is depends on where it stands, and is told in place of the

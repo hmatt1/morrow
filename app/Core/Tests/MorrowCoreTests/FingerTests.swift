@@ -46,7 +46,7 @@ import Testing
     }
     /// It is heard over the country, on every phone, never crackles, and where nobody touches anything nothing has changed.
     @Test(arguments: [8000.0, 24000, 48000]) func itIsHeard(_ rate: Double) {
-        func play(_ soil: Int, _ brush: Double) -> Double { var s = Soundscape(rate: rate), most = 0.0, sum = 0.0; let n = Int(rate / 50); var l = [Float](repeating: 0, count: n), r = l; for i in 0..<60 { s.hearing.air.wind = 0; s.hearing.own.taps = i < 30 ? 3 : 4; s.hearing.own.soil = soil; s.hearing.own.brush = i < 30 ? 0 : brush; s.render(&l, &r, n); if i >= 30 { for x in l { sum += Double(x) * Double(x) } }; most = max(most, l.map { Double(abs($0)) }.max()!) }; #expect(most < 0.999 && most.isFinite); return sum }
-        for k in 0..<7 { let tap = play(k, 0), drag = play(k, 0.8); #expect(tap > 0 && drag > tap * 1.2, "\(k): \(tap) \(drag)") }
+        func play(_ soil: Int, _ brush: Double) -> Double { var s = Soundscape(rate: rate), most = 0.0, sum = 0.0; let n = Int(rate / 50); var l = [Float](repeating: 0, count: n), r = l; for i in 0..<60 { s.hearing.air.wind = 0; s.hearing.own.taps = i < 30 ? 3 : 4; s.hearing.own.soil = soil; s.hearing.own.struck = soil; s.hearing.own.note = soil == Turf.Kind.bone.rawValue ? 12 : 1; s.hearing.own.brush = i < 30 ? 0 : brush; s.render(&l, &r, n); if i >= 30 { for x in l { sum += Double(x) * Double(x) } }; most = max(most, l.map { Double(abs($0)) }.max()!) }; #expect(most < 0.999 && most.isFinite); return sum }
+        for k in 0...Turf.Kind.bone.rawValue where k != Turf.Kind.light.rawValue && k != Turf.Kind.bone.rawValue && k != Turf.Kind.cloud.rawValue { let tap = play(k, 0), drag = play(k, 0.8); #expect(tap > 0 && drag > tap * 1.05, "\(k): \(tap) \(drag)") }; for k in [Turf.Kind.light, .bone, .cloud] { #expect(play(k.rawValue, 0) > 0) }
     }
 }

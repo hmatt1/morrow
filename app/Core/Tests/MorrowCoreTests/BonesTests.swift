@@ -12,7 +12,7 @@ private let pond = Pond(wind: 0, clear: 0, glow: .zero, Rings(), Eye(), 0)
     private func here(_ f: (inout Around) -> Void = { _ in }) -> Around { around(p) { $0.hour = 0; $0.at = V3(0.3, 0.5, -0.4); $0.size = 1; $0.eye.look(from: V3(0.5, 1.6, 6.6), to: V3(0.3, 0.6, -0.4)); f(&$0) } }
 
     /// Its struct goes on with the ribs, two rows each.
-    @Test func shadersKnowTheSame() throws { #expect(try fields("BonesTold", "Countries/Bones.metal") == fields(BonesTold(pond: pond)) + ["rib \(Rib.all.count * 2)"]); #expect(MemoryLayout<BonesTold>.size == 31 * 16 && Rib.all.count == 19); #expect(told(bones(), p, here()).0.told.count == 31 + 38) }
+    @Test func shadersKnowTheSame() throws { #expect(try fields("BonesTold", "Countries/Bones.metal") == fields(BonesTold(pond: pond)) + ["rib \(Rib.all.count * 2)"]); #expect(MemoryLayout<BonesTold>.size == 32 * 16 && Rib.all.count == 19); #expect(told(bones(), p, here()).0.told.count == 32 + 38) }
     @Test func whatIsThereIsTheSame() {
         let s = p.setting!; same([sum(four(s.always[0]))], w["rain"]!); let stars = Bones.stars.all; #expect(stars.count == 44000); let ways = stride(from: 0, to: stars.count, by: 2).map { stars[$0] }, chances = stride(from: 1, to: stars.count, by: 2).flatMap { [stars[$0].x, stars[$0].y] }; same([sum(four(ways)), sum(chances)], w["stars"]!)
         let one = Ancient(t: 3.217, bow: 0.4, glow: 0.3).drawn(0, 1); same([Double(one.count), sum(one.flatMap { [$0.x, $0.y, $0.z] })], w["ancient"]!, 1e-4); #expect(one.count == Ancient.count * 4)
