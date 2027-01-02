@@ -49,6 +49,9 @@
     { "@id": "life:Signal_SomethingStirs", "@type": "SignalDefinition", "summary": "A hand near it doing something with a thing." },
     { "@id": "life:Signal_Robbed", "@type": "SignalDefinition", "summary": "Somebody having just taken away what it had." },
     { "@id": "life:Signal_Tapping", "@type": "SignalDefinition", "summary": "Somebody taps on its shell: 1 is as often as it takes to open one." },
+    { "@id": "life:Signal_LightTouch", "@type": "SignalDefinition", "summary": "The tip of a finger, wherever that is." },
+    { "@id": "life:Signal_PleasantTap", "@type": "SignalDefinition", "summary": "A light touch in a spot that it likes to be touched in." },
+    { "@id": "life:Signal_UnpleasantTap", "@type": "SignalDefinition", "summary": "A light touch in the wrong spot, or one too many." },
     { "@id": "life:Signal_BodyHeat", "@type": "SignalDefinition", "summary": "Somebody warm is close: a pair of hands round it, or a pet against it." },
     { "@id": "life:Signal_Company", "@type": "SignalDefinition", "summary": "Someone being there for it.", "makesUpForHours": 48 },
     { "@id": "life:Signal_AffectionSeen", "@type": "SignalDefinition", "summary": "Seeing someone be tender with somebody else." },
@@ -146,6 +149,11 @@
       "summary": "How much it sulks. That is there to be seen, and passes in a day. Being held and played with takes it away sooner.",
       "describes": "Creature", "startingLevel": 0, "restingLevel": 0, "halfLifeHours": 16, "visible": true,
       "playerSees": "It lies flat and looks the other way, but stays where it is."
+    },
+    {
+      "@id": "life:State_Patience", "@type": "StateDefinition",
+      "summary": "How much tapping it still has patience for. That wears off with every tap, and most of it is back in a quarter of an hour.",
+      "describes": "Creature", "startingLevel": 1, "restingLevel": 1, "halfLifeHours": 0.1
     },
     {
       "@id": "life:State_Attentiveness", "@type": "StateDefinition",

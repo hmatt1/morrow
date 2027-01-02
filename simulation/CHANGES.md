@@ -3,6 +3,38 @@
 Newest first. Each entry says what changes in the rules (`docs/SIMULATION.md` is the specification, and has all of it), in the data (read from the
 ontology, so nothing to do but read it) and in the code. Where nothing is said of code, none changed. The golden lives are for the newest entry.
 
+## 16. A tap is something that happens to it (January 2)
+
+**No rule has changed,** so there is nothing to do but read the data anew. Needs nothing of 15. Section 8 says under "A tap" why each spot is an action of its own: learning goes by action and by person, and answers are learned by sign and by person. So all of it is there already.
+
+**Data**
+
+- Nine actions: `Action_TapNose`, `TapCheek`, `TapCrown`, `TapEar`, `TapBack`, `TapBelly`, `TapTail`, `TapFoot`, `TapHorn`. Each lasts one to two seconds and is a sign for six.
+- `Signal_LightTouch` says that it was tapped at all, `Signal_PleasantTap` and `Signal_UnpleasantTap` how it likes that: the square of a gene, or of 1 - that gene. Pleasant also goes by `State_Patience` and by 1 - `State_Sulking`; unpleasant is at least the square of 1 - patience.
+- `State_Patience` is new: two seconds of touch take 0.13 of it, and half of what is missing is back in six minutes.
+- Two answers of its own, `Action_LeanIn` and `Action_ShyAway`. Anything else it can do can be an answer too, as to a raised hand.
+- A pleasant tap delights it a little, so it comes to like whoever does that. Too many make it sulk. No tap calms or upsets anybody, so nobody is feared or loved for tapping alone.
+- A tap wakes it, but not within the first twenty minutes of its sleep, as with all else that ends that.
+
+| Spot | It likes that the more of |
+| --- | --- |
+| nose | `SweetTooth` |
+| cheek | `Sociability` |
+| top of the head | `QuickLearning` |
+| ear | `CoatGrowth` |
+| back | `MuscleGrowth` |
+| belly | 1 - `StressReactivity` |
+| tail | `Nocturnal` |
+| foot | `Webbing`: in most nobody likes that |
+| horn | `Mutability`: nor that |
+
+**For the app.** A tap is an `Act` with the action of its spot, at most one a second; the body answers all others by itself, as now. What it thinks of a spot before it has been asked: the level at which the action would give `Signal_PleasantTap` less that of `Signal_UnpleasantTap`. Don't ask while it is being held, because a caretaker does one thing
+at a time and would let go of it. The two answers need a pose and words.
+
+**The diary** (only for whoever tells it): `spots` in `texts.json` has the name of each spot, and `{spot}` is that of the sign something answered, or "one spot". A mark with `answers` counts by which spot it does one of these things, as it begins. (`marks.watch`)
+
+**Golden lives:** the same, but that everybody has a `State_Patience`.
+
 ## 15. A call carries, and it comes along (January 2)
 
 One can walk to any place of a country by oneself now. Section 8 has all of it under "A call carries", "What there is a sign for" and "Going along". Needs nothing of 14.
