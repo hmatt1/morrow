@@ -159,6 +159,8 @@ public struct Seen: Codable, Sendable, Equatable {
     public var applied: [Ticket]
     /// What became of what was asked for, each by its request.
     public var answers: [Answered] = []
+    /// Eggs that were agreed on with a friend and have no room here yet, by their keys. They come by themselves once there is some.
+    public var awaited: [String] = []
     /// Everybody of the family, those who live here included.
     public var family: [Kin] = []
     public var happenings: [Happening] = []
@@ -254,8 +256,17 @@ public protocol Life: Sendable {
     func form(of id: EntityID, at: Second?) -> Form?
     /// Once applied, the same id does nothing. Until then it may be asked again.
     mutating func ask(_ r: Request)
+    /// What came of another phone, as JSON by the names of the ontology (app/Friends/LIFE.md). The same twice does nothing. Throws if it can't be read, and then nothing has happened.
+    mutating func tell(_ message: [UInt8]) throws
+    /// Who meets a guest, with all that another phone is told of them, and what the seal of this world needs. As JSON, and nil if they can't or life doesn't know.
+    func introduces(_ id: EntityID) -> [UInt8]?
     /// Lives until just before that second. Going back in time does nothing.
     mutating func live(until: Second)
+}
+
+extension Life {
+    public mutating func tell(_ message: [UInt8]) throws {}
+    public func introduces(_ id: EntityID) -> [UInt8]? { nil }
 }
 
 /// Keeps a life beside the main thread, so that catching up on a week never holds up a picture.
@@ -272,6 +283,9 @@ public actor Keeper {
     }
     public func form(of id: EntityID, at s: Second? = nil) -> Form? { life.form(of: id, at: s) }
     public func ask(_ r: Request) { open.append(Open(request: r, asked: life.seen.now)); life.ask(r) }
+    /// What came of another phone. Save right after it, and only then tell that phone more.
+    public func tell(_ message: [UInt8]) throws { try life.tell(message) }
+    public func introduces(_ id: EntityID) -> [UInt8]? { life.introduces(id) }
     /// Nothing a player asked for gets lost silently: what has no receipt once life has lived through its second is asked again. While life stands
     /// still, because somebody has set the clock back, it only waits.
     public func live(until s: Second) -> Seen {

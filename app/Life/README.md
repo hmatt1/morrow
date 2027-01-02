@@ -15,6 +15,7 @@ code is what Python names as well: the systems, the components, and the kinds of
 | `Looks.swift` | How somebody looks, and how they looked at each age | nothing yet: Portraying isn't built |
 | `Stepper.swift` | The seconds at which something can begin or end, and the order of the systems | `stepper.py` |
 | `Receiving.swift`, `Acting.swift` | Inputs; Starting and Resolving | `receiving.py`, `acting.py` |
+| `Friends.swift`, `Told.swift` | What comes of another phone: an egg and its family; how that is held, and the seal | `friends.py`, `sealing.py` |
 | `Feeling.swift` | Surrounding, Physiology, Wearing | `feeling.py` |
 | `Choosing.swift` | Deciding | `choosing.py` |
 | `Learning.swift` | Learning | `learning.py` |
@@ -31,6 +32,7 @@ code is what Python names as well: the systems, the components, and the kinds of
 | `Sources/Definitions` | The files it is lived by, all written by `tools/export_rules.py` | |
 | `Sources/lived` | The same from the command line, to compare and to measure | |
 | `InGame/` | **Fills `Life` of `app/Core`** with a household (`Lived`). A package of its own, so that life itself never needs anything of the app | |
+| `InGame/Sources/LivingAmongFriends` | Between a life and `app/Friends`: who meets a guest, the `Home` of this world, and what life is told of an egg | |
 | `InGame/Sources/Playing` | Somebody who plays, without a screen: for tests, and for `app/tools/game.mjs <folder> life` | |
 
 ## Which Python it follows
@@ -43,7 +45,8 @@ code is what Python names as well: the systems, the components, and the kinds of
 | `920c346` on branch `simulation` | Entry 3: the ten countries, lines of founders, calling, and one order of lists | was the same, and has given way to `984224a` |
 | `984224a` on `main` and `simulation` | Entry 4: an egg in the grass, and another after a goodbye; the newborns of all lines | was the same, and has given way to `13fc4c8` |
 | `13fc4c8` on `game` | Entries 9 and 10: customs, tastes and the diary's marks; things moved by hand, and a blanket that comes off | **the same:** every life in `Tests/LivingTests/Golden`, and the seven golden lives of that commit that need no friend |
-| the same commit | Entries 5 to 8: a friend's egg, visits, bonds between two homes | not yet: its golden lives `egg-from-a-friend`, `a-friend-comes` and `partners-elsewhere` ask for what isn't built here |
+| the same commit | Entry 5: an egg from a friend | **the same:** `egg-from-a-friend`, also as a golden life of that commit |
+| the same commit | Entries 6 to 8: visits, bonds between two homes | not yet: its golden lives `a-friend-comes` and `partners-elsewhere` ask for what isn't built here |
 
 To take a change over: read what changed in `simulation/`, and do the same in the file beside it in the table above. Then
 
@@ -66,16 +69,16 @@ A recorded life is what a world began with (or a save to go on from), every inpu
 text has everybody with all they have, and each number with all its digits, letter for letter as Python writes it. So one print that is equal says
 that everything is.
 
-- **58 lives** are in `Golden/`: an egg that somebody finds and holds, one that nobody comes for, one that is turned away from a full home, and another one after a goodbye; each of the ten countries and
+- **59 lives** are in `Golden/`: an egg that somebody finds and holds, one that nobody comes for, one that is turned away from a full home, and another one after a goodbye; each of the ten countries and
   the cottage, one, two, three and eight pets, illness, hunger until death, storms, two weeks without
   anybody, a whole life of 190 days, 25 of the ontology's stories from their saves on, three weeks in a calm world, one with a player who teaches it something, one in which it gets to know when
-  somebody comes and then waits in vain, four with somebody who calls it and asks for what there is only in that country, and one in which a player asks for everything there is to ask for, and three in which somebody moves things by hand as it comes.
+  somebody comes and then waits in vain, four with somebody who calls it and asks for what there is only in that country, and one in which a player asks for everything there is to ask for, three in which somebody moves things by hand as it comes, and one in which the egg of a friend comes.
 - Each is lived twice in the tests: in one go, and saved and opened again at up to nine seconds in between.
 - **The diaries** of fourteen of them are compared word for word, also across saves.
 - **The arithmetic** is compared with 2717 numbers of Python's, by their bits.
 
 In a debug build the tests leave out the eight longest lives, unless `ALL_LIVES` is set, and on Windows a release build finds no tests at all. `lived` in
-release lives all 58:
+release lives all 59:
 
     swift run -c release --package-path app/Life lived Sources/Definitions/Resources/rules.json Tests/LivingTests/Golden/*.json
 
@@ -88,8 +91,10 @@ On a Ryzen 9 9950X that others were using at the same time. Nothing was measured
 | | One pet | Three pets |
 | --- | --- | --- |
 | A second, and all there is to see then | 0.1 ms | 0.5 ms |
-| A week away, after a month of life | 0.23 s (0.16 s before entries 9 and 10) | four pets: 0.6 s before them |
+| A week away, after a month of life | 0.23 s (0.16 s before entries 9 and 10) | 0.76 s. Eight in the two places of the cottage: 13 s |
 | Three days ahead, hour by hour, for the widget | 0.12 s | 1.2 s |
+
+Eight take so much longer because everybody keeps what they saw everybody else do in the same place (`Experiences`). That grows with the square of how many they are: it is 16 of the 19 MB of their save, and 2.6 of 3.7 with three.
 
 These are the best of several runs, and were measured while every core was busy. `lived rules.json <life.json> --app 30` measures them again, for a life that begins as a save. The definitions are ready in 6 to 30 ms, once. Python takes about 0.9 s for a
 day of one pet.
@@ -168,7 +173,14 @@ to the tests.
   the player stands where the pet is, or else in the nearest place that has it, because there is no wind in a den. Another country's word comes back as `Failed`. `Lived.callsUp(in:)` says which it is,
   and a test holds the words of the app against it.
 - `Being.line` is the name of a founder's line, such as `Line_Umber`. Saves up to build 37 had it beside the world, and it is taken from there.
-- How an egg from a friend could come to live here is thought out in [VISITS.md](VISITS.md).
+- **An egg from a friend.** The app gives life one message, and everything else follows:
+
+      let visitor = try Visitor(await keeper.introduces(pet)!)       who of ours meets the guest: `visitor.pet` is what `Hosting` asks for
+      let home = visitor.home(shelved?.home, at: clock)              the `Home` of this very world. It has the world's key and secret, and nobody else may draw any
+      for egg in hosting.eggs { try await keeper.tell(hosting.home.tells(of: egg)!) }
+
+  Then save, and it lies where eggs are found in that country, and is a `Being` like any other. The same message can be told as often as one likes, also after a crash. If there is no room its key is in `Seen.awaited`, and it is asked for again as
+  somebody comes. What this version can't read throws, and can be told again after an update. Thought out in [VISITS.md](VISITS.md), and built after app/Friends/LIFE.md.
 
 **To see it live, without a phone:**
 

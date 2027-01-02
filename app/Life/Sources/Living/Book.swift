@@ -15,6 +15,8 @@ public final class Book: @unchecked Sendable {
     /// What the schema says of components and records: by name their `root`, who has one (`ownedBy`), and of each field its `kind`, whether it is
     /// `many`, and what it is `keyedBy`.
     let classes: [String: JSON]
+    /// The fields of records that hold a number with a point. A name means the same wherever it is.
+    let doubles: Set<String>
     /// The entities that are somebody.
     let someone: Set<String>
     /// Names in older saves that have become others since: what was called that is the same thing, and goes on under its new name.
@@ -47,6 +49,7 @@ public final class Book: @unchecked Sendable {
             }
         }
         self.classes = classes
+        doubles = Set((all["components"].list + all["records"].list).flatMap { $0["fields"].list }.filter { $0["of"].text == "double" }.compactMap { $0["name"].text })
         someone = Set(all["entities"].list.filter { $0["isA"].texts.contains("Someone") }.map { Book.name($0["id"].text ?? "") })
         self.print = way["fingerprint"].text ?? print
         guard !entries.isEmpty, !classes.isEmpty, !someone.isEmpty else { throw Unreadable("these are not all definitions there are") }

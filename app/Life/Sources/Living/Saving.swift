@@ -70,7 +70,7 @@ extension World {
                 out.list(inputs.sorted { before($0.id, $1.id) }) { out, one in
                     out.record { out in
                         if let applied = one.applied { out.name("appliedSecond"); out.put(applied) }
-                        out.name("inputId"); out.put(one.id); out.name("payload"); out.put(packed(one.asked)); out.name("second"); out.put(one.second); out.name("sequence"); out.put(one.sequence)
+                        out.name("inputId"); out.put(one.id); out.name("payload"); out.put(one.asked); out.name("second"); out.put(one.second); out.name("sequence"); out.put(one.sequence)
                     }
                 }
                 if let refusesBefore { out.name("refusesBefore"); out.put(refusesBefore) }
@@ -244,6 +244,9 @@ extension World {
             if let unknowns = set.unknowns { out.name("unknowns"); out.put(.list(unknowns)) }
         }
     }
+
+    /// One component of somebody, as a save has it.
+    func component(_ name: String, of one: Entity) -> JSON { var out = Written(); save(name, one, &out); return (try? JSON(reading: out.bytes)) ?? .null }
 
     // ---- Everybody's ----
 
@@ -481,15 +484,6 @@ extension World {
             }
         default: saveKept(component, c.kept, &out)
         }
-    }
-}
-
-/// A record as it is saved: nothing that is missing.
-private func packed(_ value: JSON) -> JSON {
-    switch value {
-    case .record(let r): .record(r.filter { !$0.value.isNull }.mapValues(packed))
-    case .list(let l): .list(l.map(packed))
-    default: value
     }
 }
 

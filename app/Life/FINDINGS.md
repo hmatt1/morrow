@@ -13,6 +13,11 @@ warming whoever it was taken from, and a pet ate out of a player's hand and hard
 
 The page says of LaysDown: "whenever it isn't in a caretaker's hand then, also as it is added". Python does it for every `AddThing`, also for one with `heldBy` a caretaker. Here it is as in Python. The app never asks for that.
 
+### A2. Whoever is told of loses the line they were founded of (`line-lost`)
+
+`Friends.learn` in `friends.py` writes `Lineage` anew with `descent`, `geneticOrigin` and `disputed` and leaves `ofLine` out. Since `known` has it, `after != known` is always so, and our own pet, which is among the `lineages` of its side, has no line any more as
+soon as a friend's egg comes. Section 7 says that the line is kept. **Here it stays**, other than in Python, because what is lost in a save is lost for good. In no recorded life does it make a difference. In Python it takes `after = {**known, "descent": ...}`.
+
 ## B. The export
 
 It has everything that is needed, and nothing in it differs from what Python reads. Since `920c346` both go through every list in its order, and `orders.json` is gone.

@@ -213,6 +213,7 @@ public final class Household {
     }
     /// Whoever comes stands where one comes into the country in which somebody lives, and waits whether anybody comes. But they come to an egg.
     func come(at second: Int) {
+        claimAgain(at: second)
         isSomebodyThere = true; lastThere = second + world.createdAt
         let first = world.living.first, here = world.place(first.map { world.place(of: $0.at) } ?? nobody)
         if let you = world.caretakers.first, let entrance = first?.hatched == nil && here != nil ? here : world.places.first(where: { here == nil || $0.home == here!.home }) { try? ask(["comes": .int(you.id), "location": .record(["inPlace": .int(entrance.id)])], at: second) }
@@ -320,7 +321,7 @@ public final class Household {
             .map { Shown.Outcome(id: $0.serial, action: rules.book.names[$0.event], other: $0.roles.other == nobody ? nil : mine($0.roles.other), at: $0.second + zero, end: $0.outcome.rawValue) }
         return Shown(now: now, beings: (world.living + dead).map { being($0, look) },
                      things: world.there.map { Shown.Thing(id: $0.id, kind: rules.book.names[$0.kind], place: placeName(world.place(of: $0.at)), heldBy: $0.at.holder == nobody ? nil : mine($0.at.holder), states: levels(of: $0)) },
-                     outcomes: (outcomes + refused).sorted { $0.at < $1.at }, answers: answered(), applied: receipts.suffix(500).map(\.id),
+                     outcomes: (outcomes + refused).sorted { $0.at < $1.at }, answers: answered(), awaited: world.awaitedEggs, applied: receipts.suffix(500).map(\.id),
                      family: world.creatures.map { c in Shown.Kin(id: c.id, name: c.name, parents: ["firstParent", "secondParent"].compactMap { c.descent[$0].int }, born: (c.hatched ?? c.began ?? 0) + zero, died: c.death != nil, home: (world.find(world.place(world.place(of: c.at))?.home ?? nobody) as? Home).map { rules.book.names[$0.kind] }) },
                      happenings: world.underWay.sorted { $0.serial < $1.serial }.map { Shown.Happening(id: $0.serial, kind: rules.book.names[$0.happening], place: placeName($0.place), began: $0.start + zero, ends: $0.end + zero, gives: gives($0, look)) },
                      heard: Dictionary(world.places.map { (placeName($0.id), heard($0, look)) }) { $0.merging($1) { max($0, $1) } },
@@ -483,7 +484,8 @@ public struct Shown: Sendable, Equatable {
         /// The kind of home it lives in, or did, such as `HomeKind_Tide`.
         public var home: String?
     }
-    public var now: Int, beings: [Being], things: [Thing], outcomes: [Outcome], answers: [Answered], applied: [String], family: [Kin], happenings: [Happening]
+    /// awaited: the keys of eggs that were agreed on with a friend and have no room yet.
+    public var now: Int, beings: [Being], things: [Thing], outcomes: [Outcome], answers: [Answered], awaited: [String], applied: [String], family: [Kin], happenings: [Happening]
     /// By place what there is there now, and how strongly: `Signal_Rain`, `Signal_Cover`.
     public var heard: [String: [String: Double]]
     /// How strong everything is that comes and goes with the hour, the moon or the year, 0 to 1, by what it gives: `Signal_Daylight`.

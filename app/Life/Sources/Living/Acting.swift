@@ -126,7 +126,8 @@ extension Look {
 extension World {
     func lineage(_ id: EntityID) -> (key: String, origin: String?, descent: JSON, disputed: Bool)? {
         if let c = creature(id) { return (c.key ?? "", c.origin, c.descent, c.disputed ?? false) }
-        guard let s = find(id), let told = s.kept["Lineage"] else { return nil }
+        guard let s = find(id) else { return nil }
+        let told = s.kept["Lineage"] ?? .null  // of whoever is only named nothing may be known but the key
         return (s.kept["Identity"]?["key"].text ?? "", told["geneticOrigin"].text, told["descent"], told["disputed"].flag ?? false)
     }
 }

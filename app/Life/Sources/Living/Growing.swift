@@ -211,8 +211,11 @@ extension Stepper {
     func starting(_ second: Int) {
         for c in handed where c.isNew {
             let species = rules.species(c.kind), isFounder = !c.descent["foundedIn"].isNull, origin = c.origin ?? c.key ?? ""
-            if c.genome == nil {
-                precondition(isFounder, "a child's genome comes from its pairing, and pairings aren't built yet")
+            if c.genome == nil && !isFounder {
+                // A child was given all of it as its homes agreed, and nothing is drawn. That it can be read was made sure of as that was told, and as the world was opened.
+                guard let genome = try? world.inherited(c.key ?? "") else { preconditionFailure("\(c.key ?? "somebody") has parents, and nobody here has approved what it has from them") }
+                c.genome = genome
+            } else if c.genome == nil {
                 // It comes of one of the lines that are found in such a home, each as likely as another (section 7, Lines).
                 let home = (world.find(world.place(world.place(of: c.at))?.home ?? nobody) as? Home)?.kind ?? none, lines = rules.lines.filter { $0.species == c.kind && $0.home == home }
                 if !lines.isEmpty { c.line = lines[whole(world.chance(.starting, second, c.id, "line") * Double(lines.count))].def }

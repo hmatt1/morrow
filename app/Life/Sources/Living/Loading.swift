@@ -86,6 +86,9 @@ private struct Record {
 }
 
 extension World {
+    /// One of the two sets of a genome, as anybody told of it.
+    func geneSet(_ r: JSON, _ whose: String) throws -> GeneSet? { try Record(world: self, place: whose).set(r) }
+
     /// Nothing is looked for that nobody knows if it is known to have been saved under these very rules.
     convenience init(loading saved: JSON, _ rules: Rules, isOfTheseRules: Bool = false) throws {
         self.init(rules)
@@ -104,7 +107,7 @@ extension World {
         now = own("Clock")["lastBoundary"].int; offset = own("Clock")["localOffset"].int ?? 0; nextSerial = try r.int(own("Clock"), "nextSerial")
         r = reading("PendingInputs")
         inputs = try own("PendingInputs")["pendingInputs"].list.map { one in
-            Input(id: try r.text(one, "inputId"), second: try r.int(one, "second"), sequence: one["sequence"].int ?? 0, asked: one["payload"], payload: try Payload(reading: one["payload"], by: rules), applied: one["appliedSecond"].int)
+            Input(id: try r.text(one, "inputId"), second: try r.int(one, "second"), sequence: one["sequence"].int ?? 0, asked: one["payload"].held(rules.book), payload: try Payload(reading: one["payload"], by: rules), applied: one["appliedSecond"].int)
         }.sorted { before($0.id, $1.id) }
         refusesBefore = own("PendingInputs")["refusesBefore"].int
         r = reading("Passages")
@@ -175,6 +178,7 @@ extension World {
             one.kept = left
             add(one)
         }
+        for c in creatures where c.genome == nil && c.descent["foundedIn"].isNull { guard try inherited(c.key ?? "") != nil else { throw Unreadable("the save can't be read: nobody knows what \(c.id) has from its parents") } }
         // Everybody has to be somewhere. A place of a kind that nobody knows here is none, and nobody can live there.
         for one in (living as [Receptive]) + (there as [Receptive]) where place(place(of: one.id)) == nil { throw Unreadable("the save can't be read: \(one.id) is in no place that is known here") }
         for c in caretakers where c.at != .nowhere && place(place(of: c.at)) == nil { throw Unreadable("the save can't be read: \(c.id) is in no place that is known here") }
