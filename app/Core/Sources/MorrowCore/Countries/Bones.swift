@@ -65,9 +65,6 @@ struct Bones: Scenery {
     /// The ribs are the keys of something. Each has its own note: the longer it is, the lower.
     private(set) var rung = [(rib: Int, ago: Double)](repeating: (-1, 9), count: 2)
     static let notes: [Double] = { let long = Rib.all.indices.sorted { Rib.all[$0].long > Rib.all[$1].long }, steps = [1, 1.125, 1.25, 1.5, 1.6667]; var n = [Double](repeating: 1, count: long.count); for (k, i) in long.enumerated() { n[i] = steps[k % 5] * pow(2, Double(k / 5)) }; return n }()
-    /// A finger that comes down on a rib farther off than that and is drawn turns the camera: so many stand there that nothing else would be left for that. One that began
-    /// nearer plays all it comes across.
-    static let holds = 21.0
     /// One of them hums by itself.
     mutating func invite(_ a: Around, _ s: Sight, turn: Int) -> Sign? {
         let l = Rib.all.indices.filter { i in [0.35, 0.5, 0.65].contains { s.sees(Rib.all[i].point($0).at) } && length(Rib.all[i].point(0.5).at - s.eye) < 30 }; guard !l.isEmpty else { return nil }; let i = l[(turn * 3) % l.count]; rung[1] = rung[0]; rung[0] = (i, 0.12); return Sign(at: Rib.all[i].point(0.5).at, kind: .bone, bits: 4, note: Self.notes[i])
@@ -75,7 +72,7 @@ struct Bones: Scenery {
     func wall(_ o: V3, _ d: V3, _ land: Land) -> Upright? {
         var best: (t: Double, i: Int, at: V3)?
         for (i, r) in Rib.all.enumerated() { for k in 0...40 { let (p, thick) = r.point(Double(k) / 40), t = dot(p - o, d); guard t > 0.5, t < best?.t ?? 60 else { continue }; let q = o + d * t; if length(q - p) < thick + 0.008 * t { best = (t, i, p) } } }
-        guard let b = best else { return nil }; if let g = land.hit(o, d, far: b.t), length(g - o) < b.t - 0.5 { return nil }; return Upright(at: b.at, kind: .bone, bits: 7, note: Self.notes[b.i], which: b.i, plays: b.t < Self.holds)
+        guard let b = best else { return nil }; if let g = land.hit(o, d, far: b.t), length(g - o) < b.t - 0.5 { return nil }; return Upright(at: b.at, kind: .bone, bits: 7, note: Self.notes[b.i], which: b.i)
     }
     mutating func down(_ p: V3, on: Beneath, _ a: Around) {
         guard on == .wall else { return }; func off(_ r: Rib) -> Double { (0...22).map { length(r.point(Double($0) / 22).at - p) }.min()! }; let i = Rib.all.indices.min { off(Rib.all[$0]) < off(Rib.all[$1]) }!

@@ -15,8 +15,8 @@ import MorrowStandIn
     private static func live(_ s: inout Encounter, _ seconds: Double, _ each: (Encounter) -> Void = { _ in }) { for i in 0..<Int((seconds * 30).rounded()) { s.step(1 / 30); if i % 30 == 29 { var l = s.seen; l.now += 1; s.tell(l) }; each(s) } }
     /// As `Game` does it, by `Hands`: what is asked of life comes back.
     private static func tap(_ s: inout Encounter, _ p: (x: Double, y: Double)) -> [Request] {
-        var h = Hands(), r: [Request] = []; let d = h.down(.init(1, p.x * 393, p.y * 852), at: 0, under: s.under(p.x, p.y, finger: 26 / 852)); s.point(p.x, p.y); s.finger(at: p); for x in d { r += s.act(x, now: now) }
-        live(&s, 0.1); for x in h.up(1, at: 0.1, height: 852) { r += s.act(x, now: now) }; s.pointsNowhere(); s.finger(at: nil); return r
+        var h = Hands(), r: [Request] = []; let d = h.down(.init(1, p.x * 393, p.y * 852), at: 0, under: s.under(p.x, p.y, finger: 26 / 852)); s.point(p.x, p.y); for x in d { r += s.act(x, now: now) }
+        live(&s, 0.1); for x in h.up(1, at: 0.1, height: 852) { r += s.act(x, now: now) }; s.pointsNowhere(); return r
     }
     /// All of its pose, as the bones are now.
     private static func pose(_ s: Encounter) -> [Rows] { for case .body(_, let b) in s.parts { return b.bones }; return [] }

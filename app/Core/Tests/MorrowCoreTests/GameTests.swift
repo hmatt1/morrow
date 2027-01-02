@@ -86,9 +86,11 @@ private func acts(_ r: [Request]) -> [Act] { r.compactMap { $0.kind == .act ? $0
         #expect(tap(.ground(Spot(1, 2))) == [.call(Spot(1, 2))]); #expect(tap(.sky).isEmpty); #expect(tap(.somebody) == [.tap]); #expect(tap(.thing(2)) == [.take(2), .letFall])
         #expect(tap(.ground(Spot(1, 2)), hold: 1) == [.raiseHand]); #expect(tap(.somebody, hold: 1) == [.touch, .letGo])
     }
-    @Test func lookingIsSlowAndWindIsQuick() {
+    @Test func whoeverDrawsLooks() {
         let slow = drag(.sky, 200, 10, 0.8); var way = 0.0; for d in slow { if case .look(let x, _) = d { way += x } }; #expect(slow.allSatisfy { $0.kind == .look }); #expect(abs(way - 200) < 1)
-        #expect(drag(.ground(Spot(0, 0)), 220, 5, 0.12) == [.happen(1)]); #expect(drag(.ground(Spot(0, 0)), -220, 5, 0.12) == [.happen(-1)])
+        for u in [Under.ground(Spot(0, 0)), .own(3), .sky] { let quick = drag(u, 220, 5, 0.12); #expect(quick.allSatisfy { $0.kind == .look } && quick.count > 3) }
+        // Also after it has rested.
+        var h = Hands(); _ = h.down(.init(1, 100, 400), at: 0, under: .ground(Spot(0, 0))); #expect(h.wait(until: 1) == [.raiseHand]); #expect(h.moved(.init(1, 140, 400), at: 1.1) == [.look(40, 0)] && h.moved(.init(1, 150, 400), at: 1.2) == [.look(10, 0)] && h.up(1, at: 1.3, height: 850).isEmpty)
     }
     @Test func strokingHoldsOn() { let d = drag(.somebody, 60, 0, 0.6); #expect(d.first == .touch && d.last == .letGo && d.dropFirst().dropLast().allSatisfy { $0.kind == .touch }) }
     @Test func flicking() {

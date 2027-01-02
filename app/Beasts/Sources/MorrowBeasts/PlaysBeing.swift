@@ -24,8 +24,8 @@ struct Being: Sendable {
 }
 
 extension Beast {
-    /// It stands there. `you`: where you look from.
-    mutating func beThere(_ c: inout Cue, _ T: Temper, _ you: V3, _ feel: Feelings, stays: Bool = false) {
+    /// It stands there. `you`: where you look from. `blocks`: what it isn't to walk into.
+    mutating func beThere(_ c: inout Cue, _ T: Temper, _ you: V3, _ feel: Feelings, stays: Bool = false, blocks: [Block] = []) {
         let S = c.S, dt = c.dt, shy = 1 - T.bold, wary = smooth(0.62, 0.2, T.trusting), near = smooth(0.45, 0.85, T.trusting), calm = 1 - T.lively, one = rig.P.one, long = rig.P.long, h = rig.P.heavy, side = performing.side; var b = performing.being
         // What it feels goes before all of this.
         let w = 1 - max(feel.stillness, smooth(0.3, 0.8, feel[.hunger]), smooth(0.4, 0.9, feel[.tiredness]), smooth(0.4, 0.8, feel[.flattened])), to = way(rig.pos, V3(you.x, 0, you.z)); if c.stage < 1 { c.go(1) }; if b.side == 0 { b.side = sin(rig.heading - atan2(to.x, to.z)) < 0 ? -1 : 1 }
@@ -72,12 +72,20 @@ extension Beast {
         }
 
         // How near it stands. A few steps, and it is where it likes to be: beside you, or where there is room behind it.
-        if stays { if b.steps { rig.stop(); b.steps = false }; b.moves = max(b.moves, 1.5) }; guard !sent, !stays, lies < 0.1 else { return }; b.moves -= dt; let likes = performing.home + to * (S * (0.95 * near - 0.8 * wary)), turned = atan2(to.x, to.z) + b.side * (wary * 1.05 + (1 - near) * 0.3)
+        if stays { if b.steps { rig.stop(); b.steps = false }; b.moves = max(b.moves, 1.5) }; guard !sent, !stays, lies < 0.1 else { return }; b.moves -= dt; let likes = clear(performing.home + to * (S * (0.95 * near - 0.8 * wary)), blocks), turned = atan2(to.x, to.z) + b.side * (wary * 1.05 + (1 - near) * 0.3)
         if b.steps { b.rests = min(b.rests, 2); if walk(onto: performing.mark, facing: long ? nil : turned, speed: mix(0.55, 0.85, T.lively) * (1 + 0.35 * wary), near: 0.08) || b.moves < -4 { rig.stop(); b.steps = false; b.moves = performing.chance.next(6, 14) } } else if b.moves <= 0 {
             if gap(rig.pos, likes) > max(0.3 * S, rig.wide * 0.6) || !long && abs(angle(turned - rig.heading)) > 0.5 { performing.mark = likes; performing.target = nil; b.steps = true } else { b.moves = performing.chance.next(6, 14); if performing.chance.next() < 0.2 { b.side *= -1 } }
         }
     }
 
+    /// It would touch them if it turned round where it stands.
+    func inReach(_ b: Block) -> Bool { hypot(b.x - rig.pos.x, b.z - rig.pos.z) < b.r + max(rig.wide, rig.foremost, rig.P.size) + 0.6 * rig.P.S }
+    /// As near to there as one comes without standing in anybody. If there is no room at all, where it is.
+    private func clear(_ p: V3, _ beside: [Block]) -> V3 {
+        func least(_ b: Block) -> Double { b.r + max(rig.wide, rig.P.R) + 0.35 * rig.P.S }; var q = p
+        for _ in 0..<4 { for b in beside { let d = V3(q.x - b.x, 0, q.z - b.z), l = length(d); if l < least(b) { q += (l > 1e-3 ? d / l : way(V3(b.x, 0, b.z), rig.pos)) * (least(b) - l) } } }
+        return beside.contains { hypot(q.x - $0.x, q.z - $0.z) < least($0) - 0.02 } ? rig.pos : q
+    }
     /// Whoever is larger doesn't stand before the smaller one: seen from `you` it goes round behind them, as slowly as one makes room.
     mutating func makeRoom(_ dt: Double, _ o: Performance.Other, _ you: V3) {
         guard !o.solid.isEmpty, performing.flipping == 0 else { return }; let S = rig.P.S, v = way(o.at, V3(you.x, 0, you.z)), x = V3(v.z, 0, -v.x); func across(_ l: [SIMD4<Double>]) -> (Double, Double, Double) { let d = l.map { dot(V3($0.x, $0.y, $0.z), x) }; return (zip(d, l).map { $0 - $1.w }.min()!, zip(d, l).map { $0 + $1.w }.max()!, l.map { $0.y + $0.w }.max()!) }

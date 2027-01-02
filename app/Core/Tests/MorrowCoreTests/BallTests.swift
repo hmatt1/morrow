@@ -67,7 +67,18 @@ import MorrowStandIn
             p.toss(d.0, d.1); var had = false; p.run(18) { q in had = had || q.s.thingIsHeld }; if had { back += 1 }; #expect(p.ball.x.isFinite && hypot(p.ball.x - p.f.at.x, p.ball.z - p.f.at.z) < 18 && p.high > 0, "\(country) \(i): \(p.ball)")
             if let w = p.s.world.water(p.f.at.x, p.f.at.z) { #expect(p.f.at.y > w - 0.8, "\(country) \(i): it stands \(w - p.f.at.y) deep") }
         }
-        var seen = 0.0; p.run(60) { q in let s = q.at(q.ball); if s.x > -30, s.x < 423, s.y > 0, s.y < 900 { seen += 1 / 60 } }; #expect(seen > 30, "\(country): in a minute it was only to be seen for \(seen) s")
-        #expect(back >= 4, "\(country): it only got it \(back) times"); print("ball in \(country): \(back) of 6, to be seen for \(Int(seen)) s of the minute after that")
+        #expect(back >= 4, "\(country): it only got it \(back) times"); print("ball in \(country): \(back) of 6")
+    }
+    /// Where it lies it stays, whatever the wind does, wherever they go, and however one looks there. Nobody but whoever presses Play brings it back.
+    @Test(arguments: Countries.all.map(\.id) + ["wind"]) func itStaysWhereItLies(_ country: String) {
+        var p = Play(country, "known", now); p.lives = false; let a = p.ball; for i in 0..<12 { p.s.world.happen(at: a, way: i % 2 == 0 ? 1 : -1); _ = p.s.act(.look(i < 6 ? 60 : -90, 0), now: now); p.run(10) }; #expect(hypot(p.ball.x - a.x, p.ball.z - a.z) < 0.01, "\(country): \(a) \(p.ball)")
+        // A long way off, and out of the picture: there it is still a minute later.
+        p = Play(country, "evening", now); p.lives = false; p.toss(140, -60); p.run(20); let b = p.ball; for _ in 0..<6 { p.run(10) }; #expect(hypot(p.ball.x - b.x, p.ball.z - b.z) < 0.01, "\(country): \(b) \(p.ball)")
+        _ = p.s.act(.rollBall, now: now); p.run(5); let q = p.at(p.ball); #expect(length(p.ball - b) > 0.01 && q.x > -20 && q.x < 413, "\(country): \(q)")
+    }
+    /// Before an egg, a newborn and somebody grown it is never so near that it fills the picture: of that it takes a fifth of its breadth at most.
+    @Test(arguments: Countries.all.map(\.id) + ["wind"], ["egg", "hatched", "known"]) func itIsNeverHuge(_ country: String, _ who: String) {
+        var p = Play(country, who, now), most = 0.0, at = 0.0; p.run(90) { q in let s = q.s.world.follow.seen(q.ball), e = q.s.world.eye, wide = Encounter.ballSize / (s.far * e.half * e.aspect); if s.far > 0, s.x > -wide / 2, s.x < 1 + wide / 2, s.y - wide < 1, wide > most { most = wide; at = q.t } }; #expect(most < 0.2, "\(country) \(who): \(most) of the picture after \(at) s"); // Also when one plays with somebody small: then one looks from a little farther off. As it rolls up it is larger for a moment, since they are hardly larger than it is.
+        if who == "hatched" { most = 0; var rest = 0.0; _ = p.s.act(.rollBall, now: now); p.run(40) { q in let s = q.s.world.follow.seen(q.ball), e = q.s.world.eye, wide = Encounter.ballSize / (s.far * e.half * e.aspect); if s.far > 0, s.x > -wide / 2, s.x < 1 + wide / 2, s.y - wide < 1 { most = max(most, wide); if q.t > 102 { rest = max(rest, wide) } } }; #expect(most < 0.42 && rest > 0 && rest < 0.23, "\(country): \(most) as it rolls, and \(rest) where it lies") }
     }
 }

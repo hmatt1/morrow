@@ -64,7 +64,9 @@ public struct World: Sendable {
     @Boxed private var there: There
     /// A finger on the land: what it does there, where in the picture it is, and where it came down since the last step.
     @Boxed private var finger: Finger
-    private var pointed: (x: Double, y: Double)?, began: (x: Double, y: Double)?, rests: Finger.On?, knocked: Int?, aloft = false, playing = false
+    private var pointed: (x: Double, y: Double)?, began: (x: Double, y: Double)?, rests: Finger.On?, knocked: Int?, aloft = false
+    /// How long the finger of a tap is still there.
+    private var lifts = 0.0
     /// When this country last did by itself what it does under a finger, and where somebody would look then.
     private var signs = Signs(), sign: (at: V3, ago: Double)?
     /// Whether somebody knows what it does under a finger. Once they do there are no more signs.
@@ -115,9 +117,9 @@ public struct World: Sendable {
     mutating func ring(_ x: Double, _ z: Double, _ strength: Double) {
         guard let w = place.water, place.land.y(x, z) < w else { return }; rings[nextRing % 10] = [x, z, 0, strength]; nextRing += 1
     }
-    /// A finger on the land or the water, 0 to 1 from the picture's left and its top: it is there, or has come there. Nil: it is gone. What lies under it answers in
-    /// the next picture, and nobody has to say what that is.
-    public mutating func finger(at p: (x: Double, y: Double)?) { if pointed == nil, let p { began = p }; if p?.x != pointed?.x || p?.y != pointed?.y { rests = nil }; pointed = p }
+    /// A tap on the land, the water or whatever stands there, 0 to 1 from the picture's left and its top. What lies under it answers in the next picture, and nobody
+    /// has to say what that is. A finger that is drawn over the land turns the camera, and nothing else: it never comes here.
+    public mutating func tap(at p: (x: Double, y: Double)) { rests = nil; knocked = nil; began = p; pointed = p; lifts = 0.12; touching(around()) }
     /// Where it meets the country. Nil: in the sky, or too far off, or too far down.
     /// How far a place is from the finger in the picture, in points.
     private func near(_ p: V3, _ f: (x: Double, y: Double)) -> Double { let q = follow.seen(p); return q.far > 0 ? hypot((f.x - q.x) * follow.eye.aspect, f.y - q.y) / 0.026 * 26 : .infinity }
@@ -154,9 +156,8 @@ public struct World: Sendable {
         else if aloft { if let p = pointed { finger.notice(far(p)); setting!.scenery.sky(follow.ray(p.x, p.y), a) } else { aloft = false; setting!.scenery.sky(nil, a) } }
     }
     private mutating func knock(_ a: Around) {
-        let goes = knocked != nil && playing ? pointed : nil
-        if let b = began ?? goes, let w = setting?.scenery.wall(follow.eye.at, follow.ray(b.x, b.y), place.land), w.which != knocked {
-            let wide = clamp(0.1 * follow.eye.half * length(w.at - follow.eye.at), 0.15, 3); finger.strike(w.at, w.kind, wide: wide, bits: w.bits, wet: w.wet, note: w.note); setting!.scenery.down(w.at, on: .wall, a); began = nil; if knocked == nil { playing = w.plays }; knocked = w.which; signs.find()
+        if let b = began, let w = setting?.scenery.wall(follow.eye.at, follow.ray(b.x, b.y), place.land), w.which != knocked {
+            let wide = clamp(0.1 * follow.eye.half * length(w.at - follow.eye.at), 0.15, 3); finger.strike(w.at, w.kind, wide: wide, bits: w.bits, wet: w.wet, note: w.note); setting!.scenery.down(w.at, on: .wall, a); began = nil; knocked = w.which; signs.find()
         }
     }
     private mutating func ground(_ a: Around) {
@@ -187,7 +188,7 @@ public struct World: Sendable {
     /// Where somebody stands who wants to be so far off something: not in deep water, and not in a stone.
     func beside(_ p: V3, _ way: V3, _ far: Double) -> Spot { var f = far; while f < far + 3, there.deep(p.x + way.x * f, p.z + way.z * f) { f += 0.1 }; let q = free(p.x + way.x * f, p.z + way.z * f, 0.2); return Spot(q.x, q.z) }
     /// As on any day: nothing has come, and there is no weather.
-    mutating func plain() { there.clear(); finger = Finger(finger.soil); pointed = nil; began = nil; rests = nil; signs.never(); sign = nil }
+    mutating func plain() { there.clear(); finger = Finger(finger.soil); pointed = nil; lifts = 0; began = nil; rests = nil; signs.never(); sign = nil }
     /// For a picture of another breadth.
     mutating func fit(_ aspect: Double) { follow.fit(aspect) }
 
@@ -202,7 +203,7 @@ public struct World: Sendable {
         if c.hangs, let l = place.line { let q = follow.seen((l.0 + l.1) / 2), w = wind.at(l.0.x, l.0.z); if q.far > 0, q.x > -0.3, q.x < 1.3 { cloth?.step(dt, wind: (w.x * 9, w.z * 9 + 0.6 * sin(t * 1.7))) } }
         follow.look(c.lens, drift: calm ? 0 : 0.14, tilt: setting?.tilt ?? 0, dt, instant: first)
         follow.step(dt, .init(at: c.focus, speed: c.speed, heading: c.heading), place.land, near: c.lens.near, side: c.lens.side, still: c.lens.still, instant: first); first = false; follow.move(c.lens.aside)
-        let a = around(dt); setting?.scenery.step(a); there.step(a); touching(a)
+        let a = around(dt); setting?.scenery.step(a); there.step(a); touching(a); if pointed != nil { lifts -= dt; if lifts <= 0 { pointed = nil; rests = nil } }
         for g in there.weather.gusts { wind.gust(x: g.x, z: g.z, dx: g.dx, dz: g.dz, power: g.power) }; for p in there.presses { tracks.press(p.x, p.y, p.z, 1) }
         for t in setting?.scenery.tread() ?? [] { switch t { case .wear(let way, let r): tracks.wear(way, r); case .press(let x, let z, let r, let how): tracks.press(x, z, r, how); case .forget: tracks.forget() } }
     }
@@ -237,8 +238,6 @@ public struct World: Sendable {
     func spot(_ place: String) -> Place.Corner? { setting?.scenery.spot(place) ?? self.place.spots[place] }
     /// Something of the country's own that lies under a finger, and what comes of touching it: whether its word was said by that.
     func own(_ near: (V3) -> Double, _ on: Spot?, ray: V3? = nil) -> Int? { setting == nil ? there.under(near, on) : setting!.scenery.under(near, on) ?? ray.flatMap { setting!.scenery.wall(follow.eye.at, $0, place.land) != nil ? Self.wall : setting!.scenery.answers(sky: $0, hour: hour) ? Self.sky : nil } }
-    /// Whether whoever touches what stands there goes on to the next of its kind.
-    func plays(_ x: Double, _ y: Double) -> Bool { setting?.scenery.wall(follow.eye.at, follow.ray(x, y), place.land)?.plays == true }
     mutating func touch(_ thing: Int) -> Bool { let a = around(); signs.find(); return setting == nil ? there.touch(thing, a) : setting!.scenery.touch(thing, a) }
     /// The numbers of its walls and of its sky among its own things.
     static let wall = 99, sky = 98

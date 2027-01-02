@@ -10,10 +10,12 @@ struct Thumb: Sendable {
     var spot: Touched?, tappedAt = -9.0, stopped = false
     /// What it has, and what it has just let go of, when, and whether that was a throw.
     var held: Held?, loose: (id: EntityID, at: Double, thrown: Bool)?
+    /// Where the ball is to come to lie that somebody has asked for, and since when it is on its way.
+    var goes: (to: V3, at: Double)?
     /// What is still falling, and will lie there then.
     var lands: EntityID?
-    /// The ball is in play, by what life has said beforehand that it can do. For how long it has lain there in a game, and without one. When it was last thrown.
-    var inPlay = false, waits = 0.0, rests = 0.0, thrownAt = 0.0
+    /// The ball is in play, by what life has said beforehand that it can do. For how long it has lain there in a game. When it was last thrown.
+    var inPlay = false, waits = 0.0, thrownAt = 0.0
 }
 /// A thing that a finger has.
 struct Held: Sendable {

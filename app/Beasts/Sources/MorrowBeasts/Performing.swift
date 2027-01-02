@@ -184,7 +184,7 @@ extension Beast {
         let p = now.performance ?? Performance("", manner: Manner()), m = p.manner, k = mix(0.72, 1.3, m.eager) * (1 - 0.35 * m.tired) * (1 - 0.3 * m.hurt), left = p.left ?? 1e9
         var c = Cue(p: p, m: m, dt: dt, t: t, S: S, ground: ground, k: k, s: performing.s, stage: performing.stage, ends: left < 2.5); if !p.itself { c.brave = 0.35 }
         let sheds = throwsOff(dt, now, idles)
-        performing.sulks = now.feel[.sulking]; let under = standing(dt, stuff, ground); rig.pos.y = under.y(rig.pos.x, rig.pos.z); if sheds { performing.s -= dt; performing.total -= dt; shakeOff(&c) } else if now.performance != nil { play(&c, &stuff, under); clasp(&c, stuff) } else { if performing.hold != nil { letGo(&stuff) }; if idles && !performing.hands.moves { beThere(&c, now.temper!, now.you!, now.feel, stays: now.stays) } }
+        performing.sulks = now.feel[.sulking]; let under = standing(dt, stuff, ground); rig.pos.y = under.y(rig.pos.x, rig.pos.z); if sheds { performing.s -= dt; performing.total -= dt; shakeOff(&c) } else if now.performance != nil { play(&c, &stuff, under); clasp(&c, stuff) } else { if performing.hold != nil { letGo(&stuff) }; if idles && !performing.hands.moves { beThere(&c, now.temper!, now.you!, now.feel, stays: now.stays || now.beside.contains { inReach($0) }, blocks: now.blocks) } }
         let handled = !sheds && (now.palm != nil || !performing.hands.over); if handled { performing.settling = true; answer(&c, now, free: now.performance == nil && !performing.hands.sent) }
         if now.performance != nil || idles, !sheds { talk(c, now, idles: idles) }; air(dt, S, &c); if let n = c.next { performing.stage = n; performing.s = 0; performing.since = 99; performing.target = nil }
 

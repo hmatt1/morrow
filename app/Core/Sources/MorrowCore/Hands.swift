@@ -36,7 +36,7 @@ public enum Deed: Sendable, Equatable {
     case take(EntityID), letFall, throwIt(Double, Double)
     /// The ball is rolled to where somebody is.
     case rollBall
-    /// The country's own word. With the way a finger went across the land, if one did.
+    /// The country's own word. With the way it goes, if somebody says one.
     case happen(Double?)
     /// One of the country's own things was touched: a flower, a stone (`Scenery.under`).
     case own(Int)
@@ -73,11 +73,11 @@ public struct Hands: Sendable {
         /// How fast it was in its last moments, in points a second. Whoever stops before they let go doesn't throw.
         func speed(at now: Double) -> (x: Double, y: Double) { guard let a = lately.first(where: { now - $0.t <= Hands.last }), t > a.t, now - t < Hands.last else { return (0, 0) }; let s = max(t - a.t, 1 / 60); return ((x - a.x) / s, (y - a.y) / s) }
     }
-    /// Points a finger may shake, seconds until it rests, and points a second from which it is a flick.
+    /// Points a finger may shake, seconds until it rests, and points a second from which what it has is thrown.
     static let shake = 11.0, rest = 0.42, flick = 620.0
     /// The seconds before it lets go by which a throw goes.
     static let last = 0.08
-    private enum Doing { case nothing, waiting, looking, touching, raised, pinching, flicking, carrying }
+    private enum Doing { case nothing, waiting, looking, touching, raised, pinching, carrying }
 
     private var fingers: [Int: Finger] = [:], doing = Doing.nothing, under = Under.sky, apart = 0.0
     public init() {}
@@ -100,13 +100,11 @@ public struct Hands: Sendable {
         case .pinching: let now = spread, by = apart / now; apart = now; return [.nearer(by)]
         case .touching: return [.stroke(hypot(dx, dy))]
         case .looking: return [.look(dx, dy)]
-        case .flicking where t - f.t0 > Self.rest: doing = .looking; return [.look(f.x - f.x0, f.y - f.y0)]
-        case .waiting where hypot(f.x - f.x0, f.y - f.y0) > Self.shake:
+        // Over them it strokes. Over anything else it turns the camera, however quick it is and however long it has rested before: what is there answers a tap.
+        case .waiting where hypot(f.x - f.x0, f.y - f.y0) > Self.shake, .raised where hypot(f.x - f.x0, f.y - f.y0) > Self.shake:
             switch under {
             case .somebody: doing = .touching; return [.touch, .stroke(f.way)]
-            default: // a quick swipe is a wind, and nobody knows yet whether it will be one
-                if hypot(f.x - f.x0, f.y - f.y0) / max(t - f.t0, 1 / 240) < Self.flick { doing = .looking; return [.look(f.x - f.x0, f.y - f.y0)] }
-                doing = .flicking; return []
+            default: doing = .looking; return [.look(f.x - f.x0, f.y - f.y0)]
             }
         default: return []
         }
@@ -122,7 +120,6 @@ public struct Hands: Sendable {
         guard let f = fingers.removeValue(forKey: id) else { return [] }
         defer { if fingers.isEmpty { doing = .nothing } }
         guard fingers.isEmpty else { return [] }
-        let far = hypot(f.x - f.x0, f.y - f.y0)
         switch doing {
         case .touching: return [.letGo]
         case .carrying: let v = f.speed(at: t); return [hypot(v.x, v.y) < Self.flick ? .letFall : .throwIt(v.x / height, v.y / height)]
@@ -133,8 +130,6 @@ public struct Hands: Sendable {
             case .somebody: return [.tap]
             case .sky, .thing: return []
             }
-        case .flicking:
-            return far > 46 ? [.happen(f.x >= f.x0 ? 1 : -1)] : []
         default: return []
         }
     }

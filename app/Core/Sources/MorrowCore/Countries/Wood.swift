@@ -80,19 +80,15 @@ struct Wood: Scenery {
         for _ in 0..<6 { for b in blocks { let dx = x - b.x, dz = z - b.y, l = max(1e-6, (dx * dx + dz * dz).squareRoot()), m = b.z + r; if l < m { x = b.x + dx / l * m; z = b.y + dz / l * m } } }
         goal = (x, z)
     }
-    /// A finger that has come down in the light and is drawn away takes the light along: how far it has been drawn (nil: it came down somewhere else), how long ago, and for
-    /// whom there has to be room where the light is.
-    private var pulled: Double?, sincePulled = 9.0, large = 0.7
+    /// Where a finger taps near it, the light comes: how long ago that was.
+    private var sincePulled = 9.0
     var discovered: Bool { sincePulled < 0.5 }
     /// The light goes a step to one side, as if somebody had pulled at it, and comes back.
     private var tug = (x: Spring(hz: 0.42, damp: 0.5), z: Spring(hz: 0.42, damp: 0.5))
     mutating func invite(_ a: Around, _ s: Sight, turn: Int) -> Sign? {
         let to = (turn % 2 == 0 ? 1.0 : -1) * shafts[0].r * 3.4, c = cos(a.us), i = sin(a.us); tug.x.v += c * to; tug.z.v -= i * to; let x = shafts[0].x + c * to * 0.35, z = shafts[0].z - i * to * 0.35; return Sign(at: V3(x, a.land.y(x, z), z), kind: .moss, bits: 4)
     }
-    mutating func down(_ p: V3, on: Beneath, _ a: Around) { large = a.size; pulled = on != .wall && a.cradle == nil && hypot(p.x - shafts[0].x, p.z - shafts[0].z) < shafts[0].r * 1.15 ? 0 : nil }
-    mutating func line(_ from: V3, _ to: V3, _ wide: Double) {
-        guard let was = pulled else { return }; let far = was + hypot(to.x - from.x, to.z - from.z); pulled = far; if far > 0.25 { send(to.x, to.z, large); mine = 6; sincePulled = 0 }
-    }
+    mutating func down(_ p: V3, on: Beneath, _ a: Around) { if on != .wall, a.cradle == nil, hypot(p.x - shafts[0].x, p.z - shafts[0].z) < shafts[0].r + 2.5 { send(p.x, p.z, a.size); mine = 6; sincePulled = 0 } }
     mutating func born(at p: V3, _ a: Around) {}
     func water(_ x: Double, _ z: Double) -> Double? { level }
     mutating func ring(_ x: Double, _ z: Double, _ k: Double, _ land: Land) -> Bool { guard land.y(x, z) < level else { return false }; rings.add(x, z, k); return true }

@@ -101,6 +101,8 @@ struct Showing {
     var cue: Beside.Cue?
     /// What they have to walk round: x, z, how wide.
     var blocks: [V3] = []
+    /// Who stands there, too, from one end to the other.
+    var beside: [V3] = []
 }
 
 public struct Figure: Sendable {
@@ -154,6 +156,8 @@ public struct Figure: Sendable {
     public var reach: Double { beast?.reach ?? 0.6 }
     /// How much room it needs to each side.
     public var room: Double { out ? beast?.room ?? 0.3 : 0.25 }
+    /// The ground that it stands on, from one end to the other: x, z, and how far round that.
+    var stands: [V3] { let n = max(1, Int(((front - behind) / max(0.2, room)).rounded(.up))); return (0...n).map { k in let d = mix(behind + room * 0.5, front - room * 0.5, Double(k) / Double(n)); return V3(at.x + sin(heading) * d, at.z + cos(heading) * d, room) } }
     public var head: V3 { out ? beast?.head ?? at : at + V3(0, tall * 0.7, 0) }
     /// From the middle of its head to its edge.
     var headSize: Double { beast.map { Double($0.seen.head.w) } ?? tall * 0.3 }
@@ -187,7 +191,7 @@ public struct Figure: Sendable {
         if let c = s.cue { n.feel = n.feel.most(c.feel); if let d = c.doing { n.doing = going ? nil : d; n.age = c.age }; if let p = c.nose { n.nose = p } }; alive[0].outlook = s.cue?.outlook
         // Life knows what it has on and until when. Whoever had it on already as the game opened isn't seen putting it on.
         if !begun { begun = true; if let w = b.wrapped.first(where: { w in things.contains { $0.id == w.thing && $0.cloth != nil } }) { alive[0].wrap(in: w.thing, &things) } }; n.wrapped = !b.wrapped.isEmpty
-        n.blocks = s.blocks.map { Block(x: $0.x, z: $0.y, r: $0.z) }; alive[0].step(dt, t, n, ground, &things)
+        n.blocks = s.blocks.map { Block(x: $0.x, z: $0.y, r: $0.z) }; n.beside = s.beside.map { Block(x: $0.x, z: $0.y, r: $0.z) }; alive[0].step(dt, t, n, ground, &things)
         let p = alive[0].at; at = V3(p.x, land.y(p.x, p.z), p.z); heading = alive[0].heading; if turning, !alive[0].going { turning = false }; for case .step(let x, let y, let z) in alive[0].seen.heard { steps.append(V3(Double(x), Double(y), Double(z))) }; measure()
     }
     /// Whoever wanders only walks, and where to is for the land to say.

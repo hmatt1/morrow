@@ -112,8 +112,8 @@ enum Tread: Sendable { case wear([(Double, Double)], Double), press(Double, Doub
 /// What a finger has come down on.
 enum Beneath: Sendable { case ground, water, wall }
 /// Something upright that a finger has met: where, how it sounds, and how much comes off it: dust, or drops if it is wet. note: how much higher it sounds than the
-/// lowest of its kind. which: its number. plays: a finger that has come down on it goes on to the next, as on the keys of something, and the camera holds still for that.
-struct Upright: Sendable { let at: V3, kind: Turf.Kind; var bits = 9, wet = false, note = 1.0, which = 0, plays = false }
+/// lowest of its kind. which: its number.
+struct Upright: Sendable { let at: V3, kind: Turf.Kind; var bits = 9, wet = false, note = 1.0, which = 0 }
 
 /// What happens in a country, and nowhere else. Arithmetic alone: it says what is to be seen, and never what somebody does about it.
 protocol Scenery: Sendable {
