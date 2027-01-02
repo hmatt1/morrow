@@ -74,4 +74,31 @@ import Testing
         let low = Self.times(&w, small, a), other = Self.times(&w, Self.asked("root_bark", .wood, V3(-3, 0.5, -1.5)), a); #expect(!low.contains(true) && !other.contains(true))
         let gate = V3(2.2, a.land.y(2.2, -7.3) + 2.05, -7.3), own = w.marvel(Self.asked("root_bark", .wood, gate), a), moss = w.thrown(); #expect(own && moss.count == 5 && moss.allSatisfy { length($0.at - gate) < 4 }, "\(moss.count)")
     }
+
+    // Heath, Rain, Bones, High.
+
+    /// The mountain smokes more for a moment, and then as always.
+    @Test func onTheHeath() {
+        var h = Self.country("heath", Heath.self); let a = Self.around("heath"); Self.live(&h, 1, a); let n = Heath.vents.count, always = h.force[n]; let peak = Self.times(&h, Self.asked("heath_mountain", .hill, V3(20, 12, -95)), a); #expect(peak == Self.firstAndFifth)
+        Self.live(&h, 1.5, a); #expect(always == 1 && h.force[n] > 2.3, "\(h.force[n])"); Self.live(&h, 2, a); #expect(h.force[n] == 1)
+    }
+    /// A row of rice bows from where a finger was, and nothing else does. At night the moon is mentioned, and all frogs have something to say. Water runs down a heap of leaves.
+    @Test func onTheTerraces() throws {
+        var r = Self.country("rain", Rain.self); let a = Self.around("rain"), night = Self.around("rain", hour: 1); Self.live(&r, 1, a); let was = Self.told(r, "rain", a).lists[1], one = try #require(was.first), p = V3(Double(one.x), Double(one.y), Double(one.z)); func bowed() -> Set<Int> { let now = Self.told(r, "rain", a).lists[1]; return Set(was.indices.filter { was[$0].w - now[$0].w > 0.02 }) }
+        r.down(p, on: .water, a); Self.live(&r, 0.4, a); let first = bowed(); Self.live(&r, 0.6, a); let then = bowed(); #expect(!first.isEmpty && !then.subtracting(first).isEmpty && then.allSatisfy { abs(was[$0].y - one.y) < 0.03 }, "\(first.count) \(then.count)"); Self.live(&r, 2, a); #expect(bowed().isEmpty)
+        #expect(!r.moving(a).contains { $0.name == "moon" } && r.moving(night).contains { $0.name == "moon" }); let own = r.marvel(Self.asked("moon", .disc, V3(-24, 30, -300)), night); #expect(own && r.frogs.allSatisfy { $0.calls > 0 } && Set(r.frogs.map(\.calls)).count == r.frogs.count)
+        let heap = Self.times(&r, Self.asked("leaf_heap", .leaf, V3(7, 4, -9.4)), a), stalk = Self.times(&r, Self.asked("leaf_stalk", .leaf, V3(2, 1, -2)), a); #expect(heap == Self.firstAndFifth && !stalk.contains(true))
+    }
+    /// It runs down a back; somebody sits in an eye of the skull, which is where the skull is; and the one in the sky bends down.
+    @Test func inTheDesert() {
+        var b = Self.country("bones", Bones.self); let a = Self.around("bones"), night = Self.around("bones", hour: 1); Self.live(&b, 1, a); let ordinary = Self.times(&b, Self.asked("bones_bone", .bone, V3(3.3, 0.2, 2.6)), a); #expect(!ordinary.contains(true))
+        let down = b.marvel(Self.asked("bones_bone", .bone, V3(0.3, 0.4, -12.6)), a), row = b.thrown(); #expect(down && row.count == 5 && zip(row, row.dropFirst()).allSatisfy { $1.at.z < $0.at.z - 3 && $1.parts[0].late > $0.parts[0].late })
+        let skull = V3(-0.5, a.land.y(-0.5, -38.5) + 1, -38.5), looks = b.marvel(Self.asked("bones_bone", .bone, skull), a), who = b.thrown(); #expect(looks && who.count == 1 && length(who[0].at - skull) < 4 && who[0].at.z > skull.z, "\(who)")
+        Self.live(&b, 2, night); let was = b.sky.bow, beside = b.marvel(Self.asked("sky", .star, night.eye.at + V3(30, 20, -10)), night), own = b.marvel(Self.asked("sky", .star, night.eye.at + V3(0, 5, -39)), night); #expect(own && !beside); Self.live(&b, 2, night); #expect(b.sky.bow > was + 0.4); Self.live(&b, 14, night); #expect(b.sky.bow < 0.1)
+    }
+    /// A stone falls off another island, and the cloud under it jumps and sinks again, without life being asked for all of them. Somebody lives in the crag, and not under every stone.
+    @Test func onTheMeadow() {
+        var h = Self.country("high", High.self); let a = Self.around("high"); Self.live(&h, 1, a); let falls = h.marvel(Self.asked("high_away", .stone, V3(4.6, -1, -22)), a), stones = h.thrown(); #expect(falls && stones.count == 1 && !h.asked); Self.live(&h, 1, a); #expect(h.lifted > 0.5, "\(h.lifted)"); Self.live(&h, 7, a); #expect(h.lifted == 0 && h.left == 0)
+        let crag = Self.times(&h, Self.asked("high_rock", .stone, V3(-3, 1, -2.4)), a), other = Self.times(&h, Self.asked("high_rock", .stone, V3(3.7, 0.5, -2.7)), a); #expect(crag == Self.firstAndFifth && !other.contains(true))
+    }
 }

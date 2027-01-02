@@ -56,7 +56,19 @@ struct High: Scenery {
     mutating func touch(_ thing: Int, _ a: Around) -> Bool { guard thing == World.wall, asked else { return false }; asked = false; left = 15; return true }
 
     func moving(_ a: Around) -> [Moving] { birds.moving }
-    mutating func marvel(_ q: Asked, _ a: Around) -> Bool { guard q.name == "flock" else { return false }; birds.startle(); return true }
+    private var islands = Seldom(), crag = Seldom(), gives: [Thrown] = []
+    mutating func thrown() -> [Thrown] { defer { gives = [] }; return gives }
+    mutating func marvel(_ q: Asked, _ a: Around) -> Bool {
+        switch q.name {
+        case "flock": birds.startle(); return true
+        case "high_away": // a stone falls off another island, and the cloud under it jumps
+            guard islands.comes() else { return false }; gives.append(Thrown(q.at, .stone, [Answers.Part(.chip, .falls, 1, 0.06, quick: 0.8), Answers.Part(.chip, .falls, 5, 0.022, late: 0.1), Answers.Part(.wings, .flies, 2, 0.07, .beast, wide: 0.25, late: 0.2)]))
+            if up < 0.05 { down(V3(q.at.x, Self.level, q.at.z), on: .wall, a); lump.mine = false; lump.stays = 1.8 }; asked = false; return true
+        case "high_rock" where hypot(q.at.x + 3.1, q.at.z + 2.9) < 1.8: // somebody lives in the crag
+            guard crag.comes() else { return false }; gives.append(Thrown(q.at, .stone, [Answers.Part(.eyes, .looks, 1, 0.06, .pale, wide: 0, late: 0.3), Answers.Part(.chip, .falls, 3, 0.016)])); return true
+        default: return false
+        }
+    }
     init(_ r: inout Chance) { birds = Flock(5, high: (1.2, 4.5), away: 15, &r) }
     var mist: Double { still?["cloud"]?[0] ?? smooth(0, 1, up) }
 

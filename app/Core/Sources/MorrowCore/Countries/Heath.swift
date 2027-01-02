@@ -30,7 +30,7 @@ struct Heath: Scenery {
     private(set) var warm = [0.8, 0, 0, 0, 0], hot = 0, due: (to: Int, left: Double)?, looks = [Double](repeating: 0, count: 5)
     /// Waves that run there: x, z, how far they have come, how strong.
     private(set) var waves = [SIMD4<Double>(0, 0, 99, 0), SIMD4<Double>(0, 0, 99, 0)], gone = [Double](repeating: 0, count: slabs.count)
-    /// How hard each vent blows. The last two are the mountain and the bowl, and always the same.
+    /// How hard each vent blows. The last two are the mountain and the bowl, and always the same, unless a finger has woken the mountain.
     private(set) var force = [Double](repeating: 1, count: vents.count + 2), sip = SIMD4<Double>(0, 0, 9, 0), calm = SIMD4<Double>(0, 0, 1.1, 0)
     /// A vent that a finger has touched holds its breath, and then lets go of all of it: how long that still goes on for each.
     private var held = [Double](repeating: 0, count: vents.count), touched = 0
@@ -70,6 +70,7 @@ struct Heath: Scenery {
             let asked = held[i] > 0; if asked { held[i] = max(0, held[i] - dt); f = held[i] > Self.blows ? 0.02 : 2.4 }
             force[i] += (f - force[i]) * (1 - exp(-dt * (asked ? 7 : 2.5)))
         }
+        if erupts < 3 { erupts += dt; force[Self.vents.count] = erupts < 3 ? 1 + 1.6 * sin(.pi * erupts / 3) : 1 }
         // A slab that stands between us and whoever we look at goes away for as long as it does.
         let e = a.eye.at, dx = a.at.x - e.x, dz = a.at.z - e.z, l = max(1e-6, dx * dx + dz * dz)
         for (i, s) in Self.slabs.enumerated() {
@@ -102,10 +103,17 @@ struct Heath: Scenery {
         if let i = Self.stones.indices.min(by: { off($0) < off($1) }), i != hot, off(i) < 2.4 { warm[i] = max(warm[i], 0.9) }; return Sign(at: p, kind: .ember, bits: 9, pressed: true)
     }
     private static let blows = 1.1
+    /// How long ago the mountain was touched.
+    private var erupts = 9.0, mountain = Seldom(), gives: [Thrown] = []
+    mutating func thrown() -> [Thrown] { defer { gives = [] }; return gives }
     /// For a finger: the vents, as far as one sees their steam.
     func moving(_ a: Around) -> [Moving] { Self.vents.enumerated().map { i, v in Moving(at: V3(v.x, a.land.y(v.x, v.y) + 0.9 * v.z, v.y), size: 1.1 * v.z, matter: .steam, name: "heath_steam", which: i) } }
     /// The next time it blows at once, and the others after it, the nearest first.
     mutating func marvel(_ q: Asked, _ a: Around) -> Bool {
+        if q.name == "heath_mountain" { // it clears its throat: more smoke for a moment, some of it in a ring, and a few sparks
+            guard mountain.comes() else { return false }; erupts = 0
+            gives.append(Thrown(V3(23.5, 18.5, -104), .ember, [Answers.Part(.puff, .drifts, 8, 0.06, .dust, wide: 0.35, quick: 0.5), Answers.Part(.chip, .falls, 6, 0.016, .spark, wide: 0.1, quick: 1.3, late: 0.2)])); return true
+        }
         guard q.name == "heath_steam", held.indices.contains(q.which) else { return false }; touched += 1; if touched % 2 == 1 { held[q.which] = Self.blows + 1.1; return false }
         func off(_ i: Int) -> Double { hypot(Self.vents[i].x - q.at.x, Self.vents[i].y - q.at.z) }; let l = Self.vents.indices.sorted { off($0) < off($1) }; for (k, i) in l.enumerated() { held[i] = Self.blows + 0.3 * Double(k) }; return false
     }

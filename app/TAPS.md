@@ -2,7 +2,7 @@
 
 Everything one sees answers a tap: small, quick, over in two or three seconds, and never the same way twice running. Nothing glows that didn't, and nothing is written. A drag turns the camera and nothing else.
 
-**State:** the answers by material, what moves, and the surprises of Wind, Tide, Marsh, Canyon, Snow and Wood are written, and nobody has built or seen them. What is marked *next* below isn't there yet.
+**State:** all of it is written but what is marked *later*, and nobody has built or seen any of it.
 
 ## How it hangs together
 
@@ -43,7 +43,7 @@ The name in the third column is `Matter.rawValue`. `World.lastAsked?.matter` has
 
 ## By country
 
-**Own** means that the country itself answers, and not the material. An answer in **bold** is a surprise: it comes the first time, and then every fourth. *Next* comes in the piece that follows; *later* needs the land's own mesh to move.
+**Own** means that the country itself answers, and not the material. An answer in **bold** is a surprise: it comes the first time, and then every fourth. *Later* needs a thing to move that is part of the land's one mesh.
 
 ### 1 Wind country
 | | What one sees | Material | Answer |
@@ -143,7 +143,7 @@ The name in the third column is `Matter.rawValue`. `World.lastAsked?.matter` has
 | near, far | steam | own, steam | the vent holds its breath, and then lets go of all of it; or it blows at once, and the others after it |
 | near | nest, berries, ash with wings, bubble | reed, leaf, beast | by material; animals get away |
 | far | two ridges | hill | by material |
-| far | **the mountain** it all came from | hill | by material. *Next: one ring of smoke* |
+| far | **the mountain** it all came from | hill | **it clears its throat: smoke, and a few sparks**; else by material |
 | sky | clouds, sun, moon, stars | cloud, disc, star | by material |
 
 ### 8 Rain terraces
@@ -152,27 +152,29 @@ The name in the third column is `Matter.rawValue`. `World.lastAsked?.matter` has
 | near | steps, walls of earth, grass on the rims | land | as before |
 | near | water on the steps | water | rings |
 | near | **leaves as large as roofs** | own | they tip, and pour |
-| near | their stalks, leaves in heaps | leaf | by material |
-| near | rice | land | it bends. *Next: a whole row bows, one after the other* |
+| near | leaves in heaps | leaf | **water runs from leaf to leaf**; else by material |
+| near | the stalks of large leaves | leaf | by material |
+| near | rice | own | the whole row bows, one plant after the other |
 | near | frogs | own | it says one thing and is under water; or the others say it after it |
 | near | nest, grains, leaf hat, fish with feet | reed, leaf, beast | by material; animals get away |
 | far | mist in the valley | cloud | by material |
 | far | hills like teeth | hill | by material |
-| sky | clouds, moon, stars | cloud, star | by material. *Next: the moon by itself* |
+| sky | the moon, at night | own | all frogs say it, one after the other |
+| sky | clouds, stars | cloud, star | by material |
 
 ### 9 Bone desert
 | | What one sees | Material | Answer |
 | --- | --- | --- | --- |
 | near | sand | land | a print |
-| near | flowers after rain | land | as sand. *Next: petals, and it shuts* |
+| near | flowers after rain | land | as sand, for only the shader knows which of them have come up |
 | near | ribs | own | each has its note |
-| near | pieces of its back | bone | by material. *Next: one after the other, like a row of stones* |
+| near | pieces of its back | bone | **five of them, one after the other, down its back**; else by material |
 | near | the last pool | water | rings |
 | near | nest, red fruit, flower for a day, small bone, rib fish | reed, leaf, flower, beast | by material; animals get away |
-| far | **the giant skull** | bone | by material. *Next: something moves in one eye, and isn't there any more* |
+| far | **the giant skull** | bone | **somebody looks out of one of its eyes, and flies away**; else by material |
 | far | dunes | hill | by material |
 | sky | sun and clouds | disc, cloud | by material |
-| sky | more stars than sky, **and the one they draw** | star | stars fall. *Next: it turns its head* |
+| sky | more stars than sky, **and the one they draw** | star, own | stars fall; it bends down to whoever points at it |
 
 ### 10 High meadow
 | | What one sees | Material | Answer |
@@ -180,18 +182,18 @@ The name in the third column is `Matter.rawValue`. `World.lastAsked?.matter` has
 | near | grass | land | as before |
 | near | flowers | flower | by material, and they bend |
 | near | cushions | leaf | by material |
-| near | the crag, stones, our own cliff | stone | by material |
+| near | the crag | stone | **somebody lives in it, and looks out**; else by material |
+| near | stones, our own cliff | stone | by material |
 | near | the pool | water | rings |
 | near | nest, berries, flower that flies, fish in the air | reed, leaf, beast | by material; animals get away |
 | near | the sea of clouds, the edge | own | one cloud comes up |
-| far | **the other islands** | stone | by material. *Next: a stone falls off one, and the cloud under it jumps* |
+| far | **the other islands** | stone | **a stone falls off one, and the cloud under it jumps**; else by material |
 | sky | clouds, sun, moon, stars, birds | cloud, disc, star, own | by material; the birds scatter |
-| sky | the large one in the cloud | | *next: it waves back* |
+| sky | the large one in the cloud | cloud | by material. It does what they do, and nothing else |
 
 **Through these a finger goes, and what is behind them answers:** rain, snow as it falls, breath, dust, seeds in the air, shafts of light, long shadows.
 
 ## What comes next
 
-1. The surprises, two or three countries at a time.
-2. A stone that tips as a whole. It is part of the land's one mesh, so its corners have to know of a finger: two rows in `Frame` and `Look.h`, which aren't the countries' to change.
-3. Life hears of it where it matters to whoever lives there. So far they only look.
+1. A stone that tips as a whole, the bent tree and a bowed fir that straighten up, a starfish that lifts one arm. Each is part of the land's one mesh, so its corners have to know of a finger: two rows in `Frame` and `Look.h`, which aren't the countries' to change.
+2. Life hears of it where it matters to whoever lives there. So far they only look.
