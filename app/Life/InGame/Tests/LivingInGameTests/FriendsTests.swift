@@ -127,29 +127,66 @@ private func lookedAfter(_ seed: Int, until day: Second) throws -> Lived {
     l.ask(.comes(at: day - 60)); l.live(until: day); return l
 }
 
-/// The same with their own minds, as it is on two phones: each second both think of each other, by the rules they have at home, and what came of it is lived as they go on. `-- visit` says what they did.
-@Test func twoWhoThinkForThemselves() throws {
-    var lives = [try lookedAfter(3, until: morning), try lookedAfter(4, until: morning)]
-    let now = lives[0].seen.now, ids = lives.map { $0.seen.beings[0].id }, began = MorrowFriends.Moment(now)
-    let both = try lives.indices.map { try Visitor(#require(lives[$0].introduces(ids[$0]))) }
-    var hosts = both.map { Hosting($0.home(at: began), pet: $0.pet, mind: LivedMind(), clock: began) }, thought = [0, 0]
+/// And sixteen mornings later. By then they are grown, and only who is grown can have young.
+private let grown: Second = begins + 16 * 86400 - 2 * 3600
+
+/// What came of a visit: what the two did, after how many seconds each of their phones showed a nest, how often each thought of the other, and the two homes after it.
+private struct Came {
+    var events: [SharedEvent] = [], nests: [Int?] = [nil, nil], thought = [0, 0], homes: [Home] = [], isTheSame = false
+    /// Each home says so for its own pet, and it takes both.
+    var nest: Int? { nests.contains { $0 == nil } ? nil : nests.compactMap { $0 }.max() }
+    var after: String {
+        func minutes(_ seconds: Int?) -> String { seconds.map { String(format: "%.1f", Double($0) / 60) } ?? "-" }
+        let each = "on each phone: \(minutes(nests[0])), \(minutes(nests[1]))"
+        return nest == nil ? "no nest (\(each))" : "a nest begun after \(minutes(nest)) min (\(each))"
+    }
+    var completed: [SharedEvent] { events.filter { $0.outcome == .completed } }
+    /// A nest is there only after a game on that very visit, and nothing takes longer than two minutes.
+    func fits() -> Bool {
+        let games = completed.filter { ["Action_Romp", "Action_ChaseTogether", "Action_Race"].contains($0.played) }.map { $0.secondsIn + $0.lastedSeconds }
+        return nests.allSatisfy { nest in nest.map { nest in games.contains { $0 <= nest + 1 } } ?? true } && events.allSatisfy { $0.lastedSeconds <= 120 }
+    }
+}
+/// Two with their own minds, as it is on two phones: each second both think of each other, by the rules they have at home, and what came of it is lived as they go on.
+private func visit(_ lives: inout [Lived], after kept: [Home?] = [nil, nil], seconds: Int) throws -> Came {
+    let now = lives[0].seen.now, began = MorrowFriends.Moment(now), ids = lives.map { $0.seen.beings[0].id }; var hosts: [Hosting] = [], came = Came()
+    for i in 0...1 { let one = try Visitor(#require(lives[i].introduces(ids[i]))); hosts.append(Hosting(one.home(kept[i], at: began), pet: one.pet, mind: LivedMind(), clock: began)) }
     func hears(_ asks: [Hosting.Ask], from i: Int) throws {
         for case .say(let all) in asks { for one in all { if let told = try Message(told: Json(reading: one.json.canonical), by: .standard) { try hears(hosts[1 - i].hear(.told(told)), from: 1 - i) } } }
     }
     let first = hosts[0].hear(.met), second = hosts[1].hear(.met); try hears(first, from: 0); try hears(second, from: 1)
-    for passed in 1...2400 {
+    for passed in 1...seconds {
         for i in 0...1 {
             for one in hosts[i].takeTells() { try lives[i].tell(one.told) }
             lives[i].live(until: now + Second(passed))
-            if let guest = hosts[i].guest?.key, let told = lives[i].mind(of: ids[i], with: guest) { hosts[i].mind = try LivedMind(told); thought[i] += 1 }
+            if let guest = hosts[i].guest?.key, let told = lives[i].mind(of: ids[i], with: guest) { hosts[i].mind = try LivedMind(told); came.thought[i] += 1 }
             try hears(hosts[i].pass(to: Double(passed), clock: began + passed), from: i)
+            if came.nests[i] == nil, hosts[i].nest != Hosting.Nest.none { came.nests[i] = passed }
         }
     }
-    let done = hosts[0].home.visits[0].events
-    print("-- visit of forty minutes:", done.map { "\($0.played) by \($0.doneBy.rawValue) \($0.outcome.rawValue) \($0.lastedSeconds) s" }.joined(separator: ", "), "| nests:", hosts.map(\.nest))
-    #expect(thought.allSatisfy { $0 > 2300 } && done == hosts[1].home.visits[0].events)
-    #expect(done.contains { $0.outcome == .completed }, "in forty minutes they did nothing together")
-    #expect(lives.allSatisfy { $0.seen.beings[0].death == nil })
+    let all = hosts.map { $0.home.visits.last?.events ?? [] }; came.events = all[0]; came.isTheSame = all[0] == all[1]
+    for i in 0...1 { _ = hosts[i].hear(.over(.parted)); for one in hosts[i].takeTells() { try lives[i].tell(one.told) }; lives[i].live(until: now + Second(seconds) + 1) }
+    came.homes = hosts.map(\.home); return came
+}
+
+/// Forty minutes of two who are grown. `-- visit` says what they did, and after how many minutes a nest was begun. Then the guest comes again: no nest is there before they have done something together this time, too.
+@Test func twoWhoThinkForThemselves() throws {
+    var lives = [try lookedAfter(3, until: grown), try lookedAfter(4, until: grown)]
+    let came = try visit(&lives, seconds: 2400)
+    print("-- visit of forty minutes:", came.events.map { "\($0.played) by \($0.doneBy.rawValue) \($0.outcome.rawValue) \($0.lastedSeconds) s" }.joined(separator: ", "), "|", came.after)
+    #expect(came.thought.allSatisfy { $0 > 2300 } && came.isTheSame && came.fits())
+    #expect(!came.completed.isEmpty, "in forty minutes they did nothing together"); #expect(came.nest != nil, "in forty minutes nobody began a nest: \(came.nests)")
+    // Nobody wants anything by themselves for twenty seconds after something. Life counts the visit from a second or two after the phones do.
+    let long = came.events.filter { $0.lastedSeconds > 0 }; for (one, next) in zip(long, long.dropFirst()) { #expect(next.secondsIn - one.secondsIn - one.lastedSeconds >= 18, "\(one) \(next)") }
+    let again = try visit(&lives, after: came.homes, seconds: 300)
+    print("-- and once more, five minutes:", again.events.map { "\($0.played) \($0.outcome.rawValue) \($0.lastedSeconds) s" }.joined(separator: ", "), "|", again.after)
+    #expect(again.isTheSame && again.fits() && lives.allSatisfy { $0.seen.beings[0].death == nil })
+}
+
+/// Who isn't grown plays all the same, and nobody begins a nest.
+@Test func theYoungOnlyPlay() throws {
+    var lives = [try lookedAfter(3, until: morning), try lookedAfter(4, until: morning)]; let came = try visit(&lives, seconds: 600)
+    #expect(came.nests.allSatisfy { $0 == nil } && came.fits() && !came.completed.isEmpty, "\(came.nests) \(came.events)")
 }
 
 /// The egg in the nest looks like whoever is in it, before any life has it.
@@ -171,21 +208,14 @@ private func lookedAfter(_ seed: Int, until day: Second) throws -> Lived {
     #expect(try ash.introduces(999) == nil && Lived(now: begins, zone: here, seed: 2).introduces(Lived(now: begins, zone: here, seed: 2).seen.beings[0].id) == nil, "an egg goes on no visit")
 }
 
-/// Ten minutes of eight visits in the morning. In most of them the two do something together. Who sleeps, sleeps.
+/// Ten minutes of eight visits in the morning. In most of them the two do something together, and most of those begin a nest. Who sleeps, sleeps.
 @Test func whatComesOfAVisit() throws {
-    var did = 0, all: [String: Int] = [:]
+    var did = 0, all: [String: Int] = [:], lines: [String] = [], nests = 0
     for pair in 0..<8 {
-        var lives = [try lookedAfter(pair * 2 + 1, until: morning), try lookedAfter(pair * 2 + 2, until: morning)]; let ids = lives.map { $0.seen.beings[0].id }, began = MorrowFriends.Moment(morning)
-        let both = try lives.indices.map { try Visitor(#require(lives[$0].introduces(ids[$0]))) }; var hosts = both.map { Hosting($0.home(at: began), pet: $0.pet, mind: LivedMind(), clock: began) }
-        func hears(_ asks: [Hosting.Ask], from i: Int) throws { for case .say(let all) in asks { for one in all { if let told = try Message(told: Json(reading: one.json.canonical), by: .standard) { try hears(hosts[1 - i].hear(.told(told)), from: 1 - i) } } } }
-        let first = hosts[0].hear(.met), second = hosts[1].hear(.met); try hears(first, from: 0); try hears(second, from: 1)
-        for passed in 1...600 { for i in 0...1 {
-            for one in hosts[i].takeTells() { try lives[i].tell(one.told) }; lives[i].live(until: morning + Second(passed))
-            if let guest = hosts[i].guest?.key, let told = lives[i].mind(of: ids[i], with: guest) { hosts[i].mind = try LivedMind(told) }; try hears(hosts[i].pass(to: Double(passed), clock: began + passed), from: i)
-        } }
-        let done = hosts[0].home.visits[0].events.filter { $0.outcome == .completed }; #expect(hosts[0].home.visits[0].events == hosts[1].home.visits[0].events); if !done.isEmpty { did += 1 }; for e in done { all[e.played, default: 0] += 1 }
+        var lives = [try lookedAfter(pair * 2 + 1, until: grown), try lookedAfter(pair * 2 + 2, until: grown)]; let came = try visit(&lives, seconds: 600)
+        #expect(came.isTheSame && came.fits(), "\(came.after) \(came.events)"); if !came.completed.isEmpty { did += 1 }; if came.nest != nil { nests += 1 }; for e in came.completed { all[e.played, default: 0] += 1 }; lines.append(came.after)
     }
-    print("-- ten minutes: \(did) of 8 did something, \(all)"); #expect(did >= 5)
+    print("-- ten minutes: \(did) of 8 did something, \(all), \(nests) began a nest: \(lines.joined(separator: "; "))"); #expect(did >= 5 && nests * 2 > did)
 }
 
 /// Whoever has come along to another country is visited there, and the egg lies there. And if they stayed, they are visited where they are, wherever whoever plays is.

@@ -263,13 +263,15 @@ struct PassageRule { var open: Double, seconds: Int, onlyWhen: TestList }
 /// A family of founders that is only found in one kind of home.
 struct FounderLine { var def: Def, species: Def, home: Def }
 
-/// What the way of having young with somebody from elsewhere asks of ours: that they have done one of these together, what it thinks of the other one, and what else holds of it.
+/// What the way of having young with somebody from elsewhere asks of ours: that they have done one of these together on this very visit, what it thinks of the other one, and what else holds of it.
 struct PairingRule { var def: Def, play: Set<Def>, liking: TestList, also: TestList }
 
 /// The numbers of every world.
 struct WorldRules {
     let stepSeconds: Int, chanceEvery: Int, absence: Double, inputsKept: Double, occurrencesKept: Double, experiencesKept: Double
     let firstKept: Int, sharedKept: Int, impressionsKept: Int, sightingsKept: Int, acquaintancesKept: Int, bondsKept: Double, partners: Int, retry: Int, settles: Int, travel: Int
+    /// How long anything lasts at most that two do on a visit, and for how long neither wants anything of the other by itself after it.
+    let longestOnVisit: Int, restsOnVisit: Int
     init(_ e: JSON) throws {
         func whole(_ n: String) throws -> Int { guard let x = e[n].int else { throw Unreadable("the rules of every world lack \(n)") }; return x }
         func number(_ n: String) throws -> Double { guard let x = e[n].number else { throw Unreadable("the rules of every world lack \(n)") }; return x }
@@ -278,6 +280,7 @@ struct WorldRules {
         firstKept = try whole("firstExperiencesKept"); sharedKept = try whole("sharedExperiencesKept"); impressionsKept = try whole("impressionsKept")
         sightingsKept = try whole("sightingsKept"); acquaintancesKept = try whole("acquaintancesKept"); bondsKept = try number("bondsKeptDays"); partners = try whole("partnersAtOnce")
         retry = try whole("retryAfterSeconds"); settles = try whole("intentSettlesAfterSeconds"); travel = try whole("travelSeconds")
+        longestOnVisit = try whole("longestOnVisitSeconds"); restsOnVisit = try whole("restsOnVisitSeconds")
     }
 }
 

@@ -1,11 +1,15 @@
 // simulation/acting.py: Resolving ends what is over, takes out what is gone, and lets begin what somebody wants (section 8).
 
 extension Look {
-    /// How long an action takes this doer, at least and at most.
+    /// How long an action takes this doer, at least and at most. With a guest nothing takes long (section 12).
     func lasts(_ e: Action, _ doer: EntityID, _ roles: Roles) -> (least: Int, most: Int) {
-        if e.durationScaled.isEmpty { return (e.shortest, e.longest) }
-        let share = product(e.durationScaled, doer, roles)
-        return (max(1, ceiling(Double(e.shortest) * share)), max(1, ceiling(Double(e.longest) * share)))
+        var (least, most) = (e.shortest, e.longest)
+        if !e.durationScaled.isEmpty {
+            let share = product(e.durationScaled, doer, roles)
+            (least, most) = (max(1, ceiling(Double(least) * share)), max(1, ceiling(Double(most) * share)))
+        }
+        if world.isOutsider(roles.doer) || world.isOutsider(roles.other) { most = min(most, rules.world.longestOnVisit) }
+        return (min(least, most), most)
     }
 
     /// Whether somebody is one of those an action can be done to or with.

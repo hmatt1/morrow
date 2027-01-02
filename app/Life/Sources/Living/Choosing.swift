@@ -27,10 +27,19 @@ final class Mind {
 
     func thinksNow() -> Bool {
         // Whoever is held, fed or romped with has no hands free (section 6).
-        if temper == nil || look.occupied(me.id) != nil { return false }
+        if temper == nil || look.occupied(me.id, atHome: true) != nil { return false }
+        if livesThroughAVisit { return isCalled && (me.doing == nil && me.intent == nil || isAskedNow()) }
         if me.intent != nil { return isAskedNow() }  // whoever is on its way to something else hears a call, too
         let began = somethingBegan()
         return me.doing != nil ? began : began || !waits()
+    }
+
+    /// Whether what it did with a guest is played just now. Only a call gets through to it then (section 12), if nobody at home holds it.
+    var livesThroughAVisit: Bool { world.playing.map { $0.activity.roles.doer == me.id || $0.activity.roles.other == me.id } ?? false }
+    /// Whether the latest sign it noticed was meant for it and is one that some action answers.
+    private var isCalled: Bool {
+        guard let latest, latest.to == me.id else { return false }
+        return rules.ofCreatures.contains { rules.actions[$0].answers == latest.action }
     }
 
     /// After something that Failed it waits before it tries again, and so it does when it was turned away (section 6).
@@ -376,7 +385,10 @@ extension Stepper {
     func deciding(_ look: Look, _ second: Int) {
         for c in handed {
             let mind = Mind(look, second, c, notes)
-            if mind.thinksNow(), let intent = mind.choose() { c.intent = intent }
+            guard mind.thinksNow(), let intent = mind.choose() else { continue }
+            // It would rather do something else than answer, and that has to wait.
+            if mind.livesThroughAVisit && rules.action(intent.action).answers == none { continue }
+            c.intent = intent
         }
     }
 }

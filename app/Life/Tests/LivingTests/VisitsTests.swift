@@ -144,8 +144,49 @@ private func visits(_ home: Household) throws -> JSON { try world(home)["compone
         }
     }
     #expect(onItsWay > 0 && answers > 0, "twenty calls, and it never turned its head")
-    try one.tell(#require(told["greets"])); one.live(until: one.now + 3)
+    // As soon as nobody calls any more.
+    one.live(until: one.now + 90); try one.tell(#require(told["greets"])); one.live(until: one.now + 3)
     #expect(try visits(one)["playing"]["action"].text == "Action_GreetGuest" && it().next == nil)
+}
+
+/// What two did is lived after it was seen, and one who calls meanwhile isn't left standing there: it answers, one sees that, and the other goes on beside it. What still waits to be lived doesn't stop it on its way.
+@Test func aCallGetsThroughAfterAVisit() throws {
+    let (one, told) = try home(), romps = try #require(told["romps"]), pet = try #require(told["meets"]?["ourPet"].int), answers = ["Action_ComeWhenCalled", "Action_TurnItsHead"]
+    func it() throws -> Shown.Being { try #require(one.shown.beings.first { $0.id == pet }) }
+    func did(_ number: Int) -> JSON { with(romps, ["shares": with(romps["shares"], ["eventNumber": .int(number), "doneBy": .text(number % 2 == 0 ? "First" : "Second"), "lastedSeconds": .int(50)])]) }
+    func calls(_ name: String) { one.ask(Wish(id: name, at: one.now + 1, kind: .act, act: "Action_Call", other: pet)) }
+    try one.tell(#require(told["meets"])); one.ask(Wish(id: "comes", at: one.now + 1, kind: .comes)); one.live(until: one.now + 5)
+    var heard = 0
+    for number in 1...8 {
+        try one.tell(did(number)); one.live(until: one.now + 3)
+        #expect(try visits(one)["playing"]["eventNumber"].int == number && it().activity == nil, "what was seen already isn't shown again")
+        calls("call \(number)"); var does = false
+        for _ in 0..<25 where !does { one.live(until: one.now + 1); does = try answers.contains(it().activity?.action ?? "") }
+        if does { heard += 1; #expect(try visits(one)["playing"]["eventNumber"].int == number, "the other goes on beside it") }
+        one.live(until: one.now + 120)
+        #expect(try visits(one)["playing"].isNull && visits(one)["visits"].list[0]["eventsPlayed"].int == number)
+    }
+    #expect(heard > 0, "eight calls, and nobody heard any of them")
+    // It has made up its mind to answer, and just then there is more to live through.
+    var waited = false
+    for round in 0..<12 where !waited {
+        calls("again \(round)")
+        for _ in 0..<20 where !waited { one.live(until: one.now + 1); if let next = try it().next, answers.contains(next.action) { try one.tell(did(9)); one.live(until: one.now + 1); #expect(try visits(one)["playing"].isNull, "it is on its way"); waited = true } }
+        if !waited { one.live(until: one.now + 60) }
+    }
+    #expect(waited, "twelve calls, and it never made up its mind to answer"); one.live(until: one.now + 180)
+    #expect(try visits(one)["visits"].list[0]["eventsPlayed"].int == 9 && visits(one)["playing"].isNull)
+}
+
+/// Nothing that two do on a visit takes long, and after it they look at each other for a while. Only what they want by themselves waits for that.
+@Test func whatTwoDoIsShortAndThenTheyRest() throws {
+    let (one, told) = try home(), meets = try #require(told["meets"]), pet = try #require(meets["ourPet"].int), guest = try #require(meets["introduces"]["key"].text), greets = try #require(told["greets"])
+    try one.tell(meets); one.live(until: one.now + 5); let mind = try #require(one.mind(of: pet, with: guest))
+    for name in ["lasts", "longest"] { #expect(!mind[name].record.isEmpty && mind[name].record.values.allSatisfy { (1...120).contains($0.int ?? 0) }, "\(mind[name])") }
+    // It began 20 seconds in and lasted 10. Until 20 seconds after that it wants nothing.
+    let began = try #require(visits(one)["visits"].list[0]["startSecond"].int) + world(one)["components"]["Origin"]["0"]["createdAt"].int!, until = began + greets["shares"]["secondsIn"].int! + greets["shares"]["lastedSeconds"].int! + 20
+    try one.tell(greets); one.live(until: one.now + 1)
+    while one.now < until - 1 { let now = try #require(one.mind(of: pet, with: guest)); #expect(now["wants"].isNull && !now["joins"].texts.isEmpty, "\(until - one.now) s too soon: \(now["wants"])"); one.live(until: one.now + 1) }
 }
 
 /// Whoever plays has the ball in their hand before they throw it to the two. Nobody else can use it then, and the two can run after it all the same.

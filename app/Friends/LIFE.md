@@ -162,7 +162,7 @@ It was over on the screen already, so a life feels it a little later than one ha
 
 | | Question | What holds |
 | --- | --- | --- |
-| L1 | What becomes of what our pet is doing as an event begins? | It ends as if an action with `occupiesOther` began, and our pet decides nothing while `playing` is there. For the seconds it lasts |
+| L1 | What becomes of what our pet is doing as an event begins? | It ends as if an action with `occupiesOther` began, and our pet decides nothing while `playing` is there but whether it comes when it is called. For the seconds it lasts |
 | L2 | Our pet has died or is in an emergency when it is its turn | Dead: the event counts as played, and comes to an `Occurrence` that is Interrupted. In an emergency: both go on |
 | L3 | Does somebody else who lives here see it? | No. What is emitted to Bystanders or a Place stays away, or a guest would leave traces that the page doesn't speak of |
 | L4 | `bondsKeptDays`: over after exactly so many days, or after more? | After exactly so many, as `learning.py` has it. `Home` and `test_partners.py` do the same by now. Not once one of the two is known to have died: that ended the bond, and nobody writes it (section 9) |

@@ -415,13 +415,12 @@ public final class Household {
         let of = world.caretakers.first { ($0.emergencies + [$0.doing].compactMap { $0 }).contains(where: isWith) }
         let with = of.flatMap { $0.emergencies.first(where: isWith) ?? $0.doing }
         guard let one = with.flatMap({ c.hatched == nil || rules.action($0.action).occupiesOther ? $0 : nil }) ?? look(occupied: c) ?? c.doing else { return nil }
-        // What was played on a visit was seen on the screen already. A life only feels it a little later.
-        if one.serial == world.playing?.activity.serial { return nil }
         let zero = world.createdAt
         return Shown.Activity(id: one.serial, action: rules.book.names[one.action], doer: mine(one.roles.doer), other: one.roles.other == nobody ? nil : mine(one.roles.other), thing: one.roles.thing != nobody ? one.roles.thing : one.roles.tool != nobody ? one.roles.tool : nil,
                               began: one.start + zero, ends: one.end + zero, answers: one.sign == none ? nil : rules.book.names[one.sign])
     }
-    private func look(occupied c: Creature) -> Activity? { Look(world, [], world.now ?? 0).occupied(c.id) }
+    /// Only by somebody at home. What was played on a visit was seen on the screen already, and a life only feels it a little later. But if it comes to a call meanwhile, one sees that.
+    private func look(occupied c: Creature) -> Activity? { Look(world, [], world.now ?? 0).occupied(c.id, atHome: true) }
 
     /// From what level on an expectation is one that somebody could see on it. Only for showing: nothing in a life goes by it.
     private static let plain = 0.35

@@ -10,7 +10,7 @@ final class Learning {
     private let ended: [Occurrence]
     /// What it knows better by now. It is put down when everybody has learned, because until then it is as it was before the step.
     private(set) var met: [Familiars.One] = []
-    /// What it is doing, at home or on a visit, and the guests of visits that go on.
+    /// What it is doing, at home or else on a visit, and the guests of visits that go on.
     private let doing: Activity?, guests: [(who: EntityID, place: EntityID)]
     /// Whether anybody from elsewhere is known here at all. Else nobody has to ask what is of a visit.
     private let elsewhere: Bool
@@ -20,7 +20,8 @@ final class Learning {
         guard let temper = look.rules.species(me.kind).temper else { return nil }
         self.look = look; world = look.world; rules = look.rules; self.me = me; self.start = start; self.end = end; seconds = end - start; self.temper = temper
         here = world.place(of: me.at)
-        let doing = look.world.playing.flatMap { $0.activity.roles.doer == me.id ? $0.activity : nil } ?? me.doing
+        // Whoever comes to a call while it still lives through a visit does that, and the visit is done to it meanwhile.
+        let doing = me.doing ?? look.world.playing.flatMap { $0.activity.roles.doer == me.id ? $0.activity : nil }
         self.doing = doing; elsewhere = look.world.strangers.contains { $0.className == "Outsider" }
         guests = elsewhere ? look.world.visits.filter { $0.ourPet == me.id && $0.ended == nil }.map { ($0.guest, $0.happensIn) } : []
         notices = 1.0 - (doing.map { look.rules.action($0.action).dulls } ?? 0.0)

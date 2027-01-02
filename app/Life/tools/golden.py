@@ -115,7 +115,7 @@ LONGEST = 6 * DAY  # of a story. What comes later is there in the lives that are
 BY_HAND = tuple(f"by-hand-{seed}" for seed in (1, 2, 3))
 # Stories of simulation/data: what two homes of app/Friends agreed on, and two visits.
 AMONG_FRIENDS = ("egg-from-a-friend", "a-friend-comes", "partners-elsewhere")
-SPECIAL = ("everything-asked", "no-room", "tapped", *BY_HAND, *AMONG_FRIENDS)
+SPECIAL = ("everything-asked", "no-room", "tapped", "called-on-a-visit", *BY_HAND, *AMONG_FRIENDS)
 AT_ONCE = 4
 DIARIES = (
     "gentle",
@@ -319,6 +319,27 @@ def tapped() -> dict[str, Any]:
     return {**golden, "moments": moments, "closes": [HOUR + 62, 3 * DAY + 5 * HOUR + 163]}
 
 
+def called_on_a_visit() -> dict[str, Any]:
+    """The friend of `a-friend-comes` is here, and whoever plays calls: in the middle of what the pet still lives through of the visit,
+    and right before there is more of that, so that it has to wait for whoever is coming."""
+    story = json.loads((Path(__file__).resolve().parents[3] / "simulation" / "golden" / "a-friend-comes.json").read_text(encoding="utf-8"))
+    told = {one["inputId"]: one["payload"] for one in story["inputs"]}
+    life, asked = Life.go_on(story["begins"], rules_of(read())), []
+    begins, first, pet, owner = json.loads(life.world.text()), life.now or 0, told["meets"]["ourPet"], life.world.ids("Caretaker")[0]
+    listening(life, asked)
+    call = {"action": "Action_Call", "participants": {"doer": owner, "other": pet}}
+    wanted = [(5, told["meets"]), (6, {"comes": owner, "location": {"inPlace": told["meets"]["happensIn"]}})]
+    for number in range(1, 9):
+        at, side = 300 * number, "First" if number % 2 else "Second"
+        romp = {**told["romps"]["shares"], "eventNumber": number, "doneBy": side, "secondsIn": at - 100, "lastedSeconds": 90}
+        wanted += [(at, {**told["romps"], "shares": romp}), (at + 20, call), (at + 295, call)]
+    for number, (at, payload) in enumerate([*wanted, (2800, {"endsVisit": told["meets"]["visitKey"]})], 1):
+        life.ask(payload, first + at, number, f"asked-{number}")
+    life.advance(first + 3600)
+    moments = [first + 1, *(first + 300 * number + after for number in range(1, 9) for after in (1, 22, 30, 60, 92, 298)), first + 3600]
+    return {"begins": begins, "inputs": asked, "moments": moments, "closes": [first + 323, first + 1499]}
+
+
 def everything_asked() -> dict[str, Any]:
     """A day in which a player asks for every sort of thing there is, also for what comes to nothing."""
     rules = rules_of()
@@ -440,7 +461,8 @@ def first_part(name: str) -> dict[str, Any]:
         return {"about": {"story": name, "seed": TOLD[name]}, **told(a_story(name, TOLD[name]))}
     if name in AMONG_FRIENDS:
         return {"about": {"friends": name}, **told(telling(name), DAY)}
-    return {"about": {"scripted": name}, **{"no-room": no_room, "tapped": tapped, "everything-asked": everything_asked}[name]()}
+    scripted = {"no-room": no_room, "tapped": tapped, "called-on-a-visit": called_on_a_visit, "everything-asked": everything_asked}
+    return {"about": {"scripted": name}, **scripted[name]()}
 
 
 def lived(golden: dict[str, Any], moments: list[int], closing: bool, watching: list[Diary] | None = None) -> Any:

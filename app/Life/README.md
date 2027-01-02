@@ -51,6 +51,7 @@ code is what Python names as well: the systems, the components, and the kinds of
 | after `f306c62` on `game` | Entries 12 to 14: the blanket is fetched, who is who in the diary; an egg is opened by tapping it; a friend's egg has lain somewhere, too. But for the last one, nothing of life itself had to change here, only the diary | **the same:** all 58 lives, recorded anew |
 | `a7e7c46` on `main` | Entries 6, 7, 8 and 11: visits, how they are played, bonds between two homes, somebody taken for dead who comes | written after Python line by line, with `a-friend-comes` and `partners-elsewhere` to hold it to. **The same,** to the last bit, at the first try. Two who are looked after do something together in 7 of 8 visits of ten minutes in the morning (`whatComesOfAVisit`) |
 | after `e29b5c7` on `game` | Entries 15 to 19: a call carries and is answered from anywhere, one goes along, also to another country; what was only watched is kept no longer than it can teach something. Entries 16 and 19 are data | **the same:** all 58 lives, recorded anew, and the eight golden lives that need no visit. The diary's `{spot}` and the marks that go by it came after that, with the life `tapped` to hold them to: **the same,** too, and so are all 71 recorded lives |
+| after `4aefef2` on `main` | Entries 20 to 22: what two do on a visit is short, and then they rest; a nest only after a game on that very visit; a call gets through what a pet still lives through of one | written after Python line by line, with the life `called-on-a-visit` to hold the last to it. **Not lived yet** |
 
 To take a change over: read what changed in `simulation/`, and do the same in the file beside it in the table above. Then
 
@@ -69,16 +70,16 @@ A recorded life is what a world began with (or a save to go on from), every inpu
 text has everybody with all they have, and each number with all its digits, letter for letter as Python writes it. So one print that is equal says
 that everything is.
 
-- **61 lives** are in `Golden/`: an egg that somebody finds and holds, one that nobody comes for, one that is turned away from a full home, and another one after a goodbye; each of the ten countries and
+- **62 lives** are in `Golden/`: an egg that somebody finds and holds, one that nobody comes for, one that is turned away from a full home, and another one after a goodbye; each of the ten countries and
   the cottage, one, two, three and eight pets, illness, hunger until death, storms, two weeks without
   anybody, a whole life of 190 days, 25 of the ontology's stories from their saves on, one with a player who teaches it something, one in which it gets to know when
-  somebody comes and then waits in vain, four with somebody who calls it and asks for what there is only in that country, and one in which a player asks for everything there is to ask for, one that is tapped on two spots for nine days, three in which somebody moves things by hand as it comes, one in which the egg of a friend comes, and two with visits: a friend comes to play, and partners live in two homes.
+  somebody comes and then waits in vain, four with somebody who calls it and asks for what there is only in that country, and one in which a player asks for everything there is to ask for, one that is tapped on two spots for nine days, three in which somebody moves things by hand as it comes, one in which the egg of a friend comes, and three with visits: a friend comes to play, partners live in two homes, and somebody calls while there is something of a visit to live through.
 - Each is lived twice in the tests: in one go, and saved and opened again at up to nine seconds in between.
 - **The diaries** of sixteen of them are compared word for word, also across saves.
 - **The arithmetic** is compared with 2717 numbers of Python's, by their bits.
 
 In a debug build the tests leave out the eight longest lives, unless `ALL_LIVES` is set, and on Windows a release build finds no tests at all. `lived` in
-release lives all 61:
+release lives all 62:
 
     swift run -c release --package-path app/Life lived Sources/Definitions/Resources/rules.json Tests/LivingTests/Golden/*.json
 
@@ -182,10 +183,10 @@ app/Core, `Save.version`: a save of another one isn't read but put aside. What n
       await keeper.tell(all: hosting.takeTells().map(\.told), friends: kept.line())      who came, what they shared and did, and that it is over
 
   Nobody outside knows an id: ours is told by its key, what we share by its kind, and `Household.tell` puts in who and what that is, and where. The pet lives through it a little later than it was seen, one thing after another
-  (section 12, When it is played). Meanwhile it has no `Being.activity`, and none of it is among `Seen.outcomes`: it would be shown twice. Who comes from elsewhere is no `Being`, and `Seen.family` doesn't have them yet.
+  (section 12, When it is played). Meanwhile it has no `Being.activity`, and none of it is among `Seen.outcomes`: it would be shown twice. But it hears a call, and if it answers, that is its `next` and its `activity` as ever. Who comes from elsewhere is no `Being`, and `Seen.family` doesn't have them yet.
 
 - **Its mind during a visit** is `Keeper.mind(of:with:)`, by the key of the guest, as soon as the `Meet` is lived. It goes through the same candidates as at home with the guest among them, drawn by the same needs, memories and
-  luck, and wants something with them only if that comes out on top; what it lets them do goes by the same `declinedWhen`. As long as it is on its way to something, or answers a call, it wants nothing of them. What whoever plays has in their hand counts for what they can ask of the two. `LivedMind` hands that to `Hosting`. Partners at home go along in `introduces` (`bonds`), because `Home` counts them.
+  luck, and wants something with them only if that comes out on top; what it lets them do goes by the same `declinedWhen`. As long as it is on its way to something, answers a call, or has only just done something with them, it wants nothing of them. What whoever plays has in their hand counts for what they can ask of the two. `LivedMind` hands that to `Hosting`. Partners at home go along in `introduces` (`bonds`), because `Home` counts them.
 
 **To see it live, without a phone:**
 

@@ -176,11 +176,16 @@ extension Resolving {
     private func nextToPlay() -> (visit: Int, event: JSON, thing: EntityID)? {
         for at in world.visits.indices.sorted(by: { world.visits[$0].serial < world.visits[$1].serial }) {
             let visit = world.visits[at]
-            guard visit.events.count > visit.played, let event = visit.event(visit.played + 1) else { continue }
+            guard visit.events.count > visit.played, !isAnswering(visit.ourPet), let event = visit.event(visit.played + 1) else { continue }
             guard let number = event["withThing"].int else { return (at, event, nobody) }
             if let thing = visit.things.first(where: { $0.number == number }) { return (at, event, thing.takenFor) }
         }
         return nil
+    }
+    /// Whether it is about to answer somebody, or at it, such as coming to a call. What there is to live through waits for that (section 12, A call gets through).
+    private func isAnswering(_ pet: EntityID) -> Bool {
+        guard let c = world.creature(pet), c.death == nil else { return false }
+        return [c.intent?.action, c.doing?.action].contains { $0.map { $0 != none && rules.action($0).answers != none } ?? false }
     }
     /// Ends what is played on a visit when its time is over, as both agreed that it ended, or right there when our pet has died. `before` is the serial of
     /// something else that is looked at next.
