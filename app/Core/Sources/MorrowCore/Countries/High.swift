@@ -55,6 +55,8 @@ struct High: Scenery {
     }
     mutating func touch(_ thing: Int, _ a: Around) -> Bool { guard thing == World.wall, asked else { return false }; asked = false; left = 15; return true }
 
+    func moving(_ a: Around) -> [Moving] { birds.moving }
+    mutating func marvel(_ q: Asked, _ a: Around) -> Bool { guard q.name == "flock" else { return false }; birds.startle(); return true }
     init(_ r: inout Chance) { birds = Flock(5, high: (1.2, 4.5), away: 15, &r) }
     var mist: Double { still?["cloud"]?[0] ?? smooth(0, 1, up) }
 

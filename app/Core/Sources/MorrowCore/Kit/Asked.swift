@@ -33,7 +33,7 @@ enum Matter: String, Sendable, CaseIterable {
         var d: [String: Kind] = [:]
         func put(_ how: How, _ m: Matter, _ names: String) { for n in names.split(separator: " ") { d[String(n)] = Kind(matter: m, how: how) } }
         // Everywhere.
-        put(.land, .water, "pool_water still_water water"); put(.moves, .beast, "there_paper flock birds"); put(.through, .earth, "mote there_rain there_flake seeds"); put(.own, .ember, "light")
+        put(.land, .water, "pool_water still_water water"); put(.moves, .beast, "there_paper flock birds"); put(.through, .earth, "mote there_rain there_flake seeds"); put(.moves, .star, "light")
         put(.sky, .cloud, "sky clouds"); put(.moves, .beast, "ball prop cloth") // the last three belong to a hand, and `Encounter` knows them
         // 1 Wind country. Its tree and its stones are one surface: see `refined`.
         put(.land, .earth, "windGround grass"); put(.body, .hill, "ridge"); put(.body, .stone, "paper"); put(.body, .leaf, "crown")

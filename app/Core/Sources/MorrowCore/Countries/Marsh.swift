@@ -20,6 +20,8 @@ struct Marsh: Scenery {
         static func turned(_ v: V3) -> Turn { Turn(axis: V3(0, 1, 0), angle: v.y) * Turn(axis: V3(1, 0, 0), angle: v.x) * Turn(axis: V3(0, 0, 1), angle: v.z) }
     }
     private(set) var flowers: [Flower], lights: Lights, motes = Motes(16, fall: 0.01, reach: 6, high: 2.2), rings = Rings()
+    /// One of them that a finger has called, where to and for how long; for how long all of them stay dark; and how often a finger has asked.
+    private var lured: (which: Int, at: V3, left: Double)?, hush = 0.0, touched = 0
     /// How long the lights still gather because somebody called them, and until the next ring where somebody walks or drinks.
     private var gather = 0.0, drip = 0.4, ball: V3?, still = false, out = false, eggs = 0.0
 
@@ -41,9 +43,10 @@ struct Marsh: Scenery {
             let home = stride(from: i, to: lights.list.count, by: n).filter { length(lights.list[$0].p - f.top) < 1 }.count; f.lit += (min(1, Double(home) / 2) * f.open - f.lit) * (1 - exp(-dt * 2))
             let w = a.wind.at(f.top.x, f.top.z), k = Double(i); f.turn = Flower.turned(f.rest + V3(0.03 * sin(a.t * 0.8 + k) + w.z * 0.25, 0, 0.03 * sin(a.t * 0.7 + k * 2) - w.x * 0.25)); flowers[i] = f
         }
+        if let l = lured { lured = l.left < dt ? nil : (l.which, l.at, l.left - dt) }; hush = max(0, hush - dt); let lure = lured, quiet = hush
         let all = flowers, s = a.size, called = gathers, shell = a.cradle?.born.map { $0 > 3 } ?? false, half = Beginning.of("marsh").goes!; eggs = a.cradle?.bright ?? 0
         lights.step(a, goal: { i in
-            let home = all[i % n]
+            let home = all[i % n]; if let l = lure, l.which == i { return .init(at: l.at, r: 0.05) }
             // One of them is always there, whatever happens.
             if i == 0 { return .init(at: V3(a.at.x + 0.1, a.at.y + s * (afraid ? 0.55 : 0.8), a.at.z + 0.15), r: afraid ? 0.16 : s * 0.7) }
             if i == 1, shell { return .init(at: V3(half[0], 0.13, half[1]), r: 0.05) } // one of them has moved into half a shell
@@ -51,7 +54,7 @@ struct Marsh: Scenery {
             if afraid { return .init(at: home.top + V3(0, 0.05, 0), r: 0.06) }
             if i % 3 == 0 || called || a.asleep { return .init(at: V3(a.at.x, a.at.y + s * (a.asleep ? 0.55 : 0.35), a.at.z), r: s * (0.75 + Double(i % 5) * 0.14) + 0.25) }
             return .init(at: home.top + V3(0, 0.12, 0), r: home.size * 1.5 + 0.15)
-        }, on: { i in i == 0 ? smooth(0.3, 0.45, dark) : i == 1 && shell ? 1 : all[i % n].open < 0.3 || a.fear > 0.4 ? 0 : 1 })
+        }, on: { i in if i == lure?.which { return 1 }; if quiet > Double(i % 7) * 0.25 { return 0 }; return i == 0 ? smooth(0.3, 0.45, dark) : i == 1 && shell ? 1 : all[i % n].open < 0.3 || a.fear > 0.4 ? 0 : 1 })
         motes.step(a); rings.step(dt); touch(a)
     }
     /// Where its feet, its nose or the ball touch the water, there are rings.
@@ -69,6 +72,12 @@ struct Marsh: Scenery {
     /// A flower that is touched shuts for a while, and its lights go in. Touched again, it opens.
     func under(_ near: (V3) -> Double, _ on: Spot?) -> Int? { flowers.firstIndex { near($0.top) < 34 } }
     mutating func touch(_ thing: Int, _ a: Around) -> Bool { flowers[thing].shut = flowers[thing].shut > 0 ? 0 : 5; return false }
+    /// A light that is touched comes up to the glass. The next time all of them go out, and come on again one after the other.
+    func moving(_ a: Around) -> [Moving] { lights.list.indices.filter { lights.list[$0].on > 0.3 }.map { Moving(at: lights.list[$0].p, size: 0.12, matter: .star, name: "light", which: $0) } }
+    mutating func marvel(_ q: Asked, _ a: Around) -> Bool {
+        guard q.name == "light" else { return false }; touched += 1; let way = a.eye.at - q.at
+        if touched % 2 == 1 { lured = (q.which, q.at + way * 0.35, 2.4) } else { hush = 2.6 }; return true
+    }
     /// One of them stirs, as if somebody had touched it: a shut one opens a little, an open one shuts a little. The water under it says so, too.
     mutating func invite(_ a: Around, _ s: Sight, turn: Int) -> Sign? {
         let l = flowers.indices.filter { s.sees(flowers[$0].top, edge: 0.04) && length(flowers[$0].top - s.eye) < 16 }.sorted { length(flowers[$0].top - s.eye) / flowers[$0].size < length(flowers[$1].top - s.eye) / flowers[$1].size }; guard !l.isEmpty else { return nil }; let i = l[turn % min(2, l.count)], f = flowers[i]; flowers[i].quick += f.open < 0.4 ? 7 : -6; flowers[i].lit = 1; rings.add(f.top.x, f.top.z + 0.25, 0.7); return Sign(at: f.top, kind: .light)

@@ -31,7 +31,7 @@ struct Tide: Scenery {
     /// A flat rock that stays dry, and one further out.
     static let dry = (x: -2.9, z: -3.1, r: 2.1), off = (x: 3.1, z: -9.0, r: 1.7)
 
-    struct Crab: Sendable { var x, z: Double, home: (x: Double, z: Double), a, up, want, v, t, run, s, claws, far: Double }
+    struct Crab: Sendable { var x, z: Double, home: (x: Double, z: Double), a, up, want, v, t, run, s, claws, far: Double, hides = 0.0 }
     struct Fish: Sendable { var x, z, a, v, s: Double }
     private(set) var level = out, tide = 0.0, film = -0.02, crabs: [Crab] = [], fish: [Fish] = [], rings = Rings()
     private var from = out, to = out, gone = 0.0, time = 1.0, hold = Double.infinity, mirror = -0.05, moon: F4?, birds: Flock, drip = 0.4, shoal = (x: 0.0, z: -9.0, t: 0.0), chance: Chance, crabRows: [F4]?, fishRows: [F4]?
@@ -96,7 +96,7 @@ struct Tide: Scenery {
     private mutating func crawl(_ a: Around) {
         let dt = a.dt, big = a.size
         for i in crabs.indices {
-            var c = crabs[i]; let dx = c.x - a.at.x, dz = c.z - a.at.z, d = (dx * dx + dz * dz).squareRoot(), near = d < 0.55 + big * 0.9 || a.fear > 0.35, dry = a.land.y(c.x, c.z) > level + 0.015 && !lapped(c.x, c.z, a.land)
+            var c = crabs[i]; c.hides = max(0, c.hides - dt); let dx = c.x - a.at.x, dz = c.z - a.at.z, d = (dx * dx + dz * dz).squareRoot(), near = d < 0.55 + big * 0.9 || a.fear > 0.35 || c.hides > 0, dry = a.land.y(c.x, c.z) > level + 0.015 && !lapped(c.x, c.z, a.land)
             c.t -= dt; c.claws += ((d < 1.1 + big * 1.5 && !near ? 1 : 0) - c.claws) * (1 - exp(-dt * 7)); c.want = dry && !near ? 1 : 0
             if !dry || near { c.t = max(c.t, 1.5 + Double(i % 3)) } else if c.t < 0 {
                 c.run = c.run != 0 ? 0 : chance.next() < 0.5 ? -1 : 1; let hx = c.home.x - c.x, hz = c.home.z - c.z
@@ -106,6 +106,25 @@ struct Tide: Scenery {
             c.up += (c.want - c.up) * (1 - exp(-dt * (c.want > 0 ? 1.6 : 9))); c.v += ((c.run != 0 && c.up > 0.8 ? c.run * 0.62 : 0) - c.v) * (1 - exp(-dt * 12))
             let x = c.x + cos(c.a) * c.v * dt, z = c.z - sin(c.a) * c.v * dt; if a.land.y(x, z) > level + 0.02 { c.x = x; c.z = z } else { c.run = 0 }
             c.far += abs(c.v) * dt; crabs[i] = c
+        }
+    }
+    /// For a finger: those that are out of the sand, the fish if there is water enough for them, and the birds.
+    func moving(_ a: Around) -> [Moving] {
+        var l = birds.moving; for (i, c) in crabs.enumerated() where c.up > 0.5 { l.append(Moving(at: V3(c.x, a.land.y(c.x, c.z) + c.s, c.z), size: c.s * 3.5, matter: .beast, name: "crab", which: i)) }
+        if level > -0.1 { for (i, f) in fish.enumerated() where level > a.land.y(f.x, f.z) + 0.04 { l.append(Moving(at: V3(f.x, level, f.z), size: f.s * 2, matter: .water, name: "fish", which: i)) } }; return l
+    }
+    /// How often a crab has been touched: it goes under the sand, and the next time it only gets out of the way.
+    private var touched = 0
+    mutating func marvel(_ q: Asked, _ a: Around) -> Bool {
+        switch q.name {
+        case "flock": birds.startle(); return true
+        case "crab":
+            guard crabs.indices.contains(q.which) else { return false }; touched += 1
+            if touched % 2 == 1 { crabs[q.which].hides = 2.6 } else { let way = chance.next() < 0.5 ? -1.0 : 1; crabs[q.which].v = 3.4 * way; crabs[q.which].run = way; crabs[q.which].t = 0.9 }
+            for i in crabs.indices where i != q.which { crabs[i].claws = 1 }; return false // all the others put their claws up, and sand flies
+        case "fish": // all at once, and away from there
+            for i in fish.indices { let x = fish[i].x - q.at.x, z = fish[i].z - q.at.z; if hypot(x, z) < 1.8 { fish[i].a = atan2(x, z); fish[i].v = 2.6 } }; rings.add(q.at.x, q.at.z, 1.1); return false
+        default: return false
         }
     }
     /// When the sea is in, so are they: shadows that turn all at once, and part round whoever stands there.

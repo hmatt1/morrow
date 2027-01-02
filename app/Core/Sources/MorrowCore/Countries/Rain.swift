@@ -73,7 +73,7 @@ struct Rain: Scenery {
         var reach: Double { size * 0.72 }
         var turn: Turn { Turn(axis: V3(0, 1, 0), angle: yaw) * Turn(axis: V3(1, 0, 0), angle: 0.1 + nod * 0.42) * Turn(axis: V3(0, 0, 1), angle: tilt) }
     }
-    struct Frog: Sendable { var x, z: Double, home: (x: Double, z: Double), a: Double, from: (x: Double, z: Double), to: (x: Double, z: Double), t = 1.0, wait, s: Double, puff = 0.0, f: Double, down = 0.0, dived = false }
+    struct Frog: Sendable { var x, z: Double, home: (x: Double, z: Double), a: Double, from: (x: Double, z: Double), to: (x: Double, z: Double), t = 1.0, wait, s: Double, puff = 0.0, f: Double, down = 0.0, dived = false, told = 0.0, calls = 0.0 }
     private struct Drop: Sendable { var p = V3(0, -99, 0), v = V3.zero, on = false, s = 0.02 }
 
     private(set) var leaves: [Leaf], frogs: [Frog] = [], rings = Rings(), hard = 0.0, plane = 0.0
@@ -157,7 +157,8 @@ struct Rain: Scenery {
         let dt = a.dt, p = a.at, big = a.size
         func to(_ f: inout Frog, _ x: Double, _ z: Double) { f.from = (f.x, f.z); f.to = (x, z); f.a = atan2(x - f.x, z - f.z); f.t = 0 }
         for i in frogs.indices {
-            var f = frogs[i]; let n = Double(i), dx = f.x - p.x, dz = f.z - p.z, d = (dx * dx + dz * dz).squareRoot(); f.wait -= dt; f.down += ((fear > 0.35 + n * 0.06 ? 1 : 0) - f.down) * (1 - exp(-dt * 7)); if fear > 0.4 + n * 0.06, !f.dived { f.dived = true; rings.add(f.x, f.z, 0.9) } else if fear < 0.2 { f.dived = false }
+            var f = frogs[i]; let n = Double(i), dx = f.x - p.x, dz = f.z - p.z, d = (dx * dx + dz * dz).squareRoot(); f.wait -= dt; let was = f.told; f.told = max(0, f.told - dt); f.calls = max(0, f.calls - dt); if was > 1.9, f.told <= 1.9, f.t >= 1 { to(&f, f.x + sin(f.a) * 0.9, f.z + cos(f.a) * 0.9); f.wait = 4 }
+            let under = fear > 0.35 + n * 0.06 || f.told > 0 && f.told < 1.45; f.down += ((under ? 1 : 0) - f.down) * (1 - exp(-dt * 7)); if fear > 0.4 + n * 0.06, !f.dived { f.dived = true; rings.add(f.x, f.z, 0.9) } else if fear < 0.2 { f.dived = false }
             if f.t >= 1, i == 0, low > 0.5, fear < 0.2 { // one keeps it company
                 let s = a.us + 0.95, r = 0.42 + big * 0.62, tx = p.x + sin(s) * r, tz = p.z + cos(s) * r, q = ((tx - f.x) * (tx - f.x) + (tz - f.z) * (tz - f.z)).squareRoot()
                 if q > 0.25, f.wait < 20 { let k = min(1, 0.7 / q); to(&f, f.x + (tx - f.x) * k, f.z + (tz - f.z) * k) } else { let w = atan2(p.x - f.x, p.z - f.z) - f.a; f.a += atan2(sin(w), cos(w)) * min(1, dt * 3); f.wait = 3 }
@@ -168,8 +169,16 @@ struct Rain: Scenery {
                 f.wait = chance.next(4, 12); let hx = f.home.x - f.x, hz = f.home.z - f.z, hd = (hx * hx + hz * hz).squareRoot(), ax = f.home.x - p.x, az = f.home.z - p.z
                 if hd > 0.2, (ax * ax + az * az).squareRoot() > 0.7 + big { let s = min(1, 0.8 / hd); to(&f, f.x + hx * s, f.z + hz * s); f.wait = s < 1 ? 0.7 : 6 } else if chance.next() < 0.5 { f.a += chance.next(-0.9, 0.9) }
             }
-            let sing = hard > 0.5 ? max(0, sin(a.t * 5 + f.f)) * (sin(a.t * 0.7 + f.f * 2) > -0.2 ? 1 : 0) : 0; f.puff += (sing - f.puff) * (1 - exp(-dt * 12)); frogs[i] = f
+            let asked = f.told > 1.9 || f.calls > 0 && f.calls < 0.5, rains = hard > 0.5 ? max(0, sin(a.t * 5 + f.f)) * (sin(a.t * 0.7 + f.f * 2) > -0.2 ? 1 : 0) : 0, sing = asked ? 1.0 : rains; f.puff += (sing - f.puff) * (1 - exp(-dt * 12)); frogs[i] = f
         }
+    }
+    /// For a finger: those that aren't under water.
+    func moving(_ a: Around) -> [Moving] { frogs.indices.filter { frogs[$0].down < 0.5 }.map { i in let f = frogs[i], y = max(a.land.y(f.x, f.z), Steps.water(f.x, f.z) - 0.02) + sin(.pi * f.t) * 0.34; return Moving(at: V3(f.x, y + 0.06, f.z), size: 0.16, matter: .beast, name: "frog", which: i) } }
+    /// How often one has been touched. It says one thing, and is gone under the water. The next time it stays, and the others say it after it, the nearest first.
+    private var touched = 0
+    mutating func marvel(_ q: Asked, _ a: Around) -> Bool {
+        guard q.name == "frog", frogs.indices.contains(q.which) else { return false }; touched += 1; if touched % 2 == 1 { frogs[q.which].told = 2.3; return true }
+        func off(_ i: Int) -> Double { hypot(frogs[i].x - q.at.x, frogs[i].z - q.at.z) }; let l = frogs.indices.sorted { off($0) < off($1) }; for (k, i) in l.enumerated() { frogs[i].calls = 0.5 + 0.24 * Double(k) }; return true
     }
     private var steps = 0.4
     private mutating func touch(_ a: Around) {

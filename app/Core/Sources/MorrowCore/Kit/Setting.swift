@@ -140,7 +140,7 @@ protocol Scenery: Sendable {
     /// Whether its sky answers a finger there, at that hour, and then: a finger is there in it, or is gone.
     func answers(sky way: V3, hour: Double) -> Bool
     mutating func sky(_ way: V3?, _ a: Around)
-    /// What of its own moves and can be touched, where it is now (Kit/Asked.swift).
+    /// What of its own moves and can be touched, where it is now, and which one (Kit/Asked.swift). `marvel` is told when one is.
     func moving(_ a: Around) -> [Moving]
     /// Something has been tapped. True: the country does something of its own about it, and it doesn't answer by what it is made of.
     mutating func marvel(_ q: Asked, _ a: Around) -> Bool

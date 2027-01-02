@@ -71,6 +71,9 @@ public struct World: Sendable {
     @Boxed private(set) var lastAsked: Asked? = nil
     @Boxed private(set) var answers = Answers()
     @Boxed private var stands: Stands
+    /// Whether the last thing that was tapped answered in a way of its own, and not by its material. And for how long Wind country's birds are still startled.
+    private(set) var marvelled = false
+    private var scattered = 0.0
     /// When this country last did by itself what it does under a finger, and where somebody would look then.
     private var signs = Signs(), sign: (at: V3, ago: Double)?
     /// Whether somebody knows what it does under a finger. Once they do there are no more signs.
@@ -150,9 +153,12 @@ public struct World: Sendable {
         func far(_ q: V3, _ size: Double) -> Double? { let f = -dot(q - o, e.back); guard f > 0.4, f < until + size else { return nil }; return near(q, p) < max(24, size * 0.5 / (f * e.half * 2) * 1000) ? f : nil }
         var best = there.touched(far); func take(_ q: Asked?) { if let q, q.far < best?.far ?? .infinity { best = q } }
         for m in setting?.scenery.moving(a) ?? [] { if let f = far(m.at, m.size) { take(Asked(matter: m.matter, name: m.name, at: m.at, far: f, size: m.size, which: m.which)) } }
-        take(standing(p, until, edge: wall == nil)); if let s = setting { take(stands.plant(o, d, until: until, s.growths, land)) }
-        // Water that lies before it, as in a bowl of stone, and lights at night that one sees over far mountains: those answer, as they always did.
-        let lies = meets(p), lights = setting?.scenery.answers(sky: d, hour: hour) == true, first = best?.far ?? .infinity; if let lies, lies.wet, length(lies.at - o) < first { return nil }; if lights, first > 40 { return nil }
+        if setting == nil, let air { // three rows each, and the first says where
+            let l = air.drawnBirds(hour); for i in stride(from: 0, to: l.count - 2, by: 3) where l[i].w > 0 { let at = V3(Double(l[i].x), Double(l[i].y), Double(l[i].z)); if let f = far(at, 0.6) { take(Asked(matter: .beast, name: "birds", at: at, far: f, size: 0.6, which: i / 3)) } }
+        }
+        let alive = best?.far; take(standing(p, until, edge: wall == nil)); if let s = setting { take(stands.plant(o, d, until: until, s.growths, land)) }
+        // Water that lies before it, as in a bowl of stone, but not before who swims right under it, and lights at night that one sees over far mountains: those answer, as they always did.
+        let lies = meets(p), lights = setting?.scenery.answers(sky: d, hour: hour) == true, first = best?.far ?? .infinity, swims = alive != nil && alive == best?.far ? 0.5 : 0; if let lies, lies.wet, length(lies.at - o) < first - swims { return nil }; if lights, first > 40 { return nil }
         if best != nil || wall != nil { return best }
         // Land that is too far off for a finger to lie on it, or nothing at all.
         if let g { return lies == nil ? Asked(matter: .hill, name: "land", at: g, far: length(g - o), size: 9) : nil }
@@ -172,7 +178,7 @@ public struct World: Sendable {
     private mutating func ask(_ a: Around) {
         guard let b = began, knocked == nil, let q = asked(at: b, a) else { return }; lastAsked = q; let wide = clamp(0.1 * follow.eye.half * q.far, 0.15, 60), eye = follow.eye.at
         if let r = q.root { rests = Finger.On(at: r, wet: false, wide: min(wide, 0.85)); finger.notice(q.at) } else { began = nil; knocked = Self.stood; finger.strike(q.at, q.matter.sounds, wide: wide, force: 0.7) }
-        if let id = q.id { there.leap(at: id) }; if setting?.scenery.marvel(q, a) == true { return }
+        if let id = q.id { there.leap(at: id) }; if q.name == "birds" { scattered = 1.6 }; marvelled = q.name == "birds" || setting?.scenery.marvel(q, a) == true; if marvelled { return }
         answers.answer(q, wide: wide, eye: eye, country: place.country.id, ground: q.far < 40 && setting?.void?(q.at.x, q.at.z) != true)
         guard Self.sways.contains(q.name), q.matter != .stone else { return }; let way = normalize(V3(q.at.x - eye.x, 0, q.at.z - eye.z)); wind.gust(x: q.at.x - way.x * 2, z: q.at.z - way.z * 2, dx: way.x, dz: way.z, power: 0.45)
     }
@@ -240,7 +246,8 @@ public struct World: Sendable {
         if let w = setting?.scenery.washes(place.land) { tracks.fade(dt, w) }
         tracks.step(dt); wind.push = c.push
         for i in rings.indices { rings[i].z += dt }
-        let land = place.land; air?.step(dt, land, wind, round: c.focus, size: c.tall, back: c.back, mood: c.mood, hour: hour)
+        let land = place.land; var mood = c.mood; if scattered > 0 { scattered -= dt; mood.fear = 1 } // startled by a finger they do what they do when somebody is afraid: up and away, and they come back
+        air?.step(dt, land, wind, round: c.focus, size: c.tall, back: c.back, mood: mood, hour: hour)
         // Only while somebody can see it: nobody knows how a cloth hangs that nobody looks at.
         if c.hangs, let l = place.line { let q = follow.seen((l.0 + l.1) / 2), w = wind.at(l.0.x, l.0.z); if q.far > 0, q.x > -0.3, q.x < 1.3 { cloth?.step(dt, wind: (w.x * 9, w.z * 9 + 0.6 * sin(t * 1.7))) } }
         follow.look(c.lens, drift: calm ? 0 : 0.14, tilt: setting?.tilt ?? 0, dt, instant: first)
