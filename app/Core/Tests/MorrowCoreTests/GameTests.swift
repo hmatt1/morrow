@@ -145,7 +145,8 @@ private func acts(_ r: [Request]) -> [Act] { r.compactMap { $0.kind == .act ? $0
     }
     @Test func aGoodThrowIsWorthMore() {
         func well(_ x: Double, _ y: Double) -> Double { var s = scene(); _ = s.act(.take(2), now: now); return s.act(.throwIt(x, y), now: now)[0].howWell ?? -1 }
-        let all = stride(from: -3.0, through: 0, by: 0.25).map { well(0.4, $0) }; #expect(all.allSatisfy { $0 >= 0 && $0 <= 1 } && all.max()! > all.min()! + 0.3); #expect(well(0, 2.5) < all.max()! - 0.2, "\(all) \(well(0, 2.5))")
+        let all = stride(from: -3.0, through: 0, by: 0.25).map { well(0.4, $0) }; #expect(all.allSatisfy { $0 >= 0 && $0 <= 1 } && all.max()! > 0.9, "\(all)") // wherever they stand just then, one can throw it to them
+        for (x, y) in [(0, 2.5), (-2.5, 0.2)] { #expect(well(x, y) < all.max()! - 0.2, "\(x) \(y): \(well(x, y))") } // and not toward ourselves, or to where nobody is
     }
     /// Half an hour with somebody: it goes where it is called, never leaves the ground or the picture, there is always sky, and its words are there.
     @Test func livesForAWhile() {

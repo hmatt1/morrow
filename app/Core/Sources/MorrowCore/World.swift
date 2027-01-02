@@ -68,6 +68,8 @@ public struct World: Sendable {
     /// When this country last did by itself what it does under a finger, and where somebody would look then.
     private var signs = Signs(), sign: (at: V3, ago: Double)?
     /// Whether somebody knows what it does under a finger. Once they do there are no more signs.
+    /// Something there asks whether anybody has seen that just now.
+    var beckons: Bool { sign != nil }
     var found: Bool { get { signs.found } set { if newValue { signs.find() } } }
     @Boxed private var under: (mark: SIMD3<Int>, country: Country?) = (.zero, nil)
     private var tracks: Tracks, planting: Planting, first = true, chance = Chance(7)

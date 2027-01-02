@@ -1,10 +1,13 @@
 // A finger and a thing: how it hangs from there, what the view does meanwhile, and how it flies. Who notices, and what life is asked for, is in Encounter.swift.
 import Foundation
+import enum MorrowBeasts.Touched
 
 /// What a finger does just now, and what it has just done. In a box of its own (`Boxed`), because whoever is asked anything carries all of an encounter along.
 struct Thumb: Sendable {
-    /// Where it is in the picture, 0 to 1 from the left and the top, as long as one is down. Where on them the hand is that they feel. Somebody has just been tapped.
-    var finger: SIMD2<Double>?, palm: V3?, tapped = false
+    /// Where it is in the picture, 0 to 1 from the left and the top, as long as one is down. Where on them the hand is that they feel. It came down on them, and not beside.
+    var finger: SIMD2<Double>?, palm: V3?, onThem = false
+    /// Where they were tapped last, and when. They have stopped under a hand, and will go on.
+    var spot: Touched?, tappedAt = -9.0, stopped = false
     /// What it has, and what it has just let go of, when, and whether that was a throw.
     var held: Held?, loose: (id: EntityID, at: Double, thrown: Bool)?
     /// What is still falling, and will lie there then.

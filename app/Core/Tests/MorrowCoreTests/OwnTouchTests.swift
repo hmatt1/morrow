@@ -54,7 +54,7 @@ import Testing
     @Test func aCloud() throws {
         var e = Self.scene("high", "PlaceKind_MeadowEdge"); func h() -> High { e.world.theScenery as! High }; let p = try #require(Self.find(e) { $0 == .own(World.wall) }, "no clouds in reach"); e.finger(at: p); Self.live(&e, 0.15); #expect(h().lifted > 0.3 && e.hears.own.struck == Turf.Kind.cloud.rawValue, "\(h().lifted)")
         e.finger(at: nil); #expect(e.act(.own(World.wall), now: Self.now).isEmpty); Self.live(&e, 1); #expect(h().lifted > 1 && h().up == 0); Self.live(&e, 7); #expect(h().lifted == 0)
-        for _ in 0..<2 { e.finger(at: p); Self.live(&e, 0.1); e.finger(at: nil); let r = e.act(.own(World.wall), now: Self.now); Self.live(&e, 0.5); if h().left > 0 { #expect(r.count == 1) } else { #expect(r.isEmpty) } }; #expect(h().left > 0); Self.live(&e, 2); #expect(h().up > 0.3)
+        for _ in 0..<2 { e.finger(at: try #require(Self.find(e) { $0 == .own(World.wall) })); Self.live(&e, 0.1); e.finger(at: nil); let r = e.act(.own(World.wall), now: Self.now); Self.live(&e, 0.5); if h().left > 0 { #expect(r.count == 1) } else { #expect(r.isEmpty) } }; #expect(h().left > 0); Self.live(&e, 2); #expect(h().up > 0.3)
     }
     /// Each rib has its own note, and a finger drawn across them plays one after the other, while the camera holds still.
     @Test func theRibs() throws {

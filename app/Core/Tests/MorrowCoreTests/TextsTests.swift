@@ -55,6 +55,6 @@ import MorrowStandIn
     /// At its name it hops, and that is over soon. A picture for the pages isn't taken in the middle of it.
     @Test func itHopsAtItsName() {
         func high(_ named: Bool) -> (most: Double, late: Double) { var s = scene("known") { $0.beings[0].activity = nil }; for _ in 0..<300 { s.step(1 / 60) }; if named { s.isNamed() }; var l: [Double] = []; for _ in 0..<420 { s.step(1 / 60); let f = s.figure!; l.append(f.back.y - f.at.y) }; func far(_ a: ArraySlice<Double>) -> Double { a.max()! - a.min()! }; return (far(l[0..<150]), far(l[300..<420])) }
-        let hops = high(true), not = high(false); #expect(hops.most > not.most + 0.03 && hops.late < not.late + 0.03, "\(hops) \(not)")
+        let hops = high(true), not = high(false); #expect(hops.most > not.most + 0.1 && hops.most > max(hops.late, not.late) + 0.1, "\(hops) \(not)") // later it may shift its weight or sit down, as whoever lives does, but that is no such hop any more
     }
 }

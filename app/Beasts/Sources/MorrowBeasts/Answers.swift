@@ -48,6 +48,20 @@ extension Beast {
         case .ear: return part { $0.region == .crown && $0.hardness <= 0.6 }; case .tail: return part { $0.tail }; case .hard: return part { $0.hardness > 0.6 && !$0.tail && !$0.limb }; case .foot: return rig.legs.max { $0.i < $1.i }.map { $0.w + UP * (0.05 * P.S) }
         }
     }
+    /// Where on its skin a finger is that points there from somebody's eye: on whatever of it is foremost, an ear before a back. misses: how far it goes past all of it,
+    /// and then the place is where that is nearest, and by: where the finger is there, beside it. finger: how broad that is there. What is thin is found also right beside it, and a back isn't.
+    public func skin(from eye: V3, along ray: V3, finger: Double = 0) -> (at: V3, by: V3, misses: Double) {
+        let P = rig.P; var on: (far: Double, at: V3)?, by = (misses: 1e9, at: rig.mid, q: rig.mid)
+        func ball(_ c: V3, _ r: Double, _ thin: Bool) {
+            let t = dot(c - eye, ray), q = eye + ray * t, d = length(q - c), R = r + (thin ? finger : 0); if t <= 0 { return }
+            if d < R { let far = t - (R * R - d * d).squareRoot(); if on == nil || far < on!.far { let e = eye + ray * far - c; on = (far, c + e * (r / max(1e-9, length(e)))) } } else if d - r < by.misses { by = (d - r, c + (q - c) * (r / d), q) }
+        }
+        func tube(_ a: V3, _ b: V3, _ r: Double, _ thin: Bool) { let n = min(12, max(2, Int((length(b - a) / max(1e-6, r * 0.7)).rounded(.up)))); for k in 0...n { ball(lerp(a, b, Double(k) / Double(n)), r, thin) } }
+        for s in 0..<P.NT { tube(rig.spine[s], rig.spine[s + 1], P.r[s], false) }; ball(rig.head, P.headR * 1.02, false); ball(lerp(rig.head, front, 0.75), length(front - rig.head) * 0.25 + 0.06 * P.headR, true)
+        for h in rig.hanging where h.q.drawn && h.pts.count > 1 && !P.eyes.contains(where: { $0.part == h.n }) { for k in 1..<h.pts.count { tube(h.pts[k - 1], h.pts[k], max(0.004 * P.S, h.q.broad((Double(k) - 0.5) / Double(h.pts.count - 1)) * 0.8), true) } }
+        for g in rig.legs { let a = rig.hip(g); tube(lerp(a, g.w, 0.4), g.w, (P.legs.first?.rad ?? 0.05 * P.S) * 1.2, true) }
+        return on.map { ($0.at, $0.at, 0) } ?? (by.at, by.q, by.misses)
+    }
     /// What of it is there.
     public func place(at p: V3) -> Touched { spot(at: p).0 }
 

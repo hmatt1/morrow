@@ -26,6 +26,8 @@ public struct Now: Sendable {
     public var performance: Performance?
     /// Where you look from, and what it has become. With both, it is somebody also while nothing happens (PlaysBeing.swift); and of two who do something together the larger one doesn't hide the other from you.
     public var you: V3?, temper: Temper?
+    /// It looks and waits as ever, but takes no steps of its own: something needs it where it is.
+    public var stays = false
     /// Whether it has a blanket on by the rules of its life. True: it keeps that on whatever it does. False: it puts it off. Nil: nobody says, and it goes by how it feels and what it does.
     public var wrapped: Bool?
     /// Where on it a hand lies or strokes it, as a place in the world. Nil: none does. For a tap there is `Beast.tapped(at:)`.

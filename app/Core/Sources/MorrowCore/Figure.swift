@@ -81,14 +81,16 @@ struct Showing {
     /// What they look at, or nil, and the wind where they stand.
     var see: V3?, wind = SIMD2<Double>.zero
     /// A hand is on them. They have just been spoken to. Nobody has seen them come out of their egg yet; if they are coming out, for so many seconds.
-    /// tapped: only for a moment, and nobody stays.
-    var touched = false, tapped = false, listening = false, shut = false, breaking: Double?
+    /// palm: where on them that hand is, also before anybody knows whether it stays.
+    var touched = false, palm: V3?, listening = false, shut = false, breaking: Double?
     /// It has just got its name, for so many seconds now.
     var glad: Double?
     /// How high the water stands where half its shell goes, if that goes anywhere (Beginning.swift).
     var water: Double?
     /// Whom they do it with, and with which thing (`Stuff.id`).
     var other: Performance.Other?, thing: Int?
+    /// From where one looks at them: who somebody is shows in how they stand before whoever plays, and in how they take a hand.
+    var you: V3?, stays = false
     /// The place that belongs to it, such as the water, and where a hand is that is on them or holds something out.
     var spot: V3?, hand: V3?
     /// It is asked, and won't.
@@ -163,7 +165,7 @@ public struct Figure: Sendable {
         // Flowers come up for whoever has lived a whole life. For whoever died too early there is no comfort that isn't true.
         if let d = b.death { out = false; lost = d.illness != nil; if !lost, flowers == nil, !alive.isEmpty { flowers = Flowers(bloom()) }; measure(); return }
         var f = Components(); f.states = b.states; f.signs = Set(b.signs); f.traits = b.traits
-        if s.touched, !touched { if !out { eggs[0].tapped(from: nil, eye: s.see ?? at + V3(0, 1, 4)) }; if out { alive[0].touch() } }; if s.tapped, out { alive[0].touch() }; touched = s.touched
+        if s.touched, !touched { if !out { eggs[0].tapped(from: nil, eye: s.see ?? at + V3(0, 1, 4)) } }; touched = s.touched
         out = b.hatched != nil && !alive.isEmpty && (!s.shut || (s.breaking ?? 0) >= Chapter.falls)
         if s.breaking != nil, opens.isEmpty, let e = s.see { opens = [Hatching(eggs[0], toward: e, goes: goes)] }
         if !opens.isEmpty {
@@ -179,7 +181,7 @@ public struct Figure: Sendable {
         if let y = opens.first?.young, s.shut { n = Now(y.doing, age: y.age, feel: [.curious: 1, .delight: y.joy], see: s.see, wind: s.wind) } else {
             // What it does is only to be seen where it does it. Until then it walks, and whoever does nothing stands there and looks, if there is something to look at.
             let doing = b.activity.flatMap { a in s.since.map { MorrowBeasts.Activity(a.action, from: s.now - $0, to: max(Double(a.ends), s.now), itself: a.doer == b.id) } }, acts = s.acts && doing != nil && Self.acts(b.activity!.action)
-            n = acts ? Now(f, acting: doing, at: s.now, other: s.other, thing: s.thing, spot: s.spot, hand: s.hand, declined: s.declined, see: s.see, wind: s.wind) : Now(f, doing, at: s.now, see: s.see, nose: nose(s, things), wind: s.wind); if doing == nil, s.since != nil, s.listening || s.touched { n.doing = .watch }; if s.listening { n.feel[.curious] = 1 }
+            n = acts ? Now(f, acting: doing, at: s.now, other: s.other, thing: s.thing, spot: s.spot, hand: s.hand, declined: s.declined, see: s.see, wind: s.wind, you: s.you) : Now(f, doing, at: s.now, see: s.see, nose: nose(s, things), wind: s.wind, you: s.you); n.palm = s.palm; n.stays = s.stays; if doing == nil, s.since != nil, s.listening { n.doing = .watch }; if s.listening { n.feel[.curious] = 1 }
             if let g = s.glad, !acts, !going { n.doing = .play; n.age = g; n.feel[.delight] = 1 }
         }
         if let c = s.cue { n.feel = n.feel.most(c.feel); if let d = c.doing { n.doing = going ? nil : d; n.age = c.age }; if let p = c.nose { n.nose = p } }; alive[0].outlook = s.cue?.outlook
@@ -196,14 +198,14 @@ public struct Figure: Sendable {
     var wears: Int? { out ? beast?.wears : nil }
     /// What of it cloth lies on and a ball runs into.
     var balls: [SIMD4<Double>] { out ? beast?.balls ?? [] : [] }
-    /// Where on it a finger is that points there from the eye. If it misses them, where they are nearest to that.
-    func skin(_ eye: V3, _ ray: V3) -> V3 {
-        var on: (far: Double, at: V3)?, by: (off: Double, at: V3)?
-        for b in balls {
-            let c = V3(b.x, b.y, b.z), t = dot(c - eye, ray), q = eye + ray * t, d = length(q - c); if d < b.w { let far = t - (b.w * b.w - d * d).squareRoot(); if on == nil || far < on!.far { on = (far, eye + ray * far) } } else if by == nil || d - b.w < by!.off { by = (d - b.w, c + (q - c) * (b.w / d)) }
-        }
-        return on?.at ?? by?.at ?? at
-    }
+    /// Where on it a finger is that points there from the eye, and how far that goes past it. finger: how broad that is there.
+    func skin(_ eye: V3, _ ray: V3, finger: Double = 0) -> (at: V3, by: V3, misses: Double) { out ? beast?.skin(from: eye, along: ray, finger: finger) ?? (at, at, 9) : (at, at, 9) }
+    /// A finger has tapped it there, and its body answers by itself. Where that was: nose, ear, tail.
+    mutating func tapped(at p: V3) -> Touched? { guard out, !alive.isEmpty else { return nil }; if turning { stop() }; return alive[0].tapped(at: p) }
+    /// What of it is at a place.
+    func part(at p: V3) -> Touched? { out ? beast?.place(at: p) : nil }
+    /// Where its ear is, or its tail, if it has one.
+    func somewhere(_ w: Touched) -> V3? { out ? beast?.somewhere(w) : nil }
     /// From how far off it leaps at something, beside how far its nose reaches.
     var leaps: Double { max(0, (beast?.leapsFrom ?? 1.5) - reach) }
     /// How high its head is as it stands. A hand that gives something comes a little lower.
