@@ -115,6 +115,9 @@ struct There: Scenery {
     /// The places that are in this country. Life tells of all ten at once.
     private let places: Set<String>
     private(set) var met = false
+    /// The stones from place to place (Walk.swift), and when what grows there is pressed down again under them.
+    var treads = Treads()
+    private var again = 0.0, treading = false
     private var known: Set<String> = [], t = 0.0, rings = [SIMD4<Double>](repeating: [0, 0, 9, 0], count: 8), nextRing = 0, nose = V3.zero
 
     /// Whether one sees from where one looks there what lies at a place, or rock is before it.
@@ -139,7 +142,7 @@ struct There: Scenery {
     }
     mutating func hear(_ signal: String, _ level: Double) { weather.hear(signal, level) }
     /// As if nobody had told anything.
-    mutating func clear() { all = []; weather = Weather(dwelling); met = false; known = []; for i in rings.indices { rings[i].w = 0 } }
+    mutating func clear() { all = []; treads = Treads(); weather = Weather(dwelling); met = false; known = []; for i in rings.indices { rings[i].w = 0 } }
 
     private func there(_ thing: EntityID) -> Visit? { all.first { $0.id == thing && $0.mood != .left && $0.mood != .goes } }
     /// Where it is, if it is there: to eat it, to look at it, or to leap at it.
@@ -149,7 +152,8 @@ struct There: Scenery {
     /// Whether nobody would stand there.
     func deep(_ x: Double, _ z: Double) -> Bool { dwelling.water(x, z).map { $0 - land.y(x, z) > 0.18 } ?? false }
     /// What lies on the ground or stands on it, for the plants there to make way: x, z, how wide.
-    var presses: [V3] { !dwelling.grows ? [] : all.filter { [.lies, .built, .basks, .hops].contains(dwelling.guests[$0.kind].living) && $0.mood != .goes && $0.shows > 0.3 }.map { V3($0.at.x, $0.at.z, dwelling.guests[$0.kind].size * max($0.fits, 0.4) * 1.5 + 0.06) } }
+    var presses: [V3] { treading && dwelling.grows ? treads.under + lain : lain }
+    private var lain: [V3] { !dwelling.grows ? [] : all.filter { [.lies, .built, .basks, .hops].contains(dwelling.guests[$0.kind].living) && $0.mood != .goes && $0.shows > 0.3 }.map { V3($0.at.x, $0.at.z, dwelling.guests[$0.kind].size * max($0.fits, 0.4) * 1.5 + 0.06) } }
     /// The nearest that is under a finger. far: how far something so large is from the eye, or nil if the finger isn't on it.
     func touched(_ far: (V3, Double) -> Double?) -> Asked? {
         var best: Asked?
@@ -209,7 +213,7 @@ struct There: Scenery {
     mutating func stand(_ here: [String: [[Double]]]) {}
     mutating func happen(at p: V3, way: Double?, _ a: Around) {}
     mutating func step(_ a: Around) {
-        t += a.dt; for i in rings.indices { rings[i].z += a.dt }; weather.step(a, land, dwelling); heads.step(a); nose = a.at + V3(sin(a.heading), 0, cos(a.heading)) * a.nose
+        t += a.dt; treading = t > again; if treading { again = t + 3 }; for i in rings.indices { rings[i].z += a.dt }; weather.step(a, land, dwelling); heads.step(a); nose = a.at + V3(sin(a.heading), 0, cos(a.heading)) * a.nose
         for i in all.indices {
             var v = all[i]; let g = dwelling.guests[v.kind], near = length(V3(nose.x - v.at.x, 0, nose.z - v.at.z)); v.age += a.dt; v.since += a.dt; if v.fits == 0 { v.fits = g.living == .built ? clamp(a.size * 1.3, 0.5, 1.25) : 1 }
             // Somebody who comes running is the same to it as somebody who leaps.
@@ -340,7 +344,7 @@ struct There: Scenery {
         if let b = dwelling.climate.carries { put(Self.sets - 2, b.tones, []) }; let soil = dwelling.soil; put(Self.sets - 3, soil.tones + [("cloud", "water2")], soil.glows ? [0, 1] : [])
         d.told = weather.told(a, c) + tones; d.lists = dwelling.guests.indices.map { k in all.filter { $0.kind == k && $0.shows > 0.001 }.flatMap { rows($0, Double(k)) } }
         d.lists.append(rings.filter { $0.z < 1.6 && $0.w > 0 }.flatMap { r in let y = dwelling.water(r.x, r.y) ?? land.y(r.x, r.y); return [row(V3(r.x, y + 0.012, r.y), 0.08 + r.z * 0.34 * r.w), F4(0, 0, 0, 1), .zero, F4(Float(Self.sets - 1), 1, 0, 0)] })
-        d.lists += weather.lists(a); weather.change(&f, a); if !dwelling.heads.isEmpty { d.lists.append(heads.rows(dwelling.guests.count, a.eye.at)) }
+        d.lists += weather.lists(a); d.lists.append(treads.rows); weather.change(&f, a); if !dwelling.heads.isEmpty { d.lists.append(heads.rows(dwelling.guests.count, a.eye.at)) }
     }
     /// Four rows each: where and how large; its turn; its joints; which tones are its own.
     private func rows(_ v: Visit, _ k: Double) -> [F4] {
@@ -356,7 +360,7 @@ extension Place {
         let d = Dwelling.of(country.id); var s = Setting(There(d, self)), lists = 0
         func each(_ m: Mesh, _ w: Way, shadow: Item.Shadow = .none, mirrored: Bool = false) { s.pieces.append(Piece(w, .each(mesh: s.meshes.count, list: lists, rows: 4), shadow: shadow, mirrored: mirrored)); s.meshes.append(m); lists += 1 }
         for g in d.guests { each(g.mesh, There.way, shadow: g.living == .swims ? .none : .living, mirrored: g.living != .swims) }
-        each(.hoop, There.way); Weather.pieces(d, each); if !d.heads.isEmpty { each(.clock, There.way) }; Answers.pieces(each); Finger.pieces(each); return s
+        each(.hoop, There.way); Weather.pieces(d, each); each(.tread, There.way); if !d.heads.isEmpty { each(.clock, There.way) }; Answers.pieces(each); Finger.pieces(each); return s
     }
 }
 extension Mesh {

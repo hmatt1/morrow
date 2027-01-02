@@ -28,6 +28,8 @@ public struct Cast: Sendable {
     struct Prop: Sendable { var kind: String, at: V3, turn = Turn(), size: Double }
     /// The middle of whom we look at, how wide they are for the grass before them, and how far the small shadow map reaches.
     var focus = V3.zero, speed = 0.0, heading = 0.0, wide = 0.48, reach = 1.1
+    /// What the eye looks at, if that isn't them: one is somewhere by oneself (Walk.swift).
+    var gaze: V3?
     /// Where their head is and how large, if they have one that can be seen.
     var head: SIMD4<Double>?
     var lens = Lens(), props: [Prop] = []
@@ -86,6 +88,8 @@ public struct World: Sendable {
     var found: Bool { get { signs.found } set { if newValue { signs.find() } } }
     @Boxed private var under: (mark: SIMD3<Int>, country: Country?) = (.zero, nil)
     private var tracks: Tracks, planting: Planting, first = true, chance = Chance(7)
+    /// The eye is on its way somewhere else (Walk.swift).
+    @Boxed private var trip: Trip? = nil
     @Boxed private var moment: Moment? = nil
     @Boxed private var cast = Cast()
     @Boxed private var colors: (hour: Double, is: Hour)? = nil
@@ -112,7 +116,7 @@ public struct World: Sendable {
     }
 
     /// A finger turns the camera, in points. Two bring it nearer.
-    public mutating func drag(_ dx: Double, _ dy: Double) { follow.drag(dx, dy) }
+    public mutating func drag(_ dx: Double, _ dy: Double) { follow.drag(dx, dy); if trip != nil { trip!.drag(dx, dy) } }
     public mutating func nearer(_ k: Double) { follow.nearer(k) }
     /// The camera doesn't drift by itself, for whoever gets dizzy.
     public var calm = false
@@ -123,7 +127,29 @@ public struct World: Sendable {
     /// The shadow map has been used for another picture, and has to be drawn again.
     public mutating func shadeIsGone() { shadeAt = nil; farAt = nil }
     /// The camera goes there at once, and doesn't follow.
-    mutating func again() { first = true }
+    mutating func again() { first = true; trip = nil }
+    /// The same, but the eye goes there over the ground, and is there when it has got there.
+    mutating func setsOut(_ way: [V3], lasts: Double? = nil) { guard !first || trip != nil else { return }; trip = Trip(follow.eye, along: way, lasts: lasts); first = true }
+    var walks: Bool { trip != nil }
+    /// The stones there are, for tests.
+    var stones: Treads { there.treads }
+    /// The eye goes on for a moment, and what grows there is pressed down by whoever walks.
+    private mutating func goes(_ dt: Double) {
+        guard var w = trip else { return }; let s = setting?.scenery, l = place.land, flat = place.water
+        let e = w.step(dt, to: follow.eye, calm: calm) { x, z in max(l.y(x, z), s?.water(x, z) ?? flat ?? -.infinity) }
+        follow.put(e); trip = w.isOver ? nil : w; if e.at.y - l.y(e.at.x, e.at.z) < 1 { tracks.press(e.at.x, e.at.z, 0.17, 0.7) }
+    }
+    /// Somebody stirs there who can't come, and one hears it: what grows there rustles, and bends this way.
+    mutating func rustles(_ p: V3) { let e = follow.eye.at, d = V3(e.x - p.x, 0, e.z - p.z), way = length(d) > 0.01 ? normalize(d) : V3(0, 0, 1); finger.strike(p, finger.soil.kind, wide: 0.3, force: 0.5); wind.gust(x: p.x, z: p.z, dx: way.x, dz: way.z, power: 0.8) }
+    /// How one sees where one can go: stones from place to place. Where the ground is soft there is a path as well; Wind country and the high meadow have always had theirs.
+    mutating func showPaths() {
+        let l = paths, land = place.land, s = setting?.scenery, flat = place.water, void = place.setting?.void
+        // In shallow water they stand out of it, and one could step from one to the next.
+        there.treads = Treads(l, place.country.id) { x, z in
+            if void?(x, z) == true { return nil }; let y = land.y(x, z), w = s?.water(x, z) ?? flat ?? -.infinity; return y > w ? y : y > w - 0.45 ? w : nil
+        }
+        if place.country.id == "marsh" { for p in l { tracks.wear(p.map { ($0.x, $0.z) }, 0.26) } }
+    }
     /// Something has touched the water there. Nothing happens where there is none.
     mutating func ring(_ x: Double, _ z: Double, _ strength: Double) {
         guard let w = place.water, place.land.y(x, z) < w else { return }; rings[nextRing % 10] = [x, z, 0, strength]; nextRing += 1
@@ -265,7 +291,7 @@ public struct World: Sendable {
         // Only while somebody can see it: nobody knows how a cloth hangs that nobody looks at.
         if c.hangs, let l = place.line { let q = follow.seen((l.0 + l.1) / 2), w = wind.at(l.0.x, l.0.z); if q.far > 0, q.x > -0.3, q.x < 1.3 { cloth?.step(dt, wind: (w.x * 9, w.z * 9 + 0.6 * sin(t * 1.7))) } }
         follow.look(c.lens, drift: calm ? 0 : 0.14, tilt: setting?.tilt ?? 0, dt, instant: first)
-        follow.step(dt, .init(at: c.focus, speed: c.speed, heading: c.heading), place.land, near: c.lens.near, side: c.lens.side, still: c.lens.still, instant: first); first = false; follow.move(c.lens.aside)
+        follow.step(dt, .init(at: c.gaze ?? c.focus, speed: c.gaze == nil ? c.speed : 0, heading: c.heading), place.land, near: c.lens.near, side: c.lens.side, still: c.lens.still, instant: first); first = false; follow.move(c.lens.aside); goes(dt)
         let a = around(dt); setting?.scenery.step(a); there.step(a); touching(a); if pointed != nil { lifts -= dt; if lifts <= 0 { pointed = nil; rests = nil } }
         for g in there.weather.gusts { wind.gust(x: g.x, z: g.z, dx: g.dx, dz: g.dz, power: g.power) }; for p in there.presses { tracks.press(p.x, p.y, p.z, 1) }
         for t in setting?.scenery.tread() ?? [] { switch t { case .wear(let way, let r): tracks.wear(way, r); case .press(let x, let z, let r, let how): tracks.press(x, z, r, how); case .forget: tracks.forget() } }
@@ -354,7 +380,7 @@ public struct World: Sendable {
         if moment == nil { let r = rings.map { F4($0) }; f.ring = (r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7], r[8], r[9]) }
     }
     private mutating func shadows(_ p: inout Picture) {
-        let who = cast.focus, sun = place.country.sun(hour), half = moment?.shade.half ?? 9.6, look = moment.map { V3($0.shade.at) } ?? V3(who.x, place.land.y(who.x, who.z), who.z), own = moment?.own.half ?? cast.reach, whose = moment.map { V3($0.own.at) } ?? who
+        let who = cast.focus, gaze = walks ? follow.eye.at : cast.gaze ?? who, sun = place.country.sun(hour), half = moment?.shade.half ?? 9.6, look = moment.map { V3($0.shade.at) } ?? V3(gaze.x, place.land.y(gaze.x, gaze.z), gaze.z), own = moment?.own.half ?? cast.reach, whose = moment.map { V3($0.own.at) } ?? who
         if shadeAt == nil || length(look - shadeAt!) > half * 0.22 || length(sun - shadeSun) > 0.006 { shadeAt = look; shadeSun = sun; shade = Columns(Self.cast(look, sun, half, Self.shadeSize)); p.shade = true }
         if let r = place.setting?.far { // a second one, wide and coarse, for what lies further off than that
             if farAt == nil || length(look - farAt!) > r * 0.25 || length(sun - farSun) > 0.01 { farAt = look; farSun = sun; far = Columns(Self.cast(look, sun, r, Self.farSize, deep: r * 4)); p.shade = true }

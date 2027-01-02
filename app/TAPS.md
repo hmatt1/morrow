@@ -43,6 +43,8 @@ The name in the third column is `Matter.rawValue`. `World.lastAsked?.matter` has
 
 **Life is told** whether something sounded, fell or fled (`World.came`, `Encounter.tells`; `Action_TouchSounds`, `Action_TouchFalls`, `Action_TouchFlees`): by what the answer does, and if it does several, by the last of the three. Once for many taps, and again only after ten seconds without one. Not for the sky, nor for what is farther off than 14 m, nor while a hand is busy with somebody. Ground and water aren't told of: whoever is there is called to them, as before. A stone or a tree near by is told of, and nobody is called there.
 
+**In the distance** a tap leads on (`World.meant`): what belongs to another place of the country, or stands before it or behind it, answers as always, and then one walks there (`Walk.swift`). Flat stones lead from place to place in every country. Ground round one's feet still calls, except right at another place. The sky, whoever moves, and what has an answer of the country's own lead nowhere.
+
 ## By country
 
 **Own** means that the country itself answers, and not the material. An answer in **bold** is a surprise: it comes the first time, and then every fourth. *Later* needs a thing to move that is part of the land's one mesh.

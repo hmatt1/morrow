@@ -29,20 +29,20 @@ import Testing
             else { near += 1; #expect(told.count == 1 && told[0].other == nil && told[0].spot != nil || r.contains { $0.act == word }, "\(id) \(p) \(q.name): \(r.map { $0.act?.rawValue ?? "" })"); #expect(!r.contains { $0.act == Act.call }, "\(id) \(p) \(q.name)") }
         }
         #expect(far > 0, "\(id): \(near) near, \(far) far"); print("TOLD", id, near, far)
-        if let p = Self.all(e, { $0 == nil }).first(where: { if case .ground = e.under($0.x, $0.y, finger: 26.0 / 852) { true } else { false } }) { var w = e; let r = w.taps(p, all: true); #expect(r.count == 1 && r.first?.act == Act.call && w.world.came == nil, "\(id): \(r.map { $0.act?.rawValue ?? "" })") }
+        if let p = Self.all(e, { $0 == nil }).first(where: { if case .ground = e.under($0.x, $0.y, finger: 26.0 / 852) { e.leads($0.x, $0.y) == nil } else { false } }) { var w = e; let r = w.taps(p, all: true); #expect(r.count == 1 && r.first?.act == Act.call && w.world.came == nil, "\(id): \(r.map { $0.act?.rawValue ?? "" })") }
     }
     /// Of many taps life hears once, and again only after ten seconds in which nobody has touched anything. The picture answers each of them.
     @Test func onceForMany() throws {
-        var e = Self.scene("wood"); let p = try #require(Self.all(e) { q in q.map { $0.root == nil && $0.id == nil && $0.name != "sky" && $0.far < 11 } == true }.first, "nothing near by"); func told(_ r: [Request]) -> Int { r.filter { $0.act.map(Answers.Came.all.contains) == true }.count }
+        var e = Self.scene("wood"); let p = try #require(Self.all(e) { q in q.map { $0.root == nil && $0.id == nil && $0.name != "sky" && $0.far < 11 } == true }.first { e.leads($0.x, $0.y) == nil }, "nothing near by"); func told(_ r: [Request]) -> Int { r.filter { $0.act.map(Answers.Came.all.contains) == true }.count }
         #expect(told(e.taps(p, all: true)) == 1); for _ in 0..<5 { Self.live(&e, 3); let was = e.world.sounds.taps; #expect(told(e.taps(p, all: true)) == 0 && e.world.sounds.taps > was) }; Self.live(&e, 10.5); #expect(told(e.taps(p, all: true)) == 1)
     }
     /// Not while a hand has to do with them: that would let go of them.
     @Test func notWithAHandOnThem() throws {
-        var e = Self.scene("wood"); let p = try #require(Self.all(e) { q in q.map { $0.root == nil && $0.id == nil && $0.name != "sky" && $0.far < 11 } == true }.first); _ = e.act(.touch, now: Self.now); let r = e.taps(p, all: true); #expect(r.isEmpty && e.world.came != nil, "\(r.map { $0.act?.rawValue ?? "" })")
+        var e = Self.scene("wood"); let p = try #require(Self.all(e) { q in q.map { $0.root == nil && $0.id == nil && $0.name != "sky" && $0.far < 11 } == true }.first { e.leads($0.x, $0.y) == nil }); _ = e.act(.touch, now: Self.now); let r = e.taps(p, all: true); #expect(r.isEmpty && e.world.came != nil, "\(r.map { $0.act?.rawValue ?? "" })")
     }
     /// A word of the country's own goes before that: who knocks at the canyon's wall has called.
     @Test func aWordGoesFirst() throws {
         var e = Self.scene("canyon"); var p: (x: Double, y: Double)?; for j in 0..<90 where p == nil { for i in 0..<45 where p == nil { let x = 0.05 + Double(i) * 0.02, y = 0.95 - Double(j) * 0.01; if e.under(x, y) == .own(World.wall), e.world.asked(at: (x, y)) == nil { p = (x, y) } } }
-        let at = try #require(p), word = e.world.place.country.word.act, r = e.taps(at, all: true); #expect(r.count == 1 && r.first?.act == word)
+        let at = try #require(p), word = e.world.place.country.word.act, r = e.taps(at, all: true).filter { $0.kind == .act }; #expect(r.count == 1 && r.first?.act == word)
     }
 }
