@@ -115,7 +115,14 @@ private func hasPlates(_ b: Beast) -> Bool { b.shell > 0 || b.rig.P.pool[b.rig.P
         var v = wrapped("umber"); v.b.unwrap(toward: v.b.middle + V3(5, 0, 0)); v.live("", 1.2, look: false) { _ in Now() }; #expect(v.b.wears == nil && v.s[0].at.x > v.b.middle.x)
     }
     /// A ray through a finger finds it, and one beside it doesn't.
-    @Test func aRayFindsIt() { var w = Wrapped(Grown(Body.samples.first { $0.id == "umber" }!, detail: 0.5)); w.live("", 5, look: false, act("Action_WrapUp", itself: false, thing: 1, 1)); let c = w.s[0].at, eye = c + V3(0, 4, 3), d = length(c - eye); #expect(abs((w.s[0].hit(from: eye, along: (c - eye) / d) ?? 0) - d) < 0.1); #expect(w.s[0].hit(from: eye, along: V3(0, 1, 0)) == nil) }
+    @Test func aRayFindsIt() {
+        var w = Wrapped(Grown(Body.samples.first { $0.id == "umber" }!, detail: 0.5)); w.live("", 5, look: false, act("Action_WrapUp", itself: false, thing: 1, 1)); let c = w.s[0].cloth!.p, n = Cloth.n, off = V3(0, 4, 3), way = -off / length(off)
+        // In the middle of a triangle, on an edge, and through the corners themselves, where four or more meet. Something of it may lie before that, and never behind.
+        for k in [n * n / 2, n + 1, n * 3 + 7] { for at in [(c[k] + c[k + n] + c[k + 1]) / 3, (c[k] + c[k + 1]) / 2, c[k]] { let d = w.s[0].hit(from: at + off, along: way); #expect(d != nil && d! < length(off) + 1e-6, "\(k): \(String(describing: d))") } }
+        #expect(w.s[0].hit(from: w.s[0].at + off, along: V3(0, 1, 0)) == nil && w.s[0].hit(from: w.s[0].at + off + V3(9, 0, 0), along: way) == nil)
+    }
+    /// Its life says that it gets out of it. Then it does, also if that says at the same moment that it still has it on; and looks at what lies there.
+    @Test func itGetsOutOfIt() { var w = Wrapped(Grown(Body.samples.first { $0.id == "pip" }!, detail: 0.5)); let S = w.b.rig.P.S; w.wrap(); w.live("", 1, look: false) { _ in Now() }; #expect(w.b.wears == 1); w.live("", 1.5, look: false) { t in var n = act("Action_PutOff", thing: 1, S)(t); n.wrapped = true; return n }; #expect(w.b.wears == nil && !w.s[0].held) }
     /// The same for those who come of these after many generations, and where the ground goes up and down.
     @Test(arguments: 0..<(many > 96 ? 12 : 2)) func lateOnesAndHills(_ i: Int) {
         let hilly = Ground { x, z in 0.09 * sin(x * 1.7) + 0.06 * cos(z * 2.3 + 1) }, g = Grown(strangers(valley: 77 + i / 6)[i % 6], detail: 0.5); var w = Wrapped(g, hilly); for (n, f) in inABlanket { f(&w); #expect(w.b.wears == 1, "\(i) has lost it: \(n)") }; let S = w.b.rig.P.S; w.live("shakes it off", 4, act("Action_Hop", S)); #expect(w.b.wears == nil)

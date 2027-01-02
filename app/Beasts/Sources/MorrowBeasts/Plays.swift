@@ -24,6 +24,9 @@ extension Beast {
         case "Action_Cuddle": if c.p.declined { turnAway(&c) } else { cuddle(&c) }
         case "Action_HoldClose": holdClose(&c)
         case "Action_WrapUp": wrapUp(&c, &st)
+        case "Action_PutOff": outOfIt(&c, st)
+        case "Action_LookUp", "Action_LayDown": lookUp(&c, st)
+        case "Action_TakeAway": robbed(&c, st)
         case "Action_Feed": if c.p.declined { refuse(&c, &st) } else { feed(&c, &st) }
         case "Action_SpoonFeed": spoon(&c)
         case "Action_GiveMedicine": medicine(&c)

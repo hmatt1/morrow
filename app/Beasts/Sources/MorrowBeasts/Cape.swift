@@ -66,7 +66,7 @@ struct Cape: Sendable {
         var rowOf = [Int: Double](), flat = Set<Int>(); var l: [Under] = [], c = 0; let bones = P.N; l.reserveCapacity(2400)
         for (i, v) in g.solid.corners.enumerated() {
             var b = 0; for k in 1..<4 where v.weights[k] > v.weights[b] { b = k }; let bone = Int(v.bones[b]), kind = bone < bones ? -1 : bone == bones ? 999 : what[bone] ?? 999; if kind == 999 || v.head > 0.6 { continue }
-            c += 1; if kind == -1 ? c % 2 == 0 : kind < -1 && c % 3 != 0 { continue }; let p = V3(Double(v.x), Double(v.y), Double(v.z)); guard let (k, o) = row(p), k > -5, k < Double(n) + 4, kind < 0 || k > -1.2 && k < Double(n) + 0.2 else { continue }; if kind >= 0, length(o) > 3.4 * R { continue }; rowOf[i] = k; l.append(Under(i: i, j: i, row: k, leg: kind != -1 || k < -1.2 || k > Double(n) + 0.2, part: kind >= 0)); if kind >= 0 { flat.insert(i) }
+            c += 1; if kind == -1 ? c % 2 == 0 : kind < -1 && c % 3 != 0 { continue }; let p = V3(Double(v.x), Double(v.y), Double(v.z)); guard let (k, o) = row(p), k > -5, k < Double(n) + 4, kind < 0 || k > -1.2 && k < Double(n) + 0.8 else { continue }; if kind >= 0, length(o) > 3.4 * R { continue }; rowOf[i] = k; l.append(Under(i: i, j: i, row: k, leg: kind != -1 || k < -1.2 || k > Double(n) + 0.2, part: kind >= 0)); if kind >= 0 { flat.insert(i) }
         }
         let ix = g.solid.indices; for t in stride(from: 0, to: ix.count, by: 3) where flat.contains(Int(ix[t])) { for (a, b) in [(Int(ix[t]), Int(ix[t + 1])), (Int(ix[t + 1]), Int(ix[t + 2])), (Int(ix[t + 2]), Int(ix[t]))] where a < b { if let u = rowOf[a], let v = rowOf[b] { l.append(Under(i: a, j: b, row: (u + v) / 2, leg: true, part: true)) } } }
         under = l; var f: [Under] = []
@@ -75,7 +75,9 @@ struct Cape: Sendable {
     }
 
     /// What stands so high off its back that a blanket over it would be a tent: wings, sails, spears. These go through it, as through a slit. Parts, by their number.
-    static func through(_ g: Grown) -> Set<Int> { let P = g.plan; return Set(heights(g).filter { (i, h) in h > 2.4 && (P.pool[i].way == .stretch || P.pool[i].way == .spread) }.keys) }
+    static func through(_ g: Grown) -> Set<Int> { let P = g.plan; var l = Set(heights(g).filter { (i, h) in h > 2.4 && (P.pool[i].way == .stretch || P.pool[i].way == .spread || P.pool[i].hardness > 0.6) }.keys)
+        // And with them whatever grows on them.
+        for i in P.parts { var h = P.pool[i].host; while let k = h { if l.contains(k) { l.insert(i) }; h = P.pool[k].host } }; return l }
     /// How far what it has on its back reaches from its middle, in its trunk's radii.
     private static func heights(_ g: Grown) -> [Int: Double] {
         let P = g.plan; var of = [Int: Int](), l = [Int: Double](); for i in P.parts { let q = P.pool[i]; if q.region == .back, q.drawn, !q.limb, !q.tail { for b in q.bones { of[b] = i } } }; if of.isEmpty { return [:] }

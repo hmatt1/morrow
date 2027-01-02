@@ -48,6 +48,30 @@ extension Beast {
         }
     }
 
+    /// It has got out of its blanket (`shakeOff` does that first). A last shake from its rump, a long stretch, and a look at what lies there.
+    mutating func outOfIt(_ c: inout Cue, _ st: [Stuff]) {
+        rig.stop(); let m = c.m, u = c.pulse(0.05, 0.2, 0.45, 0.7), long = c.pulse(0.7, 1.3, 1.7, 2.3) * (1 - 0.6 * m.tired), look = smooth(2.1, 2.5, c.s), it = thing(c, st).map { st[$0].at }; c.brave = 0.5; c.smile = 0.4; c.see = look > 0.2 ? it : nil
+        let bows = rig.P.one || rig.P.long ? 0 : 0.5 * long, head = mix(0.25 + 0.3 * long, -0.1, look); c.set([.sway: 1.1 * u, .flatten: 0.4 * u, .pitch: bows, .reach: 0.5 * long, .arch: -0.3 * long, .headUp: head, .crouch: 0.1]); c.set([.tall: rig.P.one ? 0.5 * long : 0, .raise: 0.35 * (1 - u), .spread: 0.3 * long, .wag: 0.3 * look, .tilt: 0.2 * look * performing.side]); c.shut = 0.7 * max(u, long); c.open = 0.35 * long
+    }
+
+    /// A hand has just done something: laid something down, thrown it, taken it. Eyes first, then ears and head, then all of it. A look at whoever that was, and back again; and that may be all.
+    mutating func lookUp(_ c: inout Cue, _ st: [Stuff]) {
+        rig.stop(); let S = c.S, m = c.m, at = thing(c, st).map { st[$0].at } ?? c.p.spot ?? c.p.hand ?? c.p.other?.head ?? front + ahead * (2 * S) + UP * (0.3 * S), who = c.p.other?.head, asks = who != nil && c.s > 1.7 && c.s < 2.7
+        // How much of it joins in: of somebody tired only eyes and head.
+        let ears = smooth(0.08, 0.25, c.s), up = smooth(0.15, 0.5, c.s), rises = smooth(0.4, 0.9, c.s) * (1 - 0.85 * m.tired), shy = m.wary, far = gap(at, rig.pos), glad = m.eager * (1 - shy); c.brave = 0.5; c.see = asks ? who : at; if c.s > 0.5, m.tired < 0.6, !asks { face(at) }
+        let high = (0.2 + 0.45 * up) * (1 - 0.5 * m.tired) * (1 - 0.4 * shy), asked = 0.35 * performing.side * smooth(1, 1.3, c.s) * (1 - shy), wags = 0.6 * glad * smooth(0.9, 1.2, c.s)
+        c.set([.look: 1, .headUp: high, .tall: 0.5 * rises * (1 - shy), .crouch: 0.45 * shy * rises, .tilt: asked, .wag: wags]); c.set([.raise: ears * (1 - 0.6 * shy), .flatten: 0.5 * shy * ears, .droop: 0, .curl: 0, .lie: 0, .nod: 0])
+        let to = way(rig.pos, at); let leans = 0.16 * rises * (glad - 0.8 * shy) * smooth(4 * S + 3, 0.5 * S, far); c.lean = to * (S * leans); c.shut = 0.35 * m.tired; c.smile = 0.35 * glad
+    }
+
+    /// Something is taken from it. It holds on for a moment, and looks after it with what it still has in its mouth; then it stretches after it, and hopes. Who is wary shrinks back instead.
+    mutating func robbed(_ c: inout Cue, _ st: [Stuff]) {
+        rig.stop(); let S = c.S, m = c.m, at = thing(c, st).map { st[$0].at } ?? c.p.hand ?? c.p.other?.head ?? front + ahead * S, to = way(rig.pos, at), held = c.pulse(0, 0.06, 0.3, 0.45), after = smooth(0.4, 0.8, c.s), shy = m.wary, chews = c.pulse(0.6, 0.7, 1.6, 1.8); c.brave = 0.5; c.see = c.s > 2.2 && c.s < 3 ? c.p.other?.head ?? at : at; if c.s > 0.6, m.tired < 0.7 { face(at) }
+        let far = 0.16 * after * (1 - 1.6 * shy) * (1 - 0.6 * m.tired); c.thrust += to * (S * (0.1 * held + far)); c.jab.y = 0.2 * sin(c.s * 30) * held; c.worry = 0.8 * after; c.smile = -0.5 * after; c.open = max(0.12 * held, 0.16 * chews * c.beat(3))
+        let open = after * (1 - shy), low = after * shy, hopes = 0.25 * m.eager * smooth(2, 2.5, c.s), asks = 0.3 * performing.side * smooth(1.6, 2, c.s)
+        c.set([.look: 1, .headUp: 0.15 + 0.4 * open, .tall: 0.45 * open * (1 - m.tired), .crouch: 0.2 * held + 0.5 * low]); c.set([.raise: 0.7 * held + 0.5 * open, .flatten: 0.6 * low, .droop: 0.35 * after, .wag: hopes, .tilt: asks])
+    }
+
     /// From the hand. It smells it, takes a bite so carefully that nobody is hurt, and chews. Who is wary stretches as far as it gets with its feet where they are, and is back with it at once.
     mutating func feed(_ c: inout Cue, _ st: inout [Stuff]) {
         let S = c.S, m = c.m, h = hand(c), i = thing(c, st), to = way(rig.pos, h), T = 2.7 / c.k, u = c.round(T) / T; if let i { st[i].at = h; st[i].held = true }; c.brave = 0.75; c.see = h; let most = min(S * (0.16 + 0.24 * m.wary), max(0, dot(h - front + performing.thrust, to) - (i.map { st[$0].size } ?? 0) * 0.7)), bite = h

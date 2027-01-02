@@ -46,7 +46,7 @@ public struct Stuff: Sendable {
     public var shown: Double { size * (kind == .food ? much > 0.01 ? mix(0.35, 1, much) : 0 : 1) }
     /// How far off it is along a ray from somebody's eye, such as through a finger: nil if that misses it. Only for cloth, so that a blanket can be taken off whoever has it on (`Beast.unwrap`).
     public func hit(from eye: V3, along way: V3) -> Double? {
-        guard let p = cloth?.p else { return nil }; var best: Double?; for t in stride(from: 0, to: Cloth.indices.count, by: 3) { let a = p[Int(Cloth.indices[t])], u = p[Int(Cloth.indices[t + 1])] - a, v = p[Int(Cloth.indices[t + 2])] - a, h = cross(way, v), k = dot(u, h); if abs(k) < 1e-12 { continue }; let s = eye - a, x = dot(s, h) / k; if x < 0 || x > 1 { continue }; let q = cross(s, u), y = dot(way, q) / k; if y < 0 || x + y > 1 { continue }; let l = dot(v, q) / k; if l > 0, l < best ?? 1e18 { best = l } }; return best
+        guard let p = cloth?.p else { return nil }; var best: Double?; for t in stride(from: 0, to: Cloth.indices.count, by: 3) { let a = p[Int(Cloth.indices[t])], u = p[Int(Cloth.indices[t + 1])] - a, v = p[Int(Cloth.indices[t + 2])] - a, h = cross(way, v), k = dot(u, h); if abs(k) < 1e-12 { continue }; /* a little over its edges, or a ray could slip through a seam */ let s = eye - a, x = dot(s, h) / k, e = 1e-6; if x < -e || x > 1 + e { continue }; let q = cross(s, u), y = dot(way, q) / k; if y < -e || x + y > 1 + e { continue }; let l = dot(v, q) / k; if l > 0, l < best ?? 1e18 { best = l } }; return best
     }
     // A finger. It takes something, goes somewhere with it, and lets go. Cloth hangs from there by the corner that was taken; anything else is simply where the finger is.
 

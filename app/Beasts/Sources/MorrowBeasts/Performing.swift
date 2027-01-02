@@ -329,7 +329,7 @@ extension Beast {
     /// It has had it on for long enough, or something else is to be done: then it shakes it off first, and everything waits for that. True while it does.
     private mutating func throwsOff(_ dt: Double, _ now: Now, _ idles: Bool) -> Bool {
         guard var k = performing.cape else { return false }; defer { performing.cape = k }; k.worn += dt; if k.off != nil { return !k.pulled && k.off! < 1.25 }
-        let f = now.feel, a = now.performance?.action, keeps = now.doing == .nap || a.map { Self.snug.contains($0) } == true || max(f[.cowering], f[.shivering], f[.listless], f[.queasy]) > 0.25 || max(f[.stress], f[.fading]) > 0.5
+        let f = now.feel, a = now.performance?.action; if a == "Action_PutOff" { if k.on < 1 { return false }; k.off = 0; k.side = performing.side; return true }; let keeps = now.doing == .nap || a.map { Self.snug.contains($0) } == true || max(f[.cowering], f[.shivering], f[.listless], f[.queasy]) > 0.25 || max(f[.stress], f[.fading]) > 0.5
         if let w = now.wrapped { k.over = w || a == "Action_WrapUp" ? 0 : k.over + dt; if k.over < 1 || k.on < 1 { return false }; k.off = 0; k.side = performing.side; /* who sleeps doesn't shake: it slides down */ k.pulled = keeps; return !keeps }
         if keeps { performing.enough = max(performing.enough, k.worn + 20); return false }; if k.on < 1 || (now.performance == nil && rig.goal != nil) { return false }
         guard a.map({ Self.busy.contains($0) }) == true || k.worn > performing.enough || (k.worn > 60 && a != nil && performing.total < 0.5) else { return false }; k.off = 0; k.side = performing.side; return true
