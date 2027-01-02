@@ -100,6 +100,9 @@ struct Cloth: Sendable {
         return l
     }
     var middle: V3 { p[p.count / 2] }
+    /// All of it as it hangs, for whoever takes it down. And how far off it is along a ray, if that meets it.
+    var points: [V3] { p }
+    func hit(_ eye: V3, _ ray: V3) -> Double? { p.compactMap { q in let t = dot(q - eye, ray); return t > 0 && length(eye + ray * t - q) < Self.side / Double(Self.n - 1) * 1.2 ? t : nil }.min() }
     /// How far its lowest corner hangs from where it is fastened, for a test.
     var fall: Double { pins[0].y - p[(Self.n - 1) * Self.n].y }
 }

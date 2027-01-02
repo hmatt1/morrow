@@ -39,6 +39,9 @@ public struct Stuff: Sendable {
         if kind == .cloth { cloth = Cloth(size: size * 2, at: at, turned: heading, ground) }
     }
 
+    /// A cloth that hangs somewhere already, by all of its corners, row by row.
+    public init(_ id: Int, hangs p: [V3], size: Double, _ ground: Ground) { self.init(id, .cloth, at: p[p.count / 2], size: size, ground); cloth!.hangs(p) }
+
     /// From its mesh, which is about as large as 1, to the world. Food gets smaller as it is eaten. Not for cloth, which has its corners.
     public var place: Rows { Rows(Bone(at: at, turned, size * (kind == .food ? much > 0.01 ? mix(0.35, 1, much) : 0 : 1))) }
     /// The same in two: how it is turned (x, y, z, w), and how large it is by now.
@@ -48,14 +51,21 @@ public struct Stuff: Sendable {
     public func hit(from eye: V3, along way: V3) -> Double? {
         guard let p = cloth?.p else { return nil }; var best: Double?; for t in stride(from: 0, to: Cloth.indices.count, by: 3) { let a = p[Int(Cloth.indices[t])], u = p[Int(Cloth.indices[t + 1])] - a, v = p[Int(Cloth.indices[t + 2])] - a, h = cross(way, v), k = dot(u, h); if abs(k) < 1e-12 { continue }; /* a little over its edges, or a ray could slip through a seam */ let s = eye - a, x = dot(s, h) / k, e = 1e-6; if x < -e || x > 1 + e { continue }; let q = cross(s, u), y = dot(way, q) / k; if y < -e || x + y > 1 + e { continue }; let l = dot(v, q) / k; if l > 0, l < best ?? 1e18 { best = l } }; return best
     }
+    /// A blanket becomes as large as it is for whoever it is for (`Grown.blanket`), little by little: so it is neither a tent over somebody small, nor a rag on somebody large.
+    public mutating func fits(_ half: Double, _ dt: Double) { guard cloth != nil, cloth?.isWorn != true else { return }; size += (half - size) * (1 - exp(-3.5 * dt)); cloth!.resize(2 * size) }
     // A finger. It takes something, goes somewhere with it, and lets go. Cloth hangs from there by the corner that was taken; anything else is simply where the finger is.
 
     /// A finger takes it there: cloth at the corner or the place of its edge that is nearest. Whoever has it on or in their mouth notices.
     public mutating func take(at p: V3) { if cloth != nil { cloth!.take(p) }; finger = p; fingered = p; speed = .zero }
-    /// The finger goes there. Ask for it in every picture, also if it rests.
-    public mutating func move(to p: V3) { finger = p }
+    /// The finger goes there. Ask for it in every picture, also if it rests. Once `finger` is nil although nobody called `drop`, somebody has pulled it out of the hand.
+    public mutating func move(to p: V3) { if finger != nil { finger = p } }
     /// It lets go. What is light flies on as fast as the finger was. Cloth that is over somebody then is laid over them (`Beast.step` does that).
-    public mutating func drop() { guard finger != nil else { return }; finger = nil; if cloth != nil { cloth!.finger = nil; cloth!.dropped = true } else { let l = length(speed); if l > 6 { speed *= 6 / l } } }
+    public mutating func drop() { guard finger != nil else { return }; finger = nil; if cloth != nil { cloth!.from = cloth!.finger?.at; cloth!.finger = nil; cloth!.dropped = true } else { let l = length(speed); if l > 6 { speed *= 6 / l }; thrown = l > 1 } }
+    /// It flies because a finger has thrown it, and has hit somebody there.
+    var thrown = false
+    /// Somebody has their mouth at it, and eats.
+    var eaten = false
+    var bumped: V3?
     /// Where a finger has it, if one does.
     public private(set) var finger: V3?
     private var fingered = V3.zero
@@ -63,20 +73,20 @@ public struct Stuff: Sendable {
     public internal(set) var tug = 0.0
     /// The finger takes it along, before anybody else does something with it.
     mutating func follow(_ dt: Double) {
-        guard let f = finger else { return }; let v = (f - fingered) / max(dt, 1e-3); speed = lerp(speed, v, 1 - exp(-dt * 18)); fingered = f; if cloth != nil { cloth!.move(f, dt) } else if !held { at = f }
+        guard let f = finger else { return }; let v = (f - fingered) / max(dt, 1e-3); speed = lerp(speed, v, 1 - exp(-dt * 18)); fingered = f; if cloth != nil { cloth!.move(f, dt) }
     }
 
     /// How high it is at a place, for whoever stands on it.
     func top(_ x: Double, _ z: Double, _ ground: Ground) -> Double { let d = hypot(x - at.x, z - at.z), g = ground.y(x, z); return d > size * 1.3 ? g : max(g, mix(g, ground.y(at.x, at.z) + high, smooth(size * 1.18, size * 0.86, d))) }
 
-    /// Time goes by for everything that nobody holds. bodies: who it lies on or runs into (`Beast.balls`).
-    public static func step(_ all: inout [Stuff], _ dt: Double, _ t: Double, wind: SIMD2<Double> = .zero, bodies: [SIMD4<Double>] = [], _ ground: Ground) {
+    /// Time goes by for everything that nobody holds. bodies: who cloth lies on (`Beast.balls`). tubes: who everything else runs into (`Beast.tubes`): nothing goes through them (Solid.swift).
+    public static func step(_ all: inout [Stuff], _ dt: Double, _ t: Double, wind: SIMD2<Double> = .zero, bodies: [SIMD4<Double>] = [], tubes: [Tube] = [], _ ground: Ground) {
         for i in all.indices {
             all[i].follow(dt); if all[i].cloth?.isWorn == true { all[i].at = all[i].cloth!.middle; continue }; if all[i].cloth != nil { all[i].cloth!.step(dt, wind: wind, balls: bodies, ground); all[i].at = all[i].cloth!.middle; if all[i].cloth!.pins.isEmpty { all[i].held = false; all[i].tug = 0 }; all[i].cloth!.dropped = false; continue }
-            if all[i].held || all[i].finger != nil { continue }
+            if let f = all[i].finger, !all[i].held { all[i].slides(to: f, tubes, ground) }; if all[i].held || all[i].finger != nil { continue }
             switch all[i].kind {
             case .ball, .food:
-                var o = all[i]; let r = o.size * (o.kind == .food ? 0.8 * mix(0.35, 1, o.much) : 1), y = ground.y(o.at.x, o.at.z) + r; o.speed.y -= 9 * dt; o.at += o.speed * dt
+                var o = all[i]; let r = o.round; o.bumped = nil; let near = tubes, bitten = o.eaten; o.eaten = false; if !near.isEmpty { o.givesWay(dt, near, ground, bitten: bitten) }; o.speed.y -= 9 * dt; o.flies(dt, bitten ? [] : near, ground); if length(o.speed) < 0.5 { o.thrown = false }; let y = ground.y(o.at.x, o.at.z) + r
                 if o.at.y < y {
                     o.at.y = y; o.speed.y = o.speed.y < -0.8 ? -o.speed.y * 0.45 : 0; let e = 0.05, slope = SIMD2(ground.y(o.at.x + e, o.at.z) - ground.y(o.at.x - e, o.at.z), ground.y(o.at.x, o.at.z + e) - ground.y(o.at.x, o.at.z - e)) / (2 * e), rests = hypot(o.speed.x, o.speed.z) < 0.35 && hypot(slope.x, slope.y) < 0.55, k = exp(-dt * (rests ? 7 : o.kind == .food ? 5 : 1.3)), pull = rests ? 0.0 : 5 // what hardly rolls any more stays where it is, unless it is steep there
                     o.speed.x = (o.speed.x - slope.x * pull * dt) * k; o.speed.z = (o.speed.z - slope.y * pull * dt) * k; if o.speed.x * o.speed.x + o.speed.z * o.speed.z < 0.003 { o.speed.x = 0; o.speed.z = 0 }
@@ -109,7 +119,7 @@ public struct Cloth: Sendable {
     /// How far it is from one corner to the next, across and along. Whoever puts it on makes it their size.
     private(set) var d: Double, e: Double
     /// Somebody has it on, and lays it anew in every picture.
-    private(set) var isWorn = false
+    public private(set) var isWorn = false
     /// The corner that a finger has, and where that is by now: a cloth comes after a finger as quickly as it can without tearing. And a finger has just let go of it.
     var finger: (i: Int, at: V3)?, dropped = false
     /// Which points somebody holds, and where.
@@ -130,6 +140,9 @@ public struct Cloth: Sendable {
         o = p
     }
     public var middle: V3 { p[Self.n * Self.n / 2] }
+    public var points: [V3] { p }
+    mutating func resize(_ side: Double) { d = side / Double(Self.n - 1); e = d; rest = 0 }
+    mutating func hangs(_ q: [V3]) { if q.count == p.count { p = q; o = q; rest = 0; stirred = 0 } }
     /// For a buffer: where each corner is, and which way it looks. Draw both sides.
     public var corners: [Seen.Place] {
         let n = Self.n; func at(_ i: Int, _ j: Int) -> V3 { p[min(n - 1, max(0, j)) * n + min(n - 1, max(0, i))] }
@@ -140,7 +153,11 @@ public struct Cloth: Sendable {
 
     /// A finger gets hold of it: at a corner if that is near, or else at its edge. In its middle it would hang like a ghost.
     mutating func take(_ q: V3) { let n = Self.n, c = [0, n - 1, n * (n - 1), n * n - 1].min { length(p[$0] - q) < length(p[$1] - q) }!, r = nearest(q, edge: true); let i = length(p[c] - q) < length(p[r] - q) + 3 * max(d, e) ? c : r; finger = (i, p[i]); dropped = false; rest = 0 }
-    mutating func move(_ q: V3, _ dt: Double) { guard let f = finger else { return }; let v = q - f.at, l = length(v), most = 3.2 * dt * max(1, l / 0.4); finger!.at = l > most ? f.at + v * (most / l) : q; rest = 0 }
+    /// The end of it that drags: the corner farthest from the finger.
+    /// Where it was let go.
+    var from: V3?
+    var trail: V3 { let n = Self.n, f = finger?.at ?? middle; return [0, n - 1, n * n - n, n * n - 1].map { p[$0] }.max { length($0 - f) < length($1 - f) }! }
+    mutating func move(_ q: V3, _ dt: Double) { guard let f = finger else { return }; let v = q - f.at, l = length(v), most = 5 * dt * max(1, l / 0.25); finger!.at = l > most ? f.at + v * (most / l) : q; rest = 0 }
     /// How far the finger pulls away from whoever holds the other end: how much farther that is than it is long, as a part of a corner's size, and which way.
     var pull: (much: Double, way: V3) { guard let f = finger, let q = pins.first else { return (0, .zero) }; let n = Self.n, a = SIMD2(Double(f.i % n), Double(f.i / n)), b = SIMD2(Double(q.i % n), Double(q.i / n)), long = hypot((a.x - b.x) * d, (a.y - b.y) * e), v = f.at - q.at, l = length(v); return (clamp((l - 0.9 * long) / max(0.15 * long, d)), l > 1e-6 ? v / l : .zero) }
 

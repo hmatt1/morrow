@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Small Strange Beasts — Five little places</title>
+<style>
+*{box-sizing:border-box}
+body{background:#f6f0dd;color:#173c35;margin:0;font:16px/1.4 system-ui,sans-serif}
+main{max-width:880px;margin:auto;padding:20px 16px 140px}
+header{background:#b7e0d6;border-radius:24px;padding:22px 25px 0;overflow:hidden}
+small{font-weight:bold;letter-spacing:.13em;font-size:.76rem;text-transform:uppercase}
+h1{font:700 clamp(34px,6vw,54px)/1 Georgia,serif;letter-spacing:-.035em;margin:.16em 0}
+p{margin:.5em 0}svg{display:block;width:calc(100% + 50px);margin:0 -25px}
+button,select{font:inherit;color:inherit;cursor:pointer;border:0;border-radius:14px;padding:.7em 1em;background:#fffdf5}
+button{transition:background .15s;text-align:left}button:before{content:"▶";font-size:.85em}
+button:hover,button:focus-visible,select:focus-visible{outline:2px solid #a23b42;outline-offset:1px}
+button[aria-pressed=true]{background:#173c35;color:white}button[aria-pressed=true]:before{content:"■"}
+.place{width:100%;margin:8px 0 0;display:grid;grid-template-columns:26px 170px 1fr;align-items:center;gap:6px}
+strong{font:700 1.33em Georgia,serif}em{display:block;font:600 .74em system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase}
+.more{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
+.more button,.more select{background:#d7e6ad;font-weight:600}
+.more button:before{margin-right:.7em}.more button[aria-pressed=true]{background:#173c35}select{flex:1;min-width:150px}
+footer{position:fixed;left:0;bottom:0;right:0;background:#173c35;color:#fffdf5;padding:12px 16px max(12px,env(safe-area-inset-bottom))}
+footer div{max-width:848px;margin:auto;display:flex;align-items:center;gap:12px;justify-content:space-between}
+audio{width:65%;height:42px}
+@media(max-width:640px){.place{grid-template-columns:20px 1fr}.place span:last-child{grid-column:2}em{display:inline;margin-left:9px}footer div{display:block}audio{width:100%;margin-top:6px}main{padding:10px 10px 145px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<small>Small Strange Beasts · Sound atlas</small>
+<h1>Five little places</h1>
+<p>Half a minute in each. Start low and let the gaps stay quiet — nothing runs underneath.</p>
+<svg aria-hidden="true" viewBox="0 0 840 70">
+<path fill="#7fa992" d="M0 42L146 17 300 42 411 22 522 54 706 10 840 27V70H0Z"/>
+<path fill="#dbe684" d="M0 65L192 27 450 64 665 41 840 58V70H0Z"/>
+<path fill="#c33248" d="M641 65L647 34 662 11 680 2 695 8 715 34 718 65Z"/>
+<path fill="#fff6c9" d="M653 42L667 22 687 25 700 35 687 53 664 56Z"/>
+<circle fill="#15342d" cx="675" cy="39" r="13"/><circle fill="white" cx="670" cy="34" r="4"/>
+<path fill="#a8c955" d="M0 59L102 48 132 30 121 55 172 45 193 17 187 55 428 61 505 38 490 56 641 66 630 38 662 65 711 58 756 22 737 56 840 39V70H0Z"/>
+</svg>
+</header>
+<button class="place" data-file="tide.flac" data-title="Tidelands"><span><strong>Tidelands</strong><em>Day</em></span><span>Winkle follows a crab into the shallows and objects to getting wet.</span></button>
+<button class="place" data-file="marsh.flac" data-title="Lantern marsh"><span><strong>Lantern marsh</strong><em>Night</em></span><span>A call comes out of the reeds. Eddy comes closer for a little broth.</span></button>
+<button class="place" data-file="wood.flac" data-title="Wood"><span><strong>Wood</strong><em>Day</em></span><span>A bird startles Pip. Casement arrives and the two find their ball.</span></button>
+<button class="place" data-file="bones.flac" data-title="Bone desert"><span><strong>Bone desert</strong><em>Day</em></span><span>Trestle steps onto a rib. Much later, another one rings across the sand.</span></button>
+<button class="place" data-file="snow.flac" data-title="Snow"><span><strong>Snow</strong><em>Night</em></span><span>Umber draws the blanket over a newborn. Listen for one breath after the lights.</span></button>
+<div class="more">
+<button data-file="hatch.flac" data-title="The hatch">The hatch · 20 s</button>
+<select aria-label="Choose a single sound" id="cue"><option value="pip-hello-1">Choose a sound…</option><!--STEMS--></select>
+<button id="solo">Play one</button>
+</div>
+<p>The hatch uses warm porcelain, soft earth and Pip’s quick hello. Single sounds play from the neighbouring <b>masters</b> folder.</p>
+</main>
+<footer><div><span id="label" role="status">Ready · offline</span><audio controls preload="none"></audio></div></footer>
+<script>
+const audio=document.querySelector('audio'),label=document.getElementById('label'),cue=document.getElementById('cue');
+let active=null;
+function clear(){if(active)active.setAttribute('aria-pressed','false');active=null}
+function stop(){audio.pause();clear();label.textContent='Ready · offline'}
+function play(button,file,title){
+  const same=button===active&&label.textContent===title;
+  stop();if(same)return;
+  active=button;label.textContent=title;button.setAttribute('aria-pressed','true');
+  audio.src=file;
+  audio.play().catch(e=>{if(e.name!=='AbortError'&&button===active){clear();label.textContent='Keep the audio files with this page.'}});
+}
+for(const button of document.querySelectorAll('[data-file]'))button.onclick=()=>play(button,button.dataset.file,button.dataset.title);
+const solo=document.getElementById('solo');
+solo.onclick=()=>play(solo,'../masters/'+cue.value+'.wav',cue.value);
+audio.onended=stop;document.addEventListener('keydown',e=>{if(e.key==='Escape')stop()});
+</script>
+</body>
+</html>

@@ -84,6 +84,7 @@ Nobody has to be told what to do with it: it wiggles and knocks by itself, every
 | Hold it out of reach | It stretches, stands up on its hind feet, and hops for it once |
 | Let it fall | It bounces, and the creature's head nods along |
 | Roll it gently | It lets it roll against its feet, and pushes it back with its nose |
+| Carry it into the creature | It slides over its body, and never goes into it |
 | Throw it at the creature | It bounces off softly. It starts, looks at the ball, looks at us, and takes it for a game. Never does it hurt |
 | Throw it into water | A splash, rings. It floats, the creature stands at the bank, and brings it out if it likes water |
 | Throw it behind a stone | It is gone. The creature looks over, goes round, and comes out on the other side with it |
@@ -95,7 +96,8 @@ Nobody has to be told what to do with it: it wiggles and knocks by itself, every
 | Take it off the bough | The bough springs up |
 | Drag it over the grass | The creature goes after the end and pounces on it |
 | Lay it on the ground | It goes round once on it, and sits down in the middle |
-| Pull it off the creature | It comes off over its head, and everything on it stands on end |
+| Let go of it over the creature | It sinks down round it, and keeps it warm. The same as Blanket |
+| Pull it off the creature | It comes off over its head, and everything on it stands on end. A short tap is a tap on the creature, and not on the blanket |
 | Put it back on the tree | The bough catches it from 40 points away, and sinks a little |
 | Throw it into water | It gets dark and heavy, and drips when taken out |
 

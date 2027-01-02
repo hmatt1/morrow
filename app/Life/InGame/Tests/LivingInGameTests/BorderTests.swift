@@ -196,6 +196,25 @@ private func begun(_ name: String = "gentle") throws -> Lived {
     #expect(try JSONDecoder().decode(Seen.self, from: JSONEncoder().encode(l.seen)) == l.seen)
 }
 
+/// The blanket, by a finger on the glass and with a real life behind it: taken from where it hangs, laid over somebody, whom it warms from then on, and pulled off them again. Life has it where one sees it, each time.
+@Test func aFingerAndTheBlanket() throws {
+    var l = try begun(); l.live(until: now + 1800); let wool = try #require(l.seen.things.first { $0.kind == "ThingKind_Blanket" }).id, pet = l.seen.beings[0].id
+    var s = Encounter(World(Place.make("wind")), l.seen), h = Hands(), t = 0.0, asked: [Request] = []; s.grow(by: l)
+    func act(_ d: [Deed]) { for d in d { let r = s.act(d, now: l.seen.now); asked += r; for r in r { l.ask(r) } } }
+    func run(_ seconds: Double) { for _ in 0..<Int(seconds * 60) { let was = Int(t); act(h.wait(until: t)); let r = s.asks(now: l.seen.now); asked += r; for r in r { l.ask(r) }; s.step(1 / 60); t += 1 / 60; if Int(t) != was { l.live(until: l.seen.now + 1); s.tell(l.seen) } } }
+    func go(_ a: (x: Double, y: Double), _ b: (x: Double, y: Double), _ seconds: Double) { let n = Int(seconds * 60); for i in 1...n { let k = Double(i) / Double(n), x = a.x + (b.x - a.x) * k, y = a.y + (b.y - a.y) * k; s.point(x, y); act(h.moved(.init(1, x * 393, y * 852), at: t)); run(1.0 / 60 + 1e-6) } }
+    func down(_ p: (x: Double, y: Double)) { let u = s.under(p.x, p.y, finger: 26 / 852); s.point(p.x, p.y); act(h.down(.init(1, p.x * 393, p.y * 852), at: t, under: u)) }
+    func up() { act(h.up(1, at: t, height: 852)); s.pointsNowhere() }
+    func there() -> (x: Double, y: Double)? { s.sees("ThingKind_Blanket").flatMap { (0.04...0.96).contains($0.x) && (0.08...0.96).contains($0.y) && s.under($0.x, $0.y, finger: 26 / 852) == .thing(wool) ? $0 : nil } }
+    run(2); for i in 0..<24 where there() == nil { act([.look(i < 8 ? 20 : -20, 0)]); run(0.35) }; let from = try #require(there()); down(from); run(1.2)
+    #expect(asked.map(\.kind) == [.lifts] && l.seen.things.first { $0.id == wool }?.heldBy == Seen.caretaker)
+    let c = try #require(s.sees(.crown)), b = s.sees(.back) ?? c, over = (x: (b.x + c.x) / 2, y: min(b.y, c.y) - 0.07); go(from, over, 1); run(0.4); up(); run(5)
+    #expect(asked.last?.act == .wrapUp && asked.last?.which == wool && l.seen.beings[0].activity?.action == "Action_WrapUp"); run(5)
+    #expect(asked.last?.kind == .stop && l.seen.beings[0].wrapped.first?.thing == wool, "\(asked.map { "\($0.kind) \($0.act?.rawValue ?? "")" }) \(l.seen.outcomes)"); #expect(s.figure?.wears == wool)
+    run(20); if let p = there() { down(p); let away = (x: p.x < 0.5 ? 0.95 : 0.05, y: 0.68); go(p, away, 1); run(0.5); go(away, (away.x, 0.85), 0.5); run(1.2); #expect(s.figure?.wears == nil && l.seen.beings[0].wrapped.isEmpty && l.seen.things.first { $0.id == wool }?.heldBy == Seen.caretaker); up(); run(4) } else { for r in s.act(.unwrap, now: l.seen.now) { l.ask(r) }; run(4) }
+    #expect(l.seen.beings[0].wrapped.isEmpty && l.seen.things.first { $0.id == wool }?.heldBy == nil && l.seen.beings[0].id == pet); #expect(asked.allSatisfy { l.seen.applied.contains($0.id) || $0.at < l.seen.now - 60 }, "life has taken all of it")
+}
+
 /// How long a touch waits for an answer, by the clock. A finger comes at any moment of a second. What was asked for is lived at once if the app lives the second
 /// it is in, and no later one sees another life by it: each request keeps its second.
 @Test func aTouchIsAnsweredAtOnce() throws {

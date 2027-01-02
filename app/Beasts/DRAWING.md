@@ -230,22 +230,9 @@ beast.step(dt, t, Now(components, nil, at: second, see: there, wind: wind, you: 
 
 ## Voices
 
-Everybody has a voice that comes of its body and genes, made of numbers like the wind (`Voice.swift`): who is large is deep, who is broad is rough, who is soft is breathy, and its call goes up and down by steps of its own.
+What somebody says is in `beast.seen.heard` (`saying`), and when they speak is decided here: under a hand it goes on and on, in a game it laughs now and then, and while nothing happens only whoever trusts you says a word. Without acting, and without `you`, nobody says more than before.
 
-```swift
-var speaker = Speaker(rate: rate)                              // lives on the loudspeaker's own thread, beside `Soundscape`
-// every picture, on the main thread: who says what
-for h in beast.seen.heard { if let s = h.saying { tell(s, grown.voice, loud, right) } }
-// on the loudspeaker's thread: first what it was told, then the sound
-speaker.say(s, by: voice, loud: loud, right: right)
-soundscape.render(left, right, n); speaker.render(left, right, n)      // adds to what is there
-```
-
-- `Voice` and `Saying` are small values and can be handed over as `Hearing` is. Give each of them a number, so that nothing is said twice.
-- `render` asks for no memory and waits for nobody. Six can speak at once; the seventh takes the place of whoever is nearly done.
-- `loud`: 1 is near by. `right`: where they are in the picture, 0 to 1. `speaker.loud` is for all of it.
-- When they speak is decided here: under a hand it goes on and on, in a game it laughs now and then, and while nothing happens only whoever trusts you says a word. Without acting, and without `you`, nobody says more than before.
-- `Egg` says nothing yet.
+One hears recorded sounds (`Core/Sources/MorrowCore/Sounds`), chosen by `Encounter.mouth`. `Grown.tune` says how much higher or lower than Pip's somebody's voice is: by how large and how old they are. `Voice.swift` has an instrument made of numbers besides, from before there were recordings; the app doesn't play it. `Egg` says nothing itself.
 
 ## Things
 
@@ -259,6 +246,7 @@ What somebody carries, pushes or eats is in the world and not in the creature. `
 
 - `much`, 0 to 1: how much of the food is left (`place` gets smaller by itself, and is nothing at 0; then take it out of the list), and how much of a nest is done.
 - `held`: somebody has it. Nobody else should take it then, and the world shouldn't move it.
+- **Nothing goes through anybody** (`Solid.swift`). `beast.tubes` is where a body is in this picture: trunk, head, legs and all that hangs on it, as tubes that are thicker or thinner at each end. Give them to `Stuff.step(tubes:)`, and a ball or something to eat bounces off a body along its whole way, is moved aside by whoever walks, turns or lies down where it lies, and slides over them in a hand. Whoever takes or bites something does so at its surface. Whatever new thing or movement comes, it comes with its clipping measured (`NothingGoesThroughTests`, `app/README.md`).
 - **The blanket they have on.** `beast.wears` is its id. It isn't a free cloth then, but laid over the body as that is in this picture, so nothing comes through; draw it like any other cloth. Wings, sails, spears, horns and thin legs go through it on purpose, as through slits. Who stands upright has it round its shoulders.
   - It comes off by itself. Whoever begins something that nobody does in a blanket (playing, climbing, swimming, going to meet somebody) shakes it off first, in about a second, and then does that. Who does nothing has had enough after two and a half to seven minutes, and one minute is enough if another action begins. Who sleeps, is afraid, cold or ill keeps it. So `Signal_Cover` may last as long as it likes: what is seen goes by `beast.wears`, and not by that.
   - **If the rules know who is wrapped up** (`Being.wrapped`), say so in every step: `now.wrapped = !being.wrapped.isEmpty`. Then that alone counts: it keeps the blanket on whatever it does, and about a second after that ends it shakes it off, or lets it slide down in its sleep. Leave it nil, and it goes by itself as above. Somebody who is wrapped up already when the game opens: `beast.wrap(in: id, &stuff)`, once.

@@ -4,7 +4,7 @@ import Foundation
 
 extension Beast {
     /// Where the hand is. If nobody says, before its face on the side of whoever it is.
-    private func hand(_ c: Cue) -> V3 { c.p.hand ?? performing.hands.palm ?? front + (c.p.other.map { way(rig.pos, $0.at) } ?? ahead) * (0.3 * c.S) }
+    private func hand(_ c: Cue) -> V3 { (performing.held.held && performing.held.id == c.p.thing ? performing.held.at : nil) ?? c.p.hand ?? performing.hands.palm ?? front + (c.p.other.map { way(rig.pos, $0.at) } ?? ahead) * (0.3 * c.S) }
 
     /// It leans into the finger wherever that is, and follows when it goes. Who is wary shrinks first, and only bit by bit lets it happen.
     mutating func cuddle(_ c: inout Cue, _ who: Manner? = nil, for seconds: Double? = nil) {
@@ -74,8 +74,11 @@ extension Beast {
 
     /// From the hand. It smells it, takes a bite so carefully that nobody is hurt, and chews. Who is wary stretches as far as it gets with its feet where they are, and is back with it at once.
     mutating func feed(_ c: inout Cue, _ st: inout [Stuff]) {
-        let S = c.S, m = c.m, h = hand(c), i = thing(c, st), to = way(rig.pos, h), T = 2.7 / c.k, u = c.round(T) / T; if let i { st[i].at = h; st[i].held = true }; c.brave = 0.75; c.see = h; let most = min(S * (0.16 + 0.24 * m.wary), max(0, dot(h - front + performing.thrust, to) - (i.map { st[$0].size } ?? 0) * 0.7)), bite = h
+        let S = c.S, m = c.m, h = hand(c), i = thing(c, st), to = way(rig.pos, h), T = 2.7 / c.k, u = c.round(T) / T; if let i, st[i].finger == nil { st[i].at = h; st[i].held = true }; c.brave = 0.75; c.see = h; let most = min(S * (0.16 + 0.24 * m.wary), max(0, dot(h - front + performing.thrust, to) - (i.map { st[$0].size } ?? 0) * 0.7)), bite = h
+        if 1...3 ~= c.stage, let i, st[i].finger != nil, gap(h, rig.pos) - rig.foremost > 0.75 * S { c.go(c.stage == 2 ? 5 : 0); return }
         switch c.stage {
+        case 5: // It has been taken back, in the middle of a bite.
+            robbed(&c, st); if c.s > 1.5 { c.go(0) }
         case -1: c.go(2)
         case 0: c.set([.headUp: 0.35, .raise: 0.8 * m.eager, .flatten: 0.7 * m.wary, .crouch: 0.35 * m.wary]); c.jab.x = -0.08 * c.beat(3.4); if c.s > 0.6 + m.wary, walk(to: h, before: gap(rig.pos, front) * (m.wary > 0.5 ? 1.15 : 0.95) + 0.16 * S, speed: mix(0.5, 1.1, m.eager) * c.k) || c.s > 9 { c.go(1) }
         case 1: c.nose = bite; c.thrust += to * most; c.jab.x = 0.07 * sin(c.s * 25); c.set([.headUp: 0, .flatten: 0.7 * m.wary, .crouch: 0.3 * m.wary, .raise: 0.4 * m.eager]); if c.s > 0.8 + 1.4 * m.wary { c.go(2) }
@@ -91,7 +94,7 @@ extension Beast {
     /// It is full, or doesn't trust it. All of it turns away, shoulder first, its mouth shut, and it looks back once whether that is still there. If the hand stays, it pushes that away.
     mutating func refuse(_ c: inout Cue, _ st: inout [Stuff]) {
         let h = hand(c), S = c.S, to = way(rig.pos, h), u = c.round(5.2), smells = smooth(0, 0.15, c.s) * (1 - smooth(0.5, 0.7, c.s)), back = c.s > 2 ? smooth(3, 3.3, u) * (1 - smooth(4, 4.3, u)) : 0, away = smooth(0.6, 1.1, c.s) * (1 - 0.75 * back), nudge = c.s > 2 ? smooth(4.4, 4.55, u) * (1 - smooth(4.6, 4.9, u)) : 0; if c.stage < 1 { performing.mark.y = atan2(to.x, to.z); c.go(1) }
-        if let i = thing(c, st) { st[i].at = h + to * (0.12 * S * nudge); st[i].held = true }; let s = performing.side; if performing.total > 0.6 { turn(to: performing.mark.y + 1.25 * s) }
+        if let i = thing(c, st), st[i].finger == nil { st[i].at = h + to * (0.12 * S * nudge); st[i].held = true }; let s = performing.side; if performing.total > 0.6 { turn(to: performing.mark.y + 1.25 * s) }
         c.brave = 0.6; c.see = smells > 0.1 || back > 0.3 ? h : nil; c.jab.x = 0.06 * sin(c.s * 24) * smells - 0.12 * away; c.jab.y = 0.35 * s * away * (1 - nudge) - 0.9 * s * nudge; c.lean = to * (-0.16 * S * away)
         c.set([.look: max(smells, back), .away: 0.35 * s * away * (rig.P.one ? 1 : 0.6), .bend: 0.3 * s * away, .headUp: 0.25 * away, .flatten: 0.9 * away, .crouch: 0.15 + 0.25 * c.m.wary, .raise: 0, .droop: 0.45, .wag: 0]); c.thrust -= ahead * (0.05 * S * away); c.open = 0; c.smile = -0.9; c.worry = 0.4; c.shut = 0.35 * away * (1 - back)
     }

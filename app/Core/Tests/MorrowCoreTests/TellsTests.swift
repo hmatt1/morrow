@@ -34,7 +34,7 @@ import Testing
     /// Of many taps life hears once, and again only after ten seconds in which nobody has touched anything. The picture answers each of them.
     @Test func onceForMany() throws {
         var e = Self.scene("wood"); let p = try #require(Self.all(e) { q in q.map { $0.root == nil && $0.id == nil && $0.name != "sky" && $0.far < 11 } == true }.first, "nothing near by"); func told(_ r: [Request]) -> Int { r.filter { $0.act.map(Answers.Came.all.contains) == true }.count }
-        #expect(told(e.taps(p, all: true)) == 1); for _ in 0..<5 { Self.live(&e, 3); let was = e.hears.own.taps; #expect(told(e.taps(p, all: true)) == 0 && e.hears.own.taps > was) }; Self.live(&e, 10.5); #expect(told(e.taps(p, all: true)) == 1)
+        #expect(told(e.taps(p, all: true)) == 1); for _ in 0..<5 { Self.live(&e, 3); let was = e.world.sounds.taps; #expect(told(e.taps(p, all: true)) == 0 && e.world.sounds.taps > was) }; Self.live(&e, 10.5); #expect(told(e.taps(p, all: true)) == 1)
     }
     /// Not while a hand has to do with them: that would let go of them.
     @Test func notWithAHandOnThem() throws {

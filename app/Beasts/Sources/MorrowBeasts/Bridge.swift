@@ -132,7 +132,7 @@ public struct Activity: Sendable, Equatable {
     public static let looks: [String: (itself: Doing?, with: Doing?)] = [
         // Done with it by whoever plays.
         "Action_Feed": (nil, .graze), "Action_SpoonFeed": (nil, .graze), "Action_GiveMedicine": (nil, .drink), "Action_Cuddle": (nil, .nuzzle), "Action_HoldClose": (nil, .nuzzle), "Action_WrapUp": (nil, .mind), "Action_BrushCoat": (nil, .stretch), "Action_DressWounds": (nil, .watch),
-        "Action_PlayCatch": (nil, .play), "Action_RaiseHand": (nil, .watch), "Action_Praise": (nil, .greet), "Action_CallRace": (nil, .watch), "Action_OpenDoor": (nil, .watch), "Action_ShutDoor": (nil, .watch), "Action_WarmEgg": (nil, nil),
+        "Action_PlayCatch": (nil, .play), "Action_RaiseHand": (nil, .watch), "Action_Praise": (nil, .greet), "Action_CallRace": (nil, .watch), "Action_OpenDoor": (nil, .watch), "Action_ShutDoor": (nil, .watch), "Action_WarmEgg": (nil, nil), "Action_TapEgg": (nil, nil),
         // What it does by itself.
         "Action_Eat": (.graze, .watch), "Action_Sleep": (.nap, .nap), "Action_Hide": (.nap, .watch), "Action_SeekShelter": (.nap, .watch), "Action_Investigate": (.sniff, .watch), "Action_BuildNest": (.sniff, .watch), "Action_Wander": (nil, .watch), "Action_Climb": (nil, .watch),
         "Action_Paddle": (.play, .watch), "Action_ChaseOff": (.bow, .watch), "Action_Push": (.play, .watch), "Action_Hop": (.play, .watch), "Action_Glide": (.gust, .watch), "Action_Soar": (.gust, .watch), "Action_Tumble": (.play, .watch),

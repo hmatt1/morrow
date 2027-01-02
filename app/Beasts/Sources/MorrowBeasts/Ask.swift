@@ -34,6 +34,8 @@ public struct Now: Sendable {
     public var wrapped: Bool?
     /// Where on it a hand lies or strokes it, as a place in the world. Nil: none does. For a tap there is `Beast.tapped(at:)`.
     public var palm: V3?
+    /// How hungry it is by the rules of its life, 0 to 1, for food that a hand holds out: 0 is not at all. Nil: nobody says, and it goes by what it feels.
+    public var hungry: Double?
     public init(_ doing: Doing? = nil, age: Double = 0, left: Double = 9, feel: Feelings = [:], see: V3? = nil, nose: V3? = nil, wind: SIMD2<Double> = .zero, blocks: [Block] = []) { self.doing = doing; self.age = age; self.left = left; self.feel = feel; self.see = see; self.nose = nose; self.wind = wind; self.blocks = blocks }
 }
 

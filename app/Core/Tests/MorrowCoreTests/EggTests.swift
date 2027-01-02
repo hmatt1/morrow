@@ -76,7 +76,7 @@ import MorrowStandIn
     /// From an untouched egg to giving somebody a name, by taps alone, in every country: twelve of them, twice a second.
     @Test(arguments: ["wind"] + Countries.all.map(\.id)) func byTapsAlone(_ id: String) {
         var p = Play(StandIn(now: now, as: "egg"), id); let c = p.middle(1); #expect(p.s.under(c.x, c.y) == .egg(1) && p.s.chapter == .egg(0)); let sky = p.s.egg(.down(0.5, 0.03)); #expect(!sky)
-        for n in 1...12 { let was = p.s.hears.egg.count; p.felt = []; let done = p.tap(1, n % 2 == 0 ? 0.05 : -0.05); #expect(done, "\(id) \(n)"); #expect(p.felt.contains { if case .egg(let e) = $0 { e.kind == .tap } else { false } } && p.s.hears.egg.count > was); if n < 12 { #expect(p.s.chapter == .egg(n)) }; p.run(0.42) }
+        for n in 1...12 { let was = p.s.hears.count; p.felt = []; let done = p.tap(1, n % 2 == 0 ? 0.05 : -0.05); #expect(done, "\(id) \(n)"); #expect(p.felt.contains { if case .egg(let e) = $0 { e.kind == .tap } else { false } } && p.s.hears.count > was && Tone.of(p.s.hears[was].take) == .egg && p.s.hears[was].take == n - 1); if n < 12 { #expect(p.s.chapter == .egg(n)) }; p.run(0.42) }
         if case .hatching = p.s.chapter {} else { Issue.record("\(id): \(p.s.chapter)") }; p.felt = []; p.run(2); #expect(p.felt.contains { if case .egg(let e) = $0 { e.kind == .breaks } else { false } } && p.s.figure!.out, "\(id): nobody is out two seconds after the last tap")
         p.run(4); #expect(p.s.chapter == .there && p.s.offers() == [.nameIt] && p.s.buttons().contains { $0.what == .word(.nameIt) }, "\(id): \(p.s.chapter)"); #expect(abs(p.asked.compactMap(\.howWell).reduce(0, +) - 1) < 1e-9 && p.asked.allSatisfy { $0.act == .tapEgg }); p.s.met(); #expect(p.s.chapter == .living && p.s.kept.cracks.isEmpty && p.s.kept.awaited.isEmpty)
     }
@@ -98,13 +98,5 @@ import MorrowStandIn
     @Test func aFriendsEgg() {
         var l = StandIn(now: now, as: "known"); l.adds(Being(id: 9, name: nil, stage: "LifeStage_FreshEgg", hatched: nil, place: "PlaceKind_Clearing", states: ["State_Incubation": 0])); var p = Play(l, place: false); #expect(p.s.who?.id == 1 && p.s.figure(of: 9)?.holdsEgg == true); let c = p.middle(9), far = length(p.s.world.eye.at - p.s.figure(of: 9)!.at); #expect(p.s.under(c.x, c.y) == .egg(9), "\(p.s.under(c.x, c.y)) at \(c)")
         for _ in 0..<12 { let done = p.tap(9, 0); #expect(done); p.run(0.4) }; #expect(length(p.s.world.eye.at - p.s.figure(of: 9)!.at) < far * 0.8, "one looks at it from nearer"); #expect(p.s.who?.id == 9 && p.asked.filter { $0.act == .tapEgg }.allSatisfy { $0.other == 9 }); p.run(6); #expect(p.s.chapter == .there && p.s.figure!.out); p.s.met(); #expect(p.s.who?.id == 1 && p.s.chapter == .living); p.run(2); #expect(p.s.figure(of: 9)?.out == true && p.s.parts.count >= 2)
-    }
-    /// It is heard, over every country and with any headphones, it never crackles, and afterwards there is the country alone again, to the last digit.
-    @Test(arguments: [8000.0, 24000, 48000], ["wind", "snow", "rain"]) func oneHearsIt(_ rate: Double, _ id: String) {
-        let n = Int(rate / 100); var a = Soundscape(rate: rate), b = a, l = [Float](repeating: 0, count: n), r = l, x = l, y = l; a.hearing.place = Soundscape.place(id); b.hearing = a.hearing
-        func rms(_ loops: Int) -> (Double, Float) { var s = 0.0, most: Float = 0; for _ in 0..<loops { a.render(&l, &r, n); b.render(&x, &y, n); for i in 0..<n { let d = Double(l[i] - x[i]); s += d * d; most = max(most, abs(l[i]), abs(r[i])); #expect(l[i].isFinite && r[i].isFinite) } }; return ((s / Double(loops * n)).squareRoot(), most) }
-        #expect(rms(150).0 == 0); var loud: [EggNote.Kind: Double] = [:]
-        for k in [EggNote.Kind.tap, .crack, .knock, .stir, .breaks, .straw] { a.hearing.egg.add(EggNote(kind: k, loud: 1, high: 1, felt: true)); let (v, most) = rms(40); loud[k] = v; #expect(v > 0.0008 && most < 0.6, "\(k) \(v) \(most)"); #expect(rms(20).0 == 0, "\(k) doesn't end") }; #expect(loud[.breaks]! > loud[.crack]! * 1.5 && loud[.tap]! > loud[.stir]! * 0.8, "\(loud)")
-        a.hearing.egg.rolls = 1; let (v, most) = rms(50); #expect(v > 0.001 && most < 0.6, "\(v)"); a.hearing.egg.rolls = 0; _ = rms(60); #expect(rms(10).0 == 0); for _ in 0..<30 { a.hearing.egg.add(EggNote(kind: .knock, loud: 1, high: 1.2, felt: true)) }; #expect(rms(30).1 < 0.95)
     }
 }

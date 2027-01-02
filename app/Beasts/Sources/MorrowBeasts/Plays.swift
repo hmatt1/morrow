@@ -72,7 +72,7 @@ extension Beast {
         case "Action_LookOn": lookedAt(&c)
         // Whoever plays does something with the world, or calls.
         case "Action_Call": turnHead(&c)
-        case "Action_OpenDoor", "Action_ShutDoor", "Action_WarmEgg", "Action_CallTheWind", "Action_CallAWave", "Action_CallTheLights", "Action_WakeTheEcho", "Action_StirTheSky", "Action_SendTheLight", "Action_WarmAStone", "Action_CallTheRain", "Action_CallTheCloud": marvel(&c)
+        case "Action_OpenDoor", "Action_ShutDoor", "Action_WarmEgg", "Action_TapEgg", "Action_CallTheWind", "Action_CallAWave", "Action_CallTheLights", "Action_WakeTheEcho", "Action_StirTheSky", "Action_SendTheLight", "Action_WarmAStone", "Action_CallTheRain", "Action_CallTheCloud": marvel(&c)
         default: performing.strange = true; marvel(&c)
         }
     }

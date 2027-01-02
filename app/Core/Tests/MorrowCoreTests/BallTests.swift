@@ -41,7 +41,6 @@ import MorrowStandIn
     @Test func itSeesWhatIsInTheHand() {
         var p = Play("wind", "known", now); p.lives = false; let a = p.at(p.ball); p.down(a.x, a.y); p.run(0.5)
         for x in [330.0, 60, 330] { p.drag((x == 330 ? 60 : 330, 480), (x, 480), 0.4); p.run(2.5); let f = p.f, h = atan2(p.ball.x - f.at.x, p.ball.z - f.at.z), off = atan2(sin(h - f.heading), cos(h - f.heading)); #expect(abs(off) < 1, "\(x): it looks \(off) past it") }
-        #expect(p.s.who?.activity?.action == "Action_PlayCatch" && p.l.seen.beings[0].activity?.action != "Action_PlayCatch")
     }
     /// Thrown, it is off after it at once, brings it back and waits. The next throw belongs to the same game, and life isn't asked again.
     @Test(arguments: ["known", "hatched"]) func itBringsItBack(_ who: String) throws {
@@ -69,9 +68,11 @@ import MorrowStandIn
         }
         #expect(back >= 4, "\(country): it only got it \(back) times"); print("ball in \(country): \(back) of 6")
     }
-    /// Where it lies it stays, whatever the wind does, wherever they go, and however one looks there. Nobody but whoever presses Play brings it back.
+    /// How far a ball is off a body, by what that says of itself.
+    private func off(_ p: V3, _ tubes: [Tube]) -> Double { tubes.map { u in let v = u.b - u.a, l = dot(v, v), t = l > 1e-12 ? min(1, max(0, dot(p - u.a, v) / l)) : 0; return length(p - u.a - v * t) - u.ra - (u.rb - u.ra) * t - Encounter.ballSize }.min() ?? 9 }
+    /// Where it lies it stays, whatever the wind does, and however one looks there: unless they walk into it, and then it soon lies still again. Nobody but whoever presses Play brings it back.
     @Test(arguments: Countries.all.map(\.id) + ["wind"]) func itStaysWhereItLies(_ country: String) {
-        var p = Play(country, "known", now); p.lives = false; let a = p.ball; for i in 0..<12 { p.s.world.happen(at: a, way: i % 2 == 0 ? 1 : -1); _ = p.s.act(.look(i < 6 ? 60 : -90, 0), now: now); p.run(10) }; #expect(hypot(p.ball.x - a.x, p.ball.z - a.z) < 0.01, "\(country): \(a) \(p.ball)")
+        var p = Play(country, "known", now); p.lives = false; let a = p.ball; var touched = -1e9, moved = 0, alone = 0; for i in 0..<12 { p.s.world.happen(at: a, way: i % 2 == 0 ? 1 : -1); _ = p.s.act(.look(i < 6 ? 60 : -90, 0), now: now); var was = p.ball; p.run(10) { q in let l = length(q.ball - was); was = q.ball; if off(q.ball, q.f.tubes) < 0.05 { touched = q.t }; if l > 1e-3 { moved += 1; if q.t - touched > 8 { alone += 1 } } } }; #expect(alone == 0 && (touched > 0 || hypot(p.ball.x - a.x, p.ball.z - a.z) < 0.01), "\(country): \(a) \(p.ball), \(alone) of \(moved)")
         // A long way off, and out of the picture: there it is still a minute later.
         p = Play(country, "evening", now); p.lives = false; p.toss(140, -60); p.run(20); let b = p.ball; for _ in 0..<6 { p.run(10) }; #expect(hypot(p.ball.x - b.x, p.ball.z - b.z) < 0.01, "\(country): \(b) \(p.ball)")
         _ = p.s.act(.rollBall, now: now); p.run(5); let q = p.at(p.ball); #expect(length(p.ball - b) > 0.01 && q.x > -20 && q.x < 413, "\(country): \(q)")

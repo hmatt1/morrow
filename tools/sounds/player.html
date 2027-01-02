@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Small Strange Beasts — A tiny voice</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#193d37;--berry:#a92e40;--cream:#fffaf0}
+body{margin:0;background:#f6efd8;color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+main{max-width:840px;margin:auto;padding:24px 16px 116px}
+header{position:relative;overflow:hidden;padding:25px 24px 0;background:#bcdfd5;border-radius:25px}
+small{font-size:.76rem;letter-spacing:.13em;font-weight:750;text-transform:uppercase}
+h1,h2{font-family:Georgia,serif;line-height:1.08;letter-spacing:-.03em;margin:.19em 0}
+h1{font-size:clamp(37px,6vw,58px)}
+h2{font-size:1.77rem}
+p{margin:.5em 0 .8em}
+svg{display:block;width:calc(100% + 48px);margin:0 -24px}
+section{padding:20px 22px;margin-top:14px;background:var(--cream);border-radius:20px}
+section:last-child{background:#dfedac}
+.choices,.old{display:flex;gap:8px;flex-wrap:wrap}
+.old{margin-bottom:9px}
+button{font:inherit;cursor:pointer;border:0;background:#e2edc6;color:var(--ink);border-radius:12px;padding:.8em 1em;text-align:left;font-weight:630;line-height:1.27}
+.choices button{flex:1 1 170px}
+button:before{content:"▶";font-size:.7em;margin-right:8px}
+.old button,.duo button:first-child{background:#eae8dd;color:#4c5146}
+.old button{padding:.64em .88em;font-size:.88rem}
+button:hover{box-shadow:inset 0 0 0 2px var(--ink)}
+button:focus-visible{outline:3px solid var(--berry);outline-offset:2px}
+button[aria-pressed=true],.duo button[aria-pressed=true],.old button[aria-pressed=true]{background:var(--berry);color:white}
+button[aria-pressed=true]:before{content:"■"}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:.55em 0}
+.duo button{padding:.7em}
+.dock{position:fixed;bottom:0;left:0;right:0;background:#183931;color:#fffdfa;padding:13px 20px max(13px,env(safe-area-inset-bottom))}
+.bar{height:3px;background:#66847b;margin:0 auto 8px;max-width:780px}
+#elapsed{height:100%;background:#f6d45b;width:0}
+.controls{display:flex;align-items:center;gap:15px;justify-content:space-between;max-width:780px;margin:auto}
+#stop{background:#fff7d9;padding:.57em .9em}
+#stop:before{content:"■"}
+#stop:disabled{opacity:.54;cursor:default}
+#scene{background:var(--ink);color:white}
+#scene[aria-pressed=true]{background:var(--berry)}
+@media(max-width:540px){main{padding:10px 10px 120px}section{padding:17px}.choices button{flex-basis:100%}.duo{font-size:.89rem}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<small>Small Strange Beasts</small>
+<h1>A tiny voice</h1>
+<p>No wind this time — just the things you touch and someone answering.</p>
+<svg aria-hidden="true" viewBox="0 0 840 85">
+<path fill="#7db293" d="M0 52L146 17 300 42 411 22 522 54 706 10 840 27V90H0Z"/>
+<path fill="#dbe684" d="M0 65L192 27 450 64 665 41 840 58V90H0Z"/>
+<path fill="#c33248" d="M641 71L647 40 662 17 680 8 695 14 715 40 718 71 686 84Z"/>
+<path fill="#fff6c9" d="M653 48L667 28 687 31 700 41 687 59 664 62Z"/>
+<circle fill="#15342d" cx="675" cy="45" r="13"/><circle fill="white" cx="670" cy="40" r="4"/>
+<path fill="#a8c955" d="M0 69L102 58 132 40 121 65 172 55 193 27 187 65 428 71 505 48 490 66 641 76 630 48 662 75 711 68 756 32 737 66 840 49V90H0Z"/>
+</svg>
+</header>
+<p>Start low for the old tap, then keep the volume steady. Pick a letter for each of the first three — they needn’t match.</p>
+<section>
+<h2>1. Who’s inside?</h2>
+<p>Listen for the knock back, the little pieces falling and the eye appearing on the eighth tap.</p>
+<div class="old"><button data-id="egg-first">First round</button></div>
+<div class="choices"><button data-id="egg-A">A · Dry and wooden</button><button data-id="egg-B">B · Warm porcelain</button><button data-id="egg-C">C · Thin and glassy</button></div>
+</section>
+<section>
+<h2>2. A finger in grass</h2>
+<p>Does your finger sink into the earth, brush the tips or flick a springy stem?</p>
+<div class="old"><button data-id="grass-old">Old game tap · louder</button><button data-id="grass-first">First round</button></div>
+<div class="choices"><button data-id="A-grass">A · Soft earth</button><button data-id="B-grass">B · Two brushes</button><button data-id="C-grass">C · Springy stem</button></div>
+</section>
+<section>
+<h2>3. Pip says hello</h2>
+<p>Each Pip calls twice — which one would you recognise tomorrow?</p>
+<div class="choices"><button data-id="A-hello">A · Quick little chirps</button><button data-id="B-hello">B · Round and curious</button><button data-id="C-hello">C · A throaty warble</button></div>
+</section>
+<section>
+<h2>Under a finger</h2>
+<p>Compare a drop, a soft crunch, a small stone and a hollow rib.</p>
+<div class="duo"><button data-id="first-water_0">Water · first</button><button data-id="water-1">Water · new</button></div>
+<div class="duo"><button data-id="first-snow_0">Snow · first</button><button data-id="snow-1">Snow · new</button></div>
+<div class="duo"><button data-id="first-stone_0">Stone · first</button><button data-id="stone-1">Stone · new</button></div>
+<div class="duo"><button data-id="first-rib_0">Rib · first</button><button data-id="rib-1">Rib · new</button></div>
+</section>
+<section>
+<h2>A ball and an apple</h2>
+<p>The ball has a hollow middle; the apple lands with its whole weight.</p>
+<div class="duo"><button data-id="old-bounce_0">Old ball thud</button><button data-id="bounce-1">New bounce</button></div>
+<div class="choices"><button data-id="catch-1">Caught</button><button data-id="roll-1">Rolling</button></div>
+<p>First the skin gives way, then the mouth closes.</p>
+<div class="choices"><button data-id="fall-1">Apple falls</button><button data-id="bite-1">First bite</button><button data-id="chew-1">Chewing</button></div>
+</section>
+<section>
+<h2>Calling across the grass</h2>
+<p>Try the two whistles, then the three little buttons under your thumb.</p>
+<div class="duo"><button data-id="old-whistle_0">Old whistle</button><button data-id="whistle-1">New whistle</button></div>
+<div class="choices"><button data-id="call-1">Call</button><button data-id="feed-1">Feed</button><button data-id="play-1">Play</button></div>
+</section>
+<section>
+<h2>How Pip feels</h2>
+<p>A stroke, a small objection and a very long breath out.</p>
+<div class="choices"><button data-id="pip-pet-1">Being petted</button><button data-id="pip-no-1">No</button><button data-id="pip-sleep-1">Falling asleep</button></div>
+</section>
+<section>
+<h2>Twenty seconds together</h2>
+<p>From the first knock to sleep, with a little play and a bite in between — CHOICES.</p>
+<button id="scene" data-id="scene">Play the scene</button>
+</section>
+</main>
+<div class="dock"><div class="bar"><div id="elapsed"></div></div><div class="controls"><span id="label" role="status">Ready · plays offline</span><button id="stop" disabled>Stop</button></div></div>
+<script>
+const cues=/*INDEX*/{};
+const label=document.getElementById("label"),stop=document.getElementById("stop"),elapsed=document.getElementById("elapsed");
+let active=null, raf=0, timer=0;
+function halt(){
+  cancelAnimationFrame(raf);clearTimeout(timer);
+  if(active){active.audio.pause();active.button.setAttribute("aria-pressed","false");active=null}
+  stop.disabled=true;elapsed.style.width="0%";label.textContent="Ready · plays offline";
+}
+function audition(button){
+  const again=active&&active.button===button;
+  halt();if(again)return;
+  const [file,from,to]=cues[button.dataset.id],audio=new Audio(file);
+  active={audio,button};button.setAttribute("aria-pressed","true");
+  label.textContent=button.textContent;stop.disabled=false;
+  const current=()=>active&&active.audio===audio;
+  const progress=()=>{if(!current())return;
+    if(audio.currentTime>=to){halt();return}
+    elapsed.style.width=100*Math.max(0,(audio.currentTime-from)/(to-from))+"%";
+    raf=requestAnimationFrame(progress);
+  };
+  const failed=()=>{if(current()){halt();label.textContent="Couldn’t play — keep the WAV files beside this page."}};
+  audio.addEventListener("error",failed);
+  audio.addEventListener("ended",()=>{if(current())halt()});
+  audio.addEventListener("playing",()=>{if(current()){
+    clearTimeout(timer);timer=setTimeout(()=>{if(current())halt()},1000*(to-audio.currentTime));
+    cancelAnimationFrame(raf);progress();
+  }});
+  audio.currentTime=from;
+  audio.play().catch(failed);
+}
+for(const b of document.querySelectorAll("[data-id]")){b.setAttribute("aria-pressed","false");b.onclick=()=>audition(b)}
+stop.onclick=halt;document.addEventListener("keydown",e=>{if(e.key==="Escape")halt()});
+</script>
+</body></html>

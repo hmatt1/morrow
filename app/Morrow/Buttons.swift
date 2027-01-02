@@ -26,6 +26,8 @@ enum CardPicture {
         self = switch p.what { case .call: .whistle; case .feed: .gift(p.food); case .play: .gift(.ball); case .help(.dressing): .bandage; case .help(let g): .gift(g); case .word: .none }
     }
     var isThere: Bool { if case .none = self { false } else { true } }
+    /// What a hand feels of it.
+    var feel: Impact { switch self { case .gift(.ball): .play; case .gift(.fruit), .gift(.cheese): .feed; default: .call } }
 }
 
 /// One card. Without a picture it is an answer, and less high.
@@ -53,7 +55,7 @@ struct Card: View {
             .padding(.horizontal, 6).frame(width: max(wide, picture.isThere ? 0 : 84), height: high)
             .thick(low: low, flat: flat, helps: helps, night: night).offset(x: shaken).contentShape(Rectangle())
         }
-        .buttonStyle(Pressing(lit: $lit, stays: stays, game: game)).animation(still ? nil : .easeOut(duration: 0.09), value: low).animation(.easeInOut(duration: 0.2), value: state)
+        .buttonStyle(Pressing(lit: $lit, stays: stays, feel: state == .no ? nil : picture.feel, game: game)).animation(still ? nil : .easeOut(duration: 0.09), value: low).animation(.easeInOut(duration: 0.2), value: state)
     }
     @ViewBuilder private var shown: some View {
         ZStack {
@@ -91,9 +93,9 @@ struct GroundButton: View {
 /// It goes down as soon as a finger is on it, and the hand feels that.
 private struct Pressing: ButtonStyle {
     @Binding var lit: Bool
-    let stays: Double, game: Game
+    let stays: Double, feel: Impact?, game: Game
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label.onChange(of: configuration.isPressed) { _, on in if on { lit = true; game.pressed() } else { Task { try? await Task.sleep(for: .milliseconds(Int(stays * 1000))); lit = false } } }
+        configuration.label.onChange(of: configuration.isPressed) { _, on in if on { lit = true; game.pressed(feel) } else { Task { try? await Task.sleep(for: .milliseconds(Int(stays * 1000))); lit = false } } }
     }
 }
 

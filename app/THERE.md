@@ -33,7 +33,7 @@ Weather for the eight without their own: it falls (Wind, Tide, Marsh), dries up 
 
 An apple, a cheese, a brush and a cardboard box that life speaks of are real things in `Encounter.things`, in every country. The box is as large as whoever lives there needs it, and so is a nest (`Visit.fits`), which lies beside or behind them. Neither a box nor a nest nor what lies there is put where rock hides it, and the camera looks for a side from which neither rock nor box is before the creature (`Hidden.swift`).
 
-Rain, snow and thunder are heard: one list for each country in `Sounds/Skies.swift`, over what is heard there anyway. Who sings falls silent in the rain.
+Rain, snow and wind are seen and not heard: nothing one hears goes on without an end. `Scenery.sounds` (`Sounding`, in `Sounds/Tones.swift`) says what goes on there, for the single sounds of each country that come next.
 
 **Taken out**, because it couldn't be made out: what a gust takes along in Tide, Canyon, Wood, Bones and High. Wind, Marsh and Heath have theirs.
 
@@ -48,7 +48,7 @@ Rain, snow and thunder are heard: one list for each country in `Sounds/Skies.swi
 | `finger_at` in Look.h | bends everything that is drawn with `sprout`, the grass and the rice. Outside of a circle round the finger it costs one comparison a corner |
 | `finger_on` in Look.h | how much it lies on the ground itself: dark between the blades, wet in the marsh, a print in moss, warmth that comes up through the heath's cracks |
 | `Scenery.ring`, `Scenery.line` | water touched at a place, and a line drawn: each country knows where its water is, and snow keeps the line. In Tide, Bones and Canyon it is pressed into `Tracks` |
-| `Turf.of(country)` | what flies up there, and which sound it has (Sounds/Fingers.swift) |
+| `Turf.of(country)` | what flies up there, and which sound it has (`Tone`, in Sounds/Tones.swift) |
 | `World.fingered` | where it is, or was up to 2.2 s ago: whoever lives there looks there, before life says anything |
 
 A finger that comes down on the land near whoever lives there is busy with the ground, and `.look` does nothing meanwhile. On any other land a tap answers as well, but as soon as it is drawn it turns the camera and lets go of the ground (`Encounter.finger`, `Pointing`).

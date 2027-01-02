@@ -1,4 +1,4 @@
-// What is heard and felt. The sound itself is made in the core (Sounds), sample by sample; here it is only brought to the loudspeaker. The ring switch
+// What is heard and felt. Which sound that is the core decides (Sounds/Ears.swift), and it mixes them, too; here they are only brought to the loudspeaker. The ring switch
 // turns it off, and music that somebody listens to goes on.
 import AVFoundation
 import MorrowCore
@@ -6,15 +6,17 @@ import Synchronization
 import UIKit
 
 /// What the game says and the loudspeaker's own thread reads. That thread never waits: if the game is writing just then, it goes on with what it knew.
-private final class Told: Sendable { let now = Mutex(Hearing()) }
+private final class Told: Sendable { let now = Mutex(Hearing()), bank = Mutex<Bank?>(nil) }
 /// Only the loudspeaker's thread ever touches it.
-private final class Player: @unchecked Sendable { var sounds: Soundscape; init(_ rate: Double) { sounds = Soundscape(rate: rate) } }
+private final class Player: @unchecked Sendable { var sounds: Mixer; init(_ rate: Double) { sounds = Mixer(rate: rate) } }
 
 @MainActor final class Sound {
     private let told = Told()
     private var engine: AVAudioEngine?, wanted = false, changed: (any NSObjectProtocol)?
+    /// All sounds, for the rate of this loudspeaker. They stay here as long as the app does, so that the loudspeaker's thread never has to let go of the last of them.
+    private var bank: Bank?, reads: Task<Void, Never>?
 
-    /// What there is to hear now. Nothing at all if nobody wants it.
+    /// What there is to hear now.
     func tell(_ h: Hearing) { told.now.withLock { $0 = h } }
 
     func play(_ on: Bool) {
@@ -29,7 +31,7 @@ private final class Player: @unchecked Sendable { var sounds: Soundscape; init(_
             try session.setCategory(.ambient); try session.setActive(true)
             let rate = session.sampleRate > 0 ? session.sampleRate : 48000, e = AVAudioEngine()
             guard let format = AVAudioFormat(standardFormatWithSampleRate: rate, channels: 2) else { return }
-            let source = Self.source(told, format, rate); e.attach(source); e.connect(source, to: e.mainMixerNode, format: format); e.prepare(); try e.start(); engine = e
+            read(rate); let source = Self.source(told, format, rate); e.attach(source); e.connect(source, to: e.mainMixerNode, format: format); e.prepare(); try e.start(); engine = e
             if let changed { NotificationCenter.default.removeObserver(changed) }
             // Headphones come and go, and then it has to begin anew.
             changed = NotificationCenter.default.addObserver(forName: .AVAudioEngineConfigurationChange, object: e, queue: .main) { [weak self] _ in
@@ -37,11 +39,20 @@ private final class Player: @unchecked Sendable { var sounds: Soundscape; init(_
             }
         } catch { print("no sound: \(error)"); engine = nil }
     }
+    /// From the files to samples, beside everything else. Until they are there it is quiet, and what has happened meanwhile isn't heard afterwards.
+    private func read(_ rate: Double) {
+        if bank?.rate == rate { return }; reads?.cancel()
+        reads = Task { [told] in
+            let new = await Task.detached(priority: .userInitiated) { Bank(rate: rate) }.value; guard !Task.isCancelled else { return }; if new == nil { print("no sounds to read") }
+            bank = new; told.bank.withLock { $0 = new }
+        }
+    }
     /// Made outside the main actor: the block runs on a thread of its own, and Swift would stop the app if it took it for one of the main thread's.
     private nonisolated static func source(_ told: Told, _ format: AVAudioFormat, _ rate: Double) -> AVAudioSourceNode {
         let player = Player(rate)
         return AVAudioSourceNode(format: format) { @Sendable _, _, n, list in
-            if let h = told.now.withLockIfAvailable({ $0 }) { player.sounds.hearing = h }
+            if let h = told.now.withLockIfAvailable({ $0 }) { player.sounds.cued = h }
+            if player.sounds.bank == nil, let b = told.bank.withLockIfAvailable({ $0 }) ?? nil, b.rate == rate { player.sounds.bank = b }
             let b = UnsafeMutableAudioBufferListPointer(list)
             guard b.count >= 2, let l = b[0].mData?.assumingMemoryBound(to: Float.self), let r = b[1].mData?.assumingMemoryBound(to: Float.self) else { return noErr }
             player.sounds.render(l, r, Int(n)); return noErr
@@ -58,10 +69,11 @@ private final class Player: @unchecked Sendable { var sounds: Soundscape; init(_
         switch f {
         case .touched: soft.impactOccurred(intensity: 0.75)
         case .stroked: soft.impactOccurred(intensity: 0.35)
-        case .called: light.impactOccurred(intensity: 0.45)
+        case .met(let i): (i.kind == .soft ? soft : i.kind == .light ? light : hard).impactOccurred(intensity: i.much)
         case .knocked: light.impactOccurred(intensity: 0.8)
         case .taken: light.impactOccurred(intensity: 0.5)
         case .bounced(let hard): soft.impactOccurred(intensity: 0.25 + 0.6 * hard)
+        case .tugged(let hard): soft.impactOccurred(intensity: 0.3 + 0.5 * hard)
         case .refused: soft.impactOccurred(intensity: 0.5) // once, and dull
         case .egg(let n): // the shell is dry, and breaks hard; a knock from inside comes out to the hand; and whoever turns over in there is soft
             switch n.kind {
@@ -72,7 +84,7 @@ private final class Player: @unchecked Sendable { var sounds: Soundscape; init(_
             case .knock: light.impactOccurred(intensity: 0.45 + 0.55 * n.loud)
             case .stir: soft.impactOccurred(intensity: 0.2 + 0.4 * n.loud)
             case .straw: soft.impactOccurred(intensity: 0.35 + 0.5 * n.loud)
-            case .thud: break // whoever threw feels it as `bounced`
+            case .thud, .flake, .eye: break // nobody has a hand in that
             }
         case .answered: // two beats, like a heart
             soft.impactOccurred(intensity: 0.55); Task { try? await Task.sleep(for: .milliseconds(130)); soft.impactOccurred(intensity: 0.9) }
