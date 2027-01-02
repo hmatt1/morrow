@@ -101,10 +101,12 @@ struct Performing: Sendable {
     var due = 0.0, since = 99.0, turnOf = 0, comes = false, sulks = 0.0
     /// What it is about while nothing happens, and when it speaks again.
     var being = Being(), talk = Talk()
+    /// A hand that is on it, or has been.
+    var hands = Hands()
     /// How far somebody long is asked to have coiled up by now. All of it has to get there.
     var coiled = 0.0
     /// Nothing of it is left to be seen.
-    var over: Bool { action == nil && lift == 0 && flip == 0 && hoop == 0 && hold == nil && cape == nil && pressed == 0 && on == nil && knees < 0.01 && paws.isEmpty && length(jab) + length(thrust) + length(gives) < 1e-3 }
+    var over: Bool { action == nil && hands.over && lift == 0 && flip == 0 && hoop == 0 && hold == nil && cape == nil && pressed == 0 && on == nil && knees < 0.01 && paws.isEmpty && length(jab) + length(thrust) + length(gives) < 1e-3 }
 }
 
 /// One moment of a play: what it has to go by, and what it asks for.
@@ -126,6 +128,8 @@ struct Cue {
     var stand: Double?
     /// It is in the air, so high, and stays there.
     var afloat: Double?
+    /// One part goes out from under a finger, its coat stands up, and it opens its eyes though it sleeps.
+    var flick: Flick?, puffed = 0.0, wakes = 0.0
     /// How far what it feels lets go of it for this, 0 to 1.
     var brave = 0.6
     var next: Int?
@@ -174,13 +178,14 @@ extension Beast {
     /// A step for somebody who does something with things. `stuff`: all there are, and who holds one moves it.
     public mutating func step(_ dt: Double, _ t: Double, _ now: Now, _ ground: Ground, _ stuff: inout [Stuff]) {
         laidOver(&stuff); let idles = now.performance == nil && now.doing == nil && now.you != nil && now.temper != nil
-        if now.performance == nil && !idles && !performing.settling { rig.pos.y = 0; let (asked, mood) = ask(dt, t, now, ground); rig.step(dt, t, asked, ground); show(dt, t, now, asked.signs, mood, ground); return }
+        if now.performance == nil && !idles && !performing.settling && now.palm == nil { rig.pos.y = 0; let (asked, mood) = ask(dt, t, now, ground); rig.step(dt, t, asked, ground); show(dt, t, now, asked.signs, mood, ground); return }
         // While it acts its place has the height of the ground there, for all that is said from there.
         rig.pos.y = ground.y(rig.pos.x, rig.pos.z); let S = rig.P.S; begin(idles ? Performance(Beast.being) : now.performance); performing.s += dt; performing.total += dt
         let p = now.performance ?? Performance("", manner: Manner()), m = p.manner, k = mix(0.72, 1.3, m.eager) * (1 - 0.35 * m.tired) * (1 - 0.3 * m.hurt), left = p.left ?? 1e9
         var c = Cue(p: p, m: m, dt: dt, t: t, S: S, ground: ground, k: k, s: performing.s, stage: performing.stage, ends: left < 2.5); if !p.itself { c.brave = 0.35 }
         let sheds = throwsOff(dt, now, idles)
-        performing.sulks = now.feel[.sulking]; let under = standing(dt, stuff, ground); rig.pos.y = under.y(rig.pos.x, rig.pos.z); if sheds { performing.s -= dt; performing.total -= dt; shakeOff(&c) } else if now.performance != nil { play(&c, &stuff, under); clasp(&c, stuff) } else { if performing.hold != nil { letGo(&stuff) }; if idles { beThere(&c, now.temper!, now.you!, now.feel) } }
+        performing.sulks = now.feel[.sulking]; let under = standing(dt, stuff, ground); rig.pos.y = under.y(rig.pos.x, rig.pos.z); if sheds { performing.s -= dt; performing.total -= dt; shakeOff(&c) } else if now.performance != nil { play(&c, &stuff, under); clasp(&c, stuff) } else { if performing.hold != nil { letGo(&stuff) }; if idles && !performing.hands.moves { beThere(&c, now.temper!, now.you!, now.feel) } }
+        let handled = !sheds && (now.palm != nil || !performing.hands.over); if handled { performing.settling = true; answer(&c, now, free: now.performance == nil && !performing.hands.sent) }
         if now.performance != nil || idles, !sheds { talk(c, now, idles: idles) }; air(dt, S, &c); if let n = c.next { performing.stage = n; performing.s = 0; performing.since = 99; performing.target = nil }
 
         // What it feels goes on under it. Whoever does something by itself is braver than that.
@@ -195,11 +200,12 @@ extension Beast {
             q.tremble = max(q.tremble, 0.7 * fear, 0.5 * w(.stress), 1.6 * w(.shivering), c.tremble); q.slow = max(q.slow, 0.6); let grave = max(was[.listless], 0.7 * was[.queasy]) * (1 - brave); q.pose = c.lay(over: q.pose, 1 - 0.8 * grave)
             q.breath *= 1 + c.deep; q.breath += c.pant * (0.5 - 0.5 * cos(t * 2 * .pi * 2.6)) * 2.2; mood.open = max(c.open ?? mood.open, c.pant * (0.35 + 0.2 * sin(t * 2 * .pi * 2.6))); mood.shut = c.shut ?? mood.shut; mood.smile = c.smile ?? mood.smile; mood.looking = c.see != nil || mood.looking
             if fear > 0.3 || was[.stress] > 0.6 { mood.worry = max(mood.worry, 0.7) }; mood.worry = max(mood.worry, c.worry)
-        } else if idles || sheds {
+        } else if idles || sheds || handled {
             q.pose = c.lay(over: q.pose, 1); q.breath *= 1 + c.deep; mood.open = max(mood.open, c.open ?? 0); mood.shut = max(mood.shut, c.shut ?? 0); if c.smile ?? 0 != 0 { mood.smile = mix(mood.smile, c.smile!, 0.8) }; mood.worry = max(mood.worry, c.worry); mood.looking = c.see != nil || mood.looking
         }
         // Who smiles with half shut eyes smiles with them: the lower lid comes up, or it would look sly. And who is cold isn't angry.
         if on || idles { mood.joy = max(mood.joy, 0.95 * smooth(0.05, 0.55, mood.smile) * smooth(0.1, 0.4, mood.shut) * (1 - mood.worry)); mood.worry = max(mood.worry, 0.85 * w(.shivering)) }
+        if c.wakes > 0 { mood.shut *= 1 - c.wakes }; if c.puffed > 0 { q.signs.puffed = max(q.signs.puffed, c.puffed) }
         if c.chest > 0 { q.signs.bulge = [0.5, c.chest] }; q.blocks += c.blocks; performing.flight = toward(performing.flight, performing.lift > 0 ? c.flight : 0, 14, dt); if performing.flight < 0.01 { performing.flight = 0 }
         // Under a blanket nobody lies on its back or rolls up as tight as without.
         if performing.cape != nil { q.pose[.over] = 0; q.pose[.fell] *= 0.3; q.pose[.curl] = min(q.pose[.curl], rig.P.long ? 0.2 : rig.ball && rig.P.one ? 0.08 : 0.34); q.pose[.roll] = clamp(q.pose[.roll], -0.35, 0.35); q.pose[.pitch] = clamp(q.pose[.pitch], -0.5, 0.6) }
@@ -211,7 +217,7 @@ extension Beast {
         q.pose[.crouch] = max(q.pose[.crouch], performing.knees); q.pose.up = max(q.pose.up, performing.lift); q.noseAt = c.down ?? q.noseAt
         // What comes to its nose is for its mouth, and that sits elsewhere on everybody.
         if let h = c.nose { performing.aims = clamp(performing.aims + clamp(h.y - front.y, -0.3 * S, 0.3 * S) * min(1, dt * 5), -0.9 * S, 0.9 * S) } else { performing.aims *= exp(-dt * 3) }
-        q.more = More(nose: c.nose.map { $0 + UP * performing.aims }, lean: c.lean, thrust: performing.thrust + performing.gives, jab: performing.jab, flip: performing.flip, hoop: performing.hoop, paws: performing.paws, acts: true, flight: performing.flight, pressed: performing.pressed, coilAt: c.coilAt, coilWide: c.coilWide); if performing.flip != 0 { q.pose[.look] = 0 }
+        q.more = More(nose: c.nose.map { $0 + UP * performing.aims }, lean: c.lean, thrust: performing.thrust + performing.gives, jab: performing.jab, flip: performing.flip, hoop: performing.hoop, paws: performing.paws, acts: true, flight: performing.flight, pressed: performing.pressed, coilAt: c.coilAt, coilWide: c.coilWide, flick: c.flick); if performing.flip != 0 { q.pose[.look] = 0 }
         rig.step(dt, t, q, under); giveWay(dt, on ? p.other : nil); if on, let you = now.you, let o = p.other, !o.player { makeRoom(dt, o, you) }; holdOn(dt, &stuff, ground); show(dt, t, now, q.signs, mood, ground); wear(dt, &stuff, ground); seen.heard += performing.happened; performing.happened = []
         if now.performance == nil && performing.over && abs(rig.bow) < 0.02 && abs(coils - performing.coiled) < 0.02 { performing.settling = false }
     }

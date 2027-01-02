@@ -4,11 +4,11 @@ import Foundation
 
 extension Beast {
     /// Where the hand is. If nobody says, before its face on the side of whoever it is.
-    private func hand(_ c: Cue) -> V3 { c.p.hand ?? front + (c.p.other.map { way(rig.pos, $0.at) } ?? ahead) * (0.3 * c.S) }
+    private func hand(_ c: Cue) -> V3 { c.p.hand ?? performing.hands.palm ?? front + (c.p.other.map { way(rig.pos, $0.at) } ?? ahead) * (0.3 * c.S) }
 
     /// It leans into the finger wherever that is, and follows when it goes. Who is wary shrinks first, and only bit by bit lets it happen.
-    mutating func cuddle(_ c: inout Cue) {
-        let S = c.S, m = c.m, h = hand(c), patience = 9 * max(0, m.wary - 0.25), w = smooth(patience * 0.5, patience + 1.2, performing.total), to = way(rig.mid, h), side = dot(to, left), high = clamp((h.y - rig.mid.y) / (0.6 * S)), atHead = smooth(1.3, 0.5, length(h - rig.head) / (rig.P.headR + 0.5 * S)), shy = 1 - w, slow = sin(c.s * 1.5); c.brave = 0.3 + 0.5 * w
+    mutating func cuddle(_ c: inout Cue, _ who: Manner? = nil, for seconds: Double? = nil) {
+        let S = c.S, m = who ?? c.m, h = hand(c), patience = 9 * max(0, m.wary - 0.25), w = smooth(patience * 0.5, patience + 1.2, seconds ?? performing.total), to = way(rig.mid, h), side = dot(to, left), high = clamp((h.y - rig.mid.y) / (0.6 * S)), atHead = smooth(1.3, 0.5, length(h - rig.head) / (rig.P.headR + 0.5 * S)), shy = 1 - w, slow = sin(c.s * 1.5); c.brave = 0.3 + 0.5 * w
         // Not yet sure: away from it, low, one eye on it.
         c.lean = to * (S * (0.17 * w - 0.16 * shy * m.wary)); c.set([.crouch: 0.3 * w + 0.55 * shy * m.wary, .tuck: 0.35 * w * m.trusting, .flatten: 0.9 * shy * m.wary, .raise: 0.15 * w, .wag: 0.45 * w * m.trusting, .droop: 0.25 * w, .tall: 0.35 * w * high, .arch: 0.28 * w * high * (1 - atHead) * (rig.P.long ? 0 : 1), .headUp: 0.2 * w + 0.35 * w * high * atHead - 0.4 * shy * m.wary, .tilt: -0.4 * side * w * atHead + 0.1 * slow * w, .bend: 0.35 * side * w * (1 - atHead), .roll: 0.16 * side * w])
         c.see = atHead > 0.5 && w > 0.5 ? nil : h; c.tremble = 0.7 * shy * m.wary; c.shut = mix(0, 0.96 + 0.1 * slow, w); c.smile = mix(-0.4, 1, w); c.deep = 0.5 * w; c.worry = 0.8 * shy * m.wary

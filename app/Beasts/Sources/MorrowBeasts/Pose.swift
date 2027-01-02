@@ -76,5 +76,7 @@ struct More: Sendable, Equatable {
     var pressed = 0.0
     /// What somebody long coils up round, or on, and how far out at most.
     var coilAt: V3?, coilWide = 9.0
+    /// One part of it goes out from under a finger.
+    var flick: Flick?
     static let none = More()
 }

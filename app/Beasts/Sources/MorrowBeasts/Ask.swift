@@ -28,6 +28,8 @@ public struct Now: Sendable {
     public var you: V3?, temper: Temper?
     /// Whether it has a blanket on by the rules of its life. True: it keeps that on whatever it does. False: it puts it off. Nil: nobody says, and it goes by how it feels and what it does.
     public var wrapped: Bool?
+    /// Where on it a hand lies or strokes it, as a place in the world. Nil: none does. For a tap there is `Beast.tapped(at:)`.
+    public var palm: V3?
     public init(_ doing: Doing? = nil, age: Double = 0, left: Double = 9, feel: Feelings = [:], see: V3? = nil, nose: V3? = nil, wind: SIMD2<Double> = .zero, blocks: [Block] = []) { self.doing = doing; self.age = age; self.left = left; self.feel = feel; self.see = see; self.nose = nose; self.wind = wind; self.blocks = blocks }
 }
 
