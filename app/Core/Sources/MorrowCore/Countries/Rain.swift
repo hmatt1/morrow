@@ -126,6 +126,10 @@ struct Rain: Scenery {
         guard on == .wall, let i = leaves.indices.min(by: { length(leaves[$0].middle - p) / leaves[$0].size < length(leaves[$1].middle - p) / leaves[$1].size }) else { return }
         leaves[i].pour = 0.55 + 0.6 * leaves[i].full; leaves[i].full = 0; leaves[i].v += 6.5; leaves[i].tipped = true; let q = leaves[i].middle; if hypot(q.x - a.at.x, q.z - a.at.z) < leaves[i].reach + a.size * 0.4, a.at.y < q.y { doused = 2.4 }
     }
+    /// A leaf dips, and lets a few drops go.
+    mutating func invite(_ a: Around, _ s: Sight, turn: Int) -> Sign? {
+        let l = leaves.indices.filter { s.sees(leaves[$0].middle) && length(leaves[$0].middle - s.eye) < 14 }; guard !l.isEmpty else { return nil }; let i = l[turn % l.count]; leaves[i].v += 3; leaves[i].pour = 0.22; return Sign(at: leaves[i].middle, kind: .leaf)
+    }
     /// For so long somebody still drips who has had a leaf emptied over them.
     private(set) var doused = 0.0
     /// Each leaf holds so much rain, then it nods, and empties itself on whoever stands before it.

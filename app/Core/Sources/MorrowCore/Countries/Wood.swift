@@ -50,6 +50,7 @@ struct Wood: Scenery {
         if fear > 0 { let d = (r * 1.25 + a.size * 0.4 + 0.25) * fear; to = (mix(to.x, a.at.x - s * d + c * d * 0.2, fear), mix(to.z, a.at.z - c * d, fear)) }
         sincePulled += dt; let hz = mix(1.7, 0.5, smooth(0.8, 2, sincePulled)); x.hz = hz; z.hz = hz
         shafts[0].x = x.step(dt, to.x + 0.1 * wander(a.t * 0.08, 3)); shafts[0].z = z.step(dt, to.z + 0.1 * wander(a.t * 0.07, 4)); shafts[0].r = r * (1 + 0.05 * sin(a.t * 0.4)) * (1 - 0.25 * held) * (1 + 0.9 * bright)
+        tug.x.step(dt, 0); tug.z.step(dt, 0); shafts[0].x += tug.x.x; shafts[0].z += tug.z.x
         for i in 1..<4 { shafts[i].on = max(bright, clear, smooth(-0.75, -0.35, wander(a.t * 0.045, Double(i) * 7 + 1))) } // clouds go over the others
         open(a); rings.step(dt); touch(a)
     }
@@ -82,6 +83,12 @@ struct Wood: Scenery {
     /// A finger that has come down in the light and is drawn away takes the light along: how far it has been drawn (nil: it came down somewhere else), how long ago, and for
     /// whom there has to be room where the light is.
     private var pulled: Double?, sincePulled = 9.0, large = 0.7
+    var discovered: Bool { sincePulled < 0.5 }
+    /// The light goes a step to one side, as if somebody had pulled at it, and comes back.
+    private var tug = (x: Spring(hz: 0.42, damp: 0.5), z: Spring(hz: 0.42, damp: 0.5))
+    mutating func invite(_ a: Around, _ s: Sight, turn: Int) -> Sign? {
+        let to = (turn % 2 == 0 ? 1.0 : -1) * shafts[0].r * 3.4, c = cos(a.us), i = sin(a.us); tug.x.v += c * to; tug.z.v -= i * to; let x = shafts[0].x + c * to * 0.35, z = shafts[0].z - i * to * 0.35; return Sign(at: V3(x, a.land.y(x, z), z), kind: .moss, bits: 4)
+    }
     mutating func down(_ p: V3, on: Beneath, _ a: Around) { large = a.size; pulled = on != .wall && a.cradle == nil && hypot(p.x - shafts[0].x, p.z - shafts[0].z) < shafts[0].r * 1.15 ? 0 : nil }
     mutating func line(_ from: V3, _ to: V3, _ wide: Double) {
         guard let was = pulled else { return }; let far = was + hypot(to.x - from.x, to.z - from.z); pulled = far; if far > 0.25 { send(to.x, to.z, large); mine = 6; sincePulled = 0 }

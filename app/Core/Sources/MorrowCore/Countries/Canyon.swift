@@ -109,6 +109,10 @@ struct Canyon: Scenery {
         guard on == .wall else { return }; say(p, nil, much: 1, quick: 8, more: 1.4); mine = 8; soon.removeAll { if case .other = $0.what { true } else { false } }; soon.append((0.95, .other))
         if third <= 0, !soon.contains(where: { if case .third = $0.what { true } else { false } }) { wait(2.7) }
     }
+    /// Something small falls from the wall, and the stone says so a little way.
+    mutating func invite(_ a: Around, _ s: Sight, turn: Int) -> Sign? {
+        guard third <= 0, soon.isEmpty, let w = s.first(turn, [(0.74, 0.46), (0.14, 0.34), (0.72, 0.36), (0.12, 0.46), (0.86, 0.5), (0.2, 0.25)], { way in wall(s.eye, way, a.land).flatMap { length($0.at - s.eye) < 30 ? $0 : nil } }) else { return nil }; say(w.at, nil, much: 0.95, quick: 7, more: 1, reach: 20); return Sign(at: w.at, kind: .stone, bits: 7)
+    }
     /// What there was to do was done when the finger came down. Life is told that somebody has called.
     mutating func touch(_ thing: Int, _ a: Around) -> Bool { thing == World.wall }
 

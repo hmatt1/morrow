@@ -37,7 +37,12 @@ struct Tide: Scenery {
     private var from = out, to = out, gone = 0.0, time = 1.0, hold = Double.infinity, mirror = -0.05, moon: F4?, birds: Flock, drip = 0.4, shoal = (x: 0.0, z: -9.0, t: 0.0), chance: Chance, crabRows: [F4]?, fishRows: [F4]?
     private let kelp: [F4]
     /// One wave that runs up over the sand to a place, and back: where to, where from, for how long, how far up it is, how far up it is wet, and how much of it there is.
-    private struct Lap: Sendable { var x = 0.0, z = 0.0, from = 0.0, age = 99.0, front = -99.0, wet = -99.0, much = 0.0 }
+    private struct Lap: Sendable { var x = 0.0, z = 0.0, from = 0.0, age = 99.0, front = -99.0, wet = -99.0, much = 0.0, asked = false }
+    var discovered: Bool { lap.asked && lap.age < 1 }
+    /// Something stirs in the sand, and a wave comes up to there.
+    mutating func invite(_ a: Around, _ s: Sight, turn: Int) -> Sign? {
+        guard let p = s.ground(turn, a.land, { $0.y < 0.13 && $0.z > -12 && $0.z < 7 && surface($0.x, $0.z) < $0.y }) else { return nil }; down(p, on: .ground, a); lap.asked = false; rings.add(p.x, p.z, 0.3); return Sign(at: p, kind: .sand, bits: 5)
+    }
     private var lap = Lap()
     /// How far the wave is beyond a place. Below 0: it isn't there.
     private func beyond(_ front: Double, _ x: Double, _ z: Double) -> Double { front - 0.07 * min((x - lap.x) * (x - lap.x), 40) - z }
@@ -53,7 +58,7 @@ struct Tide: Scenery {
     }
     /// One wave comes up to the finger, and no farther.
     mutating func down(_ p: V3, on: Beneath, _ a: Around) {
-        guard on == .ground, p.y < 0.14, p.z > -12, p.z < 7 else { return }; lap.from = lap.much > 0.2 ? min(lap.front, p.z) : p.z - Self.way; if lap.much <= 0.2 { lap.much = 0; lap.wet = -99 }; lap.x = p.x; lap.z = p.z + 0.06; lap.age = 0
+        guard on == .ground, p.y < 0.14, p.z > -12, p.z < 7 else { return }; lap.from = lap.much > 0.2 ? min(lap.front, p.z) : p.z - Self.way; if lap.much <= 0.2 { lap.much = 0; lap.wet = -99 }; lap.x = p.x; lap.z = p.z + 0.06; lap.age = 0; lap.asked = true
     }
 
     init(kelp: [F4], _ c: inout Chance) {

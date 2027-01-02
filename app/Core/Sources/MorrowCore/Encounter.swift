@@ -84,7 +84,7 @@ public struct Encounter: Sendable {
 
     /// bodies: whoever has been grown already. `needs` says who is still missing.
     public init(_ world: World, _ seen: MorrowCore.Seen, kept: Kept = Kept(), words: Words = .all, bodies: [EntityID: Outer] = [:]) {
-        worlds = [world]; self.words = words; telling = Telling(kept); self.seen = seen; clock = Double(seen.now); self.world.tell(seen, anew: true); gather(); _ = telling.chapter(who, touched: false); resume()
+        worlds = [world]; self.words = words; telling = Telling(kept); self.seen = seen; clock = Double(seen.now); if kept.found.contains(world.place.country.id) { self.world.found = true }; self.world.tell(seen, anew: true); gather(); _ = telling.chapter(who, touched: false); resume()
         for i in actors.indices { begin(i) }; for (id, o) in bodies { grown(o, for: id) }
     }
     /// What is left of the last time the country's word was said, after nobody has looked for a while.
@@ -351,6 +351,7 @@ public struct Encounter: Sendable {
             if let c = l.cloth { cast.cloth = c.corners } else if let k = kinds[l.id] { cast.props.append(.init(kind: k, at: l.at, turn: Turn(l.turn), size: l.shown)) }
         } }
         look(&cast, dt); watch(&cast, dt); if let s = beside, let b, b.hatched != nil, !gone, f != nil { hold(s, &cast) }; warmth = toward(warmth, touched && f?.out != true ? 1 : 0, 2, dt); world.step(dt, cast); showHow(dt)
+        if world.found, !telling.kept.found.contains(world.place.country.id) { telling.kept.found.append(world.place.country.id) }
     }
     private mutating func showHow(_ dt: Double) { guard unborn else { edge.hint = Hint(); return }; let can = Self.shows(chapter); edge.hint.step(dt, can.way, after: can.after, busy: touched || finger != nil || handOpen) }
 
@@ -601,7 +602,7 @@ public struct Encounter: Sendable {
         switch pointing {
         case .no:
             let u = under(p.x, p.y), on = world.place.land.hit(world.eye.at, world.follow.ray(p.x, p.y), far: 40), round = on.map { hypot($0.x - at.x, $0.z - at.z) < 1.6 + 0.9 * (figure?.tall ?? 0.5) } == true
-            switch u { case .ground: pointing = round ? .near : .far(p.x, p.y); case .own(let n): pointing = n == World.sky || n == World.wall && world.plays || round && n != World.wall ? .near : .far(p.x, p.y); default: pointing = .other }
+            switch u { case .ground: pointing = round ? .near : .far(p.x, p.y); case .own(let n): pointing = n == World.sky || n == World.wall && world.plays(p.x, p.y) || round && n != World.wall ? .near : .far(p.x, p.y); default: pointing = .other }
             if case .other = pointing { return }; world.finger(at: p)
         case .near: world.finger(at: p)
         case .far(let x, let y): if hypot((p.x - x) * world.eye.aspect, p.y - y) > 0.013 { pointing = .other; world.finger(at: nil) }

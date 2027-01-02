@@ -27,9 +27,11 @@ public struct Kept: Codable, Sendable, Equatable {
     public var awaited: [EntityID] = [], parted: [EntityID] = []
     /// When each country's word was last said, where something of it stays for longer than one looks.
     public var said: [String: Second] = [:]
+    /// In which countries somebody has found out what they do under a finger.
+    public var found: [String] = []
     public init() {}
     /// An older save may lack what came later.
-    public init(from d: any Decoder) throws { let c = try d.container(keyedBy: CodingKeys.self); awaited = try c.decodeIfPresent([EntityID].self, forKey: .awaited) ?? []; parted = try c.decodeIfPresent([EntityID].self, forKey: .parted) ?? []; said = try c.decodeIfPresent([String: Second].self, forKey: .said) ?? [:] }
+    public init(from d: any Decoder) throws { let c = try d.container(keyedBy: CodingKeys.self); awaited = try c.decodeIfPresent([EntityID].self, forKey: .awaited) ?? []; parted = try c.decodeIfPresent([EntityID].self, forKey: .parted) ?? []; said = try c.decodeIfPresent([String: Second].self, forKey: .said) ?? [:]; found = try c.decodeIfPresent([String].self, forKey: .found) ?? [] }
 }
 
 struct Telling: Sendable {

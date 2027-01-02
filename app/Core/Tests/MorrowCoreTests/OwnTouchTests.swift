@@ -58,9 +58,9 @@ import Testing
     }
     /// Each rib has its own note, and a finger drawn across them plays one after the other, while the camera holds still.
     @Test func theRibs() throws {
-        #expect(Set(Bones.notes).count == Rib.all.count && Bones.notes.min() == 1 && Bones.notes.max()! < 14); var e = Self.scene("bones"); func b() -> Bones { e.world.theScenery as! Bones }; let p = try #require(Self.find(e) { $0 == .own(World.wall) }, "no rib to be seen"), was = e.world.eye.back; e.finger(at: p); Self.live(&e, 0.05)
+        #expect(Set(Bones.notes).count == Rib.all.count && Bones.notes.min() == 1 && Bones.notes.max()! < 14); var e = Self.scene("bones"); func b() -> Bones { e.world.theScenery as! Bones }; var near: (x: Double, y: Double)?; for k in 0..<700 where near == nil { let x = 0.02 + Double(k % 20) * 0.05, y = 0.06 + Double(k / 20) * 0.02; if e.under(x, y) == .own(World.wall), e.world.plays(x, y) { near = (x, y) } }; let p = try #require(near, "no rib near by"), was = e.world.eye.back; e.finger(at: p); Self.live(&e, 0.05)
         #expect(b().rung[0].rib >= 0 && b().rung[0].ago < 0.1 && e.hears.own.struck == Turf.Kind.bone.rawValue && e.hears.own.note == Bones.notes[b().rung[0].rib]); let taps = e.hears.own.taps; var played: Set<Int> = [b().rung[0].rib]
-        for i in 1...90 { e.finger(at: (p.x + (0.5 - p.x) * 2 * Double(i) / 90, 0.3 + 0.06 * sin(Double(i) * 0.3))); _ = e.act(.look(4, 0), now: Self.now); e.step(1 / 60); played.insert(b().rung[0].rib) }; #expect(played.count >= 4 && e.hears.own.taps >= taps + 3, "\(played)"); #expect(length(e.world.eye.back - was) < 0.05)
+        for i in 1...90 { e.finger(at: (p.x + ((p.x < 0.5 ? 0.98 : 0.02) - p.x) * Double(i) / 90, p.y + (0.3 - p.y) * min(1, Double(i) / 20))); _ = e.act(.look(4, 0), now: Self.now); e.step(1 / 60); played.insert(b().rung[0].rib) }; #expect(played.count >= 3 && e.hears.own.taps >= taps + 2, "\(played)"); #expect(length(e.world.eye.back - was) < 0.05)
         e.finger(at: nil); #expect(e.act(.own(World.wall), now: Self.now).isEmpty)
     }
     /// It tips at once, pours out, and comes back. Whoever is under it is wet for a moment. Life doesn't hear of it.

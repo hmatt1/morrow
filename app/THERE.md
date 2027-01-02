@@ -55,19 +55,37 @@ A finger that comes down on the land near whoever lives there is busy with the g
 
 ### What only one country does
 
-`Scenery.down(_:on:_:)` is called when a finger comes down, on ground, on water or on a wall, and the country answers at once. `Scenery.wall` says where what stands upright is met, how that sounds and what comes off it. A sky that answers says so in `answers(sky:hour:)`, and is told by `sky(_:_:)` where the finger is as long as it is there; the camera holds still for that. Where `plays` is true, a finger that has begun on one upright thing goes on to the next (`Upright.which`), and the camera holds still as well. If `under` says that it was one of its own things, `touch` is asked when the finger has gone, and says whether life is to hear the country's word.
+`Scenery.down(_:on:_:)` is called when a finger comes down, on ground, on water or on a wall, and the country answers at once. `Scenery.wall` says where what stands upright is met, how that sounds and what comes off it. A sky that answers says so in `answers(sky:hour:)`, and is told by `sky(_:_:)` where the finger is as long as it is there; the camera holds still for that. Where an upright thing says `plays`, a finger that has begun on it goes on to the others (`Upright.which`), and the camera holds still as well. If `under` says that it was one of its own things, `touch` is asked when the finger has gone, and says whether life is to hear the country's word.
 
 | Country | One touches | What happens | Life hears |
 | --- | --- | --- | --- |
 | Wind | a seed head (`Heads`, listed in `Dwelling.heads`), or draws through some | It bursts, a gust goes that way and takes 26 seeds along. New ones have grown after 39 s. A gust as strong as the country's word bursts them, too | its word, after a tap |
 | Tide | sand | One wave runs up to the finger within 1.9 s and no farther, takes the tracks, and runs back. Nobody leaves for the dry rock because of it | nothing |
 | Canyon | a wall, or the tower | The knock runs along the bands, 0.95 s later the other side answers, and after 2.7 s the third voice | its word, after a tap |
+| Snow | a fir | It lets its snow go: a small cloud of it comes down, and what has fallen lies before it | nothing |
 | Snow, at night | the sky | The lights bend to the finger, take the color of an answer there, go after it a little late, and stay 1.6 s where it was. After a tap the answer runs outward from there | its word, after a tap |
 | Wood | the ground in the pool of light, and draws | The light comes along, never into a trunk or the pool. The glade is where the light is, so whoever wanders or does nothing goes after it | nothing |
 | Rain terraces | a large leaf | It tips, and lets its water go: all it has, or dew. Whoever is under it drips for 2.4 s | nothing |
 | High meadow | the sea of clouds, or the meadow's very edge | One cloud comes up to the finger, over the edge if it is near that, and sinks again after 4 s. Touched once more meanwhile, all of them come | its word, at that second touch |
-| Bone desert | a rib | It rings, trembles and is light for a moment. Each of the 19 has its own note, the longer the lower (`Bones.notes`). A finger drawn across them plays one after the other | nothing |
+| Bone desert | a rib | It rings, trembles and is light for a moment. Each of the 19 has its own note, the longer the lower (`Bones.notes`). A finger drawn across them plays one after the other. If it comes down on one farther off than 21 m that rings as well, but drawn from there it turns the camera | nothing |
 | Marsh, heath | a flower, a stone | as before | as before |
+
+### How one finds out
+
+Nobody is told. Until somebody has found what a country does, it does that by itself now and then, smaller, somewhere one sees it (`Kit/Signs.swift`): the first time after 9 s, then every 17 to 25 s, and after six of them every 75 s. One hears it softly, and whoever lives there looks over if they have nothing else to do. Never while a finger is down or was 6 s ago, nor beside an egg that is held, a goodbye, or somebody who is afraid. `Kept.found` remembers in which countries it has been found, and there are no more signs there.
+
+| Country | Its sign |
+| --- | --- |
+| Wind | a seed head nods and lets some seeds go |
+| Tide | something stirs in the sand, and a wave comes up to there |
+| Marsh | the nearest flower stirs, and there is a ring in the water under it |
+| Canyon | something small falls from the tower or a wall, and the bands say so a little way |
+| Snow | a large fir lets some snow go. At night the lights come down somewhere |
+| Wood | the light goes a step to one side and comes back |
+| Heath | the cracks glow up to a place as if a finger lay there |
+| Rain terraces | a leaf dips and lets some drops go |
+| High meadow | one cloud puts its head up |
+| Bone desert | one rib hums |
 
 ## Open
 

@@ -10,7 +10,7 @@ extension Dwelling {
     ], pools: ["PlaceKind_Tarn": tarn, "PlaceKind_StreamBank": tarn], beds: ["PlaceKind_Thicket": (-3.0, -1.7, 0.55)], grows: true, climate: Climate(rain: .falls, snow: .lies, white: (["ground": 0.8, "root": 0.25, "flash": 1], ["ground2": 0.75, "root2": 0.3]),
         carries: .init(mesh: .blade, size: 0.18, tones: [("flash", "ground"), ("ground", "ground2")])),
         // Round the clearing, and two at each of the other places.
-        heads: [(-0.35, -2.0, 0.66), (-0.62, -1.75, 0.54), (1.3, -2.15, 0.7), (1.28, -0.35, 0.6), (-0.5, -0.1, 0.56), (2.5, -1.3, 0.62), (-1.7, -2.6, 0.68), (0.5, 1.5, 0.5), (8.2, -7.2, 0.6), (9.0, -6.9, 0.52), (-2.5, -2.9, 0.62), (-3.9, -1.9, 0.56), (-4.2, -2.2, 0.66)])
+        heads: [(-0.35, -2.0, 0.66), (-0.62, -1.75, 0.54), (1.3, -2.15, 0.7), (1.28, -0.35, 0.6), (-0.5, -0.1, 0.56), (2.5, -1.3, 0.62), (-1.7, -2.6, 0.68), (0.5, 1.5, 0.5), (8.2, -7.2, 0.6), (9.0, -6.9, 0.52), (-2.5, -2.9, 0.62), (-3.9, -1.9, 0.56), (-4.2, -2.2, 0.66), (-3.7, -1.1, 0.58), (-2.6, -1.0, 0.64), (-5.3, -2.1, 0.6)])
     /// Off its bank, where somebody who drinks looks in.
     private static let tarn = Pool(x: 10.1, z: -8.85, r: 0.55, level: Place.tarn.level)
 }
