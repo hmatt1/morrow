@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from collections.abc import Callable
 
 import pytest
@@ -131,12 +132,106 @@ def test_being_called_is_being_with_nobody() -> None:
     assert not any(e.signal in given for e in can.exposures if e.emitter != CALL), "only being called is that"
 
 
+# ---- From the call to the arrival ----
+
+
+def coming(there: Home, pip: Pet) -> list[str]:
+    """To whom it could come now."""
+    return [people["Other"] for action, people, _ in there.can(pip) if action.name == COME]
+
+
+def calls(there: Home, who: str = "Owner", seconds: float = 3, pet: str = "Pip") -> None:
+    there.begin(real().entry(CALL), {"Doer": who, "Other": pet}, seconds)
+
+
+def apart(caller: str, pet: str) -> tuple[Home, Pet]:
+    """Somebody in one place of the wild and a pet in another."""
+    pip = somebody(0.8)
+    there = pip.room
+    assert isinstance(there, Home)
+    there.there, there.stands, pip.place = True, f"PlaceKind_{caller}", f"PlaceKind_{pet}"
+    return there, pip
+
+
+@pytest.mark.parametrize(("caller", "pet"), [("Clearing", "Thicket"), ("Thicket", "Clearing"), ("Tarn", "Den"), ("Clearing", "Clearing")])
+def test_it_comes_to_whoever_calls_from_wherever_it_is(caller: str, pet: str) -> None:
+    """From the call to the arrival. The caller stays where they are, the call is long over when it gets there, and it comes all the same.
+    What it gets then counts for its having come."""
+    there, pip = apart(caller, pet)
+    assert coming(there, pip) == [], "nobody has called"
+    calls(there)
+    assert (there.stands, pip.place) == (f"PlaceKind_{caller}", f"PlaceKind_{pet}"), "nobody is fetched by a call"
+    there.step(1)
+    assert pip.level("Signal_BeingCalled") == 1 and coming(there, pip) == ["Owner"]
+    there.step(2)
+    there.end()
+    way = there.takes(pip.place, there.stands)
+    assert (way == 0) == (caller == pet) and way < math.inf
+    there.step(max(way, 1))
+    assert pip.level("Signal_BeingCalled") == 0
+    come, people = real().entry(COME), {"Doer": "Pip", "Other": "Owner"}
+    assert pip.passes(come["onlyWhen"], Felt("", 0, people, COME)), "what is asked as it starts must still be so as it arrives"
+    there.begin(come, people, 10)
+    there.answer(pip, come, "Owner", (CALL, "Owner"), 10)
+    assert pip.place == there.stands == f"PlaceKind_{caller}"
+    there.step(10)
+    there.end()
+    there.act("Cuddle", 1, "Pip", "Owner")
+    assert pip.expects_of_answer("Dimension_Praised", COME, (CALL, "Owner")) > 0
+
+
+def test_it_comes_only_when_it_is_called_itself_and_not_long_after() -> None:
+    there, pip = apart("Clearing", "Thicket")
+    moss = there.join("Moss", 20, "PlaceKind_Clearing")
+    calls(there, "Vet")
+    there.step(3)
+    there.end()
+    assert coming(there, pip) == ["Vet"] and coming(there, moss) == [], "it is called by its name"
+    there.step(real().entry(CALL)["answeredWithinSeconds"] - 3)
+    assert coming(there, pip) == ["Vet"]
+    there.step(1)
+    assert coming(there, pip) == []
+    calls(there, "Vet")
+    there.end()
+    there.begin(real().entry("Action_RaiseHand"), {"Doer": "Owner", "Other": "Pip"}, 1)
+    assert coming(there, pip) == [], "and what was asked of it last is something else"
+
+
+def test_a_call_gets_nowhere_that_no_way_leads_to() -> None:
+    """While the sea covers the bar nobody is heard across it. Then whoever calls is put where it is, as for anything else."""
+    there = Home(real(), now=0.0, home="HomeKind_Tide", caretakers={"Owner"})
+    there.join("Pip", 20, "PlaceKind_SeaArch")
+    there.there = True
+    heard = {}
+    for hour in range(13):
+        there.now, there.stands = hour * HOUR, "PlaceKind_TidalFlats"
+        across = "PlaceKind_TidalFlats" in there.in_reach("PlaceKind_SeaArch")
+        calls(there)
+        heard[across] = there.stands
+        there.now += MINUTE
+        there.end()
+    assert heard == {True: "PlaceKind_TidalFlats", False: "PlaceKind_SeaArch"}
+
+
 def never_answered(c: Copy) -> None:
     (c.root / "ontology/samples/stories/called.jsonld").unlink()
+    c.remove(COME)
     c.set(CALL, answeredWithinSeconds=None)
 
 
 BROKEN = {
+    "coming to what is no sign": Case(
+        lambda c: c.set(CALL, answeredWithinSeconds=None),
+        "Action_ComeWhenCalled can never be done: it answers Action_Call, which nobody takes for a sign",
+    ),
+    "coming to what nobody gives a creature": Case(
+        lambda c: c.set(COME, answers="life:Action_ChaseOff"), "Action_ComeWhenCalled can never be done: it answers Action_ChaseOff"
+    ),
+    "an answer with nobody": Case(
+        lambda c: c.set(COME, involves=None, otherIs=None, moves=None, appeal=None),
+        "Only a Creature answers a sign, and with whoever gave it",
+    ),
+    "a hug from afar": Case(lambda c: c.set("Action_Cuddle", fromAfar=True), "What works fromAfar is heard and not done by hand"),
     "a word for nothing": Case(
         lambda c: c.set("HomeKind_Wind", callsUp=None), "HomeKind_Wind: What can be called up in a home and the word"
     ),

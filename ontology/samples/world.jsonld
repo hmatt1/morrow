@@ -11,7 +11,7 @@
       "custom": { "weight": 1.8 }, "customStep": 0.35, "customWithinSeconds": 600,
       "boredomStep": 0.4, "boredomHalfLifeHours": 3,
       "halfKnownAfterHours": 0.1, "newAgainHalfLifeDays": 14, "kindsKnownShare": 0.8, "watchedKnownShare": 0.5,
-      "visitStep": 0.3, "visitHalfLifeDays": 5, "comingLastsSeconds": 60, "contentForHours": 3
+      "visitStep": 0.3, "visitHalfLifeDays": 5, "comingLastsSeconds": 60, "walkingOnLastsSeconds": 120, "contentForHours": 3
     },
 
     { "@id": "life:Affordance_Edible", "@type": "AffordanceDefinition", "summary": "It can be eaten." },

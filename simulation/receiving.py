@@ -6,7 +6,7 @@ from __future__ import annotations
 import math
 from typing import Any
 
-from .acting import Resolving
+from .acting import Resolving, lets_in, ways_from
 from .feeling import begin_thing
 from .numbers import HOUR
 from .rules import Look, Rules, seconds_in
@@ -97,7 +97,9 @@ class Receiving(Visiting):
         first = next((roles[role] for role in ("other", "thing") if roles.get(role) in alive), None)
         if first is None:
             return
-        here = self.h.place_of(first)
+        here, stands = self.h.place_of(first), self.h.place_of(doer)
+        if e["fromAfar"] and stands is not None and here in ways_from(Look(self.rules, self.h, self.second), self.rules, stands):
+            return  # a call carries, so whoever calls stays where they are
         self.be_there(doer, here)
         for role in ("thing", "tool"):
             thing = roles.get(role)
@@ -286,8 +288,7 @@ class Receiving(Visiting):
 
     def lets_in(self, home: int) -> bool:
         """Whether a home's policy passes, with everybody where they have just been put."""
-        policy = self.t["HomePolicy"][home] or self.book[self.t["HomeKind"][home]]["policy"]
-        return Look(self.rules, self.h, self.second).passes(self.rules.tests(self.book[policy]["admitWhen"]), home)
+        return lets_in(self.h, self.rules, self.second, home)
 
     def MoveCreature(self, p: dict[str, Any]) -> None:
         who, where = p["movesCreature"], dict(p["location"])

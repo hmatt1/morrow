@@ -609,6 +609,8 @@ class Look:
             return None
         if tie == "Awaited":
             return self._awaited(who, toward, two)
+        if tie == "WalkedOn":
+            return self._walked_on(who, toward)
         if tie == "Partners":
             lasting = self.bond_of(who, toward)
             return None if lasting is None else (self.second - lasting["startSecond"]) / DAY
@@ -632,6 +634,27 @@ class Look:
                 level = one["awaited"] * exp2((one["lastSecond"] - self.second) / (temper["visitHalfLifeDays"] * DAY))
                 most = max(most, share * level)
         return most
+
+    def _walked_on(self, who: int, toward: int) -> float | None:
+        """Whether a caretaker who was with somebody has just gone to another place of their home (section 8, Going along)."""
+        if self.classes.get(toward) != "Caretaker":
+            return None
+        seen, there = self.t["Sightings"][who].get((None, toward)), self.h.place_of(toward)
+        if seen is None or there is None or there == self.h.place_of(who):
+            return 0.0
+        last = seen["lastSecond"]
+        if self.second - last > self.temper(who)["walkingOnLastsSeconds"]:
+            return 0.0
+        # If it began something itself as it saw them last, it was the one that went.
+        doing = self.t["CurrentActivity"][who]
+        if doing and doing["startSecond"] == last:
+            return 0.0
+        for one in reversed(self.h.singleton("Occurrences").values()):
+            if one["second"] < last:
+                break
+            if one.get("startSecond") == last and one["participants"].get("doer") == who:
+                return 0.0
+        return 1.0
 
     def hour_of(self, second: int) -> int:
         """The hour of the day by local time."""

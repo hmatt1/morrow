@@ -130,6 +130,7 @@ class Friends:
         differs = bool(new and heard and family(new) != family(heard))
         differs = differs or bool(known["geneticOrigin"] and origin and known["geneticOrigin"] != origin)
         after = {
+            **known,
             "descent": new or heard,
             "geneticOrigin": known["geneticOrigin"] or origin,
             "disputed": True if differs or told.get("disputed") else known["disputed"],

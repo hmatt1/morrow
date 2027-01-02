@@ -147,7 +147,22 @@
     "Action_AnswerTheSky": 0.3,
     "Action_LookUp": -2,
     "Action_PutOff": -0.2,
-    "Action_TakeAway": 0.3
+    "Action_TakeAway": 0.3,
+    "Action_GoAlong": -0.2,
+    "Action_TapNose": -2.2,
+    "Action_TapCheek": -2.2,
+    "Action_TapCrown": -2.2,
+    "Action_TapEar": -2.2,
+    "Action_TapBack": -2.2,
+    "Action_TapBelly": -2.2,
+    "Action_TapTail": -2.2,
+    "Action_TapFoot": -2.2,
+    "Action_TapHorn": -2.2,
+    "Action_LeanIn": -0.3,
+    "Action_ShyAway": -0.4,
+    "Action_ComeAlong": 1.5,
+    "Action_GoAndSee": -0.9,
+    "Action_Flinch": -1.2
   },
   "did": {
     "Action_Hop": [
@@ -336,10 +351,7 @@
       "{who} hold the egg until the hands are warm and the egg is too.",
       "{who} sit there with an egg. It is heavier than it looks."
     ],
-    "Action_TapEgg": [
-      "{who} tap on the egg, and somebody in there taps back.",
-      "{who} tap on the egg. Now it has a crack."
-    ],
+    "Action_TapEgg": ["{who} tap on the egg, and somebody in there taps back.", "{who} tap on the egg. Now it has a crack."],
     "Action_KeepWatch": [
       "{pet} sits {where} and looks after the country.",
       "{pet} looks as far as one can, and then a little further.",
@@ -406,7 +418,44 @@
     "Action_TakeAway": [
       "{who} take {thing} away. {pet} looks at the hand, and then at where {thing} {was}.",
       "{who} take {thing}. {pet} wasn't done with that."
-    ]
+    ],
+    "Action_GoAlong": [
+      "{other} walk on, and {pet} comes along.",
+      "{pet} goes along. It doesn't ask where that is.",
+      "{other} {is} already over there. {pet} is too, a moment later."
+    ],
+    "Action_LeanIn": [
+      "A finger on {spot}, and {pet} leans into it.",
+      "{pet} holds still and pushes back a little: {spot}, please.",
+      "{pet} is tapped on {spot}, and waits for the next one."
+    ],
+    "Action_ShyAway": [
+      "A finger on {spot}, and {pet} moves one step further on.",
+      "{pet} draws back. Not {spot}.",
+      "{spot} belongs to {pet}, says {pet}."
+    ],
+    "Action_TapNose": ["{who} tap {pet} on the nose.", "A finger lands on the nose. {pet} looks to see whose it is."],
+    "Action_TapCheek": ["{who} tap {pet} on the cheek.", "A finger lands on the cheek. {pet} looks to see whose it is."],
+    "Action_TapCrown": [
+      "{who} tap {pet} on the top of the head.",
+      "A finger lands on the top of the head. {pet} looks to see whose it is."
+    ],
+    "Action_TapEar": ["{who} tap {pet} on the ear.", "A finger lands on the ear. {pet} looks to see whose it is."],
+    "Action_TapBack": ["{who} tap {pet} on the back.", "A finger lands on the back. {pet} looks to see whose it is."],
+    "Action_TapBelly": ["{who} tap {pet} on the belly.", "A finger lands on the belly. {pet} looks to see whose it is."],
+    "Action_TapTail": ["{who} tap {pet} on the tail.", "A finger lands on the tail. {pet} looks to see whose it is."],
+    "Action_TapFoot": ["{who} tap {pet} on the foot.", "A finger lands on the foot. {pet} looks to see whose it is."],
+    "Action_TapHorn": ["{who} tap {pet} on the horn.", "A finger lands on the horn. {pet} looks to see whose it is."],
+    "Action_ComeAlong": [
+      "{other} set off, and {pet} comes along. It is a long way. Now it stands {where} and smells at everything.",
+      "{pet} has gone with {other}, all the way. It looks round {where}: nothing here knows it."
+    ],
+    "Action_GoAndSee": [
+      "Something moved over there. {pet} goes and asks.",
+      "{pet} has heard something, and has to know who that was.",
+      "{pet} goes to see what that was. It was that."
+    ],
+    "Action_Flinch": ["{pet} jumps, and then acts as if it hadn't.", "All of {pet} is awake at once. It was nothing."]
   },
   "egg": {
     "found": [
@@ -430,7 +479,8 @@
     "Action_BuildNest": [
       "The old nest has blown away. {pet} makes another.",
       "{pet} builds a nest again. It is getting better at the corners."
-    ]
+    ],
+    "Action_ComeAlong": ["{other} set off again, and {pet} comes along. It is {where} now, and looks as if it had been there before."]
   },
   "missed": {
     "Action_ChaseOff": ["{pet} goes back for {thing}. There is no {thing_bare}.", "{pet} waits for {thing}. It waits quite a while."],
@@ -705,9 +755,23 @@
     "Action_BrushCoat": "the brush",
     "Action_Call": "its name, called",
     "Action_Praise": "a kind word",
-    "Action_RaiseHand": "a raised hand"
+    "Action_RaiseHand": "a raised hand",
+    "Action_GoAlong": "comes along",
+    "Action_ComeAlong": "comes along, however far that is",
+    "Action_GoAndSee": "goes to see what that was"
   },
   "both": ["Action_Romp", "Action_ChaseTogether", "Action_Race", "Action_PromiseEachOther"],
+  "spots": {
+    "Action_TapNose": "the nose",
+    "Action_TapCheek": "the cheek",
+    "Action_TapCrown": "the top of the head",
+    "Action_TapEar": "the ear",
+    "Action_TapBack": "the back",
+    "Action_TapBelly": "the belly",
+    "Action_TapTail": "the tail",
+    "Action_TapFoot": "the foot",
+    "Action_TapHorn": "the horn"
+  },
   "marks": {
     "morning": {
       "after": ["Action_Sleep"],
@@ -819,6 +883,27 @@
       "share": 0.6,
       "says": ["There is something that comes up from below now and then. {pet} {does} when it does."],
       "changed": ["When something comes up from below, {pet} {does} now."]
+    },
+    "liked": {
+      "answers": ["Action_LeanIn"],
+      "atLeast": 6,
+      "share": 0.5,
+      "says": [
+        "There is one spot: {spot}. Whoever taps {pet} there has a friend.",
+        "{pet} likes to be tapped in many places, and most of all on {spot}."
+      ],
+      "changed": ["It used to be another spot. Now {pet} leans in when it is {spot}."],
+      "again": ["A tap on {spot}, and {pet} leans in, as always."]
+    },
+    "disliked": {
+      "answers": ["Action_ShyAway"],
+      "atLeast": 6,
+      "share": 0.5,
+      "says": [
+        "Anywhere, but not {spot}. {pet} has said so often enough.",
+        "{pet} doesn't care to be tapped on {spot}. One can see it every time."
+      ],
+      "changed": ["Now it is {spot} that {pet} would rather keep to itself."]
     }
   },
   "since": {

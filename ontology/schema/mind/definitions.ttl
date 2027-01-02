@@ -135,6 +135,23 @@ life:answeredWithinSeconds a owl:DatatypeProperty ;
     life:unit life:Seconds ; life:moreMeans "a creature can take longer to answer" ;
     rdfs:comment "That it can be taken for a sign, and for how long after it began. Whatever a creature that noticed it begins to do by then is its answer. Nothing says what it is a sign for. Each creature finds that out by what came of its answers, and from watching others give theirs. Without this nobody takes it for a sign of anything." .
 
+life:fromAfar a owl:DatatypeProperty ;
+    life:defaultsTo false ;
+    rdfs:domain life:ActionDefinition ;
+    rdfs:range xsd:boolean ;
+    rdfs:comment "Whether it reaches its Other from afar, as a call does: anywhere in its home that a way leads to from where the caretaker is, who stays there. Anything else a caretaker does is done by hand, so they are where its Other is." .
+
+life:leavesHome a owl:DatatypeProperty ;
+    life:defaultsTo false ;
+    rdfs:domain life:ActionDefinition ;
+    rdfs:range xsd:boolean ;
+    rdfs:comment "Whether its doer goes with it to an Other who is in another home, and only then. From then on it lives there. That home's policy has to let it in, as with anybody who comes to live there. It moves DoerToOther. Without this nobody leaves their home by themselves." .
+
+life:answers a owl:ObjectProperty ;
+    rdfs:domain life:ActionDefinition ;
+    rdfs:range life:ActionDefinition ;
+    rdfs:comment "The sign that this is there to answer, such as a call that somebody comes to. A creature can choose it only while it could answer that sign, if it was the one it was given to, and only with whoever gave it. That counts as it decides. It isn't asked again as it gets there, because a call is long over by then. Without this it can be done whether there was any sign or not." .
+
 life:byHand a owl:DatatypeProperty ;
     rdfs:domain life:ActionDefinition ;
     rdfs:range life:HandMove ;
@@ -435,6 +452,12 @@ life:comingLastsSeconds a owl:DatatypeProperty ;
     rdfs:range xsd:integer ;
     life:unit life:Seconds ; life:moreMeans "somebody who has come is greeted for longer" ;
     rdfs:comment "For how long after a caretaker came they still count as coming. After that nobody awaits them any more, because they are there." .
+
+life:walkingOnLastsSeconds a owl:DatatypeProperty ;
+    rdfs:domain life:TemperDefinition ;
+    rdfs:range xsd:integer ;
+    life:unit life:Seconds ; life:moreMeans "somebody who has walked on can be gone after for longer" ;
+    rdfs:comment "For how long after a caretaker went from its place to another they still count as walking on. Whoever goes along has to get there within that." .
 
 life:contentForHours a owl:DatatypeProperty ;
     rdfs:domain life:TemperDefinition ;

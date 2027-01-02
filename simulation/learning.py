@@ -410,6 +410,11 @@ class Learning:
         for done in self.just_ended():
             if done.get("standings") and done["serial"] in late:
                 late[done["serial"]]["standings"] = done["standings"]
+        # What was only watched can still teach it something while whoever did it has a trace of it. After that nobody asks for it.
+        for serial in [key for key, one in late.items() if one["how"] == "Watched" and key not in going_on]:
+            traces = self.t["Traces"].get(late[serial]["participants"].get("doer")) or {}
+            if not any(source == serial for _, source in traces):
+                del late[serial]
         self.h.write("Experiences", self.me, kept)
 
     def going_on(self) -> dict[int, tuple[str, Roles, int, int | None]]:

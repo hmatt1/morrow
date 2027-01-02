@@ -1170,6 +1170,7 @@ def needed_for(o: Ontology, parts: tuple[Entry, ...]) -> Iterator[tuple[str, str
             elif entry.cls.name == "ReadingDefinition":
                 found |= {*reckonings.get(entry["reckonedFrom"].cls.name, ())}
                 found |= {"Impressions"} if entry["reckonedFrom"].get("caredFor") else set()
+                found |= {"Sightings", "Whereabouts"} if entry["reckonedFrom"].get("tie") == "WalkedOn" else set()
         found |= {"Familiarity", "CreatureKind", "Clock"} if part.get("newness") else set()
         found |= {"Clock", "Beginning", "Hatching"} if part.get("duringStage") else set()
         found |= {"LastDays"} if part.get("nearItsEnd") is not None else set()

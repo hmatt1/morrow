@@ -189,6 +189,8 @@ class Pet:
         two = self.relations[who]
         if reckoned["tie"] == "Awaited":
             return 0.0  # nobody in here waits for an hour of the day
+        if reckoned["tie"] == "WalkedOn":
+            return 0.0  # nor does anybody walk from place to place without doing something there
         days = (self.room.now - {"Known": two.met, "Apart": two.apart, "Partners": self.bonds.get(who, 0.0)}[reckoned["tie"]]) / DAY
         level = min(1.0, days / reading["fullAt"])
         if eases := reckoned.get("easesHalfLifeDays"):

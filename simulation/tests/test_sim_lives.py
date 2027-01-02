@@ -157,6 +157,24 @@ def test_a_founder_knows_which_line_it_is_of() -> None:
         assert held == {which: {b["block"] for b in one["blocks"]} for which, one in like.items()}
 
 
+# ---- What is kept ----
+
+
+def test_what_was_only_watched_is_kept_no_longer_than_it_can_teach_something() -> None:
+    app = App.begin(rules_of(), 5, {**habits()["start"], "createdAt": JULY}, 3)
+    Player(app, "trainer", 5).live(1)
+    for pet in app.pets():
+        kept = app.t["Experiences"][pet]
+        late = kept["lateExperiences"]
+        watched = {serial: one for serial, one in late.items() if one["how"] == "Watched"}
+        assert len(watched) < len(late) and len(watched) <= 6
+        for serial, one in watched.items():
+            doer = one["participants"]["doer"]
+            going_on = one["startSecond"] + one["lastedSeconds"] >= app.now
+            assert going_on or any(source == serial for _, source in app.t["Traces"].get(doer) or {})
+        assert any(one["how"] == "Watched" for one in kept["firstExperiences"].values()), "its first of each it keeps"
+
+
 # ---- What a diary makes of it ----
 
 

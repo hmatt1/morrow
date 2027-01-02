@@ -317,6 +317,16 @@ def test_told_in_two_ways_is_disputed_for_good_and_the_first_stays(second: dict[
     assert (lineage["descent"]["firstParent"], lineage["descent"]["secondParent"]) == parents
 
 
+def test_a_founder_keeps_its_line_when_somebody_tells_of_it() -> None:
+    life, hands = learns()
+    pet = life.world.alive("Creature")[0]
+    before = {**life.world.t["Lineage"][pet], "ofLine": "Line_Dander", "descent": {"foundedIn": "b"}, "geneticOrigin": None}
+    life.world.t["Lineage"][pet] = before
+    hands.get_to_know([{"key": life.world.t["Identity"][pet], "foundedIn": "b"}], [])
+    lineage = life.world.t["Lineage"][pet]
+    assert lineage["geneticOrigin"] == life.world.t["Identity"][pet] and lineage["ofLine"] == "Line_Dander"
+
+
 def test_parents_the_other_way_round_are_the_same_and_so_is_a_founder_from_anywhere() -> None:
     first = {"key": "b/1/9", "geneticOrigin": "o", "firstParentKey": "b/1/2", "secondParentKey": "b/1/3"}
     life, _ = learns(

@@ -56,6 +56,17 @@ def goes_to_other(e: Entry) -> bool:
     return e["moves"] is not None and e["moves"]["what"] == "DoerToOther"
 
 
+def elsewhere(look: Look, one: int | None, other: int | None) -> bool:
+    """Whether two places are there, and in two homes."""
+    return one is not None and other is not None and look.t["PartOfHome"][one] != look.t["PartOfHome"][other]
+
+
+def lets_in(h: Handle, rules: Rules, second: int, home: int) -> bool:
+    """Whether a home's policy passes, with everybody where they are just now."""
+    policy = h.t["HomePolicy"][home] or rules.book[h.t["HomeKind"][home]]["policy"]
+    return Look(rules, h, second).passes(rules.tests(rules.book[policy]["admitWhen"]), home)
+
+
 def affords(look: Look, eid: int, wanted: list[str]) -> bool:
     return not wanted or set(wanted) <= set(look.book[look.kind_of(eid)]["offersAffordance"])
 
@@ -239,7 +250,8 @@ class Resolving:
         if self.second >= activity["endSecond"]:
             return "Completed", self.second
         here = self.where(agent, roles)
-        apart = any(roles.get(role) and self.h.place_of(roles[role]) != here for role in ("other", "thing", "tool"))
+        near = ("thing", "tool") if e["fromAfar"] else ("other", "thing", "tool")
+        apart = any(roles.get(role) and self.h.place_of(roles[role]) != here for role in near)
         if any(self.in_a_hand(roles.get(role)) not in (None, agent) for role in ("thing", "tool")):
             return "Interrupted", self.second  # somebody has picked that up
         if not emergency and (apart or self.h.place_of(agent) is None):
@@ -545,7 +557,11 @@ class Resolving:
             if other == agent or not lives or not is_kind_of_other(look, e, other):
                 return "Failed"
             there = h.place_of(other)
-            if there != here and not (creature and goes_to_other(e) and there in ways_from(look, self.rules, here)):
+            reaches = creature and goes_to_other(e) or e["fromAfar"]
+            if e["leavesHome"]:
+                if not elsewhere(look, here, there) or not self.would_be_let_in(agent, there):
+                    return "Failed"
+            elif there != here and not (reaches and there in ways_from(look, self.rules, here)):
                 return "Failed"
         for one, wanted in ((thing, e["needsAffordance"]), (tool, e["toolNeedsAffordance"])):
             if one is None:
@@ -582,6 +598,14 @@ class Resolving:
         if e["contest"] and not creature and not self.rivals(agent, e, roles):
             return "Failed"
         return None
+
+    def would_be_let_in(self, who: int, place: int) -> bool:
+        """Whether the home of a place would have somebody there, as if they were there already."""
+        before = self.t["Whereabouts"][who]
+        self.h.write("Whereabouts", who, {"inPlace": place})
+        fits = lets_in(self.h, self.rules, self.second, self.t["PartOfHome"][place])
+        self.h.write("Whereabouts", who, before)
+        return fits
 
     def rivals(self, agent: int, e: Entry, roles: Roles) -> list[int]:
         """Whoever joins a contest as it starts."""
