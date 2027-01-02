@@ -763,7 +763,7 @@ was doing), `declinedWhen` (tests, Self is Other), `moves` (part), `makes` (part
 - **By hand.** Moving a thing by hand (`AddThing`, `MoveThing`, `RemoveThing`) is something a caretaker did, if there is an action for it: one whose `byHand` says so, the first by name. It is over
   in the same second: Receiving notes it as Completed, begun and ended then, and begins what its emissions with `afterSeconds` leave behind, as at any Completion. Nothing else of it goes on. That is done after all inputs of the second, in their order, so that whatever they bring has the id it would have had.
   - **TakesAway,** where the thing was: once for each creature that held it or was doing something with it, as Other, if it isn't in that one's arms now. Without any, once and with nobody, if it has come into a hand or is removed.
-  - **LaysDown,** where the thing is now, after that: whenever it isn't in a caretaker's hand then, also as it is added.
+  - **LaysDown,** where the thing is now, after that: whenever it isn't in a caretaker's hand then. What is added counts as laid down in any case, also when it is brought straight into a hand, and its Doer is the first caretaker who is there, whoever holds it.
   - Its Doer is the caretaker who has the thing in their hand now, or had it before. Else it is the first who is there, or else the first there is. Without a caretaker there is none of this.
   - Whoever is awake in that place, or was its Other, thinks again at that second, as when a happening begins (section 6). And as long as what was laid down has an exposure from that, whoever laid it down counts among the participants
     for caution (section 10): food from a feared hand is looked at twice.
