@@ -73,3 +73,18 @@ private func visits(_ home: Household) throws -> JSON { try world(home)["compone
     let relations = try world(one)["components"]["Relations"][String(pet)]["relations"].list, guest = try visits(one)["visits"].list[0]["guest"]
     #expect(relations.contains { $0["withWhom"] == guest }, "it knows its guest now")
 }
+
+/// Outside nobody knows an id: who of ours meets the guest is told by their key, and what of ours is shared by its kind.
+@Test func whoIsMeant() throws {
+    let (one, told) = try home(), meets = try #require(told["meets"]), ball = try #require(told["our-ball"]), pet = try #require(meets["ourPet"].int)
+    let key = try #require(world(one)["components"]["Identity"][String(pet)]["key"].text)
+    try one.tell(with(meets, ["ourPet": .text(key), "happensIn": .null])); try one.tell(with(ball, ["ourThing": .text("ThingKind_Ball")]))
+    one.live(until: one.now + 2)
+    let visit = try #require(visits(one)["visits"].list.first)
+    let places = try world(one)["components"]["PlaceKind"].record
+    #expect(visit["ourPet"].int == pet && visit["happensIn"].int.map { places[String($0)] != nil } == true)
+    #expect(visit["thingsBrought"].list.first?["takenFor"] == ball["ourThing"])
+    let before = try world(one)
+    #expect(throws: Unreadable.self) { try one.tell(with(meets, ["ourPet": .text("somebody/else"), "visitKey": .text("other")])) }
+    #expect(try world(one) == before)
+}

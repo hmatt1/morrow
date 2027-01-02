@@ -74,7 +74,7 @@ import PackageDescription
 let package = Package(name: "soft", dependencies: [.package(path: "Core"), .package(path: "Beasts"), .package(path: "Life/InGame"), .package(path: "Friends")], targets: [
     .target(name: "CSoft", cxxSettings: [.unsafeFlags(["-O2", "-mavx2", "-mfma", "-mf16c", "-ffp-contract=off", "-Wno-everything"])]),
     .target(name: "Metal", dependencies: ["CSoft"], swiftSettings: [.unsafeFlags(["-O"])]), .target(name: "CoreGraphics"), .target(name: "QuartzCore"),
-    .executableTarget(name: "soft", dependencies: ["Metal", "CoreGraphics", "QuartzCore", .product(name: "MorrowCore", package: "Core"), .product(name: "MorrowStandIn", package: "Core"), .product(name: "MorrowBeasts", package: "Beasts"), .product(name: "Playing", package: "InGame"), .product(name: "MorrowFriends", package: "Friends"), .product(name: "MorrowStandInMind", package: "Friends")]),
+    .executableTarget(name: "soft", dependencies: ["Metal", "CoreGraphics", "QuartzCore", .product(name: "MorrowCore", package: "Core"), .product(name: "MorrowStandIn", package: "Core"), .product(name: "MorrowBeasts", package: "Beasts"), .product(name: "Playing", package: "InGame"), .product(name: "LivingAmongFriends", package: "InGame"), .product(name: "MorrowFriends", package: "Friends"), .product(name: "MorrowStandInMind", package: "Friends")]),
 ], cxxLanguageStandard: .cxx20)
 `);
   const env = { ...process.env, Path: `${swift};${process.env.SWIFT_RUNTIME ?? ''};${process.env.Path ?? process.env.PATH}` };

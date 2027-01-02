@@ -118,6 +118,18 @@ extension Household {
         return world.body(of: c, as: world.between(all[max(0, next - 1)], all[next], at: wanted))
     }
 
+    /// How whoever is in an egg looks that two homes have agreed on (an `Offspring`), before it is an egg here. Only for showing: nothing of it stays. Nil if it can't be
+    /// read here.
+    public func body(ofChild child: JSON) -> ShownBody? {
+        guard let kind = child["species"].text.flatMap(rules.book.find), rules.book[kind]["@class"].text == "SpeciesDefinition", let genome = try? world.genome(of: child), genome.sets.allSatisfy({ $0 != nil }) else { return nil }
+        let c = Creature(world.nextSerial, rules), species = rules.species(kind), now = world.now ?? 0
+        c.kind = kind; c.began = now - species.lain; c.genome = genome; c.origin = child["geneticOrigin"].text
+        c.take(shown: rules.shown(genome))
+        for (t, level) in rules.startingTraits(species).enumerated() { c.traits[t] = level }
+        (c.core, c.scaffolds, c.body) = rules.begunBody(species, genome, c.origin ?? "", world.version)
+        return world.portrait(of: c, stage(c), at: now).flatMap { world.body(of: c, as: $0) }
+    }
+
     /// From when there are looks of it to show: as it hatched, as each stage began, and as it is today if that is another day.
     func looks(_ c: Creature) -> [Shown.Look] {
         var all = (portraits[c.id] ?? []).filter { c.death == nil || $0.second < c.death!.second }.map { Shown.Look(at: $0.second + world.createdAt, stage: $0.stage) }

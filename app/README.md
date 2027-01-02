@@ -70,8 +70,8 @@ hand comes and shows what one can do with it. Settings can put a button there fo
 **Somebody stands in** only for pictures and tests: `StandIn` in `Core/Sources/MorrowStandIn`, with a made-up life. The app has that file in the simulator alone. `App.xcconfig`
 leaves it out of what is built for a phone, and the workflow looks into the finished app, whether there is a life in it and nobody made up, before it sends anything.
 
-**On a visit nobody stands in on a phone either.** Life can't give away genes yet and has no mind for guests, so a friend can be called only in the simulator
-(`VisitLife.own` in `Morrow/Visiting.swift`). On a phone the page of the family doesn't offer it until app/Life fills that.
+**On a visit nobody stands in on a phone either.** Who goes on it, with which genes, and what is remembered of it is up to life (`VisitLife.own` in `Morrow/Visiting.swift`, given by `Visiting.lives(by:)`). Only its mind during a
+visit is still missing, and until there is one (`VisitLife.mind`) the page of the family on a phone doesn't offer to call anybody. In the simulator somebody stands in for pictures.
 
 **A small stack.** Everything beside the main thread has 512 KB on a phone, and when they are full the app is gone without a word. Windows and Linux give more, so it
 never shows there. What is large is a class (`Plan`, `Grown`, `Outer`) or lies in a list of one (`@Boxed`), and `StackTests.swift` measures what growing a body, living

@@ -74,8 +74,8 @@ moments without a friend: `-visit romp` in the app, and `node app/tools/visit.mj
 | `app/Morrow/VisitLooks.swift` | An Appearance as a body to be drawn. Below that, looks, genes and eggs that stand in for app/Life |
 | `app/Morrow/VisitViews.swift` | The words, and what makes signs and nest something to touch, also for VoiceOver |
 
-**What a life has to do with all this is in [LIFE.md](LIFE.md).** When app/Life comes it has to bring: its own `Mind`; a `Hosting.Pet` with the real genome, looks and room; `Home` in its own save, and with it the end of `Shelf`; and it has to take
-`Hosting.eggs`, and play `home.nextToPlay()` instead of `Mind.lived`. `StandInMind`, `StandInFamily` and `Shelf` go then.
+**What a life has to do with all this is in [LIFE.md](LIFE.md).** When app/Life comes it has to bring: its own `Mind`, and `Home` in its own save, and with it the end of `Shelf`. The rest is there: `Visitor` in `app/Life/InGame` is a `Hosting.Pet` with the real genome, looks and room; `Hosting.takeTells()` says what life is to be told, and life plays it;
+and it takes `Hosting.eggs` once the guest has gone. `StandInMind` and `StandInFamily` stay for tests and pictures.
 
 ## What is called, and when
 

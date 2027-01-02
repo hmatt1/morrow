@@ -29,6 +29,12 @@ public struct Hosting: Sendable {
     /// that fails nothing after it may be done: then it is as if the app had ended just there.
     public enum Ask: Sendable, Equatable { case look, touch(Meeting.Found), say([Message]), save, rest, wake, part }
 
+    /// What life is to be told of a visit, in this order (LIFE.md, part B): who has come, how it is between partners in two homes, what is shared, what the two did
+    /// and how the guest looked to us then, and that it is over. An egg isn't among them: it lies in `eggs`.
+    public enum Tells: Sendable, Equatable {
+        case meets(Meet), bond(BondTold), brings(VisitThing, in: String, isOurs: Bool), did(SharedEvent, in: String, seenLevels: [SeenLevel]), ends(String)
+    }
+
     public enum Part: Sendable, Equatable {
         /// Nobody is there yet. Somebody is, and shows signs. Both have touched the same ones, and somebody is on their way.
         case calling, signs, coming
@@ -64,6 +70,9 @@ public struct Hosting: Sendable {
     public private(set) var moment: (what: Glimpse, since: Double)?
     /// Eggs that began on this visit, for life to take.
     public private(set) var eggs: [Offspring] = []
+    /// What life hasn't been told yet. Whoever takes it tells it, and keeps it together with `home`.
+    public private(set) var tells: [Tells] = []
+    public mutating func takeTells() -> [Tells] { defer { tells = [] }; return tells }
     /// What ours shows the friend's phone, once a second.
     public var ours: (levels: [SeenLevel], signs: [String]) = ([], [])
 
@@ -148,13 +157,16 @@ public struct Hosting: Sendable {
             doings = Doings(meet, by: book); visitKey = meet.visitKey; guest = meet.introduces; began = clock; part = .here; quiet = time + 9; say(.arrives)
             let now = clock, book = book
             let asks = change { $0.begin(meet, at: now, by: book) }
-            couldHaveYoung = home.couldHaveYoung(in: meet.visitKey, by: book); return asks
+            couldHaveYoung = home.couldHaveYoung(in: meet.visitKey, by: book); tells.append(.meets(meet)); return asks
         case .told(.said(.event)), .told(.said(.thing)), .told(.wish), .told(.answer), .told(.begins), .told(.over), .told(.brings):
             guard case .told(let message) = news, doings != nil else { return [] }
             return take(doings!.hear(message, secondsIn: clock - began))
         case .told(.said(let said)):
-            let now = clock, book = book
-            return change { $0.hear(said, at: now, by: book) }
+            let now = clock, book = book, before = home
+            let asks = change { $0.hear(said, at: now, by: book) }
+            // What is no news to our home is none to life either.
+            if case .bond(let told) = said, home != before { tells.append(.bond(told)) }
+            return asks
         case .told(.shows(let levels, let signs, let what)): shows = (levels, signs, what)
         case .away: isAway = true
         case .back: isAway = false; say(.isBack)
@@ -162,7 +174,7 @@ public struct Hosting: Sendable {
             wasAgreed = visitKey.map { home.state(of: $0) == .approved } ?? false
             part = .over(why); since = time; isAway = false; doing = nil; doings = nil; found = []
             guard let visitKey else { return [] }
-            let now = clock
+            let now = clock; tells.append(.ends(visitKey))
             return change { $0.end(visitKey, at: now); return [] }
         }
         return []
@@ -203,7 +215,14 @@ public struct Hosting: Sendable {
     }
     private mutating func take(_ step: Doings.Step) -> [Ask] {
         var out: [Ask] = step.say.isEmpty ? [] : [.say(step.say)]
-        for said in step.save { let now = clock, book = book; out += change { $0.hear(said, at: now, by: book) } }
+        for said in step.save {
+            let now = clock, book = book; out += change { $0.hear(said, at: now, by: book) }
+            switch said {
+            case .thing(let key, let thing): tells.append(.brings(thing, in: key, isOurs: thing.broughtBySide == doings!.side))
+            case .event(let key, let event): tells.append(.did(event, in: key, seenLevels: shows.levels))
+            default: break
+            }
+        }
         if !step.sayOnceSaved.isEmpty { out.append(.say(step.sayOnceSaved)) }
         for news in step.news {
             switch news {

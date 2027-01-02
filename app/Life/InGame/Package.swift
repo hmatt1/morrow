@@ -14,6 +14,6 @@ let package = Package(
         .target(name: "LivingAmongFriends", dependencies: [.product(name: "MorrowFriends", package: "MorrowFriends")]),
         // Somebody who plays, for tests and app/tools/game.mjs. The app knows nothing of it.
         .target(name: "Playing", dependencies: ["LivingInGame"]),
-        .testTarget(name: "LivingInGameTests", dependencies: ["LivingInGame", "LivingAmongFriends", "Playing", .product(name: "MorrowLife", package: "MorrowLife")]),
+        .testTarget(name: "LivingInGameTests", dependencies: ["LivingInGame", "LivingAmongFriends", "Playing", .product(name: "MorrowLife", package: "MorrowLife"), .product(name: "MorrowStandInMind", package: "MorrowFriends")]),
     ]
 )

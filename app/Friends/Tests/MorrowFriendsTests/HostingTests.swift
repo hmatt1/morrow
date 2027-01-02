@@ -119,6 +119,32 @@ private func helps(_ p: Player, _ air: Air) { air.run(p.run(p.hosting.help(), ai
         #expect(wait(air, 10) { b.hosting.eggs.count == 1 && a.hosting.eggs.isEmpty && a.saved.deliveries.count == 1 }, "ours came long ago")
     }
 
+    /// Life hears of all that `Home` has of a visit, once, and in the order in which it came.
+    @Test func whatLifeIsTold() throws {
+        let a = Player("alder", seed: 1), b = Player("birch", seed: 2), air = Air(a, b)
+        #expect(together(a, b, air))
+        // Until they have run after a ball, too, if they ever want to.
+        _ = wait(air) { a.hosting.home.visits[0].events.count > 3 && !a.hosting.home.visits[0].things.isEmpty }
+        air.run(a.run(a.hosting.goodbye(), air.now), of: a)
+        #expect(wait(air, 5) { b.hosting.part == .over(.parted) })
+        for p in [a, b] {
+            let visit = p.hosting.home.visits[0], tells = p.hosting.takeTells()
+            guard case .meets(let meet)? = tells.first, case .ends(let over)? = tells.last else { Issue.record("\(tells)"); continue }
+            #expect(meet.visitKey == visit.visitKey && over == visit.visitKey && meet.ourRun == p.hosting.home.run && meet.introduces.key == visit.guest)
+            var events: [SharedEvent] = [], things: [VisitThing] = []
+            for one in tells {
+                switch one {
+                case .did(let event, let key, _): events.append(event); let isThere = (event.withThing ?? 0) <= things.count; #expect(key == visit.visitKey && isThere)
+                case .brings(let thing, _, let isOurs): things.append(thing); #expect(isOurs == (thing.broughtBySide == visit.ourSide))
+                default: break
+                }
+            }
+            #expect(events.count > 3 && events == visit.events && things == visit.things)
+            let again = p.hosting.takeTells()
+            #expect(again.isEmpty)
+        }
+    }
+
     /// There is no room at home: one is told so as one taps, for a moment, and the friend hears nothing of it. With room again one can help after all.
     @Test func noRoom() throws {
         let a = Player("alder", seed: 1), b = Player("birch", seed: 2), air = Air(a, b); a.hosting.pet.hasRoom = false

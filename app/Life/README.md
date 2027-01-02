@@ -173,7 +173,14 @@ app/Core, `Save.version`: a save of another one isn't read but put aside. What n
       for egg in hosting.eggs { try await keeper.tell(hosting.home.tells(of: egg)!) }
 
   Then save, and it lies where eggs are found in that country, and is a `Being` like any other. The same message can be told as often as one likes, also after a crash. If there is no room its key is in `Seen.awaited`, and it is asked for again as
-  somebody comes. What this version can't read throws, and can be told again after an update. Thought out in [VISITS.md](VISITS.md), and built after app/Friends/LIFE.md.
+  somebody comes. What this version can't read throws, and can be told again after an update. How it will look is there before it is: `Keeper.form(ofChild:)`. Thought out in [VISITS.md](VISITS.md), and built after app/Friends/LIFE.md.
+
+- **A visit.** Everything that came of it is told one after the other, each once it has happened:
+
+      for one in hosting.takeTells() { try await keeper.tell(one.told) }          who came, what they shared and did, and that it is over
+
+  Nobody outside knows an id: ours is told by its key, what we share by its kind, and `Household.tell` puts in who and what that is, and where. The pet lives through it a little later than it was seen, one thing after another
+  (section 12, When it is played). Meanwhile it has no `Being.activity`, and none of it is among `Seen.outcomes`: it would be shown twice. Who comes from elsewhere is no `Being`, and `Seen.family` doesn't have them yet.
 
 **To see it live, without a phone:**
 

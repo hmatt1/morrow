@@ -260,6 +260,8 @@ public protocol Life: Sendable {
     mutating func tell(_ message: [UInt8]) throws
     /// Who meets a guest, with all that another phone is told of them, and what the seal of this world needs. As JSON, and nil if they can't or life doesn't know.
     func introduces(_ id: EntityID) -> [UInt8]?
+    /// What an egg looks like that two homes have agreed on, before it is there: a child as JSON by the names of the ontology (`Offspring`). Nil: life can't read it.
+    func form(ofChild child: [UInt8]) -> Form?
     /// Lives until just before that second. Going back in time does nothing.
     mutating func live(until: Second)
 }
@@ -267,6 +269,7 @@ public protocol Life: Sendable {
 extension Life {
     public mutating func tell(_ message: [UInt8]) throws {}
     public func introduces(_ id: EntityID) -> [UInt8]? { nil }
+    public func form(ofChild child: [UInt8]) -> Form? { nil }
 }
 
 /// Keeps a life beside the main thread, so that catching up on a week never holds up a picture.
@@ -286,6 +289,7 @@ public actor Keeper {
     /// What came of another phone. Save right after it, and only then tell that phone more.
     public func tell(_ message: [UInt8]) throws { try life.tell(message) }
     public func introduces(_ id: EntityID) -> [UInt8]? { life.introduces(id) }
+    public func form(ofChild child: [UInt8]) -> Form? { life.form(ofChild: child) }
     /// Nothing a player asked for gets lost silently: what has no receipt once life has lived through its second is asked again. While life stands
     /// still, because somebody has set the clock back, it only waits.
     public func live(until s: Second) -> Seen {

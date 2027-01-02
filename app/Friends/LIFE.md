@@ -72,6 +72,9 @@ In the order in which they come on an ordinary visit. Any other order is allowed
 
 All of them come from another phone, so their `second` is the one at which they get here.
 
+In the app: `Hosting.takeTells()` has 1 to 5 in their order. `LivingAmongFriends` in `app/Life/InGame` writes each as it stands below, with two things left to life, because only life knows them: `ourPet` is the **key** of ours and not its id,
+and `ourThing` is only the **kind** of what we share. `Household.tell` puts in the ids, and where it happens.
+
 ### 1. `Meet`
 
 | Field | |

@@ -49,10 +49,10 @@ import MorrowFriends
     /// And it has been tapped: a handful of straw falls on our side.
     func helps() { if t - dipped > 1.2 { dips() }; laid.ours += 1; fell.ours = t }
     /// Eggs that lie in the nest, by now or from a visit before this one. isNew: the last one has only just been agreed on.
-    func lies(_ eggs: [MorrowBeasts.Body], isNew: Bool = false, _ scene: Encounter) {
+    func lies(_ eggs: [Egg], isNew: Bool = false, _ scene: Encounter) {
         comes = isNew && !isSettled ? 0 : 1
         let land = scene.world.place.land, ground = Ground { land.y($0, $1) }, n = nest(scene); shapes = shapes.filter { !$0.key.hasPrefix("egg") }
-        self.eggs = eggs.suffix(3).enumerated().map { i, l in var e = Egg(l, ripe: 0.7, seed: UInt32(7 + i)); let a = Double(i) * 2.1, d = eggs.count > 1 ? 0.17 : 0; e.put(n.x + cos(a) * d, n.z + sin(a) * d, heading: 0.5 + a, ground); return e }
+        self.eggs = eggs.suffix(3).enumerated().map { i, egg in var e = egg; let a = Double(i) * 2.1, d = eggs.count > 1 ? 0.17 : 0; e.put(n.x + cos(a) * d, n.z + sin(a) * d, heading: 0.5 + a, ground); return e }
         if !eggs.isEmpty, comes == 1 { built = (1, 1) }
     }
     /// It is over, and somebody else can come. The nest stays.

@@ -5,6 +5,7 @@ import LivingAmongFriends
 import LivingInGame
 import MorrowCore
 import MorrowFriends
+import MorrowStandInMind
 
 private let begins: Second = 1_775_030_400, here = TimeZone(identifier: "Europe/Berlin")!
 /// Somebody who has found an egg and held it until somebody came out of it.
@@ -68,6 +69,62 @@ private func agree(_ a: Visitor, _ b: Visitor, visit: String = "v", at now: Morr
     let its = Set((child.pet.parent.firstSet.blocks + child.pet.parent.secondSet.blocks).flatMap(\.alleles).map(\.address))
     #expect(!its.isDisjoint(with: ofOurs) && !its.isDisjoint(with: ofTheirs))
     #expect(try Lived(saved: a.saved(), zone: here).seen.beings.count == 2)
+}
+
+/// What is in a save, by the names of the ontology.
+private func component(_ name: String, in life: Lived) throws -> [String: Any] {
+    let all = try #require(JSONSerialization.jsonObject(with: life.saved()) as? [String: Any]), world = try #require(all["world"] as? [String: Any]), parts = try #require(world["components"] as? [String: Any])
+    return try #require(parts[name] as? [String: Any])
+}
+private func visits(_ life: Lived) throws -> [[String: Any]] { try #require((component("Visits", in: life)["0"] as? [String: Any])?["visits"] as? [[String: Any]]) }
+
+/// The whole of a visit as the app goes through it, only that the letters need no radio: two who really live come to each other, and each life is told what came of it.
+@Test func aFriendComesToSomebodyWhoLives() throws {
+    var lives = [try somebody(3, called: "Moss"), try somebody(8, called: "Umber")]
+    let now = lives[0].seen.now, ids = lives.map { $0.seen.beings[0].id }, began = MorrowFriends.Moment(now)
+    let both = try lives.indices.map { try Visitor(#require(lives[$0].introduces(ids[$0]))) }
+    #expect(both[0].ours == [both[0].pet.parent.key] && both[0].dead.isEmpty)
+    var hosts = both.indices.map { Hosting(both[$0].home(at: began), pet: both[$0].pet, mind: StandInMind(seed: UInt64(3 + $0), isEager: true), clock: began) }
+    /// What one says the other hears, letter by letter.
+    func hears(_ asks: [Hosting.Ask], from i: Int) throws {
+        for case .say(let all) in asks { for one in all { if let told = try Message(told: Json(reading: one.json.canonical), by: .standard) { try hears(hosts[1 - i].hear(.told(told)), from: 1 - i) } } }
+    }
+    let first = hosts[0].hear(.met), second = hosts[1].hear(.met)
+    try hears(first, from: 0); try hears(second, from: 1)
+    try #require(hosts.allSatisfy { $0.part == .here }, "what a life says of somebody has the form that homes ask for")
+    #expect(hosts[0].guest?.name == "Umber" && hosts[1].guest?.name == "Moss")
+    for half in 1...600 { for i in 0...1 { try hears(hosts[i].pass(to: Double(half) / 2, clock: began + half / 2), from: i) } }
+    for i in 0...1 { _ = hosts[i].hear(.over(.parted)) }
+    let done = hosts[0].home.visits[0].events, ball = try #require(hosts[0].home.visits[0].things.first, "they never ran after the ball")
+    #expect(done.count > 3 && done == hosts[1].home.visits[0].events)
+
+    for i in 0...1 {
+        for one in hosts[i].takeTells() { try lives[i].tell(one.told) }
+        lives[i].live(until: now + 1800)
+        let visit = try #require(visits(lives[i]).first), guest = try #require(visit["guest"] as? Int)
+        #expect((visit["events"] as? [Any])?.count == done.count && visit["eventsPlayed"] as? Int == done.count && visit["endedSecond"] != nil, "all of it has been lived")
+        // It knows its guest now, by name too, and has been through something with them.
+        let seen = try #require((component("LastSeen", in: lives[i])[String(guest)] as? [String: Any])?["lastSeen"] as? [String: Any])
+        #expect(seen["nameShown"] as? String == ["Umber", "Moss"][i])
+        let relations = try #require((component("Relations", in: lives[i])[String(ids[i])] as? [String: Any])?["relations"] as? [[String: Any]])
+        #expect(relations.contains { $0["withWhom"] as? Int == guest })
+        // The ball is a thing in the life of whoever brought it, and only a cue in the other.
+        let taken = try #require((visit["thingsBrought"] as? [[String: Any]])?.first?["takenFor"] as? Int), isOurs = ball.broughtBySide == hosts[i].home.visits[0].ourSide
+        let isThere = lives[i].seen.things.contains { $0.id == taken && $0.kind == "ThingKind_Ball" }
+        #expect(isThere == isOurs)
+        #expect(lives[i].seen.beings.count == 1 && lives[i].seen.beings[0].id == ids[i], "and nobody else lives there now")
+    }
+    // The same once more, as after a crash, is no second visit.
+    #expect(try visits(Lived(saved: lives[0].saved(), zone: here)).count == 1)
+}
+
+/// The egg in the nest looks like whoever is in it, before any life has it.
+@Test func anEggBeforeItIsThere() throws {
+    let a = try somebody(3, called: "Moss"), b = try somebody(8, called: "Umber")
+    let x = try Visitor(#require(a.introduces(a.seen.beings[0].id))), y = try Visitor(#require(b.introduces(b.seen.beings[0].id)))
+    let (one, _) = try agree(x, y, at: 100), egg = try #require(one.eggsToCome.first), form = try #require(a.form(ofChild: egg.json.canonical))
+    #expect(form.day == nil && b.form(ofChild: egg.json.canonical) != nil)
+    #expect(a.form(ofChild: Array("{}".utf8)) == nil && a.form(ofChild: Array("no".utf8)) == nil)
 }
 
 /// A home that was kept goes on with its world, in the next run of the app, and never with another world.
