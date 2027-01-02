@@ -23,6 +23,7 @@ extension Encounter {
     /// all: every word there is instead, for whoever can't or doesn't want to use gestures.
     public func buttons(all: Bool = false) -> [Push] {
         if all { return offers(all: true).flatMap { w in w == .give ? hand.map { Push(.word(.gift($0))) } : [Push(.word(w))] } }
+        if isApart { return [Push(.call)] } // also if they sleep: one hears then where they are
         switch chapter {
         case .egg, .hatching, .empty, .evening: return [] // an egg says by itself what one can do with it, and whoever sleeps for the last time is only to be stroked
         case .there: return [Push(.word(.nameIt))]

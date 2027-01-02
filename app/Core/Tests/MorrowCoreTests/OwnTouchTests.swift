@@ -9,12 +9,13 @@ import Testing
     private static func scene(_ id: String, _ place: String = "PlaceKind_Clearing", hour: Double = 0) -> Encounter {
         let l = StandIn(now: now, as: "known"); var s = l.seen; s.beings[0].place = place; var e = Encounter(World(made[id] ?? Place.make(id), hour: hour), s); e.grow(by: l); for _ in 0..<90 { e.step(1 / 30) }; _ = e.picture(0.46); return e
     }
-    private static func find(_ e: Encounter, _ good: (Under) -> Bool) -> (x: Double, y: Double)? { for j in 0..<94 { for i in 0..<47 { let x = 0.04 + Double(i) * 0.02, y = 0.97 - Double(j) * 0.01; if good(e.under(x, y)) { return (x, y) } } }; return nil }
+    /// Somewhere in the picture where that is so, and nothing stands before it that would answer instead.
+    private static func find(_ e: Encounter, _ good: (Under) -> Bool) -> (x: Double, y: Double)? { for j in 0..<94 { for i in 0..<47 { let x = 0.04 + Double(i) * 0.02, y = 0.97 - Double(j) * 0.01; if good(e.under(x, y)), e.world.asked(at: (x, y)) == nil { return (x, y) } } }; return nil }
     private static func live(_ e: inout Encounter, _ s: Double) { for _ in 0..<Int((s * 60).rounded()) { e.step(1 / 60) } }
 
     /// It bursts under the finger, the wind takes the seeds along, life hears the country's word once, and later there are new ones.
     @Test func aSeedHead() throws {
-        var e = Self.scene("wind"); let p = try #require(Self.find(e) { if case .own = $0 { true } else { false } }, "no seed head to be seen"); guard case .own(let i) = e.under(p.x, p.y) else { return }
+        var e = Self.scene("wind"); let p = try #require(Self.find(e) { if case .own(let n) = $0 { n < World.over } else { false } }, "no seed head to be seen"); guard case .own(let i) = e.under(p.x, p.y) else { return }
         let was = e.world.sounds.taps; #expect(e.taps(p).count == 1); Self.live(&e, 0.05); #expect(e.world.seedHeads.all[i].left == 0 && e.picture(0.46).guests!.lists.suffix(2).first!.count >= 20 * 4); #expect(e.world.sounds.taps > was && e.world.sounds.struck == Turf.Kind.puff.rawValue || e.world.sounds.struck == Turf.Kind.grass.rawValue); #expect(!e.world.wind.gusts.isEmpty && e.world.fingered != nil)
         #expect(e.act(.own(i), now: Self.now).isEmpty); #expect(e.under(p.x, p.y) != .own(i)); Self.live(&e, 45); #expect(e.world.seedHeads.all[i].left == 1)
     }
@@ -37,7 +38,7 @@ import Testing
     }
     /// At night the lights come to where the sky is touched, answer from there, and life hears of it. By day the sky is only the sky.
     @Test func lightsAtNight() throws {
-        var d = Self.scene("snow"); _ = d.picture(0.46); #expect(d.under(0.5, 0.1) == .sky); var e = Self.scene("snow", hour: 1); func s() -> Snow { e.world.theScenery as! Snow }; #expect(e.under(0.3, 0.12) == .own(World.sky))
+        var d = Self.scene("snow"); _ = d.picture(0.46); #expect(d.under(0.5, 0.1) == .own(World.over)); var e = Self.scene("snow", hour: 1); func s() -> Snow { e.world.theScenery as! Snow }; #expect(e.under(0.3, 0.12) == .own(World.sky))
         #expect(e.taps((0.3, 0.12)).count == 1); Self.live(&e, 0.1); #expect(s().follows.much > 0.6 && e.world.sounds.struck == Turf.Kind.light.rawValue && e.world.fingered != nil); Self.live(&e, 0.5); #expect(s().news == "Happening_SkyLights" && s().follows.much > 0.5); Self.live(&e, 6); #expect(s().follows.much == 0)
     }
     /// It comes to where somebody taps near it, and whoever lives in it goes after it. Far from it a tap is only a tap.

@@ -24,7 +24,7 @@ import Testing
     /// Never while somebody has just touched the land, and no more once somebody has found it. That is kept, also in a save, and holds for this country only.
     @Test func untilItIsFound() throws {
         var e = Self.scene("wind"); for _ in 0..<5 { e.taps((0.06, 0.95)); Self.live(&e, 5) }; #expect(e.world.sounds.taps == 5); #expect(e.world.sounds.taps == 5); Self.live(&e, 6); #expect(e.world.sounds.taps > 5)
-        var p: (Double, Double)?; for j in 0..<90 where p == nil { for i in 0..<45 { let x = 0.05 + Double(i) * 0.02, y = 0.95 - Double(j) * 0.01; if case .own = e.under(x, y) { p = (x, y); break } } }; let q = try #require(p); e.taps((q.0, q.1)); Self.live(&e, 0.1); #expect(e.kept.found == ["wind"]); Self.live(&e, 1); let taps = e.world.sounds.taps; Self.live(&e, 90); #expect(e.world.sounds.taps == taps)
+        var p: (Double, Double)?; for j in 0..<90 where p == nil { for i in 0..<45 { let x = 0.05 + Double(i) * 0.02, y = 0.95 - Double(j) * 0.01; if case .own(let n) = e.under(x, y), n < World.over { p = (x, y); break } } }; let q = try #require(p); e.taps((q.0, q.1)); Self.live(&e, 0.1); #expect(e.kept.found == ["wind"]); Self.live(&e, 1); let taps = e.world.sounds.taps; Self.live(&e, 90); #expect(e.world.sounds.taps == taps)
         let k = try JSONDecoder().decode(Kept.self, from: JSONEncoder().encode(e.kept)); #expect(k == e.kept); var again = Self.scene("wind", kept: k); #expect(Self.signs(&again, 40).isEmpty); var other = Self.scene("bones", kept: k); #expect(!Self.signs(&other, 20).isEmpty); #expect(try JSONDecoder().decode(Kept.self, from: Data("{}".utf8)).found.isEmpty)
     }
     /// What is found on the ground counts, too: the wave, and the light that comes. A sign itself doesn't.
@@ -34,7 +34,7 @@ import Testing
     }
     /// By day too there is something in the snow: a fir lets go of what lies on it. By night a tap on a fir is for the fir and not for the sky.
     @Test(arguments: [0.0, 1]) func aFir(_ hour: Double) throws {
-        var e = Self.scene("snow", hour: hour); Self.live(&e, 2); func s() -> Snow { e.world.theScenery as! Snow }; var p: (Double, Double)?; for j in 0..<90 where p == nil { for i in 0..<45 { let x = 0.05 + Double(i) * 0.02, y = 0.95 - Double(j) * 0.01; if e.under(x, y) == .own(World.wall) { p = (x, y); break } } }
+        var e = Self.scene("snow", hour: hour); Self.live(&e, 2); func s() -> Snow { e.world.theScenery as! Snow }; var p: (Double, Double)?; for j in 0..<90 where p == nil { for i in 0..<45 { let x = 0.05 + Double(i) * 0.02, y = 0.95 - Double(j) * 0.01; if e.under(x, y) == .own(World.wall), e.world.asked(at: (x, y)) == nil { p = (x, y); break } } }
         let q = try #require(p, "no fir"); #expect(e.taps((q.0, q.1)).isEmpty); Self.live(&e, 0.1); #expect(s().shed == 1 && e.world.sounds.struck == Turf.Kind.snow.rawValue && e.world.sounds.force == 1)
     }
 }

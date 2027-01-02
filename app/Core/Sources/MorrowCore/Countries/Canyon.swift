@@ -115,6 +115,22 @@ struct Canyon: Scenery {
     mutating func invite(_ a: Around, _ s: Sight, turn: Int) -> Sign? {
         guard third <= 0, soon.isEmpty, let w = s.first(turn, [(0.74, 0.46), (0.14, 0.34), (0.72, 0.36), (0.12, 0.46), (0.86, 0.5), (0.2, 0.25)], { way in wall(s.eye, way, a.land).flatMap { length($0.at - s.eye) < 30 ? $0 : nil } }) else { return nil }; say(w.at, nil, much: 0.95, quick: 7, more: 1, reach: 20); return Sign(at: w.at, kind: .stone, bits: 7)
     }
+    func moving(_ a: Around) -> [Moving] { birds.moving }
+    private var pods = Seldom(), depths = Seldom(), crown = Seldom(), gives: [Thrown] = []
+    mutating func thrown() -> [Thrown] { defer { gives = [] }; return gives }
+    mutating func marvel(_ q: Asked, _ a: Around) -> Bool {
+        switch q.name {
+        case "flock": birds.startle(); return true
+        case "canyon_leaf" where q.at.y > 0.9: // the tall stalk of a hard plant: a pod bursts, for which it has waited all its life
+            guard pods.comes() else { return false }; gives.append(Thrown(q.at, .leaf, [Answers.Part(.chip, .falls, 10, 0.013, .dust, wide: 0.1, quick: 1.3), Answers.Part(.leaf, .flutters, 2, 0.04), Answers.Part(.puff, .drifts, 2, 0.025, .pale)])); return true
+        case "canyon_river", "canyon_floor": // a pebble, and then it takes as long as a pebble does
+            guard depths.comes() else { return false }; let wet = q.matter == .water
+            gives.append(Thrown(q.at, q.matter, [Answers.Part(.chip, .falls, 1, 0.03, .dust, up: 1.3, wide: 0), Answers.Part(.chip, .falls, wet ? 8 : 4, 0.015, wet ? .water : .dust, quick: 1.2, late: 1.3), Answers.Part(.puff, .drifts, 2, 0.03, wet ? .pale : .dust, late: 1.35)])); return true
+        case "canyon_crown": // somebody lives in the tree that grew out of the wall
+            guard crown.comes() else { return false }; gives.append(Thrown(q.at, .leaf, [Answers.Part(.eyes, .looks, 1, 0.07, .pale, wide: 0, late: 0.3), Answers.Part(.leaf, .flutters, 4, 0.045, wide: 0.25)])); return true
+        default: return false
+        }
+    }
     /// What there was to do was done when the finger came down. Life is told that somebody has called.
     mutating func touch(_ thing: Int, _ a: Around) -> Bool { thing == World.wall }
 
@@ -234,7 +250,7 @@ extension Place {
         add(.disc(r: 1.25, at: V3(C.pool.x, C.level, C.pool.z)), Way("thing_corner", "pool_water", clear: true))
 
         each(tower.mesh, Way("canyon_tower_corner", "canyon_rock"), 1); each(Motes.mesh(0.011), Motes.way, 3); each(.bird, Flock.way, 3)
-        var r = Chance(7), s = Setting(Canyon(&r)); s.far = 42; s.tilt = 0.075; s.meshes = meshes
+        var r = Chance(7), s = Setting(Canyon(&r)); s.far = 42; s.tilt = 0.075; s.meshes = meshes; s.void = { x, z in inside(x, z) < 0 || z > 30 || z < -11 }
         s.growths = [Growth([.init(shape: Sprout(blades: 5, bend: 2, wide: 0.026, spread: 0.07, lean: (0.1, 0.5), seed: 4), to: 10, per: 5, kept: 150), .init(shape: Sprout(blades: 5, bend: 1, wide: 0.03, spread: 0.1, seed: 8), to: 22, per: 5, kept: 300)], square: 2.6, seed: 5) { x, z in
             let i = inside(x, z); return i < 0.12 || z < -10 ? 0 : smooth(0.16, 0.3, hills(x * 0.55 + 7, z * 0.55, 2)) * smooth(1.1, 0.5, i) * 1.6 * clamp(1 - bowl(x, z) * 3)
         }]

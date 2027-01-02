@@ -484,6 +484,18 @@ private func cover(_ home: Household) throws -> Double { try JSON(reading: home.
     #expect(help.why.isEmpty && help.end == nil && help.relieves == ["Illness_UpsetStomach"], "\(help) \(ill.shown.beings[0].ails)")
 }
 
+/// Whoever plays walks to another place by themselves. One sees it by what they have in their hand.
+@Test func whoeverPlaysWalksByThemselves() throws {
+    let home = try begun(); home.live(until: day0 + 900); let ball = try #require(home.shown.things.first { $0.kind == "ThingKind_Ball" }).id
+    home.ask(Wish(id: "up", at: home.now + 1, kind: .lifts, which: ball)); home.live(until: home.now + 3)
+    let was = try #require(home.shown.things.first { $0.id == ball }); #expect(was.heldBy == Shown.player)
+    let there = try #require(home.shown.heard.keys.sorted().first { $0 != was.place && $0.hasPrefix("PlaceKind_") })
+    home.ask(Wish(id: "walks", at: home.now + 1, kind: .walks, place: there)); home.live(until: home.now + 3)
+    let now = try #require(home.shown.things.first { $0.id == ball }); #expect(now.place == there && now.heldBy == Shown.player)
+    // Where there is no such place nobody goes.
+    home.ask(Wish(id: "nowhere", at: home.now + 1, kind: .walks, place: "PlaceKind_Nonsense")); home.live(until: home.now + 3); #expect(home.shown.things.first { $0.id == ball }?.place == there)
+}
+
 @Test func anyThingIsMovedByHand() throws {
     let home = try begun(), pet = home.shown.beings[0].id; home.live(until: day0 + 900)
     func thing(_ kind: String) throws -> Shown.Thing { try #require(home.shown.things.first { $0.kind == kind }) }

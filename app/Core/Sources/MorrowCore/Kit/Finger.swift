@@ -107,7 +107,7 @@ struct Finger: Sendable {
         if far > 1e-3 { done.append(.line(from.at, p.at, p.wide)) }; if gone > p.wide * 0.9 { gone = 0; throw_(p, soil.light ? 1 : 2, wet: false) }
     }
     /// It has touched something that stands there: a wall, a seed head. wide: how wide the finger is there. bits: how much comes off it, and whether that is water.
-    mutating func strike(_ p: V3, _ kind: Turf.Kind, wide: Double, bits: Int = 0, wet: Bool = false, note: Double = 1) { taps += 1; struck = kind; upright = true; self.note = note; force = 1; notice(p); if bits > 0 { throw_(On(at: p, wet: wet, wide: wide), bits, wet: wet) } }
+    mutating func strike(_ p: V3, _ kind: Turf.Kind, wide: Double, bits: Int = 0, wet: Bool = false, note: Double = 1, force: Double = 1) { taps += 1; struck = kind; upright = true; self.note = note; self.force = force; notice(p); if bits > 0 { throw_(On(at: p, wet: wet, wide: wide), bits, wet: wet) } }
     /// The country has done something like that by itself: it is heard, but softly, and nobody has touched anything.
     mutating func sign(_ s: Sign, wide: Double) { taps += 1; struck = s.kind; upright = !s.pressed; note = s.note; force = 0.35; if s.pressed { leave(Mark(x: s.at.x, z: s.at.z, wide: wide, begins: true)) }; if s.bits > 0 { throw_(On(at: s.at, wet: s.wet, wide: wide), s.bits, wet: s.wet) } }
     /// Somebody looks there.
