@@ -59,6 +59,7 @@ STAGES: list[tuple[str, list[Check]]] = [
             structure.check_participants,
             structure.check_visiting,
             structure.check_homes,
+            structure.check_whoever_is_cut_off_has_shelter,
             structure.check_everything_shows,
             structure.check_body_can_be_seen,
             structure.check_influences,
@@ -83,6 +84,8 @@ STAGES: list[tuple[str, list[Check]]] = [
 ]
 # The stories are told with the samples, so there are none to check without them.
 STORIES: tuple[str, list[Check]] = ("Stories", [stories.check])
+# What is released is the game itself, with its samples and without any direction.
+RELEASE: tuple[str, list[Check]] = ("Release", [exporting.check_version])
 
 
 # What nothing was wrong with but perhaps its stories, by fingerprint, and the vocabularies nothing was wrong with. The same text is read
@@ -103,8 +106,8 @@ def find_problems(o: Ontology, samples: bool = True) -> list[str]:
         if stage == "Structure":
             SOUND_VOCABULARIES.add(vocabulary)
     SOUND.add(o.written)
-    stage, checks = STORIES
-    return [f"{stage}: {problem}" for check in checks for problem in check(o)] if samples else []
+    last = [STORIES, *([RELEASE] if o.direction is None else [])] if samples else []
+    return [f"{stage}: {problem}" for stage, checks in last for check in checks for problem in check(o)]
 
 
 def generate(o: Ontology) -> dict[str, str]:

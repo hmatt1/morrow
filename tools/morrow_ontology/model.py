@@ -67,6 +67,8 @@ CONTEXT = "context.jsonld"
 SAMPLES = "samples"
 # The folder in that with a folder for each direction the game could go.
 DIRECTIONS = "directions"
+# What was released, each with a print of what it was then: cores by their names, and the rules by their version.
+RELEASED = "released.txt"
 # What a direction leaves out, in its folder.
 MANIFEST = "direction.json"
 
@@ -1047,7 +1049,7 @@ def load(root: Path, samples: bool = True, direction: str | None = None) -> Onto
             o.folders |= dict.fromkeys(re.findall(r"^life:([A-Z]\w*) a owl:Class", text_in(written), re.MULTILINE), path.parent.name)
     read_rules(o, read_turtle(rules))
     o.retired = read_names(folder / "retired.txt")
-    o.released = dict(line.split(maxsplit=1) for line in read_names(folder / "released.txt") if " " in line)
+    o.released = dict(line.split(maxsplit=1) for line in read_names(folder / RELEASED) if " " in line and not line[0].isdigit())
     paths = data_files(folder, samples, direction)
     if not paths:
         raise OntologyError(f"no data files in {folder / 'data'}")

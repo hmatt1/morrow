@@ -185,6 +185,7 @@ HONEST = {
         c.remove("Action_RaiseHand", "Action_Praise", "Action_Tumble", "Drive_Praise", "Dimension_Praised"),
         c.remove("Influence_PracticeOnTumbling", "Influence_TumblingSeenOnTumbling", "Influence_KindWordsOnDelight", "Trait_Tumbling"),
         c.set("Influence_BalancingOnClimbing", scaledBy=[{"quantity": "life:Gene_MuscleGrowth"}]),
+        c.without_taste_for("life:Gene_Nimbleness"),
         c.remove("Signal_Tumbling", "Signal_TumblingSeen", "Signal_KindWords", "Gene_Nimbleness"),
         c.found(
             lambda blocks: blocks["Habits"].update(

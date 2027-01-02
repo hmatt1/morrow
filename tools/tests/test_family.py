@@ -1915,9 +1915,14 @@ def test_a_direction_that_cannot_be_read_is_named(life: Copy) -> None:
 
 
 def pair_at_home(told: dict[str, dict]) -> None:
-    """Pip and Moss live together. Their player says yes for each of them, and an egg comes of that. Nothing is agreed on beforehand."""
+    """Pip and Moss live together. Their player says yes for each of them, and an egg comes of that, for the home they are in. Nothing is
+    agreed on beforehand."""
     ways = {"pairedBy": "life:Pairing_Friends"}
-    egg = "alder/1/2/a+alder/1/2/b/child/1"
+    room = told["Pip"]["whereabouts"]["inPlace"]
+    assert told["Moss"]["whereabouts"]["inPlace"] == room
+    home = told[room.removeprefix("life:")]["home"]
+    ours = told[home.removeprefix("life:")]["key"]
+    egg = f"{ours}/a+{ours}/b/child/1"
     told["Story"].update(
         inputs=[
             {
@@ -1926,21 +1931,21 @@ def pair_at_home(told: dict[str, dict]) -> None:
                 "sequence": i,
                 "payload": {**ways, "pairsUp": one, "pairsWith": other, "offerKey": key},
             }
-            for i, (one, other, key) in enumerate((("life:Pip", "life:Moss", "alder/1/2/a"), ("life:Moss", "life:Pip", "alder/1/2/b")), 1)
+            for i, (one, other, key) in enumerate((("life:Pip", "life:Moss", f"{ours}/a"), ("life:Moss", "life:Pip", f"{ours}/b")), 1)
         ]
         + [
             {
                 "inputId": "egg",
                 "second": BEGINS + 61,
                 "sequence": 1,
-                "payload": {"claimsChild": egg, "location": {"inPlace": "life:Den"}},
+                "payload": {"claimsChild": egg, "location": {"inPlace": room}},
             }
         ],
         arrivals=[{"newcomer": "life:HomeEgg", "broughtBy": "egg"}],
     )
     told["Story"]["must"] += [
         {"individual": "life:Pip", "pairedWith": "life:Moss", "bySecond": BEGINS + 60},
-        {"childKey": egg, "claimedBy": "life:Wilds", "bySecond": BEGINS + 61},
+        {"childKey": egg, "claimedBy": home, "bySecond": BEGINS + 61},
     ]
 
 

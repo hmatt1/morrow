@@ -543,7 +543,11 @@ RETUNED = {
 
 HONEST = {
     "length that is all inherited, but only on spare food": lambda c: c.remove("Influence_EnergyOnLength"),
-    "a purely learned character": lambda c: (c.remove("Influence_GeneOnCuriosity", "Gene_NoveltySeeking"), c.found(_without_novelty)),
+    "a purely learned character": lambda c: (
+        c.without_taste_for("life:Gene_NoveltySeeking"),
+        c.remove("Influence_GeneOnCuriosity", "Gene_NoveltySeeking"),
+        c.found(_without_novelty),
+    ),
     "a character each body changes in its own way": lambda c: (
         c.set("Influence_CompanyOnTrustfulness", onlyWhen=[AIRY]),
         push(c, "NearnessOnTrustfulness", "Signal_Company", "Trait_Trustfulness", 0.01, onlyWhen=[{"noneOf": [AIRY]}]),

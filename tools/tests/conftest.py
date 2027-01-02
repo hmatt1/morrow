@@ -126,6 +126,18 @@ class Copy:
                 change(node)
             path.write_text(json.dumps(document), encoding="utf-8")
 
+    def without_taste_for(self, gene: str) -> None:
+        """Takes the gene out of what draws anybody to an action. What goes by it there alone draws nobody any more."""
+
+        def change(node: dict) -> None:
+            if "appeal" in node:
+                node["appeal"] = [pull for pull in node["appeal"] if all(by.get("quantity") != gene for by in parts(pull.get("scaledBy")))]
+
+        def parts(value: object) -> list[dict]:
+            return value if isinstance(value, list) else [value] if isinstance(value, dict) else []
+
+        self.retune(change)
+
     def pin(self) -> None:
         """Sets the numbers that decide who has room for the wing and who is old enough for young to what they were when the stories were
         written, and has founders come of no line. What a test says of these must not depend on what they are tuned to by now."""

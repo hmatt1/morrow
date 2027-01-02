@@ -930,6 +930,36 @@ def cut_off(home: Entry) -> Iterator[str]:
         yield f"has passages, but none that leads to {lonely[0]}, so nobody could ever go there"
 
 
+def check_whoever_is_cut_off_has_shelter(o: Ontology) -> list[str]:
+    """Whoever is beyond a way that is only there at times stays there until it is back. So wherever that can be, there is what a place has
+    to offer for whatever draws somebody the more, the nearer it is to what can kill."""
+    fatal = [illness for illness in o.all("IllnessDefinition") if illness["fatalAfterHours"] is not None]
+    asked = [test for illness in fatal for test in reached(o, illness["setsInWhen"]) if test.get("quantity")]
+    nearer = {(test["quantity"], test["below"] is not None) for test in asked if (test["below"] is None) != (test["atLeast"] is None)}
+    needed: dict[str, str] = {}
+    for action in (a for a in o.all("ActionDefinition") if a["performedBy"] == "Creature"):
+        drawn = {
+            (factor["quantity"], factor["inverted"]) for pull in action["appeal"] for factor in pull["scaledBy"] if factor.get("quantity")
+        }
+        if drawn & nearer:
+            needed |= dict.fromkeys(parts_in(action, "placeNeedsAffordance"), action.name)
+    problems = []
+    for home in o.all("HomeKindDefinition"):
+        ways = [(one["oneEnd"], one["otherEnd"], bool(o.entry(one["passageKind"])["onlyWhen"])) for one in home["opensPassages"]]
+        for place in sorted({end for one, other, at_times in ways if at_times for end in (one, other)}):
+            left, size = {place}, 0
+            while size != (size := len(left)):
+                left |= {end for one, other, at_times in ways if not at_times and {one, other} & left for end in (one, other)}
+            has = {affordance for name in left for affordance in o.entry(name)["offersAffordance"]}
+            for affordance, action in sorted(needed.items()):
+                if affordance not in has:
+                    problems.append(
+                        f"{at(o, home.name)} can have somebody cut off in {place}, but nowhere they can still go has {affordance}, "
+                        f"which {action} needs"
+                    )
+    return problems
+
+
 def check_homes(o: Ontology) -> list[str]:
     """A policy asks only what a home has, and never forgets whom the home has promised a place. An egg can be found somewhere, and there
     whoever is in it."""

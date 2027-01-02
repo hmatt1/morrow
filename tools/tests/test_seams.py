@@ -193,7 +193,9 @@ def test_who_hands_what_over() -> None:
     systems = {s.name.removeprefix("System_"): s for s in real().systems()}
     writers = {name: [s for s in systems if f"{name}" in systems[s]["writes"]] for name in ("Gone", "AfterEffects", "Fed", "HadYoung")}
     # A thing is marked by whoever ends it, and only Resolving, after the last of them in a boundary, takes from it what it still has.
-    assert set(writers["Gone"]) == {"Receiving", "Resolving", "Wearing"} and writers["AfterEffects"] == ["Resolving"]
+    assert set(writers["Gone"]) == {"Receiving", "Resolving", "Wearing"}
+    # What is done by hand is over as it gets here, so Receiving begins what that leaves behind. Resolving begins all else, and ends it all.
+    assert set(writers["AfterEffects"]) == {"Receiving", "Resolving"}
     assert {"StateLevels", "Whereabouts"} <= set(systems["Resolving"]["writes"]) and "StateLevels" not in systems["Surrounding"]["reads"]
     assert systems["Receiving"]["order"] < systems["Resolving"]["order"] < systems["Surrounding"]["order"]
     # Who has hatched is known to what ends an activity at the very next boundary, and before anything of it is given off again.
