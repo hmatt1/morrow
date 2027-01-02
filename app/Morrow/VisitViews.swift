@@ -23,12 +23,12 @@ struct CallAFriend: View {
 
 /// The words of a visit, in the same row as those of the day.
 struct VisitWordsToTouch: View {
-    let visit: Visiting
+    let visit: Visiting, game: Game, night: Bool, wide: CGFloat
     @Environment(\.openURL) private var open
     var body: some View {
         ForEach(visit.words, id: \.self) { w in
-            Button { if w == .settings { if let u = URL(string: UIApplication.openSettingsURLString) { open(u) } } else { visit.say(w) } } label: { Text(w.says).font(.word()).fixedSize() }
-                .buttonStyle(WordStyle()).accessibilityLabel(w.aloud).transition(.opacity)
+            Card(says: w.says, night: night, wide: wide, game: game) { if w == .settings { if let u = URL(string: UIApplication.openSettingsURLString) { open(u) } } else { visit.say(w) } }
+                .accessibilityLabel(w.aloud).transition(.opacity)
         }
     }
 }

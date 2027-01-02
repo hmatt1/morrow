@@ -20,6 +20,8 @@ protocol Sounding { var sounds: Own { get } }
 public struct Hearing: Sendable, Equatable {
     /// Which country: `Soundscape.place(id)`.
     public var place = 0, air = Bed.Air(), own = Own(), egg = EggHeard()
+    /// How often we have whistled for somebody (Buttons.swift).
+    public var whistles = 0
     public init() {}
 }
 
@@ -48,7 +50,7 @@ public struct Soundscape: Sendable {
 
     private let rate: Double, recipes = Recipe.all
     private var skies: Skies, fingers: Fingers
-    private var bed: Bed, egg: EggSound, dice: UInt64 = 0x2545_f491_4f6c_dd1d, t = 0.0, tick = 0
+    private var bed: Bed, egg: EggSound, whistle: WhistleSound, dice: UInt64 = 0x2545_f491_4f6c_dd1d, t = 0.0, tick = 0
     /// Which one plays, how much of it, and how long it has been on its way out.
     private var playing = -1, loud = 0.0, leaving = 0.0
     private var now = Bed.Air(), much = 0.0, level = 0.5, calls = -1
@@ -59,7 +61,7 @@ public struct Soundscape: Sendable {
     private var backL: [Double], backR: [Double], headL = 0, headR = 0, softL = 0.0, softR = 0.0
 
     public init(rate: Double) {
-        self.rate = rate; bed = Bed(rate: rate); egg = EggSound(rate: rate); skies = Skies(rate: rate); fingers = Fingers(rate: rate); let n = Int(rate * 1.3); backL = [Double](repeating: 0, count: n); backR = backL; now.loud = 0
+        self.rate = rate; bed = Bed(rate: rate); egg = EggSound(rate: rate); whistle = WhistleSound(rate: rate); skies = Skies(rate: rate); fingers = Fingers(rate: rate); let n = Int(rate * 1.3); backL = [Double](repeating: 0, count: n); backR = backL; now.loud = 0
     }
 
     private mutating func chance() -> Double { dice ^= dice << 13; dice ^= dice >> 7; dice ^= dice << 17; return Double(dice >> 11) / 9_007_199_254_740_992 }
@@ -74,7 +76,7 @@ public struct Soundscape: Sendable {
         let stays = want == playing ? hearing.air.loud : 0
         if playing == 0 { bed.air = hearing.air; bed.air.loud = stays; bed.air.light *= 1 - Skies.hush * skies.wet; bed.render(left, right, n) } else { play(recipes[playing - 1], left, right, n, stays) }
         skies.add(left, right, n, hearing.own, loud: stays); fingers.add(left, right, n, hearing.own, loud: stays)
-        egg.render(left, right, n, hearing.egg, loud: stays)
+        egg.render(left, right, n, hearing.egg, loud: stays); whistle.render(left, right, n, hearing.whistles, loud: stays)
     }
     private mutating func begin() {
         skies.begin(playing); loud = 0; calls = -1; hum = 0; for i in flow.indices { flow[i] = Stream() }; for i in insect.indices { insect[i].loud = 0 }; for i in notes.indices { notes[i].on = false }; for i in backL.indices { backL[i] = 0; backR[i] = 0 }
