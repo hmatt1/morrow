@@ -29,9 +29,13 @@ public enum Deed: Sendable, Equatable {
     /// Without a spot: to us.
     case call(Spot?)
     case touch, stroke(Double), letGo, raiseHand, praise
+    /// A short one, on an egg or on somebody. Whoever is tapped answers by themselves, and life hears nothing of it.
+    case tap
     case give(Gift)
-    /// The ball that was touched. The way of a flick across the screen, in its heights a second; without one it is rolled to where somebody is.
-    case throwBall(Double, Double), rollBall
+    /// A thing that lies there comes along with the finger. It is let go of, and falls; or it is thrown, as fast as the finger was: in heights of the screen a second.
+    case take(EntityID), letFall, throwIt(Double, Double)
+    /// The ball is rolled to where somebody is.
+    case rollBall
     /// The country's own word. With the way a finger went across the land, if one did.
     case happen(Double?)
     /// One of the country's own things was touched: a flower, a stone (`Scenery.under`).
@@ -46,11 +50,11 @@ public enum Deed: Sendable, Equatable {
         case .look: .look
         case .nearer: .nearer
         case .call: .call
-        case .touch, .stroke: .touch
+        case .touch, .stroke, .tap: .touch
         case .letGo: .letGo
         case .raiseHand: .raiseHand
         case .praise: .praise
-        case .give(.ball), .throwBall, .rollBall: .ball
+        case .give(.ball), .take, .letFall, .throwIt, .rollBall: .ball
         case .give: .give
         case .happen, .own: .happen
         case .knock: .knock
@@ -60,14 +64,20 @@ public enum Deed: Sendable, Equatable {
 }
 
 /// What lies under a finger.
-public enum Under: Sendable, Equatable { case somebody, ball, own(Int), ground(Spot), sky }
+public enum Under: Sendable, Equatable { case somebody, thing(EntityID), own(Int), ground(Spot), sky }
 
 public struct Hands: Sendable {
     public struct Touch: Sendable { public var id: Int, x, y: Double; public init(_ id: Int, _ x: Double, _ y: Double) { self.id = id; self.x = x; self.y = y } }
-    private struct Finger { var x0, y0, t0, x, y, t: Double; var way = 0.0 }
+    private struct Finger {
+        var x0, y0, t0, x, y, t: Double, way = 0.0, lately: [(t: Double, x: Double, y: Double)] = []
+        /// How fast it was in its last moments, in points a second. Whoever stops before they let go doesn't throw.
+        func speed(at now: Double) -> (x: Double, y: Double) { guard let a = lately.first(where: { now - $0.t <= Hands.last }), t > a.t, now - t < Hands.last else { return (0, 0) }; let s = max(t - a.t, 1 / 60); return ((x - a.x) / s, (y - a.y) / s) }
+    }
     /// Points a finger may shake, seconds until it rests, and points a second from which it is a flick.
     static let shake = 11.0, rest = 0.42, flick = 620.0
-    private enum Doing { case nothing, waiting, looking, touching, raised, pinching, flicking }
+    /// The seconds before it lets go by which a throw goes.
+    static let last = 0.08
+    private enum Doing { case nothing, waiting, looking, touching, raised, pinching, flicking, carrying }
 
     private var fingers: [Int: Finger] = [:], doing = Doing.nothing, under = Under.sky, apart = 0.0
     public init() {}
@@ -76,25 +86,24 @@ public struct Hands: Sendable {
 
     public mutating func down(_ touch: Touch, at t: Double, under u: Under) -> [Deed] {
         fingers[touch.id] = Finger(x0: touch.x, y0: touch.y, t0: t, x: touch.x, y: touch.y, t: t)
-        if fingers.count == 1 { under = u; doing = .waiting; return [] }
+        if fingers.count == 1 { under = u; fingers[touch.id]!.lately = [(t, touch.x, touch.y)]; if case .thing(let id) = u { doing = .carrying; return [.take(id)] }; doing = .waiting; return [] }
         let was = doing; doing = .pinching; apart = spread
-        return was == .touching ? [.letGo] : []
+        return was == .touching ? [.letGo] : was == .carrying ? [.letFall] : []
     }
     private var spread: Double { let f = fingers.values.prefix(2).map { ($0.x, $0.y) }; return f.count < 2 ? 1 : max(20, hypot(f[0].0 - f[1].0, f[0].1 - f[1].1)) }
 
     public mutating func moved(_ touch: Touch, at t: Double) -> [Deed] {
         guard var f = fingers[touch.id] else { return [] }
         let dx = touch.x - f.x, dy = touch.y - f.y
-        f.way += hypot(dx, dy); f.x = touch.x; f.y = touch.y; f.t = t; fingers[touch.id] = f
+        f.way += hypot(dx, dy); f.x = touch.x; f.y = touch.y; f.t = t; f.lately.append((t, touch.x, touch.y)); while f.lately.count > 2, t - f.lately[0].t > Self.last { f.lately.removeFirst() }; fingers[touch.id] = f
         switch doing {
         case .pinching: let now = spread, by = apart / now; apart = now; return [.nearer(by)]
         case .touching: return [.stroke(hypot(dx, dy))]
         case .looking: return [.look(dx, dy)]
-        case .flicking where under != .ball && t - f.t0 > Self.rest: doing = .looking; return [.look(f.x - f.x0, f.y - f.y0)]
+        case .flicking where t - f.t0 > Self.rest: doing = .looking; return [.look(f.x - f.x0, f.y - f.y0)]
         case .waiting where hypot(f.x - f.x0, f.y - f.y0) > Self.shake:
             switch under {
             case .somebody: doing = .touching; return [.touch, .stroke(f.way)]
-            case .ball: doing = .flicking; return []
             default: // a quick swipe is a wind, and nobody knows yet whether it will be one
                 if hypot(f.x - f.x0, f.y - f.y0) / max(t - f.t0, 1 / 240) < Self.flick { doing = .looking; return [.look(f.x - f.x0, f.y - f.y0)] }
                 doing = .flicking; return []
@@ -106,7 +115,6 @@ public struct Hands: Sendable {
     public mutating func wait(until t: Double) -> [Deed] {
         guard doing == .waiting, let f = fingers.values.first, t - f.t0 >= Self.rest else { return [] }
         if under == .somebody { doing = .touching; return [.touch] }
-        if under == .ball { return [] }
         doing = .raised; return [.raiseHand]
     }
     /// height: of the screen in points, by which a flick is measured.
@@ -114,25 +122,24 @@ public struct Hands: Sendable {
         guard let f = fingers.removeValue(forKey: id) else { return [] }
         defer { if fingers.isEmpty { doing = .nothing } }
         guard fingers.isEmpty else { return [] }
-        let held = t - f.t0, far = hypot(f.x - f.x0, f.y - f.y0)
+        let far = hypot(f.x - f.x0, f.y - f.y0)
         switch doing {
         case .touching: return [.letGo]
+        case .carrying: let v = f.speed(at: t); return [hypot(v.x, v.y) < Self.flick ? .letFall : .throwIt(v.x / height, v.y / height)]
         case .waiting:
             switch under {
             case .ground(let s): return [.call(s)]
             case .own(let n): return [.own(n)]
-            case .somebody: return [.touch, .letGo]
-            case .ball: return [.rollBall]
-            case .sky: return []
+            case .somebody: return [.tap]
+            case .sky, .thing: return []
             }
         case .flicking:
-            let s = max(held, 0.05); if under == .ball { return [.throwBall((f.x - f.x0) / s / height, (f.y - f.y0) / s / height)] }
             return far > 46 ? [.happen(f.x >= f.x0 ? 1 : -1)] : []
         default: return []
         }
     }
     /// A call comes in, or the system takes the finger away: nothing is done, and nobody is held on to.
-    public mutating func taken() -> [Deed] { defer { fingers = [:]; doing = .nothing }; return doing == .touching ? [.letGo] : [] }
+    public mutating func taken() -> [Deed] { defer { fingers = [:]; doing = .nothing }; return doing == .touching ? [.letGo] : doing == .carrying ? [.letFall] : [] }
 }
 
 /// The words at the bottom edge.

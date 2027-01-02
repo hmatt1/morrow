@@ -68,9 +68,9 @@ public enum Surface: Int, Sendable, CaseIterable { case windGround, ridge, paper
 /// Something to be drawn. What it is made of lies in the place's `meshes`; plants, sky and clouds have none.
 public struct Item: Sendable {
     public enum Shadow: Sendable { case none, still, living }
-    /// slot: which of the frame's props it is.
-    public let surface: Surface, mesh: Int?, shadow: Shadow, slot: Int
-    init(_ surface: Surface, _ mesh: Int? = nil, shadow: Shadow = .none, slot: Int = 0) { self.surface = surface; self.mesh = mesh; self.shadow = shadow; self.slot = slot }
+    /// slot: which of the frame's props it is. casts: and which of them throws its shadow.
+    public let surface: Surface, mesh: Int?, shadow: Shadow, slot, casts: Int
+    init(_ surface: Surface, _ mesh: Int? = nil, shadow: Shadow = .none, slot: Int = 0, casts: Int? = nil) { self.surface = surface; self.mesh = mesh; self.shadow = shadow; self.slot = slot; self.casts = casts ?? slot }
 }
 
 /// One picture, ready to be drawn by whoever can.

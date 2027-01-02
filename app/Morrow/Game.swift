@@ -298,7 +298,7 @@ final class Mailbox: Sendable {
         let stay = visit.isOn || choices.wordsStay || choices.allWords || page != nil || naming || scene?.line.long == true || scene?.line.name.isEmpty == true || scene?.handOpen == true || UIAccessibility.isVoiceOverRunning || UIAccessibility.isSwitchControlRunning || !hands.quiet
         if stay { quietSince = time }
         let s = time - quietSince < 9; if s != shown { shown = s }
-        let light = sky; scene?.world.wantedHour = light; if Self.near(light) != hour { hour = Self.near(light) }; stand(); witness(); if told != nil { tellWords() }
+        let light = sky; scene?.world.wantedHour = light; if Self.near(light) != hour { hour = Self.near(light) }; stand(); witness(); if let r = scene?.asks(now: now) { outbox += r }; if told != nil { tellWords() }
         if time >= saveAt, !saving { saving = true; Task { await save(); saving = false } }
     }
     private static var warmth: Warmth {

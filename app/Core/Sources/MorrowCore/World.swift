@@ -226,9 +226,13 @@ public struct World: Sendable {
     private func props(_ f: inout Frame) -> [Item] {
         var at = [F4](repeating: .zero, count: Cast.most), turn = [F4](repeating: [0, 0, 0, 1], count: Cast.most), items: [Item] = []
         let bird = air?.sat.map { Cast.Prop(kind: "Sitting", at: $0, turn: air!.looks(cast.heading), size: 1) }
-        for (i, p) in (cast.props.prefix(Cast.most - 1) + (bird.map { [$0] } ?? [])).enumerated() {
+        let all = Array(cast.props.prefix(Cast.most - 1) + (bird.map { [$0] } ?? [])); var free = all.count
+        for (i, p) in all.enumerated() {
             guard let mesh = place.props[p.kind] else { continue }
-            at[i] = four(p.at, p.size); turn[i] = F4(p.turn.v); items.append(Item(p.kind == "ThingKind_Ball" ? .ball : .prop, mesh, shadow: .living, slot: i))
+            at[i] = four(p.at, p.size); turn[i] = F4(p.turn.v); var casts = i
+            // What is high above the ground throws its shadow right below itself, and not somewhere with the sun: else nobody sees how high it is.
+            if p.kind != "Sitting", free < Cast.most { let y = max(place.land.y(p.at.x, p.at.z), water(p.at.x, p.at.z) ?? -.infinity); if p.at.y - y > p.size * 1.7 { casts = free; free += 1; at[casts] = four(V3(p.at.x, y + p.size * 1.05, p.at.z), p.size * 1.1); turn[casts] = turn[i] } }
+            items.append(Item(p.kind == "ThingKind_Ball" ? .ball : .prop, mesh, shadow: .living, slot: i, casts: casts))
         }
         f.prop = (at[0], at[1], at[2], at[3], at[4], at[5]); f.prop_turn = (turn[0], turn[1], turn[2], turn[3], turn[4], turn[5])
         return items

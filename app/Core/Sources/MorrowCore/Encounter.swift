@@ -5,7 +5,10 @@ import Foundation
 import MorrowBeasts
 
 /// What a hand feels, if the phone can say so.
-public enum Felt: Sendable, Equatable { case touched, stroked, called, answered, refused, knocked, egg(EggNote) }
+public enum Felt: Sendable, Equatable { case touched, stroked, called, answered, refused, knocked, egg(EggNote)
+    /// Something has been picked up. It has come down, so hard: 0 to 1.
+    case taken, bounced(Double)
+}
 
 public struct Encounter: Sendable {
     /// So many at most are there at once, guests included.
@@ -38,6 +41,8 @@ public struct Encounter: Sendable {
     private var telling: Telling, chance = Chance(31), t = 0.0, clock = 0.0
     /// Whatever lies there or is carried, by life's number, and what it is by the ontology's name. Whoever holds something moves it.
     private var things: [Stuff] = [], kinds: [Int: String] = [:]
+    /// The number of a game with the ball that life hasn't heard of yet, or is about to begin.
+    private static let play = -9
     /// The number of what has just been given: life doesn't count it as a thing.
     private static let gift = -7
     /// Somebody is here on a visit, or expected (Beside.swift). Nil: an ordinary day.
@@ -47,9 +52,12 @@ public struct Encounter: Sendable {
     private var said: (act: Act, at: Double)?, calledTo: Spot?, touched = false, near = 0.0, pleased = -99.0, given: (at: Double, act: Act, hand: V3)?
     /// Until the next sip, how far a hand has stroked since it was last felt, and what there is to be felt.
     private var sip = 0.5, stroked = 0.0, feelings: [Felt] = [], eggs = EggHeard(), aside = 0.0, warmth = 0.0
-    /// Where a finger is in the picture, 0 to 1 from its left and its top, as long as one is down. And where on them the hand is that they feel.
-    private var finger: SIMD2<Double>?
-    private(set) var palm: V3?
+    /// What a finger does and has (Held.swift).
+    @Boxed private var thumb = Thumb()
+    private var finger: SIMD2<Double>? { get { thumb.finger } set { thumb.finger = newValue } }
+    private(set) var palm: V3? { get { thumb.palm } set { thumb.palm = newValue } }
+    private(set) var held: Held? { get { thumb.held } set { thumb.held = newValue } }
+    private var inPlay: Bool { thumb.inPlay }
     /// How far down the picture words reach from its top, 0 to 1: nothing dark is to hang behind them. And how far round the camera has gone for that.
     public var wordsReach = 0.2
     private var round = 0.0, looked = 0.0, better = 0, low: Double?
@@ -73,7 +81,8 @@ public struct Encounter: Sendable {
     /// As life says, or as the visit does that they are in. And whoever has just come out of an egg does nothing of its own for a minute but look at the one
     /// who held it. Life goes on meanwhile, and after that minute one sees what it has come to.
     private func played(_ b: Being) -> Being { var b = beside?.played(b, seen.now) ?? b; if isNew(b), b.activity?.doer == b.id { b.activity = nil }
-        if let o = refused, b.id == seen.beings.first?.id, b.hatched != nil, b.death == nil, b.activity?.action != "Action_Sleep" { b.activity = MorrowCore.Activity(id: o.id, action: o.action, doer: MorrowCore.Seen.caretaker, other: b.id, began: o.at, ends: o.at + Self.refuses) }; return b }
+        if let o = refused, b.id == seen.beings.first?.id, b.hatched != nil, b.death == nil, b.activity?.action != "Action_Sleep" { b.activity = MorrowCore.Activity(id: o.id, action: o.action, doer: MorrowCore.Seen.caretaker, other: b.id, began: o.at, ends: o.at + Self.refuses) }
+        if inPlay, b.id == seen.beings.first?.id, b.activity?.action != Act.playCatch.rawValue { b.activity = MorrowCore.Activity(id: Self.play, action: Act.playCatch.rawValue, doer: MorrowCore.Seen.caretaker, other: b.id, thing: ballId, began: seen.now, ends: seen.now + 99) }; return b }
     /// It has just been asked for something, and won't. For life that is over at once; here one sees it for a while.
     private var refused: Outcome? { seen.outcomes.last.flatMap { $0.end == .declined && seen.now - $0.at < Self.refuses ? $0 : nil } }
     private static let refuses: Second = 5
@@ -100,6 +109,8 @@ public struct Encounter: Sendable {
     private func thing(_ kind: String) -> Thing? { seen.things.first { $0.kind == "ThingKind_" + kind } }
     private var ball: Int? { things.firstIndex { $0.kind == .ball } }
     private var ground: Ground { let l = world.place.land; return Ground { l.y($0, $1) } }
+    /// The same for what falls and rolls: that swims where the water is deep.
+    private var shore: Ground { let l = world.place.land; guard let b = ballAt, let w = world.water(b.x, b.z) else { return ground }; return Ground { max(l.y($0, $1), w - 0.07) } }
     /// Where the ball is, if there is one.
     public var ballAt: V3? { ball.map { things[$0].at } }
     public var ballId: EntityID? { ball.map { things[$0].id } }
@@ -157,7 +168,7 @@ public struct Encounter: Sendable {
                 if left { let p = at; return Stuff(s.id, .cloth, at: V3(p.x, 0, p.z), size: 0.36, heading: 0.4, ground) }
                 if let was, was.held || used || s.heldBy == nil { return was }; if (s.heldBy != nil || blanketHangs) && !used { return nil }
                 let p = world.spot(s.place) ?? home; let q = dry((p.x - 0.7, p.z - 0.5), V3(p.x, 0, p.z)); return Stuff(s.id, .cloth, at: V3(q.x, 0, q.z), size: 0.5, heading: 0.5, ground)
-            case "ThingKind_Ball": let b = world.free(home.x - 1.5, home.z + 0.9, Self.ballSize); return was ?? Stuff(s.id, .ball, at: V3(b.x, world.place.land.y(b.x, b.z) + Self.ballSize, b.z), size: Self.ballSize, ground)
+            case "ThingKind_Ball": let near = all.first.flatMap { world.spot($0.place) } ?? home, b = world.free(near.x - 1.5, near.z + 0.9, Self.ballSize); return was ?? Stuff(s.id, .ball, at: V3(b.x, world.place.land.y(b.x, b.z) + Self.ballSize, b.z), size: Self.ballSize, ground)
             default: return nil
             }
         }
@@ -198,7 +209,8 @@ public struct Encounter: Sendable {
 
     /// Somebody has begun something else: where does one go for that, in this country? moved: it is the place that has gone somewhere else.
     private mutating func begin(_ i: Int, moved: Bool = false) {
-        let b = here[i], a = b.activity, from = place(actors[i]); if a?.id != actors[i].doing { actors[i].since = nil }; actors[i].doing = a?.id; actors[i].still = 0
+        let b = here[i], a = b.activity, from = place(actors[i]); if let a, a.action == Act.playCatch.rawValue, actors[i].doing == Self.play, a.id != Self.play { actors[i].doing = a.id; return } // life plays, too: it goes on as it was
+        if a?.id != actors[i].doing { actors[i].since = nil }; actors[i].doing = a?.id; actors[i].still = 0
         if b.hatched == nil || b.death != nil || cue(b) != nil { actors[i].goal = nil; actors[i].figure?.stop(); return }
         let own = actors[i].figure?.room ?? 0.3
         func round(_ far: Double, _ place: Place.Corner) -> Goal {
@@ -212,7 +224,7 @@ public struct Encounter: Sendable {
         }
         let place = world.spot(b.place) ?? world.spot("PlaceKind_Clearing")!; var goal: Goal?; actors[i].lay = V3(place.x, 0, place.z); let has = a?.thing.map { id in things.contains { $0.id == id } } == true
         // Whoever plays is on the ground before it, and stays there while that goes on.
-        let d = V3(sin(us(from)), 0, cos(us(from))) * 1.7, to = calledTo ?? Spot(from.x + d.x, from.z + d.z), you = dry(world.free(to.x, to.z, 0.5), from, wide: a?.action == "Action_BringForComfort" ? 0.6 : 0); actors[i].you = V3(you.x, world.place.land.y(you.x, you.z), you.z)
+        let d = V3(sin(us(from)), 0, cos(us(from))) * 1.7, to = calledTo ?? Spot(from.x + d.x, from.z + d.z), bank = dry(world.free(to.x, to.z, 0.5), from, wide: a?.action == "Action_BringForComfort" ? 0.6 : 0), you = a?.action == Act.playCatch.rawValue ? level(from) : bank; actors[i].you = V3(you.x, world.place.land.y(you.x, you.z), you.z)
         // To what has come there by itself it goes from where it is to be seen. With somebody, and with a thing, it finds its way by itself.
         if let w = wild(b) { goal = beside(w, i, b) } else if a != nil, partner(i, b) != nil {
         } else {
@@ -235,6 +247,15 @@ public struct Encounter: Sendable {
         func isDry(_ x: Double, _ z: Double) -> Bool { [(0.0, 0.0), (1, 0), (-1, 0), (0, 1), (0, -1)].allSatisfy { land.y(x + $0.0 * wide, z + $0.1 * wide) > w + 0.02 } }
         for k in [1, 0.8, 0.6, 0.4, 0.2] { let x = mix(from.x, p.x, k), z = mix(from.z, p.z, k); if isDry(x, z) { return (x, z) } }; guard wide > 0 else { return (from.x, from.z) }
         for r in 1...12 { for k in 0..<16 { let a = Double(k) * .pi / 8, q = world.free(from.x + sin(a) * Double(r) * 0.4, from.z + cos(a) * Double(r) * 0.4, 0.3); if isDry(q.x, q.z) { return q } } }; return (from.x, from.z)
+    }
+    /// Before them, as far toward us as may be, where a ball stays that is laid down there: not in the water, not among stones, and not on a slope.
+    private func level(_ from: V3) -> (x: Double, z: Double) {
+        let land = world.place.land, u = us(from); var best = (x: from.x, z: from.z, bad: 9e9)
+        for far in [1.7, 1.2, 2.3] { for k in 0...12 { for s in k == 0 ? [1.0] : [1.0, -1] {
+            let a = u + Double(k) * 0.25 * s, x = from.x + sin(a) * far, z = from.z + cos(a) * far, q = world.free(x, z, 0.45), y = land.y(x, z), w = world.water(x, z) ?? -.infinity, e = 0.15, steep = hypot(land.y(x + e, z) - land.y(x - e, z), land.y(x, z + e) - land.y(x, z - e)) / (2 * e)
+            let bad = Double(k) * 0.25 + abs(far - 1.7) * 0.5 + max(0, steep - 0.2) * 8 + hypot(q.x - x, q.z - z) * 6 + (y < w + 0.03 ? 20 : 0); if bad < best.bad { best = (x, z, bad) }
+        } } }
+        return (best.x, best.z)
     }
     /// Half to us, from where one looks there.
     private func slant(_ b: Being) -> Double { (world.spot(b.place)?.side ?? world.place.side) + 0.2 }
@@ -264,10 +285,12 @@ public struct Encounter: Sendable {
     private var listening: Bool { said.map { t - $0.at < 6 } ?? false }
 
     public mutating func step(_ dt: Double) {
-        let shut = (telling.breaking ?? 0) < Chapter.falls; t += dt; clock = min(max(clock + dt, Double(seen.now)), Double(seen.now) + 1.5); telling.step(dt, who); if shut, let s = telling.breaking, s >= Chapter.falls { touched = false; world.born(at: at) }; if telling.breaking != nil, let b = who, born?.id != b.id { born = (b.id, t); near = t + 60 }; for (i, b) in here.enumerated() { act(i, b, dt) }; listen()
+        let shut = (telling.breaking ?? 0) < Chapter.falls; t += dt; clock = min(max(clock + dt, Double(seen.now)), Double(seen.now) + 1.5); telling.step(dt, who); if shut, let s = telling.breaking, s >= Chapter.falls { touched = false; world.born(at: at) }; if telling.breaking != nil, let b = who, born?.id != b.id { born = (b.id, t); near = t + 60 }; for (i, b) in here.enumerated() { act(i, b, dt) }; thumb.tapped = false; listen()
         if let g = given, !(who?.activity?.action == g.act.rawValue || t - g.at < 1.6) { given = nil; lower() }; feelHand(dt)
-        let air = world.wind.at(at.x, at.z); Stuff.step(&things, dt, t, wind: [air.x, air.z], bodies: crowd.flatMap(\.balls), ground); blow(dt)
-
+        carry(dt); fall(dt); present(dt)
+    }
+    /// What there is to be seen of all that: what presses down the grass, what lies there, and from where one looks. By itself, because it needs room, and so does what happens.
+    private mutating func present(_ dt: Double) {
         // Where its nose or its feet touch the water, there are rings.
         let b = who, a = b?.activity?.action, f = figure, gone = b?.death != nil, h = heading; var cast = Cast(); sip -= dt
         if sip < 0, let f, f.out { sip = 0.46; if a == "Action_Paddle", actors[0].since ?? 0 > 0.4 { world.ring(f.at.x + sin(h) * f.reach, f.at.z + cos(h) * f.reach, 1) } else if f.speed > 0.2 { world.ring(f.at.x, f.at.z, 0.6) } }
@@ -277,7 +300,7 @@ public struct Encounter: Sendable {
         if unborn || gone || telling.breaking != nil { cast.cradle = Cradle(held: warmth, born: telling.breaking.flatMap { $0 < Chapter.falls ? nil : $0 - Chapter.falls }, gone: gone) }
         let others = actors.dropFirst().compactMap { $0.figure?.limbs.first }; if let f, !gone { let l = f.limbs; cast.push = Array(l.prefix(1) + others + l.dropFirst()) }
         if let s = beside { cast.push.insert(contentsOf: s.push, at: min(cast.push.count, actors.count)); cast.press += s.press }
-        if let k = ball, beside?.hidesBall != true { let p = things[k].at; cast.push = cast.push.prefix(Wind.pushers - 1) + [SIMD4(p.x, p.y, p.z, Self.ballSize * 1.4)]; cast.press.append((p.x, p.z, 0.24)) }
+        weigh(&cast)
         for f in actors.compactMap(\.figure) {
             if let l = f.lies { cast.press.append((l.x, l.y, l.z)) }
             for s in f.steps { cast.press.append((s.x, s.z, max(0.07, min(0.16, f.room * 0.35)))) }
@@ -285,7 +308,7 @@ public struct Encounter: Sendable {
         if low == nil { for l in things where l.shown > 0 && !(beside?.hidesBall == true && l.kind == .ball) {
             if let c = l.cloth { cast.cloth = c.corners } else if let k = kinds[l.id] { cast.props.append(.init(kind: k, at: l.at, turn: Turn(l.turn), size: l.shown)) }
         } }
-        look(&cast, dt); if let s = beside, let b, b.hatched != nil, !gone, f != nil { hold(s, &cast) }; warmth = toward(warmth, touched && f?.out != true ? 1 : 0, 2, dt); world.step(dt, cast)
+        look(&cast, dt); watch(&cast, dt); if let s = beside, let b, b.hatched != nil, !gone, f != nil { hold(s, &cast) }; warmth = toward(warmth, touched && f?.out != true ? 1 : 0, 2, dt); world.step(dt, cast)
     }
 
     /// One of them for a moment: where it goes, and what life says it is doing there.
@@ -315,7 +338,7 @@ public struct Encounter: Sendable {
             // Whoever wanders stands for a moment where they have come to, and then goes on, for as long as life lets them.
             // And the place itself may have moved, as the warm stone does. Whoever sleeps stays where they are.
             actors[i].still += dt; if a == "" || a == "Action_Wander", !(me && touched), let p = world.spot(b.place), length(V3(p.x, 0, p.z) - actors[i].lay) > 0.5 { begin(i, moved: true) }; let u = us(f.at)
-            if a == "Action_Wander", actors[i].still > 1.6 { begin(i) } else if actors[i].goal == nil, a == "", me && (touched || listening) { actors[i].figure!.turn(u + 0.35) }
+            if me, let p = watched, a == "" { let h = atan2(p.x - f.at.x, p.z - f.at.z), off = atan2(sin(h - f.heading), cos(h - f.heading)); if abs(off) > 0.9 { actors[i].figure!.turn(h) } } else if a == "Action_Wander", actors[i].still > 1.6 { begin(i) } else if actors[i].goal == nil, a == "", me && (touched || listening) { actors[i].figure!.turn(u + 0.35) }
         }
         if actors[i].figure!.going { actors[i].since = nil } else { actors[i].since = (actors[i].since ?? 0) + dt }
     }
@@ -333,9 +356,9 @@ public struct Encounter: Sendable {
     private func shows(_ i: Int, _ b: Being) -> Showing {
         let f = actors[i].figure!, a = b.activity?.action ?? "", me = i == 0 && who != nil
         let w = world.wind.at(f.at.x, f.at.z), j = partner(i, b), awaited = telling.kept.awaited.contains(b.id); var s = Showing(being: b, now: clock); s.since = actors[i].since; s.wind = [w.x, w.z]; s.shut = awaited
-        if me { s.touched = touched; s.listening = listening; s.breaking = telling.breaking; if s.breaking != nil, let g = beginning.goes { s.water = world.water(g[0], g[1]) } }
+        if me { s.touched = touched; s.tapped = thumb.tapped; s.listening = listening || watched != nil; s.breaking = telling.breaking; if s.breaking != nil, let g = beginning.goes { s.water = world.water(g[0], g[1]) } }
         s.cue = cue(b); s.acts = s.cue?.go == nil; s.spot = s.cue?.spot; let it = wild(b); let with = j.flatMap { actors[$0].figure?.other }; s.other = s.cue != nil && !s.acts ? nil : with ?? .init(at: actors[i].you, head: world.eye.at, player: true)
-        s.see = s.cue.map { s.touched || s.listening ? world.eye.at : $0.see } ?? with?.head ?? (me ? palm : nil) ?? (s.touched || s.listening || awaited || Self.comes.contains(a) || b.activity?.doer == MorrowCore.Seen.caretaker ? world.eye.at : world.sight)
+        s.see = s.cue.map { s.touched || s.listening ? world.eye.at : $0.see } ?? with?.head ?? (me ? palm ?? watched : nil) ?? (s.touched || s.listening || awaited || Self.comes.contains(a) || b.activity?.doer == MorrowCore.Seen.caretaker ? world.eye.at : world.sight)
         if s.cue == nil, with == nil, !s.touched, !s.listening, let it { s.see = it.at }
         // A frown comes later. Now its eyes are open, and on us.
         if isNew(b) { s.being.signs = []; s.being.states = ["State_Delight": max(0.6, b.states["State_Delight"] ?? 0)]; s.see = world.eye.at }
@@ -423,11 +446,11 @@ public struct Encounter: Sendable {
     /// How much of what is written in the sky has dark leaves behind it now, 0 to 1: then it needs more light round it.
     public var behindWords: Double { min(1, covered(world.eye, 0).words * 4) }
 
-    /// The wind takes the ball, stones are in its way, and it never goes far.
+    /// The wind takes the ball, stones are in its way, and it never goes far from its place or from whoever is there.
     private mutating func blow(_ dt: Double) {
-        guard let k = ball, !things[k].held else { return }; var b = things[k].at, v = things[k].speed; let w = world.wind.at(b.x, b.z), g = (w.x * w.x + w.z * w.z).squareRoot() > 0.6 ? 3.5 : 0; v.x += w.x * dt * g; v.z += w.z * dt * g
+        guard let k = ball, !things[k].held, things[k].finger == nil else { return }; var b = things[k].at, v = things[k].speed; let w = world.wind.at(b.x, b.z), g = (w.x * w.x + w.z * w.z).squareRoot() > 0.6 ? 3.5 : 0; v.x += w.x * dt * g; v.z += w.z * dt * g
         let q = world.free(b.x, b.z, Self.ballSize); b.x = q.x; b.z = q.z
-        let home = world.spot("PlaceKind_Clearing")!, dx = b.x - home.x, dz = b.z - home.z, d = (dx * dx + dz * dz).squareRoot(); if d > 9 { b.x = home.x + dx / d * 9; b.z = home.z + dz / d * 9; v.x *= -0.3; v.z *= -0.3 }
+        let all = [world.spot("PlaceKind_Clearing")!, who.flatMap { world.spot($0.place) }].compactMap { $0 }.map { V3($0.x, 0, $0.z) } + [V3(at.x, 0, at.z)], home = all.min { hypot(b.x - $0.x, b.z - $0.z) < hypot(b.x - $1.x, b.z - $1.z) }!, dx = b.x - home.x, dz = b.z - home.z, d = (dx * dx + dz * dz).squareRoot(); if d > 9 { b.x = home.x + dx / d * 9; b.z = home.z + dz / d * 9; v.x *= -0.3; v.z *= -0.3 }
         things[k].at = b; things[k].speed = v
     }
     public mutating func picture(_ aspect: Double) -> Picture { world.picture(aspect) }
@@ -449,7 +472,7 @@ public struct Encounter: Sendable {
     /// flowers too if that is what there is, and with so much of its lower edge covered, 0 to 1.
     public func portrait(_ action: String?, place: String, hour: Double, aspect: Double, body: Outer? = nil, alone: Bool = false, signs: [String] = [], low: Double? = nil) -> (Picture, [Figure.Part]) {
         guard var b = who else { return (Picture(), []) }
-        var s = self; s.beside = nil; s.world.plain(); s.world.at(hour); s.world.fit(aspect); s.touched = false; s.said = nil; s.given = nil; s.near = -1; s.aside = 0; s.round = 0; s.wordsReach = 0; s.handOpen = false; s.actors = []; s.echoes = []; s.world.nearer(alone ? 0.9 : low == nil ? 0.72 : signs.isEmpty && action == nil && b.death == nil ? 0.8 : 1)
+        var s = self; s.beside = nil; s.world.plain(); s.world.at(hour); s.world.fit(aspect); s.touched = false; s.said = nil; s.given = nil; s.held = nil; s.thumb.loose = nil; s.finger = nil; s.thumb.inPlay = false; s.near = -1; s.aside = 0; s.round = 0; s.wordsReach = 0; s.handOpen = false; s.actors = []; s.echoes = []; s.world.nearer(alone ? 0.9 : low == nil ? 0.72 : signs.isEmpty && action == nil && b.death == nil ? 0.8 : 1)
         b.place = place; b.activity = action.map { MorrowCore.Activity(id: abs($0.hashed), action: $0, doer: b.id, began: seen.now, ends: seen.now + 99) }; b.signs = signs; if low == nil { b.death = nil; b.hatched = b.hatched ?? 0 }; s.low = low; s.telling = Telling(low == nil ? Kept() : telling.kept); s.chance = Chance(UInt32((action ?? place).hashed))
         let p = s.world.spot(place) ?? s.world.spot("PlaceKind_Clearing")!
         if alone { // what there is to be seen of it: the blanket on its bough, the water and not its bank, and else the place itself
@@ -490,9 +513,9 @@ public struct Encounter: Sendable {
 
     /// What lies there in the picture, 0..1 from its left and its top. finger: how large a fingertip is, as a share of the picture's height.
     public func under(_ x: Double, _ y: Double, finger: Double = 0.026) -> Under {
-        let f = world.follow, a = world.eye.aspect, g = figure, me = f.seen(g?.middle ?? at), b = ball.map { f.seen(things[$0].at) }, large = g.map { max(0.25, ($0.front - $0.behind) * 0.36, $0.tall * 0.55) } ?? 0.5
+        let f = world.follow, a = world.eye.aspect, g = figure, me = f.seen(g?.middle ?? at), b = beside?.hidesBall == true ? nil : ball.map { f.seen(things[$0].at) }, large = g.map { max(0.25, ($0.front - $0.behind) * 0.36, $0.tall * 0.55) } ?? 0.5
         func hits(_ p: (x: Double, y: Double, far: Double), _ size: Double) -> Bool { let r = max(finger, size / (p.far * world.eye.half * 2)), dx = (x - p.x) * a, dy = y - p.y; return p.far > 0 && dx * dx + dy * dy < r * r }
-        if let b, hits(b, Self.ballSize * 1.3), b.far < me.far || !hits(me, large * 0.5) { return .ball }
+        if let b, hits(b, Self.ballSize * 1.3), b.far < me.far || !hits(me, large * 0.5) { return .thing(things[ball!].id) }
         if who != nil, who?.death == nil, hits(me, large) { return .somebody }
         let on = world.place.land.hit(world.eye.at, f.ray(x, y), far: 40).map { Spot($0.x, $0.z) }
         if let n = world.own({ let p = f.seen($0), dx = (x - p.x) * a, dy = y - p.y; return p.far > 0 ? (dx * dx + dy * dy).squareRoot() / finger * 26 : .infinity }, on) { return .own(n) }
@@ -511,6 +534,14 @@ public struct Encounter: Sendable {
             return seen.beings.contains { $0.death == nil } ? [] : [.finds(at: now)] // whoever has nobody any more finds another egg somewhere. It can wait
         default: break
         }
+        // A thing can be taken whoever is there, and if nobody is.
+        switch d {
+        case .take(let id): return take(id, now)
+        case .letFall: return letGo(nil, now)
+        case .throwIt(let x, let y): return letGo([x, y], now)
+        case .tap: if case .ripe(let n) = chapter { telling.knocks = n + 1; feelings.append(.knocked) } else if [.living, .there, .old, .evening].contains(chapter) { thumb.tapped = true; near = t + 30; feelings.append(.touched) }; return []
+        default: break
+        }
         // Nobody can be called who is still in there, or not here any more.
         switch chapter {
         case .gone, .empty, .hatching: return []
@@ -527,7 +558,7 @@ public struct Encounter: Sendable {
         default: break
         }
         switch d {
-        case .look, .nearer, .part, .knock: return []
+        case .look, .nearer, .part, .knock, .tap, .take, .letFall, .throwIt: return []
         case .call(let s): said = (.call, t); feelings.append(.called); calledTo = s; handOpen = false; return ask(.call, at: s)
         case .touch: if touched { return [] }; touched = true; near = t + 30; stroked = 0; feelings.append(.touched); return ask(.cuddle)
         case .stroke(let far): stroked += far; if stroked > 52 { stroked = 0; feelings.append(.stroked) }; return []
@@ -537,7 +568,6 @@ public struct Encounter: Sendable {
         case .give(.ball): return rolled(now, which: nil)
         case .rollBall: return rolled(now, which: thing("Ball")?.id)
         case .give(let g): handOpen = false; near = t + 30; offer(g); return ask(g.given.act, thing: g.given.kind)
-        case .throwBall(let x, let y): return thrown(x, y, now)
         case .happen(let way): return happens(way, now)
         case .own(let n): return touched(n, now)
         }
@@ -558,16 +588,68 @@ public struct Encounter: Sendable {
     public mutating func met() { if let b = who, b.hatched != nil { telling.met(b.id); near = t + 20 } }
     /// Gently, to right before its feet. which: the ball, if it was the ball that was touched.
     private mutating func rolled(_ now: Second, which: EntityID?) -> [Request] {
-        handOpen = false; let e = V3(sin(us), 0, cos(us)); if let k = ball { things[k].at = at + e * 2.4 + V3(0, 0.5, 0); things[k].speed = e * -2 + V3(cos(us), 0, -sin(us)) * 0.5 }
-        return [.act(.playCatch, other: who?.id, thing: "ThingKind_Ball", which: which, at: now, spot: Spot(at.x, at.z))]
+        handOpen = false; let e = V3(sin(us), 0, cos(us)); if let k = ball { things[k].at = at + e * 2.4 + V3(0, 0.5, 0); things[k].speed = e * -2 + V3(cos(us), 0, -sin(us)) * 0.5; thumb.loose = (things[k].id, t, true) }
+        return plays(now, which: which, howWell: nil, from: at)
     }
-    /// A flick, in heights of the screen a second. How well it was thrown: toward somebody and neither too short nor over their head.
-    private mutating func thrown(_ x: Double, _ y: Double, _ now: Second) -> [Request] {
-        let u = us, right = V3(cos(u), 0, -sin(u)), away = V3(-sin(u), 0, -cos(u)), k = clamp((x * x + y * y).squareRoot(), 0.25, 2.6)
-        let rolls = right * (x * 2.6) + away * (-y * 3.2) + V3(0, 1.6 + k * 1.3, 0)
-        if let k = ball { things[k].speed = rolls }
-        let time = (rolls.y + (rolls.y * rolls.y + 18 * 0.1).squareRoot()) / 9, from = ball.map { things[$0].at } ?? at, land = from + V3(rolls.x, 0, rolls.z) * (time * 1.5), d = length(V3(land.x - at.x, 0, land.z - at.z)), well = clamp(1.15 - abs(d - 1.6) / 3)
-        return [.act(.playCatch, other: who?.id, thing: "ThingKind_Ball", which: thing("Ball")?.id, howWell: well, at: now, spot: Spot(from.x, from.z))]
+
+    // What lies there, in a hand.
+
+    private mutating func take(_ id: EntityID, _ now: Second) -> [Request] {
+        guard held == nil, let k = things.firstIndex(where: { $0.id == id }) else { return [] }; let goesOn = isPlaying; things[k].take(at: things[k].at); held = Held(id, at: things[k].at, world.follow); thumb.loose = nil; thumb.lands = nil; thumb.waits = 0; thumb.rests = 0; feelings.append(.taken); handOpen = false
+        // In a game it is only the next throw. Else it is in a hand from now on, and nobody else can use it.
+        return goesOn ? [] : [.lifts(id, from: seen.things.first { $0.id == id }?.heldBy.flatMap { $0 == MorrowCore.Seen.caretaker ? nil : $0 }, at: now, spot: Spot(things[k].at.x, things[k].at.z))]
+    }
+    /// It falls from there, or flies. Whoever can play is after it, and that is what life is asked for. Else it lies there as soon as it has come down (`asks`), because
+    /// only then is there anything to notice.
+    private mutating func letGo(_ way: SIMD2<Double>?, _ now: Second) -> [Request] {
+        guard let h = held, let k = things.firstIndex(where: { $0.id == h.id }) else { held = nil; return [] }; held = nil; thumb.loose = (h.id, t, way != nil); things[k].drop(); let from = things[k].at
+        guard let way else { things[k].speed *= 0.3; thumb.lands = isPlaying ? nil : h.id; return [] }
+        let v = Held.thrown(way.x, way.y, far: h.far, world.eye); things[k].speed = v; guard canPlay else { thumb.lands = h.id; return [] }
+        // How well: toward somebody, and neither too short nor over their head.
+        let high = max(0, from.y - world.place.land.y(from.x, from.z)), time = (v.y + (v.y * v.y + 18 * high).squareRoot()) / 9, land = from + V3(v.x, 0, v.z) * (time * 1.3), d = length(V3(land.x - at.x, 0, land.z - at.z)); return plays(now, which: h.id, howWell: clamp(1.15 - abs(d - 1.6) / 3), from: from)
+    }
+    /// Whoever it is has it in their mouth; or it lies there, and nobody has it: for tests.
+    var thingIsHeld: Bool { ball.map { things[$0].held } ?? false }
+    var thingLies: Bool { ball.map { !things[$0].held && things[$0].finger == nil && length(things[$0].speed) < 0.1 } ?? false }
+    /// Life has a game with the ball going on.
+    private var isPlaying: Bool { seen.beings.first?.activity?.action == Act.playCatch.rawValue }
+    /// Whether it would come to anything now. Life says that beforehand, by the same rules by which it then happens.
+    private var canPlay: Bool {
+        guard let b = seen.beings.first(where: { !telling.kept.parted.contains($0.id) }), b.hatched != nil, b.death == nil, !telling.kept.awaited.contains(b.id), b.activity?.action != "Action_Sleep" else { return false }
+        return b.offers.isEmpty ? b.signs.isEmpty : b.offer(.playCatch, thing: "ThingKind_Ball")?.end == nil && b.offer(.playCatch, thing: "ThingKind_Ball") != nil
+    }
+    private mutating func plays(_ now: Second, which: EntityID?, howWell: Double?, from: V3) -> [Request] {
+        thumb.waits = 0; thumb.thrownAt = t; return isPlaying ? [] : [.act(.playCatch, other: who?.id, thing: "ThingKind_Ball", which: which, howWell: howWell, at: now, spot: Spot(from.x, from.z))]
+    }
+    /// What they look at, because a hand has it, or had it just now.
+    private var watched: V3? { guard beside == nil, let id = held?.id ?? thumb.loose.flatMap({ t - $0.at < 3 ? $0.id : nil }) else { return nil }; return things.first { $0.id == id }?.at }
+    /// The thing goes with the finger, whoever can play is in it, and a ball that nobody has touched for long moves once by itself.
+    private mutating func carry(_ dt: Double) {
+        if let f = finger, var h = held, let k = things.firstIndex(where: { $0.id == h.id }) { h.step(dt, f, world.follow, world.place.land, beside: (figure?.tall ?? 1) < 0.6 ? at : nil, water: world.water(h.at.x, h.at.z), r: things[k].size); held = h; things[k].move(to: h.at) }
+        let game = beside == nil && canPlay && !isPlaying && (held.map { $0.id == ballId && $0.age > 0.35 } ?? thumb.loose.map { $0.thrown && $0.id == ballId && t - $0.at < 2.5 } ?? false); if game != inPlay { thumb.inPlay = game; if !actors.isEmpty, !isPlaying { begin(0) } }
+        guard let k = ball else { return }; let lies = things[k].finger == nil && !things[k].held && length(things[k].speed) < 0.05; thumb.waits = lies && isPlaying ? thumb.waits + dt : 0; thumb.rests = lies && !isPlaying ? thumb.rests + dt : 0
+        // Where nobody sees it any more it isn't lost: the wind brings it in from the edge of the picture, to right before them.
+        if thumb.rests + thumb.waits > 9, let f = figure, !f.going { let p = world.follow.seen(things[k].at); if p.far < 0.5 || p.x < -0.06 || p.x > 1.06 || p.y > 1.03 {
+            let to = level(at), e = world.eye.right, side = p.x > 0.5 ? 1.0 : -1, q = world.follow.seen(V3(to.x, at.y, to.z)), half = q.far * world.eye.half * world.eye.aspect, far = half * (1.15 - side * (q.x * 2 - 1)) + 0.3, v = V3(e.x, 0, e.z) * side
+            let b = V3(to.x + v.x * far, 0, to.z + v.z * far); things[k].at = V3(b.x, world.place.land.y(b.x, b.z) + Self.ballSize + 0.1, b.z); things[k].speed = v * (-1.45 * far); thumb.rests = 0; thumb.waits = 0; return
+        } }
+        if thumb.rests > 20, world.calm == false { thumb.rests = 0; let e = world.eye.right; things[k].speed = V3(e.x, 0, e.z) * (Int(t) % 2 == 0 ? 0.4 : -0.4) }
+    }
+    // In parts, so that a step doesn't need much room at once: threads beside the main one have little.
+
+    /// What nobody holds falls, rolls and lies.
+    private mutating func fall(_ dt: Double) { let air = world.wind.at(at.x, at.z), was = ball.map { things[$0].speed.y } ?? 0; Stuff.step(&things, dt, t, wind: [air.x, air.z], bodies: crowd.flatMap(\.balls), shore); blow(dt); land(was) }
+    /// The ball presses down what grows below it, unless it is in the air.
+    private func weigh(_ c: inout Cast) { guard let k = ball, beside?.hidesBall != true else { return }; let p = things[k].at, high = p.y - world.place.land.y(p.x, p.z); if high < 0.5 { c.push = c.push.prefix(Wind.pushers - 1) + [SIMD4(p.x, p.y, p.z, Self.ballSize * 1.4)] }; if high < Self.ballSize * 1.5 { c.press.append((p.x, p.z, 0.24)) } }
+    /// As long as a finger has something the view rests, and the shadow map reaches as far as that.
+    private mutating func watch(_ c: inout Cast, _ dt: Double) { guard let f = finger, var h = held else { return }; h.look(dt, &c, f, world.eye); held = h; c.reach = min(6, max(c.reach, length(h.at - c.focus) + 0.5)) }
+    /// The ball has come down. was: how fast it rose before.
+    private mutating func land(_ was: Double) { guard let k = ball, was < -0.9, things[k].speed.y >= 0, things[k].finger == nil, !things[k].held else { return }; let hard = clamp((-was - 0.6) / 4); let p = things[k].at; if let w = world.water(p.x, p.z), world.place.land.y(p.x, p.z) < w - 0.05 { world.ring(p.x, p.z, 1.4) }; eggs.add(EggNote(kind: .thud, loud: 0.25 + 0.75 * hard, high: 1, felt: false)); if let l = thumb.loose, t - l.at < 5 { feelings.append(.bounced(hard)) } }
+    /// What there is to ask of life without anybody having done something just now: the ball lies there, and nobody throws it any more.
+    /// And something that was let go of has come down: now it lies there.
+    public mutating func asks(now: Second) -> [Request] {
+        if let id = thumb.lands, let o = things.first(where: { $0.id == id }), o.finger == nil, t - (thumb.loose?.at ?? -9) > 0.3, o.at.y - world.place.land.y(o.at.x, o.at.z) < o.size * 2 || t - (thumb.loose?.at ?? -9) > 3 { thumb.lands = nil; return [.lays(id, at: now, spot: Spot(o.at.x, o.at.z))] }
+        guard thumb.waits > 15 || isPlaying && held == nil && t - thumb.thrownAt > 60 else { return [] }; thumb.waits = 0; thumb.thrownAt = t; return [.stop(.playCatch, other: who?.id, at: now, spot: Spot(at.x, at.z))]
     }
 
     // Words.
