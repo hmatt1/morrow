@@ -49,7 +49,7 @@ public final class Player {
     public func visit(_ v: Visit, isolation: isolated (any Actor)? = #isolation, _ look: (Player, Moment) throws -> Void = { _, _ in }) async throws {
         let found = try Saves.read(in: folder) { ($0, try Lived(saved: Data($0.life), zone: zone)) }, life = try found?.1 ?? Lived(now: v.at, zone: zone, seed: seed)
         let kept = found?.0.kept ?? Kept()
-        keeper = Keeper(life, waiting: found?.0.waiting ?? []); seen = await keeper.catchUp(until: max(v.at, life.seen.now))
+        keeper = Keeper(life, waiting: found?.0.waiting ?? [], friends: found?.0.friends ?? []); seen = await keeper.catchUp(until: max(v.at, life.seen.now))
         await go(to: seen.goesOn(in: found?.0.country ?? country, parted: kept.parted), kept, v.at); outbox = [.comes(at: v.at)]; visits += 1; second = 0; saw = []; touchedUntil = nil; note(v.at, "-- opens the app")
         plan = [(6, { $0.does(.call(nil)) }), (22, { $0.feed() }), (62, { $0.does(.touch); $0.touchedUntil = 112 }), (70, { $0.does(.stroke(60)) }), (84, { $0.does(.stroke(60)) }), (130, { $0.does(.raiseHand) }), (150, { $0.does(.raiseHand) }), (172, { $0.does(.give(.ball)) }), (205, { $0.does(.happen(nil)) })]
         while second < v.seconds {
@@ -71,7 +71,7 @@ public final class Player {
     /// Days in which they look in and see to it that it has what it needs, without anybody looking on: a meal and a while of holding, twice a day.
     public func cares(until end: Second, isolation: isolated (any Actor)? = #isolation) async throws {
         guard let (save, life) = try Saves.read(in: folder, { ($0, try Lived(saved: Data($0.life), zone: zone)) }) else { return }
-        keeper = Keeper(life, waiting: save.waiting); seen = life.seen; var t = seen.now + 60
+        keeper = Keeper(life, waiting: save.waiting, friends: save.friends); seen = life.seen; var t = seen.now + 60
         while t < end, let b = being, b.death == nil {
             for r in [.comes(at: t), .act(.feed, other: b.id, thing: "ThingKind_Apple", at: t + 2), .act(.cuddle, other: b.id, at: t + 260), .goes(at: t + 700)] as [Request] { await keeper.ask(r) }
             for a in b.ails where !a.seen { await keeper.ask(.saw(a, of: b.id, at: t + 5)) }

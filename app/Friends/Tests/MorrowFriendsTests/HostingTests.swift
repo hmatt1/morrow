@@ -199,23 +199,14 @@ private func helps(_ p: Player, _ air: Air) { air.run(p.run(p.hosting.help(), ai
         }
     }
 
-    @Test func whatIsKeptBetweenVisits() async throws {
-        let folder = FileManager.default.temporaryDirectory.appending(path: "shelf-\(UInt64.random(in: 0 ... .max))"), shelf = Shelf(folder); defer { try? FileManager.default.removeItem(at: folder) }
-        #expect(try await shelf.read() == nil)
+    @Test func whatIsKeptBetweenVisits() throws {
         let egg = try #require(Rehearsal.egg.play(Hosting.Pet(parent("ours/1/5"), homeKey: "ours/1/2", branch: "1", looks: nothingToSee), with: Hosting.Pet(parent("theirs/1/5"), homeKey: "theirs/1/2", branch: "1", looks: nothingToSee)))
-        var one = Shelved(home: egg.home, eggs: egg.eggs)
-        try await shelf.write(one)
-        #expect(try await shelf.read() == one)
-        one.goOn(at: 2_000_000)
-        #expect(one.home.visits.allSatisfy { !$0.isUnderWay } && one.home.run != egg.home.run)
-        #expect(Shelved.new().home.worldKey != Shelved.new().home.worldKey)
-        // What a later game has written, or what is broken, is left as it is.
-        for (text, newer) in [(#"{"version":9}"#, true), ("half a fi", false)] {
-            try Data(text.utf8).write(to: folder.appending(path: "friends.json"))
-            let trouble = await #expect(throws: (any Error).self) { try await shelf.read() }
-            #expect((trouble as? Shelf.Trouble == .newer(9)) == newer)
-            #expect(try String(contentsOf: folder.appending(path: "friends.json"), encoding: .utf8) == text)
-        }
+        let one = Dealings(home: egg.home, eggs: egg.eggs), line = try one.line()
+        #expect(one.eggs.count == 1 && !line.contains(10), "it has to fit into one line of a save")
+        #expect(try Dealings(reading: line) == one)
+        #expect(throws: (any Error).self) { try Dealings(reading: Array(line.dropLast())) }
+        var later = one; later.home.goOn(run: "another", at: 2_000_000)
+        #expect(later.home.visits.allSatisfy { !$0.isUnderWay } && later.home.run != egg.home.run)
     }
 
     /// What can't be written down is told to nobody.

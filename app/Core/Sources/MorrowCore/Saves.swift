@@ -3,6 +3,7 @@
 //
 //   beasts <check>\n      16 digits for everything after this line, so that half a file is never taken for a whole one
 //   {head}\n              how it is written, when, where somebody lives, what was chosen, and what was asked for and not done yet
+//   {friends}\n           what this world has agreed on with others (app/Friends), or nothing
 //   life                  the rest
 import Foundation
 
@@ -26,23 +27,26 @@ public struct Choices: Codable, Sendable, Equatable {
 public struct Save: Sendable, Equatable {
     /// Goes up whenever a save is written in another way, or the rules of a life have changed so much that nobody can go on from one. This one number decides: whatever was
     /// written under another is put aside, and a new game begins. Nobody is told or asked.
-    public static let version = 2
+    public static let version = 3
     public enum Trouble: Error, Equatable { case notWhole, other(Int) }
     private struct Head: Codable { let version: Int, written: Second, country: String, choices: Choices, kept: Kept, waiting: [Request] }
     private struct Version: Codable { let version: Int }
 
-    public var written: Second, country: String, choices: Choices, kept: Kept, waiting: [Request], life: [UInt8]
-    public init(written: Second, country: String, choices: Choices, kept: Kept = Kept(), waiting: [Request], life: [UInt8]) { self.written = written; self.country = country; self.choices = choices; self.kept = kept; self.waiting = waiting; self.life = life }
+    /// friends: one line, whatever is in it. It goes with this very `life`, and never with another: an egg is in the one or in the other (SIMULATION.md, section 6).
+    public var written: Second, country: String, choices: Choices, kept: Kept, waiting: [Request], life: [UInt8], friends: [UInt8]
+    public init(written: Second, country: String, choices: Choices, kept: Kept = Kept(), waiting: [Request], life: [UInt8], friends: [UInt8] = []) { self.written = written; self.country = country; self.choices = choices; self.kept = kept; self.waiting = waiting; self.life = life; self.friends = friends }
 
     public func bytes() throws -> [UInt8] {
+        guard !friends.contains(10) else { throw Trouble.notWhole }
         let e = JSONEncoder(); e.outputFormatting = .sortedKeys
-        let rest = [UInt8](try e.encode(Head(version: Self.version, written: written, country: country, choices: choices, kept: kept, waiting: waiting))) + [10] + life
+        let rest = [UInt8](try e.encode(Head(version: Self.version, written: written, country: country, choices: choices, kept: kept, waiting: waiting))) + [10] + friends + [10] + life
         return Array("beasts \(Self.check(rest[...]))\n".utf8) + rest
     }
     public init(_ all: [UInt8]) throws {
         guard all.count > 24, all[23] == 10, all[..<7].elementsEqual("beasts ".utf8), all[7..<23].elementsEqual(Self.check(all[24...]).utf8), let line = all[24...].firstIndex(of: 10) else { throw Trouble.notWhole }
         let head = Data(all[24..<line]), v = try JSONDecoder().decode(Version.self, from: head).version; if v != Self.version { throw Trouble.other(v) }
-        let h = try JSONDecoder().decode(Head.self, from: head); self.init(written: h.written, country: h.country, choices: h.choices, kept: h.kept, waiting: h.waiting, life: Array(all[(line + 1)...]))
+        let h = try JSONDecoder().decode(Head.self, from: head), rest = all[(line + 1)...]; guard let end = rest.firstIndex(of: 10) else { throw Trouble.notWhole }
+        self.init(written: h.written, country: h.country, choices: h.choices, kept: h.kept, waiting: h.waiting, life: Array(rest[(end + 1)...]), friends: Array(rest[..<end]))
     }
     /// FNV-1a, 64 bits.
     private static func check(_ b: ArraySlice<UInt8>) -> String {

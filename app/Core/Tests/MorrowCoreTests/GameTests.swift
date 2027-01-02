@@ -324,9 +324,26 @@ private func acts(_ r: [Request]) -> [Act] { r.compactMap { $0.kind == .act ? $0
 
 @Suite struct Saving {
     private func folder() -> URL { FileManager.default.temporaryDirectory.appending(path: "beasts-\(UInt64.random(in: 0 ... .max))") }
-    private func save(_ s: Second, _ life: String = "life\nwith lines\u{0}") -> Save { var c = Choices(); c.calm = true; return Save(written: s, country: "wind", choices: c, waiting: [.stop(.cuddle, other: 1, at: s)], life: Array(life.utf8)) }
+    private func save(_ s: Second, _ life: String = "life\nwith lines\u{0}") -> Save { var c = Choices(); c.calm = true; return Save(written: s, country: "wind", choices: c, waiting: [.stop(.cuddle, other: 1, at: s)], life: Array(life.utf8), friends: Array("{\"of\":[1]}".utf8)) }
     @Test func comesBackAsItWas() throws {
         let f = folder(); defer { try? FileManager.default.removeItem(at: f) }; #expect(try Saves.read(in: f) { $0 } == nil); let s = save(now); try Saves.write(s, in: f); #expect(try Saves.read(in: f) { $0 } == s); #expect(try Save(s.bytes()) == s)
+    }
+    /// Life and what is kept of friends change in one step and lie in one save. What life can't read changes neither, and what would tear the file apart isn't written.
+    @Test func friendsGoWithTheirLife() async throws {
+        struct Hears: Life {
+            var heard = 0, seen = Seen(now: 0)
+            init(now: Second) {}; init(saved: Data) throws { heard = Int(String(decoding: saved, as: UTF8.self)) ?? -1 }
+            func saved() -> Data { Data("\(heard)".utf8) }; func form(of id: EntityID, at: Second?) -> Form? { nil }; mutating func ask(_ r: Request) {}; mutating func live(until: Second) {}
+            mutating func tell(_ m: [UInt8]) throws { if m.isEmpty { throw Save.Trouble.notWhole }; heard += 1 }
+        }
+        let f = folder(); defer { try? FileManager.default.removeItem(at: f) }; let k = Keeper(Hears(now: 0), friends: [1])
+        func lies() throws -> String { let s = try #require(try Saves.read(in: f) { $0 }); return String(decoding: s.life, as: UTF8.self) + " \(s.friends)" }
+        try await k.save(in: f, country: "wind", choices: Choices()); #expect(try lies() == "0 [1]")
+        try await k.tell([7], friends: [2]); await #expect(throws: (any Error).self) { try await k.tell([], friends: [3]) }
+        try await k.save(in: f, country: "wind", choices: Choices()); #expect(try lies() == "1 [2]")
+        let no = await k.tell(all: [[7], [], [7]], friends: [4]); #expect(no.count == 1); try await k.save(in: f, country: "wind", choices: Choices()); #expect(try lies() == "3 [4]")
+        #expect(throws: (any Error).self) { try Save(written: now, country: "wind", choices: Choices(), waiting: [], life: [], friends: [1, 10, 2]).bytes() }
+        let none = Save(written: now, country: "wind", choices: Choices(), waiting: [], life: Array("\n\n".utf8)); #expect(try Save(none.bytes()) == none)
     }
     /// Wherever it is cut off, and whatever single byte is another one: it isn't taken for a whole one.
     @Test func wholeOrNotAtAll() throws {

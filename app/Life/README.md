@@ -169,15 +169,15 @@ app/Core, `Save.version`: a save of another one isn't read but put aside. What n
 - **An egg from a friend.** The app gives life one message, and everything else follows:
 
       let visitor = try Visitor(await keeper.introduces(pet)!)       who of ours meets the guest: `visitor.pet` is what `Hosting` asks for
-      let home = visitor.home(shelved?.home, at: clock)              the `Home` of this very world. It has the world's key and secret, and nobody else may draw any
-      for egg in hosting.eggs { try await keeper.tell(hosting.home.tells(of: egg)!) }
+      let home = visitor.home(kept?.home, at: clock)                 the `Home` of this very world. It has the world's key and secret, and nobody else may draw any
+      try await keeper.tell(home.tells(of: egg)!, friends: after.line())   life has it, and `Dealings` no longer: one step
 
   Then save, and it lies where eggs are found in that country, and is a `Being` like any other. The same message can be told as often as one likes, also after a crash. If there is no room its key is in `Seen.awaited`, and it is asked for again as
   somebody comes. What this version can't read throws, and can be told again after an update. How it will look is there before it is: `Keeper.form(ofChild:)`. Thought out in [VISITS.md](VISITS.md), and built after app/Friends/LIFE.md.
 
 - **A visit.** Everything that came of it is told one after the other, each once it has happened:
 
-      for one in hosting.takeTells() { try await keeper.tell(one.told) }          who came, what they shared and did, and that it is over
+      await keeper.tell(all: hosting.takeTells().map(\.told), friends: kept.line())      who came, what they shared and did, and that it is over
 
   Nobody outside knows an id: ours is told by its key, what we share by its kind, and `Household.tell` puts in who and what that is, and where. The pet lives through it a little later than it was seen, one thing after another
   (section 12, When it is played). Meanwhile it has no `Being.activity`, and none of it is among `Seen.outcomes`: it would be shown twice. Who comes from elsewhere is no `Being`, and `Seen.family` doesn't have them yet.

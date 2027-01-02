@@ -81,7 +81,7 @@ three days ahead and drawing take in a debug build: less than 320 KB each.
 type of *its* id. Debug builds compile each file apart, and so one file took a request to be 32 bytes long and the next one 40. Nothing complained; ids
 were cut in half, and a cuddle became a tumble. Numbers of beings and things are an `EntityID`.
 
-**Saved** is soon after anything was asked for, once a minute, and when the app goes away: `Application Support/Saves`. What was asked for and not
+**Saved** is soon after anything was asked for, once a minute, at every step of a visit that the other phone may hear of only then, and when the app goes away: `Application Support/Saves`. What was agreed on with friends lies in the same file as the life it belongs to. What was asked for and not
 done yet goes along. Whoever changes how a save is written raises `Save.version`, and so does whoever changes the rules of a life so much that nobody can go on. That one number decides: a save of another one is put aside (`Saves-before`), and there is an egg.
 
 **On GitHub** (there is no Mac here):

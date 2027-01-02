@@ -1,4 +1,4 @@
-// Brings a visit together: the radio (Nearby), what is decided (Hosting), what is kept (Shelf) and what is seen (VisitStage). The game calls it in the
+// Brings a visit together: the radio (Nearby), what is decided (Hosting), what life and its save get of it (VisitLife) and what is seen (VisitStage). The game calls it in the
 // places that are marked "a visit" in Game.swift and MorrowApp.swift, and knows nothing else of it.
 //
 // Launch arguments: `-visit romp` stands still at one of the moments of `Rehearsal`, for pictures. `-visit meet` looks for a real friend at once, touches
@@ -14,16 +14,23 @@ import Observation
 
 /// What only life can say for a visit, and what it is told of it. `meets`: who of ours meets the guest, with its genes and looks, and the `Home` of its world, which has that
 /// world's key and secret; nil for whoever can't. `egg`: how an egg looks that two have agreed on.
+///
+/// What the home keeps (`Dealings`) lies in the save of this life. Whatever comes of a visit goes to both in one step (`hears`, `takes`), and then it is saved. So wherever the app is
+/// ended, both know of it or neither does.
 struct VisitLife {
+    /// What was agreed on before. Nil: this world has never met anybody. Throws if it can't be read.
+    let knows: @MainActor () async throws -> Dealings?
     let meets: @MainActor (Being, MorrowFriends.Home?, MorrowFriends.Moment) async -> (pet: Hosting.Pet, home: MorrowFriends.Home)?
     /// What goes on in the mind of ours (chance, and whether everything is to go quickly). Nil as long as life has no mind for a guest: then nobody can be called, and nobody is
     /// made up for it on a phone.
     let mind: (@MainActor (UInt64, Bool) -> any Mind)?
     let egg: @MainActor (Offspring) async -> Egg?
-    /// What came of a visit, in its order.
-    let hears: @MainActor ([Hosting.Tells]) async -> Void
-    /// Whether life has taken that egg. Until then it lies in the nest.
-    let takes: @MainActor (Offspring, MorrowFriends.Home) async -> Bool
+    /// What came of a visit, in its order, and what the home keeps from then on.
+    let hears: @MainActor ([Hosting.Tells], Dealings) async -> Void
+    /// Whether life has taken that egg, which then is no longer among what is kept. Until then it lies in the nest.
+    let takes: @MainActor (Offspring, Dealings) async -> Bool
+    /// Writes all of it down. Whether it is on the disk now.
+    let saves: @MainActor () async -> Bool
 
     /// Who lives here. Nobody does before the game has said so (`Visiting.lives`). Only in the simulator somebody stands in until then, for pictures and for two that meet.
     @MainActor static var own: VisitLife? = atFirst
@@ -31,21 +38,24 @@ struct VisitLife {
     /// Pip, or the one after `-looks`.
     @MainActor private static var atFirst: VisitLife? {
         VisitLife(
+            knows: { nil },
             meets: { b, kept, _ in
-                var home = kept ?? Shelved.new().home; let pet = Visiting.standsIn(b, world: home.worldKey)
+                func chance() -> String { (0..<2).map { _ in String(UInt64.random(in: .min ... .max), radix: 36) }.joined() }
+                var home = kept ?? MorrowFriends.Home(worldKey: chance(), secret: Array(chance().utf8), run: chance()); let pet = Visiting.standsIn(b, world: home.worldKey)
                 if !home.ours.contains(pet.parent.key) { home.ours.append(pet.parent.key); home.learn([Lineage(key: pet.parent.key, foundedIn: home.worldKey)]) }
                 return (pet, home)
             },
-            mind: { StandInMind(seed: $0, isEager: $1) }, egg: { Egg(StandInFamily.grows(from: $0)) }, hears: { _ in }, takes: { _, _ in false })
+            mind: { StandInMind(seed: $0, isEager: $1) }, egg: { Egg(StandInFamily.grows(from: $0)) }, hears: { _, _ in }, takes: { _, _ in false }, saves: { true })
     }
     #else
     @MainActor private static var atFirst: VisitLife? { nil }
     #endif
 }
 extension VisitLife {
-    /// Whoever is really lived here, by way of the game's own keeper.
-    @MainActor init(_ keeper: Keeper) {
+    /// Whoever is really lived here, by way of the game's own keeper. `saves` is the game's: only it knows what else belongs into a save.
+    @MainActor init(_ keeper: Keeper, saves: @escaping @MainActor () async -> Bool) {
         self.init(
+            knows: { let line = await keeper.friends; return try line.isEmpty ? nil : Dealings(reading: line) },
             meets: { b, kept, now in
                 guard let told = await keeper.introduces(b.id) else { return nil }
                 do { let ours = try Visitor(told); return (ours.pet, ours.home(kept, at: now)) } catch { print("life can't say who meets a guest: \(error)"); return nil }
@@ -55,11 +65,14 @@ extension VisitLife {
                 guard let form = await keeper.form(ofChild: child.json.canonical) else { return nil }
                 return await Task.detached(priority: .userInitiated) { Outer(form, few: true).egg }.value
             },
-            hears: { all in for one in all { do { try await keeper.tell(one.told) } catch { print("life can't read what came of a visit: \(error)") } } },
-            takes: { egg, home in
-                guard let told = home.tells(of: egg) else { return false }
-                do { try await keeper.tell(told); return true } catch { print("life can't read an egg yet: \(error)"); return false }
-            })
+            hears: { all, kept in
+                do { let line = try kept.line(); for no in await keeper.tell(all: all.map(\.told), friends: line) { print("life can't read what came of a visit: \(no)") } } catch { print("nobody can write down what was agreed on: \(error)") }
+            },
+            takes: { egg, kept in
+                guard let told = kept.home.tells(of: egg) else { return false }; var after = kept; after.eggs.removeAll { $0.childKey == egg.childKey }
+                do { try await keeper.tell(told, friends: after.line()); return true } catch { print("life can't read an egg yet: \(error)"); return false }
+            },
+            saves: saves)
     }
 }
 
@@ -81,9 +94,9 @@ extension VisitLife {
 
     @ObservationIgnored private var hosting: Hosting?
     @ObservationIgnored private var nearby: Nearby?
-    @ObservationIgnored private var shelf: Shelf?
-    /// What was agreed on before. Not there until it has been read.
-    private var kept: Shelved?
+    /// What was agreed on before, if this world has ever met anybody, and whether that is known already.
+    private var kept: Dealings?
+    private var isKnown = false
     @ObservationIgnored private var stage = VisitStage()
     @ObservationIgnored private var seed = UInt64.random(in: 1 ... .max)
     /// What is asked for is done one after the other, also when something has to be written first.
@@ -109,9 +122,9 @@ extension VisitLife {
     // ---- The game begins ----
 
     /// Somebody is really lived here, and nobody has to stand in: from now on all that a visit asks of life, and all that comes of it, goes to them. Before `begin`.
-    func lives(by keeper: Keeper) { VisitLife.own = VisitLife(keeper) }
-    /// folder: where what is kept lies, or nil if nothing is to be read or written.
-    func begin(_ being: Being?, folder: URL?) {
+    /// saves: writes the game down, and says whether that is on the disk.
+    func lives(by keeper: Keeper, saves: @escaping @MainActor () async -> Bool) { VisitLife.own = VisitLife(keeper, saves: saves) }
+    func begin(_ being: Being?) {
         #if targetEnvironment(simulator)
         let asked = Self.argument("visit")
         #else
@@ -121,15 +134,15 @@ extension VisitLife {
         if let asked, let moment = Rehearsal(rawValue: asked), let being {
             isStill = true; isOn = true; stage = VisitStage(isSettled: moment != .coming)
             hosting = moment.play(Self.standsIn(being, world: "ours"), with: StandInFamily.friend, mind: { StandInMind(seed: UInt64(3 + $0), isEager: true) })
-            kept = hosting.map { Shelved(home: $0.home, eggs: $0.eggs) }; return
+            kept = hosting.map { Dealings(home: $0.home, eggs: $0.eggs) }; return
         }
         #endif
-        isAuto = asked == "meet"; guard let folder, asked == nil else { kept = .new(); if isAuto, let being { call(being) }; return }
-        let shelf = Shelf(folder); self.shelf = shelf
-        Task { do { var one = try await shelf.read() ?? .new(); one.goOn(at: Self.now); await takes(one); kept = one } catch { print("what was kept of friends can't be read: \(error)") } }
+        isAuto = asked == "meet"; guard asked == nil else { isKnown = true; if isAuto, let being { call(being) }; return }
+        // Eggs that life hasn't taken yet it takes now, before anything is seen of the nest.
+        Task { do { if let one = try await VisitLife.own?.knows() { kept = await takes(one) }; isKnown = true } catch { print("what was agreed on with friends can't be read: \(error)") } }
     }
     /// Whether anybody can be called: somebody is there who can meet them, and what has been agreed on before is known.
-    func canCall(_ being: Being?) -> Bool { !isOn && kept != nil && VisitLife.own?.mind != nil && being.map { $0.hatched != nil && $0.death == nil } == true }
+    func canCall(_ being: Being?) -> Bool { !isOn && isKnown && VisitLife.own?.mind != nil && being.map { $0.hatched != nil && $0.death == nil } == true }
 
     /// The player would like to meet a friend who sits beside them. The iPhone's own question comes now, the first time, and not before.
     func call(_ being: Being) {
@@ -138,7 +151,7 @@ extension VisitLife {
         Task { [weak self] in
             let met = await life.meets(being, self?.kept?.home, Self.now)
             guard let self else { return }; guard let met else { self.ends(); return }
-            self.kept?.home = met.home; self.calls(met.pet, met.home, mind)
+            self.kept = Dealings(home: met.home, eggs: self.kept?.eggs ?? []); self.calls(met.pet, met.home, mind)
         }
     }
     private func calls(_ pet: Hosting.Pet, _ home: MorrowFriends.Home, _ mind: @MainActor (UInt64, Bool) -> any Mind) {
@@ -187,16 +200,16 @@ extension VisitLife {
         let asks = h.pass(to: t, clock: Self.now) + what(&h), tells = h.takeTells(); hosting = h; run(asks, tells); tell()
     }
 
-    /// Everything in its order. What is to be kept is on the disk before anything after it is told. If it can't be written nothing after it is said, as if
-    /// the app had ended just there, and the guest goes home. Life is told first, so that what it has heard can be in the same save.
+    /// Everything in its order. Life and what the home keeps hear of it in one step, and that is on the disk before anything after it is told to the other phone. If it can't be
+    /// written nothing after it is said, as if the app had ended just there, and the guest goes home. What is known here goes on being known, for a save that works again.
     private func run(_ asks: [Hosting.Ask], _ tells: [Hosting.Tells] = []) {
         guard !asks.isEmpty || !tells.isEmpty, let h = hosting, let nearby else { return }
-        let keeps = asks.contains(.save) ? Shelved(home: h.home, eggs: (kept?.eggs ?? []) + h.eggs.filter { e in kept?.eggs.contains { $0.childKey == e.childKey } != true }) : nil
+        let keeps = asks.contains(.save) || !tells.isEmpty ? Dealings(home: h.home, eggs: (kept?.eggs ?? []) + h.eggs.filter { e in !taken.contains(e.childKey) && kept?.eggs.contains { $0.childKey == e.childKey } != true }) : nil
         if let keeps, keeps != kept { kept = keeps }
         let before = work
-        work = Task { [weak self, shelf] in
+        work = Task { [weak self] in
             await before?.value
-            if !tells.isEmpty, self?.unsaved == false { await VisitLife.own?.hears(tells) }
+            if let keeps { await VisitLife.own?.hears(tells, keeps) }
             for ask in asks {
                 guard let self, !self.unsaved else { return }
                 switch ask {
@@ -206,17 +219,17 @@ extension VisitLife {
                 case .rest: nearby.rest()
                 case .wake: nearby.wake()
                 case .part: nearby.part()
-                case .save: if let shelf, let keeps { do { try await shelf.write(keeps) } catch { print("not kept: \(error)"); self.unsaved = true; nearby.part(); self.tell(); return } }
+                case .save: if await VisitLife.own?.saves() != true { self.unsaved = true; nearby.part(); self.tell(); return }
                 }
             }
         }
     }
 
-    /// Life takes the eggs that lie in the nest, and from then on they are eggs like any other. What it can't read yet stays there. They stay on the shelf as well, as long as
-    /// that isn't in one save with the life: told twice is told once.
-    private func takes(_ kept: Shelved) async {
-        guard let life = VisitLife.own else { return }
-        for egg in kept.eggs where !taken.contains(egg.childKey) { if await life.takes(egg, kept.home) { taken.insert(egg.childKey) } }
+    /// Life takes the eggs that lie in the nest, and from then on they are eggs like any other. What it can't read yet stays there. Comes back with what is left.
+    private func takes(_ all: Dealings) async -> Dealings {
+        guard let life = VisitLife.own else { return all }; var left = all
+        for egg in all.eggs { if await life.takes(egg, left) { taken.insert(egg.childKey); left.eggs.removeAll { $0.childKey == egg.childKey } } }
+        return left
     }
 
     // ---- From one picture to the next ----
@@ -225,7 +238,7 @@ extension VisitLife {
     func step(_ dt: Double, _ scene: inout Encounter) {
         t += dt; if kept == nil && hosting == nil { return }
         // Eggs lie there until life takes them, also those of visits before this one.
-        let lie = (kept?.eggs ?? []).filter { !taken.contains($0.childKey) }, there = (eggs: lie.count, country: scene.world.place.country.id)
+        let lie = kept?.eggs ?? [], there = (eggs: lie.count, country: scene.world.place.country.id)
         if kept != nil, lain != there, let life = VisitLife.own {
             lain = there; let isNew = hosting?.nest == .egg && hosting?.eggs.isEmpty == false
             Task { [weak self] in var all: [Egg] = []; for one in lie { if let egg = await life.egg(one) { all.append(egg) } }; if let self, self.lain == there { self.laid = (all, isNew) } }
@@ -248,8 +261,9 @@ extension VisitLife {
     func news() -> Bool { defer { hasNews = false }; return hasNews }
 
     private func ends() { hosting = nil; nearby = nil; isOn = false; isAlone = false; canHelp = false; line = nil; words = []; targets = []; over = nil; form = nil; stage.clears(); hasNews = true
-        // The guest has gone.
-        if let kept, !kept.eggs.isEmpty { let before = work; work = Task { [weak self] in await before?.value; await self?.takes(kept) } }
+        // The guest has gone. Another one can have been called for by the time life has taken the eggs, so only they go.
+        guard let kept, !kept.eggs.isEmpty else { return }; let before = work
+        work = Task { [weak self] in await before?.value; guard let self else { return }; _ = await self.takes(kept); self.kept?.eggs.removeAll { self.taken.contains($0.childKey) }; _ = await VisitLife.own?.saves() }
     }
     @ObservationIgnored private var name: String?
     private func tell(_ name: String? = nil) {
