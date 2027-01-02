@@ -316,6 +316,13 @@ public struct Home: Codable, Sendable, Equatable {
     public mutating func forgetEarly(before second: Moment) { early.removeAll { $0.since < second } }
     /// What life knows of where its own come from: whoever is founded here. Children are known as they are claimed.
     public mutating func learn(_ some: [Lineage]) { lineages.learn(some) }
+    /// How it is between one of ours and somebody, as our own life has it: partners at home are told by nobody else, and a bond can have ended there by time. Only a higher number counts, as
+    /// always. Of somebody from elsewhere whom this home has never heard of in that way it says nothing.
+    public mutating func lived(_ one: String, _ other: String, turns: Int, together: Moment, apart: Moment, at now: Moment) {
+        guard ours.contains(one), ours.contains(other) || bonds.turns(one, other) > 0 else { return }
+        bonds.agree(one, other, of: nil, on: turns, at: now)
+        if bonds.turns(one, other) == turns { bonds.met(one, other, at: together, apartSecond: apart) }
+    }
     /// Time with company, as Learning writes it.
     public mutating func together(_ one: String, _ other: String, at now: Moment, apartSecond: Moment) { bonds.met(one, other, at: now, apartSecond: apartSecond) }
 

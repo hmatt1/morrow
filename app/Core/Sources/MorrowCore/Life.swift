@@ -274,6 +274,11 @@ public protocol Life: Sendable {
     mutating func tell(_ message: [UInt8]) throws
     /// Who meets a guest, with all that another phone is told of them, and what the seal of this world needs. As JSON, and nil if they can't or life doesn't know.
     func introduces(_ id: EntityID) -> [UInt8]?
+    /// How somebody thinks right now of a guest whose visit has begun, by the guest's key: what it would like to do with them, and what it would join in with. As JSON (app/Life, Guesting.swift).
+    /// Nil: life knows of no such visit. Asking changes nothing.
+    func mind(of id: EntityID, with guest: String) -> [UInt8]?
+    /// What an egg looks like that two homes have agreed on, before it is there: a child as JSON by the names of the ontology (`Offspring`). Nil: life can't read it.
+    func form(ofChild child: [UInt8]) -> Form?
     /// Lives until just before that second. Going back in time does nothing.
     mutating func live(until: Second)
 }
@@ -281,6 +286,8 @@ public protocol Life: Sendable {
 extension Life {
     public mutating func tell(_ message: [UInt8]) throws {}
     public func introduces(_ id: EntityID) -> [UInt8]? { nil }
+    public func form(ofChild child: [UInt8]) -> Form? { nil }
+    public func mind(of id: EntityID, with guest: String) -> [UInt8]? { nil }
 }
 
 /// Keeps a life beside the main thread, so that catching up on a week never holds up a picture.
@@ -288,18 +295,29 @@ public actor Keeper {
     /// A request without a receipt yet: how often it was asked, and how far life had come then.
     private struct Open { let request: Request; var tries = 1, asked: Second }
     private var life: any Life, open: [Open] = []
+    /// What this world has agreed on with others, as app/Friends writes it, in one line. It goes with this life: both only ever change in one step, so no save has the one
+    /// without the other, whoever asks for it.
+    public private(set) var friends: [UInt8]
     /// Requests that were never applied, however often they were asked. There must be none, and whoever sees one should say so aloud.
     public private(set) var lost: [Request] = []
     /// waiting: what had been asked for and not been applied when it was saved.
-    public init(_ life: any Life, waiting: [Request] = []) {
+    public init(_ life: any Life, waiting: [Request] = [], friends: [UInt8] = []) {
         var l = life; for r in waiting { l.ask(r) }
-        self.life = l; open = waiting.map { Open(request: $0, asked: l.seen.now) }
+        self.friends = friends; self.life = l; open = waiting.map { Open(request: $0, asked: l.seen.now) }
     }
     public func form(of id: EntityID, at s: Second? = nil) -> Form? { life.form(of: id, at: s) }
     public func ask(_ r: Request) { open.append(Open(request: r, asked: life.seen.now)); life.ask(r) }
-    /// What came of another phone. Save right after it, and only then tell that phone more.
+    /// What came of another phone.
     public func tell(_ message: [UInt8]) throws { try life.tell(message) }
+    /// The same, and what is kept of friends from then on. If life can't read it neither has changed. Save right after it, and only then tell the other phone more.
+    public func tell(_ message: [UInt8], friends new: [UInt8]) throws { try life.tell(message); friends = new }
+    /// Several of them, one after the other, and what is kept of friends whatever life makes of them. Comes back with why life couldn't read some.
+    public func tell(all messages: [[UInt8]], friends new: [UInt8]) -> [String] {
+        friends = new; return messages.compactMap { m in do { try life.tell(m); return nil } catch { return "\(error)" } }
+    }
     public func introduces(_ id: EntityID) -> [UInt8]? { life.introduces(id) }
+    public func form(ofChild child: [UInt8]) -> Form? { life.form(ofChild: child) }
+    public func mind(of id: EntityID, with guest: String) -> [UInt8]? { life.mind(of: id, with: guest) }
     /// Nothing a player asked for gets lost silently: what has no receipt once life has lived through its second is asked again. While life stands
     /// still, because somebody has set the clock back, it only waits.
     public func live(until s: Second) -> Seen {
@@ -321,6 +339,6 @@ public actor Keeper {
     public func ahead(hours: Int = 72) -> [Seen] { var l = life; let now = l.seen.now; return [l.seen] + (1...hours).map { h in l.live(until: now + Second(h) * 3600); return l.seen } }
     /// One save, with what still waits.
     public func save(in folder: URL, country: String, choices: Choices, kept: Kept = Kept()) throws {
-        try Saves.write(Save(written: life.seen.now, country: country, choices: choices, kept: kept, waiting: open.map(\.request), life: [UInt8](life.saved())), in: folder)
+        try Saves.write(Save(written: life.seen.now, country: country, choices: choices, kept: kept, waiting: open.map(\.request), life: [UInt8](life.saved()), friends: friends), in: folder)
     }
 }

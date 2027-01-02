@@ -35,10 +35,16 @@ public final class Stepper {
     public func ask(_ asked: JSON, at second: Int, sequence: Int = 0, id: String) throws {
         // It is held as a save has it from the moment it is asked for.
         let asked = asked.held(rules.book), payload = try Payload(reading: asked, by: rules)
-        if case .approvalArrives(let told) = payload { try Payload.isReadable(told, world) }
+        switch payload { case .approvalArrives(let told): try Payload.isReadable(told, world); case .meet(let p), .thingBrought(let p), .visitEvent(let p), .bondTold(let p): try Payload.isWhole(p, rules.book); default: break }
         if world.inputs.contains(where: { $0.id == id }) || second < world.refusesBefore ?? .min { return }
         world.inputs.append(Input(id: id, second: second, sequence: sequence, asked: asked, payload: payload))
         world.waiting = nil
+    }
+
+    /// What the app does as it starts, before anything else: it is another run of it, and whatever visit was under way is over.
+    func beginRun(_ run: String, at second: Int) {
+        world.run = run
+        for visit in world.visits where visit.ended == nil { try? ask(.record(["endsVisit": .text(visit.key)]), at: second, sequence: 0, id: "\(run)-ends-\(visit.key)") }
     }
 
     /// Lives up to a second and stops before it, because more could still be asked in that one. False when it waits for somebody to say that they
@@ -124,6 +130,7 @@ public final class Stepper {
         for one in world.waitingInputs().seconds { due(max(one, now + 1)) }
         for one in world.underWay { due(one.end) }
         for one in world.afterEffects { due(one.end) }
+        if let playing = world.playing { due(playing.activity.end) }
         for c in world.caretakers {
             if let doing = c.doing { due(doing.end) }
             if let wants = c.intent { due(wants.settles) }

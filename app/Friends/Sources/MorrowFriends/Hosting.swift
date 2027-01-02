@@ -2,15 +2,22 @@
 // there is to do, in its order. Then there is what somebody would see and read. It is a value without a screen and without a radio, so whole visits
 // are played in the tests by the very code that the app runs (HostingTests.swift). What a player goes through is in README.md.
 
+/// Something a pet would like to do with its guest, and with which kind of thing, if with any.
+public struct Want: Hashable, Sendable {
+    public let action: String, thing: String?
+    public init(_ action: String, with thing: String? = nil) { self.action = action; self.thing = thing }
+}
+
 /// What only life can say about our pet during a visit.
 public protocol Mind: Sendable {
     /// What it would like to do with its guest, now that the two are at nothing. Nil: nothing just now.
-    mutating func wants() -> String?
-    /// Whether it joins in with what the guest would like, or its player.
+    mutating func wants() -> Want?
+    /// Whether it joins in with what the guest would like. And whether it could do that with its guest, if its player wants it to.
     mutating func joins(_ action: String) -> Bool
-    /// For how many seconds it does that, and how well in a contest.
-    mutating func lasts(_ action: String) -> Int
-    mutating func doesWell(_ action: String) -> Double
+    mutating func could(_ action: String) -> Bool
+    /// For how many seconds it does that, and how well in a contest. isOurs: it was its own idea, or its player's.
+    mutating func lasts(_ action: String, isOurs: Bool) -> Int
+    mutating func doesWell(_ action: String, isOurs: Bool) -> Double
     /// What both agreed on has come to it.
     mutating func lived(_ event: SharedEvent)
     /// Whether all holds that the way of pairing asks of our pet and what it thinks of its guest.
@@ -28,6 +35,12 @@ public struct Hosting: Sendable {
     /// What there is to do, each after the one before it. `save`: `home` has changed and has to be on the disk before anything after it is done. If
     /// that fails nothing after it may be done: then it is as if the app had ended just there.
     public enum Ask: Sendable, Equatable { case look, touch(Meeting.Found), say([Message]), save, rest, wake, part }
+
+    /// What life is to be told of a visit, in this order (LIFE.md, part B): who has come, how it is between partners in two homes, what is shared, what the two did
+    /// and how the guest looked to us then, and that it is over. An egg isn't among them: it lies in `eggs`.
+    public enum Tells: Sendable, Equatable {
+        case meets(Meet), bond(BondTold), brings(VisitThing, in: String, isOurs: Bool), did(SharedEvent, in: String, seenLevels: [SeenLevel]), ends(String)
+    }
 
     public enum Part: Sendable, Equatable {
         /// Nobody is there yet. Somebody is, and shows signs. Both have touched the same ones, and somebody is on their way.
@@ -64,12 +77,17 @@ public struct Hosting: Sendable {
     public private(set) var moment: (what: Glimpse, since: Double)?
     /// Eggs that began on this visit, for life to take.
     public private(set) var eggs: [Offspring] = []
+    /// What life hasn't been told yet. Whoever takes it tells it, and keeps it together with `home`.
+    public private(set) var tells: [Tells] = []
+    public mutating func takeTells() -> [Tells] { defer { tells = [] }; return tells }
     /// What ours shows the friend's phone, once a second.
     public var ours: (levels: [SeenLevel], signs: [String]) = ([], [])
 
     private let book: Book
     private var doings: Doings?, arrival: Arrival?, time = 0.0, since = 0.0, began: Moment = 0, until = 0, told = 0.0
-    private var hasBall = false, wantsBall = false, couldHaveYoung = false, lay = (nest: Nest.none, since: 0.0), wasAgreed = false
+    /// Kinds of things that ours has brought, and what it will do as soon as its thing has a number.
+    private var brought: Set<String> = [], awaits: Want?
+    private var couldHaveYoung = false, lay = (nest: Nest.none, since: 0.0), wasAgreed = false
 
     /// At the first call for a friend. A `home` has gone on since the app began (`goOn`).
     public init(_ home: Home, pet: Pet, mind: any Mind, clock: Moment, book: Book = .standard) { self.home = home; self.pet = pet; self.clock = clock; self.mind = mind; self.book = book }
@@ -101,8 +119,8 @@ public struct Hosting: Sendable {
     public mutating func call() -> [Ask] { since = time; return [.look] }
     /// The signs that both phones show.
     public mutating func touch(_ line: Meeting.Line) -> [Ask] { found.first { $0.id == line && !$0.isTouched }.map { [.touch($0)] } ?? [] }
-    /// Something for both: the ball.
-    public mutating func play(_ action: String) -> [Ask] { guard part == .here, !isAway, doings?.now == .nothing, mind.joins(action) else { return [] }; return wish(action) }
+    /// Something for both, such as the ball.
+    public mutating func play(_ action: String, with thing: String? = nil) -> [Ask] { guard part == .here, !isAway, doings?.now == .nothing, mind.could(action) else { return [] }; return wish(Want(action, with: thing)) }
     /// The nest has been tapped. That is the yes to an egg, and it can't be taken back. Whoever goes on tapping only lays more straw.
     public mutating func help() -> [Ask] {
         guard let visitKey, canHelp else { return [] }
@@ -128,7 +146,7 @@ public struct Hosting: Sendable {
         if let doing, case .doing(_, nil, _) = doings!.now, time - doing.since >= Double(until) { out += isOver(.completed) }
         // With a nest between them, the two build at it for a while, and then they go on with the visit. It stays there, and can be helped with all the time.
         if nest != lay.nest { lay = (nest, time); if nest == .egg { moment = nil } }
-        if doings!.now == .nothing, time > quiet, time - lay.since > (lay.nest == .none ? 0 : lay.nest == .egg ? 16 : 30) { quiet = time + 4; if let action = mind.wants() { out += wish(action) } }
+        if doings!.now == .nothing, time > quiet, time - lay.since > (lay.nest == .none ? 0 : lay.nest == .egg ? 16 : 30) { quiet = time + 4; if let want = mind.wants() { out += wish(want) } }
         return out
     }
     /// The two look at each other before they begin something, and get their breath back after it.
@@ -148,13 +166,16 @@ public struct Hosting: Sendable {
             doings = Doings(meet, by: book); visitKey = meet.visitKey; guest = meet.introduces; began = clock; part = .here; quiet = time + 9; say(.arrives)
             let now = clock, book = book
             let asks = change { $0.begin(meet, at: now, by: book) }
-            couldHaveYoung = home.couldHaveYoung(in: meet.visitKey, by: book); return asks
+            couldHaveYoung = home.couldHaveYoung(in: meet.visitKey, by: book); tells.append(.meets(meet)); return asks
         case .told(.said(.event)), .told(.said(.thing)), .told(.wish), .told(.answer), .told(.begins), .told(.over), .told(.brings):
             guard case .told(let message) = news, doings != nil else { return [] }
             return take(doings!.hear(message, secondsIn: clock - began))
         case .told(.said(let said)):
-            let now = clock, book = book
-            return change { $0.hear(said, at: now, by: book) }
+            let now = clock, book = book, before = home
+            let asks = change { $0.hear(said, at: now, by: book) }
+            // What is no news to our home is none to life either.
+            if case .bond(let told) = said, home != before { tells.append(.bond(told)) }
+            return asks
         case .told(.shows(let levels, let signs, let what)): shows = (levels, signs, what)
         case .away: isAway = true
         case .back: isAway = false; say(.isBack)
@@ -162,7 +183,7 @@ public struct Hosting: Sendable {
             wasAgreed = visitKey.map { home.state(of: $0) == .approved } ?? false
             part = .over(why); since = time; isAway = false; doing = nil; doings = nil; found = []
             guard let visitKey else { return [] }
-            let now = clock
+            let now = clock; tells.append(.ends(visitKey))
             return change { $0.end(visitKey, at: now); return [] }
         }
         return []
@@ -187,30 +208,45 @@ public struct Hosting: Sendable {
 
     // ---- What the two do ----
 
-    private mutating func wish(_ action: String) -> [Ask] {
-        guard action == "Action_ChaseTogether" else { return take(doings!.wish(action)) }
-        // The ball is brought first, and has to have its number before anybody can run after it.
-        if let visitKey, let ball = home.visit(visitKey)?.things.first(where: { $0.broughtKind == "ThingKind_Ball" }) { return take(doings!.wish(action, withThing: ball.thingNumber)) }
-        wantsBall = true
-        guard !hasBall else { return [] }
-        hasBall = true
-        return take(doings!.bring("ThingKind_Ball"))
+    private mutating func wish(_ want: Want) -> [Ask] {
+        guard mayBond(want.action) else { return [] }
+        guard let kind = want.thing else { return take(doings!.wish(want.action)) }
+        // A thing is brought first, and has to have its number before anybody can do something with it.
+        if let visitKey, let thing = home.visit(visitKey)?.things.first(where: { $0.broughtKind == kind }) { return take(doings!.wish(want.action, withThing: thing.thingNumber)) }
+        awaits = want
+        guard brought.insert(kind).inserted else { return [] }
+        return take(doings!.bring(kind))
+    }
+    /// Whoever would begin a bond has none already, and is no close relative, by all that is known at home of both (SIMULATION.md, section 9). Anything else is free to do.
+    private func mayBond(_ action: String) -> Bool {
+        guard let visitKey, book.newest.bonds[action]?.begins == true else { return true }
+        return home.canBond(in: visitKey, by: book)
     }
     private mutating func isOver(_ outcome: Outcome) -> [Ask] {
         guard let doing else { return [] }
-        let action = doing.begun.wish.action, lasted = max(0, Int(time - doing.since))
-        return take(doings!.over(Over(outcome, lastedSeconds: lasted, didWell: book.newest.contests[action] == nil ? nil : mind.doesWell(action)), secondsIn: clock - began))
+        let action = doing.begun.wish.action, isOurs = doing.begun.wish.doneBy == doings!.side, lasted = max(0, Int(time - doing.since))
+        let well = book.newest.contests[action] == nil ? nil : mind.doesWell(action, isOurs: isOurs)
+        // Of a bond each home says which turn it was at. What both come to is the next above either.
+        let turns = book.newest.bonds[action] == nil ? nil : guest.map { home.bonds.turns(pet.parent.key, $0.key) }
+        return take(doings!.over(Over(outcome, lastedSeconds: lasted, didWell: well, bondTurns: turns), secondsIn: clock - began))
     }
     private mutating func take(_ step: Doings.Step) -> [Ask] {
         var out: [Ask] = step.say.isEmpty ? [] : [.say(step.say)]
-        for said in step.save { let now = clock, book = book; out += change { $0.hear(said, at: now, by: book) } }
+        for said in step.save {
+            let now = clock, book = book; out += change { $0.hear(said, at: now, by: book) }
+            switch said {
+            case .thing(let key, let thing): tells.append(.brings(thing, in: key, isOurs: thing.broughtBySide == doings!.side))
+            case .event(let key, let event): tells.append(.did(event, in: key, seenLevels: shows.levels))
+            default: break
+            }
+        }
         if !step.sayOnceSaved.isEmpty { out.append(.say(step.sayOnceSaved)) }
         for news in step.news {
             switch news {
-            case .isAsked(let wish): let joins = mind.joins(wish.action); if !joins { say(.declines(isOurs: true)) }; out += take(doings!.answer(joins, secondsIn: clock - began))
+            case .isAsked(let wish): let joins = mayBond(wish.action) && mind.joins(wish.action); if !joins { say(.declines(isOurs: true)) }; out += take(doings!.answer(joins, secondsIn: clock - began))
             // Both had asked at once, and the other one's goes first: that is no no.
             case .cameToNothing(let wish): if wish.doneBy == doings!.side, !step.news.contains(where: { if case .isAsked = $0 { true } else { false } }) { say(.declines(isOurs: false)) }; quiet = time + 6
-            case .begins(let begun): doing = (begun, time); until = mind.lasts(begun.wish.action); moment = nil
+            case .begins(let begun): doing = (begun, time); until = mind.lasts(begun.wish.action, isOurs: begun.wish.doneBy == doings!.side); moment = nil
             case .otherIsDone(let theirs): out += isOver(theirs.outcome)
             case .cheats: out.append(.part)
             }
@@ -223,7 +259,7 @@ public struct Hosting: Sendable {
             if let better = next.event.didBetter, next.visitKey == visitKey { say(.won(isOurs: better == doings?.side)) }
         }
         if doings?.now == .nothing, let was = doing { doing = nil; quiet = time + 5; if lay.since > was.since { lay.since = time } } // what came about meanwhile hasn't been looked at yet
-        if wantsBall, doings?.now == .nothing, let visitKey, home.visit(visitKey)?.things.contains(where: { $0.broughtKind == "ThingKind_Ball" }) == true { wantsBall = false; out += wish("Action_ChaseTogether") }
+        if let want = awaits, doings?.now == .nothing, let visitKey, home.visit(visitKey)?.things.contains(where: { $0.broughtKind == want.thing }) == true { awaits = nil; out += wish(want) }
         return out
     }
 }

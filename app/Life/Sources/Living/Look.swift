@@ -36,7 +36,7 @@ final class Look {
     @inline(__always) func seat(_ role: RoleList.Place, _ who: EntityID, _ roles: Roles) -> EntityID { role == .partner ? partner(who, roles) : roles[role] }
 
     /// The definition of what kind of thing somebody or something is. A caretaker has none.
-    func kind(_ who: EntityID) -> Def { world.row(who)?.pointee.kind ?? none }
+    func kind(_ who: EntityID) -> Def { world.row(who)?.pointee.kind ?? world.stranger(who)?.kind ?? none }
     func hatched(_ c: Creature) -> Int? { atStart.contains(.hatching) ? c.hatchedBefore : c.hatched }
     func phase(_ c: Creature) -> Phase { hatched(c) == nil ? .egg : .hatched }
     func ageStart(_ c: Creature, _ since: Since) -> Int? { since == .hatching ? hatched(c) : c.began }
@@ -124,19 +124,25 @@ final class Look {
 
     // ---- Quantities ----
 
+    /// A level of a guest as it showed when that was last seen, or of something a friend brought as it was brought. All else is missing.
+    private func lastSeen(_ who: EntityID, _ def: Def) -> Double { world.stranger(who)?.levels[def] ?? .nan }
+    /// What there is of a signal where nobody can look: nothing, or not even that of whoever is elsewhere.
+    private func unheard(_ who: EntityID) -> Double { world.stranger(who)?.isElsewhere ?? false ? .nan : 0.0 }
+
     /// The level of a quantity, or not a number when `who` has no such thing.
     func quantity(_ who: EntityID, _ q: Quantity, _ toward: EntityID = nobody) -> Double {
         switch q.sort {
         case .state:
             if let only { return only.who == who ? only.states[q.at] : .nan }
-            guard let row = world.row(who) else { return .nan }
+            guard let row = world.row(who) else { return lastSeen(who, rules.states[q.at].def) }
             return atStart.contains(.states) ? row.pointee.statesBefore[q.at] : row.pointee.states[q.at]
         case .signal:
-            if listens { return who == nobody ? world.cycles[q.at] : world.place(who)?.heard[q.at] ?? 0.0 }
-            guard let row = world.row(who) else { return 0.0 }
+            if listens { return who == nobody ? world.cycles[q.at] : world.place(who)?.heard[q.at] ?? unheard(who) }
+            guard let row = world.row(who) else { return unheard(who) }
             return strongest(row, q.at)
         case .trait:
-            guard let row = world.row(who), row.pointee.sort == .creature else { return .nan }
+            guard let row = world.row(who) else { return lastSeen(who, rules.traits[q.at].def) }
+            if row.pointee.sort != .creature { return .nan }
             return atStart.contains(.traits) ? row.pointee.traitsBefore[q.at] : row.pointee.traits[q.at]
         case .gene:
             guard let row = world.row(who), row.pointee.sort == .creature else { return .nan }
@@ -258,7 +264,7 @@ final class Look {
 
     /// The bond that two have right now: the last one, while the number of turns is odd and both live.
     func bond(_ two: Relation) -> Bond? {
-        (two.turns ?? 0) % 2 == 0 || world.creature(two.whom)?.death != nil ? nil : two.bonds?.last
+        (two.turns ?? 0) % 2 == 0 || world.hasDied(two.whom) ? nil : two.bonds?.last
     }
 
     private func heads(_ who: EntityID, _ within: Within, _ counted: Counted, _ affords: UInt64) -> Double? {
@@ -280,7 +286,7 @@ final class Look {
             let here = world.place(of: id)
             return places.contains { $0.id == here }
         }
-        // Guests come with visits, which aren't built.
+        // A guest is in no place here, and counted nowhere.
         var total = 0
         if counted.contains(.hatched) {
             for c in world.living where hatched(c) != nil && near(c.id) { total += 1 }

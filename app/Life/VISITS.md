@@ -1,11 +1,11 @@
 # An egg from a friend
 
-What it takes until an egg from a visit is a creature here. Thought out, nothing of it is built. Sections are those of `docs/SIMULATION.md`.
+What it takes until an egg from a visit is a creature here, as it was thought out before any of it was built. All of it is there by now, but for what is still to be decided at the end: see README.md, "An egg from a friend". Sections are those of `docs/SIMULATION.md`.
 
 `app/Friends` settles everything between two phones (`Home`, section 12) and works out the finished child. Life can grow any genome, and since `770e85f` an egg waits for a day and for
 somebody's hands. What is missing in between:
 
-**1. One world and one save.** `Shelved.new()` draws a `worldKey` and a secret of its own. Both have to be those of life's `Origin`, or keys and seals belong to somebody who doesn't exist. And
+**1. One world and one save.** What the home keeps drew a `worldKey` and a secret of its own. Both have to be those of life's `Origin`, or keys and seals belong to somebody who doesn't exist. And
 `Home` goes into the household's save: "There is never a delivery without its egg, nor an egg without its delivery" (section 6).
 
 **2. Two inputs,** both in the ontology already. Neither lets anybody ask for a certain child.

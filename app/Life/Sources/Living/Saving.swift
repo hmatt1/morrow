@@ -126,6 +126,14 @@ extension World {
                     }
                 }
             }
+        case "Visits":
+            var whole: [String: JSON] = ["visits": .list(visits.map(\.saved))]
+            if let playing {
+                var one = Written(); save(playing.activity, &one)
+                var r = ((try? JSON(reading: one.bytes)) ?? .null).record; r["visitKey"] = .text(playing.visit); r["eventNumber"] = .int(playing.event)
+                whole["playing"] = .record(r)
+            }
+            out.put(.record(whole))
         default: saveKept(component, kept, &out)
         }
     }

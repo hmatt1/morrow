@@ -52,7 +52,11 @@ public struct Encounter: Sendable {
     /// The number of what has just been given: life doesn't count it as a thing.
     private static let gift = -7
     /// Somebody is here on a visit, or expected (Beside.swift). Nil: an ordinary day.
-    public var beside: Beside? { didSet { if beside != nil, away.stand != nil { away = Away() }; if (beside == nil) != (oldValue == nil), !actors.isEmpty { begin(0) } } }
+    public var beside: Beside? { didSet { if beside != nil, away.stand != nil { away = Away(); edge.joins = true }; if (beside == nil) != (oldValue == nil), !actors.isEmpty { begin(0) } } }
+    /// Where the nest of a visit is, as long as an egg lies in it. Whichever egg life has from then on is that one: it stays where it was seen to come, and isn't laid anywhere else.
+    public var nest: Spot?
+    /// How many eggs of life's lie in a nest, as far as one sees them.
+    public var nestled: Int { actors.filter { $0.figure != nil && telling.kept.lies[$0.id] != nil }.count }
     static let ballSize = 0.16
     /// What was asked last and when, where a finger called to, whether a hand is on it, how long it stays near, and when it last did something for us.
     private var said: (act: Act, at: Double)?, calledTo: Spot?, touched = false, near = 0.0, pleased = -99.0, given: (at: Double, act: Act, hand: V3)?
@@ -80,6 +84,8 @@ public struct Encounter: Sendable {
         var brushed = -99.0
         /// Where that was, as near as somebody can go to it. And when life was last told of a tap on them.
         var saw: V3?, told = -99.0
+        /// A visit has brought one back to them from where one had gone, and life hasn't heard of that yet.
+        var joins = false
         /// An egg: when it was last tapped, and what life has been told of that: how many taps it will know of then, for which second, and when that was.
         var tapped = -99.0, asked: (taps: Int, of: EntityID, second: Second, at: Double)?, ticks = 0
     }
@@ -123,7 +129,7 @@ public struct Encounter: Sendable {
     private var beginning: Beginning { .of(world.place.country.id) }
     private var unborn: Bool { who.map { $0.hatched == nil || telling.kept.awaited.contains($0.id) && (telling.breaking ?? 0) < Chapter.seen } ?? false }
     /// An egg that lies, or opens, where this country has its first one.
-    private var begins: Bool { unborn && who?.place == beginning.place }
+    private var begins: Bool { unborn && who.map { $0.place == beginning.place && telling.kept.lies[$0.id] == nil } == true }
     /// Whoever this is about, as they are drawn.
     public var figure: Figure? { who == nil ? nil : actors.first?.figure }
     /// Somebody who is there, by who it is, and everybody.
@@ -196,6 +202,9 @@ public struct Encounter: Sendable {
     /// Who is there now, and what lies there.
     private mutating func gather() {
         let all = here, home = world.spot("PlaceKind_Clearing")!, first = actors.isEmpty && stood == Spot(0, 0); if let a = actors.first { stood = Spot(place(a).x, place(a).z) }
+        if let nest { for b in all where b.hatched == nil && b.death == nil && telling.kept.lies[b.id] == nil && !actors.contains(where: { $0.id == b.id }) {
+            let there = telling.kept.lies.values.filter { hypot($0.x - nest.x, $0.z - nest.z) < 1 }.count; telling.kept.lies[b.id] = Spot(nest.x + 0.36 * Double(there), nest.z)
+        } }
         actors = all.enumerated().map { i, b in
             if let a = actors.first(where: { $0.id == b.id }) { return a }
             if let p = cue(b)?.from { var a = Actor(id: b.id, x: p.x, z: p.z, heading: p.heading); a.doing = b.activity?.id; return a }
@@ -204,6 +213,7 @@ public struct Encounter: Sendable {
                 var a = Actor(id: b.id, x: g.x, z: g.z, heading: atan2(s.at.x - g.x, s.at.z - g.z)); a.from = (g.x, g.z, a.heading); return a
             }
             // Whoever comes after somebody has gone is where they were. Else at their own place, and not on top of each other.
+            if [.egg, .shut].contains(stage(b)), let p = telling.kept.lies[b.id] { return Actor(id: b.id, x: p.x, z: p.z, heading: 0.5) }
             if i == 0, [.egg, .shut].contains(stage(b)), b.place == beginning.place { return Actor(id: b.id, x: beginning.x, z: beginning.z, heading: beginning.heading) }
             let p = world.spot(b.place) ?? home, c = all.count == 1 && !first ? (stood.x, stood.z) : (p.x + [0, 1.4, -1.4, 2.4][i], p.z + [0, 0.5, 0.4, -0.9][i]), q = world.free(c.0, c.1, 0.4)
             var a = Actor(id: b.id, x: q.x, z: q.z, heading: 0.6 - Double(i) * 0.9); a.since = b.activity.map { max(0, Double(seen.now - $0.began)) }; a.doing = b.activity?.id; return a
@@ -255,7 +265,7 @@ public struct Encounter: Sendable {
     public mutating func grown(_ o: Outer, for id: EntityID) {
         guard let i = actors.firstIndex(where: { $0.id == id }), let n = stands(i, o) else { return }; let b = here[i]; actors[i].new = true; defer { actors[i].new = false }; for _ in 0..<n.times { act(i, b, 1 / 30) }; guard n.times > 1 else { return } // in parts: see `step`
         // However large they are, there is room between them.
-        if n.free { for j in actors.indices where j != i && makesRoom(i, j) { act(i, b, 1 / 30) } }
+        if n.free, telling.kept.lies[id] == nil { for j in actors.indices where j != i && makesRoom(i, j) { act(i, b, 1 / 30) } }
         if i == 0 { world.again(); looked = 0; aside = 0; if things.contains(where: { $0.kind == .box }) { things.removeAll { $0.kind == .box }; gather() } } // now one knows how large a box has to be
     }
     /// Gives a body to one of them where they are, and says for how many moments they have to live until they stand there as they are, and whether they stand just anywhere.
@@ -1132,6 +1142,8 @@ public struct Encounter: Sendable {
     /// And something that was let go of has come down: now it lies there.
     public mutating func asks(now: Second) -> [Request] {
         let l = taps(now); if !l.isEmpty { return l }
+        // Else a call would take them to where one only stands for life.
+        if edge.joins { edge.joins = false; if let b = who { return [.walks(to: b.place, at: now, spot: Spot(at.x, at.z))] } }
         if let id = thumb.off { thumb.off = nil; return lifts(id, now) }
         if let r = thumb.round, t - r > 6 { thumb.round = nil; if who?.activity?.action == Act.wrapUp.rawValue { return [.stop(.wrapUp, other: who?.id, at: now, spot: Spot(at.x, at.z))] } } // from now on it is on, and warms them by itself
         if let id = thumb.bites { thumb.bites = nil; near = t + 30; return [.act(.feed, other: who?.id, thing: kinds[id], which: id == Self.gift ? nil : id, at: now, spot: Spot(at.x, at.z))] }

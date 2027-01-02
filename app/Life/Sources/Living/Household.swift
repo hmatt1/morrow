@@ -113,7 +113,7 @@ public final class Household {
         life = try Stepper(rules, saved: all["world"], isOfTheseRules: isOfTheseRules); self.texts = texts
         species = all["species"].text ?? rules.book.all("SpeciesDefinition").first.map { rules.book.names[$0] } ?? ""
         now = all["now"].int ?? 0
-        if let run { life.world.run = run }
+        if let run { life.beginRun(run, at: (life.world.now ?? -1) + 1) }
         if !isOfTheseRules { life.world.catchUp() }
         sequence = all["sequence"].int ?? 0; isSomebodyThere = all["isSomebodyThere"].flag ?? false; lastThere = all["lastThere"].int
         func each<T>(_ name: String, _ read: (JSON) -> T?) -> [EntityID: T] { Dictionary(uniqueKeysWithValues: all[name].record.compactMap { id, one in Int(id).flatMap { id in read(one).map { (id, $0) } } }) }
@@ -323,7 +323,7 @@ public final class Household {
     public var shown: Shown {
         let zero = world.createdAt, look = Look(world, [], world.now ?? 0)
         let dead = world.creatures.filter { $0.death != nil }.sorted { $0.death!.second > $1.death!.second }
-        let outcomes = world.occurrences.items.filter { $0.second + zero >= now - Self.lately && rules.actionAt($0.event) >= 0 && $0.event != rules.looksOn && rules.action($0.event).byHand == .none }
+        let outcomes = world.occurrences.items.filter { $0.second + zero >= now - Self.lately && rules.actionAt($0.event) >= 0 && $0.event != rules.looksOn && rules.action($0.event).byHand == .none && !world.isOutsider($0.roles.doer) && !world.isOutsider($0.roles.other) }
             .map { Shown.Outcome(id: $0.serial, action: rules.book.names[$0.event], other: $0.roles.other == nobody ? nil : mine($0.roles.other), at: $0.second + zero, end: $0.outcome.rawValue) }
         return Shown(now: now, beings: (world.living + dead).map { being($0, look) },
                      things: world.there.map { Shown.Thing(id: $0.id, kind: rules.book.names[$0.kind], place: placeName(world.place(of: $0.at)), heldBy: $0.at.holder == nobody ? nil : mine($0.at.holder), states: levels(of: $0)) },
@@ -415,6 +415,8 @@ public final class Household {
         let of = world.caretakers.first { ($0.emergencies + [$0.doing].compactMap { $0 }).contains(where: isWith) }
         let with = of.flatMap { $0.emergencies.first(where: isWith) ?? $0.doing }
         guard let one = with.flatMap({ c.hatched == nil || rules.action($0.action).occupiesOther ? $0 : nil }) ?? look(occupied: c) ?? c.doing else { return nil }
+        // What was played on a visit was seen on the screen already. A life only feels it a little later.
+        if one.serial == world.playing?.activity.serial { return nil }
         let zero = world.createdAt
         return Shown.Activity(id: one.serial, action: rules.book.names[one.action], doer: mine(one.roles.doer), other: one.roles.other == nobody ? nil : mine(one.roles.other), thing: one.roles.thing != nobody ? one.roles.thing : one.roles.tool != nobody ? one.roles.tool : nil,
                               began: one.start + zero, ends: one.end + zero, answers: one.sign == none ? nil : rules.book.names[one.sign])

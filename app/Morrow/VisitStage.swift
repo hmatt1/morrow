@@ -49,12 +49,14 @@ import MorrowFriends
     /// And it has been tapped: a handful of straw falls on our side.
     func helps() { if t - dipped > 1.2 { dips() }; laid.ours += 1; fell.ours = t }
     /// Eggs that lie in the nest, by now or from a visit before this one. isNew: the last one has only just been agreed on.
-    func lies(_ eggs: [MorrowBeasts.Body], isNew: Bool = false, _ scene: Encounter) {
+    func lies(_ eggs: [Egg], isNew: Bool = false, _ scene: Encounter) {
         comes = isNew && !isSettled ? 0 : 1
         let land = scene.world.place.land, ground = Ground { land.y($0, $1) }, n = nest(scene); shapes = shapes.filter { !$0.key.hasPrefix("egg") }
-        self.eggs = eggs.suffix(3).enumerated().map { i, l in var e = Egg(l, ripe: 0.7, seed: UInt32(7 + i)); let a = Double(i) * 2.1, d = eggs.count > 1 ? 0.17 : 0; e.put(n.x + cos(a) * d, n.z + sin(a) * d, heading: 0.5 + a, ground); return e }
+        self.eggs = eggs.suffix(3).enumerated().map { i, egg in var e = egg; let a = Double(i) * 2.1, d = eggs.count > 1 ? 0.17 : 0; e.put(n.x + cos(a) * d, n.z + sin(a) * d, heading: 0.5 + a, ground); return e }
         if !eggs.isEmpty, comes == 1 { built = (1, 1) }
     }
+    /// How many eggs it shows itself.
+    var many: Int { eggs.count }
     /// It is over, and somebody else can come. The nest stays.
     func clears() { guest = nil; way = .comes; sat = 0; looked = 0; rows = []; if eggs.isEmpty { laid = (0, 0) } }
     /// The guest is out of the picture, and nothing of the visit is to be seen any more but the nest.
@@ -78,7 +80,7 @@ import MorrowFriends
         defer {
             if let host { b.cues[host] = me }; if !scene.guests.isEmpty { b.cues[Self.guest] = it }; let isOn = hosting != nil || !scene.guests.isEmpty || !isOver; scene.beside = isOn ? b : nil
         }
-        for i in eggs.indices { eggs[i].step(dt, t, ground) }
+        for i in eggs.indices { eggs[i].step(dt, t, ground) }; scene.nest = eggs.isEmpty ? nil : Spot(n.x, n.z)
         signs(dt, hosting, &b, scene, o)
         build(dt, hosting, &scene, atOnce: isSettled && !was); if done > 0.02 { b.press.append((n.x, n.z, Self.nestWide * 1.5)); b.push.append(SIMD4(n.x, n.y + 0.1, n.z, Self.nestWide * 1.25)) }
 
@@ -172,7 +174,7 @@ import MorrowFriends
 
     /// The two scrape it together straw by straw. Whoever taps it has their own side built at once, and the other one stays open. Without a second tap it is blown away after the visit.
     private func build(_ dt: Double, _ hosting: Hosting?, _ scene: inout Encounter, atOnce: Bool) {
-        let nest = hosting?.nest ?? .none, heap = 0.24, half = 0.87, open = 0.07; var to: (Double, Double) = switch nest { case .none: hosting?.isOwed == true ? (1, 1) : (0, 0); case .begun: (heap, heap); case .theirs: (open, half); case .ours: (half, open); case .agreed, .egg: (1, 1) }; if !eggs.isEmpty { to = (1, 1) }
+        let nest = hosting?.nest ?? .none, heap = 0.24, half = 0.87, open = 0.07; var to: (Double, Double) = switch nest { case .none: hosting?.isOwed == true ? (1, 1) : (0, 0); case .begun: (heap, heap); case .theirs: (open, half); case .ours: (half, open); case .agreed, .egg: (1, 1) }; if !eggs.isEmpty { to = (1, 1) }; if scene.nestled > 0 { to = (1, 1); if t < 2 { built = (1, 1) } } // it stays as long as an egg of life's lies in it
         if nest != was {
             // Their handful falls from the other side, and one hears it.
             if nest == .theirs || was == .ours && [.agreed, .egg].contains(nest) { laid.theirs += 1; fell.theirs = atOnce ? -9 : t; if !atOnce { notes.append(EggNote(kind: .straw, loud: 0.35, high: 0.9, felt: false)) } }

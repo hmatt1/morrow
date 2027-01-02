@@ -60,6 +60,6 @@ extension Stepper {
         func isAbout(_ roles: Roles?) -> Bool { roles.map { world.isWith($0, c.id) } ?? false }
         for a in world.living where a !== c { if isAbout(a.doing?.roles) || isAbout(a.intent?.roles) { return false } }
         for a in world.caretakers { if isAbout(a.doing?.roles) || isAbout(a.intent?.roles) || a.emergencies.contains(where: { isAbout($0.roles) }) { return false } }
-        return world.kept["Visits"]?["playing"].isNull ?? true
+        return world.playing == nil
     }
 }

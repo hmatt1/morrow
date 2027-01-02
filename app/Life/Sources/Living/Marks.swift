@@ -6,7 +6,7 @@
 
 /// What is kept of it between two looks.
 struct Marks {
-    /// What it did, and with what or where.
+    /// What it did, and with what or where. Of a mark with `answers` the spot that was tapped, and nothing else.
     struct Key: Hashable { var what: String, with: String? }
     private static let looksBack = 16
     /// Days between two that are told, and days before anything that has been told can have become something else.
@@ -57,6 +57,8 @@ extension Diary {
         for agent in [pet] + world.caretakers.prefix(1).map(\.id) {
             guard let doing = world.creature(agent)?.doing ?? world.caretaker(agent)?.doing, marks.serials[agent] != doing.serial else { continue }
             marks.serials[agent] = doing.serial
+            // Where it likes to be tapped, and where it doesn't: which spot it was as it begins to lean in, or to draw back.
+            if agent == pet, doing.sign != none, let spot = spot(doing.sign) { for kind in texts.marks where kind["answers"].texts.contains(name(doing.action)) { note(kind, Marks.Key(what: spot, with: nil), now) } }
             if texts.all["does"][name(doing.action)].isNull { continue }
             var after = doing.firstAfter == none ? nil : name(doing.firstAfter)
             if agent != pet { after = marks.came.map { now - $0 <= hour / 2 } ?? false ? "you" : nil; marks.came = nil }
@@ -101,6 +103,7 @@ extension Diary {
     }
     private func names(_ kind: JSON, _ key: Marks.Key) -> [(String, String)] {
         if !kind["gladder"].isNull { return [("thing", called(key.what)), ("other_thing", called(key.with))] }
+        if !kind["answers"].isNull { return [("spot", texts.all["spots"][key.what].text ?? "")] }
         let place = [("thing", called(key.with))] + placeNames(key.with)
         if !kind["events"].isNull { return [("part", key.what.prefix(1).lowercased() + key.what.dropFirst())] + place }
         return [("does", fill(texts.all["does"][key.what].text ?? "", place, large: false))]

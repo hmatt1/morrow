@@ -8,6 +8,10 @@ enum Payload {
     case addCaretaker(EntityID), comes(EntityID, Where), goes(EntityID), found(Def), moveCreature(EntityID, Where), namePet(EntityID, String)
     case clockOffset(Int), confirmAbsence(Int), warningSeen(key: String, illness: Def, onset: Int)
     case approvalArrives(JSON), claimEgg(String, Where)
+    case meet(JSON), thingBrought(JSON), visitEvent(JSON), bondTold(JSON), visitEnds(String)
+
+    /// Of which visit that is told that has to have begun for it.
+    var visit: String? { switch self { case .thingBrought(let p), .visitEvent(let p), .bondTold(let p): p["visitKey"].text; case .visitEnds(let key): key; default: nil } }
 }
 
 /// One thing that is asked, as it came and as it is understood.
@@ -44,6 +48,11 @@ extension Payload {
         } else if let until = p["awayUntil"].int { self = .confirmAbsence(until)
         } else if let key = p["seenOn"].text, let onset = p["onsetSecond"].int { self = .warningSeen(key: key, illness: p["illness"].isNull ? none : try def("illness", "IllnessDefinition"), onset: onset)
         } else if asked["approves"] != nil { self = .approvalArrives(p)
+        } else if asked["introduces"] != nil { self = .meet(p)
+        } else if asked["bringsAlong"] != nil { self = .thingBrought(p)
+        } else if asked["shares"] != nil { self = .visitEvent(p)
+        } else if asked["bondOf"] != nil { self = .bondTold(p)
+        } else if let visit = p["endsVisit"].text { self = .visitEnds(visit)
         } else if let child = p["claimsChild"].text { self = .claimEgg(child, try place())
         } else { throw Unreadable("this isn't built yet: \(asked.keys.sorted().joined(separator: ", "))") }
     }
@@ -62,11 +71,14 @@ extension Roles {
 }
 
 extension World {
-    /// When each input that hasn't been applied yet is to be, and from when on there is one to forget.
+    /// Whether something is told of a visit that hasn't begun here.
+    func waits(_ one: Input) -> Bool { one.payload.visit.map { key in !visits.contains { $0.key == key } } ?? false }
+    /// When each input that hasn't been applied yet is to be, and from when on there is one to forget. What is told of a visit that hasn't begun here isn't due
+    /// at any second.
     func waitingInputs() -> (seconds: [Int], forgets: Int) {
         if let waiting { return waiting }
         let oldest = inputs.map { $0.applied == nil || $0.applied == 0 ? $0.second : $0.applied! }.min() ?? 1 << 62
-        waiting = (inputs.filter { $0.applied == nil }.map(\.second), oldest + floored(rules.world.inputsKept * Double(hour)) + 1)
+        waiting = (inputs.filter { $0.applied == nil && !waits($0) }.map(\.second), oldest + floored(rules.world.inputsKept * Double(hour)) + 1)
         return waiting!
     }
 }
@@ -81,8 +93,10 @@ struct Receiving {
     func run() {
         let (waiting, forgets) = world.waitingInputs()
         if second < forgets && !waiting.contains(where: { $0 <= second }) { return }
-        let due = world.inputs.filter { $0.applied == nil && $0.second <= second }.sorted { ($0.second, $0.sequence) != ($1.second, $1.sequence) ? ($0.second, $0.sequence) < ($1.second, $1.sequence) : before($0.id, $1.id) }
-        for one in due {
+        var due = world.inputs.filter { $0.applied == nil && $0.second <= second }.sorted { ($0.second, $0.sequence) != ($1.second, $1.sequence) ? ($0.second, $0.sequence) < ($1.second, $1.sequence) : before($0.id, $1.id) }
+        // Always the first that can be. So as a visit begins, all that waited for it comes before anything else.
+        while let next = due.firstIndex(where: { !world.waits($0) }) {
+            let one = due.remove(at: next)
             if let refuses = world.refusesBefore, one.second < refuses { world.inputs.removeAll { $0.id == one.id }; continue }
             apply(one.payload)
             if let at = world.inputs.firstIndex(where: { $0.id == one.id }) { world.inputs[at].applied = second }
@@ -116,6 +130,11 @@ struct Receiving {
         case .warningSeen(let key, let illness, let onset): warningSeen(key, illness, onset)
         case .approvalArrives(let told): world.approvalArrives(told, second)
         case .claimEgg(let child, let at): world.claimEgg(child, at, second, letsIn: letsIn)
+        case .meet(let p): world.meet(p, second)
+        case .thingBrought(let p): world.thingBrought(p)
+        case .visitEvent(let p): world.visitEvent(p, second)
+        case .bondTold(let p): world.bondTold(p, second)
+        case .visitEnds(let key): world.visitEnds(key, second)
         }
     }
 

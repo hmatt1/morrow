@@ -17,9 +17,9 @@ It falls into two parts, and the first is of use without the second:
 ## Who does what
 
 - **`Home`** (MorrowFriends) goes on speaking with the other phone, and holds the whole table of section 12. It lies in the same save as the world, and begins with the world's own `worldKey` and `secret`. The secret is a text there, and the key of the seal is that text in UTF-8:
-  `Home(worldKey: origin.worldKey, secret: Array(origin.secret.utf8), run: branch.run)`. Once that is so, `Shelved.new()` no longer draws a key and a secret of its own. Only one of the two may ever draw them, or seals belong to somebody who doesn't exist.
+  `Home(worldKey: origin.worldKey, secret: Array(origin.secret.utf8), run: branch.run)`. `Visitor.home` does that, and nobody else draws a key or a secret: else seals would belong to somebody who doesn't exist.
 - **The world** gets what has come of that as inputs, and nothing else. It never speaks with anybody, and asks `Home` for nothing. So its life can be replayed from its inputs alone.
-- **Saved once, then told.** What `Hosting` asks with `.save` is one save of both, `Home` and the world with its new inputs. Only after that the next `.say` goes out (section 6).
+- **Saved once, then told.** What `Hosting` asks with `.save` is one save of both, `Home` (in `Dealings`) and the world with its new inputs: `Keeper.tell(all:friends:)` changes both in one step, and every save has both. Only after that the next `.say` goes out (section 6).
 - **Not twice, whoever asks.** Each input is known by its own key and does nothing the second time. So after a crash all of them can be given again.
 
 ## A. The egg
@@ -71,6 +71,9 @@ In the order in which they come on an ordinary visit. Any other order is allowed
 | | A, if there is an egg | At any time between 1 and 5, or at the `Meet` of a later visit | `Hosting.eggs` |
 
 All of them come from another phone, so their `second` is the one at which they get here.
+
+In the app: `Hosting.takeTells()` has 1 to 5 in their order. `LivingAmongFriends` in `app/Life/InGame` writes each as it stands below, with two things left to life, because only life knows them: `ourPet` is the **key** of ours and not its id,
+and `ourThing` is only the **kind** of what we share. `Household.tell` puts in the ids, and where it happens.
 
 ### 1. `Meet`
 

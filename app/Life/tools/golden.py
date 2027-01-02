@@ -113,8 +113,9 @@ TOLD = {
 }
 LONGEST = 6 * DAY  # of a story. What comes later is there in the lives that are played
 BY_HAND = tuple(f"by-hand-{seed}" for seed in (1, 2, 3))
-AMONG_FRIENDS = ("egg-from-a-friend",)  # stories of simulation/data, with what two homes of app/Friends agreed on
-SPECIAL = ("everything-asked", "no-room", *BY_HAND, *AMONG_FRIENDS)
+# Stories of simulation/data: what two homes of app/Friends agreed on, and two visits.
+AMONG_FRIENDS = ("egg-from-a-friend", "a-friend-comes", "partners-elsewhere")
+SPECIAL = ("everything-asked", "no-room", "tapped", *BY_HAND, *AMONG_FRIENDS)
 AT_ONCE = 4
 DIARIES = (
     "gentle",
@@ -131,6 +132,8 @@ DIARIES = (
     "found",
     "nobody-holds-it",
     "goodbye",
+    "a-friend-comes",
+    "tapped",
 )  # whose diaries are recorded as well
 
 
@@ -222,8 +225,9 @@ class Enough(Exception):
     pass
 
 
-def told(telling: Telling) -> dict[str, Any]:
-    """One life of a story. It begins as a save, and so can begin anywhere in a life, also as an egg."""
+def told(telling: Telling, least: int = 0) -> dict[str, Any]:
+    """One life of a story. It begins as a save, and so can begin anywhere in a life, also as an egg. However short the story is, it goes on
+    for at `least` so many seconds: a day of a diary has to be over before anybody can read it."""
     begins, asked = json.loads(telling.life.world.text()), []
     # A story leaves out who takes part in a happening that goes on already when nobody does. A world that was lived always says so.
     for one in begins["components"]["HappeningsUnderWay"]["0"]["happeningsUnderWay"]:
@@ -238,6 +242,7 @@ def told(telling: Telling) -> dict[str, Any]:
     telling.life.watchers.append(until_enough)
     try:
         telling.live()
+        telling.life.advance(first + least + 1)
     except Enough:
         pass
     last = min(telling.life.now, first + LONGEST)
@@ -290,6 +295,28 @@ def by_hand(seed: int) -> dict[str, Any]:
         at += chance.choice((1, 7, 60, 300, 900, 2400))
     app.life.advance(32 * HOUR)
     return {**golden, "moments": [2, *range(600, 32 * HOUR, 1800)], "closes": [5 * HOUR + 11, 20 * HOUR + 3]}
+
+
+def tapped() -> dict[str, Any]:
+    """Nine days with somebody who taps it on two spots, four times a day, and lays an apple down. So its diary has spots to tell of, and
+    by and by which of them it likes best: of two one is always half of them."""
+    rules = rules_of()
+    app = App.begin(rules, 5, {**habits()["start"], "createdAt": day_of("2026-07-05") * DAY + 8 * HOUR})
+    golden = set_up(app)
+    listening(app.life, golden["inputs"])
+    world, owner, pet = app.life.world, app.life.world.ids("Caretaker")[0], app.pets()[0]
+    for at in (day * DAY + hours * HOUR for day in range(9) for hours in (1, 5, 9, 12)):
+        app.life.advance(at)
+        here = {"inPlace": world.place_of(pet)}
+        app.ask({"comes": owner, "location": here}, at)
+        app.ask({"addsThing": "ThingKind_Apple", "location": here}, at)
+        for tap in range(6):
+            spot = ("Action_TapBack", "Action_TapEar")[tap % 2]
+            app.ask({"action": spot, "participants": {"doer": owner, "other": pet}}, at + MINUTE + tap * 100)
+        app.ask({"goes": owner}, at + 15 * MINUTE)
+    app.life.advance(9 * DAY + HOUR)
+    moments = [2, 600, HOUR + 62, HOUR + 66, *(day * DAY + shift for day in range(9) for shift in (2 * HOUR, 40000)), 9 * DAY]
+    return {**golden, "moments": moments, "closes": [HOUR + 62, 3 * DAY + 5 * HOUR + 163]}
 
 
 def everything_asked() -> dict[str, Any]:
@@ -412,8 +439,8 @@ def first_part(name: str) -> dict[str, Any]:
     if name in TOLD:
         return {"about": {"story": name, "seed": TOLD[name]}, **told(a_story(name, TOLD[name]))}
     if name in AMONG_FRIENDS:
-        return {"about": {"friends": name}, **told(telling(name))}
-    return {"about": {"scripted": name}, **(no_room() if name == "no-room" else everything_asked())}
+        return {"about": {"friends": name}, **told(telling(name), DAY)}
+    return {"about": {"scripted": name}, **{"no-room": no_room, "tapped": tapped, "everything-asked": everything_asked}[name]()}
 
 
 def lived(golden: dict[str, Any], moments: list[int], closing: bool, watching: list[Diary] | None = None) -> Any:

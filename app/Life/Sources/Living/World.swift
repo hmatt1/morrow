@@ -287,6 +287,9 @@ final class Home: Entity {
 /// Whoever is of a class nothing here runs for, such as somebody from another world. All of it is kept as it came.
 final class Stranger: Entity {
     let className: String
+    /// Of whoever lives elsewhere, and of what a friend brought: what kind it is, the traits and visible states that were seen, and whether and on which day it was
+    /// heard that they have died. Worked out from what is kept of them (Visits.swift).
+    var kind: Def = Living.none, levels: [Def: Double] = [:], passed: Int?, passedDay: Int?
     init(_ id: EntityID, _ name: String) { className = name; super.init(id, .stranger) }
 }
 
@@ -418,6 +421,8 @@ final class World {
     /// Who the rivals were in each contest that anything still speaks of.
     private(set) var contests: [[EntityID]] = []
     var occurrences = Line<Occurrence>()
+    /// By their keys, and what of them is played right now (Visits.swift).
+    var visits: [Visit] = [], playing: Playing?
     /// The world's own components that nothing here works with yet.
     var kept: [String: JSON] = [:]
 

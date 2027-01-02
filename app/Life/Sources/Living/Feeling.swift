@@ -148,7 +148,7 @@ struct Surrounding {
                 for place in e.pointee.everywhere ? [nobody] : world.places.map(\.id) { settled = hold(e.pointee, fell, today, place, place, Roles(place: place), Occasion(happening: e.pointee.def, place: place, who: nobody, with: nobody)) && settled }
             case .onHatching(let months): for c in world.living { if c.hatched != nil, let first = c.hatchedDay { settled = remember(e.pointee, c, first, nobody, months, today) && settled } }
             case .onMeeting(let months): for c in world.living { for two in c.relations { if let first = two.day { settled = remember(e.pointee, c, first, two.whom, months, today) && settled } } }
-            case .onLosing(let months): for c in world.living { for two in c.relations { if let died = world.creature(two.whom)?.death, let first = died.day { settled = remember(e.pointee, c, first, two.whom, months, today) && settled } } }
+            case .onLosing(let months): for c in world.living { for two in c.relations { if let first = world.creature(two.whom)?.death?.day ?? world.stranger(two.whom)?.passedDay { settled = remember(e.pointee, c, first, two.whom, months, today) && settled } } }
             }
         }
         // Until tomorrow, or until there is something new to remember, all of this would come to nothing.
@@ -180,7 +180,7 @@ struct Surrounding {
 
     // ---- Exposures ----
 
-    private func reach(_ who: EntityID, _ one: Exposure) { if let row = world.row(who) { noteDown(&row.pointee.incoming, one) } }
+    func reach(_ who: EntityID, _ one: Exposure) { if let row = world.row(who) { noteDown(&row.pointee.incoming, one) } }
 
     /// What is left of something after every thing that has either the giver or the receiver inside it, and not both.
     private func through(_ one: [EntityID], _ other: [EntityID]) -> Double {
@@ -204,6 +204,7 @@ struct Surrounding {
         // Then everything else, and none of that reads a signal.
         for c in world.living { if let doing = c.doing { fromActivity(c.id, doing) } }
         for c in world.caretakers { if let doing = c.doing { fromActivity(c.id, doing) }; for one in c.emergencies { fromActivity(c.id, one) } }
+        if let playing = world.playing { fromVisit(playing.activity) }
         for thing in world.there {
             let kind = rules.kind(thing.kind)
             // What only whoever is inside or holds it would get, nobody gets from a thing that is empty and that nobody holds.

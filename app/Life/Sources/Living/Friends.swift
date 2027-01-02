@@ -113,6 +113,7 @@ extension World {
     func bringOutsider(_ key: String) -> Stranger {
         let one = Stranger(serial(), "Outsider")
         one.kept["Identity"] = .record(["key": .text(key)])
+        one.know(rules)
         add(one)
         return one
     }
@@ -129,7 +130,7 @@ extension World {
         var differs = !known.descent.isNull && !heard.isNull && family(known.descent) != family(heard)
         if let was = known.origin, let origin, was != origin { differs = true }
         let descent = known.descent.isNull ? heard : known.descent, from = known.origin ?? origin, disputed = differs || told["disputed"].flag ?? false
-        // Of whom only a line is known as well, that stays (`ofLine`). FINDINGS:line-lost
+        // Of whom only a line is known as well, that stays (`ofLine`).
         if let c = creature(id) { c.descent = descent; c.origin = from; if disputed { c.disputed = true }; return }
         guard let one = find(id) as? Stranger else { return }
         var now = one.kept["Lineage"]?.record ?? [:]
@@ -146,8 +147,28 @@ extension Household {
     /// Of an egg it is enough to tell of the approval: it comes by itself, at once or as soon as there is room.
     public func tell(_ message: JSON) throws {
         let second = (world.now ?? -1) + 1
-        try ask(message.record, at: second)
+        try ask(meant(message), at: second)
         for pairing in [message["approves"]] where !pairing.isNull { for child in pairing["children"].list { if let key = child["childKey"].text { claim(key, in: child["forHome"].text, at: second) } } }
+    }
+    /// Outside nobody knows an id. Whoever goes on a visit is told of by their key (`ourPet`), and something of ours that is shared by its kind (`ourThing`). Who and
+    /// what that is here, and where the two meet, is put in now. Something of ours that isn't there any more is left out: then it is a cue, like what a friend brings.
+    private func meant(_ message: JSON) throws -> [String: JSON] {
+        var all = message.record
+        if let key = message["ourPet"].text {
+            guard let pet = world.living.first(where: { $0.key == key && $0.hatched != nil }) else { throw Unreadable("nobody who could go on a visit is \(key)") }
+            all["ourPet"] = .int(pet.id); all["happensIn"] = .int(world.place(of: pet.at))
+        }
+        if let kind = message["ourThing"].text { all["ourThing"] = shared(kind, on: message["visitKey"].text ?? "").map(JSON.int) ?? .null }
+        return all
+    }
+    /// Of what is there of that kind in the country of whoever is on that visit: what lies nearest to them.
+    private func shared(_ kind: String, on visit: String) -> EntityID? {
+        var who = world.visits.first { $0.key == visit }?.ourPet
+        // It can have been told of in this very second, and then it hasn't begun.
+        if who == nil { for one in world.inputs { if case .meet(let p) = one.payload, p["visitKey"].text == visit { who = p["ourPet"].int } } }
+        guard let pet = who.flatMap({ world.creature($0) }), let here = world.place(world.place(of: pet.at)) else { return nil }
+        let all = world.there.filter { rules.book.names[$0.kind] == kind && world.place(world.place(of: $0.at))?.home == here.home }
+        return all.first { world.place(of: $0.at) == here.id }?.id ?? all.first?.id
     }
     private func claim(_ key: String, in home: String?, at second: Int) {
         // It lies where eggs are found in that country, or where one comes in. Whether it is ours and there is room the world looks at.
@@ -158,7 +179,8 @@ extension Household {
     func claimAgain(at second: Int) { for key in world.awaitedEggs { if let (_, child, _) = world.promised(key) { claim(key, in: child["forHome"].text, at: second) } } }
 
     /// Who of ours meets a guest, by the names of the ontology: `key`, `species`, `firstSet`, `secondSet`, its `looks` (an Appearance), its `lineages`, the
-    /// `homeKey` it lives in and whether that has room for one more (`hasRoom`). And of this world what the seal needs: `worldKey`, `secret`, `branch`, `run`.
+    /// `homeKey` it lives in and whether that has room for one more (`hasRoom`). And of this world what the seal needs: `worldKey`, `secret`, `branch`, `run`, and the keys
+    /// of all who live here or ever did (`ours`), who of them has died (`dead`), and who ever was whose partner (`bonds`).
     /// Nothing for whoever can't go on a visit: an egg, or somebody who has died.
     public func introduces(_ id: Int) -> JSON? {
         guard let c = world.creature(id), c.hatched != nil, c.death == nil, let key = c.key, let home = world.find(world.place(world.place(of: c.at))?.home ?? nobody) as? Home, let homeKey = home.key else { return nil }
@@ -166,6 +188,7 @@ extension Household {
         return .record([
             "key": .text(key), "species": .text(rules.book.names[c.kind]), "firstSet": genome["firstSet"], "secondSet": genome["secondSet"], "looks": world.appearance(of: c), "lineages": .list(world.lineages(of: c)),
             "homeKey": .text(homeKey), "hasRoom": .flag(world.hasRoom(home, like: c)), "worldKey": .text(world.worldKey), "secret": .text(world.secret), "branch": .text(world.branch), "run": .text(world.run),
+            "ours": .list(world.creatures.compactMap { $0.key.map(JSON.text) }), "dead": .list(world.creatures.filter { $0.death != nil }.compactMap { $0.key.map(JSON.text) }), "bonds": .list(world.partnersEver()),
         ])
     }
 }
@@ -222,7 +245,7 @@ extension Payload {
         let pairing = p["approves"]
         for name in ["firstSide", "secondSide"] { for key in ["worldKey", "homeKey", "offerKey", "parentKey"] where pairing[name][key].text == nil { throw Unreadable("a pairing without \(key)") } }
         guard pairing["pairingKey"].text != nil, !pairing["children"].list.isEmpty else { throw Unreadable("a pairing without a key or a child") }
-        for side in [pairing["firstSide"], pairing["secondSide"]] { for one in side["lineages"].list where one["key"].text == nil || one["firstParentKey"].isNull != one["secondParentKey"].isNull { throw Unreadable("somebody is told of without a key, or with one parent") } }
+        for side in [pairing["firstSide"], pairing["secondSide"]] { try areKnown(side["lineages"]) }
         for child in pairing["children"].list {
             guard child["childKey"].text != nil, child["forHome"].text != nil, child["geneticOrigin"].text != nil, let species = child["species"].text.flatMap(world.rules.book.find), world.rules.book[species]["@class"].text == "SpeciesDefinition" else { throw Unreadable("a child nobody can be") }
             guard let genome = try world.genome(of: child), genome.sets.allSatisfy({ $0 != nil }) else { throw Unreadable("a child without a genome") }

@@ -72,6 +72,8 @@ public final class Diary {
     private var there: [EntityID: Int] = [:], welcomes = 0, waited: [(second: Int, place: String?)] = []
     /// By what it did: who gave the sign that was an answer to. And where it slept lately.
     private var answered: [EntityID: EntityID] = [:], bed: String?
+    /// By what it did as well: the tap that was an answer to, if it was one.
+    private var tapped: [EntityID: String] = [:]
     /// The happenings of which something has got to it, by serial.
     private var reached: Set<EntityID> = []
     /// Whether it began with an egg.
@@ -107,7 +109,7 @@ public final class Diary {
     }
 
     private var isEgg: Bool { world.creature(pet)?.hatched == nil }
-    func kind(of id: EntityID) -> String? { let d = world.row(id)?.pointee.kind ?? none; return d == none ? nil : name(d) }
+    func kind(of id: EntityID) -> String? { let d = world.row(id)?.pointee.kind ?? world.stranger(id)?.kind ?? none; return d == none ? nil : name(d) }
     private func today() -> Int { localDay(world.createdAt, world.offset, world.now ?? 0) }
 
     // ---- Watching ----
@@ -127,7 +129,7 @@ public final class Diary {
         if serials != world.nextSerial {
             serials = world.nextSerial
             func begins(_ serial: EntityID) { if began[serial] == nil { began[serial] = seen } }
-            for a in world.living { if let doing = a.doing { begins(doing.serial); if a === c && doing.sign != none { answered[doing.serial] = doing.signer } } }
+            for a in world.living { if let doing = a.doing { begins(doing.serial); if a === c && doing.sign != none { answered[doing.serial] = doing.signer; tapped[doing.serial] = spot(doing.sign) } } }
             for a in world.caretakers { if let doing = a.doing { begins(doing.serial) }; for one in a.emergencies { begins(one.serial) } }
             for one in world.underWay { begins(one.serial) }
         }
@@ -154,7 +156,7 @@ public final class Diary {
         let isPart = roles.doer == pet || world.isWith(roles, pet), got = reached.remove(one.serial) != nil
         if !isPart && !(isHappening && (one.place == nobody || one.place == here)) { return }
         if isHappening && !isPart && !got && !rules.happening(one.event).emits.isEmpty { return }  // it was somewhere else, or nothing of it got in
-        var what = Event(serial: one.serial, event: name(one.event), outcome: one.outcome, doer: roles.doer, other: roles.other, start: one.start, second: one.second, thing: world.thing(roles.thing) == nil ? nil : kind(of: roles.thing),
+        var what = Event(serial: one.serial, event: name(one.event), outcome: one.outcome, doer: roles.doer, other: roles.other, start: one.start, second: one.second, thing: roles.thing == nobody ? nil : kind(of: roles.thing),
                          place: kind(of: roles.place != nobody ? roles.place : one.place), isHappening: isHappening, new: false, before: before, after: seen)
         what.new = ever[what.sort, default: 0] == 0
         ever[what.sort, default: 0] += 1
@@ -221,10 +223,13 @@ public final class Diary {
         return fill(text, names)
     }
 
+    /// The name of a sign, if that is a tap on one of the spots there are.
+    func spot(_ sign: Def) -> String? { let name = name(sign); return texts.all["spots"][name].isNull ? nil : name }
     private func name(of id: EntityID) -> String {
         if id == nobody { return "nobody" }
         if world.isCaretaker(id) { return id == world.caretakers.first?.id ? "you" : "somebody else" }
-        let called = world.creature(id)?.name ?? ""
+        // A guest is called what it was when it was last here.
+        let called = world.creature(id)?.name ?? world.stranger(id)?.nameShown ?? ""
         return called.isEmpty ? id == pet ? "somebody" : "another" : called
     }
     func called(_ kind: String?) -> String {
@@ -260,11 +265,12 @@ public final class Diary {
         // Whoever does something is told of as the one who does it, and whoever says no as the one who says it. What two do together is told from its own side.
         let me = what.outcome == .declined && what.other != nobody ? what.other : world.isCaretaker(what.doer) || texts.all["both"].texts.contains(what.event) ? pet : what.doer
         let people = world.caretakers.first?.id ?? -1, whom = what.doer == me ? what.other : what.doer, thing = called(what.thing), isMany = what.thing.map { texts.all["many"].texts.contains($0) } ?? false
+        let spot = tapped[what.serial].flatMap { texts.all["spots"][$0].text } ?? "one spot"
         let names = [
             ("pet", name(of: me)), ("other", name(of: whom)), ("has", whom == people ? "have" : "has"), ("is", whom == people ? "are" : "is"), ("others", whom == people ? "your" : "\(name(of: whom))'s"), ("whom", name(of: whom)),
             ("who", what.doer == people ? "you" : "others"), ("whose", what.doer == people ? "your" : "somebody's"), ("thing", thing), ("thing_bare", thing.split(separator: " ", maxSplits: 1, omittingEmptySubsequences: false).last.map(String.init) ?? thing),
             ("was", isMany ? "were" : "was"), ("it_can", isMany ? "they can" : "it can"), ("far", called(what.place)),
-        ] + placeNames(what.place)
+        ] + placeNames(what.place) + [("spot", spot)]
         let sort = what.outcome == .failed ? "missed" : what.outcome == .declined ? "declined" : "did"
         if sort == "did" && what.doer == pet, let told = asAnAnswer(what, names) { return (told, false) }
         func some(_ name: String) -> [String]? { texts.options(sort, name).flatMap { $0.isEmpty ? nil : $0 } }
@@ -360,7 +366,7 @@ public final class Diary {
         if !egg && !company && !world.caretakers.isEmpty && !died { add(oneOf((waited.isEmpty ? texts.all["nobody_came"] : texts.all["together"]["waited in vain"]).texts, waited.last.map { placeNames($0.place) } ?? [])) }
         if !died && !egg { let weekly = habits(); for one in newMark().map({ [$0] }) ?? weekly { add(one) } }
         if !written.isEmpty { days.append(Day(date: Living.written(day: day), lines: written)) }
-        for what in events { answered[what.serial] = nil }
+        for what in events { answered[what.serial] = nil; tapped[what.serial] = nil }
         events = []; signs = []; company = false; waited = []
         showed = Tally()
     }
@@ -412,7 +418,7 @@ public final class Diary {
             }),
             "signs": .list(signs.map { .list([.int($0.second), .text($0.text)]) }), "noted": .list(noted.map(JSON.int)), "began": .record(Dictionary(uniqueKeysWithValues: began.map { (String($0.key), levels($0.value)) })),
             "showed": showed.saved, "did": did.saved, "slept": slept.saved, "ever": .record(ever.mapValues(JSON.int)), "usual": .record(usual.mapValues(JSON.number)), "said": .list(said.map(JSON.text)),
-            "ailing": .list(ailing.sorted().map(JSON.text)), "told": .list(told.sorted().map(JSON.text)), "there": ids(there), "answered": ids(answered), "welcomes": .int(welcomes), "tricks": tricks.saved, "bed": word(bed), "reached": .list(reached.sorted().map(JSON.int)),
+            "ailing": .list(ailing.sorted().map(JSON.text)), "told": .list(told.sorted().map(JSON.text)), "there": ids(there), "answered": ids(answered), "tapped": .record(Dictionary(uniqueKeysWithValues: tapped.map { (String($0.key), .text($0.value)) })), "welcomes": .int(welcomes), "tricks": tricks.saved, "bed": word(bed), "reached": .list(reached.sorted().map(JSON.int)),
             "waited": .list(waited.map { .list([.int($0.second), word($0.place)]) }), "marks": marks.saved, "lately": .record(lately.mapValues(JSON.number)),
         ])
     }
@@ -437,6 +443,7 @@ public final class Diary {
         ailing = Set(saved["ailing"].texts); told = Set(saved["told"].texts)
         func ids(_ name: String) -> [EntityID: Int] { Dictionary(uniqueKeysWithValues: saved[name].record.compactMap { id, n in Int(id).flatMap { id in n.int.map { (id, $0) } } }) }
         there = ids("there"); answered = ids("answered"); welcomes = saved["welcomes"].int ?? 0; tricks = Tally(saved["tricks"]); bed = saved["bed"].text; reached = Set(saved["reached"].list.compactMap(\.int))
+        for (id, one) in saved["tapped"].record { if let id = Int(id) { tapped[id] = one.text } }
         waited = saved["waited"].list.map { ($0.list.first?.int ?? 0, $0.list.last?.text) }
         marks = Marks(saved["marks"]); lately = saved["lately"].record.compactMapValues(\.number)
     }

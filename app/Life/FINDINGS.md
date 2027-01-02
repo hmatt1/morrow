@@ -7,16 +7,11 @@ and the ones below are from here.
 
 What was found before is settled: a pet that remembered something elsewhere couldn't go on from a save, `rolled` and where a sprout starts got lost, and rain had no words (`36a1460`); whoever was turned away from a full
 home ended the world, it got weary of birthdays, what was used up at the start stayed half there, and stories said 0 where 0.0 was meant (`920c346`); whoever has no name yet was "another" in its own diary, a world forgot the line of a founder, a blanket went on
-warming whoever it was taken from, and a pet ate out of a player's hand and hardly noticed what that hand laid down (`13fc4c8`).
+warming whoever it was taken from, and a pet ate out of a player's hand and hardly noticed what that hand laid down (`13fc4c8`); and whoever a friend's phone told of lost the line they were founded of (entry 18).
 
 ### A1. What is brought straight into a hand counts as laid down (`brought-into-a-hand`)
 
 The page says of LaysDown: "whenever it isn't in a caretaker's hand then, also as it is added". Python does it for every `AddThing`, also for one with `heldBy` a caretaker. Here it is as in Python. The app never asks for that.
-
-### A2. Whoever is told of loses the line they were founded of (`line-lost`)
-
-`Friends.learn` in `friends.py` writes `Lineage` anew with `descent`, `geneticOrigin` and `disputed` and leaves `ofLine` out. Since `known` has it, `after != known` is always so, and our own pet, which is among the `lineages` of its side, has no line any more as
-soon as a friend's egg comes. Section 7 says that the line is kept. **Here it stays**, other than in Python, because what is lost in a save is lost for good. In no recorded life does it make a difference. In Python it takes `after = {**known, "descent": ...}`.
 
 ## B. The export
 
@@ -40,10 +35,10 @@ Everything in `Seen` and `Request` is filled by `Lived`. What is still open, for
    belongs into data.
 8. **Its eggshell** on the page of its days takes the colors of its body as it is now. The blots on it follow what is largest on that body, and so they change while it
    grows. `Life.form(of:at:)` with the second in which it hatched would give the egg that one saw.
-9. `Kin.with` and `says` are nil. They come with friends.
+9. `Kin.with` and `says` are nil, and nobody from elsewhere is in `Seen.family`: a parent who lives with a friend has no name on the pages yet.
 
 ## D. What neither simulation has
 
-Visits and messages, pairings and children's genomes, expressions, groups. Portraits are kept by the household and not by the world (`Looks.swift`), by what
+Messages, expressions, groups. Portraits are kept by the household and not by the world (`Looks.swift`), by what
 section 13 says of them, until Python has them. What happens to a living pet under newer rules is only here
 (`Unfamiliar.swift`), after section 14, and so there is nothing to compare it with but its own tests.

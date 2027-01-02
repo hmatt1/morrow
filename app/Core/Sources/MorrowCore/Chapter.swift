@@ -29,9 +29,11 @@ public struct Kept: Codable, Sendable, Equatable {
     public var found: [String] = []
     /// Where an egg has been tapped: how far round and how high, one after another (Eggs.swift). Life only knows how far that has brought it.
     public var cracks: [EntityID: [Double]] = [:]
+    /// Where an egg lies that came in the nest of a visit. Life only knows in which place that is.
+    public var lies: [EntityID: Spot] = [:]
     public init() {}
     /// An older save may lack what came later.
-    public init(from d: any Decoder) throws { let c = try d.container(keyedBy: CodingKeys.self); awaited = try c.decodeIfPresent([EntityID].self, forKey: .awaited) ?? []; parted = try c.decodeIfPresent([EntityID].self, forKey: .parted) ?? []; said = try c.decodeIfPresent([String: Second].self, forKey: .said) ?? [:]; found = try c.decodeIfPresent([String].self, forKey: .found) ?? []; cracks = try c.decodeIfPresent([EntityID: [Double]].self, forKey: .cracks) ?? [:] }
+    public init(from d: any Decoder) throws { let c = try d.container(keyedBy: CodingKeys.self); awaited = try c.decodeIfPresent([EntityID].self, forKey: .awaited) ?? []; parted = try c.decodeIfPresent([EntityID].self, forKey: .parted) ?? []; said = try c.decodeIfPresent([String: Second].self, forKey: .said) ?? [:]; found = try c.decodeIfPresent([String].self, forKey: .found) ?? []; cracks = try c.decodeIfPresent([EntityID: [Double]].self, forKey: .cracks) ?? [:]; lies = try c.decodeIfPresent([EntityID: Spot].self, forKey: .lies) ?? [:] }
 }
 
 struct Telling: Sendable {
@@ -57,7 +59,7 @@ struct Telling: Sendable {
         guard let s = breaking else { return }; let n = s + dt; breaking = s < Chapter.falls && n >= Chapter.falls && !(ready && b?.hatched != nil) ? max(s, Chapter.falls - 2e-3) : n
     }
     /// It has been met, and perhaps named. From now on it is an ordinary day.
-    mutating func met(_ id: EntityID) { kept.awaited.removeAll { $0 == id }; kept.cracks[id] = nil; breaking = nil; first = nil }
+    mutating func met(_ id: EntityID) { kept.awaited.removeAll { $0 == id }; kept.cracks[id] = nil; kept.lies[id] = nil; breaking = nil; first = nil }
 }
 
 // What the pages say. Everything in them comes from life; what it doesn't know yet isn't there.
