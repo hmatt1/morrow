@@ -58,3 +58,18 @@ private func go(_ l: inout Lived, _ now: inout Second, from: String, to: String,
     var (l, now, id) = try hatched(5); let home = try #require(country(l.seen, id)), to = Ring.before(home), place = Ring.entrance(to, from: home); l.ask(.walks(to: place, at: now)); now += 4; l.live(until: now); l.ask(.goes(at: now)); now += 900; l.live(until: now); l.ask(.comes(at: now, in: place)); now += 3; l.live(until: now)
     let ball = try #require(l.seen.things.first { $0.kind == "ThingKind_Ball" }); l.ask(.lifts(ball.id, at: now)); now += 3; l.live(until: now); #expect(l.seen.things.first { $0.id == ball.id }.flatMap { Ring.country(of: $0.place) } == to); #expect(country(l.seen, id) == home)
 }
+/// On ordinary days: somebody looks after them three times a day, and asks them once a day to another country. Who knows one well mostly comes along, and who sleeps stays.
+@Test func howOftenOneComesAlong() throws {
+    var early = (0, 0), late = (0, 0), asleep = (0, 0), why: [String: Int] = [:]
+    for seed in 1...8 {
+        var l = try Lived(now: begins, zone: zone, seed: seed), now = begins; let id = l.seen.beings[0].id; l.ask(.comes(at: begins)); l.ask(.act(.tapEgg, other: id, howWell: 1, at: begins + 1)); now += 900; l.live(until: now)
+        for day in 0..<9 { for hour in [8, 13, 18] {
+            let t = begins + Second(day) * 86400 + Second(hour) * 3600; guard t > now else { continue }; l.ask(.goes(at: now)); now = t; l.live(until: now - 1); guard let home = country(l.seen, id), l.seen.beings.contains(where: { $0.id == id && $0.death == nil }) else { continue }
+            l.ask(.comes(at: now, in: l.seen.there(home).beings.first?.place ?? Ring.entrance(home, from: home))); for a in [Act.feed, .cuddle, .praise] { now += 40; l.ask(a == .feed ? .act(a, other: id, thing: "ThingKind_Apple", at: now) : .act(a, other: id, at: now)); if a != .feed { l.ask(.stop(a, other: id, at: now + 90)); now += 90 } }; now += 60; l.live(until: now)
+            guard hour == 13 else { continue }; let b = l.seen.beings.first { $0.id == id }!, sleeps = b.activity?.action == "Action_Sleep" || b.activity?.action == "Action_Nap", to = Ring.next(home); _ = go(&l, &now, from: home, to: to, with: id); let came = country(l.seen, id) == to, n = came ? 1 : 0
+            if sleeps { asleep.0 += n; asleep.1 += 1 } else if day < 3 { early.0 += n; early.1 += 1 } else { late.0 += n; late.1 += 1 }; if !came { why["\(day < 3 ? "early" : "late") \(b.activity?.action ?? "nothing") then \(l.seen.beings.first { $0.id == id }?.activity?.action ?? "nothing")", default: 0] += 1 }
+        } }
+    }
+    print("ALONG in the first three days \(early), after that \(late), asleep \(asleep)"); for (k, n) in why.sorted(by: { $0.value > $1.value }) { print("ALONG stayed \(n): \(k)") }
+    #expect(late.0 * 2 > late.1, "who knows one well seldom comes along")
+}

@@ -184,7 +184,7 @@ final class Mailbox: Sendable {
             while scene?.isSettingOut == true { try? await Task.sleep(for: .milliseconds(40)) }
             leaving = true; let l = await made.value, kept = scene?.kept ?? Kept(), there = seen.there(id, home: home)
             var e = await Task.detached(priority: .userInitiated) { await Self.meet(there, by: keeper, in: World(l.place, hour: light), kept: kept, reach: reach) }.value; try? await Task.sleep(for: .milliseconds(450)) // as long as the veil takes to close
-            do { try renderer?.go(to: l); if itself { e.arrives(from: from, walking: walking) }; country = id; scene = e; scene?.tell(seen.there(id, home: home)); far = nil; grow(); pictures = pictures.filter { $0.key.hasPrefix("gift") || $0.key.hasPrefix("look") || $0.key.hasPrefix("body") }; saveAt = CACurrentMediaTime() + 1; apply(); stand(); tellWords() } catch { trouble = "\(error)"; scene?.stays() }
+            do { try renderer?.go(to: l); if itself { e.arrives(from: from, walking: walking) }; if let h = scene?.hears { e.goesOn(after: h) }; country = id; scene = e; scene?.tell(seen.there(id, home: home)); far = nil; grow(); pictures = pictures.filter { $0.key.hasPrefix("gift") || $0.key.hasPrefix("look") || $0.key.hasPrefix("body") }; saveAt = CACurrentMediaTime() + 1; apply(); stand(); tellWords() } catch { trouble = "\(error)"; scene?.stays() }
             leaving = false; bound = nil
         }
     }
@@ -347,7 +347,7 @@ final class Mailbox: Sendable {
         if lived > now + 120, l.says.isEmpty { l.says = Pages.words.one("waits"); l.aloud += " " + l.says }; if let v = visit.line { if v.says.isEmpty, !l.says.isEmpty { l.aloud += " " + v.aloud } else { l = v } } // that something is wrong goes before the names
         if l != line { line = l }; if s.kept.parted != parted { parted = s.kept.parted; saveAt = min(saveAt, CACurrentMediaTime() + 1) }
         let all = choices.allWords || UIAccessibility.isSwitchControlRunning, o = !visit.isAlone ? s.offers(all: all) : []; if o != offers { offers = o }
-        view?.speak(l.spoken, s.buttons(all: true).compactMap { p in if case .word(let w) = p.what { (w, p.aloud(in: country)) } else { nil } }); tellButtons()
+        view?.speak(l.spoken, s.buttons(all: true).compactMap { p in if case .word(let w) = p.what { (w, p.aloud(in: country)) } else { nil } } + (visit.isOn ? [] : s.spots.map { (.tap($0), Words.all.aloud(.tap($0), in: country)) })); tellButtons()
     }
 
     /// The app goes away, and perhaps for good: everything is asked and written down before the phone lets it sleep.
@@ -377,12 +377,14 @@ final class Mailbox: Sendable {
         let key: String, what: What, hour: Double, wide: Int, high: Int
         /// Whose body is in it, and from when: nil is how they look now.
         var of: EntityID?, at: Second?
+        /// Its place only stands for one: it is wherever they live.
+        var anywhere = false
         /// A day of it, as it was then.
         static func day(_ e: Being.Experience, of b: Being, hour: Double) -> Shot { Shot(key: "day \(e.at) \(e.event)", what: .doing(e.event.hasPrefix("Action_") ? e.event : nil, e.place), hour: hour, wide: 966, high: 657, of: b.id, at: e.at) }
         /// What it keeps close: a place when there is the light that goes with it, or you, whom it looks at.
         static func close(_ c: Being.Close, hour: Double) -> Shot {
             let h = c.when == "State_Tiredness" ? 0.5 : hour, place = c.what.hasPrefix("PlaceKind_") ? c.what : c.what == "ThingKind_Blanket" ? "PlaceKind_Den" : "PlaceKind_Clearing"
-            return Shot(key: "close \(c.what) \(h)", what: c.what == Being.Close.you ? .doing("Action_RunToMeet", place) : .alone(place), hour: h, wide: 564, high: 516)
+            return Shot(key: "close \(c.what) \(h)", what: c.what == Being.Close.you ? .doing("Action_RunToMeet", place) : .alone(place), hour: h, wide: 564, high: 516, anywhere: !c.what.hasPrefix("PlaceKind_"))
         }
         static func place(hour: Double) -> Shot { Shot(key: "here \(hour)", what: .alone("PlaceKind_Clearing"), hour: hour, wide: 492, high: 456) }
         static func country(_ id: String) -> Shot { Shot(key: "country \(id)", what: .country(id), hour: 0.5, wide: 492, high: 456) }
@@ -416,7 +418,7 @@ final class Mailbox: Sendable {
     /// In which other country that is to be drawn, if it is: what took place there, and where somebody is whom one has left there. In rehearsals all countries share the names of one.
     private func elsewhere(_ s: Shot) -> String? {
         let place: String; switch s.what { case .doing(_, let p): place = p; case .alone(let p): if s.key.hasPrefix("here") { return nil }; place = p; default: return nil }
-        if !rehearsal, place != "PlaceKind_Clearing", place != "PlaceKind_Den", let id = Ring.country(of: place) { return id == country ? nil : id }; let id = lived(in: seen); return isTogether || id == country ? nil : id
+        if !rehearsal, !s.anywhere, let id = Ring.country(of: place) { return id == country ? nil : id }; let id = lived(in: seen); return isTogether || id == country ? nil : id
     }
     private func picture(_ s: Shot, in id: String, _ body: Outer?) async throws -> CGImage {
         let f = try await there(id); var action: String?, place = "PlaceKind_Clearing", alone = true; switch s.what { case .doing(let a, let p): action = a; place = p; alone = false; case .alone(let p): place = p; default: break }

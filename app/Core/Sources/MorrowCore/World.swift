@@ -74,7 +74,7 @@ public struct World: Sendable {
     /// The how manieth touch that was, so that nobody hears it at another one.
     private var askedAt = -1
     @Boxed private(set) var answers = Answers()
-    @Boxed private var stands: Stands
+    @Boxed private(set) var stands: Stands
     /// Whether the last thing that was tapped answered in a way of its own, and not by its material. And for how long Wind country's birds are still startled.
     private(set) var marvelled = false
     /// What came of the last tap that somebody near might notice. Nil: it was the land, which is called to, or the sky, or too far off. taps: one is being answered just now.

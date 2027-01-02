@@ -1,6 +1,7 @@
 // What fingers do, and what it means. Touches go in with their time and place, deeds come out. A word at the bottom edge and VoiceOver come out as
 // the same deeds, so nothing can be done by a gesture that somebody who can't make it has no other way to do (a test holds that).
 import Foundation
+import enum MorrowBeasts.Touched
 
 /// What can be handed to somebody. What of it there is right now, `Encounter.hand` says.
 public enum Gift: String, Sendable, CaseIterable {
@@ -31,6 +32,8 @@ public enum Deed: Sendable, Equatable {
     case touch, stroke(Double), letGo, raiseHand, praise
     /// A short one, on an egg or on somebody. Whoever is tapped answers by themselves and at once; life hears where that was, and may have an answer of its own.
     case tap
+    /// The same by a word, on that spot.
+    case tapOn(Touched)
     case give(Gift)
     /// A thing that lies there comes along with the finger. It is let go of, and falls; or it is thrown, as fast as the finger was: in heights of the screen a second.
     case take(EntityID), letFall, throwIt(Double, Double)
@@ -54,7 +57,7 @@ public enum Deed: Sendable, Equatable {
         case .look, .goTo: .look
         case .nearer: .nearer
         case .call: .call
-        case .touch, .stroke, .tap: .touch
+        case .touch, .stroke, .tap, .tapOn: .touch
         case .letGo: .letGo
         case .raiseHand: .raiseHand
         case .praise: .praise
@@ -148,6 +151,8 @@ public enum Word: Hashable, Sendable {
     case knock, nameIt, days, leave
     /// To one of the country's places, by its name in the ontology.
     case go(String)
+    /// On a spot of theirs, for VoiceOver.
+    case tap(Touched)
 
     public func deed(points: Double = 90) -> Deed? {
         switch self {
@@ -162,6 +167,7 @@ public enum Word: Hashable, Sendable {
         case .gift(let g): .give(g)
         case .unwrap: .unwrap
         case .go(let p): .goTo(p)
+        case .tap(let w): .tapOn(w)
         case .left: .look(points, 0)
         case .right: .look(-points, 0)
         case .nearer: .nearer(0.85)

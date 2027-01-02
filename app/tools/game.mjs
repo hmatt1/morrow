@@ -12,6 +12,7 @@
 //   :Ball.toss    a finger takes that and does something with it: toss, hold, over (its head), feint, hit, mouth, back (from the mouth), lay (over it), off (laid over it, and pulled off again after 6 s), drag, tug, bough.
 //                 Ball and Blanket are there, an apple with ^Apple. Also :tap.nose, tap.ear, tap.tail ... and before that :turn-120, a finger that is drawn so far over the land.
 //   :findstone+0.3  a finger taps the first stone in the picture, or bark, fern, sky; :at30x77 taps there, in hundredths; :toTarn+2 one walks there, :toTarn,wait8,call+6 and calls from there
+//   :toSeaArch,wait8,look.marsh+0.5  one stands where a way leads out, and looks along it; :go.tide+1.5 on the way into that country, :with.tide+4 somebody comes in after one
 //   :touch,give   what one does after three seconds: a deed, a gift, or an action of the ontology that somebody does
 //   &7            with whom            #7#9   who else is there        @Den  @marsh   where
 //   ^Berries      what has come there, and what it does something with: known:Eat^Berries, known:ChaseOff^Butterfly

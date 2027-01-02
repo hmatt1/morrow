@@ -101,7 +101,8 @@ extension Beast {
         case 1: if trots(&c, o) || c.s > 16 { rig.stop(); c.go(2) }
         default:
             let T = 7.0, u = c.round(T), l = smooth(0.7, 1.05, u) * (1 - smooth(2, 2.35, u)), r = smooth(2.7, 3.05, u) * (1 - smooth(4, 4.35, u)), down = max(l, r), side = l > r ? 1.0 : -1, looks = smooth(4.7, 5, u) * (1 - smooth(6.4, 6.8, u)), ground = rig.pos + ahead * (rig.nosing * 1.02) + left * (side * 0.3 * S * (1 - 0.6 * rig.P.heavy)), turns = sin(c.s * 2.6), calm = smooth(6, 20, performing.total)
-            rig.stop(); c.see = down > 0.2 ? ground : looks > 0.4 ? o.head : rig.pos + ahead * (5 * S) + left * (4 * S * turns) + UP * S; c.down = down > 0.35 && !rig.P.long ? V3(ground.x, c.ground.y(ground.x, ground.z) + 0.34 * S, ground.z) : nil
+            // Come there, it turns to them, and again whenever it looks up at them: a neck alone doesn't go that far round.
+            rig.stop(); if c.s < mix(2, 4, rig.P.heavy) && down < 0.1 || looks > 0.1 { face(o.at) }; c.see = down > 0.2 ? ground : looks > 0.4 || c.s < 0.7 ? o.head : rig.pos + ahead * (5 * S) + left * (4 * S * turns) + UP * S; c.down = down > 0.35 && !rig.P.long ? V3(ground.x, c.ground.y(ground.x, ground.z) + 0.34 * S, ground.z) : nil
             c.set([.crouch: mix(0.36, 0.12, calm) * (1 - 0.8 * down) * (1 - 0.6 * rig.P.heavy), .headUp: 0.3 * (1 - down) + 0.3 * looks, .raise: 0.9, .flatten: 0, .tuck: 0.2 * (1 - calm), .wag: 0.3 * looks * m.trusting, .bend: 0.22 * side * down * (1 - 0.8 * rig.P.heavy), .tilt: 0.22 * turns * (1 - down), .look: 1]); c.jab.x = 0.07 * sin(c.s * 25) * down; c.tremble = 0.35 * (1 - calm) * max(0.2, m.wary); c.worry = 0.3 * (1 - calm)
             // Close: it leans to where they are.
             c.lean = way(rig.pos, o.at) * (0.08 * S)

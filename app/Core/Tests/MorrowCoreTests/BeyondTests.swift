@@ -41,7 +41,7 @@ import Testing
             var e = here; e.step(1 / 30); let r = e.goes(to: o.place, now: Self.now); if r.isEmpty { #expect(e.standsIn == o.place) }; Self.live(&e, 8)
             var p: (x: Double, y: Double)?; search: for _ in 0..<2 {
                 let q = e.world.eye, want = atan2(q.at.x - o.at.x, q.at.z - o.at.z), off = short(want - atan2(q.back.x, q.back.z)); _ = e.act(.look(-off / 0.0062, 0), now: Self.now); Self.live(&e, 0.3); _ = e.picture(0.46)
-                for high in [0.0, 0.1, 0.3, 0.6] { let m = e.world.follow.seen(V3(o.at.x, e.world.floor(o.at.x, o.at.z) + high, o.at.z)); for dx in [0, 0.04, -0.04, 0.09, -0.09] { for dy in [0, 0.02, -0.02] where e.leads(m.x + dx, m.y + dy) == Border.mark + o.to { switch e.under(m.x + dx, m.y + dy, finger: 26.0 / 852) { case .ground, .own: p = (m.x + dx, m.y + dy); break search; default: break } } } }
+                for high in [0.0, 0.1, 0.3, 0.6] { let m = e.world.follow.seen(V3(o.at.x, e.world.floor(o.at.x, o.at.z) + high, o.at.z)); for dx in [0, 0.04, -0.04, 0.09, -0.09] { for dy in [0, 0.02, -0.02] where e.leads(m.x + dx, m.y + dy) == MorrowCore.Border.mark + o.to { switch e.under(m.x + dx, m.y + dy, finger: 26.0 / 852) { case .ground, .own: p = (m.x + dx, m.y + dy); break search; default: break } } } }
             }
             guard let p else { Issue.record("\(id): nothing at the end of the way to \(o.to) can be tapped"); continue }; e.taps(p, now: Self.now); #expect(e.setsOutFor() == o.to && e.setsOutFor() == nil)
         }
@@ -78,7 +78,27 @@ import Testing
         #expect(StandIn(now: Self.now).seen.there("marsh", home: "marsh").things.count == 2)
     }
     /// A place can be drawn where nobody is: the page shows where one is.
-    @Test func aPictureOfNobody() { let (l, s) = Self.lives("wind"); var e = Self.scene("wind", s, l); _ = Self.go(&e, to: "tide", s, l); let (p, parts) = e.portrait(nil, place: "PlaceKind_Clearing", hour: 0, aspect: 1, alone: true); #expect(!p.items.isEmpty && parts.isEmpty) }
+    @Test func aPictureOfNobody() { let (l, s) = Self.lives("wind"); var e = Self.scene("wind", s, l); _ = Self.go(&e, to: "tide", s, l); let (p, parts) = e.portrait(nil, place: "PlaceKind_Clearing", hour: 0, aspect: 1, alone: true); #expect(p.guests != nil && parts.isEmpty) }
     /// The widget is about whoever lives there, in the country where they are.
     @Test func theWidgetIsWhereTheyAre() { let (_, s) = Self.lives("wind"), id = s.goesOn(in: "tide", parted: []); #expect(id == "wind"); let o = Outside([s.there(id)], parted: [], country: id) { _ in 0 }; #expect(o.glimpses.first?.what == .ease && o.glimpses.allSatisfy { $0.country == "wind" }) }
+    /// As one walks out it has made up its mind to come along: it gets up at once and walks at one's side, and doesn't wait until life counts it as there.
+    @Test func itSetsOffAtOnce() {
+        var (l, s) = Self.lives("wind"), e = Self.scene("wind", s, l); let was = e.figure!.at; _ = e.leaves(to: "tide", place: "PlaceKind_TidalFlats", now: Self.now, walking: true); s.now += 1; s.beings[0].next = Activity(id: 0, action: "Action_ComeAlong", doer: 1, other: MorrowCore.Seen.caretaker, began: s.now + 20, ends: s.now + 20); e.tell(s.there("wind")); Self.live(&e, 0.4); #expect(e.figure!.playing == "Action_ComeAlong"); Self.live(&e, 3.5); #expect(hypot(e.figure!.at.x - was.x, e.figure!.at.z - was.z) > 0.8, "it waits"); l.live(until: Self.now)
+    }
+    /// The loudspeaker goes on from one country to the next: what sounded in the old one goes, and something of the new one is heard soon, and not only after as many sounds as there were before.
+    @Test func soundsGoOn() throws {
+        let (l, s) = Self.lives("canyon"); var e = Self.scene("canyon", s, l); for _ in 0..<30 { e.taps((0.5, 0.9), now: Self.now); Self.live(&e, 0.3) }; let before = e.hears; #expect(before.count > 20)
+        var m = Mixer(rate: 48000); m.bank = try #require(Bank(rate: 48000)); var a = [Float](repeating: 0, count: 480), b = a; func plays(_ h: Hearing, _ n: Int) -> Float { m.cued = h; var most: Float = 0; for _ in 0..<n { a.withUnsafeMutableBufferPointer { x in b.withUnsafeMutableBufferPointer { y in m.render(x.baseAddress!, y.baseAddress!, 480) } }; most = max(most, a.map(abs).max()!) }; return most }
+        _ = plays(before, 1); e.taps((0.5, 0.9), now: Self.now); Self.live(&e, 0.05); #expect(plays(e.hears, 3) > 0); var w = Encounter(World(Self.land("bones")), s.there("bones"), kept: e.kept); w.arrives(from: "canyon", walking: true); w.goesOn(after: e.hears); #expect(w.hears.count > e.hears.count); _ = plays(w.hears, 20); #expect(m.playing == 0, "the old country still sounds")
+        var heard: Double?; for k in 0..<80 where heard == nil { Self.live(&w, 0.1); if plays(w.hears, 10) > 0.001 { heard = Double(k) / 10 } }; #expect((heard ?? 99) < 7, "nothing is heard there"); print("SOUNDS the new country after \(heard ?? -1) s")
+        // And if somebody began to count anew, it still isn't silent.
+        var q = Encounter(World(Self.land("bones")), s.there("bones")); q.step(1 / 30); _ = plays(q.hears, 2); q.taps((0.5, 0.9), now: Self.now); Self.live(&q, 0.1); #expect(plays(q.hears, 5) > 0)
+    }
+    /// What took place in Wind's clearing or den is drawn there, wherever one is by now.
+    @Test func everyPlaceHasItsCountry() { for p in ["PlaceKind_Clearing", "PlaceKind_Den"] { #expect(Ring.country(of: p) == "wind") }; for (id, h) in Nature.all.homes { for p in h.places.keys { #expect(Ring.country(of: p) == id, "\(p)") } } }
+    /// VoiceOver taps them where a finger would: on every spot they have, and life is asked by the spot.
+    @Test func spotsByAWord() {
+        let (l, s) = Self.lives("wind"); var e = Self.scene("wind", s, l); let all = e.spots; #expect(all.count >= 6 && all.contains(.nose) && all.contains(.back)); for w in all { #expect(Words.all.aloud(.tap(w), in: "wind").hasPrefix("Tap ")); let r = e.act(Word.tap(w).deed()!, now: Self.now); #expect(r.map(\.act) == [.tap(w)], "\(w): \(r.map { $0.act?.rawValue ?? "" })"); Self.live(&e, 1.2) }
+        #expect(Encounter(World(Self.land("wind")), StandIn(now: Self.now, as: "egg").seen).spots.isEmpty); _ = Self.go(&e, to: "tide", s, l); #expect(e.spots.isEmpty)
+    }
 }

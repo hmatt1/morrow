@@ -1,9 +1,10 @@
 // What is said, and how it is put together from what there is to see. The words themselves are in Resources/words.json: plain and short. What one sees isn't
 // written anywhere (WORDS.md); VoiceOver says it.
 import Foundation
+import enum MorrowBeasts.Touched
 
 public struct Words: Codable, Sendable {
-    let doing: [String: [String]], feels: [String: String], declined: [String: String], why: [String: String], heard: [String: String], become: [String: [String]], days: [String: String], places: [String: String], stages: [String: String]
+    let doing: [String: [String]], feels: [String: String], declined: [String: String], why: [String: String], heard: [String: String], become: [String: [String]], days: [String: String], places: [String: String], spots: [String: String], stages: [String: String]
     let words: [String: String], aloud: [String: String]
     public static let all: Words = Country.read("words")
 
@@ -50,10 +51,10 @@ public struct Words: Codable, Sendable {
         switch w {
         case .call: "call"; case .touch: "touch"; case .letGo: "letGo"; case .hand: "hand"; case .praise: "praise"; case .give: "give"; case .unwrap: "unwrap"; case .back: "back"
         case .left: "left"; case .right: "right"; case .nearer: "nearer"; case .farther: "farther"; case .country: ""; case .gift(let g): g.rawValue
-        case .knock: "knock"; case .nameIt: "nameIt"; case .days: "days"; case .leave: "leave"; case .go: ""
+        case .knock: "knock"; case .nameIt: "nameIt"; case .days: "days"; case .leave: "leave"; case .go, .tap: ""
         }
     }
     /// The word on the screen, and what VoiceOver says for it.
-    public func word(_ w: Word, in country: String) -> String { if case .go(let p) = w { return place(p).prefix(1).uppercased() + place(p).dropFirst() }; return w == .country ? Country.named(country).word.says : words[Self.key(w)] ?? "?" }
-    public func aloud(_ w: Word, in country: String) -> String { if case .go(let p) = w { return "Walk there: " + place(p) }; if w == .country { return Country.named(country).word.aloud }; let k = Self.key(w); return aloud[k] ?? "Give " + (words[k] ?? "").lowercased() }
+    public func word(_ w: Word, in country: String) -> String { if case .tap(let s) = w { return spots[s.rawValue] ?? "?" }; if case .go(let p) = w { return place(p).prefix(1).uppercased() + place(p).dropFirst() }; return w == .country ? Country.named(country).word.says : words[Self.key(w)] ?? "?" }
+    public func aloud(_ w: Word, in country: String) -> String { if case .tap(let s) = w { return spots[s.rawValue] ?? "?" }; if case .go(let p) = w { return "Walk there: " + place(p) }; if w == .country { return Country.named(country).word.aloud }; let k = Self.key(w); return aloud[k] ?? "Give " + (words[k] ?? "").lowercased() }
 }

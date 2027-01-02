@@ -476,6 +476,17 @@ Tests that hold the old texts: `BeginningTests` (`found`, `next`), `GameTests` (
   "PlaceKind_MeadowEdge": "at the edge",
   "PlaceKind_Crag": "by the crag"
  },
+ "spots": {
+  "nose": "Tap its nose",
+  "cheek": "Tap its cheek",
+  "crown": "Tap the top of its head",
+  "ear": "Tap its ear",
+  "back": "Tap its back",
+  "belly": "Tap its belly",
+  "tail": "Tap its tail",
+  "foot": "Tap its foot",
+  "hard": "Tap its horn or shell"
+ },
  "stages": {
   "LifeStage_FreshEgg": "an egg",
   "LifeStage_RipeEgg": "an egg",

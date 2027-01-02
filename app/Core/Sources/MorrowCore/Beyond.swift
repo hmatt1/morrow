@@ -16,7 +16,7 @@ public enum Ring {
     /// The coast, the wet lowlands, up through the wood to the snow and the high meadow, and down by the canyon through the dry lands to the wind again.
     static let all: [Country] = [
         .init(id: "wind", on: "PlaceKind_Tarn", back: "PlaceKind_Den"), .init(id: "tide", on: "PlaceKind_SeaArch", back: "PlaceKind_TidalFlats"),
-        .init(id: "marsh", on: "PlaceKind_ReedNest", back: "PlaceKind_LanternFlowers"), .init(id: "rain", on: "PlaceKind_BigLeaf", back: "PlaceKind_DryMound"),
+        .init(id: "marsh", on: "PlaceKind_BlackWater", back: "PlaceKind_LanternFlowers"), .init(id: "rain", on: "PlaceKind_BigLeaf", back: "PlaceKind_DryMound"),
         .init(id: "wood", on: "PlaceKind_RootArch", back: "PlaceKind_Rill"), .init(id: "snow", on: "PlaceKind_Firs", back: "PlaceKind_IceHole"),
         .init(id: "high", on: "PlaceKind_MeadowEdge", back: "PlaceKind_CloudPool"), .init(id: "canyon", on: "PlaceKind_StoneSteps", back: "PlaceKind_Overhang"),
         .init(id: "bones", on: "PlaceKind_RibHall", back: "PlaceKind_SaltThorns"), .init(id: "heath", on: "PlaceKind_TiltedSlab", back: "PlaceKind_HeatherBank"),
@@ -54,25 +54,33 @@ extension World {
             for k in 0..<36 {
                 let a = Double(k) * .pi / 18, way = V3(sin(a), 0, cos(a)); var far = 0.0, y: Double?, r = 0.25
                 // Right at the place itself something may stand, or there is water. One goes round that.
-                while r <= 6 { if let h = stands(c.x + way.x * r, c.z + way.z * r, from: y) { y = h; far = r } else if r > 1.2 { break } else { y = nil }; r += 0.25 }
+                while r <= 6 { if let h = stands(c.x + way.x * r, c.z + way.z * r, from: y) ?? (r < 2 ? stands(c.x + way.x * r, c.z + way.z * r, from: nil).flatMap { h in y.map { $0 - h > 0 && $0 - h < 0.6 } == true ? h : nil } : nil) /* down from a slab that it lies on */ { y = h; far = r } else if r > 1.2 { break } else { y = nil }; r += 0.25 }
                 guard far > 0 else { continue }; let at = V3(c.x + way.x * far, 0, c.z + way.z * far), apart = all.filter { $0.name != name }.map { hypot($0.x - at.x, $0.z - at.z) }.min() ?? 6, other = found.first.map { hypot($0.at.x - at.x, $0.at.z - at.z) } ?? 8
-                let good = far + 0.35 * min(apart, 6) + 0.25 * min(other, 8); if good > most { most = good; best = Border(to: to, place: name, at: at, out: way) }
+                // Whoever stands at the place and looks that way is to see both stones, and nothing large right before them.
+                let open = far + 0.35 * min(apart, 6) + 0.25 * min(other, 8); guard open > most else { continue }
+                let eye = V3(c.x - way.x * Away.near, (y ?? 0) + 1.35, c.z - way.z * Away.near), ends = [-1.0, 1].map { s in V3(at.x + way.z * 0.62 * s, (y ?? 0) + 0.45, at.z - way.x * 0.62 * s) }, hidden = place.hides(eye, ends) + ends.reduce(0.0) { n, e in n + (asked(from: eye, to: e) ? 1 : 0) }
+                let good = open - 1.6 * hidden; if good > most { most = good; best = Border(to: to, place: name, at: at, out: way) }
             }
             found.append(best)
         }
         return found
+    }
+    /// Whether something of the land stands between the eye and there: a rib, a trunk, a fern.
+    private func asked(from eye: V3, to p: V3) -> Bool {
+        let d = p - eye, l = length(d), way = d / l, until = l - 0.3; if let q = theScenery?.wall(eye, way, place.land), length(q.at - eye) < until { return true }
+        if stands.hit(eye, way, until: until, place.setting?.meshes ?? place.meshes) != nil { return true }; return place.setting.map { stands.plant(eye, way, until: until, $0.growths, place.land) != nil } ?? false
     }
     /// The way towards a country, or for one that isn't beside this one, the one by which one comes in from there.
     func border(toward id: String) -> Border? { borders.first { $0.to == id } ?? borders.first { $0.to == Ring.before(place.country.id) } ?? borders.first }
 }
 
 extension Treads {
-    /// Two at the end of each way out, as high as a knee.
+    /// Two at the end of each way out, as high as a knee, and higher where plants are.
     mutating func stands(_ borders: [Border], _ id: String, lies: (Double, Double) -> Double?) {
-        let t = Self.tone[id] ?? (5, 0), tone = Float(Double(t.set * There.tones + t.pair) / Double(There.tones)); var l: [F4] = []
+        let t = Self.tone[id] ?? (5, 0), plants: [String: Double] = ["heath": 1.9, "wood": 1.9, "marsh": 1.5, "wind": 1.25], high = plants[id] ?? 1, tone = Float(Double(t.set * There.tones + t.pair) / Double(There.tones)); var l: [F4] = []
         for (i, b) in borders.enumerated() { for s in [-1.0, 1] {
             let x = b.at.x + b.out.z * 0.62 * s - b.out.x * 0.2, z = b.at.z - b.out.x * 0.62 * s - b.out.z * 0.2, y = lies(x, z) ?? lies(b.at.x, b.at.z) ?? 0, turn = Turn(axis: V3(0, 1, 0), angle: atan2(b.out.x, b.out.z) + s * 0.25 + Double(i))
-            l += [row(V3(x, y, z), s < 0 ? 0.62 : 0.5), F4(turn.v), .zero, F4(tone, 0, 0, 0)]
+            l += [row(V3(x, y, z), (s < 0 ? 0.62 : 0.5) * high), F4(turn.v), .zero, F4(tone, 0, 0, 0)]
         } }
         posts = l
     }

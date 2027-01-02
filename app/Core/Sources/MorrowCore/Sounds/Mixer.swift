@@ -36,7 +36,7 @@ public struct Mixer: Sendable {
 
     /// The next n samples for each ear.
     public mutating func render(_ l: UnsafeMutablePointer<Float>, _ r: UnsafeMutablePointer<Float>, _ n: Int) {
-        if seen < 0 { seen = cued.count }; if cued.count - seen > Cued.most { seen = cued.count - Cued.most }; while seen < cued.count { begin(cued[seen]); seen += 1 }
+        if seen < 0 { seen = cued.count } else if cued.count < seen { seen = 0 } /* somebody began to count anew */; if cued.count - seen > Cued.most { seen = cued.count - Cued.most }; while seen < cued.count { begin(cued[seen]); seen += 1 }
         if playing == 0 { still += n; if still > ahead * 2 + Int(rate) { for i in 0..<n { l[i] = 0; r[i] = 0 }; rolls = 0; hush = 1; return } } else { still = 0 }
         for i in 0..<n { l[i] = 0; r[i] = 0 }; guard let bank else { return }
         // Whoever speaks first, so that the rest knows of it.

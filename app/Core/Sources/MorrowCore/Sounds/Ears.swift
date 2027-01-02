@@ -41,6 +41,8 @@ struct Ears: Sendable {
     mutating func hold(_ s: Tone) { if soon.contains(where: { $0.what == s }) { soon.removeAll { $0.what == s }; last[s.rawValue] = -99 } }
     /// Whatever has that seat goes.
     mutating func leave(_ s: Tone.Seat) { var p = Ping(take: -1); p.seat = s; cued.add(p) }
+    /// Another country: the loudspeaker counts on from what it has heard, and what still sounds of the old one goes. Something of the new one is soon heard.
+    mutating func goesOn(after h: Hearing, in id: String) { cued = h; cued.rolls = 0; for s in [Tone.Seat.country, .burst, .shell, .contact, .foot, .voice] { leave(s) }; place = id; latest = -1; due = t + chance.next(1.8, 3.5) }
     /// What a hand is to feel now comes back.
     mutating func step(_ dt: Double) -> [Impact] { t += dt; if soon.isEmpty { return [] }; var l: [Impact] = []; for o in soon where o.at <= t { cued.add(o.ping); if o.felt, let i = o.what.way.feel { l.append(i) } }; soon.removeAll { $0.at <= t }; return l }
     /// Somebody says it in their own voice. Who was recorded twice says it in two ways.
