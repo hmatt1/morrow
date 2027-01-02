@@ -14,7 +14,7 @@ from statistics import mean
 
 import pytest
 from breeding import Body, Breeder, Pet, Row, circle, grafts_from, row, unlike
-from conftest import ROOT, real
+from conftest import Copy, real
 from morrow_ontology.inheritance import is_core, shorter_way
 from morrow_ontology.kinship import differences
 from morrow_ontology.model import Ontology, load
@@ -76,9 +76,9 @@ def test_at_a_hundred_generations_they_still_change_and_some_are_simpler_than_th
     assert 0.05 < mean(count > max(parents) for count, parents in counts) < 0.6
 
 
-def test_what_keeps_families_from_filling_up_is_that_parts_get_lost() -> None:
-    o = load(ROOT)
-    o.entry("Mutation_SproutLoss").values["mutationChance"] = 0.0
+def test_what_keeps_families_from_filling_up_is_that_parts_get_lost(life: Copy) -> None:
+    life.set("Mutation_SproutLoss", mutationChance=0.0)
+    o = load(life.root)
     breeder = Breeder(o, 7)
     *_, last = circle(breeder, 24, 60)
     assert row(breeder, 60, last).full > 0.5
@@ -184,14 +184,14 @@ def test_where_a_measure_starts_goes_along_and_never_changes(generations: list) 
 # ---- Who is too close ----
 
 
-def test_eight_friends_go_on_for_twenty_generations_with_the_largest_number_that_lets_them() -> None:
+def test_eight_friends_go_on_for_twenty_generations_with_the_largest_number_that_lets_them(life: Copy) -> None:
     """The next one would leave them with nobody to pair with, and then the circle ends and nothing hangs."""
-    o = load(ROOT)
-    pairing = o.entry("Pairing_Friends").values
-    assert pairing["notWithin"] == o.entry("Action_PromiseEachOther")["notWithin"] >= 1, "partners go by the same"
-    assert all(len(list(circle(Breeder(o, seed), 8, 20))) == 21 for seed in range(8))
-    pairing["notWithin"] += 1
-    assert all(len(list(circle(Breeder(o, seed), 8, 20))) < 8 for seed in range(8))
+    most = real().entry("Pairing_Friends")["notWithin"]
+    assert most == real().entry("Action_PromiseEachOther")["notWithin"] >= 1, "partners go by the same"
+    assert all(len(list(circle(Breeder(real(), seed), 8, 20))) == 21 for seed in range(8))
+    life.set("Pairing_Friends", notWithin=most + 1)
+    closer = load(life.root)
+    assert all(len(list(circle(Breeder(closer, seed), 8, 20))) < 8 for seed in range(8))
 
 
 def test_the_build_finds_nothing_wrong_with_any_child() -> None:
@@ -278,15 +278,14 @@ def test_two_phones_draw_the_same_graft_however_they_store_a_set() -> None:
     assert grafts_from(strange) == [one for one in order if one[0] != "Block_Face"]
 
 
-def test_parts_turn_up_elsewhere_by_grafts_alone() -> None:
+def test_parts_turn_up_elsewhere_by_grafts_alone(life: Copy) -> None:
     def seen(o: Ontology) -> float:
         breeder = Breeder(o, 3)
         *_, last = circle(breeder, 24, 15)
         return row(breeder, 15, last).new
 
-    without = load(ROOT)
-    without.entry("Mutation_SproutGraft").values["mutationChance"] = 0.0
-    assert seen(real()) > 0.1 and seen(without) == 0
+    life.set("Mutation_SproutGraft", mutationChance=0.0)
+    assert seen(real()) > 0.1 and seen(load(life.root)) == 0
 
 
 def test_many_parts_are_no_reason_to_have_less_of_each() -> None:

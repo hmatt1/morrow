@@ -14,7 +14,7 @@ from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import dataclass
 from typing import Any, Protocol
 
-from .model import LIFE, Entry, Ontology, Outdated
+from .model import LIFE, Entry, Ontology, Outdated, once
 from .structure import at
 
 # Sums of shares are never quite exact.
@@ -309,6 +309,7 @@ def founding(o: Ontology) -> Iterator[tuple[Entry, dict[str, Entry]]]:
             yield from ((sprout, others) for sprout in others.values())
 
 
+@once
 def inherited(o: Ontology) -> dict[str, tuple[float, float]]:
     """The lowest and highest level a sprout can ever give each channel and direction that any founder's names.
 
@@ -326,6 +327,7 @@ def inherited(o: Ontology) -> dict[str, tuple[float, float]]:
     return found
 
 
+@once
 def own_starts(o: Ontology) -> dict[str, set[float]]:
     """Where a channel begins in parts whose sprout says so itself, over all founders. Whoever inherits such a sprout has it from there."""
     found: dict[str, set[float]] = {}
@@ -395,6 +397,7 @@ def room_of(block: Entry, joining: frozenset[str]) -> Room | None:
     )
 
 
+@once
 def rooms(o: Ontology) -> dict[str, Room]:
     found: dict[str, Room] = {}
     joining = frozenset(channel.name for channel in o.all("GrowthChannelDefinition") if channel["primitive"] == "Joining")
@@ -544,6 +547,7 @@ def crowded_out(o: Ontology, amounts: Mapping[str, float]) -> str | None:
     return f"no body has room for that much {' and '.join(sorted(amounts))}, by what {full.name} shares out" if full else None
 
 
+@once
 def most(o: Ontology, reading: Entry, generation: float = math.inf, fullest: float = 1.0) -> float:
     """The most a reading can come to so many generations after the founders, by the limits alone: of how many parts there can be, none of
     which gives more than `fullest`, and of what those share."""

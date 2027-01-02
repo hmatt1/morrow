@@ -18,7 +18,7 @@ from rdflib import OWL, RDF, RDFS, SH, XSD, Graph, Literal, URIRef
 from rdflib.collection import Collection
 from rdflib.term import Node
 
-from .model import BOUNDS, ENFORCERS, LIFE, ROOTS, Class, Component, Entry, Field, Ontology, enforces, label_of, name_of, with_rule
+from .model import BOUNDS, ENFORCERS, LIFE, ROOTS, Class, Component, Entry, Field, Ontology, enforces, label_of, name_of, once, with_rule
 
 SCALAR_RANGES = {XSD.string, XSD.integer, XSD.double, XSD.boolean}
 SECONDS_IN_A_DAY = 24 * 60 * 60
@@ -541,6 +541,13 @@ def check_names(o: Ontology) -> list[str]:
     return problems
 
 
+@functools.lru_cache(maxsize=8)
+def names_in(graph: Graph) -> frozenset[str]:
+    """Everything of the game's own that the schema or the shapes name. Nothing changes either once it is read."""
+    nodes = (node for triple in graph for node in triple if isinstance(node, URIRef))
+    return frozenset(name_of(node) for node in nodes if str(node).startswith(str(LIFE)))
+
+
 @enforces("Ontology 9")
 def check_samples_stay_apart(o: Ontology) -> list[str]:
     """Nothing outside ontology/samples names anything in it, so every sample can be thrown away."""
@@ -551,8 +558,7 @@ def check_samples_stay_apart(o: Ontology) -> list[str]:
             named = {name for f in part.cls.fields.values() if f.kind == "reference" for name in parts_in(part, f.name)}
             problems += [f"{at(o, part.label)} names {name}, which is only a sample" for name in sorted(named & samples)]
     for graph, folder in ((o.schema, "schema"), (o.shapes, "shapes")):
-        named = {name_of(node) for triple in graph for node in triple if isinstance(node, URIRef) and str(node).startswith(str(LIFE))}
-        problems += [f"{name} is only a sample, but {folder} names it" for name in sorted(named & samples)]
+        problems += [f"{name} is only a sample, but {folder} names it" for name in sorted(names_in(graph) & samples)]
     return problems
 
 
@@ -570,10 +576,14 @@ def check_retired(o: Ontology) -> list[str]:
 
 # ---- Shapes ----
 
-# The last schema its shapes had nothing against, so that it isn't checked again for every change of data.
-SOUND: set[tuple[Graph, Graph, frozenset[str]]] = set()
-# Every definition and part the shapes had nothing against, by what it says and what those it names say. A shape looks no further than that.
+# What the shapes had nothing against: the last schema, so that it isn't checked again for every change of data, and every definition and
+# part, by what it says and what those it names say. A shape looks no further than that. What they refuse nothing of is so whatever rules
+# are lifted. Otherwise the rules that held belong to it.
+type Holding = frozenset[str] | None
+SOUND: set[tuple[Graph, Graph, Holding]] = set()
 SOUND_ENTRIES: set[tuple[Hashable, ...]] = set()
+# How many nodes pyshacl is shown at once. It looks for each of them in a list of all.
+AT_ONCE = 60
 
 
 @functools.lru_cache(maxsize=8)
@@ -592,11 +602,21 @@ def shape_problems(o: Ontology, data: Graph, beside: Graph | None = None, focus:
     Without RDFS inference, on purpose: a range would type whatever a property points at, and then every sh:class would be true of
     anything.
     """
+    return told(o, refusals(o, data, beside, focus))
+
+
+def refusals(o: Ontology, data: Graph, beside: Graph | None = None, focus: list[URIRef] | None = None) -> Graph:
+    """Everything the shapes refuse, whatever rules are lifted."""
     if beside is not None:
         focus = sorted({node for node in data.subjects() if isinstance(node, URIRef)})
     whole = data if beside is None else data + beside
     classes = o.schema if data is o.schema else class_tree(o.schema)
     _, results, _ = shacl_validate(whole, shacl_graph=o.shapes, ont_graph=classes, inference="none", advanced=True, focus_nodes=focus)
+    return results
+
+
+def told(o: Ontology, results: Graph) -> list[str]:
+    """What was refused, but for what only a rule that is lifted refuses."""
     problems = set()
     for result in results.subjects(RDF.type, SH.ValidationResult):
         rule = o.shapes.value(results.value(result, SH.sourceShape), LIFE.enforces)
@@ -613,13 +633,17 @@ def shape_problems(o: Ontology, data: Graph, beside: Graph | None = None, focus:
 
 def check_schema_shapes(o: Ontology) -> list[str]:
     """The schema is checked by itself: beside the data, pyshacl takes only the classes from it and none of its annotations."""
-    known = o.schema, o.shapes, o.holding()
-    if known not in SOUND:
-        if problems := shape_problems(o, o.schema):
+    if SOUND.isdisjoint({(o.schema, o.shapes, None), (o.schema, o.shapes, o.holding())}):
+        results = refusals(o, o.schema)
+        if problems := told(o, results):
             return problems
         SOUND.clear()
-        SOUND.add(known)
+        SOUND.add((o.schema, o.shapes, o.holding() if refuses(results) else None))
     return []
+
+
+def refuses(results: Graph) -> bool:
+    return (None, RDF.type, SH.ValidationResult) in results
 
 
 # What leads from a shape to those within it.
@@ -645,9 +669,8 @@ def steps_of_shapes(shapes: Graph) -> dict[Node, int]:
 def check_shapes(o: Ontology) -> list[str]:
     """Every definition and every part that hasn't passed before, or that names a definition that has changed. Most parts name
     little, so a change to a species doesn't have all its lines looked at again down to the last level."""
-    says = {name: plain(entry) for name, entry in o.entries.items()}
-    under = o.schema, o.shapes, o.holding()
-    keys: dict[URIRef, tuple[Hashable, ...]] = {}
+    under = o.schema, o.shapes
+    keys: dict[Node, tuple[Hashable, ...]] = {}
 
     def look(entry: Entry, name: str | None) -> set[str]:
         """Gives an entry or a part its key, and everything in it its own. Says whom all of that names."""
@@ -656,33 +679,64 @@ def check_shapes(o: Ontology) -> list[str]:
             for inner in value if isinstance(value, tuple) else (value,):
                 if isinstance(inner, Entry):
                     named |= look(inner, None)
-        what = says[name] if name else plain(entry)
-        keys[entry.uri] = (*under, name, what, *((one, says.get(one)) for one in sorted(named)))
+        keys[entry.uri] = (*under, name, entry.print, *((one, o.entries[one].print if one in o.entries else None) for one in sorted(named)))
         return named
 
     for name, entry in o.entries.items():
         look(entry, name)
-    new = {node for node, key in keys.items() if key not in SOUND_ENTRIES}
-    nodes = {node for node in o.data.subjects() if node in new or (isinstance(node, URIRef) and node not in keys)}
-    # A shape within a shape looks at what a node has or names, and pyshacl lets whatever it isn't told to look at pass there without a
-    # word. So all that the shapes of a node get to is looked at with it, also what has passed by itself or somewhere else.
+    holding = o.holding()
+    new = {node for node, key in keys.items() if key not in SOUND_ENTRIES and (*key, holding) not in SOUND_ENTRIES}
+    new |= {node for node in o.said if node not in keys}
+    if not new:
+        return []
     steps = steps_of_shapes(o.shapes)
-    for node in tuple(nodes):
-        near = {node}
-        for _ in range(max((steps.get(above, 0) for cls in o.data.objects(node, RDF.type) for above in o.ancestors(cls)), default=0)):
-            near = {inner for one in near for inner in o.data.objects(one) if isinstance(inner, URIRef)}
-            nodes |= near
-    problems = shape_problems(o, o.data, focus=sorted(nodes)) if new else []
-    if not problems:
-        SOUND_ENTRIES.update(keys.values())
-    return problems
+
+    @functools.cache
+    def reached_from(node: Node) -> set[Node]:
+        """A node and all that its shapes get to. A shape within a shape looks at what a node has or names, and pyshacl lets whatever it
+        isn't told to look at pass there without a word. So that is looked at with it, also what has passed by itself or somewhere else."""
+        near = found = {node}
+        classes = (cls for _, about, cls in o.said.get(node, ()) if about == RDF.type)
+        for _ in range(max((steps.get(above, 0) for cls in classes for above in o.ancestors(cls)), default=0)):
+            near = {inner for one in near for _, _, inner in o.said.get(one, ()) if isinstance(inner, URIRef)}
+            found = found | near
+        return found
+
+    # If nothing is wrong with one of each, nothing is. If anything is, everything is looked at together, to tell of all there is.
+    one_of_each = list({keys.get(node, (node,)): node for node in sorted(new, reverse=True)}.values())
+    groups = [one_of_each[i : i + AT_ONCE] for i in range(0, len(one_of_each), AT_ONCE)]
+
+    def refused(some: Iterable[Node]) -> Graph:
+        nodes = set().union(*map(reached_from, some))
+        return refusals(o, only(o, set().union(*map(reached_from, nodes))), focus=sorted(nodes))
+
+    if any(refuses(refused(group)) for group in groups):
+        if problems := told(o, refused(new)):
+            return problems
+        SOUND_ENTRIES.update((*keys[node], holding) for node in new if node in keys)
+    else:
+        SOUND_ENTRIES.update(keys[node] for node in new if node in keys)
+    return []
 
 
 def plain(value: object) -> Hashable:
-    """What an entry says, as something that can be looked up."""
+    """What an entry says, as something that can be written down and compared."""
     if isinstance(value, Entry):
         return value.cls.name, tuple(sorted((name, plain(inner)) for name, inner in value.values.items()))
     return tuple(map(plain, value)) if isinstance(value, tuple) else (type(value).__name__, value)
+
+
+def only(o: Ontology, nodes: set[Node]) -> Graph:
+    """What the data says about these nodes, and of what class each is that they name: all that a shape of theirs can ask."""
+    shown = Graph(bind_namespaces="none")
+    for node in nodes:
+        for triple in o.said.get(node, ()):
+            shown.add(triple)
+            if triple[2] not in nodes:
+                for about in o.said.get(triple[2], ()):
+                    if about[1] == RDF.type:
+                        shown.add(about)
+    return shown
 
 
 # ---- Contracts ----
@@ -1178,6 +1232,7 @@ def reached(o: Ontology, parts: tuple[Entry, ...], seen: frozenset[str] = frozen
                 yield from reached(o, o.entry(name)["onlyWhen"], seen | {name})
 
 
+@once
 def owner_of(o: Ontology, quantity: str) -> str | None:
     """What has a quantity: a Creature, Thing or Place. None when all of them can, as with a signal or how many are around."""
     entry = o.entry(quantity)
@@ -1188,7 +1243,8 @@ def owner_of(o: Ontology, quantity: str) -> str | None:
     return {"StateDefinition": entry.get("describes"), "SignalDefinition": None}.get(entry.cls.name, "Creature")
 
 
-def behind(o: Ontology, name: str) -> set[str]:
+@once
+def behind(o: Ontology, name: str) -> frozenset[str]:
     """A quantity, and everything it is worked out from if it is a reading: other quantities, and the channels of a body."""
     found, frontier = set(), [name]
     while frontier:
@@ -1200,7 +1256,7 @@ def behind(o: Ontology, name: str) -> set[str]:
             parts = list(o.entry(name).walk())
             frontier += [part[key] for part in parts for key in ("quantity", "portion", "over", "channel") if part.get(key)]
             frontier += [channel for part in parts for channel in part.get("multiplies") or ()]
-    return found
+    return frozenset(found)
 
 
 def scopes(o: Ontology, d: Entry) -> dict[str, Scope]:
