@@ -14,7 +14,7 @@ from statistics import mean
 
 import pytest
 from breeding import Body, Breeder, Pet, Row, circle, grafts_from, row, unlike
-from conftest import ROOT, Copy, real
+from conftest import Copy, real
 from morrow_ontology.inheritance import is_core, shorter_way
 from morrow_ontology.kinship import differences
 from morrow_ontology.model import Ontology, load
@@ -184,14 +184,14 @@ def test_where_a_measure_starts_goes_along_and_never_changes(generations: list) 
 # ---- Who is too close ----
 
 
-def test_eight_friends_go_on_for_twenty_generations_with_the_largest_number_that_lets_them() -> None:
+def test_eight_friends_go_on_for_twenty_generations_with_the_largest_number_that_lets_them(life: Copy) -> None:
     """The next one would leave them with nobody to pair with, and then the circle ends and nothing hangs."""
-    o = load(ROOT)
-    pairing = o.entry("Pairing_Friends").values
-    assert pairing["notWithin"] == o.entry("Action_PromiseEachOther")["notWithin"] >= 1, "partners go by the same"
-    assert all(len(list(circle(Breeder(o, seed), 8, 20))) == 21 for seed in range(8))
-    pairing["notWithin"] += 1
-    assert all(len(list(circle(Breeder(o, seed), 8, 20))) < 8 for seed in range(8))
+    most = real().entry("Pairing_Friends")["notWithin"]
+    assert most == real().entry("Action_PromiseEachOther")["notWithin"] >= 1, "partners go by the same"
+    assert all(len(list(circle(Breeder(real(), seed), 8, 20))) == 21 for seed in range(8))
+    life.set("Pairing_Friends", notWithin=most + 1)
+    closer = load(life.root)
+    assert all(len(list(circle(Breeder(closer, seed), 8, 20))) < 8 for seed in range(8))
 
 
 def test_the_build_finds_nothing_wrong_with_any_child() -> None:

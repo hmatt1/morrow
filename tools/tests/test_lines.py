@@ -4,18 +4,21 @@ from __future__ import annotations
 
 import functools
 import itertools
+import json
 import math
+import re
 from collections import Counter
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from statistics import mean
 
 import pytest
 from breeding import Body, Breeder, Pet, line_drawn, unlike
-from conftest import Case, Copy, forgets, real
+from conftest import ROOT, Case, Copy, forgets, real
 from lives import Act, Home
 from living import HOUR
 from morrow_ontology.inheritance import shorter_way, sorts_of_founder
 from morrow_ontology.kinship import differences
+from morrow_ontology.model import Entry, Field
 from test_breeding import TERMS
 from test_countries import COUNTRIES
 
@@ -153,10 +156,41 @@ def test_a_child_of_two_lines_is_plainly_of_both() -> None:
 
 
 def test_a_line_is_written_in_no_genome() -> None:
-    """So nothing ever asks of which line somebody is, and whoever descends from two is of neither."""
+    """A founder's is kept beside its parentage, for whoever tells of it. That is the only place, so nothing inherits one, no message takes
+    one to a friend, and no condition can ask for one."""
     o = real()
     named = {(c.name, f.name) for c in o.classes.values() for f in c.fields.values() if f.range == "LineDefinition"}
-    assert named == set()
+    assert named == {("Lineage", "ofLine")}
+    references = (name for d in o.entries.values() for part in d.walk() for f in part.cls.fields.values() for name in names(part, f))
+    assert not set(references) & set(LINES)
+
+
+def names(part: Entry, f: Field) -> tuple[str, ...]:
+    value = part[f.name] if f.kind == "reference" else None
+    return value if isinstance(value, tuple) else (value,) if value else ()
+
+
+def test_whoever_has_parents_is_of_no_line() -> None:
+    """In every life that was recorded. Of a founder it can be missing, if it is somebody else's or from before this was kept."""
+
+    def lineages(told: object) -> Iterator[dict]:
+        if isinstance(told, dict) and told.get("descent"):
+            yield told
+        for inner in told.values() if isinstance(told, dict) else told if isinstance(told, list) else ():
+            yield from lineages(inner)
+
+    recorded = [json.loads(path.read_text(encoding="utf-8")) for path in sorted((ROOT / "simulation/golden").glob("*.json"))]
+    found = [one for life in recorded for one in lineages(life)]
+    children = [one for one in found if "firstParent" in one["descent"]]
+    assert children and not any(one.get("ofLine") for one in children)
+    assert any(one.get("ofLine") in LINES for one in found)
+
+
+def test_no_system_goes_by_a_line() -> None:
+    """Starting writes it, as does who sets up a world to try something out. Nothing in the simulation reads it."""
+    places = {path.name: re.findall(r'.{0,2}"ofLine".?', path.read_text(encoding="utf-8")) for path in (ROOT / "simulation").glob("*.py")}
+    assert {name for name, found in places.items() if found} == {"growing.py", "players.py"}
+    assert all(one.endswith(":") for found in places.values() for one in found), places
 
 
 def test_which_line_it_is_is_the_one_at_the_draw() -> None:
