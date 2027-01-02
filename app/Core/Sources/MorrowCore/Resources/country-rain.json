@@ -6,52 +6,6 @@
   "aloud": "Ask for some rain",
   "act": "Action_CallTheRain"
  },
- "lines": {
-  "": [
-   "counts the steps. They go on",
-   "looks down at the sky, one step below"
-  ],
-  "Action_Sleep": [
-   "sleeps. Something drips"
-  ],
-  "Action_Hide": [
-   "has gone in. There is no door"
-  ],
-  "WarningSign_Cowering": [
-   "has gone in. There is no door"
-  ],
-  "Action_Wander": [
-   "breaks the sky, and lets it mend",
-   "wades through an afternoon"
-  ],
-  "Action_Paddle": [
-   "drinks what the step above let go"
-  ],
-  "Action_Investigate": [
-   "has smelled rain. It is late"
-  ],
-  "Action_Eat": [
-   "eats a salad with a view"
-  ],
-  "Action_RunToMeet": [
-   "comes, and the sky makes way"
-  ],
-  "Action_ComeWhenCalled": [
-   "comes, and the sky makes way"
-  ],
-  "Action_Hop": [
-   "has found out about puddles"
-  ],
-  "Action_BatheInRain": [
-   "has waited for this all day",
-   "is exactly as wet as it likes"
-  ],
-  "Happening_AfternoonRain": [
-   "watches it rain",
-   "is between two drops",
-   "is waiting. So is the rain"
-  ]
- },
  "hours": [
   {
    "colors": {

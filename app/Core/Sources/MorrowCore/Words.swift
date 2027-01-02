@@ -1,9 +1,9 @@
-// What is said, and how it is put together from what there is to see. The words themselves are in Resources/words.json, in the voice of the look:
-// plain, on its side, ten words at most, never a number and never what to do.
+// What is said, and how it is put together from what there is to see. The words themselves are in Resources/words.json: plain and short. What one sees isn't
+// written anywhere (WORDS.md); VoiceOver says it.
 import Foundation
 
 public struct Words: Codable, Sendable {
-    let doing: [String: [String]], here: [String: [String: [String]]], feels: [String: String], declined: [String: String], heard: [String: String], become: [String: [String]], days: [String: String], places: [String: String], stages: [String: String]
+    let doing: [String: [String]], feels: [String: String], declined: [String: String], why: [String: String], heard: [String: String], become: [String: [String]], days: [String: String], places: [String: String], stages: [String: String]
     let words: [String: String], aloud: [String: String]
     public static let all: Words = Country.read("words")
 
@@ -11,18 +11,14 @@ public struct Words: Codable, Sendable {
     static let first = ["WarningSign_Listless", "WarningSign_Limping", "WarningSign_Shivering", "WarningSign_Queasy", "WarningSign_Cowering", "WarningSign_Sneezing", "WarningSign_Fading"]
     static let then = ["State_Injury", "State_Nausea", "State_Hunger", "State_Stress", "State_Sulking", "State_Longing", "State_Wetness", "State_Tiredness"]
 
-    /// The line in the sky, after the name and before the full stop. said: what was just asked, if nothing has come of it yet. news: what happens there just now.
-    func line(_ b: Being, country: String, outcome: Outcome?, said: Act?, news: String? = nil) -> String {
-        if let o = outcome, o.end == .declined { return declined[o.action] ?? declined[""]! }
-        let own = Countries.said[country]?.lines ?? [:]
-        if let s = Self.first.first(where: b.signs.contains), let w = own[s]?.first ?? feels[s] { return w }
-        if let n = news, b.activity?.action != "Action_Sleep", let l = own[n], !l.isEmpty { return l[abs(b.activity?.id ?? 0) % l.count] }
+    /// What somebody does or feels, after the name and before the full stop. Nobody reads that: one sees it, and VoiceOver says it. said: what was just asked, if
+    /// nothing has come of it yet. why: what stood against it, if nothing came of something, by life's names.
+    func does(_ b: Being, outcome: Outcome? = nil, why: [String] = [], said: Act? = nil) -> String {
+        if let o = outcome, o.end == .declined { return why.first.flatMap { self.why[$0] } ?? declined[o.action] ?? declined[""]! }
+        if let w = Self.first.first(where: b.signs.contains).flatMap({ feels[$0] }) { return w }
         if b.activity == nil, let s = said, let w = heard[s.rawValue] { return w }
         if b.activity == nil || b.activity?.action == "Action_Wander", let s = Self.then.first(where: { (b.states[$0] ?? 0) > 0.6 }), let w = feels[s] { return w }
-        let a = b.activity?.action ?? "", all = (own[a] ?? here[country]?[a] ?? []) + (doing[a] ?? [])
-        // The same words as long as it does the same.
-        let n = b.activity?.id ?? Int(truncatingIfNeeded: (b.hatched ?? 0) / 97)
-        return all.isEmpty ? doing[""]![0] : all[abs(n) % all.count]
+        return (doing[b.activity?.action ?? ""] ?? doing[""]!)[0]
     }
     /// How old, in words.
     public func age(_ b: Being, now: Second) -> String {

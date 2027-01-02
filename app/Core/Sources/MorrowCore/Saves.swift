@@ -10,8 +10,6 @@ import Foundation
 public struct Choices: Codable, Sendable, Equatable {
     /// Every word there is, all the time, for whoever would rather not use gestures.
     public var allWords = false
-    /// Words stay when nobody touches anything.
-    public var wordsStay = false
     /// The camera doesn't drift.
     public var calm = false
     public var sound = true, touch = true
@@ -21,7 +19,7 @@ public struct Choices: Codable, Sendable, Equatable {
     /// What an older save doesn't know is as it is for somebody new.
     public init(from d: any Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self); func is_(_ k: CodingKeys, _ or: Bool) throws -> Bool { try c.decodeIfPresent(Bool.self, forKey: k) ?? or }
-        allWords = try is_(.allWords, false); wordsStay = try is_(.wordsStay, false); calm = try is_(.calm, false); sound = try is_(.sound, true); touch = try is_(.touch, true); mayCall = try is_(.mayCall, true); clear = try is_(.clear, false)
+        allWords = try is_(.allWords, false); calm = try is_(.calm, false); sound = try is_(.sound, true); touch = try is_(.touch, true); mayCall = try is_(.mayCall, true); clear = try is_(.clear, false)
     }
 }
 

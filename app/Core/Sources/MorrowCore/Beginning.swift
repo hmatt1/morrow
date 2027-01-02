@@ -1,5 +1,5 @@
 // The first minute, in whichever country it is. Life draws where the egg lies (`eggLiesIn` in the ontology); this says where exactly that is, how one looks at
-// it, what is said, where one half of its shell goes, and what stays there when somebody has died. Resources/beginnings.json has all of it, by country.
+// it, what VoiceOver says, where one half of its shell goes, and what stays there when somebody has died. Resources/beginnings.json has all of it, by country.
 //
 // What happens there is the same rule everywhere. While somebody holds the egg, the country holds its breath: the wind lies down, and something of it comes
 // nearer (`Around.cradle`). And when the shell breaks, the country says its own word by itself (`World.born`), before anybody knows that it has one.
@@ -12,7 +12,7 @@ public struct Beginning: Codable, Sendable {
     public let side, near, pitch, rise: Double
     /// Where one half of the shell goes when it has fallen: x, z. The other one stays.
     public let goes: [Double]?
-    /// What is said of an egg nobody has touched yet, and of one that lies there after a goodbye. What has come up where somebody lay. Where the first one was.
+    /// What VoiceOver says of an egg nobody has touched yet, and of one that lies there after a goodbye: the first sentence. What has come up where somebody lay.
     public let found, next, stays: [String], before: String
 
     public static let all: [String: Beginning] = Country.read("beginnings")

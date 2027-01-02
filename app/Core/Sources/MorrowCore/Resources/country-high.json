@@ -6,50 +6,6 @@
   "aloud": "Let the cloud come up",
   "act": "Action_CallTheCloud"
  },
- "lines": {
-  "": [
-   "is higher than the weather",
-   "is on top of everything, and knows"
-  ],
-  "PlaceKind_MeadowEdge": [
-   "looks over the edge. Clouds",
-   "thinks somebody lives over there"
-  ],
-  "Action_GreetTheGiant": [
-   "has met somebody as large as a hill",
-   "is being very polite to itself"
-  ],
-  "Action_Wander": [
-   "walks as far as there is"
-  ],
-  "Action_Investigate": [
-   "has counted this flower before"
-  ],
-  "Action_Paddle": [
-   "drinks what the cloud left"
-  ],
-  "Action_Sleep": [
-   "sleeps above the weather"
-  ],
-  "Action_RunToMeet": [
-   "came the whole way. It wasn’t far"
-  ],
-  "Action_ComeWhenCalled": [
-   "came the whole way. It wasn’t far"
-  ],
-  "Action_Hop": [
-   "is as high as anybody can jump"
-  ],
-  "Action_Eat": [
-   "eats the yellow ones first"
-  ],
-  "Action_Hide": [
-   "is in the cloud. Nobody can see it there"
-  ],
-  "WarningSign_Cowering": [
-   "is in the cloud. Nobody can see it there"
-  ]
- },
  "hours": [
   {
    "colors": {

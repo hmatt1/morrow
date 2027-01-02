@@ -73,6 +73,8 @@ public struct Pages: Sendable {
     public static let words = Pages(all: Country.read("pages"))
     public subscript(_ key: String) -> [String] { all[key] ?? [] }
     public func one(_ key: String, _ name: String = "") -> String { (all[key]?.first ?? "").replacingOccurrences(of: "{name}", with: name) }
+    /// What is spoken of it. Where nothing else stands that is what is written.
+    public func aloud(_ key: String, _ name: String = "") -> String { (all[key]?.last ?? "").replacingOccurrences(of: "{name}", with: name) }
     public func has(_ key: String) -> Bool { all[key]?.isEmpty == false }
 
     /// How old, and whether it still grows.
@@ -114,7 +116,7 @@ public struct Pages: Sendable {
     public func goodbye(_ b: Being) -> (says: String, small: String, after: [String]) {
         guard let d = b.death else { return ("", "", []) }
         let n = b.name ?? one("nobody"), days = b.hatched.map { max(0, Int((d.at - $0) / 86400)) } ?? 0, had = days < 1 ? one("gone.hours") : one(days == 1 ? "gone.day" : "gone.days").replacingOccurrences(of: "{days}", with: Words.number(days))
-        guard let ill = d.illness else { return (one("gone.old", n), had + (d.accompanied == true ? ", " + one("gone.there") : "") + ".", self["gone.old.after"]) }
+        guard let ill = d.illness else { return (one("gone.old", n), had + (d.accompanied == true ? ", " + one("gone.there") : "") + ".", []) }
         return (one("gone.early", n), (has("gone." + ill) ? one("gone." + ill) + " " : "") + had + ".", [one("gone.early.after", n)] + self["know." + ill])
     }
 }

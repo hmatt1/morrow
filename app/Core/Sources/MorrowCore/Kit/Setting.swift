@@ -14,8 +14,8 @@ enum Countries {
     /// Those with a file of their own. Only Wind country is older (Place.swift).
     static let all: [(id: String, make: @Sendable (Country) -> Place)] = [("marsh", { .marsh($0) }), ("wood", { .wood($0) }), ("tide", { .tide($0) }), ("heath", { .heath($0) }), ("canyon", { .canyon($0) }), ("snow", { .snow($0) }), ("rain", { .rain($0) }), ("high", { .high($0) }), ("bones", { .bones($0) })]
 
-    /// What is said there: its word, and its own lines by the ontology's names for what somebody does or feels.
-    struct Said: Codable, Sendable { struct Word: Codable, Sendable { let says, aloud: String }; let word: Word, lines: [String: [String]] }
+    /// Its word.
+    struct Said: Codable, Sendable { struct Word: Codable, Sendable { let says, aloud: String }; let word: Word }
     static let said: [String: Said] = Dictionary(uniqueKeysWithValues: all.map { ($0.id, Country.read("country-" + $0.id)) })
     static let more: [Country] = all.map { Country.read("country-" + $0.id) }
     /// Those that are there: one can go there, and look into them.

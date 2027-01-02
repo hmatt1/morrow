@@ -82,6 +82,8 @@ struct Showing {
     var see: V3?, wind = SIMD2<Double>.zero
     /// A hand is on them. They have just been spoken to. Nobody has seen them come out of their egg yet; if they are coming out, for so many seconds.
     var touched = false, listening = false, shut = false, breaking: Double?
+    /// It has just got its name, for so many seconds now.
+    var glad: Double?
     /// How high the water stands where half its shell goes, if that goes anywhere (Beginning.swift).
     var water: Double?
     /// Whom they do it with, and with which thing (`Stuff.id`).
@@ -176,6 +178,7 @@ public struct Figure: Sendable {
             // What it does is only to be seen where it does it. Until then it walks, and whoever does nothing stands there and looks, if there is something to look at.
             let doing = b.activity.flatMap { a in s.since.map { MorrowBeasts.Activity(a.action, from: s.now - $0, to: max(Double(a.ends), s.now), itself: a.doer == b.id) } }, acts = s.acts && doing != nil && Self.acts(b.activity!.action)
             n = acts ? Now(f, acting: doing, at: s.now, other: s.other, thing: s.thing, spot: s.spot, hand: s.hand, declined: s.declined, see: s.see, wind: s.wind) : Now(f, doing, at: s.now, see: s.see, nose: nose(s, things), wind: s.wind); if doing == nil, s.since != nil, s.listening || s.touched { n.doing = .watch }; if s.listening { n.feel[.curious] = 1 }
+            if let g = s.glad, !acts, !going { n.doing = .play; n.age = g; n.feel[.delight] = 1 }
         }
         if let c = s.cue { n.feel = n.feel.most(c.feel); if let d = c.doing { n.doing = going ? nil : d; n.age = c.age }; if let p = c.nose { n.nose = p } }; alive[0].outlook = s.cue?.outlook
         n.blocks = s.blocks.map { Block(x: $0.x, z: $0.y, r: $0.z) }; alive[0].step(dt, t, n, ground, &things)

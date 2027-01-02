@@ -9,6 +9,10 @@ public struct Glimpse: Codable, Sendable, Equatable {
     public let at: Second, what: What
     /// The one sentence, and another if it needs somebody.
     public let says: String, help: String?
+    /// What is spoken of it, if that is more than what is written.
+    public var aloud: String?
+    /// Only its name stands there.
+    public var isName: Bool { [.ease, .asleep, .gone].contains(what) }
     /// Day 0, dusk .5, night 1, and the country.
     public let hour: Double, country: String
     /// Which picture belongs to it, for each size of a widget in `Outside.picture`. The looks of somebody change as they grow.
@@ -40,11 +44,12 @@ public struct Outside: Codable, Sendable, Equatable {
             if known != nil, b?.death != nil { break }; known = s.now
             let what = Self.what(b, awaited: awaited), key = "widget." + what.rawValue, bad = [.starving, .freezing, .hurt, .ill].contains(what), says: String
             switch what {
-            case .asleep, .ill, .sneezing: says = name + " " + Words.all.line(b!, country: country, outcome: nil, said: nil) + "." // what a body looks like when it sleeps is another thing for everybody
+            case .asleep: says = name
+            case .ill, .sneezing: says = words.one("help." + (Words.first.first(where: b!.signs.contains) ?? ""), name)
             case .nobody: says = ""
             default: says = words.one(key, name)
             }
-            let g = Glimpse(at: s.now, what: what, says: says, help: bad ? words.one("widget.help") : nil, hour: hour, country: country, looks: min(days, 7) + (b?.id ?? 0) * 10)
+            var g = Glimpse(at: s.now, what: what, says: says, help: bad ? words.one("widget.help") : nil, hour: hour, country: country, looks: min(days, 7) + (b?.id ?? 0) * 10); if what == .ease || what == .asleep { g.aloud = name + " " + Words.all.does(b!) + "." }
             if let l = glimpses.last, l.what == g.what, l.hour == g.hour, l.looks == g.looks { continue }; glimpses.append(g)
         }
         // Nobody knows further than that. Then it only says who lives there.

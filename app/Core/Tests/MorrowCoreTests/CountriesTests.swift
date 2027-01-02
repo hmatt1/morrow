@@ -98,15 +98,13 @@ private func numbers(_ v: F4) -> [Double] { [Double(v.x), Double(v.y), Double(v.
             let q = s.picture(0.46), f = s.figure!, e = s.world.eye, d = q.setting!; #expect(f.at.x.isFinite && f.tall > 0.2 && f.tall < 3) // on a steep bank its ears are far above its feet
             #expect((d.told + d.lists.joined() + [q.frame.lamp.0, q.frame.lamp.4]).allSatisfy { $0.x.isFinite && $0.y.isFinite && $0.z.isFinite && $0.w.isFinite }, "\(second)")
             let u = s.world.follow.seen(f.middle); #expect(u.far > 1 && u.far < 22, "\(second)"); let down = tan(asin(-Double(q.frame.ahead.y))) / e.half / 2; #expect(0.5 - down > 0.06 && 0.5 - down < 0.48, "\(second): \(0.5 - down)")
-            said.insert(s.line.says); #expect(!s.line.says.hasPrefix("?"))
+            said.insert(s.line.spoken); #expect(s.line.says.isEmpty && s.line.small.isEmpty && s.line.spoken.hasSuffix("."), "\(s.line)")
         }
-        #expect(said.contains { line in Countries.said[id]!.lines.values.joined().contains { line == $0 + "." } }, "none of its own lines was ever said")
+        #expect(said.count > 3, "\(said)")
     }
-    /// Its word, and its lines in the voice of the look: ten words or so, no number, and a full stop comes by itself.
+    /// Its word.
     @Test(arguments: ids) func itHasWords(_ id: String) {
         let c = Countries.said[id]!; #expect(Words.all.word(.country, in: id) == c.word.says && Words.all.aloud(.country, in: id) == c.word.aloud && !c.word.says.isEmpty)
-        for l in c.lines.values.joined() { #expect(l.split(separator: " ").count <= 11 && !l.contains("!") && !l.hasSuffix(".") && l.rangeOfCharacter(from: .decimalDigits) == nil, "\(l)") }
-        let afraid = Being(id: 1, name: "Pip", stage: "LifeStage_Adolescent", hatched: 0, place: "", signs: ["WarningSign_Cowering"]); #expect(Words.all.line(afraid, country: id, outcome: nil, said: nil) == c.lines["WarningSign_Cowering"]!.first)
     }
 
     // The ontology's countries: its places each have a spot here, and its word is the one that calls something up.

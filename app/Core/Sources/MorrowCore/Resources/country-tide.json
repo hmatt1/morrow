@@ -6,43 +6,6 @@
   "aloud": "Call a wave up over the sand",
   "act": "Action_CallAWave"
  },
- "lines": {
-  "": [
-   "looks for the sea. It was here",
-   "has the floor of the sea to itself"
-  ],
-  "Action_Sleep": [
-   "sleeps. The sea knows when to wake it"
-  ],
-  "Action_Hide": [
-   "is something the tide left"
-  ],
-  "WarningSign_Cowering": [
-   "is something the tide left"
-  ],
-  "Action_Wander": [
-   "leaves tracks. The sea will see to them",
-   "walks on the sky"
-  ],
-  "Action_Paddle": [
-   "tastes the sea, and regrets it"
-  ],
-  "Action_Investigate": [
-   "has met a crab"
-  ],
-  "Action_Eat": [
-   "eats what the sea has left"
-  ],
-  "Action_RunToMeet": [
-   "comes to you across the sky"
-  ],
-  "Action_ComeWhenCalled": [
-   "comes to you across the sky"
-  ],
-  "Action_Hop": [
-   "has heard the sea is out"
-  ]
- },
  "hours": [
   {
    "colors": {

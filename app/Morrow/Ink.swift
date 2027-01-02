@@ -1,4 +1,4 @@
-// Type and color of everything that is written. One typeface, Fraunces italic; ink in the sky by the hour, and the colors of the earth under the grass.
+// Type and color of everything that is written. Names and titles in Fraunces italic, and everything else upright, in the phone's own round letters (Shared/Paper.swift); ink in the sky by the hour, and the colors of the earth under the grass.
 import SwiftUI
 
 extension Color {
@@ -14,7 +14,7 @@ struct Ink: Equatable {
     /// In the sky, and the sky's own color round each letter, so that a cloud behind it doesn't matter.
     let sky, halo: Color
     /// At the lower edge, over grass that gets darker there.
-    let paper = Color(hex: "#fff6dc"), foot: Color
+    let paper = Color(hex: "#fff6dc")
     /// The earth, the grass right before it, writing on it, and writing that matters less. Both are easy to read on it (at least 7 to 1, and 4.5 to 1).
     let earth, grass, far, faint: Color
     let night: Bool
@@ -22,9 +22,9 @@ struct Ink: Equatable {
     init(_ hour: Double) {
         night = hour >= 0.75
         switch hour {
-        case ..<0.3: sky = Color(hex: "#123f48"); halo = Color(hex: "#bee2d6"); foot = Color(hex: "#0a343a"); earth = Color(hex: "#123f48"); grass = Color(hex: "#3f8468"); far = Color(hex: "#a8bb4d"); faint = Color(hex: "#a9cfc2")
-        case ..<0.75: sky = Color(hex: "#4a1f33"); halo = Color(hex: "#ffdcb4"); foot = Color(hex: "#3a1c36"); earth = Color(hex: "#3a2140"); grass = Color(hex: "#6a5273"); far = Color(hex: "#c9735a"); faint = Color(hex: "#dcb3ad")
-        default: sky = Color(hex: "#ffeebb"); halo = Color(hex: "#10343e"); foot = Color(hex: "#06212a"); earth = Color(hex: "#0a2a34"); grass = Color(hex: "#17474f"); far = Color(hex: "#337a70"); faint = Color(hex: "#8fc0b4")
+        case ..<0.3: sky = Color(hex: "#123f48"); halo = Color(hex: "#bee2d6"); earth = Color(hex: "#123f48"); grass = Color(hex: "#3f8468"); far = Color(hex: "#a8bb4d"); faint = Color(hex: "#a9cfc2")
+        case ..<0.75: sky = Color(hex: "#4a1f33"); halo = Color(hex: "#ffdcb4"); earth = Color(hex: "#3a2140"); grass = Color(hex: "#6a5273"); far = Color(hex: "#c9735a"); faint = Color(hex: "#dcb3ad")
+        default: sky = Color(hex: "#ffeebb"); halo = Color(hex: "#10343e"); earth = Color(hex: "#0a2a34"); grass = Color(hex: "#17474f"); far = Color(hex: "#337a70"); faint = Color(hex: "#8fc0b4")
         }
     }
 }

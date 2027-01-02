@@ -6,40 +6,6 @@
   "aloud": "Wake the lights in the flowers",
   "act": "Action_CallTheLights"
  },
- "lines": {
-  "": [
-   "listens to the water",
-   "counts the lights. Again"
-  ],
-  "Action_Wander": [
-   "leaves lights behind it",
-   "goes for a walk on the sky"
-  ],
-  "Action_Investigate": [
-   "has found where a light sleeps"
-  ],
-  "Action_Paddle": [
-   "drinks round the moon"
-  ],
-  "Action_Sleep": [
-   "sleeps. They keep watch"
-  ],
-  "Action_Hop": [
-   "has made it rain upwards"
-  ],
-  "Action_RunToMeet": [
-   "comes, and brings its lights"
-  ],
-  "Action_ComeWhenCalled": [
-   "comes, and brings its lights"
-  ],
-  "Action_Hide": [
-   "holds still. One light stays"
-  ],
-  "WarningSign_Cowering": [
-   "holds still. One light stays"
-  ]
- },
  "hours": [
   {
    "colors": {
