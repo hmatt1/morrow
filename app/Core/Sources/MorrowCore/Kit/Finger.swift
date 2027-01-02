@@ -10,7 +10,7 @@ import Foundation
 /// What a country's ground gives when it is touched.
 struct Turf: Sendable {
     /// How it sounds, in the order of `Fingers.all`.
-    enum Kind: Int, Sendable { case grass, moss, snow, sand, stone, ember, water, puff, rock }
+    enum Kind: Int, Sendable { case grass, moss, snow, sand, stone, ember, water, puff, rock, leaf, light }
     let kind: Kind
     /// What flies up, in two pairs of tones, as in `Guest`, and how large it is.
     let tones: [(String, String)], size: Double
@@ -106,8 +106,10 @@ struct Finger: Sendable {
         }
         if far > 1e-3 { done.append(.line(from.at, p.at, p.wide)) }; if gone > p.wide * 0.9 { gone = 0; throw_(p, soil.light ? 1 : 2, wet: false) }
     }
-    /// It has touched something that stands there: a wall, a seed head. wide: how wide the finger is there. dust: how much comes off it.
-    mutating func strike(_ p: V3, _ kind: Turf.Kind, wide: Double, dust: Int = 0) { taps += 1; struck = kind; noticed = (p, 0); if dust > 0 { throw_(On(at: p, wet: false, wide: wide), dust, wet: false) } }
+    /// It has touched something that stands there: a wall, a seed head. wide: how wide the finger is there. bits: how much comes off it, and whether that is water.
+    mutating func strike(_ p: V3, _ kind: Turf.Kind, wide: Double, bits: Int = 0, wet: Bool = false) { taps += 1; struck = kind; notice(p); if bits > 0 { throw_(On(at: p, wet: wet, wide: wide), bits, wet: wet) } }
+    /// Somebody looks there.
+    mutating func notice(_ p: V3) { noticed = (p, 0) }
     /// Seeds let go there, and go that way.
     mutating func scatter(_ p: V3, _ n: Int, _ way: V3, size: Double) {
         for _ in 0..<n { let d = normalize(V3(chance.next(-1, 1), chance.next(-0.8, 1), chance.next(-1, 1)) + V3(0, 1e-3, 0)), b = chance.next(0, 2 * .pi)

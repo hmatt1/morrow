@@ -35,6 +35,27 @@ import Testing
         #expect(e.act(.own(World.wall), now: Self.now).count == 1); Self.live(&e, 1.5); #expect(c().said.count > said && c().said.who == 1); e.world.hear("Signal_Echo", 0.8); Self.live(&e, 2.4); #expect(c().third > 0 && c().said.who == 2)
         for (x, y) in [(0.3, 0.97), (0.5, 0.01)] { #expect(e.under(x, y) != .own(World.wall), "\(x) \(y)") }
     }
+    /// At night the lights come to a finger in the sky and go after it. Touched, they answer from there, and life hears of it. By day the sky is only the sky.
+    @Test func lightsAtNight() throws {
+        var d = Self.scene("snow"); _ = d.picture(0.46); #expect(d.under(0.5, 0.1) == .sky); var e = Self.scene("snow", hour: 1); func s() -> Snow { e.world.theScenery as! Snow }; #expect(e.under(0.3, 0.12) == .own(World.sky))
+        let was = e.world.eye.back; e.finger(at: (0.3, 0.12)); Self.live(&e, 0.1); #expect(s().follows.much > 0.6 && e.hears.own.struck == Turf.Kind.light.rawValue && e.world.fingered != nil); let from = s().follows.round
+        for i in 1...40 { e.finger(at: (0.3 + 0.01 * Double(i), 0.12)); _ = e.act(.look(4, 0), now: Self.now); e.step(1 / 60) }; Self.live(&e, 0.6); #expect(s().follows.round > from + 0.08 && length(e.world.eye.back - was) < 0.03, "\(from) \(s().follows.round)")
+        e.finger(at: nil); #expect(e.act(.own(World.sky), now: Self.now).count == 1); Self.live(&e, 0.5); #expect(s().news == "Happening_SkyLights" && s().follows.much > 0.5); Self.live(&e, 6); #expect(s().follows.much == 0)
+    }
+    /// Drawn out of the light a finger takes the light along, and whoever lives in it goes after it. Without having begun in the light it doesn't.
+    @Test func theLightIsPulled() throws {
+        var e = Self.scene("wood"); func w() -> Wood { e.world.theScenery as! Wood }; func lit(_ u: Under) -> Bool { if case .ground(let s) = u { hypot(s.x - w().shafts[0].x, s.z - w().shafts[0].z) < w().shafts[0].r * 0.9 && e.world.place.land.y(s.x, s.z) > e.world.water(s.x, s.z)! } else { false } }
+        let at = e.figure!.at, p = try #require(Self.find(e, lit)), was = w().goal; e.finger(at: p); for i in 1...50 { e.finger(at: (p.x + (p.x < 0.5 ? 0.012 : -0.012) * Double(i), p.y)); e.step(1 / 60) }; let to = try #require(e.world.fingered); e.finger(at: nil)
+        #expect(hypot(w().goal.x - was.x, w().goal.z - was.z) > 0.4 && hypot(w().goal.x - to.x, w().goal.z - to.z) < 0.9); Self.live(&e, 1); #expect(hypot(w().shafts[0].x - w().goal.x, w().shafts[0].z - w().goal.z) < 0.4)
+        Self.live(&e, 7); let now = e.figure!.at; #expect(hypot(now.x - at.x, now.z - at.z) > 0.2, "\(at) \(now)")
+        let goal = w().goal; if let q = Self.find(e, { u in if case .ground(let s) = u { hypot(s.x - w().shafts[0].x, s.z - w().shafts[0].z) > w().shafts[0].r * 1.3 } else { false } }) { e.finger(at: q); for i in 1...30 { e.finger(at: (q.x + 0.01 * Double(i), q.y)); e.step(1 / 60) }; #expect(w().goal == goal) }
+    }
+    /// It tips at once, pours out, and comes back. Whoever is under it is wet for a moment. Life doesn't hear of it.
+    @Test func aLeafTips() throws {
+        var e = Self.scene("rain", "PlaceKind_BigLeaf"); func r() -> Rain { e.world.theScenery as! Rain }; let p = try #require(Self.find(e) { $0 == .own(World.wall) }, "no leaf in the picture"), was = r().leaves.map(\.nod)
+        e.finger(at: p); Self.live(&e, 0.15); let i = try #require(r().leaves.indices.first { r().leaves[$0].pour > 0 }); #expect(r().leaves[i].nod > was[i] + 0.3 && r().leaves[i].full < 0.05); #expect(e.hears.own.struck == Turf.Kind.leaf.rawValue); let before = e.picture(0.46).setting!.lists[6].count
+        Self.live(&e, 0.5); #expect(e.picture(0.46).setting!.lists[6].count > before + 10); e.finger(at: nil); #expect(e.act(.own(World.wall), now: Self.now).isEmpty); Self.live(&e, 4); #expect(abs(r().leaves[i].nod - was[i]) < 0.2 && r().doused == 0)
+    }
     /// Round whoever lives there a finger is busy with the ground. Anywhere else it turns the camera, and lets go of the ground.
     @Test func whoTurnsTheCamera() throws {
         var e = Self.scene("wind"); let at = e.figure!.at; func way() -> V3 { e.world.eye.back }

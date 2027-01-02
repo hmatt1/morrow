@@ -64,7 +64,7 @@ public struct World: Sendable {
     @Boxed private var there: There
     /// A finger on the land: what it does there, where in the picture it is, and where it came down since the last step.
     @Boxed private var finger: Finger
-    private var pointed: (x: Double, y: Double)?, began: (x: Double, y: Double)?, rests: Finger.On?, knocked = false
+    private var pointed: (x: Double, y: Double)?, began: (x: Double, y: Double)?, rests: Finger.On?, knocked = false, aloft = false
     @Boxed private var under: (mark: SIMD3<Int>, country: Country?) = (.zero, nil)
     private var tracks: Tracks, planting: Planting, first = true, chance = Chance(7)
     @Boxed private var moment: Moment? = nil
@@ -126,7 +126,7 @@ public struct World: Sendable {
     }
     private mutating func touching(_ a: Around) {
         // What stands over the ground, before the ground. Each by itself: see Boxed.swift.
-        if pointed == nil, began == nil { knocked = false }; blow(); knock(a); if knocked { _ = finger.step(a, began: nil, now: nil) } else { ground(a) }
+        if pointed == nil, began == nil { knocked = false }; blow(); reach(a); knock(a); if knocked || aloft { _ = finger.step(a, began: nil, now: nil) } else { ground(a) }
     }
     private mutating func blow() {
         let eye = follow.eye.at
@@ -136,9 +136,15 @@ public struct World: Sendable {
         }
         for h in there.flown() { finger.scatter(h.at, 26, h.way, size: 0.7) }
     }
+    /// What is in the sky, as long as the finger is there.
+    private mutating func reach(_ a: Around) {
+        guard setting != nil else { return }; func far(_ p: (x: Double, y: Double)) -> V3 { follow.eye.at + follow.ray(p.x, p.y) * 40 }
+        if let b = began, setting!.scenery.answers(sky: follow.ray(b.x, b.y), hour: hour) { aloft = true; began = nil; finger.strike(far(b), .light, wide: 1); setting!.scenery.sky(follow.ray(b.x, b.y), a) }
+        else if aloft { if let p = pointed { finger.notice(far(p)); setting!.scenery.sky(follow.ray(p.x, p.y), a) } else { aloft = false; setting!.scenery.sky(nil, a) } }
+    }
     private mutating func knock(_ a: Around) {
         if let b = began, let w = setting?.scenery.wall(follow.eye.at, follow.ray(b.x, b.y)) {
-            let wide = clamp(0.1 * follow.eye.half * length(w - follow.eye.at), 0.15, 3); finger.strike(w, .rock, wide: wide, dust: 9); setting!.scenery.down(w, on: .wall, a); began = nil; knocked = true
+            let wide = clamp(0.1 * follow.eye.half * length(w.at - follow.eye.at), 0.15, 3); finger.strike(w.at, w.kind, wide: wide, bits: w.bits, wet: w.wet); setting!.scenery.down(w.at, on: .wall, a); began = nil; knocked = true
         }
     }
     private mutating func ground(_ a: Around) {
@@ -218,10 +224,10 @@ public struct World: Sendable {
     /// Where one of the ontology's places is now.
     func spot(_ place: String) -> Place.Corner? { setting?.scenery.spot(place) ?? self.place.spots[place] }
     /// Something of the country's own that lies under a finger, and what comes of touching it: whether its word was said by that.
-    func own(_ near: (V3) -> Double, _ on: Spot?, ray: V3? = nil) -> Int? { setting == nil ? there.under(near, on) : setting!.scenery.under(near, on) ?? (ray.flatMap { setting!.scenery.wall(follow.eye.at, $0) } == nil ? nil : Self.wall) }
+    func own(_ near: (V3) -> Double, _ on: Spot?, ray: V3? = nil) -> Int? { setting == nil ? there.under(near, on) : setting!.scenery.under(near, on) ?? ray.flatMap { setting!.scenery.answers(sky: $0, hour: hour) ? Self.sky : setting!.scenery.wall(follow.eye.at, $0) == nil ? nil : Self.wall } }
     mutating func touch(_ thing: Int) -> Bool { let a = around(); return setting == nil ? there.touch(thing, a) : setting!.scenery.touch(thing, a) }
-    /// The number of its walls among its own things.
-    static let wall = 99
+    /// The numbers of its walls and of its sky among its own things.
+    static let wall = 99, sky = 98
     /// What happens only there, round a place, such as a gust over the grass. way: 1 to the right, -1 to the left.
     public mutating func happen(at p: V3, way: Double? = nil) {
         if setting != nil { let a = around(); setting!.scenery.happen(at: p, way: way, a); return }

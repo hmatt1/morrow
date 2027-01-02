@@ -66,6 +66,8 @@ struct Rain: Scenery {
     /// A leaf one can stand under: where its stalk meets it, how large, and which way its tip looks.
     struct Leaf: Sendable {
         let top: V3, size, yaw: Double; var nod = 0.0, v = 0.0, full: Double, drop = 0.0, pour = 0.0, bow = 0.0, tilt = 0.0
+        /// A finger has tipped it: then more comes at once.
+        var tipped = false
         var middle: V3 { V3(top.x + sin(yaw) * size * 0.24, top.y, top.z + cos(yaw) * size * 0.24) }
         var tip: V3 { V3(top.x + sin(yaw) * size * 0.97, top.y - size * 0.42, top.z + cos(yaw) * size * 0.97) }
         var reach: Double { size * 0.72 }
@@ -75,7 +77,7 @@ struct Rain: Scenery {
     private struct Drop: Sendable { var p = V3(0, -99, 0), v = V3.zero, on = false, s = 0.02 }
 
     private(set) var leaves: [Leaf], frogs: [Frog] = [], rings = Rings(), hard = 0.0, plane = 0.0
-    private var left = 0.0, since = 0.0, said = false, go = 0.0, gray = 0.0, fear = 0.0, glad = 0.0, low = 0.0, drops = [Drop](repeating: Drop(), count: 46), next = 0, motes = Motes(12, fall: 0.01, reach: 6, high: 2.2), doing: String?, size = 0.7, chance: Chance, still: [String: [F4]]?, drip = 0.4
+    private var left = 0.0, since = 0.0, said = false, go = 0.0, gray = 0.0, fear = 0.0, glad = 0.0, low = 0.0, drops = [Drop](repeating: Drop(), count: 90), next = 0, motes = Motes(12, fall: 0.01, reach: 6, high: 2.2), doing: String?, size = 0.7, chance: Chance, still: [String: [F4]]?, drip = 0.4
     private let rice: [F4], lines: [F4], splashes: [F4]
 
     init(_ leaves: [Leaf], rice: [F4], _ c: inout Chance) {
@@ -113,13 +115,27 @@ struct Rain: Scenery {
         storm = abs((thunder ? 1 : 0) - storm) < 0.002 ? (thunder ? 1 : 0) : toward(storm, thunder ? 1 : 0, 0.5, dt); after += dt; if storm > 0.55 { strike -= dt; if strike < 0 { after = 0; claps += 1; strike = chance.next(7, 13) } } else { strike = max(strike, 2) }
         nod(a); hop(a); fall(a); motes.step(a); rings.step(dt); touch(a)
     }
+    /// A leaf that a finger meets: what lies on the plane of it and within its rim. The hill may be before it.
+    func wall(_ o: V3, _ d: V3) -> Upright? {
+        var found: (t: Double, at: V3)?
+        for f in leaves { let n = f.turn.apply(V3(0, 1, 0)), k = dot(n, d); guard abs(k) > 1e-4 else { continue }; let t = dot(n, f.top - o) / k, p = o + d * t; guard t > 0.4, t < found?.t ?? 30 else { continue }; let v = f.turn.v, q = Turn(SIMD4(-v.x, -v.y, -v.z, v.w)).apply(p - f.top) / f.size, a = q.x / 0.74, b = (q.z - 0.2) / 0.76; if a * a + b * b < 1 { found = (t, p) } }
+        guard let f = found else { return nil }; var t = 0.6; while t < f.t - 0.3 { let p = o + d * t; if p.y < Steps.height(p.x, p.z) { return nil }; t += 0.15 + t * 0.02 }; return Upright(at: f.at, kind: .leaf, bits: 5, wet: true)
+    }
+    /// It tips, and lets all its water go over whoever is under it. There is always some: if it hasn't rained, it is dew.
+    mutating func down(_ p: V3, on: Beneath, _ a: Around) {
+        guard on == .wall, let i = leaves.indices.min(by: { length(leaves[$0].middle - p) / leaves[$0].size < length(leaves[$1].middle - p) / leaves[$1].size }) else { return }
+        leaves[i].pour = 0.55 + 0.6 * leaves[i].full; leaves[i].full = 0; leaves[i].v += 6.5; leaves[i].tipped = true; let q = leaves[i].middle; if hypot(q.x - a.at.x, q.z - a.at.z) < leaves[i].reach + a.size * 0.4, a.at.y < q.y { doused = 2.4 }
+    }
+    /// For so long somebody still drips who has had a leaf emptied over them.
+    private(set) var doused = 0.0
     /// Each leaf holds so much rain, then it nods, and empties itself on whoever stands before it.
     private mutating func nod(_ a: Around) {
         let dt = a.dt, r = hard
         for i in leaves.indices {
             var f = leaves[i]; let n = Double(i), dx = f.middle.x - a.at.x, dz = f.middle.z - a.at.z, w = a.wind.at(f.top.x, f.top.z); f.bow = smooth(3.6, 1, (dx * dx + dz * dz).squareRoot() - f.size * 0.4) * (0.95 * fear + (a.cradle == nil ? 0.42 * low : 0)); f.full += dt * r * (0.16 + 0.05 * sin(n * 3))
             f.v += ((0.16 * f.full + f.bow + 0.05 * sin(a.t * 0.9 + n * 2) + (r > 0.1 ? 0.035 * sin(a.t * 17 + n * 5) * r : 0) - f.nod) * 26 - f.v * 3.2) * dt; if f.full > 1 { f.full = 0; f.pour = 0.5; f.v += 3.2 }
-            if f.pour > 0 { f.pour -= dt; if chance.next() < dt * 46 { let o = V3(chance.next(-0.06, 0.06) * f.size, -f.nod * f.size * 0.5, chance.next(-0.05, 0.05)), k = chance.next(0.2, 0.7); add(f.tip + o, V3(sin(f.yaw) * k, chance.next(-0.3, 0.3), cos(f.yaw) * k), chance.next(0.014, 0.03)) } }
+            if f.pour <= 0 { f.tipped = false }
+            if f.pour > 0 { f.pour -= dt; for _ in 0..<(f.tipped ? 2 : 1) where chance.next() < dt * 46 { let o = V3(chance.next(-0.06, 0.06) * f.size, -f.nod * f.size * 0.5, chance.next(-0.05, 0.05)), k = chance.next(0.2, 0.7); add(f.tip + o, V3(sin(f.yaw) * k, chance.next(-0.3, 0.3), cos(f.yaw) * k), chance.next(0.014, 0.03)) } }
             f.nod += f.v * dt; f.tilt = 0.02 * sin(a.t * 0.7 + n) - w.x * 0.12; f.drop -= dt * (r > 0.05 ? 1 : f.full > 0.12 ? 0.45 : 0)
             if f.drop < 0 { f.drop = chance.next(0.25, 0.7); if r < 0.05 { f.full = max(0, f.full - 0.07) }; add(f.tip - V3(0, f.nod * f.size * 0.5, 0), .zero, 0.015) }; leaves[i] = f
         }
@@ -127,7 +143,7 @@ struct Rain: Scenery {
     private mutating func add(_ p: V3, _ v: V3, _ s: Double) { drops[next % drops.count] = Drop(p: p, v: v, on: true, s: s); next += 1 }
     private mutating func fall(_ a: Around) {
         // Who stands in the rain drips, and for a while after it.
-        drip -= a.dt; if drip < 0 { drip = 0.16; if hard > 0.4, !dry(a.at) { let along = chance.next(-0.3, 0.3) * a.size, side = chance.next(-0.1, 0.1) * a.size; add(V3(a.at.x + sin(a.heading) * along + cos(a.heading) * side, a.at.y - a.size * 0.12, a.at.z + cos(a.heading) * along - sin(a.heading) * side), .zero, 0.011) } }
+        doused = max(0, doused - a.dt); drip -= a.dt; if drip < 0 { drip = doused > 0 ? 0.07 : 0.16; if hard > 0.4 && !dry(a.at) || doused > 0 { let along = chance.next(-0.3, 0.3) * a.size, side = chance.next(-0.1, 0.1) * a.size; add(V3(a.at.x + sin(a.heading) * along + cos(a.heading) * side, a.at.y - a.size * 0.12, a.at.z + cos(a.heading) * along - sin(a.heading) * side), .zero, 0.011) } }
         for i in drops.indices where drops[i].on {
             var d = drops[i]; d.v.y -= 9 * a.dt; d.p += d.v * a.dt; let y = a.land.y(d.p.x, d.p.z), w = Steps.water(d.p.x, d.p.z); if d.p.y < max(y, w) { d.on = false; if w > y { rings.add(d.p.x, d.p.z, d.s * 24) } }; drops[i] = d
         }
@@ -184,7 +200,7 @@ struct Rain: Scenery {
             let y = max(a.land.y(q.x, q.z), Steps.water(q.x, q.z) - 0.02) + sin(.pi * q.t) * 0.34 - q.down * 0.3 + glad * 0.16 * abs(sin(a.t * 5.2 + Double(i) * 0.5)), st = q.t < 1 ? 1.25 : 1; return [row(V3(q.x, y, q.z), q.puff), F4(Turn(axis: V3(0, 1, 0), angle: q.a).v), row(V3(q.s / st.squareRoot(), q.s * (1 + 0.05 * sin(a.t * 3 + q.f)), q.s * st), 0)]
         }
         // Drops that jump up where they land on somebody.
-        var on: [F4] = []; if falls, still == nil, !dry(a.back) { for i in 0..<7 { let n = Double(i), T = a.t * (2.3 + n * 0.11) + n * 1.7, k = T.rounded(.down), q = V3((hash(n, k) - 0.5) * 0.2 * a.size, 0, (hash(k, n + 9) - 0.5) * 0.34 * a.size), s = sin(a.heading), o = cos(a.heading); on.append(row(a.back + V3(q.x * o + q.z * s, 0.005, q.z * o - q.x * s), (T - k) * hard + 1)) } }
+        var on: [F4] = []; if still == nil, falls && !dry(a.back) || doused > 1.2 { for i in 0..<7 { let n = Double(i), T = a.t * (2.3 + n * 0.11) + n * 1.7, k = T.rounded(.down), q = V3((hash(n, k) - 0.5) * 0.2 * a.size, 0, (hash(k, n + 9) - 0.5) * 0.34 * a.size), s = sin(a.heading), o = cos(a.heading); on.append(row(a.back + V3(q.x * o + q.z * s, 0.005, q.z * o - q.x * s), (T - k) * max(hard, doused > 1.2 ? 1 : 0) + 1)) } }
         d.lists = [still?["leaves"] ?? leaves.flatMap { [row($0.top, $0.size), F4($0.turn.v), F4(Float($0.nod), 0, 0, 0)] }, rice, falls ? lines : [], falls ? splashes : [], on, sits, still?["drops"] ?? drops.filter(\.on).flatMap { [row($0.p, $0.s), F4(Float($0.s * (1 + min(1.6, abs($0.v.y) * 0.3))), 0, 0, 0)] }, motes.drawn(c.color("flash", a.hour), a.eye.at)]
     }
 }

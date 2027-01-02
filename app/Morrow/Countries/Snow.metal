@@ -6,7 +6,7 @@
 struct SnowTold {
     float4 print, fir, fir2, bark, bark2, rock, rock2, ice, ice2, crack, peak, peak2;
     float4 straw, straw2, puff, puff2, flake, song, lit, lit2, lit3;
-    float4 sheet, lights, edge;
+    float4 sheet, lights, hand, edge;
     float4 ring[10];
 };
 
@@ -90,13 +90,13 @@ fragment half4 flake(InFlake in [[stage_in]], constant Frame &f [[buffer(1)]], c
 /// Ribbons folded like paper. Each pleat has a bright side and a dark one, a point of its own at the top, and all of them hang from one slow line. When somebody
 /// is answered, a color runs along it from where they stand. fw: how much a pixel sees.
 inline half3 sky_lights(constant Frame &f, constant SnowTold &w, texture2d<float> noise, half3 c, float3 v, float fw) {
-    float az = atan2(v.x, -v.z), T = f.eye_time.w, much = w.lights.x, run_to = w.lights.y, heard = w.lights.z; half3 sky = color(f.hour.sky), song = color(w.song);
+    float az = atan2(v.x, -v.z), T = f.eye_time.w, much = w.lights.x, run_to = w.lights.y, heard = w.lights.z, here = az - w.hand.x, by = w.hand.z * exp(-here * here * 70.0f); half3 sky = color(f.hour.sky), song = color(w.song);
     for (int i = 1; i >= 0; i--) {
-        float k = float(i), s = k * 3.7f + 1.0f, line = (i == 0 ? 0.154f : 0.292f) + 0.03f * sin(az * (8.0f - k * 3.0f) + T * 0.12f + s) + 0.012f * sin(az * 19.0f - T * 0.17f + s * 2.0f) - heard * 0.012f * (1.0f - k);
+        float k = float(i), s = k * 3.7f + 1.0f, line = (i == 0 ? 0.154f : 0.292f) + 0.03f * sin(az * (8.0f - k * 3.0f) + T * 0.12f + s) + 0.012f * sin(az * 19.0f - T * 0.17f + s * 2.0f) - heard * 0.012f * (1.0f - k); line = mix(line, w.hand.y - 0.07f + k * 0.075f, by * (0.9f - 0.3f * k)); // they come to a finger
         float p = az * (31.0f - k * 7.0f) + 1.3f * sin(az * 9.0f + T * 0.1f + s) + T * 0.05f, id = floor(p), at = p - id, tip = 1.0f - abs(at - 0.5f) * 2.0f;
-        float there = ramp(0.3f, 0.52f, soft(noise, float2(az * 5.0f + s * 7.0f + 20.0f, T * 0.05f + s))), tall = (0.035f + 0.15f * soft(noise, float2(id * 3.1f + s * 11.0f, T * 0.3f + id)) * (0.45f + 0.55f * tip)) * there * much * (1.0f + 0.35f * heard);
+        float there = max(ramp(0.3f, 0.52f, soft(noise, float2(az * 5.0f + s * 7.0f + 20.0f, T * 0.05f + s))), min(1.0f, by * 1.6f)), tall = (0.035f + 0.15f * soft(noise, float2(id * 3.1f + s * 11.0f, T * 0.3f + id)) * (0.45f + 0.55f * tip)) * there * much * (1.0f + 0.35f * heard + 0.5f * by);
         float y = v.y - line + 0.006f * tip, a = fw * 0.8f + 1e-4f, within = ramp(-a, a, y) * ramp(-a, a, tall - y) * step(0.004f, tall), q = y / max(tall, 0.001f);
-        half run = half(step(abs(az - 0.02f), run_to * 1.1f - k * 0.06f) * step(0.02f, heard)), side = half(step(0.5f, at)); half3 one = mix(color(w.lit), song, run), two = mix(color(w.lit2), mix(song, sky, 0.5h), run), three = mix(color(w.lit3), mix(song, sky, 0.78h), run);
+        half run = half(max(step(abs(az - w.hand.w), run_to * 1.1f - k * 0.06f) * step(0.02f, heard), step(0.42f + 0.1f * k, by))), side = half(step(0.5f, at)); half3 one = mix(color(w.lit), song, run), two = mix(color(w.lit2), mix(song, sky, 0.5h), run), three = mix(color(w.lit3), mix(song, sky, 0.78h), run);
         c = mix(c, q < 0.3f - 0.1f * float(side) ? mix(one, two, side * 0.55h) : q < 0.62f - 0.12f * float(side) ? mix(two, three, side * 0.6h) : mix(three, sky, side * 0.45h), half(within));
     }
     return c;
@@ -106,5 +106,5 @@ fragment half4 snow_sky(InSky in [[stage_in]], constant Frame &f [[buffer(1)]], 
     c = mix(c, v.y < 0.03f + 0.01f * sin(v.x * 9.0f) ? color(f.hour.far) : mix(color(f.hour.far), color(f.hour.sky), 0.22h), half(w.lights.w));
     // Quieter where the words are, unless somebody has just been answered.
     float2 o = float2(dot(v, normalize(f.across.xyz)), dot(v, normalize(f.upward.xyz))) / max(dot(v, f.ahead.xyz), 0.01f) / float2(0.196f, 0.4245f);
-    return done(mix(c, bare, half(0.68f * ramp(0.48f, 0.6f, o.y) * ramp(1.0f, 0.9f, o.y) * ramp(1.0f, 0.55f, o.x) * (1.0f - w.lights.z))));
+    return done(mix(c, bare, half(0.68f * ramp(0.48f, 0.6f, o.y) * ramp(1.0f, 0.9f, o.y) * ramp(1.0f, 0.55f, o.x) * (1.0f - max(w.lights.z, w.hand.z)))));
 }

@@ -17,6 +17,8 @@ struct Fingers: Sendable {
         Feel(pitch: 900, wide: 0.7, brush: 0.42, grain: 0.3, hiss: 0.05, short: 0.03, from: 620, to: 1250, long: 0.07, tone: 0.20, twice: true), // water
         Feel(pitch: 1700, wide: 0.9, brush: 0.30, grain: 0.1, hiss: 0.62, short: 0.16, from: 300, to: 200, long: 0.05, tone: 0.02), // a seed head that lets go
         Feel(pitch: 1500, wide: 0.8, brush: 0.16, grain: 0.7, hiss: 0.30, short: 0.025, from: 760, to: 610, long: 0.16, tone: 0.26), // a wall one knocks at
+        Feel(pitch: 1150, wide: 0.9, brush: 0.30, grain: 0.15, hiss: 0.42, short: 0.26, from: 260, to: 190, long: 0.07, tone: 0.16), // a large leaf, and the water that comes off it
+        Feel(pitch: 5200, wide: 1.4, brush: 0.02, grain: 0.1, hiss: 0.01, short: 0.05, from: 1046, to: 1047, long: 0.32, tone: 0.05, twice: true), // light
     ]
     private struct Band: Sendable { var low = 0.0, band = 0.0; mutating func step(_ x: Double, _ f: Double, _ q: Double) -> Double { low += f * band; let high = x - low - q * band; band += f * high; return band } }
 
@@ -28,7 +30,7 @@ struct Fingers: Sendable {
     /// Puts it over what is there already. It asks for no memory and waits for nobody.
     mutating func add(_ left: UnsafeMutablePointer<Float>, _ right: UnsafeMutablePointer<Float>, _ n: Int, _ own: Own, loud to: Double) {
         if taps < 0 { taps = own.taps } else if taps != own.taps { taps = own.taps; age = 0; phase = 0; struck = min(max(own.struck, 0), Self.all.count - 1) }
-        if own.taps > 0 { soil = min(max(own.soil, 0), Self.all.count - 1) }; guard age < 0.6 || own.brush > 0.002 || brush > 0.002 else { brush = 0; loud = to; return }
+        if own.taps > 0 { soil = min(max(own.soil, 0), Self.all.count - 1) }; guard age < max(0.6, 6 * Self.all[struck].long + 0.11) || own.brush > 0.002 || brush > 0.002 else { brush = 0; loud = to; return }
         // As in Bed.swift: higher than that the filter would run away.
         func most(_ s: Feel) -> Double { min(2 * .pi * s.pitch / rate, 1.2, 0.85 * ((s.wide * s.wide + 4).squareRoot() - s.wide)) }
         let g = Self.all[soil], s = Self.all[struck], dt = 1 / rate, f = most(g), h = most(s), ease = 1 - exp(-1 / (rate * 0.03)), every = max(1, Int(rate * 0.011))

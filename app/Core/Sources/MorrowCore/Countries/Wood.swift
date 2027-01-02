@@ -48,6 +48,7 @@ struct Wood: Scenery {
         // Afraid: the light is behind it, and one sees only that somebody is there.
         let dt = a.dt, fear = smooth(0.25, 0.7, a.fear), r = clamp(0.75 + a.size * 0.95, 1, 2.3), c = cos(a.us), s = sin(a.us); var to = goal
         if fear > 0 { let d = (r * 1.25 + a.size * 0.4 + 0.25) * fear; to = (mix(to.x, a.at.x - s * d + c * d * 0.2, fear), mix(to.z, a.at.z - c * d, fear)) }
+        sincePulled += dt; let hz = mix(1.7, 0.5, smooth(0.8, 2, sincePulled)); x.hz = hz; z.hz = hz
         shafts[0].x = x.step(dt, to.x + 0.1 * wander(a.t * 0.08, 3)); shafts[0].z = z.step(dt, to.z + 0.1 * wander(a.t * 0.07, 4)); shafts[0].r = r * (1 + 0.05 * sin(a.t * 0.4)) * (1 - 0.25 * held) * (1 + 0.9 * bright)
         for i in 1..<4 { shafts[i].on = max(bright, clear, smooth(-0.75, -0.35, wander(a.t * 0.045, Double(i) * 7 + 1))) } // clouds go over the others
         open(a); rings.step(dt); touch(a)
@@ -70,10 +71,20 @@ struct Wood: Scenery {
     }
     /// The light goes a few steps to one side, and further off or nearer, but never out of the wood, and never to where nobody could lie.
     mutating func happen(at p: V3, way: Double?, _ a: Around) {
-        mine = 6; side = way ?? -side; let d = 1.3 + a.size * 1.1, f = -0.5 - 0.5 * chance.next(), c = cos(a.us), s = sin(a.us), r = a.size * 0.45 + 0.15
-        var x = clamp(goal.x + c * side * d + s * d * f, -4, 4), z = clamp(goal.z - s * side * d + c * d * f, -6, 4.5)
+        mine = 6; side = way ?? -side; let d = 1.3 + a.size * 1.1, f = -0.5 - 0.5 * chance.next(), c = cos(a.us), s = sin(a.us)
+        send(goal.x + c * side * d + s * d * f, goal.z - s * side * d + c * d * f, a.size)
+    }
+    private mutating func send(_ x: Double, _ z: Double, _ size: Double) {
+        var x = clamp(x, -4, 4), z = clamp(z, -6, 4.5); let r = size * 0.45 + 0.15
         for _ in 0..<6 { for b in blocks { let dx = x - b.x, dz = z - b.y, l = max(1e-6, (dx * dx + dz * dz).squareRoot()), m = b.z + r; if l < m { x = b.x + dx / l * m; z = b.y + dz / l * m } } }
         goal = (x, z)
+    }
+    /// A finger that has come down in the light and is drawn away takes the light along: how far it has been drawn (nil: it came down somewhere else), how long ago, and for
+    /// whom there has to be room where the light is.
+    private var pulled: Double?, sincePulled = 9.0, large = 0.7
+    mutating func down(_ p: V3, on: Beneath, _ a: Around) { large = a.size; pulled = on != .wall && a.cradle == nil && hypot(p.x - shafts[0].x, p.z - shafts[0].z) < shafts[0].r * 1.15 ? 0 : nil }
+    mutating func line(_ from: V3, _ to: V3, _ wide: Double) {
+        guard let was = pulled else { return }; let far = was + hypot(to.x - from.x, to.z - from.z); pulled = far; if far > 0.25 { send(to.x, to.z, large); mine = 6; sincePulled = 0 }
     }
     mutating func born(at p: V3, _ a: Around) {}
     func water(_ x: Double, _ z: Double) -> Double? { level }

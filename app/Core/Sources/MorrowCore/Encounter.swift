@@ -201,18 +201,24 @@ public struct Encounter: Sendable {
     private static let grows: Second = 1800
     private func stage(_ b: Being) -> Stage { b.death != nil ? .dead : b.hatched == nil ? .egg : telling.kept.awaited.contains(b.id) ? .shut : .there }
     public mutating func grown(_ o: Outer, for id: EntityID) {
-        guard let i = actors.firstIndex(where: { $0.id == id }) else { return }
-        actors[i].grown = seen.now; actors[i].was = stage(here[i]); actors[i].few = o.few; if actors[i].figure != nil { actors[i].figure!.become(o); return }
+        guard let i = actors.firstIndex(where: { $0.id == id }), let n = stands(i, o) else { return }; let b = here[i]; for _ in 0..<n.times { act(i, b, 1 / 30) }; guard n.times > 1 else { return } // in parts: see `step`
+        // However large they are, there is room between them.
+        if n.free { for j in actors.indices where j != i && makesRoom(i, j) { act(i, b, 1 / 30) } }
+        if i == 0 { world.again(); looked = 0; aside = 0; if things.contains(where: { $0.kind == .box }) { things.removeAll { $0.kind == .box }; gather() } } // now one knows how large a box has to be
+    }
+    /// Gives a body to one of them where they are, and says for how many moments they have to live until they stand there as they are, and whether they stand just anywhere.
+    /// Nil: they had one already.
+    private mutating func stands(_ i: Int, _ o: Outer) -> (times: Int, free: Bool)? {
+        actors[i].grown = seen.now; actors[i].was = stage(here[i]); actors[i].few = o.few; if actors[i].figure != nil { actors[i].figure!.become(o); return nil }
         // Whoever is seen for the first time has been doing for a while what it does: it is there already, lies there if it is asleep or ill, and nobody sees it fall over.
         let b = here[i], g = actors[i].goal.flatMap { $0.run ? nil : $0 }
         // Whoever comes to visit walks in from where they come from.
-        if let p = cue(b)?.from { actors[i].figure = Figure(o, p.x, p.z, heading: p.heading, in: world); act(i, b, 1 / 30); return }
-        actors[i].figure = Figure(o, g?.x ?? actors[i].x, g?.z ?? actors[i].z, heading: g?.face ?? (b.signs.isEmpty && b.death == nil ? actors[i].heading : slant(b) - Double(i) * 0.6), in: world); if g == nil { send(i) }; if b.activity != nil { actors[i].since = max(12, actors[i].since ?? 0) }; for _ in 0..<60 { act(i, b, 1 / 30) }
-        // However large they are, there is room between them.
-        if g == nil { for j in actors.indices where j != i { if let o = actors[j].figure, let f = actors[i].figure {
-            let d = V3(f.at.x - o.at.x, 0, f.at.z - o.at.z), l = length(d), way = l > 0.01 ? d / l : V3(1, 0, 0), least = f.wide(way) + o.wide(way) + 0.25; if l < least { let q = world.free(o.at.x + way.x * least, o.at.z + way.z * least, 0.3); actors[i].figure!.put(q.x, q.z, heading: f.heading); act(i, b, 1 / 30) }
-        } } }
-        if i == 0 { world.again(); looked = 0; aside = 0; if things.contains(where: { $0.kind == .box }) { things.removeAll { $0.kind == .box }; gather() } } // now one knows how large a box has to be
+        if let p = cue(b)?.from { actors[i].figure = Figure(o, p.x, p.z, heading: p.heading, in: world); return (1, false) }
+        actors[i].figure = Figure(o, g?.x ?? actors[i].x, g?.z ?? actors[i].z, heading: g?.face ?? (b.signs.isEmpty && b.death == nil ? actors[i].heading : slant(b) - Double(i) * 0.6), in: world); if g == nil { send(i) }; if b.activity != nil { actors[i].since = max(12, actors[i].since ?? 0) }; return (60, g == nil)
+    }
+    private mutating func makesRoom(_ i: Int, _ j: Int) -> Bool {
+        guard let o = actors[j].figure, let f = actors[i].figure else { return false }
+        let d = V3(f.at.x - o.at.x, 0, f.at.z - o.at.z), l = length(d), way = l > 0.01 ? d / l : V3(1, 0, 0), least = f.wide(way) + o.wide(way) + 0.25; guard l < least else { return false }; let q = world.free(o.at.x + way.x * least, o.at.z + way.z * least, 0.3); actors[i].figure!.put(q.x, q.z, heading: f.heading); return true
     }
 
     /// Grows whoever is missing here and now: at the beginning, when there is no picture yet to hold up.
@@ -286,10 +292,17 @@ public struct Encounter: Sendable {
     private var listening: Bool { said.map { t - $0.at < 6 } ?? false }
 
     public mutating func step(_ dt: Double) {
-        let shut = (telling.breaking ?? 0) < Chapter.falls; t += dt; clock = min(max(clock + dt, Double(seen.now)), Double(seen.now) + 1.5); telling.step(dt, who); if shut, let s = telling.breaking, s >= Chapter.falls { touched = false; world.born(at: at) }; if telling.breaking != nil, let b = who, born?.id != b.id { born = (b.id, t); near = t + 60 }; for (i, b) in here.enumerated() { act(i, b, dt) }; listen()
+        // In parts, each with its own room: whoever moves a body, and an echo's after it, needs most of what there is (Boxed.swift).
+        passes(dt); for (i, b) in here.enumerated() { act(i, b, dt) }; listen(); things(dt); stage(dt)
+    }
+    private mutating func passes(_ dt: Double) {
+        let shut = (telling.breaking ?? 0) < Chapter.falls; t += dt; clock = min(max(clock + dt, Double(seen.now)), Double(seen.now) + 1.5); telling.step(dt, who); if shut, let s = telling.breaking, s >= Chapter.falls { touched = false; world.born(at: at) }; if telling.breaking != nil, let b = who, born?.id != b.id { born = (b.id, t); near = t + 60 }
+    }
+    private mutating func things(_ dt: Double) {
         if let g = given, !(who?.activity?.action == g.act.rawValue || t - g.at < 1.6) { given = nil; lower() }; feelHand(dt)
         let air = world.wind.at(at.x, at.z); Stuff.step(&things, dt, t, wind: [air.x, air.z], bodies: crowd.flatMap(\.balls), ground); blow(dt)
-
+    }
+    private mutating func stage(_ dt: Double) {
         // Where its nose or its feet touch the water, there are rings.
         let b = who, a = b?.activity?.action, f = figure, gone = b?.death != nil, h = heading; var cast = Cast(); sip -= dt
         if sip < 0, let f, f.out { sip = 0.46; if a == "Action_Paddle", actors[0].since ?? 0 > 0.4 { world.ring(f.at.x + sin(h) * f.reach, f.at.z + cos(h) * f.reach, 1) } else if f.speed > 0.2 { world.ring(f.at.x, f.at.z, 0.6) } }
@@ -553,7 +566,7 @@ public struct Encounter: Sendable {
         switch pointing {
         case .no:
             let u = under(p.x, p.y), on = world.place.land.hit(world.eye.at, world.follow.ray(p.x, p.y), far: 40), round = on.map { hypot($0.x - at.x, $0.z - at.z) < 1.6 + 0.9 * (figure?.tall ?? 0.5) } == true
-            switch u { case .ground: pointing = round ? .near : .far(p.x, p.y); case .own(let n): pointing = round && n != World.wall ? .near : .far(p.x, p.y); default: pointing = .other }
+            switch u { case .ground: pointing = round ? .near : .far(p.x, p.y); case .own(let n): pointing = n == World.sky || round && n != World.wall ? .near : .far(p.x, p.y); default: pointing = .other }
             if case .other = pointing { return }; world.finger(at: p)
         case .near: world.finger(at: p)
         case .far(let x, let y): if hypot((p.x - x) * world.eye.aspect, p.y - y) > 0.013 { pointing = .other; world.finger(at: nil) }
