@@ -311,6 +311,15 @@ BROKEN = {
         lambda c: c.set("PassageKind_Sandbar", onlyWhen=[{"quantity": "life:Signal_Tide", "of": "Place", "below": 0.5}]),
         "PassageKind_Sandbar.onlyWhen[0] speaks of a Place, but a PassageKind has none",
     ),
+    "a rock in the sea without a dry corner": Case(
+        lambda c: c.set("PlaceKind_SeaArch", offersAffordance=["life:Affordance_Lookout", "life:Affordance_Steep"]),
+        "HomeKind_Tide can have somebody cut off in PlaceKind_SeaArch, but nowhere they can still go has Affordance_Sheltering, which "
+        "Action_SeekShelter needs",
+    ),
+    "a shore without a dry corner": Case(
+        lambda c: c.set("PlaceKind_DryRock", offersAffordance=None),
+        "HomeKind_Tide can have somebody cut off in PlaceKind_TidalFlats, but nowhere they can still go has Affordance_Sheltering",
+    ),
     "surroundings that know of no climate": Case(
         forgets("Surrounding", "HomeKind"),
         "System_Surrounding works out what reaches whom, and HomeKind_Bones gives something in all its places",
@@ -339,8 +348,20 @@ def another_country(c: Copy) -> None:
     )
 
 
+def dry_by_a_path(c: Copy) -> None:
+    """The rock itself has no shelter, but the one beside it has, and the sea never covers the way between those two."""
+    c.set("PlaceKind_SeaArch", offersAffordance=["life:Affordance_Lookout", "life:Affordance_Steep"])
+    tide = real().entry("HomeKind_Tide")
+    ways = [{key: f"life:{one[key]}" for key in ("oneEnd", "otherEnd", "passageKind")} for one in tide["opensPassages"]]
+    path = {"oneEnd": "life:PlaceKind_SeaArch", "otherEnd": "life:PlaceKind_Crag", "passageKind": "life:PassageKind_Path"}
+    c.set(
+        "HomeKind_Tide", opensWith=[*(f"life:{place}" for place in tide["opensWith"]), "life:PlaceKind_Crag"], opensPassages=[*ways, path]
+    )
+
+
 HONEST = {
     "another country": another_country,
+    "a dry corner that is never cut off from the rock": dry_by_a_path,
     "a country without weather": lambda c: c.set("HomeKind_High", emits=[gives("Signal_Daylight", "Inside", "Signal_Daylight")]),
     "a tide that always comes at noon": lambda c: c.set("Cycle_Tide", everyHours=None, period="Day"),
     "a bar that is there in winter": lambda c: c.set("PassageKind_Sandbar", onlyWhen=[{"quantity": "life:Signal_Winter", "atLeast": 0.5}]),

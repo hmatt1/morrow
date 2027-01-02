@@ -1330,7 +1330,8 @@ that comes back is a new ailment.
 
 ## 14. New content and living pets
 
-Saves are the truth; rules may change under them. Released definition names are retired, never renamed or reused. For a
+Saves are the truth; rules may change under them. Every released version of the rules has a number, and the same number always means the same
+rules: the build holds each to the fingerprint it was released with. Released definition names are retired, never renamed or reused. For a
 creature that already lives, a new definition gives: a gene, a block or a channel, nothing, because it isn't in its genome; a state, its
 starting level; a trait, its starting level, and if its window has closed, the level its genes alone would have grown over that window; a
 direction, a chance in parts that haven't decided. Whoever has no level yet for something that applies to it gets it as

@@ -12,7 +12,7 @@ from typing import Any
 
 from .causality import withheld
 from .inheritance import round_channels, sorts_of_founder
-from .model import LIFE, Class, Entry, Field, Ontology, OntologyError, as_told, identified, read_names
+from .model import LIFE, RELEASED, Class, Entry, Field, Ontology, OntologyError, as_told, identified, read_names
 
 # The form of the file, raised whenever something that reads it would have to change for more than a new class or field.
 FORM = 1
@@ -28,6 +28,29 @@ def rules_version(o: Ontology) -> int:
     if len(lines) != 1 or not lines[0].isdigit() or int(lines[0]) < 1:
         raise OntologyError(f"{VERSION}: must hold one whole number from 1 on, the version of the rules")
     return int(lines[0])
+
+
+def check_version(o: Ontology) -> list[str]:
+    """Every world keeps the version it lives by, and two phones with the same one agree by it. So the same number always means the same
+    rules. What is released is written down with its fingerprint, and from then on any change needs the next number."""
+    try:
+        now = rules_version(o)
+    except OntologyError as error:
+        return [str(error)]
+    written = [line.split() for line in read_names(o.root / "ontology" / RELEASED) if line[0].isdigit()]
+    numbers, last = [line[0] for line in written], len(written)
+    if numbers != [str(number) for number in range(1, last + 1)]:
+        return [f"{RELEASED}: has the versions {', '.join(numbers)} of the rules, but each is there once, in order and from 1 on"]
+    if now < last:
+        return [f"{VERSION}: is {now}, but version {last} was released already, and a version is never lowered"]
+    if now > last + 1:
+        return [f"{VERSION}: is {now}, but {RELEASED} says nothing of version {last + 1}: write down what is released, and leave out none"]
+    if now == last and (is_now := fingerprint(contents(o))) != (was := " ".join(written[-1][1:])):
+        return [
+            f"{VERSION}: version {now} was released with other rules ({was or 'no fingerprint'}, now {is_now}): whoever changes anything "
+            f"after a release raises this to {now + 1}"
+        ]
+    return []
 
 
 def classes_told(o: Ontology, root: str) -> list[Class]:
@@ -118,11 +141,14 @@ def contents(o: Ontology) -> dict[str, Any]:
     }
 
 
+def fingerprint(everything: dict[str, Any]) -> str:
+    return hashlib.sha256(json.dumps(everything, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+
+
 def export(o: Ontology) -> str:
     """The file. The same ontology always gives the same text, in whatever order its files or its lists were written."""
     everything = contents(o)
-    print_of = hashlib.sha256(json.dumps(everything, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
-    head = {"form": FORM, "rulesVersion": rules_version(o), "fingerprint": print_of}
+    head = {"form": FORM, "rulesVersion": rules_version(o), "fingerprint": fingerprint(everything)}
     parts = [f"{json.dumps(key)}: {json.dumps(value)}" for key, value in head.items()]
     for key, value in everything.items():
         if isinstance(value, dict):

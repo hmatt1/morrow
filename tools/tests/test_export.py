@@ -239,6 +239,42 @@ def test_any_change_gives_another_fingerprint_and_the_version_is_raised_by_hand(
             export(load(life.root))
 
 
+def released(life: Copy, *prints: str, version: int) -> list[str]:
+    """What the build says with these versions released and that one in version.txt."""
+    path = life.root / "ontology/released.txt"
+    kept = [line for line in path.read_text(encoding="utf-8").splitlines() if not line[:1].isdigit()]
+    path.write_text("\n".join([*kept, *(f"{number} {was}" for number, was in enumerate(prints, 1))]) + "\n", encoding="utf-8")
+    (life.root / "ontology/version.txt").write_text(f"{version}\n", encoding="utf-8")
+    return life.problems()
+
+
+def test_what_was_released_keeps_its_rules(life: Copy) -> None:
+    """Two phones with the same version take it that they live by the same rules."""
+    first = read()["fingerprint"]
+    assert released(life, version=1) == released(life, first, version=1) == released(life, first, version=2) == []
+    life.set("Influence_ColdAirOnInfection", strength=0.05)
+    (told,) = released(life, first, version=1)
+    second = json.loads(export(load(life.root)))["fingerprint"]
+    assert (
+        told.startswith(f"Release: version.txt: version 1 was released with other rules ({first}, now {second})")
+        and "raises this to 2" in told
+    )
+    assert released(life, first, version=2) == released(life, first, second, version=2) == []
+    assert life.problems("calm") == [], "a direction is no release"
+
+
+def test_no_release_is_left_out_or_taken_back(life: Copy) -> None:
+    first = read()["fingerprint"]
+    assert "a version is never lowered" in "".join(released(life, "other", first, version=1))
+    assert "says nothing of version 2" in "".join(released(life, first, version=3))
+    assert "says nothing of version 1" in "".join(released(life, version=2))
+    assert f"(no fingerprint, now {first})" in "".join(released(life, "", version=1)), "so one can look it up"
+    life.append("released.txt", "1 another\n")
+    assert "each is there once, in order and from 1 on" in "".join(life.problems())
+    (life.root / "ontology/version.txt").write_text("soon\n", encoding="utf-8")
+    assert "version.txt: must hold one whole number" in "".join(life.problems())
+
+
 def test_something_new_is_in_it_without_a_change_to_the_tool(life: Copy) -> None:
     life.add("State_Itch", "StateDefinition", describes="Creature", startingLevel=0)
     told = json.loads(export(load(life.root)))["definitions"]["StateDefinition"]
