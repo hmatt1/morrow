@@ -32,6 +32,8 @@ extension Look {
 
     /// What somebody is doing with a creature that takes all of it: being held, fed or romped with.
     func occupied(_ who: EntityID) -> Activity? {
+        // What it does on a visit takes all of it as well, whatever that is and whoever began it.
+        if let playing = world.playing?.activity, playing.roles.doer == who || playing.roles.other == who { return playing }
         func takes(_ one: Activity) -> Bool { world.isWith(one.roles, who) && rules.action(one.action).occupiesOther }
         for c in world.caretakers {
             if let one = c.doing, takes(one) { return one }
@@ -138,6 +140,7 @@ struct Resolving {
     func run() {
         endWhatIsOver()
         takeOutWhatIsGone()
+        play()
         settle()
         takeOutWhatIsGone()  // and what was used up as something began
         endWhatWasWorn()
@@ -173,9 +176,11 @@ struct Resolving {
         let all = underWay()
         var any = false
         for (agent, activity, emergency) in all {
+            endPlaying(before: activity.serial)
             if let (outcome, when) = verdict(agent, activity, emergency) { end(agent, activity, emergency, outcome, when) }
             any = any || emergency
         }
+        endPlaying()
         if any { for (_, activity, emergency) in underWay() where emergency && activity.start == second { interrupt(activity.roles.other) } }
         if world.afterEffects.contains(where: { $0.end <= second }) { world.afterEffects.removeAll { $0.end <= second } }
         world.occurrences.drop(Double(second) - rules.world.occurrencesKept * 3600) { Double($0.second) }
@@ -238,7 +243,7 @@ struct Resolving {
     }
 
     /// Ends what somebody is doing or about to do, and what another creature is doing with it.
-    private func interrupt(_ who: EntityID) {
+    func interrupt(_ who: EntityID) {
         guard let c = world.creature(who) else { return }
         c.intent = nil
         for (agent, activity, emergency) in underWay() {
@@ -252,7 +257,8 @@ struct Resolving {
     }
 
     /// What goes on after something was Completed, with its receiver, its level and its participants fixed now.
-    private func leaveBehind(_ e: Action, _ agent: EntityID, _ activity: Activity, _ here: EntityID, _ standings: [Standing]?) {
+    /// After a visit that is `only` for our own.
+    func leaveBehind(_ e: Action, _ agent: EntityID, _ activity: Activity, _ here: EntityID, _ standings: [Standing]?, only: [EntityID]? = nil) {
         let roles = activity.roles.place != nobody ? activity.roles : activity.roles.at(here)
         for i in e.emits where rules.emissions[i].after >= 0 {
             let emission = rules.emissions[i], after = emission.after
@@ -270,7 +276,7 @@ struct Resolving {
                 }
             } else { world.receivers(emission.to, roles, world.living.filter { world.place(of: $0.at) == here }) { reached.append(($0, $1)) } }
             // By the ids of whom it gets to, and of two alike the first stays first.
-            for (_, one) in reached.enumerated().sorted(by: { ($0.element.who, $0.offset) < ($1.element.who, $1.offset) }) { leave(one.who, one.seen) }
+            for (_, one) in reached.enumerated().sorted(by: { ($0.element.who, $0.offset) < ($1.element.who, $1.offset) }) where only?.contains(one.who) ?? true { leave(one.who, one.seen) }
         }
     }
 
@@ -388,7 +394,7 @@ struct Resolving {
             var seen = roles
             seen.other = c.id
             if !e.declinedWhen.isEmpty && look.passes(e.declinedWhen, c.id, seen) { continue }
-            if let held = look.occupied(c.id), rules.action(held.action).emergency { continue }
+            if let held = look.occupied(c.id), rules.action(held.action).emergency || held.serial == world.playing?.activity.serial { continue }
             able.append(c.id)
         }
         if able.count > most { able = Array(able.map { (world.chance(.resolving, second, $0, "joins", .number(agent)), $0) }.sorted { $0.0 < $1.0 }.prefix(most).map(\.1)) }

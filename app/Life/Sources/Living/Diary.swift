@@ -107,7 +107,7 @@ public final class Diary {
     }
 
     private var isEgg: Bool { world.creature(pet)?.hatched == nil }
-    func kind(of id: EntityID) -> String? { let d = world.row(id)?.pointee.kind ?? none; return d == none ? nil : name(d) }
+    func kind(of id: EntityID) -> String? { let d = world.row(id)?.pointee.kind ?? world.stranger(id)?.kind ?? none; return d == none ? nil : name(d) }
     private func today() -> Int { localDay(world.createdAt, world.offset, world.now ?? 0) }
 
     // ---- Watching ----
@@ -154,7 +154,7 @@ public final class Diary {
         let isPart = roles.doer == pet || world.isWith(roles, pet), got = reached.remove(one.serial) != nil
         if !isPart && !(isHappening && (one.place == nobody || one.place == here)) { return }
         if isHappening && !isPart && !got && !rules.happening(one.event).emits.isEmpty { return }  // it was somewhere else, or nothing of it got in
-        var what = Event(serial: one.serial, event: name(one.event), outcome: one.outcome, doer: roles.doer, other: roles.other, start: one.start, second: one.second, thing: world.thing(roles.thing) == nil ? nil : kind(of: roles.thing),
+        var what = Event(serial: one.serial, event: name(one.event), outcome: one.outcome, doer: roles.doer, other: roles.other, start: one.start, second: one.second, thing: roles.thing == nobody ? nil : kind(of: roles.thing),
                          place: kind(of: roles.place != nobody ? roles.place : one.place), isHappening: isHappening, new: false, before: before, after: seen)
         what.new = ever[what.sort, default: 0] == 0
         ever[what.sort, default: 0] += 1
@@ -224,7 +224,8 @@ public final class Diary {
     private func name(of id: EntityID) -> String {
         if id == nobody { return "nobody" }
         if world.isCaretaker(id) { return id == world.caretakers.first?.id ? "you" : "somebody else" }
-        let called = world.creature(id)?.name ?? ""
+        // A guest is called what it was when it was last here.
+        let called = world.creature(id)?.name ?? world.stranger(id)?.nameShown ?? ""
         return called.isEmpty ? id == pet ? "somebody" : "another" : called
     }
     func called(_ kind: String?) -> String {

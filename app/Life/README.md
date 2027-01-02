@@ -16,6 +16,7 @@ code is what Python names as well: the systems, the components, and the kinds of
 | `Stepper.swift` | The seconds at which something can begin or end, and the order of the systems | `stepper.py` |
 | `Receiving.swift`, `Acting.swift` | Inputs; Starting and Resolving | `receiving.py`, `acting.py` |
 | `Friends.swift`, `Told.swift` | What comes of another phone: an egg and its family; how that is held, and the seal | `friends.py`, `sealing.py` |
+| `Visits.swift` | A visit: who comes, what the two share and did, how it is played here, and bonds between two homes | `visiting.py`, and of `acting.py` and `feeling.py` what is played |
 | `Feeling.swift` | Surrounding, Physiology, Wearing | `feeling.py` |
 | `Choosing.swift` | Deciding | `choosing.py` |
 | `Learning.swift` | Learning | `learning.py` |
@@ -47,7 +48,7 @@ code is what Python names as well: the systems, the components, and the kinds of
 | `13fc4c8` on `game` | Entries 9 and 10: customs, tastes and the diary's marks; things moved by hand, and a blanket that comes off | **the same:** every life in `Tests/LivingTests/Golden`, and the seven golden lives of that commit that need no friend |
 | the same commit | Entry 5: an egg from a friend | **the same:** `egg-from-a-friend`, also as a golden life of that commit |
 | after `f306c62` on `game` | Entries 12 to 14: the blanket is fetched, who is who in the diary; an egg is opened by tapping it; a friend's egg has lain somewhere, too. But for the last one, nothing of life itself had to change here, only the diary | **the same:** all 58 lives, recorded anew |
-| the same commit | Entries 6 to 8: visits, bonds between two homes | not yet: its golden lives `a-friend-comes` and `partners-elsewhere` ask for what isn't built here |
+| `a7e7c46` on `main` | Entries 6, 7, 8 and 11: visits, how they are played, bonds between two homes, somebody taken for dead who comes | written after Python line by line, with `a-friend-comes` and `partners-elsewhere` to hold it to. **Not lived yet:** whoever does that first says here how it came out |
 
 To take a change over: read what changed in `simulation/`, and do the same in the file beside it in the table above. Then
 
@@ -66,16 +67,16 @@ A recorded life is what a world began with (or a save to go on from), every inpu
 text has everybody with all they have, and each number with all its digits, letter for letter as Python writes it. So one print that is equal says
 that everything is.
 
-- **58 lives** are in `Golden/`: an egg that somebody finds and holds, one that nobody comes for, one that is turned away from a full home, and another one after a goodbye; each of the ten countries and
+- **60 lives** are in `Golden/`: an egg that somebody finds and holds, one that nobody comes for, one that is turned away from a full home, and another one after a goodbye; each of the ten countries and
   the cottage, one, two, three and eight pets, illness, hunger until death, storms, two weeks without
   anybody, a whole life of 190 days, 25 of the ontology's stories from their saves on, one with a player who teaches it something, one in which it gets to know when
-  somebody comes and then waits in vain, four with somebody who calls it and asks for what there is only in that country, and one in which a player asks for everything there is to ask for, three in which somebody moves things by hand as it comes, and one in which the egg of a friend comes.
+  somebody comes and then waits in vain, four with somebody who calls it and asks for what there is only in that country, and one in which a player asks for everything there is to ask for, three in which somebody moves things by hand as it comes, one in which the egg of a friend comes, and two with visits: a friend comes to play, and partners live in two homes.
 - Each is lived twice in the tests: in one go, and saved and opened again at up to nine seconds in between.
-- **The diaries** of fourteen of them are compared word for word, also across saves.
+- **The diaries** of fifteen of them are compared word for word, also across saves.
 - **The arithmetic** is compared with 2717 numbers of Python's, by their bits.
 
 In a debug build the tests leave out the eight longest lives, unless `ALL_LIVES` is set, and on Windows a release build finds no tests at all. `lived` in
-release lives all 58:
+release lives all 60:
 
     swift run -c release --package-path app/Life lived Sources/Definitions/Resources/rules.json Tests/LivingTests/Golden/*.json
 

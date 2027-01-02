@@ -40,10 +40,10 @@ Everything in `Seen` and `Request` is filled by `Lived`. What is still open, for
    belongs into data.
 8. **Its eggshell** on the page of its days takes the colors of its body as it is now. The blots on it follow what is largest on that body, and so they change while it
    grows. `Life.form(of:at:)` with the second in which it hatched would give the egg that one saw.
-9. `Kin.with` and `says` are nil. They come with friends.
+9. `Kin.with` and `says` are nil, and nobody from elsewhere is in `Seen.family`: a parent who lives with a friend has no name on the pages yet.
 
 ## D. What neither simulation has
 
-Visits and messages, pairings and children's genomes, expressions, groups. Portraits are kept by the household and not by the world (`Looks.swift`), by what
+Messages, expressions, groups. Portraits are kept by the household and not by the world (`Looks.swift`), by what
 section 13 says of them, until Python has them. What happens to a living pet under newer rules is only here
 (`Unfamiliar.swift`), after section 14, and so there is nothing to compare it with but its own tests.

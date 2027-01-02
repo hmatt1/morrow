@@ -113,6 +113,7 @@ extension World {
     func bringOutsider(_ key: String) -> Stranger {
         let one = Stranger(serial(), "Outsider")
         one.kept["Identity"] = .record(["key": .text(key)])
+        one.know(rules)
         add(one)
         return one
     }
@@ -222,7 +223,7 @@ extension Payload {
         let pairing = p["approves"]
         for name in ["firstSide", "secondSide"] { for key in ["worldKey", "homeKey", "offerKey", "parentKey"] where pairing[name][key].text == nil { throw Unreadable("a pairing without \(key)") } }
         guard pairing["pairingKey"].text != nil, !pairing["children"].list.isEmpty else { throw Unreadable("a pairing without a key or a child") }
-        for side in [pairing["firstSide"], pairing["secondSide"]] { for one in side["lineages"].list where one["key"].text == nil || one["firstParentKey"].isNull != one["secondParentKey"].isNull { throw Unreadable("somebody is told of without a key, or with one parent") } }
+        for side in [pairing["firstSide"], pairing["secondSide"]] { try areKnown(side["lineages"]) }
         for child in pairing["children"].list {
             guard child["childKey"].text != nil, child["forHome"].text != nil, child["geneticOrigin"].text != nil, let species = child["species"].text.flatMap(world.rules.book.find), world.rules.book[species]["@class"].text == "SpeciesDefinition" else { throw Unreadable("a child nobody can be") }
             guard let genome = try world.genome(of: child), genome.sets.allSatisfy({ $0 != nil }) else { throw Unreadable("a child without a genome") }

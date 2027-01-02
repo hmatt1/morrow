@@ -341,6 +341,8 @@ public final class Rules: @unchecked Sendable {
     func breedsCustoms(_ event: Def) -> Bool { let at = actionAt(event); return at >= 0 ? actions[at].breedsCustoms : isHappening(event) && happening(event).breedsCustoms }
     /// The first action of a caretaker, by name, that is what a hand does.
     func byHand(_ how: HandMove) -> Int? { actions.indices.first { actions[$0].byHand == how && !actions[$0].byCreature } }
+    /// How many generations back two may not be related who promise themselves to each other.
+    var bondsNotWithin: Int { actions.all.filter { $0.bond == .begins }.map(\.notWithin).max() ?? 0 }
     func isHappening(_ d: Def) -> Bool { placeOf[d].happening >= 0 }
     func illness(_ d: Def) -> Illness { illnesses[placeOf[d].illness] }
     @inline(__always) func kind(_ d: Def) -> Kind { kinds[placeOf[d].kind] }

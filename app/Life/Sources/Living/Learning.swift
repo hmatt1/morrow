@@ -10,13 +10,20 @@ final class Learning {
     private let ended: [Occurrence]
     /// What it knows better by now. It is put down when everybody has learned, because until then it is as it was before the step.
     private(set) var met: [Familiars.One] = []
-    private var dulled: Bool { me.doing.map { rules.action($0.action).dulls > 0.0 } ?? false }
+    /// What it is doing, at home or on a visit, and the guests of visits that go on.
+    private let doing: Activity?, guests: [(who: EntityID, place: EntityID)]
+    /// Whether anybody from elsewhere is known here at all. Else nobody has to ask what is of a visit.
+    private let elsewhere: Bool
+    private var dulled: Bool { doing.map { rules.action($0.action).dulls > 0.0 } ?? false }
 
     init?(_ look: Look, _ me: Creature, _ start: Int, _ end: Int) {
         guard let temper = look.rules.species(me.kind).temper else { return nil }
         self.look = look; world = look.world; rules = look.rules; self.me = me; self.start = start; self.end = end; seconds = end - start; self.temper = temper
         here = world.place(of: me.at)
-        notices = 1.0 - (me.doing.map { look.rules.action($0.action).dulls } ?? 0.0)
+        let doing = look.world.playing.flatMap { $0.activity.roles.doer == me.id ? $0.activity : nil } ?? me.doing
+        self.doing = doing; elsewhere = look.world.strangers.contains { $0.className == "Outsider" }
+        guests = elsewhere ? look.world.visits.filter { $0.ourPet == me.id && $0.ended == nil }.map { ($0.guest, $0.happensIn) } : []
+        notices = 1.0 - (doing.map { look.rules.action($0.action).dulls } ?? 0.0)
         let here = here
         others = notices > 0.0 ? look.world.living.filter { $0 !== me && look.world.place(of: $0.at) == here } : []
         traces = me.traces
@@ -55,7 +62,7 @@ final class Learning {
 
     /// What it has just begun as the first thing after something is a little more of a custom then, and all else a little less (section 10).
     private func getIntoTheWay() {
-        guard let doing = me.doing, doing.start == start, doing.firstAfter != none else { return }
+        guard let doing = doing, doing.start == start, doing.firstAfter != none else { return }
         let now = (doing.firstAfter, doing.action), step = temper.customStep
         if !me.customs.contains(where: { ($0.after, $0.action) == now }) {
             me.customs.insert(Custom(after: now.0, action: now.1, level: 0.0), at: me.customs.firstIndex { ($0.after, $0.action) > now } ?? me.customs.count)
@@ -82,7 +89,13 @@ final class Learning {
         }
         for c in world.living where c !== me { see(c.id, world.place(of: c.at)) }
         for c in world.caretakers { see(c.id, world.place(of: c.at)) }
+        for guest in guests {
+            let now = Sighting(what: guest.who, place: guest.place, last: end), i = me.seen.firstIndex { $0.what >= guest.who } ?? me.seen.count
+            if i < me.seen.count && me.seen[i].what == guest.who { me.seen[i] = now } else { me.seen.insert(now, at: i) }
+        }
     }
+    /// Whether another one here was given that on a visit. Nobody notices anything of a visit that isn't theirs (section 12).
+    private func wasOnAVisit(_ one: Exposure) -> Bool { elsewhere && (world.isOutsider(one.roles.doer) || world.isOutsider(one.roles.other)) && rules.actionAt(one.emitter) >= 0 }
     private func see(_ who: EntityID, _ at: EntityID) {
         if at == nobody { return }
         let i = me.seen.firstIndex { $0.what >= who } ?? me.seen.count, had = i < me.seen.count && me.seen[i].what == who
@@ -108,9 +121,9 @@ final class Learning {
             if event != none { meet(cue(event), share) }
         }
         meet(Roles(place: here), none, 1.0)
-        if let doing = me.doing { meet(doing.roles, doing.action, 1.0) }
+        if let doing = doing { meet(doing.roles, doing.action, 1.0) }
         for one in me.exposures where one.roles.other == me.id { let at = rules.actionAt(one.emitter); if at >= 0 && !rules.comesAfterwards(at, one.signal) { meet(one.roles, one.emitter, 1.0) } }
-        for other in others { for one in other.exposures where one.roles.doer == other.id && rules.actionAt(one.emitter) >= 0 { meet(one.roles, one.emitter, temper.watchedShare) } }
+        for other in others { for one in other.exposures where one.roles.doer == other.id && rules.actionAt(one.emitter) >= 0 && !wasOnAVisit(one) { meet(one.roles, one.emitter, temper.watchedShare) } }
         let half = temper.halfKnownHours * Double(hour), lasts = temper.newAgainDays * Double(day)
         for (cue, share) in had {
             let at = me.row.pointee.familiar.find(cue)
@@ -154,7 +167,7 @@ final class Learning {
         for at in rules.dimensions.indices {
             guard let delay = rules.dimensions[at].delay else { continue }
             if delay.signal == none {
-                if let doing = me.doing, doing.sign != none {
+                if let doing = doing, doing.sign != none {
                     trace(at, doing.serial, Double(seconds)) { Trace(dimension: at, source: doing.serial, cues: [], dose: 0.0, first: self.start, last: 0, bad: false, action: doing.action, sign: doing.sign, signer: doing.signer, partner: self.look.partner(self.me.id, doing.roles)) }
                 }
                 continue
@@ -220,7 +233,7 @@ final class Learning {
         for other in others {
             if other.row.pointee.teaches & bit == 0 { continue }
             let level = other.states[state], was = other.row.pointee.statesBefore[state], went = (level.isNaN ? 0.0 : level) - (was.isNaN ? 0.0 : was)
-            for push in other.effects where counts(push) && went * push.amount > 0.0 {
+            for push in other.effects where counts(push) && went * push.amount > 0.0 && !(elsewhere && wasOnAVisit(exposure(of: push, other))) {
                 let share = quick * d.pointee.watching * look.product(d.pointee.watched, me.id, exposure(of: push, other).roles) * notices
                 if share != 0.0 { credit(at, d, other, push, share, lived: false) }
             }
@@ -349,12 +362,12 @@ final class Learning {
         var found: [Event] = []
         for one in me.exposures { if let happening = world.underWay.first(where: { $0.serial == one.source }), !found.contains(where: { $0.serial == one.source }) { found.append(Event(serial: one.source, event: one.emitter, roles: one.roles, began: happening.start, place: happening.place)) } else if let at = found.firstIndex(where: { $0.serial == one.source }) { found[at].roles = one.roles } }
         for c in [me] + others {
-            for one in c.exposures where !found.contains(where: { $0.serial == one.source }) {
+            for one in c.exposures where !found.contains(where: { $0.serial == one.source }) && (c === me || !wasOnAVisit(one)) {
                 let at = rules.actionAt(one.emitter)
                 if at >= 0 && !rules.comesAfterwards(at, one.signal) { found.append(Event(serial: one.source, event: one.emitter, roles: one.roles, began: start, place: here)) }
             }
         }
-        if let doing = me.doing {  // what it does itself it goes through, also when that gives it nothing
+        if let doing = doing {  // what it does itself it goes through, also when that gives it nothing
             found.removeAll { $0.serial == doing.serial }
             found.append(Event(serial: doing.serial, event: doing.action, roles: doing.roles.place != nobody ? doing.roles : doing.roles.at(here), began: doing.start, place: here))
         }
@@ -400,7 +413,13 @@ final class Learning {
             guard at >= 0, rules.actions[at].bond != .none, one.outcome == .completed, one.roles.doer == me.id || one.roles.other == me.id else { continue }
             turned.append((rules.actions[at].bond == .begins, one.roles.doer == me.id ? one.roles.other : one.roles.doer))
         }
-        for who in Set(had.map(\.who) + turned.filter(\.begins).map(\.who)).sorted() {
+        // With somebody from elsewhere a bond comes to the turn that both homes agreed on, if that is news here.
+        var agreed: [(turns: Int, who: EntityID)] = []
+        if elsewhere {
+            for (begins, who) in turned where world.isOutsider(who) { let turns = agreedOn(begins, who); if turns > me.relations.first(where: { $0.whom == who })?.turns ?? 0, !agreed.contains(where: { $0 == (turns, who) }) { agreed.append((turns, who)) } }
+            turned.removeAll { world.isOutsider($0.who) }; agreed.sort { $0 < $1 }
+        }
+        for who in Set(had.map(\.who) + turned.filter(\.begins).map(\.who) + agreed.filter { $0.turns % 2 == 1 }.map(\.who)).sorted() {
             // A whole number of seconds. FINDINGS:rounding
             let hours = had.first { $0.who == who }?.hours ?? 0.0, madeUp = whole(hours * Double(seconds) / Double(minute) * Double(hour) + 0.5)
             let at = me.relations.firstIndex { $0.whom == who } ?? {
@@ -418,12 +437,33 @@ final class Learning {
             if begins && turns % 2 == 0 { bonds.append(Bond(start: start)) } else if !begins && turns % 2 == 1 { bonds[bonds.count - 1].ended = start } else { continue }
             me.relations[at].bonds = bonds; me.relations[at].turns = turns + 1
         }
+        for (turns, who) in agreed {
+            let at = me.relations.firstIndex { $0.whom == who } ?? {
+                let place = me.relations.firstIndex { $0.whom > who } ?? me.relations.count
+                world.memories += 1
+                me.relations.insert(Relation(whom: who, met: end, together: end, apart: end, day: localDay(world.createdAt, world.offset, end)), at: place)
+                return place
+            }()
+            me.relations[at].comes(to: turns, start)
+        }
         for at in me.relations.indices {
             // Two who have had no company of each other for long are no partners any more.
-            guard let turns = me.relations[at].turns, turns % 2 == 1, Double(end - me.relations[at].together) >= rules.world.bondsKept * Double(day), world.creature(me.relations[at].whom)?.death == nil else { continue }
+            guard let turns = me.relations[at].turns, turns % 2 == 1, Double(end - me.relations[at].together) >= rules.world.bondsKept * Double(day), !world.hasDied(me.relations[at].whom) else { continue }
             me.relations[at].bonds![me.relations[at].bonds!.count - 1].ended = end
             me.relations[at].turns = turns + 1
         }
+    }
+    /// To which turn of theirs two have come by what they did on their visits so far.
+    private func agreedOn(_ begins: Bool, _ guest: EntityID) -> Int {
+        var most = 0
+        for visit in world.visits where visit.guest == guest && visit.ourPet == me.id {
+            for one in visit.events {
+                guard let number = one["eventNumber"].int, number <= visit.played, one["outcome"].text == Outcome.completed.rawValue, let turns = one["bondTurns"].int, let action = one["played"].text.flatMap(rules.book.find) else { continue }
+                if let playing = world.playing, playing.visit == visit.key, playing.event == number { continue }
+                if rules.action(action).bond == (begins ? .begins : .ends) { most = max(most, turns) }
+            }
+        }
+        return most
     }
 }
 

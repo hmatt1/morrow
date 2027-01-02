@@ -113,7 +113,8 @@ TOLD = {
 }
 LONGEST = 6 * DAY  # of a story. What comes later is there in the lives that are played
 BY_HAND = tuple(f"by-hand-{seed}" for seed in (1, 2, 3))
-AMONG_FRIENDS = ("egg-from-a-friend",)  # stories of simulation/data, with what two homes of app/Friends agreed on
+# Stories of simulation/data: what two homes of app/Friends agreed on, and two visits.
+AMONG_FRIENDS = ("egg-from-a-friend", "a-friend-comes", "partners-elsewhere")
 SPECIAL = ("everything-asked", "no-room", *BY_HAND, *AMONG_FRIENDS)
 AT_ONCE = 4
 DIARIES = (
@@ -131,6 +132,7 @@ DIARIES = (
     "found",
     "nobody-holds-it",
     "goodbye",
+    "a-friend-comes",
 )  # whose diaries are recorded as well
 
 
@@ -222,8 +224,9 @@ class Enough(Exception):
     pass
 
 
-def told(telling: Telling) -> dict[str, Any]:
-    """One life of a story. It begins as a save, and so can begin anywhere in a life, also as an egg."""
+def told(telling: Telling, least: int = 0) -> dict[str, Any]:
+    """One life of a story. It begins as a save, and so can begin anywhere in a life, also as an egg. However short the story is, it goes on
+    for at `least` so many seconds: a day of a diary has to be over before anybody can read it."""
     begins, asked = json.loads(telling.life.world.text()), []
     # A story leaves out who takes part in a happening that goes on already when nobody does. A world that was lived always says so.
     for one in begins["components"]["HappeningsUnderWay"]["0"]["happeningsUnderWay"]:
@@ -238,6 +241,7 @@ def told(telling: Telling) -> dict[str, Any]:
     telling.life.watchers.append(until_enough)
     try:
         telling.live()
+        telling.life.advance(first + least + 1)
     except Enough:
         pass
     last = min(telling.life.now, first + LONGEST)
@@ -412,7 +416,7 @@ def first_part(name: str) -> dict[str, Any]:
     if name in TOLD:
         return {"about": {"story": name, "seed": TOLD[name]}, **told(a_story(name, TOLD[name]))}
     if name in AMONG_FRIENDS:
-        return {"about": {"friends": name}, **told(telling(name))}
+        return {"about": {"friends": name}, **told(telling(name), DAY)}
     return {"about": {"scripted": name}, **(no_room() if name == "no-room" else everything_asked())}
 
 

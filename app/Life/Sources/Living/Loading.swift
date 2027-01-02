@@ -131,7 +131,15 @@ extension World {
         }).sorted(by: { ($0.second, $0.serial) < ($1.second, $1.serial) }) { occurrences.append(one) }
         let typed: Set = ["Origin", "Branch", "Clock", "PendingInputs", "Passages", "HappeningsUnderWay", "Calendar", "AfterEffects", "Occurrences"]
         kept = mine.filter { !typed.contains($0.key) }
-        numberVisits()
+        let told = kept.removeValue(forKey: "Visits") ?? .null
+        visits = told["visits"].list.compactMap { Visit($0, rules.book) }.sorted { before($0.key, $1.key) }
+        if !told["playing"].isNull {
+            r = reading("Visits")
+            let one = Playing(activity: try r.activity(told["playing"]), visit: try r.text(told["playing"], "visitKey"), event: try r.int(told["playing"], "eventNumber"))
+            // Or it would never be over.
+            guard visits.contains(where: { $0.key == one.visit && $0.event(one.event) != nil }) else { throw r.wrong("something played on no visit") }
+            playing = one
+        }
 
         // Everybody and everything, in the order of their ids.
         for (id, name) in saved["entities"].record.compactMap({ id, name in Int(id).map { ($0, name.text ?? "") } }).sorted(by: { $0.0 < $1.0 }) where id != nobody {
@@ -176,24 +184,14 @@ extension World {
             default: one = Stranger(id, name)
             }
             one.kept = left
+            (one as? Stranger)?.know(rules)
             add(one)
         }
+        for visit in visits { for one in visit.things { stranger(one.takenFor)?.know(rules, looks: one.told) } }
         for c in creatures where c.genome == nil && c.descent["foundedIn"].isNull { guard try inherited(c.key ?? "") != nil else { throw Unreadable("the save can't be read: nobody knows what \(c.id) has from its parents") } }
         // Everybody has to be somewhere. A place of a kind that nobody knows here is none, and nobody can live there.
         for one in (living as [Receptive]) + (there as [Receptive]) where place(place(of: one.id)) == nil { throw Unreadable("the save can't be read: \(one.id) is in no place that is known here") }
         for c in caretakers where c.at != .nowhere && place(place(of: c.at)) == nil { throw Unreadable("the save can't be read: \(c.id) is in no place that is known here") }
-    }
-
-    /// An older save has visits without a number: they get the next ones there are, by when they began and then by their key (section 14).
-    private func numberVisits() {
-        guard let visits = kept["Visits"]?["visits"].list, visits.contains(where: { $0["serial"].isNull }) else { return }
-        var numbered = visits, whole = kept["Visits"]!.record
-        for i in visits.indices.filter({ visits[$0]["serial"].isNull }).sorted(by: { a, b in
-            let x = visits[a]["startSecond"].int ?? 0, y = visits[b]["startSecond"].int ?? 0
-            return x != y ? x < y : before(visits[a]["visitKey"].text ?? "", visits[b]["visitKey"].text ?? "")
-        }) { var one = visits[i].record; one["serial"] = .int(serial()); numbered[i] = .record(one) }
-        whole["visits"] = .list(numbered)
-        kept["Visits"] = .record(whole)
     }
 
     private func loadCreature(_ id: EntityID, _ take: (String) -> JSON, _ read: (String) -> Record, _ levels: (String, String, [Def]) throws -> [Double]) throws -> Creature {
