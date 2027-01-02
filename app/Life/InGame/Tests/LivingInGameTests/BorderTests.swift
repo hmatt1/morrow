@@ -257,3 +257,18 @@ private func hold(_ l: inout Lived) {
         if soon { #expect(alone.max()! == 0 && quick.max()! < 1 && ahead <= 2) }
     }
 }
+
+/// Whoever is there and not busy with something better looks up at what a hand does, and gets out of its blanket when it is warm. Both come as any other action does.
+@Test func itLooksUpAndPutsOff() throws {
+    var seen: [String: Int] = [:]
+    for i in 0..<12 {
+        var l = try begun(); l.live(until: now + 1800 + Second(i) * 1300); let pet = l.seen.beings[0].id, at = l.seen.now
+        let blanket = try #require(l.seen.things.first { $0.kind == "ThingKind_Blanket" }).id, ball = try #require(l.seen.things.first { $0.kind == "ThingKind_Ball" }).id
+        for s in 0..<4 { l.ask(.lifts(ball, at: at + Second(s) * 40 + 1)); l.ask(.lays(ball, in: l.seen.beings[0].place, at: at + Second(s) * 40 + 5)) }
+        l.ask(.act(.wrapUp, other: pet, thing: "ThingKind_Blanket", which: blanket, at: at + 200)); l.ask(.stop(.wrapUp, other: pet, at: at + 220))
+        var last = 0; for s in at + 1...at + 2100 { l.live(until: s); if let a = l.seen.beings[0].activity, a.id != last { last = a.id; seen[a.action, default: 0] += 1 } }
+        #expect(l.seen.beings[0].wrapped.isEmpty && !l.seen.outcomes.contains { ["Action_LayDown", "Action_TakeAway"].contains($0.action) })
+    }
+    print("seen doing: looks up \(seen["Action_LookUp"] ?? 0) times, puts off \(seen["Action_PutOff"] ?? 0) times, pushes \(seen["Action_Push"] ?? 0) times")
+    #expect(seen["Action_LookUp"] ?? 0 > 0 && seen["Action_PutOff"] ?? 0 > 0)
+}

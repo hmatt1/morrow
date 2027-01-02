@@ -22,7 +22,7 @@ extension Look {
         for c in world.caretakers where c.id != me && (uses(c.doing) || isInHand(thing, of: c.id)) { return true }
         return false
     }
-    /// Whether a caretaker has picked it up. Nobody else can use it then. FINDINGS:in-hand
+    /// Whether a caretaker has picked it up. Nobody else can use it then (section 8, In somebody's hand).
     private func isInHand(_ thing: EntityID, of who: EntityID) -> Bool { thing != nobody && world.thing(thing)?.at.holder == who }
     func uses(_ agent: EntityID, _ thing: EntityID) -> Bool {
         if world.isCaretaker(agent) && isInHand(thing, of: agent) { return true }
@@ -53,23 +53,28 @@ extension Look {
         return false
     }
 
-    /// Whether two share a key or a genetic origin that few generations back, or whether that isn't known (section 12, Kinship).
-    func areKin(_ one: EntityID, _ other: EntityID, _ within: Int) -> Bool {
-        func line(_ who: EntityID) -> Set<String>? {
-            var found: Set<String> = [], generation = [who]
-            for _ in 0...within {
+    /// Whether two are kin, or whether that isn't known, which counts like it.
+    func areKin(_ one: EntityID, _ other: EntityID, _ within: Int) -> Bool { related(one, other, within) ?? true }
+
+    /// Whether two share a key or a genetic origin that few generations back, or nothing when that isn't known (section 12, Kinship). Whose parents the last
+    /// of them are makes no difference any more, and whoever is disputed has none that are known.
+    func related(_ one: EntityID, _ other: EntityID, _ within: Int) -> Bool? {
+        func line(_ who: EntityID) -> (found: Set<String>, isKnown: Bool) {
+            var found: Set<String> = [], isKnown = true, generation = [who]
+            for back in 0...within {
                 var older: [EntityID] = []
                 for each in generation {
-                    guard let (key, origin, descent, disputed) = world.lineage(each), let origin, !descent.isNull, !disputed else { return nil }
-                    found.insert(key); found.insert(origin)
-                    for name in ["firstParent", "secondParent"] { if let parent = descent[name].int { older.append(parent) } }
+                    guard let (key, origin, descent, disputed) = world.lineage(each) else { isKnown = false; continue }
+                    found.insert(key); if let origin { found.insert(origin) }
+                    if origin == nil || disputed || (descent.isNull && back != within) { isKnown = false }
+                    if !disputed { for name in ["firstParent", "secondParent"] { if let parent = descent[name].int { older.append(parent) } } }
                 }
                 generation = older
             }
-            return found
+            return (found, isKnown)
         }
-        guard let mine = line(one), let theirs = line(other) else { return true }
-        return !mine.isDisjoint(with: theirs)
+        let mine = line(one), theirs = line(other)
+        return !mine.found.isDisjoint(with: theirs.found) ? true : mine.isKnown && theirs.isKnown ? false : nil
     }
 
     func hasRoomForAPartner(_ c: Creature) -> Bool { c.relations.filter { bond($0) != nil }.count < rules.world.partners }
@@ -134,6 +139,22 @@ struct Resolving {
         takeOutWhatIsGone()
         settle()
         takeOutWhatIsGone()  // and what was used up as something began
+        endWhatWasWorn()
+    }
+
+    /// What a hand did with a thing is over at once, and leaves something behind (section 8, By hand).
+    func byHand(_ e: Action, _ roles: Roles, _ here: EntityID) {
+        leaveBehind(e, roles.doer, Activity(serial: nobody, action: e.def, roles: roles, start: second, end: second), here, nil)
+        world.occurrences.append(Occurrence(serial: world.serial(), event: e.def, roles: roles, place: here, start: second, second: second, outcome: .completed, standings: nil))
+    }
+
+    /// What somebody was wrapped in does nothing for them any more once they don't have it, whoever took it off (section 8, Worn).
+    private func endWhatWasWorn() {
+        func isOff(_ one: AfterEffect) -> Bool {
+            guard rules.action(one.action).moves == .thingToOther, world.creature(one.roles.other) != nil, let thing = world.thing(one.roles.thing), one.receiver == one.roles.other || one.receiver == thing.id else { return false }
+            return thing.at.holder != one.roles.other
+        }
+        if world.afterEffects.contains(where: isOff) { world.afterEffects.removeAll(where: isOff) }
     }
 
     // ---- Ending ----
@@ -175,6 +196,8 @@ struct Resolving {
         }
         if second >= activity.end { return (.completed, second) }
         let here = place(of: agent, roles)
+        // Somebody has picked that up.
+        for id in [roles.thing, roles.tool] where id != nobody { if let holder = world.thing(id)?.at.holder, holder != agent, world.isCaretaker(holder) { return (.interrupted, second) } }
         if !emergency && (world.place(of: agent) == nobody || [other, roles.thing, roles.tool].contains { $0 != nobody && world.place(of: $0) != here }) {
             // A caretaker who has gone, or gone to somebody else, has let go: that is as if they had stopped.
             return (world.isCaretaker(agent) && second - activity.start >= look.lasts(e, agent, roles).least ? .completed : .interrupted, second)
@@ -381,15 +404,15 @@ struct Resolving {
         let (shortest, longest) = look.lasts(e, agent, roles), creature = world.creature(agent)
         // What ends when there is a reason to goes on until then.
         let takes = creature != nil && e.endsWhen.isEmpty ? between(world.chance(.resolving, second, agent, "lasts", .word(rules.book.names[e.def])), shortest, longest) : longest
-        let activity = Activity(serial: world.serial(), action: e.def, roles: roles, start: second, end: second + takes, sign: intent.sign, signer: intent.signer, howWell: intent.howWell)
+        let activity = Activity(serial: world.serial(), action: e.def, roles: roles, start: second, end: second + takes, sign: intent.sign, signer: intent.signer, howWell: intent.howWell, firstAfter: intent.firstAfter)
         if let creature { creature.doing = activity } else { world.caretaker(agent)!.doing = activity }
         make(e, agent, roles, atStart: true)
     }
 
-    /// Puts down what it holds and gets out of what it is in, unless it needs that now.
+    /// Puts down what it holds and gets out of what it is in, unless it needs that now or stays as it is.
     private func leaves(_ agent: EntityID, _ roles: Roles, _ staysInside: Bool) {
         let here = world.place(of: agent)
-        for t in world.there where t.at.holder == agent && t.id != roles.thing && t.id != roles.tool { world.put(t.id, .inPlace(here)) }
+        for t in world.there where !staysInside && t.at.holder == agent && t.id != roles.thing && t.id != roles.tool { world.put(t.id, .inPlace(here)) }
         let inside = world.whereabouts(agent).thing
         if inside != nobody && !staysInside && inside != roles.thing && inside != roles.tool { world.put(agent, .inPlace(here)) }
     }

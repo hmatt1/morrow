@@ -56,11 +56,11 @@ private struct Record {
         return found
     }
     func activity(_ r: JSON) throws -> Activity {
-        Activity(serial: try int(r, "serial"), action: try action(r, "action"), roles: roles(r), start: try int(r, "startSecond"), end: try int(r, "endSecond"), sign: try maybeDef(r, "sign") ?? none, signer: id(r, "signer"), howWell: r["howWell"].number)
+        Activity(serial: try int(r, "serial"), action: try action(r, "action"), roles: roles(r), start: try int(r, "startSecond"), end: try int(r, "endSecond"), sign: try maybeDef(r, "sign") ?? none, signer: id(r, "signer"), howWell: r["howWell"].number, firstAfter: try maybeDef(r, "firstAfter") ?? none)
     }
     func intent(_ r: JSON) throws -> Intent? {
         if r.isNull { return nil }
-        return Intent(action: try maybeDef(r, "action") ?? none, roles: roles(r), settles: try int(r, "settleSecond"), howWell: r["howWell"].number, sign: try maybeDef(r, "sign") ?? none, signer: id(r, "signer"), stopsFirst: r["stopsFirst"].flag ?? false)
+        return Intent(action: try maybeDef(r, "action") ?? none, roles: roles(r), settles: try int(r, "settleSecond"), howWell: r["howWell"].number, sign: try maybeDef(r, "sign") ?? none, signer: id(r, "signer"), stopsFirst: r["stopsFirst"].flag ?? false, firstAfter: try maybeDef(r, "firstAfter") ?? none)
     }
     func standings(_ r: JSON) throws -> [Standing]? { r["standings"].isNull ? nil : try r["standings"].list.map { Standing(who: try int($0, "contestant"), rank: try int($0, "rank")) } }
     func exposures(_ r: JSON) throws -> [Exposure] {
@@ -199,7 +199,7 @@ extension World {
         c.kind = try read("CreatureKind").def(take("CreatureKind"), "species"); c.at = Where(reading: take("Whereabouts")["whereabouts"]) ?? .nowhere
         c.key = take("Identity")["key"].text; c.isPet = take("Pethood")["isPet"].flag; c.name = take("PetName")["petName"].text
         let lineage = take("Lineage")
-        c.origin = lineage["geneticOrigin"].text; c.descent = lineage["descent"]; c.disputed = lineage["disputed"].flag
+        c.origin = lineage["geneticOrigin"].text; c.descent = lineage["descent"]; c.disputed = lineage["disputed"].flag; c.line = try read("Lineage").maybeDef(lineage, "ofLine") ?? none
         c.began = take("Beginning")["beganSecond"].int
         let hatching = take("Hatching")
         c.hatched = hatching["hatchedSecond"].int; c.hatchedDay = read("Hatching").day(hatching, "localDay") ?? c.hatched.map(dayOf)
@@ -269,6 +269,8 @@ extension World {
             c.weary = try read("Weariness").levels(weary["wearinessLevels"], rules.events)
             c.wearySince = try read("Weariness").levels(weary["wearinessSeconds"], rules.events).map { $0.isNaN ? 0 : Int($0) }
         }
+        r = read("Customs")
+        c.customs = try take("Customs")["customs"].list.map { Custom(after: try r.def($0, "after"), action: try r.def($0, "action"), level: try r.number($0, "customLevel")) }.sorted { ($0.after, $0.action) < ($1.after, $1.action) }
         r = read("Ailments")
         c.ailments = try take("Ailments")["ailments"].list.map { Ailment(serial: try r.int($0, "serial"), illness: try r.def($0, "illness"), onset: try r.int($0, "onsetSecond"), saw: $0["playerSawSecond"].int, ended: $0["endedSecond"].int) }.sorted { ($0.illness, $0.onset) < ($1.illness, $1.onset) }
         return c

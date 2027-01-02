@@ -71,6 +71,10 @@ extension World {
 
 struct Receiving {
     let world: World, rules: Rules, look: Look, second: Int
+    /// What was done by hand in this second. It leaves something behind once everything that was asked has been done.
+    private final class Hands { var did: [(action: Int, roles: Roles, here: EntityID)] = [] }
+    private let hands = Hands()
+    init(world: World, rules: Rules, look: Look, second: Int) { self.world = world; self.rules = rules; self.look = look; self.second = second }
 
     func run() {
         let (waiting, forgets) = world.waitingInputs()
@@ -81,6 +85,7 @@ struct Receiving {
             apply(one.payload)
             if let at = world.inputs.firstIndex(where: { $0.id == one.id }) { world.inputs[at].applied = second }
         }
+        if !hands.did.isEmpty { let does = Resolving(world: world, rules: rules, look: look, second: second); for one in hands.did { does.byHand(rules.actions[one.action], one.roles, one.here) } }
         let oldest = second - floored(rules.world.inputsKept * Double(hour))
         func isOld(_ one: Input) -> Bool { (one.applied == nil || one.applied == 0 ? one.second : one.applied!) < oldest }
         if world.inputs.contains(where: isOld) { world.inputs.removeAll(where: isOld); world.refusesBefore = max(world.refusesBefore ?? 0, oldest) }
@@ -91,9 +96,9 @@ struct Receiving {
         switch payload {
         case .act(let action, let roles, let howWell): act(rules.action(action), roles, howWell)
         case .stop(let agent): stop(agent)
-        case .addThing(let kind, let at): world.beginThing(kind, at)
-        case .moveThing(let thing, let at): if world.thing(thing).map({ $0.gone == nil }) ?? false, !goesIntoItself(thing, at), carry(thing, at) { takenOff(thing, at.holder) }
-        case .removeThing(let thing): if let one = world.thing(thing), one.gone == nil { world.setAside(one, second) }
+        case .addThing(let kind, let at): byHand(.laysDown, world.beginThing(kind, at).id, nobody)
+        case .moveThing(let thing, let at): if let one = world.thing(thing), one.gone == nil, !goesIntoItself(thing, at) { move(one, at) }
+        case .removeThing(let thing): if let one = world.thing(thing), one.gone == nil { remove(one) }
         case .addPlace(let kind, let home): openPlace(kind, home)
         case .addPassage(let kind, let one, let other): if let a = world.place(one), let b = world.place(other), a.home == b.home { join(kind, one, other) }
         case .establishHome(let kind): let home = rules.home(kind); if world.homes.filter({ $0.kind == kind }).count < home.most { establish(home) }
@@ -110,9 +115,29 @@ struct Receiving {
         }
     }
 
-    /// What was given to somebody with an act, and is taken from them by hand, doesn't go on doing what that act left behind. FINDINGS:taken-off
-    private func takenOff(_ thing: EntityID, _ holder: EntityID) {
-        world.afterEffects.removeAll { $0.roles.thing == thing && $0.receiver != holder && $0.receiver == $0.roles.other && rules.action($0.action).moves == .thingToOther }
+    // ---- By hand ----
+
+    /// Somebody has moved a thing by hand, and that is something they did (section 8, By hand).
+    private func move(_ thing: Thing, _ at: Where) {
+        let had = had(by: thing.id), before = hand(with: thing), here = world.place(of: thing.id)
+        if !carry(thing.id, at) { return }
+        let after = hand(with: thing), robbed = had.filter { $0 != thing.at.holder }
+        if !robbed.isEmpty || (after != nobody && before == nobody) { for who in robbed.isEmpty ? [nobody] : robbed { byHand(.takesAway, thing.id, after != nobody ? after : before, who, here) } }
+        if after == nobody { byHand(.laysDown, thing.id, before) }
+    }
+    private func remove(_ thing: Thing) {
+        let had = had(by: thing.id)
+        for who in had.isEmpty ? [nobody] : had { byHand(.takesAway, thing.id, hand(with: thing), who) }
+        world.setAside(thing, second)
+    }
+    /// The caretaker who has a thing in their hand.
+    private func hand(with thing: Thing) -> EntityID { world.isCaretaker(thing.at.holder) ? thing.at.holder : nobody }
+    /// The creatures that hold a thing or are doing something with it.
+    private func had(by thing: EntityID) -> [EntityID] { world.living.filter { c in world.thing(thing)?.at.holder == c.id || c.doing?.roles.thing == thing || c.doing?.roles.tool == thing }.map(\.id) }
+    /// When nobody knows whose hand that was, it was that of the first caretaker who is there, or else of the first there is.
+    private func byHand(_ how: HandMove, _ thing: EntityID, _ hand: EntityID, _ whom: EntityID = nobody, _ here: EntityID = nobody) {
+        guard let action = rules.byHand(how), let doer = hand != nobody ? hand : (world.caretakers.first { $0.came != nil } ?? world.caretakers.first)?.id else { return }
+        hands.did.append((action, Roles(doer: doer, other: whom, thing: thing), here != nobody ? here : world.place(of: thing)))
     }
 
     private func key(_ serial: EntityID) -> String { "\(world.worldKey)/\(world.branch)/\(serial)" }

@@ -43,11 +43,16 @@ struct PushEffect { var state: Int, influence: Def, source: EntityID, amount: Do
 struct Activity {
     var serial: EntityID, action: Def, roles: Roles, start: Int, end: Int
     var sign: Def = none; var signer = nobody; var howWell: Double?
+    /// What it is the first thing after, if that is something customs grow from (section 10).
+    var firstAfter: Def = none
 }
 struct Intent { var action: Def; var roles: Roles; var settles: Int; var howWell: Double? = nil; var sign: Def = none; var signer = nobody
     /// What they do is stopped first, whatever becomes of this: they had asked to let go.
     var stopsFirst = false
+    var firstAfter: Def = none
 }
+/// How much somebody is in the way of doing something first after something else.
+struct Custom { var after: Def, action: Def, level: Double }
 struct Standing { var who: EntityID, rank: Int }
 struct Occurrence { var serial: EntityID; var event: Def; var roles: Roles; var place: EntityID; var start: Int?; var second: Int; var outcome: Outcome; var standings: [Standing]? }
 struct AfterEffect { var serial: EntityID, signal: Int, level: Double, receiver: EntityID, action: Def, roles: Roles, end: Int, dimensions: Dimensions }
@@ -231,7 +236,7 @@ final class Creature: Receptive {
     var core: Def = none, scaffolds: [(block: Def, from: GrownFrom)] = []
     var body: Body?, committed: Committed, committedBefore: Committed
     var committedTraits: [Double] = []
-    /// The line it was founded of, known from the second in which it begins until the app is closed. A world doesn't save it.
+    /// The line it was founded of.
     var line: Def = none
     var key: String?, origin: String?, descent: JSON = .null, disputed: Bool?, isPet: Bool?, name: String?
     var death: DeathRecord?, near: Int?, nearSeen: Int?
@@ -242,6 +247,8 @@ final class Creature: Receptive {
     var sightings: [Sighting] = [], seen: [Sighting] = []
     /// By event (`Rules.events`): how weary it is of it, and since when.
     var weary: [Double] = [], wearySince: [Int] = []
+    /// By what they come after, and then by action.
+    var customs: [Custom] = []
     var ailments: [Ailment] = []
     var growing: Growing?
 
