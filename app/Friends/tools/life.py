@@ -107,7 +107,10 @@ class World:
         for told in who["lineages"]:
             self.learn(told)
         self.last_seen[who["key"]] = {"lastSeen": who["looks"], "seenSecond": self.now}
-        self.passing.pop(who["key"], None)
+        if self.passing.pop(who["key"], None) is not None and lasts(self.relations.get(who["key"], {})):
+            others = [key for key, one in self.relations.items() if key != who["key"] and lasts(one) and key not in self.passing]
+            if len(others) >= self.rules["partnersAtOnce"]:  # it has found somebody else meanwhile, and keeps that one
+                self.comes_to(self.relations[who["key"]], self.relations[who["key"]]["bondTurns"] + 1, self.now)
         serial = self.came[who["key"]] = len(self.visits) + 1
         kept = ("visitKey", "ourPet", "ourSide", "theirHomeKey", "theirWorldKey", "theirBranch", "commonRules", "happensIn")
         visit = {key: p[key] for key in kept} | {"guest": who["key"], "ourHomeKey": self.home, "startSecond": self.now}

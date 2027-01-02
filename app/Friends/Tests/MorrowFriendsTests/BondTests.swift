@@ -180,6 +180,17 @@ extension Home {
         a.passTime(to: 41 * day)
         #expect(a.bonds.partners(of: "a1", dead: []) == [] && a.bonds.turns("a1", "b1") == 2)
     }
+    @Test func whoeverComesAliveAfterAllFindsItsPartnerWithSomebodyElse() {
+        var a = home()
+        _ = visited("v1", &a, at: 0)
+        _ = a.hear(told("v1", 1), at: 0)
+        _ = visited("v2", guest: "b2", &a, at: 1)
+        _ = a.hear(told("v2", 1, dead: true), at: 1)
+        a.agreeAtHome("a1", "a2", begins: true, at: 2)
+        let said = visited("v3", &a, at: 3)
+        #expect(said.contains(.bond(BondTold(visitKey: "v3", bondOf: "a1", bondWith: "b1", bondTurns: 2))), "their home hears it at once")
+        #expect(a.bonds.partners(of: "a1", dead: []) == ["a2"] && a.hear(told("v3", 1), at: 3) == [] && a.bonds.turns("a1", "b1") == 2)
+    }
     @Test func timeWritesNoEndToABondThatADeathHasEnded() {
         var a = home()
         _ = visited("v1", &a, at: 0)

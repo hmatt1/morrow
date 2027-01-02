@@ -61,10 +61,16 @@ public struct Bonds: Codable, Sendable, Equatable {
         return (next % 2 == 1) == begins ? next : next + 1
     }
 
-    /// Somebody comes on a visit. Whoever comes lives, whatever was told of them before.
-    mutating func comes(_ guest: String, on serial: Int) {
+    /// Somebody comes on a visit. Whoever comes lives, whatever was told of them before. If its partner here took it for dead and has found
+    /// somebody else, that bond stays, and the old one is over. `says` tells their home.
+    mutating func comes(_ guest: String, on serial: Int, at now: Moment, dead: Set<String>, atOnce: Int) {
         came[guest] = max(came[guest] ?? 0, serial)
+        guard passed.contains(where: { $0.key == guest }) else { return }
         passed.removeAll { $0.key == guest }
+        for i in between.indices where between[i].turns % 2 == 1 && [between[i].one, between[i].other].contains(guest) {
+            let ours = between[i].besides(guest)
+            if !dead.contains(ours), partners(of: ours, dead: dead).filter({ $0 != guest }).count >= atOnce { between[i].comes(to: between[i].turns + 1, at: now) }
+        }
     }
 
     /// What this world says to another as they meet: of every two of the two who ever were partners.

@@ -89,7 +89,7 @@ All of them come from another phone, so their `second` is the one at which they 
 | `Lineage` of who is here already | What was missing is filled in. What was learned first stays. Other parents, or another origin than the known one: `disputed`, for good |
 | `LastSeen` of the guest | `looks`, and now. All of it anew, so a new name counts |
 | `Portraits` of the guest | Each that isn't there yet, by occasion and stage |
-| `Passing` of the guest | Taken back: whoever comes lives |
+| `Passing` of the guest | Taken back: whoever comes lives. Was it there, and is one of ours its partner that has found somebody else by now, then that old bond is over: the next `bondTurns`, now (section 9) |
 | `Visits.visits` | The visit, with the next `serial` of the world, `startSecond` now, `ourHomeKey` the home of our pet, `eventsPlayed` 0 |
 
 Then whatever waited for this visit is taken in, in the order in which it came.

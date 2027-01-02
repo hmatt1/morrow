@@ -47,6 +47,7 @@ class Visiting(Friends):
         self.h.write("LastSeen", guest, {"lastSeen": comes["looks"], "seenSecond": self.second})
         if self.t["Passing"][guest]["heardSecond"] is not None:
             self.h.write("Passing", guest, {"heardSecond": None, "localDay": None})  # whoever comes lives
+            self.comes_back_to(guest)
         portraits = self.t["Portraits"][guest]
         shown = {(one["occasion"], one["stage"]): one for one in comes.get("showsPortraits") or ()}
         if set(shown) - set(portraits):
@@ -81,6 +82,21 @@ class Visiting(Friends):
             if one["key"] == key:
                 self.learn(copy, one, who)
         return copy
+
+    def comes_back_to(self, guest: int) -> None:
+        """Somebody who was taken for dead lives. Whoever here was its partner and has found somebody else keeps that one, and the old bond
+        is over (section 9, Partners in two homes). `Home` says so to the guest's home."""
+        for pet in self.h.world.alive("Creature"):
+            relations = self.t["Relations"][pet]
+            two = relations.get(guest)
+            if two and (two.get("bondTurns") or 0) % 2 and self.has_others(pet, guest):
+                self.h.write("Relations", pet, {**relations, guest: comes_to(two, two["bondTurns"] + 1, self.second)})
+
+    def has_others(self, pet: int, besides: int) -> bool:
+        """Whether it has as many partners as one can have without that one."""
+        look = Look(self.rules, self.h, self.second)
+        others = [who for who in self.t["Relations"][pet] if who != besides and look.bond_of(pet, who)]
+        return len(others) >= self.rules.world["partnersAtOnce"]
 
     def ThingBrought(self, p: dict[str, Any]) -> None:
         """Something is shared. Ours stays the very thing it is. Theirs is a ThingAbroad here: a cue, and no Thing."""
@@ -135,9 +151,8 @@ class Visiting(Friends):
     def is_one_too_many(self, pet: int, theirs: int) -> bool:
         """Whether a bond that another home tells of can't be: because of another partner, or as the two are known to be close relatives."""
         look = Look(self.rules, self.h, self.second)
-        others = [who for who in self.t["Relations"][pet] if who != theirs and look.bond_of(pet, who)]
         within = [e["notWithin"] or 0 for e in self.book.all("ActionDefinition") if e["bond"] == "Begins"]
-        return len(others) >= self.rules.world["partnersAtOnce"] or related(look, pet, theirs, max(within, default=0)) is True
+        return self.has_others(pet, theirs) or related(look, pet, theirs, max(within, default=0)) is True
 
     def VisitEnds(self, p: dict[str, Any]) -> None:
         visit = self.visits()[p["endsVisit"]]

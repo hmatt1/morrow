@@ -93,9 +93,13 @@ class House:
         self.visits.setdefault(visit, now if self.without == "visits go by their order and not by the second" else len(self.visits) + 1)
         self.outsiders.add(guest)
         self.came[guest] = max(self.came.get(guest, 0), self.visits[visit])
-        if self.without != "whoever comes lives":
+        if self.without != "whoever comes lives" and guest in self.dead:
             self.dead.discard(guest)
             self.said.pop(guest, None)
+            for two, between in self.bonds.items():
+                for pet in two & (self.pets - self.dead) if guest in two and between.partners else ():
+                    if not self.free(pet, besides=guest):
+                        between.comes_to(between.turns + 1, now)  # it has found somebody else meanwhile, and keeps that one
 
     def says(self, theirs: str, visit: int) -> list[dict[str, object]]:
         """Of every two of the two homes who ever were partners, how it is by now."""
@@ -384,6 +388,23 @@ def test_a_word_of_a_death_never_takes_somebody_who_has_come_here_alive_since() 
     told.houses["a"].dead.add("a1")
     told.meet("a", "b", surely=True, who=("a2", "b1"))
     assert told.houses["b"].free("b1")
+
+
+def test_whoever_comes_alive_after_all_finds_its_partner_with_somebody_else() -> None:
+    """a1 dies, b1 hears of it and finds b2. Then a1 comes, from an older save. The newer bond stays, and both homes say that the old one
+    is over."""
+    told = partners(("a", "a1", "b1"), ("b", "a1", "b1"))
+    before = copy.deepcopy(told.houses["a"])
+    told.houses["a"].dead.add("a1")
+    told.now = 1
+    told.meet("a", "b", surely=True, who=("a2", "b2"))
+    assert told.houses["b"].free("b1")
+    told.houses["b"].of("b1", "b2").comes_to(1, 2)
+    told.houses["a"], told.now = before, 3
+    told.meet("a", "b", surely=True, who=("a1", "b2"))
+    assert told.houses["b"].partners_of("b1") == ["b2"] and told.houses["a"].partners_of("a1") == [] and crowded(told) == []
+    assert {told.houses[name].of("a1", "b1").turns for name in ("a", "b")} == {2}
+    assert told.houses["b"].of("a1", "b1").bonds == [[0, 3]], "it lasted until then"
 
 
 def test_time_writes_no_end_to_a_bond_that_a_death_has_ended() -> None:
