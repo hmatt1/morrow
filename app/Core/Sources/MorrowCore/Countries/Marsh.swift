@@ -72,10 +72,23 @@ struct Marsh: Scenery {
     /// A flower that is touched shuts for a while, and its lights go in. Touched again, it opens.
     func under(_ near: (V3) -> Double, _ on: Spot?) -> Int? { flowers.firstIndex { near($0.top) < 34 } }
     mutating func touch(_ thing: Int, _ a: Around) -> Bool { flowers[thing].shut = flowers[thing].shut > 0 ? 0 : 5; return false }
+    private var pads = Seldom(), drowned = Seldom(), gives: [Thrown] = []
+    mutating func thrown() -> [Thrown] { defer { gives = [] }; return gives }
     /// A light that is touched comes up to the glass. The next time all of them go out, and come on again one after the other.
     func moving(_ a: Around) -> [Moving] { lights.list.indices.filter { lights.list[$0].on > 0.3 }.map { Moving(at: lights.list[$0].p, size: 0.12, matter: .star, name: "light", which: $0) } }
     mutating func marvel(_ q: Asked, _ a: Around) -> Bool {
-        guard q.name == "light" else { return false }; touched += 1; let way = a.eye.at - q.at
+        switch (q.name, q.matter) {
+        case ("marsh_pad", _): // somebody was sitting on it, and jumps into the water
+            rings.add(q.at.x, q.at.z, 1.1); guard pads.comes() else { return false }
+            gives.append(Thrown(q.at, .leaf, [Answers.Part(.runner, .falls, 1, 0.055, .beast, wide: 0.04, quick: 1.35), Answers.Part(.chip, .falls, 4, 0.014, .water, late: 0.55)])); return true
+        case ("marsh_stalk", _): // its flower stirs, and the water round its foot
+            func off(_ f: Flower) -> Double { hypot(f.top.x - q.at.x, f.top.z - q.at.z) }; guard let i = flowers.indices.min(by: { off(flowers[$0]) < off(flowers[$1]) }) else { return false }; flowers[i].quick += flowers[i].open < 0.4 ? 7 : -6; rings.add(q.at.x, q.at.z, 0.8); return false
+        case ("marsh_ridge", .wood): // a light goes on in one of the drowned trees, and out again
+            guard drowned.comes() else { return false }; gives.append(Thrown(q.at, .ember, [Answers.Part(.puff, .drifts, 1, 0.045, .spark, wide: 0, quick: 0.1)])); return true
+        case ("light", _): break
+        default: return false
+        }
+        touched += 1; let way = a.eye.at - q.at
         if touched % 2 == 1 { lured = (q.which, q.at + way * 0.35, 2.4) } else { hush = 2.6 }; return true
     }
     /// One of them stirs, as if somebody had touched it: a shut one opens a little, an open one shuts a little. The water under it says so, too.

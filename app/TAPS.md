@@ -2,7 +2,7 @@
 
 Everything one sees answers a tap: small, quick, over in two or three seconds, and never the same way twice running. Nothing glows that didn't, and nothing is written. A drag turns the camera and nothing else.
 
-**State:** the answers by material and what moves are written, and nobody has built or seen them. What is marked *next* below isn't there yet.
+**State:** the answers by material, what moves, and the surprises of Wind, Tide and Marsh are written, and nobody has built or seen them. What is marked *next* below isn't there yet.
 
 ## How it hangs together
 
@@ -12,6 +12,7 @@ Everything one sees answers a tap: small, quick, over in two or three seconds, a
 | `World.asked(at:)` | the nearest thing under a finger, with its material, place and size. It looks into the triangles that are drawn (`Stands`), at plants by their roots, and at whoever life has sent |
 | `Answers` (Kit/Answers.swift) | three or four answers for each material, made of six small shapes: a leaf, a chip, a puff, somebody with wings, a cone, somebody with six legs |
 | `Scenery.marvel` | a country does something of its own about a thing, and the material keeps quiet |
+| `Scenery.thrown` | the same small shapes, thrown up by the country itself. `Seldom`: the first time, and then every fourth |
 | `Scenery.moving` | a country says where its own animals and its steam are now |
 
 Who answers, in this order: somebody, an egg, the ball (`Encounter`); what the country has of its own (a seed head, a marsh flower, a warm stone); water that lies before everything else; the nearest thing that stands or lives there; a wall, a rib, a large leaf or the sea of clouds; the land; the sky.
@@ -42,7 +43,7 @@ The name in the third column is `Matter.rawValue`. `World.lastAsked?.matter` has
 
 ## By country
 
-**Own** means that the country had an answer before, and keeps it. *Next* is a surprise, or something that moves, in the pieces that follow.
+**Own** means that the country itself answers, and not the material. An answer in **bold** is a surprise: it comes the first time, and then every fourth. *Next* is a surprise, or something that moves, in the pieces that follow.
 
 ### 1 Wind country
 | | What one sees | Material | Answer |
@@ -51,11 +52,11 @@ The name in the third column is `Matter.rawValue`. `World.lastAsked?.matter` has
 | near | seed heads | own | they burst |
 | near | nest, berries, ears with wings, eye that swims | reed, leaf, beast | by material; animals get away |
 | near | stones | stone | by material |
-| near | **the bent tree**: trunk, boughs, crown | wood, leaf | by material, and a gust goes through it. *Next: it lets go of everything it has, and straightens up for a moment* |
-| near | the blanket on its bough | | *next: it swings* |
+| near | **the bent tree**: trunk, boughs, crown | wood, leaf | **it lets go of everything it has**, and a strong gust; else by material, and a gust goes through it |
+| near | the blanket on its bough | | belongs to the hand that takes it |
 | far | the tarn | water | rings |
 | far | three rows of hills | hill | by material |
-| sky | clouds, sun, moon, stars | cloud, disc, star | by material. *Next: a cloud lets go of its lower half* |
+| sky | clouds, sun, moon, stars | cloud, disc, star | **a cloud lets go of its lower half**; else by material |
 | sky | birds | own | they scatter, and find together again |
 
 ### 2 Tidelands
@@ -64,14 +65,14 @@ The name in the third column is `Matter.rawValue`. `World.lastAsked?.matter` has
 | near | sand | own | one wave comes up to there |
 | near | pools, the sea | water | rings |
 | near | flat rocks, boulders | stone | by material |
-| near | starfish | shell | by material. *Next: it lifts one arm, and puts it down* |
-| near | kelp | land | as sand. *Next: it slaps over to the other side* |
+| near | starfish | shell | by material |
+| near | kelp | own, leaf | it slaps over to its other side, and back |
 | near | crabs | own | it is under the sand, or only gets out of the way, and all the others put their claws up |
 | near | flat fish, when the sea is in | own | all of them turn at once, and a ring |
 | near | mussels, nest, one-claw, upright fish | shell, reed, beast | by material; animals get away |
-| far | **the arch**, three rocks far out | stone | by material. *Next: a row of birds leaves it, and the knock comes back through it* |
+| far | **the arch**, three rocks far out | stone | **seven birds leave the arch, one after the other**; else by material |
 | far | hills behind us | hill | by material |
-| sky | **the moon**, which is the clock | cloud | *next: it dips, and the sea takes one step* |
+| sky | **the moon**, which is the clock | own | it dips, and one wave comes up to whoever is there |
 | sky | clouds, stars, birds | cloud, star, own | by material; the birds scatter |
 
 ### 3 Lantern marsh
@@ -79,13 +80,14 @@ The name in the third column is `Matter.rawValue`. `World.lastAsked?.matter` has
 | --- | --- | --- | --- |
 | near | black water | water | rings of light |
 | near | lantern flowers | own | they shut, and open again |
-| near | their stalks, leaves on the water | leaf | by material. *Next: the leaf dips, and somebody jumps off it* |
+| near | leaves on the water | leaf | a ring, and **somebody jumps off it**; else by material |
+| near | the stalks of the flowers | leaf | the flower stirs, a ring round its foot, and by material |
 | near | reeds | reed | by material, and they bend |
 | near | moss, short grass | land | as before |
 | near | lights | own | one comes up to the glass and goes back; or all go out, and come on again one after the other |
 | near | nest, fluff, bird, three petals, two lamps | reed, leaf, beast | by material; animals get away |
 | far | two rows of reeds | reed | by material |
-| far | **the drowned trees** | wood | by material. *Next: a light comes on in one of them, and goes out* |
+| far | **the drowned trees** | wood | **a light comes on in one of them, and goes out**; else by material |
 | sky | clouds, moon, stars | cloud, disc, star | by material |
 
 ### 4 Red canyon

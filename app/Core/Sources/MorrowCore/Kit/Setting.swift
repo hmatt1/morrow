@@ -144,6 +144,8 @@ protocol Scenery: Sendable {
     func moving(_ a: Around) -> [Moving]
     /// Something has been tapped. True: the country does something of its own about it, and it doesn't answer by what it is made of.
     mutating func marvel(_ q: Asked, _ a: Around) -> Bool
+    /// What it has thrown up since this was last asked (Kit/Answers.swift).
+    mutating func thrown() -> [Thrown]
     /// A finger has drawn from one place to another, so wide, or has only come down there.
     mutating func line(_ from: V3, _ to: V3, _ wide: Double)
     /// What its shaders are told, its lists, and its small lights.
@@ -185,6 +187,7 @@ extension Scenery {
     mutating func sky(_ way: V3?, _ a: Around) {}
     func moving(_ a: Around) -> [Moving] { [] }
     mutating func marvel(_ q: Asked, _ a: Around) -> Bool { false }
+    mutating func thrown() -> [Thrown] { [] }
     func washes(_ land: Land) -> ((Double, Double) -> Double)? { nil }
     var mirrors: Double? { nil }
     var news: String? { nil }

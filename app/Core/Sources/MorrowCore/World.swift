@@ -73,7 +73,7 @@ public struct World: Sendable {
     @Boxed private var stands: Stands
     /// Whether the last thing that was tapped answered in a way of its own, and not by its material. And for how long Wind country's birds are still startled.
     private(set) var marvelled = false
-    private var scattered = 0.0
+    private var scattered = 0.0, windTaps = WindTaps()
     /// When this country last did by itself what it does under a finger, and where somebody would look then.
     private var signs = Signs(), sign: (at: V3, ago: Double)?
     /// Whether somebody knows what it does under a finger. Once they do there are no more signs.
@@ -141,7 +141,7 @@ public struct World: Sendable {
     }
     private mutating func touching(_ a: Around) {
         // What stands over the ground, before the ground. Each by itself: see Boxed.swift.
-        if pointed == nil, began == nil { knocked = nil }; answers.step(a); ask(a); blow(); knock(a); reach(a); if setting?.scenery.discovered == true { signs.find() }; beckon(a); if knocked != nil || aloft { _ = finger.step(a, began: nil, now: nil) } else { ground(a) }
+        if pointed == nil, began == nil { knocked = nil }; answers.step(a); ask(a); throwUp(); blow(); knock(a); reach(a); if setting?.scenery.discovered == true { signs.find() }; beckon(a); if knocked != nil || aloft { _ = finger.step(a, began: nil, now: nil) } else { ground(a) }
     }
     /// What a finger is on there, if that isn't the land and nothing that the country has an answer of its own for: the nearest thing one sees, and else the sky.
     func asked(at p: (x: Double, y: Double), _ a: Around) -> Asked? {
@@ -178,9 +178,16 @@ public struct World: Sendable {
     private mutating func ask(_ a: Around) {
         guard let b = began, knocked == nil, let q = asked(at: b, a) else { return }; lastAsked = q; let wide = clamp(0.1 * follow.eye.half * q.far, 0.15, 60), eye = follow.eye.at
         if let r = q.root { rests = Finger.On(at: r, wet: false, wide: min(wide, 0.85)); finger.notice(q.at) } else { began = nil; knocked = Self.stood; finger.strike(q.at, q.matter.sounds, wide: wide, force: 0.7) }
-        if let id = q.id { there.leap(at: id) }; if q.name == "birds" { scattered = 1.6 }; marvelled = q.name == "birds" || setting?.scenery.marvel(q, a) == true; if marvelled { return }
-        answers.answer(q, wide: wide, eye: eye, country: place.country.id, ground: q.far < 40 && setting?.void?(q.at.x, q.at.z) != true)
-        guard Self.sways.contains(q.name), q.matter != .stone else { return }; let way = normalize(V3(q.at.x - eye.x, 0, q.at.z - eye.z)); wind.gust(x: q.at.x - way.x * 2, z: q.at.z - way.z * 2, dx: way.x, dz: way.z, power: 0.45)
+        if let id = q.id { there.leap(at: id) }; if q.name == "birds" { scattered = 1.6 }; marvelled = q.name == "birds" || setting?.scenery.marvel(q, a) == true
+        if setting == nil, !marvelled { let here = place, l = windTaps.marvel(q, here); for t in l { give(t) }; marvelled = !l.isEmpty }
+        if !marvelled { answers.answer(q, wide: wide, eye: eye, country: place.country.id, ground: q.far < 40 && setting?.void?(q.at.x, q.at.z) != true) }
+        guard Self.sways.contains(q.name), q.matter != .stone else { return }; let way = normalize(V3(q.at.x - eye.x, 0, q.at.z - eye.z)); wind.gust(x: q.at.x - way.x * 2, z: q.at.z - way.z * 2, dx: way.x, dz: way.z, power: marvelled ? 0.9 : 0.45)
+    }
+    /// What a country has thrown up by itself.
+    private mutating func throwUp() { for t in setting?.scenery.thrown() ?? [] { give(t) } }
+    private mutating func give(_ t: Thrown) {
+        let eye = follow.eye.at, far = length(t.at - eye), ground = far < 40 && setting?.void?(t.at.x, t.at.z) != true
+        answers.give(t.parts, at: t.at, t.matter, wide: clamp(0.1 * follow.eye.half * far, 0.15, 60), eye: eye, country: place.country.id, ground: ground)
     }
     /// What the wind moves, and a tap with it. And the number of a thing that has been tapped and isn't one of the country's walls.
     private static let sways: Set<String> = ["paper", "crown", "canyon_bough", "canyon_crown"], stood = -1

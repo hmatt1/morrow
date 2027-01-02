@@ -38,7 +38,7 @@ enum Matter: String, Sendable, CaseIterable {
         // 1 Wind country. Its tree and its stones are one surface: see `refined`.
         put(.land, .earth, "windGround grass"); put(.body, .hill, "ridge"); put(.body, .stone, "paper"); put(.body, .leaf, "crown")
         // 2 Tidelands.
-        put(.land, .sand, "shore"); put(.body, .stone, "tide_rock"); put(.body, .hill, "tide_ridge"); put(.body, .shell, "seastar"); put(.sky, .cloud, "tide_sky"); put(.land, .leaf, "kelp"); put(.moves, .beast, "crab fish")
+        put(.land, .sand, "shore"); put(.body, .stone, "tide_rock"); put(.body, .hill, "tide_ridge"); put(.body, .shell, "seastar"); put(.sky, .cloud, "tide_sky"); put(.moves, .leaf, "kelp"); put(.moves, .beast, "crab fish"); put(.moves, .disc, "moon")
         // 3 Lantern marsh.
         put(.land, .earth, "marsh_ground marsh_moss"); put(.body, .reed, "marsh_ridge"); put(.body, .leaf, "marsh_pad marsh_stalk"); put(.own, .flower, "lantern"); put(.plant, .reed, "marsh_reed")
         // 4 Red canyon.

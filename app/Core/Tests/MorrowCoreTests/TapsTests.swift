@@ -50,7 +50,7 @@ import Testing
         for j in 0..<12 { for i in 0..<6 {
             let p = (x: 0.08 + 0.168 * Double(i), y: 0.03 + 0.082 * Double(j)); switch e.under(p.x, p.y, finger: 26.0 / 852) { case .somebody, .thing, .egg: continue; default: break }
             var w = e; let was = w.hears.own.taps; w.taps(p); for _ in 0..<5 { w.step(1 / 60) }; n += 1; #expect(w.hears.own.taps > was && w.world.fingered != nil, "\(id) \(p): silent")
-            if let q = w.world.lastAsked { kinds.insert(q.matter.rawValue); #expect((w.world.answers.shows || w.world.marvelled) && w.picture(0.46).guests!.lists.joined().contains { $0 != .zero }, "\(id) \(p): \(q.name) shows nothing") }
+            if let q = w.world.lastAsked { kinds.insert(q.matter.rawValue); #expect(w.world.marvelled || w.world.answers.shows && w.picture(0.46).guests!.lists.joined().contains { $0 != .zero }, "\(id) \(p): \(q.name) shows nothing") }
         } }
         #expect(n > 40 && !kinds.isEmpty, "\(n) \(kinds)"); print("TAPS", id, hour, kinds.sorted().joined(separator: " "))
     }

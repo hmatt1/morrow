@@ -18,8 +18,10 @@ struct Answers: Sendable {
         var up = 0.0, wide = 0.12
         /// How much quicker than others of its kind, how much later than the finger, and whether it comes from the foot of the thing.
         var quick = 1.0, late = 0.0, foot = false
-        init(_ shape: Shape, _ way: Goes, _ many: Int, _ size: Double, _ ink: Ink = .own, up: Double = 0, wide: Double = 0.12, quick: Double = 1, late: Double = 0, foot: Bool = false) {
-            self.shape = shape; self.way = way; self.many = many; self.size = size; self.ink = ink; self.up = up; self.wide = wide; self.quick = quick; self.late = late; self.foot = foot
+        /// To which side it goes: 1 to our right, -1 to our left, 0 to either.
+        var side = 0.0
+        init(_ shape: Shape, _ way: Goes, _ many: Int, _ size: Double, _ ink: Ink = .own, up: Double = 0, wide: Double = 0.12, quick: Double = 1, late: Double = 0, foot: Bool = false, side: Double = 0) {
+            self.shape = shape; self.way = way; self.many = many; self.size = size; self.ink = ink; self.up = up; self.wide = wide; self.quick = quick; self.late = late; self.foot = foot; self.side = side
         }
     }
     struct Tone: Sendable, Equatable { let lit, dim: String; var glows = false }
@@ -145,15 +147,19 @@ struct Answers: Sendable {
     /// wide: how wide a finger is there, so that from farther off all of it is larger, or nobody would see it. ground: whether the land is under it.
     mutating func answer(_ q: Asked, wide: Double, eye: V3, country id: String, ground: Bool) {
         let all = Self.replies(q.matter); var n = Int(chance.next() * Double(all.count)); if n == last[q.matter] { n = (n + 1) % all.count }; last[q.matter] = n; latest = (q.matter, n)
-        let s = pow(max(0.7, wide / 0.24), 0.85), to = V3(eye.x - q.at.x, 0, eye.z - q.at.z), us = length(to) > 1e-6 ? normalize(to) : V3(0, 0, 1), side = V3(us.z, 0, -us.x)
-        for p in all[n] {
-            let pot = inPot(Self.tone(p.ink, q.matter, id)), which = chance.next() < 0.5 ? -1.0 : 1
-            for k in 0..<p.many { put(p, pot, q, s, us, side, p.many > 1 && k % 2 == 1 ? -which : which, ground) }
+        give(all[n], at: q.at, q.matter, wide: wide, eye: eye, country: id, ground: ground)
+    }
+    /// These, there. m: what their own color is that of.
+    mutating func give(_ parts: [Part], at: V3, _ m: Matter, wide: Double, eye: V3, country id: String, ground: Bool) {
+        let s = pow(max(0.7, wide / 0.24), 0.85), to = V3(eye.x - at.x, 0, eye.z - at.z), us = length(to) > 1e-6 ? normalize(to) : V3(0, 0, 1), side = V3(us.z, 0, -us.x)
+        for p in parts {
+            let pot = inPot(Self.tone(p.ink, m, id)), either = chance.next() < 0.5 ? -1.0 : 1
+            for k in 0..<p.many { put(p, pot, at, s, us, side, p.side != 0 ? p.side : k % 2 == 1 ? -either : either, ground) }
         }
         if bits.count > Self.atOnce { bits.removeFirst(bits.count - Self.atOnce) }
     }
-    private mutating func put(_ p: Part, _ pot: Int, _ q: Asked, _ s: Double, _ us: V3, _ side: V3, _ way: Double, _ ground: Bool) {
-        let across = chance.next(-1, 1) * p.wide * s, up = (p.up + chance.next(-0.3, 0.3) * p.wide) * s; var at: V3 = q.at + side * across
+    private mutating func put(_ p: Part, _ pot: Int, _ from: V3, _ s: Double, _ us: V3, _ side: V3, _ way: Double, _ ground: Bool) {
+        let across = chance.next(-1, 1) * p.wide * s, up = (p.up + chance.next(-0.3, 0.3) * p.wide) * s; var at: V3 = from + side * across
         at += us * ((p.foot && ground ? 0.1 : 0.07) * s); if !(p.foot && ground) { at.y += up } // from its foot it is put on the ground in its first step
         let fast = pow(s, 0.6) * p.quick; var v = V3.zero, life = 1.3
         /// Towards us, to one side, and up.
@@ -226,6 +232,18 @@ struct Answers: Sendable {
     }
     /// A color as it is, or one of the country's by its name. The last number as in `There.tell`.
     private func ink(_ s: String, _ glows: Bool, _ c: Country, _ hour: Double, _ w: Weather) -> F4 { s.hasPrefix("#") ? row(w.tint(light(s), hour: hour), glows ? 1 : 0) : row(c.color(s, hour), glows ? 1 : 0.3) }
+}
+
+/// What a country throws up by itself, of the same shapes: where, of what its own color is, and which.
+struct Thrown: Sendable {
+    let at: V3, matter: Matter, parts: [Answers.Part]
+    init(_ at: V3, _ matter: Matter, _ parts: [Answers.Part]) { self.at = at; self.matter = matter; self.parts = parts }
+}
+/// What stands out has a surprise of its own: the first time, and then every fourth. In between it answers by what it is made of.
+struct Seldom: Sendable {
+    private var n = 0
+    init() {}
+    mutating func comes() -> Bool { n += 1; return n % 4 == 1 }
 }
 
 extension Answers {
