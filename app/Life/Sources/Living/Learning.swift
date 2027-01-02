@@ -28,6 +28,7 @@ final class Learning {
 
     func run() {
         growWeary()
+        getIntoTheWay()
         seeThings()
         getToKnow()
         leaveTraces()
@@ -50,6 +51,18 @@ final class Learning {
             me.weary[at] = level + (1.0 - level) * temper.step
             me.wearySince[at] = start
         }
+    }
+
+    /// What it has just begun as the first thing after something is a little more of a custom then, and all else a little less (section 10).
+    private func getIntoTheWay() {
+        guard let doing = me.doing, doing.start == start, doing.firstAfter != none else { return }
+        let now = (doing.firstAfter, doing.action), step = temper.customStep
+        if !me.customs.contains(where: { ($0.after, $0.action) == now }) {
+            me.customs.insert(Custom(after: now.0, action: now.1, level: 0.0), at: me.customs.firstIndex { ($0.after, $0.action) > now } ?? me.customs.count)
+        }
+        for i in me.customs.indices where me.customs[i].after == now.0 { me.customs[i].level = me.customs[i].level * (1.0 - step) + (me.customs[i].action == now.1 ? step : 0.0) }
+        // Below that it is hardly one any more.
+        me.customs.removeAll { $0.after == now.0 && $0.level < 0.01 }
     }
 
     /// Where it last noticed each thing and everybody. What it remembers to be here and sees is gone it no longer looks for.

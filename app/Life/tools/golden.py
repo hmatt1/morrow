@@ -113,7 +113,8 @@ TOLD = {
     "wing": 1,
 }
 LONGEST = 6 * DAY  # of a story. What comes later is there in the lives that are played
-SPECIAL = ("everything-asked", "no-room")
+BY_HAND = tuple(f"by-hand-{seed}" for seed in (1, 2, 3))
+SPECIAL = ("everything-asked", "no-room", *BY_HAND)
 AT_ONCE = int(os.environ.get("AT_ONCE", "0")) or None  # how many lives are lived side by side: as many as there are processors
 DIARIES = (
     "gentle",
@@ -249,6 +250,46 @@ def told(name: str, seed: int) -> dict[str, Any]:
     }
 
 
+def by_hand(seed: int) -> dict[str, Any]:
+    """A day and more in which somebody picks things up, lays them down, gives them away, wraps somebody up and takes that off."""
+    rules, chance = rules_of(), random.Random(seed)
+    app = App.begin(rules, seed, {**habits()["start"], "createdAt": day_of("2026-04-01") * DAY + 8 * HOUR}, seed, 1)
+    golden = set_up(app)
+    listening(app.life, golden["inputs"])
+    world, owner, at = app.life.world, app.life.world.ids("Caretaker")[0], 5 * MINUTE
+    while at < 30 * HOUR:
+        app.life.advance(at)
+        things, pet, places = world.alive("Thing"), chance.choice(app.pets()), world.ids("Place")
+        thing, kinds = chance.choice(things), {app.t["ThingKind"][one]: one for one in things}
+        ball, blanket = kinds.get("ThingKind_Ball", thing), kinds.get("ThingKind_Blanket", thing)
+        what = chance.randrange(10)
+        if what < 2:
+            app.ask({"movesThing": thing, "location": {"heldBy": owner}}, at)
+        elif what < 4:
+            app.ask({"movesThing": thing, "location": {"inPlace": chance.choice((world.place_of(pet), *places))}}, at)
+        elif what == 4:
+            app.ask({"movesThing": thing, "location": {"heldBy": pet}}, at)
+        elif what == 5:
+            app.ask({"action": "Action_PlayCatch", "participants": {"doer": owner, "other": pet, "thing": ball}}, at)
+            app.ask({"stops": owner}, at + 40)
+        elif what == 6:
+            app.ask({"addsThing": "ThingKind_Apple", "location": chance.choice(({"heldBy": owner}, {"inPlace": world.place_of(pet)}))}, at)
+        elif what == 7 and app.t["ThingKind"][thing] == "ThingKind_Apple":
+            app.ask({"removesThing": thing}, at)
+        else:
+            app.ask({"action": "Action_WrapUp", "participants": {"doer": owner, "other": pet, "thing": blanket}}, at)
+            app.ask({"stops": owner}, at + 20)
+            off = at + 20 + chance.choice((0, 1, 30, 400, 1799, 1800))
+            app.ask(
+                {"movesThing": blanket, "location": chance.choice(({"inPlace": world.place_of(pet)}, {"heldBy": owner}, {"heldBy": pet}))},
+                off,
+            )
+            at = off
+        at += chance.choice((1, 7, 60, 300, 900, 2400))
+    app.life.advance(32 * HOUR)
+    return {**golden, "moments": [2, *range(600, 32 * HOUR, 1800)], "closes": [5 * HOUR + 11, 20 * HOUR + 3]}
+
+
 def everything_asked() -> dict[str, Any]:
     """A day in which a player asks for every sort of thing there is, also for what comes to nothing."""
     rules = rules_of()
@@ -362,6 +403,8 @@ def diaries(name: str) -> str:
 
 
 def first_part(name: str) -> dict[str, Any]:
+    if name in BY_HAND:
+        return by_hand(int(name.removeprefix("by-hand-")))
     if name in PLAYED:
         return {"about": PLAYED[name], **played(PLAYED[name])}
     if name in TOLD:

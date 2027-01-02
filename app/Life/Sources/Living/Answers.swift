@@ -103,7 +103,7 @@ extension Household {
         // What only creatures make can be used where it is, and nobody can bring one.
         let theirs = Set(rules.actions.all.filter(\.byCreature).flatMap { $0.makes.map { rules.makings[$0].kind } })
         let here = world.place(of: c.at), own = (world.find(world.place(here)?.home ?? nobody) as? Home).map { rules.home($0.kind).callsUp } ?? none
-        for e in rules.actions.all where !e.byCreature {
+        for e in rules.actions.all where !e.byCreature && e.byHand == .none {
             if e.involves.isEmpty { if e.def == own { found.append(offer(e, you.id, c, nil, nil, calledUpIn(c, e, look), look)) }; continue }
             guard e.takesOther, !e.takesPlace, e.otherIs.contains(c.phase == .egg ? .egg : .hatched) else { continue }
             let needs = e.takesThing ? e.needs : e.takesTool ? e.toolNeeds : 0
@@ -311,11 +311,11 @@ extension Household {
 
     // ---- Moving something by hand ----
 
-    /// What was laid on somebody and still does to them what it was laid on them for. They may have put it out of their hands long ago.
+    /// What was laid on somebody and still does to them what it was laid on them for.
     func wrappings(_ c: Creature) -> [AfterEffect] {
         world.afterEffects.filter { one in
-            guard one.receiver == c.id, rules.action(one.action).moves == .thingToOther, one.roles.other == c.id, let thing = world.thing(one.roles.thing), thing.gone == nil else { return false }
-            return thing.at.holder == nobody || thing.at.holder == c.id
+            guard one.receiver == c.id, rules.action(one.action).moves == .thingToOther, one.roles.other == c.id, let thing = world.thing(one.roles.thing) else { return false }
+            return thing.gone == nil && thing.at.holder == c.id
         }
     }
 
@@ -340,11 +340,9 @@ extension Household {
             guard let whom else { return fails("Creature") }
             if whom.death != nil { return fails("Death") }
             if whom.hatched == nil { return fails(stage(whom)) }
-            letGo(thing, at: second, but: whom.id)
             put(thing, ["heldBy": .int(whom.id)])
         case .lays:
             guard let place = wish.place.map({ place($0, near: lies) }) ?? lies, place != nobody else { return fails(wish.place ?? "Place") }
-            letGo(thing, at: second)
             // Also if it lies there already: it may still be warming somebody.
             put(thing, ["inPlace": .int(place)])
         default:
@@ -354,16 +352,9 @@ extension Household {
             if you.came == nil { come(at: second) }
             isThere(at: second)
             for other in inHand where other !== thing { put(other, ["inPlace": .int(world.place(of: other.at))]) }
-            letGo(thing, at: second)
             put(thing, ["heldBy": .int(you.id)])
         }
         ends(wish.id, .completed, at: second)
-    }
-    /// Whoever is busy with it stops, unless they are inside it: then they are carried along.
-    private func letGo(_ thing: Thing, at second: Int, but who: EntityID = nobody) {
-        for c in world.living where c.id != who && !world.containers(c.id).contains(thing.id) {
-            if let doing = c.doing, doing.roles.thing == thing.id || doing.roles.tool == thing.id { try? ask(["stops": .int(c.id)], at: second) }
-        }
     }
     /// The place of that kind in the same home, and of several the nearest.
     private func place(_ kind: String, near here: EntityID) -> EntityID? {

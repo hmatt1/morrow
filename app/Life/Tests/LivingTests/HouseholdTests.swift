@@ -366,6 +366,21 @@ private func text(_ value: JSON) -> [UInt8] { var out = Written(); out.put(value
     #expect(try Household(rules, texts, saved: home.saved).saved == home.saved)
 }
 
+/// And what build 37 has written (`7481760`), which had no customs yet and kept a founder's line beside the world. Somebody is wrapped up in it.
+@Test func aSaveOfBuild37() throws {
+    let was = try JSON(reading: file("7481760.save")), home = try Household(rules, texts, saved: file("7481760.save")), pet = home.shown.beings[0], from = home.now
+    #expect(pet.name == "Moss" && pet.line != nil && pet.line == was["lines"][String(pet.id)].text && home.diary(of: pet.id).count == 2)
+    #expect(was["world"]["components"]["AfterEffects"]["0"]["afterEffects"].list.contains { $0["action"].text == "Action_WrapUp" })
+    home.ask(Wish(id: "hello", at: from + 10, kind: .comes)); home.ask(Wish(id: "up", at: from + 20, kind: .lifts, which: home.shown.things.first { $0.kind == "ThingKind_Ball" }!.id)); home.ask(Wish(id: "down", at: from + 25, kind: .lays, which: home.shown.things.first { $0.kind == "ThingKind_Ball" }!.id, place: pet.place))
+    home.live(until: from + 27)
+    #expect(try answer(home, "down").end == "Completed")
+    home.ask(Wish(id: "bye", at: from + 900, kind: .goes)); home.live(until: from + 5 * 86_400)
+    #expect(home.shown.beings[0].death == nil && home.shown.beings[0].line == pet.line && home.diary(of: pet.id).count >= 6)
+    let customs = try JSON(reading: home.saved)["world"]["components"]["Customs"][String(pet.id)]["customs"].list
+    #expect(!customs.isEmpty, "it gets into the way of things from now on")
+    #expect(try Household(rules, texts, saved: home.saved).saved == home.saved)
+}
+
 /// Whoever is in a place that nobody knows here can't live. That is said, and nothing falls over.
 @Test func aPlaceNobodyKnows() throws {
     let whole = try JSON(reading: begun().saved), kinds = whole["world"]["components"]["PlaceKind"].record.keys.sorted()
@@ -442,7 +457,7 @@ private func cover(_ home: Household) throws -> Double { try JSON(reading: home.
 }
 
 @Test func theBlanketComesOffAgain() throws {
-    for (seed, wait) in [(1, 0), (2, 0), (3, 300), (4, 1000)] {
+    for (seed, wait) in [(1, 0), (2, 0), (3, 60), (4, 300)] {
         let home = try begun(seed), pet = home.shown.beings[0].id; home.live(until: day0 + 3000)
         #expect(home.shown.beings[0].wrapped.isEmpty)
         let asked = home.now + 1
@@ -452,7 +467,7 @@ private func cover(_ home: Household) throws -> Double { try JSON(reading: home.
         #expect(try blanket.kind == "ThingKind_Blanket" && cover(home) >= 0.8 && answer(home, "wrap").until == on.until && on.until == asked + 20 + 1800)
         #expect(try offer(home, "Action_WrapUp", "ThingKind_Blanket").why == ["Whereabouts"], "it has it already")
         home.live(until: home.now + wait)
-        #expect(try home.shown.beings[0].wrapped.map(\.thing) == [on.thing] && cover(home) >= 0.8, "it stays on, whatever it has in its hands")
+        #expect(try home.shown.beings[0].wrapped.map(\.thing) == [on.thing] && cover(home) >= 0.8, "it stays on for a while")
         // A finger takes it off.
         home.ask(Wish(id: "off", at: home.now + 1, kind: seed % 2 == 0 ? .lays : .lifts, other: seed % 2 == 0 ? nil : pet, which: on.thing)); home.live(until: home.now + 3)
         #expect(try answer(home, "off").end == "Completed" && home.shown.beings[0].wrapped.isEmpty && home.shown.things.first { $0.id == on.thing }?.heldBy != pet)
@@ -554,4 +569,51 @@ private func cover(_ home: Household) throws -> Double { try JSON(reading: home.
     #expect(home.shown.beings[0].activity?.action == "Action_PlayCatch" && home.shown.beings[0].activity?.thing == ball)
     home.live(until: home.now + 25)
     #expect(try answer(home, "play").end == "Completed" && home.shown.things.first { $0.id == ball }?.heldBy != Shown.player)
+}
+
+/// Entry 10: who is there notices what a hand does, in that same second.
+@Test func aHandIsNoticed() throws {
+    var eats: [Int] = [], looks = 0, minds = 0, acts: [String: Int] = [:]
+    for seed in 1...16 {
+        var home = try begun(seed); home.live(until: day0 + 2 * 86_400 + 2 * 3600 + seed * 97)
+        home = try level(try level(home, "State_Energy", 0.3), "State_Tiredness", 0.1)
+        let pet = home.shown.beings[0].id, place = home.shown.beings[0].place
+        if home.shown.beings[0].activity?.action == "Action_Sleep" { continue }
+        home.ask(Wish(id: "a", at: home.now + 1, kind: .act, act: "Action_Feed", other: pet, thing: "ThingKind_Apple")); home.ask(Wish(id: "as", at: home.now + 12, kind: .stop, act: "Action_Feed", other: pet)); home.live(until: home.now + 15)
+        home = try level(home, "State_Energy", 0.3)
+        guard let apple = home.shown.things.first(where: { $0.kind == "ThingKind_Apple" }) else { continue }
+        home.ask(Wish(id: "up", at: home.now + 1, kind: .lifts, which: apple.id)); home.ask(Wish(id: "down", at: home.now + 6, kind: .lays, which: apple.id, place: place))
+        let lands = home.now + 6; home.live(until: lands + 1)
+        if let next = home.shown.beings[0].next { acts[next.action, default: 0] += 1 }
+        while home.now < lands + 60 {
+            home.live(until: home.now + 1)
+            if home.shown.beings[0].activity?.action == "Action_LookUp" { looks += 1 }
+            if let a = home.shown.beings[0].activity, a.action == "Action_Eat", a.thing == apple.id { eats.append(a.began - lands); break }
+        }
+        #expect(eats.isEmpty || !home.shown.outcomes.contains { $0.action == "Action_LayDown" }, "what a hand did is no outcome of an act")
+        if home.shown.beings[0].activity?.thing == apple.id {
+            let was = home.shown.beings[0].states["State_Stress"]!
+            home.ask(Wish(id: "mine", at: home.now, kind: .lifts, which: apple.id)); home.live(until: home.now + 30)
+            if home.shown.beings[0].states["State_Stress"]! > was { minds += 1 }
+            #expect(home.shown.beings[0].activity?.thing != apple.id)
+        }
+    }
+    print("noticed: eats after", eats, "made up its mind at once to", acts, "seconds of looking up", looks, "minds", minds)
+    #expect(eats.count >= 10 && eats.sorted()[eats.count / 2] <= 5 && minds * 2 > eats.count)
+}
+
+/// The blanket comes off by itself, and then it warms no more.
+@Test func itComesOffByItself() throws {
+    var off: [Int] = [], acts: [String: Int] = [:]
+    for seed in 1...12 {
+        let home = try begun(seed); home.live(until: day0 + 3000); let pet = home.shown.beings[0].id
+        home.ask(Wish(id: "wrap", at: home.now + 1, kind: .act, act: "Action_WrapUp", other: pet, thing: "ThingKind_Blanket")); home.ask(Wish(id: "done", at: home.now + 21, kind: .stop, act: "Action_WrapUp", other: pet)); home.live(until: home.now + 23)
+        let from = home.now; var last = ""
+        while !home.shown.beings[0].wrapped.isEmpty && home.now < from + 2000 { home.live(until: home.now + 1); last = home.shown.beings[0].activity?.action ?? "-" }
+        #expect(home.shown.beings[0].wrapped.isEmpty && home.shown.beings[0].wrapped.count <= 1)
+        #expect(try cover(home) == 0 || home.shown.things.contains { $0.heldBy == pet })
+        off.append(home.now - from); acts[last, default: 0] += 1
+    }
+    print("noticed: the blanket is off after", off.sorted(), "with", acts)
+    #expect(Set(off).count > 3)
 }

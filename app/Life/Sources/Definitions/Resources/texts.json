@@ -173,7 +173,10 @@
   "Action_Call": -3,
   "Action_Bask": -0.2,
   "Action_GreetTheGiant": 0.3,
-  "Action_AnswerTheSky": 0.3
+  "Action_AnswerTheSky": 0.3,
+  "Action_LookUp": -2,
+  "Action_PutOff": -0.2,
+  "Action_TakeAway": 0.3
  },
  "did": {
   "Action_Hop": [
@@ -486,6 +489,18 @@
   ],
   "Action_CallTheCloud": [
    "{who} beckon to a cloud, and it takes everything with it for a moment."
+  ],
+  "Action_LookUp": [
+   "{pet} looks up. Something was there.",
+   "{pet} has seen what your hand did."
+  ],
+  "Action_PutOff": [
+   "{pet} climbs out of {thing}. It is warm enough now.",
+   "{pet} gets out of {thing}, back feet last."
+  ],
+  "Action_TakeAway": [
+   "{who} take {thing} away. {pet} looks at the hand, and then at where {thing} {was}.",
+   "{who} take {thing}. {pet} wasn't done with that."
   ]
  },
  "egg": {
@@ -788,41 +803,81 @@
     "{pet} has gone over everything there is again. It is all still there."
    ],
    "Action_Hop": [
-    "It was a week of hopping."
+    "It was a week of hopping.",
+    "{pet} hardly had a foot on the ground this week.",
+    "Wherever {pet} went this week, it hopped there."
    ],
    "Action_Push": [
-    "It was the ball's week."
+    "It was the ball's week.",
+    "{pet} and the ball had a lot to settle this week.",
+    "The ball has been everywhere this week, and {pet} always right behind it."
    ],
    "Action_ChaseOff": [
-    "{pet} spent the week nearly catching something."
+    "{pet} spent the week nearly catching something.",
+    "Everything small and quick has had {pet} behind it this week."
    ],
    "Action_SnuggleUp": [
-    "This week {pet} was mostly to be found leaning on somebody."
+    "This week {pet} was mostly to be found leaning on somebody.",
+    "{pet} wanted to be next to somebody this week, and was."
    ],
    "Action_Hide": [
-    "Who was looking for {pet} this week looked in the box."
+    "Who was looking for {pet} this week didn't find it at once.",
+    "This week {pet} mostly wasn't there. It was, but in something."
    ],
    "Action_Wander": [
-    "{pet} was everywhere this week, one place after the other."
+    "{pet} was everywhere this week, one place after the other.",
+    "{pet} has been on its way all week. It didn't say where."
    ],
    "Action_Paddle": [
-    "{pet} hasn't been dry all week."
+    "{pet} hasn't been dry all week.",
+    "Wherever there was water this week, {pet} stood in it."
    ],
    "Action_Climb": [
-    "Most of this week {pet} saw from above."
+    "Most of this week {pet} saw from above.",
+    "Whatever could be stood on this week, {pet} has stood on.",
+    "{pet} came down this week, but only to go up again."
    ],
    "Action_Romp": [
     "It was a loud week."
    ],
    "Action_SeekShelter": [
-    "This week {pet} stayed in."
+    "This week {pet} stayed in.",
+    "{pet} was mostly indoors this week, whatever the weather said."
    ],
    "Action_LieAbout": [
     "It was a week of lying about.",
-    "This week {pet} mostly lay there. It seems to have been important."
+    "This week {pet} mostly lay there. It seems to have been important.",
+    "{pet} has had a slow week, and wouldn't have had any other."
    ],
    "Action_LookOut": [
-    "This week {pet} often sat where one sees who is coming."
+    "This week {pet} often sat where one sees who is coming.",
+    "{pet} has looked out a lot this week."
+   ],
+   "Action_Scramble": [
+    "{pet} went up everything this week that goes up.",
+    "It was a week on the walls."
+   ],
+   "Action_KeepWatch": [
+    "{pet} has kept an eye on all of it this week. Nothing got away.",
+    "This week {pet} sat and looked into the distance. The distance held still."
+   ],
+   "Action_Bask": [
+    "{pet} has been warm all week, first from one side and then from the other."
+   ],
+   "Action_GoWithTheWind": [
+    "{pet} let the wind decide this week."
+   ],
+   "Action_Glide": [
+    "{pet} was seldom quite down this week."
+   ],
+   "Action_BatheInRain": [
+    "{pet} hasn't missed any rain this week."
+   ],
+   "Action_CallOut": [
+    "{pet} had a lot to talk over with the other side this week."
+   ],
+   "Action_Nap": [
+    "{pet} slept this week in every place where one can also not sleep."
    ]
   },
   "lots": [
@@ -867,6 +922,522 @@
     "A hand goes up. {pet} goes over.",
     "You raise a hand. {pet} knows what that is for."
    ]
+  }
+ },
+ "does": {
+  "Action_Hop": "hops about",
+  "Action_Investigate": "goes and looks at {thing}",
+  "Action_Wander": "goes off somewhere",
+  "Action_Hide": "goes into {thing}",
+  "Action_Push": "pushes {thing} about",
+  "Action_Climb": "climbs onto {thing}",
+  "Action_Glide": "jumps off {thing} and stays up",
+  "Action_Soar": "goes up into the air",
+  "Action_ChaseOff": "goes after {thing}",
+  "Action_Paddle": "gets its feet wet",
+  "Action_BuildNest": "builds a nest",
+  "Action_SeekShelter": "goes in under something",
+  "Action_SnuggleUp": "comes and leans on somebody",
+  "Action_BringForComfort": "fetches {thing} and brings it",
+  "Action_Romp": "starts to romp",
+  "Action_LieAbout": "lies down and looks at it all",
+  "Action_Nap": "nods off again",
+  "Action_LookOut": "sits down and looks out",
+  "Action_KeepWatch": "looks whether the country is still there",
+  "Action_Scramble": "goes up where there is no way up",
+  "Action_GoWithTheWind": "lets the wind take it along",
+  "Action_CallOut": "says something to the other side",
+  "Action_AnswerTheSky": "talks to the sky",
+  "Action_Bask": "goes to where it is warm",
+  "Action_BatheInRain": "stands out in the rain on purpose",
+  "Action_GreetTheGiant": "says hello to the big one in the cloud",
+  "Action_KeepAway": "moves a little further off",
+  "Action_RunToMeet": "runs to meet whoever it is",
+  "Action_Sleep": "goes back to sleep",
+  "Action_Tumble": "rolls over head first",
+  "Action_Eat": "eats {thing}",
+  "Action_SpoonFeed": "broth",
+  "Action_Feed": "something to eat",
+  "Action_Cuddle": "being held",
+  "Action_WrapUp": "the blanket",
+  "Action_PlayCatch": "the ball",
+  "Action_BrushCoat": "the brush",
+  "Action_Call": "its name, called",
+  "Action_Praise": "a kind word",
+  "Action_RaiseHand": "a raised hand"
+ },
+ "marks": [
+  {
+   "name": "morning",
+   "after": [
+    "Action_Sleep"
+   ],
+   "atLeast": 6,
+   "share": 0.6,
+   "says": [
+    "The first thing {pet} does when it wakes up: it {does}.",
+    "{pet} wakes up, and then it {does}. Everything else comes after."
+   ],
+   "changed": [
+    "Waking up is different now. {pet} {does} first."
+   ],
+   "again": [
+    "{pet} wakes up and {does}, as always.",
+    "{pet} wakes up. First it {does}, and then it sees."
+   ]
+  },
+  {
+   "name": "thunder",
+   "after": [
+    "Happening_Thunder"
+   ],
+   "atLeast": 3,
+   "share": 0.6,
+   "says": [
+    "When it thunders, {pet} {does}. One can rely on that.",
+    "{pet} has worked out what to do about thunder: it {does}."
+   ],
+   "changed": [
+    "About thunder {pet} has changed its mind. Now it {does}."
+   ],
+   "again": [
+    "Thunder, and {pet} {does}. That is how it is done."
+   ]
+  },
+  {
+   "name": "rain",
+   "after": [
+    "Happening_Rain",
+    "Happening_AfternoonRain",
+    "Happening_DesertRain"
+   ],
+   "atLeast": 4,
+   "share": 0.6,
+   "says": [
+    "With the first drops {pet} {does}. It has always been like that.",
+    "It only has to start raining, and {pet} {does}."
+   ],
+   "changed": [
+    "Rain used to be something else. Now {pet} {does} when it comes."
+   ],
+   "again": [
+    "The first drops. {pet} {does}, of course."
+   ]
+  },
+  {
+   "name": "wind",
+   "after": [
+    "Happening_Gusts"
+   ],
+   "atLeast": 6,
+   "share": 0.6,
+   "says": [
+    "When the wind gets up, {pet} {does}."
+   ],
+   "changed": [
+    "When the wind gets up, {pet} {does} now."
+   ],
+   "again": [
+    "Wind, and {pet} {does}. It hadn't waited for anything else."
+   ]
+  },
+  {
+   "name": "hello",
+   "after": [
+    "you"
+   ],
+   "atLeast": 8,
+   "share": 0.55,
+   "says": [
+    "When you come, the first thing is {does}. That is how it goes here.",
+    "First {does}, then everything else: that is how the two of you do it."
+   ],
+   "changed": [
+    "It used to begin with something else when you came. Now the first thing is {does}."
+   ]
+  },
+  {
+   "name": "hour",
+   "events": [
+    "Action_LookOut"
+   ],
+   "atLeast": 10,
+   "share": 0.45,
+   "says": [
+    "There is an hour when {pet} can be found {where}, looking out: {part}.",
+    "{part}, {pet} sits {where} and looks out. It has its times."
+   ],
+   "changed": [
+    "{pet} looks out {where} now, and {part}. That wasn't always so."
+   ]
+  },
+  {
+   "name": "food",
+   "events": [
+    "Action_Eat",
+    "Action_Feed"
+   ],
+   "gladder": "State_Delight",
+   "atLeast": 3,
+   "share": 0.06,
+   "says": [
+    "{pet} eats {other_thing} because it is there. For {thing} it gets up.",
+    "Of everything there is to eat {pet} is for {thing}. About {other_thing} it is polite."
+   ],
+   "changed": [
+    "Lately it has to be {thing}."
+   ]
+  },
+  {
+   "name": "held",
+   "after": [
+    "Action_Cuddle"
+   ],
+   "atLeast": 6,
+   "share": 0.5,
+   "says": [
+    "When it has been held, {pet} {does}. It seems to belong to it.",
+    "You let go of {pet}, and it {does}. It is so every time."
+   ],
+   "changed": [
+    "After being held {pet} {does} now. It used to be something else."
+   ],
+   "again": [
+    "You put {pet} down. It {does}, as it does then."
+   ]
+  },
+  {
+   "name": "fed",
+   "after": [
+    "Action_SpoonFeed"
+   ],
+   "atLeast": 6,
+   "share": 0.5,
+   "says": [
+    "After the broth {pet} {does}. One could set a clock by it.",
+    "The spoon is licked, and {pet} {does}. That is the order of things."
+   ],
+   "changed": [
+    "After the broth {pet} {does} now. The order of things has changed."
+   ],
+   "again": [
+    "Broth, and after it {pet} {does}. In that order."
+   ]
+  },
+  {
+   "name": "played",
+   "after": [
+    "Action_PlayCatch"
+   ],
+   "atLeast": 6,
+   "share": 0.5,
+   "says": [
+    "When the ball has been put away, {pet} {does}. Always."
+   ],
+   "changed": [
+    "After playing {pet} {does} now."
+   ],
+   "again": [
+    "The ball lies still, and {pet} {does}. That is part of it."
+   ]
+  },
+  {
+   "name": "sky",
+   "after": [
+    "Happening_SkyLights",
+    "Happening_LightsComeOut"
+   ],
+   "atLeast": 5,
+   "share": 0.6,
+   "says": [
+    "When the lights come out, {pet} {does}. Every night."
+   ],
+   "changed": [
+    "When the lights come out, {pet} {does} now."
+   ],
+   "again": [
+    "The lights are out, and {pet} {does}."
+   ]
+  },
+  {
+   "name": "cloud",
+   "after": [
+    "Happening_CloudRises",
+    "Happening_ThirdVoice"
+   ],
+   "atLeast": 5,
+   "share": 0.6,
+   "says": [
+    "There is something that comes up from below now and then. {pet} {does} when it does."
+   ],
+   "changed": [
+    "When something comes up from below, {pet} {does} now."
+   ]
+  }
+ ],
+ "since": {
+  "first week": [
+   "It has done that since its first week.",
+   "It was so from the beginning."
+  ],
+  "month": [
+   "That began in {month}.",
+   "It has been so since {month}."
+  ]
+ },
+ "ordinary": {
+  "HomeKind_Bones": {
+   "Action_AnswerTheSky": 1.9,
+   "Action_BatheInRain": 0.2,
+   "Action_BringForComfort": 0.8,
+   "Action_BuildNest": 4.2,
+   "Action_ChaseOff": 5.8,
+   "Action_Climb": 43.5,
+   "Action_Eat": 1.6,
+   "Action_Glide": 29.5,
+   "Action_Hide": 29.8,
+   "Action_Hop": 69.4,
+   "Action_Investigate": 41.4,
+   "Action_KeepAway": 0.2,
+   "Action_KeepWatch": 28.1,
+   "Action_LieAbout": 91.3,
+   "Action_LookOut": 43.6,
+   "Action_Nap": 14.2,
+   "Action_Paddle": 14.8,
+   "Action_Push": 45.2,
+   "Action_RunToMeet": 13.2,
+   "Action_Scramble": 18.8,
+   "Action_SeekShelter": 0.3,
+   "Action_Sleep": 12.5,
+   "Action_SnuggleUp": 13.7,
+   "Action_Tumble": 6.5,
+   "Action_Wander": 59.3
+  },
+  "HomeKind_Canyon": {
+   "Action_BringForComfort": 0.7,
+   "Action_BuildNest": 4.0,
+   "Action_CallOut": 36.1,
+   "Action_ChaseOff": 7.4,
+   "Action_Climb": 44.4,
+   "Action_Eat": 1.8,
+   "Action_Glide": 29.6,
+   "Action_Hide": 31.5,
+   "Action_Hop": 72.5,
+   "Action_Investigate": 35.1,
+   "Action_KeepAway": 0.1,
+   "Action_KeepWatch": 26.6,
+   "Action_LieAbout": 86.7,
+   "Action_LookOut": 48.2,
+   "Action_Nap": 16.3,
+   "Action_Paddle": 17.4,
+   "Action_Push": 46.6,
+   "Action_RunToMeet": 14.1,
+   "Action_Scramble": 16.6,
+   "Action_SeekShelter": 0.8,
+   "Action_Sleep": 12.3,
+   "Action_SnuggleUp": 15.4,
+   "Action_Tumble": 3.9,
+   "Action_Wander": 56.8
+  },
+  "HomeKind_Heath": {
+   "Action_Bask": 7.4,
+   "Action_BringForComfort": 0.5,
+   "Action_BuildNest": 4.1,
+   "Action_ChaseOff": 8.7,
+   "Action_Climb": 42.7,
+   "Action_Eat": 4.6,
+   "Action_Glide": 5.0,
+   "Action_Hide": 32.8,
+   "Action_Hop": 82.1,
+   "Action_Investigate": 36.6,
+   "Action_KeepAway": 0.2,
+   "Action_KeepWatch": 18.6,
+   "Action_LieAbout": 87.4,
+   "Action_LookOut": 48.5,
+   "Action_Nap": 14.6,
+   "Action_Paddle": 17.6,
+   "Action_Push": 47.8,
+   "Action_RunToMeet": 10.6,
+   "Action_SeekShelter": 6.8,
+   "Action_Sleep": 12.2,
+   "Action_SnuggleUp": 15.7,
+   "Action_Tumble": 3.2,
+   "Action_Wander": 51.4
+  },
+  "HomeKind_High": {
+   "Action_BringForComfort": 0.3,
+   "Action_BuildNest": 3.9,
+   "Action_ChaseOff": 14.8,
+   "Action_Climb": 49.9,
+   "Action_Eat": 4.5,
+   "Action_Glide": 8.9,
+   "Action_GoWithTheWind": 12.8,
+   "Action_GreetTheGiant": 7.9,
+   "Action_Hide": 40.1,
+   "Action_Hop": 73.3,
+   "Action_Investigate": 36.6,
+   "Action_KeepAway": 0.1,
+   "Action_KeepWatch": 21.2,
+   "Action_LieAbout": 65.0,
+   "Action_LookOut": 47.4,
+   "Action_Nap": 15.2,
+   "Action_Paddle": 24.9,
+   "Action_Push": 55.5,
+   "Action_RunToMeet": 8.0,
+   "Action_Scramble": 19.0,
+   "Action_SeekShelter": 0.5,
+   "Action_Sleep": 11.8,
+   "Action_SnuggleUp": 11.9,
+   "Action_Tumble": 6.8,
+   "Action_Wander": 57.0
+  },
+  "HomeKind_Marsh": {
+   "Action_BringForComfort": 0.3,
+   "Action_BuildNest": 3.8,
+   "Action_ChaseOff": 19.6,
+   "Action_Climb": 47.6,
+   "Action_Eat": 7.5,
+   "Action_Glide": 31.1,
+   "Action_Hide": 43.2,
+   "Action_Hop": 75.0,
+   "Action_Investigate": 37.0,
+   "Action_KeepAway": 0.2,
+   "Action_KeepWatch": 23.0,
+   "Action_LieAbout": 65.4,
+   "Action_LookOut": 47.0,
+   "Action_Nap": 16.8,
+   "Action_Paddle": 28.1,
+   "Action_Push": 54.9,
+   "Action_RunToMeet": 10.8,
+   "Action_SeekShelter": 12.0,
+   "Action_Sleep": 11.8,
+   "Action_SnuggleUp": 12.3,
+   "Action_Tumble": 6.6,
+   "Action_Wander": 52.1
+  },
+  "HomeKind_Rain": {
+   "Action_BatheInRain": 4.7,
+   "Action_BringForComfort": 0.6,
+   "Action_BuildNest": 3.7,
+   "Action_ChaseOff": 20.2,
+   "Action_Climb": 52.0,
+   "Action_Eat": 7.5,
+   "Action_Glide": 19.8,
+   "Action_Hide": 39.9,
+   "Action_Hop": 80.8,
+   "Action_Investigate": 36.5,
+   "Action_KeepAway": 0.1,
+   "Action_KeepWatch": 20.2,
+   "Action_LieAbout": 61.8,
+   "Action_LookOut": 46.9,
+   "Action_Nap": 11.8,
+   "Action_Paddle": 32.9,
+   "Action_Push": 60.0,
+   "Action_RunToMeet": 17.8,
+   "Action_SeekShelter": 13.9,
+   "Action_Sleep": 12.8,
+   "Action_SnuggleUp": 12.7,
+   "Action_Tumble": 6.2,
+   "Action_Wander": 54.3
+  },
+  "HomeKind_Snow": {
+   "Action_AnswerTheSky": 1.5,
+   "Action_BringForComfort": 0.1,
+   "Action_BuildNest": 3.6,
+   "Action_ChaseOff": 19.6,
+   "Action_Climb": 47.7,
+   "Action_Eat": 8.0,
+   "Action_Hide": 43.1,
+   "Action_Hop": 84.7,
+   "Action_Investigate": 37.8,
+   "Action_KeepAway": 0.1,
+   "Action_KeepWatch": 24.0,
+   "Action_LieAbout": 66.6,
+   "Action_LookOut": 49.4,
+   "Action_Nap": 12.5,
+   "Action_Push": 57.2,
+   "Action_RunToMeet": 12.5,
+   "Action_SeekShelter": 5.8,
+   "Action_Sleep": 12.8,
+   "Action_SnuggleUp": 15.2,
+   "Action_Tumble": 7.6,
+   "Action_Wander": 51.9
+  },
+  "HomeKind_Tide": {
+   "Action_BringForComfort": 0.8,
+   "Action_BuildNest": 3.5,
+   "Action_ChaseOff": 16.8,
+   "Action_Climb": 40.0,
+   "Action_Eat": 9.2,
+   "Action_Glide": 35.5,
+   "Action_Hide": 33.3,
+   "Action_Hop": 65.5,
+   "Action_Investigate": 34.5,
+   "Action_KeepAway": 0.2,
+   "Action_KeepWatch": 38.2,
+   "Action_LieAbout": 62.5,
+   "Action_LookOut": 48.0,
+   "Action_Nap": 15.5,
+   "Action_Paddle": 25.5,
+   "Action_Push": 45.4,
+   "Action_RunToMeet": 16.2,
+   "Action_Scramble": 22.5,
+   "Action_SeekShelter": 33.4,
+   "Action_Sleep": 11.7,
+   "Action_SnuggleUp": 9.4,
+   "Action_Tumble": 6.2,
+   "Action_Wander": 49.4
+  },
+  "HomeKind_Wind": {
+   "Action_BringForComfort": 0.2,
+   "Action_BuildNest": 3.6,
+   "Action_ChaseOff": 7.7,
+   "Action_Climb": 47.5,
+   "Action_Eat": 4.2,
+   "Action_Glide": 31.4,
+   "Action_GoWithTheWind": 29.5,
+   "Action_Hide": 40.9,
+   "Action_Hop": 85.6,
+   "Action_Investigate": 36.6,
+   "Action_KeepAway": 0.2,
+   "Action_KeepWatch": 32.5,
+   "Action_LieAbout": 66.4,
+   "Action_LookOut": 46.9,
+   "Action_Nap": 13.6,
+   "Action_Paddle": 13.7,
+   "Action_Push": 55.6,
+   "Action_RunToMeet": 16.4,
+   "Action_SeekShelter": 13.0,
+   "Action_Sleep": 12.7,
+   "Action_SnuggleUp": 7.4,
+   "Action_Tumble": 6.9,
+   "Action_Wander": 43.3
+  },
+  "HomeKind_Wood": {
+   "Action_Bask": 6.3,
+   "Action_BringForComfort": 0.5,
+   "Action_BuildNest": 4.5,
+   "Action_ChaseOff": 12.8,
+   "Action_Climb": 45.1,
+   "Action_Eat": 8.1,
+   "Action_Glide": 11.0,
+   "Action_Hide": 33.1,
+   "Action_Hop": 77.5,
+   "Action_Investigate": 38.4,
+   "Action_KeepAway": 0.2,
+   "Action_KeepWatch": 11.5,
+   "Action_LieAbout": 84.7,
+   "Action_LookOut": 46.1,
+   "Action_Nap": 16.5,
+   "Action_Paddle": 13.7,
+   "Action_Push": 45.0,
+   "Action_RunToMeet": 8.4,
+   "Action_Scramble": 19.1,
+   "Action_SeekShelter": 0.9,
+   "Action_Sleep": 12.1,
+   "Action_SnuggleUp": 11.7,
+   "Action_Tumble": 3.7,
+   "Action_Wander": 47.1
   }
  }
 }

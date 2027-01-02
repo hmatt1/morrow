@@ -153,6 +153,8 @@ enum Moves: String {
     case nothing, thingToDoer = "ThingToDoer", thingToOther = "ThingToOther", thingIntoTool = "ThingIntoTool", thingToPlace = "ThingToPlace", doerIntoThing = "DoerIntoThing", doerToPlace = "DoerToPlace", doerToOther = "DoerToOther"
 }
 enum BondChange { case none, begins, ends }
+/// What a hand does with a thing when somebody moves it (section 8, By hand).
+enum HandMove { case none, laysDown, takesAway }
 
 struct Action {
     struct Contest { var luck: Double, mostRivals: Int, scaled: FactorList }
@@ -166,6 +168,7 @@ struct Action {
     var answered: Int
     /// For how many seconds something that follows can be what came of an answer to it, or -1 if it is as with any other sign.
     var paysOff: Int
+    var byHand: HandMove, breedsCustoms: Bool
     var takesOther: Bool, takesThing: Bool, takesTool: Bool, takesPlace: Bool, goesToOther: Bool
     /// Whether it hopes for something of a place. Then its own is as good as any.
     var hopesForPlace: Bool
@@ -190,6 +193,7 @@ struct Action {
         contest = e["contest"].isNull ? nil : Contest(luck: e["contest"]["luck"].number ?? 0, mostRivals: e["contest"]["mostRivals"].int ?? 0, scaled: r.factors(e["contest"]["scaledBy"]))
         takesOther = roles.contains(.other); takesThing = roles.contains(.thing); takesTool = roles.contains(.tool); takesPlace = roles.contains(.place)
         goesToOther = moves == .doerToOther
+        byHand = e["byHand"].isNull ? .none : e["byHand"].text == "LaysDown" ? .laysDown : .takesAway; breedsCustoms = e["breedsCustoms"].flag ?? false
         hopesForPlace = e["hopes"].list.contains { $0["from"].texts.contains("Place") }
     }
 }
@@ -206,9 +210,10 @@ struct Happening {
     var def: Def, emits: EmissionList, makes: MakingList, onlyWhen: TestList, shortest: Int, longest: Int, everywhere: Bool
     /// The chance at each look, or not a number if it comes otherwise.
     var chance: Double, comes: Comes
+    var breedsCustoms: Bool
     init(_ r: Rules.Making, def: Def, every: Int) {
         let e = r.book[def], on = e["comesOn"], months = on["everyMonths"].int ?? 12
-        self.def = def; emits = r.emissions(e["emits"]); makes = r.makings(e["makes"]); onlyWhen = r.tests(e["onlyWhen"])
+        breedsCustoms = r.book[def]["breedsCustoms"].flag ?? false; self.def = def; emits = r.emissions(e["emits"]); makes = r.makings(e["makes"]); onlyWhen = r.tests(e["onlyWhen"])
         shortest = e["shortestSeconds"].int ?? 1; longest = e["longestSeconds"].int ?? 1; everywhere = e["reaches"].text == "World"
         // The logarithm to the base of 2 of the chance that it doesn't happen, for as long as until the next look.
         chance = e["chancePerHour"].number.map { p in 1.0 - exp2((p >= 1.0 ? -2000.0 : ln(1.0 - p) / ln2) * Double(every) / Double(hour)) } ?? .nan
@@ -231,6 +236,8 @@ struct Temper {
     var halfKnownHours: Double, newAgainDays: Double, watchedShare: Double, kindsShare: Double
     /// How it gets used to the hour at which somebody comes, and when it doesn't wait for them.
     var visitDays: Double, visitStep: Double, comingLasts: Int, contentHours: Double
+    /// How much a custom pulls, how fast one comes and goes, and for how many seconds what it does is still done after something.
+    var custom: Pull, customStep: Double, customWithin: Int
 }
 struct Species { var def: Def; var temper: Temper?; var travel: FactorList; var hatches: TestList; var core: Def; var mostParts: Int; var startsWith: [(state: Int, level: Double)]; var oldAge: OldAge?
     /// For how many seconds a founder's egg had lain there when somebody found it.
@@ -330,6 +337,10 @@ public final class Rules: @unchecked Sendable {
     @inline(__always) func actionAt(_ d: Def) -> Int { placeOf[d].action }
     @inline(__always) func action(_ d: Def) -> Action { actions[placeOf[d].action] }
     func happening(_ d: Def) -> Happening { happenings[placeOf[d].happening] }
+    /// Whether customs grow after an action or a happening.
+    func breedsCustoms(_ event: Def) -> Bool { let at = actionAt(event); return at >= 0 ? actions[at].breedsCustoms : isHappening(event) && happening(event).breedsCustoms }
+    /// The first action of a caretaker, by name, that is what a hand does.
+    func byHand(_ how: HandMove) -> Int? { actions.indices.first { actions[$0].byHand == how && !actions[$0].byCreature } }
     func isHappening(_ d: Def) -> Bool { placeOf[d].happening >= 0 }
     func illness(_ d: Def) -> Illness { illnesses[placeOf[d].illness] }
     @inline(__always) func kind(_ d: Def) -> Kind { kinds[placeOf[d].kind] }
@@ -491,7 +502,8 @@ public final class Rules: @unchecked Sendable {
                 let t = book[at]
                 temper = Temper(boredom: r.pull(t["boredom"]), caution: r.pull(t["caution"]), curiosity: r.pull(t["curiosity"]), noise: r.pull(t["noise"]), step: t["boredomStep"].number ?? 0, halfLifeHours: t["boredomHalfLifeHours"].number ?? 1,
                                 halfKnownHours: t["halfKnownAfterHours"].number ?? 1, newAgainDays: t["newAgainHalfLifeDays"].number ?? 1, watchedShare: t["watchedKnownShare"].number ?? 0, kindsShare: t["kindsKnownShare"].number ?? 0,
-                                visitDays: t["visitHalfLifeDays"].number ?? 1, visitStep: t["visitStep"].number ?? 0, comingLasts: t["comingLastsSeconds"].int ?? 0, contentHours: t["contentForHours"].number ?? 0)
+                                visitDays: t["visitHalfLifeDays"].number ?? 1, visitStep: t["visitStep"].number ?? 0, comingLasts: t["comingLastsSeconds"].int ?? 0, contentHours: t["contentForHours"].number ?? 0,
+                                custom: r.pull(t["custom"]), customStep: t["customStep"].number ?? 0, customWithin: t["customWithinSeconds"].int ?? 0)
             }
             return Species(def: d, temper: temper, travel: r.factors(e["travelScaledBy"]), hatches: r.tests(e["hatchesWhen"]), core: e["core"].text.flatMap(book.find) ?? none, mostParts: e["bodyLimits"]["mostParts"].int ?? 0,
                            startsWith: e["startsWith"].list.map { (r.at(.state, $0["state"]), $0["level"].number ?? 0) }, oldAge: ages[book.names[d]], lain: secondsIn(e["foundAtDay"].number ?? 0))

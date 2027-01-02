@@ -8,7 +8,7 @@ final class Mind {
     let world: World, rules: Rules, look: Look, second: Int, me: Creature, row: UnsafeMutablePointer<Row>
     let species: Species, temper: Temper?, here: EntityID
     private var wants: [Double] = []
-    private var pulls: (caution: Double, curiosity: Double, boredom: Double, noise: Double) = (0, 0, 0, 0)
+    private var pulls: (caution: Double, curiosity: Double, boredom: Double, noise: Double, custom: Double) = (0, 0, 0, 0, 0)
     private let notes: Notes
     /// How weary it is of each action.
     private var weariness: [Double] = []
@@ -45,6 +45,12 @@ final class Mind {
         for one in world.underWay where one.start == second && (one.place == nobody || one.place == here) && !rules.happening(one.happening).emits.isEmpty { return true }
         // Somebody has just come, and it hears or sees that anywhere at home.
         for c in world.caretakers where c.came == second { let at = world.place(of: c.at); if at == here || look.ways(from: here).contains(where: { $0.place == at }) { return true } }
+        // A hand has just laid something down, or taken something.
+        for one in world.occurrences.items.reversed() {
+            if one.second < second { break }
+            let at = rules.actionAt(one.event)
+            if at >= 0 && rules.actions[at].byHand != .none && (one.place == here || one.roles.other == me.id) { return true }
+        }
         for (agent, one) in whatOthersDo() where one.start == second && world.place(of: agent) == here {
             if one.roles.other == me.id || rules.action(one.action).answered >= 0 { return true }
         }
@@ -88,8 +94,8 @@ final class Mind {
         func way(to place: EntityID) -> Int? { far.first { $0.place == place }?.seconds }
         let others = world.living.filter { $0 !== me }.map { (who: $0.id, at: world.place(of: $0.at)) } + world.caretakers.map { (who: $0.id, at: world.place(of: $0.at)) }
         world.seeWhoIsWhere()
-        // Each thing with what it offers and how far away it is.
-        let free = world.place(here)!.things.filter { inUseToo || $0.at.holder == mine || !look.isTaken($0.id, except: mine) }.map { (thing: $0.id, seconds: 0, offers: rules.kind($0.kind).offers) }
+        // Each thing with what it offers and how far away it is. What another one holds it leaves alone.
+        let free = world.place(here)!.things.filter { inUseToo || $0.at.holder == mine || ($0.at.holder == nobody && !look.isTaken($0.id, except: mine)) }.map { (thing: $0.id, seconds: 0, offers: rules.kind($0.kind).offers) }
         // A thing that it remembers somewhere else. Whether that is still there it can't know.
         let elsewhere = me.sightings.filter { $0.place != here }.compactMap { one in way(to: one.place).map { (thing: one.what, seconds: $0, offers: rules.kind(look.kind(one.what)).offers) } }
         let offeredHere = rules.kind(look.kind(here)).offers
@@ -133,12 +139,12 @@ final class Mind {
 
     // ---- How much it is drawn to it ----
 
-    /// The four parts of its temper, and by dimension how strongly each drive that seeks it pulls. Several that seek the same are added up.
+    /// The five parts of its temper, and by dimension how strongly each drive that seeks it pulls. Several that seek the same are added up.
     func feel() {
         guard let temper else { return }
         notes.clear()
         func pull(_ p: Pull) -> Double { p.weight * look.product(p.factors, me.id) }
-        pulls = (pull(temper.caution), pull(temper.curiosity), pull(temper.boredom), pull(temper.noise))
+        pulls = (pull(temper.caution), pull(temper.curiosity), pull(temper.boredom), pull(temper.noise), pull(temper.custom))
         wants = [Double](repeating: 0.0, count: rules.dimensions.count)
         for drive in rules.drives where drive.during.holds(me.phase) { wants[drive.seeks] += look.product(drive.factors, me.id) }
         weariness = [Double](repeating: .nan, count: rules.actions.count); leanings = weariness.map { _ in (.nan, .nan) }
@@ -178,8 +184,22 @@ final class Mind {
         return level
     }
 
+    /// What it would do its next thing after, if that is something customs grow from and it has begun nothing since (section 10).
+    func firstAfter() -> Def {
+        let since = second - temper!.customWithin
+        var began = me.doing?.start ?? since, last = (second: -1, serial: 0, event: none)
+        for one in world.occurrences.items.reversed() {
+            if one.second < since { break }
+            guard let start = one.start, one.roles.doer == me.id || one.roles.other == me.id, rules.actionAt(one.event) >= 0 else { continue }
+            if one.roles.doer == me.id { began = max(began, start) }
+            if rules.breedsCustoms(one.event) && (one.second, one.serial) > (last.second, last.serial) { last = (one.second, one.serial, one.event) }
+        }
+        for one in world.underWay where (one.place == nobody || one.place == here) && rules.breedsCustoms(one.happening) && (one.start, one.serial) > (last.second, last.serial) { last = (one.start, one.serial, one.happening) }
+        return last.event != none && last.second >= max(since, began) ? last.event : none
+    }
+
     /// How much it is drawn to do something, leaving chance aside. `feel` comes first.
-    func inclination(_ action: Int, _ roles: Roles, _ sign: (action: Def, by: EntityID)? = nil) -> Double {
+    func inclination(_ action: Int, _ roles: Roles, _ sign: (action: Def, by: EntityID)? = nil, firstAfter: Def = none) -> Double {
         let e = rules.actions.base + action, seen = roles.place != nobody ? roles : roles.at(here)
         var total = 0.0
         for i in e.pointee.appeal { let pull = rules.pulls[i]; total += pull.weight * look.product(pull.factors, me.id, seen) }
@@ -198,10 +218,16 @@ final class Mind {
         }
         var worst = -Double.infinity
         for role in e.pointee.involves where roles[role] != nobody { worst = max(worst, self.worst(of: roles[role])) }
+        // And whoever has just laid that down.
+        for id in [roles.thing, roles.tool] where id != nobody {
+            guard let thing = world.thing(id) else { continue }
+            for one in thing.exposures { let at = rules.actionAt(one.emitter); if at >= 0 && rules.actions[at].byHand != .none { worst = max(worst, self.worst(of: one.roles.doer)) } }
+        }
         if worst > -.infinity { total -= pulls.caution * worst }
         let (curious, bored) = leaning(to: e, sign)
         total += pulls.curiosity * curious
         total -= pulls.boredom * bored
+        if firstAfter != none, let custom = me.customs.first(where: { $0.after == firstAfter && $0.action == e.pointee.def }) { total += pulls.custom * custom.level }
         if e.pointee.effort != 0.0 { total -= e.pointee.effort * look.product(e.pointee.effortScaled, me.id, seen) }
         return total
     }
@@ -237,7 +263,7 @@ final class Mind {
     /// Luck is drawn twice: for each action among all it could be done with, and then among the actions, each with the best of these. So ten things to
     /// sniff at make sniffing no likelier than one does.
     func choose() -> Intent? {
-        let sign = sign()
+        let sign = sign(), first = sign == nil ? firstAfter() : none
         feel()
         let draw = world.draw
         draw.cut(to: 0)
@@ -263,14 +289,14 @@ final class Mind {
         }
         candidates { could in
             if let mine = own, mine.could.action != could.action { close() }
-            let drawn = inclination(could.action, could.roles, sign), score = drawn + pulls.noise * luck(could, withWhat: true)
+            let drawn = inclination(could.action, could.roles, sign, firstAfter: first), score = drawn + pulls.noise * luck(could, withWhat: true)
             if own == nil || score > own!.score || (score == own!.score && isBefore(own!.could.roles, could.roles)) { own = (score, drawn, could) }
         }
         close()
         guard let one else { return nil }
         let action = rules.actions[one.action].def
         if let doing = me.doing, doing.action == action, [RoleList.Place.other, .thing, .tool, .place].allSatisfy({ one.roles[$0] == nobody || one.roles[$0] == doing.roles[$0] }) { return nil }
-        return Intent(action: action, roles: one.roles, settles: second + rules.world.settles + one.seconds, sign: sign?.action ?? none, signer: sign?.by ?? nobody)
+        return Intent(action: action, roles: one.roles, settles: second + rules.world.settles + one.seconds, sign: sign?.action ?? none, signer: sign?.by ?? nobody, firstAfter: first)
     }
 }
 
@@ -290,12 +316,12 @@ extension Stepper {
     /// something. Nothing in the world changes by asking.
     public func choices(of who: Int) -> [(action: String, other: Int, thing: Int, tool: Int, place: Int, inclination: Double)] {
         guard let now = world.now, let c = world.creature(who), c.death == nil, rules.species(c.kind).temper != nil else { return [] }
-        let mind = Mind(Look(world, [], now), now, c, Notes()), sign = mind.sign()
+        let mind = Mind(Look(world, [], now), now, c, Notes()), sign = mind.sign(), first = sign == nil ? mind.firstAfter() : none
         mind.feel()
         var found: [(action: String, other: Int, thing: Int, tool: Int, place: Int, inclination: Double)] = []
         mind.candidates { could in
             let r = could.roles
-            found.append((rules.book.names[rules.actions[could.action].def], r.other, r.thing, r.tool, r.place, mind.inclination(could.action, r, sign)))
+            found.append((rules.book.names[rules.actions[could.action].def], r.other, r.thing, r.tool, r.place, mind.inclination(could.action, r, sign, firstAfter: first)))
         }
         return found.sorted { $0.inclination > $1.inclination }
     }

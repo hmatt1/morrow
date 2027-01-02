@@ -161,6 +161,7 @@ extension World {
     private func save(_ one: Activity, _ out: inout Written) {
         out.record { out in
             out.name("action"); out.put(name(one.action)); out.name("endSecond"); out.put(one.end)
+            if one.firstAfter != none { out.name("firstAfter"); out.put(name(one.firstAfter)) }
             if let howWell = one.howWell { out.name("howWell"); out.put(howWell) }
             out.name("participants"); save(one.roles, &out); out.name("serial"); out.put(one.serial)
             if one.sign != none { out.name("sign"); out.put(name(one.sign)) }
@@ -174,6 +175,7 @@ extension World {
             out.name("currentIntent")
             out.record { out in
                 if one.action != none { out.name("action"); out.put(name(one.action)) }
+                if one.firstAfter != none { out.name("firstAfter"); out.put(name(one.firstAfter)) }
                 if let howWell = one.howWell { out.name("howWell"); out.put(howWell) }
                 out.name("participants"); save(one.roles, &out); out.name("settleSecond"); out.put(one.settles)
                 if one.sign != none { out.name("sign"); out.put(name(one.sign)) }
@@ -309,6 +311,7 @@ extension World {
                 if !c.descent.isNull { out.name("descent"); out.put(c.descent) }
                 if let disputed = c.disputed { out.name("disputed"); out.put(disputed) }
                 if let origin = c.origin { out.name("geneticOrigin"); out.put(origin) }
+                if c.line != none { out.name("ofLine"); out.put(name(c.line)) }
             }
         case "CreatureKind": out.record { $0.name("species"); $0.put(name(c.kind)) }
         case "Beginning": out.record { if let began = c.began { $0.name("beganSecond"); $0.put(began) } }
@@ -446,6 +449,11 @@ extension World {
                 let some = rules.events.indices.filter { !c.weary.isEmpty && !c.weary[$0].isNaN }
                 out.name("wearinessLevels"); out.record { out in for a in some { out.name(name(rules.events[a])); out.put(c.weary[a]) } }
                 out.name("wearinessSeconds"); out.record { out in for a in some { out.name(name(rules.events[a])); out.put(c.wearySince[a]) } }
+            }
+        case "Customs":
+            out.record { out in
+                out.name("customs")
+                out.list(c.customs) { out, one in out.record { $0.name("action"); $0.put(self.name(one.action)); $0.name("after"); $0.put(self.name(one.after)); $0.name("customLevel"); $0.put(one.level) } }
             }
         case "Ailments":
             out.record { out in

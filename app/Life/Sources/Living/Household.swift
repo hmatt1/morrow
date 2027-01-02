@@ -70,8 +70,6 @@ public final class Household {
     public let isCalm: Bool
     /// By creature: how it looked at times, which of its looks was the last that was kept, and, if it has died, whether somebody was there that evening.
     var portraits: [EntityID: [Portrait]] = [:], looked: [EntityID: String] = [:], accompanied: [EntityID: Bool] = [:]
-    /// By founder the line it comes of. It is drawn as it begins, and a world doesn't say afterwards which it was.
-    private var lines: [EntityID: String] = [:]
 
     var world: World { life.world }
     var rules: Rules { life.rules }
@@ -126,7 +124,9 @@ public final class Household {
         if !isOfTheseRules { life.world.catchUp() }
         sequence = all["sequence"].int ?? 0; isSomebodyThere = all["isSomebodyThere"].flag ?? false; lastThere = all["lastThere"].int
         func each<T>(_ name: String, _ read: (JSON) -> T?) -> [EntityID: T] { Dictionary(uniqueKeysWithValues: all[name].record.compactMap { id, one in Int(id).flatMap { id in read(one).map { (id, $0) } } }) }
-        portraits = each("portraits") { $0.list.map { Portrait($0) } }; looked = each("looked", \.text); accompanied = each("accompanied", \.flag); lines = each("lines", \.text)
+        portraits = each("portraits") { $0.list.map { Portrait($0) } }; looked = each("looked", \.text); accompanied = each("accompanied", \.flag)
+        // The first saves had the lines of founders beside the world.
+        for (id, line) in each("lines", \.text) { if let c = world.creature(id), c.line == none { c.line = rules.book.find(line) ?? none } }
         waiting = all["waiting"].list.compactMap { Wish($0) }; answers = all["answers"].list.compactMap { Shown.Answered($0) }
         receipts = all["receipts"].list.map { ($0.list.first?.text ?? "", $0.list.last?.int ?? 0) }
         for one in all["diaries"].list { write(Diary(life, texts, saved: one)) }
@@ -147,7 +147,6 @@ public final class Household {
             out.name("diaries"); out.list(diaries) { $0.put($1.saved) }
             out.name("form"); out.put(Self.form); out.name("isCalm"); out.put(isCalm); out.name("isSomebodyThere"); out.put(isSomebodyThere)
             if let lastThere { out.name("lastThere"); out.put(lastThere) }
-            out.name("lines"); out.put(each(lines, JSON.text))
             out.name("looked"); out.put(each(looked, JSON.text)); out.name("now"); out.put(now); out.name("portraits"); out.put(each(portraits) { .list($0.map(\.saved)) })
             out.name("receipts"); out.list(receipts) { $0.put(.list([.text($1.id), .int($1.at)])) }
             out.name("rules"); out.put(rules.book.print); out.name("sequence"); out.put(sequence); out.name("species"); out.put(species)
@@ -200,7 +199,6 @@ public final class Household {
         welcomed = world.memories
         for c in world.living where !diaries.contains(where: { $0.pet == c.id }) {
             write(Diary(life, of: c.id, texts))
-            if c.line != none { lines[c.id] = rules.book.names[c.line] }
         }
     }
     private func write(_ diary: Diary) { diaries.append(diary); life.write(diary) }
@@ -318,7 +316,7 @@ public final class Household {
     public var shown: Shown {
         let zero = world.createdAt, look = Look(world, [], world.now ?? 0)
         let dead = world.creatures.filter { $0.death != nil }.sorted { $0.death!.second > $1.death!.second }
-        let outcomes = world.occurrences.items.filter { $0.second + zero >= now - Self.lately && rules.actionAt($0.event) >= 0 && $0.event != rules.looksOn }
+        let outcomes = world.occurrences.items.filter { $0.second + zero >= now - Self.lately && rules.actionAt($0.event) >= 0 && $0.event != rules.looksOn && rules.action($0.event).byHand == .none }
             .map { Shown.Outcome(id: $0.serial, action: rules.book.names[$0.event], other: $0.roles.other == nobody ? nil : mine($0.roles.other), at: $0.second + zero, end: $0.outcome.rawValue) }
         return Shown(now: now, beings: (world.living + dead).map { being($0, look) },
                      things: world.there.map { Shown.Thing(id: $0.id, kind: rules.book.names[$0.kind], place: placeName(world.place(of: $0.at)), heldBy: $0.at.holder == nobody ? nil : mine($0.at.holder), states: levels(of: $0)) },
@@ -377,9 +375,11 @@ public final class Household {
         if let death = c.death { b.death = .init(at: death.second + zero, illness: death.of.flatMap { of in c.ailments.first { $0.serial == of } }.map { names[$0.illness] }, accompanied: accompanied[c.id]) }
         if let hatched = c.hatched { b.experiences.append(.init(at: hatched + zero, event: "Hatched", place: "", says: nil)) }
         b.experiences += itsDays(c.id)
-        b.close = close(c, look); b.tricks = tricks(c, look); b.looks = looks(c); b.line = lines[c.id]
+        b.close = close(c, look); b.tricks = tricks(c, look); b.looks = looks(c); b.line = c.line == none ? nil : names[c.line]
         b.offers = offers(c, look)
-        b.wrapped = wrappings(c).map { Shown.Wrapped(thing: $0.roles.thing, act: names[$0.action], until: $0.end + zero) }
+        for one in wrappings(c) {
+            if let i = b.wrapped.firstIndex(where: { $0.thing == one.roles.thing }) { b.wrapped[i].until = max(b.wrapped[i].until, one.end + zero) } else { b.wrapped.append(Shown.Wrapped(thing: one.roles.thing, act: names[one.action], until: one.end + zero)) }
+        }
         return b
     }
 

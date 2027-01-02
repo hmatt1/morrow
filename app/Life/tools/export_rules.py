@@ -52,8 +52,11 @@ def main() -> None:
     write("rules.json", exported)
     write("calm.json", without(json.loads(exported), json.loads(rules("calm"))))
     texts = json.loads((ROOT / "simulation" / "data" / "texts.json").read_text(encoding="utf-8"))
-    # The only place where it counts in which order things stand in a dictionary. In JSON they have none, so it becomes a list.
+    # Here it counts in which order things stand in a dictionary. In JSON they have none, so each becomes a list.
     texts["habits"]["lots"] = [{"kind": kind, "says": says} for kind, says in texts["habits"]["lots"].items()]
+    texts["marks"] = [{"name": name, **kind} for name, kind in texts["marks"].items()]
+    # How often a week anybody at all does something, by the kind of home: the diary tells what one does more than others.
+    texts["ordinary"] = json.loads((ROOT / "simulation" / "data" / "ordinary.json").read_text(encoding="utf-8"))
     write("texts.json", json.dumps(texts, indent=1, ensure_ascii=False) + "\n")
     start = json.loads((ROOT / "simulation" / "data" / "players.json").read_text(encoding="utf-8"))["start"]
     write("start.json", json.dumps({name: start[name] for name in ("species", "things")}, indent=1, ensure_ascii=False) + "\n")

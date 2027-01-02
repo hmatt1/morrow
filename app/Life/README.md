@@ -25,7 +25,7 @@ code is what Python names as well: the systems, the components, and the kinds of
 | `Saving.swift`, `Loading.swift` | A world as text, and back | `world.py` |
 | `Unfamiliar.swift` | What becomes of a pet when the rules around it change (SIMULATION.md, section 14) | nothing yet |
 | `Book.swift`, `Rules.swift` | Reads the export, the only place that knows its form; and makes it ready | `book.py`, `rules.py` |
-| `Diary.swift` | The days of a pet in words. All of them come from `texts.json` | `diary.py` |
+| `Diary.swift`, `Marks.swift` | The days of a pet in words, and what is only true of this one. All of them come from `texts.json` | `diary.py`, `marks.py` |
 | `Numbers.swift`, `JSON.swift` | Arithmetic and chance that are the same everywhere; reading and writing | `numbers.py` |
 | `Golden.swift` | Lives a recorded life again and says where it comes out otherwise | `golden.py` |
 | `Sources/Definitions` | The files it is lived by, all written by `tools/export_rules.py` | |
@@ -41,7 +41,9 @@ code is what Python names as well: the systems, the components, and the kinds of
 | `689cba1` | The same simulation with a later ontology | was the same. Its recorded lives have given way to those of `36a1460` |
 | `36a1460` on branch `simulation` | Entry 2 of `simulation/CHANGES.md`, the ten decisions of `alive.md` | was the same, and has given way to `920c346` |
 | `920c346` on branch `simulation` | Entry 3: the ten countries, lines of founders, calling, and one order of lists | was the same, and has given way to `984224a` |
-| `984224a` on `main` and `simulation` | Entry 4: an egg in the grass, and another after a goodbye; the newborns of all lines | **the same:** every life in `Tests/LivingTests/Golden`, and the seven golden lives of that commit |
+| `984224a` on `main` and `simulation` | Entry 4: an egg in the grass, and another after a goodbye; the newborns of all lines | was the same, and has given way to `13fc4c8` |
+| `13fc4c8` on `game` | Entries 9 and 10: customs, tastes and the diary's marks; things moved by hand, and a blanket that comes off | **the same:** every life in `Tests/LivingTests/Golden`, and the seven golden lives of that commit that need no friend |
+| the same commit | Entries 5 to 8: a friend's egg, visits, bonds between two homes | not yet: its golden lives `egg-from-a-friend`, `a-friend-comes` and `partners-elsewhere` ask for what isn't built here |
 
 To take a change over: read what changed in `simulation/`, and do the same in the file beside it in the table above. Then
 
@@ -52,7 +54,7 @@ To take a change over: read what changed in `simulation/`, and do the same in th
 
 If a life comes out otherwise, `golden.py steps` and `lived --steps` find the second, and `golden.py differ` finds the number.
 
-**The files here are those of `984224a`,** and as long as neither the ontology nor the `simulation/` beside them is, they are written in a checkout of that commit. Nothing else is needed: the
+**The files here are those of `13fc4c8`,** and as long as neither the ontology nor the `simulation/` beside them is, they are written in a checkout of that commit. Nothing else is needed: the
 definitions are the export and nothing but that.
 
 `calm.json` is the ontology's direction of that name: which definitions there are not in a world where nobody falls ill and nobody dies. The script
@@ -64,16 +66,16 @@ A recorded life is what a world began with (or a save to go on from), every inpu
 text has everybody with all they have, and each number with all its digits, letter for letter as Python writes it. So one print that is equal says
 that everything is.
 
-- **55 lives** are in `Golden/`: an egg that somebody finds and holds, one that nobody comes for, one that is turned away from a full home, and another one after a goodbye; each of the ten countries and
+- **58 lives** are in `Golden/`: an egg that somebody finds and holds, one that nobody comes for, one that is turned away from a full home, and another one after a goodbye; each of the ten countries and
   the cottage, one, two, three and eight pets, illness, hunger until death, storms, two weeks without
   anybody, a whole life of 190 days, 25 of the ontology's stories from their saves on, three weeks in a calm world, one with a player who teaches it something, one in which it gets to know when
-  somebody comes and then waits in vain, four with somebody who calls it and asks for what there is only in that country, and one in which a player asks for everything there is to ask for.
+  somebody comes and then waits in vain, four with somebody who calls it and asks for what there is only in that country, and one in which a player asks for everything there is to ask for, and three in which somebody moves things by hand as it comes.
 - Each is lived twice in the tests: in one go, and saved and opened again at up to nine seconds in between.
 - **The diaries** of fourteen of them are compared word for word, also across saves.
 - **The arithmetic** is compared with 2717 numbers of Python's, by their bits.
 
 In a debug build the tests leave out the eight longest lives, unless `ALL_LIVES` is set, and on Windows a release build finds no tests at all. `lived` in
-release lives all 55:
+release lives all 58:
 
     swift run -c release --package-path app/Life lived Sources/Definitions/Resources/rules.json Tests/LivingTests/Golden/*.json
 
@@ -86,7 +88,7 @@ On a Ryzen 9 9950X that others were using at the same time. Nothing was measured
 | | One pet | Three pets |
 | --- | --- | --- |
 | A second, and all there is to see then | 0.1 ms | 0.5 ms |
-| A week away, after a month of life | 0.16 s | four pets: 0.6 s |
+| A week away, after a month of life | 0.23 s (0.16 s before entries 9 and 10) | four pets: 0.6 s before them |
 | Three days ahead, hour by hour, for the widget | 0.12 s | 1.2 s |
 
 These are the best of several runs, and were measured while every core was busy. `lived rules.json <life.json> --app 30` measures them again, for a life that begins as a save. The definitions are ready in 6 to 30 ms, once. Python takes about 0.9 s for a
@@ -150,8 +152,9 @@ to the tests.
   that an apple fills, that you calm them, that lying down when a hand goes up is praised), until when it goes on doing them good, and what anybody has done since with a thing that was laid down (`did`). `isSeen`: that state can be seen.
 - **Moved by hand:** `Request.lifts`, `lays` and `gives` move any thing. In the hand it is held by `Seen.caretaker`, and nobody else can use it. One hand has one thing: what was in it is laid down where it is. A place is meant by its kind in the
   country the thing is in, and of several the nearest. Whoever was busy with the thing stops, and whoever sits in it is carried along. Whoever goes lays it down. A ball that is thrown is `lays` where it lands, or `playCatch` with `which` if they play.
-- **Who has the blanket:** `Being.wrapped` says so. It lies on somebody from the end of `wrapUp` until half an hour later or until a hand takes it, whatever `heldBy` says: a pet puts out of its hands within seconds what it doesn't need for
-  what it does next.
+- **Who has the blanket:** `Being.wrapped` says so, and `heldBy` says the same. It comes off as soon as it isn't held any more: a hand takes it, half an hour is over, or the pet begins something for which it has to get out of it. When it is warm
+  enough it does `Action_PutOff` of its own accord.
+- **What a hand does is noticed** in that very second (section 8, By hand). So ask for `lays` with the second in which the thing lands. What the hand did is an event in a life and in the diary, and no `Outcome`: `Seen.answers` has it.
 - **How soon:** a request keeps its second. `Keeper.soon` lives that second at once, and `Being.next` is what somebody has made up their mind to do, a second before they do it (section 6) or for as long as they take to get there.
 - **What is done with it** is only its `activity` if that takes its hands. Whoever is praised, or sees a raised hand, goes on with their own.
 - **Days:** one `Experience` a day, with all lines of the diary. What the diary has no words for stays out of it.
@@ -164,7 +167,7 @@ to the tests.
 - **Calling and a country's own word.** `Action_Call` reaches the one it is for, and it comes, or turns its head. What a country `callsUp` is granted only where that is the country they live in:
   the player stands where the pet is, or else in the nearest place that has it, because there is no wind in a den. Another country's word comes back as `Failed`. `Lived.callsUp(in:)` says which it is,
   and a test holds the words of the app against it.
-- `Being.line` is the name of a founder's line, such as `Line_Umber`. The household remembers it, because a world doesn't.
+- `Being.line` is the name of a founder's line, such as `Line_Umber`. Saves up to build 37 had it beside the world, and it is taken from there.
 - How an egg from a friend could come to live here is thought out in [VISITS.md](VISITS.md).
 
 **To see it live, without a phone:**
