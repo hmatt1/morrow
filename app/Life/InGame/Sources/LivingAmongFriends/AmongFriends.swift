@@ -8,6 +8,8 @@ public struct Visitor: Sendable {
     public let worldKey: String, run: String
     /// Everybody of this world who lives here or ever did, and who of them has died, by their keys.
     public let ours: [String], dead: [String]
+    /// Who ever was whose partner, as this life has it.
+    private let bonds: [(one: String, other: String, turns: Int, together: Moment, apart: Moment)]
     private let secret: [UInt8]
     public struct Missing: Error { public let name: String }
 
@@ -20,6 +22,10 @@ public struct Visitor: Sendable {
                           homeKey: try text("homeKey"), branch: try text("branch"), looks: try field("looks"), hasRoom: j["hasRoom"]?.asBool ?? false)
         lineages = try (j["lineages"]?.asList ?? []).map { try MorrowFriends.Lineage($0) }
         ours = (j["ours"]?.asList ?? []).compactMap(\.asText); dead = (j["dead"]?.asList ?? []).compactMap(\.asText)
+        bonds = (j["bonds"]?.asList ?? []).compactMap { b in
+            guard let one = b["one"]?.asText, let other = b["other"]?.asText, let turns = b["turns"]?.asNumber, let together = b["together"]?.asNumber, let apart = b["apart"]?.asNumber else { return nil }
+            return (one, other, Int(turns), Moment(together), Moment(apart))
+        }
         worldKey = try text("worldKey"); run = try text("run"); secret = Array(try text("secret").utf8)
     }
 
@@ -31,8 +37,32 @@ public struct Visitor: Sendable {
         for key in ours + [pet.parent.key] where !home.ours.contains(key) { home.ours.append(key) }
         home.dead = dead
         home.learn(lineages)
+        for b in bonds { home.lived(b.one, b.other, turns: b.turns, together: b.together, apart: b.apart, at: now) }
         return home
     }
+}
+
+/// What goes on in the mind of ours during a visit, as its life says at one moment (`Household.mind`). Ask for it again every second or so. Before life has thought of the guest at all it wants
+/// nothing and joins in with nothing.
+public struct LivedMind: Mind {
+    private var want: Want?, doable: Set<String> = [], welcome: Set<String> = [], lasting: [String: Int] = [:], longest: [String: Int] = [:], well: [String: Double] = [:], wellAsOther: [String: Double] = [:]
+    public private(set) var wouldHaveYoung = false
+    public init() {}
+    public init(_ told: [UInt8]) throws {
+        let j = try Json(reading: told)
+        func names(_ name: String) -> Set<String> { Set((j[name]?.asList ?? []).compactMap(\.asText)) }
+        func numbers(_ name: String) -> [String: Double] { if case .object(let all)? = j[name] { all.compactMapValues(\.asNumber) } else { [:] } }
+        want = j["wants"]?.asText.map { Want($0, with: j["with"]?.asText) }; doable = names("could"); welcome = names("joins")
+        lasting = numbers("lasts").mapValues { Int($0) }; longest = numbers("longest").mapValues { Int($0) }; well = numbers("well"); wellAsOther = numbers("wellAsOther"); wouldHaveYoung = j["wouldHaveYoung"]?.asBool ?? false
+    }
+    /// Once: then it has said so, and it thinks anew.
+    public mutating func wants() -> Want? { defer { want = nil }; return want }
+    public func joins(_ action: String) -> Bool { welcome.contains(action) }
+    public func could(_ action: String) -> Bool { doable.contains(action) }
+    public func lasts(_ action: String, isOurs: Bool) -> Int { (isOurs ? lasting : longest)[action] ?? 1 }
+    public func doesWell(_ action: String, isOurs: Bool) -> Double { (isOurs ? well : wellAsOther)[action] ?? 0 }
+    /// Life is told of it (`Hosting.takeTells`).
+    public func lived(_ event: SharedEvent) {}
 }
 
 extension Hosting.Tells {

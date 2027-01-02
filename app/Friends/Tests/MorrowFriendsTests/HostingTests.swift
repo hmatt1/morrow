@@ -145,6 +145,28 @@ private func helps(_ p: Player, _ air: Air) { air.run(p.run(p.hosting.help(), ai
         }
     }
 
+    /// Two who would promise themselves to each other. Each home says which turn it was at, and a home in which ours has a partner already doesn't let it.
+    @Test func aPromise() throws {
+        struct Promises: Mind {
+            var asks: Want? = Want("Action_PromiseEachOther")
+            mutating func wants() -> Want? { defer { asks = nil }; return asks }
+            func joins(_ action: String) -> Bool { true }; func could(_ action: String) -> Bool { true }; func lasts(_ action: String, isOurs: Bool) -> Int { isOurs ? 4 : 900 }
+            func doesWell(_ action: String, isOurs: Bool) -> Double { 0.5 }; func lived(_ event: SharedEvent) {}; var wouldHaveYoung: Bool { false }
+        }
+        for isTaken in [false, true] {
+            let a = Player("alder", seed: 1), b = Player("birch", seed: 2), air = Air(a, b); #expect(together(a, b, air))
+            a.hosting.mind = Promises(); b.hosting.mind = Promises(asks: nil)
+            if isTaken {
+                // At home birch's pet has been somebody's for long.
+                let ours = b.hosting.pet.parent.key; var home = b.hosting.home; home.ours.append("birch/1/9"); home.lived(ours, "birch/1/9", turns: 1, together: 999_000, apart: 999_500, at: 1_000_000)
+                #expect(home.bonds.turns("birch/1/9", ours) == 1 && home.bonds.between[0].togetherSecond == 999_000 && !home.canBond(in: home.visits[0].visitKey))
+                home.lived(ours, "nobody/1/1", turns: 3, together: 1, apart: 1, at: 1_000_000); #expect(home.bonds.turns(ours, "nobody/1/1") == 0); continue
+            }
+            try #require(wait(air, 60) { a.hosting.doing != nil }); #expect(wait(air, 20) { a.hosting.doing == nil && b.hosting.doing == nil })
+            for p in [a, b] { let event = p.hosting.home.visits[0].events.first; #expect(event?.bondTurns == 1 && (event?.lastedSeconds ?? 99) < 7, "the shorter of the two counts"); #expect(p.hosting.home.bonds.turns(a.hosting.pet.parent.key, b.hosting.pet.parent.key) == 1) }
+        }
+    }
+
     /// There is no room at home: one is told so as one taps, for a moment, and the friend hears nothing of it. With room again one can help after all.
     @Test func noRoom() throws {
         let a = Player("alder", seed: 1), b = Player("birch", seed: 2), air = Air(a, b); a.hosting.pet.hasRoom = false

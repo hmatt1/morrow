@@ -16,6 +16,7 @@ code is what Python names as well: the systems, the components, and the kinds of
 | `Stepper.swift` | The seconds at which something can begin or end, and the order of the systems | `stepper.py` |
 | `Receiving.swift`, `Acting.swift` | Inputs; Starting and Resolving | `receiving.py`, `acting.py` |
 | `Friends.swift`, `Told.swift` | What comes of another phone: an egg and its family; how that is held, and the seal | `friends.py`, `sealing.py` |
+| `Guesting.swift` | What our pet would do with a guest, by the rules it decides by at home. It only looks | nothing: no life goes by it until both phones have agreed |
 | `Visits.swift` | A visit: who comes, what the two share and did, how it is played here, and bonds between two homes | `visiting.py`, and of `acting.py` and `feeling.py` what is played |
 | `Feeling.swift` | Surrounding, Physiology, Wearing | `feeling.py` |
 | `Choosing.swift` | Deciding | `choosing.py` |
@@ -181,6 +182,9 @@ app/Core, `Save.version`: a save of another one isn't read but put aside. What n
 
   Nobody outside knows an id: ours is told by its key, what we share by its kind, and `Household.tell` puts in who and what that is, and where. The pet lives through it a little later than it was seen, one thing after another
   (section 12, When it is played). Meanwhile it has no `Being.activity`, and none of it is among `Seen.outcomes`: it would be shown twice. Who comes from elsewhere is no `Being`, and `Seen.family` doesn't have them yet.
+
+- **Its mind during a visit** is `Keeper.mind(of:with:)`, by the key of the guest, as soon as the `Meet` is lived. It goes through the same candidates as at home with the guest among them, drawn by the same needs, memories and
+  luck, and wants something with them only if that comes out on top; what it lets them do goes by the same `declinedWhen`. `LivedMind` hands that to `Hosting`. Partners at home go along in `introduces` (`bonds`), because `Home` counts them.
 
 **To see it live, without a phone:**
 

@@ -157,7 +157,9 @@ extension Resolving {
     /// Begins what comes next of all that was agreed on (section 12, When it is played). Nothing of it is asked again.
     func play() {
         while world.playing == nil, let (at, event, thing) = nextToPlay() {
-            let visit = world.visits[at], e = rules.action(rules.book.find(event["played"].text ?? "") ?? none), lasted = event["lastedSeconds"].int ?? 0, outcome = Outcome(rawValue: event["outcome"].text ?? "") ?? .failed
+            // Something that nobody here has a word for has been, and nothing comes of it.
+            guard let def = event["played"].text.flatMap(rules.book.find) else { world.visits[at].played += 1; continue }
+            let visit = world.visits[at], e = rules.action(def), lasted = event["lastedSeconds"].int ?? 0, outcome = Outcome(rawValue: event["outcome"].text ?? "") ?? .failed
             world.visits[at].played += 1
             let isOurs = event["doneBy"].text == visit.ourSide, roles = Roles(doer: isOurs ? visit.ourPet : visit.guest, other: isOurs ? visit.guest : visit.ourPet, thing: thing)
             // Only how our own player did. What the friend's did is for the other world.
@@ -256,7 +258,8 @@ extension Payload {
     static func isWhole(_ p: JSON, _ book: Book) throws {
         func text(_ r: JSON, _ names: String...) throws { for name in names where (r[name].text ?? "").isEmpty { throw Unreadable("a visit without \(name)") } }
         func number(_ r: JSON, _ names: String...) throws { for name in names where r[name].int == nil { throw Unreadable("a visit without \(name)") } }
-        func named(_ r: JSON, _ name: String, _ className: String) throws { guard let d = r[name].text.flatMap(book.find), book[d]["@class"].text == className else { throw Unreadable("\(name) is no \(className) that is known here") } }
+        /// A friend's game can be newer than ours. What nobody here knows yet is taken down all the same, but nothing may be something else than it has to be.
+        func named(_ r: JSON, _ name: String, _ className: String) throws { guard let text = r[name].text, !text.isEmpty, book.find(text).map({ book[$0]["@class"].text == className }) ?? true else { throw Unreadable("\(name) is no \(className)") } }
         func side(_ r: JSON, _ name: String) throws { guard ["First", "Second"].contains(r[name].text) else { throw Unreadable("\(name) is no side") } }
         try text(p, "visitKey")
         if !p["introduces"].isNull {

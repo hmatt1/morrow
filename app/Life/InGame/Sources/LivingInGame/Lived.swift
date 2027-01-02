@@ -54,6 +54,7 @@ public struct Lived: Life {
     static func country(_ home: String) -> String { home.split(separator: "_").last.map { $0.lowercased() } ?? home }
     private static func offset(_ zone: TimeZone, _ at: Second) -> Int { zone.secondsFromGMT(for: Date(timeIntervalSince1970: TimeInterval(at))) }
 
+    public func mind(of id: EntityID, with guest: String) -> [UInt8]? { held.home.mind(of: id, with: guest).map { var out = Written(); out.put($0); return out.bytes } }
     public func form(ofChild child: [UInt8]) -> Form? { (try? JSON(reading: child)).flatMap { held.home.body(ofChild: $0) }.map { Form(Components($0), at: Double($0.at)) } }
     public func form(of id: EntityID, at: Second?) -> Form? { held.home.body(of: id, at: at.map { Int($0) }).map { Form(Components($0), at: Double($0.at)) } }
 }

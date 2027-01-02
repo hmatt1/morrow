@@ -180,7 +180,7 @@ extension Household {
 
     /// Who of ours meets a guest, by the names of the ontology: `key`, `species`, `firstSet`, `secondSet`, its `looks` (an Appearance), its `lineages`, the
     /// `homeKey` it lives in and whether that has room for one more (`hasRoom`). And of this world what the seal needs: `worldKey`, `secret`, `branch`, `run`, and the keys
-    /// of all who live here or ever did (`ours`) and who of them has died (`dead`).
+    /// of all who live here or ever did (`ours`), who of them has died (`dead`), and who ever was whose partner (`bonds`).
     /// Nothing for whoever can't go on a visit: an egg, or somebody who has died.
     public func introduces(_ id: Int) -> JSON? {
         guard let c = world.creature(id), c.hatched != nil, c.death == nil, let key = c.key, let home = world.find(world.place(world.place(of: c.at))?.home ?? nobody) as? Home, let homeKey = home.key else { return nil }
@@ -188,7 +188,7 @@ extension Household {
         return .record([
             "key": .text(key), "species": .text(rules.book.names[c.kind]), "firstSet": genome["firstSet"], "secondSet": genome["secondSet"], "looks": world.appearance(of: c), "lineages": .list(world.lineages(of: c)),
             "homeKey": .text(homeKey), "hasRoom": .flag(world.hasRoom(home, like: c)), "worldKey": .text(world.worldKey), "secret": .text(world.secret), "branch": .text(world.branch), "run": .text(world.run),
-            "ours": .list(world.creatures.compactMap { $0.key.map(JSON.text) }), "dead": .list(world.creatures.filter { $0.death != nil }.compactMap { $0.key.map(JSON.text) }),
+            "ours": .list(world.creatures.compactMap { $0.key.map(JSON.text) }), "dead": .list(world.creatures.filter { $0.death != nil }.compactMap { $0.key.map(JSON.text) }), "bonds": .list(world.partnersEver()),
         ])
     }
 }

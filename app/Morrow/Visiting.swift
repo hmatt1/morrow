@@ -21,9 +21,9 @@ struct VisitLife {
     /// What was agreed on before. Nil: this world has never met anybody. Throws if it can't be read.
     let knows: @MainActor () async throws -> Dealings?
     let meets: @MainActor (Being, MorrowFriends.Home?, MorrowFriends.Moment) async -> (pet: Hosting.Pet, home: MorrowFriends.Home)?
-    /// What goes on in the mind of ours (chance, and whether everything is to go quickly). Nil as long as life has no mind for a guest: then nobody can be called, and nobody is
-    /// made up for it on a phone.
-    let mind: (@MainActor (UInt64, Bool) -> any Mind)?
+    /// The mind of ours as it is called (chance, and whether everything is to go quickly). And what goes on in it now, by who it is and by the key of its guest: asked every second. Nil: as before.
+    let mind: @MainActor (UInt64, Bool) -> any Mind
+    let thinks: @MainActor (EntityID, String) async -> (any Mind)?
     let egg: @MainActor (Offspring) async -> Egg?
     /// What came of a visit, in its order, and what the home keeps from then on.
     let hears: @MainActor ([Hosting.Tells], Dealings) async -> Void
@@ -32,7 +32,7 @@ struct VisitLife {
     /// Writes all of it down. Whether it is on the disk now.
     let saves: @MainActor () async -> Bool
 
-    /// Who lives here. Nobody does before the game has said so (`Visiting.lives`). Only in the simulator somebody stands in until then, for pictures and for two that meet.
+    /// Who lives here. Nobody does before the game has said so (`Visiting.lives`), and then nobody can be called. Only in the simulator somebody stands in until then, for pictures and for two that meet.
     @MainActor static var own: VisitLife? = atFirst
     #if targetEnvironment(simulator)
     /// Pip, or the one after `-looks`.
@@ -45,7 +45,7 @@ struct VisitLife {
                 if !home.ours.contains(pet.parent.key) { home.ours.append(pet.parent.key); home.learn([Lineage(key: pet.parent.key, foundedIn: home.worldKey)]) }
                 return (pet, home)
             },
-            mind: { StandInMind(seed: $0, isEager: $1) }, egg: { Egg(StandInFamily.grows(from: $0)) }, hears: { _, _ in }, takes: { _, _ in false }, saves: { true })
+            mind: { StandInMind(seed: $0, isEager: $1) }, thinks: { _, _ in nil }, egg: { Egg(StandInFamily.grows(from: $0)) }, hears: { _, _ in }, takes: { _, _ in false }, saves: { true })
     }
     #else
     @MainActor private static var atFirst: VisitLife? { nil }
@@ -60,7 +60,12 @@ extension VisitLife {
                 guard let told = await keeper.introduces(b.id) else { return nil }
                 do { let ours = try Visitor(told); return (ours.pet, ours.home(kept, at: now)) } catch { print("life can't say who meets a guest: \(error)"); return nil }
             },
-            mind: nil,
+            mind: { _, _ in LivedMind() },
+            thinks: { id, guest in
+                // Life hasn't heard of the guest yet, or ours isn't there any more: then it wants nothing.
+                guard let told = await keeper.mind(of: id, with: guest) else { return LivedMind() }
+                do { return try LivedMind(told) } catch { print("nobody can read what it thinks: \(error)"); return nil }
+            },
             egg: { child in
                 guard let form = await keeper.form(ofChild: child.json.canonical) else { return nil }
                 return await Task.detached(priority: .userInitiated) { Outer(form, few: true).egg }.value
@@ -108,6 +113,10 @@ extension VisitLife {
     @ObservationIgnored private var laid: (eggs: [Egg], isNew: Bool)?
     /// The eggs that life has by now. They don't lie in the nest any more.
     @ObservationIgnored private var taken: Set<String> = []
+    /// Who of ours meets the guest, when it is to think of them again, and whether it is just doing that.
+    @ObservationIgnored private var ours: EntityID?
+    @ObservationIgnored private var thinksAt = 0.0
+    @ObservationIgnored private var isThinking = false
     @ObservationIgnored private var t = 0.0
     @ObservationIgnored private var next = 0.0
     @ObservationIgnored private var over: Double?
@@ -142,22 +151,22 @@ extension VisitLife {
         Task { do { if let one = try await VisitLife.own?.knows() { kept = await takes(one) }; isKnown = true } catch { print("what was agreed on with friends can't be read: \(error)") } }
     }
     /// Whether anybody can be called: somebody is there who can meet them, and what has been agreed on before is known.
-    func canCall(_ being: Being?) -> Bool { !isOn && isKnown && VisitLife.own?.mind != nil && being.map { $0.hatched != nil && $0.death == nil } == true }
+    func canCall(_ being: Being?) -> Bool { !isOn && isKnown && VisitLife.own != nil && being.map { $0.hatched != nil && $0.death == nil } == true }
 
     /// The player would like to meet a friend who sits beside them. The iPhone's own question comes now, the first time, and not before.
     func call(_ being: Being) {
-        guard canCall(being), let life = VisitLife.own, let mind = life.mind else { return }
-        isOn = true; over = nil; unsaved = false; form = nil; seed &+= 1
+        guard canCall(being), let life = VisitLife.own else { return }
+        ours = being.id; isOn = true; over = nil; unsaved = false; form = nil; seed &+= 1
         Task { [weak self] in
             let met = await life.meets(being, self?.kept?.home, Self.now)
             guard let self else { return }; guard let met else { self.ends(); return }
-            self.kept = Dealings(home: met.home, eggs: self.kept?.eggs ?? []); self.calls(met.pet, met.home, mind)
+            self.kept = Dealings(home: met.home, eggs: self.kept?.eggs ?? []); self.calls(met.pet, met.home, life.mind(self.seed, self.isAuto))
         }
     }
-    private func calls(_ pet: Hosting.Pet, _ home: MorrowFriends.Home, _ mind: @MainActor (UInt64, Bool) -> any Mind) {
+    private func calls(_ pet: Hosting.Pet, _ home: MorrowFriends.Home, _ mind: any Mind) {
         var patience = Patience(); if isAuto { patience.looking = 3600; patience.signs = 3600 } // another simulator can take minutes to get up
         let radio = Nearby(patience: patience); nearby = radio; began = Date()
-        var h = Hosting(home, pet: pet, mind: mind(seed, isAuto), clock: Self.now); let asks = h.pass(to: t, clock: Self.now) + h.call(); hosting = h; run(asks); tell()
+        var h = Hosting(home, pet: pet, mind: mind, clock: Self.now); let asks = h.pass(to: t, clock: Self.now) + h.call(); hosting = h; run(asks); tell()
         Task { [weak self] in
             for await news in radio.news {
                 guard let self, self.nearby === radio else { return }
@@ -190,7 +199,7 @@ extension VisitLife {
         switch what { case .signs(let id): hosting?.found.first { $0.id == id }?.signs.description ?? ""; case .nest: hosting?.canHelp == true ? VisitWord.nest.aloud : VisitWords.standard.aloud("nest.ours") }
     }
     /// The game goes on as always while somebody is here. Only the ball is for both.
-    func did(_ d: Deed) { switch d { case .throwIt, .rollBall, .give(.ball): with { $0.play("Action_ChaseTogether") }; default: break } }
+    func did(_ d: Deed) { switch d { case .throwIt, .rollBall, .give(.ball): with { $0.play("Action_ChaseTogether", with: "ThingKind_Ball") }; default: break } }
     /// The app is put away (not only covered for a moment), and is back.
     func rest() { with { $0.rest() } }
     func wake() { with { $0.wake() } }
@@ -232,6 +241,17 @@ extension VisitLife {
         return left
     }
 
+    /// Ours thinks of its guest, beside the main thread. What it came to counts from then on.
+    private func think() {
+        guard t >= thinksAt, !isThinking, let life = VisitLife.own, let ours, let guest = hosting?.guest?.key, hosting?.part == .here else { return }
+        thinksAt = t + 1; isThinking = true
+        Task { [weak self] in
+            let mind = await life.thinks(ours, guest)
+            guard let self else { return }; self.isThinking = false
+            if let mind, self.hosting?.guest?.key == guest { self.hosting?.mind = mind }
+        }
+    }
+
     // ---- From one picture to the next ----
 
     /// Before each step of the encounter.
@@ -247,6 +267,7 @@ extension VisitLife {
         stage.step(dt, hosting, &scene); guard isOn, t >= next else { return }; next = t + 0.25
 
         if let guest = hosting?.guest, form == nil { form = Form(Likeness(guest: guest.looks)); stage.comes(guest.name, &scene); hasNews = true }
+        if !isStill { think() }
         if !isStill, var h = hosting {
             if let b = scene.who { h.ours = (b.states.sorted { $0.key < $1.key }.map { SeenLevel($0.key, $0.value) }, b.signs) }
             let asks = h.pass(to: t, clock: Self.now), tells = h.takeTells(); hosting = h; run(asks, tells); if isAuto { plays() }

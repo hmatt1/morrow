@@ -14,6 +14,8 @@ final class Mind {
     private var weariness: [Double] = []
     /// How curious it is about doing each action, and how much that bores it.
     private var leanings: [(curious: Double, bored: Double)] = []
+    /// Somebody from elsewhere who is here on a visit, and what of theirs there is to do something with (Guesting.swift). Nobody as it decides at home.
+    var guest: (who: EntityID, things: [(thing: EntityID, seconds: Int, offers: UInt64)])?
 
     init(_ look: Look, _ second: Int, _ me: Creature, _ notes: Notes) {
         self.notes = notes
@@ -31,7 +33,7 @@ final class Mind {
     }
 
     /// After something that Failed it waits before it tries again, and so it does when it was turned away (section 6).
-    private func waits() -> Bool {
+    func waits() -> Bool {
         for one in world.occurrences.items.reversed() {
             if one.second <= second - rules.world.retry { return false }
             if one.roles.doer == me.id { return one.start == nil }
@@ -126,6 +128,11 @@ final class Mind {
             if !e.pointee.takesOther { withThing(Roles(doer: mine), 0); continue }
             for one in others where one.at == here || e.pointee.goesToOther {
                 if let seconds = way(to: one.at), canBeOther(e.pointee, one.who) { withThing(Roles(doer: mine, other: one.who), seconds) }
+            }
+            // With a guest it does only what names one, and that involves the two alone, and at most a thing that one of them has (section 8).
+            if let guest, e.pointee.otherIs.contains(.guest), !e.pointee.takesTool, !e.pointee.takesPlace, e.pointee.bond != .begins || (look.hasRoomForAPartner(me) && !look.areKin(mine, guest.who, e.pointee.notWithin)) {
+                var with = Roles(doer: mine, other: guest.who)
+                if !e.pointee.takesThing { offer(with, 0) } else { for one in free + guest.things where needs & ~one.offers == 0 { with.thing = one.thing; offer(with, 0) } }
             }
         }
     }

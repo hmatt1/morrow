@@ -118,6 +118,31 @@ private func visits(_ life: Lived) throws -> [[String: Any]] { try #require((com
     #expect(try visits(Lived(saved: lives[0].saved(), zone: here)).count == 1)
 }
 
+/// The same with their own minds, as it is on two phones: each second both think of each other, by the rules they have at home, and what came of it is lived as they go on. `-- visit` says what they did.
+@Test func twoWhoThinkForThemselves() throws {
+    var lives = [try somebody(3, called: "Moss"), try somebody(8, called: "Umber")]
+    let now = lives[0].seen.now, ids = lives.map { $0.seen.beings[0].id }, began = MorrowFriends.Moment(now)
+    let both = try lives.indices.map { try Visitor(#require(lives[$0].introduces(ids[$0]))) }
+    var hosts = both.map { Hosting($0.home(at: began), pet: $0.pet, mind: LivedMind(), clock: began) }, thought = [0, 0]
+    func hears(_ asks: [Hosting.Ask], from i: Int) throws {
+        for case .say(let all) in asks { for one in all { if let told = try Message(told: Json(reading: one.json.canonical), by: .standard) { try hears(hosts[1 - i].hear(.told(told)), from: 1 - i) } } }
+    }
+    let first = hosts[0].hear(.met), second = hosts[1].hear(.met); try hears(first, from: 0); try hears(second, from: 1)
+    for passed in 1...2400 {
+        for i in 0...1 {
+            for one in hosts[i].takeTells() { try lives[i].tell(one.told) }
+            lives[i].live(until: now + Second(passed))
+            if let guest = hosts[i].guest?.key, let told = lives[i].mind(of: ids[i], with: guest) { hosts[i].mind = try LivedMind(told); thought[i] += 1 }
+            try hears(hosts[i].pass(to: Double(passed), clock: began + passed), from: i)
+        }
+    }
+    let done = hosts[0].home.visits[0].events
+    print("-- visit of forty minutes:", done.map { "\($0.played) by \($0.doneBy.rawValue) \($0.outcome.rawValue) \($0.lastedSeconds) s" }.joined(separator: ", "), "| nests:", hosts.map(\.nest))
+    #expect(thought.allSatisfy { $0 > 2300 } && done == hosts[1].home.visits[0].events)
+    #expect(done.contains { $0.outcome == .completed }, "in forty minutes they did nothing together")
+    #expect(lives.allSatisfy { $0.seen.beings[0].death == nil })
+}
+
 /// The egg in the nest looks like whoever is in it, before any life has it.
 @Test func anEggBeforeItIsThere() throws {
     let a = try somebody(3, called: "Moss"), b = try somebody(8, called: "Umber")

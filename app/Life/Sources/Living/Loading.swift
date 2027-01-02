@@ -136,9 +136,8 @@ extension World {
         if !told["playing"].isNull {
             r = reading("Visits")
             let one = Playing(activity: try r.activity(told["playing"]), visit: try r.text(told["playing"], "visitKey"), event: try r.int(told["playing"], "eventNumber"))
-            // Or it would never be over.
-            guard visits.contains(where: { $0.key == one.visit && $0.event(one.event) != nil }) else { throw r.wrong("something played on no visit") }
-            playing = one
+            // Of a visit that isn't there any more nothing can be played to its end.
+            if visits.contains(where: { $0.key == one.visit && $0.event(one.event) != nil }) { playing = one }
         }
 
         // Everybody and everything, in the order of their ids.

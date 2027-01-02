@@ -46,11 +46,11 @@ private func visits(_ home: Household) throws -> JSON { try world(home)["compone
     func shares(_ new: [String: JSON]) -> JSON { with(romps, ["shares": with(romps["shares"], new)]) }
     let before = try world(one)
     let damaged: [JSON] = [
-        with(meets, ["ourPet": .null]), with(meets, ["ourSide": .text("Third")]), with(meets, ["visitKey": .text("")]), comes(["key": .text("")]), comes(["looks": .record(["species": .text("Species_Nobody")])]),
+        with(meets, ["ourPet": .null]), with(meets, ["ourSide": .text("Third")]), with(meets, ["visitKey": .text("")]), comes(["key": .text("")]), comes(["looks": .record([:])]), comes(["looks": .record(["species": .text("Action_Romp")])]),
         comes(["lineages": .list([.record(["key": .text("")])])]), comes(["lineages": .list([.record(["key": .text("a"), "firstParentKey": .text("b")])])]),
         comes(["lineages": .list([.record(["key": .text("a"), "firstParentKey": .text("b"), "secondParentKey": .text("")])])]),
-        shares(["played": .text("Action_Yodel")]), shares(["played": .text("State_Tiredness")]), shares(["outcome": .text("Perhaps")]), shares(["eventNumber": .int(0)]), shares(["lastedSeconds": .int(-5)]), shares(["lastedSeconds": .int(1 << 40)]),
-        with(ball, ["bringsAlong": with(ball["bringsAlong"], ["broughtKind": .text("ThingKind_Nothing")])]),
+        shares(["played": .null]), shares(["played": .text("State_Tiredness")]), shares(["outcome": .text("Perhaps")]), shares(["eventNumber": .int(0)]), shares(["lastedSeconds": .int(-5)]), shares(["lastedSeconds": .int(1 << 40)]),
+        with(ball, ["bringsAlong": with(ball["bringsAlong"], ["broughtKind": .text("PlaceKind_Den")])]),
         .record(["visitKey": .text("v"), "bondOf": .text("a"), "bondWith": .text("b")]), .record(["visitKey": .text("v"), "bondOf": .text("a"), "bondWith": .text("b"), "bondTurns": .int(-1)]),
     ]
     for one in damaged.indices { let (fresh, _) = try home(); #expect(throws: Unreadable.self, "number \(one)") { try fresh.tell(damaged[one]) } }
@@ -87,4 +87,52 @@ private func visits(_ home: Household) throws -> JSON { try world(home)["compone
     let before = try world(one)
     #expect(throws: Unreadable.self) { try one.tell(with(meets, ["ourPet": .text("somebody/else"), "visitKey": .text("other")])) }
     #expect(try world(one) == before)
+}
+
+/// A friend can have a newer game. What two did there that nobody here has a word for has been, and all that came after it is lived.
+@Test func whatNobodyHereHasAWordFor() throws {
+    let (one, told) = try home(), romps = try #require(told["romps"]), ball = try #require(told["their-ball"])
+    func did(_ number: Int, _ what: String, with thing: Int? = nil) -> JSON { with(romps, ["shares": with(romps["shares"], ["eventNumber": .int(number), "played": .text(what), "lastedSeconds": .int(10), "withThing": thing.map(JSON.int) ?? .null])]) }
+    try one.tell(#require(told["meets"])); try one.tell(did(1, "Action_Yodel")); try one.tell(did(2, "Action_Yodel", with: 2))
+    try one.tell(with(ball, ["bringsAlong": with(ball["bringsAlong"], ["broughtKind": .text("ThingKind_Trombone")])])); try one.tell(did(3, "Action_Romp"))
+    one.live(until: one.now + 5)
+    #expect(try visits(one)["visits"].list[0]["eventsPlayed"].int == 3 && visits(one)["playing"]["action"].text == "Action_Romp")
+    // That is so in a save, too, also if the rules are others by then: nobody loses a visit by an update, or the whole game.
+    for print in [rules.book.print, "the rules of next year"] {
+        var out = Written(); out.put(with(try JSON(reading: one.saved), ["rules": .text(print)]))
+        let again = try Household(rules, texts, saved: out.bytes, isCopy: true); again.live(until: again.now + 60)
+        #expect(try visits(again)["playing"].isNull && visits(again)["visits"].list[0]["events"].list.count == 3, "\(print)")
+    }
+}
+
+/// What it would do with its guest goes by the rules it has at home, and asking changes nothing.
+@Test func whatItWouldDoWithAGuest() throws {
+    let (one, told) = try home(), meets = try #require(told["meets"]), pet = try #require(meets["ourPet"].int), guest = try #require(meets["introduces"]["key"].text)
+    #expect(one.mind(of: pet, with: guest) == nil, "nobody is here yet")
+    try one.tell(meets); one.live(until: one.now + 5)
+    let before = one.saved, mind = try #require(one.mind(of: pet, with: guest))
+    func named(_ name: String) -> Set<String> { Set(mind[name].texts) }
+    #expect(one.saved == before && one.mind(of: pet, with: "somebody/else") == nil)
+    // All that names a guest in the ontology, and nothing that doesn't.
+    let withGuests = Set(mind["lasts"].record.keys)
+    #expect(withGuests.isSuperset(of: ["Action_GreetGuest", "Action_Romp", "Action_ChaseTogether", "Action_Race"]) && !withGuests.contains("Action_Quarrel") && !withGuests.contains("Action_SnuggleUp"))
+    #expect(named("could").isSubset(of: withGuests) && named("joins").isSubset(of: withGuests) && named("joins").contains("Action_Romp"))
+    // It hardly knows them: nobody promises anything, nor wants young with them, before the two have played.
+    #expect(!named("could").contains("Action_PromiseEachOther") && !named("joins").contains("Action_PromiseEachOther") && mind["wouldHaveYoung"].flag == false)
+    #expect(mind["lasts"].record.values.allSatisfy { ($0.int ?? 0) >= 1 } && mind["lasts"]["Action_Romp"].int! <= mind["longest"]["Action_Romp"].int! && (0...1).contains(mind["well"]["Action_Race"].number ?? -1))
+    // Asked again and again for an hour it wants something sooner or later, and only what it could do.
+    var wanted: Set<String> = [], could: Set<String> = []
+    for _ in 0..<900 {
+        one.live(until: one.now + 4); let now = try #require(one.mind(of: pet, with: guest)); could.formUnion(now["could"].texts)
+        if let what = now["wants"].text { wanted.insert(what); #expect(now["could"].texts.contains(what) && (what != "Action_ChaseTogether" || now["with"].text != nil)) }
+    }
+    #expect(could.contains("Action_Romp") && !wanted.isEmpty, "an hour, and it wanted nothing with its guest: \(could)")
+}
+
+/// Who was whose partner is told with whoever goes on a visit, because their home has to count it.
+@Test func partnersAreToldOf() throws {
+    let recorded = try golden("partners-elsewhere").recorded, one = try Household(rules, texts, world: recorded["begins"])
+    for i in recorded["inputs"].list { try one.tell(i["payload"]); one.live(until: one.now + 400) }
+    let ours = try #require(one.introduces(8)), told = ours["bonds"].list
+    #expect(told.contains { $0["one"].text == "alder/1/5" && $0["other"].text == "birch/1/5" && ($0["turns"].int ?? 0) > 0 && ($0["together"].int ?? 0) > 1_000_000_000 }, "\(told)")
 }

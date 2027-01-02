@@ -261,6 +261,9 @@ struct PassageRule { var open: Double, seconds: Int, onlyWhen: TestList }
 /// A family of founders that is only found in one kind of home.
 struct FounderLine { var def: Def, species: Def, home: Def }
 
+/// What the way of having young with somebody from elsewhere asks of ours: that they have done one of these together, what it thinks of the other one, and what else holds of it.
+struct PairingRule { var def: Def, play: Set<Def>, liking: TestList, also: TestList }
+
 /// The numbers of every world.
 struct WorldRules {
     let stepSeconds: Int, chanceEvery: Int, absence: Double, inputsKept: Double, occurrencesKept: Double, experiencesKept: Double
@@ -321,6 +324,8 @@ public final class Rules: @unchecked Sendable {
     /// The kinds of ways that come and go by themselves.
     let tides: [Def]
     let lines: [FounderLine]
+    /// Those for two who meet on a visit, by their names.
+    let pairings: [PairingRule]
     /// Whatever some illness forbids.
     let withheld: Set<Def>
 
@@ -521,6 +526,11 @@ public final class Rules: @unchecked Sendable {
         tides = passages.filter { !$0.value.onlyWhen.isEmpty }.map(\.key).sorted()
         lines = book.all("LineDefinition").map { FounderLine(def: $0, species: r.def(book[$0]["ofSpecies"]), home: r.def(book[$0]["foundIn"])) }
         policies = Dictionary(uniqueKeysWithValues: book.all("HomePolicyDefinition").map { ($0, r.tests(book[$0]["admitWhen"])) })
+        pairings = book.all("PairingDefinition").filter { book[$0]["meetIn"].texts.contains("Visit") }.map { d in
+            // What it has to think of the other is a test like any other, only that the schema knows by its place which one.
+            var liking = book[d]["liking"].record; if !liking.isEmpty { liking["@class"] = .text("ExpectationTest") }
+            return PairingRule(def: d, play: Set(book[d]["play"].texts.compactMap(book.find)), liking: r.tests(.list(liking.isEmpty ? [] : [.record(liking)])), also: r.tests(book[d]["alsoWhen"]))
+        }
 
         func rank(_ all: [Def]) -> [Int] { var found = [Int](repeating: none, count: book.names.count); for (i, d) in all.enumerated() { found[d] = i }; return found }
         let a = rank(actions.map(\.def)), h = rank(happenings.map(\.def)), i = rank(illnesses.map(\.def)), k = rank(kinds.map(\.def)), s = rank(species.map(\.def))

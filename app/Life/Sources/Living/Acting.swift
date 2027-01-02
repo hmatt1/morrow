@@ -30,10 +30,10 @@ extension Look {
         return rules.action(one.action).exclusive
     }
 
-    /// What somebody is doing with a creature that takes all of it: being held, fed or romped with.
-    func occupied(_ who: EntityID) -> Activity? {
+    /// What somebody is doing with a creature that takes all of it: being held, fed or romped with. atHome: only what somebody who lives here does with it.
+    func occupied(_ who: EntityID, atHome: Bool = false) -> Activity? {
         // What it does on a visit takes all of it as well, whatever that is and whoever began it.
-        if let playing = world.playing?.activity, playing.roles.doer == who || playing.roles.other == who { return playing }
+        if !atHome, let playing = world.playing?.activity, playing.roles.doer == who || playing.roles.other == who { return playing }
         func takes(_ one: Activity) -> Bool { world.isWith(one.roles, who) && rules.action(one.action).occupiesOther }
         for c in world.caretakers {
             if let one = c.doing, takes(one) { return one }

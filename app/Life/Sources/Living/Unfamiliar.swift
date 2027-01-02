@@ -28,9 +28,9 @@ struct Familiar {
         self.names = names; self.componentOf = componentOf
     }
 
-    /// How somebody looks travels between worlds, and holds what is strange in it inside itself (section 14). So nobody looks for that in there: a guest may well
-    /// show something that nobody here has a word for, and is still the same guest.
-    private static let travels: Set = ["looks", "lastSeen", "seenLevels"]
+    /// How somebody looks, and what two did on a visit, travels between worlds, and holds what is strange in it inside itself (section 14). So nobody looks for that in there:
+    /// a guest may well show something that nobody here has a word for, or come from a newer game, and the visit was there all the same.
+    private static let travels: Set = ["looks", "lastSeen", "seenLevels", "events", "shares", "bringsAlong"]
 
     /// The first name in something that nobody knows here. Where an entity or a definition can be, an entity is a number.
     private func unknown(in value: JSON, _ field: String = "") -> String? {
