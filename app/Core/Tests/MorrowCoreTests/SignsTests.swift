@@ -34,7 +34,7 @@ import Testing
     }
     /// By day too there is something in the snow: a fir lets go of what lies on it. By night a tap on a fir is for the fir and not for the sky.
     @Test(arguments: [0.0, 1]) func aFir(_ hour: Double) throws {
-        var e = Self.scene("snow", hour: hour); Self.live(&e, 2); func s() -> Snow { e.world.theScenery as! Snow }; var p: (Double, Double)?; for j in 0..<90 where p == nil { for i in 0..<45 { let x = 0.05 + Double(i) * 0.02, y = 0.95 - Double(j) * 0.01; if e.under(x, y) == .own(World.wall), e.world.found(at: (x, y)) == nil { p = (x, y); break } } }
+        var e = Self.scene("snow", hour: hour); Self.live(&e, 2); func s() -> Snow { e.world.theScenery as! Snow }; var p: (Double, Double)?; for j in 0..<90 where p == nil { for i in 0..<45 { let x = 0.05 + Double(i) * 0.02, y = 0.95 - Double(j) * 0.01; if e.under(x, y) == .own(World.wall), e.world.asked(at: (x, y)) == nil { p = (x, y); break } } }
         let q = try #require(p, "no fir"); #expect(e.taps((q.0, q.1)).isEmpty); Self.live(&e, 0.1); #expect(s().shed == 1 && e.hears.own.struck == Turf.Kind.snow.rawValue && e.hears.own.force == 1)
     }
 }

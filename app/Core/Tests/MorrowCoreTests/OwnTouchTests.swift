@@ -10,7 +10,7 @@ import Testing
         let l = StandIn(now: now, as: "known"); var s = l.seen; s.beings[0].place = place; var e = Encounter(World(made[id] ?? Place.make(id), hour: hour), s); e.grow(by: l); for _ in 0..<90 { e.step(1 / 30) }; _ = e.picture(0.46); return e
     }
     /// Somewhere in the picture where that is so, and nothing stands before it that would answer instead.
-    private static func find(_ e: Encounter, _ good: (Under) -> Bool) -> (x: Double, y: Double)? { for j in 0..<94 { for i in 0..<47 { let x = 0.04 + Double(i) * 0.02, y = 0.97 - Double(j) * 0.01; if good(e.under(x, y)), e.world.found(at: (x, y)) == nil { return (x, y) } } }; return nil }
+    private static func find(_ e: Encounter, _ good: (Under) -> Bool) -> (x: Double, y: Double)? { for j in 0..<94 { for i in 0..<47 { let x = 0.04 + Double(i) * 0.02, y = 0.97 - Double(j) * 0.01; if good(e.under(x, y)), e.world.asked(at: (x, y)) == nil { return (x, y) } } }; return nil }
     private static func live(_ e: inout Encounter, _ s: Double) { for _ in 0..<Int((s * 60).rounded()) { e.step(1 / 60) } }
 
     /// It bursts under the finger, the wind takes the seeds along, life hears the country's word once, and later there are new ones.

@@ -160,12 +160,12 @@ public struct World: Sendable {
         return Asked(matter: roof ? .leaf : isDisc ? .disc : hour > 0.6 ? .star : .cloud, name: "sky", at: o + d * (roof ? 8 : 40), far: roof ? 8 : 40, size: 9)
     }
     /// The same for a test, or for whoever wants to know before anybody taps.
-    func found(at p: (x: Double, y: Double)) -> Asked? { asked(at: p, around()) }
+    func asked(at p: (x: Double, y: Double)) -> Asked? { asked(at: p, around()) }
     /// A thing that stands there. edge: also one right beside the finger, for a stalk is thinner than that.
     private func standing(_ p: (x: Double, y: Double), _ until: Double, edge: Bool) -> Asked? {
         let o = follow.eye.at, meshes = setting?.meshes ?? place.meshes; func at(_ x: Double, _ y: Double) -> Stands.Hit? { stands.hit(o, follow.ray(x, y), until: until, meshes) }
-        var h = at(p.x, p.y); if h == nil, edge { for k in 0..<6 { let b = Double(k) * 1.0472; if let q = at(p.x + cos(b) * 0.008 / follow.eye.aspect, p.y + sin(b) * 0.008), q.far < h?.far ?? .infinity { h = q } } }
-        guard let h, !(h.name == "snow_thing" && h.matter != .stone && !edge) else { return nil } // a fir near by lets its snow go by itself
+        var nearest = at(p.x, p.y); if nearest == nil, edge { for k in 0..<6 { let b = Double(k) * 1.0472; if let q = at(p.x + cos(b) * 0.008 / follow.eye.aspect, p.y + sin(b) * 0.008), q.far < nearest?.far ?? .infinity { nearest = q } } }
+        guard let h = nearest, !(h.name == "snow_thing" && h.matter != .stone && !edge) else { return nil } // a fir near by lets its snow go by itself
         return Asked(matter: h.matter, name: h.name, at: h.at, far: h.far, size: h.size)
     }
     /// It answers, whoever lives there looks, and the land under it is left alone. Only a plant is bent as well.
@@ -281,13 +281,18 @@ public struct World: Sendable {
     /// Something of the country's own that lies under a finger, and what comes of touching it: whether its word was said by that.
     func own(_ near: (V3) -> Double, _ on: Spot?, ray: V3? = nil) -> Int? {
         let own = setting == nil ? there.under(near, on) : setting!.scenery.under(near, on) ?? ray.flatMap { setting!.scenery.wall(follow.eye.at, $0, place.land) != nil ? Self.wall : setting!.scenery.answers(sky: $0, hour: hour) ? Self.sky : nil }
-        return own ?? (ray != nil && on == nil ? Self.over : nil)
+        if own != nil { return own }; guard let ray else { return nil }; guard let on, setting?.void?(on.x, on.z) != true else { return Self.over }
+        // What stands far off answers by itself, and nobody is sent there because of it. The land, and what stands near, is called to as before.
+        let eye = follow.eye.at, until = length(V3(on.x, place.land.y(on.x, on.z), on.z) - eye) + 0.05; guard until > Self.beyond, let h = stands.hit(eye, ray, until: until, setting?.meshes ?? place.meshes) else { return nil }
+        return h.far > Self.beyond ? Self.over : nil
     }
     mutating func touch(_ thing: Int) -> Bool { if thing == Self.over || [Self.wall, Self.sky].contains(thing) && knocked == Self.stood { return false }; let a = around(); signs.find(); return setting == nil ? there.touch(thing, a) : setting!.scenery.touch(thing, a) }
     /// The numbers of its walls and of its sky among its own things.
     static let wall = 99, sky = 98
     /// And of whatever is before the sky or in it: a tree, a hill, a cloud. What that is is asked when it is tapped.
     static let over = 97
+    /// From so far away on a thing is far off.
+    static let beyond = 14.0
     /// What happens only there, round a place, such as a gust over the grass. way: 1 to the right, -1 to the left.
     public mutating func happen(at p: V3, way: Double? = nil) {
         if setting != nil { let a = around(); setting!.scenery.happen(at: p, way: way, a); return }

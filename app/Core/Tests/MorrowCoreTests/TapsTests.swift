@@ -41,7 +41,7 @@ import Testing
     @Test func whatIsThere() throws {
         let p = Self.wind, s = Stands(p.solid, p.meshes), y = p.land.y(3.4, -3.55) + 0.3; let stone = try #require(s.hit(V3(3.4, y, 0), V3(0, 0, -1), until: 20, p.meshes)); #expect(stone.matter == .stone && stone.far > 2 && stone.far < 4 && stone.size < 4, "\(stone)")
         #expect(s.hit(V3(3.4, y, 0), V3(0, 0, -1), until: 1, p.meshes) == nil && s.hit(V3(3.4, y + 40, 0), V3(0, 0, -1), until: 90, p.meshes) == nil)
-        let c = p.crown[0].at, o = c + V3(0, 0, 9), tree = try #require(s.hit(o, normalize(c - o), until: 20, p.meshes)); #expect([.leaf, .wood].contains(tree.matter) && tree.far < 9.5, "\(tree)")
+        let c = p.crown[0].at, o = c + V3(0, 0, 9), tree = try #require(s.hit(o, normalize(c - o), until: 20, p.meshes)); #expect((tree.matter == .leaf || tree.matter == .wood) && tree.far < 9.5, "\(tree)")
         let w = Self.place("wood"), g = w.setting!, foot = w.land.y(1.9, -3.3), from = V3(1.9, foot + 0.3, -1.6), to = V3(1.9, foot + 0.2, -3.3); let plant = try #require(g.stands.plant(from, normalize(to - from), until: 20, g.growths, w.land)); #expect(plant.root != nil && plant.far < 2, "\(plant)")
     }
     /// Wherever one taps in the picture, by day and by night, something is heard and seen, unless it is somebody, an egg or something for the hand. Life is asked no more often than before.
@@ -53,6 +53,14 @@ import Testing
             if let q = w.world.lastAsked { kinds.insert(q.matter.rawValue); #expect(w.world.answers.shows && w.picture(0.46).guests!.lists.joined().contains { $0 != .zero }, "\(id) \(p): \(q.name) shows nothing") }
         } }
         #expect(n > 40 && !kinds.isEmpty, "\(n) \(kinds)"); print("TAPS", id, hour, kinds.sorted().joined(separator: " "))
+    }
+    /// What stands far off answers, and life is asked for nothing because of it.
+    @Test(arguments: ids) func farOffNobodyIsSent(_ id: String) {
+        let e = Self.scene(id); var n = 0
+        for j in 0..<40 { for i in 0..<20 {
+            let p = (x: 0.03 + 0.049 * Double(i), y: 0.02 + 0.024 * Double(j)); guard let q = e.world.asked(at: p), q.root == nil, q.id == nil, q.far > World.beyond + 2, case .own(let k) = e.under(p.x, p.y, finger: 26.0 / 852), k == World.over else { continue }
+            n += 1; if n % 9 == 1 { var w = e; #expect(w.taps(p).isEmpty, "\(id) \(p) \(q.name)") }
+        } }; #expect(n > 5, "\(id): \(n)")
     }
     /// Whatever lives there gets away from a finger, and what stands before the land is meant and not the land.
     @Test func whoeverIsThere() throws {
