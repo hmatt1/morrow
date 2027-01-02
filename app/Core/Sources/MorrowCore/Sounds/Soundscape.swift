@@ -29,6 +29,9 @@ public struct Hearing: Sendable, Equatable {
 
 public struct Soundscape: Sendable {
     public var hearing = Hearing()
+    /// Wind, grass, water, rain, crickets, a hum: whatever goes on without an end. Nobody wants to hear that (the owner, January 1), so there are only single sounds of a place, and silence between them. New
+    /// ones are being made; until they are there it can only be switched on by tests. The wind one sees has nothing to do with this.
+    var beds = false { didSet { bed.beds = beds; skies.beds = beds } }
 
     /// 0 for Wind country, and for any that has no list: then it is the wind that is heard.
     public static func place(_ id: String) -> Int { (Recipe.all.firstIndex { $0.id == id } ?? -1) + 1 }
@@ -55,6 +58,8 @@ public struct Soundscape: Sendable {
     private var bed: Bed, egg: EggSound, whistle: WhistleSound, dice: UInt64 = 0x2545_f491_4f6c_dd1d, t = 0.0, tick = 0
     /// Which one plays, how much of it, and how long it has been on its way out.
     private var playing = -1, loud = 0.0, leaving = 0.0
+    /// Without beds nobody sings before that: after each sound of a place it is quiet for a while.
+    private var quiet = 0.0
     private var now = Bed.Air(), much = 0.0, level = 0.5, calls = -1
     private var flow = [Stream](repeating: Stream(), count: streams), insect = [Insect](repeating: Insect(), count: insects), tone = [Double](repeating: 0, count: tones), hum = 0.0, humTo = 0.0
     private var notes = [Note](repeating: Note(), count: most), next = [Double](repeating: 0, count: singers), free = 0
@@ -94,18 +99,18 @@ public struct Soundscape: Sendable {
             // A phone can't say anything below 200 Hz, so that is left out.
             dullL += (white.0 - dullL) * r.dull; deepL += (dullL - deepL) * 0.028; dullR += (white.1 - dullR) * r.dull; deepR += (dullR - deepR) * 0.028
             var l = 0.0, q = 0.0
-            for k in 0..<streams {
+            if beds { for k in 0..<streams {
                 flow[k].loud += (flow[k].to - flow[k].loud) * ease; guard flow[k].loud > 1e-6 else { continue }
                 let s = r.streams[k], u = s.bright ? white : (dullL - deepL, dullR - deepR), v = flow[k].f
                 l += flow[k].l.step(u.0, v, s.wide) * flow[k].loud * (1 - flow[k].lean); q += flow[k].r.step(u.1, v * 0.97, s.wide) * flow[k].loud * (1 + flow[k].lean)
             }
-            let g = now.grass * swish * r.brush.loud, p = Band.most(turn * r.brush.pitch * (0.85 + 0.3 * swish), r.brush.wide); l += brushL.step(white.0, p, r.brush.wide) * g; q += brushR.step(white.1, p * 0.97, r.brush.wide) * g
-            for k in 0..<insects {
+            let g = now.grass * swish * r.brush.loud, p = Band.most(turn * r.brush.pitch * (0.85 + 0.3 * swish), r.brush.wide); l += brushL.step(white.0, p, r.brush.wide) * g; q += brushR.step(white.1, p * 0.97, r.brush.wide) * g }
+            if beds { for k in 0..<insects {
                 insect[k].loud += (insect[k].to - insect[k].loud) * ease * 4; guard insect[k].loud > 1e-6 else { continue }
                 insect[k].phase += turn * r.insects[k].pitch; if insect[k].phase > 2 * .pi { insect[k].phase -= 2 * .pi }; let s = (sin(insect[k].phase) + 0.25 * sin(2 * insect[k].phase)) * insect[k].loud; l += s * (1 - r.insects[k].right); q += s * r.insects[k].right
             }
             hum += (humTo - hum) * ease * 0.2
-            if hum > 1e-6 { for k in 0..<tones { tone[k] += turn * r.hum[k].pitch; if tone[k] > 2 * .pi { tone[k] -= 2 * .pi }; let s = sin(tone[k]) * r.hum[k].loud * hum; l += s; q += s * (k % 2 == 0 ? 1 : 0.6) } }
+            if hum > 1e-6 { for k in 0..<tones { tone[k] += turn * r.hum[k].pitch; if tone[k] > 2 * .pi { tone[k] -= 2 * .pi }; let s = sin(tone[k]) * r.hum[k].loud * hum; l += s; q += s * (k % 2 == 0 ? 1 : 0.6) } } }
             // Notes, and what of them comes back.
             var away = 0.0
             for k in 0..<Self.most where notes[k].on {
@@ -142,6 +147,7 @@ public struct Soundscape: Sendable {
         humTo = r.hum.isEmpty ? 0 : (r.humLoud.0 + r.humLoud.1 * much) * (0.75 + 0.25 * sin(t * 0.31) * sin(t * 0.113))
         for i in 0..<min(r.singers.count, Self.singers) where t > next[i] {
             let s = r.singers[i], much_ = s.much * much, hour = s.night + (s.day - s.night) * day, often = s.always * hour + much_; guard often > 0.05 else { next[i] = t + 0.2; continue } // not its hour: it waits, and is there at once when it is
+            if !beds { if t < quiet { next[i] = quiet + 5 * chance(); continue }; quiet = t + 5 + 9 * chance() }
             next[i] = t + chance(s.every) / min(often, 4); if chance() < min(1, often * 1.5) { sing(s, hush: (1 - much * r.hushes * (s.much > 0 ? 0 : 1)) * (s.song.lives ? 1 - Skies.hush * skies.wet : 1)) }
         }
         if calls < 0 { calls = hearing.own.count }

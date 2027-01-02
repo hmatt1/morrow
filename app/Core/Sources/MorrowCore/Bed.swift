@@ -7,6 +7,8 @@ public struct Bed: Sendable {
     /// night, when the birds sleep. loud: 0 is silence.
     public struct Air: Sendable, Equatable { public var wind = 0.2, grass = 0.0, light = 1.0, loud = 1.0; public init() {} }
     public var air = Air()
+    /// Without it only the bird is heard, and silence between its songs (Soundscape.swift).
+    public var beds = false
 
     /// A filter that lets through what is near one pitch (a state variable filter).
     private struct Band: Sendable {
@@ -47,7 +49,7 @@ public struct Bed: Sendable {
                 let low = e.deep.step(x, w * (230 + 190 * g + 110 * slow + lean * 18), 0.8), mid = e.middle.step(x, w * (520 + 620 * g * slow + lean * 45), 0.45), high = e.blades.step(own * 0.8 + both * 0.2, w * (3300 + 900 * swish + lean * 250), 1.1)
                 return (low * (0.35 + 1.1 * g) * 0.75 + mid * (0.1 + 0.6 * strong) * 0.55) * (0.3 + 1.1 * slow) + high * blade * 0.085
             }
-            let a = chance() * 2 - 1, b = chance() * 2 - 1; var l = ear(&ears.0, a, -1), r = ear(&ears.1, b, 1)
+            let a = chance() * 2 - 1, b = chance() * 2 - 1; var l = beds ? ear(&ears.0, a, -1) : 0, r = beds ? ear(&ears.1, b, 1) : 0
             let bird = voice() * now.light, late = echo[head]; back += (late - back) * 0.25; echo[head] = bird + back * 0.35; head = head + 1 == echo.count ? 0 : head + 1
             l += bird * (1 - side) + back * side * 0.55; r += bird * side + back * (1 - side) * 0.55
             // Soft at the top, so that no gust ever crackles.

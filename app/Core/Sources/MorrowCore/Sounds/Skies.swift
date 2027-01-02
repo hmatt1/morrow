@@ -51,6 +51,8 @@ struct Skies: Sendable {
     private struct Roll: Sendable { var at = 0.0, rise = 0.1, long = 1.0, loud = 0.0 }
     private static let most = 10, rolls = 6
 
+    /// Rain and its drops. Without them there is only thunder (Soundscape.swift).
+    var beds = false
     private let rate: Double, all = Sky.all
     private var ears = (Ear(), Ear()), dice: UInt64 = 0x51_7cc1_b727_220a, t = 0.0, tick = 0, place = 0, loud = 0.0, rain = 0.0, snow = 0.0
     /// How often there was lightning, or -1 until that has been said once: what was before one came isn't heard.
@@ -77,7 +79,7 @@ struct Skies: Sendable {
             let x = chance() * 2 - 1, y = chance() * 2 - 1, both = chance() * 2 - 1
             func ear(_ e: inout Ear, _ own: Double, _ side: Double) -> Double {
                 let white = own * 0.75 + both * 0.35; e.dull += (white - e.dull) * 0.14; e.deep += (e.dull - e.deep) * 0.028; let soft = e.dull - e.deep; var o = 0.0
-                if c > 0, rain > 0.002 { o += e.falls.0.step(s.falls[0].bright ? white : soft, f.0, s.falls[0].wide) * s.falls[0].loud * rain * by.0 }; if c > 1, rain > 0.002 { o += e.falls.1.step(s.falls[1].bright ? white : soft, f.1, s.falls[1].wide) * s.falls[1].loud * rain * by.1 }
+                if beds, c > 0, rain > 0.002 { o += e.falls.0.step(s.falls[0].bright ? white : soft, f.0, s.falls[0].wide) * s.falls[0].loud * rain * by.0 }; if beds, c > 1, rain > 0.002 { o += e.falls.1.step(s.falls[1].bright ? white : soft, f.1, s.falls[1].wide) * s.falls[1].loud * rain * by.1 }
                 if now > 1e-5 { o += (e.roll.step(soft, pitch.0, 0.55) * 1.5 + e.under.step(soft, pitch.1, 0.7) * 1.2) * now * (1 + side * lean) }; if crack > 1e-5 { o += e.crack.step(white, pitch.2, 0.9) * crack * (1 + side * lean) }
                 return o
             }
@@ -95,7 +97,7 @@ struct Skies: Sendable {
     private mutating func look(_ s: Sky, _ own: Own, _ turn: Double) {
         func breath(_ f: Sky.Fall, _ k: Double) -> Double { 1 - f.breathes + f.breathes * (0.5 + 0.3 * sin(t * 0.61 + k) + 0.2 * sin(t * 1.43 + k * 3)) * 2 }
         if s.falls.count > 0 { by.0 = breath(s.falls[0], 0); f.0 = Band.most(turn * s.falls[0].pitch * (0.92 + 0.12 * rain), s.falls[0].wide) }; if s.falls.count > 1 { by.1 = breath(s.falls[1], 2); f.1 = Band.most(turn * s.falls[1].pitch, s.falls[1].wide) }
-        if s.drops.often > 0, rain > 0.05, t > next {
+        if beds, s.drops.often > 0, rain > 0.05, t > next {
             next = t - log(max(1e-4, chance())) / (s.drops.often * rain); let d = s.drops, long = max(8, d.long * (0.7 + 0.6 * chance()) * rate), p = d.pitch * (1 + d.about * (chance() * 2 - 1))
             drop[free] = Drop(on: true, age: 0, long: long, phase: 0, step: min(2, turn * p), glide: pow(d.to, 1 / long), loud: d.loud * (0.4 + 0.6 * chance()), right: 0.1 + 0.8 * chance()); free = (free + 1) % Self.most
         }

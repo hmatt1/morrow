@@ -457,6 +457,7 @@ Tests that hold the old texts: `BeginningTests` (`found`, `next`), `GameTests` (
   "cheese": "Cheese",
   "ball": "Ball",
   "blanket": "Blanket",
+  "unwrap": "Blanket off",
   "brush": "Brush",
   "medicine": "Medicine",
   "broth": "Broth",
@@ -464,6 +465,7 @@ Tests that hold the old texts: `BeginningTests` (`found`, `next`), `GameTests` (
   "warmth": "Hold"
  },
  "aloud": {
+  "unwrap": "Take the blanket off",
   "call": "Call it",
   "touch": "Pet it, and keep your hand there",
   "letGo": "Take your hand away",

@@ -67,7 +67,7 @@ struct WhistleSound: Sendable {
         for i in 0..<n where age < 0.5 {
             let second = age >= 0.17, a = second ? age - 0.17 : age, long = second ? 0.3 : 0.12, u = a / long, f = min(rate * 0.42, second ? 2050 + 420 * sin(.pi * min(1, u * 1.1)) + 26 * sin(a * 210) : 1720 + 200 * u)
             dice ^= dice << 13; dice ^= dice >> 7; dice ^= dice << 17; low += ((Double(dice >> 11) / 9_007_199_254_740_992 * 2 - 1) - low) * soft
-            let e = u < 1 ? min(1, a / 0.012) * min(1, (long - a) / 0.05) : 0, s = (sin(phase) + 0.12 * sin(2 * phase) + low * 0.22) * e * 0.085 * loud; phase += 2 * .pi * f * dt; if phase > 2 * .pi { phase -= 2 * .pi }; age += dt
+            let e = u < 1 ? min(1, a / 0.012) * min(1, (long - a) / 0.05) : 0, s = (sin(phase) + 0.12 * sin(2 * phase) + low * 0.22) * e * 0.06 * loud; phase += 2 * .pi * f * dt; if phase > 2 * .pi { phase -= 2 * .pi }; age += dt
             l[i] = min(1, max(-1, l[i] + Float(s))); r[i] = min(1, max(-1, r[i] + Float(s * 0.94)))
         }
     }

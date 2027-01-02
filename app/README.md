@@ -16,6 +16,7 @@ There is nothing to learn. Somebody lives there. What you can do:
 | Keep your hand on it, and stroke it | Touch, when it is near |
 | Hold a finger on the ground: a raised hand | Hand, when it is near |
 | Pick up the ball, carry it about, throw it. It can be taken again at any time, also out of a mouth | Give, Ball |
+| Pick up the blanket by a corner, from its bough, the ground or their back. Let go of it over them, and it is round them; over the grass, and it lies there; at its bough, and it hangs there again. They may pull at the other end | Give, A blanket; Blanket off |
 | Swipe quickly across the land | Wind |
 | | Give: fruit, a blanket, and medicine when it needs some |
 | Tap the egg, twelve times | Somebody |
@@ -26,6 +27,8 @@ In the sky stands its name, or one line if something is wrong. What one sees isn
 hand comes and shows what one can do with it. Settings can put a button there for everything, also for looking around.
 
 ## For whoever builds
+
+**Nothing goes through anybody.** Whatever new thing or movement comes, it comes with its clipping measured: how deep it goes into a body, by the skin that is drawn (`Skin` in `Beasts/Tests/MorrowBeastsTests/Clip.swift`), on those who differ most (`unlike`), and with a limit in a test. What is soft, as fur, grass and water, may be pressed in a little. What is hard may not. `DEEP=1` prints the tables of `NothingGoesThroughTests`.
 
 | Where | What |
 | --- | --- |

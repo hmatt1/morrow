@@ -48,7 +48,7 @@ public struct Words: Codable, Sendable {
 
     private static func key(_ w: Word) -> String {
         switch w {
-        case .call: "call"; case .touch: "touch"; case .letGo: "letGo"; case .hand: "hand"; case .praise: "praise"; case .give: "give"; case .back: "back"
+        case .call: "call"; case .touch: "touch"; case .letGo: "letGo"; case .hand: "hand"; case .praise: "praise"; case .give: "give"; case .unwrap: "unwrap"; case .back: "back"
         case .left: "left"; case .right: "right"; case .nearer: "nearer"; case .farther: "farther"; case .country: ""; case .gift(let g): g.rawValue
         case .knock: "knock"; case .nameIt: "nameIt"; case .days: "days"; case .leave: "leave"
         }

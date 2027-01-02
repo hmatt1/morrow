@@ -297,7 +297,7 @@ private func acts(_ r: [Request]) -> [Act] { r.compactMap { $0.kind == .act ? $0
     /// The wind in the ears is the one in the grass; birds sleep at night; nothing crackles, and nothing is there when it is off.
     @Test func whatOneHears() {
         func loud(_ set: (inout Bed.Air) -> Void, _ seconds: Int = 4, rate: Double = 24000) -> (all: Double, most: Double, step: Double) {
-            var b = Bed(rate: rate); set(&b.air); let n = Int(rate); var sum = 0.0, most = 0.0, step = 0.0, last: Float = 0; let l = UnsafeMutablePointer<Float>.allocate(capacity: n), r = UnsafeMutablePointer<Float>.allocate(capacity: n); defer { l.deallocate(); r.deallocate() }
+            var b = Bed(rate: rate); b.beds = true; set(&b.air); let n = Int(rate); var sum = 0.0, most = 0.0, step = 0.0, last: Float = 0; let l = UnsafeMutablePointer<Float>.allocate(capacity: n), r = UnsafeMutablePointer<Float>.allocate(capacity: n); defer { l.deallocate(); r.deallocate() }
             for s in 0..<seconds { b.render(l, r, n); for i in 0..<n { let v = Double(l[i]); #expect(v.isFinite); most = max(most, abs(v), abs(Double(r[i]))); step = max(step, abs(Double(l[i] - last))); last = l[i]; if s > 1 { sum += v * v } } }
             return ((sum / Double(n * max(1, seconds - 2))).squareRoot(), most, step)
         }

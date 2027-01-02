@@ -193,7 +193,7 @@ struct EggSound: Sendable {
                 v.a += v.stepA; v.b += v.stepB; if v.a > 2 * .pi { v.a -= 2 * .pi }; if v.b > 2 * .pi { v.b -= 2 * .pi }; v.loud *= v.fade; v.hiss *= v.hissFade; v.age += 1; if v.age >= v.long { v.on = false }; voices[k] = v
             }
             rolls += (h.rolls - rolls) * ease; low += (white - low) * dull; lower += (low - lower) * deep; left -= 1; if left < 0 { to = chance(); left = Int(rate * (0.012 + 0.03 * chance())) }; grain += (to - grain) * ease; s += (low - lower) * rolls * (0.25 + grain) * 0.16
-            s *= loud; s /= 1 + abs(s) * 0.6; l[i] = min(1, max(-1, l[i] + Float(s))); r[i] = min(1, max(-1, r[i] + Float(s * 0.96)))
+            s *= loud * 0.4; s /= 1 + abs(s) * 0.6; l[i] = min(1, max(-1, l[i] + Float(s))); r[i] = min(1, max(-1, r[i] + Float(s * 0.96)))
         }
     }
     private mutating func begin(_ k: EggNote.Kind, _ loud: Double, _ high: Double) {
@@ -204,15 +204,15 @@ struct EggSound: Sendable {
         }
         /// One after another, as something dry breaks. Each is for itself: higher or lower, and not at the same time.
         func clicks(_ n: Int, _ seconds: Double, _ f: Double, loud: Double) {
-            for i in 0..<n { var v = voice(f * (0.7 + 0.8 * chance()), 1.43 + 0.5 * chance(), 0.6, 0.006 + 0.006 * chance(), loud: loud * 0.5, hiss: loud * (0.7 + 0.6 * chance()), 0.005 + 0.004 * chance(), soft: 5200, rise: 0.0004, long: 0.07); v.waits = Int(rate * seconds * (Double(i) + 0.7 * chance()) / Double(n)); voices[next] = v; next = (next + 1) % voices.count }
+            for i in 0..<n { var v = voice(f * (0.7 + 0.8 * chance()), 1.43 + 0.5 * chance(), 0.6, 0.006 + 0.006 * chance(), loud: loud * 0.5, hiss: loud * (0.7 + 0.6 * chance()), 0.005 + 0.004 * chance(), soft: 1500, rise: 0.002, long: 0.07); v.waits = Int(rate * seconds * (Double(i) + 0.7 * chance()) / Double(n)); voices[next] = v; next = (next + 1) % voices.count }
         }
-        if k == .crack { clicks(2 + Int(loud * 4.5), 0.03 + 0.07 * loud, 2300, loud: 0.12 + 0.16 * loud); return }; if k == .breaks { clicks(11, 0.3, 1900, loud: 0.3) }; if k == .straw { clicks(6, 0.17, 3100, loud: 0.05 + 0.05 * loud) }
+        if k == .crack { clicks(2 + Int(loud * 4.5), 0.03 + 0.07 * loud, 1350, loud: 0.12 + 0.16 * loud); return }; if k == .breaks { clicks(11, 0.3, 1250, loud: 0.3) }; if k == .straw { clicks(6, 0.17, 1100, loud: 0.05 + 0.05 * loud) }
         voices[next] = switch k {
-        case .tap: voice(1180, 2.27, 0.45, 0.02, loud: 0.15 * loud, hiss: 0.3 * loud, 0.004, soft: 3500, rise: 0.0006, long: 0.16)
-        case .knock: voice(410, 1.63, 0.5, 0.042, loud: 0.27 * loud, hiss: 0.5 * loud, 0.008, soft: 900, rise: 0.0012, long: 0.3)
+        case .tap: voice(880, 2.27, 0.3, 0.024, loud: 0.15 * loud, hiss: 0.3 * loud, 0.006, soft: 1700, rise: 0.003, long: 0.16)
+        case .knock: voice(410, 1.63, 0.5, 0.042, loud: 0.27 * loud, hiss: 0.5 * loud, 0.008, soft: 900, rise: 0.003, long: 0.3)
         case .stir: voice(300, 1.5, 0, 0.1, loud: 0.02 * loud, hiss: 0.3 * loud, 0.09, soft: 520, rise: 0.07, long: 0.36)
-        case .straw: voice(300, 1.5, 0, 0.1, loud: 0, hiss: 0.34 * loud, 0.06, soft: 3800, rise: 0.012, long: 0.26) // dry, and nothing in it rings
-        case .thud: voice(262, 1.52, 0.4, 0.05, loud: 0.3 * loud, hiss: 0.45 * loud, 0.02, soft: 700, rise: 0.001, long: 0.24)
+        case .straw: voice(300, 1.5, 0, 0.1, loud: 0, hiss: 0.34 * loud, 0.06, soft: 1500, rise: 0.02, long: 0.26) // dry, and nothing in it rings
+        case .thud: voice(262, 1.52, 0.4, 0.05, loud: 0.3 * loud, hiss: 0.45 * loud, 0.02, soft: 700, rise: 0.004, long: 0.24)
         case .crack, .breaks: voice(190, 1.5, 0.5, 0.07, loud: 0.34 * loud, hiss: 0.55 * loud, 0.05, soft: 1500, rise: 0.0008, long: 0.34)
         }
         next = (next + 1) % voices.count

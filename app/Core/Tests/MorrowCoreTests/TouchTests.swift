@@ -73,7 +73,7 @@ import MorrowStandIn
         }
         for trust in [0.05, 0.95] { let w = way(trust, 40); #expect(w.far > 0.1 && w.far < 1.6 && w.out == 0, "\(trust): \(w)") }
         for trust in [0.05, 0.95] { let w = way(trust, 15) { $0.buttonsFrom = 0.69 }; #expect(w.far < 0.06, "it walks off while it gets a name: \(w)") }
-        let ball = way(0.95, 8) { s in let b = s.world.follow.seen(s.ballAt!); s.point(b.x, b.y); _ = s.act(.take(s.ballId!), now: Self.now) }; #expect(ball.far < 0.3, "it walks off while one holds the ball: \(ball)")
+        do { var s = Self.scene("pip", day: 40) { $0.traits["Trait_Trustfulness"] = 0.95 }; let b = s.world.follow.seen(s.ballAt!); s.point(b.x, b.y); _ = s.act(.take(s.ballId!), now: Self.now); Self.live(&s, 0.5); func off() -> Double { hypot(s.figure!.at.x - s.ballAt!.x, s.figure!.at.z - s.ballAt!.z) }; let was = off(); Self.live(&s, 8); #expect(off() < was + 0.15, "it walks off while one holds the ball: \(was) \(off())") }
         var s = Self.scene("pip", day: 40) { $0.traits["Trait_Trustfulness"] = 0.05 }; let p = try #require(s.sees(.back)), at = s.figure!.at; s.point(p.x, p.y); Self.live(&s, 10); let gone = hypot(s.figure!.at.x - at.x, s.figure!.at.z - at.z); #expect(gone < 0.3 && s.under(p.x, p.y, finger: 26 / 852) == .somebody, "it has gone \(gone) away from under the finger")
     }
     /// What was there before: the ball comes along, and the ground beside them is the ground.

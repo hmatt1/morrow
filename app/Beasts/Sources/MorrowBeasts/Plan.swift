@@ -132,6 +132,8 @@ private func spaced(_ t: [Double], _ gap: Double) -> [Double] {
 /// How somebody is built. A class, for it is large: whoever holds somebody holds this, and threads beside the main one have 512 KB for all they do. Only
 /// `Grown` changes anything of it, as long as it makes its meshes and nobody else knows it yet.
 final class Plan: @unchecked Sendable {
+    /// What sits fast on its head and reaches out of that (Solid.swift).
+    var knobs: [(at: V3, r: Double)] = []
     enum Kind: String, Sendable { case walk, glide, slither }
     struct Snout: Sendable { var hangs = false, long = 0.0, r0 = 0.0, r1 = 0.0 }
     struct Paint: Sendable { var body: Tones, second: Tones, bare: Tones, ink: Tones, cream: Tones, lock: Tones }

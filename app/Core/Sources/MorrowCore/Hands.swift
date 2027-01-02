@@ -36,6 +36,8 @@ public enum Deed: Sendable, Equatable {
     case take(EntityID), letFall, throwIt(Double, Double)
     /// The ball is rolled to where somebody is.
     case rollBall
+    /// The blanket comes off whoever has it on, by a word. A finger pulls it off.
+    case unwrap
     /// The country's own word. With the way it goes, if somebody says one.
     case happen(Double?)
     /// One of the country's own things was touched: a flower, a stone (`Scenery.under`).
@@ -55,7 +57,7 @@ public enum Deed: Sendable, Equatable {
         case .raiseHand: .raiseHand
         case .praise: .praise
         case .give(.ball), .take, .letFall, .throwIt, .rollBall: .ball
-        case .give: .give
+        case .give, .unwrap: .give
         case .happen, .own: .happen
         case .knock: .knock
         case .part: .part
@@ -139,7 +141,7 @@ public struct Hands: Sendable {
 
 /// The words at the bottom edge.
 public enum Word: Hashable, Sendable {
-    case call, touch, letGo, hand, praise, give, back, country, gift(Gift), left, right, nearer, farther
+    case call, touch, letGo, hand, praise, give, unwrap, back, country, gift(Gift), left, right, nearer, farther
     /// For an egg, for somebody new, and for a goodbye.
     case knock, nameIt, days, leave
 
@@ -154,6 +156,7 @@ public enum Word: Hashable, Sendable {
         case .praise: .praise
         case .country: .happen(nil)
         case .gift(let g): .give(g)
+        case .unwrap: .unwrap
         case .left: .look(points, 0)
         case .right: .look(-points, 0)
         case .nearer: .nearer(0.85)

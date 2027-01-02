@@ -269,7 +269,7 @@ final class Mailbox: Sendable {
 
     func tick(_ time: CFTimeInterval, _ layer: CAMetalLayer) {
         guard scene != nil, let renderer, layer.drawableSize.width > 0 else { return }
-        count(time); act(hands.wait(until: time)); talk()
+        count(time); act(hands.wait(until: time)); if let r = scene?.asks(now: now) { outbox += r }; talk()
         guard mailbox.onTheWay < Renderer.atOnce else { return } // the GPU isn't done: this picture is left out
         // Late pictures don't make the world slower: it is lived in several steps then. Only a long gap is left out.
         let gone = min(max(time - (last ?? time - 1 / 60), 1 / 240), 0.5), steps = Int((gone * 20).rounded(.up)); last = time
@@ -306,7 +306,7 @@ final class Mailbox: Sendable {
         guard time - second.began >= 1 else { return }
         let all = second.came + second.missed, was = pace; if all > 10 { pace.second(Self.warmth, saving: ProcessInfo.processInfo.isLowPowerModeEnabled, kept: Double(second.came) / Double(all)) }
         second = (time, 0, 0); if pace != was { view?.apply(pace) }
-        let light = sky; scene?.world.wantedHour = light; if Self.near(light) != hour { hour = Self.near(light) }; stand(); witness(); if let r = scene?.asks(now: now) { outbox += r }; if told != nil { tellWords() } else { tellButtons() }
+        let light = sky; scene?.world.wantedHour = light; if Self.near(light) != hour { hour = Self.near(light) }; stand(); witness(); if told != nil { tellWords() } else { tellButtons() }
         if time >= saveAt, !saving { saving = true; Task { await save(); saving = false } }
     }
     private static var warmth: Warmth {
