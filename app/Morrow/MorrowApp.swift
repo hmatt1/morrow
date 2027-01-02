@@ -42,6 +42,9 @@ struct Play: View {
     private var usable: Bool { game.ready && game.page == nil && !game.naming && !game.asking }
     /// Where they begin, in points from the top.
     @State private var above: CGFloat = 0
+    /// The same for the two while it gets a name, and by how much the picture stands higher then.
+    @State private var aboveName: CGFloat = 0
+    private static let raised: CGFloat = 150
     private var strong: Bool { contrast == .increased || game.choices.clear }
     /// How far somebody has dug down on a page.
     @State private var dug: CGFloat = 0
@@ -58,7 +61,7 @@ struct Play: View {
                 let lift = min(460, max(120, game.feet * high - top - 50)), up = game.page != nil
                 ZStack(alignment: .top) {
                     ink.halo.ignoresSafeArea()
-                    Stage(game: game).ignoresSafeArea().offset(y: game.naming ? -150 : up ? min(0, pulled - lift) - dug : max(-lift, min(0, pulled))).animation(still ? nil : .easeInOut(duration: 0.9), value: game.feet).animation(still ? nil : .easeInOut(duration: 0.4), value: game.naming)
+                    Stage(game: game).ignoresSafeArea().offset(y: game.naming ? -Self.raised : up ? min(0, pulled - lift) - dug : max(-lift, min(0, pulled))).animation(still ? nil : .easeInOut(duration: 0.9), value: game.feet).animation(still ? nil : .easeInOut(duration: 0.4), value: game.naming)
                     light(space.size, high, space.safeAreaInsets.top)
                     if usable { VisitTargets(visit: game.visit, size: space.size, high: high, above: space.safeAreaInsets.top, feels: game.choices.touch) }
                     hint(space.size, high, space.safeAreaInsets.top).opacity(usable ? 1 : 0)
@@ -70,10 +73,12 @@ struct Play: View {
                         .ignoresSafeArea().offset(y: up ? 0 : 460).allowsHitTesting(up).accessibilityHidden(!up)
                     if let t = game.trouble { Text(t).font(.line(17)).foregroundStyle(ink.sky).padding(30).frame(maxHeight: .infinity) }
                 }
-                .onChange(of: [above, high, game.pushes.isEmpty ? 0 : 1], initial: true) { _, _ in game.buttonsFrom = game.pushes.isEmpty || above <= 0 ? 1 : max(0.5, above / high) }
-                .onChange(of: [reach, high, game.naming ? 1 : 0], initial: true) { _, _ in game.wordsReach = min(0.6, game.naming ? (space.safeAreaInsets.top + 190 + 150) / high : reach / high) } // while it gets a name, the picture stands 150 higher
+                .onChange(of: [above, high, game.pushes.isEmpty ? 0 : 1, game.naming ? aboveName : 0], initial: true) { _, _ in
+                    let from: CGFloat = game.naming ? (aboveName > 0 ? aboveName + Self.raised : high) : game.pushes.isEmpty || above <= 0 ? high : above; game.buttonsFrom = min(1, max(0.5, from / high))
+                }
+                .onChange(of: [reach, high, game.naming ? 1 : 0], initial: true) { _, _ in game.wordsReach = min(0.6, game.naming ? (space.safeAreaInsets.top + 190 + Self.raised) / high : reach / high) }
             }.ignoresSafeArea(.keyboard)
-            if game.naming { Naming(game: game, ink: ink).transition(.opacity) }
+            if game.naming { Naming(game: game, ink: ink, above: $aboveName).transition(.opacity) }
             if game.asking { FirstQuestion(game: game, ink: ink).transition(.opacity) }
             if game.leaving { Color(game.soil.earth).ignoresSafeArea().transition(.opacity).accessibilityHidden(true) }
         }
@@ -114,6 +119,7 @@ struct Play: View {
         }
         .buttonStyle(.plain).allowsHitTesting(usable && !l.isEmpty && !l.long && game.visit.line == nil).accessibilityHidden(true)
         .frame(maxWidth: .infinity, alignment: .leading).padding(.leading, game.line.long ? 14 : 26).padding(.trailing, game.line.long ? 14 : 24).padding(.top, 10)
+        .dynamicTypeSize(...DynamicTypeSize.accessibility2) // even the longest goodbye ends above the buttons
     }
 
     /// The buttons at the lower edge, and below them the place from which the earth is pulled up.

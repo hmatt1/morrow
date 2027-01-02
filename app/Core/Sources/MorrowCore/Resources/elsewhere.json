@@ -2,7 +2,6 @@
  {
   "id": "wind",
   "name": "Wind country",
-  "line": "Grass, and far too much sky.",
   "colors": {
    "sky": "#7fcfcb",
    "low": "#d3ead0",
@@ -16,7 +15,6 @@
  {
   "id": "tide",
   "name": "Tidelands",
-  "line": "The floor of the sea, lent out twice a day.",
   "colors": {
    "sky": "#86bcd2",
    "low": "#fdebd0",
@@ -30,7 +28,6 @@
  {
   "id": "marsh",
   "name": "Lantern marsh",
-  "line": "Black water, and lights that come to whoever is alone.",
   "colors": {
    "sky": "#54305f",
    "low": "#ffcb8f",
@@ -44,7 +41,6 @@
  {
   "id": "canyon",
   "name": "Red canyon",
-  "line": "Whatever you say here, somebody says it again.",
   "colors": {
    "sky": "#1d7f93",
    "low": "#f6e3b4",
@@ -58,7 +54,6 @@
  {
   "id": "snow",
   "name": "Snow country",
-  "line": "Everybody leaves a line. Then it snows.",
   "colors": {
    "sky": "#0d1c40",
    "low": "#226072",
@@ -72,7 +67,6 @@
  {
   "id": "wood",
   "name": "Giant wood",
-  "line": "One shaft of light, and somebody who wants it.",
   "colors": {
    "sky": "#8fc18d",
    "low": "#e8ee9f",
@@ -86,7 +80,6 @@
  {
   "id": "heath",
   "name": "Ember heath",
-  "line": "Black ground that is still warm in places.",
   "colors": {
    "sky": "#17132a",
    "low": "#96455a",
@@ -100,7 +93,6 @@
  {
   "id": "rain",
   "name": "Rain terraces",
-  "line": "A hill cut into steps, and sky on every one.",
   "colors": {
    "sky": "#a9a8d6",
    "low": "#fdf0d0",
@@ -114,7 +106,6 @@
  {
   "id": "bones",
   "name": "Bone desert",
-  "line": "Something enormous lay down here. It is still somewhere about.",
   "colors": {
    "sky": "#10143a",
    "low": "#3c5780",
@@ -128,7 +119,6 @@
  {
   "id": "high",
   "name": "High meadow",
-  "line": "Flowers, and then nothing for a long way down.",
   "colors": {
    "sky": "#4b94d0",
    "low": "#dcefe6",

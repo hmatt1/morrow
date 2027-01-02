@@ -77,9 +77,9 @@ public struct Pages: Sendable {
     public func aloud(_ key: String, _ name: String = "") -> String { (all[key]?.last ?? "").replacingOccurrences(of: "{name}", with: name) }
     public func has(_ key: String) -> Bool { all[key]?.isEmpty == false }
 
-    /// How old, and whether it still grows.
+    /// How old.
     public func age(_ b: Being, now: Second) -> String {
-        let a = Words.all.age(b, now: now), s = a.prefix(1).uppercased() + a.dropFirst(); return b.stage == "LifeStage_Adult" ? s + ". " + one("who.grown") : s
+        let a = Words.all.age(b, now: now); return a.prefix(1).uppercased() + a.dropFirst()
     }
     /// What it keeps close, dearest first: each with its sentence, as far as there are words for it.
     public func close(_ b: Being) -> [(Being.Close, String)] {

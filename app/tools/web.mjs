@@ -76,8 +76,8 @@ if (verb === 'against') {
 
 const resources = join(app, 'Core', 'Sources', 'MorrowCore', 'Resources');
 if (verb === 'data' || verb === 'elsewhere') {
-  const all = JSON.parse(readFileSync(join(looks, 'wild', 'data', 'countries.json'), 'utf8')), still = (v) => (v && typeof v === 'object' && 'changes' in v ? v.changes : v);
-  writeFileSync(join(resources, 'elsewhere.json'), json(all.map((c) => { const h = [c.hours.day, c.hours.dusk, c.hours.night][Math.round((c.hour ?? 0) * 2)]; return { id: c.id, name: c.name, line: still(c.line), colors: Object.fromEntries(['sky', 'low', 'far', 'ground', 'ground2', 'disc', 'cloud'].map((n) => [n, h[n]])) }; })));
+  const all = JSON.parse(readFileSync(join(looks, 'wild', 'data', 'countries.json'), 'utf8'));
+  writeFileSync(join(resources, 'elsewhere.json'), json(all.map((c) => { const h = [c.hours.day, c.hours.dusk, c.hours.night][Math.round((c.hour ?? 0) * 2)]; return { id: c.id, name: c.name, colors: Object.fromEntries(['sky', 'low', 'far', 'ground', 'ground2', 'disc', 'cloud'].map((n) => [n, h[n]])) }; })));
 }
 
 if (verb === 'data') {

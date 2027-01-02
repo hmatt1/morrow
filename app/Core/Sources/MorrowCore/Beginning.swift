@@ -13,7 +13,7 @@ public struct Beginning: Codable, Sendable {
     /// Where one half of the shell goes when it has fallen: x, z. The other one stays.
     public let goes: [Double]?
     /// What VoiceOver says of an egg nobody has touched yet, and of one that lies there after a goodbye: the first sentence. What has come up where somebody lay.
-    public let found, next, stays: [String], before: String
+    public let found, next, stays: [String]
 
     public static let all: [String: Beginning] = Country.read("beginnings")
     public static func of(_ country: String) -> Beginning { all[country] ?? all["wind"]! }

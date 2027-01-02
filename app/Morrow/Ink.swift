@@ -29,7 +29,7 @@ struct Ink: Equatable {
     }
 }
 
-/// Words in a row, in the middle, and in as many rows as they need when letters are large.
+/// Words or buttons in a row, in the middle, all on one line below, and in as many rows as they need when letters are large.
 struct Wrapping: Layout {
     var across: CGFloat = 4, down: CGFloat = 0
     private func rows(_ width: CGFloat, _ subviews: Subviews) -> [[(Int, CGSize)]] {
@@ -49,7 +49,7 @@ struct Wrapping: Layout {
         var y = b.minY
         for row in rows(b.width, subviews) {
             let wide = row.reduce(0) { $0 + $1.1.width } + across * CGFloat(max(0, row.count - 1)), high = row.map(\.1.height).max() ?? 0; var x = b.midX - wide / 2
-            for (i, s) in row { subviews[i].place(at: CGPoint(x: x, y: y + (high - s.height) / 2), proposal: ProposedViewSize(s)); x += s.width + across }
+            for (i, s) in row { subviews[i].place(at: CGPoint(x: x, y: y + high - s.height), proposal: ProposedViewSize(s)); x += s.width + across }
             y += high + down
         }
     }

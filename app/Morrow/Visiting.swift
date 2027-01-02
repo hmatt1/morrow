@@ -109,7 +109,7 @@ struct VisitLife {
     func say(_ w: VisitWord) {
         switch w {
         case .nest: touch(.nest)
-        case .off: with { $0.withdraw() }
+        case .off: with { $0.refuse() }
         case .stop, .goodbye: if isStill { return }; with { $0.goodbye() }
         case .settings: break // whoever shows the word opens them
         }
@@ -184,9 +184,9 @@ struct VisitLife {
     @ObservationIgnored private var name: String?
     private func tell(_ name: String? = nil) {
         if let name { self.name = name }; guard let h = hosting else { return }
-        let w = unsaved ? VisitWords.standard.line("unsaved", name: self.name, guest: h.guest?.name) : VisitWords.standard.line(h, name: self.name), l = Encounter.Line(says: w.says, small: w.small), all = VisitWord.all(h)
+        let w = unsaved ? VisitWords.standard.line("unsaved", name: self.name, guest: h.guest?.name) : VisitWords.standard.line(h, name: self.name), l = Encounter.Line(name: w.says.isEmpty ? VisitWords.names(h, name: self.name) : "", says: w.says, aloud: w.aloud), all = VisitWord.all(h)
         // Also while the nest asks something: then there is one thing to decide, and nothing else to be touched.
-        let alone: Bool = switch h.part { case .calling, .signs, .coming: true; default: h.doing == nil && !h.isAway && [.begun, .theirs, .ours].contains(h.nest) }
+        let alone: Bool = switch h.part { case .calling, .signs, .coming: true; default: h.asks || h.waits }
         if l != line { line = l; hasNews = true }; if all != words { words = all; hasNews = true }; if alone != isAlone { isAlone = alone; hasNews = true }
     }
 

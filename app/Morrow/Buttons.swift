@@ -83,6 +83,11 @@ private extension View {
             .offset(y: low ? 7 : helps ? -8 : 0)
     }
 }
+/// A button in the earth: as above the grass, and with its edge in the layout.
+struct GroundButton: View {
+    let says: String, aloud: String, wide: CGFloat, game: Game, act: () -> Void
+    var body: some View { Card(says: says, night: false, wide: wide, game: game, act: act).accessibilityLabel(aloud).padding(.leading, 3).padding(.bottom, 10).dynamicTypeSize(...DynamicTypeSize.xxxLarge) }
+}
 /// An answer as wide as the screen, with what it means below it.
 struct WideCard: View {
     let says: String, means: String, night: Bool, game: Game, act: () -> Void

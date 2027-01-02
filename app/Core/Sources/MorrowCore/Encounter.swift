@@ -434,11 +434,13 @@ public struct Encounter: Sendable {
         let off = hi - lo > 0.84 ? (hi + lo) / 2 - 0.5 : hi > 0.92 ? hi - 0.92 : lo < 0.08 ? lo - 0.08 : 0, e = world.eye, most = far * e.half * e.aspect
         aside = clamp(aside + clamp(off * 2 * most * 4, -1.2, 1.2) * dt - (off == 0 ? aside * min(1, dt * 0.25) : 0), -most, most)
     }
+    /// What of them is lowest in the picture: the ground at their feet, as far as they come towards us, and below their head, where ears and horns hang down.
+    private func lowest(_ f: Figure) -> [V3] { let u = us(f.at), toUs = V3(sin(u), 0, cos(u)), l = world.place.land; return [f.at, f.at + toUs * (f.wide(toUs) * 0.7), V3(f.head.x, f.at.y, f.head.z) + toUs * (f.headSize * 0.8)].map { V3($0.x, l.y($0.x, $0.z), $0.z) } }
     /// Its feet, and whatever lies there that one can take, are above the buttons: the view sinks until they are. What is far off may go out of the picture.
     private mutating func sink(_ dt: Double) {
         guard buttonsFrom < 1, low == nil, let f = figure, f.out else { edge.sunk = toward(edge.sunk, 0, 1, dt); return }
         let near = things.filter { [.ball, .food].contains($0.kind) && !$0.held && $0.shown > 0 && hypot($0.at.x - f.at.x, $0.at.z - f.at.z) < 3.2 }.map { world.follow.seen($0.at - V3(0, $0.size, 0)) }.filter { $0.far > 0 && $0.x > -0.1 && $0.x < 1.1 }
-        let off = (near.map(\.y) + [world.follow.seen(f.at).y]).max()! - buttonsFrom + 0.02; edge.sunk = clamp(edge.sunk + clamp(off * (off > 0 ? 2.5 : 0.5), -0.05, 0.3) * dt, 0, 0.24)
+        let off = (near.map(\.y) + lowest(f).map { world.follow.seen($0).y }).max()! - buttonsFrom + 0.02; edge.sunk = clamp(edge.sunk + clamp(off * (off > 0 ? 2.5 : 0.5), -0.05, 0.3) * dt, 0, 0.24)
     }
     /// How far to go round whom we look at: as little as possible and not to and fro, but no dark leaves are to hang behind the words or before whoever is
     /// there. And whoever lies there is seen from before and at a slant. From the side they would be long and low, and far off so that all of them is there.

@@ -13,7 +13,7 @@ struct FirstQuestion: View {
             Spacer(minLength: 20)
             VStack(spacing: 22) { answer(t["start.whole"], false); answer(t["start.calm"], true) }.padding(.bottom, 20)
         }
-        .padding(.horizontal, 26).padding(.top, 14)
+        .padding(.horizontal, 26).padding(.top, 14).dynamicTypeSize(...DynamicTypeSize.accessibility1) // so that question and answers are there together
     }
     private func answer(_ l: [String], _ calm: Bool) -> some View {
         WideCard(says: l.first ?? "", means: l.last ?? "", night: ink.night, game: game) { game.begin(calm: calm) }
@@ -23,6 +23,8 @@ struct FirstQuestion: View {
 /// One large empty field. The world stays there while somebody thinks, and at each letter it listens.
 struct Naming: View {
     let game: Game, ink: Ink
+    /// Where the buttons begin, above the keyboard: the view sinks until all of it is above them.
+    @Binding var above: CGFloat
     @State private var name = ""
     @FocusState private var writing: Bool
 
@@ -37,7 +39,7 @@ struct Naming: View {
             HStack(spacing: 14) {
                 Card(says: t.one("name.later"), night: ink.night, wide: 108, game: game) { game.named(nil) }
                 Card(says: t.one("name.yes"), state: typed ? .there : .no, night: ink.night, wide: 108, game: game, act: done)
-            }.frame(maxWidth: .infinity).padding(.bottom, 20)
+            }.dynamicTypeSize(...DynamicTypeSize.xxxLarge).onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { above = $0 }.frame(maxWidth: .infinity).padding(.bottom, 16)
         }
         .tint(Color(hex: "#e23a63")).padding(.horizontal, 26).padding(.top, 12)
         .onAppear { name = game.being?.name ?? ""; writing = true }.onChange(of: name) { _, n in if n.count > 18 { name = String(n.prefix(18)) }; game.listens() }.accessibilityAction(.escape) { game.named(nil) }

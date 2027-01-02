@@ -90,6 +90,11 @@ public struct Hosting: Sendable {
     private var canPair: Bool { visitKey.flatMap { home.visit($0) }.map { $0.canPair && $0.theirWorldKey != home.worldKey } ?? false }
     /// Both had said yes as the phones lost each other, and ours doesn't know yet whether the other has heard. The egg comes when the two meet again.
     public var isOwed: Bool { if case .over = part { wasAgreed } else { false } }
+    /// Our player has said no to an egg. On this visit nobody asks again, but a finger on the straw is still a yes.
+    public private(set) var isRefused = false
+    /// There is something to decide now: whether there is to be an egg. And ours has said yes, and it is the friend's turn.
+    public var asks: Bool { doing == nil && !isAway && (!isRefused && [.begun, .theirs].contains(nest) || nest == .full && pet.hasRoom) }
+    public var waits: Bool { doing == nil && !isAway && nest == .ours }
     /// Which of the two we are: whoever shows them has to know who began.
     public var side: Side? { doings?.side }
 
@@ -104,7 +109,7 @@ public struct Hosting: Sendable {
     public mutating func consent() -> [Ask] {
         guard let visitKey, [.begun, .theirs, .full].contains(nest) else { return [] }
         guard pet.hasRoom else { isFull = true; return [] }
-        isFull = false
+        isFull = false; isRefused = false
         let pet = pet, now = clock, book = book, key = Hosting.chance()
         return change { $0.consent(in: visitKey, offerPart: key, parent: pet.parent, hasRoom: true, at: now, by: book) }
     }
@@ -115,6 +120,8 @@ public struct Hosting: Sendable {
         rests = time + 6
         return change { $0.withdraw(ours.offerKey, at: now); return [] }
     }
+    /// No, or a yes taken back. That isn't asked again.
+    public mutating func refuse() -> [Ask] { isRefused = true; isFull = false; return withdraw() }
     /// Goodbye, or nobody is called for any more.
     public mutating func goodbye() -> [Ask] { if case .over = part { return [] }; return [.part] }
     public mutating func rest() -> [Ask] { if case .over = part { return [] }; return [.rest] }
@@ -133,7 +140,7 @@ public struct Hosting: Sendable {
         if let doing, case .doing(_, nil, _) = doings!.now, time - doing.since >= Double(until) { out += isOver(.completed) }
         // With a nest between them, the two stay by it for a while, and longest until both players have made up their minds.
         if nest != lay.nest { lay = (nest, time); if nest == .egg { moment = nil } }
-        if doings!.now == .nothing, time > quiet, time - lay.since > (lay.nest == .none ? 0 : lay.nest == .egg ? 16 : 45) { quiet = time + 4; if let action = mind.wants() { out += wish(action) } }
+        if doings!.now == .nothing, time > quiet, time - lay.since > (lay.nest == .none || isRefused && lay.nest != .egg ? 0 : lay.nest == .egg ? 16 : 45) { quiet = time + 4; if let action = mind.wants() { out += wish(action) } }
         return out
     }
     /// The two look at each other before they begin something, and get their breath back after it.
