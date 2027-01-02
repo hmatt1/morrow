@@ -166,10 +166,10 @@ public struct Encounter: Sendable {
             let p = world.spot(b.place) ?? home, c = all.count == 1 && !first ? (stood.x, stood.z) : (p.x + [0, 1.4, -1.4, 2.4][i], p.z + [0, 0.5, 0.4, -0.9][i]), q = world.free(c.0, c.1, 0.4)
             var a = Actor(id: b.id, x: q.x, z: q.z, heading: 0.6 - Double(i) * 0.9); a.since = b.activity.map { max(0, Double(seen.now - $0.began)) }; a.doing = b.activity?.id; return a
         }
-        // What life says lies there. A blanket on its bough is the country's to draw, and whoever has it on and does nothing with it is seen without it.
+        // What life says lies there. A blanket on its bough is the country's to draw, and whoever has it on has it on here too.
         let old = things, ground = ground; kinds = [Self.gift: kinds[Self.gift] ?? ""]
         things = seen.things.compactMap { s in
-            kinds[s.id] = s.kind; let was = old.first { $0.id == s.id }, used = all.contains { $0.activity?.thing == s.id }
+            kinds[s.id] = s.kind; let was = old.first { $0.id == s.id }, used = all.contains { b in b.activity?.thing == s.id || b.wrapped.contains { $0.thing == s.id } }
             switch s.kind {
             case "ThingKind_Blanket":
                 if left { let p = at; return Stuff(s.id, .cloth, at: V3(p.x, 0, p.z), size: 0.36, heading: 0.4, ground) }
